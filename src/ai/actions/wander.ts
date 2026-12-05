@@ -37,7 +37,7 @@
 // intent there would be overwritten as fast as it was stepped, and a quest
 // giver who has left their post is a bug even when nobody is looking.
 // `bb.job` is non-null only for a real roster villager (Agent.think live-reads
-// it from `gs.villagers`, and `scheduledCourtNpcs` excludes anyone recruited
+// it from `gs.villagers`, and courtSync.ts leaves out anyone recruited
 // onto that roster), so it is the exact discriminator, already read every
 // tick, with no second list to keep in sync.
 import { BUILD_REGION } from '@/game/data/buildables';

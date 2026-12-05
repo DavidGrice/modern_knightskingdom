@@ -14,6 +14,8 @@ import {
   type BarkEvent,
 } from './barks';
 import { BUMP, IDLE_FOR, NEAR, courtBarks, resetCourtBarks } from './courtBarks';
+import { CAMPAIGN, CAMPAIGN_BEATS } from './data/campaign';
+import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { resolveDuel } from './combat/duel';
 import { HOLD, showVoice, subtitleOf, useSubtitle } from './subtitles';
 
@@ -81,6 +83,8 @@ describe('the bark table', () => {
     for (const id of BANK_VOICES) expect(SOUND_IDS.has(id), id).toBe(true);
   });
 
+  // G-12a · changed on purpose: the campaign's own lines (owner G-12a) are named in src now — in its script,
+  // data/campaign.ts, and nowhere else (base: every challenge-line id in src was one given to barks)
   it('uses no campaign line: the table, the subtitles and every play site in src name only the lines given to barks', () => {
     const given = MANIFEST.voices.filter((v) => v.use === 'bark' && v.owner === 'G-09').map((v) => v.id);
     expect([...BARK_VOICES].sort()).toEqual(given.sort());
@@ -88,11 +92,12 @@ describe('the bark table', () => {
     for (const e of EVENTS) for (const l of BARKS[e].lines) if (VOICE.has(l)) expect(given, l).toContain(l);
     // every challenge-line id written anywhere in src's code (the manifest and the tests aside)
     const named = new Set<string>();
+    const script = path.resolve(__dirname, 'data', 'campaign.ts');
     const walk = (dir: string) => {
       for (const f of fs.readdirSync(dir, { withFileTypes: true })) {
         const p = path.join(dir, f.name);
         if (f.isDirectory()) walk(p);
-        else if (/\.tsx?$/.test(f.name) && !/\.test\.tsx?$/.test(f.name)) {
+        else if (/\.tsx?$/.test(f.name) && !/\.test\.tsx?$/.test(f.name) && p !== script) {
           for (const m of fs.readFileSync(p, 'utf8').matchAll(/['"`](c\d+s\d+t\d+[a-z])['"`]/g)) named.add(m[1]);
         }
       }
@@ -280,6 +285,22 @@ describe('the court', () => {
   it('a figure that walks into a player standing still is not the player walking into him', () => {
     for (let i = 0; i < 3; i++) courtBarks(st, R.x, R.z + 0.5, 0.016, i);
     expect(voiced()).toEqual([]);
+  });
+
+  it('G-12a · the court Challenge I stands at its ground speaks there while it runs, and is gone from it once done', () => {
+    const ground = 'challenge-1';
+    const o = WORLD_DESTINATION_BY_ID[ground].origin;
+    const k = CAMPAIGN[ground].cast.king;
+    const x = o.x + k.x, z = o.z + k.z;
+    // a fresh game: the challenge under way, the King moved there whatever his reveal
+    const running = { destination: ground, completedQuests: [] as string[], campaign: {} };
+    courtBarks(running, x, z + 3, 0.016, 0);
+    courtBarks(running, x, z + 0.5, 0.016, 0.1);
+    expect(voiced()).toEqual(['collision_king']);
+    const done = { ...running, campaign: { [ground]: CAMPAIGN_BEATS[ground].length } };
+    courtBarks(done, x, z + 3, 0.016, 30);
+    courtBarks(done, x, z + 0.5, 0.016, 30.1);
+    expect(voiced()).toEqual(['collision_king']);
   });
 
   it('standing idle beside him: a line of his now and then, never every frame', () => {

@@ -10,7 +10,8 @@ import {
   BROOK, EYE_HEIGHT, FISH_CAST_RANGE, INTERACT_RANGE, KEEP_CHEST_POS, KEEP_THRONE_POS, PLAYER_RADIUS,
   POND, RESIDENT_TALK_RANGE, SIGNPOST,
 } from '@/game/data/world';
-import { NPCS, isNpcRevealed, isNpcPresent, INTERIOR_RESIDENTS } from '@/game/data/npcs';
+import { NPCS, castIn, isNpcRevealed, isNpcPresent, INTERIOR_RESIDENTS } from '@/game/data/npcs';
+import { campaignGateTarget } from '@/game/campaign';
 import { INTERIORS, pocketFor } from '@/game/data/interiors';
 import { cedricFinalStandReady } from '@/game/cedricSiege';
 import { worldEnv } from '@/game/env';
@@ -174,8 +175,8 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
   // horses, Cedric's camp all live out here now) take priority when within
   // reach; anywhere else in the instance, E returns home exactly as before
   if (st.destination) {
-    for (const n of NPCS) {
-      if (n.world !== st.destination) continue;
+    // G-12a · castIn: whoever stands here now, the court moved to a challenge ground included
+    for (const n of castIn(st.destination, st.completedQuests, st.campaign)) {
       // Wave 53 (E5) verify-fix · isNpcPresent, not just isNpcRevealed:
       // King Leo/Queen Leonora now hide outside court hours (Npc.tsx's own
       // per-frame g.visible toggle) — without this, "Talk to King Leo"
@@ -237,6 +238,9 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     // the player leaves). That made the relic permanently unreachable.
     // Checked here instead, same distance-only test the NPC/horse checks
     // above already use (no facing requirement needed for those either).
+    // G-12a · a challenge ground's gate its challenge waits on, worked from where its script says
+    const gate = campaignGateTarget(st.destination, st.campaign, pos.current.x, pos.current.z);
+    if (gate) return gate;
     if (st.destination === 'dungeon' && dungeonState.layout) {
       for (const room of dungeonState.layout.rooms) {
         if (room.objective === 'retrieve' && !room.relicTaken

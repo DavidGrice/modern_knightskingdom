@@ -1,27 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-// The walker population is always empty with today's content (courtSync.ts says why), so the last group of tests
-// makes it live: while `live.walkers` lists an NPC's id, scheduledCourtNpcs returns that NPC wherever the court
-// sync would otherwise have it as a courtier. With the list empty the real function answers.
-const live = vi.hoisted(() => ({ walkers: [] as string[] }));
-vi.mock('@/game/data/cast/presence', async (importOriginal) => {
-  const real = await importOriginal<typeof import('@/game/data/cast/presence')>();
-  const { NPCS } = await import('@/game/data/cast/roster');
-  return {
-    ...real,
-    scheduledCourtNpcs: (completedQuests: string[], destination: string | null, villagers: { id: string }[]) => (
-      live.walkers.length === 0
-        ? real.scheduledCourtNpcs(completedQuests, destination, villagers)
-        : NPCS.filter((n) => live.walkers.includes(n.id) && real.isNpcRevealed(n, completedQuests)
-          && (n.world ?? null) === (destination ?? null) && !villagers.some((v) => v.id === n.id))),
-  };
-});
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { agentManager } from '../core/AgentManager';
 import { mirrorCourtPositions, resetCourtAgentSync, syncCourtAgents } from './courtSync';
 import { mirrorVillagerPositions, resetVillagerAgentSync, syncVillagerAgents } from './rosterSync';
 import { resetWildlifeAgentSync, syncWildlifeAgents, WILDLIFE_POPULATION } from './wildlifeSync';
 import { NPC_BY_ID } from '@/game/data/npcs';
+import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { defenderState } from '@/game/defenders';
 import { npcMobs } from '@/game/npcMobs';
 import { villagerMobs } from '@/game/villagerMobs';
@@ -42,7 +26,6 @@ const ALRIC: Villager = { id: 'farmer_alric', name: 'Alric', job: 'idle' };
 
 beforeEach(() => {
   newSession();
-  live.walkers = [];
   for (const registry of [villagerMobs, npcMobs, defenderState] as Record<string, unknown>[]) {
     for (const id of Object.keys(registry)) delete registry[id];
   }
@@ -187,14 +170,35 @@ describe('the court sync', () => {
     expect(ids()).toEqual(['miller_beda:court']);
   });
 
-  it('spawns an NPC where its figure stands, or failing that where it is authored, and follows the figure after', () => {
+  // G-12a · changed on purpose: an NPC's Agent was spawned at his npcMobs record, where his figure last stood — which,
+  // for a member of the court a challenge has moved, is in another world (base: Alric's record at (-41, 39) won)
+  it('spawns an NPC where he stands now, whatever his figure\'s record says, and follows the figure after', () => {
     npcMobs.farmer_alric = { x: -41, z: 39 };
     syncCourtAgents([], null, []);
-    const beda = NPC_BY_ID.miller_beda;
-    expect([at('farmer_alric'), at('miller_beda')]).toEqual([[-41, 39], [beda.x, beda.z]]);
+    const [alric, beda] = [NPC_BY_ID.farmer_alric, NPC_BY_ID.miller_beda];
+    expect([at('farmer_alric'), at('miller_beda')]).toEqual([[alric.x, alric.z], [beda.x, beda.z]]);
     npcMobs.miller_beda = { x: 1, z: 2 };
     mirrorCourtPositions();
-    expect([at('farmer_alric'), at('miller_beda')]).toEqual([[-41, 39], [1, 2]]);
+    expect(at('miller_beda')).toEqual([1, 2]);
+  });
+
+  it('while Challenge I runs, the King, the Queen, John and Richard have their Agents at its ground — fresh ones', () => {
+    const quests = ['knights_arms', 'squires_errand', 'cozy_beginnings'];
+    syncCourtAgents(quests, 'template-01', [], {});
+    const atCastle = agentManager.get('king');
+    npcMobs.king = { x: atCastle!.position.x, z: atCastle!.position.z };
+    syncCourtAgents(quests, 'challenge-1', [], {});
+    expect(ids()).toEqual(['king:court', 'queen:court', 'richard:court', 'john:court']);
+    expect(agentManager.get('king')).not.toBe(atCastle);
+    const o = WORLD_DESTINATION_BY_ID['challenge-1'].origin;
+    expect(at('king')).toEqual([o.x + 18.6, o.z - 22]);
+    // done: the ground is empty again, and the castle has its court back
+    const done = { 'challenge-1': 999 };
+    syncCourtAgents(quests, 'challenge-1', [], done);
+    expect(ids()).toEqual([]);
+    syncCourtAgents(quests, 'template-01', [], done);
+    expect(ids()).toEqual(['king:court', 'queen:court', 'john:court']);
+    expect(at('king')).toEqual([NPC_BY_ID.king.x, NPC_BY_ID.king.z]);
   });
 
   it('starts over with a new session, from the very same inputs', () => {
@@ -246,53 +250,5 @@ describe('the wildlife sync', () => {
     newSession();
     syncWildlifeAgents();
     expect(ids()).toEqual(WILDLIFE_POPULATION.map((w) => `${w.id}:ambient`));
-  });
-});
-
-describe('the scheduled walkers, made live', () => {
-  it('a scheduled NPC gets a villager Agent, is mirrored, and starts over with a new session', () => {
-    live.walkers = ['farmer_alric'];
-    const quests: string[] = [];
-    const villagers: Villager[] = [];
-    syncCourtAgents(quests, null, villagers);
-    expect(ids()).toEqual(['farmer_alric:villager', 'miller_beda:court']);
-    npcMobs.farmer_alric = { x: 3, z: 4 };
-    mirrorCourtPositions();
-    expect(at('farmer_alric')).toEqual([3, 4]);
-
-    newSession();
-    syncCourtAgents(quests, null, villagers);
-    expect(ids()).toEqual(['farmer_alric:villager', 'miller_beda:court']);
-  });
-
-  it('an NPC who starts or stops walking is given a fresh Agent of the right kind', () => {
-    syncCourtAgents([], null, []);
-    const asCourtier = agentManager.get('farmer_alric');
-    live.walkers = ['farmer_alric'];
-    syncCourtAgents([], null, []);
-    expect(ids()).toEqual(['miller_beda:court', 'farmer_alric:villager']);
-    live.walkers = [];
-    syncCourtAgents([], null, []);
-    expect(ids()).toEqual(['miller_beda:court', 'farmer_alric:court']);
-    expect(agentManager.get('farmer_alric')).not.toBe(asCourtier);
-  });
-
-  it('a walker who joins the roster keeps the villager Agent the roster gives him', () => {
-    // walker and roster villager are the SAME archetype: nothing but the roster taking the id over outright keeps
-    // the two syncs from sharing one Agent, which the court sync would then despawn for both
-    live.walkers = ['farmer_alric'];
-    let villagers: Villager[] = [];
-    const frame = () => { syncVillagerAgents(villagers); syncCourtAgents([], null, villagers); };
-    frame();
-    const asWalker = agentManager.get('farmer_alric');
-    expect(asWalker?.archetype).toBe('villager');
-
-    villagers = [ALRIC];
-    frame();
-    expect(agentManager.get('farmer_alric')?.archetype).toBe('villager');
-    expect(agentManager.get('farmer_alric')).not.toBe(asWalker);
-    villagers = [{ ...ALRIC, job: 'farmer' }];
-    frame();
-    expect(agentManager.get('farmer_alric')?.archetype).toBe('villager');
   });
 });

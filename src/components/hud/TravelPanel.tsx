@@ -25,6 +25,7 @@ import { useGameStore } from '@/game/store/gameStore';
 import { WORLD_DESTINATIONS, WORLD_DESTINATION_BY_ID, CHALLENGE_DESTINATIONS } from '@/game/data/worlds';
 import { poisForDestination, type Poi } from '@/game/data/npcs';
 import { DUNGEON_UNLOCK_QUEST } from '@/game/dungeon';
+import { destinationOpen, lockReason } from '@/game/data/campaign';
 import { ARENA_ENVS } from '@/game/arena';
 
 // Hand-picked per-template flavor icons — purely presentational polish, not
@@ -100,6 +101,7 @@ export default function TravelPanel() {
   const discoveredPois = useGameStore((s) => s.discoveredPois);
   const completedQuests = useGameStore((s) => s.completedQuests);
   const settlements = useGameStore((s) => s.settlements);
+  const campaign = useGameStore((s) => s.campaign);
   const travelTo = useGameStore((s) => s.travelTo);
   const enterDungeon = useGameStore((s) => s.enterDungeon);
   const enterArena = useGameStore((s) => s.enterArena);
@@ -124,6 +126,9 @@ export default function TravelPanel() {
   const selPois = poisForDestination(sel.id, completedQuests);
   const isDungeon = sel.id === 'dungeon';
   const isArena = sel.id === 'arena';
+  // G-12a · a later challenge ground needs the one before it (worlds.ts's `requires`): pinned locked, and its card says
+  // what opens it — travelTo refuses it too
+  const selOpen = destinationOpen(sel.id, visitedWorlds, campaign);
 
   return (
     <div className="game-panel clickable travel-map-panel">
@@ -169,6 +174,7 @@ export default function TravelPanel() {
                   selected={selectedId === d.id}
                   here={destination === d.id}
                   visited={visitedWorlds.includes(d.id)}
+                  locked={!destinationOpen(d.id, visitedWorlds, campaign)}
                   onSelect={() => setSelectedId(d.id)}
                 />
               ))}
@@ -258,8 +264,9 @@ export default function TravelPanel() {
                   })}
                 </div>
               )}
-              <button className="tm-detail-action" disabled={selHere} onClick={() => travelTo(sel.id)}>
-                {selHere ? 'You are here' : 'Travel'}
+              {!selOpen && <div className="tm-detail-blurb tm-detail-locked">🔒 {lockReason(sel.id)}</div>}
+              <button className="tm-detail-action" disabled={selHere || !selOpen} onClick={() => travelTo(sel.id)}>
+                {selHere ? 'You are here' : selOpen ? 'Travel' : 'Locked'}
               </button>
             </>
           )}

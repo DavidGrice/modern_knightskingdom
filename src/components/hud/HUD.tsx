@@ -28,6 +28,8 @@ import ClaimBanner from './ClaimBanner';
 import DungeonStatus from './DungeonStatus';
 import BuildChallengePanel from './BuildChallengePanel';
 import ChallengePanels from './ChallengePanels';
+import TrialsEntry from './TrialsEntry';
+import CampaignObjective from './CampaignObjective';
 import FortStatus from './FortStatus';
 import OrderStatus from './OrderStatus';
 import ArenaHud from './ArenaHud';
@@ -393,6 +395,8 @@ export default function HUD({ saveProblem = null }: { saveProblem?: string | nul
       <ClaimBanner />
       <BuildChallengePanel />
       <ChallengePanels />
+      <TrialsEntry />
+      <CampaignObjective />
       <CeremonyBanner />
 
       <div className="kk-toasts">

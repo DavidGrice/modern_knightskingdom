@@ -5,7 +5,7 @@
 // side-quest offer / progress / turn-in, and the main quest hint from Leo.
 import { useEffect, useMemo, useState } from 'react';
 import { useGameStore, activeQuestOf } from '@/game/store/gameStore';
-import { NPC_BY_ID, sideQuestOffers, sideQuestsOf } from '@/game/data/npcs';
+import { NPC_BY_ID, isNpcRevealed, sideQuestOffers, sideQuestsOf } from '@/game/data/npcs';
 import { SETTLEMENT_FOUNDING } from '@/game/data/settlements';
 import {
   CARAVAN_CAP_PER_CART, CARAVAN_INSURANCE_RATE, CARAVAN_MARKUP, CARAVAN_MAX_CARTS, CARAVAN_ROUTES,
@@ -20,6 +20,7 @@ import { playerState } from '@/game/playerState';
 import { sampleTemplateGroundY } from '../world/TemplateWorld';
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { pick } from '@/lib/rng';
+import { campaignClaims } from '@/game/campaign';
 import PopupFrame from './PopupFrame';
 import { rewardText } from './shared/SideQuestBoard';
 
@@ -59,14 +60,17 @@ export default function DialoguePanel() {
   const [caravanItem, setCaravanItem] = useState<ItemId | null>(null);
   const [caravanQty, setCaravanQty] = useState(1);
   const [caravanInsured, setCaravanInsured] = useState(false);
-  const lore = npc?.loreLines;
+  // G-12a · a conversation Richard's challenge has (game/campaign.ts): its lines are what he is met with, so the
+  // panel says nothing of its own and his lore waits for a later meeting. Taken as the panel opens.
+  const [claimed] = useState(() => npcId != null && campaignClaims(npcId, useGameStore.getState().destination, useGameStore.getState().campaign));
+  const lore = claimed ? undefined : npc?.loreLines;
   const inLore = !!lore?.length && npcId != null && !loreSeen.includes(npcId) && loreStep < lore.length;
 
   // exactly one bark plays on open: the one-time voiced lore line the first
   // time you meet an NPC, otherwise their generic greetSound — PlayerController
   // used to also fire greetSound unconditionally, which overlapped this.
   useEffect(() => {
-    if (!npc) return;
+    if (!npc || claimed) return;
     if (lore?.length && npcId != null && !loreSeen.includes(npcId)) {
       audio.playVoice(lore[0].sound, 0.9);
     } else {
@@ -75,8 +79,9 @@ export default function DialoguePanel() {
   }, []);
 
   // closing the parchment (any path — ✕, Continue, Esc) silences whatever
-  // line is still being spoken; Skip cuts the voice mid-line too
-  useEffect(() => () => audio.stopVoice(), []);
+  // line is still being spoken; Skip cuts the voice mid-line too. (G-12a · not
+  // a conversation the challenge has: its lines are not the panel's to cut.)
+  useEffect(() => () => { if (!claimed) audio.stopVoice(); }, []);
 
   function continueLore() {
     if (!npc || !lore) return;
@@ -118,8 +123,10 @@ export default function DialoguePanel() {
   // ins), so a 2-quest chain like Torvald's (frostpass_shelter ->
   // frostpass_clear) could land back on the already-finished first errand —
   // `sideQuestOffers` filters on `completed` directly so that can't happen.
+  // G-12a · and none from a court member met at a challenge ground before his own reveal (presence.ts's castIn stands
+  // him there whatever it): once the challenge is done he is gone again until then, and could not take it back
   const offers = useMemo(
-    () => (npc
+    () => (npc && isNpcRevealed(npc, completedQuests)
       ? sideQuestOffers(npc.id, completedSideQuests, completedQuests, allegiance, alliance, reputation[npc.id] ?? 0)
       : []),
     [npc, completedSideQuests, completedQuests, allegiance, alliance, reputation],

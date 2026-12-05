@@ -59,7 +59,7 @@ function distToRichard(st: JoustContext, px: number, pz: number): number | null 
   // this the prompt and the couched lance would both fire off bare
   // coordinates in a world where no Richard is rendered at all — the inline
   // check this module replaced had the same hole. Same residency test
-  // findTarget's own NPC loop (game/interaction/) and npcs.ts's `scheduledCourtNpcs`
+  // findTarget's own NPC loop (game/interaction/) and presence.ts's `castIn`
   // already use (`(n.world ?? null) === (destination ?? null)`).
   if ((richard.world ?? null) !== (st.destination ?? null)) return null;
   return Math.hypot(richard.x - px, richard.z - pz);

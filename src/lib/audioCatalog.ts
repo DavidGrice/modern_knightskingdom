@@ -30,7 +30,8 @@ export type VoiceName = (typeof LORE_VOICES)[number];
 
 /** G-09 · the challenge lines the manifest gives to barks (use 'bark', owner G-09): Cedric introducing himself at his
  *  camp (c1s03t1a-c, one sequence), his taunt as his raid comes (c2s01t2a) and as the player builds under it (c2s02t4a).
- *  Every other challenge line is the campaign's (G-12a on). */
+ *  Every other challenge line is the campaign's (G-12a on: data/campaign.ts), and never a bark — 'mute barks' leaves
+ *  it be. Challenge I's script says c1s03t1a-c too, each left out once heard this session. */
 export const BARK_VOICES = ['c1s03t1a', 'c1s03t1b', 'c1s03t1c', 'c2s01t2a', 'c2s02t4a'] as const;
 
 /** G-09 · the bank's voices the barks play that are not preloaded: the court's random and collision lines, the
@@ -40,6 +41,10 @@ export const BANK_VOICES = [
   'random_john', 'random_queen', 'random_richard', 'random_king',
   'collision_raider', 'greeting_raider', 'random_raider', 'collision_villager', 'greeting_villager',
 ] as const;
+
+/** G-12a · a challenge line of the original's campaign (c1s01t1a …, served from sounds/voice: soundUrl), as Richard's
+ *  challenges say them (data/campaign.ts) */
+export type ChallengeLine = `c${number}s${number}t${number}${string}`;
 
 /** a line the barks may say: one of the bank's voices (preloaded or not) or a challenge line given to barks */
 export type BarkLine = SoundName | (typeof BANK_VOICES)[number] | (typeof BARK_VOICES)[number];

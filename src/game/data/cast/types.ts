@@ -136,11 +136,12 @@ export interface NpcDef {
    *  below). Distinct from `revealAfterQuest`'s one-time-forever gate: this
    *  one flips back and forth every in-game day. The dead `Npc.tsx`
    *  `CourtNpc.schedule` day/night LERP (its own `revealAfterQuest &&
-   *  !world` condition) can't cover this — neither King nor Queen satisfy
-   *  `!world` (both live at `template-01`), and that mechanism's own
-   *  NIGHT_GATHER_SPOT is homestead-coordinate geometry anyway — so this is
-   *  a genuinely new, narrower presence gate: HIDE outside court hours
-   *  rather than walk somewhere else. See Npc.tsx's own CourtNpc for where
+   *  !world` condition; deleted by G-12a, OD-17) could not cover this —
+   *  neither King nor Queen satisfy `!world` (both live at `template-01`),
+   *  and its NIGHT_GATHER_SPOT was homestead-coordinate geometry anyway — so
+   *  this is a genuinely new, narrower presence gate: HIDE outside court
+   *  hours rather than walk somewhere else. (A challenge of Richard's that
+   *  moves the court to its ground lifts it there: presence.ts's castIn.) See Npc.tsx's own CourtNpc for where
    *  it's actually applied (a per-frame visibility check, not a list
    *  filter — worldEnv.time is a plain mutable value with no store
    *  subscription to re-trigger a render off of, so this can't live in the

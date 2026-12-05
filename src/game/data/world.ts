@@ -107,9 +107,6 @@ export const KEEP_CHEST_POS = { x: KEEP_INTERIOR.x + 3.3, z: KEEP_INTERIOR.z + 2
 // beside the throne (see KeepInteriorRoom.tsx's Throne(), at local (0, halfZ-1.2))
 export const KEEP_THRONE_POS = { x: KEEP_INTERIOR.x + 1.6, z: KEEP_INTERIOR.z + (KEEP_INTERIOR.halfZ - 1.2) };
 export const KEEP_ENTER_RANGE = 6; // the keep footprint is large; allow reaching it from its base
-// where the court NPCs (Phase 15's day/night schedule) gather at night —
-// clear of the exterior entrance (KEEP_ENTER_SPAWN) so they don't block it
-export const NIGHT_GATHER_SPOT = { x: KEEP_INTERIOR.x, z: KEEP_INTERIOR.z - 14 };
 
 // A travel signpost near spawn opens the map of the nine original template
 // worlds (see game/data/worlds.ts) as visitable destinations.

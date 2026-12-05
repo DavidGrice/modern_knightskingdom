@@ -21,7 +21,7 @@ import type { NpcDef } from './types';
 //   (or none) — an instance-keyed resident would have had to pick one, or
 //   invent a reassignment mechanism, for no real benefit.
 //
-// - NOT added to NPCS itself: `Npc.tsx`'s render filter, `scheduledCourtNpcs`,
+// - NOT added to NPCS itself: `Npc.tsx`'s render filter, presence.ts's `castIn`,
 //   `poisForDestination`, and findTarget's own home-only NPC interact
 //   loop all iterate NPCS unconditionally. A resident's only meaningful
 //   position is `pocketFor(type, buildingId)` — coordinates in the same

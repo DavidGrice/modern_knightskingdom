@@ -3,6 +3,8 @@ import { activeWindow } from '../schedule';
 import { WORK_START, WORK_END } from '../villagers';
 import { NPCS } from './roster';
 import type { NpcDef } from './types';
+import { CAMPAIGN, campaignRunning, type CampaignStand } from '../campaign';
+import { WORLD_DESTINATION_BY_ID } from '../worlds';
 
 /** whether an NPC has appeared yet — see NpcDef.revealAfterQuest (./types). */
 export function isNpcRevealed(npc: NpcDef, completedQuests: string[]): boolean {
@@ -33,23 +35,36 @@ export function isNpcPresent(npc: NpcDef, completedQuests: string[], time: numbe
   return isNpcRevealed(npc, completedQuests) && (!npc.courtHours || isCourtHours(time));
 }
 
-/** Court NPCs that actually move under `navSteer` — `Npc.tsx`'s own
- *  "schedule" concept (`revealAfterQuest && !world`): a real day/night
- *  walk, not the static starter farmers or instance residents, who render
- *  (`Npc.tsx`'s own broader reveal filter, unchanged) but never reach a
- *  navSteer call site. Phase 3, iteration 3.4 — the population
- *  `src/ai/sync/courtSync.ts` spawns a walker ('villager') Agent per; everyone
- *  else it renders gets the narrower 'court' one. Mirrors the `revealed` filter `Npc.tsx`'s own
- *  default export already computes inline, plus the schedule condition —
- *  kept here, not duplicated, so the two can't drift apart. */
-export function scheduledCourtNpcs(
-  completedQuests: string[], destination: string | null, villagers: { id: string }[],
-): NpcDef[] {
-  return NPCS.filter((n) =>
-    !!n.revealAfterQuest && !n.world
-    && isNpcRevealed(n, completedQuests)
-    && (n.world ?? null) === (destination ?? null)
-    && !villagers.some((v) => v.id === n.id));
+/** G-12a · the cast a destination holds now: every NPC revealed there, or — while a challenge of Richard's runs at
+ *  its ground (data/campaign.ts's campaignRunning: the player is there and it is not done) — the members of the court
+ *  its script stands there too, moved from their own places. Each stays ONE instance (the same id; a copy of its def
+ *  with the ground for its world and its stand for its place), so everything kept by id — dialogue, reputation,
+ *  lore seen, its npcMobs record and Agent — stays valid. A moved member is there whatever his reveal and whatever the
+ *  hour (the challenge is played by night too), and is not at home meanwhile. Being derived, the override ends the
+ *  moment the challenge is done or the player leaves, and a load (which always lands at home) starts with the court in
+ *  its own places. What Npc.tsx draws, courtSync.ts gives an Agent, findTarget offers to talk to, the minimap dots and
+ *  courtBarks lets speak. */
+export function castIn(destination: string | null, completedQuests: string[], campaign: Readonly<Record<string, number>>): NpcDef[] {
+  const stands = campaignRunning(destination, campaign) ? CAMPAIGN[destination!].cast : null;
+  return NPCS.flatMap((n) => {
+    if (stands?.[n.id]) return [standAt(n, destination!, stands[n.id])];
+    return isNpcRevealed(n, completedQuests) && (n.world ?? null) === (destination ?? null) ? [n] : [];
+  });
+}
+
+/** the moved copies, one per member and ground, made once: the same object every call, so a render or a sync that
+ *  compares defs sees no change while the challenge runs */
+const moved = new Map<string, NpcDef>();
+
+function standAt(n: NpcDef, ground: string, s: CampaignStand): NpcDef {
+  const key = `${n.id}@${ground}`;
+  let def = moved.get(key);
+  if (!def) {
+    const { origin } = WORLD_DESTINATION_BY_ID[ground];
+    def = { ...n, world: ground, x: origin.x + s.x, z: origin.z + s.z, yaw: s.yaw, revealAfterQuest: undefined, courtHours: undefined };
+    moved.set(key, def);
+  }
+  return def;
 }
 
 /** Wave 14 · a Point of Interest a traveler can waypoint straight to inside

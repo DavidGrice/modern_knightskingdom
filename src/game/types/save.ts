@@ -159,6 +159,11 @@ export interface SaveGame {
    *  was away waits for his return, and a reload before it must not lose it. One read is not saved; absent (every
    *  save from before it), none waits. */
   raidReport?: RaidReport | null;
+  /** G-12a · Richard's challenges: for each challenge ground the player has begun his challenge at, how many of its
+   *  beats are done (data/campaign.ts's beatsOf: each step's wait on its trigger, then each of its lines) — a ground
+   *  with all of them done is passed. Absent (every save from before it), none begun; no migration: an older game loads
+   *  a save that has it and loses only this progress. */
+  campaign?: Record<string, number>;
   /** gate buildings: absent/true = open (passable), false = closed */
   gateOpen?: Record<string, boolean>;
   /** buildings under siege damage: absent = full HP (see data/buildables maxHpFor) */

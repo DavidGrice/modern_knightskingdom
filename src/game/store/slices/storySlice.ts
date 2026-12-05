@@ -8,6 +8,8 @@ import { rankFromTotalLevel, totalSkillLevel } from '../../data/ranks';
 import { audio } from '@/lib/audio';
 import { playerState } from '../../playerState';
 import { ALLEGIANCE_MAX, ALLEGIANCE_MIN, allegianceTier } from '../../data/allegiance';
+import { CAMPAIGN, CAMPAIGN_BEATS } from '../../data/campaign';
+import { CHALLENGE_DESTINATIONS } from '../../data/worlds';
 import { sharedActions } from './shared';
 import type { SliceCreator } from './types';
 
@@ -46,6 +48,10 @@ export interface StorySlice {
   addReputation: (npcId: string, amount: number) => void;
 
   markLoreSeen: (npcId: string) => void;
+  /** G-12a · a beat of a ground's challenge done (game/campaign.ts): its saved progress moves on from `from` — only if
+   *  it is still at `from`, so a line's end and the frame that sees it said cannot both move it. The last beat ends
+   *  the challenge. */
+  advanceCampaign: (ground: string, from: number) => void;
   /** Wave 50 (C2) · `legendaryDrop` is a value combat.ts already rolled
    *  (bossEncounter.ts's rollBossLegendaryDrop, only on the one-shot capstone
    *  win) and merely hands in here — see this action's own body comment for
@@ -140,6 +146,17 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
       const st = get();
       if (st.loreSeen.includes(npcId)) return;
       set({ loreSeen: [...st.loreSeen, npcId], dirty: true });
+    },
+
+    advanceCampaign: (ground, from) => {
+      const st = get();
+      const beats = CAMPAIGN_BEATS[ground];
+      if (!beats || (st.campaign[ground] ?? 0) !== from || from >= beats.length) return;
+      set({ campaign: { ...st.campaign, [ground]: from + 1 }, dirty: true });
+      if (from + 1 < beats.length) return;
+      const next = CHALLENGE_DESTINATIONS.find((d) => d.requires === ground);
+      audio.play('horn', 0.7);
+      st.notify(`${CAMPAIGN[ground].name} complete!${next ? ` ${next.name} is open to you.` : ''}`, true);
     },
 
     // called from combat.ts alongside the generic kill notify/XP (see
