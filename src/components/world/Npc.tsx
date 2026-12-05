@@ -1,11 +1,11 @@
 'use client';
 // The royal court: every NPC idles on the original rest pose and answers a
-// conversation with a wave (regal for royals). Court members (anyone gated
-// behind revealAfterQuest — the always-present starter farmers aren't part
-// of this) also keep a simple day/night schedule (Phase 15): they drift from
-// their usual daytime spot to a small gathering point outside the Keep at
-// night and back at dawn, a plain position lerp rather than real pathfinding
-// — enough to read as "they went home" without needing a navmesh.
+// conversation with a wave (regal for royals). Phase 15's day/night schedule —
+// a court member drifting to a gathering point outside the Keep at night — is
+// gone (G-12a, OD-17): it walked only an NPC with a reveal quest and no world,
+// and there never was one. The King and the Queen keep court hours instead
+// (NpcDef.courtHours); everyone stands where data/cast/presence.ts's castIn puts
+// him, which is a challenge ground while Richard's challenge runs there.
 import { Suspense, useMemo, useRef, useState } from 'react';
 import { createPortal, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -14,16 +14,13 @@ import RiggedFigure from '../character/RiggedFigure';
 import { ResourceProp } from '../character/Equipment';
 import type { RiggedMinifig } from '@/lib/minifigRig';
 import type { ItemId } from '@/game/types';
-import { NPCS, isNpcRevealed, isCourtHours, type NpcDef } from '@/game/data/npcs';
-import { NIGHT_GATHER_SPOT } from '@/game/data/world';
+import { castIn, isCourtHours, type NpcDef } from '@/game/data/npcs';
 import { worldEnv } from '@/game/env';
-import { navSteer } from '@/game/navgrid';
 import { registerNpcMob } from '@/game/npcMobs';
 import { destinationGroundY, homeGroundY } from './TemplateWorld';
 import { agentManager } from '@/ai/core/AgentManager';
 import { driveIntent, MOVE_CLIPS, strollClip } from '@/ai/core/intentDrive';
 import { SCOPED_DESTINATIONS, type WorldDestination } from '@/game/data/worlds';
-import { wrapAngle } from '@/lib/math';
 
 // origin-offset for an instance rendered inside DestinationScope.tsx's own
 // group (already translated by dest.origin) — the default export below
@@ -33,7 +30,7 @@ import { wrapAngle } from '@/lib/math';
 // absolute — only the final g.position.set(...)/JSX position write is local.
 const ZERO_OFFSET = { x: 0, z: 0 };
 
-function CourtNpc({ def, index, originOffset = ZERO_OFFSET }: { def: NpcDef; index: number; originOffset?: { x: number; z: number } }) {
+function CourtNpc({ def, originOffset = ZERO_OFFSET }: { def: NpcDef; originOffset?: { x: number; z: number } }) {
   const greetSeq = useGameStore((s) => s.npcGreetSeq);
   const greetId = useGameStore((s) => s.npcGreetId);
   const greetClip = useGameStore((s) => s.npcGreetClip);
@@ -48,25 +45,12 @@ function CourtNpc({ def, index, originOffset = ZERO_OFFSET }: { def: NpcDef; ind
   // rather than reading the useFrame-local `agent` from the JSX below
   const [carrying, setCarrying] = useState<{ resource: ItemId; amount: number } | null>(null);
   const group = useRef<THREE.Group>(null);
-  // `Object.assign(..., { id: def.id })` (Wave 42, A7) opts this NPC's own
-  // navSteer call site (the night-gather schedule walk below) into local
-  // avoidance's self-exclusion, the same one-field touch every other
-  // navSteer caller gets this wave — a plain THREE.Vector3 satisfies
-  // navgrid.ts's NavAgent shape structurally (x/z fields) already; this just
-  // adds the one extra field that shape newly accepts.
-  const pos = useRef(Object.assign(new THREE.Vector3(def.x, 0, def.z), { id: def.id }));
+  const pos = useRef(new THREE.Vector3(def.x, 0, def.z));
   const yaw = useRef(def.yaw);
-  const mob = useMemo(() => registerNpcMob(def.id, def.x, def.z), [def.id, def.x, def.z]);
-
-  const nightSpot = useMemo(() => {
-    const a = (index / 5) * Math.PI * 2;
-    return { x: NIGHT_GATHER_SPOT.x + Math.cos(a) * 2.6, z: NIGHT_GATHER_SPOT.z + Math.sin(a) * 2.6 };
-  }, [index]);
-  // starter farmers (Alric/Beda) stay put; instance residents (Phase 20 —
-  // anyone with a `world`) hold court at their own castle/grounds rather
-  // than drifting toward the homestead Keep's night-gathering spot,
-  // which is a thousand units away in another realm
-  const schedule = !!def.revealAfterQuest && !def.world;
+  // G-12a · the record is the NPC's for the session, and he may stand somewhere else now than where it was made (the
+  // King at a challenge ground, his record from his castle): it starts here, where he is drawn, so a "Talk to" check
+  // made before his first frame is not made at his old place
+  const mob = useMemo(() => Object.assign(registerNpcMob(def.id, def.x, def.z), { x: def.x, z: def.z }), [def.id, def.x, def.z]);
   // The ground under a spot in this NPC's own realm: a destination's resident
   // stands on that destination's baked terrain, a home NPC on the homestead's.
   // Every branch below grounds its figure through this one rule. A held
@@ -96,8 +80,7 @@ function CourtNpc({ def, index, originOffset = ZERO_OFFSET }: { def: NpcDef; ind
     // already runs every real frame, is what makes the court actually
     // appear/disappear on schedule instead of only refreshing on an
     // unrelated event hours later (or never). See NpcDef.courtHours' own doc
-    // for why the dead CourtNpc.schedule day/night lerp below can't be
-    // reused for this instead.
+    // for why the court hides at night rather than walking anywhere.
     if (def.courtHours && !isCourtHours(worldEnv.time)) {
       g.visible = false;
       return;
@@ -107,19 +90,9 @@ function CourtNpc({ def, index, originOffset = ZERO_OFFSET }: { def: NpcDef; ind
 
     // An Agent whose intent drives a figure takes the frame (Phase 3,
     // iteration 3.4; the rule itself is ai/core/intentDrive.ts, shared with
-    // Villagers.tsx and Companion.tsx), checked FIRST, before the `!schedule`
-    // early return below.
-    //
-    // Deliberately NOT gated behind `schedule`: an Agent with an intent is
-    // the only gate, the same as Villagers.tsx's splice doesn't care about
-    // `job`. When this was written the sync of the day (npcSync.ts) only
-    // ever spawned an Agent for a scheduled NPC, so the two were equivalent;
-    // since 2026-08-03 every revealed NPC has one (ai/sync/courtSync.ts),
-    // which is what this placement is for. Caught the hard way: the first
-    // version sat after the early return, and its own smoke test — which
-    // spawned an Agent for the always-static farmer_alric, since no real NPC
-    // satisfies scheduledCourtNpcs — showed zero movement despite a real
-    // MOVE_TO intent, because the early return fired first every frame.
+    // Villagers.tsx and Companion.tsx), checked FIRST, before the figure is
+    // stood at its own place below. Since 2026-08-03 every revealed NPC has
+    // one (ai/sync/courtSync.ts).
     const agent = agentManager.get(def.id);
     const intent = agent?.intent;
     // Phase 3, iteration 3.5 — resynced unconditionally, same reasoning as
@@ -143,10 +116,10 @@ function CourtNpc({ def, index, originOffset = ZERO_OFFSET }: { def: NpcDef; ind
       //
       // Of the three kinds of intent only two reach a court NPC today: the
       // held animation (an idle fidget) and the turn (to the player). No
-      // movement intent does — there are no walkers (courtSync.ts takes them
-      // from scheduledCourtNpcs, which requires `!def.world`), and a 'court'
-      // Agent has no movement. A move is grounded through groundY like the
-      // others all the same: those two were once given homeGroundY on this
+      // movement intent does — every court NPC's Agent is a 'court' one
+      // (courtSync.ts), which has no movement. A move is grounded through
+      // groundY like the others all the same: those two were once given
+      // homeGroundY on this
       // very reasoning, and it stopped holding for them on 2026-08-03, when
       // every revealed NPC — destination residents included — got a 'court'
       // Agent that fidgets and faces the player.
@@ -163,52 +136,14 @@ function CourtNpc({ def, index, originOffset = ZERO_OFFSET }: { def: NpcDef; ind
       return;
     }
 
-    if (!schedule) {
-      // residents stand on their bake's real terrain (these hillside scenes
-      // vary meters in relief); a home NPC now reads the homestead's own
-      // terrain regions the same way (Wave 31 — previously a hardcoded 0).
-      // groundY(def.x, def.z) stays the full ABSOLUTE value — see this
-      // file's own ZERO_OFFSET comment — only the final position.set write
-      // below is shifted into this group's local (origin-offset) space.
-      g.position.set(def.x - originOffset.x, groundY(def.x, def.z), def.z - originOffset.z);
-      mob.x = def.x; mob.z = def.z;
-      return;
-    }
-
-    const night = worldEnv.night > 0.6;
-    const tx = night ? nightSpot.x : def.x;
-    const tz = night ? nightSpot.z : def.z;
-    const p = pos.current;
-    // court NPCs cross the homestead to reach the night gathering spot, so
-    // they route around structures like everyone else (game/navgrid.ts).
-    // This is an eased lerp rather than a constant-speed walk, so the routed
-    // unit vector is scaled by the remaining distance to keep the same feel.
-    const { nx, nz, dist } = navSteer(p, tx, tz, dt);
-    const dx = nx * dist;
-    const dz = nz * dist;
-    const moving = dist > 0.08;
-    p.x += dx * Math.min(1, dt * 0.15);
-    p.z += dz * Math.min(1, dt * 0.15);
-    // reachable only for home NPCs (schedule requires !def.world, so
-    // originOffset is always ZERO_OFFSET here today) — offset-subtracted
-    // anyway for the same defensive-parity reason as the other
-    // useFrame branches above.
-    g.position.set(p.x - originOffset.x, groundY(p.x, p.z), p.z - originOffset.z);
-    mob.x = p.x;
-    mob.z = p.z;
-    // only steer the walk/idle animation when not mid-greet — a wave in
-    // progress plays out and settles back to restpose on its own
-    if (MOVE_CLIPS.has(clipRef.current)) {
-      if (moving) {
-        const desired = Math.atan2(-dx, -dz);
-        const diff = wrapAngle(desired - yaw.current);
-        yaw.current += diff * Math.min(1, dt * 3);
-        g.rotation.y = yaw.current;
-        if (clipRef.current !== 'anim_c_walk') setClip('anim_c_walk');
-      } else if (clipRef.current !== 'anim_r_restpose') {
-        setClip('anim_r_restpose');
-      }
-    }
+    // residents stand on their bake's real terrain (these hillside scenes
+    // vary meters in relief); a home NPC now reads the homestead's own
+    // terrain regions the same way (Wave 31 — previously a hardcoded 0).
+    // groundY(def.x, def.z) stays the full ABSOLUTE value — see this
+    // file's own ZERO_OFFSET comment — only the final position.set write
+    // below is shifted into this group's local (origin-offset) space.
+    g.position.set(def.x - originOffset.x, groundY(def.x, def.z), def.z - originOffset.z);
+    mob.x = def.x; mob.z = def.z;
   });
 
   return (
@@ -251,17 +186,17 @@ export default function Npc() {
   // through DestinationCourtNpcs below instead, so this stops double-
   // rendering them — every other world (including "no destination" = home)
   // is completely unaffected, since SCOPED_DESTINATIONS never contains null.
-  const revealed = NPCS.filter(
-    (n) => isNpcRevealed(n, completedQuests) && (n.world ?? null) === (destination ?? null)
-      && !villagers.some((v) => v.id === n.id) && !SCOPED_DESTINATIONS.has(n.world ?? ''),
+  // G-12a · castIn: who stands here now (the court moved to a challenge
+  // ground while Richard's challenge runs there — a scoped one, so drawn by
+  // DestinationCourtNpcs below).
+  const campaign = useGameStore((s) => s.campaign);
+  const revealed = castIn(destination, completedQuests, campaign).filter(
+    (n) => !villagers.some((v) => v.id === n.id) && !SCOPED_DESTINATIONS.has(n.world ?? ''),
   );
   return (
     <Suspense fallback={null}>
-      {/* index is each NPC's stable slot in the full roster, not their
-          position among only the ones revealed so far — otherwise a later
-          arrival would reshuffle everyone else's night-gathering spot */}
       {revealed.map((n) => (
-        <CourtNpc key={n.id} def={n} index={NPCS.findIndex((x) => x.id === n.id)} />
+        <CourtNpc key={n.id} def={n} />
       ))}
     </Suspense>
   );
@@ -280,13 +215,12 @@ export default function Npc() {
 export function DestinationCourtNpcs({ dest }: { dest: WorldDestination }) {
   const completedQuests = useGameStore((s) => s.completedQuests);
   const villagers = useGameStore((s) => s.villagers);
-  const revealed = NPCS.filter(
-    (n) => isNpcRevealed(n, completedQuests) && n.world === dest.id && !villagers.some((v) => v.id === n.id),
-  );
+  const campaign = useGameStore((s) => s.campaign);
+  const revealed = castIn(dest.id, completedQuests, campaign).filter((n) => !villagers.some((v) => v.id === n.id));
   return (
     <Suspense fallback={null}>
       {revealed.map((n) => (
-        <CourtNpc key={n.id} def={n} index={NPCS.findIndex((x) => x.id === n.id)} originOffset={dest.origin} />
+        <CourtNpc key={n.id} def={n} originOffset={dest.origin} />
       ))}
     </Suspense>
   );

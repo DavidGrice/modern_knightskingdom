@@ -8,6 +8,7 @@ import { DAWN, wakeAtDawn } from '../../dayRollover';
 import { playerState } from '../../playerState';
 import { SIGNPOST } from '../../data/world';
 import { WORLD_DESTINATION_BY_ID, ARENA_ORIGIN, TEMPLATE_ARRIVAL_SPAWN } from '../../data/worlds';
+import { destinationOpen, lockReason } from '../../data/campaign';
 import { INTERIORS, enterSpawnFor, pocketFor } from '../../data/interiors';
 import { dungeonState, generateDungeonLayout, resetDungeon, DUNGEON_UNLOCK_QUEST } from '../../dungeon';
 import { resetArenaRun, endArenaRun, type ArenaEnvId } from '../../arena';
@@ -85,6 +86,12 @@ export const createWorldSlice: SliceCreator<WorldSlice> = (set, get) => {
       // re-teleports even to a destination you're already standing in —
       // "jump straight to this resident" is the whole point of a waypoint.
       if (st.destination === id && !poi) return;
+      // G-12a · a later challenge ground needs the one before it passed (worlds.ts's `requires`, with the grandfather
+      // rule: data/campaign.ts's destinationOpen) — refused here, not only shown locked on the map
+      if (!destinationOpen(id, st.visitedWorlds, st.campaign)) {
+        st.notify(`${dest.name} is not open to you yet. ${lockReason(id)}`);
+        return;
+      }
       const firstVisit = !st.visitedWorlds.includes(id);
       const firstPoiVisit = !!poi && !st.discoveredPois.includes(poi.id);
       set({

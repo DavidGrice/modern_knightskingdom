@@ -646,6 +646,48 @@ Kept current per PR, newest last, so a fresh session never has to reverse-engine
   way at 0.3 m/s, its last check fresh; live, held still it knocked no one in 3 s, walked into a bandit it knocked him
   on frame 17); a hit square to the side counts as from the front; tests for the ram's own cooldown, the stop at the
   keep's walls and the state kept beside the stance (9 take-outs, after a baseline run); the suite 111 files, 1050.
+- **#316 — Wave 76.1** (G-12a): Richard's Challenge I, and the minigames become Trials. A script
+  (`game/data/campaign.ts`: 15 steps {objective, trigger, speaker, lines}) and its runner (`game/campaign.ts`, ticked
+  last in ChallengeRunner.tsx's frame beside the untouched minigame dispatch): each step waits on a real event — a
+  place reached, the King, the Queen or John spoken to through DialoguePanel, the drawbridge then the portcullis held
+  open with E at the drawbridge's foot (the bake's gates cannot move: their sound, the story on) — then says its lines
+  in order on G-09's voice channel, each subtitled with its trimmed manifest transcript, the objective in the HUD. 24
+  of Challenge I's 40 G-12a lines played, G-09's c1s03t1a-c as Cedric's introduction (each left out once heard), 16
+  cut for teaching the 2000 interface (screen edges, the challenge arrow, zoom, Play, Action, clicking a gate, the
+  recap), their gaps carried by the objectives; speakers worked out from words, scene and pitch (two unsure: c1s04t6a,
+  given to Richard, and the wordless c1s03t2c, Cedric's by its scene). A line is said when the channel is quiet, done
+  at its end, said again if cut — once begun or while its file still loads — and passed only when it cannot be had
+  (`playVoice`'s new `onFail`: no file, a failed fetch, no audio, 'mute barks' on a bark line): nothing throws without
+  voice files, and nothing the player does skips a line. Progress (beats done
+  by ground) saved (`SaveGame.campaign`, `PERSISTED_FIELDS`); a save loaded mid-challenge lands at home and resumes on
+  the ground at its beat, a line said again from its start. `presence.ts`'s `castIn` stands the King, the Queen, John
+  and Richard at the ground while it runs (one instance each, by day and night), derived, so restored when done, on
+  leaving and on a load. `WorldDestination.requires`: each ground needs the one before it (done, or been to while
+  unscripted), with the grandfather rule (been there, or progress there); the map pins it locked and says what opens
+  it, `travelTo` refuses it. The minigames behind a "🏆 Trials" button at every ground (`game/trials.ts`,
+  `TrialsEntry.tsx`). OD-17: `scheduledCourtNpcs` and `CourtNpc.schedule`'s night walk deleted; courtSync.ts gives
+  every NPC `castIn` places a 'court' Agent. Golden tests first on the unchanged base (dispatch, presence, the map's
+  grounds), then changed on purpose: II-VI locked on a fresh game, an Agent spawned where its NPC stands now. 24
+  take-outs after a baseline run, all failing; the evidence pass's 30 mutations, 25 caught by a unit test — the other
+  5 wiring lines (`findTarget`'s `castIn` and its gate target, `performAction`'s `campaign_gate`, ChallengeRunner's
+  `tickCampaign` call, `courtBarks`'s `castIn`) shown live, but for the last, which the own check unit-tested (and a
+  sixth, DialoguePanel's quiet over a claimed conversation, shown live only); the
+  suite 116 files, 1085. Live (`w761_live.mjs`), `main` against the
+  change: all six open / II-VI locked (IV and V open on a pre-G-12 save that had been to IV); at Challenge I no line /
+  the 27 script lines in order with 26 subtitles, a save loaded mid-line resuming on that line, "Challenge I complete!";
+  the Build Race's own button / Trials opening to it. Relaunched once (the first implementer cut off by the usage
+  limit): its work reviewed and finished; a cut line now said again rather than skipped, a claimed dialogue's close no
+  longer cuts its line, and the gates' foot named while not awaited (a hold run on past the drawbridge returned the
+  player home: logged as "Seen, not fixed" for every held act at a destination). Review fix: a line cut while its file
+  still loaded was skipped for good (measured live on the pre-fix build); `onFail` now tells a line that cannot be had
+  from one overtaken. Own check: the gates held while a Trial runs, no errand from a court member met at the ground
+  before his own reveal, `courtBarks` at the ground unit-tested, the travel card's test named for what it checks; its
+  adversarial check found two more, fixed — the gates' foot left with no target during a Trial (a held E fell through
+  to "Return Home"; it names the gate now), and a conversation the challenge waits on silent during a Trial (it speaks
+  as usual now) — 7 take-outs after a baseline run, all failing; walked on the change's production build, every reach
+  step reached, each court member talked to and both gates worked, and Challenge Ground III's card a disabled
+  "Locked"; on the final build, the Trial's held gate and the King's greeting during a Trial. For the owner: a talk
+  at the ground also counts for a main quest's "present yourself" objective.
 
 ## Owner decisions
 

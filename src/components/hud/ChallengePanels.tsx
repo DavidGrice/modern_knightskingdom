@@ -1,24 +1,24 @@
 'use client';
-// Wave 43 (B6) — start button + live readout for whichever of the 3 new
-// challenge mechanics (game/challengeModes.ts) applies to the ground the
-// player is currently standing on. One component, branching internally,
-// rather than three near-identical files — copies BuildChallengePanel.tsx's
-// exact shape (gated on destination + claimed + not paused/buildMode/panel-
-// open, a leaf-module run-state polled on a rAF throttle, Start button,
-// live countdown) for each branch.
+// Wave 43 (B6) — the live readout for whichever of the 3 new challenge
+// mechanics (game/challengeModes.ts) applies to the ground the player is
+// currently standing on (G-12a · their start buttons are the ground's Trials
+// entry's now: TrialsEntry.tsx, game/trials.ts). One component, branching
+// internally, rather than three near-identical files — copies
+// BuildChallengePanel.tsx's exact shape (gated on destination + not
+// paused/buildMode/panel-open, a leaf-module run-state polled on a rAF
+// throttle, live countdown) for each branch.
 import { useState, type CSSProperties } from 'react';
 import { useGameStore } from '@/game/store/gameStore';
 import {
   isGatherChallenge, isDefendChallenge, isJoustChallenge,
-  gatherChallengeState, startGatherChallenge, GATHER_TARGET_COUNT, GATHER_TIME_MS,
-  defendChallengeState, startDefendChallenge, DEFEND_TIME_MS, DEFEND_START_HP,
-  joustChallengeState, startJoustChallenge, JOUST_RING_COUNT, JOUST_TIME_MS,
+  gatherChallengeState, GATHER_TARGET_COUNT, GATHER_TIME_MS,
+  defendChallengeState, DEFEND_START_HP,
+  joustChallengeState, JOUST_RING_COUNT, JOUST_TIME_MS,
 } from '@/game/challengeModes';
 import { useRafPoll } from './useRafPoll';
 
 const BADGE: CSSProperties = { position: 'absolute', top: '16%', left: '50%', transform: 'translate(-50%,0)', textAlign: 'center', zIndex: 11 };
 const BAR_WRAP: CSSProperties = { width: 200, height: 8, margin: '6px auto 0', borderRadius: 4, background: 'rgba(0,0,0,0.55)', border: '1px solid var(--chrome-2)', overflow: 'hidden' };
-const START_WRAP: CSSProperties = { position: 'absolute', bottom: 92, left: '50%', transform: 'translateX(-50%)', zIndex: 11, textAlign: 'center' };
 
 function Bar({ frac, color }: { frac: number; color: string }) {
   return (
@@ -30,11 +30,9 @@ function Bar({ frac, color }: { frac: number; color: string }) {
 
 export default function ChallengePanels() {
   const destination = useGameStore((s) => s.destination);
-  const claimed = useGameStore((s) => (destination ? !!s.claimedWorlds[destination] : false));
   const paused = useGameStore((s) => s.paused);
   const buildMode = useGameStore((s) => s.buildMode);
   const panel = useGameStore((s) => s.panel);
-  const notify = useGameStore((s) => s.notify);
   // all three states below are plain leaf modules (game/challengeModes.ts),
   // not store/React state — poll on a rAF throttle, same convention
   // BuildChallengePanel/ArenaHud already use for their own non-reactive reads.
@@ -45,9 +43,6 @@ export default function ChallengePanels() {
 
   if (isGatherChallenge(destination)) {
     const g = gatherChallengeState;
-    // ClaimBanner.tsx already owns "claim this ground" at this exact screen
-    // spot for every unclaimed destination — defer to it until claimed.
-    if (!claimed && !g.active) return null;
     if (g.active) {
       const remainingMs = Math.max(0, g.deadline - performance.now());
       const collected = g.points.filter((p) => p.collected).length;
@@ -60,24 +55,11 @@ export default function ChallengePanels() {
         </div>
       );
     }
-    return (
-      <div className="clickable" style={START_WRAP}>
-        <button
-          className="menu-btn banner"
-          onClick={() => {
-            startGatherChallenge(destination);
-            notify(`Gather ${GATHER_TARGET_COUNT} markers in ${GATHER_TIME_MS / 1000}s!`, true);
-          }}
-        >
-          🌿 Start the Gather Race — {GATHER_TARGET_COUNT} in {GATHER_TIME_MS / 1000}s
-        </button>
-      </div>
-    );
+    return null; // G-12a · its start button is the ground's Trials entry's (TrialsEntry.tsx)
   }
 
   if (isDefendChallenge(destination)) {
     const d = defendChallengeState;
-    if (!claimed && !d.active) return null;
     if (d.active) {
       const remainingMs = Math.max(0, d.deadline - performance.now());
       return (
@@ -89,24 +71,11 @@ export default function ChallengePanels() {
         </div>
       );
     }
-    return (
-      <div className="clickable" style={START_WRAP}>
-        <button
-          className="menu-btn banner"
-          onClick={() => {
-            startDefendChallenge(destination);
-            notify(`Raise the banner — defend the plot for ${DEFEND_TIME_MS / 1000}s!`, true);
-          }}
-        >
-          🛡️ Defend the Plot — Hold {DEFEND_TIME_MS / 1000}s
-        </button>
-      </div>
-    );
+    return null; // G-12a · its start button is the ground's Trials entry's (TrialsEntry.tsx)
   }
 
   if (isJoustChallenge(destination)) {
     const j = joustChallengeState;
-    if (!claimed && !j.active) return null;
     if (j.active) {
       const remainingMs = Math.max(0, j.deadline - performance.now());
       const avgPrecision = j.hits > 0 ? Math.round((j.precisionSum / Math.max(1, j.ringIndex)) * 100) : 0;
@@ -119,19 +88,7 @@ export default function ChallengePanels() {
         </div>
       );
     }
-    return (
-      <div className="clickable" style={START_WRAP}>
-        <button
-          className="menu-btn banner"
-          onClick={() => {
-            startJoustChallenge(destination);
-            notify(`Ready the lance — clear ${JOUST_RING_COUNT} rings in ${JOUST_TIME_MS / 1000}s!`, true);
-          }}
-        >
-          🏇 Ready the Lance — {JOUST_RING_COUNT} Rings in {JOUST_TIME_MS / 1000}s
-        </button>
-      </div>
-    );
+    return null; // G-12a · its start button is the ground's Trials entry's (TrialsEntry.tsx)
   }
 
   return null;

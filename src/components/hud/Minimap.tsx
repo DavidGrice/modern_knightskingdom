@@ -14,7 +14,7 @@ import { BATTLE_DOME, CEDRIC_CAMP, CEDRIC_WORLD, KEEP_INTERIOR, POND, STORM_WORL
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { resolveWorldWalkableRects } from '@/game/data/templateWalkableFootprint';
 import { GUILD_BY_WORLD } from '@/game/data/guilds';
-import { NPCS, isNpcPresent } from '@/game/data/npcs';
+import { castIn, isNpcPresent } from '@/game/data/npcs';
 import { MERCHANT_SPOT, merchantPresent } from '@/game/data/trade';
 import { worldEnv } from '@/game/env';
 import { playerState } from '../fps/PlayerController';
@@ -329,8 +329,8 @@ export default function Minimap() {
       // NPCs of the current place only — instance residents (Phase 20) live
       // a thousand units away and would just smear dots off the map edge
       ctx.fillStyle = '#e8c141';
-      for (const n of NPCS) {
-        if ((n.world ?? null) !== (st.destination ?? null)) continue;
+      // (G-12a · castIn: the court moved to a challenge ground while it runs there included)
+      for (const n of castIn(st.destination, st.completedQuests, st.campaign)) {
         // Wave 53 (E5) · this loop never checked isNpcRevealed at all — a
         // pre-existing, adjacent gap noticed while wiring court hours in
         // (an un-revealed NPC's dot would already draw). isNpcPresent folds

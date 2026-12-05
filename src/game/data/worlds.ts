@@ -115,6 +115,9 @@ export interface WorldDestination {
    *  falcon over an icy mountain pass, or inside a sealed dungeon). See
    *  lib/ambience.ts's ambiencePool for what each value actually plays. */
   ambience?: 'meadow' | 'mountain' | 'ruins' | 'silent';
+  /** G-12a · the challenge ground this one needs passed first (data/campaign.ts's destinationOpen, which also keeps a
+   *  ground open to a save that has been there or has progress there). Absent = always open. */
+  requires?: string;
 }
 
 // Requested 2026-08-03: templates 01-08 (the actual travel destinations —
@@ -437,6 +440,8 @@ const ARENA_DESTINATION: WorldDestination = {
 const CHALLENGE_ORIGIN = { x: -4200, z: -4200 };
 const CHALLENGE_SPACING = 650; // clear of every radius below, no wander-circle overlap
 
+// G-12a · in order: each ground after the first `requires` the one before it (Richard's challenges are played in
+// turn), and the travel map shows a locked one with what opens it.
 export const CHALLENGE_DESTINATIONS: WorldDestination[] = [
   {
     id: 'challenge-1', name: 'Challenge Ground I',
@@ -449,30 +454,35 @@ export const CHALLENGE_DESTINATIONS: WorldDestination[] = [
     blurb: 'A small warehouse play diorama.',
     thumb: '', model: '/assets/worlds/challenge-2.glb',
     origin: { x: CHALLENGE_ORIGIN.x + CHALLENGE_SPACING, z: CHALLENGE_ORIGIN.z }, radius: 190,
+    requires: 'challenge-1',
   },
   {
     id: 'challenge-3', name: 'Challenge Ground III',
     blurb: 'A small warehouse play diorama.',
     thumb: '', model: '/assets/worlds/challenge-3.glb',
     origin: { x: CHALLENGE_ORIGIN.x + CHALLENGE_SPACING * 2, z: CHALLENGE_ORIGIN.z }, radius: 185,
+    requires: 'challenge-2',
   },
   {
     id: 'challenge-4', name: 'Challenge Ground IV',
     blurb: 'A small warehouse play diorama.',
     thumb: '', model: '/assets/worlds/challenge-4.glb',
     origin: { x: CHALLENGE_ORIGIN.x + CHALLENGE_SPACING * 3, z: CHALLENGE_ORIGIN.z }, radius: 235,
+    requires: 'challenge-3',
   },
   {
     id: 'challenge-5', name: 'Challenge Ground V',
     blurb: 'A small warehouse play diorama.',
     thumb: '', model: '/assets/worlds/challenge-5.glb',
     origin: { x: CHALLENGE_ORIGIN.x + CHALLENGE_SPACING * 4, z: CHALLENGE_ORIGIN.z }, radius: 260,
+    requires: 'challenge-4',
   },
   {
     id: 'challenge-6', name: 'Challenge Ground VI',
     blurb: 'A small warehouse play diorama — the last of six practice grounds.',
     thumb: '', model: '/assets/worlds/challenge-6.glb',
     origin: { x: CHALLENGE_ORIGIN.x + CHALLENGE_SPACING * 5, z: CHALLENGE_ORIGIN.z }, radius: 235,
+    requires: 'challenge-5',
   },
 ];
 

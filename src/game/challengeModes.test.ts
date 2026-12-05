@@ -3,7 +3,9 @@ import {
   defendChallengeState, gatherChallengeState, joustChallengeState, joustRingOffsets,
   startDefendChallenge, startGatherChallenge, startJoustChallenge,
   tickDefend, tickGather, tickJoust, type ChallengeDeps, type DefendRun,
+  isDefendChallenge, isGatherChallenge, isJoustChallenge,
 } from './challengeModes';
+import { BUILD_CHALLENGE_ID } from './buildChallenge';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import type { WaveEnemy } from './waveDefense';
 
@@ -271,5 +273,25 @@ describe('the Joust Gauntlet', () => {
     tickJoust(w.st, joustChallengeState.deadline, w.deps);
     expect(joustChallengeState).toMatchObject({ active: false, hits: 0 });
     expect(w.calls).toEqual([['notify', 'Gauntlet complete! 0/5 rings struck — +0 gold.', true]]);
+  });
+});
+
+// G-12a · golden, written and run on the unchanged base (wave 75.2's merge): which minigame each ground runs —
+// ChallengeRunner's dispatch, by these predicates and buildChallenge.ts's one ground. Unchanged by the wave: the
+// minigames moved behind each ground's 'Trials' entry, the dispatch did not move.
+describe('golden: each challenge ground to its minigame', () => {
+  it('I builds, II and V gather, III and VI defend, IV jousts — one minigame each', () => {
+    const kinds = ['challenge-1', 'challenge-2', 'challenge-3', 'challenge-4', 'challenge-5', 'challenge-6'].map((id) => [
+      id,
+      [id === BUILD_CHALLENGE_ID && 'build', isGatherChallenge(id) && 'gather', isDefendChallenge(id) && 'defend', isJoustChallenge(id) && 'joust']
+        .filter(Boolean).join(','),
+    ]);
+    expect(kinds).toEqual([
+      ['challenge-1', 'build'], ['challenge-2', 'gather'], ['challenge-3', 'defend'],
+      ['challenge-4', 'joust'], ['challenge-5', 'gather'], ['challenge-6', 'defend'],
+    ]);
+    for (const other of [null, 'template-01', 'arena', 'dungeon']) {
+      expect([isGatherChallenge(other), isDefendChallenge(other), isJoustChallenge(other), other === BUILD_CHALLENGE_ID]).toEqual([false, false, false, false]);
+    }
   });
 });

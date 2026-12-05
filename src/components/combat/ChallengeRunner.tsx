@@ -18,6 +18,10 @@
 // store snapshot and one clock read, the two Defend values that must die with
 // the component (a ref), and the meshes — whose two passes stay in the same
 // callback, each straight after the rules whose state it draws.
+//
+// G-12a · and Richard's voiced challenge, the grounds' main mode now (game/campaign.ts's tickCampaign), last in the
+// frame: the minigames — the grounds' Trials — keep this per-destination dispatch unchanged, and one that has just
+// ended frees the challenge on the same frame.
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type { Mesh, MeshBasicMaterial } from 'three';
@@ -25,6 +29,9 @@ import { useGameStore } from '@/game/store/gameStore';
 import { useEnemyStore } from '@/game/combat';
 import { playerState } from '@/game/playerState';
 import { audio } from '@/lib/audio';
+import { wasBarked } from '@/game/barks';
+import { tickCampaign, type CampaignDeps } from '@/game/campaign';
+import { trialRunning } from '@/game/trials';
 import { destinationGroundY } from '../world/TemplateWorld';
 import {
   gatherChallengeState, GATHER_TARGET_COUNT,
@@ -43,6 +50,14 @@ const DEPS: ChallengeDeps = {
   removeByWorld: (world) => useEnemyStore.getState().removeByWorld(world),
   player: playerState,
   play: (name, volume) => audio.play(name, volume),
+};
+
+/** G-12a · what the challenge needs from outside game/campaign.ts: the voice channel is the audio manager's own */
+const CAMPAIGN_DEPS: CampaignDeps = {
+  player: playerState,
+  voice: audio,
+  heard: wasBarked,
+  trialRunning,
 };
 
 export default function ChallengeRunner() {
@@ -91,6 +106,10 @@ export default function ChallengeRunner() {
         mat.color.set(i === j.ringIndex ? '#ffcf4d' : i < j.ringIndex ? '#5fae52' : '#8a5a2c');
       }
     }
+
+    // -------------------------------------------------------------------
+    // Richard's challenge
+    tickCampaign(st, CAMPAIGN_DEPS);
   });
 
   return (

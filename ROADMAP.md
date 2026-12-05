@@ -230,7 +230,7 @@ Every item below is either genuinely unbuilt (`STILL_OPEN`), partly built (`PART
 | OPEN-013 | STILL_OPEN | M | Dragon-specific villager fear animation clip | Premise corrected 2026-10-31: there is no "~15-clip ceiling" — the sibling extraction has 92 clips and the remake imports 15. None is dragon-specific, but startle, fall and stand-up clips exist (e.g. `anim_c_surprisestartle`), so a fear reaction can reuse one once the bank is imported (FEATURE_PLAN.md's asset-bank item). Wave 66 (#304, G-01) imported all 92: `anim_c_surprisestartle` (28 frames) is on disk and arguably covers it, but nothing plays it yet, so this stays open until a fear reaction is wired. |
 | OPEN-038 | PARTIALLY_DONE | M | Dungeon-entrance candidate at Siege Camp/Frozen Pass never pursued | Resident content (NPCs, guilds, quests) fully shipped at all 3 vision-table sites; the 'second dungeon entrance' half was never revisited — Sealed Crypt remains the sole procedural dungeon. |
 | OPEN-040 | PARTIALLY_DONE | S | Interior NPC residents offer quests but no trade/dance interaction | The 4 interior residents (Wave 45) give quests+dialogue only; the original design's trade and dance sub-asks never shipped for them. |
-| OPEN-041 | PARTIALLY_DONE | M | Challenge maps still have no residents, NPC quests, or real unlock gate | Minigame mechanics shipped for all 6 grounds, but zero resident NPCs and claim-gating identical to a plain template (no distinct unlock). |
+| OPEN-041 | PARTIALLY_DONE | M | Challenge maps still have no residents, NPC quests, or real unlock gate | Minigame mechanics shipped for all 6 grounds (wave 76.1, #316, G-12a: now their 'Trials'). Wave 76.1 gave Challenge I its voiced campaign with the court standing at the ground while it runs, and a real unlock gate (each ground `requires` the one before it, with a grandfather rule); Challenges II-VI's scripts are G-12b, G-13, G-14a, G-14b. |
 | OPEN-044 | STILL_OPEN | M | Calling-exclusive dialogue/quest hooks don't exist | Every classId reference is a mechanical stat hook; zero dialogue branches or quest gates are keyed on calling. |
 | OPEN-055 | PARTIALLY_DONE | S | 5 windows_doors decor molds left as static (only Portcullis + Shutters promoted) | Decide/implement whether the remaining 5 small window/door molds get open/close+LOS-block behavior or are explicitly documented as intentional decoration. |
 | OPEN-059 | PARTIALLY_DONE | M | Drawbridge/jail-cell/springboard buildables have no animated rig | All 3 are now real buildables but render static — no part_roles.json rig entry or ANIMATED_ROLES entry exists for them yet. |
@@ -13169,3 +13169,218 @@ gives 0.14 m, the startled jump (`anim_c_surprisejump`, to 8030) lifts 0.84 m. W
 the rest pose's as a share of the figure's hip height (a man lying lay a metre under the ground), which leaves every
 walk, run and jump as it was. To do: look at the run and the jump at the rig's own scale (`hipsBaseY / 5800`) and
 decide whether the bigger bounce is wanted; if not, one scale for all.
+
+## Bugfix: the challenge grounds told no story — Richard's voiced Challenge I unplayed, its 40 lines unused, no ground locked behind another, and the court's dead night walk still in the code — FOUND 2026-10-31 (FEATURE_PLAN.md's G-12a: the idea "Richard's Six Challenges: the original voiced campaign"; OPEN-041; OD-03, OD-17), FIXED 2026-12-04
+
+**The fault.** The six challenge grounds each ran one minigame (`challengeModes.ts`'s head, ChallengeRunner.tsx's
+dispatch: I the Build Race of `buildChallenge.ts`, II and V the Gather Race, III and VI Defend the Plot, IV the Joust
+Gauntlet), its start button the ground's only offer once claimed. The original's Challenge I — Richard presenting the
+player to King Leo, Queen Leonora and John of Mayne while Cedric heckles, then the castle's drawbridge and portcullis —
+was in the manifest since wave 66 (40 lines owned by G-12a, with transcripts; c1s03t1a-c given to G-09's barks) and
+never played. Every ground was open to a fresh game (`WorldDestination` had no `requires`), and Challenge I's ground had
+no one on it. `presence.ts`'s `scheduledCourtNpcs` and `Npc.tsx`'s `CourtNpc.schedule` walk (an NPC with a reveal
+quest and no world, to `NIGHT_GATHER_SPOT` through `navSteer`) had no NPC to walk — every NPC with a reveal quest has a
+world — yet `courtSync.ts` kept a 'villager' walker population for it. Measured on `main` (production build of
+base-14, `Rs6DiOcArO10y1kEnFFVE`, port 3101; `scripts/cln-tools/w761_live.mjs`, record `w761_live_main.txt`, and the
+first implementer's `w761_explore.mjs`, `w761_bake.mjs`, `w761_ramp.mjs`, records `w761_x_main_*.png`,
+`w761_bake_main.json`, `w761_r_main_*.png`): on a fresh game the travel map pinned all six grounds open, and a save
+that had been to IV went to II as readily; at Challenge Ground I no voice line and no subtitle in the time there, no
+campaign, the court nowhere on it, and the one offer the "Ring the Bell" button (claimed), which started the Build Race.
+The ground's bake (62 primitives, one mesh, -4379..-4021 on both axes) holds the court as statues at a crossroads up
+the road from the arrival (the arrival at z -87.5 from the ground's origin, the court's stands 8 m in front of the
+statues at z -22, some 65 m on), and the castle beyond, its gates at the drawbridge's foot (z about 52): past it the
+ground under a player walking on jumps from 5.7 m to 61.6 m up (z -4140 to -4130, 60 to 70 from the origin: the lance
+above the gate) — baked, so neither gate can move.
+
+Premises checked against the code, and where they did not hold: `challengeModes.ts:1-14`, `ChallengeRunner.tsx` (112
+lines), `worlds.ts`'s grounds (`:440-478`), `TravelPanel.tsx`'s grounds region (`:164`) and `presence.ts:8-45` were as
+the plan put them; `scheduledCourtNpcs` was read by `courtSync.ts` (`:38`, `:63`) and named in `Npc.tsx`'s comment and
+in `wander.ts`, `joust.ts` and `interiorResidents.ts`'s. The original's texts carry no speaker: each line's speaker was
+worked out from its words, its scene and its voice's pitch (`scripts/cln-tools/w761_pitch.cjs`, record
+`w761_pitch.txt`: the Queen's four lines 263-311 Hz; the men's scripted lines 193-263 Hz, Richard's 202-263, so pitch
+alone does not part her from his highest — his c1s05t4a, 263 Hz, and c1s05t4b, 259 Hz, are his by their words, "How did
+I get in? … I used the back door!") — the table is in the PR; two lines are unsure: c1s04t6a ("John is my right hand
+man…": given to Richard, by its pitch, the same as his c1s04t5a's, and his "Right then"; it could be the King's), and
+the wordless c1s03t2c, given to Cedric by its scene. Cedric is no NPC (an enemy and a camp): his lines are said from
+his statue's place.
+
+**The fix.** *The script* (`game/data/campaign.ts`): Challenge I as 15 steps {objective, trigger, speaker, lines} —
+the lines in order, each subtitled with its manifest transcript, its white space made single and its ends trimmed
+(c1s03t2c's is empty: no subtitle); nine steps wait on a trigger, the other six follow the step before at once; every
+trigger a real event: a place reached (the crossroads, the end of the line,
+close up to Cedric, the drawbridge's foot), a member of the court spoken to through DialoguePanel (the King, the
+Queen, John), the drawbridge and then the portcullis worked (held E at the drawbridge's foot: the gate's sound, its
+step on; the bake cannot move them). 16 lines that teach the 2000 game's interface are cut (`CUT_LINES`, each with
+its reason: holding the mouse at a screen edge ×6, the challenge arrow, the zoom button, the Play button ×3, the Action
+button ×2, clicking the drawbridge and the portcullis, the closing recap of those lessons); where a cut leaves a gap
+the step's objective carries it, never a made-up subtitle. G-09's c1s03t1a-c are said as Cedric's introduction, each
+left out if already heard this session (barks.ts's record). *The runner* (`game/campaign.ts`, ticked last in
+ChallengeRunner.tsx's frame, the minigames' dispatch untouched): the saved progress is a count of beats done (a step's
+wait, then each line); a line is said once the voice channel is quiet, is done when spoken to its end
+(`audio.playVoice`'s onEnd), is asked for again and said from its start if cut once begun or while its file still
+loads (a greeting, a bump's line, a dialogue closed), and is passed only when it cannot be had (`playVoice`'s new
+`onFail`: its file missing, its fetch failing — a server or network error passes it too — no audio, or 'mute barks' on
+one of G-09's lines; not a load overtaken by a later line or a stop) — so nothing throws for want of a voice file, the
+story never waits on a line it could not load, and nothing the player does skips a line. A conversation the step
+waits on is the challenge's: DialoguePanel plays no greeting or lore over it and, closed, does not cut its line. While
+the challenge waits on anything else, the gates' foot names the gate and offers nothing to work, for else E there is
+the ground's instant "Return Home", which a completed hold runs into while E is still down (seen live, and logged
+below). A Trial under way holds the story: no line, no trigger, the gates named and not to be worked, and the court's
+conversations their own (not claimed) until it ends.
+The objective is in the HUD (`CampaignObjective.tsx`); the last line done, "Challenge I complete! Challenge Ground II is
+open to you." *Saved progress*: `SaveGame.campaign` (beats done by ground) in `PERSISTED_FIELDS`, fresh `{}`, no
+migration; a save loaded mid-challenge loads at home and, back on the ground, resumes at its beat — a wait waits
+again, a line is said again from its start. *The court at the ground* (`presence.ts`'s `castIn`, what Npc.tsx draws,
+courtSync.ts gives an Agent, findTarget offers to talk to, the minimap dots and courtBarks lets speak): while Challenge
+I runs at its ground (the player there, the challenge not done), the King, the Queen and John stand there in front of
+their statues, and Richard on the road beside them — each one instance (the same id, a copy of his def made once, with
+the ground for its world, there by day and night, revealed or not; one met there before his own reveal offers no
+errand, for once the challenge is done he is gone again until then and it could not be handed in), not at home
+meanwhile — and the override, being derived, ends when the challenge is done, when the player leaves and on a load
+(which lands at home). Spoken to there, John, the King and Richard also count for a main quest's "present yourself"
+objective (`word_from_river`, `royal_summons`, `audience_lists`: its talk has no place), so that quest completes on
+arriving at his own place without meeting him there — left for the owner, in the PR. An NPC's Agent is let go at each change
+of place and spawned where he stands now. *`requires`* (`worlds.ts`): each ground after the first requires the one
+before it — passed when its challenge is done, or, while it has none scripted (II-VI until G-12b on), when it has been
+to; the grandfather rule keeps a ground open to any save that has been there (`visitedWorlds`) or has progress there,
+so a pre-G-12 save that has been to IV goes on going to IV (and V after it). (OPEN-046, a ground's own structure
+objective, stays open: G-12b's.) The travel map pins a locked ground with
+a lock, its card says what opens it with a disabled "Locked" button, and `travelTo` refuses it with the same words.
+*The Trials* (`game/trials.ts`, `TrialsEntry.tsx`): each ground's minigame behind one "🏆 Trials" button where its start
+button stood (gated as it was: the ground claimed, none under way), opening to that same start button with the same
+words; the countdowns stay their own panels'. *OD-17*: `scheduledCourtNpcs`, `CourtNpc.schedule`'s walk, its night spot
+and `NIGHT_GATHER_SPOT` deleted; `courtSync.ts` has one population, every NPC `castIn` places (less the roster's
+villagers) a 'court' Agent — the walkers it kept were always empty.
+
+**Verified.** Golden tests first, written and run on the unchanged base (`challengeModes.test.ts`: each ground to its
+minigame; `presence.test.ts`: every NPC's world and presence by day and night; `TravelPanel.test.ts`: the six grounds
+in order, the first open and travelled to — record `w761_golden_on_base.txt`, and rerun in their final form on
+base-14, `w761_golden_on_base_rerun.txt`, 6 passing). Changed on purpose: the travel map's II-VI locked on a fresh
+game (base: all open, and travel to IV went there); an NPC's Agent spawned where he stands now, not at his figure's
+last record (`sync.test.ts`); the walker tests deleted with the walkers; `barks.test.ts`'s "no campaign line in src"
+now leaves out the script. New tests (`campaign.test.ts`, `campaign.novoice.test.ts`, `TravelPanel.test.ts`,
+`sync.test.ts`): every step's line in the manifest with owner G-12a (or G-09's three), none of another challenge, the
+script's lines and the cut ones exactly Challenge I's; each subtitle its trimmed transcript by its speaker; the runner
+waiting on each event, saying each line in order once the channel is quiet, saving its progress; played through to
+the end, the toast; a cut line said again, a missing one passed, a heard bark left out; a talk step waiting on its
+own member; the gates (from their foot only, only the awaited one, named otherwise); a Trial holding the story;
+leaving mid-line and a save loaded mid-challenge resuming on the same line; on the real voice channel 'mute barks'
+leaving a campaign line be, and no cut line ever played; with every voice file answering 404 nothing thrown, nothing
+said or subtitled, the script run to its end; the court at the ground one each by day and night, the same def each
+time, and back in its places when done, away and on a load; their Agents fresh at the ground; `requires`, the
+grandfather rule on a pre-G-12 save, refused travel, the pins and the card; the Trials starting each ground's
+minigame with its words. Each part of the fix taken out alone fails a test (`scripts/cln-tools/w761_takeout.py`,
+record `w761_takeout.txt`: a baseline run of the wave's 7 test files with every fix in place, 95 passing; 24
+take-outs, all failing; the tracked diff and the new files byte for byte the same before and after). `tsc` clean; the
+unit suite 115 files, 1080 tests. Live on production builds (`w761_live.mjs`, muted, d3d11, virtual pointer lock), the
+change (`5rCGwhl-6r-6Blt9cHGVX`, port 3102; record `w761_live_change.txt`): the map's II-VI locked on a fresh game,
+IV and V open after a pre-G-12 save that had been to IV (II refused, IV travelled to); Challenge I played through the
+hooks in 170 s — every objective in turn, the court spoken to with E (each dialogue closed a second in, its line
+going on), the drawbridge and the portcullis held open with E — the 27 script lines played in order, 26 subtitles each
+its transcript by its speaker; a save made as the King said c1s04t2b, loaded at home (no King's Agent), the King at
+his castle (1000, 981), back on the ground at his stand and c1s04t2b said again; the toast "Challenge I complete!
+Challenge Ground II is open to you."; Trials opened and the Build Race started; 0 page errors. d3d11 screenshot
+`w761_live_change_king.png`: the King's line subtitled at the crossroads, the objective above. `main` (record
+`w761_live_main.txt`): all six open, no line, no subtitle, the Build Race's own button. *Evidence pass* (independent,
+2026-12-04): in the worktree `tsc --noEmit` clean, the unit suite 115 files, 1080 tests passing, `next build` clean
+(`KcVlWyfYYCsYfG3zFePj1`). Mutation controls (`scripts/cln-tools/w761_ev_mut.py`, records `w761_ev_mut.txt` and
+`w761_ev_mut_rerun.txt`): 30 parts of the change each reverted alone with the whole suite run (baseline 1080 passing);
+25 caught (1-6 failing each: `requires` on II 5, the grandfather rule 2, travel refused 2, the map's lock 2, the card's
+reason 1, the override 3, one moved copy 1, the saved field 2, onEnd 6, a cut line said again 1, a line never begun
+passed 3 — the no-voice test among them, the quiet channel 1, heard barks 1, a Trial holding the story 1, a talk
+step's own member 1, the gates' foot 1, the gates named 1, only the awaited gate 1, `advanceCampaign`'s `from` 1, the
+campaign subtitles 1, Trials starting the Build Race 1, `campaignClaims` 1, the court sync's campaign 1, fresh Agents
+at a new place 1, an Agent where he stands now 2); 5 wiring lines caught by no unit test — `findTarget`'s `castIn` (the
+moved court offered to talk to), its gate target, `performAction`'s `campaign_gate`, ChallengeRunner's `tickCampaign`
+call, and `courtBarks`'s `castIn`. The first four are shown live below (the "Talk to …" prompts at the ground, the
+gates' prompts and their steps moving on, the script running at all); `courtBarks` at the ground was not measured. A
+sha256 of `git diff --binary` plus every untracked file was `9f5e799edbbf5756` before and after both runs, and the
+suite 1080 passing after. Live, production builds side by side (`scripts/cln-tools/w761_ev_live.mjs`, the
+implementer's probe plus the court's Agents at home and at the King's castle by day and night; muted, d3d11, virtual
+pointer lock): `main` (base-14, `Rs6DiOcArO10y1kEnFFVE`, port 3101; `w761_ev_live_main.txt`) — all six grounds open on
+a fresh game and on a pre-G-12 save that has been to IV, `travelTo('challenge-2')` went there; at Challenge Ground I 0
+campaign lines, 0 subtitles, no objective, no court; the ground's one button "Ring the Bell", which started the Build
+Race. The change (port 3102; `w761_ev_live_change.txt`) — II-VI locked on a fresh game; after the pre-G-12 save IV and
+V open, II, III and VI locked, `travelTo('challenge-2')` refused, IV travelled to; Challenge I played through in 170 s,
+progress 0 to 36 (all its beats), 28 lines played in script order (the 27, with c1s04t2b said again after the load),
+none of them cut and none of another challenge; 26 subtitles, each its manifest transcript with its white space made
+single and its ends trimmed (26/26
+checked against `assetManifest.json`); the court's Agents at the ground at 18.6,-22 / 7.8,-22 / -3.7,-22 / -14,-26; a
+save loaded during c1s04t2b landed at home (progress 18 kept, no King's Agent there), the King's Agent at his castle at
+(1000, 981), back at his stand on the ground and c1s04t2b said again; after the last line the court gone from the
+ground and the toast "Challenge I complete! Challenge Ground II is open to you."; "🏆 Trials" opened to the Build Race's
+button and started it (active). Again with 'mute barks' on (`w761_ev_live_change_mute.txt`): 25 lines — G-09's
+c1s03t1a-c left out, every one of the 24 campaign lines said (c1s04t2b twice), progress 36. The same on both builds:
+the court's Agents at home (Alric, Beda) and at the King's castle (the King 1000,981, the Queen 1002,981, John 997,968),
+by day and by night, all 'court' — OD-17's deleted walkers changed no one. 0 page errors on either. d3d11 screenshot
+`w761_ev_change_king.png`: the King's c1s04t2a subtitled, the objective above. Not measured: `courtBarks` at the
+ground, a save loaded on the ground itself (a load always lands at home), the golden tests rerun on the base (the
+implementer's record stands for that). *Review fix* (2026-12-04): the runner passed any line asked for that never began, so a line
+cut while its file still loaded (a court bump's line, a greeting, or a dialogue closed in the load's window) was
+skipped for good — measured live on the pre-fix build (`KcVlWyfYYCsYfG3zFePj1`, `scripts/cln-tools/w761_fix_cut.mjs`,
+record `w761_fix_cut_prefix.txt`: c1s01t1a held 1.5 s by the network, the channel stopped while it loaded, progress
+0 to 1 at once and c1s01t1a never played). Now `playVoice` reports a line it cannot have (`onFail`) apart from one
+overtaken while it loads, and the runner passes only the first. Two new tests (`campaign.test.ts`: the stand-in
+channel's line cut while loading; the real voice channel's load overtaken by a stop and answered before the runner's
+next frame), both failing with the runner as it was (progress 1, not 0) and passing with the fix; taken out alone,
+the runner's check fails 4 tests, the 404's `onFail` 1 (the no-voice test), the muted bark's 1 (the 'mute barks'
+test), and an overtaken load reported as failed 2. `tsc` clean; the unit suite 115 files, 1082 tests (records
+`w761_fix_tsc.txt`, `w761_fix_unit.txt`). Rebuilt (`p41_s2w9-5Fs-I8KvQBO3`, port 3102): the same cut asks for
+c1s01t1a again and says it, progress 1 only once it is spoken (`w761_fix_cut_fixed.txt`); the play-through again 28
+lines in the same order, 26 subtitles, progress 36, the load and Trials as before, and with 'mute barks' the same 25
+(`w761_fix_live_change.txt`, `w761_fix_live_change_mute.txt`); 0 page errors. *Own check* (2026-12-04): three fixes
+to the reviews' lower findings, each with a test that fails without it — the gates held while a Trial runs
+(`campaignGateTarget`, `campaignGateWorked`); no errand from a court member met at the ground before his own reveal
+(DialoguePanel; a new `DialoguePanel.test.ts`, a server render: each of the four, revealed, offers his errands as
+`sideQuestOffers` lists them, unrevealed none); and `courtBarks` at the ground unit-tested (the evidence pass's M30,
+measured nowhere: a walk into the King's stand there plays his collision line while the challenge runs, nothing once
+it is done). Untested by nature: step 1's objective now "Go up the road to the crossroads, where Richard and the court
+wait" (Richard never leads), and `syncCourtAgents`'s default campaign a module constant (a fresh `{}` per call
+defeated its no-op). The travel card's test claimed the lock's disabled button but checked the 'You are here' one (a
+server render can show only the card of where he stands): renamed to what it checks, the lock's line, the 'Locked'
+button shown live instead. A sixth wiring line no unit test catches, which the evidence pass's list above leaves out:
+DialoguePanel's own use of the claim (no greeting or lore over a claimed conversation, its close not cutting the line;
+`DialoguePanel.test.ts` renders where nothing is claimed, and a server render runs no effects) — shown live only, each
+claimed dialogue closed a second in and its line going on. An adversarial check of these fixes (two read-only lenses,
+the code and the docs) found two more, both fixed with tests: the first form of the Trial hold left no target at the
+drawbridge's foot, so an E held across a Trial's start (a hold part-way, or one just done) fell through to the instant
+"Return Home" and sent the player home (shown by a scratch test driving the real holdToAct and findTarget) — the foot
+now names the gate, not to be worked, while a Trial runs; and a conversation the step waits on was still claimed
+during a Trial, so the King, the Queen or John met then said nothing at all — `campaignClaims` is false while a Trial
+holds the story, and the panel greets as ever. It also corrected claims in this entry and the PR (the distances, the
+pitch ranges, two lines unsure, the subtitles' white space, a failed fetch passing a line, the quests a talk at the
+ground counts for). Take-outs (`scripts/cln-tools/w761_own_takeout.py`, record `w761_own_takeout.txt`; the run before
+the adversarial check, `w761_own_takeout_run1.txt`): a baseline run of five test files (the four the own check touched,
+and `campaign.novoice.test.ts`) with every fix in place, 66 passing; taken out alone, the errand gate fails 1, the
+awaited gate offered in a Trial 1, no target at the gates in a Trial (the first form) 1, the gate worked in a Trial 1,
+`courtBarks`'s `castIn` 1, a conversation claimed in a Trial 1, and the review fix's overtaken load (audio side) 2; the
+tracked diff and every untracked file the same before and after. `tsc` clean; the unit suite 116 files, 1085 tests
+(`w761_own_unit.txt`). Live, walked where the runs above had teleported, on the change's production build after the
+first three fixes (`x7t0ESWM3YUUu54e0MS_S` on 3102; `scripts/cln-tools/w761_own_walk.mjs`, record `w761_own_walk.txt`,
+and `w761_own_talk.mjs`, record `w761_own_talk.txt`): the probe set each awaited beat (a store write) and set the player
+down at each stretch's start, then held W and steered — the crossroads reached from the arrival in 10.9 s, the end of
+the line in 7.0 s, close up to Cedric in 2.5 s (and from the west, the east and the north), the drawbridge in 16.6 s
+from the crossroads, each step's beat moving on; each court member's stand walked up to from the road, "Talk to King
+Leo", "Talk to Queen Leonora" and "Talk to John of Mayne" shown, and E held 150 ms once he had settled opening each
+dialogue, its beat on (the first run's single-frame E press, sent as W was let go, opened only John's: holdToAct reads
+E once a frame); the drawbridge's foot walked to, "Open the drawbridge" and then "Raise the portcullis" shown and each
+held 1.5 s, the beat on and the player still on the ground; at home on a fresh game the travel map's Challenge Ground
+III card a disabled "Locked" button under "🔒 Opens once you have been to Challenge Ground II.", Challenge Ground I's an
+enabled "Travel"; 0 page errors. On the final build (`Z5xl92PFr6VBt-nC44Wax`, 3102;
+`scripts/cln-tools/w761_own_final.mjs`, record `w761_own_final.txt`): step 1's objective as reworded; the Build Race
+running (set through its debug hook) at the drawbridge's beat, the gates' foot "The castle gate", and E held 1.5 s
+there leaving the beat at 31 and the player on the ground; E held 0.6 s into the drawbridge's hold, the Trial started
+and E kept down 1.2 s more — the prompt "The castle gate", the beat 31, the player still on the ground (the first form
+sent him home); the Trial over, "Open the drawbridge" held and the beat on to 32; the Build Race running at the King's
+talk beat, E at his stand opening his dialogue with his lore line (`lore_leo_castle`) as at any other meeting, the beat
+held at 16; 0 page errors.
+
+## Seen, not fixed: a completed hold runs into an instant act while E is still down — logged 2026-12-04 (wave 76.1; seen live)
+
+`holdToAct.ts` keeps a completed hold from firing the next act only when that act is the same target's (same id, a
+different kind). At a destination, E anywhere without a target is the instant "Return Home" (`findTarget.ts`'s
+`travel_return`, duration 0): holding E on any held act there a moment past its end sends the player home. Seen on
+wave 76.1's change before its fix: E held 1.7 s (and 1.4 s) on Challenge I's drawbridge (a 1.2 s hold) returned the
+player home as the drawbridge's step moved on; the wave names the gates while not awaited so its own spot cannot do
+it, but any held act at a destination with no target behind it can. To do: block an instant act after a completed
+hold until the control is released, whatever its id.

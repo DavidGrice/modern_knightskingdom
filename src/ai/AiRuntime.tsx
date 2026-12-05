@@ -68,13 +68,13 @@ export default function AiRuntime() {
     // not O(search).
     syncVillagerAgents(st.villagers);
     mirrorVillagerPositions();
-    // the same lifecycle for the court NPCs Npc.tsx renders — phase 3.4's
-    // scheduled walkers (none, with today's content) and, since 2026-08-03,
-    // everyone else (King Leo, the Queen, Richard, John, Storm, the starter
+    // the same lifecycle for the court NPCs Npc.tsx renders — since 2026-08-03
+    // every one (King Leo, the Queen, Richard, John, Storm, the starter
     // farmers) as a narrow 'court' Agent, idle_fidget/notice_player only, so
-    // they read as alive without any movement/schedule risk. One sync since
-    // CLN-17; see sync/courtSync.ts.
-    syncCourtAgents(st.completedQuests, st.destination ?? null, st.villagers);
+    // they read as alive without any movement/schedule risk (G-12a deleted
+    // phase 3.4's scheduled walkers, a population no NPC was ever in). One
+    // sync since CLN-17; see sync/courtSync.ts.
+    syncCourtAgents(st.completedQuests, st.destination ?? null, st.villagers, st.campaign);
     mirrorCourtPositions();
     // Wave 25 — Tam, the companion squire: a single spawn/despawn toggle, not
     // a per-id reconciliation loop (see companionSync.ts's own header for

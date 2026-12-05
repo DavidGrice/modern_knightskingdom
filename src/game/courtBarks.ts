@@ -4,7 +4,7 @@
 // collision (the player walks through a figure), so a walk into one is the player, moving, coming within BUMP of where
 // the figure stands now (npcMobs), counted once until he steps away again. None of them says a word while a fight is
 // on in their world: Storm's duel is fought on the spot where her figure stands.
-import { NPCS, isNpcPresent } from '@/game/data/npcs';
+import { castIn, isNpcPresent } from '@/game/data/npcs';
 import { npcMobs } from '@/game/npcMobs';
 import { useEnemyStore } from '@/game/combat/enemyStore';
 import { worldEnv } from '@/game/env';
@@ -24,7 +24,9 @@ const still = { t: 0, x: NaN, z: NaN };
 
 /** One frame of the player at (x, z), `dt` seconds after the last: the court present in his world, and what each of
  *  them says. `now` (seconds) is for the tests. */
-export function courtBarks(st: { destination: string | null; completedQuests: string[] }, x: number, z: number, dt: number, now?: number): void {
+export function courtBarks(
+  st: { destination: string | null; completedQuests: string[]; campaign?: Readonly<Record<string, number>> }, x: number, z: number, dt: number, now?: number,
+): void {
   const moving = Math.hypot(x - still.x, z - still.z) > 0.002;
   const fight = useEnemyStore.getState().enemies.some((e) => (e.world ?? null) === st.destination && e.mob.state !== 'dying');
   // a player standing his ground in a fight is not standing idle: the clock starts again once it is over (else the
@@ -32,9 +34,13 @@ export function courtBarks(st: { destination: string | null; completedQuests: st
   still.t = moving || fight ? 0 : still.t + dt;
   still.x = x;
   still.z = z;
-  for (const npc of NPCS) {
+  // G-12a · castIn: whoever stands here now (the court moved to a challenge ground included); anyone not here is
+  // touching no one
+  const here = castIn(st.destination, st.completedQuests, st.campaign ?? {});
+  for (const id of touching) if (!here.some((n) => n.id === id)) touching.delete(id);
+  for (const npc of here) {
     if (!npc.randomSound && !npc.collisionSound) continue;
-    if ((npc.world ?? null) !== st.destination || !isNpcPresent(npc, st.completedQuests, worldEnv.time)) {
+    if (!isNpcPresent(npc, st.completedQuests, worldEnv.time)) {
       touching.delete(npc.id);
       continue;
     }

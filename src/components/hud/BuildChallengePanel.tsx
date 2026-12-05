@@ -1,25 +1,21 @@
 'use client';
-// Wave 13 · Timed Build Challenge — start button + live countdown for the
-// one challenge ground that has the mechanic (game/buildChallenge.ts).
-// Two small pieces in one file, both gated the same way ClaimBanner.tsx
-// already gates its own button (only shown at the right destination, hidden
-// while paused/building/a panel is open) since this is the same kind of
-// "standalone HUD prompt, not the hold-E interaction system" affordance.
+// Wave 13 · Timed Build Challenge — the live countdown for the one challenge
+// ground that has the mechanic (game/buildChallenge.ts), gated the same way
+// ClaimBanner.tsx gates its own button (only shown at the right destination,
+// hidden while paused/building/a panel is open). G-12a · its start button is
+// the ground's Trials entry's now (TrialsEntry.tsx, game/trials.ts).
 import { useState } from 'react';
 import { useGameStore } from '@/game/store/gameStore';
 import {
-  buildChallengeState, startBuildChallenge,
-  BUILD_CHALLENGE_ID, BUILD_CHALLENGE_TARGET, BUILD_CHALLENGE_TIME_MS,
+  buildChallengeState, BUILD_CHALLENGE_ID, BUILD_CHALLENGE_TARGET, BUILD_CHALLENGE_TIME_MS,
 } from '@/game/buildChallenge';
 import { useRafPoll } from './useRafPoll';
 
 export default function BuildChallengePanel() {
   const destination = useGameStore((s) => s.destination);
-  const claimed = useGameStore((s) => !!s.claimedWorlds[BUILD_CHALLENGE_ID]);
   const paused = useGameStore((s) => s.paused);
   const buildMode = useGameStore((s) => s.buildMode);
   const panel = useGameStore((s) => s.panel);
-  const notify = useGameStore((s) => s.notify);
   // buildChallengeState is a plain leaf module (not store/React state, same
   // pattern as dungeonState/fishingState) — poll it on a rAF throttle the
   // same way DungeonStatus.tsx already does for its own non-reactive read.
@@ -27,12 +23,6 @@ export default function BuildChallengePanel() {
   useRafPoll(100, () => setTick((n) => n + 1));
 
   if (destination !== BUILD_CHALLENGE_ID || paused || buildMode || panel !== 'none') return null;
-  // ClaimBanner.tsx already owns "claim this ground" at this exact screen
-  // spot for every unclaimed destination (challenge-1 included, it excludes
-  // only 'dungeon'/'arena') — showing the Start button on top of it here
-  // would stack two buttons in the same place. Defer to it until claimed.
-  if (!claimed && !buildChallengeState.active) return null;
-
   if (buildChallengeState.active) {
     const remainingMs = Math.max(0, buildChallengeState.deadline - performance.now());
     const frac = remainingMs / BUILD_CHALLENGE_TIME_MS;
@@ -53,22 +43,6 @@ export default function BuildChallengePanel() {
     );
   }
 
-  return (
-    // Bugfix (2026-08-14, found by Wave 13's verify pass): same fix as
-    // ClaimBanner.tsx, whose pattern this panel copied bug and all — a plain
-    // child of `.hud` never receives clicks (kk-legacy-hud.css's
-    // `.hud > * { pointer-events: none }`) without the `.clickable` escape
-    // hatch DialoguePanel/Panels.tsx already rely on.
-    <div className="clickable" style={{ position: 'absolute', bottom: 92, left: '50%', transform: 'translateX(-50%)', zIndex: 11, textAlign: 'center' }}>
-      <button
-        className="menu-btn banner"
-        onClick={() => {
-          startBuildChallenge();
-          notify(`The bell rings — raise ${BUILD_CHALLENGE_TARGET} pieces in ${BUILD_CHALLENGE_TIME_MS / 1000}s!`, true);
-        }}
-      >
-        🔔 Ring the Bell — Raise {BUILD_CHALLENGE_TARGET} in {BUILD_CHALLENGE_TIME_MS / 1000}s
-      </button>
-    </div>
-  );
+  // G-12a · the start button moved to the ground's Trials entry (TrialsEntry.tsx)
+  return null;
 }

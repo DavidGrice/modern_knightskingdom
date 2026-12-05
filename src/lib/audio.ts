@@ -4,9 +4,9 @@
 import { playerState } from '@/game/playerState';
 import { pick } from '@/lib/rng';
 import { exposeDebug } from '@/lib/debugHooks';
-import { SOUNDS, isBark, soundUrl, type BarkLine, type SoundName, type VoiceName } from './audioCatalog';
+import { SOUNDS, isBark, soundUrl, type BarkLine, type ChallengeLine, type SoundName, type VoiceName } from './audioCatalog';
 import { ambiencePool, type AmbienceBiome } from './ambience';
-export type { BarkLine, SoundName, VoiceName } from './audioCatalog';
+export type { BarkLine, ChallengeLine, SoundName, VoiceName } from './audioCatalog';
 
 /** how many sounds loaded on demand stay decoded (the least recently used goes first) */
 const ON_DEMAND_KEEP = 16;
@@ -188,30 +188,49 @@ class AudioManager {
 
   /** G-09 · `onEnd` is called once the line has been spoken to its end — not when a later line or a stop cuts it, nor
    *  when it cannot be had: what a sequence (barks.ts's camp introduction) goes on from; `onStart` once it begins to
-   *  be spoken (what barks.ts's record of the lines heard waits for) */
-  playVoice(name: SoundName | VoiceName | BarkLine, volume = 1, onEnd?: () => void, onStart?: () => void) {
-    if (this.barksMuted && isBark(name)) return;
+   *  be spoken (what barks.ts's record of the lines heard waits for). G-12a · `onFail` when it cannot be had — no
+   *  audio, no such file, or an ambient bark under 'mute barks' — but not when a later line or a stop comes in while it
+   *  loads: a line overtaken so may be asked for again (game/campaign.ts), one that failed would fail again. */
+  playVoice(
+    name: SoundName | VoiceName | BarkLine | ChallengeLine, volume = 1, onEnd?: () => void, onStart?: () => void,
+    onFail?: () => void,
+  ) {
+    if (this.barksMuted && isBark(name)) {
+      onFail?.();
+      return;
+    }
     this.stopVoice();
     this.voiceName = name;
     const ctx = this.ensureCtx();
-    if (!ctx) return;
+    if (!ctx) {
+      onFail?.();
+      return;
+    }
     const buf = this.loaded(name);
     if (buf) {
-      this.speak(ctx, name, buf, volume, onEnd, onStart);
+      this.speak(ctx, name, buf, volume, onEnd, onStart, onFail);
       return;
     }
     const call = this.voiceCalls;
     this.voiceLoading = call;
     void this.load(name).then((b) => {
       if (this.voiceLoading === call) this.voiceLoading = -1;
-      if (b && call === this.voiceCalls) this.speak(ctx, name, b, volume, onEnd, onStart);
+      if (call !== this.voiceCalls) return;
+      if (b) this.speak(ctx, name, b, volume, onEnd, onStart, onFail);
+      else onFail?.();
     });
   }
 
-  private speak(ctx: AudioContext, name: string, buf: AudioBuffer, volume: number, onEnd?: () => void, onStart?: () => void) {
+  private speak(
+    ctx: AudioContext, name: string, buf: AudioBuffer, volume: number, onEnd?: () => void, onStart?: () => void,
+    onFail?: () => void,
+  ) {
     const src = this.start(ctx, name, buf, volume, false);
     this.voiceSrc = src;
-    if (!src) return;
+    if (!src) {
+      onFail?.();
+      return;
+    }
     src.onended = () => {
       if (this.voiceSrc !== src) return;
       this.voiceSrc = null;
