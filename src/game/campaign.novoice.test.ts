@@ -8,14 +8,12 @@ import { wasBarked } from './barks';
 import { useSubtitle } from './subtitles';
 import type { CharacterConfig } from './types';
 
-// G-12a · Richard's Challenge I with no voice file there at all — the case CI is in (public/assets does not exist
+// G-12a · Richard's challenges (G-12b: each scripted ground's) with no voice file there at all — the case CI is in (public/assets does not exist
 // there), and a player's whose copy lacks the challenge sounds: on the real audio manager, against a stand-in Web
 // Audio whose every fetch answers 404. In a module of its own: the manager remembers a sound it has decoded, and one
 // that answered 404, for the session.
 
 const HERO: CharacterConfig = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
-const GROUND = 'challenge-1';
-const ORIGIN = WORLD_DESTINATION_BY_ID[GROUND].origin;
 const game = () => useGameStore.getState();
 const started: string[] = [];
 
@@ -39,13 +37,15 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-it('nothing throws, nothing is said or shown, and the script still runs to its end', async () => {
+it.each(Object.keys(CAMPAIGN))('%s: nothing throws, nothing is said or shown, and the script still runs to its end', async (GROUND) => {
+  const ORIGIN = WORLD_DESTINATION_BY_ID[GROUND].origin;
   game().newGame(HERO);
   useGameStore.setState({ destination: GROUND });
   const player = { x: ORIGIN.x, z: ORIGIN.z - 87.5 };
   const deps: CampaignDeps = { player, voice: audio, heard: wasBarked, trialRunning: () => false };
   const beats = CAMPAIGN_BEATS[GROUND];
   const subtitles: unknown[] = [];
+  started.length = 0;
   const unsub = useSubtitle.subscribe((s) => { if (s.line) subtitles.push(s.line); });
   for (let guard = 0; guard < 400 && !campaignDone(GROUND, game().campaign); guard++) {
     expect(() => tickCampaign(game(), deps)).not.toThrow();
@@ -56,7 +56,14 @@ it('nothing throws, nothing is said or shown, and the script still runs to its e
     const w = beat.wait;
     if ('reach' in w) Object.assign(player, { x: ORIGIN.x + w.reach.x, z: ORIGIN.z + w.reach.z });
     else if ('talk' in w) useGameStore.setState({ panel: 'dialogue', dialogueNpc: w.talk });
-    else campaignGateWorked(game(), w.act, () => {});
+    else if ('act' in w) campaignGateWorked(game(), w.act, () => {});
+    else {
+      // G-12b · the piece raised, or set down, where the step wants it
+      const type = 'build' in w ? w.build : w.place;
+      const site = w.site ?? { x: 0, z: 0 };
+      const y = 'place' in w ? w.floor : 20;
+      useGameStore.setState({ buildings: [{ id: `p${guard}`, type, x: ORIGIN.x + site.x, z: ORIGIN.z + site.z, y, rot: 0, built: 1, world: GROUND }] });
+    }
   }
   unsub();
   expect(campaignDone(GROUND, game().campaign)).toBe(true);

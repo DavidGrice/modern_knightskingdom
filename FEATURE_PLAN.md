@@ -688,6 +688,44 @@ Kept current per PR, newest last, so a fresh session never has to reverse-engine
   step reached, each court member talked to and both gates worked, and Challenge Ground III's card a disabled
   "Locked"; on the final build, the Trial's held gate and the King's greeting during a Trial. For the owner: a talk
   at the ground also counts for a main quest's "present yourself" objective.
+- **#317 — Wave 76.2** (G-12b): Richard's Challenges II-III, the wall and the cannon platform. Two scripts on wave
+  76.1's runner (`game/data/campaign.ts`): II — Richard's welcome, Cedric's taunt and jeer (G-09's c2s01t2a, c2s02t4a,
+  left out once heard), a walk up to Richard by his statue, a Challenge Wall raised on its marked site; III — the sawing
+  in the forest, a Field Cannon built, why it should stand higher, the cannon pushed up onto the ground's raised
+  platform (found in its bake: a slab 25 m up, x -68 to -2 from the origin, open at its east end) and set down on the
+  marked spot. 14 of the 55 G-12b lines played, 41 cut for teaching the 2000 interface (Play, the Model Bucket,
+  click-and-drag, the flashing target, Turn Model, the Toolbar, Move, the Control key, the shadow, snapping, the
+  recaps), each with its reason; speakers by words, scene and pitch (all Richard's but Cedric's two; three flagged);
+  the four identical wordless clips a success chime, played as the wall stands and the cannon is set down. Two new
+  triggers, each the state a real event leaves: `{ build, site? }` (a piece finished there, on its site) and
+  `{ place, site, floor }` (a piece that pushes set down on its site, up on the platform); the awaited site ringed on
+  the ground; the challenge's piece placeable on its site wherever the ground was claimed. Catalogue entries
+  `c2_wall` and `c3_cannon` (no unlock; each its own ground's alone, `Buildable.onlyAt`); the push made a flag
+  (`Buildable.pushable`, on the two rams and the cannon — no other engine pushes; only a ram batters), and a cart carried at a destination stands on the bake's ground and is
+  set down there. Found and fixed at the root: the player could work nothing placed at a destination (findTarget's
+  destination branch answered "Return Home" first — measured on main: a site 3 m ahead not offered, a cart not taken
+  up; so, by inference, the Build Race could not be won by hand: no probe ran it); its own sites and carts are offered
+  now. III opens on Challenge II done, and IV on Challenge III
+  done (a 76.1 save that only visited II finds III locked again until then, and one that visited II and III but not IV
+  finds IV locked until Challenge III is done: accepted, for the owner). Goldens first on the base (catalogue, push,
+  Trials at II-III, travel lock), three changed on purpose; 30 new tests, 15 take-outs after a baseline run, all
+  failing; the suite 117 files, 1117. Live, walked (W held, steered) on production builds: main no line at II-III and
+  "Return Home" at a placed site; the change both challenges through in order (6 and 10 lines, their subtitles), the
+  wall hammered up on its ring, the cannon pushed up onto the slab (20 to 44.6) and set down on its spot, Trials
+  starting the Gather Race and Defend the Plot; d3d11 screenshots of the wall and the cannon on the platform. Review
+  fixes: a held gamepad/touch interact no longer runs a finished site straight into "Return Home" (holdToAct: a
+  completed hold fires no instant act until the control is let go — measured live first, the player sent home as the
+  wall stood; it also closes wave 76.1's logged hold); the wall and the cannon limited to their grounds; IV's re-lock
+  said to the owner. Own check: the scripts' line order pinned by a test, the fault's claims made exact; its
+  adversarial check found, each fixed with a test or measured: the hold rule blocking a harvested plot's planting (the
+  same spot's same act let through again), the hold forgotten when a mouse-worked site crossed a keyboard player's
+  view (now remembered by the control that completed it), Tam's greeting before "Let go of …" (E could not set a cart
+  or the cannon down with him beside the player), and the build view's cursor caught on a plane at sea level at a
+  destination — measured the player's way (B, the Build Bar, the mouse on the ring, a held click): the wall laid
+  20.8 m off the site before, 0.8 m after, then raised and Challenge II done; 6 take-outs after a baseline run, all
+  failing. Logged, not fixed: a claim's one level under a challenge site's piece outside it; a claim made on III's
+  platform lets the cannon be built on its spot, skipping the push (for the owner); the castle gate's prompt at I
+  hiding the player's own sites within 8 m of it. The suite 119 files, 1130.
 
 ## Owner decisions
 

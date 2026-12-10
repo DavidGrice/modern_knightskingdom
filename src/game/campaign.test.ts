@@ -30,6 +30,7 @@ const ORIGIN = WORLD_DESTINATION_BY_ID[GROUND].origin;
 const VOICE = new Map(MANIFEST.voices.map((v) => [v.id, v]));
 const C1 = MANIFEST.voices.filter((v) => v.id.startsWith('c1')).map((v) => v.id);
 const SCRIPT_LINES = SCRIPT.steps.flatMap((s) => s.lines);
+const CUT1 = Object.keys(CUT_LINES).filter((l) => l.startsWith('c1'));
 const ALL_QUESTS = ['knights_arms', 'squires_errand', 'forge_ahead', 'cozy_beginnings'];
 const DAY = 0.45, NIGHT = 0.95;
 
@@ -84,7 +85,7 @@ function satisfy(t: ReturnType<typeof setup>) {
   const w = beat.wait;
   if ('reach' in w) Object.assign(t.player, { x: ORIGIN.x + w.reach.x, z: ORIGIN.z + w.reach.z });
   else if ('talk' in w) useGameStore.setState({ panel: 'dialogue', dialogueNpc: w.talk });
-  else {
+  else if ('act' in w) {
     const g = SCRIPT.gates!;
     Object.assign(t.player, { x: ORIGIN.x + g.x, z: ORIGIN.z + g.z });
     const target = campaignGateTarget(game().destination, game().campaign, t.player.x, t.player.z);
@@ -128,10 +129,10 @@ describe('the script', () => {
     expect(SCRIPT_LINES.every((l) => l.startsWith('c1s'))).toBe(true);
     expect(new Set(SCRIPT_LINES).size).toBe(SCRIPT_LINES.length);
     expect(SCRIPT_LINES.filter((l) => l in CUT_LINES)).toEqual([]);
-    expect([...SCRIPT_LINES, ...Object.keys(CUT_LINES)].sort()).toEqual([...C1].sort());
+    expect([...SCRIPT_LINES, ...CUT1].sort()).toEqual([...C1].sort());
     // and the 40 lines the manifest gives G-12a are exactly the cut ones and the script's own
     expect(MANIFEST.voices.filter((v) => v.owner === 'G-12a').map((v) => v.id).sort())
-      .toEqual([...SCRIPT_LINES.filter((l) => !isBarkLine(l)), ...Object.keys(CUT_LINES)].sort());
+      .toEqual([...SCRIPT_LINES.filter((l) => !isBarkLine(l)), ...CUT1].sort());
   });
 
   it('each line\'s subtitle is its transcript, its white space made single and its ends trimmed, by its step\'s speaker', () => {
@@ -280,7 +281,7 @@ describe('the runner', () => {
 
   it('nothing anywhere else, and a Trial under way holds the story', () => {
     const t = setup();
-    useGameStore.setState({ destination: 'challenge-2' });
+    useGameStore.setState({ destination: 'challenge-4' });
     t.frame();
     useGameStore.setState({ destination: null });
     t.frame();
@@ -492,7 +493,8 @@ describe('a later ground needs the one before it (`requires`)', () => {
     expect(['challenge-1', 'challenge-2', 'challenge-3', 'challenge-4', 'challenge-5', 'challenge-6'].map(open))
       .toEqual([true, false, false, false, false, false]);
     expect(lockReason('challenge-2')).toBe("Opens once you finish Richard's Challenge I at Challenge Ground I.");
-    expect(lockReason('challenge-3')).toBe('Opens once you have been to Challenge Ground II.');
+    expect(lockReason('challenge-3')).toBe("Opens once you finish Richard's Challenge II at Challenge Ground II."); // G-12b
+    expect(lockReason('challenge-5')).toBe('Opens once you have been to Challenge Ground IV.');
     expect(open('template-01')).toBe(true);
     // and travel refuses it, saying why
     const notify = vi.spyOn(game(), 'notify');
@@ -502,13 +504,15 @@ describe('a later ground needs the one before it (`requires`)', () => {
     expect(notify).toHaveBeenCalledWith(`Challenge Ground IV is not open to you yet. ${lockReason('challenge-4')}`);
   });
 
-  it('Challenge I done opens II; II been to opens III', () => {
+  it('Challenge I done opens II; a ground with no challenge scripted yet opens the next once been to', () => {
     useGameStore.setState({ campaign: { [GROUND]: BEATS.length }, destination: null });
     expect(destinationOpen('challenge-2', game().visitedWorlds, game().campaign)).toBe(true);
     expect(destinationOpen('challenge-3', game().visitedWorlds, game().campaign)).toBe(false);
     game().travelTo('challenge-2');
     expect(game().destination).toBe('challenge-2');
-    expect(destinationOpen('challenge-3', game().visitedWorlds, game().campaign)).toBe(true);
+    // G-12b · II scripted: been to is no longer enough for III (campaign23.test.ts) — IV, not yet scripted, is
+    expect(destinationOpen('challenge-3', game().visitedWorlds, game().campaign)).toBe(false);
+    expect(destinationOpen('challenge-5', ['challenge-4'], game().campaign)).toBe(true);
   });
 
   it('the grandfather rule: a save from before the lock that has been to Challenge Ground IV goes on going there', () => {

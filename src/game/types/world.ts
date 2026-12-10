@@ -72,6 +72,15 @@ export interface Buildable {
    *  bill and correctly falls back to the old one-canonical-brick-per-family
    *  display (see buildables.ts's `costBill`) rather than a guessed one. */
   pieces?: { id: string; qty: number }[];
+  /** G-12b · pushed in front of the player (E: findTarget's push_cart, carts.ts): what its prompts call it, and
+   *  whether it is a ram that batters what it is run into (siege.ts's ramCheck). The lab's own `canPush` cannot say
+   *  which pieces push — it is the generic shape every vehicle is seeded with, the hitched carts' too — so the pieces
+   *  that do are named here. */
+  pushable?: { name: string; rams?: boolean };
+  /** G-12b · the one destination this piece may be placed at (a challenge ground's id): the piece Richard's challenge
+   *  there has the player raise or push, offered by the Build Bar and placeable there only (catalog.ts's
+   *  `buildableHere`) — so it is no unlocked, cheaper copy of the Castle Wall or the Cannon at home */
+  onlyAt?: string;
 }
 
 /** Wave 9 · which tool the aerial build view's left button is holding.

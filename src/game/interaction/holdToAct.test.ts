@@ -1,0 +1,103 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import * as THREE from 'three';
+import type { Target } from './types';
+
+// G-12b · a completed hold whose control is still down fires no instant act. At a destination the last swing of a site
+// (Challenge II's wall, a Build Race piece) leaves only the ground's instant "Return Home" in front of the player, and a
+// gamepad's or touch screen's interact button — which builds there, and which isDown reads too — was still down: the
+// player was sent home the moment the wall stood. findTarget and performAction are stood in for, so the frames are the
+// targets a real site gives (its construct holds, then the way home) and the acts are only recorded.
+let next: Target | null = null;
+const acted: string[] = [];
+vi.mock('./findTarget', () => ({ findTarget: () => next }));
+vi.mock('./performAction', () => ({ performAction: (_ctx: unknown, t: Target) => { acted.push(t.kind); } }));
+vi.mock('@/game/store/appStore', () => ({ useAppStore: { getState: () => ({ settings: { inputMode: 'auto' } }) } }));
+vi.mock('@/game/inputMode', () => ({ resolveInputDevice: () => 'gamepad', interactLabel: () => 'X', clickHoldLabel: () => 'X' }));
+vi.mock('@/game/combat', () => ({ combatState: { lmbDown: false }, CLICK_HELD_TARGET_KINDS: new Set(['construct', 'tree', 'rock', 'fishing', 'herb']) }));
+
+const { holdToAct } = await import('./holdToAct');
+
+const SITE: Target = { id: 'b7', kind: 'construct', duration: 0.9, actionable: true, label: 'Build Challenge Wall (90%)' };
+const HOME: Target = { id: 'travel_return', kind: 'travel_return', duration: 0, actionable: true, label: 'Return Home' };
+const NEXT_SITE: Target = { ...SITE, id: 'b8', label: 'Build Challenge Wall (0%)' };
+// a finished door or gate is held to be worked (findTarget: 0.4-1.2 s), so the old same-spot rule is what stops it
+const DOOR: Target = { id: 'b7', kind: 'gate', duration: 0.5, actionable: true, label: 'Open the gate' };
+// a ripe farm plot is harvested with a held E, and the same plot, the same kind, then offers its planting at once
+const HARVEST: Target = { id: 'fp1', kind: 'plot', duration: 1.0, actionable: true, label: 'Harvest wheat' };
+const PLANT: Target = { id: 'fp1', kind: 'plot', duration: 0, actionable: true, label: 'Plant wheat' };
+// Challenge I's drawbridge, held with E (not a click-held kind)
+const GATE: Target = { id: 'drawbridge', kind: 'campaign_gate', duration: 1.2, actionable: true, label: 'Open the drawbridge' };
+
+const st = { setTargetKind: () => {}, setPrompt: () => {}, setActionProgress: () => {}, activeInputDevice: 'gamepad' } as never;
+let pad: Record<string, boolean>;
+let keys: Record<string, boolean>;
+let ctx: Parameters<typeof holdToAct>[0];
+const frame = (t: Target | null) => { next = t; holdToAct(ctx, st, 1 / 60); };
+const frames = (t: Target | null, n: number) => { for (let i = 0; i < n; i++) frame(t); };
+
+beforeEach(() => {
+  acted.length = 0;
+  pad = {};
+  keys = {};
+  const ref = <T,>(current: T) => ({ current });
+  ctx = {
+    camera: new THREE.PerspectiveCamera(), pos: ref(new THREE.Vector3()), kb: { interact: 'KeyE' },
+    isDown: (code: string) => !!keys[code] || !!pad[code], pad: ref(pad), talkCooldown: ref(0),
+    holdTarget: ref<string | null>(null), holdTime: ref(0), holdJustCompletedId: ref<string | null>(null),
+    holdJustCompletedKind: ref<string | null>(null), grounded: ref(true), vel: ref(new THREE.Vector3()), yaw: ref(0),
+  };
+});
+
+describe('a completed hold, its control still down', () => {
+  it('the last swing of a site at a destination, the pad\'s interact still held: no way home until it is let go and pressed again', () => {
+    pad.KeyE = true;
+    frames(SITE, 60); // 1 s: the hold completes once (0.9 s) — the wall stands
+    expect(acted).toEqual(['construct']);
+    frames(HOME, 120); // what the finished wall leaves in front of him, the button still down for 2 s
+    expect(acted).toEqual(['construct']);
+    pad.KeyE = false;
+    frames(HOME, 2);
+    expect(acted).toEqual(['construct']);
+    pad.KeyE = true;
+    frame(HOME); // a fresh press: the way home, as ever
+    expect(acted).toEqual(['construct', 'travel_return']);
+  });
+
+  it('a held act goes on as before: the next site, still held, is built; the finished door\'s own act waits for a new press', () => {
+    pad.KeyE = true;
+    frames(SITE, 60);
+    frames(NEXT_SITE, 60);
+    expect(acted).toEqual(['construct', 'construct']);
+    acted.length = 0;
+    frames(SITE, 60);
+    frames(DOOR, 30);
+    expect(acted).toEqual(['construct']);
+  });
+
+  it('an instant act, held, still repeats on the talk cooldown when no hold was completed', () => {
+    keys.KeyE = true;
+    frames(HOME, 50); // 0.83 s: once at once, and again when the 0.6 s cooldown is out
+    expect(acted).toEqual(['travel_return', 'travel_return']);
+  });
+
+  it('the same spot\'s same act runs straight on, as it always did: a plot harvested with E held is planted too', () => {
+    keys.KeyE = true;
+    frames(HARVEST, 61); // the harvest completes (1 s)
+    frames(PLANT, 5);
+    expect(acted).toEqual(['plot', 'plot']);
+  });
+
+  it('a keyboard player still holding E after the drawbridge: a mouse-worked site crossing his view does not end the block', () => {
+    keys.KeyE = true;
+    frames(GATE, 80); // the drawbridge's hold completes (1.2 s)
+    frames(HOME, 5);
+    frame(SITE); // one of his sites crosses the view: it is worked by the mouse, which is up
+    frames(HOME, 5);
+    expect(acted).toEqual(['campaign_gate']);
+    keys.KeyE = false;
+    frame(HOME);
+    keys.KeyE = true;
+    frame(HOME); // a fresh press: the way home
+    expect(acted).toEqual(['campaign_gate', 'travel_return']);
+  });
+});

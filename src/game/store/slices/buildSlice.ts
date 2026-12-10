@@ -29,7 +29,8 @@ import { CALLING_FX, TALENT_FX } from '../../data/effects';
 import { callingSignature } from '../../data/classes';
 import { capOf, labDamagedForm } from '../../data/labCapabilities';
 import {
-  activeBuildRegion, BUILDABLE_BY_ID, MAX_STACK_HEIGHT, buildableForLabAsset, heightOf, labAssetId, maxHpFor, sizeFor,
+  activeBuildRegion, BUILDABLE_BY_ID, MAX_STACK_HEIGHT, buildableForLabAsset, buildableHere, heightOf, labAssetId, maxHpFor,
+  sizeFor,
 } from '../../data/buildables';
 import { wallSnap } from '../../walls';
 import { buildingBase, formAt, pieceWorth, repairCost, salvageOf } from '../../repair';
@@ -38,6 +39,7 @@ import { builtUnderRaid } from '../../barks';
 import { cartLivePos } from '../../carts';
 import { waterworksInRect } from '../../waterworks';
 import { buildChallengeState, BUILD_CHALLENGE_ID, BUILD_CHALLENGE_TARGET } from '../../buildChallenge';
+import { campaignBuildSite } from '../../campaign';
 import { buildUndo, seq } from '../storeCounters';
 import { KEEP_SITE_ID, siteById, siteWrite } from '../../sites/sites';
 import { atGuildMaxRank } from '../storeHelpers';
@@ -291,7 +293,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       const b = st.buildings.find((x) => x.id === id);
       if (!b) return;
       set({
-        buildings: st.buildings.map((bld) => (bld.id === id ? { ...bld, x: live.x, z: live.z } : bld)),
+        buildings: st.buildings.map((bld) => (bld.id === id ? { ...bld, x: live.x, z: live.z, ...(live.y === undefined ? {} : { y: live.y }) } : bld)),
         dirty: true,
       });
     },
@@ -300,14 +302,22 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       const st = get();
       const def = BUILDABLE_BY_ID[type];
       if (!def) return { y: 0, valid: false };
+      // G-12b · a challenge ground's own piece stands on that ground alone (so no placement, row or blueprint lays one
+      // anywhere else)
+      if (!buildableHere(def, st.destination)) return { y: 0, valid: false };
       const [sx, sz] = sizeFor(type, rot);
       const hx = sx / 2;
       const hz = sz / 2;
       const h = def.size[1];
       const invalid = { y: 0, valid: false };
       const region = activeBuildRegion(st.destination ? st.claimedWorlds[st.destination] : null, st.landTier);
-      if (x - hx < region.minX || x + hx > region.maxX) return invalid;
-      if (z - hz < region.minZ || z + hz > region.maxZ) return invalid;
+      // G-12b · the piece Richard's challenge waits on, on the site it marks, stands wherever the ground was claimed
+      // (a claim made there before, for a Trial, can lie anywhere on it)
+      const site = campaignBuildSite(st.destination, st.campaign, type);
+      if (!site || Math.hypot(x - site.x, z - site.z) > site.r) {
+        if (x - hx < region.minX || x + hx > region.maxX) return invalid;
+        if (z - hz < region.minZ || z + hz > region.maxZ) return invalid;
+      }
       // Wave 31 · home's own build region used to hand out one flat scalar
       // (region.groundY: 0) for the entire holding regardless of where in it
       // (x, z) actually fell — real for a claimed destination plot (one

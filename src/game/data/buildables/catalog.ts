@@ -265,6 +265,7 @@ const CRAFTED: Buildable[] = [
     size: [2.4, 2.4, 3.2], snap: GRID, stackable: false,
     cost: { plank: 6, iron_bar: 1 }, buildXp: 25,
     requiresUnlock: 'smithing',
+    pushable: { name: 'the Battering Ram', rams: true },
   },
   {
     id: 'bladecart', name: 'Blade Cart', icon: '⚙️', model: `${P}/oc4807.glb`, category: 'defense',
@@ -379,6 +380,13 @@ const PREFABS: Buildable[] = [
     // read as an arbitrary price difference for the same thing
     category: 'walls', size: [4, 8.16, 4], snap: GRID, stackable: true,
     cost: { stone: 10, plank: 2 }, buildXp: 35, requiresUnlock: 'mining' },
+  // G-12b · Richard's Challenge II wall, raised at its marked site on Challenge Ground II. The lab charts c2_wall as a
+  // straight wall of the mc006 family, and its mesh is mc006's raw size, so it is sized and breaks like mc006; no
+  // collision.json entry, so it blocks as its box. No unlock, so the challenge is open to a new player — and so it is
+  // Challenge Ground II's alone (`onlyAt`): anywhere else it would be mc006 without mc006's unlock, for less.
+  { id: 'c2_wall', name: 'Challenge Wall', thumb: `${P}/lab/c2_wall.png`, model: `${P}/lab/c2_wall.glb`,
+    category: 'walls', size: [8, 5.28, 2.4], snap: GRID, stackable: true,
+    cost: { stone: 8 }, buildXp: 32, onlyAt: 'challenge-2' },
   { id: 'mc009', name: 'Breached Wall', thumb: `${B}/mc009.png`, model: `${B}/mc009.glb`,
     category: 'walls', size: [8, 5.28, 2.4], snap: GRID, stackable: true,
     cost: { stone: 7 }, buildXp: 25, requiresUnlock: 'mining' },
@@ -670,7 +678,19 @@ const SIEGE: Buildable[] = [
   // against oc6096-3/oc6096-4/oc1289's own declared sizes above.
   { id: 'oc6096-1', name: 'Siege Ram Tower', thumb: `${L}/oc6096-1.png`, model: `${L}/oc6096-1.glb`,
     category: 'defense', size: [9.85, 11.85, 4.32], snap: GRID, stackable: false,
-    cost: { wood: 26, plank: 16, iron_bar: 5 }, buildXp: 95, requiresUnlock: 'keep' },
+    cost: { wood: 26, plank: 16, iron_bar: 5 }, buildXp: 95, requiresUnlock: 'keep',
+    pushable: { name: 'the Battering Ram', rams: true } },
+  // G-12b · Richard's Challenge III cannon, which the player builds and pushes up onto the ground's raised platform.
+  // c3_cannon.glb is byte for byte the Cannon's mesh (and the Wall Cannon's), and the lab charts it a stationary cannon
+  // that fires (labCapabilities.ts's override) — though at its own ground, the one place it may stand, nothing fires a
+  // piece (Emplacements fire home pieces alone), so it never does: drawn at the Cannon's size, so it fits in front of the player who
+  // pushes it, and in 'defense' with the other pieces that push. It is no ram: run into a wall, it batters nothing.
+  // No unlock, so the challenge is open to a new player — and so it is Challenge Ground III's alone (`onlyAt`): at home
+  // it would be a Cannon that skips smithing and its iron, and one that fires at raiders and pushes as well.
+  { id: 'c3_cannon', name: 'Field Cannon', thumb: `${L}/c3_cannon.png`, model: `${L}/c3_cannon.glb`,
+    category: 'defense', size: [1.6, 1.5, 2.4], snap: GRID, stackable: false,
+    cost: { stone: 6, plank: 2 }, buildXp: 30, onlyAt: 'challenge-3',
+    pushable: { name: 'the Cannon' } },
   { id: 'oc6032b3', name: 'Mobile Mangonel', thumb: `${L}/oc6032b3.png`, model: `${L}/oc6032b3.glb`,
     category: 'defense', size: [4.64, 3.47, 6.2], snap: GRID, stackable: false,
     cost: { wood: 14, plank: 8, iron_bar: 3 }, buildXp: 55, requiresUnlock: 'smithing' },
@@ -681,6 +701,12 @@ export const BUILDABLES: Buildable[] = [...CRAFTED, ...PREFABS, ...SIEGE, ...GEN
 export const BUILDABLE_BY_ID: Record<string, Buildable> = Object.fromEntries(
   BUILDABLES.map((b) => [b.id, b]),
 );
+
+/** G-12b · whether a piece may be placed where the player is (`destination`, null at home), and so offered in the Build
+ *  Bar: any piece anywhere, but a challenge ground's own (`onlyAt`) on that ground alone */
+export function buildableHere(b: Buildable, destination: string | null): boolean {
+  return !b.onlyAt || b.onlyAt === destination;
+}
 
 /**
  * Buildable id -> the rig lab's ASSET id, which are not the same thing: the

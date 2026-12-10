@@ -7,7 +7,7 @@
 // the crafting-menu overhaul established.
 import { useMemo, useState } from 'react';
 import { useGameStore } from '@/game/store/gameStore';
-import { BUILDABLES, BUILD_CATEGORIES, LAND_TIERS, MAX_LAND_TIER, costBill } from '@/game/data/buildables';
+import { BUILDABLES, BUILD_CATEGORIES, LAND_TIERS, MAX_LAND_TIER, buildableHere, costBill } from '@/game/data/buildables';
 import { STARTER_BLUEPRINTS } from '@/game/data/blueprints';
 import { buildCamState } from '@/game/buildCam';
 import { SET_PLANS, setOwning } from '@/lib/setBuild';
@@ -120,9 +120,10 @@ function DigConfirm() {
 type Tab = Buildable['category'] | 'blueprints';
 type BuildSort = 'default' | 'az' | 'affordable';
 
-// static — the catalog never changes at runtime, so count once
-const CATEGORY_COUNTS: Record<string, number> = Object.fromEntries(
-  BUILD_CATEGORIES.map((c) => [c.id, BUILDABLES.filter((b) => b.category === c.id).length]),
+// the catalog never changes at runtime, so counted only when the place does: G-12b · a challenge ground's own piece
+// (Buildable.onlyAt) is offered there alone
+const categoryCounts = (destination: string | null): Record<string, number> => Object.fromEntries(
+  BUILD_CATEGORIES.map((c) => [c.id, BUILDABLES.filter((b) => b.category === c.id && buildableHere(b, destination)).length]),
 );
 
 function BlueprintsTab() {
@@ -226,11 +227,13 @@ export default function BuildBar() {
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
     let list = q ? BUILDABLES.filter((b) => b.name.toLowerCase().includes(q)) : BUILDABLES.filter((b) => b.category === tab);
+    list = list.filter((b) => buildableHere(b, destination));
     if (hideUnavailable) list = list.filter(affordable);
     if (sort === 'az') list = [...list].sort((a, b) => a.name.localeCompare(b.name));
     else if (sort === 'affordable') list = [...list].sort((a, b) => Number(affordable(b)) - Number(affordable(a)));
     return list;
-  }, [tab, search, sort, hideUnavailable, unlocks, canAfford]);
+  }, [tab, search, sort, hideUnavailable, unlocks, canAfford, destination]);
+  const counts = useMemo(() => categoryCounts(destination), [destination]);
 
   return (
     <>
@@ -322,7 +325,7 @@ export default function BuildBar() {
               className={tab === c.id && !search ? 'active' : ''}
               onClick={() => { setTab(c.id); setSearch(''); }}
             >
-              <Ico e={c.icon} /> {c.label} <span className="build-tab-count">{CATEGORY_COUNTS[c.id]}</span>
+              <Ico e={c.icon} /> {c.label} <span className="build-tab-count">{counts[c.id]}</span>
             </button>
           ))}
           <button

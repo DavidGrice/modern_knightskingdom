@@ -159,14 +159,17 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
   } else if (t.kind === 'joust') {
     st.joustRichard();
   } else if (t.kind === 'push_cart') {
+    // G-12b · a ram, or another piece that pushes (Challenge III's cannon), said as what it is
+    const b = st.buildings.find((x) => x.id === t.id);
+    const push = b && BUILDABLE_BY_ID[b.type]?.pushable;
     if (cartState.pushingId === t.id) {
       cartState.pushingId = null;
       st.settleCart(t.id);
-      st.notify('You set the ram down.');
+      st.notify(push && !push.rams ? `You set ${push.name} down.` : 'You set the ram down.');
     } else {
       cartState.pushingId = t.id;
       cartState.hitchedId = null;
-      st.notify('Pushing the battering ram — walk it into a gate!');
+      st.notify(push && !push.rams ? `Pushing ${push.name}.` : 'Pushing the battering ram — walk it into a gate!');
     }
   } else if (t.kind === 'hitch_cart') {
     if (cartState.hitchedId === t.id) {

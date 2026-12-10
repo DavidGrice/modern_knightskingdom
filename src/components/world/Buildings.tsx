@@ -318,7 +318,7 @@ function CartMesh({ b, def, yaw, originOffset = ZERO_OFFSET }: { b: PlacedBuildi
     const g = group.current;
     if (!g) return;
     const live = cartLivePos[b.id];
-    g.position.set((live?.x ?? b.x) - originOffset.x, b.y ?? 0, (live?.z ?? b.z) - originOffset.z);
+    g.position.set((live?.x ?? b.x) - originOffset.x, live?.y ?? b.y ?? 0, (live?.z ?? b.z) - originOffset.z);
   });
   return (
     <group ref={group} position={[b.x - originOffset.x, b.y ?? 0, b.z - originOffset.z]} rotation-y={yaw}>
@@ -466,7 +466,8 @@ function BuildingMesh({ b, originOffset = ZERO_OFFSET }: { b: PlacedBuilding; or
   // materially different, riskier problem (its grab-handle/collision
   // positions likely assume catalogue size, and it tracks a LIVE pushed
   // position, not this static b.x/b.z), out of scope this wave.
-  if (b.type === 'warcart' || b.type === 'bladecart' || b.type === 'oc6096-1' || b.type === 'oc6032b3') {
+  // G-12b · and any other piece that pushes (Buildable.pushable): Challenge III's cannon
+  if (def.pushable || b.type === 'bladecart' || b.type === 'oc6032b3') {
     return <CartMesh b={b} def={def} yaw={yaw} originOffset={originOffset} />;
   }
   if (b.type === 'market_stall') {
