@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { useGameStore } from '@/game/store/gameStore';
 import { CHALLENGE_DESTINATIONS } from '@/game/data/worlds';
 import type { CharacterConfig, SaveGame } from '@/game/types';
-import { lockReason } from '@/game/data/campaign';
+import { CAMPAIGN_BEATS, lockReason } from '@/game/data/campaign';
 import TravelPanel from './TravelPanel';
 
 // G-12a · the travel map's challenge grounds.
@@ -80,9 +80,11 @@ describe('a later ground needs the one before it', () => {
     // on a card picked from the map, is the live run's to show.)
     useGameStore.setState({ destination: 'challenge-3' });
     const markup = card(render());
-    expect(markup).toContain(`🔒 ${lockReason('challenge-3')}`);
-    // with II been to (which has no challenge scripted yet), III is open
+    expect(markup).toContain(`🔒 ${lockReason('challenge-3').replace("'", '&#x27;')}`);
+    // G-12b · II been to is not enough now its challenge is scripted: with Challenge II done, III is open
     useGameStore.setState({ visitedWorlds: ['challenge-2'] });
+    expect(card(render())).toContain('tm-detail-locked');
+    useGameStore.setState({ campaign: { 'challenge-2': CAMPAIGN_BEATS['challenge-2'].length } });
     expect(card(render())).not.toContain('tm-detail-locked');
   });
 });

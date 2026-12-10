@@ -25,7 +25,7 @@ import { atJoustPass } from '@/game/joust';
 import { cartState } from '@/game/carts';
 import { dungeonState } from '@/game/dungeon';
 import { npcMobs } from '@/game/npcMobs';
-import { isBuilt, isDoorLike, isHomeBuilding } from '@/game/types';
+import { isBuilt, isDoorLike, isHomeBuilding, type PlacedBuilding } from '@/game/types';
 import { GUILD_BY_WORLD } from '@/game/data/guilds';
 import { MERCHANT_SPOT, merchantPresent } from '@/game/data/trade';
 import { labCanFire, labCanLaunch, labCanOccupy, labIsExplosive, labIsLadder } from '@/game/data/labCapabilities';
@@ -69,6 +69,36 @@ const _considerV = new THREE.Vector3();
 function reachRangeFor(type: string, rot: number): number {
   const [sx, sz] = sizeFor(type, rot);
   return Math.max(INTERACT_RANGE, Math.max(sx, sz) / 2 + PLAYER_RADIUS + 0.5);
+}
+
+/** G-12b · the work a placed piece offers wherever it stands, at home or at a destination: its site raised (by the
+ *  hammer), or a piece that pushes or hitches taken up — the target, the height it is aimed at and the reach it is
+ *  offered from; null for any other piece, and for the cart already taken up */
+function workTarget(st: ReturnType<typeof useGameStore.getState>, b: PlacedBuilding): { t: Target; y: number; range?: number } | null {
+  if (!isBuilt(b)) {
+    // Wave 57 (F5): a dragon-fire ruin (b.ruin) reuses this exact same
+    // under-construction state — reads as "Rebuild" rather than "Build"
+    // so the prompt doesn't imply this piece never existed.
+    // Wave 68 · named for the piece it was, not the ruined form it lies in
+    const name = BUILDABLE_BY_ID[b.ruin ? buildingBase(b, st.buildingHp[b.id]) : b.type]?.name;
+    return {
+      y: 1.4,
+      t: {
+        id: b.id, kind: 'construct', duration: 0.9, actionable: true,
+        label: `${b.ruin ? 'Rebuild' : 'Build'} ${name ?? 'structure'} (${Math.round((b.built ?? 0) * 100)}%)`,
+      },
+    };
+  }
+  const push = BUILDABLE_BY_ID[b.type]?.pushable;
+  if (push) {
+    if (cartState.pushingId === b.id) return null;
+    return { y: 1.6, range: reachRangeFor(b.type, b.rot), t: { id: b.id, kind: 'push_cart', duration: 0, actionable: true, label: `Push ${push.name}` } };
+  }
+  if (b.type === 'bladecart' || b.type === 'oc6032b3') {
+    if (cartState.hitchedId === b.id) return null;
+    return { y: 1.6, range: reachRangeFor(b.type, b.rot), t: { id: b.id, kind: 'hitch_cart', duration: 0, actionable: true, label: 'Hitch the Cart' } };
+  }
+  return null;
 }
 
 /** What findTarget reads from its caller (holdToAct, handing on PlayerController's): the camera (where the player faces)
@@ -157,6 +187,31 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     }
     return { id: 'dismount', kind: 'dismount', label: 'Dismount', duration: 0, actionable: true };
   }
+  // crewing an engine: E always steps down (firing is the attack button,
+  // see crewEngine, game/playerPhysics/locomotion.ts), so nothing else competes for it
+  // — not even Tam below (G-12b: he follows at 2 m, inside the 3.4 m he is
+  // greeted from, so with him first E could not let go of a ram, a cart or
+  // Challenge III's cannon while he stood by)
+  if (crewState.engineId) {
+    const eb = st.buildings.find((x) => x.id === crewState.engineId);
+    return {
+      id: crewState.engineId, kind: 'leave_engine', duration: 0, actionable: true,
+      label: `Step down from the ${eb ? BUILDABLE_BY_ID[eb.type]?.name ?? 'engine' : 'engine'}`,
+    };
+  }
+  // already pushing/hitched: E always lets go, regardless of which way
+  // you're currently facing (the cart follows you, so "look at it" isn't
+  // a meaningful requirement the way it is for a stationary target) — at a
+  // destination too (G-12b: a cart there is pushed about, and set down)
+  if (cartState.pushingId) {
+    const pushed = st.buildings.find((x) => x.id === cartState.pushingId);
+    const push = pushed && BUILDABLE_BY_ID[pushed.type]?.pushable;
+    const label = push && !push.rams ? `Let go of ${push.name}` : 'Let go of the Ram';
+    return { id: cartState.pushingId, kind: 'push_cart', duration: 0, actionable: true, label };
+  }
+  if (cartState.hitchedId) {
+    return { id: cartState.hitchedId, kind: 'hitch_cart', duration: 0, actionable: true, label: 'Unhitch the Cart' };
+  }
   // Wave 25 · Tam, the companion squire, greets both at home and away —
   // his own check placed here, in NEITHER the (home-only) block that
   // precedes this function's real dispatch nor `st.destination`'s own
@@ -171,6 +226,21 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
       return { id: COMPANION_ID, kind: 'talk_companion', duration: 0, actionable: true, label: 'Talk to Tam' };
     }
   }
+  camera.getWorldDirection(_forwardV);
+  const p = pos.current;
+  let best: { t: Target; score: number } | null = null;
+
+  const consider = (x: number, z: number, y: number, t: Target, range = INTERACT_RANGE) => {
+    _considerV.set(x - p.x, y - p.y, z - p.z);
+    const dist = Math.hypot(_considerV.x, _considerV.z);
+    if (dist > range) return;
+    _considerV.normalize();
+    const dot = _considerV.dot(_forwardV);
+    if (dot < 0.45) return;
+    const score = dot - dist * 0.05;
+    if (!best || score > best.score) best = { t, score };
+  };
+
   // away visiting a template world: residents (Phase 20 — the court, their
   // horses, Cedric's camp all live out here now) take priority when within
   // reach; anywhere else in the instance, E returns home exactly as before
@@ -264,41 +334,18 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
         }
       }
     }
+    // G-12b · the ground's own pieces: a site to raise, a piece to push or to hitch — what Richard's challenges ask of
+    // the player there, and the Build Race's pieces. None could be worked before (E here was only ever the way home,
+    // so a site placed at a destination stood unbuilt); anything else placed away from home still answers nothing.
+    // With none in reach, E returns home. Aimed at above the piece's own base: a bake's ground is well above 0.
+    for (const b of st.buildings) {
+      if (b.world !== st.destination) continue;
+      const w = workTarget(st, b);
+      if (w) consider(b.x, b.z, (b.y ?? 0) + w.y, w.t, w.range);
+    }
+    if (best) return (best as { t: Target }).t;
     return { id: 'travel_return', kind: 'travel_return', duration: 0, actionable: true, label: 'Return Home' };
   }
-  // already pushing/hitched: E always lets go, regardless of which way
-  // you're currently facing (the cart follows you, so "look at it" isn't
-  // a meaningful requirement the way it is for a stationary target)
-  // crewing an engine: E always steps down (firing is the attack button,
-  // see crewEngine, game/playerPhysics/locomotion.ts), so nothing else competes for it
-  if (crewState.engineId) {
-    const eb = st.buildings.find((x) => x.id === crewState.engineId);
-    return {
-      id: crewState.engineId, kind: 'leave_engine', duration: 0, actionable: true,
-      label: `Step down from the ${eb ? BUILDABLE_BY_ID[eb.type]?.name ?? 'engine' : 'engine'}`,
-    };
-  }
-  if (cartState.pushingId) {
-    return { id: cartState.pushingId, kind: 'push_cart', duration: 0, actionable: true, label: 'Let go of the Ram' };
-  }
-  if (cartState.hitchedId) {
-    return { id: cartState.hitchedId, kind: 'hitch_cart', duration: 0, actionable: true, label: 'Unhitch the Cart' };
-  }
-  camera.getWorldDirection(_forwardV);
-  const p = pos.current;
-  let best: { t: Target; score: number } | null = null;
-
-  const consider = (x: number, z: number, y: number, t: Target, range = INTERACT_RANGE) => {
-    _considerV.set(x - p.x, y - p.y, z - p.z);
-    const dist = Math.hypot(_considerV.x, _considerV.z);
-    if (dist > range) return;
-    _considerV.normalize();
-    const dot = _considerV.dot(_forwardV);
-    if (dot < 0.45) return;
-    const score = dot - dist * 0.05;
-    if (!best || score > best.score) best = { t, score };
-  };
-
   // a worn-out tool (durability hit 0) still works, just slower — a nudge
   // toward the workbench rather than a hard block on gathering
   const wornPenalty = (id: 'axe' | 'pickaxe' | 'fishing_rod') => ((st.durability[id] ?? 100) <= 0 ? 1.4 : 1);
@@ -539,15 +586,8 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     // build-then-construct (Phase 19): an unbuilt site's only interaction
     // is swinging the hammer at it — nothing else it "is" exists yet
     if (!isBuilt(b)) {
-      // Wave 57 (F5): a dragon-fire ruin (b.ruin) reuses this exact same
-      // under-construction state — reads as "Rebuild" rather than "Build"
-      // so the prompt doesn't imply this piece never existed.
-      // Wave 68 · named for the piece it was, not the ruined form it lies in
-      const name = (b.ruin ? BUILDABLE_BY_ID[buildingBase(b, st.buildingHp[b.id])] : def)?.name;
-      consider(b.x, b.z, 1.4, {
-        id: b.id, kind: 'construct', duration: 0.9, actionable: true,
-        label: `${b.ruin ? 'Rebuild' : 'Build'} ${name ?? 'structure'} (${Math.round((b.built ?? 0) * 100)}%)`,
-      });
+      const w = workTarget(st, b)!;
+      consider(b.x, b.z, w.y, w.t);
       continue;
     }
     // Wave 68 (G-05) · a battered building still standing offers its repair, for the share of its cost it has lost —
@@ -590,6 +630,14 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
       consider(b.x, b.z, 1.4, {
         id: b.id, kind: 'launch', duration: 0, actionable: true, label: 'Launch!',
       });
+      continue;
+    }
+    // G-12b · a piece that pushes (Buildable.pushable) offers it — before the engines below, since the lab charts
+    // Challenge III's cannon as one that fires: E is its push. (It stands only at its own ground, and nothing fires a
+    // piece there — Emplacements fire home pieces alone — so it never fires.)
+    if (def?.pushable) {
+      const w = workTarget(st, b);
+      if (w) consider(b.x, b.z, w.y, w.t, w.range);
       continue;
     }
     // anything the rig lab marked as able to shoot works like the cannon —
@@ -679,26 +727,18 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     }
     // already-engaged carts are handled as an early return above (letting
     // go / unhitching shouldn't depend on which way you happen to be
-    // facing) — here we only need to offer starting one
-    // Wave 35 (G5) · oc6096-1 (a bigger battering-ram/siege-tower combo,
-    // literal battering_head/ram_horns rig) and oc6032b3 (a mobile
-    // catapult/crossbow wagon, not a ram) extend the same two hardcoded
-    // checks rather than a new predicate — `traits.vehicle.canPush`/
-    // `canDrive` is the generic auto-seeded shape EVERY `kind:'vehicle'`
-    // asset gets (verified identical to warcart/bladecart's own entries),
-    // so it can't discriminate which pieces should actually push or
-    // hitch; there is no `labCanPush()` because none of this is data-
-    // driven today (see labCapabilities.ts's Wave 35 G5 comment).
-    if (b.type === 'warcart' || b.type === 'oc6096-1') {
-      if (cartState.pushingId !== b.id) {
-        consider(b.x, b.z, 1.6, { id: b.id, kind: 'push_cart', duration: 0, actionable: true, label: 'Push the Battering Ram' }, reachRangeFor(b.type, b.rot));
-      }
-      continue;
-    }
+    // facing) — here we only need to offer starting one (a piece that
+    // pushes is offered above, with the engines)
+    // Wave 35 (G5) · oc6032b3 (a mobile catapult/crossbow wagon, not a
+    // ram) extends the hardcoded hitch check rather than a new predicate —
+    // `traits.vehicle.canPush`/`canDrive` is the generic auto-seeded shape
+    // EVERY `kind:'vehicle'` asset gets (verified identical to warcart/
+    // bladecart's own entries), so it can't discriminate which pieces
+    // should actually push or hitch (see labCapabilities.ts's Wave 35 G5
+    // comment); G-12b moved the push onto the catalogue's own `pushable`.
     if (b.type === 'bladecart' || b.type === 'oc6032b3') {
-      if (cartState.hitchedId !== b.id) {
-        consider(b.x, b.z, 1.6, { id: b.id, kind: 'hitch_cart', duration: 0, actionable: true, label: 'Hitch the Cart' }, reachRangeFor(b.type, b.rot));
-      }
+      const w = workTarget(st, b);
+      if (w) consider(b.x, b.z, w.y, w.t, w.range);
       continue;
     }
     {

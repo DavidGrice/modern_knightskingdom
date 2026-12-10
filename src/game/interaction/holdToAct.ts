@@ -1,7 +1,7 @@
 // CLN-26 · what the player is looking at, and acting on it: the frame's interaction targeting (findTarget), the prompt
 // naming it and the control that does it on the device in hand, and the act — an instant one (talk, mount, use) at
-// once, and again every 0.6 s (the talk cooldown) while the control stays held; a held one (build, gather, train) with its progress, and a completed hold that
-// reveals a different kind of target in the same spot kept from firing until the control is pressed again. Moved from
+// once, and again every 0.6 s (the talk cooldown) while the control stays held; a held one (build, gather, train) with its progress, and a completed hold kept
+// from firing an instant act (but its own spot's same act), or a different kind of target in the same spot, until the control is pressed again. Moved from
 // PlayerController.tsx as it was.
 import type * as THREE from 'three';
 import { useAppStore } from '@/game/store/appStore';
@@ -63,13 +63,26 @@ export function holdToAct(ctx: HoldCtx, st: ReturnType<typeof useGameStore.getSt
   // input mapped, so their interact button (pad.current, NOT the real
   // keyboard key) still works for it, same as always
   const heldInput = isClickHeld ? (combatState.lmbDown || pad.current[kb.interact]) : isDown(kb.interact);
-  if (!heldInput) {
+  // a completed hold is remembered while the control that completed it is still down — the mouse button or the pad's
+  // interact for a click-held kind, the interact key or button (isDown reads both) for any other — or the control of
+  // what is in front now: G-12b · judged by the latter alone, a click-held site crossing the view of a keyboard player
+  // still holding E after the drawbridge (the site reads only the mouse and the pad) ended it, and "Return Home" fired
+  const done = holdJustCompletedKind.current;
+  const doneHeld = done !== null
+    && (CLICK_HELD_TARGET_KINDS.has(done) ? (combatState.lmbDown || pad.current[kb.interact]) : isDown(kb.interact));
+  if (!heldInput && !doneHeld) {
     holdJustCompletedId.current = null;
     holdJustCompletedKind.current = null;
   }
-  const blockedTransition = !!target
-    && holdJustCompletedId.current === target.id
-    && holdJustCompletedKind.current !== target.kind;
+  // a completed hold whose control is still down fires no instant act but its own spot's same act (a harvested plot's
+  // planting, which a held E always ran straight on into) — not the spot's next kind (a finished door's own 'gate'),
+  // nor anything else the finished work leaves in front of the player: G-12b · at a destination the work done (the
+  // last swing of a site, a Build Race piece) leaves only the ground's instant "Return Home", which a gamepad's or touch
+  // screen's held interact button (it builds there, and is isDown's too) ran straight into, sending the player home
+  // the moment the wall stood. A held act (the next tree, the next site) carries on as before.
+  const sameAct = !!target && holdJustCompletedId.current === target.id && holdJustCompletedKind.current === target.kind;
+  const blockedTransition = !!target && holdJustCompletedId.current !== null && !sameAct
+    && (holdJustCompletedId.current === target.id || target.duration === 0);
   if (target && target.actionable && heldInput && !blockedTransition) {
     if (target.duration === 0) {
       if (talkCooldown.current <= 0) {

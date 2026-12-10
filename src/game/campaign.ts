@@ -15,8 +15,10 @@
 // ground, the line it was saying is said again — and so is a save's, which always loads at home.
 import type { BarkLine, ChallengeLine } from '@/lib/audioCatalog';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
-import { CAMPAIGN, CAMPAIGN_BEATS, campaignRunning, isBarkLine, type CampaignTrigger, type GateName } from './data/campaign';
+import { CAMPAIGN, CAMPAIGN_BEATS, campaignRunning, isBarkLine, type CampaignSite, type CampaignTrigger, type GateName } from './data/campaign';
 import type { Target } from './interaction/types';
+import { isBuilt, type PlacedBuilding } from './types';
+import { cartState } from './carts';
 import { trialRunning } from './trials';
 import { exposeDebug } from '@/lib/debugHooks';
 
@@ -28,6 +30,7 @@ export interface CampaignSnapshot {
   campaign: Progress;
   panel: string;
   dialogueNpc: string | null;
+  buildings: readonly PlacedBuilding[];
   advanceCampaign: (ground: string, from: number) => void;
 }
 
@@ -55,12 +58,31 @@ function cursorAt(destination: string | null, campaign: Progress): number | null
   return campaignRunning(destination, campaign) ? campaign[destination!] ?? 0 : null;
 }
 
+/** whether (x, z) is within a site of the ground's */
+function onSite(site: CampaignSite, ground: string, x: number, z: number): boolean {
+  const { origin } = WORLD_DESTINATION_BY_ID[ground];
+  return Math.hypot(x - (origin.x + site.x), z - (origin.z + site.z)) <= site.r;
+}
+
 function met(t: CampaignTrigger, ground: string, st: CampaignSnapshot, deps: CampaignDeps): boolean {
   if ('reach' in t) {
     const { origin } = WORLD_DESTINATION_BY_ID[ground];
     return Math.hypot(deps.player.x - (origin.x + t.reach.x), deps.player.z - (origin.z + t.reach.z)) < t.reach.r;
   }
   if ('talk' in t) return st.panel === 'dialogue' && st.dialogueNpc === t.talk;
+  // G-12b · a piece raised at the ground (constructBuilding's last swing), on its site if it has one — a site still
+  // being built, or a ruin (built 0 again), is no piece raised
+  if ('build' in t) {
+    return st.buildings.some((b) => b.world === ground && b.type === t.build && isBuilt(b)
+      && (!t.site || onSite(t.site, ground, b.x, b.z)));
+  }
+  // G-12b · a piece set down (settleCart: its stored place is where it was let go; while pushed it is still where it
+  // was taken up) on its site, up on the raised piece the site is on
+  if ('place' in t) {
+    return st.buildings.some((b) => b.world === ground && b.type === t.place && isBuilt(b)
+      && cartState.pushingId !== b.id && cartState.hitchedId !== b.id
+      && (b.y ?? 0) >= t.floor && onSite(t.site, ground, b.x, b.z));
+  }
   return false; // a gate: worked through campaignGateWorked, from the E prompt campaignGateTarget offers
 }
 
@@ -118,13 +140,37 @@ export function campaignClaims(npcId: string, destination: string | null, campai
   return !!t && 'talk' in t && t.talk === npcId && !trialRunning(destination!);
 }
 
+/** the site the step under way marks for a piece to be built or set down on (world metres), while the challenge
+ *  runs at the ground and no Trial holds it — the ring ChallengeRunner.tsx draws there — and which piece, for what */
+export interface CampaignMark { trigger: 'build' | 'place'; type: string; x: number; z: number; r: number }
+
+export function campaignMark(destination: string | null, campaign: Progress): CampaignMark | null {
+  const at = cursorAt(destination, campaign);
+  if (at === null || trialRunning(destination!)) return null;
+  const beat = CAMPAIGN_BEATS[destination!][at];
+  if (!('wait' in beat)) return null;
+  const w = beat.wait;
+  const marked = 'build' in w && w.site ? { trigger: 'build' as const, type: w.build, site: w.site }
+    : 'place' in w ? { trigger: 'place' as const, type: w.place, site: w.site } : null;
+  if (!marked) return null;
+  const { origin } = WORLD_DESTINATION_BY_ID[destination!];
+  return { trigger: marked.trigger, type: marked.type, x: origin.x + marked.site.x, z: origin.z + marked.site.z, r: marked.site.r };
+}
+
+/** the site the challenge waits on a `type` being built at, while it does — where evalPlacement lets that piece stand
+ *  wherever the ground's claim is, so a player who claimed elsewhere on the ground before is not barred from it */
+export function campaignBuildSite(destination: string | null, campaign: Progress, type: string): CampaignMark | null {
+  const mark = campaignMark(destination, campaign);
+  return mark && mark.trigger === 'build' && mark.type === type ? mark : null;
+}
+
 const GATE_LABEL: Record<GateName, string> = { drawbridge: 'Open the drawbridge', portcullis: 'Raise the portcullis' };
 
 /** the prompt at the ground's gates while its challenge runs, to a player within reach of where its script works
  *  them: the gate it waits on, to be held open; or, while it waits on anything else — or a Trial under way holds the
  *  story, gates and all — the gates named and not to be worked. For else E there is the ground's instant "Return
- *  Home", which a hold on the drawbridge (just done, or cut short as a Trial starts) runs straight into while E is
- *  still down (holdToAct.ts keeps a completed hold from firing only the same spot's next act). */
+ *  Home", which a hold on the drawbridge cut short (as a Trial starts) runs straight into while E is still down
+ *  (holdToAct.ts keeps only a completed hold from firing an instant act). */
 export function campaignGateTarget(destination: string | null, campaign: Progress, x: number, z: number): Target | null {
   const at = cursorAt(destination, campaign);
   const gates = at === null ? undefined : CAMPAIGN[destination!].gates;

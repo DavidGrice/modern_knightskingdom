@@ -81,6 +81,13 @@ export function floorHeightAt(
   return floor;
 }
 
+/** G-12b · the bake's ground at (x, z) while the destination the player is at has mounted (its floor, as floorUnder
+ *  takes it), else undefined — at home, or in the frames before the bake mounts. What a cart pushed or hitched about a
+ *  destination stands on (locomotion.ts): up onto Challenge III's raised platform, say. */
+export function destinationFloorAt(st: ReturnType<typeof useGameStore.getState>, x: number, z: number): number | undefined {
+  return st.destination && getMountedRegion() === st.destination ? destinationGroundY(x, z) : undefined;
+}
+
 /** The floor under the player this frame — the frame's floor block, as it was: the eye height `eyeOff` above it is
  *  where the frame then stands or lands them. */
 export function floorUnder(st: ReturnType<typeof useGameStore.getState>, p: THREE.Vector3, riding: boolean, eyeOff: number): number {

@@ -13375,12 +13375,327 @@ sent him home); the Trial over, "Open the drawbridge" held and the beat on to 32
 talk beat, E at his stand opening his dialogue with his lore line (`lore_leo_castle`) as at any other meeting, the beat
 held at 16; 0 page errors.
 
-## Seen, not fixed: a completed hold runs into an instant act while E is still down — logged 2026-12-04 (wave 76.1; seen live)
+## Bugfix: a completed hold ran into an instant act while E was still down — FOUND 2026-12-04 (wave 76.1; seen live), FIXED 2026-12-09 (wave 76.2)
 
-`holdToAct.ts` keeps a completed hold from firing the next act only when that act is the same target's (same id, a
+`holdToAct.ts` kept a completed hold from firing the next act only when that act was the same target's (same id, a
 different kind). At a destination, E anywhere without a target is the instant "Return Home" (`findTarget.ts`'s
-`travel_return`, duration 0): holding E on any held act there a moment past its end sends the player home. Seen on
+`travel_return`, duration 0): holding E on any held act there a moment past its end sent the player home. Seen on
 wave 76.1's change before its fix: E held 1.7 s (and 1.4 s) on Challenge I's drawbridge (a 1.2 s hold) returned the
-player home as the drawbridge's step moved on; the wave names the gates while not awaited so its own spot cannot do
-it, but any held act at a destination with no target behind it can. To do: block an instant act after a completed
-hold until the control is released, whatever its id.
+player home as the drawbridge's step moved on; that wave named the gates while not awaited so its own spot could not
+do it, but any held act at a destination with no target behind it could. **Fixed** by wave 76.2's review fix (its
+entry below, *Review fixes* (1): a gamepad's or touch screen's held button sent the player home the moment the
+Challenge Wall stood): a completed hold whose control is still down now fires no instant act until that control is
+let go and pressed again — but the same spot's same act (a harvested plot's planting), which always ran straight on;
+a held act (the next site, the next tree) carries on; and (the own check) the hold is remembered by the control that
+completed it, so a mouse-worked site crossing a keyboard player's view no longer ends the block (`holdToAct.test.ts`).
+
+## Bugfix: Challenges II and III untold — their 55 lines unused, the wall and the cannon unbuildable, and the player could neither raise nor push a piece placed at a destination — FOUND 2026-10-31 (FEATURE_PLAN.md's G-12b: the idea "Richard's Six Challenges: the original voiced campaign"; OPEN-041; OD-03), FIXED 2026-12-08
+
+**The fault.** After wave 76.1 Challenge Grounds II and III still ran only their minigames (II the Gather Race, III
+Defend the Plot); the original's Challenge II (Richard raising extra defences for King Leo while Cedric jeers) and
+Challenge III (sawing in the forest; a cannon found and raised onto a platform, "the higher a cannon is, the further it
+can fire") were in the manifest since wave 66 — 55 lines owned by G-12b, with transcripts, and G-09's c2s01t2a and
+c2s02t4a (Cedric's raid taunt and his jeer as the player builds) — and never played. `c2_wall.glb` (the challenge's
+wall: mc006's raw size, 160 × 105.6 × 48, but not its bytes) had no catalogue entry and no reference in `src/`;
+`c3_cannon.glb` (byte for byte `cannon.glb` and `oc6096b4.glb`) had only `labCapabilities.ts`'s override making it a
+stationary cannon that fires, and no entry. Only `warcart` and `oc6096-1` pushed, by a hard-coded check in
+`findTarget.ts` (`b.type === 'warcart' || b.type === 'oc6096-1'`, at `:692` on main, not the plan's `:646`), mirrored in
+`Buildings.tsx`'s cart render; the lab's own `canPush` cannot be the flag — `capabilities.json` gives it to `oc4806`,
+`oc4807`, `oc6096-1` and `oc6032b3` alike, the hitched carts too (the generic vehicle shape). `carts.ts` had no
+placement objective, and a pushed cart kept the height it was placed at. And a premise the plan did not have: at a
+destination the player could work nothing placed there — `findTarget`'s destination branch returned "Return Home"
+before the building sweep, so the player's hammer never raised a site there and E never took up a cart (the builders'
+pass raises sites only in a world a villager lives in, and none lives at a challenge ground — so the Build Race,
+Challenge I's Trial, could not have been won, though no probe ran it). Measured on `main` (production build of base-14,
+`OoD-Ub79UnMFO9l1h78pR`, port 3101; `scripts/cln-tools/w762_measure.mjs`, record `w762_measure_main.txt`): Challenge
+Ground II claimed where the player stood, a Castle Wall (mc006) site placed 4 m ahead — the prompt looking at it
+"Return Home", E held 1.2 s sent the player home with the site still built 0 (4 m is beyond reach on either build,
+INTERACT_RANGE being 3.4: the evidence pass's site at 3 m, below, is the measure); a finished Battering Cart of the
+ground's 3 m ahead — "Return Home", nothing taken up. And `w762_live.mjs` on main (`w762_live_main.txt`): at II and III no
+objective, no line and no subtitle in 80 s and 60 s there; placed sites at both offered only "Return Home", and E there
+went home; "🏆 Trials" at II started the Gather Race.
+
+The grounds, explored live on main (`w762_explore.mjs`, `w762_heights.mjs`; records `w762_explore2.json`,
+`w762_explore3*.json`, `w762_h2.txt`, `w762_h3.txt`, `w762_h3fine.txt`, screenshots `w762_x3_*.png`): each is one baked
+mesh, its floor (the bake's top, raycast from above) at y 20. Positions are (x, z) from the ground's origin, +x east,
+the arrival at z -95 (II) and -92.5 (III), the castle at +z. II holds two statues east of the road — Richard's at
+(49.5, -28), Cedric's at (61.5, -14.5) — and the castle beyond. III holds a real raised platform: a slab 25 m above the
+ground (its top at y 44.6-45), x -68 to -2 and z -26 to -14 (a tab on its castle side to z -6), a crenellated wall on
+the west half of its edge that faces the arrival, a statue in front of that, and open ground up to its east half; a
+destination's floor being the bake's top, a player walking there steps up onto it. The original's texts carry no speaker; each line's was worked out from its
+words, its scene and its pitch (`w762_pitch.cjs`, record `w762_pitch.txt`): every scripted line is Richard's but G-09's
+two of Cedric's (123-143 Hz); flagged as unsure in the PR: c2s01t1a "Welcome back!" (298 Hz, the Queen's range, but
+the scene's opening and Richard's words), and c3s01t1b (176 Hz) and c3s01t9a (184 Hz), below Richard's measured
+challenge-1 range — no one else is at the ground. c2s03t5a, c2s04t4a, c3s02t4a and c3s03t5a are one sound (identical
+md5): 4.3 s with no voiced frame, bright (its zero-crossings 1.5-2.4 kHz) from 1.4 s in — a wordless success chime,
+played in the original as a target was hit.
+
+**The fix.** *The scripts* (`game/data/campaign.ts`): Challenge II as 5 steps — Richard's welcome (c2s01t1a-b),
+Cedric's taunt (c2s01t2a, G-09's, left out if heard this session), Richard's relief (c2s01t5a), the walk up to Richard
+by his statue (a reach, then Cedric's jeer c2s02t4a, G-09's), and the wall raised on its marked site (the chime);
+Challenge III as 4 — the sawing in the forest and the call for a cannon (c3s01t1a-c), the cannon built (c3s01t9a), why
+it should stand higher (c3s02t1a-b, c3s03t1a), and the cannon set down on the platform's marked spot (the chime,
+c3s03t5b, c3s03t5e: the sawing stopped). 41 lines that teach the 2000 interface are cut (`CUT_LINES`, each with its
+reason: the Play button, the Model Bucket and its sections and contents, click-and-drag, the flashing target, the Turn
+Model lesson and its magic trick, the Toolbar, the Move button, the Control key and its keyboard picture, the shadow, a
+missed drag or Control key, snapping, the two closing recaps — c2s04t9a's "You've finished the second challenge" goes
+with its recap, the HUD saying it; and the chime as the wall was turned and as the cannon was raised); kept although
+half lesson, for the story: c3s02t1b ("I'll show you how first!") and c3s03t5e (its first sentence follows the cut
+snapping line; its second closes the sawing). Each subtitle is its manifest transcript, white space single, ends
+trimmed (the chime: none). Richard stands at each ground while it runs (`cast`: 8 m in front of his statue at II, toward
+the arrival; at the platform's open east end at III); Cedric, no NPC, speaks from his statue's place. *Two new triggers* (`game/campaign.ts`,
+each the state a real event leaves): `{ build, site? }` — a piece of that type finished (`constructBuilding`'s last
+swing) at the ground, within its site's reach; `{ place, site, floor }` — a piece that pushes set down (`settleCart`: its
+stored place, not while taken up) on its site, its base at least `floor` high, so one built at the platform's foot
+from a claim on the ground does not count (one built up there from a claim made on the platform does: logged below). The step's site is marked with a pulsing ring on the bake's ground
+(ChallengeRunner.tsx, `campaignMark`), not while a Trial holds the story; and a challenge's piece may stand on the site
+it marks wherever the ground was claimed (`evalPlacement`, `campaignBuildSite`: a claim made earlier for a Trial can
+lie anywhere on it). *The catalogue*: `c2_wall` "Challenge Wall" (Walls, mc006's size, 8 stone, no unlock — a new
+player can do the challenge) and `c3_cannon` "Field Cannon" (Defense, the Cannon's size so it fits in front of the
+player pushing it, 6 stone and 2 planks, no unlock), each its own ground's alone (`Buildable.onlyAt`, `buildableHere`:
+the Build Bar offers it, and `evalPlacement` lets it stand, on that ground only — anywhere else the wall would be mc006
+without mining's unlock, for less, and the cannon a Cannon without smithing or iron that fires at raiders and pushes). *The push as a flag*: `Buildable.pushable` ({ name, rams? }) on
+`warcart`, `oc6096-1` (rams) and `c3_cannon` — findTarget offers it before the engines (the lab charts the cannon as
+one that fires, but it stands only at its own ground, where nothing fires a piece — Emplacements fire home pieces
+alone — so it never fires: its height is the story's), Buildings.tsx draws any of them as a cart, and only a ram batters what it is run
+into (`carryCarts`, moved out of `walk`); the rams' prompts and words are as they were, the cannon's its own ("Push the
+Cannon", "Pushing the Cannon.", "Let go of the Cannon"). *Carts at a destination* stand on the bake's ground under them
+while carried (`destinationFloorAt`, the floor the player's own step takes) and are set down at that height
+(`cartLivePos.y`, `settleCart`): up on the platform. *A destination's own pieces worked*: in findTarget's destination
+branch, after its residents, horses, camp, halls and gates, a site of the ground's to raise, a piece to push or hitch
+(`workTarget`, shared with the home sweep, aimed above the piece's own base) — anything else placed away from home
+still answers nothing, and with nothing in reach E is still the way home; the carried cart's and crew's early answers
+moved before the branch so E lets go there too. *The lock* (`requires`): Challenge II scripted, Challenge Ground III now
+opens when Challenge II is done (and IV when III is). For the owner: a save made under wave 76.1 that has been to II
+(which then opened III) but never to III finds III locked again until Challenge II is done — it cannot be told from a
+new player who looked in at II and left; and so, Challenge III being scripted too, a 76.1 save that has been to II and
+III (which then opened IV) but never to IV finds IV locked again until Challenge III is done; Challenge II is short (six lines, a walk and one wall), nothing at III is lost
+(by the grandfather rule, a save that has been to III or has progress there keeps it), and the travel card says what
+opens it — accepted rather than reopening III to every visitor of II. Out of scope, unchanged: Challenges IV-VI and
+their lines, the minigames (still the grounds' Trials).
+
+Premises checked against the code, and where they did not hold: `buildChallenge.ts:10`, `:31-39` and `:62` and the Build
+Race's credit in `constructBuilding` (`buildSlice.ts:603-609`) as the plan put them — the build trigger reads the
+built piece instead, so a wall raised while a Trial held the story still counts once it ends, and a save loaded with it
+standing; `labCapabilities.ts:212-220` (the c3_cannon/oc6096b4 override) as stated; the push check at
+`findTarget.ts:692`, not `:646`; `carts.ts:15-34` as stated. The plan's "credited through constructBuilding" could not
+happen on main at all (the destination branch, above) — fixed here as the root cause.
+
+**Verified** (2026-12-08). Golden tests first, written and run on the unchanged base (`src/game/campaign23.test.ts`'s
+first four; record `w762_golden_on_base.txt`: 4 passed) — the catalogue without c2_wall or c3_cannon; exactly
+`warcart` and `oc6096-1` pushed among every buildable and `c3_cannon` (offered as a cannon that needs a stone ball),
+the hitched carts `bladecart` and `oc6032b3`; II and III starting the Gather Race and Defend the Plot; III open once II
+had been visited. Three changed on purpose, each saying so: both entries exist (the rams changed by `pushable` only),
+`c3_cannon` pushes (no other engine that fires does: each still fired or manned), and III opens on Challenge II done;
+the Trials golden is unchanged. `campaign.test.ts` and `TravelPanel.test.ts`'s lock expectations moved with it (III's
+lock reason now names Challenge II; "been to" still opens the grounds after an unscripted one, V after IV), and
+`campaign.novoice.test.ts` runs every scripted ground with every voice 404. New tests (`campaign23.test.ts`, 30): every
+line a G-12b line of the manifest or G-09's two; no line of another challenge; script plus cut lines exactly each
+challenge's lines, and the 55 G-12b lines exactly the scripts' and the cut; each subtitle its trimmed transcript; no
+campaign line a bark; each played through in order, then done and saying what it opened; G-09's two left out once
+heard; a line that cannot be had passed; a save loaded mid-challenge resuming at its line; Richard at each ground
+while it runs, one of him; c2_wall's entry; the build trigger credited only for a c2_wall finished on its site at this
+ground (not off it, unfinished, another wall, another world's); the wall built the game's way — claimed far off,
+placed on the site outside that claim, hammered up through findTarget and performAction at the destination; the site
+marked only while awaited and not during a Trial; c3_cannon's entry; a site, a cart and a hitched cart worked at a
+destination and nothing else there; E taking up and setting down the cannon, carried up onto a stand-in bake's slab
+(20 to 44.8) and set down at its height; at home a cart keeping its height, the ram's words its own; a ram battering a
+wall, the cannon not; the placement only on the marked spot up on the platform, not beside it, at its foot or while
+pushed; the cannon pushed onto the spot and set down, the challenge going on; on the real voice channel under 'mute
+barks', every campaign line of each played through, G-09's left out, no cut line ever. Take-outs
+(`scripts/cln-tools/w762_takeout.py`, record `w762_takeout.txt`): 15 parts of the fix each taken out — the push flag,
+the destination sweep, the build trigger's site, the place trigger's floor and its "not taken up", the site allowance,
+the mark, the cart's height while carried and when set down, the ram-only batter, the cannon's words, c2_wall's entry,
+c3_cannon's flag, Challenge II's script (the lock) and a subtitle — each with its tests passing first (the first case's
+baseline, a cold-start "no tests", rerun: `w762_takeout_case1_baseline.txt`), failing without it, and the file put back
+byte for byte (the worktree's `git diff` md5 the same after each). `npx tsc --noEmit` clean; `npm run test:unit` 117
+files, 1117 tests. Live (`scripts/cln-tools/w762_live.mjs`, muted, d3d11, virtual pointer lock; the change's
+production build `DExB61OqGsUvN9_7YZI7s` on 3102, record `w762_live_change.txt`): Challenge II — c2s01t1a, c2s01t1b,
+c2s01t2a, c2s01t5a, c2s02t4a, c2s03t5a played in that order, five subtitles (the chime none); WALKED (W held, steered)
+from the arrival to the reach spot (nearest 0.6 m, 16 s) and on to the wall's site, its ring there (r 4, y 20.18);
+claimed by the banner's own click, the wall placed on the site and hammered up with the attack button held, 14 holds
+under "Build Challenge Wall (n%)", and "Challenge II complete! Challenge Ground III is open to you."; Challenge III —
+travelled to (open now), c3s01t1a-c, c3s01t9a, c3s02t1a-b, c3s03t1a, c3s03t5a-b, c3s03t5e in order; walked to the
+platform's foot, claimed, the Field Cannon hammered up (12 holds); E: "Push the Cannon" to "Let go of the Cannon";
+walked up onto the slab's open east end (toward the castle) and west to the spot, the carried cannon's height 20 for 3.3 s then
+44.6; E set it down at (-31.9, -19.0) from the origin, y 44.61; the last three lines and "Challenge III complete!";
+"🏆 Trials" started the Gather Race at II and Defend the Plot at III; 0 page errors. d3d11 screenshots
+`w762_live_change_ii_site.png` (the ring), `_ii_wall.png` (the wall raised), `_iii_pushing.png`, `_iii_cannon.png` (the
+cannon on the platform's top). Main on the same probe (`w762_live_main.txt`): no line, no subtitle, no objective; at
+each placed site "Return Home", E there sent the player home. *Evidence pass* (independent, 2026-12-09; a first
+evidence agent stopped with its session before it reported, and only what was rerun here is reported): in the
+worktree `tsc --noEmit` clean, the unit suite 117 files, 1117 tests passing, `next build` clean
+(`MnNfqPDlspsF91qDuIin2`, built from PowerShell at `D:\`, its server bundle naming only `D:\CODING`, and it booted).
+Mutation controls (`scripts/cln-tools/w762_ev2_mut.py`, record `w762_ev2_mut.txt`): 49 parts of the change each
+reverted alone with the whole suite run (baseline 1117 passing); 43 caught (1-19 failing each: the push flag 2, the
+destination sweep 2, its world filter 1, its aim above the piece's base 2, the home sweep's push branch 1, the let-go
+words 1, the let-go early return at a destination 1, the cannon's two messages 1 each, the cart's height carried 2 and
+set down 2, the ram-only batter 1, `destinationFloorAt` 2, the site allowance 1 (any piece 1, any distance 1), the build
+trigger's site, built, world and type 1-2 each, the place trigger's floor, "not taken up", site and type 1 each, the
+site's radius 1, the mark 3 and in a Trial 1, the catalogue's entries and flags 2-5 each, Challenge II scripted (the
+lock) 19, a subtitle 1, a cut line dropped 2 or played 4, G-09's line dropped 2, a line of IV 4, III's floor 1, an
+empty subtitle given text 1, Richard's cast 1). Six not caught: `workTarget`'s skip of the cart already taken up —
+equivalent (findTarget returns "Let go of …" before any sweep while one is pushed, so the guard is dead code);
+`destinationFloorAt`'s mount check — no unit test, and not measured live (it matters only in the frames before the bake
+mounts); `CartMesh` reading the carried height, `Buildings.tsx` drawing any `pushable` piece as a cart, and
+ChallengeRunner's ring — render side, all three shown live below; and two lines of a step swapped (c3s01t1a/b) — no
+test pins a step's lines to the original's order (each script's order is its ids' order today). A sha256 of
+`git diff --binary` plus `campaign23.test.ts` was `32e599d6…` before and after, the `git diff` md5 `8176b86f…` before
+and after, and the suite 1117 passing after. Live, production builds side by side (muted, d3d11, virtual pointer lock):
+main (base-14, `OoD-Ub79UnMFO9l1h78pR`, port 3101) and the change (`MnNfqPDlspsF91qDuIin2`, port 3102). The
+implementer's `w762_live.mjs` on the change (`w762_ev2_live_change.txt`): Challenge II — c2s01t1a, c2s01t1b,
+c2s01t2a, c2s01t5a, c2s02t4a, c2s03t5a in that order, 5 subtitles, Richard's figure at the ground; walked (W held,
+steered) to the reach spot (nearest 0.02 m, 16.5 s) and the site's foot (0.15 m, 1.7 s), the ring there (r 4, y
+20.18); the banner clicked, the wall placed on the site, 14 attack holds under "Build Challenge Wall (n%)" to built 1;
+progress 8 of 8, the toast "Challenge II complete! Challenge Ground III is open to you." (in the screenshot); Trials
+started the Gather Race. Challenge III — travelled to; c3s01t1a, c3s01t1b, c3s01t1c, c3s01t9a, c3s02t1a, c3s02t1b,
+c3s03t1a, c3s03t5a, c3s03t5b, c3s03t5e in order, 9 subtitles; walked to the platform's foot (0.18 m, 13.3 s), claimed,
+the Field Cannon 12 holds; "Push the Cannon", E, "Let go of the Cannon"; walked up onto the slab's open end (0.36 m,
+6.2 s) and west to the spot (0.18 m, 13.0 s), the cannon's height 20 for 10 samples (0.3 s apart) then 44.6; E set it
+down at (-31.75, -19.03), y 44.61; progress 12 of 12, "Challenge III complete! Challenge Ground IV is open to you.";
+Trials started Defend the Plot; 0 page errors. Screenshots `w762_ev2_live_change_ii_site.png` (the ring),
+`_ii_wall.png` (the wall standing), `_iii_pushing.png` (the cannon drawn ahead of the player on the slab),
+`_iii_cannon.png` (set down on the platform's top). Main on the same probe (`w762_ev2_live_main.txt`): no line, no
+subtitle, no objective, no Richard, no ring; the same walk (reach spot 0.20 m, 16.5 s; foot 0.05 m); `c2_wall` and
+`c3_cannon` refused (no such piece), the `mc006` and Cannon sites placed instead showing "Return Home", E sending the
+player home with each site 0% built (the probe's III walk and push then ran at home: those main numbers mean nothing).
+The same walk on both builds without a claim (`w762_ev_walk.mjs`, `w762_ev2_walk_main.txt`/`_change.txt`): to the
+platform's foot, up onto the slab and to the spot, nearest 0.05/0.38/0.21 m on main and 0.36/0.05/0.13 m on the change,
+the player's height 20.03, 44.60, 44.60 on both. The Trials (`w762_ev2_trials.mjs`, Challenges I-II passed through
+the store, each ground claimed by the store's `claimWorld`): on both, no button before the claim; then II "Start the
+Gather Race — 6 in 75s" (gather running at challenge-2) and III "Defend the Plot — Hold 90s" (defend at challenge-3).
+What must not change (`w762_ev_extra.mjs`, `w762_ev2_extra_main.txt`/`_change.txt`): at home, a finished warcart and
+oc6096-1 "Push the Battering Ram", cannon and oc6096b4 "… needs a stone ball", bladecart and oc6032b3 "Hitch the Cart",
+mc006 nothing — the same on both; c3_cannon "Cannon needs a stone ball" on main, "Push the Cannon" on the change (the
+intended change). At Challenge Ground II with nothing near, and with another world's warcart 3 m ahead, "Return Home"
+on both; the ground's own site 3 m ahead "Return Home" on main, "Build Castle Wall (Plain) (0%)" on the change; its own
+warcart "Return Home" on main (E sent him home), "Push the Battering Ram" on the change (E: pushing, "Let go of the
+Ram", E again let go, still at II); everything removed, E took him home on both. The travel lock (`w762_ev2_lock.mjs`,
+`travelTo('challenge-3')` from home, `w762_ev2_lock_main.txt`/`_change.txt`): Challenge I done and II visited but its
+challenge not done — main travels, the change refuses ("… Opens once you finish Richard's Challenge II at Challenge
+Ground II."); II's challenge done — both travel; not done but III visited before (the grandfather rule) — both travel;
+II never visited — both refuse. Not measured: the speaker table's pitches (not re-measured); a save loaded mid-challenge,
+every voice missing, and 'mute barks' (unit tests only); and at home a site or cart on the raised ground (the entry
+below). Every live run here (and the implementer's, and the review fixes') laid the wall and the cannon by the store's
+`placeBuilding` at exact coordinates, never through the build view, and claimed the ground beside the site, so the
+site's allowance outside a claim was unit-tested only: the own check, below, laid the wall the player's way.
+
+*Review fixes* (2026-12-09), three found by the review, each confirmed in the code first. (1) A gamepad or touch player
+was sent home the moment the Challenge Wall stood: for a site (a click-held target) holdToAct counts the pad's interact
+as the held control, and `isDown` reads the pad too, so when the last swing finished it and findTarget fell through to
+the ground's instant "Return Home" (a different id, so not blocked), the still-held button fired it at once (the
+dungeon relic's ejection, which `performAction` guards with `talkCooldown`; also any Build Race piece). Measured live on
+the change's first build (`MnNfqPDlspsF91qDuIin2`, `w762_fix_live.mjs`, `w762_fix_live_prefix.txt`): a c2_wall site of
+II's at 0.95, the touch interact button held (`__kktouch`, read into the same `pad` record a gamepad's X fills) — the
+wall at 1 and the player at home within about 1 s of the button going down (the first sample after the wall stood:
+a swing takes 0.9 s). Fixed at the root in `holdToAct`: a completed hold whose control is still down fires no instant
+act (before: only the same spot's next kind); a held act (the next site, the next tree) carries on (the own check
+narrowed it and keyed it to the completing control: below). (2) The wall and the cannon were open to every player at home from the first minute (no unlock, no
+limit to their grounds): limited to their own grounds (`onlyAt`, above). (3) The owner note named only III's re-lock;
+IV's (above) is the same kind and is now said too, and the golden test pins it. Tests: `holdToAct.test.ts` (new, 3),
+`BuildBar.test.ts` (new, 1: each tab's count at home, I, II and III), 3 new and 3 adjusted in `campaign23.test.ts`; each
+fix taken out alone after a baseline run with them in (37 passing, `w762_fix_takeout.py`, `w762_fix_takeout.txt`): the
+hold rule 1 failing, `evalPlacement`'s check 2, the bar's counts 1, each `onlyAt` 5; the bar's list filter alone is
+caught by no unit test (the tab and search are the component's own state) and is shown live below; the digests
+before and after the take-outs matched. `tsc` clean; the suite 119 files, 1124 tests. Rebuilt (PowerShell at
+`D:\`, `t47wOjQ82N6T4paxoFNpZ`, uppercase paths only). Live (`w762_fix_live_change.txt` / `_main.txt`): the same held
+touch button — the wall stands and the player stays at II for the 3 s, the prompt "Return Home"; let go and pressed
+again, home (main: no c2_wall site is offered at II at all, so the held button went home at once). The Build Bar's
+search at home finds no "Challenge Wall" and no "Field Cannon" (both builds; the first change build found both) and
+at II the wall only; at home, where mc006 and the Cannon may stand, neither challenge piece is valid and neither is
+placed. The full play-through again on the rebuilt change (`w762_live.mjs`, `w762_fix_live_play_change.txt`): II's six
+lines and III's ten in the same order, the wall placed and built on its site, the cannon set down at (-31.72, -19.03),
+y 44.61, the Trials still starting the Gather Race and Defend the Plot, 0 page errors.
+
+*Own check* (2026-12-09/10): the scripts' line order pinned (the evidence pass's S7, which no test caught): each of
+Challenges I-III must say its lines in the original's order — their ids ascending, scene, take and part — a test in
+`campaign23.test.ts`; a comment in `findTarget.ts` put back above the code it describes; the fault's claims made exact
+(the Build Race's "never won" was an inference, no probe ran it; "nothing placed could be worked" overreached, the
+builders' pass works a world's sites where villagers live; the implementer's 4 m site was beyond reach on either
+build); wave 76.1's logged hold (above) closed by this wave's hold rule. An adversarial check of the change as it
+would ship (two read-only lenses, the code and the docs) then found, each confirmed by a scratch test on the real code
+before it was fixed: (a) the review fix's hold rule broke the one chain a held act was meant to run straight on into —
+E held on a ripe farm plot harvested it and then, the same plot, the same kind, planted it; now it waited for a fresh
+press — so the same spot's same act is let through again; (b) the hold was remembered only while the control of what
+was in front stayed down, so a keyboard player holding E after the drawbridge lost the block the frame a mouse-worked
+site (one of his own, offered at a destination now) crossed his view, and "Return Home" fired with E never let go —
+now it is remembered while the control that completed it, or that of what is in front, is down; (c) Tam, greeted
+from 3.4 m and following at 2 m, came before "Let go of …" in findTarget, so with him beside the player E could not set
+a ram, a cart or the cannon down — crewing, pushing and towing now come first; (d) the build view's cursor, caught on a
+plane at sea level, put the ghost some 20 m past the mouse at a destination: now it is caught at the claim's level;
+(e) the hold tests' door was instant where every real door is held, and the repeat test ran one frame — both made
+real; comments that said the Field Cannon fires, or that a cart is taken up only at home, corrected. Take-outs
+(`scripts/cln-tools/w762_own_takeout.py`, record `w762_own_takeout.txt`; the first run, before the adversarial check,
+`w762_own_takeout_run1.txt`): a baseline run of `campaign23.test.ts`, `campaign.test.ts` and `holdToAct.test.ts` with
+every fix in, 68 passing; taken out alone — III's c3s01t1a/b swapped fails 1, II's c2s01t1a/b 2, I's c1s04t2a/b 2, the
+same act blocked too 1, the record ended by what is in front alone 1, Tam before "Let go" 1; the tracked diff and every
+untracked file the same after. `tsc` clean; the unit suite 119 files, 1130 tests (`w762_own_unit.txt`). Live, the wall
+laid the way a player lays it, for the first time (`scripts/cln-tools/w762_own_buildview.mjs`, muted, d3d11, virtual
+pointer lock): Challenge II at its build step, the ground claimed at (40, -70) from the origin — 22 m from the site
+(40, -48), which so lies outside the claim — the player on the site, B, "Challenge" searched in the Build Bar and the
+Challenge Wall clicked, the mouse put on the screen's centre (the build camera's look point, centred on the site at
+(40.0, -48.0)) and held 0.7 s. On the change before this fix (`t47wOjQ82N6T4paxoFNpZ`, the review fixes' build; record
+`w762_own_buildview_before.txt`, screenshot `w762_own_buildview_before.png`: the ghost drawn far up the screen from
+the ring under the mouse) the wall was laid at (40.0, -68.8), 20.8 m from the site, inside the claim, and the
+challenge went on waiting for it. On the change with the own check's fixes (`Yzx3z-47Y-N1xgRjDxgLN`; record
+`w762_own_buildview_after.txt`, screenshot `w762_own_buildview_after.png`: the ghost on the ring) it was laid at
+(40.0, -48.8), 0.8 m from the site's centre; out of the build view a click on the world took the pointer lock again,
+the prompt facing it "Build Challenge Wall (0%)", and the attack button held a swing at a time raised it in 14 swings
+(17 s), the player still at II; Challenge II then done (progress 8). 0 page errors on either. Not measured live: the
+hold rule's three fixes and Tam's order (unit-tested, on the real holdToAct and findTarget).
+
+## Seen, not fixed: at home a site's and a cart's prompts are aimed at a fixed height, and a carried cart keeps the height it was placed at — logged 2026-12-08 (wave 76.2; by the code, not measured)
+
+`findTarget.ts`'s home sweep aims a building site's "Build …" at y 1.4 and a cart's "Push …"/"Hitch …" at 1.6 —
+absolute heights, not above the piece's own base (`b.y`, `homeGroundY` where it was placed) — and `carryCarts`
+(`playerPhysics/locomotion.ts`) moves a pushed or hitched cart at home in x and z only, `settleCart` keeping its
+placed height. Wave 76.2 aims a destination's pieces above their base and carries a cart there on the bake's ground
+(a bake's ground is 20 m up), but left home as it was. On the homestead's raised ground (terrainRegions.ts) a site
+placed some metres up may then be hard to look at for its prompt (consider()'s facing test takes the aim point's
+height), and a cart pushed up or down a slope would float or sink. Not measured. To do: measure a site and a cart on
+the raised ground; if so, aim at `(b.y ?? 0) +` the height, and carry a cart on `homeGroundY` as at a destination.
+
+## Bugfix: at a destination the build view's cursor was caught on a plane at sea level — FOUND 2026-12-09 (wave 76.2's own check, by the code), FIXED 2026-12-10 (wave 76.2's own check; measured live)
+
+`BuildController.tsx`'s pointer catcher, a 400 m plane centred on the claim, stood at y 0.001, and `snapPoint` takes the
+point it is hit at as it is. At home the ground is at about 0, but a destination's bake stands well above it
+(Challenge Grounds II and III at y 20): under the raked build camera the ray from the mouse passed the visible ground
+and met the plane far beyond it, so the ghost landed well past the point the mouse was over — and wave 76.2's
+Challenge II asks for its wall on a marked site. Measured (the G-12b entry's *Own check*,
+`scripts/cln-tools/w762_own_buildview.mjs`): the mouse on the site's ring, the wall was laid 20.8 m away, inside the
+claim, and the challenge went on waiting. **Fixed**: at a destination the plane stands at the claim's level
+(`claim.groundY`), where the claim's pieces stand (home unchanged: no claim, y 0.001); the same click laid the wall
+0.8 m from the site's centre, and Challenge II was done once it was raised. On sloped bake the ghost still lands where
+the claim's level, not the ground, meets the ray (the next entry).
+
+## Seen, not fixed: a destination claim's one ground level, under a challenge site's piece outside the claim — logged 2026-12-09 (wave 76.2; by the code, not measured)
+
+A claim keeps the one level sampled where the player stood when claiming (`empireSlice.ts`'s `claimWorld`, the claim
+banner sampling the bake under him), and every piece placed at that destination stands on it (`buildSlice.ts`'s
+`evalPlacement`, `baseY = region.groundY`). Wave 76.2 lets the piece Richard's challenge waits on stand on its marked
+site outside the claim — Challenge II's wall; Challenge III's cannon has no build site, so no such allowance — still at
+that level. Challenge Ground II is flat at y 20 about the road and the site, so nothing shows today; but a claim made
+on raised ground there (a statue's plinth), or a later challenge's site on sloped bake, would stand the piece in the
+air or under the ground. To do: take the bake's ground at the site (`templateGround.ts`'s `destinationGroundY`) when
+the site's allowance applies, or level each piece placed at a destination by the ground under it.
+
+## Seen, not fixed: a claim made on Challenge III's platform lets the cannon be built on its marked spot, so the challenge is done without a push — logged 2026-12-10 (wave 76.2; review 2's low, measured in a scratch test by the adversarial check)
+
+The claim banner claims wherever the player stands, and the bake's ground under him up on Challenge Ground III's
+raised platform is 44.6; the claim's reach (14 m) covers the platform's marked spot. A Field Cannon placed there stands
+at 44.6, and once hammered up the challenge's build step is met and its place step at once (built, not taken up, its
+base at least 44, on the spot): Challenge III done, the cannon never pushed. Nothing is lost by it (the challenge is
+done, the story's lines all said), but the push the challenge is about is skipped. A scratch test on the real store
+and runner showed it (progress 12 of 12, the push never taken up). To do, if the owner wants the push kept: count the
+place step only for a cannon that has been pushed (a mark set as it is let go), or refuse the challenge's cannon on its
+own marked spot while the challenge waits on it being built.
+
+## Seen, not fixed: at Challenge Ground I, within 8 m of the drawbridge's foot, the castle gate's prompt hides the player's own sites while Challenge I runs — logged 2026-12-10 (wave 76.2; by a scratch test of the adversarial check)
+
+While Challenge I runs, `campaignGateTarget` is returned anywhere within 8 m of its gates' spot, before the sweep that
+offers the player's own pieces at a destination (wave 76.2) — and while the step waits on anything but a gate, or a
+Trial is under way, that target is the non-actionable "The castle gate". So a player who claimed by the castle gate
+and raises Build Race pieces (Challenge I's Trial, offered once the ground is claimed) cannot hammer a site from inside
+that disc: the attack button just swings. Nothing could be worked there before wave 76.2 at all, so this is no
+regression; it only limits it. To do: offer the non-actionable gate only when no piece of the player's own is in reach
+(keep the actionable gate first).

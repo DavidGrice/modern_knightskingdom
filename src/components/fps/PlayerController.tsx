@@ -84,10 +84,12 @@ export default function PlayerController() {
   // a completed hold-to-act (e.g. the last hammer swing on a construction
   // site) can reveal a brand-new, DIFFERENT-KIND instant target at the exact
   // same spot this same held key-press (a finished building's own "Use X"
-  // station prompt) — remembered here so that transition is blocked until E
-  // is actually released and pressed again, without touching the ordinary
-  // continuous-hold-to-repeat rhythm multi-swing construction/training rely
-  // on (same id + same kind next frame just keeps firing normally)
+  // station prompt), or (G-12b) any instant target at all — at a destination
+  // the ground's "Return Home" — remembered here so that transition is blocked
+  // until the control is actually released and pressed again, without touching
+  // the ordinary continuous-hold-to-repeat rhythm multi-swing construction and
+  // training rely on (same id + same kind next frame just keeps firing
+  // normally; see holdToAct.ts)
   const holdJustCompletedId = useRef<string | null>(null);
   const holdJustCompletedKind = useRef<string | null>(null);
   const stepTimer = useRef(0);

@@ -30,7 +30,7 @@ import { useEnemyStore } from '@/game/combat';
 import { playerState } from '@/game/playerState';
 import { audio } from '@/lib/audio';
 import { wasBarked } from '@/game/barks';
-import { tickCampaign, type CampaignDeps } from '@/game/campaign';
+import { campaignMark, tickCampaign, type CampaignDeps } from '@/game/campaign';
 import { trialRunning } from '@/game/trials';
 import { destinationGroundY } from '../world/TemplateWorld';
 import {
@@ -63,6 +63,7 @@ const CAMPAIGN_DEPS: CampaignDeps = {
 export default function ChallengeRunner() {
   const gatherRefs = useRef<(Mesh | null)[]>([]);
   const joustRefs = useRef<(Mesh | null)[]>([]);
+  const markRef = useRef<Mesh>(null);
   // the Defend wave countdown and its "was active last frame" edge detector:
   // here, not in challengeModes.ts, so that a remount starts them afresh
   const defendRun = useRef<DefendRun>({ spawnTimer: DEFEND_SPAWN_INTERVAL_S, wasActive: false });
@@ -108,8 +109,19 @@ export default function ChallengeRunner() {
     }
 
     // -------------------------------------------------------------------
-    // Richard's challenge
+    // Richard's challenge — and G-12b's ring on the site its step marks for a piece (the original's flashing
+    // target), pulsing, on the bake's ground there: up on the raised platform for Challenge III's cannon
     tickCampaign(st, CAMPAIGN_DEPS);
+    const mark = campaignMark(st.destination, st.campaign);
+    const ring = markRef.current;
+    if (ring) {
+      ring.visible = !!mark;
+      if (mark) {
+        ring.position.set(mark.x, destinationGroundY(mark.x, mark.z) + 0.15, mark.z);
+        ring.scale.setScalar(mark.r);
+        (ring.material as MeshBasicMaterial).opacity = 0.55 + 0.35 * Math.sin(now / 180);
+      }
+    }
   });
 
   return (
@@ -120,6 +132,10 @@ export default function ChallengeRunner() {
           <meshBasicMaterial color="#5fd6ff" toneMapped={false} />
         </mesh>
       ))}
+      <mesh ref={markRef} visible={false} rotation-x={Math.PI / 2}>
+        <torusGeometry args={[1, 0.06, 8, 48]} />
+        <meshBasicMaterial color="#ffcf4d" transparent toneMapped={false} />
+      </mesh>
       {Array.from({ length: JOUST_RING_COUNT }).map((_, i) => (
         <mesh key={`joust${i}`} ref={(el) => { joustRefs.current[i] = el; }} visible={false} rotation-x={Math.PI / 2}>
           <torusGeometry args={[JOUST_RING_RADIUS, 0.2, 8, 24]} />

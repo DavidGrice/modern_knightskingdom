@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import type { useGameStore } from '@/game/store/gameStore';
 import { EYE_HEIGHT } from '@/game/data/world';
+import { BUILDABLE_BY_ID } from '@/game/data/buildables';
 import { audio } from '@/lib/audio';
 import { playerState } from '@/game/playerState';
 import { combatState, damagePlayer, tryDodge, DODGE_SPEED } from '@/game/combat';
@@ -16,7 +17,7 @@ import { cartState, cartLivePos } from '@/game/carts';
 import { statsAccum } from '@/game/statsAccum';
 import { onRoad, ROAD_SPEED_MULT } from '@/game/data/road';
 import { crewEyeHeight, crewState, leaveEngine } from '@/game/crew';
-import { floorUnder, _terrainOut } from './floor';
+import { destinationFloorAt, floorUnder, _terrainOut } from './floor';
 import { collide } from './collide';
 import { fall, floorCarry, newFloorTrack, type FloorTrack } from './vertical';
 
@@ -131,6 +132,30 @@ export function crewEngine(st: ReturnType<typeof useGameStore.getState>, pos: { 
   }
 }
 
+/** a pushed ram is glued in front of the player, a hitched cart trails behind — both just live-position overrides
+ *  until let go (settleCart). G-12b · at a destination each stands on the bake's ground under it (destinationFloorAt):
+ *  up onto Challenge III's raised platform, say; and only a ram (Buildable.pushable.rams) batters what it is run into.
+ *  Walk's, each frame, once the player has moved. */
+export function carryCarts(st: ReturnType<typeof useGameStore.getState>, p: { x: number; z: number }, yaw: number): void {
+  if (!cartState.pushingId && !cartState.hitchedId) return;
+  const fx = -Math.sin(yaw);
+  const fz = -Math.cos(yaw);
+  const at = (x: number, z: number) => {
+    const y = destinationFloorAt(st, x, z);
+    return y === undefined ? { x, z } : { x, z, y };
+  };
+  if (cartState.pushingId) {
+    const cx = p.x + fx * 1.8;
+    const cz = p.z + fz * 1.8;
+    cartLivePos[cartState.pushingId] = at(cx, cz);
+    const pushed = st.buildings.find((b) => b.id === cartState.pushingId);
+    if (pushed && BUILDABLE_BY_ID[pushed.type]?.pushable?.rams) ramCheck(cartState.pushingId, cx, cz);
+  }
+  if (cartState.hitchedId) {
+    cartLivePos[cartState.hitchedId] = at(p.x - fx * 2.4, p.z - fz * 2.4);
+  }
+}
+
 /** a step on foot or on horseback: where the controls point, a dodge-roll, how fast (sprint and gallop spending
  *  stamina; the road; the arena's own multipliers and chip damage), the stride clamped by every collision, a cart being
  *  pushed or towed, then the floor under it, the jump and the fall, and the footsteps or hoofbeats */
@@ -210,21 +235,7 @@ export function walk(st: ReturnType<typeof useGameStore.getState>, kb: Record<st
   p.x = nx;
   p.z = nz;
 
-  // a pushed ram is glued in front of the player, a hitched cart trails
-  // behind — both just live-position overrides until let go (settleCart)
-  if (cartState.pushingId || cartState.hitchedId) {
-    const fx = -Math.sin(yaw.current);
-    const fz = -Math.cos(yaw.current);
-    if (cartState.pushingId) {
-      const cx = p.x + fx * 1.8;
-      const cz = p.z + fz * 1.8;
-      cartLivePos[cartState.pushingId] = { x: cx, z: cz };
-      ramCheck(cartState.pushingId, cx, cz);
-    }
-    if (cartState.hitchedId) {
-      cartLivePos[cartState.hitchedId] = { x: p.x - fx * 2.4, z: p.z - fz * 2.4 };
-    }
-  }
+  carryCarts(st, p, yaw.current);
 
   // gravity / jump, standing on whatever structure is underfoot
   // Wave 12 · the mounted branch reads the ground too. A rider is

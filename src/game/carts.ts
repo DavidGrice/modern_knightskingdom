@@ -16,7 +16,9 @@ export const cartState = {
   pushingId: null as string | null,
   hitchedId: null as string | null,
 };
-export const cartLivePos: Record<string, { x: number; z: number }> = {};
+// G-12b · and, at a destination, the height of the bake's ground under it (`y`: up onto a raised platform, say),
+// which it is set down at; at home it keeps the height it was placed at.
+export const cartLivePos: Record<string, { x: number; z: number; y?: number }> = {};
 
 /** CLN-04 · session start (newGame / new-game-plus / loadFromSave). A ram being
  *  pushed or a cart being hitched is session-tactical player state that is
