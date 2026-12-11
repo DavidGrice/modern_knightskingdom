@@ -152,8 +152,9 @@ class AudioManager {
    *  player, fading to silence by 70 — a mob dying at the homestead is
    *  inaudible from another realm (instances sit thousands of units apart,
    *  so this also serves as the cross-instance mute). G-09 · a voice of the bank that is not preloaded (a raider's,
-   *  a defender's) is loaded first; an ambient bark is silent under 'mute barks'. */
-  playAt(name: SoundName | BarkLine, x: number, z: number, volume = 1) {
+   *  a defender's) is loaded first; an ambient bark is silent under 'mute barks'. G-13 · and the bank's snd067, the
+   *  bomb ticking on Cedric's attack tower as it rolls (on demand too). */
+  playAt(name: SoundName | BarkLine | 'ticking_bomb', x: number, z: number, volume = 1) {
     if (this.barksMuted && isBark(name)) return;
     const d = Math.hypot(x - playerState.x, z - playerState.z);
     const FULL = 14;

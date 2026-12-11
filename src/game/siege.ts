@@ -8,12 +8,15 @@ import { useGameStore } from './store/gameStore';
 import { useEnemyStore, damagePlayer, resolveEnemyKill } from './combat';
 import { playerState } from './playerState';
 import { labExplosive, labSiegeRole } from './data/labCapabilities';
-import { labAssetId } from './data/buildables';
+import { BUILDABLE_BY_ID, labAssetId } from './data/buildables';
 import { fireProp } from '@/components/world/RiggedProp';
 import { siteGate, siteSocketWorld, siteSockets, siteStands, sitesIn } from './sites/sites';
 import { isBuilt, isDoorLike, type PlacedBuilding } from './types';
 import { exposeDebug } from '@/lib/debugHooks';
 import { knockDown } from './combat/knockdown';
+import { crewState } from './crew';
+import { CAMPAIGN } from './data/campaign';
+import { strikeTower, towerState, towerStruck } from './campaignSiege';
 
 /** J51 · every finished keep piece within `radius` of (x, z) takes the same
  *  hit an ordinary building would — the keep has no PlacedBuilding entries
@@ -94,11 +97,15 @@ function fireSound(assetId: string) {
  *  (game/crew.ts) or firing it by hand — rather than the engine firing on its
  *  own (Emplacements.tsx). `aimYaw` is a look yaw to shoot along instead of
  *  the quarter-turn it happened to be placed at: the crew's look, or an
- *  emplacement's aim at its target. */
+ *  emplacement's aim at its target. G-13 · a challenge's own engine (a
+ *  `fixture`, which the challenge stands) comes loaded: its shots cost no stone. */
 export function fireCannon(cannon: PlacedBuilding, byPlayer: boolean, aimYaw?: number) {
   const st = useGameStore.getState();
-  if ((st.inventory.stone ?? 0) < 1) return;
-  st.addItems({ stone: -1 });
+  if (!BUILDABLE_BY_ID[cannon.type]?.fixture) {
+    if ((st.inventory.stone ?? 0) < 1) return;
+    st.addItems({ stone: -1 });
+  }
+  if (byPlayer && crewState.engineId === cannon.id) crewState.loosed++;
   // swing the throwing arm on any piece the rig lab charted one for
   // (RiggedProp reads this; a plain cannon has no arm and ignores it)
   fireProp(cannon.id);
@@ -119,6 +126,27 @@ export function fireCannon(cannon: PlacedBuilding, byPlayer: boolean, aimYaw?: n
 }
 
 exposeDebug('__kkFire', fireCannon);
+
+/** a ball's own radius (Cannonballs.tsx draws it) */
+const BALL_R = 0.18;
+/** G-13 · how near Cedric's attack tower a ball bursting on the ground still strikes it, and the blow it takes — a
+ *  building's (explodeBall's) */
+const TOWER_BLAST = 2;
+const TOWER_BLOW = 18;
+
+/** the tower standing at the ball's world, if one stands there (its challenge's, campaignSiege.ts) */
+function towerType(world: string | null): string | null {
+  return world && towerState.ground === world ? CAMPAIGN[world]?.tower?.type ?? null : null;
+}
+
+/** G-13 · whether a ball in flight bursts where it is now: on the ground — at a destination the bake's floor under it
+ *  (`floor`, read while that bake is mounted), which stands well above home's 0 (wave 76.3 measured a shot at
+ *  Challenge Ground IV falling on through the floor, 20 m under it before it burst) — or into Cedric's attack tower */
+export function ballBursts(ball: Cannonball, floor: number | undefined): boolean {
+  const tower = towerType(ball.world ?? null);
+  return ball.pos.y <= (floor ?? 0) + BALL_R
+    || (!!tower && towerStruck(tower, ball.pos.x, ball.pos.y, ball.pos.z, ball.world ?? null, BALL_R));
+}
 
 /** explode a ball: splash damage to enemies AND any building caught in the
  *  blast (the cannon doesn't discriminate — mind where you aim it). G-11 · one
@@ -142,6 +170,13 @@ export function explodeBall(ball: Cannonball) {
   }
   if (hits > 0) st.addXp('combat', 5);
   const world = ball.world ?? null;
+  // G-13 · Cedric's attack tower at Challenge Ground IV, struck or burst at its foot: brought down, its bomb goes off
+  const tower = towerType(world);
+  if (tower && strikeTower(tower, ball.pos.x, ball.pos.y, ball.pos.z, world, TOWER_BLAST, TOWER_BLOW) === 'down') {
+    audio.play('explosion', 1);
+    st.notify('💥 Cedric\'s attack tower comes down — and its bomb goes off!', true);
+    if (ball.byPlayer) st.addXp('combat', 25);
+  }
   for (const b of st.buildings) {
     // the keep's own synthetic entry exists purely for interact-detection —
     // damaging it directly would delete it at 0 HP and orphan the real

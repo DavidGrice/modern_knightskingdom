@@ -81,6 +81,9 @@ export interface Buildable {
    *  there has the player raise or push, offered by the Build Bar and placeable there only (catalog.ts's
    *  `buildableHere`) — so it is no unlocked, cheaper copy of the Castle Wall or the Cannon at home */
   onlyAt?: string;
+  /** G-13 · stood at its ground by Richard's challenge there (data/campaign.ts's CampaignScript.engines), never
+   *  built: no Build Bar offers it and no placement lays one, and its shots cost no stone (siege.ts's fireCannon) */
+  fixture?: boolean;
 }
 
 /** Wave 9 · which tool the aerial build view's left button is holding.

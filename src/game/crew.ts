@@ -32,6 +32,8 @@ export const crewState = {
   back: 1.2,
   /** the engine's own height, for working out where its crew platform sits */
   tall: 2,
+  /** G-13 · shots loosed since he took it up (siege.ts's fireCannon): what Richard's Challenge IV waits on */
+  loosed: 0,
 };
 
 /** eye offset above the engine's ground position. Seated crew sit low on the
@@ -41,6 +43,13 @@ export function crewEyeHeight(mode: OccupyMode) {
   return mode === 'seated' ? 1.3 : Math.min(2.8, Math.max(1.75, crewState.tall * 0.6));
 }
 
+/** how far from an engine's centre its crew stands: seated on its frame, or standing clear of its rear face (depth/2)
+ *  with enough standoff to sight past the machine — so how far its "Man" prompt must reach too (findTarget's
+ *  engineReach): stepped down, the player stands there, facing it */
+export function crewStandoff(mode: OccupyMode, depth: number): number {
+  return mode === 'seated' ? Math.max(0.8, depth * 0.22) : depth / 2 + 1.0;
+}
+
 export function manEngine(b: PlacedBuilding, mode: OccupyMode, aimYaw: number, depth: number, tall: number) {
   crewState.engineId = b.id;
   crewState.mode = mode;
@@ -48,9 +57,10 @@ export function manEngine(b: PlacedBuilding, mode: OccupyMode, aimYaw: number, d
   crewState.z = b.z;
   crewState.yaw = aimYaw;
   crewState.tall = tall;
+  crewState.loosed = 0;
   // seated crew ride the frame itself; standing crew work clear of the rear
   // face (depth/2) with enough standoff to sight past their own machine
-  crewState.back = mode === 'seated' ? Math.max(0.8, depth * 0.22) : depth / 2 + 1.0;
+  crewState.back = crewStandoff(mode, depth);
 }
 
 export function leaveEngine() {

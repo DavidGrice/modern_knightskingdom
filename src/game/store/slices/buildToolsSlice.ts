@@ -115,7 +115,8 @@ export const createBuildToolsSlice: SliceCreator<BuildToolsSlice> = (set, get) =
       const st = get();
       const RADIUS = 9;
       const MAX_PIECES = 24;
-      const nearby = st.buildings.filter((b) => Math.hypot(b.x - x, b.z - z) <= RADIUS);
+      // G-13 · not a challenge's fixture: no placement lays one, so a blueprint holding one could never be placed
+      const nearby = st.buildings.filter((b) => !BUILDABLE_BY_ID[b.type]?.fixture && Math.hypot(b.x - x, b.z - z) <= RADIUS);
       if (nearby.length === 0) {
         st.notify('No buildings found near the build camera to capture.');
         return false;

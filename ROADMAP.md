@@ -230,7 +230,7 @@ Every item below is either genuinely unbuilt (`STILL_OPEN`), partly built (`PART
 | OPEN-013 | STILL_OPEN | M | Dragon-specific villager fear animation clip | Premise corrected 2026-10-31: there is no "~15-clip ceiling" — the sibling extraction has 92 clips and the remake imports 15. None is dragon-specific, but startle, fall and stand-up clips exist (e.g. `anim_c_surprisestartle`), so a fear reaction can reuse one once the bank is imported (FEATURE_PLAN.md's asset-bank item). Wave 66 (#304, G-01) imported all 92: `anim_c_surprisestartle` (28 frames) is on disk and arguably covers it, but nothing plays it yet, so this stays open until a fear reaction is wired. |
 | OPEN-038 | PARTIALLY_DONE | M | Dungeon-entrance candidate at Siege Camp/Frozen Pass never pursued | Resident content (NPCs, guilds, quests) fully shipped at all 3 vision-table sites; the 'second dungeon entrance' half was never revisited — Sealed Crypt remains the sole procedural dungeon. |
 | OPEN-040 | PARTIALLY_DONE | S | Interior NPC residents offer quests but no trade/dance interaction | The 4 interior residents (Wave 45) give quests+dialogue only; the original design's trade and dance sub-asks never shipped for them. |
-| OPEN-041 | PARTIALLY_DONE | M | Challenge maps still have no residents, NPC quests, or real unlock gate | Minigame mechanics shipped for all 6 grounds (wave 76.1, #316, G-12a: now their 'Trials'). Wave 76.1 gave Challenge I its voiced campaign with the court standing at the ground while it runs, and a real unlock gate (each ground `requires` the one before it, with a grandfather rule); Challenges II-VI's scripts are G-12b, G-13, G-14a, G-14b. |
+| OPEN-041 | PARTIALLY_DONE | M | Challenge maps still have no residents, NPC quests, or real unlock gate | Minigame mechanics shipped for all 6 grounds (wave 76.1, #316, G-12a: now their 'Trials'). Wave 76.1 gave Challenge I its voiced campaign with the court standing at the ground while it runs, and a real unlock gate (each ground `requires` the one before it, with a grandfather rule); wave 76.2 (G-12b) Challenges II-III, wave 76.3 (G-13) Challenge IV — crewed engines at the ground, Cedric's tower brought down, a marching column; Challenges V-VI's scripts are G-14a, G-14b. |
 | OPEN-044 | STILL_OPEN | M | Calling-exclusive dialogue/quest hooks don't exist | Every classId reference is a mechanical stat hook; zero dialogue branches or quest gates are keyed on calling. |
 | OPEN-055 | PARTIALLY_DONE | S | 5 windows_doors decor molds left as static (only Portcullis + Shutters promoted) | Decide/implement whether the remaining 5 small window/door molds get open/close+LOS-block behavior or are explicitly documented as intentional decoration. |
 | OPEN-059 | PARTIALLY_DONE | M | Drawbridge/jail-cell/springboard buildables have no animated rig | All 3 are now real buildables but render static — no part_roles.json rig entry or ANIMATED_ROLES entry exists for them yet. |
@@ -13699,3 +13699,287 @@ and raises Build Race pieces (Challenge I's Trial, offered once the ground is cl
 that disc: the attack button just swings. Nothing could be worked there before wave 76.2 at all, so this is no
 regression; it only limits it. To do: offer the non-actionable gate only when no piece of the player's own is in reach
 (keep the actionable gate first).
+
+## Bugfix: Challenge IV untold — its 31 lines unused, no engine to man away from home, nothing to shoot at, and a cannonball fired at a destination fell on through the ground — FOUND 2026-10-31 (FEATURE_PLAN.md's G-13: the ideas "Richard's Six Challenges: the original voiced campaign" and "Garrison drill and victory parade"; OPEN-041; OD-03, OD-04), FIXED 2026-12-10
+
+**The fault.** After wave 76.2 Challenge Ground IV still ran only its minigame (the Joust Gauntlet); the original's
+Challenge IV — Cedric's attack tower brought down by "a well aimed cannon shot", the giant catapult, "the mobile
+trebuchet", fired, the soldiers marching together, and the finale (the first four challenges done, a fully-fledged
+soldier in King Leo's court, the kingdom open, two more challenges in the workshop and a Knighthood, farewell) — was in
+the manifest since wave 66, 31 lines owned by G-13 with transcripts (c4s02t1b's empty), and never played. The ground has
+nothing to play it with: its bake is one static mesh (FEATURE_PLAN.md, "Facts this plan rests on"). Explored live on
+main (`scripts/cln-tools/w763_explore.mjs`, record `w763_explore4_main.txt`, height grid `w763_explore4.json`):
+positions (x, z) from the origin (-2250, -4200), the arrival (0, -117.5) facing up the road (+z), the floor the
+player walks a board at y 20, x -22 to 54 along the road from z about -129 to the castle at the north end; a wall
+(mc006) and a tower (mc001, the original's cannon, oc6096b4, up on it at y 44.6) across the road west of x 21 at z -27
+to 4, Richard's figure on the wall; and at the arrival, x 6 to 26 and z -145 to -82, Cedric's Siege Ram Tower
+(oc6096-1, the 57-part model the Blender lab's layout names) at the bake's own scale — some 75 m tall — with Cedric's
+figure; the catapult (oc6032) and three soldiers (minifigrichardstrong02) off the board's south and west edges. The
+plan named oc6096b3 (`catalog.ts:547` on main, the "Siege Tower", whose bomb `sound_map.csv` ties to snd067), but the
+tower in the original's world is oc6096-1 — oc6096b3 is not in it — so oc6096-1 is the one the original moved, and the
+player sees the baked one as a giant figure, like the grounds' statues. Crewing was home-only: `findTarget.ts`'s
+destination branch offered only a site, a push or a hitch (wave 76.2), so an engine placed there answered "Return
+Home", and no cannon in the game could be crewed at all (the lab charts no crew on c3_cannon, oc6096b4 or the Cannon:
+each fires where it stands, along its placed quarter turn). `explodeBall` (`siege.ts:126` on main) hurt only enemies and
+the ball's own world's buildings. And a fault the plan did not have: `Cannonballs.tsx` burst a ball only at y 0.18 —
+home's ground — so at a destination, whose bake stands 20 m up, every shot fell on through the floor. Measured on `main`
+(production build of base-14, `LWVuAoPRjYBjSusV13BeR`, port 3101; `w763_measure.mjs`, record `w763_measure_main.txt`): a
+finished Defense Catapult of the ground's placed 2.5 m ahead — the prompt "Return Home", and E sent the player home; the
+same engine fired by the game's own `fireCannon` (byPlayer) — the ball passed below the floor 17.1 m out and burst 20.13 m
+under it (y -0.10), 40 m from the engine. `w763_live.mjs` on main (`w763_live_main.txt`): at IV no objective, no line,
+no engine and no tower; walked to the cannon's and the catapult's spots, "Return Home" at each; Challenge Ground V open
+on IV visited; "🏆 Trials" started the Joust Gauntlet.
+
+The original's texts carry no speaker; each line's was worked out from its words, its scene and its pitch
+(`w762_pitch.cjs challenge4`): every line kept is Richard's (no one else is at the ground — Cedric's figure is the
+bake's). Flagged as unsure: c4s02t2a "Haha! Congratulations, a first class shot!" (276 Hz), c4s03t6b "Can you fire
+it?" (283 Hz) and c4s03t9a "Wow! … marching together!" (279 Hz), above Richard's measured 176-263 Hz and in the Queen's
+263-311 — but the Queen is not at the ground, and Richard's own c2s01t1a (298 Hz) and c3s03t5b ("Haha, …", 242 Hz) are
+the same voice excited; and c4s01t2c (149 Hz, cut). c4s02t1b is wave 76.2's wordless 4.3 s chime (byte for byte
+c2s03t5a's and c3s03t5a's), played as a step is won.
+
+**The fix.** *The script* (`game/data/campaign.ts`'s `challenge-4`): six steps — Richard's alarm at Cedric's attack
+tower (c4s01t1a-b); his cannon manned (`{ man }`, then c4s01t3a "Super! Now our cannon can be fired!"); the tower
+brought down (`{ down: 'tower' }`, then the chime and c4s02t2a); the catapult shown (c4s03t6a-b); the catapult manned
+and fired (`{ fire }`, setting Richard's soldiers marching — `march` — then c4s03t9a); the finale (c4s04t7a, t7d, t7e).
+20 lines cut for teaching the 2000 interface (`CUT_LINES`, each with its reason): the Action button (c4s01t2a, t2c, and
+c4s03t7a with clicking the catapult), clicking the cannon to fire it (c4s02t1a), the view ball and its arrows (c4s03t1a,
+t1b, t2a, t2b, t4a, t4b), the Target button (c4s03t3a, t3b), zoom with Plus and Minus (c4s03t5a), the Play button
+(c4s03t8a, which set the soldiers marching — the catapult's shot does, as the objective says — and c4s04t1a, t2a),
+saving with the Floppy Disk and the Tick button (c4s04t3a, t4a, and c4s04t7b, the save lesson's close), and clicking
+Richard's picture for help (c4s04t7c). Kept although half lesson, for the story: c4s04t7a (the soldier in King Leo's
+court; its recap names no 2000 button — "fire weapons and move about … using all the advanced controls, and save your
+world" is true of the remake) and c4s04t7d (the kingdom open, the workshop's two challenges and a Knighthood; its "click
+the hammer to enter the workshop" is the one lesson left). Each subtitle is its transcript, white space single, ends
+trimmed (c4s02t1b: none). Richard stands beside his cannon while it runs. *The engines* — the challenge's own, stood on
+the ground's board (`CampaignScript.engines`, the store's new `standPieces`, on the bake's floor once a ray finds it):
+`c4_cannon` "Richard's Cannon" (the Field Cannon's mesh: "our cannon") and `c4_catapult` "Mobile Trebuchet" (oc6032, the
+original's own; its objrig bounds at k=0.05, 3.04 × 3.76 × 6.58), both `fixture`s (new `Buildable` flag: no Build Bar
+offers one, no placement lays one, and their shots cost no stone), stood again if blown apart while the challenge runs;
+`labCapabilities.ts`'s overrides crew c3_cannon and oc6032 standing (oc6032 a catapult, no longer the generic pushed
+vehicle) — c3_cannon still pushes first at Challenge III, and neither is a home piece. *Crewing at a destination*:
+`findTarget`'s `engineTarget` (the home sweep's engine prompt, moved out whole) is offered among the ground's own pieces
+too (`workTarget`), so any engine the player has at a destination is manned (or fired where it stands) as at home;
+`manEngine` takes the engine's absolute place, which is right inside DestinationScope (its buildings are drawn at
+absolute coordinates less the origin, inside a group at the origin), and the crew stands on the engine's own height.
+`crewState.loosed` counts the shots since he took it up (`fireCannon`), what `{ fire }` reads; a shot loosed crewing is
+the player's (byPlayer: OD-04 A, full credit). *The tower* (`game/campaignSiege.ts`, a leaf; drawn by
+`CampaignSiege.tsx` in ChallengeRunner): the catalogue's oc6096-1 at its playable size (9.85 × 11.85 × 4.32), rolling
+up and down a 28 m stretch of the road's east side (x 42, z -80 to -52, 1.1 m/s) — its wheels still (logged below) — clear
+of the baked tower and within the cannon's reach at its north end (a shot from level ground carries about 18 m) —
+a raider prop like the raiders' ram (`raiderProps.ts`: hit points, a wreck that tips over its foot's edge and lies 6 s);
+18 hit points, one blow of a ball (a building's 18): "a first class shot". A ball bursts against it in flight
+(`ballBursts`: inside its box — its length along its path, it rolls along its own width — and height) or at its foot
+(`explodeBall`, within 2 m); brought down, its bomb goes off (a second explosion, a notice) and a player's shot pays 25
+combat XP. Its bomb (the Powder Barrel's model at its foot) ticks as it rolls (snd067 `ticking_bomb`, played where it
+is, every 1.6 s). It stands from the challenge's start until its step passes, not while a Trial holds the story.
+*The column*: three of Richard's soldiers (minifigrichardstrong02, sword and shield) walk the road's west side from
+the board's south end to below the wall (x -12, z -112 to -40) in file, 2.5 m apart, in G-10's shield walk
+(`anim_g_walkwithshield`), and halt there — scripted, no AI (`columnAt`) — once the catapult's step is met, and on every
+visit after (not while a Trial runs there). *Balls at a destination* burst on the bake's floor under them (`ballBursts`, `destinationFloorAt` while the
+ball's world is the one mounted; home as before). *The lock*: Challenge IV scripted, Challenge Ground V opens when it is
+done (`requires`, the grandfather rule unchanged). For the owner: a save made under wave 76.2 that has been to IV (which
+then opened V) but never to V finds V locked again until Challenge IV is done, as 76.2's re-locked III and IV.
+Challenge IV done opens nothing else (the travel lock is the challenge's gate).
+
+**Verified.** Goldens first, written and run on the unchanged base (`src/game/campaign4.test.ts`, record
+`w763_golden_on_base.txt`: 6 passed): crewing (manEngine takes the engine's absolute place; the crew behind it at its
+height), a crewed shot (byPlayer, the engine's world and height, one stone, none without; an engine's own not the
+player's), man_engine at home only, what a burst hurts, Challenge Ground IV's Trial (the Joust Gauntlet), and the travel
+lock (V open once IV visited). Two changed on purpose, each marked "on the base: …": an engine at a destination is
+manned (was "Return Home"); V opens on Challenge IV done (was on IV visited). Earlier waves' tests changed on purpose:
+`campaign.test.ts` (V's lock reason; "a ground with no challenge" is V now, and VI opens once V is been to; the
+grandfather save's V locked), `TravelPanel.test.ts` (the same save's pins), `campaign23.test.ts` (no line of V-VI
+rather than IV-VI; the onlyAt pieces bar IV's fixtures), `campaign.novoice.test.ts` (IV's three triggers satisfied).
+28 new tests in `campaign4.test.ts` (the lines: each a G-13 line of challenge 4, none of another, script plus cut lines
+exactly the 31, in the original's order, each subtitle its trimmed transcript, none a bark; the stand-points on the
+board; the runner: played through in order, the done notice, a line that cannot be had passed, a save loaded
+mid-challenge resumed, Richard stood and sent home; each trigger met only by its event; the tower's standing, path
+stepping and turning, hit points, box, the cannon's and the catapult's shots flown in to it and off it, a ball's burst
+on a destination's floor, its downing passing the step and paying; the fixtures, their standing, manning and firing
+free at the ground through the real findTarget, performAction and crewEngine, a crewed kill paid in full; the column's
+march and halt; under 'mute barks' on the real voice channel every line played and no cut one) and one in
+`data/labCapabilities.test.ts` (the overrides). 19 take-outs after a baseline run with each fix in place, every one
+failing with its part out and the worktree's diff (and the new files' bytes) the same once restored
+(`w763_takeout.py`, records `w763_takeout.txt`, `w763_takeout_lock.txt`). `tsc --noEmit` clean; the suite 121 files,
+1166 tests. Live on production builds, steered and aimed by a debug-set look yaw (main `LWVuAoPRjYBjSusV13BeR`, port
+3101; the change `4O1iMkY19yGWeoSIbfFxK`, port 3102; muted, d3d11, the virtual pointer lock; `w763_live.mjs`, `w763_measure.mjs`): on the change Challenge IV
+played through — walked to the cannon (W held, steered by a debug-set look yaw), manned with E, aimed by a debug-set look yaw (no mouse:
+the own check below aims with it), one press of the attack button with the tower
+17.4 m off brought it down, walked to the catapult, manned, fired: 11 lines in order, the 10 with words each
+subtitled; Trials
+started the Joust Gauntlet; a shot at IV burst 0.09 m above the floor 16.8 m out. Evidence pass (2026-12-10, independent
+of the above, everything re-run): `tsc --noEmit` clean; `npm run test:unit` 121 files, 1166 tests passed; `next build`
+of the change clean (build `645K-NsX6Z1ahhNRaoVuZ`). 32 mutation controls (`w763_ev_mutate.py`, record
+`w763_ev_mutate.txt`), each one part of the fix reverted alone with its test file passing first: 31 failed a test
+(the ball's floor and in-flight tower burst, the tower's strike, blast reach and XP, the fixture's free shot, `loosed`
+counted, counted for the player only and reset on manning, the engine offered at a destination, the man/fire/down
+triggers, the tower's stand and the column's start, the engines' standing filter and origin, `standPieces`' built,
+`buildableHere`'s fixture bar, the tower's turn-back, its box's height bound and wreck, the column's halt and spacing,
+both capability overrides, IV scripted for the lock, a subtitle, a cut line listed, the lines' order, a cut line
+played); one survived — `Cannonballs.tsx` passing the floor to `ballBursts` (no unit test mounts it; the live shot
+below covers it). An md5 of `git diff --binary` plus the four new files' bytes was the same before the first case,
+after every restore and at the end. Live, side by side (production builds: main = base-14 `LWVuAoPRjYBjSusV13BeR`,
+port 3101; the change `645K-NsX6Z1ahhNRaoVuZ`, port 3102; `--headless=new --use-angle=d3d11 --mute-audio`, virtual
+pointer lock, 0 page errors on either). `w763_measure.mjs` (records `w763_ev_measure_main.txt`,
+`w763_ev_measure_change.txt`): a finished Defense Catapult of the ground's 2.5 m ahead — main "Return Home", and E sent
+the player home; the change "Man the Defense Catapult", E manned it; the same shot by `fireCannon` (byPlayer) — main:
+below the floor 17.1 m out, burst at y -0.11, 20.14 m under the floor (20.03), 40.0 m from the engine; the change: never
+below it, burst at y 20.12 (0.09 m above), 16.8 m out. `w763_live.mjs` (records `w763_ev_live_main.txt`,
+`w763_ev_live_change.txt`), walked W held, steered by a debug-set look yaw: main — no objective, no engine, no tower, no line; walked to the
+cannon's spot in 19.9 s and the catapult's in 7.5 s, "Return Home" at each; V opened on IV visited; Trials started the
+Joust Gauntlet ("Ready the Lance — 5 Rings in 45s"). The change — both engines stood at y 20.03; walked to the cannon in
+20.0 s, its prompt then "Man the Richard's Cannon" (now "Man Richard's Cannon": the review fixes, below), E manned it; aimed by a debug-set look yaw (`__kkp.pendingTeleport` at the
+player's own place, as the probe steers its walk — not the mouse), one attack-button press with the tower 17.5 m off at (42, -54.7): hp 18 → 0, wrecked; walked to the catapult in
+7.9 s, "Man the Mobile Trebuchet", E, one press: loosed 1, progress 9 → 10; progress 14 at the end, the notice
+"Challenge IV complete! Challenge Ground V is open to you.", travel to V allowed; 11 lines in this order — c4s01t1a,
+c4s01t1b, c4s01t3a, c4s02t1b, c4s02t2a, c4s03t6a, c4s03t6b, c4s03t9a, c4s04t7a, c4s04t7d, c4s04t7e — each with its
+transcript as subtitle (c4s02t1b none); sounds ticking_bomb 48, cannon 1, trebuchet 1, explosion 3; Trials still the
+Joust Gauntlet. `w763_ev_paths.mjs` (records `w763_ev_paths_main.txt`, `w763_ev_paths_change.txt`): the floor along the
+tower's path (29 samples) and the column's (73) is 20.03 throughout, no hole, on both builds; on the change the tower,
+tracked 40 s, stayed at x 42.00, z -76.41 to -52.03, y 20.03, turned once, hp 18; a shot from the manned cannon turned
+due west missed it (hp 18 before and after) and burst 0.09 m above the floor 16.8 m out. Screenshots (d3d11):
+`w763_ev_live_change_tower_on_path.png` (26.3 m off), `w763_ev_live_change_tower_falling.png` (on its side),
+`w763_ev_live_change_column.png` (the soldiers with shields up the road's west side). Not measured live: a catapult's
+stone striking the tower (from its spot the catapult is 38 m from the tower's lane, past a shot's reach: unit test
+only); the column's halt at its end and its clip by name (seen walking in the screenshot only); a save loaded
+mid-challenge, 'mute barks', and the no-voice run (unit tests only); the ticking's sound heard (the play log only, the
+browser muted).
+
+*Review fixes* (2026-12-11). Cedric's tower was module state no session start reset (review 2, medium, by the code):
+once brought down, `towerState` stayed wrecked for the life of the page, so after Save & Quit and a New Game, or
+Continue from a save taken before the tower's step, no tower was raised at IV and the step waiting on it passed at once
+("a first class shot!" with no shot fired). `clearTower` now resets all of it (`TOWER_GONE`) and
+`store/sessionReset.ts`'s `resetSessionModules` calls it, as it calls `resetCarts` and `leaveEngine`. And from review 1:
+`data/campaign.ts`'s three comments named a `cedricTower.ts` that does not exist (`campaignSiege.ts`); `standDown.ts`'s
+header said a crew can be taken up only at home; the prompt read "Man the Richard's Cannon" — `findTarget`'s engine
+prompts (man, step down) now drop the article before a possessive name ("Man Richard's Cannon", "Man the Mobile
+Trebuchet"); the column's march clock ran on `performance.now()`, so after a pause the soldiers jumped ahead — it is
+the game's frames now (`campaignSiege.ts`'s `columnState` / `marchColumn`, called by `CampaignSiege.tsx` only in
+unpaused frames); and `campaignColumn` and `campaignEnginesToStand` ignored a running Trial, so during IV's Joust
+Gauntlet the column marched and a missing engine was stood — neither now. Three new tests in `campaign4.test.ts` (a
+new session through the store's own `loadFromSave` and `newGame` — `resetSessionModules`, no hand reset — finds no
+wrecked tower and the step waiting; the march clock held by a pause; neither column nor engines during a Trial), and
+the manning test's prompts now the possessive's. Take-outs (`w763_fix_takeout.py`, record `w763_fix_takeout.txt`), each run first with its fix in
+place and passing: `clearTower` taken out of the session reset, the Trial guard out of `campaignColumn`, out of
+`campaignEnginesToStand`, the march clock put back on wall time, and the possessive prompt — each failed its test, the
+file's md5 the same once restored; `clearTower` put back to its old partial reset survived (only `wrecked` matters to the
+bug: `raiseTower` sets the hit points itself). `tsc --noEmit` clean; the suite 121 files, 1169 tests. Live, the change
+rebuilt from PowerShell at D:\ (build `wQFNCmPZ3nVwZjfj4Ig_4`, port 3102, the CLAUDE.md flags, the virtual pointer
+lock, 0 page errors): `w763_fix_live.mjs` (record `w763_fix_live_change.txt`) — at IV a save taken at the tower's step
+(progress 4), the tower left wrecked (`__kktower`), the step passed (5); the store's `loadFromSave` of that save: the
+tower cleared (inactive, not wrecked); back at IV it stood again, hp 18, and 6 s on the step still waited (progress 4),
+no line played; `w763_live.mjs` re-run (record `w763_fix_live_full_change.txt`): walked to the cannon, "Man Richard's
+Cannon", then "Step down from Richard's Cannon"; one attack-button press with the tower 17.3 m off brought it down; the
+catapult "Man the Mobile Trebuchet", fired, progress 10; progress 14, the done notice, V open; the same 11 lines in the
+same order; Trials started the Joust Gauntlet. Main was not re-run (none of this is on main). Not measured live: the
+column held through a pause (its clock on the game's frames is unit-tested; the pause guard itself, `CampaignSiege.tsx`'s
+return while paused, is read, not tested), and the column and engines during a Trial (unit tests only).
+
+*Own check* (the lead's, 2026-12-11). Every Verified run above steered its walk and aimed its shots by writing the
+look yaw through a debug hook (`__kkp.pendingTeleport` at the player's own place, in `w763_live.mjs`): the walking
+itself was W held, but the steering and the aim were debug-set, not a player's turning. So Challenge IV was played
+again with the player's controls only (`w763_own_live.mjs`, record `w763_own_live_change.txt`; the change, build
+`wQFNCmPZ3nVwZjfj4Ig_4`, port 3102, the CLAUDE.md flags, the virtual pointer lock; the store's hooks only for the
+start — Challenges I-III done, no stone — the travel to IV, and at the end `travelTo('challenge-5')` to try V's lock):
+W held and the arrow keys to walk and steer, and for the coarse turn toward the tower; E; real mouse movement for the
+fine aim (the game's own mousemove handler: 114 px turned the look 0.251 rad, the default sensitivity's 0.0022 a
+pixel); a real left-button press to fire. Walked toward the cannon until its prompt showed, "Man Richard's Cannon"
+3.14 m from its centre; E: manned, "Step down from Richard's Cannon"; aimed at the tower as it rolled, one press with
+it 17.5 m off: hp 0, wrecked, no stone spent; stepped down, walked toward the catapult, "Man the Mobile Trebuchet"
+4.03 m from it, E, one press: loosed 1, progress 10; the finale; progress 14, the notice "Challenge IV complete!
+Challenge Ground V is open to you.", V open. The same 11 lines in the same order, the 10 with words each subtitled; 0
+page errors; and, not seen live before, the column halted in file below the wall (one screenshot from about 25 m,
+`w763_own_column_halted.png`; the aim, `w763_own_aim.png`). A first attempt stopped 4.2 m short of the cannon, whose
+reach is 3.4 m by the code, and the E it pressed there was "Return Home": the player went home mid-challenge (logged
+below; that attempt's log was not kept, the probe rewritten to press E only on the prompt it wants). Four more
+take-outs after a baseline run with every part in place (104 tests passing; `w763_own_takeout.py`, record
+`w763_own_takeout.txt`): the tower's Trial guard (`campaignTower`) and the hit test's world check (`towerStruck`),
+which no take-out above touched, and the review fixes' `clearTower` in the session reset and the possessive prompt,
+again: each failed a test; the diff and the new files byte for byte the same after. `tsc --noEmit` clean; the suite
+121 files, 1169 tests.
+
+*Adversarial check* (2026-12-11; two read-only lenses on the change as it would ship, after the own check). The
+deepest engines' crews stood out of their own reach: a standing crew stands its engine's depth/2 + 1 m from its centre
+(`crew.ts`), but an engine was offered only within its footprint's reach (`findTarget.ts`'s `reachRangeFor`: half its
+longest side, the player's radius and 0.5 m) — the mobile trebuchet's crew 4.29 m off against a reach of 4.24 m, the
+Defense Catapult's 3.54 m against 3.49 m. Stepped down, the player faces the engine just out of its reach, where a
+destination offers the instant "Return Home"; and a held E repeats an instant act every 0.6 s (`holdToAct.ts`; wave
+76.2's hold rule covers a completed hold only), so E held about 1.2 s at the trebuchet manned it, stepped down and
+sent the player home mid-challenge (the check's scratch test, through the real `crewEngine` and `holdToAct`). Fixed at
+the root: an engine the player crews is offered from past where its crew stands (`findTarget.ts`'s `engineReach`: at
+least `crew.ts`'s new `crewStandoff`, the one rule `manEngine` uses too, + 0.5 m), at home as at a destination. Two
+smaller faults, fixed: a challenge's fixture could be moved in the build view ("Move it"), where it could be set down
+nowhere while the challenge stood another in its place, so a cancel put back a second, both saved (`pickupBuilding`
+refuses a fixture, `BuildingMenuPanel.tsx` offers no "Move it" for one); and a blueprint captured beside one took it
+in and could then never be placed, anywhere (`captureBlueprint` skips fixtures). Two new tests in `campaign4.test.ts`:
+E held 2.5 s at the trebuchet, Richard's cannon and a Defense Catapult at IV, through the real `crewEngine` and
+`holdToAct` — manned and stepped down by turns, the destination IV throughout, no "Return Home"; and a fixture neither
+carried off nor captured, the player's own piece beside it as ever. Take-outs (round 2 of `w763_own_takeout.py`,
+record `w763_own_takeout2.txt`) after a baseline run (106 passing): `engineReach`'s crew standoff, `pickupBuilding`'s
+fixture guard and `captureBlueprint`'s fixture filter, each out alone — each failed a test; the digest the same after.
+`tsc --noEmit` clean; the suite 121 files, 1171 tests. Live (the change rebuilt from PowerShell at D:\, build
+`qaRXBbxwJotuR7rwPD31a`, port 3102; `w763_own_live.mjs --hold-catapult`, record `w763_own_live2_change.txt`): the same
+play-through with the player's controls, the trebuchet's prompt now shown from 4.44 m, and E held 1.6 s there —
+crewing at 0.1 s, on foot at 0.7 s, crewing at 1.2 s, at IV throughout; fired, the finale, "Challenge IV complete!
+Challenge Ground V is open to you.", the same 11 lines in order, 0 page errors. The check also corrected the docs: the
+tower's wheels do not turn (logged below); the opening of Verified said "the player's way" of runs steered and aimed
+by a debug-set yaw; the implementer's run's distance (17.4 m, its build `4O1iMkY19yGWeoSIbfFxK`); the column's pause
+guard (read, not tested); the subtitles (c4s02t1b has none). And it logged three more (below): the tower's wheels, a
+fixture's hit points and rubble notice, and the challenge's soldiers and tower mounted in every scene.
+
+## Seen, not fixed: Cedric's attack tower at Challenge Ground IV stops nothing — logged 2026-12-10 (wave 76.3; by the code, seen live)
+
+The tower wave 76.3 rolls up and down the road at Challenge Ground IV (`game/campaignSiege.ts`, drawn by
+`CampaignSiege.tsx`) has a hit box for cannonballs only: the player's collision, the nav grid and line of sight know
+nothing of it (it is no `PlacedBuilding`), so the player walks through its 12 m bulk, and so would anything else.
+Nothing the challenge asks needs him near its lane (his cannon is 12 m west of it), so it was left. To do, if wanted:
+give the tower a moving collision box in `playerPhysics/collide.ts` while it stands.
+
+## Seen, not fixed: Challenge IV's engines, once stood, stay on the ground while its Trial runs — logged 2026-12-11 (wave 76.3; by the code, not measured)
+
+`campaignEnginesToStand` stands no engine while a Trial runs at Challenge Ground IV, but the two it stood when the
+challenge began are `PlacedBuilding`s of the ground's (`standPieces`), drawn and solid like any piece there, so they
+stand on the road through the Joust Gauntlet too — and stay after the challenge is done. Nothing the Gauntlet's rings
+need is near them, so it was left. To do, if wanted: hide (and skip the collision of) a `fixture` while a Trial runs,
+or take the fixtures away when the challenge is done.
+
+## Seen, not fixed: an E a step short of a challenge ground's engine is "Return Home" — the player sent home mid-challenge — logged 2026-12-11 (wave 76.3; seen live, that run's log not kept)
+
+At a destination, E with nothing of the ground's in reach is "Return Home", at once (`findTarget.ts`'s destination
+branch, duration 0). Richard's challenges ask for E at the ground again and again (an engine to man, a piece to push
+or hitch, a site to raise, the court to speak to), so an E pressed a step early sends the player home mid-challenge: a
+first attempt of wave 76.3's own check pressed it 4.2 m from Richard's cannon, whose reach is 3.4 m by the code. The
+challenge resumes when he travels back (the line it was saying said again), but the way back is the travel board at
+home. Wave 76.2's hold rule covers a completed hold only: a held E repeats an instant act every 0.6 s, so it runs on
+into "Return Home" wherever the last act left the player out of reach (wave 76.3 fixed the one such case found, an
+engine's crew standing past its own reach: its adversarial check, above). To do, if wanted: make "Return Home" a hold
+(as raising a site is), or offer it only clear of the ground's own pieces while its challenge runs.
+
+## Seen, not fixed: Cedric's attack tower slides — its wheels do not turn — logged 2026-12-11 (wave 76.3; by the code and the rig data)
+
+`CampaignSiege.tsx` hands the tower's distance rolled to `RiggedProp` (`setPropTravel`), as `RaiderRam.tsx` does the
+raiders' ram, but `RiggedProp`'s wheel matcher (`WHEEL_RE`, `/^wheel(_\d+)?$/`) knows the lab's `wheel_0`, `wheel_1` …
+(the ram's, oc4806), and the tower's model (oc6096-1) names its twelve `wheel_FL`, `wheel_ML`, `wheel_BL`, `wheel_FR`,
+`wheel_MR`, `wheel_BR` and `wheel_inner_*` (`public/assets/rigs/part_roles.json`): none matches, so the tower slides
+along its path, its wheels still. The plan kept the tower's animated rig out of scope. To do, if wanted: widen the
+matcher to these names (checking the axle `RiggedProp` finds for the inner hubs) and see the wheels turn in two
+screenshots a moment apart; any other model whose wheels are so named would turn too.
+
+## Seen, not fixed: a challenge's fixture has the fewest hit points a piece can, and its rubble notice pays back what it never cost — logged 2026-12-11 (wave 76.3; by a scratch test, not seen live)
+
+A piece's hit points come from its cost (`catalog.ts`'s `maxHpFor`), and a fixture costs nothing, so Richard's Cannon
+and the Mobile Trebuchet have the floor's 15: one ball bursting within 3.2 m of one (18) takes it down, with the
+notice "Richard's Cannon was blasted to rubble! Half materials recovered." While Challenge IV runs it is stood again;
+once the challenge is done, it is gone for good. The challenge's own engines cannot reach each other (33 m apart; a
+shot carries about 17 m): it takes an engine the player builds on a claimed IV. To do, if wanted: give a fixture hit
+points of its own, or no blast damage, and word the notice by the refund paid.
+
+## Seen, not fixed: Challenge IV's soldiers and tower are mounted in every scene — logged 2026-12-11 (wave 76.3; by the code, not measured)
+
+`CampaignSiege.tsx` sits in `ChallengeRunner.tsx`, which `GameWorld.tsx` always mounts: the tower's model, its bomb
+and three rigged soldiers with sword and shield are loaded at the start and kept, hidden, in every scene. A soldier
+hides his own group only, and `RiggedFigure` updates its animator every frame unless the Performance tier's distance
+cull applies, which it does not to figures hidden at the world's origin by the home spawn: three animator updates a
+frame everywhere, for what one ground shows. To do, if wanted: draw the soldiers and the tower only at a ground whose
+script has them, keeping the tower's clearing on leaving in the frame that stays mounted.

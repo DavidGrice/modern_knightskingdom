@@ -694,6 +694,17 @@ const SIEGE: Buildable[] = [
   { id: 'oc6032b3', name: 'Mobile Mangonel', thumb: `${L}/oc6032b3.png`, model: `${L}/oc6032b3.glb`,
     category: 'defense', size: [4.64, 3.47, 6.2], snap: GRID, stackable: false,
     cost: { wood: 14, plank: 8, iron_bar: 3 }, buildXp: 55, requiresUnlock: 'smithing' },
+  // G-13 · Richard's Challenge IV engines, which the challenge stands on its ground (CampaignScript.engines) for the
+  // player to man and fire: "our cannon" — Challenge III's Field Cannon mesh — and the original's 'mobile trebuchet',
+  // oc6032 (its own objrig bounds at the family's k=0.05: 60.80×75.22×131.60 raw). Both crewed standing
+  // (labCapabilities.ts's overrides: the lab charts neither a crew), and `fixture`s: never built, so free, and no
+  // unlocked, free copy of either is placeable at home or there. Each costs nothing, so taken down it refunds nothing.
+  { id: 'c4_cannon', name: "Richard's Cannon", thumb: `${L}/c3_cannon.png`, model: `${L}/c3_cannon.glb`,
+    category: 'siege', size: [1.6, 1.5, 2.4], snap: GRID, stackable: false,
+    cost: {}, buildXp: 0, onlyAt: 'challenge-4', fixture: true },
+  { id: 'c4_catapult', name: 'Mobile Trebuchet', thumb: `${L}/oc6032.png`, model: `${L}/oc6032.glb`,
+    category: 'siege', size: [3.04, 3.76, 6.58], snap: GRID, stackable: false,
+    cost: {}, buildXp: 0, onlyAt: 'challenge-4', fixture: true },
 ];
 
 export const BUILDABLES: Buildable[] = [...CRAFTED, ...PREFABS, ...SIEGE, ...GENERATED_BUILDABLES];
@@ -703,9 +714,10 @@ export const BUILDABLE_BY_ID: Record<string, Buildable> = Object.fromEntries(
 );
 
 /** G-12b · whether a piece may be placed where the player is (`destination`, null at home), and so offered in the Build
- *  Bar: any piece anywhere, but a challenge ground's own (`onlyAt`) on that ground alone */
+ *  Bar: any piece anywhere, but a challenge ground's own (`onlyAt`) on that ground alone — and a challenge's fixture
+ *  (G-13), which the challenge stands itself, nowhere */
 export function buildableHere(b: Buildable, destination: string | null): boolean {
-  return !b.onlyAt || b.onlyAt === destination;
+  return !b.fixture && (!b.onlyAt || b.onlyAt === destination);
 }
 
 /**
