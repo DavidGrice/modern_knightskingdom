@@ -4,8 +4,9 @@
 //
 // The knighting is the one thing that carries the player to another scene whatever he is doing (gameStore's
 // beginCeremony travels him to The King's Approach when a rank is reached). The travel board and "Return Home" are not
-// offered to a rider, and a crew can be taken up only at home, where neither is offered either — nor while a ram or a
-// cart is pushed or towed, at home or (G-12b) at a destination (findTarget's early returns).
+// offered to a rider, nor to a crew (G-13: an engine is manned at a destination too, and its crew is offered only the
+// step down), nor while a ram or a cart is pushed or towed, at home or (G-12b) at a destination (findTarget's early
+// returns).
 // Nothing there ended any of it: a rider arrived in the saddle and, getting off, wrote his horse's home into that
 // scene's coordinates, so the horse was lost to its own scene; a crew was held at the engine's spot at home — in The
 // King's Approach's scene — until he chose "Return Home"; a ram's or a cart's live place followed him there

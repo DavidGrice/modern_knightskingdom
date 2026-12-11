@@ -15,10 +15,15 @@
 // ground, the line it was saying is said again — and so is a save's, which always loads at home.
 import type { BarkLine, ChallengeLine } from '@/lib/audioCatalog';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
-import { CAMPAIGN, CAMPAIGN_BEATS, campaignRunning, isBarkLine, type CampaignSite, type CampaignTrigger, type GateName } from './data/campaign';
+import {
+  CAMPAIGN, CAMPAIGN_BEATS, campaignRunning, isBarkLine,
+  type CampaignColumn, type CampaignEngine, type CampaignSite, type CampaignTower, type CampaignTrigger, type GateName,
+} from './data/campaign';
 import type { Target } from './interaction/types';
 import { isBuilt, type PlacedBuilding } from './types';
 import { cartState } from './carts';
+import { crewState } from './crew';
+import { towerState } from './campaignSiege';
 import { trialRunning } from './trials';
 import { exposeDebug } from '@/lib/debugHooks';
 
@@ -83,6 +88,14 @@ function met(t: CampaignTrigger, ground: string, st: CampaignSnapshot, deps: Cam
       && cartState.pushingId !== b.id && cartState.hitchedId !== b.id
       && (b.y ?? 0) >= t.floor && onSite(t.site, ground, b.x, b.z));
   }
+  // G-13 · the engine the player mans (crew.ts) one of the ground's of that type — and, for a shot, one loosed from it
+  if ('man' in t || 'fire' in t) {
+    const type = 'man' in t ? t.man : t.fire;
+    const crewed = st.buildings.find((b) => b.id === crewState.engineId);
+    return !!crewed && crewed.world === ground && crewed.type === type && ('man' in t || crewState.loosed > 0);
+  }
+  // G-13 · the challenge's tower lying wrecked at the ground (campaignSiege.ts)
+  if ('down' in t) return towerState.ground === ground && towerState.wrecked;
   return false; // a gate: worked through campaignGateWorked, from the E prompt campaignGateTarget offers
 }
 
@@ -162,6 +175,38 @@ export function campaignMark(destination: string | null, campaign: Progress): Ca
 export function campaignBuildSite(destination: string | null, campaign: Progress, type: string): CampaignMark | null {
   const mark = campaignMark(destination, campaign);
   return mark && mark.trigger === 'build' && mark.type === type ? mark : null;
+}
+
+/** G-13 · the tower the ground's challenge has the player bring down, while it stands: the challenge runs there, no
+ *  Trial holds it, and the step that waits on the tower has not passed (ChallengeRunner.tsx raises and rolls it) */
+export function campaignTower(destination: string | null, campaign: Progress): CampaignTower | null {
+  const at = cursorAt(destination, campaign);
+  const tower = at === null ? undefined : CAMPAIGN[destination!].tower;
+  if (!tower || trialRunning(destination!)) return null;
+  return at! <= CAMPAIGN_BEATS[destination!].findIndex((b) => 'wait' in b && 'down' in b.wait) ? tower : null;
+}
+
+/** G-13 · the soldiers who march at the ground, once the step that sets them marching has had its trigger met — on
+ *  every visit after, the challenge done too (they march up the road again, and stand there); not while a Trial runs
+ *  there */
+export function campaignColumn(destination: string | null, campaign: Progress): CampaignColumn | null {
+  const script = destination ? CAMPAIGN[destination] : undefined;
+  if (!script?.column || trialRunning(destination!)) return null;
+  const march = script.steps.findIndex((s) => s.march);
+  const beat = CAMPAIGN_BEATS[destination!].findIndex((b) => b.step === march);
+  return (campaign[destination!] ?? 0) > beat ? script.column : null;
+}
+
+/** G-13 · the engines the ground's challenge stands there that do not stand there yet (none of their type is the
+ *  ground's: one blown apart is stood again), while it runs and no Trial holds it — in world metres, for the store's
+ *  standPieces */
+export function campaignEnginesToStand(destination: string | null, campaign: Progress, buildings: readonly PlacedBuilding[]): CampaignEngine[] {
+  const engines = cursorAt(destination, campaign) === null ? undefined : CAMPAIGN[destination!].engines;
+  if (!engines || trialRunning(destination!)) return [];
+  const { origin } = WORLD_DESTINATION_BY_ID[destination!];
+  return engines
+    .filter((e) => !buildings.some((b) => b.world === destination && b.type === e.type))
+    .map((e) => ({ ...e, x: origin.x + e.x, z: origin.z + e.z }));
 }
 
 const GATE_LABEL: Record<GateName, string> = { drawbridge: 'Open the drawbridge', portcullis: 'Raise the portcullis' };

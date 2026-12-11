@@ -6,6 +6,8 @@ import { CAMPAIGN, CAMPAIGN_BEATS, campaignDone } from './data/campaign';
 import { campaignGateWorked, tickCampaign, type CampaignDeps } from './campaign';
 import { wasBarked } from './barks';
 import { useSubtitle } from './subtitles';
+import { crewState } from './crew';
+import { towerState } from './campaignSiege';
 import type { CharacterConfig } from './types';
 
 // G-12a · Richard's challenges (G-12b: each scripted ground's) with no voice file there at all — the case CI is in (public/assets does not exist
@@ -57,6 +59,12 @@ it.each(Object.keys(CAMPAIGN))('%s: nothing throws, nothing is said or shown, an
     if ('reach' in w) Object.assign(player, { x: ORIGIN.x + w.reach.x, z: ORIGIN.z + w.reach.z });
     else if ('talk' in w) useGameStore.setState({ panel: 'dialogue', dialogueNpc: w.talk });
     else if ('act' in w) campaignGateWorked(game(), w.act, () => {});
+    else if ('man' in w || 'fire' in w) {
+      // G-13 · the ground's engine manned, and a shot loosed from it
+      const type = 'man' in w ? w.man : w.fire;
+      useGameStore.setState({ buildings: [{ id: `e${guard}`, type, x: ORIGIN.x, z: ORIGIN.z, y: 20, rot: 0, built: 1, world: GROUND }] });
+      Object.assign(crewState, { engineId: `e${guard}`, loosed: 'fire' in w ? 1 : 0 });
+    } else if ('down' in w) Object.assign(towerState, { active: true, ground: GROUND, wrecked: true });
     else {
       // G-12b · the piece raised, or set down, where the step wants it
       const type = 'build' in w ? w.build : w.place;
@@ -66,6 +74,8 @@ it.each(Object.keys(CAMPAIGN))('%s: nothing throws, nothing is said or shown, an
     }
   }
   unsub();
+  Object.assign(crewState, { engineId: null, loosed: 0 });
+  Object.assign(towerState, { active: false, ground: null, wrecked: false });
   expect(campaignDone(GROUND, game().campaign)).toBe(true);
   expect(game().campaign[GROUND]).toBe(beats.length);
   expect(started).toEqual([]);

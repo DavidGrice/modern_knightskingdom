@@ -1,15 +1,16 @@
 // G-12a · Richard's challenges: the original game's voiced campaign, one script per challenge ground (OD-03 A: the
-// campaign is the grounds' main mode, the minigames their Trials). Challenges I-III are scripted (G-13, G-14a and
-// G-14b bring IV-VI). A script is steps; a step waits on its trigger (a place reached, a court member spoken to
-// through DialoguePanel, the ground's drawbridge or portcullis worked, a piece built there, a piece set down in a
-// marked place) with its objective in the HUD, then its lines are said in order on the voice channel, each subtitled
-// with its manifest transcript. game/campaign.ts runs it.
+// campaign is the grounds' main mode, the minigames their Trials). Challenges I-IV are scripted (G-14a and G-14b bring
+// V-VI). A script is steps; a step waits on its trigger (a place reached, a court member spoken to through
+// DialoguePanel, the ground's drawbridge or portcullis worked, a piece built there, a piece set down in a marked place,
+// an engine manned or fired, Cedric's tower brought down) with its objective in the HUD, then its lines are said in
+// order on the voice channel, each subtitled with its manifest transcript. game/campaign.ts runs it.
 //
-// The lines are the manifest's (assetManifest.json's voices, owners G-12a and G-12b), which carry no speaker: each
-// one's speaker is worked out from its words, its scene and its pitch. The lines that teach the 2000 game's interface
-// are cut — moving by holding the mouse at a screen edge, the challenge arrow, the zoom button, the Play button, the
-// Action button, clicking on a thing to work it, the Model Bucket, click-and-drag, the flashing target, the Turn
-// Model button and the Toolbar, the Move button, the Control key, the shadow, models snapping together — and where a
+// The lines are the manifest's (assetManifest.json's voices, owners G-12a, G-12b and G-13), which carry no speaker:
+// each one's speaker is worked out from its words, its scene and its pitch. The lines that teach the 2000 game's
+// interface are cut — moving by holding the mouse at a screen edge, the challenge arrow, the zoom button, the Play
+// button, the Action button, clicking on a thing to work it, the Model Bucket, click-and-drag, the flashing target, the
+// Turn Model button and the Toolbar, the Move button, the Control key, the shadow, models snapping together, the view
+// ball and the Target button, saving with the Floppy Disk, clicking Richard's picture for help — and where a
 // cut leaves a gap in the story, the step's objective carries it (no words are made up for a subtitle). CUT_LINES
 // lists them, and why.
 //
@@ -23,6 +24,11 @@
 // faces the arrival (z -92.5), Richard's statue in front of that, and Cedric's far off east. A destination's floor is
 // the bake's top (templateGround.ts), so the player walks up onto it where it is open, and a cart pushed or hitched
 // there stands on it (carts.ts).
+// Challenge IV's is the castle at its north end, a wall (mc006) and a tower (mc001) across the road west of x 21 at z
+// -27 to 4 with the original's cannon up on the tower, and at the arrival (0, -117.5) — x 6 to 26, z -145 to -82 —
+// Cedric's Siege Ram Tower (oc6096-1) at the bake's own scale, some 75 m tall, with Cedric's statue; its catapult
+// (oc6032) and three soldiers stand off the board's south and west edges. The ground the player walks is the board, y
+// 20, x -22 to 54 along the road. None of it can move: the challenge's engines and tower are its own (below).
 import { BARK_VOICES, type BarkLine, type ChallengeLine } from '@/lib/audioCatalog';
 import { WORLD_DESTINATION_BY_ID } from './worlds';
 
@@ -40,7 +46,13 @@ export type CampaignTrigger =
   | { build: string; site?: CampaignSite }
   /** G-12b · a `place` (a buildable's id that pushes: Buildable.pushable) set down within `site.r` of its site, its
    *  base at least `floor` high (world metres: up on a raised piece of the bake, as nothing built at its foot is) */
-  | { place: string; site: CampaignSite; floor: number };
+  | { place: string; site: CampaignSite; floor: number }
+  /** G-13 · an engine of the ground's of this type (a buildable's id) manned (E: crew.ts's manEngine) */
+  | { man: string }
+  /** G-13 · a shot loosed from an engine of this type the player mans at the ground (crew.ts's `loosed`) */
+  | { fire: string }
+  /** G-13 · the challenge's tower (`CampaignScript.tower`) brought down (campaignSiege.ts) */
+  | { down: 'tower' };
 
 /** a place a step marks for a piece, in metres from the ground's origin */
 export interface CampaignSite { x: number; z: number; r: number }
@@ -54,10 +66,24 @@ export interface CampaignStep {
   speaker: string;
   /** said in order, each once the voice channel is quiet */
   lines: readonly ChallengeLine[];
+  /** G-13 · Richard's soldiers (`CampaignScript.column`) march out as this step's trigger is met */
+  march?: boolean;
 }
 
 /** where a member of the cast stands while the ground's challenge runs (data/cast/presence.ts), in metres from its origin */
 export interface CampaignStand { x: number; z: number; yaw: number }
+
+/** G-13 · an engine the challenge stands at its ground for the player to man (a fixture: catalog.ts), in metres from
+ *  its origin, at a quarter turn (`rot`, 0 pointing +z) */
+export interface CampaignEngine { type: string; x: number; z: number; rot: 0 | 1 | 2 | 3 }
+
+/** G-13 · the tower the player brings down (campaignSiege.ts): a piece's model (`type`, drawn at its catalogue size),
+ *  rolling to and fro between two points (metres from the ground's origin) at `speed` m/s, with `hp` hit points */
+export interface CampaignTower { type: string; from: { x: number; z: number }; to: { x: number; z: number }; speed: number; hp: number }
+
+/** G-13 · a file of soldiers marching (campaignSiege.ts's columnAt): `count` of them, `spacing` metres apart, from `from`
+ *  to `to` (metres from the ground's origin) at `speed` m/s, the first leading */
+export interface CampaignColumn { from: { x: number; z: number }; to: { x: number; z: number }; count: number; spacing: number; speed: number }
 
 export interface CampaignScript {
   /** the challenge's name, as the HUD and the travel map say it */
@@ -67,6 +93,12 @@ export interface CampaignScript {
   cast: Readonly<Record<string, CampaignStand>>;
   /** where the ground's gates are worked from, and from how far */
   gates?: { x: number; z: number; r: number };
+  /** G-13 · the engines it stands there, while it runs (and leaves standing) */
+  engines?: readonly CampaignEngine[];
+  /** G-13 · the tower it has the player bring down */
+  tower?: CampaignTower;
+  /** G-13 · the soldiers who march on a step's trigger (`CampaignStep.march`) */
+  column?: CampaignColumn;
 }
 
 export const RICHARD = 'Richard the Strong';
@@ -116,6 +148,18 @@ export const CAMPAIGN_TEXT: Readonly<Record<string, string | null>> = {
   c3s03t5a: null,
   c3s03t5b: 'Haha, that\'ll keep Cedric at bay! Super work! You’ve finished the third challenge!',
   c3s03t5e: 'The castle and tower are like that, and that helps you build quickly when you\'re in a hurry! Talking of which, I can’t hear any sawing in the forest anymore. I wonder what Cedric was doing?',
+  // G-13
+  c4s01t1a: 'Goodness me! So that was what Cedric was up to, he’s built an attack tower. He still thinks he can take the castle!',
+  c4s01t1b: 'Hey! I think a well aimed cannon shot should send him running.',
+  c4s01t3a: 'Super! Now our cannon can be fired!',
+  c4s02t1b: null,
+  c4s02t2a: 'Haha! Congratulations, a first class shot! That’ll put an end to Cedric’s latest plans!',
+  c4s03t6a: "Can you see the giant catapult. This is called a ‘mobile trebuchet’, but that’s so difficult to say that I’ll just call it a catapult! Use what we've learned in all the challenges so far to move to the catapult.",
+  c4s03t6b: 'Can you fire it?',
+  c4s03t9a: 'Wow! How about that! All the soldiers are marching together! That’s fantastic!',
+  c4s04t7a: 'Well done! You’ve completed the first four challenges and are now a fully-fledged soldier in King Leo’s court! Now you know how to fire weapons and move about throughout the Knights\' Kingdom using all the advanced controls, and save your world to use again later!',
+  c4s04t7d: 'All of the kingdom is now open to you! When you feel ready and if you want to try making your own models click the hammer to enter the workshop. There are two more challenges there and mastery will bring you a Knighthood.',
+  c4s04t7e: 'Farewell now. Enjoy the kingdom!',
 };
 
 /** the lines left out, and why: each teaches the 2000 game's interface (campaign.test.ts, campaign23.test.ts: none is
@@ -180,6 +224,27 @@ export const CUT_LINES: Readonly<Record<string, string>> = {
   c3s03t4b: 'a try again after a missed Control key (with that cut, it would answer nothing)',
   c3s03t5c: 'the closing recap of the interface lessons: moving models every way, the Model Bucket',
   c3s03t5d: 'models snapping together',
+  // G-13 · challenge 4
+  c4s01t2a: 'the Action button that worked the drawbridge, now to work the cannon (manning it with E is the objective\'s)',
+  c4s01t2c: 'the Action button',
+  c4s02t1a: 'clicking on the cannon to fire it (the remake fires a manned engine with the attack button, as its objective says)',
+  c4s03t1a: 'the view ball lesson it opens (a new way to explore)',
+  c4s03t1b: 'the view ball and its four green arrows',
+  c4s03t2a: 'dragging the view ball',
+  c4s03t2b: 'the view ball',
+  c4s03t3a: 'the Target button',
+  c4s03t3b: 'the Target button tried (with that cut, it would answer nothing)',
+  c4s03t4a: 'the view ball centred by the Target button',
+  c4s03t4b: 'experimenting with the view ball and the Target button',
+  c4s03t5a: 'zooming with the Plus and Minus keys',
+  c4s03t7a: 'clicking on the catapult to fire it, and the Action button',
+  c4s03t8a: 'the Play button (which set the soldiers marching: the catapult\'s shot does, as the objective says)',
+  c4s04t1a: 'the saving lesson it opens (stopping the world with the Play button)',
+  c4s04t2a: 'the Play button',
+  c4s04t3a: 'saving with the Floppy Disk button and the Tick button',
+  c4s04t4a: 'the Floppy Disk button and the Tick button',
+  c4s04t7b: 'the saving lesson\'s close: a world kept to play again (the remake saves as it goes)',
+  c4s04t7c: 'clicking Richard\'s picture for help on a button',
 };
 
 /** the challenge's scripts by ground */
@@ -268,6 +333,39 @@ export const CAMPAIGN: Readonly<Record<string, CampaignScript>> = {
       },
     ],
   },
+  'challenge-4': {
+    name: 'Challenge IV',
+    // Richard beside his cannon, on the road below the castle wall's tower, facing the arrival
+    cast: { richard: { x: 25, z: -38, yaw: 0 } },
+    // the cannon on the road east of the wall's tower, the catapult in the road's middle south of the wall, each
+    // pointing south (rot 2), down the road at the arrival
+    engines: [{ type: 'c4_cannon', x: 30, z: -42, rot: 2 }, { type: 'c4_catapult', x: 4, z: -62, rot: 2 }],
+    // up the road's east side toward the castle and back, east of the baked tower: at its north end within the
+    // cannon's reach (a shot from level ground carries some 18 m), at its south end some 40 m off
+    tower: { type: 'oc6096-1', from: { x: 42, z: -80 }, to: { x: 42, z: -52 }, speed: 1.1, hp: 18 },
+    // up the road's west side from the arrival's end of the board to below the wall
+    column: { from: { x: -12, z: -112 }, to: { x: -12, z: -40 }, count: 3, spacing: 2.5, speed: 1.3 },
+    steps: [
+      { objective: 'Hear Richard the Strong out', speaker: RICHARD, lines: ['c4s01t1a', 'c4s01t1b'] },
+      {
+        objective: 'Man Richard\'s cannon, on the road below the castle wall\'s tower, where he stands (E)',
+        trigger: { man: 'c4_cannon' }, speaker: RICHARD, lines: ['c4s01t3a'],
+      },
+      {
+        objective: 'Bring down Cedric\'s attack tower: turn to aim, and fire (the attack button) as it rolls within reach',
+        trigger: { down: 'tower' }, speaker: RICHARD, lines: ['c4s02t1b', 'c4s02t2a'],
+      },
+      { objective: 'Richard has another engine to show you', speaker: RICHARD, lines: ['c4s03t6a', 'c4s03t6b'] },
+      {
+        objective: 'Step down (E), walk to the catapult in the road south of the wall, man it (E) and fire it (the attack button)',
+        trigger: { fire: 'c4_catapult' }, march: true, speaker: RICHARD, lines: ['c4s03t9a'],
+      },
+      {
+        objective: 'At the catapult\'s shot Richard\'s soldiers march up the road together — the fourth challenge is done',
+        speaker: RICHARD, lines: ['c4s04t7a', 'c4s04t7d', 'c4s04t7e'],
+      },
+    ],
+  },
 };
 
 /** one thing to do in a script, in order: a step's wait on its trigger, or one of its lines */
@@ -315,7 +413,7 @@ export function campaignRunning(destination: string | null, campaign: Readonly<R
 }
 
 /** whether a ground is passed, for the ground that requires it: its challenge done — or, while it has no challenge
- *  scripted yet (IV-VI until G-13 on), been to */
+ *  scripted yet (V-VI until G-14a and G-14b), been to */
 export function groundPassed(id: string, visitedWorlds: readonly string[], campaign: Readonly<Record<string, number>>): boolean {
   return CAMPAIGN[id] ? campaignDone(id, campaign) : visitedWorlds.includes(id);
 }

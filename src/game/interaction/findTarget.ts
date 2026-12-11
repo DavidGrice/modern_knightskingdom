@@ -28,14 +28,14 @@ import { npcMobs } from '@/game/npcMobs';
 import { isBuilt, isDoorLike, isHomeBuilding, type PlacedBuilding } from '@/game/types';
 import { GUILD_BY_WORLD } from '@/game/data/guilds';
 import { MERCHANT_SPOT, merchantPresent } from '@/game/data/trade';
-import { labCanFire, labCanLaunch, labCanOccupy, labIsExplosive, labIsLadder } from '@/game/data/labCapabilities';
+import { labCanFire, labCanLaunch, labCanOccupy, labIsExplosive, labIsLadder, labOccupyMode } from '@/game/data/labCapabilities';
 import { GROUNDS, GROUND_BY_ID, deedName, groundOpen } from '@/game/data/grounds';
 import { CULTIVATED_PLOTS, MAX_PLOT_STAGE, plotStakeAt } from '@/game/data/cultivatedPlots';
 import { KEEP_PART_BY_ID, maxHpForPart } from '@/game/data/keep';
 import { billText, buildingBase, repairCost } from '@/game/repair';
 import { KEEP_SITE_ID, siteById, siteGate, siteSocketWorld, siteSockets } from '@/game/sites/sites';
 import { SET_PLANS, setStepCount } from '@/lib/setBuild';
-import { crewState } from '@/game/crew';
+import { crewStandoff, crewState } from '@/game/crew';
 import type { Target } from './types';
 import { climbTargetFor } from './climb';
 
@@ -71,9 +71,46 @@ function reachRangeFor(type: string, rot: number): number {
   return Math.max(INTERACT_RANGE, Math.max(sx, sz) / 2 + PLAYER_RADIUS + 0.5);
 }
 
+/** anything the rig lab marked as able to shoot works like the cannon —
+ *  the nine siege engines from `traits.vehicle.canFire` all light up here
+ *  without needing a per-piece branch (2026-07-20 lab integration). Engines
+ *  the lab found a crew position on are MANNED first — you step aboard, then
+ *  aim and shoot from where the crew stands; the ones with no crew position
+ *  (oc1289) stay fire-in-place. G-13 · at home, or at a destination (workTarget
+ *  below): null for a piece that is no engine. */
+/** G-13 · how far an engine is offered from: its footprint's reach — and, for one the player crews, past where its crew
+ *  stands (crew.ts's crewStandoff), where a step down leaves him facing it. The deepest stood out of their own reach
+ *  (the mobile trebuchet's crew 4.29 m off, its reach 4.24 m; the Defense Catapult's 3.54 m, 3.49 m), and at a
+ *  destination the E after a step down was the instant "Return Home": a held E manned it, stepped down 0.6 s later
+ *  and sent the player home 0.6 s after that (wave 76.3's adversarial check). */
+function engineReach(b: PlacedBuilding): number {
+  const reach = reachRangeFor(b.type, b.rot);
+  const asset = labAssetId(b.type);
+  if (!labCanOccupy(asset)) return reach;
+  return Math.max(reach, crewStandoff(labOccupyMode(asset), BUILDABLE_BY_ID[b.type]?.size?.[2] ?? 2) + 0.5);
+}
+
+/** an engine named in a prompt: "the Defense Catapult", but a possessive name stands alone ("Richard's Cannon") */
+const theEngine = (name: string) => (/'s /.test(name) ? name : `the ${name}`);
+
+function engineTarget(st: ReturnType<typeof useGameStore.getState>, b: PlacedBuilding): Target | null {
+  if (b.type !== 'cannon' && !labCanFire(labAssetId(b.type))) return null;
+  const def = BUILDABLE_BY_ID[b.type];
+  const label = def?.name ?? 'Cannon';
+  if (labCanOccupy(labAssetId(b.type))) {
+    return { id: b.id, kind: 'man_engine', duration: 0, actionable: true, label: `Man ${theEngine(label)}` };
+  }
+  const hasStone = (st.inventory.stone ?? 0) >= 1;
+  return {
+    id: b.id, kind: 'cannon', duration: 0, actionable: hasStone,
+    label: hasStone ? `Fire ${label} (1 stone)` : `${label} needs a stone ball`,
+  };
+}
+
 /** G-12b · the work a placed piece offers wherever it stands, at home or at a destination: its site raised (by the
  *  hammer), or a piece that pushes or hitches taken up — the target, the height it is aimed at and the reach it is
- *  offered from; null for any other piece, and for the cart already taken up */
+ *  offered from; null for any other piece, and for the cart already taken up. G-13 · and an engine manned or fired,
+ *  which at home the sweep below offers, among the rest. */
 function workTarget(st: ReturnType<typeof useGameStore.getState>, b: PlacedBuilding): { t: Target; y: number; range?: number } | null {
   if (!isBuilt(b)) {
     // Wave 57 (F5): a dragon-fire ruin (b.ruin) reuses this exact same
@@ -98,7 +135,8 @@ function workTarget(st: ReturnType<typeof useGameStore.getState>, b: PlacedBuild
     if (cartState.hitchedId === b.id) return null;
     return { y: 1.6, range: reachRangeFor(b.type, b.rot), t: { id: b.id, kind: 'hitch_cart', duration: 0, actionable: true, label: 'Hitch the Cart' } };
   }
-  return null;
+  const engine = engineTarget(st, b);
+  return engine && { y: 1.0, range: engineReach(b), t: engine };
 }
 
 /** What findTarget reads from its caller (holdToAct, handing on PlayerController's): the camera (where the player faces)
@@ -196,7 +234,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     const eb = st.buildings.find((x) => x.id === crewState.engineId);
     return {
       id: crewState.engineId, kind: 'leave_engine', duration: 0, actionable: true,
-      label: `Step down from the ${eb ? BUILDABLE_BY_ID[eb.type]?.name ?? 'engine' : 'engine'}`,
+      label: `Step down from ${theEngine(eb ? BUILDABLE_BY_ID[eb.type]?.name ?? 'engine' : 'engine')}`,
     };
   }
   // already pushing/hitched: E always lets go, regardless of which way
@@ -335,8 +373,9 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
       }
     }
     // G-12b · the ground's own pieces: a site to raise, a piece to push or to hitch — what Richard's challenges ask of
-    // the player there, and the Build Race's pieces. None could be worked before (E here was only ever the way home,
-    // so a site placed at a destination stood unbuilt); anything else placed away from home still answers nothing.
+    // the player there, and the Build Race's pieces — and G-13: an engine to man or fire, Challenge IV's. None could
+    // be worked before (E here was only ever the way home, so a site placed at a destination stood unbuilt); anything
+    // else placed away from home still answers nothing.
     // With none in reach, E returns home. Aimed at above the piece's own base: a bake's ground is well above 0.
     for (const b of st.buildings) {
       if (b.world !== st.destination) continue;
@@ -640,27 +679,10 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
       if (w) consider(b.x, b.z, w.y, w.t, w.range);
       continue;
     }
-    // anything the rig lab marked as able to shoot works like the cannon —
-    // the nine siege engines from `traits.vehicle.canFire` all light up here
-    // without needing a per-piece branch (2026-07-20 lab integration)
-    if (b.type === 'cannon' || labCanFire(labAssetId(b.type))) {
-      const hasStone = (st.inventory.stone ?? 0) >= 1;
-      const label = def?.name ?? 'Cannon';
-      // engines the lab found a crew position on are MANNED first — you
-      // step aboard, then aim and shoot from where the crew stands. The
-      // ones with no crew position (oc1289) stay fire-in-place.
-      const range = reachRangeFor(b.type, b.rot);
-      if (labCanOccupy(labAssetId(b.type))) {
-        consider(b.x, b.z, 1.0, {
-          id: b.id, kind: 'man_engine', duration: 0, actionable: true,
-          label: `Man the ${label}`,
-        }, range);
-      } else {
-        consider(b.x, b.z, 1.0, {
-          id: b.id, kind: 'cannon', duration: 0, actionable: hasStone,
-          label: hasStone ? `Fire ${label} (1 stone)` : `${label} needs a stone ball`,
-        }, range);
-      }
+    // an engine, manned or fired where it stands (engineTarget)
+    const engine = engineTarget(st, b);
+    if (engine) {
+      consider(b.x, b.z, 1.0, engine, engineReach(b));
       continue;
     }
     // charges from `traits.explosive` — hold to light the fuse

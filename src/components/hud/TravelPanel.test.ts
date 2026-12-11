@@ -59,13 +59,15 @@ describe('a later ground needs the one before it', () => {
     expect(game().destination).toBeNull();
   });
 
-  it('a save from before the lock that has been to Challenge Ground IV: IV (and V after it) open, II and III not', () => {
+  // G-13 · with Challenge IV scripted, V opens once it is done, no longer once IV was been to: such a save finds V locked
+  // again (campaign4.test.ts)
+  it('a save from before the lock that has been to Challenge Ground IV: IV open, II, III and V not', () => {
     game().newGame(HERO);
     const save = JSON.parse(JSON.stringify(game().toSave())) as SaveGame;
     delete save.campaign;
     save.visitedWorlds = ['challenge-4'];
     game().loadFromSave(save);
-    expect(groundPins(render()).map(([, locked]) => locked)).toEqual([false, true, true, false, false, true]);
+    expect(groundPins(render()).map(([, locked]) => locked)).toEqual([false, true, true, false, true, true]); // base: V open
     game().travelTo('challenge-4');
     expect(game().destination).toBe('challenge-4');
     // standing there, its card is open

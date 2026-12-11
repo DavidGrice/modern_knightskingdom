@@ -78,6 +78,9 @@ export interface BuildSlice {
    *  first cell that will not take — out of materials, off the region, blocked.
    *  Returns how many actually went down. One undo entry for the lot. */
   placeRow: (type: string, cells: { x: number; z: number }[], rot: 0 | 1 | 2 | 3) => number;
+  /** G-13 · pieces a challenge stands at its ground (CampaignScript.engines, as game/campaign.ts's campaignEnginesToStand
+   *  gives them: world metres, `y` the ground there): finished, free, in that world — no placement, no undo, no credit */
+  standPieces: (world: string, pieces: readonly { type: string; x: number; z: number; y: number; rot: 0 | 1 | 2 | 3 }[]) => void;
   /** one swing's worth of work on a building site (or a ruin raised again) — the hammer's, or (`crew`) the builders' */
   constructBuilding: (id: string, amount: number, crew?: boolean) => void;
   /** L72 · open the action menu for a placed building */
@@ -431,6 +434,12 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       return true;
     },
 
+    standPieces: (world, pieces) => {
+      if (pieces.length === 0) return;
+      const stood = pieces.map((p): PlacedBuilding => ({ id: `b${seq.build++}`, ...p, built: 1, world }));
+      set({ buildings: [...get().buildings, ...stood], dirty: true });
+    },
+
     placeRow: (type, cells, rot) => {
       const st = get();
       const def = BUILDABLE_BY_ID[type];
@@ -634,7 +643,9 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
     pickupBuilding: (id) => {
       const st = get();
       const b = st.buildings.find((x) => x.id === id);
-      if (!b || st.movingBuilding) return;
+      // G-13 · nor a challenge's fixture: it can be set down nowhere (evalPlacement), and while it was carried its
+      // challenge stood another in its place, so a cancel put back a second (wave 76.3's adversarial check)
+      if (!b || st.movingBuilding || BUILDABLE_BY_ID[b.type]?.fixture) return;
       // anything resting on top stays floating visually until re-placed; keep it simple
       set({
         buildings: st.buildings.filter((x) => x.id !== id),

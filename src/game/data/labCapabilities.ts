@@ -253,6 +253,24 @@ function applyLocalOverrides(caps: Record<string, LabCapability>) {
       ...role,
     };
   }
+
+  // G-13 · Richard's Challenge IV engines (catalog.ts's c4_cannon and c4_catapult) are manned, as the original's are:
+  // the Field Cannon's mesh (c3_cannon, a stationary cannon since the fix above) with its crew standing behind it, and
+  // oc6032, the original's 'mobile trebuchet' — charted the generic vehicle shape every vehicle is seeded with
+  // (canPush, siegeRole 'vehicle'), though its rig is a throwing arm (part_roles.json: arm, bucket, stone) — a catapult
+  // that fires, crewed standing. Neither is a home piece, and at Challenge III c3_cannon pushes first (findTarget's
+  // push comes before the engines), so nothing that stood before is manned now.
+  const c3 = caps.c3_cannon;
+  if (c3?.traits.vehicle) Object.assign(c3.traits.vehicle, { canOccupy: true, occupyMode: 'standing' });
+  const trebuchet = caps.oc6032;
+  if (trebuchet) {
+    trebuchet.traits.vehicle = {
+      ...trebuchet.traits.vehicle,
+      isSiegeEngine: true, isStationary: true, canFire: true, canPush: false,
+      hasProjectile: true, damagesWalls: true, damagesVehicles: true,
+      canOccupy: true, occupyMode: 'standing', siegeRole: 'catapult',
+    };
+  }
 }
 
 let warm: Record<string, LabCapability> = {};

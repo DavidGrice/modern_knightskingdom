@@ -27,6 +27,7 @@ import { resetVillagerCombat } from '../villagerCombat';
 import { resetRiding } from '../riding';
 import { resetCarts } from '../carts';
 import { leaveEngine } from '../crew';
+import { clearTower } from '../campaignSiege';
 import { resetDragonAir } from '../dragonAir';
 import { endArenaRun } from '../arena';
 import { runSessionResetHooks } from './sessionHooks';
@@ -58,6 +59,8 @@ export function resetSessionModules(next: { villagers: readonly Villager[] }): v
   // engine he had crewed — after Save & Quit while crewing, Continue started him at the engine, and could not leave it
   // (ROADMAP.md, "a session start kept the crew position")
   leaveEngine();
+  // and Challenge IV's tower: kept brought down, it was never raised again, and the step waiting on it passed at once
+  clearTower();
   resetDragonAir();
   endArenaRun();
   // combat.ts (enemies + ram/ladder + player vitals), cedricSiege.ts

@@ -240,13 +240,13 @@ describe('the scripts', () => {
     expect(lines).toEqual([...lines].sort());
   });
 
-  it('the 55 lines the manifest gives G-12b are exactly the cut ones of II-III and the scripts\' own; none of IV-VI is used', () => {
+  it('the 55 lines the manifest gives G-12b are exactly the cut ones of II-III and the scripts\' own; none of V-VI is used', () => {
     const g12b = MANIFEST.voices.filter((v) => v.owner === 'G-12b').map((v) => v.id);
     expect(g12b.length).toBe(55);
     const used = [...linesOf(II), ...linesOf(III)].filter((l) => !isBarkLine(l));
     const cut = Object.keys(CUT_LINES).filter((l) => /^c[23]s/.test(l));
     expect([...used, ...cut].sort()).toEqual([...g12b].sort());
-    expect(Object.keys(CUT_LINES).every((l) => /^c[123]s/.test(l))).toBe(true);
+    expect(Object.keys(CUT_LINES).every((l) => /^c[1234]s/.test(l))).toBe(true); // G-13: IV's (campaign4.test.ts)
   });
 
   it.each([II, III])('%s: each line\'s subtitle is its transcript, its white space made single and its ends trimmed, by its step\'s speaker', (g) => {
@@ -589,7 +589,8 @@ describe('the challenges\' pieces are their grounds\' alone', () => {
       return 'build' in b.wait ? [[b.wait.build, g]] : 'place' in b.wait ? [[b.wait.place, g]] : [];
     })));
     expect(waited).toEqual({ c2_wall: II, c3_cannon: III });
-    expect(Object.fromEntries(BUILDABLES.filter((b) => b.onlyAt).map((b) => [b.id, b.onlyAt]))).toEqual(waited);
+    // G-13 · and Challenge IV's engines, which its challenge stands there (fixtures, placed by no one: campaign4.test.ts)
+    expect(Object.fromEntries(BUILDABLES.filter((b) => b.onlyAt && !b.fixture).map((b) => [b.id, b.onlyAt]))).toEqual(waited);
     for (const b of BUILDABLES.filter((x) => !x.onlyAt)) expect([null, II, III].every((d) => buildableHere(b, d)), b.id).toBe(true);
     expect([null, II, III].map((d) => buildableHere(BUILDABLE_BY_ID.c2_wall, d))).toEqual([false, true, false]);
     expect([null, II, III].map((d) => buildableHere(BUILDABLE_BY_ID.c3_cannon, d))).toEqual([false, false, true]);

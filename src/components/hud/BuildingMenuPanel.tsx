@@ -61,12 +61,15 @@ export default function BuildingMenuPanel() {
           </button>
         ) : (
           <>
-            <button className="keep-option" onClick={() => { setPanel('none'); pickup(b.id); }}>
-              <div className="keep-option-body">
-                <div className="keep-option-name">Move it</div>
-                <div className="keep-option-blurb">Pick the piece up and set it down somewhere else.</div>
-              </div>
-            </button>
+            {/* G-13 · a challenge's fixture stays where its challenge stood it (buildSlice's pickupBuilding) */}
+            {!def?.fixture && (
+              <button className="keep-option" onClick={() => { setPanel('none'); pickup(b.id); }}>
+                <div className="keep-option-body">
+                  <div className="keep-option-name">Move it</div>
+                  <div className="keep-option-blurb">Pick the piece up and set it down somewhere else.</div>
+                </div>
+              </button>
+            )}
             <button className="keep-option" onClick={() => { setPanel('none'); remove(b.id); }}>
               <div className="keep-option-body">
                 <div className="keep-option-name">Take it down</div>

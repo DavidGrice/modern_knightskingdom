@@ -726,6 +726,43 @@ Kept current per PR, newest last, so a fresh session never has to reverse-engine
   failing. Logged, not fixed: a claim's one level under a challenge site's piece outside it; a claim made on III's
   platform lets the cannon be built on its spot, skipping the push (for the owner); the castle gate's prompt at I
   hiding the player's own sites within 8 m of it. The suite 119 files, 1130.
+- **#318 — Wave 76.3** (G-13): Richard's Challenge IV, the engines manned and Cedric's tower brought down. A script on
+  the runner (`game/data/campaign.ts`): Richard's alarm at the attack tower, his cannon manned, the tower brought down
+  ("a first class shot"), the giant catapult — "the mobile trebuchet" — shown, manned and fired, Richard's soldiers
+  marching together at its shot, and the finale (a fully-fledged soldier in King Leo's court, the kingdom open, two
+  challenges in the workshop and a Knighthood, farewell). 11 of the 31 G-13 lines played, 20 cut for teaching the 2000
+  interface (the Action button, clicking a model to fire it, the view ball, the Target button, Plus and Minus zoom, the
+  Play button, the Floppy Disk and the Tick button, Richard's picture), each with its reason; c4s04t7a and c4s04t7d
+  kept though half lesson, for the story; every kept line Richard's, three flagged by pitch; c4s02t1b 76.2's wordless
+  chime. The ground's bake explored: a board at y 20 along the road, and at the arrival the original's tower, oc6096-1
+  (not the plan's oc6096b3, which is not in the original's world), 75 m tall at the bake's scale and as static as the
+  grounds' statues. So the tower is the challenge's own (`game/campaignSiege.ts`): the catalogue's oc6096-1 at its
+  playable size rolling up and down 28 m of the road, its bomb ticking (snd067), with hit points and a hit test of its
+  own (a ball strikes it in flight or bursts at its foot: one blow brings it down, and it tips over); the engines are the
+  challenge's own fixtures (`c4_cannon`, the Field Cannon's mesh, and `c4_catapult`, oc6032 itself; a new `fixture`
+  flag: never built, free shots), crewed standing (lab overrides), stood on the board as it runs; the column three
+  scripted soldiers in G-10's shield walk. Three new triggers, each the state a real event leaves: `{ man }`,
+  `{ fire }` (a shot loosed from the engine he mans: `crewState.loosed`), `{ down: 'tower' }`. Crewing at a
+  destination: findTarget's engine prompt (moved out of the home sweep whole) offered among a destination's own
+  pieces, so any engine there is manned as at home. Found and fixed at the root: a ball fired at a destination fell on
+  through the bake's floor (it burst at home's y 0.18 — measured on main: 20.13 m under the floor, 40 m out; on the
+  change it bursts on the floor, 16.8 m out). V opens on Challenge IV done (a 76.2 save that visited IV but not V finds
+  V locked again until then: for the owner). Goldens first on the base (crewing and firing, man_engine home-only, a
+  burst's targets, IV's Trial, the travel lock), two changed on purpose; 34 new tests; take-outs: the implementer's
+  19, all failing; the evidence pass's 32 reverts, 31 failing (the survivor Cannonballs.tsx's floor wiring, covered
+  live only); 6 for the review fixes, 5 failing; 7 in the lead's own check, all failing. The suite 121 files, 1171.
+  Live on production builds: the challenge played through, the Joust Gauntlet still IV's Trial; in the lead's own
+  check with the player's controls only (W and the arrow keys to walk and steer, E, the mouse to aim, the attack
+  button; the start and the travel by the store's hooks): the tower downed with one shot 17.5 m off, 11 lines in order
+  (the 10 with words subtitled), the column halted in file. Review fixes: the tower forgotten at a session start (kept
+  brought down for the page's life, a New Game's step passed with no shot fired), the column's march on the game's
+  frames, nothing of the challenge stood or marched during a Trial, the possessive prompt ("Man Richard's Cannon"). An
+  adversarial check found the deepest engines' crews stood past their own reach, so E held at the trebuchet stepped
+  down onto the destination's instant "Return Home" and sent the player home mid-challenge: fixed (an engine is
+  offered from past where its crew stands; E held 1.6 s there live, at IV throughout); and a fixture could be moved
+  (duplicated in the save) or caught in a blueprint: fixed. Logged, not fixed: the tower stops no walker (no
+  collision) and its wheels do not turn; the engines stand through the Trial; a fixture's 15 hit points and rubble
+  notice; the soldiers and tower mounted in every scene; an E a step short of an engine is "Return Home".
 
 ## Owner decisions
 
