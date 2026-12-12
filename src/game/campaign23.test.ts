@@ -246,7 +246,7 @@ describe('the scripts', () => {
     const used = [...linesOf(II), ...linesOf(III)].filter((l) => !isBarkLine(l));
     const cut = Object.keys(CUT_LINES).filter((l) => /^c[23]s/.test(l));
     expect([...used, ...cut].sort()).toEqual([...g12b].sort());
-    expect(Object.keys(CUT_LINES).every((l) => /^c[1234]s/.test(l))).toBe(true); // G-13: IV's (campaign4.test.ts)
+    expect(Object.keys(CUT_LINES).every((l) => /^c[1-5]s/.test(l))).toBe(true); // G-13: IV's (campaign4.test.ts)
   });
 
   it.each([II, III])('%s: each line\'s subtitle is its transcript, its white space made single and its ends trimmed, by its step\'s speaker', (g) => {

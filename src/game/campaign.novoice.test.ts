@@ -3,7 +3,7 @@ import { audio } from '@/lib/audio';
 import { useGameStore } from './store/gameStore';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { CAMPAIGN, CAMPAIGN_BEATS, campaignDone } from './data/campaign';
-import { campaignGateWorked, tickCampaign, type CampaignDeps } from './campaign';
+import { campaignGateWorked, campaignPieceSet, tickCampaign, type CampaignDeps } from './campaign';
 import { wasBarked } from './barks';
 import { useSubtitle } from './subtitles';
 import { crewState } from './crew';
@@ -59,6 +59,7 @@ it.each(Object.keys(CAMPAIGN))('%s: nothing throws, nothing is said or shown, an
     if ('reach' in w) Object.assign(player, { x: ORIGIN.x + w.reach.x, z: ORIGIN.z + w.reach.z });
     else if ('talk' in w) useGameStore.setState({ panel: 'dialogue', dialogueNpc: w.talk });
     else if ('act' in w) campaignGateWorked(game(), w.act, () => {});
+    else if ('set' in w) campaignPieceSet(game(), () => {}); // G-14a
     else if ('man' in w || 'fire' in w) {
       // G-13 · the ground's engine manned, and a shot loosed from it
       const type = 'man' in w ? w.man : w.fire;

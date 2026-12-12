@@ -176,8 +176,8 @@ describe('golden: before this wave (and what it changed on purpose)', () => {
     // the grandfather rule: been to V, or progress there
     expect(destinationOpen(V, [V], {})).toBe(true);
     expect(destinationOpen(V, [], { [V]: 0 })).toBe(true);
-    // and VI, which needs V, unscripted still: once V is been to
-    expect(destinationOpen('challenge-6', [V], {})).toBe(true);
+    // and VI, which needs V — G-14a: scripted now, so its challenge done (campaign5.test.ts), not V been to
+    expect(destinationOpen('challenge-6', [V], {})).toBe(false);
   });
 });
 
@@ -263,13 +263,13 @@ describe('the script', () => {
     expect(LINES.filter((l) => l in CUT_LINES)).toEqual([]);
   });
 
-  it('the 31 lines the manifest gives G-13 are exactly the script\'s and the cut ones; no cut line is V\'s or VI\'s', () => {
+  it('the 31 lines the manifest gives G-13 are exactly the script\'s and the cut ones; no cut line is VI\'s', () => {
     const g13 = MANIFEST.voices.filter((v) => v.owner === 'G-13').map((v) => v.id);
     expect(g13.length).toBe(31);
     const cut = Object.keys(CUT_LINES).filter((l) => l.startsWith('c4s'));
     expect([...LINES, ...cut].sort()).toEqual([...g13].sort());
     expect(MANIFEST.voices.filter((v) => v.id.startsWith('c4s')).every((v) => v.owner === 'G-13')).toBe(true);
-    expect(Object.keys(CUT_LINES).every((l) => /^c[1-4]s/.test(l))).toBe(true);
+    expect(Object.keys(CUT_LINES).every((l) => /^c[1-5]s/.test(l))).toBe(true);
   });
 
   it('says its lines in the original\'s order (ids ascending: scene, take, part)', () => {
@@ -551,7 +551,8 @@ describe('the ground\'s engines', () => {
       expect([null, IV, 'challenge-3'].map((d) => buildableHere(b, d))).toEqual([false, false, false]);
     }
     expect([labAssetId('c4_cannon'), labAssetId('c4_catapult')]).toEqual(['c3_cannon', 'oc6032']);
-    expect(BUILDABLES.filter((b) => b.fixture).map((b) => b.id)).toEqual(['c4_cannon', 'c4_catapult']);
+    // G-14a · and Challenge V's workbench and jail (campaign5.test.ts)
+    expect(BUILDABLES.filter((b) => b.fixture && b.onlyAt === IV).map((b) => b.id)).toEqual(['c4_cannon', 'c4_catapult']);
     useGameStore.setState({ destination: IV, campaign: { [IV]: 0 } });
     game().claimWorld(IV, O.x, O.z - 117.5, 20);
     expect(game().evalPlacement('c4_cannon', O.x, O.z - 117.5, 0).valid).toBe(false);

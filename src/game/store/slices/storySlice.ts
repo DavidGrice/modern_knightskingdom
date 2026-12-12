@@ -9,6 +9,7 @@ import { audio } from '@/lib/audio';
 import { playerState } from '../../playerState';
 import { ALLEGIANCE_MAX, ALLEGIANCE_MIN, allegianceTier } from '../../data/allegiance';
 import { CAMPAIGN, CAMPAIGN_BEATS } from '../../data/campaign';
+import { SET_PLANS } from '@/lib/setBuild';
 import { CHALLENGE_DESTINATIONS } from '../../data/worlds';
 import { sharedActions } from './shared';
 import type { SliceCreator } from './types';
@@ -155,8 +156,11 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
       set({ campaign: { ...st.campaign, [ground]: from + 1 }, dirty: true });
       if (from + 1 < beats.length) return;
       const next = CHALLENGE_DESTINATIONS.find((d) => d.requires === ground);
+      // G-14a · the set built there is his: the home workshop lists it as built
+      const { set: built } = CAMPAIGN[ground];
+      if (built && !st.builtSets.includes(built)) set({ builtSets: [...st.builtSets, built] });
       audio.play('horn', 0.7);
-      st.notify(`${CAMPAIGN[ground].name} complete!${next ? ` ${next.name} is open to you.` : ''}`, true);
+      st.notify(`${CAMPAIGN[ground].name} complete!${built ? ` ${SET_PLANS[built].name} joins your workshop's built sets.` : ''}${next ? ` ${next.name} is open to you.` : ''}`, true);
     },
 
     // called from combat.ts alongside the generic kill notify/XP (see

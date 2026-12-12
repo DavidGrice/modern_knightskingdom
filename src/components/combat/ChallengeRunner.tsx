@@ -22,7 +22,8 @@
 // G-12a · and Richard's voiced challenge, the grounds' main mode now (game/campaign.ts's tickCampaign), last in the
 // frame: the minigames — the grounds' Trials — keep this per-destination dispatch unchanged, and one that has just
 // ended frees the challenge on the same frame. G-13 · and what Challenge IV has out on its ground — its engines, Cedric's
-// tower, Richard's marching soldiers — drawn by CampaignSiege.tsx, mounted here.
+// tower, Richard's marching soldiers — drawn by CampaignSiege.tsx, mounted here; G-14a · and Challenge V's Cedric, by
+// CampaignCedric.tsx (its jail is a piece of the ground's: Buildings.tsx).
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type { Mesh, MeshBasicMaterial } from 'three';
@@ -35,6 +36,7 @@ import { campaignMark, tickCampaign, type CampaignDeps } from '@/game/campaign';
 import { trialRunning } from '@/game/trials';
 import { destinationGroundY } from '../world/TemplateWorld';
 import CampaignSiege from './CampaignSiege';
+import CampaignCedric from './CampaignCedric';
 import {
   gatherChallengeState, GATHER_TARGET_COUNT,
   DEFEND_SPAWN_INTERVAL_S,
@@ -145,6 +147,7 @@ export default function ChallengeRunner() {
         </mesh>
       ))}
       <CampaignSiege />
+      <CampaignCedric />
     </group>
   );
 }

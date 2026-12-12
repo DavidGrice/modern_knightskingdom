@@ -281,7 +281,7 @@ describe('the runner', () => {
 
   it('nothing anywhere else, and a Trial under way holds the story', () => {
     const t = setup();
-    useGameStore.setState({ destination: 'challenge-5' }); // G-13: a ground with no challenge (IV has one now)
+    useGameStore.setState({ destination: 'challenge-6' }); // G-14a: a ground with no challenge (V has one now)
     t.frame();
     useGameStore.setState({ destination: null });
     t.frame();
@@ -495,7 +495,7 @@ describe('a later ground needs the one before it (`requires`)', () => {
     expect(lockReason('challenge-2')).toBe("Opens once you finish Richard's Challenge I at Challenge Ground I.");
     expect(lockReason('challenge-3')).toBe("Opens once you finish Richard's Challenge II at Challenge Ground II."); // G-12b
     expect(lockReason('challenge-5')).toBe("Opens once you finish Richard's Challenge IV at Challenge Ground IV."); // G-13
-    expect(lockReason('challenge-6')).toBe('Opens once you have been to Challenge Ground V.');
+    expect(lockReason('challenge-6')).toBe("Opens once you finish Richard's Challenge V at Challenge Ground V."); // G-14a
     expect(open('template-01')).toBe(true);
     // and travel refuses it, saying why
     const notify = vi.spyOn(game(), 'notify');
@@ -505,17 +505,17 @@ describe('a later ground needs the one before it (`requires`)', () => {
     expect(notify).toHaveBeenCalledWith(`Challenge Ground IV is not open to you yet. ${lockReason('challenge-4')}`);
   });
 
-  it('Challenge I done opens II; a ground with no challenge scripted yet opens the next once been to', () => {
+  it('Challenge I done opens II; a scripted ground been to opens nothing more', () => {
     useGameStore.setState({ campaign: { [GROUND]: BEATS.length }, destination: null });
     expect(destinationOpen('challenge-2', game().visitedWorlds, game().campaign)).toBe(true);
     expect(destinationOpen('challenge-3', game().visitedWorlds, game().campaign)).toBe(false);
     game().travelTo('challenge-2');
     expect(game().destination).toBe('challenge-2');
     // G-12b · II scripted: been to is no longer enough for III (campaign23.test.ts) — G-13: nor for V, IV scripted
-    // (campaign4.test.ts) — V, not yet scripted, is
+    // (campaign4.test.ts) — G-14a: nor for VI, V scripted (campaign5.test.ts)
     expect(destinationOpen('challenge-3', game().visitedWorlds, game().campaign)).toBe(false);
     expect(destinationOpen('challenge-5', ['challenge-4'], game().campaign)).toBe(false);
-    expect(destinationOpen('challenge-6', ['challenge-5'], game().campaign)).toBe(true);
+    expect(destinationOpen('challenge-6', ['challenge-5'], game().campaign)).toBe(false);
   });
 
   it('the grandfather rule: a save from before the lock that has been to Challenge Ground IV goes on going there', () => {

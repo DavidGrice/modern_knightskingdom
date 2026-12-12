@@ -1,16 +1,17 @@
 // G-12a · Richard's challenges: the original game's voiced campaign, one script per challenge ground (OD-03 A: the
-// campaign is the grounds' main mode, the minigames their Trials). Challenges I-IV are scripted (G-14a and G-14b bring
-// V-VI). A script is steps; a step waits on its trigger (a place reached, a court member spoken to through
+// campaign is the grounds' main mode, the minigames their Trials). Challenges I-V are scripted (G-14b brings VI). A
+// script is steps; a step waits on its trigger (a place reached, a court member spoken to through
 // DialoguePanel, the ground's drawbridge or portcullis worked, a piece built there, a piece set down in a marked place,
-// an engine manned or fired, Cedric's tower brought down) with its objective in the HUD, then its lines are said in
-// order on the voice channel, each subtitled with its manifest transcript. game/campaign.ts runs it.
+// an engine manned or fired, Cedric's tower brought down, a piece of Richard's jail set) with its objective in the HUD,
+// then its lines are said in order on the voice channel, each subtitled with its manifest transcript. game/campaign.ts runs it.
 //
-// The lines are the manifest's (assetManifest.json's voices, owners G-12a, G-12b and G-13), which carry no speaker:
+// The lines are the manifest's (assetManifest.json's voices, owners G-12a, G-12b, G-13 and G-14a), which carry no speaker:
 // each one's speaker is worked out from its words, its scene and its pitch. The lines that teach the 2000 game's
 // interface are cut — moving by holding the mouse at a screen edge, the challenge arrow, the zoom button, the Play
 // button, the Action button, clicking on a thing to work it, the Model Bucket, click-and-drag, the flashing target, the
 // Turn Model button and the Toolbar, the Move button, the Control key, the shadow, models snapping together, the view
-// ball and the Target button, saving with the Floppy Disk, clicking Richard's picture for help — and where a
+// ball and the Target button, saving with the Floppy Disk, clicking Richard's picture for help, the workshop's hammer and
+// broom buttons, the Brick Bucket and its buttons, the Shift key, copying a brick — and where a
 // cut leaves a gap in the story, the step's objective carries it (no words are made up for a subtitle). CUT_LINES
 // lists them, and why.
 //
@@ -29,8 +30,14 @@
 // Cedric's Siege Ram Tower (oc6096-1) at the bake's own scale, some 75 m tall, with Cedric's statue; its catapult
 // (oc6032) and three soldiers stand off the board's south and west edges. The ground the player walks is the board, y
 // 20, x -22 to 54 along the road. None of it can move: the challenge's engines and tower are its own (below).
+// Challenge V's is the castle and its road on a board 20 m up and 50 m east of the arrival (0, -130), which is on the
+// meadow at y 0; Richard's and Cedric's statues and some trees hang at the board's height west of it — and, 35 to 90 m
+// west of the arrival, the original's jail twice, 26 m wide, 20 m up: finished, and beside it as its challenge began,
+// the walls without a back or a front. So the jail the player builds is the challenge's own (data/jailSet.ts), begun as
+// that one is, at a spot on the meadow ahead of the arrival.
 import { BARK_VOICES, type BarkLine, type ChallengeLine } from '@/lib/audioCatalog';
 import { WORLD_DESTINATION_BY_ID } from './worlds';
+import { JAIL_SET } from './jailSet';
 
 export type GateName = 'drawbridge' | 'portcullis';
 
@@ -52,7 +59,10 @@ export type CampaignTrigger =
   /** G-13 · a shot loosed from an engine of this type the player mans at the ground (crew.ts's `loosed`) */
   | { fire: string }
   /** G-13 · the challenge's tower (`CampaignScript.tower`) brought down (campaignSiege.ts) */
-  | { down: 'tower' };
+  | { down: 'tower' }
+  /** G-14a · the next piece of the challenge's set (`CampaignScript.set`) put in its place (E, at its `bench`): one of
+   *  this module's (its asset) */
+  | { set: string };
 
 /** a place a step marks for a piece, in metres from the ground's origin */
 export interface CampaignSite { x: number; z: number; r: number }
@@ -68,6 +78,12 @@ export interface CampaignStep {
   lines: readonly ChallengeLine[];
   /** G-13 · Richard's soldiers (`CampaignScript.column`) march out as this step's trigger is met */
   march?: boolean;
+  /** G-14a · the challenge's set is shown finished while this step's lines are said */
+  shown?: boolean;
+  /** G-14a · Richard puts his battlements on the set as this step's lines are said */
+  crown?: boolean;
+  /** G-14a · Cedric turns up (`CampaignScript.cedric`) as this step's trigger is met, and stays to the end */
+  heckled?: boolean;
 }
 
 /** where a member of the cast stands while the ground's challenge runs (data/cast/presence.ts), in metres from its origin */
@@ -93,12 +109,20 @@ export interface CampaignScript {
   cast: Readonly<Record<string, CampaignStand>>;
   /** where the ground's gates are worked from, and from how far */
   gates?: { x: number; z: number; r: number };
-  /** G-13 · the engines it stands there, while it runs (and leaves standing) */
+  /** G-13 · the engines it stands there, while it runs (and leaves standing) — and G-14a's workbench and jail */
   engines?: readonly CampaignEngine[];
   /** G-13 · the tower it has the player bring down */
   tower?: CampaignTower;
   /** G-13 · the soldiers who march on a step's trigger (`CampaignStep.march`) */
   column?: CampaignColumn;
+  /** G-14a · the set the player builds there (lib/setBuild.ts's SET_PLANS), a piece to each `set` trigger in the plan's
+   *  order — so how many are laid is how far the challenge is, saved with it and nothing to do with the home bench —
+   *  and his once the challenge is done (builtSets) */
+  set?: string;
+  /** G-14a · where its pieces are laid from, and from how far: round the jail, the workbench beside it */
+  bench?: { x: number; z: number; r: number };
+  /** G-14a · where Cedric stands once he turns up (`CampaignStep.heckled`) */
+  cedric?: CampaignStand;
 }
 
 export const RICHARD = 'Richard the Strong';
@@ -160,6 +184,33 @@ export const CAMPAIGN_TEXT: Readonly<Record<string, string | null>> = {
   c4s04t7a: 'Well done! You’ve completed the first four challenges and are now a fully-fledged soldier in King Leo’s court! Now you know how to fire weapons and move about throughout the Knights\' Kingdom using all the advanced controls, and save your world to use again later!',
   c4s04t7d: 'All of the kingdom is now open to you! When you feel ready and if you want to try making your own models click the hammer to enter the workshop. There are two more challenges there and mastery will bring you a Knighthood.',
   c4s04t7e: 'Farewell now. Enjoy the kingdom!',
+  // G-14a
+  c5s01t1a: 'Hello again!',
+  c5s01t1b: "You know. I've been thinking. It’s no good catching Cedric if we've got nowhere to lock him up! Time to build a jail, and here's a good spot!",
+  c5s01t2a: "I've a good idea of what we need. Let’s go into the Workshop and I'll show you.",
+  c5s01t4a: "Excellent! I'm quite proud of my idea. Here’s what it’s going to look like when we’ve finished it. Not bad eh!",
+  c5s02t1a: 'So let’s get started. We need to build the wall up at the back before we put the window with bars in.',
+  c5s02t1c: "I'm going to help you by flashing a red brick in the place where we'd like it to go.",
+  c5s02t3c: "Now you want to connect our brick to the back wall (where I'm flashing the help brick).",
+  c5s02t4b: 'Ready? Try to place the brick in position now.',
+  c5s02t5a: null,
+  c5s02t5b: 'Well done!',
+  c5s03t1a: "We need two more of those on top of it, where I'm flashing the help brick!",
+  c5s03t8b: null,
+  c5s03t8c: 'Well done!',
+  c5s04t1a: 'A good jail needs windows and doors with strong bars in them!',
+  c5s04t3a: 'Put the window with the bars in it on top of our last brick.',
+  c5s04t3b: "Hah! That’s not a jail - it's got no door!",
+  c5s04t4a: "Good Point! Just add the door now, as Cedric reminded us! I'll flash the help brick in the right place.",
+  c5s04t4b: 'Why? Why? Why did I open my big mouth!',
+  c5s05t1b: "You'll see I've put the things we need for the flat roof here.",
+  c5s05t2d: 'Try and put both roof pieces in position now.',
+  c5s06t1a: "Well done! I'll add a few battlements. Just to finish it off!",
+  c5s06t2a: 'Oh No!',
+  c5s06t2b: null,
+  c5s07t1a: 'You did very well.',
+  c5s07t2a: "Well, you're only one challenge away from being a Knight of the Kingdom! In this challenge you learnt how to construct your own models and use the bricks in the Brick bucket.",
+  c5s07t3a: "In the final challenge we shall learn how to paint and save models and use them in our LEGO world. We'll soon have Cedric safely behind bars!",
 };
 
 /** the lines left out, and why: each teaches the 2000 game's interface (campaign.test.ts, campaign23.test.ts: none is
@@ -245,6 +296,29 @@ export const CUT_LINES: Readonly<Record<string, string>> = {
   c4s04t4a: 'the Floppy Disk button and the Tick button',
   c4s04t7b: 'the saving lesson\'s close: a world kept to play again (the remake saves as it goes)',
   c4s04t7c: 'clicking Richard\'s picture for help on a button',
+  // G-14a · challenge 5
+  c5s01t3a: 'the hammer button that opened the workshop (the step asks the player to walk up to Richard\'s workbench instead)',
+  c5s02t1b: 'the Brick Bucket, and a first drag to in front of the doorway (the remake lays the brick in its place at once)',
+  c5s02t2a: 'click-and-drag and the white outline',
+  c5s02t4a: 'the Control key',
+  c5s03t1b: 'copying a brick',
+  c5s03t2a: 'the Copy Brick button',
+  c5s03t3a: 'the Copy Brick button pressed (with that cut, it would answer nothing)',
+  c5s03t4a: 'the Copy Brick button',
+  c5s03t5a: 'a brick copied (with that cut, it would answer nothing)',
+  c5s03t6a: 'the Copy Brick button',
+  c5s03t7a: 'a copied brick floating over the one it was copied from',
+  c5s03t8a: 'dragging, and the Control key',
+  c5s04t1b: "the Brick Bucket's buttons",
+  c5s04t2a: 'the Windows and Doors button',
+  c5s04t2b: "the Brick Bucket's contents",
+  c5s05t1a: 'the Basic brick button',
+  c5s05t2a: 'dragging, shown first by Richard',
+  c5s05t2b: 'the Shift key that moves a brick over the ones below it',
+  c5s05t2c: 'the Shift key',
+  c5s07t1b: 'bricks locked in place while the lesson ran',
+  c5s07t1c: 'the mouse pointer choosing a brick and those on top of it',
+  c5s07t2c: 'the broom button that swept a model away',
 };
 
 /** the challenge's scripts by ground */
@@ -366,6 +440,60 @@ export const CAMPAIGN: Readonly<Record<string, CampaignScript>> = {
       },
     ],
   },
+  'challenge-5': {
+    name: 'Challenge V',
+    // Richard on the far side of his workbench, facing the arrival: near enough to be heard out, and out of reach of
+    // where the pieces are laid, so E there is the bench's and not his conversation
+    cast: { richard: { x: 1, z: -107, yaw: 0 } },
+    // the jail's walls on the meadow ahead of the arrival and to its right, their front (rot 2) toward it, and the
+    // workbench beside them
+    engines: [{ type: 'c5_jail', x: -10, z: -106, rot: 2 }, { type: 'c5_bench', x: -6.4, z: -107.6, rot: 2 }],
+    set: JAIL_SET,
+    // all round the jail, its open back too, where the first pieces go: anywhere he would work a thing from (3.4 m)
+    bench: { x: -10, z: -110.3, r: 9.5 },
+    // past the jail's far corner, facing the player before it
+    cedric: { x: -15, z: -103.5, yaw: -0.6 },
+    steps: [
+      { objective: 'Hear Richard the Strong out', speaker: RICHARD, lines: ['c5s01t1a', 'c5s01t1b', 'c5s01t2a'] },
+      {
+        objective: 'Go to Richard\'s workbench, by the walls he has up for his jail',
+        trigger: { reach: { x: -9, z: -112, r: 6 } }, shown: true, speaker: RICHARD, lines: ['c5s01t4a'],
+      },
+      {
+        objective: 'See where Richard\'s red brick flashes: the jail\'s back wall goes up first',
+        speaker: RICHARD, lines: ['c5s02t1a', 'c5s02t1c', 'c5s02t3c', 'c5s02t4b'],
+      },
+      {
+        objective: 'Lay the first brick of the back wall, where the red one flashes (hold E by the workbench)',
+        trigger: { set: 'c5_2x4' }, speaker: RICHARD, lines: ['c5s02t5a', 'c5s02t5b', 'c5s03t1a'],
+      },
+      { objective: 'Lay a second brick on top of it (hold E)', trigger: { set: 'c5_2x4' }, speaker: RICHARD, lines: [] },
+      {
+        objective: 'And a third on top of that (hold E)',
+        trigger: { set: 'c5_2x4' }, speaker: RICHARD, lines: ['c5s03t8b', 'c5s03t8c', 'c5s04t1a', 'c5s04t3a'],
+      },
+      {
+        objective: 'Put the barred window on top of the last brick (hold E)',
+        trigger: { set: 'c5_window' }, heckled: true, speaker: CEDRIC, lines: ['c5s04t3b'],
+      },
+      { objective: 'Cedric the Bull has a point: the jail wants a door', speaker: RICHARD, lines: ['c5s04t4a'] },
+      { objective: 'Cedric is sorry he spoke', speaker: CEDRIC, lines: ['c5s04t4b'] },
+      { objective: 'Stand the door\'s frame in the front (hold E)', trigger: { set: 'c5_door' }, speaker: RICHARD, lines: [] },
+      {
+        objective: 'Hang the barred door in its frame (hold E)',
+        trigger: { set: 'c5_door' }, speaker: RICHARD, lines: ['c5s05t1b', 'c5s05t2d'],
+      },
+      { objective: 'Lay the first plate of the flat roof (hold E)', trigger: { set: 'c5_roof' }, speaker: RICHARD, lines: [] },
+      {
+        objective: 'Lay the other roof plate (hold E)',
+        trigger: { set: 'c5_roof' }, crown: true, speaker: RICHARD, lines: ['c5s06t1a'],
+      },
+      // Cedric's, by its words and its depth (162 Hz, under every other line of the challenge): the jail is finished,
+      // and it is meant for him; and, wordless, three short falling notes and a long one
+      { objective: 'Cedric has seen the finished jail', speaker: CEDRIC, lines: ['c5s06t2a', 'c5s06t2b'] },
+      { objective: 'Richard\'s jail stands finished', speaker: RICHARD, lines: ['c5s07t1a', 'c5s07t2a', 'c5s07t3a'] },
+    ],
+  },
 };
 
 /** one thing to do in a script, in order: a step's wait on its trigger, or one of its lines */
@@ -413,7 +541,7 @@ export function campaignRunning(destination: string | null, campaign: Readonly<R
 }
 
 /** whether a ground is passed, for the ground that requires it: its challenge done — or, while it has no challenge
- *  scripted yet (V-VI until G-14a and G-14b), been to */
+ *  scripted yet (VI until G-14b), been to */
 export function groundPassed(id: string, visitedWorlds: readonly string[], campaign: Readonly<Record<string, number>>): boolean {
   return CAMPAIGN[id] ? campaignDone(id, campaign) : visitedWorlds.includes(id);
 }

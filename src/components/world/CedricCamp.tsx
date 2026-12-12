@@ -23,7 +23,7 @@ import PropModel from './PropModel';
 import RiggedFigure, { useIdleFidget } from '../character/RiggedFigure';
 import type { CharacterConfig } from '@/game/types';
 
-const CEDRIC_CONFIG: CharacterConfig = {
+export const CEDRIC_CONFIG: CharacterConfig = {
   name: 'Cedric the Bull', headDonor: 'minifigcedricbull00', bodyDonor: 'minifigcedricbull00',
   armColor: 34, handColor: 18, legColor: 38, hipColor: 34,
 };

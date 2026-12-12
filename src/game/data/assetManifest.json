@@ -256,9 +256,9 @@
   {"id":"c5s04t2a","src":"pak/system/challenges/sounds/challenge5/c5s04t2a.wav","use":"campaign","owner":"G-14a","text":"Click on the Windows and Doors button now.\r\n"},
   {"id":"c5s04t2b","src":"pak/system/challenges/sounds/challenge5/c5s04t2b.wav","use":"campaign","owner":"G-14a","text":"Good! As you can see in the Brick Bucket there's a window and a door."},
   {"id":"c5s04t3a","src":"pak/system/challenges/sounds/challenge5/c5s04t3a.wav","use":"campaign","owner":"G-14a","text":"Put the window with the bars in it on top of our last brick. \r\n"},
-  {"id":"c5s04t3b","src":"pak/system/challenges/sounds/challenge5/c5s04t3b.wav","use":"campaign","owner":"G-14b","text":"Hah! That’s not a jail - it's got no door!\r\n"},
+  {"id":"c5s04t3b","src":"pak/system/challenges/sounds/challenge5/c5s04t3b.wav","use":"campaign","owner":"G-14a","text":"Hah! That’s not a jail - it's got no door!\r\n"},
   {"id":"c5s04t4a","src":"pak/system/challenges/sounds/challenge5/c5s04t4a.wav","use":"campaign","owner":"G-14a","text":"Good Point! Just add the door now, as Cedric reminded us! I'll flash the help brick in the right place. \r\n"},
-  {"id":"c5s04t4b","src":"pak/system/challenges/sounds/challenge5/c5s04t4b.wav","use":"campaign","owner":"G-14b","text":"Why? Why? Why did I open my big mouth!\r\n"},
+  {"id":"c5s04t4b","src":"pak/system/challenges/sounds/challenge5/c5s04t4b.wav","use":"campaign","owner":"G-14a","text":"Why? Why? Why did I open my big mouth!\r\n"},
   {"id":"c5s05t1a","src":"pak/system/challenges/sounds/challenge5/c5s05t1a.wav","use":"campaign","owner":"G-14a","text":"Okay! Click on the Basic brick button in the Brick Bucket.\r\n"},
   {"id":"c5s05t1b","src":"pak/system/challenges/sounds/challenge5/c5s05t1b.wav","use":"campaign","owner":"G-14a","text":"You'll see I've put the things we need for the flat roof here.\r\n"},
   {"id":"c5s05t2a","src":"pak/system/challenges/sounds/challenge5/c5s05t2a.wav","use":"campaign","owner":"G-14a","text":"We'll drag the bricks in just as we did before, but I'll show you first. \r\n"},
@@ -402,6 +402,7 @@
  "objrig": [
   {"id":"c5_2x4","src":"models/c5_2x4","for":"G-14a"},
   {"id":"c5_door","src":"models/c5_door","for":"G-14a"},
+  {"id":"c5_ground","src":"models/challenge 5","for":"G-14a"},
   {"id":"c5_roof","src":"models/c5_roof","for":"G-14a"},
   {"id":"c5_window","src":"models/c5_window","for":"G-14a"}
  ]

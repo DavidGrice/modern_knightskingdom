@@ -11,7 +11,7 @@ import {
   POND, RESIDENT_TALK_RANGE, SIGNPOST,
 } from '@/game/data/world';
 import { NPCS, castIn, isNpcRevealed, isNpcPresent, INTERIOR_RESIDENTS } from '@/game/data/npcs';
-import { campaignGateTarget } from '@/game/campaign';
+import { campaignBenchTarget, campaignGateTarget } from '@/game/campaign';
 import { INTERIORS, pocketFor } from '@/game/data/interiors';
 import { cedricFinalStandReady } from '@/game/cedricSiege';
 import { worldEnv } from '@/game/env';
@@ -250,20 +250,6 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
   if (cartState.hitchedId) {
     return { id: cartState.hitchedId, kind: 'hitch_cart', duration: 0, actionable: true, label: 'Unhitch the Cart' };
   }
-  // Wave 25 · Tam, the companion squire, greets both at home and away —
-  // his own check placed here, in NEITHER the (home-only) block that
-  // precedes this function's real dispatch nor `st.destination`'s own
-  // block below, since each of those returns unconditionally for
-  // everything reachable inside it (a check placed inside either would
-  // silently work only half the time). Checked BEFORE the destination
-  // split, same placement rule this file already documents for the
-  // ridingState.active block just above.
-  if (st.companionRecruited) {
-    const c = agentManager.get(COMPANION_ID);
-    if (c && Math.hypot(c.position.x - pos.current.x, c.position.z - pos.current.z) < INTERACT_RANGE) {
-      return { id: COMPANION_ID, kind: 'talk_companion', duration: 0, actionable: true, label: 'Talk to Tam' };
-    }
-  }
   camera.getWorldDirection(_forwardV);
   const p = pos.current;
   let best: { t: Target; score: number } | null = null;
@@ -279,6 +265,41 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     if (!best || score > best.score) best = { t, score };
   };
 
+  // G-12b · the ground's own pieces: a site to raise, a piece to push or to hitch — what Richard's challenges ask of
+  // the player there, and the Build Race's pieces — and G-13: an engine to man or fire, Challenge IV's. None could
+  // be worked before (E here was only ever the way home, so a site placed at a destination stood unbuilt); anything
+  // else placed away from home still answers nothing.
+  // Aimed at above the piece's own base: a bake's ground is well above 0. Offered last of what is there, below.
+  if (st.destination) {
+    for (const b of st.buildings) {
+      if (b.world !== st.destination) continue;
+      const w = workTarget(st, b);
+      if (w) consider(b.x, b.z, (b.y ?? 0) + w.y, w.t, w.range);
+    }
+  }
+  // G-14a · Richard's workbench, while his challenge waits on the next piece of the jail: before Tam (at 2 m the player
+  // would never be out of his greeting's reach) and before Richard himself — and before it a piece of the player's own
+  // he faces and can work: the bench answers from 9.5 m about, and a site or an engine he had there could not be worked
+  // until the challenge was done. While it waits on none, below, in place of "Return Home" alone
+  const bench = campaignBenchTarget(st.destination, st.campaign, pos.current.x, pos.current.z);
+  if (bench?.actionable) {
+    const faced = (best as { t: Target } | null)?.t;
+    return faced?.actionable ? faced : bench;
+  }
+  // Wave 25 · Tam, the companion squire, greets both at home and away —
+  // his own check placed here, in NEITHER the (home-only) block that
+  // precedes this function's real dispatch nor `st.destination`'s own
+  // block below, since each of those returns unconditionally for
+  // everything reachable inside it (a check placed inside either would
+  // silently work only half the time). Checked BEFORE the destination
+  // split, same placement rule this file already documents for the
+  // ridingState.active block just above.
+  if (st.companionRecruited) {
+    const c = agentManager.get(COMPANION_ID);
+    if (c && Math.hypot(c.position.x - pos.current.x, c.position.z - pos.current.z) < INTERACT_RANGE) {
+      return { id: COMPANION_ID, kind: 'talk_companion', duration: 0, actionable: true, label: 'Talk to Tam' };
+    }
+  }
   // away visiting a template world: residents (Phase 20 — the court, their
   // horses, Cedric's camp all live out here now) take priority when within
   // reach; anywhere else in the instance, E returns home exactly as before
@@ -372,17 +393,10 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
         }
       }
     }
-    // G-12b · the ground's own pieces: a site to raise, a piece to push or to hitch — what Richard's challenges ask of
-    // the player there, and the Build Race's pieces — and G-13: an engine to man or fire, Challenge IV's. None could
-    // be worked before (E here was only ever the way home, so a site placed at a destination stood unbuilt); anything
-    // else placed away from home still answers nothing.
-    // With none in reach, E returns home. Aimed at above the piece's own base: a bake's ground is well above 0.
-    for (const b of st.buildings) {
-      if (b.world !== st.destination) continue;
-      const w = workTarget(st, b);
-      if (w) consider(b.x, b.z, (b.y ?? 0) + w.y, w.t, w.range);
-    }
+    // what the sweep above found of the ground's own pieces; with none in reach E returns home — but by Richard's
+    // workbench, which is named instead
     if (best) return (best as { t: Target }).t;
+    if (bench) return bench;
     return { id: 'travel_return', kind: 'travel_return', duration: 0, actionable: true, label: 'Return Home' };
   }
   // a worn-out tool (durability hit 0) still works, just slower — a nudge

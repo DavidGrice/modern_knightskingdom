@@ -22,7 +22,7 @@ import { KEEP_SITE_ID, siteById } from '@/game/sites/sites';
 import { leaveEngine, manEngine } from '@/game/crew';
 import type { Target } from './types';
 import { climbTargetFor } from './climb';
-import { campaignGateWorked } from '@/game/campaign';
+import { campaignGateWorked, campaignPieceSet } from '@/game/campaign';
 
 /** J49 · the most hammer swings any one piece can ask for. At the construct
  *  hold's duration (findTarget.ts) that is a bit over half a minute for the Grand Keep, and
@@ -215,6 +215,9 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
   } else if (t.kind === 'campaign_gate') {
     // G-12a · a challenge ground's own drawbridge or portcullis, which its challenge waits on (game/campaign.ts)
     campaignGateWorked(st, t.id, (gate) => audio.play(gate, 0.8));
+  } else if (t.kind === 'campaign_piece') {
+    // G-14a · the next piece of Richard's jail, laid as the home bench's are
+    campaignPieceSet(st, () => audio.play('brick_link', 0.5));
   } else if (t.kind === 'gate') {
     // G-02 · a site's gatehouse, or a placed gate or door
     if (t.site) st.toggleSiteGate(t.site, t.id);

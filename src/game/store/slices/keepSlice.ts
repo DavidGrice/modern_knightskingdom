@@ -257,6 +257,8 @@ export const createKeepSlice: SliceCreator<KeepSlice> = (set, get) => {
         st.notify(`You have already built the ${SET_PLANS[setNum].name}.`);
         return;
       }
+      // G-14a · Richard's jail is built with him, at his challenge's ground
+      if (SET_PLANS[setNum].ground) return;
       set({ workshop: { setNum, step: 0 }, panel: 'none', dirty: true });
       audio.play('brick_link', 0.7);
       st.notify(`${SET_PLANS[setNum].name} laid out on the bench — set the first piece.`, true);
