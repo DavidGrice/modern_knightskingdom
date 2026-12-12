@@ -4,10 +4,13 @@
 // The nine sets here are the ones the extraction actually ships a model for
 // (see ROADMAP, "The workshop"): the game holds each of them already broken
 // into the modules the real set is built from, so a build is set → module →
-// part, and the order comes from `gen-setplans.mjs`.
+// part, and the order comes from `gen-setplans.mjs`. G-14a · listed after
+// Richard's jail, the workshop's starter set, which he builds with the player
+// at his Challenge V and not on this bench (data/jailSet.ts).
 import { useGameStore } from '@/game/store/gameStore';
 import { SET_PLANS, setStepCount } from '@/lib/setBuild';
 import { BUILDABLE_BY_ID } from '@/game/data/buildables';
+import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import PopupFrame from './PopupFrame';
 
 const FACTION_LABEL: Record<string, string> = {
@@ -22,7 +25,7 @@ export default function WorkshopPanel() {
   const startSet = useGameStore((s) => s.startSet);
   const clearBench = useGameStore((s) => s.clearBench);
 
-  const entries = Object.entries(SET_PLANS);
+  const entries = Object.entries(SET_PLANS).sort(([, a], [, b]) => Number(!!b.ground) - Number(!!a.ground));
 
   return (
     <PopupFrame minWidth="min(520px, 94vw)">
@@ -60,18 +63,19 @@ export default function WorkshopPanel() {
           const total = setStepCount(num);
           const done = builtSets.includes(num);
           const onBench = workshop?.setNum === num;
+          const away = plan.ground && !done ? WORLD_DESTINATION_BY_ID[plan.ground].name : null;
           const unlocks = plan.modules.map((m) => m.asset).filter((a) => !!BUILDABLE_BY_ID[a]);
           return (
             <button
               key={num}
               className={`keep-option${done ? ' short' : ''}`}
-              disabled={done || onBench}
+              disabled={done || onBench || !!away}
               onClick={() => startSet(num)}
-              title={done ? 'Already built' : onBench ? 'Already on the bench' : `Lay out the ${plan.name}`}
+              title={done ? 'Already built' : away ? `Richard the Strong builds it with you, at ${away}` : onBench ? 'Already on the bench' : `Lay out the ${plan.name}`}
             >
               <div className="keep-option-body">
                 <div className="keep-option-name">
-                  {plan.name} <span style={{ opacity: 0.6, fontSize: 11 }}>· set {num}</span>
+                  {plan.name} <span style={{ opacity: 0.6, fontSize: 11 }}>· {plan.ground ? 'the starter set' : `set ${num}`}</span>
                 </div>
                 <div className="keep-option-blurb">
                   {FACTION_LABEL[plan.faction] ?? plan.faction} · {plan.modules.length} module{plan.modules.length === 1 ? '' : 's'} · {total} pieces
@@ -79,6 +83,7 @@ export default function WorkshopPanel() {
                 </div>
                 {done && <div className="keep-option-cost">Built ✓</div>}
                 {onBench && <div className="keep-option-cost">On the bench</div>}
+                {away && <div className="keep-option-cost">Built with Richard the Strong, at {away}</div>}
               </div>
             </button>
           );

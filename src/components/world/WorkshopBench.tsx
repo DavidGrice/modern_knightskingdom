@@ -15,23 +15,27 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '@/game/store/gameStore';
 import { isBuilt, isHomeBuilding } from '@/game/types';
-import { MODULE_HEIGHT, SET_PLANS, loadModuleParts, locateStep, type BuildPart } from '@/lib/setBuild';
+import { MODULE_HEIGHT, SET_PLANS, loadModuleParts, locateStep, type BuildPart, type ModulePlan } from '@/lib/setBuild';
 
 /** how far in front of the workbench the assembly stands */
 const BENCH_OFFSET = 1.9;
 /** modules already finished line up beside the one being worked */
 const MODULE_SPACING = 2.4;
 const GHOST_COLOR = '#e8c141';
+/** G-14a · Richard's help brick: red and solid, flashing where the next piece goes */
+const HELP_COLOR = '#ff2a1a';
 
-function ModuleView({ asset, upto, ghost }: { asset: string; upto: number; ghost: boolean }) {
+/** one module of a set: its first `upto` parts solid, and, if asked for, the next one's plan — or (G-14a, `help`)
+ *  Richard's red brick flashing there (JailModel.tsx) */
+export function ModuleView({ module, upto, ghost, help = false }: { module: ModulePlan; upto: number; ghost: boolean; help?: boolean }) {
   const [parts, setParts] = useState<BuildPart[] | null>(null);
   const wire = useRef<THREE.Group>(null);
 
   useEffect(() => {
     let alive = true;
-    loadModuleParts(asset).then((p) => { if (alive) setParts(p); });
+    loadModuleParts(module.asset, module).then((p) => { if (alive) setParts(p); });
     return () => { alive = false; };
-  }, [asset]);
+  }, [module]);
 
   // the solid, already-set pieces
   const solid = useMemo(() => {
@@ -48,11 +52,12 @@ function ModuleView({ asset, upto, ghost }: { asset: string; upto: number; ghost
     g.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;
+      const color = help ? HELP_COLOR : GHOST_COLOR;
       mesh.material = new THREE.MeshStandardMaterial({
-        color: GHOST_COLOR,
-        emissive: GHOST_COLOR,
+        color,
+        emissive: color,
         emissiveIntensity: 0.55,
-        wireframe: true,
+        wireframe: !help,
         transparent: true,
         opacity: 0.5,
         depthWrite: false,
@@ -60,14 +65,18 @@ function ModuleView({ asset, upto, ghost }: { asset: string; upto: number; ghost
       mesh.castShadow = false;
     });
     return g;
-  }, [parts, upto, ghost]);
+  }, [parts, upto, ghost, help]);
 
-  // a slow pulse on the plan, so the eye finds the next piece straight away
+  // a slow pulse on the plan, so the eye finds the next piece straight away — the help brick flashes, at its own size
   useFrame(({ clock }) => {
     const w = wire.current;
     if (!w) return;
     const t = clock.getElapsedTime();
-    w.scale.setScalar(1 + Math.sin(t * 3) * 0.012);
+    if (!help) w.scale.setScalar(1 + Math.sin(t * 3) * 0.012);
+    else if (next) {
+      const opacity = 0.45 + 0.4 * Math.sin(t * 6);
+      next.traverse((o) => { if ((o as THREE.Mesh).isMesh) ((o as THREE.Mesh).material as THREE.Material).opacity = opacity; });
+    }
   });
 
   if (!parts) return null;
@@ -106,9 +115,9 @@ export default function WorkshopBench() {
         // finished modules stand off to the side, oldest furthest out
         const x = done ? -(at.module - i) * MODULE_SPACING : 0;
         return (
-          <group key={m.asset} position={[x, 0, 0]} scale={done ? 0.75 : 1}>
+          <group key={i} position={[x, 0, 0]} scale={done ? 0.75 : 1}>
             <ModuleView
-              asset={m.asset}
+              module={m}
               upto={done ? m.steps.length : at.step}
               ghost={!done}
             />

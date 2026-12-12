@@ -13,6 +13,7 @@ import { hasAnimatedRig } from '@/lib/propRig';
 import ConstructionSiteModel, { SurveyorStakes } from './ConstructionSite';
 import LabFlame from './LabFlame';
 import PropModel from './PropModel';
+import JailModel from './JailModel';
 import { isBuilt } from '@/game/types';
 import type { Buildable, PlacedBuilding } from '@/game/types';
 import { SCOPED_DESTINATIONS, type WorldDestination } from '@/game/data/worlds';
@@ -469,6 +470,9 @@ function BuildingMesh({ b, originOffset = ZERO_OFFSET }: { b: PlacedBuilding; or
   // G-12b · and any other piece that pushes (Buildable.pushable): Challenge III's cannon
   if (def.pushable || b.type === 'bladecart' || b.type === 'oc6032b3') {
     return <CartMesh b={b} def={def} yaw={yaw} originOffset={originOffset} />;
+  }
+  if (b.type === 'c5_jail') {
+    return <group position={[px, y, pz]} rotation-y={yaw} scale={scale}><JailModel world={b.world ?? null} /></group>;
   }
   if (b.type === 'market_stall') {
     return <group position={[px, y, pz]} rotation-y={yaw} scale={scale}><MarketStall /></group>;

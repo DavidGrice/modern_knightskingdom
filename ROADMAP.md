@@ -206,7 +206,7 @@ Every item below is either genuinely unbuilt (`STILL_OPEN`), partly built (`PART
 | OPEN-039 | PARTIALLY_DONE | L | 5 of 8 travel destinations still lack a settlement chain | River Landing, Tourney Grounds, Rival Castle, Sister Keep, King's Approach have no SETTLEMENT_FOUNDING entry; the 3x-proven pattern is reusable but unextended. |
 | OPEN-042 | PARTIALLY_DONE | M | Empire decision 4 (homestead stays uniquely free-build) never enforced | placeBuilding() has no world-type gate; settlements currently allow identical freeform building to the homestead, contradicting the original design intent (never explicitly reversed either). |
 | OPEN-045 | STILL_OPEN | S | Calling / trade-off perk synergy tie-in doesn't exist | No perk is restricted/boosted by classId; would need new synergy logic (e.g. a calling making a matching perk cheaper/stronger). |
-| OPEN-047 | NEEDS_DECISION | M | Wave-8 catalog pieces' workshop-gating UX never revisited | Product decision on whether long-form workshop-gating (5 pieces behind assembling real LEGO sets) is acceptable, or needs an earlier unlock path/starter kit. |
+| OPEN-047 | NEEDS_DECISION | M | Wave-8 catalog pieces' workshop-gating UX never revisited | Product decision on whether long-form workshop-gating (5 pieces behind assembling real LEGO sets) is acceptable, or needs an earlier unlock path/starter kit. Wave 76.4 (G-14a, OD-10) gave it a starter set, Richard's Jail, built with him at Challenge Ground V and listed first in the workshop; what the five pieces ask is unchanged. |
 | OPEN-049 | PARTIALLY_DONE | L | Ordinary (non-defender) villagers still lack real weapon-loadout access | Investigated and explicitly scoped out twice (job==='defender' gate spans 4 subsystems: store, rendering, AI scoring, leveling); only a gear-derived HP bonus shipped instead. |
 | OPEN-053 | CLOSED | S | ShopPanel omits Wanderer's 'Fair Dealer' +2% haggle in its price display | Closed by CLN-23 (#268): ShopPanel prices through `game/data/pricing.ts`'s `buyQuote`/`sellQuote`, whose haggle includes the Wanderer term (`pricing.ts:38`). Re-verified 2026-10-31. |
 | OPEN-056 | PARTIALLY_DONE | L | ~37+ buildables still lack hand-authored SKU cost bills | Only 9 of ~46 buildables (incl. not gate/door/cannon/warcart/bladecart) have real pieces-bills; rest stay on the family-total cost fallback. |
@@ -230,7 +230,7 @@ Every item below is either genuinely unbuilt (`STILL_OPEN`), partly built (`PART
 | OPEN-013 | STILL_OPEN | M | Dragon-specific villager fear animation clip | Premise corrected 2026-10-31: there is no "~15-clip ceiling" — the sibling extraction has 92 clips and the remake imports 15. None is dragon-specific, but startle, fall and stand-up clips exist (e.g. `anim_c_surprisestartle`), so a fear reaction can reuse one once the bank is imported (FEATURE_PLAN.md's asset-bank item). Wave 66 (#304, G-01) imported all 92: `anim_c_surprisestartle` (28 frames) is on disk and arguably covers it, but nothing plays it yet, so this stays open until a fear reaction is wired. |
 | OPEN-038 | PARTIALLY_DONE | M | Dungeon-entrance candidate at Siege Camp/Frozen Pass never pursued | Resident content (NPCs, guilds, quests) fully shipped at all 3 vision-table sites; the 'second dungeon entrance' half was never revisited — Sealed Crypt remains the sole procedural dungeon. |
 | OPEN-040 | PARTIALLY_DONE | S | Interior NPC residents offer quests but no trade/dance interaction | The 4 interior residents (Wave 45) give quests+dialogue only; the original design's trade and dance sub-asks never shipped for them. |
-| OPEN-041 | PARTIALLY_DONE | M | Challenge maps still have no residents, NPC quests, or real unlock gate | Minigame mechanics shipped for all 6 grounds (wave 76.1, #316, G-12a: now their 'Trials'). Wave 76.1 gave Challenge I its voiced campaign with the court standing at the ground while it runs, and a real unlock gate (each ground `requires` the one before it, with a grandfather rule); wave 76.2 (G-12b) Challenges II-III, wave 76.3 (G-13) Challenge IV — crewed engines at the ground, Cedric's tower brought down, a marching column; Challenges V-VI's scripts are G-14a, G-14b. |
+| OPEN-041 | PARTIALLY_DONE | M | Challenge maps still have no residents, NPC quests, or real unlock gate | Minigame mechanics shipped for all 6 grounds (wave 76.1, #316, G-12a: now their 'Trials'). Wave 76.1 gave Challenge I its voiced campaign with the court standing at the ground while it runs, and a real unlock gate (each ground `requires` the one before it, with a grandfather rule); wave 76.2 (G-12b) Challenges II-III, wave 76.3 (G-13) Challenge IV — crewed engines at the ground, Cedric's tower brought down, a marching column; wave 76.4 (G-14a) Challenge V — Richard's jail built there piece by piece; Challenge VI's script is G-14b. |
 | OPEN-044 | STILL_OPEN | M | Calling-exclusive dialogue/quest hooks don't exist | Every classId reference is a mechanical stat hook; zero dialogue branches or quest gates are keyed on calling. |
 | OPEN-055 | PARTIALLY_DONE | S | 5 windows_doors decor molds left as static (only Portcullis + Shutters promoted) | Decide/implement whether the remaining 5 small window/door molds get open/close+LOS-block behavior or are explicitly documented as intentional decoration. |
 | OPEN-059 | PARTIALLY_DONE | M | Drawbridge/jail-cell/springboard buildables have no animated rig | All 3 are now real buildables but render static — no part_roles.json rig entry or ANIMATED_ROLES entry exists for them yet. |
@@ -13983,3 +13983,244 @@ hides his own group only, and `RiggedFigure` updates its animator every frame un
 cull applies, which it does not to figures hidden at the world's origin by the home spawn: three animator updates a
 frame everywhere, for what one ground shows. To do, if wanted: draw the soldiers and the tower only at a ground whose
 script has them, keeping the tower's clearing on leaving in the frame that stays mounted.
+
+## Bugfix: Challenge V untold — its 48 lines unused, Richard's jail nothing but a figure in the bake, and the workshop's starter set missing — FOUND 2026-10-31 (FEATURE_PLAN.md's G-14a: the idea "Richard's Six Challenges: the original voiced campaign"; OPEN-041, OPEN-047; OD-03, OD-10), FIXED 2026-12-11
+
+**The fault.** After wave 76.3 Challenge Ground V still ran only its minigame (the Gather Race); the original's
+Challenge V — Richard's jail, built with the player brick by brick while Cedric jeers — was in the manifest since wave
+66, 48 lines with their transcripts, and never played, and the original's four loose bricks for it (`c5_2x4`,
+`c5_window`, `c5_door`, `c5_roof`) were copied and drawn by nothing. The workshop's set plans (`lib/setBuild.ts`) could
+not hold it: every module is scaled to 2 m tall and centred, and finished ones stand beside the one in hand, so bricks
+of different heights come out alike and never stack; and a module's parts were one set of objects for every asker.
+Measured on `main` (production build of base-14, `lGCCOkaIxRKRSVs92hdYb`, port 3101; `w764_live.mjs`, record
+`w764_live_main.txt`): travelled to V — no objective, no line, none of the ground's pieces; Challenge Ground VI open at
+once; the home workshop's list starting at the Small Catapult; "🏆 Trials" started the Gather Race
+(`w764_trial_main.txt`).
+
+*The ground* (`w764_explore.mjs`, record `w764_explore5_main.txt`, heights `w764_explore5.json`; positions (x, z) from
+the origin (-1600, -4200)). The player arrives at (0, -130) on a flat meadow at y 0, facing the castle; the castle and
+its road are on a board 20 m up, from x 50 east. Everything else hangs at the board's height with nothing under it: the
+trees, Richard's and Cedric's statues (about (-100, -77) and (-120, -67)), and, 35 to 90 m west of the arrival, the
+jail — **twice**. The layout's instances 98-121 are the finished one; **122-131, which the plan did not know, are the
+same jail as the challenge began it**: its dark foot and the walls at either side, the back and the front open. So the
+player on main, and still, sees both if he turns right and back from the arrival: in the sky, as giant as the grounds'
+statues (26 m wide, their feet 20 m up), neither of them able to move or grow. And the loose bricks are the finished jail's own: each of their five
+objects matches one of its parts vertex for vertex, a plain shift away (`setBuild.test.ts`) — so the whole plan, what
+stands before the player's first piece included, is read off the original, not designed.
+
+*The lines' speakers* (the texts carry none; worked out from words, scene, pitch — `w762_pitch.cjs challenge5` — and,
+for the last two, the spectra, `w764_voice.py`, `w764_voice.png`): Richard's all, but Cedric's `c5s04t3b` ("Hah! That's
+not a jail…", 248 Hz), `c5s04t4b` ("Why? Why? Why did I open my big mouth!", 245 Hz) — by their words; pitch does not part
+the two here — and `c5s06t2a` "Oh No!". **Three are unsure.** That last: 162 Hz, the deepest of the challenge's lines (which
+does not point to Cedric by itself: his own two measure 245-248, and Richard's `c5s07t3a` 174), and
+said between Richard's "I'll add a few battlements. Just to finish it off!" and his "You did very well." — nothing goes
+wrong in the original's texts, sounds or finished jail, so it reads as Cedric seeing the jail done. And two of Richard's,
+`c5s02t5b` "Well done!" (334 Hz) and `c5s07t1a` "You did very well." (306 Hz), in or above the Queen's 263-311 Hz: his by
+their place and their words, and she is not at the ground (waves 76.2-76.3 flagged such lines the same way). The three empty
+transcripts: `c5s02t5a` and `c5s03t8b` are, byte for byte, the 4.3 s chime Challenges II-IV play as a step is won;
+`c5s06t2b` (2.4 s) is its own: three short notes and a long one sliding down — a comic "wah-wah-wah-waah" after "Oh
+No!", no words, no crash.
+
+**The fix.** *The plan* (`game/data/jailSet.ts`, the tenth of `SET_PLANS`, `richards-jail`): three 2×4 bricks, the barred
+window, the door's frame and its door, two roof plates — 8 pieces in 7 modules, in the order Richard asks for them — at
+one scale (0.4 m a stud, the castle pieces' k = 0.05, so the jail is 4 × 4.3 × 2.4 m, beside the Jail Cell's 3.2 × 6.4 ×
+3.6) and each at its place (`ModulePlan.stud`, `.at`); Richard's walls `before` it and his battlements `after` it come
+from the original's own model of the ground (`c5_ground`, `models/challenge 5`, one new `objrig` entry in the asset
+manifest: 841 KB, some 1.9 MB with the 23 textures its MTL names, fetched only when a jail is drawn). `loadModuleParts` fetches a module once, as before, but hands each
+asker parts of its own. The nine sets' plans, scale and layout are unchanged. *Where it is built*: at the ground, on the
+meadow 26 m ahead of the arrival — Richard's "good spot" — life-size, beside his workbench: two fixtures of the
+challenge's own (`c5_jail`, `c5_bench`; wave 76.3's `Buildable.fixture`). The lead's default was the bench with the jail
+rising on it; the jail rises on its own spot by the bench instead, because at the bench's 2 m its door would not let
+Cedric in, and standing before it the player looks through the doorway at the back wall he is building. The baked pair
+stays as it was. *How*: E held anywhere about the jail (9.5 m from a point before it) lays the next piece (the home bench's prompt and its 0.55 s: "Set
+the next piece — Richard's Jail (2/8)"), free, where a red brick flashes — the original's "help brick", which Richard's
+lines speak of. While the challenge waits on anything else, E there is named "Richard's workbench" and does nothing, so
+it is not the ground's instant "Return Home"; and while it waits on a piece, E is the piece's even with Tam beside the
+player — but a piece of the player's own that he faces and can work there (a site, a cart, an engine) comes first, for
+the bench answers from 9.5 m about. *The progress* is the challenge's own cursor: how many `{ set }` triggers are passed is how many pieces are laid
+(`campaignJail`), so a save made half way loads half built and the home bench's set (`st.workshop`) is never read or
+written. *Done*: `builtSets` gains the jail, the home workshop lists it first, as built ("the starter set"); before that
+it is listed as built with Richard at Challenge Ground V, and `startSet` refuses it. *A jail*: `Buildable.jail`, on the
+Jail Cell, the Jail Tower and Richard's Jail, read by `isJail` (for G-18a). *Cedric* turns up by the jail as the window
+goes in (`CampaignCedric.tsx`, the figure his camp draws) and acts each of his lines; Richard's battlements go up one by
+one as he says so; then "Oh No!" and the falling notes are Cedric's. *His two lines of scene 4* were the manifest's
+G-14b's; they are said here, heckle, answer, regret, as in the original (the lead's decision; for the owner).
+
+*The lines*: 26 said, 22 cut (`CUT_LINES`, each with its reason) — the hammer button (c5s01t3a), the Brick Bucket and its
+buttons (c5s02t1b, which also asks for a first drag "in front of the doorway", c5s04t1b, t2a, t2b, c5s05t1a),
+click-and-drag and the white outline (c5s02t2a, c5s05t2a), the Control key (c5s02t4a, c5s03t8a), copying a brick
+(c5s03t1b, t2a, t3a "That's it!" and t5a "Well done!", which answer the copy button, t4a, t6a, t7a), the Shift key
+(c5s05t2b, t2c), locked bricks and the pointer (c5s07t1b, t1c), the broom (c5s07t2c). Kept though half lesson: c5s01t2a
+("Let's go into the Workshop": his workbench), c5s02t1c, t3c and c5s03t1a (the flashing brick: the remake flashes one),
+c5s05t1b ("the things we need for the flat roof here"), c5s07t2a (a recap; "the Brick bucket" is its one old word) and
+c5s07t3a (what Challenge VI will do).
+
+*The lock*: Challenge V scripted, Challenge Ground VI opens when it is done (the grandfather rule unchanged). **For the
+owner**: a save from before this wave that has been to V (which then opened VI) but never to VI finds VI locked again
+until Challenge V is done, as waves 76.2-76.3 did for III-V.
+
+**Verified.** Goldens first, written and run on the unchanged base (`src/lib/setBuild.test.ts`,
+`src/game/campaign5.test.ts`; record `w764_golden_on_base.txt`: 12 passed): the nine plans (names, modules, step counts, a
+digest of every part in its order), `loadModuleParts`' normalisation and its one fetch, the home bench's prompts, a set
+built and paid for there, the Trial at V, the owners of Cedric's two lines, the travel lock. Changed on purpose, each
+marked in place: the tenth set; a module's parts distinct objects on every call; a one-material mesh (the next entry);
+the two lines' owner; VI opening on Challenge V done. Earlier waves' tests changed on purpose: `campaign.test.ts` (VI's
+lock and its reason; "a ground with no challenge" is VI), `campaign23.test.ts` and `campaign4.test.ts` (cut lines of V
+allowed; VI's lock; IV's own fixtures), `assetManifest.test.ts` (the two lines' owner), `campaign.novoice.test.ts` (V's
+trigger). 28 new tests; 27 take-outs (`w764_takeout.py`, record `w764_takeout.txt`) after a baseline run with every part
+in place, all failing, the digest of the diff and the new files the same after. `tsc --noEmit` clean; the suite 123
+files, 1212 tests. Live on the change (build `VVEqSv4g6p6MMMwCWgZ1J`, port 3102; `--headless=new --use-angle=d3d11
+--mute-audio`, the virtual pointer lock; `w764_live.mjs`, records `w764_live_change.txt`, `w764_trial_change.txt`). Set
+through the store: Challenges I-IV done, a home workbench with the Small Catapult two pieces in, the travel to V (and,
+after, a try of VI and the way home from there). With the player's controls: W held and the arrow keys to walk to the
+workbench (18 m, 5 s), E held for each of the 8 pieces; 26 lines in the original's order, the 23 with words each
+subtitled; "Challenge V complete! Richard's Jail joins your workshop's built sets. Challenge Ground VI is open to you.";
+the home bench's Small Catapult still 2/7 and the stone and planks the same; then walked to the home bench, the
+Catapult finished with E and the workshop opened with E: "Richard's Jail · the starter set … Built ✓" first in its list;
+Trials at V started the Gather Race; 0 page errors. d3d11 screenshots `w764_live_change_*.png` (part-built, Cedric by it,
+finished, the workshop's list).
+
+*The evidence pass* (a second hand; everything run again). `tsc --noEmit` clean, the suite 1212 of 1212 — and 1199 with
+13 skipped in a copy with no `public/assets`, as a fresh checkout has — and a build of its own, `UjizDw38gc8CIZsSwNjOQ`, on
+port 3102 beside main's `lGCCOkaIxRKRSVs92hdYb` on 3101 (headless d3d11, muted, virtual pointer lock). The 27 take-outs
+again (`w764_ev_takeout_rerun.txt`), and 18 more of parts they leave out (`w764_ev_mutate.py`, record `w764_ev_mutate.txt`,
+its 142 tests run first in place: each fixture's and jail's mark, the script's set, bench, engines and Cedric, the shown,
+crowned and heckled steps, Richard's stand, the door's order, a standing wall, one piece to a press): all 45 fail a test,
+the digest of the diff and new files the same before and after. *Live, side by side* (`w764_live.mjs` on both, records
+`w764_ev_live_main.txt`, `w764_ev_live_change.txt`): **main** — no objective, 0 voice lines, none of the ground's pieces,
+VI open at once, the workshop's list starting at the Small Catapult; **the change** — 26 lines in the original's order, 23
+subtitled, 8 of 8 pieces laid with E held, done at 141 s with the notice above, the home bench's Catapult 2/7 and 52
+stone and 60 planks before and after (as on main), Richard's Jail first in the list as built. The Gather Race from the
+Trials button the same on both (6 in 75 s). *What that run did through the store, done the player's way*
+(`w764_ev_paths.mjs`, `w764_ev_paths_main.txt`, `w764_ev_paths_change.txt`): walked to the signpost, the Travel Map opened
+with E and the pins clicked — after a visit to V and home, VI reads "Travel" on main and "Opens once you finish
+Richard's Challenge V at Challenge Ground V." on the change, and "Travel" once it is done; the land claimed and the
+race started from their buttons with the jail 4/8: E held 1.5 s at the bench then lays nothing and leaves the player
+where he is, and when the race's time is up the piece is offered again; home with it 4/8, Save & Return to Menu, **the page
+reloaded**, Continue Journey, back by the map: still 4/8, the home bench still 2/7, and finished from there; a tap of E
+(0.15 s) lays nothing. That whole run with the 26 voice files refused by the network: the script went on without them, no
+page error. Set through the store there: Challenges I-IV done and the home bench with its Catapult. *Not measured*: the
+claim, above, that 'Oh No!' is Cedric's (a reading, not a measurement); Tam beside the player (unit tests only); the new
+asset copied by a real run of `prepare-assets` (read in the script only); a jail anywhere but at V. **Seen**: the jail
+stops nobody — the player walks through it, as through every piece at a destination ("a placed piece at a destination stops nobody", below).
+
+*The review* found one fault, fixed: `findTarget.ts` answered Richard's workbench, idle or waiting, to anyone within reach (8 m then)
+of it before it looked at the ground's placed pieces, so until the challenge was done a site of the player's there could
+not be hammered, nor his cannon fired or his cart pushed. The pieces are now looked at first: one he faces and can work
+goes before the waiting bench, any before the idle one, which stands in for "Return Home" alone. A test in
+`campaign5.test.ts` (both states; a cannon without its stone gives way to the jail; turned away, the bench again), run
+with the fix in place and then failing with each of its three parts taken out (`w764_fix_takeout.py`, record
+`w764_fix_takeout.txt`); `tsc` clean, the suite 1213 of 1213. Live on build `Eo4hk8hnRIefxcLEBPhhI`, port 3102
+(`w764_fix_piece.mjs`, record `w764_fix_piece.txt`), with Richard speaking and with the first piece waited on: walked to a
+wall site 4.6 m before the jail, raised it from 20% with the attack button held, fired a cannon there with E (a stone
+each), then turned from it and laid the jail's first piece with E; 0 page errors. Set through the store there: Challenges
+I-IV, the travel, the wall and the cannon. The runs above are on the builds they name, before this fix.
+
+*Own check* (the lead's). `tsc --noEmit` clean, the suite 123 files, 1213 of 1213, the import graph's 11 cycles those of
+main. A play-through of its own by another road (`w764_own_live.mjs`): Tam recruited, the walk steered by real mouse
+movement, the arrow keys for big turns, round the far side and the back of the jail to the bench. Its first two runs, on
+build `Eo4hk8hnRIefxcLEBPhhI` (`w764_own_live_first.txt`, `w764_own_live_change.txt`): one with Tam 1.75 m off, ended by the
+probe's own miscount with 7 of 8 pieces laid (gone home and come back to, the jail was offered at 7/8); one complete, Tam
+3.8 m off and out of his greeting. The home workshop's list before Challenge V (`w764_own_panel.mjs`, `w764_own_panel.txt`):
+Richard's Jail first, "Built with Richard the Strong, at Challenge Ground V", a click on it laying nothing; the Small
+Catapult laid as ever. `prepare-assets --manifest-only` run for real, into a scratch folder, with this branch's manifest:
+the 33 files it writes for `objrig` — `c5_ground` and the 23 textures it names among them — are byte for byte those on this
+machine. And, `findTarget.ts`'s order having moved, main's run beside the change's over 400,000 random states — home and
+every destination, every beat of each challenge, Tam near or not, pieces about, a Trial on (`w764_own_diff.txt`): the same
+answer everywhere but at Challenge Ground V, where each difference is one this wave means.
+
+*Adversarial check* (two read-only reviewers, one on the code and one on these docs and the PR's message). Two faults, fixed
+with tests and taken out alone after a baseline run (`w764_own_takeout.txt`, 4 of 4 failing): with Tam beside him a player
+facing a piece of his own by the waiting bench was offered neither — the bench gave way to the piece, and Tam came before it;
+the order is now his piece, the bench, Tam — and the bench's reach (8 m from a point before the jail) ended 1.2 m behind its
+back wall, where the first pieces go: told to lay a brick in the back wall and gone round behind it, the player was offered
+"Return Home", at once. It is 9.5 m now, about the jail's own line, and covers 3.4 m all round its back. The rest were words:
+runs told as one that were two, figures from before a later fix, a title; corrected here and in the PR.
+
+*On the code as it ships* (build `HniiZlrre7nSSkknWAFll`, port 3102; headless d3d11, muted, virtual pointer lock; records
+`w764_final_*`): Challenge V played through with W, the mouse, the arrow keys and E (`w764_final_live.txt`): Tam 2.55 to 2.9 m off at
+each of the 8 pieces, the first brick laid from 3.1 m behind the back wall, the 26 lines in the original's order, the 23
+with words each subtitled, done at 161 s with its notice, the jail in `builtSets`; home by E, and back again the finished
+jail, no Cedric, no objective. Again without Tam (`w764_final_main_run.txt`): the home bench's Small Catapult at 2/7, 52
+stone and 60 planks, before and after, then finished with E, and Richard's Jail first in the workshop's list as built. By
+the signpost's map, the claim's and the Trial's own buttons, Save & Return, the page reloaded and Continue, all 26 voice
+files refused (`w764_final_paths.txt`): VI locked until V was done, then open; the jail left at 4/8 resumed at 4/8; under
+the Gather Race E at the bench lays nothing and leaves the player there. A wall site raised and a cannon fired by the bench
+while Richard spoke and while it waited (`w764_final_fix_piece.txt`), and with Tam 2.35 m off (`w764_final_tam_piece.txt`;
+before that fix, on `Eo4hk8hnRIefxcLEBPhhI`, the attack button held 12 s raised nothing and E was "Talk to Tam" at both:
+`w764_own_tam_piece_before.txt`). The nine home sets at their last piece but one: 679 laid, 0 undrawn (222 on main), each
+in the same box and at the same bill as on main (`w764_final_sets_cmp.txt`). The Gather Race from its button
+(`w764_final_trial.txt`). 0 page errors in each. Set through the store: Challenges I-IV done in all; Tam; the travel to V,
+and back to it, but in `w764_final_paths.txt`; the home benches and their sets; the wall and the cannon; the claim in
+`w764_final_trial.txt`.
+
+*Covered by the live runs alone*: no unit test mounts `JailModel.tsx`, `CampaignCedric.tsx`, `WorkshopBench.tsx`'s
+`ModuleView`, `Buildings.tsx`'s `c5_jail` branch or `WorkshopPanel.tsx`'s list, so a change that stopped the jail, its red
+brick, its battlements or Cedric from being drawn would pass CI.
+
+## Bugfix: a third of the workshop sets' pieces were laid unseen on the home bench — FOUND 2026-12-11 (wave 76.4; seen live, Richard's jail without its door), FIXED 2026-12-11
+
+**The fault.** `lib/setBuild.ts` gave every mesh of a set's module a list of materials, one long when the OBJ gave it one.
+three.js draws a mesh with a list by its geometry's groups, and OBJLoader makes groups only for a part of two materials
+or more — so every part of one material was drawn by nothing: its gold plan showed (that has a material of its own), and
+laid, it vanished. Counted over the OBJs: 226 of the nine sets' 688 parts (King Leo's Castle 69, Bull's Attack 51, Royal
+Joust 35, Axe Cart 23, Catapult Crusher 23, Guarded Treasury 12, Fire Attack 8, Defence Archer 4, Small Catapult 1).
+Measured on `main` (`w764_bench.mjs`, record `w764_bench_main.txt`, build `lGCCOkaIxRKRSVs92hdYb`): the Fire Attack at 10
+of 11 pieces — 8 of its 10 laid parts with a list and no groups, the screenshot (`w764_bench_main_4807.png`) a cart without
+wheels, spears or flames; the Small Catapult at 6 of 7, 1.
+
+**The fix.** A mesh of one material keeps one; a mesh of several keeps its list (found because the jail's barred door, one
+material, did not show; fixed at the root, so the nine sets gain theirs too — no plan, scale, order or price changed).
+
+**Verified.** The golden of `setBuild.test.ts` changed on purpose ("on the base: toBeInstanceOf(Array)"), with a part of
+two materials beside it; taken out, it fails. Live on the change (`w764_bench_change.txt`): 0 of 10 and 0 of 6 so, the Fire
+Attack with its wheels, spears and flames (`w764_bench_change_4807.png`). *The evidence pass*: those two again, the same
+(8 of 10 and 1 of 6 on main, 0 and 0 on the change; `w764_ev_bench_*`); and all nine sets taken to their last piece but one
+on both builds (`w764_ev_sets.mjs`, compared by `w764_ev_sets_cmp.cjs`, record `w764_ev_sets_cmp.txt`): of 679 laid parts
+222 undrawn on main (1, 3, 22, 8, 23, 12, 34, 50 and 69), 0 on the change; every part in the plan's order with the same box in
+the world (greatest difference 0 m), and each set's bill and finish the same. Builds and ports as above; 0 page errors.
+Set through the store: the benches and their pieces. Not measured: what the extra drawn parts cost a frame.
+
+## Seen, not fixed: the home workbench offers the workshop only to a look above it, and once a set is laid out the list — with "Clear bench" — cannot be opened — logged 2026-12-11 (wave 76.4; by a test and the code)
+
+A home workbench is two things in `findTarget.ts`'s home sweep: the crafting station, aimed at its body, and the workshop,
+aimed 2.6 m up — so a player looking at the bench gets "Use Workbench", and "Open the workshop" (or "Set the next piece")
+only looking over its top (`campaign5.test.ts`'s golden pins it). And with a set on the bench the same target is "Set the
+next piece": nothing else opens the workshop's panel, so its "On the bench" section, its progress and its "Clear bench"
+button are never seen, and a set laid out by mistake must be finished. Wave 76.4's starter set is listed in that panel.
+To do, if wanted: a "Workshop" entry in the workbench's own station menu, which opens the list whatever is on the bench.
+
+## Seen, not fixed: with Tam beside the player every E is "Talk to Tam" — logged 2026-12-11 (wave 76.4; by the code and a test)
+
+`findTarget.ts` answers Tam before anything of the scene while he is within 3.4 m, and he follows at 2 m, so a player he
+stands by cannot chop, build, open a gate, man an engine or work Challenge I's gates until he walks clear. Wave 76.2 put
+letting go of a cart before him and wave 76.4 Richard's workbench, each for its own challenge's sake. To do, if wanted:
+offer Tam last, when nothing else is in reach, or only to a player who faces him.
+
+## Seen, not fixed: a placed piece at a destination stops nobody — logged 2026-12-11 (wave 76.4's evidence pass; measured)
+
+`playerPhysics/collide.ts` pushes the player out of placed pieces only at home: its destination branch has the walkable
+ground and the Sealed Crypt's walls and no more, though its header says "at a destination its walkable ground and placed
+pieces". Measured at Challenge Ground V (`w764_ev_solid.mjs`, record `w764_ev_solid.txt`, build `UjizDw38gc8CIZsSwNjOQ`): W held at
+Richard's Jail from its front, its back and its side, with only its walls up and finished, walks straight through (some
+3.5 m/s, y 0 throughout); a Jail Cell and a Jail Tower in its place, the same. `collide.ts` is as on main, so the engines of
+Challenge IV, the wall of Challenge II and what a player builds on a claimed plot are walked through too. To do, if wanted: the home's
+loop over placed pieces run at a destination too, over the pieces of that world — with care for a claimed plot the player
+stands inside, and for carts. Before the strongholds at the latest: their sections are to be solid (OD-01, G-15b).
+
+## Seen, not fixed: a challenge stands its fixtures at their spots whatever is there — logged 2026-12-11 (wave 76.4's review; by the code)
+
+`campaignEnginesToStand` (`game/campaign.ts`, drawn on by `CampaignSiege.tsx`) puts a challenge's fixtures at the script's
+own spots without asking what stands on them. At Challenge Ground V that is open meadow 26 m from the arrival, where a
+player may have claimed his plot and built under an earlier wave: the jail then goes up through his own piece. The
+challenge can still be finished (the bench answers by distance). To do, if wanted: the first clear spot near the script's.
+
+## Seen, not fixed: E already down as a challenge completes is "Return Home" at once — logged 2026-12-11 (wave 76.4; by scratch tests, not seen live)
+
+`holdToAct.ts` keeps a *completed* hold from firing an instant act, but a press that did nothing leaves no such mark. By
+Richard's workbench E is named and inert while he speaks; pressed during his last line and still down as it ends, the
+challenge completes, the bench's name gives way to the ground's "Return Home", and the same frame sends the player home.
+The challenge is done and saved by then, so nothing is lost but the look at the finished jail. The same rule sends home a
+player who presses E on a held prompt and walks out of its reach before it is done, E still down: from 6 m or more off the
+bench's middle, at a run, under half a second later — as at a gate or a site at any destination, on main too. Wave 76.5
+starts a ceremony as its challenge completes, so it is to be fixed there: "Return Home" should answer only a press made on it.

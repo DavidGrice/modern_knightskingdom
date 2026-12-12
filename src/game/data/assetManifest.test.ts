@@ -55,9 +55,7 @@ describe('the asset manifest', () => {
     for (const v of voices) {
       const challenge = v.src.match(/challenges\/sounds\/challenge(\d)\//)![1];
       expect(v.id.startsWith(`c${challenge}s`), v.id).toBe(true);
-      const owner = BARKS.includes(v.id) ? 'G-09'
-        : v.id === 'c5s04t3b' || v.id === 'c5s04t4b' ? 'G-14b' // challenge 5's closing lines, which Challenge VI plays (G-14b)
-        : CAMPAIGN[challenge];
+      const owner = BARKS.includes(v.id) ? 'G-09' : CAMPAIGN[challenge];
       expect([v.owner, v.use], v.id).toEqual([owner, owner === 'G-09' ? 'bark' : 'campaign']);
     }
     expect(voices.filter((v) => v.use === 'bark').map((v) => v.id)).toEqual(BARKS);

@@ -84,6 +84,8 @@ export interface Buildable {
   /** G-13 · stood at its ground by Richard's challenge there (data/campaign.ts's CampaignScript.engines), never
    *  built: no Build Bar offers it and no placement lays one, and its shots cost no stone (siege.ts's fireCannon) */
   fixture?: boolean;
+  /** G-14a · a jail: somewhere a prisoner can be held (read through catalog.ts's `isJail`) */
+  jail?: boolean;
 }
 
 /** Wave 9 · which tool the aerial build view's left button is holding.

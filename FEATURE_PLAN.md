@@ -276,7 +276,7 @@ Kept current per PR, newest last, so a fresh session never has to reverse-engine
 - **#304 — Wave 66** (G-01): the original bank comes in through a tracked manifest. `src/game/data/assetManifest.json`
   lists all 92 sounds (46 new, named for what they are; each eager or on-demand), the 196 challenge voice lines with
   their transcripts and owners (G-09's five barks `c1s03t1a-c`, `c2s01t2a`, `c2s02t4a`; every other line the
-  campaign's, by challenge — G-12a, G-12b, G-13, G-14a, G-14b, with `c5s04t3b`/`t4b` G-14b's), the 11 lore lines (F-12's
+  campaign's, by challenge — G-12a, G-12b, G-13, G-14a, G-14b, with `c5s04t3b`/`t4b` G-14b's, G-14a's since wave 76.4), the 11 lore lines (F-12's
   `loreTranscripts.generated.json` folded in and deleted), all 92 clips and the four `c5_*` OBJ/MTL bricks for G-14a; the
   gitignored `scripts/prepare-assets.mjs` reads it (backed up as `.bak-w66` until the merge; this machine's worktrees
   share main's `public/assets`, which holds the import already; a fresh checkout runs `npm run prepare-assets`).
@@ -763,6 +763,33 @@ Kept current per PR, newest last, so a fresh session never has to reverse-engine
   (duplicated in the save) or caught in a blueprint: fixed. Logged, not fixed: the tower stops no walker (no
   collision) and its wheels do not turn; the engines stand through the Trial; a fixture's 15 hit points and rubble
   notice; the soldiers and tower mounted in every scene; an E a step short of an engine is "Return Home".
+- **#319 — Wave 76.4** (G-14a): Richard's Challenge V, his jail built — the workshop's first set. A script on the runner:
+  Richard has nowhere to lock Cedric up and "here's a good spot"; at his workbench he shows the finished jail ("Not bad
+  eh!"); the player builds it, E held for each piece where a red brick flashes — three bricks up the back, the barred
+  window, and, Cedric having turned up to jeer that it has no door, the door, two roof plates; Richard's battlements go
+  up, Cedric's "Oh No!", and one challenge is left to a Knighthood. 26 of the 48 lines said, 22 cut for teaching the
+  2000 interface, each with its reason. Cedric's `c5s04t3b`/`t4b` are said here, in the original's order, no longer
+  G-14b's (the lead's decision, for the owner); "Oh No!" given to Cedric by its place, unsure, as are two of Richard's
+  lines in the Queen's pitch range. The ground's bake holds the jail twice, finished and as the challenge began it (layout instances 122-131, not
+  known to the plan), hanging 20 m up; the player's is the challenge's own, life-size on the meadow by the arrival. The
+  plan (`game/data/jailSet.ts`, the tenth of `SET_PLANS`) is read off the original: the four `c5_*` bricks match its
+  parts vertex for vertex; its walls and battlements come from `models/challenge 5` (one new `objrig` entry, `c5_ground`;
+  on this machine already; like all of `public/assets`, and the script that makes it, it is not in the repository). A module may now have one scale and a place in its set,
+  and `loadModuleParts` hands every asker its own parts; the nine sets' plans are unchanged. One new trigger, `{ set }`:
+  the pieces laid are the challenge's cursor, so saves resume half built and the home bench's set is never touched. Done,
+  the jail is in `builtSets`, first in the home workshop's list; it is marked a jail as the Jail Cell and the Jail Tower
+  are (`isJail`, for G-18a), and stands at Ground V alone until Challenge VI has the player place one. VI opens on Challenge V
+  done (an earlier save that visited V but not VI finds VI locked again until then: for the owner). Found and fixed at the root: every set part of one material — 226 of the nine sets' 688 —
+  was laid unseen on the home bench (measured on main: 222 of 679, each set at its last piece but one). Goldens first on the base (12), five
+  changed on purpose; 29 new tests; 27 take-outs, all failing. The suite 123 files, 1213. Live, on the code as it ships: the
+  challenge played with W, the mouse, the arrow keys and E, Tam at the player's side, 26 lines in order; the half-built home
+  set untouched, the Gather Race still V's Trial. The review found that Richard's workbench kept the player from working a
+  site, a cart or a cannon of his own near it until the challenge was done; the adversarial check, that with Tam beside him
+  he still could not, and that the bench's reach ended just behind the jail's back wall, where E sent him home: all fixed.
+  Logged, not fixed: **a placed piece at a destination stops nobody — the jail is walked
+  through — and G-15b's strongholds need it to**; the home workshop offered only to a look above the bench, and its list
+  shut while a set is laid out; Tam beside the player takes every other E; the challenges' fixtures stood whatever is there;
+  E already down as a challenge completes is "Return Home" at once (for wave 76.5, whose ceremony starts then).
 
 ## Owner decisions
 
@@ -1645,7 +1672,7 @@ Grouped by arc, in wave order within each arc (the table above gives the order t
 
 **What it gives.** Paint and place the jail, hear 'Cedric safely behind bars', and kneel for a Knighthood ceremony with Leo's sword gesture. Part b of G-14.
 
-**Scope.** Challenge VI: paint (dyes.ts), place (placeSetPart keepSlice.ts:201), and the closing lines c5s04t3b/t4b (owned here per the manifest) with a Cedric figure behind bars using CedricCamp.tsx:65-97's rendering. A 'Knight of Leo's Court' deed and a non-rank variant of beginCeremony (progressionSlice.ts:66-84 is rank-keyed) that plays gesturepullsword; rank formulas unchanged. Out of scope: c6_cedric/c6_storm (PNG only).
+**Scope.** Challenge VI: paint (dyes.ts), place (wave 76.4's `c5_jail`, a fixture until then: data/jailSet.ts, JailModel.tsx), and a Cedric figure behind its bars using CedricCamp.tsx:65-97's rendering. (Changed by wave 76.4: c5s04t3b/t4b, once this item's closing lines, are said in Challenge V, where the original says them. What Cedric says behind bars is this item's to pick from lines the game has — G-09's Cedric barks, say — with no words made up.) A 'Knight of Leo's Court' deed and a non-rank variant of beginCeremony (progressionSlice.ts:66-84 is rank-keyed) that plays gesturepullsword; rank formulas unchanged. Out of scope: c6_cedric/c6_storm (the plan's reason, "PNG only", is wrong: both have an OBJ, an MTL and a GLB in the original's models, seen 2026-12-11, so this item may take them up).
 
 **Builds on.** src/game/store/slices/keepSlice.ts:201; src/game/data/dyes.ts; src/components/world/CedricCamp.tsx:65-97; src/game/store/slices/progressionSlice.ts:66-84; src/game/data/achievements.ts
 

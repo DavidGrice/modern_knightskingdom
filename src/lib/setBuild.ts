@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { loadObjOptionalMtl } from './obj/load';
 import plans from '@/game/data/setPlans.generated.json';
+import { JAIL_PLAN, JAIL_SET } from '@/game/data/jailSet';
 
 const OBJ_BASE = '/assets/props/objrig';
 
@@ -25,32 +26,43 @@ export interface BuildPart {
   vol: number;
 }
 
-interface ModulePlan {
+export interface ModulePlan {
   asset: string;
   steps: { name: string; baseY: number; topY: number; cx: number; cz: number; vol: number }[];
+  /** G-14a · drawn at this many metres a stud (8 of the OBJ's units), about its own origin, rather than 2 m tall — a
+   *  set whose modules are the pieces of one model (data/jailSet.ts) — and, in studs, where in the set that origin goes */
+  stud?: number;
+  at?: [number, number, number];
 }
 
-interface SetPlan {
+export interface SetPlan {
   name: string;
   faction: string;
   modules: ModulePlan[];
+  /** G-14a · built at this challenge ground, with Richard, and not on the home bench (keepSlice's startSet) */
+  ground?: string;
+  /** G-14a · what stands there before the first piece, and what goes on after the last: no work of the player's */
+  before?: ModulePlan;
+  after?: ModulePlan;
 }
 
-export const SET_PLANS = (plans as { sets: Record<string, SetPlan> }).sets;
+/** the nine sets the extraction ships a model for (gen-setplans), and G-14a's tenth, Richard's jail */
+export const SET_PLANS: Record<string, SetPlan> = { ...(plans as { sets: Record<string, SetPlan> }).sets, [JAIL_SET]: JAIL_PLAN };
 
 /** the height every module is measured and rendered at (matches gen-setplans) */
 export const MODULE_HEIGHT = 2;
 
-const cache = new Map<string, Promise<BuildPart[] | null>>();
+const cache = new Map<string, Promise<Map<string, THREE.Object3D> | null>>();
 
 /**
- * Load one module and return its parts IN BUILD ORDER.
+ * One module's OBJ, each of its meshes by its name.
  *
  * The normalisation matches `PropModel` exactly — flip upright, scale to a
  * target height, centre on X/Z, ground at y=0 — because the workshop's
- * finished model has to be the same object the world already renders.
+ * finished model has to be the same object the world already renders. (G-14a · a
+ * module with a `stud` scale is flipped and scaled alone: its origin stays.)
  */
-export function loadModuleParts(asset: string): Promise<BuildPart[] | null> {
+function loadMeshes(asset: string, stud?: number): Promise<Map<string, THREE.Object3D> | null> {
   const hit = cache.get(asset);
   if (hit) return hit;
 
@@ -65,17 +77,19 @@ export function loadModuleParts(asset: string): Promise<BuildPart[] | null> {
     holder.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(holder);
     const size = box.getSize(new THREE.Vector3());
-    const s = MODULE_HEIGHT / (size.y || 1);
+    const s = stud ? stud / 8 : MODULE_HEIGHT / (size.y || 1);
     holder.scale.setScalar(s);
     holder.updateMatrixWorld(true);
-    const box2 = new THREE.Box3().setFromObject(holder);
-    const centre = box2.getCenter(new THREE.Vector3());
-    root.position.set(
-      root.position.x - centre.x / s,
-      root.position.y - box2.min.y / s,
-      root.position.z - centre.z / s,
-    );
-    holder.updateMatrixWorld(true);
+    if (!stud) {
+      const box2 = new THREE.Box3().setFromObject(holder);
+      const centre = box2.getCenter(new THREE.Vector3());
+      root.position.set(
+        root.position.x - centre.x / s,
+        root.position.y - box2.min.y / s,
+        root.position.z - centre.z / s,
+      );
+      holder.updateMatrixWorld(true);
+    }
 
     // MTLLoader hands back Phong; the scene's lighting is PBR, the same swap
     // propRig makes for the same reason
@@ -83,8 +97,7 @@ export function loadModuleParts(asset: string): Promise<BuildPart[] | null> {
     root.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;
-      const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-      mesh.material = list.map((m) => {
+      const pbr = (m: THREE.Material) => {
         const src = m as THREE.MeshPhongMaterial;
         return new THREE.MeshStandardMaterial({
           color: src.color ? src.color.clone() : new THREE.Color(0xffffff),
@@ -95,36 +108,51 @@ export function loadModuleParts(asset: string): Promise<BuildPart[] | null> {
           metalness: 0,
           side: THREE.DoubleSide,
         });
-      });
+      };
+      // G-14a · a mesh of one material keeps one: in a list, with no groups in
+      // its geometry to say where each goes, three.js draws none of it (a third
+      // of the nine sets' parts — 226 of 688 — and the jail's door were laid unseen)
+      mesh.material = Array.isArray(mesh.material) ? mesh.material.map(pbr) : pbr(mesh.material);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       if (mesh.name) byName.set(mesh.name, mesh);
     });
 
-    // the plan holds the order; the OBJ holds the geometry
-    const plan = Object.values(SET_PLANS)
-      .flatMap((set) => set.modules)
-      .find((m) => m.asset === asset);
-    if (!plan) return null;
-
-    const parts: BuildPart[] = [];
-    for (const step of plan.steps) {
-      const obj = byName.get(step.name);
-      if (!obj) continue;
-      // lift each part out into world-normalised space so it can be parented
-      // anywhere and still land where the plan says
-      obj.updateWorldMatrix(true, false);
-      const lifted = obj.clone();
-      lifted.applyMatrix4(obj.matrixWorld);
-      lifted.matrixAutoUpdate = false;
-      lifted.updateMatrix();
-      parts.push({ name: step.name, object: lifted, topY: step.topY, baseY: step.baseY, vol: step.vol });
-    }
-    return parts.length ? parts : null;
+    return byName;
   })();
 
   cache.set(asset, job);
   return job;
+}
+
+/**
+ * Load one module and return its parts IN BUILD ORDER — the module the first set with that asset has, unless one is
+ * given (G-14a: what stands around the jail, its `before` and `after`).
+ *
+ * The OBJ is fetched once, but the parts are the caller's own every time (G-14a): a set may hold one module more than
+ * once, and one object cannot stand in two places. They share their geometry and materials.
+ */
+export async function loadModuleParts(
+  asset: string,
+  plan = Object.values(SET_PLANS).flatMap((set) => set.modules).find((m) => m.asset === asset),
+): Promise<BuildPart[] | null> {
+  // the plan holds the order; the OBJ holds the geometry
+  const byName = plan ? await loadMeshes(asset, plan.stud) : null;
+  if (!plan || !byName) return null;
+  const parts: BuildPart[] = [];
+  for (const step of plan.steps) {
+    const obj = byName.get(step.name);
+    if (!obj) continue;
+    // lift each part out into world-normalised space so it can be parented
+    // anywhere and still land where the plan says
+    obj.updateWorldMatrix(true, false);
+    const lifted = obj.clone();
+    lifted.applyMatrix4(obj.matrixWorld);
+    lifted.matrixAutoUpdate = false;
+    lifted.updateMatrix();
+    parts.push({ name: step.name, object: lifted, topY: step.topY, baseY: step.baseY, vol: step.vol });
+  }
+  return parts.length ? parts : null;
 }
 
 /** total steps in a set, across every module */

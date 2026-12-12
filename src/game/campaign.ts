@@ -17,7 +17,8 @@ import type { BarkLine, ChallengeLine } from '@/lib/audioCatalog';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import {
   CAMPAIGN, CAMPAIGN_BEATS, campaignRunning, isBarkLine,
-  type CampaignColumn, type CampaignEngine, type CampaignSite, type CampaignTower, type CampaignTrigger, type GateName,
+  type CampaignColumn, type CampaignEngine, type CampaignSite, type CampaignStand, type CampaignStep, type CampaignTower,
+  type CampaignTrigger, type GateName,
 } from './data/campaign';
 import type { Target } from './interaction/types';
 import { isBuilt, type PlacedBuilding } from './types';
@@ -25,6 +26,7 @@ import { cartState } from './carts';
 import { crewState } from './crew';
 import { towerState } from './campaignSiege';
 import { trialRunning } from './trials';
+import { SET_PLANS, setStepCount } from '@/lib/setBuild';
 import { exposeDebug } from '@/lib/debugHooks';
 
 type Progress = Readonly<Record<string, number>>;
@@ -96,7 +98,9 @@ function met(t: CampaignTrigger, ground: string, st: CampaignSnapshot, deps: Cam
   }
   // G-13 · the challenge's tower lying wrecked at the ground (campaignSiege.ts)
   if ('down' in t) return towerState.ground === ground && towerState.wrecked;
-  return false; // a gate: worked through campaignGateWorked, from the E prompt campaignGateTarget offers
+  // a gate, or a piece of the challenge's set: worked through campaignGateWorked and campaignPieceSet, from the E
+  // prompts campaignGateTarget and campaignBenchTarget offer
+  return false;
 }
 
 /** One frame of the challenge at the ground the player stands on (nothing anywhere else, or once it is done). */
@@ -207,6 +211,77 @@ export function campaignEnginesToStand(destination: string | null, campaign: Pro
   return engines
     .filter((e) => !buildings.some((b) => b.world === destination && b.type === e.type))
     .map((e) => ({ ...e, x: origin.x + e.x, z: origin.z + e.z }));
+}
+
+/** the beats of the ground's challenge done, and its beat where a step that has `flag` has its first line (Infinity:
+ *  none has it) */
+function flagged(ground: string, campaign: Progress, flag: keyof CampaignStep): { at: number; from: number; step: number } {
+  const step = CAMPAIGN[ground].steps.findIndex((s) => s[flag]);
+  const from = CAMPAIGN_BEATS[ground].findIndex((b) => b.step === step && 'line' in b);
+  return { at: campaign[ground] ?? 0, from: step < 0 ? Infinity : from, step };
+}
+
+/** G-14a · the jail as it stands in a world (JailModel.tsx): how many of its set's pieces are laid — as many as the
+ *  `set` triggers its challenge has passed — and whether Richard's red brick shows where the next goes (from the start of
+ *  the building, until the last is laid); all of it, battlements and all, while he shows what it will look like; his
+ *  battlements going up as he says so, and up after. Finished where no challenge builds it, and once its own is done. */
+export interface JailState { set: number; help: boolean; crown: 'none' | 'rising' | 'up' }
+
+export function campaignJail(world: string | null, campaign: Progress): JailState {
+  const script = world ? CAMPAIGN[world] : undefined;
+  const beats = world ? CAMPAIGN_BEATS[world] : undefined;
+  if (!script?.set || !beats) return { set: Infinity, help: false, crown: 'up' };
+  const shown = flagged(world!, campaign, 'shown');
+  const crown = flagged(world!, campaign, 'crown');
+  const { at } = shown;
+  const now = beats[at];
+  if (now && 'line' in now && now.step === shown.step) return { set: Infinity, help: false, crown: 'up' };
+  const set = beats.slice(0, at).filter((b) => 'wait' in b && 'set' in b.wait).length;
+  return {
+    set, help: at > shown.from && set < setStepCount(script.set),
+    crown: at < crown.from ? 'none' : now?.step === crown.step ? 'rising' : 'up',
+  };
+}
+
+/** G-14a · where Cedric stands at the ground (world metres), once the step he turns up at has had its trigger met and
+ *  until the challenge is done (combat/CampaignCedric.tsx draws him) */
+export function campaignCedric(destination: string | null, campaign: Progress): CampaignStand | null {
+  const stand = cursorAt(destination, campaign) === null ? undefined : CAMPAIGN[destination!].cedric;
+  if (!stand) return null;
+  const { at, from } = flagged(destination!, campaign, 'heckled');
+  const { origin } = WORLD_DESTINATION_BY_ID[destination!];
+  return at >= from ? { ...stand, x: origin.x + stand.x, z: origin.z + stand.z } : null;
+}
+
+/** G-14a · the prompt before the jail while its challenge runs, to a player within reach of where its pieces are laid: the
+ *  next piece, to be held into place as the home bench's are, while the challenge waits on it; or, while it waits on
+ *  anything else — or a Trial holds the story — the workbench named and not to be worked, for else E there is the
+ *  ground's instant "Return Home" (as at the gates, below). */
+export function campaignBenchTarget(destination: string | null, campaign: Progress, x: number, z: number): Target | null {
+  const at = cursorAt(destination, campaign);
+  const script = at === null ? undefined : CAMPAIGN[destination!];
+  if (!script?.bench || !script.set) return null;
+  const { origin } = WORLD_DESTINATION_BY_ID[destination!];
+  if (Math.hypot(x - (origin.x + script.bench.x), z - (origin.z + script.bench.z)) >= script.bench.r) return null;
+  const beat = CAMPAIGN_BEATS[destination!][at!];
+  const waits = 'wait' in beat && 'set' in beat.wait && !trialRunning(destination!);
+  return {
+    id: script.set, kind: 'campaign_piece', duration: 0.55, actionable: waits,
+    label: waits
+      ? `Set the next piece — ${SET_PLANS[script.set].name} (${campaignJail(destination, campaign).set}/${setStepCount(script.set)})`
+      : "Richard's workbench",
+  };
+}
+
+/** performAction's: the next piece of the challenge's set laid — the challenge on, if it was waiting on one (and no
+ *  Trial holds it). It costs nothing: the bricks are Richard's. */
+export function campaignPieceSet(st: Pick<CampaignSnapshot, 'destination' | 'campaign' | 'advanceCampaign'>, play: () => void): void {
+  const at = cursorAt(st.destination, st.campaign);
+  if (at === null || trialRunning(st.destination!)) return;
+  const beat = CAMPAIGN_BEATS[st.destination!][at];
+  if (!('wait' in beat) || !('set' in beat.wait)) return;
+  play();
+  st.advanceCampaign(st.destination!, at);
 }
 
 const GATE_LABEL: Record<GateName, string> = { drawbridge: 'Open the drawbridge', portcullis: 'Raise the portcullis' };
