@@ -11,10 +11,10 @@ import { createPortal, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '@/game/store/gameStore';
 import RiggedFigure from '../character/RiggedFigure';
-import { ResourceProp } from '../character/Equipment';
+import { HeldSword, ResourceProp } from '../character/Equipment';
 import type { RiggedMinifig } from '@/lib/minifigRig';
 import type { ItemId } from '@/game/types';
-import { castIn, isCourtHours, type NpcDef } from '@/game/data/npcs';
+import { NPC_BY_ID, castIn, isCourtHours, isNpcPresent, type NpcDef } from '@/game/data/npcs';
 import { worldEnv } from '@/game/env';
 import { registerNpcMob } from '@/game/npcMobs';
 import { destinationGroundY, homeGroundY } from './TemplateWorld';
@@ -30,6 +30,13 @@ import { SCOPED_DESTINATIONS, type WorldDestination } from '@/game/data/worlds';
 // absolute — only the final g.position.set(...)/JSX position write is local.
 const ZERO_OFFSET = { x: 0, z: 0 };
 
+/** G-14b · King Leo knights a player with the original's own gesture for a sword drawn: he reaches behind him for it, his
+ *  hand there `DRAWN` seconds in, and brings it round; then he congratulates him, with a leap, the sword still in hand. The
+ *  clip has a track for the sword, and his figure brings none: he knighted him with an empty hand */
+const KNIGHTS = 'anim_r_gesturepullsword';
+const CONGRATULATES = 'anim_r_congratulate';
+const DRAWN = 0.6;
+
 function CourtNpc({ def, originOffset = ZERO_OFFSET }: { def: NpcDef; originOffset?: { x: number; z: number } }) {
   const greetSeq = useGameStore((s) => s.npcGreetSeq);
   const greetId = useGameStore((s) => s.npcGreetId);
@@ -44,6 +51,8 @@ function CourtNpc({ def, originOffset = ZERO_OFFSET }: { def: NpcDef; originOffs
   // pattern (iteration 3.5) for why this needs its own render-visible copy
   // rather than reading the useFrame-local `agent` from the JSX below
   const [carrying, setCarrying] = useState<{ resource: ItemId; amount: number } | null>(null);
+  const [sword, setSword] = useState(false);
+  const reaching = useRef(0);
   const group = useRef<THREE.Group>(null);
   const pos = useRef(new THREE.Vector3(def.x, 0, def.z));
   const yaw = useRef(def.yaw);
@@ -93,7 +102,7 @@ function CourtNpc({ def, originOffset = ZERO_OFFSET }: { def: NpcDef; originOffs
     // Villagers.tsx and Companion.tsx), checked FIRST, before the figure is
     // stood at its own place below. Since 2026-08-03 every revealed NPC has
     // one (ai/sync/courtSync.ts).
-    const agent = agentManager.get(def.id);
+    const agent = def.receiving ? undefined : agentManager.get(def.id);
     const intent = agent?.intent;
     // Phase 3, iteration 3.5 — resynced unconditionally, same reasoning as
     // Villagers.tsx: covers both entering AND leaving a PLAY_ANIM intent in
@@ -143,6 +152,12 @@ function CourtNpc({ def, originOffset = ZERO_OFFSET }: { def: NpcDef; originOffs
     // file's own ZERO_OFFSET comment — only the final position.set write
     // below is shifted into this group's local (origin-offset) space.
     g.position.set(def.x - originOffset.x, groundY(def.x, def.z), def.z - originOffset.z);
+    if (def.receiving) {
+      g.rotation.y = yaw.current = def.yaw;
+      reaching.current = clipRef.current === KNIGHTS ? reaching.current + Math.min(dt, 0.06) : 0; // (the animator's own step)
+      const drawn = reaching.current > DRAWN || clipRef.current === CONGRATULATES;
+      if (drawn !== sword) setSword(drawn);
+    }
     mob.x = def.x; mob.z = def.z;
   });
 
@@ -167,8 +182,21 @@ function CourtNpc({ def, originOffset = ZERO_OFFSET }: { def: NpcDef; originOffs
         onReady={setRig}
       />
       {rig && carrying && createPortal(<ResourceProp resource={carrying.resource} />, rig.joints.rightarm)}
+      {rig && def.receiving && createPortal(<group visible={sword}><HeldSword tier="crested" /></group>, rig.joints.rightarm)}
     </group>
   );
+}
+
+/** G-14b · whether the King receives the player now: while a ceremony is held before him — and after it, until the player
+ *  leaves, if he would not be there but for it (by night, or with a player he has not received yet): undrawn as it ended, he
+ *  vanished in front of the man he had just knighted */
+function useAudience(completedQuests: string[]): boolean {
+  const held = useGameStore((s) => !!s.ceremony);
+  const destination = useGameStore((s) => s.destination);
+  const at = useRef<string | null>(null);
+  if (held) at.current = destination;
+  else if (at.current !== destination) at.current = null;
+  return held || (at.current !== null && !isNpcPresent(NPC_BY_ID.king, completedQuests, worldEnv.time));
 }
 
 export default function Npc() {
@@ -190,7 +218,8 @@ export default function Npc() {
   // ground while Richard's challenge runs there — a scoped one, so drawn by
   // DestinationCourtNpcs below).
   const campaign = useGameStore((s) => s.campaign);
-  const revealed = castIn(destination, completedQuests, campaign).filter(
+  const audience = useAudience(completedQuests);
+  const revealed = castIn(destination, completedQuests, campaign, audience).filter(
     (n) => !villagers.some((v) => v.id === n.id) && !SCOPED_DESTINATIONS.has(n.world ?? ''),
   );
   return (
@@ -216,7 +245,8 @@ export function DestinationCourtNpcs({ dest }: { dest: WorldDestination }) {
   const completedQuests = useGameStore((s) => s.completedQuests);
   const villagers = useGameStore((s) => s.villagers);
   const campaign = useGameStore((s) => s.campaign);
-  const revealed = castIn(dest.id, completedQuests, campaign).filter((n) => !villagers.some((v) => v.id === n.id));
+  const audience = useAudience(completedQuests);
+  const revealed = castIn(dest.id, completedQuests, campaign, audience).filter((n) => !villagers.some((v) => v.id === n.id));
   return (
     <Suspense fallback={null}>
       {revealed.map((n) => (

@@ -148,4 +148,7 @@ export interface NpcDef {
    *  render-time `revealed` array the way `isNpcRevealed` does; see that
    *  file's own comment for the full reasoning). */
   courtHours?: boolean;
+  /** G-14b · the King as he holds a ceremony (presence.ts's castIn): at his place, facing the player set before him, and
+   *  playing what the ceremony asks of him alone — his Agent's fidget took over his clips, and turned him about. */
+  receiving?: boolean;
 }

@@ -1,8 +1,9 @@
 // CLN-26 · what the player is looking at, and acting on it: the frame's interaction targeting (findTarget), the prompt
 // naming it and the control that does it on the device in hand, and the act — an instant one (talk, mount, use) at
-// once, and again every 0.6 s (the talk cooldown) while the control stays held; a held one (build, gather, train) with its progress, and a completed hold kept
-// from firing an instant act (but its own spot's same act), or a different kind of target in the same spot, until the control is pressed again. Moved from
-// PlayerController.tsx as it was.
+// once, and again every 0.6 s (the talk cooldown) while the control stays held; a held one (build, gather, train) with
+// its progress, and a completed hold kept from firing an instant act (but its own spot's same act), or a different kind
+// of target in the same spot, until the control is pressed again; "Return Home" answers only a press made on it (G-14b).
+// Moved from PlayerController.tsx as it was.
 import type * as THREE from 'three';
 import { useAppStore } from '@/game/store/appStore';
 import type { useGameStore } from '@/game/store/gameStore';
@@ -25,6 +26,8 @@ export interface HoldCtx {
   holdTime: { current: number };
   holdJustCompletedId: { current: string | null };
   holdJustCompletedKind: { current: string | null };
+  /** G-14b · the control seen up while "Return Home" is what is offered: the next press is one made on it */
+  homeArmed: { current: boolean };
   grounded: { current: boolean };
   vel: { current: THREE.Vector3 };
   yaw: { current: number };
@@ -35,7 +38,7 @@ export interface HoldCtx {
  *  both use the same click-and-hold feel as the aerial build-mode placement and the ordinary attack button, not a
  *  separate E prompt) */
 export function holdToAct(ctx: HoldCtx, st: ReturnType<typeof useGameStore.getState>, dt: number): void {
-  const { camera, pos, kb, isDown, pad, talkCooldown, holdTarget, holdTime, holdJustCompletedId, holdJustCompletedKind, grounded, vel, yaw } = ctx;
+  const { camera, pos, kb, isDown, pad, talkCooldown, holdTarget, holdTime, holdJustCompletedId, holdJustCompletedKind, homeArmed, grounded, vel, yaw } = ctx;
   const target = findTarget({ camera, pos }, st);
   st.setTargetKind(target ? (target.kind === 'rock' ? 'rock' : target.kind === 'fishing' ? 'fishing' : target.kind) : null);
   const isClickHeld = !!target && CLICK_HELD_TARGET_KINDS.has(target.kind);
@@ -83,7 +86,12 @@ export function holdToAct(ctx: HoldCtx, st: ReturnType<typeof useGameStore.getSt
   const sameAct = !!target && holdJustCompletedId.current === target.id && holdJustCompletedKind.current === target.kind;
   const blockedTransition = !!target && holdJustCompletedId.current !== null && !sameAct
     && (holdJustCompletedId.current === target.id || target.duration === 0);
-  if (target && target.actionable && heldInput && !blockedTransition) {
+  // G-14b · "Return Home" answers only a press that began while it was offered: a control already down as it comes up — the
+  // challenge completed under it, or the player walked out of the reach of what he was holding it on — sends him nowhere.
+  // It comes up wherever nothing else is in reach, so any other prompt lost with E down ran straight into it.
+  const home = target?.kind === 'travel_return';
+  homeArmed.current = home && (homeArmed.current || !heldInput);
+  if (target && target.actionable && heldInput && !blockedTransition && (!home || homeArmed.current)) {
     if (target.duration === 0) {
       if (talkCooldown.current <= 0) {
         performAction({ grounded, pos, talkCooldown, vel, yaw }, target, st);
@@ -111,9 +119,11 @@ export function holdToAct(ctx: HoldCtx, st: ReturnType<typeof useGameStore.getSt
   }
 }
 
-/** frozen (paused, a panel, the build view, a ceremony): no prompt, no progress, and no hold carried across */
-export function dropHold(st: ReturnType<typeof useGameStore.getState>, holdTarget: { current: string | null }): void {
+/** frozen (paused, a panel, the build view, a ceremony): no prompt, no progress, and no hold carried across — nor (G-14b)
+ *  a press made before it taken for one made on "Return Home" */
+export function dropHold(st: ReturnType<typeof useGameStore.getState>, holdTarget: { current: string | null }, homeArmed: { current: boolean }): void {
   if (st.prompt) st.setPrompt(null);
   if (st.actionProgress !== null) st.setActionProgress(null);
   holdTarget.current = null;
+  homeArmed.current = false;
 }

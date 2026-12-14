@@ -137,10 +137,12 @@ function AimReadout({ onStanding }: { onStanding: (s: Standing | null) => void }
 function CeremonyBanner() {
   const ceremony = useGameStore((s) => s.ceremony);
   if (!ceremony) return null;
+  // G-14b · a rank, or a title
+  const honor = 'rank' in ceremony ? ceremony.rank : ceremony.title;
   return (
-    <div className="ceremony-banner" key={ceremony.rank}>
-      <div className="c-rank">{ceremony.rank}</div>
-      <div className="c-sub">King Leo bestows the honor upon you</div>
+    <div className="ceremony-banner" key={honor}>
+      <div className="c-rank">{honor}</div>
+      <div className="c-sub">{'rank' in ceremony ? 'King Leo bestows the honor upon you' : 'King Leo knights you, for the last of Richard’s challenges'}</div>
     </div>
   );
 }

@@ -17,13 +17,18 @@ import { NPC_KING } from '../../data/world';
 import { standDown } from '../../standDown';
 import { resetDungeon } from '../../dungeon';
 import { endArenaRun } from '../../arena';
+import { onSessionReset } from '../sessionHooks';
 import { sharedActions } from './shared';
 import type { SliceCreator } from './types';
 
 export interface ProgressionSlice {
-  ceremony: { rank: string } | null; // Knight/Paladin promotion cutscene in progress
+  /** the ceremony in progress before King Leo: a promotion to a rank, or (G-14b) a title bestowed */
+  ceremony: { rank: string } | { title: string } | null;
 
   beginCeremony: (rank: 'Knight' | 'Paladin' | 'Marshal') => void;
+  /** G-14b · a title bestowed with a rank's own ceremony — Richard's challenges done: "Knight of Leo's Court" — and
+   *  nothing else: no rank, no experience, no perk, no unlock. The same for every player, whoever he is sworn to. */
+  bestowTitle: (title: string) => void;
 
   checkDeeds: () => void;
   checkChallenges: () => void;
@@ -45,44 +50,68 @@ export interface ProgressionSlice {
   addXp: (skill: SkillId, amount: number) => void;
 }
 
+/** G-14b · the ceremony waiting for the one under way to end: a rank crossed while a title is bestowed, or a title won
+ *  while a rank is (a rank crossed during another rank's is not announced again, as it never was) */
+let waiting: (() => void) | null = null;
+onSessionReset(() => { waiting = null; });
+
 export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get) => {
   const { announceRankChange } = sharedActions(set, get);
+
+  /** the ceremony, whatever it is for: `said` is the word as it ends */
+  function holdCeremony(ceremony: { rank: string } | { title: string }, said: string) {
+    const st = get();
+    if (st.ceremony) {
+      if ('title' in st.ceremony !== 'title' in ceremony) waiting ??= () => holdCeremony(ceremony, said);
+      return;
+    }
+    // whatever he was doing — in the saddle, crewing an engine, pushing a
+    // ram, towing a cart — ends here, in the scene he is leaving (see
+    // game/standDown.ts for what it used to cost); a ram or cart is set
+    // down where it was
+    for (const id of standDown()) st.settleCart(id);
+    // ...and so does where he is, where it is a place left only by its own way out: build mode is left (as Escape
+    // leaves it), and the Sealed Crypt and an arena run are put by as "Return Home" puts them by — the travel below
+    // does neither, and he used to arrive before the King still in build mode, or with the arena's run still on
+    // (ROADMAP.md, "the knighting kept build mode, the crypt or an arena run") — and Photo Mode, where the HUD draws no
+    // banner (G-14b: Richard's last line can end while the player photographs Cedric behind his bars)
+    if (st.buildMode) st.setBuildMode(false);
+    if (st.photoMode) st.setPhotoMode(false);
+    // and a building he is in: its pocket room held him to it after, kilometres from the King, "Leave the Keep" his prompt
+    if (st.interior) set({ interior: null, enteredInteriorPos: null });
+    resetDungeon();
+    endArenaRun();
+    // Phase 20: the court resides at the royal castle — a knighting is a
+    // summons TO The King's Approach, not a house call. travelTo no-ops if
+    // the player is somehow already standing there; our teleport below
+    // overrides its default landing spot to put them before the throne.
+    if (st.destination !== 'template-01') st.travelTo('template-01');
+    // (the last greeting asked of anyone is let go: the King takes up his as he comes on, and began a second knighting by
+    // congratulating the player on the first)
+    set({ ceremony, panel: 'none', cameraMode: 'third', npcGreetId: null });
+    playerState.pendingTeleport = { x: NPC_KING.x, z: NPC_KING.z - 2.4, yaw: Math.PI };
+    audio.play('horn', 0.9);
+    setTimeout(() => get().pokeNpc('king', 'anim_r_gesturepullsword'), 600);
+    setTimeout(() => get().pokeNpc('king', 'anim_r_congratulate'), 2600);
+    setTimeout(() => get().playEmote('anim_r_regalwave'), 2700);
+    setTimeout(() => {
+      set({ ceremony: null });
+      get().notify(said, true);
+      const next = waiting;
+      waiting = null;
+      next?.();
+    }, 5200);
+  }
 
   return {
     ceremony: null,
 
     beginCeremony: (rank) => {
-      const st = get();
-      if (st.ceremony) return;
-      // whatever he was doing — in the saddle, crewing an engine, pushing a
-      // ram, towing a cart — ends here, in the scene he is leaving (see
-      // game/standDown.ts for what it used to cost); a ram or cart is set
-      // down where it was
-      for (const id of standDown()) st.settleCart(id);
-      // ...and so does where he is, where it is a place left only by its own way out: build mode is left (as Escape
-      // leaves it), and the Sealed Crypt and an arena run are put by as "Return Home" puts them by — the travel below
-      // does neither, and he used to arrive before the King still in build mode, or with the arena's run still on
-      // (ROADMAP.md, "the knighting kept build mode, the crypt or an arena run")
-      if (st.buildMode) st.setBuildMode(false);
-      resetDungeon();
-      endArenaRun();
-      // Phase 20: the court resides at the royal castle — a knighting is a
-      // summons TO The King's Approach, not a house call. travelTo no-ops if
-      // the player is somehow already standing there; our teleport below
-      // overrides its default landing spot to put them before the throne.
-      if (st.destination !== 'template-01') st.travelTo('template-01');
-      set({ ceremony: { rank }, panel: 'none', cameraMode: 'third' });
-      playerState.pendingTeleport = { x: NPC_KING.x, z: NPC_KING.z - 2.4, yaw: Math.PI };
-      audio.play('horn', 0.9);
-      setTimeout(() => get().pokeNpc('king', 'anim_r_gesturepullsword'), 600);
-      setTimeout(() => get().pokeNpc('king', 'anim_r_congratulate'), 2600);
-      setTimeout(() => get().playEmote('anim_r_regalwave'), 2700);
-      setTimeout(() => {
-        const rankDef = RANKS.find((r) => r.name === rank);
-        set({ ceremony: null });
-        get().notify(`You are now a ${rank}${rankDef ? ` — ${rankDef.title}` : ''}!`, true);
-      }, 5200);
+      const rankDef = RANKS.find((r) => r.name === rank);
+      holdCeremony({ rank }, `You are now a ${rank}${rankDef ? ` — ${rankDef.title}` : ''}!`);
     },
+
+    bestowTitle: (title) => holdCeremony({ title }, `You are now a ${title}!`),
 
     choosePerk: (id) => {
       const st = get();
@@ -193,6 +222,7 @@ export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get)
         cedricRouted: st.cedricRouted,
         defeatedCedric: st.defeatedCedric,
         reputation: st.reputation,
+        campaign: st.campaign,
       };
       let earned = st.deeds;
       for (const d of DEEDS) {

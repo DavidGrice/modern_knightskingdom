@@ -23,7 +23,8 @@
 // frame: the minigames — the grounds' Trials — keep this per-destination dispatch unchanged, and one that has just
 // ended frees the challenge on the same frame. G-13 · and what Challenge IV has out on its ground — its engines, Cedric's
 // tower, Richard's marching soldiers — drawn by CampaignSiege.tsx, mounted here; G-14a · and Challenge V's Cedric, by
-// CampaignCedric.tsx (its jail is a piece of the ground's: Buildings.tsx).
+// CampaignCedric.tsx (its jail is a piece of the ground's: Buildings.tsx); G-14b · and Challenge VI's jail to be painted,
+// and Cedric marched into the player's own, by CampaignMarch.tsx.
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type { Mesh, MeshBasicMaterial } from 'three';
@@ -37,6 +38,7 @@ import { trialRunning } from '@/game/trials';
 import { destinationGroundY } from '../world/TemplateWorld';
 import CampaignSiege from './CampaignSiege';
 import CampaignCedric from './CampaignCedric';
+import CampaignMarch from './CampaignMarch';
 import {
   gatherChallengeState, GATHER_TARGET_COUNT,
   DEFEND_SPAWN_INTERVAL_S,
@@ -116,7 +118,7 @@ export default function ChallengeRunner() {
     // Richard's challenge — and G-12b's ring on the site its step marks for a piece (the original's flashing
     // target), pulsing, on the bake's ground there: up on the raised platform for Challenge III's cannon
     tickCampaign(st, CAMPAIGN_DEPS);
-    const mark = campaignMark(st.destination, st.campaign);
+    const mark = campaignMark(st.destination, st.campaign, st.buildings);
     const ring = markRef.current;
     if (ring) {
       ring.visible = !!mark;
@@ -148,6 +150,7 @@ export default function ChallengeRunner() {
       ))}
       <CampaignSiege />
       <CampaignCedric />
+      <CampaignMarch />
     </group>
   );
 }

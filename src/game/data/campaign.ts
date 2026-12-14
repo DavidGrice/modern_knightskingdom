@@ -1,18 +1,19 @@
 // G-12a · Richard's challenges: the original game's voiced campaign, one script per challenge ground (OD-03 A: the
-// campaign is the grounds' main mode, the minigames their Trials). Challenges I-V are scripted (G-14b brings VI). A
+// campaign is the grounds' main mode, the minigames their Trials): all six of them, the last ending in a Knighthood. A
 // script is steps; a step waits on its trigger (a place reached, a court member spoken to through
 // DialoguePanel, the ground's drawbridge or portcullis worked, a piece built there, a piece set down in a marked place,
-// an engine manned or fired, Cedric's tower brought down, a piece of Richard's jail set) with its objective in the HUD,
-// then its lines are said in order on the voice channel, each subtitled with its manifest transcript. game/campaign.ts runs it.
+// an engine manned or fired, Cedric's tower brought down, a piece of Richard's jail set, the jail painted, Cedric locked
+// up in it) with its objective in the HUD, then its lines are said in order on the voice channel, each subtitled with
+// its manifest transcript. game/campaign.ts runs it.
 //
-// The lines are the manifest's (assetManifest.json's voices, owners G-12a, G-12b, G-13 and G-14a), which carry no speaker:
-// each one's speaker is worked out from its words, its scene and its pitch. The lines that teach the 2000 game's
+// The lines are the manifest's (assetManifest.json's voices, owners G-12a, G-12b, G-13, G-14a and G-14b), which carry no
+// speaker: each one's speaker is worked out from its words, its scene and its pitch. The lines that teach the 2000 game's
 // interface are cut — moving by holding the mouse at a screen edge, the challenge arrow, the zoom button, the Play
 // button, the Action button, clicking on a thing to work it, the Model Bucket, click-and-drag, the flashing target, the
 // Turn Model button and the Toolbar, the Move button, the Control key, the shadow, models snapping together, the view
 // ball and the Target button, saving with the Floppy Disk, clicking Richard's picture for help, the workshop's hammer and
-// broom buttons, the Brick Bucket and its buttons, the Shift key, copying a brick — and where a
-// cut leaves a gap in the story, the step's objective carries it (no words are made up for a subtitle). CUT_LINES
+// broom buttons, the Brick Bucket and its buttons, the Shift key, copying a brick, the paint and Door buttons — and where
+// a cut leaves a gap in the story, the step's objective carries it (no words are made up for a subtitle). CUT_LINES
 // lists them, and why.
 //
 // Where things stand is in metres from the ground's origin (worlds.ts): Challenge I's bake holds the court
@@ -35,9 +36,18 @@
 // west of the arrival, the original's jail twice, 26 m wide, 20 m up: finished, and beside it as its challenge began,
 // the walls without a back or a front. So the jail the player builds is the challenge's own (data/jailSet.ts), begun as
 // that one is, at a spot on the meadow ahead of the arrival.
+// Challenge VI's is the castle and its road again, on a board 20 m up from 50 m east of the arrival (0, -117.5), which is
+// on a meadow at y 0 (x -150 to 46, the length of the ground); some trees and Richard's statue hang at the board's height
+// west of it, and there is no jail in it: the one the player raises is the only one. So the challenge is on the meadow
+// ahead of the arrival, and the jail's door has room before it whichever way he turns it (campaignMarch.ts).
 import { BARK_VOICES, type BarkLine, type ChallengeLine } from '@/lib/audioCatalog';
 import { WORLD_DESTINATION_BY_ID } from './worlds';
 import { JAIL_SET } from './jailSet';
+
+/** G-14b · the jail the player builds for himself, once Richard's Challenge VI has given it to him, and the unlock that
+ *  gives it (SaveGame.unlocks, Buildable.requiresUnlock) */
+export const PLAYER_JAIL = 'c6_jail';
+export const JAIL_UNLOCK = 'richards_jail';
 
 export type GateName = 'drawbridge' | 'portcullis';
 
@@ -49,8 +59,9 @@ export type CampaignTrigger =
   /** the ground's drawbridge or portcullis worked (E, at `CampaignScript.gates`) */
   | { act: GateName }
   /** G-12b · a `build` (a buildable's id) finished at the ground — within `site.r` of its site, if it has one, which
-   *  the HUD marks; there it may be placed wherever the ground was claimed (buildSlice.ts's evalPlacement) */
-  | { build: string; site?: CampaignSite }
+   *  the HUD marks; there it may be placed wherever the ground was claimed (buildSlice.ts's evalPlacement).
+   *  G-14b · `given`: raised on its site it costs the player nothing, the materials Richard's (buildSlice's placeBuilding) */
+  | { build: string; site?: CampaignSite; given?: boolean }
   /** G-12b · a `place` (a buildable's id that pushes: Buildable.pushable) set down within `site.r` of its site, its
    *  base at least `floor` high (world metres: up on a raised piece of the bake, as nothing built at its foot is) */
   | { place: string; site: CampaignSite; floor: number }
@@ -62,7 +73,13 @@ export type CampaignTrigger =
   | { down: 'tower' }
   /** G-14a · the next piece of the challenge's set (`CampaignScript.set`) put in its place (E, at its `bench`): one of
    *  this module's (its asset) */
-  | { set: string };
+  | { set: string }
+  /** G-14b · the jail's door, its window and its battlements all painted (SaveGame.jailPaint), at the challenge's bench:
+   *  the bench is not worked before this step, so each has been painted since it began — in any order, and in any
+   *  colour, the one it had included */
+  | { paint: true }
+  /** G-14b · Cedric marched into the jail the player raised, and its door shut on him (campaignMarch.ts) */
+  | { jailed: true };
 
 /** a place a step marks for a piece, in metres from the ground's origin */
 export interface CampaignSite { x: number; z: number; r: number }
@@ -84,6 +101,11 @@ export interface CampaignStep {
   crown?: boolean;
   /** G-14a · Cedric turns up (`CampaignScript.cedric`) as this step's trigger is met, and stays to the end */
   heckled?: boolean;
+  /** G-14b · its lines are the story's here, though they are G-09's: said whether or not this session has heard them, and
+   *  'mute barks' leaves them be */
+  anyway?: boolean;
+  /** G-14b · what the player is given as the challenge comes to this step: an unlock (a Build Bar piece's) */
+  gives?: string;
 }
 
 /** where a member of the cast stands while the ground's challenge runs (data/cast/presence.ts), in metres from its origin */
@@ -123,6 +145,11 @@ export interface CampaignScript {
   bench?: { x: number; z: number; r: number };
   /** G-14a · where Cedric stands once he turns up (`CampaignStep.heckled`) */
   cedric?: CampaignStand;
+  /** G-14b · where the finished jail stands to be painted, by the workbench, until the player has raised his own — drawn
+   *  by the challenge (combat/CampaignMarch.tsx), no piece of the ground's */
+  model?: CampaignStand;
+  /** G-14b · the title King Leo bestows once it is done (progressionSlice's bestowTitle) */
+  title?: string;
 }
 
 export const RICHARD = 'Richard the Strong';
@@ -211,6 +238,16 @@ export const CAMPAIGN_TEXT: Readonly<Record<string, string | null>> = {
   c5s07t1a: 'You did very well.',
   c5s07t2a: "Well, you're only one challenge away from being a Knight of the Kingdom! In this challenge you learnt how to construct your own models and use the bricks in the Brick bucket.",
   c5s07t3a: "In the final challenge we shall learn how to paint and save models and use them in our LEGO world. We'll soon have Cedric safely behind bars!",
+  // G-14b
+  c6s01t1a: "Right, nearly finished! This is the last challenge. Let's paint the jail before we place it in the LEGO world.",
+  c6s01t2a: "We'll paint the door, window and the battlements (the fiddly bits on the roof).",
+  c6s01t2c: "Just click on a colour on this paint palette and then on the brick you want to paint. It's as simple as that!",
+  c6s01t3a: 'Paint the door, the window and the battlements now.',
+  c6s02t1b: 'Good!',
+  c6s02t3b: 'Well done! Now we have a model jail to use whenever we want it!',
+  c6s03t1a: "Let's put the jail in the LEGO world!",
+  c6s05t5b: "Well done! You have competed all the challenges and truly shown yourself worthy to be a Knight in our realm! There's lots, lots more to do and discover and many things you will need to study the instruction manual to discover, things like driving a vehicle or flying a dragon!",
+  c6s05t5d: 'Farewell, my good Knight!',
 };
 
 /** the lines left out, and why: each teaches the 2000 game's interface (campaign.test.ts, campaign23.test.ts: none is
@@ -319,6 +356,15 @@ export const CUT_LINES: Readonly<Record<string, string>> = {
   c5s07t1b: 'bricks locked in place while the lesson ran',
   c5s07t1c: 'the mouse pointer choosing a brick and those on top of it',
   c5s07t2c: 'the broom button that swept a model away',
+  // G-14b · challenge 6
+  c6s01t2b: 'the paint button (the step asks the player to walk up to Richard\'s workbench instead)',
+  c6s01t3b: 'saving the jail with the Floppy Disk button and the Tick button (its "Super!" is in the same clip; the remake saves as it goes)',
+  c6s02t1a: 'the Floppy Disk button and the Tick button',
+  c6s03t1b: 'the Door button that left the workshop',
+  c6s03t2a: 'the Model Bucket, and the hand holding a brick in it',
+  c6s03t2b: 'the Model Bucket opened (with that cut, it would answer nothing)',
+  c6s03t3a: 'click-and-drag and the flashing target (the jail is placed from the Build Bar, on the ring, as the objective says)',
+  c6s05t5c: 'clicking Richard\'s picture for help on a button',
 };
 
 /** the challenge's scripts by ground */
@@ -494,6 +540,39 @@ export const CAMPAIGN: Readonly<Record<string, CampaignScript>> = {
       { objective: 'Richard\'s jail stands finished', speaker: RICHARD, lines: ['c5s07t1a', 'c5s07t2a', 'c5s07t3a'] },
     ],
   },
+  'challenge-6': {
+    name: 'Challenge VI',
+    // as at Challenge V: Richard past his workbench, facing the arrival, and the jail finished beside it
+    cast: { richard: { x: 1, z: -97, yaw: 0 } },
+    engines: [{ type: 'c6_bench', x: -6.4, z: -97.6, rot: 2 }],
+    model: { x: -10, z: -96, yaw: Math.PI },
+    // all round the bench and the jail to be painted beside it, as far off as he would work a thing from (3.4 m)
+    bench: { x: -9, z: -96.5, r: 7.5 },
+    steps: [
+      { objective: 'Hear Richard the Strong out', speaker: RICHARD, lines: ['c6s01t1a', 'c6s01t2a'] },
+      {
+        objective: 'Go to Richard\'s workbench, by his finished jail',
+        trigger: { reach: { x: -8, z: -101.5, r: 6 } }, speaker: RICHARD, lines: ['c6s01t2c', 'c6s01t3a'],
+      },
+      {
+        objective: 'Paint the jail\'s door, its window and its battlements at Richard\'s workbench (E): a colour, then the brick',
+        trigger: { paint: true }, speaker: RICHARD, lines: ['c6s02t1b'],
+      },
+      { objective: 'The painted jail is yours, to build wherever you may', gives: JAIL_UNLOCK, speaker: RICHARD, lines: ['c6s02t3b', 'c6s03t1a'] },
+      {
+        objective: 'Raise Richard\'s Jail on the marked site, its door (R turns it) to open ground (claim the ground 🚩, then build: B)',
+        trigger: { build: PLAYER_JAIL, site: { x: 14, z: -88, r: 4 }, given: true }, speaker: RICHARD, lines: [],
+      },
+      // the original's scene 4, which has no words: Princess Storm, her sword drawn, marches Cedric to the jail, his empty
+      // hands up before him — and what he says behind its bars is G-09's (none was written for it)
+      {
+        objective: 'Princess Storm has caught Cedric the Bull! Stand clear of the jail\'s door while she marches him in',
+        trigger: { jailed: true }, anyway: true, speaker: CEDRIC, lines: ['c1s03t1b'],
+      },
+      { objective: 'Cedric the Bull is safely behind bars', speaker: RICHARD, lines: ['c6s05t5b', 'c6s05t5d'] },
+    ],
+    title: "Knight of Leo's Court",
+  },
 };
 
 /** one thing to do in a script, in order: a step's wait on its trigger, or one of its lines */
@@ -533,6 +612,13 @@ export function campaignDone(ground: string, campaign: Readonly<Record<string, n
   return !beats || (campaign[ground] ?? 0) >= beats.length;
 }
 
+/** G-14b · how an unlock a challenge gives is come by, said to the player (the Build Bar's locked piece); null for one that
+ *  none gives */
+export function givenBy(unlock: string): string | null {
+  const ground = Object.keys(CAMPAIGN).find((g) => CAMPAIGN[g].steps.some((s) => s.gives === unlock));
+  return ground ? `Richard the Strong gives it to you in his ${CAMPAIGN[ground].name}, at ${WORLD_DESTINATION_BY_ID[ground].name}` : null;
+}
+
 /** whether the ground's challenge is under way now: the player stands on a scripted ground whose challenge is not
  *  done. What stands the cast there (data/cast/presence.ts) — so leaving, or loading a save (which loads at home),
  *  sends the court back to its own places at once, and finishing does too. */
@@ -540,8 +626,8 @@ export function campaignRunning(destination: string | null, campaign: Readonly<R
   return !!destination && !!CAMPAIGN[destination] && !campaignDone(destination, campaign);
 }
 
-/** whether a ground is passed, for the ground that requires it: its challenge done — or, while it has no challenge
- *  scripted yet (VI until G-14b), been to */
+/** whether a ground is passed, for the ground that requires it: its challenge done — or, if it has none scripted, been
+ *  to */
 export function groundPassed(id: string, visitedWorlds: readonly string[], campaign: Readonly<Record<string, number>>): boolean {
   return CAMPAIGN[id] ? campaignDone(id, campaign) : visitedWorlds.includes(id);
 }

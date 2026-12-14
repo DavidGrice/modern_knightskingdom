@@ -25,7 +25,7 @@ import { keyboardLook } from './input/look';
 import { publishPlayerState } from './publishPlayerState';
 import { readAim, pinNameplate } from './aimReadout';
 import { useFovEase, placeCamera } from './cameraRig';
-import { relocate, flyPhoto, crewEngine, walk, photoReturn, keepFloorTrack } from '@/game/playerPhysics/locomotion';
+import { relocate, standBeforeKing, flyPhoto, crewEngine, walk, photoReturn, keepFloorTrack } from '@/game/playerPhysics/locomotion';
 import { newFloorTrack } from '@/game/playerPhysics/vertical';
 import { holdToAct, dropHold } from '@/game/interaction/holdToAct';
 import { courtBarks } from '@/game/courtBarks';
@@ -92,6 +92,8 @@ export default function PlayerController() {
   // normally; see holdToAct.ts)
   const holdJustCompletedId = useRef<string | null>(null);
   const holdJustCompletedKind = useRef<string | null>(null);
+  // G-14b · "Return Home" on offer with the control up: only a press made then is one made on it (holdToAct.ts)
+  const homeArmed = useRef(false);
   const stepTimer = useRef(0);
   const talkCooldown = useRef(0);
 
@@ -147,15 +149,16 @@ export default function PlayerController() {
       // what the player is looking at, its prompt, and acting on it — at once or held (CLN-26:
       // game/interaction/holdToAct.ts). Not from Photo Mode's camera (wave 69): the HUD shows no prompt there, and
       // acting from where it has flown reached through walls — a gate opened, a keep entered and left inside its ring
-      if (st.photoMode) dropHold(st, holdTarget);
-      else holdToAct({ camera, pos, kb, isDown, pad, talkCooldown, holdTarget, holdTime, holdJustCompletedId, holdJustCompletedKind, grounded, vel, yaw }, st, dt);
+      if (st.photoMode) dropHold(st, holdTarget, homeArmed);
+      else holdToAct({ camera, pos, kb, isDown, pad, talkCooldown, holdTarget, holdTime, holdJustCompletedId, holdJustCompletedKind, homeArmed, grounded, vel, yaw }, st, dt);
 
       // CLN-20 · the world's half-second sweep (nearby stations, the wall
       // ring, respawns, plots, villagers) — game/worldTick.ts, whose
       // countdown goes on through build mode and panels (WorldTicker's)
       if (ticks && sweepDue(dt)) sweepWorld(st, pos.current.x, pos.current.z);
     } else {
-      dropHold(st, holdTarget);
+      if (st.ceremony) standBeforeKing(st, pos, grounded, vel);
+      dropHold(st, holdTarget, homeArmed);
     }
 
     // publish the player, read the aim and pin its nameplate, place the camera (CLN-26: publishPlayerState.ts,

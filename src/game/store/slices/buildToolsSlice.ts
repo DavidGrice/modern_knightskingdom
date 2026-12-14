@@ -231,7 +231,7 @@ export const createBuildToolsSlice: SliceCreator<BuildToolsSlice> = (set, get) =
 
     demolishArea: () => {
       const st = get();
-      const { ids } = st.demolishPreview();
+      const { ids, refund } = st.demolishPreview();
       if (ids.length === 0) {
         set({ demolishRect: null });
         st.notify('Nothing inside that patch to pull down.');
@@ -245,7 +245,7 @@ export const createBuildToolsSlice: SliceCreator<BuildToolsSlice> = (set, get) =
       for (const id of ids) get().removeBuilding(id, false, true);
       set({ demolishRect: null });
       audio.play('brick_collide', 0.7);
-      st.notify(`Cleared ${ids.length} ${ids.length === 1 ? 'piece' : 'pieces'} (half materials refunded)`, true);
+      st.notify(`Cleared ${ids.length} ${ids.length === 1 ? 'piece' : 'pieces'} (${Object.keys(refund).length ? 'half materials refunded' : 'nothing to salvage'})`, true);
     },
 
     // ---- Wave 12 · digging --------------------------------------------

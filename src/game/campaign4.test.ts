@@ -263,13 +263,12 @@ describe('the script', () => {
     expect(LINES.filter((l) => l in CUT_LINES)).toEqual([]);
   });
 
-  it('the 31 lines the manifest gives G-13 are exactly the script\'s and the cut ones; no cut line is VI\'s', () => {
+  it('the 31 lines the manifest gives G-13 are exactly the script\'s and the cut ones', () => {
     const g13 = MANIFEST.voices.filter((v) => v.owner === 'G-13').map((v) => v.id);
     expect(g13.length).toBe(31);
     const cut = Object.keys(CUT_LINES).filter((l) => l.startsWith('c4s'));
     expect([...LINES, ...cut].sort()).toEqual([...g13].sort());
     expect(MANIFEST.voices.filter((v) => v.id.startsWith('c4s')).every((v) => v.owner === 'G-13')).toBe(true);
-    expect(Object.keys(CUT_LINES).every((l) => /^c[1-5]s/.test(l))).toBe(true);
   });
 
   it('says its lines in the original\'s order (ids ascending: scene, take, part)', () => {
@@ -658,7 +657,7 @@ function holder(yaw: number) {
   const ctx: HoldCtx = {
     camera: cam, pos: { current: new THREE.Vector3() }, kb, isDown: (code) => eHeld && code === kb.interact,
     pad: { current: {} }, talkCooldown: { current: 0 }, holdTarget: { current: null }, holdTime: { current: 0 },
-    holdJustCompletedId: { current: null }, holdJustCompletedKind: { current: null },
+    holdJustCompletedId: { current: null }, holdJustCompletedKind: { current: null }, homeArmed: { current: false },
     grounded: { current: true }, vel: { current: new THREE.Vector3() }, yaw: yawRef,
   };
   const crewCooldown = { current: 0 };

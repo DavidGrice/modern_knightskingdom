@@ -1,0 +1,56 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { agentManager } from '../core/AgentManager';
+import { combatState } from '@/game/combat/state';
+import { COMPANION_ID } from '@/game/data/companion';
+import { playerState, resetPlayerState } from '@/game/playerState';
+import { resetCompanionAgentSync, syncCompanionAgent } from './companionSync';
+
+// Wave 25 · Tam put down beside the player as the player changes place. G-14b · the change may come in the middle of a
+// frame, after the player's own part of it: his relocation then still waits (playerState.pendingTeleport), and
+// playerState is where he was.
+
+const at = () => { const { position: p, region } = agentManager.get(COMPANION_ID)!; return [p.x, p.z, region]; };
+
+beforeEach(() => {
+  agentManager.clear();
+  resetCompanionAgentSync();
+  resetPlayerState();
+  Object.assign(playerState, { x: 10, z: 20 });
+  syncCompanionAgent(true, null);
+});
+afterEach(() => {
+  agentManager.clear();
+  resetCompanionAgentSync();
+  resetPlayerState();
+  combatState.teleportTo = null;
+});
+
+describe('Tam, the player changing place', () => {
+  it('moved already (a travel between frames): beside him', () => {
+    expect(at()).toEqual([11.2, 21.2, null]);
+    Object.assign(playerState, { x: -2250, z: -4287 });
+    syncCompanionAgent(true, 'challenge-4');
+    expect(at()).toEqual([-2251.2, -4285.8, 'challenge-4']);
+  });
+
+  it('not moved yet (E on "Return Home", a knighting): beside where he is about to be, not where he was', () => {
+    Object.assign(playerState, { x: -2250, z: -4287 });
+    syncCompanionAgent(true, 'challenge-4');
+    playerState.pendingTeleport = { x: 4, z: 7, yaw: 0 };
+    syncCompanionAgent(true, null);
+    expect(at()).toEqual([2.8, 8.2, null]);
+    // and left to himself after: the relocation applied, no second put-down
+    agentManager.get(COMPANION_ID)!.position.set(6, 0, 9);
+    Object.assign(playerState, { x: 4, z: 7, pendingTeleport: null });
+    syncCompanionAgent(true, null);
+    expect(at()).toEqual([6, 9, null]);
+  });
+
+  it('knocked out away from home: beside the meadow he is carried back to, not where he fell', () => {
+    Object.assign(playerState, { x: -2250, z: -4287 });
+    syncCompanionAgent(true, 'challenge-4');
+    combatState.teleportTo = [0, 26]; // playerDamage.ts's own way to move him
+    syncCompanionAgent(true, null);
+    expect(at()).toEqual([-1.2, 27.2, null]);
+  });
+});

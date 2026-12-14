@@ -707,14 +707,25 @@ const SIEGE: Buildable[] = [
     cost: {}, buildXp: 0, onlyAt: 'challenge-4', fixture: true },
   // G-14a · what Richard's Challenge V stands on its ground: his workbench (the homestead's, as a fixture: no crafting
   // station), and the jail the player builds by it piece by piece — data/jailSet.ts's set, at the castle family's scale
-  // (10 × 10.8 × 6 studs), drawn by JailModel.tsx. A jail as the Jail Cell and the Jail Tower are; a fixture until
-  // Challenge VI has the player place it (G-14b).
+  // (10 × 10.8 × 6 studs), drawn by JailModel.tsx. A jail as the Jail Cell and the Jail Tower are, and a
+  // fixture: the one the player places is c6_jail, below.
   { id: 'c5_bench', name: "Richard's Workbench", thumb: `${P}/scenery/l301500.png`, model: `${P}/scenery/l301500.glb`,
     category: 'essentials', size: [1.1, 0.9, 1.5], snap: GRID, stackable: false,
     cost: {}, buildXp: 0, onlyAt: 'challenge-5', fixture: true },
   { id: 'c5_jail', name: "Richard's Jail", icon: '⛓️',
     category: 'prefab', size: [4, 4.32, 2.4], snap: GRID, stackable: false,
     cost: {}, buildXp: 0, onlyAt: 'challenge-5', fixture: true, jail: true },
+  // G-14b · Richard's Challenge VI: his workbench there, where the jail is painted (findTarget.ts's workTarget), a fixture
+  // as V's; and the jail the player builds — the same one, in his own colours (JailModel.tsx) — which the challenge gives
+  // him once he has painted it ("Now we have a model jail to use whenever we want it!": the unlock, data/campaign.ts's
+  // JAIL_UNLOCK). Built anywhere, at the Jail Cell's price, but free where the challenge marks it (campaign.ts's campaignGift).
+  // Not tied to the set (setOwning): that is his once Challenge V is done, before the jail is painted.
+  { id: 'c6_bench', name: "Richard's Workbench", thumb: `${P}/scenery/l301500.png`, model: `${P}/scenery/l301500.glb`,
+    category: 'essentials', size: [1.1, 0.9, 1.5], snap: GRID, stackable: false,
+    cost: {}, buildXp: 0, onlyAt: 'challenge-6', fixture: true },
+  { id: 'c6_jail', name: "Richard's Jail", icon: '⛓️',
+    category: 'prefab', size: [4, 4.32, 2.4], snap: GRID, stackable: false,
+    cost: { stone: 12, iron_bar: 2 }, buildXp: 40, requiresUnlock: 'richards_jail', jail: true },
 ];
 
 export const BUILDABLES: Buildable[] = [...CRAFTED, ...PREFABS, ...SIEGE, ...GENERATED_BUILDABLES];
@@ -731,7 +742,7 @@ export function buildableHere(b: Buildable, destination: string | null): boolean
 }
 
 /** G-14a · whether a placed piece is a jail, where a prisoner can be taken (G-18a): the Jail Cell, the Jail Tower and
- *  Richard's Jail */
+ *  Richard's Jail, the challenge's and the player's own */
 export function isJail(type: string): boolean {
   return !!BUILDABLE_BY_ID[type]?.jail;
 }

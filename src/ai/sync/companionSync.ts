@@ -23,6 +23,7 @@
 // for that.
 import { agentManager } from '../core/AgentManager';
 import { playerState } from '@/game/playerState';
+import { combatState } from '@/game/combat/state';
 import { COMPANION_ID } from '@/game/data/companion';
 
 let spawned = false;
@@ -48,7 +49,15 @@ export function syncCompanionAgent(recruited: boolean, destination: string | nul
     const agent = agentManager.get(COMPANION_ID);
     if (agent) {
       agent.region = destination;
-      agent.position.set(playerState.x + 1.2, 0, playerState.z + 1.2);
+      // G-14b · where he is about to be, while his own relocation still waits — either of the two that locomotion.ts's
+      // relocate carries out, the later asked for winning as it does there. The change can come after his part of the frame
+      // (E on "Return Home", a knighting the challenge's runner begins, a blow that knocks him out), and Tam was then put
+      // down beside the place just left — kilometres off, ten minutes' run behind him (ROADMAP.md, "Tam was left behind")
+      const out = combatState.teleportTo;
+      const { x, z } = playerState.pendingTeleport ?? (out ? { x: out[0], z: out[1] } : playerState);
+      // (on this side of him: at a knighting the camera stands on the other, cameraRig.ts's CEREMONY_ASIDE, and Tam between
+      // it and the King)
+      agent.position.set(x - 1.2, 0, z + 1.2);
       // Drop whatever MOVE_TO/FACE he was last holding — it names a point in
       // the world he just left, which means nothing in the one he just
       // arrived in. follow_leader's own next think tick (well within a

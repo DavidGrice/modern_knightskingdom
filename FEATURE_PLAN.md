@@ -790,6 +790,33 @@ Kept current per PR, newest last, so a fresh session never has to reverse-engine
   through — and G-15b's strongholds need it to**; the home workshop offered only to a look above the bench, and its list
   shut while a set is laid out; Tam beside the player takes every other E; the challenges' fixtures stood whatever is there;
   E already down as a challenge completes is "Return Home" at once (for wave 76.5, whose ceremony starts then).
+- **#320 — Wave 76.5** (G-14b): Richard's Challenge VI and the Knighthood — the campaign's end. At his workbench the
+  player paints the finished jail — a colour, then its door, its window, its battlements, as the voice line says it;
+  saved (`jailPaint`), and worn by every Richard's Jail he has — and is given it: `c6_jail`, in the Build Bar at home
+  and on any claimed plot, at the Jail Cell's price, free on the ring Richard marks. He raises it there, and the
+  original's scene 4 plays, as we read it — the plan did not know it: it has no words, and two figures of its own —:
+  Princess Storm, sword drawn, marches Cedric into it, his hands up, and the door shuts on him. Cedric's word behind the bars is G-09's
+  `c1s03t1b` (for the owner: none was written). 9 of the 17 lines said, 8 cut for teaching the 2000 interface; all
+  Richard's, "Good!" too short to be sure of. Then the deed "Knight of Leo's Court" and the King's ceremony for a title:
+  one sequence, two ways in (`beginCeremony`, `bestowTitle`; **G-34b's endings can call it**), no rank, experience, perk
+  or unlock touched, never on top of a rank's, the same for a player sworn to Cedric (for the owner). Found and fixed at
+  the root: every knighting was held under the hill, the King 15 m over the player's head, undrawn by night and before
+  his reveal (0 meshes of him at the player's height on main, 8 on the change), and once he could be seen he had no sword
+  to knight him with, and vanished as it ended; **a leap took a figure metres up** (the King's congratulation 2.7 m, the
+  villagers' idle fidget as high, the player's "Grr!" over 5: a clip played once has the hips at the rig's own scale now,
+  the walk's and the run's bob still as they were, wave 75.2's logged entry); "Return Home" answered a control already down
+  (76.4's logged entry: it answers only a press made on it now); a piece on a marked site was laid at the claim's height, so
+  Challenge II's wall could go up 20 m under its site, and a site far from the claim was out of the build view's reach;
+  **Tam**: every E beside him was "Talk to Tam" (nothing chopped, hammered or opened; he is greeted last now, by a player who
+  looks at him), and E on "Return Home", or a knock-out, left him kilometres behind. Goldens first on the base (26, 21 of
+  them new), seven cases changed on purpose; 92 new tests; 119 take-outs, all failing. The suite 127 files, 1305. The review
+  found five more, fixed: the ceremony held unseen under the pause menu or in Photo Mode (a line's end now counts in the
+  runner's next frame, for all six challenges), the player's jail half built at Ground V, the paint open under a Trial, the
+  gift to be had again and again, and eight wires no test held. Live on the change: the challenge played with the
+  player's controls, ten lines in order, the jail built again at home; saves reloaded at the painting and in the middle
+  of the march; all six challenges to their ends. Logged, not fixed: the HUD's buttons stay up in a ceremony, and one cut short by closing the page is not
+  held again. The jail's shut door stops nobody (76.4's entry; G-15b's to settle). **This closes the campaign: waves
+  76.1 to 76.5.**
 
 ## Owner decisions
 
@@ -1672,7 +1699,7 @@ Grouped by arc, in wave order within each arc (the table above gives the order t
 
 **What it gives.** Paint and place the jail, hear 'Cedric safely behind bars', and kneel for a Knighthood ceremony with Leo's sword gesture. Part b of G-14.
 
-**Scope.** Challenge VI: paint (dyes.ts), place (wave 76.4's `c5_jail`, a fixture until then: data/jailSet.ts, JailModel.tsx), and a Cedric figure behind its bars using CedricCamp.tsx:65-97's rendering. (Changed by wave 76.4: c5s04t3b/t4b, once this item's closing lines, are said in Challenge V, where the original says them. What Cedric says behind bars is this item's to pick from lines the game has — G-09's Cedric barks, say — with no words made up.) A 'Knight of Leo's Court' deed and a non-rank variant of beginCeremony (progressionSlice.ts:66-84 is rank-keyed) that plays gesturepullsword; rank formulas unchanged. Out of scope: c6_cedric/c6_storm (the plan's reason, "PNG only", is wrong: both have an OBJ, an MTL and a GLB in the original's models, seen 2026-12-11, so this item may take them up).
+**Scope.** Challenge VI: paint (dyes.ts), place (wave 76.4's `c5_jail`, a fixture until then: data/jailSet.ts, JailModel.tsx), and a Cedric figure behind its bars using CedricCamp.tsx:65-97's rendering. (Changed by wave 76.4: c5s04t3b/t4b, once this item's closing lines, are said in Challenge V, where the original says them. What Cedric says behind bars is this item's to pick from lines the game has — G-09's Cedric barks, say — with no words made up.) A 'Knight of Leo's Court' deed and a non-rank variant of beginCeremony (progressionSlice.ts:66-84 is rank-keyed) that plays gesturepullsword; rank formulas unchanged. Out of scope: c6_cedric/c6_storm (the plan's reason, "PNG only", is wrong: both have an OBJ, an MTL and a GLB in the original's models, seen 2026-12-11, so this item may take them up). (Changed by wave 76.5: they are the original's scene 4, which we read as Storm marching Cedric into the jail, so the item plays it, with the game's own two figures, not those models. He does not kneel: there is no such clip, and the figures' legs have no knees; he waves. The jail placed is a new piece, `c6_jail`; `c5_jail` stays Ground V's fixture. The ceremony's two ways in are `beginCeremony(rank)` and `bestowTitle(title)`.)
 
 **Builds on.** src/game/store/slices/keepSlice.ts:201; src/game/data/dyes.ts; src/components/world/CedricCamp.tsx:65-97; src/game/store/slices/progressionSlice.ts:66-84; src/game/data/achievements.ts
 

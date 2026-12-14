@@ -6,6 +6,7 @@ import type {
 } from './world';
 import type { Alliance, CompanionState, Villager } from './villagers';
 import type { KeepState } from '../data/keep';
+import type { JailPaint } from '../data/jailSet';
 import type { SocketSite } from '../sites/sites';
 import type { RaidReport } from '../raidResolver';
 
@@ -164,6 +165,10 @@ export interface SaveGame {
    *  with all of them done is passed. Absent (every save from before it), none begun; no migration: an older game loads
    *  a save that has it and loses only this progress. */
   campaign?: Record<string, number>;
+  /** G-14b · the colours the player painted Richard's Jail in (data/jailSet.ts's JailPaint: a palette index to each of its
+   *  door, its window and its battlements, null in the original's own colour), worn by every one of them he has. Absent
+   *  (every save from before it), unpainted; no migration. */
+  jailPaint?: JailPaint;
   /** gate buildings: absent/true = open (passable), false = closed */
   gateOpen?: Record<string, boolean>;
   /** buildings under siege damage: absent = full HP (see data/buildables maxHpFor) */

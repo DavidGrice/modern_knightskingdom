@@ -16,6 +16,14 @@ import type { ModulePlan, SetPlan } from '@/lib/setBuild';
 /** the set's id, in SET_PLANS and builtSets */
 export const JAIL_SET = 'richards-jail';
 
+/** G-14b · what the player paints on it in Richard's Challenge VI, in the order he says them: the barred door, the barred
+ *  window, his battlements — each a palette index (data/minifigs.ts, data/dyes.ts), or null while it is in the colour the
+ *  original has it. One paint for every Richard's Jail of the player's, saved (SaveGame.jailPaint). */
+export type JailPart = 'door' | 'window' | 'battlements';
+export const JAIL_PARTS: readonly JailPart[] = ['door', 'window', 'battlements'];
+export type JailPaint = Record<JailPart, number | null>;
+export const JAIL_UNPAINTED: JailPaint = { door: null, window: null, battlements: null };
+
 /** metres a stud: the castle family's scale (catalog.ts's k = 0.05 a unit), the Jail Cell's beside it */
 const STUD = 0.4;
 
@@ -60,4 +68,11 @@ export const JAIL_PLAN: SetPlan = {
   ]),
   // and what he finishes it with: his battlements, the four corners and the two between
   after: standing(['390_shape131', '381_shape135', '372_shape131', '378_shape131', '384_shape135', '369_shape131']),
+};
+
+/** G-14b · which of the jail's parts (by name, as its modules have them) each paint goes on */
+export const JAIL_PAINTED: Readonly<Record<JailPart, readonly string[]>> = {
+  door: ['005_L_461100'],
+  window: ['004_L_3005500_PART_1_2482'],
+  battlements: JAIL_PLAN.after!.steps.map((s) => s.name),
 };

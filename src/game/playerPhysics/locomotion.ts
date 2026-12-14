@@ -51,6 +51,20 @@ export function relocate(pos: { current: THREE.Vector3 }, yaw: { current: number
   return moved;
 }
 
+/** G-14b · the player before King Leo for a ceremony, on the ground there once its bake is mounted. A relocation puts him
+ *  at a level ground's eye height and leaves the next step to find the floor; the ceremony holds him still, so there was
+ *  no step, and he was knighted under the hill, the King 15 m over his head (ROADMAP.md, "the knighting was held under
+ *  the hill"). */
+export function standBeforeKing(
+  st: ReturnType<typeof useGameStore.getState>, pos: { current: THREE.Vector3 }, grounded: { current: boolean }, vel: { current: THREE.Vector3 },
+): void {
+  const floor = destinationFloorAt(st, pos.current.x, pos.current.z);
+  if (floor === undefined) return;
+  pos.current.y = floor + EYE_HEIGHT;
+  grounded.current = true;
+  vel.current.set(0, 0, 0);
+}
+
 /** Wave 69 (G-02) · Photo Mode put back: its flight moves the player's own position, with no collision, and leaving
  *  him where the camera stopped walked him through any wall — over a keep's, into a shut building, out of a raid
  *  (ROADMAP.md, "Photo Mode's free-fly leaves the player where the camera stopped"). On its first frame, where he stands

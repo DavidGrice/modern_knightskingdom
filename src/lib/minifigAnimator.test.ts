@@ -103,6 +103,7 @@ describe("a figure's animator and a clip that starts down", () => {
     down_stand: hipsClip('down_stand', [20, 20, 20, 20, 20, 20, 60, 100]), // the stand from it: lying, then up
     down_jump: hipsClip('down_jump', [100, 150, 150, 150, 150, 100]), // a jump: up and down again
     down_loop: hipsClip('down_loop', [80, 80, 80]), // a cycle held below the rest height
+    down_bob: hipsClip('down_bob', [90, 110, 110, 110]), // a cycle that bobs 20
   };
   const figure = () => {
     vi.stubGlobal('fetch', (url: string) => Promise.resolve({ json: () => Promise.resolve(clips[url.split('/').pop()!.replace('.json', '')]) }));
@@ -128,14 +129,22 @@ describe("a figure's animator and a clip that starts down", () => {
     a.update(0.01); // the cross-fade barely begun (faded from the rest height, the hips stood 0.38 higher)
     expect(hips()).toBeCloseTo(0.1, 9);
   });
-  it('above the rest height, and in a loop, at unitScale as ever', async () => {
+  it('leaps as high as its clip does: half as high again as it stands, for a clip half as high again', async () => {
     const { a, hips } = figure();
     await a.play('down_jump', { loop: false });
-    a.update(0.2); // frame 3, past the fade: 50 up
-    expect(hips()).toBeCloseTo(0.5 + 50 * 0.01, 9);
-    await a.play('down_loop');
-    a.update(1); // a loop about its own middle, as ever: at the figure's hip height, not a share of it
+    a.update(0.2); // frame 3, past the fade (at unitScale, 1.0 up: King Leo out of the picture)
+    expect(hips()).toBeCloseTo(0.5 * 1.5, 9);
+    a.update(1); // down again
     expect(hips()).toBeCloseTo(0.5, 9);
+  });
+  it('in a loop bobs about the figure\'s own hip height, at unitScale as ever', async () => {
+    const { a, hips } = figure();
+    await a.play('down_loop');
+    a.update(1);
+    expect(hips()).toBeCloseTo(0.5, 9);
+    await a.play('down_bob');
+    a.update(0.2); // frame 3, past the fade: 10 over the cycle's middle
+    expect(hips()).toBeCloseTo(0.5 + 10 * 0.01, 9);
   });
 });
 
