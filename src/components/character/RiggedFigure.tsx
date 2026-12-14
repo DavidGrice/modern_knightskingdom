@@ -46,6 +46,11 @@ const _playerPos = new THREE.Vector3();
 const SEATED_LEG_X = 1.15;    // forward hip-flexion — thighs raised toward the horse's back
 const SEATED_LEG_SPLAY = 0.4; // outward roll per leg, to clear the horse's barrel
 
+// G-14b · a man marched at sword's point: empty hands held up before him, whatever clip he walks or stands in (the
+// original's c6_cedric, posed so; no clip of its 92 has it), the two arm joints forced after the clip as the legs are above
+const HANDS_UP_X = -2.0;    // each arm forward and up, past the level
+const HANDS_UP_SPLAY = 0.15; // and a little apart
+
 export default function RiggedFigure({
   config,
   height = 1.75,
@@ -57,6 +62,7 @@ export default function RiggedFigure({
   keepProps = false,
   lodExempt = false,
   seatedLegPose = false,
+  handsUp = false,
   cue,
   from = 0,
 }: {
@@ -84,6 +90,8 @@ export default function RiggedFigure({
    *  after the clip has posed everything else. For a rider seated on a
    *  mount — see SEATED_LEG_X/SEATED_LEG_SPLAY's own comment above. */
   seatedLegPose?: boolean;
+  /** G-14b · hold both arms up before him every frame, after the clip — see HANDS_UP_X's own comment above */
+  handsUp?: boolean;
   /** G-10 · a change plays the clip again from `from` — a swing, swung again (MinifigAnimator's play) */
   cue?: number;
   /** G-10 · the frame the clip is started from: a blow that lands at once shows from its hit (game/combat/fightClips.ts) */
@@ -184,6 +192,10 @@ export default function RiggedFigure({
       if (seatedLegPose) {
         rig.joints.leftleg.rotation.set(SEATED_LEG_X, 0, SEATED_LEG_SPLAY);
         rig.joints.rightleg.rotation.set(SEATED_LEG_X, 0, -SEATED_LEG_SPLAY);
+      }
+      if (handsUp) {
+        rig.joints.leftarm.rotation.set(HANDS_UP_X, 0, HANDS_UP_SPLAY);
+        rig.joints.rightarm.rotation.set(HANDS_UP_X, 0, -HANDS_UP_SPLAY);
       }
     }
   });

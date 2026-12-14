@@ -2,6 +2,7 @@ import type { SkillId } from '../types';
 import { SKILLS, levelFromXp } from './ranks';
 import { QUESTS } from './quests';
 import { ownsMeleeSlot } from './melee';
+import { campaignDone } from './campaign';
 
 // Deeds: checked against a snapshot of the game state; awarded once, saved.
 
@@ -21,6 +22,8 @@ interface DeedState {
   cedricSieges?: number;
   cedricRouted?: boolean;
   reputation?: Record<string, number>;
+  /** G-14b · Richard's challenges (SaveGame.campaign) */
+  campaign?: Record<string, number>;
 }
 
 interface DeedDef {
@@ -94,4 +97,6 @@ export const DEEDS: DeedDef[] = [
     check: (s) => (s.cedricSieges ?? 0) >= 1 },
   { id: 'bull_routed', name: 'Gore for Gore', icon: '⚔️', desc: "Drive Cedric's war party off before he tires of the assault.",
     check: (s) => !!s.cedricRouted },
+  { id: 'knight_of_court', name: 'Knight of Leo’s Court', icon: '🎖️', desc: 'Finish the last of Richard the Strong’s six challenges.',
+    check: (s) => campaignDone('challenge-6', s.campaign ?? {}) },
 ];

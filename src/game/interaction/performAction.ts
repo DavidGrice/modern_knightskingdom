@@ -218,6 +218,9 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
   } else if (t.kind === 'campaign_piece') {
     // G-14a · the next piece of Richard's jail, laid as the home bench's are
     campaignPieceSet(st, () => audio.play('brick_link', 0.5));
+  } else if (t.kind === 'campaign_paint') {
+    // G-14b · Richard's workbench at Challenge Ground VI: the jail's colours
+    st.setPanel('paintJail');
   } else if (t.kind === 'gate') {
     // G-02 · a site's gatehouse, or a placed gate or door
     if (t.site) st.toggleSiteGate(t.site, t.id);

@@ -230,7 +230,7 @@ Every item below is either genuinely unbuilt (`STILL_OPEN`), partly built (`PART
 | OPEN-013 | STILL_OPEN | M | Dragon-specific villager fear animation clip | Premise corrected 2026-10-31: there is no "~15-clip ceiling" — the sibling extraction has 92 clips and the remake imports 15. None is dragon-specific, but startle, fall and stand-up clips exist (e.g. `anim_c_surprisestartle`), so a fear reaction can reuse one once the bank is imported (FEATURE_PLAN.md's asset-bank item). Wave 66 (#304, G-01) imported all 92: `anim_c_surprisestartle` (28 frames) is on disk and arguably covers it, but nothing plays it yet, so this stays open until a fear reaction is wired. |
 | OPEN-038 | PARTIALLY_DONE | M | Dungeon-entrance candidate at Siege Camp/Frozen Pass never pursued | Resident content (NPCs, guilds, quests) fully shipped at all 3 vision-table sites; the 'second dungeon entrance' half was never revisited — Sealed Crypt remains the sole procedural dungeon. |
 | OPEN-040 | PARTIALLY_DONE | S | Interior NPC residents offer quests but no trade/dance interaction | The 4 interior residents (Wave 45) give quests+dialogue only; the original design's trade and dance sub-asks never shipped for them. |
-| OPEN-041 | PARTIALLY_DONE | M | Challenge maps still have no residents, NPC quests, or real unlock gate | Minigame mechanics shipped for all 6 grounds (wave 76.1, #316, G-12a: now their 'Trials'). Wave 76.1 gave Challenge I its voiced campaign with the court standing at the ground while it runs, and a real unlock gate (each ground `requires` the one before it, with a grandfather rule); wave 76.2 (G-12b) Challenges II-III, wave 76.3 (G-13) Challenge IV — crewed engines at the ground, Cedric's tower brought down, a marching column; wave 76.4 (G-14a) Challenge V — Richard's jail built there piece by piece; Challenge VI's script is G-14b. |
+| OPEN-041 | PARTIALLY_DONE | M | Challenge maps still have no residents, NPC quests, or real unlock gate | Minigame mechanics shipped for all 6 grounds (wave 76.1, #316, G-12a: now their 'Trials'). Wave 76.1 gave Challenge I its voiced campaign with the court standing at the ground while it runs, and a real unlock gate (each ground `requires` the one before it, with a grandfather rule); wave 76.2 (G-12b) Challenges II-III, wave 76.3 (G-13) Challenge IV — crewed engines at the ground, Cedric's tower brought down, a marching column; wave 76.4 (G-14a) Challenge V — Richard's jail built there piece by piece; wave 76.5 (#320, G-14b) Challenge VI — the jail painted and raised, Cedric marched into it, the Knighthood. All six are scripted now, each opening the next. What is left, if wanted: residents with quests, which no ground has. The court stands at a ground while its challenge runs and goes home once it is done; IV's soldiers stay in their column, VI's bench still paints the jail, and each ground keeps its Trial. |
 | OPEN-044 | STILL_OPEN | M | Calling-exclusive dialogue/quest hooks don't exist | Every classId reference is a mechanical stat hook; zero dialogue branches or quest gates are keyed on calling. |
 | OPEN-055 | PARTIALLY_DONE | S | 5 windows_doors decor molds left as static (only Portcullis + Shutters promoted) | Decide/implement whether the remaining 5 small window/door molds get open/close+LOS-block behavior or are explicitly documented as intentional decoration. |
 | OPEN-059 | PARTIALLY_DONE | M | Drawbridge/jail-cell/springboard buildables have no animated rig | All 3 are now real buildables but render static — no part_roles.json rig entry or ANIMATED_ROLES entry exists for them yet. |
@@ -13159,16 +13159,17 @@ stating the ram's old rule and the old front-or-back rule, the evidence pass's s
 the rig sentence wider than the code (a stand, which starts lying, had risen a stance too high), "two" of the reviews'
 notes for three, `SIDE_ON`'s comment calling its sine a cosine, and a baseline the record did not show (it does now).
 
-## Seen, not fixed: a figure's hips move five times as far as its clip moves them — logged 2026-11-23 (wave 75.2; measured live)
+## Seen, not fixed: a figure's hips move five times as far as its clip moves them — logged 2026-11-23 (wave 75.2; measured live); its leaps fixed by wave 76.5, its walk and run still open
 
 `lib/rig/assemble.ts` gives the animator `unitScale = scale / 100` ("100 anim units = 1 OBJ unit"), but the clips'
 hip heights are some 4.8 times the rig's: the rest pose's hips stand at 5800, the rig's at 0.4527 m, so the rig's own
 scale is 0.000078 m a unit against `unitScale`'s 0.000377 (a 1.72 m figure, measured live). Every hip movement the
-animator applies is so exaggerated: a run's (`anim_c_run`, 6100-7850) bobs 0.66 m top to bottom where the rig's scale
-gives 0.14 m, the startled jump (`anim_c_surprisejump`, to 8030) lifts 0.84 m. Wave 75.2 measured hip heights below
-the rest pose's as a share of the figure's hip height (a man lying lay a metre under the ground), which leaves every
-walk, run and jump as it was. To do: look at the run and the jump at the rig's own scale (`hipsBaseY / 5800`) and
-decide whether the bigger bounce is wanted; if not, one scale for all.
+animator applied was so exaggerated: a run's (`anim_c_run`, 6100-7850) bobs 0.66 m top to bottom where the rig's scale
+gives 0.14 m, the startled jump (`anim_c_surprisejump`, to 8030) lifted 0.84 m. Wave 75.2 measured hip heights below
+the rest pose's as a share of the figure's hip height (a man lying lay a metre under the ground), and wave 76.5 every
+height of a clip played once ("a leap took a figure metres into the air", below). What is left is the loops: the walk's
+and the run's bob. To do: look at the run at the rig's own scale (`hipsBaseY / 5800`) and decide whether the bigger
+bounce is wanted; if not, one scale for all.
 
 ## Bugfix: the challenge grounds told no story — Richard's voiced Challenge I unplayed, its 40 lines unused, no ground locked behind another, and the court's dead night walk still in the code — FOUND 2026-10-31 (FEATURE_PLAN.md's G-12a: the idea "Richard's Six Challenges: the original voiced campaign"; OPEN-041; OD-03, OD-17), FIXED 2026-12-04
 
@@ -13951,10 +13952,10 @@ branch, duration 0). Richard's challenges ask for E at the ground again and agai
 or hitch, a site to raise, the court to speak to), so an E pressed a step early sends the player home mid-challenge: a
 first attempt of wave 76.3's own check pressed it 4.2 m from Richard's cannon, whose reach is 3.4 m by the code. The
 challenge resumes when he travels back (the line it was saying said again), but the way back is the travel board at
-home. Wave 76.2's hold rule covers a completed hold only: a held E repeats an instant act every 0.6 s, so it runs on
-into "Return Home" wherever the last act left the player out of reach (wave 76.3 fixed the one such case found, an
-engine's crew standing past its own reach: its adversarial check, above). To do, if wanted: make "Return Home" a hold
-(as raising a site is), or offer it only clear of the ground's own pieces while its challenge runs.
+home. (An E held from one act into the next did the same wherever the act left the player out of reach. Since wave 76.5
+"Return Home" answers only a press made on it: "E already down as a challenge completed …", below.) The early press is
+still open. To do, if wanted: make "Return Home" a hold (as raising a site is), or offer it only clear of the ground's own
+pieces while its challenge runs.
 
 ## Seen, not fixed: Cedric's attack tower slides — its wheels do not turn — logged 2026-12-11 (wave 76.3; by the code and the rig data)
 
@@ -13966,14 +13967,14 @@ along its path, its wheels still. The plan kept the tower's animated rig out of 
 matcher to these names (checking the axle `RiggedProp` finds for the inner hubs) and see the wheels turn in two
 screenshots a moment apart; any other model whose wheels are so named would turn too.
 
-## Seen, not fixed: a challenge's fixture has the fewest hit points a piece can, and its rubble notice pays back what it never cost — logged 2026-12-11 (wave 76.3; by a scratch test, not seen live)
+## Seen, not fixed: a challenge's fixture has the fewest hit points a piece can — logged 2026-12-11 (wave 76.3; by a scratch test, not seen live); its rubble notice, which paid back what it never cost, fixed by wave 76.5
 
 A piece's hit points come from its cost (`catalog.ts`'s `maxHpFor`), and a fixture costs nothing, so Richard's Cannon
 and the Mobile Trebuchet have the floor's 15: one ball bursting within 3.2 m of one (18) takes it down, with the
-notice "Richard's Cannon was blasted to rubble! Half materials recovered." While Challenge IV runs it is stood again;
-once the challenge is done, it is gone for good. The challenge's own engines cannot reach each other (33 m apart; a
-shot carries about 17 m): it takes an engine the player builds on a claimed IV. To do, if wanted: give a fixture hit
-points of its own, or no blast damage, and word the notice by the refund paid.
+notice "Richard's Cannon was blasted to rubble! Half materials recovered." (Since wave 76.5 a notice tells of materials
+only where some came back.) While Challenge IV runs it is stood again; once the challenge is done, it is gone for good. The
+challenge's own engines cannot reach each other (33 m apart; a shot carries about 17 m): it takes an engine the player
+builds on a claimed IV. To do, if wanted: give a fixture hit points of its own, or no blast damage.
 
 ## Seen, not fixed: Challenge IV's soldiers and tower are mounted in every scene — logged 2026-12-11 (wave 76.3; by the code, not measured)
 
@@ -14116,8 +14117,8 @@ wall site 4.6 m before the jail, raised it from 20% with the attack button held,
 each), then turned from it and laid the jail's first piece with E; 0 page errors. Set through the store there: Challenges
 I-IV, the travel, the wall and the cannon. The runs above are on the builds they name, before this fix.
 
-*Own check* (the lead's). `tsc --noEmit` clean, the suite 123 files, 1213 of 1213, the import graph's 11 cycles those of
-main. A play-through of its own by another road (`w764_own_live.mjs`): Tam recruited, the walk steered by real mouse
+*Own check* (the lead's). `tsc --noEmit` clean, the suite 123 files, 1213 of 1213, the import graph's one cycle (11
+modules) main's. A play-through of its own by another road (`w764_own_live.mjs`): Tam recruited, the walk steered by real mouse
 movement, the arrow keys for big turns, round the far side and the back of the jail to the bench. Its first two runs, on
 build `Eo4hk8hnRIefxcLEBPhhI` (`w764_own_live_first.txt`, `w764_own_live_change.txt`): one with Tam 1.75 m off, ended by the
 probe's own miscount with 7 of 8 pieces laid (gone home and come back to, the jail was offered at 7/8); one complete, Tam
@@ -14190,12 +14191,50 @@ next piece": nothing else opens the workshop's panel, so its "On the bench" sect
 button are never seen, and a set laid out by mistake must be finished. Wave 76.4's starter set is listed in that panel.
 To do, if wanted: a "Workshop" entry in the workbench's own station menu, which opens the list whatever is on the bench.
 
-## Seen, not fixed: with Tam beside the player every E is "Talk to Tam" — logged 2026-12-11 (wave 76.4; by the code and a test)
+## Bugfix: with Tam beside the player every E was "Talk to Tam" — FOUND 2026-12-11 (wave 76.4; by the code and a test), FIXED 2026-12-13
 
-`findTarget.ts` answers Tam before anything of the scene while he is within 3.4 m, and he follows at 2 m, so a player he
-stands by cannot chop, build, open a gate, man an engine or work Challenge I's gates until he walks clear. Wave 76.2 put
-letting go of a cart before him and wave 76.4 Richard's workbench, each for its own challenge's sake. To do, if wanted:
-offer Tam last, when nothing else is in reach, or only to a player who faces him.
+**The fault.** `findTarget.ts` answered Tam before anything of the scene while he was within 3.4 m, whichever way the player
+looked, and he follows at 2 m. So a player he stood by could not chop, mine, hammer a site, open a gate, use a station, take
+the crypt's relic, speak to the court or go home until he had walked clear of him — for a greeting and no more (one of five
+lines, as a notice). Waves 76.2 and 76.4 had put a cart's letting go and Richard's workbench before him, each for its own
+challenge's sake, and wave 76.5's jail could not be hammered up beside him. Measured on `main` (`w765_own_tam.mjs`, record
+`w765_own_tam_main.txt`, build `fV_Z6B8vzcD2kWmOeMbx3`, port 3101): 1.6 m from a tree and looking at it, Tam 1.5 m off,
+"Talk to Tam"; the attack button held 6 s cut nothing.
+
+**The fix.** He is greeted by a player who looks at him — `looksAt`, the test everything else at home passes — and has nothing
+else in reach: after all the scene offers, before the ground's "Return Home" and the idle workbench's name. The greeting is
+what it was.
+
+**Verified.** `interaction/tam.test.ts` (4: a tree, a site, a workbench and a gate at home, a site and the way home at a
+destination, the crypt's reliquary, each with Tam between it and the player; greeted when looked at, and not else);
+`campaign5.test.ts`'s case changed on purpose; five take-outs, all failing (`w765_own_takeout.txt`). Main's prompts
+beside the change's over 400,000 random states (`w765_own_diff.txt`): outside Challenge Ground VI every difference is
+one where main greeted Tam. Live on the code as it ships (build `QWjwwrQWnwRUiu5Rs-oCU`, port 3102, record
+`w765_final_tam.txt`): 1.58 m from a tree and looking at it, Tam 1.56 m off, "Chop Tree", and the attack button held cut
+it down in 2 s, 3 wood; in the open, "Talk to Tam" and his line for a player who looks at him, and nothing for one who
+has turned away.
+
+## Bugfix: Tam was left behind when the player went home by E — FOUND 2026-12-13 (wave 76.5; by the lead's own play-through), FIXED 2026-12-13
+
+**The fault.** `ai/sync/companionSync.ts` puts Tam down beside the player as the player's destination changes, by where
+`playerState` has him. That is right only once the player's own relocation is done. E on "Return Home" changes the
+destination inside the player's own frame, after that frame's relocation: his own still waits (`pendingTeleport`), and
+`playerState` is the place just left. Tam was put down there, kilometres off, and ran. Measured on `main`
+(`w765_own_tam_left.mjs`, record `w765_own_tam_left_3101.txt`): 1.7 m off at Challenge Ground II; E on "Return Home",
+5560.7 m off, and 5476.1 m ten seconds later — some ten minutes behind the player, after every journey ended so. A
+ceremony begun inside a frame did the same: the title's of Challenge VI left him 5563 m off in the lead's first
+play-through, and a rank's may, by the code, where a blow's experience brings it. And the build view, opened once and
+shut, mounts the player's controller anew, its frame after the AI's from then on: after that the Travel Map left him
+behind too (5574.9 m off on main), and so did a knock-out away from home (5573.3 m), whose relocation is another,
+`combatState.teleportTo`.
+
+**The fix.** While a relocation of the player's waits, of either kind, Tam is put down where it will take him. (The
+knock-out's is the adversarial check's find: the first fix read the one kind alone.)
+
+**Verified.** `companionSync.test.ts` (3: a journey made, one that waits, a knock-out); each of the two kinds left out
+again fails, with the very place he was left at. Live on the code as it ships (build `QWjwwrQWnwRUiu5Rs-oCU`, port 3102,
+record `w765_final_tam_left.txt`): 1.7 m off after E on "Return Home" and ten seconds later, after the Travel Map with
+the build view opened before it, after a Knight's ceremony, and after a knock-out at Ground II.
 
 ## Seen, not fixed: a placed piece at a destination stops nobody — logged 2026-12-11 (wave 76.4's evidence pass; measured)
 
@@ -14215,12 +14254,318 @@ own spots without asking what stands on them. At Challenge Ground V that is open
 player may have claimed his plot and built under an earlier wave: the jail then goes up through his own piece. The
 challenge can still be finished (the bench answers by distance). To do, if wanted: the first clear spot near the script's.
 
-## Seen, not fixed: E already down as a challenge completes is "Return Home" at once — logged 2026-12-11 (wave 76.4; by scratch tests, not seen live)
+## Bugfix: E already down as a challenge completed was "Return Home" at once — FOUND 2026-12-11 (wave 76.4; by scratch tests), FIXED 2026-12-13
 
-`holdToAct.ts` keeps a *completed* hold from firing an instant act, but a press that did nothing leaves no such mark. By
-Richard's workbench E is named and inert while he speaks; pressed during his last line and still down as it ends, the
-challenge completes, the bench's name gives way to the ground's "Return Home", and the same frame sends the player home.
-The challenge is done and saved by then, so nothing is lost but the look at the finished jail. The same rule sends home a
-player who presses E on a held prompt and walks out of its reach before it is done, E still down: from 6 m or more off the
-bench's middle, at a run, under half a second later — as at a gate or a site at any destination, on main too. Wave 76.5
-starts a ceremony as its challenge completes, so it is to be fixed there: "Return Home" should answer only a press made on it.
+**The fault.** `holdToAct.ts` kept a *completed* hold from firing an instant act, but a press that did nothing left no
+such mark. By Richard's workbench E is named and inert while he speaks; pressed during his last line and still down as
+it ended, the challenge completed, the bench's name gave way to the ground's "Return Home", and the same frame sent the
+player home. The same rule sent home a player who pressed E on a held prompt and walked out of its reach before it was
+done, E still down. Measured on `main` (`w765_measure.mjs`, record `w765_measure_main.txt`, build
+`fV_Z6B8vzcD2kWmOeMbx3`, port 3101): E pressed while Richard says the last line of Challenge V, at home in the frame the
+challenge was done; a hold begun at the edge of the bench's reach and carried off at a run, at home 0.15 s later. Wave
+76.5 begins the King's ceremony as its challenge completes, so there it would have cost the ceremony's end.
+
+**The fix.** "Return Home" answers only a press that began while it was the thing offered: `holdToAct.ts` keeps whether
+the control has been seen up since it came up (`homeArmed`), and a freeze — a panel, a pause, the build view, a ceremony
+— forgets it (`dropHold`). One rule for the keyboard, the pad and touch. Nothing else about it changes: a fresh press
+goes home at once, and every other instant act answers a control already down as before.
+
+**Verified.** Goldens first on the unchanged base (`holdToAct.test.ts`, record `w765_golden_on_base.txt`), what the base
+did said beside each of the three that changed (and wave 76.2's own, which held E on "Return Home" to show an instant
+act repeated, holds it on a conversation now); six new cases, each on the keyboard and on the pad's or touch's interact;
+the fix's four parts taken out alone, each failing. Live on the change (`w765_measure_change.txt`, build
+`j0tu6y2FU7Af-SYAm4xqw`, port 3102; set through the store there, as on main: Challenge V at its last line, the player by
+its bench): E still down 2.5 s after Challenge V is done, the player still at V under "Return Home", and home when he
+lets go and presses; the hold carried off at a run, still at V 3 s later. And E held from Richard's last word through
+the end of Challenge VI and the whole ceremony (`w765_live_change2.txt`): still before the King 1.5 s after it.
+*Evidence pass, 2026-12-13* (a second hand; main `fV_Z6B8vzcD2kWmOeMbx3` on 3101, the change built anew,
+`c8cRUnSf5xRJ3yNidZEJv`, on 3102; records `w765_ev_*`): E down as Challenge V completes, at home 0.01 s later on main,
+still at V 2.52 s later on the change, and home by a fresh press; the hold carried off at a run, at home in 0.14 s on
+main, still at V after 3.08 s on the change. The same by a fake pad's X and by a finger on the touch button: at home
+0.01 s later on main for both, still at V 2.5 s later on the change, a fresh press going home. The new tests on main's
+source: 8 of 17 fail. *After the review's fixes* (build `KFS1or5h5taBNlb1tNnBG`; records `w765_fix_measure_change.txt`,
+`w765_fix_pad_touch_change.txt`): still at V 2.62 s later by the keyboard, 2.55 s by the pad and 2.51 s by touch, home
+by a fresh press each time; the hold carried off, still at V after 3.05 s. The entry "an E a step short of a challenge
+ground's engine is 'Return Home'" above stays open: that is a press made on it.
+
+## Bugfix: Challenge VI untold — its 17 lines unused, the jail neither painted nor the player's to place, Cedric never locked up and no Knighthood — FOUND 2026-10-31 (FEATURE_PLAN.md's G-14b: the idea "Richard's Six Challenges: the original voiced campaign"; OPEN-041; OD-03, OD-10), FIXED 2026-12-13
+
+**The fault.** Challenge Ground VI ran only its minigame, and the campaign that waves 76.1 to 76.4 told had no end.
+Measured on `main` (production build of base-14, `fV_Z6B8vzcD2kWmOeMbx3`, port 3101; `w765_live.mjs`, record
+`w765_live_main.txt`): travelled to VI — no objective, no line, none of the ground's pieces, "Return Home" the only
+prompt; no Richard's Jail in the Build Bar; "🏆 Trials" started Defend the Plot.
+
+*The scene the plan did not know.* There is no voice for the original's scene 4, nor for scene 5 before its fifth take,
+and there are two figures of its own — `c6_cedric`, empty hands held up before him, and `c6_storm`, Princess Storm with
+her sword drawn, two studs behind him, both facing the same way. Read as: once the jail stands, she marches him into it,
+without words. (A reading: the extraction has the two figures as they stand, and no script that moves them.)
+
+*The ground* (`w765_explore.mjs`, records `w765_explore6_main.txt`, `w765_explore6.json`; metres from the origin (-950,
+-4200)): the player arrives at (0, -117.5) on a flat meadow at y 0, x -150 to 46; the castle and its road are on a board
+20 m up from x 50 east, some trees and Richard's statue hang at that height west. No jail in the bake: the player's is
+the only one. Chosen: Richard at (1, -97), his workbench at (-6.4, -97.6) with the finished jail beside it at (-10,
+-96), the marked site at (14, -88), 4 m about.
+
+*The lines' speakers* (the texts carry none; words, scene, pitch — `w762_pitch.cjs challenge6`): all 17 read as
+Richard's, 174 to 248 Hz, `c6s05t5b` (204) and `c6s05t5d` "Farewell, my good Knight!" (216) among them, and c6s05t5c
+says "the picture of me". **One is unsure**: `c6s02t1b` "Good!" is 0.7 s with four voiced frames (311 Hz by those, the
+Queen's range), his by its place. **For the owner**: what Cedric says behind the bars is G-09's `c1s03t1b` ("Don't
+listen to what they say. I should be ruling the Knights' Kingdom!"); nothing was written for it, and the two lines the
+plan meant are said in Challenge V.
+
+**The fix.** A script on the runner (`data/campaign.ts`, seven steps), with two new triggers, `{ paint }` and `{ jailed
+}`. *The lines*: 9 said, 8 cut (`CUT_LINES`) — the paint button (c6s01t2b), the Floppy Disk and Tick (c6s01t3b, its
+"Super!" in the same clip, c6s02t1a), the Door button (c6s03t1b), the Model Bucket (c6s03t2a, t2b), Richard's picture
+(c6s05t5c), and c6s03t3a ("Click and drag the jail into the world and place it on the flashing target!": the jail is
+placed from the Build Bar, so the objective says how). c6s01t2c ("Just click on a colour on this paint palette and then
+on the brick you want to paint") is kept, because the panel works that way. *Painting* (`PaintJailPanel.tsx`): E at the
+workbench, from 3.4 m past the bench and the jail on every side; a colour from the palette (the free swatches and the
+dyes the save has opened), then the door, the window or the battlements; none can be painted before a colour is picked,
+and the colour it has counts. The three are saved (`SaveGame.jailPaint`, the original's colours until painted; no
+migration) and worn by every Richard's Jail there is, Challenge V's included, on materials of its own (`paintPart`: the
+bricks' are shared); painted over at that bench ever after, but not while a Trial is under way. *Placing*: as Richard says "Now we have a model jail to use
+whenever we want it!" the Build Bar's `c6_jail` is the player's — a new piece at the Jail Cell's price, offered at home
+and on any claimed plot, marked a jail for G-18a — by an unlock of its own (`richards_jail`), not by the workshop's
+`builtSets`: that is his once V is done, before the jail is painted. Locked, the bar says who gives it. On the marked
+ring it is free, and as a gift (`PlacedBuilding.gift`) earns nothing raised — no experience, no tally — and gives
+nothing back pulled down, undone or smashed. It is one: while he has it, wherever he has moved it, the ring asks the
+price, as everywhere else. *The scene* (`campaignMarch.ts`, `CampaignMarch.tsx`): the door swings open, Storm marches Cedric some 15
+m to it, his hands up, whichever way the player has turned the jail; he goes in and turns about, the door shuts, she
+stands guard. It runs on the game's frames, waits for a player in their way, for one gone more than 45 m off and under a
+Trial, and is begun again for one who leaves the ground half way or loads a save; the jail taken down under them, its
+site is marked and free again, and the words over the scene ask him to raise it. Her hail (`greeting_storm`, wordless), the door (`door_open`) and the bars (`portcullis`)
+are heard. Both are gone once the challenge is done: the jail is the player's, and prisoners are G-18a's. *His line* is
+said though the session has heard it and though barks are muted (`CampaignStep.anyway`). *The Knighthood*: the deed
+"Knight of Leo's Court", which a save that has VI done is given too; and the King's ceremony for a title — one sequence,
+two ways in (`beginCeremony`, `bestowTitle`), so G-34b has it for the endings — with its own banner and notice and no
+rank, experience, perk or unlock. A title's and a rank's never meet: the second waits for the first to end. **For the
+owner**: it is the same ceremony for everyone, a player sworn to Cedric and one the King has not received yet included.
+
+*The prompt*: about the site E is "Richard's Jail", named and not to be worked, from 5.8 m past it; from the march on,
+from 18 m past it — all the ground Cedric comes over. The first play-through found "Return Home" under the player who
+stood clear as the objective told him to (`live_march_open.png`). *The banner* for so long a title broke in two lines
+over the scene; it is as wide as its words now, up to the window's.
+
+*A piece on a marked site stands on the ground of that site* (`evalPlacement`), not at the height the land was claimed
+at. This changes Challenge II too: its wall's site is on a board 20 m up, and a player who had claimed the meadow below
+it had the wall laid under the board. Measured on both builds (`w765_site.mjs`, records `w765_site_3101.txt`,
+`w765_site_3102.txt`): claimed at 20, laid at 20 on main and 20.03 on the change (the board's own top, where the bake
+has it); claimed at 0, at 0 on main and 20.03 on the change. Wave 76.2's placement tests pass unchanged.
+
+*Leaving alone*: a placed piece at a destination stops nobody (logged by wave 76.4), so the player walks through the
+jail's walls and its shut door; the scene does not need them, since it waits for a player who is in its way or in the
+cell.
+
+**Verified.** Goldens first, run on the unchanged base (`campaign6.test.ts`, `holdToAct.test.ts`; record
+`w765_golden_on_base.txt`, 26 passed, 21 of them new and five wave 76.2's): the three ranks' ceremonies, what a rank
+crossed sets off, the deeds, the jails in the bar, V's jail beat by beat, VI's Trial, its lines' owner and its lock, a
+save's fields, and what E does. Seven cases changed on purpose, each marked in place: the deeds (one more), the jails (one
+more), a save's fields (one more), and the four of E on "Return Home" (the entry above). Earlier waves' tests changed on
+purpose: `campaign.test.ts`, `campaign23.test.ts`, `campaign4.test.ts`, `campaign5.test.ts`, `campaign.novoice.test.ts`
+(VI has a script and its cut lines, the new triggers), `holdToAct.test.ts`. 63 new tests; 71 take-outs (`w765_takeout.py`, record
+`w765_takeout.txt`) after a baseline run with every part in place, all failing, the digest of the diff and the new files
+the same after; three had survived the first run and got a test each. `findTarget.ts` beside main's over 400,000 random
+states (`w765_diff.txt`): the same answer everywhere but at Challenge Ground VI. `tsc --noEmit` clean; the suite 124
+files, 1276 tests. Live on the change (build `j0tu6y2FU7Af-SYAm4xqw`, port 3102; `--headless=new --use-angle=d3d11
+--mute-audio`, the virtual pointer lock). `w765_live.mjs` (record `w765_live_change2.txt`, screenshots
+`w765_shots/live2_*.png`), set through the store: Challenges I-V done, the hour, the travels, the goods at home, V's
+fixture. With the player's controls: walked to the bench, E, the three things painted with the mouse, the land claimed,
+the jail placed on its ring in the real build view (with an empty satchel) and hammered up in 16 swings, the march
+watched to the door's shutting 13.7 s after it was raised; ten lines in order, each subtitled (but for "Good!", whose
+0.7 s fell between the probe's looks); the ceremony and its banner with E held down; the deed in the Skills panel; rank,
+experience, perks and unlocks the same before and after; home by E; the painted jail built there for 12 stone and 2 iron
+bars; V's jail in the same colours; VI's Trial started from its buttons; 0 page errors. `w765_paths.mjs` (record
+`w765_paths_change.txt`; set through the store there: the beats, the jail raised, the travels, where the player stands,
+at the workbench and for the march): the door painted with the keyboard alone, Save & Return to Menu, the page reloaded, Continue — the
+door's colour kept, the other two still asked for; the same 5 s into the march — begun again on his return, the step
+neither lost nor passed; the player in their way 8 s and then 85 m off, the march at 6.88 s throughout, and on from
+there.
+
+*Evidence pass, 2026-12-13* (a second hand; main `fV_Z6B8vzcD2kWmOeMbx3` on 3101, the change built anew,
+`c8cRUnSf5xRJ3yNidZEJv`, on 3102; the same flags; records `w765_ev_*`, screenshots `w765_shots/ev_*`, looked at). `tsc`
+clean; 124 files, 1276 tests; the goldens 26 of 26 on main's source. *The play-through* (`w765_live.mjs`, the same things
+set through the store): on main no objective, no line, no Richard's Jail in the Build Bar, the Trial alone (2 raiders); on
+the change the same ten lines in order, nine subtitles ("Good!"'s not caught again), the three things painted with the
+mouse, the jail placed free at (14, -88.8) and raised in 16 swings, the door shut 13.7 s after, E held from Richard's last
+word to 1.5 s past the ceremony and the player still before the King, rank, experience, perks and unlocks the same before
+and after, the deed in the Skills panel, the painted jail at home for 12 stone and 2 iron bars, V's in the same colours,
+VI's Trial started with 2 raiders, 0 page errors. *Saves and the march* (`w765_paths.mjs`): the door's colour kept over a
+reload; the march reloaded at 5.12 s begun again at the same step; held at 6.87 s by a player in its way and by one 85 m
+off, and on from there. *By pad and touch* (`w765_ev_pad_touch.mjs`): the panel opened with X, worked with the d-pad and A
+and closed with B; opened and worked by taps; the step passed by both. The march by night looked at once, 6.4 s in. *The
+jail taken down in the march* (by the store): the two gone and the ring back on the empty site; the objective still speaks
+of the march, and does not say to raise it again (it does now: the own check, below). Challenge II's wall laid as above. *Take-outs*: the 71 run again, all
+failing; 20 more of this pass's own, each against the whole suite: 12 fail, 8 survive — **covered by the live runs
+alone** then (each has had a unit test since: the review, below): the call that stands the player before the King
+(`PlayerController.tsx`), the King drawn for a ceremony (`Npc.tsx`), Cedric's hands up (`RiggedFigure.tsx`), the door's
+swing (`JailModel.tsx`), the ghost allowed over the ring for an empty satchel (`BuildController.tsx`), "free there"
+(`BuildBar.tsx`), the ring back for a jail taken down (`ChallengeRunner.tsx`), and one horn, not two, as the title's
+ceremony begins (`storySlice.ts`). No unit test mounts `CampaignMarch.tsx` either. The tree's digest the same after every
+run. *Not measured*: a real pad or phone; the challenge played from end to end by pad or touch; the march with the jail
+turned other ways than its door to the arrival (the unit tests alone); a title and a rank met in one moment (the same); a
+machine slower than this one.
+
+*The review, 2026-12-13*: five faults, the first four seen live on the build above (`c8cRUnSf5xRJ3yNidZEJv`, record
+`w765_fix_live_before.txt`), fixed, and seen right on the build after them (`KFS1or5h5taBNlb1tNnBG`, port 3102, record
+`w765_fix_live_after.txt`; `w765_fix_live.mjs`, set through the store: the beats, the jails stood, the travels, where the
+player stands, the gift's placing and moving). (1) *The Knighthood could be held unseen*: the pause menu does not stop the
+voice, so Esc during Richard's last line had the whole ceremony run behind the menu, and in Photo Mode it was held with no
+banner. Now a line spoken to its end moves the challenge on in the runner's next frame (`tickCampaign`), not from the
+voice channel, so it waits for a pause to end, and for a Trial; and a ceremony leaves Photo Mode as it leaves the build
+view. Before, 9 s under the menu: the challenge done, the ceremony over. After: still the last line's beat, and the
+ceremony with its banner on Resume; with its banner in Photo Mode too. This holds for all six challenges (a line's end
+counts one frame later), and six of Challenge I's tests, which had it at once, say so now. (2) *His own jail at Challenge Ground V, that
+challenge not done* (a save let into VI by the grandfather rule), was drawn as Richard's half-built one: finished now,
+wherever it stands (2 meshes drawn, 8 after). (3) *The jail could be painted during a Trial*: the bench is a placed piece
+too, and as one it did not ask; E there opened the panel with raiders coming. It is named and no more while one runs. (4)
+*The gift was not one*: moved off the ring, it made the ring free again — three jails and 125 building experience for
+nothing. Now the second is refused; and as a gift pulled down and raised again would still have earned without end, a gift
+earns nothing. (5) *The eight parts no test held* have one each (seven in `campaign6.wiring.test.ts`, which calls the
+components themselves; the one horn in `campaign6.test.ts`). Take-outs of these fixes and of those eight (`w765_fix_takeout.py`, record `w765_fix_takeout.txt`): 16, all
+failing, after a baseline with every part in place; the 71 run again, all failing (`w765_fix_takeout71.txt`). `tsc` clean;
+125 files, 1292 tests. `findTarget.ts` beside main's over the 400,000 states again: the same but at Challenge Ground VI
+(`w765_fix_diff.txt`).
+
+*The wave's probes on that build* (`KFS1or5h5taBNlb1tNnBG`; records `w765_fix_*_change.txt`, screenshots
+`w765_shots/fix_*`): the play-through, ten lines in order, nine subtitled ("Good!"'s again missed), the jail placed free
+at (14, -88.8) and raised in 16 swings, the ceremony with E held down, the deed, rank, experience, perks and unlocks the
+same before and after, the jail at home for 12 stone and 2 iron bars, the Trial with 2 raiders; the door's colour kept over
+a reload; the march reloaded at 5.07 s begun again, held at 6.88 s by a player in its way and by one 85 m off; the paint by
+pad and by touch; the ring back for a jail taken down, and one horn; Challenge II's wall at 20.03 for either claim. 0 page
+errors in each.
+
+*Own check, 2026-12-13* (the lead's). Three small things the review had found and left, put right. The jail taken down
+while Cedric is marched to it: the words over the scene told the player to stand clear of it; they ask him to raise it
+again now, from the one place its ring comes from (`askedAt`). A piece smashed, undone or pulled down is said to give
+materials back only where it does, and called a ruin only where it is one: the gift was told wrong, and Challenge IV's
+engines. The title's banner is "for the last of Richard's challenges", not "all six": a save the travel lock let past
+the others may not have done them. And two faults of Tam's, an entry each above: that he took every E (logged by wave
+76.4), and that he was left behind (found by playing the challenge with him). *The challenge by another road*
+(`w765_own_live.mjs`, record `w765_own_live_change.txt`, build `mbpYkwJgerP8Z-b_yIofD`; set through the store:
+Challenges I-V done, Tam, the hour, the travel): Tam at the player's side up to the ceremony, and 5563 m behind him from
+there (that build was made before his fix); the workbench worked from behind it; the battlements painted first, then the
+window, the door, and the door painted over; the panel shut with Escape; the ground claimed 20 m from the ring; the jail
+set with its door to one side (R three times) and hammered up with Tam 2 m off; the march watched from 11 m; Escape on
+Richard's last word, the ceremony waiting for Resume; home by E. *The prompts beside main's* over 400,000 random states,
+with main's own `campaign.ts` this time (`w765_own_diff.txt`; the runs above had main's `findTarget.ts` alone, over the
+change's `campaign.ts`, so a prompt of Challenge V's changed there would have counted as none): outside Challenge Ground
+VI the two differ only where main greeted Tam. *Take-outs* (`w765_own_takeout.py`, record `w765_own_takeout.txt`) of
+every part of these, after a baseline with all in place: 13, all failing. `tsc` clean; 127 files, 1299 tests; the import
+graph's one cycle (11 modules) main's.
+
+*Adversarial check, 2026-12-13 and 14* (two fresh readers, the code's and the docs'). It held up the runner under 1,200
+random runs of each ground, "Return Home" under 480,000 random frames and the gift under 72,000 random steps, and found,
+each fixed with a test: Tam left behind by a knock-out (his entry, above); a patch cleared in the build view said to
+give half its materials back where nothing came; a knighting begun in a building — a rank crossed by a resident's errand
+— after which the player's first step took him back to that building's room (as on main); and *the claim far from the
+ring*: the build view's mouse reaches, by the code, 200 m about the claim, so a player who had claimed the north end of
+VI's ground, 235 m in radius, could not bring the ghost to the ring at all, and a claim cannot be moved. While a
+challenge asks for a piece on a marked site, the view and the mouse take the site in, Challenge II's wall too
+(`buildArea`, `useBuildCamera.ts`). Of the docs it put right, among others, what main drew of the King, and which counts
+were whose. Looking again at the King, whose hand it had found empty and who vanished as the ceremony ended before a
+player he had not received, the lead found the leap that took him out of the picture. The two entries after this one
+have all that. The paint on the jail — door, window, battlements — has tests too now; **covered by the live runs
+alone**: the march's two figures, the King turned to the player, and the model jail by the bench. Take-outs of every
+part of these and of the own check's, after a baseline with all in place: 32, all failing (`w765_own_takeout.txt`).
+`tsc` clean; 127 files, 1305 tests; the import graph as main's.
+
+*On the code as it ships* (build `QWjwwrQWnwRUiu5Rs-oCU`, port 3102; headless d3d11, muted, virtual pointer lock;
+records `w765_final_*.txt`, screenshots `w765_shots/final_*`, looked at; 0 page errors in each; what a run sets through
+the store is said above and at its script's head). *The challenge*, by the two roads above: ten lines in order both
+times; the door shut 13.7 s after the jail was raised; Escape on Richard's last word, 6 s under the menu with nothing
+held, and the ceremony with its banner on Resume; E held from that word to 1.5 s past the ceremony, the player still
+before the King; rank, experience, perks and unlocks the same before and after, the deed in the Skills panel, the
+painted jail at home for 12 stone and 2 iron bars, the Trial with 2 raiders; home by E, Tam 1.7 m off. *Saves and the
+march*: the door's colour kept over a reload; the march reloaded at 5.02 s begun again at the same step, held at 6.87 s
+by a player in its way and by one 85 m off, and on from there. *By pad and touch*: the three things painted with the
+d-pad and with taps; E still down as Challenge V completes, at V 2.55 s later by keyboard and pad and 2.52 s by touch,
+home by a fresh press each time. *The review's cases* (`w765_final_review.txt`): 9 s under the pause menu without the
+ceremony; held out of Photo Mode; his jail at Ground V whole, 8 meshes; the bench named and no more under a Trial; the
+second gift refused, no experience. The ring back for a jail taken down, and one horn; Challenge II's wall at 20.03 for
+either claim; and with the ground claimed 291 m from the ring (through the store, `w765_own_far.mjs`), the build view
+opened about the ring, the jail placed on it with the mouse and hammered up. *All six challenges to their ends*, since a
+line's end counts a frame later in every one: I from its first word by the player's controls alone (`w765_own_one.mjs`,
+record `w765_final_one.txt`: 27 lines, the court spoken to, both gates), II and III (the wall and the cannon placed
+through the store), IV and V.
+
+## Bugfix: the knighting was held under the hill, and before no King — FOUND 2026-12-11 (wave 76.5; seen live), FIXED 2026-12-14
+
+**The fault.** A knighting sends the player to The King's Approach, sets him 2.4 m before King Leo and has the King draw
+a sword and congratulate him. Nobody saw it. (1) The relocation puts the player at a level ground's eye height and
+leaves the next step to find the floor; a ceremony holds him still, so there was no step, and he stood inside the hill
+with the King 15 m over his head. (2) The King is drawn only to a player he has received (the quest `knights_arms`), and
+only in his court hours: a ceremony by night was before an empty post, and so is Richard's Knighthood, whose challenges
+are open to anyone. (3) His own Agent went on fidgeting: it took his clips over and turned him about. (4) From right
+behind, the camera had the player between it and the King. Measured on `main` (`w765_measure.mjs`, record
+`w765_measure_main.txt`; the ceremony begun through the store, no rank crossed): a Knight's ceremony by day, by night and
+before the King's reveal — 0 meshes of him at the player's own height, in all three (`w765_king.mjs` and `w765_facing.mjs`
+for why). By day, to a player he has received, he was drawn, 15 m up (`w765_shots/fmain_king_south.png`); in the other two
+he was not drawn at all. Once he could be seen, two things more: (5) the original's gesture is for a sword drawn, and he had
+none, so he reached behind him and knighted the player with an empty hand; (6) the leap he congratulates with took him 2.7 m
+up, out of the picture (the next entry).
+
+**The fix.** For all three ranks and the title alike. `standBeforeKing` (`playerPhysics/locomotion.ts`) keeps the player
+on the ground there once its bake is mounted; `castIn` has the King at his place for a ceremony, whatever his reveal and
+the hour (`receiving`), facing the player and playing what the ceremony asks of him alone — and after it until the
+player leaves, where he would not be there but for it: he vanished as it ended. He has a sword (the crested one) in hand
+from the moment his hand is behind him for it, 0.6 s into the gesture, until he stands at rest again. The chase camera
+stands 0.55 rad to one side, his right, where the sword is, and Tam, when he comes along, is put down on the player's
+other side: he stood before that hand. A second knighting in a session does not begin with the first one's
+congratulation (a figure that comes on takes up the last greeting asked of it), and one begun in a building or in Photo
+Mode leaves it. The sequence, its times, the banner, the notice and the travel are as they were.
+
+**Verified.** The three ranks' goldens pass unchanged; the parts of the fix taken out alone, each failing (the records
+of the entry above) — that the King faces the player is `Npc.tsx`'s, seen live alone; live on the change
+(`w765_measure_change.txt`): 8 meshes where the King stands in all three ceremonies; the title's, seen from behind the
+player's shoulder, the King facing him (`w765_shots/live2_ceremony_sword.png`), the player's feet at y 15.3. *Evidence
+pass, 2026-12-13* (a second hand; main `fV_Z6B8vzcD2kWmOeMbx3` on 3101, the change built anew, `c8cRUnSf5xRJ3yNidZEJv`,
+on 3102): by day, by night and before his reveal, 0 meshes of the King at the player's height on main, 8 on the change
+(`w765_ev_measure_main.txt`, `w765_ev_measure_change.txt`). Sampled every frame through the ceremony
+(`w765_ev_king_when.mjs`, records `w765_ev_king_*.txt`), for a player he had not received: on main the player's feet at
+y 0 and no King from beginning to end, in three ceremonies; on the change his feet at y 15.3 and the King there from
+0.02 to 0.06 s after the bake is mounted, to the end — 0.9 s into the ceremony on a page's first visit (five fresh
+boots), 0.35 s on later ones. The travel is what that 0.9 s is, as on main; on a first visit the sword gesture, asked
+for at 0.6 s, is played as he appears. Looked at: the title's and the Knight's, by day and by night; the
+congratulation's jump put the King behind the banner and over it (the next entry's fault, taken then for the
+original's). *Not measured*: how long the first visit's travel takes on a slower machine or line — the ceremony's 5.2 s
+run on meanwhile; the Paladin's and the Marshal's, live (the same sequence, by the goldens). *After the review of the
+entry above* (build `KFS1or5h5taBNlb1tNnBG`; `w765_fix_king_when_change.txt`, `w765_fix_measure_change.txt`): the same —
+on the hill at y 15.3 and the King there 0.05 s after the bake is mounted, 0.9 s in on a first visit, 0.36 s on later
+ones; 6 to 8 meshes of him in the three ceremonies (fewer within the probe's reach at the top of his leap). The frame's
+call to `standBeforeKing` and `Npc.tsx`'s drawing of the King have a unit test each now (`campaign6.wiring.test.ts`),
+and a ceremony leaves Photo Mode, where the HUD draws no banner. *As it ships* (build `QWjwwrQWnwRUiu5Rs-oCU`, port
+3102; `w765_own_king.mjs`, record `w765_final_knighting.txt`, screenshots `w765_shots/final_knighting_*`, looked at; set
+through the store: the ceremony begun, the hour, the reveal quest, Tam): the King in the picture from his coming on to
+the end, by day and by night, the player received or not, his sword in his raised hand at the top of the leap, and there
+still 0.9 s after it ended; with Tam along, Tam on the player's far side. On a page's first visit he came on 1.3 to 1.8
+s in (three fresh pages, `w765_final_second.txt`), later 0.4 s in, and went from the rest pose into the gesture each
+time.
+
+## Bugfix: a leap took a figure metres into the air — FOUND 2026-12-14 (wave 76.5's own check; measured live), FIXED 2026-12-14
+
+**The fault.** The animator moves a figure's hips at `unitScale`, some five times the rig's own scale ("a figure's hips
+move five times as far as its clip moves them", above). In a run that is a bounce; in the original's leaping clips it
+was flight. King Leo congratulated the player he had knighted from 2.7 m up, where the clip's own leap is 0.57 m (found
+in pictures taken for his sword: from 3.5 to 4.3 s into the ceremony there was no King in them). The same clip
+(`anim_r_congratulate`) is one of the five idle fidgets every villager, court member and camp figure plays. And
+`anim_c_angry` — the player's own "Grr!", and Cedric's as he speaks from behind the bars — leaps 5.2 m by the same rule:
+up through the jail's roof, 3.36 m over him, in the last third of a second of his line where the clip had been loaded
+before (by the numbers; not caught on film). Measured on `main` (`w765_own_leaps.mjs`, record
+`w765_own_leaps_3101.txt`): a farmer's feet 2.36 m off the ground in that fidget, the top of the player 5.7 m higher in
+"Grr!" and 0.85 m in "Startle".
+
+**The fix.** A clip played once has the hips at the same share of the figure's own hip height as of the rest pose's, above
+it now as wave 75.2 had it below (`MinifigAnimator.ts`, `hipsAt`). The loops, the walk's and the run's bob, are as they were.
+
+**Verified.** `minifigAnimator.test.ts`: the test that pinned the old rule changed on purpose, one new; each half taken
+out alone fails. Live on the code as it ships (build `QWjwwrQWnwRUiu5Rs-oCU`, port 3102, record `w765_final_leaps.txt`):
+the farmer's feet 0.48 m up in the same fidget, the top of the player 1.26 m higher in "Grr!" and 0.26 m in "Startle";
+and Cedric behind his bars, his clip loaded before (`w765_own_bars.mjs`, record `w765_shots/final_bars.txt`), 2.99 m at
+his highest, under the roof.
+
+## Seen, not fixed: a ceremony keeps the HUD's buttons up, and one cut short by closing the page is not held again — logged 2026-12-13 (wave 76.5; seen live, and by the code)
+
+During a knighting the prompt is gone but the HUD's own buttons stay: "Claim The King's Approach for your Kingdom" under
+the King's feet (`w765_shots/live2_ceremony_sword.png`), as on main. And the ceremony is no part of a save: the page
+closed in its 5 seconds, a rank's or the title's is not held again (the rank, the challenge and the deed are saved). To
+do, if wanted: hide the HUD but its banner while `ceremony` is set; and a ceremony owed, saved until it has been held.

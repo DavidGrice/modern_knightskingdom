@@ -13,12 +13,13 @@ import { useRafPoll } from './useRafPoll';
 export default function CampaignObjective() {
   const destination = useGameStore((s) => s.destination);
   const campaign = useGameStore((s) => s.campaign);
+  const buildings = useGameStore((s) => s.buildings);
   const paused = useGameStore((s) => s.paused);
   const buildMode = useGameStore((s) => s.buildMode);
   const panel = useGameStore((s) => s.panel);
   const [, setTick] = useState(0);
   useRafPoll(250, () => setTick((n) => n + 1));
-  const shown = campaignObjective(destination, campaign);
+  const shown = campaignObjective(destination, campaign, buildings);
   if (!shown || trialRunning(destination!) || paused || buildMode || (panel !== 'none' && panel !== 'dialogue')) return null;
   return (
     <div className="kk-campaign-objective" style={{ position: 'absolute', top: '16%', left: '50%', transform: 'translate(-50%,0)', textAlign: 'center', zIndex: 11 }}>

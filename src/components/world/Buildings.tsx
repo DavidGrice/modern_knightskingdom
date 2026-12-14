@@ -471,8 +471,12 @@ function BuildingMesh({ b, originOffset = ZERO_OFFSET }: { b: PlacedBuilding; or
   if (def.pushable || b.type === 'bladecart' || b.type === 'oc6032b3') {
     return <CartMesh b={b} def={def} yaw={yaw} originOffset={originOffset} />;
   }
-  if (b.type === 'c5_jail') {
-    return <group position={[px, y, pz]} rotation-y={yaw} scale={scale}><JailModel world={b.world ?? null} /></group>;
+  if (b.type === 'c5_jail' || b.type === 'c6_jail') {
+    return (
+      <group position={[px, y, pz]} rotation-y={yaw} scale={scale}>
+        <JailModel world={b.world ?? null} piece={b.type === 'c6_jail' ? b : undefined} />
+      </group>
+    );
   }
   if (b.type === 'market_stall') {
     return <group position={[px, y, pz]} rotation-y={yaw} scale={scale}><MarketStall /></group>;

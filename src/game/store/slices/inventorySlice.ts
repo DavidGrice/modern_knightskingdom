@@ -1,5 +1,6 @@
 // CLN-07 · the store's goods slice: the satchel and the stores (addItems, canAfford), crafting, a tool's wear and
-// repair, buying and selling, and spending a brewed dye to open its palette row for the whole save (unlockDye).
+// repair, buying and selling, spending a brewed dye to open its palette row for the whole save (unlockDye), and (G-14b)
+// painting Richard's Jail (paintJail).
 import type { ItemId } from '../../types';
 import { SELL_PRICES, marketPriceMultiplier, nudgeMarketLevel, MARKET_NUDGE_PER_UNIT } from '../../data/trade';
 import { buyQuote, haggleOf, sellQuote } from '../../data/pricing';
@@ -8,7 +9,8 @@ import { wearPerUse } from '../../data/derivedStats';
 import { roomFor } from '../../storage';
 import { RECIPES, repairCostFor } from '../../data/recipes';
 import { ITEMS } from '../../data/items';
-import { DYE_ROW_BY_ID } from '../../data/dyes';
+import { DYE_ROW_BY_ID, swatchIndices } from '../../data/dyes';
+import type { JailPart } from '../../data/jailSet';
 import { audio } from '@/lib/audio';
 import { sharedActions } from './shared';
 import type { SliceCreator } from './types';
@@ -29,6 +31,8 @@ export interface InventorySlice {
 
   /** Wave 9 dyes — spends one brewed dye to open its palette row for good */
   unlockDye: (rowId: string) => void;
+  /** G-14b · one part of Richard's Jail painted, at his workbench: a colour of the save's palette, for nothing */
+  paintJail: (part: JailPart, swatch: number) => void;
 
   // systems
   /** returns what was actually accepted after the storage cap (game/storage.ts)
@@ -151,6 +155,15 @@ export const createInventorySlice: SliceCreator<InventorySlice> = (set, get) => 
       set({ dyes: [...st.dyes, rowId], dirty: true });
       audio.play('brick_connect', 0.6);
       st.notify(`${row.label} unlocked — the vat takes, and the colour is yours for good.`, true);
+    },
+
+    // G-14b · the part's own saved colour, so it can be painted over as often as he likes. The colour it has already
+    // counts as painting it: what Richard's Challenge VI waits for is the three of them painted, whatever the colours
+    paintJail: (part, swatch) => {
+      const st = get();
+      if (!swatchIndices(st.dyes).includes(swatch)) return;
+      set({ jailPaint: { ...st.jailPaint, [part]: swatch }, dirty: true });
+      audio.play('brick_link', 0.5);
     },
 
     // Wave 9 · the one inventory-mutation entry point in the game, and so the

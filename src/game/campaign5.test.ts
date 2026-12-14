@@ -240,13 +240,12 @@ describe('the script', () => {
     expect(LINES.filter((l) => l in CUT_LINES)).toEqual([]);
   });
 
-  it('the 48 lines of challenge 5 are G-14a\'s, and exactly the script\'s and the cut ones; none of VI\'s is used or cut', () => {
+  it('the 48 lines of challenge 5 are G-14a\'s, and exactly the script\'s and the cut ones', () => {
     const own = MANIFEST.voices.filter((v) => v.id.startsWith('c5s'));
     expect([own.length, own.every((v) => v.owner === 'G-14a')]).toEqual([48, true]);
     const cut = Object.keys(CUT_LINES).filter((l) => l.startsWith('c5s'));
     expect([LINES.length, cut.length]).toEqual([26, 22]);
     expect([...LINES, ...cut].sort()).toEqual(own.map((v) => v.id).sort());
-    expect([...Object.keys(CUT_LINES), ...Object.keys(CAMPAIGN_TEXT)].filter((l) => l.startsWith('c6s'))).toEqual([]);
   });
 
   it('says its lines in the original\'s order (ids ascending: scene, take, part)', () => {
@@ -379,7 +378,7 @@ function holder(x: number, z: number) {
   const ctx: HoldCtx = {
     camera: cam, pos: { current: cam.position.clone() }, kb, isDown: (code) => e && code === kb.interact,
     pad: { current: {} }, talkCooldown: { current: 0 }, holdTarget: { current: null }, holdTime: { current: 0 },
-    holdJustCompletedId: { current: null }, holdJustCompletedKind: { current: null },
+    holdJustCompletedId: { current: null }, holdJustCompletedKind: { current: null }, homeArmed: { current: false },
     grounded: { current: true }, vel: { current: new THREE.Vector3() }, yaw: { current: 0 },
   };
   return {
@@ -436,10 +435,10 @@ describe('laid with E, before the jail', () => {
     expect(campaignBenchTarget('challenge-4', { [V]: pieceBeat(0) }, O.x + BENCH.x, O.z + BENCH.z)).toBeNull();
   });
 
-  it('with Tam at his side E still lays the piece, or works one of his own he faces; while it waits on none, it greets him as ever', () => {
+  it('with Tam in his way E still lays the piece, or works one of his own he faces; while it waits on none, it greets him', () => {
     useGameStore.setState({ destination: V, campaign: { [V]: pieceBeat(0) }, companionRecruited: true });
-    vi.spyOn(agentManager, 'get').mockImplementation(((id: string) =>
-      (id === COMPANION_ID ? { position: { x: O.x + BENCH.x + 1.8, z: O.z + BENCH.z } } : undefined)) as never);
+    const tam = { x: O.x + BENCH.x + 0.4, z: O.z + BENCH.z + 1.6 }; // between him and the jail he looks at
+    vi.spyOn(agentManager, 'get').mockImplementation(((id: string) => (id === COMPANION_ID ? { position: tam } : undefined)) as never);
     const p = holder(BENCH.x, BENCH.z);
     expect(p.offered()![0]).toBe('campaign_piece');
     // a wall site of his between him and the jail: the bench gives way to it, and Tam does not step in between
@@ -447,6 +446,9 @@ describe('laid with E, before the jail', () => {
     expect(p.offered()![0]).toBe('construct');
     useGameStore.setState({ campaign: { [V]: lineBeat('c5s02t5b') }, buildings: [] });
     expect(p.offered()).toEqual(['talk_companion', 'Talk to Tam', true]);
+    // G-14b: beside him and not looked at, he is not what E is for (it was, wherever he stood within 3.4 m)
+    Object.assign(tam, { x: O.x + BENCH.x + 1.8, z: O.z + BENCH.z });
+    expect(p.offered()).toEqual(['campaign_piece', "Richard's workbench", false]);
   });
 
   it('a piece of the player\'s own he faces there is worked, whatever the challenge waits on; turned from it, the jail\'s', () => {
@@ -519,8 +521,8 @@ describe('the ground\'s workbench and jail', () => {
     expect(jail.z - jail.d - BENCH.z).toBeGreaterThan(3);
   });
 
-  it('three pieces are jails, marked alike: the Jail Cell, the Jail Tower and Richard\'s Jail', () => {
-    expect(BUILDABLES.filter((b) => isJail(b.id)).map((b) => b.id)).toEqual(['oc6094-2', 'oc6094b5', 'c5_jail']);
+  it('the jails, marked alike: the Jail Cell, the Jail Tower, Richard\'s Jail — and, G-14b, the player\'s own', () => {
+    expect(BUILDABLES.filter((b) => isJail(b.id)).map((b) => b.id)).toEqual(['oc6094-2', 'oc6094b5', 'c5_jail', 'c6_jail']);
     expect(['stonewall', 'c5_bench', 'nope'].map(isJail)).toEqual([false, false, false]);
   });
 });

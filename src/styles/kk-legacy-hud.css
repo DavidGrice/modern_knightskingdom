@@ -70,7 +70,7 @@
 @keyframes notifIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; } }
 
 .ceremony-banner {
-  position: absolute; left: 50%; top: 20%; transform: translate(-50%, 0);
+  position: absolute; left: 50%; top: 20%; transform: translate(-50%, 0); width: max-content; max-width: 92vw;
   text-align: center; pointer-events: none; animation: ceremonyIn 1.1s ease;
 }
 .ceremony-banner .c-rank {

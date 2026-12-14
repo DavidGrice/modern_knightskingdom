@@ -43,14 +43,24 @@ export function isNpcPresent(npc: NpcDef, completedQuests: string[], time: numbe
  *  hour (the challenge is played by night too), and is not at home meanwhile. Being derived, the override ends the
  *  moment the challenge is done or the player leaves, and a load (which always lands at home) starts with the court in
  *  its own places. What Npc.tsx draws, courtSync.ts gives an Agent, findTarget offers to talk to, the minimap dots and
- *  courtBarks lets speak. */
-export function castIn(destination: string | null, completedQuests: string[], campaign: Readonly<Record<string, number>>): NpcDef[] {
+ *  courtBarks lets speak.
+ *
+ *  G-14b · `audience`: a ceremony is under way before the King (progressionSlice's holdCeremony), so he is at his castle
+ *  for it whatever his reveal and the hour — what Npc.tsx asks, to draw him: Richard's challenges are open to a player
+ *  the King has not received yet, and a knighting by night was before an empty post. */
+export function castIn(
+  destination: string | null, completedQuests: string[], campaign: Readonly<Record<string, number>>, audience = false,
+): NpcDef[] {
   const stands = campaignRunning(destination, campaign) ? CAMPAIGN[destination!].cast : null;
   return NPCS.flatMap((n) => {
     if (stands?.[n.id]) return [standAt(n, destination!, stands[n.id])];
+    if (audience && n.id === 'king' && n.world === destination) return [RECEIVING];
     return isNpcRevealed(n, completedQuests) && (n.world ?? null) === (destination ?? null) ? [n] : [];
   });
 }
+
+/** the King as he receives a player for a ceremony: at his own place, and there */
+const RECEIVING: NpcDef = { ...NPCS.find((n) => n.id === 'king')!, revealAfterQuest: undefined, courtHours: undefined, receiving: true };
 
 /** the moved copies, one per member and ground, made once: the same object every call, so a render or a sync that
  *  compares defs sees no change while the challenge runs */

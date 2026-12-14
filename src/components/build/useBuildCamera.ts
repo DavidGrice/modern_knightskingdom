@@ -35,10 +35,29 @@ const GROUND_FORESHORTEN = Math.sin((ELEV_DEG * Math.PI) / 180);
 // instead of the site teleporting.
 const ROT_EASE = 9;                        // per second, toward the target quarter
 
-export function useBuildCamera({ gl, regionCX, regionCZ, destination, keys }: {
+/** G-14b · the spots the build view goes about, as a box: its region's middle (home, or a claimed plot) and, while a
+ *  challenge of Richard's marks one, the site for its piece. That may be anywhere on its ground, however far from the claim,
+ *  and the view opened by the claim, panned no farther than 100 m from it and took no mouse 200 m off, so a player who had
+ *  claimed a far corner could not place the piece the challenge waits on. */
+export interface BuildArea { minX: number; maxX: number; minZ: number; maxZ: number }
+export function buildArea(region: { x: number; z: number }, site: { x: number; z: number } | null): BuildArea {
+  const other = site ?? region;
+  return {
+    minX: Math.min(region.x, other.x), maxX: Math.max(region.x, other.x),
+    minZ: Math.min(region.z, other.z), maxZ: Math.max(region.z, other.z),
+  };
+}
+/** the spot of an area, or within `margin` of it, nearest to (x, z) */
+export function within(area: BuildArea, margin: number, x: number, z: number): { x: number; z: number } {
+  return {
+    x: THREE.MathUtils.clamp(x, area.minX - margin, area.maxX + margin),
+    z: THREE.MathUtils.clamp(z, area.minZ - margin, area.maxZ + margin),
+  };
+}
+
+export function useBuildCamera({ gl, area, destination, keys }: {
   gl: THREE.WebGLRenderer;
-  regionCX: number;
-  regionCZ: number;
+  area: BuildArea;
   destination: string | null;
   keys: MutableRefObject<Record<string, boolean>>;
 }) {
@@ -49,11 +68,8 @@ export function useBuildCamera({ gl, regionCX, regionCZ, destination, keys }: {
   // the view across the homestead every time, which read as the character
   // being teleported. Clamped into the buildable region so standing well
   // outside it still opens somewhere useful.
-  const center = useRef(new THREE.Vector3(
-    THREE.MathUtils.clamp(playerState.x, regionCX - 26, regionCX + 26),
-    0,
-    THREE.MathUtils.clamp(playerState.z, regionCZ - 26, regionCZ + 26),
-  ));
+  const opens = within(area, 26, playerState.x, playerState.z);
+  const center = useRef(new THREE.Vector3(opens.x, 0, opens.z));
   const [zoom, setZoom] = useState(11);
   const zoomRef = useRef(zoom);
   zoomRef.current = zoom;
@@ -155,9 +171,7 @@ export function useBuildCamera({ gl, regionCX, regionCZ, destination, keys }: {
     // pan is clamped around the active region (home, or a claimed template
     // plot far from world origin) rather than a fixed world-origin box, or
     // panning away from home would immediately snap back toward (0,0)
-    const panMax = WORLD_HALF * 0.5;
-    c.x = THREE.MathUtils.clamp(c.x, regionCX - panMax, regionCX + panMax);
-    c.z = THREE.MathUtils.clamp(c.z, regionCZ - panMax, regionCZ + panMax);
+    Object.assign(c, within(area, WORLD_HALF * 0.5, c.x, c.z));
     buildCamState.x = c.x;
     buildCamState.z = c.z;
     buildCamState.azimuth = az;

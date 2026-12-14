@@ -240,13 +240,13 @@ describe('the scripts', () => {
     expect(lines).toEqual([...lines].sort());
   });
 
-  it('the 55 lines the manifest gives G-12b are exactly the cut ones of II-III and the scripts\' own; none of V-VI is used', () => {
+  it('the 55 lines the manifest gives G-12b are exactly the cut ones of II-III and the scripts\' own', () => {
     const g12b = MANIFEST.voices.filter((v) => v.owner === 'G-12b').map((v) => v.id);
     expect(g12b.length).toBe(55);
     const used = [...linesOf(II), ...linesOf(III)].filter((l) => !isBarkLine(l));
     const cut = Object.keys(CUT_LINES).filter((l) => /^c[23]s/.test(l));
     expect([...used, ...cut].sort()).toEqual([...g12b].sort());
-    expect(Object.keys(CUT_LINES).every((l) => /^c[1-5]s/.test(l))).toBe(true); // G-13: IV's (campaign4.test.ts)
+    expect(Object.keys(CUT_LINES).every((l) => /^c[1-6]s/.test(l))).toBe(true); // G-13: IV's (campaign4.test.ts)
   });
 
   it.each([II, III])('%s: each line\'s subtitle is its transcript, its white space made single and its ends trimmed, by its step\'s speaker', (g) => {

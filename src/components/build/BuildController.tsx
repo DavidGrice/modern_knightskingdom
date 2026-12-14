@@ -18,13 +18,14 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { OrthographicCamera } from '@react-three/drei';
 import * as THREE from 'three';
 import { useGameStore } from '@/game/store/gameStore';
+import { campaignMark, placingCost } from '@/game/campaign';
 import { BUILDABLE_BY_ID, BUILD_REGION, GRID, buildingsInRect, labAssetId, sizeFor } from '@/game/data/buildables';
 import { labIsCorner } from '@/game/data/labCapabilities';
 import { snapsAsWall, wallSnap } from '@/game/walls';
 import { snapDigRect } from '@/game/waterworks';
 import { WORLD_HALF } from '@/game/data/world';
 import type { ItemId } from '@/game/types';
-import { CAM_BACK, CAM_H, useBuildCamera } from './useBuildCamera';
+import { CAM_BACK, CAM_H, buildArea, useBuildCamera } from './useBuildCamera';
 import { useBuildHotkeys } from './useBuildHotkeys';
 import BuildGhost from './BuildGhost';
 
@@ -59,6 +60,10 @@ export default function BuildController() {
   // center is picked up correctly every time build mode is re-entered)
   const regionCX = claim ? claim.x : REGION_CX;
   const regionCZ = claim ? claim.z : REGION_CZ;
+  // G-14b · and the site a challenge marks for a piece, wherever it is from the claim (useBuildCamera.ts's buildArea)
+  const campaign = useGameStore((s) => s.campaign);
+  const mark = campaignMark(destination, campaign, buildings);
+  const area = buildArea({ x: regionCX, z: regionCZ }, mark?.trigger === 'build' ? mark : null);
 
   const keys = useRef<Record<string, boolean>>({});
   const [ghost, setGhost] = useState<{ x: number; z: number } | null>(null);
@@ -140,7 +145,7 @@ export default function BuildController() {
 
   // the camera rig and the keyboard (CLN-27: useBuildCamera.ts, useBuildHotkeys.ts) — the camera first, so that its
   // frame loop still runs before hold-to-place below, as the two halves of one loop did
-  const { camRef, center, zoom, setAzQuarter } = useBuildCamera({ gl, regionCX, regionCZ, destination, keys });
+  const { camRef, center, zoom, setAzQuarter } = useBuildCamera({ gl, area, destination, keys });
   useBuildHotkeys({ keys, rotRef, freeYawRef, setRot, setFreeYaw, setFreeScale, setAzQuarter, undoLast });
 
   // adopt the rotation of a picked-up piece — including a freeform one's true
@@ -293,7 +298,7 @@ export default function BuildController() {
 
   const placement =
     activeType && ghost ? evalPlacement(activeType, ghost.x, ghost.z, useRot, moving?.id) : null;
-  const affordable = moving ? true : def ? canAfford(def.cost) : false;
+  const affordable = moving ? true : def && ghost ? canAfford(placingCost(useGameStore.getState(), def.id, ghost.x, ghost.z)) : false;
   const valid = !!placement?.valid && affordable;
 
   // Wave 9 · how far down the previewed run the materials actually reach. The
@@ -399,7 +404,7 @@ export default function BuildController() {
           at the challenge grounds) and met the plane some 20 m beyond the
           point under the mouse, so the ghost landed there */}
       <mesh
-        position={[regionCX, (claim?.groundY ?? 0) + 0.001, regionCZ]}
+        position={[(area.minX + area.maxX) / 2, (claim?.groundY ?? 0) + 0.001, (area.minZ + area.maxZ) / 2]}
         rotation-x={-Math.PI / 2}
         visible={false}
         onPointerMove={(e) => {
@@ -494,7 +499,7 @@ export default function BuildController() {
         }}
         onPointerLeave={() => { mouseDown.current = false; }}
       >
-        <planeGeometry args={[WORLD_HALF * 2, WORLD_HALF * 2]} />
+        <planeGeometry args={[WORLD_HALF * 2 + area.maxX - area.minX, WORLD_HALF * 2 + area.maxZ - area.minZ]} />
       </mesh>
       <BuildGhost
         activeType={activeType} def={def} ghost={ghost} rowCells={rowCells} gyaw={gyaw} gy={gy} gsx={gsx} gsz={gsz} gh={gh}

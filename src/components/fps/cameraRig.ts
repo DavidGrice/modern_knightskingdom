@@ -17,6 +17,10 @@ const _camPosV = new THREE.Vector3();
 const _camEuler = new THREE.Euler(0, 0, 0, 'YXZ');
 const _lookAtV = new THREE.Vector3();
 
+/** how far round the player the chase camera stands during a ceremony (radians): to the King's right, his sword's side —
+ *  from his left, the player stood before the hand he draws it with */
+const CEREMONY_ASIDE = -0.55;
+
 /** fov: settings value, squeezed while aiming a ranged weapon (combatState.aiming) — the component's own frame
  *  subscription, called where it stood */
 export function useFovEase(camera: THREE.Camera, settings: ReturnType<typeof useAppStore.getState>['settings']): void {
@@ -42,7 +46,8 @@ export function useFovEase(camera: THREE.Camera, settings: ReturnType<typeof use
 export function placeCamera(st: ReturnType<typeof useGameStore.getState>, camera: THREE.Camera, pos: { current: THREE.Vector3 }, yaw: { current: number }, pitch: { current: number }): void {
   if (st.cameraMode === 'third' && !ridingState.active) {
     _eyeV.set(pos.current.x, pos.current.y - 0.2, pos.current.z);
-    _camEuler.set(pitch.current, yaw.current, 0, 'YXZ');
+    // G-14b · a ceremony is seen from one side: from right behind, the player stood between the camera and the King
+    _camEuler.set(pitch.current, yaw.current + (st.ceremony ? CEREMONY_ASIDE : 0), 0, 'YXZ');
     _camLookDirV.set(0, 0, -1).applyEuler(_camEuler);
     _camPosV.copy(_eyeV).addScaledVector(_camLookDirV, -4.6);
     _camPosV.y += 0.9;

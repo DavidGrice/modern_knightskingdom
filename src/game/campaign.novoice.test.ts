@@ -8,6 +8,7 @@ import { wasBarked } from './barks';
 import { useSubtitle } from './subtitles';
 import { crewState } from './crew';
 import { towerState } from './campaignSiege';
+import { clearMarch, marchState } from './campaignMarch';
 import type { CharacterConfig } from './types';
 
 // G-12a · Richard's challenges (G-12b: each scripted ground's) with no voice file there at all — the case CI is in (public/assets does not exist
@@ -66,6 +67,8 @@ it.each(Object.keys(CAMPAIGN))('%s: nothing throws, nothing is said or shown, an
       useGameStore.setState({ buildings: [{ id: `e${guard}`, type, x: ORIGIN.x, z: ORIGIN.z, y: 20, rot: 0, built: 1, world: GROUND }] });
       Object.assign(crewState, { engineId: `e${guard}`, loosed: 'fire' in w ? 1 : 0 });
     } else if ('down' in w) Object.assign(towerState, { active: true, ground: GROUND, wrecked: true });
+    else if ('paint' in w) useGameStore.setState({ jailPaint: { door: 18, window: 18, battlements: 18 } }); // G-14b
+    else if ('jailed' in w) Object.assign(marchState, { ground: GROUND, shut: true });
     else {
       // G-12b · the piece raised, or set down, where the step wants it
       const type = 'build' in w ? w.build : w.place;
@@ -77,6 +80,7 @@ it.each(Object.keys(CAMPAIGN))('%s: nothing throws, nothing is said or shown, an
   unsub();
   Object.assign(crewState, { engineId: null, loosed: 0 });
   Object.assign(towerState, { active: false, ground: null, wrecked: false });
+  clearMarch();
   expect(campaignDone(GROUND, game().campaign)).toBe(true);
   expect(game().campaign[GROUND]).toBe(beats.length);
   expect(started).toEqual([]);

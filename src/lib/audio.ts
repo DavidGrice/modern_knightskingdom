@@ -191,12 +191,13 @@ class AudioManager {
    *  when it cannot be had: what a sequence (barks.ts's camp introduction) goes on from; `onStart` once it begins to
    *  be spoken (what barks.ts's record of the lines heard waits for). G-12a · `onFail` when it cannot be had — no
    *  audio, no such file, or an ambient bark under 'mute barks' — but not when a later line or a stop comes in while it
-   *  loads: a line overtaken so may be asked for again (game/campaign.ts), one that failed would fail again. */
+   *  loads: a line overtaken so may be asked for again (game/campaign.ts), one that failed would fail again. G-14b ·
+   *  `anyway`: a bark's line said as the campaign's own, which 'mute barks' does not silence. */
   playVoice(
     name: SoundName | VoiceName | BarkLine | ChallengeLine, volume = 1, onEnd?: () => void, onStart?: () => void,
-    onFail?: () => void,
+    onFail?: () => void, anyway = false,
   ) {
-    if (this.barksMuted && isBark(name)) {
+    if (this.barksMuted && !anyway && isBark(name)) {
       onFail?.();
       return;
     }

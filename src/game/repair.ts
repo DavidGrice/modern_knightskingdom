@@ -52,12 +52,13 @@ export function rebuildCost(cost: Partial<Record<ItemId, number>>): Partial<Reco
 
 /** G-07 · what a placed piece is worth now, in materials: its base's bill less the repair it wants (repairCost), and
  *  nothing for a ruin not yet paid to raise (OD-22: raising it is its whole bill) — a ruin whose rebuild is paid, like
- *  any site, is worth its bill. Undoing a piece gives all of it back and pulling one down half (salvageOf), so that
- *  neither, with the piece then placed anew, comes cheaper than mending it. */
+ *  any site, is worth its bill; and (G-14b) nothing for one he was given (PlacedBuilding.gift). Undoing a piece gives all
+ *  of it back and pulling one down half (salvageOf), so that neither, with the piece then placed anew, comes cheaper than
+ *  mending it. */
 export function pieceWorth(b: PlacedBuilding, hp: number | undefined): Partial<Record<ItemId, number>> {
   const base = buildingBase(b, hp);
   const cost = BUILDABLE_BY_ID[base]?.cost ?? {};
-  if (b.ruin && !(b.built ?? 0)) return {};
+  if (b.gift || (b.ruin && !(b.built ?? 0))) return {};
   const max = maxHpFor(base);
   const due = hp === undefined ? {} : repairCost(cost, max - hp, max);
   const out: Partial<Record<ItemId, number>> = {};

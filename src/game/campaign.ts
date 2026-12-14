@@ -10,7 +10,9 @@
 // session is left out. So the script never stands waiting on a line that cannot be heard, and nothing in it throws for
 // want of a voice file. A line cut once begun, or while its file still loads (a greeting or a bump's line over it, a
 // stop — a dialogue closed), is asked for again once the channel is quiet and said from its start, so nothing the
-// player does skips a line of the story.
+// player does skips a line of the story. A line spoken moves the challenge on in the frame after, never from the voice
+// channel itself, which the pause menu does not stop: what a line's end sets off (the last one's, the King's ceremony)
+// waits for the game to go on, and for a Trial to be over.
 // Leaving the ground stops the voice (gameStore.ts's subscription) and holds the challenge where it is: back on the
 // ground, the line it was saying is said again — and so is a save's, which always loads at home.
 import type { BarkLine, ChallengeLine } from '@/lib/audioCatalog';
@@ -21,10 +23,13 @@ import {
   type CampaignTrigger, type GateName,
 } from './data/campaign';
 import type { Target } from './interaction/types';
-import { isBuilt, type PlacedBuilding } from './types';
+import { isBuilt, type Buildable, type PlacedBuilding } from './types';
 import { cartState } from './carts';
 import { crewState } from './crew';
 import { towerState } from './campaignSiege';
+import { MARCH_FROM, marchState } from './campaignMarch';
+import { BUILDABLE_BY_ID } from './data/buildables';
+import type { JailPaint } from './data/jailSet';
 import { trialRunning } from './trials';
 import { SET_PLANS, setStepCount } from '@/lib/setBuild';
 import { exposeDebug } from '@/lib/debugHooks';
@@ -38,6 +43,8 @@ export interface CampaignSnapshot {
   panel: string;
   dialogueNpc: string | null;
   buildings: readonly PlacedBuilding[];
+  /** G-14b · the colours Richard's Jail is painted in (a part not painted yet: null) */
+  jailPaint: JailPaint;
   advanceCampaign: (ground: string, from: number) => void;
 }
 
@@ -48,14 +55,15 @@ export interface CampaignDeps {
   voice: {
     readonly speaking: boolean;
     readonly voiceLine: string | null;
-    playVoice: (name: ChallengeLine, volume: number, onEnd?: () => void, onStart?: () => void, onFail?: () => void) => void;
+    playVoice: (name: ChallengeLine, volume: number, onEnd?: () => void, onStart?: () => void, onFail?: () => void, anyway?: boolean) => void;
   };
   heard: (line: BarkLine) => boolean;
   trialRunning: (ground: string) => boolean;
 }
 
-/** the line being said: which ground, at which beat, whether it has been asked for, and whether it cannot be had */
-export const campaignRun = { ground: null as string | null, beat: -1, asked: false, failed: false };
+/** the line being said: which ground, at which beat, whether it has been asked for, whether it has been spoken to its
+ *  end, and whether it cannot be had */
+export const campaignRun = { ground: null as string | null, beat: -1, asked: false, said: false, failed: false };
 
 /** the volume the campaign's lines are said at — DialoguePanel's */
 const VOLUME = 0.9;
@@ -63,6 +71,11 @@ const VOLUME = 0.9;
 /** the beat the ground's challenge is at, while it runs there (null otherwise) */
 function cursorAt(destination: string | null, campaign: Progress): number | null {
   return campaignRunning(destination, campaign) ? campaign[destination!] ?? 0 : null;
+}
+
+/** G-14b · the piece of a `type` raised on a site of the ground's, if one stands there */
+function raisedOn(site: CampaignSite, ground: string, type: string, buildings: readonly PlacedBuilding[]): PlacedBuilding | undefined {
+  return buildings.find((b) => b.world === ground && b.type === type && isBuilt(b) && onSite(site, ground, b.x, b.z));
 }
 
 /** whether (x, z) is within a site of the ground's */
@@ -80,8 +93,8 @@ function met(t: CampaignTrigger, ground: string, st: CampaignSnapshot, deps: Cam
   // G-12b · a piece raised at the ground (constructBuilding's last swing), on its site if it has one — a site still
   // being built, or a ruin (built 0 again), is no piece raised
   if ('build' in t) {
-    return st.buildings.some((b) => b.world === ground && b.type === t.build && isBuilt(b)
-      && (!t.site || onSite(t.site, ground, b.x, b.z)));
+    return t.site ? !!raisedOn(t.site, ground, t.build, st.buildings)
+      : st.buildings.some((b) => b.world === ground && b.type === t.build && isBuilt(b));
   }
   // G-12b · a piece set down (settleCart: its stored place is where it was let go; while pushed it is still where it
   // was taken up) on its site, up on the raised piece the site is on
@@ -98,6 +111,10 @@ function met(t: CampaignTrigger, ground: string, st: CampaignSnapshot, deps: Cam
   }
   // G-13 · the challenge's tower lying wrecked at the ground (campaignSiege.ts)
   if ('down' in t) return towerState.ground === ground && towerState.wrecked;
+  // G-14b · the jail's three parts each in a colour of the player's
+  if ('paint' in t) return Object.values(st.jailPaint).every((c) => c !== null);
+  // G-14b · the jail's door shut on Cedric (campaignMarch.ts)
+  if ('jailed' in t) return marchState.ground === ground && marchState.shut;
   // a gate, or a piece of the challenge's set: worked through campaignGateWorked and campaignPieceSet, from the E
   // prompts campaignGateTarget and campaignBenchTarget offer
   return false;
@@ -107,32 +124,35 @@ function met(t: CampaignTrigger, ground: string, st: CampaignSnapshot, deps: Cam
 export function tickCampaign(st: CampaignSnapshot, deps: CampaignDeps): void {
   const ground = st.destination;
   const at = cursorAt(ground, st.campaign);
-  if (at === null || deps.trialRunning(ground!)) {
+  if (at === null) {
     campaignRun.ground = null;
     return;
   }
+  if (deps.trialRunning(ground!)) return;
   const beat = CAMPAIGN_BEATS[ground!][at];
   if ('wait' in beat) {
     if (met(beat.wait, ground!, st, deps)) st.advanceCampaign(ground!, at);
     return;
   }
-  if (campaignRun.ground !== ground || campaignRun.beat !== at) Object.assign(campaignRun, { ground, beat: at, asked: false, failed: false });
+  if (campaignRun.ground !== ground || campaignRun.beat !== at) Object.assign(campaignRun, { ground, beat: at, asked: false, said: false, failed: false });
   if (!campaignRun.asked) {
-    if (isBarkLine(beat.line) && deps.heard(beat.line)) {
+    const anyway = !!CAMPAIGN[ground!].steps[beat.step].anyway;
+    if (isBarkLine(beat.line) && !anyway && deps.heard(beat.line)) {
       st.advanceCampaign(ground!, at);
       return;
     }
     if (deps.voice.speaking) return;
-    Object.assign(campaignRun, { asked: true, failed: false });
-    deps.voice.playVoice(beat.line, VOLUME, () => st.advanceCampaign(ground!, at), undefined, () => {
-      if (campaignRun.ground === ground && campaignRun.beat === at) campaignRun.failed = true;
-    });
+    Object.assign(campaignRun, { asked: true, said: false, failed: false });
+    const now = (what: 'said' | 'failed') => () => {
+      if (campaignRun.ground === ground && campaignRun.beat === at) campaignRun[what] = true;
+    };
+    deps.voice.playVoice(beat.line, VOLUME, now('said'), undefined, now('failed'), anyway);
     return;
   }
-  // asked for, and no longer on the channel: spoken (onEnd has moved it on already), cut — once begun or while it
-  // loads (asked for again) — or not to be had, missing or muted (passed)
+  // asked for, and no longer on the channel: spoken (done), cut — once begun or while it loads (asked for again) — or
+  // not to be had, missing or muted (passed)
   if (deps.voice.voiceLine === beat.line) return;
-  if (campaignRun.failed) st.advanceCampaign(ground!, at);
+  if (campaignRun.said || campaignRun.failed) st.advanceCampaign(ground!, at);
   else campaignRun.asked = false;
 }
 
@@ -142,10 +162,24 @@ function stepAt(destination: string | null, campaign: Progress) {
   return at === null ? null : CAMPAIGN[destination!].steps[CAMPAIGN_BEATS[destination!][at].step];
 }
 
+/** G-14b · the beat the ground's challenge is at, for what the player is told and shown: the jail Cedric is to be marched
+ *  into taken down again before he is in it, the one that had him raise it — its words, and its site marked as it was */
+function askedAt(ground: string, at: number, buildings: readonly PlacedBuilding[]) {
+  const beats = CAMPAIGN_BEATS[ground];
+  const beat = beats[at];
+  const gone = 'wait' in beat && 'jailed' in beat.wait && !campaignCell(ground, buildings);
+  const cell = gone ? cellOf(ground) : undefined;
+  return beats.find((b) => cell && 'wait' in b && b.wait === cell) ?? beat;
+}
+
 /** what the HUD shows while the challenge runs: its name and the step's objective */
-export function campaignObjective(destination: string | null, campaign: Progress): { name: string; objective: string } | null {
-  const step = stepAt(destination, campaign);
-  return step ? { name: CAMPAIGN[destination!].name, objective: step.objective } : null;
+export function campaignObjective(
+  destination: string | null, campaign: Progress, buildings: readonly PlacedBuilding[] = [],
+): { name: string; objective: string } | null {
+  const at = cursorAt(destination, campaign);
+  if (at === null) return null;
+  const { name, steps } = CAMPAIGN[destination!];
+  return { name, objective: steps[askedAt(destination!, at, buildings).step].objective };
 }
 
 /** whether the challenge has this conversation: its step waits on speaking to him, or is saying what he is met with.
@@ -159,26 +193,60 @@ export function campaignClaims(npcId: string, destination: string | null, campai
 
 /** the site the step under way marks for a piece to be built or set down on (world metres), while the challenge
  *  runs at the ground and no Trial holds it — the ring ChallengeRunner.tsx draws there — and which piece, for what */
-export interface CampaignMark { trigger: 'build' | 'place'; type: string; x: number; z: number; r: number }
+export interface CampaignMark { trigger: 'build' | 'place'; type: string; x: number; z: number; r: number; given?: boolean }
 
-export function campaignMark(destination: string | null, campaign: Progress): CampaignMark | null {
+export function campaignMark(destination: string | null, campaign: Progress, buildings: readonly PlacedBuilding[] = []): CampaignMark | null {
   const at = cursorAt(destination, campaign);
   if (at === null || trialRunning(destination!)) return null;
-  const beat = CAMPAIGN_BEATS[destination!][at];
+  const beat = askedAt(destination!, at, buildings);
   if (!('wait' in beat)) return null;
   const w = beat.wait;
-  const marked = 'build' in w && w.site ? { trigger: 'build' as const, type: w.build, site: w.site }
-    : 'place' in w ? { trigger: 'place' as const, type: w.place, site: w.site } : null;
+  const marked = 'build' in w && w.site ? { trigger: 'build' as const, type: w.build, site: w.site, given: w.given }
+    : 'place' in w ? { trigger: 'place' as const, type: w.place, site: w.site, given: false } : null;
   if (!marked) return null;
   const { origin } = WORLD_DESTINATION_BY_ID[destination!];
-  return { trigger: marked.trigger, type: marked.type, x: origin.x + marked.site.x, z: origin.z + marked.site.z, r: marked.site.r };
+  const { trigger, type, site, given } = marked;
+  return { trigger, type, x: origin.x + site.x, z: origin.z + site.z, r: site.r, ...(given ? { given } : {}) };
+}
+
+/** G-14b · the step of the ground's challenge that has the player raise the jail Cedric is marched into */
+function cellOf(ground: string) {
+  const beat = CAMPAIGN_BEATS[ground].find((b) => 'wait' in b && 'build' in b.wait && b.wait.given);
+  return beat && 'wait' in beat && 'build' in beat.wait ? beat.wait : undefined;
+}
+
+/** G-14b · that jail, if it stands on its site */
+function campaignCell(ground: string, buildings: readonly PlacedBuilding[]): PlacedBuilding | undefined {
+  const cell = cellOf(ground);
+  return cell && raisedOn(cell.site!, ground, cell.build, buildings);
 }
 
 /** the site the challenge waits on a `type` being built at, while it does — where evalPlacement lets that piece stand
  *  wherever the ground's claim is, so a player who claimed elsewhere on the ground before is not barred from it */
-export function campaignBuildSite(destination: string | null, campaign: Progress, type: string): CampaignMark | null {
-  const mark = campaignMark(destination, campaign);
+export function campaignBuildSite(
+  destination: string | null, campaign: Progress, type: string, buildings: readonly PlacedBuilding[] = [],
+): CampaignMark | null {
+  const mark = campaignMark(destination, campaign, buildings);
   return mark && mark.trigger === 'build' && mark.type === type ? mark : null;
+}
+
+/** G-14b · where a `type` is Richard's gift to raise — the site his challenge marks for it, if the materials are his —
+ *  and not where the player has one up or begun there already, nor while he has the one he was given, wherever he has
+ *  moved it: the gift is one */
+export function campaignGift(
+  destination: string | null, campaign: Progress, type: string, buildings: readonly PlacedBuilding[],
+): CampaignMark | null {
+  const mark = campaignBuildSite(destination, campaign, type, buildings);
+  const begun = !!mark && buildings.some((b) => b.type === type
+    && (b.gift || (b.world === destination && Math.hypot(b.x - mark.x, b.z - mark.z) <= mark.r)));
+  return mark?.given && !begun ? mark : null;
+}
+
+/** G-14b · what placing a `type` at (x, z) costs the player: its own cost, or nothing where it is Richard's gift (the Build
+ *  Bar, the build view's ghost and buildSlice's placeBuilding) */
+export function placingCost(st: Pick<CampaignSnapshot, 'destination' | 'campaign' | 'buildings'>, type: string, x: number, z: number): Buildable['cost'] {
+  const gift = campaignGift(st.destination, st.campaign, type, st.buildings);
+  return gift && Math.hypot(x - gift.x, z - gift.z) <= gift.r ? {} : BUILDABLE_BY_ID[type]?.cost ?? {};
 }
 
 /** G-13 · the tower the ground's challenge has the player bring down, while it stands: the challenge runs there, no
@@ -253,25 +321,75 @@ export function campaignCedric(destination: string | null, campaign: Progress): 
   return at >= from ? { ...stand, x: origin.x + stand.x, z: origin.z + stand.z } : null;
 }
 
+/** G-14b · Cedric's march into the jail the player raised, while the challenge waits on it — `shut` from then until it is
+ *  done: he stands behind its bars and Storm before it (campaignMarch.ts; combat/CampaignMarch.tsx draws them). None with
+ *  no jail on its site: one taken down before he is in it is raised again, and he is marched to that. */
+export function campaignMarch(
+  destination: string | null, campaign: Progress, buildings: readonly PlacedBuilding[],
+): { jail: PlacedBuilding; shut: boolean } | null {
+  const at = cursorAt(destination, campaign);
+  if (at === null) return null;
+  const from = CAMPAIGN_BEATS[destination!].findIndex((b) => 'wait' in b && 'jailed' in b.wait);
+  const jail = from >= 0 && at >= from ? campaignCell(destination!, buildings) : undefined;
+  return jail ? { jail, shut: at > from } : null;
+}
+
+/** G-14b · where the finished jail stands to be painted at the ground (world metres), until the player's own is up */
+export function campaignModel(destination: string | null, campaign: Progress): CampaignStand | null {
+  const at = cursorAt(destination, campaign);
+  const model = at === null ? undefined : CAMPAIGN[destination!].model;
+  if (!model || at! > CAMPAIGN_BEATS[destination!].findIndex((b) => 'wait' in b && 'build' in b.wait)) return null;
+  const { origin } = WORLD_DESTINATION_BY_ID[destination!];
+  return { ...model, x: origin.x + model.x, z: origin.z + model.z };
+}
+
+/** G-14b · whether the jail can be painted at the ground's workbench: once its challenge asks for it, and ever after */
+export function campaignPaints(ground: string | null, campaign: Progress): boolean {
+  const from = ground && CAMPAIGN_BEATS[ground] ? CAMPAIGN_BEATS[ground].findIndex((b) => 'wait' in b && 'paint' in b.wait) : -1;
+  return from >= 0 && (campaign[ground!] ?? 0) >= from;
+}
+
 /** G-14a · the prompt before the jail while its challenge runs, to a player within reach of where its pieces are laid: the
  *  next piece, to be held into place as the home bench's are, while the challenge waits on it; or, while it waits on
  *  anything else — or a Trial holds the story — the workbench named and not to be worked, for else E there is the
- *  ground's instant "Return Home" (as at the gates, below). */
+ *  ground's instant "Return Home" (as at the gates, below). G-14b · at Challenge VI's the jail is painted there, from
+ *  a panel; and about the site it has him raise his own on, the jail named so too — once it stands, from anywhere he may
+ *  watch Cedric marched to it from: he is told to stand clear of its door, and E there was the way home. */
 export function campaignBenchTarget(destination: string | null, campaign: Progress, x: number, z: number): Target | null {
   const at = cursorAt(destination, campaign);
   const script = at === null ? undefined : CAMPAIGN[destination!];
-  if (!script?.bench || !script.set) return null;
+  if (!script?.bench) return null;
   const { origin } = WORLD_DESTINATION_BY_ID[destination!];
-  if (Math.hypot(x - (origin.x + script.bench.x), z - (origin.z + script.bench.z)) >= script.bench.r) return null;
-  const beat = CAMPAIGN_BEATS[destination!][at!];
+  const beats = CAMPAIGN_BEATS[destination!];
+  const beat = beats[at!];
+  if (Math.hypot(x - (origin.x + script.bench.x), z - (origin.z + script.bench.z)) >= script.bench.r) {
+    const cell = cellOf(destination!);
+    const asked = beats.findIndex((b) => 'wait' in b && b.wait === cell);
+    const about = at! > asked ? MARCH_FROM + WORKED_FROM : CELL_REACH;
+    return cell && at! >= asked && Math.hypot(x - (origin.x + cell.site!.x), z - (origin.z + cell.site!.z)) < cell.site!.r + about
+      ? { id: cell.build, kind: 'campaign_paint', duration: 0, actionable: false, label: BUILDABLE_BY_ID[cell.build].name } : null;
+  }
+  if (!script.set) {
+    const paints = 'wait' in beat && 'paint' in beat.wait && !trialRunning(destination!);
+    return { id: 'campaign_bench', kind: 'campaign_paint', duration: 0, actionable: paints, label: paints ? PAINT_LABEL : BENCH_LABEL };
+  }
   const waits = 'wait' in beat && 'set' in beat.wait && !trialRunning(destination!);
   return {
     id: script.set, kind: 'campaign_piece', duration: 0.55, actionable: waits,
     label: waits
       ? `Set the next piece — ${SET_PLANS[script.set].name} (${campaignJail(destination, campaign).set}/${setStepCount(script.set)})`
-      : "Richard's workbench",
+      : BENCH_LABEL,
   };
 }
+
+/** G-14b · the workbench's own prompt where the jail is painted (findTarget.ts's workTarget: painted over, later) */
+export const PAINT_LABEL = "Paint Richard's Jail";
+/** and while there is nothing to do at it */
+export const BENCH_LABEL = "Richard's workbench";
+/** G-14b · as far off as anything is worked (world.ts's INTERACT_RANGE), and metres past a jail's site that it is named
+ *  from: half the jail's length, and that */
+const WORKED_FROM = 3.4;
+const CELL_REACH = 2.4 + WORKED_FROM;
 
 /** performAction's: the next piece of the challenge's set laid — the challenge on, if it was waiting on one (and no
  *  Trial holds it). It costs nothing: the bricks are Richard's. */

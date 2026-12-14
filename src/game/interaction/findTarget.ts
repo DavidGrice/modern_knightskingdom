@@ -11,7 +11,8 @@ import {
   POND, RESIDENT_TALK_RANGE, SIGNPOST,
 } from '@/game/data/world';
 import { NPCS, castIn, isNpcRevealed, isNpcPresent, INTERIOR_RESIDENTS } from '@/game/data/npcs';
-import { campaignBenchTarget, campaignGateTarget } from '@/game/campaign';
+import { BENCH_LABEL, PAINT_LABEL, campaignBenchTarget, campaignGateTarget, campaignPaints } from '@/game/campaign';
+import { trialRunning } from '@/game/trials';
 import { INTERIORS, pocketFor } from '@/game/data/interiors';
 import { cedricFinalStandReady } from '@/game/cedricSiege';
 import { worldEnv } from '@/game/env';
@@ -110,7 +111,7 @@ function engineTarget(st: ReturnType<typeof useGameStore.getState>, b: PlacedBui
 /** G-12b · the work a placed piece offers wherever it stands, at home or at a destination: its site raised (by the
  *  hammer), or a piece that pushes or hitches taken up — the target, the height it is aimed at and the reach it is
  *  offered from; null for any other piece, and for the cart already taken up. G-13 · and an engine manned or fired,
- *  which at home the sweep below offers, among the rest. */
+ *  which at home the sweep below offers, among the rest. G-14b · and Richard's workbench, where his jail is painted. */
 function workTarget(st: ReturnType<typeof useGameStore.getState>, b: PlacedBuilding): { t: Target; y: number; range?: number } | null {
   if (!isBuilt(b)) {
     // Wave 57 (F5): a dragon-fire ruin (b.ruin) reuses this exact same
@@ -134,6 +135,13 @@ function workTarget(st: ReturnType<typeof useGameStore.getState>, b: PlacedBuild
   if (b.type === 'bladecart' || b.type === 'oc6032b3') {
     if (cartState.hitchedId === b.id) return null;
     return { y: 1.6, range: reachRangeFor(b.type, b.rot), t: { id: b.id, kind: 'hitch_cart', duration: 0, actionable: true, label: 'Hitch the Cart' } };
+  }
+  // G-14b · Richard's workbench at Challenge Ground VI: his jail painted, and painted over, there — the bench named and no
+  // more while a Trial is under way, whose raiders would be on a player held by the panel
+  if (b.type === 'c6_bench') {
+    if (!campaignPaints(b.world ?? null, st.campaign)) return null;
+    const paints = !trialRunning(b.world!);
+    return { y: 0.9, t: { id: b.id, kind: 'campaign_paint', duration: 0, actionable: paints, label: paints ? PAINT_LABEL : BENCH_LABEL } };
   }
   const engine = engineTarget(st, b);
   return engine && { y: 1.0, range: engineReach(b), t: engine };
@@ -254,15 +262,18 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
   const p = pos.current;
   let best: { t: Target; score: number } | null = null;
 
-  const consider = (x: number, z: number, y: number, t: Target, range = INTERACT_RANGE) => {
+  /** how well the player looks at a spot within `range` of him; null if he does not, or it is out of reach */
+  const looksAt = (x: number, z: number, y: number, range = INTERACT_RANGE): number | null => {
     _considerV.set(x - p.x, y - p.y, z - p.z);
     const dist = Math.hypot(_considerV.x, _considerV.z);
-    if (dist > range) return;
+    if (dist > range) return null;
     _considerV.normalize();
     const dot = _considerV.dot(_forwardV);
-    if (dot < 0.45) return;
-    const score = dot - dist * 0.05;
-    if (!best || score > best.score) best = { t, score };
+    return dot < 0.45 ? null : dot - dist * 0.05;
+  };
+  const consider = (x: number, z: number, y: number, t: Target, range = INTERACT_RANGE) => {
+    const score = looksAt(x, z, y, range);
+    if (score !== null && (!best || score > best.score)) best = { t, score };
   };
 
   // G-12b · the ground's own pieces: a site to raise, a piece to push or to hitch — what Richard's challenges ask of
@@ -277,29 +288,24 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
       if (w) consider(b.x, b.z, (b.y ?? 0) + w.y, w.t, w.range);
     }
   }
-  // G-14a · Richard's workbench, while his challenge waits on the next piece of the jail: before Tam (at 2 m the player
-  // would never be out of his greeting's reach) and before Richard himself — and before it a piece of the player's own
-  // he faces and can work: the bench answers from 9.5 m about, and a site or an engine he had there could not be worked
-  // until the challenge was done. While it waits on none, below, in place of "Return Home" alone
+  // G-14a · Richard's workbench, while his challenge waits on the next piece of the jail: before Richard himself — and
+  // before it a piece of the player's own he faces and can work: the bench answers from 9.5 m about, and a site or an
+  // engine he had there could not be worked until the challenge was done. While it waits on none, below, in place of
+  // "Return Home" alone. G-14b · and the one the jail is painted at, while his challenge waits on that
   const bench = campaignBenchTarget(st.destination, st.campaign, pos.current.x, pos.current.z);
   if (bench?.actionable) {
     const faced = (best as { t: Target } | null)?.t;
     return faced?.actionable ? faced : bench;
   }
-  // Wave 25 · Tam, the companion squire, greets both at home and away —
-  // his own check placed here, in NEITHER the (home-only) block that
-  // precedes this function's real dispatch nor `st.destination`'s own
-  // block below, since each of those returns unconditionally for
-  // everything reachable inside it (a check placed inside either would
-  // silently work only half the time). Checked BEFORE the destination
-  // split, same placement rule this file already documents for the
-  // ridingState.active block just above.
-  if (st.companionRecruited) {
-    const c = agentManager.get(COMPANION_ID);
-    if (c && Math.hypot(c.position.x - pos.current.x, c.position.z - pos.current.z) < INTERACT_RANGE) {
-      return { id: COMPANION_ID, kind: 'talk_companion', duration: 0, actionable: true, label: 'Talk to Tam' };
-    }
-  }
+  // Wave 25 · Tam, the companion squire, greets both at home and away, so he is looked for before the split. G-14b · a
+  // player who looks at him, and has nothing else in reach — offered at the end of each branch below. He was offered
+  // first, however the player faced; and he follows at 2 m, inside the 3.4 m he is greeted from, so whoever he stood by
+  // could not chop, build, open a gate, take the crypt's relic, raise Richard's jail or go home until he was clear of
+  // him, for a word of greeting (ROADMAP.md, "with Tam beside the player every E is \"Talk to Tam\""). Looked at level
+  // with the player's own chest: an Agent's height is not the ground's under it.
+  const squire = st.companionRecruited ? agentManager.get(COMPANION_ID) : undefined;
+  const tam: Target | null = squire && looksAt(squire.position.x, squire.position.z, p.y - 0.4) !== null
+    ? { id: COMPANION_ID, kind: 'talk_companion', duration: 0, actionable: true, label: 'Talk to Tam' } : null;
   // away visiting a template world: residents (Phase 20 — the court, their
   // horses, Cedric's camp all live out here now) take priority when within
   // reach; anywhere else in the instance, E returns home exactly as before
@@ -396,6 +402,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     // what the sweep above found of the ground's own pieces; with none in reach E returns home — but by Richard's
     // workbench, which is named instead
     if (best) return (best as { t: Target }).t;
+    if (tam) return tam;
     if (bench) return bench;
     return { id: 'travel_return', kind: 'travel_return', duration: 0, actionable: true, label: 'Return Home' };
   }
@@ -836,5 +843,5 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
   });
   // (Cedric's camp interaction moved into the destination branch above —
   // Phase 20 relocated his camp to The Rival Castle, template-05)
-  return best ? (best as { t: Target }).t : null;
+  return best ? (best as { t: Target }).t : tam;
 }

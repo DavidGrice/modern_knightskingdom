@@ -165,6 +165,10 @@ export interface PlacedBuilding extends WorldScoped {
    *  second, scaled collision system, and it is why this — like `yaw` — is
    *  visual-only and lives in the same off-by-default freeform mode. */
   scale?: number;
+  /** G-14b · given to the player, not paid for (Richard's Jail, raised where his Challenge VI marks it): raised, it earns
+   *  no experience and counts for no tally; undone, pulled down or smashed, it gives nothing back. Absent on everything
+   *  else. */
+  gift?: boolean;
   /** Phase 19 build-then-construct: 0..1 construction progress. Absent = 1
    *  (fully built), so every building from an older save just works. */
   built?: number;

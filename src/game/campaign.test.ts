@@ -161,6 +161,8 @@ describe('the runner', () => {
     t.frame();
     expect(t.said).toEqual(['c1s01t1a']); // still being said
     t.voice.finish();
+    expect(at()).toBe(0); // G-14b: done in the game's own next frame, not from the voice channel, which a pause does not stop
+    t.frame();
     expect(at()).toBe(1);
     expect(game().dirty).toBe(true);
     // a line waits for the channel: a bark on it holds the next one back
@@ -169,7 +171,7 @@ describe('the runner', () => {
     t.frame();
     expect(t.said).toEqual(['c1s01t1a']);
     t.voice.cut();
-    for (let i = 0; i < 3; i++) { t.frame(); t.voice.finish(); }
+    for (let i = 0; i < 3; i++) { t.frame(); t.voice.finish(); t.frame(); }
     expect(t.said).toEqual(['c1s01t1a', 'c1s01t1b', 'c1s01t2a', 'c1s01t2c']);
     // the crossroads: nothing until the player is there
     for (let i = 0; i < 5; i++) t.frame();
@@ -249,6 +251,7 @@ describe('the runner', () => {
     t.frame();
     expect([at(), t.said]).toEqual([0, ['c1s01t1a', 'c1s01t1a']]);
     t.voice.finish();
+    t.frame();
     expect(at()).toBe(1);
     t.voice.missing.add('c1s01t1b'); // its file is not there
     t.frame();
@@ -261,7 +264,7 @@ describe('the runner', () => {
     barked.add('c1s03t1b');
     const cedric = BEATS.findIndex((b) => 'line' in b && b.line === 'c1s03t1a');
     useGameStore.setState({ campaign: { [GROUND]: cedric } });
-    for (let i = 0; i < 6; i++) { t.frame(); if (t.voice.voiceLine) t.voice.finish(); }
+    for (let i = 0; i < 8; i++) { t.frame(); if (t.voice.voiceLine) t.voice.finish(); }
     expect(t.said).toEqual(['c1s03t1a', 'c1s03t1c']);
   });
 
@@ -276,12 +279,13 @@ describe('the runner', () => {
     expect([at(), t.said]).toEqual([0, ['c1s01t1a', 'c1s01t1a']]);
     t.voice.begin();
     t.voice.finish();
+    t.frame();
     expect(at()).toBe(1);
   });
 
   it('nothing anywhere else, and a Trial under way holds the story', () => {
     const t = setup();
-    useGameStore.setState({ destination: 'challenge-6' }); // G-14a: a ground with no challenge (V has one now)
+    useGameStore.setState({ destination: 'template-09' }); // G-14b: no ground of a challenge's (VI has one now)
     t.frame();
     useGameStore.setState({ destination: null });
     t.frame();
@@ -298,6 +302,7 @@ describe('the runner', () => {
     const t = setup();
     t.frame();
     t.voice.finish();
+    t.frame();
     t.frame();
     expect(t.said).toEqual(['c1s01t1a', 'c1s01t1b']);
     useGameStore.setState({ destination: null }); // the store's subscription stops the voice
@@ -388,6 +393,7 @@ describe('on the real voice channel', () => {
     expect(at()).toBe(0);
     expect(web.started).toEqual(['/assets/sounds/voice/c1s01t1a.wav']);
     web.sources.at(-1)!.onended!();
+    tickCampaign(game(), deps);
     expect(at()).toBe(1);
   });
 
@@ -399,6 +405,7 @@ describe('on the real voice channel', () => {
     await settle();
     expect(web.started).toEqual(['/assets/sounds/voice/c1s01t1a.wav']);
     web.sources.at(-1)!.onended!(); // spoken to its end
+    tickCampaign(game(), deps);
     expect(at()).toBe(1);
     // Cedric's three, under 'mute barks': not said, and the script goes on past them
     const cedric = BEATS.findIndex((b) => 'line' in b && b.line === 'c1s03t1a');

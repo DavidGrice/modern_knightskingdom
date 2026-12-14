@@ -7,8 +7,8 @@
 // PersistedState, and the initial state, newGame/new-game-plus, loadFromSave
 // and toSave are all derived from this table).
 //
-// Leaf module: imports only types, MAX_LAND_TIER (the two zero-tables live
-// here) and SAVE_VERSION — nothing here may ever import gameStore.ts (see the
+// Leaf module: imports only types, MAX_LAND_TIER, JAIL_UNPAINTED and
+// SAVE_VERSION (the two zero-tables live here) — nothing here may ever import gameStore.ts (see the
 // TDZ history in slices/buildSlice.ts's homeGroundY comment).
 //
 // What deliberately stays OUT of the table (still hand-written, in slices/sessionSlice.ts and storeCounters.ts):
@@ -20,6 +20,7 @@
 import type { CharacterConfig, DifficultyId, ItemId, LifetimeStats, PlacedBuilding, SaveGame, SkillId, WaterFeature } from '../types';
 import type { KeepState } from '../data/keep';
 import { MAX_LAND_TIER } from '../data/landTiers';
+import { JAIL_UNPAINTED } from '../data/jailSet';
 import { SAVE_VERSION } from '@/lib/saveSchema';
 import type { CarriedKeepExtra } from './storeCounters';
 
@@ -45,7 +46,7 @@ export const ZERO_STATS: LifetimeStats = {
 export const UNPERSISTED_SAVE_KEYS = ['version', 'savedAt', 'playerPos', 'stabled', 'mounts'] as const satisfies readonly (keyof SaveGame)[];
 type UnpersistedKey = (typeof UNPERSISTED_SAVE_KEYS)[number];
 
-/** Every SaveGame key that has a same-named live store field (66 today). */
+/** Every SaveGame key that has a same-named live store field (67 today). */
 export type PersistedKey = Exclude<keyof SaveGame, UnpersistedKey>;
 
 /** The live (in-store) type of every persisted field: SaveGame's, minus the
@@ -200,6 +201,8 @@ export const PERSISTED_FIELDS = {
   raidReport:          { fresh: () => null, save: (st) => (st.raidReport && !st.raidReport.shown ? st.raidReport : undefined) },
   // G-12a · beats done of each ground's challenge (data/campaign.ts); a save loaded mid-challenge resumes there
   campaign:            { fresh: () => ({}) },
+  // G-14b · the colours of Richard's Jail: the original's own until it is painted
+  jailPaint:           { fresh: () => ({ ...JAIL_UNPAINTED }), load: 'merge' },
 } satisfies { [K in PersistedKey]: FieldSpec<K> };
 
 /** Every persisted key, in wire order (derived — never hand-listed). */

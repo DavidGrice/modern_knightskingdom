@@ -15,7 +15,7 @@ vi.mock('@/game/store/appStore', () => ({ useAppStore: { getState: () => ({ sett
 vi.mock('@/game/inputMode', () => ({ resolveInputDevice: () => 'gamepad', interactLabel: () => 'X', clickHoldLabel: () => 'X' }));
 vi.mock('@/game/combat', () => ({ combatState: { lmbDown: false }, CLICK_HELD_TARGET_KINDS: new Set(['construct', 'tree', 'rock', 'fishing', 'herb']) }));
 
-const { holdToAct } = await import('./holdToAct');
+const { dropHold, holdToAct } = await import('./holdToAct');
 
 const SITE: Target = { id: 'b7', kind: 'construct', duration: 0.9, actionable: true, label: 'Build Challenge Wall (90%)' };
 const HOME: Target = { id: 'travel_return', kind: 'travel_return', duration: 0, actionable: true, label: 'Return Home' };
@@ -28,7 +28,7 @@ const PLANT: Target = { id: 'fp1', kind: 'plot', duration: 0, actionable: true, 
 // Challenge I's drawbridge, held with E (not a click-held kind)
 const GATE: Target = { id: 'drawbridge', kind: 'campaign_gate', duration: 1.2, actionable: true, label: 'Open the drawbridge' };
 
-const st = { setTargetKind: () => {}, setPrompt: () => {}, setActionProgress: () => {}, activeInputDevice: 'gamepad' } as never;
+const st = { setTargetKind: () => {}, setPrompt: () => {}, setActionProgress: () => {}, prompt: null, actionProgress: null, activeInputDevice: 'gamepad' } as never;
 let pad: Record<string, boolean>;
 let keys: Record<string, boolean>;
 let ctx: Parameters<typeof holdToAct>[0];
@@ -44,7 +44,7 @@ beforeEach(() => {
     camera: new THREE.PerspectiveCamera(), pos: ref(new THREE.Vector3()), kb: { interact: 'KeyE' },
     isDown: (code: string) => !!keys[code] || !!pad[code], pad: ref(pad), talkCooldown: ref(0),
     holdTarget: ref<string | null>(null), holdTime: ref(0), holdJustCompletedId: ref<string | null>(null),
-    holdJustCompletedKind: ref<string | null>(null), grounded: ref(true), vel: ref(new THREE.Vector3()), yaw: ref(0),
+    holdJustCompletedKind: ref<string | null>(null), homeArmed: ref(false), grounded: ref(true), vel: ref(new THREE.Vector3()), yaw: ref(0),
   };
 });
 
@@ -76,8 +76,8 @@ describe('a completed hold, its control still down', () => {
 
   it('an instant act, held, still repeats on the talk cooldown when no hold was completed', () => {
     keys.KeyE = true;
-    frames(HOME, 50); // 0.83 s: once at once, and again when the 0.6 s cooldown is out
-    expect(acted).toEqual(['travel_return', 'travel_return']);
+    frames(TALK, 50); // 0.83 s: once at once, and again when the 0.6 s cooldown is out (G-14b: it was "Return Home" here)
+    expect(acted).toEqual(['npc', 'npc']);
   });
 
   it('the same spot\'s same act runs straight on, as it always did: a plot harvested with E held is planted too', () => {
@@ -99,5 +99,64 @@ describe('a completed hold, its control still down', () => {
     keys.KeyE = true;
     frame(HOME); // a fresh press: the way home
     expect(acted).toEqual(['campaign_gate', 'travel_return']);
+  });
+});
+
+// G-14b · "Return Home" answers only a press made on it. Golden first, written and run on the base: what each of these
+// did there is said beside it, where this wave changed it.
+const BENCH: Target = { id: 'richards-jail', kind: 'campaign_piece', duration: 0.55, actionable: false, label: "Richard's workbench" };
+const PIECE: Target = { ...BENCH, actionable: true, label: "Set the next piece — Richard's Jail (0/8)" };
+const TALK: Target = { id: 'richard', kind: 'npc', duration: 0, actionable: true, label: 'Talk to Richard the Strong' };
+const DEVICES: [string, () => Record<string, boolean>][] = [['the keyboard\'s E', () => keys], ['the pad\'s or touch\'s interact', () => pad]];
+
+describe('"Return Home" and a control already down', () => {
+  it.each(DEVICES)('%s pressed on it goes home at once', (_n, held) => {
+    frames(HOME, 3);
+    expect(acted).toEqual([]);
+    held().KeyE = true;
+    frame(HOME);
+    expect(acted).toEqual(['travel_return']);
+  });
+
+  it.each(DEVICES)('%s down on a name that does nothing, as the challenge completes and the way home comes up', (_n, held) => {
+    frames(BENCH, 3);
+    held().KeyE = true;
+    frames(BENCH, 20);
+    frames(HOME, 20);
+    expect(acted).toEqual([]); // base: ['travel_return'], home at once
+    held().KeyE = false;
+    frame(HOME);
+    held().KeyE = true;
+    frame(HOME);
+    expect(acted).toEqual(['travel_return']);
+  });
+
+  it.each(DEVICES)('%s: a hold cut short by walking out of its prompt\'s reach', (_n, held) => {
+    held().KeyE = true;
+    frames(PIECE, 20); // a third of a second of the 0.55 it needs
+    frames(HOME, 20);
+    expect(acted).toEqual([]); // base: ['travel_return'], home at once
+  });
+
+  it.each(DEVICES)('%s pressed as it comes up, on the very frame', (_n, held) => {
+    frames(BENCH, 3);
+    held().KeyE = true;
+    frame(HOME);
+    expect(acted).toEqual([]); // base: ['travel_return'], home at once
+  });
+
+  it.each(DEVICES)('%s down across a panel, a pause or a ceremony is no press on it either', (_n, held) => {
+    frames(HOME, 3); // offered, the control up
+    held().KeyE = true;
+    dropHold(st, ctx.holdTarget, ctx.homeArmed); // frozen
+    frames(HOME, 20);
+    expect(acted).toEqual([]);
+  });
+
+  it.each(DEVICES)('%s already down when a conversation is offered: any other instant act answers as it always did', (_n, held) => {
+    held().KeyE = true;
+    frames(null, 5);
+    frame(TALK);
+    expect(acted).toEqual(['npc']);
   });
 });

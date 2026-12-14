@@ -10,6 +10,7 @@ import { playerState } from '../../playerState';
 import { ALLEGIANCE_MAX, ALLEGIANCE_MIN, allegianceTier } from '../../data/allegiance';
 import { CAMPAIGN, CAMPAIGN_BEATS } from '../../data/campaign';
 import { SET_PLANS } from '@/lib/setBuild';
+import { BUILDABLES } from '../../data/buildables';
 import { CHALLENGE_DESTINATIONS } from '../../data/worlds';
 import { sharedActions } from './shared';
 import type { SliceCreator } from './types';
@@ -154,13 +155,27 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
       const beats = CAMPAIGN_BEATS[ground];
       if (!beats || (st.campaign[ground] ?? 0) !== from || from >= beats.length) return;
       set({ campaign: { ...st.campaign, [ground]: from + 1 }, dirty: true });
-      if (from + 1 < beats.length) return;
+      if (from + 1 < beats.length) {
+        // G-14b · what the step come to gives him: a piece of the Build Bar's
+        const { gives } = CAMPAIGN[ground].steps[beats[from + 1].step];
+        if (gives && !st.unlocks.includes(gives)) {
+          set({ unlocks: [...st.unlocks, gives] });
+          const piece = BUILDABLES.find((b) => b.requiresUnlock === gives);
+          if (piece) st.notify(`${piece.name} is yours: the Build Bar has it (B).`, true);
+        }
+        return;
+      }
       const next = CHALLENGE_DESTINATIONS.find((d) => d.requires === ground);
       // G-14a · the set built there is his: the home workshop lists it as built
-      const { set: built } = CAMPAIGN[ground];
+      const { set: built, title } = CAMPAIGN[ground];
       if (built && !st.builtSets.includes(built)) set({ builtSets: [...st.builtSets, built] });
-      audio.play('horn', 0.7);
+      if (!title) audio.play('horn', 0.7); // (a title's ceremony sounds its own)
       st.notify(`${CAMPAIGN[ground].name} complete!${built ? ` ${SET_PLANS[built].name} joins your workshop's built sets.` : ''}${next ? ` ${next.name} is open to you.` : ''}`, true);
+      // G-14b · the last of them: the deed, and the title from the King's own hand
+      if (title) {
+        st.checkDeeds();
+        st.bestowTitle(title);
+      }
     },
 
     // called from combat.ts alongside the generic kill notify/XP (see

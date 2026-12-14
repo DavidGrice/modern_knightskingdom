@@ -25,6 +25,7 @@ import { isBuilt } from '../../types';
 // TemplateWorld.tsx remains fine specifically because gameStore.ts never
 // imports navgrid.ts, so that edge never re-enters this module's own loading.
 import { homeGroundY } from '@/game/homeGround';
+import { sampleTemplateGroundY } from '@/game/templateGround';
 import { CALLING_FX, TALENT_FX } from '../../data/effects';
 import { callingSignature } from '../../data/classes';
 import { capOf, labDamagedForm } from '../../data/labCapabilities';
@@ -39,7 +40,7 @@ import { builtUnderRaid } from '../../barks';
 import { cartLivePos } from '../../carts';
 import { waterworksInRect } from '../../waterworks';
 import { buildChallengeState, BUILD_CHALLENGE_ID, BUILD_CHALLENGE_TARGET } from '../../buildChallenge';
-import { campaignBuildSite } from '../../campaign';
+import { campaignBuildSite, placingCost } from '../../campaign';
 import { buildUndo, seq } from '../storeCounters';
 import { KEEP_SITE_ID, siteById, siteWrite } from '../../sites/sites';
 import { atGuildMaxRank } from '../storeHelpers';
@@ -240,11 +241,13 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       }
       // destroyed: rubble refund, same half-materials-back rate as demolishing by hand
       const inv = { ...st.inventory };
+      let back = 0;
       // a placed piece can outlive its catalog entry (a save from before a
       // buildable was renamed/removed) — refund nothing rather than throwing
-      for (const [itemId, n] of Object.entries(def?.cost ?? {})) {
+      for (const [itemId, n] of Object.entries(b.gift ? {} : def?.cost ?? {})) {
         const refund = Math.floor((n as number) / 2);
         if (refund > 0) inv[itemId as ItemId] = (inv[itemId as ItemId] ?? 0) + refund;
+        back += refund;
       }
       const hpRest = { ...st.buildingHp };
       delete hpRest[id];
@@ -255,7 +258,8 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
         dirty: true,
       });
       audio.play('brick_collide', 0.8);
-      st.notify(`${def.name} ${cause ?? 'was smashed'} to rubble! Half materials recovered.`, true);
+      // (G-14b: told only where something did come back — not for a piece he was given, nor a challenge's own)
+      st.notify(`${def.name} ${cause ?? 'was smashed'} to rubble!${back > 0 ? ' Half materials recovered.' : ''}`, true);
     },
 
     repairBuilding: (id) => {
@@ -316,8 +320,9 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       const region = activeBuildRegion(st.destination ? st.claimedWorlds[st.destination] : null, st.landTier);
       // G-12b · the piece Richard's challenge waits on, on the site it marks, stands wherever the ground was claimed
       // (a claim made there before, for a Trial, can lie anywhere on it)
-      const site = campaignBuildSite(st.destination, st.campaign, type);
-      if (!site || Math.hypot(x - site.x, z - site.z) > site.r) {
+      const site = campaignBuildSite(st.destination, st.campaign, type, st.buildings);
+      const onSite = !!site && Math.hypot(x - site.x, z - site.z) <= site.r;
+      if (!onSite) {
         if (x - hx < region.minX || x + hx > region.maxX) return invalid;
         if (z - hz < region.minZ || z + hz > region.maxZ) return invalid;
       }
@@ -330,7 +335,9 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       // check), so this is systemic correctness, not a behavior change today
       // — computed once and used everywhere `region.groundY` used to be read
       // below.
-      const baseY = st.destination ? region.groundY : homeGroundY(x, z);
+      // G-14b · on a marked site, the ground there: the claim may lie on another level of the bake, and a piece stood at its
+      // height hung in the air over the site
+      const baseY = onSite ? sampleTemplateGroundY(site.x, site.z, region.groundY) : st.destination ? region.groundY : homeGroundY(x, z);
       // Wave 12 · nothing stands in the player's own water. A plain footprint
       // test rather than a nav-grid question: placement is asked about this one
       // rectangle, live, long before the 1Hz rebuild has seen a fresh cut. Home
@@ -383,7 +390,10 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       const b = BUILDABLE_BY_ID[type];
       if (!b) return false;
       if (b.requiresUnlock && !st.unlocks.includes(b.requiresUnlock)) return false;
-      if (!st.canAfford(b.cost)) {
+      // G-14b · Richard's gift, on the site his challenge marks for it: nothing to pay, and nothing back
+      const cost = placingCost(st, type, x, z);
+      const gift = cost !== b.cost;
+      if (!st.canAfford(cost)) {
         st.notify('Not enough materials!');
         audio.play('brick_collide', 0.5);
         return false;
@@ -394,7 +404,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
         return false;
       }
       const inv = { ...st.inventory };
-      for (const [id, n] of Object.entries(b.cost)) {
+      for (const [id, n] of Object.entries(cost)) {
         inv[id as ItemId] = (inv[id as ItemId] ?? 0) - (n as number);
       }
       // J51 · the Grand Keep is no longer a mesh you drop. Placing it lays
@@ -427,6 +437,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       // default size (every non-freeform placement, and everything placed
       // before this wave) stores nothing new at all.
       if (scale !== undefined && Math.abs(scale - 1) > 1e-4) placed.scale = scale;
+      if (gift) placed.gift = true;
       buildUndo.placeHistory = [...buildUndo.placeHistory.slice(-24), [placed.id]];
       set({ inventory: inv, buildings: [...st.buildings, placed], dirty: true });
       audio.play('brick_link', 0.6);
@@ -603,17 +614,20 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
           audio.play('brick_connect', 0.85);
           st.notify(`${def.name} rebuilt from the ashes!`, true);
         } else {
-          // the real "built" moment — everything placement used to award
-          set({
-            stats: {
-              ...get().stats,
-              buildingsPlaced: get().stats.buildingsPlaced + 1,
-              buildingsByType: { ...get().stats.buildingsByType, [b.type]: (get().stats.buildingsByType[b.type] ?? 0) + 1 },
-            },
-          });
-          st.addXp('building', def.buildXp);
+          // the real "built" moment — everything placement used to award. G-14b · but for a piece he was given: pulled
+          // down, its bricks are there for nothing to raise again, and again
+          if (!b.gift) {
+            set({
+              stats: {
+                ...get().stats,
+                buildingsPlaced: get().stats.buildingsPlaced + 1,
+                buildingsByType: { ...get().stats.buildingsByType, [b.type]: (get().stats.buildingsByType[b.type] ?? 0) + 1 },
+              },
+            });
+            st.addXp('building', def.buildXp);
+          }
           audio.play('brick_connect', 0.85);
-          bumpQuestCounters('build', b.type, 1);
+          if (!b.gift) bumpQuestCounters('build', b.type, 1);
           st.notify(`${def.name} construction complete!`);
           // Wave 13 · Timed Build Challenge (see game/buildChallenge.ts) — a
           // finished piece raised at the challenge ground, while a run is
@@ -735,7 +749,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
           }
         }
         const def = BUILDABLE_BY_ID[buildingBase(placed(gone[0]), st.buildingHp[gone[0]])];
-        const said = back > 0 ? 'materials returned' : 'nothing to return from a ruin';
+        const said = back > 0 ? 'materials returned' : `nothing to return${gone.some((id) => placed(id).ruin) ? ' from a ruin' : ''}`;
         set({ buildings: st.buildings.filter((x) => !gone.includes(x.id)), inventory: inv, dirty: true });
         audio.play('brick_collide', 0.6);
         st.notify(gone.length > 1
@@ -797,7 +811,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       // a consumed piece (a charge that went off) left nothing to salvage —
       // don't claim a refund that didn't happen
       if (!consumed && !quiet) {
-        st.notify(`${def.name} removed (${Object.keys(salvage).length ? 'half materials refunded' : 'nothing to salvage from a ruin'})`);
+        st.notify(`${def.name} removed (${Object.keys(salvage).length ? 'half materials refunded' : `nothing to salvage${b.ruin ? ' from a ruin' : ''}`})`);
       }
     },
   };

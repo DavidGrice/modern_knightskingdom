@@ -11,6 +11,8 @@ import { BUILDABLES, BUILD_CATEGORIES, LAND_TIERS, MAX_LAND_TIER, buildableHere,
 import { STARTER_BLUEPRINTS } from '@/game/data/blueprints';
 import { buildCamState } from '@/game/buildCam';
 import { SET_PLANS, setOwning } from '@/lib/setBuild';
+import { givenBy } from '@/game/data/campaign';
+import { campaignGift } from '@/game/campaign';
 import { ITEMS } from '@/game/data/items';
 import { homeVillagers, MAX_VILLAGERS, villagerRequirement } from '@/game/data/villagers';
 import { isHomeBuilding } from '@/game/types';
@@ -126,6 +128,15 @@ const categoryCounts = (destination: string | null): Record<string, number> => O
   BUILD_CATEGORIES.map((c) => [c.id, BUILDABLES.filter((b) => b.category === c.id && buildableHere(b, destination)).length]),
 );
 
+/** why the Build Bar holds a piece locked (null: it does not). M · a piece that belongs to a real set is locked until
+ *  you have built that set in the workshop — which is what makes finishing one worth the bench time, rather than the set
+ *  being a display piece. G-14b · and one a challenge of Richard's gives, until it has */
+export function pieceLock(b: Buildable, unlocks: readonly string[], builtSets: readonly string[]): string | null {
+  if (b.requiresUnlock && !unlocks.includes(b.requiresUnlock)) return givenBy(b.requiresUnlock) ?? 'Locked — advance the quest line';
+  const owner = setOwning(b.id);
+  return owner && !builtSets.includes(owner) ? `Build ${SET_PLANS[owner]?.name} in the workshop` : null;
+}
+
 function BlueprintsTab() {
   const blueprintSelection = useGameStore((s) => s.blueprintSelection);
   const setBlueprintSelection = useGameStore((s) => s.setBlueprintSelection);
@@ -201,6 +212,7 @@ export default function BuildBar() {
   const buildTool = useGameStore((s) => s.buildTool);
   const setBuildTool = useGameStore((s) => s.setBuildTool);
   const destination = useGameStore((s) => s.destination);
+  const campaign = useGameStore((s) => s.campaign);
   const freeform = useGameStore((s) => s.freeformBuild);
   const setFreeformBuild = useGameStore((s) => s.setFreeformBuild);
   const [tab, setTab] = useState<Tab>('essentials');
@@ -208,21 +220,10 @@ export default function BuildBar() {
   const [sort, setSort] = useState<BuildSort>('default');
   const [hideUnavailable, setHideUnavailable] = useState(false);
 
-  // M · a piece that belongs to a real set is locked until you have built
-  // that set in the workshop — which is what makes finishing one worth the
-  // bench time, rather than the set being a display piece
-  function locked(b: Buildable) {
-    if (b.requiresUnlock && !unlocks.includes(b.requiresUnlock)) return true;
-    const owner = setOwning(b.id);
-    return !!owner && !builtSets.includes(owner);
-  }
-  function lockReason(b: Buildable): string | null {
-    if (b.requiresUnlock && !unlocks.includes(b.requiresUnlock)) return null;
-    const owner = setOwning(b.id);
-    if (owner && !builtSets.includes(owner)) return `Build ${SET_PLANS[owner]?.name} in the workshop`;
-    return null;
-  }
-  function affordable(b: Buildable) { return !locked(b) && canAfford(b.cost); }
+  const lock = (b: Buildable) => pieceLock(b, unlocks, builtSets);
+  // G-14b · Richard's gift, on the site his challenge marks for it
+  const gift = (b: Buildable) => !!campaignGift(destination, campaign, b.id, buildings);
+  function affordable(b: Buildable) { return lock(b) === null && (gift(b) || canAfford(b.cost)); }
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -232,7 +233,7 @@ export default function BuildBar() {
     if (sort === 'az') list = [...list].sort((a, b) => a.name.localeCompare(b.name));
     else if (sort === 'affordable') list = [...list].sort((a, b) => Number(affordable(b)) - Number(affordable(a)));
     return list;
-  }, [tab, search, sort, hideUnavailable, unlocks, canAfford, destination]);
+  }, [tab, search, sort, hideUnavailable, unlocks, canAfford, destination, campaign, buildings]);
   const counts = useMemo(() => categoryCounts(destination), [destination]);
 
   return (
@@ -355,8 +356,10 @@ export default function BuildBar() {
         ) : (
           <div className="build-grid">
             {visible.map((b) => {
-              const isLocked = locked(b);
-              const afford = canAfford(b.cost);
+              const why = lock(b);
+              const isLocked = why !== null;
+              const given = gift(b);
+              const afford = given || canAfford(b.cost);
               const cls = [
                 'build-item',
                 selection === b.id ? 'selected' : '',
@@ -366,7 +369,7 @@ export default function BuildBar() {
                 <div
                   key={b.id}
                   className={cls}
-                  title={isLocked ? (lockReason(b) ?? 'Locked — advance the quest line') : b.name}
+                  title={why ?? b.name}
                   onClick={() => {
                     if (isLocked) return;
                     setBlueprintSelection(null);
@@ -383,7 +386,7 @@ export default function BuildBar() {
                       original one-brick-per-family fallback — same call
                       either way. */}
                   <div className="b-cost">
-                    {costBill(b).map((line) => (
+                    {given ? <span className="b-cost-part" title="Richard's materials, on the site he marks">free there</span> : costBill(b).map((line) => (
                       <span className="b-cost-part" key={line.key} title={line.label}>
                         {line.thumb
                           ? <img className="b-cost-thumb" src={line.thumb} alt="" />

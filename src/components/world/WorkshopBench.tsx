@@ -15,7 +15,7 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '@/game/store/gameStore';
 import { isBuilt, isHomeBuilding } from '@/game/types';
-import { MODULE_HEIGHT, SET_PLANS, loadModuleParts, locateStep, type BuildPart, type ModulePlan } from '@/lib/setBuild';
+import { MODULE_HEIGHT, SET_PLANS, loadModuleParts, locateStep, paintPart, type BuildPart, type ModulePlan } from '@/lib/setBuild';
 
 /** how far in front of the workbench the assembly stands */
 const BENCH_OFFSET = 1.9;
@@ -26,8 +26,10 @@ const GHOST_COLOR = '#e8c141';
 const HELP_COLOR = '#ff2a1a';
 
 /** one module of a set: its first `upto` parts solid, and, if asked for, the next one's plan — or (G-14a, `help`)
- *  Richard's red brick flashing there (JailModel.tsx) */
-export function ModuleView({ module, upto, ghost, help = false }: { module: ModulePlan; upto: number; ghost: boolean; help?: boolean }) {
+ *  Richard's red brick flashing there (JailModel.tsx); and (G-14b, `paint`) the parts it names in the colour it gives */
+export function ModuleView({ module, upto, ghost, help = false, paint }: {
+  module: ModulePlan; upto: number; ghost: boolean; help?: boolean; paint?: Readonly<Record<string, THREE.Color>>;
+}) {
   const [parts, setParts] = useState<BuildPart[] | null>(null);
   const wire = useRef<THREE.Group>(null);
 
@@ -41,9 +43,13 @@ export function ModuleView({ module, upto, ghost, help = false }: { module: Modu
   const solid = useMemo(() => {
     if (!parts) return null;
     const g = new THREE.Group();
-    for (let i = 0; i < Math.min(upto, parts.length); i++) g.add(parts[i].object.clone());
+    for (let i = 0; i < Math.min(upto, parts.length); i++) {
+      const color = paint?.[parts[i].name];
+      const part = parts[i].object.clone();
+      g.add(color ? paintPart(part, color) : part);
+    }
     return g;
-  }, [parts, upto]);
+  }, [parts, upto, paint]);
 
   // the piece in hand, as a plan
   const next = useMemo(() => {
