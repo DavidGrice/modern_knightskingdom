@@ -2,7 +2,7 @@
 // the former monolithic game/types.ts (CLN-08).
 import type { CharacterConfig, DifficultyId, ItemId, SkillId } from './core';
 import type {
-  Blueprint, CaravanRun, ClaimedPlot, CultivatedPlot, MarketEntry, PlacedBuilding, Settlement, WaterFeature,
+  Blueprint, CaravanRun, ClaimedPlot, CultivatedPlot, Hideout, MarketEntry, PlacedBuilding, Settlement, WaterFeature,
 } from './world';
 import type { Alliance, CompanionState, Villager } from './villagers';
 import type { KeepState } from '../data/keep';
@@ -179,7 +179,7 @@ export interface SaveGame {
   destination?: string | null;
   /** template-world ids visited at least once (one-time loot already granted) */
   visitedWorlds?: string[];
-  /** Wave 14 · POI ids (a resident NPC's own id — see data/npcs.ts's
+  /** Wave 14 · POI ids (a resident NPC's own id, or a place's — see data/npcs.ts's
    *  `poisForDestination`) reached at least once via a waypoint travel. Only
    *  gates what the Travel Map SHOWS (name/portrait vs a "???" placeholder)
    *  — never gates travel itself, exactly like `visitedWorlds` above. Absent
@@ -265,4 +265,7 @@ export interface SaveGame {
    *  baseline (every save written before this existed). See data/trade.ts's
    *  own header comment for the decay-on-read formula this drives. */
   marketState?: Partial<Record<ItemId, MarketEntry>>;
+  /** G-15a · the outlaw bands' hideouts, a row for each site (data/hideouts.ts). Absent = a save from before them: both
+   *  begin at nothing on the day it is loaded (store/persistence.ts's LEGACY_LOAD_OVERRIDES). */
+  hideouts?: Hideout[];
 }

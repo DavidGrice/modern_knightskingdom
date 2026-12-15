@@ -151,6 +151,8 @@ export function resolveRaid(field: RaidField): RaidSettlement {
  *  (directors/raidSettle.ts), shown once he is home and nothing else is up */
 export interface RaidReport {
   outcome: GarrisonOutcome;
+  /** G-15a · whose men they were (game/hideouts.ts's raidersNamed); absent on one saved before it was told */
+  from?: string;
   /** the raid's goods in all — what got away and what was taken back (plunder.ts's raidHaul) */
   lost: Goods;
   recovered: Goods;

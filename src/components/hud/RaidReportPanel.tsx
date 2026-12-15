@@ -5,6 +5,7 @@
 import { useGameStore } from '@/game/store/gameStore';
 import { goodsNamed, haulOf } from '@/game/plunder';
 import type { RaidReport } from '@/game/raidResolver';
+import { capital } from '@/game/hideouts';
 import PopupFrame from './PopupFrame';
 
 const HEADLINE = {
@@ -33,6 +34,7 @@ export default function RaidReportPanel() {
   const setPanel = useGameStore((s) => s.setPanel);
   if (!report) return null;
   const rows: [string, string][] = [
+    ...(report.from ? [['The raiders', capital(report.from)] as [string, string]] : []),
     ['Goods carried off', haulOf(report.lost) ? goodsNamed(report.lost) : 'none'],
     ['Goods taken back', haulOf(report.recovered) ? goodsNamed(report.recovered) : 'none'],
     ['Left in ruins', report.ruined.length ? report.ruined.join(', ') : 'none'],

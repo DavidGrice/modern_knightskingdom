@@ -9,9 +9,11 @@ import { NPC_BY_ID, isNpcRevealed, sideQuestOffers, sideQuestsOf } from '@/game/
 import { SETTLEMENT_FOUNDING } from '@/game/data/settlements';
 import {
   CARAVAN_CAP_PER_CART, CARAVAN_INSURANCE_RATE, CARAVAN_MARKUP, CARAVAN_MAX_CARTS, CARAVAN_ROUTES,
-  caravanPartnersOf, caravanQuoteGold, caravanRouteKey, caravanTradeableItems, effectiveCaravanRisk,
+  caravanPartnersOf, caravanQuoteGold, caravanRouteKey, caravanRiskQuote, caravanTradeableItems,
 } from '@/game/data/caravan';
-import { contestedPressure, HOUSE_NAME, leaningHouse } from '@/game/data/allegiance';
+import { HOUSE_NAME } from '@/game/data/allegiance';
+import { hideoutPressure } from '@/game/hideouts';
+import { settlementRaidSource } from '@/game/settlementRaid';
 import { ITEMS } from '@/game/data/items';
 import { audio } from '@/lib/audio';
 import { useEnemyStore, canChallengeStorm } from '@/game/combat';
@@ -43,6 +45,7 @@ export default function DialoguePanel() {
   const villagers = useGameStore((s) => s.villagers);
   const completedSideQuests = useGameStore((s) => s.completedSideQuests);
   const allegiance = useGameStore((s) => s.allegiance);
+  const hideouts = useGameStore((s) => s.hideouts);
   const settlements = useGameStore((s) => s.settlements);
   const foundSettlement = useGameStore((s) => s.foundSettlement);
   const collectSettlementYield = useGameStore((s) => s.collectSettlementYield);
@@ -296,21 +299,19 @@ export default function DialoguePanel() {
               ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
               : names[0];
             if (settlements[world]) {
-              // Wave 47 (B7) · the same contestedPressure scalar B5's raids
-              // and caravan risk read, made visible here rather than a
-              // second, disconnected rivalry concept — the house the player
-              // has NOT been leaning toward is the one with reason to test
-              // this claim (see the attacker pick in game/settlementRaid.ts's
-              // tickSettlementRaid).
-              const pressure = contestedPressure(allegiance);
-              const rival = pressure > 0 ? (leaningHouse(allegiance) === 'leo' ? 'cedric' : 'leo') : null;
+              // Wave 47 (B7) · whose raid this claim has to fear, by the
+              // same rule B5's raids go by (game/settlementRaid.ts's
+              // settlementRaidSource), made visible here rather than a
+              // second, disconnected rivalry concept: the house the player
+              // has NOT been leaning toward, or (G-15a) the outlaws.
+              const rival = settlementRaidSource(allegiance, hideouts, 0);
               return (
                 <div className="quest-item">
                   <div className="q-name">🏘️ Settlement Yield</div>
                   <div className="q-desc">{nameList} send word of what the settlement has produced.</div>
                   {rival && (
                     <div className="q-desc" style={{ opacity: 0.75, fontStyle: 'italic' }}>
-                      Word is riders loyal to {HOUSE_NAME[rival]} have been probing the road.
+                      Word is {rival.house ? `riders loyal to ${HOUSE_NAME[rival.house]}` : 'outlaws'} have been probing the road.
                     </div>
                   )}
                   <button
@@ -486,8 +487,9 @@ export default function DialoguePanel() {
                             {/* Wave 47 (B5) · the quoted risk is never a lie about
                                 what actually gets rolled — a contested standing
                                 raises it above the route's own flat riskPct
-                                (effectiveCaravanRisk, data/caravan.ts). */}
-                            {route ? ` (${Math.round(effectiveCaravanRisk(route.riskPct, allegiance) * 100)}% risk uninsured)` : ''}.
+                                (effectiveCaravanRisk, data/caravan.ts), and
+                                (G-15a) so do the outlaws, with the reason. */}
+                            {route ? ` (${caravanRiskQuote(route.riskPct, allegiance, hideoutPressure(hideouts))})` : ''}.
                           </div>
                           <button
                             className="menu-btn small follow"

@@ -8,6 +8,7 @@ import {
   caravanQuoteGold, caravanRouteKey, effectiveCaravanRisk,
 } from '../../data/caravan';
 import { SETTLEMENT_RAID_YIELD_PENALTY_MS } from '../../settlementRaid';
+import { hideoutPressure } from '../../hideouts';
 import { ITEMS } from '../../data/items';
 import { audio } from '@/lib/audio';
 import { WORLD_DESTINATION_BY_ID } from '../../data/worlds';
@@ -192,7 +193,9 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
       const inv = { ...st.inventory };
       inv[item] = held - n;
       if (insured) inv.gold = (inv.gold ?? 0) - insuranceCost;
-      const run: CaravanRun = { from, to, item, amount: n, insured, departedAt: Date.now(), etaMs: route.etaMs };
+      // G-15a · the risk it was quoted at goes with it: the outlaws, or the player's standing, may change while it is out
+      const risk = effectiveCaravanRisk(route.riskPct, st.allegiance, hideoutPressure(st.hideouts));
+      const run: CaravanRun = { from, to, item, amount: n, insured, departedAt: Date.now(), etaMs: route.etaMs, risk };
       set({ inventory: inv, caravans: { ...st.caravans, [key]: run }, dirty: true });
       audio.play('canter', 0.7);
       const etaMin = Math.round(route.etaMs / 60000);
@@ -219,8 +222,9 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
       // Wave 47 (B5) · the route's own flat riskPct is no longer the whole
       // story — the more contested the player's own standing, the more the
       // OTHER house has reason to watch this road (effectiveCaravanRisk,
-      // data/caravan.ts). Genuinely neutral standing leaves it untouched.
-      const risk = effectiveCaravanRisk(CARAVAN_ROUTES[key]?.riskPct ?? 0, st.allegiance);
+      // data/caravan.ts) — and (G-15a) the stronger the outlaws. Genuinely neutral standing, with none about, leaves it
+      // untouched. It is the risk quoted as it set out; a run from a save before that was kept is rolled at today's.
+      const risk = run.risk ?? effectiveCaravanRisk(CARAVAN_ROUTES[key]?.riskPct ?? 0, st.allegiance, hideoutPressure(st.hideouts));
       if (!run.insured && Math.random() < risk) {
         amount = Math.max(1, Math.round(amount * CARAVAN_LOSS_SURVIVE_FRACTION));
         damaged = true;

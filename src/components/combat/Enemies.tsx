@@ -14,6 +14,7 @@ import type { RiggedMinifig } from '@/lib/minifigRig';
 import { maintainNav } from '@/game/directors/navMaintenance';
 import { dungeonDirector } from '@/game/directors/dungeonDirector';
 import { campGuardDirector } from '@/game/directors/campGuards';
+import { hideoutScoutDirector } from '@/game/directors/hideoutScout';
 import { nightSkeletonDirector } from '@/game/directors/nightSkeletons';
 import { pruneLadderClimbers, raidDirector } from '@/game/directors/raidDirector';
 import { campGuardTimer, directorTick, raidActive, raidCooldown, raidLost, skelTimer } from '@/game/directors/state';
@@ -129,7 +130,7 @@ export default function Enemies() {
     directorTick.current = 1; // 1 Hz is plenty for spawning decisions
     // the directors (game/directors/), in the order this tick always ran them: the navigation grids, then — with
     // the game running — the siege ladder's freed slots, the Sealed Crypt (which, while the player is inside, is all
-    // there is), Cedric's camp guards, the night's skeletons and the raid
+    // there is), Cedric's camp guards, an outlaws' hideout found, the night's skeletons and the raid
     maintainNav();
     const st = useGameStore.getState();
     if (st.paused || !st.character) return;
@@ -137,6 +138,7 @@ export default function Enemies() {
     pruneLadderClimbers(list);
     if (dungeonDirector(st)) return; // skip the homestead-only spawn systems below entirely while inside
     campGuardDirector(st, list, spawn, campGuardTimer);
+    hideoutScoutDirector(st);
     nightSkeletonDirector(st, list, spawn, skelTimer);
     raidDirector(st, list, spawn, raidCooldown, raidActive, raidLost);
   });

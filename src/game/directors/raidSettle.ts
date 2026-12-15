@@ -25,6 +25,7 @@ import { resolveRaid, type RaidField, type RaidPiece, type RaidReport, type Raid
 import { exposeDebug } from '@/lib/debugHooks';
 import { RANGED_ATTACK_CD, RANGED_DMG } from '@/game/enemyAi/engage';
 import { batterable } from '@/game/enemyAi/targeting';
+import { raidersNamed } from '@/game/hideouts';
 import { raidSeedFor } from './approach';
 import { raidActive, raidDowned, raidLost, raidPlan } from './state';
 
@@ -132,7 +133,7 @@ export function settleRaid(st: GameState, away = false): RaidSettlement | null {
   // again) and those the settling put down — away it is settled only once none stands: the first are all who fought
   const downed = st.villagers.filter((v) => homeGuard(v) && (raidDowned.has(v.id) || s.downed.includes(v.id))).map((v) => v.name);
   useGameStore.getState().setRaidReport({
-    outcome: s.outcome, lost: { ...raidHaul.lost }, recovered: { ...raidHaul.recovered },
+    outcome: s.outcome, from: raidPlan.source ? raidersNamed(raidPlan.source, st.hideouts) : undefined, lost: { ...raidHaul.lost }, recovered: { ...raidHaul.recovered },
     ruined: s.ruined.map((p) => p.name), razed: s.razed.map((p) => p.name), downed, away, shown: false,
   });
   return s;

@@ -1,0 +1,83 @@
+// G-15a · the store's hideout slice: the outlaw bands as the days turn, as they are found, and as their raids are beaten
+// off. What each does to the record is game/hideouts.ts's; this keeps it (SaveGame.hideouts) and tells the player.
+import { worldEnv } from '../../env';
+import { onDayRollover } from '../../dayRollover';
+import { HIDEOUT_AT } from '../../data/hideouts';
+import { WORLD_DESTINATION_BY_ID } from '../../data/worlds';
+import { SIEGE_STRENGTH, burntOut, capital, falconFinds, grownHideouts, hideoutOf, weakenedHideouts } from '../../hideouts';
+import type { SliceCreator } from './types';
+
+/** how a hideout is found: the player came near it, his falcon saw it, or (G-19) a prisoner told of it */
+export type ScoutedBy = 'visit' | 'falcon' | 'informant';
+
+export interface HideoutSlice {
+  /** a day has turned (dayRollover.ts): the bands grow, and a tamed falcon may find one */
+  turnHideouts: (day: number) => void;
+  /** the player learns of a hideout: it goes on the travel map and its band is named when it raids. Nothing to find while
+   *  the band is scattered (strength 0). */
+  scoutHideout: (destination: string, by: ScoutedBy) => void;
+  /** a raid of this band's was beaten off, at home or at a settlement: it is a strength weaker */
+  hideoutBeaten: (destination: string) => void;
+  /** G-16a · the hideout burnt out: its band gone, and nothing grows there for `days` */
+  burnHideout: (destination: string, days: number) => void;
+}
+
+export const createHideoutSlice: SliceCreator<HideoutSlice> = (set, get) => {
+  // once, with the store: it outlives every session, and the day can turn wherever the player is and whatever he has
+  // open. No game begun (the main menu), there are no bands to grow.
+  onDayRollover((day) => { if (get().character) get().turnHideouts(day); });
+
+  return {
+    turnHideouts: (day) => {
+      const was = get().hideouts;
+      const hideouts = grownHideouts(was, day);
+      if (hideouts !== was) {
+        set({ hideouts, dirty: true });
+        // two steps of a band's growth are worth a word: when it is strong enough to be felt, if the player has yet to
+        // find it — its cause, and where to look — and when it is strong enough to bring a ram
+        for (const h of hideouts) {
+          const before = hideoutOf(was, h.destination)?.strength ?? 0;
+          const at = WORLD_DESTINATION_BY_ID[h.destination].name;
+          const band = h.scouted ? HIDEOUT_AT[h.destination].band : null;
+          if (before < 2 && h.strength >= 2 && !band) {
+            get().notify(`Word on the road: outlaws are gathering somewhere about ${at}. The longer they are left, the oftener they will raid.`);
+          } else if (before < SIEGE_STRENGTH && h.strength >= SIEGE_STRENGTH) {
+            get().notify(`${band ? capital(band) : `The outlaws about ${at}`} are strong enough now to bring a ram to your gate.`, true);
+          }
+        }
+      }
+      const found = get().falconTamed ? falconFinds(hideouts, day) : null;
+      if (found) get().scoutHideout(found, 'falcon');
+    },
+
+    scoutHideout: (destination, by) => {
+      const st = get();
+      const h = hideoutOf(st.hideouts, destination);
+      // (and none of a row for a site there is not: a save's, until its first dawn here — grownHideouts)
+      if (!h || h.scouted || h.strength === 0 || !HIDEOUT_AT[destination]) return;
+      set({ hideouts: st.hideouts.map((o) => (o === h ? { ...o, scouted: true } : o)), dirty: true });
+      const { band } = HIDEOUT_AT[destination];
+      const at = WORLD_DESTINATION_BY_ID[destination].name;
+      const how = {
+        visit: `The tracks of many men: ${band} lie up hereabouts.`,
+        falcon: `Your falcon has been circling over ${at}: ${band} lie up there.`,
+        informant: `You are told where ${band} lie up: at ${at}.`,
+      }[by];
+      st.notify(`${how} They are on your travel map now.`, true);
+    },
+
+    hideoutBeaten: (destination) => {
+      const st = get();
+      const h = hideoutOf(st.hideouts, destination);
+      if (!h || h.strength === 0) return;
+      set({ hideouts: weakenedHideouts(st.hideouts, destination, worldEnv.dayCount), dirty: true });
+      const site = HIDEOUT_AT[destination];
+      const who = h.scouted && site ? capital(site.band) : 'The outlaws who came';
+      st.notify(h.strength === 1 ? `${who} are scattered, for now.` : `${who} are the weaker for the men they lost.`);
+    },
+
+    burnHideout: (destination, days) => {
+      set({ hideouts: burntOut(get().hideouts, destination, worldEnv.dayCount + days), dirty: true });
+    },
+  };
+};

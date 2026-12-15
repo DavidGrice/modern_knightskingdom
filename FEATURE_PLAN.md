@@ -817,6 +817,32 @@ Kept current per PR, newest last, so a fresh session never has to reverse-engine
   of the march; all six challenges to their ends. Logged, not fixed: the HUD's buttons stay up in a ceremony, and one cut short by closing the page is not
   held again. The jail's shut door stops nobody (76.4's entry; G-15b's to settle). **This closes the campaign: waves
   76.1 to 76.5.**
+- **#321 — Wave 77.1** (G-15a): Outlaw hideouts grow and drive raid pressure. Two bands with names of their own lie up
+  away from home — the Reed Wolves at The River Landing, the Broken Lances at The Sister Keep —, their sites data
+  (`data/hideouts.ts`, held by `validate.ts`: not Cedric's world, nor a settlement's, nor a ground; 40 m square on the
+  walkable rects, measured live level to 2 mm, y 14.33 and 15.69, **the spots for 77.2's camps**). A saved row a site
+  (`SaveGame.hideouts`; an old save begins them on its own day). On G-04's day hook a band grows a strength every two or
+  three days by the day's count, about eleven to full, the same by the clock, a bed or a knock-out; `burntOut` waits for
+  G-16a. ONE number, `hideoutPressure`, scales `raidDue`'s curve, adds raiders and, from strength 4, the ram and the
+  ladder; the raids it adds are the bands' (a source settled as the horn sounds; main's mix exactly with none), for a
+  Cedric-sworn player too (under a bandit of their own, not Gilbert), named once scouted; settlements are raided by
+  them, a neutral player's too from day 2, wherever their pressure is the higher (this wave's rule for OD-20's 'adds a
+  source': one sworn to a house to the full meets only the other's riders there), the source kept to the fight's end; the caravan's quote and its roll one number, with the reason. The player pushes back (the lead's
+  addition, until G-16a): a band's raid beaten off costs it a strength. Scouted by a visit (45 m), a tamed falcon, or
+  G-19's call; a found band has its dot and its line on the travel map, **no waypoint** — no camp yet. OPEN-087 closed:
+  POIs have a kind, and Cedric's camp, the crypt, the arena and Richard's post at each ground are on the map, each behind
+  its own lock, Richard's post with his face. Notices at strength 2 (unfound) and 4, each again when a beaten band climbs
+  back. OD-06: at the pressure's top 0.507 raids a day (0.367 with none).
+  Goldens first (11), two changed on purpose; 48 new tests; 33 take-outs and the lead's 9, all failing. The suite 129
+  files, 1364. Live on
+  the change: fourteen nights in a bed grew both bands to 5, the Reed Wolves found on foot and on the map, a save
+  reloaded, a home raid of Gilbert and four with the ram, a neutral settlement raided and held, the caravan at 32%; main's
+  own save continued on it, the bands begun on its day and grown by the bed and by the clock. A player who beats off
+  every band's raid holds the two at 3.8 of 10 on average before he meets Cedric (6.2 with Cedric at large, 8.2 sworn to
+  him). The adversarial check: whose raid it is follows the oath as the raiders come, and a saved list not the sites'
+  own is made theirs. Final build fbx0PzgQ_9es_v50ZSYo7: every probe
+  run again, all clean, the nine places by their dots; a player sworn to Cedric met five bandits and the ram, no
+  Gilbert.
 
 ## Owner decisions
 

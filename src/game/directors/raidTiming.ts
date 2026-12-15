@@ -33,10 +33,21 @@ export function raidChance(hour: number, pressure = 1): number {
   return Math.min(1, (RAIDS_PER_DAY * pressure * RAID_HOUR_WEIGHT[hour]) / WEIGHT_SUM);
 }
 
-/** Does a raid set out in `hour` of day `day`? The day's seed (approach.ts's raidSeedFor, which draws its sides too)
- *  decides it, hour by hour: the same day and hour answer the same however often they are asked. */
+/** the day's draw for `hour` (0-1), out of its seed (approach.ts's raidSeedFor, which draws its sides too) */
+function raidDraw(day: number, hour: number): number {
+  return mulberry32((raidSeedFor(day) ^ Math.imul(hour + 1, 0x85ebca6b)) >>> 0)();
+}
+
+/** Does a raid set out in `hour` of day `day`? The day's seed decides it, hour by hour: the same day and hour answer the
+ *  same however often they are asked. */
 export function raidDue(day: number, hour: number, pressure = 1): boolean {
-  return mulberry32((raidSeedFor(day) ^ Math.imul(hour + 1, 0x85ebca6b)) >>> 0)() < raidChance(hour, pressure);
+  return raidDraw(day, hour) < raidChance(hour, pressure);
+}
+
+/** G-15a · whether a raid setting out in this hour is one the outlaws' pressure adds: with no pressure, none would come.
+ *  Those are the bands' own; the others are whoever's they always were (raidDirector.ts's raidSource). */
+export function raidAdded(day: number, hour: number, pressure: number): boolean {
+  return pressure > 1 && raidDraw(day, hour) >= raidChance(hour);
 }
 
 /** G-06 · what the homestead's stores are worth: each bulk good held (storage.ts's BULK_GOODS — what a thief takes) at

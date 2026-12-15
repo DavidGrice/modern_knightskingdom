@@ -115,10 +115,10 @@ describe('golden: the raid\'s arrival voices', () => {
     setup();
     worldEnv.time = 0.71;
     raidForce.current = true;
+    vi.mocked(Math.random).mockImplementation(() => rnd); // (G-15a: who leads is drawn as the horn sounds; base: as they came)
     do tick(); while (raidPlan.incoming > 1);
     vi.mocked(audio.play).mockClear();
     vi.mocked(audio.playVoice).mockClear();
-    vi.mocked(Math.random).mockImplementation(() => rnd);
     tick();
     return { sounds: vi.mocked(audio.play).mock.calls, voices: vi.mocked(audio.playVoice).mock.calls, beside: vi.mocked(audio.playOnDemand).mock.calls };
   }

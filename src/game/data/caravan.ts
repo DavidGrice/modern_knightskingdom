@@ -37,6 +37,7 @@ import type { ItemId } from '../types';
 import { SELL_PRICES } from './trade';
 import { HAGGLE_PER_WIT, HONEST_WEIGHT_HAGGLE, SILVER_TONGUE_HAGGLE } from './pricing';
 import { contestedPressure } from './allegiance';
+import { pressureShare } from '../hideouts';
 
 export const CARAVAN_CAP_PER_CART = 10;      // matches CARRIERS' own "cart" = +10/trip
 export const CARAVAN_MAX_CARTS = 3;          // a settlement only ever has 3 residents
@@ -51,8 +52,16 @@ export const CARAVAN_LOSS_SURVIVE_FRACTION = 0.5; // an uninsured bad roll never
 // house's raiders have reason to watch your roads — genuinely neutral
 // standing (contestedPressure === 0) leaves the base riskPct untouched.
 const CARAVAN_ALLEGIANCE_RISK_MAX = 0.15;
-export function effectiveCaravanRisk(baseRiskPct: number, allegiance: number): number {
-  return Math.min(0.9, baseRiskPct + contestedPressure(allegiance) * CARAVAN_ALLEGIANCE_RISK_MAX);
+/** G-15a · and what the outlaws add to every road, at their top (game/hideouts.ts's hideoutPressure) */
+const CARAVAN_OUTLAW_RISK_MAX = 0.25;
+export function effectiveCaravanRisk(baseRiskPct: number, allegiance: number, outlaws = 1): number {
+  return Math.min(0.9, baseRiskPct + contestedPressure(allegiance) * CARAVAN_ALLEGIANCE_RISK_MAX + pressureShare(outlaws) * CARAVAN_OUTLAW_RISK_MAX);
+}
+
+/** the risk as the dispatch desk quotes it — the same number the run is rolled at (CaravanRun.risk) — and, while the
+ *  outlaws raise it, why */
+export function caravanRiskQuote(baseRiskPct: number, allegiance: number, outlaws: number): string {
+  return `${Math.round(effectiveCaravanRisk(baseRiskPct, allegiance, outlaws) * 100)}% risk uninsured${outlaws > 1 ? ': outlaws are about on the roads' : ''}`;
 }
 
 interface CaravanRouteDef {

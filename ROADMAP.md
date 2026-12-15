@@ -134,7 +134,7 @@ Every item below is either genuinely unbuilt (`STILL_OPEN`), partly built (`PART
 | OPEN-015 | PARTIALLY_DONE | S | Wire shared applyLocalAvoidance into Enemies.tsx / Defenders.tsx | Both populations still use their own duplicate hand-rolled pack-separation formulas instead of the shared navgrid.ts primitive; low-value dedup now that both already work. |
 | OPEN-016 | CLOSED | M | Raiders don't peel off toward different approach sides | Closed by wave 70.1 (#308, G-03): each raid has its sides — the road's and one flank or both, drawn from the day's seed (`game/directors/approach.ts`, kept in `state.ts`'s `raidPlan`) — and each raider his own point on one of them, on a ring 22 m round home, which he walks to before he closes in ("Bugfix: raiders came at the homestead in one file off the road …"). |
 | OPEN-017 | CLOSED | S | Raider battering ram still spawns on the old 34m ring, not via road entry | Closed by wave 70.1 (#308, G-03): the raid's ram starts 8 m back along the road past `roadEntry()` (`raiderRam.ts`'s `ramSpawn`) and rolls a wide walker's way round what stands to its gate (`rollRaiderRam`), not straight at it. |
-| OPEN-018 | CLOSED | S | Home raid trigger gated to dusk (0.7-0.78) only | Closed by wave 70.2 (#309, G-04): a raid may set out in any hour, by a chance per hour weighted to dusk and the night and drawn from the day's count (`game/directors/raidTiming.ts`), always after a horn, a banner and the minimap's arrow ("Bugfix: raids came only at dusk, with no warning …"). |
+| OPEN-018 | CLOSED | S | Home raid trigger gated to dusk (0.7-0.78) only | Closed by wave 70.2 (#309, G-04): a raid may set out in any hour, by a chance per hour weighted to dusk and the night and drawn from the day's count (`game/directors/raidTiming.ts`), always after a horn, a banner and the minimap's arrow ("Bugfix: raids came only at dusk, with no warning …"). Since wave 77.1 (#321, G-15a) the outlaws' hideouts scale that chance (`hideoutPressure`), and the raids they add are the bands' ("Bugfix: the outlaws' raids came from nowhere …"). |
 | OPEN-019 | CLOSED | S | Downed villager's debug action-label can still read take_cover | Closed by wave 75.2 (#315, G-11): `take_cover` gains `engage_threat_villager`'s `not_downed` gate (`ai/actions/takeCover.ts`), so a villager knocked down scores 0 for it and no longer reads as taking cover. |
 | OPEN-020 | PARTIALLY_DONE | L | Real watch-post that orients toward raid approaches | Wave 70.2 (#309, G-04): a defender posted on a finished Watch Tower or keep Corner Turret lengthens a raid's warning by 15 s each, to a minute (`warningLeadTime`, `game/directors/raidTiming.ts`), and the minimap points at the raid's sides. Left: a post that turns to face the approach and reacts to it (G-26's watchtower). |
 | OPEN-021 | PARTIALLY_DONE | M | Per-world (settlement) autonomous defense doesn't exist | Posted defenders/AI battering ram for settlements still don't exist; only a player-fought raid encounter (settlementRaid.ts) does. |
@@ -165,7 +165,7 @@ Every item below is either genuinely unbuilt (`STILL_OPEN`), partly built (`PART
 | OPEN-067 | STILL_OPEN | S | terrainConflict() has no slope check | Currently confirmed unreachable (no region overlaps the build fence) but the check itself is still missing from the code. |
 | OPEN-070 | STILL_OPEN | S | Specular-glint material artifact on the natural POND | Diagnose and tune the water material's roughness/metalness/envMapIntensity; confirmed pre-existing, not a regression, but never triaged further. |
 | OPEN-076 | PARTIALLY_DONE | M | Sound Walls flood-fill seal test has known resolution limits | Wave 69 (#307, G-02): the keep's pieces seal by the same test as its solids, so a gatehouse standing open is a hole in the ring, as a raised gate is (`siteGate`, `game/sites/sites.ts`). Left: the 1 m grid tolerates sub-1 m gaps as sealed, and only the hardcoded homestead-centre cell is tested (an off-centre ring wouldn't count). |
-| OPEN-087 | PARTIALLY_DONE | S | POI coverage still misses Cedric's camp, all 6 challenge grounds, dungeon, and arena | 7 of the 8 non-Cedric destinations now have a resident-NPC POI; challenge grounds/dungeon/arena and template-05 remain uncovered, and TemplatePopulation lab-props were never used as a POI source. |
+| OPEN-087 | CLOSED | S | POI coverage still misses Cedric's camp, all 6 challenge grounds, dungeon, and arena | Closed by wave 77.1 (#321, G-15a): a POI has a kind — a resident, a place or an outlaws' hideout — with a portrait or an icon (`data/cast/presence.ts`); Cedric's camp (behind its reveal quest), the Sealed Crypt and the Endless Arena (behind Knight's Arms, entered from home by their own doors) and Richard's post at each challenge ground (no dot while the ground is locked) are on the travel map and gone to by their dots; a hideout once found has its dot and its line on the card, and is no waypoint ("Bugfix: the outlaws' raids came from nowhere …"). The bake's unnamed lab props are still no POI source, by design. |
 
 </details>
 
@@ -14569,3 +14569,202 @@ During a knighting the prompt is gone but the HUD's own buttons stay: "Claim The
 the King's feet (`w765_shots/live2_ceremony_sword.png`), as on main. And the ceremony is no part of a save: the page
 closed in its 5 seconds, a rank's or the title's is not held again (the rank, the challenge and the deed are saved). To
 do, if wanted: hide the HUD but its banner while `ceremony` is set; and a ceremony owed, saved until it has been held.
+
+## Bugfix: the outlaws' raids came from nowhere — no hideout, nothing to grow, nothing to find, and four kinds of place with no point on the map — FOUND 2026-10-31 (FEATURE_PLAN.md's G-15a: the idea "Bandit Country: raids come from somewhere", OPEN-087, OPEN-018; the owner's decisions OD-06 and OD-20), FIXED 2026-12-14
+
+**The fault.** Gilbert's bandits raided the homestead, but from nowhere: no band had a place in the realm, none grew
+while left alone, nothing the player did made them fewer, and nothing told him why the raids came. A neutral player's
+settlement was never raided at all (`settlementRaiderKinds` was null in the Unsworn band), and a player sworn to Cedric
+never met an outlaw at home. The caravan's risk read the player's standing alone. `raidDue` took a `pressure` that
+nothing passed. The travel map had no point of interest but a resident, so Cedric's camp, the six challenge grounds,
+the Sealed Crypt and the Endless Arena had none. Measured on `main` (production build of base-14,
+`vdsxeCGUvYfh74p6_MXoZ`, port 3101): fourteen nights slept in a bed, E at it (`w771_days.mjs`, record
+`w771_days_main.txt`): the day 0 to 14, and no record of any band; a home raid called by the `raidForce` hook at noon
+(`w771_live.mjs`, `w771_live_main_fights.txt`): "Raiders on the road", Gilbert and two (one a thief), no ram; a neutral
+player at The Old Ruins after dusk (founded through the store): no raid in 30 s; Fenwick's caravan quote, 10% risk;
+the map at home's signpost (`w771_places.mjs`, `w771_places_main.txt`): no dot at the Rival Castle, the six grounds, the
+crypt or the arena. Four hundred days simulated (`w771_sim.txt`): 0.367 raids a day.
+
+**The fix.** *The sites* (`data/hideouts.ts`): the Reed Wolves at The River Landing (template-03, the meadow south of
+the river, 107 m from the arrival) and the Broken Lances at The Sister Keep (template-06, the valley's east side, 112 m
+from it, past Storm's Battle Dome) — neither Cedric's world, nor where a settlement can be founded, nor a challenge
+ground; each spot the middle of 40 m by 40 m on the walkable rects, level to 2 mm (measured live on the bake,
+`w771_site.mjs`, `w771_site_main.txt`: y 14.33 at world (1605, 1025) and y 15.69 at (2556, 1072), open grass;
+screenshots `w771_shots/site_*`) — **for wave 77.2's camps**. `validate.ts` holds each site to its destination (one of
+the eight roads', not Cedric's, not a settlement's), its whole square to the walkable rects, and 40 m clear of the
+arrival, the residents and the guild hall; the level ground and the open grass were measured once, not held. *The record* (`SaveGame.hideouts`, a row a site: destination,
+strength 0-5, scouted, burntUntil, lastGrowthDay; last in `PERSISTED_FIELDS`): a fresh game and New Game Plus begin
+both at nothing; a save from before them begins them on its own day (`LEGACY_LOAD_OVERRIDES`), so a 200-day-old save
+loads with both at 0 and nothing changed on the first day. *Growth* (`game/hideouts.ts`, `grownHideouts`, on G-04's
+`onDayRollover`, registered once with the store, nothing in the main menu): a strength every two days, or one time in
+five three, by the day's count and the site — no `Math.random` —, so about eleven days from nothing to 5, the same by
+the clock, a bed or a knock-out, away, in the build view or behind a panel, never twice for a day; none while burnt out
+(`burntOut`, G-16a's, tested and called by nothing yet). *Pressure* (`hideoutPressure`: 1 with no strength, 0.15 a
+strength, the one place to tune it) scales `raidDue`'s curve, adds one raider to a band's home raid at 40% of its top
+and two at 80%, and at strength 4 on either site the bands' next home raid brings the ram for certain and the ladder
+where raidDirector's own rule finds wall-walk sockets. *Whose raid* (`RaidSource`, settled as the horn sounds,
+`raidPlan.source`, and held again to the player's oath as the raiders come, which is when main read it): a raid the
+pressure adds (the day's draw above the base chance, `raidAdded`) is a band's, for a Cedric-sworn player too — and his
+comes under a bandit of its own, not Gilbert, who is Cedric's —; any other is main's mix — the crown's knights for him,
+Gilbert's bandits or, at times, Cedric for anyone else — and a band's while either has any strength. With the bands
+strong their raids take the place of about half the houses' own, the day and a half between any two raids being the
+same: at the top, over 400 days, Cedric leads 25 against 46 with none, and the crown's knights come for a man sworn to
+Cedric 79 times against 144 (`w771_own_sim.txt`). The horn, the banner, Gilbert's notice and the raid report name the
+band once its hideout is found ("Raiders from the Broken Lances' hideout"), and not before. Two words change whatever
+the bands: a crown's raid beaten off says "The knights dropped their spoils" (main: "bandits"), and the raid report
+opens with a row naming whose men they were ("Gilbert the Bad and his bandits", "the crown’s knights", "Cedric the Bull
+and his men", a band). A band's raid
+beaten off, at home or at a settlement, costs it a strength and two days' growth; a house's, or one lost, nothing.
+*Settlements* (OD-20): the bands raid one at neutral standing too — from day 2 of a new game, as soon as either has a
+strength: once every 14 real minutes while the player stands at it after dusk, down to 6 at the top —, kinds bandit
+and mounted raider kept from the raid's start to its end; where a house would raid it as well, whichever pressure is
+the higher decides whose raid it is (this wave's rule, from the lead's brief: OD-20 says only that the outlaws add a
+source at settlements, and that Cedric-sworn players face them too) — so a player sworn to either house to the full (±100, where the house presses at its
+top, which the outlaws' can only equal) meets only the other house's riders there, and one at ±55 meets the outlaws
+once the two bands are 6 strong between them —; the cooldown and the live cap read the higher pressure; the notice names
+the outlaws. A neutral player with both bands at 0 gets none, as on main. *Caravans*: `effectiveCaravanRisk` adds
+up to 25 points at the pressure's top under its 0.9 cap; a run keeps the risk it was quoted at (`CaravanRun.risk`), and
+the desk says why ("outlaws are about on the roads"). *Scouting*: within 45 m of a site at its destination
+(`directors/hideoutScout.ts`), by a tamed falcon one day in five or so, or by `scoutHideout(…, 'informant')` for G-19;
+nothing to find while a band is at 0. *The map* (OPEN-087): a POI has a kind — resident, place, hideout —, a portrait or an icon (Richard's post
+at each ground his face, from the first, as a place's dot is shown, where a resident's is only once met); the places are gone to by their dots, each behind its own lock (the camp's reveal quest, Knight's Arms and home for the crypt and
+the arena, which `travelTo` hands to their own doors, the ground's `requires`); a found hideout has its dot and its line
+on the card — the band, its strength in words, what it does to him — and its dot only opens the card: **no waypoint,
+for there is no camp until wave 77.2**. *A cause the player can see*: a word each time a band not yet found climbs to 2 ("Word
+on the road: outlaws are gathering somewhere about …" — again after a raid of its beaten off has put it back below)
+and when either reaches 4 (the ram), which comes again too whenever a beaten band climbs back to 4; How to Play's line
+on raids. No voiced line invented.
+
+**Verified.** Goldens first on the unchanged base (`hideouts.golden.test.ts`, 11, record `w771_golden_on_base.txt`):
+raidChance and raidDue at pressure 1, a home raid's followers, ram and ladder, the settlement raid's cooldown, kinds, live
+cap and trigger at neutral, Leo and Cedric standing, `effectiveCaravanRisk`, `poisForDestination` for every destination,
+`travelTo` with and without a POI, the save's fields in order; changed on purpose: a POI's `kind`, the save's new last
+field; and in the tests that were there, `campaign6.test.ts`'s field count (73 to 74), `settlementRaid.test.ts`'s
+state's `source`, `raidDirector.test.ts`'s `Math.random` stand-in set before the horn (who leads is drawn there now),
+`TravelPanel.test.ts`'s pin pattern kept off the new dots' row (`tm-pin-pois`), and two store stubs given `hideouts`. 46 new tests (`hideouts.test.ts`);
+the suite 129 files, 1362 passing; `tsc` clean. 33 take-outs, every part of the change one at a time, each failing
+(`w771_takeout.mjs`, record `w771_takeout.txt`: baseline 94 of 94 in the five files; the tree's digest the same before
+and after). OD-06: four hundred days at the pressure's top, the cooldown and the hours as they are (`w771_sim.txt`),
+0.507 raids a day (0.367 with none; the houses' own no oftener — fewer: Cedric's 28 against 34 in that run, by an
+unseeded roll, 25 against 46 in the own check's seeded one; the crown's 80 against 147 for a Cedric-sworn player); a
+player who beats off every band's raid holds the two bands at 3.8 of 10 between them on average over 400 days before he
+has met Cedric, 6.2 while Cedric is at large and 8.2 sworn to him — their own raids cost the bands nothing
+(`w771_own_sim.txt`; 8.6 without the two days' rest a beaten band takes, `w771_own_rest.txt`; the implementer's 6.6 is
+the at-large case by an unseeded roll). Live on the implementer's last
+build (`zKpHlEuWFsPQfejRMuA0u`, port 3102; the own check's changes came after it), muted, d3d11, the virtual pointer lock: fourteen nights in a bed with E
+(the bed and the clock at 21:36 each night set through the store; record `w771_days_change.txt`): the Reed Wolves 1 on
+day 2, the Broken Lances on day 3, both 2 on day 5 with the word on the road, 4 on day 9 with the ram's notice, 5 on day
+11 and no further; the map at the signpost (E) with no band on it; the River Landing's Travel, a walk with W held, the
+Reed Wolves found 43.5 m from their ground, home by E, the map again with their dot and their line (screenshots
+`w771_shots/change_map_before.png`, `change_hideout_found.png`, `change_map_after.png`), the dot clicked: the card, no
+journey; Save & Return, the page reloaded, Continue: the record the same. A home raid with both bands at 5 and found
+(set through the store, with the player invulnerable and a bed, four walls, mining and his gear at home; the horn by
+`raidForce` at noon; `w771_live_change_final.txt`): "Raiders from the Broken
+Lances' hideout", the banner "The Broken Lances on the road", Gilbert and four (two thieves), the ram, fought off with
+the attack button: the Broken Lances 4. A neutral player at The Old Ruins after dusk (founded, travelled to and both bands at 5
+through the store, the player invulnerable): "The Broken Lances fall on your claim at The Old Ruins!" within 30 s, mounted raiders and bandits, held at
+120 of 120, the Broken Lances 4; Fenwick's quote 32% (the bands at 5 and 4 by then: 35% at
+full strength) "outlaws are about on the roads", the run sent with that risk (0.325; its roll on collection is
+unit-tested). The nine places gone to by their dots (`w771_places.mjs`, records `w771_places_final_*.txt`; Knight's Arms
+and all six challenges set done through the store, four sessions, home each time by the store's `returnHome`): each landed, the crypt entered with its layout, the arena with its run.
+*Evidence pass* (2026-12-14, independent of the above, everything re-run): `tsc` clean; the suite 129 files, 1362
+passing; `next build` of the worktree, `vCJHrVXHEzhks-orghLM3`. The goldens run again on base-14's unchanged src: 9 of
+11 pass, and the 2 that fail are the two marked changed. 40 mutation controls, each one part reverted alone against the
+whole suite (`w771_ev_mutate.py`, record `w771_ev_mutate.txt`): 38 fail from 1 to 20 tests; two survive, both UI wiring
+no unit test reaches and both checked live below — the hideout dot's click made a waypoint, and the desk's quote fed a
+pressure of 1; the worktree's digest (`git diff --binary` and the new files) the same before and after. A long game,
+hour by hour through the store's own growth and the real raid timing with its cooldown (a temporary test, removed;
+`w771_ev_longgame.txt`): main's rule 0.360 raids a day over 400 days. A player who never goes near a hideout nor beats a
+raid off: day 1 both bands 0, as main; day 10 both 4 (pressure 2.2, the ram sure, a 10% road at 30%, a neutral
+settlement tried every 7.8 minutes); day 11 both 5, and so on day 40; 0.495 raids a day over 400 days (OD-06 holds). One
+who beats every home raid off: day 10 at 0 and 2, day 20 at 2 and 3, day 40 at 3 and 5 (the ram sure again); 0.435 a day
+— those are single days of a swinging count (over the 400 its average is 3.8 of 10: the own check below) —, and the
+'Word on the road' notice comes again each time an unfound band climbs back to 2 (five times in his 40 days). Live on production builds side by side
+(`w771_ev_live.mjs`, `w771_ev_places.mjs`; records `w771_ev_live_main.txt`, `w771_ev_live_change.txt`,
+`w771_ev_live_change_raid5.txt`, `w771_ev_places_main.txt`, `w771_ev_places_change.txt`; screenshots `w771_ev_shots/`):
+main (base-14, `vdsxeCGUvYfh74p6_MXoZ`) on 3101, the change (`vCJHrVXHEzhks-orghLM3`) on 3102, muted, d3d11, the virtual
+pointer lock. Set through the store: invulnerability, the clock (21:36 each night, noon for the horn), the raid
+cooldown, a bed, four walls and mining at home, the horn by `raidForce`, both bands to 5 before the strong raid, the
+settlement's founding and the journey to it, Knight's Arms and Challenges I and II for the places. The player's own: the
+walking (W, the arrow keys, the mouse), E at the bed, the signpost, Return Home and Fenwick, the map's pins, Travel and
+dots, the attack button. A fresh game's home raid: alike on both, Gilbert, a thief and a bandit, "Raiders on the road"
+(the change's source no house and no band); the ram came on the change and not on main, the 0.4 roll being
+`Math.random`, unseeded live (the goldens hold it to the bit). Twelve nights by E at the bed: main day 0 to 12 and no
+record; the change the Reed Wolves 1 on day 2, the Broken Lances 1 on day 3, both 2 on day 5 with the two words on the
+road, 4 on day 9 with the two ram notices, 5 on day 11, 5 still on day 12. The map at the signpost: on both the same
+four residents' "?" dots, and on the change Challenge Ground I's flag as well; the River Landing's Travel and W held: on
+main to 1.6 m of the site and nothing found; on the change the Reed Wolves found at 43.3 m, with the notice; home by E,
+the map: their red dot ("The Reed Wolves, outlaws: at full strength") and the card's line, and the dot clicked opened
+the card, no journey. Save & Return, a reload, Continue: the record the same (main: none). The strong home raid: main 3
+(Gilbert, a thief, a bandit), no ram, beaten off; the change, the Reed Wolves' and found: the banner "The Reed Wolves on
+the road", the horn's "Raiders from the Reed Wolves' hideout", Gilbert "leads the Reed Wolves", 5 (Gilbert, two thieves,
+two bandits) and the ram; the probe's fight did not end it in 240 s and its journey away settled it lost, the Reed
+Wolves kept at 5. Again on a fresh session, the Broken Lances' and not found: "Raiders on the road", 5 and the ram,
+beaten off in 124 s, the Broken Lances 5 to 4, "The outlaws who came are the weaker …". A neutral player at The Old
+Ruins after dusk: on main no raid in 30 s; on the change "The Reed Wolves fall on your claim at The Old Ruins!" at once,
+bandits and mounted raiders (5 at most at once), held at 120 of 120, the Reed Wolves 5 to 4. Fenwick's desk: main 10%;
+the change 32%, "outlaws are about on the roads", the run sent at 0.325, the same. The places, a fresh game and then the
+proven set: main dots none of them; the change dots Cedric's camp, the crypt, the arena and Grounds I-III, IV-VI locked
+with no dot; the camp's dot landed before Cedric ("Approach Cedric the Bull"), the crypt's entered it with its layout,
+Ground III's before Richard. No page error on any run. Not measured live: an old save loaded, New Game Plus, a falcon's
+find, a sworn player's raid at home or at a settlement, the ladder (no wall-walk built), growth by the clock or a
+knock-out — the unit tests only.
+*Own check* (2026-12-14, after the evidence pass and the two reviews, both "ship"): `tsc` clean; the suite 129 files,
+1362 passing; the import graph the same as base-14's (one cycle, 11 modules); the whole diff read. One change: Richard's
+post at each challenge ground showed a 🚩 that the map's 22 px dot drew as a red triangle, a "play" button (the
+evidence pass's `change_map_proven.png`) — it shows his face now, from the first (`data/cast/presence.ts`,
+tested in `hideouts.test.ts`) —, and a test pins the settlement rule at full standing. Measured with the store's own
+growth and the real raid timing (a temporary test, removed; `w771_own_rest.txt`): a player who beats off every home raid
+holds the two bands at 3.83 of 10 on average over 400 days (before he has met Cedric), 8.65 without the rest (the code's comment had "5 to 6";
+it has the measured numbers now). Live on the change's final build (`0JSnmCbZwjcnSOcfo827J`, port 3102) beside main's
+(`vdsxeCGUvYfh74p6_MXoZ`, 3101), muted, d3d11, the virtual pointer lock (`w771_own_oldsave.mjs`, record
+`w771_own_oldsave.txt`): a save written by main — a new game, the day put to 30 by a hook, Save & Return (version 2, 72
+keys, no `hideouts`) — put into the change's storage and continued: both bands at 0 from day 30; a night in a bed (E):
+day 31, nothing; the second: day 32, both 1; the third: nothing; then a day turned by the clock alone, nothing pressed:
+day 34, both 2, with the two words on the road. The map at the signpost (E; `w771_own_map.mjs`,
+`w771_own_map_change.txt`, screenshots `w771_own_shots/map_change_*`): Richard's face on Challenge Ground I's dot in a
+fresh game, and on I-III's for the proven set; his dot clicked landed at his post, "You travel to Richard's post at
+Challenge Ground I." No page error on either build.
+*Adversarial check* (2026-12-15, two read-only lenses, code and docs; their first run was cut off by a usage limit and
+run again): fixed, each with a test (`hideouts.test.ts`): a band's raid on a man sworn to Cedric came under Gilbert,
+who is Cedric's own — the guard of his camp, which never stands against such a man — and now comes under a bandit of
+its own, with the raiders' hail and no word of Gilbert; whose raid it is is held to the player's oath again as the
+raiders come, as main read it then — a man who turned from Cedric in the warning got the crown's knights and "The crown
+brands you a traitor", and now gets Gilbert's bandits, and one sworn to him in it with no band about gets the crown's,
+as on main; and a saved list of bands not the sites' own (a site since moved or gone: latent until one is) threw in
+the horn's words once its unknown band was found — now `knownBand` and the slice's notices pass over a site there is
+not, and the next dawn makes the list the sites' own. Take-outs (`w771_own_takeout.py`, record `w771_own_takeout.txt`):
+baseline 93 of 93 in the five test files; the own check's 2 and these 7, each alone, each failing from 1 to 6 tests;
+the tree's digest the same before and after. Corrected in the docs: the conditions on 3.8; the settlement rule as this
+wave's, not OD-20's; the ram notice repeating as the word on the road does; 400 days, not 300; which build and which run
+each live result is from, and all that was set through the store; what is the code's and what was measured; the two
+words that change whatever the bands.
+*Final build* (`fbx0PzgQ_9es_v50ZSYo7`, built after the last edit, no source newer; beside main's
+`vdsxeCGUvYfh74p6_MXoZ`; muted, d3d11, the virtual pointer lock; `w771_final_runs.sh`, records `w771_final_*.txt`,
+screenshots `w771_shots/final2_*`; no page error on any run): `tsc` clean, the suite 129 files, 1364 passing. The
+evidence pass's run again (`w771_final_ev_live.txt`): a fresh game's raid Gilbert, a thief and a bandit, its source no
+house and no band; twelve nights by E, the Reed Wolves 1 on day 2, the Broken Lances on day 3, both 2 on day 5 with the
+two words on the road, 4 on day 9 with the two ram notices, 5 on day 11; the River Landing by Travel and W, the Reed
+Wolves found at 43.4 m, their dot and their line, the dot clicked: the card, and still at home; Save & Return, a
+reload, Continue: the same; with both at 5, the Reed Wolves' banner and horn, Gilbert and four (two thieves) and the
+ram, fought off with the attack button (17 swings), the Reed Wolves 4; the neutral settlement: "The Reed Wolves fall on
+your claim at The Old Ruins!" within 30 s, bandits and mounted raiders (5 at most at once), held at 120 of 120, the
+Reed Wolves 3; Fenwick's desk "30% risk uninsured: outlaws are about on the roads" with the bands at 3 and 5, the run
+sent at 0.30. The implementer's runs again (`w771_final_days.txt`, `w771_final_live.txt`): fourteen nights the same,
+the Reed Wolves found at 43.7 m and 43.9 m; the strong raid fought off (22 swings), the Reed Wolves 4; the settlement
+held. The places (`w771_final_ev_places.txt`, `w771_final_places*.txt`): all nine reached by their dots over five
+sessions — Cedric's camp and Grounds I-IV in one, V, VI and the arena each alone (that probe's walk stops 3.9 m short
+of the signpost on its sixth trip home), the crypt in the evidence pass's —, the locked grounds without a dot, and
+Richard's face on the open grounds' dots. Main's day-30 save continued on the change as in the own check
+(`w771_final_oldsave.txt`). A player sworn to Cedric (`w771_own_sworn.mjs`, records `w771_final_sworn.txt` and
+`w771_final_sworn_main.txt`; set: the oath and a standing of -100, four walls, mining and his gear, invulnerable, both
+bands at 5 and found, the horn by `raidForce` at noon): on the change "The Broken Lances on the road", five bandits (two
+thieves) and the ram, no Gilbert, "⚔ The Broken Lances raid your homestead!", the raiders' own hail and no voice of
+Gilbert's, fought off with the attack button in 54 s, the Broken Lances 4; on main the crown's three knights, "The
+crown brands you a traitor", and, beaten, "The bandits dropped their spoils".
+*Open, for the owner* (put in PR #321 as well): whether the outlaws should raid a settlement of a player sworn to a
+house on a share of the nights, as OD-20's "adds a source" reads, rather than only where they press harder (this wave:
+never at a full oath); whether "Word on the road" and the ram notice should come once only; the cost of a beaten raid
+to its band (a strength and two days' growth), which is the lead's addition until G-16a; that the bands' raids take the
+place of about half the houses' own when strong; and that Richard's post stays on the map after its challenge, when he
+is gone. No unit test reaches the found band's dot nor the desk's quote (both checked live).

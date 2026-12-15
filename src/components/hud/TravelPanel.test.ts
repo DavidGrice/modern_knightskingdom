@@ -23,7 +23,7 @@ const render = () => renderToStaticMarkup(createElement(TravelPanel));
 /** each challenge ground's pin on the map, open tag to its label: [name, locked] */
 function groundPins(markup: string): [string, boolean][] {
   const region = markup.slice(markup.indexOf('tm-region-frontier'), markup.indexOf('tm-region-landmarks'));
-  return [...region.matchAll(/<div class="tm-pin([^"]*)">.*?<span class="tm-pin-label">([^<]*)<\/span>/g)].map((m) => [m[2], m[1].includes('locked')]);
+  return [...region.matchAll(/<div class="tm-pin( [^"]*)?">.*?<span class="tm-pin-label">([^<]*)<\/span>/g)].map((m) => [m[2], !!m[1]?.includes('locked')]);
 }
 
 /** the detail card: the panel's last part */

@@ -359,6 +359,23 @@ export interface CaravanRun {
   insured: boolean;
   departedAt: number;
   etaMs: number;
+  /** G-15a · the risk quoted as it set out, which is the one rolled on collection: the outlaws' strength and the
+   *  player's standing may both have changed on the way. Absent on a run from before it, rolled at what it then is. */
+  risk?: number;
+}
+
+/** G-15a · an outlaw band's hideout (data/hideouts.ts; its rules, game/hideouts.ts), one row of SaveGame.hideouts */
+export interface Hideout {
+  /** the away destination it lies at (data/worlds.ts) */
+  destination: string;
+  /** 0 (scattered) to 5 */
+  strength: number;
+  /** the player has found it: it is on the travel map, and its band is named when it raids */
+  scouted: boolean;
+  /** burnt out: nothing grows there before this day (the day count), 0 never */
+  burntUntil: number;
+  /** the day its next growth is counted from: when it last grew, or a little after it lost a raid */
+  lastGrowthDay: number;
 }
 
 /** a claimed template-world building plot: centered wherever the player

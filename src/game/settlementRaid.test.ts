@@ -21,6 +21,7 @@ function world(over: Partial<SettlementRaidTickStore> = {}, list: WaveEnemy[] = 
     destination: CAMP, allegiance: 100,
     settlements: { [CAMP]: { since: FOUNDED, lastCollectedAt: FOUNDED } },
     claimedWorlds: { [CAMP]: claim },
+    hideouts: [],
     notify: (text: unknown, big: unknown) => { calls.push(big === undefined ? ['notify', text] : ['notify', text, big]); },
     resolveSettlementRaid: (id: unknown, won: unknown, frac: unknown) => { calls.push(['resolve', id, won, frac]); },
     ...over,
@@ -43,7 +44,7 @@ const fresh = (): SettlementRaidRun => ({ spawnTimer: 5, wasActive: false });
 
 let wall: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
-  Object.assign(settlementRaidState, { active: false, destId: null, deadline: 0, plotHp: 120 });
+  Object.assign(settlementRaidState, { active: false, destId: null, deadline: 0, plotHp: 120, source: null });
   worldEnv.night = 0.9;
   vi.spyOn(performance, 'now').mockReturnValue(50_000);
   wall = vi.spyOn(Date, 'now').mockReturnValue(FOUNDED + 24 * 3_600_000); // a day after the founding
@@ -55,7 +56,8 @@ describe('a raid on a settlement begins', () => {
   it('when the player stands at one he has founded, after dusk, sworn to a house, the cooldown past — and it is the OTHER house that comes', () => {
     const w = world();
     tickSettlementRaid(fresh(), w.st, 0.1, 50_000, w.deps);
-    expect(settlementRaidState).toEqual({ active: true, destId: CAMP, deadline: 50_000 + 100_000, plotHp: 120 });
+    // (G-15a: whose it is goes with it)
+    expect(settlementRaidState).toEqual({ active: true, destId: CAMP, deadline: 50_000 + 100_000, plotHp: 120, source: { house: 'cedric', band: null } });
     expect(w.calls).toEqual([['notify', "Cedric the Bull's riders test your claim at The Siege Camp!", true]]);
     expect(wall).toHaveBeenCalledTimes(1);
 

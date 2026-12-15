@@ -211,9 +211,9 @@ describe('golden: before this wave (and what it changed on purpose)', () => {
     expect(lockReason(VI)).toBe("Opens once you finish Richard's Challenge V at Challenge Ground V.");
   });
 
-  it('a save holds every field it did, and one more', () => {
+  it('a save holds every field it did, and the new ones', () => {
     const save = game().toSave() as SaveGame;
-    expect(Object.keys(save).length).toBe(73); // base: 72 — CHANGED: and the jail's colours
+    expect(Object.keys(save).length).toBe(74); // base: 72 — CHANGED: and the jail's colours; and, G-15a, the outlaws' hideouts
     expect(Object.keys(save)).toContain('jailPaint');
   });
 });

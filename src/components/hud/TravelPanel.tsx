@@ -20,6 +20,12 @@
 // Pass A's own design decision (display-only gate, never a travel lock) —
 // destinations themselves were never gated behind "visited" either, before
 // or after this redesign.
+//
+// G-15a · a place (Cedric's camp, the crypt, the arena, Richard's post at a
+// challenge ground) is named from the first and gone to as a resident is; an
+// outlaws' hideout, once found, has its dot and its line on the card — who lies
+// up there, how strong, and what that does — but is no waypoint: nothing stands
+// there yet, so its dot only opens the card.
 import { useState } from 'react';
 import { useGameStore } from '@/game/store/gameStore';
 import { WORLD_DESTINATIONS, WORLD_DESTINATION_BY_ID, CHALLENGE_DESTINATIONS } from '@/game/data/worlds';
@@ -27,6 +33,7 @@ import { poisForDestination, type Poi } from '@/game/data/npcs';
 import { DUNGEON_UNLOCK_QUEST } from '@/game/dungeon';
 import { destinationOpen, lockReason } from '@/game/data/campaign';
 import { ARENA_ENVS } from '@/game/arena';
+import { capital, hideoutOf, strengthWords } from '@/game/hideouts';
 
 // Hand-picked per-template flavor icons — purely presentational polish, not
 // data. Falls back to a plain castle for anything not listed, so a future
@@ -46,10 +53,10 @@ interface MapPinProps {
   yours?: boolean;
   locked?: boolean;
   onSelect: () => void;
-  /** Wave 14 · satellite dots for this destination's resident POIs (see
+  /** Wave 14 · satellite dots for this destination's POIs (see
    *  data/npcs.ts's poisForDestination) — clicking one waypoints straight to
-   *  that resident, independent of (and without needing) the main pin's own
-   *  select/detail-card flow. */
+   *  that resident or place, independent of (and without needing) the main pin's own
+   *  select/detail-card flow. (A hideout's selects the pin: no waypoint yet.) */
   pois?: Poi[];
   discoveredPois?: string[];
   onWaypoint?: (poiId: string) => void;
@@ -74,17 +81,18 @@ function MapPin({ name, icon, selected, here, visited, yours, locked, onSelect, 
       {!!pois?.length && (
         <div className="tm-pin-pois">
           {pois.map((poi) => {
-            const found = !!discoveredPois?.includes(poi.id);
+            const hideout = poi.kind === 'hideout';
+            const found = poi.kind !== 'resident' || !!discoveredPois?.includes(poi.id);
             return (
               <button
                 key={poi.id}
                 type="button"
-                className={`tm-poi-dot${found ? ' found' : ''}`}
-                onClick={() => onWaypoint?.(poi.id)}
-                title={found ? `Waypoint to ${poi.name}, ${poi.title}` : 'Waypoint to an undiscovered resident'}
-                style={found ? { backgroundImage: `url(${poi.portrait})` } : undefined}
+                className={`tm-poi-dot${found ? ' found' : ''}${hideout ? ' hideout' : ''}`}
+                onClick={() => (hideout ? onSelect() : onWaypoint?.(poi.id))}
+                title={hideout ? `${capital(poi.name)}, outlaws: ${poi.title}` : found ? `Waypoint to ${poi.name}, ${poi.title}` : 'Waypoint to an undiscovered resident'}
+                style={found && poi.portrait ? { backgroundImage: `url(${poi.portrait})` } : undefined}
               >
-                {found ? '' : '?'}
+                {found ? poi.icon ?? '' : '?'}
               </button>
             );
           })}
@@ -102,6 +110,7 @@ export default function TravelPanel() {
   const completedQuests = useGameStore((s) => s.completedQuests);
   const settlements = useGameStore((s) => s.settlements);
   const campaign = useGameStore((s) => s.campaign);
+  const hideouts = useGameStore((s) => s.hideouts);
   const travelTo = useGameStore((s) => s.travelTo);
   const enterDungeon = useGameStore((s) => s.enterDungeon);
   const enterArena = useGameStore((s) => s.enterArena);
@@ -123,7 +132,9 @@ export default function TravelPanel() {
   const sel = WORLD_DESTINATION_BY_ID[selectedId] ?? roadDestinations[0];
   const selHere = destination === sel.id;
   const selVisited = visitedWorlds.includes(sel.id);
-  const selPois = poisForDestination(sel.id, completedQuests);
+  // the hideout's dot is told on the card in words, not among the places to go
+  const selPois = poisForDestination(sel.id, completedQuests, hideouts).filter((p) => p.kind !== 'hideout');
+  const selBand = poisForDestination(sel.id, completedQuests, hideouts).find((p) => p.kind === 'hideout');
   const isDungeon = sel.id === 'dungeon';
   const isArena = sel.id === 'arena';
   // G-12a · a later challenge ground needs the one before it (worlds.ts's `requires`): pinned locked, and its card says
@@ -155,7 +166,7 @@ export default function TravelPanel() {
                   visited={visitedWorlds.includes(d.id)}
                   yours={!!settlements[d.id]}
                   onSelect={() => setSelectedId(d.id)}
-                  pois={poisForDestination(d.id, completedQuests)}
+                  pois={poisForDestination(d.id, completedQuests, hideouts)}
                   discoveredPois={discoveredPois}
                   onWaypoint={(poiId) => travelTo(d.id, poiId)}
                 />
@@ -176,6 +187,8 @@ export default function TravelPanel() {
                   visited={visitedWorlds.includes(d.id)}
                   locked={!destinationOpen(d.id, visitedWorlds, campaign)}
                   onSelect={() => setSelectedId(d.id)}
+                  pois={destinationOpen(d.id, visitedWorlds, campaign) ? poisForDestination(d.id, completedQuests) : []}
+                  onWaypoint={(poiId) => travelTo(d.id, poiId)}
                 />
               ))}
             </div>
@@ -189,12 +202,17 @@ export default function TravelPanel() {
                 selected={selectedId === 'dungeon'} here={destination === 'dungeon'}
                 visited={destination === 'dungeon'} locked={!dungeonUnlocked}
                 onSelect={() => setSelectedId('dungeon')}
+                // entered from home alone, as its card's button is
+                pois={destination ? [] : poisForDestination('dungeon', completedQuests)}
+                onWaypoint={(poiId) => travelTo('dungeon', poiId)}
               />
               <MapPin
                 name="Endless Arena" icon="⚔️"
                 selected={selectedId === 'arena'} here={destination === 'arena'}
                 visited={destination === 'arena'} locked={!dungeonUnlocked}
                 onSelect={() => setSelectedId('arena')}
+                pois={destination ? [] : poisForDestination('arena', completedQuests)}
+                onWaypoint={(poiId) => travelTo('arena', poiId)}
               />
             </div>
           </div>
@@ -247,10 +265,16 @@ export default function TravelPanel() {
               <div className="tm-detail-name">{sel.name}{selVisited ? ' ✓' : ''}</div>
               {settlements[sel.id] && <div className="tm-detail-yours">🏰 YOURS</div>}
               <div className="tm-detail-blurb">{sel.blurb}</div>
-              {selPois.length > 0 && (
+              {selBand && (
+                <div className="tm-detail-hideout">
+                  <b>🗡️ {capital(selBand.name)}</b>, outlaws, lie up here: {selBand.title}.{' '}
+                  {strengthWords(hideoutOf(hideouts, sel.id)!.strength).effect}
+                </div>
+              )}
+              {selPois.length > 0 && selOpen && (
                 <div className="tm-detail-pois">
                   {selPois.map((poi) => {
-                    const found = discoveredPois.includes(poi.id);
+                    const found = poi.kind !== 'resident' || discoveredPois.includes(poi.id);
                     return (
                       <button
                         key={poi.id}
@@ -258,7 +282,7 @@ export default function TravelPanel() {
                         onClick={() => travelTo(sel.id, poi.id)}
                         title={found ? poi.title : 'Waypoint to an undiscovered resident'}
                       >
-                        ⚜ {found ? poi.name : '???'}
+                        {poi.icon ?? '⚜'} {found ? poi.name : '???'}
                       </button>
                     );
                   })}
