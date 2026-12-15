@@ -8,7 +8,7 @@
 //
 // CLN-22 · it also checks the links a settlement record (data/settlements.ts) makes to the rest of the data — its
 // giver's NpcDef, the guild hall its road runs to, the caravan roads between sites. Those are links between FILES,
-// which is exactly what one table per site cannot hold together by itself.
+// which is exactly what one table per site cannot hold together by itself. G-15a · and where the outlaws' hideouts may lie.
 //
 // `validateGameData()` returns one human-readable line per violation — an empty array means the data is sound.
 // It runs in `validate.test.ts` (npm run test:unit), logs loudly in development, and is on `window.__kkdata` for
@@ -17,6 +17,10 @@ import type { SideQuestDef } from './cast/types';
 import { CEDRIC_WAR_QUESTS, GUILD_ARC_REP, GUILD_QUESTS, INTERIOR_RESIDENTS, NPCS, NPC_BY_ID, sideQuestsOf } from './npcs';
 import { EXISTING_QUEST_ALLEGIANCE, EXTRA_SIDE_QUESTS } from './allegianceQuests';
 import { SETTLEMENTS } from './settlements';
+import { HIDEOUTS, SITE_HALF, hideoutSpot } from './hideouts';
+import { getLocalWalkableRects } from './templateWalkableFootprint';
+import { CEDRIC_WORLD } from './world';
+import { TEMPLATE_ARRIVAL_SPAWN, WORLD_DESTINATIONS, WORLD_DESTINATION_BY_ID } from './worlds';
 import { CARAVAN_ROUTES, caravanRouteKey } from './caravan';
 import { BESTIARY_LORE } from './bestiary';
 import { BUILDABLE_BY_ID } from './buildables';
@@ -25,7 +29,6 @@ import { ITEMS } from './items';
 import { QUESTS } from './quests';
 import { RANKS } from './ranks';
 import { RECIPES } from './recipes';
-import { TEMPLATE_ARRIVAL_SPAWN, WORLD_DESTINATION_BY_ID } from './worlds';
 import { exposeDebug } from '@/lib/debugHooks';
 
 /** Everyone a side quest can be accepted from: every NpcDef (interior residents included), Cedric, each guild. */
@@ -186,6 +189,36 @@ export function validateGameData(): string[] {
     if (site.roadsTo.length > 0 && !has(TEMPLATE_ARRIVAL_SPAWN, destId)) out.push(`${where}: a road, but no arrival point to start it from`);
     // ...and reads the hall of the guild housed at this destination
     if (site.roadsTo.includes('guildHall') && !has(GUILD_BY_WORLD, destId)) out.push(`${where}: a road to a guild hall, but no guild is housed here`);
+  }
+
+  // ---- the outlaws' hideouts (data/hideouts.ts) ----
+  for (const site of HIDEOUTS) {
+    const where = `hideout '${site.id}'`;
+    // a band's record, its source and its dot on the map are all found by its destination
+    if (HIDEOUTS.some((o) => o !== site && (o.destination === site.destination || o.id === site.id || o.band === site.band))) out.push(`${where}: shares its destination, its id or its band's name with another`);
+    if (!WORLD_DESTINATIONS.some((d) => d.id === site.destination) || site.destination === 'template-09') {
+      out.push(`${where}: '${site.destination}' is not one of the eight roads' destinations`);
+      continue;
+    }
+    if (site.destination === CEDRIC_WORLD) out.push(`${where}: lies in Cedric's world, and the bands are nobody's men (OD-20)`);
+    if (has(SETTLEMENTS, site.destination)) out.push(`${where}: lies where a settlement can be founded`);
+    // its ground — the whole square, with room to fight round it — on one of the destination's walkable rects, which are
+    // in the bake's own space at the base scale of 0.32 (templateWalkableFootprint.ts)
+    const dest = WORLD_DESTINATION_BY_ID[site.destination];
+    const half = (SITE_HALF / (dest.worldScale ?? 0.32)) * 0.32;
+    const x = (site.x + site.bakeCentre.x) * 0.32, z = (site.z + site.bakeCentre.z) * 0.32;
+    if (!getLocalWalkableRects(site.destination)?.some((r) => x - half >= r.minX && x + half <= r.maxX && z - half >= r.minZ && z + half <= r.maxZ)) {
+      out.push(`${where}: its ground is not all walkable`);
+    }
+    // clear of everyone who stands there, the hall, and where a traveller arrives (whom its sentries would meet at once)
+    const at = hideoutSpot(site);
+    const hall = GUILD_BY_WORLD[site.destination];
+    const others = [
+      { what: 'the arrival', ...TEMPLATE_ARRIVAL_SPAWN[site.destination] },
+      ...NPCS.filter((n) => n.world === site.destination).map((n) => ({ what: n.name, x: n.x, z: n.z })),
+      ...(hall ? [{ what: `the hall of ${hall.name}`, x: hall.hallX, z: hall.hallZ }] : []),
+    ];
+    for (const o of others) if (Math.hypot(o.x - at.x, o.z - at.z) < 2 * SITE_HALF) out.push(`${where}: lies on top of ${o.what}`);
   }
 
   // ---- the caravan roads (data/caravan.ts) ----

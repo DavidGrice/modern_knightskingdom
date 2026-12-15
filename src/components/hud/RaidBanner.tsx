@@ -8,19 +8,22 @@ import { useState } from 'react';
 import { useGameStore } from '@/game/store/gameStore';
 import { raidPlan } from '@/game/directors/state';
 import { sidesNamed } from '@/game/directors/approach';
+import { capital, knownBand } from '@/game/hideouts';
 import { useRafPoll } from './useRafPoll';
 
 export default function RaidBanner() {
   const destination = useGameStore((s) => s.destination);
   const photoMode = useGameStore((s) => s.photoMode);
+  const hideouts = useGameStore((s) => s.hideouts);
   const [, setTick] = useState(0);
   useRafPoll(250, () => setTick((n) => n + 1));
 
   if (destination || photoMode || raidPlan.incoming <= 0) return null;
+  const band = knownBand(raidPlan.source, hideouts); // G-15a
   return (
     <div className="kk-raid-banner kk-glass" role="alert">
       <div className="r-kicker">The horn sounds</div>
-      <div className="r-title">Raiders on the road</div>
+      <div className="r-title">{band ? capital(band) : 'Raiders'} on the road</div>
       <div className="r-sub">
         From {sidesNamed(raidPlan.sides)}
         {/* the countdown out of the alert's hearing: a screen reader says the warning once, not again each second */}

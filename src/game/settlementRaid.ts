@@ -29,10 +29,16 @@
 // SettlementRaidRunner.tsx's frame loop. Still no store import, and none of
 // the enemy store: the game store imports this module, so the frame's store
 // snapshot is an argument and the enemy store comes in as `deps`.
+//
+// G-15a · OD-20: the outlaw bands raid a settlement too, whatever the player's standing — a neutral player's as well,
+// whom neither house has reason to test. Where a house would come too, the raid is whichever's pressure is the higher
+// (settlementRaidSource), and it stays theirs to its end.
 import type { EnemyKind } from './data/enemies';
 import { HOUSE_NAME, contestedPressure, leaningHouse } from './data/allegiance';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { worldEnv } from './env';
+import { capital, hideoutPressure, knownBand, pressureShare, raidingBand, type RaidSource } from './hideouts';
+import type { Hideout } from './types';
 import { exposeDebug } from '@/lib/debugHooks';
 import { tickWaveDefense, type EnemyDeps } from './waveDefense';
 import { majorEventOn, registerMajorEvent } from './majorEvents';
@@ -55,55 +61,77 @@ interface SettlementRaidState {
   destId: string | null;
   deadline: number; // performance.now() timestamp
   plotHp: number;
+  /** G-15a · whose raid it is, from its start to its end; null (the test hook's `start`): the house the player's
+   *  standing sets against him, read each frame */
+  source: RaidSource | null;
 }
 export const settlementRaidState: SettlementRaidState = {
-  active: false, destId: null, deadline: 0, plotHp: SETTLEMENT_RAID_START_HP,
+  active: false, destId: null, deadline: 0, plotHp: SETTLEMENT_RAID_START_HP, source: null,
 };
 // G-04 · a major event (majorEvents.ts): none starts on top of it, and it starts on top of none
 registerMajorEvent('settlementRaid', () => settlementRaidState.active);
 
-/** Interpolates base -> min cooldown by contestedPressure — the more
- *  contested your standing, the more often a claim gets tested. */
-export function settlementRaidCooldownMs(allegiance: number): number {
-  const p = contestedPressure(allegiance);
+/** G-15a · how hard a settlement is pressed, 0 to 1: by the house the player's standing has set against him
+ *  (contestedPressure) or by the outlaws (hideoutPressure, as a share of its top), whichever is the higher */
+function raidPressure(allegiance: number, outlaws: number): number {
+  return Math.max(contestedPressure(allegiance), pressureShare(outlaws));
+}
+
+/** Interpolates base -> min cooldown by raidPressure — the more
+ *  contested your standing, or the stronger the outlaws, the more often a claim gets tested. */
+export function settlementRaidCooldownMs(allegiance: number, outlaws = 1): number {
+  const p = raidPressure(allegiance, outlaws);
   return SETTLEMENT_RAID_BASE_COOLDOWN_MS - (SETTLEMENT_RAID_BASE_COOLDOWN_MS - SETTLEMENT_RAID_MIN_COOLDOWN_MS) * p;
 }
 
 /** Which enemy kinds (game/combat.ts's EnemyKind — kept as plain strings
  *  here rather than importing that type, the same "leaf module stays clear
  *  of combat.ts" convention arena.ts/challengeModes.ts already established)
- *  make up a raid, or null when no raid is possible at all. Genuinely
+ *  make up a house's raid, or null when neither would send one. Genuinely
  *  neutral standing (the -10..10 Unsworn band) means NEITHER house has
- *  reason to test your claims — staying unsworn is the safe choice, by
- *  design, not an oversight. */
+ *  reason to test your claims — the outlaws (G-15a) need none. */
 export function settlementRaiderKinds(allegiance: number): string[] | null {
-  const house = leaningHouse(allegiance);
-  if (house === null) return null;
+  const source = settlementRaidSource(allegiance, [], 0);
+  return source && raiderKindsOf(source);
+}
+
+/** the kinds of raider each source sends to a settlement: the outlaws' are bandits, never the crown's knights */
+function raiderKindsOf({ house }: RaidSource): string[] {
   // Cedric's own war party retaliates against a crown-leaning claim; the
   // crown's knights move on a traitor's claim the other way. 'mountedRaider'
   // is a plain reusable rigged-prop kind (see combat.ts's own EnemyData.
   // mountAsset — a generic asset id, not scoped to Cedric's camp), not a
   // lore-exclusive unit, so both sides fielding it is not a contradiction.
-  return house === 'leo' ? ['bandit', 'mountedRaider'] : ['royal', 'mountedRaider'];
+  return house === 'leo' ? ['royal', 'mountedRaider'] : ['bandit', 'mountedRaider'];
 }
 
-/** 3..5 live raiders at once, scaling with contestedPressure. */
-export function settlementRaidMaxLive(allegiance: number): number {
-  return Math.round(3 + contestedPressure(allegiance) * 2);
+/** G-15a · whose raid a settlement's would be on `day`: a band's (either, by their strengths) while the outlaws press
+ *  harder than the player's standing sets a house against him, else that house's — the one he has NOT been leaning
+ *  toward — or null, when there is neither. */
+export function settlementRaidSource(allegiance: number, hideouts: readonly Hideout[], day: number): RaidSource | null {
+  if (pressureShare(hideoutPressure(hideouts)) > contestedPressure(allegiance)) return { house: null, band: raidingBand(hideouts, day) };
+  const leaning = leaningHouse(allegiance);
+  return leaning && { house: leaning === 'leo' ? 'cedric' : 'leo', band: null };
 }
 
-export function startSettlementRaid(destId: string) {
+/** 3..5 live raiders at once, scaling with raidPressure. */
+export function settlementRaidMaxLive(allegiance: number, outlaws = 1): number {
+  return Math.round(3 + raidPressure(allegiance, outlaws) * 2);
+}
+
+export function startSettlementRaid(destId: string, source: RaidSource | null = null) {
   settlementRaidState.active = true;
   settlementRaidState.destId = destId;
   settlementRaidState.deadline = performance.now() + SETTLEMENT_RAID_TIME_MS;
   settlementRaidState.plotHp = SETTLEMENT_RAID_START_HP;
+  settlementRaidState.source = source;
 }
 
 type Store = ReturnType<typeof import('./store/gameStore').useGameStore.getState>;
 /** what a frame of the raid reads of the game store: ONE snapshot, taken by the component at the top of its frame */
 export type SettlementRaidTickStore = Pick<
   Store,
-  'destination' | 'settlements' | 'allegiance' | 'claimedWorlds' | 'notify' | 'resolveSettlementRaid'
+  'destination' | 'settlements' | 'allegiance' | 'claimedWorlds' | 'hideouts' | 'notify' | 'resolveSettlementRaid' | 'hideoutBeaten'
 >;
 /** CLN-20 · the two values of a raid that belong to SettlementRaidRunner (one ref, for the component's lifetime) and
  *  NOT to settlementRaidState: the wave countdown (initial SETTLEMENT_RAID_SPAWN_INTERVAL_S) and whether a raid was
@@ -120,9 +148,10 @@ export interface SettlementRaidRun { spawnTimer: number; wasActive: boolean }
  *  The edge is tested, and `active` recorded, before anything else: a raid the trigger starts on this frame is
  *  recorded as active only on the NEXT one, which is when its countdown is set to 1.5. The fight's core is
  *  game/waveDefense.ts; what surrounds it is the raid's own — no destId stops the raid, leaving is a loss at the HP
- *  the plot was left with, a missing claim stops the raid AND clears the ground, the kinds and the live cap are
- *  re-read from the player's standing every frame (Unsworn mid-raid: no kinds, nothing spawns, the countdown still
- *  runs down), and a loss notifies AFTER the store has resolved it. */
+ *  the plot was left with, a missing claim stops the raid AND clears the ground, the live cap is re-read every frame,
+ *  and a loss notifies AFTER the store has resolved it. G-15a: the kinds are its source's, kept from its start (they
+ *  were re-read from the player's standing every frame, and an outlaws' raid on the Unsworn would have had none) — but
+ *  for one started with no source. */
 export function tickSettlementRaid(
   run: SettlementRaidRun,
   st: SettlementRaidTickStore,
@@ -137,24 +166,25 @@ export function tickSettlementRaid(
 
   // ---------------------------------------------------------------------
   // Trigger — only while standing at a founded settlement, at real dusk+,
-  // with a real contested standing, past the settlement's own cooldown.
+  // with a real contested standing or outlaws of any strength, past the settlement's own cooldown.
   if (!r.active) {
     const destId = st.destination;
     const settlement = destId ? st.settlements[destId] : undefined;
     if (!destId || !settlement) return;
     if (worldEnv.night <= 0.62) return;
-    const kinds = settlementRaiderKinds(st.allegiance);
-    if (!kinds) return; // genuinely Unsworn — no raid is possible, by design
-    const cooldownMs = settlementRaidCooldownMs(st.allegiance);
+    const source = settlementRaidSource(st.allegiance, st.hideouts, worldEnv.dayCount);
+    if (!source) return; // genuinely Unsworn, and no outlaws about — no raid is possible
+    const cooldownMs = settlementRaidCooldownMs(st.allegiance, hideoutPressure(st.hideouts));
     if (Date.now() - (settlement.lastRaidAt ?? settlement.since) < cooldownMs) return;
     if (majorEventOn()) return; // G-04 · a raid at home (still resolving while the player is here) or its warning
-    startSettlementRaid(destId);
+    startSettlementRaid(destId, source);
     // whichever house you have NOT been leaning toward is the one testing
     // this claim — Cedric's men retaliate against a crown-leaning player,
-    // the crown's knights move on a traitor's
-    const attacker = leaningHouse(st.allegiance) === 'leo' ? 'cedric' : 'leo';
+    // the crown's knights move on a traitor's — or the outlaws, by name once their hideout is found
+    const band = knownBand(source, st.hideouts);
+    const who = source.house ? `${HOUSE_NAME[source.house]}'s riders test` : `${band ? capital(band) : 'Outlaws off the road'} fall on`;
     const destName = WORLD_DESTINATION_BY_ID[destId]?.name ?? 'your settlement';
-    st.notify(`${HOUSE_NAME[attacker]}'s riders test your claim at ${destName}!`, true);
+    st.notify(`${who} your claim at ${destName}!`, true);
     return;
   }
 
@@ -175,10 +205,10 @@ export function tickSettlementRaid(
   const claim = st.claimedWorlds[destId];
   if (!claim) { r.active = false; deps.removeByWorld(destId); return; }
 
-  const kinds = settlementRaiderKinds(st.allegiance);
+  const kinds = r.source ? raiderKindsOf(r.source) : settlementRaiderKinds(st.allegiance);
   const outcome = tickWaveDefense(run, r, destId, claim, dt, now, {
     kinds: kinds as EnemyKind[] | null,
-    maxLive: settlementRaidMaxLive(st.allegiance),
+    maxLive: settlementRaidMaxLive(st.allegiance, hideoutPressure(st.hideouts)),
     intervalS: SETTLEMENT_RAID_SPAWN_INTERVAL_S,
     drainPerSec: SETTLEMENT_RAID_DRAIN_PER_SEC,
     proximityRadius: SETTLEMENT_RAID_PROXIMITY_RADIUS,
@@ -193,6 +223,7 @@ export function tickSettlementRaid(
     r.active = false;
     deps.removeByWorld(destId);
     st.resolveSettlementRaid(destId, true, r.plotHp / SETTLEMENT_RAID_START_HP);
+    if (r.source?.band) st.hideoutBeaten(r.source.band); // G-15a · the band that came is the weaker for it
   }
 }
 
@@ -202,6 +233,7 @@ exposeDebug('__kksettlementraid', {
   state: settlementRaidState,
   cooldownMs: settlementRaidCooldownMs,
   raiderKinds: settlementRaiderKinds,
+  source: settlementRaidSource,
   maxLive: settlementRaidMaxLive,
   start: startSettlementRaid,
 });

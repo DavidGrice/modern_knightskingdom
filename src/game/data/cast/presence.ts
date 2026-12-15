@@ -4,7 +4,12 @@ import { WORK_START, WORK_END } from '../villagers';
 import { NPCS } from './roster';
 import type { NpcDef } from './types';
 import { CAMPAIGN, campaignRunning, type CampaignStand } from '../campaign';
-import { WORLD_DESTINATION_BY_ID } from '../worlds';
+import { ARENA_ORIGIN, WORLD_DESTINATION_BY_ID } from '../worlds';
+import { CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD } from '../world';
+import { HIDEOUT_AT, hideoutSpot } from '../hideouts';
+import { DUNGEON_ORIGIN, DUNGEON_UNLOCK_QUEST } from '../../dungeon';
+import { hideoutOf, strengthWords } from '../../hideouts';
+import type { Hideout } from '../../types';
 
 /** whether an NPC has appeared yet — see NpcDef.revealAfterQuest (./types). */
 export function isNpcRevealed(npc: NpcDef, completedQuests: string[]): boolean {
@@ -90,29 +95,62 @@ function standAt(n: NpcDef, ground: string, s: CampaignStand): NpcDef {
  *  opaque catalogue `assetRef` (e.g. "oc6095b3") with no human-readable name
  *  anywhere in the data — turning that into POIs would mean hand-authoring
  *  landmark labels destination by destination, well past this wave's
- *  "waypoint to something real" scope. A destination with no resident NPC
- *  (04/05/07/09, all 6 challenge grounds, the dungeon, the arena) simply has
- *  no POI in v1 — `travelTo(id)` alone still lands at `dest.origin` exactly
- *  as it always has. */
+ *  "waypoint to something real" scope.
+ *
+ *  G-15a (OPEN-087) · widened past the residents: a PLACE (PLACES, below) is
+ *  one of the few landmarks that do have a name — Cedric's camp, the Sealed
+ *  Crypt, the Endless Arena, Richard's spot at each challenge ground — and a
+ *  HIDEOUT an outlaw band's, once found. A place is named on the map from the
+ *  first (its pin already is); only a resident is "???" until he is met. */
 export interface Poi {
-  /** the resident NPC's own id — also the `discoveredPois` save key */
+  kind: 'resident' | 'place' | 'hideout';
+  /** the resident NPC's own id, the place's or the band's — also the `discoveredPois` save key */
   id: string;
   name: string;
   title: string;
-  portrait: string;
+  /** what its dot shows: a resident's portrait, or an icon */
+  portrait?: string;
+  icon?: string;
   world: string;
   x: number;
   z: number;
   yaw: number;
 }
 
-/** Every POI inside one destination, in roster order. Gated by the SAME
+/** the landmarks a traveller can go straight to, each behind the quest that opens it. The crypt and the arena are
+ *  entered, not travelled to: the store's travelTo hands them to their own doors (enterDungeon, enterArena). */
+const PLACES: (Omit<Poi, 'kind' | 'yaw'> & { needsQuest?: string })[] = [
+  { id: 'cedric_camp', name: "Cedric's Camp", title: 'where the Bull lies up', icon: '⛺', world: CEDRIC_WORLD, ...CEDRIC_CAMP, needsQuest: CEDRIC_REVEAL_QUEST },
+  { id: 'sealed_crypt', name: 'The Sealed Crypt', title: 'a fresh layout every descent', icon: '🗝️', world: 'dungeon', ...DUNGEON_ORIGIN, needsQuest: DUNGEON_UNLOCK_QUEST },
+  { id: 'endless_arena', name: 'The Endless Arena', title: 'the first of its rings', icon: '⚔️', world: 'arena', ...ARENA_ORIGIN, needsQuest: DUNGEON_UNLOCK_QUEST },
+  // each challenge ground's is where Richard stands while its challenge runs, its dot his face as a resident's is (a
+  // flag drawn in the dot's 22 px read as a red triangle, a "play" button)
+  ...Object.entries(CAMPAIGN).map(([world, script]) => {
+    const { origin } = WORLD_DESTINATION_BY_ID[world];
+    const { x, z } = script.cast.richard;
+    const { portrait } = NPCS.find((n) => n.id === 'richard')!;
+    return { id: `${world}_richard`, name: "Richard's post", title: `where his ${script.name} is played`, portrait, world, x: origin.x + x, z: origin.z + z };
+  }),
+];
+
+/** Every POI inside one destination: its residents in roster order, its place if it has one, and — G-15a — the outlaws'
+ *  hideout there, once found. Residents are gated by the SAME
  *  `isNpcRevealed` quest gate the resident already uses everywhere else (the
  *  Travel Map must not spoil a character before their reveal quest) — a
  *  stricter gate than a save's `discoveredPois`, which only tracks whether an
- *  already-revealed POI has actually been waypointed to yet. */
-export function poisForDestination(destId: string, completedQuests: string[]): Poi[] {
-  return NPCS
+ *  already-revealed POI has actually been waypointed to yet. A hideout is not somewhere to be waypointed to: nothing
+ *  stands there yet (G-15b), so it is told on the map, and travelTo does not know it. */
+export function poisForDestination(destId: string, completedQuests: string[], hideouts: readonly Hideout[] = []): Poi[] {
+  const residents = NPCS
     .filter((n) => n.world === destId && isNpcRevealed(n, completedQuests))
-    .map((n) => ({ id: n.id, name: n.name, title: n.title, portrait: n.portrait, world: n.world!, x: n.x, z: n.z, yaw: n.yaw }));
+    .map((n): Poi => ({ kind: 'resident', id: n.id, name: n.name, title: n.title, portrait: n.portrait, world: n.world!, x: n.x, z: n.z, yaw: n.yaw }));
+  const places = PLACES
+    .filter((p) => p.world === destId && (!p.needsQuest || completedQuests.includes(p.needsQuest)))
+    .map(({ needsQuest: _, ...p }): Poi => ({ kind: 'place', ...p, yaw: Math.PI }));
+  const site = HIDEOUT_AT[destId];
+  const found = site && hideoutOf(hideouts, destId);
+  if (!found?.scouted) return [...residents, ...places];
+  return [...residents, ...places, {
+    kind: 'hideout', id: site.id, name: site.band, title: strengthWords(found.strength).strength, icon: '🗡️', world: destId, ...hideoutSpot(site), yaw: Math.PI,
+  }];
 }

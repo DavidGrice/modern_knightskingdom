@@ -193,7 +193,7 @@ describe('the major-event arbiter', () => {
       destination: CAMP, allegiance: 100,
       settlements: { [CAMP]: { since: 0, lastCollectedAt: 0 } },
       claimedWorlds: { [CAMP]: { x: dest.origin.x, z: dest.origin.z, groundY: 0 } },
-      notify: () => {}, resolveSettlementRaid: () => {},
+      hideouts: [], notify: () => {}, resolveSettlementRaid: () => {},
     } as unknown as SettlementRaidTickStore;
     const deps = { enemies: () => [], spawn: () => {}, removeByWorld: () => {} };
     raidWarned();

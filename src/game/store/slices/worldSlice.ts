@@ -11,7 +11,7 @@ import { WORLD_DESTINATION_BY_ID, ARENA_ORIGIN, TEMPLATE_ARRIVAL_SPAWN } from '.
 import { destinationOpen, lockReason } from '../../data/campaign';
 import { INTERIORS, enterSpawnFor, pocketFor } from '../../data/interiors';
 import { dungeonState, generateDungeonLayout, resetDungeon, DUNGEON_UNLOCK_QUEST } from '../../dungeon';
-import { resetArenaRun, endArenaRun, type ArenaEnvId } from '../../arena';
+import { ARENA_ENVS, resetArenaRun, endArenaRun, type ArenaEnvId } from '../../arena';
 import { sharedActions } from './shared';
 import type { SliceCreator } from './types';
 
@@ -25,7 +25,7 @@ export interface WorldSlice {
   enteredInteriorPos: [number, number] | null; // outdoor position to return to on exit
   season: number;                 // low-frequency mirror of seasonOf(dayCount) (HUD/saves)
 
-  /** Wave 14 · `poiId` optionally waypoints straight to a resident POI's own
+  /** Wave 14 · `poiId` optionally waypoints straight to a resident's or a place's POI's own
    *  x/z/yaw (data/npcs.ts's poisForDestination) instead of the
    *  destination's generic `origin`. Absent = unchanged pre-Wave-14
    *  behavior. An unrecognized/unrevealed poiId is silently ignored and
@@ -81,6 +81,10 @@ export const createWorldSlice: SliceCreator<WorldSlice> = (set, get) => {
       // destination-level travel rather than silently no-op'ing the whole
       // call — see poisForDestination's own isNpcRevealed gate.
       const poi = poiId ? poisForDestination(id, st.completedQuests).find((p) => p.id === poiId) : undefined;
+      // G-15a · the crypt and the arena are entered by their own doors, which make the crypt's layout and the arena's
+      // run, and keep them sealed until a Knight's Arms are won: from the map's waypoint to one, or anything else
+      if (id === 'dungeon') { st.enterDungeon(); return; }
+      if (id === 'arena') { st.enterArena(ARENA_ENVS[0].id); return; }
       // Re-clicking the same destination with no waypoint target stays a
       // no-op, unchanged from before poiId existed. A waypoint always
       // re-teleports even to a destination you're already standing in —

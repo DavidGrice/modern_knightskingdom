@@ -7,8 +7,8 @@
 // PersistedState, and the initial state, newGame/new-game-plus, loadFromSave
 // and toSave are all derived from this table).
 //
-// Leaf module: imports only types, MAX_LAND_TIER, JAIL_UNPAINTED and
-// SAVE_VERSION (the two zero-tables live here) — nothing here may ever import gameStore.ts (see the
+// Leaf module: imports only types, MAX_LAND_TIER, JAIL_UNPAINTED,
+// freshHideouts and SAVE_VERSION (the two zero-tables live here) — nothing here may ever import gameStore.ts (see the
 // TDZ history in slices/buildSlice.ts's homeGroundY comment).
 //
 // What deliberately stays OUT of the table (still hand-written, in slices/sessionSlice.ts and storeCounters.ts):
@@ -21,6 +21,7 @@ import type { CharacterConfig, DifficultyId, ItemId, LifetimeStats, PlacedBuildi
 import type { KeepState } from '../data/keep';
 import { MAX_LAND_TIER } from '../data/landTiers';
 import { JAIL_UNPAINTED } from '../data/jailSet';
+import { freshHideouts } from '../hideouts';
 import { SAVE_VERSION } from '@/lib/saveSchema';
 import type { CarriedKeepExtra } from './storeCounters';
 
@@ -46,7 +47,7 @@ export const ZERO_STATS: LifetimeStats = {
 export const UNPERSISTED_SAVE_KEYS = ['version', 'savedAt', 'playerPos', 'stabled', 'mounts'] as const satisfies readonly (keyof SaveGame)[];
 type UnpersistedKey = (typeof UNPERSISTED_SAVE_KEYS)[number];
 
-/** Every SaveGame key that has a same-named live store field (67 today). */
+/** Every SaveGame key that has a same-named live store field. */
 export type PersistedKey = Exclude<keyof SaveGame, UnpersistedKey>;
 
 /** The live (in-store) type of every persisted field: SaveGame's, minus the
@@ -203,6 +204,8 @@ export const PERSISTED_FIELDS = {
   campaign:            { fresh: () => ({}) },
   // G-14b · the colours of Richard's Jail: the original's own until it is painted
   jailPaint:           { fresh: () => ({ ...JAIL_UNPAINTED }), load: 'merge' },
+  // G-15a · the outlaw bands' hideouts
+  hideouts:            { fresh: () => freshHideouts(0) },                  // legacy load differs
 } satisfies { [K in PersistedKey]: FieldSpec<K> };
 
 /** Every persisted key, in wire order (derived — never hand-listed). */
@@ -228,6 +231,9 @@ export const LEGACY_LOAD_OVERRIDES = {
   // immediately on load. NOTE: reads the RAW save (s.defeatedCedric/s.dayCount).
   cedricCaptures: (s) => (s.defeatedCedric ? 1 : 0),
   cedricCapturedAtDay: (s) => (s.defeatedCedric ? (s.dayCount ?? 0) : -999),
+  // G-15a · a save from before the hideouts: its bands begin to gather on the day it is loaded, not on day 0 — 200 days
+  // old, it would have had the first of them grown at its next dawn
+  hideouts: (s) => freshHideouts(s.dayCount ?? 0),
 } satisfies { [K in PersistedKey]?: (s: SaveGame) => PersistedState[K] };
 
 /** Fresh-game values for every persisted field (initial store state uses
