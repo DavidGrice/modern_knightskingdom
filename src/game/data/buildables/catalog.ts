@@ -741,6 +741,14 @@ export function buildableHere(b: Buildable, destination: string | null): boolean
   return !b.fixture && (!b.onlyAt || b.onlyAt === destination);
 }
 
+/** G-15b · the castle's foundation set down, or moved, anywhere but home (`destination` not null): refused. Its pieces
+ *  are the home keep's site (sites/sites.ts), which stands at home whatever world its foundation is put in — laid or
+ *  carried to a destination, it left a foundation there (and the interaction on it) while its pieces drew, took blows
+ *  and sealed the fort at home (ROADMAP.md, "a keep foundation set down at a destination leaves its pieces at home"). */
+export const keepAway = (type: string, destination: string | null): boolean => type === 'keep' && destination !== null;
+/** what the player is told of it: on the Build Bar's tile there, and if a foundation is set down there all the same */
+export const KEEP_HOME_ONLY = 'A castle foundation can only be laid at your homestead.';
+
 /** G-14a · whether a placed piece is a jail, where a prisoner can be taken (G-18a): the Jail Cell, the Jail Tower and
  *  Richard's Jail, the challenge's and the player's own */
 export function isJail(type: string): boolean {

@@ -1,8 +1,18 @@
 // CLN-26 · where the player's step may take them this frame: the frame's collision block, moved from
 // PlayerController.tsx as it was — inside a building its own room's walls (and the keep's furniture); at a
-// destination its walkable ground and placed pieces; at home placed pieces (stepped onto or walked under when they
-// can be), the village's huts and the signpost, the keep's walls (wave 69), trees and rocks, the pond and water, the
-// world's edge. It takes the step (nx, nz) and hands it back.
+// destination its walkable ground and (G-15b) its placed pieces and what the world draws there — a band's stronghold;
+// at home placed pieces (stepped onto or walked under when they can be), the village's huts and the signpost, the
+// keep's walls (wave 69), trees and rocks, the pond and water, the world's edge. It takes the step (nx, nz) and hands
+// it back.
+//
+// G-15b · a destination's placed pieces stopped nobody: its branch held the player to the walkable ground and pushed
+// him out of the Sealed Crypt's walls, and no more, so he walked through Richard's jail at Challenge Ground V, the wall
+// of Challenge II, the engines of IV and whatever he had built on a claimed plot (ROADMAP.md, "a placed piece at a
+// destination stops nobody"). Now the home's own two passes (outOfPlaced, outOfDrawn) run there too, over that world's
+// pieces — a ghost outline, a raised gate or an open door, the keep's plate and the cart he pushes or has hitched let him
+// by as at home. Each puts him out of a piece by its nearer side, so a player standing inside one when it came (an old
+// save, a piece set down round him) steps out of it; the build view, which moves no player, places and moves pieces
+// there as before.
 import * as THREE from 'three';
 import { useGameStore } from '@/game/store/gameStore';
 import { CLAIM_RADIUS, sizeFor, collisionBoxesFor } from '@/game/data/buildables';
@@ -13,7 +23,7 @@ import {
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { INTERIORS, pocketFor } from '@/game/data/interiors';
 import { dungeonState } from '@/game/dungeon';
-import { isBuilt, isDoorLike } from '@/game/types';
+import { isBuilt, isDoorLike, isHomeBuilding, type PlacedBuilding } from '@/game/types';
 import { pushOutOfWater } from '@/game/waterworks';
 import { getBakeOffset, getMountedRegion, TEMPLATE_WORLD_SCALE } from '@/components/world/TemplateWorld';
 import { resolveWorldWalkableRects } from '@/game/data/templateWalkableFootprint';
@@ -167,65 +177,15 @@ export function collide(st: ReturnType<typeof useGameStore.getState>, riding: bo
         }
       }
     }
+    // G-15b · the pieces placed in this world, and what the world draws in it (a band's stronghold), as at home
+    ({ nx, nz } = outOfPlaced(st, [st.buildings], st.destination, riding, feetY, nx, nz));
+    ({ nx, nz } = outOfDrawn(st.destination, feetY, nx, nz));
   } else {
     // the player's buildings, and the walls the world puts up itself (the
     // merchant's camp — game/fixedSolids.ts): the same boxes, the same push
-    for (const list of [st.buildings, fixedSolids(null)]) for (const b of list) {
-      if (!isBuilt(b)) continue; // walk freely through a ghost outline
-      // raised gate / opened door — passable (Wave 8: one predicate, see
-      // isDoorLike; the nav grid and the raiders read the same rule)
-      if (isDoorLike(b.type) && (st.gateOpen[b.id] ?? true)) continue;
-      // the Keep's own PlacedBuilding entry exists purely for interact-
-      // detection (foundKeep, gameStore.ts) — its real footprint is a
-      // flat courtyard plate (SiteAssembly.tsx) with no collision of its
-      // own. Wave 69 (G-02): the pieces raised on it stop the player as
-      // what the world draws does (fixedSolids.ts's keepSolids, below)
-      if (b.type === 'keep') continue;
-      // the cart being pushed or hitched goes with the player (game/carts.ts, cartLivePos): its stored place is where it
-      // stood when it was taken up, and stopping the player there pinned him against a cart that had moved on
-      if (b.id === cartState.pushingId || b.id === cartState.hitchedId) continue;
-      const base = b.y ?? 0;
-      const dx = nx - b.x;
-      const dz = nz - b.z;
-      // real wall collision: pieces in WALL_CORE split into a narrow
-      // "core" box (where a walking player's own body actually is) plus
-      // a full-footprint box for whatever's above it — the mc-series
-      // prefabs' projecting galleries/corbelled ledges no longer stop
-      // the player at the widest point anywhere on the piece. Everything
-      // else gets exactly one box spanning its full height, unchanged.
-      for (const box of collisionBoxesFor(b.type, b.rot)) {
-        // a box may sit off the building's own centre (a breached wall's
-        // core is two pillars flanking the gap) — test against ITS centre
-        const cx = b.x + (box.ox ?? 0);
-        const cz = b.z + (box.oz ?? 0);
-        const bdx = nx - cx;
-        const bdz = nz - cz;
-        const hx = box.hx + PLAYER_RADIUS;
-        const hz = box.hz + PLAYER_RADIUS;
-        if (Math.abs(bdx) >= hx || Math.abs(bdz) >= hz) continue;
-        const boxBase = base + box.yBase;
-        const boxTop = base + box.yTop;
-        const canStepOnto = !riding && boxTop <= feetY + STEP_UP;
-        const passesOverhead = boxBase >= feetY + 1.8;
-        if (canStepOnto || passesOverhead) continue;
-        const px = hx - Math.abs(bdx);
-        const pz = hz - Math.abs(bdz);
-        if (px < pz) nx = cx + Math.sign(bdx || 1) * hx;
-        else nz = cz + Math.sign(bdz || 1) * hz;
-        break; // one blocking box is enough; re-derive dx/dz next building
-      }
-    }
-    // the village's huts and the signpost, and the keep's pieces standing (game/fixedSolids.ts's drawnSolids): turned
-    // boxes from the ground up, the same push in each one's own frame, unless the player is above it — or, on a keep
-    // piece's wall walk, close enough under its top to step up onto it as floor.ts's floorHeightAt does (the ring's
-    // walks are not one level: a turret's stands 0.6 m above the run it meets)
-    for (const s of drawnSolids(null)) {
-      if (feetY + (s.walk ? WALKWAY_STEP : 0) >= s.top) continue;
-      const out = pushOutOfBox(s, nx, nz, PLAYER_RADIUS);
-      if (!out) continue;
-      nx = out.x;
-      nz = out.z;
-    }
+    ({ nx, nz } = outOfPlaced(st, [st.buildings, fixedSolids(null)], null, riding, feetY, nx, nz));
+    // the village's huts and the signpost, and the keep's pieces standing
+    ({ nx, nz } = outOfDrawn(null, feetY, nx, nz));
     for (const n of st.nodes) {
       // herbs are a 0.35m ground prop (ResourceNodes.tsx's HerbGroup) —
       // walkable like fishing spots, not a physical obstacle. Reported
@@ -296,6 +256,78 @@ export function collide(st: ReturnType<typeof useGameStore.getState>, riding: bo
     }
     nx = THREE.MathUtils.clamp(nx, -WORLD_HALF + 2, WORLD_HALF - 2);
     nz = THREE.MathUtils.clamp(nz, -WORLD_HALF + 2, WORLD_HALF - 2);
+  }
+  return { nx, nz };
+}
+
+/** The pieces in `lists` placed in `region` (null: home) push the player's step out of them — G-15b: the home's own pass,
+ *  run at a destination too. */
+function outOfPlaced(
+  st: ReturnType<typeof useGameStore.getState>, lists: PlacedBuilding[][], region: string | null,
+  riding: boolean, feetY: number, nx: number, nz: number,
+): { nx: number; nz: number } {
+  for (const list of lists) for (const b of list) {
+    if (!isBuilt(b)) continue; // walk freely through a ghost outline
+    if ((isHomeBuilding(b) ? null : b.world ?? null) !== region) continue; // another world's piece
+    // raised gate / opened door — passable (Wave 8: one predicate, see
+    // isDoorLike; the nav grid and the raiders read the same rule)
+    if (isDoorLike(b.type) && (st.gateOpen[b.id] ?? true)) continue;
+    // the Keep's own PlacedBuilding entry exists purely for interact-
+    // detection (foundKeep, gameStore.ts) — its real footprint is a
+    // flat courtyard plate (SiteAssembly.tsx) with no collision of its
+    // own. Wave 69 (G-02): the pieces raised on it stop the player as
+    // what the world draws does (fixedSolids.ts's keepSolids, outOfDrawn)
+    if (b.type === 'keep') continue;
+    // the cart being pushed or hitched goes with the player (game/carts.ts, cartLivePos): its stored place is where it
+    // stood when it was taken up, and stopping the player there pinned him against a cart that had moved on
+    if (b.id === cartState.pushingId || b.id === cartState.hitchedId) continue;
+    const base = b.y ?? 0;
+    // real wall collision: pieces in WALL_CORE split into a narrow
+    // "core" box (where a walking player's own body actually is) plus
+    // a full-footprint box for whatever's above it — the mc-series
+    // prefabs' projecting galleries/corbelled ledges no longer stop
+    // the player at the widest point anywhere on the piece. Everything
+    // else gets exactly one box spanning its full height, unchanged.
+    for (const box of collisionBoxesFor(b.type, b.rot)) {
+      // a box may sit off the building's own centre (a breached wall's
+      // core is two pillars flanking the gap) — test against ITS centre
+      const cx = b.x + (box.ox ?? 0);
+      const cz = b.z + (box.oz ?? 0);
+      const bdx = nx - cx;
+      const bdz = nz - cz;
+      const hx = box.hx + PLAYER_RADIUS;
+      const hz = box.hz + PLAYER_RADIUS;
+      if (Math.abs(bdx) >= hx || Math.abs(bdz) >= hz) continue;
+      const boxBase = base + box.yBase;
+      const boxTop = base + box.yTop;
+      const canStepOnto = !riding && boxTop <= feetY + STEP_UP;
+      const passesOverhead = boxBase >= feetY + 1.8;
+      if (canStepOnto || passesOverhead) continue;
+      const px = hx - Math.abs(bdx);
+      const pz = hz - Math.abs(bdz);
+      if (px < pz) nx = cx + Math.sign(bdx || 1) * hx;
+      else nz = cz + Math.sign(bdz || 1) * hz;
+      // G-15b · and on to the piece's next box, against the step as this one left it: it stopped at the first, so a
+      // step grazing a low box's end was put out of it sideways by a hair and the box that stops him (a Castle Wall's
+      // thinner middle one) was never tested — he walked through the wall on a slant, at a destination's large
+      // coordinates even straight on (float error kept the graze alive), at home as there
+    }
+  }
+  return { nx, nz };
+}
+
+/** What the world draws in `region` (game/fixedSolids.ts's drawnSolids: at home the village's huts and the signpost and
+ *  the keep's pieces standing; G-15b · at a destination a band's stronghold's) pushes the player's step out of it: turned
+ *  boxes from the ground up, the same push in each one's own frame, unless the player is above it — or, on a keep
+ *  piece's wall walk, close enough under its top to step up onto it as floor.ts's floorHeightAt does (the ring's walks
+ *  are not one level: a turret's stands 0.6 m above the run it meets) */
+function outOfDrawn(region: string | null, feetY: number, nx: number, nz: number): { nx: number; nz: number } {
+  for (const s of drawnSolids(region)) {
+    if (feetY + (s.walk ? WALKWAY_STEP : 0) >= s.top) continue;
+    const out = pushOutOfBox(s, nx, nz, PLAYER_RADIUS);
+    if (!out) continue;
+    nx = out.x;
+    nz = out.z;
   }
   return { nx, nz };
 }

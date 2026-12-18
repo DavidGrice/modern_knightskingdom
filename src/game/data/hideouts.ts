@@ -23,18 +23,22 @@ export interface HideoutSite {
    *  2026-08-25 note) — measured live (getBakeOffset over the scale, turned round), so that the spot can be held against
    *  the walkable rects (templateWalkableFootprint.ts), kept in the bake's own space, with no bake loaded */
   bakeCentre: { x: number; z: number };
+  /** G-15b · the height of its level ground in the world, which its stronghold's walls stand on (game/strongholds.ts) —
+   *  measured live on the bake at today's scale, as the spot was (scripts' w771_site.mjs: the middle, and within 2 mm
+   *  over the whole square), since nothing can raycast a bake that is not loaded */
+  groundY: number;
 }
 
 export const HIDEOUTS: HideoutSite[] = [
-  // the meadow south of the river, under the wooded hills: 107 m from the dock's arrival
+  // the meadow south of the river, under the wooded hills: 106 m from the dock's arrival
   {
     id: 'reed_wolves', destination: 'template-03', band: 'the Reed Wolves', x: 66.667, z: 333.333,
-    bakeCentre: { x: 1648.113, z: 1243.335 },
+    bakeCentre: { x: 1648.113, z: 1243.335 }, groundY: 14.334,
   },
   // the valley's east side, under the trees: 112 m from the arrival, past Storm's Battle Dome
   {
     id: 'broken_lances', destination: 'template-06', band: 'the Broken Lances', x: 746.667, z: 960,
-    bakeCentre: { x: 898.674, z: 524.694 },
+    bakeCentre: { x: 898.674, z: 524.694 }, groundY: 15.693,
   },
 ];
 

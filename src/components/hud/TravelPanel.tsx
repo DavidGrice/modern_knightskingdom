@@ -24,8 +24,12 @@
 // G-15a · a place (Cedric's camp, the crypt, the arena, Richard's post at a
 // challenge ground) is named from the first and gone to as a resident is; an
 // outlaws' hideout, once found, has its dot and its line on the card — who lies
-// up there, how strong, and what that does — but is no waypoint: nothing stands
-// there yet, so its dot only opens the card.
+// up there, how strong, and what that does — but is no waypoint, so its dot
+// only opens the card. G-15b · its camp or stronghold stands there now, and it
+// stays no waypoint: a band's ground is come to on foot from the arrival, which
+// lies 106-112 m off on the side its gate faces — a journey there would land
+// the player among its sentries, or under its crossbows (G-16a's assault is
+// where a march on it begins).
 import { useState } from 'react';
 import { useGameStore } from '@/game/store/gameStore';
 import { WORLD_DESTINATIONS, WORLD_DESTINATION_BY_ID, CHALLENGE_DESTINATIONS } from '@/game/data/worlds';
@@ -56,7 +60,7 @@ interface MapPinProps {
   /** Wave 14 · satellite dots for this destination's POIs (see
    *  data/npcs.ts's poisForDestination) — clicking one waypoints straight to
    *  that resident or place, independent of (and without needing) the main pin's own
-   *  select/detail-card flow. (A hideout's selects the pin: no waypoint yet.) */
+   *  select/detail-card flow. (A hideout's selects the pin: it is no waypoint.) */
   pois?: Poi[];
   discoveredPois?: string[];
   onWaypoint?: (poiId: string) => void;

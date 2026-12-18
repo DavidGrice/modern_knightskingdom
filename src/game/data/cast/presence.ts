@@ -138,8 +138,9 @@ const PLACES: (Omit<Poi, 'kind' | 'yaw'> & { needsQuest?: string })[] = [
  *  `isNpcRevealed` quest gate the resident already uses everywhere else (the
  *  Travel Map must not spoil a character before their reveal quest) — a
  *  stricter gate than a save's `discoveredPois`, which only tracks whether an
- *  already-revealed POI has actually been waypointed to yet. A hideout is not somewhere to be waypointed to: nothing
- *  stands there yet (G-15b), so it is told on the map, and travelTo does not know it. */
+ *  already-revealed POI has actually been waypointed to yet. A hideout is not somewhere to be waypointed to — it is
+ *  walked to from the arrival, not landed in among its sentries (TravelPanel.tsx) — so it is told on the map, and
+ *  travelTo does not know it. */
 export function poisForDestination(destId: string, completedQuests: string[], hideouts: readonly Hideout[] = []): Poi[] {
   const residents = NPCS
     .filter((n) => n.world === destId && isNpcRevealed(n, completedQuests))

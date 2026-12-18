@@ -14,7 +14,7 @@ import Wildlife from './Wildlife';
 import AmbientWildlife from './AmbientWildlife';
 import ResourceNodes from './ResourceNodes';
 import Grounds from './Grounds';
-import SiteAssembly from './SiteAssembly';
+import SiteAssembly, { SitesHere } from './SiteAssembly';
 import MountedHorse from './MountedHorse';
 import Companion from './Companion';
 import WorkshopBench from './WorkshopBench';
@@ -29,6 +29,7 @@ import MerchantCamp from './MerchantCamp';
 import Road from './Road';
 import Emplacements from './Emplacements';
 import CedricCamp from './CedricCamp';
+import HideoutCamp from './HideoutCamp';
 import BattleDome from './BattleDome';
 import TemplatePopulation from './TemplatePopulation';
 import GuildHalls from './GuildHalls';
@@ -92,6 +93,8 @@ export default function GameWorld() {
       <ResourceNodes />
       <Grounds />
       <SiteAssembly siteId={KEEP_SITE_ID} />
+      {/* G-15b · an outlaw band's stronghold, at its destination */}
+      <SitesHere />
       <MountedHorse />
       {/* Wave 25 · same unconditional, everywhere-the-player-is convention
           as MountedHorse above — see Companion.tsx's own header for the
@@ -121,6 +124,7 @@ export default function GameWorld() {
         {!destination && <StarterVillage />}
         {!destination && <MerchantCamp />}
         <CedricCamp />
+        <HideoutCamp />
         <BattleDome />
         <TemplatePopulation />
         <DestinationScope />

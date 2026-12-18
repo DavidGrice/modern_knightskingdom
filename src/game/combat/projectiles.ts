@@ -7,7 +7,7 @@ import type { RigJoint } from '@/lib/minifigRig';
 import { useGameStore } from '../store/gameStore';
 import { playerState } from '../playerState';
 import { ridingState } from '../riding';
-import { hitTestCharacter, PART_DAMAGE, PART_LABEL, type PartHit } from '../hitbox';
+import { hitTestCharacter, standingY, PART_DAMAGE, PART_LABEL, type PartHit } from '../hitbox';
 import { hasLineOfSight, GROUND_LOS_Y } from '../navgrid';
 import { emitSound, SOUND_LOUDNESS } from '@/ai/perception/sounds';
 import { enemyBeliefId } from '@/ai/perception/Belief';
@@ -287,8 +287,11 @@ export function stepBolt(b: Bolt, dt: number): boolean {
     // ~1m, but the fix is identical: without it every shot at a raider on
     // the battlements tests against a hitbox still sitting at ground level,
     // metres below where the model actually renders, and never connects.
+    // G-15b · and so for every foe off the walls: he stands where his figure
+    // is drawn (hitbox.ts's standingY) — at a destination 13-16 m up the
+    // bake, where a ground of 0 sent every shot under his feet.
     const hit = hitTestCharacter(
-      String(e.id), e.mob.x, e.mob.z, e.mob.yaw, e.mob.postY ?? (e.kind === 'mountedRaider' ? MOUNT_SEAT_Y : 0),
+      String(e.id), e.mob.x, e.mob.z, e.mob.yaw, standingY(e.mob) + (e.kind === 'mountedRaider' ? MOUNT_SEAT_Y : 0),
       b.pos.x, b.pos.y, b.pos.z, nx, ny, nz,
     );
     if (!hit) continue;

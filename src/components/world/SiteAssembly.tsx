@@ -16,6 +16,13 @@
 // back to 0: it is drawn by the same construction path, as its broken form
 // where the lab charts one (a crenellated run's ruined mold), rising again as
 // it is rebuilt.
+//
+// G-15b · and an outlaw band's stronghold at its destination (SitesHere): in
+// absolute coordinates like Cedric's camp, beside DestinationScope's group,
+// standing on its destination's ground at the height measured there (its
+// site's y). Its layout is bare: no plate is laid under it and no course
+// marks a socket left empty (its gate's gap, at 3) — it is nobody's to build
+// on but the band's.
 import { Suspense, useMemo } from 'react';
 import * as THREE from 'three';
 import { useTexture } from '@react-three/drei';
@@ -23,7 +30,7 @@ import { useThree } from '@react-three/fiber';
 import { useGameStore } from '@/game/store/gameStore';
 import { useAppStore } from '@/game/store/appStore';
 import { KEEP_PART_BY_ID } from '@/game/data/keep';
-import { KEEP_SITE_ID, SITE_LAYOUTS, siteById, siteSockets } from '@/game/sites/sites';
+import { KEEP_SITE_ID, SITE_LAYOUTS, siteById, siteSockets, sitesIn } from '@/game/sites/sites';
 import { BUILDABLE_BY_ID, buildableForLabAsset } from '@/game/data/buildables';
 import { labDamagedForm } from '@/game/data/labCapabilities';
 import PropModel from './PropModel';
@@ -93,14 +100,17 @@ export default function SiteAssembly({ siteId }: { siteId: string }) {
         openBuildingMenu(b.id);
       }}
     >
-      <Suspense fallback={null}>
-        <Foundation size={SITE_LAYOUTS[site.layout].size} />
-      </Suspense>
+      {!SITE_LAYOUTS[site.layout].bare && (
+        <Suspense fallback={null}>
+          <Foundation size={SITE_LAYOUTS[site.layout].size} />
+        </Suspense>
+      )}
       {siteSockets(site).map((sock) => {
         const partId = site.parts[sock.id];
         const part = partId ? KEEP_PART_BY_ID[partId] : null;
         const built = site.built[sock.id] ?? 0;
         if (!part) {
+          if (SITE_LAYOUTS[site.layout].bare) return null;
           // an empty socket: a low course of stone marking out the place, so
           // the shape of the castle-to-be is legible from the first day
           const wide = sock.kind === 'wall' ? 8 : sock.kind === 'corner' ? 4 : 6;
@@ -142,5 +152,18 @@ export default function SiteAssembly({ siteId }: { siteId: string }) {
         );
       })}
     </group>
+  );
+}
+
+/** G-15b · every socket site but the home keep standing where the player is: an outlaw band's stronghold */
+export function SitesHere() {
+  const keep = useGameStore((s) => s.keep);
+  const sites = useGameStore((s) => s.sites);
+  const destination = useGameStore((s) => s.destination);
+  if (!destination) return null;
+  return (
+    <>
+      {sitesIn({ keep, sites }, destination).map((s) => <SiteAssembly key={s.id} siteId={s.id} />)}
+    </>
   );
 }

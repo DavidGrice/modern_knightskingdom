@@ -1,7 +1,7 @@
 'use client';
 // The enemies on the field: each one's figure (EnemyFigure.tsx), moved every frame by its AI (game/enemyAi/), and
 // the once-a-second directors (game/directors/) that bring them: skeletons at night, raids (at any hour, after a horn), the Sealed
-// Crypt's rooms, Cedric's camp guards. Defeated minifigs pop apart into their parts, LEGO-style.
+// Crypt's rooms, Cedric's camp guards, an outlaw band's men at its hideout. Defeated minifigs pop apart into their parts, LEGO-style.
 import { useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -13,11 +13,11 @@ import HealthBillboard from './HealthBillboard';
 import type { RiggedMinifig } from '@/lib/minifigRig';
 import { maintainNav } from '@/game/directors/navMaintenance';
 import { dungeonDirector } from '@/game/directors/dungeonDirector';
-import { campGuardDirector } from '@/game/directors/campGuards';
+import { campGuardDirector, hideoutGuardDirector } from '@/game/directors/campGuards';
 import { hideoutScoutDirector } from '@/game/directors/hideoutScout';
 import { nightSkeletonDirector } from '@/game/directors/nightSkeletons';
 import { pruneLadderClimbers, raidDirector } from '@/game/directors/raidDirector';
-import { campGuardTimer, directorTick, raidActive, raidCooldown, raidLost, skelTimer } from '@/game/directors/state';
+import { campGuardTimer, directorTick, hideoutGuardAt, hideoutGuardTimer, raidActive, raidCooldown, raidLost, skelTimer } from '@/game/directors/state';
 import { stepEnemy } from '@/game/enemyAi/step';
 import type { EnemyCue } from '@/game/enemyAi/frame';
 import { newRouteFrame, speedOf } from '@/game/enemyAi/movement';
@@ -130,7 +130,7 @@ export default function Enemies() {
     directorTick.current = 1; // 1 Hz is plenty for spawning decisions
     // the directors (game/directors/), in the order this tick always ran them: the navigation grids, then — with
     // the game running — the siege ladder's freed slots, the Sealed Crypt (which, while the player is inside, is all
-    // there is), Cedric's camp guards, an outlaws' hideout found, the night's skeletons and the raid
+    // there is), Cedric's camp guards, an outlaw band's men at its hideout and the hideout found, the night's skeletons and the raid
     maintainNav();
     const st = useGameStore.getState();
     if (st.paused || !st.character) return;
@@ -138,6 +138,7 @@ export default function Enemies() {
     pruneLadderClimbers(list);
     if (dungeonDirector(st)) return; // skip the homestead-only spawn systems below entirely while inside
     campGuardDirector(st, list, spawn, campGuardTimer);
+    hideoutGuardDirector(st, list, spawn, hideoutGuardTimer, hideoutGuardAt);
     hideoutScoutDirector(st);
     nightSkeletonDirector(st, list, spawn, skelTimer);
     raidDirector(st, list, spawn, raidCooldown, raidActive, raidLost);

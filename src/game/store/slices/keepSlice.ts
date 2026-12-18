@@ -187,7 +187,8 @@ export const createKeepSlice: SliceCreator<KeepSlice> = (set, get) => {
         dirty: true,
       });
       audio.play('brick_collide', 0.8);
-      st.notify(`${part.name} ${cause ?? 'was battered down'} — it lies in ruins. Rebuild it to restore it.`, true);
+      // (G-15b · a band's stronghold's is the band's to rebuild, not his)
+      st.notify(`${part.name} ${cause ?? 'was battered down'} — it lies in ruins.${siteId === KEEP_SITE_ID ? ' Rebuild it to restore it.' : ''}`, true);
     },
 
     repairSitePart: (siteId, socketId) => {

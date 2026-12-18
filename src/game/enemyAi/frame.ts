@@ -52,10 +52,12 @@ export function groundUnder(f: EnemyFrame): number {
   return f.enemyAtHome ? homeGroundY(m.x, m.z) : destinationGroundY(m.x, m.z);
 }
 
-/** the figure stood where the enemy is, at height `y`, and turned the way it faces */
+/** the figure stood where the enemy is, at height `y`, and turned the way it faces — G-15b: and that height kept on him
+ *  (`standY`), for what stands him where he is drawn: his hit volumes, his health bar, the aim readout */
 export function stand(g: Group, m: Mob, y: number): void {
   g.position.set(m.x, y, m.z);
   g.rotation.y = m.yaw + Math.PI;
+  m.standY = y;
 }
 
 /** a clip, asked for only when it is not the one already playing — and (G-10) a swing begun since the last frame cued */

@@ -10859,14 +10859,41 @@ at 3,918 ms — two tests from two waves near the limit, so the limit is the sui
 sets `testTimeout: 30_000`; both tests keep their whole grids, since walking every case is the point of them. A test
 that really hangs still fails, at 30 s. The next slowest were 1,259 ms (`ai/core/curves.test.ts`) and 1,066 ms.
 
-## Seen, not fixed: a keep foundation set down at a destination leaves its pieces at home — logged 2026-11-06 (in the review of wave 67; by the code)
+## Bugfix: a keep foundation set down at a destination left its pieces at home — FOUND 2026-11-06 (in the review of wave 67; by the code), FIXED 2026-12-15
 
-`finishMove` (`buildSlice.ts`) stamps a moved building with `world = st.destination`, and its comment allows picking
-a building up, travelling and setting it down there. For the keep's foundation that puts its PlacedBuilding (and the
-interaction on it) at the destination, while its pieces — the keep site, always home (`keepSite`, `sites/sites.ts`) —
-still draw, take damage and seal the fort at home. `main` does the same (`KeepAssembly` only hid itself at
-destinations). To do: refuse to set the keep's foundation down outside home, or carry the site's world with it once
-sites are drawn at destinations (G-15b).
+**The fault.** `finishMove` (`buildSlice.ts`) stamps a moved building with `world = st.destination`, and its comment
+allows picking a building up, travelling and setting it down there; `placeBuilding` lays one wherever the player is. For
+the keep's foundation that put its PlacedBuilding (and the interaction on it) at the destination, while its pieces — the
+keep site, always home (`keepSite`, `sites/sites.ts`) — still drew, took damage and sealed the fort at home. Measured on
+`main` (base-14, build `CqGKxfXGbW4bxiITtdfC6`, port 3101; `w772_walk.mjs` stages `piece,keep`, record
+`w772_walk_main.txt`; the claim by its button, 60 stone, 30 plank and the keep's unlock set through the store): at The
+River Landing the Build Bar offers the Castle Foundation as at home, and a click on its tile selects it.
+
+**The fix.** Refused anywhere but home (wave 77.2, G-15b: carrying the site's world with it was not simple — the keep is
+`st.keep`, the one site that is not in `st.sites`, and the home's raids, defenders, sealing and siege all read it there):
+`keepAway` (`data/buildables/catalog.ts`) — the Build Bar offers its tile at a destination locked, "🔒", with the word
+why on it ("A castle foundation can only be laid at your homestead.", `pieceLock`), `evalPlacement` holds it invalid
+there, and `placeBuilding` and `finishMove` refuse it with the same word and the build view's thud if anything calls them
+all the same (a foundation carried there). A save already holding a foundation set down at a destination (made on
+`main`, where nothing refused it) is not repaired: its pieces stay at home, and nothing moves the foundation home for it
+— none is known to exist (the evidence pass could not lay one live on `main` either).
+
+**Verified.** Unit tests (`strongholds.test.ts`, "the castle's foundation"): the tile's lock at a destination and none at
+home; refused at a destination by `evalPlacement` and `placeBuilding`, with the word, and laid at home; carried there by
+`pickupKeep`, `finishMove` refuses it and it is still in hand, and set down at home it is. Live on the change (build
+`UNB7ljHOCJgQkurqjN2UX`, port 3102, record `w772_walk_final.txt`; set as on main): the tile "🔒 Castle Foundation", its
+title the word; a click on it selects nothing, and a held click on the ground lays nothing (the keep null, no foundation
+there). (evidence pass, 2026-12-15, independent re-runs; main = base-14 build `CqGKxfXGbW4bxiITtdfC6` on 3101, the
+change = the worktree's build `W8cjHcp_Uqla_k3mJ09Y3` on 3102, built after the last source edit): `w772_walk.mjs` stage
+`keep` on both (records `w772_ev_walk_main.txt`, `w772_ev_walk_change.txt`; the claim by its button, 60 stone, 30 plank
+and the keep's unlock set through the store; the travel by the signpost's map, E, the pin and Travel). Main: the tile is
+offered plain ("Castle Foundation", class `build-item`), a click selects it (`buildSelection` "keep"); the held click
+there laid nothing either (the keep null, no foundation) — so the setting down itself was not reproduced live, only the
+offer (the fault stands by the code and the unit tests). The change: the tile "🔒 Castle Foundation", class `locked`, its
+title the word; the click selects nothing (null), the held click lays nothing. Mutation controls (`w772_ev_mut.py`,
+record `w772_ev_mut.txt`): each of `evalPlacement`'s, `placeBuilding`'s and `finishMove`'s refusals and the tile's lock,
+taken out alone, fails one test; the worktree's `git diff --binary` and untracked files hashed the same before and
+after. Not measured live: a foundation carried from home to a destination (`pickupKeep` → travel → `finishMove`).
 
 ## Bugfix: a piece a raid battered down vanished for half its materials, and nothing could be repaired — FOUND 2026-10-31 (FEATURE_PLAN.md's verification, "The keep is a singleton" and the critic's "ruins before battering"; OPEN-026, the owner's harsh-raids decision OD-02), FIXED 2026-11-06
 
@@ -14236,16 +14263,73 @@ again fails, with the very place he was left at. Live on the code as it ships (b
 record `w765_final_tam_left.txt`): 1.7 m off after E on "Return Home" and ten seconds later, after the Travel Map with
 the build view opened before it, after a Knight's ceremony, and after a knock-out at Ground II.
 
-## Seen, not fixed: a placed piece at a destination stops nobody — logged 2026-12-11 (wave 76.4's evidence pass; measured)
+## Bugfix: a placed piece at a destination stopped nobody, the player nor the walkers — FOUND 2026-12-11 (wave 76.4's evidence pass; measured), FIXED 2026-12-15
 
-`playerPhysics/collide.ts` pushes the player out of placed pieces only at home: its destination branch has the walkable
-ground and the Sealed Crypt's walls and no more, though its header says "at a destination its walkable ground and placed
-pieces". Measured at Challenge Ground V (`w764_ev_solid.mjs`, record `w764_ev_solid.txt`, build `UjizDw38gc8CIZsSwNjOQ`): W held at
-Richard's Jail from its front, its back and its side, with only its walls up and finished, walks straight through (some
-3.5 m/s, y 0 throughout); a Jail Cell and a Jail Tower in its place, the same. `collide.ts` is as on main, so the engines of
-Challenge IV, the wall of Challenge II and what a player builds on a claimed plot are walked through too. To do, if wanted: the home's
-loop over placed pieces run at a destination too, over the pieces of that world — with care for a claimed plot the player
-stands inside, and for carts. Before the strongholds at the latest: their sections are to be solid (OD-01, G-15b).
+**The fault.** `playerPhysics/collide.ts` pushed the player out of placed pieces only at home: its destination branch
+had the walkable ground and the Sealed Crypt's walls and no more, though its header said "at a destination its walkable
+ground and placed pieces". Measured at Challenge Ground V (`w764_ev_solid.mjs`, record `w764_ev_solid.txt`, build
+`UjizDw38gc8CIZsSwNjOQ`): W held at Richard's Jail from its front, its back and its side, with only its walls up and
+finished, walks straight through (some 3.5 m/s, y 0 throughout); a Jail Cell and a Jail Tower in its place, the same.
+And the walkers did not see them either (found by wave 77.2): a destination's grid stamped a piece only where it
+crossed the walker band measured from 0 (`nav/grid.ts`), and a destination's ground lies metres up its bake — 13.3 m at
+The River Landing's arrival — so no placed piece at any destination was ever on its grid; and an enemy there worked his
+way on home's grid, which has no cell there, so he went straight. Measured on `main` (base-14, build
+`CqGKxfXGbW4bxiITtdfC6`, port 3101): the same jail run (`w772_solid_main.txt`; Challenges I-IV done and V at beat 9 and
+35 through the store, the player put 6 m off by a hook): through on all four lines, front middle from -113 to -99.44;
+a finished Castle Wall on a claimed plot at The River Landing (`w772_measure.mjs`, `w772_measure_main.txt`; the claim
+and the wall set through the store): W held from 5 m before it on to 11.5 m beyond it, from either side; a bandit set
+down 6 m behind it walked straight through it to the player 4 m before it (to 2.24 m past its middle, then his blows);
+one laid by the build view (`w772_walk_main.txt`), its work finished through the store: walked through.
+
+**The fix.** (wave 77.2, G-15b) The home's two passes, now `outOfPlaced` and `outOfDrawn` in `collide.ts`, run at a
+destination too, over that world's own pieces and what the world draws there (a band's stronghold, below): a ghost
+outline, a raised gate or an open door, the keep's plate and the cart he pushes or has hitched let him by as at home, a
+piece he can step onto or walk under as at home; each puts him out by its nearer side, so a player found standing inside
+one (an old save, a piece set down round him) steps out of it; every box of a piece is tested against the step as
+the boxes before it left it (stopping at the first, a slanted walk went through a Castle Wall at the seam of two of its
+boxes, at home as well — the lead's skeptic, in the G-15b entry below); and the build view, which moves no player, places, moves
+and pushes pieces there as before. The grid's walker band stands on the ground the piece was set down on at a
+destination (its own base; home's is 0, as ever), and an enemy in another world works his way on that world's grid
+(`findPathIn`, `nav/registry.ts`, from `makePathStep`).
+
+**Verified.** Unit tests (`strongholds.test.ts`, "a placed piece at a destination"): a finished wall stops the player,
+a ghost, an open gate and the cart he pushes let him by, a shut gate and a cart left stop him, home's piece at the same
+place stops nobody there; one found inside is put out and free to walk on; the piece is on the destination's grid
+and a ghost is not, the way from before it to behind it goes round an end, and an enemy's first step there is for an
+end. The goldens (`strongholds.golden.test.ts`, written and run on the unchanged base first: `w772_golden_on_base.txt`):
+`collide()` at home — a placed wall, a ghost, a gate open and shut, a cart taken up, the keep's pieces and walk, a hut —
+and at a destination with nothing placed, unchanged. Live on the change (build `UNB7ljHOCJgQkurqjN2UX`, port 3102;
+set as on main): the jail at beat 9 and 35 stops him on every line — front at -107.65, back at -104.35, the side at
+-12.45 —, a Jail Cell and a Jail Tower in its place likewise (`w772_solid_final.txt`); the Castle Wall stops him 0.51 m
+from its middle from the south and 1.25 from the north, its ghost is walked through, and the bandit goes round its east
+end, 5.4 m out along it, to the player (`w772_measure_final.txt`); one laid by the build view, its ghost walked through,
+finished: stopped at 0.51 (`w772_walk_final.txt`). (evidence pass, 2026-12-15, independent re-runs; main = base-14
+`CqGKxfXGbW4bxiITtdfC6` on 3101, the change = `W8cjHcp_Uqla_k3mJ09Y3` on 3102, built after the last source edit; every
+piece set through the store unless said, the player put 6-12 m off by `pendingTeleport` and walked with W held).
+Richard's jail at Challenge Ground V (`w764_ev_solid.mjs`, `w772_ev_jail_main.txt` / `_change.txt`; Challenges I-IV done
+and V at beat 9 and 35 through the store): main through on every line (front middle -113 → -99.42 at beat 9, → -96.53 at
+35); the change stops him at -107.65 front, -104.35 back, -12.45 side; a Jail Cell in its place -108.25 / -103.75 /
+-12.05, a Jail Tower -108.25 / -103.75 / -12.85 (main: through). Every other kind (`w772_ev_pieces.mjs`,
+`w772_ev_pieces_main.txt` / `_change.txt`): Challenge II's Challenge Wall on its site — main through from the south,
+north and west; the change stops him 1.65 m off its middle from the south and north, 4.45 from the west; Challenge IV's
+engines, stood by the game with IV at beat 1 — Richard's Cannon stops him at 1.65 (south) and 1.25 (east), the Mobile
+Trebuchet at 3.74 and 1.97 (main: through both, every side); Challenge VI's Richard's Jail (c6_jail) on its site — stops
+him at 1.65 / -1.65 / 2.45 (main: through); on a claimed plot at The River Landing a Castle Gate and a Portcullis shut
+stop him at 1.23 and 0.76, open both are walked through (main: through all four). The Battering Cart
+(`w772_ev_cart.mjs`, `w772_ev_cart_main.txt` / `_change.txt`): standing, it stops him at 1.35 (main: through); E ("Push
+the Battering Ram") and W held, he and the cart go on together 11.8 m, the cart 1.8 m ahead; E lets go, and walked into
+where it was set down it stops him at 1.35 again. A wall put down round him (`w772_ev_pieces.mjs` case `inside`): the
+change puts him out at its nearer face (0.10 → 0.51 from its middle), W into it holds him there and S walks him away
+freely; main leaves him where he stood and he walks on through. A Castle Wall laid by the build view (`w772_walk.mjs`,
+its work finished through the store): main through (3.74 → -10.52), the change stops him at 0.51; its ghost walked
+through on both. The walkers (`w772_measure.mjs`, `w772_ev_measure_main.txt` / `_change.txt`): a bandit set down 6 m
+behind a finished Castle Wall, the player 4 m before it — main: straight through it to 2.24 m past its middle and his
+blows; the change: out along it to 5.44 m east of its middle, round its end, and back in to the player, never through.
+Mutation controls (`w772_ev_mut.py`, `w772_ev_mut.txt`): the destination's placed-piece pass, the other-world filter, a
+ghost's and a pushed cart's passage, the grid's band from the piece's base, `makePathStep`'s destination grid and
+`findPathIn`, each taken out alone, fails 1-2 tests (the goldens catch the ghost and cart at home too); the tree hashed
+the same after each restore. No page error on any run. Not measured: a hitched cart, a door piece other than the
+Portcullis, a piece on a horse.
 
 ## Seen, not fixed: a challenge stands its fixtures at their spots whatever is there — logged 2026-12-11 (wave 76.4's review; by the code)
 
@@ -14768,3 +14852,354 @@ never at a full oath); whether "Word on the road" and the ram notice should come
 to its band (a strength and two days' growth), which is the lead's addition until G-16a; that the bands' raids take the
 place of about half the houses' own when strong; and that Richard's post stays on the map after its challenge, when he
 is gone. No unit test reaches the found band's dot nor the desk's quote (both checked live).
+
+## Bugfix: the outlaws' hideouts stood empty — no camp, no stronghold, nobody there, nothing to besiege — FOUND 2026-10-31 (FEATURE_PLAN.md's G-15b: the idea "Bandit Country: raids come from somewhere"; the owner's siege target and OD-01, OD-18, OD-20), FIXED 2026-12-15
+
+**The fault.** Wave 77.1 gave the two bands their sites, their strength and their raids, and nothing at the sites: the
+Reed Wolves' meadow at The River Landing and the Broken Lances' valley at The Sister Keep were open grass at any
+strength, with nobody on them, and a found band's dot on the map only opened its card, "for there is no camp until wave
+77.2". The camp guards (`directors/campGuards.ts`) were Cedric's alone; no socket site but the home keep was ever made,
+drawn or solid; and nothing at a destination stopped anybody (the entry above, "a placed piece at a destination stopped
+nobody"). Measured on `main` (base-14, build `CqGKxfXGbW4bxiITtdfC6`, port 3101; `w772_measure.mjs`, record
+`w772_measure_main.txt`, screenshot `w772_shots/main_from_arrival.png`): the Reed Wolves set to 4 through the store and
+their dawn turned — `sites` empty, nothing on their ground from the arrival.
+
+**The fix.** *A camp* while the band is young (`components/world/HideoutCamp.tsx`, mounted at the band's destination as
+Cedric's camp is): its fire lit, three canvas tents drawn from primitives (none was ever extracted) about it, an armory
+stand (`oc6032b4`; the lead's own check, below) and its stores (the crates and barrel of Cedric's camp), on the ground measured at the site
+(`HideoutSite.groundY`, `data/hideouts.ts`: 14.334 and 15.693, the 77.1 measurements) and turned as its stronghold is. A
+band scattered or burnt out (0) leaves the cold ring of its fire and nobody — the camp's tents go with its men; its tents
+and gear are drawn, not solid, as Cedric's camp's are. *Its
+sentries* (`hideoutGuardDirector`, `campGuards.ts`, on the 1 Hz director tick beside Cedric's, which is unchanged): one a
+strength, two at most, plain bandits — never Gilbert, who is Cedric's and stays at his camp —, hostile to every
+allegiance (OD-20), by its fire or, walled, 4 m before its gate; each spot kept by the man whose home it is, wherever he
+has wandered (as Cedric's guards are counted by theirs). As the player comes to the band's ground they stand as its
+strength calls for, at once: those it no longer calls for are taken away — beaten back, it kept its crossbowmen on its
+walls, shooting, and the camp's sentries stood walled in the bailey of a stronghold risen while he was away — and the
+missing made up (`hideoutGuardAt` marks the arrival; the lead's skeptic, below). While he is there a loss is made up on
+the camp guards' cooldown, 20-30 s from the tick that first finds the band short (one countdown for the band); a drop
+in its strength during a visit takes nobody away until he comes again. *A stronghold* from 3
+(`data/stronghold.ts`, `game/strongholds.ts`): a socket site in `st.sites` — id the band's, world its destination, at
+its spot on its ground, turned a quarter turn at a time to put its gate's face toward the arrival — on a new layout,
+`'stronghold'` (`SITE_LAYOUTS`, bare: no plate and no course where a socket stands empty): 32 m square, four corners and
+twelve 8 m runs, the gate the front's middle run, every piece inside the band's 40 m square of walkable ground
+(`validate.ts`). Its pieces are the Grand Keep's own castle set (`KEEP_PART_BY_ID`), so that G-16b batters, breaches and
+ruins it through `damageSitePart` exactly as the keep: at 3 four bastions (`corner_block`) and eleven low walls with the
+gate's gap open — a band's first walls, their way in and out —; from 4 four turrets, eleven crenellated runs and the
+gatehouse, shut; at 5 the same walls and more men. It is raised as a dawn turns on the band (`fortifiedSites`, from
+`turnHideouts`), so a 77.1 save with a band at 3-5 gains its stronghold at its next dawn, not at load. A band beaten back
+below 3 leaves its walls standing as they were raised — its men are fewer, not its stones —; a breach battered in them
+is mended, and the gate shut, at a dawn only while the band is 3 or more. It is the band's: the interaction finds only the
+home keep's sockets, so nothing of it is offered to raise, work, repair, open, rob or move; no Build Bar, no refund, no
+XP; a piece of it battered down says it lies in ruins, not "Rebuild it". *Solid* (OD-01): `keepSolids(region)` answers
+for every socket site in a region (`sitesIn`) — the home keep's at home, a band's stronghold at its destination —, kept
+per region, so the player there (`collide.ts`'s destination branch, `outOfDrawn`), the destination's grid, line of sight
+and the enemies there (`stopAtKeepWalls(m, world)`) take its finished sections as home takes the keep's — and an
+enemy there sees and shoots from his eye where he stands, 13-16 m up the bake (from 0 he looked under every piece placed
+there: the lead's skeptic, below); a ruined
+section is a breach; the shut gate is a wall to everyone — the sentries keep the outside and the crossbowmen are posted
+up. It is breakable as the keep is (OD-18 (A)), and already by the player's own engines (by the code, `siege.ts`; not
+measured live): the ram and the cannon batter the sites in their own world (`ramCheck`, `damageSitesNear`, `sitesIn`),
+so his Battering Cart pushed into the shut gate bursts it open and into a run batters it, and his cannon's blasts break
+its runs — for no refund and no reward —; while the band is 3 or more the next dawn mends it and shuts the gate. G-16b's
+assault is what makes a fight of it. *How an enemy at a destination moves* (measured on main, above): straight at
+his mark — home's grid has no cell there, and the destination's never held a placed piece —; now on the destination's own
+window grid (96 m about the player), which holds the stronghold's sections and the placed pieces there. *Crossbowmen*
+from 4: two on the runs beside the gate (`s1`, `s3`), at 5 the side walls' middles too (`e2`, `w2`); ranged bandits
+posted at the run's middle on its walk as it is drawn — 3.84 m up, measured on the rendered piece (`w772_lvl.mjs`, rays
+down through it: the walk across its inner 1.8 m, the parapet 0.4 m thick, its crenels 4.80 and merlons 5.28, a crenel at
+the middle; the part's own `walkway`, 3.6, is 0.24 m under it, logged below) —, facing straight out; each shoots the
+player within a crossbow's range whose sight he has from his eye on the walk (`hasLineOfSight`, over the parapet, never
+through a wall), the hitscan blow of `fireAtPlayer`; he is held to his post — a blow's knock, a blast or a knockdown
+leaves him on it — and no blade reaches him from more than 2 m below his feet (from the foot of his wall he was struck
+through the stone and knocked off his post into the air: the lead's skeptic, below); he falls with his wall
+(`walkwayStands(st, socket, site)`). *The map*: a found band's dot stays card-only, no waypoint — its ground is walked to
+from the arrival, 106-112 m off on its gate's side, rather than landed in among its sentries or under its crossbows (the
+lead's default (G), decided this way). Placed pieces at a destination and the keep's foundation: the two entries above.
+
+**Verified.** Goldens first, written and run on the unchanged base (`strongholds.golden.test.ts`, 6, record
+`w772_golden_on_base.txt`): `collide()` at home (placed pieces, the keep's pieces and walk, a hut) and at a destination
+with nothing placed, Cedric's camp guards, `sitesIn` and `keepSolids` at home, the home grid's cells round the keep, a
+save's fields in their order — none changed. 21 new tests (`strongholds.test.ts`): the plan inside each band's square,
+closed round its bailey, its gate to the arrival; its sections by strength, left standing when the band is beaten back,
+a 77.1 save's at its next dawn, saved and loaded, never the player's; its finished sections in the destination's solids
+and a ruin and an open gate not; `collide()` stopping the player at a wall, the gap and a breach letting him by; its
+cells on the destination's grid, a way round to the gap, an enemy put back out of a wall; a sightline stopped by a wall
+and passing over the parapet from a post; the sentries by strength, none at 0 or away, never Gilbert, for a player sworn
+to Cedric too; the crossbowmen's posts, height and facing, two at 4 and four at 5; one shooting the player in range,
+holding his post out of range or sight, and falling with his wall; and the two entries above. `tsc` clean; the suite 131
+files, 1391 passing (main 129, 1364). 18 take-outs, each part of the change alone (`w772_takeout.py`, record
+`w772_takeout.txt`): baseline 27 of 27 in the two files; each failing from 1 to 10 tests; the worktree's digest the same
+before and after each. Live, the implementer's runs, on its last build (`UNB7ljHOCJgQkurqjN2UX`, port 3102,
+built after the last edit, beside main's `CqGKxfXGbW4bxiITtdfC6` on 3101), muted, d3d11, the virtual pointer lock, no
+page error on any run. Set through the store or a hook, and said so in each probe's log: the clock (noon, stopped),
+invulnerability (but for the crossbow stage), a band's strength and its dawn, the men made up at once (the directors'
+`hideoutGuardTimer`) for the screenshots, the player put at each spot (`pendingTeleport`) for the screenshots and the
+jail, the stronghold pulled down before the band is set to 3 for the gap, the sentries taken away for the crossbow
+stage, a wall's work finished. The player's own (`w772_walk.mjs`, record `w772_walk_final.txt`): to The River Landing by
+the home signpost's map (E, the pin, Travel); the claim by its button; a Castle Wall laid by the build view (B, the held
+click) and walked into with W and the arrow keys; the Reed Wolves at 4 — two sentries before the gate and crossbowmen on
+`s1` and `s3` —; W held into the shut gate and into the gate wall's run: stopped at their outer face (16.45 in its plan,
+the face at 16); 9 m out from `s1` the player's health 10 to 7.36, 5.92 and 3.34 within two seconds, `s1`'s man at his
+attack (not his alone: the band's two sentries had come up again during the stage, and the crossbow alone takes 10 to
+6.87 in 5 s — the evidence pass, below); at 3 W held through the gate's gap from 26 m before it to the bailey's middle; Save & Return, the page reloaded,
+Continue: the sites the same. The walkers (`w772_measure_final.txt`): with the gap open, a bandit set down in the bailey
+and the player 6 m behind its back wall: the bandit heads away from him, toward the gate's side, loses him behind the wall at
+5 s and wanders the bailey — never through the wall. The look (`w772_look.mjs`, records `w772_look_final.txt`,
+`w772_look_final_t06.txt`, screenshots `w772_shots/fin_*`, `fint06_*`): the camp at 1 and 2 with one and two sentries
+reads as a camp, on the ground (tents, fire, rack, stores); the stronghold at 3 (15 pieces) and 5 (16) at the Reed Wolves' and at 4 at the Broken
+Lances' reads as a fort from the arrival and close up, on the bake's ground — measured under its corners, each side's middle run
+and its middle, 14.333-14.334 at the Reed Wolves' (the site's 14.334), 15.691-15.693 at the Broken Lances' (15.693) —; the
+gatehouse is the keep's own lattice gate, lower than the runs, and reads as a gate. The crossbowmen (`w772_post2.mjs`,
+`w772_post2_final.txt`, `w772_lvl_final.txt`; screenshots `w772_shots/p2fin_*`): each at 3.84 m on the walk, his figure
+from 3.84 to 5.50, his torso's top at 4.92 above the crenel's 4.80; seen from the bailey standing whole on the walk; from
+25 m before his wall only his hood shows in the crenel, and from aside the merlons hide him. (evidence pass, 2026-12-15,
+independent re-runs; main = base-14 `CqGKxfXGbW4bxiITtdfC6` on 3101, the change = `W8cjHcp_Uqla_k3mJ09Y3` on 3102, built
+after the last source edit; muted, d3d11, the virtual pointer lock, no page error on any run). `tsc` clean; `npm run
+test:unit` 131 files, 1391 passing; `next build` clean. Mutation controls, my own (`w772_ev_mut.py`, record
+`w772_ev_mut.txt`): 33 reverts, each alone, with the two test files run (27 of 27 before and after); 30 fail 1-10 tests;
+THREE fail nothing — (1) `step.ts` holding an enemy to the sites' walls at a destination (`stopAtKeepWalls(m, world)`
+put back to home only): a throwaway test, run and deleted, measured what it guards — a bandit outside the shut ring with
+the player in the bailey is held 0.5 m off the back wall (18.8 m from the middle) with it, and walks through the wall to
+the player (1.79 m from the middle) without it; no test of the wave's notices; (2) the crossbowman's own line-of-sight
+gate in `step.ts`: without it he takes his aim behind a wall, but `fireAtPlayer` keeps its own line-of-sight gate, so no
+blow lands (the test counts blows only); (3) `validate.ts`'s stronghold check (the test holds the square itself). `git
+diff --binary` and `git status` hashed the same before the reverts and after (00dca967… / d9dd7125…). Live, side by
+side: the Reed Wolves at 4 through the store, from the arrival (`w772_measure.mjs`): main `sites` [] and open grass; the
+change 16 pieces at (1605, 1025), y 14.334, turned π. The player's way (`w772_walk.mjs`, `w772_ev_walk_main.txt` /
+`_change.txt`; the band at 4 through the store, the travel by the signpost's map): two sentries before the gate and
+crossbowmen on `s1`, `s3`; W held into the shut gate and into `s1`: stopped at plan z 16.45 (the face at 16); at 3 W
+held through the gap from plan z 23.7 to 1.3; Save & Return, reload, Continue: the sites the same; main: no stronghold,
+no men. The crossbow: the implementer's "10 to 3.34 within two seconds" was NOT the crossbow alone — the band's director
+had made its two sentries up again during that stage, and its screenshot (`w772_ev_shots/chg_w_fort_crossbow.png`, the
+same run on this build) shows both melee bandits on the player. Alone (`w772_ev_xbow.mjs`, `w772_ev_xbow_change.txt`;
+the sentries taken away and their director held off through the hooks, health set to 10): 9 m before `s1` (10.2 m from
+him) 10 → 8.84, 7.82, 6.87 in 5 s — a 1.2 blow each time his crossbow comes round (its cooldown 1.8 s; between, his
+health comes back a little), `s1` at his attack, `s3` (19 m, out of range) not; 25 m out, and in the bailey 22 m from him
+— both beyond his 14 m range —: 10 held (within it he shoots into the bailey as well: the lead's skeptic, below); main: 10 held, no men. Sworn to Cedric (`w772_ev_save.mjs`; alliance, the band
+at 4 and no sites set through the store, the travel by `travelTo`): the change's two sentries came at him (attack at 1.8
+m, a crossbow sentry at 10.7 m), no Gilbert; main none. A 77.1 save (the same run): Save & Return, reload, Continue —
+`sites` still [] (not at load); the clock let run past midnight (a hook) — day 1, the stronghold raised (16 pieces, the
+gatehouse); main still []. How a destination's enemies move round it (`w772_ev_walkers.mjs`, `w772_ev_walkers_main.txt`
+/ `_change.txt`; the band's own men taken away and held off, a melee bandit set down): main, at the same ground with
+nothing there — straight to the player in every case (attack 1.8 m from him); the change — at 3, from 6 m behind the
+back wall to the player in the bailey: along the back wall and up the east side (to plan (25.3, -2.2)), loses him at 15
+s and wanders, never in the stone; at 4 (gate shut): pressed against the back wall's outer face (plan z -16.5) chasing
+for 20 s, never through; from the bailey with the player 24 m before the shut gate: never perceives him, wanders the
+bailey. The look (`w772_look.mjs` at 0-5 at the Reed Wolves', 1, 3, 5 at the Broken Lances'; `w772_post2.mjs` at 5;
+screenshots `w772_ev_shots/look03_*`, `look06_*`, `post_*`, all looked at): the camp at 1 and 2 stands on the grass and
+reads as a camp (three tents, the fire, crates and barrels; the rack `oc6094-1` reads more as a small white-and-blue
+booth than a weapons rack); at 0 nothing shows at 12 m (the cold ring is small and lay under the HUD's prompt); the
+stronghold at 3 (bastions, low walls), 4 and 5 (turrets, crenellated runs, the yellow lattice gatehouse lower than the
+runs) stands on the ground at both sites — the bake under its corners, each side's middle run and its middle 14.333-14.334 (site
+14.334) and 15.691-15.693 (15.693) — no floating, sinking or flicker seen, no sentry in a wall; it is seen from the
+arrival on both grounds. The crossbowmen stand whole on the walk seen from the bailey (`post_inside.png`); from 10 m
+before the wall only the top of a hood shows in the crenel (`chg_x_before_s1.png`), so the player is shot by a man he
+can barely see — the owner's open point below. Not measured: a ruined section live (G-16b's), the stronghold walked into
+from every side, the Broken Lances' walls walked into, a burnt-out band.
+
+(fix stage, 2026-12-15, after the review; the change rebuilt after its last source edit as `Rv4PHqTLI6V8j6rr-deej` on
+3102, main base-14 `CqGKxfXGbW4bxiITtdfC6` on 3101; every number in this paragraph is from `Rv4PHqTLI6V8j6rr-deej`
+unless it says main, and every number above it from the builds named there.) Two defects, both real. (1) The gate's
+sentries were counted by number: every bandit of the band's world not on a post counted, wherever he stood, and an
+enemy at a template stays in the store when the player leaves (`enemyStore.ts` drops only the dungeon's, the arena's and
+the challenges'). So the camp's two, left alive at 2, were walled in the bailey when the band grew to 4 while he was
+away, still counted as the two, and no sentry ever came before the gate. The evidence pass's own look record shows it
+live on `W8cjHcp_Uqla_k3mJ09Y3`, the band raised in one visit (`w772_ev_look_t03.txt`): at 3, 4 and 5 the only men
+on the ground are the camp's two, in the bailey. The fix (`hideoutGuardDirector`): a spot is kept by the man whose home
+it is (within 1 m), as Cedric's guards are counted by theirs. The camp's men stay in the bailey; they are the band's.
+Live, the player's way (`w772_fix_sentries.mjs`, records `w772_fix_sentries_change.txt` / `_main.txt`, screenshot
+`w772_fix_shots/chg_gate.png`; set through the store: noon, invulnerability, the band at 2 and later at 4 with its
+dawn, nothing else): to The River Landing by the signpost's map (E, the pin, Travel), the camp's two came, home by E at
+the prompt "Return Home" with both alive, the band raised at home, back by the map; on the director's own clock, two men
+before the gate and crossbowmen on `s1` and `s3` came 17 s after he arrived, beside the camp's two still in the
+bailey (6 men). He walked (W, the arrow keys) to 12 m before the gate and the two came at him there. Main: no band's
+men and no stronghold. The look run again (`w772_fix_look_t03.txt`, `_t06.txt`): at the Reed Wolves' 4 men on the ground
+at 3, 4 and 5 (the camp's two and two before the gate); at the Broken Lances', raised from 1, 3. (2) `step.ts`'s
+`stopAtKeepWalls(m, world)` (an enemy held to a stronghold's walls at a destination) had no test that failed without it.
+Now a `stepEnemy`-driven test does it: a bandit outside the shut ring at 4, chasing the player in the bailey, is held
+outside the back wall. Each new test was run with its fix in place and then without it (`w772_fix_mut.py`, record
+`w772_fix_mut.txt`): it passed with the fix and failed without it, and the source was restored byte for byte. `tsc`
+clean; the suite 131 files, 1393 passing (`w772_fix_unit.txt`); the two wave files 29. The wave's probes again on
+`Rv4PHqTLI6V8j6rr-deej` (`w772_fix_*_change.txt`, `w772_fix_rerun.log`; set as in each probe's earlier run):
+- the jail at Challenge V stops him at -107.65 front, -104.35 back, -12.45 side; a Jail Cell at -108.25 / -103.75 /
+  -12.05; a Jail Tower at -108.25 / -103.75 / -12.85.
+- Challenge VI's jail stops him at 1.65 / -1.65 / 2.45. A shut Castle Gate stops him at 1.23 and a Portcullis at 0.76;
+  both open, he walks through. A wall put down round him puts him out to 0.51.
+- The pushed cart: stopped at 1.35, pushed 10.96 m with E and W, and stopped at it again.
+- The claim wall: 0.51 from the south and -1.25 from the north, its ghost walked through, and a bandit goes round its
+  east end.
+- (not in the stage's report, added by the lead's skeptic) The build view's wall (`w772_walk.mjs`, record
+  `w772_fix_walk_change.txt`): its ghost walked through; finished, he was walked through it — on his way back to its
+  front from beyond it, on a slant from its north side: the seam between its voxel boxes (fixed below).
+- The stronghold: W held into the shut gate and `s1` stops him at plan z 16.45. At 3 he walks through the gap from 23.74
+  to 1.18.
+- The walkers: 0 samples in the stone; at 4 a bandit is held at plan z -16.5.
+- The crossbow alone: 10 → 8.84, 7.82, 6.87 in 5 s; 25 m out and in the bailey, 10 held. The walk probe's own crossbow
+  stage again has the sentries made up during it (8.85 → 3.4), as the evidence pass found.
+- Sworn to Cedric: two sentries attack him and there is no Gilbert. A 77.1-style save gains its stronghold at the next
+  dawn, not at load. The keep's tile is locked with the word. The bake under both sites: 14.333-14.334 and
+  15.691-15.693.
+- No page error on any run.
+
+(the lead's own check, 2026-12-16; main base-14 `CqGKxfXGbW4bxiITtdfC6` on 3101, the change the fix stage's
+`Rv4PHqTLI6V8j6rr-deej` on 3102; muted, d3d11, the virtual pointer lock, no page error on any run.) `tsc` clean; the
+suite 131 files, 1393 passing; the import graph the same as main's (one cycle, 11 modules); the diff read whole. Every
+enemy at a scoped destination now works his way across that destination's grid (`findPathIn`), so the other fights
+there were measured on both builds (`w772_own_routes.mjs`, records `w772_own_routes_main.txt` / `_change.txt` and
+`w772_own_settle_main.txt` / `_change.txt`; set through the store: invulnerability, the clock, Knight's Arms, the
+challenges passed, the travel, the claims, the settlement founded as `w771_ev_live.mjs` founds it with both bands at 4,
+the player's place; the Trial started by its own buttons): Cedric's guards at The Rival Castle, the player 11 m off
+their camp — at him within 3 s on main and 4 s on the change, and at their attack for all 30 s (1.78 / 1.79 m). Defend
+the Plot at Challenge III, and a settlement's raid at The Old Ruins with the player at its flag: on both builds the
+raiders came up 75-135 m off and wandered there, the plot never touched (100 of 100 after 60 s; 120 of 120 after 75 s)
+— a fault of `main`'s, logged below, not this wave's. Changed: the camp's weapons rack (`oc6094-1`, the catalog's
+Weapons Rack) drew as a small white tower with a blue spire among the tents (`w772_fix_shots/look03_s2_d12.png`); it
+is the Armory Stand (`oc6032b4`) now, its shields and weapons on a dark stand. Put right in the docs from the review's
+low items: the crossbow's figure (this entry and FEATURE_PLAN.md), the player's own ram and cannon (above), a save
+holding a foundation at a destination (that entry), and two items logged below (a stacked piece on a destination's
+grid; the build view at a band's ground).
+
+(the lead's skeptic, 2026-12-16 — two read-only lenses, the code and the docs — and its fixes, 2026-12-18, each with
+a test that fails without it; measured live on the final build below.) Code: (1) at a destination the player's bolts
+and arrows passed through every enemy, his health bar was drawn inside the ground and the aim readout never named him —
+his hit volumes were taken to stand at 0, 13-16 m under his figure (`projectiles.ts`, `HealthBillboard.tsx`,
+`targeting.ts`); now they stand where his frame stands him (`hitbox.ts`'s `standingY`, kept by `frame.ts`'s `stand`),
+which also puts them right on home's raised ground, on the ladder's rungs, on the walk and in the saddle, and a lodged
+shaft where it struck (`Bolts.tsx`); (2) a crossbowman was struck from the foot of his wall through the stone and
+knocked off his post into the air (above); (3) a man felled after a quiet spell stood again at the next tick, the
+cooldown having run on below 0 while all were up (above); (4) a band's men never left when it weakened, and the camp's
+two stood walled in the bailey (above); (5) placed pieces of several boxes (a Castle Wall's voxel boxes,
+`public/assets/collision.json`, which the unit tests never load) were walked through on a slant at the seam of two, at
+home and at a destination: `outOfPlaced` stopped at the first box it met (the entry above). The fix stage's own walk
+record had gone through the build view's wall that way, unseen (its fix-stage bullet above). A sweep by the fixes'
+check of all 61 multi-box pieces — every 0.2 m along every face, square and on four slants, at home, riding and at a
+destination — found no walk stopped before that goes through now, and the walks whose centre was ever inside stone
+fell from 3753 to 684 at home (every one left at an open gate or door); (6) Princess Storm's lines at her dome were
+silenced by any band man in her world, 110 m off: a fight is now an enemy chasing or attacking, or within 40 m. And one
+that check found, fixed by the lead: (7) a ranged enemy at a destination looked and shot from 0, under every piece
+placed there, so a crossbow sentry shot the player through the walls he had built (4 blows in 8 s; at home the same
+walls stop him) — now from his eye where he stands (`enemyAi/targeting.ts`'s sight, `step.ts`'s shot). Tests: 8 new
+(`strongholds.test.ts`; `playerPhysics/collide.test.ts`, the real boxes copied in; `barks.test.ts`), 3 existing ones
+changed to the new rules (a sentry's last step, a crossbowman spawned on his post, the fix stage's sentries test).
+Take-outs: each fix's test fails without it; of (7)'s two lines the sight is caught alone, the shot only together with
+it, being reached only once his sight is clear (`w772_own_takeout_los.txt`). The goldens unchanged, and the file as it
+stands run on main's code: 6 of 6 (`w772_own_golden_on_base.txt`). `tsc` clean; the suite 131 files, 1401 passing; the
+import graph the same as main's. Docs: what the lenses showed overclaimed is put right (two runs told as one in the
+message, what was set through the store, 'every run' for each side's middle run, the bailey beyond his range, 106 m,
+the 1.8 s cooldown).
+
+(final build, 2026-12-18: the change `TTEb5LCjOgLXgCIy3_ijG` on 3102, built after the last source edit, beside main's
+base-14 `CqGKxfXGbW4bxiITtdfC6` on 3101; `scripts/cln-tools/w772_final_runs.sh` and `w772_own_ranged.mjs`, records
+`w772_final_*.txt`, screenshots `w772_final_shots/`, 20 runs, each exit 0 with no page error; muted, d3d11, the virtual
+pointer lock; what each run set through the store or a hook is said in its log.)
+- The build view's wall (`w772_walk.mjs`: to The River Landing by the signpost map's Travel, claimed by its banner, laid
+  with B and the held click, its work finished through the store): its ghost walked through; finished, he is stopped
+  from the north (-1.03) and from the south (0.51), straight and on a slant. Main: through it all four ways.
+- The claimed plot's wall set through the store (`w772_measure.mjs`, travelTo and claimWorld): 0.51 / -1.25, its ghost
+  walked through; a bandit set down behind it goes round its east end (5.3 m out). Main: through it to the player.
+- Richard's jail at Challenge V, a Jail Cell and a Jail Tower in its place: -107.65 / -104.35 / -12.45 (-108.25 /
+  -103.75 / -12.05 and -12.85). Challenge II's wall, IV's cannon and trebuchet, VI's jail, a shut gate (1.23) and
+  portcullis (0.76) and a standing cart (1.35) stop him; open, the gate and the portcullis let him by. The cart pushed
+  with E 12.85 m, and walked into where it was set down, stops him again (`w772_ev_cart.mjs`). Main: through every one.
+- The Reed Wolves at 4: two sentries before the gate, crossbowmen on `s1` and `s3`; the gate and `s1` stop him at plan
+  z 16.45; at 3 he walks in through the gap; Save & Return, reload, Continue: the sites the same.
+- The crossbow alone (`w772_ev_xbow.mjs`): 10 → 8.84, 7.82, 6.87 in 5 s at 10.2 m; at 25 m, and in the bailey 22 m from
+  him, 10 held. The walk probe's own crossbow stage is the crossbowman's alone now (the sentries taken away are not made
+  up inside their cooldown): 8.85 → 3.89 in 9 s.
+- The walkers (`w772_ev_walkers.mjs`): no sample in the stone, never across the back run; nearest 11.75, 10.56, 30.30 m.
+- Sworn to Cedric (`w772_ev_save.mjs`): the two sentries at him (1.8 m; a crossbow sentry at 8.7 m), no Gilbert; a
+  77.1-style save gains its stronghold at its next dawn (day 1), not at load.
+- As he comes (`w772_fix_sentries.mjs`, by the signpost map both ways): the camp's two at 2; home by E; the band set to
+  4 at home; back, and within a second the gate's two and the crossbowmen on `s1` and `s3`: 4 men, the camp's two gone.
+- His crossbow at a sentry (`w772_own_ranged.mjs`; Q, the arrow keys, the left button; the sentry's health set to 30 so a
+  bolt does not fell him): the readout names him, its plate at 16.13 (his feet at 14.334); the first bolt lodges in him,
+  30 → 12.5 ("Head shot! ×2", and the battlement bonus logged below), the second fells him. Main, a bandit set down at
+  the same spot: four bolts from 1.8-3.7 m, none lands, no readout, 30 held.
+- Cedric's guards (`w772_own_routes.mjs`): at the player within 3 s, 1.80 m (main 1.77), at their attack the 30 s through.
+- The look (`w772_look.mjs`, `w772_post2.mjs`; looked at): the camp's armory stand reads as one, a dark stand hung with
+  red shields and weapons (`look03_s2_d12.png`, `rng_change_hit1.png`); the ground under the corners, each side's middle
+  run and the middle 14.333-14.334 and 15.691-15.693; the crossbowmen at 18.174 and 19.533. (That probe raises the band
+  within one visit, so the camp's men from 1 and 2 stay in the bailey there: no arrival.)
+
+*Open, for the owner*: the crossbowmen stand at the walk's real height, so from the ground outside a man shows no more
+than his head in a crenel, and from aside not at all — and his shot is the ranged bandits' hitscan, with no bolt to
+see —; they shoot into their own bailey too, at a player within their 14 m; the sentries' crossbows are the spawn's
+own chance, as any bandit's; the player's own ram and cannon already batter the band's walls and burst its gate (above),
+ahead of G-16b's assault — within OD-18 (A), "fully breakable", though no fight comes of it yet; a band's men stand as
+its strength calls for when he comes, but its strength falling while he is there takes nobody away until he comes
+again; and a found band's dot stays card-only.
+
+## Seen, not fixed: the crenellated wall's walk is drawn 0.24 m above its `walkway` — logged 2026-12-15 (wave 77.2; measured)
+
+Rays straight down through a Crenellated Wall (`mc007`, drawn at its part's 5.28 m) at a band's stronghold
+(`w772_lvl.mjs`, record `w772_lvl_final.txt`, build `UNB7ljHOCJgQkurqjN2UX`) meet its walk at 3.84 m across the run's
+inner 1.8 m; `KEEP_PARTS`' `wall_crenel.walkway` is 3.6. The home keep reads that number for its defenders' post
+(`Defenders.tsx`), the player's floor on the walk (`keepWalkwayAt`) and the top of its solid (`keepSolids`), so on the
+home keep's crenellated runs a defender and the player stand 0.24 m sunk in the stone. The band's crossbowmen stand on
+the measured walk (`CRENEL_WALK_Y`, `data/stronghold.ts`). Not measured: the turret's and the bastion's walks. To do, if
+wanted: the measured heights in `KEEP_PARTS` (the goldens of the home keep's solids would change with them).
+
+## Seen, not fixed: a stacked piece at a destination is on the walkers' grid as if it stood on the ground — logged 2026-12-16 (wave 77.2's review; by the code)
+
+At a destination the walkers' grid now measures a placed piece's height band from the piece's own base (`nav/grid.ts`'s
+`stamp`, wave 77.2: the ground there lies 13-16 m up the bake, and measured from 0 no piece there was ever on the grid).
+A piece stacked on others (`evalPlacement` stacks at a destination too) has for its base the top of what it rests on,
+not the ground, so an overhang — a walk or a floor laid across two walls on a claimed plot — blocks the cells under it,
+where at home the same piece passes over the walkers' heads. Enemies there go round a way they could walk under; none
+walks through anything. To do, if wanted: a claimed plot's own ground (`claimedWorlds[region].groundY`, the level
+`evalPlacement` lays its pieces from), or the grid's heights.
+
+## Seen, not fixed: the build view at a band's ground sets pieces down inside its stronghold's walls — logged 2026-12-16 (wave 77.2's review; by the code)
+
+With a destination claimed where a band's stronghold stands, `evalPlacement`'s overlap test reads only `st.buildings`,
+not a socket site's pieces at a destination, so a placed piece can stand inside the band's walls: it clips into them to
+the eye and gives no way over them (the floor at a destination is the bake's). To do, if wanted: that destination's
+`drawnSolids` in the overlap test.
+
+## Seen, not fixed: the raiders of Defend the Plot and of a settlement's raid never come to the plot — logged 2026-12-16 (wave 77.2's own check; measured)
+
+`tickWaveDefense` (`game/waveDefense.ts`), which serves both, spawns each raider on a ring 0.85 × the ground's radius
+about the destination's origin (`ringPoint(dest.origin.x, dest.origin.z, dest.radius * 0.85)`: 157 m at Challenge
+III, 97 m at The Old Ruins), not about the claimed flag, as a plain enemy — not a raider walking in, and with no mark — so he wanders where
+he came up, seeing the player only as any enemy does, and the plot drains only if one strays within reach of it.
+Measured on `main` (base-14, build `CqGKxfXGbW4bxiITtdfC6`, port 3101; `scripts/cln-tools/w772_own_routes.mjs`,
+records `w772_own_routes_main.txt` and `w772_own_settle_main.txt`; set through the store: invulnerability, the clock,
+the challenges passed, the travel, the claim, the settlement's founding, both bands at 4, the player at the flag; the
+Trial started by its buttons): Defend the Plot at Challenge III — four raiders up within 13 s, all wandering 95-109 m
+off, the plot 100 of 100 after 60 s; a settlement's raid at The Old Ruins at 21:36 — five raiders up within 22 s,
+wandering 76-88 m off, the plot 120 of 120 after 75 s, none at his attack. The change (77.2's `Rv4PHqTLI6V8j6rr-deej`)
+the same. So a Trial of Defend the Plot is won by waiting out its 90 s, and a settlement's raid is outlasted rather than
+fought — and, since wave 77.1, outlasting a band's raid there counts as beating it off (`hideoutBeaten`): the band is a
+strength weaker for a raid the player never fought. The 77.1 evidence's settlement raid was fought only because its
+probe walked the player out to the raiders. To do: spawn them about the flag (a ring within an enemy's sight of the
+claim, on walkable ground), or give them the flag for their mark so they walk in as the home raiders do — and count a
+settlement raid beaten off only when its raiders are.
+
+## Seen, not fixed: a blade at the foot of a wall reaches a man up on its walk — logged 2026-12-18 (wave 77.2's fixes; by the code)
+
+The player's blade no longer reaches a band's posted crossbowman from more than 2 m below him (wave 77.2), but the
+others' melee is still height-blind (`ai/actions/meleeEngage.ts`: horizontal reach only): Tam, who follows the player
+across travel, can strike a crossbowman through the stone from the foot of his wall (he is held to his post now, so no
+longer knocked off it into the air); and at home the player's blade still reaches a raider up on the keep's walk from
+the courtyard below (the ladder raiders, which have no post). To do, if wanted: the same height gate for every blade,
+the ladder raiders' included.
+
+## Seen, not fixed: a bolt that misses at a destination flies on through its ground — logged 2026-12-18 (wave 77.2's fixes; by the code)
+
+`stepBolt` (`combat/projectiles.ts`) ends a bolt at y 0.05 or after 3 s. At a destination the ground lies 13-16 m up
+the bake, so a bolt or an arrow that misses there goes on into the ground and under it, unseen, for the rest of its
+3 s, and never lodges in the ground. And a caster's spell bolt (`fireSpellBolt`) sets out at `GROUND_LOS_Y` whatever
+height the caster stands at. To do: the ground under the bolt as its floor at a destination; the caster's `standingY`
+(`hitbox.ts`) for his bolt.
+
+## Seen, not fixed: away from home the player always stands "on a battlement" — logged 2026-12-18 (wave 77.2's final run; seen live)
+
+`onBattlement()` (`combat/state.ts`) and the HUD's line under the player's health (`Vitals.tsx`) take the player to be
+on a wall or tower top whenever his feet stand more than `EYE_HEIGHT + 0.15` (1.75 m) above 0. At every destination the
+ground lies 13-16 m up the bake, so there he is always "on a battlement": every bolt and arrow he looses does 1.25 times
+its damage, and with a ranged weapon readied the HUD says "Battlement — bonus damage" on open grass (seen on the final
+build at the Reed Wolves' camp, `w772_final_shots/rng_change_hit1.png`; main's code, unchanged by this wave). At home the
+same holds on raised ground above 1.75 m. To do: measure from the ground under him — the frame already has it
+(`playerPhysics/floor.ts`'s `floorUnder`: the bake at a destination, `_terrainOut` at home), so publish it on
+`playerState` and take `onBattlement` (and the HUD) as his feet above it.

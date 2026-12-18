@@ -16,18 +16,24 @@ import {
   KEEP_PART_BY_ID, KEEP_SIZE, KEEP_SOCKETS, SOCKET_BY_ID, WALK_CORNER_HALF, WALK_DEEP_HALF, WALK_RUN_HALF,
   type KeepSocket, type KeepState, type SocketKind,
 } from '../data/keep';
+import { STRONGHOLD_SIZE, STRONGHOLD_SOCKETS, STRONGHOLD_SOCKET_BY_ID } from '../data/stronghold';
 
 /** a site's ground plan: its named sockets, and the size of the square plate they stand on */
 interface SiteLayout {
   sockets: KeepSocket[];
   byId: Record<string, KeepSocket>;
   size: number;
+  /** G-15b · it stands on the ground as it is, with no plate laid and no course marking out a socket left bare (an
+   *  outlaw band's stronghold: nobody's to build on but the band's) */
+  bare?: boolean;
 }
 
-/** every layout a site can be laid out to. The Grand Keep's is the keep's own socket ring. */
-export const SITE_LAYOUTS = {
+/** every layout a site can be laid out to. The Grand Keep's is the keep's own socket ring; G-15b · an outlaw band's
+ *  stronghold's, data/stronghold.ts's. */
+export const SITE_LAYOUTS: Record<'grandKeep' | 'stronghold', SiteLayout> = {
   grandKeep: { sockets: KEEP_SOCKETS, byId: SOCKET_BY_ID, size: KEEP_SIZE },
-} satisfies Record<string, SiteLayout>;
+  stronghold: { sockets: STRONGHOLD_SOCKETS, byId: STRONGHOLD_SOCKET_BY_ID, size: STRONGHOLD_SIZE, bare: true },
+};
 
 export type SiteLayoutId = keyof typeof SITE_LAYOUTS;
 

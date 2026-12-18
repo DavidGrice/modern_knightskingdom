@@ -11,7 +11,8 @@ import { collisionBoxesFor } from './buildables/collision';
 export { LAND_TIERS, MAX_LAND_TIER, landHalf, landSouthHalf } from './landTiers';
 export { GRID, BUILD_REGION, MAX_STACK_HEIGHT, CLAIM_RADIUS, activeBuildRegion } from './buildables/region';
 export {
-  BUILDABLES, BUILDABLE_BY_ID, BUILD_CATEGORIES, buildableHere, isJail, labAssetId, buildableForLabAsset, maxHpFor,
+  BUILDABLES, BUILDABLE_BY_ID, BUILD_CATEGORIES, KEEP_HOME_ONLY, buildableHere, isJail, keepAway, labAssetId,
+  buildableForLabAsset, maxHpFor,
 } from './buildables/catalog';
 export { costBill } from './buildables/costBill';
 export { sizeFor, heightOf, buildingsInRect, solidOffsetRotated, knownSolidOffsetRotated, collisionBoxesFor } from './buildables/collision';

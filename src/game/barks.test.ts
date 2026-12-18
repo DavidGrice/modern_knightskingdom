@@ -13,7 +13,9 @@ import {
   BARKS, BARK_LINES, CAMP_HAIL, SPEAKER_GAP, bark, barked, builtUnderRaid, nearCamp, newRaid, raidWatch, resetBarks, wasBarked,
   type BarkEvent,
 } from './barks';
-import { BUMP, IDLE_FOR, NEAR, courtBarks, resetCourtBarks } from './courtBarks';
+import { BUMP, FIGHT_NEAR, IDLE_FOR, NEAR, courtBarks, resetCourtBarks } from './courtBarks';
+import { HIDEOUT_AT } from './data/hideouts';
+import { sentrySpots } from './strongholds';
 import { CAMPAIGN, CAMPAIGN_BEATS } from './data/campaign';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { resolveDuel } from './combat/duel';
@@ -337,6 +339,31 @@ describe('the court', () => {
     courtBarks(st, R.x, R.z + 3, 0.016, 20);
     courtBarks(st, R.x, R.z + 0.5, 0.016, 20.1); // the fight over: a walk into him is protested
     expect(voiced()).toEqual(['collision_richard']);
+  });
+
+  it('G-15b · an outlaw band\'s sentry far off about his own business is no fight: Storm mutters at her dome; one within FIGHT_NEAR, or one on the player, is', () => {
+    const S = NPC_BY_ID.storm;
+    const sst = { destination: 'template-06', completedQuests: ['squires_errand'] }; // her reveal
+    // where the Broken Lances' first sentry stands, by their fire at The Sister Keep (directors/campGuards.ts)
+    const spot = sentrySpots(HIDEOUT_AT['template-06'], null)[0];
+    expect(Math.hypot(spot.x - S.x, spot.z - S.z)).toBeGreaterThan(100);
+    /** the player standing still 2 m from her for IDLE_FOR and 2 s more, the sentry as `mob`: her mutters */
+    const idle = (mob: { state: string; x: number; z: number }) => {
+      resetBarks();
+      resetCourtBarks();
+      vi.mocked(audio.playVoice).mockClear();
+      useEnemyStore.setState({ enemies: [{ kind: 'bandit', world: 'template-06', mob }] } as never);
+      try {
+        let t = 1000;
+        for (let i = 0; i < (IDLE_FOR + 2) / 0.05; i++) { courtBarks(sst, S.x, S.z + 2, 0.05, t); t += 0.05; }
+      } finally {
+        useEnemyStore.setState({ enemies: [] } as never);
+      }
+      return voiced().filter((v) => v === 'random_storm').length;
+    };
+    expect(idle({ state: 'wander', x: spot.x, z: spot.z })).toBe(1);
+    expect(idle({ state: 'wander', x: S.x + FIGHT_NEAR - 2, z: S.z + 2 })).toBe(0);
+    expect(idle({ state: 'chase', x: spot.x, z: spot.z })).toBe(0);
   });
 
   it('standing his ground through a fight is not standing idle: no mutter as it ends, one only after IDLE_FOR more', () => {

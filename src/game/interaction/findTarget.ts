@@ -596,8 +596,9 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
   // J51 · the castle foundation. Each socket is its own place to stand:
   // an empty one offers what can be raised there, a staked-out one takes
   // hammer work like any other construction site. Wave 67 (G-36): the home
-  // keep is one socket site, the only one drawn (SiteAssembly) yet — G-15b's
-  // strongholds join this loop once they are drawn at their destinations.
+  // keep is one socket site; G-15b's strongholds are drawn at their
+  // destinations too, and are left out of this loop on purpose: they are a
+  // band's, never the player's to raise, work, repair or open.
   const keepSite = siteById(st, KEEP_SITE_ID);
   if (keepSite) {
     for (const sock of siteSockets(keepSite)) {

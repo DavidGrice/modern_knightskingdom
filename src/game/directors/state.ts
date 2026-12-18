@@ -12,6 +12,12 @@ import type { Counter, Flag } from './types';
 
 export const directorTick: Counter = { current: 0 };
 export const campGuardTimer: Counter = { current: 6 };
+/** G-15b · an outlaw band's men at its hideout (campGuards.ts's hideoutGuardDirector): out at a session's start and as
+ *  the player comes there, then made up on its cooldown counted from a loss */
+export const hideoutGuardTimer: Counter = { current: 0 };
+/** G-15b · the band's destination the player was at on the director's last tick — none once he is elsewhere, so that
+ *  his next tick at one is his arrival there */
+export const hideoutGuardAt: { current: string | null } = { current: null };
 export const skelTimer: Counter = { current: 6 };
 export const raidCooldown: Counter = { current: 0 };
 export const raidActive: Flag = { current: false };
@@ -36,6 +42,8 @@ export const raidForce: Flag = { current: false };
 export function resetDirectors(): void {
   directorTick.current = 0;
   campGuardTimer.current = 6;
+  hideoutGuardTimer.current = 0;
+  hideoutGuardAt.current = null;
   skelTimer.current = 6;
   raidCooldown.current = 0;
   raidActive.current = false;
@@ -54,4 +62,4 @@ registerMajorEvent('raid', () => raidActive.current || raidPlan.incoming > 0);
 
 // test hook (window.__kkdirectors): the directors' own timers and the raid's flags — the cells themselves, so a probe
 // reads (and can set) what the next tick will see
-exposeDebug('__kkdirectors', { skelTimer, raidCooldown, raidActive, campGuardTimer, raidLost, raidPlan, raidForce });
+exposeDebug('__kkdirectors', { skelTimer, raidCooldown, raidActive, campGuardTimer, hideoutGuardTimer, hideoutGuardAt, raidLost, raidPlan, raidForce });

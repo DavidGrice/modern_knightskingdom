@@ -18,6 +18,8 @@ import { CEDRIC_WAR_QUESTS, GUILD_ARC_REP, GUILD_QUESTS, INTERIOR_RESIDENTS, NPC
 import { EXISTING_QUEST_ALLEGIANCE, EXTRA_SIDE_QUESTS } from './allegianceQuests';
 import { SETTLEMENTS } from './settlements';
 import { HIDEOUTS, SITE_HALF, hideoutSpot } from './hideouts';
+import { strongholdSite } from '../strongholds';
+import { siteSocketWorld, siteSockets } from '../sites/sites';
 import { getLocalWalkableRects } from './templateWalkableFootprint';
 import { CEDRIC_WORLD } from './world';
 import { TEMPLATE_ARRIVAL_SPAWN, WORLD_DESTINATIONS, WORLD_DESTINATION_BY_ID } from './worlds';
@@ -219,6 +221,15 @@ export function validateGameData(): string[] {
       ...(hall ? [{ what: `the hall of ${hall.name}`, x: hall.hallX, z: hall.hallZ }] : []),
     ];
     for (const o of others) if (Math.hypot(o.x - at.x, o.z - at.z) < 2 * SITE_HALF) out.push(`${where}: lies on top of ${o.what}`);
+    // G-15b · its stronghold, raised to the full and turned as it is (game/strongholds.ts), on that walkable square: the
+    // ground of every piece inside it
+    const fort = strongholdSite(site, 5);
+    for (const sock of siteSockets(fort)) {
+      const p = siteSocketWorld(fort, sock.id)!;
+      if (Math.abs(p.x - at.x) + p.hx > SITE_HALF + 1e-9 || Math.abs(p.z - at.z) + p.hz > SITE_HALF + 1e-9) {
+        out.push(`${where}: its stronghold's ${sock.name.toLowerCase()} stands off its ground`);
+      }
+    }
   }
 
   // ---- the caravan roads (data/caravan.ts) ----
