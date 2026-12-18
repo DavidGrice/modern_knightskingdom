@@ -8,6 +8,7 @@ import { HIDEOUT_AT } from '@/game/data/hideouts';
 import { hideoutOf } from '@/game/hideouts';
 import { siteById } from '@/game/sites/sites';
 import { crossbowmenPosts, sentriesAt, sentrySpots } from '@/game/strongholds';
+import { assaultOf } from '@/game/assault';
 import type { Counter, Spawn } from './types';
 
 export function campGuardDirector(st: GameState, list: EnemyData[], spawn: Spawn, campGuardTimer: Counter): void {
@@ -56,6 +57,8 @@ export function hideoutGuardDirector(
   }
   const arrived = guardAt.current !== site.destination;
   guardAt.current = site.destination;
+  // G-16a · while the player storms the camp its men are what he must cut down: none made up, nor taken away
+  if (assaultOf(site.destination)) return;
   const strength = hideoutOf(st.hideouts, site.destination)?.strength ?? 0;
   const stronghold = siteById(st, site.id);
   const spots = sentrySpots(site, stronghold).slice(0, sentriesAt(strength));

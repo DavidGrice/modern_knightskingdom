@@ -15203,3 +15203,161 @@ build at the Reed Wolves' camp, `w772_final_shots/rng_change_hit1.png`; main's c
 same holds on raised ground above 1.75 m. To do: measure from the ground under him — the frame already has it
 (`playerPhysics/floor.ts`'s `floorUnder`: the bake at a destination, `_terrainOut` at home), so publish it on
 `playerState` and take `onBattlement` (and the HUD) as his feet above it.
+
+## Bugfix: a found band's camp could not be stormed — its sentries made up for ever, its tents never burnt, its raids never ended — FOUND 2026-10-31 (FEATURE_PLAN.md's G-16a: the idea "Bandit Country: raids come from somewhere"; OD-18, OD-20, OD-02, OD-04, OD-06), FIXED 2026-12-18
+
+**The fault.** Wave 77.2 put the bands' camps and strongholds on their ground, and nothing the player did there could
+end one. A band at 1 or 2 kept a camp — its fire, three tents, an armory stand, its stores — with a sentry a strength;
+cut down, each was made up 20-30 s later (`directors/campGuards.ts`), and nothing else came of it. The only way a band
+lost strength was its raid beaten off (`hideoutBeaten`); `burntOut` / the slice's `burnHideout` ("G-16a's") were written
+and called by nothing, so no band was ever burnt out, the plunder ledger thieves had filled (`plunder`, G-06's, "that
+G-16a pays a share back") was never paid back, and every major event the arbiter knew was the homestead's defence — no
+attacker's fight existed: `waveDefense.ts` holds a plot. Measured on `main` (base-14, build `c7_-RKfKFSxLT8Hfj2T8Y`, port
+3101; `w781_storm.mjs`, record `w781_storm_main.txt`, screenshots `out/w781/main_*.png`): the Reed Wolves set to 2 through
+the store and a ledger of 12 stone and 6 wood logs; to The River Landing by the signpost's map, on foot to the camp
+(W, the arrow keys) — its two sentries come at him, no assault, no banner; at the camp the band at 2, the pressure 1.30,
+the ledger untouched.
+
+**The fix.** *The runner* (`game/assault.ts`): the attacker's side of a fight, reusable (G-24b's retakes and G-33a's
+courtyard): an origin and a radius at one destination, phases run in order a tick at a time, a win after the last and a
+loss tested first — the player gone from the destination (a knock-out carries him home) or past the radius
+(`'gone' | 'fled'`). One at a time, registered with G-04's arbiter as `'assault'`, and not saved (a session's reset ends
+it). Its phase helpers: `clearPhase` (men to cut down) and `wavesPhase` (waves of `sizes[i]` men walked in by the
+caller's `send`, a man every `intervalS` on waveDefense's spawn timer — now `waveDefense.ts`'s `spawnDue`, which
+`tickWaveDefense` calls unchanged, its goldens and tests passing — the next wave `gapS` after the last of one is down).
+*The band's* (`game/hideoutAssault.ts`, ticked by `components/combat/HideoutAssaultRunner.tsx` beside the settlement
+raid's runner): a band at 1 or 2 is stormed — at 0 there is nothing, from 3 its stronghold is G-16b's, and one beaten
+back below 3 with its walls left is stormed while their gate is open or breached, not while the gatehouse is shut —, with
+no menu, as the player comes within 25 m of its fire or, within 60 m, strikes one of its men; "Storm the Reed Wolves'
+camp!" and a banner on RaidBanner's layer (`components/hud/AssaultBanner.tsx`). Not while another major event is on, a
+home raid included; and the home raid, the settlement raid, the dragons and Cedric's siege wait on it (the arbiter's
+rule, both ways). *Sentries*: the band's men standing as it begins must fall — or run: a man who loses heart is out of
+the fight (a live run chased one past 60 m and lost the camp) —, and the director makes none up, nor takes any away,
+while it runs. *Waves*: the counter-attack, at 1 a wave of two, at 2 two waves of three (`wavesFor`; a wave of three a
+strength above, for G-16b to tune), plain bandits (a share of them crossbowmen, as any bandit's spawn), each walked in
+on a ring 14-18 m about the fire, a point each — on the band's 40 m square, which `data/validate.ts` holds to the
+walkable rects, and walkable on the destination's grid where it covers it (`campGround`) — and coming on at him wherever
+he stands (`alertT`); never waveDefense's ring about the destination's origin. *Torch*: the camp has no stockade (77.2's
+camp is props), so its five parts are what burns (`CAMP_PARTS`, `data/hideouts.ts`): the three tents, the crates and the
+barrels, each set alight by E held 1.2 s at it ("Set the tent alight", the hold a construction site uses) — the torch's
+prompt only in its phase —, burning 8 s with the game's fire about it and a dragon's blaze (DragonSiegeController's
+light and fireball, glowing) and left charred (`HideoutCamp.tsx`: a tent's blackened poles and ridge over scorched
+ground, the stores a heap of ash). *The win*, every part charred: `burnHideout(destination, 5)` — strength 0, nothing
+grows until day + 5 (and then the band's two or three days), no pressure from it, no raid its —, a bounty of 40 gold and
+40 combat experience a strength, and the ledger's share paid once (`payPlunderShare`, `storySlice.ts`: half of each good
+rounded up into the stores, the ledger then emptied — no theft is paid back twice); the camp drawn burnt out while its
+days of quiet run (charred, the cold ring, no stand, no men), and the travel map's card says "burnt out — quiet for N
+days" (`quietFor`, `strengthWords`). *The loss*: the band keeps its strength, the counter-attack's men go, what was
+burnt stands again (nothing of an assault is kept) and its men felled are made up by the director — at once as he next
+comes, on its cooldown if he stays. A load mid-assault finds the camp as it was.
+
+**Verified.** Goldens first (`assault.golden.test.ts`, 6, run and passing on the unchanged base before any change: the
+director's men at a camp by strength and on an arrival, `hideoutBeaten` and the bands' growth, Defend the Plot's and the
+settlement raid's spawn and drain, a home raid's start), none changed. 16 new tests (`hideoutAssault.test.ts`): the
+runner's phases in order and its loss first, the waves' timer and gap, the start (reach, a struck man, not beyond the
+radius, not at 0 or from 3 or at a shut gate), the phases in order with two waves of three at 2 and one of two at 1, the
+spawn points (14-18 m from the fire, on the square, on the walkable rects through the bake's own space), the torch by
+`findTarget` and `performAction`, the win (strength 0, burntUntil day + 5, 80 gold, 5 stone / 2 wood / 1 plank back of
+9 / 4 / 1 and the ledger emptied; a second band burnt pays nothing more), the loss three ways, a burnt-out band (pressure
+1.45 → 1.15, never `raidingBand`'s, fewer `raidDue` and added raids over 60 days, no growth before burntUntil + 2), the
+arbiter both ways, the director held, a load mid-assault, a fled man out of the fight. Each was run passing with its fix
+in place, then 35 take-outs, one at a time (`w781_mut.py`, records `w781_mut.txt` — 34 — and `w781_mut2.txt` — the
+strike trigger's radius, and the two re-run —, `git diff` digest
+the same before and after): every one fails a test — two only once their tests were made stricter (a struck man beyond
+the radius begun and lost in one frame; the torch offered before its phase), the shared timer's in `waveDefense.test.ts`. `tsc` clean; the suite 133 files, 1423
+tests. Live on the change's last build `P7L-UHq4er5WgHolEJzMQ` (3102; `w781_storm.mjs`, record
+`w781_storm_change.txt`, screenshots `out/w781/change_*.png`, looked at), set through the store: noon, invulnerable,
+the band at 2, the ledger; the travel by the map's Travel, the walk with W and the arrows: the assault began 24.9 m from
+the fire; the two sentries cut down with the attack button (18 swings), the waves' men felled by a hook as they came
+(a man at a time — the record's '13.7-17.3 m from the fire' counted a sentry who had fled, at 13.7 m, as one of
+them: in the evidence pass's run they came 14.4-15.5 m from it); each part set alight by E held at its prompt ("Hold E —
+Set the tent alight"); burnt out: strength 0, burntUntil 5, +80 gold, 6 stone and 3 wood logs back, the ledger {}, the
+pressure 1.30 → 1.00 (the settlement raids' cooldown at it 792 000 → 900 000 ms), nobody there; the card "burnt out —
+quiet for 5 days"; set to 2 again and walked off: lost at 60.0 m, the band at 2, its men gone (an assault begun again on the spot,
+13.9 m from the fire, as the band was set back to 2, and 'its men' the counter-attack's: its sentries stand — the
+evidence pass began one afresh from 62.6 m and lost it at 60.2 m); set to 2, a tent alight,
+Save & Return, reload, Continue: the band's record the same, no assault, the camp as it was. Main (3101): no assault.
+*Evidence pass (independent, 2026-12-18).* `tsc --noEmit` clean; the suite 133 files, 1423 tests, all passing;
+`next build` of the worktree clean (build `hWYwBsipow8zGgqnowGos`). Mutation controls (`w781_ev_mut.py`, record
+`w781_ev_mut.txt`; 31 reverts of the fix, one at a time, each run against the two new files and the nine neighbouring
+suites, 188 tests): 29 fail at least one test. Two did not: (1) `tickWaveDefense` put back to its own inline timer —
+expected, `spawnDue` is a refactor and its goldens pass either way; (2) `waveSpot`'s `campGround` check removed
+(`return p`) — NOTHING FAILED: the unit environment has no nav grid, and the 14-18 m ring about the fire lies inside the
+square by geometry, so the "checked walkable" part of the spawn is not tested. Live it never mattered at the Reed Wolves:
+1 080 points of that ring (every degree, at 14, 16 and 18 m) all on the destination's live nav grid and all walkable.
+Every revert restored byte for byte: `git diff --binary` digest `d34a90f50522a0f6` (and with the untracked files'
+bytes `6d2d8875f51fd382`) the same before, after each restore and at the end. Live, side by side (`w781_ev_storm.mjs`,
+a copy of `w781_storm.mjs` that tells the waves' men from the sentries and begins the loss afresh from past 60 m;
+records `w781_ev_storm_main.txt` / `w781_ev_storm_change.txt`, screenshots `out/w781ev/*.png`, looked at), muted,
+d3d11, headless, virtual pointer lock; set through the store / hooks: noon with the clock stopped, invulnerable, a
+notify wrapper, the Reed Wolves at 2 and a ledger of 12 stone / 6 wood logs; done the player's way: the signpost map's
+Travel, the walk with W and the arrow keys, the attack button, E held. *Main* (base-14, `c7_-RKfKFSxLT8Hfj2T8Y`, 3101):
+no `__kkassault`, no banner, the two sentries attack; felled by a hook, 0 stand at 5 s and 20 s and 2 again at 40 s; the
+band still 2, the ledger {stone 12, wood 6}, no gold; the card "a small band". *The change*
+(`hWYwBsipow8zGgqnowGos`, 3102): the assault began 24.9 m from the fire (banner "Cut down their sentries · 2 still
+standing"); both sentries cut down with the attack button (16 swings); the first man of the counter-attack came 15.5 m
+from the fire and was cut down with the attack button (7 swings), the other five felled by a hook (six in all, two waves
+of three); each of the five parts set alight by E held 1.5 s at "Hold E — Set the tent / stores / barrels alight"; won:
+strength 0, burntUntil 5 (day 0), +80 gold, 6 stone and 3 wood logs back of 12 / 6, the ledger {}, the pressure 1.30 →
+1.00 and the settlement raids' cooldown at it 792 000 → 900 000 ms, nobody at the camp 3 s on, the card "burnt out —
+quiet for 5 days"; the loss: out on foot to 62.6 m, the band set to 2, back on foot — begun 24.9 m from the fire —
+and straight off again: lost at 60.2 m, the band still 2, its two sentries still standing (the counter-attack had not
+come); a save with tent_e alight, Save & Return, reload, Continue: the band's record the same, no assault, nothing
+burning, the player at home. 0 page errors on either build. The screenshots: the flames on a tent read as fire close to,
+but from 12 m the burning camp reads as faint orange glows rather than flames; the burnt camp as black tent frames over
+scorched rings. Not measured live: the knock-out loss and the 'gone' loss (unit tests only), the arbiter's rule against a
+home raid (unit only), a home raid's chance itself (`raidDue` / `raidAdded` are unit-tested; live only the pressure and
+the settlement raids' cooldown), the Broken Lances' camp, a strength-1 camp, and anything at night.
+*Review fixes (2026-12-18).* (1) A dawn mid-assault grew the band it was storming: `turnHideouts` knew nothing of the
+assault, so a band of 2 whose growth fell due went to 3 and `fortifiedSites` raised its stronghold round the fight, gate
+shut, the waves and the bounty still a 2's; burnt out it kept the walls (below 3 a band keeps what it has), so once it
+regrew to 1-2 its shut gate kept G-16a from ever storming it again. Fixed at the root: `grownHideouts(hideouts, day,
+stormed)` grows no band under assault — the slice hands it `assaultState.on?.id` — and it grows at the first dawn after,
+if it is not burnt out. (2) The waves' walkable check had no test (the unit environment has no grid there, and the ring
+lies in the square by geometry), and a band beaten back to 2 behind its open gate has its wall line, some 16 m from the
+hideout's middle, across the 14-18 m ring. A test now raises its stronghold, gate open, recentres and rebuilds the
+destination's grid on the fire, and draws the ring at every degree at 14, 16 and 18 m: some draws come back null (the
+wall line), and none that comes back is off the grid's walkable cells or inside a wall's box. Both tests run passing
+with their fix, then fail with it taken out (`w781_fix_takeouts.py`, record `w781_fix_takeouts.txt`: the growth hold in
+`hideouts.ts`, its argument in the slice, `campGround`'s grid check — each fails its test; restored byte for byte, the
+suite's file then 18 of 18). `tsc` clean; the suite 133 files, 1425 tests. Live on the change rebuilt
+(`tfHNAPl8Wx2SLtUd2APAu`, 3102; `w781_fix_dawn.mjs`, record `w781_fix_dawn_change.txt`, screenshot
+`out/w781fix/change_dawn.png`, looked at: the banner up, the camp's tents and fire, no walls), set through the store:
+noon with the clock stopped, invulnerable, the Reed Wolves at 2 last grown 10 days back; the map's Travel and on foot
+with W and the arrow keys: the assault began 24.8 m from the fire; the day turned by the clock (a hook: put just before
+midnight and let run), day 0 → 1: the band still 2, no stronghold there, the assault on in its sentries; straight off on
+foot: lost at 60.0 m; the next dawn: the band 3 and its stronghold raised (15 pieces). 0 page errors. The rest of the
+storm was not re-run live: the fix changes nothing but a dawn during one.
+
+*The lead's own check (2026-12-18).* `tsc` clean; the suite 133 files, 1426 tests; the import graph the same as
+main's; the diff read whole; the evidence pass's and the fix's screenshots looked at. One fault fixed, from both
+reviews' low items: the strike that begins the assault was read as any of the band's men below his full health — and
+enemies at a template keep their wounds and do not heal, so after a loss (or on a later visit) the player's coming
+within 60 m of the fire, a sentry once struck, began it again with no new blow, and walking on lost it again: the horn,
+the banner, 'You fall back…', each time. Now a strike is a man whose health has fallen since the last tick
+(`hideoutAssault.ts`'s `struckNow`: the record kept each tick at a stormable camp, cleared while an assault runs and
+away from one, so that the first tick after seeds it). Tests: the strike test made stricter (a blow from beyond the
+radius begins nothing, then or as he comes on; one from 40 m does) and a new one (fallen back, he comes on to 40 m and
+nothing begins till he strikes); the old rule put back, both fail; restored byte for byte (`w781_own_takeout.txt`).
+One look changed: from 10 m and more the flames alone read as faint orange glows (the evidence pass, and a review: the
+stores showed no flame at all), so a part alight now sends up a column of dark smoke some 8 m high, thinning as it
+burns down, and the stores' flames stand taller (`HideoutCamp.tsx`'s `Smoke`; looked at on the final build, below).
+Named for the owner, as decided by this wave beyond the plan's words: the bounty is 40 gold AND 40 combat experience a
+strength; the plunder ledger is the game's one ledger, so the first band burnt out pays back half of all that thieves
+ever got away with, whoever's raid it was, and empties it — a second band pays only for what was stolen after; leaving
+by Return Home mid-assault gives it up with no word (a knock-out says its own); and the card's 'quiet for N days' runs to
+the day growth may start again, the first strength 2-3 days after that.
+
+*Final build (2026-12-18):* the change `nFORnAblp-zH_l1HPwpHi` on 3102, built after the last source edit, beside main's
+base-14 `c7_-RKfKFSxLT8Hfj2T8Y` on 3101 (`scripts/cln-tools/w781_ev_storm.mjs`, `w781_fix_dawn.mjs`,
+`w781_own_restart.mjs`; records `w781_final_*.txt`, screenshots `out/w781final/`, looked at; muted, d3d11, the virtual
+pointer lock, no page error; what each set through the store or a hook is in its log). The storm: by the map's Travel
+and on foot, begun 25.0 m from the fire; the sentries cut down with the attack button (13 swings), the first of the
+counter-attack too (16.6 m from the fire as it came; the rest felled by a hook, read as they ran at him); each part set
+alight by E held at its prompt; burnt out — strength 0, burntUntil 5, +80 gold, 6 stone and 3 wood logs back of 12 / 6,
+the ledger {}, the pressure 1.30 → 1.00, nobody there 3 s on, the card "burnt out — quiet for 5 days"; set to 2 again
+and walked off: lost at 60.3 m, the band at 2; a load mid-assault, the camp as it was. The smoke: a column over each
+part alight, seen clearly from where the player stood (`change_burning.png`, `change_flames.png`). The strike: begun by
+a strike at 40.8 m, lost at 65.2 m, walked back to 40.7 m with the sentry still wounded — nothing for 5 s; struck
+again — begun. The dawn: mid-assault the band stayed 2 with no walls; the next dawn 3, its stronghold raised. Main: no
+assault; its sentries, felled, made up within 40 s.

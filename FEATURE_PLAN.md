@@ -881,6 +881,37 @@ Kept current per PR, newest last, so a fresh session never has to reverse-engine
   20 runs beside main, every one clean — the build view's wall stops him from both sides, straight and on a slant (main:
   through it all four ways); his bolts land on a sentry and the readout names him (main: four bolts, none lands); as he
   comes the band stands as its strength calls for, the camp's two gone; see ROADMAP.md.)
+- **#323 — Wave 78.1** (G-16a): Storm a camp and burn it out. A new attacker-side runner (`game/assault.ts`: an origin
+  and a radius at one destination, phases in order, a win, a loss — gone from the destination, a knock-out with it, or
+  past the radius —; one at a time, the arbiter's `'assault'`, not saved), reused next by G-16b's breach (it begins at
+  the waves), G-24b and G-33a; only waveDefense's spawn timer reused (`spawnDue`, its goldens unchanged). The band's side
+  (`game/hideoutAssault.ts`, `HideoutAssaultRunner.tsx`, `AssaultBanner.tsx`): a band at 1-2 is stormed as the player
+  comes within 25 m of its fire or strikes one of its men (within 60 m) — no menu, "Storm the Reed Wolves' camp!"; a
+  stronghold's (3+) is G-16b's, and one beaten below 3 is stormed through its walls only while their gate is not shut.
+  *Sentries* (the director holds, making none up; a man who flees is out of the fight), *waves* (1: one of two; 2: two
+  of three; on a ring 14-18 m about the fire on the band's own walkable ground, never waveDefense's ring), *torch* (the
+  camp has no stockade — its three tents, crates and barrels are what burns: E held 1.2 s at each, 8 s of fire with a
+  dragon's blaze, then charred). Won: burnt out 5 days (strength 0, no pressure, no growth till then), 40 gold and 40
+  xp a strength, half the plunder ledger paid back once and the ledger emptied; the camp drawn charred and the map's
+  card "burnt out — quiet for N days". Lost: the band as strong, the counter-attack gone, the burnt standing again, its
+  men made up by the director. A home raid waits on the assault, and no assault begins over another major event.
+  Goldens first (6), none changed; 16 new tests; 35 take-outs, all failing. The suite 133 files, 1423. Live on the
+  change's last build `P7L-UHq4er5WgHolEJzMQ` beside main `c7_-RKfKFSxLT8Hfj2T8Y`: by the map and on foot the assault
+  began 24.9 m from the fire, the sentries fell to the attack button, each part burnt by E held at its prompt; the band
+  0 / burntUntil 5, +80 gold, 6 stone and 3 wood logs back, pressure 1.30 → 1.00; a loss at 60.0 m on foot; a save
+  mid-assault reloaded to the camp as it was. Main: no assault. A live run found the fleeing-sentry loss (fixed, with a
+  test). (Evidence pass, independent: tsc clean, 1423 tests, the build clean (`hWYwBsipow8zGgqnowGos`); 31
+  reverts, 29 fail a test, the spawn refactor passing by design and `campGround`'s walkable check untested (live, all
+  1 080 ring points walkable on the grid); live beside main the same story — main no assault, men made up within 40 s;
+  the change begun at 24.9 m, burnt out, +80 gold, 6 stone / 3 wood back, pressure 1.30 → 1.00, lost at 60.2 m, a
+  load mid-assault as it was; see ROADMAP.md.) (Review fixes: a dawn mid-assault no longer grows the band stormed —
+  it raised its stronghold round the fight and kept the walls after the win —, and the waves' walkable check is tested
+  against a walled camp's grid; 1425 tests; live on `tfHNAPl8Wx2SLtUd2APAu` a dawn mid-assault left the band at 2 with
+  no walls, and the dawn after the loss grew it to 3.) (Own check: a wound a sentry carries no longer begins the storm
+  again as the player comes back within 60 m — only a strike now does, with a test that fails on the old rule; a part
+  alight now sends up a column of smoke, the flames alone reading from 10 m as faint glows; 1426 tests.) (Final build
+  `nFORnAblp-zH_l1HPwpHi`: the storm, the loss, the load, the dawn and the strike all as above, beside main's no
+  assault; see ROADMAP.md.)
 
 ## Owner decisions
 

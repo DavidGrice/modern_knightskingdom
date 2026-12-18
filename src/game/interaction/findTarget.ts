@@ -37,6 +37,7 @@ import { billText, buildingBase, repairCost } from '@/game/repair';
 import { KEEP_SITE_ID, siteById, siteGate, siteSocketWorld, siteSockets } from '@/game/sites/sites';
 import { SET_PLANS, setStepCount } from '@/lib/setBuild';
 import { crewStandoff, crewState } from '@/game/crew';
+import { TORCH_HOLD, torchParts } from '@/game/hideoutAssault';
 import type { Target } from './types';
 import { climbTargetFor } from './climb';
 
@@ -286,6 +287,10 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
       if (b.world !== st.destination) continue;
       const w = workTarget(st, b);
       if (w) consider(b.x, b.z, (b.y ?? 0) + w.y, w.t, w.range);
+    }
+    // G-16a · a band's camp being stormed, in its torch phase: each tent and pile of stores not yet alight
+    for (const p of torchParts(st.destination)) {
+      consider(p.x, p.z, p.y + 0.9, { id: p.id, kind: 'torch', duration: TORCH_HOLD, actionable: true, label: `Set ${p.name} alight` });
     }
   }
   // G-14a · Richard's workbench, while his challenge waits on the next piece of the jail: before Richard himself — and

@@ -1,0 +1,263 @@
+// G-16a · storming an outlaw band's camp and burning it out: the band's side of an assault (game/assault.ts runs it).
+//
+// What is stormed is a band's CAMP, at strength 1 or 2 (game/strongholds.ts): at 0 there is nothing there, and from 3
+// its stronghold stands round the camp, G-16b's to besiege — whose breach begins this same assault at its waves
+// (stormHideout's `from`). A band beaten back below 3 keeps its walls: its camp is stormed through them while its gate
+// stands open or in ruins, and not while the gatehouse is shut.
+//
+// It begins with no menu, as the player comes within STORM_REACH of the camp's fire or strikes one of its men first;
+// not while another major event is on (a home raid included: it waits on the raid, and the raid on it). Then, in order:
+// - 'sentries' — the band's men there as it begins must fall, or flee (directors/campGuards.ts makes none up
+//   meanwhile);
+// - 'waves' — the band's counter-attack (wavesFor): plain bandits, a share of them crossbowmen as any bandit's spawn,
+//   walked in on waveDefense's timer from a ring about the fire, on the band's own ground (campGround), and coming on
+//   at him wherever he stands;
+// - 'torch' — each tent and each pile of its stores set alight by E held at it (findTarget's torch target), burning
+//   BURN_SECONDS with the fire's flames (HideoutCamp.tsx) and left charred. All of them burnt is the win.
+// The win: the band burnt out (hideoutSlice's burnHideout: strength 0, nothing grows for BURNT_DAYS — so no raid on its
+// account, the pressure it added gone), a bounty by its strength, and once a share of the plunder ledger
+// (storySlice's payPlunderShare). The loss — the player gone from the destination (a knock-out carries him home) or
+// STORM_RADIUS from the fire: the band keeps its strength, its counter-attack's men go, what was burnt stands again
+// (the band pitches its tents anew: nothing of an assault is kept), and its men felled are made up by the director —
+// at once as he next comes, or on its cooldown if he stays. A load mid-assault finds the camp as it was. A dawn while
+// it runs does not grow the band (hideouts.ts's grownHideouts): it would raise its stronghold round the fight.
+import { useGameStore, type GameState } from './store/gameStore';
+import { useEnemyStore, type EnemyData } from './combat';
+import { CAMP_FIRE, CAMP_PARTS, HIDEOUT_AT, SITE_HALF, hideoutSpot, type HideoutSite } from './data/hideouts';
+import { STRONGHOLD_GATE, STRONGHOLD_STRENGTH } from './data/stronghold';
+import { capital, hideoutOf } from './hideouts';
+import { campPoint } from './strongholds';
+import { siteById, siteGate } from './sites/sites';
+import { majorEventOn } from './majorEvents';
+import { assaultPhase, assaultState, clearPhase, startAssault, tickAssault, wavesPhase, type AssaultLoss, type WavesRun } from './assault';
+import { getNavGridOrNull } from './navgrid';
+import { playerState } from './playerState';
+import { goodsNamed, haulOf } from './plunder';
+import { onSessionReset } from './store/sessionHooks';
+import { audio } from '@/lib/audio';
+import { exposeDebug } from '@/lib/debugHooks';
+
+/** metres from the camp's fire at which the player's coming begins the assault */
+export const STORM_REACH = 25;
+/** metres from the fire past which he has given it up */
+export const STORM_RADIUS = 60;
+/** days a camp burnt out stays quiet: no growth is counted until then (hideouts.ts's grownHideouts) */
+export const BURNT_DAYS = 5;
+/** gold, and combat experience, a strength of the band burnt out is worth */
+export const BOUNTY_PER_STRENGTH = 40;
+const XP_PER_STRENGTH = 40;
+/** seconds E is held at a tent or a pile of stores to set it alight — the construct hold's feel, a little longer */
+export const TORCH_HOLD = 1.2;
+/** seconds a part of the camp burns before it is left charred */
+export const BURN_SECONDS = 8;
+/** the counter-attack comes from this far about the fire — inside the band's ground — a man every WAVE_INTERVAL s, the
+ *  next wave WAVE_GAP s after the last of one is down, each coming on at the player for WAVE_ALERT s wherever he is */
+const WAVE_RING: [number, number] = [14, 18];
+const WAVE_INTERVAL = 1.5;
+const WAVE_GAP = 5;
+const WAVE_ALERT = 120;
+
+/** the band's counter-attack at `strength`: at 1 a wave of two, at 2 two waves of three — and (G-16b's to tune) a wave
+ *  of three a strength above */
+export function wavesFor(strength: number): number[] {
+  return strength <= 1 ? [2] : Array.from({ length: strength }, () => 3);
+}
+
+/** the camp's parts set alight in the assault under way, by CAMP_PARTS id: the seconds each still burns, 0 once it is
+ *  charred, none for a part standing — and the band's destination it is at */
+export const campBurn: { site: string | null; parts: Record<string, number> } = { site: null, parts: {} };
+
+function resetCampBurn(): void {
+  campBurn.site = null;
+  campBurn.parts = {};
+}
+onSessionReset(resetCampBurn);
+
+/** the band's men at its hideout, standing or falling: its sentries and its counter-attack (never a raid's) */
+function bandMen(destination: string): EnemyData[] {
+  return useEnemyStore.getState().enemies.filter((e) => e.kind === 'bandit' && !e.raid && (e.world ?? null) === destination);
+}
+/** a man still in the fight: not falling, and not run off — one who has lost heart (enemyAi's morale) is out of it,
+ *  and a player who ran him down went past STORM_RADIUS after him and lost the camp he had all but won */
+const inFight = (e: EnemyData) => e.mob.state !== 'dying' && !e.mob.fleeing;
+const stands = (id: number) => useEnemyStore.getState().enemies.some((e) => e.id === id && inFight(e));
+
+/** the band whose camp the player stands at and can storm: one of 1 or 2, its gatehouse (if walls are left it) not shut */
+export function stormable(st: Pick<GameState, 'destination' | 'hideouts' | 'sites' | 'keep'>): HideoutSite | null {
+  const site = st.destination ? HIDEOUT_AT[st.destination] : undefined;
+  if (!site) return null;
+  const strength = hideoutOf(st.hideouts, site.destination)?.strength ?? 0;
+  if (strength < 1 || strength >= STRONGHOLD_STRENGTH) return null;
+  const walls = siteById(st, site.id);
+  return walls && siteGate(walls, STRONGHOLD_GATE) === 'shut' ? null : site;
+}
+
+/** whether (x, z) is the band's own ground, where its counter-attack can come from: inside its square — which
+ *  data/validate.ts holds to the destination's walkable rects — and, where the destination's grid has it, walkable
+ *  there (no piece, no wall on it) */
+export function campGround(site: HideoutSite, x: number, z: number): boolean {
+  const at = hideoutSpot(site);
+  if (Math.abs(x - at.x) > SITE_HALF || Math.abs(z - at.z) > SITE_HALF) return false;
+  const grid = getNavGridOrNull(site.destination);
+  return !grid?.inBounds(x, z) || grid.isWalkable(x, z);
+}
+
+/** a man of the counter-attack's place for two draws (0-1): his bearing and how far out on the ring about the fire —
+ *  null where that is not the band's ground */
+export function waveSpot(site: HideoutSite, a: number, r: number): { x: number; z: number } | null {
+  const fire = campPoint(site, CAMP_FIRE);
+  const angle = a * Math.PI * 2, out = WAVE_RING[0] + r * (WAVE_RING[1] - WAVE_RING[0]);
+  const p = { x: fire.x + Math.sin(angle) * out, z: fire.z + Math.cos(angle) * out };
+  return campGround(site, p.x, p.z) ? p : null;
+}
+
+/** one man of the counter-attack walked in on the band's ground (eight tries at a place), coming on at the player; his
+ *  id, or null with no place found this tick */
+function sendMan(site: HideoutSite): number | null {
+  for (let i = 0; i < 8; i++) {
+    const p = waveSpot(site, Math.random(), Math.random());
+    if (!p) continue;
+    const enemies = useEnemyStore.getState();
+    enemies.spawn('bandit', p.x, p.z, false, undefined, false, false, 1, false, site.destination);
+    const man = useEnemyStore.getState().enemies.at(-1)!;
+    man.mob.alertT = WAVE_ALERT;
+    return man.id;
+  }
+  return null;
+}
+
+/** the torch phase's tick: what is alight burns on; done once every part is charred */
+function burnOn(dt: number): boolean {
+  for (const [id, t] of Object.entries(campBurn.parts)) if (t > 0) campBurn.parts[id] = Math.max(0, t - dt);
+  return CAMP_PARTS.every((p) => campBurn.parts[p.id] === 0);
+}
+
+/** Storm the camp at `destination` — from its sentries, or (G-16b, its stronghold breached) from its waves. False when
+ *  there is no band there to storm, or an assault is under way already. */
+export function stormHideout(destination: string, from: 'sentries' | 'waves' = 'sentries'): boolean {
+  const site = HIDEOUT_AT[destination];
+  const st = useGameStore.getState();
+  const strength = hideoutOf(st.hideouts, destination)?.strength ?? 0;
+  if (!site || strength < 1 || assaultState.on) return false;
+  const sentries = from === 'sentries' ? bandMen(destination).filter(inFight).map((e) => e.id) : [];
+  const waves = wavesPhase('waves', wavesFor(strength), { intervalS: WAVE_INTERVAL, gapS: WAVE_GAP, send: () => sendMan(site), stands });
+  const started = startAssault({
+    id: destination,
+    world: destination,
+    origin: campPoint(site, CAMP_FIRE),
+    radius: STORM_RADIUS,
+    phases: [clearPhase('sentries', () => sentries.filter(stands).length), waves, { id: 'torch', tick: burnOn }],
+    win: () => campBurnt(site, strength),
+    lose: (why) => fellBack(site, why, waves.run),
+  }, from === 'waves' ? 1 : 0);
+  if (!started) return false;
+  resetCampBurn();
+  campBurn.site = destination;
+  audio.play('horn', 0.6);
+  st.notify(`Storm ${site.band}' camp!`, true);
+  return true;
+}
+
+/** The win: the band burnt out, its bounty, and the ledger's share. */
+function campBurnt(site: HideoutSite, strength: number): void {
+  const st = useGameStore.getState();
+  resetCampBurn();
+  st.burnHideout(site.destination, BURNT_DAYS);
+  const bounty = BOUNTY_PER_STRENGTH * strength;
+  st.addItems({ gold: bounty }, 'grant');
+  st.addXp('combat', XP_PER_STRENGTH * strength);
+  const share = st.payPlunderShare();
+  audio.play('treasure', 0.8);
+  st.notify(`${capital(site.band)}' camp is burnt out! They will trouble no one for ${BURNT_DAYS} days. +${bounty} gold bounty.`, true);
+  if (haulOf(share)) st.notify(`Taken back from their stores before the fire: ${goodsNamed(share)} of what was stolen from you.`, true);
+}
+
+/** The loss: the band keeps its camp and its strength; the counter-attack's men go, and what was burnt stands again. */
+function fellBack(site: HideoutSite, why: AssaultLoss, run: WavesRun): void {
+  const enemies = useEnemyStore.getState();
+  for (const id of run.men) enemies.remove(id);
+  resetCampBurn();
+  // a knock-out says its own word as it carries him home
+  if (why === 'fled') useGameStore.getState().notify(`You fall back from ${site.band}' camp: they hold it still.`, true);
+}
+
+/** each of the band's men's health as the last tick saw it: a man whose health has fallen since was struck now. A wound
+ *  he carries is no strike — enemies at a template keep theirs, and do not heal — or every coming within STORM_RADIUS
+ *  after a loss began the storm again, and lost it again walking on. Cleared while an assault runs and away from a
+ *  stormable camp, so that what the first tick after sees is a seeding, never a strike. */
+const lastHp = new Map<number, number>();
+onSessionReset(() => lastHp.clear());
+
+/** whether one of the band's men at `destination` was struck since the last tick (the record kept up to date) */
+function struckNow(destination: string): boolean {
+  let struck = false;
+  const seen = new Set<number>();
+  for (const e of bandMen(destination)) {
+    seen.add(e.id);
+    const was = lastHp.get(e.id);
+    if (was !== undefined && e.hp < was) struck = true;
+    lastHp.set(e.id, e.hp);
+  }
+  for (const id of lastHp.keys()) if (!seen.has(id)) lastHp.delete(id);
+  return struck;
+}
+
+/** One frame of the band's side (HideoutAssaultRunner.tsx): the assault under way ticked, or one begun as the player
+ *  comes within STORM_REACH of a stormable camp's fire — or within STORM_RADIUS, striking one of its men now. */
+export function tickHideoutAssault(dt: number): void {
+  const st = useGameStore.getState();
+  if (tickAssault({ world: st.destination, x: playerState.x, z: playerState.z }, dt) !== null) {
+    lastHp.clear();
+    return;
+  }
+  const site = stormable(st);
+  if (!site || majorEventOn()) {
+    lastHp.clear();
+    return;
+  }
+  const struck = struckNow(site.destination);
+  const fire = campPoint(site, CAMP_FIRE);
+  const d = Math.hypot(playerState.x - fire.x, playerState.z - fire.z);
+  if (d > STORM_RADIUS || (d > STORM_REACH && !struck)) return;
+  stormHideout(site.destination);
+}
+
+/** the camp's parts the player can set alight now, for findTarget: the assault under way at his destination in its torch
+ *  phase, each part not yet alight — where it stands, at its ground */
+export function torchParts(destination: string | null): { id: string; name: string; x: number; z: number; y: number }[] {
+  if (!destination || campBurn.site !== destination || assaultPhase() !== 'torch') return [];
+  const site = HIDEOUT_AT[destination];
+  return CAMP_PARTS.filter((p) => campBurn.parts[p.id] === undefined).map((p) => ({ id: p.id, name: p.name, ...campPoint(site, p.at), y: site.groundY }));
+}
+
+/** the player's E held at a part of the camp (performAction's torch): it is set alight */
+export function setAlight(id: string): void {
+  const part = torchParts(campBurn.site).find((p) => p.id === id);
+  if (!part) return;
+  campBurn.parts[id] = BURN_SECONDS;
+  audio.playAt('flame', part.x, part.z, 0.9);
+}
+
+/** what the banner (components/hud/AssaultBanner.tsx) says of the assault under way at `destination`: the band's name
+ *  and the phase's task, and how far on it is — null with none under way there */
+export function assaultWords(destination: string | null): { kicker: string; title: string; sub: string } | null {
+  const a = assaultState.on;
+  if (!a || a.world !== destination) return null;
+  const site = HIDEOUT_AT[a.id];
+  if (!site) return null;
+  const kicker = `Storm ${site.band}' camp`;
+  const phase = assaultPhase();
+  const standing = bandMen(a.id).filter(inFight).length;
+  if (phase === 'sentries') return { kicker, title: 'Cut down their sentries', sub: `${standing} still standing` };
+  if (phase === 'waves') {
+    const { run, sizes } = a.phases[assaultState.phase] as ReturnType<typeof wavesPhase>;
+    const waves = sizes.length;
+    return { kicker, title: 'Hold off their counter-attack', sub: `Wave ${Math.min(run.wave + 1, waves)} of ${waves} · ${standing} on the field` };
+  }
+  const alight = CAMP_PARTS.filter((p) => campBurn.parts[p.id] !== undefined).length;
+  return { kicker, title: 'Put the camp to the torch', sub: `${alight} of ${CAMP_PARTS.length} set alight · hold the interact key at each tent and the stores` };
+}
+
+// test hook (window.__kkassault): the assault under way and its phase, the camp's fire and what of it can be set alight,
+// and a storm begun by hand
+exposeDebug('__kkassault', { state: assaultState, phase: assaultPhase, camp: campBurn, torch: torchParts, storm: stormHideout });

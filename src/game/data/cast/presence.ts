@@ -8,7 +8,7 @@ import { ARENA_ORIGIN, WORLD_DESTINATION_BY_ID } from '../worlds';
 import { CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD } from '../world';
 import { HIDEOUT_AT, hideoutSpot } from '../hideouts';
 import { DUNGEON_ORIGIN, DUNGEON_UNLOCK_QUEST } from '../../dungeon';
-import { hideoutOf, strengthWords } from '../../hideouts';
+import { hideoutOf, quietFor, strengthWords } from '../../hideouts';
 import type { Hideout } from '../../types';
 
 /** whether an NPC has appeared yet — see NpcDef.revealAfterQuest (./types). */
@@ -141,7 +141,7 @@ const PLACES: (Omit<Poi, 'kind' | 'yaw'> & { needsQuest?: string })[] = [
  *  already-revealed POI has actually been waypointed to yet. A hideout is not somewhere to be waypointed to — it is
  *  walked to from the arrival, not landed in among its sentries (TravelPanel.tsx) — so it is told on the map, and
  *  travelTo does not know it. */
-export function poisForDestination(destId: string, completedQuests: string[], hideouts: readonly Hideout[] = []): Poi[] {
+export function poisForDestination(destId: string, completedQuests: string[], hideouts: readonly Hideout[] = [], today = 0): Poi[] {
   const residents = NPCS
     .filter((n) => n.world === destId && isNpcRevealed(n, completedQuests))
     .map((n): Poi => ({ kind: 'resident', id: n.id, name: n.name, title: n.title, portrait: n.portrait, world: n.world!, x: n.x, z: n.z, yaw: n.yaw }));
@@ -152,6 +152,6 @@ export function poisForDestination(destId: string, completedQuests: string[], hi
   const found = site && hideoutOf(hideouts, destId);
   if (!found?.scouted) return [...residents, ...places];
   return [...residents, ...places, {
-    kind: 'hideout', id: site.id, name: site.band, title: strengthWords(found.strength).strength, icon: '🗡️', world: destId, ...hideoutSpot(site), yaw: Math.PI,
+    kind: 'hideout', id: site.id, name: site.band, title: strengthWords(found.strength, quietFor(found, today)).strength, icon: '🗡️', world: destId, ...hideoutSpot(site), yaw: Math.PI,
   }];
 }

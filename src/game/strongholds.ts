@@ -1,6 +1,7 @@
 // G-15b · what stands at an outlaw band's hideout, and who keeps it, by the band's strength (game/hideouts.ts):
 //
-// - scattered (0, or burnt out: G-16a's burntOut leaves it 0) — the cold ring of its fire, and nobody;
+// - scattered (0, or burnt out: G-16a's burntOut leaves it 0) — the cold ring of its fire, and nobody (burnt out, its
+//   charred camp about the ring: game/hideoutAssault.ts);
 // - 1 and 2 — its camp: the fire lit, tents and gear (components/world/HideoutCamp.tsx), a sentry a strength by the fire;
 // - from 3 — its stronghold, a socket site (sites/sites.ts) in `st.sites` laid out to data/stronghold.ts's plan round its
 //   camp and turned to face the arrival: at 3 bastions and low walls with the gate's gap open, from 4 turrets,
@@ -33,6 +34,13 @@ export function strongholdRot(site: HideoutSite): number {
   const from = TEMPLATE_ARRIVAL_SPAWN[site.destination] ?? at;
   const quarter = Math.round(Math.atan2(from.x - at.x, from.z - at.z) / (Math.PI / 2));
   return (((quarter % 4) + 4) % 4) * (Math.PI / 2);
+}
+
+/** G-16a · a point of a band's camp's plan (data/hideouts.ts's CAMP_FIRE, CAMP_PARTS) in the world: turned as the camp is
+ *  drawn (HideoutCamp.tsx's group), about the hideout's middle */
+export function campPoint(site: HideoutSite, [lx, lz]: readonly [number, number]): { x: number; z: number } {
+  const at = hideoutSpot(site), rot = strongholdRot(site);
+  return { x: at.x + lx * Math.cos(rot) + lz * Math.sin(rot), z: at.z - lx * Math.sin(rot) + lz * Math.cos(rot) };
 }
 
 /** a band's stronghold as it stands raised to `level` (3 and up): every piece whole and finished, its gate shut */

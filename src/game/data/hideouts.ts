@@ -51,3 +51,25 @@ export const SITE_HALF = 20;
 export function hideoutSpot(site: HideoutSite): { x: number; z: number } {
   return resolveDestPoint(WORLD_DESTINATION_BY_ID[site.destination], site.x, site.z);
 }
+
+/** G-15b · a band's camp, in its own plan about the hideout's middle — turned as its stronghold is (strongholds.ts's
+ *  strongholdRot: the plan's +z faces the arrival) — where its fire burns */
+export const CAMP_FIRE: [number, number] = [0, 2];
+
+/** G-16a · what of a camp the player puts to the torch to burn it out (components/world/HideoutCamp.tsx draws them): its
+ *  three tents, each facing the fire, and its two piles of stores — the crates, and the barrels. 77.2's camp has no
+ *  stockade to burn: these are its stockade's part. */
+export interface CampPart {
+  id: string;
+  /** where it stands in the camp's plan */
+  at: [number, number];
+  /** what the prompt calls it: "Set the tent alight" */
+  name: string;
+}
+export const CAMP_PARTS: CampPart[] = [
+  { id: 'tent_w', at: [-6.5, -3.5], name: 'the tent' },
+  { id: 'tent_n', at: [0, -6.5], name: 'the tent' },
+  { id: 'tent_e', at: [6.5, -3.5], name: 'the tent' },
+  { id: 'crates', at: [4.85, -0.05], name: 'the stores' },
+  { id: 'barrels', at: [-2.45, -1.95], name: 'the barrels' },
+];

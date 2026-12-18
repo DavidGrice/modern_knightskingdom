@@ -37,7 +37,7 @@ import { poisForDestination, type Poi } from '@/game/data/npcs';
 import { DUNGEON_UNLOCK_QUEST } from '@/game/dungeon';
 import { destinationOpen, lockReason } from '@/game/data/campaign';
 import { ARENA_ENVS } from '@/game/arena';
-import { capital, hideoutOf, strengthWords } from '@/game/hideouts';
+import { capital, hideoutOf, quietFor, strengthWords } from '@/game/hideouts';
 
 // Hand-picked per-template flavor icons — purely presentational polish, not
 // data. Falls back to a plain castle for anything not listed, so a future
@@ -115,6 +115,7 @@ export default function TravelPanel() {
   const settlements = useGameStore((s) => s.settlements);
   const campaign = useGameStore((s) => s.campaign);
   const hideouts = useGameStore((s) => s.hideouts);
+  const dayCount = useGameStore((s) => s.dayCount);
   const travelTo = useGameStore((s) => s.travelTo);
   const enterDungeon = useGameStore((s) => s.enterDungeon);
   const enterArena = useGameStore((s) => s.enterArena);
@@ -138,7 +139,7 @@ export default function TravelPanel() {
   const selVisited = visitedWorlds.includes(sel.id);
   // the hideout's dot is told on the card in words, not among the places to go
   const selPois = poisForDestination(sel.id, completedQuests, hideouts).filter((p) => p.kind !== 'hideout');
-  const selBand = poisForDestination(sel.id, completedQuests, hideouts).find((p) => p.kind === 'hideout');
+  const selBand = poisForDestination(sel.id, completedQuests, hideouts, dayCount).find((p) => p.kind === 'hideout');
   const isDungeon = sel.id === 'dungeon';
   const isArena = sel.id === 'arena';
   // G-12a · a later challenge ground needs the one before it (worlds.ts's `requires`): pinned locked, and its card says
@@ -170,7 +171,7 @@ export default function TravelPanel() {
                   visited={visitedWorlds.includes(d.id)}
                   yours={!!settlements[d.id]}
                   onSelect={() => setSelectedId(d.id)}
-                  pois={poisForDestination(d.id, completedQuests, hideouts)}
+                  pois={poisForDestination(d.id, completedQuests, hideouts, dayCount)}
                   discoveredPois={discoveredPois}
                   onWaypoint={(poiId) => travelTo(d.id, poiId)}
                 />
@@ -272,7 +273,7 @@ export default function TravelPanel() {
               {selBand && (
                 <div className="tm-detail-hideout">
                   <b>🗡️ {capital(selBand.name)}</b>, outlaws, lie up here: {selBand.title}.{' '}
-                  {strengthWords(hideoutOf(hideouts, sel.id)!.strength).effect}
+                  {strengthWords(hideoutOf(hideouts, sel.id)!.strength, quietFor(hideoutOf(hideouts, sel.id)!, dayCount)).effect}
                 </div>
               )}
               {selPois.length > 0 && selOpen && (

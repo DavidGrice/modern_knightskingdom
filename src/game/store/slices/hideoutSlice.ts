@@ -8,6 +8,7 @@ import { HIDEOUT_AT } from '../../data/hideouts';
 import { WORLD_DESTINATION_BY_ID } from '../../data/worlds';
 import { SIEGE_STRENGTH, burntOut, capital, falconFinds, grownHideouts, hideoutOf, weakenedHideouts } from '../../hideouts';
 import { fortifiedSites } from '../../strongholds';
+import { assaultState } from '../../assault';
 import type { SliceCreator } from './types';
 
 /** how a hideout is found: the player came near it, his falcon saw it, or (G-19) a prisoner told of it */
@@ -34,7 +35,8 @@ export const createHideoutSlice: SliceCreator<HideoutSlice> = (set, get) => {
   return {
     turnHideouts: (day) => {
       const was = get().hideouts;
-      const hideouts = grownHideouts(was, day);
+      // G-16a · not the band whose camp the player is storming (an outlaw band's assault is known by its destination)
+      const hideouts = grownHideouts(was, day, assaultState.on?.id ?? null);
       if (hideouts !== was) {
         set({ hideouts, dirty: true });
         // two steps of a band's growth are worth a word: when it is strong enough to be felt, if the player has yet to

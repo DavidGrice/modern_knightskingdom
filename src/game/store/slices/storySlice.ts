@@ -19,6 +19,9 @@ import type { SliceCreator } from './types';
 // (The id counters and the undo stack this sat among are in storeCounters.ts.)
 let lastJoustAt = 0;
 
+/** G-16a · the share of the plunder ledger a burnt-out band pays back */
+const PLUNDER_SHARE = 0.5;
+
 export interface StorySlice {
   /** shift the axis and tell the player why it moved */
   shiftAllegiance: (delta: number, reason: string) => void;
@@ -46,6 +49,9 @@ export interface StorySlice {
   /** G-06 · goods a raid's thieves got away with, counted into the saved ledger (`plunder`) that G-16a pays a share
    *  of back */
   recordPlunder: (goods: Partial<Record<ItemId, number>>) => void;
+  /** G-16a · a band burnt out pays back a share of the ledger — half of each good its thieves got away with, rounded up
+   *  — into the stores, and the ledger is paid: emptied, so no theft is paid back twice. The share it paid, by kind. */
+  payPlunderShare: () => Partial<Record<ItemId, number>>;
 
   addReputation: (npcId: string, amount: number) => void;
 
@@ -485,6 +491,15 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
       const plunder = { ...get().plunder };
       for (const [id, n] of Object.entries(goods)) if (n) plunder[id as ItemId] = (plunder[id as ItemId] ?? 0) + n;
       set({ plunder, dirty: true });
+    },
+
+    payPlunderShare: () => {
+      const share: Partial<Record<ItemId, number>> = {};
+      for (const [id, n] of Object.entries(get().plunder)) if (n) share[id as ItemId] = Math.ceil(n * PLUNDER_SHARE);
+      // the ledger paid: what is owed from now on is what thieves carry off next
+      set({ plunder: {}, dirty: true });
+      if (Object.keys(share).length) get().addItems(share, 'grant');
+      return share;
     },
   };
 };
