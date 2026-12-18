@@ -56,6 +56,17 @@ export interface WaveDefenseParams {
 
 export type WaveDefenseOutcome = 'lost' | 'won' | 'running';
 
+/** The spawn timer, run down by the frame's `dt`: true when a spawn is due — the timer out, room under `maxLive`, and
+ *  `can` — and the timer then ASSIGNED `intervalS` (not incremented); otherwise it goes on falling below zero, so a
+ *  spawn fires on the first frame there is room. G-16a · the one part of this core an assault's waves reuse
+ *  (game/assault.ts): where they come from is theirs, never this ring about the destination's origin. */
+export function spawnDue(run: { spawnTimer: number }, dt: number, live: number, maxLive: number, intervalS: number, can = true): boolean {
+  run.spawnTimer -= dt;
+  if (!can || run.spawnTimer > 0 || live >= maxLive) return false;
+  run.spawnTimer = intervalS;
+  return true;
+}
+
 /** One frame of holding a plot. `run.spawnTimer` belongs to the caller's shell component (it must die with the
  *  component); `rec` is the mechanic's own module record, mutated in place; `dt` is the RAW frame delta — no clamp, a
  *  long frame drains the plot and the timer by all of it; `now` is the frame's one clock read.
@@ -86,9 +97,7 @@ export function tickWaveDefense(
 ): WaveDefenseOutcome {
   const enemies = deps.enemies();
   const live = enemies.filter((e) => e.world === destId).length;
-  run.spawnTimer -= dt;
-  if (p.kinds && run.spawnTimer <= 0 && live < p.maxLive) {
-    run.spawnTimer = p.intervalS;
+  if (spawnDue(run, dt, live, p.maxLive, p.intervalS, !!p.kinds) && p.kinds) {
     const dest = WORLD_DESTINATION_BY_ID[destId];
     const kind = pick(p.kinds);
     const at = ringPoint(dest.origin.x, dest.origin.z, dest.radius * 0.85);

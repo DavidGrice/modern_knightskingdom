@@ -26,6 +26,7 @@ import FactionTheme from '../hud/FactionTheme';
 import Panels from '../hud/Panels';
 import BuildBar from '../hud/BuildBar';
 import RaidBanner from '../hud/RaidBanner';
+import AssaultBanner from '../hud/AssaultBanner';
 import Subtitles from '../hud/Subtitles';
 import AIDebugOverlay from '@/ai/debug/AIDebugOverlay';
 import PerfOverlay from '@/components/hud/PerfOverlay';
@@ -332,6 +333,8 @@ export default function GameScreen() {
           reaches a player who is building or reading a panel (OD-08) */}
       <div className="hud" style={{ zIndex: 16 }}>
         <RaidBanner />
+        {/* G-16a · a band's camp stormed (at its destination, where RaidBanner never is) */}
+        <AssaultBanner />
       </div>
       {/* outside .hud on purpose: that layer is pointer-events:none, and the
           overlay's agent tabs have to be clickable when the pointer is free */}

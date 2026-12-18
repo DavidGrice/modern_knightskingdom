@@ -23,6 +23,7 @@ import { leaveEngine, manEngine } from '@/game/crew';
 import type { Target } from './types';
 import { climbTargetFor } from './climb';
 import { campaignGateWorked, campaignPieceSet } from '@/game/campaign';
+import { setAlight } from '@/game/hideoutAssault';
 
 /** J49 · the most hammer swings any one piece can ask for. At the construct
  *  hold's duration (findTarget.ts) that is a bit over half a minute for the Grand Keep, and
@@ -280,6 +281,8 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
     const def = b ? BUILDABLE_BY_ID[b.type] : null;
     const swings = def ? Math.min(CONSTRUCT_MAX_SWINGS, Math.max(4, Math.round(def.buildXp / 2.5))) : 5;
     st.constructBuilding(t.id, 1 / swings);
+  } else if (t.kind === 'torch') {
+    setAlight(t.id); // G-16a
   } else if (t.kind === 'workshop') {
     st.setPanel('workshop');
   } else if (t.kind === 'set_part') {

@@ -56,6 +56,7 @@ import Bolts from '../combat/Bolts';
 import ArenaSpawner from '../combat/ArenaSpawner';
 import ChallengeRunner from '../combat/ChallengeRunner';
 import SettlementRaidRunner from '../combat/SettlementRaidRunner';
+import HideoutAssaultRunner from '../combat/HideoutAssaultRunner';
 import AiRuntime from '@/ai/AiRuntime';
 import AIPerceptionGizmos from '@/ai/debug/AIPerceptionGizmos';
 
@@ -180,6 +181,8 @@ export default function GameWorld() {
           ChallengeRunner just above — ticks rival raids against a founded
           settlement (game/settlementRaid.ts). */}
       <SettlementRaidRunner />
+      {/* G-16a · the same again, for the storming of an outlaw band's camp (game/hideoutAssault.ts) */}
+      <HideoutAssaultRunner />
       {/* Wave 15 · always mounted (unlike CombatController above), same
           reasoning as ArenaSpawner/AiRuntime here — Start/B need to keep
           opening/closing panels and pausing even while BuildController (not

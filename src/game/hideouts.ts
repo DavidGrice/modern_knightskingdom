@@ -71,8 +71,10 @@ export function siegeSure(hideouts: readonly Hideout[]): boolean {
 const growthGap = (since: number, destination: string) => (dayRoll(since, destination, 'grows') < 0.8 ? 2 : 3);
 
 /** The bands as `day` dawns: each a strength stronger if its time has come — never twice for one day, none while it is
- *  burnt out, and one at the most however many days have gone. The same list back when none has grown. */
-export function grownHideouts(hideouts: Hideout[], day: number): Hideout[] {
+ *  burnt out, and one at the most however many days have gone. The same list back when none has grown. G-16a · nor the
+ *  band at `stormed`, its camp under the player's assault: grown in the fight, it would raise its stronghold round him
+ *  (fortifiedSites) and keep it once burnt out — it grows at the first dawn after the assault, if it is not burnt out. */
+export function grownHideouts(hideouts: Hideout[], day: number, stormed: string | null = null): Hideout[] {
   // a list that is not the sites' own, in their order — a save from before one of them, or with one since moved or gone
   // — is made theirs as the day turns: a row for each site, kept where it had one, and none for a site there is not
   let grew = hideouts.length !== HIDEOUTS.length || HIDEOUTS.some((s, i) => hideouts[i].destination !== s.destination);
@@ -80,7 +82,7 @@ export function grownHideouts(hideouts: Hideout[], day: number): Hideout[] {
     const h = hideoutOf(hideouts, destination) ?? freshRow(destination, day);
     // counted from its last growth, or from the day its fire burns out: nothing before
     const since = Math.max(h.lastGrowthDay, h.burntUntil);
-    if (h.strength >= MAX_STRENGTH || day - since < growthGap(since, destination)) return h;
+    if (h.strength >= MAX_STRENGTH || destination === stormed || day - since < growthGap(since, destination)) return h;
     grew = true;
     return { ...h, strength: h.strength + 1, lastGrowthDay: day };
   });
@@ -133,8 +135,17 @@ export function raidersNamed(source: RaidSource, hideouts: readonly Hideout[]): 
   return knownBand(source, hideouts) ?? (source.band ? 'a band of outlaws whose hideout you have not found' : 'Gilbert the Bad and his bandits');
 }
 
-/** how strong a band is, and what that does to the player, as the travel map says it */
-export function strengthWords(strength: number): { strength: string; effect: string } {
+/** G-16a · the days a band burnt out on `today` has still to wait before it begins to gather again: none once it may */
+export function quietFor(h: Hideout, today: number): number {
+  return h.strength > 0 ? 0 : Math.max(0, h.burntUntil - today);
+}
+
+/** how strong a band is, and what that does to the player, as the travel map says it — G-16a: one burnt out, `quiet`
+ *  days still to wait (quietFor), says so */
+export function strengthWords(strength: number, quiet = 0): { strength: string; effect: string } {
+  if (strength <= 0 && quiet > 0) {
+    return { strength: `burnt out — quiet for ${quiet} ${quiet === 1 ? 'day' : 'days'}`, effect: 'Their camp is ashes: no raid comes on their account until they gather again.' };
+  }
   if (strength <= 0) return { strength: 'scattered', effect: 'They trouble no one for now, but they will gather again.' };
   const men = ['', 'a few men', 'a small band', 'a strong band', 'a very strong band', 'at full strength'][strength];
   if (strength < SIEGE_STRENGTH) return { strength: men, effect: 'Raids come oftener on their account, and caravans are robbed on the road.' };
