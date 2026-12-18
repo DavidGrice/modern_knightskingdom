@@ -843,6 +843,44 @@ Kept current per PR, newest last, so a fresh session never has to reverse-engine
   own is made theirs. Final build fbx0PzgQ_9es_v50ZSYo7: every probe
   run again, all clean, the nine places by their dots; a player sworn to Cedric met five bandits and the ram, no
   Gilbert.
+- **#322 — Wave 77.2** (G-15b): Camps and castle-set strongholds stand in the world. A band at 1-2 keeps a camp at its
+  spot — its fire, three canvas tents, an armory stand and stores, on the ground measured in 77.1 — with a sentry a
+  strength, plain bandits hostile to all (never Gilbert; Cedric's own guards unchanged); scattered or burnt out, the cold
+  fire and nobody. From 3 its stronghold, the first socket site off home (`st.sites`, layout `'stronghold'`): 32 m
+  square, four corners and twelve runs of the keep's own castle set, its gate turned to the arrival — at 3 bastions and
+  low walls, the gate's gap open; from 4 turrets, crenellated runs and the shut gatehouse, with crossbowmen on the runs
+  beside the gate (and at 5 the side walls), standing on the walk as drawn (3.84 m, measured: the part's 3.6 is 0.24 under
+  it) and shooting the player over the parapet. Raised at the band's dawn (a 77.1 save's at its next), left standing when
+  it is beaten back, the band's and never the player's. Solid to the player, the walkers, line of sight and the enemies
+  there; a ruin is a breach. Settled with it: placed pieces at a destination stop the player (Richard's jail, a claimed
+  plot's walls) and are on the walkers' grid there (its band was measured from 0, metres under the bake's ground, so no
+  piece at a destination was ever on it), an enemy there routes on that grid; the keep's foundation is refused away from
+  home, its tile locked with the word. The map's dot stays card-only. Goldens first (6), none changed; 21 new tests; 18
+  take-outs, all failing. The suite 131 files, 1391. Live on the implementer's last build `UNB7ljHOCJgQkurqjN2UX` beside
+  main's: the stronghold stops him at its wall and gate and lets him through the gap, the crossbowmen and sentries took
+  him from 10 to 3.34 in two seconds (the crossbow alone: 10 to 6.87 in five, the evidence pass), the jail and a wall on
+  a claimed plot stop him (main: through), a bandit goes round the
+  wall (main: through it); save, reload, Continue the same. (evidence pass, 2026-12-15: independent re-runs on main
+  `CqGKxfXGbW4bxiITtdfC6` (3101) and the change `W8cjHcp_Uqla_k3mJ09Y3` (3102), see ROADMAP.md's three entries —
+  confirmed but for one number: the crossbow alone takes 10 to 6.87 in 5 s; the 3.34 in two seconds had the band's
+  sentries, made up again, on him too. 30 of 33 independent reverts fail a test; the three that do not are named in
+  ROADMAP.md, the one that matters `step.ts`'s walls at a destination.) (fix stage, 2026-12-15, on the rebuilt
+  `Rv4PHqTLI6V8j6rr-deej`: the gate's sentries are now counted by their homes, not by number. A camp's men walled in
+  the bailey when the band grew while the player was away had kept them away, and now the two come before the gate
+  beside them. A `stepEnemy` test now holds a bandit outside the shut ring. Both new tests fail without their fix. The
+  suite is 1393 tests, and the wave's probes were run again on that build with the same numbers; see ROADMAP.md.) (own
+  check, 2026-12-16: the diff read whole; Cedric's guards still come at the player on their destination's grid, as on
+  main; the camp's weapons rack, which drew as a toy castle tower, is the Armory Stand; and a fault of main's logged in
+  ROADMAP.md — the raiders of Defend the Plot and of a settlement's raid come up 75-135 m off and never come to the plot,
+  so a band's settlement raid is outlasted, and counted beaten, without a fight.) (the lead's skeptic and
+  its fixes, 2026-12-16/18, each with a test: the player's bolts passed through every enemy at a destination and his bar
+  was drawn in the ground; a crossbowman was struck from below his wall and knocked off into the air; a felled man stood
+  again at the next tick; a band's men never left when it weakened; a Castle Wall was walked through on a slant at the
+  seam of its boxes, at home too; Storm was silenced by a band man 110 m off; a ranged enemy at a destination shot
+  through the player's walls. The suite 131 files, 1401.) (final build `TTEb5LCjOgLXgCIy3_ijG`, 2026-12-18:
+  20 runs beside main, every one clean — the build view's wall stops him from both sides, straight and on a slant (main:
+  through it all four ways); his bolts land on a sentry and the readout names him (main: four bolts, none lands); as he
+  comes the band stands as its strength calls for, the camp's two gone; see ROADMAP.md.)
 
 ## Owner decisions
 

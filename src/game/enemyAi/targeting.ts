@@ -26,6 +26,7 @@ import { villagerMobs } from '@/game/villagerMobs';
 import { peekCombatState } from '@/ai/actions/combatState';
 import { agentManager } from '@/ai/core/AgentManager';
 import { aimFor } from '@/game/combat/sightline';
+import { standingY } from '@/game/hitbox';
 import { RANGED_RANGE } from './engage';
 import type { Mob } from './frame';
 
@@ -341,8 +342,12 @@ export function markFor(
       (k) => away[k], RANGED_RANGE,
       (k) => {
         const p = at[k];
-        return p ? hasLineOfSight(m.x, GROUND_LOS_Y, m.z, p.x, GROUND_LOS_Y, p.z, data.world ?? null)
-          : hasLineOfSight(m.x, GROUND_LOS_Y, m.z, playerState.x, playerState.y, playerState.z, data.world ?? null);
+        // G-15b · from his eye where his figure stands (hitbox.ts's standingY; as ever on home's level ground): at a
+        // destination 13-16 m up the bake — from 0 he looked under every piece placed there, and shot the player through
+        // his own wall
+        const eye = standingY(m) + GROUND_LOS_Y;
+        return p ? hasLineOfSight(m.x, eye, m.z, p.x, eye, p.z, data.world ?? null)
+          : hasLineOfSight(m.x, eye, m.z, playerState.x, playerState.y, playerState.z, data.world ?? null);
       },
     ));
   }

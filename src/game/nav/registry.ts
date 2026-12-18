@@ -2,7 +2,7 @@
 // CLN-14 · which NavGrid serves which region (home, each destination's window grid, the Crypt), moved verbatim out
 // of game/navgrid.ts.
 import type { PlacedBuilding } from '../types';
-import { WORLD_DESTINATION_BY_ID } from '../data/worlds';
+import { SCOPED_DESTINATIONS, WORLD_DESTINATION_BY_ID } from '../data/worlds';
 import { dungeonState, type DungeonLayout } from '../dungeon';
 import navgridConfig from '../../ai/config/navgrid.json';
 import { CELL, HOME_HALF, NavGrid } from './grid';
@@ -182,4 +182,15 @@ export function findPath(
   sx: number, sz: number, tx: number, tz: number, maxNodes = 4000, wide = false,
 ): { x: number; z: number }[] | null {
   return homeGrid.findPath(sx, sz, tx, tz, maxNodes, 0, wide);
+}
+
+/** G-15b · a way across a destination's own grid — its window round the player, which holds the pieces placed there and
+ *  what the world draws there (a band's stronghold: fixedSolids.ts's drawnSolids) — for an enemy in that world, who went
+ *  straight at his mark through all of it (home's grid has no cell there). Null where there is no such grid: the
+ *  Crypt's and the arena's are none of the scoped destinations, and their enemies go straight on as they always have. */
+export function findPathIn(
+  region: string, sx: number, sz: number, tx: number, tz: number, maxNodes = 4000,
+): { x: number; z: number }[] | null {
+  if (!SCOPED_DESTINATIONS.has(region)) return null;
+  return destinationGrids.get(region)?.findPath(sx, sz, tx, tz, maxNodes) ?? null;
 }

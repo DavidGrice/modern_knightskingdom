@@ -3,7 +3,9 @@
 // each through barks.ts's gate, so each line keeps its cooldown and each speaker his gap. collide.ts has no actor
 // collision (the player walks through a figure), so a walk into one is the player, moving, coming within BUMP of where
 // the figure stands now (npcMobs), counted once until he steps away again. None of them says a word while a fight is
-// on in their world: Storm's duel is fought on the spot where her figure stands.
+// on in their world: Storm's duel is fought on the spot where her figure stands. G-15b · a fight near the player — an
+// enemy there within FIGHT_NEAR of him, or one chasing or attacking: an outlaw band's sentry 110 m off at The Sister
+// Keep, about his own business, kept Storm silent at her dome for as long as he stood.
 import { castIn, isNpcPresent } from '@/game/data/npcs';
 import { npcMobs } from '@/game/npcMobs';
 import { useEnemyStore } from '@/game/combat/enemyStore';
@@ -17,6 +19,8 @@ export const BUMP = 1.1;
 export const NEAR = 6;
 /** seconds the player stands still before the court mutters */
 export const IDLE_FOR = 5;
+/** G-15b · metres from the player within which an enemy in his world is a fight on, whatever it is doing */
+export const FIGHT_NEAR = 40;
 
 /** the figures the player is touching now (a walk into one counts once, until he is clear of them) */
 const touching = new Set<string>();
@@ -28,7 +32,8 @@ export function courtBarks(
   st: { destination: string | null; completedQuests: string[]; campaign?: Readonly<Record<string, number>> }, x: number, z: number, dt: number, now?: number,
 ): void {
   const moving = Math.hypot(x - still.x, z - still.z) > 0.002;
-  const fight = useEnemyStore.getState().enemies.some((e) => (e.world ?? null) === st.destination && e.mob.state !== 'dying');
+  const fight = useEnemyStore.getState().enemies.some((e) => (e.world ?? null) === st.destination && e.mob.state !== 'dying'
+    && (e.mob.state === 'chase' || e.mob.state === 'attack' || Math.hypot(e.mob.x - x, e.mob.z - z) < FIGHT_NEAR));
   // a player standing his ground in a fight is not standing idle: the clock starts again once it is over (else the
   // line Storm says as her duel ends was muttered again the moment it finished)
   still.t = moving || fight ? 0 : still.t + dt;

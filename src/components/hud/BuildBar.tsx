@@ -7,7 +7,9 @@
 // the crafting-menu overhaul established.
 import { useMemo, useState } from 'react';
 import { useGameStore } from '@/game/store/gameStore';
-import { BUILDABLES, BUILD_CATEGORIES, LAND_TIERS, MAX_LAND_TIER, buildableHere, costBill } from '@/game/data/buildables';
+import {
+  BUILDABLES, BUILD_CATEGORIES, KEEP_HOME_ONLY, LAND_TIERS, MAX_LAND_TIER, buildableHere, costBill, keepAway,
+} from '@/game/data/buildables';
 import { STARTER_BLUEPRINTS } from '@/game/data/blueprints';
 import { buildCamState } from '@/game/buildCam';
 import { SET_PLANS, setOwning } from '@/lib/setBuild';
@@ -130,8 +132,12 @@ const categoryCounts = (destination: string | null): Record<string, number> => O
 
 /** why the Build Bar holds a piece locked (null: it does not). M · a piece that belongs to a real set is locked until
  *  you have built that set in the workshop — which is what makes finishing one worth the bench time, rather than the set
- *  being a display piece. G-14b · and one a challenge of Richard's gives, until it has */
-export function pieceLock(b: Buildable, unlocks: readonly string[], builtSets: readonly string[]): string | null {
+ *  being a display piece. G-14b · and one a challenge of Richard's gives, until it has. G-15b · and the castle's
+ *  foundation away from home (`destination`), with the word why */
+export function pieceLock(
+  b: Buildable, unlocks: readonly string[], builtSets: readonly string[], destination: string | null = null,
+): string | null {
+  if (keepAway(b.id, destination)) return KEEP_HOME_ONLY;
   if (b.requiresUnlock && !unlocks.includes(b.requiresUnlock)) return givenBy(b.requiresUnlock) ?? 'Locked — advance the quest line';
   const owner = setOwning(b.id);
   return owner && !builtSets.includes(owner) ? `Build ${SET_PLANS[owner]?.name} in the workshop` : null;
@@ -220,7 +226,7 @@ export default function BuildBar() {
   const [sort, setSort] = useState<BuildSort>('default');
   const [hideUnavailable, setHideUnavailable] = useState(false);
 
-  const lock = (b: Buildable) => pieceLock(b, unlocks, builtSets);
+  const lock = (b: Buildable) => pieceLock(b, unlocks, builtSets, destination);
   // G-14b · Richard's gift, on the site his challenge marks for it
   const gift = (b: Buildable) => !!campaignGift(destination, campaign, b.id, buildings);
   function affordable(b: Buildable) { return lock(b) === null && (gift(b) || canAfford(b.cost)); }

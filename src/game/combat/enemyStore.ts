@@ -73,6 +73,15 @@ interface EnemyMob {
    *  (game/raiderLadder.ts). Drives the "same wall-walk" defender match and
    *  the live wall-still-standing recheck above. */
   ladderSocketId?: string;
+  /** G-15b · a band's crossbowman posted on a wall-walk of its stronghold (directors/campGuards.ts): the site and the
+   *  socket he stands on, `elevated` at its `postY` — he never leaves it, and falls with it (enemyAi/climb.ts's
+   *  walkwayStands) */
+  postSite?: string;
+  postSocket?: string;
+  /** G-15b · the height his figure was last stood at (enemyAi/frame.ts's stand): the ground under him — home's, or a
+   *  destination's, 13-16 m up the bake at the bands' hideouts — or the rung he has climbed to. Where a shot at him, his
+   *  health bar and the aim readout take his feet to be (hitbox.ts's standingY); none before his first frame. */
+  standY?: number;
 }
 
 export interface EnemyData {

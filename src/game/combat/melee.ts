@@ -161,6 +161,11 @@ function landMeleeHit(e: EnemyData, d: number, dmg: number, finisher = false) {
   if (e.hp <= 0 && e.mob.state !== 'dying') resolveEnemyKill(e, { by: 'melee' }); // or, for Storm, the duel won
 }
 
+/** G-15b · how far below a band's posted crossbowman's feet (his wall-walk) a blade still reaches him: from the walk
+ *  beside him, not from the foot of his wall 3.84 m under him, where he was struck through the stone and could not
+ *  answer (his own wall stops his sight) */
+const POSTED_REACH_BELOW = 2;
+
 /** player melee swing: the readied weapon's own reach/arc, resolved against
  *  the nearest foe in the facing cone — or, for a sweeping polearm, against
  *  every foe in it. Nothing here gates on `ridingState`: a swing from the
@@ -218,6 +223,7 @@ export function playerAttack(): boolean {
     const dz = e.mob.z - playerState.z;
     const d = Math.hypot(dx, dz);
     if (d > wp.reach) continue;
+    if (e.mob.postSocket && (e.mob.postY ?? 0) - playerState.y > POSTED_REACH_BELOW) continue;
     if ((dx * fx + dz * fz) / (d || 1) < wp.cone) continue;
     if (wp.sweep) landed.push({ e, d });
     else if (d < bestD) { best = e; bestD = d; }

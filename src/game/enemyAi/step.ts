@@ -15,7 +15,8 @@ import * as THREE from 'three';
 import { audio } from '@/lib/audio';
 import { useGameStore } from '@/game/store/gameStore';
 import { playerState } from '@/game/playerState';
-import { navReachable } from '@/game/navgrid';
+import { GROUND_LOS_Y, hasLineOfSight, navReachable } from '@/game/navgrid';
+import { standingY } from '@/game/hitbox';
 import { DEATH_BARK, KIND_LABEL } from '@/game/data/enemies';
 import { bark } from '@/game/barks';
 import { enemyArms, runClip, stanceClip } from '@/game/combat/fightClips';
@@ -131,8 +132,12 @@ function runAway(f: EnemyFrame, st: ReturnType<typeof useGameStore.getState>, dt
  *  through both (ROADMAP.md, "a fleeing raider, and one still walking in from the road, pass through the keep's
  *  walls"). */
 function holdToTheWalls(f: EnemyFrame, st: ReturnType<typeof useGameStore.getState>): void {
-  stopAtShutGates(f.data.mob, st, f.data.world ?? null);
-  if (f.enemyAtHome) stopAtKeepWalls(f.data.mob);
+  const m = f.data.mob;
+  stopAtShutGates(m, st, f.data.world ?? null);
+  stopAtKeepWalls(m, f.data.world ?? null); // G-15b · and at a destination, a band's stronghold's
+  // G-15b · and a band's crossbowman stands on his post (he is spawned on it), whatever moved him this frame or since:
+  // a blow's knock, a shove from his pack, a finisher's knockdown — knocked off it, he hung in the air over the bailey
+  if (m.postSocket) { m.x = m.homeX; m.z = m.homeZ; }
 }
 
 export function stepEnemy(f: EnemyFrame, rawDt: number): void {
@@ -154,7 +159,8 @@ export function stepEnemy(f: EnemyFrame, rawDt: number): void {
 
   // An UNRELATED siege hit (damageKeepPart) that knocks a raider's own piece of wall back to bare while he is up on
   // it fells him at once — the same "ladder destroyed" handling the climb itself needs (climb.ts's walkwayStands).
-  if (m.elevated && !walkwayStands(st, m.ladderSocketId)) {
+  // G-15b · so does a band's crossbowman whose wall is battered down under him
+  if (m.elevated && !walkwayStands(st, m.postSocket ?? m.ladderSocketId, m.postSite)) {
     m.elevated = false;
     m.state = 'dying';
     m.dieT = 0;
@@ -227,7 +233,7 @@ export function stepEnemy(f: EnemyFrame, rawDt: number): void {
     const store = storeFor(data, st, enemyAtHome);
     const { mark, blocked } = markFor(data, d, guard, tam, fighter, store);
     const besieger = !!data.raid && enemyAtHome;
-    const pathStep = makePathStep(path.current, m, dt, besieger);
+    const pathStep = makePathStep(path.current, m, dt, besieger, data.world ?? null);
     // G-02 · a guard, Tam or a villager inside the keep's walls is closed in on by a way round them, as the player is —
     // straight at him, a raider would stand pressed against the stone for good. G-03 · and one shut off from him (the
     // grid's word), behind the player's own walls: straight at him, he walked through the palisades, which stop no enemy
@@ -246,7 +252,15 @@ export function stepEnemy(f: EnemyFrame, rawDt: number): void {
       battering = !!path.current.siege;
     }
 
-    if (m.elevated) {
+    if (m.elevated && m.postSocket) {
+      // G-15b · a band's crossbowman on his post shoots the player within a crossbow's range whose sight he has from
+      // the walk — over the parapet, never through a wall (the stronghold's pieces are line of sight's solids) — and
+      // otherwise holds his post: he never closes in, nor comes down
+      const feetY = m.postY ?? 0;
+      if (ranged && d < ranged.range && hasLineOfSight(m.x, feetY + GROUND_LOS_Y, m.z, playerState.x, playerState.y, playerState.z, data.world ?? null)) {
+        swingAt(m, dt, playerState, () => fireAtPlayer(data, ranged, feetY), drawn('player'));
+      } else holdBattlement(m, dt);
+    } else if (m.elevated) {
       // a raider up here fights only what's genuinely reachable — the ONE
       // defender posted to this SAME wall-walk (wallGuard above), or
       // the player, if they're up here too (height-gated: horizontal
@@ -341,7 +355,9 @@ export function stepEnemy(f: EnemyFrame, rawDt: number): void {
       // held at range rather than closing the last few metres (see the
       // chase just below), so — unlike melee, which already arrives
       // facing its target — a ranged attacker needs its own aim-turn here
-      swingAt(m, dt, ranged ? playerState : null, () => fireAtPlayer(data, ranged, 0), drawn('player', !!ranged));
+      // G-15b · loosed from where his figure stands (hitbox.ts's standingY): at a destination 13-16 m up the bake — from
+      // 0 his bolt went under every piece placed there, and through the player's own wall
+      swingAt(m, dt, ranged ? playerState : null, () => fireAtPlayer(data, ranged, standingY(m)), drawn('player', !!ranged));
     } else if (data.kind !== 'siegeCrew' && (d < 26 || (m.alertT ?? 0) > 0)) {
       // Route AROUND structures and THROUGH real openings (makePathStep)
       // instead of steering straight at the player and letting the

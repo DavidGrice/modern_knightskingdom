@@ -1,17 +1,21 @@
 // G-15a · the store's hideout slice: the outlaw bands as the days turn, as they are found, and as their raids are beaten
-// off. What each does to the record is game/hideouts.ts's; this keeps it (SaveGame.hideouts) and tells the player.
+// off. What each does to the record is game/hideouts.ts's; this keeps it (SaveGame.hideouts) and tells the player. G-15b ·
+// and, as each day turns, raises a band's stronghold as its strength calls for (game/strongholds.ts's fortifiedSites,
+// kept with the other socket sites in `sites`).
 import { worldEnv } from '../../env';
 import { onDayRollover } from '../../dayRollover';
 import { HIDEOUT_AT } from '../../data/hideouts';
 import { WORLD_DESTINATION_BY_ID } from '../../data/worlds';
 import { SIEGE_STRENGTH, burntOut, capital, falconFinds, grownHideouts, hideoutOf, weakenedHideouts } from '../../hideouts';
+import { fortifiedSites } from '../../strongholds';
 import type { SliceCreator } from './types';
 
 /** how a hideout is found: the player came near it, his falcon saw it, or (G-19) a prisoner told of it */
 export type ScoutedBy = 'visit' | 'falcon' | 'informant';
 
 export interface HideoutSlice {
-  /** a day has turned (dayRollover.ts): the bands grow, and a tamed falcon may find one */
+  /** a day has turned (dayRollover.ts): the bands grow — and G-15b, raise their strongholds — and a tamed falcon may
+   *  find one */
   turnHideouts: (day: number) => void;
   /** the player learns of a hideout: it goes on the travel map and its band is named when it raids. Nothing to find while
    *  the band is scattered (strength 0). */
@@ -46,6 +50,9 @@ export const createHideoutSlice: SliceCreator<HideoutSlice> = (set, get) => {
           }
         }
       }
+      // G-15b · every dawn, grown or not: so a save whose band stood at 3 before there were strongholds gains its own
+      const sites = fortifiedSites(get().sites, hideouts);
+      if (sites !== get().sites) set({ sites, dirty: true });
       const found = get().falconTamed ? falconFinds(hideouts, day) : null;
       if (found) get().scoutHideout(found, 'falcon');
     },

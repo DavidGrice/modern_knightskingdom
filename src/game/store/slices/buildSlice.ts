@@ -30,8 +30,8 @@ import { CALLING_FX, TALENT_FX } from '../../data/effects';
 import { callingSignature } from '../../data/classes';
 import { capOf, labDamagedForm } from '../../data/labCapabilities';
 import {
-  activeBuildRegion, BUILDABLE_BY_ID, MAX_STACK_HEIGHT, buildableForLabAsset, buildableHere, heightOf, labAssetId, maxHpFor,
-  sizeFor,
+  activeBuildRegion, BUILDABLE_BY_ID, KEEP_HOME_ONLY, MAX_STACK_HEIGHT, buildableForLabAsset, buildableHere, heightOf,
+  keepAway, labAssetId, maxHpFor, sizeFor,
 } from '../../data/buildables';
 import { wallSnap } from '../../walls';
 import { buildingBase, formAt, pieceWorth, repairCost, salvageOf } from '../../repair';
@@ -312,6 +312,8 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       // G-12b · a challenge ground's own piece stands on that ground alone (so no placement, row or blueprint lays one
       // anywhere else)
       if (!buildableHere(def, st.destination)) return { y: 0, valid: false };
+      // G-15b · nor the castle's foundation anywhere but home (keepAway)
+      if (keepAway(type, st.destination)) return { y: 0, valid: false };
       const [sx, sz] = sizeFor(type, rot);
       const hx = sx / 2;
       const hz = sz / 2;
@@ -390,6 +392,11 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       const b = BUILDABLE_BY_ID[type];
       if (!b) return false;
       if (b.requiresUnlock && !st.unlocks.includes(b.requiresUnlock)) return false;
+      if (keepAway(type, st.destination)) {
+        st.notify(KEEP_HOME_ONLY);
+        audio.play('brick_collide', 0.5);
+        return false;
+      }
       // G-14b · Richard's gift, on the site his challenge marks for it: nothing to pay, and nothing back
       const cost = placingCost(st, type, x, z);
       const gift = cost !== b.cost;
@@ -689,6 +696,11 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       const st = get();
       const mv = st.movingBuilding;
       if (!mv) return false;
+      if (keepAway(mv.type, st.destination)) {
+        st.notify(KEEP_HOME_ONLY);
+        audio.play('brick_collide', 0.5);
+        return false;
+      }
       // the keep's socket layout has no rotation of its own (SiteAssembly.tsx
       // renders it unrotated regardless of PlacedBuilding.rot) — force 0 so a
       // rotated ghost during placement can never leave the synthetic entry

@@ -3,8 +3,9 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { useBoltStore, stepBolt, useEnemyStore, type Bolt } from '@/game/combat';
+import { useBoltStore, stepBolt, useEnemyStore, MOUNT_SEAT_Y, type Bolt } from '@/game/combat';
 import { useGameStore } from '@/game/store/gameStore';
+import { standingY } from '@/game/hitbox';
 
 // module-level scratch: a stuck bolt recomputes its transform every frame,
 // and this file can have many in flight at once
@@ -36,9 +37,12 @@ function BoltMesh({ bolt }: { bolt: Bolt }) {
       const { local, dir } = bolt.stuck;
       const c = Math.cos(owner.mob.yaw);
       const sn = Math.sin(owner.mob.yaw);
+      // G-15b · `local` is from the feet his boxes were hit at (projectiles.ts's stepBolt: where his figure stands, in
+      // the saddle for a rider) — so the shaft rides him there, not 13-16 m under a destination's ground
+      const feet = standingY(owner.mob) + (owner.kind === 'mountedRaider' ? MOUNT_SEAT_Y : 0);
       g.position.set(
         owner.mob.x + local.x * c - local.z * sn,
-        local.y,
+        feet + local.y,
         owner.mob.z + local.x * sn + local.z * c,
       );
       // the shaft keeps its flight direction, turned with the body

@@ -2,13 +2,14 @@
 // round what stands in its way (makePathStep) and the pack's flanking turn (flank); a raider's walk in from the road
 // (walkIn, to his own point on his raid's side: G-03), a beaten one's flight (breaksAndRuns, flee) — G-06: a raider's
 // at home by the road and off the map (escape) — an idle one's wander; and after it has moved, the pack shouldered apart (shoulderApart), the homestead's pond, water and edge kept
-// to (keepToLand), and a shut gate's way barred (stopAtShutGates), and the keep's walls' (stopAtKeepWalls). And (G-03)
-// how many routes the raiders at home may work out in one frame (newRouteFrame).
+// to (keepToLand), and a shut gate's way barred (stopAtShutGates), and the keep's walls' (stopAtKeepWalls) — G-15b: and
+// at a destination a band's stronghold's, and the way there worked out on that destination's own grid. And (G-03) how
+// many routes the raiders at home may work out in one frame (newRouteFrame).
 import * as THREE from 'three';
 import { useEnemyStore, type EnemyData } from '@/game/combat';
 import { useGameStore, type GameState } from '@/game/store/gameStore';
 import { playerState } from '@/game/playerState';
-import { findPath, navReachable, steerRound, HOME_NAV_CELLS } from '@/game/navgrid';
+import { findPath, findPathIn, navReachable, steerRound, HOME_NAV_CELLS } from '@/game/navgrid';
 import { keepSolids, pushOutOfBox } from '@/game/fixedSolids';
 import { isBuilt, isDoorLike } from '@/game/types';
 import { POND, WORLD_HALF } from '@/game/data/world';
@@ -67,8 +68,11 @@ export function newRouteFrame(count = ROUTES_PER_FRAME): void {
  *  route. Shut off is the grid's to say (navReachable), not the search's: that gives up at its cap, and from far off
  *  the way round a standing ring to its open gate is longer than the cap — so a raider at home with a way searches for
  *  it to the end, the grid's whole count of cells (G-03: it was no cap at all), and no more than ROUTES_PER_FRAME of
- *  them in a frame. One per frame: the timer runs down by the frame's `dt` each time it is taken. */
-export function makePathStep(path: Route, m: Mob, dt: number, siege = false) {
+ *  them in a frame. One per frame: the timer runs down by the frame's `dt` each time it is taken. G-15b · an enemy in
+ *  another world (`world`) works his way out on that world's own grid (navgrid.ts's findPathIn): with home's, which has
+ *  no cell there, he went straight at his mark through everything standing — measured at The River Landing, a bandit
+ *  walked through a Castle Wall to the player behind it. */
+export function makePathStep(path: Route, m: Mob, dt: number, siege = false, world: string | null = null) {
   return (tx: number, tz: number) => {
     path.t -= dt;
     const targetMoved = Math.hypot(tx - path.tx, tz - path.tz) > 3;
@@ -77,7 +81,8 @@ export function makePathStep(path: Route, m: Mob, dt: number, siege = false) {
       path.tx = tx;
       path.tz = tz;
       const noWay = siege && !navReachable(m.x, m.z, tx, tz);
-      const found = noWay ? null : findPath(m.x, m.z, tx, tz, siege ? HOME_NAV_CELLS : undefined);
+      const found = noWay ? null
+        : world === null ? findPath(m.x, m.z, tx, tz, siege ? HOME_NAV_CELLS : undefined) : findPathIn(world, m.x, m.z, tx, tz);
       const shutOut = noWay ? siegeWay(useGameStore.getState(), m.x, m.z, tx, tz) : null;
       path.pts = found ?? shutOut ?? [];
       path.siege = !!shutOut;
@@ -291,10 +296,11 @@ export function keepToLand(m: Mob): void {
 }
 
 /** G-02 · the keep's walls stop an enemy at home as they stop the player (fixedSolids.ts's keepSolids): put back out of
- *  each piece standing by half a metre, as from a shut gate — except one up on a wall-walk, who stands on it */
-export function stopAtKeepWalls(m: Mob): void {
+ *  each piece standing by half a metre, as from a shut gate — except one up on a wall-walk, who stands on it. G-15b ·
+ *  and an enemy in another world (`world`) by the sites standing there: a band's stronghold. */
+export function stopAtKeepWalls(m: Mob, world: string | null = null): void {
   if (m.elevated) return;
-  for (const s of keepSolids(null)) {
+  for (const s of keepSolids(world)) {
     const out = pushOutOfBox(s, m.x, m.z, 0.5);
     if (!out) continue;
     m.x = out.x;

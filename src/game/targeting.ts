@@ -9,7 +9,7 @@
 // A mutable leaf module: written by PlayerController's frame loop
 // (components/fps/aimReadout.ts), read by DOM HUD components, exactly like
 // playerState and combatState.
-import { hitTestCharacter, hitboxes } from './hitbox';
+import { hitTestCharacter, hitboxes, standingY } from './hitbox';
 import { npcMobs } from './npcMobs';
 import { villagerMobs } from './villagerMobs';
 import { defenderState } from './defenders';
@@ -33,7 +33,8 @@ export interface AimTarget {
    *  instead of parked in the middle of the screen */
   x: number;
   z: number;
-  /** how tall they are, in metres — the plate hangs just above this */
+  /** how tall they are, in metres — the plate hangs just above this (G-15b: a foe's from where his figure stands,
+   *  hitbox.ts's standingY) */
   height: number;
 }
 
@@ -81,7 +82,10 @@ function hitCylinder(
 export function resolveAim(
   ox: number, oy: number, oz: number,
   dx: number, dy: number, dz: number,
-  enemies: { id: number; kind: string; hp: number; maxHp?: number; mob: { x: number; z: number; yaw: number; state: string } }[],
+  enemies: {
+    id: number; kind: string; hp: number; maxHp?: number;
+    mob: { x: number; z: number; yaw: number; state: string; elevated?: boolean; postY?: number; standY?: number };
+  }[],
   nameOfEnemy: (kind: string) => string,
   maxHpOf: (kind: string) => number,
   npcName: (id: string) => string,
@@ -115,13 +119,16 @@ export function resolveAim(
   for (const e of enemies) {
     if (e.mob.state === 'dying') continue;
     // foes carry real per-part volumes (game/hitbox.ts), so the readout
-    // appears only when the crosshair is genuinely on them
+    // appears only when the crosshair is genuinely on them — G-15b: where his
+    // figure stands (standingY: on a walk, or a destination's ground 13-16 m
+    // up the bake), not at 0, where the readout never named him
+    const feet = standingY(e.mob);
     const hit = hitboxes[String(e.id)]
-      ? hitTestCharacter(String(e.id), e.mob.x, e.mob.z, e.mob.yaw, mountSeatYOf(e.kind), ox, oy, oz, ex, ey, ez)
+      ? hitTestCharacter(String(e.id), e.mob.x, e.mob.z, e.mob.yaw, feet + mountSeatYOf(e.kind), ox, oy, oz, ex, ey, ez)
       : null;
     const t = hit
       ? hit.t * AIM_RANGE
-      : hitCylinder(ox, oy, oz, dx, dy, dz, e.mob.x, e.mob.z, FRIENDLY_RADIUS, FRIENDLY_HEIGHT);
+      : hitCylinder(ox, oy - feet, oz, dx, dy, dz, e.mob.x, e.mob.z, FRIENDLY_RADIUS, FRIENDLY_HEIGHT);
     if (t === null || t >= bestT) continue;
     bestT = t;
     best = {
@@ -136,7 +143,7 @@ export function resolveAim(
       // stays for any caller that only ever had the bare kind string
       maxHp: e.maxHp ?? maxHpOf(e.kind),
       known: isKnown(e.kind),
-      x: e.mob.x, z: e.mob.z, height: FRIENDLY_HEIGHT,
+      x: e.mob.x, z: e.mob.z, height: feet + FRIENDLY_HEIGHT,
     };
   }
 

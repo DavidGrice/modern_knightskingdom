@@ -35,6 +35,14 @@ export function unregisterHitbox(id: string) {
   delete hitboxes[id];
 }
 
+/** G-15b · the height a foe's figure stands at, which his boxes are measured up from (their origin is at his feet): up
+ *  on a wall-walk, the walk's (`postY`); else where his frame last stood him (enemyAi/frame.ts's stand — home's ground,
+ *  or a destination's, 13-16 m up the bake at the bands' hideouts, where a 0 sent every shot under his feet) — 0 before
+ *  his first frame, as a foe off the walls was always taken to stand. A rider sits his saddle MOUNT_SEAT_Y above it. */
+export function standingY(m: { elevated?: boolean; postY?: number; standY?: number }): number {
+  return m.elevated ? (m.postY ?? 0) : (m.standY ?? 0);
+}
+
 /** Where a shot landed matters: a head shot should be worth taking the
  *  harder shot for, and a limb hit should not read the same as a chest hit. */
 export const PART_DAMAGE: Record<RigJoint, number> = {

@@ -481,8 +481,13 @@ export class NavGrid {
     // The player's buildings first, then the walls the world puts up itself
     // (the merchant's camp), stamped the same way.
     const stamp = (b: PlacedBuilding, box: CollisionBox) => {
-      const base = (b.y ?? 0) + box.yBase;
-      const top = (b.y ?? 0) + box.yTop;
+      // G-15b · the walker band stands on the ground the walkers walk: at home the world's (0, as ever); at a
+      // destination, whose ground lies metres up its bake (13-16 m at the outlaws' hideouts), the ground the piece was
+      // set down on — its own base. Measured from 0 there, every piece's base stood above the band and none was ever
+      // stamped: a bandit at The River Landing walked straight through a Castle Wall on a claimed plot to the player
+      const ground = this.region === null ? 0 : (b.y ?? 0);
+      const base = (b.y ?? 0) + box.yBase - ground;
+      const top = (b.y ?? 0) + box.yTop - ground;
       // an overhang (a battlement walkway, an archway crown) is not an
       // obstacle at ground level — this is what lets a walker use a gateway
       if (top <= WALK_LOW || base >= WALK_HIGH) return;

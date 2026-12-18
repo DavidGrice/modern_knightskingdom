@@ -24,7 +24,8 @@ import { SCOPED_DESTINATIONS, type WorldDestination } from '@/game/data/worlds';
 // nothing and keeps today's absolute-position behavior byte-for-byte.
 const ZERO_OFFSET = { x: 0, z: 0 };
 
-function Campfire({ lit = true }: { lit?: boolean }) {
+/** a campfire: a ring of stones and crossed logs, burning (`lit`) — G-15b · an outlaw band's too (HideoutCamp.tsx) */
+export function Campfire({ lit = true }: { lit?: boolean }) {
   return (
     <group>
       {/* stone ring */}

@@ -39,11 +39,16 @@
 // no grid stops, are put back out of it themselves (enemyAi/movement.ts). Left open, each a way in: a bare socket, a
 // piece still going up, a ruin (a breach, OD-01), a gatehouse standing open, and the bailey's hall, which stands in the
 // middle of the ring and walls nothing in.
+//
+// G-15b · and every other socket site's — an outlaw band's stronghold at its destination — under that destination's
+// region, by the same rule: what the player is stopped by there (collide.ts's destination branch), the walkers' grid
+// there, line of sight there, and the enemies there (movement.ts's stopAtKeepWalls) all take its finished sections as
+// they take the keep's at home, and a ruined section is a breach in it too.
 import { knownSolidOffsetRotated } from './data/buildables';
 import { MERCHANT_CAMP_WALLS } from './data/trade';
 import { SIGNPOST, SIGNPOST_HALF, SIGNPOST_TOP, VILLAGE_HUT_HALF, VILLAGE_HUT_HEIGHT, VILLAGE_HUTS } from './data/world';
 import { KEEP_PART_BY_ID, type KeepState } from './data/keep';
-import { KEEP_SITE_ID, siteById, siteGate, siteSocketWorld, siteSockets, siteStands } from './sites/sites';
+import { siteGate, siteSocketWorld, siteSockets, siteStands, sitesIn, type SocketSite } from './sites/sites';
 import { useGameStore } from './store/gameStore';
 import type { PlacedBuilding } from './types';
 
@@ -90,22 +95,23 @@ const DRAWN = new Map<string | null, SolidBox[]>([
 ]);
 const NO_BOXES: SolidBox[] = [];
 
-let keptKeep: { keep: KeepState | null; list: SolidBox[] } | null = null;
+/** each region's site pieces as last made (keepSolids), and the keep and sites they were made from */
+const keptSites = new Map<string | null, { keep: KeepState | null; sites: SocketSite[]; list: SolidBox[] }>();
 
-/** G-02 · the home keep's pieces standing in `region` (home only), as the boxes they stand on: every finished piece on
- *  a wall or corner socket but a gatehouse standing open, as tall as its wall walk (or, with none, itself) above the
- *  foundation. Looked at again whenever the keep's record changes, and the same list while its boxes are the same, so
- *  that what keeps something made from it (the grid and its regions, line of sight, the merchant's wide mask) makes it
- *  again only when a piece is finished, ruined or rebuilt, the gatehouse opened or shut, the foundation moved — G-03:
- *  not at every blow of a siege or hammer stroke on a piece going up, which change the record and no box, and re-stamped
- *  the home grid each time (ROADMAP.md, "the walls' path and grid work is unbounded per frame"). */
+/** G-02 · the socket sites' pieces standing in `region` (null: home, where the keep is; G-15b · at a destination, a
+ *  band's stronghold), as the boxes they stand on: every finished piece on a wall or corner socket but a gatehouse
+ *  standing open, as tall as its wall walk (or, with none, itself) above the site's ground. Looked at again whenever the
+ *  keep's or the sites' record changes, and the same list while its boxes are the same, so that what keeps something
+ *  made from it (the grid and its regions, line of sight, the merchant's wide mask) makes it again only when a piece is
+ *  finished, ruined or rebuilt, the gatehouse opened or shut, the foundation moved — G-03: not at every blow of a siege
+ *  or hammer stroke on a piece going up, which change the record and no box, and re-stamped the home grid each time
+ *  (ROADMAP.md, "the walls' path and grid work is unbounded per frame"). */
 export function keepSolids(region: string | null): SolidBox[] {
-  if (region !== null) return NO_BOXES;
-  const keep = useGameStore.getState().keep;
-  if (keptKeep && keptKeep.keep === keep) return keptKeep.list;
+  const { keep, sites } = useGameStore.getState();
+  const kept = keptSites.get(region);
+  if (kept && kept.keep === keep && kept.sites === sites) return kept.list;
   const list: SolidBox[] = [];
-  const site = keep && siteById({ keep, sites: [] }, KEEP_SITE_ID);
-  if (site) {
+  for (const site of sitesIn({ keep, sites }, region)) {
     for (const sock of siteSockets(site)) {
       if (sock.kind === 'centre' || !siteStands(site, sock.id) || siteGate(site, sock.id) === 'open') continue;
       const part = KEEP_PART_BY_ID[site.parts[sock.id]];
@@ -117,9 +123,10 @@ export function keepSolids(region: string | null): SolidBox[] {
       });
     }
   }
-  const kept = keptKeep?.list ?? NO_BOXES;
-  keptKeep = { keep, list: !list.length ? NO_BOXES : sameBoxes(kept, list) ? kept : list };
-  return keptKeep.list;
+  const was = kept?.list ?? NO_BOXES;
+  const next = !list.length ? NO_BOXES : sameBoxes(was, list) ? was : list;
+  keptSites.set(region, { keep, sites, list: next });
+  return next;
 }
 
 /** whether two lists hold the same boxes, in the same order */
@@ -132,17 +139,21 @@ function sameBoxes(a: SolidBox[], b: SolidBox[]): boolean {
   return true;
 }
 
-let keptDrawn: { keep: SolidBox[]; list: SolidBox[] } | null = null;
+const keptDrawn = new Map<string | null, { keep: SolidBox[]; list: SolidBox[] }>();
 
 /** What the world draws in `region` that is no placed piece, as the boxes it stands on — at home the village's two
- *  huts and the signpost (data/world.ts) and the keep's pieces standing (keepSolids); nowhere else, any. The same list
- *  while the keep's pieces are. */
+ *  huts and the signpost (data/world.ts) and the keep's pieces standing (keepSolids); G-15b · at a destination, the
+ *  pieces of a band's stronghold standing there (keepSolids). The same list while the sites' pieces are. */
 export function drawnSolids(region: string | null): SolidBox[] {
   const drawn = DRAWN.get(region) ?? NO_BOXES;
   const keep = keepSolids(region);
   if (keep === NO_BOXES) return drawn;
-  if (!keptDrawn || keptDrawn.keep !== keep) keptDrawn = { keep, list: [...drawn, ...keep] };
-  return keptDrawn.list;
+  if (drawn === NO_BOXES) return keep;
+  const kept = keptDrawn.get(region);
+  if (kept && kept.keep === keep) return kept.list;
+  const list = [...drawn, ...keep];
+  keptDrawn.set(region, { keep, list });
+  return list;
 }
 
 /** (x, z) put back out of a turned box grown by `r`, along its own nearer side — or null when it is not inside it */
