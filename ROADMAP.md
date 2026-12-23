@@ -9975,15 +9975,26 @@ included, so holding Escape past the repeat delay flips the pause menu on and of
 depends on how many repeats arrived. The same on `main`. Wave 64.2's stack-screen hook ignores repeats, but once it
 has popped back to the game the rest of a held Escape reaches this handler. To do: ignore `e.repeat` there.
 
-## Seen, not fixed: a home engine the player crews also fires on its own — logged 2026-11-04 (wave 64.3; by the code)
+## Bugfix: a home engine the player crews also fires on its own — FOUND 2026-11-04 (wave 64.3; by the code), FIXED 2026-12-23
 
-`Emplacements.tsx`'s loop fires every built home engine that can shoot at the nearest hostile in range, and does not
-skip the one the player is crewing (`crewState.engineId`, `game/crew.ts`). Consistent with it, on `main`
+**The fault.** `Emplacements.tsx`'s loop fires every built home engine that can shoot at the nearest hostile in range,
+and did not skip the one the player is crewing (`crewState.engineId`, `game/crew.ts`). Consistent with it, on `main`
 (`scripts/cln-tools/w643_blast.mjs`): one click from the crew position, with the attack button let go after the shot,
 spent 2 stone — the player's shot, and one more from the only engine on the field once Cedric appeared in range. Since
 wave 64.3 the two shots pay differently (the engine's own at the lower rate and without the final stand), so under a
-crewed engine which ball lands first decides what a kill pays, and the engine also shoots where its crew is not
-aiming. To do: skip the crewed engine in that loop (`b.id === crewState.engineId`).
+crewed engine which ball lands first decided what a kill pays, and the engine also shot where its crew was not aiming.
+
+**The fix.** (wave 78.2, G-16b, which gave the siege's crews the same rule) The loop skips the engine the player crews
+(`b.id === crewState.engineId`).
+
+**Verified.** By the code only: `Emplacements` is a `useFrame` component and the suite has no React renderer, so no
+unit test reaches it; the siege's own crew loop (`siegeCamp.ts`'s `crewVolleys`, the same skip) is tested in
+`besiege.test.ts`. Taking the one line out fails no test (the evidence pass's mutation control: the full suite passes
+without it). Live, side by side (evidence pass, `scripts/cln-tools/w782_ev.mjs crewskip`; production builds, `main`
+base-14 `8LCDye0j_nwX7fDzGkb_i` on 3101, the change `_VGch5J2v9MF48Aj3b3zq` on 3102): at home a Catapult stood through the
+store with 20 stone, the player walked behind it (W, the arrow keys) and manned it with E ("Man the Catapult"), a bandit
+pinned by a hook 14 m off its side, no click for 9 s: on `main` 3 stone spent (the emplacement loop firing his engine),
+his own shots 0; on the change 0 stone spent. Not measured: which ball lands first on a kill under a crewed engine.
 
 ## Bugfix: King Leo's fourth lore line showed words his recording does not speak — FOUND 2026-10-31 (FEATURE_PLAN.md's survey, the idea "Cedric's voice in the world"; by the extraction), FIXED 2026-11-05
 
@@ -10635,15 +10646,27 @@ played `ram` 4 times on `main`, none on the change; the gate shut and rammed, bo
 against the keep's bare east socket, 4 on `main`, none on the change. No page errors on either. Not measured live: a
 wall standing behind an open gate taking the blow at once (vitest only).
 
-## Seen, not fixed: the enemies' siege engines loose with no sound — logged 2026-11-06 (in the review of wave 66; by the code)
+## Bugfix: the enemies' siege engines loose with no sound — FOUND 2026-11-06 (in the review of wave 66; by the code), FIXED 2026-12-23
 
-Only the player's own engines make a launch sound (`fireCannon` → `fireSound`, `siege.ts`). Cedric's war-party engines
-(`components/world/CedricSiege.tsx`, the catapult and stone thrower) and the Siege Engineers' engines
-(`game/enemyAi/blows.ts`) call `fireProp`, which only starts the prop's firing animation, and play nothing but the
-explosion where the shot lands. Wave 66 gave the throwing arms the trebuchet sample (snd060), so a raid's catapult is
-now the one throwing arm that looses in silence. To do: play the same role-keyed launch sound at the engine, positional
-(`audio.playAt`), from both — G-16b's siege train (wave 78.2), or the first raid wave before it that touches those
-engines.
+**The fault.** Only the player's own engines made a launch sound (`fireCannon` → `fireSound`, `siege.ts`), and that one
+through `audio.play`, as loud wherever the player was. Cedric's war-party engines (`components/world/CedricSiege.tsx`,
+the catapult and stone thrower) and the Siege Engineers' engines (`game/enemyAi/blows.ts`) call `fireProp`, which only
+starts the prop's firing animation, and played nothing but the explosion where the shot lands. Wave 66 gave the
+throwing arms the trebuchet sample (snd060), so a raid's catapult was the one throwing arm that loosed in silence.
+
+**The fix.** (wave 78.2, G-16b) `fireSound(assetId, x, z)` is exported and plays the role-keyed launch through
+`audio.playAt` at the engine; `fireCannon`, `CedricSiege.tsx`'s engines and `blows.ts`'s Siege Engineer each call it.
+
+**Verified.** `siege.test.ts`'s launch-sound test now asserts each role's sample at the engine's place through
+`audio.playAt` and none through `audio.play` (changed on purpose; the take-out of one `playAt` fails it). The two
+enemy calls have no unit test (taking either out fails none). Live, side by side (evidence pass,
+`scripts/cln-tools/w782_ev.mjs sound`; `main` base-14 `8LCDye0j_nwX7fDzGkb_i` on 3101, the change `_VGch5J2v9MF48Aj3b3zq` on
+3102; every sound started tapped in the page — its sample named by the URL it was fetched from, its gain read off its
+GainNode): at home a Cannon stood through the store 40 m from the player, firing on its own at a bandit pinned 15 m before
+it — `cannon` at gain 0.81 on `main` (0.9 × the sfx volume, as loud as at his side), 0.434 on the change (× 0.536, the
+fade at 40 m); a Siege Engineer spawned and pinned 40 m off by a hook — on `main` no launch sound at all (only the
+explosion where his shot lands), on the change `trebuchet` at 0.434. Not measured: Cedric's war-party engines (by the
+code only).
 
 ## Bugfix: a preloaded voice line asked for before the preload ends is fetched twice, and a missing sound on every play — FOUND 2026-11-06 (in the review of wave 66; by the code), FIXED 2026-11-21
 
@@ -15563,3 +15586,200 @@ about it decide the fight, because away from home an enemy does not batter a pla
 and stand pressed against the stone, 7 m or more from the flag, beyond Defend's 7 m reach, so its plot is never drained
 and the Trial is won by walling the flag in. To do: raiders at a plot batter or climb what shuts them out, as raiders at
 home do (OD-01: a wall stops them until it is breached), and come up outside a ring of walls rather than inside it.
+
+## Bugfix: a band's stronghold could not be besieged — the engines never attacked, and a fortress of 4 or 5 could not be taken at all — FOUND 2026-10-31 (FEATURE_PLAN.md's G-16b: the idea "Bandit Country: raids come from somewhere"; the owner's siege target (A), OD-18 (A), OD-04 (A), OD-01 (A)), FIXED 2026-12-23
+
+**The fault.** Wave 78.1 let the player storm a band's camp at 1 or 2; from 3 (`stormable`) nothing could be done with a
+band but beat its raids. Its stronghold (77.2) stood with its gatehouse shut; the player's own engines and ram already
+reached its pieces at their destination (`explodeBall`, `ramCheck`: the plan's "explodeBall reads home only" was out
+of date since #305/#306), but at their home HP — the gatehouse 36, two balls — and to no end: no siege, no breach, no
+storm, and every dawn (`fortifiedSites`) mended it whole, even mid-assault round a player in its bailey. A ram burst the
+gate open at once whatever its HP; a won storm left the band's gate sentries and wall crossbowmen fighting on (the owner
+point at 77.2); a crewed home engine also fired on its own; launch sounds were not positional. Measured on `main`
+(base-14, build `8LCDye0j_nwX7fDzGkb_i`, port 3101; `scripts/cln-tools/w782_siege.mjs`, records
+`out/w782/live/main*.txt`): a Cannon and a Catapult finished at home and the Broken Lances at 4 through the store; to The
+Sister Keep by the signpost's map, on foot to 26 m before the gate (W, the arrow keys): the prompt "Return Home",
+nothing to raise, the gate whole. Goldens first (`besiege.golden.test.ts`, 11, all passing on the base): two balls ruin
+the gatehouse, a charge in one, a ram bursts it at once, a dawn mends battered walls with an assault on, a knock-out's
+dawn holds growth and mends, `stormable` null at 3+, the storm at 4 four waves of three with its crossbowmen standing
+after the win, credit by who fired, a ball's reach (16.78 m at 1/60 s, 16.50 m at 1/20 s), a free copy's half refund,
+a gold spend lowering the lifetime tally.
+
+**The fix.** (wave 78.2) *Who is besieged:* `siegeCamp.ts`'s `strongholdWayIn` — the gatehouse not standing shut
+(ruined, burst, or the gap at 3) or any piece in ruins. With none the band is besieged (at any strength: one beaten back
+below 3 behind the walls it kept, whole, could be taken no other way); with one it is stormed as a camp
+(`stormable` widened to any strength); walled, the storm's sentries are its men on the ground, its waves come up in the
+bailey 6-11 m about the fire clear of the tents, and `campGround` refuses a wall's box (0.5 m about it) whatever the
+grid says; its words say "stronghold"; `wavesFor` tuned to three waves, 9/11/13 men at 3/4/5. Won, every man of the
+band still at its ground goes. *The siege* (`game/strongholdSiege.ts`, the `'siege'` major event, not saved; drawn and
+ticked by `SiegeCamp.tsx`, its runner mounted beside the storm's): the camp raised by E held 1.5 s at its marker, 26 m
+out on the gate's axis (out to 34 m where that ground fails; no claim), its banner (strike, held) and tent (hire) beside
+it. The train: each finished home engine (the Cannon, a siege piece that fires, a ram; counted live) one copy, deployed
+by E held — stood free (`standPieces`, now taking `yaw`, `gift`, `siegeOf`), never saved (`buildSave` strips it before the
+carried piece's patch), not picked up, moved or blueprinted, packed when the siege ends — on the next bearing 2.5° apart
+from 15° to 45° either side by turns, at the reach the ball itself is flown to from there over the bake
+(`siege.ts`'s `stepBall`, now `Cannonballs.tsx`'s step), clear of the others and of the way up by 1 m, outside the
+square; on level ground four fit (two cannons, two Stone Throwers); a ram 9 m before the gate. A copy fires along its
+placed `yaw` (the placed convention, no sign flip) and reloads, 2.4 s after the player's shot, 4.2 s after a crew's
+(`siegeReloading`: "X is reloading"; `crewEngine`'s click waits on it). Crews: 15 gold a strength (60 at 4), spent
+without lowering the lifetime tally; each mans the next firing copy and looses it free at the gate (automatic credit,
+OD-04), drawn as a minifig at its stand-off (minifiggenericgood00), stood aside while the player crews it. The band
+sallies every 40 s (1/2/3 at 3/4/5) from the strip outside its walls on the camp's side, clear of him by 12 m. A
+stronghold's pieces take x12 HP (`siteMaxHp`, by the layout: the gatehouse 432); a ram at its shut gate batters it 12 a
+blow and bursts it only at a quarter. The breach: the crews stand down, and the storm (`stormHideout(dest, 'waves')`)
+begins once he is within 50 m of the fire (a margin inside its 60: begun at 59 m, a step after a sally's man lost it).
+Held: the besieged band's growth and dawn mend, and the mend of a band stormed where he stands. Ended: won with the
+storm; struck at the banner; left (Return Home, a held act mid-siege — a tap sends him nowhere); knocked out
+(ended through `knockOutHooks.ts`, a leaf `playerDamage` runs, before its dawn, which mends — a band below 3 mends
+nothing at any dawn, and is not told it will). Also: `Emplacements` skips the crewed engine; launch sounds
+positional. Cut, for 78.2b: the charges at the gate (H).
+
+**Verified.** `tsc` clean; the suite 139 files, 1484 tests. 34 new: the 11 goldens (6 changed on purpose, each with
+what the base read beside it) and `besiege.test.ts` (23: the way in; the widened storm with the grid centred 55 m out;
+the train's count; `stepBall` against the old step, `flyBall` on level ground, a 1 m step and a 2 m bump; the bearings and
+clearances; an unaimed shot from every spot at both bands bursting within 1.5 m of the gate's centre, the Reed Wolves'
+turned by π; a deploy never saved, mid-move too, not carried, none after a load; the reload by held E, crewing and a
+crew; the hire; the crews' fire; `siteMaxHp`; the ram; the raise and the arbiter; the breach and the hand-off; the win;
+Return Home held; abandoned, knocked out, a load; the holds; the sally; the banner). Changed on purpose:
+`siege.test.ts`'s launch sounds (`audio.playAt`), `hideoutAssault.test.ts`'s "not from 3". Each of 23 parts taken out
+fails its tests (`scripts/cln-tools/w782_takeout.py`, `out/w782/impl/takeout.txt`); put back, the diff is identical.
+Live (`w782_siege.mjs`, change `GMTnHhMbGIaz7eu5doCo3`, then final `JOxGQX681gdKBjz_AhvkM`, beside main; the store set as
+above, invulnerable, noon; the storm's waves felled by a hook; everything else the player's way): the camp raised, a
+Cannon and a Catapult deployed 16.75 m from the gate at 15° and -20°, a crew hired (300 → 240 gold, lifetime 0): one crew
+4.40-4.80 HP/s (90-98 s a gatehouse); the crew and the player crewing 10.0 HP/s (43 s), or with him fighting two sallies
+3.6 HP/s; breached 67-100 s after the hire — the x12 kept. "Gatehouse was blasted — it lies in ruins.", the storm at
+once, the torch by E held, burnt out (+160), its men gone, the train packed. A ram on the gate at 132: 120, 108, burst
+open; a dawn forced mid-storm left it so; Return Home: a tap stayed, a held E went home, the siege given up, the next
+dawn mended it.
+
+Evidence pass (independent; `tsc` clean, the suite 139 files, 1484 tests, `next build` clean). Mutation controls
+(`scripts/cln-tools/w782_ev_mut.py`, `out/w782/evidence/mut*.txt`): 62 single reverts, each put back byte for byte (the
+`git diff`'s sha256 and the new files' hashes the same before and after); 49 fail a test. Passing with the revert in
+place, so pinned by no unit test: `campGround`'s wall-box test (the bailey ring and the sally strip stay out of the walls
+on their own), the siege prompts' line in `findTarget` (its tests call `siegeTargets` directly), the sally's 12 m
+clearance from the player, the spot search's lane, square and `ON_GATE` checks, the train's `siege`-category and
+home-only conditions (no capabilities in the unit environment), the camp's step-out, the banner's `siegeWords`, and (no
+renderer) the `Emplacements` skip and the two enemy launch sounds — those three measured live, as are the prompts and
+the banner below. Live, side by side (`scripts/cln-tools/w782_ev.mjs`, one stage a run; production builds, `main`
+base-14 `8LCDye0j_nwX7fDzGkb_i` on 3101, the change `_VGch5J2v9MF48Aj3b3zq` on 3102; muted, d3d11, the virtual pointer
+lock; set through the store each run: noon, the player's iframes, at home a Cannon and a Catapult finished, 80 stone, 300
+gold, the Broken Lances at 4 and their stronghold raised by `turnHideouts`; to The Sister Keep by the signpost's map and
+on foot to 26 m before the gate with W and the arrow keys, arriving at the same place on both):
+- At the marker: `main` "Return Home", no siege; the change "HOLD E Raise a siege camp before the Broken Lances' gate".
+- A plain Cannon stood through the store on the gate's axis 16.75 m out (where the probe's own flight of the ball, over
+  the bake, bursts 0.03 m from the gate's centre), fired twice with E: `main` 36 → 18 → ruined ("Gatehouse was
+  blasted"); the change 432 → 414 → 396. A dawn after (no siege): whole and shut on both.
+- A Battering Cart stood through the store 9 m before the shut gate, pushed with E and W: `main` burst open on the first
+  blow (2.1 s), unharmed; the change 420, 408, … 348 in 7.5 s (12 a 0.9 s), shut; set to 132 through the store: 120,
+  108, then burst open at 108 (a quarter), and the storm began ("Storm the Broken Lances' stronghold!").
+- The change, the siege the player's way: the camp raised (E held), the Cannon and the Catapult deployed (E held) 16.75 m
+  from the gate at 15° and −20°, 14.5-15 m outside the square, each aimed so that the probe's own flight along its `yaw`
+  bursts 0.03 m from the gate's centre; a crew hired at the tent with E: gold 300 → 240, lifetime 0 → 0, stone unchanged
+  by its shots. ONE CREW ALONE, hire → breach: 97.5 s (60 fps; 414, 360, 288, 216, 162, 90, 36 at 15 s steps on the
+  banner); THE CREW AND THE PLAYER crewing the Catapult from 5.3 s in and clicking throughout: 38.4 s (14 shots of his,
+  one a 2.4 s); in a third run, he stepping down to fight three sallies (44 swings): 88.7 s. A dawn forced mid-siege
+  (`turnHideouts(day+1)`, the store) left the gate at 270, shut, the band at 4. The breach: "Gatehouse was blasted — it
+  lies in ruins.", "The gate is down — storm the stronghold!", the storm at once, three waves (11 men, felled by a hook),
+  the five parts set alight with E held; burnt out: +160 bounty, the band at 0, "The last of them throw down their arms
+  and go.", none of its men left (two had been on the walls), the siege ended and both copies packed.
+- The Cannon copy fired by hand: a tap of E spent 1 stone, the prompt read "Cannon is reloading" at 0.3 s and 1.2 s and
+  "Fire Cannon (1 stone)" at 2.7 s; E held 7 s: 3 shots (414 → 360).
+- Return Home on open ground: `main` a tap of E sent him home; the change, mid-siege with the gate set to 300 through the
+  store, "HOLD E Return Home (abandon the siege)": a tap kept him there, the siege on; E held 2 s sent him home, the
+  siege ended, the copies packed, the gate still 300; the next dawn mended it whole.
+- A knock-out (hook `__kkDamagePlayer`), the gate battered through the store: `main` (20) home, the gate mended by its
+  dawn; the change mid-siege (300): home, the siege ended, the copies packed, the gate mended and shut.
+No page errors on either build. GPU shots looked at (`out/w782/evidence/live/`): the camp and its two engines before the
+gate, a crew's figure behind its Cannon, the ruined gatehouse (the gold wireframe logged below), the bailey through the
+breach. Not measured: a ball caught in the air at its burst (three frames taken, none showed it); a save taken mid-siege
+(by the unit test only); the Reed Wolves' stronghold (by the unit test only).
+
+Review round (one): the hire was an instant act, which `holdToAct` repeats every 0.6 s while E stays down, and its
+prompt stays up while gold and an unmanned engine last — E held 0.7 s at the tent hired two crews, 120 gold never paid
+back. A Target can now be `once` (`interaction/types.ts`): `holdToAct` remembers it as a completed hold and does not run
+it on into itself until E is pressed again; the hire is one. Tests added where the review found a fix pinned by nothing:
+the camp raised and a crew hired through the real `findTarget` and `holdToAct` (E held 3 s: one crew; pressed again: the
+second); `campGround` refusing every wall box's centre and a point 0.3 m outside its edge with the grid's window 55 m
+off; a castle corner the lab lets fire (`oc6098-3`) and an engine finished away from home kept out of the train; the
+sally clear of a player standing at the gate's foot. Each of 8 fixes taken out fails its test
+(`scripts/cln-tools/w782_fix_mut.py`, `out/w782/fix/mut.txt`). `tsc` clean; the suite 139 files, 1485 tests. Live
+(`w782_ev.mjs hirehold`, the change rebuilt `dERk_67B4ZnCcl_Jp0nxl` on 3102; the same store settings and the same way to
+the camp): at the tent "PRESS E Hire a crew — 60 gold"; E held 3.0 s: one crew, 300 → 240 gold, lifetime 0, the prompt
+still offering the next; pressed again: the second, 240 → 180, "Every engine deployed has its crew".
+
+Own check (after the review round; records `scripts/cln-tools/out/w782/own/`). The import graph was not `main`'s:
+`playerDamage` importing the siege (to end it at a knock-out) closed a new cycle of seven modules — `combat.ts`,
+`combat/debugHooks.ts`, `combat/playerDamage.ts`, `combat/projectiles.ts`, `hideoutAssault.ts`, `siege.ts`,
+`strongholdSiege.ts` — along which `STORM_HANDOFF` (`STORM_RADIUS - 10`, worked out at load) came out NaN with
+`hideoutAssault.ts` loaded first, so a breach would never have handed on to its storm (measured by the second
+reviewer). A knock-out now runs `knockOutHooks.ts`, a leaf in `store/sessionHooks.ts`'s pattern where the siege
+registers its end: the graph is `main`'s again, and `strongholdSiege.cycle.test.ts` (its graph fresh,
+`hideoutAssault.ts` loaded first) fails with the old edge put back (NaN). Fixed from the review's low findings, each new
+check failing first: the copies' `buildingHp` records were left behind when they were packed and when a save stripped
+them — a load hands their ids out again, so the next piece placed would have started battered (`endSiege`,
+`buildSave`); a band beaten back below 3 behind the walls it kept, whole and shut, could be neither stormed nor
+besieged — it is besieged now, and its strike and its Return Home no longer promise a dawn mend it never makes ("… are
+too few now to mend their walls": `fortifiedSites` mends none below 3 — found live, the gate left at 300 after a
+knock-out); the storm banner's "still standing" counts the sentries the phase waits on (it said 4 with 2 to cut
+down); the ball-reach golden flies `stepBall` itself, and two golden titles say what their bodies now assert. `tsc`
+clean; the suite 140 files, 1486 tests; the import graph the same as `main`'s. Final build `UUaWyZfkunIUXWTJsSjtu` on
+3102 (`w782_ev.mjs weak` and `knock`; the store settings above, the band set to 2 after its walls of 4 were raised): at
+the marker "HOLD E Raise a siege camp before the Broken Lances' gate"; raised, the Cannon deployed 16.75 m out at
+15°, the probe's own flight bursting 0.03 m from the gate's centre; struck at the banner with E held: "… The Broken
+Lances are too few now to mend their walls.", and the next dawn left the gate at 300; raised and deployed again, then
+knocked out: home, the siege ended, the copy packed. At 4 the knock-out still ends the siege before its dawn: the gate
+mended whole. No page errors. Not re-run on the final build: `main` (it has no siege; the evidence pass's `main` runs
+stand) and the other stages, whose code at 4 is unchanged since the fix round but for the packed copies' records.
+
+## Seen, not fixed: a ruined piece of a band's stronghold reads as a building site — logged 2026-12-23 (wave 78.2; GPU shot)
+
+A stronghold's ruined gatehouse is drawn as every ruin is (`SiteAssembly.tsx`: `ConstructionSiteModel` at progress 0)
+— a gold wireframe and four surveyor stakes over the open gateway (`out/w782/live/final_ruin.png`). At the player's own
+keep that reads as a piece to rebuild; at an enemy fortress just battered down it reads as a planned building, not
+rubble. To do: a band's site (`layout === 'stronghold'`) draws its ruins as a ruin — rubble, or the lab's damaged form
+where it has one — not as a site.
+
+## Seen, not fixed: the charges cannot be set at a stronghold's gate — logged 2026-12-23 (wave 78.2; cut, as its brief allows)
+
+G-16b's (H): each finished home charge a charge in the siege train, set at the gate's foot by E held and lit with a 3 s
+fuse (`detonate`, 'charge' credit). Cut from wave 78.2 to keep it whole; at a destination nothing lights a charge
+(`findTarget`'s 'detonate' is in the home sweep only). To do in 78.2b.
+
+## Seen, not fixed: a ball's burst is as loud wherever the player is — logged 2026-12-23 (wave 78.2's evidence pass; measured)
+
+Wave 78.2 made every engine's launch positional, but where its ball comes down `explodeBall` (`siege.ts`) still plays
+`explosion` through `audio.play` (0.85), and a charge's `detonate` likewise (1.0). Tapped
+live on both builds (`scripts/cln-tools/w782_ev.mjs sound`): a home Cannon's ball bursting some 43 m from the player
+started `explosion` at gain 0.765 (0.85 × the sfx volume: no fade), while its launch beside it, on the change, faded to
+0.434. A siege crew's balls on a band's gate, or a home engine's while the player is away, are heard at full volume. To
+do: play the burst with `audio.playAt` where it lands, as Cedric's and the Siege Engineers' already are.
+
+## Seen, not fixed: the siege's prompts say less, or other, than what E does — logged 2026-12-23 (wave 78.2's review and evidence pass)
+
+- The deploy prompt names the first engine of the train (`nextInTrain`), but `deployNext` stands the next one there is
+  ground for: once the Catapult has no room left (its crew stands 5.2 m behind it), "Deploy the Catapult" deploys a
+  Stone Thrower; its "N more" counts pieces that can never be placed; and with none placeable it stays actionable, each
+  1.5 s hold answering "There is no ground left…".
+- No word when no camp marker is found (`campSpot` null out to 34 m): the player sees only "Return Home" (both bands'
+  ground passed live).
+- During the storm the held "Return Home (abandon the siege)" is still offered, though the siege has handed over.
+- Prompts that cannot be acted on ("Cannon is reloading", "Your siege train is all deployed") still show a PRESS E chip.
+
+To do: the deploy prompt from the search `deployNext` makes (cached, not run each frame), a word at the gate when no
+camp can stand, the storm's own Return Home once the siege has handed over, and no key chip on a prompt that cannot be
+acted on.
+
+## Seen, not fixed: the siege's smaller edges — logged 2026-12-23 (wave 78.2's review)
+
+- A ram copy let go at the gatehouse stands inside the crews' blast (3.2 m; their balls burst within 1.5 m of the gate's
+  centre) and takes 18 a ball: a Battering Cart (21 HP) is smashed in two crew shots, some 8 s, if the player steps off
+  it to fight a sally. It can be deployed again (a copy destroyed no longer counts as out). To do: a siege's own balls
+  spare its copies, or the crews hold fire while a ram stands at the gate.
+- `markerOf` keeps the first marker it finds for the session, even one judged before the destination's grid was built
+  (`bakeWalkable` then accepts any cell of the rects).
+- A copy's reload runs on `performance.now()`, so it also runs out while the game is paused (as `Emplacements`' clock).
+- A midnight rollover on the very frame of Return Home, before `SiegeRunner`'s tick, still holds the walls battered to
+  the following dawn.
+- One 30 s window of a crew alone measured 9 bursts (162 HP) where its 4.2 s reload fits 8; the crew-only run kept the
+  cadence exactly, and neither reviewer found a double-fire path in `crewVolleys` or `fireCannon` — likely a shot of
+  the player's, or the sampling.

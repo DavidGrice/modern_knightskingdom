@@ -4,7 +4,7 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { useSiegeStore, ballBursts, explodeBall, type Cannonball } from '@/game/siege';
+import { useSiegeStore, ballBursts, explodeBall, stepBall, type Cannonball } from '@/game/siege';
 import { useGameStore } from '@/game/store/gameStore';
 import { destinationFloorAt } from '@/game/playerPhysics/floor';
 
@@ -17,10 +17,7 @@ function Ball({ ball }: { ball: Cannonball }) {
     if (st.paused) return;
     const dt = Math.min(rawDt, 0.05);
     age.current += dt;
-    ball.vel.y -= 12 * dt;
-    ball.pos.x += ball.vel.x * dt;
-    ball.pos.y += ball.vel.y * dt;
-    ball.pos.z += ball.vel.z * dt;
+    stepBall(ball, dt);
     mesh.current?.position.set(ball.pos.x, ball.pos.y, ball.pos.z);
     // the floor of the ball's world, while it is the one mounted (a home engine fires on while the player is away)
     const floor = (ball.world ?? null) === st.destination ? destinationFloorAt(st, ball.pos.x, ball.pos.z) : undefined;

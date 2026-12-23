@@ -141,10 +141,8 @@ export function crewEngine(st: ReturnType<typeof useGameStore.getState>, pos: { 
     combatState.sprinting = false;
     combatState.galloping = false;
     crewCooldown.current -= dt;
-    if (combatState.lmbDown && crewCooldown.current <= 0) {
-      crewCooldown.current = 1.2;
-      fireCannon(eng, true, yaw.current);
-    }
+    // G-16b · a siege's copy still reloading looses nothing yet, and the click waits on it (siege.ts's siegeReloading)
+    if (combatState.lmbDown && crewCooldown.current <= 0 && fireCannon(eng, true, yaw.current)) crewCooldown.current = 1.2;
   }
 }
 

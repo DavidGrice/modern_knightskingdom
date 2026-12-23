@@ -10,7 +10,7 @@
 // settlementRaid.ts, directors/state.ts) — some of which sit on the game store's side of the import graph — so this
 // imports none of them.
 
-export type MajorEvent = 'raid' | 'cedricSiege' | 'cedricFinalStand' | 'dragon' | 'blackDragon' | 'settlementRaid' | 'assault';
+export type MajorEvent = 'raid' | 'cedricSiege' | 'cedricFinalStand' | 'dragon' | 'blackDragon' | 'settlementRaid' | 'assault' | 'siege';
 
 const events: [MajorEvent, () => boolean][] = [];
 

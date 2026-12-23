@@ -19,32 +19,39 @@ vi.mock('./data/labCapabilities', async (importOriginal) => ({
 const HERO: CharacterConfig = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
 const game = () => useGameStore.getState();
 let sounds: string[] = [];
+/** G-16b · where each positional sound was played */
+let placed: string[] = [];
 let now = 100_000;
 
 beforeEach(() => {
   vi.spyOn(performance, 'now').mockImplementation(() => now);
   vi.spyOn(audio, 'play').mockImplementation(((name: string) => { sounds.push(name); return null; }) as never);
+  vi.spyOn(audio, 'playAt').mockImplementation(((name: string, x: number, z: number) => { placed.push(`${name}@${x},${z}`); }) as never);
   game().newGame(HERO);
   useGameStore.setState({ notify: () => {} } as never);
   sounds = [];
+  placed = [];
 });
 afterEach(() => { vi.restoreAllMocks(); });
 
-const engine = (type: string) => ({ id: `e_${type}`, type, x: 0, z: 0, rot: 0, built: 1 }) as PlacedBuilding;
+const engine = (type: string) => ({ id: `e_${type}`, type, x: 7, z: -3, rot: 0, built: 1 }) as PlacedBuilding;
 
 describe('the sound of a siege blow', () => {
-  it('looses the throwing arms with the trebuchet, and keeps every other engine its own', () => {
+  it('looses the throwing arms with the trebuchet, and keeps every other engine its own — heard where it stands', () => {
+    // G-16b (wave 78.2) · changed on purpose: each was audio.play, heard as loud wherever the player was (ROADMAP.md,
+    // "the enemies' siege engines loose with no sound"); now audio.playAt the engine
     const heard = (type: string) => {
-      sounds = [];
+      placed = [];
       game().addItems({ stone: 1 });
       fireCannon(engine(type), true, 0);
-      return sounds;
+      return placed;
     };
-    for (const type of ['oc6096-4', 'oc6032b2', 'oc1289', 'oc6096-3']) expect(heard(type), type).toEqual(['trebuchet']);
-    expect(heard('oc6096b3')).toEqual(['sword_swish', 'thud']); // Cedric's bomb tower is not a trebuchet
-    expect(heard('oc4806b2')).toEqual(['crossbow']);
-    expect(heard('oc4801')).toEqual(['crossbow']);
-    expect(heard('cannon')).toEqual(['cannon']);
+    for (const type of ['oc6096-4', 'oc6032b2', 'oc1289', 'oc6096-3']) expect(heard(type), type).toEqual(['trebuchet@7,-3']);
+    expect(heard('oc6096b3')).toEqual(['sword_swish@7,-3', 'thud@7,-3']); // Cedric's bomb tower is not a trebuchet
+    expect(heard('oc4806b2')).toEqual(['crossbow@7,-3']);
+    expect(heard('oc4801')).toEqual(['crossbow@7,-3']);
+    expect(heard('cannon')).toEqual(['cannon@7,-3']);
+    expect(sounds).toEqual([]);
   });
 
   it('lands each ram blow with the battering ram, on a gate and on a wall', () => {

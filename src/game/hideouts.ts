@@ -71,10 +71,11 @@ export function siegeSure(hideouts: readonly Hideout[]): boolean {
 const growthGap = (since: number, destination: string) => (dayRoll(since, destination, 'grows') < 0.8 ? 2 : 3);
 
 /** The bands as `day` dawns: each a strength stronger if its time has come — never twice for one day, none while it is
- *  burnt out, and one at the most however many days have gone. The same list back when none has grown. G-16a · nor the
- *  band at `stormed`, its camp under the player's assault: grown in the fight, it would raise its stronghold round him
- *  (fortifiedSites) and keep it once burnt out — it grows at the first dawn after the assault, if it is not burnt out. */
-export function grownHideouts(hideouts: Hideout[], day: number, stormed: string | null = null): Hideout[] {
+ *  burnt out, and one at the most however many days have gone. The same list back when none has grown. G-16a · nor a
+ *  band `held`, its camp under the player's assault: grown in the fight, it would raise its stronghold round him
+ *  (fortifiedSites) and keep it once burnt out — it grows at the first dawn after the assault, if it is not burnt out.
+ *  G-16b · nor one he besieges: grown to 5, its walls would gain crossbowmen in the siege. */
+export function grownHideouts(hideouts: Hideout[], day: number, held: readonly (string | null)[] = []): Hideout[] {
   // a list that is not the sites' own, in their order — a save from before one of them, or with one since moved or gone
   // — is made theirs as the day turns: a row for each site, kept where it had one, and none for a site there is not
   let grew = hideouts.length !== HIDEOUTS.length || HIDEOUTS.some((s, i) => hideouts[i].destination !== s.destination);
@@ -82,7 +83,7 @@ export function grownHideouts(hideouts: Hideout[], day: number, stormed: string 
     const h = hideoutOf(hideouts, destination) ?? freshRow(destination, day);
     // counted from its last growth, or from the day its fire burns out: nothing before
     const since = Math.max(h.lastGrowthDay, h.burntUntil);
-    if (h.strength >= MAX_STRENGTH || destination === stormed || day - since < growthGap(since, destination)) return h;
+    if (h.strength >= MAX_STRENGTH || held.includes(destination) || day - since < growthGap(since, destination)) return h;
     grew = true;
     return { ...h, strength: h.strength + 1, lastGrowthDay: day };
   });

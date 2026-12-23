@@ -5,7 +5,7 @@ import type { ItemId, PlacedBuilding } from '../../types';
 import { SET_PLANS, locateStep, setStepCount } from '@/lib/setBuild';
 import { KEEP_PART_BY_ID, maxHpForPart } from '../../data/keep';
 import {
-  KEEP_SITE_ID, siteById, siteComplete, siteGate, siteSocket, siteSockets, siteWrite,
+  KEEP_SITE_ID, siteById, siteComplete, siteGate, siteMaxHp, siteSocket, siteSockets, siteWrite,
 } from '../../sites/sites';
 import { ITEMS } from '../../data/items';
 import { repairCost } from '../../repair';
@@ -168,7 +168,7 @@ export const createKeepSlice: SliceCreator<KeepSlice> = (set, get) => {
       // only a finished piece can be sieged — a bare socket or a construction
       // ghost has nothing standing on it yet to knock down
       if (!part || (site.built[socketId] ?? 0) < 1) return;
-      const max = maxHpForPart(part);
+      const max = siteMaxHp(site, socketId);
       const hp = (site.hp?.[socketId] ?? max) - amount;
       if (hp > 0) {
         set({ ...siteWrite(st, siteId, { hp: { ...site.hp, [socketId]: hp } }), dirty: true });

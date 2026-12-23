@@ -30,6 +30,7 @@ import Road from './Road';
 import Emplacements from './Emplacements';
 import CedricCamp from './CedricCamp';
 import HideoutCamp from './HideoutCamp';
+import SiegeCamp, { SiegeRunner } from './SiegeCamp';
 import BattleDome from './BattleDome';
 import TemplatePopulation from './TemplatePopulation';
 import GuildHalls from './GuildHalls';
@@ -126,6 +127,7 @@ export default function GameWorld() {
         {!destination && <MerchantCamp />}
         <CedricCamp />
         <HideoutCamp />
+        <SiegeCamp />
         <BattleDome />
         <TemplatePopulation />
         <DestinationScope />
@@ -183,6 +185,8 @@ export default function GameWorld() {
       <SettlementRaidRunner />
       {/* G-16a · the same again, for the storming of an outlaw band's camp (game/hideoutAssault.ts) */}
       <HideoutAssaultRunner />
+      {/* G-16b · and the siege of a band's stronghold, which hands on to that storm at its breach (game/strongholdSiege.ts) */}
+      <SiegeRunner />
       {/* Wave 15 · always mounted (unlike CombatController above), same
           reasoning as ArenaSpawner/AiRuntime here — Start/B need to keep
           opening/closing panels and pausing even while BuildController (not

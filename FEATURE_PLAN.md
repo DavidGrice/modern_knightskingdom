@@ -954,6 +954,28 @@ Kept current per PR, newest last, so a fresh session never has to reverse-engine
   change — all drawn, at every turn. Final build `A4u8wT4dt8QR0vA8pl0D2` beside main
   `goPFqKJmhGwqGOCnar6f1`: the same, and The Frozen Pass's two rocks in view drawn (main: never). The review: ship,
   no defect.
+- **#327 — Wave 78.2** (G-16b): Besiege a stronghold. A band whose stronghold has no way in (`strongholdWayIn`: its
+  gatehouse standing shut and no piece in ruins — from 4, or beaten back below it behind the walls it kept) is besieged; one with
+  a way in (the gap at 3, a ruined or burst gate, any ruin: OD-01) is stormed as a camp is (`stormable` widened; walled,
+  its sentries are its men on the ground and its waves come up in the bailey, never in a wall's box). The siege
+  (`game/siegeCamp.ts`, `game/strongholdSiege.ts`, `SiegeCamp.tsx`; a major event, `'siege'`; not saved): a camp raised
+  with E held 26 m out on the gate's axis (no claim); each finished home engine a copy in the train, deployed with E held
+  — a free, `gift`, `siegeOf` copy, never saved, carried or blueprinted, packed at the end — on the next bearing 15°-45°
+  off the axis at the distance the ball itself is flown to reach the gate (`stepBall`, now Cannonballs.tsx's step too),
+  aimed by its placed `yaw`; a ram before the gate. Copies reload (2.4 s after the player's shot, 4.2 s after a crew's);
+  crews hired at the camp's tent (15 gold a strength, buyOffer's way) loose theirs at the gate for free, at automatic
+  credit (OD-04 A); the band sallies every 40 s (1/2/3 at 3/4/5). A stronghold's pieces take x12 HP (`siteMaxHp`); a ram
+  batters its gate and bursts it only at a quarter. The breach hands on to the storm (`stormHideout(dest, 'waves')`,
+  within 50 m of the fire), three waves (9/11/13 at 3/4/5); won, the band's men still there go. The siege and a storm
+  where he stands hold the band's growth and its dawn mend; Return Home is held 1.5 s mid-siege; a knock-out ends it
+  before its dawn (through `knockOutHooks.ts`, a leaf: no import cycle). Also: Emplacements skips the crewed engine; every engine's launch sound is positional, the enemies'
+  too. Cut: (H) the charges at the gate (78.2b). Live beside main `8LCDye0j_nwX7fDzGkb_i`: one crew 4.40-4.80 HP/s (90-98
+  s a gatehouse); the crew and the player crewing 10.0 HP/s (43 s), or fighting two sallies 3.6 HP/s; breached 67-100 s
+  after the hire. The review (two): fix first — a held E at the tent hired a crew every 0.6 s (now one a press: a
+  `once` target), and four fixes no test pinned (now pinned). The own check: the import cycle the knock-out's import
+  closed (its hand-off NaN with `hideoutAssault.ts` loaded first) broken; packed copies' HP records cleared; a band
+  beaten back below 3 behind whole walls besieged, and not promised a mend; the storm banner's sentry count. Final
+  build `UUaWyZfkunIUXWTJsSjtu`; the suite 140 files, 1486 tests; the import graph the same as main's.
 
 ## Owner decisions
 

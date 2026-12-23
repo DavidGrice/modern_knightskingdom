@@ -19,6 +19,7 @@ import { useEnemyStore } from '@/game/combat';
 import { labAssetId } from '@/game/data/buildables';
 import { labCanFire, labIsExplosive } from '@/game/data/labCapabilities';
 import { detonate, fireCannon } from '@/game/siege';
+import { crewState } from '@/game/crew';
 import { isBuilt, isHomeBuilding } from '@/game/types';
 
 /** how far an emplacement can see and shoot */
@@ -64,6 +65,9 @@ export default function Emplacements() {
 
       // ---- anything the lab says can shoot ------------------------------
       if (!labCanFire(asset) && b.type !== 'cannon' && b.type !== 'tower') continue;
+      // G-16b · but not the engine the player crews: it looses where he aims it, as his shot (ROADMAP.md, "a home
+      // engine the player crews also fires on its own")
+      if (b.id === crewState.engineId) continue;
 
       // is a defender posted here? (G24 — stationId already exists on the
       // villager; this is what finally makes it matter)

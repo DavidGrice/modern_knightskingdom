@@ -82,10 +82,12 @@ export function holdToAct(ctx: HoldCtx, st: ReturnType<typeof useGameStore.getSt
   // nor anything else the finished work leaves in front of the player: G-12b · at a destination the work done (the
   // last swing of a site, a Build Race piece) leaves only the ground's instant "Return Home", which a gamepad's or touch
   // screen's held interact button (it builds there, and is isDown's too) ran straight into, sending the player home
-  // the moment the wall stood. A held act (the next tree, the next site) carries on as before.
+  // the moment the wall stood. A held act (the next tree, the next site) carries on as before. G-16b · a `once` act is
+  // remembered as a completed hold is, and is itself the same act it may not run on into: a held E at the siege camp's
+  // tent hired a crew every 0.6 s while gold and an unmanned engine lasted.
   const sameAct = !!target && holdJustCompletedId.current === target.id && holdJustCompletedKind.current === target.kind;
-  const blockedTransition = !!target && holdJustCompletedId.current !== null && !sameAct
-    && (holdJustCompletedId.current === target.id || target.duration === 0);
+  const blockedTransition = !!target && holdJustCompletedId.current !== null
+    && (sameAct ? !!target.once : holdJustCompletedId.current === target.id || target.duration === 0);
   // G-14b · "Return Home" answers only a press that began while it was offered: a control already down as it comes up — the
   // challenge completed under it, or the player walked out of the reach of what he was holding it on — sends him nowhere.
   // It comes up wherever nothing else is in reach, so any other prompt lost with E down ran straight into it.
@@ -96,6 +98,10 @@ export function holdToAct(ctx: HoldCtx, st: ReturnType<typeof useGameStore.getSt
       if (talkCooldown.current <= 0) {
         performAction({ grounded, pos, talkCooldown, vel, yaw }, target, st);
         talkCooldown.current = 0.6;
+        if (target.once) {
+          holdJustCompletedId.current = target.id;
+          holdJustCompletedKind.current = target.kind;
+        }
       }
     } else {
       if (holdTarget.current !== target.id) {

@@ -28,6 +28,7 @@ import { cedricSiegeAllowed, cedricJailbreakAllowed, cedricWarState } from '@/ga
 import { difficultyState, MOUNTED_RAIDER_TIER } from '@/game/difficulty';
 import { BOSS_ENCOUNTERS } from '@/game/bossEncounter';
 import RiggedProp, { fireProp } from './RiggedProp';
+import { fireSound } from '@/game/siege';
 import { pick } from '@/lib/rng';
 import { exposeDebug } from '@/lib/debugHooks';
 
@@ -101,6 +102,7 @@ function WarParty({ onDone }: { onDone: (routed: boolean) => void }) {
       if (!targets.length) continue;
       const target = pick(targets);
       fireProp(eng.id);
+      fireSound(eng.assetId, eng.x, eng.z); // G-16b · its launch, where it stands
       audio.playAt('explosion', target.x, target.z, 0.8);
       if (target.keep) st.damageKeepPart(target.id, ENGINE_DAMAGE, "battered by Cedric's siege engines");
       else st.damageBuilding(target.id, ENGINE_DAMAGE, "battered by Cedric's siege engines", true); // a ruin (G-05)

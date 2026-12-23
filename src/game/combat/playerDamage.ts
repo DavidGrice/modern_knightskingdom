@@ -18,6 +18,7 @@ import { noiseBeliefId } from '@/ai/perception/Belief';
 import { PARRY_IFRAME_MS, PARRY_KNOCKBACK, PARRY_STAGGER_S, PARRY_STAMINA_COST, PARRY_WINDOW_MS } from '../data/melee';
 import { combatState } from './state';
 import { useEnemyStore, type EnemyData } from './enemyStore';
+import { runKnockOutHooks } from '../knockOutHooks';
 
 /** passive reduction from worn armor (+ the Ironclad perk) — stacks
  *  additively but capped, so a shield block (75% reduction) stays the
@@ -152,6 +153,9 @@ export function damagePlayer(amount: number, opts?: { melee?: boolean; attacker?
     const enemies = useEnemyStore.getState();
     for (const e of enemies.enemies) if (e.mob.state !== 'dying') gotAway(st, e.carried);
     enemies.clear();
+    // G-16b · and what else a knock-out ends (knockOutHooks.ts): a siege he falls in is lost with the fight — ended
+    // before the dawn below, which then mends the band's walls (game/strongholdSiege.ts)
+    runKnockOutHooks();
     wakeAtDawn(); // just before sunrise — G-04: the next day's, as a night's sleep is
     st.notify('You were knocked out and carried back to camp… you wake at dawn.', true);
     audio.play('horn', 0.5);

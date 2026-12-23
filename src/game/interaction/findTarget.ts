@@ -38,6 +38,9 @@ import { KEEP_SITE_ID, siteById, siteGate, siteSocketWorld, siteSockets } from '
 import { SET_PLANS, setStepCount } from '@/lib/setBuild';
 import { crewStandoff, crewState } from '@/game/crew';
 import { TORCH_HOLD, torchParts } from '@/game/hideoutAssault';
+import { siegeReloading } from '@/game/siege';
+import { siegeAt } from '@/game/siegeCamp';
+import { SIEGE_HOLD, siegeTargets } from '@/game/strongholdSiege';
 import type { Target } from './types';
 import { climbTargetFor } from './climb';
 
@@ -102,6 +105,8 @@ function engineTarget(st: ReturnType<typeof useGameStore.getState>, b: PlacedBui
   if (labCanOccupy(labAssetId(b.type))) {
     return { id: b.id, kind: 'man_engine', duration: 0, actionable: true, label: `Man ${theEngine(label)}` };
   }
+  // G-16b · a siege's copy fired where it stands reloads between shots, whoever looses it (siege.ts)
+  if (siegeReloading(b)) return { id: b.id, kind: 'cannon', duration: 0, actionable: false, label: `${label} is reloading` };
   const hasStone = (st.inventory.stone ?? 0) >= 1;
   return {
     id: b.id, kind: 'cannon', duration: 0, actionable: hasStone,
@@ -292,6 +297,8 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     for (const p of torchParts(st.destination)) {
       consider(p.x, p.z, p.y + 0.9, { id: p.id, kind: 'torch', duration: TORCH_HOLD, actionable: true, label: `Set ${p.name} alight` });
     }
+    // G-16b · a besieged stronghold's siege camp: raised, the train deployed, a crew hired or the camp struck
+    for (const s of siegeTargets(st)) consider(s.x, s.z, s.y, s.t, s.range);
   }
   // G-14a · Richard's workbench, while his challenge waits on the next piece of the jail: before Richard himself — and
   // before it a piece of the player's own he faces and can work: the bench answers from 9.5 m about, and a site or an
@@ -409,6 +416,11 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     if (best) return (best as { t: Target }).t;
     if (tam) return tam;
     if (bench) return bench;
+    // G-16b · mid-siege, home is a held act that gives the siege up: a stray E would have thrown away the siege and its
+    // crews' gold
+    if (siegeAt(st.destination)) {
+      return { id: 'travel_return', kind: 'travel_return', duration: SIEGE_HOLD, actionable: true, label: 'Return Home (abandon the siege)' };
+    }
     return { id: 'travel_return', kind: 'travel_return', duration: 0, actionable: true, label: 'Return Home' };
   }
   // a worn-out tool (durability hit 0) still works, just slower — a nudge

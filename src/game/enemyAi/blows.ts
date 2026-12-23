@@ -19,6 +19,7 @@ import { clearCombatState } from '@/ai/actions/combatState';
 import { reportAgentDamaged } from '@/ai/perception/Senses';
 import { agentManager } from '@/ai/core/AgentManager';
 import { fireProp } from '@/components/world/RiggedProp';
+import { fireSound } from '@/game/siege';
 import { audio } from '@/lib/audio';
 import { pick } from '@/lib/rng';
 import { GRAB_EVERY, RUN_HAUL, haulOf, nextGrab } from '@/game/plunder';
@@ -238,6 +239,7 @@ export function fireEngine(data: EnemyData, st: GameState): void {
     const target = pick(targets);
     m.yaw = Math.atan2(-(target.x - m.x), -(target.z - m.z));
     fireProp(`siegeCrew_${data.id}`);
+    fireSound(data.siegeAsset ?? 'oc6098b1', m.x, m.z); // G-16b
     audio.playAt('explosion', target.x, target.z, 0.7);
     if (target.keep) st.damageKeepPart(target.id, SIEGE_CREW_ENGINE_DMG, 'was battered by a Siege Engineer');
     else st.damageBuilding(target.id, SIEGE_CREW_ENGINE_DMG, 'was battered by a Siege Engineer', true); // a ruin (G-05)
