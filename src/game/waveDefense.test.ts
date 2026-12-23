@@ -1,20 +1,25 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { tickWaveDefense, type EnemyDeps, type WaveDefenseParams, type WaveEnemy } from './waveDefense';
+import { tickWaveDefense, type WaveDefenseParams, type WaveDeps, type WaveEnemy } from './waveDefense';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 
 const GROUND = 'challenge-3';
 const dest = WORLD_DESTINATION_BY_ID[GROUND];
-const RING = dest.radius * 0.85;
 const claim = { x: dest.origin.x + 3, z: dest.origin.z - 2 };
 const foe = (dx: number, dz: number, world: string | null = GROUND): WaveEnemy => ({ world, mob: { x: claim.x + dx, z: claim.z + dz } });
 const RULES: WaveDefenseParams = { kinds: ['skeleton', 'bandit'], maxLive: 4, intervalS: 4, drainPerSec: 5, proximityRadius: 7 };
 
-/** the enemy store, stood in for: `list` is what `enemies()` hands out, and a spawn REPLACES it, as the store does */
-function store(list: WaveEnemy[] = []) {
+/** the enemy store, stood in for: `list` is what `enemies()` hands out, and a raider sent REPLACES it, as the store's
+ *  spawn does — he comes up `out` metres from the claim, or (`out` null) finds no place */
+function store(list: WaveEnemy[] = [], out: number | null = 25) {
   const s = { list, calls: [] as unknown[][], snapshots: 0 };
-  const deps: EnemyDeps = {
+  const deps: WaveDeps = {
     enemies: () => { s.snapshots++; return s.list; },
-    spawn: (...args) => { s.calls.push(['spawn', ...args]); s.list = [...s.list, { world: args[9] ?? null, mob: { x: args[1], z: args[2] } }]; },
+    send: (kind, destId, c) => {
+      s.calls.push(['send', kind, destId, c]);
+      if (out === null) return false;
+      s.list = [...s.list, { world: destId, mob: { x: c.x + out, z: c.z } }];
+      return true;
+    },
     removeByWorld: (world) => { s.calls.push(['removeByWorld', world]); },
   };
   return { s, deps };
@@ -45,21 +50,24 @@ describe('holding a plot — the wave', () => {
     expect(slow.spawnTimer).toBeCloseTo(6.5, 12);
   });
 
-  it('when it is out, walks ONE in — the kind drawn first, then the angle — on the ring at 0.85 of the ground, and is set to the interval', () => {
+  it('when it is out, sends ONE of a kind drawn at the claim, and is set to the interval', () => {
     const { s, deps } = store();
     const run = { spawnTimer: 0.1 };
-    const left = dice(0.99, 0.25); // the second kind of two; a quarter turn
+    const left = dice(0.99); // the second kind of two
     tickWaveDefense(run, plot(), GROUND, claim, 0.3, 0, RULES, deps);
     expect(left).toEqual([]);
     expect(run.spawnTimer).toBe(4); // assigned, nothing carried over
-    expect(s.calls).toHaveLength(1);
-    const [name, kind, x, z, ...rest] = s.calls[0] as [string, string, number, number, ...unknown[]];
-    expect([name, kind]).toEqual(['spawn', 'bandit']);
-    expect(x).toBeCloseTo(dest.origin.x + RING, 9);
-    expect(z).toBeCloseTo(dest.origin.z, 9);
-    // the enemy store's own argument list, place for place: not a raider, no room, not approaching, no last stand,
-    // full size, not the arena's, and this ground's own
-    expect(rest).toEqual([false, undefined, false, false, 1, false, GROUND]);
+    expect(s.calls).toEqual([['send', 'bandit', GROUND, claim]]); // F-19: at the claim, never about the ground's origin
+  });
+
+  it('with no place for him this frame, sends for one again on the next', () => {
+    const { s, deps } = store([], null);
+    const run = { spawnTimer: 0.1 };
+    dice(0, 0.99);
+    tickWaveDefense(run, plot(), GROUND, claim, 0.3, 0, RULES, deps);
+    expect(run.spawnTimer).toBe(0);
+    tickWaveDefense(run, plot(), GROUND, claim, 0.02, 0, RULES, deps);
+    expect(s.calls.map((c) => c[1])).toEqual(['skeleton', 'bandit']);
   });
 
   it('holds the wave back while the ground is full — the countdown still falling — and sends it the first frame there is room', () => {
@@ -72,17 +80,17 @@ describe('holding a plot — the wave', () => {
     expect(s.calls).toEqual([]);
     expect(run.spawnTimer).toBeCloseTo(-0.8, 12);
     s.list = full.slice(1); // one of them falls
-    dice(0, 0);
+    dice(0);
     tickWaveDefense(run, plot(), GROUND, claim, 0.01, 0, RULES, deps);
-    expect(s.calls.map((c) => c[0])).toEqual(['spawn']);
+    expect(s.calls.map((c) => c[0])).toEqual(['send']);
     expect(run.spawnTimer).toBe(4);
   });
 
   it('counts only this ground\'s hostiles against the cap', () => {
     const { s, deps } = store([foe(50, 0, 'template-04'), foe(60, 0, null), foe(70, 0, 'arena'), foe(80, 0, 'challenge-6'), foe(90, 0)]);
-    dice(0, 0);
+    dice(0);
     tickWaveDefense({ spawnTimer: 0 }, plot(), GROUND, claim, 0.1, 0, RULES, deps);
-    expect(s.calls.map((c) => c[0])).toEqual(['spawn']);
+    expect(s.calls.map((c) => c[0])).toEqual(['send']);
   });
 
   it('with no kinds to draw from, walks no one in though the countdown is long out', () => {
@@ -105,17 +113,15 @@ describe('holding a plot — the drain', () => {
   });
 
   it('takes one look at the enemies a frame, before the wave: a hostile walked in this frame does not chip the plot on it', () => {
-    const { s, deps } = store();
-    // the claim planted on the ring, just where a quarter-turn spawn lands
-    const onRing = { x: dest.origin.x + RING, z: dest.origin.z };
+    const { s, deps } = store([], 0); // come up at the claim itself
     const rec = plot(100);
-    dice(0, 0.25);
-    tickWaveDefense({ spawnTimer: 0 }, rec, GROUND, onRing, 1, 0, RULES, deps);
-    expect(s.calls.map((c) => c[0])).toEqual(['spawn']);
+    dice(0);
+    tickWaveDefense({ spawnTimer: 0 }, rec, GROUND, claim, 1, 0, RULES, deps);
+    expect(s.calls.map((c) => c[0])).toEqual(['send']);
     expect(s.snapshots).toBe(1);
     expect(rec.plotHp).toBe(100);
     dice();
-    tickWaveDefense({ spawnTimer: 9 }, rec, GROUND, onRing, 1, 0, RULES, deps);
+    tickWaveDefense({ spawnTimer: 9 }, rec, GROUND, claim, 1, 0, RULES, deps);
     expect(rec.plotHp).toBe(95); // he is in the next frame's look
   });
 });

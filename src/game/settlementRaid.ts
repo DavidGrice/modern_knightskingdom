@@ -40,14 +40,17 @@ import { worldEnv } from './env';
 import { capital, hideoutPressure, knownBand, pressureShare, raidingBand, type RaidSource } from './hideouts';
 import type { Hideout } from './types';
 import { exposeDebug } from '@/lib/debugHooks';
-import { tickWaveDefense, type EnemyDeps } from './waveDefense';
+import { tickWaveDefense, type WaveDeps } from './waveDefense';
 import { majorEventOn, registerMajorEvent } from './majorEvents';
 
 const SETTLEMENT_RAID_BASE_COOLDOWN_MS = 15 * 60_000; // real minutes, no pressure
 const SETTLEMENT_RAID_MIN_COOLDOWN_MS = 6 * 60_000;   // floor at max contested pressure
 const SETTLEMENT_RAID_TIME_MS = 100_000;
 export const SETTLEMENT_RAID_START_HP = 120;
-export const SETTLEMENT_RAID_DRAIN_PER_SEC = 6;
+/** F-19 · one raider at the plot all the 100 s does not take it, two do. It was 6, set when none ever came: once they
+ *  did, three mounted raiders at it took it in under 7 s, and it fell in four of five raids an invulnerable player
+ *  fought there */
+export const SETTLEMENT_RAID_DRAIN_PER_SEC = 1;
 export const SETTLEMENT_RAID_PROXIMITY_RADIUS = 9;
 export const SETTLEMENT_RAID_SPAWN_INTERVAL_S = 5;
 /** Wave 47 (B5) · the real, reversible loss consequence — a failed defense
@@ -64,9 +67,12 @@ interface SettlementRaidState {
   /** G-15a · whose raid it is, from its start to its end; null (the test hook's `start`): the house the player's
    *  standing sets against him, read each frame */
   source: RaidSource | null;
+  /** F-19 · whether the player has fought its raiders there: one of them felled, or struck till he broke and ran — by
+   *  his own hand or by what fights for him (Tam, an engine). A band's raid merely outlasted costs the band nothing. */
+  fought: boolean;
 }
 export const settlementRaidState: SettlementRaidState = {
-  active: false, destId: null, deadline: 0, plotHp: SETTLEMENT_RAID_START_HP, source: null,
+  active: false, destId: null, deadline: 0, plotHp: SETTLEMENT_RAID_START_HP, source: null, fought: false,
 };
 // G-04 · a major event (majorEvents.ts): none starts on top of it, and it starts on top of none
 registerMajorEvent('settlementRaid', () => settlementRaidState.active);
@@ -125,6 +131,7 @@ export function startSettlementRaid(destId: string, source: RaidSource | null = 
   settlementRaidState.deadline = performance.now() + SETTLEMENT_RAID_TIME_MS;
   settlementRaidState.plotHp = SETTLEMENT_RAID_START_HP;
   settlementRaidState.source = source;
+  settlementRaidState.fought = false;
 }
 
 type Store = ReturnType<typeof import('./store/gameStore').useGameStore.getState>;
@@ -157,7 +164,7 @@ export function tickSettlementRaid(
   st: SettlementRaidTickStore,
   dt: number,
   now: number,
-  deps: EnemyDeps,
+  deps: WaveDeps,
 ) {
   const r = settlementRaidState;
 
@@ -205,6 +212,8 @@ export function tickSettlementRaid(
   const claim = st.claimedWorlds[destId];
   if (!claim) { r.active = false; deps.removeByWorld(destId); return; }
 
+  r.fought ||= deps.enemies().some((e) => e.world === destId && (e.mob.state === 'dying' || !!e.mob.fleeing));
+
   const kinds = r.source ? raiderKindsOf(r.source) : settlementRaiderKinds(st.allegiance);
   const outcome = tickWaveDefense(run, r, destId, claim, dt, now, {
     kinds: kinds as EnemyKind[] | null,
@@ -223,7 +232,8 @@ export function tickSettlementRaid(
     r.active = false;
     deps.removeByWorld(destId);
     st.resolveSettlementRaid(destId, true, r.plotHp / SETTLEMENT_RAID_START_HP);
-    if (r.source?.band) st.hideoutBeaten(r.source.band); // G-15a · the band that came is the weaker for it
+    // G-15a · the band that came is the weaker for it — F-19: if it was fought (leaving is a loss: he was there to the end)
+    if (r.source?.band && r.fought) st.hideoutBeaten(r.source.band);
   }
 }
 

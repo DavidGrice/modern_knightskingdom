@@ -5,7 +5,7 @@ import {
 } from './settlementRaid';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { worldEnv } from './env';
-import type { EnemyDeps, WaveEnemy } from './waveDefense';
+import type { WaveDeps, WaveEnemy } from './waveDefense';
 
 const CAMP = 'template-04'; // The Siege Camp
 const dest = WORLD_DESTINATION_BY_ID[CAMP];
@@ -27,9 +27,9 @@ function world(over: Partial<SettlementRaidTickStore> = {}, list: WaveEnemy[] = 
     ...over,
   } as unknown as SettlementRaidTickStore;
   const s = { list };
-  const deps: EnemyDeps = {
+  const deps: WaveDeps = {
     enemies: () => s.list,
-    spawn: (...args) => { calls.push(['spawn', ...args]); s.list = [...s.list, { world: args[9] ?? null, mob: { x: args[1], z: args[2] } }]; },
+    send: (kind, destId, c) => { calls.push(['send', kind, destId, c]); s.list = [...s.list, { world: destId, mob: { x: c.x + 25, z: c.z } }]; return true; },
     removeByWorld: (w) => { calls.push(['removeByWorld', w]); },
   };
   return { st, calls, deps, s };
@@ -44,7 +44,7 @@ const fresh = (): SettlementRaidRun => ({ spawnTimer: 5, wasActive: false });
 
 let wall: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
-  Object.assign(settlementRaidState, { active: false, destId: null, deadline: 0, plotHp: 120, source: null });
+  Object.assign(settlementRaidState, { active: false, destId: null, deadline: 0, plotHp: 120, source: null, fought: false });
   worldEnv.night = 0.9;
   vi.spyOn(performance, 'now').mockReturnValue(50_000);
   wall = vi.spyOn(Date, 'now').mockReturnValue(FOUNDED + 24 * 3_600_000); // a day after the founding
@@ -57,7 +57,7 @@ describe('a raid on a settlement begins', () => {
     const w = world();
     tickSettlementRaid(fresh(), w.st, 0.1, 50_000, w.deps);
     // (G-15a: whose it is goes with it)
-    expect(settlementRaidState).toEqual({ active: true, destId: CAMP, deadline: 50_000 + 100_000, plotHp: 120, source: { house: 'cedric', band: null } });
+    expect(settlementRaidState).toEqual({ active: true, destId: CAMP, deadline: 50_000 + 100_000, plotHp: 120, source: { house: 'cedric', band: null }, fought: false });
     expect(w.calls).toEqual([['notify', "Cedric the Bull's riders test your claim at The Siege Camp!", true]]);
     expect(wall).toHaveBeenCalledTimes(1);
 
@@ -154,14 +154,14 @@ describe('a raid under way', () => {
     for (const [allegiance, kinds] of [[100, ['bandit', 'mountedRaider']], [-100, ['royal', 'mountedRaider']]] as const) {
       const w = under({ allegiance });
       const run: SettlementRaidRun = { spawnTimer: 0, wasActive: true };
-      dice(0, 0.5);
+      dice(0);
       tickSettlementRaid(run, w.st, 0.1, 50_001, w.deps);
-      dice(0.99, 0.5);
+      dice(0.99);
       run.spawnTimer = 0;
       tickSettlementRaid(run, w.st, 0.1, 50_002, w.deps);
       expect(w.calls.map((c) => c[1])).toEqual(kinds);
       expect(run.spawnTimer).toBe(5);
-      expect(w.calls[0].slice(4)).toEqual([false, undefined, false, false, 1, false, CAMP]);
+      expect(w.calls[0].slice(2)).toEqual([CAMP, claim]); // at the claim (F-19)
     }
   });
 
@@ -172,9 +172,9 @@ describe('a raid under way', () => {
       tickSettlementRaid({ spawnTimer: 0, wasActive: true }, full.st, 0.1, 50_001, full.deps);
       expect(full.calls).toEqual([]);
       const room = under({ allegiance }, Array.from({ length: cap - 1 }, () => at(50, 0)));
-      dice(0, 0);
+      dice(0);
       tickSettlementRaid({ spawnTimer: 0, wasActive: true }, room.st, 0.1, 50_001, room.deps);
-      expect(room.calls.map((c) => c[0])).toEqual(['spawn']);
+      expect(room.calls.map((c) => c[0])).toEqual(['send']);
     }
   });
 
@@ -187,15 +187,24 @@ describe('a raid under way', () => {
     expect(settlementRaidState.active).toBe(true);
   });
 
-  it('loses 6 a second for each rider within 9 m of the claim', () => {
+  it('loses 1 a second for each rider within 9 m of the claim', () => {
     const w = under({}, [at(8.9, 0), at(0, -3), at(9.1, 0), at(0, 0, 'template-09')]);
     tickSettlementRaid(going(), w.st, 0.5, 50_001, w.deps);
-    expect(settlementRaidState.plotHp).toBe(120 - 2 * 6 * 0.5);
+    expect(settlementRaidState.plotHp).toBe(120 - 2 * 1 * 0.5);
+  });
+
+  it('outlasts one rider at the plot all its 100 s, not two (F-19)', () => {
+    for (const [men, held] of [[1, true], [2, false]] as const) {
+      const w = under({}, Array.from({ length: men }, () => at(1, 0)));
+      const run: SettlementRaidRun = { spawnTimer: 1e9, wasActive: true };
+      for (let now = 50_001; settlementRaidState.active; now += 100) tickSettlementRaid(run, w.st, 0.1, now, w.deps);
+      expect(w.calls.find((c) => c[0] === 'resolve')![2]).toBe(held);
+    }
   });
 
   it('is lost when the plot is down: the ground cleared, the loss resolved at nought, and only then the word', () => {
     const w = under({}, [at(0, 0)]);
-    settlementRaidState.plotHp = 1;
+    settlementRaidState.plotHp = 0.5;
     tickSettlementRaid(going(), w.st, 0.5, 50_001, w.deps);
     expect(settlementRaidState).toMatchObject({ active: false, plotHp: 0 });
     expect(w.calls).toEqual([

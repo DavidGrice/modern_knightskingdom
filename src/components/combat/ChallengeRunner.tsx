@@ -35,6 +35,7 @@ import { audio } from '@/lib/audio';
 import { wasBarked } from '@/game/barks';
 import { campaignMark, tickCampaign, type CampaignDeps } from '@/game/campaign';
 import { trialRunning } from '@/game/trials';
+import { sendPlotRaider } from '@/game/plotRaiders';
 import { destinationGroundY } from '../world/TemplateWorld';
 import CampaignSiege from './CampaignSiege';
 import CampaignCedric from './CampaignCedric';
@@ -52,7 +53,7 @@ import {
  *  `play` is `audio.play` with the default detune, as the calls always were. */
 const DEPS: ChallengeDeps = {
   enemies: () => useEnemyStore.getState().enemies,
-  spawn: (...args) => useEnemyStore.getState().spawn(...args),
+  send: sendPlotRaider,
   removeByWorld: (world) => useEnemyStore.getState().removeByWorld(world),
   player: playerState,
   play: (name, volume) => audio.play(name, volume),

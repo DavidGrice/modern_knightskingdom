@@ -33,13 +33,13 @@ import type { EnemyKind } from './data/enemies';
 import type { SoundName } from '@/lib/audio';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { exposeDebug } from '@/lib/debugHooks';
-import { tickWaveDefense, type EnemyDeps } from './waveDefense';
+import { tickWaveDefense, type WaveDeps } from './waveDefense';
 
 type Store = ReturnType<typeof import('./store/gameStore').useGameStore.getState>;
 
 /** CLN-20 · what the three ticks need from outside this module, handed in by ChallengeRunner (built once, at module
  *  scope). The enemy-store members read `useEnemyStore.getState()` when they are called. */
-export interface ChallengeDeps extends EnemyDeps {
+export interface ChallengeDeps extends WaveDeps {
   /** the player's place — game/playerState.ts's own record, read live (the controller publishes it every frame) */
   player: { readonly x: number; readonly z: number };
   /** `audio.play`, with the default detune. Its position among the statements matters as much as its arguments:
@@ -161,9 +161,12 @@ export function tickGather(
 // flag's stored position: any live hostile within DEFEND_PROXIMITY_RADIUS
 // chips the plot's own HP pool. The player's normal melee/ranged combat
 // against those same hostiles is what actually keeps the plot standing.
+// F-19 · each comes up about the flag and makes for it (plotRaiders.ts).
 export const DEFEND_TIME_MS = 90_000;
 export const DEFEND_START_HP = 100;
-export const DEFEND_DRAIN_PER_SEC = 5;
+/** F-19 · one raider at the plot all the 90 s does not take it, two do. It was 5, set when none ever came: once they
+ *  did, the plot fell in one of two Trials an invulnerable player fought at the flag */
+export const DEFEND_DRAIN_PER_SEC = 1;
 export const DEFEND_PROXIMITY_RADIUS = 7;
 export const DEFEND_SPAWN_INTERVAL_S = 4;
 export const DEFEND_MAX_LIVE = 4;
@@ -207,7 +210,7 @@ export function tickDefend(
   st: Pick<Store, 'destination' | 'claimedWorlds' | 'notify' | 'addItems' | 'addXp'>,
   dt: number,
   now: number,
-  deps: EnemyDeps,
+  deps: WaveDeps,
 ) {
   const d = defendChallengeState;
   if (d.active && !run.wasActive) run.spawnTimer = 1.5; // first wave arrives quickly

@@ -1,6 +1,6 @@
 // CLN-20 · where on a ring a hostile walks in — the one piece of arithmetic that four spawns in three frame loops
 // (the arena's champion and its filler, Defend the Plot, the settlement raid) each had written out. Three call sites
-// now: game/arena.ts twice, and game/waveDefense.ts for the other two. No imports, so any layer can take it.
+// now: game/arena.ts twice, and game/plotRaiders.ts for the other two. No imports, so any layer can take it.
 //
 // It is a POINT helper on purpose, not a "spawn on a ring" helper: the four sites do not agree on whether the kind is
 // rolled before the angle or after it (the arena's filler draws the angle FIRST, the other three the kind first), and

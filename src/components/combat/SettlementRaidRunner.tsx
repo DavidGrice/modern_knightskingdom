@@ -25,15 +25,16 @@ import { useEnemyStore } from '@/game/combat';
 import {
   tickSettlementRaid, SETTLEMENT_RAID_SPAWN_INTERVAL_S, type SettlementRaidRun,
 } from '@/game/settlementRaid';
-import type { EnemyDeps } from '@/game/waveDefense';
+import { sendPlotRaider } from '@/game/plotRaiders';
+import type { WaveDeps } from '@/game/waveDefense';
 
 /** CLN-20 · the enemy store as tickSettlementRaid uses it. Built once; each
  *  member reads `useEnemyStore.getState()` when it is called
  *  (game/settlementRaid.ts cannot import the enemy store itself: the game
  *  store imports settlementRaid.ts). */
-const DEPS: EnemyDeps = {
+const DEPS: WaveDeps = {
   enemies: () => useEnemyStore.getState().enemies,
-  spawn: (...args) => useEnemyStore.getState().spawn(...args),
+  send: sendPlotRaider,
   removeByWorld: (world) => useEnemyStore.getState().removeByWorld(world),
 };
 

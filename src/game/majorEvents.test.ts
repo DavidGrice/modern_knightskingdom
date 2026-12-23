@@ -195,7 +195,7 @@ describe('the major-event arbiter', () => {
       claimedWorlds: { [CAMP]: { x: dest.origin.x, z: dest.origin.z, groundY: 0 } },
       hideouts: [], notify: () => {}, resolveSettlementRaid: () => {},
     } as unknown as SettlementRaidTickStore;
-    const deps = { enemies: () => [], spawn: () => {}, removeByWorld: () => {} };
+    const deps = { enemies: () => [], send: () => true, removeByWorld: () => {} };
     raidWarned();
     tickSettlementRaid({ spawnTimer: 5, wasActive: false }, st, 0.1, 0, deps);
     expect(settlementRaidState.active).toBe(false);

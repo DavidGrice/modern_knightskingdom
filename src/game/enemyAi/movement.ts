@@ -248,10 +248,37 @@ export function escape(m: Mob, path: Route, dt: number): { out: boolean; run: ()
   };
 }
 
-/** nothing to fight: a slow amble, a new heading every 2–6 s */
+/** how near an enemy notices the player */
+const NOTICE = 26;
+/** F-19 · how near one sent at a claimed plot does: he makes for the flag past a player further off, or leaves it for him
+ *  no further than this — so that the plot has to be defended at the plot */
+const PLOT_NOTICE = 10;
+/** F-19 · how far from the flag he has left it and makes for it again (inside either fight's reach of the plot, 7 and
+ *  9 m), and how far his amble about it takes him before he turns back to it */
+const PLOT_HELD = 5;
+const PLOT_AMBLE = 3;
+
+/** How near an enemy notices the player: F-19 · a plot's raider struck, as near as any. */
+export function noticesWithin(data: EnemyData): number {
+  return data.mob.plot && data.hp >= data.maxHp ? PLOT_NOTICE : NOTICE;
+}
+
+/** F-19 · the claimed flag a raider sent at a plot has still to come to (or come back to) and how far off it is; null for
+ *  one who is at it, and for every other enemy */
+export function plotToReach(m: Mob): { x: number; z: number; d: number } | null {
+  if (!m.plot) return null;
+  const d = Math.hypot(m.plot.x - m.x, m.plot.z - m.z);
+  return d > PLOT_HELD ? { ...m.plot, d } : null;
+}
+
+/** nothing to fight: a slow amble, a new heading every 2–6 s — F-19: at a claimed flag he was sent at, about the flag */
 export function wander(m: Mob, dt: number): void {
   m.state = 'wander';
   m.wanderT -= dt;
+  if (m.plot && Math.hypot(m.plot.x - m.x, m.plot.z - m.z) > PLOT_AMBLE) {
+    m.wanderT = 2;
+    m.yaw = Math.atan2(m.x - m.plot.x, m.z - m.plot.z);
+  }
   if (m.wanderT <= 0) {
     m.wanderT = 2 + Math.random() * 4;
     m.yaw = Math.random() * Math.PI * 2;

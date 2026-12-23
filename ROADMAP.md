@@ -15157,24 +15157,103 @@ not a socket site's pieces at a destination, so a placed piece can stand inside 
 the eye and gives no way over them (the floor at a destination is the bake's). To do, if wanted: that destination's
 `drawnSolids` in the overlap test.
 
-## Seen, not fixed: the raiders of Defend the Plot and of a settlement's raid never come to the plot — logged 2026-12-16 (wave 77.2's own check; measured)
+## Bugfix: the raiders of Defend the Plot and of a settlement's raid never came to the plot — FOUND 2026-12-16 (wave 77.2's own check; measured), FIXED 2026-12-19
 
-`tickWaveDefense` (`game/waveDefense.ts`), which serves both, spawns each raider on a ring 0.85 × the ground's radius
-about the destination's origin (`ringPoint(dest.origin.x, dest.origin.z, dest.radius * 0.85)`: 157 m at Challenge
-III, 97 m at The Old Ruins), not about the claimed flag, as a plain enemy — not a raider walking in, and with no mark — so he wanders where
-he came up, seeing the player only as any enemy does, and the plot drains only if one strays within reach of it.
-Measured on `main` (base-14, build `CqGKxfXGbW4bxiITtdfC6`, port 3101; `scripts/cln-tools/w772_own_routes.mjs`,
-records `w772_own_routes_main.txt` and `w772_own_settle_main.txt`; set through the store: invulnerability, the clock,
-the challenges passed, the travel, the claim, the settlement's founding, both bands at 4, the player at the flag; the
-Trial started by its buttons): Defend the Plot at Challenge III — four raiders up within 13 s, all wandering 95-109 m
-off, the plot 100 of 100 after 60 s; a settlement's raid at The Old Ruins at 21:36 — five raiders up within 22 s,
-wandering 76-88 m off, the plot 120 of 120 after 75 s, none at his attack. The change (77.2's `Rv4PHqTLI6V8j6rr-deej`)
-the same. So a Trial of Defend the Plot is won by waiting out its 90 s, and a settlement's raid is outlasted rather than
-fought — and, since wave 77.1, outlasting a band's raid there counts as beating it off (`hideoutBeaten`): the band is a
-strength weaker for a raid the player never fought. The 77.1 evidence's settlement raid was fought only because its
-probe walked the player out to the raiders. To do: spawn them about the flag (a ring within an enemy's sight of the
-claim, on walkable ground), or give them the flag for their mark so they walk in as the home raiders do — and count a
-settlement raid beaten off only when its raiders are.
+**The fault.** `tickWaveDefense` (`game/waveDefense.ts`), which serves both fights, spawned each raider on a ring 0.85 ×
+the ground's radius about the destination's origin, not about the claimed flag, as a plain enemy with no mark: he
+wandered where he came up, 95-170 m off, seeing the player only as any enemy does (26 m), and the plot drained only if
+one strayed within reach of it. So a Trial of Defend the Plot was won by waiting out its 90 s, a settlement's raid was
+outlasted rather than fought, and since wave 77.1 a band's raid outlasted there counted as beaten off (`hideoutBeaten`):
+the band a strength weaker for a fight that never was. Measured again on `main` for this fix (base-14,
+`cHV8-WkmMjmzkuHmXd_k6`, 3101; `scripts/cln-tools/w781a_plot.mjs`, record `w781a_plot_main.txt`), the player standing
+idle at the flag to the end of each: Defend the Plot at Challenge III — four raiders up 163-170 m from the flag, the
+nearest ever 163 m, the plot 100 of 100, "The banner holds! +30 gold"; a settlement's raid at The Old Ruins, both bands
+at 4 — five up at 95-110 m, the nearest ever 76 m, the plot 120 of 120, "The raid is repelled", and the band 4 → 3.
+
+**The fix.** *Where he comes up* (`game/plotRaiders.ts`, new; the two runner components hand it to the core as their
+`send`, since the core cannot read the nav grid without an import cycle through the game store): on a ring 20-30 m about
+the claimed flag, on ground the player can walk (the bake's walkable rects and the claim's square, or the circle of a
+challenge ground, as `collide.ts` has them), on an open cell of the destination's grid with a way on to the flag, and
+never within 12 m of the player; with no such place, 10-20 m off; with none there either, on the ground anywhere in
+10-30 m. No place at all this frame, and one is sent for again on the next. *His mark* (`mob.plot`,
+`enemyAi/step.ts`): with nobody near to fight he makes for the flag on the destination's grid and, there, ambles within
+about 3 m of it, inside either fight's reach of the plot (7 and 9 m), so it drains as before. He notices the player at
+10 m, not 26, so the plot has to be defended at the plot; once struck, or rallied by a fellow struck, he comes at him
+as any enemy does, and goes back to the flag when he has lost him. An enemy sent at no plot is as he was. It is not the
+home raiders' walk in (`approaching`): that is home's own ground, road and grid, and ends for good once he has arrived.
+*The win*: Defend the Plot as before, held to its time. A settlement's raid held to its deadline is repelled as before —
+but a band's counts as beaten off only if it was FOUGHT: at least one of its raiders felled there, or struck till he
+broke and ran, by the player or by what fights for him (Tam, an engine). (That he stood there to the end needs no rule:
+leaving is a loss.) *The numbers* (the review's): the plot's drain, 5 a second a raider for the Trial and 6 for the raid,
+was set when no raider ever came; with raiders that come it took the plot from an invulnerable player fighting at the
+flag in one Trial of two and four raids of five (three mounted raiders at the plot drained 18 a second: the raid's 120
+in under 7 s). Both are now 1 a raider: one raider at the plot the whole fight does not take it, two do
+(`challengeModes.ts`, `settlementRaid.ts`); the plot, the reach, the spawns and the cap are as they were.
+To know: a flag inside the player's own shut walls has its raiders come up inside them, 10-20 m off, since nothing
+further out has a way to it; and a crossbowman who finds the player at the flag stands 14 m off and shoots, out of the
+plot's reach, so it is the others who drain it.
+
+**Verified** — `tsc` clean; the suite 135 files, 1440 tests. The goldens first, on the unchanged base: the two fights'
+timer, live cap, drain and outcomes, the home raid's walk in (162 tests in nine files, as they stood) and a new one, an
+enemy at a destination with no flag to make for (`plotRaiders.golden.test.ts`). Changed on purpose: where a raider comes
+up (those tests now read what is sent, and where), and that a band's raid merely held costs it a strength. New tests:
+the ring and the ground, the walls, the player kept clear of, the way to the flag for each kind, round a wall, the
+amble, the drain, the player passed over, met and lost, and the band's rule. Twelve take-outs (`w781a_takeouts.py`,
+record `w781a_takeouts.txt`), the baseline run with the fix in place first: each fails its test, and each file was
+restored byte for byte (the diff's hash the same). Live on the change's final build `BKAUSPoNVZpL6f42HOSqR` (3102;
+`w781a_plot_change.txt`; muted, d3d11, the virtual pointer lock, no page error; set through the store or a hook:
+invulnerable, the clock stopped, Challenges I-II passed, the travel, the claim, the settlement's founding, the bands at
+4, the player put at the flag; the Trial started by its two buttons), the player idle: Defend the Plot — up at 21-29 m,
+three of four at the plot after 8-11 s, lost at 22.8 s; the settlement's raid — up at 25-29 m, at the plot after 4-7 s,
+lost at 24.5 s, the band still 4. The screenshots (`w781a_shots/`, looked at): the raiders about the flag, stood on the
+ground, the plot's bar falling. *The side by side* (the evidence pass, 2026-12-23: `scripts/cln-tools/w781a_plot.mjs`
+re-run as it stands, records `w781a_ev2_*.txt`; main = base-14 `cHV8-WkmMjmzkuHmXd_k6` on 3101, the change rebuilt from
+this tree `lUknOk0XK4C_WdfLslnRy` on 3102; headless, muted, d3d11, the virtual pointer lock, no page error on either; set
+through the store or a hook as above, and for the fought runs a plain sword put in hand by the store; the Trial started
+by its two buttons, the fighting done with W, the arrow keys and the attack button). The player idle at the flag — main:
+Defend the Plot's 4 raiders up 66-230 m from the flag, the nearest ever 59.6 m, the plot 100 of 100 at 89.6 s, "The
+banner holds! +30 gold"; the settlement's raid (bands at 4) 5 up at 81-112 m, the nearest ever 76.6 m, 120 of 120 at
+99.9 s, "repelled" and "the weaker for the men they lost" with none fought, the band 4 → 3. The change: Defend's 4 up at
+21-30 m, 3 of 4 within 7 m of the flag 7-15 s after they came up, the plot 0 at 26.6 s; the raid's 4 up at 24-30 m, 2
+within 9 m after 5-9 s, the plot 0 at 20.7 s, the band still 4. Fought — main: no raider ever nearer than 154 m (Defend)
+or 72 m (the raid), no swing, both plots whole, the band 4 → 3; the change: Defend 12 raiders up at 20-29 m, 6 felled
+and 3 fled, the plot lost at 50.7 s; the raid at bands 4, 5 up at 22-29 m, 2 felled and 1 fled, lost at 25.5 s, the band
+still 4 (a lost raid costs it nothing). Alike on both: the Trial's 89.6 s where it ran to its time, at most 4 live in
+it, the raid's source (template-06) and its opening toast, the player's health untouched. The raid had 5 live at once
+on main and at most 4 on the change only because it ended before a fifth (one every 5 s). The fought runs once more on
+the change (`w781a_ev2_change_fight2.txt`, `_fight3.txt`): Defend held, 63 of 100 left (14 felled, 5 fled); the raid at
+bands 1 held once — 101 of 120, 4 felled and 7 fled, the band 1 → 0: the fought rule's weakening seen live — and lost
+once at 19.9 s; at bands 2 lost at 38.9 s; at bands 4 lost at 17.6 s. So, invulnerable and fought by the probe, Defend
+held 1 of 2 and the settlement's raid 1 of 5 here, where the run below held all four: the raids drawn here were mostly
+mounted raiders, and three of them at the plot drain 18 a second. 18 reverts of the fix, one at a time
+(`w781a_ev2_mutants.py`, record `w781a_ev2_mutants.txt`; the baseline 178 of 178 first), each failed at least one test,
+and `git diff`'s SHA-256 was the same after as before. The screenshots (`w781a_ev2_shots/`, looked at): raiders at the
+flag and about it, stood on the ground, the Trial's bar falling. Not measured: a held raid fought on main (its raiders
+never come), a raid held unfought on the change (its raiders always reach the plot), a mortal player in this pass, other
+challenge grounds and settlements, and the runner components' wiring other than live.
+*The balance, a run each (fought with W, the arrow keys and the attack button, a plain sword put in hand by the store).*
+Invulnerable (`w781a_balance_1.txt`, on `R5A_NfRy-Fagy0XhcPq0y`, the same code but for comments and an import's line
+breaks): held at every size — Defend, 4 live: 31 of 100 left; the settlement's raid at 3 live (bands at 1): 53 of 120;
+at 4 (bands at 2): 52; at 5 (bands at 4): 120; the band a strength weaker after each. Mortal, a new character of level 0
+and 10 health who neither blocks nor dodges (`w781a_balance_mortal.txt`): never held — knocked out at 75 s of the Trial
+and 16-24 s into each raid. With a helm, an iron plate and a shield held up between his swings
+(`w781a_balance_shielded.txt`): the Trial's plot lost at 63.5 s, knocked out 16-30 s into each raid. (All of these at
+the old drain, 5 and 6 a second.)
+*The drain at 1 (the review's fix).* The two fights' tests changed on purpose (1 a second a raider, the golden's
+settlement drain with them) and a new one each: one raider at the plot all the fight leaves it held, two take it. Put
+back to 5 and 6 one at a time (`w781a_fix_takeout.py`, record `w781a_fix_takeout.txt`; the baseline 36 of 36 first),
+each fails both its tests, and each file was restored byte for byte. Live on the change rebuilt, `h7o7D9CNoEHUyFG1kU75-`
+(3102 only — main's raiders never come, measured above; `w781a_plot.mjs` unchanged, records `w781a_fix_idle.txt`,
+`w781a_fix_fight1.txt`, `_fight2.txt`; headless, muted, d3d11, the virtual pointer lock, no page error; set through the
+store or a hook as above, a plain sword in hand for the fought runs; the Trial started by its two buttons, the
+fighting done with W, the arrow keys and the attack button). The player idle at the flag, it is still lost: the Trial
+at 45.3 s (its 4 raiders at the flag 11-16 s after they came up), the raid at bands 4 at 80.7 s (two at the plot,
+three crossbowmen standing off 14 m), the band still 4. Fought, invulnerable, two runs at each size, all held — Defend
+the Plot (4 live): 79 and 91 of 100 left; the raid at 3 live (bands at 1): 67 and 58 of 120, the band 1 → 0; at 4
+(bands at 2): 92 and 119, the band 2 → 1; at 5 (bands at 4): 96 and 102, the band 4 → 3. The probe's character gained
+levels as the runs went on (level 2-4 by the later raids). The screenshots (`w781a_fix_shots/`, looked at): a skeleton
+at the Trial's flag, its bar falling; a mounted raider on the player at the settlement's plot by night. Not measured
+at 1: a mortal player (his knock-out is the raiders' blows, the entry below), other grounds and settlements.
 
 ## Seen, not fixed: a blade at the foot of a wall reaches a man up on its walk — logged 2026-12-18 (wave 77.2's fixes; by the code)
 
@@ -15361,3 +15440,27 @@ part alight, seen clearly from where the player stood (`change_burning.png`, `ch
 a strike at 40.8 m, lost at 65.2 m, walked back to 40.7 m with the sentry still wounded — nothing for 5 s; struck
 again — begun. The dawn: mid-assault the band stayed 2 with no walls; the next dawn 3, its stronghold raised. Main: no
 assault; its sentries, felled, made up within 40 s.
+
+## Seen, not fixed: a settlement's raid is more than a new character can live through — logged 2026-12-19 (wave 78.1a; measured)
+
+Now that its raiders come to the plot (wave 78.1a), a settlement's raid is a real fight, and at every live cap (3, 4
+and 5) the probe's character — level 0, 10 health, a plain sword — was knocked out 16-30 s into its 100 s, with or without a helm,
+an iron plate and a shield (`scripts/cln-tools/w781a_balance_mortal.txt`, `w781a_balance_shielded.txt`; a run each);
+invulnerable, he held the plot at all three in that run, though in the evidence pass's own only 1 of 5 — the plot's
+drain was part of that, and the review took it from 6 a second a raider to 1 (two runs a size then, all held; see the
+78.1a entry). What knocks him out is the raiders' blows, not the plot's numbers or the cap
+(the fewest, three, did so too): mounted raiders at 2.2 a blow, as at home. The probe is a poor fighter — it stands and
+trades blows, never dodges, eats or shoots — and a player who has founded a settlement has levels behind him, so nothing
+was changed for it. To do: play one by hand with a character who has come that far, and if it is still too hard,
+ease the raid for a low level (fewer mounted raiders, or a shorter fight) rather than the plot's drain.
+
+## Seen, not fixed: walls round a claimed flag decide a plot's fight — logged 2026-12-23 (wave 78.1a's review; by the code)
+
+Now that the raiders of Defend the Plot and of a settlement's raid come to the flag (wave 78.1a), the player's own walls
+about it decide the fight, because away from home an enemy does not batter a placed piece (`enemyAi/step.ts`'s
+`besieger` is home's alone) and the spawn (`plotRaiders.ts`) looks for a way to the flag. A loose ring — its walls some
+10-20 m out — has every raider come up inside it, on the nearer ring, as if it were not there. A tight one — say two
+8 m Castle Walls a side, about 7 m out, the build region allows ±14 m — leaves no way in at 10-30 m: they come up outside
+and stand pressed against the stone, 7 m or more from the flag, beyond Defend's 7 m reach, so its plot is never drained
+and the Trial is won by walling the flag in. To do: raiders at a plot batter or climb what shuts them out, as raiders at
+home do (OD-01: a wall stops them until it is breached), and come up outside a ring of walls rather than inside it.

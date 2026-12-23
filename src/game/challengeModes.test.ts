@@ -27,7 +27,7 @@ function world(over: Partial<Snapshot> = {}, list: WaveEnemy[] = []) {
   const player = { x: 9999, z: 9999 };
   const deps: ChallengeDeps = {
     enemies: () => s.list,
-    spawn: (...args) => { calls.push(['spawn', ...args]); s.list = [...s.list, { world: args[9] ?? null, mob: { x: args[1], z: args[2] } }]; },
+    send: (kind, destId, c) => { calls.push(['send', kind, destId, c]); s.list = [...s.list, { world: destId, mob: { x: c.x + 25, z: c.z } }]; return true; },
     removeByWorld: (w) => { calls.push(['removeByWorld', w]); },
     player,
     play: (name, volume) => { calls.push(['play', name, volume]); },
@@ -174,24 +174,34 @@ describe('Defend the Plot', () => {
     expect(w.calls).toEqual([]);
   });
 
-  it('sends skeletons and bandits, four at most, one every 4 s, and loses 5 a second for each within 7 m', () => {
+  it('sends skeletons and bandits, four at most, one every 4 s, and loses 1 a second for each within 7 m', () => {
     startDefendChallenge(DEFEND);
     const w = holding([at(1, 0), at(6.9, 0), at(7.1, 0)]);
     const run: DefendRun = { spawnTimer: 0, wasActive: true };
-    dice(0.6, 0.5);
+    dice(0.6);
     tickDefend(run, w.st, 0.5, 1001, w.deps);
-    expect(w.calls.map((c) => [c[0], c[1]])).toEqual([['spawn', 'bandit']]);
+    expect(w.calls.map((c) => [c[0], c[1]])).toEqual([['send', 'bandit']]);
     expect(run.spawnTimer).toBe(4);
-    expect(defendChallengeState.plotHp).toBe(100 - 2 * 5 * 0.5);
+    expect(defendChallengeState.plotHp).toBe(100 - 2 * 1 * 0.5);
     run.spawnTimer = 0;
     dice(); // four on the ground now: no fifth
     tickDefend(run, w.st, 0.1, 1002, w.deps);
     expect(w.calls).toHaveLength(1);
   });
 
+  it('outlasts one raider at the plot all its 90 s, not two (F-19)', () => {
+    for (const [men, held] of [[1, true], [2, false]] as const) {
+      startDefendChallenge(DEFEND);
+      const w = holding(Array.from({ length: men }, () => at(1, 0)));
+      const run: DefendRun = { spawnTimer: 1e9, wasActive: true };
+      for (let now = 1001; defendChallengeState.active; now += 100) tickDefend(run, w.st, 0.1, now, w.deps);
+      expect(w.calls.at(-1)![1]).toMatch(held ? /The banner holds/ : /The banner falls/);
+    }
+  });
+
   it('is lost when the plot is down: nought, over, the ground cleared, and then the word', () => {
     startDefendChallenge(DEFEND);
-    defendChallengeState.plotHp = 1;
+    defendChallengeState.plotHp = 0.5;
     const w = holding([at(0, 0)]);
     tickDefend({ spawnTimer: 9, wasActive: true }, w.st, 0.5, 1001, w.deps);
     expect(defendChallengeState).toMatchObject({ active: false, plotHp: 0 });
