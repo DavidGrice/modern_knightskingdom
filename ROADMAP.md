@@ -15320,6 +15320,68 @@ to one body bolt and now takes two — and waves 77.x, 78.1 and F-19 were tuned 
 the ground under him stays his last step's, and he can still shoot — a bolt from a camera flown more than 1.75 m up does
 1.25 times.
 
+## Bugfix: a boulder vanished as the player looked straight at it to mine it — FOUND 2026-12-23 (the owner, mining: "the rocks will disappear when directly looking at them but semi-appear when not directly looking — the same issue we had with the flowers before"), FIXED 2026-12-23
+
+**The fault.** The rocks are drawn as instanced batches, one for each part of a rock (a boulder's body and its chip; an
+iron vein's five), through `InstancedSubMeshes` (`components/world/InstancedProps.tsx`), with three's culling on. three
+culls an instanced batch against a sphere it works out for itself (`InstancedMesh#computeBoundingSphere`): once, the
+first time it culls the batch, from wherever its instances stand then, and never again. Wave 16 turned the rocks'
+culling on (the performance pass's verify note of 2026-08-17) because that sphere is the union of every instance, which it
+is, but only of where they stood that first time. Measured on main's build (`RXdViMkqt6-BErhV5vt6m`;
+`scripts/cln-tools/w781c_rocks6.mjs`, `w781c_rocks3.mjs`):
+- Mined out, the home quarry's batch has no live boulder and is taken down (`if (nodes.length === 0) return null`). The
+  first boulder back, 35 s after it was mined, mounts it again, and the batch's sphere is that one boulder's (r 1.3 m).
+  Every boulder back after it stood outside it, drawn only while that first one's spot was in view. Looked at straight
+  from 2.6 m, the last one back, with "HOLD CLICK Mine Boulder" up and its shadow on the grass, had neither part drawn.
+  Turned toward the first one back, at 58° off one part was drawn and not the other — the owner's "semi-appear" — and
+  from 54° both were.
+- Away from home the same batches hold the destination's rocks, and they kept home's quarry's sphere. At The Frozen Pass
+  (template-07, three rocks in a fresh game) it lay 3.3 km off, beyond the camera's 500 m, and its rocks were drawn from
+  nowhere.
+- A fresh game at home, every deed bought (`seedNodes` run again: no rock moved), a rock mined, a trip to a place
+  without rocks and back: every sphere held its rocks.
+The flowers' fault of 2026-08-04 (#134) was this one, put right there by turning their culling off; the trees, the herbs
+and the fences still have it off. The dungeon's walls (`DungeonScene.tsx`) are culled through the same component and
+could meet it when a descent's walls change (not measured).
+
+**The fix.** (wave 78.1c, F-21, at the owner's report, ahead of 78.2) `InstancedSubMeshes` sets each batch's sphere
+itself, from where its instances stand, each time they change (`instancesSphere`: the union of the part's own sphere
+placed as each instance is — where it stands, its turn, its scale — in the batch's frame), so three never works one out.
+Culling stays on.
+
+**Verified.** Unit tests (`components/world/InstancedProps.test.ts`, 4): three's own sphere, worked out once, holding
+only the first boulder back of a batch mounted again, and the last back culled as he looks straight at it — drawn with
+`instancesSphere`'s; a batch that held home's quarry and then a destination's rocks, culled there with three's, drawn
+with it; `instancesSphere` holding every vertex of every rock where it stands, turned and scaled, and a batch 150 m
+off still culled; empty for no rocks, and following them. Its union taken out, all 4 fail; restored. `tsc` clean; the suite
+137 files, 1450 tests; the import graph the same as main's. Live, the change's build (`K0uLbua4Xml3T_I63PX48`, 3102) beside main's
+(`RXdViMkqt6-BErhV5vt6m`, 3101), muted, d3d11, the virtual pointer lock, no page error, screenshots looked at
+(`out/w781c/shots/`). Set through the store or a hook: invulnerability, the clock, a pickaxe, gold and the quarry's deed
+(the store's own `buyLand`), the travel, the player's place. His own: the mouse to look, the held button to mine. The
+quarry mined out boulder by boulder, every one back: main — 7 of 8 outside their batch's sphere, the last back not
+drawn looked at straight (`main6_straight.png`: its prompt and its shadow, no boulder); the change — every sphere holding
+its boulders, the last back drawn looked at straight and at every turn (`change6_straight.png`). At The Frozen Pass:
+main — both rocks in view, neither drawn; the change — both drawn. Final build `A4u8wT4dt8QR0vA8pl0D2` beside main's `goPFqKJmhGwqGOCnar6f1` (main at #325), both probes
+again (records `out/w781c/final/`): the quarry mined out — main 7 of 8 outside, the last back skipped looked at
+straight, one part drawn at 58°, both from 54°; the change every boulder drawn at every turn. The Frozen Pass — main
+neither rock drawn from either side (`final/main3_before.png`: grass), the change both (`final/change3_before.png`).
+Only comments and a test's title changed after it (`tsc` and that test re-run; not rebuilt, not re-run live).
+
+**Reviewed** (one read-only review): ship, no defect. It checked the sphere's frame against drei's own pipeline in a
+scratch probe — within 2e-6 m of three's own sphere under a plain, a moved and a turned-and-scaled parent, no false cull
+in 4000 cameras each — and the React timing: the ref is set before the effect on every mount, remount and Suspense
+reveal. Its notes, taken: the wiring (the effect, the ref) is shown live only, the suite having no React renderer; a
+group that turned and scaled unevenly above a batch would break the match (none does; said in the code). Left: the ref
+callback is a new one each render (harmless). A gain: three sorts every instanced batch by its sphere's centre, culled
+or not, so the trees, herbs and fences were sorted by a stale one too.
+
+**For the owner.** The Frozen Pass's rocks, drawn now as its trees always were, are like them not the player's to work:
+E there is "Return Home" (findTarget offers no node away from home); they are the settlement's, for its miner once it
+is founded.
+
+**Now safe, not done** (a performance item for a later pass): culling back on for the trees, the herbs and the fences
+(`ResourceNodes.tsx`, `Grounds.tsx`), turned off for this very fault, which no instanced batch can meet now.
+
 ## Bugfix: a found band's camp could not be stormed — its sentries made up for ever, its tents never burnt, its raids never ended — FOUND 2026-10-31 (FEATURE_PLAN.md's G-16a: the idea "Bandit Country: raids come from somewhere"; OD-18, OD-20, OD-02, OD-04, OD-06), FIXED 2026-12-18
 
 **The fault.** Wave 77.2 put the bands' camps and strongholds on their ground, and nothing the player did there could
