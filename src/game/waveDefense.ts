@@ -1,7 +1,7 @@
 // CLN-20 · the hold-the-plot core that Defend the Plot (challengeModes.ts) and the settlement raid
 // (settlementRaid.ts) each had written out, statement for statement but for the raid's two own touches (it may have
 // no kinds to draw from, and it computes its live cap — both parameters here): count this ground's live hostiles, run
-// the spawn timer down, walk at most one more in on the ring, let every hostile near the claim chip the plot, and say
+// the spawn timer down, send at most one more at the claim, let every hostile near the claim chip the plot, and say
 // how the frame left it.
 //
 // ONLY the core. What comes before it (leaving the ground, a missing claim, a missing destId) and what a loss or a
@@ -11,17 +11,16 @@
 //
 // No store import: the game store reaches this module through settlementRaid.ts, and the enemy store imports the
 // game store, so either would close a cycle. The enemy store comes in as `deps` (the shell component builds them),
-// and is read at the points the frame loops read it.
+// and is read at the points the frame loops read it. F-19 · and where a raider comes up, on ground this cannot read (the
+// nav grid reads the game store), as the deps' `send` (plotRaiders.ts).
 import type { EnemyKind } from './data/enemies';
-import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { pick } from '@/lib/rng';
-import { ringPoint } from './spawnUtil';
 
 /** what the runner rules read of a hostile — structural, so this stays clear of the enemy store's own module */
 export interface WaveEnemy {
   world: string | null;
   arena?: boolean;
-  mob: { x: number; z: number };
+  mob: { x: number; z: number; state?: string; fleeing?: boolean };
 }
 
 /** The enemy store as the runner rules use it, handed in by the shell component. Each member calls
@@ -38,6 +37,12 @@ export interface EnemyDeps {
     worldOverride?: string | null,
   ) => void;
   removeByWorld: (world: string | null) => void;
+}
+
+/** what a fight for a plot asks of the enemy store: F-19 · its raiders sent, not spawned */
+export interface WaveDeps extends Pick<EnemyDeps, 'enemies' | 'removeByWorld'> {
+  /** one raider of `kind` sent at the plot claimed at `claim`; false when there is no place for him this frame */
+  send: (kind: EnemyKind, destId: string, claim: { x: number; z: number }) => boolean;
 }
 
 /** what differs between the two users of the core */
@@ -59,7 +64,7 @@ export type WaveDefenseOutcome = 'lost' | 'won' | 'running';
 /** The spawn timer, run down by the frame's `dt`: true when a spawn is due — the timer out, room under `maxLive`, and
  *  `can` — and the timer then ASSIGNED `intervalS` (not incremented); otherwise it goes on falling below zero, so a
  *  spawn fires on the first frame there is room. G-16a · the one part of this core an assault's waves reuse
- *  (game/assault.ts): where they come from is theirs, never this ring about the destination's origin. */
+ *  (game/assault.ts): where they come from is theirs. */
 export function spawnDue(run: { spawnTimer: number }, dt: number, live: number, maxLive: number, intervalS: number, can = true): boolean {
   run.spawnTimer -= dt;
   if (!can || run.spawnTimer > 0 || live >= maxLive) return false;
@@ -76,15 +81,10 @@ export function spawnDue(run: { spawnTimer: number }, dt: number, live: number, 
  *    this frame is not in it, so it cannot chip the plot on its spawn frame;
  *  - the timer is decremented before the spawn test and, on a spawn, ASSIGNED the interval (not incremented): it goes
  *    on falling below zero while the live cap blocks it, so a spawn fires on the first frame the count drops;
- *  - the kind is drawn before the angle;
+ *  - the kind is drawn before his place; with none for him this frame (F-19), one is sent for again on the next;
  *  - every hostile within reach drains separately (they stack);
  *  - the plot falling is tested BEFORE the deadline: 0 HP on the last frame is a loss.
- *  The caller acts on the verdict; nothing here deactivates the record or clears the ground.
- *
- *  `destId` must have a record in WORLD_DESTINATION_BY_ID — every ground that can host either fight has one. There
- *  is no guard, as there never was: without a record the spawn throws. (The one known difference from the frame
- *  loops this came out of: they threw on the radius, after drawing the angle; this throws on the ring's arguments,
- *  before that draw.) */
+ *  The caller acts on the verdict; nothing here deactivates the record or clears the ground. */
 export function tickWaveDefense(
   run: { spawnTimer: number },
   rec: { plotHp: number; deadline: number },
@@ -93,15 +93,12 @@ export function tickWaveDefense(
   dt: number,
   now: number,
   p: WaveDefenseParams,
-  deps: EnemyDeps,
+  deps: WaveDeps,
 ): WaveDefenseOutcome {
   const enemies = deps.enemies();
   const live = enemies.filter((e) => e.world === destId).length;
   if (spawnDue(run, dt, live, p.maxLive, p.intervalS, !!p.kinds) && p.kinds) {
-    const dest = WORLD_DESTINATION_BY_ID[destId];
-    const kind = pick(p.kinds);
-    const at = ringPoint(dest.origin.x, dest.origin.z, dest.radius * 0.85);
-    deps.spawn(kind, at.x, at.z, false, undefined, false, false, 1, false, destId);
+    if (!deps.send(pick(p.kinds), destId, claim)) run.spawnTimer = 0;
   }
   for (const e of enemies) {
     if (e.world !== destId) continue;

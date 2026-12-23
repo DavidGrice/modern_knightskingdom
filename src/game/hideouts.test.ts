@@ -29,9 +29,10 @@ import {
   raidersAdded, raidingBand, siegeSure, strengthWords, weakenedHideouts,
 } from './hideouts';
 import {
-  settlementRaidCooldownMs, settlementRaidMaxLive, settlementRaidSource, settlementRaidState, tickSettlementRaid,
+  settlementRaidCooldownMs, settlementRaidMaxLive, settlementRaidSource, settlementRaidState, startSettlementRaid,
+  tickSettlementRaid,
 } from './settlementRaid';
-import type { EnemyDeps } from './waveDefense';
+import type { WaveDeps } from './waveDefense';
 import RaidBanner from '@/components/hud/RaidBanner';
 import RaidReportPanel from '@/components/hud/RaidReportPanel';
 import TravelPanel from '@/components/hud/TravelPanel';
@@ -520,7 +521,7 @@ describe('three hundred days of raids, at the pressure\'s top and with none', ()
 
 describe('a raid on a settlement', () => {
   let sent: string[] = [];
-  const deps: EnemyDeps = { enemies: () => [], spawn: (kind) => { sent.push(kind); }, removeByWorld: () => {} };
+  const deps: WaveDeps = { enemies: () => [], send: (kind) => { sent.push(kind); return true; }, removeByWorld: () => {} };
   /** standing at his settlement after dusk, its last raid `ago` (a day, if not said) */
   function settled(allegiance: number, hideouts: Hideout[], ago = 24 * 3_600_000): void {
     begin();
@@ -532,7 +533,7 @@ describe('a raid on a settlement', () => {
       allegiance, hideouts, destination: CAMP, settlements: { [CAMP]: { since: then, lastCollectedAt: then } }, claimedWorlds: { [CAMP]: { x: 1905, z: 995, groundY: 0 } },
     });
   }
-  const frame = (run = { spawnTimer: 5, wasActive: false }) => { tickSettlementRaid(run, game(), 0.1, performance.now(), deps); return run; };
+  const frame = (run = { spawnTimer: 5, wasActive: false }, d = deps) => { tickSettlementRaid(run, game(), 0.1, performance.now(), d); return run; };
   const waves = (run: { spawnTimer: number; wasActive: boolean }) => { for (let i = 0; i < 24; i++) { run.spawnTimer = 0; run.wasActive = true; frame(run); } };
 
   it("falls on a neutral player's too, while the outlaws have any strength", () => {
@@ -599,15 +600,30 @@ describe('a raid on a settlement', () => {
     expect(sent).toHaveLength(1); // a fifth
   });
 
-  it("held costs the band a strength; lost, or a house's held, nothing", () => {
+  /** a raider there as the frame finds him: cut down, or struck till he broke, or neither */
+  const raider = (mob: { state?: string; fleeing?: boolean }, world = CAMP): WaveDeps => ({ ...deps, enemies: () => [{ world, mob: { x: 0, z: 0, ...mob } }] });
+
+  it("held costs the band a strength if it was fought — a raider felled, or beaten off — and nothing merely outlasted (F-19)", () => {
+    for (const [d, left] of [
+      [raider({ state: 'dying' }), 2], [raider({ state: 'chase', fleeing: true }), 2],
+      [raider({ state: 'wander' }), 3], [raider({ state: 'dying' }, 'template-09'), 3], [deps, 3],
+    ] as const) {
+      settled(0, at(3, 0));
+      const run = frame();
+      frame(run, d); // once, early in the raid: he is gone by its end
+      settlementRaidState.deadline = 0;
+      frame(run);
+      expect([settlementRaidState.active, strengths()]).toEqual([false, [left, 0]]);
+    }
+    // and the next raid is fought or not on its own account
+    startSettlementRaid(CAMP);
+    expect(settlementRaidState.fought).toBe(false);
+  });
+
+  it("lost, or a house's held, costs the bands nothing, fought or not", () => {
     settled(0, at(3, 0));
     let run = frame();
-    settlementRaidState.deadline = 0;
-    frame(run);
-    expect([settlementRaidState.active, strengths()]).toEqual([false, [2, 0]]);
-
-    settled(0, at(3, 0));
-    run = frame();
+    frame(run, raider({ state: 'dying' }));
     useGameStore.setState({ destination: null });
     frame(run);
     expect([settlementRaidState.active, strengths()]).toEqual([false, [3, 0]]);
@@ -615,6 +631,7 @@ describe('a raid on a settlement', () => {
     settled(100, at(3, 0));
     run = frame();
     expect(settlementRaidState.source).toEqual({ house: 'cedric', band: null });
+    frame(run, raider({ state: 'dying' }));
     settlementRaidState.deadline = 0;
     frame(run);
     expect(strengths()).toEqual([3, 0]);

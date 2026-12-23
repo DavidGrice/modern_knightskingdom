@@ -11,6 +11,7 @@
 // way out when shut in. G-10 · his clips are his arms' (game/combat/fightClips.ts), and a crossbow's shot or a caster's
 // spell is drawn before it lands (engage.ts's swingAt): it is let go at the head of a frame he did not swing on at it.
 // G-11 · knocked flat (game/combat/knockdown.ts), he does nothing but lie and get up again till he is up.
+// F-19 · one sent at a claimed plot makes for its flag and keeps to it (movement.ts's plotToReach).
 import * as THREE from 'three';
 import { audio } from '@/lib/audio';
 import { useGameStore } from '@/game/store/gameStore';
@@ -27,8 +28,8 @@ import { distToPlayer, guardOnMyWall, insideKeep, keepInReach, markFor, nearestF
 import { closeIn, dropStaleDraw, engage, rangedProfileOf, swingAt, swingOf, swungInStance, RANGED_RANGE, type Draw } from './engage';
 import { batterKeep, blowAtGuard, blowAtTam, blowAtVillager, fireAtPlayer, fireEngine, leaveTheStore, takeFromStore } from './blows';
 import {
-  breaksAndRuns, escape, flank, flee, keepToLand, makePathStep, paceOf, shoulderApart, stopAtKeepWalls, stopAtShutGates, walkIn,
-  walkedIn, wander, FLEE_GONE,
+  breaksAndRuns, escape, flank, flee, keepToLand, makePathStep, noticesWithin, paceOf, plotToReach, shoulderApart,
+  stopAtKeepWalls, stopAtShutGates, walkIn, walkedIn, wander, FLEE_GONE,
 } from './movement';
 import { CLIMB_RANGE, climb, holdBattlement, ladderPull, poseOnLadder, takeTheLadder, walkwayStands } from './climb';
 
@@ -240,6 +241,7 @@ export function stepEnemy(f: EnemyFrame, rawDt: number): void {
     const walledIn = (p: { x: number; z: number }) => besieger && (insideKeep(st, p.x, p.z) || !navReachable(m.x, m.z, p.x, p.z));
     const wallGuard = guardOnMyWall(m, st);
     const ladder = ladderPull(data, enemyAtHome);
+    const plot = plotToReach(m);
     // G-02 · a raider battering a piece of the keep works out his way to his mark again on its timer all the while
     // (pathStep, its direction unused): a breach elsewhere, the gatehouse opened or his mark come out gives him his
     // way, and he leaves off — not once the piece in front of him is down
@@ -358,7 +360,7 @@ export function stepEnemy(f: EnemyFrame, rawDt: number): void {
       // G-15b · loosed from where his figure stands (hitbox.ts's standingY): at a destination 13-16 m up the bake — from
       // 0 his bolt went under every piece placed there, and through the player's own wall
       swingAt(m, dt, ranged ? playerState : null, () => fireAtPlayer(data, ranged, standingY(m)), drawn('player', !!ranged));
-    } else if (data.kind !== 'siegeCrew' && (d < 26 || (m.alertT ?? 0) > 0)) {
+    } else if (data.kind !== 'siegeCrew' && (d < noticesWithin(data) || (m.alertT ?? 0) > 0)) {
       // Route AROUND structures and THROUGH real openings (makePathStep)
       // instead of steering straight at the player and letting the
       // collision solver shove us sideways — which is what used to read as
@@ -369,6 +371,9 @@ export function stepEnemy(f: EnemyFrame, rawDt: number): void {
       // idly wanders off its post: it works its manned engine on its own
       // slow reload (blows.ts's fireEngine)
       swingAt(m, dt, null, () => fireEngine(data, st));
+    } else if (plot) {
+      // F-19 · sent at a claimed plot (plotRaiders.ts), nobody near to fight: on to its flag
+      closeIn(m, dt, () => flank(pathStep(plot.x, plot.z), data.id, plot.d), paceOf(data, speed, plot.d));
     } else {
       wander(m, dt);
     }

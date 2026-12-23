@@ -912,6 +912,24 @@ Kept current per PR, newest last, so a fresh session never has to reverse-engine
   alight now sends up a column of smoke, the flames alone reading from 10 m as faint glows; 1426 tests.) (Final build
   `nFORnAblp-zH_l1HPwpHi`: the storm, the loss, the load, the dawn and the strike all as above, beside main's no
   assault; see ROADMAP.md.)
+- **#324 — Wave 78.1a** (F-19, not in the plan as written: a fault logged by wave 77.2 and fixed before 78.2 at the
+  owner's word): The raiders of Defend the Plot and of a settlement's raid come to the plot. Both came up about the
+  destination's origin, 95-170 m from the claimed flag, and wandered there, so the fights were won by waiting, and a
+  band was the weaker for a raid outlasted. Now each comes up 20-30 m about the flag, on walkable ground with a way to it
+  (`game/plotRaiders.ts`, handed to `waveDefense.ts`'s core as `send`), makes for the flag and keeps to it (`mob.plot`),
+  and turns on the player within 10 m, or from as far as any enemy once struck. A band's raid weakens it only if it was
+  fought: a raider felled there, or struck till he ran. Goldens first; those for where a raider comes up and for a band's
+  raid held changed on purpose. 12 take-outs, all failing; the suite 135 files, 1440. Live, the player idle at the flag:
+  main (`cHV8-WkmMjmzkuHmXd_k6`) — no raider within 76 m of either flag, both plots whole, the band 4 → 3; the change
+  (`BKAUSPoNVZpL6f42HOSqR`) — at the plot in 4-11 s, the Trial lost at 22.8 s, the raid at 24.5 s, the band still 4. A
+  new character of level 0 is knocked out 16-30 s into a settlement's raid at every size, logged in ROADMAP.md for the owner. (Evidence pass, `lUknOk0XK4C_WdfLslnRy` beside main's
+  `cHV8-WkmMjmzkuHmXd_k6`: main's raiders never nearer the flag than 59 m, both plots whole, the band 4 → 3 unfought; the
+  change's at the plot within 3-18 s, the idle player's plots lost at 26.6 and 20.7 s, a lost raid leaving the band as it
+  was and one held and fought taking it 1 → 0; 18 reverts each caught. Invulnerable and fought, Defend held 1 of 2 and a
+  settlement's raid 1 of 5 — see ROADMAP.md.) (The review's fix: the plot's drain, set when no raider ever came, from 5
+  a second a raider (the Trial) and 6 (the raid) to 1 for both — one raider at the plot the whole fight does not take
+  it, two do. On `h7o7D9CNoEHUyFG1kU75-`, idle, both still lost (45.3 and 80.7 s); fought, invulnerable, two runs at
+  each size, all held — Defend 79 and 91 of 100, the raid at 3, 4 and 5 live 58-119 of 120.)
 
 ## Owner decisions
 
@@ -997,6 +1015,7 @@ Every row is one PR. A sub-wave label (63.4) is its own PR; a lettered id (G-12a
 | 77.1 | G-15a | Outlaw hideouts grow and drive raid pressure | M | feature | Bandit Country |
 | 77.2 | G-15b | Camps and castle-set strongholds stand in the world | M | feature | Bandit Country |
 | 78.1 | G-16a | Storm a camp and burn it out | M | feature | Bandit Country |
+| 78.1a | F-19 | The raiders of Defend the Plot and of a settlement's raid come to the plot | S | fix | Bandit Country |
 | 78.2 | G-16b | Besiege a stronghold: siege train, mercenary crews, breach | M | feature | Bandit Country |
 | 79.1 | G-17a | Nemesis captains | M | feature | Bandit Country |
 | 79.2 | G-17b | Captain traits and trophies | M | feature | Bandit Country |
@@ -1064,6 +1083,7 @@ Every row is one PR. A sub-wave label (63.4) is its own PR; a lettered id (G-12a
 - **Wave 77.1 — Outlaw hideouts grow and drive raid pressure** (G-15a): Raids get a source once the home raid loop is solid; feeds G-04's probability function through its day hook.
 - **Wave 77.2 — Camps and castle-set strongholds in the world** (G-15b): The first non-home socket sites: rendered and solid at a destination, the target the siege waves need.
 - **Wave 78.1 — Storm a camp and burn it** (G-16a): The player's answer to hideouts, and the attacker-side runner reused by settlement retakes and the Rival Castle courtyard.
+- **Wave 78.1a — The raiders reach the plot** (F-19, added 2026-12-18 at the owner's word, ahead of 78.2): A logged fault of main's: both hold-the-plot fights were won by waiting, and a band weakened by a raid nobody fought.
 - **Wave 78.2 — Besiege a stronghold: siege train, mercenary crews, breach** (G-16b): The first siege (owner's choice): engines finally attack, on G-13's destination crew work and G-15b's breakable sections.
 - **Wave 79.1 — Nemesis captains** (G-17a): Raid leaders now come from hideouts, so they can persist; promotion reads G-07's outcomes.
 - **Wave 79.2 — Captain traits and trophies** (G-17b): Makes each captain a distinct fight and a remembered kill.

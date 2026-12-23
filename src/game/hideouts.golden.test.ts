@@ -16,7 +16,7 @@ import { poisForDestination } from './data/npcs';
 import { QUESTS } from './data/quests';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { settlementRaidCooldownMs, settlementRaidMaxLive, settlementRaidState, settlementRaiderKinds, tickSettlementRaid } from './settlementRaid';
-import type { EnemyDeps } from './waveDefense';
+import type { WaveDeps } from './waveDefense';
 
 // G-15a · goldens, written and run on the unchanged base (wave 76.5's merge) before the outlaws' hideouts: with both
 // bands at strength 0 — a fresh game, or a save from before them — every number here stays as it was, to the bit. The
@@ -209,7 +209,7 @@ describe('golden: the raid on a settlement', () => {
 
   it('whether one comes, at neutral, Leo and Cedric standing, long past its cooldown and just short of it', () => {
     const CAMP = 'template-04';
-    const deps: EnemyDeps = { enemies: () => [], spawn: () => {}, removeByWorld: () => {} };
+    const deps: WaveDeps = { enemies: () => [], send: () => true, removeByWorld: () => {} };
     const out: string[] = [];
     for (const allegiance of STANDINGS) {
       for (const since of [24 * 3_600_000, settlementRaidCooldownMs(allegiance) - 1000]) {

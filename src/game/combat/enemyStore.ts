@@ -50,6 +50,9 @@ interface EnemyMob {
    *  middle, to within 30 m (a skeleton walking in, a raider with no point open to him) */
   approachX?: number;
   approachZ?: number;
+  /** F-19 · the claimed flag a raider of Defend the Plot or of a settlement's raid makes for and keeps to
+   *  (game/plotRaiders.ts sends him) */
+  plot?: { x: number; z: number };
   /** Wave 58 (H4): mid-ascent progress on a siege ladder, seconds since this
    *  raider claimed a climb slot — negative while staggered-queued behind
    *  another climber (game/raiderLadder.ts's own CLIMBER_STAGGER), then
