@@ -15272,16 +15272,53 @@ the bake, so a bolt or an arrow that misses there goes on into the ground and un
 height the caster stands at. To do: the ground under the bolt as its floor at a destination; the caster's `standingY`
 (`hitbox.ts`) for his bolt.
 
-## Seen, not fixed: away from home the player always stands "on a battlement" — logged 2026-12-18 (wave 77.2's final run; seen live)
+## Bugfix: away from home the player always stood "on a battlement" — FOUND 2026-12-18 (wave 77.2's final run; seen live), FIXED 2026-12-23
 
-`onBattlement()` (`combat/state.ts`) and the HUD's line under the player's health (`Vitals.tsx`) take the player to be
+**The fault.** `onBattlement()` (`combat/state.ts`) and the HUD's line under the player's health (`Vitals.tsx`) take the player to be
 on a wall or tower top whenever his feet stand more than `EYE_HEIGHT + 0.15` (1.75 m) above 0. At every destination the
 ground lies 13-16 m up the bake, so there he is always "on a battlement": every bolt and arrow he looses does 1.25 times
 its damage, and with a ranged weapon readied the HUD says "Battlement — bonus damage" on open grass (seen on the final
 build at the Reed Wolves' camp, `w772_final_shots/rng_change_hit1.png`; main's code, unchanged by this wave). At home the
-same holds on raised ground above 1.75 m. To do: measure from the ground under him — the frame already has it
-(`playerPhysics/floor.ts`'s `floorUnder`: the bake at a destination, `_terrainOut` at home), so publish it on
-`playerState` and take `onBattlement` (and the HUD) as his feet above it.
+same holds on raised ground above 1.75 m.
+
+**The fix.** (wave 78.1b, F-20, at the owner's word, ahead of 78.2) The ground under the player is published beside his
+feet each frame — `playerState.groundY`, set by his walk (`playerPhysics/locomotion.ts`) from the floor it has just
+found (`floorUnder`): away from home the bake's, his own feet until a destination's bake has mounted; at home the bare
+terrain (`_terrainOut`), never the top of a piece or a wall-walk he stands on — and `onBattlement()` takes him as on a
+battlement when his feet stand more than the same 1.75 m above it. The HUD's line reads `onBattlement()` (`Vitals.tsx`
+kept a copy of the rule of its own). The keep's wall-walks and towers at home are battlements as before; a destination's
+open ground and home's hills are not — nor, now, anything away from home: the ground there is the bake's top, its own
+walls and raised platforms with it, so the bonus could come there only in mid-air. The ceremony before the King, which
+holds his walk still, publishes the ground it stands him on (`standBeforeKing`) — found by the review: the home ground
+the walk had last published, 15 m under him, had him on a battlement for the 5.2 s of a knighting.
+
+**Verified.** Unit tests (`combat/battlement.test.ts`, 6): the rule at home on the ground, a crate, the walk and a tower,
+on a destination's bake and on a hill; a bolt's and an arrow's damage on a destination's ground (7, 16) and on the walk
+(8.75, 20); and the walk itself, one real frame each, publishing the ground — at home on open ground and on a hill (a
+plateau registered as the game's knolls are), on the keep's wall-walk (the terrain under it, a battlement), and at a
+destination on its bake and before it has mounted; and, the sixth, before the King for a ceremony, held still. The first
+five run on main's code (a scratch config, record
+`w781b_test_on_main.txt`): 4 of 5 fail — the destination and the hill taken for battlements, the bolt and arrow 8.75 and
+20 at a destination — and the keep's wall-walk passes, as it should on both (there only after the test before it has left the ground
+at 0: run alone on main it fails on `undefined`, a field main has not). Take-outs (`w781b_takeout.txt`): the rule
+measured from 0 again fails 4; the walk not publishing the ground fails 2; the ceremony's line taken out fails its 1; each restored byte for
+byte. `tsc` clean; the suite 136 files, 1446 tests; the import graph the same as main's. Live on the change's build `XnCZcZhhLOEJPb9OQWVAQ` (3102; built before the ceremony's line, which
+neither of the run's two places passes through — not re-run live; the final build `XE8DRLMH1Hf9BRKqsVtcu`) beside main's base-14
+`RXdViMkqt6-BErhV5vt6m` (3101) (`scripts/cln-tools/w781b_battlement.mjs`, records `w781b_live_main.txt` /
+`_change.txt`, screenshots `out/w781b/shots/`, looked at; muted, d3d11, the virtual pointer lock, no page error; set
+through the store or a hook: invulnerability, the clock, a crossbow and bolts, the travel, the keep and a Siege Stair
+against its run, the player at the stair's foot; his own: Q, the left button, E held to climb the stair and at "Return
+Home", the arrow keys). On open grass at The River Landing: main's HUD "Battlement — bonus damage" and a bolt of 8.75;
+the change's no such line (his feet 13.309, the ground under him 13.314) and a bolt of 7. On the home keep's wall-walk,
+climbed by its stair: both "Battlement — bonus damage" and 8.75 (his feet 3.6, the ground 0).
+
+**Reviewed** (one read-only review): ship, the ceremony above its one defect, fixed. For the owner: every ranged hit
+away from home is a fifth weaker than on main — a bolt 8.75 → 7, a full-draw arrow 20 → 16; a bandit (8 hp) fell there
+to one body bolt and now takes two — and waves 77.x, 78.1 and F-19 were tuned live with the bonus always on.
+
+**Seen, not fixed** (main's, as before): in photo mode the free-flying camera is published as the player's height while
+the ground under him stays his last step's, and he can still shoot — a bolt from a camera flown more than 1.75 m up does
+1.25 times.
 
 ## Bugfix: a found band's camp could not be stormed — its sentries made up for ever, its tents never burnt, its raids never ended — FOUND 2026-10-31 (FEATURE_PLAN.md's G-16a: the idea "Bandit Country: raids come from somewhere"; OD-18, OD-20, OD-02, OD-04, OD-06), FIXED 2026-12-18
 

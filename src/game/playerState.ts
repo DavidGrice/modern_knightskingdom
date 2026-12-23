@@ -18,6 +18,12 @@ export const playerState = {
    *  ends (game/playerPhysics/locomotion.ts's photoReturn). Kept here, not in PlayerController, which is remounted —
    *  build mode, the pause menu's own screens — while Photo Mode stays on. */
   photoFrom: null as { x: number; y: number; z: number; grounded: boolean } | null,
+  /** F-20 · the bare ground under him this frame, beside his feet (`y`): at home the terrain — never the top of a piece
+   *  or a wall-walk he stands on —, away from home the bake his floor is (his own feet while a destination's bake has
+   *  not mounted yet). Published by his walk (game/playerPhysics/locomotion.ts), so that what asks whether he stands
+   *  high (combat/state.ts's onBattlement) measures from the ground, not from 0: a destination's ground lies 13-16 m up
+   *  its bake. */
+  groundY: 0,
 };
 
 /** Put the player back at the spawn point. PlayerController resumes from
@@ -27,6 +33,7 @@ export const playerState = {
 export function resetPlayerState() {
   playerState.x = SPAWN[0];
   playerState.y = 0;
+  playerState.groundY = 0;
   playerState.z = SPAWN[2];
   playerState.yaw = 0;
   playerState.pitch = 0;
