@@ -40,6 +40,11 @@ export const STRONGHOLD_STRENGTH = 3;
 /** the strength at which it raises its walls to a fortress: turrets, crenellated runs with a walk, and a gate */
 export const FORTRESS_STRENGTH = 4;
 
+/** G-16b · how many times a piece's own HP (data/keep.ts's maxHpForPart) it takes on a band's stronghold: a fortress
+ *  takes a siege — its gatehouse 432, 24 balls, some 100 s of one hired crew's fire, 37 s with the player crewing beside
+ *  it — where the keep's same piece at home falls to two (sites/sites.ts's siteMaxHp) */
+export const STRONGHOLD_HP_FACTOR = 12;
+
 /** What stands on each socket of a stronghold raised to `level` (3 and up): at 3 a ring of bastions and low walls with
  *  the gate's gap open; from 4 the turrets, the crenellated runs and the gatehouse. */
 export function strongholdParts(level: number): Record<string, string> {

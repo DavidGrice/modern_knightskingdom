@@ -9,6 +9,7 @@ import { WORLD_DESTINATION_BY_ID } from '../../data/worlds';
 import { SIEGE_STRENGTH, burntOut, capital, falconFinds, grownHideouts, hideoutOf, weakenedHideouts } from '../../hideouts';
 import { fortifiedSites } from '../../strongholds';
 import { assaultState } from '../../assault';
+import { siegeState } from '../../siegeCamp';
 import type { SliceCreator } from './types';
 
 /** how a hideout is found: the player came near it, his falcon saw it, or (G-19) a prisoner told of it */
@@ -35,8 +36,10 @@ export const createHideoutSlice: SliceCreator<HideoutSlice> = (set, get) => {
   return {
     turnHideouts: (day) => {
       const was = get().hideouts;
-      // G-16a · not the band whose camp the player is storming (an outlaw band's assault is known by its destination)
-      const hideouts = grownHideouts(was, day, assaultState.on?.id ?? null);
+      // G-16a · not the band whose camp the player is storming (an outlaw band's assault is known by its destination);
+      // G-16b · nor the band he besieges
+      const besieged = siegeState.on?.destination ?? null;
+      const hideouts = grownHideouts(was, day, [assaultState.on?.id ?? null, besieged]);
       if (hideouts !== was) {
         set({ hideouts, dirty: true });
         // two steps of a band's growth are worth a word: when it is strong enough to be felt, if the player has yet to
@@ -52,8 +55,11 @@ export const createHideoutSlice: SliceCreator<HideoutSlice> = (set, get) => {
           }
         }
       }
-      // G-15b · every dawn, grown or not: so a save whose band stood at 3 before there were strongholds gains its own
-      const sites = fortifiedSites(get().sites, hideouts);
+      // G-15b · every dawn, grown or not: so a save whose band stood at 3 before there were strongholds gains its own.
+      // G-16b · but the walls he besieges, or storms where he stands, are left battered as they are (a knock-out's own
+      // dawn finds him carried home, the siege ended: mended)
+      const stormed = assaultState.on && assaultState.on.world === get().destination ? assaultState.on.id : null;
+      const sites = fortifiedSites(get().sites, hideouts, [besieged, stormed]);
       if (sites !== get().sites) set({ sites, dirty: true });
       const found = get().falconTamed ? falconFinds(hideouts, day) : null;
       if (found) get().scoutHideout(found, 'falcon');

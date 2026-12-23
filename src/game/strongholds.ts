@@ -67,12 +67,14 @@ function standsAlike(a: SocketSite, b: SocketSite): boolean {
 
 /** The sites as a day dawns on the bands: each band of 3 or more with its stronghold standing as its strength — or the
  *  stronghold it has already raised, if that is more — calls for (strongholdSite); one below 3 with what it has, or
- *  nothing. The same list back when nothing changes. */
-export function fortifiedSites(sites: SocketSite[], hideouts: readonly Hideout[]): SocketSite[] {
+ *  nothing. The same list back when nothing changes. G-16b · a band `held` (by its destination) is left as it stands: the
+ *  one the player besieges, or storms where he is — its battering mended at a dawn mid-siege, the breach was closed and
+ *  he walled in his own storm. */
+export function fortifiedSites(sites: SocketSite[], hideouts: readonly Hideout[], held: readonly (string | null)[] = []): SocketSite[] {
   let next = sites;
   for (const site of HIDEOUTS) {
     const strength = hideoutOf(hideouts, site.destination)?.strength ?? 0;
-    if (strength < STRONGHOLD_STRENGTH) continue;
+    if (strength < STRONGHOLD_STRENGTH || held.includes(site.destination)) continue;
     const i = next.findIndex((s) => s.id === site.id);
     const want = strongholdSite(site, Math.max(strength, levelOf(next[i])));
     if (i >= 0 && standsAlike(next[i], want)) continue;

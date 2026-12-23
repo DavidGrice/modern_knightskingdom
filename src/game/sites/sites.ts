@@ -13,10 +13,10 @@
 //
 // Leaf module: types and data only (no store import), so the store's slices can use it.
 import {
-  KEEP_PART_BY_ID, KEEP_SIZE, KEEP_SOCKETS, SOCKET_BY_ID, WALK_CORNER_HALF, WALK_DEEP_HALF, WALK_RUN_HALF,
+  KEEP_PART_BY_ID, KEEP_SIZE, KEEP_SOCKETS, SOCKET_BY_ID, WALK_CORNER_HALF, WALK_DEEP_HALF, WALK_RUN_HALF, maxHpForPart,
   type KeepSocket, type KeepState, type SocketKind,
 } from '../data/keep';
-import { STRONGHOLD_SIZE, STRONGHOLD_SOCKETS, STRONGHOLD_SOCKET_BY_ID } from '../data/stronghold';
+import { STRONGHOLD_HP_FACTOR, STRONGHOLD_SIZE, STRONGHOLD_SOCKETS, STRONGHOLD_SOCKET_BY_ID } from '../data/stronghold';
 
 /** a site's ground plan: its named sockets, and the size of the square plate they stand on */
 interface SiteLayout {
@@ -154,6 +154,13 @@ export function siteSocketWorld(site: Pick<SocketSite, 'x' | 'z' | 'rot' | 'layo
     along,
     across,
   };
+}
+
+/** G-16b · the HP the piece on a socket stands at whole: its own (maxHpForPart), and on a band's stronghold
+ *  STRONGHOLD_HP_FACTOR times it — by the layout, so a grand keep's site anywhere stands as the keep's own. 0 for none. */
+export function siteMaxHp(site: Pick<SocketSite, 'parts' | 'layout'>, socketId: string): number {
+  const part = KEEP_PART_BY_ID[site.parts[socketId] ?? ''];
+  return part ? maxHpForPart(part) * (site.layout === 'stronghold' ? STRONGHOLD_HP_FACTOR : 1) : 0;
 }
 
 /** G-02 · whether a piece stands on the socket: raised and finished — a ruin is built 0, a breach */

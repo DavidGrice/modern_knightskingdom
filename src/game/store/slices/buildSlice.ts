@@ -49,6 +49,10 @@ import type { SliceCreator } from './types';
 
 const topOf = (b: PlacedBuilding) => (b.y ?? 0) + heightOf(b.type);
 
+/** G-13 · a piece stood free (standPieces): where, at the ground there, turned — and G-16b, a siege's copy, also how it
+ *  faces (its aim), given and the siege's */
+export type StandPiece = { type: string; x: number; z: number; y: number; rot: 0 | 1 | 2 | 3 } & Partial<Pick<PlacedBuilding, 'yaw' | 'gift' | 'siegeOf'>>;
+
 export interface BuildSlice {
   buildMode: boolean;
   buildSelection: string | null; // buildable id chosen in the aerial build bar
@@ -81,7 +85,7 @@ export interface BuildSlice {
   placeRow: (type: string, cells: { x: number; z: number }[], rot: 0 | 1 | 2 | 3) => number;
   /** G-13 · pieces a challenge stands at its ground (CampaignScript.engines, as game/campaign.ts's campaignEnginesToStand
    *  gives them: world metres, `y` the ground there): finished, free, in that world — no placement, no undo, no credit */
-  standPieces: (world: string, pieces: readonly { type: string; x: number; z: number; y: number; rot: 0 | 1 | 2 | 3 }[]) => void;
+  standPieces: (world: string, pieces: readonly StandPiece[]) => void;
   /** one swing's worth of work on a building site (or a ruin raised again) — the hammer's, or (`crew`) the builders' */
   constructBuilding: (id: string, amount: number, crew?: boolean) => void;
   /** L72 · open the action menu for a placed building */
@@ -665,8 +669,9 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       const st = get();
       const b = st.buildings.find((x) => x.id === id);
       // G-13 · nor a challenge's fixture: it can be set down nowhere (evalPlacement), and while it was carried its
-      // challenge stood another in its place, so a cancel put back a second (wave 76.3's adversarial check)
-      if (!b || st.movingBuilding || BUILDABLE_BY_ID[b.type]?.fixture) return;
+      // challenge stood another in its place, so a cancel put back a second (wave 76.3's adversarial check). G-16b · nor
+      // a siege's copy, which the siege stood and packs away
+      if (!b || st.movingBuilding || BUILDABLE_BY_ID[b.type]?.fixture || b.siegeOf) return;
       // anything resting on top stays floating visually until re-placed; keep it simple
       set({
         buildings: st.buildings.filter((x) => x.id !== id),

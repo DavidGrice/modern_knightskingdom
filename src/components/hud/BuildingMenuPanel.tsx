@@ -61,8 +61,9 @@ export default function BuildingMenuPanel() {
           </button>
         ) : (
           <>
-            {/* G-13 · a challenge's fixture stays where its challenge stood it (buildSlice's pickupBuilding) */}
-            {!def?.fixture && (
+            {/* G-13 · a challenge's fixture stays where its challenge stood it (buildSlice's pickupBuilding); G-16b · a
+                siege's copy where the siege did */}
+            {!def?.fixture && !b.siegeOf && (
               <button className="keep-option" onClick={() => { setPanel('none'); pickup(b.id); }}>
                 <div className="keep-option-body">
                   <div className="keep-option-name">Move it</div>

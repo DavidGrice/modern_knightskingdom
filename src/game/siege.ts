@@ -10,13 +10,15 @@ import { playerState } from './playerState';
 import { labExplosive, labSiegeRole } from './data/labCapabilities';
 import { BUILDABLE_BY_ID, labAssetId } from './data/buildables';
 import { fireProp } from '@/components/world/RiggedProp';
-import { siteGate, siteSocketWorld, siteSockets, siteStands, sitesIn } from './sites/sites';
+import { siteGate, siteMaxHp, siteSocketWorld, siteSockets, siteStands, sitesIn } from './sites/sites';
 import { isBuilt, isDoorLike, type PlacedBuilding } from './types';
 import { exposeDebug } from '@/lib/debugHooks';
 import { knockDown } from './combat/knockdown';
 import { crewState } from './crew';
 import { CAMPAIGN } from './data/campaign';
 import { strikeTower, towerState, towerStruck } from './campaignSiege';
+import { RELOAD_CREW, RELOAD_PLAYER } from './siegeCamp';
+import { onSessionReset } from './store/sessionHooks';
 
 /** J51 · every finished keep piece within `radius` of (x, z) takes the same
  *  hit an ordinary building would — the keep has no PlacedBuilding entries
@@ -73,24 +75,40 @@ export const useSiegeStore = create<SiegeStore>((set, get) => ({
  * of the arm hitting its stop that stood in for it. The siege tower keeps that
  * stand-in: it is Cedric's bomb tower, not a trebuchet. Bolt-throwers get the
  * crossbow's release, and only actual powder keeps the cannon's report.
+ *
+ * G-16b · heard where the engine stands (audio.playAt), as its burst is: a home
+ * engine loosing while the player is away, or a siege crew's down the line, was
+ * as loud as the one he crewed — and the enemies' engines (Cedric's war party's,
+ * a Siege Engineer's) loose with it too: they loosed in silence.
  */
-function fireSound(assetId: string) {
+export function fireSound(assetId: string, x: number, z: number) {
   switch (labSiegeRole(assetId)) {
     case 'catapult':
     case 'stone_thrower':
-      audio.play('trebuchet', 0.9);
+      audio.playAt('trebuchet', x, z, 0.9);
       return;
     case 'siege_tower':
-      audio.play('sword_swish', 0.7);
-      audio.play('thud', 0.95);
+      audio.playAt('sword_swish', x, z, 0.7);
+      audio.playAt('thud', x, z, 0.95);
       return;
     case 'crossbow_emplacement':
     case 'turret':
-      audio.play('crossbow', 0.9);
+      audio.playAt('crossbow', x, z, 0.9);
       return;
     default:
-      audio.play('cannon', 0.9);
+      audio.playAt('cannon', x, z, 0.9);
   }
+}
+
+/** G-16b · when each siege copy last loosed (performance.now ms), and whose the shot was: it reloads before the next */
+const lastShot = new Map<string, { at: number; byPlayer: boolean }>();
+onSessionReset(() => lastShot.clear());
+
+/** whether a siege's copy is still reloading from its last shot: RELOAD_PLAYER after the player's, RELOAD_CREW after a
+ *  hired crew's (siegeCamp.ts) — false for any other piece, which looses as fast as it is worked */
+export function siegeReloading(b: Pick<PlacedBuilding, 'id' | 'siegeOf'>): boolean {
+  const shot = b.siegeOf ? lastShot.get(b.id) : undefined;
+  return !!shot && performance.now() - shot.at < (shot.byPlayer ? RELOAD_PLAYER : RELOAD_CREW) * 1000;
 }
 
 /** Fire an engine. `byPlayer` is whether the player loosed it — crewing it
@@ -98,37 +116,57 @@ function fireSound(assetId: string) {
  *  own (Emplacements.tsx). `aimYaw` is a look yaw to shoot along instead of
  *  the quarter-turn it happened to be placed at: the crew's look, or an
  *  emplacement's aim at its target. G-13 · a challenge's own engine (a
- *  `fixture`, which the challenge stands) comes loaded: its shots cost no stone. */
-export function fireCannon(cannon: PlacedBuilding, byPlayer: boolean, aimYaw?: number) {
+ *  `fixture`, which the challenge stands) comes loaded: its shots cost no stone.
+ *  G-16b · a siege's copy (`siegeOf`) looses along its own aim, its placed `yaw`
+ *  (at the gate), when no look is given; it reloads between shots, whoever
+ *  looses it (siegeReloading); and a hired crew's shot is the crew's own stone,
+ *  where the player's still costs his. Whether a ball was loosed. */
+export function fireCannon(cannon: PlacedBuilding, byPlayer: boolean, aimYaw?: number): boolean {
   const st = useGameStore.getState();
-  if (!BUILDABLE_BY_ID[cannon.type]?.fixture) {
-    if ((st.inventory.stone ?? 0) < 1) return;
+  if (siegeReloading(cannon)) return false;
+  if (!BUILDABLE_BY_ID[cannon.type]?.fixture && !(cannon.siegeOf && !byPlayer)) {
+    if ((st.inventory.stone ?? 0) < 1) return false;
     st.addItems({ stone: -1 });
   }
+  if (cannon.siegeOf) lastShot.set(cannon.id, { at: performance.now(), byPlayer });
   if (byPlayer && crewState.engineId === cannon.id) crewState.loosed++;
   // swing the throwing arm on any piece the rig lab charted one for
   // (RiggedProp reads this; a plain cannon has no arm and ignores it)
   fireProp(cannon.id);
   // a placed building's rot=0 points +Z; the player's look yaw=0 points −Z,
   // so a crewed shot flips the sign rather than fighting either convention
-  const yaw = aimYaw ?? (cannon.rot * Math.PI) / 2;
+  const yaw = aimYaw ?? (cannon.siegeOf ? cannon.yaw : undefined) ?? (cannon.rot * Math.PI) / 2;
   const s = aimYaw === undefined ? 1 : -1;
-  const dx = s * Math.sin(yaw);
-  const dz = s * Math.cos(yaw);
-  useSiegeStore.getState().addBall({
-    id: ballSeq++,
-    pos: { x: cannon.x + dx * 1.2, y: (cannon.y ?? 0) + 1.1, z: cannon.z + dz * 1.2 },
+  useSiegeStore.getState().addBall({ id: ballSeq++, ...ballLaunch(cannon, s * Math.sin(yaw), s * Math.cos(yaw)), byPlayer, world: cannon.world ?? null });
+  fireSound(labAssetId(cannon.type), cannon.x, cannon.z);
+  return true;
+}
+
+/** how every engine's ball leaves it, along (dx, dz) (a unit step): 1.2 m out ahead and 1.1 m up off its base, at 17 m/s
+ *  out and 4.5 m/s up — the one throw there is, with no pitch and no power: its reach is the ground's */
+export function ballLaunch(from: { x: number; z: number; y?: number }, dx: number, dz: number): Pick<Cannonball, 'pos' | 'vel'> {
+  return {
+    pos: { x: from.x + dx * 1.2, y: (from.y ?? 0) + 1.1, z: from.z + dz * 1.2 },
     vel: { x: dx * 17, y: 4.5, z: dz * 17 },
-    byPlayer,
-    world: cannon.world ?? null,
-  });
-  fireSound(labAssetId(cannon.type));
+  };
+}
+
+/** the pull a ball falls under, m/s² */
+const BALL_GRAVITY = 12;
+
+/** G-16b · a ball's flight `dt` seconds on, under its weight (Cannonballs.tsx's frame, and the siege camp's search of
+ *  where an engine reaches the gate: game/strongholdSiege.ts) */
+export function stepBall(ball: Pick<Cannonball, 'pos' | 'vel'>, dt: number): void {
+  ball.vel.y -= BALL_GRAVITY * dt;
+  ball.pos.x += ball.vel.x * dt;
+  ball.pos.y += ball.vel.y * dt;
+  ball.pos.z += ball.vel.z * dt;
 }
 
 exposeDebug('__kkFire', fireCannon);
 
 /** a ball's own radius (Cannonballs.tsx draws it) */
-const BALL_R = 0.18;
+export const BALL_R = 0.18;
 /** G-13 · how near Cedric's attack tower a ball bursting on the ground still strikes it, and the blow it takes — a
  *  building's (explodeBall's) */
 const TOWER_BLAST = 2;
@@ -312,7 +350,12 @@ export function ramCheck(rammerId: string, x: number, z: number) {
       if (Math.hypot(at.x - x, at.z - z) > 2.1) continue;
       lastRamHitAt = now;
       audio.play('ram', 0.85);
-      if (gate === 'shut') {
+      // G-16b · a band's stronghold's gate takes a siege: rammed, it is battered as any piece is, and bursts open only
+      // once it is down to a quarter of itself — a ram finishes a breach the engines began (the keep's, and the
+      // raiders' ram at it, burst as they always did)
+      const holds = gate === 'shut' && site.layout === 'stronghold'
+        && (site.hp?.[sock.id] ?? siteMaxHp(site, sock.id)) > siteMaxHp(site, sock.id) / 4;
+      if (gate === 'shut' && !holds) {
         st.toggleSiteGate(site.id, sock.id);
         st.notify('The ram bursts the gatehouse open!', true);
       } else {

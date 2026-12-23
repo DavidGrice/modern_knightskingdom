@@ -272,6 +272,14 @@ export function applySave(s: SaveGame): PersistedState {
 /** toSave(): `version` first, then every table row in order, then the stable. */
 export function buildSave(state: SaveSource, leaves: SaveLeaves): SaveGame {
   const out: Record<string, unknown> = { version: SAVE_VERSION };
+  // G-16b · a siege's copies are never saved (game/strongholdSiege.ts): a load finds the train whole at home. Taken out
+  // first, so that the carried piece's patch below rebuilds the row from this list, not the raw one — and the record of
+  // any blow one took with them, whose id a load hands out again (seq.build is worked out from the pieces saved)
+  if (state.buildings.some((b) => b.siegeOf)) {
+    const copies = new Set(state.buildings.filter((b) => b.siegeOf).map((b) => b.id));
+    const buildingHp = Object.fromEntries(Object.entries(state.buildingHp ?? {}).filter(([id]) => !copies.has(id)));
+    state = { ...state, buildings: state.buildings.filter((b) => !b.siegeOf), buildingHp };
+  }
   for (const k of PERSISTED_KEYS) {
     const spec = PERSISTED_FIELDS[k] as FieldSpec<PersistedKey>;
     out[k] = spec.save ? spec.save(state, leaves) : state[k];

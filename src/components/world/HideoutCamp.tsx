@@ -28,8 +28,8 @@ import PropModel from './PropModel';
 
 const SCEN = '/assets/props/scenery';
 
-/** a ridge tent `length` long along its own z, open at its +z end: canvas over two poles */
-function Tent({ width = 2.6, height = 1.9, length = 3.2, color = '#b9a47c' }: { width?: number; height?: number; length?: number; color?: string }) {
+/** a ridge tent `length` long along its own z, open at its +z end: canvas over two poles (G-16b: a siege camp's too) */
+export function Tent({ width = 2.6, height = 1.9, length = 3.2, color = '#b9a47c' }: { width?: number; height?: number; length?: number; color?: string }) {
   const canvas = useMemo(() => {
     const shape = new THREE.Shape();
     shape.moveTo(-width / 2, 0);

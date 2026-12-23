@@ -142,7 +142,7 @@ describe('the runner (game/assault.ts)', () => {
 });
 
 describe("storming a band's camp", () => {
-  it('begins as the player comes within reach of its fire at 1 or 2 — with its banner — and not at 0, nor from 3, nor at a shut gate', () => {
+  it('begins as the player comes within reach of its fire at 1 or 2 — with its banner — and not at 0, nor at a stronghold\'s shut gate', () => {
     useGameStore.setState({ hideouts: bands(2) });
     stand(STORM_REACH + 0.5);
     run(0.2);
@@ -154,11 +154,14 @@ describe("storming a band's camp", () => {
     expect(assaultWords(G)).toEqual({ kicker: "Storm the Reed Wolves' camp", title: 'Cut down their sentries', sub: '0 still standing' });
     expect(majorEventOn()).toBe('assault');
     assaultState.on = null;
-    for (const n of [0, 3, 5]) {
-      useGameStore.setState({ hideouts: bands(n) });
+    // G-16b (wave 78.2) · from 3 its stronghold stands: besieged while its gatehouse is shut and every piece whole —
+    // (stormed through a way in: besiege.test.ts) — and at 0 there is nobody
+    for (const n of [0, 4, 5]) {
+      useGameStore.setState({ hideouts: bands(n), sites: n ? [strongholdSite(WOLVES, n)] : [] });
       run(0.2);
       expect([n, assaultPhase()]).toEqual([n, null]);
     }
+    useGameStore.setState({ sites: [] });
     // beaten back from 4 to 2 its walls stand: stormed through an open gate, not while the gatehouse is shut
     const fort = strongholdSite(WOLVES, 4);
     useGameStore.setState({ hideouts: bands(2), sites: [fort] });

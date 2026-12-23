@@ -169,6 +169,10 @@ export interface PlacedBuilding extends WorldScoped {
    *  no experience and counts for no tally; undone, pulled down or smashed, it gives nothing back. Absent on everything
    *  else. */
   gift?: boolean;
+  /** G-16b · a copy of a home engine deployed at the siege of the band at this destination (game/strongholdSiege.ts):
+   *  stood there free and finished (a `gift`), aimed at the gate by its `yaw`, reloading between shots (siege.ts) — never
+   *  saved, picked up, moved or caught in a blueprint, and packed away as the siege ends. Absent on everything else. */
+  siegeOf?: string;
   /** Phase 19 build-then-construct: 0..1 construction progress. Absent = 1
    *  (fully built), so every building from an older save just works. */
   built?: number;
