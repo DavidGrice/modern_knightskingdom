@@ -930,6 +930,18 @@ Kept current per PR, newest last, so a fresh session never has to reverse-engine
   a second a raider (the Trial) and 6 (the raid) to 1 for both — one raider at the plot the whole fight does not take
   it, two do. On `h7o7D9CNoEHUyFG1kU75-`, idle, both still lost (45.3 and 80.7 s); fought, invulnerable, two runs at
   each size, all held — Defend 79 and 91 of 100, the raid at 3, 4 and 5 live 58-119 of 120.)
+- **#325 — Wave 78.1b** (F-20, not in the plan as written: a fault logged by wave 77.2 and fixed before 78.2 at the
+  owner's word): The battlement bonus measured from the ground under the player. `onBattlement()` and the HUD took him
+  to be on a battlement whenever his feet stood more than 1.75 m above 0 — at every destination, its ground 13-16 m up the
+  bake, and on home's hills — so every bolt and arrow there did 1.25 times its damage and the HUD said "Battlement —
+  bonus damage" on open grass. Now his walk publishes the ground under him (`playerState.groundY`: the bake away from
+  home, the bare terrain at home) and the rule measures from it; the HUD reads the one rule. 6 new tests (on main's code
+  4 of the first 5 fail, the keep's walk passes); 3 take-outs, each failing. The suite 136 files, 1446. Live on
+  `XnCZcZhhLOEJPb9OQWVAQ` beside main `RXdViMkqt6-BErhV5vt6m`: at The River Landing main says "Battlement — bonus
+  damage" and a bolt does 8.75, the change neither (7); on the home keep's wall-walk, climbed by a Siege Stair, both say
+  it and do 8.75. The review: ship; its one defect, fixed — a knighting, the walk held still, stood him on a battlement
+  15 m over the home ground it had last published. Every ranged hit away from home is now a fifth weaker than on main
+  (a bolt 8.75 → 7) — for the owner. Final build `XE8DRLMH1Hf9BRKqsVtcu`.
 
 ## Owner decisions
 
@@ -1016,6 +1028,7 @@ Every row is one PR. A sub-wave label (63.4) is its own PR; a lettered id (G-12a
 | 77.2 | G-15b | Camps and castle-set strongholds stand in the world | M | feature | Bandit Country |
 | 78.1 | G-16a | Storm a camp and burn it out | M | feature | Bandit Country |
 | 78.1a | F-19 | The raiders of Defend the Plot and of a settlement's raid come to the plot | S | fix | Bandit Country |
+| 78.1b | F-20 | The battlement bonus measured from the ground under the player | S | fix | Bandit Country |
 | 78.2 | G-16b | Besiege a stronghold: siege train, mercenary crews, breach | M | feature | Bandit Country |
 | 79.1 | G-17a | Nemesis captains | M | feature | Bandit Country |
 | 79.2 | G-17b | Captain traits and trophies | M | feature | Bandit Country |
@@ -1084,6 +1097,7 @@ Every row is one PR. A sub-wave label (63.4) is its own PR; a lettered id (G-12a
 - **Wave 77.2 — Camps and castle-set strongholds in the world** (G-15b): The first non-home socket sites: rendered and solid at a destination, the target the siege waves need.
 - **Wave 78.1 — Storm a camp and burn it** (G-16a): The player's answer to hideouts, and the attacker-side runner reused by settlement retakes and the Rival Castle courtyard.
 - **Wave 78.1a — The raiders reach the plot** (F-19, added 2026-12-18 at the owner's word, ahead of 78.2): A logged fault of main's: both hold-the-plot fights were won by waiting, and a band weakened by a raid nobody fought.
+- **Wave 78.1b — The battlement measured from the ground** (F-20, added 2026-12-18 at the owner's word, ahead of 78.2): A logged fault of main's: away from home the player always counted as on a battlement — 1.25 times every bolt's and arrow's damage, and the HUD saying so on open grass.
 - **Wave 78.2 — Besiege a stronghold: siege train, mercenary crews, breach** (G-16b): The first siege (owner's choice): engines finally attack, on G-13's destination crew work and G-15b's breakable sections.
 - **Wave 79.1 — Nemesis captains** (G-17a): Raid leaders now come from hideouts, so they can persist; promotion reads G-07's outcomes.
 - **Wave 79.2 — Captain traits and trophies** (G-17b): Makes each captain a distinct fight and a remembered kill.

@@ -54,13 +54,15 @@ export function relocate(pos: { current: THREE.Vector3 }, yaw: { current: number
 /** G-14b · the player before King Leo for a ceremony, on the ground there once its bake is mounted. A relocation puts him
  *  at a level ground's eye height and leaves the next step to find the floor; the ceremony holds him still, so there was
  *  no step, and he was knighted under the hill, the King 15 m over his head (ROADMAP.md, "the knighting was held under
- *  the hill"). */
+ *  the hill"). F-20 · and the ground under him with it (playerState.groundY): the walk that publishes it is held still
+ *  too, and the home ground it last published, 15 m below, had him on a battlement all through the ceremony. */
 export function standBeforeKing(
   st: ReturnType<typeof useGameStore.getState>, pos: { current: THREE.Vector3 }, grounded: { current: boolean }, vel: { current: THREE.Vector3 },
 ): void {
   const floor = destinationFloorAt(st, pos.current.x, pos.current.z);
   if (floor === undefined) return;
   pos.current.y = floor + EYE_HEIGHT;
+  playerState.groundY = floor;
   grounded.current = true;
   vel.current.set(0, 0, 0);
 }
@@ -257,6 +259,9 @@ export function walk(st: ReturnType<typeof useGameStore.getState>, kb: Record<st
   // a barrel), but "no structures" is not "no terrain" — leaving this at 0
   // would have ridden the player straight through the hillside.
   const floorY = floorUnder(st, p, riding, eyeOff);
+  // F-20 · the bare ground under him (playerState.groundY): a destination's floor is its bake's alone, the terrain at
+  // home is what floorUnder resolved against, under whatever piece or wall-walk he stands on
+  playerState.groundY = st.destination ? floorY : _terrainOut.y;
   const groundEye = floorY + eyeOff;
   // Wave 65.2 · the floor's own rise since last frame when it is one surface carried on (a slope), else null —
   // the eye rides it (vertical.ts's fall)

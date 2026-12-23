@@ -8,10 +8,8 @@
 // subscribing to a store, because those are written every frame by the
 // R3F loop and this is DOM.
 import { useEffect, useState } from 'react';
-import { combatState } from '@/game/combat';
+import { combatState, onBattlement } from '@/game/combat';
 import { useGameStore } from '@/game/store/gameStore';
-import { playerState } from '@/game/playerState';
-import { EYE_HEIGHT } from '@/game/data/world';
 import { SKILLS, levelFromXp, rankFromTotalLevel } from '@/game/data/ranks';
 import KkIcon from '../ui/KkIcon';
 import CharacterPortrait from './CharacterPortrait';
@@ -46,7 +44,7 @@ export default function Vitals() {
         draw: combatState.drawStart > 0
           ? Math.min(1, (performance.now() - combatState.drawStart) / 1100)
           : 0,
-        elevated: playerState.y > EYE_HEIGHT + 0.15,
+        elevated: onBattlement(),
       });
     }, 80);
     return () => clearInterval(t);

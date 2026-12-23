@@ -6,9 +6,12 @@ import { EYE_HEIGHT } from '../data/world';
 import type { MeleeWeaponId } from '../data/weapons';
 
 /** true while standing on a wall/tower top rather than the ground — height
- *  earns a real mechanical edge for ranged combat, not just a viewpoint. */
+ *  earns a real mechanical edge for ranged combat, not just a viewpoint. F-20 · measured from the ground under him
+ *  (playerState.groundY), not from 0: at every destination, its ground 13-16 m up the bake, and on home's raised ground,
+ *  he stood "on a battlement" wherever he was — 1.25 times every bolt's and arrow's damage, and the HUD's "Battlement —
+ *  bonus damage" on open grass. */
 export function onBattlement(): boolean {
-  return playerState.y > EYE_HEIGHT + 0.15;
+  return playerState.y - playerState.groundY > EYE_HEIGHT + 0.15;
 }
 
 /** `Target.kind` values (game/interaction/types.ts's InteractKind) driven by holding the attack
