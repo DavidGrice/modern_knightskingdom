@@ -942,6 +942,18 @@ Kept current per PR, newest last, so a fresh session never has to reverse-engine
   it and do 8.75. The review: ship; its one defect, fixed — a knighting, the walk held still, stood him on a battlement
   15 m over the home ground it had last published. Every ranged hit away from home is now a fifth weaker than on main
   (a bolt 8.75 → 7) — for the owner. Final build `XE8DRLMH1Hf9BRKqsVtcu`.
+- **#326 — Wave 78.1c** (F-21, not in the plan as written: a fault the owner met mining, fixed before 78.2): Rocks
+  drawn where they stand. three works an instanced batch's culling sphere out once, the first time it culls it, and
+  keeps it. A quarry mined out takes its batch down; the first boulder back mounted it again, and every one back after
+  it, outside that boulder's sphere, was drawn only while the first one's spot was in view — gone looked at straight,
+  in part as he turned away. Away from home the batches kept home's quarry's sphere, 3 km off, and The Frozen Pass's
+  rocks were never drawn. Now `InstancedSubMeshes` sets each batch's sphere from where its instances stand each time
+  they change (`instancesSphere`); culling stays on. 4 new tests; the take-out fails all 4. The suite 137 files, 1450. Live on
+  `K0uLbua4Xml3T_I63PX48` beside main `RXdViMkqt6-BErhV5vt6m`, the quarry mined out with the held button and every
+  boulder back: main — 7 of 8 outside their sphere, the last back not drawn looked at straight, its shadow there; the
+  change — all drawn, at every turn. Final build `A4u8wT4dt8QR0vA8pl0D2` beside main
+  `goPFqKJmhGwqGOCnar6f1`: the same, and The Frozen Pass's two rocks in view drawn (main: never). The review: ship,
+  no defect.
 
 ## Owner decisions
 
@@ -1029,6 +1041,7 @@ Every row is one PR. A sub-wave label (63.4) is its own PR; a lettered id (G-12a
 | 78.1 | G-16a | Storm a camp and burn it out | M | feature | Bandit Country |
 | 78.1a | F-19 | The raiders of Defend the Plot and of a settlement's raid come to the plot | S | fix | Bandit Country |
 | 78.1b | F-20 | The battlement bonus measured from the ground under the player | S | fix | Bandit Country |
+| 78.1c | F-21 | Rocks drawn where they stand: an instanced batch culled against its instances as they are | S | fix | Bandit Country |
 | 78.2 | G-16b | Besiege a stronghold: siege train, mercenary crews, breach | M | feature | Bandit Country |
 | 79.1 | G-17a | Nemesis captains | M | feature | Bandit Country |
 | 79.2 | G-17b | Captain traits and trophies | M | feature | Bandit Country |
@@ -1098,6 +1111,7 @@ Every row is one PR. A sub-wave label (63.4) is its own PR; a lettered id (G-12a
 - **Wave 78.1 — Storm a camp and burn it** (G-16a): The player's answer to hideouts, and the attacker-side runner reused by settlement retakes and the Rival Castle courtyard.
 - **Wave 78.1a — The raiders reach the plot** (F-19, added 2026-12-18 at the owner's word, ahead of 78.2): A logged fault of main's: both hold-the-plot fights were won by waiting, and a band weakened by a raid nobody fought.
 - **Wave 78.1b — The battlement measured from the ground** (F-20, added 2026-12-18 at the owner's word, ahead of 78.2): A logged fault of main's: away from home the player always counted as on a battlement — 1.25 times every bolt's and arrow's damage, and the HUD saying so on open grass.
+- **Wave 78.1c — Rocks drawn where they stand** (F-21, added 2026-12-23 at the owner's report, ahead of 78.2): A fault of main's the owner met mining: a boulder vanished as he looked straight at it to mine it, and showed in part as he turned away — the flowers' fault of #134 again.
 - **Wave 78.2 — Besiege a stronghold: siege train, mercenary crews, breach** (G-16b): The first siege (owner's choice): engines finally attack, on G-13's destination crew work and G-15b's breakable sections.
 - **Wave 79.1 — Nemesis captains** (G-17a): Raid leaders now come from hideouts, so they can persist; promotion reads G-07's outcomes.
 - **Wave 79.2 — Captain traits and trophies** (G-17b): Makes each captain a distinct fight and a remembered kill.

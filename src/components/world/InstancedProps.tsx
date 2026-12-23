@@ -8,7 +8,7 @@
 // drei <Instance> sharing that geometry/material — same visual result as
 // PropModel, one real InstancedMesh draw call per sub-mesh instead of one
 // draw call per node.
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { normalizeUpright } from '@/lib/obj/normalize';
 import { useFrame } from '@react-three/fiber';
@@ -126,6 +126,35 @@ export interface InstancedNode {
   color?: string;
 }
 
+const _instanceMatrix = new THREE.Matrix4();
+const _instanceTurn = new THREE.Quaternion();
+const _instanceAt = new THREE.Vector3();
+const _instanceScale = new THREE.Vector3();
+const _instanceSphere = new THREE.Sphere();
+const _UP = new THREE.Vector3(0, 1, 0);
+
+/** F-21 · the sphere that holds every instance of `geometry` placed as `nodes` (where each stands, its turn and its
+ *  scale), in the batch's own frame — what three culls an instanced batch against. three works that sphere out for
+ *  itself only once, the first time it culls the batch, from wherever its instances stood then, and never again, so a
+ *  batch whose instances come to stand somewhere else is culled against where they were. So it was with the rocks
+ *  (ResourceNodes.tsx's RockGroup). A batch with no live rock is taken down, and the first boulder back of a quarry mined
+ *  out mounted it again: its sphere held that one boulder, and each one back after it was drawn only while that one's
+ *  spot was in view — gone as the player looked straight at it to mine it, a part of it there (each part is a batch of
+ *  its own) as he turned away. And away from home the batch, holding a destination's rocks, kept home's quarry's
+ *  sphere, 3 km off, and drew them nowhere. The flowers' fault of 2026-08-04 (#134), put right there by turning their
+ *  culling off. It is drei's frame exactly (checked against its own pipeline) while no group above a batch both turns
+ *  and scales unevenly — none does: drei's decompose of such a matrix loses what three would draw. */
+export function instancesSphere(geometry: THREE.BufferGeometry, nodes: readonly InstancedNode[], out = new THREE.Sphere()): THREE.Sphere {
+  if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+  out.makeEmpty();
+  for (const n of nodes) {
+    _instanceTurn.setFromAxisAngle(_UP, n.yaw);
+    _instanceMatrix.compose(_instanceAt.set(n.x, n.y ?? 0, n.z), _instanceTurn, _instanceScale.setScalar(n.scale));
+    out.union(_instanceSphere.copy(geometry.boundingSphere!).applyMatrix4(_instanceMatrix));
+  }
+  return out;
+}
+
 /** Renders `nodes` as instances of an already-computed `subMeshes` list —
  *  the shared plumbing behind InstancedProp (GLB-sourced sub-meshes) and any
  *  procedurally-built prop that wants the same instancing treatment (see
@@ -178,6 +207,15 @@ export function InstancedSubMeshes({ subMeshes, nodes, frustumCulled }: { subMes
   const capacityRef = useRef(0);
   if (nodes.length > capacityRef.current) capacityRef.current = capacityFor(nodes.length);
   const capacity = capacityRef.current;
+  // F-21 · each batch's culling sphere, set from where its instances stand each time they change (instancesSphere) —
+  // never left to three, which works it out once and keeps it however they move
+  const meshes = useRef<(THREE.InstancedMesh | null)[]>([]);
+  useLayoutEffect(() => {
+    subMeshes.forEach((sm, i) => {
+      const mesh = meshes.current[i];
+      if (mesh) mesh.boundingSphere = instancesSphere(sm.geometry, nodes, mesh.boundingSphere ?? undefined);
+    });
+  }, [subMeshes, nodes, capacity]);
   if (nodes.length === 0) return null;
   return (
     <>
@@ -187,6 +225,7 @@ export function InstancedSubMeshes({ subMeshes, nodes, frustumCulled }: { subMes
           // comment above. Growing it has to remount, because drei sizes its
           // buffers from the mount-time `limit` and never again.
           key={`${i}:${capacity}`}
+          ref={(mesh: THREE.InstancedMesh | null) => { meshes.current[i] = mesh; }}
           geometry={sm.geometry}
           material={sm.material}
           castShadow
@@ -197,7 +236,9 @@ export function InstancedSubMeshes({ subMeshes, nodes, frustumCulled }: { subMes
           // volume — three.js (this project's version, r176) computes that
           // volume as the real union of every live instance's transformed
           // geometry (THREE.InstancedMesh#computeBoundingSphere, called
-          // lazily the first time culling needs it), not just the single
+          // lazily the first time culling needs it — and never again, so
+          // this component sets it itself from `nodes` each time they
+          // change: F-21, instancesSphere), not just the single
           // sub-mesh's own local-origin bounding sphere, so a correctly
           // positioned instance does not vanish just because the un-instanced
           // geometry's own tiny sphere crossed the frustum edge. That makes
