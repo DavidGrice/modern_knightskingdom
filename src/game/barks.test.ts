@@ -422,13 +422,16 @@ describe('a line where its speaker stands', () => {
 describe('the subtitles', () => {
   it('a line with words shows its speaker and words while spoken and HOLD seconds more; a stop takes it down', () => {
     vi.useFakeTimers();
-    showVoice({ name: 'c2s01t2a', seconds: 3 });
+    showVoice({ name: 'c2s01t2a' });
     expect(useSubtitle.getState().line).toEqual(BARK_LINES.c2s01t2a);
-    vi.advanceTimersByTime((3 + HOLD) * 1000 - 10);
+    vi.advanceTimersByTime(60_000); // however long the game is paused in the middle of it
+    expect(useSubtitle.getState().line).not.toBeNull();
+    showVoice('said');
+    vi.advanceTimersByTime(HOLD * 1000 - 10);
     expect(useSubtitle.getState().line).not.toBeNull();
     vi.advanceTimersByTime(20);
     expect(useSubtitle.getState().line).toBeNull();
-    showVoice({ name: 'lore_leo_castle', seconds: 3 });
+    showVoice({ name: 'lore_leo_castle' });
     expect(useSubtitle.getState().line?.speaker).toBe('King Leo');
     showVoice(null);
     expect(useSubtitle.getState().line).toBeNull();
@@ -438,7 +441,7 @@ describe('the subtitles', () => {
   it('a sound with no words shows nothing: no subtitle is made up for a greeting or a grunt', () => {
     for (const id of ['greeting_cedric', 'random_richard', 'collision_raider', 'greeting_villager']) {
       expect(subtitleOf(id)).toBeNull();
-      showVoice({ name: id, seconds: 1 });
+      showVoice({ name: id });
       expect(useSubtitle.getState().line).toBeNull();
     }
   });

@@ -16,6 +16,13 @@ const PLAY_LOG = 100;
 const EAGER: ReadonlySet<string> = new Set(SOUNDS);
 /** metres from the player at which a sound played where it happens (playAt) has faded to nothing */
 const AT_SILENT = 70;
+/** how far to one side a sound beside the player is put: never wholly in one ear */
+const PAN = 0.7;
+/** the loops that are the world's own, and follow the Ambience slider (the others, hoofbeats, follow Effects) */
+const AMBIENT_LOOPS: ReadonlySet<string> = new Set(['rain', 'flame']);
+/** the Ambience slider's middle, where it starts, is as loud as the weather and the birds were while they followed
+ *  Effects, before the slider did anything */
+const AMBIENCE_GAIN = 1.8;
 
 class AudioManager {
   private ctx: AudioContext | null = null;
@@ -31,6 +38,9 @@ class AudioManager {
   private ambientTimer: ReturnType<typeof setTimeout> | null = null;
   volume = 0.8;
   sfxVolume = 0.9;
+  ambienceVolume = 0.5;
+  /** the world stands still (hold) */
+  private held = false;
   /** G-09 · the 'mute barks' option (Options > Sound): the ambient barks (audioCatalog's isBark) are not played */
   barksMuted = false;
 
@@ -39,10 +49,21 @@ class AudioManager {
     if (!this.ctx) {
       this.ctx = new AudioContext();
       this.master = this.ctx.createGain();
+      // (the sliders were set before there was anything to set: the first sound makes it)
+      this.master.gain.value = this.volume;
       this.master.connect(this.ctx.destination);
+      if (this.held) this.ctx.suspend().catch(() => {});
     }
-    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    if (this.ctx.state === 'suspended' && !this.held) this.ctx.resume().catch(() => {});
     return this.ctx;
+  }
+
+  /** The world stands still (GameScreen.tsx says when): every sound stops where it is, to go on from there, and what
+   *  would have sounded meanwhile does not, but for a voice line: that is said after. */
+  hold(on: boolean) {
+    if (this.held === on) return;
+    this.held = on;
+    if (this.ctx) (on ? this.ctx.suspend() : this.ctx.resume()).catch(() => {});
   }
 
   /** G-09 · through load(), so that a preloaded sound asked for before its preload is in waits for that fetch rather
@@ -101,46 +122,63 @@ class AudioManager {
     return buf;
   }
 
-  setVolumes(master: number, sfx: number) {
+  setVolumes(master: number, sfx: number, ambience: number) {
     this.volume = master;
     this.sfxVolume = sfx;
+    this.ambienceVolume = ambience;
     if (this.master) this.master.gain.value = master;
+    for (const [name, l] of this.loops) l.gain.gain.value = this.loopGain(name, l.volume);
   }
 
-  play(name: SoundName, volume = 1, detune = true): AudioBufferSourceNode | null {
+  play(name: SoundName, volume = 1, detune = true, pan = 0): AudioBufferSourceNode | null {
     const ctx = this.ensureCtx();
-    if (!ctx) return null;
+    if (!ctx || this.held) return null;
     const buf = this.buffers.get(name);
-    return buf ? this.start(ctx, name, buf, volume, detune) : null;
+    return buf ? this.start(ctx, name, buf, volume * this.sfxVolume, detune, pan) : null;
   }
 
   /** Wave 66 · plays a sound that is not preloaded once load() has it (at once if it already has); nothing if it
    *  cannot be had */
-  playOnDemand(name: string, volume = 1) {
+  playOnDemand(name: string, volume = 1, pan = 0) {
     if (this.barksMuted && isBark(name)) return;
     const ctx = this.ensureCtx();
     if (!ctx) return;
+    const sound = (b: AudioBuffer | null) => {
+      if (b && !this.held) this.start(ctx, name, b, volume * this.sfxVolume, true, pan);
+    };
     const buf = this.loaded(name);
-    if (buf) {
-      this.start(ctx, name, buf, volume, true);
-      return;
-    }
-    void this.load(name).then((b) => {
-      if (b) this.start(ctx, name, b, volume, true);
-    });
+    if (buf) sound(buf);
+    else void this.load(name).then(sound);
   }
 
-  private start(ctx: AudioContext, name: string, buf: AudioBuffer, volume: number, detune: boolean) {
+  private start(ctx: AudioContext, name: string, buf: AudioBuffer, level: number, detune: boolean, pan = 0) {
     if (!this.master) return null;
     const src = ctx.createBufferSource();
     src.buffer = buf;
     if (detune) src.playbackRate.value = 0.92 + Math.random() * 0.16;
     const gain = ctx.createGain();
-    gain.gain.value = volume * this.sfxVolume;
-    src.connect(gain).connect(this.master);
+    gain.gain.value = level;
+    const side = this.panner(ctx, pan);
+    if (side) src.connect(gain).connect(side).connect(this.master);
+    else src.connect(gain).connect(this.master);
     src.start();
     this.logPlayed(name);
     return src;
+  }
+
+  /** what puts a sound to one side (null for one straight ahead, and in a browser without them) */
+  private panner(ctx: AudioContext, pan: number): StereoPannerNode | null {
+    if (!pan || !ctx.createStereoPanner) return null;
+    const node = ctx.createStereoPanner();
+    node.pan.value = pan;
+    return node;
+  }
+
+  /** which side of the player a place lies on, for its sounds: -1 hard left to 1 hard right, 0 ahead or behind */
+  panOf(x: number, z: number): number {
+    const dx = x - playerState.x, dz = z - playerState.z, d = Math.hypot(dx, dz);
+    // (facing yaw, the right hand is toward (cos, -sin); what is at the player's feet is on no side)
+    return d < 1 ? 0 : (PAN * (dx * Math.cos(playerState.yaw) - dz * Math.sin(playerState.yaw))) / d;
   }
 
   private logPlayed(name: string) {
@@ -148,7 +186,7 @@ class AudioManager {
     if (this.played.length > PLAY_LOG) this.played.shift();
   }
 
-  /** Positional one-shot (Phase 23): full volume within 14 units of the
+  /** Positional one-shot (Phase 23), heard from the side it is on: full volume within 14 units of the
    *  player, fading to silence by 70 — a mob dying at the homestead is
    *  inaudible from another realm (instances sit thousands of units apart,
    *  so this also serves as the cross-instance mute). G-09 · a voice of the bank that is not preloaded (a raider's,
@@ -160,8 +198,8 @@ class AudioManager {
     const FULL = 14;
     if (d >= AT_SILENT) return;
     const fade = d <= FULL ? 1 : 1 - (d - FULL) / (AT_SILENT - FULL);
-    if (EAGER.has(name)) this.play(name as SoundName, volume * fade);
-    else this.playOnDemand(name, volume * fade);
+    if (EAGER.has(name)) this.play(name as SoundName, volume * fade, true, this.panOf(x, z));
+    else this.playOnDemand(name, volume * fade, this.panOf(x, z));
   }
 
   /** G-09 · whether a sound played at (x, z) would be heard at all (playAt's reach): a bark out of hearing spends
@@ -183,9 +221,9 @@ class AudioManager {
   private voiceLoading = -1;
   /** G-09 · the name of the line last asked for on the voice channel (voiceLine) */
   private voiceName: string | null = null;
-  /** G-09 · told of each line the voice channel starts (its name and length in seconds) and of each stop (null) —
+  /** G-09 · told of each line the voice channel starts, and of its end: spoken through ('said') or cut short (null) —
    *  the subtitles (game/subtitles.ts) */
-  voiceListener: ((line: { name: string; seconds: number } | null) => void) | null = null;
+  voiceListener: ((line: { name: string } | 'said' | null) => void) | null = null;
 
   /** G-09 · `onEnd` is called once the line has been spoken to its end — not when a later line or a stop cuts it, nor
    *  when it cannot be had: what a sequence (barks.ts's camp introduction) goes on from; `onStart` once it begins to
@@ -227,7 +265,7 @@ class AudioManager {
     ctx: AudioContext, name: string, buf: AudioBuffer, volume: number, onEnd?: () => void, onStart?: () => void,
     onFail?: () => void,
   ) {
-    const src = this.start(ctx, name, buf, volume, false);
+    const src = this.start(ctx, name, buf, volume * this.sfxVolume, false);
     this.voiceSrc = src;
     if (!src) {
       onFail?.();
@@ -236,10 +274,11 @@ class AudioManager {
     src.onended = () => {
       if (this.voiceSrc !== src) return;
       this.voiceSrc = null;
+      this.voiceListener?.('said');
       onEnd?.();
     };
     onStart?.();
-    this.voiceListener?.({ name, seconds: buf.duration });
+    this.voiceListener?.({ name });
   }
 
   /** G-09 · whether a voice line is being spoken now, or loaded to be spoken (no later line or stop has come since):
@@ -274,16 +313,23 @@ class AudioManager {
     this.stopAmbience();
     const loop = () => {
       const pool = ambiencePool(this.ambienceBiome, this.nightMode);
-      if (pool) this.play(pick(pool), 0.35);
+      const name = pool && pick(pool);
+      const ctx = name && !this.held ? this.ensureCtx() : null;
+      const buf = name && this.buffers.get(name);
+      if (ctx && buf) this.start(ctx, name, buf, 0.35 * AMBIENCE_GAIN * this.ambienceVolume, true);
       this.ambientTimer = setTimeout(loop, 4000 + Math.random() * 7000);
     };
     this.ambientTimer = setTimeout(loop, 1500);
   }
 
   // ---- persistent loops (rain etc.) ----
-  private loops = new Map<string, { src: AudioBufferSourceNode; gain: GainNode }>();
+  private loops = new Map<string, { src: AudioBufferSourceNode; gain: GainNode; side: StereoPannerNode | null; volume: number }>();
 
-  setLoop(name: SoundName, volume: number) {
+  private loopGain(name: string, volume: number): number {
+    return volume * (AMBIENT_LOOPS.has(name) ? AMBIENCE_GAIN * this.ambienceVolume : this.sfxVolume);
+  }
+
+  setLoop(name: SoundName, volume: number, pan = 0) {
     const ctx = this.ensureCtx();
     if (!ctx || !this.master) return;
     const existing = this.loops.get(name);
@@ -295,7 +341,9 @@ class AudioManager {
       return;
     }
     if (existing) {
-      existing.gain.gain.value = volume * this.sfxVolume;
+      existing.volume = volume;
+      existing.gain.gain.value = this.loopGain(name, volume);
+      if (existing.side) existing.side.pan.value = pan;
       return;
     }
     const buf = this.buffers.get(name);
@@ -304,11 +352,16 @@ class AudioManager {
     src.buffer = buf;
     src.loop = true;
     const gain = ctx.createGain();
-    gain.gain.value = volume * this.sfxVolume;
-    src.connect(gain).connect(this.master);
+    gain.gain.value = this.loopGain(name, volume);
+    // (a loop has its panner from the start: it may come to be on one side)
+    const side = ctx.createStereoPanner?.() ?? null;
+    if (side) {
+      side.pan.value = pan;
+      src.connect(gain).connect(side).connect(this.master);
+    } else src.connect(gain).connect(this.master);
     src.start();
     this.logPlayed(name);
-    this.loops.set(name, { src, gain });
+    this.loops.set(name, { src, gain, side, volume });
   }
 
   stopAllLoops() {

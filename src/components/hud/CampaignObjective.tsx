@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { useGameStore } from '@/game/store/gameStore';
 import { campaignObjective } from '@/game/campaign';
 import { trialRunning } from '@/game/trials';
+import { useControlNames } from '../ui/useControlNames';
 import { useRafPoll } from './useRafPoll';
 
 export default function CampaignObjective() {
@@ -17,6 +18,7 @@ export default function CampaignObjective() {
   const paused = useGameStore((s) => s.paused);
   const buildMode = useGameStore((s) => s.buildMode);
   const panel = useGameStore((s) => s.panel);
+  const named = useControlNames();
   const [, setTick] = useState(0);
   useRafPoll(250, () => setTick((n) => n + 1));
   const shown = campaignObjective(destination, campaign, buildings);
@@ -24,7 +26,7 @@ export default function CampaignObjective() {
   return (
     <div className="kk-campaign-objective" style={{ position: 'absolute', top: '16%', left: '50%', transform: 'translate(-50%,0)', textAlign: 'center', zIndex: 11 }}>
       <div className="rank-badge compact">
-        <span style={{ fontSize: 14 }}>📜 {shown.name} · {shown.objective}</span>
+        <span style={{ fontSize: 14 }}>📜 {shown.name} · {named(shown.objective)}</span>
       </div>
     </div>
   );

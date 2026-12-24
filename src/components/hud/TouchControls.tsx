@@ -58,15 +58,19 @@ export default function TouchControls() {
   const lookTouchId = useRef<number | null>(null);
   const lookLast = useRef({ x: 0, y: 0 });
 
-  // a panel/pause/build-mode interruption orphans any in-progress touch —
-  // reset on every unmount so a stuck joystick can't leave you "still
-  // moving" the instant controls remount
-  useEffect(() => {
-    touchState.active = isTouch;
-    return () => resetTouchState();
-  }, [isTouch]);
+  useEffect(() => { touchState.active = isTouch; }, [isTouch]);
 
+  // a panel, a pause or the build view takes the controls off the screen, and a touch still on them is never told it
+  // ended: let go of everything each time they go, so that a stick held as a panel opened does not walk you on after it
   const active = isTouch && !buildMode && !paused && panel === 'none';
+  useEffect(() => {
+    if (!active) return;
+    return () => {
+      joyTouchId.current = null;
+      lookTouchId.current = null;
+      resetTouchState();
+    };
+  }, [active]);
   if (!active) return null;
 
   function updateJoy(clientX: number, clientY: number) {

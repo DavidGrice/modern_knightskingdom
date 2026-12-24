@@ -37,8 +37,8 @@ export default function App() {
   }, [setUser, resetTo]);
 
   useEffect(() => {
-    audio.setVolumes(settings.masterVolume, settings.sfxVolume);
-  }, [settings.masterVolume, settings.sfxVolume]);
+    audio.setVolumes(settings.masterVolume, settings.sfxVolume, settings.musicVolume);
+  }, [settings.masterVolume, settings.sfxVolume, settings.musicVolume]);
   // G-09 · Options > Sound's 'mute barks'
   useEffect(() => {
     audio.barksMuted = settings.muteBarks;

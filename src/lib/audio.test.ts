@@ -15,11 +15,18 @@ let sources: { onended: null | (() => void) }[] = [];
 const held = new Map<string, () => void>();
 
 class FakeBuffer { duration = 2; constructor(readonly url: string) {} }
+/** the context made last, the gains it made (the master's first), and where each panner put its sound */
+let context: FakeContext;
+let gains: { gain: { value: number } }[] = [];
+let pans: { pan: { value: number } }[] = [];
 class FakeContext {
   state = 'running';
   destination = {};
-  resume() { return Promise.resolve(); }
-  createGain() { return { gain: { value: 1 }, connect: (n: unknown) => n }; }
+  constructor() { context = this; gains = []; pans = []; }
+  resume() { this.state = 'running'; return Promise.resolve(); }
+  suspend() { this.state = 'suspended'; return Promise.resolve(); }
+  createGain() { const g = { gain: { value: 1 }, connect: (n: unknown) => n }; gains.push(g); return g; }
+  createStereoPanner() { const p = { pan: { value: 0 }, connect: (n: unknown) => n }; pans.push(p); return p; }
   createBufferSource() {
     const src = {
       buffer: null as FakeBuffer | null, loop: false, playbackRate: { value: 1 }, onended: null as null | (() => void),
@@ -239,20 +246,108 @@ describe('G-09 · the audio manager', () => {
     expect(started).toHaveLength(1);
   });
 
-  it('tells its listener each line it starts and each stop, and calls onEnd only for a line spoken to its end', async () => {
+  it('tells its listener each line it starts, its end and each stop, and calls onEnd only for a line spoken to its end', async () => {
     const heard: unknown[] = [];
     audio.voiceListener = (v) => heard.push(v);
     let ended = 0;
     await audio.load('greeting_storm');
     audio.playVoice('greeting_storm', 1, () => ended++);
-    expect(heard).toEqual([null, { name: 'greeting_storm', seconds: 2 }]);
+    expect(heard).toEqual([null, { name: 'greeting_storm' }]);
     sources.at(-1)!.onended!();
-    expect([ended, audio.speaking]).toEqual([1, false]);
+    expect([ended, audio.speaking, heard.at(-1)]).toEqual([1, false, 'said']);
     audio.playVoice('greeting_storm', 1, () => ended++);
     const cut = sources.at(-1)!;
     audio.stopVoice();
     cut.onended!();
     expect([ended, heard.at(-1)]).toEqual([1, null]);
     audio.voiceListener = null;
+  });
+});
+
+describe('the sound sliders, a pause, and the side a sound is on', () => {
+  /** a manager of its own, as a fresh page has, its sounds loaded */
+  async function fresh() {
+    vi.resetModules();
+    const { audio: a } = await import('./audio');
+    const { playerState } = await import('@/game/playerState');
+    Object.assign(playerState, { x: 0, z: 0, yaw: 0 });
+    return { a, playerState };
+  }
+  const last = () => gains.at(-1)!.gain.value;
+
+  it('sets the volume the player saved on the first sound of a session, before any slider is touched', async () => {
+    const { a } = await fresh();
+    a.setVolumes(0.2, 0.9, 0.5); // what App.tsx does as it starts: nothing has made a sound yet
+    await a.preload();
+    expect(gains[0].gain.value).toBe(0.2);
+    a.setVolumes(0.6, 0.9, 0.5);
+    expect(gains[0].gain.value).toBe(0.6);
+  });
+
+  it('Ambience moves the rain and the fires, Effects the hoofbeats and the blows, each at once', async () => {
+    const { a } = await fresh();
+    a.setVolumes(1, 0.9, 0.5);
+    await a.preload();
+    a.setLoop('rain', 0.45);
+    const rain = gains.at(-1)!.gain;
+    expect(rain.value).toBeCloseTo(0.45 * 0.9, 9); // as loud, with both where they start, as when it followed Effects
+    a.setLoop('canter', 0.5);
+    const hooves = gains.at(-1)!.gain;
+    a.setVolumes(1, 0.2, 0);
+    expect([rain.value, hooves.value]).toEqual([0, 0.1]);
+    a.setLoop('rain', 0.3); // the shower eases: still silent
+    expect(rain.value).toBe(0);
+    a.play('ram', 0.5);
+    expect(last()).toBe(0.1);
+  });
+
+  it('a pause stops every sound where it is, and drops what would have begun in it, but for a voice line', async () => {
+    const { a } = await fresh();
+    await a.preload();
+    a.hold(true);
+    expect(context.state).toBe('suspended');
+    started = [];
+    expect(a.play('ram')).toBeNull();
+    a.playAt('ram', 0, 0);
+    a.playOnDemand('mug_empty');
+    await settle();
+    expect([started, context.state]).toEqual([[], 'suspended']);
+    a.playVoice('greeting_king');
+    expect(started.map(nameOf)).toEqual(['greeting_king']); // begun on the still clock: heard once it runs
+    a.hold(false);
+    expect(context.state).toBe('running');
+    a.play('ram');
+    expect(started.map(nameOf)).toEqual(['greeting_king', 'ram']);
+  });
+
+  it('a session whose first sound is asked for in a pause makes none till it ends', async () => {
+    const { a } = await fresh();
+    a.hold(true);
+    await a.preload();
+    expect(context.state).toBe('suspended');
+    a.hold(false);
+    expect(context.state).toBe('running');
+  });
+
+  it('a sound comes from the side its place is on, whichever way the player faces', async () => {
+    const { a, playerState } = await fresh();
+    // facing -Z (yaw 0), east (+X) is to the right
+    expect([a.panOf(10, 0), a.panOf(-10, 0)]).toEqual([0.7, -0.7]);
+    expect(a.panOf(0, -10)).toBeCloseTo(0, 9);
+    playerState.yaw = Math.PI / 2; // facing -X: north (-Z) is to the right
+    expect(a.panOf(0, -10)).toBeCloseTo(0.7, 9);
+    playerState.yaw = 0;
+    expect(a.panOf(0.4, 0)).toBe(0); // at his feet
+
+    await a.preload();
+    a.playAt('ram', 5, 0);
+    expect(pans.at(-1)!.pan.value).toBeCloseTo(0.7, 9);
+    const n = pans.length;
+    a.play('ram');
+    expect(pans).toHaveLength(n); // no place, no side
+    a.setLoop('flame', 0.5, -0.3);
+    a.setLoop('flame', 0.5, 0.2);
+    expect(pans).toHaveLength(n + 1);
+    expect(pans.at(-1)!.pan.value).toBe(0.2);
   });
 });

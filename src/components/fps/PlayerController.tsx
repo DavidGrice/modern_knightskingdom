@@ -25,7 +25,7 @@ import { keyboardLook } from './input/look';
 import { publishPlayerState } from './publishPlayerState';
 import { readAim, pinNameplate } from './aimReadout';
 import { useFovEase, placeCamera } from './cameraRig';
-import { relocate, standBeforeKing, flyPhoto, crewEngine, walk, photoReturn, keepFloorTrack } from '@/game/playerPhysics/locomotion';
+import { relocate, standBeforeKing, standStill, flyPhoto, crewEngine, walk, photoReturn, keepFloorTrack } from '@/game/playerPhysics/locomotion';
 import { newFloorTrack } from '@/game/playerPhysics/vertical';
 import { holdToAct, dropHold } from '@/game/interaction/holdToAct';
 import { courtBarks } from '@/game/courtBarks';
@@ -124,6 +124,7 @@ export default function PlayerController() {
     camera.rotation.order = 'YXZ';
     camera.rotation.set(pitch.current, yaw.current, 0);
 
+    if (frozen || st.photoMode || crewState.engineId) standStill();
     if (!frozen) {
       keyboardLook(keys, kb, yaw, pitch, dt);
       camera.rotation.set(pitch.current, yaw.current, 0);

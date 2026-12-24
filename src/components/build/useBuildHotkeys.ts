@@ -1,8 +1,9 @@
-// CLN-27 · the build view's keyboard, out of BuildController.tsx: the one keydown/keyup pair for the life of the view
-// — the held keys the camera pans by (`keys`), R/[/] for the piece in hand, U to undo, Q/E to turn the view, F for
-// freeform, X and G for the wrecking tool and the spade.
+// CLN-27 · the build view's keyboard, out of BuildController.tsx: R/[/] for the piece in hand, U to undo, Q/E to turn
+// the view, F for freeform, X and G for the wrecking tool and the spade. (What the camera pans by is held:
+// useHeldKeys.ts.)
 import { useEffect, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import * as THREE from 'three';
+import { isTyping } from '@/game/hotkeys';
 import { useGameStore } from '@/game/store/gameStore';
 
 // Wave 9 · freeform's fine rotation step. 24 taps of R walks a full circle,
@@ -26,8 +27,7 @@ const SCALE_MAX = 2.0;
 
 type Quarter = 0 | 1 | 2 | 3;
 
-export function useBuildHotkeys({ keys, rotRef, freeYawRef, setRot, setFreeYaw, setFreeScale, setAzQuarter, undoLast }: {
-  keys: MutableRefObject<Record<string, boolean>>;
+export function useBuildHotkeys({ rotRef, freeYawRef, setRot, setFreeYaw, setFreeScale, setAzQuarter, undoLast }: {
   rotRef: MutableRefObject<Quarter>;
   freeYawRef: MutableRefObject<number>;
   setRot: Dispatch<SetStateAction<Quarter>>;
@@ -36,23 +36,17 @@ export function useBuildHotkeys({ keys, rotRef, freeYawRef, setRot, setFreeYaw, 
   setAzQuarter: Dispatch<SetStateAction<number>>;
   undoLast: () => void;
 }) {
-  // keyboard: pan + rotate piece + undo, plus Wave 9's view rotation and mode
+  // keyboard: rotate piece + undo, plus Wave 9's view rotation and mode
   // toggles. Hardcoded key codes, matching this file's own convention (the
   // remappable keybinds.ts table covers the on-foot player, whose controller is
   // fully unmounted while this one exists — GameWorld.tsx picks one or the
   // other — so Q/E/F/X cannot collide with anything it binds).
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      keys.current[e.code] = true;
-      // the build rail carries text fields (blueprint name, piece search) —
-      // typing "undo" into one must not undo four placements. Only the
-      // one-shot actions below are guarded; the held pan keys above are
-      // recorded regardless so releasing one always clears it.
-      const el = e.target as HTMLElement | null;
-      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
-      // every action below is a one-shot: auto-repeat from a leaned-on key
-      // would spin the ghost, the view, or the undo stack
-      if (e.repeat) return;
+      // the build rail carries text fields (blueprint name, piece search) — typing "undo" into one must not undo
+      // four placements. And each of these is a one-shot: a leaned-on key's repeats would spin the ghost, the view, or
+      // the undo stack
+      if (isTyping(e) || e.repeat) return;
       if (e.code === 'KeyR') {
         // in freeform R turns the piece by the mode's own granularity; hold
         // shift for the honest quarter turn when you want to get back square
@@ -104,12 +98,7 @@ export function useBuildHotkeys({ keys, rotRef, freeYawRef, setRot, setFreeYaw, 
         st.setBuildTool(st.buildTool === 'dig' ? 'build' : 'dig');
       }
     };
-    const up = (e: KeyboardEvent) => { keys.current[e.code] = false; };
     window.addEventListener('keydown', down);
-    window.addEventListener('keyup', up);
-    return () => {
-      window.removeEventListener('keydown', down);
-      window.removeEventListener('keyup', up);
-    };
-  }, [keys, rotRef, freeYawRef, setRot, setFreeYaw, setFreeScale, setAzQuarter, undoLast]);
+    return () => window.removeEventListener('keydown', down);
+  }, [rotRef, freeYawRef, setRot, setFreeYaw, setFreeScale, setAzQuarter, undoLast]);
 }

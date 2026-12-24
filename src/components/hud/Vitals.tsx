@@ -8,9 +8,9 @@
 // subscribing to a store, because those are written every frame by the
 // R3F loop and this is DOM.
 import { useEffect, useState } from 'react';
-import { combatState, onBattlement } from '@/game/combat';
+import { FULL_DRAW_TIME, combatState, onBattlement } from '@/game/combat';
 import { useGameStore } from '@/game/store/gameStore';
-import { SKILLS, levelFromXp, rankFromTotalLevel } from '@/game/data/ranks';
+import { nextLevelUp, rankFromTotalLevel, totalSkillLevel } from '@/game/data/ranks';
 import KkIcon from '../ui/KkIcon';
 import CharacterPortrait from './CharacterPortrait';
 import { gameClock } from '@/game/clock';
@@ -43,7 +43,7 @@ export default function Vitals() {
         bolts: inv.bolt ?? 0,
         arrows: inv.arrow ?? 0,
         draw: combatState.drawStart > 0
-          ? Math.min(1, (gameClock.now() - combatState.drawStart) / 1100)
+          ? Math.min(1, (gameClock.now() - combatState.drawStart) / (FULL_DRAW_TIME * 1000))
           : 0,
         elevated: onBattlement(),
       });
@@ -51,12 +51,10 @@ export default function Vitals() {
     return () => clearInterval(t);
   }, []);
 
-  const totalLevel = SKILLS.reduce((t, s) => t + levelFromXp(xp[s.id]), 0);
+  const totalLevel = totalSkillLevel(xp);
   const rank = rankFromTotalLevel(totalLevel, completedQuests, cedricCaptures);
-  // progress across the current total level, from the summed skill XP
-  const totalXp = SKILLS.reduce((t, s) => t + xp[s.id], 0);
-  const perLevel = 90;
-  const xpFrac = Math.min(1, (totalXp % perLevel) / perLevel);
+  // the bar under a total level: how near the next one is, in whichever skill is nearest its own
+  const next = nextLevelUp(xp);
 
   const hpPct = Math.max(0, Math.min(1, snap.hp / Math.max(1, snap.maxHp)));
   const stamPct = Math.max(0, Math.min(1, snap.stamina / Math.max(1, snap.maxStamina)));
@@ -88,8 +86,8 @@ export default function Vitals() {
             <div className={`kk-bar stamina ${snap.blocking ? 'blocking' : ''}`} title={`Stamina ${Math.round(snap.stamina)}%`}>
               <i style={{ width: `calc(${stamPct * 100}% - 2px)` }} />
             </div>
-            <div className="kk-bar xp" title={`${rank.title} · total level ${totalLevel}`}>
-              <i style={{ width: `calc(${xpFrac * 100}% - 2px)` }} />
+            <div className="kk-bar xp" title={`${rank.title} · total level ${totalLevel} · ${next.skill.name} is ${next.left} XP from level ${next.level}`}>
+              <i style={{ width: `calc(${next.along * 100}% - 2px)` }} />
             </div>
           </div>
           {(snap.blocking || (snap.ranged && snap.elevated) || snap.draw > 0) && (

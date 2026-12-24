@@ -38,8 +38,8 @@ import { agentManager, tierChangeHooks } from './AgentManager';
 // top-level scope, same rule, verified the same way (a real production
 // build, not just tsc).
 import { useGameStore } from '@/game/store/gameStore';
-import { carryCapacityOf, tripSpeedMult } from '@/game/data/attributes';
-import { tripTraitMult } from '@/game/data/companionTraits';
+import { carryCapacityOf } from '@/game/data/attributes';
+import { tripTimes } from '@/game/data/trips';
 
 /** NPC_AI_SPEC §3.1 / PHASE_3_4_5_ACTUATION_AND_REASONER.md §3.1 — the
  *  output crossing the decision→actuation boundary. Written by the
@@ -240,9 +240,10 @@ export class Agent {
       // timer (which still uses them, gameStore's tickVillagers) — the AI path
       // simply never consulted them, so a player's investment in a villager's
       // Diligence, trade mastery or a Swift Return trait bought exactly
-      // nothing once that villager went AI-driven. See bb.tripSpeedMult's own
+      // nothing once that villager went AI-driven (nor did the Hermit's
+      // bargain cost anything, until data/trips.ts gave both one answer). See bb.tripSpeedMult's own
       // comment for who reads it.
-      this.bb.tripSpeedMult = tripSpeedMult(villager) * tripTraitMult(villager);
+      this.bb.tripSpeedMult = tripTimes(villager, gs.perks);
     } else {
       this.bb.job = null;
       this.bb.carryCapacity = 0;

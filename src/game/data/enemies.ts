@@ -3,6 +3,7 @@
 // CLN-13 · and how hard it batters a wall, what it looks like, and its voice when it falls (were Enemies.tsx's).
 import type { CharacterConfig, ItemId } from '../types';
 import type { BarkLine } from '@/lib/audioCatalog';
+import { aName } from '@/lib/words';
 
 // 'royal' = the crown's knights, raiding only players who pledged to Cedric
 // (Phase 19's alliance branch) — sturdier than a bandit, softer than Gilbert.
@@ -40,6 +41,12 @@ export const KIND_LABEL: Record<EnemyKind, string> = {
   mountedRaider: 'Mounted Raider',
   caster: 'Hedge Witch', shieldedElite: 'Shieldbearer', siegeCrew: 'Siege Engineer',
 };
+
+/** the foes who go by a name of their own */
+const NAMED: ReadonlySet<EnemyKind> = new Set(['gilbert', 'cedric', 'storm']);
+
+/** a foe as a sentence tells of it: "a Bandit", but "Gilbert the Bad" */
+export const foeNamed = (kind: EnemyKind): string => (NAMED.has(kind) ? KIND_LABEL[kind] : aName(KIND_LABEL[kind]));
 
 export const KIND_XP: Record<EnemyKind, number> = {
   skeleton: 20, bandit: 30, gilbert: 45, cedric: 150, storm: 0, royal: 40, mountedRaider: 55,

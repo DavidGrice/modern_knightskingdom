@@ -12,12 +12,14 @@ import { commandWheel } from '@/game/commandWheel';
 import { DEFENDER_ORDERS } from '@/game/data/defenderOrders';
 import { useGameStore } from '@/game/store/gameStore';
 import Ico from '../ui/Ico';
+import { useControlNames } from '../ui/useControlNames';
 
 const RADIUS = 128;
 
 export default function OrderRadial() {
   const defenders = useGameStore((s) => s.villagers).filter((v) => v.job === 'defender');
   const [state, setState] = useState({ open: false, choice: -1 });
+  const named = useControlNames();
 
   useEffect(() => {
     // the wheel is a mutable leaf module written by the mouse handler, so
@@ -44,7 +46,7 @@ export default function OrderRadial() {
             ? DEFENDER_ORDERS[state.choice].desc
             : defenders.length
               ? `Flick toward an order · ${defenders.length} defender${defenders.length === 1 ? '' : 's'}`
-              : 'No defenders sworn — assign one in the Roster (N)'}
+              : named('No defenders sworn — assign one in the Roster ({roster})')}
         </div>
       </div>
       {DEFENDER_ORDERS.map((o, i) => {

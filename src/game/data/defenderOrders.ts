@@ -86,7 +86,7 @@ export function giveDefenderOrder(index: number) {
   if (n) bark('orderHeard'); // G-09 · answered, in the defenders' own voice (GenG)
   st.notify(n
     ? `Order given: ${def.label}`
-    : 'You have no defenders to command — assign one in the Roster (N).');
+    : 'You have no defenders to command — assign one in the Roster ({roster}).');
 }
 
 /** Wave 23 — a single defender's own standing order, set from their roster

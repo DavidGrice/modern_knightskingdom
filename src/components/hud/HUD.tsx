@@ -34,8 +34,8 @@ import FortStatus from './FortStatus';
 import OrderStatus from './OrderStatus';
 import ArenaHud from './ArenaHud';
 import OrderRadial from './OrderRadial';
-import KkIcon from '../ui/KkIcon';
-import { ICON_FOR_EMOJI } from '../ui/KkIcon';
+import KkIcon, { ICON_FOR_EMOJI } from '../ui/KkIcon';
+import { useControlNames } from '../ui/useControlNames';
 
 /** the five resources worth a permanent readout; the rest live in the satchel */
 const LEDGER: ItemId[] = ['wood', 'stone', 'iron_bar', 'herb', 'gold'];
@@ -75,6 +75,7 @@ function WorldClock() {
 function AimReadout({ onStanding }: { onStanding: (s: Standing | null) => void }) {
   const bestiary = useGameStore((s) => s.bestiary);
   const [t, setT] = useState<AimTarget | null>(null);
+  const named = useControlNames();
   const plate = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -127,7 +128,7 @@ function AimReadout({ onStanding }: { onStanding: (s: Standing | null) => void }
       )}
       {t.standing === 'hostile' && (
         <div className={`kk-aim-scan ${known ? 'known' : ''}`}>
-          {known ? 'Recorded' : 'F to record'}
+          {known ? 'Recorded' : named('{scan} to record')}
         </div>
       )}
     </div>
@@ -255,7 +256,7 @@ function Ledger() {
 /** Readied gear, centre of the bottom row. Deliberately NOT the mockup's
  *  eight numbered hotbar slots — this game has no hotbar bindings, and
  *  drawing eight digits that do nothing would be a lie. These are the
- *  slots that DO reflect state: the weapon Q swaps between, with its live
+ *  slots that DO reflect state: the weapon the swap key goes through, with its live
  *  ammo count, and the tools you are actually carrying. */
 function ReadiedRow() {
   const inventory = useGameStore((s) => s.inventory);
@@ -273,14 +274,15 @@ function ReadiedRow() {
     return () => clearInterval(t);
   }, []);
 
+  const swap = useControlNames()('{swapWeapon}');
   const has = (id: ItemId) => (inventory[id] ?? 0) > 0;
   const melee = (id: MeleeWeaponId) => !weapon.ranged && weapon.melee === id;
   const slots: { id: ItemId; icon: string; on: boolean; count?: number; key?: string }[] = [
     { id: 'sword', icon: 'k-sword', on: melee('sword') },
-    { id: 'halberd', icon: 'k-sword', on: melee('halberd'), key: 'Q' },
-    { id: 'spear', icon: 'k-sword', on: melee('spear'), key: 'Q' },
-    { id: 'crossbow', icon: 'k-crossbow', on: weapon.ranged && !weapon.bow, count: inventory.bolt ?? 0, key: 'Q' },
-    { id: 'longbow', icon: 'k-crossbow', on: weapon.ranged && weapon.bow, count: inventory.arrow ?? 0, key: 'Q' },
+    { id: 'halberd', icon: 'k-sword', on: melee('halberd'), key: swap },
+    { id: 'spear', icon: 'k-sword', on: melee('spear'), key: swap },
+    { id: 'crossbow', icon: 'k-crossbow', on: weapon.ranged && !weapon.bow, count: inventory.bolt ?? 0, key: swap },
+    { id: 'longbow', icon: 'k-crossbow', on: weapon.ranged && weapon.bow, count: inventory.arrow ?? 0, key: swap },
     { id: 'axe', icon: 'k-axe', on: false },
     { id: 'pickaxe', icon: 'k-pick', on: false },
     { id: 'fishing_rod', icon: 'k-fish', on: false },
@@ -323,6 +325,7 @@ export default function HUD({ saveProblem = null }: { saveProblem?: string | nul
   const activeDevice = useGameStore((s) => s.activeInputDevice);
   // lifted so the reticle can recolour from the same resolve the readout uses
   const [standing, setStanding] = useState<Standing | null>(null);
+  const named = useControlNames();
 
   if (photoMode) {
     // everything else hidden — free the frame for the screenshot the OS's
@@ -405,7 +408,7 @@ export default function HUD({ saveProblem = null }: { saveProblem?: string | nul
         {notifications.map((n) => (
           <div key={n.id} className={`kk-toast kk-glass ${n.gold ? 'gold' : ''}`}>
             <span className="mark"><KkIcon name={n.gold ? 'k-coin' : 'k-check'} size={15} /></span>
-            {n.text.replace(LEADING_EMOJI, '')}
+            {named(n.text.replace(LEADING_EMOJI, ''))}
           </div>
         ))}
       </div>

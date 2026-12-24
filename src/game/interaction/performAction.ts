@@ -136,7 +136,7 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
     dismountHorse(pos.current.x - fx * 1.2, pos.current.z - fz * 1.2, yaw.current);
     if (ridden && stable && canStable(ridden)) {
       st.stableHorse(ridden);
-      st.notify('The horse is stabled — assign it to a defender in the Roster (N).', true);
+      st.notify('The horse is stabled — assign it to a defender in the Roster ({roster}).', true);
     }
     audio.play('graze', 0.5);
   } else if (t.kind === 'quintain') {

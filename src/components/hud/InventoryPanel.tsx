@@ -14,11 +14,13 @@ import { CHESTPLATES, bestChestplateOwned } from '@/game/data/armor';
 import { activeMelee, bestMeleeTierOwned, combatState, isMeleeSlot, ownsMeleeSlot, weaponSlotOfItem, type WeaponSlot } from '@/game/combat';
 import { worldEnv } from '@/game/env';
 import { audio } from '@/lib/audio';
+import { aName } from '@/lib/words';
 import { BULK_GOODS, isBulkGood, storageCapacity } from '@/game/storage';
 import { gamepadButtonLabel } from '@/game/data/gamepadInput';
 import { codeLabel, movementLabel } from '@/game/data/keybinds';
 import type { ItemId } from '@/game/types';
 import Ico from '../ui/Ico';
+import { useControlNames } from '../ui/useControlNames';
 import { onKeyActivate } from '../ui/a11yClick';
 import PanelFrame from './PanelFrame';
 import { gameClock } from '@/game/clock';
@@ -28,6 +30,7 @@ import { gameClock } from '@/game/clock';
  *  the same field Viewmodel.tsx/PlayerAvatar.tsx already read, so it's live
  *  in the world immediately with no separate "apply" step. */
 function EquipmentSection() {
+  const named = useControlNames();
   const character = useGameStore((s) => s.character);
   const inventory = useGameStore((s) => s.inventory);
   // `melee` is activeMelee(), not the raw preference — a tile must not read as
@@ -137,7 +140,7 @@ function EquipmentSection() {
               role="button"
               tabIndex={0}
               onKeyDown={onKeyActivate(() => equip(w.kind, w.owned))}
-              title={w.owned ? `Equip ${w.name} (click or drag)` : `Craft a ${w.name} first`}
+              title={w.owned ? `Equip ${w.name} (click or drag)` : `Craft ${aName(w.name)} first`}
             >
               <div className="icon">{w.owned ? w.icon : '🔒'}</div>
               <div className="name">{w.name}</div>
@@ -194,7 +197,7 @@ function EquipmentSection() {
           </button>
         </div>
         <div style={{ fontSize: 12, color: 'var(--parchment-dark)', marginTop: 6 }}>
-          Drag the figure to look it over. Q also cycles your active weapon out in the field.
+          Drag the figure to look it over. {named('{swapWeapon}')} also cycles your active weapon out in the field.
           Worn armor reduces incoming damage passively — a shield block still stacks on top.
         </div>
       </div>
@@ -376,7 +379,7 @@ export default function InventoryPanel() {
         <div className="controls-ref">
           <b>{movementLabel(kb)}</b> move · <b>{codeLabel(kb.sprint)}</b> sprint · <b>{codeLabel(kb.jump)}</b> jump · <b>{codeLabel(kb.interact)}</b> interact<br />
           <b>{codeLabel(kb.inventory)}</b> satchel · <b>{codeLabel(kb.craft)}</b> craft · <b>{codeLabel(kb.quests)}</b> quests · <b>{codeLabel(kb.skills)}</b> abilities<br />
-          <b>{codeLabel(kb.camera)}</b> camera · <b>{codeLabel(kb.emotes)}</b> emotes · <b>M</b> map · <b>{codeLabel(kb.roster)}</b> roster · <b>{codeLabel(kb.lore)}</b> lore · <b>{codeLabel(kb.bestiary)}</b> collection<br />
+          <b>{codeLabel(kb.camera)}</b> camera · <b>{codeLabel(kb.emotes)}</b> emotes · <b>{codeLabel(kb.minimap)}</b> map · <b>{codeLabel(kb.roster)}</b> roster · <b>{codeLabel(kb.lore)}</b> lore · <b>{codeLabel(kb.bestiary)}</b> collection<br />
           <b>{codeLabel(kb.tactics)}</b> orders · <b>{codeLabel(kb.build)}</b> build view · <b>{codeLabel(kb.help)}</b> how to play · <b>Esc</b> menu
         </div>
       )}

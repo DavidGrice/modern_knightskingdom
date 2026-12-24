@@ -148,7 +148,7 @@ export default function MainMenu() {
     push('game');
   }, [recovered, account, loadFromSave, push]);
 
-  // Reported 2026-07-28: "Empty slot — start a new holdfast" sits directly
+  // Reported 2026-07-28: the button to start a new holdfast sits directly
   // beneath the real save card, styled almost the same way, and used to jump
   // straight to character creation on a single click — this file's own
   // footer text already says "Starting a new holdfast overwrites the one
@@ -229,7 +229,6 @@ export default function MainMenu() {
             <button className="kk-menu-item" onClick={() => push('help')}>
               <KkIcon name="k-book" size={17} />
               <span>How to Play</span>
-              <span className="kk-menu-key">H</span>
             </button>
             <button className="kk-menu-item" onClick={() => push('credits')}>
               <KkIcon name="k-quill" size={17} />
@@ -293,7 +292,7 @@ export default function MainMenu() {
             )}
             <button className="kk-save-empty" onClick={startNew}>
               <KkIcon name="k-plus" size={15} />
-              {slot || saveOnRecord ? 'Empty slot — start a new holdfast' : 'Empty slot — forge your first hero'}
+              {slot || saveOnRecord ? 'Start over with a new holdfast' : 'Empty slot — forge your first hero'}
             </button>
           </div>
           <div className="kk-menu-foot">

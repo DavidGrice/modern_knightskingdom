@@ -3,6 +3,7 @@
 import { LAND_TIERS, MAX_LAND_TIER } from '../../data/landTiers';
 import { poisForDestination } from '../../data/npcs';
 import { audio } from '@/lib/audio';
+import { aName } from '@/lib/words';
 import { worldEnv } from '../../env';
 import { DAWN, wakeAtDawn } from '../../dayRollover';
 import { playerState } from '../../playerState';
@@ -61,13 +62,13 @@ export const createWorldSlice: SliceCreator<WorldSlice> = (set, get) => {
       }
       const next = LAND_TIERS[st.landTier + 1];
       if ((st.inventory.gold ?? 0) < next.cost) {
-        st.notify(`The deed to a ${next.name} costs ${next.cost} gold.`);
+        st.notify(`The deed to ${aName(next.name)} costs ${next.cost} gold.`);
         return;
       }
       st.addItems({ gold: -next.cost });
       set({ landTier: st.landTier + 1, dirty: true });
       audio.play('treasure', 0.8);
-      st.notify(`Land bought — your holding is now a ${next.name}, ${next.walls} walls per N/S side.`, true);
+      st.notify(`Land bought — your holding is now ${aName(next.name)}, ${next.walls} walls per N/S side.`, true);
       // whatever was standing on the new ground is now yours to work
       st.seedNodes();
     },

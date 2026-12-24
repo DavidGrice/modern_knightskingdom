@@ -8,14 +8,14 @@ import { roadEntry } from '../../data/road';
 import { arriveByRoad, villagerMobs } from '../../villagerMobs';
 import { npcMobs } from '../../npcMobs';
 import { workSignals } from '../../workSignal';
-import { PERK_FX } from '../../data/effects';
-import { attrsOf, tradeLevelOf, tradeXpOf, tripSpeedMult, SIDE_GOODS } from '../../data/attributes';
+import { tripSeconds } from '../../data/trips';
+import { attrsOf, tradeLevelOf, tradeXpOf, SIDE_GOODS } from '../../data/attributes';
 import { bestStore } from '../../storage';
 import {
-  COMPANION_TRAIT_BY_ID, HAUL_TRAIT, SIDE_TRAIT, hasTrait, traitSlots, traitsOwnedInJob, tripTraitMult,
+  COMPANION_TRAIT_BY_ID, HAUL_TRAIT, SIDE_TRAIT, hasTrait, traitSlots, traitsOwnedInJob,
 } from '../../data/companionTraits';
 import {
-  CARRIER_ITEM, CARRIERS, DEFENDER_LOADOUTS, homeVillagers, isWorkingHours, JOB_BY_ID, JOB_NODE_KIND, LOADOUT_WEAPON,
+  CARRIER_ITEM, CARRIERS, DEFENDER_LOADOUTS, homeVillagers, isWorkingHours, JOB_BY_ID, JOB_NODE_KIND, LOADOUT_WEAPON, tradesFor,
   loadoutNeeds, MAX_VILLAGERS, settlementAnchor, VILLAGER_NAMES, villagerHomeSpot, villagerRequirement,
 } from '../../data/villagers';
 import { ITEMS } from '../../data/items';
@@ -25,6 +25,7 @@ import { BUILDABLE_BY_ID } from '../../data/buildables';
 import { siteRuinIn } from '../../sites/sites';
 import { levelFromXp } from '../../data/ranks';
 import { audio } from '@/lib/audio';
+import { aName } from '@/lib/words';
 import { worldEnv } from '../../env';
 import { stableHorse, stabledHorses } from '../../riding';
 import { seq } from '../storeCounters';
@@ -419,11 +420,16 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
 
     assignJob: (villagerId, job) => {
       const st = get();
-      const villagers = st.villagers.map((v) => (v.id === villagerId ? { ...v, job } : v));
+      const who = st.villagers.find((v) => v.id === villagerId);
+      if (!who || !tradesFor(who).includes(job)) return;
+      const sworn = { ...who, job };
       const jobDef = JOB_BY_ID[job];
-      const villagerProgress = { ...st.villagerProgress, [villagerId]: jobDef.tripSeconds };
-      set({ villagers, villagerProgress, dirty: true });
-      const name = st.villagers.find((v) => v.id === villagerId)?.name ?? 'Villager';
+      set({
+        villagers: st.villagers.map((v) => (v === who ? sworn : v)),
+        villagerProgress: { ...st.villagerProgress, [villagerId]: tripSeconds(sworn, st.perks) },
+        dirty: true,
+      });
+      const name = who.name;
       st.notify(job === 'idle' ? `${name} is now unassigned.` : `${name} is now your ${jobDef.label.toLowerCase()}.`);
     },
 
@@ -547,7 +553,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       set({ villagers, armory, dirty: true });
       audio.play('brick_connect', 0.6);
       const def = CARRIERS.find((c) => c.id === tier);
-      st.notify(`${v.name} takes up a ${def?.label ?? tier} — ${def?.blurb ?? 'they carry more'}.`);
+      st.notify(`${v.name} takes up ${aName(def?.label ?? tier)} — ${def?.blurb ?? 'they carry more'}.`);
     },
 
     unequipVillagerCarrier: (villagerId) => {
@@ -729,12 +735,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
           // then picks the same villager back up seamlessly, unaffected.
           if (workSignals[v.id]?.active) continue;
           const jobDef = JOB_BY_ID[v.job];
-          // Phase 24A: Diligence + trade mastery shorten the trip; Swift-family
-          // companion traits shave another 12%. Hermit trade-off perk: +25% on
-          // top — its own upside is the player's own gathering, doubled, in
-          // harvestNode() (gatheringSlice.ts).
-          const trip = jobDef.tripSeconds * tripSpeedMult(v) * tripTraitMult(v)
-            * (st.perks.includes('hermit') ? PERK_FX.hermit.villagerTripTimes : 1);
+          const trip = tripSeconds(v, st.perks);
           // L66 · the trip only runs down while they are actually somewhere
           // that counts: at their worksite, or back at the stores hauling. A
           // villager stuck on the far side of the map used to fill their sack

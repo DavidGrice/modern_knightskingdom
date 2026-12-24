@@ -11,6 +11,7 @@ import { BUILDABLE_BY_ID, costBill, labAssetId } from '@/game/data/buildables';
 import { labIsExplosive } from '@/game/data/labCapabilities';
 import type { ItemId } from '@/game/types';
 import { isBuilt } from '@/game/types';
+import PanelGone from './PanelGone';
 import PopupFrame from './PopupFrame';
 
 /** the charges the lab marks as explosive, in the order they read as a
@@ -30,7 +31,7 @@ export default function BuildingMenuPanel() {
   const mountCharge = useGameStore((s) => s.mountCharge);
 
   const b = id ? buildings.find((x) => x.id === id) : null;
-  if (!b) return null;
+  if (!b) return <PanelGone />;
   const def = BUILDABLE_BY_ID[b.type];
   const isWall = def?.category === 'walls';
   // J51 · the keep's synthetic PlacedBuilding exists purely for interact

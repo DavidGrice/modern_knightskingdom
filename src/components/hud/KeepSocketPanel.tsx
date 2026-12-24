@@ -13,6 +13,8 @@ import { KEEP_PART_BY_ID, partsFor } from '@/game/data/keep';
 import { siteById, siteSocket } from '@/game/sites/sites';
 import { costBill } from '@/game/data/buildables';
 import type { ItemId } from '@/game/types';
+import { aName } from '@/lib/words';
+import PanelGone from './PanelGone';
 import PopupFrame from './PopupFrame';
 
 export default function KeepSocketPanel() {
@@ -24,7 +26,7 @@ export default function KeepSocketPanel() {
   const site = useMemo(() => (at ? siteById({ keep, sites }, at.site) : null), [at, keep, sites]);
   const socket = site && at ? siteSocket(site, at.socket) : null;
 
-  if (!site || !socket) return null;
+  if (!site || !socket) return <PanelGone />;
   const standing = site.parts[socket.id];
   const built = site.built[socket.id] ?? 0;
 
@@ -57,7 +59,7 @@ export default function KeepSocketPanel() {
                   className={`keep-option${afford ? '' : ' short'}`}
                   disabled={!afford}
                   onClick={() => raise(site.id, socket.id, part.id)}
-                  title={afford ? `Raise a ${part.name}` : 'You are short of pieces'}
+                  title={afford ? `Raise ${aName(part.name)}` : 'You are short of pieces'}
                 >
                   <img className="keep-option-thumb" src={part.thumb} alt="" />
                   <div className="keep-option-body">

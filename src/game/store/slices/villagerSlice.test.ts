@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { useGameStore } from '../gameStore';
 import { defenderStrike } from '../../defenders';
 import { SETTLEMENTS } from '../../data/settlements';
-import { homeVillagers, villagerRequirement } from '../../data/villagers';
+import { JOBS, homeVillagers, tradesFor, villagerRequirement } from '../../data/villagers';
 import type { CharacterConfig, PlacedBuilding, Villager } from '../../types';
 
 const HERO: CharacterConfig = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
@@ -200,5 +200,30 @@ describe("a defender's weapon tier", () => {
     expect(ada()).toMatchObject({ loadout: 'sword_shield', loadoutTier: 'crested' });
     game().unequipDefenderLoadout('d1');
     expect(game().armory).toMatchObject({ sword: 1, shield: 1, sword_crested: 1 });
+  });
+});
+
+describe('putting a villager to a trade', () => {
+  const FOLK: Villager[] = [{ id: 'h', name: 'Ada', job: 'idle' }, { id: 's', name: 'Bram', job: 'idle', world: 'kings_approach' }];
+  const jobOf = (id: string) => game().villagers.find((v) => v.id === id)!.job;
+
+  it('the homestead\'s folk take any; a settlement\'s take all but the watch, which is kept at home', () => {
+    expect(tradesFor(FOLK[0])).toEqual(JOBS.map((j) => j.id));
+    expect(tradesFor(FOLK[1])).toEqual(JOBS.map((j) => j.id).filter((j) => j !== 'defender'));
+    useGameStore.setState({ villagers: FOLK });
+    game().assignJob('h', 'defender');
+    game().assignJob('s', 'defender');
+    expect([jobOf('h'), jobOf('s')]).toEqual(['defender', 'idle']);
+    game().assignJob('s', 'miner');
+    expect(jobOf('s')).toBe('miner');
+  });
+
+  it('starts him on a whole trip; nobody and no trade change nothing', () => {
+    useGameStore.setState({ villagers: FOLK, villagerProgress: {}, dirty: false });
+    game().assignJob('nobody', 'miner');
+    game().assignJob('h', 'juggler' as unknown as Villager['job']);
+    expect([game().villagers, game().dirty]).toEqual([FOLK, false]);
+    game().assignJob('h', 'miner');
+    expect(game().villagerProgress.h).toBeGreaterThan(0);
   });
 });

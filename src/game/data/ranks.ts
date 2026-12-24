@@ -26,6 +26,17 @@ export function levelFromXp(xp: number): number {
   return Math.floor(Math.sqrt(xp / 50));
 }
 
+/** the skill nearest its next level, how far along to it (0 to 1), and the XP still wanting: whichever level the hero
+ *  gains next, this is it, near enough */
+export function nextLevelUp(xp: Record<SkillId, number>): { skill: SkillDef; level: number; along: number; left: number } {
+  const all = SKILLS.map((skill) => {
+    const level = levelFromXp(xp[skill.id]);
+    const from = xpForLevel(level), to = xpForLevel(level + 1);
+    return { skill, level: level + 1, along: (xp[skill.id] - from) / (to - from), left: Math.ceil(to - xp[skill.id]) };
+  });
+  return all.reduce((best, s) => (s.along > best.along ? s : best));
+}
+
 export interface RankDef {
   name: string;
   minTotalLevel: number;

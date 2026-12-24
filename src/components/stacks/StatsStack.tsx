@@ -1,10 +1,12 @@
 'use client';
+import { Fragment } from 'react';
 import { useAppStore } from '@/game/store/appStore';
 import { useGameStore } from '@/game/store/gameStore';
 import { CHALLENGES, challengeProgress } from '@/game/data/challenges';
 import { KIND_LABEL } from '@/game/combat';
 import Ico from '../ui/Ico';
 import { ScreenHead, ScreenActions } from './ScreenShell';
+import { useStackEscape } from './useStackEscape';
 
 function formatPlaytime(sec: number): string {
   const h = Math.floor(sec / 3600);
@@ -30,45 +32,25 @@ function StatRow({ icon, label, value }: { icon: string; label: string; value: s
   );
 }
 
-// A small hand-rolled horizontal bar chart (viewBox-scaled SVG rects) — the
-// project has no charting dependency and doesn't need one for this; the
-// existing minimap is the one precedent for a hand-rolled visual (canvas
-// there, SVG here since these bars need crisp text labels, not per-frame redraw).
+/** a small bar chart: a row a thing, with its mark and name, a bar as long as its share of the greatest, and the number */
 function BarChart({ bars }: { bars: { label: string; icon: string; value: number }[] }) {
   const max = Math.max(1, ...bars.map((b) => b.value));
-  const rowH = 26;
-  const width = 400;
-  const barMaxW = 200;
   return (
-    <svg width="100%" viewBox={`0 0 ${width} ${bars.length * rowH}`} style={{ marginTop: 4 }}>
-      {bars.map((b, i) => {
-        const w = (b.value / max) * barMaxW;
-        const y = i * rowH;
-        return (
-          <g key={b.label}>
-            <text x={0} y={y + rowH / 2 + 4} fontSize={12} fill="var(--kk-n-300)">
-              <Ico e={b.icon} /> {b.label}
-            </text>
-            <rect x={128} y={y + 4} width={barMaxW} height={rowH - 10} fill="rgba(255,255,255,0.08)" rx={3} />
-            <rect x={128} y={y + 4} width={Math.max(2, w)} height={rowH - 10} fill="url(#bar-grad)" rx={3} />
-            <text x={128 + barMaxW + 8} y={y + rowH / 2 + 4} fontSize={12} fill="var(--kk-a-400)">
-              {b.value}
-            </text>
-          </g>
-        );
-      })}
-      <defs>
-        <linearGradient id="bar-grad" x1="0" x2="1">
-          <stop offset="0%" stopColor="#7c9f3f" />
-          <stop offset="100%" stopColor="#b7d94e" />
-        </linearGradient>
-      </defs>
-    </svg>
+    <div className="kk-chart">
+      {bars.map((b) => (
+        <Fragment key={b.label}>
+          <span className="name"><Ico e={b.icon} size={14} /> {b.label}</span>
+          <div className="kk-bar stamina"><i style={{ width: `calc(${(b.value / max) * 100}% - 2px)` }} /></div>
+          <span className="value">{b.value}</span>
+        </Fragment>
+      ))}
+    </div>
   );
 }
 
 export default function StatsStack() {
   const pop = useAppStore((s) => s.pop);
+  useStackEscape(pop);
   const uiTheme = useAppStore((s) => s.settings.uiTheme);
   const stats = useGameStore((s) => s.stats);
   const character = useGameStore((s) => s.character);
@@ -97,9 +79,7 @@ export default function StatsStack() {
       <div className="kk-screen-pad">
         <ScreenHead title="CHRONICLE OF DEEDS" hint={`${character?.name ?? 'Your'}'s lifetime record`} />
 
-        {/* 440 rather than kk-opt-body's own 640: the bar charts are width-100% SVGs
-            drawn on a 400-unit viewBox, so a wider column would blow their 12px labels
-            up past the rows' text size and leave each row's value far from its bar */}
+        {/* 440 rather than kk-opt-body's own 640, so that each row's value stays near its bar */}
         <div className="kk-opt-body" style={{ maxWidth: 440 }}>
           <div className="kk-opt-rows" style={{ gap: 22 }}>
             <div>

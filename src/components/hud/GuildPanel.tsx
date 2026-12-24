@@ -7,6 +7,7 @@ import { ITEMS } from '@/game/data/items';
 import { CHALLENGES, challengeProgress } from '@/game/data/challenges';
 import { GUILD_BY_ID, GUILD_BY_WORLD, guildEligible, guildMaxRank, guildRankIndex, SWITCH_TITHE } from '@/game/data/guilds';
 import Ico from '../ui/Ico';
+import PanelGone from './PanelGone';
 import PopupFrame from './PopupFrame';
 import SideQuestBoard from './shared/SideQuestBoard';
 
@@ -51,7 +52,7 @@ export default function GuildPanel() {
     return () => clearInterval(id);
   }, []);
   const g = destination ? GUILD_BY_WORLD[destination] : null;
-  if (!g) return null;
+  if (!g) return <PanelGone />;
   const eligible = guildEligible(g, stats);
   const track = CHALLENGES.find((c) => c.id === g.challengeId)!;
   const { value } = challengeProgress(track, stats);

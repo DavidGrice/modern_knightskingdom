@@ -2,7 +2,7 @@
 import { Suspense, useRef } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
-import { PositionalAudio } from '@react-three/drei';
+import Crackle from './Crackle';
 import { quintainSpins } from '@/game/quintain';
 import { cartLivePos } from '@/game/carts';
 import { GROW_TIME } from '@/game/store/gameStore';
@@ -53,9 +53,7 @@ export function Campfire({ lit = true }: { lit?: boolean }) {
           <Suspense fallback={null}>
             <LabFlame height={0.7} position={[0, 0.24, 0]} intensity={9} distance={9} />
           </Suspense>
-          <Suspense fallback={null}>
-            <PositionalAudio url="/assets/sounds/flame.wav" distance={3} loop autoplay />
-          </Suspense>
+          <Crackle near={3} />
         </>
       )}
     </group>
@@ -82,9 +80,7 @@ function Forge() {
       <Suspense fallback={null}>
         <LabFlame height={0.45} position={[0.5, 0.95, 0.85]} intensity={7} distance={7} />
       </Suspense>
-      <Suspense fallback={null}>
-        <PositionalAudio url="/assets/sounds/flame.wav" distance={4} loop autoplay />
-      </Suspense>
+      <Crackle near={4} />
       {/* anvil */}
       <mesh position={[1.6, 0.35, -0.3]} castShadow>
         <boxGeometry args={[0.7, 0.3, 0.35]} />

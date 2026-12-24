@@ -2,32 +2,12 @@
 // 1a–1d · compass strip, top-right. 250×32 with cardinal ticks that scroll
 // under a fixed bearing line at 50%, plus coloured pips for real bearings:
 // renown for home, taint for the nearest hostile. Per HANDOFF §5.1.
-//
-// This game's yaw convention is yaw = 0 faces −Z, so a world bearing is
-// atan2(-dx, -dz) and the on-strip offset is the shortest signed delta
-// between that and the player's own yaw.
 import { useEffect, useState } from 'react';
 import { playerState } from '@/game/playerState';
 import { useEnemyStore } from '@/game/combat';
 import { SPAWN } from '@/game/data/world';
-import { wrapAngle } from '@/lib/math';
-
-/** How many radians of heading the strip shows end to end. 270° puts the
- *  two flanking cardinals at ~17%/83% instead of hard against the clipped
- *  edges, which is how the mockup reads (W · N · E across the strip). */
-const SPAN = Math.PI * 1.5;
-
-/** 0..1 across the strip, or null when the mark is behind you */
-function place(yaw: number, dx: number, dz: number): number | null {
-  const bearing = Math.atan2(-dx, -dz);
-  const rel = wrapAngle(bearing - yaw);
-  if (Math.abs(rel) > SPAN / 2) return null;
-  return 0.5 + rel / SPAN;
-}
-
-const CARDINALS: [string, number][] = [
-  ['N', 0], ['E', -Math.PI / 2], ['S', Math.PI], ['W', Math.PI / 2],
-];
+import { useGameStore } from '@/game/store/gameStore';
+import { bearingOf, CARDINALS, stripAt } from './compassStrip';
 
 export default function Compass() {
   const [state, setState] = useState({
@@ -51,11 +31,12 @@ export default function Compass() {
       }
       const homeDx = SPAWN[0] - x;
       const homeDz = SPAWN[2] - z;
+      const st = useGameStore.getState();
       setState({
         yaw,
-        threat: best ? place(yaw, best.dx, best.dz) : null,
-        // no point pointing home while you are standing in it
-        home: Math.hypot(homeDx, homeDz) > 18 ? place(yaw, homeDx, homeDz) : null,
+        threat: best ? stripAt(yaw, bearingOf(best.dx, best.dz)) : null,
+        // not while you stand in it, nor where no walk leads there: another land, a hut's or the keep's inside
+        home: !st.destination && !st.interior && Math.hypot(homeDx, homeDz) > 18 ? stripAt(yaw, bearingOf(homeDx, homeDz)) : null,
       });
     }, 120);
     return () => clearInterval(t);
@@ -65,13 +46,12 @@ export default function Compass() {
     <div className="kk-compass kk-glass">
       <div className="kk-compass-ticks">
         {CARDINALS.map(([label, bearing]) => {
-          const rel = wrapAngle(bearing - state.yaw);
-          if (Math.abs(rel) > SPAN / 2) return null;
-          return (
+          const at = stripAt(state.yaw, bearing);
+          return at !== null && (
             <span
               key={label}
               className={label === 'N' ? 'n' : undefined}
-              style={{ left: `${(0.5 + rel / SPAN) * 100}%` }}
+              style={{ left: `${at * 100}%` }}
             >
               {label}
             </span>

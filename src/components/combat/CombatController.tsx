@@ -27,7 +27,7 @@ import { ridingState } from '@/game/riding';
 import { touchState } from '@/game/touchInput';
 import { useAppStore } from '@/game/store/appStore';
 import { noteInputDevice } from '@/game/inputMode';
-import { isRebindListening } from '@/game/data/keybinds';
+import { inPlay, pressed } from '@/game/hotkeys';
 import { pointerLockActive } from '@/game/pointerLock';
 import { gameClock } from '@/game/clock';
 import { useWorldFrame } from '../world/useWorldFrame';
@@ -81,14 +81,21 @@ function startAttack(st: GameState) {
   }
 }
 
-/** LMB-up / touch-attack-up. */
+/** LMB-up / touch-attack-up. A drawn bow looses its arrow — or, let go of over a panel or the pause menu, is lowered. */
 function releaseAttack() {
   combatState.lmbDown = false;
   if (combatState.drawStart > 0) {
     const power = Math.min(1, (gameClock.now() - combatState.drawStart) / (FULL_DRAW_TIME * 1000));
     combatState.drawStart = 0;
-    if (rangedCd <= 0 && fireArrow(power)) rangedCd = RANGED_CD.longbow;
+    if (rangedCd <= 0 && inPlay(useGameStore.getState()) && fireArrow(power)) rangedCd = RANGED_CD.longbow;
   }
+}
+
+/** the window was left with a button down, and will not hear it come up: the blow, the draw and the shield are let go */
+function letGo() {
+  combatState.lmbDown = false;
+  combatState.drawStart = 0;
+  endBlock();
 }
 
 /** RMB-down / touch-block-down. */
@@ -135,27 +142,24 @@ export default function CombatController() {
     };
     el.addEventListener('mousedown', onMouseDown);
     window.addEventListener('mouseup', onMouseUp);
+    window.addEventListener('blur', letGo);
     return () => {
       el.removeEventListener('mousedown', onMouseDown);
       window.removeEventListener('mouseup', onMouseUp);
+      window.removeEventListener('blur', letGo);
     };
   }, [gl]);
 
   // Wave 40 (A6) · dodge-roll keyboard input. A discrete press (not a hold),
   // so this is a real keydown listener rather than another *Prev held-state
-  // edge-detect — mirrors GameScreen.tsx's own action-lookup pattern
-  // (isRebindListening's Options-screen guard, e.repeat to ignore OS key
-  // repeat while held). Mounted/crewing has no roll — checked here rather
+  // edge-detect (game/hotkeys.ts's `pressed`). Mounted/crewing has no roll — checked here rather
   // than only in the consumer (walk, game/playerPhysics/locomotion.ts), so the flag never even queues
   // for those states — and that consumer checks again anyway
   // as the authoritative gate.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.repeat || isRebindListening()) return;
-      const st = useGameStore.getState();
-      if (st.paused || st.buildMode || st.panel !== 'none') return;
+      if (!pressed(e, 'dodge') || !inPlay(useGameStore.getState())) return;
       if (ridingState.active || crewState.engineId) return;
-      if (e.code !== useAppStore.getState().settings.keybinds.dodge) return;
       combatState.dodgeQueued = true;
     };
     window.addEventListener('keydown', onKeyDown);

@@ -1,6 +1,6 @@
 'use client';
 // Canvas minimap (top-right): player arrow, resources, buildings, pond, NPC
-// and the build region. M toggles between compact and large.
+// and the build region. A key (M, unless rebound) toggles between compact and large.
 // Phase 23: instance-aware — every destination is its OWN map, centered on
 // its own origin at its own scale, with its own landmarks. The homestead
 // frame (pond/build region/nodes/merchant) never bleeds onto another realm.
@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useGameStore } from '@/game/store/gameStore';
 import { useAppStore } from '@/game/store/appStore';
+import { pressed } from '@/game/hotkeys';
 import { BUILD_REGION } from '@/game/data/buildables';
 import { TERRAIN_REGIONS, REGION_PEAK, regionSurfaceY } from '@/game/data/terrainRegions';
 import { BATTLE_DOME, CEDRIC_CAMP, CEDRIC_WORLD, KEEP_INTERIOR, POND, STORM_WORLD, WORLD_HALF } from '@/game/data/world';
@@ -28,7 +29,7 @@ export default function Minimap() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // Requested 2026-07-31: a real Options setting for which size the map
   // STARTS at each session — a plain imperative read (not a subscribed hook
-  // value), since this only ever seeds the initial state; the M-key toggle
+  // value), since this only ever seeds the initial state; the key's toggle
   // below stays a live, session-only quick-toggle, unchanged.
   const [large, setLarge] = useState(() => useAppStore.getState().settings.minimapDefaultSize === 'large');
   const colorblind = useAppStore((s) => s.settings.colorblindMode);
@@ -37,10 +38,8 @@ export default function Minimap() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.code === 'KeyM') {
-        const st = useGameStore.getState();
-        if (!st.paused && !st.buildMode) setLarge((v) => !v);
-      }
+      const st = useGameStore.getState();
+      if (pressed(e, 'minimap') && !st.paused && !st.buildMode) setLarge((v) => !v);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

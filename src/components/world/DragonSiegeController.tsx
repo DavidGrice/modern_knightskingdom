@@ -26,6 +26,7 @@ import type { DragonSiegeConfig } from '@/game/dragonSiegeConfig';
 import { breathe, FLARE_SECONDS, MAX_BURNING, newDragonfire } from '@/game/dragonfire';
 import { loadDragonRig, type DragonRig } from './DragonOmen';
 import { pick } from '@/lib/rng';
+import { aName } from '@/lib/words';
 import { exposeDebug } from '@/lib/debugHooks';
 import { useWorldFrame } from './useWorldFrame';
 
@@ -189,7 +190,7 @@ export default function DragonSiegeController({ config: cfg }: { config: DragonS
     const drop = routed ? rollBossLegendaryDrop(cfg.boss) : null;
     if (drop) st.addItems({ [drop]: 1 }, 'grant');
     st.notify(routed ? cfg.lines.routed : cfg.lines.sated, true);
-    if (drop) st.notify(`✨ Among the scorched hoard: a ${ITEMS[drop].name}!`, true);
+    if (drop) st.notify(`✨ Among the scorched hoard: ${aName(ITEMS[drop].name)}!`, true);
     audio.play('horn', 0.8);
   };
   endRef.current = end;

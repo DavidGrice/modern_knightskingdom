@@ -16,7 +16,7 @@ import { BUILD_REGION } from '@/game/data/buildables';
 import { isWorkingHours, JOB_BY_ID, JOB_NODE_KIND, settlementAnchor, villagerHomeSpot } from '@/game/data/villagers';
 import { POND } from '@/game/data/world';
 import { roadSpeedMult } from '@/game/data/road';
-import { tripSpeedMult } from '@/game/data/attributes';
+import { tripDone } from '@/game/data/trips';
 import { registerVillagerMob } from '@/game/villagerMobs';
 import { navSteer } from '@/game/navgrid';
 import { waterAt } from '@/game/waterworks';
@@ -240,9 +240,7 @@ function VillagerFigure({ villager }: { villager: Villager }) {
     if (workedKind || villager.job === 'farmer' || villager.job === 'merchant') {
       const st = useGameStore.getState();
       const jobDef = JOB_BY_ID[villager.job];
-      const trip = jobDef.tripSeconds * tripSpeedMult(villager);
-      const leftS = st.villagerProgress[villager.id] ?? trip;
-      const frac = 1 - leftS / Math.max(1, trip);
+      const frac = tripDone(villager, st.perks, st.villagerProgress[villager.id]);
       // Wave 26 bugfix: the per-world equivalent of `isHomeBuilding` — a
       // building only counts as this villager's own if it stands in the
       // SAME world they do (null/null for a home villager, byte-identical

@@ -128,7 +128,7 @@ export function sharedActions(set: StoreSet, get: StoreGet) {
     if (rAfter.name === rBefore.name) return;
     const offerPerk = () => {
       if (get().perks.length < perkSlotsEarned(get().xp, get().completedQuests, get().cedricCaptures)) {
-        get().notify('A new strength awaits — check your Abilities (K).', true);
+        get().notify('A new strength awaits — check your Abilities ({skills}).', true);
       }
     };
     if (rAfter.name === 'Knight' || rAfter.name === 'Paladin' || rAfter.name === 'Marshal') {

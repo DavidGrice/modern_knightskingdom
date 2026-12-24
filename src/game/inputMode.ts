@@ -18,7 +18,7 @@
 // sheet via resolveInputDevice().
 import { useGameStore } from './store/gameStore';
 import { codeLabel } from './data/keybinds';
-import { gamepadButtonLabel } from './data/gamepadInput';
+import { gamepadButtonLabel, type GamepadAction } from './data/gamepadInput';
 
 export type InputDevice = 'keyboard' | 'touch' | 'gamepad';
 
@@ -48,13 +48,29 @@ export interface Bindings {
   gamepadButtons: Record<string, number>;
 }
 
-// the on-screen/physical control that actually drives "interact" for each
-// device. F-10a · keyboard and gamepad name the player's own binding (both
-// are rebindable — Options > Keybinds); touch's on-screen Interact circle is
-// literally labelled E (TouchControls.tsx), whatever the keyboard says.
-export function interactLabel(device: InputDevice, b: Bindings): string {
-  if (device === 'gamepad') return gamepadButtonLabel(b.gamepadButtons.interact);
-  return device === 'touch' ? 'E' : codeLabel(b.keybinds.interact);
+/** the pad's own buttons for the keyboard's actions that have one */
+const ON_PAD: Partial<Record<string, GamepadAction>> = {
+  interact: 'interact', jump: 'jump', sprint: 'sprint', dodge: 'dodge', swapWeapon: 'swapWeapon',
+  inventory: 'menuInventory', craft: 'menuCrafting', quests: 'menuQuests',
+};
+
+/** What the player presses for an action of keybinds.ts, on what they are playing with. F-10a · keyboard and gamepad
+ *  name the player's own binding (both are rebindable — Options > Keybinds); touch's on-screen Interact circle is
+ *  literally labelled E (TouchControls.tsx), whatever the keyboard says. What a pad or a touch screen has no control
+ *  for is named by its key. */
+export function controlLabel(action: string, device: InputDevice, b: Bindings): string {
+  if (device === 'touch' && action === 'interact') return 'E';
+  const button = device === 'gamepad' ? ON_PAD[action] : undefined;
+  return button ? gamepadButtonLabel(b.gamepadButtons[button]) : codeLabel(b.keybinds[action] ?? '');
+}
+
+export const interactLabel = (device: InputDevice, b: Bindings): string => controlLabel('interact', device, b);
+
+/** Words that name an action in braces — "assign one in the Roster ({roster})" — with what the player presses for it
+ *  in its place. Notices, objectives and lines are written so, and filled in where they are shown (useControlNames),
+ *  so that none of them names a key the player has moved. */
+export function nameControls(text: string, device: InputDevice, b: Bindings): string {
+  return text.replace(/\{(\w+)\}/g, (all, action: string) => (action in b.keybinds ? controlLabel(action, device, b) : all));
 }
 
 // the hold-to-gather/build prompt: on keyboard/mouse this is a held LMB

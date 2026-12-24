@@ -68,6 +68,12 @@ export function standBeforeKing(
   vel.current.set(0, 0, 0);
 }
 
+/** the player is not walking now, on foot or horseback (a panel or the build view is open, the photo camera flies, an
+ *  engine is crewed): his horse's hoofbeats stop with him */
+export function standStill(): void {
+  audio.setLoop('canter', 0);
+}
+
 /** Wave 69 (G-02) · Photo Mode put back: its flight moves the player's own position, with no collision, and leaving
  *  him where the camera stopped walked him through any wall — over a keep's, into a shut building, out of a raid
  *  (ROADMAP.md, "Photo Mode's free-fly leaves the player where the camera stopped"). On its first frame, where he stands

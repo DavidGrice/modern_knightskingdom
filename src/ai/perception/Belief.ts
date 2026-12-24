@@ -66,7 +66,7 @@ export function isNeighborBeliefId(id: string): boolean {
 /** `neighbor:tam` -> `tam` — the inverse of `neighborBeliefId` above.
  *  `slice(9)` is `'neighbor:'.length`, not a magic number independent of it:
  *  if the prefix ever changes, this has to change with it, same as
- *  `enemyKindLabel`'s own `slice(6)` (`actions/takeCover.ts`) already does
+ *  `enemyNamed`'s own `slice(6)` (`actions/takeCover.ts`) already does
  *  for `'enemy:'`. */
 export function neighborIdOf(beliefId: string): string {
   return beliefId.slice(9);

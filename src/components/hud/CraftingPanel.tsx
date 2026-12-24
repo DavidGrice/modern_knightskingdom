@@ -4,6 +4,7 @@ import { useGameStore } from '@/game/store/gameStore';
 import { ITEMS } from '@/game/data/items';
 import { RECIPES, STATION_LABELS, STATION_TABS, UNLOCK_HINTS } from '@/game/data/recipes';
 import type { ItemId, Recipe } from '@/game/types';
+import { aName } from '@/lib/words';
 import Ico from '../ui/Ico';
 import PanelFrame from './PanelFrame';
 import RepairSection from './RepairSection';
@@ -100,7 +101,7 @@ export default function CraftingPanel() {
               <div className="r-station">
                 {lockedByQuest
                   ? `Locked — ${UNLOCK_HINTS[r.requiresUnlock!] ?? 'progress the quest line'}`
-                  : !stationOk ? `Stand near a ${STATION_LABELS[r.station]}` : ''}
+                  : !stationOk ? `Stand near ${aName(STATION_LABELS[r.station])}` : ''}
               </div>
             </div>
             <button disabled={!enabled} onClick={() => craft(r.id)}>

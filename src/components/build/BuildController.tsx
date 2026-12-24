@@ -27,6 +27,7 @@ import { WORLD_HALF } from '@/game/data/world';
 import type { ItemId } from '@/game/types';
 import { CAM_BACK, CAM_H, buildArea, useBuildCamera } from './useBuildCamera';
 import { useBuildHotkeys } from './useBuildHotkeys';
+import { useHeldKeys } from '../fps/input/useHeldKeys';
 import BuildGhost from './BuildGhost';
 import { useWorldFrame } from '../world/useWorldFrame';
 
@@ -66,7 +67,7 @@ export default function BuildController() {
   const mark = campaignMark(destination, campaign, buildings);
   const area = buildArea({ x: regionCX, z: regionCZ }, mark?.trigger === 'build' ? mark : null);
 
-  const keys = useRef<Record<string, boolean>>({});
+  const keys = useHeldKeys();
   const [ghost, setGhost] = useState<{ x: number; z: number } | null>(null);
   const [rot, setRot] = useState<0 | 1 | 2 | 3>(0);
   // freeform's true facing in radians (see PlacedBuilding.yaw) — kept in step
@@ -147,7 +148,7 @@ export default function BuildController() {
   // the camera rig and the keyboard (CLN-27: useBuildCamera.ts, useBuildHotkeys.ts) — the camera first, so that its
   // frame loop still runs before hold-to-place below, as the two halves of one loop did
   const { camRef, center, zoom, setAzQuarter } = useBuildCamera({ gl, area, destination, keys });
-  useBuildHotkeys({ keys, rotRef, freeYawRef, setRot, setFreeYaw, setFreeScale, setAzQuarter, undoLast });
+  useBuildHotkeys({ rotRef, freeYawRef, setRot, setFreeYaw, setFreeScale, setAzQuarter, undoLast });
 
   // adopt the rotation of a picked-up piece — including a freeform one's true
   // facing, so a piece you angled by hand comes back at exactly that angle the

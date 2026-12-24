@@ -1,7 +1,7 @@
 // CLN-27 · the build view's camera rig, out of BuildController.tsx: the raked orthographic camera, where it looks
 // (`center`), how close (`zoom`, the wheel), which quarter it faces (`azQuarter`, eased into `azRef`), the middle-mouse
-// drag-pan and the WASD pan, and the per-frame placing of the camera itself. `keys` is the held-keys map the build
-// view's keyboard (useBuildHotkeys.ts) writes; `setAzQuarter` is how Q/E turn the view.
+// drag-pan and the WASD pan, and the per-frame placing of the camera itself. `keys` is the keys held now
+// (useHeldKeys.ts); `setAzQuarter` is how Q/E turn the view.
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import * as THREE from 'three';
 import { WORLD_HALF } from '@/game/data/world';

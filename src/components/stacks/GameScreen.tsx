@@ -2,13 +2,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { useAppStore } from '@/game/store/appStore';
-import { closeWheel, commandWheel, openWheel } from '@/game/commandWheel';
-import { DEFENDER_ORDER_COUNT, giveDefenderOrder } from '@/game/data/defenderOrders';
+import { closeWheel } from '@/game/commandWheel';
 import { useGameStore } from '@/game/store/gameStore';
 import { persistSave } from '@/lib/save';
 import { audio } from '@/lib/audio';
-import { cycleWeapon } from '@/game/combat';
-import { isRebindListening } from '@/game/data/keybinds';
+import { pressKey, releaseKey } from '@/game/hotkeys';
 import { statsAccum } from '@/game/statsAccum';
 import { preloadCommonAssets } from '@/game/preload';
 import { GRAPHICS_PROFILES } from '@/game/graphicsProfiles';
@@ -120,7 +118,6 @@ function FrameCrashTest() {
 export default function GameScreen() {
   const guest = useAppStore((s) => s.guest);
   const resetTo = useAppStore((s) => s.resetTo);
-  const push = useAppStore((s) => s.push);
   const setHasSave = useAppStore((s) => s.setHasSave);
   const shadows = useAppStore((s) => s.settings.shadows);
   const fov = useAppStore((s) => s.settings.fov);
@@ -134,105 +131,36 @@ export default function GameScreen() {
   const [saveProblem, setSaveProblem] = useState<string | null>(null);
   const [worldStopped, setWorldStopped] = useState(false);
 
-  // hotkeys — looked up by action through the current keybinds, not the raw
-  // key code, so rebinding in Options (see keybinds.ts) takes effect here
-  // without touching this switch
+  // the keyboard (game/hotkeys.ts). A window that is left never hears the order key come up: its wheel shuts, and no
+  // order is given
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const st = useGameStore.getState();
-      if (e.code === 'Escape') {
-        if (st.panel !== 'none') st.setPanel('none');
-        else if (st.buildMode) st.setBuildMode(false);
-        else st.setPaused(!st.paused);
-        return;
-      }
-      if (isRebindListening()) return; // Options screen is capturing this key itself
-      const kb = useAppStore.getState().settings.keybinds;
-      const action = Object.keys(kb).find((a) => kb[a] === e.code);
-      switch (action) {
-        case 'inventory':
-          if (!st.paused) st.setPanel(st.panel === 'inventory' ? 'none' : 'inventory');
-          break;
-        case 'craft':
-          if (!st.paused) st.setPanel(st.panel === 'crafting' ? 'none' : 'crafting');
-          break;
-        case 'quests':
-          if (!st.paused) st.setPanel(st.panel === 'quests' ? 'none' : 'quests');
-          break;
-        case 'skills':
-          if (!st.paused) st.setPanel(st.panel === 'skills' ? 'none' : 'skills');
-          break;
-        case 'build':
-          if (
-            !st.paused && st.panel === 'none' && !st.interior
-            && (!st.destination || !!st.claimedWorlds[st.destination])
-          ) st.setBuildMode(!st.buildMode);
-          break;
-        case 'camera':
-          if (!st.paused && !st.buildMode) st.setCameraMode(st.cameraMode === 'fps' ? 'third' : 'fps');
-          break;
-        case 'emotes':
-          if (!st.paused && !st.buildMode) st.setPanel(st.panel === 'emotes' ? 'none' : 'emotes');
-          break;
-        case 'roster':
-          if (!st.paused && !st.buildMode) st.setPanel(st.panel === 'villagers' ? 'none' : 'villagers');
-          break;
-        case 'lore':
-          if (!st.paused && !st.buildMode) st.setPanel(st.panel === 'chronicle' ? 'none' : 'chronicle');
-          break;
-        case 'bestiary':
-          if (!st.paused && !st.buildMode) st.setPanel(st.panel === 'bestiary' ? 'none' : 'bestiary');
-          break;
-        case 'scan':
-          // record whatever the crosshair is on — a no-op unless it is a foe
-          // you have not written up yet (see gameStore.scanTarget)
-          if (!st.paused && !st.buildMode && st.panel === 'none') st.scanTarget();
-          break;
-        case 'tactics':
-          // I41 · hold to open the order radial. It is NOT a panel: opening a
-          // panel releases pointer lock, and giving a routine order should
-          // not interrupt mouse-look at all. Held open here, steered by the
-          // mouse (components/fps/input/usePointerLock.ts), committed on release below.
-          if (!st.paused && !st.buildMode && st.panel === 'none' && !commandWheel.open) {
-            openWheel(DEFENDER_ORDER_COUNT);
-          }
-          break;
-        case 'photoMode':
-          if (!st.paused && !st.buildMode && st.panel === 'none') st.setPhotoMode(!st.photoMode);
-          break;
-        case 'help':
-          if (!st.paused && !st.buildMode && st.panel === 'none') push('help');
-          break;
-        case 'swapWeapon':
-          // Wave 15 · the cycling logic itself now lives in combat.ts
-          // (cycleWeapon()) so a gamepad's Y button can call the exact same
-          // function instead of a second hand-copied cycle drifting apart
-          // from this one (see CombatController.tsx's gamepad block).
-          if (st.paused || st.buildMode || st.panel !== 'none') break;
-          cycleWeapon();
-          break;
-      }
-    };
-    // releasing the order key commits whatever sector the pointer landed on
-    const onKeyUp = (e: KeyboardEvent) => {
-      if (!commandWheel.open) return;
-      const kb = useAppStore.getState().settings.keybinds;
-      if (e.code !== kb.tactics) return;
-      const pick = commandWheel.choice;
-      closeWheel();
-      if (pick >= 0) giveDefenderOrder(pick);
-    };
-    window.addEventListener('keydown', onKey);
-    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('keydown', pressKey);
+    window.addEventListener('keyup', releaseKey);
+    window.addEventListener('blur', closeWheel);
     return () => {
-      window.removeEventListener('keydown', onKey);
-      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('keydown', pressKey);
+      window.removeEventListener('keyup', releaseKey);
+      window.removeEventListener('blur', closeWheel);
+      closeWheel();
     };
   }, []);
 
+  // the world's sounds stand still when it does: paused, its tab out of sight, or another screen in its place (Options,
+  // the stats, the help: none has sounds of its own, and whoever was speaking goes on once the world is back)
+  useEffect(() => {
+    const hold = () => audio.hold(paused || document.hidden);
+    hold();
+    document.addEventListener('visibilitychange', hold);
+    return () => {
+      document.removeEventListener('visibilitychange', hold);
+      audio.hold(true);
+    };
+  }, [paused]);
+
   // ambience + autosave
   useEffect(() => {
-    audio.preload().then(() => audio.startAmbience());
+    let here = true;
+    audio.preload().then(() => { if (here) audio.startAmbience(); });
     preloadCommonAssets(profile.preloadEnemyDonors);
     const deedTimer = setInterval(() => {
       const st = useGameStore.getState();
@@ -262,6 +190,7 @@ export default function GameScreen() {
     // (game/sessionFlush.ts)
     startSessionFlush();
     return () => {
+      here = false;
       audio.stopAmbience();
       audio.stopAllLoops();
       clearInterval(deedTimer);
@@ -270,6 +199,7 @@ export default function GameScreen() {
   }, [setHasSave]);
 
   function quit() {
+    audio.stopVoice();
     useGameStore.getState().setPaused(false);
     resetTo('menu');
   }

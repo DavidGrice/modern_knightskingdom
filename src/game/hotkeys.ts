@@ -1,0 +1,104 @@
+// What the player's keys do. One row per action of data/keybinds.ts that a single press carries out; what is held
+// (walking, sprinting, the interact key, the arrow keys' look) is read where the player moves (components/fps/input/).
+// A new key is a row here and one in keybinds.ts.
+//
+// Every listener for a key asks `pressed` or `actionOf` whose key it was, so that a letter typed into a search box, a
+// key held down and a key being bound in Options are nobody's order, wherever they are listened for.
+import { cycleWeapon } from './combat';
+import { closeWheel, commandWheel, openWheel } from './commandWheel';
+import { DEFENDER_ORDER_COUNT, giveDefenderOrder } from './data/defenderOrders';
+import { isRebindListening } from './data/keybinds';
+import { useAppStore } from './store/appStore';
+import { useGameStore, type GameState, type PanelId } from './store/gameStore';
+
+type KeyPress = Pick<KeyboardEvent, 'code' | 'repeat' | 'target'>;
+
+/** the inputs that take no letters: a key pressed on one is still the game's */
+const LETTERLESS = new Set(['range', 'checkbox', 'radio', 'button', 'submit', 'color']);
+
+/** whether a key went into a text field, where it is a letter */
+export function isTyping(e: { target?: EventTarget | null }): boolean {
+  const el = e.target as Partial<HTMLInputElement> | null | undefined;
+  if (!el) return false;
+  if (el.tagName === 'INPUT') return !LETTERLESS.has(el.type ?? 'text');
+  return el.tagName === 'TEXTAREA' || el.isContentEditable === true;
+}
+
+/** whether a key's press is an order to the game at all: not typed into a field, not a held key's repeat, and not the
+ *  key that Options is waiting to bind */
+const isOrder = (e: KeyPress) => !e.repeat && !isTyping(e) && !isRebindListening();
+
+/** whether this press is of the key that `action` is on */
+export const pressed = (e: KeyPress, action: string): boolean =>
+  isOrder(e) && useAppStore.getState().settings.keybinds[action] === e.code;
+
+/** the action whose key was pressed, or null. Of two on one key, the first (what the rebind row warns of) */
+export function actionOf(e: KeyPress): string | null {
+  if (!isOrder(e)) return null;
+  const kb = useAppStore.getState().settings.keybinds;
+  return Object.keys(kb).find((a) => kb[a] === e.code) ?? null;
+}
+
+interface Hotkey {
+  when: (st: GameState) => boolean;
+  press: (st: GameState) => void;
+}
+
+const awake = (st: GameState) => !st.paused;
+const afoot = (st: GameState) => !st.paused && !st.buildMode;
+/** out in the world with nothing open */
+export const inPlay = (st: GameState) => afoot(st) && st.panel === 'none';
+
+/** opens a panel, or shuts it again */
+const panel = (id: PanelId, when = awake): Hotkey => ({ when, press: (st) => st.setPanel(st.panel === id ? 'none' : id) });
+
+export const HOTKEYS: Record<string, Hotkey> = {
+  inventory: panel('inventory'),
+  craft: panel('crafting'),
+  quests: panel('quests'),
+  skills: panel('skills'),
+  emotes: panel('emotes', afoot),
+  roster: panel('villagers', afoot),
+  lore: panel('chronicle', afoot),
+  bestiary: panel('bestiary', afoot),
+  build: {
+    when: (st) => !st.paused && st.panel === 'none' && !st.interior && (!st.destination || !!st.claimedWorlds[st.destination]),
+    press: (st) => st.setBuildMode(!st.buildMode),
+  },
+  camera: { when: afoot, press: (st) => st.setCameraMode(st.cameraMode === 'fps' ? 'third' : 'fps') },
+  // writes down whatever the crosshair is on: nothing, unless it is a foe not written up yet (scanTarget)
+  scan: { when: inPlay, press: (st) => st.scanTarget() },
+  // the order wheel is no panel: a panel lets go of the pointer, and a routine order should not interrupt the look
+  // about. Held open here, steered by the mouse (components/fps/input/usePointerLock.ts), given as the key comes up
+  tactics: { when: (st) => inPlay(st) && !commandWheel.open, press: () => openWheel(DEFENDER_ORDER_COUNT) },
+  photoMode: { when: inPlay, press: (st) => st.setPhotoMode(!st.photoMode) },
+  help: { when: inPlay, press: () => useAppStore.getState().push('help') },
+  swapWeapon: { when: inPlay, press: () => cycleWeapon() },
+};
+
+/** Escape: out of the panel, else out of the build view, else into the pause menu or out of it */
+function escape(st: GameState) {
+  closeWheel();
+  if (st.panel !== 'none') st.setPanel('none');
+  else if (st.buildMode) st.setBuildMode(false);
+  else st.setPaused(!st.paused);
+}
+
+/** a key goes down, anywhere in the game's window */
+export function pressKey(e: KeyPress) {
+  const st = useGameStore.getState();
+  if (e.code === 'Escape') {
+    if (!e.repeat) escape(st);
+    return;
+  }
+  const hotkey = HOTKEYS[actionOf(e) ?? ''];
+  if (hotkey?.when(st)) hotkey.press(st);
+}
+
+/** a key comes up: the order wheel's gives the order the pointer is on, if the game is still in play */
+export function releaseKey(e: Pick<KeyboardEvent, 'code'>) {
+  if (!commandWheel.open || e.code !== useAppStore.getState().settings.keybinds.tactics) return;
+  const pick = commandWheel.choice;
+  closeWheel();
+  if (pick >= 0 && inPlay(useGameStore.getState())) giveDefenderOrder(pick);
+}
