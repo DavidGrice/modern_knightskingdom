@@ -8,12 +8,12 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import RiggedFigure from './RiggedFigure';
 import type { RiggedMinifig } from '@/lib/minifigRig';
-import type { CharacterConfig } from '@/game/types';
+import type { FigureLook } from '@/game/types';
 
 function Spinner({
   config, height, clip, yawRef, interactedRef, held,
 }: {
-  config: CharacterConfig;
+  config: FigureLook;
   height: number;
   clip: string;
   yawRef: React.MutableRefObject<number>;
@@ -37,7 +37,7 @@ function Spinner({
 export default function RotatablePreview({
   config, height = 2.2, clip = 'anim_c_walk', className, cameraY = 0.4, cameraZ = 4.2, held,
 }: {
-  config: CharacterConfig;
+  config: FigureLook;
   height?: number;
   clip?: string;
   className?: string;

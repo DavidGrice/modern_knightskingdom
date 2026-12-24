@@ -20,16 +20,16 @@ import { useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useHead } from './useHead';
 import { useRig } from './useRig';
-import type { CharacterConfig } from '@/game/types';
+import type { FigureLook } from '@/game/types';
 
 const PORTRAIT_SIZE = 96;
 
-function keyFor(config: CharacterConfig): string {
+function keyFor(config: FigureLook): string {
   return [config.headDonor, config.bodyDonor, config.armColor, config.handColor, config.legColor, config.hipColor].join('|');
 }
 
 const cache = new Map<string, string>();
-const queue: { key: string; config: CharacterConfig }[] = [];
+const queue: { key: string; config: FigureLook }[] = [];
 const queued = new Set<string>();
 const listeners = new Set<() => void>();
 
@@ -37,7 +37,7 @@ function notify() {
   for (const l of listeners) l();
 }
 
-function requestPortrait(config: CharacterConfig) {
+function requestPortrait(config: FigureLook) {
   const key = keyFor(config);
   if (cache.has(key) || queued.has(key)) return;
   queued.add(key);
@@ -47,7 +47,7 @@ function requestPortrait(config: CharacterConfig) {
 
 /** The cached PNG for this look, or null while it's still queued/baking —
  *  callers fall back to something else (the old job icon) until it resolves. */
-export function usePortrait(config: CharacterConfig): string | null {
+export function usePortrait(config: FigureLook): string | null {
   const key = keyFor(config);
   const [, bump] = useState(0);
   useEffect(() => {
@@ -66,7 +66,7 @@ export function usePortrait(config: CharacterConfig): string | null {
  *  force-renders and snapshots. `preserveDrawingBuffer` on the Canvas below
  *  is what makes `toDataURL` reliable right after a render — without it the
  *  browser is free to have already discarded the drawing buffer. */
-function Capture({ job, onDone }: { job: { key: string; config: CharacterConfig }; onDone: () => void }) {
+function Capture({ job, onDone }: { job: { key: string; config: FigureLook }; onDone: () => void }) {
   const { gl, scene, camera } = useThree();
   const head = useHead(useRig(job.config));
   const framesReady = useRef(0);
@@ -97,7 +97,7 @@ function Capture({ job, onDone }: { job: { key: string; config: CharacterConfig 
  *  persists across mounts, so re-opening a panel reuses whatever was already
  *  baked and only queues genuinely new/changed looks). */
 export function PortraitFactory() {
-  const [job, setJob] = useState<{ key: string; config: CharacterConfig } | null>(null);
+  const [job, setJob] = useState<{ key: string; config: FigureLook } | null>(null);
   // `busyRef` (not `job` itself) is what guards against double-dequeuing.
   // `notify()` fires synchronously from every `usePortrait` mount effect —
   // when several villager rows request a portrait in the same commit, `pump`

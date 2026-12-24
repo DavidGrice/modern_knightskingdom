@@ -13,7 +13,7 @@ import { villagerHomeSpot } from '@/game/data/villagers';
 import { figureTurn } from '@/game/facing';
 import { getMountedRegion, groundYIn } from '@/game/ground';
 import { useGameStore } from '@/game/store/gameStore';
-import { inWorld, type CharacterConfig, type ItemId, type Villager } from '@/game/types';
+import { inWorld, type FigureLook, type ItemId, type Villager } from '@/game/types';
 import { registerVillagerCombat, VILLAGER_MAX_HP, villagerGearHpBonus } from '@/game/villagerCombat';
 import { registerVillagerMob } from '@/game/villagerMobs';
 import { newWalker, routine } from '@/game/villagerRoutine';
@@ -33,7 +33,7 @@ function VillagerFigure({ villager }: { villager: Villager }) {
   const [carrying, setCarrying] = useState<{ resource: ItemId; amount: number } | null>(null);
 
   // their own look, told by their id, with whatever the player has changed of it
-  const config: CharacterConfig = useMemo(() => villagerConfig(villager), [villager]);
+  const config: FigureLook = useMemo(() => villagerConfig(villager), [villager]);
 
   const claimedWorlds = useGameStore((s) => s.claimedWorlds);
   const home = useMemo(

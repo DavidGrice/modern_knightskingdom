@@ -16,7 +16,7 @@
 import { createElement, type ReactNode } from 'react';
 import { act, advance, createRoot, extend } from '@react-three/fiber';
 import * as THREE from 'three';
-import type { CharacterConfig } from '@/game/types';
+import type { FigureLook } from '@/game/types';
 
 extend(THREE as unknown as Parameters<typeof extend>[0]);
 
@@ -60,14 +60,14 @@ export async function mountScene(element: ReactNode): Promise<Mounted> {
 
 /** in place of character/RiggedFigure: an empty object by the figure's name, its front (+z) where the model's is */
 export const figures = {
-  default: ({ config }: { config: CharacterConfig }) => createElement('object3D', { name: config.name }),
+  default: ({ config }: { config: FigureLook }) => createElement('object3D', { name: config.name }),
   useIdleFidget: () => ({ clip: 'anim_r_restpose', loop: true, onClipEnd: () => undefined }),
 };
 
-/** in place of lib/rig/moulds: an empty mesh by the name of the thing, and of the colour that goes into its own */
+/** in place of lib/rig/moulds: an empty mesh by the name of the thing, and of the steel it is made of if that is not its own */
 export const moulds = {
-  loadMould: async ({ mould, dye }: { mould: string; dye?: THREE.Color }) => (
-    Object.assign(new THREE.Mesh(), { name: dye ? `${mould} #${dye.getHexString()}` : mould })
+  loadMould: async ({ mould, steel }: { mould: string; steel?: string }) => (
+    Object.assign(new THREE.Mesh(), { name: steel ? `${steel} ${mould}` : mould })
   ),
   preloadMoulds() {},
 };

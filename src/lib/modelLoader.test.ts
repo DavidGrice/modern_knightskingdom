@@ -3,12 +3,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { hasFile, loadGlb, modelLoader } from '@/testing/assets';
 import { isFlame } from './flames';
 import { meshesOf } from './meshesOf';
+import { colourGlb } from './modelColours';
 import { putGlbRight } from './modelPoses';
 import { loadObjMtl } from './obj/load';
 
 vi.mock('./modelPoses', async (original) => {
   const real = await original<typeof import('./modelPoses')>();
   return { ...real, putGlbRight: vi.fn(real.putGlbRight) };
+});
+vi.mock('./modelColours', async (original) => {
+  const real = await original<typeof import('./modelColours')>();
+  return { ...real, colourGlb: vi.fn(real.colourGlb) };
 });
 
 const CONVERTER = 'knightskingdom gltf_writer.py';
@@ -76,6 +81,11 @@ describe('ModelLoader', () => {
     expect([...stud.geometry.getAttribute('color').array]).toEqual([1, 0, 0, 1, 0, 0, 1, 0, 0]);
     expect([red, stud, flame, other].map((mesh) => isFlame(mesh.material))).toEqual([false, false, true, false]);
     for (const { material } of [red, other]) expect(material).toMatchObject({ name: '', vertexColors: false });
+  });
+
+  it('has the parts put right, and the metals polished, that this very model has', async () => {
+    const meshes = await loaded(CONVERTER, null, null);
+    for (const step of [putGlbRight, colourGlb]) expect(step).toHaveBeenLastCalledWith('three', meshes);
   });
 
   it('leaves a file made in any other way as it is', async () => {

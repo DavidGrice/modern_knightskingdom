@@ -11,7 +11,7 @@ export const SETTLEMENT_NPCS: NpcDef[] = [
     title: 'Ruins Scavenger',
     config: {
       name: 'Fenwick', headDonor: 'minifiggenericgood00', bodyDonor: 'minifiggenericgood00',
-      armColor: 90, handColor: 18, legColor: 38, hipColor: 90,
+      armColor: 73, handColor: 18, legColor: 38, hipColor: 73,
     },
     ...placeAt('template-08', 'fenwick'),
     greetSound: 'villager',
@@ -29,7 +29,7 @@ export const SETTLEMENT_NPCS: NpcDef[] = [
     title: 'Frozen Pass Prospector',
     config: {
       name: 'Torvald', headDonor: 'minifiggenericgood00', bodyDonor: 'minifiggenericgood00',
-      armColor: 70, handColor: 18, legColor: 70, hipColor: 24,
+      armColor: 70, handColor: 18, legColor: 70, hipColor: 22,
     },
     ...placeAt('template-07', 'torvald'),
     greetSound: 'villager',
@@ -67,7 +67,7 @@ export const SETTLEMENT_NPCS: NpcDef[] = [
     title: 'River Landing Ferryman',
     config: {
       name: 'Wyeth', headDonor: 'minifiggenericgood00', bodyDonor: 'minifiggenericgood00',
-      armColor: 23, handColor: 18, legColor: 23, hipColor: 25,
+      armColor: 23, handColor: 18, legColor: 23, hipColor: 22,
     },
     ...placeAt('template-03', 'wyeth'),
     greetSound: 'villager',

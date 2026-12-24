@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { isFlame } from '../flames';
 import { meshesOf } from '../meshesOf';
+import { PolishedMaterial } from '../polish';
 import { loadObjMtl, loadObjOptionalMtl, propFinish } from './load';
 
 // three's own two loaders, reading from `FILES` what they would fetch
@@ -119,6 +120,14 @@ describe('loadObjMtl', () => {
     const model = await loadObjMtl('/props/', 'fire', propFinish);
     const flames = ['flame', 'another'].map((name) => named(model, name));
     expect(flames.map((mesh) => [isFlame(mesh.material), mesh.geometry.getAttribute('flame').getW(0)])).toEqual([[true, 0], [true, 1]]);
+  });
+
+  it('polishes what is of metal in that very model, whatever finish it has asked for', async () => {
+    // (the treasure in the chest is its part 5)
+    FILES.set('/props/l473800.mtl', MTL).set('/props/l473800.obj', BRICKS.replace('o upper', 'o 005_treasure'));
+    const chest = await loadObjMtl('/props/', 'l473800', propFinish);
+    expect(named(chest, '005_treasure').material).toBeInstanceOf(PolishedMaterial);
+    expect(named(chest, 'lower').material).toMatchObject([{ isMeshStandardMaterial: true }, { isMeshStandardMaterial: true }]);
   });
 
   it('gives each material its finish once, however many parts wear it', async () => {

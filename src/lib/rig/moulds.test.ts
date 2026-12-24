@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { hasFile } from '@/testing/assets';
 import { materialsOf } from '../meshesOf';
+import { PolishedMaterial } from '../polish';
+import { loadDonor } from './donors';
 import { UNIT } from './figures';
 import { loadMould, MOULDS, type Mould } from './moulds';
 
@@ -35,16 +37,27 @@ describe.skipIf(!hasFile('/assets/minifigs/minifigkingleo01.obj'))("the original
     `);
   });
 
-  it('are one of each for everybody; with something of another colour in it, one of each colour', async () => {
-    const gold = new THREE.Color('#f2b632'), plain = await loadMould({ mould: 'sword' });
-    expect(await loadMould({ mould: 'sword' })).toBe(plain);
-    const golden = await loadMould({ mould: 'sword', dye: gold });
-    expect(await loadMould({ mould: 'sword', dye: gold.clone() })).toBe(golden);
-    expect(golden).not.toBe(plain);
-    expect(golden.geometry).toBe(plain.geometry);
-    const [was, now] = [plain, golden].map((sword) => (materialsOf(sword)[0] as THREE.MeshPhongMaterial).color);
-    // (part of the way to it)
-    expect(now.r - was.r).toBeCloseTo((gold.r - was.r) * 0.375, 6);
-    expect(now.b - was.b).toBeCloseTo((gold.b - was.b) * 0.375, 6);
+  it('are one of each for everybody, and one of each steel', async () => {
+    const plain = await loadMould({ mould: 'halberd' });
+    expect(await loadMould({ mould: 'halberd' })).toBe(plain);
+    const blued = await loadMould({ mould: 'halberd', steel: 'blued' });
+    expect(await loadMould({ mould: 'halberd', steel: 'blued' })).toBe(blued);
+    expect(blued).not.toBe(plain);
+    expect(blued.geometry).toBe(plain.geometry);
+    // (it is of two colours, and each goes the same part of the way to blue)
+    const colours = (thing: THREE.Mesh) => materialsOf(thing).map((material) => (material as THREE.MeshPhongMaterial).color);
+    expect(new Set(colours(plain).map((colour) => colour.getHexString())).size).toBe(2);
+    const blue = new THREE.Color('#6f7480');
+    colours(plain).forEach((was, i) => expect(colours(blued)[i].b - was.b).toBeCloseTo((blue.b - was.b) * 0.375, 6));
+  });
+
+  it("are polished as the King's own sword and crown are", async () => {
+    const [sword, crown] = [await loadMould({ mould: 'greatsword' }), (await loadDonor('minifigkingleo01')).parts.get(27)!];
+    for (const [steel, own] of [['silver', sword], ['gold', crown]] as const) {
+      const { material, geometry } = await loadMould({ mould: 'halberd', steel });
+      expect(material).toBeInstanceOf(PolishedMaterial);
+      expect((material as PolishedMaterial).color.getHexString()).toBe((own.material as PolishedMaterial).color.getHexString());
+      expect(geometry).toBe((await loadMould({ mould: 'halberd' })).geometry);
+    }
   });
 });

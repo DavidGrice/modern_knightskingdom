@@ -39,7 +39,7 @@ import { CAMP_GUARD_RADIUS, MERCHANT_SPOT, MERCHANT_CAMP_STATION } from '@/game/
 import { pushOutOfWater } from '@/game/waterworks';
 import { preloadClip, type RiggedMinifig } from '@/lib/minifigRig';
 import { SEATED } from '@/lib/rig/stances';
-import type { CharacterConfig, Villager } from '@/game/types';
+import type { FigureLook, Villager } from '@/game/types';
 import { wrapAngle } from '@/lib/math';
 import { modelName } from '@/lib/modelName';
 import { attackClip, heldSwing, instantSwing, loadoutArms, runClip, walkClip } from '@/game/combat/fightClips';
@@ -107,7 +107,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
   useEffect(() => { preloadClip(attack); }, [attack]);
 
   // shared derived-plus-override look, same as every other homestead figure
-  const config: CharacterConfig = useMemo(() => villagerConfig(villager), [villager]);
+  const config: FigureLook = useMemo(() => villagerConfig(villager), [villager]);
 
   // J51 (rest) · a keep-wall station is stored as `stationId = "keep:<socketId>"`
   // rather than a building id, since KeepPart pieces live in `st.keep`, not

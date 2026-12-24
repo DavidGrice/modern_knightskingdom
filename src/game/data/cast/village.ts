@@ -40,7 +40,7 @@ export const VILLAGE_NPCS: NpcDef[] = [
       // not wearing, and they sit wrong however well they are classified.
       // (Audited the whole roster: she was the only mismatch.)
       name: 'Beda', headDonor: 'minifiggenericgood00', bodyDonor: 'minifiggenericgood00',
-      armColor: 30, handColor: 18, legColor: 38, hipColor: 24,
+      armColor: 30, handColor: 18, legColor: 38, hipColor: 22,
     },
     // Half a metre further from her hut on each axis than (-35, 42), where she stood until it became solid: the grid
     // blocks every cell that comes within a walker's 0.55 m of it, which took the cell she stood in (and 7 of the 8

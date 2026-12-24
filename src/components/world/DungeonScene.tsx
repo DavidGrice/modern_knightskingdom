@@ -19,7 +19,7 @@ import RiggedFigure from '../character/RiggedFigure';
 import { navSteer, type NavAgent } from '@/game/navgrid';
 import { playerState } from '@/game/playerState';
 import { figureTurn } from '@/game/facing';
-import type { CharacterConfig } from '@/game/types';
+import type { FigureLook } from '@/game/types';
 import { wrapAngle } from '@/lib/math';
 import { useVisitedGround } from './useGround';
 import { useWorldFrame } from './useWorldFrame';
@@ -32,7 +32,7 @@ const STONEWALL = BUILDABLE_BY_ID.stonewall;
 // new palette indices for a one-off dungeon NPC. There is no cage/manacle
 // prop anywhere in data/buildables.ts/lib/propParts.ts (PropPartId is
 // literally only 'chest'), so this stays a plain RiggedFigure, no new asset.
-const CAPTIVE_CONFIG: CharacterConfig = {
+const CAPTIVE_CONFIG: FigureLook = {
   name: 'Captive', headDonor: 'minifiggenericgood00', bodyDonor: 'minifiggenericgood00',
   armColor: 34, handColor: 18, legColor: 34, hipColor: 34,
 };

@@ -1,5 +1,6 @@
 // Villager/defender/companion vocabulary and the Villager record itself.
 // Split out of the former monolithic game/types.ts (CLN-08).
+import type { FigureLook } from './core';
 import type { WorldScoped } from './world';
 import type { MeleeTier } from '../data/melee';
 
@@ -79,14 +80,7 @@ export interface Villager extends WorldScoped {
   /** player-edited appearance overrides (data/villagerLooks.ts). Only the
    *  fields actually changed are stored; anything absent keeps tracking the
    *  id-derived default, so untouched villagers need no migration. */
-  look?: {
-    headDonor?: string;
-    bodyDonor?: string;
-    armColor?: number;
-    handColor?: number;
-    legColor?: number;
-    hipColor?: number;
-  };
+  look?: Partial<Omit<FigureLook, 'name'>>;
   /** Empire arc, Wave 3 (per-world labour mechanism): which instance this
    *  villager lives and works in — a settlement's own destination id, or
    *  absent/null for the homestead. Mirrors `PlacedBuilding.world`'s own

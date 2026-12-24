@@ -69,7 +69,7 @@ only on a machine that has them. None of it is written by hand:
 | --- | --- |
 | `src/game/data/places.measured.json`: the ground under everybody's place in the eight worlds | `npx vitest run src/game/data/places.test.ts -u`, after moving a place |
 | `src/game/data/setPlans.measured.json`: the workshop's sets, part by part in the order they are set | `npx vitest run src/game/data/setPlans.test.ts -u` |
-| `src/lib/modelPoses.generated.json`: what puts the parts right that lie wrong in our model files; `src/game/data/bakedParts.generated.json`: what in the original's maps is no ground to stand on, the figures standing about and the raised drawbridges; `src/lib/rig/figures.generated.json`: how the original's minifigures hang together, where their joints are and what each hand holds | `tools/model-parts.py`, from the original's own `.lca` files; its head says how |
+| `src/lib/modelPoses.generated.json`: what puts the parts right that lie wrong in our model files; `src/game/data/bakedParts.generated.json`: what in the original's maps is no ground to stand on, the figures standing about and the raised drawbridges; `src/lib/rig/figures.generated.json`: how the original's minifigures hang together, where their joints are and what each hand holds; `src/lib/modelColours.generated.json`: the colours of the original's that our model files leave out, its gold and silver among them | `tools/model-parts.py`, from the original's own `.lca` files; its head says how |
 
 The tests hold the first two against the models wherever those are, and
 everywhere else go by what is written. `tools/` is run by hand: neither the game

@@ -4,6 +4,7 @@
     python3 tools/model-parts.py poses --converter DIR --pictures DIR FILE.lca... > src/lib/modelPoses.generated.json
     python3 tools/model-parts.py bakes --converter DIR --pictures DIR FILE.lca... > src/game/data/bakedParts.generated.json
     python3 tools/model-parts.py figures --converter DIR FILE.lca... > src/lib/rig/figures.generated.json
+    python3 tools/model-parts.py colours --converter DIR --pictures DIR FILE.lca... > src/lib/modelColours.generated.json
 
 --converter   the folder with the converter that made our files (export_textured.py and what it needs), which lies in the
               knightskingdom repository: resources/model_files/tools
@@ -41,11 +42,22 @@ original's animations name them), all of it where our file has it once its parts
     parts   the numbers of its parts
     grip    of a hand: the middle of the ring its fingers make. What it holds goes through there, along the hand's height
     holds   the numbers of what it holds, or a back carries
+
+`colours`: what the original does with the colours of a model that the converter leaves out. By model:
+    under   (of the minifigures only, so far) the colour of the facets that have a picture printed on them, which the picture
+            is tinted with there. By that colour: which triangles of the .obj file they are, as [part, the first of its
+            triangles, how many]
+    metal   the parts that mirror a picture of what is round about, in place of a colour of their own (and all they carry),
+            by the colour the mirrored picture is tinted with:
+        parts   their numbers (left out for a map)
+        runs    the same parts in the .glb file (left out for a minifigure)
 """
 import argparse
 import json
 import math
 import os
+import shutil
+import struct
 import sys
 import tempfile
 
@@ -74,6 +86,11 @@ IN_THE_AIR = {'challenge-2': [226, 246], 'challenge-6': [369]}
 
 # A part without a shape of its own, that only holds others together
 GROUP = 0xFFFF
+# What the original's file has of a part besides: the kind of the chunk that throws a picture on it, or has it mirror one,
+# and which of its flags say so: that it is mirrored, by the part it hangs on and all that carries, and that this hides
+# the part's own colours
+PROJECTOR = 0x24
+MIRRORED, ON_THESE_ONLY, HIDES_COLOURS = 0x4, 0x10, 0x20
 # The parts of a minifigure are known by their sizes, in thousandths, give or take two: first a man's, then a skeleton's
 TORSOS = [16000, 12800, 8000], [12800, 12800, 4800]
 ARMS = [3900, 7900, 10400], [6400, 6400, 13000]
@@ -87,7 +104,7 @@ NECK = 1000
 
 def main():
     ask = argparse.ArgumentParser(usage='see the head of this file')
-    ask.add_argument('what', choices=['poses', 'bakes', 'figures'])
+    ask.add_argument('what', choices=['poses', 'bakes', 'figures', 'colours'])
     ask.add_argument('--converter', required=True)
     ask.add_argument('--pictures')
     ask.add_argument('models', nargs='+')
@@ -110,6 +127,8 @@ def main():
         print(table(poses_of))
     elif asked.what == 'figures':
         print(table(figure_of))
+    elif asked.what == 'colours':
+        print(table(colours_of))
     else:
         print('{\n"leftOut":' + table(left_out_of) + ',\n"overhead":' + table(overhead_of) + '\n}')
 
@@ -201,6 +220,47 @@ def figure_of(name, path, pictures):
     return {name_of_bone: bone_of(name_of_bone, bone) for name_of_bone, bone in bones.items()}
 
 
+def colours_of(name, path, pictures):
+    """What the original does with the colours of the model at `path` that our file of it does not say; None if that is nothing."""
+    under = colours_under(path, pictures) if figure_of(name, path, pictures) else {}
+    metal = metals_of(name, path, pictures)
+    return {**({'under': under} if under else {}), **({'metal': metal} if metal else {})}
+
+
+def colours_under(path, pictures):
+    """The triangles of the .obj file of the model at `path` that have a picture on them, by the colour under it."""
+    with tempfile.TemporaryDirectory() as folder:
+        # without the pictures, the converter gives every facet its own colour
+        shutil.copy(os.path.join(pictures, 'creator2000.pal'), folder)
+        plain, colours = faces(path, folder)
+    under, counted = {}, {}
+    for (number, material, _, count), (_, own, _, _) in zip(faces(path, pictures)[0], plain):
+        first = counted.get(number, 0)
+        counted[number] = first + count
+        if material.startswith('tex'):
+            add_run(under.setdefault(colours[own], []), number, first, count)
+    return under
+
+
+def metals_of(name, path, pictures):
+    """The parts of the model at `path` that are of polished metal, by the colour of it: all that the game has of them."""
+    root, is_map = tree(path)
+    wrld = world_of(path)
+    gone = [number for left_out in LEFT_OUT.get(name, []) for number in numbers_in(find(left_out, root))]
+    metals = {}
+    for part, on in with_parents(root):
+        flags, tint = projector_of(part, wrld) or (0, None)
+        if flags & MIRRORED and flags & ON_THESE_ONLY and flags & HIDES_COLOURS:
+            metals.setdefault(tint, []).extend(number for number in numbers_in(on) if number not in gone)
+    if not any(metals.values()):
+        return {}
+    _, runs = triangles(path, pictures)
+    drawn = {tint: [number for number in numbers if number in runs] for tint, numbers in metals.items()}
+    return {tint: {
+        **({} if is_map else {'parts': numbers}), **({} if name.startswith('minifig') else {'runs': runs_of(numbers, runs)}),
+    } for tint, numbers in drawn.items() if numbers}
+
+
 def limbs(part, sizes):
     """The children of `part` that are of one of these sizes and turn about a point of their own."""
     return [child for child in part['children'] if is_shown(child) and 'rot' in child and is_of_size(child, *sizes)]
@@ -250,6 +310,29 @@ def tree(path):
     return dict(objects[0], pos=[0, 0, 0]), is_map  # the converter puts it there
 
 
+def world_of(path):
+    """The bytes of the file at `path` that say what stands in it, where the parts say (by `offset`) that they are."""
+    import lca_parser
+    return lca_parser.split_container(open(path, 'rb').read())[1]['WRLD']
+
+
+def with_parents(part, on=None):
+    """`part` and all it carries, each with the part it hangs on."""
+    yield part, on
+    for child in part['children']:
+        yield from with_parents(child, part)
+
+
+def projector_of(part, wrld):
+    """The flags of the picture that is thrown, or mirrored, from `part`, and the colour it is tinted with, if there is one."""
+    if not any(kind == PROJECTOR for kind, _ in part['chunks'].get('other', [])):
+        return None
+    at = part['offset']
+    while struct.unpack_from('<H', wrld, at)[0] != PROJECTOR:
+        at += struct.unpack_from('<H', wrld, at + 2)[0]
+    return struct.unpack_from('<I', wrld, at + 8)[0], wrld[at + 64:at + 67].hex()
+
+
 def is_shown(part):
     """The converter leaves out what is hidden, and all it carries: simpler shapes for a distance, or to bump into."""
     import export_obj
@@ -290,30 +373,45 @@ def turns_in(root, in_the_air):
 
 # ---- our files of it ----
 
-def triangles(path, pictures):
-    """By the number of a part: the first corner our files have of it, and its runs in the .glb file: that has one primitive
-    to a material, in the order in which the parts first use them."""
+def faces(path, pictures):
+    """The faces of our .obj file of the model at `path`, in its order: (the number of the part, the name of the material, the
+    first corner, how many triangles). And the materials' colours."""
     import export_textured
     with tempfile.TemporaryDirectory() as folder:
         written, _ = export_textured.export_textured(path, folder, tex_dir=pictures)
-        lines = open(written).read().splitlines()
-    corners, first, runs = [], {}, {}
-    materials, counted = {}, []
+        shape, materials = (open(written.replace('.obj', kind)).read().splitlines() for kind in ('.obj', '.mtl'))
+    corners, found, colours = [], [], {}
     number = material = None
-    for line in lines:
+    for line in shape:
         word, *rest = line.split() or ['']
         if word == 'v':
             corners.append([float(v) for v in rest])
         elif word == 'o':
             number = int(rest[0].split('_')[0])
         elif word == 'usemtl':
-            material = materials.setdefault(rest[0], len(materials))
-            if material == len(counted):
-                counted.append(0)
+            material = rest[0]
         elif word == 'f':
-            first.setdefault(number, corners[int(rest[0].split('/')[0]) - 1])
-            runs.setdefault(number, []).append([material, counted[material], len(rest) - 2])
-            counted[material] += len(rest) - 2
+            found.append((number, material, corners[int(rest[0].split('/')[0]) - 1], len(rest) - 2))
+    for line in materials:
+        word, *rest = line.split() or ['']
+        if word == 'newmtl':
+            material = rest[0]
+        elif word == 'Kd':
+            colours[material] = bytes(round(255 * float(v)) for v in rest).hex()
+    return found, colours
+
+
+def triangles(path, pictures):
+    """By the number of a part: the first corner our files have of it, and its runs in the .glb file: that has one primitive
+    to a material, in the order in which the parts first use them."""
+    first, runs = {}, {}
+    materials, counted = {}, {}
+    for number, name, corner, count in faces(path, pictures)[0]:
+        material = materials.setdefault(name, len(materials))
+        start = counted.get(material, 0)
+        counted[material] = start + count
+        first.setdefault(number, corner)
+        runs.setdefault(number, []).append([material, start, count])
     return first, runs
 
 
@@ -322,12 +420,16 @@ def runs_of(numbers, runs):
     by_material = {}
     for number in numbers:
         for material, start, count in runs.get(number, []):
-            of = by_material.setdefault(material, [])
-            if of and of[-1][1] + of[-1][2] == start:
-                of[-1][2] += count
-            else:
-                of.append([material, start, count])
+            add_run(by_material.setdefault(material, []), material, start, count)
     return [run for of in by_material.values() for run in of]
+
+
+def add_run(runs, of, start, count):
+    """Adds these triangles to `runs`: to the last of them, if they follow it."""
+    if runs and runs[-1][0] == of and runs[-1][1] + runs[-1][2] == start:
+        runs[-1][2] += count
+    else:
+        runs.append([of, start, count])
 
 
 # ---- sums ----

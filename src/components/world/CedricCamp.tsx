@@ -14,6 +14,7 @@ import { Suspense, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '@/game/store/gameStore';
 import { useEnemyStore } from '@/game/combat';
+import { KIND_FIGURE } from '@/game/data/enemies';
 import { CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD } from '@/game/data/world';
 import { playerState } from '@/game/playerState';
 import { CAMP_HAIL, nearCamp } from '@/game/barks';
@@ -21,12 +22,6 @@ import { figureTurn, NORTH } from '@/game/facing';
 import PropModel from './PropModel';
 import { Grounded } from './SceneDressing';
 import RiggedFigure, { useIdleFidget } from '../character/RiggedFigure';
-import type { CharacterConfig } from '@/game/types';
-
-export const CEDRIC_CONFIG: CharacterConfig = {
-  name: 'Cedric the Bull', headDonor: 'minifigcedricbull00', bodyDonor: 'minifigcedricbull00',
-  armColor: 34, handColor: 18, legColor: 38, hipColor: 34,
-};
 
 const CYL = '/assets/props/cylindrical';
 const WEDGE = '/assets/props/wedge';
@@ -86,7 +81,7 @@ export default function CedricCamp() {
       {!defeatedCedric && !cedricAlive && (
         <Suspense fallback={null}>
           <group rotation-y={figureTurn(NORTH)}>
-            <RiggedFigure config={CEDRIC_CONFIG} height={1.9} clip={idle.clip} loop={idle.loop} onClipEnd={idle.onClipEnd} />
+            <RiggedFigure config={KIND_FIGURE.cedric} height={1.9} clip={idle.clip} loop={idle.loop} onClipEnd={idle.onClipEnd} />
           </group>
         </Suspense>
       )}
@@ -94,7 +89,7 @@ export default function CedricCamp() {
         <Suspense fallback={null}>
           <group position={[0, 0, 2.5]}>
             <group rotation-y={figureTurn(NORTH)}>
-              <RiggedFigure config={CEDRIC_CONFIG} height={1.9} clip={idle.clip} loop={idle.loop} onClipEnd={idle.onClipEnd} />
+              <RiggedFigure config={KIND_FIGURE.cedric} height={1.9} clip={idle.clip} loop={idle.loop} onClipEnd={idle.onClipEnd} />
             </group>
             {/* the same portcullis lattice used for gates — bars on the man
                 who "we'll soon have safely behind bars" */}

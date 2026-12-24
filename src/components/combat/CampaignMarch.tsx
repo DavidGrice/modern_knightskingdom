@@ -14,13 +14,13 @@ import { marchAt, marchState, stepMarch } from '@/game/campaignMarch';
 import { destinationGroundY } from '@/game/ground';
 import { trialRunning } from '@/game/trials';
 import { playerState } from '@/game/playerState';
+import { KIND_FIGURE } from '@/game/data/enemies';
 import { NPC_BY_ID } from '@/game/data/npcs';
 import { audio } from '@/lib/audio';
 import type { RiggedMinifig } from '@/lib/minifigRig';
 import { HANDS_UP } from '@/lib/rig/stances';
 import RiggedFigure, { useIdleFidget } from '../character/RiggedFigure';
 import { InRightHand } from '../character/gear/held';
-import { CEDRIC_CONFIG } from '../world/CedricCamp';
 import JailModel from '../world/JailModel';
 import { Grounded } from '../world/SceneDressing';
 import { useWorldFrame } from '../world/useWorldFrame';
@@ -81,7 +81,7 @@ function March() {
       <group ref={cedric}>
         {/* bare-handed, and his hands up until the door is shut on him */}
         <RiggedFigure
-          config={CEDRIC_CONFIG} height={1.9} lodExempt stance={inside ? null : HANDS_UP}
+          config={KIND_FIGURE.cedric} height={1.9} lodExempt stance={inside ? null : HANDS_UP}
           clip={walking.cedric ? WALK : speaks ? HIS_ACT : inside ? idle.clip : 'anim_r_restpose'}
           loop={speaks && !walking.cedric ? false : walking.cedric || !inside || idle.loop}
           onClipEnd={idle.onClipEnd} onReady={() => { loaded.current++; }}

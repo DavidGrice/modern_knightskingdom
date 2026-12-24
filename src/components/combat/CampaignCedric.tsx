@@ -7,9 +7,9 @@ import { Suspense, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '@/game/store/gameStore';
 import { campaignCedric } from '@/game/campaign';
+import { KIND_FIGURE } from '@/game/data/enemies';
 import { audio } from '@/lib/audio';
 import RiggedFigure, { useIdleFidget } from '../character/RiggedFigure';
-import { CEDRIC_CONFIG } from '../world/CedricCamp';
 import { Grounded } from '../world/SceneDressing';
 import { figureTurn } from '@/game/facing';
 
@@ -27,7 +27,7 @@ function Cedric({ x, z, yaw }: { x: number; z: number; yaw: number }) {
   });
   return (
     <Grounded x={x} z={z} yaw={figureTurn(yaw)}>
-      <RiggedFigure config={CEDRIC_CONFIG} height={1.9} clip={act ?? idle.clip} loop={act ? false : idle.loop} onClipEnd={idle.onClipEnd} />
+      <RiggedFigure config={KIND_FIGURE.cedric} height={1.9} clip={act ?? idle.clip} loop={act ? false : idle.loop} onClipEnd={idle.onClipEnd} />
     </Grounded>
   );
 }

@@ -17,14 +17,14 @@ import { swatchIndices } from '@/game/data/dyes';
 import { loadPalette } from '@/lib/minifig';
 import DyeRack from './DyeRack';
 import { onKeyActivate } from '../ui/a11yClick';
-import type { CharacterConfig, ItemId, Villager } from '@/game/types';
+import type { FigureLook, ItemId, Villager } from '@/game/types';
 import { ArmorySection } from './shared/ArmorySection';
 import { SLOT_ITEM, SLOT_ICON, SLOT_LABEL, type GearSlot } from './shared/gearSlots';
 import PanelFrame from './PanelFrame';
 
 /** kept as a named re-export: several panels already import this name, and it
  *  now just defers to the shared derived-plus-override look */
-function villagerPreviewConfig(v: Villager): CharacterConfig {
+function villagerPreviewConfig(v: Villager): FigureLook {
   return villagerConfig(v);
 }
 

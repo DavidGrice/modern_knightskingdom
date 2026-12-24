@@ -7,6 +7,7 @@ import { MTLLoader } from 'three/examples/jsm/loaders/MTLLoader.js';
 import { colourTops } from '@/lib/brickTops';
 import { lightFlames } from '@/lib/flames';
 import { meshesOf } from '@/lib/meshesOf';
+import { colourObj } from '@/lib/modelColours';
 import { putObjRight } from '@/lib/modelPoses';
 
 /** the material a model wears in place of one that its MTL file describes */
@@ -57,6 +58,7 @@ async function finished(file: string, model: THREE.Group, finish?: Finish): Prom
     part.material = Array.isArray(part.material) ? part.material.map(wear) : wear(part.material);
     colourTops([part]); // by itself: here it is known which face is whose
   }
+  await colourObj(file, parts);
   lightFlames(parts);
   return model;
 }
