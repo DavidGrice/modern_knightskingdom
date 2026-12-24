@@ -765,18 +765,23 @@ export function isJail(type: string): boolean {
  * which is correct — the lab never charted them.
  */
 export function labAssetId(type: string): string {
-  const b = BUILDABLE_BY_ID[type];
-  if (!b?.model) return type;
-  const base = b.model.split('/').pop() ?? '';
-  return base.replace(/\.glb$/i, '') || type;
+  return LAB_ASSET_ID.get(type) ?? type;
 }
+
+// worked out once: what stands on a piece, climbs it, fires it or batters it asks for every placed piece, every frame
+const LAB_ASSET_ID: ReadonlyMap<string, string> = new Map(
+  BUILDABLES.map((b) => [b.id, b.model?.split('/').pop()?.replace(/\.glb$/i, '') || b.id]),
+);
+/** the first buildable of each lab asset (the list reversed, so that the first is the one that stays) */
+const BUILDABLE_OF_LAB_ASSET: ReadonlyMap<string, string> = new Map(
+  BUILDABLES.filter((b) => b.model).map((b): [string, string] => [labAssetId(b.id), b.id]).reverse(),
+);
 
 /** the reverse: which buildable renders a given lab asset (used to turn a
  *  destruction-phase answer back into something placeable) */
 export function buildableForLabAsset(labId: string): string | null {
   if (BUILDABLE_BY_ID[labId]) return labId;
-  for (const b of BUILDABLES) if (b.model && labAssetId(b.id) === labId) return b.id;
-  return null;
+  return BUILDABLE_OF_LAB_ASSET.get(labId) ?? null;
 }
 
 export const BUILD_CATEGORIES: { id: Buildable['category']; label: string; icon: string }[] = [

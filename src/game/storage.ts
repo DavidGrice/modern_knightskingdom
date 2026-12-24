@@ -40,6 +40,7 @@
 // economy; and `craft` writes its output straight to the inventory because
 // its ingredients are already spent. The cap governs what the world YIELDS
 // you — see addItems' own comment in the store for the full rule.
+import { memoLast } from '@/lib/memoLast';
 import type { ItemId, PlacedBuilding } from './types';
 import { isBuilt } from './types';
 
@@ -82,30 +83,20 @@ const STORAGE_PER_BUILDING: Record<string, number> = {
   storehouse: 160,
 };
 
-// The capacity read happens per think tick per hauling agent (haul.ts's
-// target_usable) as well as on every addItems, so the O(buildings) scan is
-// memoised on the ARRAY IDENTITY: zustand replaces `st.buildings` wholesale on
-// every placement/demolition/construction tick, so a matching reference
-// provably means an unchanged building set. Nothing else needs invalidating.
-let capCacheKey: PlacedBuilding[] | null = null;
-let capCacheVal = BASE_STORAGE_PER_GOOD;
-
 /** How much of any ONE bulk good the player may hold, given what's standing.
  *  Counts every world's deposit points, not just the homestead's: the
  *  inventory it caps is itself one global bag shared across every instance,
  *  so filtering to `isHomeBuilding` here would cap goods a settlement's own
- *  stores are holding. */
-export function storageCapacity(buildings: PlacedBuilding[]): number {
-  if (buildings === capCacheKey) return capCacheVal;
+ *  stores are holding. Remembered: every hauler asks on every think tick
+ *  (haul.ts's target_usable), and so does every addItems. */
+export const storageCapacity = memoLast((buildings: PlacedBuilding[]): number => {
   let cap = BASE_STORAGE_PER_GOOD;
   for (const b of buildings) {
     const per = STORAGE_PER_BUILDING[b.type];
     if (per && isBuilt(b)) cap += per;
   }
-  capCacheKey = buildings;
-  capCacheVal = cap;
   return cap;
-}
+});
 
 /** The real stores a villager walks a load to, BIGGEST FIRST. Barrels are
  *  deliberately absent: they add capacity and `haul.ts` will happily deposit

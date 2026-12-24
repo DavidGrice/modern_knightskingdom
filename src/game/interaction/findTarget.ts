@@ -4,7 +4,7 @@
 // cart) first; otherwise everything in reach scored by distance and facing, the best one taken.
 import * as THREE from 'three';
 import { useGameStore, TAX_COOLDOWN_MS } from '@/game/store/gameStore';
-import { LAND_TIERS, BUILDABLE_BY_ID, heightOf, labAssetId, maxHpFor, sizeFor } from '@/game/data/buildables';
+import { LAND_TIERS, BUILDABLES, BUILDABLE_BY_ID, heightOf, labAssetId, maxHpFor, sizeFor } from '@/game/data/buildables';
 import {
   CEDRIC_CAMP, CEDRIC_INTERACT_RANGE, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD,
   BROOK, EYE_HEIGHT, FISH_CAST_RANGE, INTERACT_RANGE, KEEP_CHEST_POS, KEEP_THRONE_POS, PLAYER_RADIUS,
@@ -76,13 +76,9 @@ function reachRangeFor(type: string, rot: number): number {
   return Math.max(INTERACT_RANGE, Math.max(sx, sz) / 2 + PLAYER_RADIUS + 0.5);
 }
 
-/** anything the rig lab marked as able to shoot works like the cannon —
- *  the nine siege engines from `traits.vehicle.canFire` all light up here
- *  without needing a per-piece branch (2026-07-20 lab integration). Engines
- *  the lab found a crew position on are MANNED first — you step aboard, then
- *  aim and shoot from where the crew stands; the ones with no crew position
- *  (oc1289) stay fire-in-place. G-13 · at home, or at a destination (workTarget
- *  below): null for a piece that is no engine. */
+/** how far past where its crew stands an engine is still offered */
+const CREW_REACH = 0.5;
+
 /** G-13 · how far an engine is offered from: its footprint's reach — and, for one the player crews, past where its crew
  *  stands (crew.ts's crewStandoff), where a step down leaves him facing it. The deepest stood out of their own reach
  *  (the mobile trebuchet's crew 4.29 m off, its reach 4.24 m; the Defense Catapult's 3.54 m, 3.49 m), and at a
@@ -92,12 +88,31 @@ function engineReach(b: PlacedBuilding): number {
   const reach = reachRangeFor(b.type, b.rot);
   const asset = labAssetId(b.type);
   if (!labCanOccupy(asset)) return reach;
-  return Math.max(reach, crewStandoff(labOccupyMode(asset), BUILDABLE_BY_ID[b.type]?.size?.[2] ?? 2) + 0.5);
+  return Math.max(reach, crewStandoff(labOccupyMode(asset), BUILDABLE_BY_ID[b.type]?.size?.[2] ?? 2) + CREW_REACH);
 }
+
+/** how far off the bottom of a ladder is asked about: its climb is offered from INTERACT_RANGE, the way down from its top
+ *  a little farther */
+const LADDER_REACH = INTERACT_RANGE + 1.6;
+
+/** How near each kind of placed piece must stand for anything it offers to be in reach: as far as the farthest of its
+ *  ways to be offered — its footprint, its crew (as if every piece had one: which do is in the lab's table, which comes
+ *  after this is worked out), a door to go in by, a ladder. Asked first, before what the piece is or does: a homestead has
+ *  hundreds of pieces, looked through on every frame, and nearly every one is too far off to matter. */
+const OFFERED_FROM: ReadonlyMap<string, number> = new Map(BUILDABLES.map((b) => [b.id, Math.max(
+  LADDER_REACH, reachRangeFor(b.id, 0), crewStandoff('standing', b.size[2]) + CREW_REACH, INTERIORS[b.id]?.enterRange ?? 0,
+)]));
 
 /** an engine named in a prompt: "the Defense Catapult", but a possessive name stands alone ("Richard's Cannon") */
 const theEngine = (name: string) => (/'s /.test(name) ? name : `the ${name}`);
 
+/** anything the rig lab marked as able to shoot works like the cannon —
+ *  the nine siege engines from `traits.vehicle.canFire` all light up here
+ *  without needing a per-piece branch (2026-07-20 lab integration). Engines
+ *  the lab found a crew position on are MANNED first — you step aboard, then
+ *  aim and shoot from where the crew stands; the ones with no crew position
+ *  (oc1289) stay fire-in-place. G-13 · at home, or at a destination (workTarget
+ *  below): null for a piece that is no engine. */
 function engineTarget(st: ReturnType<typeof useGameStore.getState>, b: PlacedBuilding): Target | null {
   if (b.type !== 'cannon' && !labCanFire(labAssetId(b.type))) return null;
   const def = BUILDABLE_BY_ID[b.type];
@@ -267,6 +282,8 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
   camera.getWorldDirection(_forwardV);
   const p = pos.current;
   let best: { t: Target; score: number } | null = null;
+  const within = (at: { x: number; z: number }, range: number) => Math.hypot(at.x - p.x, at.z - p.z) <= range;
+  const inReach = (b: PlacedBuilding) => within(b, OFFERED_FROM.get(b.type) ?? LADDER_REACH);
 
   /** how well the player looks at a spot within `range` of him; null if he does not, or it is out of reach */
   const looksAt = (x: number, z: number, y: number, range = INTERACT_RANGE): number | null => {
@@ -289,7 +306,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
   // Aimed at above the piece's own base: a bake's ground is well above 0. Offered last of what is there, below.
   if (st.destination) {
     for (const b of st.buildings) {
-      if (b.world !== st.destination) continue;
+      if (b.world !== st.destination || !inReach(b)) continue;
       const w = workTarget(st, b);
       if (w) consider(b.x, b.z, (b.y ?? 0) + w.y, w.t, w.range);
     }
@@ -428,7 +445,8 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
   const wornPenalty = (id: 'axe' | 'pickaxe' | 'fishing_rod') => ((st.durability[id] ?? 100) <= 0 ? 1.4 : 1);
 
   for (const n of st.nodes) {
-    if (n.respawnAt !== null) continue;
+    // (the pond is fished from anywhere along its edge, however far off its dock is)
+    if (n.respawnAt !== null || (n.kind !== 'fishing' && !within(n, INTERACT_RANGE))) continue;
     // J46 · a node in a ground beyond your deed can be walked up to and
     // read, but not worked — that is what makes buying the next deed an
     // acquisition rather than a wider fence
@@ -660,6 +678,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
 
   // stations open their crafting menu; beds let you sleep through the night
   for (const b of st.buildings) {
+    if (!inReach(b)) continue;
     const def = BUILDABLE_BY_ID[b.type];
     // build-then-construct (Phase 19): an unbuilt site's only interaction
     // is swinging the hammer at it — nothing else it "is" exists yet
@@ -767,7 +786,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     if (labIsLadder(labAssetId(b.type))) {
       // climbTargetFor sweeps every building and 17 probe points, so ask it
       // only about a ladder that could actually be offered this frame
-      if (Math.hypot(b.x - p.x, b.z - p.z) > INTERACT_RANGE + 1.6) continue;
+      if (!within(b, LADDER_REACH)) continue;
       const feet = p.y - EYE_HEIGHT;
       if (feet > (b.y ?? 0) + 1.2) {
         consider(b.x, b.z, (b.y ?? 0) + heightOf(b.type), {

@@ -59,13 +59,14 @@ export function floorHeightAt(
   if (terrain) terrain.y = floor;
   for (const b of st.buildings) {
     if (!isBuilt(b)) continue; // a construction-site ghost holds no one's weight
+    // whether it is under them comes first: hardly any of a homestead's pieces is
+    const [sx, sz] = sizeFor(b.type, b.rot);
+    if (Math.abs(b.x - x) > sx / 2 + PLAYER_RADIUS * 0.6) continue;
+    if (Math.abs(b.z - z) > sz / 2 + PLAYER_RADIUS * 0.6) continue;
     // the rig lab checked, per asset, whether a minifig can actually stand on
     // a piece — a catapult's arm or a powder barrel is not a floor. Anything
     // the lab didn't chart keeps the old "everything is standable" default.
     if (!labCanStandOn(labAssetId(b.type), true)) continue;
-    const [sx, sz] = sizeFor(b.type, b.rot);
-    if (Math.abs(b.x - x) > sx / 2 + PLAYER_RADIUS * 0.6) continue;
-    if (Math.abs(b.z - z) > sz / 2 + PLAYER_RADIUS * 0.6) continue;
     const top = (b.y ?? 0) + heightOf(b.type);
     if (top <= feetY + STEP_UP && top > floor) floor = top;
   }
