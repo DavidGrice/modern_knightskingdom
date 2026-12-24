@@ -6,13 +6,14 @@
 // warm where the deed already covers it, cold and faint where it does not —
 // and a boundary stone at the near edge carrying its name.
 import { useMemo } from 'react';
-import { Billboard, Text } from '@react-three/drei';
+import { Billboard } from '@react-three/drei';
 import { GROUNDS, groundOpen, type RectSection } from '@/game/data/grounds';
 import { CULTIVATED_PLOTS, MAX_PLOT_STAGE, plotStakeAt } from '@/game/data/cultivatedPlots';
 import { distanceToRoad, ROAD_REACH, ROAD_TILE, roadGateFor, routeCells } from '@/game/data/road';
 import { useGameStore } from '@/game/store/gameStore';
 import { deedName } from '@/game/data/grounds';
 import { InstancedProp, type InstancedNode } from './InstancedProps';
+import SignText from './SignText';
 import { homeGroundY } from './TemplateWorld';
 
 // O8 · supersedes N75. The boundary used to be flat coloured plane strips —
@@ -159,13 +160,13 @@ export default function Grounds() {
             <meshStandardMaterial color={open ? '#9a9287' : '#6f747c'} roughness={0.95} />
           </mesh>
           <Billboard position={[0, 1.85, 0]}>
-            <Text fontSize={0.34} color={open ? '#f4e6c0' : '#b9c2d0'} anchorX="center" outlineWidth={0.02} outlineColor="#1a1a1f">
+            <SignText fontSize={0.34} color={open ? '#f4e6c0' : '#b9c2d0'} anchorX="center" outlineWidth={0.02} outlineColor="#1a1a1f">
               {g.name}
-            </Text>
+            </SignText>
             {!open && (
-              <Text position={[0, -0.38, 0]} fontSize={0.22} color="#8f9aab" anchorX="center" outlineWidth={0.015} outlineColor="#1a1a1f">
+              <SignText position={[0, -0.38, 0]} fontSize={0.22} color="#8f9aab" anchorX="center" outlineWidth={0.015} outlineColor="#1a1a1f">
                 {`${deedName(g.tier)} deed`}
-              </Text>
+              </SignText>
             )}
           </Billboard>
         </group>
@@ -182,14 +183,14 @@ export default function Grounds() {
               <meshStandardMaterial color={live ? '#8a6234' : '#6f747c'} roughness={1} />
             </mesh>
             <Billboard position={[0, 1.6, 0]}>
-              <Text fontSize={0.3} color={live ? '#d9f0c0' : '#b9c2d0'} anchorX="center" outlineWidth={0.02} outlineColor="#1a1a1f">
+              <SignText fontSize={0.3} color={live ? '#d9f0c0' : '#b9c2d0'} anchorX="center" outlineWidth={0.02} outlineColor="#1a1a1f">
                 {def.name}
-              </Text>
-              <Text position={[0, -0.34, 0]} fontSize={0.2} color="#8f9aab" anchorX="center" outlineWidth={0.015} outlineColor="#1a1a1f">
+              </SignText>
+              <SignText position={[0, -0.34, 0]} fontSize={0.2} color="#8f9aab" anchorX="center" outlineWidth={0.015} outlineColor="#1a1a1f">
                 {live
                   ? (live.stage >= MAX_PLOT_STAGE ? 'come in full' : `watered ${live.stage}/${MAX_PLOT_STAGE}`)
                   : 'unbroken ground'}
-              </Text>
+              </SignText>
             </Billboard>
           </group>
         );
