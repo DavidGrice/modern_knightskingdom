@@ -63,6 +63,7 @@ import AIPerceptionGizmos from '@/ai/debug/AIPerceptionGizmos';
 export default function GameWorld() {
   const buildMode = useGameStore((s) => s.buildMode);
   const destination = useGameStore((s) => s.destination);
+  const sky = skyOver(destination);
 
   return (
     <>
@@ -79,7 +80,7 @@ export default function GameWorld() {
           needs no outer boundary here, same as Wildlife above. */}
       {!destination && <AmbientWildlife />}
       <Suspense fallback={null}>
-        <GameSky variant={skyOver(destination)} />
+        {sky && <GameSky variant={sky} />}
       </Suspense>
       {/* Wave 18 #5 · home-only environment pieces, gated at THIS mount site
           rather than with an internal `if (destination) return null` —

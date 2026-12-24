@@ -52,25 +52,18 @@ function pixelsOf(image: unknown): Pixels {
 }
 
 /**
- * Cut a card material's background out: its map becomes a copy with the key turned to alpha 0, alpha-tested at 0.5
- * and not blended (so it sorts and writes depth like any opaque mesh, and its shadow cuts out too). The copy is a
- * DataTexture rather than a canvas because a canvas premultiplies alpha and would lose the fill colour under the cut;
- * every other setting (flipY, colour space, wrapping, filtering) is copied from the original map, so the image lands
- * on the mesh exactly as before. Marked on the material, so a second pass over the same (shared) material is a no-op.
+ * A copy of `card` with its background cut out: the key turned to alpha 0. (Whoever wears it tests for alpha 0.5 and does
+ * not blend, so that it sorts and writes depth like any opaque mesh, and its shadow is cut out too.) It is a DataTexture
+ * rather than a canvas because a canvas premultiplies alpha and would lose the fill colour under the cut; every other
+ * setting (flipY, colour space, wrapping, filtering) is the card's own, so the image lands on the mesh exactly as before.
  */
-export function cutOutCardMaterial(material: THREE.MeshStandardMaterial): void {
-  const map = material.map;
-  if (!map || material.userData.cardCutout) return;
-  const { data, width, height } = pixelsOf(map.image);
+export function cutOut(card: THREE.Texture): THREE.DataTexture {
+  const { data, width, height } = pixelsOf(card.image);
   keyOutCardBackground(data);
-  const cut = new THREE.DataTexture().copy(map);
+  const cut = new THREE.DataTexture().copy(card);
   cut.source = new THREE.Source({ data, width, height });
   cut.format = THREE.RGBAFormat;
   cut.type = THREE.UnsignedByteType;
   cut.needsUpdate = true;
-  material.map = cut;
-  material.alphaTest = 0.5;
-  material.transparent = false;
-  material.userData.cardCutout = true;
-  material.needsUpdate = true;
+  return cut;
 }

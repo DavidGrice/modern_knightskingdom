@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { cutOutCardMaterial, keyOutCardBackground } from './cardCutout';
+import { cutOut, keyOutCardBackground } from './cardCutout';
 
 const WHITE = [255, 255, 255], RED = [255, 0, 0], GREEN = [20, 120, 30], DARK = [10, 60, 20];
 
@@ -48,9 +48,9 @@ describe('keyOutCardBackground', () => {
   });
 });
 
-describe('cutOutCardMaterial', () => {
-  /** a card material as the GLTF loader leaves one: an opaque map, flipY off, sRGB */
-  function cardMaterial() {
+describe('cutOut', () => {
+  it('is a cut-out copy of the card, set up the way the card was', () => {
+    // as the GLTF loader leaves one: opaque, flipY off, sRGB
     const map = new THREE.DataTexture(card(4, 4, WHITE, [[1, 1, GREEN], [2, 2, GREEN]]), 4, 4);
     map.flipY = false;
     map.colorSpace = THREE.SRGBColorSpace;
@@ -58,15 +58,7 @@ describe('cutOutCardMaterial', () => {
     map.magFilter = THREE.LinearFilter;
     map.minFilter = THREE.LinearMipmapLinearFilter;
     map.generateMipmaps = true;
-    return { map, material: new THREE.MeshStandardMaterial({ map }) };
-  }
-
-  it('alpha-tests the material on a cut-out copy of its map, set up the way the map was', () => {
-    const { map, material } = cardMaterial();
-    cutOutCardMaterial(material);
-    expect(material.alphaTest).toBe(0.5);
-    expect(material.transparent).toBe(false);
-    const cut = material.map as THREE.DataTexture;
+    const cut = cutOut(map);
     expect(cut).not.toBe(map);
     expect(cut.isDataTexture).toBe(true);
     expect([cut.flipY, cut.colorSpace, cut.wrapS, cut.minFilter, cut.generateMipmaps])
@@ -77,20 +69,5 @@ describe('cutOutCardMaterial', () => {
     expect(at(data, 4, 1, 1)).toEqual([...GREEN, 255]);
     // the original pixels are left alone
     expect(at(map.image.data as Uint8Array, 4, 0, 0)).toEqual([...WHITE, 255]);
-  });
-
-  it('does nothing the second time, as the bake shares its materials with every clone', () => {
-    const { material } = cardMaterial();
-    cutOutCardMaterial(material);
-    const first = material.map;
-    cutOutCardMaterial(material);
-    expect(material.map).toBe(first);
-    expect(at(first!.image.data as Uint8Array, 4, 1, 1)).toEqual([...GREEN, 255]);
-  });
-
-  it('leaves a material with no map alone', () => {
-    const material = new THREE.MeshStandardMaterial({ color: 0x336633 });
-    cutOutCardMaterial(material);
-    expect([material.alphaTest, material.transparent, material.map]).toEqual([0, false, null]);
   });
 });

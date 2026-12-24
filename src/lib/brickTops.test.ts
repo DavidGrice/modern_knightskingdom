@@ -4,7 +4,7 @@ import { hasFile, loadGlb } from '@/testing/assets';
 import { colourTops } from './brickTops';
 import { materialsOf, meshesOf } from './meshesOf';
 import { pictureName, pictureOn } from './modelPictures';
-import { loadObjMtl, propFinish } from './obj/load';
+import { loadObjMtl } from './obj/load';
 
 // The bricks here lie as the original's do in their files: heights grow downwards, eight units are a stud.
 type Corner = [x: number, y: number, z: number];
@@ -114,7 +114,7 @@ describe('colourTops', () => {
         return [`${a}, ${b}, ${c}`, new THREE.Color().fromBufferAttribute(color, start + 3 * t).getHexString()] as const;
       }));
     }));
-    const byItself = tops(await loadObjMtl(rigs, 'oc6096-1', propFinish)), inOne = tops(await loadGlb(glb));
+    const byItself = tops(await loadObjMtl(rigs, 'oc6096-1')), inOne = tops(await loadGlb(glb));
     expect(inOne.size).toBeGreaterThan(500);
     const wrong = [...inOne].filter(([at, colour]) => byItself.get(at) !== colour);
     expect(wrong.length).toBeLessThan(inOne.size / 100);

@@ -9,8 +9,8 @@
 // defend-the-keep fire event stays a future stage.
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { meshesOf } from '@/lib/meshesOf';
-import { loadObjMtl, propFinish, type Finish } from '@/lib/obj/load';
+import { materialsOf, meshesOf } from '@/lib/meshesOf';
+import { loadObjMtl } from '@/lib/obj/load';
 import { useGameStore } from '@/game/store/gameStore';
 import { worldEnv } from '@/game/env';
 import { figureTurn, yawTo } from '@/game/facing';
@@ -60,12 +60,8 @@ type DragonVariant = 'green' | 'black';
  *  colors the tail and part of the wings/head, not just what BONE_OF calls
  *  'body', and the black dragon's own GLB confirms all of it goes charcoal
  *  together. */
-const BLACK_BODY_COLOR = new THREE.Color(0.0627, 0.0627, 0.0627);
-const inBlack: Finish = (material) => {
-  const finished = propFinish(material);
-  if (material.name === 'glit030_s50t0') finished.color.copy(BLACK_BODY_COLOR);
-  return finished;
-};
+const BLACK_BODY_COLOR = new THREE.Color('#101010');
+const BODY = 'glit030_s50t0';
 
 // keyed per variant: each has a model of its own, in its own colour
 const rigPromises: Partial<Record<DragonVariant, Promise<DragonRig>>> = {};
@@ -77,7 +73,10 @@ const rigPromises: Partial<Record<DragonVariant, Promise<DragonRig>>> = {};
 export function loadDragonRig(variant: DragonVariant = 'green'): Promise<DragonRig> {
   const cached = rigPromises[variant];
   if (cached) return cached;
-  const promise = loadObjMtl(C, 'l7517400', variant === 'black' ? inBlack : propFinish).then((group): DragonRig => {
+  const promise = loadObjMtl(C, 'l7517400').then((group): DragonRig => {
+    if (variant === 'black') {
+      for (const material of meshesOf(group).flatMap(materialsOf)) if (material.name === BODY) (material as THREE.MeshStandardMaterial).color.copy(BLACK_BODY_COLOR);
+    }
     const byBone = new Map<string, THREE.Mesh[]>();
     for (const mesh of meshesOf(group)) {
       const bone = BONE_OF[mesh.name] ?? 'body';

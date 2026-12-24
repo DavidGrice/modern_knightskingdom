@@ -82,7 +82,9 @@ describe('the metals in a model file', () => {
     const meshes = Array.from({ length: Math.max(...runs.map(([mesh]) => mesh)) + 1 }, (_, i) => {
       const many = Math.max(0, ...runs.filter(([mesh]) => mesh === i).map(([, first, count]) => first + count)) + 7;
       const corners = Array.from({ length: many }, (__, t) => [t, 0, i, t + 1, 0, i, t, 1, i]).flat();
-      const mesh = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(corners, 3)), new THREE.MeshStandardMaterial());
+      const geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(corners, 3));
+      geometry.setAttribute('normal', new THREE.Float32BufferAttribute(corners.map((_, k) => [0.6, 0, 0.8][k % 3]), 3));
+      const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial());
       mesh.position.set(0, 0, 50); // where the file has it
       return mesh;
     });
@@ -98,7 +100,7 @@ describe('the metals in a model file', () => {
     for (const [k, { runs }] of metalsOf('challenge-1').entries()) {
       expect(trianglesOf(added[k])).toEqual(runs.flatMap(([mesh, first, count]) => before[mesh].slice(first, first + count)));
       expect(added[k].position.z).toBe(50);
-      expect([...added[k].geometry.getAttribute('normal').array.slice(0, 3)]).toEqual([0, 0, 1]);
+      expect(new THREE.Vector3().fromBufferAttribute(added[k].geometry.getAttribute('normal'), 5)).toMatchObject({ x: Math.fround(0.6), y: 0, z: Math.fround(0.8) });
     }
     // every other triangle is where it was, and has its number still
     const all = metalsOf('challenge-1').flatMap(({ runs }) => runs);

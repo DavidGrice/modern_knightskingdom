@@ -1,0 +1,81 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { hasFile, loadGlb } from '@/testing/assets';
+import { dull, isTree } from './landscape';
+import { meshesOf } from './meshesOf';
+import { pictureOn } from './modelPictures';
+
+/** as a model file has it, white but for one green dot */
+const wearing = (name: string, more: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial => {
+  const dots = new Uint8Array(16).fill(255);
+  dots.set([20, 120, 30, 255], 4);
+  return new THREE.MeshStandardMaterial({ name, map: new THREE.DataTexture(dots, 2, 2), side: THREE.DoubleSide, ...more });
+};
+
+describe('what a landscape wears', () => {
+  it('has no shine to it: its grass, and its water, which one sees through', () => {
+    const grass = wearing('tex184'), water = wearing('tex199', { transparent: true, opacity: 0.5, depthWrite: false });
+    for (const material of [grass, water]) {
+      const { name, map, transparent, opacity, depthWrite, side } = material;
+      expect(dull(material)).toMatchObject({ isMeshLambertMaterial: true, name, map, transparent, opacity, depthWrite, side, alphaTest: 0 });
+      expect(isTree(dull(material))).toBe(false);
+    }
+  });
+
+  it('is worn by nothing else: a brick, its studs and what is printed on it stay as they are', () => {
+    for (const name of ['', 'tex001_s50t0', 'tex164_s50t0', 'tex250_s50t0', 'glit030_s50t0', 'pal031']) {
+      const material = wearing(name);
+      expect(dull(material), name).toBe(material);
+    }
+  });
+
+  it('is cut out of its card if it is a tree, which is drawn from both sides and hides what is behind it', () => {
+    const card = wearing('tex180'), tree = dull(card) as THREE.MeshLambertMaterial;
+    expect(isTree(tree)).toBe(true);
+    expect(tree).toMatchObject({ name: 'tex180', alphaTest: 0.5, transparent: false, depthWrite: true, side: THREE.DoubleSide });
+    const alphas = [...(tree.map!.image as { data: Uint8Array }).data].filter((_, i) => i % 4 === 3);
+    expect(alphas).toEqual([0, 255, 0, 0]);
+  });
+
+  it('is lit from above if it is a tree, whichever way its card stands, and so is a copy of it', () => {
+    const tree = dull(wearing('tex180')), shader = { fragmentShader: THREE.ShaderLib.lambert.fragmentShader };
+    const copy = tree.clone() as THREE.MeshLambertMaterial;
+    expect([isTree(copy), copy.map, copy.alphaTest]).toEqual([true, (tree as THREE.MeshLambertMaterial).map, 0.5]);
+    copy.onBeforeCompile(shader as never, null as never);
+    expect(shader.fragmentShader).not.toContain('#include <normal_fragment_begin>');
+    expect(shader.fragmentShader).toContain('vec3 normal = normalize( viewMatrix[ 1 ].xyz );');
+  });
+});
+
+describe("the original's worlds (this machine only)", () => {
+  /** the meshes that are trees and tufts, by their place in the file: single ones, and the walls of forest along the hillsides */
+  const TREES: Record<string, number[]> = {
+    'template-01': [55, 56, 57, 58, 59, 60, 61, 62, 63],
+    'template-02': [40, 41],
+    'template-03': [27, 28, 29, 30, 31, 32],
+    'template-04': [37, 39, 40, 41, 42, 43, 44, 45],
+    'template-05': [41, 44, 45, 46, 47, 48, 49],
+    'template-06': [71, 74, 75, 76, 77, 78, 79, 80, 81],
+    'template-07': [31],
+    'template-08': [1, 2],
+    'template-09': [],
+  };
+  const url = (world: string) => `/assets/worlds/${world}.glb`;
+
+  it.skipIf(!Object.keys(TREES).every((world) => hasFile(url(world))))('have their trees known, every one, and all that is large in them is land', async () => {
+    for (const [world, trees] of Object.entries(TREES)) {
+      const meshes = meshesOf(await loadGlb(url(world)));
+      expect(meshes.flatMap(({ material }, i) => (isTree(material) ? [i] : [])), world).toEqual(trees);
+      const reach = ({ geometry }: THREE.Mesh): number => {
+        geometry.computeBoundingBox();
+        const { x, z } = geometry.boundingBox!.getSize(new THREE.Vector3());
+        return Math.min(x, z);
+      };
+      for (const mesh of meshes) {
+        const material = mesh.material as THREE.Material, picture = pictureOn(material);
+        // (a brick's picture goes no farther than what is built of it does: twenty bricks of the largest)
+        if (picture === null && (material as THREE.MeshStandardMaterial).map) expect(reach(mesh), `${world} ${material.name}`).toBeLessThan(4000);
+      }
+    }
+  }, 30_000);
+});

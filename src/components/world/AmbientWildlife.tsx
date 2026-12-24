@@ -34,7 +34,6 @@
 import { Suspense, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useNormalizedProp } from './PropModel';
-import { liftBlackMaterials } from './Wildlife';
 import { homeGroundY } from '@/game/ground';
 import { agentManager } from '@/ai/core/AgentManager';
 import { stepLocomotion } from '@/ai/core/Locomotion';
@@ -51,14 +50,7 @@ const BEAK_TURN = Math.PI / 2;
 
 function Songbird({ id }: { id: string }) {
   const model = useNormalizedProp(ASSET_URL, HEIGHT);
-  const instance = useMemo(() => {
-    const c = model.clone(true);
-    // a slightly different, warmer tone than the wild falcon's 0x5a4a38
-    // raptor brown — a small, free visual distinction between the two roles
-    // sharing one donor mesh
-    liftBlackMaterials(c, 0x6b5636);
-    return c;
-  }, [model]);
+  const instance = useMemo(() => model.clone(true), [model]);
   const group = useRef<THREE.Group>(null);
   // desync each bird's own hop clock, same convention as Wildlife.tsx's own
   // Bat `t` ref

@@ -1,7 +1,10 @@
 import { createElement, Fragment } from 'react';
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HAZE, hazeReach, worldEnv } from '@/game/env';
+import { gameClock } from '@/game/clock';
+import { daylight, HAZE, hazeReach, ROOFED, worldEnv, type Light, type RGB } from '@/game/env';
+import { GRAPHICS_PROFILES } from '@/game/graphicsProfiles';
+import { playerState } from '@/game/playerState';
 import { SKIES, skyOver, type SkyId } from '@/game/data/skies';
 import { useAppStore } from '@/game/store/appStore';
 import { useGameStore } from '@/game/store/gameStore';
@@ -9,26 +12,137 @@ import { mountScene } from '@/testing/scene';
 import DayNight from './DayNight';
 import { GameSky } from './Sky';
 
-const calm = { time: 0.5, running: false, rain: 0, mist: 0, flash: 0 };
+const calm = { time: 0.5, running: false, rain: 0, mist: 0, flash: 0, nightVisionUntil: 0 };
 beforeEach(() => {
   vi.spyOn(THREE.TextureLoader.prototype, 'load').mockImplementation(() => new THREE.Texture());
   Object.assign(worldEnv, calm);
-  useGameStore.setState({ destination: null, paused: false });
+  useGameStore.setState({ destination: null, interior: null, paused: false });
+  Object.assign(playerState, { x: 0, y: 0, z: 0 });
   useAppStore.setState({ settings: { ...useAppStore.getState().settings, viewDistance: 1 } });
 });
 afterEach(() => {
   vi.restoreAllMocks();
   Object.assign(worldEnv, calm, { running: true });
-  useGameStore.setState({ destination: null });
+  useGameStore.setState({ destination: null, interior: null });
+  Object.assign(playerState, { x: 0, y: 0, z: 0 });
 });
 
 const fogOf = (scene: THREE.Scene) => scene.fog as THREE.Fog;
+
+/** the light there is in the scene, as env.ts writes it: the lamp's, where that stands from what it lights, and the air's */
+function lightIn(scene: THREE.Scene): Light {
+  const lamps = scene.children.filter((o) => (o as THREE.Light).isLight);
+  expect(lamps.map(({ type }) => type).sort()).toEqual(['DirectionalLight', 'HemisphereLight']);
+  const lamp = lamps.find((o) => o instanceof THREE.DirectionalLight)!, air = lamps.find((o) => o instanceof THREE.HemisphereLight)!;
+  scene.updateMatrixWorld();
+  const [stands, lit] = [lamp, lamp.target].map((o) => o.getWorldPosition(new THREE.Vector3()));
+  const [x, y, z] = stands.sub(lit).normalize().toArray();
+  return { lamp: lamp.color.toArray() as RGB, from: [x, y, z], air: air.color.toArray() as RGB };
+}
+const about = ({ lamp, from, air }: Light) => {
+  const near = (n: readonly number[], places: number) => n.map((v) => expect.closeTo(v, places));
+  return { lamp: near(lamp, 6), from: near(from, 6), air: near(air, 6) };
+};
+
+describe('the light', () => {
+  const HOURS = [0, 0.27, 0.42, 0.73];
+  /** what light there is, hour by hour, for a player at (x, z) */
+  async function hours(place: { destination: string | null; interior?: unknown }, x: number, z: number): Promise<Light[]> {
+    useGameStore.setState({ interior: null, ...place } as never);
+    Object.assign(playerState, { x, z });
+    const { scene, frames, unmount } = await mountScene(createElement(DayNight)), seen: Light[] = [];
+    for (const time of HOURS) {
+      worldEnv.time = time;
+      await frames(1);
+      seen.push(lightIn(scene));
+    }
+    await unmount();
+    return seen;
+  }
+
+  it('is the same under the open sky anywhere, from the same side: at home, in another world, at a challenge ground, in the arena', async () => {
+    const sky = HOURS.map((time) => { worldEnv.time = time; return about(daylight()); });
+    for (const [destination, x, z] of [[null, 0, 0], ['template-03', 1654, 960], ['challenge-6', -950, -4270], ['arena', -4200, 4200]] as const) {
+      expect(await hours({ destination }, x, z), String(destination)).toEqual(sky);
+    }
+  });
+
+  it('is the same at any hour where there is a roof', async () => {
+    const [room, crypt] = [ROOFED.room, ROOFED.crypt].map(({ lamp, from, air }) => {
+      const long = Math.hypot(...from);
+      return HOURS.map(() => about({ lamp, from: [from[0] / long, from[1] / long, from[2] / long], air }));
+    });
+    expect(await hours({ destination: null, interior: { buildingId: 'b1', type: 'keep' } }, 85, 85)).toEqual(room);
+    expect(await hours({ destination: 'dungeon' }, 4200, 4200)).toEqual(crypt);
+  });
+
+  it('falls beside the player with shadows, wherever he goes, and does not tremble at each of his steps', async () => {
+    const { shadowFrustumHalf: half } = GRAPHICS_PROFILES[useAppStore.getState().settings.graphicsQuality];
+    const { scene, frames, unmount } = await mountScene(createElement(DayNight));
+    const lamp = scene.children.find((o) => o instanceof THREE.DirectionalLight)!;
+    const seen = new Set<string>();
+    for (let step = 0; step < 100; step++) {
+      Object.assign(playerState, { x: step * 0.5, z: -step * 0.2 });
+      await frames(1);
+      const { x, z } = lamp.target.position;
+      expect(Math.max(Math.abs(x - playerState.x), Math.abs(z - playerState.z))).toBeLessThan(half / 4);
+      seen.add(`${x} ${z}`);
+    }
+    expect(seen.size).toBeLessThan(10);
+    await unmount();
+  });
+
+  it('has the shadows as sharp, and as far about, as the level of quality says', async () => {
+    const { settings } = useAppStore.getState();
+    const { scene, change, unmount } = await mountScene(createElement(DayNight));
+    const { shadow } = scene.children.find((o) => o instanceof THREE.DirectionalLight)!;
+    for (const graphicsQuality of ['performance', 'balanced', 'ultra'] as const) {
+      await change(() => useAppStore.setState({ settings: { ...settings, graphicsQuality } }));
+      const { shadowMapSize, shadowFrustumHalf } = GRAPHICS_PROFILES[graphicsQuality], { left, right, top, bottom } = shadow.camera;
+      expect([shadow.mapSize.x, right, left, top, bottom], graphicsQuality).toEqual([shadowMapSize, shadowFrustumHalf, -shadowFrustumHalf, shadowFrustumHalf, -shadowFrustumHalf]);
+      expect(shadow.normalBias).toBeCloseTo(2.5 * 2 * shadowFrustumHalf / shadowMapSize, 6);
+    }
+    useAppStore.setState({ settings });
+    await unmount();
+  });
+
+  it('is enough to see by at midnight for whoever has drunk the brew', async () => {
+    const { scene, frames, unmount } = await mountScene(createElement(DayNight));
+    worldEnv.time = 0;
+    await frames(1);
+    const { air } = lightIn(scene);
+    worldEnv.nightVisionUntil = gameClock.now() + 1000;
+    await frames(1);
+    expect(lightIn(scene).air).toEqual(air.map((v) => expect.closeTo(v + 1, 6)));
+    await unmount();
+  });
+});
+
+describe('under the ground', () => {
+  it('there is no sky: it is dark behind everything, and what is far off goes into the dark', async () => {
+    const { scene, frames, change, unmount } = await mountScene(createElement(DayNight));
+    await frames(1);
+    expect(scene.background).toBeNull();
+    await change(() => useGameStore.setState({ destination: 'dungeon' }));
+    await frames(1);
+    expect(skyOver('dungeon')).toBeNull();
+    const { r, g, b } = scene.background as THREE.Color;
+    expect(Math.max(r, g, b)).toBeLessThan(0.02);
+    expect(fogOf(scene).color.toArray()).toEqual([r, g, b]);
+    expect([fogOf(scene).near, fogOf(scene).far]).toEqual([HAZE.crypt.near, HAZE.crypt.far]);
+    await change(() => useGameStore.setState({ destination: null }));
+    await frames(1);
+    expect(scene.background).toBeNull();
+    expect(fogOf(scene).far).toBe(HAZE.clear.far);
+    await unmount();
+  });
+});
 
 describe('the haze', () => {
   it('has the colour of the sky at the horizon, at any hour and in any weather: what is far off goes into the sky', async () => {
     for (const destination of [null, 'template-07']) {
       useGameStore.setState({ destination });
-      const variant: SkyId = skyOver(destination);
+      const variant: SkyId = skyOver(destination)!;
       const { scene, frames, unmount } = await mountScene(createElement(Fragment, {}, createElement(DayNight), createElement(GameSky, { variant })));
       const box = scene.children.find((o) => (o as THREE.Mesh).isMesh) as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial[]>;
       for (const air of [{ time: 0.5 }, { time: 0.02 }, { time: 0.27 }, { time: 0.73 }, { rain: 1 }, { rain: 0.4, time: 0.76 }, { mist: 1 }]) {

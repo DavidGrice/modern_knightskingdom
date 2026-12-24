@@ -10,7 +10,7 @@
 // says to place them.
 import * as THREE from 'three';
 import { meshesOf } from './meshesOf';
-import { loadObjOptionalMtl, propFinish } from './obj/load';
+import { loadObjOptionalMtl } from './obj/load';
 import { castAndCatchShadows } from './shadows';
 import plans from '@/game/data/setPlans.measured.json';
 import { JAIL_PLAN, JAIL_SET } from '@/game/data/jailSet';
@@ -71,7 +71,7 @@ function loadMeshes(asset: string, stud?: number): Promise<Map<string, THREE.Obj
   if (hit) return hit;
 
   const job = (async () => {
-    const root = await loadObjOptionalMtl(`${OBJ_BASE}/`, asset, propFinish);
+    const root = await loadObjOptionalMtl(`${OBJ_BASE}/`, asset);
     if (!root) return null;
 
     // upright and scaled, exactly as PropModel does it

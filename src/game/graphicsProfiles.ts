@@ -1,22 +1,19 @@
 // Requested 2026-07-31: a real Performance <-> Ultra quality spectrum,
 // replacing the old low/medium/high tiers that only ever scaled `dpr`. Every
 // render-cost lever this pass touches (Canvas dpr/gl settings, shadow map
-// size/frustum, an Ultra-only fill light, panel blur, character
+// size/frustum, panel blur, character
 // render-distance, asset preload scope) reads from ONE table here instead of
 // each consumer hand-rolling its own tier switch — the same "config table,
 // not a scattered switch" shape `src/ai/config/lod.json` already uses for
 // the AI system's own distance tiers.
 //
-// `balanced` is deliberately calibrated to match the game's live behavior
-// before this pass (2048 shadow map, static +/-140 frustum, no fill light,
-// eager preload) — a safe anchor with zero regression for the median player,
-// who never touched the setting and is about to be migrated onto it (see
-// appStore.ts's `loadSettings()`). `performance` is a genuinely more
+// `balanced` is what the game was like before there were three levels (eager
+// preload, a shadow map of 2048), and what a player who never touched the
+// setting has (appStore.ts's `loadSettings()`). `performance` is a genuinely more
 // aggressive floor than the old `low` (lower dpr ceiling, no antialiasing, a
 // `low-power` GPU hint, a hard character render-distance cutoff); `ultra` is
-// a genuine new ceiling above the old `high` (a sharper shadow map that
-// stays tight around the player instead of a fixed huge box, an extra fill
-// light, a higher dpr ceiling) — not just a relabel of what already existed.
+// a genuine new ceiling above the old `high` (shadows twice as sharp, a higher
+// dpr ceiling) — not just a relabel of what already existed.
 import type { GraphicsQuality } from './store/appStore';
 
 interface GraphicsProfile {
@@ -31,15 +28,8 @@ interface GraphicsProfile {
    *  still independently toggleable afterward. */
   shadowsDefault: boolean;
   shadowMapSize: number;
-  /** half-extent of the sun's orthographic shadow frustum, world units */
+  /** how far from the player, every way, things have shadows (metres): the smaller, the sharper these are */
   shadowFrustumHalf: number;
-  /** true: the shadow frustum's own target re-centers on the player every
-   *  frame instead of staying pinned to the world origin — what makes a
-   *  smaller (sharper) frustum still cover wherever the player actually is */
-  shadowRecenter: boolean;
-  shadowBias: number;
-  /** an extra soft secondary directional light, Ultra only */
-  fillLight: boolean;
   /** world units beyond which a rigged character (villager/NPC/enemy) is
    *  hidden outright — a hard visibility cutoff, not a fade or a reduced-poly
    *  swap (see RiggedFigure.tsx). null = no cutoff, always render. */
@@ -80,10 +70,7 @@ export const GRAPHICS_PROFILES: Record<GraphicsQuality, GraphicsProfile> = {
     gl: { antialias: false, powerPreference: 'low-power' },
     shadowsDefault: false,
     shadowMapSize: 1024,
-    shadowFrustumHalf: 140,
-    shadowRecenter: false,
-    shadowBias: -0.0006,
-    fillLight: false,
+    shadowFrustumHalf: 70,
     characterLodDistance: 60,
     preloadEnemyDonors: false,
     particleDensity: 0.3,
@@ -98,10 +85,7 @@ export const GRAPHICS_PROFILES: Record<GraphicsQuality, GraphicsProfile> = {
     gl: { antialias: true, powerPreference: 'high-performance' },
     shadowsDefault: true,
     shadowMapSize: 2048,
-    shadowFrustumHalf: 140,
-    shadowRecenter: false,
-    shadowBias: -0.0004,
-    fillLight: false,
+    shadowFrustumHalf: 90,
     characterLodDistance: null,
     preloadEnemyDonors: true,
     particleDensity: 1,
@@ -111,15 +95,12 @@ export const GRAPHICS_PROFILES: Record<GraphicsQuality, GraphicsProfile> = {
   ultra: {
     id: 'ultra',
     label: 'Ultra',
-    blurb: 'Sharper shadows that stay tight around you as you move, an extra fill light, higher-resolution rendering. For a strong dedicated GPU.',
+    blurb: 'Sharper shadows that stay tight around you as you move, higher-resolution rendering. For a strong dedicated GPU.',
     dpr: [1, 2.5],
     gl: { antialias: true, powerPreference: 'high-performance' },
     shadowsDefault: true,
     shadowMapSize: 4096,
-    shadowFrustumHalf: 70,
-    shadowRecenter: true,
-    shadowBias: -0.0002,
-    fillLight: true,
+    shadowFrustumHalf: 90,
     characterLodDistance: null,
     preloadEnemyDonors: true,
     particleDensity: 1.3,

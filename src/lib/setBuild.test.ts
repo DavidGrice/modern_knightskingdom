@@ -4,7 +4,6 @@ import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import plans from '@/game/data/setPlans.measured.json';
 import { JAIL_PLAN } from '@/game/data/jailSet';
-import type { Finish } from './obj/load';
 import { MODULE_HEIGHT, SET_PLANS, loadModuleParts, locateStep, paintPart, setOwning, setStepCount } from './setBuild';
 
 // The workshop's set plans and their loader. The goldens were written and run on the base before wave 76.4 (G-14a), the
@@ -23,14 +22,14 @@ const OBJS: Record<string, Record<string, [number, number, number, number, numbe
 };
 vi.mock('./obj/load', async (original) => ({
   ...(await original<typeof import('./obj/load')>()),
-  loadObjOptionalMtl: async (_base: string, asset: string, finish: Finish) => {
+  loadObjOptionalMtl: async (_base: string, asset: string) => {
     loads.push(asset);
     const obj = OBJS[asset];
     if (!obj) return null;
     const g = new THREE.Group();
     for (const [name, [x0, y0, z0, x1, y1, z1]] of Object.entries(obj)) {
       const geo = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
-      const red = finish(new THREE.MeshPhongMaterial({ color: 0xff0000 }));
+      const red = new THREE.MeshStandardMaterial({ color: 0xff0000 });
       // the module's second part is one of two materials, as OBJLoader gives them
       const mesh = new THREE.Mesh<THREE.BufferGeometry, THREE.Material | THREE.Material[]>(geo, g.children.length === 1 ? [red, red.clone()] : red);
       mesh.name = name;

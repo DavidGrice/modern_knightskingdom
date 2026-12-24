@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { isFlame } from '../flames';
 import { meshesOf } from '../meshesOf';
+import { PLASTIC } from '../plastic';
 import { PolishedMaterial } from '../polish';
-import { loadObjMtl, loadObjOptionalMtl, propFinish } from './load';
+import { loadObjMtl, loadObjOptionalMtl } from './load';
 
 // three's own two loaders, reading from `FILES` what they would fetch
 const { FILES, asked } = vi.hoisted(() => ({ FILES: new Map<string, string>(), asked: [] as string[] }));
@@ -97,8 +98,8 @@ describe('loadObjMtl', () => {
   it('reads the MTL, then the OBJ, and has the pictures from beside them', async () => {
     const model = await loadObjMtl('/props/', 'bricks');
     expect(asked).toEqual(['/props/bricks.mtl', '/props/bricks.obj']);
-    const [plain, studs] = named(model, 'lower').material as THREE.MeshPhongMaterial[];
-    expect(plain).toMatchObject({ isMeshPhongMaterial: true, name: 'pal021_s50t0', map: null });
+    const [plain, studs] = named(model, 'lower').material as THREE.MeshStandardMaterial[];
+    expect(plain).toMatchObject({ name: 'pal021_s50t0', map: null });
     expect(studs.map!.name).toBe('/props/textures/spr001.png');
   });
 
@@ -110,57 +111,73 @@ describe('loadObjMtl', () => {
   });
 
   it('gives the studs of a part the colour of that part, and has no other say in it, even one that stands on them', async () => {
-    const lower = named(await loadObjMtl('/props/', 'bricks', propFinish), 'lower');
+    const lower = named(await loadObjMtl('/props/', 'bricks'), 'lower');
     const studs = lower.geometry.groups.find((g) => g.materialIndex === 1)!;
     const colour = new THREE.Color().fromBufferAttribute(lower.geometry.getAttribute('color'), studs.start);
-    expect(colour.toArray().map((n) => +n.toFixed(4))).toEqual([0.5, 0.2, 0]);
+    expect(colour.getHexString()).toBe('803300');
   });
 
   it('has a flame burn, each at a drawing of its own', async () => {
-    const model = await loadObjMtl('/props/', 'fire', propFinish);
+    const model = await loadObjMtl('/props/', 'fire');
     const flames = ['flame', 'another'].map((name) => named(model, name));
     expect(flames.map((mesh) => [isFlame(mesh.material), mesh.geometry.getAttribute('flame').getW(0)])).toEqual([[true, 0], [true, 1]]);
   });
 
-  it('polishes what is of metal in that very model, whatever finish it has asked for', async () => {
+  it('polishes what is of metal in that very model', async () => {
     // (the treasure in the chest is its part 5)
     FILES.set('/props/l473800.mtl', MTL).set('/props/l473800.obj', BRICKS.replace('o upper', 'o 005_treasure'));
-    const chest = await loadObjMtl('/props/', 'l473800', propFinish);
+    const chest = await loadObjMtl('/props/', 'l473800');
     expect(named(chest, '005_treasure').material).toBeInstanceOf(PolishedMaterial);
     expect(named(chest, 'lower').material).toMatchObject([{ isMeshStandardMaterial: true }, { isMeshStandardMaterial: true }]);
   });
 
-  it('gives each material its finish once, however many parts wear it', async () => {
-    const made: string[] = [];
-    const model = await loadObjMtl('/props/', 'fire', (material) => { made.push(material.name); return propFinish(material); });
-    expect(made).toEqual(['tex010_s50t0']);
-    expect(named(model, 'flame').material).toBe(named(model, 'another').material);
+  it('has it of plastic, in the colours that the file has for a screen, and all else of them that can be seen', async () => {
+    const model = await loadObjMtl('/props/', 'bricks'), upper = named(model, 'upper').material as THREE.MeshStandardMaterial;
+    expect(upper.color.getHexString()).toBe('00661a');
+    expect(upper).toMatchObject({ ...PLASTIC, name: 'glit030_s50t0', transparent: true, opacity: 0.5, side: THREE.DoubleSide });
+    // (its materials, too, are as few as in its file)
+    const flames = await loadObjMtl('/props/', 'fire');
+    expect(named(flames, 'flame').material).toBe(named(flames, 'another').material);
+  });
+
+  it('shades what is round in a part as round, and no part into the next', async () => {
+    // three faces, one after the other, each bent from the last by less than a sharp edge is; the third is another part's
+    FILES.set('/props/bent.mtl', MTL).set('/props/bent.obj', `
+v 0 0 0
+v 8 0 0
+v 0 -8 0
+v 8 -8 0
+v 0 -14 5
+v 8 -14 5
+v 0 -16 13
+v 8 -16 13
+usemtl pal021_s50t0
+o two
+f 1 2 4 3
+f 3 4 6 5
+o third
+f 5 6 8 7
+`);
+    const model = await loadObjMtl('/props/', 'bent'), triangle = new THREE.Triangle(), way = new THREE.Vector3();
+    /** by how many degrees each corner is lit from another way than its own facet faces */
+    const bent = ({ geometry: { attributes: { position, normal } } }: THREE.Mesh) => Array.from({ length: position.count }, (_, i) => {
+      triangle.setFromAttributeAndIndices(position, i - i % 3, i - i % 3 + 1, i - i % 3 + 2).getNormal(way);
+      return Math.round(THREE.MathUtils.radToDeg(way.angleTo(new THREE.Vector3().fromBufferAttribute(normal, i))));
+    });
+    expect(bent(named(model, 'two'))).toEqual([0, 0, 20, 0, 20, 20, 20, 20, 0, 20, 0, 0]);
+    expect(bent(named(model, 'third'))).toEqual([0, 0, 0, 0, 0, 0]);
   });
 });
 
 describe('loadObjOptionalMtl', () => {
   it('has a model without colours where the MTL is missing, and none where the OBJ is', async () => {
     FILES.delete('/props/bricks.mtl');
-    const bare = await loadObjOptionalMtl('/props/', 'bricks', propFinish);
+    const bare = await loadObjOptionalMtl('/props/', 'bricks');
     expect(asked).toEqual(['/props/bricks.mtl', '/props/bricks.obj']);
     expect(named(bare, 'upper').material).toMatchObject({ isMeshStandardMaterial: true, map: null });
     expect((named(bare, 'upper').material as THREE.MeshStandardMaterial).color.getHex()).toBe(0xffffff);
     FILES.delete('/props/bricks.obj');
-    expect(await loadObjOptionalMtl('/props/', 'bricks', propFinish)).toBeNull();
+    expect(await loadObjOptionalMtl('/props/', 'bricks')).toBeNull();
   });
 });
 
-describe('propFinish', () => {
-  it("has the file's own numbers for a colour, as the same prop's .glb has them, and all else of it that can be seen", async () => {
-    const model = await loadObjMtl('/props/', 'bricks', propFinish);
-    const colour = (m: THREE.Material | THREE.Material[]) => (m as THREE.MeshStandardMaterial).color.toArray().map((n) => +n.toFixed(4));
-    const upper = named(model, 'upper').material as THREE.MeshStandardMaterial;
-    expect(colour(upper)).toEqual([0, 0.4, 0.1]);
-    expect(upper).toMatchObject({ isMeshStandardMaterial: true, name: 'glit030_s50t0', transparent: true, opacity: 0.5, side: THREE.DoubleSide, metalness: 0 });
-    const [, studs] = named(model, 'lower').material as THREE.MeshStandardMaterial[];
-    expect(studs.map!.name).toBe('/props/textures/spr001.png');
-    // as MTLLoader has it, a figure's colours: read as a screen's, they are darker
-    const figure = named(await loadObjMtl('/props/', 'bricks'), 'upper').material;
-    expect(colour(figure)).toEqual([0, 0.1329, 0.01]);
-  });
-});

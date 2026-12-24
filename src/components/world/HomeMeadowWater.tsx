@@ -1,201 +1,43 @@
 'use client';
-// CLN-24 · the homestead's ground bake and its water, moved out of Terrain.tsx unchanged: the Far Meadow bake with
-// the shader hole it cuts under every dug waterway, the brook, and the waterways themselves. Terrain.tsx composes
-// them (and still draws the natural pond).
+// The homestead's field and its water: the brook, and the waterways the player has dug. Terrain.tsx puts them together (and
+// draws the natural pond).
 import { useEffect, useMemo } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useModel } from '@/game/models';
-import { BROOK, PLAYER_RADIUS } from '@/game/data/world';
-import {
-  BANK_Y, MAX_WATERWORKS, PIT_DEPTH, WATER_BANK, WATER_Y,
-} from '@/game/waterworks';
+import { BROOK } from '@/game/data/world';
+import { BANK_Y, PIT_DEPTH, WATER_BANK, WATER_Y } from '@/game/waterworks';
 import { useGameStore } from '@/game/store/gameStore';
 import { useAppStore } from '@/game/store/appStore';
-import { worldEnv, seasonOf } from '@/game/env';
 import { meadowBake } from '@/game/templateBake';
-import { SEASON_GRASS } from './seasonGrass';
+import { materialsOf, meshesOf } from '@/lib/meshesOf';
+import { digGrass, GRASS, GRASS_SHADOW, paintGrass } from './grass';
 import { useGroundY } from './useGround';
 import { useRippleTexture } from './useRippleTexture';
 
-// Wave 59 (H3) · HomeMeadow needs a REAL hole wherever a dug waterway sits —
-// not just a lower plane. A live rendering spike proved the original H3
-// proposal (sink DugWater's bank/water planes below y=0, leave the meadow
-// alone) is a complete dead end: HomeMeadow is one continuous, un-carved GLB
-// mesh present at y≈0 across the entire footprint of every dug rectangle, so
-// standard depth testing means it always wins against anything placed below
-// it, from every camera angle tested — the sunk planes were 100% invisible,
-// including at a shallow near-grazing angle and looking straight down at the
-// dig's own boundary line. A `depthTest:false`/high-`renderOrder` trick was
-// tried next and rejected too: confirmed live to paint the (sunk) water
-// straight through a solid wall standing between the camera and it — real
-// play hits this constantly, since a moat is explicitly meant to run along a
-// fence (see waterworks.ts's own DIG_SNAP note).
-//
-// The fix that actually works: `MeshStandardMaterial.onBeforeCompile`
-// injects a per-fragment world-space rectangle test into HomeMeadow's own
-// cloned materials — `discard` wherever (x,z) falls inside any live
-// `waterworks` rectangle — AND into a matching custom shadow-depth material
-// (`meadowBake` sets `castShadow`/`receiveShadow` on every mesh
-// here; without this second patch the invisible-but-still-shadow-casting
-// meadow surface would leave every pit permanently, incorrectly shadowed
-// regardless of the sun's real position). This is real geometry removal at
-// the source, not a depth-buffer workaround, so it interacts correctly with
-// any other real object's own depth from every angle — confirmed live
-// against exactly the wall case that broke the depthTest trick.
-const MAX_WATER_HOLES = MAX_WATERWORKS;
-
-/** How far inside the water rectangle's own edge the meadow's real hole
- *  starts, relative to the SAME zero-margin rect `waterAt`/`pushOutOfWater`
- *  already treat as "inside the water" — 0, so the hole exactly matches
- *  that rect with no separate inset. Dev-asserted smaller than the real,
- *  live `PLAYER_RADIUS` import (not a remembered copy of the number) so a
- *  future author can't widen it into unsafe territory without the assertion
- *  firing: the player's own real closest approach to that same rectangle is
- *  bounded below by `PLAYER_RADIUS` — the smaller, binding one of the two
- *  push-out margins (mobs/defenders use the more generous 0.6) — so as long
- *  as the hole never reaches farther out than that, nobody can ever end up
- *  standing over open air with nothing solid underfoot. */
-const WATER_HOLE_MARGIN = 0;
-if (process.env.NODE_ENV !== 'production' && WATER_HOLE_MARGIN >= PLAYER_RADIUS) {
-  console.warn(
-    `[Terrain] WATER_HOLE_MARGIN (${WATER_HOLE_MARGIN}) is not smaller than the real PLAYER_RADIUS `
-    + `(${PLAYER_RADIUS}) — a player could stand directly over HomeMeadow's real cut hole with `
-    + 'nothing solid underfoot.',
-  );
-}
-
-/** One shared, mutated-in-place uniform pair every patched material reads —
- *  built once and refreshed whenever `waterworks` changes, so every meadow
- *  material/mesh (and the shared shadow-depth material) stays in lockstep
- *  without its own copy or its own shader recompile. */
-function makeWaterHoleUniforms() {
-  return {
-    uWaterRects: { value: Array.from({ length: MAX_WATER_HOLES }, () => new THREE.Vector4()) },
-    uWaterRectCount: { value: 0 },
-  };
-}
-
-type WaterHoleUniforms = ReturnType<typeof makeWaterHoleUniforms>;
-
-/** Injected into both HomeMeadow's real material and its shadow-depth
- *  material — identical GLSL, different `shader` objects. Three's own
- *  `MeshStandardMaterial`/`MeshDepthMaterial` templates both carry exactly
- *  one `#include <common>` (top-level, before `main`) and one `void main() {`
- *  in each of their vertex/fragment stages — checked directly against the
- *  installed three version rather than assumed (`node_modules/three/src/
- *  renderers/shaders/ShaderLib/{meshphysical,depth}.glsl.js`). */
-function patchMeadowShaderForWaterHoles(
-  shader: { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string },
-  uniforms: WaterHoleUniforms,
-) {
-  shader.uniforms.uWaterRects = uniforms.uWaterRects;
-  shader.uniforms.uWaterRectCount = uniforms.uWaterRectCount;
-  shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nvarying vec3 vWorldPosKk;')
-    .replace(
-      '#include <begin_vertex>',
-      '#include <begin_vertex>\nvWorldPosKk = (modelMatrix * vec4(transformed, 1.0)).xyz;',
-    );
-  shader.fragmentShader = shader.fragmentShader
-    .replace(
-      '#include <common>',
-      `#include <common>\nvarying vec3 vWorldPosKk;\nuniform vec4 uWaterRects[${MAX_WATER_HOLES}];\n`
-      + 'uniform int uWaterRectCount;',
-    )
-    .replace(
-      'void main() {',
-      `void main() {\n  for (int kkI = 0; kkI < ${MAX_WATER_HOLES}; kkI++) {\n`
-      + '    if (kkI >= uWaterRectCount) break;\n'
-      + '    vec4 kkR = uWaterRects[kkI];\n'
-      + '    if (vWorldPosKk.x > kkR.x && vWorldPosKk.x < kkR.y && vWorldPosKk.z > kkR.z '
-      + '&& vWorldPosKk.z < kkR.w) discard;\n'
-      + '  }\n',
-    );
-}
-
-// Phase 20 step 1: the home terrain IS template-09 ("The Far Meadow") — the
-// one genuinely empty, flat template bake — mounted at the world origin so
-// every existing coordinate (SPAWN, BUILD_REGION, POND, NPCs, saved
-// buildings) stays valid. The mesh comes to the world, not the world to the
-// mesh. Its ground lies at y=0 where the homestead is (templateBake.ts's meadowBake), and the field is
-// flat (near-zero vertical extent, per TemplateWorld's own notes), so the
-// flat-ground movement/collision assumptions hold unchanged. Seasonal grass
-// tinting carries over by multiplying each baked material's own color by the
-// current season's ratio-to-spring, so the meadow pales in winter the same
-// way the old procedural plane did.
+/** The land the homestead stands on is the one empty, level field among the original's landscapes, "The Far Meadow". It lies
+ *  with its middle at the origin of the world and its ground at height 0 there (templateBake.ts). */
 export function HomeMeadow() {
   const scene = useModel('/assets/worlds/template-09.glb');
   const { gl } = useThree();
-  const waterworksList = useGameStore((s) => s.waterworks);
+  const waterways = useGameStore((s) => s.waterworks);
+  useEffect(() => { digGrass(waterways); }, [waterways]);
 
-  // Wave 59 (H3) · see this function's own header above.
-  const waterHoleUniforms = useMemo(() => makeWaterHoleUniforms(), []);
-  const meadowDepthMaterial = useMemo(() => {
-    const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
-    m.onBeforeCompile = (shader) => patchMeadowShaderForWaterHoles(shader, waterHoleUniforms);
-    return m;
-  }, []);
-
-  useEffect(() => {
-    const arr = waterHoleUniforms.uWaterRects.value;
-    const n = Math.min(waterworksList.length, MAX_WATER_HOLES);
-    for (let i = 0; i < n; i++) {
-      const w = waterworksList[i];
-      const hx = w.halfX - WATER_HOLE_MARGIN;
-      const hz = w.halfZ - WATER_HOLE_MARGIN;
-      arr[i].set(w.x - hx, w.x + hx, w.z - hz, w.z + hz);
+  const field = useMemo(() => {
+    const bake = meadowBake(scene);
+    for (const mesh of meshesOf(bake)) {
+      const [{ map }] = materialsOf(mesh) as THREE.MeshLambertMaterial[];
+      // a ground is always looked along, where a picture without this is a blur. (How much of it the player wants is asked
+      // once: it takes hold as the picture is first drawn.)
+      if (map) map.anisotropy = Math.min(useAppStore.getState().settings.anisotropy, gl.capabilities.getMaxAnisotropy());
+      paintGrass(map);
+      mesh.material = GRASS;
+      mesh.customDepthMaterial = GRASS_SHADOW;
     }
-    waterHoleUniforms.uWaterRectCount.value = n;
-  }, [waterworksList, waterHoleUniforms]);
-
-  const { group, tintables } = useMemo(() => {
-    const g = meadowBake(scene);
-    // Requested 2026-07-31: a real Options setting (Settings.anisotropy,
-    // default 8 — this file's own original hardcoded value, so a Balanced-
-    // equivalent player sees no change) instead of a bare literal. A plain
-    // imperative read, not a subscribed hook value — like AA mode and the
-    // quality tiers' own antialias/powerPreference, this takes effect on
-    // already-loaded textures only at next load, not live mid-session.
-    const anisotropy = Math.min(useAppStore.getState().settings.anisotropy, gl.capabilities.getMaxAnisotropy());
-    // clone materials so seasonal tinting never mutates drei's shared GLTF
-    // cache (a destination visit to another bake must not inherit our tint)
-    const tintables: { mat: THREE.MeshStandardMaterial; orig: THREE.Color }[] = [];
-    g.traverse((c) => {
-      if ((c as THREE.Mesh).isMesh) {
-        const mesh = c as THREE.Mesh;
-        const mats = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).map((m) => {
-          const clone = (m as THREE.Material).clone() as THREE.MeshStandardMaterial;
-          // the baked stud-plate texture bands badly at the grazing angles a
-          // ground plane is always seen from — anisotropy keeps it legible
-          if (clone.map) clone.map.anisotropy = anisotropy;
-          if (clone.color) tintables.push({ mat: clone, orig: clone.color.clone() });
-          // Wave 59 (H3) · cut a real hole wherever a dug waterway sits
-          clone.onBeforeCompile = (shader) => patchMeadowShaderForWaterHoles(shader, waterHoleUniforms);
-          return clone;
-        });
-        mesh.material = Array.isArray(mesh.material) ? mats : mats[0];
-        // same discard, so the meadow's own shadow can't blot out the sun
-        // for a pit that's supposed to be open to the sky
-        mesh.customDepthMaterial = meadowDepthMaterial;
-      }
-    });
-    return { group: g, tintables };
+    return bake;
   }, [scene, gl]);
 
-  useFrame((_, dt) => {
-    const s = seasonOf(worldEnv.dayCount);
-    const base = SEASON_GRASS[0];
-    const target = SEASON_GRASS[s];
-    const k = Math.min(1, dt * 0.15);
-    for (const { mat, orig } of tintables) {
-      mat.color.r += (Math.min(1, orig.r * (target[0] / base[0])) - mat.color.r) * k;
-      mat.color.g += (Math.min(1, orig.g * (target[1] / base[1])) - mat.color.g) * k;
-      mat.color.b += (Math.min(1, orig.b * (target[2] / base[2])) - mat.color.b) * k;
-    }
-  });
-
-  return <primitive object={group} />;
+  return <primitive object={field} />;
 }
 
 // A brook running from a rocky spring northeast of the pond down into it.
@@ -308,11 +150,7 @@ export function DugWater() {
   return (
     <group>
       {patches.map(({ w, tex }) => {
-        // Wave 59 (H3) · the SAME zero-margin rectangle HomeMeadow's own
-        // shader hole uses (WATER_HOLE_MARGIN, this file), so the wall/water
-        // never drifts out of step with where the meadow is actually cut.
-        const hx = w.halfX - WATER_HOLE_MARGIN;
-        const hz = w.halfZ - WATER_HOLE_MARGIN;
+        const { halfX: hx, halfZ: hz } = w; // as large as the hole in the grass (grass.ts)
         const outerX = w.halfX + WATER_BANK;
         const outerZ = w.halfZ + WATER_BANK;
         return (

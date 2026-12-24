@@ -31,7 +31,7 @@ const litFrom = (geometry: THREE.BufferGeometry): LitFrom[] => {
 describe('smooth', () => {
   it('lights a post of sixteen sides as a round one, whichever way each side was cut in two, and its top as a flat one', () => {
     const geometry = shape(...post(16)), sides = 16 * 6;
-    smooth(geometry);
+    smooth([geometry]);
     const lit = litFrom(geometry);
     for (const { corner, way } of lit.slice(0, sides)) {
       // straight out from its middle where the corner is, and a little down as the sides slope
@@ -42,9 +42,18 @@ describe('smooth', () => {
     for (const { way } of lit.slice(sides)) expect(way.toArray().map((n) => Math.round(n * 1e6) / 1e6 + 0)).toEqual([0, 1, 0]);
   });
 
+  it('lights a round thing as one, though its sides are in several shapes: a tower has its windows in one of their own', () => {
+    const sides = post(16), whole = shape(...sides), windows = shape(...sides.filter((_, i) => i % 3 === 0)), wall = shape(...sides.filter((_, i) => i % 3));
+    smooth([whole]);
+    smooth([windows, wall]);
+    const [wanted, found] = [[whole], [windows, wall]].map((shapes) => shapes.flatMap(litFrom)
+      .map(({ corner, way }) => [corner, way].map((v) => v.toArray().map((n) => (n + 0).toFixed(5))).join(' ')).sort());
+    expect(found).toEqual(wanted);
+  });
+
   it('leaves every edge of a box sharp', () => {
     const geometry = shape(...post(4)), flat = shape(...post(4));
-    smooth(geometry);
+    smooth([geometry]);
     flat.computeVertexNormals();
     const [ways, meant] = [geometry, flat].map((g) => litFrom(g).map(({ way }) => way));
     ways.forEach((way, i) => expect(way.distanceTo(meant[i])).toBeLessThan(1e-6));
@@ -52,7 +61,7 @@ describe('smooth', () => {
 
   it('knows nothing to do with a facet that is none', () => {
     const geometry = shape([[0, 0, 0], [0, 0, 0], [1, 0, 0]]);
-    smooth(geometry);
+    smooth([geometry]);
     expect([...geometry.getAttribute('normal').array]).toEqual(Array(9).fill(0));
   });
 });

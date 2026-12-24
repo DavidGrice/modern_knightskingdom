@@ -6,7 +6,7 @@
 // PropModel's GLB props: stood upright, scaled to a target height, grounded.
 import * as THREE from 'three';
 import { meshesOf } from './meshesOf';
-import { loadObjMtl, propFinish } from './obj/load';
+import { loadObjMtl } from './obj/load';
 import { normalizeUpright } from './obj/normalize';
 import { castAndCatchShadows } from './shadows';
 
@@ -28,7 +28,7 @@ function loadObjDonor(base: string, file: string): Promise<THREE.Group> {
   const key = base + file;
   let p = donorCache.get(key);
   if (!p) {
-    p = loadObjMtl(base, file, propFinish);
+    p = loadObjMtl(base, file);
     donorCache.set(key, p);
   }
   return p;

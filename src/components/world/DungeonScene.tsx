@@ -172,11 +172,6 @@ export default function DungeonScene() {
 
   return (
     <group>
-      {/* dim, torch-lit mood — deliberately not the bright outdoor fill
-          light every real template-world bake needs */}
-      <ambientLight intensity={0.35} color="#4a5568" />
-      <hemisphereLight args={['#38424f', '#0a0a0a', 0.4]} />
-
       <group ref={ground}>
         {layout.rooms.map((room) => {
           // Wave 13 · a retrieve room reads warmer (a hint of gold) than a

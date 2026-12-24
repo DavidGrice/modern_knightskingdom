@@ -1,12 +1,12 @@
 'use client';
-// Day/night cycle: advances the world clock, drives the sun arc, moonlight,
-// ambient light, haze and (via worldEnv) the sky tint, stars, wildlife and
-// ambience mood. Rain from the weather system dims everything.
-import { useEffect, useRef } from 'react';
+// Day and night: advances the world's clock, and gives the place the player is in the light of the hour (game/env.ts), its
+// shadows and its haze. It is the only light there is anywhere besides that of fires: the same at home as in the worlds he
+// travels to.
+import { useLayoutEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { useAppStore } from '@/game/store/appStore';
 import { useGameStore } from '@/game/store/gameStore';
-import { HAZE, hazeReach, nightFactor, sampleEnv, seasonOf, skyLight, worldEnv } from '@/game/env';
+import { daylight, HAZE, hazeReach, nightFactor, ROOFED, seasonOf, skyLight, worldEnv } from '@/game/env';
 import { rollDay } from '@/game/dayRollover';
 import { audio } from '@/lib/audio';
 import { playerState } from '@/game/playerState';
@@ -17,28 +17,37 @@ import { gameClock } from '@/game/clock';
 import { HORIZON } from './Sky';
 import { useWorldFrame } from './useWorldFrame';
 
-const light = new THREE.Color();
+/** of the light that falls on the ground, what comes back from it */
+const THROWN_BACK = new THREE.Color(0.85, 0.9, 0.74);
+/** what there is to see where nothing is under the ground */
+const DARK = new THREE.Color(0.004, 0.005, 0.008);
+
+/** How far off the lamp in the sky hangs, for the shadows' sake: farther than anything that throws one is high. */
+const LAMP_OFF = 180;
+/** How far from the middle of what has shadows the player may go before it follows him, as a share of its half width. (At
+ *  every step, the shadows' edges would tremble.) */
+const LEEWAY = 1 / 8;
+/** How far off a face it is looked up whether it lies in the shade (lib/shadows.ts), in dots of the shadow map: the edge of a
+ *  shadow is drawn out of the dots up to two away. */
+const OFF_THE_FACE = 2.5;
+
+const tint = new THREE.Color();
 
 export default function DayNight() {
   const shadows = useAppStore((s) => s.settings.shadows);
   const profile = GRAPHICS_PROFILES[useAppStore((s) => s.settings.graphicsQuality)];
-  // Requested 2026-07-31: a real "view distance" setting — a multiplier over
-  // the haze's reach (env.ts) and the shadow camera's far plane
+  // Requested 2026-07-31: a real "view distance" setting — a multiplier over the haze's reach (env.ts)
   const viewDistance = useAppStore((s) => s.settings.viewDistance);
+  const underGround = useGameStore((s) => skyOver(s.destination) === null);
+  const dot = 2 * profile.shadowFrustumHalf / profile.shadowMapSize; // metres that a dot of the shadow map is wide
   const haze = useRef<THREE.Fog>(null);
-  const sun = useRef<THREE.DirectionalLight>(null);
-  const sunTarget = useRef<THREE.Group>(null);
-  const moon = useRef<THREE.DirectionalLight>(null);
-  const amb = useRef<THREE.AmbientLight>(null);
+  const lamp = useRef<THREE.DirectionalLight>(null);
+  const lit = useRef<THREE.Group>(null); // the middle of what the lamp throws shadows on
+  const air = useRef<THREE.HemisphereLight>(null);
   const syncTimer = useRef(0);
 
-  // the sun's own .target must be a real Object3D in the scene graph for its
-  // matrixWorld to update automatically — set once (not every frame, that's
-  // just a wasted reference assignment); only its POSITION moves per-frame
-  // below, driven by the tier's shadowRecenter setting.
-  useEffect(() => {
-    if (sun.current && sunTarget.current) sun.current.target = sunTarget.current;
-  }, []);
+  // the lamp's own .target must be a real Object3D in the scene graph for its matrixWorld to update automatically
+  useLayoutEffect(() => { if (lamp.current && lit.current) lamp.current.target = lit.current; }, []);
 
   // Requested 2026-07-31 (quality-tier pass): shadow map RESOLUTION and the
   // shadow camera's FRUSTUM don't take effect just by changing them reactively
@@ -53,21 +62,21 @@ export default function DayNight() {
   // nested `shadow-camera-*` JSX props. Both handled together here, keyed on
   // the two profile fields that actually change: a tier switch would
   // otherwise silently do nothing until a full page reload.
-  useEffect(() => {
-    const light = sun.current;
+  useLayoutEffect(() => {
+    const light = lamp.current;
     if (!light) return;
     light.shadow.mapSize.set(profile.shadowMapSize, profile.shadowMapSize);
     light.shadow.camera.left = -profile.shadowFrustumHalf;
     light.shadow.camera.right = profile.shadowFrustumHalf;
     light.shadow.camera.top = profile.shadowFrustumHalf;
     light.shadow.camera.bottom = -profile.shadowFrustumHalf;
-    light.shadow.camera.far = 440 * viewDistance;
+    light.shadow.camera.far = 2.5 * LAMP_OFF;
     light.shadow.camera.updateProjectionMatrix();
     if (light.shadow.map) {
       light.shadow.map.dispose();
       light.shadow.map = null;
     }
-  }, [profile.shadowMapSize, profile.shadowFrustumHalf, viewDistance]);
+  }, [profile.shadowMapSize, profile.shadowFrustumHalf]);
 
   useWorldFrame((_, dt) => {
     const st = useGameStore.getState();
@@ -81,40 +90,24 @@ export default function DayNight() {
     worldEnv.night = nightFactor(worldEnv.time, season === 3 ? 0.12 : 0);
     worldEnv.flash = Math.max(0, worldEnv.flash - dt * 3.2);
 
-    const env = sampleEnv(worldEnv.time);
-    const rainDim = 1 - worldEnv.rain * 0.45;
-    const flash = worldEnv.flash;
-
-    if (sun.current) {
-      const ang = (worldEnv.time - 0.25) * Math.PI * 2; // 0 at dawn, π at dusk
-      const elev = Math.sin(ang);
-      const az = Math.cos(ang);
-      sun.current.position.set(az * 70, Math.max(elev, 0.03) * 80 + 4, 28);
-      sun.current.intensity = env.sunI * rainDim + flash * 2.5;
-      sun.current.color.setRGB(env.sun[0], env.sun[1], env.sun[2]);
-      sun.current.castShadow = shadows && elev > 0.03;
+    const sky = skyOver(st.destination);
+    const light = sky === null ? ROOFED.crypt : st.interior && !st.destination ? ROOFED.room : daylight();
+    if (lamp.current && lit.current) {
+      const middle = lit.current.position, { x, y, z } = playerState;
+      if (Math.max(Math.abs(x - middle.x), Math.abs(z - middle.z)) > profile.shadowFrustumHalf * LEEWAY) middle.set(x, y, z);
+      lamp.current.position.set(...light.from).multiplyScalar(LAMP_OFF).add(middle);
+      lamp.current.color.setRGB(...light.lamp);
     }
-    // Ultra tier: keep the (much tighter) shadow frustum centred on the
-    // player as they move instead of a fixed world-origin box — otherwise a
-    // ±70 half-extent frustum would lose the player entirely a short walk
-    // from spawn. Balanced/Performance keep the old pinned-at-origin frustum.
-    if (sunTarget.current) {
-      if (profile.shadowRecenter) sunTarget.current.position.set(playerState.x, 0, playerState.z);
-      else sunTarget.current.position.set(0, 0, 0);
-    }
-    if (moon.current) {
-      moon.current.intensity = worldEnv.night * 0.4 * rainDim;
-      moon.current.position.set(-40, 55, -35);
-    }
-    if (amb.current) {
-      const nightVision = worldEnv.nightVisionUntil > gameClock.now() ? 0.5 : 0;
-      amb.current.intensity = env.ambI * rainDim + flash * 1.4 + nightVision;
-      amb.current.color.setRGB(env.amb[0], env.amb[1], env.amb[2]);
+    if (air.current) {
+      const nightVision = worldEnv.nightVisionUntil > gameClock.now() ? 1 : 0;
+      air.current.color.setRGB(...light.air).addScalar(nightVision);
+      air.current.groundColor.copy(air.current.color).multiply(THROWN_BACK);
     }
     if (haze.current) {
       // the land fades into the colour of its sky at the horizon, in whatever light there is
-      haze.current.color.copy(HORIZON[skyOver(st.destination)]).multiply(light.setRGB(...skyLight()));
-      const { near, far } = hazeReach();
+      if (sky) haze.current.color.copy(HORIZON[sky]).multiply(tint.setRGB(...skyLight()));
+      else haze.current.color.copy(DARK);
+      const { near, far } = sky ? hazeReach() : HAZE.crypt;
       haze.current.near = near * viewDistance;
       haze.current.far = far * viewDistance;
     }
@@ -138,23 +131,10 @@ export default function DayNight() {
   return (
     <>
       <fog ref={haze} attach="fog" args={[SKIES.grass.horizon, HAZE.clear.near, HAZE.clear.far]} />
-      <ambientLight ref={amb} intensity={0.75} color="#dfe8ff" />
-      <directionalLight
-        ref={sun}
-        position={[45, 70, 25]}
-        intensity={2.1}
-        color="#fff2d8"
-        castShadow={shadows}
-        shadow-bias={profile.shadowBias}
-      />
-      <group ref={sunTarget} />
-      {/* Ultra only: a soft secondary light, the one purely additive visual
-          the quality tiers add rather than just scaling something that
-          already existed */}
-      {profile.fillLight && (
-        <directionalLight position={[-30, 45, -20]} intensity={0.35} color="#bcd0ff" />
-      )}
-      <directionalLight ref={moon} position={[-40, 55, -35]} intensity={0} color="#8fa8d8" />
+      {underGround && <primitive attach="background" object={DARK} />}
+      <hemisphereLight ref={air} intensity={1} />
+      <directionalLight ref={lamp} intensity={1} castShadow={shadows} shadow-bias={-0.0001} shadow-normalBias={OFF_THE_FACE * dot} />
+      <group ref={lit} />
     </>
   );
 }
