@@ -56,8 +56,8 @@ interface GraphicsProfile {
   particleDensity: number;
   /** Options' "Quality preset" button also force-sets the independent View
    *  Distance slider to this — same click-sets-both UX `shadowsDefault`
-   *  already has, still independently adjustable afterward (0.7-1.3 range,
-   *  see OptionsStack.tsx's own Slider bounds). */
+   *  already has, still independently adjustable afterward (within
+   *  VIEW_DISTANCE). */
   viewDistanceDefault: number;
   /** Requested 2026-08-04: the screen-space "wet look" rain post-process
    *  (PostProcessing.tsx) — one extra full-screen shader pass, active only
@@ -67,6 +67,9 @@ interface GraphicsProfile {
    *  strictly cheaper than any version of "do it more cheaply." */
   wetPostProcess: boolean;
 }
+
+/** how far the View Distance slider goes: so many times as far as usual */
+export const VIEW_DISTANCE = { min: 0.7, max: 1.3 } as const;
 
 export const GRAPHICS_PROFILES: Record<GraphicsQuality, GraphicsProfile> = {
   performance: {

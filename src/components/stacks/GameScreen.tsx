@@ -9,7 +9,8 @@ import { audio } from '@/lib/audio';
 import { pressKey, releaseKey } from '@/game/hotkeys';
 import { statsAccum } from '@/game/statsAccum';
 import { preloadCommonAssets } from '@/game/preload';
-import { GRAPHICS_PROFILES } from '@/game/graphicsProfiles';
+import { HAZE } from '@/game/env';
+import { GRAPHICS_PROFILES, VIEW_DISTANCE } from '@/game/graphicsProfiles';
 import { crashIfArmed } from '@/game/crashTest';
 import { FAILED_FRAMES_TO_STOP, WATCH_BEGIN_PRIORITY, WATCH_END_PRIORITY, makeFrameWatch } from '@/game/frameWatch';
 import { releaseGameLock } from '@/game/pointerLock';
@@ -243,7 +244,8 @@ export default function GameScreen() {
           // takes effect on the next full Canvas mount, same category of
           // limitation as the quality tier's own antialias/powerPreference.
           gl={{ antialias: profile.gl.antialias && aaMode === 'off', powerPreference: profile.gl.powerPreference }}
-          camera={{ fov, near: 0.1, far: 500, position: [0, 1.6, 26] }}
+          // (to where the haze has closed, at the longest view distance there is: nobody sees anything end there)
+          camera={{ fov, near: 0.1, far: HAZE.clear.far * VIEW_DISTANCE.max, position: [0, 1.6, 26] }}
           style={{ position: 'absolute', inset: 0 }}
         >
           <GameWorld />

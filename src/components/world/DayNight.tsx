@@ -1,29 +1,31 @@
 'use client';
 // Day/night cycle: advances the world clock, drives the sun arc, moonlight,
-// ambient light, fog and (via worldEnv) the sky tint, stars, wildlife and
+// ambient light, haze and (via worldEnv) the sky tint, stars, wildlife and
 // ambience mood. Rain from the weather system dims everything.
 import { useEffect, useRef } from 'react';
-import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useAppStore } from '@/game/store/appStore';
 import { useGameStore } from '@/game/store/gameStore';
-import { worldEnv, nightFactor, sampleEnv, seasonOf } from '@/game/env';
+import { HAZE, hazeReach, nightFactor, sampleEnv, seasonOf, skyLight, worldEnv } from '@/game/env';
 import { rollDay } from '@/game/dayRollover';
 import { audio } from '@/lib/audio';
 import { playerState } from '@/game/playerState';
 import { GRAPHICS_PROFILES } from '@/game/graphicsProfiles';
+import { SKIES, skyOver } from '@/game/data/skies';
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { gameClock } from '@/game/clock';
+import { HORIZON } from './Sky';
 import { useWorldFrame } from './useWorldFrame';
+
+const light = new THREE.Color();
 
 export default function DayNight() {
   const shadows = useAppStore((s) => s.settings.shadows);
   const profile = GRAPHICS_PROFILES[useAppStore((s) => s.settings.graphicsQuality)];
   // Requested 2026-07-31: a real "view distance" setting — a multiplier over
-  // the fog base constants and the shadow camera's far plane, both
-  // previously fixed literals. 1 = today's exact values.
+  // the haze's reach (env.ts) and the shadow camera's far plane
   const viewDistance = useAppStore((s) => s.settings.viewDistance);
-  const scene = useThree((s) => s.scene);
+  const haze = useRef<THREE.Fog>(null);
   const sun = useRef<THREE.DirectionalLight>(null);
   const sunTarget = useRef<THREE.Group>(null);
   const moon = useRef<THREE.DirectionalLight>(null);
@@ -109,13 +111,12 @@ export default function DayNight() {
       amb.current.intensity = env.ambI * rainDim + flash * 1.4 + nightVision;
       amb.current.color.setRGB(env.amb[0], env.amb[1], env.amb[2]);
     }
-    const fog = scene.fog as THREE.Fog | null;
-    if (fog) {
-      fog.color.setRGB(env.fog[0] * rainDim + flash * 0.4, env.fog[1] * rainDim + flash * 0.4, env.fog[2] * rainDim + flash * 0.4);
-      // a mist spell pulls visibility in much closer than rain does — a
-      // proper low-visibility weather state, not just rain's light haze
-      fog.near = (150 - worldEnv.rain * 90 - worldEnv.mist * 110) * viewDistance;
-      fog.far = (460 - worldEnv.rain * 220 - worldEnv.mist * 340) * viewDistance;
+    if (haze.current) {
+      // the land fades into the colour of its sky at the horizon, in whatever light there is
+      haze.current.color.copy(HORIZON[skyOver(st.destination)]).multiply(light.setRGB(...skyLight()));
+      const { near, far } = hazeReach();
+      haze.current.near = near * viewDistance;
+      haze.current.far = far * viewDistance;
     }
 
     audio.nightMode = worldEnv.night > 0.6;
@@ -136,7 +137,7 @@ export default function DayNight() {
 
   return (
     <>
-      <fog attach="fog" args={['#bcd6e8', 150, 460]} />
+      <fog ref={haze} attach="fog" args={[SKIES.grass.horizon, HAZE.clear.near, HAZE.clear.far]} />
       <ambientLight ref={amb} intensity={0.75} color="#dfe8ff" />
       <directionalLight
         ref={sun}

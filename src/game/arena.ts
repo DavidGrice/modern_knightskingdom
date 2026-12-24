@@ -29,7 +29,6 @@ interface ArenaEnv {
   blurb: string;
   floorColor: string;
   wallColor: string;
-  fogColor: string;
   playerSpeedMult: number;
   enemySpeedMult: number;
   playerStaminaDrainMult: number;
@@ -42,22 +41,22 @@ interface ArenaEnv {
 export const ARENA_ENVS: ArenaEnv[] = [
   {
     id: 'earth', name: 'The Earthen Ring', blurb: 'The baseline pit — no gimmicks.',
-    floorColor: '#6b5a3d', wallColor: '#6b6b72', fogColor: '#c9c2a8',
+    floorColor: '#6b5a3d', wallColor: '#6b6b72',
     playerSpeedMult: 1, enemySpeedMult: 1, playerStaminaDrainMult: 1, ambientDamagePerSec: 0, lootMult: 1,
   },
   {
     id: 'water', name: 'The Flooded Ring', blurb: 'Waterlogged footing slows everyone down.',
-    floorColor: '#3d6b7a', wallColor: '#4a5a63', fogColor: '#9fc2cc',
+    floorColor: '#3d6b7a', wallColor: '#4a5a63',
     playerSpeedMult: 0.85, enemySpeedMult: 0.9, playerStaminaDrainMult: 1.15, ambientDamagePerSec: 0, lootMult: 1.05,
   },
   {
     id: 'snow', name: 'The Frozen Ring', blurb: 'Poor footing, and worse visibility for foes at range.',
-    floorColor: '#dfe6ea', wallColor: '#7a828c', fogColor: '#e8eef2',
+    floorColor: '#dfe6ea', wallColor: '#7a828c',
     playerSpeedMult: 0.9, enemySpeedMult: 1, playerStaminaDrainMult: 1, ambientDamagePerSec: 0, lootMult: 1.1,
   },
   {
     id: 'lava', name: 'The Burning Ring', blurb: 'The ground itself hurts. The purses are heavier for it.',
-    floorColor: '#3a2018', wallColor: '#5c2c1a', fogColor: '#3a1c10',
+    floorColor: '#3a2018', wallColor: '#5c2c1a',
     playerSpeedMult: 1, enemySpeedMult: 1, playerStaminaDrainMult: 1, ambientDamagePerSec: 0.4, lootMult: 1.25,
   },
 ];

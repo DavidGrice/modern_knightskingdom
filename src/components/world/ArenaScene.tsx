@@ -10,9 +10,9 @@
 //
 // Unlike BattleDome (which rides a host Template's own terrain height and
 // outdoor fill light), this is a standalone destination — TemplateWorld.tsx
-// mounts it in place of a baked scene, so it supplies its own lighting and
-// fog entirely, the same way DungeonScene.tsx supplies its own dim mood for
-// the other non-baked destination, the Sealed Crypt.
+// mounts it in place of a baked scene, so it supplies its own lighting, the
+// same way DungeonScene.tsx supplies its own dim mood for the other
+// non-baked destination, the Sealed Crypt.
 import { useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type { Group } from 'three';
@@ -79,7 +79,6 @@ export default function ArenaScene({ envId: initialEnvId }: { envId: ArenaEnvId 
 
   return (
     <group>
-      <fog attach="fog" args={[env.fogColor, R * 0.6, R * 3]} />
       <hemisphereLight args={['#dfe8ff', '#3d3527', 3.2]} />
       <ambientLight intensity={2.4} />
       <directionalLight position={[R * 0.6, R, R * 0.3]} intensity={1.4} castShadow />

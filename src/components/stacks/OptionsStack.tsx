@@ -13,7 +13,7 @@ import { useEffect, useState } from 'react';
 import { useAppStore, UI_THEMES } from '@/game/store/appStore';
 import { KEYBIND_GROUPS, codeLabel, keybindConflicts, holdRebindListening } from '@/game/data/keybinds';
 import { GAMEPAD_ACTION_GROUPS, RESERVED_GAMEPAD_BUTTONS, gamepadButtonLabel, type GamepadAction } from '@/game/data/gamepadInput';
-import { GRAPHICS_PROFILES, GRAPHICS_QUALITY_LIST } from '@/game/graphicsProfiles';
+import { GRAPHICS_PROFILES, GRAPHICS_QUALITY_LIST, VIEW_DISTANCE } from '@/game/graphicsProfiles';
 import { AA_MODES } from '@/game/aaModes';
 import { ScreenHead, ScreenActions } from './ScreenShell';
 import { useStackEscape } from './useStackEscape';
@@ -277,7 +277,7 @@ export default function OptionsStack() {
                 value={settings.anisotropy}
                 onChange={(v) => update({ anisotropy: v })}
               />
-              <Slider label="View distance" value={settings.viewDistance} min={0.7} max={1.3} step={0.05}
+              <Slider label="View distance" value={settings.viewDistance} {...VIEW_DISTANCE} step={0.05}
                 onChange={(v) => update({ viewDistance: v })} format={(v) => `${Math.round(v * 100)}%`} />
               <Switch label="Show FPS counter" on={settings.showFps} onChange={(v) => update({ showFps: v })} />
             </div>
