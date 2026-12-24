@@ -1,16 +1,17 @@
 'use client';
 // Wave 23 · a brief "+2 wood" style rise-and-fade whenever a hauling
 // villager deposits goods (see game/depositFloaties.ts's own header and
-// ai/actions/haul.ts's spawn call site). Reuses the same Billboard+Text
+// ai/actions/haul.ts's spawn call site). Reuses the same Billboard+SignText
 // in-world label primitive Grounds.tsx already uses — no new projection
 // system. Deliberately narrow: primary resource only, rise with no fade,
 // proportionate to "small, cosmetic".
 import { useFrame } from '@react-three/fiber';
 import { useRef, useState } from 'react';
 import * as THREE from 'three';
-import { Billboard, Text } from '@react-three/drei';
+import { Billboard } from '@react-three/drei';
 import { depositFloaties, type DepositFloaty } from '@/game/depositFloaties';
 import { ITEMS } from '@/game/data/items';
+import SignText from './SignText';
 
 const LIFESPAN_MS = 1400;
 const RISE = 1.3;
@@ -24,9 +25,9 @@ function Floaty({ f }: { f: DepositFloaty }) {
   return (
     <group ref={group} position={[f.x, f.y, f.z]}>
       <Billboard>
-        <Text fontSize={0.3} color="#ffe9a8" outlineWidth={0.02} outlineColor="#2a1c0a">
+        <SignText fontSize={0.3} color="#ffe9a8" outlineWidth={0.02} outlineColor="#2a1c0a">
           +{f.amount} {ITEMS[f.itemId]?.name ?? f.itemId}
-        </Text>
+        </SignText>
       </Billboard>
     </group>
   );
