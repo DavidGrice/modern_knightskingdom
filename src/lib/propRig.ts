@@ -95,7 +95,7 @@ function noRig(id: string, why: string): null {
 /**
  * Load a prop as role-grouped, individually pivotable parts.
  * Each part group is pivoted at its own geometric centre so a renderer can
- * rotate it (a catapult arm about its axle, a flag about its pole) without
+ * rotate it (a catapult arm or a wheel about its axle) without
  * the mesh flying off across the model. Resolves `null` when there is no rig
  * to load (see noRig).
  */
@@ -184,7 +184,9 @@ export function loadRiggedProp(id: string, targetHeight: number): Promise<Rigged
   return p;
 }
 
-/** does this asset have any part the renderer knows how to animate? (Its flames burn by themselves: lib/flames.ts.) */
+/** Does this asset have any part the renderer knows how to animate? (Its flames burn and its flags wave by themselves, whatever
+ *  they are drawn with: lib/flames.ts, lib/cloth.ts. But a turret that has nothing else that moves turns with its crew only if it
+ *  is drawn with its rig, and so its flag is counted here.) */
 const ANIMATED_ROLES = new Set([
   'catapult_arm', 'catapult_bucket', 'thrower_arms', 'stone_thrower',
   'thrower_mount', 'thrower_side_pivot', 'arm', 'counterweight',

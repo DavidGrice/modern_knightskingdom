@@ -9,16 +9,17 @@ vi.mock('./rigParts', () => ({
   loadPartRoles: async () => ({}),
   partRolesFor: (id: string | undefined) => (id?.startsWith('zz-charted') ? { '001_cloth': 'flag' } : null),
 }));
-vi.mock('three/examples/jsm/loaders/MTLLoader.js', () => ({
-  MTLLoader: class {
-    setPath() { return this; }
-    setResourcePath() { return this; }
-    async loadAsync() {
-      if (NEXT.files === 'no-mtl') throw new Error('404');
-      return { preload() {} };
-    }
-  },
-}));
+vi.mock('three/examples/jsm/loaders/MTLLoader.js', async (original) => {
+  const { MTLLoader } = await original<typeof import('three/examples/jsm/loaders/MTLLoader.js')>();
+  return {
+    MTLLoader: class extends MTLLoader {
+      override loadAsync = async () => {
+        if (NEXT.files === 'no-mtl') throw new Error('404');
+        return this.parse('', '');
+      };
+    },
+  };
+});
 vi.mock('three/examples/jsm/loaders/OBJLoader.js', () => ({
   OBJLoader: class {
     setMaterials() { return this; }

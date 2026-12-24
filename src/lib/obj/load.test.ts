@@ -22,9 +22,17 @@ vi.mock('three/examples/jsm/loaders/OBJLoader.js', async (original) => {
   const { OBJLoader } = await original<typeof import('three/examples/jsm/loaders/OBJLoader.js')>();
   return { OBJLoader: class extends OBJLoader { override loadAsync = async (file: string) => this.parse(await fetched(this.path + file)); } };
 });
-// and a picture that knows where it would come from
+// and pictures, black but for one red spot, that know where they would come from. They come later than all the rest: some never do
 THREE.DefaultLoadingManager.addHandler(/\.png$/, {
-  load: (url: string) => Object.assign(new THREE.Texture(), { name: url }),
+  load: (url: string, onLoad: () => void, _: unknown, onError: () => void) => {
+    const picture = Object.assign(new THREE.Texture(), { name: url });
+    setTimeout(() => {
+      if (url.includes('spr404')) return onError();
+      picture.image = { data: new Uint8Array([0, 0, 0, 255, 255, 0, 0, 255]), width: 2, height: 1 };
+      onLoad();
+    }, 5);
+    return picture;
+  },
 } as unknown as THREE.Loader);
 
 const MTL = `
@@ -101,6 +109,20 @@ describe('loadObjMtl', () => {
     const [plain, studs] = named(model, 'lower').material as THREE.MeshStandardMaterial[];
     expect(plain).toMatchObject({ name: 'pal021_s50t0', map: null });
     expect(studs.map!.name).toBe('/props/textures/spr001.png');
+  });
+
+  it('comes with its pictures on it, and without one that is missing', async () => {
+    FILES.set('/props/bricks.mtl', MTL.replace('\nd 0.5', '\nmap_Kd textures/spr404.png'));
+    const model = await loadObjMtl('/props/', 'bricks'), [, studs] = named(model, 'lower').material as THREE.MeshStandardMaterial[];
+    expect(studs.map!.image).toMatchObject({ width: 2 });
+    expect((named(model, 'upper').material as THREE.MeshStandardMaterial).map!.image).toBeFalsy();
+  });
+
+  it("cuts the bull's flag along its flames", async () => {
+    FILES.set('/props/bricks.mtl', MTL.replace('tex001_', 'tex091_')).set('/props/bricks.obj', BRICKS.replace('tex001_', 'tex091_'));
+    const [, flag] = named(await loadObjMtl('/props/', 'bricks'), 'lower').material as THREE.MeshStandardMaterial[];
+    expect(flag.alphaTest).toBe(0.5);
+    expect([...flag.map!.image.data]).toEqual([255, 0, 0, 0, 255, 0, 0, 255]);
   });
 
   it('rejects where either is missing', async () => {

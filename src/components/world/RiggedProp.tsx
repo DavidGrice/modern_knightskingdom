@@ -45,7 +45,6 @@ exposeDebug('__kkpropfire', propFire);
 
 const THROW_ROLES = ['catapult_arm', 'thrower_arms', 'stone_thrower', 'arm'];
 const THROW_FOLLOWERS = ['catapult_bucket', 'stone', 'catapult_stone', 'projectile_stone'];
-const FLAG_ROLES = ['flag', 'flag_cloth', 'banner'];
 /** the lab names cart/engine wheels wheel_0, wheel_1, … */
 const WHEEL_RE = /^wheel(_\d+)?$/;
 /** wheel radius in metres at the props' rendered scale; a wheel turns
@@ -89,11 +88,11 @@ export default function RiggedProp({
    *  standing, which for a horse means grazing rather than frozen. */
   gaitSpeed?: number;
   /** Wave 51 (C6) · mirrors PropModel's own `scale` prop exactly — a plain
-   *  uniform multiplier on the root group, so a freeform-scaled catapult or
-   *  banner still winds up/waves exactly like an unscaled one (every rigged
-   *  part above is animated by rotating/repositioning existing child
-   *  objects, none of it by writing new world-space geometry, so a parent
-   *  scale is free to apply on top with nothing to reconcile). */
+   *  uniform multiplier on the root group, so a freeform-scaled catapult still
+   *  winds up exactly like an unscaled one (every rigged part above is
+   *  animated by rotating/repositioning existing child objects, none of it by
+   *  writing new world-space geometry, so a parent scale is free to apply on
+   *  top with nothing to reconcile). */
   scale?: number;
   /** what to draw instead if this asset has no rig to load (see the header) —
    *  placed by the caller: `position`, `yaw` and `scale` above are not applied
@@ -187,16 +186,6 @@ export default function RiggedProp({
     if (cw) {
       if (!rest.current.has(cw)) rest.current.set(cw, cw.rotation.x);
       cw.rotation.x = rest.current.get(cw)! - throwAngle * 0.55;
-    }
-
-    // --- cloth: a lazy two-axis wave, so flags read as fabric not board ---
-    for (const role of FLAG_ROLES) {
-      const g = rig.parts[role];
-      if (!g) continue;
-      if (!rest.current.has(g)) rest.current.set(g, g.rotation.y);
-      const base = rest.current.get(g)!;
-      g.rotation.y = base + Math.sin(t.current * 1.7) * 0.22;
-      g.rotation.z = Math.sin(t.current * 2.3 + 1.1) * 0.07;
     }
 
     // --- wheels: turn with distance travelled, not with time ---

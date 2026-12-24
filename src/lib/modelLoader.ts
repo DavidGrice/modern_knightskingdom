@@ -11,6 +11,8 @@
 import type * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { colourTops } from './brickTops';
+import { cutToShape } from './cardCutout';
+import { unfurlGlb } from './cloth';
 import { lightFlames } from './flames';
 import { materialsOf, meshesOf } from './meshesOf';
 import { dull } from './landscape';
@@ -42,6 +44,7 @@ export async function finishModel(name: string, { asset, scenes, parser }: GLTF)
   colourTops(meshes);
   lightFlames(meshes);
   await colourGlb(name, meshes);
+  await unfurlGlb(name, meshes);
 }
 
 /** The files were made from OBJ files, number for number. But the colours there are a screen's, and a GLB gives them for the
@@ -49,7 +52,7 @@ export async function finishModel(name: string, { asset, scenes, parser }: GLTF)
 function finishMaterials(meshes: THREE.Mesh[]): void {
   const finished = new Map(([...new Set(meshes.flatMap(materialsOf))] as THREE.MeshStandardMaterial[]).map((material) => {
     material.color.convertSRGBToLinear();
-    return [material as THREE.Material, dull(Object.assign(material, PLASTIC))];
+    return [material as THREE.Material, dull(cutToShape(Object.assign(material, PLASTIC)))];
   }));
   for (const mesh of meshes) mesh.material = finished.get(mesh.material as THREE.Material)!;
 }

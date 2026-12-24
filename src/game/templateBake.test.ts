@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { dull } from '@/lib/landscape';
+import { isCloth, unfurlGlb } from '@/lib/cloth';
+import { dull, isTree } from '@/lib/landscape';
 import { meshesOf } from '@/lib/meshesOf';
+import cloths from '@/lib/modelCloths.generated.json';
 import colours from '@/lib/modelColours.generated.json';
 import { hasFile, loadGlb } from '@/testing/assets';
 import { BAKED_OVERHEAD, LEFT_OUT, type Triangles } from './data/bakes';
@@ -65,6 +67,13 @@ describe('visitedBake', () => {
     expect(names(land)).toEqual(['mesh_0_0', 'mesh_0_2', 'mesh_0_4']);
   });
 
+  it('and its flags too', async () => {
+    const castle = bake(2, { 1: meshOf(Array.from({ length: 3 * 142 }, (_, i): Point => [1000 + i % 3, 40, 2000 + (i % 2)])) });
+    await unfurlGlb('06_l449500', castle.children as THREE.Mesh[]); // whose flag is from the 96th triangle of the second mesh on
+    const { land, rest } = visitedBake(castle, ELSEWHERE), sizes = (root: THREE.Object3D) => meshesOf(root).map(({ geometry }) => geometry.getAttribute('position').count / 3);
+    expect([sizes(land), sizes(rest)]).toEqual([[2, 142], [46]]);
+  });
+
   it('has its trees where they lie in the file, as they are', () => {
     const tree = () => meshOf([[990, 57, 2050], [1010, 57, 2050], [1000, -43, 2050]]); // 100 high: downward in the file
     const { rest } = visitedBake(bake(3, { 1: tree() }, [1]), ELSEWHERE), { land } = visitedBake(bake(3, { 1: tree() }), ELSEWHERE);
@@ -98,15 +107,18 @@ describe('visitedBake', () => {
     });
   });
 
-  // (what is of polished metal is in a mesh of its own by then, which none of these tables speaks of: lib/modelColours.ts)
-  it('has no crown and no sword left in the air where somebody was taken out', () => {
-    type Metals = Readonly<Record<string, { readonly metal?: Readonly<Record<string, { readonly runs?: readonly Triangles[] }>> }>>;
-    for (const [id, { metal = {} }] of Object.entries(colours as unknown as Metals)) {
-      const gone = [...Object.values(LEFT_OUT[id] ?? {}).flat(), ...BAKED_OVERHEAD[id] ?? []];
-      const those = Object.values(metal).flatMap(({ runs = [] }) => runs).flatMap(([mesh, first, count]) => (
-        gone.filter(([of, from, many]) => of === mesh && from < first + count && first < from + many)));
-      expect(those, id).toEqual([]);
+  // (what is of polished metal, and what is of cloth, is in meshes of its own by then, which none of these tables speaks of:
+  // lib/modelColours.ts, lib/cloth.ts)
+  it('has no crown, no sword and no flag left in the air where somebody was taken out', () => {
+    type Those = readonly { readonly runs?: readonly Triangles[] }[];
+    /** which of `those` have triangles that are `gone` */
+    const left = (those: Those, gone: readonly Triangles[]) => those.flatMap(({ runs = [] }) => runs).filter(([mesh, first, count]) => (
+      gone.some(([of, from, many]) => of === mesh && from < first + count && first < from + many)));
+    const people = (id: string) => Object.values(LEFT_OUT[id] ?? {}).flat();
+    for (const [id, { metal = {} }] of Object.entries(colours as unknown as Readonly<Record<string, { readonly metal?: Readonly<Record<string, Those[number]>> }>>)) {
+      expect(left(Object.values(metal), [...people(id), ...BAKED_OVERHEAD[id] ?? []]), id).toEqual([]); // (it would be ground, up there)
     }
+    for (const [id, those] of Object.entries<Those>(cloths)) expect(left(those, people(id)), id).toEqual([]);
   });
 
   it('has what hangs overhead apart from its land, all of it and nothing else, where it hangs in the file', () => {
@@ -155,6 +167,7 @@ describe.each(Object.keys(BAKED_OVERHEAD))('%s (this machine only)', (id) => {
 
   it.skipIf(!hasFile(model))("has its castle's drawbridge up, and the way to the gate free beneath it", async () => {
     const { land, rest } = visitedBake(await loadGlb(model), { id, middle }), ground = indexGround(land);
+    rest.remove(...meshesOf(rest).filter(isCloth)); // (its flags fly from every tower)
     const { min, max } = new THREE.Box3().setFromObject(rest);
     // the bridge, 48 units wide, stood up at the gate, and over it the banner on its pole: all of it out of reach
     expect([max.x - min.x, max.y - min.y, max.z - min.z].map((n) => Math.round(n))).toEqual([15, 52, 28]);
@@ -189,7 +202,7 @@ describe.each(WORLDS)('%s (this machine only)', (id) => {
     const { land, rest } = await load();
     const ground = indexGround(land);
     const gaps: number[] = [];
-    for (const [a, b, c] of meshesOf(rest).flatMap(trianglesOf)) {
+    for (const [a, b, c] of meshesOf(rest).filter(({ material }) => isTree(material)).flatMap(trianglesOf)) {
       // how far down the print one is at a place on the card, and how that changes a step up from there
       const down = (p: THREE.Vector3): number | undefined => THREE.Triangle.getInterpolation(
         p, a.at, b.at, c.at, new THREE.Vector2(a.v), new THREE.Vector2(b.v), new THREE.Vector2(c.v), new THREE.Vector2(),
