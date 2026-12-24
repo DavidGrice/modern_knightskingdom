@@ -139,6 +139,12 @@ export const JOBS: JobDef[] = [
   { id: 'builder', label: 'Builder', icon: '👷', produces: 'wood', perTrip: 0, tripSeconds: 0 },
 ];
 
+/** The trades a villager can be put to. The homestead alone keeps a watch: a settlement's resident sworn a defender
+ *  left it, to stand guard at home. */
+export function tradesFor(v: Pick<Villager, 'world'>): VillagerJob[] {
+  return JOBS.filter((j) => j.id !== 'defender' || !v.world).map((j) => j.id);
+}
+
 // Weapons are drawn from the shared homestead Armory (2026-07-20 rework), the
 // same pool that already stocks helmets/chestplates — never straight from the
 // player's own Satchel. A defender starts bare-handed (no loadout at all) and

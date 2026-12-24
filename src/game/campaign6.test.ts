@@ -319,7 +319,7 @@ describe('the runner on VI', () => {
     expect(play(setup())).toEqual(LINES);
     expect([at(), campaignObjective(VI, game().campaign)]).toEqual([BEATS.length, null]);
     expect(notes.filter((n) => /^(Richard's Jail|Challenge VI|🎖️)/.test(n))).toEqual([
-      "Richard's Jail is yours: the Build Bar has it (B).", 'Challenge VI complete!', '🎖️ Deed accomplished: Knight of Leo’s Court!',
+      "Richard's Jail is yours: the Build Bar has it ({build}).", 'Challenge VI complete!', '🎖️ Deed accomplished: Knight of Leo’s Court!',
     ]);
     expect([game().ceremony, game().destination]).toEqual([{ title: TITLE }, 'template-01']);
   });

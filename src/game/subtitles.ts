@@ -1,6 +1,6 @@
 // G-09 · the subtitles: driven by the voice channel (audio.voiceListener) — a line it starts that has words shows
-// its speaker and its words, for as long as it is spoken and HOLD seconds more to finish reading, until a later line
-// or a stop takes it down. The words are the manifest's transcripts: the five challenge lines given to barks
+// its speaker and its words, for as long as it is spoken (a pause stops both) and HOLD seconds more to finish reading,
+// until a later line or a stop takes it down. The words are the manifest's transcripts: the five challenge lines given to barks
 // (barks.ts's BARK_LINES), the court's lore lines (their cast entries' text, checked against the transcripts by
 // loreTranscripts.test.ts) and (G-12a) the campaign's lines, by the speaker of their step (data/campaign.ts). A sound with no words — a greeting, a grunt, a random or collision line — shows nothing:
 // no subtitle is made up for it. Drawn by components/hud/Subtitles.tsx.
@@ -33,13 +33,11 @@ export const useSubtitle = create<{ line: Subtitle | null }>(() => ({ line: null
 
 let down: ReturnType<typeof setTimeout> | null = null;
 
-/** a line the voice channel started (its name and length), or a stop (null) */
-export function showVoice(v: { name: string; seconds: number } | null): void {
+/** a line the voice channel started, the end of it ('said'), or a stop (null) */
+export function showVoice(v: { name: string } | 'said' | null): void {
   if (down) clearTimeout(down);
-  down = null;
-  const line = v ? subtitleOf(v.name) : null;
-  useSubtitle.setState({ line });
-  if (v && line) down = setTimeout(() => useSubtitle.setState({ line: null }), (v.seconds + HOLD) * 1000);
+  down = v === 'said' ? setTimeout(() => useSubtitle.setState({ line: null }), HOLD * 1000) : null;
+  if (v !== 'said') useSubtitle.setState({ line: v ? subtitleOf(v.name) : null });
 }
 
 audio.voiceListener = showVoice;

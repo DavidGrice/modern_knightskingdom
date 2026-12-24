@@ -38,6 +38,7 @@ import { DUNGEON_UNLOCK_QUEST } from '@/game/dungeon';
 import { destinationOpen, lockReason } from '@/game/data/campaign';
 import { ARENA_ENVS } from '@/game/arena';
 import { capital, hideoutOf, quietFor, strengthWords } from '@/game/hideouts';
+import PanelClose from './PanelClose';
 
 // Hand-picked per-template flavor icons — purely presentational polish, not
 // data. Falls back to a plain castle for anything not listed, so a future
@@ -107,7 +108,6 @@ function MapPin({ name, icon, selected, here, visited, yours, locked, onSelect, 
 }
 
 export default function TravelPanel() {
-  const setPanel = useGameStore((s) => s.setPanel);
   const destination = useGameStore((s) => s.destination);
   const visitedWorlds = useGameStore((s) => s.visitedWorlds);
   const discoveredPois = useGameStore((s) => s.discoveredPois);
@@ -148,7 +148,7 @@ export default function TravelPanel() {
 
   return (
     <div className="game-panel clickable travel-map-panel">
-      <button className="panel-close" onClick={() => setPanel('none')}>✕</button>
+      <PanelClose />
       <h2>Travel Map</h2>
       <div className="tm-intro">
         Eight roads lead out from the Far Meadow, each to one of the realm&apos;s original places.

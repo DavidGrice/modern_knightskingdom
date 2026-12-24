@@ -31,7 +31,7 @@ export const COURT_NPCS: NpcDef[] = [
     collisionSound: 'collision_king',
     portrait: '/assets/minifigs/minifigkingleo00.png',
     lines: [
-      'Serve the realm well and you shall be knighted! Your quest log (J) marks the path.',
+      'Serve the realm well and you shall be knighted! Your quest log ({quests}) marks the path.',
       'A kingdom is built one brick at a time. Yours is coming along nicely.',
       'The night grows dangerous of late. Walls, torches and a strong arm will see you through.',
     ],

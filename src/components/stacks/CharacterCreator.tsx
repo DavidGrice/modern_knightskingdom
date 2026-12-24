@@ -26,6 +26,7 @@ import RotatablePreview from '../character/RotatablePreview';
 import KkIcon from '../ui/KkIcon';
 import type { CharacterConfig, DifficultyId } from '@/game/types';
 import { ScreenHead, ScreenActions } from './ScreenShell';
+import { useStackEscape } from './useStackEscape';
 
 const CALLING_ICON: Record<string, string> = {
   wanderer: 'k-boot', woodsman: 'k-axe', quarryman: 'k-pick', angler: 'k-fish',
@@ -93,6 +94,7 @@ function Faces({ options, selected, onPick }: {
 
 export default function CharacterCreator() {
   const pop = useAppStore((s) => s.pop);
+  useStackEscape(pop);
   const push = useAppStore((s) => s.push);
   const newGame = useGameStore((s) => s.newGame);
   const startNewGamePlus = useGameStore((s) => s.startNewGamePlus);

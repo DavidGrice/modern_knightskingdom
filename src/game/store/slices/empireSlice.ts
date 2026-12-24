@@ -83,7 +83,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
       const st = get();
       if (st.claimedWorlds[destId]) return;
       set({ claimedWorlds: { ...st.claimedWorlds, [destId]: { x, z, groundY } }, dirty: true });
-      st.notify('Land claimed! The aerial build menu (B) now works here too.', true);
+      st.notify('Land claimed! The aerial build menu ({build}) now works here too.', true);
     },
 
     // Empire arc, Wave 4 — see this action's own interface doc comment.

@@ -427,7 +427,7 @@ export const CAMPAIGN: Readonly<Record<string, CampaignScript>> = {
         trigger: { reach: { x: 42, z: -46, r: 12 } }, speaker: CEDRIC, lines: ['c2s02t4a'],
       },
       {
-        objective: 'Raise a Challenge Wall on the marked site (claim the ground 🚩, then build: B)',
+        objective: 'Raise a Challenge Wall on the marked site (claim the ground 🚩, then build: {build})',
         trigger: { build: 'c2_wall', site: { x: 40, z: -48, r: 4 } }, speaker: RICHARD, lines: ['c2s03t5a'],
       },
     ],
@@ -439,7 +439,7 @@ export const CAMPAIGN: Readonly<Record<string, CampaignScript>> = {
     steps: [
       { objective: 'Hear Richard the Strong out', speaker: RICHARD, lines: ['c3s01t1a', 'c3s01t1b', 'c3s01t1c'] },
       {
-        objective: 'Build Richard a Field Cannon (claim the ground 🚩, then build: B)',
+        objective: 'Build Richard a Field Cannon (claim the ground 🚩, then build: {build})',
         trigger: { build: 'c3_cannon' }, speaker: RICHARD, lines: ['c3s01t9a'],
       },
       {
@@ -447,7 +447,7 @@ export const CAMPAIGN: Readonly<Record<string, CampaignScript>> = {
         speaker: RICHARD, lines: ['c3s02t1a', 'c3s02t1b', 'c3s03t1a'],
       },
       {
-        objective: 'Push the cannon (E) up onto the raised platform by Richard — it is open at its east end — and set it down (E) on the marked spot',
+        objective: 'Push the cannon ({interact}) up onto the raised platform by Richard — it is open at its east end — and set it down ({interact}) on the marked spot',
         trigger: { place: 'c3_cannon', site: { x: -32, z: -19, r: 4 }, floor: 44 }, speaker: RICHARD,
         lines: ['c3s03t5a', 'c3s03t5b', 'c3s03t5e'],
       },
@@ -468,7 +468,7 @@ export const CAMPAIGN: Readonly<Record<string, CampaignScript>> = {
     steps: [
       { objective: 'Hear Richard the Strong out', speaker: RICHARD, lines: ['c4s01t1a', 'c4s01t1b'] },
       {
-        objective: 'Man Richard\'s cannon, on the road below the castle wall\'s tower, where he stands (E)',
+        objective: 'Man Richard\'s cannon, on the road below the castle wall\'s tower, where he stands ({interact})',
         trigger: { man: 'c4_cannon' }, speaker: RICHARD, lines: ['c4s01t3a'],
       },
       {
@@ -477,7 +477,7 @@ export const CAMPAIGN: Readonly<Record<string, CampaignScript>> = {
       },
       { objective: 'Richard has another engine to show you', speaker: RICHARD, lines: ['c4s03t6a', 'c4s03t6b'] },
       {
-        objective: 'Step down (E), walk to the catapult in the road south of the wall, man it (E) and fire it (the attack button)',
+        objective: 'Step down ({interact}), walk to the catapult in the road south of the wall, man it ({interact}) and fire it (the attack button)',
         trigger: { fire: 'c4_catapult' }, march: true, speaker: RICHARD, lines: ['c4s03t9a'],
       },
       {
@@ -510,28 +510,28 @@ export const CAMPAIGN: Readonly<Record<string, CampaignScript>> = {
         speaker: RICHARD, lines: ['c5s02t1a', 'c5s02t1c', 'c5s02t3c', 'c5s02t4b'],
       },
       {
-        objective: 'Lay the first brick of the back wall, where the red one flashes (hold E by the workbench)',
+        objective: 'Lay the first brick of the back wall, where the red one flashes (hold {interact} by the workbench)',
         trigger: { set: 'c5_2x4' }, speaker: RICHARD, lines: ['c5s02t5a', 'c5s02t5b', 'c5s03t1a'],
       },
-      { objective: 'Lay a second brick on top of it (hold E)', trigger: { set: 'c5_2x4' }, speaker: RICHARD, lines: [] },
+      { objective: 'Lay a second brick on top of it (hold {interact})', trigger: { set: 'c5_2x4' }, speaker: RICHARD, lines: [] },
       {
-        objective: 'And a third on top of that (hold E)',
+        objective: 'And a third on top of that (hold {interact})',
         trigger: { set: 'c5_2x4' }, speaker: RICHARD, lines: ['c5s03t8b', 'c5s03t8c', 'c5s04t1a', 'c5s04t3a'],
       },
       {
-        objective: 'Put the barred window on top of the last brick (hold E)',
+        objective: 'Put the barred window on top of the last brick (hold {interact})',
         trigger: { set: 'c5_window' }, heckled: true, speaker: CEDRIC, lines: ['c5s04t3b'],
       },
       { objective: 'Cedric the Bull has a point: the jail wants a door', speaker: RICHARD, lines: ['c5s04t4a'] },
       { objective: 'Cedric is sorry he spoke', speaker: CEDRIC, lines: ['c5s04t4b'] },
-      { objective: 'Stand the door\'s frame in the front (hold E)', trigger: { set: 'c5_door' }, speaker: RICHARD, lines: [] },
+      { objective: 'Stand the door\'s frame in the front (hold {interact})', trigger: { set: 'c5_door' }, speaker: RICHARD, lines: [] },
       {
-        objective: 'Hang the barred door in its frame (hold E)',
+        objective: 'Hang the barred door in its frame (hold {interact})',
         trigger: { set: 'c5_door' }, speaker: RICHARD, lines: ['c5s05t1b', 'c5s05t2d'],
       },
-      { objective: 'Lay the first plate of the flat roof (hold E)', trigger: { set: 'c5_roof' }, speaker: RICHARD, lines: [] },
+      { objective: 'Lay the first plate of the flat roof (hold {interact})', trigger: { set: 'c5_roof' }, speaker: RICHARD, lines: [] },
       {
-        objective: 'Lay the other roof plate (hold E)',
+        objective: 'Lay the other roof plate (hold {interact})',
         trigger: { set: 'c5_roof' }, crown: true, speaker: RICHARD, lines: ['c5s06t1a'],
       },
       // Cedric's, by its words and its depth (162 Hz, under every other line of the challenge): the jail is finished,
@@ -555,12 +555,12 @@ export const CAMPAIGN: Readonly<Record<string, CampaignScript>> = {
         trigger: { reach: { x: -8, z: -101.5, r: 6 } }, speaker: RICHARD, lines: ['c6s01t2c', 'c6s01t3a'],
       },
       {
-        objective: 'Paint the jail\'s door, its window and its battlements at Richard\'s workbench (E): a colour, then the brick',
+        objective: 'Paint the jail\'s door, its window and its battlements at Richard\'s workbench ({interact}): a colour, then the brick',
         trigger: { paint: true }, speaker: RICHARD, lines: ['c6s02t1b'],
       },
       { objective: 'The painted jail is yours, to build wherever you may', gives: JAIL_UNLOCK, speaker: RICHARD, lines: ['c6s02t3b', 'c6s03t1a'] },
       {
-        objective: 'Raise Richard\'s Jail on the marked site, its door (R turns it) to open ground (claim the ground 🚩, then build: B)',
+        objective: 'Raise Richard\'s Jail on the marked site, its door (R turns it) to open ground (claim the ground 🚩, then build: {build})',
         trigger: { build: PLAYER_JAIL, site: { x: 14, z: -88, r: 4 }, given: true }, speaker: RICHARD, lines: [],
       },
       // the original's scene 4, which has no words: Princess Storm, her sword drawn, marches Cedric to the jail, his empty

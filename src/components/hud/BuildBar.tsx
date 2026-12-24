@@ -20,6 +20,7 @@ import { homeVillagers, MAX_VILLAGERS, villagerRequirement } from '@/game/data/v
 import { isHomeBuilding } from '@/game/types';
 import type { Buildable, ItemId } from '@/game/types';
 import Ico from '../ui/Ico';
+import { useControlNames } from '../ui/useControlNames';
 
 // Wave 9 · the wrecking tool's confirmation. Area demolition is the only
 // action in the game that can level a whole wall run in one click, so it is
@@ -160,6 +161,7 @@ function BlueprintsTab() {
         <input
           className="build-search"
           placeholder="Name a new blueprint…"
+          maxLength={40}
           value={name}
           onChange={(e) => setName(e.target.value)}
           style={{ flex: 1 }}
@@ -201,6 +203,7 @@ function BlueprintsTab() {
 }
 
 export default function BuildBar() {
+  const named = useControlNames();
   const selection = useGameStore((s) => s.buildSelection);
   const setSelection = useGameStore((s) => s.setBuildSelection);
   const blueprintSelection = useGameStore((s) => s.blueprintSelection);
@@ -239,7 +242,7 @@ export default function BuildBar() {
     if (sort === 'az') list = [...list].sort((a, b) => a.name.localeCompare(b.name));
     else if (sort === 'affordable') list = [...list].sort((a, b) => Number(affordable(b)) - Number(affordable(a)));
     return list;
-  }, [tab, search, sort, hideUnavailable, unlocks, canAfford, destination, campaign, buildings]);
+  }, [tab, search, sort, hideUnavailable, unlocks, builtSets, inventory, destination, campaign, buildings]);
   const counts = useMemo(() => categoryCounts(destination), [destination]);
 
   return (
@@ -267,7 +270,7 @@ export default function BuildBar() {
           <>
             <b>Aerial Build View</b> — hold click to place · <b>shift-drag</b> lays a wall run ·
             click a piece to move it · <b>R</b> rotate · <b>U</b> undo · right-click removes ·{' '}
-            <b>WASD</b>/middle-drag pan · <b>Q</b>/<b>E</b> turn the view · scroll zoom · <b>B</b>/<b>Esc</b> return
+            <b>WASD</b>/middle-drag pan · <b>Q</b>/<b>E</b> turn the view · scroll zoom · <b>{named('{build}')}</b>/<b>Esc</b> return
             {/* Wave 51 (C6) · only worth saying while the control does
                 anything — [ / ] are inert outside freeform (BuildController's
                 own key handler no-ops there too) */}

@@ -14,7 +14,7 @@ export const QUESTS: Quest[] = [
   {
     id: 'cozy_beginnings',
     name: 'Cozy Beginnings',
-    description: 'Turn logs into planks and raise a campfire and a workbench on your homestead. Press B for the aerial build view.',
+    description: 'Turn logs into planks and raise a campfire and a workbench on your homestead. Press {build} for the aerial build view.',
     objectives: [
       { id: 'planks', label: 'Craft 4 planks', kind: 'craft', target: 'plank', count: 4 },
       { id: 'fire', label: 'Build a Campfire', kind: 'build', target: 'campfire', count: 1 },

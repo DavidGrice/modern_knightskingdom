@@ -315,7 +315,7 @@ export default function OptionsStack() {
                 value={settings.minimapDefaultSize}
                 onChange={(v) => update({ minimapDefaultSize: v })}
               />
-              <div className="kk-opt-note">M still toggles the minimap size live in-game — this just picks what you start with.</div>
+              <div className="kk-opt-note">{codeLabel(settings.keybinds.minimap)} still toggles the minimap size live in-game — this just picks what you start with.</div>
               <Segmented
                 label="Prompt style"
                 options={[

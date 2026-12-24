@@ -44,7 +44,8 @@
 // raid nothing changes: flee still wins. Between raids, this is the only thing
 // in the game that reacts at all.
 
-import { useEnemyStore, KIND_LABEL } from '@/game/combat';
+import { useEnemyStore } from '@/game/combat';
+import { foeNamed } from '@/game/data/enemies';
 import { heightOf, sizeFor } from '@/game/data/buildables';
 import { HOME_X, HOME_Z } from '@/game/data/villagers';
 import { getNavGridOrNull } from '@/game/navgrid';
@@ -189,10 +190,10 @@ function chooseCover(agent: Agent, tx: number, tz: number): CoverPick {
     : { x: ax + awayX * cfg.retreatDistance, z: az + awayZ * cfg.retreatDistance, label: 'open ground' };
 }
 
-/** `enemy:17` -> `17`. The belief id scheme (perception/Belief.ts) is the only
- *  thing that knows how to read this, and a `noise:` belief deliberately has no
+/** What a belief is of, as a sentence tells it: `enemy:17` -> `17` -> "a Bandit". The belief id scheme
+ *  (perception/Belief.ts) is the only thing that knows how to read this, and a `noise:` belief deliberately has no
  *  entity behind it to name. */
-function enemyKindLabel(beliefId: string): string {
+function enemyNamed(beliefId: string): string {
   if (!beliefId.startsWith('enemy:')) return 'trouble';
   const id = Number(beliefId.slice(6));
   // A LABEL lookup, and only a label. §3.3 forbids combat reading a target's
@@ -200,7 +201,7 @@ function enemyKindLabel(beliefId: string): string {
   // above and nowhere else. What the thing IS is not something a villager
   // needs a memory record to know once they have looked at it.
   const e = useEnemyStore.getState().enemies.find((x) => x.id === id);
-  return e ? KIND_LABEL[e.kind] : 'trouble';
+  return e ? foeNamed(e.kind) : 'trouble';
 }
 
 /** The cover run this agent is currently executing, or null if it is not in
@@ -374,7 +375,7 @@ class TakeCoverActivity implements Activity {
     emitSound(t.lastKnownPosition.x, t.lastKnownPosition.z, cfg.loudness, 'combat', t.entityId, agent.region);
     const st = useGameStore.getState();
     const name = st.villagers.find((v) => v.id === agent.id)?.name ?? 'A villager';
-    st.notify(`👀 ${name} spots a ${enemyKindLabel(t.entityId)}!`, true);
+    st.notify(`👀 ${name} spots ${enemyNamed(t.entityId)}!`, true);
   }
 }
 

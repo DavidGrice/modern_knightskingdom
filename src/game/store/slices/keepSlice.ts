@@ -10,6 +10,7 @@ import {
 import { ITEMS } from '../../data/items';
 import { repairCost } from '../../repair';
 import { audio } from '@/lib/audio';
+import { aName } from '@/lib/words';
 import { builtUnderRaid } from '../../barks';
 import { buildUndo, seq } from '../storeCounters';
 import { sharedActions } from './shared';
@@ -106,7 +107,7 @@ export const createKeepSlice: SliceCreator<KeepSlice> = (set, get) => {
       // the bill of pieces has to be in the parts bin, same as any build
       for (const [item, n] of Object.entries(part.cost)) {
         if ((st.inventory[item as ItemId] ?? 0) < (n ?? 0)) {
-          st.notify(`Not enough ${ITEMS[item as ItemId]?.name ?? item} for a ${part.name}.`);
+          st.notify(`Not enough ${ITEMS[item as ItemId]?.name ?? item} for ${aName(part.name)}.`);
           return;
         }
       }

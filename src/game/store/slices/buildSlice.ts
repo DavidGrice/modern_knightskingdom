@@ -36,6 +36,7 @@ import {
 import { wallSnap } from '../../walls';
 import { buildingBase, formAt, pieceWorth, repairCost, salvageOf } from '../../repair';
 import { audio } from '@/lib/audio';
+import { aName } from '@/lib/words';
 import { builtUnderRaid } from '../../barks';
 import { cartLivePos } from '../../carts';
 import { waterworksInRect } from '../../waterworks';
@@ -546,7 +547,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
         return;
       }
       if (!st.canAfford(def.cost)) {
-        st.notify(`Not enough materials for a ${def.name}.`);
+        st.notify(`Not enough materials for ${aName(def.name)}.`);
         audio.play('brick_collide', 0.5);
         return;
       }

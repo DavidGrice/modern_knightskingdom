@@ -19,7 +19,9 @@ import AllegianceMeter from './AllegianceMeter';
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { CEDRIC_WORLD } from '@/game/data/world';
 import { GUILD_BY_ID, GUILDS, guildRankIndex } from '@/game/data/guilds';
+import { rewardText } from './shared/SideQuestBoard';
 import Ico from '../ui/Ico';
+import { useControlNames } from '../ui/useControlNames';
 
 interface QuestRegion {
   id: string;
@@ -77,13 +79,6 @@ const INTERIOR_REGIONS: QuestRegion[] = Object.values(INTERIOR_RESIDENTS).map((r
 // every render.
 const INTERIOR_NPC_IDS = new Set(Object.values(INTERIOR_RESIDENTS).map((r) => r.npc.id));
 
-function RewardLine({ q }: { q: SideQuestDef }) {
-  const items = q.rewardItems
-    ? Object.entries(q.rewardItems).map(([id, n]) => `${n}× ${id}`).join(', ')
-    : '';
-  return <span>{q.xp} {q.xpSkill} XP{items ? ` · ${items}` : ''}</span>;
-}
-
 function GiverBlock({ npcId }: { npcId: string }) {
   const completedQuests = useGameStore((s) => s.completedQuests);
   const reputation = useGameStore((s) => s.reputation);
@@ -139,7 +134,7 @@ function GiverBlock({ npcId }: { npcId: string }) {
             </button>
           </div>
           <div className="quest-entry-meta">
-            Progress: {mine.have}/{mineDef.need} · Reward: <RewardLine q={mineDef} />
+            Progress: {mine.have}/{mineDef.need} · Reward: {rewardText(mineDef)}
           </div>
           <div className="quest-entry-hint">Carrying this errand — return to {name} to turn it in.</div>
         </div>
@@ -171,7 +166,7 @@ function GiverBlock({ npcId }: { npcId: string }) {
                 <span className="quest-entry-tag" title="Neither house has an opinion">neutral</span>
               )}
             </div>
-            <div className="quest-entry-meta">Reward: <RewardLine q={q} /></div>
+            <div className="quest-entry-meta">Reward: {rewardText(q)}</div>
             <div className="quest-entry-hint">
               {blocked ?? (done ? 'Already done for them.'
                 : sideQuest ? 'You already carry an errand — finish it first.'
@@ -204,6 +199,7 @@ function RegionBlock({ region, open, onToggle }: { region: QuestRegion; open: bo
 }
 
 export default function QuestLogPanel() {
+  const named = useControlNames();
   const completedQuests = useGameStore((s) => s.completedQuests);
   const questProgress = useGameStore((s) => s.questProgress);
   const sideQuest = useGameStore((s) => s.sideQuest);
@@ -299,7 +295,7 @@ export default function QuestLogPanel() {
                         </button>
                       )}
                     </div>
-                    {!upcoming && <div className="quest-entry-meta">{q.description}</div>}
+                    {!upcoming && <div className="quest-entry-meta">{named(q.description)}</div>}
                     {isActive && q.objectives.map((o) => {
                       const cur = Math.min(o.count, qp[o.id] ?? 0);
                       return (

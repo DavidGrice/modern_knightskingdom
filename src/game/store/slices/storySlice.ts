@@ -6,6 +6,7 @@ import { GUILD_BY_ID, guildEligible, guildRankIndex, SWITCH_TITHE } from '../../
 import { ITEMS } from '../../data/items';
 import { rankFromTotalLevel, totalSkillLevel } from '../../data/ranks';
 import { audio } from '@/lib/audio';
+import { aName } from '@/lib/words';
 import { playerState } from '../../playerState';
 import { ALLEGIANCE_MAX, ALLEGIANCE_MIN, allegianceTier } from '../../data/allegiance';
 import { CAMPAIGN, CAMPAIGN_BEATS } from '../../data/campaign';
@@ -168,7 +169,7 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
         if (gives && !st.unlocks.includes(gives)) {
           set({ unlocks: [...st.unlocks, gives] });
           const piece = BUILDABLES.find((b) => b.requiresUnlock === gives);
-          if (piece) st.notify(`${piece.name} is yours: the Build Bar has it (B).`, true);
+          if (piece) st.notify(`${piece.name} is yours: the Build Bar has it ({build}).`, true);
         }
         return;
       }
@@ -237,7 +238,7 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
         // rolled on a rematch, matching this whole branch's own one-shot gate.
         if (legendaryDrop) {
           st.addItems({ [legendaryDrop]: 1 }, 'grant');
-          st.notify(`✨ Among his chained effects: a ${ITEMS[legendaryDrop].name}!`, true);
+          st.notify(`✨ Among his chained effects: ${aName(ITEMS[legendaryDrop].name)}!`, true);
         }
       } else {
         // a real but smaller stake each time he's recaptured — mirrors

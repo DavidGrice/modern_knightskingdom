@@ -616,6 +616,10 @@
   color: var(--kk-n-300);
 }
 .kk-opt-row > .name.wide { flex: 1; width: auto; }
+/* a small bar chart (the Chronicle of Deeds): a name, a bar and a number a row */
+.kk-chart { display: grid; grid-template-columns: max-content 1fr max-content; align-items: center; gap: 9px 12px; margin-top: 8px; }
+.kk-chart > .name { display: flex; align-items: center; gap: 6px; font: 400 12px/1.3 var(--kk-font); color: var(--kk-n-300); }
+.kk-chart > .value { min-width: 24px; text-align: right; font: 700 11px/1 var(--kk-font-num); color: var(--kk-a-400); }
 .kk-opt-row input[type='range'] {
   flex: 1;
   min-width: 0;

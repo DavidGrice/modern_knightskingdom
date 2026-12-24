@@ -97,7 +97,7 @@ export const EXTRA_SIDE_QUESTS: Record<string, SideQuestDef[]> = {
       xpSkill: 'building', xp: 110, rewardItems: { gold: 80, chestplate: 1 },
       allegiance: 16,
       requires: ['k_patrol'],
-      needsAllegiance: 25,
+      needsAllegiance: 26, // Leo's Vassal (allegiance.ts's tiers): what the shut gate's hint names
     },
     // Wave 13 · the crown's own capstone — see this file's header for why
     // `needsAlliance` (not `needsAllegiance`) is the real gate here: only a
@@ -163,7 +163,7 @@ export const EXTRA_SIDE_QUESTS: Record<string, SideQuestDef[]> = {
       xpSkill: 'building', xp: 120, rewardItems: { gold: 90, halberd: 1 },
       allegiance: -20,
       requires: ['ced_road', 'ced_forge'],
-      needsAllegiance: -25,
+      needsAllegiance: -26, // Sworn to the Bull
     },
     // Wave 13 · the rebellion's own capstone, mirroring k_champion above —
     // `needsAlliance: 'cedric'` is redundant with ParleyPanel only ever

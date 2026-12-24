@@ -16,6 +16,7 @@ import { useGameStore } from '@/game/store/gameStore';
 import { DYE_ROWS, lockedDyeRows } from '@/game/data/dyes';
 import { ITEMS } from '@/game/data/items';
 import { loadPalette } from '@/lib/minifig';
+import { aName } from '@/lib/words';
 import KkIcon from '../ui/KkIcon';
 import Ico from '../ui/Ico';
 
@@ -76,7 +77,7 @@ export default function DyeRack() {
               // never disable without naming the blocker
               title={held > 0
                 ? `Pour 1 ${ITEMS[row.item].name} — opens ${row.label} for this save`
-                : `Steep a ${ITEMS[row.item].name} at a campfire first`}
+                : `Steep ${aName(ITEMS[row.item].name)} at a campfire first`}
               onClick={() => unlockDye(row.id)}
             >
               <Ico e={row.icon} /> {held > 0 ? `Pour the ${ITEMS[row.item].name}` : `Needs ${ITEMS[row.item].name}`}

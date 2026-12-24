@@ -7,7 +7,8 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useGameStore } from '@/game/store/gameStore';
-import { useEnemyStore, resolveEnemyKill, KIND_LABEL, type EnemyData } from '@/game/combat';
+import { useEnemyStore, resolveEnemyKill, type EnemyData } from '@/game/combat';
+import { foeNamed } from '@/game/data/enemies';
 import {
   registerDefender, orderFor, defenderStrike, defenderMaxHp, defenderOrders, scoutReported, defenderState, type DefenderState,
 } from '@/game/defenders';
@@ -250,7 +251,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
         if (e.mob.state === 'dying' || scoutReported.has(e.id)) continue;
         if (Math.hypot(e.mob.x - ds.x, e.mob.z - ds.z) < eyes) {
           scoutReported.add(e.id);
-          notify(`👁️ ${villager.name} sights a ${KIND_LABEL[e.kind]}!`, true);
+          notify(`👁️ ${villager.name} sights ${foeNamed(e.kind)}!`, true);
         }
       }
     }

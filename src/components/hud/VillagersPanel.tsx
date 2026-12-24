@@ -9,7 +9,8 @@ import { mountOf, stabledHorses } from '@/game/riding';
 import { defenderOrders, orderFor } from '@/game/defenders';
 import { DEFENDER_ORDERS, setDefenderOrder } from '@/game/data/defenderOrders';
 import {
-  CARRIERS, CARRIER_ITEM, DEFENDER_LOADOUTS, homeVillagers, JOBS, LOADOUT_WEAPON, MAX_VILLAGERS, villagerRequirement,
+  CARRIERS, CARRIER_ITEM, DEFENDER_LOADOUTS, homeVillagers, JOB_BY_ID, JOBS, LOADOUT_WEAPON, MAX_VILLAGERS, tradesFor,
+  villagerRequirement,
 } from '@/game/data/villagers';
 import { MELEE_TIER_ORDER, meleeTierItem } from '@/game/data/melee';
 import { ITEMS } from '@/game/data/items';
@@ -17,10 +18,13 @@ import { ATTRS, attrsOf, carryCapacityOf, tradeLevelOf } from '@/game/data/attri
 import { CHESTPLATES, CHESTPLATE_BY_TIER, chestplateTierOf } from '@/game/data/armor';
 import { hasTrait, traitSlots, traitsForJob, traitsOwnedInJob } from '@/game/data/companionTraits';
 import { TAM_TITLE } from '@/game/data/companion';
+import { tripDone } from '@/game/data/trips';
+import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
+import { workSignals } from '@/game/workSignal';
 import { ArmorySection } from './shared/ArmorySection';
 import { levelFromXp, xpForLevel } from '@/game/data/ranks';
 import { isBuilt, isHomeBuilding } from '@/game/types';
-import type { DefenderLoadout, Villager, VillagerJob } from '@/game/types';
+import type { DefenderLoadout, Villager } from '@/game/types';
 import { KEEP_PART_BY_ID, KEEP_SOCKETS } from '@/game/data/keep';
 import { MERCHANT_CAMP_STATION } from '@/game/data/trade';
 import { villagerConfig } from '@/game/data/villagerLooks';
@@ -45,6 +49,17 @@ function RosterPortrait({ villager, fallbackIcon }: { villager: Villager; fallba
   );
 }
 
+/** what a villager who is no guard is about, for his line in the Roster */
+function workOf(v: Villager, perks: string[], left: number | undefined): string {
+  const { label, produces } = JOB_BY_ID[v.job];
+  if (v.job === 'idle') return label;
+  if (v.job === 'builder') return `${label} — raises what waits to be built`;
+  // (while the AI has him at work he carries a real load, and the tick's own trip, which the percentage is of, waits)
+  const about = workSignals[v.id]?.active ? (workSignals[v.id].kind === 'sleep' ? 'resting' : 'at work')
+    : `${Math.round(tripDone(v, perks, left) * 100)}% of the way`;
+  return `${label} — brings home ${ITEMS[produces].name} (${about})`;
+}
+
 export default function VillagersPanel() {
   // stabledHorses is a mutable leaf module (no store churn for a per-frame
   // ride), so the panel needs a nudge to repaint after an assignment
@@ -57,6 +72,7 @@ export default function VillagersPanel() {
   const bumpOrders = () => setOrderTick((n) => n + 1);
   const villagers = useGameStore((s) => s.villagers);
   const villagerProgress = useGameStore((s) => s.villagerProgress);
+  const perks = useGameStore((s) => s.perks);
   const assignJob = useGameStore((s) => s.assignJob);
   const setDefenderLoadout = useGameStore((s) => s.setDefenderLoadout);
   const unequipDefenderLoadout = useGameStore((s) => s.unequipDefenderLoadout);
@@ -116,9 +132,7 @@ export default function VillagersPanel() {
         </div>
       )}
       {villagers.map((v) => {
-        const jobDef = JOBS.find((j) => j.id === v.job)!;
-        const left = villagerProgress[v.id] ?? jobDef.tripSeconds;
-        const pct = v.job === 'idle' || v.job === 'defender' ? 0 : Math.round((1 - left / Math.max(1, jobDef.tripSeconds)) * 100);
+        const jobDef = JOB_BY_ID[v.job];
         const level = levelFromXp(v.xp ?? 0);
         const curXp = (v.xp ?? 0) - xpForLevel(level);
         const nextXp = xpForLevel(level + 1) - xpForLevel(level);
@@ -150,9 +164,8 @@ export default function VillagersPanel() {
                 </button>
               </div>
               <div className="r-cost">
-                {v.job === 'idle' && 'Unassigned'}
-                {v.job === 'defender' && `Defender — Lv ${level}`}
-                {v.job !== 'idle' && v.job !== 'defender' && `${jobDef.label} — delivering ${jobDef.perTrip}× ${jobDef.produces} (${pct}%)`}
+                {v.job === 'defender' ? `Defender — Lv ${level}` : workOf(v, perks, villagerProgress[v.id])}
+                {v.world && ` · lives at ${WORLD_DESTINATION_BY_ID[v.world]?.name ?? 'a settlement'}`}
               </div>
               {/* nature & mastery (Phase 24A): innate attrs derive from the id;
                   trade levels are earned per job and survive re-assignment */}
@@ -256,12 +269,12 @@ export default function VillagersPanel() {
                 })}
               </div>
               <div style={{ display: 'flex', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
-                {JOBS.map((j) => (
+                {tradesFor(v).map((id) => JOB_BY_ID[id]).map((j) => (
                   <ChoiceChip
                     key={j.id}
                     opacity={v.job === j.id ? 1 : 0.65}
                     selected={v.job === j.id}
-                    onClick={() => assignJob(v.id, j.id as VillagerJob)}
+                    onClick={() => assignJob(v.id, j.id)}
                   >
                     <Ico e={j.icon} /> {j.label}
                   </ChoiceChip>

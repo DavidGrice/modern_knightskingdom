@@ -23,10 +23,12 @@ import { sampleTemplateGroundY } from '../world/TemplateWorld';
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { pick } from '@/lib/rng';
 import { campaignClaims } from '@/game/campaign';
+import { useControlNames } from '../ui/useControlNames';
 import PopupFrame from './PopupFrame';
 import { rewardText } from './shared/SideQuestBoard';
 
 export default function DialoguePanel() {
+  const named = useControlNames();
   const npcId = useGameStore((s) => s.dialogueNpc);
   const setPanel = useGameStore((s) => s.setPanel);
   const sideQuest = useGameStore((s) => s.sideQuest);
@@ -204,7 +206,7 @@ export default function DialoguePanel() {
         </>
       ) : (
         <>
-          <div style={{ fontSize: 15.5, lineHeight: 1.6, marginBottom: 14 }}>“{line}”</div>
+          <div style={{ fontSize: 15.5, lineHeight: 1.6, marginBottom: 14 }}>“{named(line)}”</div>
 
           {npc.id === 'king' && mainQuest && (
             <div className="quest-item">

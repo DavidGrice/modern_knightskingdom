@@ -41,6 +41,7 @@ export const KEYBIND_GROUPS: KeybindGroup[] = [
       { id: 'skills', label: 'Abilities' },
       { id: 'build', label: 'Build Mode' },
       { id: 'camera', label: 'Toggle Camera' },
+      { id: 'minimap', label: 'Map Size' },
       { id: 'emotes', label: 'Emote Wheel' },
       { id: 'roster', label: 'Homestead Roster' },
       { id: 'tactics', label: 'Defender Orders' },
@@ -83,6 +84,7 @@ export const DEFAULT_KEYBINDS: Record<string, string> = {
   scan: 'KeyF',
   photoMode: 'KeyP',
   help: 'KeyH',
+  minimap: 'KeyM',
 };
 
 /** A stored map merged over the defaults by action, so a save from before an action existed (or before rebinding

@@ -10,6 +10,7 @@ import PostProcessing from './PostProcessing';
 import FpsMeter from './FpsMeter';
 import PerfMeter from './PerfMeter';
 import Weather from './Weather';
+import { FireSound } from './Crackle';
 import Wildlife from './Wildlife';
 import AmbientWildlife from './AmbientWildlife';
 import ResourceNodes from './ResourceNodes';
@@ -75,6 +76,7 @@ export default function GameWorld() {
       <PerfMeter />
       <DayNight />
       <Weather />
+      <FireSound />
       <Wildlife />
       {/* Wave 53 (E1) — the real Agent-driven songbird flock; home-meadow
           only, same gate Merchant/StarterVillage/MerchantCamp already use
