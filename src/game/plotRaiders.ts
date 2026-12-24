@@ -7,14 +7,12 @@
 // components hand it in as their `send`.
 import type { EnemyKind } from './data/enemies';
 import { CLAIM_RADIUS } from './data/buildables';
-import { resolveWorldWalkableRects } from './data/templateWalkableFootprint';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { useEnemyStore } from './combat';
 import { getNavGridOrNull } from './navgrid';
 import { playerState } from './playerState';
 import { ringPoint } from './spawnUtil';
-import { TEMPLATE_WORLD_SCALE } from './templateBake';
-import { getBakeOffset, getMountedRegion } from './templateGround';
+import { getMountedRegion, visitedWalkable } from './ground';
 
 /** metres from the flag he comes up at: outside either fight's reach of the plot (7 and 9 m) and within sight of it —
  *  and nearer, where no such place has a way to the flag */
@@ -32,7 +30,7 @@ type Point = { x: number; z: number };
 function onGround(destId: string, claim: Point, x: number, z: number): boolean {
   const dest = WORLD_DESTINATION_BY_ID[destId];
   if (!dest || getMountedRegion() !== destId) return false;
-  const rects = resolveWorldWalkableRects(dest, getBakeOffset(), (dest.worldScale ?? TEMPLATE_WORLD_SCALE) / TEMPLATE_WORLD_SCALE);
+  const rects = visitedWalkable(destId);
   if (!rects) return Math.hypot(x - dest.origin.x, z - dest.origin.z) <= dest.radius;
   return Math.max(Math.abs(x - claim.x), Math.abs(z - claim.z)) <= CLAIM_RADIUS
     || rects.some((r) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ);

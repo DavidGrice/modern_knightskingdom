@@ -24,7 +24,7 @@
 // holds a raised platform west of the road — a slab 25 m above the ground (its top at y 45; 44.6 on a tab on its
 // castle side, to z -6), x -68 to -2 and z -26 to -14, with a crenellated wall along the west half of its edge that
 // faces the arrival (z -92.5), Richard's statue in front of that, and Cedric's far off east. A destination's floor is
-// the bake's top (templateGround.ts), so the player walks up onto it where it is open, and a cart pushed or hitched
+// the bake's top (game/ground.ts), so the player walks up onto it where it is open, and a cart pushed or hitched
 // there stands on it (carts.ts).
 // Challenge IV's is the castle at its north end, a wall (mc006) and a tower (mc001) across the road west of x 21 at z
 // -27 to 4 with the original's cannon up on the tower, and at the arrival (0, -117.5) — x 6 to 26, z -145 to -82 —

@@ -1,28 +1,23 @@
 'use client';
-// CLN-25 · the pieces the destinations' set dressing is built from: a group that rides the bake's terrain at its own
-// spot (Grounded), and a pennant on its pole (Pennant). The court's dressing (CourtDressing.tsx) and the guild halls
-// (GuildHalls.tsx) both build with them; they lived in CourtDressing.tsx, which GuildHalls imported only for these.
-import { useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+// CLN-25 · the pieces the destinations' set dressing is built from: a group that stands on the ground there at its own
+// spot (Grounded: the court's dressing, the guild halls, Cedric's camp, the Battle Dome, the bakes' own people and
+// props), and a pennant on its pole (Pennant).
 import * as THREE from 'three';
-import { sampleTemplateGroundY } from './TemplateWorld';
+import { sampleTemplateGroundY } from '@/game/ground';
+import { useGroundVersion } from './useGround';
 
 // origin-offset for a piece rendered inside DestinationScope.tsx's own
 // group (already translated by dest.origin) — a call site that is not in
 // one (GuildHalls.tsx's) passes nothing and keeps its absolute position.
 export const ZERO_OFFSET = { x: 0, z: 0 };
 
-/** a child group that rides the bake terrain at its own spot, per frame
- *  (the bake streams in async, so a one-shot sample would race the load).
- *  `sampleTemplateGroundY(x, z)` stays the full absolute value regardless of
- *  `originOffset` — a raycast against mountedRoot is nesting-agnostic (see
- *  TemplateWorld.tsx); only the final position write below is local. */
-export function Grounded({ x, z, lift = 0, originOffset = ZERO_OFFSET, children }: { x: number; z: number; lift?: number; originOffset?: { x: number; z: number }; children: React.ReactNode }) {
-  const group = useRef<THREE.Group>(null);
-  useFrame(() => {
-    if (group.current) group.current.position.y = sampleTemplateGroundY(x, z) + lift;
-  });
-  return <group ref={group} position={[x - originOffset.x, 0, z - originOffset.z]}>{children}</group>;
+/** A child group standing on the visited place's ground at its own spot, `lift` above it and turned by `yaw`. `x` and `z`
+ *  are the world's own whatever scope the group hangs in: only the position it is given is less `originOffset`. */
+export function Grounded({ x, z, lift = 0, yaw = 0, originOffset = ZERO_OFFSET, children }: {
+  x: number; z: number; lift?: number; yaw?: number; originOffset?: { x: number; z: number }; children: React.ReactNode;
+}) {
+  useGroundVersion();
+  return <group position={[x - originOffset.x, sampleTemplateGroundY(x, z) + lift, z - originOffset.z]} rotation-y={yaw}>{children}</group>;
 }
 
 /** pennant pole — the same simple procedural flag treatment as ClaimFlag,

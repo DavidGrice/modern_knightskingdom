@@ -7,17 +7,17 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGLTF } from '@react-three/drei';
 import { useKtx2ExtendLoader } from '@/game/gltfKtx2';
-import { BROOK } from '@/game/data/world';
+import { BROOK, PLAYER_RADIUS } from '@/game/data/world';
+import { TEMPLATE_WORLD_SCALE } from '@/game/data/worlds';
 import {
   BANK_Y, MAX_WATERWORKS, PIT_DEPTH, WATER_BANK, WATER_Y,
 } from '@/game/waterworks';
-import { PLAYER_RADIUS } from '@/game/data/world';
 import { useGameStore } from '@/game/store/gameStore';
 import { useAppStore } from '@/game/store/appStore';
 import { worldEnv, seasonOf } from '@/game/env';
-import { homeGroundY } from '@/game/homeGround';
-import { normalizeTemplateBake, TEMPLATE_WORLD_SCALE } from '@/game/templateBake';
+import { normalizeTemplateBake } from '@/game/templateBake';
 import { SEASON_GRASS } from './seasonGrass';
+import { useGroundY } from './useGround';
 import { useRippleTexture } from './useRippleTexture';
 
 // Wave 59 (H3) · HomeMeadow needs a REAL hole wherever a dug waterway sits —
@@ -269,8 +269,8 @@ export function Stream() {
  * project performs runtime geometry surgery on it. What is genuinely real
  * about a dug waterway is everything except the hole: it blocks pathing, it
  * stops the player and the raiders, it refuses buildings, it costs gold and it
- * saves. Wave 31 · the group itself now sits at `homeGroundY(w.x, w.z)`
- * rather than always y=0, so a cut anywhere near a terrain region's rim reads
+ * saves. Wave 31 · the group itself sits on the ground at its middle
+ * rather than always at y=0, so a cut anywhere near a terrain region's rim reads
  * as lying ON that slope instead of floating at the meadow's own height — an
  * elevation-FOLLOWING overlay, still not a true excavated hole in the mesh
  * (see terrainRegions.ts's own header for why that stays out of scope).
@@ -287,6 +287,7 @@ const WATER_TILE = 4; // metres of surface per ripple tile — matches the brook
 
 export function DugWater() {
   const waterworks = useGameStore((s) => s.waterworks);
+  const groundY = useGroundY();
   const base = useRippleTexture();
   // rebuilt only when the LIST changes (a cut, a fill, a load), which is also
   // where the previous clones are released — a moat dug and filled twenty times
@@ -325,7 +326,7 @@ export function DugWater() {
           // claimed destination plot's own ground level already uses.
           // BANK_Y/WATER_Y stay relative offsets laid on top of this,
           // unchanged.
-          <group key={w.id} position={[w.x, homeGroundY(w.x, w.z), w.z]}>
+          <group key={w.id} position={[w.x, groundY(null, w.x, w.z), w.z]}>
             {/* the dug earth thrown up round the cut, exactly the pond's own
                 sand ring generalised from a circle to a rectangle. Wave 59
                 (H3) · a real RING now (4 strips, picture-frame tiled with no

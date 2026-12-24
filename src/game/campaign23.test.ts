@@ -18,7 +18,7 @@ import { COMPANION_ID } from './data/companion';
 import { performAction } from './interaction/performAction';
 import { carryCarts } from './playerPhysics/locomotion';
 import { cartLivePos, cartState, resetCarts } from './carts';
-import { mountedRegion, mountedRoot } from './templateGround';
+import { mountGround, unmountGround } from './ground';
 import { barked, resetBarks, wasBarked } from './barks';
 import { subtitleOf } from './subtitles';
 import { defendChallengeState, gatherChallengeState, isDefendChallenge, isGatherChallenge } from './challengeModes';
@@ -65,8 +65,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   audio.barksMuted = false;
-  mountedRoot.current = null;
-  mountedRegion.current = null;
+  unmountGround();
 });
 
 /** a finished piece written straight into the store */
@@ -410,7 +409,7 @@ describe('Challenge III: the cannon pushed up onto the raised platform', () => {
     const w = CAMPAIGN_BEATS[III][waitBeat(III, 'place')];
     return ('wait' in w && 'place' in w.wait ? w.wait : null)!;
   };
-  /** Challenge Ground III's bake as the floor raycast sees it: the ground at y 20, and the raised platform's slab, its
+  /** Challenge Ground III's bake as whoever walks on it finds it: the ground at y 20, and the raised platform's slab, its
    *  top at 44.8 (44.6-45 measured live), x -68 to -2 and z -26 to -14 from the origin */
   function mountBake() {
     const root = new THREE.Group();
@@ -421,9 +420,7 @@ describe('Challenge III: the cannon pushed up onto the raised platform', () => {
     };
     slab(-150, 150, -150, 150, 20);
     slab(-68, -2, -26, -14, 44.8);
-    root.updateMatrixWorld(true);
-    mountedRoot.current = root;
-    mountedRegion.current = III;
+    mountGround(III, root);
   }
 
   it('c3_cannon\'s entry: the Cannon\'s size, in Defense with the pieces that push, pushed as itself and no ram', () => {

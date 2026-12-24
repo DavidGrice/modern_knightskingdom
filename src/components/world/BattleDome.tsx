@@ -4,7 +4,6 @@
 // data/npcs.ts) and renders via Npc.tsx — this is just the static ring of
 // walls that makes the spot read as its own arena rather than open field.
 import { Suspense, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { BATTLE_DOME, STORM_WORLD } from '@/game/data/world';
 import { useGameStore } from '@/game/store/gameStore';
@@ -13,8 +12,8 @@ import { playerState } from '@/game/playerState';
 import { defaultLookOf } from '@/game/data/villagerLooks';
 import RiggedFigure from '../character/RiggedFigure';
 import type { CharacterConfig } from '@/game/types';
-import { sampleTemplateGroundY } from './TemplateWorld';
 import PropModel from './PropModel';
+import { Grounded } from './SceneDressing';
 import { wrapAngle } from '@/lib/math';
 import { ringAngles } from '@/lib/geometry';
 import { useWorldFrame } from './useWorldFrame';
@@ -77,21 +76,12 @@ function DuelSpectator({ x, z }: { x: number; z: number }) {
 export default function BattleDome() {
   const angles = useMemo(() => ringAngles(SEG_COUNT, GAP_HALF), []);
   const R = BATTLE_DOME.radius;
-  // Phase 20: the dome lives at The Sister Keep — mounted only while
-  // visiting, riding the bake's real terrain height (sampled per frame via
-  // a ref rather than once at mount, since the bake streams in async and
-  // an early single sample would land before mountedRoot exists)
+  // Phase 20: the dome lives at The Sister Keep — mounted only while visiting
   const destination = useGameStore((s) => s.destination);
-  const group = useRef<THREE.Group>(null);
-  useFrame(() => {
-    if (group.current) {
-      group.current.position.y = sampleTemplateGroundY(BATTLE_DOME.x, BATTLE_DOME.z);
-    }
-  });
   if (destination !== STORM_WORLD) return null;
 
   return (
-    <group ref={group} position={[BATTLE_DOME.x, 0, BATTLE_DOME.z]}>
+    <Grounded x={BATTLE_DOME.x} z={BATTLE_DOME.z}>
       <mesh rotation-x={-Math.PI / 2} position-y={0.015}>
         <circleGeometry args={[R + 0.4, 40]} />
         <meshStandardMaterial color="#c9b878" roughness={1} />
@@ -147,6 +137,6 @@ export default function BattleDome() {
           stand's own x=4.5 center so it doesn't stand inside that prop's
           geometry. */}
       <DuelSpectator x={3.3} z={0.9} />
-    </group>
+    </Grounded>
   );
 }

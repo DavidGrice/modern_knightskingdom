@@ -73,9 +73,8 @@ export default function Terrain() {
       {/* Wave 12 · and the corners of it that are not flat (Wave 31: now a
           data-driven list, TERRAIN_REGIONS). Outside the Suspense above
           deliberately: it is generated, not loaded, so it is ready the
-          instant Terrain mounts — and the player's floor reads it through a
-          raycast, which would silently answer "flat" for as long as it was
-          suspended. */}
+          instant Terrain mounts, and until it is there the ground under the
+          player is flat. */}
       <TerrainRegions />
       <Stream />
       {/* homestead dirt patch — pinned at the homestead's true (fixed) centre,

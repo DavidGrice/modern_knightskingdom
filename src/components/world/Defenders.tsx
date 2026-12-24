@@ -30,7 +30,7 @@ import { hasLineOfSight, GROUND_LOS_Y, navBlocked, navSteer } from '@/game/navgr
 import { aimFor } from '@/game/combat/sightline';
 import { KEEP_PART_BY_ID, SOCKET_BY_ID } from '@/game/data/keep';
 import { hashId } from '@/lib/rng';
-import { homeGroundY } from './TemplateWorld';
+import { homeGroundY } from '@/game/ground';
 import { isBuilt, isHomeBuilding } from '@/game/types';
 import { POND } from '@/game/data/world';
 import { CAMP_GUARD_RADIUS, MERCHANT_SPOT, MERCHANT_CAMP_STATION } from '@/game/data/trade';

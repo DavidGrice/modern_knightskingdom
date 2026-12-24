@@ -35,7 +35,7 @@ import { Suspense, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useNormalizedProp } from './PropModel';
 import { liftBlackMaterials } from './Wildlife';
-import { homeGroundY } from './TemplateWorld';
+import { homeGroundY } from '@/game/ground';
 import { agentManager } from '@/ai/core/AgentManager';
 import { stepLocomotion } from '@/ai/core/Locomotion';
 import { WILDLIFE_POPULATION } from '@/ai/sync/wildlifeSync';

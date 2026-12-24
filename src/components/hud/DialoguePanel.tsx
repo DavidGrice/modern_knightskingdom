@@ -19,7 +19,7 @@ import { audio } from '@/lib/audio';
 import { useEnemyStore, canChallengeStorm } from '@/game/combat';
 import type { ItemId } from '@/game/types';
 import { playerState } from '@/game/playerState';
-import { sampleTemplateGroundY } from '../world/TemplateWorld';
+import { sampleTemplateGroundY } from '@/game/ground';
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { pick } from '@/lib/rng';
 import { campaignClaims } from '@/game/campaign';

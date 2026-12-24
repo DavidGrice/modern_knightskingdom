@@ -5,8 +5,8 @@
 // signpost. `origin` parks each one far outside the home world (which spans
 // only ±WORLD_HALF) so travel is a plain teleport with no scene-swap, and
 // `radius` bounds how far the player can wander from its center (see
-// the player's third collision branch, game/playerPhysics/collide.ts). The base scale (see
-// TEMPLATE_WORLD_SCALE in TemplateWorld.tsx) enlarges the raw physical
+// the player's third collision branch, game/playerPhysics/collide.ts). The base scale
+// (TEMPLATE_WORLD_SCALE below) enlarges the raw physical
 // LEGO-brick-scale bakes (a minifig is ~54mm in the exported units) up to
 // this game's human-scale minifigs — a single constant, not per-scene
 // height targets, so a flat scene (template-09's empty field) doesn't get
@@ -32,7 +32,7 @@
 // 0.9375x of the original 0.32 human-scale base). Radius values scaled down
 // by the same 0.75 for the same "keep the walkable fraction constant"
 // reason as every prior bump. This edit targets DEST_WORLD_SCALE below, NOT
-// TEMPLATE_WORLD_SCALE itself (TemplateWorld.tsx) — that constant also
+// TEMPLATE_WORLD_SCALE itself — that constant also
 // backs template-09's homestead terrain and all 6 challenge maps, neither
 // of which were reported as wrong; rescaling the homestead in particular is
 // the "much bigger and riskier change" the comment below already warns off.
@@ -87,6 +87,25 @@ import type { ItemId } from '../types';
 import { DUNGEON_ORIGIN, REACH_LIMIT } from '../dungeon';
 import { WORLD_ANCHOR, type WorldAnchor } from './anchors';
 
+/** Metres to one unit of a world bake's file, unless its destination says otherwise (`worldScale`).
+ *
+ *  The source .glb already carries a baked-in ×0.1 from the extraction's
+ *  obj2gltfHelper.mjs conversion (its MM_TO_WORLD_SCALE), on top of the raw
+ *  mm-numeric export — this constant is chosen relative to the .glb's own
+ *  units, not the raw mm figures, to land each scene at a human-navigable
+ *  few-dozen-meters footprint alongside the rest of this human-scale world.
+ *  A template minifig is ~54mm in the exporter's raw units (per the pipeline
+ *  note in TemplateWorld.tsx's header); solving 54mm * 0.1 * SCALE = 1.75m (this game's human
+ *  height) gives SCALE ≈ 0.32 — the old 0.06 undershot that by ~5.4×, which
+ *  is why visiting a template made the player loom over dollhouse-sized
+ *  castles instead of walking a human-scale landscape (see the
+ *  radius values, bumped by the same ~5.33× to match). */
+export const TEMPLATE_WORLD_SCALE = 0.32;
+
+/** how many times larger a destination's bake stands than at that scale. What the lab mapped on it (the people and props
+ *  of mapPopulation.generated.json, the walkable ground) is stored at that scale, and has to grow or shrink as much. */
+export const mapStretch = (dest: WorldDestination): number => (dest.worldScale ?? TEMPLATE_WORLD_SCALE) / TEMPLATE_WORLD_SCALE;
+
 export interface WorldDestination {
   id: string;
   name: string;
@@ -98,7 +117,7 @@ export interface WorldDestination {
   loot?: Partial<Record<ItemId, number>>;
   lootText?: string;
   /** requested 2026-08-03 (challenge maps) — overrides TEMPLATE_WORLD_SCALE
-   *  (TemplateWorld.tsx) for this one destination's bake. Absent = the
+   *  for this one destination's bake. Absent = the
    *  shared template scale, unchanged behavior for all 9 existing templates. */
   worldScale?: number;
   /** requested 2026-08-04 — which `SKY_VARIANTS` entry (Sky.tsx's
@@ -134,10 +153,6 @@ export interface WorldDestination {
 // BUILD_REGION, the resource grounds) is calibrated against its CURRENT
 // scale — rescaling it would need re-deriving all of that, a much bigger
 // and riskier change than what was actually asked for here.
-// Not imported from TemplateWorld.tsx's own TEMPLATE_WORLD_SCALE — that
-// file already imports WORLD_DESTINATION_BY_ID from THIS one, so importing
-// the constant back would be circular. Keep the 0.32 base in sync by hand
-// if TEMPLATE_WORLD_SCALE itself ever changes.
 // 2026-08-21: halved per explicit, confirmed user request (player is meant
 // to loom ~2x over these dioramas now). The research spike that landed this
 // line left everything downstream — TEMPLATE_ARRIVAL_SPAWN below, and the
@@ -154,7 +169,7 @@ export interface WorldDestination {
 // that investigation's own findings. Left in place for implement to build
 // on; NOT yet accompanied by a fix pass for TEMPLATE_ARRIVAL_SPAWN or any
 // fixed NPC/hall/camp coordinate at this new scale.
-const DEST_WORLD_SCALE = 0.32 * 1.25 * 0.75 * 0.5 * 0.5;
+const DEST_WORLD_SCALE = TEMPLATE_WORLD_SCALE * 1.25 * 0.75 * 0.5 * 0.5;
 
 // 2026-08-25 IMPLEMENT PASS: closes the research spike above. Every
 // hand-placed NPC/guild-hall/boss-camp coordinate in npcs.ts/guilds.ts/
@@ -187,10 +202,7 @@ const DEST_WORLD_SCALE = 0.32 * 1.25 * 0.75 * 0.5 * 0.5;
 // via the invariant above ((962.65 - 1000) / 0.15) gives exactly -249 —
 // used here instead (see guilds.ts).
 export function resolveDestPoint(dest: WorldDestination, localX: number, localZ: number): { x: number; z: number } {
-  // TEMPLATE_WORLD_SCALE's own base (TemplateWorld.tsx) — the constant
-  // itself can't be imported here, see DEST_WORLD_SCALE's own comment above
-  // for why (that file already imports WORLD_DESTINATION_BY_ID from here).
-  const scale = dest.worldScale ?? 0.32;
+  const scale = dest.worldScale ?? TEMPLATE_WORLD_SCALE;
   return { x: dest.origin.x + localX * scale, z: dest.origin.z + localZ * scale };
 }
 

@@ -396,7 +396,7 @@ export function stepEnemy(f: EnemyFrame, dt: number): void {
 
   // Phase 20: away from the flat homestead, enemies stand on the bake's
   // real terrain (Storm's Sister Keep duel ring, Cedric's Rival Castle
-  // camp, the dungeon's own floor all raycast against the mounted root)
+  // camp, the dungeon's own floor)
   //
   // Wave 12 · and the home branch is no longer a literal 0. This was the
   // FIRST NPC-side site the elevation prototype touched, and for a reason

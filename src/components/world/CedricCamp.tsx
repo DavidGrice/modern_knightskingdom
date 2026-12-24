@@ -12,14 +12,13 @@
 // of the lines the manifest gives to barks fits a man behind bars.
 import { Suspense, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import * as THREE from 'three';
 import { useGameStore } from '@/game/store/gameStore';
 import { useEnemyStore } from '@/game/combat';
 import { CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD } from '@/game/data/world';
 import { playerState } from '@/game/playerState';
 import { CAMP_HAIL, nearCamp } from '@/game/barks';
-import { sampleTemplateGroundY } from './TemplateWorld';
 import PropModel from './PropModel';
+import { Grounded } from './SceneDressing';
 import RiggedFigure, { useIdleFidget } from '../character/RiggedFigure';
 import type { CharacterConfig } from '@/game/types';
 
@@ -57,15 +56,9 @@ export default function CedricCamp() {
   const cedricAlive = useEnemyStore((s) => s.enemies.some((e) => e.kind === 'cedric'));
   const revealed = completedQuests.includes(CEDRIC_REVEAL_QUEST);
   // Phase 20: the camp pitches at the foot of The Rival Castle — mounted
-  // only while visiting, following the bake's real terrain height (sampled
-  // per frame via a ref: the bake streams in async, so a one-shot sample at
-  // mount could land before there's anything to raycast against)
-  const group = useRef<THREE.Group>(null);
+  // only while visiting
   const hailed = useRef(false);
   useFrame(() => {
-    if (group.current) {
-      group.current.position.y = sampleTemplateGroundY(CEDRIC_CAMP.x, CEDRIC_CAMP.z);
-    }
     const standing = revealed && destination === CEDRIC_WORLD && !defeatedCedric && !cedricAlive;
     nearCamp(hailed, standing && Math.hypot(playerState.x - CEDRIC_CAMP.x, playerState.z - CEDRIC_CAMP.z) < CAMP_HAIL);
   });
@@ -80,7 +73,7 @@ export default function CedricCamp() {
   if (!revealed || destination !== CEDRIC_WORLD) return null;
 
   return (
-    <group ref={group} position={[CEDRIC_CAMP.x, 0, CEDRIC_CAMP.z]}>
+    <Grounded x={CEDRIC_CAMP.x} z={CEDRIC_CAMP.z}>
       <CampProps />
       {/* his chargers. The rig lab tags these two `traits.mount.faction:
           'cedric'` — red saddle and red face-mask barding — so they belong
@@ -106,6 +99,6 @@ export default function CedricCamp() {
           </group>
         </Suspense>
       )}
-    </group>
+    </Grounded>
   );
 }

@@ -6,32 +6,23 @@
 // — see that script's own header) for the generation pipeline; this module
 // only reads its committed output, templateWalkableFootprint.generated.json.
 //
-// A LEAF MODULE, deliberately: imports only the generated JSON and
-// WorldDestination's type from worlds.ts — never anything under
-// components/world/*. TemplateWorld.tsx needs to consume this (the ground
-// filler disc) while game/playerPhysics/collide.ts/Minimap.tsx also need it directly,
-// so importing back from TemplateWorld.tsx here would create a cycle for the
-// exact reason DestinationScope.tsx's own header comment already flags for
-// the same shape of problem.
+// A LEAF MODULE, deliberately: imports only the generated JSON and worlds.ts.
+// game/ground.ts works the rects out in the world once, when a place's ground
+// is laid; ask it (visitedWalkable) where the player can walk.
 //
 // Coordinate convention — matches mapPopulation.generated.json's own
 // "bake-local, un-recentred" space exactly (prepare-assets.mjs's header
 // comment has the transform derivation): worldX = lab_x * 320,
 // worldZ = lab_y * 320 (LAB_METERS_TO_WORLD; the lab's own up axis plays no
 // part in a 2D footprint and isn't stored here). A rect still needs THREE
-// things applied at READ time before it means anything in live world space
-// — dest.origin, a destination's own scaleCompensation
-// (TemplatePopulation.tsx computes this exactly the same way), and the
-// live, async getBakeOffset() (TemplateWorld.tsx) — see
-// resolveWorldWalkableRects below. Never baked in ahead of time, for the
-// same reason TemplatePopulation.tsx's own PopulationInstance re-derives
-// world position every render rather than trusting a one-shot value: a
-// destination can override worldScale, and the bake's real recentring
-// offset isn't final until the GLB has actually loaded.
-import type { WorldDestination } from './worlds';
+// things applied before it means anything in live world space — dest.origin,
+// the destination's own scale (worlds.ts's mapStretch), and the bake's
+// recentring offset, which isn't known until the GLB has loaded: see
+// resolveWorldWalkableRects below.
+import { mapStretch, type WorldDestination } from './worlds';
 import footprintData from './templateWalkableFootprint.generated.json';
 
-interface WalkableRect {
+export interface WalkableRect {
   minX: number;
   minZ: number;
   maxX: number;
@@ -51,24 +42,16 @@ export function getLocalWalkableRects(destId: string): WalkableRect[] | null {
   return FOOTPRINTS[destId] ?? null;
 }
 
-/** the same rects, resolved into live world space for one destination's
- *  CURRENTLY MOUNTED bake — see this file's own header for why the extra
- *  parameters can't be folded into the generated data itself. `bakeOffset`
- *  takes a plain `{x, z}` rather than THREE.Vector3 so this module never
- *  needs to import 'three' — every real call site already holds a
- *  THREE.Vector3 (getBakeOffset()'s return type), which satisfies this
- *  structurally with no cast needed. */
-export function resolveWorldWalkableRects(
-  dest: WorldDestination,
-  bakeOffset: { x: number; z: number },
-  scaleCompensation: number,
-): WalkableRect[] | null {
+/** the same rects where the destination's bake stands in the world, recentred by `bakeOffset` — see this file's own
+ *  header for why neither can be folded into the generated data itself */
+export function resolveWorldWalkableRects(dest: WorldDestination, bakeOffset: { x: number; z: number }): WalkableRect[] | null {
   const local = getLocalWalkableRects(dest.id);
   if (!local) return null;
+  const k = mapStretch(dest);
   return local.map((r) => ({
-    minX: dest.origin.x + r.minX * scaleCompensation + bakeOffset.x,
-    maxX: dest.origin.x + r.maxX * scaleCompensation + bakeOffset.x,
-    minZ: dest.origin.z + r.minZ * scaleCompensation + bakeOffset.z,
-    maxZ: dest.origin.z + r.maxZ * scaleCompensation + bakeOffset.z,
+    minX: dest.origin.x + r.minX * k + bakeOffset.x,
+    maxX: dest.origin.x + r.maxX * k + bakeOffset.x,
+    minZ: dest.origin.z + r.minZ * k + bakeOffset.z,
+    maxZ: dest.origin.z + r.maxZ * k + bakeOffset.z,
   }));
 }

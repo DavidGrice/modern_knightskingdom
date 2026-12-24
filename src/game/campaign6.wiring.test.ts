@@ -79,7 +79,7 @@ import { EYE_HEIGHT, NPC_KING } from './data/world';
 import { campaignRun } from './campaign';
 import { clearMarch, marchState } from './campaignMarch';
 import { playerState, resetPlayerState } from './playerState';
-import { mountedRegion, mountedRoot } from './templateGround';
+import { mountGround, unmountGround } from './ground';
 import type { PlacedBuilding } from './types';
 
 const HERO = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
@@ -132,8 +132,7 @@ beforeEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
     resetPlayerState();
-    mountedRoot.current = null;
-    mountedRegion.current = null;
+    unmountGround();
   };
 });
 
@@ -141,12 +140,10 @@ describe('a knighting', () => {
   it('the player\'s own frame stands him before the King, on the hill', () => {
     const hill = new THREE.Mesh(new THREE.BoxGeometry(50, 2, 50), new THREE.MeshBasicMaterial());
     hill.position.set(NPC_KING.x, 14.3, NPC_KING.z); // its top at 15.3
-    hill.updateMatrixWorld(true);
     const player = instance(PlayerController);
     player.render();
     game().beginCeremony('Knight');
-    mountedRoot.current = hill;
-    mountedRegion.current = 'template-01';
+    mountGround('template-01', hill);
     player.frame();
     player.frame();
     expect([playerState.x, +playerState.y.toFixed(3), +playerState.z.toFixed(3)]).toEqual([NPC_KING.x, 15.3, +(NPC_KING.z - 2.4).toFixed(3)]);

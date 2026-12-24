@@ -17,7 +17,7 @@ import type { ItemId } from '@/game/types';
 import { NPC_BY_ID, castIn, isCourtHours, isNpcPresent, type NpcDef } from '@/game/data/npcs';
 import { worldEnv } from '@/game/env';
 import { registerNpcMob } from '@/game/npcMobs';
-import { destinationGroundY, homeGroundY } from './TemplateWorld';
+import { groundYIn } from '@/game/ground';
 import { agentManager } from '@/ai/core/AgentManager';
 import { driveIntent, MOVE_CLIPS, strollClip } from '@/ai/core/intentDrive';
 import { SCOPED_DESTINATIONS, type WorldDestination } from '@/game/data/worlds';
@@ -27,7 +27,7 @@ import { useWorldFrame } from './useWorldFrame';
 // group (already translated by dest.origin) — the default export below
 // passes nothing and keeps every non-scoped destination's absolute-position
 // behavior byte-for-byte. See §2 of the Stage 1 plan: every OTHER value in
-// this file (destinationGroundY's x/z args, mob.x/mob.z, agent.position) stays
+// this file (groundY's x/z args, mob.x/mob.z, agent.position) stays
 // absolute — only the final g.position.set(...)/JSX position write is local.
 const ZERO_OFFSET = { x: 0, z: 0 };
 
@@ -68,7 +68,7 @@ function CourtNpc({ def, originOffset = ZERO_OFFSET }: { def: NpcDef; originOffs
   // from home, so at every destination whose ground is not at 0 the court
   // dropped under its own hill for as long as an idle fidget or a turn to
   // the player lasted.
-  const groundY = (x: number, z: number) => (def.world ? destinationGroundY(x, z) : homeGroundY(x, z));
+  const groundY = (x: number, z: number) => groundYIn(def.world, x, z);
 
   useWorldFrame((_, dt) => {
     if (greetSeq !== seen.current) {

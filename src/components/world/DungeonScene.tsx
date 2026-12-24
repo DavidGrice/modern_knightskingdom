@@ -20,6 +20,7 @@ import { navSteer, type NavAgent } from '@/game/navgrid';
 import { playerState } from '@/game/playerState';
 import type { CharacterConfig } from '@/game/types';
 import { wrapAngle } from '@/lib/math';
+import { useVisitedGround } from './useGround';
 import { useWorldFrame } from './useWorldFrame';
 
 const STONEWALL = BUILDABLE_BY_ID.stonewall;
@@ -141,6 +142,8 @@ function FloorTile({ x, z, w, d, color }: { x: number; z: number; w: number; d: 
 }
 
 export default function DungeonScene() {
+  const ground = useRef<THREE.Group>(null);
+  useVisitedGround('dungeon', ground);
   const layout = useMemo(() => dungeonState.layout, []);
   const ox = layout?.origin.x ?? 0;
   const oz = layout?.origin.z ?? 0;
@@ -173,47 +176,50 @@ export default function DungeonScene() {
       <ambientLight intensity={0.35} color="#4a5568" />
       <hemisphereLight args={['#38424f', '#0a0a0a', 0.4]} />
 
-      {layout.rooms.map((room) => {
-        // Wave 13 · a retrieve room reads warmer (a hint of gold) than a
-        // plain combat chamber — a small, cheap "something's here" tell
-        // that doesn't depend on the relic prop having streamed in yet.
-        // Wave 48 (B9) · escort reads cool (a cell-like tone) and survive
-        // reads a dusky, tense red — same cheap-tell doctrine, extended.
-        const color = room.isBoss ? '#5a2e2e' : room.isEntry ? '#6b5a3a'
-          : room.objective === 'retrieve' ? '#4a4530'
-          : room.objective === 'escort' ? '#3a4550'
-          : room.objective === 'survive' ? '#4a3030' : '#3f3f45';
-        return (
-          <group key={room.index}>
-            <FloorTile x={room.cx - ox} z={room.cz - oz} w={room.halfX * 2} d={room.halfZ * 2} color={color} />
-            <Suspense fallback={null}>
-              <group position={[room.cx - ox - room.halfX + 1.4, 0, room.cz - oz - room.halfZ + 1.4]}>
-                <Torch />
-              </group>
-              <group position={[room.cx - ox + room.halfX - 1.4, 0, room.cz - oz + room.halfZ - 1.4]}>
-                <Torch />
-              </group>
-            </Suspense>
-            {room.objective === 'retrieve' && <RelicMarker room={room} ox={ox} oz={oz} />}
-            {room.objective === 'escort' && <CaptiveFigure room={room} ox={ox} oz={oz} />}
-          </group>
-        );
-      })}
+      <group ref={ground}>
+        {layout.rooms.map((room) => {
+          // Wave 13 · a retrieve room reads warmer (a hint of gold) than a
+          // plain combat chamber — a small, cheap "something's here" tell
+          // that doesn't depend on the relic prop having streamed in yet.
+          // Wave 48 (B9) · escort reads cool (a cell-like tone) and survive
+          // reads a dusky, tense red — same cheap-tell doctrine, extended.
+          const color = room.isBoss ? '#5a2e2e' : room.isEntry ? '#6b5a3a'
+            : room.objective === 'retrieve' ? '#4a4530'
+            : room.objective === 'escort' ? '#3a4550'
+            : room.objective === 'survive' ? '#4a3030' : '#3f3f45';
+          return <FloorTile key={room.index} x={room.cx - ox} z={room.cz - oz} w={room.halfX * 2} d={room.halfZ * 2} color={color} />;
+        })}
+        {/* corridor floor strips — explicit connection data (Phase 2's
+            iteration 2.6 nav-grid work is what caught the branching topology
+            needing this: array adjacency stopped meaning "connected" the
+            moment rooms could have more than one child) rather than inferred
+            from array position */}
+        {layout.corridors.map((c, i) => (
+          <FloorTile
+            key={`c${i}`}
+            x={(c.x0 + c.x1) / 2 - ox}
+            z={(c.z0 + c.z1) / 2 - oz}
+            w={c.x1 - c.x0}
+            d={c.z1 - c.z0}
+            color="#3f3f45"
+          />
+        ))}
+      </group>
 
-      {/* corridor floor strips — explicit connection data (Phase 2's
-          iteration 2.6 nav-grid work is what caught the branching topology
-          needing this: array adjacency stopped meaning "connected" the
-          moment rooms could have more than one child) rather than inferred
-          from array position */}
-      {layout.corridors.map((c, i) => (
-        <FloorTile
-          key={`c${i}`}
-          x={(c.x0 + c.x1) / 2 - ox}
-          z={(c.z0 + c.z1) / 2 - oz}
-          w={c.x1 - c.x0}
-          d={c.z1 - c.z0}
-          color="#3f3f45"
-        />
+      {/* what stands on them: outside the ground's own group, or it lifts whoever walks into it onto its top */}
+      {layout.rooms.map((room) => (
+        <group key={room.index}>
+          <Suspense fallback={null}>
+            <group position={[room.cx - ox - room.halfX + 1.4, 0, room.cz - oz - room.halfZ + 1.4]}>
+              <Torch />
+            </group>
+            <group position={[room.cx - ox + room.halfX - 1.4, 0, room.cz - oz + room.halfZ - 1.4]}>
+              <Torch />
+            </group>
+          </Suspense>
+          {room.objective === 'retrieve' && <RelicMarker room={room} ox={ox} oz={oz} />}
+          {room.objective === 'escort' && <CaptiveFigure room={room} ox={ox} oz={oz} />}
+        </group>
       ))}
 
       <Suspense fallback={null}>

@@ -5,7 +5,7 @@
 import type { Group, Vector3 } from 'three';
 import type { EnemyData } from '@/game/combat';
 import type { RiggedMinifig } from '@/lib/minifigRig';
-import { destinationGroundY, homeGroundY } from '@/components/world/TemplateWorld';
+import { destinationGroundY, homeGroundY } from '@/game/ground';
 
 /** an enemy's own state, moved in place by its frame */
 export type Mob = EnemyData['mob'];

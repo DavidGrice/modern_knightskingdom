@@ -47,7 +47,6 @@ vi.mock('../character/LoadoutGear', () => ({ default: 'LoadoutGear' }));
 vi.mock('./RiggedProp', () => ({ default: 'RiggedProp', fireProp: () => {} }));
 vi.mock('../fps/PlayerController', () => ({ default: 'PlayerController', playerState: H.player }));
 vi.mock('@/game/playerState', async (original) => ({ ...(await original<object>()), playerState: H.player }));
-vi.mock('./TemplateWorld', () => ({ homeGroundY: () => 0, destinationGroundY: () => 0 }));
 vi.mock('@/game/navgrid', async (original) => {
   const real = await original<typeof import('@/game/navgrid')>();
   return {

@@ -15,7 +15,7 @@ import { DEEDS } from './data/achievements';
 import { RANKS } from './data/ranks';
 import { castIn } from './data/npcs';
 import { playerState, resetPlayerState } from './playerState';
-import { mountedRegion, mountedRoot } from './templateGround';
+import { mountGround, unmountGround } from './ground';
 import {
   CAMPAIGN, CAMPAIGN_BEATS, CAMPAIGN_TEXT, CUT_LINES, JAIL_UNLOCK, PLAYER_JAIL, campaignDone, destinationOpen, givenBy, isBarkLine,
   lockReason,
@@ -688,12 +688,11 @@ describe('the jail, the player\'s own', () => {
     at6('build', { claimedWorlds: { [VI]: { x: O.x + 80, z: O.z, groundY: 20 } } });
     const floor = new THREE.Mesh(new THREE.BoxGeometry(400, 1, 400), new THREE.MeshBasicMaterial());
     floor.position.set(O.x, -0.5, O.z);
-    floor.updateMatrixWorld(true);
-    mountedRoot.current = floor;
+    mountGround(VI, floor);
     try {
       expect(game().evalPlacement(PLAYER_JAIL, SITE.x, SITE.z, 0)).toEqual({ y: 0, valid: true });
     } finally {
-      mountedRoot.current = null;
+      unmountGround();
     }
   });
 
@@ -950,18 +949,15 @@ describe('the Knighthood', () => {
     const vel = { current: new THREE.Vector3(0, -3, 0) };
     const hill = new THREE.Mesh(new THREE.BoxGeometry(50, 2, 50), new THREE.MeshBasicMaterial());
     hill.position.set(NPC_KING.x, 14.3, NPC_KING.z); // its top at 15.3
-    hill.updateMatrixWorld(true);
     useGameStore.setState({ destination: 'template-01' });
     standBeforeKing(game(), pos, grounded, vel);
     expect(pos.current.y, 'its bake not mounted yet').toBe(EYE_HEIGHT);
-    mountedRoot.current = hill;
-    mountedRegion.current = 'template-01';
+    mountGround('template-01', hill);
     try {
       standBeforeKing(game(), pos, grounded, vel);
       expect([+(pos.current.y - EYE_HEIGHT).toFixed(3), grounded.current, vel.current.y]).toEqual([15.3, true, 0]);
     } finally {
-      mountedRoot.current = null;
-      mountedRegion.current = null;
+      unmountGround();
     }
   });
 

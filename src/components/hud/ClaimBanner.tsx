@@ -7,7 +7,7 @@
 // spot + the real ground height sampled there, both cheaply available here.
 import { useGameStore } from '@/game/store/gameStore';
 import { playerState } from '@/game/playerState';
-import { sampleTemplateGroundY } from '../world/TemplateWorld';
+import { sampleTemplateGroundY } from '@/game/ground';
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 
 export default function ClaimBanner() {

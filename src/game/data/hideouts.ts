@@ -25,7 +25,7 @@ export interface HideoutSite {
   bakeCentre: { x: number; z: number };
   /** G-15b · the height of its level ground in the world, which its stronghold's walls stand on (game/strongholds.ts) —
    *  measured live on the bake at today's scale, as the spot was (scripts' w771_site.mjs: the middle, and within 2 mm
-   *  over the whole square), since nothing can raycast a bake that is not loaded */
+   *  over the whole square), since a bake that is not loaded has no ground to ask */
   groundY: number;
 }
 

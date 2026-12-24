@@ -6,7 +6,7 @@
 import { defenderOrders, defenderState, scoutReported, type DefenderOrder } from '../defenders';
 import { useGameStore, type GameState } from '../store/gameStore';
 import { playerState } from '../playerState';
-import { homeGroundY } from '../homeGround';
+import { homeGroundY } from '../ground';
 import { lookPoint } from '../rally';
 import { navBlocked, navReachable } from '../navgrid';
 import { EYE_HEIGHT } from './world';

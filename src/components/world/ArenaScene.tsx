@@ -15,9 +15,11 @@
 // the other non-baked destination, the Sealed Crypt.
 import { useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
+import type { Group } from 'three';
 import { arenaState, ARENA_ENV_BY_ID, type ArenaEnvId } from '@/game/arena';
 import { ARENA_RADIUS } from '@/game/data/worlds';
 import { ringAngles } from '@/lib/geometry';
+import { useVisitedGround } from './useGround';
 
 const SEG_COUNT = 28;
 const GAP_HALF = 0.4; // radians left open on the north side as the entrance
@@ -61,6 +63,8 @@ export default function ArenaScene({ envId: initialEnvId }: { envId: ArenaEnvId 
   // `initialEnvId` prop still supplies the correct value at mount (and stays
   // the single source of truth for every OTHER destination, since this
   // component only ever renders for the arena).
+  const ground = useRef<Group>(null);
+  useVisitedGround('arena', ground);
   const [envId, setEnvId] = useState(initialEnvId);
   const pollT = useRef(0);
   useFrame((_, dt) => {
@@ -80,10 +84,12 @@ export default function ArenaScene({ envId: initialEnvId }: { envId: ArenaEnvId 
       <ambientLight intensity={2.4} />
       <directionalLight position={[R * 0.6, R, R * 0.3]} intensity={1.4} castShadow />
 
-      <mesh rotation-x={-Math.PI / 2} receiveShadow>
-        <circleGeometry args={[R, 40]} />
-        <meshStandardMaterial color={env.floorColor} roughness={1} />
-      </mesh>
+      <group ref={ground}>
+        <mesh rotation-x={-Math.PI / 2} receiveShadow>
+          <circleGeometry args={[R, 40]} />
+          <meshStandardMaterial color={env.floorColor} roughness={1} />
+        </mesh>
+      </group>
       {env.id === 'lava' && <LavaPools />}
 
       {angles.map((angle, i) => (

@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { WORLD_HALF } from '@/game/data/world';
 import { buildCamState } from '@/game/buildCam';
 import { playerState } from '@/game/playerState';
-import { destinationGroundY, homeGroundY } from '@/components/world/TemplateWorld';
+import { groundYIn } from '@/game/ground';
 import { useWorldFrame } from '../world/useWorldFrame';
 
 // Raked build view (2026-07-20): the camera used to sit straight overhead
@@ -186,8 +186,7 @@ export function useBuildCamera({ gl, area, destination, keys }: {
       // an elevated terrain region (home) or a sloped bake (a claimed
       // destination plot) into view kept the camera aimed at the old flat
       // ground plane instead of the terrain actually under the cursor.
-      const lookY = destination ? destinationGroundY(c.x, c.z) : homeGroundY(c.x, c.z);
-      cam.lookAt(c.x, lookY, c.z);
+      cam.lookAt(c.x, groundYIn(destination, c.x, c.z), c.z);
     }
   });
 

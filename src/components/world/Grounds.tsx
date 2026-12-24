@@ -7,14 +7,13 @@
 // and a boundary stone at the near edge carrying its name.
 import { useMemo } from 'react';
 import { Billboard } from '@react-three/drei';
-import { GROUNDS, groundOpen, type RectSection } from '@/game/data/grounds';
+import { deedName, GROUNDS, groundOpen, type RectSection } from '@/game/data/grounds';
 import { CULTIVATED_PLOTS, MAX_PLOT_STAGE, plotStakeAt } from '@/game/data/cultivatedPlots';
 import { distanceToRoad, ROAD_REACH, ROAD_TILE, roadGateFor, routeCells } from '@/game/data/road';
 import { useGameStore } from '@/game/store/gameStore';
-import { deedName } from '@/game/data/grounds';
 import { InstancedProp, type InstancedNode } from './InstancedProps';
 import SignText from './SignText';
-import { homeGroundY } from './TemplateWorld';
+import { useGroundY } from './useGround';
 
 // O8 · supersedes N75. The boundary used to be flat coloured plane strips —
 // clear enough as a debug marker, but not something a holding would build.
@@ -113,6 +112,7 @@ export default function Grounds() {
   // draw call per sub-mesh beats N separate ones once the count grows.
   // Wave 5's cultivated plots join the same run: an unplanted plot's fence is
   // drawn in the "not yours yet" slate so it reads as ground waiting on work.
+  const groundY = useGroundY();
   const fenceNodes: InstancedNode[] = useMemo(() => {
     const out: InstancedNode[] = [];
     for (const { g, open } of rings) {
@@ -120,9 +120,7 @@ export default function Grounds() {
       for (const p of fencePosts(g)) {
         const x = g.x + p.x;
         const z = g.z + p.z;
-        // Wave 31 · this component is home-only (see the `if (destination)
-        // return null` below), so homeGroundY rather than the full ternary.
-        out.push({ x, z, y: homeGroundY(x, z), yaw: p.yaw, scale: 1, color: tint });
+        out.push({ x, z, y: groundY(null, x, z), yaw: p.yaw, scale: 1, color: tint });
       }
     }
     for (const def of CULTIVATED_PLOTS) {
@@ -131,11 +129,11 @@ export default function Grounds() {
       for (const p of fencePosts(def)) {
         const x = def.x + p.x;
         const z = def.z + p.z;
-        out.push({ x, z, y: homeGroundY(x, z), yaw: p.yaw, scale: 1, color: tint });
+        out.push({ x, z, y: groundY(null, x, z), yaw: p.yaw, scale: 1, color: tint });
       }
     }
     return out;
-  }, [rings, cultivatedPlots]);
+  }, [rings, cultivatedPlots, groundY]);
 
   if (destination) return null;
 
@@ -152,9 +150,8 @@ export default function Grounds() {
       <InstancedProp url={FENCE_URL} height={FENCE_HEIGHT} nodes={fenceNodes} frustumCulled={false} />
       {rings.map(({ g, open, gate }) => (
         // a boundary stone at the ground's gate, with the ground's name
-        // and — while it is beyond your deed — what buys it. homeGroundY:
-        // Grounds is home-only (see the early return above).
-        <group key={g.id} position={[gate.x, homeGroundY(gate.x, gate.z), gate.z]}>
+        // and — while it is beyond your deed — what buys it
+        <group key={g.id} position={[gate.x, groundY(null, gate.x, gate.z), gate.z]}>
           <mesh position-y={0.6} castShadow>
             <boxGeometry args={[0.55, 1.2, 0.4]} />
             <meshStandardMaterial color={open ? '#9a9287' : '#6f747c'} roughness={0.95} />
@@ -177,7 +174,7 @@ export default function Grounds() {
         const live = cultivatedPlots[def.id];
         const stake = plotStakeAt(def);
         return (
-          <group key={def.id} position={[stake.x, homeGroundY(stake.x, stake.z), stake.z]}>
+          <group key={def.id} position={[stake.x, groundY(null, stake.x, stake.z), stake.z]}>
             <mesh position-y={0.5} castShadow>
               <cylinderGeometry args={[0.07, 0.09, 1, 6]} />
               <meshStandardMaterial color={live ? '#8a6234' : '#6f747c'} roughness={1} />

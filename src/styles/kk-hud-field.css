@@ -413,11 +413,14 @@
 /* the minimap keeps one shape per lane; glass gets the rounded slab */
 .kk-minimap-frame {
   position: relative;
-  width: 148px;
-  height: 148px;
+  --kk-map: 148px;
+  width: var(--kk-map);
+  height: var(--kk-map);
   border-radius: 16px;
   overflow: hidden;
 }
+/* the large one (its key, or Options): as far as the objective card above it lets it grow */
+.kk-minimap-frame.large { --kk-map: min(340px, 40vw, 48vh); }
 
 /* --- G-04 · a raid's warning, top centre: on its own layer over the panels (GameScreen.tsx) --- */
 .kk-raid-banner {
