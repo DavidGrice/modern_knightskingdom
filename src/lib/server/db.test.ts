@@ -1,9 +1,10 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SaveGame } from '@/game/types';
 import { SAVE_VERSION } from '@/lib/saveSchema';
+import { StoreUnavailable } from './files';
 
 // db.ts keeps its files under process.cwd()/data, decided when it loads: it is loaded here, after the working
 // directory is pointed at a scratch one, so these tests never touch the project's own data/
@@ -85,7 +86,7 @@ describe("the server's saves", () => {
     db.writeSave('h', save(1));
     expect(db.loadSave('h')).toEqual({ status: 'ok', save: save(1), restored: false });
     vi.spyOn(fs, 'writeSync').mockImplementationOnce(() => 0);
-    expect(() => db.writeSave('h', save(2))).toThrow('the save could not be written whole');
+    expect(() => db.writeSave('h', save(2))).toThrow('could not be written whole');
     expect(dayLoaded('h')).toBe(1);
   });
 
@@ -101,5 +102,53 @@ describe("the server's saves", () => {
     expect(dayLoaded('e')).toBe(1);
     db.writeSave('e', save(4));
     expect(dayLoaded('e')).toBe(4);
+  });
+});
+
+describe('the accounts', () => {
+  const users = () => path.join(dir, 'data', 'users.json');
+  const names = () => (JSON.parse(fs.readFileSync(users(), 'utf8')) as { username: string }[]).map((u) => u.username);
+  beforeEach(() => { fs.rmSync(users(), { force: true }); fs.rmSync(`${users()}.bak`, { force: true }); });
+
+  it('signs in with the password it was made with, and with no other; a name is taken in any case', async () => {
+    const made = await db.createUser('Alric', 'oaken');
+    expect(made).toMatchObject({ username: 'Alric' });
+    expect(await db.verifyUser('alric', 'oaken')).toEqual(made);
+    expect(await db.verifyUser('Alric', 'Oaken')).toBeNull();
+    expect(await db.verifyUser('Beda', 'oaken')).toBeNull();
+    expect(await db.createUser('ALRIC', 'other')).toEqual({ error: 'That name is already taken.' });
+    expect(await db.createUser('Beda', 'x'.repeat(201))).toEqual({ error: 'Password must be at most 200 characters.' });
+  });
+
+  it('two asking for one name at once: one gets it', async () => {
+    const both = await Promise.all([db.createUser('Alric', 'first'), db.createUser('alric', 'second')]);
+    expect(both.filter((r) => 'id' in r)).toHaveLength(1);
+    expect(names()).toHaveLength(1);
+  });
+
+  it('a list that cannot be opened just now is not taken for none: nobody new is written over the rest', async () => {
+    await db.createUser('Alric', 'oaken');
+    const real = fs.readFileSync;
+    const spy = vi.spyOn(fs, 'readFileSync').mockImplementation(((file: string, ...a: []) => {
+      if (String(file).endsWith('users.json')) throw Object.assign(new Error('busy'), { code: 'EBUSY' });
+      return real(file, ...a);
+    }) as typeof fs.readFileSync);
+    await expect(db.createUser('Beda', 'milled')).rejects.toThrow('users.json could not be opened just now (EBUSY)');
+    await expect(db.verifyUser('Alric', 'oaken')).rejects.toThrow(StoreUnavailable);
+    spy.mockRestore();
+    expect(names()).toEqual(['Alric']);
+  });
+
+  it('a damaged list falls back on the one before it, and with none whole refuses to start another', async () => {
+    await db.createUser('Alric', 'oaken');
+    await db.createUser('Beda', 'milled');
+    fs.writeFileSync(users(), '[{"id":"1","user'); // torn
+    expect(await db.verifyUser('Alric', 'oaken')).toMatchObject({ username: 'Alric' });
+    await db.createUser('Gunnar', 'smithy');
+    expect(names()).toEqual(['Alric', 'Gunnar']); // Beda came after the list that was kept
+    fs.writeFileSync(users(), '');
+    fs.writeFileSync(`${users()}.bak`, '{}');
+    await expect(db.createUser('Osric', 'tanner')).rejects.toThrow('users.json is damaged');
+    expect(fs.readFileSync(users(), 'utf8')).toBe('');
   });
 });

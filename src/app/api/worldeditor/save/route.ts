@@ -1,16 +1,7 @@
 import { NextResponse } from 'next/server';
 import fs from 'node:fs';
-import path from 'node:path';
-import { worldEditorEnabled } from '@/lib/server/worldEditorGate';
-
-const DATA_DIR = path.join(process.cwd(), 'src/game/data');
-const FILES = {
-  grounds: 'grounds.generated.json',
-  landTiers: 'landTiers.generated.json',
-  cultivatedPlots: 'cultivatedPlots.generated.json',
-  terrainRegions: 'terrainRegions.generated.json',
-} as const;
-type TableName = keyof typeof FILES;
+import { sameOrigin } from '@/lib/server/sameOrigin';
+import { WORLD_TABLES, worldEditorEnabled, worldTableFile, type WorldTable } from '@/lib/server/worldEditorGate';
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -21,7 +12,7 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
 // outside the union grounds.ts's own type expects) — not a schema library,
 // matching how api/save/route.ts's own validation is a handful of plain
 // typeof checks, not zod.
-function validateRow(table: TableName, row: unknown): string | null {
+function validateRow(table: WorldTable, row: unknown): string | null {
   if (!isPlainObject(row)) return 'each entry must be an object';
   const num = (k: string) => typeof row[k] === 'number' && Number.isFinite(row[k] as number);
   const str = (k: string) => typeof row[k] === 'string';
@@ -92,17 +83,19 @@ function validateRow(table: TableName, row: unknown): string | null {
 // writes to disk never trusts the caller reached it through the "right" UI.
 export async function POST(req: Request) {
   if (!worldEditorEnabled()) return NextResponse.json({ error: 'Not found.' }, { status: 404 });
+  // any page open in the developer's browser can post to localhost: only the editor's own may write the source files
+  if (!sameOrigin(req)) return NextResponse.json({ error: 'Taken only from the editor itself.' }, { status: 403 });
 
   const body = await req.json().catch(() => null);
   if (!isPlainObject(body) || typeof body.table !== 'string' || !Array.isArray(body.data)) {
     return NextResponse.json({ error: 'Bad payload — expected { table, data: [] }.' }, { status: 400 });
   }
   const table = body.table;
-  if (!(table in FILES)) return NextResponse.json({ error: `Unknown table "${table}".` }, { status: 400 });
+  if (!Object.hasOwn(WORLD_TABLES, table)) return NextResponse.json({ error: `Unknown table "${table}".` }, { status: 400 });
 
   const rows = body.data as unknown[];
   for (let i = 0; i < rows.length; i++) {
-    const problem = validateRow(table as TableName, rows[i]);
+    const problem = validateRow(table as WorldTable, rows[i]);
     if (problem) return NextResponse.json({ error: `Row ${i}: ${problem}` }, { status: 400 });
   }
   if (table !== 'landTiers') {
@@ -115,7 +108,6 @@ export async function POST(req: Request) {
   // `null, 1` matches prepare-assets.mjs's own indent for every other
   // *.generated.json this project writes, so a live edit here diffs the same
   // way a real prepare-assets run would.
-  const file = path.join(DATA_DIR, FILES[table as TableName]);
-  fs.writeFileSync(file, `${JSON.stringify(rows, null, 1)}\n`);
+  fs.writeFileSync(worldTableFile(table as WorldTable), `${JSON.stringify(rows, null, 1)}\n`);
   return NextResponse.json({ ok: true });
 }
