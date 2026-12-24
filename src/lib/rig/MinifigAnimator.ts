@@ -22,9 +22,8 @@ export class MinifigAnimator {
   private loop = true;
   private fade = 0;
   private blendFrom = new Map<RigJoint, THREE.Euler>();
+  /** how high the figure's hips are as it stands */
   private hipsBaseY: number;
-  /** the middle of the playing loop's hip heights, which it bobs about */
-  private hipsRefY = 0;
   /** the hips' height as the playing clip was taken up, cross-faded from as its rotations are */
   private hipsFromY = 0;
   private onEnd: (() => void) | null = null;
@@ -37,7 +36,6 @@ export class MinifigAnimator {
 
   constructor(
     private joints: Record<RigJoint, THREE.Group>,
-    private unitScale: number,
     private rest: Map<string, AnimFrame>,
   ) {
     this.hipsBaseY = joints.hips.position.y;
@@ -67,18 +65,6 @@ export class MinifigAnimator {
     this.loop = opts.loop ?? true;
     this.timeScale = opts.timeScale ?? 1;
     this.onEnd = opts.onEnd ?? null;
-    const hipsTrack = clip.tracks.find((t) => t.name === 'hips');
-    if (this.loop && hipsTrack) {
-      // a looping clip's frame 0 is just an arbitrary point in the repeating
-      // cycle, not a neutral reference -- anim_c_run's frame 0 happens to sit
-      // at the stride's highest point, so anchoring to it pulled the hips
-      // down for nearly the whole run cycle instead of bobbing evenly,
-      // reading as the character sinking into the ground while running.
-      // Anchor loops to the cycle's midpoint instead, so the bob is symmetric
-      // around the normal stance height. (A one-shot needs none: see hipsAt.)
-      const ys = hipsTrack.frames.map((f) => f.pos[1]);
-      this.hipsRefY = (Math.min(...ys) + Math.max(...ys)) / 2;
-    }
   }
 
   stop() {
@@ -132,25 +118,16 @@ export class MinifigAnimator {
       } else {
         joint.rotation.copy(target);
       }
-      // hips vertical bob (walk bounce, jumps: hipsAt). G-11 · cross-faded
-      // from the height they were at, as the rotations are: from the rest
-      // height, a man lying at the end of a fall leapt up to it and sank again
-      // as the stand from it came in.
+      // The hips are at the same share of the figure's own hip height as the clip has them of the rest pose's: a man lying
+      // (1825 of 5800) lies on the ground, a leap goes as high as the clip's own, and a runner comes down on his feet. (By
+      // the scale of the parts, not of the hips, all of it was five times too much: King Leo congratulated the man he had
+      // knighted from 2.7 m up, and whoever ran was in the ground up to his belt at one step and 0.6 m over it at the
+      // next.) Cross-faded from the height they were at, as the rotations are: from the rest height, a man lying at the end
+      // of a fall leapt up to it and sank again as the stand from it came in.
       if (j === 'hips') {
-        const y = this.hipsAt(f0.pos[1] + (f1.pos[1] - f0.pos[1]) * a, rest.pos[1]);
+        const y = this.hipsBaseY * ((f0.pos[1] + (f1.pos[1] - f0.pos[1]) * a) / rest.pos[1]);
         joint.position.y = this.hipsFromY + (y - this.hipsFromY) * blend;
       }
     }
-  }
-
-  /** the hips' height for a clip's hip height `clipY` (`restY`: the rest pose's). G-11 · A one-shot clip has them at the same
-   *  share of the figure's own hip height as of the rest pose's, so that a man lying (1825 of 5800) lies on the ground, a
-   *  stand from a fall starts down there, and (G-14b) a leap goes as high as the clip's own. At unitScale, which makes the
-   *  clips' hip heights some five times the rig's, King Leo congratulated the man he had knighted from 2.7 m up, out of
-   *  the picture, on a leap of 0.57 (anim_r_congratulate, to 12555). A loop's bob is at unitScale as ever, about its own
-   *  middle (ROADMAP.md, "a figure's hips move five times as far as its clip moves them"). */
-  private hipsAt(clipY: number, restY: number): number {
-    if (!this.loop) return this.hipsBaseY * (clipY / restY);
-    return this.hipsBaseY + (clipY - this.hipsRefY) * this.unitScale;
   }
 }

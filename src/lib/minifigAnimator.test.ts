@@ -7,7 +7,7 @@ import type { AnimFrame } from './rig/clips';
 
 const JOINTS: RigJoint[] = ['head', 'body', 'hips', 'leftarm', 'rightarm', 'leftleg', 'rightleg'];
 const animator = () =>
-  new MinifigAnimator(Object.fromEntries(JOINTS.map((j) => [j, new THREE.Group()])) as Record<RigJoint, THREE.Group>, 1, new Map());
+  new MinifigAnimator(Object.fromEntries(JOINTS.map((j) => [j, new THREE.Group()])) as Record<RigJoint, THREE.Group>, new Map());
 const clipOf = (file: string) => ({ file, num_frames: 1, tracks: [] });
 
 /** the clips' fetch held until the test lets each one come back; each test names its own clips (the module keeps
@@ -77,7 +77,7 @@ describe("a figure's animator and a swing's cue", () => {
   it('starts a clip from `from`, and plays it again from there on a new cue — the same cue changes nothing', async () => {
     vi.stubGlobal('fetch', () => Promise.resolve({ json: () => Promise.resolve(ramp) }));
     const joints = Object.fromEntries(JOINTS.map((j) => [j, new THREE.Group()])) as Record<RigJoint, THREE.Group>;
-    const a = new MinifigAnimator(joints, 1, new Map([['rightarm', { pos: [0, 0, 0], rot: [0, 0, 0] }]]));
+    const a = new MinifigAnimator(joints, new Map([['rightarm', { pos: [0, 0, 0], rot: [0, 0, 0] }]]));
     const frame = () => Math.round(-joints.rightarm.rotation.x * 180 / Math.PI);
     await a.play('cue_ramp', { loop: false, from: 10, cue: 1 });
     a.update(0.2); // past the cross-fade: 0.2 s on, 3 frames
@@ -91,31 +91,28 @@ describe("a figure's animator and a swing's cue", () => {
   });
 });
 
-// G-11 · the knock-down clips: a fall ends lying, and the stand from it starts lying. A one-shot clip's hip height is
-// measured from the rest pose's (every one that starts standing starts at it), below it as a share of the figure's own
-// hip height (the clips' units are some five times the rig's: at unitScale a man lying lay under the ground), and
-// cross-faded from where it was.
-describe("a figure's animator and a clip that starts down", () => {
-  /** a clip whose hips stand at `ys[i]` on frame i (the rest pose's at 100); the figure's hips 0.5 up, unitScale 0.01 */
+// G-11 · how high a clip has the hips: at the same share of the figure's own hip height as of the rest pose's, and
+// cross-faded from where they were. (A fall ends lying, and the stand from it starts lying.)
+describe("a figure's animator and the height of the hips", () => {
+  /** a clip whose hips stand at `ys[i]` on frame i (the rest pose's at 100); the figure's own are 0.5 up */
   const hipsClip = (file: string, ys: number[]) => ({ file, num_frames: ys.length, tracks: [{ name: 'hips', frames: ys.map((y) => ({ pos: [0, y, 0], rot: [0, 0, 0] })) }] });
   const clips: Record<string, ReturnType<typeof hipsClip>> = {
     down_fall: hipsClip('down_fall', [100, 60, 20, 20]), // a fall: standing to lying
     down_stand: hipsClip('down_stand', [20, 20, 20, 20, 20, 20, 60, 100]), // the stand from it: lying, then up
     down_jump: hipsClip('down_jump', [100, 150, 150, 150, 150, 100]), // a jump: up and down again
-    down_loop: hipsClip('down_loop', [80, 80, 80]), // a cycle held below the rest height
-    down_bob: hipsClip('down_bob', [90, 110, 110, 110]), // a cycle that bobs 20
+    down_run: hipsClip('down_run', [105, 135, 120, 105]), // a stride: off the ground, and down again on the other foot
   };
   const figure = () => {
     vi.stubGlobal('fetch', (url: string) => Promise.resolve({ json: () => Promise.resolve(clips[url.split('/').pop()!.replace('.json', '')]) }));
     const joints = Object.fromEntries(JOINTS.map((j) => [j, new THREE.Group()])) as Record<RigJoint, THREE.Group>;
     joints.hips.position.y = 0.5;
-    const a = new MinifigAnimator(joints, 0.01, new Map([['hips', { pos: [0, 100, 0], rot: [0, 0, 0] }]]));
+    const a = new MinifigAnimator(joints, new Map([['hips', { pos: [0, 100, 0], rot: [0, 0, 0] }]]));
     return { a, hips: () => +joints.hips.position.y.toFixed(6) };
   };
   it('plays the stand from a fall lying on the ground at its start, its hips a fifth of their height up', async () => {
     const { a, hips } = figure();
     await a.play('down_stand', { loop: false });
-    a.update(0.2); // past the cross-fade, on its frame 3 (from its frame 0 it was 0.5, a standing man's; at unitScale, -0.3)
+    a.update(0.2); // past the cross-fade, on its frame 3 (measured from its frame 0 it was 0.5, a standing man's)
     expect(hips()).toBeCloseTo(0.5 * 0.2, 9);
     a.update(1); // up, held on its last frame
     expect(hips()).toBeCloseTo(0.5, 9);
@@ -132,19 +129,18 @@ describe("a figure's animator and a clip that starts down", () => {
   it('leaps as high as its clip does: half as high again as it stands, for a clip half as high again', async () => {
     const { a, hips } = figure();
     await a.play('down_jump', { loop: false });
-    a.update(0.2); // frame 3, past the fade (at unitScale, 1.0 up: King Leo out of the picture)
+    a.update(0.2); // frame 3, past the fade (once 1.0 up: King Leo out of the picture)
     expect(hips()).toBeCloseTo(0.5 * 1.5, 9);
     a.update(1); // down again
     expect(hips()).toBeCloseTo(0.5, 9);
   });
-  it('in a loop bobs about the figure\'s own hip height, at unitScale as ever', async () => {
+  it('goes up and down in a run as far as the clip does, and never lower than a man who stands', async () => {
     const { a, hips } = figure();
-    await a.play('down_loop');
-    a.update(1);
-    expect(hips()).toBeCloseTo(0.5, 9);
-    await a.play('down_bob');
-    a.update(0.2); // frame 3, past the fade: 10 over the cycle's middle
-    expect(hips()).toBeCloseTo(0.5 + 10 * 0.01, 9);
+    await a.play('down_run');
+    a.update(4 / 15); // once round, past the fade: frame 0 again
+    const stride = [hips()];
+    for (let k = 0; k < 4; k++) { a.update(1 / 15); stride.push(hips()); }
+    for (const [k, share] of [1.05, 1.35, 1.2, 1.05, 1.05].entries()) expect(stride[k], `frame ${k}`).toBeCloseTo(0.5 * share, 6);
   });
 });
 
@@ -154,7 +150,7 @@ describe("a figure's animator and a clip's extra tracks", () => {
     vi.stubGlobal('fetch', () => Promise.resolve({ json: () => Promise.resolve({ file: 'x', num_frames: 3, tracks }) }));
     const rest = new Map([...JOINTS, ...EXTRA].map((name) => [name, { pos: [0, 0, 0], rot: [0, 0, 0] }]));
     const joints = Object.fromEntries(JOINTS.map((j) => [j, new THREE.Group()])) as Record<RigJoint, THREE.Group>;
-    const a = new MinifigAnimator(joints, 1, rest);
+    const a = new MinifigAnimator(joints, rest);
     await a.play('extra_tracks');
     expect(() => { for (let k = 0; k < 30; k++) a.update(0.05); }).not.toThrow();
     for (const j of JOINTS) expect(joints[j].rotation.x, j).toBeCloseTo((-10 * Math.PI) / 180);
@@ -184,7 +180,7 @@ describe.skipIf(!fs.existsSync(`${ASSETS}/anim_g_drinkgoblet.json`))('the import
       vi.stubGlobal('fetch', (url: string) => Promise.resolve({ json: () => Promise.resolve(read(url.split('/').pop()!.replace('.json', ''))) }));
       const rest = new Map<string, AnimFrame>(read('anim_r_restpose').tracks.map((t: { name: string; frames: AnimFrame[] }) => [t.name, t.frames[0]]));
       const joints = Object.fromEntries(JOINTS.map((j) => [j, new THREE.Group()])) as Record<RigJoint, THREE.Group>;
-      const a = new MinifigAnimator(joints, 1, rest);
+      const a = new MinifigAnimator(joints, rest);
       await a.play(name, { loop: false });
       for (let k = 0; k < 200; k++) a.update(1 / 15);
       for (const j of JOINTS) expect([joints[j].rotation.x, joints[j].rotation.y, joints[j].rotation.z].every(Number.isFinite), j).toBe(true);
