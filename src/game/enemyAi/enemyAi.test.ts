@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const H = vi.hoisted(() => ({ los: true, damaged: [] as string[], cleared: [] as string[], barks: [] as string[], spells: 0 }));
 vi.mock('@/game/barks', async (original) => ({ ...(await original<object>()), bark: (e: string) => { H.barks.push(e); return true; } }));
 vi.mock('@/game/combat/projectiles', async (original) => ({ ...(await original<object>()), fireSpellBolt: () => { H.spells++; } }));
-vi.mock('@/game/navgrid', async (original) => ({ ...(await original<object>()), hasLineOfSight: () => H.los }));
+vi.mock('@/game/navgrid', async (original) => ({ ...(await original<object>()), inSight: () => H.los }));
 vi.mock('@/ai/perception/Senses', async (original) => ({ ...(await original<object>()), reportAgentDamaged: (id: string) => { H.damaged.push(id); } }));
 vi.mock('@/ai/actions/combatState', async (original) => ({ ...(await original<object>()), clearCombatState: (id: string) => { H.cleared.push(id); } }));
 

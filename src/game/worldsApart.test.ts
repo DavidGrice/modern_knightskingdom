@@ -9,7 +9,7 @@ import { fireSpellBolt } from './combat/projectiles';
 import { hideoutSpot, HIDEOUT_AT } from './data/hideouts';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { shoulderApart } from './enemyAi/movement';
-import { registerHitbox, unregisterHitbox } from './hitbox';
+import { unregisterHitbox } from './hitbox';
 import { climbTargetFor } from './interaction/climb';
 import { findTarget } from './interaction/findTarget';
 import { playerState } from './playerState';
@@ -18,6 +18,7 @@ import { stationsInReach } from './stations';
 import { useGameStore } from './store/gameStore';
 import { aimAt } from './targeting';
 import { isBuilt, type CharacterConfig, type PlacedBuilding, type ResourceNodeState } from './types';
+import { standFoe } from '@/testing/figure';
 
 // The eight worlds lie 300 m apart and are up to 640 m wide, so that what stands in one of them stands at a spot of its
 // neighbour as well. Here a band the player has left behind at the Sister Keep, and what he has built there, with the
@@ -33,7 +34,7 @@ let boxed: string[] = [];
 function foe(dx: number, dz: number, world: string | null): EnemyData {
   useEnemyStore.getState().spawn('bandit', X + dx, Z + dz, false, undefined, false, false, 1, false, world);
   const e = useEnemyStore.getState().enemies.at(-1)!;
-  registerHitbox(String(e.id), [{ part: 'body', cx: 0, cy: 1, cz: 0, hx: 0.35, hy: 0.45, hz: 0.35 }]);
+  standFoe(e);
   boxed.push(String(e.id));
   return e;
 }

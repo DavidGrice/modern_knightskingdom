@@ -21,7 +21,8 @@ import { BUILDABLE_BY_ID } from './data/buildables';
 import { pieceLock } from '@/components/hud/BuildBar';
 import { crossbowmenPosts, fortifiedSites, sentrySpots, strongholdSite } from './strongholds';
 import { siteById, siteCovers, siteSocketGap, siteSocketOutside, siteSocketWorld, siteSockets, sitesIn, type SocketSite } from './sites/sites';
-import { registerHitbox, standingY, unregisterHitbox } from './hitbox';
+import { standingY, unregisterHitbox } from './hitbox';
+import { standFoe } from '@/testing/figure';
 import { peopleHere } from '@/components/fps/aimReadout';
 import { aimAt } from './targeting';
 import { mountGround, unmountGround } from './ground';
@@ -537,9 +538,7 @@ describe("a band's man where his figure stands", () => {
       expect(drawn.y).toBeCloseTo(Y, 6);
       // what his health bar is lifted from (HealthBillboard.tsx), and the hit test's and the readout's ground
       expect(standingY(man.mob)).toBe(drawn.y);
-      // a figure's hit volumes, its body 0.55-1.45 m up from its feet (hitbox.ts: measured from the rig, which the
-      // unit environment has none of)
-      registerHitbox(String(man.id), [{ part: 'body', cx: 0, cy: 1.0, cz: 0, hx: 0.35, hy: 0.45, hz: 0.25 }]);
+      standFoe(man); // (his torso 0.55-1.45 m up from his feet)
       // the player on the same ground 8 m from him: the crosshair on his torso from his eye — the readout names him, its
       // plate over his head
       const px = drawn.x, pz = drawn.z + 8;

@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import type { RigJoint } from './joints';
+import { measureHitBoxes } from './hitboxes';
+
+/** a brick from `x`, `y`, `z` low to high, in the frame it is put in */
+const brick = (x: [number, number], y: [number, number], z: [number, number]) => {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(x[1] - x[0], y[1] - y[0], z[1] - z[0]));
+  mesh.position.set((x[0] + x[1]) / 2, (y[0] + y[1]) / 2, (z[0] + z[1]) / 2);
+  return mesh;
+};
+
+/** a little figure hung together as the real ones are (joints.ts's JOINT_PARENT): its hips hold everything else */
+function figure() {
+  const joint = (y: number, ...made: THREE.Object3D[]) => {
+    const g = new THREE.Group();
+    g.position.y = y;
+    return g.add(...made);
+  };
+  const joints = {
+    hips: joint(0.6, brick([-0.2, 0.2], [0, 0.1], [-0.1, 0.1])),
+    body: joint(0.1, brick([-0.25, 0.25], [0, 0.6], [-0.12, 0.12])),
+    head: joint(0.6, brick([-0.1, 0.1], [0, 0.3], [-0.1, 0.1])),
+    leftarm: joint(0.55, brick([0.25, 0.35], [-0.5, 0], [-0.05, 0.05])),
+    leftleg: joint(0, brick([0.02, 0.18], [-0.6, 0], [-0.08, 0.08])),
+    rightleg: new THREE.Group(), // (a donor without one)
+  };
+  joints.hips.add(joints.body, joints.leftleg, joints.rightleg);
+  joints.body.add(joints.head, joints.leftarm);
+  return { group: new THREE.Group().add(joints.hips), joints: joints as unknown as Record<RigJoint, THREE.Group> };
+}
+const rounded = ({ min, max }: THREE.Box3) => [...min.toArray(), ...max.toArray()].map((v) => +v.toFixed(6));
+
+describe("a figure's hit boxes", () => {
+  it('are one round each of its parts, in the frame of the joint it hangs from, with a little room round it', () => {
+    const rig = figure(), boxes = measureHitBoxes(rig);
+    expect(Object.fromEntries(boxes.map((b) => [b.part, rounded(b.box)]))).toEqual({
+      // down to where the next joint begins, and no further: the whole man hangs from his hips
+      hips: [-0.24, -0.04, -0.14, 0.24, 0.14, 0.14],
+      body: [-0.29, -0.04, -0.16, 0.29, 0.64, 0.16],
+      head: [-0.14, -0.04, -0.14, 0.14, 0.34, 0.14],
+      leftarm: [0.21, -0.54, -0.09, 0.39, 0.04, 0.09],
+      leftleg: [-0.02, -0.64, -0.12, 0.22, 0.04, 0.12],
+    });
+    for (const { part, joint, meshes } of boxes) {
+      expect(joint).toBe(rig.joints[part]);
+      expect(meshes).toEqual([rig.joints[part].children[0]]);
+    }
+  });
+
+  it('are the same wherever the figure stands as it is measured, and whichever way it is turned', () => {
+    const stand = measureHitBoxes(figure()), rig = figure(), parent = new THREE.Group();
+    parent.position.set(2444, 15, 1072);
+    parent.rotation.y = 2.1;
+    parent.add(rig.group);
+    expect(measureHitBoxes(rig).map((b) => rounded(b.box))).toEqual(stand.map((b) => rounded(b.box)));
+  });
+
+  it('take in the parts of a part: a helmet on the head', () => {
+    const rig = figure(), helmet = new THREE.Group();
+    helmet.position.y = 0.3;
+    rig.joints.head.add(helmet.add(brick([-0.12, 0.12], [-0.1, 0.1], [-0.12, 0.12])));
+    const head = measureHitBoxes(rig).find((b) => b.part === 'head')!;
+    expect(rounded(head.box)).toEqual([-0.16, -0.04, -0.16, 0.16, 0.44, 0.16]);
+    expect(head.meshes).toHaveLength(2);
+  });
+});

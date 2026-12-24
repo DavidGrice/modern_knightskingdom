@@ -1,16 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { audio } from '@/lib/audio';
-import { plate } from '@/testing/ground';
+import { block, plate } from '@/testing/ground';
 import { useEnemyStore } from '@/game/combat';
 import { NPC_BY_ID } from '@/game/data/npcs';
 import { MOUNT_SEAT_Y } from '@/game/data/enemies';
 import { defenderState, registerDefender } from '@/game/defenders';
 import { worldEnv } from '@/game/env';
-import { homeGroundY, mountGround, unmountGround } from '@/game/ground';
+import { homeGroundY, layHomeGround, mountGround, unmountGround } from '@/game/ground';
+import { playerState } from '@/game/playerState';
 import { useGameStore } from '@/game/store/gameStore';
 import { aimState } from '@/game/targeting';
-import type { CharacterConfig, Villager } from '@/game/types';
+import type { CharacterConfig, PlacedBuilding, Villager } from '@/game/types';
 import { registerVillagerMob, resetVillagerMobs, villagerMobs } from '@/game/villagerMobs';
 import { peopleHere, pinNameplate, readAim } from './aimReadout';
 
@@ -31,6 +32,7 @@ beforeEach(() => {
   for (const id of Object.keys(defenderState)) delete defenderState[id];
 });
 afterEach(() => {
+  layHomeGround(null);
   unmountGround();
   aimState.target = null;
   vi.restoreAllMocks();
@@ -91,7 +93,7 @@ describe('who there is to look at', () => {
     useGameStore.setState({ destination: 'template-05', bestiary: ['mountedRaider'] });
     expect(peopleHere(game()).filter((p) => p.standing === 'hostile')).toEqual([{
       key: `enemy:${rider.id}`, kind: 'mountedRaider', name: expect.any(String), standing: 'hostile', hp: 5, maxHp: rider.maxHp, known: true,
-      x: 2444, z: 1072, feet: 7, boxes: { id: String(rider.id), yaw: rider.mob.yaw, y: 7 + MOUNT_SEAT_Y },
+      x: 2444, z: 1072, feet: 7, height: 7 + MOUNT_SEAT_Y + 1.8, boxes: String(rider.id),
     }]);
   });
 });
@@ -125,5 +127,64 @@ describe('the readout', () => {
     villagerMobs.wat.x = 12;
     readAim(game(), camera, timer, true, 0.2);
     expect(aimState.target).toBeNull();
+  });
+
+  describe('of a foe', () => {
+    /** who the crosshair names, seen from `eye` with the look on (x, y, z) */
+    const named = (eye: [number, number, number], x: number, y: number, z: number): string | null => {
+      camera.position.set(...eye);
+      camera.lookAt(x, y, z);
+      camera.updateMatrixWorld(true);
+      readAim(game(), camera, { current: 0 }, false, 1 / 60);
+      return aimState.target?.kind ?? null;
+    };
+    const spawn = (x: number, z: number, world: string | null = null) => {
+      useEnemyStore.getState().spawn('bandit', x, z, false, undefined, false, false, 1, false, world);
+      return useEnemyStore.getState().enemies.at(-1)!;
+    };
+    const wall = (z: number, over: Partial<PlacedBuilding> = {}): PlacedBuilding => ({ id: 'w', type: 'stonewall', x: 0, z, rot: 0, built: 1, ...over });
+    beforeEach(() => {
+      useEnemyStore.getState().clear();
+      useGameStore.setState({ buildings: [] });
+      Object.assign(playerState, { x: 0, y: 0, z: 0 });
+    });
+
+    it('is not given behind a hill or a wall, where no shot reaches him, but is once he comes out from behind it', () => {
+      const e = spawn(0, -20), eye: [number, number, number] = [0, 1.6, 0];
+      expect(named(eye, 0, 1.2, -20)).toBe('bandit');
+      layHomeGround(new THREE.Group().add(block(0, -12, 3, 3, 5)));
+      expect(named(eye, 0, 1.2, -20)).toBeNull();
+      e.mob.x = 9;
+      expect(named(eye, 9, 1.2, -20)).toBe('bandit');
+      layHomeGround(null);
+      useGameStore.setState({ buildings: [wall(-10)] });
+      e.mob.x = 0;
+      expect(named(eye, 0, 1.2, -20)).toBeNull();
+      // one of your own is, as ever: that gives nothing away
+      useEnemyStore.getState().clear();
+      registerVillagerMob('wat', 0, -20);
+      useGameStore.setState({ villagers: [somebody('wat', { name: 'Wat' })] });
+      expect(named(eye, 0, 1.2, -20)).toBe('villager');
+    });
+
+    it('is given over the shoulder of a player with his back to a wall, for all that the camera is behind it', () => {
+      spawn(0, -8);
+      const behind: [number, number, number] = [0.4, 2.4, 4]; // the chase camera, on the far side of the wall
+      useGameStore.setState({ buildings: [wall(2)] });
+      expect(named(behind, 0, 1.2, -8)).toBe('bandit');
+      useGameStore.setState({ buildings: [wall(-4)] });
+      expect(named(behind, 0, 1.2, -8)).toBeNull();
+    });
+
+    it('goes by the ground and the walls of the world he is in', () => {
+      const e = spawn(0, -20, RUINS);
+      e.mob.standY = 15;
+      Object.assign(playerState, { y: 15 });
+      mountGround(RUINS, plate(0, 15, 0, 60));
+      useGameStore.setState({ destination: RUINS, buildings: [wall(-10)] }); // (a wall at home)
+      expect(named([0, 16.6, 0], 0, 16.2, -20)).toBe('bandit');
+      useGameStore.setState({ buildings: [wall(-10, { world: RUINS, y: 15 })] });
+      expect(named([0, 16.6, 0], 0, 16.2, -20)).toBeNull();
+    });
   });
 });

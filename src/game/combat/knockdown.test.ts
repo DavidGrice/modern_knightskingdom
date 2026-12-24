@@ -157,11 +157,14 @@ describe('each hit knocks him down', () => {
     stillDown(c.mob, DT);
     expect([knockLift(c.mob.knock!), c.mob.x]).toEqual([0, landed]); // landed: no lift, and no more throw
   });
-  it("a siege engineer takes a blast's damage at his engine, neither thrown nor lifted (it is drawn in his group)", () => {
+  it('a siege engineer as anybody else, thrown off his feet: his engine stays where it was set up', () => {
     const e = facing(2, 0, 'siegeCrew');
-    const hp = e.hp;
-    explodeBall({ id: 1, pos: { x: 0, y: 0.2, z: 0 }, vel: { x: 0, y: 0, z: 0 }, byPlayer: true });
-    expect([e.hp, isKnocked(e), at(e)]).toEqual([hp - 6, false, [2, 0]]);
+    const { hp } = e, engine = { ...e.engine! }, x = e.mob.x, z = e.mob.z;
+    explodeBall({ id: 1, pos: { x, y: 0.2, z: z - 2 }, vel: { x: 0, y: 0, z: 0 }, byPlayer: true });
+    expect([e.hp, isKnocked(e)]).toEqual([hp - 6, true]);
+    for (let i = 0; i < Math.round(KNOCK_FALL_S / DT); i++) stillDown(e.mob, DT);
+    expect([e.mob.x - x, e.mob.z - z]).toEqual([expect.closeTo(0, 9), expect.closeTo(BLAST_THROW, 9)]);
+    expect(e.engine).toEqual({ ...engine, x: 2, z: 0 });
   });
   it("the player's ram, on the enemy its head runs into — not one past its reach, nor one up on a wall-walk", () => {
     const ram = { id: 'ram1', type: 'oc4806', x: 0, z: -1.8, rot: 0, built: 1 } as PlacedBuilding;
@@ -233,14 +236,12 @@ describe('each hit knocks him down', () => {
     for (let i = 0; i < 5; i++) { runRam('raider_ram', 0, -1.8); clock += 1000; }
     expect([isKnocked(raider), at(raider)]).toEqual([false, [0, -2.5]]);
   });
-  it('none: Storm, the dead or dying, a man on a ladder, in the saddle or at a siege engine, one already down', () => {
-    const none = [
-      facing(1, 0, 'storm'), facing(1, 0), facing(1, 0), facing(1, 0), facing(1, 0, 'mountedRaider'), facing(1, 0, 'siegeCrew'),
-    ];
+  it('none: Storm, the dead or dying, a man on a ladder or in the saddle, one already down', () => {
+    const none = [facing(1, 0, 'storm'), facing(1, 0), facing(1, 0), facing(1, 0), facing(1, 0, 'mountedRaider')];
     none[1].hp = 0;
     none[2].mob.state = 'dying';
     none[3].mob.state = 'climbing';
-    expect(none.map((e) => knockDown(e, 0, 0))).toEqual([false, false, false, false, false, false]);
+    expect(none.map((e) => knockDown(e, 0, 0))).toEqual([false, false, false, false, false]);
     const e = facing(1, 0);
     expect([knockDown(e, 0, 0), knockDown(e, 0, 0, true), e.mob.knock?.how, e.mob.knocks]).toEqual([true, false, 'backward', 1]);
     // a state beside his stance, never a value of it

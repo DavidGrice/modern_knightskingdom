@@ -16,8 +16,8 @@ import * as THREE from 'three';
 import { audio } from '@/lib/audio';
 import { useGameStore } from '@/game/store/gameStore';
 import { playerState } from '@/game/playerState';
-import { GROUND_LOS_Y, hasLineOfSight, navReachable } from '@/game/navgrid';
-import { standingY } from '@/game/hitbox';
+import { inSight, navReachable } from '@/game/navgrid';
+import { feetOf } from '@/game/hitbox';
 import { DEATH_BARK, KIND_LABEL } from '@/game/data/enemies';
 import { bark } from '@/game/barks';
 import { enemyArms, runClip, stanceClip } from '@/game/combat/fightClips';
@@ -26,7 +26,8 @@ import { groundUnder, play, stand, type EnemyFrame } from './frame';
 import { haulOf, gotAway } from '@/game/plunder';
 import { distToPlayer, guardOnMyWall, insideKeep, keepInReach, markFor, nearestFighter, nearestGuard, storeFor, tamInReach } from './targeting';
 import { closeIn, dropStaleDraw, engage, rangedProfileOf, swingAt, swingOf, swungInStance, RANGED_RANGE, type Draw } from './engage';
-import { batterKeep, blowAtGuard, blowAtTam, blowAtVillager, fireAtPlayer, fireEngine, leaveTheStore, takeFromStore } from './blows';
+import { batterKeep, blowAtGuard, blowAtTam, blowAtVillager, fireAtPlayer, leaveTheStore, takeFromStore } from './blows';
+import { workEngine } from './siegeEngine';
 import {
   breaksAndRuns, escape, flank, flee, keepToLand, makePathStep, noticesWithin, paceOf, plotToReach, shoulderApart,
   stopAtKeepWalls, stopAtShutGates, walkIn, walkedIn, wander, FLEE_GONE,
@@ -256,9 +257,8 @@ export function stepEnemy(f: EnemyFrame, dt: number): void {
       // G-15b · a band's crossbowman on his post shoots the player within a crossbow's range whose sight he has from
       // the walk — over the parapet, never through a wall (the stronghold's pieces are line of sight's solids) — and
       // otherwise holds his post: he never closes in, nor comes down
-      const feetY = m.postY ?? 0;
-      if (ranged && d < ranged.range && hasLineOfSight(m.x, feetY + GROUND_LOS_Y, m.z, playerState.x, playerState.y, playerState.z, data.world ?? null)) {
-        swingAt(m, dt, playerState, () => fireAtPlayer(data, ranged, feetY), drawn('player'));
+      if (ranged && d < ranged.range && inSight(feetOf(m), playerState, data.world ?? null)) {
+        swingAt(m, dt, playerState, () => fireAtPlayer(data, ranged), drawn('player'));
       } else holdBattlement(m, dt);
     } else if (m.elevated) {
       // a raider up here fights only what's genuinely reachable — the ONE
@@ -282,7 +282,7 @@ export function stepEnemy(f: EnemyFrame, dt: number): void {
         engage(m, dt, {
           inReach: d < (ranged ? ranged.range : 1.8),
           face: ranged ? playerState : null,
-          blow: () => fireAtPlayer(data, ranged, m.postY ?? 0),
+          blow: () => fireAtPlayer(data, ranged),
           way: () => ({ nx: (playerState.x - m.x) / (d || 1), nz: (playerState.z - m.z) / (d || 1) }),
           pace: speed,
           draw: drawn('player', !!ranged),
@@ -355,20 +355,17 @@ export function stepEnemy(f: EnemyFrame, dt: number): void {
       // held at range rather than closing the last few metres (see the
       // chase just below), so — unlike melee, which already arrives
       // facing its target — a ranged attacker needs its own aim-turn here
-      // G-15b · loosed from where his figure stands (hitbox.ts's standingY): at a destination 13-16 m up the bake — from
-      // 0 his bolt went under every piece placed there, and through the player's own wall
-      swingAt(m, dt, ranged ? playerState : null, () => fireAtPlayer(data, ranged, standingY(m)), drawn('player', !!ranged));
-    } else if (data.kind !== 'siegeCrew' && (d < noticesWithin(data) || (m.alertT ?? 0) > 0)) {
+      // (and a crew's man, who looks to his engine)
+      swingAt(m, dt, ranged || data.engine ? playerState : null, () => fireAtPlayer(data, ranged), drawn('player', !!ranged));
+    } else if (!data.engine && (d < noticesWithin(data) || (m.alertT ?? 0) > 0)) {
       // Route AROUND structures and THROUGH real openings (makePathStep)
       // instead of steering straight at the player and letting the
       // collision solver shove us sideways — which is what used to read as
       // walking through a wall — each on its own shoulder (flank).
       closeIn(m, dt, () => flank(pathStep(playerState.x, playerState.z), data.id, d), paceOf(data, speed, d));
-    } else if (data.kind === 'siegeCrew') {
-      // a siege crew never chases (guarded on the branch above) and never
-      // idly wanders off its post: it works its manned engine on its own
-      // slow reload (blows.ts's fireEngine)
-      swingAt(m, dt, null, () => fireEngine(data, st));
+    } else if (data.engine) {
+      // a crew's man chases nobody, and never wanders off
+      workEngine(data, data.engine, st, dt, speed);
     } else if (plot) {
       // F-19 · sent at a claimed plot (plotRaiders.ts), nobody near to fight: on to its flag
       closeIn(m, dt, () => flank(pathStep(plot.x, plot.z), data.id, plot.d), paceOf(data, speed, plot.d));

@@ -133,3 +133,22 @@ export function destinationGroundY(x: number, z: number): number {
 export function groundYIn(world: string | null | undefined, x: number, z: number): number {
   return (world ?? null) === null ? homeGroundY(x, z) : destinationGroundY(x, z);
 }
+
+/** the feet of somebody who stands on the ground there */
+export function onGround(world: string | null | undefined, { x, z }: { x: number; z: number }): { x: number; y: number; z: number } {
+  return { x, y: groundYIn(world, x, z), z };
+}
+
+/** How far along the straight way from a to b, 0 to 1, it first comes to the ground of `world` (null: home); null where
+ *  it stays above it, and in a world whose ground is not laid. Not looked at in steps: no wall is too thin for it. */
+export function groundOnTheWay(
+  world: string | null, ax: number, ay: number, az: number, bx: number, by: number, bz: number,
+): number | null {
+  if (world !== null) {
+    return visited?.region === world ? sorted(visited.ground)?.meets(ax, ay, az, bx, by, bz) ?? null : null;
+  }
+  const hill = sorted(home)?.meets(ax, ay, az, bx, by, bz) ?? Infinity;
+  const meadow = ay <= 0 ? 0 : by <= 0 ? ay / (ay - by) : Infinity;
+  const first = Math.min(hill, meadow);
+  return first <= 1 ? first : null;
+}

@@ -10,7 +10,7 @@ type Frame = (state: unknown, dt: number) => void;
 const H = vi.hoisted(() => ({
   inst: null as null | { slots: unknown[]; i: number; frames: Frame[] },
   player: { x: 10, y: 0, z: 10, yaw: 0, pitch: 0 },
-  /** stands in for the real sightline where a test sets it (navgrid's hasLineOfSight) */
+  /** stands in for the real sightline where a test sets it (navgrid's inSight): asked from a guard's chest */
   los: null as null | ((fromX: number, fromY: number, fromZ: number) => boolean),
 }));
 vi.mock('react', async (original) => {
@@ -51,7 +51,7 @@ vi.mock('@/game/navgrid', async (original) => {
   const real = await original<typeof import('@/game/navgrid')>();
   return {
     ...real,
-    hasLineOfSight: (...a: Parameters<typeof real.hasLineOfSight>) => (H.los ? H.los(a[0], a[1], a[2]) : real.hasLineOfSight(...a)),
+    inSight: (...a: Parameters<typeof real.inSight>) => (H.los ? H.los(a[0].x, a[0].y + real.GROUND_LOS_Y, a[0].z) : real.inSight(...a)),
   };
 });
 
@@ -66,6 +66,8 @@ import { worldEnv } from '@/game/env';
 import { audio } from '@/lib/audio';
 import type { Villager } from '@/game/types';
 import { gameClock } from '@/game/clock';
+import { layHomeGround } from '@/game/ground';
+import { block } from '@/testing/ground';
 
 const HERO = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
 interface El<P = Record<string, unknown>> { type: unknown; props: P }
@@ -119,7 +121,7 @@ beforeEach(() => {
   Object.assign(H.player, { x: 10, y: 0, z: 10, yaw: 0, pitch: 0 });
   worldEnv.time = 0.95; // the night watch
 });
-afterEach(() => { vi.restoreAllMocks(); H.los = null; });
+afterEach(() => { vi.restoreAllMocks(); H.los = null; layHomeGround(null); });
 
 describe('the standing orders, as they were before the rally order', () => {
   it('patrol: walks the rounds about his post with nothing to fight', () => {
@@ -346,6 +348,20 @@ describe("a bow's shots, frame by frame", () => {
         133,
       ]
     `);
+  });
+});
+
+describe('a bow and a hill', () => {
+  it('no arrow goes through it: he makes for the raider until he sees him', () => {
+    const g = guard({ loadout: 'bow' });
+    g.run(1);
+    const { x, z } = g.ds(), e = bandit(x + 14, z);
+    layHomeGround(block(x + 8, z, 3, 20, 5));
+    g.run(45); // (over level ground he has shot by then)
+    expect([e.hp, g.ds().x > x + 2, g.ds().state]).toEqual([8, true, 'ok']);
+    layHomeGround(null);
+    g.run(60);
+    expect(e.hp).toBeLessThan(8);
   });
 });
 

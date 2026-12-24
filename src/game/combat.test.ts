@@ -10,7 +10,8 @@ import { arenaState } from './arena';
 import { cartLivePos, cartState, resetCarts } from './carts';
 import { crewState, leaveEngine } from './crew';
 import { worldEnv } from './env';
-import { registerHitbox, unregisterHitbox } from './hitbox';
+import { unregisterHitbox } from './hitbox';
+import { standFoe } from '@/testing/figure';
 import { playerState } from './playerState';
 import { horses, mountHorse, registerHorse, resetRiding, ridingState } from './riding';
 import { useGameStore } from './store/gameStore';
@@ -352,7 +353,7 @@ describe('bolts', () => {
     useGameStore.setState({ inventory: { ...game().inventory, crossbow: 1, bolt: 3 } } as never);
     const e = spawn('skeleton', 0, -6);
     e.inventory = { gold: 3 };
-    registerHitbox(String(e.id), [{ part: 'head', cx: 0, cy: 1.45, cz: 0, hx: 0.4, hy: 0.4, hz: 0.4 }] as never);
+    standFoe(e, [{ part: 'head', at: [0, 1.45, 0], half: [0.4, 0.4, 0.4] }]);
     const xp = game().xp.combat ?? 0;
     fireBolt();
     for (let i = 0; i < 60 && e.mob.state !== 'dying'; i++) for (const b of useBoltStore.getState().bolts) stepBolt(b, 1 / 60);

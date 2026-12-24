@@ -66,14 +66,13 @@ export function isKnocked(e: EnemyData): boolean {
 
 /** Knocks him flat, struck from (fromX, fromZ) — by a blast, thrown through the air — and returns whether he went
  *  down. Not one already down or just up (KNOCK_GUARD_S), dead or dying, on a ladder, in the saddle (a rider's figure
- *  sits his horse), at a siege engine (it is drawn in his own group, and would be thrown and lifted with him), nor
- *  Storm, whose duel is settled sword to sword. A shot he was drawing is let go, his next blow is held till
- *  KNOCK_HOLD_S after he is up (a finisher's stagger runs on inside that: FINISHER_STAGGER_S is the shorter), and he
- *  stands up into his stance at rest, as one just come into it (engage.ts's swungInStance). */
+ *  sits his horse), nor Storm, whose duel is settled sword to sword. A shot he was drawing is let go, his next blow is
+ *  held till KNOCK_HOLD_S after he is up (a finisher's stagger runs on inside that: FINISHER_STAGGER_S is the shorter),
+ *  and he stands up into his stance at rest, as one just come into it (engage.ts's swungInStance). */
 export function knockDown(e: EnemyData, fromX: number, fromZ: number, blast = false): boolean {
   const m = e.mob;
   if (isKnocked(e) || (m.knockGuardT ?? 0) > 0 || e.hp <= 0 || m.state === 'dying' || m.state === 'climbing'
-    || e.mountAsset || e.siegeAsset || e.kind === 'storm') return false;
+    || e.mountAsset || e.kind === 'storm') return false;
   // his facing is (-sin, -cos) of his yaw: the hit from in front of him throws him on his back — and from his side, or
   // a hair behind it (SIDE_ON), as well, so that a hit square to his side does not fall either way by a sliver of yaw
   const dx = fromX - m.x, dz = fromZ - m.z, dd = Math.hypot(dx, dz) || 1;

@@ -90,6 +90,54 @@ describe('the height of the ground at a spot', () => {
   });
 });
 
+describe('a straight way over the ground', () => {
+  it('meets it where a close look along the way first finds itself under it, over any heap of triangles', () => {
+    const random = mulberry32(23), within = (lo: number, hi: number) => lo + random() * (hi - lo), FINE = 4000;
+    let met = 0, clear = 0;
+    for (const [count, spread, size] of [[1, 6, 8], [40, 30, 12], [400, 60, 6]]) {
+      const corners: number[] = [];
+      for (let t = 0; t < count; t++) {
+        const at = [within(-spread, spread), within(-6, 6), within(-spread, spread)];
+        for (let c = 0; c < 3; c++) corners.push(at[0] + within(-size, size), at[1] + within(-3, 3), at[2] + within(-size, size));
+      }
+      const ground = indexGround(mesh(corners));
+      for (let i = 0; i < 60; i++) {
+        const spot = () => [within(-1.2, 1.2) * spread, within(-4, 12), within(-1.2, 1.2) * spread];
+        const [ax, ay, az] = spot(), [bx, by, bz] = spot(), got = ground.meets(ax, ay, az, bx, by, bz);
+        const at = (t: number) => ay + (by - ay) * t - (ground.heightAt(ax + (bx - ax) * t, az + (bz - az) * t) ?? -Infinity);
+        let want: number | null = null;
+        for (let n = 0; n <= FINE && want === null; n++) if (at(n / FINE) <= 0) want = n / FINE;
+        if (want === null) {
+          // (a corner it touches between two of those looks is met all the same)
+          if (got === null) clear++; else expect(at(got)).toBeLessThan(1e-3);
+          continue;
+        }
+        met++;
+        expect(got).not.toBeNull();
+        expect(got!).toBeLessThanOrEqual(want);
+        expect(at(got! + 1e-7)).toBeLessThan(1e-3);
+      }
+    }
+    expect(Math.min(met, clear)).toBeGreaterThan(20);
+  });
+
+  it('is stopped by a wall however thin, by a hill, and by the ground itself, and not by what it passes over or beside', () => {
+    const ground = indexGround(new THREE.Group().add(plate(0, 0, 0, 50), block(10, 0, 0.01, 5, 3)));
+    expect(ground.meets(0, 1, 0, 20, 1, 0)).toBeCloseTo(9.99 / 20, 6);
+    expect(ground.meets(20, 1, 0, 0, 1, 0)).toBeCloseTo(9.99 / 20, 6); // and from its other side
+    expect(ground.meets(0, 1, 0, 20, 6, 0)).toBeNull(); // 3.5 m up over it
+    expect(ground.meets(0, 1, 6, 20, 1, 6)).toBeNull(); // past its end
+    expect(ground.meets(0, 2, -8, 0, -2, 8)).toBeCloseTo(0.5, 6);
+    expect(ground.meets(3, 4, 3, 3, -4, 3)).toBeCloseTo(0.5, 6); // straight down
+    expect(ground.meets(3, 4, 3, 3, 9, 3)).toBeNull();
+    expect(ground.meets(3, -1, 3, 9, -1, 3)).toBe(0); // under it from the start
+    expect(ground.meets(60, 1, 60, 90, -5, 90)).toBeNull(); // past the edge of all there is
+    expect(indexGround(new THREE.Group()).meets(0, 5, 0, 0, -5, 0)).toBeNull();
+    const hill = indexGround(plate(0, 0, 0, 10, 0.5)); // half a metre higher with each to the east
+    expect(hill.meets(-10, 1, 0, 10, 1, 0)).toBeCloseTo(12 / 20, 6);
+  });
+});
+
 describe('what stands in the way on the ground', () => {
   /** how wide the body is that walks about here */
   const R = 0.45;

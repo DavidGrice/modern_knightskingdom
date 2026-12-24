@@ -10,6 +10,7 @@ import { KIND_HP, type EnemyKind } from '../data/enemies';
 import { rollLoot } from './loot';
 import { addGoods, standingHauls } from '../plunder';
 import { byWorld } from '../byWorld';
+import { crewPost, type MannedEngine } from '../crew';
 
 interface EnemyMob {
   x: number; z: number; yaw: number;
@@ -162,16 +163,9 @@ export interface EnemyData {
    *  rolled once at spawn (see spawn() below), same "stable for the mob's
    *  whole life" shape as `ranged`. Meaningless for any other kind. */
   mountAsset?: 'l7339231' | 'l7339232';
-  /** Wave 37 (A3 remainder) · which real Wave-35 turret asset this siegeCrew
-   *  is manning — set once at spawn, same "stable for the mob's whole life"
-   *  shape as `mountAsset`. A literal union of one value today (oc6098b1:
-   *  the one manual turret with a real swinging-arm rig AND an explicit
-   *  `isManualTurret` flag — see labCapabilities.ts's WALL_FIRE_OVERRIDES),
-   *  designed to extend to oc6098b2/oc6032b1 later with no structural
-   *  change (EnemyFigure.tsx and game/enemyAi/blows.ts already read this generically via
-   *  labOccupyMode/labCanFire rather than branching on the id). Meaningless
-   *  for any other kind. */
-  siegeAsset?: 'oc6098b1';
+  /** the engine a siege crew's man works (enemyAi/siegeEngine.ts): it stands where he was spawned, he behind it. Nobody
+   *  else has one. */
+  engine?: MannedEngine;
   /** G-06 · a raider who comes to strip the homestead's stores rather than fight (game/directors/raidTiming.ts's
    *  thiefSlot) — false once he has given up on them: struck with nothing taken yet, or with no way to a store */
   thief?: boolean;
@@ -239,10 +233,6 @@ export const useEnemyStore = create<EnemyStore>((set, get) => ({
       // Wave 36 (A3): one of Cedric's own two named chargers, picked once —
       // no reason to weight it, both are the same mechanical mount
       mountAsset: kind === 'mountedRaider' ? (Math.random() < 0.5 ? 'l7339231' : 'l7339232') : undefined,
-      // Wave 37 (A3 remainder) · only one asset exists yet, so nothing to
-      // roll — see EnemyData.siegeAsset's own comment for why this is
-      // designed as a union rather than a fixed string anyway
-      siegeAsset: kind === 'siegeCrew' ? 'oc6098b1' : undefined,
       inventory: rollLoot(kind),
       mob: {
         x, z, yaw: Math.random() * Math.PI * 2,
@@ -251,6 +241,12 @@ export const useEnemyStore = create<EnemyStore>((set, get) => ({
         approaching,
       },
     };
+    if (kind === 'siegeCrew') {
+      // what is set up there is his engine, and he stands behind it
+      e.engine = { type: 'oc6098b1', x, z, yaw: e.mob.yaw };
+      const post = crewPost(e.engine);
+      Object.assign(e.mob, { ...post, homeX: post.x, homeZ: post.z });
+    }
     set({ enemies: [...get().enemies, e] });
   },
   remove: (id) => set({ enemies: get().enemies.filter((e) => e.id !== id) }),

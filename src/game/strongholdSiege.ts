@@ -25,8 +25,7 @@ import { useGameStore, type GameState } from './store/gameStore';
 import { useEnemyStore } from './combat';
 import { audio } from '@/lib/audio';
 import { exposeDebug } from '@/lib/debugHooks';
-import { BUILDABLE_BY_ID, labAssetId } from './data/buildables';
-import { labCanOccupy, labOccupyMode } from './data/labCapabilities';
+import { BUILDABLE_BY_ID } from './data/buildables';
 import { CAMP_FIRE, HIDEOUT_AT, type HideoutSite } from './data/hideouts';
 import { STRONGHOLD_GATE, STRONGHOLD_SIZE, STRONGHOLD_STRENGTH } from './data/stronghold';
 import { siteById, siteMaxHp, siteSocketWorld, siteStands, type SocketSite } from './sites/sites';
@@ -40,7 +39,7 @@ import { BALL_R, ballLaunch, fireCannon, siegeReloading, stepBall } from './sieg
 import {
   crewVolleys, firesCopy, nextInTrain, siegeAt, siegeState, siegeTrain, strongholdWayIn, type Siege,
 } from './siegeCamp';
-import { crewStandoff, crewState, leaveEngine } from './crew';
+import { crewBack, crewState, leaveEngine } from './crew';
 import { cartState } from './carts';
 import { spawnDue } from './waveDefense';
 import { getNavGridOrNull } from './navgrid';
@@ -134,14 +133,6 @@ export function flyBall(from: { x: number; y: number; z: number }, to: { x: numb
 /** a deployed piece's ground, in its own frame: its place, its aim (a placed yaw: 0 faces +z) and half its width, how
  *  far it reaches ahead along its aim and behind (where its crew stands) */
 export interface Footprint { x: number; z: number; yaw: number; half: number; ahead: number; behind: number }
-
-/** how far behind its centre the crew of a piece of `type` stands: where crew.ts's crewStandoff stands the player
- *  crewing it, or, at one fired where it stands, depth/2 + 1 behind it */
-export function crewBack(type: string): number {
-  const depth = BUILDABLE_BY_ID[type]?.size?.[2] ?? 2;
-  const asset = labAssetId(type);
-  return labCanOccupy(asset) ? crewStandoff(labOccupyMode(asset), depth) : depth / 2 + 1;
-}
 
 /** the ground a piece of `type` at (x, z) aimed along `yaw` takes, with its crew's stand-off behind it */
 export function footprintOf(type: string, x: number, z: number, yaw: number): Footprint {
