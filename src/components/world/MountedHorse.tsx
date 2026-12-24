@@ -13,6 +13,7 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useGameStore } from '@/game/store/gameStore';
 import { ridingState } from '@/game/riding';
+import { figureTurn } from '@/game/facing';
 import { playerState } from '../fps/PlayerController';
 import RiggedProp from './RiggedProp';
 import RiggedFigure from '../character/RiggedFigure';
@@ -67,7 +68,7 @@ export default function MountedHorse() {
       playerState.y - DROP,
       playerState.z + fz * BODY_FORWARD,
     );
-    g.rotation.y = playerState.yaw + Math.PI;
+    g.rotation.y = figureTurn(playerState.yaw);
 
     // gait from real displacement, so it never disagrees with how fast the
     // ground is actually going by

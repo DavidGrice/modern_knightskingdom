@@ -8,16 +8,19 @@
 // banquet table, chest) as extra dressing layered on the same generic
 // shell every other interior uses; the room shell itself is the reusable
 // part now, not a copy of the Keep's one-off geometry.
-import { Suspense } from 'react';
+import { Suspense, useRef } from 'react';
 import * as THREE from 'three';
 import { KEEP_CHEST_POS, KEEP_INTERIOR } from '@/game/data/world';
 import { INTERIORS, pocketFor, type InteriorDef } from '@/game/data/interiors';
-import { INTERIOR_RESIDENTS } from '@/game/data/npcs';
+import { INTERIOR_RESIDENTS, type InteriorResident } from '@/game/data/npcs';
 import { useGameStore } from '@/game/store/gameStore';
+import { atPost, figureTurn, keepWatch } from '@/game/facing';
+import { playerState } from '@/game/playerState';
 import PropModel from './PropModel';
 import { Torch } from './Buildings';
 import RealPropPart from '../character/RealPropPart';
 import RiggedFigure from '../character/RiggedFigure';
+import { useWorldFrame } from './useWorldFrame';
 
 const WALL_T = 0.4;
 const AC = '/assets/props/castle_accessories';
@@ -283,13 +286,17 @@ function JewelTowerDressing({ def }: { def: InteriorDef }) {
 // (see that table's own header comment for why). `localX`/`localZ`/`yaw`
 // are the SAME numbers findTarget's own interact-range check (game/interaction/) uses, so
 // the rendered figure and the "Talk to X" prompt can never drift apart.
-function ResidentFigure({ buildingType }: { buildingType: string }) {
-  const resident = INTERIOR_RESIDENTS[buildingType];
-  if (!resident) return null;
+function ResidentFigure({ resident, pocket }: { resident: InteriorResident; pocket: { x: number; z: number } }) {
   const { npc, localX, localZ, yaw } = resident;
+  const group = useRef<THREE.Group>(null);
+  const watch = useRef(atPost(yaw));
+  useWorldFrame((_, dt) => {
+    keepWatch(watch.current, { x: pocket.x + localX, z: pocket.z + localZ, yaw }, playerState, dt);
+    if (group.current) group.current.rotation.y = figureTurn(watch.current.yaw);
+  });
   return (
     <Suspense fallback={null}>
-      <group position={[localX, 0, localZ]} rotation-y={yaw}>
+      <group ref={group} position={[localX, 0, localZ]} rotation-y={figureTurn(yaw)}>
         <RiggedFigure config={npc.config} height={1.75} keepProps={npc.keepProps !== false} clip="anim_r_restpose" lodExempt />
       </group>
     </Suspense>
@@ -307,6 +314,7 @@ export default function BuildingInteriorRoom() {
   // that's a safe simplification of the Keep's old "walls always on" rule)
   if (!building || !def) return null;
   const pocket = pocketFor(building.type, building.id);
+  const resident = INTERIOR_RESIDENTS[building.type];
   return (
     <group position={[pocket.x, 0, pocket.z]}>
       <Walls def={def} />
@@ -316,7 +324,7 @@ export default function BuildingInteriorRoom() {
       {building.type === 'oc6094-2' && <JailCellDressing def={def} />}
       {building.type === 'tower' && <TowerDressing def={def} />}
       {building.type === 'oc6098b3' && <JewelTowerDressing def={def} />}
-      <ResidentFigure buildingType={building.type} />
+      {resident && <ResidentFigure key={building.id} resident={resident} pocket={pocket} />}
     </group>
   );
 }

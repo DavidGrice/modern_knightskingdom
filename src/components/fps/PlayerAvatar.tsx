@@ -16,6 +16,7 @@ import { playerState } from './PlayerController';
 import { activeMelee, bestMeleeTierOwned, combatState, MELEE, RANGED_CD, type MeleeWeaponId } from '@/game/combat';
 import { attackClip, avatarClip, instantSwing, playerArms, runClip, swingSeconds } from '@/game/combat/fightClips';
 import { gameClock } from '@/game/clock';
+import { figureTurn } from '@/game/facing';
 
 export default function PlayerAvatar() {
   const character = useGameStore((s) => s.character);
@@ -77,7 +78,7 @@ export default function PlayerAvatar() {
       const facingYaw = nowDodging
         ? Math.atan2(-combatState.dodgeDir.x, -combatState.dodgeDir.z)
         : playerState.yaw;
-      g.rotation.y = facingYaw + Math.PI; // model faces +Z; movement forward is -Z
+      g.rotation.y = figureTurn(facingYaw);
     }
     // cheap store read, and setState only on an actual swap — same
     // "compare-then-set" shape the clip selection below already uses

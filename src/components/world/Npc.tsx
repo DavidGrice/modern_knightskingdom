@@ -5,7 +5,8 @@
 // gone (G-12a, OD-17): it walked only an NPC with a reveal quest and no world,
 // and there never was one. The King and the Queen keep court hours instead
 // (NpcDef.courtHours); everyone stands where data/cast/presence.ts's castIn puts
-// him, which is a challenge ground while Richard's challenge runs there.
+// him, which is a challenge ground while Richard's challenge runs there, and turns
+// to the player who comes up to him (game/facing.ts's keepWatch).
 import { Suspense, useMemo, useRef, useState } from 'react';
 import { createPortal } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -18,6 +19,8 @@ import { NPC_BY_ID, castIn, isCourtHours, isNpcPresent, type NpcDef } from '@/ga
 import { worldEnv } from '@/game/env';
 import { registerNpcMob } from '@/game/npcMobs';
 import { groundYIn } from '@/game/ground';
+import { playerState } from '@/game/playerState';
+import { atPost, figureTurn, keepWatch } from '@/game/facing';
 import { agentManager } from '@/ai/core/AgentManager';
 import { driveIntent, MOVE_CLIPS, strollClip } from '@/ai/core/intentDrive';
 import { SCOPED_DESTINATIONS, type WorldDestination } from '@/game/data/worlds';
@@ -27,7 +30,7 @@ import { useWorldFrame } from './useWorldFrame';
 // group (already translated by dest.origin) — the default export below
 // passes nothing and keeps every non-scoped destination's absolute-position
 // behavior byte-for-byte. See §2 of the Stage 1 plan: every OTHER value in
-// this file (groundY's x/z args, mob.x/mob.z, agent.position) stays
+// this file (where the ground is asked for, mob.x/mob.z) stays
 // absolute — only the final g.position.set(...)/JSX position write is local.
 const ZERO_OFFSET = { x: 0, z: 0 };
 
@@ -55,20 +58,11 @@ function CourtNpc({ def, originOffset = ZERO_OFFSET }: { def: NpcDef; originOffs
   const [sword, setSword] = useState(false);
   const reaching = useRef(0);
   const group = useRef<THREE.Group>(null);
-  const pos = useRef(new THREE.Vector3(def.x, 0, def.z));
-  const yaw = useRef(def.yaw);
+  const watch = useRef(atPost(def.yaw));
   // G-12a · the record is the NPC's for the session, and he may stand somewhere else now than where it was made (the
   // King at a challenge ground, his record from his castle): it starts here, where he is drawn, so a "Talk to" check
   // made before his first frame is not made at his old place
   const mob = useMemo(() => Object.assign(registerNpcMob(def.id, def.x, def.z), { x: def.x, z: def.z }), [def.id, def.x, def.z]);
-  // The ground under a spot in this NPC's own realm: a destination's resident
-  // stands on that destination's baked terrain, a home NPC on the homestead's.
-  // Every branch below grounds its figure through this one rule. A held
-  // animation and a turn used homeGroundY alone, which is 0 anywhere away
-  // from home, so at every destination whose ground is not at 0 the court
-  // dropped under its own hill for as long as an idle fidget or a turn to
-  // the player lasted.
-  const groundY = (x: number, z: number) => groundYIn(def.world, x, z);
 
   useWorldFrame((_, dt) => {
     if (greetSeq !== seen.current) {
@@ -98,63 +92,29 @@ function CourtNpc({ def, originOffset = ZERO_OFFSET }: { def: NpcDef; originOffs
     g.visible = true;
     mob.clip = clipRef.current;
 
-    // An Agent whose intent drives a figure takes the frame (Phase 3,
-    // iteration 3.4; the rule itself is ai/core/intentDrive.ts, shared with
-    // Villagers.tsx and Companion.tsx), checked FIRST, before the figure is
-    // stood at its own place below. Since 2026-08-03 every revealed NPC has
-    // one (ai/sync/courtSync.ts).
+    // His Agent (every revealed NPC has one: ai/sync/courtSync.ts) has him fidget and take notice of the player: it names
+    // the clip he plays and what he carries. It moves nobody: the 'court' archetype has no walking in it, so where he
+    // stands, and which way he looks there, is settled below.
     const agent = def.receiving ? undefined : agentManager.get(def.id);
     const intent = agent?.intent;
-    // Phase 3, iteration 3.5 — resynced unconditionally, same reasoning as
-    // Villagers.tsx: covers both entering AND leaving a PLAY_ANIM intent in
-    // one place, rather than only when one takes the frame below. Outside
-    // PLAY_ANIM, `loop` keeps exactly this file's original clip-derived rule
-    // (walk/restpose loop, anything else — greet waves, a future PLAY_ANIM
-    // one-shot — plays once), just moved from an inline JSX expression into
-    // a synced field so intent.loop can override it.
+    // Outside a PLAY_ANIM the clip says whether it loops: walking and standing do, a wave plays once
     const wantLoop = agent && intent && intent.type === 'PLAY_ANIM' ? intent.loop : MOVE_CLIPS.has(clipRef.current);
     if (loop !== wantLoop) setLoop(wantLoop);
     const wantCarrying = agent?.bb.carrying ?? null;
     if (carrying !== wantCarrying) setCarrying(wantCarrying);
     const driving = driveIntent(agent, dt);
     if (agent && driving) {
-      // The figure stands where the Agent is — Locomotion has just moved or
-      // turned it; a PLAY_ANIM holds it — with no offset on g.rotation.y:
-      // §3.2's rig-offset note is explicit that Npc.tsx keeps none, unlike
-      // Villagers.tsx's +Math.PI, so Locomotion's universal agent.yaw is
-      // applied as-is.
-      //
-      // Of the three kinds of intent only two reach a court NPC today: the
-      // held animation (an idle fidget) and the turn (to the player). No
-      // movement intent does — every court NPC's Agent is a 'court' one
-      // (courtSync.ts), which has no movement. A move is grounded through
-      // groundY like the others all the same: those two were once given
-      // homeGroundY on this
-      // very reasoning, and it stopped holding for them on 2026-08-03, when
-      // every revealed NPC — destination residents included — got a 'court'
-      // Agent that fidgets and faces the player.
-      const loc = pos.current;
-      loc.x = agent.position.x;
-      loc.z = agent.position.z;
-      yaw.current = agent.yaw;
-      g.position.set(loc.x - originOffset.x, groundY(loc.x, loc.z), loc.z - originOffset.z);
-      g.rotation.y = yaw.current;
-      mob.x = loc.x;
-      mob.z = loc.z;
       const wantClip = strollClip(driving, agent, clipRef.current);
       if (clipRef.current !== wantClip) setClip(wantClip);
-      return;
     }
 
-    // residents stand on their bake's real terrain (these hillside scenes
-    // vary meters in relief); a home NPC now reads the homestead's own
-    // terrain regions the same way (Wave 31 — previously a hardcoded 0).
-    // groundY(def.x, def.z) stays the full ABSOLUTE value — see this
-    // file's own ZERO_OFFSET comment — only the final position.set write
-    // below is shifted into this group's local (origin-offset) space.
-    g.position.set(def.x - originOffset.x, groundY(def.x, def.z), def.z - originOffset.z);
+    // (the King who receives the player looks out from his post: the player is put before him there)
+    keepWatch(watch.current, def, def.receiving ? null : playerState, dt);
+    if (agent) agent.yaw = watch.current.yaw; // what he sees goes by it (ai/perception/VisionSensor.ts)
+
+    g.position.set(def.x - originOffset.x, groundYIn(def.world, def.x, def.z), def.z - originOffset.z);
+    g.rotation.y = figureTurn(watch.current.yaw);
     if (def.receiving) {
-      g.rotation.y = yaw.current = def.yaw;
       reaching.current = clipRef.current === KNIGHTS ? reaching.current + Math.min(dt, 0.06) : 0; // (the animator's own step)
       const drawn = reaching.current > DRAWN || clipRef.current === CONGRATULATES;
       if (drawn !== sword) setSword(drawn);
@@ -163,7 +123,7 @@ function CourtNpc({ def, originOffset = ZERO_OFFSET }: { def: NpcDef; originOffs
   });
 
   return (
-    <group ref={group} position={[def.x - originOffset.x, 0, def.z - originOffset.z]} rotation-y={def.yaw}>
+    <group ref={group} position={[def.x - originOffset.x, 0, def.z - originOffset.z]} rotation-y={figureTurn(def.yaw)}>
       <RiggedFigure
         config={def.config}
         height={def.id === 'king' ? 1.85 : 1.75}

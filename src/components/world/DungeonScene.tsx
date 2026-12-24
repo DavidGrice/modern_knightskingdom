@@ -18,6 +18,7 @@ import RealPropPart from '../character/RealPropPart';
 import RiggedFigure from '../character/RiggedFigure';
 import { navSteer, type NavAgent } from '@/game/navgrid';
 import { playerState } from '@/game/playerState';
+import { figureTurn } from '@/game/facing';
 import type { CharacterConfig } from '@/game/types';
 import { wrapAngle } from '@/lib/math';
 import { useVisitedGround } from './useGround';
@@ -97,7 +98,7 @@ function CaptiveFigure({ room, ox, oz }: { room: DungeonRoom; ox: number; oz: nu
     room.captiveX = agent.x;
     room.captiveZ = agent.z;
     g.position.set(agent.x - ox, 0, agent.z - oz);
-    g.rotation.y = yaw.current + Math.PI;
+    g.rotation.y = figureTurn(yaw.current);
   });
 
   return (

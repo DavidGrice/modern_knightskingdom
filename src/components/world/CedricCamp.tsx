@@ -17,6 +17,7 @@ import { useEnemyStore } from '@/game/combat';
 import { CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD } from '@/game/data/world';
 import { playerState } from '@/game/playerState';
 import { CAMP_HAIL, nearCamp } from '@/game/barks';
+import { figureTurn, NORTH } from '@/game/facing';
 import PropModel from './PropModel';
 import { Grounded } from './SceneDressing';
 import RiggedFigure, { useIdleFidget } from '../character/RiggedFigure';
@@ -84,7 +85,7 @@ export default function CedricCamp() {
       </Suspense>
       {!defeatedCedric && !cedricAlive && (
         <Suspense fallback={null}>
-          <group rotation-y={Math.PI}>
+          <group rotation-y={figureTurn(NORTH)}>
             <RiggedFigure config={CEDRIC_CONFIG} height={1.9} keepProps clip={idle.clip} loop={idle.loop} onClipEnd={idle.onClipEnd} />
           </group>
         </Suspense>
@@ -92,7 +93,9 @@ export default function CedricCamp() {
       {defeatedCedric && (
         <Suspense fallback={null}>
           <group position={[0, 0, 2.5]}>
-            <RiggedFigure config={CEDRIC_CONFIG} height={1.9} keepProps clip={idle.clip} loop={idle.loop} onClipEnd={idle.onClipEnd} />
+            <group rotation-y={figureTurn(NORTH)}>
+              <RiggedFigure config={CEDRIC_CONFIG} height={1.9} keepProps clip={idle.clip} loop={idle.loop} onClipEnd={idle.onClipEnd} />
+            </group>
             {/* the same portcullis lattice used for gates — bars on the man
                 who "we'll soon have safely behind bars" */}
             <PropModel url="/assets/props/windows_doors/06_l318500.glb" height={2.4} position={[0, 0, -0.4]} />

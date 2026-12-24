@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { loadObjMtl } from '@/lib/obj/load';
 import { useGameStore } from '@/game/store/gameStore';
 import { worldEnv } from '@/game/env';
+import { figureTurn, yawTo } from '@/game/facing';
 import { audio } from '@/lib/audio';
 import { difficultyState } from '@/game/difficulty';
 import { dragonAir } from '@/game/dragonAir';
@@ -173,7 +174,7 @@ function DragonFlight({ onDone }: { onDone: () => void }) {
   // a long diagonal pass over the homestead, moon-high
   const from = useMemo(() => new THREE.Vector3(-160, ALTITUDE, -110), []);
   const to = useMemo(() => new THREE.Vector3(160, ALTITUDE + 10, 120), []);
-  const yaw = Math.atan2(-(to.x - from.x), -(to.z - from.z));
+  const yaw = figureTurn(yawTo(from, to));
 
   useWorldFrame((_, dt) => {
     const g = group.current;
@@ -183,7 +184,7 @@ function DragonFlight({ onDone }: { onDone: () => void }) {
     if (k >= 1) { onDone(); return; }
     g.position.lerpVectors(from, to, k);
     g.position.y += Math.sin(t.current * 1.4) * 2.5; // slow soar-bob
-    g.rotation.y = yaw + Math.PI; // model faces +Z; flight forward is the path
+    g.rotation.y = yaw;
     // the beat: wings hinge at their roots, deep and slow like something
     // that has flown for centuries; tail trails the beat, head scans
     const beat = Math.sin(t.current * 3.2);

@@ -332,6 +332,8 @@ describe("golden: the travel map's points of interest", () => {
         "template-08": "fenwick",
       }
     `);
+    // changed: a pin's yaw is the way he who is there looks (game/facing.ts), north, where it was the traveller's (where
+    // he lands, below, is as it was)
     expect(poisForDestination('template-02', ALL_QUESTS)).toMatchInlineSnapshot(`
       [
         {
@@ -342,7 +344,7 @@ describe("golden: the travel map's points of interest", () => {
           "title": "Master-at-Arms",
           "world": "template-02",
           "x": 1300,
-          "yaw": 3.141592653589793,
+          "yaw": 0,
           "z": 966.499975,
         },
       ]

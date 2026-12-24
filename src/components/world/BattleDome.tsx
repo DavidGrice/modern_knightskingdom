@@ -9,6 +9,7 @@ import { BATTLE_DOME, STORM_WORLD } from '@/game/data/world';
 import { useGameStore } from '@/game/store/gameStore';
 import { useEnemyStore } from '@/game/combat';
 import { playerState } from '@/game/playerState';
+import { figureTurn, yawTo } from '@/game/facing';
 import { defaultLookOf } from '@/game/data/villagerLooks';
 import RiggedFigure from '../character/RiggedFigure';
 import type { CharacterConfig } from '@/game/types';
@@ -41,9 +42,7 @@ const GAP_HALF = 0.35; // radians left open on the north side as the entrance
  *
  *  Turns to face the player while a duel is live (any 'storm' EnemyState —
  *  the same check DialoguePanel.tsx uses to know a duel is already running),
- *  using this codebase's own atan2(-dx,-dz) + `rotation.y = yaw + Math.PI`
- *  facing convention and lerp rate (Defenders.tsx, Villagers.tsx, etc.);
- *  otherwise holds a neutral yaw facing the bridge at the ring's center.
+ *  by game/facing.ts's convention; otherwise holds a neutral yaw facing the bridge at the ring's center.
  *  anim_r_restpose throughout — no new clip exists to animate a "watching"
  *  pose with. */
 function DuelSpectator({ x, z }: { x: number; z: number }) {
@@ -59,12 +58,10 @@ function DuelSpectator({ x, z }: { x: number; z: number }) {
     // neutral: face the bridge at the ring's local center (0,0) — the delta
     // to a fixed local point is the same whether computed in local or world
     // space, since this group only translates, never rotates
-    const desired = dueling
-      ? Math.atan2(-(playerState.x - wx), -(playerState.z - wz))
-      : Math.atan2(-(0 - x), -(0 - z));
+    const desired = dueling ? yawTo({ x: wx, z: wz }, playerState) : yawTo({ x, z }, { x: 0, z: 0 });
     const diff = wrapAngle(desired - yaw.current);
     yaw.current += diff * Math.min(1, dt * 3);
-    g.rotation.y = yaw.current + Math.PI;
+    g.rotation.y = figureTurn(yaw.current);
   });
   return (
     <group ref={group} position={[x, 0, z]}>

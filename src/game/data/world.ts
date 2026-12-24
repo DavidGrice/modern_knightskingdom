@@ -8,6 +8,7 @@
 // for exactly this reason) — otherwise this line would complete the cycle
 // worlds.ts -> dungeon.ts -> buildables.ts -> world.ts -> worlds.ts and crash
 // on a TDZ access to WORLD_DESTINATION_BY_ID.
+import { NORTH } from '../facing';
 import { WORLD_ANCHOR } from './anchors';
 import { resolveWorldAnchor, resolveDestPoint, WORLD_DESTINATION_BY_ID } from './worlds';
 import { BUILD_REGION } from './buildables';
@@ -59,7 +60,7 @@ export const BROOK = {
 // checking this file directly while implementing that table).
 // CLN-22: "sharing the exact call" still meant the same two numbers typed in two files. The local point is now
 // WORLD_ANCHOR.king (data/anchors.ts), which his NpcDef resolves too.
-export const NPC_KING = { ...resolveWorldAnchor(WORLD_ANCHOR.king), yaw: Math.PI };
+export const NPC_KING = { ...resolveWorldAnchor(WORLD_ANCHOR.king), yaw: NORTH };
 
 export const INTERACT_RANGE = 3.4;
 // the player's own collision radius — PlayerController.tsx's until CLN-26 moved it here, beside the other

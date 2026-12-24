@@ -2,6 +2,7 @@
 import { WORLD_ANCHOR } from '../anchors';
 import { resolveWorldAnchor, resolveDestPoint, WORLD_DESTINATION_BY_ID } from '../worlds';
 import { SETTLEMENT_QUESTS } from '../settlements';
+import { NORTH, WEST } from '../../facing';
 import type { NpcDef } from './types';
 
 export const SETTLEMENT_NPCS: NpcDef[] = [
@@ -26,7 +27,7 @@ export const SETTLEMENT_NPCS: NpcDef[] = [
     // 2026-08-25: converted to a durable LOCAL point via resolveDestPoint —
     // local (0, -200), derived from the pre-halving world position
     // (3100, 970).
-    ...resolveDestPoint(WORLD_DESTINATION_BY_ID['template-08'], 0, -200), yaw: Math.PI,
+    ...resolveDestPoint(WORLD_DESTINATION_BY_ID['template-08'], 0, -200), yaw: NORTH,
     keepProps: false,
     greetSound: 'villager',
     portrait: '/assets/minifigs/minifiggenericgood00.png',
@@ -58,10 +59,10 @@ export const SETTLEMENT_NPCS: NpcDef[] = [
     // one of their interact ranges, so a player arriving doesn't get three
     // overlapping prompts stacked on top of each other. Local point captured
     // live via a teleport survey and resolveDestPoint's durable convention,
-    // same as Fenwick's own NpcDef above; yaw faces back toward the hall.
+    // same as Fenwick's own NpcDef above; he looks back toward the hall.
     // CLN-22: "east of the hall" is the hall's own anchor (data/anchors.ts) at
     // another x, where it used to be the hall's z typed a second time.
-    ...resolveWorldAnchor({ ...WORLD_ANCHOR.woodsmenHall, x: 3960 }), yaw: Math.PI / 2,
+    ...resolveWorldAnchor({ ...WORLD_ANCHOR.woodsmenHall, x: 3960 }), yaw: WEST,
     keepProps: false,
     greetSound: 'villager',
     portrait: '/assets/minifigs/minifiggenericgood00.png',
@@ -101,7 +102,7 @@ export const SETTLEMENT_NPCS: NpcDef[] = [
     // teleport + interact): reachable on real walkable ground, with a clean
     // "Talk to Garrick" prompt showing no overlap with the hall's own.
     // CLN-22: the hall's own anchor at another x, as for Torvald above.
-    ...resolveWorldAnchor({ ...WORLD_ANCHOR.buildersHall, x: 2930.73 }), yaw: Math.PI / 2,
+    ...resolveWorldAnchor({ ...WORLD_ANCHOR.buildersHall, x: 2930.73 }), yaw: WEST,
     keepProps: false,
     greetSound: 'villager',
     portrait: '/assets/minifigs/minifiggenericgood00.png',
@@ -141,7 +142,7 @@ export const SETTLEMENT_NPCS: NpcDef[] = [
     // overlapping walkable rects on record for this destination, not just
     // the one big one — a real, if not fully live-rendered, confirmation.
     // CLN-22: the hall's own anchor at another x, as for Torvald above.
-    ...resolveWorldAnchor({ ...WORLD_ANCHOR.anglersHall, x: 186.667 }), yaw: Math.PI / 2,
+    ...resolveWorldAnchor({ ...WORLD_ANCHOR.anglersHall, x: 186.667 }), yaw: WEST,
     keepProps: false,
     greetSound: 'villager',
     portrait: '/assets/minifigs/minifiggenericgood00.png',

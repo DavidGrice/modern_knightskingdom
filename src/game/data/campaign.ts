@@ -41,6 +41,7 @@
 // west of it, and there is no jail in it: the one the player raises is the only one. So the challenge is on the meadow
 // ahead of the arrival, and the jail's door has room before it whichever way he turns it (campaignMarch.ts).
 import { BARK_VOICES, type BarkLine, type ChallengeLine } from '@/lib/audioCatalog';
+import { NORTH } from '../facing';
 import { WORLD_DESTINATION_BY_ID } from './worlds';
 import { JAIL_SET } from './jailSet';
 
@@ -108,7 +109,8 @@ export interface CampaignStep {
   gives?: string;
 }
 
-/** where a member of the cast stands while the ground's challenge runs (data/cast/presence.ts), in metres from its origin */
+/** where a member of the cast stands while the ground's challenge runs (data/cast/presence.ts), in metres from its origin,
+ *  and the way he looks (game/facing.ts: the player comes up from the north) */
 export interface CampaignStand { x: number; z: number; yaw: number }
 
 /** G-13 · an engine the challenge stands at its ground for the player to man (a fixture: catalog.ts), in metres from
@@ -371,13 +373,13 @@ export const CUT_LINES: Readonly<Record<string, string>> = {
 export const CAMPAIGN: Readonly<Record<string, CampaignScript>> = {
   'challenge-1': {
     name: 'Challenge I',
-    // the court in front of its own statues at the crossroads (each 8 m south of his statue, facing the road the
-    // player comes up), and Richard waiting on the road beside them
+    // the court in front of its own statues at the crossroads (each 8 m before his statue, toward the arrival, facing
+    // the road the player comes up), and Richard waiting on the road beside them
     cast: {
-      king: { x: 18.6, z: -22, yaw: 0 },
-      queen: { x: 7.8, z: -22, yaw: 0 },
-      john: { x: -3.7, z: -22, yaw: 0 },
-      richard: { x: -14, z: -26, yaw: 0 },
+      king: { x: 18.6, z: -22, yaw: NORTH },
+      queen: { x: 7.8, z: -22, yaw: NORTH },
+      john: { x: -3.7, z: -22, yaw: NORTH },
+      richard: { x: -14, z: -26, yaw: NORTH },
     },
     // the drawbridge's foot: past it the ground under the player is taken from the lance above the gate
     gates: { x: 0, z: 52, r: 8 },
@@ -415,7 +417,7 @@ export const CAMPAIGN: Readonly<Record<string, CampaignScript>> = {
   'challenge-2': {
     name: 'Challenge II',
     // Richard 8 m in front of his statue, toward the arrival, facing the road the player comes up
-    cast: { richard: { x: 49.5, z: -36, yaw: 0 } },
+    cast: { richard: { x: 49.5, z: -36, yaw: NORTH } },
     steps: [
       { objective: 'Hear Richard the Strong out', speaker: RICHARD, lines: ['c2s01t1a', 'c2s01t1b'] },
       // G-09's line, Cedric's taunt as his raid comes: left out if already heard this session
@@ -435,7 +437,7 @@ export const CAMPAIGN: Readonly<Record<string, CampaignScript>> = {
   'challenge-3': {
     name: 'Challenge III',
     // Richard at the foot of the raised platform's open east end, facing the road the player comes up
-    cast: { richard: { x: -6, z: -33, yaw: 0 } },
+    cast: { richard: { x: -6, z: -33, yaw: NORTH } },
     steps: [
       { objective: 'Hear Richard the Strong out', speaker: RICHARD, lines: ['c3s01t1a', 'c3s01t1b', 'c3s01t1c'] },
       {
@@ -456,7 +458,7 @@ export const CAMPAIGN: Readonly<Record<string, CampaignScript>> = {
   'challenge-4': {
     name: 'Challenge IV',
     // Richard beside his cannon, on the road below the castle wall's tower, facing the arrival
-    cast: { richard: { x: 25, z: -38, yaw: 0 } },
+    cast: { richard: { x: 25, z: -38, yaw: NORTH } },
     // the cannon on the road east of the wall's tower, the catapult in the road's middle south of the wall, each
     // pointing south (rot 2), down the road at the arrival
     engines: [{ type: 'c4_cannon', x: 30, z: -42, rot: 2 }, { type: 'c4_catapult', x: 4, z: -62, rot: 2 }],
@@ -490,7 +492,7 @@ export const CAMPAIGN: Readonly<Record<string, CampaignScript>> = {
     name: 'Challenge V',
     // Richard on the far side of his workbench, facing the arrival: near enough to be heard out, and out of reach of
     // where the pieces are laid, so E there is the bench's and not his conversation
-    cast: { richard: { x: 1, z: -107, yaw: 0 } },
+    cast: { richard: { x: 1, z: -107, yaw: NORTH } },
     // the jail's walls on the meadow ahead of the arrival and to its right, their front (rot 2) toward it, and the
     // workbench beside them
     engines: [{ type: 'c5_jail', x: -10, z: -106, rot: 2 }, { type: 'c5_bench', x: -6.4, z: -107.6, rot: 2 }],
@@ -543,7 +545,7 @@ export const CAMPAIGN: Readonly<Record<string, CampaignScript>> = {
   'challenge-6': {
     name: 'Challenge VI',
     // as at Challenge V: Richard past his workbench, facing the arrival, and the jail finished beside it
-    cast: { richard: { x: 1, z: -97, yaw: 0 } },
+    cast: { richard: { x: 1, z: -97, yaw: NORTH } },
     engines: [{ type: 'c6_bench', x: -6.4, z: -97.6, rot: 2 }],
     model: { x: -10, z: -96, yaw: Math.PI },
     // all round the bench and the jail to be painted beside it, as far off as he would work a thing from (3.4 m)

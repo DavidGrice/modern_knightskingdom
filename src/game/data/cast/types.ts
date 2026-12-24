@@ -101,6 +101,8 @@ export interface NpcDef {
   config: CharacterConfig;
   x: number;
   z: number;
+  /** the way he looks out from his post (game/facing.ts: 0 is north, and it grows to his left). Whoever comes near is
+   *  turned to (components/world/Npc.tsx), and whoever travels straight to him lands before him (worldSlice's travelTo) */
   yaw: number;
   greetSound: SoundName;
   /** G-09 · the bank's own lines for this figure: one muttered now and then while the player stands idle nearby, and
