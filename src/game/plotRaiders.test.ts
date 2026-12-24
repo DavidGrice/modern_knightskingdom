@@ -8,26 +8,28 @@ import { plotSpot, sendPlotRaider } from './plotRaiders';
 import { tickWaveDefense } from './waveDefense';
 import { getNavGrid } from './navgrid';
 import { playerState } from './playerState';
-import { mountGround, unmountGround, visitedWalkable } from './ground';
+import { mountGround, unmountGround, visitedValley } from './ground';
 import { useGameStore } from './store/gameStore';
-import { WORLD_DESTINATION_BY_ID } from './data/worlds';
+import { TEMPLATE_ARRIVAL_SPAWN, WORLD_DESTINATION_BY_ID, placeAt } from './data/worlds';
 import { CLAIM_RADIUS } from './data/buildables';
 import { mulberry32 } from '@/lib/rng';
+import { plate } from '@/testing/ground';
 import type { PlacedBuilding } from './types';
 
 // F-19 · the raiders of Defend the Plot and of a settlement's raid come to the claimed flag: where one comes up, and how
 // he makes for the flag (stepEnemy at a destination), keeps to it and drains it, and fights the player he meets there.
 
-const TRIAL = 'challenge-3'; // no walkable rects: the circle about its origin
-const RUINS = 'template-08'; // The Old Ruins, with them
+const TRIAL = 'challenge-3'; // a challenge ground: the circle about its origin
+const RUINS = 'template-08'; // The Old Ruins: its valley, here 60 m of level ground round where one arrives, the flag near its south edge
 const FLAGS: Record<string, { x: number; z: number }> = {
   [TRIAL]: { x: WORLD_DESTINATION_BY_ID[TRIAL].origin.x, z: WORLD_DESTINATION_BY_ID[TRIAL].origin.z },
-  [RUINS]: { x: 3100, z: 984 },
+  [RUINS]: placeAt(RUINS, 'plot'),
 };
 const FAR = { x: 0, z: 0, y: 0 };
 
 const there = (g: string, buildings: PlacedBuilding[] = []) => {
-  mountGround(g, null);
+  const { x, z } = g === RUINS ? TEMPLATE_ARRIVAL_SPAWN[RUINS] : FLAGS[g];
+  mountGround(g, g === RUINS ? plate(x, 0, z, 30) : null);
   useGameStore.setState({ destination: g, buildings, buildMode: false, paused: false });
   const grid = getNavGrid(g);
   grid.recentre(FLAGS[g].x, FLAGS[g].z);
@@ -55,18 +57,16 @@ const wall = (id: string, x: number, z: number, rot = 0): PlacedBuilding => ({ i
 const off = (p: { x: number; z: number }, f: { x: number; z: number }) => Math.hypot(p.x - f.x, p.z - f.z);
 
 describe('where a raider comes up', () => {
-  it('on a ring 20 to 30 m about the claimed flag, on ground the player can walk: a Trial\'s circle, a settlement\'s rects', () => {
+  it('on a ring 20 to 30 m about the claimed flag, on ground the player can walk: a Trial\'s circle, a settlement\'s valley', () => {
     for (const g of [TRIAL, RUINS]) {
-      const flag = there(g);
-      const dest = WORLD_DESTINATION_BY_ID[g];
-      const rects = visitedWalkable(g);
+      const flag = there(g), dest = WORLD_DESTINATION_BY_ID[g], valley = visitedValley(g);
+      expect(!!valley).toBe(g === RUINS);
       for (let i = 0; i < 200; i++) {
         const p = plotSpot(g, flag)!;
-        expect(off(p, flag)).toBeGreaterThanOrEqual(rects ? 10 : 20); // (nearer, where the rects leave no such place)
+        expect(off(p, flag)).toBeGreaterThanOrEqual(valley ? 10 : 20); // (nearer, where the valley leaves no such place)
         expect(off(p, flag)).toBeLessThanOrEqual(30);
-        const inRects = rects?.some((r) => p.x >= r.minX && p.x <= r.maxX && p.z >= r.minZ && p.z <= r.maxZ);
         const inClaim = Math.max(Math.abs(p.x - flag.x), Math.abs(p.z - flag.z)) <= CLAIM_RADIUS;
-        expect(rects ? inRects || inClaim : off(p, dest.origin) <= dest.radius).toBe(true);
+        expect(valley ? valley.holds(p.x, p.z) || inClaim : off(p, dest.origin) <= dest.radius).toBe(true);
       }
     }
   });

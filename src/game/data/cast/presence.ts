@@ -6,7 +6,7 @@ import { NPCS } from './roster';
 import type { NpcDef } from './types';
 import { CAMPAIGN, campaignRunning, type CampaignStand } from '../campaign';
 import { ARENA_ORIGIN, WORLD_DESTINATION_BY_ID } from '../worlds';
-import { CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD } from '../world';
+import { CEDRIC_CAMP, CEDRIC_REVEAL_QUEST } from '../world';
 import { HIDEOUT_AT, hideoutSpot } from '../hideouts';
 import { DUNGEON_ORIGIN, DUNGEON_UNLOCK_QUEST } from '../../dungeon';
 import { hideoutOf, quietFor, strengthWords } from '../../hideouts';
@@ -83,26 +83,11 @@ function standAt(n: NpcDef, ground: string, s: CampaignStand): NpcDef {
   return def;
 }
 
-/** Wave 14 · a Point of Interest a traveler can waypoint straight to inside
- *  a destination, instead of only ever landing at that destination's generic
- *  `origin` (see gameStore's `travelTo`). v1 POI data is deliberately NOT a
- *  new hand-authored table — it's derived live from the resident court NPCs
- *  already defined in the roster (./roster), each of which already has a real name/title/
- *  portrait and a world-absolute x/z/yaw, so a POI and its resident can
- *  never drift out of sync with each other. `mapPopulation.generated.json`
- *  (the Grok lab's set-dressing prop placement) was considered and rejected
- *  as a POI source for this wave: it's sparse (rows for only 7 of 9
- *  templates), and the `set`-kind rows that make up most of it carry only an
- *  opaque catalogue `assetRef` (e.g. "oc6095b3") with no human-readable name
- *  anywhere in the data — turning that into POIs would mean hand-authoring
- *  landmark labels destination by destination, well past this wave's
- *  "waypoint to something real" scope.
- *
- *  G-15a (OPEN-087) · widened past the residents: a PLACE (PLACES, below) is
- *  one of the few landmarks that do have a name — Cedric's camp, the Sealed
- *  Crypt, the Endless Arena, Richard's spot at each challenge ground — and a
- *  HIDEOUT an outlaw band's, once found. A place is named on the map from the
- *  first (its pin already is); only a resident is "???" until he is met. */
+/** Wave 14 · somebody or something at a destination that a traveller can go straight to, instead of to where one arrives
+ *  there. Nothing here has a table of its own: a RESIDENT is an NpcDef (./roster), a PLACE one of the few landmarks that
+ *  have a name (PLACES, below: Cedric's camp, the Sealed Crypt, the Endless Arena, Richard's spot at each challenge
+ *  ground), a HIDEOUT an outlaw band's, once found. A place is named on the map from the first (its pin already is);
+ *  only a resident is "???" until he is met. */
 export interface Poi {
   kind: 'resident' | 'place' | 'hideout';
   /** the resident NPC's own id, the place's or the band's — also the `discoveredPois` save key */
@@ -122,7 +107,7 @@ export interface Poi {
 /** the landmarks a traveller can go straight to, each behind the quest that opens it. The crypt and the arena are
  *  entered, not travelled to: the store's travelTo hands them to their own doors (enterDungeon, enterArena). */
 const PLACES: (Omit<Poi, 'kind'> & { needsQuest?: string })[] = [
-  { id: 'cedric_camp', name: "Cedric's Camp", title: 'where the Bull lies up', icon: '⛺', world: CEDRIC_WORLD, ...CEDRIC_CAMP, yaw: NORTH, needsQuest: CEDRIC_REVEAL_QUEST },
+  { id: 'cedric_camp', name: "Cedric's Camp", title: 'where the Bull lies up', icon: '⛺', ...CEDRIC_CAMP, needsQuest: CEDRIC_REVEAL_QUEST },
   { id: 'sealed_crypt', name: 'The Sealed Crypt', title: 'a fresh layout every descent', icon: '🗝️', world: 'dungeon', ...DUNGEON_ORIGIN, yaw: NORTH, needsQuest: DUNGEON_UNLOCK_QUEST },
   { id: 'endless_arena', name: 'The Endless Arena', title: 'the first of its rings', icon: '⚔️', world: 'arena', ...ARENA_ORIGIN, yaw: NORTH, needsQuest: DUNGEON_UNLOCK_QUEST },
   // each challenge ground's is where Richard stands while its challenge runs, its dot his face as a resident's is (a

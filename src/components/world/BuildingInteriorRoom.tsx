@@ -58,20 +58,8 @@ function Banners() {
   const { halfX, halfZ } = KEEP_INTERIOR;
   return (
     <Suspense fallback={null}>
-      {/* this asset's baked-in lion artwork comes out upside down after
-          PropModel's shared upright flip (it doesn't share the rest of the
-          catalog's up-axis convention) — the mount position/facing above is
-          correct, so just spin the model 180° about its own depth axis */}
-      <group position={[-halfX + 0.35, 0, halfZ - 2.2]} rotation-y={Math.PI / 2}>
-        <group rotation-z={Math.PI}>
-          <PropModel url={`${AC}/18_l7196300.glb`} height={1.6} />
-        </group>
-      </group>
-      <group position={[halfX - 0.35, 0, halfZ - 2.2]} rotation-y={-Math.PI / 2}>
-        <group rotation-z={Math.PI}>
-          <PropModel url={`${AC}/18_l7196300.glb`} height={1.6} />
-        </group>
-      </group>
+      <PropModel url={`${AC}/18_l7196300.glb`} height={1.6} position={[-halfX + 0.35, 0, halfZ - 2.2]} yaw={Math.PI / 2} />
+      <PropModel url={`${AC}/18_l7196300.glb`} height={1.6} position={[halfX - 0.35, 0, halfZ - 2.2]} yaw={-Math.PI / 2} />
     </Suspense>
   );
 }

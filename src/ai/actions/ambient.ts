@@ -25,8 +25,8 @@ import { pick } from '@/lib/rng';
 // click-triggered greeting, and for notice.ts's passive reaction) — this
 // pool is background life only.
 // Exported: RiggedFigure.tsx's useIdleFidget reuses this same pool for
-// decorative, non-Agent figures (TemplatePopulation.tsx/CedricCamp.tsx) that
-// have no NpcDef to route through this Action's real Reasoner path at all.
+// decorative, non-Agent figures (CedricCamp.tsx) that have no NpcDef to route
+// through this Action's real Reasoner path at all.
 export const FIDGET_CLIPS = ['anim_c_think', 'anim_c_confused', 'anim_c_attention', 'anim_c_pleased', 'anim_r_congratulate'];
 
 // No real per-clip duration reaches this module (that's rig/animator-side

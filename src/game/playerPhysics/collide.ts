@@ -1,11 +1,11 @@
 // CLN-26 · where the player's step may take them this frame: the frame's collision block, moved from
 // PlayerController.tsx as it was — inside a building its own room's walls (and the keep's furniture); at a
-// destination its walkable ground and (G-15b) its placed pieces and what the world draws there — a band's stronghold;
-// at home placed pieces (stepped onto or walked under when they can be), the village's huts and the signpost, the
-// keep's walls (wave 69), trees and rocks, the pond and water, the world's edge. It takes the step (nx, nz) and hands
-// it back.
+// destination the edge of its valley, (G-15b) its placed pieces and what the world draws there — a band's stronghold —
+// and whatever stands in its landscape; at home placed pieces (stepped onto or walked under when they can be), the
+// village's huts and the signpost, the keep's walls (wave 69), trees and rocks, the pond and water, the world's edge. It
+// takes the step (nx, nz) from where the player's feet are, and hands it back.
 //
-// G-15b · a destination's placed pieces stopped nobody: its branch held the player to the walkable ground and pushed
+// G-15b · a destination's placed pieces stopped nobody: its branch held the player to where one can walk and pushed
 // him out of the Sealed Crypt's walls, and no more, so he walked through Richard's jail at Challenge Ground V, the wall
 // of Challenge II, the engines of IV and whatever he had built on a claimed plot (ROADMAP.md, "a placed piece at a
 // destination stops nobody"). Now the home's own two passes (outOfPlaced, outOfDrawn) run there too, over that world's
@@ -25,17 +25,21 @@ import { INTERIORS, pocketFor } from '@/game/data/interiors';
 import { dungeonState } from '@/game/dungeon';
 import { isBuilt, isDoorLike, isHomeBuilding, type PlacedBuilding } from '@/game/types';
 import { pushOutOfWater } from '@/game/waterworks';
-import { getMountedRegion, visitedWalkable } from '@/game/ground';
+import { destinationGroundY, getMountedRegion, keepOffVisitedGround, visitedValley } from '@/game/ground';
+import { STEP, type Valley } from '@/game/valley';
 import { drawnSolids, fixedSolids, pushOutOfBox } from '@/game/fixedSolids';
 import { cartState } from '@/game/carts';
 import { STEP_UP, WALKWAY_STEP } from './floor';
+
+interface Feet { x: number; y: number; z: number }
 
 // collisions: buildings (AABB, unless we can step onto or walk under
 // them), the village's huts and the signpost (turned boxes), trees &
 // rocks (circles), pond, world bounds — or, inside a generalised
 // interior (data/interiors.ts), that room's own walls (and,
 // specifically inside the Keep, its bespoke furniture) instead
-export function collide(st: ReturnType<typeof useGameStore.getState>, riding: boolean, feetY: number, nx: number, nz: number): { nx: number; nz: number } {
+export function collide(st: ReturnType<typeof useGameStore.getState>, riding: boolean, feet: Feet, nx: number, nz: number): { nx: number; nz: number } {
+  const feetY = feet.y;
   if (st.interior) {
     const insideBuilding = st.buildings.find((b) => b.id === st.interior);
     const def = insideBuilding ? INTERIORS[insideBuilding.type] : null;
@@ -65,46 +69,25 @@ export function collide(st: ReturnType<typeof useGameStore.getState>, riding: bo
       }
     }
   } else if (st.destination) {
-    // Nothing stops the player at a hill or a wall of the bake itself, only at the edge of its walkable ground: the
-    // nearest point of its rects taken together (data/templateWalkableFootprint.ts), or where nothing has any (a
-    // challenge ground, the Crypt, the arena) the circle about its origin.
+    // The edge of where he can walk: the valley's, whose border a hill too steep to climb and a castle's wall are part of
+    // (game/valley.ts), or where nothing has one (a challenge ground, the Crypt, the arena) the circle about its origin.
     //
     // Not before the place's ground is laid. `destination` is another the moment he travels, its bake loads for some
-    // frames after, and until then the rects are not where they belong: he was put at the nearest point of those, a
-    // long way off, and stayed there, for that point mostly lay inside the right rects too. He stands where the travel
-    // put him until then (relocate, at the top of PlayerController.tsx's frame).
-    const dest = WORLD_DESTINATION_BY_ID[st.destination];
+    // frames after, and until then nothing says where its valley is. He stands where the travel put him until then
+    // (relocate, at the top of PlayerController.tsx's frame).
+    const dest = WORLD_DESTINATION_BY_ID[st.destination], valley = visitedValley(st.destination);
     if (dest && getMountedRegion() === st.destination) {
-      const rects = visitedWalkable(st.destination);
-      // His own claimed plot is walkable too, wherever he stood when he claimed it: else what he built there could lie
-      // out of his reach on his next visit. Only beside rects: alone, it would shut him into the plot of a challenge
-      // ground he may walk all over.
-      const claim = st.claimedWorlds[st.destination];
-      const allRects = rects && claim
-        ? [...rects, { minX: claim.x - CLAIM_RADIUS, maxX: claim.x + CLAIM_RADIUS, minZ: claim.z - CLAIM_RADIUS, maxZ: claim.z + CLAIM_RADIUS }]
-        : rects;
-      if (allRects && allRects.length) {
-        // nearest point in the union: per-axis clamp to one rect's own
-        // bounds IS that rect's nearest point (0 distance when (nx,nz)
-        // already sits inside it) — so a position already on walkable
-        // ground comes back completely unchanged (its containing rect
-        // wins the reduction with d2=0), and the winner is always
-        // inside SOME rect, so the player can never be pushed outside
-        // the union. The generation script pads every rect by a small
-        // epsilon so two meant-to-be-adjacent rects overlap rather than
-        // leave a sub-precision gap — crossing that seam never clamps
-        // at all, full walking speed straight through.
-        let bestX = nx, bestZ = nz, bestD2 = Infinity;
-        for (const r of allRects) {
-          const cx = THREE.MathUtils.clamp(nx, r.minX, r.maxX);
-          const cz = THREE.MathUtils.clamp(nz, r.minZ, r.maxZ);
-          const ddx = nx - cx;
-          const ddz = nz - cz;
-          const d2 = ddx * ddx + ddz * ddz;
-          if (d2 < bestD2) { bestD2 = d2; bestX = cx; bestZ = cz; }
+      if (valley) {
+        let { x, z } = valley.keepIn(nx, nz);
+        // his own claimed plot is his to walk on too, wherever he claimed it: he could not reach what he built there else
+        const claim = st.claimedWorlds[st.destination];
+        if (claim) {
+          const onX = THREE.MathUtils.clamp(nx, claim.x - CLAIM_RADIUS, claim.x + CLAIM_RADIUS);
+          const onZ = THREE.MathUtils.clamp(nz, claim.z - CLAIM_RADIUS, claim.z + CLAIM_RADIUS);
+          if (Math.hypot(onX - nx, onZ - nz) < Math.hypot(x - nx, z - nz)) { x = onX; z = onZ; }
         }
-        nx = bestX;
-        nz = bestZ;
+        nx = x;
+        nz = z;
       } else {
         const dx = nx - dest.origin.x;
         const dz = nz - dest.origin.z;
@@ -139,6 +122,7 @@ export function collide(st: ReturnType<typeof useGameStore.getState>, riding: bo
     // G-15b · the pieces placed in this world, and what the world draws in it (a band's stronghold), as at home
     ({ nx, nz } = outOfPlaced(st, [st.buildings], st.destination, riding, feetY, nx, nz));
     ({ nx, nz } = outOfDrawn(st.destination, feetY, nx, nz));
+    if (valley) ({ nx, nz } = outOfLand(valley, feet, nx, nz));
   } else {
     // the player's buildings, and the walls the world puts up itself (the
     // merchant's camp — game/fixedSolids.ts): the same boxes, the same push
@@ -217,6 +201,27 @@ export function collide(st: ReturnType<typeof useGameStore.getState>, riding: bo
     nz = THREE.MathUtils.clamp(nz, -WORLD_HALF + 2, WORLD_HALF - 2);
   }
   return { nx, nz };
+}
+
+/** What stands in a world's landscape — its castles and engines, a fence, a rock — pushes the player's step off it: all
+ *  that is more than a step higher than where they stand, which the valley's own border follows only as closely as its
+ *  points lie. Their floor there is the landscape's top at that very spot, whatever it is: a step onto a wall was a flight
+ *  to the top of it.
+ *
+ *  Not at the challenge grounds, whose landscapes are drawn four times as large: a kerb there is as high as a house, and
+ *  Richard's third challenge is played on top of a slab 25 m up that one gets onto by walking at it (data/campaign.ts). */
+function outOfLand(valley: Valley, feet: Feet, nx: number, nz: number): { nx: number; nz: number } {
+  // the ground there, and not only their feet, which come up to it a little later: from far below it on the way in
+  const stands = Math.max(feet.y, destinationGroundY(feet.x, feet.z));
+  const { x, z } = keepOffVisitedGround(nx, nz, PLAYER_RADIUS, stands + STEP) ?? feet;
+  const lands = destinationGroundY(x, z);
+  if (lands < stands - STEP) {
+    // Over an edge, and only where there is room for them at its foot: here and there the valley's border runs along just
+    // past one, and between the two they would be caught, too far down to climb back.
+    const foot = keepOffVisitedGround(x, z, PLAYER_RADIUS, lands + STEP);
+    if (!foot || !valley.holds(foot.x, foot.z)) return { nx: feet.x, nz: feet.z };
+  }
+  return { nx: x, nz: z };
 }
 
 /** The pieces in `lists` placed in `region` (null: home) push the player's step out of them — G-15b: the home's own pass,

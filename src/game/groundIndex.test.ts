@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { mulberry32 } from '@/lib/rng';
+import { block, plate } from '@/testing/ground';
 import { indexGround } from './groundIndex';
 
 // The index gives the height a ray from the sky finds: three's own raycaster is asked the same questions.
@@ -86,5 +87,76 @@ describe('the height of the ground at a spot', () => {
   it('is nowhere where there is no ground at all', () => {
     const ground = indexGround(new THREE.Group());
     expect([ground.heightAt(0, 0), ground.bounds]).toEqual([null, null]);
+  });
+});
+
+describe('what stands in the way on the ground', () => {
+  /** how wide the body is that walks about here */
+  const R = 0.45;
+  /** a level yard with these things in it; one steps over whatever is no higher than 1 */
+  const yard = (...things: THREE.Object3D[]) => indexGround(new THREE.Group().add(plate(0, 0, 0, 20), ...things));
+  const off = (ground: ReturnType<typeof yard>, x: number, z: number, above = 1) => ground.keepOff(x, z, R, above);
+
+  it('is nothing in the open, nor where what stands there is stepped over', () => {
+    const ground = yard(block(5, 0, 1, 1, 3), block(-5, 0, 1, 1, 0.9));
+    for (const [x, z] of [[0, 0], [5, 1.46], [3.5, 3], [-5, 0], [-4, 0.9], [60, 60]]) expect(off(ground, x, z)).toEqual({ x, z });
+    expect(off(ground, 5, 1, 3)).toEqual({ x: 5, z: 1 }); // with his feet up on it already
+    expect(indexGround(new THREE.Group()).keepOff(3, 4, R, 0)).toEqual({ x: 3, z: 4 });
+  });
+
+  it('puts a body off the side of a wall it came to, its own width away, and slides it along', () => {
+    const ground = yard(block(5, 0, 0.4, 10, 4)); // 0.8 m thick, from 4.6 to 5.4
+    for (const [x, z, side] of [[4.3, 2, 4.6 - R], [4.59, -7.3, 4.6 - R], [5.7, 3, 5.4 + R], [5.41, 0, 5.4 + R]]) {
+      const at = off(ground, x, z)!;
+      expect(at.x).toBeCloseTo(side, 5);
+      expect(at.z).toBeCloseTo(z, 5); // as far along it as before
+    }
+    expect(off(ground, 5, 2)).toBeNull(); // in the middle of it there is no side
+    // round its end, and round a post thinner than any two footsteps are apart
+    const end = off(ground, 5, 10.2)!;
+    expect([end.x, end.z]).toEqual([expect.closeTo(5, 5), expect.closeTo(10 + R, 5)]);
+    const post = off(yard(block(3, 3, 0.02, 0.02, 2)), 3.2, 3.2)!;
+    expect(Math.hypot(post.x - 3.02, post.z - 3.02)).toBeCloseTo(R, 5);
+  });
+
+  it('holds it clear of both walls in a corner', () => {
+    const ground = yard(block(5, 0, 0.4, 10, 4), block(0, 5, 10, 0.4, 4));
+    const at = off(ground, 4.4, 4.5)!;
+    expect([at.x, at.z]).toEqual([expect.closeTo(4.6 - R, 4), expect.closeTo(4.6 - R, 4)]);
+  });
+
+  it('keeps it off a slope from where that gets too high, not from its foot', () => {
+    // rising two metres with each to the east, from x = 0
+    const slope = indexGround(plate(0, 0, 0, 10, 2));
+    expect(off(slope, 0, 0)).toEqual({ x: 0, z: 0 });
+    expect(off(slope, 0.4, 0)!.x).toBeCloseTo(0.5 - R, 5);
+    expect(off(slope, 0.6, 0)).toBeNull();
+  });
+
+  it('is what a slow look at every spot of a triangle finds, whichever way that hangs', () => {
+    const random = mulberry32(11), within = (lo: number, hi: number) => lo + random() * (hi - lo), ABOVE = 1, FINE = 60;
+    let clear = 0, put = 0, under = 0;
+    for (let i = 0; i < 400; i++) {
+      const [a, b, c] = [0, 1, 2].map(() => [within(-2, 2), within(-1, 3), within(-2, 2)]);
+      const ground = indexGround(mesh([...a, ...b, ...c])), x = within(-1.5, 1.5), z = within(-1.5, 1.5);
+      /** how far (px, pz) is from the part of it that is too high to step over, to a hundredth or two */
+      const away = (px: number, pz: number) => {
+        let least = Infinity;
+        for (let u = 0; u <= FINE; u++) for (let v = 0; v <= FINE - u; v++) {
+          const [cx, cy, cz] = [0, 1, 2].map((k) => (a[k] * u + b[k] * v + c[k] * (FINE - u - v)) / FINE);
+          if (cy > ABOVE) least = Math.min(least, Math.hypot(cx - px, cz - pz));
+        }
+        return least;
+      };
+      const found = away(x, z), at = off(ground, x, z, ABOVE);
+      if (at === null) { under++; expect(found).toBeLessThan(0.06); continue; }
+      expect(away(at.x, at.z)).toBeGreaterThan(R - 1e-4);
+      if (at.x === x && at.z === z) { clear++; continue; }
+      put++;
+      expect(found).toBeLessThan(R + 0.06);
+      // no further than it has to be
+      expect(Math.abs(Math.hypot(at.x - x, at.z - z) - (R - found))).toBeLessThan(0.06);
+    }
+    expect(Math.min(clear, put, under)).toBeGreaterThan(15);
   });
 });

@@ -217,12 +217,7 @@ function randomFidgetRest() {
 /** Drives the `clip`/`loop`/`onClipEnd` trio for a decorative, non-Agent
  *  figure — the same controlled-clip contract every other RiggedFigure
  *  caller already supplies by hand, generated locally on a timer instead of
- *  through a real NpcDef/Agent. For the figures this exists for (Cedric's
- *  cameos, Weezil, Gilbert, generic troops — TemplatePopulation.tsx/
- *  CedricCamp.tsx), registering a real Agent isn't an option: see
- *  TemplatePopulation.tsx's own header comment for why the raw Grok
- *  position data resolves thousands of world units from dest.origin for
- *  this same donor family, deep in unreachable background terrain.
+ *  through a real NpcDef/Agent (CedricCamp.tsx's men by their fire).
  *
  *  Reuses the exact FIDGET_CLIPS pool `idle_fidget` (ai/actions/ambient.ts)
  *  plays for every real NPC's own Agent-driven ambient behavior — same

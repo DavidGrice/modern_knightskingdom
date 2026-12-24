@@ -23,7 +23,7 @@ vi.mock('@/game/collisionShapes', async (original) => {
 
 const st = () => useGameStore.getState();
 /** a step to (x, z) on foot, the feet on the ground */
-const step = (x: number, z: number, feetY = 0) => collide(st(), false, feetY, x, z);
+const step = (x: number, z: number, feetY = 0) => collide(st(), false, { x, y: feetY, z }, x, z);
 /** (x, z) in a turned box's own frame: +x along (cos yaw, -sin yaw), +z along (sin yaw, cos yaw) */
 const local = (x: number, z: number, b: { x: number; z: number; yaw: number }) => {
   const dx = x - b.x, dz = z - b.z, c = Math.cos(b.yaw), s = Math.sin(b.yaw);
@@ -115,7 +115,7 @@ describe('the player walking at a Castle Wall with its own boxes', () => {
       });
       let x = X + x0, z = Z + z0;
       const n = Math.hypot(dx, dz);
-      for (let i = 0; i < 160; i++) ({ nx: x, nz: z } = collide(st(), false, feet, x + (dx / n) * 0.07, z + (dz / n) * 0.07));
+      for (let i = 0; i < 160; i++) ({ nx: x, nz: z } = collide(st(), false, { x, y: feet, z }, x + (dx / n) * 0.07, z + (dz / n) * 0.07));
       return { x: x - X, z: z - Z };
     };
     // each walk: where he starts, along the wall and off it, and his way — the skeptic's (wave 77.2), which went through

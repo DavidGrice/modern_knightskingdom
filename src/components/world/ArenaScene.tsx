@@ -22,7 +22,7 @@ import { ringAngles } from '@/lib/geometry';
 import { useVisitedGround } from './useGround';
 
 const SEG_COUNT = 28;
-const GAP_HALF = 0.4; // radians left open on the north side as the entrance
+const GAP_HALF = 0.4; // radians left open to either side of its south as the entrance
 
 /** a few static emissive floor patches — lava's own cheap "pool" read, no
  *  shader work, just a handful of fixed placements inside the ring */

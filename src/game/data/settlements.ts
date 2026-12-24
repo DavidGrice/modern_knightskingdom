@@ -41,41 +41,11 @@ export interface SettlementFoundingDef {
   residents: { id: string; name: string; job: VillagerJob }[];
 }
 
-/** Wave 26 · The Frozen Pass gets real hand-placed resource nodes from day
- *  one — unlike template-08 (zero `ResourceNodeState` entries, so Fenwick's
- *  residents are farmer/merchant/builder only), this site's own guild
- *  passive (Woodsmen's Lodge, "Deep Grain") and travel blurb/loot text
- *  ("the exposed rock looks promising for ore") already promise timber and
- *  ore twice over — see this wave's research notes for the full reasoning.
- *  `x`/`z` are destination-LOCAL points (resolveDestPoint's convention, same
- *  as every other hand-placed fixture in npcs.ts/guilds.ts/world.ts as of
- *  2026-08-25) captured live via a teleport survey clear of the Woodsmen's
- *  Lodge hall and the claim banner (both sit at the arrival spawn) — NOT
- *  world-absolute coordinates. gameStore's `seedNodes()` resolves and stamps
- *  `world`/`id`/`respawnAt` itself; `scatterNodesInRect` can't place these
- *  (its `WORLD_HALF` bound rejects every destination coordinate outright —
- *  see that function's own header). Tree `model` is assigned by seedNodes
- *  from the same `TREE_MODELS` rotation scatterNodesInRect uses, not stored
- *  here. 4 trees (a stand worth chopping) + 3 rocks, one flagged `iron`.
- *  14-16m from Torvald's own spot (a settlement's claimed-plot anchor sits
- *  wherever the player stood when filing the deed — realistically right by
- *  him): a live labor-progress watch during this wave's own verification
- *  found a first placement 30-50m out from the settlement anchor left a
- *  lumberjack's trip timer never advancing — reachable "by inspection" per
- *  villagerAtWork's pure-distance logic, but the AI/legacy locomotion that
- *  actually walks a resident there treats a trip this size as more ambient
- *  wander than a committed worksite trip (the same short-local-hops-only
- *  locomotion gap this wave's research flagged, not something to fix here —
- *  see villagerAtWork's comment in store/slices/villagerSlice.ts). This distance is a real,
- *  live-confirmed fix for that, not a guess — including the iron rock's
- *  own exact spot, nudged a few more metres after the same live watch
- *  found the settlement's actual miner resident settling into a fixed
- *  ambient "home" standing spot just outside every rock's WORK_RANGE (the
- *  lumberjack's equivalent spot happened to land close enough to a tree by
- *  luck; the miner's did not, so this one is placed on purpose instead of
- *  trusting the same luck twice). (CLN-22, measured from the data: the six
- *  others are 14.0 to 16.0 m from Torvald; the iron rock, after that nudge,
- *  is 10.6 m from him.)
+/** One tree or rock of a settlement's own, placed by hand: `x` and `z` in the landscape's units, from its middle
+ *  (data/places.ts).
+ *
+ *  The people who move in work what is near them: a stand 30 to 50 m off was never walked to. They live 6 to 10 m round
+ *  the plot, so what they are to work stands 10 to 16 m from it.
  *
  *  The ORDER of a site's list is behaviour: seedNodes names each node by its
  *  place in it (`<destId>_<kind><index>`) and deals the two tree models out
@@ -89,10 +59,6 @@ export interface SettlementNodeDef {
   yaw: number;
   hitsLeft: number;
 }
-
-/** What one leg of a settlement's road runs out to, from the point a traveller arrives at:
- *  the giver where he stands, or the hall of the guild housed in that destination. */
-export type SettlementRoadEnd = 'giver' | 'guildHall';
 
 export interface SettlementDef {
   /** The id of the NpcDef (data/cast/settlements.ts) who lives here and hands out `quests`. Nothing offers the deed
@@ -110,8 +76,6 @@ export interface SettlementDef {
   founding: SettlementFoundingDef;
   /** Hand-placed resource nodes. Left out — not empty — where a site has none: see SETTLEMENT_NODES. */
   nodes?: SettlementNodeDef[];
-  /** Wave 46 (B8) · the legs of this settlement's road (data/settlementRoads.ts), each from the arrival point. */
-  roadsTo: SettlementRoadEnd[];
 }
 
 // The ORDER of the three records is the order they were added in, and it is kept on purpose: the derived tables at
@@ -185,10 +149,6 @@ export const SETTLEMENTS: Record<string, SettlementDef> = {
         { id: 'settler_tolan', name: 'Tolan', job: 'builder' },
       ],
     },
-    // the one genuinely 3-distinct-point settlement: arrival, the Miners'
-    // hall, and Fenwick are all a few metres apart, not the same point — two
-    // real legs.
-    roadsTo: ['giver', 'guildHall'],
   },
   // Wave 26: the empire arc's second site, The Frozen Pass (template-07) —
   // Torvald's own two errands, same depth/shape as Fenwick's pool above
@@ -266,17 +226,14 @@ export const SETTLEMENTS: Record<string, SettlementDef> = {
     },
     // see SettlementNodeDef's own comment for how each of these was placed
     nodes: [
-      { kind: 'tree', x: 4060, z: 6880.128, scale: 1.05, yaw: 0.4, hitsLeft: 3 },
-      { kind: 'tree', x: 4123.83, z: 6938.618, scale: 0.95, yaw: 2.1, hitsLeft: 3 },
-      { kind: 'tree', x: 4156.962, z: 7018.604, scale: 1.15, yaw: 4.0, hitsLeft: 3 },
-      { kind: 'tree', x: 4140.306, z: 7101.646, scale: 1, yaw: 5.4, hitsLeft: 3 },
-      { kind: 'rock', variant: 'iron', x: 4060, z: 7153.333, scale: 1.1, yaw: 1.2, hitsLeft: 4 },
-      { kind: 'rock', x: 4050.159, z: 7246.679, scale: 0.9, yaw: 3.3, hitsLeft: 4 },
-      { kind: 'rock', x: 3977.431, z: 7252.572, scale: 1.2, yaw: 5.8, hitsLeft: 4 },
+      { kind: 'tree', x: 513.333, z: -213.205, scale: 1.05, yaw: 0.4, hitsLeft: 3 },
+      { kind: 'tree', x: 577.163, z: -154.715, scale: 0.95, yaw: 2.1, hitsLeft: 3 },
+      { kind: 'tree', x: 610.295, z: -74.729, scale: 1.15, yaw: 4.0, hitsLeft: 3 },
+      { kind: 'tree', x: 593.639, z: 8.313, scale: 1, yaw: 5.4, hitsLeft: 3 },
+      { kind: 'rock', variant: 'iron', x: 513.333, z: 60, scale: 1.1, yaw: 1.2, hitsLeft: 4 },
+      { kind: 'rock', x: 503.492, z: 153.346, scale: 0.9, yaw: 3.3, hitsLeft: 4 },
+      { kind: 'rock', x: 430.764, z: 159.239, scale: 1.2, yaw: 5.8, hitsLeft: 4 },
     ],
-    // the arrival point IS the Woodsmen's hall (data/anchors.ts's woodsmenHall),
-    // so the one real connection is out to Torvald.
-    roadsTo: ['giver'],
   },
   // Wave 44: the empire arc's third site, The Siege Camp (template-04) --
   // Garrick's own two-errand chain (same gather-then-kill shape as
@@ -344,10 +301,6 @@ export const SETTLEMENTS: Record<string, SettlementDef> = {
         { id: 'settler_dunstan', name: 'Dunstan', job: 'builder' },
       ],
     },
-    // the arrival point IS the Builders' hall (within rounding — see
-    // worlds.ts's own TEMPLATE_ARRIVAL_SPAWN comment), so the one real
-    // connection is out to Garrick.
-    roadsTo: ['giver'],
   },
 };
 

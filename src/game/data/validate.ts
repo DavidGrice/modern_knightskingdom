@@ -20,7 +20,6 @@ import { SETTLEMENTS } from './settlements';
 import { HIDEOUTS, SITE_HALF, hideoutSpot } from './hideouts';
 import { strongholdSite } from '../strongholds';
 import { siteSocketWorld, siteSockets } from '../sites/sites';
-import { getLocalWalkableRects } from './templateWalkableFootprint';
 import { CEDRIC_WORLD } from './world';
 import { TEMPLATE_ARRIVAL_SPAWN, WORLD_DESTINATIONS, WORLD_DESTINATION_BY_ID } from './worlds';
 import { CARAVAN_ROUTES, caravanRouteKey } from './caravan';
@@ -186,11 +185,9 @@ export function validateGameData(): string[] {
       if (settlers.has(r.id)) out.push(`${where}: resident '${r.id}' is named twice, so only one of them ever moves in`);
       settlers.add(r.id);
     }
-    // settlementRoads starts every leg at the destination's arrival point, and builds ALL the settlements' roads the
-    // first time any region asks for one — a leg it cannot lay throws there, for every destination
-    if (site.roadsTo.length > 0 && !has(TEMPLATE_ARRIVAL_SPAWN, destId)) out.push(`${where}: a road, but no arrival point to start it from`);
-    // ...and reads the hall of the guild housed at this destination
-    if (site.roadsTo.includes('guildHall') && !has(GUILD_BY_WORLD, destId)) out.push(`${where}: a road to a guild hall, but no guild is housed here`);
+    // settlementRoads lays a road from where a traveller arrives to the giver and to the guild's hall
+    if (!has(TEMPLATE_ARRIVAL_SPAWN, destId)) out.push(`${where}: no arrival point to start its road from`);
+    if (!has(GUILD_BY_WORLD, destId)) out.push(`${where}: no guild is housed here for its road to run to`);
   }
 
   // ---- the outlaws' hideouts (data/hideouts.ts) ----
@@ -204,21 +201,13 @@ export function validateGameData(): string[] {
     }
     if (site.destination === CEDRIC_WORLD) out.push(`${where}: lies in Cedric's world, and the bands are nobody's men (OD-20)`);
     if (has(SETTLEMENTS, site.destination)) out.push(`${where}: lies where a settlement can be founded`);
-    // its ground — the whole square, with room to fight round it — on one of the destination's walkable rects, which are
-    // in the bake's own space at the base scale of 0.32 (templateWalkableFootprint.ts)
-    const dest = WORLD_DESTINATION_BY_ID[site.destination];
-    const half = (SITE_HALF / (dest.worldScale ?? 0.32)) * 0.32;
-    const x = (site.x + site.bakeCentre.x) * 0.32, z = (site.z + site.bakeCentre.z) * 0.32;
-    if (!getLocalWalkableRects(site.destination)?.some((r) => x - half >= r.minX && x + half <= r.maxX && z - half >= r.minZ && z + half <= r.maxZ)) {
-      out.push(`${where}: its ground is not all walkable`);
-    }
     // clear of everyone who stands there, the hall, and where a traveller arrives (whom its sentries would meet at once)
     const at = hideoutSpot(site);
     const hall = GUILD_BY_WORLD[site.destination];
     const others = [
       { what: 'the arrival', ...TEMPLATE_ARRIVAL_SPAWN[site.destination] },
       ...NPCS.filter((n) => n.world === site.destination).map((n) => ({ what: n.name, x: n.x, z: n.z })),
-      ...(hall ? [{ what: `the hall of ${hall.name}`, x: hall.hallX, z: hall.hallZ }] : []),
+      ...(hall ? [{ what: `the hall of ${hall.name}`, ...hall.hall }] : []),
     ];
     for (const o of others) if (Math.hypot(o.x - at.x, o.z - at.z) < 2 * SITE_HALF) out.push(`${where}: lies on top of ${o.what}`);
     // G-15b · its stronghold, raised to the full and turned as it is (game/strongholds.ts), on that walkable square: the

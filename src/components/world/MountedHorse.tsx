@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { useGameStore } from '@/game/store/gameStore';
 import { ridingState } from '@/game/riding';
 import { figureTurn } from '@/game/facing';
+import { modelName } from '@/lib/modelName';
 import { playerState } from '../fps/PlayerController';
 import RiggedProp from './RiggedProp';
 import RiggedFigure from '../character/RiggedFigure';
@@ -51,7 +52,7 @@ export default function MountedHorse() {
   useEffect(() => {
     const t = setInterval(() => {
       const url = ridingState.active ? ridingState.horseUrl : null;
-      const id = url ? url.split('/').pop()!.replace(/\.glb$/i, '') : null;
+      const id = url ? modelName(url) : null;
       setAsset((prev) => (prev === id ? prev : id));
     }, 120);
     return () => clearInterval(t);

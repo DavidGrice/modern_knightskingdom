@@ -249,10 +249,9 @@ export function walk(st: ReturnType<typeof useGameStore.getState>, kb: Record<st
   let nz = p.z + _dirV.z * speed * dt;
 
   // collisions (game/playerPhysics/collide.ts): placed pieces, the village's huts and the signpost, trees and
-  // rocks, the pond and water, the world's edge — or an interior's walls
+  // rocks, the pond and water, a landscape's walls, the world's edge — or an interior's walls
   const eyeOff = riding ? EYE_HEIGHT + 0.85 : EYE_HEIGHT;
-  const feetY = p.y - eyeOff;
-  ({ nx, nz } = collide(st, riding, feetY, nx, nz));
+  ({ nx, nz } = collide(st, riding, { x: p.x, y: p.y - eyeOff, z: p.z }, nx, nz));
   p.x = nx;
   p.z = nz;
 

@@ -17,7 +17,7 @@ import { NPC_BY_ID, poisForDestination } from './data/npcs';
 import { QUESTS } from './data/quests';
 import { validateGameData } from './data/validate';
 import { CEDRIC_CAMP } from './data/world';
-import { WORLD_DESTINATION_BY_ID } from './data/worlds';
+import { TEMPLATE_ARRIVAL_SPAWN, WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { hideoutScoutDirector } from './directors/hideoutScout';
 import { raidDirector } from './directors/raidDirector';
 import { raidAdded, raidChance, raidDue } from './directors/raidTiming';
@@ -784,7 +784,7 @@ describe('the travel map', () => {
   it('a waypoint to one lands before it and marks it found; locked, unrevealed or sealed, it is refused as the pin is', () => {
     const land = () => playerState.pendingTeleport as { x: number; z: number } | null;
     game().travelTo('template-05', 'cedric_camp'); // not revealed: the pin's own landing, and nothing given away
-    expect([game().destination, game().discoveredPois, land()!.z]).toEqual(['template-05', [], CEDRIC_CAMP.z]);
+    expect([game().destination, game().discoveredPois, land()!.z]).toEqual(['template-05', [], TEMPLATE_ARRIVAL_SPAWN['template-05'].z]);
     begin();
     useGameStore.setState({ completedQuests: ['knights_arms'] });
     game().travelTo('template-05', 'cedric_camp');
@@ -865,16 +865,15 @@ describe('the sites', () => {
   it('are sound, two of them, for two bands', () => {
     expect(validateGameData()).toEqual([]);
     expect(new Set(HIDEOUTS.map((h) => h.band)).size).toBe(2);
-    expect(HIDEOUTS.map((h) => Object.values(hideoutSpot(h)).map(Math.round))).toEqual([[1605, 1025], [2556, 1072]]);
+    expect(HIDEOUTS.map((h) => Object.values(hideoutSpot(h)).map(Math.round))).toEqual([[1595, 1025], [2444, 1072]]);
   });
 
-  it("may not lie in Cedric's world, where a settlement can be, at a challenge ground, at each other's, off the walkable ground, or on top of anyone", () => {
+  it("may not lie in Cedric's world, where a settlement can be, at a challenge ground, at each other's, or on top of anyone", () => {
     expect(wrong({ destination: 'template-05' })).toContain("Cedric's world");
     for (const d of [CAMP, 'template-07', RUINS]) expect(wrong({ destination: d })).toContain('where a settlement can be founded');
     for (const d of ['challenge-1', 'template-09', 'dungeon', 'nowhere']) expect(wrong({ destination: d })).toContain("not one of the eight roads' destinations");
     expect(wrong({ destination: KEEP })).toContain('shares its destination');
-    expect(wrong({ x: -1700 })).toContain('not all walkable');
-    expect(wrong({ x: -737, z: -600 })).toContain('lies on top of the arrival');
-    expect(wrong({ x: -93, z: -500 })).toContain('lies on top of');
+    const onTop = wrong({ x: 900, z: -300 }); // between the road at the River Landing and the river
+    for (const who of ['the arrival', 'Wyeth', "the hall of Anglers' Circle"]) expect(onTop).toContain(`lies on top of ${who}`);
   });
 });

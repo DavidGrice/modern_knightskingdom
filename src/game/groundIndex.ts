@@ -1,4 +1,4 @@
-// How high a piece of ground is at a spot, without asking every one of its triangles.
+// How high a piece of ground is at a spot, and what stands in the way on it, without asking every one of its triangles.
 //
 // A ray through a world's bake asks all of its parts, and every triangle of each part the ray comes near: some 15,000 at
 // the Tourney Grounds, for every person, animal and tent peg, on every frame. Here the triangles are sorted once, by the
@@ -10,6 +10,10 @@ import * as THREE from 'three';
 export interface GroundIndex {
   /** the highest surface over (x, z), or null where there is none */
   heightAt(x: number, z: number): number | null;
+  /** Where a body that goes to (x, z), `r` wide to every side, stops for the walls, posts and rocks there: for all of the
+   *  ground that is higher than `above`. That is (x, z) itself when it is clear of them, and else straight off the nearest
+   *  one's side, so that whoever walks into a wall slantwise slides along it. Null when (x, z) lies under one. */
+  keepOff(x: number, z: number, r: number, above: number): { x: number; z: number } | null;
   /** how far the ground reaches, or null when there is none at all */
   readonly bounds: { minX: number; maxX: number; minZ: number; maxZ: number } | null;
 }
@@ -25,8 +29,12 @@ const EDGE = 1e-6;
 const SQUARES_PER_TRIANGLE = 2;
 const MIN_SQUARES = 64;
 const MAX_SQUARES = 1 << 16;
+/** a body is put off one wall and then off the next: this often, for where it is held between two there is no end to it */
+const PUTS = 4;
+/** and this much further than it has to be, so that it is clear of that one and not all but */
+const HAIR = 1e-6;
 
-const NOTHING: GroundIndex = { heightAt: () => null, bounds: null };
+const NOTHING: GroundIndex = { heightAt: () => null, keepOff: (x, z) => ({ x, z }), bounds: null };
 
 /** Index the ground under `root` as it stands now. Every mesh in it counts, whether shown or not; an instanced one, whose
  *  triangles are drawn somewhere else, does not. */
@@ -113,7 +121,60 @@ export function indexGround(root: THREE.Object3D): GroundIndex {
       }
       return best === -Infinity ? null : best;
     },
+    keepOff(x, z, r, above) {
+      const col = (at: number) => THREE.MathUtils.clamp(Math.floor((at - bounds.minX) / size), 0, cols - 1);
+      const row = (at: number) => THREE.MathUtils.clamp(Math.floor((at - bounds.minZ) / size), 0, rows - 1);
+      for (let put = 0; ; put++) {
+        const near: Near = { away: r, x: 0, z: 0 };
+        const i1 = col(x + r), j0 = row(z - r), j1 = row(z + r);
+        for (let i = col(x - r); i <= i1; i++) for (let j = j0; j <= j1; j++) {
+          for (let k = from[i * rows + j], end = from[i * rows + j + 1]; k < end; k++) {
+            if (tops[over[k]] <= above) break; // nor does any after it reach higher
+            nearestOf(partAbove(kept, over[k] * KEPT, above), x, z, near);
+          }
+        }
+        if (near.away === 0) return null;
+        if (near.away === r || put === PUTS) return { x, z };
+        const by = (r + HAIR) / near.away;
+        x = near.x + (x - near.x) * by;
+        z = near.z + (z - near.z) * by;
+      }
+    },
   };
+}
+
+/** the part of the kept triangle at `o` that is higher than `above`, seen from above: its corners in turn, x and z */
+function partAbove(kept: Float64Array, o: number, above: number): number[] {
+  const x = kept[o], y = kept[o + 1], z = kept[o + 2], ax = kept[o + 3], az = kept[o + 4], bx = kept[o + 5], bz = kept[o + 6];
+  // the first two corners are where the weight of each is 1 and the other's is 0
+  const area = 1 / (ax * bz - az * bx);
+  const corners = [[bz * area, -bx * area], [-az * area, ax * area], [0, 0]].map(([dx, dz]) => (
+    { x: x + dx, z: z + dz, over: y + dx * kept[o + 7] + dz * kept[o + 8] - above }));
+  const part: number[] = [];
+  corners.forEach((p, i) => {
+    const q = corners[(i + 1) % 3];
+    if (p.over > 0) part.push(p.x, p.z);
+    if (p.over > 0 === q.over > 0) return;
+    const t = p.over / (p.over - q.over);
+    part.push(p.x + (q.x - p.x) * t, p.z + (q.z - p.z) * t);
+  });
+  return part;
+}
+
+interface Near { away: number; x: number; z: number }
+
+/** the point of `part` nearest to (x, z), in `near`, where it is nearer than what is in there; 0 away within it */
+function nearestOf(part: readonly number[], x: number, z: number, near: Near): void {
+  let left = false, right = false;
+  for (let i = 0; i < part.length; i += 2) {
+    const px = part[i], pz = part[i + 1], next = (i + 2) % part.length, ex = part[next] - px, ez = part[next + 1] - pz;
+    const side = ex * (z - pz) - ez * (x - px);
+    if (side < 0) left = true; else if (side > 0) right = true;
+    const long = ex * ex + ez * ez, t = long > 0 ? THREE.MathUtils.clamp(((x - px) * ex + (z - pz) * ez) / long, 0, 1) : 0;
+    const qx = px + ex * t, qz = pz + ez * t, away = Math.hypot(x - qx, z - qz);
+    if (away < near.away) { near.away = away; near.x = qx; near.z = qz; }
+  }
+  if (part.length > 0 && !(left && right)) near.away = 0;
 }
 
 function cornersOf(geometry: THREE.BufferGeometry): number {

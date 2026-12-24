@@ -712,14 +712,14 @@ describe('the jail, the player\'s own', () => {
     const { x, z } = BUILD.site!;
     for (const key of ['build', 'jailed']) {
       at6(key, { buildings: [jailAt(SITE.x, SITE.z)] });
-      for (const [dx, dz] of [[0, 4], [5, 0], [-5, -3], [0, -(SITE.r + 4)]]) {
+      for (const [dx, dz] of [[0, 4], [-5, 0], [5, -3], [0, -(SITE.r + 4)]]) {
         expect(holder(x + dx, z + dz, x, z).offered()).toEqual(['campaign_paint', "Richard's Jail", false]);
       }
     }
     // and as Cedric is marched to it, and till the challenge is done, from as far off as they come from, on every side
     for (const [beat, offered] of [[waitBeat('build'), 'travel_return'], [waitBeat('jailed'), 'campaign_paint'], [BEATS.length - 1, 'campaign_paint']] as const) {
       at6('jailed', { campaign: { [VI]: beat }, buildings: [jailAt(SITE.x, SITE.z)] });
-      for (const [dx, dz] of [[15, 0], [-10.5, 10.5], [0, 15], [10.5, -10.5]]) expect(holder(x + dx, z + dz, x, z).offered()![0], `${beat}: ${dx}, ${dz}`).toBe(offered);
+      for (const [dx, dz] of [[-15, 0], [10.5, 10.5], [0, 15], [-10.5, -10.5]]) expect(holder(x + dx, z + dz, x, z).offered()![0], `${beat}: ${dx}, ${dz}`).toBe(offered);
     }
     at6('jailed', { buildings: [jailAt(SITE.x, SITE.z)] });
     expect(holder(x, z - 23, x, z).offered()![0]).toBe('travel_return'); // and no farther: the way home is a walk off

@@ -1,19 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import {
-  destinationGroundY, getBakeOffset, getMountedRegion, groundVersion, groundYIn, homeGroundY, layHomeGround, mountGround,
-  sampleTemplateGroundY, unmountGround, visitedGroundAt, visitedGroundBounds, visitedWalkable, watchGround,
+  destinationGroundY, getMountedRegion, groundVersion, groundYIn, homeGroundY, layHomeGround, mountGround,
+  sampleTemplateGroundY, unmountGround, visitedGroundAt, visitedGroundBounds, visitedValley, watchGround,
 } from './ground';
 import { BATTLE_DOME, STORM_WORLD } from './data/world';
-import { WORLD_DESTINATION_BY_ID } from './data/worlds';
-import { getLocalWalkableRects } from './data/templateWalkableFootprint';
-
-/** a level square of ground at height y, `half` metres to each side of (x, z) */
-function plate(x: number, y: number, z: number, half: number): THREE.Group {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(half * 2, half * 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial());
-  m.position.set(x, y, z);
-  return new THREE.Group().add(m);
-}
+import { TEMPLATE_ARRIVAL_SPAWN } from './data/worlds';
+import { plate } from '@/testing/ground';
 
 afterEach(() => {
   layHomeGround(null);
@@ -62,42 +55,50 @@ describe('the place being visited', () => {
     expect([groundYIn(null, 0, 0), groundYIn(undefined, 0, 0), groundYIn('arena', 0, 0)]).toEqual([4, 4, 12]);
   });
 
+  it('has no gap where two pieces of it meet with a hair\'s breadth between them', () => {
+    const east = plate(10.05, 6, 0, 10), west = plate(-10.05, 6, 0, 10), far = plate(100, 40, 0, 10);
+    mountGround('arena', new THREE.Group().add(east, west, far));
+    expect([visitedGroundAt(0, 3), sampleTemplateGroundY(100, 0), sampleTemplateGroundY(0, 3)]).toEqual([null, 40, 6]);
+  });
+
   it("the Battle Dome's floor is level at the height of its middle, on a slope that falls away under it", () => {
-    const slope = new THREE.Group().add(new THREE.Mesh(new THREE.PlaneGeometry(200, 200).rotateX(-Math.PI / 2).rotateZ(0.2), new THREE.MeshBasicMaterial()));
-    slope.position.set(BATTLE_DOME.x, 10, BATTLE_DOME.z);
-    mountGround(STORM_WORLD, slope);
+    mountGround(STORM_WORLD, plate(BATTLE_DOME.x, 10, BATTLE_DOME.z, 100, 0.2));
     const low = BATTLE_DOME.x - BATTLE_DOME.radius + 1;
     expect(destinationGroundY(BATTLE_DOME.x, BATTLE_DOME.z)).toBeCloseTo(10.03, 6);
     expect(destinationGroundY(low, BATTLE_DOME.z)).toBeCloseTo(10.03, 6);
     expect(sampleTemplateGroundY(low, BATTLE_DOME.z)).toBeLessThan(9);
     const past = BATTLE_DOME.x - BATTLE_DOME.radius - 2;
     expect(destinationGroundY(past, BATTLE_DOME.z)).toBe(sampleTemplateGroundY(past, BATTLE_DOME.z));
+    // nor is there any at the same spot of the world beside hers, which reaches as far
+    mountGround('template-05', plate(BATTLE_DOME.x, 10, BATTLE_DOME.z, 100, 0.2));
+    expect(destinationGroundY(low, BATTLE_DOME.z)).toBe(sampleTemplateGroundY(low, BATTLE_DOME.z));
   });
 });
 
-describe('where the player can walk', () => {
-  const RUINS = 'template-08';
+describe('where one can walk', () => {
+  const RUINS = 'template-08', arrival = TEMPLATE_ARRIVAL_SPAWN[RUINS];
 
-  it("is told of the place whose ground is laid alone, moved as far as its bake was", () => {
-    const dest = WORLD_DESTINATION_BY_ID[RUINS], local = getLocalWalkableRects(RUINS)!, k = dest.worldScale! / 0.32;
-    expect(visitedWalkable(RUINS)).toBeNull();
-    mountGround(RUINS, null, new THREE.Vector3(-100, 5, 20));
-    expect(getBakeOffset().toArray()).toEqual([-100, 5, 20]);
-    const rects = visitedWalkable(RUINS)!;
-    expect(rects).toHaveLength(local.length);
-    expect(rects[0].minX).toBeCloseTo(dest.origin.x + local[0].minX * k - 100, 6);
-    expect(rects[0].maxZ).toBeCloseTo(dest.origin.z + local[0].maxZ * k + 20, 6);
-    expect(visitedWalkable(RUINS)).toBe(rects); // asked on every step a player or a raider takes: worked out once
-    expect([visitedWalkable('template-02'), visitedWalkable(null)]).toEqual([null, null]);
+  it('is the valley round the spot where a traveller arrives, once the ground there is laid', () => {
+    expect(visitedValley(RUINS)).toBeNull();
+    mountGround(RUINS, plate(arrival.x, 5, arrival.z, 30));
+    const valley = visitedValley(RUINS)!;
+    expect(valley.lowest).toBe(5);
+    expect([valley.holds(arrival.x + 20, arrival.z), valley.holds(arrival.x + 40, arrival.z)]).toEqual([true, false]);
+    expect(visitedValley(RUINS)).toBe(valley); // asked on every step a player or a raider takes: worked out once
+    expect([visitedValley('template-02'), visitedValley(null)]).toEqual([null, null]);
     unmountGround();
-    expect([visitedWalkable(RUINS), getBakeOffset().toArray()]).toEqual([null, [0, 0, 0]]);
+    expect(visitedValley(RUINS)).toBeNull();
   });
 
-  it('is told of no place that has none drawn up: a circle bounds those', () => {
+  it('is told of no place that names no such spot, for a circle bounds those, nor where there is no ground at it', () => {
     for (const id of ['challenge-3', 'dungeon', 'arena']) {
-      mountGround(id, null);
-      expect(visitedWalkable(id)).toBeNull();
+      mountGround(id, plate(0, 5, 0, 30));
+      expect(visitedValley(id)).toBeNull();
     }
+    mountGround(RUINS, plate(arrival.x + 100, 5, arrival.z, 30));
+    expect(visitedValley(RUINS)).toBeNull();
+    mountGround(RUINS, null);
+    expect(visitedValley(RUINS)).toBeNull();
   });
 });
 

@@ -1,8 +1,8 @@
 'use client';
 // Canvas minimap (top-right): player arrow, resources, buildings, pond, NPC
 // and the build region. A key (M, unless rebound) toggles between compact and large.
-// Phase 23: instance-aware — every destination is its OWN map, centered on
-// its own origin at its own scale, with its own landmarks. The homestead
+// Phase 23: instance-aware — every destination is its OWN map, about its own
+// middle at its own scale (minimapLand.ts), with its own landmarks. The homestead
 // frame (pond/build region/nodes/merchant) never bleeds onto another realm.
 import { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '@/game/store/gameStore';
@@ -16,7 +16,7 @@ import { castIn, isNpcPresent } from '@/game/data/npcs';
 import { MERCHANT_SPOT, merchantPresent } from '@/game/data/trade';
 import { worldEnv } from '@/game/env';
 import { playerState } from '../fps/PlayerController';
-import { visitedWalkable } from '@/game/ground';
+import { visitedValley } from '@/game/ground';
 import { useEnemyStore } from '@/game/combat';
 import { villagerMobs } from '@/game/villagerMobs';
 import { raidPlan } from '@/game/directors/state';
@@ -58,13 +58,9 @@ export default function Minimap() {
       if (!canvas || !ctx) return;
       const S = canvas.width;
       const st = useGameStore.getState();
-      // every destination is its own map: center on its own origin at its
-      // own scale — never the homestead frame with a dot smeared off-edge
       const dest = st.destination ? WORLD_DESTINATION_BY_ID[st.destination] : null;
-      const cx = dest ? dest.origin.x : 0;
-      const cz = dest ? dest.origin.z : 0;
-      // the land under everything else, and how far the map must reach to hold all of it
-      const { half, picture } = mapLand(dest);
+      // the land under everything else, and the square of the world the map must show to hold all of it
+      const { x: cx, z: cz, half, picture } = mapLand(dest);
       const k = S / (half * 2); // world meters -> px
       const px = (x: number) => (x - cx + half) * k;
       const pz = (z: number) => (z - cz + half) * k;
@@ -111,16 +107,12 @@ export default function Minimap() {
           ctx.fill();
         }
       } else {
-        // where the player can walk: its rects, or the circle that bounds him where it has none (and until its ground is
-        // laid, for the rects are not in their places before)
-        const rects = visitedWalkable(dest.id);
-        ctx.strokeStyle = 'rgba(232, 193, 65, 0.35)';
-        ctx.lineWidth = 1;
-        if (rects) {
-          for (const r of rects) ctx.strokeRect(px(r.minX), pz(r.minZ), (r.maxX - r.minX) * k, (r.maxZ - r.minZ) * k);
-        } else {
+        // where the player can walk: the land is his valley, or else this circle bounds him
+        if (!visitedValley(dest.id)) {
+          ctx.strokeStyle = 'rgba(232, 193, 65, 0.35)';
+          ctx.lineWidth = 1;
           ctx.beginPath();
-          ctx.arc(px(cx), pz(cz), dest.radius * k, 0, Math.PI * 2);
+          ctx.arc(px(dest.origin.x), pz(dest.origin.z), dest.radius * k, 0, Math.PI * 2);
           ctx.stroke();
         }
         // …plus its own landmarks
@@ -144,7 +136,7 @@ export default function Minimap() {
           ctx.strokeStyle = '#e8c141';
           ctx.lineWidth = 1.5;
           ctx.beginPath();
-          ctx.arc(px(guild.hallX), pz(guild.hallZ), 4.5, 0, Math.PI * 2);
+          ctx.arc(px(guild.hall.x), pz(guild.hall.z), 4.5, 0, Math.PI * 2);
           ctx.stroke();
         }
       }

@@ -229,7 +229,7 @@ describe('Richard\'s gift', () => {
       const [w, d] = all(plane.props.children).find((e) => e.type === 'planeGeometry')!.props.args as number[];
       return { minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 };
     };
-    const claim = { x: O.x - 30, z: O.z + 230, groundY: 0 }; // the far end of the ground: 318 m from the ring
+    const claim = { x: O.x + 30, z: O.z + 230, groundY: 0 }; // the far end of the ground: 318 m from the ring
     asked({ claimedWorlds: { [VI]: claim }, buildMode: true, buildSelection: PLAYER_JAIL });
     const box = taken();
     for (const p of [SITE, claim]) expect([p.x > box.minX + 50, p.x < box.maxX - 50, p.z > box.minZ + 50, p.z < box.maxZ - 50]).toEqual([true, true, true, true]);
@@ -239,7 +239,7 @@ describe('Richard\'s gift', () => {
     // and the camera, which opens over the player and pans: at the ring for one who stands there
     const at = { x: SITE.x + 3, z: SITE.z - 2 };
     expect(within(buildArea(claim, SITE), 26, at.x, at.z)).toEqual(at);
-    expect(within(buildArea(claim, null), 26, at.x, at.z)).toEqual({ x: claim.x + 26, z: claim.z - 26 });
+    expect(within(buildArea(claim, null), 26, at.x, at.z)).toEqual({ x: claim.x - 26, z: claim.z - 26 });
   });
 
   it('on the bar: "free there", to be taken with nothing; its price again once he has it', () => {

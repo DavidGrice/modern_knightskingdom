@@ -332,8 +332,8 @@ describe("golden: the travel map's points of interest", () => {
         "template-08": "fenwick",
       }
     `);
-    // changed: a pin's yaw is the way he who is there looks (game/facing.ts), north, where it was the traveller's (where
-    // he lands, below, is as it was)
+    // changed: a pin's yaw is the way he who is there looks (game/facing.ts), north, where it was the traveller's; and
+    // Richard stands where his field has room for him (data/places.ts)
     expect(poisForDestination('template-02', ALL_QUESTS)).toMatchInlineSnapshot(`
       [
         {
@@ -343,14 +343,15 @@ describe("golden: the travel map's points of interest", () => {
           "portrait": "/assets/minifigs/minifigrichardstrong00.png",
           "title": "Master-at-Arms",
           "world": "template-02",
-          "x": 1300,
+          "x": 1326.85,
           "yaw": 0,
-          "z": 966.499975,
+          "z": 1055.875,
         },
       ]
     `);
   });
 
+  // changed: the eight worlds' arrivals and residents, onto the landscape they belong to (data/places.ts)
   it('where a journey lands, with and without a waypoint, and what it marks as found', () => {
     const land = (id: string, poi?: string) => {
       game().newGame(HERO);
@@ -367,14 +368,14 @@ describe("golden: the travel map's points of interest", () => {
       land('template-02', 'richard'), land('template-03', 'john'), land('template-02', 'nobody'), land('template-01', 'king'),
     ]).toMatchInlineSnapshot(`
       [
-        "template-01 - template-01 1001.326 974.451 3.142 You travel to The King's Approach.",
-        "template-02 - template-02 1300 967.875 3.142 You travel to The Tourney Grounds.",
-        "template-03 - template-03 1544.66 937.4 3.142 You travel to The River Landing.",
-        "template-04 - template-04 2099.781 1820.711 3.142 You travel to The Siege Camp.",
-        "template-05 - template-05 2482 1434.5 3.142 You travel to The Rival Castle.",
-        "template-06 - template-06 2500.963 974.9 3.142 You travel to The Sister Keep.",
-        "template-07 - template-07 3075 1529 3.142 You travel to The Frozen Pass.",
-        "template-08 - template-08 3100 981.501 3.142 You travel to The Old Ruins.",
+        "template-01 - template-01 1107.625 995.5 3.142 You travel to The King's Approach.",
+        "template-02 - template-02 1326.85 1024.75 3.142 You travel to The Tourney Grounds.",
+        "template-03 - template-03 1689.25 955.75 1.795 You travel to The River Landing.",
+        "template-04 - template-04 1915 1267 0 You travel to The Siege Camp.",
+        "template-05 - template-05 2288.5 1022.5 3.142 You travel to The Rival Castle.",
+        "template-06 - template-06 2511.25 1024.75 -2.502 You travel to The Sister Keep.",
+        "template-07 - template-07 2830 977.5 3.142 You travel to The Frozen Pass.",
+        "template-08 - template-08 3172 1003 3.142 You travel to The Old Ruins.",
         "template-09 - template-09 3400 824 3.142 You travel to The Far Meadow.",
         "challenge-1 - challenge-1 -4200 -4287.5 3.142 You travel to Challenge Ground I.",
         "challenge-2 -   Challenge Ground II is not open to you yet. Opens once you finish Richard's Challenge I at Challenge Ground I.",
@@ -382,10 +383,10 @@ describe("golden: the travel map's points of interest", () => {
         "challenge-4 -   Challenge Ground IV is not open to you yet. Opens once you finish Richard's Challenge III at Challenge Ground III.",
         "challenge-5 -   Challenge Ground V is not open to you yet. Opens once you finish Richard's Challenge IV at Challenge Ground IV.",
         "challenge-6 -   Challenge Ground VI is not open to you yet. Opens once you finish Richard's Challenge V at Challenge Ground V.",
-        "template-02 richard template-02 1300 964.1 3.142 richard You travel to Richard the Strong at The Tourney Grounds.",
-        "template-03 john template-03 1544.66 937.4 3.142 You travel to The River Landing.",
-        "template-02 nobody template-02 1300 967.875 3.142 You travel to The Tourney Grounds.",
-        "template-01 king template-01 1000 978.6 3.142 king You travel to King Leo at The King's Approach.",
+        "template-02 richard template-02 1326.85 1053.475 3.142 richard You travel to Richard the Strong at The Tourney Grounds.",
+        "template-03 john template-03 1689.25 955.75 1.795 You travel to The River Landing.",
+        "template-02 nobody template-02 1326.85 1024.75 3.142 You travel to The Tourney Grounds.",
+        "template-01 king template-01 1105.525 1026.85 3.142 king You travel to King Leo at The King's Approach.",
       ]
     `);
   });

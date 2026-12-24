@@ -128,7 +128,7 @@ export const TERRAIN_REGIONS = TERRAIN_REGIONS_DATA as unknown as TerrainRegion[
  *  underneath the meadow and invisible, and the hill's visible foot is the
  *  line where it climbs out. 0.9 rather than a few centimetres because the
  *  bake is flat only to within ~0.6m across its 2km field (see
- *  normalizeTemplateBake's own measurements) — a shallower sink would let the
+ *  templateBake.ts's meadowBake) — a shallower sink would let the
  *  buried margin poke through wherever the meadow happens to sit low. A
  *  shared constant across every region: this is a bake-flatness ceiling, not
  *  a per-hill authoring choice. */

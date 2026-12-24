@@ -1,6 +1,6 @@
 'use client';
 // Instanced rendering for repeated props (forest trees, rocks, herb patches, fences, a crypt's walls):
-// PropModel.tsx's per-node useGLTF+clone(true)+traverse path is fine for a
+// PropModel.tsx's per-node useModel+clone(true)+traverse path is fine for a
 // one-off prop, but a few dozen trees each paying that cost (plus a separate
 // draw call per sub-mesh) adds up. Here the same normalize-upright-and-ground
 // step runs once per (url, targetHeight) pair, each sub-mesh's local
@@ -15,9 +15,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { normalizeUpright } from '@/lib/obj/normalize';
 import { useFrame } from '@react-three/fiber';
-import { useGLTF } from '@react-three/drei';
 import { worldEnv } from '@/game/env';
-import { useKtx2ExtendLoader } from '@/game/gltfKtx2';
+import { useModel } from '@/game/models';
 
 /** O6's self-illumination baseline — see its own comment below for why it
  *  exists at all. */
@@ -50,8 +49,7 @@ export function useDisposeSubMeshes(subMeshes: SubMesh[]): void {
 }
 
 function useInstancedSubMeshes(url: string, targetHeight: number, selfLit: boolean): SubMesh[] {
-  const extendKtx2 = useKtx2ExtendLoader();
-  const { scene } = useGLTF(url, true, true, extendKtx2);
+  const scene = useModel(url);
   const subMeshes = useMemo(() => {
     const inner = scene.clone(true);
     const holder = normalizeUpright(inner, targetHeight); // stand upright (see PropModel.tsx), scaled, grounded
@@ -64,7 +62,7 @@ function useInstancedSubMeshes(url: string, targetHeight: number, selfLit: boole
       const geometry = mesh.geometry.clone();
       geometry.applyMatrix4(mesh.matrixWorld);
       if (!geometry.getAttribute('normal')) geometry.computeVertexNormals();
-      // Clone rather than mutate the shared GLTF-cached material: useGLTF's
+      // Clone rather than mutate the shared GLTF-cached material: useModel's
       // cache is keyed by url, so the original object can be reused anywhere
       // else this same GLB is loaded (e.g. a decorative PropModel elsewhere).
       // `.clone()` on a mesh does not deep-clone its material, so writing

@@ -84,7 +84,7 @@ const ring = (north: 'gatehouse' | 'wall_crenel' = 'gatehouse') => {
 const gateOpen = () => game().keep!.gateOpen?.n ?? 'absent';
 const shut = () => game().toggleSiteGate('keep', 'n');
 /** the player's step to (x, z) on foot, his feet at feetY */
-const step = (x: number, z: number, feetY = 0) => collide(game(), false, feetY, x, z);
+const step = (x: number, z: number, feetY = 0) => collide(game(), false, { x, y: feetY, z }, x, z);
 const grid = () => rebuildNav(game().buildings);
 
 type Mob = EnemyData['mob'];

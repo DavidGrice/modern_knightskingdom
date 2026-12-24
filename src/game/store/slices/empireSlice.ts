@@ -11,13 +11,19 @@ import { SETTLEMENT_RAID_YIELD_PENALTY_MS } from '../../settlementRaid';
 import { hideoutPressure } from '../../hideouts';
 import { ITEMS } from '../../data/items';
 import { audio } from '@/lib/audio';
-import { WORLD_DESTINATION_BY_ID } from '../../data/worlds';
+import { placesIn, WORLD_DESTINATION_BY_ID } from '../../data/worlds';
+import { CLAIM_RADIUS } from '../../data/buildables';
+import { broughtIn, standingIn } from '../../claims';
+import { visitedGroundAt, visitedValley } from '../../ground';
 import { TAX_COOLDOWN_MS } from '../constants';
 import { sharedActions } from './shared';
 import type { SliceCreator } from './types';
 
 export interface EmpireSlice {
   claimWorld: (destId: string, x: number, z: number, groundY: number) => void;
+  /** on arriving at `destId`, once its ground is laid: his plot there, with everything on it, moves into the valley if it
+   *  lies out of it (game/claims.ts), and otherwise stays as it is */
+  bringPlotIn: (destId: string) => void;
   /** Empire arc, Wave 4: closes the settlement deed at a destination —
    *  claims the plot (a no-op if already claimed via the ordinary
    *  claimWorld/ClaimBanner path), records the settlement, and grants its
@@ -84,6 +90,27 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
       if (st.claimedWorlds[destId]) return;
       set({ claimedWorlds: { ...st.claimedWorlds, [destId]: { x, z, groundY } }, dirty: true });
       st.notify('Land claimed! The aerial build menu ({build}) now works here too.', true);
+    },
+
+    bringPlotIn: (destId) => {
+      const st = get(), claim = st.claimedWorlds[destId], valley = visitedValley(destId), goal = placesIn(destId).plot;
+      if (!claim || !valley || !goal) return;
+      const onIt = new Set(st.buildings.filter((b) => b.world === destId && !b.siegeOf
+        && Math.abs(b.x - claim.x) <= CLAIM_RADIUS && Math.abs(b.z - claim.z) <= CLAIM_RADIUS));
+      const to = broughtIn({
+        claim, settled: destId in st.settlements, pieces: [...onIt], holds: valley.holds, heightAt: visitedGroundAt, goal,
+        standing: standingIn(destId, st.nodes),
+      });
+      if (!to) return;
+      const groundY = visitedGroundAt(to.x, to.z) ?? claim.groundY;
+      const dx = to.x - claim.x, dz = to.z - claim.z, up = groundY - claim.groundY;
+      set({
+        claimedWorlds: { ...st.claimedWorlds, [destId]: { ...claim, ...to, groundY } },
+        buildings: st.buildings.map((b) => (onIt.has(b)
+          ? { ...b, x: b.x + dx, z: b.z + dz, ...(b.y !== undefined && { y: b.y + up }) } : b)),
+        dirty: true,
+      });
+      st.notify(`Your plot at ${WORLD_DESTINATION_BY_ID[destId].name} has moved to level ground in the valley, with everything you built on it.`, true);
     },
 
     // Empire arc, Wave 4 — see this action's own interface doc comment.

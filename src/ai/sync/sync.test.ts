@@ -125,6 +125,28 @@ describe('the roster sync', () => {
     expect(agentManager.get('v1')).not.toBe(first);
   });
 
+  it('a plot brought in from out of reach takes its people along: they begin anew at their homes on it', () => {
+    const roster: Villager[] = [WAT, { id: 'v3', name: 'Fen', job: 'farmer', world: 'template-08' }];
+    syncRoster(roster);
+    villagerMobs.v3 = { x: 3090, z: 1030 };
+    const [wat, fen] = [agentManager.get('v1'), agentManager.get('v3')!];
+    fen.steering = 'teleport';
+    mirrorVillagerPositions();
+
+    const { x, z } = CLAIMS['template-08'], near = { 'template-08': { x: x - 140, z: z + 28, groundY: 5 } };
+    const home = villagerHomeSpot('v3', 'template-08', near);
+    syncVillagerAgents(roster, near);
+    expect([agentManager.get('v1') === wat, agentManager.get('v3') === fen]).toEqual([true, false]);
+    // (and the figure's record is not written over with where the old Agent was, as if it came back from off-screen)
+    mirrorVillagerPositions();
+    expect([at('v3'), villagerMobs.v3]).toEqual([[home.x, home.z], home]);
+
+    // another world claimed, or the same claim written anew, moves nobody
+    const settled = agentManager.get('v3');
+    syncVillagerAgents(roster, { 'template-08': { ...near['template-08'] }, 'template-07': { x: 1, z: 2, groundY: 3 } });
+    expect(agentManager.get('v3')).toBe(settled);
+  });
+
   it('a fresh Agent never inherits the off-screen state of the one before it', () => {
     // Off-screen, then replaced three ways: across the defender line, off the roster and back, and by a new
     // session. Each time the figure registers only after the new Agent exists, and must lead it — not be
@@ -201,7 +223,7 @@ describe('the court sync', () => {
     expect(ids()).toEqual(['king:court', 'queen:court', 'richard:court', 'john:court']);
     expect(agentManager.get('king')).not.toBe(atCastle);
     const o = WORLD_DESTINATION_BY_ID['challenge-1'].origin;
-    expect(at('king')).toEqual([o.x + 18.6, o.z - 22]);
+    expect(at('king')).toEqual([o.x - 18.6, o.z - 22]);
     // done: the ground is empty again, and the castle has its court back
     const done = { 'challenge-1': 999 };
     syncCourtAgents(quests, 'challenge-1', [], done);

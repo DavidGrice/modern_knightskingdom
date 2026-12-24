@@ -12,6 +12,7 @@ import { isBuilt } from '@/game/types';
 import { destinationGroundY, getMountedRegion, homeGroundY } from '@/game/ground';
 import { labCanStandOn } from '@/game/data/labCapabilities';
 import { keepWalkwayAt } from '@/game/data/keep';
+import { STEP } from '@/game/valley';
 
 export const STEP_UP = 0.55; // max ledge height climbed without jumping
 
@@ -89,6 +90,21 @@ export function destinationFloorAt(st: ReturnType<typeof useGameStore.getState>,
   return st.destination && getMountedRegion() === st.destination ? destinationGroundY(x, z) : undefined;
 }
 
+/** as far as the player's shoulders reach, four ways through them */
+const ACROSS = [0, 1, 2, 3].map((i) => [Math.cos(i * Math.PI / 4) * PLAYER_RADIUS, Math.sin(i * Math.PI / 4) * PLAYER_RADIUS]);
+
+/** The ground of a visited world as whoever walks on it feels it, their feet at `feetY`: over a crack no wider than their
+ *  shoulders reach, it is the crack's edges. There are some where two pieces of a landscape meet, two metres deep: too
+ *  deep to climb out of again. */
+function footing(x: number, z: number, feetY: number): number {
+  let y = destinationGroundY(x, z);
+  for (const [dx, dz] of ACROSS) {
+    const edge = Math.min(destinationGroundY(x - dx, z - dz), destinationGroundY(x + dx, z + dz));
+    if (edge > y && edge <= feetY + STEP) y = edge; // (what is higher is no edge, but walls to either side)
+  }
+  return y;
+}
+
 /** The floor under the player this frame — the frame's floor block, as it was: the eye height `eyeOff` above it is
  *  where the frame then stands or lands them. */
 export function floorUnder(st: ReturnType<typeof useGameStore.getState>, p: THREE.Vector3, riding: boolean, eyeOff: number): number {
@@ -98,7 +114,7 @@ export function floorUnder(st: ReturnType<typeof useGameStore.getState>, p: THRE
     // frames after, when its bake has loaded (collide.ts waits for it too). Whatever stood at the new coordinates on
     // the old bake was up to 234 m high, and he was flown up to it and dropped. Until then his floor is where his feet
     // are, so that nothing moves him.
-    floorY = getMountedRegion() === st.destination ? destinationGroundY(p.x, p.z) : p.y - eyeOff;
+    floorY = getMountedRegion() === st.destination ? footing(p.x, p.z, p.y - eyeOff) : p.y - eyeOff;
   } else if (riding) {
     floorY = _terrainOut.y = homeGroundY(p.x, p.z);
   } else {

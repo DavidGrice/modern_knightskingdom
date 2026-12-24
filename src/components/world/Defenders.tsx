@@ -39,6 +39,7 @@ import { pushOutOfWater } from '@/game/waterworks';
 import { preloadClip, type RiggedMinifig } from '@/lib/minifigRig';
 import type { CharacterConfig, Villager } from '@/game/types';
 import { wrapAngle } from '@/lib/math';
+import { modelName } from '@/lib/modelName';
 import { attackClip, heldSwing, instantSwing, loadoutArms, runClip, walkClip } from '@/game/combat/fightClips';
 import { useWorldFrame } from './useWorldFrame';
 
@@ -537,7 +538,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
   // is rendered here, and the rider lifted onto its back.
   const mountId = mountOf(villager.id);
   const mountUrl = mountId ? horses[mountId]?.url : null;
-  const mountAsset = mountUrl ? mountUrl.split('/').pop()!.replace(/\.glb$/i, '') : null;
+  const mountAsset = mountUrl ? modelName(mountUrl) : null;
 
   return (
     <group ref={group}>

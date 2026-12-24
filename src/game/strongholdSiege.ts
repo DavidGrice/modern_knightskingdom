@@ -45,7 +45,7 @@ import { cartState } from './carts';
 import { spawnDue } from './waveDefense';
 import { getNavGridOrNull } from './navgrid';
 import { playerState } from './playerState';
-import { getMountedRegion, visitedGroundAt, visitedWalkable } from './ground';
+import { getMountedRegion, visitedGroundAt, visitedValley } from './ground';
 import { onSessionReset } from './store/sessionHooks';
 import { onKnockOut } from './knockOutHooks';
 import type { PlacedBuilding } from './types';
@@ -252,13 +252,12 @@ const bakeFloor = (destination: string): FloorAt => (x, z) => (
   getMountedRegion() === destination ? visitedGroundAt(x, z) ?? undefined : undefined
 );
 
-/** whether the player can walk (x, z) at `destination`: on its bake's walkable rects (playerPhysics/collide.ts's bounds)
- *  and, where the destination's grid has it, on a walkable cell of it */
+/** whether the player can walk (x, z) at `destination`: in its valley (playerPhysics/collide.ts's bounds) and, where the
+ *  destination's grid has it, on a walkable cell of it */
 function bakeWalkable(destination: string): (x: number, z: number) => boolean {
-  const rects = visitedWalkable(destination);
+  const valley = visitedValley(destination);
   const grid = getNavGridOrNull(destination);
-  return (x, z) => !!rects?.some((r) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ)
-    && (!grid?.inBounds(x, z) || grid.isWalkable(x, z));
+  return (x, z) => !!valley?.holds(x, z) && (!grid?.inBounds(x, z) || grid.isWalkable(x, z));
 }
 
 /** each band's camp marker as last found (none is looked for again sooner than a second after a miss) */

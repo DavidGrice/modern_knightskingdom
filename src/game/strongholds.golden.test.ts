@@ -20,7 +20,7 @@ const game = () => useGameStore.getState();
 const r = (v: number) => Math.round(v * 1e6) / 1e6;
 /** the player's step to (x, z) on foot, his feet at feetY, rounded to the micrometre */
 const step = (x: number, z: number, feetY = 0) => {
-  const { nx, nz } = collide(game(), false, feetY, x, z);
+  const { nx, nz } = collide(game(), false, { x, y: feetY, z }, x, z);
   return [r(nx), r(nz)];
 };
 

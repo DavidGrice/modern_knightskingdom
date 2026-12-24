@@ -19,7 +19,9 @@ vi.mock('@/lib/audio', () => ({ audio: { play: () => undefined } }));
 
 import Wildlife from './Wildlife';
 import { horses } from '@/game/riding';
-import { TOURNEY_STEED_HOME } from '@/game/data/tourney';
+import { placeAt } from '@/game/data/worlds';
+
+const STEED = placeAt('template-02', 'steed');
 
 interface El { type: unknown; key: string | null; props: Record<string, unknown> & { children?: unknown } }
 const isEl = (v: unknown): v is El => !!v && typeof v === 'object' && 'props' in v && 'type' in v;
@@ -32,18 +34,19 @@ const drawn = (el: El, destination: string | null) => {
 };
 
 describe('the horses', () => {
-  it("are the meadow's herd of four, and Richard's steed stabled at the foot of his lists", () => {
+  it("are the meadow's herd of four, and Richard's steed beside his lists", () => {
     const all = stabled();
     expect(all.map((el) => [el.props.id, el.props.world ?? null])).toEqual([['horse0', null], ['horse1', null], ['horse3', null], ['horse4', null], ['horse2', 'template-02']]);
-    // the very array data/tourney.ts lays out from his post — not a point typed here
-    expect(all[4].props.home).toBe(TOURNEY_STEED_HOME);
+    expect(all[4].props.home).toEqual([STEED.x, STEED.z]);
+    // (one array: a horse is made anew when its home is another)
+    expect(stabled()[4].props.home).toBe(all[4].props.home);
   });
 
   it('each have a record that is told its home and the scene it lives in', () => {
     for (const el of stabled()) drawn(el, null);
     expect(Object.keys(horses).sort()).toEqual(['horse0', 'horse1', 'horse2', 'horse3', 'horse4']);
     expect(horses.horse2.world).toBe('template-02');
-    expect([horses.horse2.x, horses.horse2.z, horses.horse2.homeX, horses.horse2.homeZ]).toEqual([...TOURNEY_STEED_HOME, ...TOURNEY_STEED_HOME]);
+    expect([horses.horse2.x, horses.horse2.z, horses.horse2.homeX, horses.horse2.homeZ]).toEqual([STEED.x, STEED.z, STEED.x, STEED.z]);
     for (const id of ['horse0', 'horse1', 'horse3', 'horse4']) expect(horses[id].world).toBeNull();
     expect([horses.horse0.homeX, horses.horse0.homeZ]).toEqual([-50, 8]);
   });
@@ -52,7 +55,6 @@ describe('the horses', () => {
     const drawnAt = (destination: string | null) => stabled().filter((el) => drawn(el, destination) !== null).map((el) => el.props.id);
     expect(drawnAt(null)).toEqual(['horse0', 'horse1', 'horse3', 'horse4']);
     expect(drawnAt('template-02')).toEqual(['horse2']);
-    // The King's Approach lets a player walk where the steed's field is, in the same coordinates: still not there
     expect(drawnAt('template-01')).toEqual([]);
     expect(drawnAt('dungeon')).toEqual([]);
   });

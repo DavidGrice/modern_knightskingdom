@@ -385,12 +385,12 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
           : 'Approach Cedric the Bull',
       };
     }
-    // guild halls (Phase 21): each guild's hall sits near its world's landing
-    const hall = GUILD_BY_WORLD[st.destination];
-    if (hall && Math.hypot(hall.hallX - pos.current.x, hall.hallZ - pos.current.z) < INTERACT_RANGE + 1) {
+    // the guild's hall there, if one has its own there
+    const guild = GUILD_BY_WORLD[st.destination];
+    if (guild && Math.hypot(guild.hall.x - pos.current.x, guild.hall.z - pos.current.z) < INTERACT_RANGE + 1) {
       return {
-        id: hall.id, kind: 'guild_hall', duration: 0, actionable: true,
-        label: st.guild === hall.id ? `${hall.name} (your banner)` : `Enter the ${hall.name}`,
+        id: guild.id, kind: 'guild_hall', duration: 0, actionable: true,
+        label: st.guild === guild.id ? `${guild.name} (your banner)` : `Enter the ${guild.name}`,
       };
     }
     // Wave 13 fix (2026-08-14) · a 'retrieve' room's Sealed Reliquary

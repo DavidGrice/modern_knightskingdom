@@ -4,6 +4,7 @@
 import type * as THREE from 'three';
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 import { MTLLoader } from 'three/examples/jsm/loaders/MTLLoader.js';
+import { hangFlags } from '@/lib/modelFlags';
 
 /** `${file}.mtl`, then `${file}.obj` with its materials, both from `base` (the MTL's textures too). `onLoaded` runs
  *  inside the OBJ's own load callback, where each caller's code ran before — so an error it throws still takes the
@@ -23,7 +24,10 @@ export function loadObjMtl<T>(base: string, file: string, onLoaded?: (group: THR
         const obj = new OBJLoader();
         obj.setMaterials(materials);
         obj.setPath(base);
-        obj.load(`${file}.obj`, (group) => resolve(onLoaded ? onLoaded(group) : group), undefined, reject);
+        obj.load(`${file}.obj`, (group) => {
+          hangFlags(file, group);
+          resolve(onLoaded ? onLoaded(group) : group);
+        }, undefined, reject);
       },
       undefined,
       reject,
@@ -38,5 +42,7 @@ export async function loadObjOptionalMtl(base: string, file: string): Promise<TH
   if (mtl) { mtl.preload(); }
   const loader = new OBJLoader();
   if (mtl) loader.setMaterials(mtl);
-  return loader.setPath(base).loadAsync(`${file}.obj`).catch(() => null);
+  const group = await loader.setPath(base).loadAsync(`${file}.obj`).catch(() => null);
+  if (group) hangFlags(file, group);
+  return group;
 }

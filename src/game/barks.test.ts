@@ -347,7 +347,7 @@ describe('the court', () => {
     const sst = { destination: 'template-06', completedQuests: ['squires_errand'] }; // her reveal
     // where the Broken Lances' first sentry stands, by their fire at The Sister Keep (directors/campGuards.ts)
     const spot = sentrySpots(HIDEOUT_AT['template-06'], null)[0];
-    expect(Math.hypot(spot.x - S.x, spot.z - S.z)).toBeGreaterThan(100);
+    expect(Math.hypot(spot.x - S.x, spot.z - S.z)).toBeGreaterThan(2 * FIGHT_NEAR);
     /** the player standing still 2 m from her for IDLE_FOR and 2 s more, the sentry as `mob`: her mutters */
     const idle = (mob: { state: string; x: number; z: number }) => {
       resetBarks();

@@ -410,7 +410,7 @@ describe('Challenge III: the cannon pushed up onto the raised platform', () => {
     return ('wait' in w && 'place' in w.wait ? w.wait : null)!;
   };
   /** Challenge Ground III's bake as whoever walks on it finds it: the ground at y 20, and the raised platform's slab, its
-   *  top at 44.8 (44.6-45 measured live), x -68 to -2 and z -26 to -14 from the origin */
+   *  top at 44.8 (44.6-45 measured live), x 2 to 68 and z -26 to -14 from the origin */
   function mountBake() {
     const root = new THREE.Group();
     const slab = (x0: number, x1: number, z0: number, z1: number, top: number) => {
@@ -419,7 +419,7 @@ describe('Challenge III: the cannon pushed up onto the raised platform', () => {
       root.add(m);
     };
     slab(-150, 150, -150, 150, 20);
-    slab(-68, -2, -26, -14, 44.8);
+    slab(2, 68, -26, -14, 44.8);
     mountGround(III, root);
   }
 
@@ -450,8 +450,8 @@ describe('Challenge III: the cannon pushed up onto the raised platform', () => {
   });
 
   it('with Tam at his side (he follows at 2 m, inside the 3.4 m he is greeted from), E still lets go of the cannon', () => {
-    useGameStore.setState({ destination: III, companionRecruited: true, buildings: [put('c1', 'c3_cannon', o.x - 37, o.z - 6, III, 20)] });
-    const p = { x: o.x - 37, z: o.z - 3.5 };
+    useGameStore.setState({ destination: III, companionRecruited: true, buildings: [put('c1', 'c3_cannon', o.x + 37, o.z - 6, III, 20)] });
+    const p = { x: o.x + 37, z: o.z - 3.5 };
     const tam = vi.spyOn(agentManager, 'get').mockImplementation(((id: string) =>
       (id === COMPANION_ID ? { position: { x: p.x + 1.8, z: p.z } } : undefined)) as never);
     try {
@@ -467,8 +467,8 @@ describe('Challenge III: the cannon pushed up onto the raised platform', () => {
 
   it('E takes it up and sets it down, said as the Cannon; set down on the bake it stands on its ground — up on the platform', () => {
     mountBake();
-    useGameStore.setState({ destination: III, buildings: [put('c1', 'c3_cannon', o.x - 37, o.z - 6, III, 20)] });
-    const p = { x: o.x - 37, z: o.z - 3.5 };
+    useGameStore.setState({ destination: III, buildings: [put('c1', 'c3_cannon', o.x + 37, o.z - 6, III, 20)] });
+    const p = { x: o.x + 37, z: o.z - 3.5 };
     performAction(ACTION_CTX, { id: 'c1', kind: 'push_cart', duration: 0, actionable: true, label: '' }, game());
     expect([cartState.pushingId, notes.at(-1)]).toEqual(['c1', 'Pushing the Cannon.']);
     expect(offered(p.x, p.z, 20, p.x, 21, p.z - 5)).toEqual(['push_cart', 'Let go of the Cannon']);
@@ -483,7 +483,7 @@ describe('Challenge III: the cannon pushed up onto the raised platform', () => {
     expect(heights.at(-1)).toBeCloseTo(44.8);
     performAction(ACTION_CTX, { id: 'c1', kind: 'push_cart', duration: 0, actionable: true, label: '' }, game());
     const c = game().buildings[0];
-    expect([cartState.pushingId, notes.at(-1), c.x, +c.z.toFixed(2), +c.y!.toFixed(2)]).toEqual([null, 'You set the Cannon down.', o.x - 37, o.z - 19.3, 44.8]);
+    expect([cartState.pushingId, notes.at(-1), c.x, +c.z.toFixed(2), +c.y!.toFixed(2)]).toEqual([null, 'You set the Cannon down.', o.x + 37, o.z - 19.3, 44.8]);
   });
 
   it('at home, a cart set down keeps the height it was placed at (as before), and the rams\' words are their own', () => {
@@ -538,10 +538,10 @@ describe('Challenge III: the cannon pushed up onto the raised platform', () => {
     mountBake();
     const t = setup(III);
     const beat = waitBeat(III, 'place');
-    useGameStore.setState({ campaign: { [III]: beat }, buildings: [put('c1', 'c3_cannon', o.x - 32, o.z - 3, III, 20)] });
+    useGameStore.setState({ campaign: { [III]: beat }, buildings: [put('c1', 'c3_cannon', o.x + 32, o.z - 3, III, 20)] });
     expect(campaignMark(III, game().campaign)).toMatchObject({ trigger: 'place', type: 'c3_cannon' });
     performAction(ACTION_CTX, { id: 'c1', kind: 'push_cart', duration: 0, actionable: true, label: '' }, game());
-    const p = { x: o.x - 32, z: o.z - 1.2 };
+    const p = { x: o.x + 32, z: o.z - 1.2 };
     for (let s = 0; s < 16; s++) {
       p.z -= 1;
       carryCarts(game(), p, 0);

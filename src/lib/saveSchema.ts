@@ -8,16 +8,46 @@ import type { SaveGame } from '@/game/types';
 
 /** The version toSave() stamps (persistence.ts's buildSave). A save from a newer game is refused rather than loaded by
  *  an older one and written back without whatever it did not know. */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** One step up the save's history: a save of version `v` (its key) rewritten as one of `v + 1`. Each change to the
- *  save's shape that an older game could not load as it is raises SAVE_VERSION and adds its step here. */
+ *  save's shape that an older game could not load as it is raises SAVE_VERSION and adds its step here. The save it is
+ *  handed has not been looked at yet (checkSave), and what it knows of the game is written into it: the game as it was
+ *  then, whatever has become of it since. */
 export type SaveMigration = (save: Record<string, unknown>) => Record<string, unknown>;
 export const SAVE_MIGRATIONS: Readonly<Record<number, SaveMigration>> = {
   // G-06 · the plunder ledger: what raiders got away with, an empty one for a save from before raiders took goods. An
   // older game would load a save that has one, and write it back without it
   1: (save) => ({ ...save, plunder: save.plunder ?? {} }),
+  2: challengeGroundsTurned,
 };
+
+/** The maps of Richard's six challenge grounds were drawn mirrored, left for right, about the line that runs north and
+ *  south through the middle of each. Now they are not, and whatever stands on one goes where its spot of the map went.
+ *  The player's plot moves as one with all that is on it, by whole steps of 14 m, which both grids he builds on go into;
+ *  the pieces that are Richard's, and any off the plot, each move by themselves, and are turned the other way about. */
+function challengeGroundsTurned(save: Record<string, unknown>): Record<string, unknown> {
+  type Piece = { type: string; world?: string | null; x: number; z: number; rot: number; yaw?: number };
+  const richards = ['c4_cannon', 'c4_catapult', 'c5_jail', 'c5_bench', 'c6_bench'];
+  let { buildings, claimedWorlds } = save;
+  for (let k = 0; k < 6; k++) {
+    const ground = `challenge-${k + 1}`, middle = 650 * k - 4200;
+    const plot = isRecord(claimedWorlds) && isRecord(claimedWorlds[ground]) ? claimedWorlds[ground] as { x: number; z: number } : null;
+    const east = plot ? Math.round((2 * (middle - plot.x)) / 14) * 14 : 0;
+    const onPlot = (b: Piece) => !!plot && !richards.includes(b.type) && Math.abs(b.x - plot.x) <= 14 && Math.abs(b.z - plot.z) <= 14;
+    if (plot) claimedWorlds = { ...(claimedWorlds as object), [ground]: { ...plot, x: plot.x + east } };
+    if (Array.isArray(buildings)) {
+      buildings = (buildings as Piece[]).map((b) => {
+        if (b?.world !== ground) return b;
+        if (onPlot(b)) return { ...b, x: b.x + east };
+        return { ...b, x: 2 * middle - b.x, rot: (4 - b.rot) % 4, ...(b.yaw !== undefined && { yaw: -b.yaw }) };
+      });
+    }
+  }
+  return { ...save, buildings, claimedWorlds };
+}
 
 /** `save` brought up to version `to`, a step at a time and in order (a save with no version is taken as the first, and
  *  stamped; a version with no step only re-stamped). A save already there is handed back as it is. Its version must be
@@ -48,8 +78,6 @@ export const REQUIRED_SAVE_FIELDS = {
 /** A save that can be loaded, or why it cannot — `problem` reads after "could not be read: "; `newer` marks one that is
  *  whole but from a newer game, which nothing may fall back past, or overwrite without keeping. */
 export type SaveCheck = { ok: true; save: SaveGame } | { ok: false; problem: string; newer?: true };
-
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 export function checkSave(raw: unknown): SaveCheck {
   if (!isRecord(raw)) return { ok: false, problem: 'it is not a save at all' };

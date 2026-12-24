@@ -7,7 +7,7 @@ import { aName } from '@/lib/words';
 import { worldEnv } from '../../env';
 import { DAWN, wakeAtDawn } from '../../dayRollover';
 import { playerState } from '../../playerState';
-import { inFrontOf } from '../../facing';
+import { inFrontOf, SOUTH } from '../../facing';
 import { SIGNPOST } from '../../data/world';
 import { WORLD_DESTINATION_BY_ID, ARENA_ORIGIN, TEMPLATE_ARRIVAL_SPAWN } from '../../data/worlds';
 import { destinationOpen, lockReason } from '../../data/campaign';
@@ -107,17 +107,10 @@ export const createWorldSlice: SliceCreator<WorldSlice> = (set, get) => {
         panel: 'none',
         dirty: true,
       });
-      // a waypoint lands right in front of its resident.
-      // Otherwise: a frozen, known-good spawn point (TEMPLATE_ARRIVAL_SPAWN,
-      // worlds.ts — see its own comment) for the 8 destinations real
-      // walkable-rect data now covers, so day-one arrival never lands
-      // somewhere the new rect-union clamp (game/playerPhysics/collide.ts) would
-      // immediately snap away from; any destination without an entry there
-      // (challenges, dungeon/arena bypass this formula entirely) keeps the
-      // original radius-derived landing spot unchanged.
+      // right in front of whoever he goes to, or where one arrives there, or (a challenge ground) halfway in from the north
       playerState.pendingTeleport = poi
         ? inFrontOf(poi)
-        : TEMPLATE_ARRIVAL_SPAWN[id] ?? { x: dest.origin.x, z: dest.origin.z - dest.radius * 0.5, yaw: Math.PI };
+        : TEMPLATE_ARRIVAL_SPAWN[id] ?? { x: dest.origin.x, z: dest.origin.z - dest.radius * 0.5, yaw: SOUTH };
       audio.play('canter', 0.8);
       if (firstVisit && dest.loot) {
         st.addItems(dest.loot, 'grant');

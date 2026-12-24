@@ -33,6 +33,7 @@ import { KEEP_PART_BY_ID } from '@/game/data/keep';
 import { KEEP_SITE_ID, SITE_LAYOUTS, siteById, siteSockets, sitesIn } from '@/game/sites/sites';
 import { BUILDABLE_BY_ID, buildableForLabAsset } from '@/game/data/buildables';
 import { labDamagedForm } from '@/game/data/labCapabilities';
+import { modelName } from '@/lib/modelName';
 import PropModel from './PropModel';
 import ConstructionSiteModel from './ConstructionSite';
 
@@ -62,7 +63,7 @@ function Foundation({ size }: { size: number }) {
 
 /** the model a ruined piece lies as: its mold's broken phase at 0 HP where the lab charts one, else its own */
 function ruinModel(model: string): string {
-  const ruined = labDamagedForm(model.split('/').pop()?.replace(/\.glb$/i, ''), 0);
+  const ruined = labDamagedForm(modelName(model), 0);
   const id = ruined && buildableForLabAsset(ruined);
   return (id && BUILDABLE_BY_ID[id]?.model) || model;
 }

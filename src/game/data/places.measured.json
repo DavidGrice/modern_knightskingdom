@@ -1,0 +1,71 @@
+{
+  "template-01": {
+    "arrival": {"x":107.625,"z":-4.5,"half":2,"ground":15.538,"low":0,"high":0,"outside":0},
+    "king": {"x":105.525,"z":29.25,"half":6,"ground":15.538,"low":0,"high":0,"outside":0},
+    "queen": {"x":108.525,"z":29.775,"half":1,"ground":15.538,"low":0,"high":0,"outside":0},
+    "john": {"x":120,"z":15.75,"half":4.5,"ground":15.343,"low":0,"high":0,"outside":0},
+    "plot": {"x":66,"z":50.55,"half":14,"ground":15.343,"low":0,"high":0,"outside":0},
+    "before king": {"x":105.525,"z":26.85,"half":1,"ground":15.538,"low":0,"high":0,"outside":0},
+    "before queen": {"x":108.525,"z":27.375,"half":1,"ground":15.538,"low":0,"high":0,"outside":0},
+    "before john": {"x":120,"z":13.35,"half":1,"ground":15.343,"low":0,"high":0,"outside":0}
+  },
+  "template-02": {
+    "arrival": {"x":26.85,"z":24.75,"half":2,"ground":0.979,"low":0,"high":0,"outside":0},
+    "richard": {"x":26.85,"z":55.875,"half":1,"ground":0.979,"low":0,"high":0,"outside":0},
+    "redPennant": {"x":27,"z":37.875,"half":0.3,"ground":0.979,"low":0,"high":0,"outside":0},
+    "bluePennant": {"x":27,"z":52.125,"half":0.3,"ground":0.979,"low":0,"high":0,"outside":0},
+    "steed": {"x":48,"z":43.5,"half":14,"ground":0.979,"low":0,"high":0,"outside":0},
+    "hall": {"x":48,"z":62.25,"half":4,"ground":0.979,"low":0,"high":0,"outside":0},
+    "plot": {"x":57,"z":98.175,"half":14,"ground":0.979,"low":0,"high":0,"outside":0},
+    "before richard": {"x":26.85,"z":53.475,"half":1,"ground":0.979,"low":0,"high":0,"outside":0}
+  },
+  "template-03": {
+    "arrival": {"x":89.25,"z":-44.25,"half":2,"ground":14.454,"low":-0.12,"high":0,"outside":0},
+    "wyeth": {"x":63.75,"z":-30.375,"half":1,"ground":14.454,"low":0,"high":0,"outside":0},
+    "hall": {"x":72,"z":-17.25,"half":4,"ground":14.332,"low":0,"high":0,"outside":0},
+    "plot": {"x":75,"z":22.5,"half":14,"ground":14.334,"low":0,"high":0,"outside":0},
+    "before wyeth": {"x":65.868,"z":-31.504,"half":1,"ground":14.454,"low":0,"high":0,"outside":0},
+    "reed_wolves": {"x":-5,"z":25,"half":20,"ground":14.334,"low":0,"high":0,"outside":0}
+  },
+  "template-04": {
+    "arrival": {"x":15,"z":267,"half":2,"ground":26.094,"low":0,"high":0,"outside":0},
+    "garrick": {"x":9.805,"z":246.71,"half":1,"ground":26.019,"low":0,"high":0,"outside":0},
+    "hall": {"x":-13.5,"z":249.75,"half":4,"ground":26.019,"low":0,"high":0,"outside":0},
+    "plot": {"x":9.805,"z":246.71,"half":14,"ground":26.019,"low":0,"high":0.07,"outside":0},
+    "before garrick": {"x":9.805,"z":249.11,"half":1,"ground":26.019,"low":0,"high":0,"outside":0}
+  },
+  "template-05": {
+    "arrival": {"x":88.5,"z":22.5,"half":2,"ground":7.358,"low":0,"high":0,"outside":0},
+    "cedric": {"x":79.125,"z":60,"half":7,"ground":7.358,"low":0,"high":0,"outside":0},
+    "plot": {"x":7.5,"z":57,"half":14,"ground":7.358,"low":0,"high":0,"outside":0}
+  },
+  "template-06": {
+    "arrival": {"x":11.25,"z":24.75,"half":2,"ground":15.693,"low":0,"high":0,"outside":0},
+    "dome": {"x":34.125,"z":55.5,"half":9.6,"ground":15.692,"low":0,"high":0,"outside":0},
+    "storm": {"x":34.125,"z":57.35,"half":1,"ground":15.692,"low":0,"high":0,"outside":0},
+    "plot": {"x":1.725,"z":100.275,"half":14,"ground":15.693,"low":-0.19,"high":0,"outside":0},
+    "before storm": {"x":34.125,"z":59.75,"half":1,"ground":15.693,"low":0,"high":0,"outside":0},
+    "broken_lances": {"x":-56,"z":72,"half":20,"ground":15.693,"low":0,"high":0,"outside":2}
+  },
+  "template-07": {
+    "arrival": {"x":30,"z":-22.5,"half":2,"ground":14.743,"low":0,"high":0,"outside":0},
+    "torvald": {"x":31,"z":-3,"half":1,"ground":14.743,"low":0,"high":0,"outside":0},
+    "hall": {"x":54,"z":-4.5,"half":4,"ground":14.743,"low":0,"high":0,"outside":0},
+    "plot": {"x":31,"z":-3,"half":14,"ground":14.743,"low":0,"high":0,"outside":0},
+    "before torvald": {"x":31,"z":-5.4,"half":1,"ground":14.743,"low":0,"high":0,"outside":0},
+    "tree 0": {"x":38.5,"z":-15.99,"half":1,"ground":14.743,"low":0,"high":0,"outside":0},
+    "tree 1": {"x":43.287,"z":-11.604,"half":1,"ground":14.743,"low":0,"high":0,"outside":0},
+    "tree 2": {"x":45.772,"z":-5.605,"half":1,"ground":14.743,"low":0,"high":0,"outside":0},
+    "tree 3": {"x":44.523,"z":0.623,"half":1,"ground":14.743,"low":0,"high":0,"outside":0},
+    "rock 4": {"x":38.5,"z":4.5,"half":1,"ground":14.743,"low":0,"high":0,"outside":0},
+    "rock 5": {"x":37.762,"z":11.501,"half":1,"ground":14.743,"low":0,"high":0,"outside":0},
+    "rock 6": {"x":32.307,"z":11.943,"half":1,"ground":14.743,"low":0,"high":0,"outside":0}
+  },
+  "template-08": {
+    "arrival": {"x":72,"z":3,"half":2,"ground":1.882,"low":0,"high":0,"outside":0},
+    "fenwick": {"x":70,"z":27,"half":1,"ground":1.882,"low":0,"high":0,"outside":0},
+    "hall": {"x":46.5,"z":24.75,"half":4,"ground":1.882,"low":0,"high":0,"outside":0},
+    "plot": {"x":70,"z":27,"half":14,"ground":1.882,"low":0,"high":0,"outside":0},
+    "before fenwick": {"x":70,"z":24.6,"half":1,"ground":1.882,"low":0,"high":0,"outside":0}
+  }
+}
