@@ -15,7 +15,7 @@ import RiggedFigure from '../character/RiggedFigure';
 import { HeldSword, ResourceProp } from '../character/Equipment';
 import type { RiggedMinifig } from '@/lib/minifigRig';
 import type { ItemId } from '@/game/types';
-import { NPC_BY_ID, castIn, isCourtHours, isNpcPresent, type NpcDef } from '@/game/data/npcs';
+import { NPC_BY_ID, courtHere, isCourtHours, isNpcPresent, type NpcDef } from '@/game/data/npcs';
 import { worldEnv } from '@/game/env';
 import { registerNpcMob } from '@/game/npcMobs';
 import { groundYIn } from '@/game/ground';
@@ -168,21 +168,16 @@ export default function Npc() {
   // reside — homestead NPCs when home, instance residents when visiting
   // their world. (Their far-away coordinates would already fail every
   // interact-distance check, so this is presence, not just interactability.)
-  // Alric & Beda (2026-07-20): once recruited onto the roster (their
-  // Villager id matches their NpcDef id), they're a real villager now —
-  // Villagers.tsx renders them, not this static flavor figure.
   // Stage 1 (2026-08-20): SCOPED_DESTINATIONS' own court NPCs now render
   // through DestinationCourtNpcs below instead, so this stops double-
   // rendering them — every other world (including "no destination" = home)
   // is completely unaffected, since SCOPED_DESTINATIONS never contains null.
-  // G-12a · castIn: who stands here now (the court moved to a challenge
+  // G-12a · courtHere: who stands here now (the court moved to a challenge
   // ground while Richard's challenge runs there — a scoped one, so drawn by
   // DestinationCourtNpcs below).
   const campaign = useGameStore((s) => s.campaign);
   const audience = useAudience(completedQuests);
-  const revealed = castIn(destination, completedQuests, campaign, audience).filter(
-    (n) => !villagers.some((v) => v.id === n.id) && !SCOPED_DESTINATIONS.has(n.world ?? ''),
-  );
+  const revealed = courtHere({ destination, completedQuests, campaign, villagers }, audience).filter((n) => !SCOPED_DESTINATIONS.has(n.world ?? ''));
   return (
     <Suspense fallback={null}>
       {revealed.map((n) => (
@@ -197,17 +192,13 @@ export default function Npc() {
  *  member and rendered with `dest.origin` subtracted at the final position
  *  write in each — meant to be mounted inside DestinationScope.tsx's own
  *  origin-offset <group>, so the same absolute stored `def.x`/`def.z` lands
- *  in the right local spot. `villagers` exclusion kept even though no
- *  villager currently has `world: dest.id` (Villagers.tsx has nothing to
- *  move for Stage 1 — confirmed empty, not assumed) — the same future-proof
- *  reasoning as npcs.ts's Alric/Beda recruitment carve-out in the default
- *  export. */
+ *  in the right local spot. */
 export function DestinationCourtNpcs({ dest }: { dest: WorldDestination }) {
   const completedQuests = useGameStore((s) => s.completedQuests);
   const villagers = useGameStore((s) => s.villagers);
   const campaign = useGameStore((s) => s.campaign);
   const audience = useAudience(completedQuests);
-  const revealed = castIn(dest.id, completedQuests, campaign, audience).filter((n) => !villagers.some((v) => v.id === n.id));
+  const revealed = courtHere({ destination: dest.id, completedQuests, campaign, villagers }, audience);
   return (
     <Suspense fallback={null}>
       {revealed.map((n) => (

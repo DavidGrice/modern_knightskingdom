@@ -188,6 +188,17 @@ describe('the standing orders, as they were before the rally order', () => {
     `);
   });
 
+  // a band left standing at its hideout was the nearest there was, and drew him off the edge of the map
+  it('attack: with nobody left at home he walks his rounds, whoever stands in another world', () => {
+    const g = guard();
+    g.run(1);
+    defenderOrders.order = 'attack';
+    useEnemyStore.getState().spawn('bandit', 2444, 1072, false, undefined, false, false, 1, false, 'template-06');
+    expect(useEnemyStore.getState().enemies).toHaveLength(1);
+    const track = g.run(300).map((at) => at.split(' ').map(Number));
+    expect(track.every(([x, z]) => Math.hypot(x, z) < 20)).toBe(true);
+  });
+
   it('scout: the wide sweep at a jog, and a raider sighted once by name', () => {
     const g = guard();
     g.run(1);

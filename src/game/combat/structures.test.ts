@@ -32,7 +32,7 @@ beforeEach(() => {
 const purse = () => { const inv = game().inventory; return [inv.wood ?? 0, inv.plank ?? 0, inv.iron_bar ?? 0]; };
 /** the lines a wreck speaks (60 experience also takes a new hero up a combat level, which is the store's own line) */
 const wreckLines = () => lines.filter(([text]) => text.includes('wrecked'));
-const bolt = (x: number, y: number, z: number, vx: number): Bolt => ({ id: 1, kind: 'bolt', pos: { x, y, z }, vel: { x: vx, y: 0, z: 0 }, age: 0, damage: 4 }) as Bolt;
+const bolt = (x: number, y: number, z: number, vx: number): Bolt => ({ id: 1, kind: 'bolt', world: null, pos: { x, y, z }, vel: { x: vx, y: 0, z: 0 }, age: 0, damage: 4 });
 
 describe("the raiders' props as things the player can break", () => {
   it('are the ram and then the ladder, each over its own live state', () => {

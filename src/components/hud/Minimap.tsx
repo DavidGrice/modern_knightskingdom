@@ -12,15 +12,16 @@ import { BUILD_REGION } from '@/game/data/buildables';
 import { BATTLE_DOME, CEDRIC_CAMP, CEDRIC_WORLD, KEEP_INTERIOR, POND, STORM_WORLD } from '@/game/data/world';
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { GUILD_BY_WORLD } from '@/game/data/guilds';
-import { castIn, isNpcPresent } from '@/game/data/npcs';
+import { courtHere, isNpcPresent } from '@/game/data/npcs';
 import { MERCHANT_SPOT, merchantPresent } from '@/game/data/trade';
 import { worldEnv } from '@/game/env';
 import { playerState } from '../fps/PlayerController';
 import { visitedValley } from '@/game/ground';
-import { useEnemyStore } from '@/game/combat';
-import { villagerMobs } from '@/game/villagerMobs';
+import { foesIn } from '@/game/combat';
+import { buildingsIn } from '@/game/byWorld';
+import { villagerAt } from '@/game/villagerMobs';
 import { raidPlan } from '@/game/directors/state';
-import { HOME_X, HOME_Z } from '@/game/data/villagers';
+import { HOME_X, HOME_Z, livesIn } from '@/game/data/villagers';
 import { mapLand } from './minimapLand';
 import { useTouchPlay } from './TouchControls';
 
@@ -143,13 +144,10 @@ export default function Minimap() {
       // buildings — this realm's own only (instance-separation doctrine: a
       // remote claimed plot's structures belong to that map, not this one)
       ctx.fillStyle = '#d8b878';
-      for (const b of st.buildings) {
-        if ((b.world ?? null) !== (st.destination ?? null)) continue;
-        ctx.fillRect(px(b.x) - 2, pz(b.z) - 2, 4, 4);
-      }
+      for (const b of buildingsIn(st.buildings, st.destination)) ctx.fillRect(px(b.x) - 2, pz(b.z) - 2, 4, 4);
       // enemies — colorblind mode uses vermillion + a square marker so they
       // stay shape-distinct from the (also reddish-to-some-eyes) NPC dots
-      for (const e of useEnemyStore.getState().enemies) {
+      for (const e of foesIn(st.destination)) {
         if (e.mob.state === 'dying') continue;
         ctx.fillStyle = cb ? '#D55E00' : '#e04434';
         if (cb) {
@@ -163,8 +161,8 @@ export default function Minimap() {
       // NPCs of the current place only — instance residents (Phase 20) live
       // a thousand units away and would just smear dots off the map edge
       ctx.fillStyle = '#e8c141';
-      // (G-12a · castIn: the court moved to a challenge ground while it runs there included)
-      for (const n of castIn(st.destination, st.completedQuests, st.campaign)) {
+      // (G-12a · courtHere: the court moved to a challenge ground while it runs there included)
+      for (const n of courtHere(st)) {
         // Wave 53 (E5) · this loop never checked isNpcRevealed at all — a
         // pre-existing, adjacent gap noticed while wiring court hours in
         // (an un-revealed NPC's dot would already draw). isNpcPresent folds
@@ -175,10 +173,10 @@ export default function Minimap() {
         ctx.arc(px(n.x), pz(n.z), 3, 0, Math.PI * 2);
         ctx.fill();
       }
-      // recruited villagers
+      // your people who live here
       ctx.fillStyle = '#8fc9e8';
       for (const v of st.villagers) {
-        const m = villagerMobs[v.id];
+        const m = livesIn(v) === st.destination ? villagerAt(v) : null;
         if (!m) continue;
         ctx.beginPath();
         ctx.arc(px(m.x), pz(m.z), 2.4, 0, Math.PI * 2);

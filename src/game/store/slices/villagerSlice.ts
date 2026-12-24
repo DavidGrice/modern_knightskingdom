@@ -233,19 +233,8 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       // arriveByRoad creates the entry as well as setting the flag.
       const entry = roadEntry();
       arriveByRoad(npcId, entry.x, entry.z);
-      // Npc.tsx's CourtNpc registers into `npcMobs` on mount but never
-      // cleans up on unmount (same gap villagerMobs's own comment above
-      // already found and fixed for arrival) — once `villagers` excludes
-      // this id, Npc.tsx stops rendering him and findTarget's own
-      // interact check (game/interaction/) already skips him too, but `npcMobs[npcId]` was left
-      // behind at his static post forever. targeting.ts's `resolveAim` has
-      // no concept of "already recruited" (it's a leaf module fed raw
-      // `npcMobs` entries) and kept raycasting a friendly cylinder there,
-      // so the crosshair nameplate ("Alric · FRIENDLY · 1m") kept appearing
-      // at his old spot with no figure behind it. Deleting the stale entry
-      // here — the one place that knows for certain this id just stopped
-      // being a static NPC — fixes it at the source instead of teaching
-      // every consumer to filter it out independently.
+      // Their figure among the court is gone from here on (data/cast/presence.ts's courtHere leaves out whoever is on
+      // the roster), and nobody clears up where it stood: Npc.tsx's CourtNpc files that on mount and leaves it.
       delete npcMobs[npcId];
       set({
         inventory: inv,

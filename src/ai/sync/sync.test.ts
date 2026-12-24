@@ -214,6 +214,19 @@ describe('the court sync', () => {
     expect(at('miller_beda')).toEqual([1, 2]);
   });
 
+  // filed under the homestead, each was a world away from the player who stood before him: he thought once in two seconds
+  // and saw nothing
+  it('files each under the world he stands in', () => {
+    const quests = ['knights_arms', 'squires_errand', 'cozy_beginnings'];
+    const regions = () => agentManager.agents.map((a) => [a.id, a.region]);
+    syncCourtAgents(quests, null, []);
+    expect(regions()).toEqual([['farmer_alric', null], ['miller_beda', null]]);
+    syncCourtAgents(quests, 'template-01', []);
+    expect(regions()).toEqual([['king', 'template-01'], ['queen', 'template-01'], ['john', 'template-01']]);
+    syncCourtAgents(quests, 'challenge-1', [], {});
+    expect(regions().map(([, region]) => region)).toEqual(Array(4).fill('challenge-1'));
+  });
+
   it('while Challenge I runs, the King, the Queen, John and Richard have their Agents at its ground — fresh ones', () => {
     const quests = ['knights_arms', 'squires_errand', 'cozy_beginnings'];
     syncCourtAgents(quests, 'template-01', [], {});

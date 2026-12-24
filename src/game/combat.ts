@@ -7,7 +7,7 @@
 //   data/enemies.ts, data/weapons.ts, data/melee.ts   the tables: enemy kinds, weapon slots, the melee ladder
 //   combat/state.ts          combatState
 //   combat/vitals.ts         the vitals' ceilings, kept in step with the store
-//   combat/enemyStore.ts     useEnemyStore, and dropping a world's enemies when the player leaves it
+//   combat/enemyStore.ts     useEnemyStore, the foes of one world, and dropping a world's when the player leaves it
 //   combat/loot.ts           what an enemy carries and hands over
 //   combat/kill.ts           settling an enemy's death, whoever dealt it (CLN-12)
 //   combat/playerDamage.ts   damagePlayer
@@ -34,7 +34,7 @@ export { ATTACK_CD, ATTACK_DMG, KIND_LABEL, LOOT_TABLES, MOUNT_SEAT_Y, maxHpOf }
 export type { EnemyKind } from './data/enemies';
 export { DODGE_SPEED, MELEE, bestMeleeTierOwned, ownsMeleeSlot, weaponSlotOfItem } from './data/melee';
 export type { MeleeTier } from './data/melee';
-export { useEnemyStore } from './combat/enemyStore';
+export { foesIn, useEnemyStore } from './combat/enemyStore';
 export type { EnemyData } from './combat/enemyStore';
 export { damagePlayer } from './combat/playerDamage';
 export { canChallengeStorm, resolveDuel } from './combat/duel';

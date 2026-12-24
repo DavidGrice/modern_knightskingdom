@@ -4,7 +4,7 @@
 // renown for home, taint for the nearest hostile. Per HANDOFF §5.1.
 import { useEffect, useState } from 'react';
 import { playerState } from '@/game/playerState';
-import { useEnemyStore } from '@/game/combat';
+import { foesIn } from '@/game/combat';
 import { SPAWN } from '@/game/data/world';
 import { useGameStore } from '@/game/store/gameStore';
 import { bearingOf, CARDINALS, stripAt } from './compassStrip';
@@ -19,9 +19,10 @@ export default function Compass() {
   useEffect(() => {
     const t = setInterval(() => {
       const { x, z, yaw } = playerState;
+      const st = useGameStore.getState();
       // nearest living hostile, if any is close enough to matter
       let best: { d: number; dx: number; dz: number } | null = null;
-      for (const e of useEnemyStore.getState().enemies) {
+      for (const e of foesIn(st.destination)) {
         if (e.mob.state === 'dying') continue;
         const dx = e.mob.x - x;
         const dz = e.mob.z - z;
@@ -31,7 +32,6 @@ export default function Compass() {
       }
       const homeDx = SPAWN[0] - x;
       const homeDz = SPAWN[2] - z;
-      const st = useGameStore.getState();
       setState({
         yaw,
         threat: best ? stripAt(yaw, bearingOf(best.dx, best.dz)) : null,

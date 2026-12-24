@@ -9,8 +9,8 @@
 import { useGameStore } from '@/game/store/gameStore';
 import { BUILDABLE_BY_ID, costBill, labAssetId } from '@/game/data/buildables';
 import { labIsExplosive } from '@/game/data/labCapabilities';
-import type { ItemId } from '@/game/types';
-import { isBuilt } from '@/game/types';
+import { buildingsIn } from '@/game/byWorld';
+import { isBuilt, type ItemId } from '@/game/types';
 import PanelGone from './PanelGone';
 import PopupFrame from './PopupFrame';
 
@@ -92,7 +92,7 @@ export default function BuildingMenuPanel() {
             {charges.map((c) => {
               const afford = Object.entries(c.cost)
                 .every(([item, n]) => (inventory[item as ItemId] ?? 0) >= (n ?? 0));
-              const already = buildings.some((x) => labIsExplosive(labAssetId(x.type))
+              const already = buildingsIn(buildings, b.world).some((x) => labIsExplosive(labAssetId(x.type))
                 && Math.hypot(x.x - b.x, x.z - b.z) < 0.6 && (x.y ?? 0) > (b.y ?? 0));
               return (
                 <button

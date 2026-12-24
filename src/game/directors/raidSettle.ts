@@ -6,7 +6,7 @@
 // (raidDirector.ts) — a raid fought while he is away goes on live (Defenders and Enemies stay mounted wherever he is),
 // but with no defender standing nothing would ever end it.
 import { useGameStore, type GameState } from '@/game/store/gameStore';
-import { useEnemyStore, type EnemyData } from '@/game/combat/enemyStore';
+import { foesIn, useEnemyStore, type EnemyData } from '@/game/combat/enemyStore';
 import { isHomeBuilding, type ItemId, type Villager } from '@/game/types';
 import { BUILDABLE_BY_ID } from '@/game/data/buildables';
 import { ATTACK_CD, ATTACK_DMG, breakPoint } from '@/game/data/enemies';
@@ -35,7 +35,7 @@ const THIEF_PACE = 2.7;
 
 /** the home raid's raiders still on their feet */
 export function homeRaiders(): EnemyData[] {
-  return useEnemyStore.getState().enemies.filter((e) => e.raid && (e.world ?? null) === null && e.mob.state !== 'dying');
+  return foesIn(null).filter((e) => e.raid && e.mob.state !== 'dying');
 }
 
 /** a sworn defender of the homestead: every one but the guard posted at the merchant's camp, 78 m off, who walks his

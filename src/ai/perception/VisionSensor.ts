@@ -20,7 +20,7 @@
 // the narrow phase is capped at `losChecksPerTick` (4) candidates per agent
 // per tick with the rest round-robined to the next tick.
 
-import { useEnemyStore } from '@/game/combat';
+import { foesIn } from '@/game/combat';
 import { getNavGridOrNull, type NavGrid } from '@/game/navgrid';
 import { playerState } from '@/game/playerState';
 import { PERCEPTION, VISION_HALF_COS } from '../config';
@@ -104,12 +104,9 @@ function collectCandidates(agent: Agent, range2: number): void {
     candCount++;
   }
 
-  // `useEnemyStore.getState()` is the same one-directional read `flee.ts`
-  // already makes every think tick. Mobs live in whichever region the player
-  // is in; an agent in a different region is tier D and never reaches this
-  // function at all (Senses.ts gates on `perceiveHz`), so no region filter is
-  // needed here beyond that.
-  const enemies = useEnemyStore.getState().enemies;
+  // The enemies of the agent's own world, no others: a band the player has left behind stands on in its world, unseen, at
+  // coordinates the next one has too, and people there took fright at it.
+  const enemies = foesIn(agent.region);
   for (let i = 0; i < enemies.length; i++) {
     const e = enemies[i];
     // a corpse mid-death-animation is not a threat and should stop being one

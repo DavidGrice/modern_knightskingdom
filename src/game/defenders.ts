@@ -131,8 +131,7 @@ export function resetDefenders(keepIds: ReadonlySet<string>): void {
     d.x = d.postX; d.z = d.postZ;
     // At full health again, whatever that is now: as registerDefender starts him, NOT `d.maxHp`, which is the LAST
     // session's — the save being loaded can give the same id another level or plate. The figure holds it to his real
-    // one at its next render, and it does render: a loaded save deserialises to fresh villager objects, and the enemy
-    // store's clear() (this same reset) swaps in a new `enemies` array, which every figure subscribes to.
+    // one at its next render, and it does render: a loaded save deserialises to fresh villager objects.
     d.hp = Infinity; d.maxHp = Infinity; d.state = 'ok'; d.downedUntil = 0;
     d.attackCd = 0; d.hurtCd = 0;
   }

@@ -56,6 +56,14 @@ describe('dragonfire', () => {
     expect([lines, alight(fire), town()]).toEqual([[GREEN_DRAGON.lines.stoneHolds], [], [['tower', 'standing', null]]]);
   });
 
+  // a barn on a claim in another land was picked from the same list, and burnt down under a dragon that never went there
+  it('burns what stands at the homestead, and nothing of what the player has built on a claim', () => {
+    build({ ...piece('barn', 'storehouse', 3085, 1024), world: 'template-08' }, piece('tower', 'tower', 0, 0));
+    const fire = newDragonfire();
+    breathe(fire, GREEN_DRAGON);
+    expect([lines, alight(fire), town()]).toEqual([[GREEN_DRAGON.lines.stoneHolds], [], [['barn', 'standing', null], ['tower', 'standing', null]]]);
+  });
+
   it('what is alight takes every breath until it falls, and is dropped as it does', () => {
     build(piece('hall', 'storehouse', 0, 0));
     const fire = newDragonfire();

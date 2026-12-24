@@ -62,7 +62,7 @@ describe('the world\'s ticks of every frame', () => {
   });
 });
 
-const sweepStore = (buildings: { type: string; x: number; z: number }[]) => ({
+const sweepStore = (buildings: { type: string; x: number; z: number; world?: string }[]) => ({
   buildings,
   setNearStations: (near: string[]) => { ORDER.push('setNearStations ' + JSON.stringify(near)); },
   tickRespawns: () => { ORDER.push('tickRespawns'); },
@@ -162,7 +162,7 @@ describe('who runs the world\'s ticks (wave 65.1, the owner\'s OD-08)', () => {
     const fire = stationPiece('campfire');
     const st = {
       ...frameStore({ nodes: [{ id: 'pond', x: 0, z: 0, respawnAt: null }] as never, destination: BUILD_CHALLENGE_ID }),
-      ...sweepStore([{ type: fire, x: 30, z: 40 }]),
+      ...sweepStore([{ type: fire, x: 30, z: 40, world: BUILD_CHALLENGE_ID }]),
     } as Parameters<typeof tickWorldHeld>[0];
     tickWorldHeld(st, 30, 41, 1 / 64);
     expect(buildChallengeState.active).toBe(false);

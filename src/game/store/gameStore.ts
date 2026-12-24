@@ -47,7 +47,7 @@ export const useGameStore = createGameStore();
 // to craft.
 useGameStore.subscribe((s, prev) => {
   if (s.buildings !== prev.buildings && (s.panel === 'crafting' || s.panel === 'stationMenu')) {
-    s.setNearStations(stationsInReach(s.buildings, playerState.x, playerState.z));
+    s.setNearStations(stationsInReach(s, playerState.x, playerState.z));
   }
 });
 

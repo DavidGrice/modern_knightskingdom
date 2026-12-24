@@ -19,7 +19,7 @@
 //     needed for the ambient/notice content to reach them. This was the actual reason the court read as inert, not a
 //     missing Action.
 //
-// Who is rendered is data/cast/presence.ts's castIn — which also stands the court at a challenge ground while
+// Who is rendered is data/cast/presence.ts's courtHere — which also stands the court at a challenge ground while
 // Richard's challenge runs there (G-12a), so the campaign's progress is the fourth input.
 //
 // Cheaply no-op'd like rosterSync.ts: the NPC list is recomputed from three
@@ -28,25 +28,27 @@
 
 import { agentManager } from '../core/AgentManager';
 import { npcMobs } from '@/game/npcMobs';
-import { castIn, type NpcDef } from '@/game/data/npcs';
+import { courtHere, type NpcDef } from '@/game/data/npcs';
 import { AgentPopulation } from './population';
 
 let lastCompletedQuests: string[] | null = null;
 let lastDestination: string | null | undefined;
-let lastVillagers: { id: string }[] | null = null;
+let lastVillagers: readonly { id: string }[] | null = null;
 let lastCampaign: Readonly<Record<string, number>> | null = null;
 const court = new AgentPopulation(() => agentManager);
 
-// where the NPC stands: with the walkers gone a court NPC is never anywhere else, and his npcMobs record may still
-// hold the place he stood in another world (the King's at his castle, when the challenge has moved him)
-const courtier = (n: NpcDef) => agentManager.spawn(n.id, 'court', n.x, n.z, null);
+// where the NPC stands, and in which world: with the walkers gone a court NPC is never anywhere else, and his npcMobs
+// record may still hold the place he stood in another world (the King's at his castle, when the challenge has moved him).
+// (They were all filed under the homestead once, and at his own castle the King was out of everybody's sight and mind:
+// he thought once in two seconds, the way somebody does who is a world away, and saw nothing.)
+const courtier = (n: NpcDef) => agentManager.spawn(n.id, 'court', n.x, n.z, n.world ?? null);
 /** no challenge begun: one object, so a call that leaves the campaign out still no-ops on unchanged inputs */
 const NO_CAMPAIGN: Readonly<Record<string, number>> = {};
 
 /** Every court NPC Npc.tsx renders gets (or keeps) an Agent; anyone no longer rendered (quest not yet done, visiting
  *  a different destination, recruited onto the villager roster, a challenge done or left) loses theirs. */
 export function syncCourtAgents(
-  completedQuests: string[], destination: string | null, villagers: { id: string }[], campaign: Readonly<Record<string, number>> = NO_CAMPAIGN,
+  completedQuests: string[], destination: string | null, villagers: readonly { id: string }[], campaign: Readonly<Record<string, number>> = NO_CAMPAIGN,
 ) {
   if (completedQuests === lastCompletedQuests && destination === lastDestination && villagers === lastVillagers && campaign === lastCampaign) return;
   // a new place: everyone's Agent is let go and spawned afresh where he stands now — an NPC met in two places (the
@@ -58,7 +60,7 @@ export function syncCourtAgents(
   lastCampaign = campaign;
 
   // the exact set Npc.tsx renders
-  court.reconcile(castIn(destination, completedQuests, campaign).filter((n) => !villagers.some((v) => v.id === n.id)), courtier);
+  court.reconcile(courtHere({ destination, completedQuests, campaign, villagers }), courtier);
 }
 
 /** Keep each court Agent's tracked position honest against its live rendered

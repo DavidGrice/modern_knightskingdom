@@ -15,7 +15,8 @@
 // "build densely at your own risk" read, not "never build wood."
 import { useGameStore } from './store/gameStore';
 import { BUILDABLE_BY_ID } from './data/buildables';
-import { isBuilt } from './types';
+import { buildingsIn } from './byWorld';
+import { isBuilt, type PlacedBuilding } from './types';
 import type { DragonSiegeConfig } from './dragonSiegeConfig';
 import { audio } from '@/lib/audio';
 import { pick } from '@/lib/rng';
@@ -72,10 +73,10 @@ export function breathe(fire: Dragonfire, dragon: Pick<DragonSiegeConfig, 'breat
   // until now so that its flare plays out; without this line the breath
   // scorched the ruin again (ROADMAP.md, "a dragon went on burning a building
   // its first breath had already ruined").
-  fire.burning = fire.burning.filter((blaze) => standing(st.buildings, blaze.id));
+  fire.burning = fire.burning.filter((blaze) => standing(homestead(st), blaze.id));
 
   if (fire.burning.length === 0) {
-    const targets = st.buildings.filter((b) => isBuilt(b) && flammable(b.type));
+    const targets = homestead(st).filter((b) => isBuilt(b) && flammable(b.type));
     if (targets.length) {
       const b = pick(targets);
       st.damageBuilding(b.id, dragon.breathDamage, dragon.lines.scorched, true);
@@ -93,7 +94,7 @@ export function breathe(fire: Dragonfire, dragon: Pick<DragonSiegeConfig, 'breat
     audio.playAt('flame', blaze.x, blaze.z, 0.9);
     blaze.fireT = FLARE_SECONDS;
   }
-  const live = useGameStore.getState().buildings;
+  const live = homestead(useGameStore.getState());
   fire.burning = fire.burning.filter((blaze) => standing(live, blaze.id));
   const alight = new Set(fire.burning.map((blaze) => blaze.id));
   for (const blaze of [...fire.burning]) {
@@ -110,7 +111,10 @@ export function breathe(fire: Dragonfire, dragon: Pick<DragonSiegeConfig, 'breat
   }
 }
 
-function standing(buildings: ReturnType<typeof useGameStore.getState>['buildings'], id: string): boolean {
+/** the dragons come to the homestead, and what stands on a claim elsewhere is out of their fire's way */
+const homestead = (st: { buildings: readonly PlacedBuilding[] }) => buildingsIn(st.buildings, null);
+
+function standing(buildings: readonly PlacedBuilding[], id: string): boolean {
   const b = buildings.find((x) => x.id === id);
   return !!b && isBuilt(b);
 }

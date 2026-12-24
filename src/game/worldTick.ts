@@ -103,12 +103,12 @@ export function tickWorldHeld(
  *  finishes on this very frame is named at the next sweep — while the store actions read the store as it stands.
  *  (No panel waits for that: the store looks for the stations in reach again whenever a crafting panel opens.) */
 export function sweepWorld(
-  st: Pick<Store, 'buildings' | 'setNearStations' | 'tickRespawns' | 'tickPlots' | 'tickVillagers' | 'checkVillagerArrival'>,
+  st: Pick<Store, 'buildings' | 'destination' | 'setNearStations' | 'tickRespawns' | 'tickPlots' | 'tickVillagers' | 'checkVillagerArrival'>,
   px: number,
   pz: number,
 ) {
   // nearby crafting stations (drives the crafting panel), respawns
-  st.setNearStations(stationsInReach(st.buildings, px, pz));
+  st.setNearStations(stationsInReach(st, px, pz));
   // Wave 8 · the wall ring. A no-op unless the buildings/gates/keep/land
   // tier actually changed identity since the last look (game/fort.ts),
   // so this rides the existing half-second sweep for free.
