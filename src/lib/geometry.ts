@@ -22,17 +22,14 @@ export function aabbOverlapMinMax(a: MinMaxRect, b: MinMaxRect, pad = 0): boolea
     && a.maxZ + pad > b.minZ && a.minZ - pad < b.maxZ;
 }
 
-/** The angles, in radians round from north (+Z), at which the wall segments of
- *  a ring stand: `segCount` equal steps round the circle, less every one
- *  within `gapHalf` of north on either side — the entrance left open there.
- *  (CLN-19: ArenaScene.tsx and BattleDome.tsx each carried this loop; a
- *  segment stands at [sin(a) * R, cos(a) * R] and is turned by `a`.) */
+/** The angles, in radians, at which the wall segments of a ring stand: `segCount` equal steps round the circle, less every
+ *  one within `gapHalf` of 0 on either side, where the entrance is left open. Which way 0 lies is for whoever draws the
+ *  ring to say. */
 export function ringAngles(segCount: number, gapHalf: number): number[] {
   const angles: number[] = [];
   for (let i = 0; i < segCount; i++) {
     const angle = (i / segCount) * Math.PI * 2;
-    const distFromNorth = Math.min(angle, Math.PI * 2 - angle);
-    if (distFromNorth < gapHalf) continue;
+    if (Math.min(angle, Math.PI * 2 - angle) < gapHalf) continue;
     angles.push(angle);
   }
   return angles;

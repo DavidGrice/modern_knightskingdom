@@ -12,14 +12,18 @@ import { horseIsHere, riddenByAlly, registerHorse } from '@/game/riding';
 import { falconPos, falconSpotLabel, FALCON_SPOT_RANGE } from '@/game/falcon';
 import { useGameStore } from '@/game/store/gameStore';
 import { GROUND_BY_ID, groundOpen } from '@/game/data/grounds';
-import { TOURNEY_STEED_HOME } from '@/game/data/tourney';
+import { placeAt, WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { groundYIn } from '@/game/ground';
-import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { wrapAngle } from '@/lib/math';
+import { modelName } from '@/lib/modelName';
 import { useWorldFrame } from './useWorldFrame';
 
 const C = '/assets/props/creatures';
 const L = '/assets/props/lab';
+
+const STEED = placeAt('template-02', 'steed');
+/** (one array, made once: a horse is made anew when its home is another) */
+const STEED_HOME: [number, number] = [STEED.x, STEED.z];
 
 /** Wave 29 · per-realm ambience/wildlife audit. `<Horse>` below already
  *  checks `world === destination`, but the wild falcon and the 3 ambient
@@ -78,7 +82,7 @@ function Horse({ id, url, home, world }: { id: string; url: string; home: [numbe
   // carries the per-part names it keys on (the GLB merges by material), so
   // the animated path loads from props/objrig — see lib/propRig
   const gaitRef = useRef(-1);
-  const assetId = useMemo(() => url.split('/').pop()!.replace(/\.glb$/i, ''), [url]);
+  const assetId = modelName(url);
   const mob = useMemo(() => registerHorse(id, url, home[0], home[1], world ?? null), [id, url, home, world]);
   // Phase 20: a horse can be stabled at a destination (Richard's jousting
   // steed at the Tourney Grounds) — it renders only while visiting there,
@@ -307,12 +311,8 @@ export default function Wildlife() {
       <Horse id="horse1" url={`${C}/l7339211.glb`} home={[-42, 20]} />
       <Horse id="horse3" url={`${L}/l7339212.glb`} home={[-58, 18]} />
       <Horse id="horse4" url={`${L}/l7339221.glb`} home={[-46, -4]} />
-      {/* Richard's jousting steed, stabled at the Tourney Grounds (Phase 20) —
-          at the foot of his lists: both are laid out from Richard's own post
-          in data/tourney.ts. Its home used to be a world point typed here,
-          which stayed on a hillside no player can reach when Richard and his
-          ground were moved. */}
-      <Horse id="horse2" url={`${C}/l7339200.glb`} home={TOURNEY_STEED_HOME} world="template-02" />
+      {/* Richard's jousting steed, beside his lists */}
+      <Horse id="horse2" url={`${C}/l7339200.glb`} home={STEED_HOME} world="template-02" />
       <Falcon />
       <Bat seed={0} />
       <Bat seed={1} />

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { CARD_KEY_TOLERANCE, cutOutCardMaterial, keyOutCardBackground } from './cardCutout';
+import { cutOutCardMaterial, keyOutCardBackground } from './cardCutout';
 
 const WHITE = [255, 255, 255], RED = [255, 0, 0], GREEN = [20, 120, 30], DARK = [10, 60, 20];
 
@@ -40,12 +40,11 @@ describe('keyOutCardBackground', () => {
     expect(at(px, 4, 3, 0)).toEqual([...mean, 0]);
   });
 
-  it('takes a decoder-shifted background as key, but not a colour past the tolerance', () => {
-    const near = [255 - CARD_KEY_TOLERANCE / 2, 255, 255 - CARD_KEY_TOLERANCE / 2];
-    const past = [255 - CARD_KEY_TOLERANCE, 255, 254];
-    const px = card(3, 1, WHITE, [[1, 0, near], [2, 0, past]]);
+  it('leaves the shadows in a tree on a dark ground alone, close as they come to it', () => {
+    const [night, shadow] = [[9, 7, 9], [10, 8, 9]];
+    const px = card(4, 1, night, [[1, 0, shadow], [2, 0, GREEN]]);
     expect(keyOutCardBackground(px)).toBe(2);
-    expect(at(px, 3, 2, 0)[3]).toBe(255);
+    expect(at(px, 4, 1, 0)).toEqual([...shadow, 255]);
   });
 });
 

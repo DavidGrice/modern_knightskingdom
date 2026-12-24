@@ -13,24 +13,31 @@ import type { ClaimedPlot, Villager } from '@/game/types';
 import { AgentPopulation } from './population';
 
 let lastVillagers: Villager[] | null = null;
+let lastClaims: Record<string, ClaimedPlot> = {};
 const roster = new AgentPopulation(() => agentManager);
 /** whose Agent, last we looked, was in a world nobody sees and kept its own position (mirrorVillagerPositions) */
 const unrendered = new Set<string>();
 
 /** Everybody on the roster gets (or keeps) an Agent in the world they live in; whoever has left it loses theirs. Told
- *  by the roster's identity, so it costs nothing on a frame that changed nothing. */
+ *  by the identity of what it is given, so it costs nothing on a frame that changed nothing. */
 export function syncVillagerAgents(villagers: Villager[], claimedWorlds: Record<string, ClaimedPlot>) {
-  if (villagers === lastVillagers) return;
+  if (villagers === lastVillagers && claimedWorlds === lastClaims) return;
+  const before = lastClaims;
   lastVillagers = villagers;
+  lastClaims = claimedWorlds;
 
   const liveIds = new Set<string>();
   for (const v of villagers) {
     liveIds.add(v.id);
     const existing = agentManager.get(v.id);
-    if (existing && existing.archetype !== archetypeOf(v)) {
-      // sworn a defender, or released: an Agent's archetype never changes (core/Agent.ts), so the admit just below
-      // makes them another. (One that is not the roster's, the court's that Alric or Beda arrives with, is replaced
-      // there: population.ts.)
+    // their plot was brought in from out of reach (game/claims.ts): they begin anew, at their home on it
+    const was = v.world ? before[v.world] : undefined, is = v.world ? claimedWorlds[v.world] : undefined;
+    const moved = !!was && !!is && (was.x !== is.x || was.z !== is.z);
+    if (moved && villagerMobs[v.id]) Object.assign(villagerMobs[v.id], villagerHomeSpot(v.id, v.world, claimedWorlds));
+    if (existing && (moved || existing.archetype !== archetypeOf(v))) {
+      // likewise whoever is sworn a defender, or released: an Agent's archetype never changes (core/Agent.ts), so the
+      // admit just below makes them another. (One that is not the roster's, the court's that Alric or Beda arrives
+      // with, is replaced there: population.ts.)
       roster.forget(v.id);
       unrendered.delete(v.id);
     }
@@ -95,6 +102,7 @@ export function mirrorVillagerPositions() {
  *  re-spawn them for the new one. */
 export function resetVillagerAgentSync() {
   lastVillagers = null;
+  lastClaims = {};
   roster.clear();
   // (kept, a villager last seen in another world would have the new game's figure put where its new Agent is)
   unrendered.clear();

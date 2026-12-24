@@ -1,6 +1,7 @@
 // A component mounted for a test: the real React and the real @react-three/fiber on a real three scene. Nothing is
 // drawn (the renderer only nods) and nothing runs by itself: the test runs the frames. So what a component puts in the
-// scene can be measured where the player would see it: where somebody stands, which way he looks, what is shown.
+// scene can be measured where the player would see it: where somebody stands, which way he looks, what is shown. (A
+// colour stays the text it was written as, for in node the two of them each have a three of their own.)
 //
 // The game's models are not on the machine that runs the tests, so what loads one is mocked with a stand-in from here:
 //
@@ -55,8 +56,10 @@ export const figures = {
   useIdleFidget: () => ({ clip: 'anim_r_restpose', loop: true, onClipEnd: () => undefined }),
 };
 
-/** in place of world/PropModel: an empty object by the model's file */
+/** in place of world/PropModel: an empty object by the model's file, placed and turned as the model is */
 export const props = {
-  default: ({ url }: { url: string }) => createElement('object3D', { name: url }),
+  default: ({ url, position = [0, 0, 0], yaw = 0 }: { url: string; position?: [number, number, number]; yaw?: number }) => (
+    createElement('object3D', { name: url, position, 'rotation-y': yaw })
+  ),
   useNormalizedProp: (url: string) => Object.assign(new THREE.Object3D(), { name: url }),
 };

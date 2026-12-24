@@ -129,7 +129,7 @@ export const WATER_Y = 0.06;
  *  other real object's own depth.
  *
  *  0.6 is modest by design: the meadow bake is only flat to within ~0.6m
- *  across its entire 2km field (`normalizeTemplateBake`'s own measurement —
+ *  across its entire 2km field (measured on the file itself: templateBake.ts's meadowBake —
  *  also `DOWNS_SINK`'s reasoning in terrainRegions.ts), and the LOCAL height
  *  noise under any one water rectangle's own small footprint is far smaller
  *  than that global figure — this stays safely below it while still reading

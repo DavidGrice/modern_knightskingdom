@@ -31,22 +31,12 @@ const N = 1, E = 2, So = 4, W = 8;
  *   spr164 (straight) top YES  bottom YES  left no   right no
  *   spr165 (cross)    all four YES
  *
- * Mapping image space to world: the plate's UVs put `u` along +x and `v` along
- * +z, and `PropModel` stands the model up with `rotation.x = π`, which negates
- * z — so image-left is WEST and image-top is NORTH.
- *
- * NOTE, and it needs another look: by that derivation the corner should join
- * SOUTH and WEST, but laid out that way its bends visibly turned the wrong
- * way in play, and SOUTH|EAST is what reads correctly. The T is back to the
- * derived SOUTH|WEST branch after its own report. The two therefore disagree
- * about the same plate family, which means the derivation is missing
- * something — most likely which FACE of the plate we end up looking at once
- * it is flipped, since these are two-sided and only 1.6mm thick. Both values
- * below are set to what LOOKS right, not to what the derivation says.
+ * A plate lies with the upper edge of its print to the north and the left one to the west (PropModel.tsx stands it up,
+ * lib/modelPrints.ts has the print the right way up).
  */
 export const PIECES: { id: string; mask: number }[] = [
   { id: 'l4109612', mask: N | So },        // straight
-  { id: 'l4109611', mask: N | W },         // corner
+  { id: 'l4109611', mask: So | W },        // corner
   { id: 'l4109610', mask: N | So | W },    // T-junction
   { id: 'l4109613', mask: N | E | So | W },// crossroad
 ];

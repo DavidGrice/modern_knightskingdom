@@ -165,6 +165,15 @@ describe('the stronghold as the band grows', () => {
     expect(fortifiedSites(game().sites, game().hideouts)).toBe(game().sites);
   });
 
+  it('is loaded where its hideout lies now, wherever that was when it was saved, its walls as battered as they were', () => {
+    const now = strongholdSite(WOLVES, 4);
+    const battered = { ...now, hp: { [STRONGHOLD_GATE]: 3 }, gateOpen: { [STRONGHOLD_GATE]: true } };
+    const cellar = { ...now, id: 'cellar', x: 4, z: 5 }; // a site that is no band's
+    useGameStore.setState({ sites: [{ ...battered, x: now.x + 112, z: now.z - 9, y: 0, rot: Math.PI / 2 }, cellar] });
+    game().loadFromSave(JSON.parse(JSON.stringify(game().toSave())));
+    expect(game().sites).toEqual([battered, cellar]);
+  });
+
   it('is never the player\'s: nothing of it is in his keep, his sites at home, or his interaction', () => {
     grow(4);
     expect(sitesIn(game(), null)).toEqual([]);
@@ -192,7 +201,7 @@ describe("the stronghold's sections are solid", () => {
   it('stops the player at a wall (collide at the destination), and lets him through the gate\'s gap and a breach', () => {
     useGameStore.setState({ destination: G });
     grow(3);
-    const step = (p: { x: number; z: number }) => collide(game(), false, Y, p.x, p.z);
+    const step = (p: { x: number; z: number }) => collide(game(), false, { x: p.x, y: Y, z: p.z }, p.x, p.z);
     const face = siteSocketOutside(fort(), 'e2', 0.1)!;
     const out = step(face);
     expect(siteSocketGap(fort(), 'e2', out.nx, out.nz)).toBeCloseTo(PLAYER_RADIUS, 6);
@@ -596,7 +605,7 @@ describe('a placed piece at a destination', () => {
   const piece = (id: string, type: string, x: number, z: number, o: Partial<PlacedBuilding> = {}): PlacedBuilding =>
     ({ id, type, x, z, y: Y, rot: 0, built: 1, world: G, ...o });
   const X = 1560, Z = 950;
-  const step = (x: number, z: number) => collide(game(), false, Y, x, z);
+  const step = (x: number, z: number) => collide(game(), false, { x, y: Y, z }, x, z);
   const free = (x: number, z: number) => { const r = step(x, z); return r.nx === x && r.nz === z; };
 
   it('stops the player as it would at home, and a ghost, an open gate and the cart he drives let him by', () => {

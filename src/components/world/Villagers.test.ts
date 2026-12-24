@@ -34,13 +34,13 @@ const apart = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.z - b.z);
 
 let world: Mounted | null = null;
 
-/** a game loaded at the homestead, with a settlement at the feet of whoever gave the word for it: its people */
-async function loadWithSettlement(dest: string, buildings: PlacedBuilding[] = []): Promise<Villager[]> {
+/** a game loaded at the homestead, with a settlement at the feet of whoever sold the deed, or at `where`: its people */
+async function loadWithSettlement(dest: string, buildings: PlacedBuilding[] = [], where?: Spot): Promise<Villager[]> {
   const { founding, giver } = SETTLEMENTS[dest];
   const people = founding.residents.map((r) => ({ ...r, world: dest }));
-  const { x, z } = NPC_BY_ID[giver];
+  const { x, z } = where ?? NPC_BY_ID[giver];
   game().newGame(HERO);
-  useGameStore.setState({ villagers: [WAT, ...people], claimedWorlds: { [dest]: { x, z: z + 3, groundY: GROUND_Y } }, buildings });
+  useGameStore.setState({ villagers: [WAT, ...people], claimedWorlds: { [dest]: { x, z: z + (where ? 0 : 3), groundY: GROUND_Y } }, buildings });
   game().loadFromSave(game().toSave());
   world = await mountScene([createElement(AiRuntime, { key: 'ai' }), createElement(Villagers, { key: 'folk' })]);
   return people;
@@ -86,6 +86,22 @@ describe("a settlement's people", () => {
         expect([p.name, apart(drawn(p), homeOf(p)) < 30, drawn(p).y]).toEqual([p.name, true, GROUND_Y]);
       }
       await seconds(5);
+    }
+  });
+
+  it('come along when their plot is brought in from where nobody can walk, and are not there before its ground is', async () => {
+    const dest = 'template-08', giver = NPC_BY_ID[SETTLEMENTS[dest].giver];
+    const people = await loadWithSettlement(dest, [], { x: giver.x + 420, z: giver.z - 280 });
+    await seconds(20);
+    await world!.change(() => { useGameStore.setState({ destination: dest }); });
+    await seconds(1);
+    expect(people.map((p) => world!.scene.getObjectByName(p.name))).toEqual(people.map(() => undefined));
+    // as TemplateWorld.tsx does it when the landscape has loaded
+    await world!.change(() => { mountGround(dest, plate(giver.x, GROUND_Y, giver.z, 80)); game().bringPlotIn(dest); });
+    expect(apart(game().claimedWorlds[dest], giver)).toBeLessThan(1);
+    for (let second = 0; second < 20; second++) {
+      await seconds(1);
+      for (const p of people) expect([p.name, apart(drawn(p), giver) < 25, drawn(p).y]).toEqual([p.name, true, GROUND_Y]);
     }
   });
 

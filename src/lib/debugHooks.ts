@@ -22,7 +22,7 @@
 //   components/world/CedricSiege: __kkCedricSiege   DragonSiegeController: __kkSiege, __kkBlackSiege
 //   components/world/Merchant: __kkmerchant, __kkmerchantRig, __kkmerchantTeam, __kkmerchantWay
 //   components/world/PostProcessing: __kkgl   RiggedProp: __kkpropfire
-//   components/world/TemplatePopulation: __kkpop   TemplateWorld: __kkworld
+//   components/world/TemplateWorld: __kkworld
 //   game/arena: __kkarena                      game/buildCam: __kkbuildcam
 //   game/buildChallenge: __kkbuildchallenge    game/carts: __kkCart, __kkCartPos
 //   game/cedricSiege: __kkCedricWar            game/challengeModes: __kkchallenges

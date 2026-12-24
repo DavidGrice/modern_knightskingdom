@@ -12,7 +12,7 @@ import { useEnemyStore } from './combat';
 import { getNavGridOrNull } from './navgrid';
 import { playerState } from './playerState';
 import { ringPoint } from './spawnUtil';
-import { getMountedRegion, visitedWalkable } from './ground';
+import { getMountedRegion, visitedValley } from './ground';
 
 /** metres from the flag he comes up at: outside either fight's reach of the plot (7 and 9 m) and within sight of it —
  *  and nearer, where no such place has a way to the flag */
@@ -25,15 +25,14 @@ const CLEAR_OF_PLAYER = 12;
 
 type Point = { x: number; z: number };
 
-/** Whether (x, z) is ground the player can walk at `destId` — playerPhysics/collide.ts's own bounds: the bake's walkable
- *  rects and the claim's square, or with no rects (a challenge ground) the destination's circle. */
+/** Whether (x, z) is ground the player can walk at `destId` — playerPhysics/collide.ts's own bounds: the valley and the
+ *  claim's square, or where there is no valley (a challenge ground) the destination's circle. */
 function onGround(destId: string, claim: Point, x: number, z: number): boolean {
   const dest = WORLD_DESTINATION_BY_ID[destId];
   if (!dest || getMountedRegion() !== destId) return false;
-  const rects = visitedWalkable(destId);
-  if (!rects) return Math.hypot(x - dest.origin.x, z - dest.origin.z) <= dest.radius;
-  return Math.max(Math.abs(x - claim.x), Math.abs(z - claim.z)) <= CLAIM_RADIUS
-    || rects.some((r) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ);
+  const valley = visitedValley(destId);
+  if (!valley) return Math.hypot(x - dest.origin.x, z - dest.origin.z) <= dest.radius;
+  return Math.max(Math.abs(x - claim.x), Math.abs(z - claim.z)) <= CLAIM_RADIUS || valley.holds(x, z);
 }
 
 /** A raider's place about the claimed flag, or null with none found this time: on PLOT_RING with a way to the flag,

@@ -1,79 +1,135 @@
-import { describe, expect, it, vi } from 'vitest';
+import { createElement } from 'react';
+import * as THREE from 'three';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-// The dressing called as plain functions: a ref is a plain object, the frame loop is not subscribed, the terrain is
-// level, and what it draws through are names — so what it returns is plain data to read.
-vi.mock('react', async (original) => ({ ...(await original<typeof import('react')>()), useRef: (value: unknown) => ({ current: value }) }));
-vi.mock('@react-three/fiber', () => ({ useFrame: () => undefined }));
-vi.mock('./useGround', () => ({ useGroundVersion: () => 0 }));
-vi.mock('./PropModel', () => ({ default: 'PropModel' }));
-vi.mock('./Buildings', () => ({ Torch: 'Torch' }));
+vi.mock('./PropModel', async () => (await import('@/testing/scene')).props);
+vi.mock('./Buildings', async () => {
+  const { createElement } = await import('react');
+  return { Torch: () => createElement('object3D', { name: 'torch' }) };
+});
 
-import { Suspense } from 'react';
+import { NPC_BY_ID } from '@/game/data/npcs';
+import { NPC_KING } from '@/game/data/world';
+import { SCOPED_DESTINATIONS, WORLD_DESTINATION_BY_ID, placeAt } from '@/game/data/worlds';
+import { inFrontOf } from '@/game/facing';
+import { mountGround, sampleTemplateGroundY, unmountGround } from '@/game/ground';
+import { plate } from '@/testing/ground';
+import { mountScene, type Mounted } from '@/testing/scene';
 import { DestinationCourtDressing } from './CourtDressing';
-import { Grounded, Pennant } from './SceneDressing';
-import { TOURNEY_LISTS } from '@/game/data/tourney';
-import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
+import { Grounded } from './SceneDressing';
 
-interface El { type: unknown; key: string | null; props: Record<string, unknown> & { children?: unknown } }
-const isEl = (v: unknown): v is El => !!v && typeof v === 'object' && 'props' in v && 'type' in v;
-/** every element under `node` whose type is `type`, in order, not looking inside the ones it finds */
-const all = (node: unknown, type: unknown): El[] => (Array.isArray(node) ? node.flatMap((n) => all(n, type))
-  : isEl(node) ? (node.type === type ? [node] : all(node.props.children, type)) : []);
-/** a function component's element, rendered one level */
-const render = (el: El): El => (el.type as (props: unknown) => El)(el.props);
+let mounted: Mounted | null = null;
+afterEach(async () => {
+  await mounted?.unmount();
+  mounted = null;
+  unmountGround();
+});
 
-describe("the Tourney Grounds' dressing", () => {
-  const dest = WORLD_DESTINATION_BY_ID['template-02'];
-  const lists = render(DestinationCourtDressing({ dest }) as unknown as El);
-  const pieces = all(lists, Grounded);
+const THRONE = '/assets/props/castle_accessories/10_l407900.glb';
+const BANNER = '/assets/props/castle_accessories/18_l7196300.glb';
 
-  it('grounds one piece at each point of the lists, handing each the destination it is drawn inside', () => {
-    expect(lists.type).toBe(Suspense);
-    const points = [...TOURNEY_LISTS.rails, ...TOURNEY_LISTS.pennants];
-    expect(pieces).toHaveLength(points.length);
-    expect(pieces.length).toBe(5);
-    pieces.forEach((el, i) => {
-      expect([el.props.x, el.props.z]).toEqual([points[i].x, points[i].z]);
-      // the scope it hangs in is already moved to the destination's origin; Grounded takes that off again
-      expect(el.props.originOffset).toBe(dest.origin);
-      expect(el.props.lift).toBeUndefined();
-    });
-    expect(new Set(pieces.map((el) => el.key)).size).toBe(pieces.length);
+/** the dressing of a destination as DestinationScope.tsx draws it, in a group at its origin, on ground that rises to the
+ *  east: whatever stands on it is as high as its own spot */
+async function dress(id: string): Promise<void> {
+  const dest = WORLD_DESTINATION_BY_ID[id], { x, z } = dest.origin;
+  mountGround(id, plate(x, 20, z, 200, 0.05));
+  mounted = await mountScene(createElement('group', { position: [x, 0, z] }, createElement(DestinationCourtDressing, { dest })));
+  mounted.scene.updateMatrixWorld(true);
+}
+/** where everything called `name` stands */
+const spots = (name: string): THREE.Vector3[] => mounted!.scene.getObjectsByProperty('name', name).map((o) => o.getWorldPosition(new THREE.Vector3()));
+const boxes = (): { box: THREE.Box3; color: string }[] => {
+  const all: { box: THREE.Box3; color: string }[] = [];
+  mounted!.scene.traverse((o) => {
+    if (o instanceof THREE.Mesh) all.push({ box: new THREE.Box3().setFromObject(o), color: `#${new THREE.Color(o.material.color).getHexString()}` });
   });
+  return all;
+};
+const groundAt = ({ x, z }: { x: number; z: number }) => sampleTemplateGroundY(x, z);
 
-  it('draws a rail at each rail point, turned a quarter to run along the line', () => {
-    const rails = pieces.slice(0, TOURNEY_LISTS.rails.length);
-    for (const el of rails) {
-      const turned = el.props.children as El;
-      expect(turned.type).toBe('group');
-      expect(turned.props['rotation-y']).toBe(Math.PI / 2);
-      const model = turned.props.children as El;
-      expect(model.type).toBe('PropModel');
-      expect(model.props).toEqual({ url: '/assets/props/scenery/l607900.glb', height: 1.1 });
+describe("the King's Approach", () => {
+  const { queen, john } = NPC_BY_ID;
+
+  it('has the throne at the King’s back, on a dais that leaves him and the Queen the ground before it', async () => {
+    await dress('template-01');
+    const [{ box: dais }] = boxes(), [throne] = spots(THRONE), floor = groundAt(NPC_KING);
+    expect(boxes()).toHaveLength(1);
+    // they look north, so what is behind them is to the south
+    expect([throne.x, throne.y - dais.max.y]).toEqual([expect.closeTo(NPC_KING.x, 2), expect.closeTo(0, 5)]);
+    expect(throne.z).toBeGreaterThan(dais.min.z);
+    expect(dais.min.z).toBeGreaterThan(Math.max(NPC_KING.z, queen.z) + 0.5);
+    expect(dais.min.z).toBeLessThan(NPC_KING.z + 3);
+    expect(dais.min.y).toBeCloseTo(floor, 4);
+    // a banner and a torch to either side
+    for (const pair of [spots(BANNER), spots('torch')]) {
+      expect(pair.map((p) => Math.sign(p.x - NPC_KING.x)).sort()).toEqual([-1, 1]);
+      expect(pair[0].x + pair[1].x).toBeCloseTo(2 * NPC_KING.x, 2);
     }
   });
 
-  it('flies each pennant in its own colour', () => {
-    const flown = pieces.slice(TOURNEY_LISTS.rails.length).map((el) => el.props.children as El);
-    expect(flown.map((el) => el.type)).toEqual([Pennant, Pennant]);
-    expect(flown.map((el) => el.props.color)).toEqual(TOURNEY_LISTS.pennants.map((p) => p.color));
+  it('has John’s stores round him on the ground, and nothing where one stands to talk to him', async () => {
+    await dress('template-01');
+    const stores: THREE.Vector3[] = [];
+    mounted!.scene.traverse((o) => { if (o.name.includes('/scenery/')) stores.push(o.getWorldPosition(new THREE.Vector3())); });
+    expect(stores).toHaveLength(4);
+    const talking = inFrontOf(john);
+    for (const s of stores) {
+      expect(s.y).toBeCloseTo(groundAt(john), 4);
+      const [toHim, toVisitor] = [john, talking].map((p) => Math.hypot(s.x - p.x, s.z - p.z));
+      expect(toHim).toBeGreaterThan(2);
+      expect(toHim).toBeLessThan(5);
+      expect(toVisitor).toBeGreaterThan(1.5);
+    }
   });
+});
 
-  it('dresses no destination but the two courts', () => {
-    expect(DestinationCourtDressing({ dest: WORLD_DESTINATION_BY_ID['template-01'] })).not.toBeNull();
-    for (const id of ['template-03', 'template-04', 'template-05', 'template-06', 'template-07', 'template-08']) {
-      expect(DestinationCourtDressing({ dest: WORLD_DESTINATION_BY_ID[id] })).toBeNull();
+describe('the Tourney Grounds', () => {
+  it('fly a pennant at either end of the tilt, each on its own ground, the blue one on Richard’s side', async () => {
+    await dress('template-02');
+    const flown = boxes().filter(({ color }) => color !== '#6b4a2a'), { richard } = NPC_BY_ID;
+    expect(flown.map(({ color }) => color)).toEqual(['#b03a2e', '#2e5fb0']);
+    const [red, blue] = (['redPennant', 'bluePennant'] as const).map((name) => placeAt('template-02', name));
+    [red, blue].forEach((at, i) => {
+      expect(flown[i].box.distanceToPoint(new THREE.Vector3(at.x, groundAt(at) + 2.6, at.z))).toBeLessThan(0.5);
+    });
+    expect(Math.abs(blue.z - richard.z)).toBeLessThan(Math.abs(red.z - richard.z));
+  });
+});
+
+describe('every other destination', () => {
+  it('is dressed by nobody here', async () => {
+    for (const id of SCOPED_DESTINATIONS) {
+      if (id === 'template-01' || id === 'template-02') continue;
+      await dress(id);
+      expect(mounted!.scene.children[0].children, id).toHaveLength(0);
+      await mounted!.unmount();
+      mounted = null;
     }
   });
 });
 
 describe('Grounded', () => {
-  it("sets a piece at its own x and z, less the origin of the scope it hangs in", () => {
-    const el = (Grounded as unknown as (props: unknown) => El)({ x: 1309, z: 975.5, originOffset: { x: 1300, z: 1000 }, children: null });
-    expect(el.type).toBe('group');
-    expect(el.props.position).toEqual([9, 0, -24.5]);
-    // ...and where it is given no scope, at the point itself (the guild halls hang outside one)
-    const bare = (Grounded as unknown as (props: unknown) => El)({ x: 1309, z: 975.5, children: null });
-    expect(bare.props.position).toEqual([1309, 0, 975.5]);
+  it('stands a piece on the ground at a spot of the world, in the group of its destination or in none', async () => {
+    const origin = { x: 1300, z: 1000 }, at = { x: 1309, z: 975.5, lift: 0.5, yaw: 1 };
+    mountGround('template-02', plate(origin.x, 20, origin.z, 100, 0.05));
+    mounted = await mountScene([
+      createElement(Grounded, { ...at, key: 'bare', children: createElement('object3D', { name: 'piece' }) }),
+      createElement('group', { key: 'scope', position: [origin.x, 0, origin.z] },
+        createElement(Grounded, { ...at, originOffset: origin, children: createElement('object3D', { name: 'piece' }) })),
+    ]);
+    mounted.scene.updateMatrixWorld(true);
+    const pieces = mounted.scene.getObjectsByProperty('name', 'piece');
+    expect(pieces).toHaveLength(2);
+    for (const piece of pieces) {
+      expect(piece.getWorldPosition(new THREE.Vector3()).toArray()).toEqual([expect.closeTo(1309, 3), expect.closeTo(20 + 9 * 0.05 + 0.5, 3), expect.closeTo(975.5, 3)]);
+      expect(piece.parent!.rotation.y).toBe(1);
+    }
+  });
+
+  it('stands on the ground as soon as there is one: it loads after what stands on it', async () => {
+    mounted = await mountScene(createElement(Grounded, { x: 5, z: 0, children: createElement('object3D', { name: 'piece' }) }));
+    expect(mounted.scene.getObjectByName('piece')!.parent!.position.y).toBe(0);
+    await mounted.change(() => mountGround('template-02', plate(0, 7, 0, 10)));
+    expect(mounted.scene.getObjectByName('piece')!.parent!.position.y).toBe(7);
   });
 });

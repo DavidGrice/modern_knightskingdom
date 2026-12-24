@@ -10,17 +10,17 @@
 // the store. These functions lived in TemplateWorld.tsx once, whose imports do, and the game crashed on its first page
 // ("Cannot access 'useGameStore' before initialization").
 import * as THREE from 'three';
-import { BATTLE_DOME } from './data/world';
-import { WORLD_DESTINATION_BY_ID } from './data/worlds';
-import { resolveWorldWalkableRects, type WalkableRect } from './data/templateWalkableFootprint';
+import { BATTLE_DOME, STORM_WORLD } from './data/world';
+import { TEMPLATE_ARRIVAL_SPAWN } from './data/worlds';
 import { indexGround, type GroundIndex } from './groundIndex';
+import { valleyFrom, type Valley } from './valley';
 
 /** a piece of ground, sorted when it is first asked about */
 interface Laid { root: THREE.Object3D; index?: GroundIndex }
 const sorted = (laid: Laid | null): GroundIndex | null => (laid ? (laid.index ??= indexGround(laid.root)) : null);
 
 let home: Laid | null = null;
-let visited: { region: string; ground: Laid | null; walkable: readonly WalkableRect[] | null } | null = null;
+let visited: { region: string; ground: Laid | null; valley?: Valley | null } | null = null;
 
 // ---- what changed ----
 
@@ -59,22 +59,14 @@ export function homeGroundY(x: number, z: number): number {
  *  up a hillside, and 0 is a fall through the bottom of the map */
 let lastY = 0;
 
-/** where the visited world's bake was moved to so as to stand in the middle (templateBake.ts): whatever is measured on
- *  the bake itself, its people and props and where one can walk, is that far off too */
-const bakeOffset = new THREE.Vector3();
-export const getBakeOffset = (): THREE.Vector3 => bakeOffset;
-
 /** Lay the ground of the place the player has come to. `root` is null where there is none to stand on (0 is, then). */
-export function mountGround(region: string, root: THREE.Object3D | null, offset?: THREE.Vector3): void {
-  bakeOffset.set(offset?.x ?? 0, offset?.y ?? 0, offset?.z ?? 0);
-  const dest = WORLD_DESTINATION_BY_ID[region];
-  visited = { region, ground: root && { root }, walkable: dest ? resolveWorldWalkableRects(dest, bakeOffset) : null };
+export function mountGround(region: string, root: THREE.Object3D | null): void {
+  visited = { region, ground: root && { root } };
   lastY = 0;
   changed();
 }
 
 export function unmountGround(): void {
-  bakeOffset.set(0, 0, 0);
   visited = null;
   lastY = 0;
   changed();
@@ -89,27 +81,49 @@ export function visitedGroundAt(x: number, z: number): number | null {
   return sorted(visited?.ground ?? null)?.heightAt(x, z) ?? null;
 }
 
+/** where a body `r` wide to every side that goes to (x, z) stops for what is higher than `above` in the visited ground:
+ *  groundIndex.ts's keepOff */
+export function keepOffVisitedGround(x: number, z: number, r: number, above: number): { x: number; z: number } | null {
+  const ground = sorted(visited?.ground ?? null);
+  return ground ? ground.keepOff(x, z, r, above) : { x, z };
+}
+
 /** how far the visited ground reaches, or null when there is none */
 export const visitedGroundBounds = (): GroundIndex['bounds'] => sorted(visited?.ground ?? null)?.bounds ?? null;
 
-/** where the player can walk at `destination`, or null while its ground is not laid, and where nothing says (the
- *  challenge grounds, the Crypt, the arena: a circle bounds those) */
-export function visitedWalkable(destination: string | null): readonly WalkableRect[] | null {
-  return destination !== null && visited?.region === destination ? visited.walkable : null;
+/** Where one can walk at `destination`: its valley, round the spot where a traveller arrives (game/valley.ts). Null while
+ *  its ground is not laid, and at a place that names no such spot (the challenge grounds, the Crypt, the arena: a circle
+ *  bounds those). Worked out when it is first asked for. */
+export function visitedValley(destination: string | null): Valley | null {
+  if (destination === null || visited?.region !== destination) return null;
+  if (visited.valley === undefined) {
+    const arrival = TEMPLATE_ARRIVAL_SPAWN[destination], reach = arrival && visitedGroundBounds();
+    visited.valley = reach ? valleyFrom(visitedGroundAt, reach, arrival) : null;
+  }
+  return visited.valley;
 }
+
+/** Where two pieces of a landscape meet they may leave a hair's breadth of nothing between them. This far to either side
+ *  of it is ground again. */
+const GAP = 0.25;
 
 /** the visited ground's height at (x, z), and past its edge the last one found */
 export function sampleTemplateGroundY(x: number, z: number): number {
-  const y = visitedGroundAt(x, z);
+  const y = visitedGroundAt(x, z)
+    ?? visitedGroundAt(x - GAP, z) ?? visitedGroundAt(x + GAP, z) ?? visitedGroundAt(x, z - GAP) ?? visitedGroundAt(x, z + GAP);
   if (y !== null) lastY = y;
   return lastY;
 }
 
 /** The floor there for whoever walks on it, player, people and duellists alike: the ground, and inside the Battle Dome
  *  its flat floor. That lies level with the ground at the dome's middle, so on a sloped bake whoever stood in the ring
- *  sank beneath it (Storm to her neck). */
+ *  sank beneath it (Storm to her neck).
+ *
+ *  Only at Storm's own world: the worlds lie side by side, closer than they are wide, and only one is there at a time. The
+ *  dome's spot is on the eastern edge of Cedric's as well, where its floor was a step up into the air. */
 export function destinationGroundY(x: number, z: number): number {
   const y = sampleTemplateGroundY(x, z);
+  if (visited?.region !== STORM_WORLD) return y;
   const dx = x - BATTLE_DOME.x, dz = z - BATTLE_DOME.z;
   if (dx * dx + dz * dz > (BATTLE_DOME.radius + 1) ** 2) return y;
   return Math.max(y, sampleTemplateGroundY(BATTLE_DOME.x, BATTLE_DOME.z) + 0.03);

@@ -1,16 +1,5 @@
 // Static world layout constants (meters).
-// 2026-08-25: imports resolveDestPoint/WORLD_DESTINATION_BY_ID (worlds.ts)
-// for the durable away-destination coordinates below (NPC_KING, CEDRIC_CAMP,
-// BATTLE_DOME) — see worlds.ts's own 2026-08-25 comment for what that buys.
-// This is a NEW edge (world.ts never imported worlds.ts before); it works
-// only because buildables.ts stopped importing FROM world.ts the same day
-// (see the dev-only BUILD_REGION guard below, moved here from buildables.ts
-// for exactly this reason) — otherwise this line would complete the cycle
-// worlds.ts -> dungeon.ts -> buildables.ts -> world.ts -> worlds.ts and crash
-// on a TDZ access to WORLD_DESTINATION_BY_ID.
-import { NORTH } from '../facing';
-import { WORLD_ANCHOR } from './anchors';
-import { resolveWorldAnchor, resolveDestPoint, WORLD_DESTINATION_BY_ID } from './worlds';
+import { placeAt } from './worlds';
 import { BUILD_REGION } from './buildables';
 import { MERCHANT_SPOT } from './trade';
 
@@ -48,19 +37,8 @@ export const BROOK = {
   endX: 140, endZ: 68,                      // spring end
 };
 
-// Phase 20: the King holds court at his own castle (template-01, The King's
-// Approach) — must match his NpcDef in data/npcs.ts; the knighting ceremony
-// teleports the player before him here.
-// 2026-08-25: converted to the same durable local point as King Leo's own
-// NpcDef (npcs.ts, local (0, -253.333)) via resolveDestPoint — sharing the
-// exact call means these two can never drift apart again, which a second
-// hand-typed literal here always risked (this constant was NOT in the
-// research spike's own migration table, but it's the identical class of
-// bug — a hand-typed world x/z, only correct at one scale — found by
-// checking this file directly while implementing that table).
-// CLN-22: "sharing the exact call" still meant the same two numbers typed in two files. The local point is now
-// WORLD_ANCHOR.king (data/anchors.ts), which his NpcDef resolves too.
-export const NPC_KING = { ...resolveWorldAnchor(WORLD_ANCHOR.king), yaw: NORTH };
+/** where the King holds court (his NpcDef stands there too): whoever is to be knighted is put before him */
+export const NPC_KING = placeAt('template-01', 'king');
 
 export const INTERACT_RANGE = 3.4;
 // the player's own collision radius — PlayerController.tsx's until CLN-26 moved it here, beside the other
@@ -153,42 +131,15 @@ export const STARTER_VILLAGE_CLEAR: { x: number; z: number; r: number }[] = [
   { x: -35, z: 42, r: 3 },
 ];
 
-// Cedric the Bull's camp (Phase 20: relocated to The Rival Castle,
-// template-05 — the rebellion's seat, pitched on the terrain-probed flat
-// ground at the foot of his castle). See CedricCamp.tsx; still the game's
-// capstone boss encounter, now reached by actually traveling there.
-// 2026-08-21: repositioned from (2185, 945) after DEST_WORLD_SCALE's
-// research-spike halving (worlds.ts) left the old spot 329 units outside the
-// real walkable rect union (templateWalkableFootprint.ts) — already 603
-// units outside pre-halving, a pre-existing bug this pass also fixes. The
-// nearest-point-in-union nudge lands in a real but generic corner of the
-// bake's walkable area; hand-picked this spot instead via a live
-// walk-around (same approach worlds.ts's own template-03 river-landing
-// spawn used) — open grass with the diorama's own hills on the skyline,
-// confirmed clean from multiple facings, real ground height.
-// 2026-08-25: converted to a durable LOCAL point via resolveDestPoint (see
-// worlds.ts's 2026-08-25 comment) — local (3760, 5793.333), derived from
-// the 2026-08-21 world position above run backward through the same
-// invariant TEMPLATE_ARRIVAL_SPAWN's template-05 entry uses (it's the same
-// point). CLN-22: and now the same WORLD_ANCHOR.cedricCamp (data/anchors.ts), rather than the same numbers typed twice.
-export const CEDRIC_CAMP = resolveWorldAnchor(WORLD_ANCHOR.cedricCamp);
+/** Cedric the Bull's camp, before the gate of the Rival Castle (CedricCamp.tsx) */
 export const CEDRIC_WORLD = 'template-05';
+export const CEDRIC_CAMP = placeAt(CEDRIC_WORLD, 'cedric');
 export const CEDRIC_REVEAL_QUEST = 'knights_arms';
 export const CEDRIC_INTERACT_RANGE = 5;
 
-// Princess Storm's Battle Dome (Phase 20: relocated to The Sister Keep,
-// template-06, on its terrain-probed flat ground), grounded in Queen
-// Leonora's own line about her daughter's swordsmanship (see game/data/
-// npcs.ts's 'storm' NpcDef).
-// 2026-08-25: x/z converted to a durable LOCAL point via resolveDestPoint
-// (local (0, -300), derived from the pre-halving (2500, 955) via this same
-// file's own invariant — see worlds.ts's 2026-08-25 comment). `radius`
-// stays a plain constant, NOT a resolved local value: it's the fixed
-// world-unit size of a hand-authored flat arena disc (BattleDome.tsx),
-// unrelated to the diorama bake's own scale, so it doesn't shrink alongside
-// DEST_WORLD_SCALE the way a bake-relative position does.
-export const BATTLE_DOME = { ...resolveDestPoint(WORLD_DESTINATION_BY_ID['template-06'], 0, -300), radius: 9 };
+/** Princess Storm's Battle Dome at the Sister Keep: a ring of walls round a floor, `radius` metres of it (BattleDome.tsx) */
 export const STORM_WORLD = 'template-06';
+export const BATTLE_DOME = { ...placeAt(STORM_WORLD, 'dome'), radius: 9 };
 
 /** Fixed world props that must never stand inside the buildable region.
  *  Checked once in development — a prop inside the grid silently eats a
@@ -204,18 +155,8 @@ const FIXED_WORLD_PROPS: { name: string; x: number; z: number }[] = [
   { name: 'MERCHANT_CAMP', x: MERCHANT_SPOT.x, z: MERCHANT_SPOT.z },
 ];
 
-// Dev-only guard for the rule above: nothing fixed in the world may stand
-// inside the buildable region. The signpost did for a long while, silently
-// eating a grid square, and the region is due to grow — so this fails loudly
-// at import time in development rather than being re-discovered by eye.
-// Relocated here from buildables.ts (2026-08-25): this file now needs
-// worlds.ts (for the durable NPC_KING/CEDRIC_CAMP/BATTLE_DOME coordinates
-// above), and worlds.ts -> dungeon.ts -> buildables.ts is already a real
-// runtime chain — so buildables.ts importing FIXED_WORLD_PROPS FROM here
-// would complete a cycle and crash on a TDZ access. Importing BUILD_REGION
-// the other way instead (this file from buildables.ts, above) breaks that
-// cycle rather than completing it; buildables.ts no longer imports
-// anything from world.ts at all.
+// Dev-only guard for the rule above. It is here and not beside BUILD_REGION because worlds.ts, which this file builds on,
+// leads to buildables.ts (by way of dungeon.ts): buildables.ts must import nothing from here.
 if (process.env.NODE_ENV !== 'production') {
   const bad = FIXED_WORLD_PROPS.filter(
     (p) => p.x >= BUILD_REGION.minX && p.x <= BUILD_REGION.maxX

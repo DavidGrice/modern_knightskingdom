@@ -3,10 +3,9 @@
 //
 // Two away destinations on purpose (data/validate.ts holds them to it): not Cedric's (OD-20: the bands are outlaws to
 // every house), not one where a settlement can be founded, not a challenge ground. Each spot is the middle of a square
-// of SITE_HALF either way — room for a camp and, later, a stronghold of castle-set walls (G-15b) — on ground the
-// destination's walkable rects cover, clear of the arrival, the residents, the guild's hall and all the bake has
-// standing. Measured live on the bake (2026-12-14, every metre): level to 2 mm over those 40 m, at y 14.33 at The River
-// Landing and y 15.69 at The Sister Keep (world (1605, 1025) and (2556, 1072) at today's scale), open grass both.
+// of SITE_HALF either way — room for a camp and, later, a stronghold of castle-set walls (G-15b) — on level ground one can
+// walk to (data/places.test.ts holds it to that, as it does whoever lives there), open grass, clear of the arrival, the
+// residents, the guild's hall and all the landscape has standing.
 import { resolveDestPoint, WORLD_DESTINATION_BY_ID } from './worlds';
 
 export interface HideoutSite {
@@ -16,30 +15,19 @@ export interface HideoutSite {
   destination: string;
   /** the band's name, as a sentence has it: "the Reed Wolves" */
   band: string;
-  /** the spot, a destination-LOCAL point (data/worlds.ts's resolveDestPoint) */
+  /** the spot, in the landscape's own units from its middle (data/places.ts) */
   x: number;
   z: number;
-  /** the middle of the destination's bake in that bake's own local units, which its recentring takes off (worlds.ts's
-   *  2026-08-25 note) — measured live (getBakeOffset over the scale, turned round), so that the spot can be held against
-   *  the walkable rects (templateWalkableFootprint.ts), kept in the bake's own space, with no bake loaded */
-  bakeCentre: { x: number; z: number };
-  /** G-15b · the height of its level ground in the world, which its stronghold's walls stand on (game/strongholds.ts) —
-   *  measured live on the bake at today's scale, as the spot was (scripts' w771_site.mjs: the middle, and within 2 mm
-   *  over the whole square), since a bake that is not loaded has no ground to ask */
+  /** G-15b · the height of its level ground in the world, which its stronghold's walls stand on (game/strongholds.ts):
+   *  written down, since a landscape that is not loaded has no ground to ask */
   groundY: number;
 }
 
 export const HIDEOUTS: HideoutSite[] = [
-  // the meadow south of the river, under the wooded hills: 106 m from the dock's arrival
-  {
-    id: 'reed_wolves', destination: 'template-03', band: 'the Reed Wolves', x: 66.667, z: 333.333,
-    bakeCentre: { x: 1648.113, z: 1243.335 }, groundY: 14.334,
-  },
-  // the valley's east side, under the trees: 112 m from the arrival, past Storm's Battle Dome
-  {
-    id: 'broken_lances', destination: 'template-06', band: 'the Broken Lances', x: 746.667, z: 960,
-    bakeCentre: { x: 898.674, z: 524.694 }, groundY: 15.693,
-  },
+  // the meadow south of the river, under the wooded hills: 117 m from the road the traveller arrives on
+  { id: 'reed_wolves', destination: 'template-03', band: 'the Reed Wolves', x: -66.667, z: 333.333, groundY: 14.334 },
+  // the valley's west side, under the trees, behind the bend of the dry river: 82 m from the arrival
+  { id: 'broken_lances', destination: 'template-06', band: 'the Broken Lances', x: -746.667, z: 960, groundY: 15.693 },
 ];
 
 export const HIDEOUT_AT: Record<string, HideoutSite> = Object.fromEntries(HIDEOUTS.map((h) => [h.destination, h]));

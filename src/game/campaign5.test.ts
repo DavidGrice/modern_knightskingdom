@@ -515,7 +515,7 @@ describe('the ground\'s workbench and jail', () => {
     expect(campaignEnginesToStand(V, { [V]: BEATS.length }, [])).toEqual([]);
     // apart, and clear of Richard, of Cedric and of where the pieces are laid from
     const [jail, bench] = SCRIPT.engines!.map((e) => ({ ...e, w: BUILDABLE_BY_ID[e.type].size[0] / 2, d: BUILDABLE_BY_ID[e.type].size[2] / 2 }));
-    expect(bench.x - bench.w - (jail.x + jail.w)).toBeGreaterThan(0.5);
+    expect(jail.x - jail.w - (bench.x + bench.w)).toBeGreaterThan(0.5);
     for (const p of [SCRIPT.cast.richard, SCRIPT.cedric!]) {
       for (const e of [jail, bench]) expect(Math.abs(p.x - e.x) > e.w + 0.5 || Math.abs(p.z - e.z) > e.d + 0.5).toBe(true);
     }

@@ -107,32 +107,25 @@ describe('validateGameData · settlements', () => {
     ]));
   });
 
-  it('rejects a settlement that is no destination, and a road to a guild hall where no guild is housed', () => {
-    withNewSite('template-99', { ...ruins, founding: { ...ruins.founding, residents: [] } }, (v) => {
+  it('rejects a settlement that is no destination, and one whose road has no guild hall to run to or no arrival to start from', () => {
+    const empty = { ...ruins, founding: { ...ruins.founding, residents: [] } };
+    withNewSite('template-99', empty, (v) => {
       expect(v).toContain("settlement 'template-99': is not a destination");
     });
     // no guild keeps a hall on The King's Approach
-    withNewSite('template-01', { ...ruins, founding: { ...ruins.founding, residents: [] }, roadsTo: ['giver', 'guildHall'] }, (v) => {
+    withNewSite('template-01', empty, (v) => {
       expect(v).toEqual([
         "settlement 'template-01': giver 'fenwick' lives in 'template-08', not here",
-        "settlement 'template-01': a road to a guild hall, but no guild is housed here",
+        "settlement 'template-01': no guild is housed here for its road to run to",
       ]);
     });
-    // ...while the Old Ruins, where the Miners keep theirs, may have one
-    expect(ruins.roadsTo).toContain('guildHall');
-  });
-
-  it('rejects a road at a destination with no arrival point to start it from', () => {
-    // The Far Meadow is a destination, but a traveller there is put down by rule, not at a recorded point
-    withNewSite('template-09', { ...ruins, founding: { ...ruins.founding, residents: [] }, roadsTo: ['giver'] }, (v) => {
+    // ...nor at The Far Meadow, where a traveller is put down by rule, too, and not at a recorded point
+    withNewSite('template-09', empty, (v) => {
       expect(v).toEqual([
         "settlement 'template-09': giver 'fenwick' lives in 'template-08', not here",
-        "settlement 'template-09': a road, but no arrival point to start it from",
+        "settlement 'template-09': no arrival point to start its road from",
+        "settlement 'template-09': no guild is housed here for its road to run to",
       ]);
-    });
-    // with no road asked for, there is nothing to start
-    withNewSite('template-09', { ...ruins, founding: { ...ruins.founding, residents: [] }, roadsTo: [] }, (v) => {
-      expect(v).toEqual(["settlement 'template-09': giver 'fenwick' lives in 'template-08', not here"]);
     });
   });
 

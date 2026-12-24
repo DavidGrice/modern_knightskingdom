@@ -1,26 +1,25 @@
-// Wave 62.4 · colour-keyed "card" sprites: a tree or a grass tuft printed on a flat background (white, pure red or
-// grey), which the original 2000 game drew with that background keyed out. The textures carry no alpha channel at all
-// (checked in the destination bakes and in the original extraction alike: spr171-183, spr191 and spr197 are 3-channel
-// PNGs), and the background is ONE exact colour that also fills the gaps between a conifer's tiers. A material drawn
-// from one as it is shows the tree on an opaque rectangle; this gives it the cut-out the background stood for.
+// Wave 62.4 · colour-keyed "card" sprites: a tree or a grass tuft printed on a flat background (white, pure red, grey,
+// near black or dark green), which the original 2000 game drew with that background keyed out. The textures carry no
+// alpha channel at all (checked in the destination bakes and in the original extraction alike: spr171-183, spr191 and
+// spr197 are 3-channel PNGs), and the background is ONE exact colour that also fills the gaps between a conifer's tiers.
+// A material drawn from one as it is shows the tree on an opaque rectangle; this gives it the cut-out the background
+// stood for.
 //
 // Keyed by the caller — never applied to every texture with a plain border: decals and backdrops (a shield on black,
 // a LEGO stud on white, the stone strips on green) have one too, and must stay as they are.
 import * as THREE from 'three';
 
-/** how far (|dr| + |dg| + |db|) a pixel may stray from the key and still be background. The sprites' backgrounds are
- *  exact; this only absorbs a decoder's colour conversion. */
-export const CARD_KEY_TOLERANCE = 24;
-
 /**
  * Key a card's background out of its RGBA pixels, in place. The key is the corner pixel's colour (every card sprite's
- * border is all background). Each pixel within `CARD_KEY_TOLERANCE` of it gets alpha 0 and the mean colour of the
- * pixels kept, so the texels that filtering blends into the cut-out's edge stay the tree's colour instead of fringing
- * it white or red. Returns how many pixels were cut.
+ * border is all background). Each pixel of exactly that colour gets alpha 0 and the mean colour of the pixels kept, so
+ * the texels that filtering blends into the cut-out's edge stay the tree's colour instead of fringing it white or red.
+ * Exactly, because the shadows of a tree on black or dark green are nearly that colour: a tenth of such a tree would go
+ * too. (GLTFLoader decodes its images without colour conversion, so what is here is what the file says.) Returns how many
+ * pixels were cut.
  */
 export function keyOutCardBackground(rgba: Uint8Array | Uint8ClampedArray): number {
   const [kr, kg, kb] = [rgba[0], rgba[1], rgba[2]];
-  const isKey = (k: number) => Math.abs(rgba[k] - kr) + Math.abs(rgba[k + 1] - kg) + Math.abs(rgba[k + 2] - kb) <= CARD_KEY_TOLERANCE;
+  const isKey = (k: number) => rgba[k] === kr && rgba[k + 1] === kg && rgba[k + 2] === kb;
   let r = 0, g = 0, b = 0, kept = 0;
   for (let k = 0; k < rgba.length; k += 4) {
     if (isKey(k)) continue;

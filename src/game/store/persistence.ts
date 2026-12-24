@@ -8,8 +8,8 @@
 // and toSave are all derived from this table).
 //
 // Leaf module: imports only types, data tables, and rules that import no more themselves (freshHideouts,
-// buildingRecords.ts) — nothing here may ever import gameStore.ts (see the TDZ history in slices/buildSlice.ts's
-// homeGroundY comment).
+// buildingRecords.ts, strongholds.ts) — nothing here may ever import gameStore.ts (see the TDZ history in
+// slices/buildSlice.ts's homeGroundY comment).
 //
 // What deliberately stays OUT of the table (still hand-written, in slices/sessionSlice.ts and storeCounters.ts):
 // the transient reset literals (their `dirty`/`season` differ between a fresh
@@ -24,6 +24,7 @@ import { JAIL_UNPAINTED } from '../data/jailSet';
 import { JOB_BY_ID } from '../data/villagers';
 import { freshHideouts } from '../hideouts';
 import { withoutBuildings, withoutOrphans } from '../buildingRecords';
+import { strongholdsInPlace } from '../strongholds';
 import { SAVE_VERSION } from '@/lib/saveSchema';
 import type { CarriedKeepExtra } from './storeCounters';
 
@@ -272,7 +273,10 @@ export function applySave(s: SaveGame): PersistedState {
   // what buildings long gone left behind them, before the ids they were filed under are handed out again
   // (buildingRecords.ts); and a villager in a trade the game does not have, which threw on every tick of the world, idle
   const { villagers, ...records } = withoutOrphans(st);
-  return { ...st, ...records, villagers: villagers.map((v) => (JOB_BY_ID[v.job] ? v : { ...v, job: 'idle' })) };
+  return {
+    ...st, ...records, sites: strongholdsInPlace(st.sites),
+    villagers: villagers.map((v) => (JOB_BY_ID[v.job] ? v : { ...v, job: 'idle' })),
+  };
 }
 
 /** toSave(): `version` first, then every table row in order, then the stable. */

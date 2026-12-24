@@ -43,15 +43,26 @@ export function campPoint(site: HideoutSite, [lx, lz]: readonly [number, number]
   return { x: at.x + lx * Math.cos(rot) + lz * Math.sin(rot), z: at.z - lx * Math.sin(rot) + lz * Math.cos(rot) };
 }
 
+/** where a band's stronghold stands: round its hideout's middle, on the ground there */
+const placeOf = (site: HideoutSite) => ({ ...hideoutSpot(site), y: site.groundY, rot: strongholdRot(site) });
+
 /** a band's stronghold as it stands raised to `level` (3 and up): every piece whole and finished, its gate shut */
 export function strongholdSite(site: HideoutSite, level: number): SocketSite {
-  const at = hideoutSpot(site);
   const parts = strongholdParts(level);
   return {
-    id: site.id, world: site.destination, layout: 'stronghold', x: at.x, z: at.z, y: site.groundY, rot: strongholdRot(site),
+    id: site.id, world: site.destination, layout: 'stronghold', ...placeOf(site),
     parts, built: Object.fromEntries(Object.keys(parts).map((s) => [s, 1])),
     ...(parts[STRONGHOLD_GATE] ? { gateOpen: { [STRONGHOLD_GATE]: false } } : {}),
   };
+}
+
+/** The sites of a save, each band's stronghold where its hideout lies now: that is written down in data/hideouts.ts, and may
+ *  have been moved since. Its walls stay as they were, whole or battered. */
+export function strongholdsInPlace(sites: SocketSite[]): SocketSite[] {
+  return sites.map((s) => {
+    const site = HIDEOUTS.find((h) => h.id === s.id);
+    return site ? { ...s, ...placeOf(site) } : s;
+  });
 }
 
 /** what a stronghold already stands at: 4 with its gatehouse up, else 3 — and 0 for no stronghold */

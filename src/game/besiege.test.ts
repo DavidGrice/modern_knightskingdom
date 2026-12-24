@@ -58,7 +58,7 @@ vi.mock('./ground', async (importOriginal) => ({
   visitedGroundAt: (x: number, z: number) => bake.floor(x, z),
   sampleTemplateGroundY: (x: number, z: number) => bake.floor(x, z),
   destinationGroundY: (x: number, z: number) => bake.floor(x, z),
-  visitedWalkable: (destination: string) => (destination === bake.region ? [{ minX: -1e6, maxX: 1e6, minZ: -1e6, maxZ: 1e6 }] : null),
+  visitedValley: (destination: string) => (destination === bake.region ? { holds: () => true } : null),
 }));
 
 const HERO: CharacterConfig = { name: 'Besieger', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
@@ -267,10 +267,11 @@ describe('where a copy is laid: the ball flown to the gate', () => {
     expect(siegeSpot({ walls: w, type: 'cannon', standing: [], camp, floorAt: level(LANCES.groundY), walkable: () => false })).toBeNull();
   });
 
-  it('an unaimed shot from every spot laid at both bands bursts within 1.5 m of the gate\'s centre (the Reed Wolves\' turned by π)', () => {
-    expect(strongholdSite(WOLVES, 4).rot).toBeCloseTo(Math.PI);
-    for (const site of [LANCES, WOLVES]) {
+  it('an unaimed shot from every spot laid at both bands bursts within 1.5 m of the gate\'s centre, whichever way it is turned', () => {
+    // the Lances' as it is raised now, the Wolves' turned half round, as a save has it from before travellers arrived where they do
+    for (const [site, rot] of [[LANCES, strongholdSite(LANCES, 4).rot], [WOLVES, Math.PI]] as const) {
       at(site, 4);
+      useGameStore.setState({ sites: [{ ...strongholdSite(site, 4), rot }] });
       home('cannon', 'cannon', 'oc6096-4', 'oc6096-3', 'oc6096-3', 'oc6096-3');
       atCamp(site);
       siegeAct('raise');

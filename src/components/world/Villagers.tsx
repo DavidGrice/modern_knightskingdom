@@ -11,7 +11,7 @@ import { applyDownedGate } from '@/game/actorDowned';
 import { villagerConfig } from '@/game/data/villagerLooks';
 import { villagerHomeSpot } from '@/game/data/villagers';
 import { figureTurn } from '@/game/facing';
-import { groundYIn } from '@/game/ground';
+import { getMountedRegion, groundYIn } from '@/game/ground';
 import { useGameStore } from '@/game/store/gameStore';
 import { inWorld, type CharacterConfig, type ItemId, type Villager } from '@/game/types';
 import { registerVillagerCombat, VILLAGER_MAX_HP, villagerGearHpBonus } from '@/game/villagerCombat';
@@ -21,6 +21,7 @@ import type { RiggedMinifig } from '@/lib/minifigRig';
 import { ResourceProp } from '../character/Equipment';
 import LoadoutGear from '../character/LoadoutGear';
 import RiggedFigure from '../character/RiggedFigure';
+import { useGroundVersion } from './useGround';
 import { useWorldFrame } from './useWorldFrame';
 
 function VillagerFigure({ villager }: { villager: Villager }) {
@@ -107,6 +108,9 @@ function VillagerFigure({ villager }: { villager: Villager }) {
 export default function Villagers() {
   const allVillagers = useGameStore((s) => s.villagers);
   const destination = useGameStore((s) => s.destination);
+  useGroundVersion();
+  // nobody is there before the ground is: with it a plot out of reach is brought in (game/claims.ts), and their homes on it
+  if (destination !== null && getMountedRegion() !== destination) return null;
   const villagers = allVillagers.filter((v) => v.job !== 'defender' && inWorld(v, destination));
   return (
     <>

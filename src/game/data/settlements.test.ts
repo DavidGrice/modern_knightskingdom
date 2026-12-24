@@ -55,12 +55,11 @@ describe('the settlement tables are views of the one registry', () => {
 });
 
 describe('the settlement roads are laid from the registry', () => {
-  const hall = (destId: string) => ({ x: GUILD_BY_WORLD[destId].hallX, z: GUILD_BY_WORLD[destId].hallZ });
-  const mid = (a: { x: number; z: number }, b: { x: number; z: number }) => ({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 });
-  /** a point `d` metres off the middle of the leg a-b, square to it */
-  const beside = (a: { x: number; z: number }, b: { x: number; z: number }, d: number) => {
-    const m = mid(a, b), len = Math.hypot(b.x - a.x, b.z - a.z);
-    return { x: m.x - ((b.z - a.z) / len) * d, z: m.z + ((b.x - a.x) / len) * d };
+  interface Point { x: number; z: number }
+  /** a point `t` of the way from a to b (0 to 1), and `d` metres off it to the side */
+  const along = (a: Point, b: Point, t: number, d = 0): Point => {
+    const dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz);
+    return { x: a.x + dx * t - (dz / len) * d, z: a.z + dz * t + (dx / len) * d };
   };
 
   it('gives a road to the three settlements and to no other destination', () => {
@@ -69,36 +68,17 @@ describe('the settlement roads are laid from the registry', () => {
     expect(onSettlementRoad('template-01', TEMPLATE_ARRIVAL_SPAWN['template-01'].x, TEMPLATE_ARRIVAL_SPAWN['template-01'].z)).toBe(false);
   });
 
-  it('runs each one from where a traveller arrives out to the giver', () => {
+  it('runs each one from where a traveller arrives out to the giver, and to the hall of the guild there', () => {
     for (const [destId, site] of SITES) {
-      const from = TEMPLATE_ARRIVAL_SPAWN[destId], to = NPC_BY_ID[site.giver];
-      expect(Math.hypot(to.x - from.x, to.z - from.z)).toBeGreaterThan(3); // a leg, not a dot
-      for (const p of [from, to, mid(from, to), beside(from, to, ROAD_HALF_WIDTH - 0.01)]) expect(onSettlementRoad(destId, p.x, p.z)).toBe(true);
-      // and no wider than the carriageway, where this leg is the settlement's only one
-      if (site.roadsTo.length > 1) continue;
-      for (const side of [1, -1]) {
-        const off = beside(from, to, side * (ROAD_HALF_WIDTH + 0.01));
-        expect(onSettlementRoad(destId, off.x, off.z)).toBe(false);
+      const from = TEMPLATE_ARRIVAL_SPAWN[destId];
+      for (const to of [NPC_BY_ID[site.giver], GUILD_BY_WORLD[destId].hall]) {
+        const len = Math.hypot(to.x - from.x, to.z - from.z), wide = ROAD_HALF_WIDTH - 0.01, off = ROAD_HALF_WIDTH + 0.01;
+        expect(len).toBeGreaterThan(10); // a leg, not a dot
+        for (const p of [from, to, along(from, to, 0.5, wide), along(from, to, 0.5, -wide)]) expect(onSettlementRoad(destId, p.x, p.z), destId).toBe(true);
+        // ...no wider than the carriageway, and no longer than the way there
+        for (const p of [along(from, to, 0.5, off), along(from, to, 0.5, -off), along(from, to, 1 + off / len)]) expect(onSettlementRoad(destId, p.x, p.z), destId).toBe(false);
       }
     }
-  });
-
-  it("runs a second leg to the Miners' hall at the Old Ruins, the one settlement whose hall stands apart", () => {
-    expect(SITES.filter(([, site]) => site.roadsTo.includes('guildHall')).map(([destId]) => destId)).toEqual(['template-08']);
-    const from = TEMPLATE_ARRIVAL_SPAWN['template-08'], to = hall('template-08'), giver = NPC_BY_ID.fenwick;
-    /** how far `p` is from the leg a-b */
-    const offLeg = (p: { x: number; z: number }, a: { x: number; z: number }, b: { x: number; z: number }) => {
-      const t = ((p.x - a.x) * (b.x - a.x) + (p.z - a.z) * (b.z - a.z)) / ((b.x - a.x) ** 2 + (b.z - a.z) ** 2);
-      const c = Math.max(0, Math.min(1, t));
-      return Math.hypot(p.x - (a.x + c * (b.x - a.x)), p.z - (a.z + c * (b.z - a.z)));
-    };
-    // the hall is off the leg out to Fenwick, so it is the second leg that puts it on the road
-    expect(offLeg(to, from, giver)).toBeGreaterThan(ROAD_HALF_WIDTH);
-    expect(onSettlementRoad('template-08', to.x, to.z)).toBe(true);
-    // ...and the road stops at the hall: past it, on the same line, there is none
-    const len = Math.hypot(to.x - from.x, to.z - from.z);
-    const past = { x: to.x + ((to.x - from.x) / len) * (ROAD_HALF_WIDTH + 0.01), z: to.z + ((to.z - from.z) / len) * (ROAD_HALF_WIDTH + 0.01) };
-    expect(onSettlementRoad('template-08', past.x, past.z)).toBe(false);
   });
 });
 

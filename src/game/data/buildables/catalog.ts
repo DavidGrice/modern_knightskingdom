@@ -1,6 +1,7 @@
 // CLN-10 · split out of buildables.ts unchanged: the catalogue itself — every piece the player can place, hand-
 // authored (crafted structures, prefabs, siege engines) or generated from the brick catalogue — and the lookups
 // that are pure functions of it.
+import { modelName } from '@/lib/modelName';
 import type { Buildable } from '../../types';
 import GENERATED from '../bricks.generated.json';
 import { GRID, STUD } from './region';
@@ -361,8 +362,7 @@ const PREFABS: Buildable[] = [
     cost: { stone: 6 }, buildXp: 26, requiresUnlock: 'mining' },
   // Wave 34 (G6.1) · mc002/mc008 sat verified in capabilities.json
   // (rigStatus:"verified", real wallRole/canConnectAsWall traits) the whole
-  // time as static decoration only (mapPopulation.generated.json), never a
-  // placeable Buildable. Real GLB geometry confirms both are same-footprint
+  // time, never a placeable Buildable. Real GLB geometry confirms both are same-footprint
   // siblings of an already-promoted piece: mc002 is byte-for-byte mc001's
   // raw size (a banded-corner variant), mc008 is byte-for-byte mc006/mc009's
   // raw size (a windowed straight, no hasHole/isRuined — an intact piece,
@@ -463,15 +463,9 @@ const PREFABS: Buildable[] = [
     category: 'prefab', size: [1.4, 2.2, 0.9], snap: GRID, stackable: false,
     cost: { wood: 4, iron_bar: 2 }, buildXp: 18 },
   // Wave 34 (G6.2) · oc6095-1 (hasSkeleton/hasStandSpot) and oc6096b5
-  // (hasSpringboard/canLaunch) each exist today as exactly ONE static
-  // decoration instance (mapPopulation.generated.json), sitting deep in
-  // unreachable background diorama scenery — the same "distant procession
-  // figure" placement TemplateWorld.tsx/prepare-assets.mjs already document
-  // for the King Leo marker. That instance can never actually be walked up
-  // to, so promoting it in place isn't possible; the real fix (same move as
-  // oc6094-1/oc6032b4 above) is a placeable copy the player can put
-  // somewhere reachable and actually interact with. The unreachable
-  // decoration and its `gen_` generic-brick duplicate are left untouched.
+  // (hasSpringboard/canLaunch) each stand somewhere in the landscape of a
+  // place one visits, one piece with it and nothing to interact with: these
+  // are copies the player can put where he wants and use.
   { id: 'oc6095-1', name: 'Skeleton Display', thumb: `${B}/oc6095-1.png`, model: `${B}/oc6095-1.glb`,
     category: 'prefab', size: [4.8, 7.12, 3.63], snap: GRID, stackable: false,
     cost: { stone: 6, wood: 2 }, buildXp: 25, requiresUnlock: 'building2' },
@@ -587,8 +581,7 @@ const SIEGE: Buildable[] = [
   // wired above as l248901/l473801/l394101. `l4105278` is the 4th — fully
   // lab-verified (capabilities.json: kind:'explosive', isExplosive,
   // damagesWalls, damagesVehicles — the same trait shape as its 3 wired
-  // siblings) and already appears once as static set-dressing at
-  // template-05 (mapPopulation.generated.json), but was never offered to
+  // siblings), but was never offered to
   // the player. Its real bbox reads flat and low (16.007×3.2×8.0 raw at the
   // family's own k=0.05 -> 0.8×0.16×0.4m), distinct from the barrel/chest/
   // upright-charge shapes already used — a buried mine, not a standing keg.
@@ -770,7 +763,7 @@ export function labAssetId(type: string): string {
 
 // worked out once: what stands on a piece, climbs it, fires it or batters it asks for every placed piece, every frame
 const LAB_ASSET_ID: ReadonlyMap<string, string> = new Map(
-  BUILDABLES.map((b) => [b.id, b.model?.split('/').pop()?.replace(/\.glb$/i, '') || b.id]),
+  BUILDABLES.map((b) => [b.id, b.model ? modelName(b.model) : b.id]),
 );
 /** the first buildable of each lab asset (the list reversed, so that the first is the one that stays) */
 const BUILDABLE_OF_LAB_ASSET: ReadonlyMap<string, string> = new Map(

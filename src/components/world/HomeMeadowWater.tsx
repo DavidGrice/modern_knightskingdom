@@ -5,17 +5,15 @@
 import { useEffect, useMemo } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { useGLTF } from '@react-three/drei';
-import { useKtx2ExtendLoader } from '@/game/gltfKtx2';
+import { useModel } from '@/game/models';
 import { BROOK, PLAYER_RADIUS } from '@/game/data/world';
-import { TEMPLATE_WORLD_SCALE } from '@/game/data/worlds';
 import {
   BANK_Y, MAX_WATERWORKS, PIT_DEPTH, WATER_BANK, WATER_Y,
 } from '@/game/waterworks';
 import { useGameStore } from '@/game/store/gameStore';
 import { useAppStore } from '@/game/store/appStore';
 import { worldEnv, seasonOf } from '@/game/env';
-import { normalizeTemplateBake } from '@/game/templateBake';
+import { meadowBake } from '@/game/templateBake';
 import { SEASON_GRASS } from './seasonGrass';
 import { useGroundY } from './useGround';
 import { useRippleTexture } from './useRippleTexture';
@@ -38,7 +36,7 @@ import { useRippleTexture } from './useRippleTexture';
 // injects a per-fragment world-space rectangle test into HomeMeadow's own
 // cloned materials — `discard` wherever (x,z) falls inside any live
 // `waterworks` rectangle — AND into a matching custom shadow-depth material
-// (`normalizeTemplateBake` sets `castShadow`/`receiveShadow` on every mesh
+// (`meadowBake` sets `castShadow`/`receiveShadow` on every mesh
 // here; without this second patch the invisible-but-still-shadow-casting
 // meadow surface would leave every pit permanently, incorrectly shadowed
 // regardless of the sun's real position). This is real geometry removal at
@@ -120,15 +118,14 @@ function patchMeadowShaderForWaterHoles(
 // one genuinely empty, flat template bake — mounted at the world origin so
 // every existing coordinate (SPAWN, BUILD_REGION, POND, NPCs, saved
 // buildings) stays valid. The mesh comes to the world, not the world to the
-// mesh. Its ground sits at y=0 after normalizeTemplateBake, and the field is
+// mesh. Its ground lies at y=0 where the homestead is (templateBake.ts's meadowBake), and the field is
 // flat (near-zero vertical extent, per TemplateWorld's own notes), so the
 // flat-ground movement/collision assumptions hold unchanged. Seasonal grass
 // tinting carries over by multiplying each baked material's own color by the
 // current season's ratio-to-spring, so the meadow pales in winter the same
 // way the old procedural plane did.
 export function HomeMeadow() {
-  const extendKtx2 = useKtx2ExtendLoader();
-  const { scene } = useGLTF('/assets/worlds/template-09.glb', true, true, extendKtx2);
+  const scene = useModel('/assets/worlds/template-09.glb');
   const { gl } = useThree();
   const waterworksList = useGameStore((s) => s.waterworks);
 
@@ -153,9 +150,7 @@ export function HomeMeadow() {
   }, [waterworksList, waterHoleUniforms]);
 
   const { group, tintables } = useMemo(() => {
-    // 'origin' anchor, not the shared default — see normalizeTemplateBake's
-    // own doc comment for why the home meadow specifically needs this
-    const { group: g } = normalizeTemplateBake(scene, TEMPLATE_WORLD_SCALE, 'origin');
+    const g = meadowBake(scene);
     // Requested 2026-07-31: a real Options setting (Settings.anisotropy,
     // default 8 — this file's own original hardcoded value, so a Balanced-
     // equivalent player sees no change) instead of a bare literal. A plain

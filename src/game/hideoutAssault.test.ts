@@ -6,8 +6,6 @@ import { worldEnv } from './env';
 import { playerState } from './playerState';
 import { useGameStore } from './store/gameStore';
 import { CAMP_FIRE, CAMP_PARTS, HIDEOUT_AT, SITE_HALF, hideoutSpot } from './data/hideouts';
-import { getLocalWalkableRects } from './data/templateWalkableFootprint';
-import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { EYE_HEIGHT } from './data/world';
 import { campPoint, strongholdSite } from './strongholds';
 import { grownHideouts, hideoutOf, hideoutPressure, quietFor, raidingBand, strengthWords } from './hideouts';
@@ -265,23 +263,15 @@ describe("storming a band's camp", () => {
     expect([assaultPhase(), came, most]).toEqual(['torch', 2, 2]);
   });
 
-  it('brings its counter-attack on from 14-18 m about the fire, on the band\'s walkable ground', () => {
-    const dest = WORLD_DESTINATION_BY_ID[G];
+  it('brings its counter-attack on from 14-18 m about the fire, on the band\'s own ground', () => {
     const at = hideoutSpot(WOLVES);
-    const rects = getLocalWalkableRects(G)!;
-    const walkable = (p: { x: number; z: number }) => {
-      // into the bake's own space, as data/validate.ts holds the band's square to the walkable rects
-      const scale = dest.worldScale ?? 0.32;
-      const bx = ((p.x - dest.origin.x) / scale + WOLVES.bakeCentre.x) * 0.32, bz = ((p.z - dest.origin.z) / scale + WOLVES.bakeCentre.z) * 0.32;
-      return rects.some((r) => bx >= r.minX && bx <= r.maxX && bz >= r.minZ && bz <= r.maxZ);
-    };
     for (let i = 0; i <= 20; i++) {
       for (const r of [0, 0.5, 1]) {
         const p = waveSpot(WOLVES, i / 20, r)!;
         expect(p).not.toBeNull();
         expect(Math.hypot(p.x - FIRE.x, p.z - FIRE.z)).toBeCloseTo(14 + 4 * r, 6);
+        // (all of which one can walk on: data/places.test.ts)
         expect(Math.max(Math.abs(p.x - at.x), Math.abs(p.z - at.z))).toBeLessThanOrEqual(SITE_HALF);
-        expect(walkable(p)).toBe(true);
       }
     }
     // never the hold-the-plot ring about the destination's origin

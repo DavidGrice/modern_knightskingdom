@@ -8,6 +8,7 @@ import type { useGameStore } from '@/game/store/gameStore';
 import { combatState } from '@/game/combat';
 import { ridingState } from '@/game/riding';
 import { homeGroundY } from '@/game/ground';
+import { destinationFloorAt } from '@/game/playerPhysics/floor';
 import { gameClock } from '@/game/clock';
 
 // scratch for the chase camera's maths (moved with it from PlayerController.tsx: never kept past the statement that
@@ -57,8 +58,10 @@ export function placeCamera(st: ReturnType<typeof useGameStore.getState>, camera
     // there is a hill: looking down the slope swings the camera behind and
     // BELOW the player, and 0.35 above sea level is several metres inside the
     // North Downs. Clamped against the ground under the CAMERA rather than
-    // under the player, which is where it is actually trying not to be.
-    const camFloor = homeGroundY(_camPosV.x, _camPosV.z) + 0.35;
+    // under the player, which is where it is actually trying not to be. (The
+    // ground of the world he is in: at a destination it was sea level still.)
+    const { x, z } = _camPosV;
+    const camFloor = (destinationFloorAt(st, x, z) ?? homeGroundY(x, z)) + 0.35;
     if (_camPosV.y < camFloor) _camPosV.y = camFloor;
     camera.position.copy(_camPosV);
     _lookAtV.copy(_eyeV).addScaledVector(_camLookDirV, 2.5);

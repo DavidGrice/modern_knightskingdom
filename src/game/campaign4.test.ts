@@ -294,8 +294,8 @@ describe('the script', () => {
     for (const l of LINES) expect([l, isBark(l), isBarkLine(l)]).toEqual([l, false, false]);
   });
 
-  it('the engines, the tower\'s path and the column lie on the board the player walks (x -22 to 54, z -129 to -27), apart', () => {
-    const onBoard = (x: number, z: number, hx = 0, hz = 0) => x - hx >= -22 && x + hx <= 54 && z - hz >= -129 && z + hz <= -27;
+  it('the engines, the tower\'s path and the column lie on the board the player walks (x -54 to 22, z -129 to -27), apart', () => {
+    const onBoard = (x: number, z: number, hx = 0, hz = 0) => x - hx >= -54 && x + hx <= 22 && z - hz >= -129 && z + hz <= -27;
     for (const e of SCRIPT.engines!) {
       const [w, , d] = BUILDABLE_BY_ID[e.type].size;
       expect(onBoard(e.x, e.z, w / 2, d / 2), e.type).toBe(true);

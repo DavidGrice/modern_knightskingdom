@@ -4,7 +4,7 @@
 // collision (the player walks through a figure), so a walk into one is the player, moving, coming within BUMP of where
 // the figure stands now (npcMobs), counted once until he steps away again. None of them says a word while a fight is
 // on in their world: Storm's duel is fought on the spot where her figure stands. G-15b · a fight near the player — an
-// enemy there within FIGHT_NEAR of him, or one chasing or attacking: an outlaw band's sentry 110 m off at The Sister
+// enemy there within FIGHT_NEAR of him, or one chasing or attacking: an outlaw band's sentry 90 m off at The Sister
 // Keep, about his own business, kept Storm silent at her dome for as long as he stood.
 import { castIn, isNpcPresent } from '@/game/data/npcs';
 import { npcMobs } from '@/game/npcMobs';

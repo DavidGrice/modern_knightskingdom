@@ -4,9 +4,9 @@
 // upright, scaled to a target height and grounded at y=0.
 import { useMemo } from 'react';
 import * as THREE from 'three';
+import { modelName } from '@/lib/modelName';
 import { normalizeUpright } from '@/lib/obj/normalize';
-import { useGLTF } from '@react-three/drei';
-import { useKtx2ExtendLoader } from '@/game/gltfKtx2';
+import { useModel } from '@/game/models';
 
 /**
  * Assets the rig lab flagged under `material_followups.alpha_mask_tex_as_basecolor`:
@@ -69,8 +69,7 @@ function fixAlphaMasks(root: THREE.Object3D) {
 const normalizedPropCache = new Map<string, THREE.Group>();
 
 export function useNormalizedProp(url: string, targetHeight: number): THREE.Group {
-  const extendKtx2 = useKtx2ExtendLoader();
-  const { scene } = useGLTF(url, true, true, extendKtx2);
+  const scene = useModel(url);
   return useMemo(() => {
     const cacheKey = `${url}::${targetHeight}`;
     const cached = normalizedPropCache.get(cacheKey);
@@ -93,8 +92,7 @@ export function useNormalizedProp(url: string, targetHeight: number): THREE.Grou
     // lab-flagged alpha-silhouette textures wired to Base Color by the OBJ→GLB
     // conversion — re-route them to alpha so the shape cuts out instead of
     // rendering as a black-and-white card
-    const assetId = url.split('/').pop()?.replace(/\.glb$/i, '') ?? '';
-    if (ALPHA_MASK_ASSETS.has(assetId)) fixAlphaMasks(wrapper);
+    if (ALPHA_MASK_ASSETS.has(modelName(url))) fixAlphaMasks(wrapper);
     normalizedPropCache.set(cacheKey, wrapper);
     return wrapper;
   }, [scene, targetHeight, url]);

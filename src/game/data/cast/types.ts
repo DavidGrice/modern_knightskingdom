@@ -129,9 +129,9 @@ export interface NpcDef {
   revealAfterQuest?: string;
   /** Phase 20 (Kingdom of Instances): destination id this NPC resides in —
    *  absent = the homestead. A resident NPC renders (and is interactable)
-   *  only while the player is visiting their instance; their x/z are
-   *  world-absolute coordinates near that destination's travel landing
-   *  point, and their feet follow the bake's real terrain height. */
+   *  only while the player is visiting their instance; where they stand is
+   *  one of that world's places (data/places.ts, by worlds.ts's placeAt), and
+   *  their feet follow the bake's real terrain height. */
   world?: string;
   /** Wave 53 (E5) · true only for King Leo and Queen Leonora — the court
    *  holds session by day and is not in session at night (isCourtHours,

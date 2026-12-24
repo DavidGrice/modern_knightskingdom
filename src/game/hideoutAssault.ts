@@ -108,8 +108,8 @@ export function stormable(st: Pick<GameState, 'destination' | 'hideouts' | 'site
   return walls && !strongholdWayIn(walls) ? null : site;
 }
 
-/** whether (x, z) is the band's own ground, where its counter-attack can come from: inside its square — which
- *  data/validate.ts holds to the destination's walkable rects — never in its walls (G-16b: the boxes they stand on, and
+/** whether (x, z) is the band's own ground, where its counter-attack can come from: inside its square — all of
+ *  it ground one can walk to (data/places.test.ts) — never in its walls (G-16b: the boxes they stand on, and
  *  half a metre about them, whatever the grid says — its window follows the player, and past it says nothing), and,
  *  where the destination's grid has it, walkable there (no piece on it) */
 export function campGround(site: HideoutSite, x: number, z: number): boolean {
