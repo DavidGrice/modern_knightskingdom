@@ -27,12 +27,9 @@ export const JAIL_UNPAINTED: JailPaint = { door: null, window: null, battlements
 /** metres a stud: the castle family's scale (catalog.ts's k = 0.05 a unit), the Jail Cell's beside it */
 const STUD = 0.4;
 
-/** one part of a module: its object's name, its size and its near-left-bottom corner from the module's origin — x right,
- *  y up, and -z away from the front, as the OBJ's lie once turned upright */
-function part(name: string, [w, h, d]: [number, number, number], [x, y, z]: [number, number, number] = [0, 0, 0]): ModulePlan['steps'][number] {
-  return {
-    name, baseY: y * STUD, topY: (y + h) * STUD, cx: (x + w / 2) * STUD, cz: (z - d / 2) * STUD, vol: w * h * d * STUD ** 3,
-  };
+/** one part of a module: its object's name, its size and how high it lies over the module's origin */
+function part(name: string, [w, h, d]: [number, number, number], y = 0): ModulePlan['steps'][number] {
+  return { name, baseY: y * STUD, topY: (y + h) * STUD, vol: w * h * d * STUD ** 3 };
 }
 const brick = (at: [number, number, number]): ModulePlan => ({
   asset: 'c5_2x4', stud: STUD, at, steps: [part('004_L_300100_PART_1_2461', [4, 1.2, 2])],
@@ -56,7 +53,7 @@ export const JAIL_PLAN: SetPlan = {
     { asset: 'c5_window', stud: STUD, at: [-2, 6, -2], steps: [part('004_L_3005500_PART_1_2482', [4, 2.4, 1])] },
     {
       asset: 'c5_door', stud: STUD, at: [-3, 0, 3.4],
-      steps: [part('011_L_407100', [6, 8.4, 2], [0, 0, -0.4]), part('005_L_461100', [5.2, 7.6, 0.8], [0.4, 0.4, 0])],
+      steps: [part('011_L_407100', [6, 8.4, 2]), part('005_L_461100', [5.2, 7.6, 0.8], 0.4)],
     },
     plate([0, 8.4, 3]),
     plate([-4, 8.4, 3]),

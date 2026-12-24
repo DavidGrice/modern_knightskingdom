@@ -18,7 +18,7 @@ import { disposeObject3D } from '@/lib/disposeObject3D';
 
 function Bake({ dest }: { dest: WorldDestination }) {
   const scene = useModel(dest.model);
-  const { land, trees } = useMemo(() => visitedBake(scene, dest), [scene, dest]);
+  const { land, rest } = useMemo(() => visitedBake(scene, dest), [scene, dest]);
   const ground = useRef<THREE.Group>(null);
   useVisitedGround(dest.id, ground);
   useLayoutEffect(() => { useGameStore.getState().bringPlotIn(dest.id); }, [dest.id]);
@@ -26,9 +26,9 @@ function Bake({ dest }: { dest: WorldDestination }) {
   // lib/disposeObject3D.ts), and of its file: a journey round the realm would keep every one of them.
   useEffect(() => () => {
     disposeObject3D(land);
-    disposeObject3D(trees);
+    disposeObject3D(rest);
     forgetModel(dest.model);
-  }, [land, trees, dest.model]);
+  }, [land, rest, dest.model]);
   const hasValley = dest.id in TEMPLATE_ARRIVAL_SPAWN;
   return (
     <>
@@ -37,7 +37,7 @@ function Bake({ dest }: { dest: WorldDestination }) {
         <primitive object={land} />
         {!hasValley && <Grass y={0} reach={dest.radius} />}
       </group>
-      <primitive object={trees} />
+      <primitive object={rest} />
       {hasValley && <GrassBelow dest={dest} />}
     </>
   );

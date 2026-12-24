@@ -1,12 +1,15 @@
-import { existsSync, readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
-import { describe, expect, it } from 'vitest';
-import { hasGlb, loadGlb } from '@/testing/glb';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { hasFile, loadGlb, modelLoader } from '@/testing/assets';
 import { isFlame } from './flames';
 import { meshesOf } from './meshesOf';
-import { convertedPrints } from './modelPrints';
+import { putGlbRight } from './modelPoses';
+import { loadObjMtl } from './obj/load';
+
+vi.mock('./modelPoses', async (original) => {
+  const real = await original<typeof import('./modelPoses')>();
+  return { ...real, putGlbRight: vi.fn(real.putGlbRight) };
+});
 
 const CONVERTER = 'knightskingdom gltf_writer.py';
 
@@ -52,13 +55,11 @@ function modelFile(generator: string, pictures: (Uint8Array | null)[]): ArrayBuf
   return file.buffer.slice(file.byteOffset, file.byteOffset + file.length) as ArrayBuffer;
 }
 
-describe('convertedPrints', () => {
+describe('ModelLoader', () => {
+  afterEach(() => { vi.restoreAllMocks(); });
   const loaded = async (generator: string, ...pictures: (Uint8Array | null)[]): Promise<THREE.Mesh[]> => {
-    const loader = new GLTFLoader();
-    loader.register(convertedPrints);
-    loader.register(convertedPrints); // (whoever loads the next model says so again)
-    loader.register(() => ({ name: 'no pictures', loadTexture: async () => new THREE.Texture() }));
-    return meshesOf((await loader.parseAsync(modelFile(generator, pictures), '')).scene);
+    vi.spyOn(THREE.FileLoader.prototype, 'load').mockImplementation((_, onLoad) => onLoad?.(modelFile(generator, pictures)));
+    return meshesOf((await modelLoader().loadAsync('/assets/props/three.glb')).scene);
   };
   /** where each corner of each mesh is on its picture */
   const spots = (meshes: THREE.Mesh[]) => meshes.map((mesh) => [...mesh.geometry.getAttribute('uv').array]);
@@ -83,9 +84,14 @@ describe('convertedPrints', () => {
     expect(stud.material).toMatchObject({ name: '', vertexColors: false });
   });
 
+  it('says so when a file cannot be finished, and gives it to nobody half done', async () => {
+    vi.mocked(putGlbRight).mockRejectedValueOnce(new Error('no table'));
+    await expect(loaded(CONVERTER, null)).rejects.toThrow('no table');
+  });
+
   // King Leo's horse, which the game has both ways: its bridle is a picture
-  const [glb, obj] = ['/assets/props/creatures/l7339200.glb', 'public/assets/props/objrig/l7339200.obj'];
-  it.skipIf(!hasGlb(glb) || !existsSync(obj))('has them as the OBJ files do, which count from the lower edge up (this machine only)', async () => {
+  const glb = '/assets/props/creatures/l7339200.glb', rigs = '/assets/props/objrig/';
+  it.skipIf(!hasFile(glb) || !hasFile(`${rigs}l7339200.obj`))('has them as the OBJ files do, which count from the lower edge up (this machine only)', async () => {
     /** each corner of the model, and where it is on its picture from the upper edge down */
     const corners = (root: THREE.Object3D, down: (v: number) => number): string[] => meshesOf(root).flatMap((mesh) => {
       const { position, uv } = mesh.geometry.attributes;
@@ -93,7 +99,7 @@ describe('convertedPrints', () => {
         position.getX(i), position.getY(i), position.getZ(i), uv.getX(i), Math.fround(down(uv.getY(i))),
       ].map((n) => n + 0).join(' ')) : [];
     });
-    const wanted = new Set(corners(new OBJLoader().parse(readFileSync(obj, 'utf8')), (v) => 1 - v));
+    const wanted = new Set(corners(await loadObjMtl(rigs, 'l7339200'), (v) => 1 - v));
     const found = corners(await loadGlb(glb), (v) => v);
     expect(found.length).toBeGreaterThan(100);
     expect(found.filter((corner) => !wanted.has(corner))).toEqual([]);
@@ -101,7 +107,7 @@ describe('convertedPrints', () => {
 
   // a piece of King Leo's castle: battlements of grey bricks, a dark floor between them, and two torches
   const battlements = '/assets/props/buildings/oc6098-5.glb';
-  it.skipIf(!hasGlb(battlements))("knows the studs and the flames in the game's own files (this machine only)", async () => {
+  it.skipIf(!hasFile(battlements))("knows the studs and the flames in the game's own files (this machine only)", async () => {
     const worn = meshesOf(await loadGlb(battlements)).map((mesh) => mesh.material as THREE.Material);
     expect(worn.filter((m) => m.vertexColors).map((m) => m.name)).toContain('tex001');
     expect(worn.filter(isFlame)).toHaveLength(1);

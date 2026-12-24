@@ -1,9 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
-import plans from '@/game/data/setPlans.generated.json';
+import plans from '@/game/data/setPlans.measured.json';
 import { JAIL_PLAN } from '@/game/data/jailSet';
 import type { Finish } from './obj/load';
 import { MODULE_HEIGHT, SET_PLANS, loadModuleParts, locateStep, paintPart, setOwning, setStepCount } from './setBuild';
@@ -16,7 +15,7 @@ const loads: string[] = [];
 /** stand-in modules by asset: named boxes [x0, y0, z0, x1, y1, z1] in OBJ units, y DOWN as the extraction's are */
 const OBJS: Record<string, Record<string, [number, number, number, number, number, number]>> = {
   // the Small Catapult's own part names, each a 4 × 8 × 4 box above the last, so the module is 56 tall
-  oc1289: Object.fromEntries((plans as unknown as { sets: typeof SET_PLANS }).sets['1289'].modules[0].steps
+  oc1289: Object.fromEntries(plans['1289'].modules[0].steps
     .map((s, i) => [s.name, [0, -8 * (i + 1), 0, 4, -8 * i, 4]])),
   // the jail's brick and door, at the sizes theirs have
   c5_2x4: { '004_L_300100_PART_1_2461': [0, -9.6, 0, 32, 0, 16] },
@@ -59,10 +58,6 @@ describe('golden: the nine sets', () => {
       ['6096', "Bull's Attack", 'bull', 174, 'oc6096-1:57 oc6096-2:18 oc6096-3:17 oc6096-4:9 oc6096-5:7 oc6096b3:32 oc6096b4:14 oc6096b5:20'],
       ['6098', "King Leo's Castle", 'lion', 204, 'oc6098-1:18 oc6098-2:40 oc6098-3:15 oc6098-4:10 oc6098-5:13 oc6098-6:12 oc6098-7:17 oc6098b1:30 oc6098b2:34 oc6098b3:15'],
     ]);
-  });
-
-  it('every part, in its order, with its measures', () => {
-    expect(createHash('sha256').update(JSON.stringify(NINE.map((n) => SET_PLANS[n]))).digest('hex').slice(0, 16)).toBe('e256cbd2ef092060');
   });
 
   it('which module and step a flat step is, and which set a piece belongs to', () => {

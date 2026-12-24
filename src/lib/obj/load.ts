@@ -7,7 +7,7 @@ import { MTLLoader } from 'three/examples/jsm/loaders/MTLLoader.js';
 import { colourTops } from '@/lib/brickTops';
 import { lightFlames } from '@/lib/flames';
 import { meshesOf } from '@/lib/meshesOf';
-import { hangFlags } from '@/lib/modelFlags';
+import { putObjRight } from '@/lib/modelPoses';
 
 /** the material a model wears in place of one that its MTL file describes */
 export type Finish = (material: THREE.MeshPhongMaterial) => THREE.Material;
@@ -45,18 +45,18 @@ function readObj(base: string, file: string, materials: MTLLoader.MaterialCreato
   return loader.loadAsync(`${file}.obj`);
 }
 
-function finished(file: string, model: THREE.Group, finish?: Finish): THREE.Group {
+async function finished(file: string, model: THREE.Group, finish?: Finish): Promise<THREE.Group> {
+  const parts = meshesOf(model);
+  await putObjRight(file, parts);
   const worn = new Map<THREE.Material, THREE.Material>(); // several parts may wear one material: they still do
   const wear = (material: THREE.Material): THREE.Material => {
     if (finish && !worn.has(material)) worn.set(material, finish(material as THREE.MeshPhongMaterial));
     return worn.get(material) ?? material;
   };
-  const parts = meshesOf(model);
   for (const part of parts) {
     part.material = Array.isArray(part.material) ? part.material.map(wear) : wear(part.material);
     colourTops([part]); // by itself: here it is known which face is whose
   }
   lightFlames(parts);
-  hangFlags(file, model);
   return model;
 }

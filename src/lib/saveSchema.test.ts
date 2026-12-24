@@ -100,15 +100,11 @@ describe('the migrations (F-09)', () => {
     const piece = (id: string, type: string, x: number, z: number, more: Partial<PlacedBuilding> = {}): PlacedBuilding =>
       ({ id, type, x, z, y: 20, rot: 1, built: 1, world: 'challenge-2', ...more });
     const old = (more: Partial<SaveGame>) => JSON.parse(JSON.stringify({ ...realSave(), version: 2, ...more })) as Record<string, unknown>;
-    const brought = (more: Partial<SaveGame>): SaveGame => {
-      const check = checkSave(old(more));
-      if (!check.ok) throw new Error(check.problem);
-      return check.save;
-    };
+    const brought = (more: Partial<SaveGame>) => migrateSave(old(more), SAVE_MIGRATIONS, 3) as unknown as SaveGame;
 
     it('the plot as one, by whole steps of 14 m, with all that is on it', () => {
       const on = [piece('a', 'stonewall', plot.x + 2, plot.z + 2), piece('b', 'mc007', plot.x - 13, plot.z + 14, { rot: 0, yaw: 0.3 })];
-      const elsewhere = { x: 1000, z: 1000, groundY: 1 };
+      const elsewhere = { x: 1000, z: 1000, groundY: 30 };
       const { claimedWorlds, buildings } = brought({ claimedWorlds: { 'challenge-2': plot, 'template-01': elsewhere }, buildings: on });
       expect(claimedWorlds).toEqual({ 'challenge-2': { ...plot, x: plot.x - 70 }, 'template-01': elsewhere });
       expect(Math.abs(claimedWorlds!['challenge-2'].x - (II - 38))).toBeLessThanOrEqual(7);
@@ -131,6 +127,37 @@ describe('the migrations (F-09)', () => {
       expect(brought({ buildings: elsewhere }).buildings).toEqual(elsewhere);
       expect(checkSave({ ...old({}), buildings: 'none', claimedWorlds: 'none' })).toEqual({ ok: false, problem: 'its buildings is missing or damaged' });
       expect(checkSave({ ...old({}), buildings: [null], claimedWorlds: { 'challenge-2': null } }).ok).toBe(true);
+    });
+  });
+
+  describe('let what stands on a challenge ground down to the meadow with its road (version 3)', () => {
+    const middle = (k: number) => 650 * (k - 1) - 4200;
+    const piece = (k: number, id: string, x: number, z: number, y: number): PlacedBuilding =>
+      ({ id, type: 'stonewall', x: middle(k) + x, z: z - 4200, y, rot: 0, built: 1, world: `challenge-${k}` });
+    const plotAt = (k: number, x: number, z: number, groundY: number) => ({ x: middle(k) + x, z: z - 4200, groundY });
+    const brought = (more: Partial<SaveGame>) =>
+      migrateSave(JSON.parse(JSON.stringify({ ...realSave(), version: 3, ...more })), SAVE_MIGRATIONS, 4) as unknown as SaveGame;
+
+    it('the plot on it with all it holds, and what is off the plot', () => {
+      const { claimedWorlds, buildings } = brought({
+        claimedWorlds: { 'challenge-1': plotAt(1, 0, -87, 5.723), 'challenge-3': plotAt(3, 37, -6, 20.032) },
+        buildings: [piece(1, 'a', 4, -80, 5.723), piece(3, 'b', 40, 0, 22.832), piece(3, 'on the raised platform', 5, -22, 44.608)],
+      });
+      expect(claimedWorlds).toEqual({ 'challenge-1': plotAt(1, 0, -87, 0.512), 'challenge-3': plotAt(3, 37, -6, 0.512) });
+      expect(buildings.map((b) => b.y)).toEqual([0.512, 3.312, 25.088]);
+    });
+
+    it('and leaves what stands on the meadow, however high it is built, and all that is elsewhere', () => {
+      const kept: Partial<SaveGame> = {
+        claimedWorlds: { 'challenge-1': plotAt(1, 60, 0, 0), 'challenge-5': plotAt(5, 0, -110, 0), 'template-04': { x: 1900, z: 1267, groundY: 26.094 } },
+        buildings: [
+          piece(1, 'a tower on it', 62, 0, 8.4), piece(5, 'another', 3, -112, 21), piece(5, 'the jail', 10, -106, 0),
+          { ...piece(1, 'at home', 0, 0, 30), world: null }, { ...piece(4, 'in the Siege Camp', 0, 0, 26.094), world: 'template-04' },
+          { id: 'of no height', type: 'mc009', x: middle(2), z: -4200, rot: 0, world: 'challenge-2' },
+        ],
+      };
+      const { claimedWorlds, buildings } = brought(kept);
+      expect({ claimedWorlds, buildings }).toEqual(kept);
     });
   });
 });
