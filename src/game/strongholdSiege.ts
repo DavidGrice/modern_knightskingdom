@@ -34,6 +34,7 @@ import { STRONGHOLD_GATE, STRONGHOLD_SIZE, STRONGHOLD_STRENGTH } from './data/st
 import { siteById, siteMaxHp, siteSocketWorld, siteStands, type SocketSite } from './sites/sites';
 import { campPoint } from './strongholds';
 import { capital, hideoutOf } from './hideouts';
+import { withoutBuildings } from './buildingRecords';
 import { STORM_RADIUS, campGround, stormHideout } from './hideoutAssault';
 import { assaultState } from './assault';
 import { majorEventOn, type MajorEvent } from './majorEvents';
@@ -401,13 +402,8 @@ export function endSiege(why: SiegeEnd): void {
   if (crewState.engineId && packed.has(crewState.engineId)) leaveEngine();
   if (cartState.pushingId && packed.has(cartState.pushingId)) cartState.pushingId = null;
   if (cartState.hitchedId && packed.has(cartState.hitchedId)) cartState.hitchedId = null;
-  // and with them the record of any blow one took (a crew's ball bursts within 3.2 m of a ram let go at the gate): a
-  // load hands their ids out again, and the piece given one would start battered
-  if (packed.size) {
-    const buildingHp = { ...st.buildingHp };
-    for (const id of packed) delete buildingHp[id];
-    useGameStore.setState({ buildings: st.buildings.filter((b) => !packed.has(b.id)), buildingHp, dirty: true });
-  }
+  // (and with them the record of any blow one took: a crew's ball bursts within 3.2 m of a ram let go at the gate)
+  if (packed.size) useGameStore.setState({ ...withoutBuildings(st, packed), dirty: true });
   const band = HIDEOUT_AT[s.destination].band;
   // a band of 3 or more mends its walls at its next dawn (strongholds.ts's fortifiedSites); one beaten back below 3 keeps
   // them as they stand, battered or not, until it is 3 again

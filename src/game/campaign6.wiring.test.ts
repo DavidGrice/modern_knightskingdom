@@ -25,7 +25,7 @@ vi.mock('react', async (original) => {
     useState: (init: unknown) => {
       const c = H.inst!;
       const [value, i] = slot(() => (typeof init === 'function' ? init() : init));
-      return [value, (next: unknown) => { c.slots[i] = next; }];
+      return [value, (next: unknown) => { c.slots[i] = typeof next === 'function' ? (next as (v: unknown) => unknown)(c.slots[i]) : next; }];
     },
     useRef: (value: unknown) => slot(() => ({ current: value }))[0],
     useMemo: (make: () => unknown) => make(),

@@ -19,7 +19,8 @@ import { OrthographicCamera } from '@react-three/drei';
 import * as THREE from 'three';
 import { useGameStore } from '@/game/store/gameStore';
 import { campaignMark, placingCost } from '@/game/campaign';
-import { BUILDABLE_BY_ID, BUILD_REGION, GRID, buildingsInRect, labAssetId, sizeFor } from '@/game/data/buildables';
+import { blueprintById, blueprintPitch } from '@/game/blueprints';
+import { BUILDABLE_BY_ID, BUILD_REGION, buildingsInRect, labAssetId, sizeFor } from '@/game/data/buildables';
 import { labIsCorner } from '@/game/data/labCapabilities';
 import { snapsAsWall, wallSnap } from '@/game/walls';
 import { snapDigRect } from '@/game/waterworks';
@@ -69,6 +70,8 @@ export default function BuildController() {
 
   const keys = useHeldKeys();
   const [ghost, setGhost] = useState<{ x: number; z: number } | null>(null);
+  // the ghost moved: within its own cell it stays the same object, so a mouse moving about in one draws nothing anew
+  const moveGhost = (at: { x: number; z: number } | null) => setGhost((g) => (g && at && g.x === at.x && g.z === at.z ? g : at));
   const [rot, setRot] = useState<0 | 1 | 2 | 3>(0);
   // freeform's true facing in radians (see PlacedBuilding.yaw) — kept in step
   // with `rot` whenever the mode is switched, so turning freeform on and off
@@ -95,6 +98,8 @@ export default function BuildController() {
 
   const selection = useGameStore((s) => s.buildSelection);
   const blueprintSelection = useGameStore((s) => s.blueprintSelection);
+  const customBlueprints = useGameStore((s) => s.customBlueprints);
+  const blueprint = blueprintById(customBlueprints, blueprintSelection);
   const moving = useGameStore((s) => s.movingBuilding);
   const buildTool = useGameStore((s) => s.buildTool);
   const freeform = useGameStore((s) => s.freeformBuild);
@@ -225,10 +230,10 @@ export default function BuildController() {
   });
 
   function snapPoint(point: THREE.Vector3): { x: number; z: number } | null {
-    if (blueprintSelection) {
-      // a blueprint's own anchor snaps to the coarse structure grid — the
-      // pieces inside it keep their captured relative offsets regardless
-      return { x: Math.round(point.x / GRID) * GRID, z: Math.round(point.z / GRID) * GRID };
+    if (blueprint) {
+      // a blueprint's middle snaps to the lattice of its own pieces, which keep their offsets from it
+      const pitch = blueprintPitch(blueprint.pieces);
+      return { x: Math.round(point.x / pitch) * pitch, z: Math.round(point.z / pitch) * pitch };
     }
     if (!activeType || !def) return null;
     // Wave 9 · freeform: the cursor IS the answer. No rounding, and no wall
@@ -260,11 +265,12 @@ export default function BuildController() {
   // onPointerMove wrote a value in. Seed it synchronously off the build
   // camera's own current focus point the instant activeType goes truthy, so
   // the preview is already there before the player has moved the mouse at
-  // all; the real onPointerMove still takes over the moment they do.
+  // all; the real onPointerMove still takes over the moment they do. (A
+  // blueprint's preview is seeded the same way.)
   useEffect(() => {
-    if (!activeType || ghost) return;
+    if (!(activeType || blueprint) || ghost) return;
     setGhost(snapPoint(new THREE.Vector3(center.current.x, 0, center.current.z)));
-  }, [activeType]);
+  }, [activeType, blueprint]);
 
   /**
    * Wave 9 · row-fill. From the anchor cell (already wall-snapped exactly as a
@@ -382,8 +388,14 @@ export default function BuildController() {
     [gsx, gh, gsz],
   );
 
-  const blueprintEval =
-    blueprintSelection && ghost ? evalBlueprintPlacement(blueprintSelection, ghost.x, ghost.z, useRot) : null;
+  // asked again only when the answer can have changed: a stamp asks about each of up to 60 pieces, and holding to place
+  // draws this sixty times a second
+  const landTier = useGameStore((s) => s.landTier);
+  const unlocks = useGameStore((s) => s.unlocks);
+  const blueprintEval = useMemo(
+    () => (blueprint && ghost ? evalBlueprintPlacement(blueprint.id, ghost.x, ghost.z, useRot) : null),
+    [blueprint, ghost, useRot, buildings, landTier, unlocks, evalBlueprintPlacement],
+  );
   const blueprintAffordable = blueprintEval ? canAfford(blueprintEval.cost) : false;
   const blueprintValid = !!blueprintEval?.valid && blueprintAffordable;
 
@@ -430,7 +442,7 @@ export default function BuildController() {
             setDragRect(buildTool === 'dig' ? snapDigRect(swept) : swept);
             return;
           }
-          setGhost(snapPoint(e.point));
+          moveGhost(snapPoint(e.point));
         }}
         onPointerDown={(e) => {
           e.stopPropagation();

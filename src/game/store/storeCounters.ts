@@ -30,9 +30,8 @@ export const buildUndo: {
   /** buildings placed this session, newest last (undo stack). Wave 9 widened
    *  each entry from one id to a GROUP of ids so a row-fill drag — which lays a
    *  dozen wall segments in a single gesture — undoes as the one action it felt
-   *  like. Ordinary single placements push a one-element group, and blueprint
-   *  stamping still pushes one group per piece (a stamp is deliberately undone
-   *  piece by piece, as it always was). */
+   *  like. Ordinary single placements push a one-element group; a blueprint's
+   *  stamp is one group too, as large as it may be. */
   placeHistory: string[][];
   /** J51 · the keep's own parts/built/hp while its foundation is being carried
    *  (movingBuilding only has room for a plain PlacedBuilding's own fields) —

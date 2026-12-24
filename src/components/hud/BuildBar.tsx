@@ -10,7 +10,9 @@ import { useGameStore } from '@/game/store/gameStore';
 import {
   BUILDABLES, BUILD_CATEGORIES, KEEP_HOME_ONLY, LAND_TIERS, MAX_LAND_TIER, buildableHere, costBill, keepAway,
 } from '@/game/data/buildables';
+import { CAPTURE_RADIUS, MAX_BLUEPRINT_PIECES, blueprintCost } from '@/game/blueprints';
 import { STARTER_BLUEPRINTS } from '@/game/data/blueprints';
+import { billText } from '@/game/repair';
 import { buildCamState } from '@/game/buildCam';
 import { SET_PLANS, setOwning } from '@/lib/setBuild';
 import { givenBy } from '@/game/data/campaign';
@@ -151,6 +153,7 @@ function BlueprintsTab() {
   const customBlueprints = useGameStore((s) => s.customBlueprints);
   const captureBlueprint = useGameStore((s) => s.captureBlueprint);
   const deleteBlueprint = useGameStore((s) => s.deleteBlueprint);
+  const canAfford = useGameStore((s) => s.canAfford);
   const [name, setName] = useState('');
 
   const all = [...STARTER_BLUEPRINTS, ...customBlueprints];
@@ -177,12 +180,13 @@ function BlueprintsTab() {
         </button>
       </div>
       <div className="loading-note" style={{ marginBottom: 4 }}>
-        Captures every building within ~9m of the camera center above. Pan there, then capture.
+        Captures every building within {CAPTURE_RADIUS} m of the middle of the view (up to {MAX_BLUEPRINT_PIECES} pieces), stacked
+        ones and all. Pan there, then capture.
       </div>
       {all.map((bp) => (
         <div
           key={bp.id}
-          className={`recipe-row ${blueprintSelection === bp.id ? 'selected' : ''}`}
+          className={`recipe-row pickable ${blueprintSelection === bp.id ? 'selected' : ''} ${canAfford(blueprintCost(bp)) ? '' : 'unaffordable'}`}
           onClick={() => {
             setSelection(null);
             setBlueprintSelection(blueprintSelection === bp.id ? null : bp.id);
@@ -191,7 +195,7 @@ function BlueprintsTab() {
           <div className="icon">📋</div>
           <div className="r-main">
             <div className="r-name">{bp.name}{bp.starter ? '' : ' (custom)'}</div>
-            <div className="r-cost">{bp.pieces.length} pieces</div>
+            <div className="r-cost">{bp.pieces.length} pieces: {billText(blueprintCost(bp))}</div>
           </div>
           {!bp.starter && (
             <button onClick={(e) => { e.stopPropagation(); deleteBlueprint(bp.id); }}>Delete</button>
@@ -206,7 +210,6 @@ export default function BuildBar() {
   const named = useControlNames();
   const selection = useGameStore((s) => s.buildSelection);
   const setSelection = useGameStore((s) => s.setBuildSelection);
-  const blueprintSelection = useGameStore((s) => s.blueprintSelection);
   const setBlueprintSelection = useGameStore((s) => s.setBlueprintSelection);
   const moving = useGameStore((s) => s.movingBuilding);
   const cancelMove = useGameStore((s) => s.cancelMove);
