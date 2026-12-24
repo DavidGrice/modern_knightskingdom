@@ -1,9 +1,10 @@
 // CLN-11 · split out of game/combat.ts unchanged: what an enemy kind IS — its health, label, the XP it is worth,
 // how hard and how often it hits, and what it may be carrying. Pure data; combat.ts re-exports the public names.
 // CLN-13 · and how hard it batters a wall, what it looks like, and its voice when it falls (were Enemies.tsx's).
-import type { CharacterConfig, ItemId } from '../types';
+import type { FigureLook, ItemId } from '../types';
 import type { BarkLine } from '@/lib/audioCatalog';
 import { aName } from '@/lib/words';
+import { originalLook } from './minifigs';
 
 // 'royal' = the crown's knights, raiding only players who pledged to Cedric
 // (Phase 19's alliance branch) — sturdier than a bandit, softer than Gilbert.
@@ -172,30 +173,16 @@ export const LOOT_TABLES: Record<EnemyKind, LootEntry[]> = {
   ],
 };
 
-/** what each kind looks like: the minifig donor its figure is built from and its colours (a RiggedFigure config) —
- *  drawn by EnemyFigure.tsx, named in the line a battered wall gives (enemyAi/blows.ts), warmed by preload.ts */
-export const KIND_FIGURE: Record<EnemyKind, CharacterConfig> = {
-  skeleton: {
-    name: 'Skeleton', headDonor: 'minifigskeleton00', bodyDonor: 'minifigskeleton00',
-    armColor: 150, handColor: 150, legColor: 150, hipColor: 150,
-  },
-  bandit: {
-    name: 'Bandit', headDonor: 'minifigweezil00', bodyDonor: 'minifigweezil00',
-    armColor: 38, handColor: 18, legColor: 38, hipColor: 24,
-  },
+/** what each kind looks like (a RiggedFigure config): the original's own people as they are there, and the others in one of
+ *  their figures and colours of the game's own — drawn by EnemyFigure.tsx, named in the line a battered wall gives
+ *  (enemyAi/blows.ts), warmed by preload.ts */
+export const KIND_FIGURE: Record<EnemyKind, FigureLook> = {
+  skeleton: originalLook('Skeleton', 'minifigskeleton00'),
+  bandit: originalLook('Bandit', 'minifigweezil00'),
   // Gilbert the Bad, who leads the raids and keeps Cedric's camp: with his own axe and bull shield
-  gilbert: {
-    name: 'Gilbert the Bad', headDonor: 'minifiggilbertbad01', bodyDonor: 'minifiggilbertbad01',
-    armColor: 38, handColor: 18, legColor: 38, hipColor: 24,
-  },
-  cedric: {
-    name: 'Cedric the Bull', headDonor: 'minifigcedricbull00', bodyDonor: 'minifigcedricbull00',
-    armColor: 34, handColor: 18, legColor: 38, hipColor: 34,
-  },
-  storm: {
-    name: 'Princess Storm', headDonor: 'minifigprincessstorm00', bodyDonor: 'minifigprincessstorm00',
-    armColor: 24, handColor: 18, legColor: 150, hipColor: 24,
-  },
+  gilbert: originalLook('Gilbert the Bad', 'minifiggilbertbad01'),
+  cedric: originalLook('Cedric the Bull', 'minifigcedricbull00'),
+  storm: originalLook('Princess Storm', 'minifigprincessstorm00'),
   // the crown's knights without a name, who come for one sworn to Cedric: another of Richard's donors than the Richard of
   // the court, in King Leo's own blue, white and yellow, so that nobody takes them for bandits
   royal: {
@@ -203,10 +190,7 @@ export const KIND_FIGURE: Record<EnemyKind, CharacterConfig> = {
     armColor: 26, handColor: 18, legColor: 150, hipColor: 26,
   },
   // one of Cedric's own war party, on one of his tethered chargers (EnemyFigure.tsx's mount), with a spear to couch
-  mountedRaider: {
-    name: 'Mounted Raider', headDonor: 'minifiggilbertbad02', bodyDonor: 'minifiggilbertbad02',
-    armColor: 38, handColor: 18, legColor: 38, hipColor: 24,
-  },
+  mountedRaider: originalLook('Mounted Raider', 'minifiggilbertbad02'),
   // in violets (80-83 of the original's palette), which nobody else wears: no common fighter. A donor that neither the
   // player nor a villager can choose.
   caster: {

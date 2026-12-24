@@ -24,23 +24,20 @@ import { figureTurn } from '@/game/facing';
 import { destinationGroundY, getMountedRegion, visitedGroundAt } from '@/game/ground';
 import { walkClip } from '@/game/combat/fightClips';
 import type { RiggedMinifig } from '@/lib/minifigRig';
-import type { CharacterConfig } from '@/game/types';
 import RiggedProp, { setPropTravel } from '../world/RiggedProp';
 import PropModel from '../world/PropModel';
 import RiggedFigure from '../character/RiggedFigure';
 import LoadoutGear from '../character/LoadoutGear';
 import { gameClock } from '@/game/clock';
+import { originalLook } from '@/game/data/minifigs';
 import { useWorldFrame } from '../world/useWorldFrame';
 
 /** id RiggedProp keys the tower's distance rolled on (its wheels', once RiggedProp knows their names) */
 const TOWER_ID = 'cedric_tower';
 /** the ticking's own length (snd067, 1.6 s): played again as each one ends */
 const TICK_SECONDS = 1.6;
-/** Richard's soldiers, as the bake's three are (minifigrichardstrong02), in his colours */
-const SOLDIER: CharacterConfig = {
-  name: 'Soldier', headDonor: 'minifigrichardstrong02', bodyDonor: 'minifigrichardstrong02',
-  armColor: 34, handColor: 18, legColor: 38, hipColor: 34,
-};
+/** Richard's soldiers, as the three in the bake are */
+const SOLDIER = originalLook('Soldier', 'minifigrichardstrong02');
 const MARCH = walkClip({ weapon: 'sword', shield: true });
 
 function Soldier({ index }: { index: number }) {

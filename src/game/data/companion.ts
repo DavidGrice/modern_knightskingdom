@@ -15,7 +15,7 @@
 // character. Tam keeps that same "no story of his own before now" register
 // rather than inventing new geometry, and his colors (below) are a combo none
 // of those four already use.
-import type { CharacterConfig } from '../types';
+import type { FigureLook } from '../types';
 
 /** The fixed id used everywhere Tam needs one: agentManager.spawn/get,
  *  companionCombatState, findTarget's interact check (game/interaction/), the enemies'
@@ -24,12 +24,8 @@ import type { CharacterConfig } from '../types';
  *  gameStore's recruitCompanion), so there is no collision to guard against. */
 export const COMPANION_ID = 'companion_tam';
 
-/** Colors are reused from the existing palette (PALETTE_SWATCHES,
- *  data/minifigs.ts) — no new swatch needed — in a combo none of this
- *  donor's other four wearers use: Alric (22/18/34/34), Beda (30/18/38/24),
- *  Fenwick (90/18/38/90), the Merchant (30/18/34/30). handColor 18 is the
- *  universal skin tone every CharacterConfig in this game uses. */
-export const TAM_CONFIG: CharacterConfig = {
+/** in colours that nobody else of this figure wears together (data/cast, Merchant.tsx) */
+export const TAM_CONFIG: FigureLook = {
   name: 'Tam', headDonor: 'minifiggenericgood00', bodyDonor: 'minifiggenericgood00',
   armColor: 32, handColor: 18, legColor: 38, hipColor: 34,
 };

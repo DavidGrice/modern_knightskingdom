@@ -1,4 +1,5 @@
 // CLN-21 · the royal court, moved verbatim out of data/npcs.ts's NPCS array (roster.ts reassembles it in order).
+import { originalLook } from '../minifigs';
 import { placeAt } from '../worlds';
 import type { NpcDef } from './types';
 
@@ -7,10 +8,7 @@ export const COURT_NPCS: NpcDef[] = [
     id: 'king',
     name: 'King Leo',
     title: 'Sovereign of the Realm',
-    config: {
-      name: 'King Leo', headDonor: 'minifigkingleo00', bodyDonor: 'minifigkingleo00',
-      armColor: 26, handColor: 18, legColor: 38, hipColor: 38,
-    },
+    config: originalLook('King Leo', 'minifigkingleo00'),
     ...placeAt('template-01', 'king'),
     // Wave 53 (E5) · the court holds by day; see NpcDef.courtHours' own doc.
     courtHours: true,
@@ -58,10 +56,7 @@ export const COURT_NPCS: NpcDef[] = [
     id: 'queen',
     name: 'Queen Leonora',
     title: 'Patron of the Homestead',
-    config: {
-      name: 'Queen Leonora', headDonor: 'minifigqueenleonora00', bodyDonor: 'minifigqueenleonora00',
-      armColor: 24, handColor: 18, legColor: 150, hipColor: 24,
-    },
+    config: originalLook('Queen Leonora', 'minifigqueenleonora00'),
     ...placeAt('template-01', 'queen'),
     // Wave 53 (E5) · the court holds by day; see NpcDef.courtHours' own doc.
     courtHours: true,
@@ -108,10 +103,7 @@ export const COURT_NPCS: NpcDef[] = [
     id: 'richard',
     name: 'Richard the Strong',
     title: 'Master-at-Arms',
-    config: {
-      name: 'Richard', headDonor: 'minifigrichardstrong00', bodyDonor: 'minifigrichardstrong00',
-      armColor: 34, handColor: 18, legColor: 38, hipColor: 34,
-    },
+    config: originalLook('Richard', 'minifigrichardstrong00'),
     ...placeAt('template-02', 'richard'),
     greetSound: 'greeting_richard',
     // G-09 · the bank's own random and collision lines (snd037, snd011; game/courtBarks.ts)
@@ -177,10 +169,7 @@ export const COURT_NPCS: NpcDef[] = [
     id: 'john',
     name: 'John of Mayne',
     title: 'Quartermaster',
-    config: {
-      name: 'John', headDonor: 'minifigjohnmayne00', bodyDonor: 'minifigjohnmayne00',
-      armColor: 30, handColor: 18, legColor: 38, hipColor: 38,
-    },
+    config: originalLook('John', 'minifigjohnmayne00'),
     // with the court: the original's own King's Approach has him in the King's train, the River Landing does not
     ...placeAt('template-01', 'john'),
     greetSound: 'greeting_john',
@@ -221,10 +210,7 @@ export const COURT_NPCS: NpcDef[] = [
     id: 'storm',
     name: 'Princess Storm',
     title: 'Blade of the Battle Dome',
-    config: {
-      name: 'Princess Storm', headDonor: 'minifigprincessstorm00', bodyDonor: 'minifigprincessstorm00',
-      armColor: 24, handColor: 18, legColor: 150, hipColor: 24,
-    },
+    config: originalLook('Princess Storm', 'minifigprincessstorm00'),
     // at her own small arena (BattleDome.tsx), as her mother has it: "Few can match her skills with a sword."
     ...placeAt('template-06', 'storm'),
     greetSound: 'greeting_storm',

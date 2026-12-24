@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { meshesOf } from '@/lib/meshesOf';
+import colours from '@/lib/modelColours.generated.json';
 import { hasFile, loadGlb } from '@/testing/assets';
 import { BAKED_CARDS, BAKED_OVERHEAD, LEFT_OUT, type Triangles } from './data/bakes';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
@@ -109,6 +110,17 @@ describe('visitedBake', () => {
       const theirs = inMesh(i, figuresOf('template-07'));
       expect(drawnOf(mesh), mesh.name).toEqual(drawnOf(whole[i]).filter((t) => !theirs.includes(t)));
     });
+  });
+
+  // (what is of polished metal is in a mesh of its own by then, which none of these tables speaks of: lib/modelColours.ts)
+  it('has no crown and no sword left in the air where somebody was taken out', () => {
+    type Metals = Readonly<Record<string, { readonly metal?: Readonly<Record<string, { readonly runs?: readonly Triangles[] }>> }>>;
+    for (const [id, { metal = {} }] of Object.entries(colours as unknown as Metals)) {
+      const gone = [...Object.values(LEFT_OUT[id] ?? {}).flat(), ...BAKED_OVERHEAD[id] ?? []];
+      const those = Object.values(metal).flatMap(({ runs = [] }) => runs).flatMap(([mesh, first, count]) => (
+        gone.filter(([of, from, many]) => of === mesh && from < first + count && first < from + many)));
+      expect(those, id).toEqual([]);
+    }
   });
 
   it('has what hangs overhead apart from its land, all of it and nothing else, where it hangs in the file', () => {

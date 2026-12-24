@@ -400,8 +400,8 @@ describe('knocked down, in the frame (stepEnemy)', () => {
     knockDown(data, 1.5, 0);
     run(f, 10);
     Object.assign(data.mob, { state: 'dying', dieT: 0 }); // as combat/kill.ts settles a death
-    run(f, 20);
-    // each of his parts is flung off where it hung, and no animation puts it back
+    run(f, 8); // as his parts are at their highest: soon they fall, and may pass close by where they hung
+    // each of them is flung off, and no animation puts it back
     rig.animator.update(0.1);
     JOINTS.forEach((part, i) => expect(rig.joints[part].position.distanceTo(hung[i]), part).toBeGreaterThan(0.3));
     run(f, 40);

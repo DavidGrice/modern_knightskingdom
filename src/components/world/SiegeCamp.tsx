@@ -16,14 +16,14 @@ import { useGameStore } from '@/game/store/gameStore';
 import { TENT_OUT, TENT_SIDE, crewSpots, tickSiege } from '@/game/strongholdSiege';
 import { siegeAt } from '@/game/siegeCamp';
 import { useRafPoll } from '@/components/hud/useRafPoll';
-import type { CharacterConfig } from '@/game/types';
+import type { FigureLook } from '@/game/types';
 import RiggedFigure from '../character/RiggedFigure';
 import { Pennant } from './SceneDressing';
 import { Tent } from './HideoutCamp';
 import { useWorldFrame } from './useWorldFrame';
 
 /** a hired crew's look: the generic good minifig, in plain working colours */
-const CREW: CharacterConfig = {
+const CREW: FigureLook = {
   name: 'Mercenary', headDonor: 'minifiggenericgood00', bodyDonor: 'minifiggenericgood00',
   armColor: 34, handColor: 18, legColor: 38, hipColor: 34,
 };

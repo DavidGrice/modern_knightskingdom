@@ -70,6 +70,17 @@ describe.skipIf(!hasFile('/assets/minifigs/minifigkingleo00.obj') || !hasFile('/
     expect(held.size).toBe(16); // (so many have something in their hands)
   });
 
+  it("have their own colours where the look has none for them, and what is printed on them stays", async () => {
+    const look = { headDonor: 'minifigkingleo00', bodyDonor: 'minifigjohnmayne00' }, john = (await loadDonor(look.bodyDonor)).bones;
+    const [own, dyed] = [await assembleRiggedMinifig(look), await assembleRiggedMinifig({ ...look, legColor: 22 })];
+    const wears = ({ joints }: typeof own, bone: RigBone) => meshesOf(joints[bone]).filter((mesh) => mesh.parent === joints[bone]).flatMap(materialsOf) as THREE.MeshPhongMaterial[];
+    for (const bone of BONES.filter((bone) => bone !== 'head')) expect(wears(own, bone), bone).toEqual(john[bone]!.meshes.flatMap(materialsOf));
+    for (const bone of BONES.filter((bone) => !/leg|foot/.test(bone))) expect(wears(dyed, bone), bone).toEqual(wears(own, bone));
+    const [was, now] = [wears(own, 'leftleg'), wears(dyed, 'leftleg')];
+    expect(new Set(now.filter(({ map }) => !map).map(({ color }) => color.getHexString()))).toEqual(new Set(['b80000']));
+    expect(now.map((material, i) => material === was[i])).toEqual(was.map(({ map }) => !!map));
+  });
+
   it('are as tall as they are asked for, without what they wear on their heads, and all of them grows along', async () => {
     const tall = async (name: string, height?: number) => {
       const { group } = await assembleRiggedMinifig(lookOf(name), height);

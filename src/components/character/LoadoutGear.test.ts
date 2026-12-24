@@ -45,10 +45,10 @@ describe('LoadoutGear', () => {
   });
 
   it("G-08 · a defender's tier is in the steel of the sword or the halberd it is of; none on the shield or a crossbow", async () => {
-    expect(await hung({ loadout: 'sword_shield', tier: 'forged' })).toEqual({ right: ['sword #6f7480'], left: ['lionshield'] });
+    expect(await hung({ loadout: 'sword_shield', tier: 'forged' })).toEqual({ right: ['blued sword'], left: ['lionshield'] });
     // (the last two rungs of a sword are the great sword)
-    expect(await hung({ loadout: 'sword_shield', tier: 'crested' })).toEqual({ right: ['greatsword #e7e2d0'], left: ['lionshield'] });
-    expect(await hung({ loadout: 'halberd', tier: 'legendary' })).toEqual({ right: ['halberd #f2b632'] });
+    expect(await hung({ loadout: 'sword_shield', tier: 'crested' })).toEqual({ right: ['silver greatsword'], left: ['lionshield'] });
+    expect(await hung({ loadout: 'halberd', tier: 'legendary' })).toEqual({ right: ['gold halberd'] });
     expect(await hung({ loadout: 'bow', tier: 'crested' })).toEqual({ right: ['crossbow', 'bolt'] });
   });
 

@@ -13,17 +13,8 @@
 // creator draws from (data/minifigs.ts's FACE_OPTIONS/CREST_OPTIONS), and
 // carry no rank or story meaning — see that file's header note.
 import { PALETTE_SWATCHES, type Gender } from './minifigs';
-import type { CharacterConfig, Villager } from '../types';
+import type { CharacterConfig, FigureLook, Villager } from '../types';
 import { hashId } from '@/lib/rng';
-
-interface VillagerLook {
-  headDonor?: string;
-  bodyDonor?: string;
-  armColor?: number;
-  handColor?: number;
-  legColor?: number;
-  hipColor?: number;
-}
 
 /** Faces and crests of the homestead. Any head may sit on any torso (lib/rig/figures.ts knows where the neck of each
  *  is); they come in pairs here so that a villager's face and dress go together. */
@@ -40,7 +31,7 @@ export const VILLAGER_LOOKS: { headDonor: string; bodyDonor: string; gender: Gen
 const swatch = (n: number) => PALETTE_SWATCHES[n % PALETTE_SWATCHES.length];
 
 /** the look a villager has before the player edits anything — pure in `id` */
-export function defaultLookOf(id: string): Required<VillagerLook> {
+export function defaultLookOf(id: string): Omit<Required<FigureLook>, 'name'> {
   const h = hashId(id);
   const base = VILLAGER_LOOKS[h % VILLAGER_LOOKS.length];
   return {

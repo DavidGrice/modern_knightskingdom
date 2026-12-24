@@ -7,6 +7,7 @@
 // share an edge with it. (In the original's own files of the workshop's 140 bricks, which still say, the two are the same
 // for 838 of 840 such faces.)
 import * as THREE from 'three';
+import { coloursOf, spotOf } from './corners';
 import { pictureOn } from './modelPictures';
 
 /** the pictures of a brick's top: its studs, those of a hollow brick, and the lettering of a stud alone */
@@ -55,14 +56,12 @@ export function colourTops(meshes: readonly THREE.Mesh[]): void {
   for (const { geometry, material } of surfaces) {
     if (!wearsTop(material)) continue;
     material.vertexColors = true;
-    if (!geometry.getAttribute('color')) {
-      geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(3 * geometry.getAttribute('position').count).fill(1), 3));
-    }
+    coloursOf(geometry);
   }
   for (const top of tops) {
     const colour = elected(top.votes) ?? nearest(top, plain);
     if (!colour) continue;
-    const colours = top.geometry.getAttribute('color');
+    const colours = coloursOf(top.geometry);
     for (let i = top.from; i < top.to; i++) colours.setXYZ(i, colour.r, colour.g, colour.b);
   }
 }
@@ -155,11 +154,6 @@ function takeVotes(tops: Top[], plain: Plain[]): void {
     }
   }
 }
-
-/** One number for the place of a corner. Two places have one only if they are the same: the files give each coordinate to
- *  so many digits, and no two sums of such with these weights come out alike. */
-const spotOf = (at: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, i: number): number =>
-  at.getX(i) + at.getY(i) * Math.SQRT2 + at.getZ(i) * Math.PI;
 
 /** the colour with the most votes of the best witnesses there are */
 function elected(votes: Votes): THREE.Color | undefined {

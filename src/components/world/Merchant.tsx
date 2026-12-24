@@ -16,13 +16,13 @@ import { laidBehind, teamBehind, teamOn, teamPose, towTeam, type TeamHooves } fr
 import { WIDE_REACH } from '@/game/nav/steering';
 import { homeGroundY } from '@/game/ground';
 import { figureTurn } from '@/game/facing';
-import type { CharacterConfig } from '@/game/types';
+import type { FigureLook } from '@/game/types';
 import { preloadClip, type RiggedMinifig } from '@/lib/minifigRig';
 import { wrapAngle } from '@/lib/math';
 import { exposeDebug } from '@/lib/debugHooks';
 import { useWorldFrame } from './useWorldFrame';
 
-const MERCHANT_CONFIG: CharacterConfig = {
+const MERCHANT_CONFIG: FigureLook = {
   name: 'Merchant', headDonor: 'minifiggenericgood00', bodyDonor: 'minifiggenericgood00',
   armColor: 30, handColor: 18, legColor: 34, hipColor: 30,
 };

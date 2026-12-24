@@ -12,7 +12,7 @@ import { playerState } from '@/game/playerState';
 import { figureTurn, yawTo } from '@/game/facing';
 import { defaultLookOf } from '@/game/data/villagerLooks';
 import RiggedFigure from '../character/RiggedFigure';
-import type { CharacterConfig } from '@/game/types';
+import type { FigureLook } from '@/game/types';
 import PropModel from './PropModel';
 import { Grounded } from './SceneDressing';
 import { wrapAngle } from '@/lib/math';
@@ -32,7 +32,7 @@ const TURRETS = [-GAP_HALF, GAP_HALF, Math.PI / 2, Math.PI, Math.PI * 1.5];
  *  Storm is the duellist here. `x` and `z` are his place from the ring's middle. He looks at the bridge there, and at the
  *  player while a duel is on (any 'storm' enemy: what DialoguePanel.tsx takes for one, too). */
 function DuelSpectator({ x, z }: { x: number; z: number }) {
-  const config = useMemo<CharacterConfig>(() => ({ name: 'A courtier', ...defaultLookOf('battledome_spectator') }), []);
+  const config = useMemo<FigureLook>(() => ({ name: 'A courtier', ...defaultLookOf('battledome_spectator') }), []);
   const group = useRef<THREE.Group>(null);
   const yaw = useRef(0);
   useWorldFrame((_, dt) => {

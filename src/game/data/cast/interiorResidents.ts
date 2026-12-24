@@ -142,7 +142,7 @@ export const INTERIOR_RESIDENTS: Record<string, InteriorResident> = {
       id: 'aldous', name: 'Aldous', title: 'Jewel Tower Appraiser',
       config: {
         name: 'Aldous', headDonor: 'minifiggenericgood00', bodyDonor: 'minifiggenericgood00',
-        armColor: 150, handColor: 18, legColor: 150, hipColor: 24,
+        armColor: 150, handColor: 18, legColor: 150, hipColor: 22,
       },
       x: 0, z: 0, yaw: 0,
       greetSound: 'villager', portrait: '/assets/minifigs/minifiggenericgood00.png',

@@ -6,7 +6,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { RiggedMinifig } from '@/lib/minifigRig';
 import type { Stance } from '@/lib/rig/stances';
-import type { CharacterConfig } from '@/game/types';
+import type { FigureLook } from '@/game/types';
 import { useAppStore } from '@/game/store/appStore';
 import { GRAPHICS_PROFILES } from '@/game/graphicsProfiles';
 import { playerState } from '@/game/playerState';
@@ -21,7 +21,7 @@ const at = new THREE.Vector3(), player = new THREE.Vector3();
 export default function RiggedFigure({
   config, height = 1.75, clip, loop = true, timeScale = 1, onClipEnd, onReady, lodExempt = false, stance = null, cue, from = 0,
 }: {
-  config: CharacterConfig;
+  config: FigureLook;
   /** without what it wears on its head */
   height?: number;
   clip: string;

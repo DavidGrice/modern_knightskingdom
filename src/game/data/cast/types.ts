@@ -1,5 +1,5 @@
 // CLN-21 · the NPC and side-quest shapes, moved verbatim out of data/npcs.ts (which re-exports them).
-import type { Alliance, CharacterConfig, ItemId, SkillId } from '../../types';
+import type { Alliance, FigureLook, ItemId, SkillId } from '../../types';
 import type { BarkLine, SoundName, VoiceName } from '@/lib/audio';
 import type { EnemyKind } from '../../combat';
 
@@ -87,7 +87,7 @@ export interface NpcDef {
   id: string;
   name: string;
   title: string;
-  config: CharacterConfig;
+  config: FigureLook;
   x: number;
   z: number;
   /** the way he looks out from his post (game/facing.ts: 0 is north, and it grows to his left). Whoever comes near is

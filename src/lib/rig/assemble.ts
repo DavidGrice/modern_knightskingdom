@@ -1,6 +1,6 @@
 // A figure of the game, put together from the original's: the head of one, the rest of another, in the colours of its look.
 import * as THREE from 'three';
-import type { CharacterConfig } from '@/game/types';
+import type { FigureLook } from '@/game/types';
 import { loadedOnce } from '../loadCache';
 import { loadPalette, paletteColor } from '../minifig';
 import { loadRest } from './clips';
@@ -23,7 +23,7 @@ export const HANDS: readonly Hand[] = ['left', 'right'];
 /** how tall a figure is by itself: five bricks. (The King's crown and the Bull's horns come on top.) */
 export const FIGURE_HEIGHT = 1.75;
 
-type Look = Omit<CharacterConfig, 'name'>;
+type Look = Omit<FigureLook, 'name'>;
 const COLOURED: Partial<Record<RigBone, 'armColor' | 'handColor' | 'legColor' | 'hipColor'>> = {
   leftarm: 'armColor', rightarm: 'armColor', lefthand: 'handColor', righthand: 'handColor',
   leftleg: 'legColor', rightleg: 'legColor', leftfoot: 'legColor', rightfoot: 'legColor', hips: 'hipColor',
@@ -56,7 +56,8 @@ const pattern = loadedOnce(async (look: Look): Promise<THREE.Group> => {
   const [head, body, colours] = await Promise.all([loadDonor(look.headDonor), loadDonor(look.bodyDonor), loadPalette()]);
   const { group, joints } = skeleton(body.bones);
   for (const bone of BONES) {
-    const coloured = COLOURED[bone], colour = coloured && paletteColor(colours, look[coloured]);
+    const coloured = COLOURED[bone], number = coloured && look[coloured];
+    const colour = number === undefined ? null : paletteColor(colours, number);
     /** what is printed on keeps its picture's colours */
     const dyed = (material: THREE.Material): THREE.Material => {
       if (!colour || (material as THREE.MeshPhongMaterial).map) return material;

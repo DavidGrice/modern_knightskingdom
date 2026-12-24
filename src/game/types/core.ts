@@ -81,14 +81,20 @@ export type ItemId =
   // multiply on top of whichever tier (base..legendary) is currently worn.
   | 'sword_rune' | 'halberd_rune';
 
-export interface CharacterConfig {
+/** How somebody looks: the head of one of the original's minifigures and the body of another, and what colours its limbs
+ *  have in place of that body's own, by their numbers in the game's palette (data/minifigs.ts). */
+export interface FigureLook {
   name: string;
-  headDonor: string;   // minifig model whose head (face) is used
-  bodyDonor: string;   // minifig model whose torso decal is used
-  armColor: number;    // indices into the global runtime palette
-  handColor: number;
-  legColor: number;
-  hipColor: number;
+  headDonor: string;
+  bodyDonor: string;
+  armColor?: number;
+  handColor?: number;
+  legColor?: number;
+  hipColor?: number;
+}
+
+/** the player's own look, of which every colour was chosen */
+export interface CharacterConfig extends Required<FigureLook> {
   /** calling picked at creation (data/classes.ts); absent on older saves */
   classId?: string;
 }

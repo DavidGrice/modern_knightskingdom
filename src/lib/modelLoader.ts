@@ -2,8 +2,8 @@
 //
 // The files were made from the original's models by a converter of the project's own, which signs them as their
 // `generator`. It gets a few things wrong, and is not to be touched. So a file of its making is finished here as it is
-// loaded, before anybody has it: its parts are put right, its pictures turned upright, and what the original does with some
-// of those pictures is done. A file made in any other way is left as it is.
+// loaded, before anybody has it: its parts are put right, its pictures turned upright, what the original does with some of
+// those pictures is done, and its gold and silver are polished. A file made in any other way is left as it is.
 //
 // (The same models are read as OBJ files too: lib/obj/load.ts.)
 import type * as THREE from 'three';
@@ -11,6 +11,7 @@ import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { colourTops } from './brickTops';
 import { lightFlames } from './flames';
 import { materialsOf, meshesOf } from './meshesOf';
+import { colourGlb } from './modelColours';
 import { modelName } from './modelName';
 import { pictureIn, pictureName } from './modelPictures';
 import { putGlbRight } from './modelPoses';
@@ -33,6 +34,7 @@ export async function finishModel(name: string, { asset, scenes, parser }: GLTF)
   // with some of them the original does more than print them on a face
   colourTops(meshes);
   lightFlames(meshes);
+  await colourGlb(name, meshes);
 }
 
 /** The files were made from OBJ files, number for number. But an OBJ file tells a place on a picture from the picture's
