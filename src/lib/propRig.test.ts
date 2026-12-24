@@ -11,20 +11,20 @@ vi.mock('./rigParts', () => ({
 }));
 vi.mock('three/examples/jsm/loaders/MTLLoader.js', () => ({
   MTLLoader: class {
-    setPath() {}
-    setResourcePath() {}
-    load(_url: string, loaded: (materials: { preload(): void }) => void, _progress: unknown, failed: (e: unknown) => void) {
-      if (NEXT.files === 'no-mtl') failed(new Error('404'));
-      else loaded({ preload() {} });
+    setPath() { return this; }
+    setResourcePath() { return this; }
+    async loadAsync() {
+      if (NEXT.files === 'no-mtl') throw new Error('404');
+      return { preload() {} };
     }
   },
 }));
 vi.mock('three/examples/jsm/loaders/OBJLoader.js', () => ({
   OBJLoader: class {
-    setMaterials() {}
-    setPath() {}
-    load(_url: string, loaded: (group: THREE.Group) => void, _progress: unknown, failed: (e: unknown) => void) {
-      if (NEXT.files === 'no-obj') { failed(new Error('404')); return; }
+    setMaterials() { return this; }
+    setPath() { return this; }
+    async loadAsync() {
+      if (NEXT.files === 'no-obj') throw new Error('404');
       const group = new THREE.Group();
       if (NEXT.files === 'flag') {
         // as the exporter leaves a model: up is -Y. A pole five units tall, and above it — further down -Y — a
@@ -35,7 +35,7 @@ vi.mock('three/examples/jsm/loaders/OBJLoader.js', () => ({
         cloth.name = '001_cloth';
         group.add(pole, cloth);
       }
-      loaded(group);
+      return group;
     }
   },
 }));

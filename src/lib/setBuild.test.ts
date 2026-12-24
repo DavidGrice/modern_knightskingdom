@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import plans from '@/game/data/setPlans.generated.json';
 import { JAIL_PLAN } from '@/game/data/jailSet';
+import type { Finish } from './obj/load';
 import { MODULE_HEIGHT, SET_PLANS, loadModuleParts, locateStep, paintPart, setOwning, setStepCount } from './setBuild';
 
 // The workshop's set plans and their loader. The goldens were written and run on the base before wave 76.4 (G-14a), the
@@ -21,15 +22,16 @@ const OBJS: Record<string, Record<string, [number, number, number, number, numbe
   c5_2x4: { '004_L_300100_PART_1_2461': [0, -9.6, 0, 32, 0, 16] },
   c5_door: { '005_L_461100': [3.2, -64, 0, 44.8, -3.2, 6.4], '011_L_407100': [0, -67.2, 3.2, 48, 0, 19.2] },
 };
-vi.mock('./obj/load', () => ({
-  loadObjOptionalMtl: async (_base: string, asset: string) => {
+vi.mock('./obj/load', async (original) => ({
+  ...(await original<typeof import('./obj/load')>()),
+  loadObjOptionalMtl: async (_base: string, asset: string, finish: Finish) => {
     loads.push(asset);
     const obj = OBJS[asset];
     if (!obj) return null;
     const g = new THREE.Group();
     for (const [name, [x0, y0, z0, x1, y1, z1]] of Object.entries(obj)) {
       const geo = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
-      const red = new THREE.MeshPhongMaterial({ color: 0xff0000 });
+      const red = finish(new THREE.MeshPhongMaterial({ color: 0xff0000 }));
       // the module's second part is one of two materials, as OBJLoader gives them
       const mesh = new THREE.Mesh<THREE.BufferGeometry, THREE.Material | THREE.Material[]>(geo, g.children.length === 1 ? [red, red.clone()] : red);
       mesh.name = name;
@@ -165,9 +167,12 @@ describe('a part painted (G-14b)', () => {
     const module = JAIL_PLAN.modules.find((m) => m.asset === 'c5_door')!;
     const [frame, leaf] = (await loadModuleParts('c5_door', module))!;
     const other = (await loadModuleParts('c5_door', module))!;
+    const all = (o: THREE.Object3D) => [(o as THREE.Mesh).material].flat();
+    for (const p of [frame, leaf]) for (const m of all(p.object)) m.vertexColors = true; // as those of the studs are
     const mine = [frame, leaf].map((p) => paintPart(p.object.clone(), new THREE.Color('#00ff00')));
     // a part of one material, and one of two (a list, its groups' own): every one of them painted
     expect(mine.map(colors).sort((a, b) => a.length - b.length)).toEqual([['00ff00'], ['00ff00', '00ff00']]);
+    expect(mine.flatMap(all).some((m) => m.vertexColors)).toBe(false); // the studs too: not the colour they came in
     for (const p of [frame, leaf, ...other, ...(await loadModuleParts('c5_door', module))!]) expect(new Set(colors(p.object))).toEqual(new Set(['ff0000']));
     expect((mine[0] as THREE.Mesh).geometry).toBe((frame.object as THREE.Mesh).geometry); // its shape still shared
   });

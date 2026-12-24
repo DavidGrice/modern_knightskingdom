@@ -6,6 +6,7 @@ import { useMemo } from 'react';
 import * as THREE from 'three';
 import { modelName } from '@/lib/modelName';
 import { normalizeUpright } from '@/lib/obj/normalize';
+import { castAndCatchShadows } from '@/lib/shadows';
 import { useModel } from '@/game/models';
 
 /**
@@ -81,8 +82,7 @@ export function useNormalizedProp(url: string, targetHeight: number): THREE.Grou
     wrapper.traverse((c) => {
       if ((c as THREE.Mesh).isMesh) {
         const mesh = c as THREE.Mesh;
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
+        castAndCatchShadows(mesh);
         // source models have open facets; render both sides so they don't look hollow
         if (!mesh.geometry.getAttribute('normal')) mesh.geometry.computeVertexNormals();
         const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];

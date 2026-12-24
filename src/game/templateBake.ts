@@ -7,6 +7,8 @@
 // a mirrored one has all it was built of left for right, and the writing on it backwards.
 import * as THREE from 'three';
 import { cutOutCardMaterial } from '@/lib/cardCutout';
+import { materialsOf, meshesOf } from '@/lib/meshesOf';
+import { castAndCatchShadows } from '@/lib/shadows';
 import { BAKED_CARDS, BAKED_FIGURES, type BakedFigure } from './data/bakes';
 import { TEMPLATE_WORLD_SCALE } from './data/worlds';
 import { indexGround } from './groundIndex';
@@ -44,20 +46,13 @@ export function meadowBake(scene: THREE.Object3D): THREE.Object3D {
 /** Lay `part` of a bake `scale` times as large, turned over, with the bake's own point `middle` at (0, 0, 0). */
 function lay(part: THREE.Object3D, middle: THREE.Vector3, scale: number): void {
   for (const mesh of meshesOf(part)) {
-    mesh.castShadow = mesh.receiveShadow = true;
+    castAndCatchShadows(mesh);
     if (!mesh.geometry.getAttribute('normal')) mesh.geometry.computeVertexNormals();
     for (const material of materialsOf(mesh)) material.side = THREE.DoubleSide; // its triangles face either way
   }
   part.scale.set(-scale, -scale, scale); // two mirrors make a half turn, and leave whole numbers whole
   part.position.copy(middle).multiply(part.scale).negate();
 }
-
-function meshesOf(root: THREE.Object3D): THREE.Mesh[] {
-  const meshes: THREE.Mesh[] = [];
-  root.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh); });
-  return meshes;
-}
-const materialsOf = (mesh: THREE.Mesh): THREE.Material[] => (Array.isArray(mesh.material) ? mesh.material : [mesh.material]);
 
 /** `geometry` without the triangles that lie wholly inside a figure's box; itself, where there are none */
 function withoutFigures(geometry: THREE.BufferGeometry, figures: readonly BakedFigure[], middle: THREE.Vector3): THREE.BufferGeometry {

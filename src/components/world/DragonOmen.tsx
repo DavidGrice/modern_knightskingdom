@@ -9,7 +9,8 @@
 // defend-the-keep fire event stays a future stage.
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { loadObjMtl } from '@/lib/obj/load';
+import { meshesOf } from '@/lib/meshesOf';
+import { loadObjMtl, propFinish, type Finish } from '@/lib/obj/load';
 import { useGameStore } from '@/game/store/gameStore';
 import { worldEnv } from '@/game/env';
 import { figureTurn, yawTo } from '@/game/facing';
@@ -58,13 +59,15 @@ type DragonVariant = 'green' | 'black';
  *  Recolors by MATERIAL NAME, not by BONE_OF's bucket: glit030_s50t0 also
  *  colors the tail and part of the wings/head, not just what BONE_OF calls
  *  'body', and the black dragon's own GLB confirms all of it goes charcoal
- *  together. This only ever runs for the 'black' variant. */
+ *  together. */
 const BLACK_BODY_COLOR = new THREE.Color(0.0627, 0.0627, 0.0627);
+const inBlack: Finish = (material) => {
+  const finished = propFinish(material);
+  if (material.name === 'glit030_s50t0') finished.color.copy(BLACK_BODY_COLOR);
+  return finished;
+};
 
-// keyed per variant: each is its own MTLLoader/OBJLoader call, which three.js
-// gives its own fresh MaterialCreator (materials cache PER CALL, not
-// globally) — so recoloring the black variant's materials in place can never
-// leak onto the green dragon's own, separately-loaded instances.
+// keyed per variant: each has a model of its own, in its own colour
 const rigPromises: Partial<Record<DragonVariant, Promise<DragonRig>>> = {};
 
 /** Load the OBJ once per variant and re-hang wings/tail/head as pivoted
@@ -74,25 +77,12 @@ const rigPromises: Partial<Record<DragonVariant, Promise<DragonRig>>> = {};
 export function loadDragonRig(variant: DragonVariant = 'green'): Promise<DragonRig> {
   const cached = rigPromises[variant];
   if (cached) return cached;
-  const promise = loadObjMtl(C, 'l7517400', (group): DragonRig => {
-    if (variant === 'black') {
-      group.traverse((c) => {
-        const mesh = c as THREE.Mesh;
-        if (!mesh.isMesh) return;
-        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-        for (const m of mats) {
-          const mat = m as THREE.MeshPhongMaterial;
-          if (mat.name === 'glit030_s50t0') mat.color.copy(BLACK_BODY_COLOR);
-        }
-      });
-    }
+  const promise = loadObjMtl(C, 'l7517400', variant === 'black' ? inBlack : propFinish).then((group): DragonRig => {
     const byBone = new Map<string, THREE.Mesh[]>();
-    group.traverse((c) => {
-      const mesh = c as THREE.Mesh;
-      if (!mesh.isMesh) return;
+    for (const mesh of meshesOf(group)) {
       const bone = BONE_OF[mesh.name] ?? 'body';
       byBone.set(bone, [...(byBone.get(bone) ?? []), mesh]);
-    });
+    }
     const boundsOf = (meshes: THREE.Mesh[]) => {
       const b = new THREE.Box3();
       for (const m of meshes) {

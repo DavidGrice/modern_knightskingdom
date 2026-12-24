@@ -294,13 +294,6 @@ export default function RiggedProp({
         }
       }
     }
-
-    // --- flame: flicker in scale + a little vertical bob ---
-    const flame = rig.parts.flame;
-    if (flame) {
-      const f = 1 + Math.sin(t.current * 11) * 0.09 + Math.sin(t.current * 17.3) * 0.05;
-      flame.scale.set(f, 1 + (f - 1) * 1.8, f);
-    }
   });
 
   if (rigless) return fallback ?? null;

@@ -4,7 +4,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { printsUpright } from '@/lib/modelPrints';
+import { convertedPrints } from '@/lib/modelPrints';
 
 const fileOf = (model: string): string => `public${model}`;
 
@@ -13,7 +13,7 @@ export const hasGlb = (model: string): boolean => existsSync(fileOf(model));
 
 export async function loadGlb(model: string): Promise<THREE.Group> {
   const loader = new GLTFLoader();
-  loader.register(printsUpright);
+  loader.register(convertedPrints);
   loader.register(() => ({ name: 'no pictures', loadTexture: async () => new THREE.DataTexture(new Uint8Array(16).fill(255), 2, 2) }));
   const file = readFileSync(fileOf(model));
   const { scene } = await loader.parseAsync(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer, '');

@@ -9,7 +9,9 @@
 // This keeps every object separate and hands them back in the order the plan
 // says to place them.
 import * as THREE from 'three';
-import { loadObjOptionalMtl } from './obj/load';
+import { meshesOf } from './meshesOf';
+import { loadObjOptionalMtl, propFinish } from './obj/load';
+import { castAndCatchShadows } from './shadows';
 import plans from '@/game/data/setPlans.generated.json';
 import { JAIL_PLAN, JAIL_SET } from '@/game/data/jailSet';
 
@@ -67,7 +69,7 @@ function loadMeshes(asset: string, stud?: number): Promise<Map<string, THREE.Obj
   if (hit) return hit;
 
   const job = (async () => {
-    const root = await loadObjOptionalMtl(`${OBJ_BASE}/`, asset);
+    const root = await loadObjOptionalMtl(`${OBJ_BASE}/`, asset, propFinish);
     if (!root) return null;
 
     // upright and scaled, exactly as PropModel does it
@@ -91,32 +93,11 @@ function loadMeshes(asset: string, stud?: number): Promise<Map<string, THREE.Obj
       holder.updateMatrixWorld(true);
     }
 
-    // MTLLoader hands back Phong; the scene's lighting is PBR, the same swap
-    // propRig makes for the same reason
     const byName = new Map<string, THREE.Object3D>();
-    root.traverse((o) => {
-      const mesh = o as THREE.Mesh;
-      if (!mesh.isMesh) return;
-      const pbr = (m: THREE.Material) => {
-        const src = m as THREE.MeshPhongMaterial;
-        return new THREE.MeshStandardMaterial({
-          color: src.color ? src.color.clone() : new THREE.Color(0xffffff),
-          map: src.map ?? null,
-          transparent: src.transparent,
-          alphaTest: src.alphaTest,
-          roughness: 0.86,
-          metalness: 0,
-          side: THREE.DoubleSide,
-        });
-      };
-      // G-14a · a mesh of one material keeps one: in a list, with no groups in
-      // its geometry to say where each goes, three.js draws none of it (a third
-      // of the nine sets' parts — 226 of 688 — and the jail's door were laid unseen)
-      mesh.material = Array.isArray(mesh.material) ? mesh.material.map(pbr) : pbr(mesh.material);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
+    for (const mesh of meshesOf(root)) {
+      castAndCatchShadows(mesh);
       if (mesh.name) byName.set(mesh.name, mesh);
-    });
+    }
 
     return byName;
   })();
@@ -161,12 +142,10 @@ export function paintPart(object: THREE.Object3D, color: THREE.Color): THREE.Obj
   const painted = (m: THREE.Material) => {
     const own = m.clone() as THREE.MeshStandardMaterial;
     own.color.copy(color);
+    own.vertexColors = false; // its studs' colour is the brick's own (lib/brickTops.ts), and this is another
     return own;
   };
-  object.traverse((o) => {
-    const mesh = o as THREE.Mesh;
-    if (mesh.isMesh) mesh.material = Array.isArray(mesh.material) ? mesh.material.map(painted) : painted(mesh.material);
-  });
+  for (const mesh of meshesOf(object)) mesh.material = Array.isArray(mesh.material) ? mesh.material.map(painted) : painted(mesh.material);
   return object;
 }
 
