@@ -3,6 +3,7 @@
 import type { Blueprint, BuildRect, BuildTool, ItemId, PlacedBuilding, WaterFeature } from '../../types';
 import { KEEP_SIZE } from '../../data/keep';
 import { BUILDABLE_BY_ID, buildingsInRect } from '../../data/buildables';
+import { buildingsIn } from '../../byWorld';
 import {
   MAX_BLUEPRINT_PIECES, blueprintById, blueprintCost, blueprintPieces, piecesToCapture, stampOf, type StampPiece,
 } from '../../blueprints';
@@ -114,7 +115,7 @@ export const createBuildToolsSlice: SliceCreator<BuildToolsSlice> = (set, get) =
 
     captureBlueprint: (name, x, z) => {
       const st = get();
-      const nearby = piecesToCapture(st.buildings, x, z);
+      const nearby = piecesToCapture(buildingsIn(st.buildings, st.destination), x, z);
       if (nearby.length === 0) {
         st.notify('No buildings found near the build camera to capture.');
         return false;

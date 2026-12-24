@@ -17,7 +17,7 @@ import {
   DODGE_STAMINA_COST, FINISHER_STAGGER_S, meleeStatsFor, ownsMeleeSlot,
 } from '../data/melee';
 import { combatState } from './state';
-import { useEnemyStore, type EnemyData } from './enemyStore';
+import { foesIn, type EnemyData } from './enemyStore';
 import { resolveEnemyKill } from './kill';
 import { knockDown } from './knockdown';
 import { SHIELD_REDUCTION, isFrontalHit } from './shield';
@@ -127,8 +127,6 @@ export function cycleWeapon(): void {
  *  loot, rally and credit the arena exactly like a thrust one, and that is
  *  not a rule worth keeping two copies of. */
 function landMeleeHit(e: EnemyData, d: number, dmg: number, finisher = false) {
-  const st = useGameStore.getState();
-  const { enemies } = useEnemyStore.getState();
   // Wave 37 (A3 remainder) · a shielded elite blocks most of a frontal blow
   // outright — see isFrontalHit's own comment (shield.ts)
   const applied = (e.kind === 'shieldedElite' && isFrontalHit(e.mob.yaw, e.mob.x, e.mob.z, playerState.x, playerState.z))
@@ -139,11 +137,10 @@ function landMeleeHit(e: EnemyData, d: number, dmg: number, finisher = false) {
   // specific mob, so it refreshes the SAME belief the vision sensor uses for
   // it, and a villager who only heard the clash ends up with a low-confidence,
   // deliberately fuzzed idea of where that particular raider is.
-  emitSound(e.mob.x, e.mob.z, SOUND_LOUDNESS.meleeHit, 'combat',
-    enemyBeliefId(e.id), st.destination ?? null);
+  emitSound(e.mob.x, e.mob.z, SOUND_LOUDNESS.meleeHit, 'combat', enemyBeliefId(e.id), e.world);
   // the camp rallies (AI wave 2): striking one hostile alerts every fellow
   // within earshot, pulling them into the fight beyond the normal 26m leash
-  for (const o of enemies) {
+  for (const o of foesIn(e.world)) {
     if (o.id === e.id || o.mob.state === 'dying' || o.kind === 'storm') continue;
     if (Math.hypot(o.mob.x - e.mob.x, o.mob.z - e.mob.z) < 40) o.mob.alertT = 12;
   }
@@ -214,11 +211,10 @@ export function playerAttack(): boolean {
 
   const fx = -Math.sin(playerState.yaw);
   const fz = -Math.cos(playerState.yaw);
-  const { enemies } = useEnemyStore.getState();
   const landed: { e: EnemyData; d: number }[] = [];
   let best: EnemyData | null = null;
   let bestD = Infinity;
-  for (const e of enemies) {
+  for (const e of foesIn(st.destination)) {
     if (e.mob.state === 'dying') continue;
     const dx = e.mob.x - playerState.x;
     const dz = e.mob.z - playerState.z;

@@ -9,6 +9,7 @@ import { bossTierScale } from '../bossEncounter';
 import { KIND_HP, type EnemyKind } from '../data/enemies';
 import { rollLoot } from './loot';
 import { addGoods, standingHauls } from '../plunder';
+import { byWorld } from '../byWorld';
 
 interface EnemyMob {
   x: number; z: number; yaw: number;
@@ -256,6 +257,12 @@ export const useEnemyStore = create<EnemyStore>((set, get) => ({
   clear: () => set({ enemies: [] }),
   removeByWorld: (world) => set({ enemies: get().enemies.filter((e) => (e.world ?? null) !== world) }),
 }));
+
+const foesByWorld = byWorld<EnemyData>();
+/** The enemies in `world` (null: at home), the falling with them, in the order they came. Whoever looks for a foe by
+ *  where he is asks here (byWorld.ts says why): a band the player has left behind stands on in its own world, out of
+ *  play and undrawn, at coordinates that are in the next world too. */
+export const foesIn = (world: string | null | undefined): readonly EnemyData[] => foesByWorld(useEnemyStore.getState().enemies, world);
 
 // Stage 3 (Wave 18 #5): dungeon-room and arena enemies were only ever
 // dropped from this store on a knockout (damagePlayer's own general clear(),

@@ -6,7 +6,7 @@
 // at a destination a band's stronghold's, and the way there worked out on that destination's own grid. And (G-03) how
 // many routes the raiders at home may work out in one frame (newRouteFrame).
 import * as THREE from 'three';
-import { useEnemyStore, type EnemyData } from '@/game/combat';
+import { foesIn, type EnemyData } from '@/game/combat';
 import { useGameStore, type GameState } from '@/game/store/gameStore';
 import { playerState } from '@/game/playerState';
 import { findPath, findPathIn, navReachable, steerRound, HOME_NAV_CELLS } from '@/game/navgrid';
@@ -291,7 +291,7 @@ export function wander(m: Mob, dt: number): void {
  *  group closes as a line, not a single stacked column */
 export function shoulderApart(data: EnemyData): void {
   const m = data.mob;
-  for (const o of useEnemyStore.getState().enemies) {
+  for (const o of foesIn(data.world)) {
     if (o.id === data.id || o.mob.state === 'dying') continue;
     const sx = m.x - o.mob.x;
     const sz = m.z - o.mob.z;

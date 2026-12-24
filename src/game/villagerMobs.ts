@@ -4,6 +4,8 @@
 // and read by the minimap (mirrors the pattern in riding.ts for horses).
 
 import { exposeDebug } from '@/lib/debugHooks';
+import { defenderState } from './defenders';
+import type { Villager } from './types';
 
 interface VillagerMob {
   x: number;
@@ -24,6 +26,12 @@ export const villagerMobs: Record<string, VillagerMob> = {};
 export function registerVillagerMob(id: string, x: number, z: number): VillagerMob {
   if (!villagerMobs[id]) villagerMobs[id] = { x, z };
   return villagerMobs[id];
+}
+
+/** Where one of your people is just now, or null before their figure has stood anywhere. A defender's place is kept with
+ *  his guard (defenders.ts), and what is here of him is where he was when he was sworn. */
+export function villagerAt(v: Pick<Villager, 'id' | 'job'>): { x: number; z: number } | null {
+  return (v.job === 'defender' ? defenderState[v.id] : villagerMobs[v.id]) ?? null;
 }
 
 /** Put a newcomer on the road, at the far end, and set them walking. */

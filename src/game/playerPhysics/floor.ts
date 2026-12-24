@@ -8,6 +8,7 @@ import { heightOf, labAssetId, sizeFor } from '@/game/data/buildables';
 import {
   PLAYER_RADIUS,
 } from '@/game/data/world';
+import { buildingsIn } from '@/game/byWorld';
 import { isBuilt } from '@/game/types';
 import { destinationGroundY, getMountedRegion, homeGroundY } from '@/game/ground';
 import { labCanStandOn } from '@/game/data/labCapabilities';
@@ -58,7 +59,7 @@ export function floorHeightAt(
   // it is correctly ignored while you are on top.
   let floor = homeGroundY(x, z);
   if (terrain) terrain.y = floor;
-  for (const b of st.buildings) {
+  for (const b of buildingsIn(st.buildings, null)) {
     if (!isBuilt(b)) continue; // a construction-site ghost holds no one's weight
     // whether it is under them comes first: hardly any of a homestead's pieces is
     const [sx, sz] = sizeFor(b.type, b.rot);

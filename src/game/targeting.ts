@@ -1,21 +1,18 @@
 'use client';
-// What the crosshair is actually on.
+// What the crosshair is on.
 //
-// Feeds three things that were all guessing before: the aim-time readout
-// (who is that, how hurt are they), the crosshair's own colour, and the
-// scan that records a foe into the collection book. One shared resolve, so
-// all three always agree about what you are looking at.
+// One answer for the three who ask: the readout under the crosshair (who is that, how hurt is he), the crosshair's own
+// colour, and the scan that enters a foe in the collection book. components/fps/aimReadout.ts works it out ten times a
+// second and pins the name over his head; whoever needs it reads aimState.
 //
-// A mutable leaf module: written by PlayerController's frame loop
-// (components/fps/aimReadout.ts), read by DOM HUD components, exactly like
-// playerState and combatState.
-import { hitTestCharacter, hitboxes, standingY } from './hitbox';
-import { npcMobs } from './npcMobs';
-import { villagerMobs } from './villagerMobs';
-import { defenderState } from './defenders';
+// A leaf, for the store reads it too (questSlice.ts's scan): nothing here may lead back to the store, so who there is to
+// look at is handed in.
+import { hitTestCharacter, hitboxes } from './hitbox';
 import { exposeDebug } from '@/lib/debugHooks';
 
 export type Standing = 'hostile' | 'friendly' | 'neutral';
+
+interface Vec { x: number; y: number; z: number }
 
 export interface AimTarget {
   /** stable key: `enemy:<id>`, `npc:<id>`, `villager:<id>` */
@@ -33,9 +30,17 @@ export interface AimTarget {
    *  instead of parked in the middle of the screen */
   x: number;
   z: number;
-  /** how tall they are, in metres — the plate hangs just above this (G-15b: a foe's from where his figure stands,
-   *  hitbox.ts's standingY) */
+  /** the height of the top of their head: the plate hangs just above it */
   height: number;
+}
+
+/** somebody the crosshair can be on, and where they stand */
+export interface Aimable extends Omit<AimTarget, 'distance' | 'height'> {
+  /** the height of the ground, or the wall, under their feet */
+  feet: number;
+  /** a foe is looked at by the hit boxes shots are tested against (game/hitbox.ts): the id they are kept under, the way
+   *  he looks, and the height they are measured up from */
+  boxes?: { id: string; yaw: number; y: number };
 }
 
 export const aimState = {
@@ -48,124 +53,54 @@ export const aimState = {
   screen: { x: 0, y: 0, vis: false },
 };
 
-/** how far the aim ray reaches — beyond this a figure is too far to read */
+/** how far one can make somebody out (metres) */
 const AIM_RANGE = 70;
-/** friendlies get a simple upright capsule; only foes need per-part boxes */
-const FRIENDLY_RADIUS = 0.55;
-const FRIENDLY_HEIGHT = 1.8;
+/** everybody is looked at as an upright post, this wide and this tall; a foe by his boxes first, but a look that just
+ *  misses those is still a look at him */
+const GIRTH = 0.55;
+const TALL = 1.8;
 
-/** ray-vs-vertical-cylinder, returning distance along the ray or null */
-function hitCylinder(
-  ox: number, oy: number, oz: number,
-  dx: number, dy: number, dz: number,
-  cx: number, cz: number, radius: number, height: number,
-): number | null {
-  const mx = ox - cx;
-  const mz = oz - cz;
-  const a = dx * dx + dz * dz;
-  if (a < 1e-9) return null;
-  const b = 2 * (mx * dx + mz * dz);
-  const c = mx * mx + mz * mz - radius * radius;
-  const disc = b * b - 4 * a * c;
-  if (disc < 0) return null;
-  const t = (-b - Math.sqrt(disc)) / (2 * a);
-  if (t < 0 || t > AIM_RANGE) return null;
-  const y = oy + dy * t;
-  return y >= 0 && y <= height ? t : null;
+/** how far along `look` (a unit vector) from `eye` the post standing at `at` is met from outside; null: not at all */
+function toPost(eye: Vec, look: Vec, at: { x: number; z: number; feet: number }): number | null {
+  const mx = eye.x - at.x, mz = eye.z - at.z;
+  // where the look is within its girth, seen from above…
+  const a = look.x * look.x + look.z * look.z;
+  if (a < 1e-9) return null; // (straight up or down)
+  const b = mx * look.x + mz * look.z;
+  const root = b * b - a * (mx * mx + mz * mz - GIRTH * GIRTH);
+  if (root < 0) return null;
+  const enters = (-b - Math.sqrt(root)) / a, leaves = (-b + Math.sqrt(root)) / a;
+  if (enters < 0) return null; // behind the eye, or round it
+  // …and, of that, where it is between the feet and the head
+  const slope = Math.abs(look.y) < 1e-9 ? 1e-9 : look.y;
+  const one = (at.feet - eye.y) / slope, other = (at.feet + TALL - eye.y) / slope;
+  const t = Math.max(enters, Math.min(one, other));
+  return t <= Math.min(leaves, AIM_RANGE, Math.max(one, other)) ? t : null;
 }
 
-/**
- * Resolve what the camera ray is pointing at. `enemies` and `npcInfo` are
- * passed in rather than imported so this module stays a leaf — combat.ts
- * already imports the store, and importing it back here would cycle.
- */
-export function resolveAim(
-  ox: number, oy: number, oz: number,
-  dx: number, dy: number, dz: number,
-  enemies: {
-    id: number; kind: string; hp: number; maxHp?: number;
-    mob: { x: number; z: number; yaw: number; state: string; elevated?: boolean; postY?: number; standY?: number };
-  }[],
-  nameOfEnemy: (kind: string) => string,
-  maxHpOf: (kind: string) => number,
-  npcName: (id: string) => string,
-  villagerName: (id: string) => string,
-  isKnown: (kind: string) => boolean,
-  /** every current villager id, tagged with whether they're presently a
-   *  defender — Villagers.tsx and Defenders.tsx are two entirely separate
-   *  render trees with their own live position store (villagerMobs vs
-   *  defenderState), and only ONE of them is actually being written to for
-   *  a given villager right now. Reading the wrong one for a villager who
-   *  just switched jobs is what pinned a nametag at their bed forever after
-   *  becoming a defender — the id alone isn't enough to know which store is
-   *  live, so the caller (which has the real Villager.job) says so. */
-  villagerIds: { id: string; isDefender: boolean }[] = [],
-  /** Wave 36 (A3): a mounted raider's rig sits MOUNT_SEAT_Y off the ground
-   *  (EnemyFigure.tsx's own saddle wrap) — this module stays a dependency-free
-   *  leaf (importing combat.ts's MOUNT_SEAT_Y here would cycle, the same
-   *  reason `enemies`/`maxHpOf` above are passed in rather than imported),
-   *  so the caller supplies the answer exactly like it already does for
-   *  `maxHpOf`/`nameOfEnemy`. Defaults to 0 (every non-mounted kind) for any
-   *  existing caller that hasn't been updated. */
-  mountSeatYOf: (kind: string) => number = () => 0,
-): AimTarget | null {
-  let best: AimTarget | null = null;
-  let bestT = Infinity;
+/** how far along the look a foe's hit boxes are met; null: not at all, or they are not measured yet */
+function toBoxes(eye: Vec, look: Vec, who: Aimable): number | null {
+  if (!who.boxes || !hitboxes[who.boxes.id]) return null;
+  const hit = hitTestCharacter(
+    who.boxes.id, who.x, who.z, who.boxes.yaw, who.boxes.y,
+    eye.x, eye.y, eye.z, eye.x + look.x * AIM_RANGE, eye.y + look.y * AIM_RANGE, eye.z + look.z * AIM_RANGE,
+  );
+  return hit && hit.t * AIM_RANGE;
+}
 
-  const ex = ox + dx * AIM_RANGE;
-  const ey = oy + dy * AIM_RANGE;
-  const ez = oz + dz * AIM_RANGE;
-
-  for (const e of enemies) {
-    if (e.mob.state === 'dying') continue;
-    // foes carry real per-part volumes (game/hitbox.ts), so the readout
-    // appears only when the crosshair is genuinely on them — G-15b: where his
-    // figure stands (standingY: on a walk, or a destination's ground 13-16 m
-    // up the bake), not at 0, where the readout never named him
-    const feet = standingY(e.mob);
-    const hit = hitboxes[String(e.id)]
-      ? hitTestCharacter(String(e.id), e.mob.x, e.mob.z, e.mob.yaw, feet + mountSeatYOf(e.kind), ox, oy, oz, ex, ey, ez)
-      : null;
-    const t = hit
-      ? hit.t * AIM_RANGE
-      : hitCylinder(ox, oy - feet, oz, dx, dy, dz, e.mob.x, e.mob.z, FRIENDLY_RADIUS, FRIENDLY_HEIGHT);
-    if (t === null || t >= bestT) continue;
-    bestT = t;
-    best = {
-      key: `enemy:${e.id}`,
-      kind: e.kind,
-      name: nameOfEnemy(e.kind),
-      standing: 'hostile',
-      distance: t,
-      hp: Math.max(0, e.hp),
-      // this instance's own (possibly raid-scaled) ceiling when the caller
-      // has it (combat.ts's EnemyData.maxHp); the flat per-kind fallback
-      // stays for any caller that only ever had the bare kind string
-      maxHp: e.maxHp ?? maxHpOf(e.kind),
-      known: isKnown(e.kind),
-      x: e.mob.x, z: e.mob.z, height: feet + FRIENDLY_HEIGHT,
-    };
+/** whom somebody looking along `look` (a unit vector) from `eye` has before them: the nearest of `people` on that line */
+export function aimAt(eye: Vec, look: Vec, people: readonly Aimable[]): AimTarget | null {
+  let best: Aimable | null = null;
+  let nearest = Infinity;
+  for (const one of people) {
+    const t = toBoxes(eye, look, one) ?? toPost(eye, look, one);
+    if (t === null || t >= nearest) continue;
+    nearest = t;
+    best = one;
   }
-
-  for (const [id, m] of Object.entries(npcMobs)) {
-    const t = hitCylinder(ox, oy, oz, dx, dy, dz, m.x, m.z, FRIENDLY_RADIUS, FRIENDLY_HEIGHT);
-    if (t === null || t >= bestT) continue;
-    bestT = t;
-    best = { key: `npc:${id}`, kind: 'npc', name: npcName(id), standing: 'friendly', distance: t,
-      x: m.x, z: m.z, height: FRIENDLY_HEIGHT };
-  }
-
-  for (const { id, isDefender } of villagerIds) {
-    const pos = isDefender ? defenderState[id] : villagerMobs[id];
-    if (!pos) continue;
-    const t = hitCylinder(ox, oy, oz, dx, dy, dz, pos.x, pos.z, FRIENDLY_RADIUS, FRIENDLY_HEIGHT);
-    if (t === null || t >= bestT) continue;
-    bestT = t;
-    best = { key: `villager:${id}`, kind: 'villager', name: villagerName(id), standing: 'friendly', distance: t,
-      x: pos.x, z: pos.z, height: FRIENDLY_HEIGHT };
-  }
-
-  return best;
+  if (!best) return null;
+  const { feet, boxes, ...who } = best;
+  return { ...who, distance: nearest, height: (boxes?.y ?? feet) + TALL };
 }
 
 exposeDebug('__kkaim', aimState);

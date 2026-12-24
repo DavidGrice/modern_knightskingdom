@@ -26,7 +26,7 @@
 // at once as he next comes, or on its cooldown if he stays. A load mid-assault finds the camp as it was. A dawn while
 // it runs does not grow the band (hideouts.ts's grownHideouts): it would raise its stronghold round the fight.
 import { useGameStore, type GameState } from './store/gameStore';
-import { useEnemyStore, type EnemyData } from './combat';
+import { foesIn, useEnemyStore, type EnemyData } from './combat';
 import { CAMP_FIRE, CAMP_PARTS, HIDEOUT_AT, SITE_HALF, hideoutSpot, type HideoutSite } from './data/hideouts';
 import { capital, hideoutOf } from './hideouts';
 import { campPoint } from './strongholds';
@@ -88,7 +88,7 @@ onSessionReset(resetCampBurn);
 
 /** the band's men at its hideout, standing or falling: its sentries and its counter-attack (never a raid's) */
 function bandMen(destination: string): EnemyData[] {
-  return useEnemyStore.getState().enemies.filter((e) => e.kind === 'bandit' && !e.raid && (e.world ?? null) === destination);
+  return foesIn(destination).filter((e) => e.kind === 'bandit' && !e.raid);
 }
 /** a man still in the fight: not falling, and not run off — one who has lost heart (enemyAi's morale) is out of it,
  *  and a player who ran him down went past STORM_RADIUS after him and lost the camp he had all but won */

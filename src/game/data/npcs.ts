@@ -7,7 +7,7 @@
 export type { SideQuestDef, NpcDef } from './cast/types';
 export type { Poi } from './cast/presence';
 export {
-  isNpcRevealed, isCourtHours, isNpcPresent, castIn, poisForDestination,
+  isNpcRevealed, isCourtHours, isNpcPresent, castIn, courtHere, poisForDestination,
 } from './cast/presence';
 export { NPCS, NPC_BY_ID } from './cast/roster';
 export { INTERIOR_RESIDENTS, type InteriorResident } from './cast/interiorResidents';

@@ -7,7 +7,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useGameStore } from '@/game/store/gameStore';
-import { useEnemyStore, resolveEnemyKill, type EnemyData } from '@/game/combat';
+import { foesIn, useEnemyStore, resolveEnemyKill, type EnemyData } from '@/game/combat';
 import { foeNamed } from '@/game/data/enemies';
 import {
   registerDefender, orderFor, defenderStrike, defenderMaxHp, defenderOrders, scoutReported, defenderState, type DefenderState,
@@ -85,7 +85,9 @@ function keepOutOfWater(ds: DefenderState) {
 function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDefenders: Villager[] }) {
   const buildings = useGameStore((s) => s.buildings);
   const keep = useGameStore((s) => s.keep);
-  const enemies = useEnemyStore((s) => s.enemies);
+  // the homestead's foes: he stands guard there and nowhere else (a band left standing in another world drew him off
+  // the map on the Attack order, being the nearest to a player at its coordinates)
+  const enemies = useEnemyStore(() => foesIn(null));
   const notify = useGameStore((s) => s.notify);
 
   const h = hashId(villager.id);

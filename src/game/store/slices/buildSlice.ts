@@ -1,7 +1,8 @@
 // CLN-07 · the store's build slice: placing, raising, moving, undoing and removing buildings; gates, damage and
 // ruins, carts, explosive charges, and a building's own menu.
 import type { BuildTool, ItemId, PlacedBuilding } from '../../types';
-import { isBuilt } from '../../types';
+import { inWorld, isBuilt } from '../../types';
+import { buildingsIn } from '../../byWorld';
 // The ground's heights come from a leaf that imports nothing which leads back to the store: this slice is loaded while
 // gameStore.ts still is, so whatever it (or any other slice) imports must never import the store (game/ground.ts's head
 // has what happened when this did).
@@ -311,6 +312,8 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       // the bake, and a piece stood at its height hung in the air over the site
       const baseY = onSite ? visitedGroundAt(site.x, site.z) ?? region.groundY : st.destination ? region.groundY : homeGroundY(x, z);
 
+      // what stands about: in this world, for the next one's castle may lie across the same spot
+      const about = buildingsIn(st.buildings, st.destination);
       const overlapsXZ = (b: Footing) => {
         const [bsx, bsz] = sizeFor(b.type, b.rot);
         return Math.abs(b.x - x) < hx + bsx / 2 - 0.02 && Math.abs(b.z - z) < hz + bsz / 2 - 0.02;
@@ -319,7 +322,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       let y = baseY;
       if (def.stackable) {
         const bears = (b: Footing) => BUILDABLE_BY_ID[b.type]?.stackable && overlapsXZ(b);
-        for (const b of st.buildings) {
+        for (const b of about) {
           // can't stack on a construction-site ghost
           if (b.id !== ignoreId && isBuilt(b) && bears(b)) y = Math.max(y, topOf(b));
         }
@@ -347,7 +350,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       if (y - baseY + h > MAX_STACK_HEIGHT) return invalid;
 
       // 3D overlap check against everything
-      for (const b of st.buildings) {
+      for (const b of about) {
         if (b.id === ignoreId) continue;
         if (!overlapsXZ(b)) continue;
         const by = b.y ?? 0;
@@ -356,7 +359,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       // ground pieces keep clear of resource nodes near the region edge
       if (y < baseY + 0.5) {
         for (const n of st.nodes) {
-          if (n.kind === 'fishing') continue;
+          if (n.kind === 'fishing' || !inWorld(n, st.destination)) continue;
           if (Math.abs(n.x - x) < hx + 1.2 && Math.abs(n.z - z) < hz + 1.2) return invalid;
         }
       }

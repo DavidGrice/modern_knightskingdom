@@ -2,6 +2,7 @@
 // findTarget's prompt for a ladder and performAction's climb both ask climbTargetFor.
 import { useGameStore } from '@/game/store/gameStore';
 import { BUILDABLE_BY_ID, heightOf, labAssetId, sizeFor } from '@/game/data/buildables';
+import { buildingsIn } from '@/game/byWorld';
 import { isBuilt, type PlacedBuilding } from '@/game/types';
 import { labCanStandOn, labIsLadder } from '@/game/data/labCapabilities';
 import { keepWalkwayAt } from '@/game/data/keep';
@@ -38,10 +39,11 @@ export function climbTargetFor(
   info?: { nearAnything?: boolean },
 ): ClimbTarget | null {
   const base = ladder.y ?? 0;
+  const about = buildingsIn(st.buildings, ladder.world);
   // a stacked column of ladders climbs as ONE ladder — that is what makes
   // `stackable: true` on the piece a real answer to a wall too tall for one
   let top = base + heightOf(ladder.type);
-  for (const b of st.buildings) {
+  for (const b of about) {
     if (b.id === ladder.id || !isBuilt(b)) continue;
     if (!labIsLadder(labAssetId(b.type))) continue;
     if (Math.hypot(b.x - ladder.x, b.z - ladder.z) > 2) continue;
@@ -65,7 +67,7 @@ export function climbTargetFor(
   }
   // …and the top of anything placed that a person can stand on
   const [lsx, lsz] = sizeFor(ladder.type, ladder.rot);
-  for (const b of st.buildings) {
+  for (const b of about) {
     if (b.id === ladder.id || !isBuilt(b)) continue;
     // a ladder is a way UP, never the destination — without this a stacked
     // column would always beat the wall it is leaning on, and the climb would

@@ -10,7 +10,7 @@ import {
   BROOK, EYE_HEIGHT, FISH_CAST_RANGE, INTERACT_RANGE, KEEP_CHEST_POS, KEEP_THRONE_POS, PLAYER_RADIUS,
   POND, RESIDENT_TALK_RANGE, SIGNPOST,
 } from '@/game/data/world';
-import { NPCS, castIn, isNpcRevealed, isNpcPresent, INTERIOR_RESIDENTS } from '@/game/data/npcs';
+import { courtHere, isNpcPresent, INTERIOR_RESIDENTS } from '@/game/data/npcs';
 import { BENCH_LABEL, PAINT_LABEL, campaignBenchTarget, campaignGateTarget, campaignPaints } from '@/game/campaign';
 import { trialRunning } from '@/game/trials';
 import { INTERIORS, pocketFor } from '@/game/data/interiors';
@@ -26,7 +26,8 @@ import { atJoustPass } from '@/game/joust';
 import { cartState } from '@/game/carts';
 import { dungeonState } from '@/game/dungeon';
 import { npcMobs } from '@/game/npcMobs';
-import { isBuilt, isDoorLike, isHomeBuilding, type PlacedBuilding } from '@/game/types';
+import { buildingsIn } from '@/game/byWorld';
+import { isBuilt, isDoorLike, isHome, type PlacedBuilding } from '@/game/types';
 import { GUILD_BY_WORLD } from '@/game/data/guilds';
 import { MERCHANT_SPOT, merchantPresent } from '@/game/data/trade';
 import { labCanFire, labCanLaunch, labCanOccupy, labIsExplosive, labIsLadder, labOccupyMode } from '@/game/data/labCapabilities';
@@ -246,8 +247,8 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
         label: combatState.galloping ? 'Couch your lance!' : 'Gallop (Shift) to charge Richard',
       };
     }
-    for (const b of st.buildings) {
-      if (b.type !== 'quintain') continue;
+    for (const b of buildingsIn(st.buildings, st.destination)) {
+      if (b.type !== 'quintain' || !isBuilt(b)) continue;
       if (Math.hypot(b.x - pos.current.x, b.z - pos.current.z) < INTERACT_RANGE + 1.2) {
         return { id: b.id, kind: 'quintain', duration: 0.9, actionable: true, label: 'Mounted training!' };
       }
@@ -305,8 +306,8 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
   // else placed away from home still answers nothing.
   // Aimed at above the piece's own base: a bake's ground is well above 0. Offered last of what is there, below.
   if (st.destination) {
-    for (const b of st.buildings) {
-      if (b.world !== st.destination || !inReach(b)) continue;
+    for (const b of buildingsIn(st.buildings, st.destination)) {
+      if (!inReach(b)) continue;
       const w = workTarget(st, b);
       if (w) consider(b.x, b.z, (b.y ?? 0) + w.y, w.t, w.range);
     }
@@ -339,8 +340,8 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
   // horses, Cedric's camp all live out here now) take priority when within
   // reach; anywhere else in the instance, E returns home exactly as before
   if (st.destination) {
-    // G-12a · castIn: whoever stands here now, the court moved to a challenge ground included
-    for (const n of castIn(st.destination, st.completedQuests, st.campaign)) {
+    // G-12a · courtHere: whoever stands here now, the court moved to a challenge ground included
+    for (const n of courtHere(st)) {
       // Wave 53 (E5) verify-fix · isNpcPresent, not just isNpcRevealed:
       // King Leo/Queen Leonora now hide outside court hours (Npc.tsx's own
       // per-frame g.visible toggle) — without this, "Talk to King Leo"
@@ -440,6 +441,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     }
     return { id: 'travel_return', kind: 'travel_return', duration: 0, actionable: true, label: 'Return Home' };
   }
+  const homestead = buildingsIn(st.buildings, null);
   // a worn-out tool (durability hit 0) still works, just slower — a nudge
   // toward the workbench rather than a hard block on gathering
   const wornPenalty = (id: 'axe' | 'pickaxe' | 'fishing_rod') => ((st.durability[id] ?? 100) <= 0 ? 1.4 : 1);
@@ -611,8 +613,8 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
 
   // M · the workshop. A workbench with nothing on it opens the set list;
   // one with a set laid out takes the work, a piece per hold.
-  for (const b of st.buildings) {
-    if (b.type !== 'workbench' || !isBuilt(b) || !isHomeBuilding(b)) continue;
+  for (const b of homestead) {
+    if (b.type !== 'workbench' || !isBuilt(b)) continue;
     const w = st.workshop;
     if (w) {
       const total = setStepCount(w.setNum);
@@ -677,7 +679,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
   }
 
   // stations open their crafting menu; beds let you sleep through the night
-  for (const b of st.buildings) {
+  for (const b of homestead) {
     if (!inReach(b)) continue;
     const def = BUILDABLE_BY_ID[b.type];
     // build-then-construct (Phase 19): an unbuilt site's only interaction
@@ -841,19 +843,22 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
       });
       continue;
     }
+    // the stall trades as the merchant does, while one of the homestead's own people keeps it
+    if (b.type === 'market_stall') {
+      const staffed = st.villagers.some((v) => v.job === 'merchant' && isHome(v));
+      consider(b.x, b.z, 1.6, {
+        id: b.id, kind: 'merchant', duration: 0, actionable: staffed,
+        label: staffed ? 'Trade at the Market Stall' : 'Market Stall (assign a Merchant in the Roster)',
+      });
+      continue;
+    }
     if (!def?.station) continue;
     consider(b.x, b.z, 1.0, {
       id: b.id, kind: 'station', station: def.station, duration: 0,
       actionable: true, label: `Use ${def.name}`,
     });
   }
-  for (const n of NPCS) {
-    if (!isNpcRevealed(n, st.completedQuests)) continue;
-    // Alric & Beda (2026-07-20): once recruited onto the roster they're a
-    // real villager, not a standalone NPC — Npc.tsx already stops
-    // rendering them, so interaction must skip them too or "Talk to
-    // Alric" keeps offering at his old post after he's joined
-    if (st.villagers.some((v) => v.id === n.id)) continue;
+  for (const n of courtHere(st)) {
     // their day/night schedule (Phase 15) can move them well away from
     // this static spot — talk to wherever they actually are right now,
     // or the prompt lingers at their old post after they've left it
@@ -865,14 +870,6 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
   if (merchantPresent(worldEnv.time)) {
     consider(MERCHANT_SPOT.x, MERCHANT_SPOT.z, 1.2, {
       id: 'merchant', kind: 'merchant', duration: 0, actionable: true, label: 'Trade with the Merchant',
-    });
-  }
-  const stall = st.buildings.find((b) => b.type === 'market_stall');
-  if (stall) {
-    const staffed = st.villagers.some((v) => v.job === 'merchant');
-    consider(stall.x, stall.z, 1.6, {
-      id: 'market_stall', kind: 'merchant', duration: 0, actionable: staffed,
-      label: staffed ? 'Trade at the Market Stall' : 'Market Stall (assign a Merchant in the Roster)',
     });
   }
   consider(SIGNPOST.x, SIGNPOST.z, 1.4, {

@@ -13,8 +13,8 @@ import { updateVision } from './VisionSensor';
 const HERO: CharacterConfig = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
 
 /** an agent standing at (x, z); everything within the 6 m peripheral range is seen whichever way it faces */
-function agentAt(id: string, x: number, z: number): Agent {
-  return { id, archetype: 'companion', position: { x, y: 0, z }, yaw: 0, region: null, bb: createBlackboard(id, 'companion', null) } as unknown as Agent;
+function agentAt(id: string, x: number, z: number, region: string | null = null): Agent {
+  return { id, archetype: 'companion', position: { x, y: 0, z }, yaw: 0, region, bb: createBlackboard(id, 'companion', region) } as unknown as Agent;
 }
 function spawn(kind: EnemyKind, x: number, z: number) {
   useEnemyStore.getState().spawn(kind, x, z);
@@ -40,6 +40,20 @@ describe('the vision sensor', () => {
     look(tam);
     expect(tam.bb.beliefs.get(enemyBeliefId(bandit.id))?.confidence).toBe(1);
     expect(nearestNoticedHostile(tam.bb, 60, 60)?.entityId).toBe(enemyBeliefId(bandit.id));
+  });
+
+  // The worlds lie across one another in coordinates: Broken Lances left standing at the Sister Keep are in the middle of
+  // the Rival Castle's valley, and whoever walked there with the player took fright at them.
+  it('sees the foes of its own world, and no other', () => {
+    // (at arm's length: neither world's grid, a window about its arrival, has a say in what is seen)
+    useEnemyStore.getState().spawn('bandit', 2444.4, 1072, false, undefined, false, false, 1, false, 'template-06');
+    const [left] = useEnemyStore.getState().enemies;
+    const there = agentAt('vision-test-4', 2444, 1072, 'template-05');
+    look(there);
+    expect(there.bb.beliefs.size).toBe(0);
+    const besideHim = agentAt('vision-test-5', 2444, 1072, 'template-06');
+    look(besideHim);
+    expect([...besideHim.bb.beliefs.keys()]).toEqual([enemyBeliefId(left.id)]);
   });
 
   it('does not see a falling enemy as a threat', () => {

@@ -2,7 +2,7 @@
 // Crossbow bolt + longbow arrow flight and rendering (oriented darts).
 import { useRef } from 'react';
 import * as THREE from 'three';
-import { useBoltStore, stepBolt, useEnemyStore, MOUNT_SEAT_Y, type Bolt } from '@/game/combat';
+import { useBoltStore, stepBolt, foesIn, MOUNT_SEAT_Y, type Bolt } from '@/game/combat';
 import { standingY } from '@/game/hitbox';
 import { useWorldFrame } from '../world/useWorldFrame';
 
@@ -29,7 +29,7 @@ function BoltMesh({ bolt }: { bolt: Bolt }) {
       // facing each frame, so the shaft travels with the body instead of
       // hanging in the air where the hit happened. Local -> world is the
       // inverse of the hit test's world -> local (yaw 0 faces -Z).
-      const owner = useEnemyStore.getState().enemies.find((e) => e.id === bolt.stuck!.mobId);
+      const owner = foesIn(bolt.world).find((e) => e.id === bolt.stuck!.mobId);
       if (!owner) return;
       const { local, dir } = bolt.stuck;
       const c = Math.cos(owner.mob.yaw);

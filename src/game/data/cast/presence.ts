@@ -65,6 +65,18 @@ export function castIn(
   });
 }
 
+/** Who of the cast is here for the player to see: `castIn`'s for the place he is at, less whoever has joined his people
+ *  (Alric, Beda). They are villagers under the same id from then on, and stand at their old posts no more. Not all of
+ *  them are out at every hour: `isNpcPresent` says so. */
+export function courtHere(
+  st: {
+    destination: string | null; completedQuests: string[]; campaign: Readonly<Record<string, number>>; villagers: readonly { id: string }[];
+  },
+  audience = false,
+): NpcDef[] {
+  return castIn(st.destination, st.completedQuests, st.campaign, audience).filter((n) => !st.villagers.some((v) => v.id === n.id));
+}
+
 /** the King as he receives a player for a ceremony: at his own place, and there */
 const RECEIVING: NpcDef = { ...NPCS.find((n) => n.id === 'king')!, revealAfterQuest: undefined, courtHours: undefined, receiving: true };
 

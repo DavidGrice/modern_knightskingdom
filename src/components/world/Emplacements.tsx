@@ -14,12 +14,13 @@
 // the player to run over and light it under attack.
 import { useRef } from 'react';
 import { useGameStore } from '@/game/store/gameStore';
-import { useEnemyStore } from '@/game/combat';
+import { foesIn } from '@/game/combat';
+import { buildingsIn } from '@/game/byWorld';
 import { labAssetId } from '@/game/data/buildables';
 import { labCanFire, labIsExplosive } from '@/game/data/labCapabilities';
 import { detonate, fireCannon } from '@/game/siege';
 import { crewState } from '@/game/crew';
-import { isBuilt, isHomeBuilding } from '@/game/types';
+import { isBuilt } from '@/game/types';
 import { useWorldFrame } from './useWorldFrame';
 
 /** how far an emplacement can see and shoot */
@@ -46,12 +47,11 @@ export default function Emplacements() {
     tick.current = 0.2;
 
     const st = useGameStore.getState();
-    const { enemies } = useEnemyStore.getState();
-    const live = enemies.filter((e) => e.mob.state !== 'dying' && e.kind !== 'storm');
+    const live = foesIn(null).filter((e) => e.mob.state !== 'dying' && e.kind !== 'storm');
     if (!live.length) return;
 
-    for (const b of st.buildings) {
-      if (!isBuilt(b) || !isHomeBuilding(b)) continue;
+    for (const b of buildingsIn(st.buildings, null)) {
+      if (!isBuilt(b)) continue;
       const asset = labAssetId(b.type);
 
       // ---- charges: proximity-armed ------------------------------------

@@ -14,7 +14,7 @@ let seq = 0;
 const piece = (type: string, x: number, z: number, state: Partial<PlacedBuilding> = {}): PlacedBuilding => ({ id: 'p' + seq++, type, x, z, rot: 0, ...state });
 /** the player stands here in every test */
 const AT = { x: 10, z: 20 };
-const reach = (...buildings: PlacedBuilding[]) => stationsInReach(buildings, AT.x, AT.z);
+const reach = (...buildings: PlacedBuilding[]) => stationsInReach({ buildings, destination: null }, AT.x, AT.z);
 
 describe('the stations in reach of a point', () => {
   it('are the kinds with a piece closer than 4.5 m — each once, in order — and nothing else that stands there', () => {

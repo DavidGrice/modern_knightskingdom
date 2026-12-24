@@ -111,7 +111,10 @@ export interface BuildRect {
  *  `isHome`/`inWorld` below rather than re-deriving the `?? null` comparison
  *  by hand at each call site. New in CLN-08 — existing call sites keep their
  *  own inline `(x.world ?? null) === ...` checks for now and can migrate to
- *  these incrementally; both read identically. */
+ *  these incrementally; both read identically.
+ *  Whoever looks for something by WHERE it is asks for the things of one
+ *  world, `buildingsIn` (game/byWorld.ts) or `foesIn` (combat/enemyStore.ts):
+ *  the worlds lie across one another in coordinates. */
 export interface WorldScoped {
   world?: string | null;
 }

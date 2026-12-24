@@ -5,7 +5,8 @@
 import { create } from 'zustand';
 import { audio } from '@/lib/audio';
 import { useGameStore } from './store/gameStore';
-import { useEnemyStore, damagePlayer, resolveEnemyKill } from './combat';
+import { damagePlayer, foesIn, resolveEnemyKill } from './combat';
+import { buildingsIn } from './byWorld';
 import { playerState } from './playerState';
 import { labExplosive, labSiegeRole } from './data/labCapabilities';
 import { BUILDABLE_BY_ID, labAssetId } from './data/buildables';
@@ -193,9 +194,11 @@ export function ballBursts(ball: Cannonball, floor: number | undefined): boolean
 export function explodeBall(ball: Cannonball) {
   audio.play('explosion', 0.85);
   const st = useGameStore.getState();
-  const { enemies } = useEnemyStore.getState();
+  // Wave 68 · only what is in the ball's own world, foe or building: every world shares one coordinate space, so a ball
+  // bursting at a destination landed on the home buildings at the same coordinates too
+  const world = ball.world ?? null;
   let hits = 0;
-  for (const e of enemies) {
+  for (const e of foesIn(world)) {
     if (e.mob.state === 'dying') continue;
     // a duel with Storm is settled sword-to-sword — a blast passes her by,
     // the same as a bolt does (see stepBolt)
@@ -208,7 +211,6 @@ export function explodeBall(ball: Cannonball) {
     else knockDown(e, ball.pos.x, ball.pos.z, true);
   }
   if (hits > 0) st.addXp('combat', 5);
-  const world = ball.world ?? null;
   // G-13 · Cedric's attack tower at Challenge Ground IV, struck or burst at its foot: brought down, its bomb goes off
   const tower = towerType(world);
   if (tower && strikeTower(tower, ball.pos.x, ball.pos.y, ball.pos.z, world, TOWER_BLAST, TOWER_BLOW) === 'down') {
@@ -216,14 +218,11 @@ export function explodeBall(ball: Cannonball) {
     st.notify('💥 Cedric\'s attack tower comes down — and its bomb goes off!', true);
     if (ball.byPlayer) st.addXp('combat', 25);
   }
-  for (const b of st.buildings) {
+  for (const b of buildingsIn(st.buildings, world)) {
     // the keep's own synthetic entry exists purely for interact-detection —
     // damaging it directly would delete it at 0 HP and orphan the real
     // assembled castle (st.keep), which damageSitesNear below already covers
     if (b.type === 'keep') continue;
-    // Wave 68 · only what stands in the ball's own world: every world shares one coordinate space, so a ball
-    // bursting at a destination landed on the home buildings at the same coordinates too
-    if ((b.world ?? null) !== world) continue;
     const d = Math.hypot(b.x - ball.pos.x, b.z - ball.pos.z);
     if (d > 3.2) continue;
     st.damageBuilding(b.id, 18, 'was blasted');
@@ -245,13 +244,12 @@ exposeDebug('__kkExplode', explodeBall);
 export function detonate(charge: PlacedBuilding) {
   const st = useGameStore.getState();
   const traits = labExplosive(labAssetId(charge.type));
-  const x = charge.x;
-  const z = charge.z;
+  const { x, z } = charge;
+  const world = charge.world ?? null; // it harms nothing in any other (explodeBall's own note)
   audio.play('explosion', 1);
   // said first, so that it comes before the line for each enemy it fells
   st.notify('💥 The charge goes off!', true);
-  const { enemies } = useEnemyStore.getState();
-  for (const e of enemies) {
+  for (const e of foesIn(world)) {
     if (e.mob.state === 'dying' || e.kind === 'storm') continue; // Storm: see explodeBall's own note
     if (Math.hypot(e.mob.x - x, e.mob.z - z) > 6.5) continue;
     e.hp -= 14;
@@ -261,17 +259,15 @@ export function detonate(charge: PlacedBuilding) {
   // the charge itself always goes; everything else only if the lab says this
   // charge damages structures
   if (traits?.damagesWalls !== false) {
-    const world = charge.world ?? null;
-    for (const b of st.buildings) {
+    for (const b of buildingsIn(st.buildings, world)) {
       if (b.id === charge.id || b.type === 'keep') continue; // see explodeBall's own note
-      if ((b.world ?? null) !== world) continue; // and only in the charge's own world (explodeBall's too)
       if (Math.hypot(b.x - x, b.z - z) > 5) continue;
       st.damageBuilding(b.id, 45, 'was blown apart');
     }
     damageSitesNear(world, x, z, 5, 45, 'was blown apart');
   }
   // caught in your own blast
-  if (Math.hypot(playerState.x - x, playerState.z - z) < 4.5) damagePlayer(2);
+  if (world === st.destination && Math.hypot(playerState.x - x, playerState.z - z) < 4.5) damagePlayer(2);
   st.removeBuilding(charge.id, true);
 }
 
@@ -301,8 +297,8 @@ const RAM_HEAD_STALE_MS = 100;
  *  away from, nor one up on the wall-walk above it. No damage: it is a battering ram, not a blade. */
 function ramIntoEnemies(world: string | null, x: number, z: number, sx: number, sz: number, now: number) {
   let struck = false;
-  for (const e of useEnemyStore.getState().enemies) {
-    if ((e.world ?? null) !== world || e.mob.elevated) continue;
+  for (const e of foesIn(world)) {
+    if (e.mob.elevated) continue;
     if (Math.hypot(e.mob.x - x, e.mob.z - z) > RAM_KNOCK_REACH) continue;
     if ((e.mob.x - x) * sx + (e.mob.z - z) * sz <= 0) continue; // backed or turned away from him
     if (!knockDown(e, playerState.x, playerState.z)) continue;
@@ -365,11 +361,11 @@ export function ramCheck(rammerId: string, x: number, z: number) {
       return;
     }
   }
-  for (const b of st.buildings) {
+  for (const b of buildingsIn(st.buildings, world)) {
     if (b.id === rammerId || b.type === 'keep') continue; // see explodeBall's own note
-    // another world's, or nothing standing — a ruin, or a building site not yet finished (it would be left a ruin, and
-    // its first raising robbed of the credit a ruin's rebuilding does not earn)
-    if ((b.world ?? null) !== world || !isBuilt(b)) continue;
+    // nothing standing: a ruin, or a building site not yet finished (it would be left a ruin, and its first raising
+    // robbed of the credit a ruin's rebuilding does not earn)
+    if (!isBuilt(b)) continue;
     if (isDoorLike(b.type) && (st.gateOpen[b.id] ?? true)) continue; // already open — nothing to ram
     const d = Math.hypot(b.x - x, b.z - z);
     if (d > 2.1) continue;

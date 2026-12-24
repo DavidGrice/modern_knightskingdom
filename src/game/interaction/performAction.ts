@@ -15,6 +15,7 @@ import { detonate, fireCannon } from '@/game/siege';
 import { quintainHit } from '@/game/quintain';
 import { cartState } from '@/game/carts';
 import { dungeonState } from '@/game/dungeon';
+import { buildingsIn } from '@/game/byWorld';
 import { isBuilt } from '@/game/types';
 import { labOccupyMode } from '@/game/data/labCapabilities';
 import { KEEP_PART_BY_ID } from '@/game/data/keep';
@@ -131,7 +132,7 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
     // claimed and a Stable placed there (none is finished there by ordinary
     // play today), and Richard's steed is not the player's to keep.
     const ridden = ridingState.horseId;
-    const stable = st.buildings.find((b) => b.type === 'stable' && isBuilt(b)
+    const stable = buildingsIn(st.buildings, st.destination).find((b) => b.type === 'stable' && isBuilt(b)
       && Math.hypot(b.x - pos.current.x, b.z - pos.current.z) < 6);
     dismountHorse(pos.current.x - fx * 1.2, pos.current.z - fz * 1.2, yaw.current);
     if (ridden && stable && canStable(ridden)) {

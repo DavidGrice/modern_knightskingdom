@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { agentManager } from '../core/AgentManager';
+import { enemyBeliefId, ensureBelief } from '../perception/Belief';
 import { combatState } from '@/game/combat/state';
 import { COMPANION_ID } from '@/game/data/companion';
 import { playerState, resetPlayerState } from '@/game/playerState';
@@ -31,6 +32,16 @@ describe('Tam, the player changing place', () => {
     Object.assign(playerState, { x: -2250, z: -4287 });
     syncCompanionAgent(true, 'challenge-4');
     expect(at()).toEqual([-2251.2, -4285.8, 'challenge-4']);
+  });
+
+  // where he believed them to be is a spot in the next world as well, and he ran at them there
+  it('leaves whoever he saw there where they were, and remembers them while the player stays', () => {
+    const { bb } = agentManager.get(COMPANION_ID)!;
+    ensureBelief(bb, enemyBeliefId(7), 1);
+    syncCompanionAgent(true, null);
+    expect(bb.beliefs.size).toBe(1);
+    syncCompanionAgent(true, 'challenge-4');
+    expect(bb.beliefs.size).toBe(0);
   });
 
   it('not moved yet (E on "Return Home", a knighting): beside where he is about to be, not where he was', () => {

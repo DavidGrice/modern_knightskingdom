@@ -64,6 +64,9 @@ export function syncCompanionAgent(recruited: boolean, destination: string | nul
       // second at every LOD tier) issues a fresh one against his new,
       // correct surroundings.
       agent.intent = null;
+      // …and whoever he saw or heard there: what he believes of them is where they stood, and that spot may be in this
+      // world as well
+      agent.bb.beliefs.clear();
     }
   }
 }

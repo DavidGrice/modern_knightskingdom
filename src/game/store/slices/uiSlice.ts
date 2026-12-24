@@ -102,7 +102,7 @@ export const createUiSlice: SliceCreator<UiSlice> = (set, get) => {
     // shut: walk up to a forge with the key held and its menu opened, as often as not, to "You've stepped away".
     // (While either is open the list goes on following the buildings: the subscription under the store's creation.)
     setPanel: (panel) => {
-      if (panel === 'crafting') get().setNearStations(stationsInReach(get().buildings, playerState.x, playerState.z));
+      if (panel === 'crafting') get().setNearStations(stationsInReach(get(), playerState.x, playerState.z));
       set({ panel });
     },
 
@@ -138,7 +138,7 @@ export const createUiSlice: SliceCreator<UiSlice> = (set, get) => {
     openStationMenu: (station) => {
       // …and it says whether the player is AT that station from where he stands now, not from the sweep's last
       // look (see setPanel): a station he came up to, or finished, less than half a second ago is one he is at.
-      get().setNearStations(stationsInReach(get().buildings, playerState.x, playerState.z));
+      get().setNearStations(stationsInReach(get(), playerState.x, playerState.z));
       set({ activeStation: station, panel: 'stationMenu' });
     },
 

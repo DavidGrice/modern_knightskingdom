@@ -22,7 +22,8 @@ import { pieceLock } from '@/components/hud/BuildBar';
 import { crossbowmenPosts, fortifiedSites, sentrySpots, strongholdSite } from './strongholds';
 import { siteById, siteCovers, siteSocketGap, siteSocketOutside, siteSocketWorld, siteSockets, sitesIn, type SocketSite } from './sites/sites';
 import { registerHitbox, standingY, unregisterHitbox } from './hitbox';
-import { resolveAim } from './targeting';
+import { peopleHere } from '@/components/fps/aimReadout';
+import { aimAt } from './targeting';
 import { mountGround, unmountGround } from './ground';
 import { playerState } from './playerState';
 import { useGameStore } from './store/gameStore';
@@ -544,7 +545,7 @@ describe("a band's man where his figure stands", () => {
       const px = drawn.x, pz = drawn.z + 8;
       const eye = { x: px, y: Y + EYE_HEIGHT, z: pz };
       const to = { x: drawn.x - eye.x, y: drawn.y + 1.0 - eye.y, z: drawn.z - eye.z }, n = Math.hypot(to.x, to.y, to.z);
-      const aim = resolveAim(eye.x, eye.y, eye.z, to.x / n, to.y / n, to.z / n, [man], () => 'Bandit', () => 10, () => '', () => '', () => true);
+      const aim = aimAt(eye, { x: to.x / n, y: to.y / n, z: to.z / n }, peopleHere(game()));
       expect([aim?.key, aim?.height]).toEqual([`enemy:${man.id}`, drawn.y + 1.8]);
       // and a bolt loosed at his drawn torso lands in it
       Object.assign(playerState, { x: px, z: pz, y: Y, yaw: 0, pitch: Math.atan2(drawn.y + 1.0 - (Y + 1.45), 8) });

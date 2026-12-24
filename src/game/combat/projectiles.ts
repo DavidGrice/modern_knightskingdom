@@ -14,7 +14,7 @@ import { enemyBeliefId } from '@/ai/perception/Belief';
 import { MOUNT_SEAT_Y } from '../data/enemies';
 import { PERK_FX } from '../data/effects';
 import { combatState, onBattlement } from './state';
-import { useEnemyStore, type EnemyData } from './enemyStore';
+import { foesIn, type EnemyData } from './enemyStore';
 import { damagePlayer } from './playerDamage';
 import { resolveEnemyKill } from './kill';
 import { SHIELD_REDUCTION, isFrontalHit } from './shield';
@@ -26,6 +26,8 @@ import { gameClock } from '../clock';
 export interface Bolt {
   id: number;
   kind: 'bolt' | 'arrow' | 'spell';
+  /** the world it was loosed in (null: home): it hits nobody anywhere else, and is gone when the player leaves */
+  world: string | null;
   pos: { x: number; y: number; z: number };
   vel: { x: number; y: number; z: number };
   age: number;
@@ -102,6 +104,7 @@ export function fireBolt(): boolean {
   useBoltStore.getState().add({
     id: boltSeq++,
     kind: 'bolt',
+    world: st.destination ?? null,
     pos: {
       x: playerState.x + dir.x * 0.6,
       y: playerState.y + muzzleHeight() + dir.y * 0.6,
@@ -149,6 +152,7 @@ export function fireArrow(power: number): boolean {
   useBoltStore.getState().add({
     id: boltSeq++,
     kind: 'arrow',
+    world: st.destination ?? null,
     pos: {
       x: playerState.x + dir.x * 0.6,
       y: playerState.y + muzzleHeight() + dir.y * 0.6,
@@ -205,6 +209,7 @@ export function fireSpellBolt(e: EnemyData, damage: number): void {
   useBoltStore.getState().add({
     id: boltSeq++,
     kind: 'spell',
+    world: e.world,
     hostile: true,
     pos: { x: ox, y: oy, z: oz },
     vel: { x: (dx / len) * speed, y: (dy / len) * speed, z: (dz / len) * speed },
@@ -219,13 +224,15 @@ export function fireSpellBolt(e: EnemyData, damage: number): void {
 
 /** advance one bolt; returns true when it should despawn */
 export function stepBolt(b: Bolt, dt: number): boolean {
-  const st = useGameStore.getState();
+  // left behind with the world it was loosed in, still in the air or in the man it struck: he stands on there out of
+  // play, at a spot the next world has as well, and his shaft hung in the air over it
+  if (b.world !== (useGameStore.getState().destination ?? null)) return true;
   b.age += dt;
   // Already lodged in someone: stop simulating flight entirely. Bolts.tsx
   // drives its transform from the mob it hit. It clears when that mob is
   // gone, or after a while if the corpse has already been cleaned up.
   if (b.stuck) {
-    const owner = useEnemyStore.getState().enemies.find((e) => e.id === b.stuck!.mobId);
+    const owner = foesIn(b.world).find((e) => e.id === b.stuck!.mobId);
     return !owner || owner.mob.state === 'dying' ? b.age > (b.stuckAt ?? 0) + 2.5 : false;
   }
   b.vel.y -= 4.5 * dt; // gentle drop
@@ -241,7 +248,7 @@ export function stepBolt(b: Bolt, dt: number): boolean {
   // early segments — well above the wall's own yTop, since muzzleHeight()
   // above adds +1.45m to a standing surface already at the wall's own top —
   // never register as blocked, so the elevated-archery mechanic survives.
-  if (!hasLineOfSight(b.pos.x, b.pos.y, b.pos.z, nx, ny, nz, st.destination ?? null)) {
+  if (!hasLineOfSight(b.pos.x, b.pos.y, b.pos.z, nx, ny, nz, b.world)) {
     audio.play('brick_collide', 0.5);
     return true; // despawns — lodged in whatever it hit
   }
@@ -272,9 +279,8 @@ export function stepBolt(b: Bolt, dt: number): boolean {
   // single 0.55m sphere parked at a fixed chest height, which both let a
   // shot that visibly missed still connect and made a head shot worth
   // exactly as much as a shin.
-  const { enemies } = useEnemyStore.getState();
-  let nearest: { e: typeof enemies[number]; hit: PartHit } | null = null;
-  for (const e of enemies) {
+  let nearest: { e: EnemyData; hit: PartHit } | null = null;
+  for (const e of foesIn(b.world)) {
     if (e.mob.state === 'dying') continue;
     // a duel with Storm is settled sword-to-sword, not from range
     if (e.kind === 'storm') continue;
@@ -314,8 +320,7 @@ export function stepBolt(b: Bolt, dt: number): boolean {
       // NPC_AI_SPEC §6.2 — the ranged counterpart of landMeleeHit's own
       // emission. Quieter than a melee exchange (a shaft landing is one thud,
       // not a running fight), but it still gives the struck mob away.
-      emitSound(e.mob.x, e.mob.z, SOUND_LOUDNESS.boltHit, 'combat',
-        enemyBeliefId(e.id), st.destination ?? null);
+      emitSound(e.mob.x, e.mob.z, SOUND_LOUDNESS.boltHit, 'combat', enemyBeliefId(e.id), e.world);
       // the shaft stops in the wound and rides the body from here on
       const inv = 1 / (Math.hypot(b.vel.x, b.vel.y, b.vel.z) || 1);
       b.stuckAt = b.age;
