@@ -161,9 +161,7 @@ export default function DungeonScene() {
   // limit, nothing like the small compact patches that opt out of it; see
   // InstancedSubMeshes' own doc.
   const wallNodes: InstancedNode[] = useMemo(
-    () => (layout ? layout.walls.map((w, i) => ({
-      key: `${i}`, x: w.x - ox, z: w.z - oz, yaw: w.rot === 1 ? Math.PI / 2 : 0, scale: 1,
-    })) : []),
+    () => (layout ? layout.walls.map((w) => ({ x: w.x - ox, z: w.z - oz, yaw: w.rot === 1 ? Math.PI / 2 : 0, scale: 1 })) : []),
     [layout, ox, oz],
   );
   if (!layout) return null;

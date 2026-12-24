@@ -105,10 +105,10 @@ export function keepInReach(data: EnemyData, st: GameState, enemyAtHome: boolean
   // measured to the ground each covers as the keep's pieces are
   if (data.raid && enemyAtHome) {
     for (const b of st.buildings) {
-      if (!batterable(st, b)) continue;
+      // how near it is, before what it is: every raider asks on every frame, and nearly every piece is out of reach
       const [sx, sz] = sizeFor(b.type, b.rot);
       const dd = Math.hypot(Math.max(0, Math.abs(m.x - b.x) - sx / 2), Math.max(0, Math.abs(m.z - b.z) - sz / 2));
-      if (dd < KEEP_REACH && dd < keepD) {
+      if (dd < KEEP_REACH && dd < keepD && batterable(st, b)) {
         keepD = dd;
         keepTarget = { buildingId: b.id, x: b.x, z: b.z, name: BUILDABLE_BY_ID[b.type]?.name ?? 'the wall' };
       }

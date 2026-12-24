@@ -146,7 +146,12 @@ export default function PostProcessing() {
   // pass this effect creates must be disposed in its own cleanup below, or
   // switching AA modes in Options repeatedly leaks GPU render targets and
   // textures.
-  useEffect(() => {
+  //
+  // A layout effect, so that the pipeline stands before the first frame that has anything to draw. As an ordinary effect
+  // it came a frame or more late whenever the machine was quick enough, and the world was drawn straight to the screen
+  // until then — for which the graphics card had to make every one of its shaders a second time, since what is drawn to
+  // the screen is encoded for it and what is drawn for the passes below is not.
+  useLayoutEffect(() => {
     // "off" only skips the composer entirely when the wet pass isn't
     // eligible either — Performance tier + AA off stays byte-identical to
     // before (direct gl.render, see the useFrame below), but Balanced/Ultra

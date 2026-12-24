@@ -117,22 +117,22 @@ export default function Grounds() {
     const out: InstancedNode[] = [];
     for (const { g, open } of rings) {
       const tint = open ? OPEN_TINT : LOCKED_TINT;
-      fencePosts(g).forEach((p, i) => {
+      for (const p of fencePosts(g)) {
         const x = g.x + p.x;
         const z = g.z + p.z;
         // Wave 31 · this component is home-only (see the `if (destination)
         // return null` below), so homeGroundY rather than the full ternary.
-        out.push({ key: `${g.id}_f${i}`, x, z, y: homeGroundY(x, z), yaw: p.yaw, scale: 1, color: tint });
-      });
+        out.push({ x, z, y: homeGroundY(x, z), yaw: p.yaw, scale: 1, color: tint });
+      }
     }
     for (const def of CULTIVATED_PLOTS) {
       if ((def.world ?? null) !== null) continue; // homestead plots only
       const tint = cultivatedPlots[def.id] ? OPEN_TINT : LOCKED_TINT;
-      fencePosts(def).forEach((p, i) => {
+      for (const p of fencePosts(def)) {
         const x = def.x + p.x;
         const z = def.z + p.z;
-        out.push({ key: `${def.id}_f${i}`, x, z, y: homeGroundY(x, z), yaw: p.yaw, scale: 1, color: tint });
-      });
+        out.push({ x, z, y: homeGroundY(x, z), yaw: p.yaw, scale: 1, color: tint });
+      }
     }
     return out;
   }, [rings, cultivatedPlots]);

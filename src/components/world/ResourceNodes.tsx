@@ -42,13 +42,13 @@ const SEASON_TREE_TINT = ['#ffffff', '#f2f5df', '#dc9a4d', '#93a8c0'];
 function TreeGroup({ url, nodes }: { url: string; nodes: ResourceNodeState[] }) {
   const season = useGameStore((s) => s.season);
   const tint = SEASON_TREE_TINT[season];
-  const instances: InstancedNode[] = nodes.map((n) => {
-    // shrink slightly as it takes damage
-    const health = n.hitsLeft / 3;
-    return {
-      key: n.id, x: n.x, z: n.z, y: nodeGroundY(n), yaw: n.yaw, scale: n.scale * (0.7 + 0.3 * health), color: tint,
-    };
-  });
+  const instances: InstancedNode[] = useMemo(
+    () => nodes.map((n) => ({
+      // shrink slightly as it takes damage
+      x: n.x, z: n.z, y: nodeGroundY(n), yaw: n.yaw, scale: n.scale * (0.7 + 0.3 * (n.hitsLeft / 3)), color: tint,
+    })),
+    [nodes, tint],
+  );
   // frustumCulled=false: one ground's living trees are a small, compact
   // cluster (see InstancedProp's own doc) — the historical case this
   // opt-out was validated for.
@@ -65,7 +65,7 @@ function TreeGroup({ url, nodes }: { url: string; nodes: ResourceNodeState[] }) 
 // shapes are baked into SubMesh geometries by hand — same idea as
 // useInstancedSubMeshes in InstancedProps.tsx (each sub-part's local
 // position/scale gets baked into its own geometry at "instance scale 1", so
-// a single <Instance scale={n.scale}> at render time reproduces exactly what
+// each instance's own scale at render time reproduces exactly what
 // the old per-rock `s` multiplier did to every position and radius) — then
 // handed to the same InstancedSubMeshes renderer GLB props use.
 const ROCK_MAIN_GEO = new THREE.DodecahedronGeometry(0.9, 0);
@@ -125,7 +125,7 @@ function RockGroup({ nodes, iron }: { nodes: ResourceNodeState[]; iron: boolean 
   useDisposeSubMeshes(subMeshes);
   const instances: InstancedNode[] = useMemo(
     () => nodes.map((n) => ({
-      key: n.id, x: n.x, z: n.z, y: nodeGroundY(n), yaw: n.yaw, scale: n.scale * (0.7 + 0.3 * (n.hitsLeft / 4)),
+      x: n.x, z: n.z, y: nodeGroundY(n), yaw: n.yaw, scale: n.scale * (0.7 + 0.3 * (n.hitsLeft / 4)),
     })),
     [nodes],
   );
@@ -147,7 +147,7 @@ const HERB_URL = '/assets/props/scenery/l374100.glb';
 // was always there.
 function HerbGroup({ nodes }: { nodes: ResourceNodeState[] }) {
   const instances: InstancedNode[] = useMemo(
-    () => nodes.map((n) => ({ key: n.id, x: n.x, z: n.z, y: nodeGroundY(n), yaw: n.yaw, scale: n.scale })),
+    () => nodes.map((n) => ({ x: n.x, z: n.z, y: nodeGroundY(n), yaw: n.yaw, scale: n.scale })),
     [nodes],
   );
   // frustumCulled=false: one meadow's herbs are a small, compact cluster —

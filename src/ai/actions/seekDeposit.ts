@@ -33,6 +33,7 @@
 // next tick, with its anchor resolution, reservation and partial-accept
 // handling all unchanged. Nothing here deposits anything.
 import { useGameStore } from '@/game/store/gameStore';
+import { memoLast } from '@/lib/memoLast';
 import { roomFor } from '@/game/storage';
 import { isBuilt, type PlacedBuilding } from '@/game/types';
 import { DEPOSIT_KINDS } from './haul';
@@ -53,22 +54,11 @@ const STOP_DISTANCE = 2;
 
 const DEPOSIT_KIND_SET = new Set(DEPOSIT_KINDS);
 
-// `out_of_haul_range` below runs on EVERY think tick for every carrying
-// villager, not only for stranded ones (a consideration can't know in advance
-// that it is about to score 0), so the O(buildings) filter is memoised on the
-// ARRAY IDENTITY — zustand replaces `st.buildings` wholesale on every
-// placement/demolition/construction tick, so a matching reference provably
-// means an unchanged building set. Exactly the pattern storageCapacity()
-// (game/storage.ts) already uses for the same reason. What is left to scan
-// per call is the handful of deposit points actually standing.
-let depositCacheKey: PlacedBuilding[] | null = null;
-let depositCacheVal: PlacedBuilding[] = [];
-function depositPoints(buildings: PlacedBuilding[]): PlacedBuilding[] {
-  if (buildings === depositCacheKey) return depositCacheVal;
-  depositCacheKey = buildings;
-  depositCacheVal = buildings.filter((b) => DEPOSIT_KIND_SET.has(b.type) && isBuilt(b));
-  return depositCacheVal;
-}
+// the deposit points standing. `out_of_haul_range` below runs on EVERY think
+// tick for every carrying villager, not only for stranded ones (a
+// consideration can't know in advance that it is about to score 0), so what
+// is left to scan per call is this handful.
+const depositPoints = memoLast((buildings: PlacedBuilding[]) => buildings.filter((b) => DEPOSIT_KIND_SET.has(b.type) && isBuilt(b)));
 
 /** Nearest built deposit point in this agent's OWN world, unbounded by
  *  radius — the one thing TargetRegistry.queryNearby cannot answer. Mirrors
