@@ -1,5 +1,7 @@
 import type { CarrierTier, ClaimedPlot, DefenderLoadout, ItemId, ResourceNodeState, Villager, VillagerJob } from '../types';
+import { clamp } from '@/lib/math';
 import { hashId } from '@/lib/rng';
+import { BUILD_REGION, plotSquare } from './buildables/region';
 import { WORLD_DESTINATION_BY_ID } from './worlds';
 import { activeWindow } from './schedule';
 import { meleeTierItem, type MeleeTier } from './melee';
@@ -41,55 +43,23 @@ export function isWatchHours(time: number): boolean {
   return activeWindow(time, WORK_END, WORK_START);
 }
 
-// Phase 5, iteration 5.6 — extracted from Villagers.tsx's own raid-flee/
-// night-bed-seek cascade branches so the reasoner's flee_to_safety/sleep
-// Activities (src/ai/actions) can call the SAME target-selection logic
-// rather than reinventing it (§5.6's own explicit instruction). Villagers.
-// tsx's copies are deleted once both route through the reasoner — this is
-// the one remaining source, not a duplicate.
-// Wave 17 #4 · was `(BUILD_REGION.min+max)/2` on each axis, which only ever
-// evaluated to (0, 0) because BUILD_REGION was a square centred on the
-// origin. Now that the south fence is pinned independently of the other
-// three sides (see landTiers.ts's LAND_TIERS note), that same formula would
-// drift NORTH as the land tiers grow — up to 14 on Z at the max tier, a full
-// WANDER_RADIUS (Villagers.tsx) away from true origin — which is not a
-// change anything downstream asked for: every one of HOME_X/HOME_Z's
-// consumers (Defenders.tsx, RaiderRam.tsx, game/enemyAi/, ai/actions/flee.ts,
-// ai/actions/takeCover.ts, settlementAnchor/villagerHomeSpot below) wants the
-// homestead's own centre, not a byproduct of how wide the fence happens to be
-// this tier. Hardcoded to what the formula always meant historically.
+// The middle of the homestead, where its folk run to in a raid. Not the middle of BUILD_REGION, whose south side stays
+// where it is while the land tiers push out the other three (landTiers.ts).
 export const HOME_X = 0;
 export const HOME_Z = 0;
 
-/** Empire arc, Wave 3: the anchor a villager's labour/home-seeking logic
- *  should measure against — HOME_X/HOME_Z for the homestead (world absent/
- *  null), or a settlement's own claimed-plot position once one exists
- *  (Wave 4). Falls back to the destination's own bake `origin` if the
- *  world hasn't been claimed yet (shouldn't happen for a real resident,
- *  but a plain lookup miss is a safer failure than a crash). The single
- *  source every per-world anchor lookup should go through — this was
- *  previously five independent hand-copied `HOME_X`/`HOME_Z` definitions
- *  across gameStore.ts/villagers.ts/Villagers.tsx/Defenders.tsx/
- *  RaiderRam.tsx that could silently drift out of sync with each other or
- *  with BUILD_REGION; the latter two stay homestead-only call sites (raids
- *  and defense are not per-world yet) and now import HOME_X/HOME_Z here
- *  directly instead of re-deriving the same formula. */
+/** The middle of the place a villager lives at: the homestead's (no world), or their settlement's claimed plot. A
+ *  settlement without one, which founding never leaves behind, is taken to stand at its destination's origin. */
 export function settlementAnchor(
   world: string | null | undefined,
   claimedWorlds: Record<string, ClaimedPlot>,
 ): { x: number; z: number } {
   if (!world) return { x: HOME_X, z: HOME_Z };
-  const claimed = claimedWorlds[world];
-  if (claimed) return { x: claimed.x, z: claimed.z };
-  const dest = WORLD_DESTINATION_BY_ID[world];
-  return dest ? { x: dest.origin.x, z: dest.origin.z } : { x: HOME_X, z: HOME_Z };
+  const { x, z } = claimedWorlds[world] ?? WORLD_DESTINATION_BY_ID[world]?.origin ?? { x: HOME_X, z: HOME_Z };
+  return { x, z };
 }
 
-/** A villager's own fixed home spot, deterministic from their id — the
- *  exact derivation Villagers.tsx's VillagerFigure already used for its
- *  own `home` (a ring around the villager's settlement anchor,
- *  radius/angle from hashId — HOME_X/HOME_Z for a homestead villager,
- *  unchanged from before Wave 3). */
+/** A villager's own spot at the place they live at, 6 to 10 m from its middle: always the same one, told by the id. */
 export function villagerHomeSpot(
   id: string,
   world: string | null | undefined,
@@ -103,6 +73,29 @@ export function villagerHomeSpot(
     z: anchor.z + Math.sin(angle) * (6 + (h % 5)),
   };
 }
+
+/** how far from their home spot a villager strolls, at least and at most, and how far inside the edge of their land
+ *  they stay (metres) */
+const STROLL_NEAR = 2;
+const STROLL_FAR = 14;
+const LAND_EDGE = 2;
+
+/** Somewhere to stroll to when nothing else calls: a point round the villager's home spot, on the land they live on —
+ *  the homestead at its widest, or their settlement's plot. */
+export function strollPoint(v: Pick<Villager, 'id' | 'world'>, claimedWorlds: Record<string, ClaimedPlot>): { x: number; z: number } {
+  const home = villagerHomeSpot(v.id, v.world, claimedWorlds);
+  const a = Math.random() * Math.PI * 2;
+  const r = STROLL_NEAR + Math.random() * (STROLL_FAR - STROLL_NEAR);
+  const land = v.world ? plotSquare(settlementAnchor(v.world, claimedWorlds)) : BUILD_REGION;
+  return {
+    x: clamp(home.x + Math.cos(a) * r, land.minX + LAND_EDGE, land.maxX - LAND_EDGE),
+    z: clamp(home.z + Math.sin(a) * r, land.minZ + LAND_EDGE, land.maxZ - LAND_EDGE),
+  };
+}
+
+/** The world a villager lives in: their settlement's, or null for the homestead. The homestead alone keeps a watch
+ *  (tradesFor), so a settler sworn a defender in a save from before that rule lives at home with the rest of it. */
+export const livesIn = (v: Pick<Villager, 'job' | 'world'>): string | null => (v.job === 'defender' ? null : v.world ?? null);
 
 
 interface JobDef {
@@ -201,18 +194,10 @@ export const CARRIER_ITEM: Record<CarrierTier, ItemId> = { basket: 'basket', car
 
 export const JOB_BY_ID = Object.fromEntries(JOBS.map((j) => [j.id, j])) as Record<VillagerJob, JobDef>;
 
-/** Wave 10 · which `ResourceNodeState.kind` each node-working trade plies.
- *  ONE table, read by all three systems that used to hand-copy their own
- *  version of it — `gather.ts`'s `job_match` consideration (was a private
- *  `JOB_RESOURCE_MAP` literal), `villagerAtWork()`'s "are they standing at a
- *  workable node" check and `Villagers.tsx`'s Phase-24B worksite walk (both
- *  were inline `job === 'lumberjack' ? 'tree' : 'rock'` ternaries). Three
- *  copies was survivable while the answer was two jobs long; adding a third
- *  and fourth trade to three separate ternaries is exactly how the AI path
- *  and the legacy timer end up disagreeing about where a villager works.
- *  A job absent from this table is not a node-working trade at all (farmer
- *  works a farmplot BUILDING — see ai/actions/farm.ts; merchant a stall;
- *  builder a site). */
+/** Which kind of tree, rock, herb or fishing spot a trade works at, for all who ask: the AI's gather action
+ *  (ai/actions/gather.ts), the walk of a villager's own routine (villagerRoutine.ts) and the wages (villagerSlice.ts's
+ *  villagerAtWork). A trade that is not here works at no such spot: a farmer has a farm bed, a merchant a stall, a
+ *  builder a building site. */
 export const JOB_NODE_KIND: Partial<Record<VillagerJob, ResourceNodeState['kind']>> = {
   lumberjack: 'tree',
   miner: 'rock',

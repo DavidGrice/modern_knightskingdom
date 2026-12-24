@@ -1,11 +1,5 @@
-// CLN-15 · the pick-a-point / walk there / give up loop behind `wander` (a
-// roster villager nobody is rendering) and `roam` (wildlife). Written for
-// wander.ts and copied into roam.ts; the two differ in how the point is picked
-// and in their numbers, both of which arrive here as a `Walk`.
-//
-// The two ACTIONS stay as separate as roam.ts's header says they must: their
-// gates are opposites, and neither may ever win for the other's population.
-// Only the walking is shared.
+// To a point, there, and a rest: the walk of `wander` (a villager nobody draws) and of `roam` (a songbird). The two differ
+// in who may take one, in how the point is picked and in their numbers; the last two arrive here as a `Walk`.
 import type { Agent } from '../core/Agent';
 import type { Activity, ActivityStatus, Context } from '../core/Reasoner';
 

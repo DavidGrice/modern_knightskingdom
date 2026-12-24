@@ -118,7 +118,7 @@ export function keepInReach(data: EnemyData, st: GameState, enemyAtHome: boolean
 }
 
 /** G-06 · A thief's mark: the nearest store standing at home (storage.ts's nearestStore) — or, with none standing, home's
- *  middle, where the villagers carry their hauls when there is no store (Villagers.tsx) and the goods lie about the
+ *  middle, where the villagers carry their hauls when there is no store (villagerRoutine.ts) and the goods lie about the
  *  hearth (storage.ts's BASE_STORAGE_PER_GOOD) — the ground about it he takes from (hearthFor); measured to the ground
  *  the store covers. Null for any but a thief at home who has not yet run. */
 export function storeFor(data: EnemyData, st: Pick<GameState, 'buildings'>, enemyAtHome: boolean): StoreFound | null {

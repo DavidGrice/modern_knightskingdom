@@ -90,7 +90,7 @@ export function siteSocket(site: Pick<SocketSite, 'layout'>, socketId: string): 
 }
 
 /** G-05 · the first piece lying in ruins on a site in `world` (null = the homestead), and where it stands: the
- *  builders' work once no building site is waiting (villagerSlice.ts's builder pass, Villagers.tsx's walk to it) */
+ *  builders' work once no building site is waiting (villagerSlice.ts's builder pass, villagerRoutine.ts's walk to it) */
 export function siteRuinIn(st: SiteHolder, world: string | null): { site: string; socket: string; x: number; z: number } | null {
   for (const site of sitesIn(st, world)) {
     for (const sock of siteSockets(site)) {

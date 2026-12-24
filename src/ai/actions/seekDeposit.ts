@@ -16,11 +16,11 @@
 // is hard-gated by has_capacity once the sack is full, idle_fidget has no
 // locomotion, and the `wander`/`idle` ids archetypes.json lists for villagers
 // have never had a real Action behind them. So the reasoner finds no winner,
-// nulls the intent, and the villager falls through to Villagers.tsx's legacy
-// "Phase 24B" cascade — whose own walk is driven by the OLD flat trip timer
+// nulls the intent, and the villager falls through to their own routine
+// (game/villagerRoutine.ts) — whose walk is driven by the flat trip timer
 // (`st.villagerProgress`), knows nothing about `bb.carrying`, and only heads
 // for the stores once its unrelated timer passes 70%. That accidental rescue
-// exists only for the four jobs that cascade happens to name, and while it
+// exists only for the trades that work at a node, and while it
 // runs the old timer keeps crediting `perTrip` for a villager whose real load
 // is still sitting on their back. Leaning on it was never a design.
 //

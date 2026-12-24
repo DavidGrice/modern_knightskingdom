@@ -23,4 +23,10 @@ export function registerNpcMob(id: string, x: number, z: number): NpcMob {
   return npcMobs[id];
 }
 
+/** A new session: somebody met in the last one may have joined the homestead in the next, and stands at his old post no
+ *  more. */
+export function resetNpcMobs(): void {
+  for (const id in npcMobs) delete npcMobs[id];
+}
+
 exposeDebug('__kknpcs', npcMobs);

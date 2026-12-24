@@ -28,8 +28,8 @@ import { agentManager, clearHooks, despawnHooks, tierChangeHooks } from './Agent
 import { wrapAngle } from '@/lib/math';
 import { exposeDebug } from '@/lib/debugHooks';
 
-const WALK_SPEED = 0.9; // m/s — matches Villagers.tsx's existing wander/work pace
-const RUN_SPEED = 1.6; // m/s — matches Villagers.tsx's existing raid-flee pace
+const WALK_SPEED = 0.9; // m/s — about a villager's own pace (game/villagerRoutine.ts)
+const RUN_SPEED = 1.6; // m/s — a raid is on
 
 // Wave 25 verification fix — a companion's own speed cap, kept fully separate
 // from WALK_SPEED/RUN_SPEED above. Those two are tuned against OTHER agents
@@ -143,8 +143,7 @@ despawnHooks.push(clearLocomotionState);
 clearHooks.push(() => { steerState.clear(); anchorCache.clear(); });
 
 function faceToward(agent: Agent, tx: number, tz: number, dt: number): void {
-  // yaw -> facing is (-sin, -cos) by this codebase's convention
-  // (game/playerPhysics/locomotion.ts, game/combat/melee.ts, Villagers.tsx's own wander branch)
+  // a yaw faces (-sin, -cos): game/facing.ts
   const desired = Math.atan2(-(tx - agent.position.x), -(tz - agent.position.z));
   const diff = wrapAngle(desired - agent.yaw);
   agent.yaw += diff * Math.min(1, dt * FACE_TURN_RATE);
@@ -389,9 +388,8 @@ function stepAgent(agent: Agent, dt: number): void {
 
   agent.position.x += nx * speed * step;
   agent.position.z += nz * speed * step;
-  // face the steering direction, not the target itself — the same
-  // (-nx, -nz) formula every branch in Villagers.tsx's own cascade already
-  // uses, so a mid-detour agent turns to face where it is actually walking
+  // face the steering direction, not the target itself, so a mid-detour
+  // agent turns to face where it is actually walking
   const diff = wrapAngle(Math.atan2(-nx, -nz) - agent.yaw);
   agent.yaw += diff * Math.min(1, step * FACE_TURN_RATE);
   setMovement(agent, 'moving', dist);
@@ -418,14 +416,10 @@ export let coarseSteppedLastFrame = 0;
  *
  *  Restricted to `teleport` (tier D) on purpose: every other tier is, by
  *  definition, in the player's own region, where a renderer IS mounted. The
- *  `actuatedAt` guard is belt and braces on top of that — `rosterSync` spawns
- *  every villager Agent with `region: null` regardless of the villager's own
- *  `world`, so a Wave-4 settlement resident can be rendered in their own world
- *  and tiered D at the same time. A timestamp check is robust against that
- *  (and against R3F's callback ordering, which rosterSync's own header
- *  documents as genuinely not fixed) in a way that reasoning from the tier
- *  alone is not: if anything drove this agent in the last `rendererStaleSec`,
- *  it is not this sweep's problem. */
+ *  `actuatedAt` guard is for the change of worlds: tiers are set four times a
+ *  second, so for a few frames after a journey a figure already drawn has an
+ *  Agent still in tier D. If anything drove this agent in the last
+ *  `rendererStaleSec`, it is not this sweep's problem. */
 export function stepUnrenderedAgents(dt: number): void {
   // the same clamp AgentManager.update applies to its own clock, so banked dt
   // and the AI clock can't drift apart across one long frame

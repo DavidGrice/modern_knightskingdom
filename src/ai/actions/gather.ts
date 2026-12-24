@@ -9,7 +9,7 @@
 //
 // Registered live as of 5.8a — §4's workSignal now lets tickVillagers trust
 // this Activity's real presence instead of its own proximity heuristic, so
-// running alongside Villagers.tsx's "Phase 24B" worksite cascade and
+// running alongside a villager's own walk to the work (villagerRoutine.ts) and
 // tickVillagers' own per-trip timer is safe (see workSignal.ts's own header
 // and villagerAtWork()'s new early-return in store/slices/villagerSlice.ts). `carrying`'s
 // economic effect (HaulToDeposit's addItems() call) stays gated off until
@@ -28,16 +28,7 @@ import { WorkActivity, proximityInput } from './workActivity';
 const SLOT_KIND = 'gather';
 const SWING_INTERVAL = 1.2; // seconds per swing — no player-side reference left to match (harvestNode now empties a node in one action); chosen for a readable cadence against anim_g_swordswish
 
-// Which trade claims which node kind. Wave 10 · this was a private
-// JOB_RESOURCE_MAP literal here holding only lumberjack->tree/miner->rock,
-// with herb/fishing documented as "permanently gated to 0 via job_match until
-// a job claims them" — two jobs now do (herbalist/fisherman, data/
-// villagers.ts), so the table moved next to JOBS itself as JOB_NODE_KIND and
-// is shared with villagerAtWork()/Villagers.tsx's worksite walk rather than
-// hand-copied into each. Nothing about this Activity needed changing for the
-// two new kinds: gatherSwing's own item ternary and NODE_ITEM below already
-// covered 'herb'/'fishing' from the start — the gap really was only ever at
-// the job-definition layer.
+// what each kind of node gives (which trade works it: JOB_NODE_KIND, data/villagers.ts)
 const NODE_ITEM: Record<string, ItemId> = { tree: 'wood', rock: 'stone', herb: 'herb', fishing: 'fish' };
 
 // Node kinds only — 'farmplot' is deliberately NOT here. Wave 10 resolved

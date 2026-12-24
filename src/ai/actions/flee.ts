@@ -1,9 +1,6 @@
-// PHASE_3_4_5_ACTUATION_AND_REASONER.md §5.6 / PHASE_2_NAVIGATION_AND_GATHERING.md
-// §3.4 — flee_to_safety: a utility-gated wrapper around the SAME raid-flee
-// behavior Villagers.tsx already had. Target selection is not reinvented
-// (HOME_X/HOME_Z, game/data/villagers.ts — the exact point the old cascade
-// branch already fled to) — only the DECISION of when to flee moves from a
-// hardcoded "if raid" check into the reasoner.
+// flee_to_safety: a raid is on the homestead, and its folk run for the middle of it (data/villagers.ts's HOME_X/HOME_Z).
+// Raids and dragons come for the homestead alone, so its folk alone run: a settlement's people, kilometres away, used
+// to set out for it too and were found wherever the raid's end had left them.
 import { useEnemyStore } from '@/game/combat';
 import { dragonAir, dragonAirBlack } from '@/game/dragonAir';
 import { HOME_X, HOME_Z } from '@/game/data/villagers';
@@ -11,8 +8,11 @@ import type { Agent } from '../core/Agent';
 import type { Action, Activity, ActivityStatus, Context } from '../core/Reasoner';
 import { BOOL_CURVE } from '../core/curves';
 
-// matches Villagers.tsx's own former raid-flee arrival threshold exactly
+/** how near is there (metres) */
 const STOP_DISTANCE = 0.6;
+
+/** raiders on the homestead, or a dragon over it (which is no enemy in the store: game/dragonAir.ts tells of it) */
+const homeUnderAttack = () => useEnemyStore.getState().enemies.some((e) => e.raid) || dragonAir.hostile || dragonAirBlack.hostile;
 
 class FleeToSafetyActivity implements Activity {
   start(agent: Agent, _ctx: Context): void {
@@ -47,16 +47,7 @@ export const FLEE_TO_SAFETY: Action = {
   considerations: [
     {
       name: 'raid_active',
-      // Wave 57 (F5): a dragon siege never spawns a real EnemyState (the
-      // beast is a rendering-layer-only mechanism — see
-      // DragonSiegeController.tsx, which never calls useEnemyStore().spawn), so
-      // this used to structurally never fire for either dragon: villagers
-      // stood in the open through an entire siege. dragonAir/dragonAirBlack
-      // (their own store-free leaf module, game/dragonAir.ts) publish
-      // exactly the "is one hostile right now" bit already used for ground-
-      // defender targeting — read here too rather than inventing a second
-      // signal.
-      input: () => (useEnemyStore.getState().enemies.some((e) => e.raid) || dragonAir.hostile || dragonAirBlack.hostile ? 1 : 0),
+      input: (agent) => (agent.region === null && homeUnderAttack() ? 1 : 0),
       curve: BOOL_CURVE,
     },
   ],

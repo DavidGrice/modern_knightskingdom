@@ -1,23 +1,20 @@
-// PHASE_3_4_5_ACTUATION_AND_REASONER.md §5.6 / PHASE_2_NAVIGATION_AND_GATHERING.md
-// §3.4 — sleep: a utility-gated wrapper around the SAME night-bed-seek
-// behavior Villagers.tsx already had. Bed/target selection is not
-// reinvented (`gameStore.claimBed` — a persisted per-bed claim, requested
-// 2026-07-30 to replace the old roster-rank assignment this cascade branch
-// used to compute inline) — only the DECISION of when to sleep moves from a
-// hardcoded "if night" check into the reasoner.
+// sleep: at night a villager goes to bed — their own (villagerSlice.ts's claimBed: each bed has one owner, and stands
+// where they live), or with none to be had, to their home spot.
 import { useGameStore } from '@/game/store/gameStore';
+import { villagerHomeSpot } from '@/game/data/villagers';
 import { worldEnv } from '@/game/env';
 import { setWorkSignal, clearWorkSignal } from '@/game/workSignal';
 import type { Agent } from '../core/Agent';
 import type { Action, Activity, ActivityStatus, Context } from '../core/Reasoner';
 import { BOOL_CURVE } from '../core/curves';
 
-// matches Villagers.tsx's own former night-bed-seek arrival threshold exactly
+/** how near is there (metres) */
 const STOP_DISTANCE = 0.6;
 
 class SleepActivity implements Activity {
   start(agent: Agent, _ctx: Context): void {
-    const spot = useGameStore.getState().claimBed(agent.id);
+    const gs = useGameStore.getState();
+    const spot = gs.claimBed(agent.id) ?? villagerHomeSpot(agent.id, agent.region, gs.claimedWorlds);
     agent.intent = { type: 'MOVE_TO', position: spot, speed: 'walk', stopDistance: STOP_DISTANCE };
     // Reported 2026-07-30: gameStore.ts's legacy tickVillagers timer kept
     // crediting completed hauls (and firing the "hauled supplies" notify)

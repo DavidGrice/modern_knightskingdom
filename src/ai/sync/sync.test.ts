@@ -5,6 +5,7 @@ import { mirrorCourtPositions, resetCourtAgentSync, syncCourtAgents } from './co
 import { mirrorVillagerPositions, resetVillagerAgentSync, syncVillagerAgents } from './rosterSync';
 import { resetWildlifeAgentSync, syncWildlifeAgents, WILDLIFE_POPULATION } from './wildlifeSync';
 import { NPC_BY_ID } from '@/game/data/npcs';
+import { HOME_X, HOME_Z, villagerHomeSpot } from '@/game/data/villagers';
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { defenderState } from '@/game/defenders';
 import { npcMobs } from '@/game/npcMobs';
@@ -21,6 +22,10 @@ const newSession = () => {
   resetWildlifeAgentSync();
 };
 
+const CLAIMS = { 'template-08': { x: 3085, z: 1024, groundY: 2 } };
+const syncRoster = (villagers: Villager[]) => syncVillagerAgents(villagers, CLAIMS);
+const homeOf = (id: string, world?: string) => { const p = villagerHomeSpot(id, world, CLAIMS); return [p.x, p.z]; };
+
 const WAT: Villager = { id: 'v1', name: 'Wat', job: 'lumberjack' };
 const ALRIC: Villager = { id: 'farmer_alric', name: 'Alric', job: 'idle' };
 
@@ -32,32 +37,37 @@ beforeEach(() => {
 });
 
 describe('the roster sync', () => {
-  it('spawns a villager where its figure stands and in its own world, a defender at his post and at home', () => {
+  it('spawns a villager where its figure stands and in its own world, a defender at his post and at home, and whoever has not been drawn yet at their own home', () => {
     villagerMobs.v1 = { x: 10, z: 11 };
     defenderState.v2 = { x: 7, z: 9 } as never;
-    syncVillagerAgents([
+    syncRoster([
       WAT,
       { id: 'v2', name: 'Osric', job: 'defender', world: 'template-08' },
       { id: 'v3', name: 'Fen', job: 'farmer', world: 'template-08' },
+      { id: 'v4', name: 'Osk', job: 'miner' },
     ]);
     expect(agentManager.agents.map((a) => [a.id, a.archetype, a.region, a.position.x, a.position.z])).toEqual([
       ['v1', 'villager', null, 10, 11],
       ['v2', 'defenderObserver', null, 7, 9],
-      ['v3', 'villager', 'template-08', 0, 0],
+      ['v3', 'villager', 'template-08', ...homeOf('v3', 'template-08')],
+      ['v4', 'villager', null, ...homeOf('v4')],
     ]);
+    // (a settler of a loaded game used to start at the homestead, three kilometres from the settlement)
+    const [x, z] = at('v3');
+    expect(Math.hypot(x - CLAIMS['template-08'].x, z - CLAIMS['template-08'].z)).toBeLessThan(11);
   });
 
   it('a villager whose job crosses the defender line is respawned under the new archetype', () => {
-    syncVillagerAgents([WAT]);
+    syncRoster([WAT]);
     const asLumberjack = agentManager.get('v1');
-    syncVillagerAgents([{ ...WAT, job: 'defender' }]);
+    syncRoster([{ ...WAT, job: 'defender' }]);
     expect(agentManager.get('v1')?.archetype).toBe('defenderObserver');
-    syncVillagerAgents([{ ...WAT, job: 'miner' }]);
+    syncRoster([{ ...WAT, job: 'miner' }]);
     expect(agentManager.get('v1')?.archetype).toBe('villager');
     expect(agentManager.get('v1')).not.toBe(asLumberjack);
     // a job change that stays on one side of the line keeps the Agent
     const asMiner = agentManager.get('v1');
-    syncVillagerAgents([{ ...WAT, job: 'farmer' }]);
+    syncRoster([{ ...WAT, job: 'farmer' }]);
     expect(agentManager.get('v1')).toBe(asMiner);
   });
 
@@ -65,19 +75,19 @@ describe('the roster sync', () => {
     // the store cannot produce this (ids are unique); it pins the order the roster is walked in — each villager's
     // stale Agent let go and its new one spawned before the next villager is looked at
     const twice: Villager[] = [{ ...WAT, job: 'farmer' }, { ...WAT, job: 'defender' }];
-    syncVillagerAgents(twice);
+    syncRoster(twice);
     expect(ids()).toEqual(['v1:defenderObserver']);
-    syncVillagerAgents([...twice]);
+    syncRoster([...twice]);
     expect(ids()).toEqual(['v1:defenderObserver']);
   });
 
   it('a villager follows its rendered figure, a defender his post, and an unrendered one hands its position back', () => {
-    syncVillagerAgents([WAT, { id: 'v2', name: 'Osric', job: 'defender' }]);
+    syncRoster([WAT, { id: 'v2', name: 'Osric', job: 'defender' }]);
     const wat = agentManager.get('v1')!;
 
     // nothing rendered yet: both stay where they were spawned
     mirrorVillagerPositions();
-    expect([at('v1'), at('v2')]).toEqual([[0, 0], [0, 0]]);
+    expect([at('v1'), at('v2')]).toEqual([homeOf('v1'), [HOME_X, HOME_Z]]);
     villagerMobs.v1 = { x: 10, z: 11 };
     defenderState.v2 = { x: 7, z: 9 } as never;
     mirrorVillagerPositions();
@@ -100,17 +110,17 @@ describe('the roster sync', () => {
 
   it('reads the roster again only when it is replaced, and starts over with a new session', () => {
     const villagers = [WAT];
-    syncVillagerAgents(villagers);
+    syncRoster(villagers);
     const first = agentManager.get('v1');
     villagers.push({ id: 'v2', name: 'Hob', job: 'farmer' }); // the store never does this: a roster change is a new array
-    syncVillagerAgents(villagers);
+    syncRoster(villagers);
     expect(ids()).toEqual(['v1:villager']);
     const replaced = [...villagers];
-    syncVillagerAgents(replaced);
+    syncRoster(replaced);
     expect([ids(), agentManager.get('v1')]).toEqual([['v1:villager', 'v2:villager'], first]);
 
     newSession();
-    syncVillagerAgents(replaced); // the very array it saw last
+    syncRoster(replaced); // the very array it saw last
     expect(ids()).toEqual(['v1:villager', 'v2:villager']);
     expect(agentManager.get('v1')).not.toBe(first);
   });
@@ -132,20 +142,20 @@ describe('the roster sync', () => {
       mirrorVillagerPositions();
       return [villagerMobs.v1, at('v1')];
     };
-    syncVillagerAgents([WAT]);
+    syncRoster([WAT]);
     goOffScreen();
-    syncVillagerAgents([{ ...WAT, job: 'defender' }]);
-    syncVillagerAgents([{ ...WAT, job: 'miner' }]);
+    syncRoster([{ ...WAT, job: 'defender' }]);
+    syncRoster([{ ...WAT, job: 'miner' }]);
     expect(figureThenAgent()).toEqual([{ x: 5, z: 6 }, [5, 6]]);
 
     goOffScreen();
-    syncVillagerAgents([]);
-    syncVillagerAgents([WAT]);
+    syncRoster([]);
+    syncRoster([WAT]);
     expect(figureThenAgent()).toEqual([{ x: 5, z: 6 }, [5, 6]]);
 
     goOffScreen();
     newSession();
-    syncVillagerAgents([WAT]);
+    syncRoster([WAT]);
     expect(figureThenAgent()).toEqual([{ x: 5, z: 6 }, [5, 6]]);
   });
 });
@@ -219,7 +229,7 @@ describe('the court sync', () => {
 describe('the roster and the court together', () => {
   it('Alric joining the roster keeps the villager Agent he is given', () => {
     let villagers: Villager[] = [WAT];
-    const frame = () => { syncVillagerAgents(villagers); syncCourtAgents([], null, villagers); };
+    const frame = () => { syncRoster(villagers); syncCourtAgents([], null, villagers); };
     frame();
     expect(agentManager.get('farmer_alric')?.archetype).toBe('court');
 
