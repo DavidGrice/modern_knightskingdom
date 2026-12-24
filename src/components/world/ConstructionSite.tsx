@@ -20,10 +20,29 @@
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
+import { isFlame } from '@/lib/flames';
+import { materialsOf, meshesOf } from '@/lib/meshesOf';
 import { useNormalizedProp } from './PropModel';
 
-/** how far under the top of the finished piece the plan's wireframe reads */
-const GHOST_COLOR = '#e8c141';
+/** what the plan is drawn in, whatever the piece itself is made of */
+const PLAN = new THREE.MeshStandardMaterial({
+  color: '#e8c141', emissive: '#e8c141', emissiveIntensity: 0.5, wireframe: true, transparent: true, opacity: 0.34, depthWrite: false,
+});
+
+/** The real model in outline, faint, as a plan of what is to stand there. (No fire burns there yet.) */
+function PlannedModel({ url, height }: { url: string; height: number }) {
+  const model = useNormalizedProp(url, height);
+  const plan = useMemo(() => {
+    const g = model.clone(true);
+    for (const mesh of meshesOf(g)) {
+      mesh.visible = !isFlame(mesh.material);
+      mesh.material = PLAN;
+      mesh.castShadow = mesh.receiveShadow = false;
+    }
+    return g;
+  }, [model]);
+  return <primitive object={plan} />;
+}
 
 /**
  * The real model, cut off at `topY` (world space) so it appears to rise.
@@ -31,9 +50,7 @@ const GHOST_COLOR = '#e8c141';
  * every instance of a model, and a clip plane set on a shared material would
  * slice every finished building of the same type as well.
  */
-function RisingModel({
-  url, height, topY, wire,
-}: { url: string; height: number; topY: number; wire: boolean }) {
+function RisingModel({ url, height, topY }: { url: string; height: number; topY: number }) {
   const model = useNormalizedProp(url, height);
   const gl = useThree((s) => s.gl);
   const plane = useRef(new THREE.Plane(new THREE.Vector3(0, -1, 0), 0));
@@ -44,34 +61,17 @@ function RisingModel({
 
   const instance = useMemo(() => {
     const g = model.clone(true);
-    g.traverse((o) => {
-      const mesh = o as THREE.Mesh;
-      if (!mesh.isMesh) return;
-      const src = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-      const mats = src.map((m) => {
-        const c = (m as THREE.Material).clone();
-        if (wire) {
-          const w = c as THREE.MeshStandardMaterial;
-          w.wireframe = true;
-          w.transparent = true;
-          w.opacity = 0.34;
-          w.depthWrite = false;
-          w.color = new THREE.Color(GHOST_COLOR);
-          w.emissive = new THREE.Color(GHOST_COLOR);
-          w.emissiveIntensity = 0.5;
-          w.map = null;
-        } else {
-          c.clippingPlanes = [plane.current];
-          c.clipShadows = true;
-        }
+    for (const mesh of meshesOf(g)) {
+      const mats = materialsOf(mesh).map((m) => {
+        const c = m.clone();
+        c.clippingPlanes = [plane.current];
+        c.clipShadows = true;
         return c;
       });
       mesh.material = mats.length === 1 ? mats[0] : mats;
-      mesh.castShadow = !wire;
-      mesh.receiveShadow = !wire;
-    });
+    }
     return g;
-  }, [model, wire]);
+  }, [model]);
 
   // the plane keeps everything BELOW topY: with normal (0,-1,0) a point is
   // kept where -y + constant >= 0, i.e. y <= constant
@@ -104,10 +104,10 @@ export default function ConstructionSiteModel({
   return (
     <group>
       {/* the plan: the real shape, in outline */}
-      <RisingModel url={url} height={h} topY={0} wire />
+      <PlannedModel url={url} height={h} />
       {/* the work: the real piece, rising out of the ground */}
       {progress > 0.005 && (
-        <RisingModel url={url} height={h} topY={worldY + h * progress * scale} wire={false} />
+        <RisingModel url={url} height={h} topY={worldY + h * progress * scale} />
       )}
       {/* surveyor's stakes, so an unstarted site still reads as claimed ground */}
       <SurveyorStakes w={w} d={d} />

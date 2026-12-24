@@ -13,6 +13,7 @@
 // of all the objects in a new game, for things that never move.
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
+import { isFlame } from '@/lib/flames';
 import { normalizeUpright } from '@/lib/obj/normalize';
 import { useFrame } from '@react-three/fiber';
 import { worldEnv } from '@/game/env';
@@ -176,7 +177,7 @@ function InstancedPart({ part, nodes, capacity, frustumCulled }: { part: SubMesh
       args={[part.geometry, part.material, capacity]}
       // nothing asks a batch what it hit, and three would test every row of it
       raycast={noRaycast}
-      castShadow
+      castShadow={!isFlame(part.material)}
       receiveShadow
       frustumCulled={frustumCulled}
     />

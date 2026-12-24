@@ -16,9 +16,10 @@
 // scale to a target height, re-ground at y=0) so a rigged prop drops into the
 // same world coordinates as the static one it replaces.
 import * as THREE from 'three';
-import { loadObjMtl } from './obj/load';
+import { loadObjMtl, propFinish } from './obj/load';
 import { normalizeUpright } from './obj/normalize';
 import { partRolesFor, loadPartRoles } from './rigParts';
+import { castAndCatchShadows } from './shadows';
 
 const BASE = '/assets/props/objrig/';
 
@@ -65,7 +66,7 @@ function splitDisjoint(meshes: THREE.Mesh[]): THREE.Mesh[][] {
 const cache = new Map<string, Promise<RiggedProp | null>>();
 
 function loadObj(id: string): Promise<THREE.Group> {
-  return loadObjMtl(BASE, id);
+  return loadObjMtl(BASE, id, propFinish);
 }
 
 /** the lab's `orig` names occasionally carry an export suffix the OBJ doesn't
@@ -151,35 +152,7 @@ export function loadRiggedProp(id: string, targetHeight: number): Promise<Rigged
           if (!geo.getAttribute('normal')) geo.computeVertexNormals();
           geo.translate(-c.x, -c.y, -c.z);
           clone.geometry = geo;
-          // MTLLoader hands back MeshPhongMaterial, but every static prop in
-          // the game comes from a GLB as MeshStandardMaterial and the scene
-          // lighting is tuned for PBR — leaving these Phong made a rigged
-          // catapult visibly darker than the identical static one beside it.
-          // Colours are byte-identical between the two exports (verified: the
-          // MTL's Kd set matches the GLB's baseColorFactor set exactly), so
-          // this is purely a shading-model swap.
-          const mats = (Array.isArray(m.material) ? m.material : [m.material]).map((mm) => {
-            const src = mm as THREE.MeshPhongMaterial;
-            // K52 · carry the MTL's TEXTURE across, not just its base colour.
-            // This rebuild exists to swap Phong for Standard (the scene's
-            // lighting is PBR), but it was reading `Kd` alone and dropping
-            // `map_Kd` on the floor — fine for the siege engines, whose MTLs
-            // are pure palette colours, and badly wrong for the horses, whose
-            // hide and barding are printed. They came out as flat blocks.
-            return new THREE.MeshStandardMaterial({
-              color: src.color ? src.color.clone() : new THREE.Color(0xffffff),
-              map: src.map ?? null,
-              transparent: src.transparent,
-              opacity: src.opacity ?? 1,
-              alphaTest: src.alphaTest ?? 0,
-              roughness: 0.85,
-              metalness: 0.05,
-              side: THREE.DoubleSide,
-            });
-          });
-          clone.material = Array.isArray(m.material) ? mats : mats[0];
-          clone.castShadow = true;
-          clone.receiveShadow = true;
+          castAndCatchShadows(clone);
           clone.position.set(0, 0, 0);
           g.add(clone);
         }
@@ -211,11 +184,11 @@ export function loadRiggedProp(id: string, targetHeight: number): Promise<Rigged
   return p;
 }
 
-/** does this asset have any part the renderer knows how to animate? */
+/** does this asset have any part the renderer knows how to animate? (Its flames burn by themselves: lib/flames.ts.) */
 const ANIMATED_ROLES = new Set([
   'catapult_arm', 'catapult_bucket', 'thrower_arms', 'stone_thrower',
   'thrower_mount', 'thrower_side_pivot', 'arm', 'counterweight',
-  'flag', 'flag_cloth', 'banner', 'flame',
+  'flag', 'flag_cloth', 'banner',
   'wheel_0', 'wheel_1', 'wheel_L', 'wheel_R',
 ]);
 

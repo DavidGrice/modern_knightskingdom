@@ -5,8 +5,10 @@
 // rack and horse gear that aren't wanted). Normalized the same way as
 // PropModel's GLB props: stood upright, scaled to a target height, grounded.
 import * as THREE from 'three';
-import { loadObjMtl } from './obj/load';
+import { meshesOf } from './meshesOf';
+import { loadObjMtl, propFinish } from './obj/load';
 import { normalizeUpright } from './obj/normalize';
+import { castAndCatchShadows } from './shadows';
 
 export type PropPartId = 'chest';
 
@@ -26,7 +28,7 @@ function loadObjDonor(base: string, file: string): Promise<THREE.Group> {
   const key = base + file;
   let p = donorCache.get(key);
   if (!p) {
-    p = loadObjMtl(base, file);
+    p = loadObjMtl(base, file, propFinish);
     donorCache.set(key, p);
   }
   return p;
@@ -40,27 +42,10 @@ export function loadPropPart(id: PropPartId, targetHeight: number): Promise<THRE
   if (!p) {
     const def = PARTS[id];
     p = loadObjDonor(def.base, def.file).then((donor) => {
-      let src: THREE.Mesh | null = null;
-      donor.traverse((c) => {
-        if ((c as THREE.Mesh).isMesh && c.name === def.object) src = c as THREE.Mesh;
-      });
-      if (!src) return null;
-      const mesh = src as THREE.Mesh;
-      const geo = mesh.geometry.clone();
-      if (!geo.getAttribute('normal')) geo.computeVertexNormals();
-      const mats = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).map((m) => {
-        const c = (m as THREE.Material).clone();
-        (c as THREE.MeshPhongMaterial).side = THREE.DoubleSide;
-        return c;
-      });
-      const inner = new THREE.Mesh(geo, Array.isArray(mesh.material) ? mats : mats[0]);
-      inner.castShadow = true;
-      inner.receiveShadow = true;
-      const holder = normalizeUpright(inner, targetHeight); // stand upright (extraction convention), scaled, grounded
-
-      const wrapper = new THREE.Group();
-      wrapper.add(holder);
-      return wrapper;
+      const inner = meshesOf(donor).find((mesh) => mesh.name === def.object)?.clone();
+      if (!inner) return null;
+      castAndCatchShadows(inner);
+      return new THREE.Group().add(normalizeUpright(inner, targetHeight)); // stand upright (extraction convention), scaled, grounded
     });
     partCache.set(id, p);
   }

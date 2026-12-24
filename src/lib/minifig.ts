@@ -26,7 +26,7 @@ export function paletteColor(colors: [number, number, number][], index: number):
 export function loadDonor(id: string): Promise<THREE.Group> {
   let p = donorCache.get(id);
   if (!p) {
-    p = loadObjMtl(BASE, id, (g) => {
+    p = loadObjMtl(BASE, id).then((g) => {
       // stamp the donor id so part classification can look up this
       // donor's verified shape->role map (lib/rigParts.ts) without
       // every call site having to thread the id through

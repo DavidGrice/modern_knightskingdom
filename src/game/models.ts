@@ -8,7 +8,7 @@ import type * as THREE from 'three';
 import { KTX2Loader } from 'three-stdlib';
 import { hangFlags } from '@/lib/modelFlags';
 import { modelName } from '@/lib/modelName';
-import { printsUpright } from '@/lib/modelPrints';
+import { convertedPrints } from '@/lib/modelPrints';
 
 /** Reads pictures compressed for the graphics card (KTX2), with a decoder of our own hosting (public/basis, copied out of
  *  three). No file has any yet: `npm run prepare-assets` makes them where the `ktx` tool is installed. One for the whole
@@ -20,7 +20,7 @@ let ktx2: KTX2Loader | null = null;
 export function useModel(url: string): THREE.Group {
   const gl = useThree((s) => s.gl); // which kinds of compression this card knows
   const { scene } = useGLTF(url, true, true, (loader) => {
-    loader.register(printsUpright);
+    loader.register(convertedPrints);
     ktx2 ??= new KTX2Loader().setTranscoderPath('/basis/');
     loader.setKTX2Loader(ktx2.detectSupport(gl));
   });
@@ -29,7 +29,7 @@ export function useModel(url: string): THREE.Group {
 }
 
 /** has the model at `url` loaded before anybody needs it */
-export const preloadModel = (url: string): void => useGLTF.preload(url, true, true, (loader) => { loader.register(printsUpright); });
+export const preloadModel = (url: string): void => useGLTF.preload(url, true, true, (loader) => { loader.register(convertedPrints); });
 
 /** lets go of the model at `url`: the next to ask for it has it loaded again */
 export const forgetModel = (url: string): void => useGLTF.clear(url);

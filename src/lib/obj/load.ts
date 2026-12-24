@@ -1,48 +1,62 @@
 'use client';
-// CLN-29 · loading an extracted model as its OBJ + MTL pair — written out five times before (minifig donors, prop
-// parts, rigged props, the dragon, the workshop's set modules).
-import type * as THREE from 'three';
+// Loading an extracted model as its OBJ and MTL files: the figures, and the props whose parts have to be told apart,
+// which only an OBJ names (lib/propRig.ts, lib/setBuild.ts).
+import * as THREE from 'three';
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 import { MTLLoader } from 'three/examples/jsm/loaders/MTLLoader.js';
+import { colourTops } from '@/lib/brickTops';
+import { lightFlames } from '@/lib/flames';
+import { meshesOf } from '@/lib/meshesOf';
 import { hangFlags } from '@/lib/modelFlags';
 
-/** `${file}.mtl`, then `${file}.obj` with its materials, both from `base` (the MTL's textures too). `onLoaded` runs
- *  inside the OBJ's own load callback, where each caller's code ran before — so an error it throws still takes the
- *  loader's own error path — and the promise resolves with what it returns (the group itself without it). A missing
- *  or broken file rejects. */
-export function loadObjMtl(base: string, file: string): Promise<THREE.Group>;
-export function loadObjMtl<T>(base: string, file: string, onLoaded: (group: THREE.Group) => T): Promise<T>;
-export function loadObjMtl<T>(base: string, file: string, onLoaded?: (group: THREE.Group) => T): Promise<T | THREE.Group> {
-  return new Promise((resolve, reject) => {
-    const mtl = new MTLLoader();
-    mtl.setPath(base);
-    mtl.setResourcePath(base);
-    mtl.load(
-      `${file}.mtl`,
-      (materials) => {
-        materials.preload();
-        const obj = new OBJLoader();
-        obj.setMaterials(materials);
-        obj.setPath(base);
-        obj.load(`${file}.obj`, (group) => {
-          hangFlags(file, group);
-          resolve(onLoaded ? onLoaded(group) : group);
-        }, undefined, reject);
-      },
-      undefined,
-      reject,
-    );
-  });
+/** the material a model wears in place of one that its MTL file describes */
+export type Finish = (material: THREE.MeshPhongMaterial) => THREE.Material;
+
+/** The finish of the props: what each wears in its .glb file, which most of them are drawn from. Left as MTLLoader reads
+ *  it, the same catapult is darker once its arm is to move than it was standing still: that takes the file's colours for
+ *  a screen's, where the .glb has them, number for number, for the strength of light. */
+export const propFinish = ({ name, color, map, transparent, opacity }: THREE.MeshPhongMaterial): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({
+  name, color: color.clone().convertLinearToSRGB(), map, transparent, opacity, roughness: 0.8, metalness: 0, side: THREE.DoubleSide,
+});
+
+/** `${file}.mtl`, then `${file}.obj` with its materials, both from `base` (the MTL's pictures too). A missing or broken
+ *  file rejects. */
+export async function loadObjMtl(base: string, file: string, finish?: Finish): Promise<THREE.Group> {
+  return finished(file, await readObj(base, file, await readMtl(base, file)), finish);
 }
 
-/** The workshop's lenient form (lib/setBuild.ts): a missing or broken MTL loads the OBJ without materials, and a
- *  missing or broken OBJ is null, not a rejection. (Its MTL takes no resource path, as setBuild's never did.) */
-export async function loadObjOptionalMtl(base: string, file: string): Promise<THREE.Group | null> {
-  const mtl = await new MTLLoader().setPath(base).loadAsync(`${file}.mtl`).catch(() => null);
-  if (mtl) { mtl.preload(); }
-  const loader = new OBJLoader();
-  if (mtl) loader.setMaterials(mtl);
-  const group = await loader.setPath(base).loadAsync(`${file}.obj`).catch(() => null);
-  if (group) hangFlags(file, group);
-  return group;
+/** The workshop's lenient form (lib/setBuild.ts): without its MTL a model comes without colours, and without its OBJ
+ *  there is none. */
+export async function loadObjOptionalMtl(base: string, file: string, finish?: Finish): Promise<THREE.Group | null> {
+  const materials = await readMtl(base, file).catch(() => null);
+  const group = await readObj(base, file, materials).catch(() => null);
+  return group && finished(file, group, finish);
+}
+
+async function readMtl(base: string, file: string): Promise<MTLLoader.MaterialCreator> {
+  const materials = await new MTLLoader().setPath(base).loadAsync(`${file}.mtl`);
+  materials.preload();
+  return materials;
+}
+
+function readObj(base: string, file: string, materials: MTLLoader.MaterialCreator | null): Promise<THREE.Group> {
+  const loader = new OBJLoader().setPath(base);
+  if (materials) loader.setMaterials(materials);
+  return loader.loadAsync(`${file}.obj`);
+}
+
+function finished(file: string, model: THREE.Group, finish?: Finish): THREE.Group {
+  const worn = new Map<THREE.Material, THREE.Material>(); // several parts may wear one material: they still do
+  const wear = (material: THREE.Material): THREE.Material => {
+    if (finish && !worn.has(material)) worn.set(material, finish(material as THREE.MeshPhongMaterial));
+    return worn.get(material) ?? material;
+  };
+  const parts = meshesOf(model);
+  for (const part of parts) {
+    part.material = Array.isArray(part.material) ? part.material.map(wear) : wear(part.material);
+    colourTops([part]); // by itself: here it is known which face is whose
+  }
+  lightFlames(parts);
+  hangFlags(file, model);
+  return model;
 }
