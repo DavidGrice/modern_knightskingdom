@@ -3,22 +3,26 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { cookies } from 'next/headers';
+import { readIfThere, replaceFile } from './files';
 
 const COOKIE = 'kk_session';
 const MAX_AGE = 60 * 60 * 24 * 30; // 30 days
 
+/** the shortest key that signs anything: an empty file, left by a write cut short, would sign every forged cookie */
+const MIN_SECRET = 32;
+
 let cachedSecret: string | null = null;
+/** The key every session is signed with, made the first time one is needed. A key file that cannot be opened just now
+ *  throws (files.ts) rather than being replaced: a new key would sign every player out. */
 function secret(): string {
   if (cachedSecret) return cachedSecret;
   const file = path.join(process.cwd(), 'data', 'session-secret');
-  try {
-    cachedSecret = fs.readFileSync(file, 'utf8');
-  } catch {
-    cachedSecret = crypto.randomBytes(32).toString('hex');
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, cachedSecret);
-  }
-  return cachedSecret;
+  const kept = readIfThere(file);
+  if (kept !== null && kept.trim().length >= MIN_SECRET) return (cachedSecret = kept);
+  const made = crypto.randomBytes(32).toString('hex');
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  replaceFile(file, made, { mode: 0o600 });
+  return (cachedSecret = made);
 }
 
 function sign(payload: string): string {

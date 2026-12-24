@@ -3,8 +3,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { promisify } from 'node:util';
 import type { SaveGame } from '@/game/types';
 import { parseSave } from '@/lib/saveSchema';
+import { readIfThere, replaceFile, StoreUnavailable } from './files';
 
 const DATA_DIR = path.join(process.cwd(), 'data');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
@@ -22,22 +24,38 @@ function ensureDirs() {
   fs.mkdirSync(SAVES_DIR, { recursive: true });
 }
 
+/** the list in a file's text, or null when it is not one */
+function parseUsers(text: string | null): UserRecord[] | null {
+  try {
+    const list: unknown = JSON.parse(text ?? '');
+    const whole = Array.isArray(list) && list.every((u) => ['id', 'username', 'salt', 'hash'].every((k) => typeof u?.[k] === 'string'));
+    return whole ? list : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Every account. None only where there is no list yet: one that cannot be opened just now, or is damaged with no
+ *  whole `.bak` beside it, throws (files.ts) — taken for an empty list, it would be written back at the next
+ *  registration with that one account in it, and every other lost. */
 function loadUsers(): UserRecord[] {
   ensureDirs();
-  try {
-    return JSON.parse(fs.readFileSync(USERS_FILE, 'utf8'));
-  } catch {
-    return [];
-  }
+  const text = readIfThere(USERS_FILE);
+  if (text === null) return [];
+  const users = parseUsers(text) ?? parseUsers(readIfThere(`${USERS_FILE}.bak`));
+  if (!users) throw new StoreUnavailable('users.json is damaged, and there is no whole users.json.bak to go back to');
+  return users;
 }
 
 function saveUsers(users: UserRecord[]) {
   ensureDirs();
-  fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2));
+  replaceFile(USERS_FILE, JSON.stringify(users, null, 2), { keepOld: () => parseUsers(readIfThere(USERS_FILE)) !== null });
 }
 
-function hashPassword(password: string, salt: string): string {
-  return crypto.scryptSync(password, salt, 32).toString('hex');
+const scrypt = promisify(crypto.scrypt) as (password: string, salt: string, length: number) => Promise<Buffer>;
+/** worked out off the main thread: every other player's request goes on meanwhile */
+async function hashPassword(password: string, salt: string): Promise<string> {
+  return (await scrypt(password, salt, 32)).toString('hex');
 }
 
 function findUser(username: string): UserRecord | undefined {
@@ -48,32 +66,32 @@ export function getUserById(id: string): UserRecord | undefined {
   return loadUsers().find((u) => u.id === id);
 }
 
-export function createUser(username: string, password: string): UserRecord | { error: string } {
+/** far past any password anyone types */
+const MAX_PASSWORD = 200;
+
+export async function createUser(username: string, password: string): Promise<UserRecord | { error: string }> {
   if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
     return { error: 'Username must be 3-20 letters, numbers or underscores.' };
   }
   if (password.length < 4) return { error: 'Password must be at least 4 characters.' };
+  if (password.length > MAX_PASSWORD) return { error: `Password must be at most ${MAX_PASSWORD} characters.` };
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = await hashPassword(password, salt);
+  // the list is read, added to and written back with nothing in between: of two asking for one name at once, one gets it
   const users = loadUsers();
   if (users.some((u) => u.username.toLowerCase() === username.toLowerCase())) {
     return { error: 'That name is already taken.' };
   }
-  const salt = crypto.randomBytes(16).toString('hex');
-  const user: UserRecord = {
-    id: crypto.randomUUID(),
-    username,
-    salt,
-    hash: hashPassword(password, salt),
-    createdAt: new Date().toISOString(),
-  };
-  users.push(user);
-  saveUsers(users);
+  const user: UserRecord = { id: crypto.randomUUID(), username, salt, hash, createdAt: new Date().toISOString() };
+  saveUsers([...users, user]);
   return user;
 }
 
-export function verifyUser(username: string, password: string): UserRecord | null {
+/** The account, if the password is its own. A name nobody has takes as long to refuse as a wrong password does. */
+export async function verifyUser(username: string, password: string): Promise<UserRecord | null> {
   const user = findUser(username);
-  if (!user) return null;
-  const hash = hashPassword(password, user.salt);
+  const hash = await hashPassword(password, user?.salt ?? 'nobody');
+  if (!user || user.hash.length !== hash.length) return null;
   return crypto.timingSafeEqual(Buffer.from(hash), Buffer.from(user.hash)) ? user : null;
 }
 
@@ -92,15 +110,13 @@ export type StoredSave =
 const saveFile = (userId: string) => path.join(SAVES_DIR, `${userId}.json`);
 
 function readSaveFile(file: string): StoredSave {
-  let text: string;
+  let text: string | null;
   try {
-    text = fs.readFileSync(file, 'utf8');
+    text = readIfThere(file, 'the save');
   } catch (e) {
-    const code = (e as NodeJS.ErrnoException).code;
-    // anything but "not there" — locked by another program, refused, out of handles — keeps the file from us for now;
-    // it says nothing of what is in it
-    return code === 'ENOENT' ? { status: 'none' } : { status: 'unavailable', problem: `the save could not be opened just now (${code})` };
+    return { status: 'unavailable', problem: (e as StoreUnavailable).message };
   }
+  if (text === null) return { status: 'none' };
   const r = parseSave(text);
   return r.ok ? { status: 'ok', save: r.save, restored: false } : { status: 'corrupt', problem: r.problem, newer: r.newer };
 }
@@ -117,28 +133,15 @@ export function loadSave(userId: string): StoredSave {
   return before.status === 'ok' ? { ...before, restored: true } : latest;
 }
 
-/** The new save goes to a temporary file, flushed to disk, and replaces the old one in a single rename — a crash at any
- *  point leaves either the old save or the new, whole. The old one becomes the `.bak` first if it is whole (one this
- *  game can load, or one a newer game wrote); a damaged one is never kept over a good `.bak`. */
+/** The new save takes the old one's place in one step (files.ts's replaceFile). The old one becomes the `.bak` first if
+ *  it is whole (one this game can load, or one a newer game wrote); a damaged one is never kept over a good `.bak`. */
 export function writeSave(userId: string, save: SaveGame) {
   ensureDirs();
   const file = saveFile(userId);
-  const tmp = `${file}.tmp`;
-  const data = Buffer.from(JSON.stringify(save));
-  const fd = fs.openSync(tmp, 'w');
-  try {
-    // a write may take only part of what it is handed (on some systems that is all a filling disk says): write on
-    // until all of it is down, and stop rather than spin on a write that takes nothing
-    for (let at = 0; at < data.length;) {
-      const n = fs.writeSync(fd, data, at, data.length - at);
-      if (n <= 0) throw new Error('the save could not be written whole');
-      at += n;
-    }
-    fs.fsyncSync(fd);
-  } finally {
-    fs.closeSync(fd);
-  }
-  const old = readSaveFile(file);
-  if (old.status === 'ok' || (old.status === 'corrupt' && old.newer)) fs.copyFileSync(file, `${file}.bak`);
-  fs.renameSync(tmp, file);
+  replaceFile(file, JSON.stringify(save), {
+    keepOld: () => {
+      const old = readSaveFile(file);
+      return old.status === 'ok' || (old.status === 'corrupt' && !!old.newer);
+    },
+  });
 }
