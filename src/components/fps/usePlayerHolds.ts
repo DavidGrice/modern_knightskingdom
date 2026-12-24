@@ -1,0 +1,14 @@
+// What the player has in hand (game/inHand.ts), for a component that draws it.
+import { useState } from 'react';
+import { useFrame } from '@react-three/fiber';
+import { playerHolds, type PlayerHolds } from '@/game/inHand';
+
+/** It is asked every frame, and the component renders again only as it changes. */
+export function usePlayerHolds(): PlayerHolds {
+  const [holds, setHolds] = useState(playerHolds);
+  useFrame(() => {
+    const now = playerHolds();
+    if (now.has !== holds.has || now.tier !== holds.tier || now.loaded !== holds.loaded || now.shield !== holds.shield) setHolds(now);
+  });
+  return holds;
+}

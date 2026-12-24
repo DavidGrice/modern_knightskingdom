@@ -32,6 +32,8 @@ import { useEnemyStore } from '@/game/combat';
 import { registerDefender, resetDefenders } from '@/game/defenders';
 import { playerState } from '@/game/playerState';
 import { gameClock } from '../clock';
+import { JOINTS } from '@/lib/rig/joints';
+import { bareRig } from '@/testing/figure';
 
 type Mob = EnemyData['mob'];
 const mob = (o: Partial<Mob> = {}): Mob => ({ x: 0, z: 0, yaw: 0, state: 'wander', attackCd: 1, wanderT: 1, ...o } as Mob);
@@ -392,13 +394,17 @@ describe('knocked down, in the frame (stepEnemy)', () => {
   });
   it('killed as he lies, he falls apart once, with one cry', () => {
     const { data, f } = setUp(false, 1.5);
-    f.rigRef.current = { joints: { body: new THREE.Group(), head: new THREE.Group() } } as never;
+    const rig = f.rigRef.current = bareRig(), hung = JOINTS.map((part) => rig.joints[part].position.clone());
     const gone: number[] = [];
     f.remove = (id) => { gone.push(id); };
     knockDown(data, 1.5, 0);
     run(f, 10);
     Object.assign(data.mob, { state: 'dying', dieT: 0 }); // as combat/kill.ts settles a death
-    run(f, 60);
+    run(f, 20);
+    // each of his parts is flung off where it hung, and no animation puts it back
+    rig.animator.update(0.1);
+    JOINTS.forEach((part, i) => expect(rig.joints[part].position.distanceTo(hung[i]), part).toBeGreaterThan(0.3));
+    run(f, 40);
     expect([H.barks, gone[0]]).toEqual([['raiderFalls'], 7]); // gone once his pieces have flown (1.1 s)
   });
 });

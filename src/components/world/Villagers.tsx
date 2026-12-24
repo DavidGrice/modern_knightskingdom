@@ -18,7 +18,7 @@ import { registerVillagerCombat, VILLAGER_MAX_HP, villagerGearHpBonus } from '@/
 import { registerVillagerMob } from '@/game/villagerMobs';
 import { newWalker, routine } from '@/game/villagerRoutine';
 import type { RiggedMinifig } from '@/lib/minifigRig';
-import { ResourceProp } from '../character/Equipment';
+import { ResourceProp } from '../character/gear/carried';
 import LoadoutGear from '../character/LoadoutGear';
 import RiggedFigure from '../character/RiggedFigure';
 import { useGroundVersion } from './useGround';
@@ -96,11 +96,9 @@ function VillagerFigure({ villager }: { villager: Villager }) {
   return (
     <group ref={group}>
       <RiggedFigure config={config} height={1.7} clip={clip} loop={loop} timeScale={0.9} onReady={setRig} />
-      {/* worn armor and a carrier, no weapon. Wave 9 put the carrier on the
-          hips, the only joint nothing else claims — so a hauler can wear
-          their basket AND carry the load in hand at the same time */}
+      {/* what they wear, and no weapon; a hauler has the basket on their back and the load in their hand */}
       <LoadoutGear rig={rig} gear={villager.gear} />
-      {rig && carrying && createPortal(<ResourceProp resource={carrying.resource} />, rig.joints.rightarm)}
+      {rig && carrying && createPortal(<ResourceProp resource={carrying.resource} />, rig.grips.right)}
     </group>
   );
 }

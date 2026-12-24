@@ -1,0 +1,32 @@
+// How some of a figure's limbs are held whatever it plays: in the saddle, as a prisoner, or while the left arm carries
+// something. In the animations' own numbers (clips.ts).
+import type { Turn } from './clips';
+import type { RigBone } from './joints';
+
+export type Stance = Readonly<Partial<Record<RigBone, Turn>>>;
+
+const STRAIGHT: Turn = [0, 0, 0];
+
+/** In the saddle the original's riders sit with their legs straight down: a brick horse has room for them. */
+export const SEATED: Stance = { leftleg: STRAIGHT, rightleg: STRAIGHT, leftfoot: STRAIGHT, rightfoot: STRAIGHT };
+
+/** a prisoner's: both arms up before him, his hands empty */
+export const HANDS_UP: Stance = { leftarm: [-10, 70, 15], rightarm: [10, 70, -15] };
+
+/** What the left arm carries, and how: out before him, as the original's own men stand who have a shield. The ring of the
+ *  hand is turned to what is to go through it: the grip of a bow and of the King's shield stands upright, that of the Bull's
+ *  shield lies level. */
+export interface Burden {
+  arm: Turn;
+  hand: Turn;
+  /** the animations made for somebody who carries such a thing: in those the arm does as they say */
+  known: RegExp;
+  /** how much further round the hand is there than in the animation, to the grip (degrees) */
+  round: number;
+}
+const OUT: Turn = [0, 0, 10];
+export const BURDENS = {
+  bow: { arm: OUT, hand: [0, 0, -10], known: /longbow/, round: 0 },
+  lion: { arm: OUT, hand: [0, 0, -10], known: /shield/, round: 90 },
+  bull: { arm: OUT, hand: [0, 0, -100], known: /shield/, round: 0 },
+} as const satisfies Record<string, Burden>;

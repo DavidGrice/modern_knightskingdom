@@ -34,9 +34,7 @@ function villagerPreviewConfig(v: Villager): CharacterConfig {
  *  Reset simply drops the override and the villager falls back to whatever
  *  their id says they should look like.
  *
- *  Head and torso move TOGETHER on purpose: part positions are baked per
- *  donor pose, so a head from one donor on another's body renders floating
- *  above the neck. Picking a "look" therefore picks a coherent donor pair. */
+ *  Head and torso go together: picking a "look" picks both. */
 function AppearanceSection({ villager }: { villager: Villager }) {
   const setVillagerLook = useGameStore((s) => s.setVillagerLook);
   const resetVillagerLook = useGameStore((s) => s.resetVillagerLook);
@@ -77,8 +75,7 @@ function AppearanceSection({ villager }: { villager: Villager }) {
     <div style={{ marginTop: 16 }}>
       <div className="creator-section">Appearance</div>
       <div style={{ fontSize: 11.5, color: 'var(--parchment-dark)', marginBottom: 8 }}>
-        Face and dress come as a matched pair — the models bake each figure's pose, so a head from one
-        and a body from another won't sit right on the neck.
+        Face and dress come as a matched pair.
       </div>
       <div className="face-grid">
         {VILLAGER_LOOKS.map((l) => {
@@ -195,7 +192,7 @@ export default function NpcEquipPanel() {
           height={2.2}
           clip="anim_r_restpose"
           className="equip-preview"
-          cameraZ={4.4}
+          cameraZ={5.2}
           // what they would be seen wearing in the world: a weapon only on a
           // sworn defender (Defenders.tsx draws it; an ordinary villager's
           // figure has none), armor and a carrier on anyone

@@ -20,7 +20,9 @@
 // this follows, not the mouse gate.
 import { useEffect } from 'react';
 import { useThree } from '@react-three/fiber';
-import { combatState, playerAttack, fireBolt, fireArrow, FULL_DRAW_TIME, CLICK_HELD_TARGET_KINDS, MELEE, RANGED_CD, activeMelee, cycleWeapon } from '@/game/combat';
+import {
+  CLICK_HELD_TARGET_KINDS, MELEE, RANGED_CD, activeMelee, activeRanged, bowDrawn, combatState, cycleWeapon, fireArrow, fireBolt, playerAttack,
+} from '@/game/combat';
 import { useGameStore } from '@/game/store/gameStore';
 import { crewState } from '@/game/crew';
 import { ridingState } from '@/game/riding';
@@ -43,20 +45,9 @@ let padDodgePrev = false;
 
 type GameState = ReturnType<typeof useGameStore.getState>;
 
-/** true when a ranged weapon is readied AND the player actually owns ammo/the
- *  weapon for it — shared by both the attack and block branches, exactly the
- *  way the original inline mousedown handler computed it once and reused it
- *  for both button branches. */
-function rangedReady(st: GameState): boolean {
-  const bow = combatState.rangedWeapon === 'longbow';
-  return combatState.weapon === 'ranged'
-    && (bow ? (st.inventory.longbow ?? 0) > 0 : (st.inventory.crossbow ?? 0) > 0);
-}
-
 /** LMB-down / touch-attack-down. */
 function startAttack(st: GameState) {
-  const bow = combatState.rangedWeapon === 'longbow';
-  const ranged = rangedReady(st);
+  const ranged = activeRanged();
   combatState.lmbDown = true;
   // aiming at an unbuilt construction site, or a gatherable node: the
   // hold drives hammer/tool progress (the hold-to-act in
@@ -68,7 +59,7 @@ function startAttack(st: GameState) {
   // crewing a siege engine: the attack button looses the ENGINE, not
   // your sword (crewEngine, game/playerPhysics/locomotion.ts, reads lmbDown)
   if (crewState.engineId) return;
-  if (ranged && bow) {
+  if (ranged === 'longbow') {
     combatState.drawStart = gameClock.now();
   } else if (ranged) {
     if (rangedCd <= 0 && fireBolt()) rangedCd = RANGED_CD.crossbow;
@@ -85,7 +76,7 @@ function startAttack(st: GameState) {
 function releaseAttack() {
   combatState.lmbDown = false;
   if (combatState.drawStart > 0) {
-    const power = Math.min(1, (gameClock.now() - combatState.drawStart) / (FULL_DRAW_TIME * 1000));
+    const power = bowDrawn();
     combatState.drawStart = 0;
     if (rangedCd <= 0 && inPlay(useGameStore.getState()) && fireArrow(power)) rangedCd = RANGED_CD.longbow;
   }
@@ -99,8 +90,8 @@ function letGo() {
 }
 
 /** RMB-down / touch-block-down. */
-function startBlock(st: GameState) {
-  if (rangedReady(st)) combatState.aiming = true;
+function startBlock() {
+  if (activeRanged()) combatState.aiming = true;
   else {
     combatState.blocking = true;
     // Wave 40 (A6) · the rising edge of a real held block — damagePlayer's
@@ -133,7 +124,7 @@ export default function CombatController() {
         if (!pointerLockActive(el) && st.cameraMode === 'fps') return;
         startAttack(st);
       } else if (e.button === 2) {
-        startBlock(st);
+        startBlock();
       }
     };
     const onMouseUp = (e: MouseEvent) => {
@@ -192,7 +183,7 @@ export default function CombatController() {
       const guarded = st.buildMode || st.panel !== 'none';
       if (touchState.attack && !touchAttackPrev && !guarded) startAttack(st);
       if (!touchState.attack && touchAttackPrev) releaseAttack();
-      if (touchState.block && !touchBlockPrev && !guarded) startBlock(st);
+      if (touchState.block && !touchBlockPrev && !guarded) startBlock();
       if (!touchState.block && touchBlockPrev) endBlock();
       touchAttackPrev = touchState.attack;
       touchBlockPrev = touchState.block;
@@ -229,7 +220,7 @@ export default function CombatController() {
       const guarded = st.buildMode || st.panel !== 'none';
       if (attackDown && !padAttackPrev && !guarded) startAttack(st);
       if (!attackDown && padAttackPrev) releaseAttack();
-      if (blockDown && !padBlockPrev && !guarded) startBlock(st);
+      if (blockDown && !padBlockPrev && !guarded) startBlock();
       if (!blockDown && padBlockPrev) endBlock();
       if (swapDown && !padSwapPrev && !guarded) cycleWeapon();
       // Wave 40 (A6) · same edge-detect shape as swap's Y button above —

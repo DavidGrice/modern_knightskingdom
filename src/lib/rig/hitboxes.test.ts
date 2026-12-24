@@ -10,7 +10,7 @@ const brick = (x: [number, number], y: [number, number], z: [number, number]) =>
   return mesh;
 };
 
-/** a little figure hung together as the real ones are (joints.ts's JOINT_PARENT): its hips hold everything else */
+/** a little figure hung together as the real ones are (joints.ts's HANGS_FROM): its hips hold everything else */
 function figure() {
   const joint = (y: number, ...made: THREE.Object3D[]) => {
     const g = new THREE.Group();
@@ -54,6 +54,29 @@ describe("a figure's hit boxes", () => {
     parent.rotation.y = 2.1;
     parent.add(rig.group);
     expect(measureHitBoxes(rig).map((b) => rounded(b.box))).toEqual(stand.map((b) => rounded(b.box)));
+  });
+
+  it("take a hand to its arm, and have room for it whichever way the wrist is turned; what is in it is no part of him", () => {
+    const rig = figure(), wrist = new THREE.Group(), held = new THREE.Group();
+    wrist.position.set(0.3, -0.5, 0.1);
+    const hand = brick([-0.05, 0.05], [-0.04, 0.08], [0, 0.2]);
+    rig.joints.leftarm.add(wrist.add(hand));
+    const boxes = measureHitBoxes({ ...rig, joints: { ...rig.joints, lefthand: wrist } });
+    wrist.add(held.add(brick([-0.02, 0.02], [-1, 1], [0.1, 0.14])));
+    expect(boxes.map((b) => b.part)).toEqual(['head', 'body', 'hips', 'leftarm', 'leftleg']);
+    const { box, meshes, joint } = boxes.find((b) => b.part === 'leftarm')!;
+    expect(meshes).toEqual([rig.joints.leftarm.children[0], hand]);
+    const at = hand.geometry.getAttribute('position');
+    for (const turn of [[0, 0, 0], [0.7, 1, -2], [-1.5, 0, 0.4], [3, 0, 0], [0, 1.6, 1.6]]) {
+      wrist.rotation.fromArray(turn as [number, number, number]);
+      rig.group.updateMatrixWorld(true);
+      for (let i = 0; i < at.count; i++) {
+        const corner = joint.worldToLocal(new THREE.Vector3().fromBufferAttribute(at, i).applyMatrix4(hand.matrixWorld));
+        expect(box.containsPoint(corner), `${turn}`).toBe(true);
+      }
+    }
+    // (and no more room than that takes: a bowl of a hand's length round the wrist)
+    expect(box.max.x).toBeLessThan(0.3 + 0.23 + 0.05);
   });
 
   it('take in the parts of a part: a helmet on the head', () => {

@@ -84,17 +84,6 @@ type SideQuestGoal =
 export type SideQuestDef = SideQuestBase & SideQuestGoal;
 
 export interface NpcDef {
-  /** Keep the weapons/regalia molded into this donor?
-   *
-   *  True for the court — the crown, the goblet, Richard's spear are part of
-   *  who those characters are. FALSE for the village folk: Alric and Beda
-   *  share the generic donors, which carry a molded halberd and crossbow, and
-   *  keeping those both mis-characterised a farmer and a miller AND fed a
-   *  large held mesh into the arm cluster, which is what threw their heads
-   *  and arms out of place while they stood at their posts. Defaults to true
-   *  so every existing court entry is unchanged.
-   */
-  keepProps?: boolean;
   id: string;
   name: string;
   title: string;

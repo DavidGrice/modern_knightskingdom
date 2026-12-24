@@ -19,7 +19,6 @@ import Villagers from './Villagers';
 
 vi.mock('../character/RiggedFigure', async () => (await import('@/testing/scene')).figures);
 vi.mock('../character/LoadoutGear', () => ({ default: () => null }));
-vi.mock('../character/Equipment', () => ({ ResourceProp: () => null }));
 
 // The villagers as the player sees them: Villagers.tsx's figures with the AI at work (AiRuntime), measured where the
 // scene has them.

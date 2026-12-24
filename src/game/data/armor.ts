@@ -3,26 +3,8 @@
 // ---------------------------------------------------------------------------
 // What the backlog asked for vs. what this pipeline can actually do.
 //
-// The backlog words this as "torso decal variants", which does not map onto
-// how figures are assembled here. A minifig's torso print is BAKED INTO its
-// donor OBJ/MTL (lib/minifig.ts): there is no runtime decal-compositing layer
-// to swap, and data/villagerLooks.ts records — in a comment written after real
-// breakage — that head and torso MUST come from the same donor or the figure
-// assembles wrong (floating shields, detached limb shards). Picking a
-// different torso to change armor tier would change the wearer's face and
-// pose with it. The numbered donor variants are no shortcut either: they
-// differ by held weapon/pose, not by armor quality, and weaponParts.ts already
-// consumes them as weapon geometry.
-//
-// So the tiers are rendered the way this game already renders a chestplate:
-// PROCEDURALLY. `Chestplate()` (components/character/gear/armor.tsx) has always
-// been a hand-built plate — "procedural where the original has no equivalent",
-// the same rule the pickaxe, campfire, forge and bed follow (Wave 34: the axe
-// weapon now has a real mold — weaponParts.ts — so it no longer belongs on
-// this list; armor has no such mold of its own) — and each
-// tier is now a distinct plate-and-emblem built from that same primitive. The
-// decal is real geometry raised off the plate rather than a texture, which is
-// both what the pipeline supports and what reads at minifig scale.
+// A minifig's torso print belongs to its donor's own file, and the original has no plates to wear over it. So the tiers
+// are built here (`Chestplate()`, components/character/gear/armor.tsx): a plate each, with its emblem raised off it.
 //
 // ---------------------------------------------------------------------------
 // Shape: ONE TIERED SLOT, not three independent ones. `Villager.gear

@@ -4,7 +4,7 @@
 // swing begun.
 import type { Group, Vector3 } from 'three';
 import type { EnemyData } from '@/game/combat';
-import type { RiggedMinifig } from '@/lib/minifigRig';
+import type { RigJoint, RiggedMinifig } from '@/lib/minifigRig';
 import { destinationGroundY, homeGroundY } from '@/game/ground';
 import { figureTurn } from '@/game/facing';
 
@@ -31,7 +31,8 @@ export interface EnemyFrame {
   data: EnemyData;
   group: { current: Group | null };
   rigRef: { current: RiggedMinifig | null };
-  scatter: { current: Map<string, Vector3> | null };
+  /** how each part of him flies as he falls apart */
+  scatter: { current: Map<RigJoint, Vector3> | null };
   path: { current: Route };
   clip: string;
   setClip: (clip: string) => void;

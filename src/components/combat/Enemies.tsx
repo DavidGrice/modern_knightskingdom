@@ -18,7 +18,7 @@ import { nightSkeletonDirector } from '@/game/directors/nightSkeletons';
 import { pruneLadderClimbers, raidDirector } from '@/game/directors/raidDirector';
 import { campGuardTimer, directorTick, hideoutGuardAt, hideoutGuardTimer, raidActive, raidCooldown, raidLost, skelTimer } from '@/game/directors/state';
 import { stepEnemy } from '@/game/enemyAi/step';
-import type { EnemyCue } from '@/game/enemyAi/frame';
+import type { EnemyCue, EnemyFrame } from '@/game/enemyAi/frame';
 import { newRouteFrame, speedOf } from '@/game/enemyAi/movement';
 import CrewEngine from './CrewEngine';
 import EnemyFigure from './EnemyFigure';
@@ -41,7 +41,7 @@ function Enemy({ data }: { data: EnemyData }) {
   const mountedAt = useRef<[number, number, number]>([data.mob.x, 0, data.mob.z]).current;
   const rigRef = useRef<RiggedMinifig | null>(null);
   const [rig, setRig] = useState<RiggedMinifig | null>(null);
-  const scatter = useRef<Map<string, THREE.Vector3> | null>(null);
+  const scatter = useRef<EnemyFrame['scatter']['current']>(null);
   // this mob's current route: waypoints, which one we are heading for, when
   // to recompute, and where the target was when we last did
   const path = useRef({ pts: [] as { x: number; z: number }[], i: 0, t: 0, tx: 0, tz: 0 });

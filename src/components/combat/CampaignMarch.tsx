@@ -17,8 +17,9 @@ import { playerState } from '@/game/playerState';
 import { NPC_BY_ID } from '@/game/data/npcs';
 import { audio } from '@/lib/audio';
 import type { RiggedMinifig } from '@/lib/minifigRig';
+import { HANDS_UP } from '@/lib/rig/stances';
 import RiggedFigure, { useIdleFidget } from '../character/RiggedFigure';
-import { HeldSword } from '../character/Equipment';
+import { InRightHand } from '../character/gear/held';
 import { CEDRIC_CONFIG } from '../world/CedricCamp';
 import JailModel from '../world/JailModel';
 import { Grounded } from '../world/SceneDressing';
@@ -78,9 +79,9 @@ function March() {
   return (
     <>
       <group ref={cedric}>
-        {/* bare-handed (`keepProps` off: no weapon of his own), his hands up until the door is shut on him */}
+        {/* bare-handed, and his hands up until the door is shut on him */}
         <RiggedFigure
-          config={CEDRIC_CONFIG} height={1.9} lodExempt handsUp={!inside}
+          config={CEDRIC_CONFIG} height={1.9} lodExempt stance={inside ? null : HANDS_UP}
           clip={walking.cedric ? WALK : speaks ? HIS_ACT : inside ? idle.clip : 'anim_r_restpose'}
           loop={speaks && !walking.cedric ? false : walking.cedric || !inside || idle.loop}
           onClipEnd={idle.onClipEnd} onReady={() => { loaded.current++; }}
@@ -91,7 +92,7 @@ function March() {
           config={NPC_BY_ID.storm.config} height={1.75} lodExempt clip={walking.storm ? WALK : 'anim_r_restpose'}
           onReady={(rig) => { loaded.current++; setHers(rig); }}
         />
-        {hers && createPortal(<HeldSword side={-1} />, hers.joints.rightarm)}
+        {hers && createPortal(<InRightHand has="sword" />, hers.grips.right)}
       </group>
     </>
   );

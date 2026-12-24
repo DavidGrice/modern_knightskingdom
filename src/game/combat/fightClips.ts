@@ -1,7 +1,7 @@
 // G-10 · what an armed figure plays: the clip table, keyed by what the figure holds (its arms — an enemy's kind, a
 // defender's or Tam's loadout, the player's readied weapon), for its attack and its walk and run; and when in its attack
 // clip the blow comes (CLIP_TIMING), the timeScale that fits the clip to its cooldown, and the frame it is played from.
-// The rig drives 7 joints (lib/rig/joints.ts): a clip's hand, foot and weapon tracks drop.
+// What it holds is drawn from the same arms (components/character/gear/held.tsx).
 import { CLIP_FPS } from '@/lib/rig/clips';
 import type { EnemyKind } from '../data/enemies';
 import type { MeleeWeaponId } from '../data/weapons';
@@ -9,16 +9,17 @@ import type { DefenderLoadout } from '../types';
 
 /** what a figure fights with: 'fists' for none (a defender the Armory has not armed, Storm), 'spell' for a caster's
  *  bare casting hand */
-export type FightWeapon = MeleeWeaponId | 'crossbow' | 'longbow' | 'spell' | 'fists';
+export type FightWeapon = MeleeWeaponId | 'greatsword' | 'axe' | 'crossbow' | 'longbow' | 'spell' | 'fists';
 export interface Arms { weapon: FightWeapon; shield: boolean }
 
-/** An enemy's arms — what EnemyFigure.tsx puts in his hands: a ranged bandit's crossbow, a bandit's halberd and shield,
- *  Gilbert's halberd, a sword and shield for the crown's knights, Cedric, skeletons, shieldbearers and siege crews, a
- *  mounted raider's spear and shield, a caster's spell; Storm none. */
+/** An enemy's arms — what EnemyFigure.tsx puts in his hands: a ranged bandit's crossbow, a bandit's halberd and shield, for
+ *  Gilbert and the shieldbearers the axe and shield they have in the original, for Cedric his great sword, a mounted
+ *  raider's spear and shield, a caster's spell, a sword and shield for everybody else; Storm none. */
 export function enemyArms(e: { kind: EnemyKind; ranged?: boolean }): Arms {
   switch (e.kind) {
     case 'bandit': return e.ranged ? { weapon: 'crossbow', shield: false } : { weapon: 'halberd', shield: true };
-    case 'gilbert': return { weapon: 'halberd', shield: false };
+    case 'gilbert': case 'shieldedElite': return { weapon: 'axe', shield: true };
+    case 'cedric': return { weapon: 'greatsword', shield: true };
     case 'mountedRaider': return { weapon: 'spear', shield: true };
     case 'caster': return { weapon: 'spell', shield: false };
     case 'storm': return { weapon: 'fists', shield: false };
@@ -37,15 +38,18 @@ export function loadoutArms(loadout: DefenderLoadout | undefined, crossbow = tru
 }
 
 /** The player's arms: the ranged weapon readied (with ammo), or else the melee one (combat/melee.ts's activeMelee:
- *  'sword' doubles as bare hands), and the shield on his arm if he owns one. */
+ *  'sword' doubles as bare hands), and the shield on his arm if he owns one: but the left hand is a longbow's. */
 export function playerArms(p: { ranged: 'crossbow' | 'longbow' | null; melee: MeleeWeaponId; shield: boolean }): Arms {
-  return { weapon: p.ranged ?? p.melee, shield: p.shield };
+  return { weapon: p.ranged ?? p.melee, shield: p.shield && p.ranged !== 'longbow' };
 }
 
-/** the attack clip for each weapon, bare and with a shield on the other arm: a bow takes both hands, so has none; a
- *  caster raises his hand, holds it and looses as a crossbowman does; bare hands swing as a sword does */
+/** the attack clip for each weapon, bare and with a shield on the other arm: the original swings an axe and a halberd the
+ *  same way; a longbow takes both hands, so has none; a caster raises his hand, holds it and looses as a crossbowman does;
+ *  bare hands swing as a sword does */
 const ATTACK: Record<FightWeapon, readonly [string, string]> = {
   sword: ['anim_g_swordswish', 'anim_g_swordswishwithshield'],
+  greatsword: ['anim_g_swordswish', 'anim_g_swordswishwithshield'],
+  axe: ['anim_g_halberdswipe', 'anim_g_halberdswipewithshield'],
   halberd: ['anim_g_halberdswipe', 'anim_g_halberdswipewithshield'],
   spear: ['anim_g_spearstrike', 'anim_g_spearstrikewithshield'],
   crossbow: ['anim_g_crossbowshot', 'anim_g_crossbowshotwithshield'],
@@ -53,22 +57,20 @@ const ATTACK: Record<FightWeapon, readonly [string, string]> = {
   spell: ['anim_g_crossbowshot', 'anim_g_crossbowshot'],
   fists: ['anim_g_swordswish', 'anim_g_swordswishwithshield'],
 };
-const bowIn = (a: Arms) => a.weapon === 'crossbow' || a.weapon === 'longbow';
-
 /** the clip an attack plays */
 export function attackClip(a: Arms): string {
   return ATTACK[a.weapon][a.shield ? 1 : 0];
 }
 
-/** the clip a walk plays: with a shield up, a bow carried, or both; anything else walks as it always has */
+/** the clip a walk plays: with a shield up, a crossbow in the right hand, or both; with anything else as with nothing */
 export function walkClip(a: Arms): string {
-  return bowIn(a) ? (a.shield ? 'anim_g_walkwithshieldandbow' : 'anim_g_walkwithbow')
+  return a.weapon === 'crossbow' ? (a.shield ? 'anim_g_walkwithshieldandbow' : 'anim_g_walkwithbow')
     : a.shield ? 'anim_g_walkwithshield' : 'anim_c_walk';
 }
 
 /** the clip a run plays, as walkClip */
 export function runClip(a: Arms): string {
-  return bowIn(a) ? (a.shield ? 'anim_g_runwithshieldandbow' : 'anim_g_runwithbow')
+  return a.weapon === 'crossbow' ? (a.shield ? 'anim_g_runwithshieldandbow' : 'anim_g_runwithbow')
     : a.shield ? 'anim_g_runwithshield' : 'anim_c_run';
 }
 

@@ -7,11 +7,12 @@
 import { Suspense, useEffect, useRef } from 'react';
 import { createPortal, useFrame } from '@react-three/fiber';
 import type { Group } from 'three';
-import { ArmShield, HeldCrossbow, HeldHalberd, HeldSpear, HeldSword, SpellHandGlow } from '../character/Equipment';
+import { Armed } from '../character/gear/held';
 import { MOUNT_SEAT_Y, type EnemyData } from '@/game/combat';
 import RiggedProp from '../world/RiggedProp';
 import RiggedFigure from '../character/RiggedFigure';
 import { preloadClip, type RiggedMinifig } from '@/lib/minifigRig';
+import { SEATED } from '@/lib/rig/stances';
 import { BUILDABLE_BY_ID } from '@/game/data/buildables';
 import { haulOf } from '@/game/plunder';
 import PropModel from '../world/PropModel';
@@ -24,8 +25,8 @@ import type { EnemyCue } from '@/game/enemyAi/frame';
 /** G-06 · the props a thief's load is drawn with — the Barrel's and the Stockpile's crate's own molds, no new asset —
  *  and how tall each stands on his back */
 const LOADS = [
-  { model: BUILDABLE_BY_ID.barrel.model!, height: 0.5 },
-  { model: BUILDABLE_BY_ID.stockpile.model!, height: 0.42 },
+  { model: BUILDABLE_BY_ID.barrel.model!, height: 0.6 },
+  { model: BUILDABLE_BY_ID.stockpile.model!, height: 0.5 },
 ];
 
 /** G-06 · A thief's load, slung on his back (the body joint, behind the chest the chestplate covers), drawn from the
@@ -38,7 +39,7 @@ function CarriedLoad({ data }: { data: EnemyData }) {
     if (group.current) group.current.visible = haulOf(data.carried) > 0;
   });
   return (
-    <group ref={group} position={[0, -0.04, -0.34]} visible={false}>
+    <group ref={group} position={[0, 0, -0.38]} visible={false}>
       <Suspense fallback={null}>
         <PropModel url={load.model} height={load.height} />
       </Suspense>
@@ -68,7 +69,7 @@ export default function EnemyFigure({ data, clip, cue, ridePace, rig, onReady }:
   // next is asked for — every other clip but the attack loops — and fetched as he comes on, as the attack is. A rider
   // is never knocked from his saddle.
   const knock = knockPlay(clip);
-  const shield = enemyArms(data).shield;
+  const arms = enemyArms(data), { shield } = arms;
   useEffect(() => { if (!data.mountAsset) for (const c of knockClips(shield)) preloadClip(c); }, [shield, data.mountAsset]);
   return (
     <>
@@ -85,27 +86,7 @@ export default function EnemyFigure({ data, clip, cue, ridePace, rig, onReady }:
         <RiggedFigure
           config={KIND_FIGURE[data.kind]}
           height={1.72}
-          // Wave 36 (A3): the same straddle-bend override Defenders.tsx
-          // already applies to a mounted rider's legs (RiggedFigure.tsx's
-          // own seatedLegPose, Wave 34/G6.7) — config-agnostic, so it reuses
-          // cleanly onto an enemy rig too.
-          seatedLegPose={!!data.mountAsset}
-          // Reported 2026-07-28: Gilbert spawned with a hand floating away from
-          // his body. Root cause — his donor's own molded axe+shield are
-          // "prop"-kind parts (verified, part_roles.json): kept (per the old
-          // `keepProps` here) means they're parented straight to the body
-          // joint at their ORIGINAL baked position, never re-hung alongside
-          // the arm the way the hand riding it is (see rehangArm) — so once
-          // the arm moves to its neutral hanging pose, the axe stays exactly
-          // where it was baked, adrift from wherever the hand ended up. It was
-          // also pure redundancy: bandits/Gilbert/royal knights already carry
-          // a REAL separately-portalled weapon below, and neither Cedric's
-          // horn+helmet nor Storm's visor are "prop" kind at all (they're
-          // "accessory", which is always kept regardless of this flag) — so
-          // no enemy in the roster actually needs their own donor's molded
-          // weapon kept. Confirmed with a fresh read of every KIND_FIGURE entry's
-          // rig data, not assumed.
-          keepProps={false}
+          stance={data.mountAsset ? SEATED : null}
           clip={clip}
           loop={!attacking && !knock}
           timeScale={knock ? knock.timeScale : attacking ? swing.timeScale : 1.15}
@@ -113,43 +94,8 @@ export default function EnemyFigure({ data, clip, cue, ridePace, rig, onReady }:
           from={knock ? knock.from : attacking && !cue.held ? CLIP_TIMING[clip].hit : 0}
           onReady={onReady}
         />
-        {/* bandits: a raiding party mixes melee and ranged rather than every
-            raider carrying the same halberd (requested 2026-07-30) — the
-            `ranged` roll happens once at spawn (combat.ts), so it's stable for
-            the mob's whole life, and its frame's own AI (game/enemyAi/)
-            already reads the same flag to hold-and-hit-scan at range instead of
-            closing to melee. Gilbert, their leader, always fights melee. */}
-        {rig && data.kind === 'bandit' && data.ranged
-          && createPortal(<HeldCrossbow side={-1} />, rig.joints.rightarm)}
-        {rig && ((data.kind === 'bandit' && !data.ranged) || data.kind === 'gilbert')
-          && createPortal(<HeldHalberd side={-1} />, rig.joints.rightarm)}
-        {/* the crown's knights — and Cedric, their equal and opposite — fight
-            sword-and-shield, like the player's own kit. Wave 37: the
-            shielded elite (its whole mechanic) and the siege crew's own
-            melee-defense fallback join the same kit. */}
-        {rig && (data.kind === 'royal' || data.kind === 'cedric' || data.kind === 'skeleton'
-          || data.kind === 'shieldedElite' || data.kind === 'siegeCrew')
-          && createPortal(<HeldSword side={-1} />, rig.joints.rightarm)}
-        {/* shields (requested 2026-07-30): every melee kind now carries one —
-            a crossbow bandit's off-hand stays empty (it's a two-handed weapon,
-            same as Gilbert's halberd), and skeletons pick up the shield they
-            were the one melee kind still missing. */}
-        {rig && (data.kind === 'royal' || data.kind === 'cedric' || data.kind === 'skeleton'
-          || (data.kind === 'bandit' && !data.ranged) || data.kind === 'shieldedElite' || data.kind === 'siegeCrew')
-          && createPortal(<ArmShield side={1} />, rig.joints.leftarm)}
-        {/* Wave 36 (A3): couched-lance cavalry — spear and shield, like the
-            player's own kit rather than Gilbert's halberd (a two-handed
-            weapon a rider on a charger has no free hand for). */}
-        {rig && data.kind === 'mountedRaider'
-          && createPortal(<HeldSpear side={-1} />, rig.joints.rightarm)}
-        {rig && data.kind === 'mountedRaider'
-          && createPortal(<ArmShield side={1} />, rig.joints.leftarm)}
-        {/* Wave 37 (A3 remainder): the caster is fully bare-handed — the
-            first enemy in the roster with no held prop at all — save for a
-            small self-lit glow at its casting hand, so it reads as a
-            spellcaster rather than simply unarmed. */}
-        {rig && data.kind === 'caster'
-          && createPortal(<SpellHandGlow side={-1} />, rig.joints.rightarm)}
+        {/* the crown's knights fight under the lion; every other foe is Cedric's man, or fights like one */}
+        {rig && <Armed rig={rig} arms={arms} crest={data.kind === 'royal' ? 'lion' : 'bull'} />}
         {rig && data.thief && createPortal(<CarriedLoad data={data} />, rig.joints.body)}
       </group>
     </>

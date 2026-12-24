@@ -1,28 +1,18 @@
 'use client';
-// CLN-28 · carried gear (carriers and hauled resources), moved verbatim out of Equipment.tsx (which re-exports them).
+// What figures carry of goods: a basket or a hand cart slung behind the hips, and a load in the hand.
 import type { CarrierTier, ItemId } from '@/game/types';
 
-/** Wave 9 · the worn carrier (basket or hand cart), portaled onto
- *  `rig.joints.hips` — the ONE free joint on this rig. Verified rather than
- *  assumed: `rightarm` already carries weapons AND `ResourceProp` (the load
- *  itself), `leftarm` is the shield's, `head` the helmet's and `body` the
- *  chestplate's, and `hips` is read nowhere but the rig's own walk-bob
- *  animator (lib/rig/MinifigAnimator.ts) — never portaled to. A hip/back-slung pack is also the one place
- *  a carrier can hang without colliding with the resource cube in the hand,
- *  which is exactly when it will most often be on screen.
- *
- *  Procedural, like `Chestplate` (./armor.tsx) and `ResourceProp` (below) and for the same
- *  reason: the extraction has no basket or cart mold. Same silhouette family
- *  for both tiers so they read as one upgrade path — a slung box, plus a pair
- *  of wheels and a haul-handle at cart size. */
+/** A carrier, on the hips bone, behind the back: there it is out of the way of the load in the hand, which is when it is
+ *  mostly seen. The original has neither basket nor cart, so they are built here, one shape for both so that they read as
+ *  one upgrade: a slung box, and at cart size a pair of wheels and a handle. */
 export function WornCarrier({ tier }: { tier: CarrierTier }) {
   const cart = tier === 'cart';
   const w = cart ? 0.4 : 0.28;
   const h = cart ? 0.26 : 0.22;
   const d = cart ? 0.24 : 0.18;
   return (
-    // behind the hips, riding just below the belt line
-    <group position={[0, -0.06, -0.19]}>
+    // behind the hips, just under the belt
+    <group position={[0, 0.02, -0.29]} scale={1.27}>
       <mesh castShadow>
         <boxGeometry args={[w, h, d]} />
         <meshStandardMaterial color={cart ? '#8a6134' : '#b98a4b'} roughness={0.9} />
@@ -51,11 +41,7 @@ export function WornCarrier({ tier }: { tier: CarrierTier }) {
   );
 }
 
-/** One small procedural shape per resource kind — no extraction model to draw
- *  on for any of these (they're all economy items, not minifig gear), so
- *  every case follows Chestplate's "procedural where the original has no
- *  equivalent" rule. Unlisted ids (tools, weapons, potions — nothing a
- *  gather/haul trip ever carries) fall back to a generic sack. */
+/** The original has no goods, so each is a small block in its colour; one not listed is a sack. */
 const RESOURCE_LOOK: Partial<Record<ItemId, { color: string; roughness: number; metalness?: number }>> = {
   wood: { color: '#7a5230', roughness: 0.85 },
   plank: { color: '#a87b45', roughness: 0.7 },
@@ -69,19 +55,13 @@ const RESOURCE_LOOK: Partial<Record<ItemId, { color: string; roughness: number; 
 
 const DEFAULT_RESOURCE_LOOK: { color: string; roughness: number; metalness?: number } = { color: '#8a6a42', roughness: 0.85 };
 
-/** §3.3/§4.1's carried-item attach point: portals onto `rig.joints.rightarm`,
- *  same joint (and the same hand-local offset family) `HeldHalberd`/
- *  `HeldCrossbow` (./held.tsx) already use for a held object, not re-derived. Own
- *  internal offset for the same reason `HeldHelmet`/`Chestplate` carry one —
- *  a portaled child inherits the joint's pivot, not the hand itself. */
-export function ResourceProp({ resource, side = -1 }: { resource: ItemId; side?: number }) {
+/** a load, in a hand's grip: resting on the fingers */
+export function ResourceProp({ resource }: { resource: ItemId }) {
   const look = RESOURCE_LOOK[resource] ?? DEFAULT_RESOURCE_LOOK;
   return (
-    <group position={[side * 0.12, -0.48, 0.2]}>
-      <mesh castShadow>
-        <boxGeometry args={[0.16, 0.16, 0.16]} />
-        <meshStandardMaterial color={look.color} roughness={look.roughness} metalness={look.metalness ?? 0} />
-      </mesh>
-    </group>
+    <mesh position={[0, 0.16, 0.03]} castShadow>
+      <boxGeometry args={[0.24, 0.24, 0.24]} />
+      <meshStandardMaterial color={look.color} roughness={look.roughness} metalness={look.metalness ?? 0} />
+    </mesh>
   );
 }

@@ -5,8 +5,6 @@
 // on its side does so the other way: the hook of a ladder points down, a lowered drawbridge up. And in two of the maps
 // somebody hangs in the air, where the original was when they were saved. Which parts those are, and what puts each of them
 // right, was worked out from the original's own models by tools/model-parts.py, which says what the table holds.
-//
-// (The minifigures have such parts too, and are not in the table: lib/rig takes them as they lie in their files.)
 import * as THREE from 'three';
 
 type Run = readonly number[]; // [mesh, the first of its triangles, how many]
@@ -16,7 +14,7 @@ interface Turn {
   turn: readonly number[];
   shift?: readonly number[];
   parts?: readonly number[];
-  runs: readonly Run[];
+  runs?: readonly Run[];
 }
 interface Pose {
   was: readonly number[];
@@ -37,7 +35,7 @@ interface Corners { of: THREE.BufferGeometry; first: number; count: number }
 /** Puts the model `name` right, as it comes out of its .glb file: `meshes`, one to a material. A file made anew since, by a
  *  better converter, is left as it is. */
 export async function putGlbRight(name: string, meshes: readonly THREE.Mesh[]): Promise<void> {
-  putRight(await poseOf(name), ({ runs }) => runs.map(([mesh, first, count]) => ({ of: meshes[mesh].geometry, first: 3 * first, count: 3 * count })));
+  putRight(await poseOf(name), ({ runs = [] }) => runs.map(([mesh, first, count]) => ({ of: meshes[mesh].geometry, first: 3 * first, count: 3 * count })));
 }
 
 /** The same as it comes out of its .obj file: `meshes`, one to a part, whose names begin with the parts' numbers. */

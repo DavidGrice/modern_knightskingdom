@@ -1,6 +1,8 @@
-// Somebody to shoot at in a test. A shot meets what is drawn of a foe (game/hitbox.ts), and no figure loads on the machine
-// that runs the tests: here is one put together of a brick for each part, standing where he would be drawn. And what it
-// takes to run a foe's frames without his component (enemyAi/step.ts's stepEnemy).
+// Somebody for a test: no figure of the original loads on the machine that runs the tests.
+//
+// To shoot at: a shot meets what is drawn of a foe (game/hitbox.ts), and here is one put together of a brick for each part,
+// standing where he would be drawn. To arm, to dress or to move: the joints and hands of a figure, with nothing drawn of it.
+// And what it takes to run a foe's frames without his component (enemyAi/step.ts's stepEnemy).
 import * as THREE from 'three';
 import type { EnemyData } from '@/game/combat';
 import { MOUNT_SEAT_Y } from '@/game/data/enemies';
@@ -9,7 +11,13 @@ import { speedOf } from '@/game/enemyAi/movement';
 import { figureTurn } from '@/game/facing';
 import { feetOf, registerHitbox } from '@/game/hitbox';
 import { isHome } from '@/game/types';
-import { measureHitBoxes, type RigJoint } from '@/lib/minifigRig';
+import { measureHitBoxes, type RigJoint, type RiggedMinifig } from '@/lib/minifigRig';
+import { skeleton } from '@/lib/rig/assemble';
+import type { Clip } from '@/lib/rig/clips';
+import { jointsOf } from '@/lib/rig/figures';
+import figures from '@/lib/rig/figures.generated.json';
+import { BONES } from '@/lib/rig/joints';
+import { MinifigAnimator } from '@/lib/rig/MinifigAnimator';
 
 /** a part of him: where its middle is (metres to his left, up from his feet, and ahead of him), and how far it reaches
  *  from there to every side */
@@ -38,6 +46,18 @@ export function standFoe(e: EnemyData, parts?: Part[]): THREE.Group {
   const feet = feetOf(e.mob);
   if (e.mountAsset) feet.y += MOUNT_SEAT_Y;
   return standFigure(String(e.id), feet, e.mob.yaw, parts);
+}
+
+/** an animation in which every limb stays straight and at its joint */
+export const still = (): Clip => ({
+  frames: 1, bones: Object.fromEntries(BONES.map((bone) => [bone, { turns: new Float32Array([0, 0, 0, 1]), moves: null }])) as Clip['bones'],
+});
+
+/** A figure with nothing drawn of it: joints and hands as the original's men have them, and what moves it. It stands
+ *  straight until it is told to play something. */
+export function bareRig(): RiggedMinifig {
+  const rig = skeleton(jointsOf(figures.minifigrichardstrong03));
+  return { ...rig, animator: new MinifigAnimator(rig.joints, still()) };
 }
 
 /** what his component (combat/Enemies.tsx) hands his frame */

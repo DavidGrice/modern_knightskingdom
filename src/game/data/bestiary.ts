@@ -45,7 +45,7 @@ export const BESTIARY_LORE: Record<EnemyKind, BestiaryLore> = {
     strength: 'By far the toughest fight in the realm — 45 Vigour and a real three-point swing.',
     weakness: 'Everywhere but his own camp, once truly weathered, he breaks off and flees rather than dying — only his sanctioned final stand is a fight to the finish.',
   },
-  // KIND_HP.royal = 12, always sword-and-shield (ArmShield), never rolls
+  // KIND_HP.royal = 12, always sword and shield, never rolls
   // ranged and is absent from the flee condition — stands its ground
   royal: {
     strength: 'Rides in sword-and-shield, the same kit you carry yourself, and never breaks off once engaged.',

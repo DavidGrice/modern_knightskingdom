@@ -183,8 +183,7 @@ export const KIND_FIGURE: Record<EnemyKind, CharacterConfig> = {
     name: 'Bandit', headDonor: 'minifigweezil00', bodyDonor: 'minifigweezil00',
     armColor: 38, handColor: 18, legColor: 38, hipColor: 24,
   },
-  // Gilbert the Bad: the raid leader — his own donor carries the halberd
-  // mold (see lib/weaponParts.ts), and he's stationed at Cedric's camp too.
+  // Gilbert the Bad, who leads the raids and keeps Cedric's camp: with his own axe and bull shield
   gilbert: {
     name: 'Gilbert the Bad', headDonor: 'minifiggilbertbad01', bodyDonor: 'minifiggilbertbad01',
     armColor: 38, handColor: 18, legColor: 38, hipColor: 24,
@@ -197,58 +196,29 @@ export const KIND_FIGURE: Record<EnemyKind, CharacterConfig> = {
     name: 'Princess Storm', headDonor: 'minifigprincessstorm00', bodyDonor: 'minifigprincessstorm00',
     armColor: 24, handColor: 18, legColor: 150, hipColor: 24,
   },
-  // the crown's anonymous knights (Phase 19 alliance raids on a Cedric-sworn
-  // player) — a Richard donor variant OTHER than 00 (the named NPC's own),
-  // in King Leo's own royal blue/white/yellow, so the wave unmistakably
-  // reads as "the King's men", not another bandit pack. Was '01' — found
-  // investigating the Gilbert floating-hand report and checking every
-  // donor's rig data here fresh: '01' is a MOUNTED-COMBAT export (every
-  // one of its part_roles.json entries is prefixed `rider_`/`horse_`,
-  // meaning classifyByRigMap correctly refuses all of them as "not this
-  // figure's own body" per its own mount-exclusion rule), so royal knights
-  // silently fell back to the old spatial-guessing classifier the verified
-  // rig maps exist specifically to replace — the exact failure mode behind
-  // Gilbert's own bug, just from a donor mismatch instead of a kept prop.
-  // '02' is a real standing-minifig rig (verified, no mount prefixes) and a
-  // different face from Richard's own '00', so the "not Richard" intent
-  // still holds.
+  // the crown's knights without a name, who come for one sworn to Cedric: another of Richard's donors than the Richard of
+  // the court, in King Leo's own blue, white and yellow, so that nobody takes them for bandits
   royal: {
     name: 'Royal Knight', headDonor: 'minifigrichardstrong02', bodyDonor: 'minifigrichardstrong02',
     armColor: 26, handColor: 18, legColor: 150, hipColor: 26,
   },
-  // Wave 36 (A3): one of Cedric's own war party, riding his tethered chargers
-  // (see EnemyFigure.tsx's mount). minifiggilbertbad02 is a real,
-  // verified, previously-unused donor variant that molds a spear+shield —
-  // fitting for couched-lance cavalry — though the mold itself is never kept
-  // (keepProps={false} in EnemyFigure.tsx, same as every other enemy): the rider carries
-  // a real, separately-portalled HeldSpear/ArmShield instead.
+  // one of Cedric's own war party, on one of his tethered chargers (EnemyFigure.tsx's mount), with a spear to couch
   mountedRaider: {
     name: 'Mounted Raider', headDonor: 'minifiggilbertbad02', bodyDonor: 'minifiggilbertbad02',
     armColor: 38, handColor: 18, legColor: 38, hipColor: 24,
   },
-  // Wave 37 (A3 remainder) · minifigweezil01 is a real, verified, previously-
-  // unused donor variant (crossbow+bolt mold, never kept — keepProps={false},
-  // EnemyFigure.tsx) — not a creator option (FACE_OPTIONS/CREST_OPTIONS only offer the
-  // '00' variant of each named family) and not a villager look (VILLAGER_LOOKS
-  // never uses it either). A violet family from the real runtime palette
-  // (indices 80-83, not the [255,0,255] filler padding the rest of the array)
-  // is what reads as "not a mundane fighter" without inventing a new asset.
+  // in violets (80-83 of the original's palette), which nobody else wears: no common fighter. A donor that neither the
+  // player nor a villager can choose.
   caster: {
     name: 'Hedge Witch', headDonor: 'minifigweezil01', bodyDonor: 'minifigweezil01',
     armColor: 82, handColor: 18, legColor: 83, hipColor: 38,
   },
-  // minifigcedricbull04 (battle axe+shield mold) — real, verified, unused by
-  // any other entry here, not a creator option, not a villager look. A
-  // dark maroon/near-black "veteran" scheme distinct from every other kind's
-  // palette in this table.
+  // Cedric's veteran, with the axe and the bull shield his figure carries in the original, in dark red and near black
   shieldedElite: {
     name: 'Shieldbearer', headDonor: 'minifigcedricbull04', bodyDonor: 'minifigcedricbull04',
     armColor: 23, handColor: 18, legColor: 38, hipColor: 23,
   },
-  // minifiggilbertbad03 (crossbow+bolt+shield mold) — real, verified, unused,
-  // not a creator option, not a villager look. Rides along inside Cedric's
-  // War Party (CedricSiege.tsx) — "one of Gilbert's own veterans assigned to
-  // the gun." A leather/soot engineer palette, all real indices.
+  // one of Gilbert's own veterans, put to the engines of Cedric's war party (CedricSiege.tsx): in leather and soot
   siegeCrew: {
     name: 'Siege Engineer', headDonor: 'minifiggilbertbad03', bodyDonor: 'minifiggilbertbad03',
     armColor: 74, handColor: 18, legColor: 75, hipColor: 46,

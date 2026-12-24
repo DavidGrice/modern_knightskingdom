@@ -15,21 +15,6 @@
 // character. Tam keeps that same "no story of his own before now" register
 // rather than inventing new geometry, and his colors (below) are a combo none
 // of those four already use.
-//
-// WEAPON — a real, verified deviation from this wave's own research pass.
-// The plan's original idea was `keepProps: true` to keep this donor's molded
-// halberd+shield. That is wrong, and demonstrably so: `minifiggenericgood00`'s
-// halberd+shield are 'prop'-kind parts, parented straight to the BODY joint at
-// their ORIGINAL baked position rather than re-hung alongside the arm
-// (lib/rig/rehang.ts's rehangArm) — precisely the bug EnemyFigure.tsx's own
-// 2026-07-28 comment documents finding and fixing for Gilbert (a floating axe
-// once his arm settled to its neutral hang). Every armed figure in this game
-// already avoids that by keeping `keepProps` false and wearing a REAL,
-// separately-portalled weapon instead (Defenders.tsx's sword_shield loadout;
-// EnemyFigure.tsx's own bandits/Gilbert/royal knights) — see components/world/
-// Companion.tsx, which equips Tam with HeldSword+ArmShield the same way,
-// rather than reusing a molded prop that would silently reintroduce a bug
-// this codebase already found and fixed elsewhere.
 import type { CharacterConfig } from '../types';
 
 /** The fixed id used everywhere Tam needs one: agentManager.spawn/get,

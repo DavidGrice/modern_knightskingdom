@@ -107,7 +107,17 @@ export function fireBolt(): boolean {
 export const MIN_DRAW = 0.18;
 
 /** seconds of holding LMB for a 100%-power longbow draw */
-export const FULL_DRAW_TIME = 1.1;
+const FULL_DRAW_TIME = 1.1;
+
+/** how far the longbow is drawn now, 0 to 1 */
+export const bowDrawn = (): number =>
+  combatState.drawStart > 0 ? Math.min(1, (gameClock.now() - combatState.drawStart) / (FULL_DRAW_TIME * 1000)) : 0;
+
+/** the ranged weapon readied, if the player has one (whether or not there is anything to shoot with it) */
+export function activeRanged(): 'crossbow' | 'longbow' | null {
+  const { weapon, rangedWeapon } = combatState;
+  return weapon === 'ranged' && (useGameStore.getState().inventory[rangedWeapon] ?? 0) > 0 ? rangedWeapon : null;
+}
 
 /** Loose the longbow, for one arrow: `power`, 0 to 1, is how far it was drawn, and an arrow flies the faster and hits the
  *  harder for it. A snap shot does less than a bolt, a full draw more than anything else in the game, for it takes

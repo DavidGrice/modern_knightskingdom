@@ -42,6 +42,6 @@ export { resolveEnemyKill } from './combat/kill';
 export type { KillCause } from './combat/kill';
 export { activeMelee, cycleWeapon, playerAttack, tryDodge } from './combat/melee';
 export {
-  FULL_DRAW_TIME, RANGED_CD, fireArrow, fireBolt, fireSpellBolt, playersShots, stepBolt, useBoltStore,
+  RANGED_CD, activeRanged, bowDrawn, fireArrow, fireBolt, fireSpellBolt, playersShots, stepBolt, useBoltStore,
 } from './combat/projectiles';
 export type { Bolt } from './combat/projectiles';
