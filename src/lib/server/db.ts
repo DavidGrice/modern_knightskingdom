@@ -49,7 +49,7 @@ function loadUsers(): UserRecord[] {
 
 function saveUsers(users: UserRecord[]) {
   ensureDirs();
-  replaceFile(USERS_FILE, JSON.stringify(users, null, 2), { keepOld: () => parseUsers(readIfThere(USERS_FILE)) !== null });
+  replaceFile(USERS_FILE, JSON.stringify(users, null, 2), { mode: 0o600, keepOld: () => parseUsers(readIfThere(USERS_FILE)) !== null });
 }
 
 const scrypt = promisify(crypto.scrypt) as (password: string, salt: string, length: number) => Promise<Buffer>;
