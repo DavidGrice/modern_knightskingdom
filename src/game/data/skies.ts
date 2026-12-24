@@ -11,5 +11,8 @@ export const SKIES = {
 } as const;
 export type SkyId = keyof typeof SKIES;
 
-/** the sky over a destination, or over home (`null`) */
-export const skyOver = (destination: string | null): SkyId => (destination && WORLD_DESTINATION_BY_ID[destination]?.sky) || 'grass';
+/** the sky over a destination, or over home (`null`); there is none under the ground */
+export const skyOver = (destination: string | null): SkyId | null => {
+  const sky = destination ? WORLD_DESTINATION_BY_ID[destination]?.sky : undefined;
+  return sky === undefined ? 'grass' : sky;
+};

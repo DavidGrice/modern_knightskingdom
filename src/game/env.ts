@@ -56,54 +56,72 @@ export function clockLabel(time: number): string {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
-/** lerp between color/intensity stops keyed by time of day */
-interface EnvStop {
+/** red, green and blue, for the strength of light */
+export type RGB = [red: number, green: number, blue: number];
+
+/** The light of an hour. A face that gets 3 of light shows its colour as it is (graphics are drawn for a screen that way:
+ *  a third of all light a dull face throws back is what comes to one eye), and one in the shade by day gets half of that. */
+interface Hour {
   t: number;
-  sun: [number, number, number];
-  sunI: number;
-  amb: [number, number, number];
-  ambI: number;
-  sky: [number, number, number];
+  /** of the lamp in the sky: the sun, and from the moment that is down the moon. Neither gives any as it rises or sets. */
+  lamp: RGB;
+  /** of all the rest of the sky */
+  air: RGB;
+  /** on the painted sky itself: 1 is as it was painted */
+  sky: RGB;
 }
 
-const ENV_STOPS: EnvStop[] = [
-  { t: 0.0,  sun: [0.35, 0.45, 0.8], sunI: 0.25, amb: [0.25, 0.3, 0.55], ambI: 0.28, sky: [0.06, 0.07, 0.16] },
-  { t: 0.22, sun: [0.35, 0.45, 0.8], sunI: 0.25, amb: [0.25, 0.3, 0.55], ambI: 0.3,  sky: [0.1, 0.09, 0.2] },
-  { t: 0.28, sun: [1.0, 0.62, 0.36], sunI: 1.3,  amb: [0.8, 0.62, 0.5],  ambI: 0.55, sky: [0.9, 0.65, 0.45] },
-  { t: 0.35, sun: [1.0, 0.93, 0.82], sunI: 2.1,  amb: [0.87, 0.91, 1.0], ambI: 0.75, sky: [1, 1, 1] },
-  { t: 0.65, sun: [1.0, 0.95, 0.85], sunI: 2.1,  amb: [0.87, 0.91, 1.0], ambI: 0.75, sky: [1, 1, 1] },
-  { t: 0.72, sun: [1.0, 0.55, 0.3],  sunI: 1.2,  amb: [0.85, 0.6, 0.45], ambI: 0.5,  sky: [0.95, 0.55, 0.4] },
-  { t: 0.78, sun: [0.35, 0.45, 0.8], sunI: 0.25, amb: [0.25, 0.3, 0.55], ambI: 0.3,  sky: [0.1, 0.09, 0.2] },
-  { t: 1.0,  sun: [0.35, 0.45, 0.8], sunI: 0.25, amb: [0.25, 0.3, 0.55], ambI: 0.28, sky: [0.06, 0.07, 0.16] },
+const HOURS: readonly Hour[] = [
+  { t: 0,    lamp: [0.34, 0.46, 0.8],  air: [0.2, 0.25, 0.42],  sky: [0.06, 0.07, 0.16] },
+  { t: 0.22, lamp: [0.34, 0.46, 0.8],  air: [0.22, 0.27, 0.45], sky: [0.1, 0.09, 0.2] },
+  { t: 0.25, lamp: [0, 0, 0],          air: [0.72, 0.63, 0.7],  sky: [0.5, 0.37, 0.325] },
+  { t: 0.28, lamp: [2.1, 1.35, 0.8],   air: [1.2, 1, 0.95],     sky: [0.9, 0.65, 0.45] },
+  { t: 0.35, lamp: [2.25, 2.1, 1.86],  air: [1.57, 1.66, 1.84], sky: [1, 1, 1] },
+  { t: 0.65, lamp: [2.25, 2.14, 1.92],  air: [1.57, 1.66, 1.84], sky: [1, 1, 1] },
+  { t: 0.72, lamp: [2.1, 1.2, 0.65],   air: [1.25, 0.98, 0.88], sky: [0.95, 0.55, 0.4] },
+  { t: 0.75, lamp: [0, 0, 0],          air: [0.72, 0.63, 0.7],  sky: [0.525, 0.32, 0.3] },
+  { t: 0.78, lamp: [0.34, 0.46, 0.8],  air: [0.22, 0.27, 0.45], sky: [0.1, 0.09, 0.2] },
+  { t: 1,    lamp: [0.34, 0.46, 0.8],  air: [0.2, 0.25, 0.42],  sky: [0.06, 0.07, 0.16] },
 ];
 
-export function sampleEnv(time: number): EnvStop {
-  let a = ENV_STOPS[0];
-  let b = ENV_STOPS[ENV_STOPS.length - 1];
-  for (let i = 0; i < ENV_STOPS.length - 1; i++) {
-    if (time >= ENV_STOPS[i].t && time <= ENV_STOPS[i + 1].t) {
-      a = ENV_STOPS[i];
-      b = ENV_STOPS[i + 1];
-      break;
-    }
-  }
-  const f = b.t === a.t ? 0 : (time - a.t) / (b.t - a.t);
-  const lerp3 = (u: [number, number, number], v: [number, number, number]): [number, number, number] =>
-    [u[0] + (v[0] - u[0]) * f, u[1] + (v[1] - u[1]) * f, u[2] + (v[2] - u[2]) * f];
+function hourAt(time: number): Omit<Hour, 't'> {
+  const next = Math.max(1, HOURS.findIndex(({ t }) => t >= time)), a = HOURS[next - 1], b = HOURS[next];
+  const share = (time - a.t) / (b.t - a.t);
+  const between = (of: 'lamp' | 'air' | 'sky') => a[of].map((v, i) => v + (b[of][i] - v) * share) as RGB;
+  return { lamp: between('lamp'), air: between('air'), sky: between('sky') };
+}
+
+export interface Light {
+  lamp: RGB;
+  /** which way the lamp stands: a metre from here to there */
+  from: readonly [x: number, y: number, z: number];
+  air: RGB;
+}
+
+/** how high the sun stands at noon, over the south, and so the full moon at midnight */
+const NOON = 57 * Math.PI / 180;
+
+/** The light under the open sky just now. The sun rises in the east, and goes down in the west as the moon rises. */
+export function daylight(): Light {
+  const { lamp, air } = hourAt(worldEnv.time), { rain, flash } = worldEnv;
+  const turn = (worldEnv.time - 0.25) * Math.PI * 2, up = Math.sin(turn);
   return {
-    t: time,
-    sun: lerp3(a.sun, b.sun),
-    sunI: a.sunI + (b.sunI - a.sunI) * f,
-    amb: lerp3(a.amb, b.amb),
-    ambI: a.ambI + (b.ambI - a.ambI) * f,
-    sky: lerp3(a.sky, b.sky),
+    lamp: lamp.map((v) => v * (1 - rain * 0.7)) as RGB, // clouds let little of the lamp through, and most of the rest
+    from: [Math.cos(turn) * (up < 0 ? -1 : 1), Math.abs(up) * Math.sin(NOON), Math.abs(up) * Math.cos(NOON)],
+    air: air.map((v) => v * (1 - rain * 0.2) + flash * 3.5) as RGB,
   };
 }
 
+/** No daylight comes where there is a roof: there it is the same at any hour, and what more there is comes of fires. */
+export const ROOFED: Record<'room' | 'crypt', Light> = {
+  room: { lamp: [1.3, 1.12, 0.88], from: [-0.42, 0.76, -0.5], air: [0.85, 0.76, 0.64] },
+  crypt: { lamp: [0.42, 0.5, 0.68], from: [0.35, 0.86, 0.37], air: [0.42, 0.48, 0.6] },
+};
+
 /** The light on the sky just now, and on the haze the land ends in: the hour's, less of it in the rain, and more in a
  *  flash of lightning. */
-export function skyLight(): [number, number, number] {
-  const { sky } = sampleEnv(worldEnv.time);
+export function skyLight(): RGB {
+  const { sky } = hourAt(worldEnv.time);
   const dim = 1 - worldEnv.rain * 0.55;
   const flash = worldEnv.flash * 0.5;
   return [Math.min(1, sky[0] * dim + flash), Math.min(1, sky[1] * dim + flash), Math.min(1, sky[2] * dim + flash)];
@@ -115,6 +133,8 @@ export const HAZE = {
   clear: { near: 150, far: 640 },
   rain: { near: 60, far: 240 },
   mist: { near: 40, far: 120 },
+  /** under the ground, in any weather: the dark, which the light of a fire two rooms off just comes through */
+  crypt: { near: 10, far: 75 },
 } as const;
 
 /** how far one sees in the weather just now */

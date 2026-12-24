@@ -3,8 +3,7 @@
 import * as THREE from 'three';
 import { loadedOnce } from '../loadCache';
 import { meshesOf } from '../meshesOf';
-import { loadObjMtl, type Finish } from '../obj/load';
-import { smooth } from '../smooth';
+import { loadObjMtl } from '../obj/load';
 import { figureInFile, intoBone, jointsOf, type Joint } from './figures';
 import { BONES, type RigBone } from './joints';
 
@@ -16,19 +15,13 @@ export interface Donor {
   parts: ReadonlyMap<number, THREE.Mesh>;
 }
 
-/** Their plastic: it shines softly in the original, where our files have it glint. (Its facets are turned either way.) */
-const plastic: Finish = (material) => Object.assign(material, {
-  shininess: 28, specular: new THREE.Color().setScalar(0.05), side: THREE.DoubleSide,
-});
-
 export const loadDonor = loadedOnce(async (name): Promise<Donor> => {
-  const [model, figure] = await Promise.all([loadObjMtl('/assets/minifigs/', name, plastic), figureInFile(name)]);
+  const [model, figure] = await Promise.all([loadObjMtl('/assets/minifigs/', name), figureInFile(name)]);
   const inFile = new Map(meshesOf(model).map((part) => [parseInt(part.name, 10), part]));
   const parts = new Map<number, THREE.Mesh>();
   const take = (number: number, into: THREE.Matrix4): THREE.Mesh => {
     const part = inFile.get(number);
     if (!part) throw new Error(`"${name}" has no part ${number}`);
-    smooth(part.geometry);
     const mesh = new THREE.Mesh(part.geometry.applyMatrix4(into), part.material);
     mesh.name = part.name;
     mesh.castShadow = true;

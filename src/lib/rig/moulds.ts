@@ -32,7 +32,7 @@ export type Steel = 'blued' | 'silver' | 'gold';
 const BLUE = new THREE.Color('#6f7480');
 /** its own colour, some of the way to blue */
 function blued(material: THREE.Material): THREE.Material {
-  const steel = material.clone() as THREE.MeshPhongMaterial;
+  const steel = material.clone() as THREE.MeshStandardMaterial;
   steel.color.lerp(BLUE, 0.375);
   return steel;
 }

@@ -16,7 +16,7 @@
 // scale to a target height, re-ground at y=0) so a rigged prop drops into the
 // same world coordinates as the static one it replaces.
 import * as THREE from 'three';
-import { loadObjMtl, propFinish } from './obj/load';
+import { loadObjMtl } from './obj/load';
 import { normalizeUpright } from './obj/normalize';
 import { partRolesFor, loadPartRoles } from './rigParts';
 import { castAndCatchShadows } from './shadows';
@@ -66,7 +66,7 @@ function splitDisjoint(meshes: THREE.Mesh[]): THREE.Mesh[][] {
 const cache = new Map<string, Promise<RiggedProp | null>>();
 
 function loadObj(id: string): Promise<THREE.Group> {
-  return loadObjMtl(BASE, id, propFinish);
+  return loadObjMtl(BASE, id);
 }
 
 /** the lab's `orig` names occasionally carry an export suffix the OBJ doesn't

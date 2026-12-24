@@ -1,12 +1,10 @@
 'use client';
 // CLN-24 · the homestead's raised ground (game/data/terrainRegions.ts), moved out of Terrain.tsx unchanged.
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { worldEnv, seasonOf } from '@/game/env';
 import { TERRAIN_REGIONS, regionSurfaceY, type TerrainRegion } from '@/game/data/terrainRegions';
 import { layHomeGround } from '@/game/ground';
-import { SEASON_GRASS } from './seasonGrass';
+import { GRASS } from './grass';
 
 // 1.42m cells (4608 triangles per region). Measured, not guessed: the
 // triangulated surface never strays more than 2.3cm from the field it was
@@ -34,7 +32,6 @@ const DOWNS_SEGMENTS = 48;
  * constant for why a hill cannot simply be laid on top of the bake instead.
  */
 function TerrainKnollSurface({ region }: { region: TerrainRegion }) {
-  const mat = useRef<THREE.MeshStandardMaterial>(null);
   const geometry = useMemo(() => {
     const g = new THREE.PlaneGeometry(region.half * 2, region.half * 2, DOWNS_SEGMENTS, DOWNS_SEGMENTS);
     // lay it flat FIRST: a PlaneGeometry is authored in XY, and rotating the
@@ -52,23 +49,8 @@ function TerrainKnollSurface({ region }: { region: TerrainRegion }) {
     return g;
   }, [region]);
   useEffect(() => () => geometry.dispose(), [geometry]);
-  // the same seasonal lerp the meadow's own materials get, off the same table —
-  // a hill that stayed high summer while the field around it went to frost
-  // would read as a hole in the season rather than as ground
-  useFrame((_, dt) => {
-    const m = mat.current;
-    if (!m) return;
-    const target = SEASON_GRASS[seasonOf(worldEnv.dayCount)];
-    const k = Math.min(1, dt * 0.15);
-    m.color.r += (target[0] - m.color.r) * k;
-    m.color.g += (target[1] - m.color.g) * k;
-    m.color.b += (target[2] - m.color.b) * k;
-  });
-  return (
-    <mesh position={[region.x, 0, region.z]} geometry={geometry} receiveShadow castShadow>
-      <meshStandardMaterial ref={mat} color="#4d8138" roughness={1} />
-    </mesh>
-  );
+  // (the grass's picture is stretched over the whole of it, which is as large as it is on the field: one to 70 m)
+  return <mesh position={[region.x, 0, region.z]} geometry={geometry} material={GRASS} receiveShadow castShadow />;
 }
 
 /** A weathered cairn on the crown — the same procedural dodecahedron rocks the

@@ -8,7 +8,6 @@ import * as THREE from 'three';
 import { coloursOf } from './corners';
 import { materialsOf } from './meshesOf';
 import { PolishedMaterial } from './polish';
-import { smooth } from './smooth';
 
 type Run = readonly [of: number, first: number, count: number];
 interface Colours {
@@ -28,7 +27,7 @@ export async function colourObj(name: string, parts: readonly THREE.Mesh[]): Pro
     for (const [number, first, count] of runs) {
       const part = numbered.get(number)!, colours = coloursOf(part.geometry);
       for (let i = 3 * first; i < 3 * (first + count); i++) colours.setXYZ(i, r, g, b);
-      for (const material of materialsOf(part) as THREE.MeshPhongMaterial[]) if (material.map) material.vertexColors = true;
+      for (const material of materialsOf(part) as THREE.MeshStandardMaterial[]) if (material.map) material.vertexColors = true;
     }
   }
   for (const [hex, { parts: numbers = [] }] of Object.entries(metal)) {
@@ -41,17 +40,20 @@ export async function colourObj(name: string, parts: readonly THREE.Mesh[]): Pro
  *  out of these, and becomes one more mesh beside them. */
 export async function colourGlb(name: string, meshes: readonly THREE.Mesh[]): Promise<void> {
   for (const [hex, { runs = [] }] of Object.entries((await coloursOfModel(name)).metal ?? {})) {
-    const corners: number[] = [], at = new THREE.Vector3();
+    const corners: number[] = [], lit: number[] = [], at = new THREE.Vector3();
     for (const [mesh, first, count] of runs) {
-      const position = meshes[mesh].geometry.getAttribute('position');
-      for (let i = 3 * first; i < 3 * (first + count); i++) corners.push(...at.fromBufferAttribute(position, i).toArray());
+      const { position, normal } = meshes[mesh].geometry.attributes;
+      for (let i = 3 * first; i < 3 * (first + count); i++) {
+        corners.push(...at.fromBufferAttribute(position, i).toArray());
+        lit.push(...at.fromBufferAttribute(normal, i).toArray());
+      }
       // Whoever asks for some of a mesh's triangles does so by their numbers (game/data/bakes.ts), so none may go. But one
       // whose corners are all in one place shows nowhere.
       for (let i = 3 * first; i < 3 * (first + count); i++) position.setXYZ(i, ...at.fromBufferAttribute(position, i - i % 3).toArray());
     }
     const one = meshes[runs[0][0]], polished = one.clone(false);
-    polished.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(corners, 3));
-    smooth(polished.geometry);
+    polished.geometry = new THREE.BufferGeometry()
+      .setAttribute('position', new THREE.Float32BufferAttribute(corners, 3)).setAttribute('normal', new THREE.Float32BufferAttribute(lit, 3));
     polished.material = new PolishedMaterial(`#${hex}`);
     one.parent!.add(polished);
   }

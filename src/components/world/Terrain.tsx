@@ -1,12 +1,10 @@
 'use client';
-import { Suspense, useRef } from 'react';
+import { Suspense, useLayoutEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
-import * as THREE from 'three';
 import { WORLD_HALF, POND } from '@/game/data/world';
 import { landHalf, landSouthHalf } from '@/game/data/landTiers';
 import { useGameStore } from '@/game/store/gameStore';
-import { worldEnv, seasonOf } from '@/game/env';
-import { SEASON_GRASS } from './seasonGrass';
+import { GRASS, growGrass } from './grass';
 import { DugWater, HomeMeadow, Stream } from './HomeMeadowWater';
 import { TerrainRegions } from './TerrainRegions';
 import { useRippleTexture } from './useRippleTexture';
@@ -14,7 +12,6 @@ import { useRippleTexture } from './useRippleTexture';
 export default function Terrain() {
   const buildMode = useGameStore((s) => s.buildMode);
   const landTier = useGameStore((s) => s.landTier);
-  const grassMat = useRef<THREE.MeshStandardMaterial>(null);
 
   // the fence you have actually bought, not the maximum it could ever reach
   // (F19/F20) — and every tier is an 8N+8 size, so the grid always closes on
@@ -43,28 +40,21 @@ export default function Terrain() {
   const waterTexture = useRippleTexture();
   waterTexture.repeat.set(3, 3);
 
+  // who comes home finds the grass as it has become meanwhile, and sees a season come that comes while he is there
+  useLayoutEffect(() => { growGrass(Infinity); }, []);
   useFrame((_, dt) => {
-    const m = grassMat.current;
-    if (m) {
-      const target = SEASON_GRASS[seasonOf(worldEnv.dayCount)];
-      m.color.r += (target[0] - m.color.r) * Math.min(1, dt * 0.15);
-      m.color.g += (target[1] - m.color.g) * Math.min(1, dt * 0.15);
-      m.color.b += (target[2] - m.color.b) * Math.min(1, dt * 0.15);
-    }
+    growGrass(dt);
     waterTexture.offset.x += dt * 0.012;
     waterTexture.offset.y += dt * 0.005;
   });
 
   return (
     <group>
-      {/* the Far Meadow bake as the home ground (Phase 20) — the old flat
-          season-tinted plane survives only as the loading fallback so there
-          is never a void under the player's feet while the GLB streams in */}
+      {/* until the field is loaded there is a plain one: never nothing under the player's feet */}
       <Suspense
         fallback={
-          <mesh rotation-x={-Math.PI / 2} receiveShadow>
+          <mesh rotation-x={-Math.PI / 2} material={GRASS} receiveShadow>
             <planeGeometry args={[WORLD_HALF * 2, WORLD_HALF * 2, 1, 1]} />
-            <meshStandardMaterial ref={grassMat} color="#4d8138" roughness={1} />
           </mesh>
         }
       >

@@ -37,8 +37,8 @@ export interface WorldDestination {
   lootText?: string;
   /** metres to one unit of its landscape's file; TEMPLATE_WORLD_SCALE where it is left out */
   worldScale?: number;
-  /** which of the skies is behind it; 'grass' where it is left out */
-  sky?: SkyId;
+  /** which of the skies is behind it: 'grass' where it is left out, and none (`null`) under the ground */
+  sky?: SkyId | null;
   /** what is heard there (lib/ambience.ts), and whether wild falcons and bats are about (Wildlife.tsx); 'meadow' where it
    *  is left out */
   ambience?: 'meadow' | 'mountain' | 'ruins' | 'silent';
@@ -150,7 +150,7 @@ const DUNGEON_DESTINATION: WorldDestination = {
   thumb: '', model: '',
   // past the farthest corner of any room the generator may dig
   origin: DUNGEON_ORIGIN, radius: REACH_LIMIT + 30,
-  ambience: 'silent',
+  sky: null, ambience: 'silent',
 };
 
 // The arena is one too, entered by a door of its own and drawn by ArenaScene.tsx.

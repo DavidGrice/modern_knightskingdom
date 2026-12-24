@@ -1,7 +1,7 @@
 'use client';
 // The place the player is visiting, drawn while he is there and not before: its landscape (a bake, see
-// game/templateBake.ts; the Crypt and the arena draw their own), the light over it, and his flag on the plot he has
-// claimed.
+// game/templateBake.ts; the Crypt and the arena draw their own), and his flag on the plot he has claimed. (The light over
+// it is DayNight.tsx's.)
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { forgetModel, useModel } from '@/game/models';
@@ -51,7 +51,7 @@ function Grass({ y, reach }: { y: number; reach: number }) {
     <mesh rotation-x={-Math.PI / 2} position-y={y} receiveShadow>
       {/* drawn with straight sides, whose middles lie nearer than its corners */}
       <circleGeometry args={[(reach + 4) / Math.cos(Math.PI / DISC_SIDES), DISC_SIDES]} />
-      <meshStandardMaterial color="#4c7a3a" roughness={1} />
+      <meshLambertMaterial color="#4c7a3a" />
     </mesh>
   );
 }
@@ -85,14 +85,11 @@ function ClaimFlag({ x, z, groundY }: { x: number; z: number; groundY: number })
 function TemplateWorldRoot({ dest }: { dest: WorldDestination }) {
   const claim = useGameStore((s) => s.claimedWorlds[dest.id]);
   const at = [dest.origin.x, 0, dest.origin.z] as const;
-  // built anew on every visit, with a light of its own, and no plot in it to claim
+  // built anew on every visit, and with no plot in it to claim
   if (dest.id === 'dungeon') return <group position={at}><DungeonScene /></group>;
   if (dest.id === 'arena') return <group position={at}><ArenaScene envId={arenaState.env} /></group>;
   return (
     <group position={at}>
-      {/* the sun was set for the homestead: out here whole mountainsides face away from it */}
-      <hemisphereLight args={['#dfe8ff', '#3d6b2f', 4]} />
-      <ambientLight intensity={3} />
       <Bake key={dest.id} dest={dest} />
       {claim && <ClaimFlag x={claim.x - dest.origin.x} z={claim.z - dest.origin.z} groundY={claim.groundY} />}
     </group>

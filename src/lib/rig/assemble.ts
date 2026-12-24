@@ -60,8 +60,8 @@ const pattern = loadedOnce(async (look: Look): Promise<THREE.Group> => {
     const colour = number === undefined ? null : paletteColor(colours, number);
     /** what is printed on keeps its picture's colours */
     const dyed = (material: THREE.Material): THREE.Material => {
-      if (!colour || (material as THREE.MeshPhongMaterial).map) return material;
-      const own = material.clone() as THREE.MeshPhongMaterial;
+      if (!colour || (material as THREE.MeshStandardMaterial).map) return material;
+      const own = material.clone() as THREE.MeshStandardMaterial;
       own.color.copy(colour);
       return own;
     };

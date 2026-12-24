@@ -6,10 +6,10 @@
 // stands those up). It is turned half round about the line that runs north and south through its middle, never mirrored:
 // a mirrored one has all it was built of left for right, and the writing on it backwards.
 import * as THREE from 'three';
-import { cutOutCardMaterial } from '@/lib/cardCutout';
+import { isTree } from '@/lib/landscape';
 import { materialsOf, meshesOf } from '@/lib/meshesOf';
 import { castAndCatchShadows } from '@/lib/shadows';
-import { BAKED_CARDS, BAKED_OVERHEAD, LEFT_OUT, type Triangles } from './data/bakes';
+import { BAKED_OVERHEAD, LEFT_OUT, type Triangles } from './data/bakes';
 import { TEMPLATE_WORLD_SCALE, type WorldDestination } from './data/worlds';
 import { indexGround } from './groundIndex';
 
@@ -20,10 +20,9 @@ import { indexGround } from './groundIndex';
  *  what he drew. */
 export function visitedBake(scene: THREE.Object3D, dest: Pick<WorldDestination, 'id' | 'middle' | 'worldScale'>): { land: THREE.Object3D; rest: THREE.Object3D } {
   const land = scene.clone(true), rest = new THREE.Group();
-  const cards = BAKED_CARDS[dest.id], out = Object.values(LEFT_OUT[dest.id] ?? {}).flat(), overhead = BAKED_OVERHEAD[dest.id] ?? [];
+  const out = Object.values(LEFT_OUT[dest.id] ?? {}).flat(), overhead = BAKED_OVERHEAD[dest.id] ?? [];
   meshesOf(land).forEach((mesh, i) => {
-    if (cards?.includes(i)) {
-      for (const material of materialsOf(mesh)) cutOutCardMaterial(material as THREE.MeshStandardMaterial);
+    if (isTree(mesh.material)) {
       rest.add(mesh);
       return;
     }

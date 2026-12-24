@@ -2,10 +2,12 @@ import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { hasFile, loadGlb, modelLoader } from '@/testing/assets';
 import { isFlame } from './flames';
+import { isTree } from './landscape';
 import { meshesOf } from './meshesOf';
 import { colourGlb } from './modelColours';
 import { putGlbRight } from './modelPoses';
 import { loadObjMtl } from './obj/load';
+import { PLASTIC } from './plastic';
 
 vi.mock('./modelPoses', async (original) => {
   const real = await original<typeof import('./modelPoses')>();
@@ -26,7 +28,7 @@ const png = (checksum: number): Uint8Array => {
 };
 
 /** A model file (.glb) signed `generator`: a triangle in a mesh for each of `pictures`, in a material that wears it (or
- *  none), all of which share where their corners are, and where on their pictures. */
+ *  none), all of which share where their corners are, and where on their pictures. (Of a colour, too: 0.5 red.) */
 function modelFile(generator: string, pictures: (Uint8Array | null)[]): ArrayBuffer {
   const numbers = Buffer.from(new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0, /* on the picture: */ 0, 0, 1, 0.25, 0.5, 1]).buffer);
   const files = pictures.filter((p) => p !== null);
@@ -37,7 +39,7 @@ function modelFile(generator: string, pictures: (Uint8Array | null)[]): ArrayBuf
     asset: { version: '2.0', generator },
     scenes: [{ nodes: pictures.map((_, i) => i) }], nodes: pictures.map((_, i) => ({ mesh: i })),
     meshes: pictures.map((_, i) => ({ primitives: [{ attributes, material: i }] })),
-    materials: pictures.map((p) => ({ pbrMetallicRoughness: { baseColorFactor: [1, 0, 0, 1], ...(p && { baseColorTexture: { index: files.indexOf(p) } }) } })),
+    materials: pictures.map((p) => ({ pbrMetallicRoughness: { baseColorFactor: [0.5, 0, 0, 1], ...(p && { baseColorTexture: { index: files.indexOf(p) } }) } })),
     textures: files.map((_, i) => ({ source: i })),
     images: files.map((_, i) => ({ bufferView: 2 + i, mimeType: 'image/png' })),
     accessors: [
@@ -76,11 +78,32 @@ describe('ModelLoader', () => {
 
   it('knows a stud and a flame by sight, and has them do as in the original', async () => {
     const [red, stud, flame, other] = await loaded(CONVERTER, null, png(0xa6b4caef), png(0xf1cb2ef9), png(0x12345678));
-    // the stud lies on the red triangle, and is red; the flame burns; the picture nobody knows is only a picture
+    // the stud lies on the red triangle, and is as red; the flame burns; the picture nobody knows is only a picture
     expect(stud.material).toMatchObject({ name: 'tex001', vertexColors: true });
-    expect([...stud.geometry.getAttribute('color').array]).toEqual([1, 0, 0, 1, 0, 0, 1, 0, 0]);
+    const [r] = (red.material as THREE.MeshStandardMaterial).color.toArray();
+    expect([...stud.geometry.getAttribute('color').array]).toEqual([r, 0, 0, r, 0, 0, r, 0, 0].map((v) => expect.closeTo(v, 6)));
     expect([red, stud, flame, other].map((mesh) => isFlame(mesh.material))).toEqual([false, false, true, false]);
     for (const { material } of [red, other]) expect(material).toMatchObject({ name: '', vertexColors: false });
+  });
+
+  it("has its colours as strong as on the original's screen, on plastic: the file gives them as if for the strength of light", async () => {
+    const [plain, printed] = await loaded(CONVERTER, null, png(0x12345678));
+    for (const { material } of [plain, printed]) {
+      expect(material).toMatchObject({ isMeshStandardMaterial: true, ...PLASTIC });
+      expect((material as THREE.MeshStandardMaterial).color.getHex(THREE.SRGBColorSpace)).toBe(0x800000);
+    }
+  });
+
+  it('has no shine on the land, and trees that are trees', async () => {
+    const [brick, grass, tree] = await loaded(CONVERTER, null, png(0xdd1c3c65), png(0x2d45e6f4));
+    expect([brick, grass, tree].map(({ material }) => (material as THREE.Material).type)).toEqual(['MeshStandardMaterial', 'MeshLambertMaterial', 'MeshLambertMaterial']);
+    expect([brick, grass, tree].map(({ material }) => isTree(material))).toEqual([false, false, true]);
+  });
+
+  it('is shaded round where it is round: every mesh of it has the ways its corners are lit', async () => {
+    for (const mesh of await loaded(CONVERTER, null, png(0xa6b4caef))) {
+      expect([...mesh.geometry.getAttribute('normal').array].map(Math.abs)).toEqual([0, 0, 1, 0, 0, 1, 0, 0, 1]);
+    }
   });
 
   it('has the parts put right, and the metals polished, that this very model has', async () => {
@@ -91,7 +114,7 @@ describe('ModelLoader', () => {
   it('leaves a file made in any other way as it is', async () => {
     const [stud] = await loaded('Khronos glTF Blender I/O v4.2.70', png(0xa6b4caef));
     expect(spots([stud])).toEqual([[0, 0, 1, 0.25, 0.5, 1]]);
-    expect(stud.material).toMatchObject({ name: '', vertexColors: false });
+    expect(stud.material).toMatchObject({ name: '', vertexColors: false, color: { r: 0.5, g: 0, b: 0 } });
   });
 
   it('says so when a file cannot be finished, and gives it to nobody half done', async () => {

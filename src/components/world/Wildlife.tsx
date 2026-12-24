@@ -40,39 +40,6 @@ function distVol(x: number, z: number, max = 34): number {
   return Math.max(0, 1 - d / max);
 }
 
-/**
- * The flying creatures ship a PURE BLACK, untextured material straight from
- * the extraction (falcon `l254600` baseColorFactor [0,0,0]; the bat the same).
- * On the ground that reads as shadow, but silhouetted against a bright sky it
- * reads as a hole punched through the skybox — which is exactly what it was
- * reported as. Lift any such material to a plausible dark plumage tone; only
- * near-black, map-less materials are touched, so genuine dark detail elsewhere
- * on the model is left alone. Materials are cloned first: `Object3D.clone()`
- * SHARES materials, and `useNormalizedProp` hands out a cached model, so
- * mutating in place would leak into every other user of that model.
- */
-// Exported (Wave 53, E1): AmbientWildlife.tsx's own second use of this same
-// donor mesh (l254600) needs the identical black-material fix — see that
-// file's own header for why it renders the plain GLB path this function
-// belongs to rather than RiggedProp.
-export function liftBlackMaterials(root: THREE.Object3D, tone = 0x4a4038) {
-  root.traverse((o) => {
-    const mesh = o as THREE.Mesh;
-    if (!mesh.isMesh || !mesh.material) return;
-    const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-    const next = list.map((m) => {
-      const mm = m as THREE.MeshStandardMaterial;
-      if (!mm.color || mm.map) return m;
-      const { r, g, b } = mm.color;
-      if (r > 0.03 || g > 0.03 || b > 0.03) return m;
-      const c = mm.clone();
-      c.color.setHex(tone);
-      return c;
-    });
-    mesh.material = Array.isArray(mesh.material) ? next : next[0];
-  });
-}
-
 function Horse({ id, url, home, world }: { id: string; url: string; home: [number, number]; world?: string }) {
   const group = useRef<THREE.Group>(null);
   // how fast this horse is actually moving, fed to the rigged walk cycle —
@@ -149,11 +116,7 @@ function Horse({ id, url, home, world }: { id: string; url: string; home: [numbe
 
 function Falcon() {
   const model = useNormalizedProp(`${C}/l254600.glb`, 0.9);
-  const instance = useMemo(() => {
-    const c = model.clone(true);
-    liftBlackMaterials(c, 0x5a4a38); // warm raptor brown
-    return c;
-  }, [model]);
+  const instance = useMemo(() => model.clone(true), [model]);
   const group = useRef<THREE.Group>(null);
   const t = useRef(Math.random() * 100);
   const soundIn = useRef(15);
@@ -256,11 +219,7 @@ function Falcon() {
 
 function Bat({ seed }: { seed: number }) {
   const model = useNormalizedProp(`${C}/l3010300.glb`, 0.5);
-  const instance = useMemo(() => {
-    const c = model.clone(true);
-    liftBlackMaterials(c, 0x2e2a33); // cool near-black, still reads at night
-    return c;
-  }, [model]);
+  const instance = useMemo(() => model.clone(true), [model]);
   const group = useRef<THREE.Group>(null);
   const t = useRef(seed * 17.3);
   const soundIn = useRef(8 + seed * 6);

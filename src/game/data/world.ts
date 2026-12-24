@@ -41,10 +41,7 @@ export const BROOK = {
 export const NPC_KING = placeAt('template-01', 'king');
 
 export const INTERACT_RANGE = 3.4;
-// the player's own collision radius — PlayerController.tsx's until CLN-26 moved it here, beside the other
-// player-scale numbers. Exported (Wave 59, H3) so HomeMeadowWater.tsx's real dug-water hole can dev-assert
-// its own hole-margin against the actual, live constant rather than a
-// remembered copy of the number.
+// how near the player comes to what stops them, its edge or the water's
 export const PLAYER_RADIUS = 0.45;
 export const STATION_RANGE = 4.5;
 // Wave 17 #2 · fishing needs a tighter bubble than the general INTERACT_RANGE.

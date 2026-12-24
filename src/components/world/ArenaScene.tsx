@@ -8,11 +8,9 @@
 // river) that can't be cheaply recolored into "lava"/"snow"/"water", and
 // none of the flat-recolor work below needs a bake in the first place.
 //
-// Unlike BattleDome (which rides a host Template's own terrain height and
-// outdoor fill light), this is a standalone destination — TemplateWorld.tsx
-// mounts it in place of a baked scene, so it supplies its own lighting, the
-// same way DungeonScene.tsx supplies its own dim mood for the other
-// non-baked destination, the Sealed Crypt.
+// Unlike BattleDome (which rides a host Template's own terrain height), this is a standalone destination —
+// TemplateWorld.tsx mounts it in place of a baked scene, as it does DungeonScene.tsx for the other non-baked destination,
+// the Sealed Crypt.
 import { useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type { Group } from 'three';
@@ -79,10 +77,6 @@ export default function ArenaScene({ envId: initialEnvId }: { envId: ArenaEnvId 
 
   return (
     <group>
-      <hemisphereLight args={['#dfe8ff', '#3d3527', 3.2]} />
-      <ambientLight intensity={2.4} />
-      <directionalLight position={[R * 0.6, R, R * 0.3]} intensity={1.4} castShadow />
-
       <group ref={ground}>
         <mesh rotation-x={-Math.PI / 2} receiveShadow>
           <circleGeometry args={[R, 40]} />
