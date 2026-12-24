@@ -10,6 +10,6 @@ export {
   isNpcRevealed, isCourtHours, isNpcPresent, castIn, poisForDestination,
 } from './cast/presence';
 export { NPCS, NPC_BY_ID } from './cast/roster';
-export { INTERIOR_RESIDENTS } from './cast/interiorResidents';
+export { INTERIOR_RESIDENTS, type InteriorResident } from './cast/interiorResidents';
 export { CEDRIC_WAR_QUESTS, GUILD_QUESTS, GUILD_ARC_REP } from './quests/pools';
 export { sideQuestsOf, sideQuestBlocker, sideQuestOffers, sideQuestGiverName } from './quests/resolve';

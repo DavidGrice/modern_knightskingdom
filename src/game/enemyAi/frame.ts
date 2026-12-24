@@ -6,6 +6,7 @@ import type { Group, Vector3 } from 'three';
 import type { EnemyData } from '@/game/combat';
 import type { RiggedMinifig } from '@/lib/minifigRig';
 import { destinationGroundY, homeGroundY } from '@/game/ground';
+import { figureTurn } from '@/game/facing';
 
 /** an enemy's own state, moved in place by its frame */
 export type Mob = EnemyData['mob'];
@@ -56,7 +57,7 @@ export function groundUnder(f: EnemyFrame): number {
  *  (`standY`), for what stands him where he is drawn: his hit volumes, his health bar, the aim readout */
 export function stand(g: Group, m: Mob, y: number): void {
   g.position.set(m.x, y, m.z);
-  g.rotation.y = m.yaw + Math.PI;
+  g.rotation.y = figureTurn(m.yaw);
   m.standY = y;
 }
 

@@ -14,6 +14,7 @@ import { CARAVAN_ROUTES, caravanRiskQuote, effectiveCaravanRisk } from './data/c
 import { CAMPAIGN, CAMPAIGN_BEATS } from './data/campaign';
 import { HIDEOUTS, HIDEOUT_AT, hideoutSpot } from './data/hideouts';
 import { NPC_BY_ID, poisForDestination } from './data/npcs';
+import { QUESTS } from './data/quests';
 import { validateGameData } from './data/validate';
 import { CEDRIC_CAMP } from './data/world';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
@@ -37,6 +38,7 @@ import RaidBanner from '@/components/hud/RaidBanner';
 import RaidReportPanel from '@/components/hud/RaidReportPanel';
 import TravelPanel from '@/components/hud/TravelPanel';
 import { gameClock } from './clock';
+import { yawTo } from './facing';
 
 // G-15a · the outlaw bands' hideouts. (With both at nothing everything is as it was: hideouts.golden.test.ts.)
 
@@ -760,6 +762,22 @@ describe('the travel map', () => {
       expect([p.kind, p.title, p.x, p.z]).toEqual(['place', `where his ${script.name} is played`, origin.x + script.cast.richard.x, origin.z + script.cast.richard.z]);
       // his face on its dot, as on his own at the Tourney Grounds once met — not an icon
       expect([p.portrait, p.icon]).toEqual([NPC_BY_ID.richard.portrait, undefined]);
+    }
+  });
+
+  it('a journey straight to somebody ends before him, the two of them looking at each other', () => {
+    const quests = QUESTS.map((q) => q.id);
+    const campaign = Object.fromEntries(Object.entries(CAMPAIGN_BEATS).map(([ground, beats]) => [ground, beats.length]));
+    const met = Object.keys(WORLD_DESTINATION_BY_ID).filter((id) => id !== 'dungeon' && id !== 'arena').flatMap((id) => poisForDestination(id, quests));
+    expect(met.length).toBeGreaterThan(14); // the court, the settlers, Cedric, and Richard at his six grounds
+    for (const who of met) {
+      begin();
+      useGameStore.setState({ completedQuests: quests, campaign });
+      game().travelTo(who.world, who.id);
+      const at = playerState.pendingTeleport!;
+      expect(Math.hypot(at.x - who.x, at.z - who.z), who.name).toBeCloseTo(2.4);
+      expect(Math.cos(at.yaw! - yawTo(at, who)), who.name).toBeCloseTo(1);
+      expect(Math.cos(who.yaw - yawTo(who, at)), who.name).toBeCloseTo(1);
     }
   });
 

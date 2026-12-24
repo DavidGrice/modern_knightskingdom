@@ -26,6 +26,7 @@ import { driveIntent, gaitClip } from '@/ai/core/intentDrive';
 import { registerVillagerCombat, VILLAGER_MAX_HP, villagerGearHpBonus } from '@/game/villagerCombat';
 import { applyDownedGate } from '@/game/actorDowned';
 import { groundYIn } from '@/game/ground';
+import { figureTurn } from '@/game/facing';
 import { isBuilt, isHomeBuilding } from '@/game/types';
 import { siteRuinIn } from '@/game/sites/sites';
 import type { CharacterConfig, ItemId, PlacedBuilding, Villager } from '@/game/types';
@@ -167,7 +168,7 @@ function VillagerFigure({ villager }: { villager: Villager }) {
       s.z = agent.position.z;
       s.yaw = agent.yaw;
       g.position.set(s.x, groundY(s.x, s.z), s.z);
-      g.rotation.y = s.yaw + Math.PI;
+      g.rotation.y = figureTurn(s.yaw);
       mob.x = s.x;
       mob.z = s.z;
       const wantClip = gaitClip(driving, agent);
@@ -196,7 +197,7 @@ function VillagerFigure({ villager }: { villager: Villager }) {
         if (clip !== 'anim_c_walk') setClip('anim_c_walk');
       }
       g.position.set(s.x, groundY(s.x, s.z), s.z);
-      g.rotation.y = s.yaw + Math.PI;
+      g.rotation.y = figureTurn(s.yaw);
       mob.x = s.x;
       mob.z = s.z;
       return;
@@ -320,7 +321,7 @@ function VillagerFigure({ villager }: { villager: Villager }) {
           if (clip !== 'anim_c_walk') setClip('anim_c_walk');
         }
         g.position.set(s.x, groundY(s.x, s.z), s.z);
-        g.rotation.y = s.yaw + Math.PI;
+        g.rotation.y = figureTurn(s.yaw);
         mob.x = s.x;
         mob.z = s.z;
         return;
@@ -376,7 +377,7 @@ function VillagerFigure({ villager }: { villager: Villager }) {
           if (clip !== 'anim_c_walk') setClip('anim_c_walk');
         }
         g.position.set(s.x, groundY(s.x, s.z), s.z);
-        g.rotation.y = s.yaw + Math.PI;
+        g.rotation.y = figureTurn(s.yaw);
         mob.x = s.x;
         mob.z = s.z;
         return;
@@ -440,7 +441,7 @@ function VillagerFigure({ villager }: { villager: Villager }) {
             if (clip !== 'anim_c_walk') setClip('anim_c_walk');
           }
           g.position.set(s.x, groundY(s.x, s.z), s.z);
-          g.rotation.y = s.yaw + Math.PI;
+          g.rotation.y = figureTurn(s.yaw);
           mob.x = s.x;
           mob.z = s.z;
           return;
@@ -482,7 +483,7 @@ function VillagerFigure({ villager }: { villager: Villager }) {
       }
     }
     g.position.set(s.x, groundY(s.x, s.z), s.z);
-    g.rotation.y = s.yaw + Math.PI;
+    g.rotation.y = figureTurn(s.yaw);
     mob.x = s.x;
     mob.z = s.z;
   });

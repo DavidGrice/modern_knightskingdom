@@ -45,6 +45,9 @@ const ASSET_URL = '/assets/props/creatures/l254600.glb';
 // A small ground songbird, distinct from the wild falcon's own 0.9 m — the
 // same donor mesh at a different scale, per this file's own header.
 const HEIGHT = 0.26;
+/** its beak is on the model's +x side (Wildlife.tsx's falcon, the same model, flies by it), and a yaw of 0 looks -z
+ *  (game/facing.ts) */
+const BEAK_TURN = Math.PI / 2;
 
 function Songbird({ id }: { id: string }) {
   const model = useNormalizedProp(ASSET_URL, HEIGHT);
@@ -78,7 +81,7 @@ function Songbird({ id }: { id: string }) {
     hopT.current += dt * (moving ? 6.5 : 1.3);
     const bob = moving ? Math.abs(Math.sin(hopT.current)) * 0.07 : Math.sin(hopT.current) * 0.015;
     g.position.set(agent.position.x, homeGroundY(agent.position.x, agent.position.z) + bob, agent.position.z);
-    g.rotation.y = agent.yaw;
+    g.rotation.y = agent.yaw + BEAK_TURN;
   });
 
   return (

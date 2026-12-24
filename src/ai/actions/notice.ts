@@ -19,6 +19,8 @@ import { BOOL_CURVE, NOT_THREATENED_CURVE } from '../core/curves';
 import { pick } from '@/lib/rng';
 
 const NOTICE_RANGE = 5;
+/** how long he has to turn to the player before he reacts, and how long the reaction holds him (seconds) */
+const TURN = 0.4;
 const HOLD = 1.8;
 // deliberately NOT anim_r_greet1/regalwave — those are reserved for the
 // dialogue greet (see this file's own header), so a passive notice reads
@@ -26,27 +28,24 @@ const HOLD = 1.8;
 const REACTION_CLIPS = ['anim_c_attention', 'anim_c_confused'];
 
 class NoticePlayerActivity implements Activity {
-  private phase: 'face' | 'react' = 'face';
-  private holdTimer = 0;
+  private reacting = false;
+  /** when the turn, or then the reaction, began */
+  private since = 0;
 
-  start(agent: Agent, _ctx: Context): void {
-    this.phase = 'face';
-    this.holdTimer = 0;
+  start(agent: Agent, ctx: Context): void {
+    this.since = ctx.now;
     agent.intent = { type: 'FACE', target: { x: playerState.x, z: playerState.z } };
   }
 
-  update(agent: Agent, dt: number): ActivityStatus {
-    if (this.phase === 'face') {
-      // one tick to issue the turn, then straight into the reaction clip —
-      // same "no turn-finished signal to wait on" reasoning gather.ts/
-      // haul.ts's own align phase already documents
-      this.phase = 'react';
-      const clip = pick(REACTION_CLIPS);
-      agent.intent = { type: 'PLAY_ANIM', clip, loop: false, anchored: true };
-      return 'RUNNING';
-    }
-    this.holdTimer += dt;
-    return this.holdTimer < HOLD ? 'RUNNING' : 'SUCCESS';
+  update(agent: Agent, _dt: number, now: number): ActivityStatus {
+    if (this.reacting) return now - this.since < HOLD ? 'RUNNING' : 'SUCCESS';
+    // The think tick that starts an activity runs it as well (core/Reasoner.ts): an intent put down for another then and
+    // there is one nobody ever acts on, and he reacted to the player with his back to him
+    if (now - this.since < TURN) return 'RUNNING';
+    this.reacting = true;
+    this.since = now;
+    agent.intent = { type: 'PLAY_ANIM', clip: pick(REACTION_CLIPS), loop: false, anchored: true };
+    return 'RUNNING';
   }
 
   abort(agent: Agent): void {

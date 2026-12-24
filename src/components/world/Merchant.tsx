@@ -15,6 +15,7 @@ import {
 import { laidBehind, teamBehind, teamOn, teamPose, towTeam, type TeamHooves } from '@/game/data/merchantTeam';
 import { WIDE_REACH } from '@/game/nav/steering';
 import { homeGroundY } from '@/game/ground';
+import { figureTurn } from '@/game/facing';
 import type { CharacterConfig } from '@/game/types';
 import { preloadClip, type RiggedMinifig } from '@/lib/minifigRig';
 import { wrapAngle } from '@/lib/math';
@@ -389,11 +390,7 @@ export default function Merchant() {
       }
     }
     g.position.set(s.x, homeGroundY(s.x, s.z), s.z);
-    // RiggedFigure convention (see Villagers.tsx) — missing once from the
-    // present branch, it stood the merchant backwards (back to the player) the
-    // entire time he's actually interactable, found investigating a reported
-    // rig bug.
-    g.rotation.y = s.yaw + Math.PI;
+    g.rotation.y = figureTurn(s.yaw);
 
     // his cart and team: towed after him (data/merchantTeam.ts), on the ground where they stand
     towTeam(s.team, s.x, s.z);

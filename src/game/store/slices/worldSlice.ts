@@ -7,6 +7,7 @@ import { aName } from '@/lib/words';
 import { worldEnv } from '../../env';
 import { DAWN, wakeAtDawn } from '../../dayRollover';
 import { playerState } from '../../playerState';
+import { inFrontOf } from '../../facing';
 import { SIGNPOST } from '../../data/world';
 import { WORLD_DESTINATION_BY_ID, ARENA_ORIGIN, TEMPLATE_ARRIVAL_SPAWN } from '../../data/worlds';
 import { destinationOpen, lockReason } from '../../data/campaign';
@@ -26,9 +27,9 @@ export interface WorldSlice {
   enteredInteriorPos: [number, number] | null; // outdoor position to return to on exit
   season: number;                 // low-frequency mirror of seasonOf(dayCount) (HUD/saves)
 
-  /** Wave 14 · `poiId` optionally waypoints straight to a resident's or a place's POI's own
-   *  x/z/yaw (data/npcs.ts's poisForDestination) instead of the
-   *  destination's generic `origin`. Absent = unchanged pre-Wave-14
+  /** Wave 14 · `poiId` optionally waypoints straight to a resident or a place,
+   *  in front of him (data/npcs.ts's poisForDestination), instead of the
+   *  destination's generic arrival. Absent = unchanged pre-Wave-14
    *  behavior. An unrecognized/unrevealed poiId is silently ignored and
    *  falls back to a plain destination-level travel. */
   travelTo: (id: string, poiId?: string) => void;
@@ -106,8 +107,7 @@ export const createWorldSlice: SliceCreator<WorldSlice> = (set, get) => {
         panel: 'none',
         dirty: true,
       });
-      // a waypoint lands right in front of its resident (same -2.4 offset
-      // beginCeremony already uses to stand the player before the King).
+      // a waypoint lands right in front of its resident.
       // Otherwise: a frozen, known-good spawn point (TEMPLATE_ARRIVAL_SPAWN,
       // worlds.ts — see its own comment) for the 8 destinations real
       // walkable-rect data now covers, so day-one arrival never lands
@@ -116,7 +116,7 @@ export const createWorldSlice: SliceCreator<WorldSlice> = (set, get) => {
       // (challenges, dungeon/arena bypass this formula entirely) keeps the
       // original radius-derived landing spot unchanged.
       playerState.pendingTeleport = poi
-        ? { x: poi.x, z: poi.z - 2.4, yaw: poi.yaw }
+        ? inFrontOf(poi)
         : TEMPLATE_ARRIVAL_SPAWN[id] ?? { x: dest.origin.x, z: dest.origin.z - dest.radius * 0.5, yaw: Math.PI };
       audio.play('canter', 0.8);
       if (firstVisit && dest.loot) {

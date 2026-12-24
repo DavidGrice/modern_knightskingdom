@@ -13,6 +13,7 @@ import { PERKS } from '../../data/perks';
 import { levelFromXp, perkSlotsEarned, rankFromTotalLevel, RANKS, totalSkillLevel } from '../../data/ranks';
 import { audio } from '@/lib/audio';
 import { playerState } from '../../playerState';
+import { inFrontOf } from '../../facing';
 import { NPC_KING } from '../../data/world';
 import { standDown } from '../../standDown';
 import { resetDungeon } from '../../dungeon';
@@ -89,7 +90,7 @@ export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get)
     // (the last greeting asked of anyone is let go: the King takes up his as he comes on, and began a second knighting by
     // congratulating the player on the first)
     set({ ceremony, panel: 'none', cameraMode: 'third', npcGreetId: null });
-    playerState.pendingTeleport = { x: NPC_KING.x, z: NPC_KING.z - 2.4, yaw: Math.PI };
+    playerState.pendingTeleport = inFrontOf(NPC_KING);
     audio.play('horn', 0.9);
     setTimeout(() => get().pokeNpc('king', 'anim_r_gesturepullsword'), 600);
     setTimeout(() => get().pokeNpc('king', 'anim_r_congratulate'), 2600);

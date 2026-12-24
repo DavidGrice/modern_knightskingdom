@@ -1,4 +1,5 @@
 // CLN-21 · moved verbatim out of data/npcs.ts.
+import { NORTH } from '../../facing';
 import type { NpcDef } from './types';
 
 // Wave 45 (B3): resident quest-givers for the 4 zero-occupant generalized
@@ -45,6 +46,9 @@ export interface InteriorResident {
    *  (game/interaction/findTarget.ts), so they can never drift apart. */
   localX: number;
   localZ: number;
+  /** the way he looks (game/facing.ts): to the door, which every room has on its north side. He stands at the back of
+   *  his room, out of talking distance (RESIDENT_TALK_RANGE) of whoever has just come in (interiors.ts's enterSpawnFor):
+   *  the first thing on offer there is the way out again */
   yaw: number;
 }
 
@@ -75,7 +79,7 @@ export const INTERIOR_RESIDENTS: Record<string, InteriorResident> = {
         },
       ],
     },
-    localX: 0, localZ: 1.5, yaw: 0,
+    localX: 0, localZ: 1.5, yaw: NORTH,
   },
   'oc6094-2': {
     npc: {
@@ -103,7 +107,7 @@ export const INTERIOR_RESIDENTS: Record<string, InteriorResident> = {
         },
       ],
     },
-    localX: -0.2, localZ: 0.3, yaw: 0,
+    localX: -0.6, localZ: 0.9, yaw: NORTH,
   },
   tower: {
     npc: {
@@ -131,7 +135,7 @@ export const INTERIOR_RESIDENTS: Record<string, InteriorResident> = {
         },
       ],
     },
-    localX: -0.3, localZ: -0.5, yaw: 0,
+    localX: 0.5, localZ: 0.8, yaw: NORTH,
   },
   oc6098b3: {
     npc: {
@@ -159,6 +163,6 @@ export const INTERIOR_RESIDENTS: Record<string, InteriorResident> = {
         },
       ],
     },
-    localX: -0.5, localZ: 0.2, yaw: 0,
+    localX: -0.7, localZ: 0.8, yaw: NORTH,
   },
 };

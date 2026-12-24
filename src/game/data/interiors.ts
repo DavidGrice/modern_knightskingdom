@@ -4,6 +4,7 @@
 // and out (no walk-through door, so it can never be stumbled into from
 // outside), one door prompt — so any buildable type can offer an enterable
 // interior by adding one entry here instead of a bespoke component.
+import { SOUTH } from '../facing';
 import { KEEP_INTERIOR, KEEP_ENTER_RANGE } from './world';
 import { hashId } from '@/lib/rng';
 
@@ -115,7 +116,10 @@ export function pocketFor(buildingType: string, buildingId: string): { x: number
   return { x: POCKET_BASE_X + (slot + 1) * POCKET_SPACING, z: POCKET_BASE_Z };
 }
 
-/** just inside the door, facing further into the room */
+/** how far in from the door whoever comes in finds himself (metres): in a small room, half way to its middle */
+const WELL_IN = 2;
+
+/** just inside the door, which is on every room's north side, facing further into the room */
 export function enterSpawnFor(def: InteriorDef, pocket: { x: number; z: number }) {
-  return { x: pocket.x, z: pocket.z - (def.halfZ - 2), yaw: Math.PI };
+  return { x: pocket.x, z: pocket.z - (def.halfZ - Math.min(WELL_IN, def.halfZ / 2)), yaw: SOUTH };
 }

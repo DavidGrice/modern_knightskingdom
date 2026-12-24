@@ -15,8 +15,8 @@ export type DrivingIntent = Exclude<Intent, { type: 'IDLE' }>;
  * Give this frame to the Agent's intent, if it has one that drives a figure.
  * A move and a turn step the Agent (Locomotion.ts: its position and yaw
  * advance); a PLAY_ANIM holds it where it stands. Returns that intent — the
- * caller then puts its figure at `agent.position` / `agent.yaw` and plays
- * the clip the intent asks for — or null when the frame is the renderer's
+ * caller then puts its figure at `agent.position`, looking along `agent.yaw`
+ * (game/facing.ts's figureTurn), and plays the clip the intent asks for — or null when the frame is the renderer's
  * own (no Agent, no intent, IDLE).
  *
  * `anchors: false` is Tam's. Companion.tsx has never followed a

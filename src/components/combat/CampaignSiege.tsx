@@ -20,6 +20,7 @@ import { CAMPAIGN } from '@/game/data/campaign';
 import { campaignColumn, campaignEnginesToStand, campaignTower } from '@/game/campaign';
 import { clearTower, columnAt, columnState, marchColumn, raiseTower, rollTower, towerState } from '@/game/campaignSiege';
 import { settleWreck } from '@/game/raiderProps';
+import { figureTurn } from '@/game/facing';
 import { destinationGroundY, getMountedRegion, visitedGroundAt } from '@/game/ground';
 import { walkClip } from '@/game/combat/fightClips';
 import type { RiggedMinifig } from '@/lib/minifigRig';
@@ -55,7 +56,7 @@ function Soldier({ index }: { index: number }) {
     if (!g.visible) return;
     const p = columnAt(st.destination!, col!, columnState.marched)[index];
     g.position.set(p.x, destinationGroundY(p.x, p.z), p.z);
-    g.rotation.set(0, p.yaw + Math.PI, 0); // a figure's face is +z; a look yaw of 0 is -z
+    g.rotation.set(0, figureTurn(p.yaw), 0);
     const want = p.walking ? MARCH : 'anim_r_restpose';
     if (clip !== want) setClip(want);
   });

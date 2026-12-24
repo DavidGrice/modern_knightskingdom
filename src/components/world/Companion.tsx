@@ -9,11 +9,9 @@
 //
 // Movement and animation follow his Agent's intent by the rule Npc.tsx's
 // CourtNpc and Villagers.tsx go by (ai/core/intentDrive.ts), trimmed to what
-// Tam actually needs: he has no fixed home spot and no day/night schedule to
-// fall back to when idle — before recruitment this component renders nothing
-// at all (the `if (!recruited) return null` below), so there is no "static
-// NPC standing at a fixed x/z" case to cover the way Npc.tsx's own
-// `!schedule` branch does.
+// Tam actually needs: he has no post of his own to stand at when idle, and
+// before recruitment this component renders nothing at all (the
+// `if (!recruited) return null` below).
 //
 // WEAPON RENDERING — a real, verified deviation from this wave's own
 // research pass. See game/data/companion.ts's header for the full argument;
@@ -57,6 +55,7 @@ import { applyDownedGate } from '@/game/actorDowned';
 import { attackClip, instantSwing, loadoutArms } from '@/game/combat/fightClips';
 import { COMBAT } from '@/ai/config';
 import { groundYIn } from '@/game/ground';
+import { figureTurn } from '@/game/facing';
 import { useWorldFrame } from './useWorldFrame';
 
 export default function Companion() {
@@ -120,7 +119,7 @@ export default function Companion() {
     // runReasoner documents. (`gy` was read before the step: on a move his
     // height follows his footing a frame behind, as it always has.)
     g.position.set(agent.position.x, gy, agent.position.z);
-    g.rotation.y = agent.yaw;
+    g.rotation.y = figureTurn(agent.yaw);
     if (driving) {
       const wantClip = strollClip(driving, agent, clipRef.current);
       if (clipRef.current !== wantClip) setClip(wantClip);

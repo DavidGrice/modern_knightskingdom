@@ -11,6 +11,7 @@ import { audio } from '@/lib/audio';
 import RiggedFigure, { useIdleFidget } from '../character/RiggedFigure';
 import { CEDRIC_CONFIG } from '../world/CedricCamp';
 import { Grounded } from '../world/SceneDressing';
+import { figureTurn } from '@/game/facing';
 
 /** what he does as each of his lines is said: the jeer, the regret, "Oh No!" and the falling notes after it */
 const ACTS: Readonly<Record<string, string>> = {
@@ -25,8 +26,7 @@ function Cedric({ x, z, yaw }: { x: number; z: number; yaw: number }) {
     if (now !== act) setAct(now);
   });
   return (
-    // a figure's face is +z; a look yaw of 0 is -z
-    <Grounded x={x} z={z} yaw={yaw + Math.PI}>
+    <Grounded x={x} z={z} yaw={figureTurn(yaw)}>
       <RiggedFigure config={CEDRIC_CONFIG} height={1.9} keepProps clip={act ?? idle.clip} loop={act ? false : idle.loop} onClipEnd={idle.onClipEnd} />
     </Grounded>
   );

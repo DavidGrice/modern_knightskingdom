@@ -482,8 +482,5 @@ function onTierChange(agent: Agent, from: Tier, to: Tier): void {
 }
 tierChangeHooks.push(onTierChange);
 
-// debug/test only — FACE isn't routed through any renderer's splice yet
-// (iteration 3.3 only diverts MOVE_TO/MOVE_TO_ANCHOR; see Villagers.tsx's
-// own comment on why), so this is the only way to exercise it directly
-// against a real Agent right now.
+// debug/test only: to step a real Agent by hand
 exposeDebug('__kkloco', { stepLocomotion });

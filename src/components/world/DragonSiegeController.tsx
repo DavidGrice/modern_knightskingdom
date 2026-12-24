@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import { useGameStore } from '@/game/store/gameStore';
 import { useBoltStore } from '@/game/combat';
 import { worldEnv } from '@/game/env';
+import { figureTurn } from '@/game/facing';
 import { audio } from '@/lib/audio';
 import { bossTierScale, BOSS_VICTORY_REWARD, rollBossLegendaryDrop } from '@/game/bossEncounter';
 import { ITEMS } from '@/game/data/items';
@@ -75,7 +76,7 @@ function SiegeFlight({ cfg, hitsToRout, onDone }: { cfg: DragonSiegeConfig; hits
     // face along the tangent (velocity direction)
     const vx = -Math.sin(a);
     const vz = Math.cos(a);
-    g.rotation.y = Math.atan2(-vx, -vz) + Math.PI;
+    g.rotation.y = figureTurn(Math.atan2(-vx, -vz));
     g.rotation.z = cfg.bank; // banked into the turn
     const beat = Math.sin(t.current * cfg.wingRate);
     rig.wingL.rotation.z = beat * 0.55;

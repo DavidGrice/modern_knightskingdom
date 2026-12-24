@@ -7,6 +7,7 @@
 // Phase-2 deliverable, not yet wired into anything real: phase 5's gather/
 // haul actions are the first real caller.
 
+import { yawTo } from '@/game/facing';
 import { getNavGridOrNull } from '@/game/navgrid';
 import type { Target } from './TargetRegistry';
 import { exposeDebug } from '@/lib/debugHooks';
@@ -14,20 +15,14 @@ import { exposeDebug } from '@/lib/debugHooks';
 export interface ResolvedAnchor {
   x: number;
   z: number;
-  /** world convention, §3.2: Math.atan2(-(tx-x), -(tz-z)), facing the
-   *  target's own centre for radial mode; a quantised direction for fixed
-   *  mode (target.rot + the rule's own `facing`, both in quarter-turns).
-   *  Rig offsets stay in the renderers (Villagers.tsx's own +Math.PI,
-   *  Npc.tsx's none) — do not push them in here, this is per-renderer, not
-   *  universal. */
+  /** the way he looks there (game/facing.ts): at the target's own centre
+   *  for radial mode; a quantised direction for fixed mode (target.rot + the
+   *  rule's own `facing`, both in quarter-turns). How a model is turned to
+   *  look that way is its renderer's (figureTurn). */
   yaw: number;
 }
 
 const RADIAL_SAMPLES = 8;
-
-function faceToward(fromX: number, fromZ: number, toX: number, toZ: number): number {
-  return Math.atan2(-(toX - fromX), -(toZ - fromZ));
-}
 
 /** Same quarter-turn rotation collisionBoxesFor already uses for building
  *  geometry (game/data/buildables.ts, the collisionBoxesFor shape-rotation
@@ -81,7 +76,7 @@ export function resolveAnchor(target: Target, fromX: number, fromZ: number): Res
     const d2 = dx * dx + dz * dz;
     if (!best || d2 < best.d2) best = { x: px, z: pz, d2 };
   }
-  if (best) return { x: best.x, z: best.z, yaw: faceToward(best.x, best.z, target.x, target.z) };
+  if (best) return { x: best.x, z: best.z, yaw: yawTo(best, target) };
 
   // none of the samples were walkable — fall back to the nearest open cell
   // to the target itself. fallbackRadius is in world units; NavGrid's
@@ -91,7 +86,7 @@ export function resolveAnchor(target: Target, fromX: number, fromZ: number): Res
   const maxCells = Math.max(1, Math.ceil(fallbackRadius / grid.cellSize));
   const fb = grid.nearestWalkable(target.x, target.z, maxCells);
   if (!fb) return null;
-  return { x: fb.x, z: fb.z, yaw: faceToward(fb.x, fb.z, target.x, target.z) };
+  return { x: fb.x, z: fb.z, yaw: yawTo(fb, target) };
 }
 
 exposeDebug('__kkanchor', { resolveAnchor });

@@ -31,6 +31,7 @@ import { aimFor } from '@/game/combat/sightline';
 import { KEEP_PART_BY_ID, SOCKET_BY_ID } from '@/game/data/keep';
 import { hashId } from '@/lib/rng';
 import { homeGroundY } from '@/game/ground';
+import { figureTurn } from '@/game/facing';
 import { isBuilt, isHomeBuilding } from '@/game/types';
 import { POND } from '@/game/data/world';
 import { CAMP_GUARD_RADIUS, MERCHANT_SPOT, MERCHANT_CAMP_STATION } from '@/game/data/trade';
@@ -212,7 +213,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
       if (clip !== run) setClip(run);
       keepOutOfWater(ds);
       g.position.set(ds.x, homeGroundY(ds.x, ds.z), ds.z);
-      g.rotation.y = yaw.current + Math.PI;
+      g.rotation.y = figureTurn(yaw.current);
       return;
     }
 
@@ -271,7 +272,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
       } else if (clip !== 'anim_r_restpose') setClip('anim_r_restpose');
       keepOutOfWater(ds);
       g.position.set(ds.x, homeGroundY(ds.x, ds.z), ds.z);
-      g.rotation.y = yaw.current + Math.PI;
+      g.rotation.y = figureTurn(yaw.current);
       return;
     }
 
@@ -330,7 +331,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
         } else if (clip !== 'anim_r_restpose') setClip('anim_r_restpose');
         keepOutOfWater(ds);
         g.position.set(ds.x, hasClaimableBed ? 0 : ds.postY, ds.z);
-        g.rotation.y = yaw.current + Math.PI;
+        g.rotation.y = figureTurn(yaw.current);
         return;
       }
       if (order === 'follow') {
@@ -351,7 +352,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
         } else if (clip !== 'anim_r_restpose') setClip('anim_r_restpose');
         keepOutOfWater(ds);
         g.position.set(ds.x, 0, ds.z);
-        g.rotation.y = yaw.current + Math.PI;
+        g.rotation.y = figureTurn(yaw.current);
         return;
       }
       if (elevated && order !== 'scout') {
@@ -361,7 +362,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
         ds.z += (ds.postZ - ds.z) * Math.min(1, dt * 1.5);
         if (clip !== 'anim_r_restpose') setClip('anim_r_restpose');
         g.position.set(ds.x, ds.postY, ds.z);
-        g.rotation.y = yaw.current + Math.PI;
+        g.rotation.y = figureTurn(yaw.current);
         return;
       }
       // active circuit (Phase 22): steady rounds — wide sweeps free-roaming,
@@ -386,7 +387,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
       if (clip !== wantClip) setClip(wantClip);
       keepOutOfWater(ds);
       g.position.set(ds.x, order === 'scout' ? 0 : ds.postY, ds.z);
-      g.rotation.y = yaw.current + Math.PI;
+      g.rotation.y = figureTurn(yaw.current);
       return;
     }
 
@@ -414,7 +415,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
           draw.current = { at: 'dragon', t: swing.hit };
         }
         g.position.set(ds.x, standY, ds.z);
-        g.rotation.y = yaw.current + Math.PI;
+        g.rotation.y = figureTurn(yaw.current);
         return;
       }
     }
@@ -535,7 +536,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
     if (rally) ({ x: ds.x, z: ds.z } = holdWithin(rally, ds.x, ds.z));
     keepOutOfWater(ds);
     g.position.set(ds.x, rally ? homeGroundY(ds.x, ds.z) : ds.postY, ds.z);
-    g.rotation.y = yaw.current + Math.PI;
+    g.rotation.y = figureTurn(yaw.current);
   });
 
   // K54 · G27 gave a mounted defender the speed and the assignment but never

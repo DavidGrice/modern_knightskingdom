@@ -1,4 +1,5 @@
 // CLN-21 · who is revealed / in session / a waypoint right now, moved verbatim out of data/npcs.ts.
+import { NORTH } from '../../facing';
 import { activeWindow } from '../schedule';
 import { WORK_START, WORK_END } from '../villagers';
 import { NPCS } from './roster';
@@ -114,22 +115,23 @@ export interface Poi {
   world: string;
   x: number;
   z: number;
+  /** the way whoever is there looks (game/facing.ts): a traveller who goes straight there lands before him */
   yaw: number;
 }
 
 /** the landmarks a traveller can go straight to, each behind the quest that opens it. The crypt and the arena are
  *  entered, not travelled to: the store's travelTo hands them to their own doors (enterDungeon, enterArena). */
-const PLACES: (Omit<Poi, 'kind' | 'yaw'> & { needsQuest?: string })[] = [
-  { id: 'cedric_camp', name: "Cedric's Camp", title: 'where the Bull lies up', icon: '⛺', world: CEDRIC_WORLD, ...CEDRIC_CAMP, needsQuest: CEDRIC_REVEAL_QUEST },
-  { id: 'sealed_crypt', name: 'The Sealed Crypt', title: 'a fresh layout every descent', icon: '🗝️', world: 'dungeon', ...DUNGEON_ORIGIN, needsQuest: DUNGEON_UNLOCK_QUEST },
-  { id: 'endless_arena', name: 'The Endless Arena', title: 'the first of its rings', icon: '⚔️', world: 'arena', ...ARENA_ORIGIN, needsQuest: DUNGEON_UNLOCK_QUEST },
+const PLACES: (Omit<Poi, 'kind'> & { needsQuest?: string })[] = [
+  { id: 'cedric_camp', name: "Cedric's Camp", title: 'where the Bull lies up', icon: '⛺', world: CEDRIC_WORLD, ...CEDRIC_CAMP, yaw: NORTH, needsQuest: CEDRIC_REVEAL_QUEST },
+  { id: 'sealed_crypt', name: 'The Sealed Crypt', title: 'a fresh layout every descent', icon: '🗝️', world: 'dungeon', ...DUNGEON_ORIGIN, yaw: NORTH, needsQuest: DUNGEON_UNLOCK_QUEST },
+  { id: 'endless_arena', name: 'The Endless Arena', title: 'the first of its rings', icon: '⚔️', world: 'arena', ...ARENA_ORIGIN, yaw: NORTH, needsQuest: DUNGEON_UNLOCK_QUEST },
   // each challenge ground's is where Richard stands while its challenge runs, its dot his face as a resident's is (a
   // flag drawn in the dot's 22 px read as a red triangle, a "play" button)
   ...Object.entries(CAMPAIGN).map(([world, script]) => {
     const { origin } = WORLD_DESTINATION_BY_ID[world];
-    const { x, z } = script.cast.richard;
+    const { x, z, yaw } = script.cast.richard;
     const { portrait } = NPCS.find((n) => n.id === 'richard')!;
-    return { id: `${world}_richard`, name: "Richard's post", title: `where his ${script.name} is played`, portrait, world, x: origin.x + x, z: origin.z + z };
+    return { id: `${world}_richard`, name: "Richard's post", title: `where his ${script.name} is played`, portrait, world, x: origin.x + x, z: origin.z + z, yaw };
   }),
 ];
 
@@ -147,11 +149,11 @@ export function poisForDestination(destId: string, completedQuests: string[], hi
     .map((n): Poi => ({ kind: 'resident', id: n.id, name: n.name, title: n.title, portrait: n.portrait, world: n.world!, x: n.x, z: n.z, yaw: n.yaw }));
   const places = PLACES
     .filter((p) => p.world === destId && (!p.needsQuest || completedQuests.includes(p.needsQuest)))
-    .map(({ needsQuest: _, ...p }): Poi => ({ kind: 'place', ...p, yaw: Math.PI }));
+    .map(({ needsQuest: _, ...p }): Poi => ({ kind: 'place', ...p }));
   const site = HIDEOUT_AT[destId];
   const found = site && hideoutOf(hideouts, destId);
   if (!found?.scouted) return [...residents, ...places];
   return [...residents, ...places, {
-    kind: 'hideout', id: site.id, name: site.band, title: strengthWords(found.strength, quietFor(found, today)).strength, icon: '🗡️', world: destId, ...hideoutSpot(site), yaw: Math.PI,
+    kind: 'hideout', id: site.id, name: site.band, title: strengthWords(found.strength, quietFor(found, today)).strength, icon: '🗡️', world: destId, ...hideoutSpot(site), yaw: NORTH,
   }];
 }
