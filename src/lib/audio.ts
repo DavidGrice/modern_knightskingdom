@@ -6,7 +6,7 @@ import { pick } from '@/lib/rng';
 import { exposeDebug } from '@/lib/debugHooks';
 import { SOUNDS, isBark, soundUrl, type BarkLine, type ChallengeLine, type SoundName, type VoiceName } from './audioCatalog';
 import { ambiencePool, type AmbienceBiome } from './ambience';
-export type { BarkLine, ChallengeLine, SoundName, VoiceName } from './audioCatalog';
+export type { BarkLine, SoundName, VoiceName } from './audioCatalog';
 
 /** how many sounds loaded on demand stay decoded (the least recently used goes first) */
 const ON_DEMAND_KEEP = 16;

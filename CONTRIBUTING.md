@@ -11,7 +11,7 @@ git switch -c feature/npc-ai-phase-2      # see naming below
 
 # ... work, commit ...
 
-npm run verify                            # same checks CI runs — do this first
+npm run verify                            # the checks CI runs (types, unit tests, build) — do this first
 git push -u origin feature/npc-ai-phase-2
 ```
 
@@ -47,9 +47,13 @@ else runs.
 see below):
 
 1. **Branch name** — the pattern above.
-2. **Typecheck** — `tsc --noEmit`. There is no ESLint config in this project,
-   so `tsc` under `strict: true` *is* the linter.
-3. **Build** — `next build`.
+2. **Typecheck** — `npm run typecheck`. There is no ESLint config in this
+   project, so `tsc` *is* the linter: `strict`, plus the switches in
+   `tsconfig.json` that refuse unused code, a missing `override`, a missing
+   `return` and a `switch` case that falls through.
+3. **Unit tests** — `npm run test:unit` (vitest; `*.test.ts` beside the module
+   each covers).
+4. **Build** — `npm run build`.
 
 This passes without `public/assets/`, because the extracted models, textures
 and sounds are runtime fetches from `public/`, not build inputs. The catalog
@@ -67,19 +71,29 @@ produced it — so the push-triggered result still satisfies the PR once it
 exists for that same commit. You do not need to think about any of this; it
 is why the automation works, not something you have to act on.
 
+## Node and the libraries
+
+- `.nvmrc` holds the Node version CI runs, the one place it is written down;
+  `engines` in `package.json` is the oldest the tools accept.
+- `vite` stays on 7 on purpose (`vitest.config.ts` says why).
+- `overrides` in `package.json` hands Next a current `postcss`: Next 15 pins
+  8.4.31, which has known holes. Drop it once `npm ls postcss` shows Next
+  asking for 8.5.23 or later by itself.
+- Update with npm 11 (it comes with Node 24). npm 10 rewrites
+  `package-lock.json` without the `libc` lines.
+
 ## What CI does NOT check: the smoke tests
 
 **The browser smoke tests do not run in CI, and cannot without a self-hosted
-runner.** Four independent reasons:
+runner.** Three independent reasons:
 
 1. `scripts/` is untracked — the tests are not in the repo.
 2. `public/assets/` is untracked, so a CI checkout renders a blank world and
    anything past character creation fails on a missing minifig.
-3. `playwright-core` is not a declared dependency.
-4. The tests launch Chrome from a hardcoded Windows path with
+3. The tests launch Chrome from a hardcoded Windows path with
    `--enable-unsafe-swiftshader`.
 
-All four are only satisfied on the development machine. So:
+All three are only satisfied on the development machine. So:
 
 **Smoke tests are a local pre-merge step, run by you, on the machine that has
 the assets.** State the result in the PR description. There is no workflow

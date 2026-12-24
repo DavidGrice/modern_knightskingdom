@@ -40,7 +40,7 @@ jobs:
     if: github.actor == github.repository_owner
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # `git log main..HEAD` below needs main's real history, not just
           # the single pushed commit actions/checkout leaves you with by
@@ -51,12 +51,12 @@ jobs:
         id: pr
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          branch: ${{ github.ref_name }}
         # set -e: an unexpected failure here must show up as a red job, not
         # a silently "successful" run that quietly opened nothing (this bit
         # on the very first run — see below).
         run: |
           set -euo pipefail
-          branch="${{ github.ref_name }}"
 
           existing=$(gh pr list --head "$branch" --base main --state open --json url --jq '.[0].url // empty')
           if [ -n "$existing" ]; then
@@ -87,10 +87,11 @@ jobs:
         if: steps.pr.outputs.url != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          url: ${{ steps.pr.outputs.url }}
         run: |
-          if gh pr merge --auto --squash "${{ steps.pr.outputs.url }}"; then
+          if gh pr merge --auto --squash "$url"; then
             echo "Auto-merge armed. Merges once required checks pass."
           else
-            echo "::warning::Could not arm auto-merge on ${{ steps.pr.outputs.url }}."
+            echo "::warning::Could not arm auto-merge on $url."
             echo "::warning::Most likely 'Allow auto-merge' is off in Settings > General."
           fi

@@ -116,7 +116,7 @@ describe("a walk through stops: where it starts him, the points it turns him at,
   // a walk in like his: from the village corner, round by a point in his yard, to his spot
   const stops = [{ x: 0, z: 0 }, { x: -6, z: -8 }, { x: -2, z: -8 }];
   // plans as the grid gives them: corners, then the centre of the goal's own cell
-  const plan = (from: { x: number; z: number }, to: { x: number; z: number }) =>
+  const plan = (_from: { x: number; z: number }, to: { x: number; z: number }) =>
     to.x === -6 ? [{ x: -0.5, z: -4.5 }, { x: -5.5, z: -7.5 }] : [{ x: -1.5, z: -7.5 }];
 
   it("runs through each stretch's way in turn, with the index of each stop in it", () => {

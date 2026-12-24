@@ -17,8 +17,6 @@ const jitter = (lo: number, hi: number) => {
 const slope = (grade: number) => (x: number) => 10 + grade * Math.max(0, x);
 /** a staircase along +x from x = 0: `rise` a step (negative: down), every `tread` metres */
 const stairs = (rise: number, tread: number) => (x: number) => 10 + rise * Math.max(0, Math.floor(x / tread + 1));
-/** a level floor that drops `drop` metres at x = 0 (a battlement's edge) */
-const ledge = (drop: number) => (x: number) => (x < 0 ? 10 + drop : 10);
 
 /** walk the floor `floor` from x = `from` at `speed` m/s (or a speed by the time, negative back along -x) for `seconds`,
  *  on the frame clock `dt` — the vertical half of walk (locomotion.ts) at a destination: floorCarry, the two-frame

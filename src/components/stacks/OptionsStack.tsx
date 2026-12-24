@@ -9,7 +9,7 @@
 // "Colourblind-friendly minimap" moves from Graphics into Interface (an
 // accessibility/UI setting, not a render-cost one) — both small, justified
 // cleanups made while reorganizing anyway, not scope creep.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAppStore, UI_THEMES } from '@/game/store/appStore';
 import { KEYBIND_GROUPS, codeLabel, keybindConflicts, holdRebindListening } from '@/game/data/keybinds';
 import { GAMEPAD_ACTION_GROUPS, RESERVED_GAMEPAD_BUTTONS, gamepadButtonLabel, type GamepadAction } from '@/game/data/gamepadInput';

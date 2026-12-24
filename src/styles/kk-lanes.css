@@ -16,8 +16,7 @@
 /* ---- C · AERO GLASS (core theme) ---- */
 :root[data-kk-lane='glass'] .game-panel,
 :root[data-kk-lane='glass'] .build-menu,
-:root[data-kk-lane='glass'] .rank-badge,
-:root[data-kk-lane='glass'] .quest-tracker {
+:root[data-kk-lane='glass'] .rank-badge {
   background: var(--kk-lane-glass-bg);
   backdrop-filter: blur(20px) saturate(1.25);
   border: 1px solid rgba(255, 255, 255, 0.18);
@@ -51,8 +50,7 @@
   box-shadow: 0 0 10px var(--kk-a-500);
   pointer-events: none;
 }
-:root[data-kk-lane='metal'] .rank-badge,
-:root[data-kk-lane='metal'] .quest-tracker {
+:root[data-kk-lane='metal'] .rank-badge {
   border-radius: 0;
   background: linear-gradient(104deg, #252833, #15171e);
   border: 1px solid var(--kk-n-800);
@@ -69,8 +67,7 @@
 /* ---- B · MILLENNIUM CHROME: translucent plastic, hard bevel, gloss ---- */
 :root[data-kk-lane='chrome'] .game-panel,
 :root[data-kk-lane='chrome'] .build-menu,
-:root[data-kk-lane='chrome'] .rank-badge,
-:root[data-kk-lane='chrome'] .quest-tracker {
+:root[data-kk-lane='chrome'] .rank-badge {
   border-radius: 18px;
   background: var(--kk-lane-chrome-bg);
   border: 1px solid #4f7191;
@@ -87,8 +84,7 @@
    those still need to mean the same thing on a light panel. */
 :root[data-kk-lane='chrome'] .game-panel,
 :root[data-kk-lane='chrome'] .build-menu,
-:root[data-kk-lane='chrome'] .rank-badge,
-:root[data-kk-lane='chrome'] .quest-tracker {
+:root[data-kk-lane='chrome'] .rank-badge {
   --parchment: #12293d;
   --parchment-dark: #43617c;
   --gold: #6d5111;
@@ -117,8 +113,7 @@
 /* ---- D · GUILD LEATHER: tooled hide, saddle stitch, brass ---- */
 :root[data-kk-lane='leather'] .game-panel,
 :root[data-kk-lane='leather'] .build-menu,
-:root[data-kk-lane='leather'] .rank-badge,
-:root[data-kk-lane='leather'] .quest-tracker {
+:root[data-kk-lane='leather'] .rank-badge {
   position: relative;
   border-radius: var(--kk-r-lg);
   background: var(--kk-lane-leather-bg);
@@ -146,8 +141,7 @@
    the handoff budgets at most four blurred surfaces on screen at once */
 :root[data-kk-quality='low'] .game-panel,
 :root[data-kk-quality='low'] .build-menu,
-:root[data-kk-quality='low'] .rank-badge,
-:root[data-kk-quality='low'] .quest-tracker { backdrop-filter: none !important; }
+:root[data-kk-quality='low'] .rank-badge { backdrop-filter: none !important; }
 
 /* ---- theme picker (Options) ----
    CLN-32 · the cards wear the SELECTED lane's card language (the --kk-card-* tokens at the bottom of this file, the

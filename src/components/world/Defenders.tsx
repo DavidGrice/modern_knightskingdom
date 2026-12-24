@@ -39,7 +39,6 @@ import { preloadClip, type RiggedMinifig } from '@/lib/minifigRig';
 import type { CharacterConfig, Villager } from '@/game/types';
 import { wrapAngle } from '@/lib/math';
 import { attackClip, heldSwing, instantSwing, loadoutArms, runClip, walkClip } from '@/game/combat/fightClips';
-import { gameClock } from '@/game/clock';
 import { useWorldFrame } from './useWorldFrame';
 
 /** how far an archer can reach a circling dragon — generous, because the
@@ -93,7 +92,6 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
   // them (see setDefenderLoadout); `undefined` means fists only, no weapon
   // portal rendered below, at the weaker "unarmed" damage tier
   const loadout = villager.loadout;
-  const level = villager.level ?? 1;
   // G-10 · the clips his loadout fights and moves in (game/combat/fightClips.ts), and his swing: a bow's shot drawn to
   // its clip's release, a blade's blow at once — each fitted to its cooldown (CD, BOW_CD)
   const arms = loadoutArms(loadout);

@@ -13,7 +13,7 @@ import {
   isGatherChallenge, isDefendChallenge, isJoustChallenge,
   gatherChallengeState, GATHER_TARGET_COUNT, GATHER_TIME_MS,
   defendChallengeState, DEFEND_START_HP,
-  joustChallengeState, JOUST_RING_COUNT, JOUST_TIME_MS,
+  joustChallengeState, JOUST_RING_COUNT,
 } from '@/game/challengeModes';
 import { useRafPoll } from './useRafPoll';
 import { gameClock } from '@/game/clock';

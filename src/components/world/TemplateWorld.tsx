@@ -60,7 +60,7 @@ import {
 import { normalizeTemplateBake, TEMPLATE_WORLD_SCALE } from '@/game/templateBake';
 
 export { sampleTemplateGroundY, destinationGroundY, getMountedRoot, getMountedRegion, getBakeOffset } from '@/game/templateGround';
-export { TEMPLATE_WORLD_SCALE, normalizeTemplateBake } from '@/game/templateBake';
+export { TEMPLATE_WORLD_SCALE } from '@/game/templateBake';
 
 export { homeGroundY, registerHomeGroundRoot };
 

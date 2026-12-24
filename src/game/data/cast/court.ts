@@ -230,11 +230,11 @@ export const COURT_NPCS: NpcDef[] = [
     // walkable rect as King/Queen, same ground height as King's own spot,
     // ~5-7 units from each of them (matching their own ~5-unit spacing).
     // Converted to the durable LOCAL form every other entry in this file
-    // uses — local (-40, -426.667) — via worlds.ts's toDestLocalPoint, since
-    // this point was captured fresh at the current scale rather than
-    // inverted from an older literal (see worlds.ts's own 2026-08-25
-    // comment for why that's the one other exception besides template-03's
-    // new arrival spawn).
+    // uses — local (-40, -426.667): the world point less the place's origin,
+    // over its scale (resolveDestPoint, undone) — since this point was
+    // captured fresh at the current scale rather than inverted from an older
+    // literal (see worlds.ts's own 2026-08-25 comment for why that's the one
+    // other exception besides template-03's new arrival spawn).
     ...resolveDestPoint(WORLD_DESTINATION_BY_ID['template-01'], -40, -426.667), yaw: Math.PI,
     world: 'template-01',
     greetSound: 'greeting_john',

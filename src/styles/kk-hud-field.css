@@ -418,17 +418,6 @@
   border-radius: 16px;
   overflow: hidden;
 }
-.kk-minimap-label {
-  position: absolute;
-  left: 10px;
-  bottom: 8px;
-  font: 600 8.5px/1 var(--kk-font);
-  letter-spacing: .12em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, .75);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, .9);
-  pointer-events: none;
-}
 
 /* --- G-04 · a raid's warning, top centre: on its own layer over the panels (GameScreen.tsx) --- */
 .kk-raid-banner {
@@ -520,21 +509,6 @@
   background: rgba(255, 255, 255, .14);
 }
 .kk-toast.gold { color: var(--kk-renown); }
-
-/* --- build-mode control hints: left-aligned UNDER the vitals cluster.
-       Never centred — while the build palette is open the top band has
-       fixed clusters pinned at both edges (HANDOFF §5.8). --- */
-.kk-buildhint {
-  position: absolute;
-  left: var(--kk-hud-inset);
-  top: 132px;
-  max-width: 340px;
-  padding: 10px 14px;
-  border-radius: 12px;
-  font: 400 11.5px/1.6 var(--kk-font);
-  color: rgba(255, 255, 255, .85);
-}
-.kk-buildhint b { color: var(--kk-renown); font-family: var(--kk-font-num); font-size: 11px; }
 
 /* glass is the default surface for anything floating over the render:
    the world renders BRIGHT, so an opaque panel reads as a hole in it */
