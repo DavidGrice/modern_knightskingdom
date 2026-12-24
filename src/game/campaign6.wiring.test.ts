@@ -64,8 +64,9 @@ import Npc, { DestinationCourtNpcs } from '@/components/world/Npc';
 import BuildController from '@/components/build/BuildController';
 import { buildArea, within } from '@/components/build/useBuildCamera';
 import BuildBar from '@/components/hud/BuildBar';
-import { HeldSword } from '@/components/character/Equipment';
+import { InRightHand } from '@/components/character/gear/held';
 import CampaignObjective from '@/components/hud/CampaignObjective';
+import CampaignMarch from '@/components/combat/CampaignMarch';
 import ChallengeRunner from '@/components/combat/ChallengeRunner';
 import JailModel from '@/components/world/JailModel';
 import { audio } from '@/lib/audio';
@@ -81,6 +82,8 @@ import { clearMarch, marchState } from './campaignMarch';
 import { playerState, resetPlayerState } from './playerState';
 import { mountGround, unmountGround } from './ground';
 import type { PlacedBuilding } from './types';
+import { HANDS_UP } from '@/lib/rig/stances';
+import { bareRig } from '@/testing/figure';
 
 const HERO = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
 const game = () => useGameStore.getState();
@@ -178,8 +181,8 @@ describe('a knighting', () => {
     const figure = () => king.render().find((e) => e.type === 'RiggedFigure')!;
     const group = king.render().find((e) => e.type === 'group' && e.props.ref)!;
     (group.props.ref as { current: unknown }).current = new THREE.Group();
-    (figure().props.onReady as (rig: unknown) => void)({ joints: { rightarm: new THREE.Group() } });
-    const sword = () => king.render().find((e) => e.type === 'group' && all(e.props.children).some((c) => c.type === HeldSword) && 'visible' in e.props)!.props.visible;
+    (figure().props.onReady as (rig: unknown) => void)(bareRig());
+    const sword = () => king.render().find((e) => e.type === 'group' && all(e.props.children).some((c) => c.type === InRightHand) && 'visible' in e.props)!.props.visible;
     const frames = (seconds: number) => { for (let t = 0; t < seconds; t += 1 / 32) { king.render(); king.frame(1 / 32); } };
     frames(0.1);
     const seen = [sword()];
@@ -348,18 +351,18 @@ describe('the jail drawn', () => {
 });
 
 describe('Cedric marched', () => {
-  it('has his hands up whatever his clip does with his arms; a figure not asked to, its clip\'s', async () => {
-    const { default: RiggedFigure } = await vi.importActual<typeof import('@/components/character/RiggedFigure')>('@/components/character/RiggedFigure');
-    const arms = (handsUp: boolean) => {
-      const joints = { leftarm: new THREE.Group(), rightarm: new THREE.Group() };
-      const clip = () => { for (const arm of Object.values(joints)) arm.rotation.set(0.3, 0, 0); };
-      const figure = instance(RiggedFigure, { config: HERO, clip: 'anim_c_walk', handsUp, lodExempt: true });
-      figure.slots[0] = { group: new THREE.Group(), joints, animator: { current: 'anim_c_walk', update: clip } }; // his rig, loaded
-      figure.render();
-      figure.frame();
-      return Object.values(joints).map((arm) => arm.rotation.x);
-    };
-    expect([arms(true), arms(false)]).toEqual([[-2, -2], [0.3, 0.3]]);
+  it('has his hands up before him until the door is shut on him', () => {
+    useGameStore.setState({ destination: VI, campaign: { [VI]: waitBeat('jailed') }, buildings: [jail()] });
+    const { type, props } = instance(CampaignMarch).render().find((e) => e.key === 'jail')!;
+    const march = instance(type as (props: object) => unknown, props);
+    const his = () => march.render().find((e) => e.type === 'RiggedFigure')!.props.stance;
+    march.render();
+    march.frame();
+    const seen = [his()];
+    marchState.shut = true;
+    march.frame();
+    seen.push(his());
+    expect(seen).toEqual([HANDS_UP, null]);
   });
 });
 

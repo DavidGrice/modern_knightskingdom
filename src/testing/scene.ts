@@ -6,6 +6,13 @@
 //
 //   vi.mock('../character/RiggedFigure', async () => (await import('@/testing/scene')).figures);
 //   vi.mock('./PropModel', async () => (await import('@/testing/scene')).props);
+//   vi.mock('@/lib/rig/moulds', async () => (await import('@/testing/scene')).moulds);
+//
+// and what puts a figure together gives back an empty one (figure.ts's bareRig):
+//
+//   vi.mock('@/lib/minifigRig', async (original) => ({
+//     ...(await original<object>()), assembleRiggedMinifig: async () => (await import('@/testing/figure')).bareRig(),
+//   }));
 import { createElement, type ReactNode } from 'react';
 import { act, advance, createRoot, extend } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -17,6 +24,7 @@ const SIZE = { width: 1280, height: 720, top: 0, left: 0 };
 
 export interface Mounted {
   scene: THREE.Scene;
+  camera: THREE.PerspectiveCamera;
   /** runs `n` frames of `dt` seconds each */
   frames(n: number, dt?: number): Promise<void>;
   /** a change made between two frames (to a store, say), and what it renders */
@@ -33,11 +41,12 @@ export async function mountScene(element: ReactNode): Promise<Mounted> {
   } as unknown as THREE.WebGLRenderer;
   const root = createRoot(canvas);
   await root.configure({ gl, size: SIZE, frameloop: 'never' });
-  let scene!: THREE.Scene;
-  await act(async () => { scene = root.render(element).getState().scene; });
+  let scene!: THREE.Scene, camera!: THREE.Camera;
+  await act(async () => { ({ scene, camera } = root.render(element).getState()); });
   let clock = 0;
   return {
     scene,
+    camera: camera as THREE.PerspectiveCamera,
     async frames(n, dt = 1 / 30) {
       for (let i = 0; i < n; i++) {
         clock += dt;
@@ -53,6 +62,14 @@ export async function mountScene(element: ReactNode): Promise<Mounted> {
 export const figures = {
   default: ({ config }: { config: CharacterConfig }) => createElement('object3D', { name: config.name }),
   useIdleFidget: () => ({ clip: 'anim_r_restpose', loop: true, onClipEnd: () => undefined }),
+};
+
+/** in place of lib/rig/moulds: an empty mesh by the name of the thing, and of the colour that goes into its own */
+export const moulds = {
+  loadMould: async ({ mould, dye }: { mould: string; dye?: THREE.Color }) => (
+    Object.assign(new THREE.Mesh(), { name: dye ? `${mould} #${dye.getHexString()}` : mould })
+  ),
+  preloadMoulds() {},
 };
 
 /** in place of world/PropModel: an empty object by the model's file, placed and turned as the model is */

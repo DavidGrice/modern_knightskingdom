@@ -8,12 +8,11 @@
 // subscribing to a store, because those are written every frame by the
 // R3F loop and this is DOM.
 import { useEffect, useState } from 'react';
-import { FULL_DRAW_TIME, combatState, onBattlement } from '@/game/combat';
+import { activeRanged, bowDrawn, combatState, onBattlement } from '@/game/combat';
 import { useGameStore } from '@/game/store/gameStore';
 import { nextLevelUp, rankFromTotalLevel, totalSkillLevel } from '@/game/data/ranks';
 import KkIcon from '../ui/KkIcon';
 import CharacterPortrait from './CharacterPortrait';
-import { gameClock } from '@/game/clock';
 
 export default function Vitals() {
   const character = useGameStore((s) => s.character);
@@ -23,13 +22,11 @@ export default function Vitals() {
 
   const [snap, setSnap] = useState({
     hp: 10, maxHp: 10, stamina: 100, maxStamina: 100, flash: 0, blocking: false,
-    ranged: false, bow: false, bolts: 0, arrows: 0, draw: 0, elevated: false,
+    ranged: false, draw: 0, elevated: false,
   });
 
   useEffect(() => {
     const t = setInterval(() => {
-      const inv = useGameStore.getState().inventory;
-      const bow = combatState.rangedWeapon === 'longbow';
       setSnap({
         hp: combatState.hp,
         maxHp: combatState.maxHp,
@@ -37,14 +34,8 @@ export default function Vitals() {
         maxStamina: combatState.maxStamina,
         flash: combatState.flash,
         blocking: combatState.blocking,
-        ranged: combatState.weapon === 'ranged'
-          && (bow ? (inv.longbow ?? 0) > 0 : (inv.crossbow ?? 0) > 0),
-        bow,
-        bolts: inv.bolt ?? 0,
-        arrows: inv.arrow ?? 0,
-        draw: combatState.drawStart > 0
-          ? Math.min(1, (gameClock.now() - combatState.drawStart) / (FULL_DRAW_TIME * 1000))
-          : 0,
+        ranged: activeRanged() !== null,
+        draw: bowDrawn(),
         elevated: onBattlement(),
       });
     }, 80);

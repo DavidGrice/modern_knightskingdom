@@ -14,7 +14,6 @@ export const SETTLEMENT_NPCS: NpcDef[] = [
       armColor: 90, handColor: 18, legColor: 38, hipColor: 90,
     },
     ...placeAt('template-08', 'fenwick'),
-    keepProps: false,
     greetSound: 'villager',
     portrait: '/assets/minifigs/minifiggenericgood00.png',
     lines: [
@@ -33,7 +32,6 @@ export const SETTLEMENT_NPCS: NpcDef[] = [
       armColor: 70, handColor: 18, legColor: 70, hipColor: 24,
     },
     ...placeAt('template-07', 'torvald'),
-    keepProps: false,
     greetSound: 'villager',
     portrait: '/assets/minifigs/minifiggenericgood00.png',
     lines: [
@@ -53,7 +51,6 @@ export const SETTLEMENT_NPCS: NpcDef[] = [
       armColor: 44, handColor: 18, legColor: 46, hipColor: 47,
     },
     ...placeAt('template-04', 'garrick'),
-    keepProps: false,
     greetSound: 'villager',
     portrait: '/assets/minifigs/minifiggenericgood00.png',
     lines: [
@@ -73,7 +70,6 @@ export const SETTLEMENT_NPCS: NpcDef[] = [
       armColor: 23, handColor: 18, legColor: 23, hipColor: 25,
     },
     ...placeAt('template-03', 'wyeth'),
-    keepProps: false,
     greetSound: 'villager',
     portrait: '/assets/minifigs/minifiggenericgood00.png',
     lines: [

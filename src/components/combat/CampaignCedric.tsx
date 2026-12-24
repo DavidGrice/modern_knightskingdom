@@ -27,7 +27,7 @@ function Cedric({ x, z, yaw }: { x: number; z: number; yaw: number }) {
   });
   return (
     <Grounded x={x} z={z} yaw={figureTurn(yaw)}>
-      <RiggedFigure config={CEDRIC_CONFIG} height={1.9} keepProps clip={act ?? idle.clip} loop={act ? false : idle.loop} onClipEnd={idle.onClipEnd} />
+      <RiggedFigure config={CEDRIC_CONFIG} height={1.9} clip={act ?? idle.clip} loop={act ? false : idle.loop} onClipEnd={idle.onClipEnd} />
     </Grounded>
   );
 }

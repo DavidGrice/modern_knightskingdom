@@ -15,7 +15,7 @@ import { useEffect, useState } from 'react';
 import { useGameStore } from '@/game/store/gameStore';
 import { DYE_ROWS, lockedDyeRows } from '@/game/data/dyes';
 import { ITEMS } from '@/game/data/items';
-import { loadPalette } from '@/lib/minifig';
+import { loadPalette, type Colours } from '@/lib/minifig';
 import { aName } from '@/lib/words';
 import KkIcon from '../ui/KkIcon';
 import Ico from '../ui/Ico';
@@ -24,7 +24,7 @@ export default function DyeRack() {
   const dyes = useGameStore((s) => s.dyes);
   const inventory = useGameStore((s) => s.inventory);
   const unlockDye = useGameStore((s) => s.unlockDye);
-  const [colors, setColors] = useState<[number, number, number][]>([]);
+  const [colors, setColors] = useState<Colours>([]);
 
   useEffect(() => { loadPalette().then(setColors); }, []);
 

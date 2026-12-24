@@ -8,7 +8,8 @@ import { resolveInputDevice } from '@/game/inputMode';
 import { brickFor, brickLabel } from '@/game/data/brickResources';
 import RotatablePreview from '../character/RotatablePreview';
 import AllegianceMeter from './AllegianceMeter';
-import { HeldSword, HeldHalberd, HeldSpear, ArmShield, HeldHelmet, Chestplate } from '../character/Equipment';
+import { Chestplate, Helmet } from '../character/gear/armor';
+import { Armed } from '../character/gear/held';
 import { EDIBLES, ITEMS, UTILITY_POTIONS, consumeVerb } from '@/game/data/items';
 import { CHESTPLATES, bestChestplateOwned } from '@/game/data/armor';
 import { activeMelee, bestMeleeTierOwned, combatState, isMeleeSlot, ownsMeleeSlot, weaponSlotOfItem, type WeaponSlot } from '@/game/combat';
@@ -105,17 +106,17 @@ function EquipmentSection() {
         height={2.2}
         clip="anim_r_restpose"
         className="equip-preview"
-        cameraZ={4.4}
+        cameraZ={5.2}
         held={(rig) => (
           <>
             {/* the paperdoll holds what is READIED (Wave 7), so clicking a
                 tile below is visibly answered by the figure, not just by a
                 highlight — falls back to the sword the way it always did */}
-            {hasHalberd && active === 'halberd' && createPortal(<HeldHalberd side={-1} tier={halberdTier} />, rig.joints.rightarm)}
-            {hasSpear && active === 'spear' && createPortal(<HeldSpear side={-1} />, rig.joints.rightarm)}
-            {hasSword && active !== 'halberd' && active !== 'spear' && createPortal(<HeldSword side={-1} tier={swordTier} />, rig.joints.rightarm)}
-            {hasShield && createPortal(<ArmShield side={1} />, rig.joints.leftarm)}
-            {hasHelmet && createPortal(<HeldHelmet />, rig.joints.head)}
+            <Armed
+              rig={rig} tier={active === 'halberd' ? halberdTier : swordTier}
+              arms={{ weapon: active === 'sword' && !hasSword ? 'fists' : active, shield: hasShield && active !== 'longbow' }}
+            />
+            {hasHelmet && createPortal(<Helmet rig={rig} />, rig.joints.head)}
             {plate && createPortal(<Chestplate tier={plate.id} />, rig.joints.body)}
           </>
         )}

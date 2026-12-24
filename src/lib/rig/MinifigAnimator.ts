@@ -1,133 +1,149 @@
-'use client';
-// CLN-29 · a rigged minifig's animator: the clip it plays, cross-faded, looped or held, applied to the joints as
-// rotation deltas from the rest pose (the SMO axes' signs below).
+// What moves a figure: the animation it plays, faded over from the last, looped or held at its end, and the limbs that go
+// their own way whatever it plays.
 import * as THREE from 'three';
-import { CLIP_FPS, loadClip, type AnimClip, type AnimFrame } from './clips';
-import { JOINTS, type RigJoint } from './joints';
+import { CLIP_FPS, loadClip, turned, type Clip } from './clips';
+import { BONES, type RigBone } from './joints';
+import type { Burden, Stance } from './stances';
 
-// Axis mapping from anim rot triples to three.js euler (order YXZ), tuned
-// against the walk/greet cycles: rot[0]→yaw, rot[1]→pitch, rot[2]→roll.
-const SIGN_X = -1; // pitch (arm/leg swing)
-const SIGN_Y = -1; // bearing (head turn)
-const SIGN_Z = 1;  // roll
-
-const FPS = CLIP_FPS;
+/** how long one animation fades into the next (seconds) */
 const FADE = 0.18;
 
-/** Exported for its tests; built for a figure only by assembleRiggedMinifig. */
+interface Bone {
+  bone: RigBone;
+  joint: THREE.Object3D;
+  /** where it is when no animation moves it off its joint */
+  at: THREE.Vector3;
+  /** how it was turned, and where it was, as the playing animation was taken up */
+  fromTurn: THREE.Quaternion;
+  fromPlace: THREE.Vector3;
+  /** how it is held instead of as the animation has it */
+  held: THREE.Quaternion | null;
+  /** or how much further round than there */
+  further: THREE.Quaternion | null;
+}
+
+/** Built for a figure only by assembleRiggedMinifig. */
 export class MinifigAnimator {
-  private clip: AnimClip | null = null;
+  timeScale = 1;
+  private clip: Clip;
   private clipName = '';
   private time = 0;
   private loop = true;
   private fade = 0;
-  private blendFrom = new Map<RigJoint, THREE.Euler>();
-  /** how high the figure's hips are as it stands */
-  private hipsBaseY: number;
-  /** the hips' height as the playing clip was taken up, cross-faded from as its rotations are */
-  private hipsFromY = 0;
   private onEnd: (() => void) | null = null;
-  /** how many play() and stop() calls have been made: each takes its number, and a play() whose clip is still loading
-   *  takes effect only if no later call has come in by the time its load is in */
+  /** how many play() calls have been made: each takes its number, and one whose animation is still loading takes effect only
+   *  if no later call has come in by the time its load is in */
   private calls = 0;
-  /** the cue the playing clip was started on (G-10: see play()) */
+  /** the cue the playing animation was started on (see play()) */
   private cue: number | undefined;
-  timeScale = 1;
+  private readonly bones: readonly Bone[];
+  private stance: Stance = {};
+  private burden: Burden | null = null;
+  private released = false;
 
-  constructor(
-    private joints: Record<RigJoint, THREE.Group>,
-    private rest: Map<string, AnimFrame>,
-  ) {
-    this.hipsBaseY = joints.hips.position.y;
+  /** `joints` stand as the figure stands, and it stands at rest until it is told to play something */
+  constructor(joints: Readonly<Record<RigBone, THREE.Object3D>>, rest: Clip) {
+    this.bones = BONES.map((bone) => ({
+      bone, joint: joints[bone], at: joints[bone].position.clone(),
+      fromTurn: new THREE.Quaternion(), fromPlace: new THREE.Vector3(), held: null, further: null,
+    }));
+    this.clip = rest;
+    this.update(0);
   }
 
+  /** the animation it plays; none before the first */
   get current() { return this.clipName; }
 
-  /** Plays `name` once its clip is loaded — unless another play() or a stop() has been called meanwhile: only the latest
-   *  call counts, so a clip asked for while an earlier one's first load is still out is not overtaken by that one when
-   *  it comes back (ROADMAP.md, "a figure's clip asked for before another's load had come back ended on the older
-   *  one"). Asking for the clip it already plays changes nothing, and counts as the latest — G-10: unless it comes on a
-   *  new `cue`, which plays it again (a swing, swung again); and a clip is started from frame `from` (0 by default). */
+  /** Plays `name` once it is loaded, unless something else is asked for meanwhile: only the latest call counts, so one asked
+   *  for while an earlier one's first load is still out is not overtaken by that one when it comes back. Asking for what it
+   *  already plays changes its pace only, and counts as the latest, unless it comes on a new `cue`, which plays it again: a
+   *  swing, swung again. It is started from the frame `from`. */
   async play(name: string, opts: { loop?: boolean; timeScale?: number; onEnd?: () => void; cue?: number; from?: number } = {}) {
     const call = ++this.calls;
-    if (this.clipName === name && (opts.loop ?? true) === this.loop && opts.cue === this.cue) return;
+    if (this.clipName === name && (opts.loop ?? true) === this.loop && opts.cue === this.cue) {
+      this.timeScale = opts.timeScale ?? 1;
+      return;
+    }
     const clip = await loadClip(name);
     if (call !== this.calls) return;
-    // snapshot current pose for crossfade
-    this.blendFrom.clear();
-    for (const j of JOINTS) this.blendFrom.set(j, this.joints[j].rotation.clone());
-    this.hipsFromY = this.joints.hips.position.y;
+    for (const { joint, fromTurn, fromPlace } of this.bones) {
+      fromTurn.copy(joint.quaternion);
+      fromPlace.copy(joint.position);
+    }
     this.clip = clip;
     this.clipName = name;
     this.cue = opts.cue;
-    this.time = (opts.from ?? 0) / FPS;
+    this.time = (opts.from ?? 0) / CLIP_FPS;
     this.fade = FADE;
     this.loop = opts.loop ?? true;
     this.timeScale = opts.timeScale ?? 1;
     this.onEnd = opts.onEnd ?? null;
+    this.settle();
   }
 
-  stop() {
-    this.calls++;
-    this.clip = null;
-    this.clipName = '';
-    for (const j of JOINTS) this.joints[j].rotation.set(0, 0, 0);
-    this.joints.hips.position.y = this.hipsBaseY;
+  /** holds some limbs in a way of their own from now on (stances.ts) */
+  stand(stance: Stance | null) {
+    this.stance = stance ?? {};
+    this.settle();
+  }
+
+  /** puts something on the left arm (stances.ts's BURDENS), or takes it off */
+  carry(burden: Burden | null) {
+    this.burden = burden;
+    this.settle();
+  }
+
+  /** Lets go of the figure: from now on whoever asked for it moves its joints, and no animation does. */
+  release() { this.released = true; }
+
+  /** which limbs go their own way while this animation plays */
+  private settle() {
+    const { stance, burden } = this;
+    const known = burden?.known.test(this.clipName);
+    const held: Stance = burden && !known ? { leftarm: burden.arm, lefthand: burden.hand, ...stance } : stance;
+    for (const own of this.bones) {
+      const turn = held[own.bone];
+      own.held = turn ? turned(turn) : null;
+      own.further = known && own.bone === 'lefthand' ? turned([0, 0, burden!.round]) : null;
+    }
   }
 
   update(dt: number) {
-    if (!this.clip) return;
+    if (this.released) return;
+    const { clip } = this;
     this.time += dt * this.timeScale;
-    if (this.fade > 0) this.fade = Math.max(0, this.fade - dt);
-    const frames = this.clip.num_frames;
-    let ft = this.time * FPS;
-    if (this.loop) {
-      ft %= frames;
-    } else if (ft >= frames - 1) {
-      ft = frames - 1;
-      const done = this.onEnd;
+    this.fade = Math.max(0, this.fade - dt);
+    let frame = this.time * CLIP_FPS;
+    if (this.loop) frame %= clip.frames;
+    else if (frame >= clip.frames - 1) {
+      frame = clip.frames - 1;
+      const ended = this.onEnd;
       this.onEnd = null;
-      if (done) done();
+      ended?.();
     }
-    const i0 = Math.floor(ft) % frames;
-    const i1 = (i0 + 1) % frames;
-    const a = ft - Math.floor(ft);
-    const blend = this.fade > 0 ? 1 - this.fade / FADE : 1;
-
-    for (const track of this.clip.tracks) {
-      const j = track.name as RigJoint;
-      const joint = this.joints[j];
-      if (!joint || !JOINTS.includes(j)) continue;
-      const rest = this.rest.get(track.name);
-      if (!rest) continue;
-      const f0 = track.frames[i0];
-      const f1 = track.frames[i1];
-      const rot = (k: number) => {
-        const v = f0.rot[k] + (f1.rot[k] - f0.rot[k]) * a - rest.rot[k];
-        return (v * Math.PI) / 180;
-      };
-      const target = new THREE.Euler(SIGN_X * rot(1), SIGN_Y * rot(0), SIGN_Z * rot(2), 'YXZ');
-      if (blend < 1) {
-        const from = this.blendFrom.get(j)!;
-        joint.rotation.set(
-          from.x + (target.x - from.x) * blend,
-          from.y + (target.y - from.y) * blend,
-          from.z + (target.z - from.z) * blend,
-        );
-        joint.rotation.order = 'YXZ';
-      } else {
-        joint.rotation.copy(target);
+    const i = Math.floor(frame), next = (i + 1) % clip.frames, between = frame - i;
+    const taken = 1 - this.fade / FADE; // how far this animation has come in over the last
+    for (const { bone, joint, at, fromTurn, fromPlace, held, further } of this.bones) {
+      const { turns, moves } = clip.bones[bone];
+      if (held) turn.copy(held);
+      else {
+        // (three's types want plain lists of numbers here, and it takes any)
+        THREE.Quaternion.slerpFlat(flat, 0, turns as never, 4 * i, turns as never, 4 * next, between);
+        turn.fromArray(flat);
+        if (further) turn.multiply(further);
       }
-      // The hips are at the same share of the figure's own hip height as the clip has them of the rest pose's: a man lying
-      // (1825 of 5800) lies on the ground, a leap goes as high as the clip's own, and a runner comes down on his feet. (By
-      // the scale of the parts, not of the hips, all of it was five times too much: King Leo congratulated the man he had
-      // knighted from 2.7 m up, and whoever ran was in the ground up to his belt at one step and 0.6 m over it at the
-      // next.) Cross-faded from the height they were at, as the rotations are: from the rest height, a man lying at the end
-      // of a fall leapt up to it and sank again as the stand from it came in.
-      if (j === 'hips') {
-        const y = this.hipsBaseY * ((f0.pos[1] + (f1.pos[1] - f0.pos[1]) * a) / rest.pos[1]);
-        joint.position.y = this.hipsFromY + (y - this.hipsFromY) * blend;
+      place.copy(at);
+      if (moves) place.add(move.fromArray(moves, 3 * i).lerp(to.fromArray(moves, 3 * next), between));
+      if (taken < 1) {
+        joint.quaternion.copy(fromTurn).slerp(turn, taken);
+        joint.position.copy(fromPlace).lerp(place, taken);
+      } else {
+        joint.quaternion.copy(turn);
+        joint.position.copy(place);
       }
     }
   }
 }
+
+const flat = [0, 0, 0, 1], turn = new THREE.Quaternion();
+const place = new THREE.Vector3(), move = new THREE.Vector3(), to = new THREE.Vector3();

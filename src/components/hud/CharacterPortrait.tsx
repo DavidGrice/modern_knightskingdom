@@ -2,31 +2,31 @@
 // The player's actual head, rendered live in the HUD's vitals crest.
 //
 // The crest used to be a generic helm glyph, which told you nothing about
-// the character you spent time building. This is the real head joint from
-// the same assembled rig the viewmodel takes its arms from (lib/rigExtract
-// caches the assembly, so the two together cost one figure, not two) —
-// headgear included, because a helm or a crown is part of how a character
+// the character you spent time building. This is the head of the figure
+// itself, with what it wears: a helm or a crown is part of how a character
 // reads at a glance.
 //
 // It is its own tiny <Canvas>: the HUD is a DOM overlay, not part of the
 // world's R3F tree, so there is no scene here to portal into. 58×58 with
 // `frameloop="demand"` — it renders when the appearance changes and when the
 // idle turn advances, not 60 times a second beside the game's own canvas.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import * as THREE from 'three';
+import type { Group } from 'three';
 import { useGameStore } from '@/game/store/gameStore';
-import { loadHeadGroup } from '@/lib/rigExtract';
+import type { RiggedMinifig } from '@/lib/minifigRig';
+import { useHead } from '../character/useHead';
+import { useRig } from '../character/useRig';
 import KkIcon from '../ui/KkIcon';
 
 /** how far the head turns either side of centre, and how fast */
 const SWAY = 0.42;
 const SWAY_RATE = 0.55;
 
-function Head({ group }: { group: THREE.Group }) {
-  const holder = useRef<THREE.Group>(null);
+function Head({ rig }: { rig: RiggedMinifig }) {
+  const head = useHead(rig);
+  const holder = useRef<Group>(null);
   const t = useRef(0);
-  const instance = useMemo(() => group.clone(true), [group]);
   const invalidate = useThree((s) => s.invalidate);
 
   useFrame((_, dt) => {
@@ -39,27 +39,7 @@ function Head({ group }: { group: THREE.Group }) {
     invalidate();
   });
 
-  return <group ref={holder}><primitive object={instance} /></group>;
-}
-
-function Rig({ group, size }: { group: THREE.Group; size: THREE.Vector3 }) {
-  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
-  useEffect(() => {
-    // frame the head on its own bounds so every donor fills the crest the
-    // same amount, whatever its helm adds
-    const extent = Math.max(size.x, size.y) || 0.3;
-    camera.position.set(0, 0, extent * 2.6);
-    camera.lookAt(0, 0, 0);
-    camera.updateProjectionMatrix();
-  }, [camera, size]);
-  return (
-    <>
-      <ambientLight intensity={1.5} />
-      <directionalLight position={[2, 3, 4]} intensity={2.2} />
-      <directionalLight position={[-3, 1, 2]} intensity={0.8} />
-      <Head group={group} />
-    </>
-  );
+  return <group ref={holder}>{head && <primitive object={head} />}</group>;
 }
 
 /** an event manager that binds nothing — see the Canvas below */
@@ -73,23 +53,11 @@ const NO_EVENTS = () => ({
 } as never);
 
 export default function CharacterPortrait({ size = 58 }: { size?: number }) {
-  const character = useGameStore((s) => s.character);
-  const [head, setHead] = useState<THREE.Group | null>(null);
+  const rig = useRig(useGameStore((s) => s.character));
 
-  useEffect(() => {
-    if (!character) { setHead(null); return; }
-    let alive = true;
-    loadHeadGroup(character).then((g) => { if (alive) setHead(g); }).catch(() => {});
-    return () => { alive = false; };
-    // appearance only — renaming the character must not rebuild the portrait
-  }, [character?.headDonor, character?.bodyDonor, character?.armColor,
-    character?.handColor, character?.legColor, character?.hipColor]);
+  // (till it is loaded)
+  if (!rig) return <KkIcon name="k-helm" size={Math.round(size * 0.52)} />;
 
-  // the helm glyph stays as the fallback: a donor whose head could not be
-  // classified should still show something rather than an empty hole
-  if (!head) return <KkIcon name="k-helm" size={Math.round(size * 0.52)} />;
-
-  const dims = (head.userData.size as THREE.Vector3) ?? new THREE.Vector3(0.3, 0.3, 0.3);
   return (
     <div style={{ width: size, height: size, pointerEvents: 'none' }}>
       <Canvas
@@ -107,7 +75,10 @@ export default function CharacterPortrait({ size = 58 }: { size?: number }) {
            has nothing to click, so it gets no event manager at all. */
         events={NO_EVENTS}
       >
-        <Rig group={head} size={dims} />
+        <ambientLight intensity={1.5} />
+        <directionalLight position={[2, 3, 4]} intensity={2.2} />
+        <directionalLight position={[-3, 1, 2]} intensity={0.8} />
+        <Head rig={rig} />
       </Canvas>
     </div>
   );

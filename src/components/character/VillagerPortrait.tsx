@@ -13,15 +13,13 @@
 // with `toDataURL`, and caches the PNG — every row after that is a plain
 // `<img>`, not a live render.
 //
-// The cache is keyed on the same fields `RiggedFigure`'s own effect depends
-// on (headDonor/bodyDonor/armColor/handColor/legColor/hipColor), not on
-// villager id — two villagers who happen to share an appearance correctly
-// share a portrait, and an Appearance-panel edit correctly busts the cache
-// for whoever it was applied to.
+// The cache is keyed on what a figure is put together from (useRig.ts), not on
+// the villager's id: two who look alike share a portrait, and whoever is given
+// another look gets another.
 import { useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import RiggedFigure from './RiggedFigure';
-import type { RiggedMinifig } from '@/lib/minifigRig';
+import { useHead } from './useHead';
+import { useRig } from './useRig';
 import type { CharacterConfig } from '@/game/types';
 
 const PORTRAIT_SIZE = 96;
@@ -63,28 +61,22 @@ export function usePortrait(config: CharacterConfig): string | null {
   return cache.get(key) ?? null;
 }
 
-/** Renders whichever job is current, waits a couple of real frames past
+/** One picture, of one job: waits a couple of real frames past
  *  "rig assembled" so the renderer has actually drawn it at least once, then
  *  force-renders and snapshots. `preserveDrawingBuffer` on the Canvas below
  *  is what makes `toDataURL` reliable right after a render — without it the
  *  browser is free to have already discarded the drawing buffer. */
 function Capture({ job, onDone }: { job: { key: string; config: CharacterConfig }; onDone: () => void }) {
   const { gl, scene, camera } = useThree();
-  const [rig, setRig] = useState<RiggedMinifig | null>(null);
+  const head = useHead(useRig(job.config));
   const framesReady = useRef(0);
   // guards against baking the same job twice: `onDone`'s state change takes
-  // a render to actually swap this component's `job` prop out, and useFrame
-  // keeps firing in the meantime
+  // a render to actually swap this component out, and useFrame keeps firing
+  // in the meantime
   const bakedRef = useRef(false);
 
-  useEffect(() => {
-    setRig(null);
-    framesReady.current = 0;
-    bakedRef.current = false;
-  }, [job.key]);
-
   useFrame(() => {
-    if (!rig || bakedRef.current) return;
+    if (!head || bakedRef.current) return;
     framesReady.current++;
     if (framesReady.current < 3) return;
     bakedRef.current = true;
@@ -95,8 +87,8 @@ function Capture({ job, onDone }: { job: { key: string; config: CharacterConfig 
   });
 
   return (
-    <group position={[0, -0.82, 0]} rotation={[0, 0.35, 0]}>
-      <RiggedFigure config={job.config} height={1.75} clip="anim_r_restpose" onReady={setRig} />
+    <group rotation={[0, 0.35, 0]}>
+      {head && <primitive object={head} />}
     </group>
   );
 }
@@ -142,12 +134,12 @@ export function PortraitFactory() {
     <div style={{ position: 'fixed', top: -9999, left: -9999, width: PORTRAIT_SIZE, height: PORTRAIT_SIZE, pointerEvents: 'none' }}>
       <Canvas
         gl={{ preserveDrawingBuffer: true, antialias: true }}
-        camera={{ position: [0, 0.28, 1.15], fov: 30 }}
+        camera={{ fov: 30 }}
       >
         <ambientLight intensity={1.25} />
         <directionalLight position={[3, 5, 4]} intensity={2.4} />
         <directionalLight position={[-3, 2, -3]} intensity={0.65} color="#ffd9a0" />
-        {job && <Capture job={job} onDone={handleDone} />}
+        {job && <Capture key={job.key} job={job} onDone={handleDone} />}
       </Canvas>
     </div>
   );

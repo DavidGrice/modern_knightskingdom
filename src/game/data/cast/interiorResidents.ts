@@ -60,7 +60,7 @@ export const INTERIOR_RESIDENTS: Record<string, InteriorResident> = {
         name: 'Corwin', headDonor: 'minifiggenericgood00', bodyDonor: 'minifiggenericgood00',
         armColor: 25, handColor: 18, legColor: 25, hipColor: 26,
       },
-      x: 0, z: 0, yaw: 0, keepProps: false,
+      x: 0, z: 0, yaw: 0,
       greetSound: 'villager', portrait: '/assets/minifigs/minifiggenericgood00.png',
       lines: [
         'Every crate in here is spoken for, one way or another. Mind the count when you take from it.',
@@ -88,7 +88,7 @@ export const INTERIOR_RESIDENTS: Record<string, InteriorResident> = {
         name: 'Cutter', headDonor: 'minifiggenericgood00', bodyDonor: 'minifiggenericgood00',
         armColor: 34, handColor: 18, legColor: 34, hipColor: 34,
       },
-      x: 0, z: 0, yaw: 0, keepProps: false,
+      x: 0, z: 0, yaw: 0,
       greetSound: 'villager', portrait: '/assets/minifigs/minifiggenericgood00.png',
       lines: [
         'Poaching, they called it. I call it not starving. Either way, here I sit.',
@@ -116,7 +116,7 @@ export const INTERIOR_RESIDENTS: Record<string, InteriorResident> = {
         name: 'Perrin', headDonor: 'minifiggenericgood00', bodyDonor: 'minifiggenericgood00',
         armColor: 70, handColor: 18, legColor: 46, hipColor: 47,
       },
-      x: 0, z: 0, yaw: 0, keepProps: false,
+      x: 0, z: 0, yaw: 0,
       greetSound: 'villager', portrait: '/assets/minifigs/minifiggenericgood00.png',
       lines: [
         "Best view of the tree line for a mile. Doesn't mean I like everything I see from up here.",
@@ -144,7 +144,7 @@ export const INTERIOR_RESIDENTS: Record<string, InteriorResident> = {
         name: 'Aldous', headDonor: 'minifiggenericgood00', bodyDonor: 'minifiggenericgood00',
         armColor: 150, handColor: 18, legColor: 150, hipColor: 24,
       },
-      x: 0, z: 0, yaw: 0, keepProps: false,
+      x: 0, z: 0, yaw: 0,
       greetSound: 'villager', portrait: '/assets/minifigs/minifiggenericgood00.png',
       lines: [
         "Every piece in this vault has a story. Most of them are lies, but the gold's real enough.",

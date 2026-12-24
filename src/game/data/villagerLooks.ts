@@ -25,36 +25,8 @@ interface VillagerLook {
   hipColor?: number;
 }
 
-/** Villager looks, EVERY ONE screenshot-verified (scripts/smoke68.mjs, the
- *  same drive-the-avatar-via-store technique as smoke32.mjs) before shipping,
- *  and independently confirmed against the rig lab's own data: every donor
- *  below is `equipKind: "none"` in PAK_CAPABILITY_OVERRIDES.json, i.e. the
- *  lab's human-verified pass found no weapon molded into the mesh. That field
- *  is the cheap way to pre-screen any future addition to this pool — the
- *  per-donor `rigs/<id>_rig.json` part list is the authoritative version
- *  (it names the offending shape outright, e.g. genericgood00's `halberd`
- *  and `shield` parts).
- *
- *  Two hard rules came out of that validation pass, both of which cost a
- *  visibly broken homestead when violated:
- *
- *  1. **Head and torso must come from the SAME donor.** Every mixed pair
- *     tested (john's head on the generic torso, leonora's on it, etc.)
- *     assembled wrong — floating shields, detached blue limb shards, mangled
- *     head geometry. The rig's spatial part classifier resolves a donor as a
- *     whole posed figure; taking the head from one and the torso from another
- *     leaves its limb/prop clusters straddling two different source poses.
- *     (The player's own creator gets away with mixing because its curated
- *     face/crest sets were tuned for it — do not assume that transfers here.)
- *  2. **Some donors have props molded into the mesh** — `minifiggenericgood00`
- *     carries a halberd + shield and `minifiggenericbad00` a crossbow + shield.
- *     This used to disqualify them outright (the rig scattered the weapon
- *     across the figure). It no longer does: lib/rigParts.ts feeds the rig
- *     lab's verified shape->role map into assembly, so those props are
- *     identified by name and dropped for unarmed roles — villagers render
- *     clean while enemies built from the same meshes keep the weapon
- *     (`keepProps`). Both generic donors are therefore back in the pool.
- */
+/** Faces and crests of the homestead. Any head may sit on any torso (lib/rig/figures.ts knows where the neck of each
+ *  is); they come in pairs here so that a villager's face and dress go together. */
 export const VILLAGER_LOOKS: { headDonor: string; bodyDonor: string; gender: Gender }[] = [
   { headDonor: 'minifiggenericgood00', bodyDonor: 'minifiggenericgood00', gender: 'male' },
   { headDonor: 'minifiggenericbad00', bodyDonor: 'minifiggenericbad00', gender: 'male' },

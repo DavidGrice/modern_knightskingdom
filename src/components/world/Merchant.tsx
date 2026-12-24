@@ -27,16 +27,6 @@ const MERCHANT_CONFIG: CharacterConfig = {
   armColor: 30, handColor: 18, legColor: 34, hipColor: 30,
 };
 
-// O4 · minifiggenericgood00 has a VERIFIED rig map (part_roles.json) that
-// includes a molded halberd, classified as a 'prop' and — when kept —
-// parented to the BODY joint, not the hand. rehangArm then re-hangs the arm
-// from its torso socket (K57's fix), but the prop stays exactly where it was
-// baked relative to the torso, so it ends up floating away from wherever the
-// (moved) hand actually landed. Alric and Beda already set keepProps: false
-// for exactly this reason ("a farmer is not carrying the generic donor's
-// molded halberd") — a merchant should not be brandishing one either.
-const MERCHANT_KEEP_PROPS = false;
-
 // O4 · the merchant used to stand at a fixed spot with an instant visibility
 // toggle keyed off merchantPresent(time) — present one frame, gone the next.
 // He now walks in from down the road and back out, same as any other actor
@@ -406,7 +396,7 @@ export default function Merchant() {
     <>
       <group ref={group}>
         <Suspense fallback={null}>
-          <RiggedFigure config={MERCHANT_CONFIG} height={1.75} keepProps={MERCHANT_KEEP_PROPS} clip={clip} onReady={(r) => { rig.current = r; }} />
+          <RiggedFigure config={MERCHANT_CONFIG} height={1.75} clip={clip} onReady={(r) => { rig.current = r; }} />
         </Suspense>
       </group>
       <group ref={team}>

@@ -41,9 +41,6 @@ vi.mock('zustand', async () => {
   return { create: (init?: never) => (init ? bind(init) : bind) };
 });
 vi.mock('@react-three/fiber', () => ({ useFrame: (cb: Frame) => { H.inst!.frames.push(cb); }, createPortal: () => null }));
-vi.mock('../character/Equipment', () => ({
-  ArmShield: 'ArmShield', HeldCrossbow: 'HeldCrossbow', HeldHalberd: 'HeldHalberd', HeldSpear: 'HeldSpear', HeldSword: 'HeldSword', SpellHandGlow: 'SpellHandGlow',
-}));
 vi.mock('../character/RiggedFigure', () => ({ default: 'RiggedFigure' }));
 vi.mock('../world/RiggedProp', () => ({ default: 'RiggedProp', fireProp: () => {} }));
 vi.mock('./HealthBillboard', () => ({ default: 'HealthBillboard' }));

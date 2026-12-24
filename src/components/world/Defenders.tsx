@@ -38,6 +38,7 @@ import { POND } from '@/game/data/world';
 import { CAMP_GUARD_RADIUS, MERCHANT_SPOT, MERCHANT_CAMP_STATION } from '@/game/data/trade';
 import { pushOutOfWater } from '@/game/waterworks';
 import { preloadClip, type RiggedMinifig } from '@/lib/minifigRig';
+import { SEATED } from '@/lib/rig/stances';
 import type { CharacterConfig, Villager } from '@/game/types';
 import { wrapAngle } from '@/lib/math';
 import { modelName } from '@/lib/modelName';
@@ -548,14 +549,11 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
       )}
       <group position-y={mountAsset ? SADDLE_Y : 0}>
       <RiggedFigure
-        config={config} height={1.7} clip={clip} onReady={setRig} seatedLegPose={!!mountAsset}
+        config={config} height={1.7} clip={clip} onReady={setRig} stance={mountAsset ? SEATED : null}
         // G-10 · his attack clip once a swing (it holds its last frame, the stance at rest, till the next)
         loop={clip !== attack} timeScale={clip === attack ? swing.timeScale : 1} cue={cue} from={clip === attack ? swing.from : 0}
       />
-      {/* the weapon the Armory armed them with (none while `loadout` is
-          undefined), worn armor, and — Wave 9 — a carrier too (any job may
-          wear one): same free hips joint, so it never fights the weapon in
-          their hand */}
+      {/* the weapon the Armory armed them with (none while `loadout` is undefined), and what they wear */}
       <LoadoutGear rig={rig} loadout={loadout} tier={villager.loadoutTier} gear={villager.gear} />
       </group>
     </group>

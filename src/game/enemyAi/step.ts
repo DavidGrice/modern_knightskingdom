@@ -22,6 +22,7 @@ import { DEATH_BARK, KIND_LABEL } from '@/game/data/enemies';
 import { bark } from '@/game/barks';
 import { enemyArms, runClip, stanceClip } from '@/game/combat/fightClips';
 import { knockClip, knockLift, stillDown } from '@/game/combat/knockdown';
+import { JOINTS } from '@/lib/rig/joints';
 import { groundUnder, play, stand, type EnemyFrame } from './frame';
 import { haulOf, gotAway } from '@/game/plunder';
 import { distToPlayer, guardOnMyWall, insideKeep, keepInReach, markFor, nearestFighter, nearestGuard, storeFor, tamInReach } from './targeting';
@@ -56,15 +57,12 @@ function fallApart(f: EnemyFrame, dt: number): void {
   const rig = f.rigRef.current;
   if (rig) {
     if (!scatter.current) {
-      scatter.current = new Map();
-      for (const [name, joint] of Object.entries(rig.joints)) {
-        scatter.current.set(name, new THREE.Vector3(
-          (Math.random() - 0.5) * 4,
-          2.5 + Math.random() * 2.5,
-          (Math.random() - 0.5) * 4,
-        ));
-        void joint;
-      }
+      rig.animator.release();
+      scatter.current = new Map(JOINTS.map((part) => [part, new THREE.Vector3(
+        (Math.random() - 0.5) * 4,
+        2.5 + Math.random() * 2.5,
+        (Math.random() - 0.5) * 4,
+      )]));
       // positional (Phase 23): a mob dying across the homestead is faint,
       // and one dying in another instance entirely is silent — defenders
       // now cull night skeletons while the player is away, which used to
@@ -74,8 +72,8 @@ function fallApart(f: EnemyFrame, dt: number): void {
       const line = DEATH_BARK[data.kind];
       if (line) bark('raiderFalls', { line, speaker: KIND_LABEL[data.kind], at: m, raid: data.raid });
     }
-    for (const [name, joint] of Object.entries(rig.joints)) {
-      const v = scatter.current.get(name)!;
+    for (const [part, v] of scatter.current) {
+      const joint = rig.joints[part];
       v.y -= 9 * dt;
       joint.position.addScaledVector(v, dt);
       joint.rotation.x += dt * 5;

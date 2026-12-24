@@ -1,102 +1,92 @@
 'use client';
-// CLN-28 · held weapons and the arm shield, moved verbatim out of Equipment.tsx (which re-exports them).
-// Joint-local offsets: see Equipment.tsx's header for the joint conventions and the verified handedness.
-import RealWeapon from '../RealWeapon';
-import RealShield from '../RealShield';
-import type { MeleeTier } from '@/game/combat';
-import { SWORD_WEAPON_ID, HALBERD_WEAPON_ID } from '../weaponIds';
+// What figures have in their hands. Each thing goes through the ring of a hand's fingers (a rig's `grips`), as the original's
+// figures hold theirs, so it is in the hand whatever the arm does. The player's own two hands in first person hold the same
+// things in the same way (fps/Viewmodel.tsx).
+import { useEffect } from 'react';
+import { createPortal } from '@react-three/fiber';
+import * as THREE from 'three';
+import type { MeleeTier } from '@/game/data/melee';
+import type { InHand } from '@/game/inHand';
+import type { RiggedMinifig } from '@/lib/minifigRig';
+import { BURDENS } from '@/lib/rig/stances';
+import Bow from './Bow';
+import Moulded, { type MeshProps } from './Moulded';
+import { Hammer, Pickaxe, Rod } from './tools';
 
-export function HeldSword({ side = -1, tier = 'base' }: { side?: number; tier?: MeleeTier }) {
-  return (
-    <group position={[side * 0.12, -0.5, 0.21]} rotation={[0.15, 0, side * -0.08]}>
-      <RealWeapon
-        id={SWORD_WEAPON_ID[tier]}
-        fallback={
-          <mesh position-y={0.2}>
-            <boxGeometry args={[0.05, 0.5, 0.016]} />
-            <meshStandardMaterial color="#c9ccd4" metalness={0.75} roughness={0.25} />
-          </mesh>
-        }
-      />
-    </group>
-  );
+/** whose shield: the King's lion or Cedric's bull */
+export type Crest = 'lion' | 'bull';
+
+/** what the forge makes of a sword's or a halberd's steel, rung by rung */
+const STEEL: Record<MeleeTier, THREE.Color | undefined> = {
+  base: undefined, forged: new THREE.Color('#6f7480'), crested: new THREE.Color('#e7e2d0'), legendary: new THREE.Color('#f2b632'),
+};
+/** (its last two are great swords, which in the original only the King and Cedric have) */
+const swordOf = (tier: MeleeTier) => tier === 'crested' || tier === 'legendary' ? 'greatsword' : 'sword';
+
+interface Holding {
+  has: InHand;
+  tier?: MeleeTier;
+  /** whether a crossbow has a bolt on it, a bow an arrow */
+  loaded?: boolean;
+  /** how far a bow is drawn, 0 to 1; asked every frame */
+  drawn?: () => number;
+  mesh?: MeshProps;
 }
 
-export function HeldHalberd({ side = -1, tier = 'base' }: { side?: number; tier?: MeleeTier }) {
-  return (
-    <group position={[side * 0.12, -0.48, 0.2]} rotation={[0.2, 0, side * -0.06]}>
-      <RealWeapon id={HALBERD_WEAPON_ID[tier]} />
-    </group>
-  );
+/** what the right hand has of it: all but a bow */
+export function InRightHand({ has, tier = 'base', loaded = true, mesh }: Holding) {
+  switch (has) {
+    case 'sword': return <Moulded mould={swordOf(tier)} dye={STEEL[tier]} mesh={mesh} />;
+    case 'halberd': return <Moulded mould="halberd" dye={STEEL[tier]} mesh={mesh} />;
+    case 'greatsword': case 'axe': case 'spear': case 'lance': return <Moulded mould={has} mesh={mesh} />;
+    case 'crossbow': return (
+      <>
+        <Moulded mould="crossbow" mesh={mesh} />
+        {loaded && <Moulded mould="bolt" mesh={mesh} />}
+      </>
+    );
+    case 'pickaxe': return <Pickaxe mesh={mesh} />;
+    case 'hammer': return <Hammer mesh={mesh} />;
+    case 'rod': return <Rod mesh={mesh} />;
+    case 'spell': return <SpellGlow />;
+    default: return null;
+  }
 }
 
-/** Wave 7 · the spear, held. Same joint-local offset family as the halberd
- *  above (it is the same gesture — a polearm gripped mid-haft), just a
- *  fraction more upright: the spear mold is the longer of the two, so the
- *  butt end grounds sooner if it leans back as far. */
-export function HeldSpear({ side = -1 }: { side?: number }) {
-  return (
-    <group position={[side * 0.12, -0.48, 0.2]} rotation={[0.12, 0, side * -0.06]}>
-      <RealWeapon id="spear" />
-    </group>
-  );
+/** what the left hand has: a bow, or else a shield */
+export function InLeftHand({ has, shield, loaded, drawn, mesh }: Omit<Holding, 'tier'> & { shield: Crest | null }) {
+  if (has === 'longbow') return <Bow loaded={loaded} drawn={drawn} mesh={mesh} />;
+  return shield && <Moulded mould={shield === 'lion' ? 'lionshield' : 'bullshield'} mesh={mesh} />;
 }
 
-export function HeldCrossbow({ side = -1 }: { side?: number }) {
+/** A caster's weapon: a small light in the casting hand. */
+function SpellGlow() {
   return (
-    <group position={[side * 0.12, -0.48, 0.2]} rotation={[0.25, 0, side * -0.08]}>
-      <RealWeapon
-        id="crossbow"
-        fallback={
-          <mesh position-y={0.15}>
-            <boxGeometry args={[0.05, 0.4, 0.05]} />
-            <meshStandardMaterial color="#5d3d20" roughness={0.85} />
-          </mesh>
-        }
-      />
-    </group>
-  );
-}
-
-/** Wave 37 (A3 remainder) · the caster carries no weapon at all — this is
- *  the one held-slot "prop" it gets instead: a small self-lit glow at the
- *  casting hand, so it reads as a spellcaster rather than simply unarmed.
- *  Same joint-local offset family as HeldSword/HeldCrossbow above (this
- *  project's one attach-point convention for anything portaled onto
- *  rightarm) — reused rather than re-derived. */
-export function SpellHandGlow({ side = -1 }: { side?: number }) {
-  return (
-    <group position={[side * 0.12, -0.5, 0.21]}>
+    <>
       <pointLight color="#a855f7" intensity={1.2} distance={2.5} decay={2} />
       <mesh>
-        <sphereGeometry args={[0.06, 10, 10]} />
+        <sphereGeometry args={[0.07, 10, 10]} />
         <meshStandardMaterial color="#a855f7" emissive="#a855f7" emissiveIntensity={2.2} />
       </mesh>
-    </group>
+    </>
   );
 }
 
-export function ArmShield({ side = 1 }: { side?: number }) {
+/** A figure's weapon and shield in its hands, and its left arm out before it for what that one carries. */
+export function Armed({ rig, arms: { weapon, shield }, crest = 'lion', ...holding }: Omit<Holding, 'has' | 'mesh'> & {
+  rig: RiggedMinifig;
+  arms: { weapon: InHand; shield: boolean };
+  crest?: Crest;
+}) {
+  const burden = weapon === 'longbow' ? BURDENS.bow : shield ? BURDENS[crest] : null;
+  useEffect(() => {
+    rig.animator.carry(burden);
+    return () => rig.animator.carry(null);
+  }, [rig, burden]);
   return (
-    <group position={[side * 0.2, -0.32, 0.16]} rotation={[0, side * 0.35 + Math.PI / 2, 0]}>
-      <RealShield
-        fallback={
-          <group rotation-y={-Math.PI / 2}>
-            <mesh>
-              <boxGeometry args={[0.05, 0.5, 0.4]} />
-              <meshStandardMaterial color="#9aa0aa" metalness={0.4} roughness={0.45} />
-            </mesh>
-            <mesh position-x={side * 0.03}>
-              <boxGeometry args={[0.02, 0.4, 0.3]} />
-              <meshStandardMaterial color="#b03a2e" roughness={0.7} />
-            </mesh>
-            <mesh position-x={side * 0.05}>
-              <sphereGeometry args={[0.06, 8, 8]} />
-              <meshStandardMaterial color="#c8a43c" metalness={0.7} roughness={0.3} />
-            </mesh>
-          </group>
-        }
-      />
-    </group>
+    <>
+      {createPortal(<InRightHand has={weapon} {...holding} />, rig.grips.right)}
+      {createPortal(<InLeftHand has={weapon} shield={shield ? crest : null} {...holding} />, rig.grips.left)}
+    </>
   );
 }

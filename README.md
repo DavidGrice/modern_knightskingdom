@@ -80,7 +80,7 @@ See `.gitignore`.
 - **Princess Storm's Battle Dome** — a dedicated small arena where you can challenge the Queen's daughter to a duel-to-first-hit (her mother's own line: "few can match her skills with a sword"). Land the first blow or take one — no lasting harm either way — and build standing with her over repeat matches, which get tougher to win rather than just costing more health.
 - **Original models first** — the torch is the game's real standard-pole model, the quintain is the original rotating-axes training machine, and the build menu includes the extracted wooden fence, palm plant and two war carts. Your sword and shield are both King Leo's actual molds (the shield carries his real lion crest), the crossbow viewmodel is the original crossbow piece, and bandits raid with the real halberd — all pulled from the armed minifig models at runtime. Procedural geometry survives only where the 2000 extraction has no equivalent (boulders, campfire, forge, bed, axe/pickaxe/rod).
 - **Visible equipment** — once you own them, the sword hangs at your knight's hand and the shield rides the left arm in third person; blocking (RMB) raises the shield across your view in first person. Every recipe in the game is always listed in the crafting panel — locked ones show 🔒 and what unlocks them.
-- **Armor** — an Iron Helm (Cedric the Bull's own horned helm mold) and an Iron Chestplate, forged once you know Smithing, each passively reduce incoming damage — stacking on top of a shield block, not replacing it.
+- **Armor** — an Iron Helm (the visored, red-plumed helmet of the original's knights, with the wearer's own face looking out of it) and an Iron Chestplate, forged once you know Smithing, each passively reduce incoming damage — stacking on top of a shield block, not replacing it.
 - **Alchemy** — forage wild herb patches through the forest and brew them at the campfire into a Healing Draught, a Stamina Draught, or a Night-Vision Brew that brightens the world after dark — all drunk straight from the satchel (I) like food.
 - **Fishing, for real** — cast your line (hold E), wait for a bite (faster in the rain), then react to the "Bite!" prompt before the timer runs out — miss it and the fish gets away.
 - **Tool wear & repair** — the axe, pickaxe, fishing rod and sword wear slowly with use; once worn they just work slower or hit softer, never breaking outright, and the Crafting panel (C) shows a Repair option at the workbench for a fraction of the original cost.
@@ -136,10 +136,10 @@ src/
 │   ├── stacks/        screen stacks: Auth, MainMenu, Options, Help, Credits, Stats, CharacterCreator,
 │   │                  GameScreen (+ ScreenShell, the shared screen head/actions)
 │   ├── world/         GameWorld, Terrain/Sky, ResourceNodes, Buildings, Npc, Villagers, Defenders, sieges
-│   ├── fps/           PlayerController (movement, collision, interactions), Viewmodel (+ viewmodelParts/)
+│   ├── fps/           PlayerController (movement, collision, interactions), Viewmodel (the hands in view)
 │   ├── build/         BuildController (aerial camera, grid ghost placement)
 │   ├── combat/        CombatController, Enemies, bolts/cannonballs, raider siege props, challenge runners
-│   ├── character/     rigged figures, real weapon/shield/helmet molds, gear/ (held, armor, carried)
+│   ├── character/     rigged figures, gear/ (what they hold, wear and carry, from the original's molds)
 │   ├── hud/           HUD, the panel dispatcher + one file per panel, shared/ panel primitives, BuildBar
 │   └── ui/            icons, theme wrapper, a11y helpers
 ├── game/

@@ -21,6 +21,12 @@ THREE.FileLoader.prototype.load = function read(this: THREE.FileLoader, url, onL
     onLoad?.(this.responseType === 'arraybuffer' ? buffer.slice(byteOffset, byteOffset + byteLength) as ArrayBuffer : readFileSync(file, 'utf8'));
   } catch (error) { onError?.(error); }
 };
+// and so does what the game fetches itself
+const { fetch } = globalThis;
+globalThis.fetch = async (asked, how) => {
+  if (typeof asked !== 'string' || !asked.startsWith('/')) return fetch(asked, how);
+  return hasFile(asked) ? new Response(readFileSync(fileOf(asked))) : new Response(null, { status: 404 });
+};
 THREE.DefaultLoadingManager.addHandler(/\.png$/i, { load: white } as unknown as THREE.Loader);
 
 /** the loader of the game's model files (.glb) */

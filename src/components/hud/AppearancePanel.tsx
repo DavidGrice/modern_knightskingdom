@@ -7,8 +7,8 @@
 // portrait) and which the first-person view wears on its sleeves. This is
 // the same set of choices the creator offers, reachable from the Satchel,
 // writing straight back to `character` — every consumer already keys off
-// that (rigExtract caches by appearance, so the viewmodel arms and the
-// portrait both follow with no explicit invalidation).
+// that (figures are put together by their look, lib/rig/assemble.ts, so the
+// hands in view and the portrait both follow of themselves).
 //
 // It deliberately does NOT offer gender, calling or name. Those are
 // identity, not looks: switching calling would retroactively change an

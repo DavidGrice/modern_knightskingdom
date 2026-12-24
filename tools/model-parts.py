@@ -3,10 +3,12 @@
 
     python3 tools/model-parts.py poses --converter DIR --pictures DIR FILE.lca... > src/lib/modelPoses.generated.json
     python3 tools/model-parts.py bakes --converter DIR --pictures DIR FILE.lca... > src/game/data/bakedParts.generated.json
+    python3 tools/model-parts.py figures --converter DIR FILE.lca... > src/lib/rig/figures.generated.json
 
 --converter   the folder with the converter that made our files (export_textured.py and what it needs), which lies in the
               knightskingdom repository: resources/model_files/tools
 --pictures    the folder the models were converted with: the game's pictures (sprNNN_WxH.png) and creator2000.pal
+              (not asked for by `figures`)
 FILE.lca...   the original's models, all of them
 
 A model is a tree of numbered parts. An .obj file names each part, beginning with its number; a .glb file has no names, but
@@ -25,11 +27,20 @@ were being played, and have somebody hanging in the air: those are put where the
         turn    the turn: a quaternion, x y z w
         shift   how far the parts are moved then (left out where they are not)
         parts   the numbers of the parts it turns (left out for a map, of which there is no .obj file)
-        runs    the same parts in the .glb file
+        runs    the same parts in the .glb file (left out for a minifigure, of which there is none)
 
 `bakes`: what of the original's maps is no ground to stand on, by map: their runs.
     leftOut   what the game leaves out, by what it is: the toy figures that stand about, most of them
     overhead  what hangs over the road before a castle's gate
+
+`figures`: how a minifigure hangs together, of each model that is one (or has one on a horse). By model, by bone (named as the
+original's animations name them), all of it where our file has it once its parts are put right:
+    at      the point the bone turns about, in the file's own units and axes
+    turn    how it is turned there, against the bone's own axes: a quaternion, x y z w (left out where it is not). The
+            original's animations turn it by those axes too
+    parts   the numbers of its parts
+    grip    of a hand: the middle of the ring its fingers make. What it holds goes through there, along the hand's height
+    holds   the numbers of what it holds, or a back carries
 """
 import argparse
 import json
@@ -61,14 +72,28 @@ OVERHEAD = {
 # and who hangs in the air there: Richard and Cedric at the second, Richard at the last
 IN_THE_AIR = {'challenge-2': [226, 246], 'challenge-6': [369]}
 
+# A part without a shape of its own, that only holds others together
+GROUP = 0xFFFF
+# The parts of a minifigure are known by their sizes, in thousandths, give or take two: first a man's, then a skeleton's
+TORSOS = [16000, 12800, 8000], [12800, 12800, 4800]
+ARMS = [3900, 7900, 10400], [6400, 6400, 13000]
+HANDS = [8000, 6400, 8000], [6400, 6400, 6200]
+LEGS, FEET = ([8000, 12000, 8000],), ([8000, 3200, 8000],)
+# where the ring of a hand's fingers is, from the point the hand turns about
+GRIPS = [0, 1100, -4000], [0, 0, -4200]
+# how high over its torso a head turns about
+NECK = 1000
+
 
 def main():
     ask = argparse.ArgumentParser(usage='see the head of this file')
-    ask.add_argument('what', choices=['poses', 'bakes'])
+    ask.add_argument('what', choices=['poses', 'bakes', 'figures'])
     ask.add_argument('--converter', required=True)
-    ask.add_argument('--pictures', required=True)
+    ask.add_argument('--pictures')
     ask.add_argument('models', nargs='+')
     asked = ask.parse_args()
+    if not asked.pictures and asked.what != 'figures':
+        ask.error('--pictures is needed')
     sys.path.insert(0, asked.converter)
 
     def table(work_out):
@@ -83,6 +108,8 @@ def main():
 
     if asked.what == 'poses':
         print(table(poses_of))
+    elif asked.what == 'figures':
+        print(table(figure_of))
     else:
         print('{\n"leftOut":' + table(left_out_of) + ',\n"overhead":' + table(overhead_of) + '\n}')
 
@@ -104,7 +131,7 @@ def poses_of(name, path, pictures):
         was = was or first[drawn[0]]
         table.append({
             'about': in_file(point), 'turn': quaternion(put_right), **({'shift': in_file(shift)} if any(shift) else {}),
-            **({} if is_map else {'parts': drawn}), 'runs': runs_of(drawn, runs),
+            **({} if is_map else {'parts': drawn}), **({} if name.startswith('minifig') else {'runs': runs_of(drawn, runs)}),
         })
     return {'was': was, 'turns': table} if table else None
 
@@ -122,6 +149,85 @@ def parts_of(lists, path, pictures):
     root, _ = tree(path)
     _, runs = triangles(path, pictures)
     return [runs_of([carried for number in numbers for carried in numbers_in(find(number, root))], runs) for numbers in lists]
+
+
+def figure_of(name, path, pictures):
+    """The bones of the minifigure at `path`; None if it is none."""
+    from export_obj import mat_vec
+    root, is_map = tree(path)
+    placed = {} if is_map else places_in(root)
+    torso = next((part for part, _, _ in placed.values() if is_of_size(part, *TORSOS) and len(limbs(part, ARMS)) == 2), None)
+    if not torso:
+        return None
+    hips = next(part for part, _, _ in placed.values() if torso in part['children'])
+    bones = {'hips': hips, 'body': torso}
+    # the original's x grows to the figure's left
+    bones['rightarm'], bones['leftarm'] = sorted(limbs(torso, ARMS), key=lambda arm: arm['pos'][0])
+    # what stands on the torso, and not at its back
+    bones['head'] = next(part for part in torso['children'] if is_shown(part) and part['pos'][1] == torso['size'][1])
+    for side in ('left', 'right'):
+        bones[side + 'hand'], = limbs(bones[side + 'arm'], HANDS)
+    if limbs(hips, LEGS):  # (a gown has none)
+        bones['rightleg'], bones['leftleg'] = sorted(limbs(hips, LEGS), key=lambda leg: leg['pos'][0])
+        for side in ('left', 'right'):
+            bones[side + 'foot'], = limbs(bones[side + 'leg'], FEET)
+    numbers_of_bones = [bone['number'] for bone in bones.values()]
+
+    def drawn_in(part):
+        """The parts at and below `part` that have a shape, as far as the next bones."""
+        own = [part] if part['type'] != GROUP else []
+        return own + [p for child in part['children'] if is_shown(child) and child['number'] not in numbers_of_bones for p in drawn_in(child)]
+
+    def bone_of(name_of_bone, bone):
+        _, point, turned = placed[bone['number']]
+        drawn = drawn_in(bone)
+        # a hand and a torso may hold or carry something, which is of another size than they are; all on a head is worn
+        own = [p for p in drawn if name_of_bone == 'head' or is_of_size(p, bone['size'])]
+        held = [p for p in drawn if p not in own]
+        if name_of_bone == 'head':
+            # each turns about the same point here, so that any head sits on any torso. In the files the King's, the Queen's
+            # and Princess Storm's are a little off it, the Queen's beside her neck
+            _, base, along = placed[torso['number']]
+            middle = [torso['size'][0] / 2, torso['size'][1] + NECK, torso['size'][2] / 2]
+            point = add(base, mat_vec(along, [middle[i] - torso['rot']['center'][i] for i in range(3)]))
+        grip = next((grip for size, grip in zip(HANDS, GRIPS) if name_of_bone.endswith('hand') and is_of_size(bone, size)), None)
+        return {
+            'at': in_file(point), **({'turn': quaternion(turned)} if angle(turned) > 1e-5 else {}),
+            'parts': [p['number'] for p in own],
+            **({'grip': in_file(add(point, mat_vec(turned, grip)))} if grip else {}),
+            **({'holds': [p['number'] for p in held]} if held else {}),
+        }
+
+    return {name_of_bone: bone_of(name_of_bone, bone) for name_of_bone, bone in bones.items()}
+
+
+def limbs(part, sizes):
+    """The children of `part` that are of one of these sizes and turn about a point of their own."""
+    return [child for child in part['children'] if is_shown(child) and 'rot' in child and is_of_size(child, *sizes)]
+
+
+def is_of_size(part, *sizes):
+    return any(all(abs(a - b) <= 2 for a, b in zip(part['size'], size)) for size in sizes)
+
+
+def places_in(root):
+    """By number: each part under `root`, the point it turns about, and how it is turned, in the original's axes."""
+    from export_obj import mat_identity, mat_mul, mat_vec, rot_from_brees
+    placed = {}
+
+    def follow(part, turned, moved):
+        if not is_shown(part):
+            return
+        pitch, bearing, roll = (part.get('rot') or {}).get('brees', [0, 0, 0])
+        centre = (part.get('rot') or {}).get('center', [0, 0, 0])
+        point = add(mat_vec(turned, add(part['pos'], centre)), moved)
+        turned = mat_mul(turned, rot_from_brees([-pitch, bearing, -roll]))
+        placed[part['number']] = (part, point, turned)
+        for child in part['children']:
+            follow(child, turned, add(point, [-v for v in mat_vec(turned, centre)]))
+
+    follow(root, mat_identity(), [0.0, 0.0, 0.0])
+    return placed
 
 
 def find(number, part):

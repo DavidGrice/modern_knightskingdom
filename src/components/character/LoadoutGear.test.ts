@@ -1,61 +1,84 @@
-import { describe, expect, it, vi } from 'vitest';
-
-// what is hung where, without a renderer: a portal becomes "<piece>@<joint>", with the hand a weapon is held in
-// ("/-1" the right, "/1" the left) and the tier of a piece that has one
-vi.mock('@react-three/fiber', () => ({
-  createPortal: (el: { type: string; props: { side?: number; tier?: string } }, joint: string) =>
-    el.type + (el.props.side !== undefined ? '/' + el.props.side : '') + (el.props.tier ? ':' + el.props.tier : '') + '@' + joint,
-}));
-vi.mock('./Equipment', () => ({
-  HeldSword: 'sword', ArmShield: 'shield', HeldHalberd: 'halberd', HeldCrossbow: 'crossbow', HeldHelmet: 'helmet', Chestplate: 'plate', WornCarrier: 'carrier',
-}));
-
+import { createElement, type ComponentProps } from 'react';
+import * as THREE from 'three';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { meshesOf } from '@/lib/meshesOf';
+import { turned } from '@/lib/rig/clips';
+import { BURDENS } from '@/lib/rig/stances';
+import { bareRig } from '@/testing/figure';
+import { mountScene, type Mounted } from '@/testing/scene';
 import LoadoutGear from './LoadoutGear';
-import type { RiggedMinifig } from '@/lib/minifigRig';
 
-const RIG = { joints: { rightarm: 'rightarm', leftarm: 'leftarm', head: 'head', body: 'body', hips: 'hips' } } as unknown as RiggedMinifig;
-type Props = Parameters<typeof LoadoutGear>[0];
-/** the portals, in order */
-const hung = (props: Omit<Props, 'rig'> & { rig?: RiggedMinifig | null }): string[] => {
-  const out = LoadoutGear({ rig: RIG, ...props }) as { props: { children: unknown[] } } | null;
-  return out ? out.props.children.filter((c): c is string => typeof c === 'string') : [];
+vi.mock('@/lib/rig/moulds', async () => (await import('@/testing/scene')).moulds);
+
+let world: Mounted | null = null;
+afterEach(async () => { await world?.unmount(); world = null; });
+
+type Props = Omit<ComponentProps<typeof LoadoutGear>, 'rig'>;
+const mount = async (props: Props, rig = bareRig()) => {
+  await world?.unmount();
+  world = await mountScene(createElement(LoadoutGear, { rig, ...props }));
+  return rig;
+};
+
+/** the things hung on a joint or in a hand: the original's by their names, those built of blocks as so many blocks */
+const on = (joint: THREE.Object3D): (string | number)[] => {
+  const names = joint.children.filter(({ name }) => !/^(joint|grip)_/.test(name)).flatMap(meshesOf).map(({ name }) => name);
+  return names.some((name) => !name) ? [names.length] : names;
+};
+const hung = async (props: Props) => {
+  const { joints: { head, body, hips }, grips: { left, right } } = await mount(props);
+  return Object.fromEntries(Object.entries({ right, left, head, body, hips }).map(([where, joint]) => [where, on(joint)]).filter(([, things]) => things.length));
 };
 const FULL = { helmet: true, chestplate: 'forged', carrier: 'basket' } as const;
+const WORN = { head: ['helmet', 'hood'], body: [6], hips: [2] };
 
 describe('LoadoutGear', () => {
-  it('hangs nothing until the rig is ready', () => {
-    expect(LoadoutGear({ rig: null, loadout: 'sword_shield', gear: FULL })).toBeNull();
+  it('hangs nothing until the rig is ready', async () => {
+    world = await mountScene(createElement(LoadoutGear, { rig: null, loadout: 'sword_shield', gear: FULL }));
+    expect(world.scene.children).toEqual([]);
   });
 
-  it('a defender: the weapon of the loadout, then helmet, plate and carrier', () => {
-    expect(hung({ loadout: 'sword_shield', gear: FULL })).toEqual(['sword/-1@rightarm', 'shield/1@leftarm', 'helmet@head', 'plate:forged@body', 'carrier:basket@hips']);
-    expect(hung({ loadout: 'halberd', gear: FULL })).toEqual(['halberd/-1@rightarm', 'helmet@head', 'plate:forged@body', 'carrier:basket@hips']);
-    expect(hung({ loadout: 'bow', gear: FULL })).toEqual(['crossbow/-1@rightarm', 'helmet@head', 'plate:forged@body', 'carrier:basket@hips']);
+  it('a defender: the weapon of the loadout, a helmet, a plate and a carrier', async () => {
+    expect(await hung({ loadout: 'sword_shield', gear: FULL })).toEqual({ right: ['sword'], left: ['lionshield'], ...WORN });
+    expect(await hung({ loadout: 'halberd', gear: FULL })).toEqual({ right: ['halberd'], ...WORN });
+    expect(await hung({ loadout: 'bow', gear: FULL })).toEqual({ right: ['crossbow', 'bolt'], ...WORN });
   });
 
-  it("G-08 · a defender's tier, on the sword or the halberd it is of (lib/weaponParts.ts tints it); none on the shield or a bow", () => {
-    expect(hung({ loadout: 'sword_shield', tier: 'forged' })).toEqual(['sword/-1:forged@rightarm', 'shield/1@leftarm']);
-    expect(hung({ loadout: 'halberd', tier: 'legendary' })).toEqual(['halberd/-1:legendary@rightarm']);
-    expect(hung({ loadout: 'bow', tier: 'crested' })).toEqual(['crossbow/-1@rightarm']);
+  it("G-08 · a defender's tier is in the steel of the sword or the halberd it is of; none on the shield or a crossbow", async () => {
+    expect(await hung({ loadout: 'sword_shield', tier: 'forged' })).toEqual({ right: ['sword #6f7480'], left: ['lionshield'] });
+    // (the last two rungs of a sword are the great sword)
+    expect(await hung({ loadout: 'sword_shield', tier: 'crested' })).toEqual({ right: ['greatsword #e7e2d0'], left: ['lionshield'] });
+    expect(await hung({ loadout: 'halberd', tier: 'legendary' })).toEqual({ right: ['halberd #f2b632'] });
+    expect(await hung({ loadout: 'bow', tier: 'crested' })).toEqual({ right: ['crossbow', 'bolt'] });
   });
 
-  it('bare-handed with no loadout: an ordinary villager, or a defender not yet armed', () => {
-    expect(hung({ gear: FULL })).toEqual(['helmet@head', 'plate:forged@body', 'carrier:basket@hips']);
-    expect(hung({})).toEqual([]);
-    expect(hung({ gear: {} })).toEqual([]);
+  it('bare-handed with no loadout: an ordinary villager, or a defender not yet armed', async () => {
+    expect(await hung({ gear: FULL })).toEqual(WORN);
+    expect(await hung({})).toEqual({});
+    expect(await hung({ gear: {} })).toEqual({});
   });
 
-  it('each piece of armor on its own; a plate saved as `true` is iron', () => {
-    expect(hung({ gear: { helmet: true } })).toEqual(['helmet@head']);
-    expect(hung({ gear: { chestplate: true } })).toEqual(['plate:iron@body']);
-    expect(hung({ gear: { chestplate: 'crested' } })).toEqual(['plate:crested@body']);
-    expect(hung({ gear: { carrier: 'cart' } })).toEqual(['carrier:cart@hips']);
+  it('each piece of armor on its own; a plate saved as `true` is iron', async () => {
+    expect(await hung({ gear: { helmet: true } })).toEqual({ head: ['helmet', 'hood'] });
+    const iron = await hung({ gear: { chestplate: 'iron' } });
+    expect(await hung({ gear: { chestplate: true } })).toEqual(iron);
+    expect(await hung({ gear: { chestplate: 'crested' } })).toEqual({ body: [10] });
+    expect(await hung({ gear: { carrier: 'cart' } })).toEqual({ hips: [5] });
   });
 
-  it('Tam: never a crossbow, never a carrier — whatever his record says', () => {
-    const tam = { crossbow: false, carrier: false };
-    expect(hung({ ...tam, loadout: 'sword_shield', gear: FULL })).toEqual(['sword/-1@rightarm', 'shield/1@leftarm', 'helmet@head', 'plate:forged@body']);
-    expect(hung({ ...tam, loadout: 'halberd', gear: { carrier: 'cart' } })).toEqual(['halberd/-1@rightarm']);
-    expect(hung({ ...tam, loadout: 'bow', gear: FULL })).toEqual(['helmet@head', 'plate:forged@body']);
+  it('Tam: never a crossbow, never a carrier — whatever his record says', async () => {
+    const tam = { crossbow: false, carrier: false }, { head, body } = WORN;
+    expect(await hung({ ...tam, loadout: 'sword_shield', gear: FULL })).toEqual({ right: ['sword'], left: ['lionshield'], head, body });
+    expect(await hung({ ...tam, loadout: 'halberd', gear: { carrier: 'cart' } })).toEqual({ right: ['halberd'] });
+    expect(await hung({ ...tam, loadout: 'bow', gear: FULL })).toEqual({ head, body });
+  });
+
+  it('the arm with the shield is held out before him, and comes down when the shield is taken off', async () => {
+    const rig = await mount({ loadout: 'sword_shield' });
+    /** how far his left arm is from there */
+    const off = (turn: THREE.Quaternion) => { rig.animator.update(0); return rig.joints.leftarm.quaternion.angleTo(turn); };
+    expect(off(turned(BURDENS.lion.arm))).toBeLessThan(1e-3);
+    await mount({ loadout: 'halberd' }, rig);
+    expect(off(new THREE.Quaternion())).toBeLessThan(1e-3); // (as bareRig stands)
   });
 });

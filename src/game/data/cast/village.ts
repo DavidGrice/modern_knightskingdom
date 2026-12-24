@@ -18,8 +18,6 @@ export const VILLAGE_NPCS: NpcDef[] = [
     // StarterVillage.tsx for the two hut props marking their homes) — the
     // build grid needs to stay clear of standing NPCs.
     x: -40, z: 38, yaw: -Math.PI * 0.65, // over to the miller's
-    // a farmer is not carrying the generic donor's molded halberd
-    keepProps: false,
     greetSound: 'villager',
     portrait: '/assets/minifigs/minifiggenericgood00.png',
     lines: [
@@ -49,8 +47,6 @@ export const VILLAGE_NPCS: NpcDef[] = [
     // round it), and an Agent on a blocked cell is put on the nearest open one (ai/core/Locomotion.ts's onTierChange)
     // — a jump (ROADMAP.md, "Bugfix: the village's huts and the signpost stopped nobody"). Her cell now is open.
     x: -35.5, z: 41.5, yaw: Math.PI * 0.1,
-    // nor is a miller carrying the bad-guy donor's crossbow
-    keepProps: false,
     greetSound: 'villager',
     portrait: '/assets/minifigs/minifiggenericgood00.png',
     lines: [

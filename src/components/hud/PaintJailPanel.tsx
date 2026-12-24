@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 import { useGameStore } from '@/game/store/gameStore';
 import { swatchIndices } from '@/game/data/dyes';
 import { JAIL_PARTS, type JailPart } from '@/game/data/jailSet';
-import { loadPalette } from '@/lib/minifig';
+import { loadPalette, type Colours } from '@/lib/minifig';
 import PopupFrame from './PopupFrame';
 
 const PART_LABEL: Record<JailPart, string> = { door: 'The door', window: 'The window', battlements: 'The battlements' };
@@ -16,7 +16,7 @@ export default function PaintJailPanel() {
   const jailPaint = useGameStore((s) => s.jailPaint);
   const paintJail = useGameStore((s) => s.paintJail);
   const dyes = useGameStore((s) => s.dyes);
-  const [colors, setColors] = useState<[number, number, number][]>([]);
+  const [colors, setColors] = useState<Colours>([]);
   const [picked, setPicked] = useState<number | null>(null);
 
   useEffect(() => { loadPalette().then(setColors); }, []);

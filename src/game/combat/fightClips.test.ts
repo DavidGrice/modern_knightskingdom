@@ -13,7 +13,8 @@ import MANIFEST from '@/game/data/assetManifest.json';
 // figure holds — an enemy's kind (a bandit's ranged roll both ways), a defender's loadout (Tam's without the crossbow),
 // the player's readied weapon with and without a shield. Changed on purpose by the table: every attack is the weapon's,
 // a shield or a bow carried walks and runs so; bare hands and two-handed weapons walk as before, and the gather's swing
-// is the work swing still.
+// is the work swing still. And since: Gilbert and the shieldbearers have the axe and shield they have in the original, and
+// nobody has a shield beside a longbow.
 const KINDS: EnemyKind[] = ['skeleton', 'bandit', 'gilbert', 'cedric', 'storm', 'royal', 'mountedRaider', 'caster', 'shieldedElite', 'siegeCrew'];
 const clips = (a: Arms) => `${attackClip(a)} | ${walkClip(a)} | ${runClip(a)}`;
 
@@ -28,10 +29,10 @@ describe('the clip each figure plays (attack | walk | run)', () => {
         "bandit (ranged)": "anim_g_crossbowshot | anim_g_walkwithbow | anim_g_runwithbow",
         "caster": "anim_g_crossbowshot | anim_c_walk | anim_c_run",
         "cedric": "anim_g_swordswishwithshield | anim_g_walkwithshield | anim_g_runwithshield",
-        "gilbert": "anim_g_halberdswipe | anim_c_walk | anim_c_run",
+        "gilbert": "anim_g_halberdswipewithshield | anim_g_walkwithshield | anim_g_runwithshield",
         "mountedRaider": "anim_g_spearstrikewithshield | anim_g_walkwithshield | anim_g_runwithshield",
         "royal": "anim_g_swordswishwithshield | anim_g_walkwithshield | anim_g_runwithshield",
-        "shieldedElite": "anim_g_swordswishwithshield | anim_g_walkwithshield | anim_g_runwithshield",
+        "shieldedElite": "anim_g_halberdswipewithshield | anim_g_walkwithshield | anim_g_runwithshield",
         "siegeCrew": "anim_g_swordswishwithshield | anim_g_walkwithshield | anim_g_runwithshield",
         "skeleton": "anim_g_swordswishwithshield | anim_g_walkwithshield | anim_g_runwithshield",
         "storm": "anim_g_swordswish | anim_c_walk | anim_c_run",
@@ -68,8 +69,8 @@ describe('the clip each figure plays (attack | walk | run)', () => {
         "crossbow+shield": "anim_g_crossbowshotwithshield | anim_g_walkwithshieldandbow | anim_g_runwithshieldandbow",
         "halberd": "anim_g_halberdswipe | anim_c_walk | anim_c_run",
         "halberd+shield": "anim_g_halberdswipewithshield | anim_g_walkwithshield | anim_g_runwithshield",
-        "longbow": "anim_g_longbowshot | anim_g_walkwithbow | anim_g_runwithbow",
-        "longbow+shield": "anim_g_longbowshot | anim_g_walkwithshieldandbow | anim_g_runwithshieldandbow",
+        "longbow": "anim_g_longbowshot | anim_c_walk | anim_c_run",
+        "longbow+shield": "anim_g_longbowshot | anim_c_walk | anim_c_run",
         "spear": "anim_g_spearstrike | anim_c_walk | anim_c_run",
         "spear+shield": "anim_g_spearstrikewithshield | anim_g_walkwithshield | anim_g_runwithshield",
         "sword": "anim_g_swordswish | anim_c_walk | anim_c_run",
@@ -200,13 +201,13 @@ describe('the swing timing', () => {
       [
         "skeleton: anim_g_swordswishwithshield x1.00 from 28, moves 1.07 s of 1.6",
         "bandit: anim_g_halberdswipewithshield x1.00 from 29, moves 1.27 s of 1.6",
-        "gilbert: anim_g_halberdswipe x1.00 from 29, moves 1.27 s of 1.5",
+        "gilbert: anim_g_halberdswipewithshield x1.00 from 29, moves 1.27 s of 1.5",
         "cedric: anim_g_swordswishwithshield x1.00 from 28, moves 1.07 s of 1.3",
         "storm: anim_g_swordswish x1.00 from 28, moves 1.07 s of 1.1",
         "royal: anim_g_swordswishwithshield x1.00 from 28, moves 1.07 s of 1.4",
         "mountedRaider: anim_g_spearstrikewithshield x1.08 from 29, moves 1.30 s of 1.3",
         "caster: anim_g_crossbowshot x1.41 from 0, moves 2.60 s of 2.6, lands 1.94 s in",
-        "shieldedElite: anim_g_swordswishwithshield x1.00 from 28, moves 1.07 s of 1.5",
+        "shieldedElite: anim_g_halberdswipewithshield x1.00 from 29, moves 1.27 s of 1.5",
         "siegeCrew: anim_g_swordswishwithshield x1.00 from 28, moves 1.07 s of 1.6",
         "bandit (ranged): anim_g_crossbowshot x2.04 from 0, moves 1.80 s of 1.8, lands 1.34 s in",
         "defender sword_shield: anim_g_swordswishwithshield x1.00 from 28, moves 1.07 s of 1.1",

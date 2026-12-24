@@ -106,24 +106,24 @@ describe('a model that lies wrong in our file of it', () => {
 });
 
 describe('the table', () => {
-  const table = Object.entries(poses).filter(([name]) => !name.startsWith('zz_'));
+  interface Turn { about: number[]; turn: number[]; shift?: number[]; parts?: number[]; runs?: number[][] }
+  const table = Object.entries(poses as Record<string, { was: number[]; turns: Turn[] }>).filter(([name]) => !name.startsWith('zz_'));
   it('turns every part by a turn, and says for each where it is in either file', () => {
-    expect(table.length).toBeGreaterThan(40);
+    expect(table.length).toBeGreaterThan(70);
     for (const [name, { was, turns }] of table) {
       expect(was, name).toHaveLength(3);
-      for (const { about, turn, runs, ...rest } of turns) {
+      for (const { about, turn, shift, parts, runs } of turns) {
         expect(about, name).toHaveLength(3);
         expect(Math.hypot(...turn), name).toBeCloseTo(1, 5);
-        if ('shift' in rest) expect(rest.shift, name).toHaveLength(3);
-        expect(runs.length, name).toBeGreaterThan(0);
-        // a map has no OBJ file
-        expect([name, 'parts' in rest]).toEqual([name, !/^(template|challenge)-/.test(name)]);
+        if (shift) expect(shift, name).toHaveLength(3);
+        // a map has no .obj file, and a minifigure no .glb file
+        expect([name, !!parts?.length, !!runs?.length]).toEqual([name, !/^(template|challenge)-/.test(name), !name.startsWith('minifig')]);
       }
     }
   });
   it('names no run twice in one turn', () => {
     for (const [name, { turns }] of table) {
-      for (const { runs } of turns) {
+      for (const { runs = [] } of turns) {
         const ends = new Map<number, number>(); // of each mesh, the triangle after the last one named
         for (const [mesh, first, count] of runs) {
           expect([name, first >= (ends.get(mesh) ?? 0), count > 0]).toEqual([name, true, true]);

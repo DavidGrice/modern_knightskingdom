@@ -12,7 +12,8 @@ import { createPortal } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '@/game/store/gameStore';
 import RiggedFigure from '../character/RiggedFigure';
-import { HeldSword, ResourceProp } from '../character/Equipment';
+import { ResourceProp } from '../character/gear/carried';
+import { InRightHand } from '../character/gear/held';
 import type { RiggedMinifig } from '@/lib/minifigRig';
 import type { ItemId } from '@/game/types';
 import { NPC_BY_ID, courtHere, isCourtHours, isNpcPresent, type NpcDef } from '@/game/data/npcs';
@@ -127,23 +128,14 @@ function CourtNpc({ def, originOffset = ZERO_OFFSET }: { def: NpcDef; originOffs
       <RiggedFigure
         config={def.config}
         height={def.id === 'king' ? 1.85 : 1.75}
-        // court NPCs keep their molded regalia/arms — the crown, the goblet,
-        // Richard's spear are part of who they are. The village folk do not:
-        // see NpcDef.keepProps for why that also fixed their rigs.
-        keepProps={def.keepProps !== false}
-        // Bugfix (2026-08-19): every NpcDef here is a real, interactive,
-        // quest-giving court member (lines/sideQuests are mandatory fields —
-        // see NpcDef) — never cull one out of view for a performance
-        // optimization meant for ambient crowds. See RiggedFigure's own doc
-        // comment on `lodExempt`.
         lodExempt
         clip={clip}
         loop={loop}
         onClipEnd={() => setClip('anim_r_restpose')}
         onReady={setRig}
       />
-      {rig && carrying && createPortal(<ResourceProp resource={carrying.resource} />, rig.joints.rightarm)}
-      {rig && def.receiving && createPortal(<group visible={sword}><HeldSword tier="crested" /></group>, rig.joints.rightarm)}
+      {rig && carrying && createPortal(<ResourceProp resource={carrying.resource} />, rig.grips.right)}
+      {rig && def.receiving && createPortal(<group visible={sword}><InRightHand has="greatsword" /></group>, rig.grips.right)}
     </group>
   );
 }

@@ -86,7 +86,7 @@ export default function CedricCamp() {
       {!defeatedCedric && !cedricAlive && (
         <Suspense fallback={null}>
           <group rotation-y={figureTurn(NORTH)}>
-            <RiggedFigure config={CEDRIC_CONFIG} height={1.9} keepProps clip={idle.clip} loop={idle.loop} onClipEnd={idle.onClipEnd} />
+            <RiggedFigure config={CEDRIC_CONFIG} height={1.9} clip={idle.clip} loop={idle.loop} onClipEnd={idle.onClipEnd} />
           </group>
         </Suspense>
       )}
@@ -94,7 +94,7 @@ export default function CedricCamp() {
         <Suspense fallback={null}>
           <group position={[0, 0, 2.5]}>
             <group rotation-y={figureTurn(NORTH)}>
-              <RiggedFigure config={CEDRIC_CONFIG} height={1.9} keepProps clip={idle.clip} loop={idle.loop} onClipEnd={idle.onClipEnd} />
+              <RiggedFigure config={CEDRIC_CONFIG} height={1.9} clip={idle.clip} loop={idle.loop} onClipEnd={idle.onClipEnd} />
             </group>
             {/* the same portcullis lattice used for gates — bars on the man
                 who "we'll soon have safely behind bars" */}

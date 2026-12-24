@@ -1,36 +1,37 @@
 'use client';
-// CLN-28 · worn armor (helmet and the chestplate tiers), moved verbatim out of Equipment.tsx (which re-exports them).
-import RealHelmet from '../RealHelmet';
+// Worn armor: a helmet and the three tiers of a chestplate, on a figure's head and body bones.
+import { useLayoutEffect } from 'react';
+import { Mesh } from 'three';
 import type { ChestplateTier } from '@/game/types';
+import { materialsOf } from '@/lib/meshesOf';
+import type { RiggedMinifig } from '@/lib/minifigRig';
+import { pictureOn } from '@/lib/modelPictures';
+import { useMould } from './Moulded';
 
-export function HeldHelmet() {
-  return (
-    <group position={[0, 0.09, 0.01]}>
-      <RealHelmet
-        fallback={
-          <mesh position-y={0.06}>
-            <boxGeometry args={[0.22, 0.12, 0.24]} />
-            <meshStandardMaterial color="#9aa0aa" metalness={0.6} roughness={0.35} />
-          </mesh>
-        }
-      />
+/** The helmet of the original's knights, its visor up, over the hood of mail that they have under it: worn in place of
+ *  whatever the figure has on its head, and out of it looks the figure's own face. */
+export function Helmet({ rig: { joints: { head } } }: { rig: RiggedMinifig }) {
+  const helmet = useMould({ mould: 'helmet' }), hood = useMould({ mould: 'hood' });
+  useLayoutEffect(() => {
+    if (!helmet || !hood) return;
+    // (what a figure is made of are meshes, and this hangs beside them in a group)
+    const own = head.children.filter((part) => part instanceof Mesh);
+    const face = own.flatMap(materialsOf).find(pictureOn);
+    if (face) hood.material = materialsOf(hood).map((material) => (pictureOn(material) ? face : material));
+    for (const part of own) part.visible = false;
+    return () => { for (const part of own) part.visible = true; };
+  }, [helmet, hood, head]);
+  return helmet && hood && (
+    <group>
+      <primitive object={helmet} />
+      <primitive object={hood} />
     </group>
   );
 }
 
-/** no separate chestplate model exists in the extraction (only a headgear
- *  accessory was found on the armed donors) — a simple procedural plate,
- *  same "procedural where the original has no equivalent" rule the axe/
- *  pickaxe/campfire/forge/bed already follow.
- *
- *  Wave 9 · three tiers wear this one primitive (data/armor.ts explains why
- *  the tiers CAN'T be donor torso prints: a torso decal is baked into its
- *  donor's own material, and villagerLooks.ts's hard-won rule is that head and
- *  torso must come from the same donor — so swapping the print would swap the
- *  wearer's face too). The emblem is raised geometry rather than a texture,
- *  which is both what this pipeline supports and what actually reads at
- *  minifig scale. 'iron' is byte-for-byte the plate that shipped before this
- *  wave, so no existing figure changed appearance. */
+/** The original has no chestplate (its knights' are printed on them, and a print cannot be changed without its wearer), so
+ *  these are built here: one shape in three tiers (data/armor.ts), told apart by what is raised on it, which is what reads
+ *  at the size of a brick figure. */
 const PLATE_LOOK: Record<ChestplateTier, { color: string; metalness: number; roughness: number }> = {
   iron: { color: '#9aa0aa', metalness: 0.65, roughness: 0.3 },
   forged: { color: '#7c828c', metalness: 0.82, roughness: 0.18 },
@@ -42,7 +43,8 @@ const GOLD = '#c8a43c';
 export function Chestplate({ tier = 'iron' }: { tier?: ChestplateTier }) {
   const look = PLATE_LOOK[tier];
   return (
-    <group position={[0, 0.16, 0.17]}>
+    // before the chest, between the arms, a little into it so that nothing shows behind
+    <group position={[0, 0.25, 0.205]} scale={[1.27, 1.27, 1]}>
       <mesh castShadow>
         <boxGeometry args={[0.42, 0.34, 0.16]} />
         <meshStandardMaterial color={look.color} metalness={look.metalness} roughness={look.roughness} />

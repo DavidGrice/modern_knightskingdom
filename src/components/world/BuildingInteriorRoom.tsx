@@ -285,7 +285,7 @@ function ResidentFigure({ resident, pocket }: { resident: InteriorResident; pock
   return (
     <Suspense fallback={null}>
       <group ref={group} position={[localX, 0, localZ]} rotation-y={figureTurn(yaw)}>
-        <RiggedFigure config={npc.config} height={1.75} keepProps={npc.keepProps !== false} clip="anim_r_restpose" lodExempt />
+        <RiggedFigure config={npc.config} height={1.75} clip="anim_r_restpose" lodExempt />
       </group>
     </Suspense>
   );

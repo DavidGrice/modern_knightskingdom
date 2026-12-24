@@ -6,7 +6,8 @@
 // dragon) rises. Warming every commonly-spawned model's cache once, right
 // after the game screen mounts, moves that cost off those exact moments.
 import { BUILDABLES } from './data/buildables';
-import { loadDonor } from '@/lib/minifig';
+import { loadDonor } from '@/lib/rig/donors';
+import { preloadMoulds } from '@/lib/rig/moulds';
 import { loadDragonRig } from '@/components/world/DragonOmen';
 import { KIND_FIGURE } from './data/enemies';
 import { preloadModel } from './models';
@@ -35,6 +36,7 @@ export function preloadCommonAssets(preloadEnemyDonors: boolean) {
   for (const url of urls) preloadModel(url);
   if (!preloadEnemyDonors) return;
   for (const id of ENEMY_DONORS) loadDonor(id).catch(() => {});
+  preloadMoulds(); // (what is held in hands comes out of the figures' own files)
   loadDragonRig().catch(() => {});
   // Wave 36 (A8): the black dragon (BlackDragonSiege.tsx) is gated well past
   // the green one, but the same "not guaranteed to appear soon" reasoning

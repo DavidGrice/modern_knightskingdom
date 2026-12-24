@@ -15,7 +15,7 @@ import { jailDoor } from '@/game/campaignMarch';
 import { JAIL_PAINTED, JAIL_PARTS, JAIL_PLAN } from '@/game/data/jailSet';
 import type { PlacedBuilding } from '@/game/types';
 import type { ModulePlan } from '@/lib/setBuild';
-import { loadPalette, paletteColor } from '@/lib/minifig';
+import { loadPalette, paletteColor, type Colours } from '@/lib/minifig';
 import { ModuleView } from './WorkshopBench';
 
 /** Richard's battlements: the first as he says he will add a few (c5s06t1a, 5.3 s), the rest in turn */
@@ -27,7 +27,7 @@ const at = (m: ModulePlan): [number, number, number] => [m.at![0] * m.stud!, m.a
 /** the colour each painted part of the jail is in, by the part's name (none while it has the original's) */
 function useJailPaint(): Readonly<Record<string, Color>> {
   const jailPaint = useGameStore((s) => s.jailPaint);
-  const [colors, setColors] = useState<[number, number, number][] | null>(null);
+  const [colors, setColors] = useState<Colours | null>(null);
   useEffect(() => { loadPalette().then(setColors); }, []);
   return useMemo(() => Object.fromEntries(JAIL_PARTS.flatMap((part) => {
     const swatch = jailPaint[part];

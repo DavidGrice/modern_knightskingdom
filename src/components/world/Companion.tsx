@@ -13,26 +13,8 @@
 // before recruitment this component renders nothing at all (the
 // `if (!recruited) return null` below).
 //
-// WEAPON RENDERING — a real, verified deviation from this wave's own
-// research pass. See game/data/companion.ts's header for the full argument;
-// in short, `minifiggenericgood00`'s own molded halberd+shield are
-// 'prop'-kind parts that float once rehangArm re-hangs the arm holding them
-// (the exact bug EnemyFigure.tsx's own 2026-07-28 comment documents finding and
-// fixing for Gilbert). Every armed figure in this game already avoids that by
-// keeping `keepProps` false (RiggedFigure's own default) and wearing a REAL,
-// separately-portalled weapon instead.
-//
-// Wave 54 (E2) — the weapon/gear portals are no longer hardcoded to a fixed
-// sword+shield. They read `st.companion.loadout`/`.gear` and are the same
-// portals a defender wears (character/LoadoutGear.tsx): sword_shield/halberd
-// are mutually exclusive on the right arm, helmet/chestplate layer on
-// independently. Deliberate quirk, disclosed: an undefined `loadout` (a
-// freshly-recruited Tam, or one explicitly returned to bare-handed) still
-// falls back to `sword_shield` here — UNLIKE Defenders.tsx, where an
-// undefined loadout renders nothing — so Tam looks exactly as he always has
-// at zero Armory cost by default. This also means the game's own
-// `HeldSword`/`ArmShield` were never really removed for him; this is just
-// where their two mounts came from.
+// What he wears and holds is what `st.companion` says, drawn as a defender's is (character/LoadoutGear.tsx). Without a
+// loadout of his own he carries sword and shield, where a defender without one stands empty-handed.
 //
 // HP — `companionMaxHp(level, gear)` (game/companion.ts) is recomputed every
 // frame here (the one place that owns Tam's live level/gear) and re-applied

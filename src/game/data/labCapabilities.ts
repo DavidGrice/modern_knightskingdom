@@ -9,9 +9,9 @@
 //
 // Before this, every one of these facts was hardcoded per-buildable in
 // data/buildables.ts (or simply guessed): whether you can stand on a piece,
-// whether it's destructible, which hand holds the sword, whether a prop is a
-// siege engine that fires or a barrel that blows up walls. The lab answered
-// all of it once, by hand, against the real meshes — so we look it up.
+// whether it's destructible, whether a prop is a siege engine that fires or
+// a barrel that blows up walls. The lab answered all of it once, by hand,
+// against the real meshes — so we look it up.
 //
 // Loading is async (one 64 KB fetch) but every consumer wants a synchronous
 // answer mid-frame, so the module keeps a warm snapshot and every accessor
@@ -73,9 +73,6 @@ interface LabMinifigTraits {
   defaultMountId?: string;
   laterality?: string;
   equipKind?: string;
-  /** which rig bone actually holds each item — the lab checked per donor */
-  shieldHand?: 'hand_L' | 'hand_R' | string;
-  swordHand?: 'hand_L' | 'hand_R' | string;
   canGrab?: boolean;
   canWear?: boolean;
   equipmentSummary?: Record<string, boolean>;
@@ -428,13 +425,4 @@ export function labIsExplosive(assetId: string | undefined): boolean {
 
 export function labExplosive(assetId: string | undefined): LabExplosiveTraits | null {
   return capOf(assetId)?.traits.explosive ?? null;
-}
-
-/** which rig bone a donor's sword/shield hand is — the lab checked per donor,
- *  so held gear no longer has to assume a fixed side for every character */
-export function labHands(donorId: string | undefined): { sword: 'left' | 'right'; shield: 'left' | 'right' } {
-  const m = capOf(donorId)?.traits.minifig;
-  const side = (v: string | undefined, dflt: 'left' | 'right') =>
-    (v === 'hand_L' ? 'left' : v === 'hand_R' ? 'right' : dflt);
-  return { sword: side(m?.swordHand, 'right'), shield: side(m?.shieldHand, 'left') };
 }
