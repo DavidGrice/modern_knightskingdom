@@ -1,46 +1,32 @@
 'use client';
-// Per-part hit volumes for rigged characters.
+// Where on a character a shot lands.
 //
-// Ranged combat used to test one 0.55m sphere parked at a fixed chest height
-// — so a bolt through the skull and a bolt through the shin were the same
-// event, and a shot that visibly passed beside a figure still connected.
-// These boxes come from the ASSEMBLED RIG itself: each joint group
-// (head / body / hips / arms / legs, see lib/rig/joints.ts) is measured in
-// the figure's own local frame the moment it finishes loading, so the
-// volumes match whatever donor that character actually uses instead of an
-// invented set of proportions.
+// Ranged combat used to test one 0.55 m sphere parked at chest height, so that a bolt through the skull and a bolt through
+// the shin were the same event, and a shot that visibly passed beside a figure still connected. Then it tested a box for
+// each part of the figure, measured once as it stood when it had loaded, and moved and turned to the man by hand: the
+// wrong way round, so that the boxes of a man walking north faced south, and those of one going north-east stood across
+// him. Now the parts themselves are asked, where they are drawn (lib/rig/hitboxes.ts): what one sees is what one hits, in
+// the saddle, in the middle of a stride and knocked flat on the grass.
 //
-// A mutable leaf module for the usual reason: the boxes are produced inside
-// the R3F tree and consumed by combat code the store also touches, so a
-// zustand store here would create a cycle and churn.
+// A leaf, and mutable: the boxes come from inside the 3D tree and are read by the combat the store is part of.
+import * as THREE from 'three';
 import type { RigJoint } from '@/lib/minifigRig';
+import { GRAZE, type HitBox } from '@/lib/rig/hitboxes';
+import { entersBox } from '@/lib/segmentBox';
 import { exposeDebug } from '@/lib/debugHooks';
+import { MOUNT_SEAT_Y } from './data/enemies';
 
-/** an axis-aligned box in the figure's LOCAL frame: origin at the feet,
- *  +Y up, -Z forward (this codebase's yaw=0 convention) */
-interface PartBox {
-  part: RigJoint;
-  cx: number; cy: number; cz: number;   // centre
-  hx: number; hy: number; hz: number;   // half-extents
-}
+interface Vec { x: number; y: number; z: number }
 
-/** live per-character boxes, keyed by the owner's id (enemy id, villager id…) */
-export const hitboxes: Record<string, PartBox[]> = {};
+/** everybody who can be hit, by his owner's id (an enemy's) */
+export const hitboxes: Record<string, HitBox[]> = {};
 
-export function registerHitbox(id: string, boxes: PartBox[]) {
+export function registerHitbox(id: string, boxes: HitBox[]) {
   hitboxes[id] = boxes;
 }
 
 export function unregisterHitbox(id: string) {
   delete hitboxes[id];
-}
-
-/** G-15b · the height a foe's figure stands at, which his boxes are measured up from (their origin is at his feet): up
- *  on a wall-walk, the walk's (`postY`); else where his frame last stood him (enemyAi/frame.ts's stand — home's ground,
- *  or a destination's, 13-16 m up the bake at the bands' hideouts, where a 0 sent every shot under his feet) — 0 before
- *  his first frame, as a foe off the walls was always taken to stand. A rider sits his saddle MOUNT_SEAT_Y above it. */
-export function standingY(m: { elevated?: boolean; postY?: number; standY?: number }): number {
-  return m.elevated ? (m.postY ?? 0) : (m.standY ?? 0);
 }
 
 /** Where a shot landed matters: a head shot should be worth taking the
@@ -60,86 +46,86 @@ export const PART_LABEL: Record<RigJoint, string> = {
   leftarm: 'Arm', rightarm: 'Arm', leftleg: 'Leg', rightleg: 'Leg',
 };
 
+/** what a shot has hit, and where: in the frame of the joint that part of him hangs from, so that whatever sticks there
+ *  goes with it from then on */
 export interface PartHit {
   part: RigJoint;
-  /** 0..1 along the tested segment */
+  joint: THREE.Object3D;
+  /** the spot, and the way the shot was going (a unit step) */
+  at: THREE.Vector3;
+  way: THREE.Vector3;
+  /** how far along the shot, 0 to 1 */
   t: number;
-  /** impact point in the figure's LOCAL frame, so a stuck projectile can
-   *  ride the character without re-solving anything per frame */
-  local: { x: number; y: number; z: number };
 }
 
-/** slab test: segment (in local space) against one axis-aligned box */
-function slab(
-  ox: number, oy: number, oz: number,
-  dx: number, dy: number, dz: number,
-  b: PartBox,
-): number | null {
-  let tmin = 0;
-  let tmax = 1;
-  const axes: [number, number, number, number][] = [
-    [ox, dx, b.cx, b.hx],
-    [oy, dy, b.cy, b.hy],
-    [oz, dz, b.cz, b.hz],
-  ];
-  for (const [o, d, c, h] of axes) {
-    const lo = c - h;
-    const hi = c + h;
-    if (Math.abs(d) < 1e-9) {
-      if (o < lo || o > hi) return null;   // parallel and outside
-      continue;
+const intoJoint = new THREE.Matrix4();
+const from = new THREE.Vector3();
+const way = new THREE.Vector3();
+const line = new THREE.Raycaster();
+const aside = new THREE.Vector3();
+const above = new THREE.Vector3();
+const met: THREE.Intersection[] = [];
+/** the middle of a shaft, and its four sides */
+const LINES = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+
+/** The first part of the character `id` that a shot straight from `a` to `b` meets, or else all but touches (GRAZE), as he
+ *  was last drawn. Null when it passes him by, or his figure has not loaded. */
+export function hitTestCharacter(id: string, a: Vec, b: Vec): PartHit | null {
+  const near = (hitboxes[id] ?? []).filter(({ joint, box: { min, max } }) => {
+    intoJoint.copy(joint.matrixWorld).invert();
+    from.copy(a).applyMatrix4(intoJoint);
+    way.copy(b).applyMatrix4(intoJoint).sub(from);
+    return entersBox(from.x, from.y, from.z, way.x, way.y, way.z, min.x, max.x, min.y, max.y, min.z, max.z) !== null;
+  });
+  const { origin, direction } = line.ray;
+  const long = direction.copy(b).sub(from.copy(a)).length();
+  if (!near.length || !long) return null;
+  direction.divideScalar(long);
+  aside.set(-direction.z, 0, direction.x);
+  if (aside.lengthSq() < 1e-9) aside.set(1, 0, 0); // (straight up or down)
+  aside.setLength(GRAZE);
+  above.crossVectors(aside, direction);
+  for (const [u, v] of LINES) {
+    origin.copy(a).addScaledVector(aside, u).addScaledVector(above, v);
+    line.far = long;
+    let first: HitBox | null = null;
+    for (const one of near) {
+      met.length = 0;
+      for (const mesh of one.meshes) mesh.raycast(line, met);
+      for (const { distance } of met) if (distance < line.far) [line.far, first] = [distance, one];
     }
-    let t1 = (lo - o) / d;
-    let t2 = (hi - o) / d;
-    if (t1 > t2) { const s = t1; t1 = t2; t2 = s; }
-    if (t1 > tmin) tmin = t1;
-    if (t2 < tmax) tmax = t2;
-    if (tmin > tmax) return null;
-  }
-  return tmin;
-}
-
-/**
- * Test a world-space segment against one character's registered boxes.
- * `x`/`z`/`yaw` are the character's own transform; yaw follows this
- * codebase's convention (0 faces -Z), so the segment is rotated by -yaw to
- * enter the figure's local frame.
- * Returns the NEAREST part hit along the segment, or null.
- */
-export function hitTestCharacter(
-  id: string,
-  x: number, z: number, yaw: number, groundY: number,
-  ax: number, ay: number, az: number,
-  bx: number, by: number, bz: number,
-): PartHit | null {
-  const boxes = hitboxes[id];
-  if (!boxes || !boxes.length) return null;
-
-  const c = Math.cos(-yaw);
-  const s = Math.sin(-yaw);
-  const toLocal = (wx: number, wy: number, wz: number) => {
-    const rx = wx - x;
-    const rz = wz - z;
-    return { x: rx * c - rz * s, y: wy - groundY, z: rx * s + rz * c };
-  };
-  const o = toLocal(ax, ay, az);
-  const e = toLocal(bx, by, bz);
-  const dx = e.x - o.x;
-  const dy = e.y - o.y;
-  const dz = e.z - o.z;
-
-  let best: PartHit | null = null;
-  for (const b of boxes) {
-    const t = slab(o.x, o.y, o.z, dx, dy, dz, b);
-    if (t === null || t < 0 || t > 1) continue;
-    if (best && t >= best.t) continue;
-    best = {
-      part: b.part,
-      t,
-      local: { x: o.x + dx * t, y: o.y + dy * t, z: o.z + dz * t },
+    if (!first) continue;
+    const { part, joint } = first;
+    intoJoint.copy(joint.matrixWorld).invert();
+    return {
+      part, joint, t: line.far / long,
+      at: origin.clone().addScaledVector(direction, line.far).applyMatrix4(intoJoint),
+      way: direction.clone().transformDirection(intoJoint),
     };
   }
-  return best;
+  return null;
+}
+
+/** how tall a man stands (metres) */
+export const TALL = 1.8;
+
+/** G-15b · the height a foe's feet are at: up on a wall-walk, the walk's (`postY`); else where his frame last stood him
+ *  (enemyAi/frame.ts's stand — home's ground, or a destination's, 13-16 m up the bake at the bands' hideouts) — 0 before
+ *  his first frame, as a foe off the walls was always taken to stand. A rider's are his horse's. */
+export function standingY(m: { elevated?: boolean; postY?: number; standY?: number }): number {
+  return m.elevated ? (m.postY ?? 0) : (m.standY ?? 0);
+}
+
+type Standing = Parameters<typeof standingY>[0];
+
+/** a foe's feet, where they are drawn */
+export function feetOf(m: Standing & { x: number; z: number }): Vec {
+  return { x: m.x, y: standingY(m), z: m.z };
+}
+
+/** the height of the top of a foe's head, his horse and all */
+export function headY(e: { mob: Standing; mountAsset?: string }): number {
+  return standingY(e.mob) + (e.mountAsset ? MOUNT_SEAT_Y : 0) + TALL;
 }
 
 exposeDebug('__kkhitbox', hitboxes);

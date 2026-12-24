@@ -1,7 +1,7 @@
 'use client';
 // CLN-13 · an enemy's figure: its minifig (game/data/enemies.ts's KIND_FIGURE) and what it holds, and — for one of
-// Cedric's riders or a siege crew — the horse under it or the engine it mans. Enemies.tsx's Enemy draws it inside the
-// group its frame (game/enemyAi/step.ts) stands and turns. G-06 · and a thief's load on his back, once he has one.
+// Cedric's riders — the horse under it. Enemies.tsx's Enemy draws it inside the group its frame (game/enemyAi/step.ts)
+// stands and turns. G-06 · and a thief's load on his back, once he has one.
 // G-10 · his attack clip played once a swing, at his swing's timeScale (game/enemyAi/engage.ts's swingOf). G-11 · and
 // a fall and the stand from it played once each knockdown (game/combat/knockdown.ts).
 import { Suspense, useEffect, useRef } from 'react';
@@ -12,22 +12,14 @@ import { MOUNT_SEAT_Y, type EnemyData } from '@/game/combat';
 import RiggedProp from '../world/RiggedProp';
 import RiggedFigure from '../character/RiggedFigure';
 import { preloadClip, type RiggedMinifig } from '@/lib/minifigRig';
-import { BUILDABLE_BY_ID, heightOf } from '@/game/data/buildables';
+import { BUILDABLE_BY_ID } from '@/game/data/buildables';
 import { haulOf } from '@/game/plunder';
 import PropModel from '../world/PropModel';
-import { labOccupyMode } from '@/game/data/labCapabilities';
 import { KIND_FIGURE } from '@/game/data/enemies';
 import { CLIP_TIMING, enemyArms } from '@/game/combat/fightClips';
 import { knockClips, knockPlay } from '@/game/combat/knockdown';
 import { swingOf } from '@/game/enemyAi/engage';
 import type { EnemyCue } from '@/game/enemyAi/frame';
-
-/** how far back of its own manned engine's centre a siege crew's figure
- *  stands, so it doesn't render inside the catapult's own mesh — same
- *  "standoff behind the machine" idea game/crew.ts's own crewState.back
- *  computes for the PLAYER crewing an engine, just a fixed approximation
- *  here rather than re-deriving it from the buildable's own depth */
-const SIEGE_CREW_STANDOFF = 2.2;
 
 /** G-06 · the props a thief's load is drawn with — the Barrel's and the Stockpile's crate's own molds, no new asset —
  *  and how tall each stands on his back */
@@ -89,34 +81,15 @@ export default function EnemyFigure({ data, clip, cue, ridePace, rig, onReady }:
           <RiggedProp assetId={data.mountAsset} height={data.mountAsset === 'l7339232' ? 1.9 : 1.7} gaitSpeed={ridePace} />
         </Suspense>
       )}
-      {/* Wave 37 (A3 remainder): a real Wave-35 turret asset — the same
-          RiggedProp pattern the mount above already uses, just for a
-          stationary engine instead of a horse. Rotates with the whole group
-          (its frame's own turn, game/enemyAi/) exactly like the mount does, so the machine
-          visibly turns to face whatever it just fired at. */}
-      {data.siegeAsset && (
-        <Suspense fallback={null}>
-          <RiggedProp assetId={data.siegeAsset} height={heightOf(data.siegeAsset)} buildingId={`siegeCrew_${data.id}`} />
-        </Suspense>
-      )}
-      <group
-        position-y={data.mountAsset ? MOUNT_SEAT_Y : 0}
-        // the crew stands clear of its own machine rather than rendering
-        // inside it — SIEGE_CREW_STANDOFF's own comment above explains the
-        // fixed approximation; labOccupyMode is consulted (rather than
-        // hardcoding standing) so a future seated variant (oc6032b1) gets
-        // the right leg pose for free, same as a mounted rider's does.
-        position-z={data.siegeAsset ? SIEGE_CREW_STANDOFF : 0}
-      >
+      <group position-y={data.mountAsset ? MOUNT_SEAT_Y : 0}>
         <RiggedFigure
           config={KIND_FIGURE[data.kind]}
           height={1.72}
           // Wave 36 (A3): the same straddle-bend override Defenders.tsx
           // already applies to a mounted rider's legs (RiggedFigure.tsx's
           // own seatedLegPose, Wave 34/G6.7) — config-agnostic, so it reuses
-          // cleanly onto an enemy rig too. Wave 37: extended to a siege
-          // crew's own manned engine, via the lab's real occupyMode data.
-          seatedLegPose={!!data.mountAsset || labOccupyMode(data.siegeAsset) === 'seated'}
+          // cleanly onto an enemy rig too.
+          seatedLegPose={!!data.mountAsset}
           // Reported 2026-07-28: Gilbert spawned with a hand floating away from
           // his body. Root cause — his donor's own molded axe+shield are
           // "prop"-kind parts (verified, part_roles.json): kept (per the old

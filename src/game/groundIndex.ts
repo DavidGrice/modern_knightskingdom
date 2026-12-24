@@ -4,7 +4,8 @@
 // the Tourney Grounds, for every person, animal and tent peg, on every frame. Here the triangles are sorted once, by the
 // squares they lie over seen from above, and a question looks only at the few over its own square.
 //
-// "The ground" at a spot is its highest surface, as a ray from the sky finds it. Three only: a leaf.
+// "The ground" at a spot is its highest surface, as a ray from the sky finds it, and all below that is under the ground.
+// Three only: a leaf.
 import * as THREE from 'three';
 
 export interface GroundIndex {
@@ -14,6 +15,8 @@ export interface GroundIndex {
    *  ground that is higher than `above`. That is (x, z) itself when it is clear of them, and else straight off the nearest
    *  one's side, so that whoever walks into a wall slantwise slides along it. Null when (x, z) lies under one. */
   keepOff(x: number, z: number, r: number, above: number): { x: number; z: number } | null;
+  /** how far along the straight way from `a` to `b`, 0 to 1, it first comes under the ground; null when it never does */
+  meets(ax: number, ay: number, az: number, bx: number, by: number, bz: number): number | null;
   /** how far the ground reaches, or null when there is none at all */
   readonly bounds: { minX: number; maxX: number; minZ: number; maxZ: number } | null;
 }
@@ -34,7 +37,7 @@ const PUTS = 4;
 /** and this much further than it has to be, so that it is clear of that one and not all but */
 const HAIR = 1e-6;
 
-const NOTHING: GroundIndex = { heightAt: () => null, keepOff: (x, z) => ({ x, z }), bounds: null };
+const NOTHING: GroundIndex = { heightAt: () => null, keepOff: (x, z) => ({ x, z }), meets: () => null, bounds: null };
 
 /** Index the ground under `root` as it stands now. Every mesh in it counts, whether shown or not; an instanced one, whose
  *  triangles are drawn somewhere else, does not. */
@@ -140,7 +143,50 @@ export function indexGround(root: THREE.Object3D): GroundIndex {
         z = near.z + (z - near.z) * by;
       }
     },
+    meets(ax, ay, az, bx, by, bz) {
+      const dx = bx - ax, dy = by - ay, dz = bz - az;
+      let first = Infinity;
+      // the squares it passes over, a column of them at a time: in each, the part of the way that lies in that column
+      const i1 = Math.min(Math.floor((Math.max(ax, bx) - bounds.minX) / size), cols - 1);
+      for (let i = Math.max(Math.floor((Math.min(ax, bx) - bounds.minX) / size), 0); i <= i1; i++) {
+        const west = bounds.minX + i * size, east = west + size;
+        const t0 = dx === 0 ? 0 : Math.max(0, ((dx > 0 ? west : east) - ax) / dx);
+        const t1 = dx === 0 ? 1 : Math.min(1, ((dx > 0 ? east : west) - ax) / dx);
+        const lowest = ay + dy * (dy < 0 ? t1 : t0), z0 = az + dz * t0, z1 = az + dz * t1;
+        const j1 = Math.min(Math.floor((Math.max(z0, z1) - bounds.minZ) / size), rows - 1);
+        for (let j = Math.max(Math.floor((Math.min(z0, z1) - bounds.minZ) / size), 0); j <= j1; j++) {
+          for (let k = from[i * rows + j], end = from[i * rows + j + 1]; k < end; k++) {
+            if (tops[over[k]] <= lowest) break; // nor does any after it reach up to it
+            first = Math.min(first, comesUnder(kept, over[k] * KEPT, ax, ay, az, dx, dy, dz));
+          }
+        }
+      }
+      return first <= 1 ? first : null;
+    },
   };
+}
+
+/** the part of a way that is left as one bound after another is put to it */
+const left = { from: 0, to: 1 };
+/** only where `start + slope * t` is not below 0 */
+function where(start: number, slope: number): void {
+  if (slope > 0) left.from = Math.max(left.from, -start / slope);
+  else if (slope < 0) left.to = Math.min(left.to, -start / slope);
+  else if (start < 0) left.to = -1;
+}
+
+/** how far along the way from a, d long, it first comes under the kept triangle at `o`; Infinity when it never does */
+function comesUnder(kept: Float64Array, o: number, ax: number, ay: number, az: number, dx: number, dy: number, dz: number): number {
+  const x = ax - kept[o], z = az - kept[o + 2];
+  const wa = x * kept[o + 3] + z * kept[o + 4], wb = x * kept[o + 5] + z * kept[o + 6];
+  const da = dx * kept[o + 3] + dz * kept[o + 4], db = dx * kept[o + 5] + dz * kept[o + 6];
+  left.from = 0;
+  left.to = 1;
+  where(wa + EDGE, da);
+  where(wb + EDGE, db);
+  where(1 + EDGE - wa - wb, -da - db);
+  where(kept[o + 1] + x * kept[o + 7] + z * kept[o + 8] - ay, dx * kept[o + 7] + dz * kept[o + 8] - dy);
+  return left.from <= left.to ? left.from : Infinity;
 }
 
 /** the part of the kept triangle at `o` that is higher than `above`, seen from above: its corners in turn, x and z */

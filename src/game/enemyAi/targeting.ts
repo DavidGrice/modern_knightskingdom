@@ -8,7 +8,7 @@
 import type { EnemyData } from '@/game/combat';
 import type { GameState } from '@/game/store/gameStore';
 import { playerState } from '@/game/playerState';
-import { findPath, getNavGrid, hasLineOfSight, navBlocked, navReachable, GROUND_LOS_Y, HOME_NAV_CELLS } from '@/game/navgrid';
+import { findPath, getNavGrid, inSight, navBlocked, navReachable, HOME_NAV_CELLS } from '@/game/navgrid';
 import { KEEP_PART_BY_ID } from '@/game/data/keep';
 import { BUILDABLE_BY_ID, sizeFor } from '@/game/data/buildables';
 import { isBuilt, isDoorLike, isHomeBuilding, type PlacedBuilding } from '@/game/types';
@@ -18,7 +18,8 @@ import { isRampart } from '@/game/walls';
 import {
   KEEP_SITE_ID, siteById, siteCovers, siteGate, siteSocketGap, siteSocketOutside, siteSocketWorld, siteSockets, siteStands,
 } from '@/game/sites/sites';
-import { defenderState, type DefenderState } from '@/game/defenders';
+import { defenderState, guardAt, type DefenderState } from '@/game/defenders';
+import { onGround } from '@/game/ground';
 import { villagerCombatState } from '@/game/villagerCombat';
 import { companionCombatState } from '@/game/companion';
 import { COMPANION_ID } from '@/game/data/companion';
@@ -26,7 +27,7 @@ import { villagerMobs } from '@/game/villagerMobs';
 import { peekCombatState } from '@/ai/actions/combatState';
 import { agentManager } from '@/ai/core/AgentManager';
 import { aimFor } from '@/game/combat/sightline';
-import { standingY } from '@/game/hitbox';
+import { feetOf } from '@/game/hitbox';
 import { RANGED_RANGE } from './engage';
 import type { Mob } from './frame';
 
@@ -327,7 +328,6 @@ export function markFor(
   fighter: { target: { id: string; x: number; z: number } | null; d: number },
   store: StoreFound | null = null,
 ): { mark: Mark; blocked: boolean } {
-  const m = data.mob;
   // G-06 · a thief makes for the stores, whoever stands nearer — struck, he runs (step.ts)
   if (store) return { mark: 'store', blocked: false };
   let mark: Mark = guard.target && guard.d < d ? 'def'
@@ -335,20 +335,18 @@ export function markFor(
     : fighter.target && fighter.d < d ? 'villager' : 'player';
   let blocked = false;
   if (data.ranged) {
-    const at = { def: guard.target, companion: tam.target, villager: fighter.target, player: null };
+    const world = data.world ?? null;
+    const at = {
+      def: guard.target && guardAt(guard.target),
+      companion: tam.target && onGround(world, tam.target),
+      villager: fighter.target && onGround(world, fighter.target),
+      player: playerState,
+    };
     const away = { def: guard.d, companion: tam.d, villager: fighter.d, player: d };
     ({ target: mark, blocked } = aimFor(
-      mark, (['def', 'companion', 'villager', 'player'] as const).filter((k) => k === 'player' || at[k]),
+      mark, (['def', 'companion', 'villager', 'player'] as const).filter((k) => at[k]),
       (k) => away[k], RANGED_RANGE,
-      (k) => {
-        const p = at[k];
-        // G-15b · from his eye where his figure stands (hitbox.ts's standingY; as ever on home's level ground): at a
-        // destination 13-16 m up the bake — from 0 he looked under every piece placed there, and shot the player through
-        // his own wall
-        const eye = standingY(m) + GROUND_LOS_Y;
-        return p ? hasLineOfSight(m.x, eye, m.z, p.x, eye, p.z, data.world ?? null)
-          : hasLineOfSight(m.x, eye, m.z, playerState.x, playerState.y, playerState.z, data.world ?? null);
-      },
+      (k) => inSight(feetOf(data.mob), at[k]!, world),
     ));
   }
   return { mark, blocked };

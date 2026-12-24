@@ -3,20 +3,23 @@
 // game/targeting.ts's aimState, which the HUD reads.
 import * as THREE from 'three';
 import type { GameState } from '@/game/store/gameStore';
-import { foesIn, KIND_LABEL, MOUNT_SEAT_Y } from '@/game/combat';
+import { foesIn, KIND_LABEL } from '@/game/combat';
 import { courtHere, isNpcPresent } from '@/game/data/npcs';
 import { livesIn } from '@/game/data/villagers';
-import { defenderState } from '@/game/defenders';
+import { EYE_HEIGHT } from '@/game/data/world';
+import { defenderState, guardAt } from '@/game/defenders';
 import { worldEnv } from '@/game/env';
 import { groundYIn } from '@/game/ground';
-import { standingY } from '@/game/hitbox';
-import { aimAt, aimState, type Aimable } from '@/game/targeting';
+import { headY, standingY, TALL } from '@/game/hitbox';
+import { hasLineOfSight } from '@/game/navgrid';
+import { playerState } from '@/game/playerState';
+import { aimAt, aimState, type Aimable, type AimTarget } from '@/game/targeting';
 import { villagerAt } from '@/game/villagerMobs';
 
 /** scratch for projecting the aim target's head to screen space */
 const plateV = new THREE.Vector3();
-/** scratch for the aim ray's direction — like plateV, never kept past the statement that reads it */
-const look = new THREE.Vector3();
+/** scratch for the aim ray — like plateV, never kept past the statement that reads it */
+const look = new THREE.Vector3(), from = new THREE.Vector3(), to = new THREE.Vector3();
 
 /** seconds between two looks: the ray is cheap, but the readout is drawn no oftener than this */
 const LOOK_EVERY = 0.1;
@@ -28,29 +31,36 @@ export function peopleHere(st: Pick<GameState, 'destination' | 'completedQuests'
   const people: Aimable[] = [];
   for (const e of foesIn(world)) {
     if (e.mob.state === 'dying') continue;
-    const { x, z, yaw } = e.mob;
-    const feet = standingY(e.mob);
     people.push({
       key: `enemy:${e.id}`, kind: e.kind, name: KIND_LABEL[e.kind], standing: 'hostile',
       hp: Math.max(0, e.hp), maxHp: e.maxHp, known: st.bestiary.includes(e.kind),
-      // a rider's boxes are measured from his saddle
-      x, z, feet, boxes: { id: String(e.id), yaw, y: feet + (e.kind === 'mountedRaider' ? MOUNT_SEAT_Y : 0) },
+      x: e.mob.x, z: e.mob.z, feet: standingY(e.mob), height: headY(e), boxes: String(e.id),
     });
   }
+  const friend = (key: string, kind: string, name: string, x: number, z: number, feet: number) => {
+    people.push({ key: `${kind}:${key}`, kind, name, standing: 'friendly', x, z, feet, height: feet + TALL });
+  };
   for (const n of courtHere(st)) {
     if (!isNpcPresent(n, st.completedQuests, worldEnv.time)) continue;
-    people.push({ key: `npc:${n.id}`, kind: 'npc', name: n.name, standing: 'friendly', x: n.x, z: n.z, feet: groundYIn(world, n.x, n.z) });
+    friend(n.id, 'npc', n.name, n.x, n.z, groundYIn(world, n.x, n.z));
   }
   for (const v of st.villagers) {
     const at = livesIn(v) === world ? villagerAt(v) : null;
     if (!at) continue;
     const guard = v.job === 'defender' ? defenderState[v.id] : null;
-    people.push({
-      key: `villager:${v.id}`, kind: 'villager', name: v.name, standing: 'friendly',
-      x: at.x, z: at.z, feet: guard?.elevated ? guard.postY : groundYIn(world, at.x, at.z),
-    });
+    friend(v.id, 'villager', v.name, at.x, at.z, guard ? guardAt(guard).y : groundYIn(world, at.x, at.z));
   }
   return people;
+}
+
+/** Whether a hill or a wall hides `who` from the player, whose look along `look` from `eye` meets him. Asked from the spot
+ *  on that line beside the player's own head: the chase camera stands behind him, and in whatever is behind him. */
+function hidden(who: AimTarget, eye: THREE.Vector3, look: THREE.Vector3, world: string | null): boolean {
+  const { x, y, z } = playerState;
+  const beside = (x - eye.x) * look.x + (y + EYE_HEIGHT - eye.y) * look.y + (z - eye.z) * look.z;
+  from.copy(eye).addScaledVector(look, THREE.MathUtils.clamp(beside, 0, who.distance));
+  to.copy(eye).addScaledVector(look, who.distance);
+  return !hasLineOfSight(from.x, from.y, from.z, to.x, to.y, to.z, world);
 }
 
 /** what the crosshair is on — one answer feeding the readout, the crosshair's colour and the collection-book scan, so all
@@ -59,7 +69,10 @@ export function readAim(st: GameState, camera: THREE.Camera, aimTimer: { current
   aimTimer.current -= dt;
   if (aimTimer.current > 0) return;
   aimTimer.current = LOOK_EVERY;
-  aimState.target = frozen ? null : aimAt(camera.position, camera.getWorldDirection(look), peopleHere(st));
+  const { position } = camera;
+  const who = frozen ? null : aimAt(position, camera.getWorldDirection(look), peopleHere(st));
+  // a foe is not given away through a hill or a wall, for no shot reaches him there either
+  aimState.target = who?.standing === 'hostile' && hidden(who, position, look, st.destination) ? null : who;
 }
 
 /** Pin the nameplate over the target's head. Projected EVERY frame, not on the 10 Hz aim throttle, so the plate

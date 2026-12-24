@@ -13,7 +13,7 @@ import { aName } from '@/lib/words';
 // Wave 37 (A3 remainder) · the last three of the roster's A3 item: 'caster'
 // (a ranged spellcaster — see fireSpellBolt, combat/projectiles.ts), 'shieldedElite' (blocks
 // most frontal damage — see isFrontalHit, combat/shield.ts), 'siegeCrew' (mans a real
-// Wave-35 turret asset during Cedric's War Party — see EnemyData.siegeAsset).
+// Wave-35 turret asset during Cedric's War Party — see EnemyData.engine).
 export type EnemyKind = 'skeleton' | 'bandit' | 'gilbert' | 'cedric' | 'storm' | 'royal' | 'mountedRaider'
   | 'caster' | 'shieldedElite' | 'siegeCrew';
 

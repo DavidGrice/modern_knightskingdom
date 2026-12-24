@@ -10,7 +10,7 @@ import { useGameStore } from '@/game/store/gameStore';
 import { foesIn, useEnemyStore, resolveEnemyKill, type EnemyData } from '@/game/combat';
 import { foeNamed } from '@/game/data/enemies';
 import {
-  registerDefender, orderFor, defenderStrike, defenderMaxHp, defenderOrders, scoutReported, defenderState, type DefenderState,
+  registerDefender, orderFor, defenderStrike, defenderMaxHp, defenderOrders, guardAt, scoutReported, defenderState, type DefenderState,
 } from '@/game/defenders';
 import { RALLY_HOLD, holdWithin, rallyFoe, rallySpot } from '@/game/rally';
 import { applyDownedGate } from '@/game/actorDowned';
@@ -26,7 +26,8 @@ import { dragonAir } from '@/game/dragonAir';
 import { horses, mountOf } from '@/game/riding';
 import RiggedProp from './RiggedProp';
 import { heightOf } from '@/game/data/buildables';
-import { hasLineOfSight, GROUND_LOS_Y, navBlocked, navSteer } from '@/game/navgrid';
+import { inSight, navBlocked, navSteer } from '@/game/navgrid';
+import { feetOf } from '@/game/hitbox';
 import { aimFor } from '@/game/combat/sightline';
 import { KEEP_PART_BY_ID, SOCKET_BY_ID } from '@/game/data/keep';
 import { hashId } from '@/lib/rng';
@@ -419,14 +420,12 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
     // An arrow lands only on a clear sightline: a bow guard whose raider stands in range behind a wall turns to the
     // nearest raider in range he can see, and with none closes in on his own until he can — he used to stand there
     // for good (game/combat/sightline.ts)
-    // (Wave 69 · a guard posted up on a wall shoots from up there: the keep's walls stop a sightline now, and one drawn
-    // from the ground at his post starts inside his own wall — the same height blows.ts takes for a guard posted up)
-    const eyeY = (ds.elevated ? ds.postY : 0) + GROUND_LOS_Y;
+    const sees = (e: EnemyData) => inSight(guardAt(ds), feetOf(e.mob));
     let blocked = false;
     if (loadout === 'bow') {
       ({ target, blocked } = aimFor(
         target, enemies.filter((e) => e.mob.state !== 'dying'), (e) => Math.hypot(e.mob.x - ds.x, e.mob.z - ds.z), range,
-        (e) => hasLineOfSight(ds.x, eyeY, ds.z, e.mob.x, GROUND_LOS_Y, e.mob.z),
+        sees,
       ));
     }
     const dxT = target.mob.x - ds.x;
@@ -466,15 +465,12 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
         if (e.hp <= 0 && e.mob.state !== 'dying') resolveEnemyKill(e, { by: 'defender', villager });
       };
       if (loadout === 'bow') {
-        // Wave 20 · a bow shot needs a real unobstructed sightline (an
-        // elevated guard does reach this branch once he has a target —
-        // only his idle watch returns early above — and shoots from his
-        // post's height: eyeY). G-10 · drawn as the cooldown runs out, it
+        // G-10 · drawn as the cooldown runs out, an arrow
         // is loosed on the clip's release, at the raider it was drawn at,
         // the sightline asked again then; the cooldown runs from the draw.
         if (drawn?.at === target.id) {
           if ((drawn.t -= dt) > 0) draw.current = drawn;
-          else if (hasLineOfSight(ds.x, eyeY, ds.z, target.mob.x, GROUND_LOS_Y, target.mob.z)) strike(target);
+          else if (sees(target)) strike(target);
         } else if (ds.attackCd <= 0) {
           ds.attackCd = BOW_CD;
           setCue((c) => c + 1);

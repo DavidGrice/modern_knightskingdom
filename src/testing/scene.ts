@@ -1,7 +1,6 @@
 // A component mounted for a test: the real React and the real @react-three/fiber on a real three scene. Nothing is
 // drawn (the renderer only nods) and nothing runs by itself: the test runs the frames. So what a component puts in the
-// scene can be measured where the player would see it: where somebody stands, which way he looks, what is shown. (A
-// colour stays the text it was written as, for in node the two of them each have a three of their own.)
+// scene can be measured where the player would see it: where somebody stands, which way he looks, what is shown.
 //
 // The game's models are not on the machine that runs the tests, so what loads one is mocked with a stand-in from here:
 //

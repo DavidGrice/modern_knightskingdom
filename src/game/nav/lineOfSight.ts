@@ -1,34 +1,25 @@
 'use client';
-// CLN-14 · the shared 3D line-of-sight check for ranged combat and perception, moved verbatim out of game/navgrid.ts.
+// What stands in the way of a shot, or of a look: the first of it on a straight way from one spot to another.
+//
+// All of it has a height here: what is built (by the same boxes that stop the player and shape the navigation grid,
+// nav/grid.ts's forEachObstacleBox), what the world puts up itself (game/fixedSolids.ts), and the ground (game/ground.ts).
+// The grid itself has none: asked for a shot from the top of a wall, it would find that wall in the way.
+//
+// A shot in flight asks for the spot (firstInTheWay), and stops there. Two who stand somewhere ask whether the one sees
+// the other (inSight), each from where he really stands: on a hillside, up on a wall, 15 m up another world's valley. It
+// was asked with everybody 1.2 m above height 0, and so through every wall there is at such a place.
 import type { PlacedBuilding } from '../types';
 import type { CollisionBox } from '../data/buildables';
+import { entersBox } from '@/lib/segmentBox';
 import { drawnSolids, fixedSolids, type SolidBox } from '../fixedSolids';
+import { groundOnTheWay } from '../ground';
 import { useGameStore } from '../store/gameStore';
 import { forEachObstacleBox } from './grid';
 import { dungeonWallBuildings, ensureDungeonGrid } from './registry';
 
-/** Wave 20 · approximate shot-release height for a ground-standing defender
- *  or enemy — neither has a per-frame draw height of its own the way the
- *  player's muzzleHeight() (combat.ts) does, so hasLineOfSight callers that
- *  represent a ground combatant share this one fixed value rather than each
- *  inventing a slightly different height that could drift. Sits inside the
- *  walker band (WALK_LOW..WALK_HIGH, nav/grid.ts) since that is exactly the body
- *  height a ground-standing figure already occupies. */
+/** How high over his feet somebody looses a shot, and is aimed at: his chest. The player's own shots leave his hands
+ *  (combat/projectiles.ts's muzzleHeight). */
 export const GROUND_LOS_Y = 1.2;
-
-// ---------------------------------------------------------------------------
-// Wave 20 · line of sight for ranged combat.
-//
-// Deliberately NOT built on the flattened 2D `blocked` grid (nav/grid.ts): that grid
-// throws away height (`isWalkable` has no y-parameter), which would falsely
-// block a shot fired from atop a wall or tower — onBattlement()'s elevated-
-// archery bonus (combat.ts) puts a standing player's muzzle right over their
-// own wall's footprint. Instead this reuses the same SOURCE data the grid
-// itself is built from (forEachObstacleBox → collisionBoxesFor) via a real
-// segment-vs-AABB test against each box's actual yBase/yTop, which has no
-// such blind spot and reads more literally as "raycast vs the obstacle
-// boxes" besides.
-// ---------------------------------------------------------------------------
 
 /** `turn`: a turned box's own +x in the world, (cos, -sin) of its yaw (the village's huts); absent, axis-aligned */
 interface LosBox { cx: number; cz: number; hx: number; hz: number; yBase: number; yTop: number; turn?: { cos: number; sin: number } }
@@ -89,66 +80,48 @@ function losBoxes(region: string | null): LosBox[] {
   return boxes;
 }
 
-/** Segment (ox,oy,oz) + t·(dx,dy,dz), t∈[0,1], vs an axis-aligned box — the
- *  standard slab method; a turned box in its own frame, the segment turned
- *  into it. No AGENT_RADIUS padding: that is walker fatness, wrong for a thin
- *  arrow/bolt/sightline. */
-function segmentHitsBox(
-  ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, box: LosBox,
-): boolean {
-  let tMin = 0, tMax = 1;
-  let x0 = ox, z0 = oz, ddx = dx, ddz = dz, cx = box.cx, cz = box.cz;
-  if (box.turn) {
-    // from the box's centre, along its own axes: +x along (cos, -sin), +z along (sin, cos)
-    const { cos, sin } = box.turn;
-    [x0, z0] = [(ox - cx) * cos - (oz - cz) * sin, (ox - cx) * sin + (oz - cz) * cos];
-    [ddx, ddz] = [dx * cos - dz * sin, dx * sin + dz * cos];
-    cx = cz = 0;
-  }
-  const axes: [number, number, number, number][] = [
-    [x0, ddx, cx - box.hx, cx + box.hx],
-    [z0, ddz, cz - box.hz, cz + box.hz],
-    [oy, dy, box.yBase, box.yTop],
-  ];
-  for (const [o, d, lo, hi] of axes) {
-    if (Math.abs(d) < 1e-9) {
-      if (o < lo || o > hi) return false;
-      continue;
-    }
-    let t0 = (lo - o) / d;
-    let t1 = (hi - o) / d;
-    if (t0 > t1) { const tmp = t0; t0 = t1; t1 = tmp; }
-    tMin = Math.max(tMin, t0);
-    tMax = Math.min(tMax, t1);
-    if (tMin > tMax) return false;
-  }
-  return true;
+/** how far along the way from (x, y, z), (dx, dy, dz) long, it enters `box`; null: not at all. A shot is thin: the box is
+ *  taken as it is, with no room round it for somebody who walks. */
+function entersSolid(x: number, y: number, z: number, dx: number, dy: number, dz: number, box: LosBox): number | null {
+  const { cx, cz, hx, hz, yBase, yTop, turn } = box;
+  if (!turn) return entersBox(x, y, z, dx, dy, dz, cx - hx, cx + hx, yBase, yTop, cz - hz, cz + hz);
+  // from the box's middle, along its own axes: +x along (cos, -sin), +z along (sin, cos)
+  const { cos, sin } = turn;
+  return entersBox(
+    (x - cx) * cos - (z - cz) * sin, y, (x - cx) * sin + (z - cz) * cos,
+    dx * cos - dz * sin, dy, dx * sin + dz * cos,
+    -hx, hx, yBase, yTop, -hz, hz,
+  );
 }
 
-/**
- * True if a straight segment from (fromX,fromY,fromZ) to (toX,toY,toZ) is
- * NOT interrupted by any built obstacle in `region` — a real 3D check
- * against the same collision volumes findPath routes around (see game/navgrid.ts's
- * header), not the flattened 2D nav grid, so an elevated shot over a
- * wall's own footprint reads correctly. `region` follows the same "null
- * means home" convention as everywhere else in the nav module (NavGridOptions.
- * region, Agent.region, PlacedBuilding.world) — Defenders.tsx's own home-only
- * call sites can simply omit it (the enemies' AI, game/enemyAi/, passes each
- * enemy's own world).
- *
- * The one shared LOS check for ranged combat: Defenders.tsx, game/enemyAi/ and
- * combat.ts's stepBolt() all call this rather than each rolling its own,
- * and any future ranged-combat caller should reach for it too rather than
- * inventing a fourth ad hoc version that could drift from the rest.
- */
+/** How far along the straight way from one spot to another, 0 to 1, something in `region` (null: home) first stands in
+ *  it: what is built there, what the world put up itself, the ground. Null when the way is clear. */
+export function firstInTheWay(
+  fromX: number, fromY: number, fromZ: number,
+  toX: number, toY: number, toZ: number,
+  region: string | null = null,
+): number | null {
+  const dx = toX - fromX, dy = toY - fromY, dz = toZ - fromZ;
+  let first = groundOnTheWay(region, fromX, fromY, fromZ, toX, toY, toZ) ?? Infinity;
+  for (const box of losBoxes(region)) {
+    const t = entersSolid(fromX, fromY, fromZ, dx, dy, dz, box);
+    if (t !== null && t < first) first = t;
+  }
+  return first <= 1 ? first : null;
+}
+
+/** whether nothing stands between one spot and another */
 export function hasLineOfSight(
   fromX: number, fromY: number, fromZ: number,
   toX: number, toY: number, toZ: number,
   region: string | null = null,
 ): boolean {
-  const dx = toX - fromX, dy = toY - fromY, dz = toZ - fromZ;
-  for (const box of losBoxes(region)) {
-    if (segmentHitsBox(fromX, fromY, fromZ, dx, dy, dz, box)) return false;
-  }
-  return true;
+  return firstInTheWay(fromX, fromY, fromZ, toX, toY, toZ, region) === null;
+}
+
+interface Feet { x: number; y: number; z: number }
+
+/** whether one of two who stand in `region` has a clear shot at the other: chest to chest, from where their feet are */
+export function inSight(one: Feet, other: Feet, region: string | null = null): boolean {
+  return hasLineOfSight(one.x, one.y + GROUND_LOS_Y, one.z, other.x, other.y + GROUND_LOS_Y, other.z, region);
 }

@@ -13,6 +13,8 @@
 // R3F frame loop writes it every frame and both the HUD tree and the world
 // tree read it, so routing it through Zustand would churn the store 60×/s.
 import type { PlacedBuilding } from './types';
+import { BUILDABLE_BY_ID, labAssetId } from './data/buildables';
+import { labCanOccupy, labOccupyMode } from './data/labCapabilities';
 import { exposeDebug } from '@/lib/debugHooks';
 
 type OccupyMode = 'standing' | 'seated';
@@ -48,6 +50,28 @@ export function crewEyeHeight(mode: OccupyMode) {
  *  engineReach): stepped down, the player stands there, facing it */
 export function crewStandoff(mode: OccupyMode, depth: number): number {
   return mode === 'seated' ? Math.max(0.8, depth * 0.22) : depth / 2 + 1.0;
+}
+
+/** how far behind its middle the crew of a piece of `type` stands: where the player stands who mans it, or clear of the
+ *  rear of one that is only ever fired from outside */
+export function crewBack(type: string): number {
+  const asset = labAssetId(type), depth = BUILDABLE_BY_ID[type]?.size?.[2] ?? 2;
+  return crewStandoff(labCanOccupy(asset) ? labOccupyMode(asset) : 'standing', depth);
+}
+
+/** An engine with a crew of its own, a foe's (enemyAi/siegeEngine.ts): where it stands, the way it points (facing.ts), and
+ *  the piece of the homestead it is being turned on. */
+export interface MannedEngine {
+  type: string;
+  x: number; z: number;
+  yaw: number;
+  mark?: { id: string; keep: boolean; x: number; z: number };
+}
+
+/** where its man stands: behind it */
+export function crewPost({ type, x, z, yaw }: MannedEngine): { x: number; z: number } {
+  const back = crewBack(type);
+  return { x: x + Math.sin(yaw) * back, z: z + Math.cos(yaw) * back };
 }
 
 export function manEngine(b: PlacedBuilding, mode: OccupyMode, aimYaw: number, depth: number, tall: number) {

@@ -4,7 +4,10 @@ import * as THREE from 'three';
 import { detonate, explodeBall, ramCheck } from './siege';
 import { raiderRamGate } from './raiderRam';
 import { findTarget } from './interaction/findTarget';
-import { batterKeep, fireEngine } from './enemyAi/blows';
+import { batterKeep } from './enemyAi/blows';
+import { workEngine } from './enemyAi/siegeEngine';
+import { crewPost } from './crew';
+import { yawTo } from './facing';
 import { useGameStore } from './store/gameStore';
 import { villagerMobs } from './villagerMobs';
 import { worldEnv } from './env';
@@ -124,8 +127,9 @@ describe('a raid leaves ruins', () => {
   it('a siege crew\'s engine leaves the building it batters down a ruin', () => {
     add(put('h1', 'stable', 5, 5)); // 14 wood, 8 plank: 66 HP
     useGameStore.setState({ buildingHp: { h1: 20 } });
-    const crew = { id: 'e1', kind: 'siege', siegeAsset: 'oc6096-4', mob: { x: 0, z: 0, yaw: 0, attackCd: 0 } } as unknown as EnemyData;
-    fireEngine(crew, game());
+    const engine = { type: 'oc6096-4', x: 0, z: 0, yaw: yawTo({ x: 0, z: 0 }, { x: 5, z: 5 }) };
+    const crew = { id: 1, kind: 'siegeCrew', engine, mob: { ...crewPost(engine), yaw: engine.yaw, attackCd: 0 } } as unknown as EnemyData;
+    workEngine(crew, engine, game(), 1 / 60, 2.7);
     expect(state('h1')).toEqual(['stable', 0, true, 'stable', null]);
   });
 

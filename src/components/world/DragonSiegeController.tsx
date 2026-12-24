@@ -16,7 +16,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useGameStore } from '@/game/store/gameStore';
-import { useBoltStore } from '@/game/combat';
+import { playersShots, useBoltStore } from '@/game/combat';
 import { worldEnv } from '@/game/env';
 import { figureTurn } from '@/game/facing';
 import { audio } from '@/lib/audio';
@@ -121,12 +121,11 @@ function SiegeFlight({ cfg, hitsToRout, onDone }: { cfg: DragonSiegeConfig; hits
       st.notify(cfg.lines.struck(source, hits.current, hitsToRout), true);
     };
 
-    // counterplay: any bolt/arrow passing near the beast stings it
-    const { bolts, remove } = useBoltStore.getState();
-    for (const b of bolts) {
+    // counterplay: any bolt/arrow of the player's passing near the beast stings it
+    for (const b of playersShots()) {
       const d = Math.hypot(b.pos.x - g.position.x, b.pos.y - g.position.y, b.pos.z - g.position.z);
       if (d < 4.5) {
-        remove(b.id);
+        useBoltStore.getState().remove(b.id);
         hits.current += 1;
         audio.play('thud', 0.9);
         if (hits.current >= hitsToRout) {

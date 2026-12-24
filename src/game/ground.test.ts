@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import {
-  destinationGroundY, getMountedRegion, groundVersion, groundYIn, homeGroundY, layHomeGround, mountGround,
-  sampleTemplateGroundY, unmountGround, visitedGroundAt, visitedGroundBounds, visitedValley, watchGround,
+  destinationGroundY, getMountedRegion, groundOnTheWay, groundVersion, groundYIn, homeGroundY, layHomeGround, mountGround,
+  onGround, sampleTemplateGroundY, unmountGround, visitedGroundAt, visitedGroundBounds, visitedValley, watchGround,
 } from './ground';
 import { BATTLE_DOME, STORM_WORLD } from './data/world';
 import { TEMPLATE_ARRIVAL_SPAWN } from './data/worlds';
-import { plate } from '@/testing/ground';
+import { block, plate } from '@/testing/ground';
 
 afterEach(() => {
   layHomeGround(null);
@@ -72,6 +72,32 @@ describe('the place being visited', () => {
     // nor is there any at the same spot of the world beside hers, which reaches as far
     mountGround('template-05', plate(BATTLE_DOME.x, 10, BATTLE_DOME.z, 100, 0.2));
     expect(destinationGroundY(low, BATTLE_DOME.z)).toBe(sampleTemplateGroundY(low, BATTLE_DOME.z));
+  });
+});
+
+describe('the ground on the way from one spot to another', () => {
+  /** how far along it is met, from 0 to 1 */
+  const on = (world: string | null, a: number[], b: number[]) => groundOnTheWay(world, a[0], a[1], a[2], b[0], b[1], b[2]);
+
+  it("is home's raised land, or the meadow, whichever comes first", () => {
+    expect([on(null, [0, 4, 0], [0, -4, 10]), on(null, [0, 4, 0], [0, 1, 10]), on(null, [0, 0, 0], [0, 4, 0])]).toEqual([0.5, null, 0]);
+    layHomeGround(new THREE.Group().add(block(20, 0, 5, 5, 6, -2)));
+    expect([on(null, [0, 3, 0], [30, 3, 0]), on(null, [0, 7, 0], [30, 7, 0]), on(null, [0, 3, 0], [12, 3, 0])]).toEqual([expect.closeTo(0.5, 5), null, null]);
+    expect(on(null, [0, 1, 0], [30, -2, 0])).toBeCloseTo(1 / 3, 9); // down on the meadow before the hill
+  });
+
+  it("is another world's own, 15 m up, with nothing at height 0; and none where it is not laid", () => {
+    layHomeGround(block(20, 0, 5, 5, 6));
+    mountGround('arena', plate(0, 15, 0, 60));
+    expect([on('arena', [0, 20, 0], [0, 10, 0]), on('arena', [0, 16, 0], [30, 16, 0]), on('arena', [100, 1, 0], [100, -1, 0])]).toEqual([0.5, null, null]);
+    expect([on('dungeon', [0, 20, 0], [0, 10, 0]), on(null, [0, 20, 0], [0, 10, 0])]).toEqual([null, null]);
+  });
+
+  it('is under the feet of whoever stands there', () => {
+    layHomeGround(block(20, 0, 5, 5, 6));
+    mountGround('arena', plate(0, 15, 0, 60));
+    const at = { x: 20, z: 1 };
+    expect([onGround(null, at), onGround(undefined, at), onGround('arena', at)]).toEqual([6, 6, 15].map((y) => ({ x: 20, y, z: 1 })));
   });
 });
 

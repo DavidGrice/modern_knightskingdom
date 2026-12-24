@@ -8,6 +8,7 @@ import { hasTrait } from './data/companionTraits';
 import { chestplateHp } from './data/armor';
 import { meleeTierBonus } from './data/melee';
 import { LOADOUT_WEAPON } from './data/villagers';
+import { homeGroundY } from './ground';
 import type { Villager } from './types';
 import { exposeDebug } from '@/lib/debugHooks';
 
@@ -25,6 +26,11 @@ export interface DefenderState {
 }
 
 export const defenderState: Record<string, DefenderState> = {};
+
+/** a guard's feet: up on his post, or on the homestead's ground */
+export function guardAt(d: DefenderState): { x: number; y: number; z: number } {
+  return { x: d.x, y: d.elevated ? d.postY : homeGroundY(d.x, d.z), z: d.z };
+}
 
 /** How long a fighter knocked out stays down, ms of play: a defender, a villager (game/villagerCombat.ts) or Tam
  *  (game/companion.ts), downed by game/enemyAi/blows.ts. */

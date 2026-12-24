@@ -30,14 +30,14 @@ import { buildingsIn } from '@/game/byWorld';
 import { isBuilt, isDoorLike, isHome, type PlacedBuilding } from '@/game/types';
 import { GUILD_BY_WORLD } from '@/game/data/guilds';
 import { MERCHANT_SPOT, merchantPresent } from '@/game/data/trade';
-import { labCanFire, labCanLaunch, labCanOccupy, labIsExplosive, labIsLadder, labOccupyMode } from '@/game/data/labCapabilities';
+import { labCanFire, labCanLaunch, labCanOccupy, labIsExplosive, labIsLadder } from '@/game/data/labCapabilities';
 import { GROUNDS, GROUND_BY_ID, deedName, groundOpen } from '@/game/data/grounds';
 import { CULTIVATED_PLOTS, MAX_PLOT_STAGE, plotStakeAt } from '@/game/data/cultivatedPlots';
 import { KEEP_PART_BY_ID, maxHpForPart } from '@/game/data/keep';
 import { billText, buildingBase, repairCost } from '@/game/repair';
 import { KEEP_SITE_ID, siteById, siteGate, siteSocketWorld, siteSockets } from '@/game/sites/sites';
 import { SET_PLANS, setStepCount } from '@/lib/setBuild';
-import { crewStandoff, crewState } from '@/game/crew';
+import { crewBack, crewStandoff, crewState } from '@/game/crew';
 import { TORCH_HOLD, torchParts } from '@/game/hideoutAssault';
 import { siegeReloading } from '@/game/siege';
 import { siegeAt } from '@/game/siegeCamp';
@@ -81,15 +81,13 @@ function reachRangeFor(type: string, rot: number): number {
 const CREW_REACH = 0.5;
 
 /** G-13 · how far an engine is offered from: its footprint's reach — and, for one the player crews, past where its crew
- *  stands (crew.ts's crewStandoff), where a step down leaves him facing it. The deepest stood out of their own reach
+ *  stands (crew.ts's crewBack), where a step down leaves him facing it. The deepest stood out of their own reach
  *  (the mobile trebuchet's crew 4.29 m off, its reach 4.24 m; the Defense Catapult's 3.54 m, 3.49 m), and at a
  *  destination the E after a step down was the instant "Return Home": a held E manned it, stepped down 0.6 s later
  *  and sent the player home 0.6 s after that (wave 76.3's adversarial check). */
 function engineReach(b: PlacedBuilding): number {
   const reach = reachRangeFor(b.type, b.rot);
-  const asset = labAssetId(b.type);
-  if (!labCanOccupy(asset)) return reach;
-  return Math.max(reach, crewStandoff(labOccupyMode(asset), BUILDABLE_BY_ID[b.type]?.size?.[2] ?? 2) + CREW_REACH);
+  return labCanOccupy(labAssetId(b.type)) ? Math.max(reach, crewBack(b.type) + CREW_REACH) : reach;
 }
 
 /** how far off the bottom of a ladder is asked about: its climb is offered from INTERACT_RANGE, the way down from its top

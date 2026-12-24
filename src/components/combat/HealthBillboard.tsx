@@ -17,10 +17,10 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { EnemyData } from '@/game/combat';
 import { aimState } from '@/game/targeting';
-import { standingY } from '@/game/hitbox';
+import { headY } from '@/game/hitbox';
 
-/** how high above the figure's feet the bar floats */
-const LIFT = 2.15;
+/** how high above the top of his head the bar floats */
+const LIFT = 0.35;
 const WIDTH = 1.1;
 const HEIGHT = 0.13;
 /** beyond this the bar is unreadable anyway, so stop drawing it */
@@ -39,14 +39,8 @@ export default function HealthBillboard({ data }: { data: EnemyData }) {
     // a corpse mid-collapse should not still be advertising its health
     if (m.state === 'dying') { g.visible = false; return; }
 
-    // Wave 58 (H4): an elevated raider (game/combat.ts's EnemyMob.elevated/
-    // postY) stands on a real keep wall-walk, ~3.6-4.2m up — LIFT alone
-    // assumes feet-at-ground-0, same as every other enemy here, which would
-    // otherwise float this bar down near the wall's own base instead of
-    // over the raider's actual head. G-15b · and every foe off the walls from
-    // where his figure stands (hitbox.ts's standingY): at a destination 13-16 m
-    // up the bake, a 0 drew his bar inside the terrain under him
-    g.position.set(m.x, standingY(m) + LIFT, m.z);
+    // over his head wherever that is: up on a wall, in the saddle, 15 m up another world's valley
+    g.position.set(m.x, headY(data) + LIFT, m.z);
     // face the camera — yaw only, so the bar never tips as you look up or
     // down at it and always reads as a flat plate
     g.rotation.set(0, Math.atan2(camera.position.x - m.x, camera.position.z - m.z), 0);

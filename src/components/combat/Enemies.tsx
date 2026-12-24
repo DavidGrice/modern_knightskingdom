@@ -20,6 +20,7 @@ import { campGuardTimer, directorTick, hideoutGuardAt, hideoutGuardTimer, raidAc
 import { stepEnemy } from '@/game/enemyAi/step';
 import type { EnemyCue } from '@/game/enemyAi/frame';
 import { newRouteFrame, speedOf } from '@/game/enemyAi/movement';
+import CrewEngine from './CrewEngine';
 import EnemyFigure from './EnemyFigure';
 import { useWorldFrame } from '../world/useWorldFrame';
 
@@ -84,7 +85,7 @@ function Enemy({ data }: { data: EnemyData }) {
         onReady={(r) => {
           rigRef.current = r;
           setRig(r);
-          // publish this donor's REAL per-part volumes for ranged combat
+          // what of him a shot can hit
           registerHitbox(String(data.id), measureHitBoxes(r));
         }}
       />
@@ -147,6 +148,7 @@ export default function Enemies() {
   return (
     <>
       {enemies.map((e) => <Enemy key={e.id} data={e} />)}
+      {enemies.map((e) => e.engine && <CrewEngine key={`engine${e.id}`} data={e} engine={e.engine} />)}
       {/* I39 · at-a-glance health, in the world above each wounded foe */}
       {enemies.map((e) => <HealthBillboard key={`hb${e.id}`} data={e} />)}
     </>

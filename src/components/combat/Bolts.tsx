@@ -1,21 +1,25 @@
 'use client';
-// Crossbow bolt + longbow arrow flight and rendering (oriented darts).
+// The shots in the air and the shafts that have stuck, each drawn where combat/projectiles.ts has flown it: a crossbow's
+// bolt and a longbow's arrow, wood and steel, and a caster's spell, a small light of its own.
 import { useRef } from 'react';
 import * as THREE from 'three';
-import { useBoltStore, stepBolt, foesIn, MOUNT_SEAT_Y, type Bolt } from '@/game/combat';
-import { standingY } from '@/game/hitbox';
+import { useBoltStore, stepBolt, type Bolt } from '@/game/combat';
 import { useWorldFrame } from '../world/useWorldFrame';
 
-// module-level scratch: a stuck bolt recomputes its transform every frame,
-// and this file can have many in flight at once
+/** a shaft is modelled standing on end, its tip up */
 const UP = new THREE.Vector3(0, 1, 0);
-const tmpDir = new THREE.Vector3();
+/** how far its tip is ahead of its middle, which is the spot that is flown, and how much of it goes into whatever it
+ *  sticks in (metres) */
+const TIP: Record<Bolt['kind'], number> = { arrow: 0.355, bolt: 0.27, spell: 0 };
+const DEEP = 0.12;
+
+const way = new THREE.Vector3();
 
 function BoltMesh({ bolt }: { bolt: Bolt }) {
   const group = useRef<THREE.Group>(null);
   const remove = useBoltStore((s) => s.remove);
-  const arrow = bolt.kind === 'arrow';
-  const spell = bolt.kind === 'spell';
+  const { kind } = bolt;
+  const arrow = kind === 'arrow';
 
   useWorldFrame((_, dt) => {
     if (stepBolt(bolt, dt)) {
@@ -25,40 +29,22 @@ function BoltMesh({ bolt }: { bolt: Bolt }) {
     const g = group.current;
     if (!g) return;
     if (bolt.stuck) {
-      // Lodged: rebuild the world transform from the mob's live position and
-      // facing each frame, so the shaft travels with the body instead of
-      // hanging in the air where the hit happened. Local -> world is the
-      // inverse of the hit test's world -> local (yaw 0 faces -Z).
-      const owner = foesIn(bolt.world).find((e) => e.id === bolt.stuck!.mobId);
-      if (!owner) return;
-      const { local, dir } = bolt.stuck;
-      const c = Math.cos(owner.mob.yaw);
-      const sn = Math.sin(owner.mob.yaw);
-      // G-15b · `local` is from the feet his boxes were hit at (projectiles.ts's stepBolt: where his figure stands, in
-      // the saddle for a rider) — so the shaft rides him there, not 13-16 m under a destination's ground
-      const feet = standingY(owner.mob) + (owner.kind === 'mountedRaider' ? MOUNT_SEAT_Y : 0);
-      g.position.set(
-        owner.mob.x + local.x * c - local.z * sn,
-        feet + local.y,
-        owner.mob.z + local.x * sn + local.z * c,
-      );
-      // the shaft keeps its flight direction, turned with the body
-      tmpDir.set(dir.x * c - dir.z * sn, dir.y, dir.x * sn + dir.z * c).normalize();
-      g.quaternion.setFromUnitVectors(UP, tmpDir);
-      return;
+      // with the piece of him it is in, wherever that has gone since
+      const { joint, at, way: pointing } = bolt.stuck;
+      joint.updateWorldMatrix(true, false);
+      g.position.copy(at).applyMatrix4(joint.matrixWorld);
+      way.copy(pointing).transformDirection(joint.matrixWorld);
+    } else {
+      g.position.copy(bolt.pos);
+      way.copy(bolt.vel).normalize();
     }
-    g.position.set(bolt.pos.x, bolt.pos.y, bolt.pos.z);
-    const dir = new THREE.Vector3(bolt.vel.x, bolt.vel.y, bolt.vel.z).normalize();
-    g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    if (bolt.stuckAt !== undefined) g.position.addScaledVector(way, DEEP - TIP[kind]);
+    g.quaternion.setFromUnitVectors(UP, way);
   });
 
   return (
-    <group ref={group} position={[bolt.pos.x, bolt.pos.y, bolt.pos.z]}>
-      {spell ? (
-        // Wave 37 (A3 remainder) · the caster's own spell bolt — a small
-        // emissive orb + point light instead of a wood-and-steel shaft, the
-        // "re-skin the Bolt system" approach combat.ts's fireSpellBolt
-        // itself explains: same store, same physics, a different look.
+    <group ref={group}>
+      {kind === 'spell' ? (
         <>
           <pointLight color="#a855f7" intensity={2} distance={4.5} decay={2} />
           <mesh>

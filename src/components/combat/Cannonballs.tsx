@@ -1,10 +1,11 @@
 'use client';
 // Cannonball flight: simple ballistic arcs that explode on landing — G-13: on the ground under them (a destination's
-// bake stands above home's 0) or against Cedric's attack tower (siege.ts's ballBursts).
+// bake stands above home's 0, and so do home's own hills) or against Cedric's attack tower (siege.ts's ballBursts).
 import { useRef } from 'react';
 import * as THREE from 'three';
 import { useSiegeStore, ballBursts, explodeBall, stepBall, type Cannonball } from '@/game/siege';
 import { useGameStore } from '@/game/store/gameStore';
+import { homeGroundY } from '@/game/ground';
 import { destinationFloorAt } from '@/game/playerPhysics/floor';
 import { useWorldFrame } from '../world/useWorldFrame';
 
@@ -17,8 +18,10 @@ function Ball({ ball }: { ball: Cannonball }) {
     age.current += dt;
     stepBall(ball, dt);
     mesh.current?.position.set(ball.pos.x, ball.pos.y, ball.pos.z);
-    // the floor of the ball's world, while it is the one mounted (a home engine fires on while the player is away)
-    const floor = (ball.world ?? null) === st.destination ? destinationFloorAt(st, ball.pos.x, ball.pos.z) : undefined;
+    // the floor under it: at home at any time, for a home engine fires on while the player is away, and at a destination
+    // while he is there
+    const { x, z } = ball.pos, world = ball.world ?? null;
+    const floor = world === null ? homeGroundY(x, z) : world === st.destination ? destinationFloorAt(st, x, z) : undefined;
     if (ballBursts(ball, floor) || age.current > 6) explodeBall(ball);
   });
 
