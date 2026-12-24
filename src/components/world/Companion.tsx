@@ -44,7 +44,6 @@
 // mid-session needs this explicit re-apply, clamping `hp` down only when the
 // new ceiling is now lower (never a free heal).
 import { useRef, useState } from 'react';
-import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '@/game/store/gameStore';
 import RiggedFigure from '../character/RiggedFigure';
@@ -58,6 +57,7 @@ import { applyDownedGate } from '@/game/actorDowned';
 import { attackClip, instantSwing, loadoutArms } from '@/game/combat/fightClips';
 import { COMBAT } from '@/ai/config';
 import { destinationGroundY, homeGroundY } from './TemplateWorld';
+import { useWorldFrame } from './useWorldFrame';
 
 export default function Companion() {
   const recruited = useGameStore((s) => s.companionRecruited);
@@ -69,7 +69,7 @@ export default function Companion() {
   const [rig, setRig] = useState<RiggedMinifig | null>(null);
   const group = useRef<THREE.Group>(null);
 
-  useFrame((_, dt) => {
+  useWorldFrame((_, dt) => {
     const g = group.current;
     if (!g) return;
     const agent = agentManager.get(COMPANION_ID);

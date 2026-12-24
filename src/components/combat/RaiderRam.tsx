@@ -15,7 +15,6 @@
 // a wrecked ram tips over and burns out instead of vanishing on the frame
 // its HP hit zero.
 import { Suspense, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '@/game/store/gameStore';
 import { ramCheck } from '@/game/siege';
@@ -23,6 +22,7 @@ import { raiderRamState, rollRaiderRam } from '@/game/raiderRam';
 import { settleWreck } from '@/game/raiderProps';
 import RiggedProp, { setPropTravel } from '../world/RiggedProp';
 import { homeGroundY } from '../world/TemplateWorld';
+import { useWorldFrame } from '../world/useWorldFrame';
 
 /** id RiggedProp keys its per-instance animation state on */
 const RAM_ID = 'raider_ram';
@@ -31,15 +31,13 @@ export default function RaiderRam() {
   const group = useRef<THREE.Group>(null);
   const yaw = useRef(0);
 
-  useFrame((_, rawDt) => {
-    if (useGameStore.getState().paused) return;
+  useWorldFrame((_, dt) => {
     const g = group.current;
     if (!g) return;
     if (!raiderRamState.active) {
       g.visible = false;
       return;
     }
-    const dt = Math.min(rawDt, 0.05);
 
     if (raiderRamState.wrecked) {
       // tipped on its axle, settling — then gone

@@ -14,6 +14,7 @@ import { raidField } from './raidSettle';
 import { reportSaying } from '@/components/hud/RaidReportPanel';
 import type { RaidReport } from '@/game/raidResolver';
 import { raidActive, raidCooldown, raidForce, raidLost, raidPlan } from './state';
+import { gameClock } from '../clock';
 
 // G-07 · the knock-out and the raid's two endings. The golden block was written and run on the unchanged base (wave
 // 72's merge) before the lost-raid resolver went in; what G-07 changed in it on purpose is said where it changed.
@@ -157,7 +158,7 @@ describe('a raid the player falls out of, settled (G-07)', () => {
     damagePlayer(999);
     expect(game().raidReport).toMatchObject({ outcome: 'lost', downed: ['Guard 0'] });
     expect([defenderState.d0.state, defenderState.d0.hp]).toEqual(['downed', 0]);
-    expect(defenderState.d0.downedUntil).toBeGreaterThan(Date.now());
+    expect(defenderState.d0.downedUntil).toBeGreaterThan(gameClock.now());
   });
 
   it('away, with the garrison down and raiders at the homestead, the raid is settled as lost; the report waits for his return', () => {

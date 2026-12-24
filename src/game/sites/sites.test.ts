@@ -8,6 +8,7 @@ import { useGameStore } from '../store/gameStore';
 import { siteSocketWorld, type SocketSite } from './sites';
 import type { CharacterConfig, PlacedBuilding } from '../types';
 import MAIN_SAVE from '../keepGolden.main-save.json';
+import { gameClock } from '../clock';
 
 // Wave 67 (G-36) · the socket-site model the keep became one of. keepGolden.test.ts holds the keep to what it did
 // before; these hold what is new: where a turned site's sockets stand, a second site in another world going through
@@ -18,7 +19,7 @@ const game = () => useGameStore.getState();
 let now = 500_000;
 
 beforeEach(() => {
-  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  vi.spyOn(gameClock, 'now').mockImplementation(() => now);
   vi.spyOn(audio, 'play').mockImplementation((() => null) as never);
   game().newGame(HERO);
   useGameStore.setState({ notify: () => {}, nodes: [] } as never);

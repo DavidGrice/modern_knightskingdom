@@ -14,6 +14,7 @@ import { assaultPhase, assaultState } from './assault';
 import { BURN_SECONDS, setAlight, stormHideout, stormable, tickHideoutAssault, torchParts } from './hideoutAssault';
 import { BALL_R, ballLaunch, detonate, explodeBall, ramCheck, stepBall, type Cannonball } from './siege';
 import type { CharacterConfig, PlacedBuilding } from './types';
+import { gameClock } from './clock';
 
 // G-16b (wave 78.2) · the goldens, written and run on the base (ad78b6d) before the siege was built: what a ball, a
 // charge and a ram do to a band's stronghold, what a dawn does to its battering, the storm begun at its waves, kill
@@ -29,7 +30,7 @@ let notes: string[] = [];
 let now = 700_000;
 
 beforeEach(() => {
-  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  vi.spyOn(gameClock, 'now').mockImplementation(() => now);
   vi.spyOn(audio, 'play').mockImplementation((() => null) as never);
   vi.spyOn(audio, 'playAt').mockImplementation((() => null) as never);
   vi.spyOn(audio, 'playVoice').mockImplementation((() => undefined) as never);

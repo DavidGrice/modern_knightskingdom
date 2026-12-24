@@ -21,6 +21,7 @@ import { loadRiggedProp, type RiggedProp as Rig } from '@/lib/propRig';
 import { crewState } from '@/game/crew';
 import { wrapAngle } from '@/lib/math';
 import { exposeDebug } from '@/lib/debugHooks';
+import { gameClock } from '@/game/clock';
 
 /** per-building fire impulses, written by the siege code, read here. A plain
  *  mutable module (the established leaf-module pattern) because the firing
@@ -29,7 +30,7 @@ const propFire: Record<string, number> = {};
 
 /** kick a prop's throwing arm — id is the placed building's id */
 export function fireProp(buildingId: string) {
-  propFire[buildingId] = performance.now();
+  propFire[buildingId] = gameClock.now();
 }
 
 /** metres travelled per prop, so anything the rig lab labelled `wheel_*`
@@ -144,7 +145,7 @@ export default function RiggedProp({
   useFrame((_, dt) => {
     if (!rig) return;
     t.current += dt;
-    const now = performance.now();
+    const now = gameClock.now();
 
     // --- crewed engines swing to follow their gunner's aim ---
     // A placed building's rot=0 points +Z while the player's look yaw=0

@@ -25,6 +25,7 @@ import { useRafPoll } from '@/components/hud/useRafPoll';
 import { Campfire } from './Buildings';
 import LabFlame from './LabFlame';
 import PropModel from './PropModel';
+import { gameClock } from '@/game/clock';
 
 const SCEN = '/assets/props/scenery';
 
@@ -119,7 +120,7 @@ function Smoke({ id }: { id: string }) {
     const k = (campBurn.parts[id] ?? 0) / BURN_SECONDS;
     g.visible = k > 0;
     if (!g.visible) return;
-    const t = performance.now() / 1000;
+    const t = gameClock.now() / 1000;
     g.children.forEach((c, i) => {
       const life = (t / PUFF_RISE + i / PUFFS) % 1;
       c.position.set(Math.sin(i * 2.1 + t * 0.6) * 0.5 * life, 1.6 + life * 7.5, Math.cos(i * 1.7 + t * 0.45) * 0.5 * life);

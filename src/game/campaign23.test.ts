@@ -24,6 +24,7 @@ import { subtitleOf } from './subtitles';
 import { defendChallengeState, gatherChallengeState, isDefendChallenge, isGatherChallenge } from './challengeModes';
 import { TRIALS, startTrial, trialOf, trialRunning } from './trials';
 import type { CharacterConfig, PlacedBuilding, SaveGame } from './types';
+import { gameClock } from './clock';
 
 // G-12b · Richard's Challenges II-III: the wall raised at its site while Cedric jeers, and the cannon pushed up onto
 // the raised platform — the two scripts, the runner's two new triggers (a piece built, a piece set down), the cannon
@@ -52,7 +53,7 @@ let notes: string[] = [];
 let now = 900_000;
 
 beforeEach(() => {
-  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  vi.spyOn(gameClock, 'now').mockImplementation(() => now);
   resetBarks();
   resetCarts();
   game().newGame(HERO);

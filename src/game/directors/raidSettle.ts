@@ -28,6 +28,7 @@ import { batterable } from '@/game/enemyAi/targeting';
 import { raidersNamed } from '@/game/hideouts';
 import { raidSeedFor } from './approach';
 import { raidActive, raidDowned, raidLost, raidPlan } from './state';
+import { gameClock } from '../clock';
 
 /** a bandit's pace on foot (enemyAi/movement.ts's speedOf): how soon a thief walking in is at the stores */
 const THIEF_PACE = 2.7;
@@ -56,7 +57,7 @@ export function garrisonStands(st: Pick<GameState, 'villagers'>): boolean {
 export function raidField(st: GameState, raiders: EnemyData[]): RaidField {
   const garrison = st.villagers.filter((v) => homeGuard(v) && defenderState[v.id]?.state !== 'downed').map((v) => {
     const ds = defenderState[v.id];
-    return { id: v.id, fighter: { ...defenderFighter(v), hp: ds && ds.maxHp > 1 ? ds.hp : defenderMaxHp(v) }, up: !!ds?.elevated };
+    return { id: v.id, fighter: { ...defenderFighter(v), hp: Math.min(ds?.hp ?? Infinity, defenderMaxHp(v)) }, up: !!ds?.elevated };
   }).filter((d) => d.fighter.hp > 0);
   const homeStore = (x: number, z: number) => nearestStore(st.buildings, x, z, isHomeBuilding) ?? { x: HOME_X, z: HOME_Z };
   const field: RaidField['raiders'] = raiders.map((e) => {
@@ -124,7 +125,7 @@ export function settleRaid(st: GameState, away = false): RaidSettlement | null {
   if (s.ruined.length || s.razed.length) st.wreckPieces(s.ruined.map((p) => p.ref), s.razed.map((p) => p.ref));
   for (const id of s.downed) {
     const ds = defenderState[id];
-    if (ds) Object.assign(ds, { hp: 0, state: 'downed', downedUntil: Date.now() + DOWNED_RECOVER_MS });
+    if (ds) Object.assign(ds, { hp: 0, state: 'downed', downedUntil: gameClock.now() + DOWNED_RECOVER_MS });
   }
   raidLost.current = s.outcome === 'lost';
   const gone = new Set(raiders);

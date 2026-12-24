@@ -11,12 +11,12 @@
 // looks like a walk and a gallop looks like a gallop.
 import { Suspense, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '@/game/store/gameStore';
 import { ridingState } from '@/game/riding';
 import { playerState } from '../fps/PlayerController';
 import RiggedProp from './RiggedProp';
 import RiggedFigure from '../character/RiggedFigure';
+import { useWorldFrame } from './useWorldFrame';
 
 /**
  * How far forward of the rider the horse's body sits. A rider sits over the
@@ -56,10 +56,9 @@ export default function MountedHorse() {
     return () => clearInterval(t);
   }, []);
 
-  useFrame((_, rawDt) => {
+  useWorldFrame((_, dt) => {
     const g = group.current;
     if (!g || !ridingState.active) return;
-    const dt = Math.min(rawDt, 0.05);
     // yaw 0 faces -Z, so forward is (-sin, -cos)
     const fx = -Math.sin(playerState.yaw);
     const fz = -Math.cos(playerState.yaw);

@@ -6,6 +6,7 @@ import {
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { worldEnv } from './env';
 import type { WaveDeps, WaveEnemy } from './waveDefense';
+import { gameClock } from './clock';
 
 const CAMP = 'template-04'; // The Siege Camp
 const dest = WORLD_DESTINATION_BY_ID[CAMP];
@@ -46,7 +47,7 @@ let wall: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   Object.assign(settlementRaidState, { active: false, destId: null, deadline: 0, plotHp: 120, source: null, fought: false });
   worldEnv.night = 0.9;
-  vi.spyOn(performance, 'now').mockReturnValue(50_000);
+  vi.spyOn(gameClock, 'now').mockReturnValue(50_000);
   wall = vi.spyOn(Date, 'now').mockReturnValue(FOUNDED + 24 * 3_600_000); // a day after the founding
   dice();
 });

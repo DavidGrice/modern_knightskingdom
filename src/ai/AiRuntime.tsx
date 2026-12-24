@@ -8,7 +8,7 @@
 // and stay that way.
 
 import { useEffect } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useThree } from '@react-three/fiber';
 import { useGameStore } from '@/game/store/gameStore';
 import { playerState } from '@/game/playerState';
 import { getNavGrid, setLiveAgents } from '@/game/navgrid';
@@ -33,6 +33,7 @@ import './core/Reasoner';
 // app once for real — see `core/Perception.ts` and `core/Reasoner.ts`.
 import './perception';
 import './actions';
+import { useWorldFrame } from '@/components/world/useWorldFrame';
 
 /** Phase 1's one NPC: it ticks, decays its needs, and prints. Parked a few
  *  metres forward-right of SPAWN (0, 26) so it starts inside the view frustum
@@ -57,10 +58,9 @@ export default function AiRuntime() {
     setLiveAgents(agentManager.agents);
   }, []);
 
-  useFrame((_, dt) => {
+  // the AI clock stops with the game: needs must not drain behind the pause menu
+  useWorldFrame((_, dt) => {
     const st = useGameStore.getState();
-    // the AI clock stops with the game — needs must not drain behind a menu
-    if (st.paused) return;
     // phase 3, iteration 3.1: every non-defender roster villager gets an
     // Agent, and each one's tracked position stays mirrored from its live
     // rendered position. Cheap when the roster hasn't changed (reference

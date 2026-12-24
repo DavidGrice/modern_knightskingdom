@@ -4,6 +4,7 @@ import { audio } from '@/lib/audio';
 import { spent } from '../barks';
 import { useGameStore } from '../store/gameStore';
 import { useEnemyStore } from './enemyStore';
+import { gameClock } from '../clock';
 
 // ---- Princess Storm's Battle Dome: a duel-to-first-hit, not a fight to the
 // death — whoever lands the first blow ends it (see resolveDuel below). ----
@@ -11,7 +12,7 @@ let lastDuelAt = 0;
 
 /** whether enough time has passed since the last duel to challenge her again */
 export function canChallengeStorm(): boolean {
-  return performance.now() - lastDuelAt > 4000;
+  return gameClock.now() - lastDuelAt > 4000;
 }
 
 /** ends an active duel with Storm: reputation/reward on a win, just a
@@ -19,7 +20,7 @@ export function canChallengeStorm(): boolean {
  *  than popping apart like a monster, since she's a recurring character. */
 export function resolveDuel(won: boolean, mobId: number) {
   const st = useGameStore.getState();
-  lastDuelAt = performance.now();
+  lastDuelAt = gameClock.now();
   useEnemyStore.getState().remove(mobId);
   audio.playVoice('collision_storm', 0.9);
   spent('courtBump', 'collision_storm'); // G-09 · the court's own protest does not say it again straight after

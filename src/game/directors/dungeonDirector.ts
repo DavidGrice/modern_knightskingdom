@@ -6,6 +6,7 @@ import type { GameState } from '@/game/store/gameStore';
 import { playerState } from '@/game/playerState';
 import { audio } from '@/lib/audio';
 import { dungeonState, SURVIVE_DURATION_MS, SURVIVE_CADENCE_MS, ESCORT_EXTRACTION_RADIUS } from '@/game/dungeon';
+import { gameClock } from '../clock';
 
 export function dungeonDirector(st: GameState): boolean {
   // the Sealed Crypt (Phase 17) is its own curated encounter space — spawn
@@ -66,7 +67,7 @@ export function dungeonDirector(st: GameState): boolean {
       // is the genuinely different completion condition this objective
       // exists for.
       if (room.objective === 'survive') {
-        const now = Date.now();
+        const now = gameClock.now();
         if (room.surviveDeadline === 0) {
           if (Math.abs(playerState.x - room.cx) < room.halfX && Math.abs(playerState.z - room.cz) < room.halfZ) {
             room.surviveDeadline = now + SURVIVE_DURATION_MS;

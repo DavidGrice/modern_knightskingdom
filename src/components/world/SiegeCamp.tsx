@@ -12,7 +12,6 @@
 // captive's look) at rest, no agent: nothing at a destination engages him (G-33a's). The copies themselves are placed
 // pieces, drawn by DestinationScope.
 import { Suspense, useState } from 'react';
-import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '@/game/store/gameStore';
 import { TENT_OUT, TENT_SIDE, crewSpots, tickSiege } from '@/game/strongholdSiege';
 import { siegeAt } from '@/game/siegeCamp';
@@ -21,6 +20,7 @@ import type { CharacterConfig } from '@/game/types';
 import RiggedFigure from '../character/RiggedFigure';
 import { Pennant } from './SceneDressing';
 import { Tent } from './HideoutCamp';
+import { useWorldFrame } from './useWorldFrame';
 
 /** a hired crew's look: the generic good minifig, in plain working colours */
 const CREW: CharacterConfig = {
@@ -29,10 +29,7 @@ const CREW: CharacterConfig = {
 };
 
 export function SiegeRunner() {
-  useFrame((_, dt) => {
-    if (useGameStore.getState().paused) return;
-    tickSiege(dt);
-  });
+  useWorldFrame((_, dt) => tickSiege(dt));
   return null;
 }
 

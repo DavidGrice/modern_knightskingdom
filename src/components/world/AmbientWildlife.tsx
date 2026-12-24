@@ -32,7 +32,6 @@
 // instead, the same "manual useFrame sine loop on a raw model" shape
 // Wildlife.tsx's own Falcon/Bat already use for the same donor family.
 import { Suspense, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useNormalizedProp } from './PropModel';
 import { liftBlackMaterials } from './Wildlife';
@@ -40,6 +39,7 @@ import { homeGroundY } from './TemplateWorld';
 import { agentManager } from '@/ai/core/AgentManager';
 import { stepLocomotion } from '@/ai/core/Locomotion';
 import { WILDLIFE_POPULATION } from '@/ai/sync/wildlifeSync';
+import { useWorldFrame } from './useWorldFrame';
 
 const ASSET_URL = '/assets/props/creatures/l254600.glb';
 // A small ground songbird, distinct from the wild falcon's own 0.9 m — the
@@ -61,7 +61,7 @@ function Songbird({ id }: { id: string }) {
   // Bat `t` ref
   const hopT = useRef(Math.random() * 10);
 
-  useFrame((_, dt) => {
+  useWorldFrame((_, dt) => {
     const g = group.current;
     const agent = agentManager.get(id);
     if (!g || !agent) return;

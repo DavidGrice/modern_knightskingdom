@@ -4,6 +4,7 @@ import { fireCannon, ramCheck } from './siege';
 import { KEEP_SOCKETS } from './data/keep';
 import { useGameStore } from './store/gameStore';
 import type { CharacterConfig, PlacedBuilding } from './types';
+import { gameClock } from './clock';
 
 // Wave 66 (G-01) · what an engine's loosing and a ram's blow sound like. The lab's siege roles come from
 // public/assets/rigs/capabilities.json at run time, which CI has not got, so they are given here as the lab gives them.
@@ -24,7 +25,7 @@ let placed: string[] = [];
 let now = 100_000;
 
 beforeEach(() => {
-  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  vi.spyOn(gameClock, 'now').mockImplementation(() => now);
   vi.spyOn(audio, 'play').mockImplementation(((name: string) => { sounds.push(name); return null; }) as never);
   vi.spyOn(audio, 'playAt').mockImplementation(((name: string, x: number, z: number) => { placed.push(`${name}@${x},${z}`); }) as never);
   game().newGame(HERO);

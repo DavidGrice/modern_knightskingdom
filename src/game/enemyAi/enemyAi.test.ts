@@ -31,6 +31,7 @@ import { knockDown } from '@/game/combat/knockdown';
 import { useEnemyStore } from '@/game/combat';
 import { registerDefender, resetDefenders } from '@/game/defenders';
 import { playerState } from '@/game/playerState';
+import { gameClock } from '../clock';
 
 type Mob = EnemyData['mob'];
 const mob = (o: Partial<Mob> = {}): Mob => ({ x: 0, z: 0, yaw: 0, state: 'wander', attackCd: 1, wanderT: 1, ...o } as Mob);
@@ -297,7 +298,7 @@ describe('a drawn shot in the frame (stepEnemy)', () => {
     const a = setUp(RANGED_DMG);
     run(a.f, 20);
     expect(a.data.mob.draw?.mark).toBe('def:g1');
-    Object.assign(a.g, { state: 'downed', downedUntil: Date.now() + 60_000 });
+    Object.assign(a.g, { state: 'downed', downedUntil: gameClock.now() + 60_000 });
     run(a.f, 40);
     expect([a.g.hp, H.barks]).toEqual([RANGED_DMG, []]);
     const b = setUp(RANGED_DMG);

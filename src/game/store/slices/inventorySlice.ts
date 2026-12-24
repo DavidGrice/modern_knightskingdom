@@ -10,6 +10,7 @@ import { roomFor } from '../../storage';
 import { RECIPES, repairCostFor } from '../../data/recipes';
 import { ITEMS } from '../../data/items';
 import { DYE_ROW_BY_ID, swatchIndices } from '../../data/dyes';
+import { inUse, newInUse, type WearKey } from '../../data/wear';
 import type { JailPart } from '../../data/jailSet';
 import { audio } from '@/lib/audio';
 import { sharedActions } from './shared';
@@ -26,8 +27,8 @@ export interface InventorySlice {
   sellItem: (item: ItemId, qty: number) => void;
   buyOffer: (item: ItemId, qty: number, price: number) => void;
 
-  useTool: (id: ItemId) => void;
-  repairTool: (id: ItemId) => void;
+  useTool: (key: WearKey) => void;
+  repairTool: (key: WearKey) => void;
 
   /** Wave 9 dyes — spends one brewed dye to open its palette row for good */
   unlockDye: (rowId: string) => void;
@@ -50,9 +51,9 @@ export const createInventorySlice: SliceCreator<InventorySlice> = (set, get) => 
     // wear per use is deliberately gentle — ~50 uses before a tool is fully
     // worn, and being worn slows the tool down rather than disabling it, so
     // durability is a reason to visit the workbench, not a punishment.
-    useTool: (id) => {
+    useTool: (key) => {
       const st = get();
-      const before = st.durability[id] ?? 100;
+      const before = st.durability[key] ?? 100;
       if (before <= 0) return;
       // Wave 52 (D2): refactored to a multiplicative chain so Iron Discipline
       // (a trade-off that speeds wear) can stack against Steady Hands (which
@@ -62,20 +63,20 @@ export const createInventorySlice: SliceCreator<InventorySlice> = (set, get) => 
       // Prentice's Forge-Scarred, in that order (data/derivedStats.ts)
       const wear = wearPerUse(st);
       const after = Math.max(0, before - wear);
-      set({ durability: { ...st.durability, [id]: after }, dirty: true });
-      if (after <= 0) st.notify(`Your ${ITEMS[id].name} is worn out — repair it at the workbench.`);
+      set({ durability: { ...st.durability, [key]: after }, dirty: true });
+      if (after <= 0) st.notify(`Your ${ITEMS[inUse(key, st.inventory) ?? key].name} is worn out — repair it at the workbench.`);
     },
 
-    repairTool: (id) => {
+    repairTool: (key) => {
       const st = get();
-      const cost = repairCostFor(id, st.skillTree);
+      const cost = repairCostFor(key, st.skillTree);
       if (Object.keys(cost).length === 0) return;
       if (!st.canAfford(cost)) { st.notify('Not enough materials to repair that.'); return; }
       const inv = { ...st.inventory };
       for (const [k, n] of Object.entries(cost)) inv[k as ItemId] = (inv[k as ItemId] ?? 0) - (n as number);
-      set({ inventory: inv, durability: { ...st.durability, [id]: 100 }, dirty: true });
+      set({ inventory: inv, durability: { ...st.durability, [key]: 100 }, dirty: true });
       audio.play('brick_connect', 0.7);
-      st.notify(`${ITEMS[id].name} repaired!`, true);
+      st.notify(`${ITEMS[inUse(key, st.inventory) ?? key].name} repaired!`, true);
     },
 
     sellItem: (item, qty) => {
@@ -132,6 +133,7 @@ export const createInventorySlice: SliceCreator<InventorySlice> = (set, get) => 
       inv[item] = (inv[item] ?? 0) + qty;
       set({
         inventory: inv,
+        durability: newInUse(st.durability, inv, item),
         // buying drains stock — nudge this item's pressure toward scarcity (+1)
         marketState: { ...st.marketState, [item]: nudgeMarketLevel(st.marketState[item], qty * MARKET_NUDGE_PER_UNIT, now) },
         dirty: true,
@@ -199,6 +201,8 @@ export const createInventorySlice: SliceCreator<InventorySlice> = (set, get) => 
           accepted[id] = take;
         }
       }
+      let durability = st.durability;
+      for (const id of Object.keys(accepted) as ItemId[]) if (accepted[id]! > 0) durability = newInUse(durability, inv, id);
       const goldGained = accepted.gold ?? 0;
       let gathered = 0;
       if (source === 'gather') {
@@ -220,6 +224,7 @@ export const createInventorySlice: SliceCreator<InventorySlice> = (set, get) => 
       // top of what we just wrote, instead of racing it.
       set({
         inventory: inv,
+        durability,
         stats: {
           ...st.stats,
           resourcesGathered: st.stats.resourcesGathered + gathered,
@@ -278,6 +283,7 @@ export const createInventorySlice: SliceCreator<InventorySlice> = (set, get) => 
       inv[recipe.output] = (inv[recipe.output] ?? 0) + made;
       set({
         inventory: inv,
+        durability: newInUse(st.durability, inv, recipe.output),
         stats: { ...st.stats, itemsCrafted: st.stats.itemsCrafted + made },
         dirty: true,
       });

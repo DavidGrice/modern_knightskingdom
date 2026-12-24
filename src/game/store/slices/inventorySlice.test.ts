@@ -4,6 +4,7 @@ import { useGameStore } from '../gameStore';
 import { BUY_OFFERS, SELL_PRICES, marketPriceMultiplier } from '../../data/trade';
 import { GUILDS } from '../../data/guilds';
 import { buyQuote, haggleOf } from '../../data/pricing';
+import { RECIPES } from '../../data/recipes';
 import type { CharacterConfig, ItemId } from '../../types';
 
 const HERO: CharacterConfig = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
@@ -82,5 +83,44 @@ describe('buy then sell at one market', () => {
     expect(game().inventory.gold).toBe(PURSE - 19);
     game().sellItem('iron_bar', 1);
     expect(game().inventory.gold).toBe(PURSE - 3);
+  });
+});
+
+describe('a weapon worn blunt', () => {
+  let notes: string[] = [];
+  /** used until it gives out, and its condition then */
+  const wearOut = (key: 'halberd' | 'sword') => { for (let i = 0; i < 80; i++) game().useTool(key); return game().durability[key]; };
+  beforeEach(() => {
+    game().newGame(HERO);
+    notes = [];
+    useGameStore.setState({ notify: (text: string) => { notes.push(text); } });
+  });
+
+  it('is said by its own name, and mended at the workbench for a share of what its kind is made of', () => {
+    useGameStore.setState({ inventory: { halberd_forged: 1, iron_bar: 9, plank: 9 } });
+    expect(wearOut('halberd')).toBe(0);
+    expect(notes).toEqual(['Your Forged Halberd is worn out — repair it at the workbench.']);
+    game().repairTool('halberd');
+    expect(game().durability.halberd).toBe(100);
+    expect(notes.at(-1)).toBe('Forged Halberd repaired!');
+    const { iron_bar = 0, plank = 0, halberd_forged } = game().inventory;
+    expect([iron_bar + plank < 18, halberd_forged]).toEqual([true, 1]);
+  });
+
+  it('comes off the forge as good as new when a better one is made of it, and so does one bought or won', () => {
+    const forging = RECIPES.find((r) => r.output === 'sword_forged')!;
+    useGameStore.setState({ inventory: { sword: 1, iron_bar: 9, plank: 9, gold: 999 }, unlocks: [forging.requiresUnlock!] });
+    wearOut('sword');
+    expect(game().craft(forging.id)).toBe(true);
+    expect([game().inventory.sword, game().inventory.sword_forged, game().durability.sword]).toEqual([0, 1, 100]);
+    wearOut('sword');
+    game().addItems({ sword: 1 }); // a plainer one than the one in hand: that is still blunt
+    expect(game().durability.sword).toBe(0);
+    game().addItems({ sword_legendary: 1 });
+    expect(game().durability.sword).toBe(100);
+    wearOut('sword');
+    useGameStore.setState({ inventory: { gold: 999 } });
+    game().buyOffer('sword', 1, 10);
+    expect(game().durability.sword).toBe(100);
   });
 });

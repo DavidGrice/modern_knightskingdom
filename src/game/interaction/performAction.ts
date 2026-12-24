@@ -25,6 +25,7 @@ import { climbTargetFor } from './climb';
 import { campaignGateWorked, campaignPieceSet } from '@/game/campaign';
 import { setAlight } from '@/game/hideoutAssault';
 import { siegeAct } from '@/game/strongholdSiege';
+import { gameClock } from '../clock';
 
 /** J49 · the most hammer swings any one piece can ask for. At the construct
  *  hold's duration (findTarget.ts) that is a bit over half a minute for the Grand Keep, and
@@ -334,7 +335,7 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
     } else if (fishingState.phase === 'biting') {
       st.harvestNode(t.id); // grants the fish + Fishing XP + its own catch sound
       fishingState.phase = 'waiting';
-      fishingState.nextEventAt = performance.now() + 2000 + Math.random() * 3000;
+      fishingState.nextEventAt = gameClock.now() + 2000 + Math.random() * 3000;
     }
   } else {
     st.harvestNode(t.id);

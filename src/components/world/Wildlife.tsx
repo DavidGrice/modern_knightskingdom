@@ -2,7 +2,6 @@
 // Wildlife from the original animal models: grazing horses that wander the
 // west meadow, a falcon circling high overhead by day, and bats at night.
 import { Suspense, useMemo, useRef, useState } from 'react';
-import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useNormalizedProp } from './PropModel';
 import RiggedProp from './RiggedProp';
@@ -17,6 +16,7 @@ import { TOURNEY_STEED_HOME } from '@/game/data/tourney';
 import { destinationGroundY, homeGroundY } from './TemplateWorld';
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { wrapAngle } from '@/lib/math';
+import { useWorldFrame } from './useWorldFrame';
 
 const C = '/assets/props/creatures';
 const L = '/assets/props/lab';
@@ -88,7 +88,7 @@ function Horse({ id, url, home, world }: { id: string; url: string; home: [numbe
   // drawn in, the one it lives in.
   const destination = useGameStore((s) => s.destination);
 
-  useFrame((_, dt) => {
+  useWorldFrame((_, dt) => {
     const s = mob;
     const g = group.current;
     if (!g) return;
@@ -174,7 +174,7 @@ function Falcon() {
   const pingIn = useRef(30 + Math.random() * 20);
   const lastPinged = useRef<string | null>(null);
 
-  useFrame((_, dt) => {
+  useWorldFrame((_, dt) => {
     const g = group.current;
     if (!g) return;
     // day bird: fades out at night by dropping below the horizon... simpler:
@@ -268,7 +268,7 @@ function Bat({ seed }: { seed: number }) {
   // ambient, no tamed/companion state to preserve.
   const destination = useGameStore((s) => s.destination);
 
-  useFrame((_, dt) => {
+  useWorldFrame((_, dt) => {
     const g = group.current;
     if (!g) return;
     g.visible = worldEnv.night > 0.62 && isMeadow(destination);

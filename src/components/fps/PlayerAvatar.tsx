@@ -15,6 +15,7 @@ import { preloadClip, type RiggedMinifig } from '@/lib/minifigRig';
 import { playerState } from './PlayerController';
 import { activeMelee, bestMeleeTierOwned, combatState, MELEE, RANGED_CD, type MeleeWeaponId } from '@/game/combat';
 import { attackClip, avatarClip, instantSwing, playerArms, runClip, swingSeconds } from '@/game/combat/fightClips';
+import { gameClock } from '@/game/clock';
 
 export default function PlayerAvatar() {
   const character = useGameStore((s) => s.character);
@@ -64,7 +65,7 @@ export default function PlayerAvatar() {
   useFrame(() => {
     const g = holder.current;
     // Wave 40 (A6) · optional polish — see the `dodging` state's own comment.
-    const nowDodging = performance.now() < combatState.dodgeUntil;
+    const nowDodging = gameClock.now() < combatState.dodgeUntil;
     if (nowDodging !== dodging) setDodging(nowDodging);
     if (g) {
       g.visible = !playerState.riding; // MountedHorse.tsx shows the seated rider instead
@@ -104,7 +105,7 @@ export default function PlayerAvatar() {
     const arms = playerArms({ ranged, melee: m, shield: hasShield });
     const drawing = ranged === 'longbow' && combatState.drawStart > 0;
     const attack = instantSwing(attackClip(arms), ranged ? RANGED_CD[ranged] : MELEE[m].cd);
-    const attacking = !drawing && (performance.now() - combatState.attackAt) / 1000 < swingSeconds(attack);
+    const attacking = !drawing && (gameClock.now() - combatState.attackAt) / 1000 < swingSeconds(attack);
     const next = avatarClip({ acting: playerState.acting, attacking, drawing, speed: playerState.speed, arms });
     strike.current = playerState.acting ? null : attacking ? attack : drawing ? { timeScale: 1, from: 0 } : null;
     if (!!strike.current !== striking) setStriking(!!strike.current);

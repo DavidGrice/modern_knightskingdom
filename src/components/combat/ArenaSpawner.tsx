@@ -13,11 +13,11 @@
 // store snapshot, and the spawn-check countdown — a ref, so it lives exactly
 // as long as this component does and is never reset between runs.
 import { useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '@/game/store/gameStore';
 import { useEnemyStore } from '@/game/combat';
 import { tickArena, type ArenaRun } from '@/game/arena';
 import type { EnemyDeps } from '@/game/waveDefense';
+import { useWorldFrame } from '../world/useWorldFrame';
 
 /** CLN-20 · the enemy store as tickArena uses it. Built once; each member
  *  reads `useEnemyStore.getState()` when it is called, so the live count and
@@ -33,7 +33,7 @@ const DEPS: EnemyDeps = {
 export default function ArenaSpawner() {
   const run = useRef<ArenaRun>({ timer: 0 });
 
-  useFrame((_, dt) => {
+  useWorldFrame((_, dt) => {
     const st = useGameStore.getState();
     tickArena(run.current, st, dt, DEPS);
   });

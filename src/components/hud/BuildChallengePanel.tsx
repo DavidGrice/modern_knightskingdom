@@ -10,6 +10,7 @@ import {
   buildChallengeState, BUILD_CHALLENGE_ID, BUILD_CHALLENGE_TARGET, BUILD_CHALLENGE_TIME_MS,
 } from '@/game/buildChallenge';
 import { useRafPoll } from './useRafPoll';
+import { gameClock } from '@/game/clock';
 
 export default function BuildChallengePanel() {
   const destination = useGameStore((s) => s.destination);
@@ -24,7 +25,7 @@ export default function BuildChallengePanel() {
 
   if (destination !== BUILD_CHALLENGE_ID || paused || buildMode || panel !== 'none') return null;
   if (buildChallengeState.active) {
-    const remainingMs = Math.max(0, buildChallengeState.deadline - performance.now());
+    const remainingMs = Math.max(0, buildChallengeState.deadline - gameClock.now());
     const frac = remainingMs / BUILD_CHALLENGE_TIME_MS;
     // no button while the countdown runs — plain HUD chrome, no `.clickable`
     // needed (and deliberately not added, so it can't eat clicks meant for

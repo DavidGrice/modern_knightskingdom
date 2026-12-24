@@ -21,6 +21,7 @@ import { HeldSword } from '../character/Equipment';
 import { CEDRIC_CONFIG } from '../world/CedricCamp';
 import JailModel from '../world/JailModel';
 import { destinationGroundY } from '../world/TemplateWorld';
+import { useWorldFrame } from '../world/useWorldFrame';
 
 const WALK = 'anim_c_walk';
 /** what Cedric does as he speaks from behind the bars (c1s03t1b, "I should be ruling the Knights' Kingdom!") */
@@ -49,11 +50,10 @@ function March() {
   const [speaks, setSpeaks] = useState(false);
   const idle = useIdleFidget();
 
-  useFrame((_, rawDt) => {
+  useWorldFrame((_, dt) => {
     const st = useGameStore.getState();
     const march = campaignMarch(st.destination, st.campaign, st.buildings);
-    if (st.paused || !march) return;
-    const dt = Math.min(rawDt, 0.05);
+    if (!march) return;
     const first = marchState.jail === null;
     waited.current += dt;
     if (loaded.current >= 2 || waited.current > LOAD_SECONDS) {

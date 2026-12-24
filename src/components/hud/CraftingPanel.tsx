@@ -2,12 +2,11 @@
 import { useState } from 'react';
 import { useGameStore } from '@/game/store/gameStore';
 import { ITEMS } from '@/game/data/items';
-import { RECIPES, repairCostFor, STATION_LABELS, STATION_TABS, UNLOCK_HINTS } from '@/game/data/recipes';
+import { RECIPES, STATION_LABELS, STATION_TABS, UNLOCK_HINTS } from '@/game/data/recipes';
 import type { ItemId, Recipe } from '@/game/types';
 import Ico from '../ui/Ico';
 import PanelFrame from './PanelFrame';
-
-const DEGRADABLE_TOOLS: ItemId[] = ['axe', 'pickaxe', 'fishing_rod', 'sword'];
+import RepairSection from './RepairSection';
 
 type CraftSort = 'default' | 'az' | 'craftable';
 
@@ -24,9 +23,6 @@ export default function CraftingPanel() {
   const nearStations = useGameStore((s) => s.nearStations);
   const craft = useGameStore((s) => s.craft);
   const canAfford = useGameStore((s) => s.canAfford);
-  const durability = useGameStore((s) => s.durability);
-  const repairTool = useGameStore((s) => s.repairTool);
-  const skillTree = useGameStore((s) => s.skillTree);
 
   const [tab, setTab] = useState<Recipe['station']>(
     () => (nearStations[0] as Recipe['station'] | undefined) ?? 'hand',
@@ -36,7 +32,6 @@ export default function CraftingPanel() {
   const [hideUnavailable, setHideUnavailable] = useState(false);
 
   const atWorkbench = nearStations.includes('workbench');
-  const wornTools = DEGRADABLE_TOOLS.filter((id) => (inventory[id] ?? 0) > 0 && (durability[id] ?? 100) < 100);
 
   function craftable(r: Recipe) {
     const lockedByQuest = !!r.requiresUnlock && !unlocks.includes(r.requiresUnlock);
@@ -83,31 +78,7 @@ export default function CraftingPanel() {
       {tab !== 'hand' && !nearStations.includes(tab) && (
         <div className="loading-note">Stand near a {STATION_LABELS[tab]} to craft these — browsing only for now.</div>
       )}
-      {tab === 'workbench' && wornTools.length > 0 && (
-        <div style={{ marginBottom: 14 }}>
-          <div className="creator-section" style={{ marginBottom: 8 }}>Repair</div>
-          {wornTools.map((id) => {
-            const dur = durability[id] ?? 100;
-            // shared with the store's own repairTool action so the preview
-            // and the afford-check can never drift from what's actually
-            // charged (also reflects the Guild Rates/Master Forge talents)
-            const repairCost = repairCostFor(id, skillTree);
-            const cost = Object.entries(repairCost).map(([k, n]) => `${n}× ${ITEMS[k as ItemId]?.name ?? k}`).join(' · ');
-            const afford = canAfford(repairCost);
-            return (
-              <div className="recipe-row" key={id}>
-                <div className="icon"><Ico e={ITEMS[id].icon} /></div>
-                <div className="r-main">
-                  <div className="r-name">{ITEMS[id].name} {dur <= 0 ? '(worn out)' : `— ${Math.round(dur)}% condition`}</div>
-                  <div className="r-cost">{cost}</div>
-                  <div className="r-station">{atWorkbench ? 'Workbench' : 'Workbench — stand near one'}</div>
-                </div>
-                <button disabled={!atWorkbench || !afford} onClick={() => repairTool(id)}>Repair</button>
-              </div>
-            );
-          })}
-        </div>
-      )}
+      {tab === 'workbench' && <RepairSection here={atWorkbench} where />}
       {visible.length === 0 && <div className="loading-note">No recipes match.</div>}
       {visible.map((r) => {
         const lockedByQuest = !!r.requiresUnlock && !unlocks.includes(r.requiresUnlock);

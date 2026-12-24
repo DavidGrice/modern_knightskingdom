@@ -1,11 +1,10 @@
 'use client';
 // Crossbow bolt + longbow arrow flight and rendering (oriented darts).
 import { useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useBoltStore, stepBolt, useEnemyStore, MOUNT_SEAT_Y, type Bolt } from '@/game/combat';
-import { useGameStore } from '@/game/store/gameStore';
 import { standingY } from '@/game/hitbox';
+import { useWorldFrame } from '../world/useWorldFrame';
 
 // module-level scratch: a stuck bolt recomputes its transform every frame,
 // and this file can have many in flight at once
@@ -18,9 +17,7 @@ function BoltMesh({ bolt }: { bolt: Bolt }) {
   const arrow = bolt.kind === 'arrow';
   const spell = bolt.kind === 'spell';
 
-  useFrame((_, rawDt) => {
-    if (useGameStore.getState().paused) return;
-    const dt = Math.min(rawDt, 0.05);
+  useWorldFrame((_, dt) => {
     if (stepBolt(bolt, dt)) {
       remove(bolt.id);
       return;

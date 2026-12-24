@@ -2,20 +2,18 @@
 // Cannonball flight: simple ballistic arcs that explode on landing — G-13: on the ground under them (a destination's
 // bake stands above home's 0) or against Cedric's attack tower (siege.ts's ballBursts).
 import { useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useSiegeStore, ballBursts, explodeBall, stepBall, type Cannonball } from '@/game/siege';
 import { useGameStore } from '@/game/store/gameStore';
 import { destinationFloorAt } from '@/game/playerPhysics/floor';
+import { useWorldFrame } from '../world/useWorldFrame';
 
 function Ball({ ball }: { ball: Cannonball }) {
   const mesh = useRef<THREE.Mesh>(null);
   const age = useRef(0);
 
-  useFrame((_, rawDt) => {
+  useWorldFrame((_, dt) => {
     const st = useGameStore.getState();
-    if (st.paused) return;
-    const dt = Math.min(rawDt, 0.05);
     age.current += dt;
     stepBall(ball, dt);
     mesh.current?.position.set(ball.pos.x, ball.pos.y, ball.pos.z);

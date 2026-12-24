@@ -28,6 +28,7 @@ import { performAction } from './interaction/performAction';
 import { gatherChallengeState, isGatherChallenge } from './challengeModes';
 import { TRIALS, startTrial, trialOf, trialRunning } from './trials';
 import type { CharacterConfig, PlacedBuilding, SaveGame } from './types';
+import { gameClock } from './clock';
 
 // G-14a · Richard's Challenge V. The goldens first: the home workshop's bench, the Trial at Challenge Ground V, the
 // manifest's owners of Cedric's two lines in scene 4 and the travel lock as they were before this wave (written and run
@@ -41,7 +42,7 @@ let notes: string[] = [];
 let now = 900_000;
 
 beforeEach(() => {
-  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  vi.spyOn(gameClock, 'now').mockImplementation(() => now);
   vi.spyOn(audio, 'play').mockImplementation((() => null) as never);
   game().newGame(HERO);
   useGameStore.setState({ nodes: [], notify: (m: string) => { notes.push(m); } } as never);

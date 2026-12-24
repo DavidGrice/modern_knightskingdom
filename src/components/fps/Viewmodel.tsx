@@ -18,6 +18,7 @@ import { Axe, Hammer, Pickaxe, Rod, Crossbow, Sword, BlockShield, CarriedShield 
 import { Longbow } from './viewmodelParts/Longbow';
 import { HAND_Y, OFFHAND_X, BOW_X, MOUNT, ARM_DIR } from './viewmodelParts/mounts';
 import { RigArm } from './viewmodelParts/RigArm';
+import { gameClock } from '@/game/clock';
 
 // N81's bare-fist pivot compensation (see the useFrame comment below) reuses
 // these every frame rather than allocating — same "no per-frame allocation"
@@ -105,7 +106,7 @@ export default function Viewmodel() {
       setLanceMode(couchingTourneyLance(st));
       setDrawProgress(
         combatState.drawStart > 0
-          ? Math.min(1, (performance.now() - combatState.drawStart) / (FULL_DRAW_TIME * 1000))
+          ? Math.min(1, (gameClock.now() - combatState.drawStart) / (FULL_DRAW_TIME * 1000))
           : 0,
       );
       setBlockShield(combatState.blocking && (inv.shield ?? 0) > 0);
@@ -168,7 +169,7 @@ export default function Viewmodel() {
     const swingAmp = moving ? Math.min(0.5, 0.16 + playerState.speed * 0.045) : 0;
     const swing = Math.sin(bobPhase.current) * swingAmp;
     // combat swing (quick chop after an attack click)
-    const sinceAttack = (performance.now() - combatState.attackAt) / 1000;
+    const sinceAttack = (gameClock.now() - combatState.attackAt) / 1000;
     if (sinceAttack < 0.3) {
       const p = sinceAttack / 0.3;
       i.rotation.set(-1.3 * Math.sin(p * Math.PI), 0.25 * Math.sin(p * Math.PI * 2), 0.1);

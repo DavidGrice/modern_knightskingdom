@@ -25,7 +25,7 @@ export const worldEnv = {
   flash: 0,
   /** advance clock? (paused in menus) */
   running: true,
-  /** performance.now() timestamp the Night-Vision Brew's effect ends, 0 = inactive */
+  /** gameClock.now() timestamp the Night-Vision Brew's effect ends, 0 = inactive */
   nightVisionUntil: 0,
   /** full in-game days elapsed (see DayNight.tsx), drives seasons */
   dayCount: 0,

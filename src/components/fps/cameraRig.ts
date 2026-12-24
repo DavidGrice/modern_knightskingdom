@@ -8,6 +8,7 @@ import type { useGameStore } from '@/game/store/gameStore';
 import { combatState } from '@/game/combat';
 import { ridingState } from '@/game/riding';
 import { homeGroundY } from '@/components/world/TemplateWorld';
+import { gameClock } from '@/game/clock';
 
 // scratch for the chase camera's maths (moved with it from PlayerController.tsx: never kept past the statement that
 // reads it — safe while there is one player, PlayerController's own singleton precondition)
@@ -30,7 +31,7 @@ export function useFovEase(camera: THREE.Camera, settings: ReturnType<typeof use
     // Wave 40 (A6) · a small FOV punch while a dodge burst is active, reusing
     // this exact smoother rather than a new one — the same "reuse the FOV
     // ease" precedent this ternary already set for aiming.
-    const dodgingNow = performance.now() < combatState.dodgeUntil;
+    const dodgingNow = gameClock.now() < combatState.dodgeUntil;
     const target = combatState.aiming ? settings.fov * 0.62 : dodgingNow ? settings.fov * 1.07 : settings.fov;
     if (Math.abs(cam.fov - target) > 0.1) {
       cam.fov += (target - cam.fov) * Math.min(1, dt * 10);

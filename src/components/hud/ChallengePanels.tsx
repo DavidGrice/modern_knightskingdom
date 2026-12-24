@@ -16,6 +16,7 @@ import {
   joustChallengeState, JOUST_RING_COUNT, JOUST_TIME_MS,
 } from '@/game/challengeModes';
 import { useRafPoll } from './useRafPoll';
+import { gameClock } from '@/game/clock';
 
 const BADGE: CSSProperties = { position: 'absolute', top: '16%', left: '50%', transform: 'translate(-50%,0)', textAlign: 'center', zIndex: 11 };
 const BAR_WRAP: CSSProperties = { width: 200, height: 8, margin: '6px auto 0', borderRadius: 4, background: 'rgba(0,0,0,0.55)', border: '1px solid var(--chrome-2)', overflow: 'hidden' };
@@ -44,7 +45,7 @@ export default function ChallengePanels() {
   if (isGatherChallenge(destination)) {
     const g = gatherChallengeState;
     if (g.active) {
-      const remainingMs = Math.max(0, g.deadline - performance.now());
+      const remainingMs = Math.max(0, g.deadline - gameClock.now());
       const collected = g.points.filter((p) => p.collected).length;
       return (
         <div style={BADGE}>
@@ -61,7 +62,7 @@ export default function ChallengePanels() {
   if (isDefendChallenge(destination)) {
     const d = defendChallengeState;
     if (d.active) {
-      const remainingMs = Math.max(0, d.deadline - performance.now());
+      const remainingMs = Math.max(0, d.deadline - gameClock.now());
       return (
         <div style={BADGE}>
           <div className="rank-badge compact">
@@ -77,7 +78,7 @@ export default function ChallengePanels() {
   if (isJoustChallenge(destination)) {
     const j = joustChallengeState;
     if (j.active) {
-      const remainingMs = Math.max(0, j.deadline - performance.now());
+      const remainingMs = Math.max(0, j.deadline - gameClock.now());
       const avgPrecision = j.hits > 0 ? Math.round((j.precisionSum / Math.max(1, j.ringIndex)) * 100) : 0;
       return (
         <div style={BADGE}>

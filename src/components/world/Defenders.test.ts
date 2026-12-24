@@ -66,6 +66,7 @@ import { useGameStore } from '@/game/store/gameStore';
 import { worldEnv } from '@/game/env';
 import { audio } from '@/lib/audio';
 import type { Villager } from '@/game/types';
+import { gameClock } from '@/game/clock';
 
 const HERO = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
 interface El<P = Record<string, unknown>> { type: unknown; props: P }
@@ -110,7 +111,6 @@ function bandit(x: number, z: number): EnemyData {
 
 beforeEach(() => {
   vi.spyOn(Math, 'random').mockImplementation(() => 0.5);
-  vi.spyOn(Date, 'now').mockImplementation(() => 1_000_000);
   vi.spyOn(audio, 'play').mockImplementation((() => null) as never);
   useGameStore.getState().newGame(HERO as never);
   notes = [];
@@ -280,6 +280,44 @@ describe('the standing orders, as they were before the rally order', () => {
 // G-10 · golden, written on the base: a bow guard's shots at a raider 10 m off, frame by frame — the frames on which
 // the raider is struck. Changed on purpose: each shot is drawn as the cooldown runs out (frame 1, then every 48) and
 // loosed on its clip's release 36 frames on (1.19 s), so the first lands on 37 and the cadence is the bow's 1.6 s still
+describe('his health', () => {
+  it('is full as he is first drawn, and a wound stays one: at 1 HP and under he once stood up whole again', () => {
+    const g = guard();
+    g.run(1);
+    expect([g.ds().hp, g.ds().maxHp]).toEqual([24, 24]);
+    g.ds().hp = 0.4;
+    g.run(30);
+    expect(g.ds().hp).toBe(0.4);
+  });
+
+  it('is held to what his level and gear give him, and full again when a session starts', () => {
+    const g = guard();
+    g.run(1);
+    g.ds().hp = 90;
+    g.run(1);
+    expect(g.ds().hp).toBe(24);
+    g.ds().hp = 3;
+    resetDefenders(new Set(['g1']));
+    g.run(1);
+    expect(g.ds().hp).toBe(24);
+  });
+});
+
+describe('while the game is paused', () => {
+  it('he stands still and strikes no one, as the raiders do', () => {
+    const g = guard();
+    g.run(1);
+    const e = bandit(g.ds().x + 1.2, g.ds().z);
+    const [x, z] = [g.ds().x, g.ds().z];
+    useGameStore.setState({ paused: true });
+    g.run(120);
+    expect([e.hp, g.ds().x, g.ds().z]).toEqual([8, x, z]);
+    useGameStore.setState({ paused: false });
+    g.run(60);
+    expect(e.hp).toBeLessThan(8);
+  });
+});
+
 describe("a bow's shots, frame by frame", () => {
   it('the frames on which the raider is struck', () => {
     const g = guard({ loadout: 'bow' });
@@ -312,7 +350,7 @@ describe("a bow's shot let go", () => {
       // drawn on frame 1, to be loosed on 37; downed on 11 (the clock stands still here: he lies there till let up),
       // back on his feet on 41 — the draw let go while he lay there, his cooldown (1.6 s from the first draw) stood
       // still too: the next drawn on 79, loosed on 115
-      if (f === 11) Object.assign(g.ds(), { state: 'downed', downedUntil: Date.now() + 60_000 });
+      if (f === 11) Object.assign(g.ds(), { state: 'downed', downedUntil: gameClock.now() + 60_000 });
       if (f === 41) g.ds().downedUntil = 0;
       const hp = e.hp;
       g.run(1);

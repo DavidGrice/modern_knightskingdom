@@ -7,6 +7,7 @@
 import { useState } from 'react';
 import { dungeonState } from '@/game/dungeon';
 import { useRafPoll } from './useRafPoll';
+import { gameClock } from '@/game/clock';
 
 export default function DungeonStatus() {
   const [text, setText] = useState<string | null>(null);
@@ -22,7 +23,7 @@ export default function DungeonStatus() {
     // the mid-attempt prompts the base line alone doesn't convey.
     for (const room of layout.rooms) {
       if (room.objective === 'survive' && room.surviveDeadline > 0 && !room.cleared) {
-        const remaining = Math.max(0, Math.ceil((room.surviveDeadline - Date.now()) / 1000));
+        const remaining = Math.max(0, Math.ceil((room.surviveDeadline - gameClock.now()) / 1000));
         text += ` — Hold the line! ${remaining}s`;
       } else if (room.objective === 'escort' && room.captiveFreed && !room.cleared) {
         text += ' — Lead the captive to the entrance!';

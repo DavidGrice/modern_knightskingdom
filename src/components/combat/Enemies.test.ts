@@ -59,6 +59,7 @@ import { climbPose, ladderFoot, raiderLadderState, resetRaiderLadder, type Climb
 import { worldEnv } from '@/game/env';
 import { raidForce, raidPlan } from '@/game/directors/state';
 import { audio } from '@/lib/audio';
+import { MAX_STEP_S } from '@/game/clock';
 
 const HERO = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
 
@@ -270,6 +271,8 @@ describe('while the player builds — the raiders stand still', () => {
 });
 
 describe('a raid, when the game scene is unmounted behind Options or Stats and mounted again', () => {
+  /** the directors tick once a second: a second and a little more of the scene's frames */
+  const second = (scene: { frame: (dt?: number) => void }) => { for (let t = 0; t < 1.1; t += MAX_STEP_S) scene.frame(MAX_STEP_S); };
   afterEach(() => { vi.restoreAllMocks(); });
 
   it('is still on: the new mount starts no second raid at dusk, and resolves the first once, with its spoils', () => {
@@ -288,17 +291,17 @@ describe('a raid, when the game scene is unmounted behind Options or Stats and m
     const raiders = () => useEnemyStore.getState().enemies.filter((e) => e.raid);
     const scene = instance(Enemies as unknown as (p: object) => unknown, {});
     scene.render();
-    do scene.frame(1); while (raidPlan.incoming > 0);
+    do second(scene); while (raidPlan.incoming > 0);
     expect(raiders()).toHaveLength(3);
 
     // Options and back: the game screen, its canvas and Enemies unmount, and a fresh Enemies is mounted
     const again = instance(Enemies as unknown as (p: object) => unknown, {});
     again.render();
-    again.frame(1);
+    second(again);
     expect(raiders()).toHaveLength(3);
 
     useEnemyStore.getState().clear();
-    again.frame(1);
+    second(again);
     expect(notes.filter((n) => n.startsWith('The raid is beaten back!'))).toHaveLength(1);
     const after = useGameStore.getState();
     expect([after.inventory.plank ?? 0, after.inventory.stone ?? 0, after.inventory.iron_ore ?? 0, after.xp.combat]).toEqual([4, 4, 2, 60]);

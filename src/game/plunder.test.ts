@@ -23,6 +23,7 @@ import { isKnocked } from './combat/knockdown';
 import { playerState } from './playerState';
 import { useGameStore } from './store/gameStore';
 import type { CharacterConfig, PlacedBuilding } from './types';
+import { gameClock } from './clock';
 
 // Wave 71 (G-06) · raiders strip the stores and run for the road: a thief at a store takes a good every GRAB_EVERY
 // seconds, the biggest pile first, with no cap, until he is struck or carries RUN_HAUL; he runs by a way to the road's
@@ -40,7 +41,7 @@ const was = { x: playerState.x, z: playerState.z };
 const DT = 1 / 32;
 
 beforeEach(() => {
-  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  vi.spyOn(gameClock, 'now').mockImplementation(() => now);
   vi.spyOn(audio, 'play').mockImplementation((() => null) as never);
   vi.spyOn(audio, 'playVoice').mockImplementation((() => undefined) as never);
   vi.spyOn(audio, 'playAt').mockImplementation((() => null) as never);

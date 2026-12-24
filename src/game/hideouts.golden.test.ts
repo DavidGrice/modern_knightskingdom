@@ -17,6 +17,7 @@ import { QUESTS } from './data/quests';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { settlementRaidCooldownMs, settlementRaidMaxLive, settlementRaidState, settlementRaiderKinds, tickSettlementRaid } from './settlementRaid';
 import type { WaveDeps } from './waveDefense';
+import { gameClock } from './clock';
 
 // G-15a · goldens, written and run on the unchanged base (wave 76.5's merge) before the outlaws' hideouts: with both
 // bands at strength 0 — a fresh game, or a save from before them — every number here stays as it was, to the bit. The
@@ -220,7 +221,7 @@ describe('golden: the raid on a settlement', () => {
         worldEnv.night = 0.9;
         const at = Date.now() - since;
         useGameStore.setState({ allegiance, destination: CAMP, settlements: { [CAMP]: { since: at, lastCollectedAt: at } }, claimedWorlds: { [CAMP]: { x: 1905, z: 995, groundY: 0 } } });
-        tickSettlementRaid({ spawnTimer: 5, wasActive: false }, game(), 0.1, performance.now(), deps);
+        tickSettlementRaid({ spawnTimer: 5, wasActive: false }, game(), 0.1, gameClock.now(), deps);
         out.push(`${allegiance} ${settlementRaidState.active ? notes.join('|') : '-'}`);
       }
     }

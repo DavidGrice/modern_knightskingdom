@@ -25,14 +25,13 @@
 // true (or the wall itself comes down under it) — see that handler's own
 // comment.
 import { Suspense, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { useGameStore } from '@/game/store/gameStore';
 import { raiderLadderState } from '@/game/raiderLadder';
 import { settleWreck } from '@/game/raiderProps';
 import { BUILDABLE_BY_ID } from '@/game/data/buildables';
 import PropModel from '../world/PropModel';
 import { homeGroundY } from '../world/TemplateWorld';
+import { useWorldFrame } from '../world/useWorldFrame';
 
 // a touch slower than the ram (RAM_SPEED=1.3) — a ladder crew manhandling a
 // stone-and-timber stair moves more deliberately than a ram team rolling
@@ -45,15 +44,13 @@ const STAIR = BUILDABLE_BY_ID['oc6096-5'];
 export default function RaiderLadder() {
   const group = useRef<THREE.Group>(null);
 
-  useFrame((_, rawDt) => {
-    if (useGameStore.getState().paused) return;
+  useWorldFrame((_, dt) => {
     const g = group.current;
     if (!g) return;
     if (!raiderLadderState.active) {
       g.visible = false;
       return;
     }
-    const dt = Math.min(rawDt, 0.05);
 
     if (raiderLadderState.wrecked) {
       // tipped over, settling — then gone (the ram's wreck, a little further over)

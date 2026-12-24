@@ -8,7 +8,6 @@
 // scans. Pure atmosphere plus its own Deed ("The Omen"); the
 // defend-the-keep fire event stays a future stage.
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { loadObjMtl } from '@/lib/obj/load';
 import { useGameStore } from '@/game/store/gameStore';
@@ -17,6 +16,7 @@ import { audio } from '@/lib/audio';
 import { difficultyState } from '@/game/difficulty';
 import { dragonAir } from '@/game/dragonAir';
 import { majorEventOn } from '@/game/majorEvents';
+import { useWorldFrame } from './useWorldFrame';
 
 const C = '/assets/props/creatures/';
 const FLIGHT_SECONDS = 26;
@@ -175,7 +175,7 @@ function DragonFlight({ onDone }: { onDone: () => void }) {
   const to = useMemo(() => new THREE.Vector3(160, ALTITUDE + 10, 120), []);
   const yaw = Math.atan2(-(to.x - from.x), -(to.z - from.z));
 
-  useFrame((_, dt) => {
+  useWorldFrame((_, dt) => {
     const g = group.current;
     if (!g || !rig) return;
     t.current += dt;
@@ -211,7 +211,7 @@ export default function DragonOmen() {
   // and unmounts with the dragon sieges (GameWorld.tsx), so the sky is clear of all of them by then.
   useEffect(() => () => { dragonAir.busy = false; }, []);
 
-  useFrame(() => {
+  useWorldFrame(() => {
     if (destination || active) return;
     // one roll per night, deep in the dark hours. Reported 2026-07-28: the
     // omen could roll on literally the first night, before the player had

@@ -7,7 +7,7 @@
 // (NpcDef.courtHours); everyone stands where data/cast/presence.ts's castIn puts
 // him, which is a challenge ground while Richard's challenge runs there.
 import { Suspense, useMemo, useRef, useState } from 'react';
-import { createPortal, useFrame } from '@react-three/fiber';
+import { createPortal } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '@/game/store/gameStore';
 import RiggedFigure from '../character/RiggedFigure';
@@ -21,6 +21,7 @@ import { destinationGroundY, homeGroundY } from './TemplateWorld';
 import { agentManager } from '@/ai/core/AgentManager';
 import { driveIntent, MOVE_CLIPS, strollClip } from '@/ai/core/intentDrive';
 import { SCOPED_DESTINATIONS, type WorldDestination } from '@/game/data/worlds';
+import { useWorldFrame } from './useWorldFrame';
 
 // origin-offset for an instance rendered inside DestinationScope.tsx's own
 // group (already translated by dest.origin) — the default export below
@@ -69,7 +70,7 @@ function CourtNpc({ def, originOffset = ZERO_OFFSET }: { def: NpcDef; originOffs
   // the player lasted.
   const groundY = (x: number, z: number) => (def.world ? destinationGroundY(x, z) : homeGroundY(x, z));
 
-  useFrame((_, dt) => {
+  useWorldFrame((_, dt) => {
     if (greetSeq !== seen.current) {
       seen.current = greetSeq;
       if (greetId === def.id) {

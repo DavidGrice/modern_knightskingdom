@@ -19,6 +19,7 @@ import { damagePlayer } from './playerDamage';
 import { resolveEnemyKill } from './kill';
 import { SHIELD_REDUCTION, isFrontalHit } from './shield';
 import { hitRaiderProp, RAIDER_PROPS } from './structures';
+import { gameClock } from '../clock';
 
 // ---- crossbow bolts ----
 
@@ -114,7 +115,7 @@ export function fireBolt(): boolean {
     // proportional rather than a flat +1.
     damage: 7 * (onBattlement() ? 1.25 : 1) * (st.perks.includes('quick_draw') ? PERK_FX.quick_draw.rangedTimes : 1),
   });
-  combatState.attackAt = performance.now();
+  combatState.attackAt = gameClock.now();
   audio.play('crossbow', 0.8);
   return true;
 }
@@ -160,7 +161,7 @@ export function fireArrow(power: number): boolean {
     // weapon that makes you stand still to use it. +25% from a battlement.
     damage: (6 + power * 10) * (onBattlement() ? 1.25 : 1) * (st.perks.includes('quick_draw') ? PERK_FX.quick_draw.rangedTimes : 1),
   });
-  combatState.attackAt = performance.now();
+  combatState.attackAt = gameClock.now();
   audio.play('longbow', 0.85);
   return true;
 }

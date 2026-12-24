@@ -15,23 +15,19 @@ export interface DefenderState {
   x: number; z: number;
   postX: number; postY: number; postZ: number;
   elevated: boolean;
+  /** both Infinity until his figure is drawn, which holds them to his real full health (defenderMaxHp): whoever reads
+   *  them before that takes the least of the two */
   hp: number; maxHp: number;
   state: 'ok' | 'downed';
-  downedUntil: number; // Date.now() ms
+  downedUntil: number; // ms by the game's clock (game/clock.ts)
   attackCd: number;
   hurtCd: number; // separate cooldown for taking retaliation damage
 }
 
 export const defenderState: Record<string, DefenderState> = {};
 
-/** Real time knocked out before returning to the fight. Shared by a downed
- *  defender (this file, via game/enemyAi/blows.ts's own `guard.downedUntil` write)
- *  and, as of Wave 21, a downed ordinary villager (game/villagerCombat.ts) —
- *  one number instead of two duplicated literals. Extracted from
- *  Defenders.tsx's own local `RECOVER_MS`, which turned out to be dead code
- *  (never referenced — `Enemies.tsx`'s `defTarget.downedUntil = Date.now() +
- *  45000` was always the one place this actually mattered) found and folded
- *  in while building this wave. */
+/** How long a fighter knocked out stays down, ms of play: a defender, a villager (game/villagerCombat.ts) or Tam
+ *  (game/companion.ts), downed by game/enemyAi/blows.ts. */
 export const DOWNED_RECOVER_MS = 45000;
 
 // Phase 24C — the captain's standing order, applied to ALL defenders at once.
@@ -108,7 +104,7 @@ export function registerDefender(id: string, postX: number, postY: number, postZ
   if (!defenderState[id]) {
     defenderState[id] = {
       x: postX, z: postZ, postX, postY, postZ, elevated: false,
-      hp: 1, maxHp: 1, state: 'ok', downedUntil: 0, attackCd: 0, hurtCd: 0,
+      hp: Infinity, maxHp: Infinity, state: 'ok', downedUntil: 0, attackCd: 0, hurtCd: 0,
     };
   }
   return defenderState[id];
@@ -133,20 +129,11 @@ export function resetDefenders(keepIds: ReadonlySet<string>): void {
     if (!keepIds.has(id)) { delete defenderState[id]; continue; }
     const d = defenderState[id];
     d.x = d.postX; d.z = d.postZ;
-    // hp goes back to the FRESH-REGISTRATION value (registerDefender: hp 1), NOT
-    // to `d.maxHp`. That maxHp is derived from the id's level / gear / traits in
-    // the LAST session, and the save being loaded can give the same id different
-    // ones (a level-up, a swapped plate), so it is a stale ceiling: refilling to
-    // it left a reused id above (30/24) or below (24/36) its real maxHp until it
-    // was next hit. DefenderFigure recomputes `ds.maxHp` from the current villager
-    // on every render and does `if (ds.hp <= 1) ds.hp = ds.maxHp` — the same
-    // refill a brand-new entry relies on, so this only holds if the figure renders
-    // after the reset. It does: one mounting later runs its body on mount, and a
-    // mounted one re-renders because a loaded save deserialises to fresh villager
-    // objects and, even for a same-reference load, the enemy store's clear() (this
-    // same reset) swaps in a new `enemies` array that every figure subscribes to.
-    // Keep clear() replacing that array (or compute maxHp here instead).
-    d.hp = 1; d.state = 'ok'; d.downedUntil = 0;
+    // At full health again, whatever that is now: as registerDefender starts him, NOT `d.maxHp`, which is the LAST
+    // session's — the save being loaded can give the same id another level or plate. The figure holds it to his real
+    // one at its next render, and it does render: a loaded save deserialises to fresh villager objects, and the enemy
+    // store's clear() (this same reset) swaps in a new `enemies` array, which every figure subscribes to.
+    d.hp = Infinity; d.maxHp = Infinity; d.state = 'ok'; d.downedUntil = 0;
     d.attackCd = 0; d.hurtCd = 0;
   }
   defenderOrders.order = 'patrol';

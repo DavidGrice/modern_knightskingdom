@@ -23,6 +23,7 @@
 // already-real build economy.
 import { CHALLENGE_DESTINATIONS } from './data/worlds';
 import { exposeDebug } from '@/lib/debugHooks';
+import { gameClock } from './clock';
 
 /** Which of the six challenge grounds actually has the mechanic. Picked
  *  arbitrarily (the first) — nothing about challenge-1's own diorama shapes
@@ -42,7 +43,7 @@ export const BUILD_CHALLENGE_TIME_MS = 90_000;
 
 interface BuildChallengeState {
   active: boolean;
-  deadline: number; // performance.now() timestamp the run fails at
+  deadline: number; // gameClock.now() timestamp the run fails at
   built: number;
 }
 
@@ -50,7 +51,7 @@ export const buildChallengeState: BuildChallengeState = { active: false, deadlin
 
 export function startBuildChallenge() {
   buildChallengeState.active = true;
-  buildChallengeState.deadline = performance.now() + BUILD_CHALLENGE_TIME_MS;
+  buildChallengeState.deadline = gameClock.now() + BUILD_CHALLENGE_TIME_MS;
   buildChallengeState.built = 0;
 }
 
@@ -70,7 +71,7 @@ export function tickBuildChallenge(destination: string | null, notify: (text: st
     buildChallengeState.active = false;
     return;
   }
-  if (performance.now() >= buildChallengeState.deadline) {
+  if (gameClock.now() >= buildChallengeState.deadline) {
     buildChallengeState.active = false;
     notify(`Time's up! You raised ${buildChallengeState.built}/${BUILD_CHALLENGE_TARGET} — the bell resets whenever you're ready to try again.`);
   }

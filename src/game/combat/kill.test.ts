@@ -12,6 +12,7 @@ import { playerState } from '../playerState';
 import { detonate, explodeBall, fireCannon, useSiegeStore } from '../siege';
 import { useGameStore } from '../store/gameStore';
 import type { CharacterConfig, ItemId, PlacedBuilding, Villager } from '../types';
+import { gameClock } from '../clock';
 
 const HERO: CharacterConfig = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
 const OSRIC: Villager = { id: 'v1', name: 'Osric', job: 'defender', level: 1, xp: 60, loadout: 'sword_shield' };
@@ -40,7 +41,7 @@ function xpFor(e: EnemyData, cause: Cause): number {
 }
 
 beforeEach(() => {
-  vi.spyOn(performance, 'now').mockImplementation(() => 100_000);
+  vi.spyOn(gameClock, 'now').mockImplementation(() => 100_000);
   vi.spyOn(Math, 'random').mockImplementation(() => 0.999);
   vi.spyOn(audio, 'play').mockImplementation((() => null) as never);
   vi.spyOn(audio, 'playVoice').mockImplementation((() => undefined) as never);

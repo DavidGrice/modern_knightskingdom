@@ -19,6 +19,7 @@ import { CAMPAIGN } from './data/campaign';
 import { strikeTower, towerState, towerStruck } from './campaignSiege';
 import { RELOAD_CREW, RELOAD_PLAYER } from './siegeCamp';
 import { onSessionReset } from './store/sessionHooks';
+import { gameClock } from './clock';
 
 /** J51 · every finished keep piece within `radius` of (x, z) takes the same
  *  hit an ordinary building would — the keep has no PlacedBuilding entries
@@ -100,7 +101,7 @@ export function fireSound(assetId: string, x: number, z: number) {
   }
 }
 
-/** G-16b · when each siege copy last loosed (performance.now ms), and whose the shot was: it reloads before the next */
+/** G-16b · when each siege copy last loosed (ms by the game's clock), and whose the shot was: it reloads before the next */
 const lastShot = new Map<string, { at: number; byPlayer: boolean }>();
 onSessionReset(() => lastShot.clear());
 
@@ -108,7 +109,7 @@ onSessionReset(() => lastShot.clear());
  *  hired crew's (siegeCamp.ts) — false for any other piece, which looses as fast as it is worked */
 export function siegeReloading(b: Pick<PlacedBuilding, 'id' | 'siegeOf'>): boolean {
   const shot = b.siegeOf ? lastShot.get(b.id) : undefined;
-  return !!shot && performance.now() - shot.at < (shot.byPlayer ? RELOAD_PLAYER : RELOAD_CREW) * 1000;
+  return !!shot && gameClock.now() - shot.at < (shot.byPlayer ? RELOAD_PLAYER : RELOAD_CREW) * 1000;
 }
 
 /** Fire an engine. `byPlayer` is whether the player loosed it — crewing it
@@ -128,7 +129,7 @@ export function fireCannon(cannon: PlacedBuilding, byPlayer: boolean, aimYaw?: n
     if ((st.inventory.stone ?? 0) < 1) return false;
     st.addItems({ stone: -1 });
   }
-  if (cannon.siegeOf) lastShot.set(cannon.id, { at: performance.now(), byPlayer });
+  if (cannon.siegeOf) lastShot.set(cannon.id, { at: gameClock.now(), byPlayer });
   if (byPlayer && crewState.engineId === cannon.id) crewState.loosed++;
   // swing the throwing arm on any piece the rig lab charted one for
   // (RiggedProp reads this; a plain cannon has no arm and ignores it)
@@ -326,7 +327,7 @@ function ramIntoEnemies(world: string | null, x: number, z: number, sx: number, 
  *  thuds every 0.9 s; and the raiders' ram leaves what it batters down a ruin
  *  (OD-02), where the player's own ram knocks it down for half its materials. */
 export function ramCheck(rammerId: string, x: number, z: number) {
-  const now = performance.now();
+  const now = gameClock.now();
   const st = useGameStore.getState();
   // Wave 67 · the sites in the ram's own world: a placed ram's, else home (the raiders' ram is not a PlacedBuilding,
   // and only ever rolls at home — on, while the player is away)

@@ -8,6 +8,7 @@ import {
 import { BUILD_CHALLENGE_ID } from './buildChallenge';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import type { WaveEnemy } from './waveDefense';
+import { gameClock } from './clock';
 
 const GATHER = 'challenge-2', DEFEND = 'challenge-3', JOUST = 'challenge-4';
 type Snapshot = Parameters<typeof tickDefend>[1] & Parameters<typeof tickJoust>[0];
@@ -42,7 +43,7 @@ function dice(...values: number[]) {
 }
 
 beforeEach(() => {
-  vi.spyOn(performance, 'now').mockReturnValue(1000);
+  vi.spyOn(gameClock, 'now').mockReturnValue(1000);
   Object.assign(gatherChallengeState, { active: false, destId: null, deadline: 0, points: [] });
   Object.assign(defendChallengeState, { active: false, destId: null, deadline: 0, plotHp: 100 });
   Object.assign(joustChallengeState, { active: false, destId: null, deadline: 0, ringIndex: 0, ringActivatedAt: 0, hits: 0, precisionSum: 0 });

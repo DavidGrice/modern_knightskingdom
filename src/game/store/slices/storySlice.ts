@@ -14,8 +14,9 @@ import { BUILDABLES } from '../../data/buildables';
 import { CHALLENGE_DESTINATIONS } from '../../data/worlds';
 import { sharedActions } from './shared';
 import type { SliceCreator } from './types';
+import { gameClock } from '../../clock';
 
-// CLN-04 · a 3 s performance.now throttle on Richard's joust (joustRichard) — nothing to reset on a session start.
+// CLN-04 · a 3 s throttle, by the game's clock, on Richard's joust (joustRichard) — nothing to reset on a session start.
 // (The id counters and the undo stack this sat among are in storeCounters.ts.)
 let lastJoustAt = 0;
 
@@ -114,7 +115,7 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
 
     joustRichard: () => {
       const st = get();
-      const now = performance.now();
+      const now = gameClock.now();
       if (now - lastJoustAt < 3000) return; // a beat to recover the lance between passes
       lastJoustAt = now;
       const richard = NPC_BY_ID['richard'];

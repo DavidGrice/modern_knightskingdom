@@ -34,6 +34,7 @@ import type { SoundName } from '@/lib/audio';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { exposeDebug } from '@/lib/debugHooks';
 import { tickWaveDefense, type WaveDeps } from './waveDefense';
+import { gameClock } from './clock';
 
 type Store = ReturnType<typeof import('./store/gameStore').useGameStore.getState>;
 
@@ -74,7 +75,7 @@ interface GatherPoint { x: number; z: number; collected: boolean }
 interface GatherChallengeState {
   active: boolean;
   destId: string | null;
-  deadline: number; // performance.now() timestamp
+  deadline: number; // gameClock.now() timestamp
   points: GatherPoint[];
 }
 export const gatherChallengeState: GatherChallengeState = {
@@ -101,7 +102,7 @@ function gatherTargetOffsets(destId: string): { x: number; z: number }[] {
 export function startGatherChallenge(destId: string) {
   gatherChallengeState.active = true;
   gatherChallengeState.destId = destId;
-  gatherChallengeState.deadline = performance.now() + GATHER_TIME_MS;
+  gatherChallengeState.deadline = gameClock.now() + GATHER_TIME_MS;
   gatherChallengeState.points = gatherTargetOffsets(destId).map((p) => ({ ...p, collected: false }));
 }
 
@@ -184,7 +185,7 @@ export const defendChallengeState: DefendChallengeState = {
 export function startDefendChallenge(destId: string) {
   defendChallengeState.active = true;
   defendChallengeState.destId = destId;
-  defendChallengeState.deadline = performance.now() + DEFEND_TIME_MS;
+  defendChallengeState.deadline = gameClock.now() + DEFEND_TIME_MS;
   defendChallengeState.plotHp = DEFEND_START_HP;
 }
 
@@ -274,7 +275,7 @@ interface JoustChallengeState {
   destId: string | null;
   deadline: number;
   ringIndex: number;
-  ringActivatedAt: number; // performance.now() timestamp the CURRENT ring went hot
+  ringActivatedAt: number; // gameClock.now() timestamp the CURRENT ring went hot
   hits: number;
   precisionSum: number;
 }
@@ -298,9 +299,9 @@ export function joustRingOffsets(destId: string): { x: number; z: number }[] {
 export function startJoustChallenge(destId: string) {
   joustChallengeState.active = true;
   joustChallengeState.destId = destId;
-  joustChallengeState.deadline = performance.now() + JOUST_TIME_MS;
+  joustChallengeState.deadline = gameClock.now() + JOUST_TIME_MS;
   joustChallengeState.ringIndex = 0;
-  joustChallengeState.ringActivatedAt = performance.now();
+  joustChallengeState.ringActivatedAt = gameClock.now();
   joustChallengeState.hits = 0;
   joustChallengeState.precisionSum = 0;
 }

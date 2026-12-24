@@ -42,6 +42,7 @@ import type { Hideout } from './types';
 import { exposeDebug } from '@/lib/debugHooks';
 import { tickWaveDefense, type WaveDeps } from './waveDefense';
 import { majorEventOn, registerMajorEvent } from './majorEvents';
+import { gameClock } from './clock';
 
 const SETTLEMENT_RAID_BASE_COOLDOWN_MS = 15 * 60_000; // real minutes, no pressure
 const SETTLEMENT_RAID_MIN_COOLDOWN_MS = 6 * 60_000;   // floor at max contested pressure
@@ -62,7 +63,7 @@ export const SETTLEMENT_RAID_YIELD_PENALTY_MS = 5 * 60_000;
 interface SettlementRaidState {
   active: boolean;
   destId: string | null;
-  deadline: number; // performance.now() timestamp
+  deadline: number; // gameClock.now() timestamp
   plotHp: number;
   /** G-15a · whose raid it is, from its start to its end; null (the test hook's `start`): the house the player's
    *  standing sets against him, read each frame */
@@ -128,7 +129,7 @@ export function settlementRaidMaxLive(allegiance: number, outlaws = 1): number {
 export function startSettlementRaid(destId: string, source: RaidSource | null = null) {
   settlementRaidState.active = true;
   settlementRaidState.destId = destId;
-  settlementRaidState.deadline = performance.now() + SETTLEMENT_RAID_TIME_MS;
+  settlementRaidState.deadline = gameClock.now() + SETTLEMENT_RAID_TIME_MS;
   settlementRaidState.plotHp = SETTLEMENT_RAID_START_HP;
   settlementRaidState.source = source;
   settlementRaidState.fought = false;
@@ -147,10 +148,9 @@ export type SettlementRaidTickStore = Pick<
 export interface SettlementRaidRun { spawnTimer: number; wasActive: boolean }
 
 /** CLN-20 · one unpaused frame of the settlement raid: SettlementRaidRunner's frame loop from the edge test on (the
- *  component keeps the paused return and the clock read ahead of it — while paused neither the edge nor the
- *  countdown moves, though the wall-clock deadline does). `dt` is the RAW frame delta, `now` the frame's one
- *  `performance.now()`; the trigger's cooldown reads `Date.now()` for itself, and `startSettlementRaid` its own
- *  `performance.now()`.
+ *  component keeps the clock read ahead of it; while the game is paused no frame runs, and the deadline waits too).
+ *  `now` is the frame's moment by the game's clock (game/clock.ts); the trigger's cooldown, which goes on between
+ *  sessions and is saved, is told by `Date.now()`.
  *
  *  The edge is tested, and `active` recorded, before anything else: a raid the trigger starts on this frame is
  *  recorded as active only on the NEXT one, which is when its countdown is set to 1.5. The fight's core is
