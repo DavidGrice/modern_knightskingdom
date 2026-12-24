@@ -194,16 +194,6 @@ export function resolveDestPoint(dest: WorldDestination, localX: number, localZ:
   return { x: dest.origin.x + localX * scale, z: dest.origin.z + localZ * scale };
 }
 
-/** the inverse of resolveDestPoint — recovers a destination-LOCAL (bake-
- *  space) point from a live world position. Used to convert a freshly
- *  hand-picked/live-captured spot into the same durable storage every other
- *  entry uses, rather than hand-typing a world x/z that only holds at the
- *  scale it was picked at. */
-function toDestLocalPoint(dest: WorldDestination, worldX: number, worldZ: number): { x: number; z: number } {
-  const scale = dest.worldScale ?? 0.32;
-  return { x: (worldX - dest.origin.x) / scale, z: (worldZ - dest.origin.z) / scale };
-}
-
 export const WORLD_DESTINATIONS: WorldDestination[] = [
   {
     id: 'template-01', name: "The King's Approach",

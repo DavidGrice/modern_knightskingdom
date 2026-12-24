@@ -115,8 +115,7 @@ export function pocketFor(buildingType: string, buildingId: string): { x: number
   return { x: POCKET_BASE_X + (slot + 1) * POCKET_SPACING, z: POCKET_BASE_Z };
 }
 
-/** just inside the door, facing further into the room — the same shape as
- *  the Keep's own KEEP_ENTER_SPAWN (world.ts) */
+/** just inside the door, facing further into the room */
 export function enterSpawnFor(def: InteriorDef, pocket: { x: number; z: number }) {
   return { x: pocket.x, z: pocket.z - (def.halfZ - 2), yaw: Math.PI };
 }

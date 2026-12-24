@@ -12,7 +12,7 @@ import { useState } from 'react';
 import { useGameStore } from '@/game/store/gameStore';
 import PanelFrame from './PanelFrame';
 import { QUESTS } from '@/game/data/quests';
-import { NPCS, NPC_BY_ID, CEDRIC_WAR_QUESTS, INTERIOR_RESIDENTS, isNpcRevealed, sideQuestBlocker, sideQuestGiverName, sideQuestsOf, type SideQuestDef } from '@/game/data/npcs';
+import { NPCS, NPC_BY_ID, INTERIOR_RESIDENTS, isNpcRevealed, sideQuestBlocker, sideQuestGiverName, sideQuestsOf } from '@/game/data/npcs';
 import { onKeyActivate } from '../ui/a11yClick';
 import { HOUSE_COLORS } from '@/game/data/allegiance';
 import AllegianceMeter from './AllegianceMeter';

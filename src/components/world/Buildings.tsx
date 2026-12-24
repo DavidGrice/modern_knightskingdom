@@ -533,7 +533,6 @@ export default function Buildings() {
   const destination = useGameStore((s) => s.destination);
   const buildMode = useGameStore((s) => s.buildMode);
   const removeBuilding = useGameStore((s) => s.removeBuilding);
-  const pickupBuilding = useGameStore((s) => s.pickupBuilding);
   // instance-separation doctrine (Phase 23): a building belongs to wherever
   // it was placed (PlacedBuilding.world, absent/null = home) — rendering
   // every building regardless of world put remote claimed-plot structures

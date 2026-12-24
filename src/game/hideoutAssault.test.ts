@@ -21,7 +21,7 @@ import { majorEventOn } from './majorEvents';
 import { assaultPhase, assaultState, clearPhase, startAssault, tickAssault, wavesPhase } from './assault';
 import {
   BOUNTY_PER_STRENGTH, BURNT_DAYS, BURN_SECONDS, STORM_RADIUS, STORM_REACH, TORCH_HOLD, assaultWords, campBurn,
-  setAlight, stormHideout, stormable, tickHideoutAssault, torchParts, waveSpot, wavesFor,
+  setAlight, stormable, tickHideoutAssault, torchParts, waveSpot, wavesFor,
 } from './hideoutAssault';
 import { findTarget } from './interaction/findTarget';
 import { performAction } from './interaction/performAction';

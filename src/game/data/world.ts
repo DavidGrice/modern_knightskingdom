@@ -96,13 +96,10 @@ export const RESIDENT_TALK_RANGE = 1.5;
 
 // The Grand Keep's great hall: a fixed, always-present interior fixture
 // tucked in an empty corner of the map (outside the tree ring, mining field,
-// pond and homestead). Entering/exiting is a teleport (see gameStore
-// enterKeep/exitKeep), not a walk-through door, so the room stays fully
+// pond and homestead). Entering/exiting is a teleport (see worldSlice's
+// enterInterior/exitInterior), not a walk-through door, so the room stays fully
 // sealed and can't be stumbled into from outside.
 export const KEEP_INTERIOR = { x: 85, z: 85, halfX: 6, halfZ: 5 };
-const KEEP_ENTER_SPAWN = {
-  x: KEEP_INTERIOR.x, z: KEEP_INTERIOR.z - (KEEP_INTERIOR.halfZ - 2), yaw: Math.PI,
-};
 export const KEEP_CHEST_POS = { x: KEEP_INTERIOR.x + 3.3, z: KEEP_INTERIOR.z + 2.6 };
 // beside the throne (see KeepInteriorRoom.tsx's Throne(), at local (0, halfZ-1.2))
 export const KEEP_THRONE_POS = { x: KEEP_INTERIOR.x + 1.6, z: KEEP_INTERIOR.z + (KEEP_INTERIOR.halfZ - 1.2) };

@@ -32,8 +32,6 @@
   }
   .build-tabs button { font-size: 11px; padding: 5px 6px; }
   .build-grid { grid-template-columns: repeat(4, 1fr); }
-  .hud-topleft, .hud-topright { transform: scale(0.85); transform-origin: top left; }
-  .hud-topright { transform-origin: top right; }
   .controls-ref, .controls-toggle { display: none; } /* keyboard reference is meaningless on touch */
   .quest-journal { padding: 12px 10px; }
   /* audit 2026-08-03: the Talent Tree's 7-column grid had no mobile reflow

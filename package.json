@@ -2,35 +2,43 @@
   "name": "knights-kingdom-modern",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "predev": "node -e \"require('fs').rmSync('data',{recursive:true,force:true})\"",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "verify": "npm run typecheck && npm run build",
+    "verify": "npm run typecheck && npm run test:unit && npm run build",
     "test:unit": "vitest run",
     "prepare-assets": "node scripts/prepare-assets.mjs && node scripts/gen-collision.mjs && node scripts/compress-textures.mjs"
   },
   "dependencies": {
-    "@react-three/drei": "^10.0.0",
-    "@react-three/fiber": "^9.0.0",
-    "next": "^15.3.0",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "next": "^15.5.31",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "three": "^0.176.0",
     "three-stdlib": "^2.36.1",
-    "zustand": "^5.0.0"
+    "zustand": "^5.1.1"
   },
   "devDependencies": {
-    "@gltf-transform/cli": "^4.5.0",
-    "@types/node": "^22.0.0",
-    "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.0",
+    "@gltf-transform/cli": "^4.5.1",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@types/three": "^0.176.0",
-    "playwright-core": "^1.62.1",
+    "playwright-core": "^1.66.1",
     "typescript": "^5.6.0",
-    "vite": "^7.3.6",
-    "vitest": "^4.1.11"
+    "vite": "^7.3.8",
+    "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "^8.5.28"
+    }
   }
 }

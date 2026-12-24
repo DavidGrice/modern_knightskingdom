@@ -13,7 +13,7 @@ import LoadoutGear from '../character/LoadoutGear';
 import { villagerConfig } from '@/game/data/villagerLooks';
 import type { RiggedMinifig } from '@/lib/minifigRig';
 import { BUILD_REGION } from '@/game/data/buildables';
-import { isWorkingHours, JOB_BY_ID, JOB_NODE_KIND, settlementAnchor, villagerHomeSpot } from '@/game/data/villagers';
+import { isWorkingHours, JOB_NODE_KIND, settlementAnchor, villagerHomeSpot } from '@/game/data/villagers';
 import { POND } from '@/game/data/world';
 import { roadSpeedMult } from '@/game/data/road';
 import { tripDone } from '@/game/data/trips';
@@ -239,7 +239,6 @@ function VillagerFigure({ villager }: { villager: Villager }) {
     const workedKind = JOB_NODE_KIND[villager.job];
     if (workedKind || villager.job === 'farmer' || villager.job === 'merchant') {
       const st = useGameStore.getState();
-      const jobDef = JOB_BY_ID[villager.job];
       const frac = tripDone(villager, st.perks, st.villagerProgress[villager.id]);
       // Wave 26 bugfix: the per-world equivalent of `isHomeBuilding` — a
       // building only counts as this villager's own if it stands in the

@@ -20,13 +20,13 @@ import { assaultPhase, assaultState } from './assault';
 import {
   STORM_RADIUS, assaultWords, campGround, setAlight, stormHideout, stormable, tickHideoutAssault, torchParts, waveSpot, wavesFor,
 } from './hideoutAssault';
-import { ballLaunch, explodeBall, fireCannon, ramCheck, stepBall, useSiegeStore } from './siege';
+import { ballLaunch, fireCannon, ramCheck, stepBall, useSiegeStore } from './siege';
 import { RELOAD_CREW, RELOAD_PLAYER, crewVolleys, nextInTrain, siegeState, siegeTrain, strongholdWayIn } from './siegeCamp';
 import {
   CAMP_OUT, RAM_OUT, SALLY_EVERY, SIEGE_HOLD, STORM_HANDOFF, crewSpots, endSiege, flyBall, footprintOf, gateLine, sallySize, sallySpot,
   siegeAct, siegeCopies, siegeSpot, siegeTargets, siegeWords, tickSiege, type FloorAt,
 } from './strongholdSiege';
-import { crewState, leaveEngine, manEngine } from './crew';
+import { leaveEngine, manEngine } from './crew';
 import { cartState } from './carts';
 import { findTarget } from './interaction/findTarget';
 import { holdToAct, type HoldCtx } from './interaction/holdToAct';
@@ -239,8 +239,8 @@ describe('where a copy is laid: the ball flown to the gate', () => {
   it('flyBall: 16.78 m on level ground, 13.38 m from a metre below the gate\'s ground, and a 2 m bump in its way bursts it there', () => {
     const from = { x: 0, y: 5, z: 0 }, to = { x: 0, z: 30 };
     expect(flyBall(from, to, level(5))!.z).toBeCloseTo(16.78, 2);
-    expect(flyBall(from, to, (x, z) => (z > 4 ? 6 : 5))!.z).toBeCloseTo(13.38, 1);
-    expect(flyBall(from, to, (x, z) => (z > 6 && z < 7 ? 7 : 5))!.z).toBeLessThan(7);
+    expect(flyBall(from, to, (_x, z) => (z > 4 ? 6 : 5))!.z).toBeCloseTo(13.38, 1);
+    expect(flyBall(from, to, (_x, z) => (z > 6 && z < 7 ? 7 : 5))!.z).toBeLessThan(7);
   });
 
   it('lays each copy on the next bearing, alternating sides, at its reach of the gate, outside the walls, clear of the rest', () => {
