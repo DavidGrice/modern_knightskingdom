@@ -25,8 +25,7 @@ import { INTERIORS, pocketFor } from '@/game/data/interiors';
 import { dungeonState } from '@/game/dungeon';
 import { isBuilt, isDoorLike, isHomeBuilding, type PlacedBuilding } from '@/game/types';
 import { pushOutOfWater } from '@/game/waterworks';
-import { getBakeOffset, getMountedRegion, TEMPLATE_WORLD_SCALE } from '@/components/world/TemplateWorld';
-import { resolveWorldWalkableRects } from '@/game/data/templateWalkableFootprint';
+import { getMountedRegion, visitedWalkable } from '@/game/ground';
 import { drawnSolids, fixedSolids, pushOutOfBox } from '@/game/fixedSolids';
 import { cartState } from '@/game/carts';
 import { STEP_UP, WALKWAY_STEP } from './floor';
@@ -66,60 +65,20 @@ export function collide(st: ReturnType<typeof useGameStore.getState>, riding: bo
       }
     }
   } else if (st.destination) {
-    // template worlds: no fine per-object collision against the merged
-    // bake, just a bound on where the player can wander to. Real
-    // terrain boundaries (2026-08-21): clamps against the actual
-    // classified walkable ground (templateWalkableFootprint.ts) when
-    // this destination has any, nearest-point-in-the-rects'-union — see
-    // that module's own header for the coordinate transform. A
-    // destination with no classified rects yet (challenges, dungeon,
-    // arena, any future template) falls all the way back to the
-    // original circular bound around dest.origin, byte-for-byte
-    // unchanged from before this pass.
+    // Nothing stops the player at a hill or a wall of the bake itself, only at the edge of its walkable ground: the
+    // nearest point of its rects taken together (data/templateWalkableFootprint.ts), or where nothing has any (a
+    // challenge ground, the Crypt, the arena) the circle about its origin.
     //
-    // GATED ON A CONFIRMED MOUNT (getMountedRegion() === st.destination,
-    // the same guard Minimap.tsx's own raster already uses): live-tested
-    // and caught a real race otherwise — `st.destination` flips the
-    // instant travelTo() calls set(), but TemplateWorldRoot's async GLB
-    // (NormalizedTemplateScene's useGLTF, suspended) can take several
-    // frames longer to resolve, and getBakeOffset() holds a STALE
-    // previous-destination offset (or (0,0,0) pre-first-load) the whole
-    // time. Clamping against rects built from that wrong offset landed
-    // the player hundreds of units from the real intended spot on the
-    // very first frame, then never self-corrected once the real offset
-    // arrived — the wrongly-clamped point usually already sat inside
-    // the NOW-correctly-offset rects too, so the per-frame "already
-    // inside, no-op" fast path silently locked in the wrong answer
-    // forever. Skipping the clamp entirely for those first few
-    // pre-mount frames is safe: pendingTeleport (applied by relocate at the top of
-    // PlayerController.tsx's frame, before walk reads `p = pos.current`) already placed the player at a deliberately-chosen valid
-    // point, and no real player input can have accumulated in the
-    // handful of frames a same-scene mount takes.
+    // Not before the place's ground is laid. `destination` is another the moment he travels, its bake loads for some
+    // frames after, and until then the rects are not where they belong: he was put at the nearest point of those, a
+    // long way off, and stayed there, for that point mostly lay inside the right rects too. He stands where the travel
+    // put him until then (relocate, at the top of PlayerController.tsx's frame).
     const dest = WORLD_DESTINATION_BY_ID[st.destination];
     if (dest && getMountedRegion() === st.destination) {
-      const scaleCompensation = (dest.worldScale ?? TEMPLATE_WORLD_SCALE) / TEMPLATE_WORLD_SCALE;
-      const rects = resolveWorldWalkableRects(dest, getBakeOffset(), scaleCompensation);
-      // a player's OWN claimed plot (claimWorld/foundSettlement) is
-      // centered wherever they were STANDING at claim time — see
-      // activeBuildRegion's own doc comment — which the classification
-      // pass had no way to know about in advance, unlike the resident
-      // NPCs' fixed hand-authored positions this same pass re-verified
-      // directly. A claim landing in the same near-origin gap the
-      // NPCs did (worlds.ts's TEMPLATE_ARRIVAL_SPAWN comment already
-      // documents dest.origin sits far outside every classified union)
-      // would otherwise get fenced away from the player's own building
-      // on their very next visit — so the claim's own CLAIM_RADIUS
-      // footprint (buildables.ts, the same square its build region
-      // already uses) is always unioned in here too, not just the
-      // classified rects. Cheap: at most one extra rect, one destination
-      // can have at most one claim. Gated on `rects` already being
-      // non-null (real classified data exists for this destination) —
-      // a destination with NO classified rects at all (a challenge
-      // ground; the generation script only ever covers template-01..09)
-      // must keep falling all the way through to the untouched circular
-      // fallback below, not collapse down to a bare 28-unit claim-only
-      // box that would be a big step DOWN from the old full-radius
-      // wander bound for anyone who claimed one of those.
+      const rects = visitedWalkable(st.destination);
+      // His own claimed plot is walkable too, wherever he stood when he claimed it: else what he built there could lie
+      // out of his reach on his next visit. Only beside rects: alone, it would shut him into the plot of a challenge
+      // ground he may walk all over.
       const claim = st.claimedWorlds[st.destination];
       const allRects = rects && claim
         ? [...rects, { minX: claim.x - CLAIM_RADIUS, maxX: claim.x + CLAIM_RADIUS, minZ: claim.z - CLAIM_RADIUS, maxZ: claim.z + CLAIM_RADIUS }]

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 // level, and what it draws through are names — so what it returns is plain data to read.
 vi.mock('react', async (original) => ({ ...(await original<typeof import('react')>()), useRef: (value: unknown) => ({ current: value }) }));
 vi.mock('@react-three/fiber', () => ({ useFrame: () => undefined }));
-vi.mock('./TemplateWorld', () => ({ sampleTemplateGroundY: () => 0 }));
+vi.mock('./useGround', () => ({ useGroundVersion: () => 0 }));
 vi.mock('./PropModel', () => ({ default: 'PropModel' }));
 vi.mock('./Buildings', () => ({ Torch: 'Torch' }));
 

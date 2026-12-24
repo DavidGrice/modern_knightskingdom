@@ -17,8 +17,8 @@ import { exposeDebug } from '@/lib/debugHooks';
 // drop its per-agent steering/anchor caches, but AgentManager.ts importing
 // Locomotion.ts directly turned out to be a REAL cycle break, not a safe
 // one — confirmed live, not just guessed at: Locomotion.ts pulls in
-// navgrid.ts, which pulls in a long chain (TemplateWorld -> DungeonScene ->
-// Buildings -> siege -> combat -> difficulty) that ends up back at
+// navgrid.ts, which pulls in a long chain (siege -> combat ->
+// difficulty, for one) that ends up back at
 // gameStore.ts's own top-level code (difficulty.ts calls
 // `useGameStore.subscribe(...)` at ITS module scope, not deferred) — and
 // since gameStore.ts itself imports AgentManager.ts, this closed a second,
@@ -71,8 +71,8 @@ const _sphere = new THREE.Sphere();
  *  Tier B's §8 correction ("window edge" only applies to windowed regions;
  *  fixed regions like home/the Crypt stay unbounded). Deliberately a plain
  *  data shape, not a `NavGrid` import: `AgentManager` sits under `ai/core`
- *  and `game/navgrid.ts` transitively imports `game/store/gameStore.ts`
- *  (via `TemplateWorld.tsx`), which already imports `agentManager` — an
+ *  and `game/navgrid.ts` imports `game/store/gameStore.ts`, which already
+ *  imports `agentManager` — an
  *  `AgentManager -> navgrid -> ... -> gameStore -> AgentManager` cycle, not
  *  hypothetical, confirmed via the real import edges. `AiRuntime.tsx`
  *  already talks to both `getNavGrid` and `agentManager` every frame, so it

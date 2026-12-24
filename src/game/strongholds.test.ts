@@ -23,7 +23,7 @@ import { crossbowmenPosts, fortifiedSites, sentrySpots, strongholdSite } from '.
 import { siteById, siteCovers, siteSocketGap, siteSocketOutside, siteSocketWorld, siteSockets, sitesIn, type SocketSite } from './sites/sites';
 import { registerHitbox, standingY, unregisterHitbox } from './hitbox';
 import { resolveAim } from './targeting';
-import { mountedRoot, resetTemplateGroundFallback } from './templateGround';
+import { mountGround, unmountGround } from './ground';
 import { playerState } from './playerState';
 import { useGameStore } from './store/gameStore';
 import type { CharacterConfig, PlacedBuilding } from './types';
@@ -511,12 +511,11 @@ describe('a crossbowman on his post', () => {
 
 describe("a band's man where his figure stands", () => {
   it('stood on his hideout\'s ground, 13-16 m up the bake: a bolt at his drawn torso lands, the aim readout names him, his bar is over his head', () => {
-    // the bake's ground there, which his frame stands him on (templateGround's sampler): a plane at the band's height
+    // the bake's ground there, which his frame stands him on: a plane at the band's height
     const at = hideoutSpot(WOLVES);
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial());
     ground.position.set(at.x, Y, at.z);
-    ground.updateMatrixWorld(true);
-    mountedRoot.current = ground;
+    mountGround(G, ground);
     useGameStore.setState({ destination: G, hideouts: bands(2) });
     hideoutGuardDirector(game(), [], realSpawn, { current: 0 }, { current: null });
     const man = useEnemyStore.getState().enemies[0];
@@ -548,8 +547,7 @@ describe("a band's man where his figure stands", () => {
       for (let i = 0; i < 60 && !bolt.stuck; i++) if (stepBolt(bolt, 1 / 60)) break;
       expect([bolt.stuck?.mobId, man.hp < hp0]).toEqual([man.id, true]);
     } finally {
-      mountedRoot.current = null;
-      resetTemplateGroundFallback();
+      unmountGround();
       unregisterHitbox(String(man.id));
     }
   });
@@ -559,8 +557,7 @@ describe("a band's man where his figure stands", () => {
     const X = at.x + 60, Z = at.z;
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial());
     ground.position.set(X, Y, Z);
-    ground.updateMatrixWorld(true);
-    mountedRoot.current = ground;
+    mountGround(G, ground);
     /** a crossbow bandit on the ground there, the player 10 m off (in his 14 m range), 8 s of his frames: the blows, and
      *  how far he went */
     const shots = (walls: PlacedBuilding[]) => {
@@ -590,8 +587,7 @@ describe("a band's man where his figure stands", () => {
       expect(walled.blows).toBe(0);
       expect(walled.went).toBeGreaterThan(3);
     } finally {
-      mountedRoot.current = null;
-      resetTemplateGroundFallback();
+      unmountGround();
     }
   });
 });

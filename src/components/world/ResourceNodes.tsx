@@ -4,24 +4,15 @@ import * as THREE from 'three';
 import { useGameStore } from '@/game/store/gameStore';
 import { InstancedProp, InstancedSubMeshes, useDisposeSubMeshes, type InstancedNode, type SubMesh } from './InstancedProps';
 import { FISHING_DOCK } from '@/game/data/world';
-import { destinationGroundY, homeGroundY } from './TemplateWorld';
+import { useGroundY } from './useGround';
 import type { ResourceNodeState } from '@/game/types';
-
-// Wave 31 · the one ground-height rule every group below shares — a node
-// knows its own region (ResourceNodeState.world, already used for the
-// instance-separation filter in the default export below), so this is the
-// same canonical ternary game/enemyAi/frame.ts's groundUnder and Companion.tsx already use, not a new
-// pattern. Closes a pre-existing float-on-slope bug on destinations too (see
-// InstancedProps.tsx's own doc on InstancedNode.y).
-function nodeGroundY(n: ResourceNodeState): number {
-  return (n.world ?? null) === null ? homeGroundY(n.x, n.z) : destinationGroundY(n.x, n.z);
-}
 
 // A stopped/chopped tree just leaves a stump — rare and transient (respawns
 // in ~35s), so it stays a plain individual mesh rather than instanced.
 function TreeStump({ node }: { node: ResourceNodeState }) {
+  const groundY = useGroundY();
   return (
-    <mesh position={[node.x, 0.2, node.z]} rotation-y={node.yaw} castShadow>
+    <mesh position={[node.x, groundY(node.world, node.x, node.z) + 0.2, node.z]} rotation-y={node.yaw} castShadow>
       <cylinderGeometry args={[0.28 * node.scale, 0.34 * node.scale, 0.4, 8]} />
       <meshStandardMaterial color="#6b4a2a" roughness={1} />
     </mesh>
@@ -42,12 +33,13 @@ const SEASON_TREE_TINT = ['#ffffff', '#f2f5df', '#dc9a4d', '#93a8c0'];
 function TreeGroup({ url, nodes }: { url: string; nodes: ResourceNodeState[] }) {
   const season = useGameStore((s) => s.season);
   const tint = SEASON_TREE_TINT[season];
+  const groundY = useGroundY();
   const instances: InstancedNode[] = useMemo(
     () => nodes.map((n) => ({
       // shrink slightly as it takes damage
-      x: n.x, z: n.z, y: nodeGroundY(n), yaw: n.yaw, scale: n.scale * (0.7 + 0.3 * (n.hitsLeft / 3)), color: tint,
+      x: n.x, z: n.z, y: groundY(n.world, n.x, n.z), yaw: n.yaw, scale: n.scale * (0.7 + 0.3 * (n.hitsLeft / 3)), color: tint,
     })),
-    [nodes, tint],
+    [nodes, tint, groundY],
   );
   // frustumCulled=false: one ground's living trees are a small, compact
   // cluster (see InstancedProp's own doc) — the historical case this
@@ -123,11 +115,12 @@ function buildRockSubMeshes(iron: boolean): SubMesh[] {
 function RockGroup({ nodes, iron }: { nodes: ResourceNodeState[]; iron: boolean }) {
   const subMeshes = useMemo(() => buildRockSubMeshes(iron), [iron]);
   useDisposeSubMeshes(subMeshes);
+  const groundY = useGroundY();
   const instances: InstancedNode[] = useMemo(
     () => nodes.map((n) => ({
-      x: n.x, z: n.z, y: nodeGroundY(n), yaw: n.yaw, scale: n.scale * (0.7 + 0.3 * (n.hitsLeft / 4)),
+      x: n.x, z: n.z, y: groundY(n.world, n.x, n.z), yaw: n.yaw, scale: n.scale * (0.7 + 0.3 * (n.hitsLeft / 4)),
     })),
-    [nodes],
+    [nodes, groundY],
   );
   // frustumCulled=true (real culling): unlike TreeGroup/HerbGroup, a rock
   // ground sits at a fixed spot the player is very often nowhere near or
@@ -146,9 +139,10 @@ const HERB_URL = '/assets/props/scenery/l374100.glb';
 // findable without changing what "persist" actually meant here — the data
 // was always there.
 function HerbGroup({ nodes }: { nodes: ResourceNodeState[] }) {
+  const groundY = useGroundY();
   const instances: InstancedNode[] = useMemo(
-    () => nodes.map((n) => ({ x: n.x, z: n.z, y: nodeGroundY(n), yaw: n.yaw, scale: n.scale })),
-    [nodes],
+    () => nodes.map((n) => ({ x: n.x, z: n.z, y: groundY(n.world, n.x, n.z), yaw: n.yaw, scale: n.scale })),
+    [nodes, groundY],
   );
   // frustumCulled=false: one meadow's herbs are a small, compact cluster —
   // see TreeGroup's identical note above.

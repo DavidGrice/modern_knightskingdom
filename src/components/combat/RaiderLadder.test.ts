@@ -7,7 +7,9 @@ const RT = vi.hoisted(() => ({ frames: [] as ((state: unknown, dt: number) => vo
 vi.mock('react', async (original) => ({ ...(await original<typeof import('react')>()), useRef: (value: unknown) => ({ current: value }) }));
 vi.mock('@react-three/fiber', () => ({ useFrame: (cb: (state: unknown, dt: number) => void) => { RT.frames.push(cb); } }));
 vi.mock('../world/PropModel', () => ({ default: 'PropModel' }));
-vi.mock('../world/TemplateWorld', () => ({ homeGroundY: (x: number, z: number) => 0.5 + 0.01 * x + 0.02 * z }));
+vi.mock('@/game/ground', async (original) => ({
+  ...(await original<typeof import('@/game/ground')>()), homeGroundY: (x: number, z: number) => 0.5 + 0.01 * x + 0.02 * z,
+}));
 
 import { Suspense } from 'react';
 import RaiderLadder from './RaiderLadder';

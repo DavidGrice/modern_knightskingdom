@@ -1,30 +1,17 @@
 'use client';
 // CLN-14 · one region's navigation grid — obstacle rasterization, the height field, and A* — moved verbatim out of
 // game/navgrid.ts (which re-exports NavGrid; its header explains what the grid is derived from).
-import * as THREE from 'three';
 import { collisionBoxesFor, type CollisionBox } from '../data/buildables';
 import { isBuilt, isDoorLike, isHomeBuilding, type PlacedBuilding } from '../types';
 import { activeTerrainExclusions, terrainBlocks } from '../navTerrain';
 import { drawnSolids, fixedSolids, type SolidBox, type WorldSolid } from '../fixedSolids';
 import { wideSolids } from './wideSolids';
 import { waterworks } from '../waterworks';
-import { getMountedRoot, getMountedRegion } from '../templateGround';
+import { getMountedRegion, visitedGroundAt } from '../ground';
 import { useGameStore } from '../store/gameStore';
 import { onRoad } from '../data/road';
 import { hasSettlementRoad, onSettlementRoad } from '../data/settlementRoads';
 import navgridConfig from '../../ai/config/navgrid.json';
-
-// Phase 2, iteration 2.5 — scratch vectors for height rasterization, reused
-// across every triangle of every rasterize call rather than allocated per
-// triangle. Rasterization is infrequent (grid build / recentre), not
-// per-frame, so this is hygiene more than a hard requirement — but the
-// codebase's own convention (TemplateWorld.tsx's rayOrigin/DOWN) is to reuse
-// scratch objects for exactly this kind of geometry math, so match it.
-const scratchV0 = new THREE.Vector3();
-
-const scratchV1 = new THREE.Vector3();
-
-const scratchV2 = new THREE.Vector3();
 
 // Phase 2, iteration 2.4 — grid geometry now lives in one place,
 // src/ai/config/navgrid.json, rather than as a hardcoded constant here plus
@@ -353,99 +340,28 @@ export class NavGrid {
     this.rasterizeHeights();
   }
 
-  /**
-   * Phase 2, iteration 2.5 — populate the per-cell ground-height field from
-   * the mounted template bake's real geometry. PHASE_2_NAVIGATION_AND_GATHERING.md
-   * §2.3: runtime rasterization over the mounted mesh's own triangles, not an
-   * offline bake (would have to replicate normalizeTemplateBake's scale and
-   * recentre and could drift) and not a per-cell raycast (thousands of
-   * scene-graph traversals per recentre at this cell count).
+  /** The ground's height under the middle of every cell. A cell with no ground under it has the last height found, row
+   *  after row (0 before the first): the ground there may be metres up, and at 0 its edge would be a cliff.
    *
-   * Guards against painting the WRONG region's geometry: `mountedRoot` is a
-   * single global ref — only one destination is ever mounted at a time — so
-   * a stale cached grid for a region the player has since left must not
-   * rasterize from whatever happens to be mounted right now. When the
-   * mounted region does not match this grid's own, `heightsStale` is left
-   * true so a later call retries once this grid's region is the one
-   * actually mounted, rather than being marked done on a false read.
-   */
+   *  Only one place's ground is laid at a time, so while another's is (or none yet), this grid's heights stay stale and
+   *  are read when its own is there. */
   private rasterizeHeights(): void {
     if (getMountedRegion() !== this.region) return;
     this.heightsStale = false;
-
-    const root = getMountedRoot();
-    if (!root) { this.heights = null; return; }
-
-    const n = this.dim * this.dim;
-    const heights = new Float32Array(n);
-    const touched = new Uint8Array(n);
-    let any = false;
-
-    root.updateWorldMatrix(true, true);
-    root.traverse((obj) => {
-      const mesh = obj as THREE.Mesh;
-      if (!mesh.isMesh) return;
-      const pos = mesh.geometry.attributes.position;
-      if (!pos) return;
-      const index = mesh.geometry.index;
-      const triCount = (index ? index.count : pos.count) / 3;
-
-      for (let t = 0; t < triCount; t++) {
-        const a = index ? index.getX(t * 3) : t * 3;
-        const b = index ? index.getX(t * 3 + 1) : t * 3 + 1;
-        const c = index ? index.getX(t * 3 + 2) : t * 3 + 2;
-        scratchV0.fromBufferAttribute(pos, a).applyMatrix4(mesh.matrixWorld);
-        scratchV1.fromBufferAttribute(pos, b).applyMatrix4(mesh.matrixWorld);
-        scratchV2.fromBufferAttribute(pos, c).applyMatrix4(mesh.matrixWorld);
-
-        const minX = Math.min(scratchV0.x, scratchV1.x, scratchV2.x);
-        const maxX = Math.max(scratchV0.x, scratchV1.x, scratchV2.x);
-        const minZ = Math.min(scratchV0.z, scratchV1.z, scratchV2.z);
-        const maxZ = Math.max(scratchV0.z, scratchV1.z, scratchV2.z);
-        if (maxX < this.originX - this.halfExtent || minX > this.originX + this.halfExtent) continue;
-        if (maxZ < this.originZ - this.halfExtent || minZ > this.originZ + this.halfExtent) continue;
-
-        // barycentric denominator in the XZ plane; near-zero means the
-        // triangle is degenerate (or near edge-on) when projected flat
-        const denom = (scratchV1.z - scratchV2.z) * (scratchV0.x - scratchV2.x)
-          + (scratchV2.x - scratchV1.x) * (scratchV0.z - scratchV2.z);
-        if (Math.abs(denom) < 1e-8) continue;
-
-        const i0 = Math.max(0, this.toCellX(minX));
-        const i1 = Math.min(this.dim - 1, this.toCellX(maxX));
-        const j0 = Math.max(0, this.toCellZ(minZ));
-        const j1 = Math.min(this.dim - 1, this.toCellZ(maxZ));
-        for (let i = i0; i <= i1; i++) {
-          const px = this.toWorldX(i);
-          for (let j = j0; j <= j1; j++) {
-            const pz = this.toWorldZ(j);
-            const wa = ((scratchV1.z - scratchV2.z) * (px - scratchV2.x)
-              + (scratchV2.x - scratchV1.x) * (pz - scratchV2.z)) / denom;
-            const wb = ((scratchV2.z - scratchV0.z) * (px - scratchV2.x)
-              + (scratchV0.x - scratchV2.x) * (pz - scratchV2.z)) / denom;
-            const wc = 1 - wa - wb;
-            if (wa < -1e-3 || wb < -1e-3 || wc < -1e-3) continue; // outside the triangle
-            const y = wa * scratchV0.y + wb * scratchV1.y + wc * scratchV2.y;
-            const idx = this.idx(i, j);
-            if (!touched[idx] || y > heights[idx]) { heights[idx] = y; touched[idx] = 1; }
-            any = true;
-          }
-        }
-      }
-    });
-
-    if (!any) { this.heights = null; return; }
-
-    // Cells no triangle touched hold the last sampled value, in the same
-    // row-major order `idx()` already uses — matching sampleTemplateGroundY's
-    // own hold-last-known-height behaviour on a raycast miss. Ground sits at
-    // y=0 after normalizeTemplateBake (TemplateWorld.tsx), so that is the
-    // correct seed before the first touched cell, not an arbitrary guess.
+    const heights = new Float32Array(this.dim * this.dim);
     let last = 0;
-    for (let i = 0; i < n; i++) {
-      if (touched[i]) last = heights[i]; else heights[i] = last;
+    let any = false;
+    for (let i = 0; i < this.dim; i++) {
+      for (let j = 0; j < this.dim; j++) {
+        const y = visitedGroundAt(this.toWorldX(i), this.toWorldZ(j));
+        if (y !== null) {
+          last = y;
+          any = true;
+        }
+        heights[this.idx(i, j)] = last;
+      }
     }
-    this.heights = heights;
+    this.heights = any ? heights : null;
   }
 
   /** True if (x, z) is walkable — in bounds and not blocked (`wide`: for a

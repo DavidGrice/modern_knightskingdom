@@ -14,7 +14,7 @@ import {
 } from '@/game/data/merchantDay';
 import { laidBehind, teamBehind, teamOn, teamPose, towTeam, type TeamHooves } from '@/game/data/merchantTeam';
 import { WIDE_REACH } from '@/game/nav/steering';
-import { homeGroundY } from './TemplateWorld';
+import { homeGroundY } from '@/game/ground';
 import type { CharacterConfig } from '@/game/types';
 import { preloadClip, type RiggedMinifig } from '@/lib/minifigRig';
 import { wrapAngle } from '@/lib/math';

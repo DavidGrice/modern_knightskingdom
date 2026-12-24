@@ -8,7 +8,7 @@ import type { GameState } from '@/game/store/gameStore';
 import { raiderLadderState, MAX_CLIMBERS, CLIMBER_STAGGER, climbPose, ladderFoot, type ClimbPose } from '@/game/raiderLadder';
 import { KEEP_PART_BY_ID } from '@/game/data/keep';
 import { KEEP_SITE_ID, siteById, siteStands } from '@/game/sites/sites';
-import { homeGroundY } from '@/components/world/TemplateWorld';
+import { homeGroundY } from '@/game/ground';
 import { groundUnder, play, stand, type EnemyFrame, type Mob } from './frame';
 
 /** Wave 58 (H4): the siege-ladder-assault raid mechanic's own AI tuning —

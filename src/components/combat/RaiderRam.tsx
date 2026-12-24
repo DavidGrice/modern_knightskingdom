@@ -21,7 +21,7 @@ import { ramCheck } from '@/game/siege';
 import { raiderRamState, rollRaiderRam } from '@/game/raiderRam';
 import { settleWreck } from '@/game/raiderProps';
 import RiggedProp, { setPropTravel } from '../world/RiggedProp';
-import { homeGroundY } from '../world/TemplateWorld';
+import { homeGroundY } from '@/game/ground';
 import { useWorldFrame } from '../world/useWorldFrame';
 
 /** id RiggedProp keys its per-instance animation state on */

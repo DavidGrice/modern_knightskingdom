@@ -10,9 +10,8 @@ export function maintainNav(): void {
   rebuildNav(buildingsForNav);
   const st = useGameStore.getState();
   // Post-Wave-33 verify-pass fix: getNavGrid(region) lazily creates a
-  // window-mode grid for whatever destination is mounted (TemplateWorld.tsx
-  // -> Villagers.tsx's navSteer, settlement residents; the reasoner/Agent
-  // path too), but nothing ever called ITS rebuild() the way homeGrid gets
+  // window-mode grid for whatever destination is mounted (Villagers.tsx's
+  // navSteer, settlement residents; the reasoner/Agent path too), but nothing ever called ITS rebuild() the way homeGrid gets
   // above — so a destination grid's `blocked` array stayed all-zero
   // forever and every building there was invisible to findPath, no matter
   // how correct the grid/region resolution itself was. Piggyback on the

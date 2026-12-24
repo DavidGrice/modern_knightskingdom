@@ -9,7 +9,7 @@
 // player's own `floorHeightAt` (game/playerPhysics/floor.ts) opened with a literal
 // `let floor = 0` and only ever raised it from placed buildings; the home
 // meadow bake registers itself as nothing gameplay can sample, and until
-// Wave 12 only a mounted DESTINATION did (TemplateWorld.tsx); `activeBuildRegion`
+// Wave 12 only a mounted DESTINATION did; `activeBuildRegion`
 // hands out one scalar `groundY: 0` for the entire holding; and Villagers.tsx /
 // Npc.tsx write `position.set(s.x, 0, s.z)` in a dozen places between them.
 // Wave 31 touches every one of those (see gameStore.ts's evalPlacement,
@@ -72,12 +72,11 @@
 //
 // WHAT GAMEPLAY ACTUALLY READS. Not this file. The heights below are the
 // AUTHORING field: they build the mesh (TerrainRegions.tsx's TerrainRegions/
-// TerrainKnollSurface) and nothing else. The player's floor, the camera and the
-// raiders all read the mesh's own triangles through TemplateWorld.tsx's
-// raycast sampler — the very same mechanism every destination bake already
-// uses for actor Y. One source of truth, the geometry you can see, exactly
-// as the destination worlds do it; a second analytic copy consulted at
-// runtime is how the visible ground and the ground you stand on drift apart.
+// TerrainKnollSurface) and nothing else. The player's floor, the camera, the
+// raiders and the minimap all read the mesh's own triangles (game/ground.ts),
+// as they do every destination's bake. One source of truth, the geometry you
+// can see; a second analytic copy consulted at runtime is how the visible
+// ground and the ground you stand on drift apart.
 
 import { landHalf, MAX_LAND_TIER } from './landTiers';
 import { ROAD_TILE, routeCells } from './road';
@@ -102,9 +101,9 @@ export interface TerrainRegion {
  * Wave 12 · The North Downs. Wave 31 · West Fell, the second region, proving
  * the mechanism generalizes rather than merely relocating it — see this
  * file's header for both regions' own placement reasoning. A third region is
- * meant to be a one-line append here: `homeGroundY`, Minimap.tsx's height
- * bands and navTerrain.ts's exclusion list all derive from this array, not
- * from either region by name.
+ * meant to be a one-line append here: the drawn land, whose own triangles
+ * say how high it stands, and navTerrain.ts's exclusion list both derive from
+ * this array, not from either region by name.
  *
  * Wave 60 · the entries themselves now live in terrainRegions.generated.json,
  * editable live at /secret/worldeditor's new Terrain Regions tab, instead of
@@ -113,7 +112,7 @@ export interface TerrainRegion {
  * 6 (see that file's own `GROUNDS_DATA` import). Every per-region siting
  * rationale quoted in this file's header up to Wave 31 is preserved in git
  * history rather than carried forward into JSON, which has no comment
- * syntax. `regionAt`, `regionSurfaceY`, `REGION_PEAK` and the dev-mode
+ * syntax. `regionSurfaceY` and the dev-mode
  * assertion block below all read this const purely by reference/name, so the
  * migration changes no other line in this file.
  */
@@ -145,17 +144,6 @@ export const DOWNS_SINK = 0.9;
  *  ceiling, not a per-hill number. */
 export const DOWNS_MAX_GRADIENT = 0.34;
 
-/** Which region, if any, contains (x, z) — a plain box test, looped over the
- *  short hand-authored list above (not the place for a spatial index).
- *  `pad` widens each box — the raycast sampler passes a little so a body
- *  standing on the very rim still probes the mesh. */
-export function regionAt(x: number, z: number, pad = 0): TerrainRegion | null {
-  for (const r of TERRAIN_REGIONS) {
-    if (Math.abs(x - r.x) <= r.half + pad && Math.abs(z - r.z) <= r.half + pad) return r;
-  }
-  return null;
-}
-
 /** A region's knoll mesh's surface at (x, z), in world y — NEGATIVE across
  *  the whole outer margin, which is the point (see DOWNS_SINK). Authoring
  *  only: this is what TerrainRegions.tsx displaces its plane by, region-relative
@@ -174,17 +162,6 @@ export function regionSurfaceY(region: TerrainRegion, x: number, z: number): num
   }
   return h - DOWNS_SINK;
 }
-
-/** Height of each region's own crown above the meadow, keyed by id. Derived
- *  by asking the field rather than written down beside it: the crown IS the
- *  maximum by construction (a raised cosine peaks at its own centre and every
- *  shoulder/spur is placed to reach nowhere near it), and a second hand-kept
- *  number is one re-authoring away from being a lie. Read by the minimap's
- *  height bands and by documentation; nothing gameplay-critical depends on
- *  it. */
-export const REGION_PEAK: Record<string, number> = Object.fromEntries(
-  TERRAIN_REGIONS.map((r) => [r.id, regionSurfaceY(r, r.x, r.z)]),
-);
 
 // ---------------------------------------------------------------------------
 // Every region's box is only safe because of a few numbers and a lot of other

@@ -56,7 +56,7 @@ import { companionMaxHp, registerCompanionCombat } from '@/game/companion';
 import { applyDownedGate } from '@/game/actorDowned';
 import { attackClip, instantSwing, loadoutArms } from '@/game/combat/fightClips';
 import { COMBAT } from '@/ai/config';
-import { destinationGroundY, homeGroundY } from './TemplateWorld';
+import { groundYIn } from '@/game/ground';
 import { useWorldFrame } from './useWorldFrame';
 
 export default function Companion() {
@@ -104,9 +104,7 @@ export default function Companion() {
     const wantLoop = intent && intent.type === 'PLAY_ANIM' ? intent.loop : MOVE_CLIPS.has(clipRef.current);
     if (loop !== wantLoop) setLoop(wantLoop);
 
-    const gy = (agent.region ?? null) === null
-      ? homeGroundY(agent.position.x, agent.position.z)
-      : destinationGroundY(agent.position.x, agent.position.z);
+    const gy = groundYIn(agent.region, agent.position.x, agent.position.z);
 
     // The Agent's intent takes the frame (ai/core/intentDrive.ts, the rule
     // Npc.tsx's CourtNpc and Villagers.tsx go by): a move or a turn steps

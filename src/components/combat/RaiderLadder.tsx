@@ -30,7 +30,7 @@ import { raiderLadderState } from '@/game/raiderLadder';
 import { settleWreck } from '@/game/raiderProps';
 import { BUILDABLE_BY_ID } from '@/game/data/buildables';
 import PropModel from '../world/PropModel';
-import { homeGroundY } from '../world/TemplateWorld';
+import { homeGroundY } from '@/game/ground';
 import { useWorldFrame } from '../world/useWorldFrame';
 
 // a touch slower than the ram (RAM_SPEED=1.3) — a ladder crew manhandling a

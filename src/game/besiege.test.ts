@@ -52,15 +52,13 @@ vi.mock('./data/labCapabilities', async (importOriginal) => ({
 }));
 // …and the bakes: one mounted at will, its ground as each test lays it, and all of it walkable
 const bake = vi.hoisted(() => ({ region: null as string | null, floor: ((): number => 0) as (x: number, z: number) => number }));
-vi.mock('./templateGround', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./templateGround')>()),
+vi.mock('./ground', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./ground')>()),
   getMountedRegion: () => bake.region,
+  visitedGroundAt: (x: number, z: number) => bake.floor(x, z),
   sampleTemplateGroundY: (x: number, z: number) => bake.floor(x, z),
   destinationGroundY: (x: number, z: number) => bake.floor(x, z),
-}));
-vi.mock('./data/templateWalkableFootprint', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./data/templateWalkableFootprint')>()),
-  resolveWorldWalkableRects: () => [{ minX: -1e6, maxX: 1e6, minZ: -1e6, maxZ: 1e6 }],
+  visitedWalkable: (destination: string) => (destination === bake.region ? [{ minX: -1e6, maxX: 1e6, minZ: -1e6, maxZ: 1e6 }] : null),
 }));
 
 const HERO: CharacterConfig = { name: 'Besieger', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };

@@ -4,11 +4,8 @@
 // template_0N_layout.json`, distilled at build time into
 // `src/game/data/mapPopulation.generated.json` by `scripts/prepare-assets.mjs`
 // — see that script's own header comment for the coordinate-transform
-// derivation and its caveats). Same mount pattern as `GuildHalls.tsx` and
-// `CedricCamp.tsx` (a top-level sibling in `GameWorld.tsx`, absolute world
-// coordinates, only active while actually visiting the destination), and as
-// `CourtDressing.tsx`'s own before its dressing moved inside
-// DestinationScope.tsx — this is meant to grow into that file's data-driven
+// derivation and its caveats). Mounted inside DestinationScope.tsx, like
+// `CourtDressing.tsx` — this is meant to grow into that file's data-driven
 // successor, not compete with it.
 //
 // The coordinate transform is VERIFIED (2026-08-03, see prepare-assets.mjs's
@@ -49,19 +46,15 @@
 // NpcDef. (No destination in the current data actually collides the two —
 // checked directly — so no proximity-dedup guard was added; if a future
 // map's data does collide, add one then rather than guess at the shape now.)
-import { useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
-import * as THREE from 'three';
-import { useGameStore } from '@/game/store/gameStore';
-import { SCOPED_DESTINATIONS, WORLD_DESTINATION_BY_ID, type WorldDestination } from '@/game/data/worlds';
-import { getBakeOffset, sampleTemplateGroundY, TEMPLATE_WORLD_SCALE } from './TemplateWorld';
+import { mapStretch, type WorldDestination } from '@/game/data/worlds';
+import { getBakeOffset } from '@/game/ground';
 import PropModel from './PropModel';
+import { Grounded } from './SceneDressing';
+import { useGroundVersion } from './useGround';
 import RiggedFigure, { useIdleFidget } from '../character/RiggedFigure';
 import type { CharacterConfig } from '@/game/types';
 import mapPopulation from '@/game/data/mapPopulation.generated.json';
 import { exposeDebug } from '@/lib/debugHooks';
-
-const DEBUG_MARKERS = false;
 
 interface PopulationRow {
   groupId: string;
@@ -70,32 +63,6 @@ interface PopulationRow {
   resolvedUrl: string | null;
   position: number[];
   rotationY: number;
-}
-
-/** rides the bake's own recentring offset every frame (the offset is only
- *  final once the GLB has actually loaded — see TemplateWorld.tsx's
- *  getBakeOffset doc comment) rather than trusting a one-shot read. */
-function Marker({ localX, localY, localZ, label }: { localX: number; localY: number; localZ: number; label: string }) {
-  const ref = useRef<THREE.Group>(null);
-  useFrame(() => {
-    const off = getBakeOffset();
-    ref.current?.position.set(localX + off.x, localY + off.y + 0.6, localZ + off.z);
-  });
-  return (
-    <group ref={ref}>
-      <mesh>
-        <sphereGeometry args={[0.45, 12, 12]} />
-        <meshBasicMaterial color="#ff2244" toneMapped={false} />
-      </mesh>
-      <mesh position-y={0.7}>
-        <boxGeometry args={[0.08, 1, 0.08]} />
-        <meshBasicMaterial color="#ffdd33" toneMapped={false} />
-      </mesh>
-      {/* label carried in userData for the console-driven verification
-          pass rather than a DOM overlay — this is a throwaway debug view */}
-      <primitive object={new THREE.Object3D()} userData={{ label }} />
-    </group>
-  );
 }
 
 /** brick colors for named-character donor families (npcs.ts) — costume/pose
@@ -157,33 +124,12 @@ function characterConfigFor(assetRef: string): CharacterConfig {
  *  CourtDressing.tsx's own props were tuned. */
 const DEFAULT_PROP_HEIGHT = 0.8;
 
-/** positions a spawned instance every frame from the bake's live recentring
- *  offset (X/Z) and a live ground raycast (Y) — never a one-shot read, for
- *  the same async-load race Marker above already guards against, and
- *  because it's more robust than trusting this data's own approximate
- *  vertical placement (verified close, not exact, during the transform
- *  fix — see prepare-assets.mjs). */
-// origin-offset for an instance rendered inside DestinationScope.tsx's own
-// group (already translated by dest.origin) — the default export below
-// passes nothing and keeps every non-scoped destination's absolute-position
-// behavior byte-for-byte. Used ONLY at the final g.position.set write — the
-// sampleTemplateGroundY(wx, wz) argument stays the full absolute value, per
-// the Stage 1 plan's §2 (a raycast against mountedRoot is nesting-agnostic
-// and needs the real world coordinate regardless of where this group hangs
-// in the React tree).
-const ZERO_OFFSET = { x: 0, z: 0 };
-
-function Grounded({ x, z, rotationY, originOffset = ZERO_OFFSET, children }: { x: number; z: number; rotationY: number; originOffset?: { x: number; z: number }; children: React.ReactNode }) {
-  const group = useRef<THREE.Group>(null);
-  useFrame(() => {
-    const g = group.current;
-    if (!g) return;
-    const off = getBakeOffset();
-    const wx = x + off.x;
-    const wz = z + off.z;
-    g.position.set(wx - originOffset.x, sampleTemplateGroundY(wx, wz), wz - originOffset.z);
-  });
-  return <group ref={group} rotation-y={rotationY}>{children}</group>;
+/** Something mapped on the bake (`x`, `z`: where, had the bake not been recentred), standing where the bake has it and on
+ *  the ground there: asked of the bake itself once it has loaded, for the lab's own heights are close, not exact. */
+function OnBake({ x, z, yaw, dest, children }: { x: number; z: number; yaw: number; dest: WorldDestination; children: React.ReactNode }) {
+  useGroundVersion();
+  const off = getBakeOffset();
+  return <Grounded x={x + off.x} z={z + off.z} yaw={yaw} originOffset={dest.origin}>{children}</Grounded>;
 }
 
 /** the decorative-actor rows (Cedric's cameos, Weezil, Gilbert, generic-
@@ -199,9 +145,11 @@ function DecorativeActor({ config }: { config: CharacterConfig }) {
   return <RiggedFigure config={config} height={1.75} clip={clip} loop={loop} onClipEnd={onClipEnd} />;
 }
 
-function PopulationInstance({ row, dest, scaleCompensation, originOffset = ZERO_OFFSET }: { row: PopulationRow; dest: WorldDestination; scaleCompensation: number; originOffset?: { x: number; z: number } }) {
-  const x = dest.origin.x + row.position[0] * scaleCompensation;
-  const z = dest.origin.z + row.position[2] * scaleCompensation;
+function PopulationInstance({ row, dest }: { row: PopulationRow; dest: WorldDestination }) {
+  // stored at the shared bake scale (prepare-assets.mjs knows no other): stretched to this destination's own, or it
+  // lands as if the bake were still that size
+  const x = dest.origin.x + row.position[0] * mapStretch(dest);
+  const z = dest.origin.z + row.position[2] * mapStretch(dest);
   const isActor = row.kind === 'actor' || row.kind === 'cast';
   if (isActor) {
     // Wave 17 #5: don't render a decorative duplicate of a named court NPC
@@ -210,88 +158,18 @@ function PopulationInstance({ row, dest, scaleCompensation, originOffset = ZERO_
     // reposition.
     const family = row.assetRef.replace(/\d+$/, '');
     if (NAMED_COURT_FAMILIES.has(family)) return null;
-    return (
-      <Grounded x={x} z={z} rotationY={row.rotationY} originOffset={originOffset}>
-        <DecorativeActor config={characterConfigFor(row.assetRef)} />
-      </Grounded>
-    );
+    return <OnBake x={x} z={z} yaw={row.rotationY} dest={dest}><DecorativeActor config={characterConfigFor(row.assetRef)} /></OnBake>;
   }
   if (!row.resolvedUrl) return null; // logged at build time (prepare-assets.mjs) — not silently dropped
-  return (
-    <Grounded x={x} z={z} rotationY={row.rotationY} originOffset={originOffset}>
-      <PropModel url={row.resolvedUrl} height={DEFAULT_PROP_HEIGHT} />
-    </Grounded>
-  );
+  return <OnBake x={x} z={z} yaw={row.rotationY} dest={dest}><PropModel url={row.resolvedUrl} height={DEFAULT_PROP_HEIGHT} /></OnBake>;
 }
 
-export default function TemplatePopulation() {
-  const destination = useGameStore((s) => s.destination);
-  const dest = destination ? WORLD_DESTINATION_BY_ID[destination] : null;
-  if (!dest || !destination) return null;
-  // Stage 1 (2026-08-20): a SCOPED_DESTINATIONS member's population now
-  // renders through DestinationPopulation below instead, mounted inside
-  // DestinationScope.tsx's own origin-offset group — this component never
-  // mixes destinations in one render pass, so a single early return is the
-  // whole carve-out. Every other destination (including "no destination" =
-  // home, where dest is already null above) is completely unaffected.
-  if (SCOPED_DESTINATIONS.has(destination)) return null;
-  const rows = (mapPopulation as Record<string, PopulationRow[]>)[destination];
-  if (!rows) return null;
-
-  if (DEBUG_MARKERS) {
-    return (
-      <>
-        {rows.map((r) => (
-          <Marker
-            key={r.groupId}
-            localX={dest.origin.x + r.position[0]}
-            localY={r.position[1]}
-            localZ={dest.origin.z + r.position[2]}
-            label={`${r.groupId} (${r.assetRef})`}
-          />
-        ))}
-      </>
-    );
-  }
-
-  // the stored position assumes TEMPLATE_WORLD_SCALE (prepare-assets.mjs
-  // hardcodes it — that script has no access to worlds.ts's per-destination
-  // `worldScale` override); a destination rendered bigger/smaller than that
-  // base needs its stored X/Z scaled by the same ratio the bake itself was,
-  // or content lands as if the bake were still base-sized. Y doesn't need
-  // this: Grounded above gets it from a live raycast against whatever the
-  // bake actually rendered at, not from stored data.
-  const scaleCompensation = (dest.worldScale ?? TEMPLATE_WORLD_SCALE) / TEMPLATE_WORLD_SCALE;
-
-  return (
-    <>
-      {rows.map((r) => (
-        <PopulationInstance key={r.groupId} row={r} dest={dest} scaleCompensation={scaleCompensation} />
-      ))}
-    </>
-  );
-}
-
-/** Stage 1 (scene-isolation rearchitecture, 2026-08-20) · identical body to
- *  the default export above minus the dest/destination derivation (takes
- *  `dest` as a prop instead, since DestinationScope.tsx already resolved
- *  it), passing `originOffset={dest.origin}` down to PopulationInstance so
- *  the same absolute stored positions land in the right local spot inside
- *  DestinationScope's own origin-offset group. DEBUG_MARKERS' raw-marker
- *  path is deliberately not reproduced here — it's a throwaway debug view of
- *  the default export, not part of the real render this component owns. */
+/** what the lab found on `dest`'s own map, inside DestinationScope.tsx's origin-offset group (every destination with
+ *  such a map is one of SCOPED_DESTINATIONS) */
 export function DestinationPopulation({ dest }: { dest: WorldDestination }) {
-  const rows = (mapPopulation as Record<string, PopulationRow[]>)[dest.id];
-  if (!rows) return null;
-  const scaleCompensation = (dest.worldScale ?? TEMPLATE_WORLD_SCALE) / TEMPLATE_WORLD_SCALE;
-  return (
-    <>
-      {rows.map((r) => (
-        <PopulationInstance key={r.groupId} row={r} dest={dest} scaleCompensation={scaleCompensation} originOffset={dest.origin} />
-      ))}
-    </>
-  );
+  const rows = (mapPopulation as Record<string, PopulationRow[]>)[dest.id] ?? [];
+  return rows.map((r) => <PopulationInstance key={r.groupId} row={r} dest={dest} />);
 }
 
-// debug/verification access only — see this file's own DEBUG_MARKERS note
+// debug/verification access only
 exposeDebug('__kkpop', mapPopulation);

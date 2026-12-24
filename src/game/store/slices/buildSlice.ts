@@ -2,30 +2,10 @@
 // ruins, carts, explosive charges, and a building's own menu.
 import type { BuildTool, ItemId, PlacedBuilding } from '../../types';
 import { isBuilt } from '../../types';
-// CLN-07 · moved here from gameStore.ts with the import it explains. "This file"/"this module" below mean the store,
-// which this slice is part of — and "gameStore.ts never imports navgrid.ts" now has to hold for every slice and leaf
-// the store imports too: they all load while gameStore.ts is still loading its own imports.
-// Wave 31 hotfix · this used to import `homeGroundY` from
-// '@/components/world/TemplateWorld' directly, reasoning that
-// TemplateWorld.tsx's own two `useGameStore` reads are both inside component
-// bodies, never at module-evaluation time. That check only looked at
-// TemplateWorld.tsx's own direct calls and missed its transitive import
-// chain: TemplateWorld -> DungeonScene -> Buildings -> siege -> combat ->
-// difficulty, and difficulty.ts calls `useGameStore.subscribe(refresh)` at
-// ITS OWN module scope. Importing TemplateWorld.tsx from this file therefore
-// closed a real cycle back onto this module's own `useGameStore` — confirmed
-// live as "ReferenceError: Cannot access 'useGameStore' before
-// initialization" on the very first page load, in both `next dev` and a real
-// production build (see src/ai/core/AgentManager.ts's header for the
-// identical class of bug hit before, via a different edge into the same
-// chain). `homeGroundY` now lives in its own leaf module
-// (src/game/homeGround.ts) that imports only `three` and the pure-data
-// terrainRegions.ts — no path back to gameStore.ts, so no cycle regardless of
-// import order. navgrid.ts's own getMountedRoot/getMountedRegion import from
-// TemplateWorld.tsx remains fine specifically because gameStore.ts never
-// imports navgrid.ts, so that edge never re-enters this module's own loading.
-import { homeGroundY } from '@/game/homeGround';
-import { sampleTemplateGroundY } from '@/game/templateGround';
+// The ground's heights come from a leaf that imports nothing which leads back to the store: this slice is loaded while
+// gameStore.ts still is, so whatever it (or any other slice) imports must never import the store (game/ground.ts's head
+// has what happened when this did).
+import { homeGroundY, visitedGroundAt } from '@/game/ground';
 import { CALLING_FX, TALENT_FX } from '../../data/effects';
 import { callingSignature } from '../../data/classes';
 import { capOf, labDamagedForm } from '../../data/labCapabilities';
@@ -329,7 +309,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       // the ground here: a claimed plot's is the one level sampled when it was claimed (a deliberate simplification), the
       // homestead's its own terrain's. G-14b · and on a marked site the ground there: the claim may lie on another level of
       // the bake, and a piece stood at its height hung in the air over the site
-      const baseY = onSite ? sampleTemplateGroundY(site.x, site.z, region.groundY) : st.destination ? region.groundY : homeGroundY(x, z);
+      const baseY = onSite ? visitedGroundAt(site.x, site.z) ?? region.groundY : st.destination ? region.groundY : homeGroundY(x, z);
 
       const overlapsXZ = (b: Footing) => {
         const [bsx, bsz] = sizeFor(b.type, b.rot);

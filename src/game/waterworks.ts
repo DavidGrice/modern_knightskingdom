@@ -202,8 +202,7 @@ export function waterAt(x: number, z: number, margin = 0): WaterFeature | null {
  *
  *  Returns a SHARED scratch object: read `.x`/`.z` immediately, never keep the
  *  reference. This runs once per frame for the player and once per frame per
- *  mob, which is exactly the pattern this file's neighbours (TemplateWorld's
- *  rayOrigin, navgrid's scratchV0) reuse an object for. */
+ *  mob. */
 const pushScratch = { x: 0, z: 0, moved: false };
 export function pushOutOfWater(x: number, z: number, margin = 0): { x: number; z: number; moved: boolean } {
   let nx = x;

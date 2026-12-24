@@ -7,7 +7,7 @@ import type { useAppStore } from '@/game/store/appStore';
 import type { useGameStore } from '@/game/store/gameStore';
 import { combatState } from '@/game/combat';
 import { ridingState } from '@/game/riding';
-import { homeGroundY } from '@/components/world/TemplateWorld';
+import { homeGroundY } from '@/game/ground';
 import { gameClock } from '@/game/clock';
 
 // scratch for the chase camera's maths (moved with it from PlayerController.tsx: never kept past the statement that

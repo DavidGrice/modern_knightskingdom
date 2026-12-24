@@ -25,7 +25,7 @@ import { agentManager } from '@/ai/core/AgentManager';
 import { driveIntent, gaitClip } from '@/ai/core/intentDrive';
 import { registerVillagerCombat, VILLAGER_MAX_HP, villagerGearHpBonus } from '@/game/villagerCombat';
 import { applyDownedGate } from '@/game/actorDowned';
-import { destinationGroundY, homeGroundY } from './TemplateWorld';
+import { groundYIn } from '@/game/ground';
 import { isBuilt, isHomeBuilding } from '@/game/types';
 import { siteRuinIn } from '@/game/sites/sites';
 import type { CharacterConfig, ItemId, PlacedBuilding, Villager } from '@/game/types';
@@ -108,16 +108,9 @@ function VillagerFigure({ villager }: { villager: Villager }) {
   vc.maxHp = VILLAGER_MAX_HP + villagerGearHpBonus(villager.gear);
   if (vc.hp > vc.maxHp) vc.hp = vc.maxHp;
 
-  // Wave 31 · the canonical home/destination ternary (already proven in
-  // the enemies' frame, now game/enemyAi/frame.ts, and Companion.tsx) applied for real here: a settlement resident
-  // (villager.world set) already rendered at a claimed destination plot
-  // before this wave, and NEITHER ground function was ever called for them —
-  // every settlement villager floated/sank on any non-flat destination bake
-  // regardless of anything this wave adds to the homestead. Genuine bonus
-  // fix, not just future-proofing for home's own new terrain regions.
-  const groundY = (x: number, z: number) => (
-    (villager.world ?? null) === null ? homeGroundY(x, z) : destinationGroundY(x, z)
-  );
+  // Wave 31 · a settlement resident (villager.world set) stands on their own
+  // plot's ground, not on the homestead's
+  const groundY = (x: number, z: number) => groundYIn(villager.world, x, z);
   // Wave 34 (G6.6) · same home/destination gate as groundY above — road.ts's
   // road network is fixed homestead-coordinate geometry, so a settlement
   // resident's own coordinates (an entirely different space) must never be

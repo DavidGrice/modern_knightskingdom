@@ -20,7 +20,7 @@ import { CAMPAIGN } from '@/game/data/campaign';
 import { campaignColumn, campaignEnginesToStand, campaignTower } from '@/game/campaign';
 import { clearTower, columnAt, columnState, marchColumn, raiseTower, rollTower, towerState } from '@/game/campaignSiege';
 import { settleWreck } from '@/game/raiderProps';
-import { getMountedRegion, sampleTemplateGroundY } from '@/game/templateGround';
+import { destinationGroundY, getMountedRegion, visitedGroundAt } from '@/game/ground';
 import { walkClip } from '@/game/combat/fightClips';
 import type { RiggedMinifig } from '@/lib/minifigRig';
 import type { CharacterConfig } from '@/game/types';
@@ -28,7 +28,6 @@ import RiggedProp, { setPropTravel } from '../world/RiggedProp';
 import PropModel from '../world/PropModel';
 import RiggedFigure from '../character/RiggedFigure';
 import LoadoutGear from '../character/LoadoutGear';
-import { destinationGroundY } from '../world/TemplateWorld';
 import { gameClock } from '@/game/clock';
 import { useWorldFrame } from '../world/useWorldFrame';
 
@@ -77,12 +76,12 @@ export default function CampaignSiege() {
     const st = useGameStore.getState();
     const now = gameClock.now();
 
-    // the engines, stood on the bake's ground under each once a ray finds it: not on the floor's fallback (the height
-    // it last knew, or 0), which is all there is in the frames after the bake mounts
+    // the engines, stood on the ground under each once it is laid: not on the floor's fallback (the last height found,
+    // or 0), which is all there is until then
     const want = campaignEnginesToStand(st.destination, st.campaign, st.buildings);
     if (want.length > 0 && getMountedRegion() === st.destination) {
-      const ys = want.map((e) => sampleTemplateGroundY(e.x, e.z, NaN));
-      if (ys.every(Number.isFinite)) st.standPieces(st.destination!, want.map((e, i) => ({ ...e, y: ys[i] })));
+      const ys = want.map((e) => visitedGroundAt(e.x, e.z));
+      if (ys.every((y) => y !== null)) st.standPieces(st.destination!, want.map((e, i) => ({ ...e, y: ys[i] })));
     }
 
     // the tower: raised when its challenge has it out, rolled, ticking; a wreck tipping over and lying a while

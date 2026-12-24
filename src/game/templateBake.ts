@@ -1,21 +1,8 @@
 'use client';
-// CLN-14 · how a template bake is scaled, flipped and recentred, moved verbatim out of
-// components/world/TemplateWorld.tsx (which re-exports it). React-free: three only.
+// CLN-14 · how a template bake is scaled, flipped and recentred. React-free: three only.
 import * as THREE from 'three';
 import { cutOutCardMaterial } from '@/lib/cardCutout';
-
-// The source .glb already carries a baked-in ×0.1 from the extraction's
-// obj2gltfHelper.mjs conversion (its MM_TO_WORLD_SCALE), on top of the raw
-// mm-numeric export — this constant is chosen relative to the .glb's own
-// units, not the raw mm figures, to land each scene at a human-navigable
-// few-dozen-meters footprint alongside the rest of this human-scale world.
-// A template minifig is ~54mm in the exporter's raw units (per the pipeline
-// note in TemplateWorld.tsx's header); solving 54mm * 0.1 * SCALE = 1.75m (this game's human
-// height) gives SCALE ≈ 0.32 — the old 0.06 undershot that by ~5.4×, which
-// is why visiting a template made the player loom over dollhouse-sized
-// castles instead of walking a human-scale landscape (see worlds.ts's
-// radius values, bumped by the same ~5.33× to match).
-export const TEMPLATE_WORLD_SCALE = 0.32;
+import { TEMPLATE_WORLD_SCALE } from './data/worlds';
 
 // TREE-ORIENTATION FIX (2026-08-20): a player report of "some trees render
 // upside-down" led to a live investigation of every away-destination .glb

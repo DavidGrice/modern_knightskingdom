@@ -37,10 +37,8 @@ import { crewState } from '@/game/crew';
 // actually rendered rather than a second guess of it.
 const JOYSTICK_RADIUS_RATIO = 52 / 120;
 
-export default function TouchControls() {
-  const buildMode = useGameStore((s) => s.buildMode);
-  const paused = useGameStore((s) => s.paused);
-  const panel = useGameStore((s) => s.panel);
+/** whether the game is played with the on-screen controls (touchInput.ts's showTouchControls) */
+export function useTouchPlay(): boolean {
   const inputMode = useAppStore((s) => s.settings.inputMode);
   const [touchCapable, setTouchCapable] = useState(false);
   const [hasMouse, setHasMouse] = useState(false);
@@ -48,7 +46,14 @@ export default function TouchControls() {
     setTouchCapable(detectTouch());
     setHasMouse(detectMouse());
   }, []);
-  const isTouch = showTouchControls(inputMode, touchCapable, hasMouse);
+  return showTouchControls(inputMode, touchCapable, hasMouse);
+}
+
+export default function TouchControls() {
+  const buildMode = useGameStore((s) => s.buildMode);
+  const paused = useGameStore((s) => s.paused);
+  const panel = useGameStore((s) => s.panel);
+  const isTouch = useTouchPlay();
 
   const joyBase = useRef<HTMLDivElement>(null);
   const joyKnob = useRef<HTMLDivElement>(null);

@@ -7,11 +7,10 @@ import { audio } from '@/lib/audio';
 import { fireArrow, fireBolt, onBattlement, useBoltStore } from '@/game/combat';
 import { standBeforeKing, walk } from '@/game/playerPhysics/locomotion';
 import { newFloorTrack } from '@/game/playerPhysics/vertical';
-import { homeGroundY, registerHomeGroundRoot } from '@/components/world/TemplateWorld';
+import { homeGroundY, layHomeGround, mountGround, unmountGround } from '@/game/ground';
 import { TERRAIN_REGIONS } from '@/game/data/terrainRegions';
 import { KEEP_SOCKETS } from '@/game/data/keep';
 import { EYE_HEIGHT } from '@/game/data/world';
-import { mountedRegion, mountedRoot, resetTemplateGroundFallback } from '@/game/templateGround';
 import { playerState, resetPlayerState } from '@/game/playerState';
 import { useGameStore } from '@/game/store/gameStore';
 import type { CharacterConfig } from '@/game/types';
@@ -27,9 +26,7 @@ beforeEach(() => {
   useBoltStore.setState({ bolts: [] });
 });
 afterEach(() => {
-  mountedRegion.current = null;
-  mountedRoot.current = null;
-  resetTemplateGroundFallback();
+  unmountGround();
   resetPlayerState();
   vi.restoreAllMocks();
 });
@@ -77,8 +74,7 @@ describe("the walk publishes the ground under him (playerState.groundY)", () => 
     const [downs] = TERRAIN_REGIONS;
     const hill = new THREE.Mesh(new THREE.PlaneGeometry(downs.half * 2, downs.half * 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial());
     hill.position.set(downs.x, 3, downs.z);
-    hill.updateMatrixWorld(true);
-    registerHomeGroundRoot(hill);
+    layHomeGround(hill);
     try {
       expect(homeGroundY(downs.x, downs.z)).toBeCloseTo(3, 6);
       frame(downs.x, downs.z, 3);
@@ -87,7 +83,7 @@ describe("the walk publishes the ground under him (playerState.groundY)", () => 
       expect(playerState.groundY).toBeCloseTo(3, 6);
       expect(onBattlement()).toBe(false); // on main: true, and every shot 1.25 times its damage
     } finally {
-      registerHomeGroundRoot(null);
+      layHomeGround(null);
     }
   });
 
@@ -110,9 +106,7 @@ describe("the walk publishes the ground under him (playerState.groundY)", () => 
     expect(onBattlement()).toBe(false);
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial());
     ground.position.set(at.x, 14.33, at.z);
-    ground.updateMatrixWorld(true);
-    mountedRoot.current = ground;
-    mountedRegion.current = 'template-03';
+    mountGround('template-03', ground);
     frame(at.x, at.z, 14.33);
     expect(playerState.groundY).toBeCloseTo(14.33, 6);
     expect(playerState.y).toBeCloseTo(14.33, 2);
@@ -126,9 +120,7 @@ describe("the walk publishes the ground under him (playerState.groundY)", () => 
     useGameStore.setState({ destination: 'template-03' });
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial());
     ground.position.set(at.x, 14.33, at.z);
-    ground.updateMatrixWorld(true);
-    mountedRoot.current = ground;
-    mountedRegion.current = 'template-03';
+    mountGround('template-03', ground);
     const pos = { current: new THREE.Vector3(at.x, EYE_HEIGHT, at.z) }; // where a relocation leaves him
     standBeforeKing(game(), pos, { current: false }, { current: new THREE.Vector3() });
     playerState.y = pos.current.y - EYE_HEIGHT; // as publishPlayerState does

@@ -27,8 +27,6 @@ import { audio } from '@/lib/audio';
 import { exposeDebug } from '@/lib/debugHooks';
 import { BUILDABLE_BY_ID, labAssetId } from './data/buildables';
 import { labCanOccupy, labOccupyMode } from './data/labCapabilities';
-import { resolveWorldWalkableRects } from './data/templateWalkableFootprint';
-import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { CAMP_FIRE, HIDEOUT_AT, type HideoutSite } from './data/hideouts';
 import { STRONGHOLD_GATE, STRONGHOLD_SIZE, STRONGHOLD_STRENGTH } from './data/stronghold';
 import { siteById, siteMaxHp, siteSocketWorld, siteStands, type SocketSite } from './sites/sites';
@@ -47,8 +45,7 @@ import { cartState } from './carts';
 import { spawnDue } from './waveDefense';
 import { getNavGridOrNull } from './navgrid';
 import { playerState } from './playerState';
-import { TEMPLATE_WORLD_SCALE } from './templateBake';
-import { getBakeOffset, getMountedRegion, sampleTemplateGroundY } from './templateGround';
+import { getMountedRegion, visitedGroundAt, visitedWalkable } from './ground';
 import { onSessionReset } from './store/sessionHooks';
 import { onKnockOut } from './knockOutHooks';
 import type { PlacedBuilding } from './types';
@@ -250,27 +247,15 @@ export function siegeSpot(p: {
 
 // ---- the bake under it all, as the search reads it ----
 
-/** the bake's ground at the player's destination, raycast once a ~0.25 m cell (a search flies many balls down one line):
- *  undefined until that bake is mounted, or where no ray finds it */
-function bakeFloor(destination: string): FloorAt {
-  const cells = new Map<string, number | undefined>();
-  return (x, z) => {
-    if (getMountedRegion() !== destination) return undefined;
-    const key = `${Math.round(x * 4)},${Math.round(z * 4)}`;
-    if (!cells.has(key)) {
-      const y = sampleTemplateGroundY(x, z, NaN);
-      cells.set(key, Number.isFinite(y) ? y : undefined);
-    }
-    return cells.get(key);
-  };
-}
+/** the bake's ground at the player's destination: undefined until it is laid there, and where there is none */
+const bakeFloor = (destination: string): FloorAt => (x, z) => (
+  getMountedRegion() === destination ? visitedGroundAt(x, z) ?? undefined : undefined
+);
 
 /** whether the player can walk (x, z) at `destination`: on its bake's walkable rects (playerPhysics/collide.ts's bounds)
  *  and, where the destination's grid has it, on a walkable cell of it */
 function bakeWalkable(destination: string): (x: number, z: number) => boolean {
-  const dest = WORLD_DESTINATION_BY_ID[destination];
-  const rects = dest && getMountedRegion() === destination
-    ? resolveWorldWalkableRects(dest, getBakeOffset(), (dest.worldScale ?? TEMPLATE_WORLD_SCALE) / TEMPLATE_WORLD_SCALE) : null;
+  const rects = visitedWalkable(destination);
   const grid = getNavGridOrNull(destination);
   return (x, z) => !!rects?.some((r) => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ)
     && (!grid?.inBounds(x, z) || grid.isWalkable(x, z));

@@ -13,7 +13,7 @@ import { falconPos, falconSpotLabel, FALCON_SPOT_RANGE } from '@/game/falcon';
 import { useGameStore } from '@/game/store/gameStore';
 import { GROUND_BY_ID, groundOpen } from '@/game/data/grounds';
 import { TOURNEY_STEED_HOME } from '@/game/data/tourney';
-import { destinationGroundY, homeGroundY } from './TemplateWorld';
+import { groundYIn } from '@/game/ground';
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { wrapAngle } from '@/lib/math';
 import { useWorldFrame } from './useWorldFrame';
@@ -129,11 +129,7 @@ function Horse({ id, url, home, world }: { id: string; url: string; home: [numbe
       const v = distVol(s.x, s.z);
       if (v > 0.05) audio.play(Math.random() < 0.4 ? 'whinny' : 'graze', v * 0.7);
     }
-    // Wave 31 · the canonical wrapped functions, not the raw sampler — this
-    // also picks up destinationGroundY's Battle Dome floor-clamp for a horse
-    // stabled inside that ring, and homeGroundY's own terrain-region gate for
-    // one grazing on the meadow.
-    g.position.set(s.x, world ? destinationGroundY(s.x, s.z) : homeGroundY(s.x, s.z), s.z);
+    g.position.set(s.x, groundYIn(world, s.x, s.z), s.z);
     g.rotation.y = s.yaw;
   });
 

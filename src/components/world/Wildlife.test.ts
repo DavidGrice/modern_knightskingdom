@@ -15,7 +15,6 @@ vi.mock('@/game/store/gameStore', () => ({ useGameStore: (pick: (state: typeof g
 vi.mock('../fps/PlayerController', () => ({ playerState: { x: 0, y: 0, z: 0 } }));
 vi.mock('./PropModel', () => ({ default: 'PropModel', useNormalizedProp: () => null }));
 vi.mock('./RiggedProp', () => ({ default: 'RiggedProp' }));
-vi.mock('./TemplateWorld', () => ({ destinationGroundY: () => 0, homeGroundY: () => 0 }));
 vi.mock('@/lib/audio', () => ({ audio: { play: () => undefined } }));
 
 import Wildlife from './Wildlife';

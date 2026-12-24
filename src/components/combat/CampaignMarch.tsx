@@ -11,6 +11,7 @@ import type { Group } from 'three';
 import { useGameStore } from '@/game/store/gameStore';
 import { campaignMarch, campaignModel } from '@/game/campaign';
 import { marchAt, marchState, stepMarch } from '@/game/campaignMarch';
+import { destinationGroundY } from '@/game/ground';
 import { trialRunning } from '@/game/trials';
 import { playerState } from '@/game/playerState';
 import { NPC_BY_ID } from '@/game/data/npcs';
@@ -20,7 +21,7 @@ import RiggedFigure, { useIdleFidget } from '../character/RiggedFigure';
 import { HeldSword } from '../character/Equipment';
 import { CEDRIC_CONFIG } from '../world/CedricCamp';
 import JailModel from '../world/JailModel';
-import { destinationGroundY } from '../world/TemplateWorld';
+import { Grounded } from '../world/SceneDressing';
 import { useWorldFrame } from '../world/useWorldFrame';
 
 const WALK = 'anim_c_walk';
@@ -101,12 +102,6 @@ function soundOf(what: keyof typeof CUES, at: { x: number; z: number }) {
   return [name, at.x, at.z, volume] as const;
 }
 
-function Model({ x, z, yaw, world }: { x: number; z: number; yaw: number; world: string | null }) {
-  const group = useRef<Group>(null);
-  useFrame(() => { group.current?.position.setY(destinationGroundY(x, z)); });
-  return <group ref={group} position={[x, 0, z]} rotation-y={yaw}><JailModel world={world} /></group>;
-}
-
 export default function CampaignMarch() {
   const destination = useGameStore((s) => s.destination);
   const campaign = useGameStore((s) => s.campaign);
@@ -120,7 +115,7 @@ export default function CampaignMarch() {
   });
   return (
     <>
-      {model && <Model {...model} world={destination} />}
+      {model && <Grounded x={model.x} z={model.z} yaw={model.yaw}><JailModel world={destination} /></Grounded>}
       {march && <Suspense fallback={null}><March key={march.jail.id} /></Suspense>}
     </>
   );

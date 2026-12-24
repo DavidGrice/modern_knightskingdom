@@ -8,11 +8,10 @@ import { plotSpot, sendPlotRaider } from './plotRaiders';
 import { tickWaveDefense } from './waveDefense';
 import { getNavGrid } from './navgrid';
 import { playerState } from './playerState';
-import { getBakeOffset, mountedRegion } from './templateGround';
+import { mountGround, unmountGround, visitedWalkable } from './ground';
 import { useGameStore } from './store/gameStore';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { CLAIM_RADIUS } from './data/buildables';
-import { resolveWorldWalkableRects } from './data/templateWalkableFootprint';
 import { mulberry32 } from '@/lib/rng';
 import type { PlacedBuilding } from './types';
 
@@ -28,7 +27,7 @@ const FLAGS: Record<string, { x: number; z: number }> = {
 const FAR = { x: 0, z: 0, y: 0 };
 
 const there = (g: string, buildings: PlacedBuilding[] = []) => {
-  mountedRegion.current = g;
+  mountGround(g, null);
   useGameStore.setState({ destination: g, buildings, buildMode: false, paused: false });
   const grid = getNavGrid(g);
   grid.recentre(FLAGS[g].x, FLAGS[g].z);
@@ -46,7 +45,7 @@ beforeEach(() => {
 const wasPlayer = { ...playerState };
 afterEach(() => {
   vi.restoreAllMocks();
-  mountedRegion.current = null;
+  unmountGround();
   Object.assign(playerState, wasPlayer);
   useEnemyStore.setState({ enemies: [] });
   useGameStore.setState({ destination: null, buildings: [] });
@@ -60,7 +59,7 @@ describe('where a raider comes up', () => {
     for (const g of [TRIAL, RUINS]) {
       const flag = there(g);
       const dest = WORLD_DESTINATION_BY_ID[g];
-      const rects = resolveWorldWalkableRects(dest, getBakeOffset(), (dest.worldScale ?? 0.32) / 0.32);
+      const rects = visitedWalkable(g);
       for (let i = 0; i < 200; i++) {
         const p = plotSpot(g, flag)!;
         expect(off(p, flag)).toBeGreaterThanOrEqual(rects ? 10 : 20); // (nearer, where the rects leave no such place)
@@ -101,7 +100,7 @@ describe('where a raider comes up', () => {
 
   it('nowhere while the destination is not yet drawn: none is sent, and he is sent for again', () => {
     const flag = there(TRIAL);
-    mountedRegion.current = null;
+    unmountGround();
     expect(sendPlotRaider('bandit', TRIAL, flag)).toBe(false);
     expect(useEnemyStore.getState().enemies).toEqual([]);
   });

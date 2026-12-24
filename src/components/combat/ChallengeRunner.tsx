@@ -35,7 +35,7 @@ import { wasBarked } from '@/game/barks';
 import { campaignMark, tickCampaign, type CampaignDeps } from '@/game/campaign';
 import { trialRunning } from '@/game/trials';
 import { sendPlotRaider } from '@/game/plotRaiders';
-import { destinationGroundY } from '../world/TemplateWorld';
+import { destinationGroundY } from '@/game/ground';
 import CampaignSiege from './CampaignSiege';
 import CampaignCedric from './CampaignCedric';
 import CampaignMarch from './CampaignMarch';
