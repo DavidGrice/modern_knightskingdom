@@ -3,7 +3,7 @@
 // ambient light, fog and (via worldEnv) the sky tint, stars, wildlife and
 // ambience mood. Rain from the weather system dims everything.
 import { useEffect, useRef } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useAppStore } from '@/game/store/appStore';
 import { useGameStore } from '@/game/store/gameStore';
@@ -13,6 +13,8 @@ import { audio } from '@/lib/audio';
 import { playerState } from '@/game/playerState';
 import { GRAPHICS_PROFILES } from '@/game/graphicsProfiles';
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
+import { gameClock } from '@/game/clock';
+import { useWorldFrame } from './useWorldFrame';
 
 export default function DayNight() {
   const shadows = useAppStore((s) => s.settings.shadows);
@@ -65,10 +67,10 @@ export default function DayNight() {
     }
   }, [profile.shadowMapSize, profile.shadowFrustumHalf, viewDistance]);
 
-  useFrame((_, dt) => {
+  useWorldFrame((_, dt) => {
     const st = useGameStore.getState();
     worldEnv.dayLength = Math.max(120, (useAppStore.getState().settings.dayLengthMin || 12) * 60);
-    if (!st.paused && worldEnv.running) {
+    if (worldEnv.running) {
       const next = (worldEnv.time + dt / worldEnv.dayLength) % 1;
       if (next < worldEnv.time) rollDay(); // wrapped past midnight (G-04: the day counted, and said, in one place)
       worldEnv.time = next;
@@ -103,7 +105,7 @@ export default function DayNight() {
       moon.current.position.set(-40, 55, -35);
     }
     if (amb.current) {
-      const nightVision = worldEnv.nightVisionUntil > performance.now() ? 0.5 : 0;
+      const nightVision = worldEnv.nightVisionUntil > gameClock.now() ? 0.5 : 0;
       amb.current.intensity = env.ambI * rainDim + flash * 1.4 + nightVision;
       amb.current.color.setRGB(env.amb[0], env.amb[1], env.amb[2]);
     }

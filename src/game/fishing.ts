@@ -9,6 +9,7 @@ import { atGuildMaxRank, useGameStore } from './store/gameStore';
 import { callingSignature } from './data/classes';
 import { CALLING_FX, TALENT_FX } from './data/effects';
 import { exposeDebug } from '@/lib/debugHooks';
+import { gameClock } from './clock';
 
 const BITE_WINDOW = 900; // base ms to react once a fish bites
 
@@ -27,8 +28,8 @@ const MAX_RANGE = 6; // wander this far from the cast spot and the line resets
 export const fishingState = {
   nodeId: null as string | null,
   phase: 'idle' as 'idle' | 'waiting' | 'biting',
-  nextEventAt: 0,   // performance.now() when 'waiting' flips to 'biting'
-  biteDeadline: 0,  // performance.now() when the 'biting' window closes (miss)
+  nextEventAt: 0,   // gameClock.now() when 'waiting' flips to 'biting'
+  biteDeadline: 0,  // gameClock.now() when the 'biting' window closes (miss)
 };
 
 /** begin a fishing session at a node (a no-op if already fishing there) */
@@ -43,7 +44,7 @@ export function startFishing(nodeId: string, rainBoosted: boolean) {
   // passive itself, ×0.7 -> ×0.6.
   const gs = useGameStore.getState();
   const guildCut = gs.guild === 'anglers' ? (atGuildMaxRank(gs.guild, gs.guildRanks, 'anglers') ? 0.6 : 0.7) : 1;
-  fishingState.nextEventAt = performance.now() + (base + Math.random() * spread) * guildCut;
+  fishingState.nextEventAt = gameClock.now() + (base + Math.random() * spread) * guildCut;
 }
 
 function resetFishing() {
@@ -65,7 +66,7 @@ export function tickFishing(
     resetFishing();
     return;
   }
-  const now = performance.now();
+  const now = gameClock.now();
   if (fishingState.phase === 'waiting' && now >= fishingState.nextEventAt) {
     fishingState.phase = 'biting';
     fishingState.biteDeadline = now + biteWindowMs();

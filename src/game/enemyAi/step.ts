@@ -141,14 +141,12 @@ function holdToTheWalls(f: EnemyFrame, st: ReturnType<typeof useGameStore.getSta
   if (m.postSocket) { m.x = m.homeX; m.z = m.homeZ; }
 }
 
-export function stepEnemy(f: EnemyFrame, rawDt: number): void {
+export function stepEnemy(f: EnemyFrame, dt: number): void {
   const { data, path, speed, enemyAtHome } = f;
-  const dt = Math.min(rawDt, 0.05);
   const st = useGameStore.getState();
   const g = f.group.current;
   if (!g) return;
   const m = data.mob;
-  if (st.paused) return;
   dropStaleDraw(m);
 
   if (data.mountAsset) trackRidePace(f, dt);

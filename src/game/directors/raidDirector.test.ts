@@ -13,6 +13,7 @@ import { registerDefender } from '@/game/defenders';
 import { giveDefenderOrder } from '@/game/data/defenderOrders';
 import { BUILDABLE_BY_ID } from '@/game/data/buildables';
 import { raidActive, raidCooldown, raidForce, raidLost, raidPlan } from './state';
+import { gameClock } from '../clock';
 
 const HERO: CharacterConfig = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
 const game = () => useGameStore.getState();
@@ -182,11 +183,11 @@ describe('G-09 · the raid\'s voices', () => {
 
   it('the next raid hails again, past the line\'s cooldown: its arrival starts the raid\'s record afresh', () => {
     startRaid();
-    const now = performance.now();
+    const now = gameClock.now();
     useEnemyStore.getState().clear();
     tick(); // the raid beaten back
     raidCooldown.current = 0;
-    vi.spyOn(performance, 'now').mockReturnValue(now + 1e6);
+    vi.spyOn(gameClock, 'now').mockReturnValue(now + 1e6);
     raidForce.current = true;
     do tick(); while (raidPlan.incoming > 0);
     expect(vi.mocked(audio.playOnDemand).mock.calls.filter((c) => c[0] === 'greeting_raider')).toHaveLength(2);
@@ -203,7 +204,7 @@ describe('G-09 · the raid\'s voices', () => {
     // within his gap after the arrival's taunt, a piece built hears nothing (and spends nothing); past it, the taunt
     expect(game().placeBuilding('barrel', ...spots[0], 0)).toBe(true);
     expect(vi.mocked(audio.playVoice).mock.calls.filter((c) => c[0] === 'c2s02t4a')).toHaveLength(0);
-    vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 5000);
+    vi.spyOn(gameClock, 'now').mockReturnValue(gameClock.now() + 5000);
     for (const [x, z] of spots.slice(1)) expect(game().placeBuilding('barrel', x, z, 0)).toBe(true);
     expect(vi.mocked(audio.playVoice).mock.calls.filter((c) => c[0] === 'c2s02t4a')).toHaveLength(1);
   });
@@ -216,8 +217,8 @@ describe('G-09 · the raid\'s voices', () => {
     useGameStore.setState({ unlocks: [...game().unlocks, 'keep'] });
     game().addItems({ plank: 100, stone: 400, wood: 100 }, 'grant');
     const taunts = () => vi.mocked(audio.playVoice).mock.calls.filter((c) => c[0] === 'c2s02t4a').length;
-    let t = performance.now();
-    vi.spyOn(performance, 'now').mockImplementation(() => t);
+    let t = gameClock.now();
+    vi.spyOn(gameClock, 'now').mockImplementation(() => t);
     /** a raid's slot afresh, past his gap */
     const later = () => { newRaid(); t += 5000; };
     later();
@@ -270,7 +271,7 @@ describe('G-09 · the raid\'s voices', () => {
     for (const id of ['d0', 'd1']) {
       const ds = registerDefender(id, gilbert.mob.x + 1, gilbert.mob.z, 20);
       ds.hp = 0.1;
-      vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 1e5); // past every cooldown
+      vi.spyOn(gameClock, 'now').mockReturnValue(gameClock.now() + 1e5); // past every cooldown
       blowAtGuard(gilbert, game(), ds, id, false);
       expect(ds.state).toBe('downed');
     }

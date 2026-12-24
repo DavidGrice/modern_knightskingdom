@@ -13,6 +13,7 @@ import { runSessionResetHooks } from './store/sessionHooks';
 import type { EnemyData } from './combat';
 import type { CharacterConfig, PlacedBuilding, SaveGame } from './types';
 import RUINS_SAVE from './ruins.main-save.json';
+import { gameClock } from './clock';
 
 // Wave 68 (G-05) · ruins and repair. A piece a raid batters to 0 HP is left a ruin to rebuild (a building) or lies in
 // ruins on its socket (a site's piece); a damaged piece still standing is repaired for its cost times the share of HP
@@ -45,7 +46,7 @@ let notes: string[] = [];
 let now = 900_000;
 
 beforeEach(() => {
-  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  vi.spyOn(gameClock, 'now').mockImplementation(() => now);
   vi.spyOn(audio, 'play').mockImplementation(((name: string) => { sounds.push(name); return null; }) as never);
   vi.spyOn(audio, 'playAt').mockImplementation((() => null) as never);
   game().newGame(HERO);

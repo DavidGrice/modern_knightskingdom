@@ -36,6 +36,7 @@ import type { WaveDeps } from './waveDefense';
 import RaidBanner from '@/components/hud/RaidBanner';
 import RaidReportPanel from '@/components/hud/RaidReportPanel';
 import TravelPanel from '@/components/hud/TravelPanel';
+import { gameClock } from './clock';
 
 // G-15a · the outlaw bands' hideouts. (With both at nothing everything is as it was: hideouts.golden.test.ts.)
 
@@ -533,7 +534,7 @@ describe('a raid on a settlement', () => {
       allegiance, hideouts, destination: CAMP, settlements: { [CAMP]: { since: then, lastCollectedAt: then } }, claimedWorlds: { [CAMP]: { x: 1905, z: 995, groundY: 0 } },
     });
   }
-  const frame = (run = { spawnTimer: 5, wasActive: false }, d = deps) => { tickSettlementRaid(run, game(), 0.1, performance.now(), d); return run; };
+  const frame = (run = { spawnTimer: 5, wasActive: false }, d = deps) => { tickSettlementRaid(run, game(), 0.1, gameClock.now(), d); return run; };
   const waves = (run: { spawnTimer: number; wasActive: boolean }) => { for (let i = 0; i < 24; i++) { run.spawnTimer = 0; run.wasActive = true; frame(run); } };
 
   it("falls on a neutral player's too, while the outlaws have any strength", () => {
@@ -596,7 +597,7 @@ describe('a raid on a settlement', () => {
     const run = frame();
     const four = { ...deps, enemies: () => Array.from({ length: 4 }, () => ({ world: CAMP, mob: { x: 0, z: 0 } })) };
     run.spawnTimer = 0; run.wasActive = true;
-    tickSettlementRaid(run, game(), 0.1, performance.now(), four);
+    tickSettlementRaid(run, game(), 0.1, gameClock.now(), four);
     expect(sent).toHaveLength(1); // a fifth
   });
 

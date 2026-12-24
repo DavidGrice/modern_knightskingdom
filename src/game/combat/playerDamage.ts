@@ -19,6 +19,7 @@ import { PARRY_IFRAME_MS, PARRY_KNOCKBACK, PARRY_STAGGER_S, PARRY_STAMINA_COST, 
 import { combatState } from './state';
 import { useEnemyStore, type EnemyData } from './enemyStore';
 import { runKnockOutHooks } from '../knockOutHooks';
+import { gameClock } from '../clock';
 
 /** passive reduction from worn armor (+ the Ironclad perk) — stacks
  *  additively but capped, so a shield block (75% reduction) stays the
@@ -45,7 +46,7 @@ export function damagePlayer(amount: number, opts?: { melee?: boolean; attacker?
   // away from a spell bolt or an explosion — deliberately, not an oversight.
   // Silent: no sound/flash/notify, matching genre convention that during an
   // i-frame window the hit simply didn't happen.
-  if (performance.now() < combatState.iframeUntil) return;
+  if (gameClock.now() < combatState.iframeUntil) return;
   const st = useGameStore.getState();
   // Wave 8 · Sound Walls. A closed wall ring around the homestead takes a
   // fifth off every blow landed on you INSIDE it (game/fort.ts). Applied on
@@ -60,11 +61,11 @@ export function damagePlayer(amount: number, opts?: { melee?: boolean; attacker?
     // siege damage path lacks an attacker reference to stagger anyway — see
     // opts.attacker's own comment). `opts.melee` is only ever set by
     // game/enemyAi/blows.ts's own melee-vs-player call site (fireAtPlayer).
-    const parried = !!opts?.melee && (performance.now() - combatState.blockPressedAt) <= PARRY_WINDOW_MS;
+    const parried = !!opts?.melee && (gameClock.now() - combatState.blockPressedAt) <= PARRY_WINDOW_MS;
     if (parried) {
       dmg = 0;
       combatState.stamina = Math.max(0, combatState.stamina - PARRY_STAMINA_COST);
-      combatState.iframeUntil = Math.max(combatState.iframeUntil, performance.now() + PARRY_IFRAME_MS);
+      combatState.iframeUntil = Math.max(combatState.iframeUntil, gameClock.now() + PARRY_IFRAME_MS);
       audio.play('brick_collide', 1, false); // full volume, no detune — a sharper clang than the held-block hit
       if (opts?.attacker) {
         const a = opts.attacker;

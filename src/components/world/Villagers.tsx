@@ -3,7 +3,7 @@
 // cosmetic wanderers while the store ticks their production on a timer
 // (see gameStore.tickVillagers) — this component just brings them to life.
 import { useMemo, useRef, useState } from 'react';
-import { createPortal, useFrame } from '@react-three/fiber';
+import { createPortal } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '@/game/store/gameStore';
 import { worldEnv } from '@/game/env';
@@ -31,6 +31,7 @@ import { siteRuinIn } from '@/game/sites/sites';
 import type { CharacterConfig, ItemId, PlacedBuilding, Villager } from '@/game/types';
 import { wrapAngle } from '@/lib/math';
 import { hashId } from '@/lib/rng';
+import { useWorldFrame } from './useWorldFrame';
 
 const WANDER_RADIUS = 14;
 
@@ -125,7 +126,7 @@ function VillagerFigure({ villager }: { villager: Villager }) {
     (villager.world ?? null) === null ? roadSpeedMult(x, z) : 1
   );
 
-  useFrame((_, dt) => {
+  useWorldFrame((_, dt) => {
     const s = state.current;
     const g = group.current;
     if (!g) return;

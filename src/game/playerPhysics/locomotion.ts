@@ -20,6 +20,7 @@ import { crewEyeHeight, crewState, leaveEngine } from '@/game/crew';
 import { destinationFloorAt, floorUnder, _terrainOut } from './floor';
 import { collide } from './collide';
 import { fall, floorCarry, newFloorTrack, type FloorTrack } from './vertical';
+import { gameClock } from '../clock';
 
 // scratch for the movement maths (moved with it from PlayerController.tsx, where these first replaced per-frame
 // allocations — the GC-pressure fix requested 2026-07-31): never kept past the statement that reads it — safe while there
@@ -199,7 +200,7 @@ export function walk(st: ReturnType<typeof useGameStore.getState>, kb: Record<st
   // active burst: overrides steering AND speed below, but still feeds
   // the SAME collision-clamped nx/nz code every ordinary step already
   // resolves through — a bigger step, not a teleport through a wall.
-  const dodging = performance.now() < combatState.dodgeUntil;
+  const dodging = gameClock.now() < combatState.dodgeUntil;
   if (dodging) _dirV.set(combatState.dodgeDir.x, 0, combatState.dodgeDir.z);
   // movement (mounted: faster, with a stamina-limited gallop; on foot:
   // sprinting spends stamina too, the same way a sword swing does,

@@ -29,6 +29,8 @@ import PropModel from '../world/PropModel';
 import RiggedFigure from '../character/RiggedFigure';
 import LoadoutGear from '../character/LoadoutGear';
 import { destinationGroundY } from '../world/TemplateWorld';
+import { gameClock } from '@/game/clock';
+import { useWorldFrame } from '../world/useWorldFrame';
 
 /** id RiggedProp keys the tower's distance rolled on (its wheels', once RiggedProp knows their names) */
 const TOWER_ID = 'cedric_tower';
@@ -71,11 +73,9 @@ export default function CampaignSiege() {
   const tip = useRef<THREE.Group>(null);
   const tickAt = useRef(0);
 
-  useFrame((_, rawDt) => {
+  useWorldFrame((_, dt) => {
     const st = useGameStore.getState();
-    if (st.paused) return;
-    const dt = Math.min(rawDt, 0.05);
-    const now = performance.now();
+    const now = gameClock.now();
 
     // the engines, stood on the bake's ground under each once a ray finds it: not on the floor's fallback (the height
     // it last knew, or 0), which is all there is in the frames after the bake mounts

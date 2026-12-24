@@ -40,21 +40,20 @@ import { useGameStore } from './store/gameStore';
 import { useAppStore } from './store/appStore';
 import { damagePlayer, combatState } from './combat';
 import { audio } from '@/lib/audio';
+import { MAX_STEP_S } from './clock';
 
 const HERO = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
 const game = () => useGameStore.getState();
 
-/** DayNight's frame: `secs` of the clock at the 12-minute day, one second a frame */
+/** DayNight's frames: `secs` of the clock at the 12-minute day, each frame the longest there is */
 function dayNight() {
   const inst = { slots: [] as unknown[], i: 0, frames: [] as Frame[] };
   return (secs: number) => {
-    for (let s = 0; s < secs; s++) {
-      H.inst = inst;
-      inst.i = 0;
-      inst.frames = [];
-      try { (DayNight as () => unknown)(); } finally { H.inst = null; }
-      inst.frames[0]({}, 1);
-    }
+    H.inst = inst;
+    inst.i = 0;
+    inst.frames = [];
+    try { (DayNight as () => unknown)(); } finally { H.inst = null; }
+    for (let f = 0; f < Math.round(secs / MAX_STEP_S); f++) inst.frames[0]({}, MAX_STEP_S);
   };
 }
 

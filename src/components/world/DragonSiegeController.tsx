@@ -14,7 +14,6 @@
 // damage-state molds (mc006 → mc009 breached → mc010 ruined — see
 // damageBuilding). Survive either way for "Flame and Stone".
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '@/game/store/gameStore';
 import { useBoltStore } from '@/game/combat';
@@ -28,6 +27,7 @@ import { breathe, FLARE_SECONDS, MAX_BURNING, newDragonfire } from '@/game/drago
 import { loadDragonRig, type DragonRig } from './DragonOmen';
 import { pick } from '@/lib/rng';
 import { exposeDebug } from '@/lib/debugHooks';
+import { useWorldFrame } from './useWorldFrame';
 
 const SIEGE_SECONDS = 55;
 
@@ -56,11 +56,10 @@ function SiegeFlight({ cfg, hitsToRout, onDone }: { cfg: DragonSiegeConfig; hits
     onDone(routed);
   };
 
-  useFrame((_, dt) => {
+  useWorldFrame((_, dt) => {
     const g = group.current;
     if (!g || !rig || done.current) return;
     const st = useGameStore.getState();
-    if (st.paused) return;
     t.current += dt;
     if (t.current >= SIEGE_SECONDS) { finish(false); return; }
 
@@ -208,7 +207,7 @@ export default function DragonSiegeController({ config: cfg }: { config: DragonS
   // session — left hostile, every villager would flee from it. Its flight is gone with the runner; so is the siege.
   useEffect(() => () => { cfg.air.busy = false; cfg.air.hostile = false; cfg.air.hit = null; }, [cfg.air]);
 
-  useFrame(() => {
+  useWorldFrame(() => {
     if (destination || active) return;
     const st = useGameStore.getState();
     // deep at night, to a homestead worth burning — one roll per night, never

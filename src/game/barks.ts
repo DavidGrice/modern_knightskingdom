@@ -9,6 +9,7 @@
 import { audio } from '@/lib/audio';
 import type { BARK_VOICES, BarkLine } from '@/lib/audioCatalog';
 import { exposeDebug } from '@/lib/debugHooks';
+import { gameClock } from './clock';
 
 export type BarkEvent =
   | 'cedricRaid' | 'builtUnderRaid' | 'cedricCamp'
@@ -101,7 +102,7 @@ export function bark(event: BarkEvent, o: { line?: BarkLine; speaker?: string; a
   const lines = o.line ? [o.line] : def.lines;
   const speaker = o.speaker ?? def.speaker;
   const raid = o.raid ?? !!def.raid;
-  const now = o.now ?? performance.now() / 1000;
+  const now = o.now ?? gameClock.now() / 1000;
   if (!lines.length || audio.barksMuted) return false;
   // a raider falling far off: no one hears it, and the raid's one line of his kind waits for one who does
   if (def.channel === 'at' && o.at && !audio.audible(o.at.x, o.at.z)) return false;
@@ -131,7 +132,7 @@ export function bark(event: BarkEvent, o: { line?: BarkLine; speaker?: string; a
 
 /** G-09 · a line said outside the gate (the two Storm says as her duel ends, duel.ts): its cooldown is spent as the
  *  event's would be, so the court does not say it again straight after */
-export function spent(event: BarkEvent, line: BarkLine, now = performance.now() / 1000): void {
+export function spent(event: BarkEvent, line: BarkLine, now = gameClock.now() / 1000): void {
   lineFree.set(line, Math.max(lineFree.get(line) ?? 0, now + BARKS[event].cooldown));
 }
 

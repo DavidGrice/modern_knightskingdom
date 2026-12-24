@@ -22,6 +22,7 @@ import { resolveEnemyKill } from './kill';
 import { knockDown } from './knockdown';
 import { SHIELD_REDUCTION, isFrontalHit } from './shield';
 import { hitRaiderProp, RAIDER_PROPS } from './structures';
+import { gameClock } from '../clock';
 
 /**
  * One stamina-costed burst of displacement + i-frames. Decides WHETHER a
@@ -36,7 +37,7 @@ import { hitRaiderProp, RAIDER_PROPS } from './structures';
  * (the speed) and cameraRig.ts's useFovEase (the FOV).
  */
 export function tryDodge(dirX: number, dirZ: number): boolean {
-  const now = performance.now();
+  const now = gameClock.now();
   if (now < combatState.dodgeReadyAt || combatState.stamina < DODGE_STAMINA_COST) return false;
   const len = Math.hypot(dirX, dirZ) || 1;
   combatState.dodgeDir = { x: dirX / len, z: dirZ / len };
@@ -183,7 +184,7 @@ export function playerAttack(): boolean {
     ? Math.max(1, wp.stamina - CALLING_FX.combat.swingStaminaCut) : wp.stamina;
   if (combatState.stamina < staminaCost) return false;
   combatState.stamina -= staminaCost;
-  combatState.attackAt = performance.now();
+  combatState.attackAt = gameClock.now();
   // Wave 49 (C1) fix: ownsMeleeSlot recognizes ANY owned tier — without this,
   // forging a tier (which consumes the item below it) drops inventory[kind]
   // to 0 and the player would be scored as bare-fisted despite visibly
@@ -252,11 +253,9 @@ export function playerAttack(): boolean {
     return true;
   }
   // Wave 40 (A6) · combo chain: consecutive landed swings within
-  // COMBO_WINDOW_MS build toward a finisher. The window lapsing is just a
-  // timestamp check — self-resetting the moment real time exceeds it, which
-  // also covers pausing the game for a while, since performance.now() keeps
-  // advancing regardless.
-  const nowT = performance.now();
+  // COMBO_WINDOW_MS (of play: game/clock.ts) build toward a finisher. The
+  // window lapsing is just a timestamp check.
+  const nowT = gameClock.now();
   if (combatState.comboCount > 0 && nowT > combatState.comboWindowUntil) combatState.comboCount = 0;
   combatState.comboCount++;
   combatState.comboWindowUntil = nowT + COMBO_WINDOW_MS;

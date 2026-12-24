@@ -26,6 +26,7 @@
 //   game/arena: __kkarena                      game/buildCam: __kkbuildcam
 //   game/buildChallenge: __kkbuildchallenge    game/carts: __kkCart, __kkCartPos
 //   game/cedricSiege: __kkCedricWar            game/challengeModes: __kkchallenges
+//   game/clock: __kkclock (ms of play: `advance(s)` lets a probe wait out a timer)
 //   game/collisionShapes: __kkshapes           game/commandWheel: __kkwheel
 //   game/companion: __kkcompanioncombat        game/crashTest: __kkcrash
 //   game/crew: __kkcrew

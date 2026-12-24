@@ -27,6 +27,7 @@ import { raidDowned } from '@/game/directors/state';
 import { bark } from '@/game/barks';
 import { RANGED_ATTACK_CD, RANGED_DMG, type RangedProfile } from './engage';
 import type { KeepPiece } from './targeting';
+import { gameClock } from '../clock';
 
 /** a caster's spell bolt's damage (its range and cooldown are engage.ts's) */
 export const CASTER_SPELL_DMG = 1.3;
@@ -75,7 +76,7 @@ export function blowAtGuard(data: EnemyData, st: GameState, guard: DefenderState
     });
   if (guard.hp <= 0 && guard.state === 'ok') {
     guard.state = 'downed';
-    guard.downedUntil = Date.now() + DOWNED_RECOVER_MS;
+    guard.downedUntil = gameClock.now() + DOWNED_RECOVER_MS;
     if (data.raid) raidDowned.add(id); // G-07 · for the raid's report, should the raid be settled
     bark('defenderDown', { at: guard, raid: data.raid }); // G-09 · in the defenders' own voice (GenG)
     const name = st.villagers.find((v) => v.id === id)?.name ?? 'A defender';
@@ -98,7 +99,7 @@ export function blowAtTam(data: EnemyData, st: GameState, at: { x: number; z: nu
         reportAgentDamaged(COMPANION_ID, agentManager.now);
         if (ccs.hp <= 0 && ccs.state === 'ok') {
           ccs.state = 'downed';
-          ccs.downedUntil = Date.now() + DOWNED_RECOVER_MS;
+          ccs.downedUntil = gameClock.now() + DOWNED_RECOVER_MS;
           clearCombatState(COMPANION_ID); // stop a now-stale swing/approach
           st.notify('Tam is knocked down defending you!');
         }
@@ -116,14 +117,12 @@ export function blowAtVillager(data: EnemyData, st: GameState, villager: { id: s
       const vcs = villagerCombatState[villager.id];
       if (vcs) {
         vcs.hp -= dmg;
-        // §6.3's damage-memory term (Senses.ts) needs the AI clock
-        // (`agentManager.now`), NOT `Date.now()` — `downedUntil`
-        // just below is the one field on this record that stays on
-        // wall-clock time, compared against `Date.now()` elsewhere.
+        // §6.3's damage-memory term (Senses.ts) is told by the AI's own clock
+        // (`agentManager.now`, in seconds), not by the game's
         reportAgentDamaged(villager.id, agentManager.now);
         if (vcs.hp <= 0 && vcs.state === 'ok') {
           vcs.state = 'downed';
-          vcs.downedUntil = Date.now() + DOWNED_RECOVER_MS;
+          vcs.downedUntil = gameClock.now() + DOWNED_RECOVER_MS;
           clearCombatState(villager.id); // stop a now-stale swing/approach
           const name = st.villagers.find((v) => v.id === villager.id)?.name ?? 'A villager';
           st.notify(`${name} is knocked down defending the homestead!`);

@@ -13,6 +13,7 @@ import { useGameStore } from '@/game/store/gameStore';
 import { SKILLS, levelFromXp, rankFromTotalLevel } from '@/game/data/ranks';
 import KkIcon from '../ui/KkIcon';
 import CharacterPortrait from './CharacterPortrait';
+import { gameClock } from '@/game/clock';
 
 export default function Vitals() {
   const character = useGameStore((s) => s.character);
@@ -42,7 +43,7 @@ export default function Vitals() {
         bolts: inv.bolt ?? 0,
         arrows: inv.arrow ?? 0,
         draw: combatState.drawStart > 0
-          ? Math.min(1, (performance.now() - combatState.drawStart) / 1100)
+          ? Math.min(1, (gameClock.now() - combatState.drawStart) / 1100)
           : 0,
         elevated: onBattlement(),
       });

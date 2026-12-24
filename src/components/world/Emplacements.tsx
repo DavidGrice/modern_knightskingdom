@@ -13,7 +13,6 @@
 // a raider's path goes off when one walks onto it, rather than waiting for
 // the player to run over and light it under attack.
 import { useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '@/game/store/gameStore';
 import { useEnemyStore } from '@/game/combat';
 import { labAssetId } from '@/game/data/buildables';
@@ -21,6 +20,7 @@ import { labCanFire, labIsExplosive } from '@/game/data/labCapabilities';
 import { detonate, fireCannon } from '@/game/siege';
 import { crewState } from '@/game/crew';
 import { isBuilt, isHomeBuilding } from '@/game/types';
+import { useWorldFrame } from './useWorldFrame';
 
 /** how far an emplacement can see and shoot */
 const RANGE = 26;
@@ -38,8 +38,7 @@ export default function Emplacements() {
   const cooldowns = useRef<Record<string, number>>({});
   const tick = useRef(0);
 
-  useFrame((_, rawDt) => {
-    const dt = Math.min(rawDt, 0.05);
+  useWorldFrame((_, dt) => {
     // 5 Hz is plenty for turret decisions and keeps a field of them cheap
     tick.current -= dt;
     if (tick.current > 0) return;
@@ -47,7 +46,6 @@ export default function Emplacements() {
     tick.current = 0.2;
 
     const st = useGameStore.getState();
-    if (st.paused) return;
     const { enemies } = useEnemyStore.getState();
     const live = enemies.filter((e) => e.mob.state !== 'dying' && e.kind !== 'storm');
     if (!live.length) return;

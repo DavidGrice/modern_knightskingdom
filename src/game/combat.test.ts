@@ -16,6 +16,7 @@ import { horses, mountHorse, registerHorse, resetRiding, ridingState } from './r
 import { useGameStore } from './store/gameStore';
 import { useAppStore } from './store/appStore';
 import type { CharacterConfig, PlacedBuilding } from './types';
+import { gameClock } from './clock';
 
 const HERO: CharacterConfig = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
 const game = () => useGameStore.getState();
@@ -43,7 +44,7 @@ function fell(e: EnemyData): void {
 
 beforeEach(() => {
   clock = 100_000;
-  vi.spyOn(performance, 'now').mockImplementation(() => clock);
+  vi.spyOn(gameClock, 'now').mockImplementation(() => clock);
   // 0.999: every loot chance below 1 fails, so a kill's haul is exactly what the test put in the purse
   vi.spyOn(Math, 'random').mockImplementation(() => 0.999);
   vi.spyOn(audio, 'play').mockImplementation((() => null) as never);

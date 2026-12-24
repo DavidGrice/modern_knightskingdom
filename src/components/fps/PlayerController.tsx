@@ -29,6 +29,7 @@ import { relocate, standBeforeKing, flyPhoto, crewEngine, walk, photoReturn, kee
 import { newFloorTrack } from '@/game/playerPhysics/vertical';
 import { holdToAct, dropHold } from '@/game/interaction/holdToAct';
 import { courtBarks } from '@/game/courtBarks';
+import { MAX_STEP_S } from '@/game/clock';
 
 
 export { playerState };
@@ -106,7 +107,7 @@ export default function PlayerController() {
   useFovEase(camera, settings);
 
   useFrame((_, rawDt) => {
-    const dt = Math.min(rawDt, 0.05);
+    const dt = Math.min(rawDt, MAX_STEP_S);
     const st = useGameStore.getState();
     const frozen = st.paused || st.buildMode || st.panel !== 'none' || !!st.ceremony;
     const kb = useAppStore.getState().settings.keybinds;

@@ -20,6 +20,7 @@ import { PLAYER_RADIUS } from './data/world';
 import { useGameStore } from './store/gameStore';
 import type { EnemyData } from './combat';
 import type { CharacterConfig, PlacedBuilding } from './types';
+import { gameClock } from './clock';
 
 // Wave 69 (G-02) · the keep's walls stop people. A finished Grand Keep's pieces were no obstacle to anything — the player
 // walked through them, the raiders' ways ran through them, an arrow flew through — and now each piece standing is a
@@ -48,7 +49,7 @@ let notes: string[] = [];
 let now = 2_000_000;
 
 beforeEach(() => {
-  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  vi.spyOn(gameClock, 'now').mockImplementation(() => now);
   vi.spyOn(audio, 'play').mockImplementation(((name: string) => { sounds.push(name); return null; }) as never);
   game().newGame(HERO);
   useGameStore.setState({ notify: (m: string) => { notes.push(m); }, nodes: [] } as never);

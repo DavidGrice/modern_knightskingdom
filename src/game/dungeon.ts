@@ -149,7 +149,7 @@ export interface DungeonRoom {
   captiveZ: number;
   /** Wave 48 (B9) · only meaningful for objective:'survive'. 0 means the
    *  timer hasn't started — the crypt's 1Hz director sets this to
-   *  `Date.now() + SURVIVE_DURATION_MS` the moment the player is physically
+   *  `gameClock.now() + SURVIVE_DURATION_MS` the moment the player is physically
    *  inside the room's AABB, deliberately NOT the instant the layout
    *  generates the way 'combat' spawns immediately: a dungeon-wide instant
    *  start would let a player dawdle in earlier rooms until survive's clock

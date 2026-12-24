@@ -10,7 +10,6 @@
 // file also rolls his jailbreak (below), which can put him right back in
 // this same rotation for a tier-scaled rematch.
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '@/game/store/gameStore';
 import { useEnemyStore, type EnemyKind } from '@/game/combat';
 import { worldEnv } from '@/game/env';
@@ -31,6 +30,7 @@ import RiggedProp, { fireProp } from './RiggedProp';
 import { fireSound } from '@/game/siege';
 import { pick } from '@/lib/rng';
 import { exposeDebug } from '@/lib/debugHooks';
+import { useWorldFrame } from './useWorldFrame';
 
 /** final stand: seconds after the escort arrives before a single wave-2
  *  reinforcement rushes in, if he's still standing — Wave 38 (A1): promoted
@@ -70,10 +70,9 @@ function WarParty({ onDone }: { onDone: (routed: boolean) => void }) {
     onDone(routed);
   };
 
-  useFrame((_, dt) => {
+  useWorldFrame((_, dt) => {
     if (done.current) return;
     const st = useGameStore.getState();
-    if (st.paused) return;
     t.current += dt;
     if (t.current >= SIEGE_SECONDS) { finish(false); return; }
 
@@ -166,7 +165,7 @@ export default function CedricSiege() {
   // it from the enemy store, which the screen coming down does not touch.)
   useEffect(() => () => { cedricWarState.active = false; }, []);
 
-  useFrame((_, dt) => {
+  useWorldFrame((_, dt) => {
     // final stand: runs wherever the player is (his own camp, a different
     // `destination` entirely from the homestead) — deliberately NOT behind
     // the homestead-only gate below

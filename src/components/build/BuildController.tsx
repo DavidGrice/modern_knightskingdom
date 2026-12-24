@@ -14,7 +14,7 @@
 // CLN-27 · the camera rig is useBuildCamera.ts, the keyboard useBuildHotkeys.ts, and what is drawn over the ground
 // BuildGhost.tsx; this file keeps the piece in hand, the gestures, hold-to-place and the verdicts they all read.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useThree } from '@react-three/fiber';
 import { OrthographicCamera } from '@react-three/drei';
 import * as THREE from 'three';
 import { useGameStore } from '@/game/store/gameStore';
@@ -28,6 +28,7 @@ import type { ItemId } from '@/game/types';
 import { CAM_BACK, CAM_H, buildArea, useBuildCamera } from './useBuildCamera';
 import { useBuildHotkeys } from './useBuildHotkeys';
 import BuildGhost from './BuildGhost';
+import { useWorldFrame } from '../world/useWorldFrame';
 
 const REGION_CX = (BUILD_REGION.minX + BUILD_REGION.maxX) / 2;
 const REGION_CZ = (BUILD_REGION.minZ + BUILD_REGION.maxZ) / 2;
@@ -187,8 +188,7 @@ export default function BuildController() {
     setPlaceFrac(0);
   }, [selection, blueprintSelection, moving]);
 
-  useFrame((_, rawDt) => {
-    const dt = Math.min(rawDt, 0.05);
+  useWorldFrame((_, dt) => {
     // hold-to-place: hold LMB over a valid spot to commit a fresh piece or
     // blueprint (the move tool stays an instant click — see onClick below).
     // Moving the cursor to a DIFFERENT snapped cell mid-hold restarts the

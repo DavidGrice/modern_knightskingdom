@@ -27,7 +27,7 @@ interface VillagerCombatState {
   hp: number;
   maxHp: number;
   state: 'ok' | 'downed';
-  downedUntil: number; // Date.now() ms — real time, same clock DefenderState uses for this field
+  downedUntil: number; // ms by the game's clock (game/clock.ts), as DefenderState's
 }
 
 /** A plain villager's whole health pool (Wave 21 investigation). ~33% of an

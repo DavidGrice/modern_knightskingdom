@@ -43,12 +43,12 @@ export const combatState = {
    *  as the bare-fisted default (see activeMelee) — nothing is ever guaranteed
    *  to be owned, so this is a PREFERENCE, not a claim of ownership. */
   meleeWeapon: 'sword' as MeleeWeaponId,
-  /** performance.now() the longbow draw started, 0 = not drawing */
+  /** gameClock.now() the longbow draw started, 0 = not drawing */
   drawStart: 0,
   aiming: false,
   /** seconds of remaining hurt-vignette */
   flash: 0,
-  /** performance.now() of the last attack swing (viewmodel animation) */
+  /** gameClock.now() of the last attack swing (viewmodel animation) */
   attackAt: 0,
   /** set by damage logic; relocate (game/playerPhysics/locomotion.ts) teleports and clears it */
   teleportTo: null as [number, number] | null,
@@ -56,7 +56,7 @@ export const combatState = {
   // ---- Wave 40 (A6) · real melee depth: dodge-roll, parry timing, i-frames,
   // combo chain. Plain fields on this same always-on mutable object — no
   // parallel store, matching every field above.
-  /** performance.now() of block's rising edge — lets damagePlayer tell a
+  /** gameClock.now() of block's rising edge — lets damagePlayer tell a
    *  just-pressed parry from a long-held block (see tryDodge's sibling
    *  reasoning in melee.ts and damagePlayer's parry branch). Stamped by
    *  CombatController's startBlock(), which only ever runs on a true
@@ -67,15 +67,15 @@ export const combatState = {
   dodgeQueued: false,
   /** world-space unit vector, captured at trigger time by tryDodge() */
   dodgeDir: { x: 0, z: -1 },
-  /** performance.now() the active dodge burst ends */
+  /** gameClock.now() the active dodge burst ends */
   dodgeUntil: 0,
-  /** performance.now() cooldown gate — tryDodge refuses a new roll before this */
+  /** gameClock.now() cooldown gate — tryDodge refuses a new roll before this */
   dodgeReadyAt: 0,
   /** shared invincibility gate — both dodge and a successful parry write this;
    *  damagePlayer's very first line is an early-return while now < this */
   iframeUntil: 0,
   /** consecutive landed melee swings within COMBO_WINDOW_MS of each other */
   comboCount: 0,
-  /** performance.now() the current combo chain lapses if no swing lands first */
+  /** gameClock.now() the current combo chain lapses if no swing lands first */
   comboWindowUntil: 0,
 };

@@ -7,6 +7,7 @@
 import { useState } from 'react';
 import { arenaState, ARENA_ENV_BY_ID, ARENA_MILESTONES } from '@/game/arena';
 import { useRafPoll } from './useRafPoll';
+import { gameClock } from '@/game/clock';
 
 /** Wave 43 (A5) — appended to the same polled badge text, not a second
  *  component: one line, one throttle, matching this file's own header note
@@ -15,7 +16,7 @@ function objectiveSuffix(): string {
   const obj = arenaState.objective;
   if (!obj) return '';
   const remainingKills = Math.max(0, obj.need - (arenaState.kills - obj.startKills));
-  const remainingS = Math.max(0, Math.ceil((obj.deadline - performance.now()) / 1000));
+  const remainingS = Math.max(0, Math.ceil((obj.deadline - gameClock.now()) / 1000));
   return ` · bonus: ${remainingKills} more in ${remainingS}s`;
 }
 

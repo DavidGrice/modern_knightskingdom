@@ -19,6 +19,7 @@ import { pick, randInt } from '@/lib/rng';
 import { exposeDebug } from '@/lib/debugHooks';
 import { ringPoint } from './spawnUtil';
 import type { EnemyDeps } from './waveDefense';
+import { gameClock } from './clock';
 
 export type ArenaEnvId = 'earth' | 'water' | 'snow' | 'lava';
 
@@ -74,7 +75,7 @@ export const ARENA_MILESTONES = [50, 100, 200, 500];
 interface ArenaObjective {
   startKills: number;
   need: number;
-  deadline: number; // performance.now() timestamp
+  deadline: number; // gameClock.now() timestamp
 }
 const ARENA_OBJECTIVE_KILLS = 10;
 const ARENA_OBJECTIVE_TIME_MS = 30_000;
@@ -91,7 +92,7 @@ export function startArenaObjective() {
   arenaState.objective = {
     startKills: arenaState.kills,
     need: ARENA_OBJECTIVE_KILLS,
-    deadline: performance.now() + ARENA_OBJECTIVE_TIME_MS,
+    deadline: gameClock.now() + ARENA_OBJECTIVE_TIME_MS,
   };
 }
 
@@ -196,15 +197,14 @@ const MAX_TARGET = 8;
 
 type Store = ReturnType<typeof import('./store/gameStore').useGameStore.getState>;
 /** what a frame of the arena reads of the game store: ONE snapshot, taken by the component at the top of its frame */
-export type ArenaTickStore = Pick<Store, 'destination' | 'paused' | 'addItems' | 'notify'>;
+export type ArenaTickStore = Pick<Store, 'destination' | 'addItems' | 'notify'>;
 /** The spawn-check countdown. It belongs to ArenaSpawner (a ref, for the component's lifetime), NOT to arenaState:
  *  it starts at 0, is written only by `-= dt` and `= SPAWN_CHECK_INTERVAL`, and is never reset between runs — so
  *  a second run's first spawn comes wherever the last run left the countdown, and a remount checks at once. */
 export interface ArenaRun { timer: number }
 
-/** CLN-20 · one frame of the arena: ArenaSpawner's whole frame loop, gating included (not in the arena, or paused:
- *  nothing). `dt` is the RAW frame delta. The clock is read inline at the objective's expiry test, and only there
- *  (`startArenaObjective` reads it again for itself).
+/** CLN-20 · one frame of the arena: ArenaSpawner's whole frame loop (away from the arena: nothing). The clock is read
+ *  inline at the objective's expiry test, and only there (`startArenaObjective` reads it again for itself).
  *
  *  Order of `Math.random` draws, which a seeded stream sees: per milestone crossed — the loot roll, the champion's
  *  kind, the champion's angle, the spawn's own draws, then the next environment (every milestone but the first);
@@ -214,7 +214,6 @@ export interface ArenaRun { timer: number }
 export function tickArena(run: ArenaRun, st: ArenaTickStore, dt: number, deps: EnemyDeps) {
   const inArena = st.destination === 'arena' && arenaState.active;
   if (!inArena) return;
-  if (st.paused) return;
 
   // milestone check — every frame while in the arena, cheap (4-entry
   // array, only ever grants once per threshold via milestonesClaimed)
@@ -264,7 +263,7 @@ export function tickArena(run: ArenaRun, st: ArenaTickStore, dt: number, deps: E
       const drop = rollArenaMilestoneLoot();
       st.addItems(drop, 'grant');
       st.notify('Bonus objective complete! The arena rewards you further.', true);
-    } else if (performance.now() >= obj.deadline) {
+    } else if (gameClock.now() >= obj.deadline) {
       // a redo, not a punishment — same forgiving tone as a missed
       // milestone: it just quietly stops offering this bonus
       arenaState.objective = null;

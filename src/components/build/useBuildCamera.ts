@@ -3,12 +3,12 @@
 // drag-pan and the WASD pan, and the per-frame placing of the camera itself. `keys` is the held-keys map the build
 // view's keyboard (useBuildHotkeys.ts) writes; `setAzQuarter` is how Q/E turn the view.
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
-import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { WORLD_HALF } from '@/game/data/world';
 import { buildCamState } from '@/game/buildCam';
 import { playerState } from '@/game/playerState';
 import { destinationGroundY, homeGroundY } from '@/components/world/TemplateWorld';
+import { useWorldFrame } from '../world/useWorldFrame';
 
 // Raked build view (2026-07-20): the camera used to sit straight overhead
 // (`position(c.x, 90, c.z)`, `up = -Z`), which flattened every piece into a
@@ -151,8 +151,7 @@ export function useBuildCamera({ gl, area, destination, keys }: {
     };
   }, [gl]);
 
-  useFrame((_, rawDt) => {
-    const dt = Math.min(rawDt, 0.05);
+  useWorldFrame((_, dt) => {
     // ease toward the quarter turn Q/E asked for (see ROT_EASE)
     const azTarget = (azQuarterRef.current * Math.PI) / 2;
     azRef.current += (azTarget - azRef.current) * Math.min(1, dt * ROT_EASE);

@@ -16,6 +16,7 @@ import {
   isKnocked, knockClip, knockClips, knockDown, knockLift, knockPlay, stillDown, BLAST_ARC, BLAST_THROW, KNOCK_FALL_S,
   KNOCK_GUARD_S, KNOCK_HOLD_S, KNOCK_S,
 } from './knockdown';
+import { gameClock } from '../clock';
 
 const HERO: CharacterConfig = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
 const game = () => useGameStore.getState();
@@ -40,7 +41,7 @@ function runRam(id: string, x: number, z: number) {
 
 beforeEach(() => {
   clock += 100_000; // on from the last test's: the ram's cooldowns are the module's own
-  vi.spyOn(performance, 'now').mockImplementation(() => clock);
+  vi.spyOn(gameClock, 'now').mockImplementation(() => clock);
   vi.spyOn(Math, 'random').mockImplementation(() => 0.999);
   vi.spyOn(audio, 'play').mockImplementation((() => null) as never);
   vi.spyOn(audio, 'playVoice').mockImplementation((() => undefined) as never);

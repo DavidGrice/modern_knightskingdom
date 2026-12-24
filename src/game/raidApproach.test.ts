@@ -24,6 +24,7 @@ import { playerState } from './playerState';
 import { defenderState } from './defenders';
 import { useGameStore } from './store/gameStore';
 import type { CharacterConfig, PlacedBuilding } from './types';
+import { gameClock } from './clock';
 
 // Wave 70.1 (G-03) · raiders peel off to different sides, the ram comes by the road, the ladder goes up where they are;
 // and a raider shut off from his mark batters a way through the player's own walls too — the keep's gatehouse first,
@@ -47,7 +48,7 @@ let now = 5_000_000;
 const was = { x: playerState.x, z: playerState.z };
 
 beforeEach(() => {
-  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  vi.spyOn(gameClock, 'now').mockImplementation(() => now);
   vi.spyOn(audio, 'play').mockImplementation((() => null) as never);
   vi.spyOn(audio, 'playVoice').mockImplementation((() => undefined) as never);
   vi.spyOn(audio, 'playAt').mockImplementation((() => null) as never);

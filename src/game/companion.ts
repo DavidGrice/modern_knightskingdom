@@ -63,7 +63,7 @@ interface CompanionCombatState {
   hp: number;
   maxHp: number;
   state: 'ok' | 'downed';
-  downedUntil: number; // Date.now() ms — same wall-clock convention DefenderState/VillagerCombatState use
+  downedUntil: number; // ms by the game's clock (game/clock.ts), as DefenderState's
 }
 
 /** Wave 25's own flat number, now the LEVEL-1/no-gear floor rather than a

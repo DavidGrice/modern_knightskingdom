@@ -32,6 +32,7 @@ import { findTarget } from './interaction/findTarget';
 import { holdToAct, type HoldCtx } from './interaction/holdToAct';
 import { crewEngine } from './playerPhysics/locomotion';
 import type { CharacterConfig, PlacedBuilding, SaveGame } from './types';
+import { gameClock } from './clock';
 
 // G-16b · besieging an outlaw band's stronghold: who is besieged and who stormed, the siege train, where its copies are
 // laid (the ball flown to the gate), their aim and reload, the crews hired and their fire, a band's fortress taking a
@@ -70,7 +71,7 @@ let notes: string[] = [];
 let now = 2_000_000;
 
 beforeEach(() => {
-  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  vi.spyOn(gameClock, 'now').mockImplementation(() => now);
   vi.spyOn(audio, 'play').mockImplementation((() => null) as never);
   vi.spyOn(audio, 'playAt').mockImplementation((() => null) as never);
   vi.spyOn(audio, 'playVoice').mockImplementation((() => undefined) as never);

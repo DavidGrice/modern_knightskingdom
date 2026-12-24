@@ -4,12 +4,13 @@ import {
 } from './arena';
 import { ARENA_ORIGIN, ARENA_RADIUS } from './data/worlds';
 import type { EnemyDeps, WaveEnemy } from './waveDefense';
+import { gameClock } from './clock';
 
 /** the frame's store snapshot, stood in for: what the arena says and pays is recorded in `calls` */
 function snapshot(over: Partial<ArenaTickStore> = {}) {
   const calls: unknown[][] = [];
   const st = {
-    destination: 'arena', paused: false,
+    destination: 'arena',
     addItems: (items: unknown, why: unknown) => { calls.push(['addItems', items, why]); },
     notify: (text: unknown, big: unknown) => { calls.push(['notify', text, big]); },
     ...over,
@@ -39,14 +40,14 @@ const GOLD_ONLY = [0, 0.5, 0.9, 0.9];
 let clock: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   resetArenaRun('earth');
-  clock = vi.spyOn(performance, 'now').mockReturnValue(10_000);
+  clock = vi.spyOn(gameClock, 'now').mockReturnValue(10_000);
 });
 afterEach(() => { vi.restoreAllMocks(); });
 
 describe('the arena stands down', () => {
-  it('when the player is not in it, when no run is on, and when the game is paused — the countdown untouched', () => {
+  it('when the player is not in it, and when no run is on — the countdown untouched', () => {
     arenaState.kills = 500;
-    for (const [over, active] of [[{ destination: 'template-04' }, true], [{ destination: null }, true], [{}, false], [{ paused: true }, true]] as const) {
+    for (const [over, active] of [[{ destination: 'template-04' }, true], [{ destination: null }, true], [{}, false]] as const) {
       arenaState.active = active;
       const { st, calls } = snapshot(over as Partial<ArenaTickStore>);
       const run: ArenaRun = { timer: 0.3 };

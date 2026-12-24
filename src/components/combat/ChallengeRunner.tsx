@@ -26,7 +26,6 @@
 // CampaignCedric.tsx (its jail is a piece of the ground's: Buildings.tsx); G-14b · and Challenge VI's jail to be painted,
 // and Cedric marched into the player's own, by CampaignMarch.tsx.
 import { useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
 import type { Mesh, MeshBasicMaterial } from 'three';
 import { useGameStore } from '@/game/store/gameStore';
 import { useEnemyStore } from '@/game/combat';
@@ -46,6 +45,8 @@ import {
   joustChallengeState, joustRingOffsets, JOUST_RING_COUNT, JOUST_RING_RADIUS,
   tickGather, tickDefend, tickJoust, type ChallengeDeps, type DefendRun,
 } from '@/game/challengeModes';
+import { gameClock } from '@/game/clock';
+import { useWorldFrame } from '../world/useWorldFrame';
 
 /** CLN-20 · what the ticks need from outside game/challengeModes.ts (which
  *  imports neither store, like its sibling rule modules). Built once; each
@@ -75,10 +76,9 @@ export default function ChallengeRunner() {
   // here, not in challengeModes.ts, so that a remount starts them afresh
   const defendRun = useRef<DefendRun>({ spawnTimer: DEFEND_SPAWN_INTERVAL_S, wasActive: false });
 
-  useFrame((_, dt) => {
+  useWorldFrame((_, dt) => {
     const st = useGameStore.getState();
-    if (st.paused) return;
-    const now = performance.now();
+    const now = gameClock.now();
 
     // -------------------------------------------------------------------
     // Gather Race
@@ -94,7 +94,7 @@ export default function ChallengeRunner() {
     }
 
     // -------------------------------------------------------------------
-    // Defend the Plot (raw dt: no clamp)
+    // Defend the Plot
     tickDefend(defendRun.current, st, dt, now, DEPS);
 
     // -------------------------------------------------------------------

@@ -22,6 +22,7 @@ import ErrorBoundary from '../ui/ErrorBoundary';
 import GameWorld from '../world/GameWorld';
 import HUD from '../hud/HUD';
 import TouchControls from '../hud/TouchControls';
+import GamepadMenuController from '../fps/GamepadMenuController';
 import FactionTheme from '../hud/FactionTheme';
 import Panels from '../hud/Panels';
 import BuildBar from '../hud/BuildBar';
@@ -299,6 +300,9 @@ export default function GameScreen() {
     <div style={{ position: 'absolute', inset: 0 }} onContextMenu={(e) => e.preventDefault()}>
       <ErrorBoundary name="scene" fallback={<WorldFailed />} onError={worldFailed}>
         <Canvas
+          // paused, the world draws no frames, so nothing in it can go on: whatever forgets to ask is stopped too, and
+          // the machine rests. ('demand': a frame is still drawn when something needs one, as a resized window does.)
+          frameloop={paused ? 'demand' : 'always'}
           shadows={shadows}
           dpr={profile.dpr}
           // Requested 2026-07-31: once any PostProcessing AA mode is active,
@@ -320,6 +324,7 @@ export default function GameScreen() {
       </ErrorBoundary>
       <HUD saveProblem={saveProblem} />
       <TouchControls />
+      <GamepadMenuController />
       <FactionTheme />
       <div className="hud" style={{ zIndex: 12 }}>
         {buildMode && <BuildBar />}

@@ -3,6 +3,7 @@
 // frozen where it fell until the recovery time, then stands up at full
 // health. Villagers.tsx, Defenders.tsx and Companion.tsx each carried the
 // same few lines for it, near the top of their frame loops.
+import { gameClock } from './clock';
 
 /** What the gate reads and restores: a DefenderState (game/defenders.ts), a
  *  villager's combat record (game/villagerCombat.ts), the companion's
@@ -11,7 +12,7 @@ export interface Downable {
   hp: number;
   maxHp: number;
   state: 'ok' | 'downed';
-  /** Date.now() ms — stamped at the blow that downed them (game/enemyAi/blows.ts) */
+  /** the game clock's ms (game/clock.ts) — stamped at the blow that downed them (game/enemyAi/blows.ts) */
   downedUntil: number;
 }
 
@@ -22,12 +23,11 @@ export interface Downable {
  * figure in the scene neither moves nor acts. In the frame it recovers the
  * gate returns false and the rest of that frame runs.
  *
- * `downedUntil` is wall-clock, so `now` is too. It is read only when someone
- * is down, unless the caller hands in a reading of its own.
+ * His time on the ground is the game's (game/clock.ts): a pause does not have him back on his feet.
  */
-export function applyDownedGate(who: Downable, figure: { visible: boolean }, now?: number): boolean {
+export function applyDownedGate(who: Downable, figure: { visible: boolean }): boolean {
   if (who.state === 'downed') {
-    if ((now ?? Date.now()) >= who.downedUntil) { who.state = 'ok'; who.hp = who.maxHp; }
+    if (gameClock.now() >= who.downedUntil) { who.state = 'ok'; who.hp = who.maxHp; }
     else { figure.visible = false; return true; }
   }
   figure.visible = true;

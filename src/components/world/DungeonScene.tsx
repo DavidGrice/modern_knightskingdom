@@ -20,6 +20,7 @@ import { navSteer, type NavAgent } from '@/game/navgrid';
 import { playerState } from '@/game/playerState';
 import type { CharacterConfig } from '@/game/types';
 import { wrapAngle } from '@/lib/math';
+import { useWorldFrame } from './useWorldFrame';
 
 const STONEWALL = BUILDABLE_BY_ID.stonewall;
 
@@ -65,7 +66,7 @@ function CaptiveFigure({ room, ox, oz }: { room: DungeonRoom; ox: number; oz: nu
   const yaw = useRef(0);
   const nav = useRef<NavAgent>({ x: room.cx, z: room.cz, region: 'dungeon' });
 
-  useFrame((_, dt) => {
+  useWorldFrame((_, dt) => {
     const g = group.current;
     if (!g) return;
     if (!room.captiveFreed) {

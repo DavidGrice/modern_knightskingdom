@@ -1,7 +1,6 @@
 'use client';
 // The traveling merchant: visits by day with his cart, gone by night.
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import RiggedFigure from '../character/RiggedFigure';
 import RiggedProp from './RiggedProp';
@@ -20,6 +19,7 @@ import type { CharacterConfig } from '@/game/types';
 import { preloadClip, type RiggedMinifig } from '@/lib/minifigRig';
 import { wrapAngle } from '@/lib/math';
 import { exposeDebug } from '@/lib/debugHooks';
+import { useWorldFrame } from './useWorldFrame';
 
 const MERCHANT_CONFIG: CharacterConfig = {
   name: 'Merchant', headDonor: 'minifiggenericgood00', bodyDonor: 'minifiggenericgood00',
@@ -262,14 +262,10 @@ export default function Merchant() {
   // outline down where it is drawn
   exposeDebug('__kkmerchantTeam', team);
 
-  useFrame((_, rawDt) => {
+  useWorldFrame((_, dt) => {
     const g = group.current;
     if (!g) return;
     const s = state.current;
-    // his step, a tenth of a second's at most: a frame over 1.1 s long (a tab brought back) is not walked in one
-    // stride, straight on past the point he makes for — the clock it ran on is kept to below, along his way — and a
-    // shorter hitch only quickens his step to make the time up
-    const dt = Math.min(rawDt, 0.1);
     const stage = merchantStage(worldEnv.time);
     s.hurry = 1;
     // the seconds of play the clock ran since the last frame (a clock set back reads as one run on round the day)
@@ -278,7 +274,7 @@ export default function Merchant() {
 
     // Whenever the clock moves on without him — at a change of stage, and when it has run more than a second beyond
     // his step: a night's sleep and a knock-out (but in the arena, which only brings the player home) both set it to
-    // 0.27, inside his walk in; a game loaded; a frame over 1.1 s long — he keeps to his schedule on the walk it finds
+    // 0.27, inside his walk in; a game loaded — he keeps to his schedule on the walk it finds
     // him on (keepToSchedule). Out of hiding — the stage before was 'away', or he has just been mounted (this component
     // is mounted at home only, so a return home mounts him afresh) — he is put where it says: the morning's walk finds
     // him at the road's end, a night's sleep as far along his walk in as the time since it set out allows (on a long

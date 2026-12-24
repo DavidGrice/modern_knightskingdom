@@ -11,6 +11,7 @@ import { fishingState } from './fishing';
 import { BUILD_CHALLENGE_ID, buildChallengeState, startBuildChallenge } from './buildChallenge';
 import { BUILDABLE_BY_ID } from './data/buildables';
 import { STATION_RANGE } from './data/world';
+import { gameClock } from './clock';
 
 type FrameStore = Parameters<typeof tickWorldFrame>[0];
 type SweepStore = Parameters<typeof sweepWorld>[0];
@@ -24,7 +25,7 @@ beforeEach(() => {
   said.length = 0;
   Object.assign(fishingState, { nodeId: null, phase: 'idle', nextEventAt: 0, biteDeadline: 0 });
   Object.assign(buildChallengeState, { active: false, deadline: 0, built: 0 });
-  vi.spyOn(performance, 'now').mockReturnValue(100_000);
+  vi.spyOn(gameClock, 'now').mockReturnValue(100_000);
 });
 afterEach(() => { vi.restoreAllMocks(); });
 

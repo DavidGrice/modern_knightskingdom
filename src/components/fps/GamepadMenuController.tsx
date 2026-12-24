@@ -31,18 +31,10 @@
 // Per-direction d-pad rebinding is also declined — see gamepadInput.ts's
 // header comment.
 //
-// Mounted UNCONDITIONALLY in GameWorld.tsx (like ArenaSpawner/AiRuntime),
-// deliberately NOT gated behind `!buildMode` the way CombatController is —
-// Start/B need to keep working to pause/back out even while BuildController
-// (not PlayerController) owns movement, exactly like the keyboard Escape
-// handler (GameScreen.tsx, always mounted regardless of buildMode) already
-// does. Its own useFrame runs every rendered frame regardless of
-// paused/panel state too, same reasoning: a paused/panelled game still
-// renders (the pause overlay sits ON TOP of a live Canvas), so nothing stops
-// this from polling — it has to be the thing that gets the player OUT of
-// paused/panelled in the first place.
-import { useFrame } from '@react-three/fiber';
-import { useRef } from 'react';
+// Mounted by GameScreen.tsx for as long as the game is on, in build mode and behind a panel too, exactly like the
+// keyboard's Escape handler there. It polls on animation frames of its own and not in the world's (useFrame): the world
+// draws no frames while the game is paused, and this is what gets a controller's player back out of the pause.
+import { useEffect } from 'react';
 import { useGameStore, type PanelId } from '@/game/store/gameStore';
 import { useAppStore } from '@/game/store/appStore';
 import type { GamepadAction } from '@/game/data/gamepadInput';
@@ -57,39 +49,30 @@ const FOCUSABLE_SELECTOR = 'button:not(:disabled), [tabindex]:not([tabindex="-1"
  *  three: the research pass's own scoping call, not every panel a keyboard
  *  can reach — a deliberately small, honest slice.
  *
- *  Wave 33: `action` (not a raw button index) — the actual index is now
- *  rebindable, so it's resolved live from the settings store every frame
- *  inside useFrame below instead of being baked in here at module-load time.
- *  This array itself only had to change shape, not location: it was already
- *  built once at import time, which is exactly the staleness a rebind would
- *  have hit without this. */
+ *  Wave 33: `action`, not a raw button index: the index is rebindable, so it
+ *  is read from the settings store at every poll. */
 const TOGGLE_PANEL: { action: GamepadAction; panel: PanelId }[] = [
   { action: 'menuInventory', panel: 'inventory' },
   { action: 'menuCrafting', panel: 'crafting' },
   { action: 'menuQuests', panel: 'quests' },
 ];
 
-export default function GamepadMenuController() {
-  const prev = useRef<Record<number, boolean>>({});
-  // Wave 61 (H1) · which panel the LAST frame saw, so opening one (or
-  // switching MenuTabs' tab, which is also just a `setPanel` call) can be
-  // told apart from every other frame where nothing changed — this component
-  // only polls (see header comment), it doesn't subscribe/re-render on
-  // `panel`, so a ref is the right home for "did it change" rather than
-  // reactive state.
-  const lastPanel = useRef<PanelId>('none');
+/** The controller's menu buttons, read once per call. What it keeps between calls is its own: which buttons were down
+ *  (a press is told from a hold), and which menu it last saw open. */
+export function menuPads(): () => void {
+  let was: Record<number, boolean> = {};
+  let menuWas: PanelId | 'pause' = 'none';
 
-  useFrame(() => {
-    const pads = typeof navigator !== 'undefined' ? navigator.getGamepads?.() : null;
-    const gp = pads?.[0];
-    const was = prev.current;
+  return () => {
+    const gp = navigator.getGamepads?.()?.[0];
     const now: Record<number, boolean> = {};
     // hand-rolled edge detector — a Gamepad object has no native down/up
-    // event, so "was this button just pressed THIS frame" has to be tracked
-    // by hand, same convention CombatController's touch/pad blocks use. A
-    // missing gp (never connected, or disconnected mid-session) reads every
-    // button as not-pressed, which self-heals a stuck edge within one frame
-    // exactly like the player's own pollGamepad (input/pads.ts) does for movement.
+    // event. A missing gp (never connected, or disconnected mid-session) reads
+    // every button as not-pressed, which self-heals a stuck edge within one
+    // poll exactly like the player's own pollGamepad (input/pads.ts) does for
+    // movement. Every button is read at EVERY poll, whether or not its press
+    // would do anything now: one skipped while paused, and held through it,
+    // would read as a new press afterwards.
     const edge = (i: number) => {
       const down = !!gp?.buttons[i]?.pressed;
       now[i] = down;
@@ -97,9 +80,6 @@ export default function GamepadMenuController() {
     };
 
     const st = useGameStore.getState();
-    // Wave 33: live (possibly rebound) button indices, read fresh every
-    // frame — see TOGGLE_PANEL's own comment above for why this can't be
-    // hoisted to module scope.
     const gpBtn = useAppStore.getState().settings.gamepadButtons;
 
     // Start: mirrors Escape's own cascade exactly (GameScreen.tsx) — close
@@ -117,64 +97,42 @@ export default function GamepadMenuController() {
     // cascade) — B mirrors the ubiquitous controller "back" verb for the one
     // thing every panel already has a keyboard (Escape) and mouse
     // equivalent for.
-    if (edge(gpBtn.cancel) && st.panel !== 'none') {
-      st.setPanel('none');
-    }
+    if (edge(gpBtn.cancel) && st.panel !== 'none') st.setPanel('none');
 
-    // LB / Back-Select / L-stick-click: open/close the three panels above.
-    // Same per-action guard the keyboard switch uses (GameScreen.tsx) — just
-    // !paused, matching e.g. its 'inventory'/'craft'/'quests' cases exactly
-    // (those don't gate on buildMode or interior either).
-    //
-    // edge() is called UNCONDITIONALLY for all three buttons, same as
-    // pause/cancel above — the paused check below only gates the ACTION, not
-    // the tracking. Gating the edge() call itself (as an earlier version of
-    // this did) leaves `was[button]` stale for any button held through a
-    // pause: `now` never gets an entry for it while paused, so the very next
-    // unpaused frame reads `was[button]` as undefined — falsy — and a button
-    // that was already being held reads as a brand-new press, popping a
-    // panel open the player never actually pressed since unpausing.
+    // LB / Back-Select / L-stick-click: open/close the three panels above,
+    // under the keyboard's own guard for them (GameScreen.tsx): not paused.
     for (const { action, panel } of TOGGLE_PANEL) {
       if (edge(gpBtn[action]) && !st.paused) st.setPanel(st.panel === panel ? 'none' : panel);
     }
 
-    // Wave 61 (H1) · in-panel roving focus. d-pad up/down and `confirm` are
-    // tracked UNCONDITIONALLY every frame (edge() called regardless of
-    // whether a panel is open), same reasoning as pause/cancel/TOGGLE_PANEL
-    // above — only the ACTION below is gated on `st.panel`, so a d-pad press
-    // held from before a panel opened doesn't read as a fresh edge the frame
-    // it does.
+    // Wave 61 (H1) · roving focus, in the open panel or the pause menu
     const roveUp = edge(12);
     const roveDown = edge(13);
     const confirmEdge = edge(gpBtn.confirm);
+    const menu = st.paused ? 'pause' : st.panel;
+    const itemsOf = () => Array.from(document.querySelector(menu === 'pause' ? '.pause-overlay' : '.game-panel')
+      ?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR) ?? []);
 
-    if (st.panel !== lastPanel.current) {
-      // A panel just opened, closed, or swapped for another (MenuTabs'
+    if (menu !== menuWas) {
+      // A menu just opened, closed, or swapped for another (MenuTabs'
       // Satchel/Crafting/Quests/Abilities/Roster/Lore tabs are all just a
       // `setPanel` call too) — land focus on its first focusable element so
       // Tab, the rove below, and `confirm` all have somewhere real to start
-      // instead of the page body. Deferred one frame via requestAnimationFrame:
-      // this runs the instant the store updates, before React has committed
-      // the new panel's own DOM (or torn down the old one), so querying
-      // `.game-panel` synchronously here would often still see last frame's.
-      lastPanel.current = st.panel;
-      if (st.panel !== 'none' && typeof document !== 'undefined') {
-        const nextPanel = st.panel;
+      // instead of the page body. A frame later: this runs the instant the
+      // store updates, before React has committed the new menu's own DOM.
+      menuWas = menu;
+      if (menu !== 'none') {
         requestAnimationFrame(() => {
-          if (useGameStore.getState().panel !== nextPanel) return; // already moved on
-          const root = document.querySelector('.game-panel');
-          root?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)?.focus();
+          const s = useGameStore.getState();
+          if ((s.paused ? 'pause' : s.panel) === menu) itemsOf()[0]?.focus();
         });
       }
-    } else if (st.panel !== 'none' && typeof document !== 'undefined' && (roveUp || roveDown || confirmEdge)) {
-      const root = document.querySelector('.game-panel');
-      const items = root ? Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)) : [];
+    } else if (menu !== 'none' && (roveUp || roveDown || confirmEdge)) {
+      const items = itemsOf();
       if (items.length > 0) {
         if (roveUp || roveDown) {
-          const active = document.activeElement as HTMLElement | null;
-          const at = active ? items.indexOf(active) : -1;
-          const next = at === -1 ? 0 : (at + (roveDown ? 1 : -1) + items.length) % items.length;
-          items[next]?.focus();
+          const at = items.indexOf(document.activeElement as HTMLElement);
+          items[at === -1 ? 0 : (at + (roveDown ? 1 : -1) + items.length) % items.length].focus();
         }
         // `confirm` (default A) activates whatever's currently focused — a
         // real DOM `.click()`, so it fires the exact same onClick a mouse
@@ -184,8 +142,18 @@ export default function GamepadMenuController() {
       }
     }
 
-    prev.current = now;
-  });
+    was = now;
+  };
+}
 
+export default function GamepadMenuController() {
+  useEffect(() => {
+    const poll = menuPads();
+    let raf = requestAnimationFrame(function tick() {
+      poll();
+      raf = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, []);
   return null;
 }

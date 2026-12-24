@@ -14,12 +14,10 @@
 //
 // CLN-20 · the trigger and the fight are game/settlementRaid.ts's own
 // tickSettlementRaid now. What stays here is what has to be a component's:
-// the frame subscription at this mount site, the frame's one store snapshot,
-// the paused return and the one clock read after it, and the two values that
-// must die with the component (a ref): the wave countdown and the "was active
-// last frame" edge detector.
+// the frame subscription at this mount site, the frame's one store snapshot
+// and the two values that must die with the component (a ref): the wave
+// countdown and the "was active last frame" edge detector.
 import { useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '@/game/store/gameStore';
 import { useEnemyStore } from '@/game/combat';
 import {
@@ -27,6 +25,8 @@ import {
 } from '@/game/settlementRaid';
 import { sendPlotRaider } from '@/game/plotRaiders';
 import type { WaveDeps } from '@/game/waveDefense';
+import { gameClock } from '@/game/clock';
+import { useWorldFrame } from '../world/useWorldFrame';
 
 /** CLN-20 · the enemy store as tickSettlementRaid uses it. Built once; each
  *  member reads `useEnemyStore.getState()` when it is called
@@ -41,12 +41,7 @@ const DEPS: WaveDeps = {
 export default function SettlementRaidRunner() {
   const run = useRef<SettlementRaidRun>({ spawnTimer: SETTLEMENT_RAID_SPAWN_INTERVAL_S, wasActive: false });
 
-  useFrame((_, dt) => {
-    const st = useGameStore.getState();
-    if (st.paused) return;
-    const now = performance.now();
-    tickSettlementRaid(run.current, st, dt, now, DEPS);
-  });
+  useWorldFrame((_, dt) => tickSettlementRaid(run.current, useGameStore.getState(), dt, gameClock.now(), DEPS));
 
   return null;
 }

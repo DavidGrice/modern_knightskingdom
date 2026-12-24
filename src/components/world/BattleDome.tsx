@@ -17,6 +17,7 @@ import { sampleTemplateGroundY } from './TemplateWorld';
 import PropModel from './PropModel';
 import { wrapAngle } from '@/lib/math';
 import { ringAngles } from '@/lib/geometry';
+import { useWorldFrame } from './useWorldFrame';
 
 const CYL = '/assets/props/cylindrical';
 const B = '/assets/props/buildings';
@@ -50,7 +51,7 @@ function DuelSpectator({ x, z }: { x: number; z: number }) {
   const config = useMemo<CharacterConfig>(() => ({ name: 'A courtier', ...defaultLookOf('battledome_spectator') }), []);
   const group = useRef<THREE.Group>(null);
   const yaw = useRef(0);
-  useFrame((_, dt) => {
+  useWorldFrame((_, dt) => {
     const g = group.current;
     if (!g) return;
     const dueling = useEnemyStore.getState().enemies.some((e) => e.kind === 'storm');

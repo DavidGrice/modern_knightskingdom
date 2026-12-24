@@ -32,6 +32,7 @@ import { subtitleOf } from './subtitles';
 import { joustChallengeState, isJoustChallenge } from './challengeModes';
 import { TRIALS, startTrial, trialOf, trialRunning } from './trials';
 import type { CharacterConfig, PlacedBuilding, SaveGame } from './types';
+import { gameClock } from './clock';
 
 // G-13 · Richard's Challenge IV. The goldens first: crewing and firing an engine, what a cannonball's burst hurts, the
 // Trial at Challenge Ground IV and the travel lock as they were before this wave (written and run on the base), each
@@ -59,7 +60,7 @@ let notes: string[] = [];
 let now = 900_000;
 
 beforeEach(() => {
-  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  vi.spyOn(gameClock, 'now').mockImplementation(() => now);
   vi.spyOn(audio, 'play').mockImplementation((() => null) as never);
   game().newGame(HERO);
   useGameStore.setState({ nodes: [], notify: (m: string) => { notes.push(m); } } as never);

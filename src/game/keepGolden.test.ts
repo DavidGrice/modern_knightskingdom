@@ -6,6 +6,7 @@ import { useGameStore } from './store/gameStore';
 import type { CharacterConfig, PlacedBuilding, SaveGame } from './types';
 import MAIN_SAVE from './keepGolden.main-save.json';
 import { SAVE_VERSION } from '@/lib/saveSchema';
+import { gameClock } from './clock';
 
 // Wave 67 (G-36) · golden tests of the Grand Keep as it behaved while it was the game's one socket model: placing it,
 // filling and building its sockets, siege damage (a piece at 0 HP deleted with half its materials back), the fort seal's
@@ -25,7 +26,7 @@ let notes: string[] = [];
 let now = 100_000;
 
 beforeEach(() => {
-  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  vi.spyOn(gameClock, 'now').mockImplementation(() => now);
   vi.spyOn(audio, 'play').mockImplementation(((name: string) => { sounds.push(name); return null; }) as never);
   game().newGame(HERO);
   useGameStore.setState({ notify: (m: string) => { notes.push(m); }, nodes: [] } as never);

@@ -19,7 +19,7 @@
 // on this project with zero pointer-lock dependency — that's the precedent
 // this follows, not the mouse gate.
 import { useEffect } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useThree } from '@react-three/fiber';
 import { combatState, playerAttack, fireBolt, fireArrow, FULL_DRAW_TIME, CLICK_HELD_TARGET_KINDS, MELEE, RANGED_CD, activeMelee, cycleWeapon } from '@/game/combat';
 import { useGameStore } from '@/game/store/gameStore';
 import { crewState } from '@/game/crew';
@@ -29,6 +29,8 @@ import { useAppStore } from '@/game/store/appStore';
 import { noteInputDevice } from '@/game/inputMode';
 import { isRebindListening } from '@/game/data/keybinds';
 import { pointerLockActive } from '@/game/pointerLock';
+import { gameClock } from '@/game/clock';
+import { useWorldFrame } from '../world/useWorldFrame';
 
 let attackCd = 0;
 let rangedCd = 0;
@@ -67,7 +69,7 @@ function startAttack(st: GameState) {
   // your sword (crewEngine, game/playerPhysics/locomotion.ts, reads lmbDown)
   if (crewState.engineId) return;
   if (ranged && bow) {
-    combatState.drawStart = performance.now();
+    combatState.drawStart = gameClock.now();
   } else if (ranged) {
     if (rangedCd <= 0 && fireBolt()) rangedCd = RANGED_CD.crossbow;
   } else if (attackCd <= 0 && playerAttack()) {
@@ -83,7 +85,7 @@ function startAttack(st: GameState) {
 function releaseAttack() {
   combatState.lmbDown = false;
   if (combatState.drawStart > 0) {
-    const power = Math.min(1, (performance.now() - combatState.drawStart) / (FULL_DRAW_TIME * 1000));
+    const power = Math.min(1, (gameClock.now() - combatState.drawStart) / (FULL_DRAW_TIME * 1000));
     combatState.drawStart = 0;
     if (rangedCd <= 0 && fireArrow(power)) rangedCd = RANGED_CD.longbow;
   }
@@ -100,7 +102,7 @@ function startBlock(st: GameState) {
     // unconditionally: startBlock is only ever called on a true press-edge
     // (native mousedown doesn't repeat; touch/gamepad both edge-guard with
     // their own *Prev boolean below before calling this).
-    combatState.blockPressedAt = performance.now();
+    combatState.blockPressedAt = gameClock.now();
   }
 }
 
@@ -160,10 +162,8 @@ export default function CombatController() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  useFrame((_, rawDt) => {
-    const dt = Math.min(rawDt, 0.05);
+  useWorldFrame((_, dt) => {
     const st = useGameStore.getState();
-    if (st.paused) return;
     attackCd = Math.max(0, attackCd - dt);
     rangedCd = Math.max(0, rangedCd - dt);
     combatState.flash = Math.max(0, combatState.flash - dt);
@@ -179,7 +179,7 @@ export default function CombatController() {
     // Wave 15 touch combat: edge-detect touchState.attack/block against last
     // frame and funnel into the same start/release helpers the mouse
     // listeners use above. Guarded the same way onMouseDown was (buildMode/
-    // panel open) — st.paused is already covered by the early return above.
+    // panel open); paused, no frame of this runs (useWorldFrame).
     // No pointer-lock check (see file header). The "up" edges run
     // unconditionally, same as onMouseUp never guarded either, so a
     // block/draw that started before a panel opened still releases cleanly

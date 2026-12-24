@@ -3,7 +3,6 @@
 // the once-a-second directors (game/directors/) that bring them: skeletons at night, raids (at any hour, after a horn), the Sealed
 // Crypt's rooms, Cedric's camp guards, an outlaw band's men at its hideout. Defeated minifigs pop apart into their parts, LEGO-style.
 import { useEffect, useRef, useState } from 'react';
-import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useEnemyStore, type EnemyData } from '@/game/combat';
 import { useGameStore } from '@/game/store/gameStore';
@@ -22,6 +21,7 @@ import { stepEnemy } from '@/game/enemyAi/step';
 import type { EnemyCue } from '@/game/enemyAi/frame';
 import { newRouteFrame, speedOf } from '@/game/enemyAi/movement';
 import EnemyFigure from './EnemyFigure';
+import { useWorldFrame } from '../world/useWorldFrame';
 
 function Enemy({ data }: { data: EnemyData }) {
   const group = useRef<THREE.Group>(null);
@@ -71,7 +71,7 @@ function Enemy({ data }: { data: EnemyData }) {
   useEffect(() => () => unregisterHitbox(String(data.id)), [data.id]);
   const speed = speedOf(data);
 
-  useFrame((_, rawDt) => stepEnemy({ data, group, rigRef, scatter, path, clip, setClip, cue, setCue, pace, setRidePace, remove, enemyAtHome, speed }, rawDt));
+  useWorldFrame((_, dt) => stepEnemy({ data, group, rigRef, scatter, path, clip, setClip, cue, setCue, pace, setRidePace, remove, enemyAtHome, speed }, dt));
 
   return (
     <group ref={group} position={mountedAt}>
@@ -123,17 +123,17 @@ export default function Enemies() {
 
   // the directors' timers and the raid's flags are module state (game/directors/state.ts), not refs of this
   // component: a raid outlives the scene's unmount behind Options or Stats
-  useFrame((_, dt) => {
+  useWorldFrame((_, dt) => {
     newRouteFrame(); // G-03 · this frame's count of the raiders' routes (enemyAi/movement.ts)
     directorTick.current -= dt;
     if (directorTick.current > 0) return;
     directorTick.current = 1; // 1 Hz is plenty for spawning decisions
-    // the directors (game/directors/), in the order this tick always ran them: the navigation grids, then — with
-    // the game running — the siege ladder's freed slots, the Sealed Crypt (which, while the player is inside, is all
-    // there is), Cedric's camp guards, an outlaw band's men at its hideout and the hideout found, the night's skeletons and the raid
+    // the directors (game/directors/), in the order this tick always ran them: the navigation grids, the siege ladder's
+    // freed slots, the Sealed Crypt (which, while the player is inside, is all there is), Cedric's camp guards, an outlaw
+    // band's men at its hideout and the hideout found, the night's skeletons and the raid
     maintainNav();
     const st = useGameStore.getState();
-    if (st.paused || !st.character) return;
+    if (!st.character) return;
     const { enemies: list } = useEnemyStore.getState();
     pruneLadderClimbers(list);
     if (dungeonDirector(st)) return; // skip the homestead-only spawn systems below entirely while inside

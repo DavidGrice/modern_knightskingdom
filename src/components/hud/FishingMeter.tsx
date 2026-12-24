@@ -5,6 +5,7 @@
 // time is left, ticking down whether or not E has been pressed yet).
 import { useEffect, useState } from 'react';
 import { fishingState, biteWindowMs } from '@/game/fishing';
+import { gameClock } from '@/game/clock';
 
 export default function FishingMeter() {
   const [remaining, setRemaining] = useState(0);
@@ -13,7 +14,7 @@ export default function FishingMeter() {
     const t = setInterval(() => {
       setRemaining(
         fishingState.phase === 'biting'
-          ? Math.max(0, (fishingState.biteDeadline - performance.now()) / biteWindowMs())
+          ? Math.max(0, (fishingState.biteDeadline - gameClock.now()) / biteWindowMs())
           : 0,
       );
     }, 40);

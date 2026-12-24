@@ -21,6 +21,7 @@ import type { ItemId } from '@/game/types';
 import Ico from '../ui/Ico';
 import { onKeyActivate } from '../ui/a11yClick';
 import PanelFrame from './PanelFrame';
+import { gameClock } from '@/game/clock';
 
 /** Rotatable paperdoll of the player's own character with a real weapon/shield
  *  slot picker — clicking an owned weapon writes straight into combatState,
@@ -249,7 +250,7 @@ export default function InventoryPanel() {
       combatState.stamina = combatState.maxStamina;
       notify('Stamina restored!');
     } else if (id === 'potion_nightvision') {
-      worldEnv.nightVisionUntil = performance.now() + 60000;
+      worldEnv.nightVisionUntil = gameClock.now() + 60000;
       notify('Your eyes sharpen in the dark (60s)…');
     }
   }

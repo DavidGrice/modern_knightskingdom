@@ -14,6 +14,7 @@ import { settlementRaidState, tickSettlementRaid, type SettlementRaidTickStore }
 import { majorEventOn } from './majorEvents';
 import { useGameStore } from './store/gameStore';
 import type { CharacterConfig } from './types';
+import { gameClock } from './clock';
 
 // G-16a's goldens, written and run on the unchanged base (main at 8bd3d4b) before the assault was built: what a band's
 // camp, its growth, the two hold-the-plot fights and a home raid's start did then, which storming a camp must leave as
@@ -138,7 +139,7 @@ describe('golden: the hold-the-plot fights', () => {
     const claim = { x: dest.origin.x + 5, z: dest.origin.z - 5, groundY: 0 };
     Object.assign(settlementRaidState, { active: false, destId: null, deadline: 0, plotHp: 120, source: null });
     worldEnv.night = 0.9;
-    vi.spyOn(performance, 'now').mockReturnValue(50_000);
+    vi.spyOn(gameClock, 'now').mockReturnValue(50_000);
     vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000 + 86_400_000);
     const calls: unknown[][] = [];
     const st = {

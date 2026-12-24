@@ -5,7 +5,6 @@
 // (which explicitly filters defenders out) since their behavior is a real
 // combat AI, not a wander/flee/bed-seek loop.
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '@/game/store/gameStore';
 import { useEnemyStore, resolveEnemyKill, KIND_LABEL, type EnemyData } from '@/game/combat';
@@ -39,6 +38,8 @@ import { preloadClip, type RiggedMinifig } from '@/lib/minifigRig';
 import type { CharacterConfig, Villager } from '@/game/types';
 import { wrapAngle } from '@/lib/math';
 import { attackClip, heldSwing, instantSwing, loadoutArms, runClip, walkClip } from '@/game/combat/fightClips';
+import { gameClock } from '@/game/clock';
+import { useWorldFrame } from './useWorldFrame';
 
 /** how far an archer can reach a circling dragon — generous, because the
  *  beast is large and the shot is a volley rather than a marksman's */
@@ -145,7 +146,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
   // A legacy `true` reads as iron, so no existing defender lost a point.
   // (G-08 · the sum is game/defenders.ts's defenderMaxHp, which the garrison's balance table reads too.)
   ds.maxHp = defenderMaxHp(villager);
-  if (ds.hp <= 1) ds.hp = ds.maxHp; // first mount
+  ds.hp = Math.min(ds.hp, ds.maxHp); // (at his first render, Infinity: in full health)
 
   const group = useRef<THREE.Group>(null);
   const [clip, setClip] = useState('anim_r_restpose');
@@ -165,10 +166,9 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
   const [ridePace, setRidePace] = useState(0);
   const pace = useRef({ x: 0, z: 0, v: -1 });
 
-  useFrame((_, dt) => {
+  useWorldFrame((_, dt) => {
     const g = group.current;
     if (!g) return;
-    const now = Date.now();
     // G-10 · a shot drawn lasts only while the frame carries it on: one he does not shoot on at the same mark this frame
     // — he is downed, has lost it, or turned to another — is let go, and never lands
     const drawn = draw.current;
@@ -182,7 +182,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
 
     // downed (game/actorDowned.ts): hidden and frozen where they fell until
     // the recovery time, then back on their feet at full health
-    if (applyDownedGate(ds, g, now)) return;
+    if (applyDownedGate(ds, g)) return;
 
     ds.attackCd = Math.max(0, ds.attackCd - dt);
     ds.hurtCd = Math.max(0, ds.hurtCd - dt);

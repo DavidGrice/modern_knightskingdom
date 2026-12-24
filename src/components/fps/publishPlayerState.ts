@@ -7,6 +7,7 @@ import { EYE_HEIGHT } from '@/game/data/world';
 import { playerState } from '@/game/playerState';
 import { combatState } from '@/game/combat';
 import { ridingState } from '@/game/riding';
+import { gameClock } from '@/game/clock';
 
 /** publish transform for the avatar / viewmodel */
 export function publishPlayerState(st: ReturnType<typeof useGameStore.getState>, frozen: boolean, kb: Record<string, string>, isDown: (code: string) => boolean | undefined, pos: { current: THREE.Vector3 }, yaw: { current: number }, pitch: { current: number }, grounded: { current: boolean }): void {
@@ -22,7 +23,7 @@ export function publishPlayerState(st: ReturnType<typeof useGameStore.getState>,
   // existing run-cycle clip selector (playerState.speed > 5 in
   // PlayerAvatar.tsx) and the viewmodel's speed-driven bob/sway
   // (Viewmodel.tsx) both react to this for free, no fabricated clip.
-  playerState.speed = performance.now() < combatState.dodgeUntil ? 14 : moving ? (isDown(kb.sprint) ? 7 : 4) : 0;
+  playerState.speed = gameClock.now() < combatState.dodgeUntil ? 14 : moving ? (isDown(kb.sprint) ? 7 : 4) : 0;
   playerState.grounded = grounded.current;
   playerState.acting = st.actionProgress !== null;
   playerState.riding = ridingState.active;

@@ -20,6 +20,7 @@ import { CAMPAIGN, CAMPAIGN_BEATS } from './data/campaign';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { resolveDuel } from './combat/duel';
 import { HOLD, showVoice, subtitleOf, useSubtitle } from './subtitles';
+import { gameClock } from './clock';
 
 // G-09 · the cast's barks: the table, the gate, the court's and Cedric's camp's triggers, and the subtitles.
 
@@ -154,7 +155,7 @@ describe('the gate', () => {
     raidWatch.cedricUp = () => true;
     builtUnderRaid();
     builtUnderRaid();
-    vi.spyOn(performance, 'now').mockReturnValue(1e9); // long after
+    vi.spyOn(gameClock, 'now').mockReturnValue(1e9); // long after
     builtUnderRaid();
     expect(voiced()).toEqual(['c2s02t4a']);
     newRaid();
@@ -385,7 +386,7 @@ describe('the court', () => {
     const S = NPC_BY_ID.storm;
     const sst = { destination: 'template-06', completedQuests: ['squires_errand'] }; // her reveal
     let t = 1000;
-    vi.spyOn(performance, 'now').mockImplementation(() => t * 1000);
+    vi.spyOn(gameClock, 'now').mockImplementation(() => t * 1000);
     resolveDuel(true, -1); // won: collision_storm, then random_storm, said straight from duel.ts
     expect(voiced()).toEqual(['collision_storm', 'random_storm']);
     const frame = (z: number) => { courtBarks(sst, S.x, S.z + z, 0.05, t); t += 0.05; };

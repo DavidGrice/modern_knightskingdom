@@ -52,6 +52,7 @@ import { onSessionReset } from './store/sessionHooks';
 import { onKnockOut } from './knockOutHooks';
 import type { PlacedBuilding } from './types';
 import type { Target } from './interaction/types';
+import { gameClock } from './clock';
 
 /** the camp's marker: this far out from the gate's centre on its axis, stepped out CAMP_STEP at a time to CAMP_OUT_MAX
  *  where the ground there fails */
@@ -280,7 +281,7 @@ onSessionReset(() => markers.clear());
 
 function markerOf(destination: string, walls: SocketSite): { x: number; z: number; y: number } | null {
   const was = markers.get(destination);
-  const now = performance.now();
+  const now = gameClock.now();
   if (was && (was.at || now - was.t < 1000)) return was.at;
   const at = getMountedRegion() === destination ? campSpot(walls, bakeFloor(destination), bakeWalkable(destination)) : null;
   markers.set(destination, { at, t: now });
