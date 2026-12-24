@@ -1,7 +1,7 @@
 'use client';
 import { Suspense } from 'react';
 import { useGameStore } from '@/game/store/gameStore';
-import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
+import { skyOver } from '@/game/data/skies';
 import { KEEP_SITE_ID } from '@/game/sites/sites';
 import Terrain from './Terrain';
 import { GameSky } from './Sky';
@@ -62,11 +62,7 @@ import AIPerceptionGizmos from '@/ai/debug/AIPerceptionGizmos';
 
 export default function GameWorld() {
   const buildMode = useGameStore((s) => s.buildMode);
-  // requested 2026-08-04: the skybox used to be one hardcoded 'grass' bake
-  // rendered behind every destination, including the "icy mountain pass"
-  // template — see Sky.tsx's SKY_VARIANTS for the fix itself.
   const destination = useGameStore((s) => s.destination);
-  const skyVariant = (destination && WORLD_DESTINATION_BY_ID[destination]?.sky) || 'grass';
 
   return (
     <>
@@ -83,7 +79,7 @@ export default function GameWorld() {
           needs no outer boundary here, same as Wildlife above. */}
       {!destination && <AmbientWildlife />}
       <Suspense fallback={null}>
-        <GameSky variant={skyVariant} />
+        <GameSky variant={skyOver(destination)} />
       </Suspense>
       {/* Wave 18 #5 · home-only environment pieces, gated at THIS mount site
           rather than with an internal `if (destination) return null` —

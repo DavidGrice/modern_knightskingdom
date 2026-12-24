@@ -10,6 +10,7 @@
 import type { ItemId } from '../types';
 import { DUNGEON_ORIGIN, REACH_LIMIT } from '../dungeon';
 import { WORLD_PLACES, type Place, type PlacedWorld } from './places';
+import type { SkyId } from './skies';
 
 /** Metres to one unit of a landscape's file, where its destination says nothing else (`worldScale`). The homestead's
  *  meadow and the challenge grounds are drawn at it, and all that is there was laid out to it. */
@@ -32,8 +33,8 @@ export interface WorldDestination {
   lootText?: string;
   /** metres to one unit of its landscape's file; TEMPLATE_WORLD_SCALE where it is left out */
   worldScale?: number;
-  /** which of the skies (Sky.tsx) is behind it; 'grass' where it is left out */
-  sky?: 'grass' | 'mountains';
+  /** which of the skies is behind it; 'grass' where it is left out */
+  sky?: SkyId;
   /** what is heard there (lib/ambience.ts), and whether wild falcons and bats are about (Wildlife.tsx); 'meadow' where it
    *  is left out */
   ambience?: 'meadow' | 'mountain' | 'ruins' | 'silent';

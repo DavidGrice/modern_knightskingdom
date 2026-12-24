@@ -63,19 +63,18 @@ interface EnvStop {
   sunI: number;
   amb: [number, number, number];
   ambI: number;
-  fog: [number, number, number];
   sky: [number, number, number];
 }
 
 const ENV_STOPS: EnvStop[] = [
-  { t: 0.0,  sun: [0.35, 0.45, 0.8], sunI: 0.25, amb: [0.25, 0.3, 0.55], ambI: 0.28, fog: [0.04, 0.05, 0.1],  sky: [0.06, 0.07, 0.16] },
-  { t: 0.22, sun: [0.35, 0.45, 0.8], sunI: 0.25, amb: [0.25, 0.3, 0.55], ambI: 0.3,  fog: [0.07, 0.07, 0.13], sky: [0.1, 0.09, 0.2] },
-  { t: 0.28, sun: [1.0, 0.62, 0.36], sunI: 1.3,  amb: [0.8, 0.62, 0.5],  ambI: 0.55, fog: [0.75, 0.6, 0.5],   sky: [0.9, 0.65, 0.45] },
-  { t: 0.35, sun: [1.0, 0.93, 0.82], sunI: 2.1,  amb: [0.87, 0.91, 1.0], ambI: 0.75, fog: [0.74, 0.84, 0.91], sky: [1, 1, 1] },
-  { t: 0.65, sun: [1.0, 0.95, 0.85], sunI: 2.1,  amb: [0.87, 0.91, 1.0], ambI: 0.75, fog: [0.74, 0.84, 0.91], sky: [1, 1, 1] },
-  { t: 0.72, sun: [1.0, 0.55, 0.3],  sunI: 1.2,  amb: [0.85, 0.6, 0.45], ambI: 0.5,  fog: [0.7, 0.5, 0.42],   sky: [0.95, 0.55, 0.4] },
-  { t: 0.78, sun: [0.35, 0.45, 0.8], sunI: 0.25, amb: [0.25, 0.3, 0.55], ambI: 0.3,  fog: [0.07, 0.07, 0.13], sky: [0.1, 0.09, 0.2] },
-  { t: 1.0,  sun: [0.35, 0.45, 0.8], sunI: 0.25, amb: [0.25, 0.3, 0.55], ambI: 0.28, fog: [0.04, 0.05, 0.1],  sky: [0.06, 0.07, 0.16] },
+  { t: 0.0,  sun: [0.35, 0.45, 0.8], sunI: 0.25, amb: [0.25, 0.3, 0.55], ambI: 0.28, sky: [0.06, 0.07, 0.16] },
+  { t: 0.22, sun: [0.35, 0.45, 0.8], sunI: 0.25, amb: [0.25, 0.3, 0.55], ambI: 0.3,  sky: [0.1, 0.09, 0.2] },
+  { t: 0.28, sun: [1.0, 0.62, 0.36], sunI: 1.3,  amb: [0.8, 0.62, 0.5],  ambI: 0.55, sky: [0.9, 0.65, 0.45] },
+  { t: 0.35, sun: [1.0, 0.93, 0.82], sunI: 2.1,  amb: [0.87, 0.91, 1.0], ambI: 0.75, sky: [1, 1, 1] },
+  { t: 0.65, sun: [1.0, 0.95, 0.85], sunI: 2.1,  amb: [0.87, 0.91, 1.0], ambI: 0.75, sky: [1, 1, 1] },
+  { t: 0.72, sun: [1.0, 0.55, 0.3],  sunI: 1.2,  amb: [0.85, 0.6, 0.45], ambI: 0.5,  sky: [0.95, 0.55, 0.4] },
+  { t: 0.78, sun: [0.35, 0.45, 0.8], sunI: 0.25, amb: [0.25, 0.3, 0.55], ambI: 0.3,  sky: [0.1, 0.09, 0.2] },
+  { t: 1.0,  sun: [0.35, 0.45, 0.8], sunI: 0.25, amb: [0.25, 0.3, 0.55], ambI: 0.28, sky: [0.06, 0.07, 0.16] },
 ];
 
 export function sampleEnv(time: number): EnvStop {
@@ -97,7 +96,32 @@ export function sampleEnv(time: number): EnvStop {
     sunI: a.sunI + (b.sunI - a.sunI) * f,
     amb: lerp3(a.amb, b.amb),
     ambI: a.ambI + (b.ambI - a.ambI) * f,
-    fog: lerp3(a.fog, b.fog),
     sky: lerp3(a.sky, b.sky),
   };
+}
+
+/** The light on the sky just now, and on the haze the land ends in: the hour's, less of it in the rain, and more in a
+ *  flash of lightning. */
+export function skyLight(): [number, number, number] {
+  const { sky } = sampleEnv(worldEnv.time);
+  const dim = 1 - worldEnv.rain * 0.55;
+  const flash = worldEnv.flash * 0.5;
+  return [Math.min(1, sky[0] * dim + flash), Math.min(1, sky[1] * dim + flash), Math.min(1, sky[2] * dim + flash)];
+}
+
+/** Metres from the eye: from `near` on the land fades, and from `far` on there is nothing but haze. The clear day's is as
+ *  far as the widest of the worlds goes, so that their mountains keep some colour of their own. */
+export const HAZE = {
+  clear: { near: 150, far: 640 },
+  rain: { near: 60, far: 240 },
+  mist: { near: 40, far: 120 },
+} as const;
+
+/** how far one sees in the weather just now */
+export function hazeReach(): { near: number; far: number } {
+  const closed = (end: 'near' | 'far'): number => {
+    const share = (weather: 'rain' | 'mist') => 1 + (HAZE[weather][end] / HAZE.clear[end] - 1) * worldEnv[weather];
+    return HAZE.clear[end] * share('rain') * share('mist');
+  };
+  return { near: closed('near'), far: closed('far') };
 }

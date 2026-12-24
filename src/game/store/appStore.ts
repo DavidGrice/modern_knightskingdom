@@ -53,8 +53,7 @@ interface Settings {
    *  applied (HomeMeadowWater.tsx/SiteAssembly.tsx), so a value beyond hardware
    *  support harmlessly clamps rather than erroring. */
   anisotropy: number;
-  /** fog/shadow-reach multiplier read by DayNight.tsx, 1 = today's exact
-   *  values (base fog 150/460, shadow far 440) */
+  /** how many times as far as usual the player sees: the haze (env.ts) and the shadows (DayNight.tsx) reach that far */
   viewDistance: number;
   colorblindMode: boolean;
   /** which size the minimap STARTS at each session — the in-game M-key

@@ -4,80 +4,80 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { SKIES, type SkyId } from '@/game/data/skies';
 import { WORLD_HALF } from '@/game/data/world';
-import { worldEnv, sampleEnv } from '@/game/env';
+import { skyLight, worldEnv } from '@/game/env';
 
-/** Star dome, fading in at night (hidden by rain clouds). */
-function Stars() {
+/** The sky is behind everything, however far off that is: drawn at the very back, and never in the way. (It was as far off
+ *  as its box is large, 260 m, and hid whatever lies beyond: the mountains round the other worlds ended there, cut off.) */
+export function atTheBack(shader: { vertexShader: string }): void {
+  shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n\tgl_Position.z = gl_Position.w;');
+}
+/** nor does it fade into the haze as the land does. (`toneMapped`: where the world is drawn straight to the screen, three
+ *  leaves the haze's colour as it is, and so the sky's must be left as well for one to go into the other. Drawn through the
+ *  passes of PostProcessing.tsx, both are mapped, with all the rest.) */
+const BEHIND = { depthWrite: false, fog: false, toneMapped: false, onBeforeCompile: atTheBack } as const;
+
+/** the colour of each sky just over its painted hills, in full daylight */
+export const HORIZON: Record<SkyId, THREE.Color> = {
+  grass: new THREE.Color(SKIES.grass.horizon), mountains: new THREE.Color(SKIES.mountains.horizon),
+};
+
+/** Rain and mist (`veil`, 0 to 1) hide the land painted on the sky, for it is farther off than any real land they hide: up
+ *  to its peaks there is nothing but the haze's own colour then, and that thins out above them. */
+const foot = { veil: { value: 0 }, veilPeaks: { value: 0 }, veilHorizon: { value: HORIZON.grass } };
+export function veiled(shader: { vertexShader: string; fragmentShader: string; uniforms: Record<string, THREE.IUniform> }): void {
+  atTheBack(shader);
+  Object.assign(shader.uniforms, foot);
+  shader.fragmentShader = `uniform float veil;\nuniform float veilPeaks;\nuniform vec3 veilHorizon;\n${shader.fragmentShader}`
+    .replace('#include <map_fragment>', `#include <map_fragment>
+\tdiffuseColor.rgb = mix(diffuseColor.rgb, diffuse * veilHorizon, veil * (1.0 - smoothstep(veilPeaks, veilPeaks + 0.3, vMapUv.y)));`);
+}
+const SIDE = { ...BEHIND, onBeforeCompile: veiled } as const;
+
+/** Star dome, fading in at night (hidden by rain clouds), none of its stars before the sky's painted hills. */
+function Stars({ variant }: { variant: SkyId }) {
   const points = useRef<THREE.Points>(null);
   const mat = useRef<THREE.PointsMaterial>(null);
   const { camera } = useThree();
   const positions = useMemo(() => {
-    const n = 420;
+    const { horizonV, peaksV } = SKIES[variant];
+    // (the eye is at the horizon's height, and half the box away from the middle of a side)
+    const low = Math.sin(Math.atan((peaksV - horizonV) / 0.5));
+    const n = Math.round(456 * (0.98 - low));
     const arr = new Float32Array(n * 3);
     const r = WORLD_HALF * 1.2;
     for (let i = 0; i < n; i++) {
       const az = Math.random() * Math.PI * 2;
-      const el = Math.asin(Math.random() * 0.92 + 0.06);
+      const el = Math.asin(low + Math.random() * (0.98 - low));
       arr[i * 3] = Math.cos(az) * Math.cos(el) * r;
       arr[i * 3 + 1] = Math.sin(el) * r;
       arr[i * 3 + 2] = Math.sin(az) * Math.cos(el) * r;
     }
     return arr;
-  }, []);
+  }, [variant]);
   useFrame(() => {
     if (mat.current) {
       mat.current.opacity = Math.max(0, worldEnv.night - 0.35) * 1.4 * (1 - worldEnv.rain);
     }
-    if (points.current) {
-      points.current.position.x = camera.position.x;
-      points.current.position.z = camera.position.z;
-    }
+    points.current?.position.copy(camera.position);
   });
   return (
-    <points ref={points} frustumCulled={false}>
+    // (before whatever else is see-through: the smoke of a fire is this side of them)
+    <points ref={points} frustumCulled={false} renderOrder={-1}>
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" args={[positions, 3]} />
       </bufferGeometry>
-      <pointsMaterial ref={mat} color="#eef2ff" size={0.55} transparent opacity={0} fog={false} sizeAttenuation={false} />
+      <pointsMaterial ref={mat} color="#eef2ff" size={0.55} transparent opacity={0} sizeAttenuation={false} {...BEHIND} />
     </points>
   );
 }
 
-/** Sky bake variants (`public/assets/sky/<id>/{right,left,top,front,back}.png`,
- *  copied by prepare-assets.mjs from the extraction's own
- *  `warehouse/worlds/skyboxes/<id>/`). `horizonV` is each variant's own
- *  land/sky boundary, as a fraction up from the bottom of its side textures.
- *
- *  `grass`: measured off the four faces themselves — the lowest hills meet
- *  sky at 0.221–0.246, and the tallest peaks reach 0.33; 0.235 sits near the
- *  low end so the common case reads correctly at eye level.
- *
- *  `mountains`: requested 2026-08-04 ("skybox images we've not even used for
- *  the snowy maps") — this variant shipped in the extraction but had no
- *  copy step, no destination ever referenced it, and `GameSky` had no way to
- *  select a variant at all (one hardcoded `grass` path, used everywhere,
- *  including an icy mountain-pass destination). Measured the same way via a
- *  `sharp` row-scan of the four raw PNGs (not guessed): its peaks are much
- *  taller and far more uneven across faces than grass's (back face's peak
- *  reaches roughly halfway up the frame vs. front's ~1/5) — 0.20 is picked
- *  near the shorter faces' own horizon so the common view reads correctly at
- *  eye level, same reasoning as grass's own low-end pick, accepting that the
- *  tallest peaks tower dramatically overhead rather than sitting at the
- *  world's edge (a reasonable look for "the exposed rock" of a mountain
- *  pass, not obviously wrong the way the grass mismatch was). */
-const SKY_VARIANTS: Record<string, { horizonV: number }> = {
-  grass: { horizonV: 0.235 },
-  mountains: { horizonV: 0.20 },
-};
-
-/** Skybox built from the original game's extracted sky sprites, tinted by
- *  time of day. `variant` picks which of `SKY_VARIANTS` to load — callers
- *  that don't care (the homestead) get the original `grass` default. */
-export function GameSky({ variant = 'grass' }: { variant?: string }) {
+/** Skybox built from the original game's extracted sky sprites, tinted by time of day. */
+export function GameSky({ variant = 'grass' }: { variant?: SkyId }) {
   const meshRef = useRef<THREE.Mesh>(null);
   const { camera } = useThree();
-  const { horizonV } = SKY_VARIANTS[variant] ?? SKY_VARIANTS.grass;
+  const { horizonV, peaksV } = SKIES[variant];
   const textures = useMemo(() => {
     const loader = new THREE.TextureLoader();
     const load = (n: string) => {
@@ -110,30 +110,26 @@ export function GameSky({ variant = 'grass' }: { variant?: string }) {
     // which put that line ~80m above the player: the bake's mountains reared
     // up over the whole sky instead of standing off at the world's edge.
     mesh.position.y = camera.position.y + size * (0.5 - horizonV);
-    const env = sampleEnv(worldEnv.time);
-    const dim = 1 - worldEnv.rain * 0.55;
-    const f = worldEnv.flash * 0.5;
-    for (const m of mesh.material as THREE.MeshBasicMaterial[]) {
-      m.color.setRGB(
-        Math.min(1, env.sky[0] * dim + f),
-        Math.min(1, env.sky[1] * dim + f),
-        Math.min(1, env.sky[2] * dim + f),
-      );
-    }
+    const light = skyLight();
+    for (const m of mesh.material as THREE.MeshBasicMaterial[]) m.color.setRGB(...light);
+    foot.veil.value = 1 - (1 - worldEnv.rain) * (1 - worldEnv.mist);
+    foot.veilPeaks.value = peaksV;
+    foot.veilHorizon.value = HORIZON[variant];
   });
 
   return (
     <>
-      <mesh ref={meshRef} position={[0, size * (0.5 - horizonV), 0]}>
+      {/* (drawn when all that is solid has been: most of it is behind that, and costs nothing then) */}
+      <mesh ref={meshRef} position={[0, size * (0.5 - horizonV), 0]} renderOrder={1}>
         <boxGeometry args={[size, size, size]} />
-        <meshBasicMaterial attach="material-0" map={textures.px} side={THREE.BackSide} fog={false} />
-        <meshBasicMaterial attach="material-1" map={textures.nx} side={THREE.BackSide} fog={false} />
-        <meshBasicMaterial attach="material-2" map={textures.py} side={THREE.BackSide} fog={false} />
-        <meshBasicMaterial attach="material-3" color="#3d6b2f" side={THREE.BackSide} fog={false} />
-        <meshBasicMaterial attach="material-4" map={textures.pz} side={THREE.BackSide} fog={false} />
-        <meshBasicMaterial attach="material-5" map={textures.nz} side={THREE.BackSide} fog={false} />
+        <meshBasicMaterial attach="material-0" map={textures.px} side={THREE.BackSide} {...SIDE} />
+        <meshBasicMaterial attach="material-1" map={textures.nx} side={THREE.BackSide} {...SIDE} />
+        <meshBasicMaterial attach="material-2" map={textures.py} side={THREE.BackSide} {...BEHIND} />
+        <meshBasicMaterial attach="material-3" color="#3d6b2f" side={THREE.BackSide} {...BEHIND} />
+        <meshBasicMaterial attach="material-4" map={textures.pz} side={THREE.BackSide} {...SIDE} />
+        <meshBasicMaterial attach="material-5" map={textures.nz} side={THREE.BackSide} {...SIDE} />
       </mesh>
-      <Stars />
+      <Stars variant={variant} />
     </>
   );
 }
