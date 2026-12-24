@@ -35,6 +35,7 @@ import {
 } from '../../data/buildables';
 import { wallSnap } from '../../walls';
 import { buildingBase, formAt, pieceWorth, repairCost, salvageOf } from '../../repair';
+import { withoutBuildings } from '../../buildingRecords';
 import { audio } from '@/lib/audio';
 import { aName } from '@/lib/words';
 import { builtUnderRaid } from '../../barks';
@@ -48,7 +49,13 @@ import { atGuildMaxRank } from '../storeHelpers';
 import { sharedActions } from './shared';
 import type { SliceCreator } from './types';
 
-const topOf = (b: PlacedBuilding) => (b.y ?? 0) + heightOf(b.type);
+/** what a piece takes up: all evalPlacement asks of one that is standing, or being laid */
+type Footing = Pick<PlacedBuilding, 'type' | 'x' | 'z' | 'y' | 'rot'>;
+
+const topOf = (b: Footing) => (b.y ?? 0) + heightOf(b.type);
+
+/** a piece's name; a placed one can outlive its catalog entry (a save from before a buildable was renamed or removed) */
+const nameOf = (type: string) => BUILDABLE_BY_ID[type]?.name ?? 'The building';
 
 /** G-13 · a piece stood free (standPieces): where, at the ground there, turned — and G-16b, a siege's copy, also how it
  *  faces (its aim), given and the siege's */
@@ -97,8 +104,13 @@ export interface BuildSlice {
    *  own single report — for area demolition, where twenty of each at once is
    *  noise rather than feedback. */
   removeBuilding: (id: string, consumed?: boolean, quiet?: boolean) => void;
-  /** resolve stacking elevation + validity for a ghost at (x, z) */
-  evalPlacement: (type: string, x: number, z: number, rot: 0 | 1 | 2 | 3, ignoreId?: string) => { y: number; valid: boolean };
+  /** Whether a piece can be laid at (x, z), and the height it would stand at there, valid or not: on the ground, or on
+   *  the tallest finished piece under it. `ignoreId`: the piece itself, being moved. `laid`: the rest of a blueprint
+   *  being stamped with it, which it may rest on though none of them stands yet; they were fitted to each other when
+   *  they were captured, so they are not asked whether they are in its way. */
+  evalPlacement: (
+    type: string, x: number, z: number, rot: 0 | 1 | 2 | 3, ignoreId?: string, laid?: readonly Footing[],
+  ) => { y: number; valid: boolean };
   pickupBuilding: (id: string) => void;
   cancelMove: () => void;
   finishMove: (x: number, z: number, rot: 0 | 1 | 2 | 3, yaw?: number, scale?: number) => boolean;
@@ -241,30 +253,21 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
           dirty: true,
         });
         audio.play('brick_collide', 0.8);
-        st.notify(`${def?.name ?? 'The building'} ${cause ?? 'was razed'} to a smoking ruin! Rebuild it to restore it.`, true);
+        st.notify(`${nameOf(base)} ${cause ?? 'was razed'} to a smoking ruin! Rebuild it to restore it.`, true);
         return;
       }
       // destroyed: rubble refund, same half-materials-back rate as demolishing by hand
       const inv = { ...st.inventory };
       let back = 0;
-      // a placed piece can outlive its catalog entry (a save from before a
-      // buildable was renamed/removed) — refund nothing rather than throwing
       for (const [itemId, n] of Object.entries(b.gift ? {} : def?.cost ?? {})) {
         const refund = Math.floor((n as number) / 2);
         if (refund > 0) inv[itemId as ItemId] = (inv[itemId as ItemId] ?? 0) + refund;
         back += refund;
       }
-      const hpRest = { ...st.buildingHp };
-      delete hpRest[id];
-      set({
-        buildings: st.buildings.filter((x) => x.id !== id),
-        buildingHp: hpRest,
-        inventory: inv,
-        dirty: true,
-      });
+      set({ ...withoutBuildings(st, [id]), inventory: inv, dirty: true });
       audio.play('brick_collide', 0.8);
       // (G-14b: told only where something did come back — not for a piece he was given, nor a challenge's own)
-      st.notify(`${def.name} ${cause ?? 'was smashed'} to rubble!${back > 0 ? ' Half materials recovered.' : ''}`, true);
+      st.notify(`${nameOf(base)} ${cause ?? 'was smashed'} to rubble!${back > 0 ? ' Half materials recovered.' : ''}`, true);
     },
 
     repairBuilding: (id) => {
@@ -310,41 +313,47 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       });
     },
 
-    evalPlacement: (type, x, z, rot, ignoreId) => {
+    evalPlacement: (type, x, z, rot, ignoreId, laid = []) => {
       const st = get();
       const def = BUILDABLE_BY_ID[type];
       if (!def) return { y: 0, valid: false };
-      // G-12b · a challenge ground's own piece stands on that ground alone (so no placement, row or blueprint lays one
-      // anywhere else)
-      if (!buildableHere(def, st.destination)) return { y: 0, valid: false };
-      // G-15b · nor the castle's foundation anywhere but home (keepAway)
-      if (keepAway(type, st.destination)) return { y: 0, valid: false };
       const [sx, sz] = sizeFor(type, rot);
       const hx = sx / 2;
       const hz = sz / 2;
       const h = def.size[1];
-      const invalid = { y: 0, valid: false };
       const region = activeBuildRegion(st.destination ? st.claimedWorlds[st.destination] : null, st.landTier);
       // G-12b · the piece Richard's challenge waits on, on the site it marks, stands wherever the ground was claimed
       // (a claim made there before, for a Trial, can lie anywhere on it)
       const site = campaignBuildSite(st.destination, st.campaign, type, st.buildings);
       const onSite = !!site && Math.hypot(x - site.x, z - site.z) <= site.r;
+      // the ground here: a claimed plot's is the one level sampled when it was claimed (a deliberate simplification), the
+      // homestead's its own terrain's. G-14b · and on a marked site the ground there: the claim may lie on another level of
+      // the bake, and a piece stood at its height hung in the air over the site
+      const baseY = onSite ? sampleTemplateGroundY(site.x, site.z, region.groundY) : st.destination ? region.groundY : homeGroundY(x, z);
+
+      const overlapsXZ = (b: Footing) => {
+        const [bsx, bsz] = sizeFor(b.type, b.rot);
+        return Math.abs(b.x - x) < hx + bsx / 2 - 0.02 && Math.abs(b.z - z) < hz + bsz / 2 - 0.02;
+      };
+      // stacking: rest on the tallest overlapped piece (stackable pieces only)
+      let y = baseY;
+      if (def.stackable) {
+        const bears = (b: Footing) => BUILDABLE_BY_ID[b.type]?.stackable && overlapsXZ(b);
+        for (const b of st.buildings) {
+          // can't stack on a construction-site ghost
+          if (b.id !== ignoreId && isBuilt(b) && bears(b)) y = Math.max(y, topOf(b));
+        }
+        for (const b of laid) if (bears(b)) y = Math.max(y, topOf(b));
+      }
+
+      const invalid = { y, valid: false };
+      // G-12b · a challenge ground's own piece stands on that ground alone (so no placement, row or blueprint lays one
+      // anywhere else). G-15b · nor the castle's foundation anywhere but home (keepAway)
+      if (!buildableHere(def, st.destination) || keepAway(type, st.destination)) return invalid;
       if (!onSite) {
         if (x - hx < region.minX || x + hx > region.maxX) return invalid;
         if (z - hz < region.minZ || z + hz > region.maxZ) return invalid;
       }
-      // Wave 31 · home's own build region used to hand out one flat scalar
-      // (region.groundY: 0) for the entire holding regardless of where in it
-      // (x, z) actually fell — real for a claimed destination plot (one
-      // sampled level per claim, a deliberate, unchanged simplification), but
-      // wrong the instant a terrain region ever overlapped a buildable
-      // square. It never has (see terrainRegions.ts's own dev-mode fence
-      // check), so this is systemic correctness, not a behavior change today
-      // — computed once and used everywhere `region.groundY` used to be read
-      // below.
-      // G-14b · on a marked site, the ground there: the claim may lie on another level of the bake, and a piece stood at its
-      // height hung in the air over the site
-      const baseY = onSite ? sampleTemplateGroundY(site.x, site.z, region.groundY) : st.destination ? region.groundY : homeGroundY(x, z);
       // Wave 12 · nothing stands in the player's own water. A plain footprint
       // test rather than a nav-grid question: placement is asked about this one
       // rectangle, live, long before the 1Hz rebuild has seen a fresh cut. Home
@@ -354,24 +363,6 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       // refuses to cut the road.)
       if (!st.destination && waterworksInRect({ minX: x - hx, maxX: x + hx, minZ: z - hz, maxZ: z + hz }).length > 0) {
         return invalid;
-      }
-
-      const overlapsXZ = (b: PlacedBuilding) => {
-        const [bsx, bsz] = sizeFor(b.type, b.rot);
-        return Math.abs(b.x - x) < hx + bsx / 2 - 0.02 && Math.abs(b.z - z) < hz + bsz / 2 - 0.02;
-      };
-
-      // stacking: rest on the tallest overlapped piece (stackable pieces only) —
-      // starts from the plot's leveled ground height away from home, instead
-      // of always assuming a flat y=0 base
-      let y = baseY;
-      if (def.stackable) {
-        for (const b of st.buildings) {
-          if (b.id === ignoreId) continue;
-          if (!isBuilt(b)) continue; // can't stack on a construction-site ghost
-          if (!BUILDABLE_BY_ID[b.type]?.stackable) continue;
-          if (overlapsXZ(b)) y = Math.max(y, topOf(b));
-        }
       }
       if (y - baseY + h > MAX_STACK_HEIGHT) return invalid;
 
@@ -766,13 +757,12 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
             back += n as number;
           }
         }
-        const def = BUILDABLE_BY_ID[buildingBase(placed(gone[0]), st.buildingHp[gone[0]])];
+        const kinds = new Set(gone.map((id) => buildingBase(placed(id), st.buildingHp[id])));
+        const what = kinds.size > 1 ? `${gone.length} pieces` : `${gone.length > 1 ? `${gone.length} × ` : ''}${nameOf([...kinds][0])}`;
         const said = back > 0 ? 'materials returned' : `nothing to return${gone.some((id) => placed(id).ruin) ? ' from a ruin' : ''}`;
-        set({ buildings: st.buildings.filter((x) => !gone.includes(x.id)), inventory: inv, dirty: true });
+        set({ ...withoutBuildings(st, gone), inventory: inv, dirty: true });
         audio.play('brick_collide', 0.6);
-        st.notify(gone.length > 1
-          ? `Undid ${gone.length} × ${def.name} (${said})`
-          : `Undid ${def.name} (${said})`);
+        st.notify(`Undid ${what} (${said})`);
         return;
       }
       st.notify('Nothing to undo.');
@@ -799,16 +789,16 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
         buildings = buildings.map((x) => (x.id === ref ? { ...x, baseType: base, type: formAt(base, 0), built: 0, ruin: true } : x));
         delete hp[ref];
       }
+      const razed: string[] = [];
       for (const ref of raze) {
-        const socket = ref.startsWith('keep:') ? ref.slice(5) : null;
-        if (socket) {
-          if (keep) for (const field of [keep.parts, keep.built, keep.hp, keep.ruined, keep.gateOpen]) delete field[socket];
-          continue;
-        }
-        buildings = buildings.filter((x) => x.id !== ref);
-        delete hp[ref];
+        if (!ref.startsWith('keep:')) razed.push(ref);
+        else if (keep) for (const field of [keep.parts, keep.built, keep.hp, keep.ruined, keep.gateOpen]) delete field[ref.slice(5)];
       }
-      set({ buildings, buildingHp: hp, ...(keep ? siteWrite(st, KEEP_SITE_ID, keep) : {}), dirty: true });
+      set({
+        ...withoutBuildings({ ...st, buildings, buildingHp: hp }, razed),
+        ...(keep ? siteWrite(st, KEEP_SITE_ID, keep) : {}),
+        dirty: true,
+      });
     },
 
     removeBuilding: (id, consumed = false, quiet = false) => {
@@ -818,18 +808,18 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       // G-07 · named and refunded by what was placed (repair.ts's buildingBase), as damageBuilding's own delete is —
       // half of what it is worth now (salvageOf: less the repair it wants, nothing from a ruin not yet paid to raise):
       // a breached wall pulled down gave back half the breached mold's cost
-      const def = BUILDABLE_BY_ID[buildingBase(b, st.buildingHp[id])];
+      const name = nameOf(buildingBase(b, st.buildingHp[id]));
       const inv = { ...st.inventory };
       // `consumed` = the piece destroyed itself (a detonated charge), so
       // there's nothing left to salvage — only a deliberate teardown refunds
       const salvage = consumed ? {} : salvageOf(b, st.buildingHp[id]);
       for (const [itemId, n] of Object.entries(salvage)) inv[itemId as ItemId] = (inv[itemId as ItemId] ?? 0) + (n as number);
-      set({ buildings: st.buildings.filter((x) => x.id !== id), inventory: inv, dirty: true });
+      set({ ...withoutBuildings(st, [id]), inventory: inv, dirty: true });
       if (!quiet) audio.play('brick_collide', 0.6);
       // a consumed piece (a charge that went off) left nothing to salvage —
       // don't claim a refund that didn't happen
       if (!consumed && !quiet) {
-        st.notify(`${def.name} removed (${Object.keys(salvage).length ? 'half materials refunded' : `nothing to salvage${b.ruin ? ' from a ruin' : ''}`})`);
+        st.notify(`${name} removed (${Object.keys(salvage).length ? 'half materials refunded' : `nothing to salvage${b.ruin ? ' from a ruin' : ''}`})`);
       }
     },
   };

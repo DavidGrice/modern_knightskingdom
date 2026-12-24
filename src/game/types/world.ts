@@ -390,16 +390,22 @@ export interface ClaimedPlot {
   groundY: number;
 }
 
+/** one piece of a blueprint: a buildable, where it stands from the blueprint's middle, and how it is turned — `yaw` and
+ *  `scale` as PlacedBuilding has them, absent on a piece set down on the grid (and on every piece captured before
+ *  blueprints kept them) */
 export interface BlueprintPiece {
   type: string;
   dx: number;
   dz: number;
   rot: 0 | 1 | 2 | 3;
+  yaw?: number;
+  scale?: number;
 }
 
 export interface Blueprint {
   id: string;
   name: string;
+  /** in the order they are laid: a piece comes after whatever it rests on (heights are not kept — see game/blueprints.ts) */
   pieces: BlueprintPiece[];
   starter?: boolean;
 }

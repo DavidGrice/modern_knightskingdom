@@ -216,7 +216,7 @@ export default function BuildGhost({
           red without failing the whole stamp silently */}
       {blueprintEval && blueprintEval.pieces.map((p, i) => {
         const pdef = BUILDABLE_BY_ID[p.type];
-        const pyaw = (p.rot * Math.PI) / 2;
+        const pyaw = p.yaw ?? (p.rot * Math.PI) / 2;
         const psx = pdef?.size[0] ?? 1;
         const psz = pdef?.size[2] ?? 1;
         const ph = pdef?.size[1] ?? 1;
@@ -225,10 +225,13 @@ export default function BuildGhost({
         return (
           <group key={i} position={[p.x, 0, p.z]}>
             <group rotation-y={pyaw}>
-              <mesh position-y={p.y + (ph * riseFrac) / 2}>
-                <boxGeometry args={[psx, ph * riseFrac, psz]} />
-                <meshBasicMaterial color={pieceOk ? '#42d95e' : '#e04434'} transparent opacity={0.42 + 0.28 * placeFrac} depthWrite={false} />
-              </mesh>
+              {/* (the box at the piece's own size, its footprint at the catalogue's, as the single ghost's are) */}
+              <group position-y={p.y} scale={p.scale ?? 1}>
+                <mesh position-y={(ph * riseFrac) / 2}>
+                  <boxGeometry args={[psx, ph * riseFrac, psz]} />
+                  <meshBasicMaterial color={pieceOk ? '#42d95e' : '#e04434'} transparent opacity={0.42 + 0.28 * placeFrac} depthWrite={false} />
+                </mesh>
+              </group>
               <mesh rotation-x={-Math.PI / 2} position-y={p.y + 0.07}>
                 <planeGeometry args={[psx, psz]} />
                 <meshBasicMaterial color={pieceOk ? '#42d95e' : '#e04434'} transparent opacity={0.55} depthWrite={false} />

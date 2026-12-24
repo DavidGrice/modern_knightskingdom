@@ -1,11 +1,11 @@
 // CLN-07 · the store's build-view tools slice: the tool in hand, freeform placement, the demolish and dig marquees,
 // and captured blueprints and their stamping.
-import type {
-  Blueprint, BlueprintPiece, BuildRect, BuildTool, ItemId, PlacedBuilding, WaterFeature,
-} from '../../types';
+import type { Blueprint, BuildRect, BuildTool, ItemId, PlacedBuilding, WaterFeature } from '../../types';
 import { KEEP_SIZE } from '../../data/keep';
 import { BUILDABLE_BY_ID, buildingsInRect } from '../../data/buildables';
-import { STARTER_BLUEPRINT_BY_ID } from '../../data/blueprints';
+import {
+  MAX_BLUEPRINT_PIECES, blueprintById, blueprintCost, blueprintPieces, piecesToCapture, stampOf, type StampPiece,
+} from '../../blueprints';
 import { audio } from '@/lib/audio';
 import { builtUnderRaid } from '../../barks';
 import {
@@ -43,9 +43,10 @@ export interface BuildToolsSlice {
   captureBlueprint: (name: string, x: number, z: number) => boolean;
   deleteBlueprint: (id: string) => void;
   placeBlueprintAt: (blueprintId: string, x: number, z: number, rot: 0 | 1 | 2 | 3) => boolean;
+  /** each piece a blueprint would lay, stamped at (x, z) and turned `rot`: where, at what height, and whether it can */
   evalBlueprintPlacement: (
     blueprintId: string, x: number, z: number, rot: 0 | 1 | 2 | 3,
-  ) => { pieces: { type: string; x: number; z: number; rot: 0 | 1 | 2 | 3; y: number; valid: boolean }[]; valid: boolean; cost: Partial<Record<ItemId, number>> };
+  ) => { pieces: (StampPiece & { y: number; valid: boolean })[]; valid: boolean; cost: Partial<Record<ItemId, number>> };
 
   /** Wave 9 · build-view tool/mode switches (all transient, never saved) */
   setBuildTool: (tool: BuildTool) => void;
@@ -113,70 +114,50 @@ export const createBuildToolsSlice: SliceCreator<BuildToolsSlice> = (set, get) =
 
     captureBlueprint: (name, x, z) => {
       const st = get();
-      const RADIUS = 9;
-      const MAX_PIECES = 24;
-      // G-13 · not a challenge's fixture: no placement lays one, so a blueprint holding one could never be placed. G-16b ·
-      // nor a siege's copy, the siege's to pack away
-      const nearby = st.buildings.filter((b) => !BUILDABLE_BY_ID[b.type]?.fixture && !b.siegeOf && Math.hypot(b.x - x, b.z - z) <= RADIUS);
+      const nearby = piecesToCapture(st.buildings, x, z);
       if (nearby.length === 0) {
         st.notify('No buildings found near the build camera to capture.');
         return false;
       }
-      if (nearby.length > MAX_PIECES) {
-        st.notify(`Too many pieces nearby (${nearby.length}, max ${MAX_PIECES}) — capture a smaller cluster.`);
+      if (nearby.length > MAX_BLUEPRINT_PIECES) {
+        st.notify(`Too many pieces nearby (${nearby.length}, max ${MAX_BLUEPRINT_PIECES}) — capture a smaller cluster.`);
         return false;
       }
-      const anchorX = nearby.reduce((sum, b) => sum + b.x, 0) / nearby.length;
-      const anchorZ = nearby.reduce((sum, b) => sum + b.z, 0) / nearby.length;
-      const pieces: BlueprintPiece[] = nearby.map((b) => ({
-        type: b.type,
-        dx: Math.round((b.x - anchorX) * 100) / 100,
-        dz: Math.round((b.z - anchorZ) * 100) / 100,
-        rot: b.rot,
-      }));
-      const bp: Blueprint = { id: `bp${seq.blueprint++}`, name: name.trim() || 'Unnamed Blueprint', pieces };
+      const bp: Blueprint = {
+        id: `bp${seq.blueprint++}`, name: name.trim() || 'Unnamed Blueprint', pieces: blueprintPieces(nearby, st.buildingHp),
+      };
       set({ customBlueprints: [...st.customBlueprints, bp], dirty: true });
-      st.notify(`Blueprint "${bp.name}" saved (${pieces.length} pieces)!`, true);
+      st.notify(`Blueprint "${bp.name}" saved (${bp.pieces.length} pieces)!`, true);
       return true;
     },
 
     deleteBlueprint: (id) => {
       const st = get();
-      set({ customBlueprints: st.customBlueprints.filter((b) => b.id !== id), dirty: true });
+      set({
+        customBlueprints: st.customBlueprints.filter((b) => b.id !== id),
+        blueprintSelection: st.blueprintSelection === id ? null : st.blueprintSelection,
+        dirty: true,
+      });
     },
 
     evalBlueprintPlacement: (blueprintId, x, z, rot) => {
       const st = get();
-      const bp = STARTER_BLUEPRINT_BY_ID[blueprintId] ?? st.customBlueprints.find((b) => b.id === blueprintId);
+      const bp = blueprintById(st.customBlueprints, blueprintId);
       if (!bp) return { pieces: [], valid: false, cost: {} };
-      const cos = Math.cos((rot * Math.PI) / 2);
-      const sin = Math.sin((rot * Math.PI) / 2);
-      const cost: Partial<Record<ItemId, number>> = {};
-      let valid = true;
-      const pieces = bp.pieces.map((p) => {
-        const px = x + (p.dx * cos - p.dz * sin);
-        const pz = z + (p.dx * sin + p.dz * cos);
-        const pieceRot = ((p.rot + rot) % 4) as 0 | 1 | 2 | 3;
-        const def = BUILDABLE_BY_ID[p.type];
-        let pieceValid = !!def;
-        if (def?.requiresUnlock && !st.unlocks.includes(def.requiresUnlock)) pieceValid = false;
-        const ev = pieceValid ? st.evalPlacement(p.type, px, pz, pieceRot) : { y: 0, valid: false };
-        pieceValid = pieceValid && ev.valid;
-        if (!pieceValid) valid = false;
-        if (def) {
-          for (const [id, n] of Object.entries(def.cost)) {
-            cost[id as ItemId] = (cost[id as ItemId] ?? 0) + (n as number);
-          }
-        }
-        return { type: p.type, x: px, z: pz, rot: pieceRot, y: ev.y, valid: pieceValid };
-      });
-      return { pieces, valid, cost };
+      const pieces: (StampPiece & { y: number; valid: boolean })[] = [];
+      for (const p of stampOf(bp, x, z, rot)) {
+        const { requiresUnlock } = BUILDABLE_BY_ID[p.type];
+        // asked in the order they are laid, each with those before it to rest on
+        const { y, valid } = st.evalPlacement(p.type, p.x, p.z, p.rot, undefined, pieces);
+        pieces.push({ ...p, y, valid: valid && (!requiresUnlock || st.unlocks.includes(requiresUnlock)) });
+      }
+      return { pieces, valid: pieces.length > 0 && pieces.every((p) => p.valid), cost: blueprintCost(bp) };
     },
 
     placeBlueprintAt: (blueprintId, x, z, rot) => {
       const st = get();
       const ev = st.evalBlueprintPlacement(blueprintId, x, z, rot);
-      if (!ev.valid || ev.pieces.length === 0) return false;
+      if (!ev.valid) return false;
       if (!st.canAfford(ev.cost)) {
         st.notify('Not enough materials for this blueprint!');
         audio.play('brick_collide', 0.5);
@@ -186,13 +167,12 @@ export const createBuildToolsSlice: SliceCreator<BuildToolsSlice> = (set, get) =
       for (const [id, n] of Object.entries(ev.cost)) {
         inv[id as ItemId] = (inv[id as ItemId] ?? 0) - (n as number);
       }
-      const placed: PlacedBuilding[] = ev.pieces.map((p) => {
-        // build-then-construct: blueprint pieces are construction sites too —
-        // XP/quest credit lands per-piece as each finishes (constructBuilding)
-        const pb: PlacedBuilding = { id: `b${seq.build++}`, type: p.type, x: p.x, z: p.z, y: p.y, rot: p.rot, built: 0, world: st.destination ?? null };
-        buildUndo.placeHistory = [...buildUndo.placeHistory.slice(-24), [pb.id]];
-        return pb;
-      });
+      // build-then-construct: blueprint pieces are construction sites too —
+      // XP/quest credit lands per-piece as each finishes (constructBuilding)
+      const placed = ev.pieces.map(({ valid: _valid, ...p }): PlacedBuilding => (
+        { id: `b${seq.build++}`, ...p, built: 0, world: st.destination ?? null }));
+      // one stamp, one undo, as a row's drag is
+      buildUndo.placeHistory = [...buildUndo.placeHistory.slice(-24), placed.map((p) => p.id)];
       set({ inventory: inv, buildings: [...st.buildings, ...placed], dirty: true });
       audio.play('brick_link', 0.7);
       if (!st.destination) builtUnderRaid(); // G-09 · Cedric's taunt, if he leads a raid on

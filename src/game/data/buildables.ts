@@ -9,7 +9,7 @@ import { exposeDebug } from '@/lib/debugHooks';
 import { collisionBoxesFor } from './buildables/collision';
 
 export { LAND_TIERS, MAX_LAND_TIER, landHalf, landSouthHalf } from './landTiers';
-export { GRID, BUILD_REGION, MAX_STACK_HEIGHT, CLAIM_RADIUS, activeBuildRegion } from './buildables/region';
+export { GRID, STUD, BUILD_REGION, MAX_STACK_HEIGHT, CLAIM_RADIUS, activeBuildRegion } from './buildables/region';
 export {
   BUILDABLES, BUILDABLE_BY_ID, BUILD_CATEGORIES, KEEP_HOME_ONLY, buildableHere, isJail, keepAway, labAssetId,
   buildableForLabAsset, maxHpFor,
