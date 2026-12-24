@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { hasGlb, loadGlb } from '@/testing/glb';
-import { BAKED_CARDS, BAKED_FIGURES } from './data/bakes';
+import { meshesOf } from '@/lib/meshesOf';
+import { hasFile, loadGlb } from '@/testing/assets';
+import { BAKED_CARDS, BAKED_OVERHEAD, LEFT_OUT, type Triangles } from './data/bakes';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { indexGround } from './groundIndex';
 import { meadowBake, visitedBake } from './templateBake';
@@ -36,12 +37,9 @@ function bake(count: number, meshes: Record<number, THREE.Mesh> = {}): THREE.Gro
   }
   return root;
 }
-const HERE = { id: 'template-02', worldScale: 0.5 }; // whose cards are its meshes 40 and 41
-/** a place's bake as one sees it there, its land and its trees */
-function visited(scene: THREE.Object3D, dest: { id: string; worldScale?: number }): THREE.Group {
-  const { land, trees } = visitedBake(scene, dest);
-  return new THREE.Group().add(land, trees);
-}
+const MIDDLE = { worldScale: 0.5, middle: [1000, 50, 2000] } as const;
+const HERE = { id: 'template-08', ...MIDDLE }; // whose cards are its meshes 1 and 2
+const ELSEWHERE = { id: 'some other place', ...MIDDLE }; // which has none, and nothing else to take out or apart
 
 /** every corner the mesh `name` is drawn at, in the world */
 function drawn(root: THREE.Object3D, name: string): Point[] {
@@ -52,10 +50,10 @@ function drawn(root: THREE.Object3D, name: string): Point[] {
 }
 
 describe('visitedBake', () => {
-  it('lays a bake with its middle at 0 and its lowest point at height 0, turned half round about the line from north to south', () => {
+  it('lays a bake with its middle at 0 and at height 0, turned half round about the line from north to south', () => {
     // a hill, its top 100 east of the middle and 20 south of it, and 40 up: downward in the file
     const hill = meshOf([[1100, 10, 2020], [1000, 50, 2000], [1100, 50, 2100]]);
-    const { land } = visitedBake(bake(2, { 1: hill }), { id: 'challenge-1', worldScale: 0.5 });
+    const { land } = visitedBake(bake(2, { 1: hill }), ELSEWHERE);
     const box = new THREE.Box3().setFromObject(land);
     expect([box.min.toArray(), box.max.toArray()]).toEqual([[-100, 0, -100], [100, 20, 100]]);
     expect(drawn(land, 'mesh_0_1')[0]).toEqual([-50, 20, 10]);
@@ -64,54 +62,82 @@ describe('visitedBake', () => {
   });
 
   it('has its trees apart from its land, which is ground to stand on', () => {
-    const { land, trees } = visitedBake(bake(46), HERE), names = (root: THREE.Object3D) => root.children.map((o) => o.name);
-    expect(names(trees)).toEqual(['mesh_0_40', 'mesh_0_41']);
-    expect(names(land)).toHaveLength(44);
-    expect(names(land).some((name) => names(trees).includes(name))).toBe(false);
-    expect(visitedBake(bake(46), { id: 'challenge-1' }).trees.children).toEqual([]); // a place with no cards
+    const { land, rest } = visitedBake(bake(5), HERE), names = (root: THREE.Object3D) => root.children.map((o) => o.name);
+    expect(names(rest)).toEqual(['mesh_0_1', 'mesh_0_2']);
+    expect(names(land)).toEqual(['mesh_0_0', 'mesh_0_3', 'mesh_0_4']);
+    expect(visitedBake(bake(5), ELSEWHERE).rest.children).toEqual([]);
   });
 
   it('has its trees where they lie in the file, as they are', () => {
     const tree = () => meshOf([[990, 57, 2050], [1010, 57, 2050], [1000, -43, 2050]]); // 100 high: downward in the file
-    const { trees } = visitedBake(bake(42, { 40: tree() }), HERE), { land } = visitedBake(bake(42, { 40: tree() }), { ...HERE, id: 'challenge-1' });
-    expect(drawn(trees, 'mesh_0_40')).toEqual(drawn(land, 'mesh_0_40')); // (no card there)
-    expect(drawn(trees, 'mesh_0_40')).toEqual([[5, 0, 25], [-5, 0, 25], [0, 50, 25]]);
+    const { rest } = visitedBake(bake(3, { 1: tree() }), HERE), { land } = visitedBake(bake(3, { 1: tree() }), ELSEWHERE);
+    expect(drawn(rest, 'mesh_0_1')).toEqual(drawn(land, 'mesh_0_1')); // (no card there)
+    expect(drawn(rest, 'mesh_0_1')).toEqual([[5, -3.5, 25], [-5, -3.5, 25], [0, 46.5, 25]]);
   });
 
   it("cuts out the backgrounds of a place's own cards and of nothing else", () => {
     const cutOut = (id: string, count: number): string[] => {
-      const names: string[] = [];
-      visited(bake(count), { id }).traverse((o) => { if (((o as THREE.Mesh).material as THREE.Material)?.alphaTest > 0) names.push(o.name); });
-      return names;
+      const { land, rest } = visitedBake(bake(count), { id });
+      return [land, rest].flatMap(meshesOf).filter((mesh) => (mesh.material as THREE.Material).alphaTest > 0).map((mesh) => mesh.name);
     };
-    expect(cutOut('template-02', 46)).toEqual(['mesh_0_40', 'mesh_0_41']);
+    expect(cutOut('template-08', 5)).toEqual(['mesh_0_1', 'mesh_0_2']);
     expect(cutOut('template-07', 35)).toEqual(['mesh_0_31']);
     expect(cutOut('challenge-1', 57)).toEqual([]);
   });
 
-  it('takes out what lies in the box of a figure, and only that', () => {
-    const { min, max } = BAKED_FIGURES['template-02'][0];
-    // the file's middle is at (1000, 2000), and y and x grow the other way in it, y from the lowest point (50)
-    const inFile = (x: number, y: number, z: number): Point => [1000 - x, 50 - y, 2000 + z];
-    const [x, y, z] = [min[0] + 5, min[1] + 5, min[2] + 5];
-    const figure = [inFile(x, y, z), inFile(x + 20, y, z), inFile(x, y + 60, z)];
-    const pole = [inFile(x, y, z), inFile(x + 20, y, z), inFile(x, max[1] + 40, z)]; // stands in the box and out of it
-    const wide = meshOf(panel(inFile(-900, 0, -900), inFile(900, 0, -900), inFile(900, 0, 900), inFile(-900, 0, 900)));
-    const world = visited(bake(4, { 0: wide, 1: meshOf([...figure, ...pole]), 2: meshOf(figure) }), { id: 'template-02', worldScale: 1 });
-    expect(drawn(world, 'mesh_0_1')).toEqual([[x, y, z], [x + 20, y, z], [x, max[1] + 40, z]]);
-    expect(drawn(world, 'mesh_0_2')).toEqual([]);
-    expect(drawn(world, 'mesh_0_0')).toHaveLength(6);
+  /** the triangles that `mesh` is drawn from, by their number in the file: each is a step farther east than the one before */
+  const drawnOf = ({ geometry: { index, attributes: { position } } }: THREE.Mesh): number[] =>
+    Array.from({ length: (index ?? position).count / 3 }, (_, t) => position.getX(index ? index.getX(3 * t) : 3 * t) - 1000);
+  /** a bake with these triangles in it, and in each of its meshes some before them, between and after */
+  function bakeWith(those: readonly Triangles[]): THREE.Group {
+    const ends: number[] = [];
+    for (const [mesh, first, count] of those) ends[mesh] = Math.max(ends[mesh] ?? 0, first + count);
+    const triangles = (n: number) => meshOf(Array.from({ length: n }, (_, t): Point[] => [[1000 + t, 50, 2000], [1001 + t, 50, 2000], [1000 + t, 50, 2001]]).flat());
+    return bake(ends.length, Object.fromEntries(Array.from(ends, (end, mesh) => [mesh, triangles((end ?? 0) + 7)])));
+  }
+  /** the numbers of those of them that are in the mesh `i` */
+  const inMesh = (i: number, those: readonly Triangles[]): number[] =>
+    those.filter(([of]) => of === i).flatMap(([, first, count]) => Array.from({ length: count }, (_, k) => first + k)).sort((a, b) => a - b);
+  const figuresOf = (id: string) => Object.values(LEFT_OUT[id]).flat();
+  const peopled = (id: string) => bakeWith(figuresOf(id));
+
+  it('takes the figures out that stand about in it, and nothing else', () => {
+    const { land } = visitedBake(peopled('template-07'), { ...MIDDLE, id: 'template-07' });
+    const whole = meshesOf(peopled('template-07'));
+    expect(meshesOf(land)).toHaveLength(whole.length); // (its card is a mesh farther on)
+    meshesOf(land).forEach((mesh, i) => {
+      const theirs = inMesh(i, figuresOf('template-07'));
+      expect(drawnOf(mesh), mesh.name).toEqual(drawnOf(whole[i]).filter((t) => !theirs.includes(t)));
+    });
+  });
+
+  it('has what hangs overhead apart from its land, all of it and nothing else, where it hangs in the file', () => {
+    const overhead = BAKED_OVERHEAD['challenge-2'], scene = bakeWith(overhead), whole = meshesOf(scene);
+    const { land, rest } = visitedBake(scene, { ...MIDDLE, id: 'challenge-2' }), asItIs = visitedBake(scene, ELSEWHERE).land;
+    const parts = new Map(meshesOf(rest).map((mesh) => [mesh.name, mesh]));
+    expect(meshesOf(land)).toHaveLength(whole.length);
+    meshesOf(land).forEach((mesh, i) => {
+      const up = inMesh(i, overhead), part = parts.get(mesh.name);
+      expect(drawnOf(mesh), mesh.name).toEqual(drawnOf(whole[i]).filter((t) => !up.includes(t)));
+      expect(part ? drawnOf(part) : [], mesh.name).toEqual(up);
+      if (part) expect(drawn(rest, mesh.name)).toEqual(up.flatMap((t) => drawn(asItIs, mesh.name).slice(3 * t, 3 * t + 3)));
+    });
+    expect(parts.size).toBe(new Set(overhead.map(([mesh]) => mesh)).size);
+  });
+
+  it('takes them out of a mesh whose triangles share their corners too', () => {
+    const shared = peopled('template-07');
+    for (const { geometry } of meshesOf(shared)) geometry.setIndex(Array.from({ length: geometry.getAttribute('position').count }, (_, i) => i));
+    const [plain, indexed] = [peopled('template-07'), shared].map((scene) => meshesOf(visitedBake(scene, { ...MIDDLE, id: 'template-07' }).land).map(drawnOf));
+    expect(indexed).toEqual(plain);
   });
 
   it('leaves what was loaded as it was: the next visit draws from it again', () => {
-    const { min } = BAKED_FIGURES['template-02'][0], corner: Point = [1000 - min[0] - 5, 45 - min[1], 2005 + min[2]];
-    const figure = meshOf([corner, [corner[0] - 20, corner[1], corner[2]], [corner[0], corner[1] - 60, corner[2]]]);
-    const wide = meshOf(panel([100, 50, 1100], [1900, 50, 1100], [1900, 50, 2900], [100, 50, 2900]));
-    const scene = bake(42, { 0: wide, 1: figure }), before = scene.children.map((o) => drawn(scene, o.name));
-    const first = visited(scene, { ...HERE, worldScale: 1 }), second = visited(scene, { ...HERE, worldScale: 1 });
-    expect(scene.children.map((o) => drawn(scene, o.name))).toEqual(before);
-    for (const { name } of scene.children) expect(drawn(second, name)).toEqual(drawn(first, name));
-    expect(drawn(first, 'mesh_0_1')).toEqual([]);
+    const there = { ...MIDDLE, id: 'template-07' }, scene = peopled('template-07'), before = meshesOf(scene).map(drawnOf);
+    const [first, second] = [visitedBake(scene, there), visitedBake(scene, there)].map(({ land }) => meshesOf(land));
+    expect(meshesOf(scene).map(drawnOf)).toEqual(before);
+    expect(second.map(drawnOf)).toEqual(first.map(drawnOf));
+    expect(first.map(drawnOf)).not.toEqual(before);
   });
 });
 
@@ -126,17 +152,28 @@ describe('meadowBake', () => {
 
 // ---- the files themselves ----
 
+describe.each(Object.keys(BAKED_OVERHEAD))('%s (this machine only)', (id) => {
+  const { model, middle } = WORLD_DESTINATION_BY_ID[id];
+
+  it.skipIf(!hasFile(model))("has its castle's drawbridge up, and the way to the gate free beneath it", async () => {
+    const { land, rest } = visitedBake(await loadGlb(model), { id, middle }), ground = indexGround(land);
+    const { min, max } = new THREE.Box3().setFromObject(rest);
+    // the bridge, 48 units wide, stood up at the gate, and over it the banner on its pole: all of it out of reach
+    expect([max.x - min.x, max.y - min.y, max.z - min.z].map((n) => Math.round(n))).toEqual([15, 52, 28]);
+    expect(min.y).toBeGreaterThan(3);
+    // the ground goes on beneath them from the road to the gate, no higher than a kerb
+    for (const x of [min.x + 1, (min.x + max.x) / 2, max.x - 1]) {
+      for (let z = min.z - 5; z < min.z + 22; z += 0.5) expect(ground.heightAt(x, z), `${x}, ${z}`).toBeLessThan(1.1);
+    }
+  });
+});
+
 describe.each(Object.keys(BAKED_CARDS))('%s (this machine only)', (id) => {
-  const { model } = WORLD_DESTINATION_BY_ID[id];
+  const { model, middle } = WORLD_DESTINATION_BY_ID[id];
   const load = async () => {
     const scene = await loadGlb(model);
     // in the file's own units, so that the tables can be read against it; and once with nothing done to it
-    return { ...visitedBake(scene, { id, worldScale: 1 }), asLoaded: visitedBake(scene, { id: 'some other place', worldScale: 1 }).land };
-  };
-  const meshesOf = (root: THREE.Object3D) => {
-    const meshes: THREE.Mesh[] = [];
-    root.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh); });
-    return meshes;
+    return { ...visitedBake(scene, { id, middle, worldScale: 1 }), asLoaded: visitedBake(scene, { id: 'some other place', middle, worldScale: 1 }).land };
   };
   /** the triangles `mesh` is drawn from, each its three corners in the world */
   const trianglesOf = (mesh: THREE.Mesh) => {
@@ -149,11 +186,11 @@ describe.each(Object.keys(BAKED_CARDS))('%s (this machine only)', (id) => {
   };
   const place = (p: THREE.Vector3) => p.toArray().map((n) => n.toFixed(2)).join();
 
-  it.skipIf(!hasGlb(model))('stands every tree on its foot, where it grows', async () => {
-    const { land, trees } = await load();
+  it.skipIf(!hasFile(model))('stands every tree on its foot, where it grows', async () => {
+    const { land, rest } = await load();
     const ground = indexGround(land);
     const gaps: number[] = [];
-    for (const [a, b, c] of meshesOf(trees).flatMap(trianglesOf)) {
+    for (const [a, b, c] of meshesOf(rest).flatMap(trianglesOf)) {
       // how far down the print one is at a place on the card, and how that changes a step up from there
       const down = (p: THREE.Vector3): number | undefined => THREE.Triangle.getInterpolation(
         p, a.at, b.at, c.at, new THREE.Vector2(a.v), new THREE.Vector2(b.v), new THREE.Vector2(c.v), new THREE.Vector2(),
@@ -172,24 +209,15 @@ describe.each(Object.keys(BAKED_CARDS))('%s (this machine only)', (id) => {
     expect(Math.abs(gaps[Math.floor(gaps.length / 2)]), 'of the feet, the middle one: 40 are 3 m').toBeLessThan(40);
   });
 
-  it.skipIf(!hasGlb(model) || !BAKED_FIGURES[id])('has no figure standing about, and is whole where they were', async () => {
+  it.skipIf(!hasFile(model) || !LEFT_OUT[id])('has nobody standing about, and is whole where they were', async () => {
     const { land, asLoaded } = await load();
-    const inBox = BAKED_FIGURES[id].map(() => 0);
-    const cut = new Set<string>(), left = new Set<string>();
-    const after = meshesOf(land);
-    meshesOf(asLoaded).filter((_, i) => !BAKED_CARDS[id].includes(i)).forEach((mesh, i) => {
-      const kept = trianglesOf(after[i]);
-      for (const triangle of kept) for (const { at: p } of triangle) left.add(place(p));
-      if (kept.length === trianglesOf(mesh).length) return;
-      const still = new Set(kept.map((t) => t.map((c) => place(c.at)).join('|')));
-      for (const triangle of trianglesOf(mesh)) {
-        if (still.has(triangle.map((c) => place(c.at)).join('|'))) continue;
-        for (const { at: p } of triangle) cut.add(place(p));
-        const [{ at: p }] = triangle;
-        inBox[BAKED_FIGURES[id].findIndex(({ min, max }) => p.toArray().every((n, k) => n >= min[k] && n <= max[k]))]++;
-      }
-    });
-    inBox.forEach((count, i) => expect(count, BAKED_FIGURES[id][i].who).toBeGreaterThan(300));
-    expect([...cut].filter((p) => left.has(p)), 'corners of what was taken out that something left still has').toEqual([]);
+    const were = meshesOf(asLoaded).map(trianglesOf), left = new Set(meshesOf(land).flatMap(trianglesOf).flat().map(({ at }) => place(at)));
+    for (const [who, triangles] of Object.entries(LEFT_OUT[id])) {
+      const corners = triangles.flatMap(([mesh, first, count]) => were[mesh].slice(first, first + count)).flat().map(({ at }) => at);
+      const { x, y, z } = new THREE.Box3().setFromPoints(corners).getSize(new THREE.Vector3());
+      expect(corners.length, who).toBeGreaterThan(900);
+      expect([who, y > 40 && y < 80, Math.max(x, z) < 105]).toEqual([who, true, true]); // one figure, or a rider and his lance
+      expect(corners.map(place).filter((p) => left.has(p)), `corners of ${who} that something left still has`).toEqual([]);
+    }
   });
 });

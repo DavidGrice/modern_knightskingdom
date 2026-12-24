@@ -413,7 +413,7 @@ const PREFABS: Buildable[] = [
     category: 'walls', size: [2.8, 6.93, 4.63], snap: GRID, stackable: true,
     cost: { wood: 10, plank: 6, stone: 4, iron_bar: 2 }, buildXp: 45, requiresUnlock: 'smithing' },
   { id: 'oc6098-4', name: 'Corner Tower (Plain)', thumb: `${B}/oc6098-4.png`, model: `${B}/oc6098-4.glb`,
-    category: 'walls', size: [2.8, 4.34, 3.85], snap: GRID, stackable: true,
+    category: 'walls', size: [2.8, 4.27, 3.78], snap: GRID, stackable: true,
     cost: { stone: 8 }, buildXp: 30, requiresUnlock: 'mining' },
   // real collision.json only voxelizes THIS corner (`gen_oc6098-5`) — see
   // COLLISION_ALIAS (collision.ts).
@@ -533,7 +533,7 @@ const SIEGE: Buildable[] = [
     category: 'siege', size: [3.2, 2.2, 2.22], snap: GRID, stackable: false,
     cost: { wood: 6, plank: 4, iron_bar: 1 }, buildXp: 32, requiresUnlock: 'smithing' },
   { id: 'oc6032b2', name: 'Defense Catapult', thumb: `${L}/oc6032b2.png`, model: `${L}/oc6032b2.glb`,
-    category: 'siege', size: [3.4, 4.1, 5.08], snap: GRID, stackable: false,
+    category: 'siege', size: [3.4, 4.25, 5.07], snap: GRID, stackable: false,
     cost: { wood: 12, plank: 6, iron_bar: 2 }, buildXp: 50, requiresUnlock: 'smithing' },
   { id: 'oc6096b4', name: 'Wall Cannon', thumb: `${L}/oc6096b4.png`, model: `${L}/oc6096b4.glb`,
     category: 'siege', size: [3.2, 3.84, 4.8], snap: GRID, stackable: false,

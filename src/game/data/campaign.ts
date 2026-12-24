@@ -17,29 +17,28 @@
 // lists them, and why.
 //
 // Where things stand is in metres from the ground's origin (worlds.ts), x growing to the east and z to the south; the
-// player comes up from the north. Challenge I's bake holds the court
-// as statues at the crossroads, the drawbridge and the portcullis of its castle — one baked mesh, so neither gate
-// can move (FEATURE_PLAN.md, "Facts this plan rests on"); they are worked from the drawbridge's foot, heard and told.
-// Challenge II's holds Richard's and Cedric's statues west of the road (Richard's at (-49.5, -28), Cedric's at
-// (-61.5, -14.5)): the wall's site is east of Richard's and nearer the arrival (z -95), on the road up. Challenge III's
-// holds a raised platform east of the road — a slab 25 m above the ground (its top at y 45; 44.6 on a tab on its
-// castle side, to z -6), x 2 to 68 and z -26 to -14, with a crenellated wall along the east half of its edge that
-// faces the arrival (z -92.5), Richard's statue in front of that, and Cedric's far off west. A destination's floor is
-// the bake's top (game/ground.ts), so the player walks up onto it where it is open, and a cart pushed or hitched
-// there stands on it (carts.ts).
-// Challenge IV's is the castle at its south end, a wall (mc006) and a tower (mc001) across the road east of x -21 at z
-// -27 to 4 with the original's cannon up on the tower, and at the arrival (0, -117.5) — x -26 to -6, z -145 to -82 —
-// Cedric's Siege Ram Tower (oc6096-1) at the bake's own scale, some 75 m tall, with Cedric's statue; its catapult
-// (oc6032) and three soldiers stand off the board's north and east edges. The ground the player walks is the board, y
-// 20, x -54 to 22 along the road. None of it can move: the challenge's engines and tower are its own (below).
-// Challenge V's is the castle and its road on a board 20 m up and 50 m west of the arrival (0, -130), which is on the
-// meadow at y 0; Richard's and Cedric's statues and some trees hang at the board's height east of it — and, 35 to 90 m
-// east of the arrival, the original's jail twice, 26 m wide, 20 m up: finished, and beside it as its challenge began,
-// the walls without a back or a front. So the jail the player builds is the challenge's own (data/jailSet.ts), begun as
-// that one is, at a spot on the meadow ahead of the arrival.
-// Challenge VI's is the castle and its road again, on a board 20 m up from 50 m west of the arrival (0, -117.5), which is
-// on a meadow at y 0 (x -46 to 150, the length of the ground); some trees and Richard's statue hang at the board's height
-// east of it, and there is no jail in it: the one the player raises is the only one. So the challenge is on the meadow
+// player comes up from the north. Every ground is one of the original's maps, drawn four times as large as the people on it:
+// a castle at its south end with its drawbridge up, and a road that runs up to it, half a metre above the meadow it all stands
+// on (campaign.places.test.ts holds these places against the maps themselves).
+// Challenge I's map holds the court as statues at the crossroads. Its drawbridge and portcullis do not move: they are worked
+// from before the bridge, heard and told.
+// Challenge II's holds Richard's and Cedric's statues west of the road (Richard's at (-55.5, -28), Cedric's at
+// (-68, -15)): the wall's site is east of Richard's and nearer the arrival (z -95), on the road up.
+// Challenge III's holds a raised platform east of the road — a slab whose top is 25 m up, x 2 to 72 and z -26 to -14, with a
+// tab on its castle side (x 2 to 20, to z -7), and a crenellated wall along the east half of its edge that faces the arrival
+// (z -92.5), Richard's statue in front of that, and Cedric's far off west. A destination's floor is its map's top
+// (game/ground.ts), so the player walks up onto it where it is open, and a cart pushed or hitched there stands on it
+// (carts.ts).
+// Challenge IV's holds a wall (mc006) and a tower (mc001) across the road east of x -21 at z -27 to 4, with the original's
+// cannon up on the tower, and at the arrival (0, -117.5) — x -28 to 0, z -145 to -82 — Cedric's Siege Ram Tower (oc6096-1) at
+// the map's own scale, some 75 m tall, with Cedric's statue; its catapult (oc6032) and three soldiers stand off the road's
+// north and east edges. The road is x -54 to 22. None of it can move: the challenge's engines and tower are its own (below).
+// Challenge V's castle and road are 50 m west of the arrival (0, -130), which is on the meadow; east of it are Richard's and
+// Cedric's statues and some trees — and, 35 to 90 m east of the arrival, the original's jail twice, 26 m wide and 21 m high:
+// finished, and beside it as its challenge began, the walls without a back or a front. So the jail the player builds is the
+// challenge's own (data/jailSet.ts), begun as that one is, at a spot on the meadow ahead of the arrival.
+// Challenge VI's castle and road are 50 m west of the arrival (0, -117.5) too, and some trees and Richard's statue 60 to
+// 150 m east of it; there is no jail in it: the one the player raises is the only one. So the challenge is on the meadow
 // ahead of the arrival, and the jail's door has room before it whichever way he turns it (campaignMarch.ts).
 import { BARK_VOICES, type BarkLine, type ChallengeLine } from '@/lib/audioCatalog';
 import { NORTH } from '../facing';
@@ -382,7 +381,7 @@ export const CAMPAIGN: Readonly<Record<string, CampaignScript>> = {
       john: { x: 3.7, z: -22, yaw: NORTH },
       richard: { x: 14, z: -26, yaw: NORTH },
     },
-    // the drawbridge's foot: past it the ground under the player is taken from the lance above the gate
+    // before the drawbridge, which is up, and hangs over the road's end from z 58 on
     gates: { x: 0, z: 52, r: 8 },
     steps: [
       { objective: 'Hear Richard the Strong out', speaker: RICHARD, lines: ['c1s01t1a', 'c1s01t1b', 'c1s01t2a', 'c1s01t2c'] },
@@ -451,7 +450,7 @@ export const CAMPAIGN: Readonly<Record<string, CampaignScript>> = {
       },
       {
         objective: 'Push the cannon ({interact}) up onto the raised platform by Richard — it is open at its west end — and set it down ({interact}) on the marked spot',
-        trigger: { place: 'c3_cannon', site: { x: 32, z: -19, r: 4 }, floor: 44 }, speaker: RICHARD,
+        trigger: { place: 'c3_cannon', site: { x: 32, z: -19, r: 4 }, floor: 24.5 }, speaker: RICHARD,
         lines: ['c3s03t5a', 'c3s03t5b', 'c3s03t5e'],
       },
     ],

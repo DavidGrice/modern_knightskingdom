@@ -27,6 +27,10 @@ export interface WorldDestination {
   blurb: string;
   thumb: string;
   model: string;
+  /** the point of that file, in its own units, that lies at `origin` and at height 0; heights grow downwards in it. In the
+   *  eight worlds it was the middle of the landscape and its lowest point, as the file had them while some of its parts
+   *  still lay the wrong way round (lib/modelPoses.ts): all that has been built there since is measured from it. */
+  middle?: readonly [x: number, y: number, z: number];
   origin: { x: number; z: number };
   radius: number;
   loot?: Partial<Record<ItemId, number>>;
@@ -53,28 +57,28 @@ export const WORLD_DESTINATIONS: WorldDestination[] = [
   {
     id: 'template-01', name: "The King's Approach",
     blurb: 'The royal castle, at the end of a paved road across its own green valley.',
-    thumb: '/assets/worlds/thumbs/template-01.png', model: '/assets/worlds/template-01.glb',
+    thumb: '/assets/worlds/thumbs/template-01.png', model: '/assets/worlds/template-01.glb', middle: [1923.415, 205.578, 977.665],
     origin: { x: 1000, z: 1000 }, radius: 105, worldScale: WORLD_SCALE,
     loot: { gold: 12 }, lootText: 'You gather coins dropped along the procession road (+12 gold).',
   },
   {
     id: 'template-02', name: 'The Tourney Grounds',
     blurb: 'An old tournament field where mounted knights once ran at each other in earnest.',
-    thumb: '/assets/worlds/thumbs/template-02.png', model: '/assets/worlds/template-02.glb',
+    thumb: '/assets/worlds/thumbs/template-02.png', model: '/assets/worlds/template-02.glb', middle: [1370.389, 14.058, 435.913],
     origin: { x: 1300, z: 1000 }, radius: 134.5, worldScale: WORLD_SCALE,
     loot: { plank: 4 }, lootText: 'You salvage sound timber from a broken lance rack (+4 planks).',
   },
   {
     id: 'template-03', name: 'The River Landing',
     blurb: 'A quiet river crossing with a loading dock, cart tracks, and a hint of trade.',
-    thumb: '/assets/worlds/thumbs/template-03.png', model: '/assets/worlds/template-03.glb',
+    thumb: '/assets/worlds/thumbs/template-03.png', model: '/assets/worlds/template-03.glb', middle: [1648.113, 93.578, 1243.335],
     origin: { x: 1600, z: 1000 }, radius: 128, worldScale: WORLD_SCALE,
     loot: { wood: 6, stone: 4 }, lootText: 'Goods left on the dock are yours for the taking (+6 wood, +4 stone).',
   },
   {
     id: 'template-04', name: 'The Siege Camp',
     blurb: "A war machine still stands aimed at a keep it never breached.",
-    thumb: '/assets/worlds/thumbs/template-04.png', model: '/assets/worlds/template-04.glb',
+    thumb: '/assets/worlds/thumbs/template-04.png', model: '/assets/worlds/template-04.glb', middle: [1375.618, 347.916, -1436.167],
     origin: { x: 1900, z: 1000 }, radius: 159.5, worldScale: WORLD_SCALE,
     loot: { iron_ore: 5 }, lootText: 'You pry loose iron fittings from the old siege engine (+5 iron ore).',
     ambience: 'ruins',
@@ -82,21 +86,21 @@ export const WORLD_DESTINATIONS: WorldDestination[] = [
   {
     id: 'template-05', name: 'The Rival Castle',
     blurb: "A neighboring lord's keep — banners raised, gates shut tight. Not one to besiege lightly. Yet.",
-    thumb: '/assets/worlds/thumbs/template-05.png', model: '/assets/worlds/template-05.glb',
+    thumb: '/assets/worlds/thumbs/template-05.png', model: '/assets/worlds/template-05.glb', middle: [1588.205, 99.113, 531.093],
     origin: { x: 2200, z: 1000 }, radius: 117.75, worldScale: WORLD_SCALE,
     loot: { gold: 8 }, lootText: 'A merchant passing the gatehouse trades you a few coins for news (+8 gold).',
   },
   {
     id: 'template-06', name: 'The Sister Keep',
     blurb: 'A second stronghold watches over a green valley from a respectful distance.',
-    thumb: '/assets/worlds/thumbs/template-06.png', model: '/assets/worlds/template-06.glb',
+    thumb: '/assets/worlds/thumbs/template-06.png', model: '/assets/worlds/template-06.glb', middle: [898.674, 111.696, 524.694],
     origin: { x: 2500, z: 1000 }, radius: 105, worldScale: WORLD_SCALE,
     loot: { stone: 8 }, lootText: 'Loose quarried stone litters the roadside (+8 stone).',
   },
   {
     id: 'template-07', name: 'The Frozen Pass',
     blurb: 'Knights once held this icy mountain pass — the exposed rock looks promising for ore.',
-    thumb: '/assets/worlds/thumbs/template-07.png', model: '/assets/worlds/template-07.glb',
+    thumb: '/assets/worlds/thumbs/template-07.png', model: '/assets/worlds/template-07.glb', middle: [1372.138, 197.577, 1101.77],
     origin: { x: 2800, z: 1000 }, radius: 134.5, worldScale: WORLD_SCALE, sky: 'mountains',
     loot: { iron_ore: 8 }, lootText: 'The mountain pass is rich with ore (+8 iron ore — a mining bonus!).',
     ambience: 'mountain',
@@ -104,7 +108,7 @@ export const WORLD_DESTINATIONS: WorldDestination[] = [
   {
     id: 'template-08', name: 'The Old Ruins',
     blurb: 'Weathered hills hide old foundations — good ground for scavenging.',
-    thumb: '/assets/worlds/thumbs/template-08.png', model: '/assets/worlds/template-08.glb',
+    thumb: '/assets/worlds/thumbs/template-08.png', model: '/assets/worlds/template-08.glb', middle: [2326.222, 26.088, 87.469],
     origin: { x: 3100, z: 1000 }, radius: 114, worldScale: WORLD_SCALE,
     loot: { stone: 6, iron_ore: 4 }, lootText: 'You dig a little loot out of the ruins (+6 stone, +4 iron ore).',
     ambience: 'ruins',
@@ -112,7 +116,7 @@ export const WORLD_DESTINATIONS: WorldDestination[] = [
   {
     id: 'template-09', name: 'The Far Meadow',
     blurb: 'An empty, peaceful meadow at the edge of the map. Nothing built here — yet.',
-    thumb: '/assets/worlds/thumbs/template-09.png', model: '/assets/worlds/template-09.glb',
+    thumb: '/assets/worlds/thumbs/template-09.png', model: '/assets/worlds/template-09.glb', middle: [1000, 1, 1000],
     origin: { x: 3400, z: 1000 }, radius: 352,
     loot: { flowers: 5 }, lootText: 'Wildflowers grow thick and untouched (+5 flowers).',
   },
@@ -172,41 +176,41 @@ export const CHALLENGE_DESTINATIONS: WorldDestination[] = [
   {
     id: 'challenge-1', name: 'Challenge Ground I',
     blurb: 'A small warehouse play diorama — the first of six practice grounds.',
-    thumb: '', model: '/assets/worlds/challenge-1.glb',
+    thumb: '', model: '/assets/worlds/challenge-1.glb', middle: [292, 0, 1002.129],
     origin: { x: CHALLENGE_ORIGIN.x, z: CHALLENGE_ORIGIN.z }, radius: 175,
   },
   {
     id: 'challenge-2', name: 'Challenge Ground II',
     blurb: 'A small warehouse play diorama.',
-    thumb: '', model: '/assets/worlds/challenge-2.glb',
+    thumb: '', model: '/assets/worlds/challenge-2.glb', middle: [270, 0, 1000.212],
     origin: { x: CHALLENGE_ORIGIN.x + CHALLENGE_SPACING, z: CHALLENGE_ORIGIN.z }, radius: 190,
     requires: 'challenge-1',
   },
   {
     id: 'challenge-3', name: 'Challenge Ground III',
     blurb: 'A small warehouse play diorama.',
-    thumb: '', model: '/assets/worlds/challenge-3.glb',
+    thumb: '', model: '/assets/worlds/challenge-3.glb', middle: [310.734, 0, 990.212],
     origin: { x: CHALLENGE_ORIGIN.x + CHALLENGE_SPACING * 2, z: CHALLENGE_ORIGIN.z }, radius: 185,
     requires: 'challenge-2',
   },
   {
     id: 'challenge-4', name: 'Challenge Ground IV',
     blurb: 'A small warehouse play diorama.',
-    thumb: '', model: '/assets/worlds/challenge-4.glb',
+    thumb: '', model: '/assets/worlds/challenge-4.glb', middle: [242.15, 0, 959.262],
     origin: { x: CHALLENGE_ORIGIN.x + CHALLENGE_SPACING * 3, z: CHALLENGE_ORIGIN.z }, radius: 235,
     requires: 'challenge-3',
   },
   {
     id: 'challenge-5', name: 'Challenge Ground V',
     blurb: 'A small warehouse play diorama.',
-    thumb: '', model: '/assets/worlds/challenge-5.glb',
+    thumb: '', model: '/assets/worlds/challenge-5.glb', middle: [511.432, 0, 908.853],
     origin: { x: CHALLENGE_ORIGIN.x + CHALLENGE_SPACING * 4, z: CHALLENGE_ORIGIN.z }, radius: 260,
     requires: 'challenge-4',
   },
   {
     id: 'challenge-6', name: 'Challenge Ground VI',
     blurb: 'A small warehouse play diorama — the last of six practice grounds.',
-    thumb: '', model: '/assets/worlds/challenge-6.glb',
+    thumb: '', model: '/assets/worlds/challenge-6.glb', middle: [511.432, 0, 1000.212],
     origin: { x: CHALLENGE_ORIGIN.x + CHALLENGE_SPACING * 5, z: CHALLENGE_ORIGIN.z }, radius: 235,
     requires: 'challenge-5',
   },

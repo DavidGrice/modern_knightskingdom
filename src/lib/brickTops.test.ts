@@ -1,12 +1,10 @@
-import { existsSync, readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { MTLLoader } from 'three/examples/jsm/loaders/MTLLoader.js';
-import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
-import { describe, expect, it, vi } from 'vitest';
-import { hasGlb, loadGlb } from '@/testing/glb';
+import { describe, expect, it } from 'vitest';
+import { hasFile, loadGlb } from '@/testing/assets';
 import { colourTops } from './brickTops';
 import { materialsOf, meshesOf } from './meshesOf';
 import { pictureName, pictureOn } from './modelPictures';
+import { loadObjMtl, propFinish } from './obj/load';
 
 // The bricks here lie as the original's do in their files: heights grow downwards, eight units are a stud.
 type Corner = [x: number, y: number, z: number];
@@ -105,17 +103,8 @@ describe('colourTops', () => {
 
   // Cedric's battering tower, which the game has both ways: as an OBJ, brick by brick, and as a .glb, all bricks in one.
   // Asked by itself a brick's top has only that brick to ask.
-  const [glb, obj] = ['/assets/props/lab/oc6096-1.glb', 'public/assets/props/objrig/oc6096-1'];
-  it.skipIf(!hasGlb(glb) || !existsSync(`${obj}.obj`))('gives the bricks of a whole model what each would have by itself (this machine only)', async () => {
-    vi.stubGlobal('document', { createElementNS: () => ({ addEventListener() {}, removeEventListener() {} }) }); // its pictures' files
-    const materials = new MTLLoader().parse(readFileSync(`${obj}.mtl`, 'utf8'), '');
-    materials.preload();
-    vi.unstubAllGlobals();
-    // the numbers of the file, which the .glb has as they are
-    for (const material of Object.values(materials.materials)) (material as THREE.MeshPhongMaterial).color.convertLinearToSRGB();
-    const apart = new OBJLoader().setMaterials(materials).parse(readFileSync(`${obj}.obj`, 'utf8'));
-    for (const mesh of meshesOf(apart)) colourTops([mesh]);
-
+  const glb = '/assets/props/lab/oc6096-1.glb', rigs = '/assets/props/objrig/';
+  it.skipIf(!hasFile(glb) || !hasFile(`${rigs}oc6096-1.obj`))('gives the bricks of a whole model what each would have by itself (this machine only)', async () => {
     /** the colour of each triangle of `root` that wears a stud's picture, by where it is */
     const tops = (root: THREE.Object3D): Map<string, string> => new Map(meshesOf(root).flatMap((mesh) => {
       const { position, color } = mesh.geometry.attributes;
@@ -125,7 +114,7 @@ describe('colourTops', () => {
         return [`${a}, ${b}, ${c}`, new THREE.Color().fromBufferAttribute(color, start + 3 * t).getHexString()] as const;
       }));
     }));
-    const byItself = tops(apart), inOne = tops(await loadGlb(glb));
+    const byItself = tops(await loadObjMtl(rigs, 'oc6096-1', propFinish)), inOne = tops(await loadGlb(glb));
     expect(inOne.size).toBeGreaterThan(500);
     const wrong = [...inOne].filter(([at, colour]) => byItself.get(at) !== colour);
     expect(wrong.length).toBeLessThan(inOne.size / 100);

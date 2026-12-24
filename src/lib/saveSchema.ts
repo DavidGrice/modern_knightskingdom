@@ -8,7 +8,7 @@ import type { SaveGame } from '@/game/types';
 
 /** The version toSave() stamps (persistence.ts's buildSave). A save from a newer game is refused rather than loaded by
  *  an older one and written back without whatever it did not know. */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -22,6 +22,7 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, SaveMigration>> = {
   // older game would load a save that has one, and write it back without it
   1: (save) => ({ ...save, plunder: save.plunder ?? {} }),
   2: challengeGroundsTurned,
+  3: challengeGroundsLowered,
 };
 
 /** The maps of Richard's six challenge grounds were drawn mirrored, left for right, about the line that runs north and
@@ -44,6 +45,26 @@ function challengeGroundsTurned(save: Record<string, unknown>): Record<string, u
         if (onPlot(b)) return { ...b, x: b.x + east };
         return { ...b, x: 2 * middle - b.x, rot: (4 - b.rot) % 4, ...(b.yaw !== undefined && { yaw: -b.yaw }) };
       });
+    }
+  }
+  return { ...save, buildings, claimedWorlds };
+}
+
+/** The roads of Richard's six challenge grounds hung in the air over the meadow they belong on. They have come down to it,
+ *  and whatever stands on one, or on what is higher there, comes down with it; what stands on the meadow stays. A plot is on
+ *  the one or on the other, with all that is on it. */
+function challengeGroundsLowered(save: Record<string, unknown>): Record<string, unknown> {
+  type Piece = { world?: string | null; x: number; z: number; y?: number };
+  let { buildings, claimedWorlds } = save;
+  for (let k = 1; k <= 6; k++) {
+    const ground = `challenge-${k}`, by = k === 1 ? 5.211 : 19.52;
+    const down = (y: number) => Math.round((y - by) * 1000) / 1000;
+    const plot = isRecord(claimedWorlds) && isRecord(claimedWorlds[ground]) ? claimedWorlds[ground] as { x: number; z: number; groundY: number } : null;
+    const onPlot = (b: Piece) => !!plot && Math.abs(b.x - plot.x) <= 14 && Math.abs(b.z - plot.z) <= 14;
+    if (plot && plot.groundY >= by) claimedWorlds = { ...(claimedWorlds as object), [ground]: { ...plot, groundY: down(plot.groundY) } };
+    if (Array.isArray(buildings)) {
+      buildings = (buildings as Piece[]).map((b) => (
+        b?.world === ground && b.y !== undefined && (onPlot(b) ? plot!.groundY : b.y) >= by ? { ...b, y: down(b.y) } : b));
     }
   }
   return { ...save, buildings, claimedWorlds };

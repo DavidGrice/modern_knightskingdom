@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { hasGlb, loadGlb } from '@/testing/glb';
+import { hasFile, loadGlb } from '@/testing/assets';
 import { broughtIn } from '../claims';
 import { inFrontOf } from '../facing';
 import { indexGround } from '../groundIndex';
@@ -117,7 +117,7 @@ describe('a settlement', () => {
     }
   });
 
-  it.each(Object.keys(BEFORE).filter((world) => hasGlb(WORLD_DESTINATION_BY_ID[world].model)))('lands at his feet on the landscape itself: %s', async (world) => {
+  it.each(Object.keys(BEFORE).filter((world) => hasFile(WORLD_DESTINATION_BY_ID[world].model)))('lands at his feet on the landscape itself: %s', async (world) => {
     const { heightAt, holds } = await landOf(world), { origin } = WORLD_DESTINATION_BY_ID[world];
     const from = resolveDestPoint(WORLD_DESTINATION_BY_ID[world], BEFORE[world].x, BEFORE[world].z), { plot } = placesIn(world);
     const landed = broughtIn({
@@ -138,7 +138,7 @@ async function landOf(world: string): Promise<{ heightAt(x: number, z: number): 
 }
 
 describe('the landscapes themselves', () => {
-  it.skipIf(!WORLDS.every((world) => hasGlb(WORLD_DESTINATION_BY_ID[world].model)))('are as they were measured', async () => {
+  it.skipIf(!WORLDS.every((world) => hasFile(WORLD_DESTINATION_BY_ID[world].model)))('are as they were measured', async () => {
     const worlds: string[] = [], to2 = (n: number) => Math.round(n * 100) / 100 + 0;
     for (const world of WORLDS) {
       const { heightAt, holds } = await landOf(world);

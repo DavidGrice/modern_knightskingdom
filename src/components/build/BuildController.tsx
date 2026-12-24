@@ -413,9 +413,9 @@ export default function BuildController() {
           or wherever a claimed template plot was planted) so clicks still
           land correctly when that's far from the world origin. G-12b · and,
           at a destination, at the claim's level, where its pieces stand: at
-          sea level the raked camera's ray passed the bake's ground (20 m up
-          at the challenge grounds) and met the plane some 20 m beyond the
-          point under the mouse, so the ghost landed there */}
+          sea level the raked camera's ray passed the bake's ground (26 m up
+          at the Siege Camp) and met the plane some 26 m beyond the point
+          under the mouse, so the ghost landed there */}
       <mesh
         position={[(area.minX + area.maxX) / 2, (claim?.groundY ?? 0) + 0.001, (area.minZ + area.maxZ) / 2]}
         rotation-x={-Math.PI / 2}

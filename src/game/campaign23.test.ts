@@ -46,6 +46,8 @@ const game = () => useGameStore.getState();
 const II = 'challenge-2';
 const III = 'challenge-3';
 const ORIGIN: Record<string, { x: number; z: number }> = { [II]: WORLD_DESTINATION_BY_ID[II].origin, [III]: WORLD_DESTINATION_BY_ID[III].origin };
+/** how high their roads lie, and III's raised platform (data/campaign.places.test.ts measures them) */
+const ROAD = 0.51, PLATFORM = 25.09;
 const VOICE = new Map(MANIFEST.voices.map((v) => [v.id, v]));
 const linesOf = (g: string) => CAMPAIGN[g].steps.flatMap((s) => s.lines);
 const at = (g: string) => game().campaign[g] ?? 0;
@@ -122,7 +124,7 @@ function satisfy(ground: string, t: ReturnType<typeof setup>, w: CampaignTrigger
   else if ('build' in w || 'place' in w) {
     const type = 'build' in w ? w.build : w.place;
     const site = w.site ?? { x: 0, z: -60 };
-    useGameStore.setState({ buildings: [...game().buildings, put(`s${game().buildings.length}`, type, o.x + site.x, o.z + site.z, ground, 'place' in w ? w.floor + 0.6 : 20)] });
+    useGameStore.setState({ buildings: [...game().buildings, put(`s${game().buildings.length}`, type, o.x + site.x, o.z + site.z, ground, 'place' in w ? w.floor + 0.6 : ROAD)] });
   } else throw new Error(`no such wait in II-III: ${JSON.stringify(w)}`);
 }
 
@@ -341,17 +343,17 @@ describe('Challenge II: the wall at its site', () => {
     const s = site();
     const sx = o.x + s.x, sz = o.z + s.z;
     const tries: [string, PlacedBuilding][] = [
-      ['off its site', put('a', 'c2_wall', sx + s.r + 1, sz, II, 20)],
-      ['not finished', { ...put('b', 'c2_wall', sx, sz, II, 20), built: 0.5 }],
-      ['another wall', put('c', 'mc006', sx, sz, II, 20)],
-      ['another world\'s', put('d', 'c2_wall', sx, sz, III, 20)],
+      ['off its site', put('a', 'c2_wall', sx + s.r + 1, sz, II, ROAD)],
+      ['not finished', { ...put('b', 'c2_wall', sx, sz, II, ROAD), built: 0.5 }],
+      ['another wall', put('c', 'mc006', sx, sz, II, ROAD)],
+      ['another world\'s', put('d', 'c2_wall', sx, sz, III, ROAD)],
     ];
     for (const [why, b] of tries) {
       useGameStore.setState({ buildings: [b] });
       t.frame();
       expect(at(II), why).toBe(beat);
     }
-    useGameStore.setState({ buildings: [put('e', 'c2_wall', sx + s.r - 0.5, sz, II, 20)] });
+    useGameStore.setState({ buildings: [put('e', 'c2_wall', sx + s.r - 0.5, sz, II, ROAD)] });
     t.frame();
     expect(at(II)).toBe(beat + 1);
     t.frame();
@@ -362,13 +364,13 @@ describe('Challenge II: the wall at its site', () => {
     const t = setup(II);
     const beat = waitBeat(II, 'build');
     useGameStore.setState({ campaign: { [II]: beat }, inventory: { ...game().inventory, stone: 40 } });
-    game().claimWorld(II, o.x, o.z - 90, 20); // at the road's foot, for a Trial, before this wave
+    game().claimWorld(II, o.x, o.z - 90, ROAD); // at the road's foot, for a Trial, before this wave
     const s = site();
     const sx = o.x + s.x, sz = o.z + s.z;
     // the site is far outside the claim: only the challenge's piece, only while the step waits on it, may stand there
     expect(game().evalPlacement('mc006', sx, sz, 0).valid).toBe(false);
     expect(game().evalPlacement('c2_wall', sx + s.r + 2, sz, 0).valid).toBe(false);
-    expect(game().evalPlacement('c2_wall', sx, sz, 0)).toEqual({ y: 20, valid: true });
+    expect(game().evalPlacement('c2_wall', sx, sz, 0)).toEqual({ y: ROAD, valid: true });
     expect(campaignBuildSite(II, { [II]: beat - 1 }, 'c2_wall')).toBeNull();
     expect(game().placeBuilding('c2_wall', sx, sz, 0)).toBe(true);
     const b = game().buildings.at(-1)!;
@@ -377,7 +379,7 @@ describe('Challenge II: the wall at its site', () => {
     expect(at(II)).toBe(beat); // a site laid is not a wall raised
     // the hammer, from where the player stands looking at it: offered at the destination, swung until it stands
     for (let i = 0; i < 40 && (game().buildings.at(-1)!.built ?? 0) < 1; i++) {
-      const target = offered(sx, sz + 3, 20, sx, 21.4, sz);
+      const target = offered(sx, sz + 3, ROAD, sx, ROAD + 1.4, sz);
       expect(target).toEqual(['construct', expect.stringMatching(/^Build Challenge Wall \(\d+%\)$/)]);
       performAction(ACTION_CTX, findTarget({ camera, pos: { current: camera.position.clone() } }, game())!, game());
     }
@@ -409,8 +411,8 @@ describe('Challenge III: the cannon pushed up onto the raised platform', () => {
     const w = CAMPAIGN_BEATS[III][waitBeat(III, 'place')];
     return ('wait' in w && 'place' in w.wait ? w.wait : null)!;
   };
-  /** Challenge Ground III's bake as whoever walks on it finds it: the ground at y 20, and the raised platform's slab, its
-   *  top at 44.8 (44.6-45 measured live), x 2 to 68 and z -26 to -14 from the origin */
+  /** Challenge Ground III's bake as whoever walks on it finds it: the road, and the raised platform's slab, x 2 to 68 and
+   *  z -26 to -14 from the origin */
   function mountBake() {
     const root = new THREE.Group();
     const slab = (x0: number, x1: number, z0: number, z1: number, top: number) => {
@@ -418,8 +420,8 @@ describe('Challenge III: the cannon pushed up onto the raised platform', () => {
       m.position.set(o.x + (x0 + x1) / 2, top - 0.5, o.z + (z0 + z1) / 2);
       root.add(m);
     };
-    slab(-150, 150, -150, 150, 20);
-    slab(2, 68, -26, -14, 44.8);
+    slab(-150, 150, -150, 150, ROAD);
+    slab(2, 68, -26, -14, PLATFORM);
     mountGround(III, root);
   }
 
@@ -436,29 +438,29 @@ describe('Challenge III: the cannon pushed up onto the raised platform', () => {
     useGameStore.setState({ destination: III });
     const x = o.x, z = o.z - 60;
     // on the base each of these was 'Return Home'
-    useGameStore.setState({ buildings: [{ ...put('c1', 'c3_cannon', x, z, III, 20), built: 0 }] });
-    expect(offered(x, z + 2.5, 20, x, 21.2, z)).toEqual(['construct', 'Build Field Cannon (0%)']);
-    useGameStore.setState({ buildings: [put('c1', 'c3_cannon', x, z, III, 20)] });
-    expect(offered(x, z + 2.5, 20, x, 21.2, z)).toEqual(['push_cart', 'Push the Cannon']);
-    useGameStore.setState({ buildings: [put('h1', 'bladecart', x, z, III, 20)] });
-    expect(offered(x, z + 2.5, 20, x, 21.2, z)).toEqual(['hitch_cart', 'Hitch the Cart']);
+    useGameStore.setState({ buildings: [{ ...put('c1', 'c3_cannon', x, z, III, ROAD), built: 0 }] });
+    expect(offered(x, z + 2.5, ROAD, x, ROAD + 1.2, z)).toEqual(['construct', 'Build Field Cannon (0%)']);
+    useGameStore.setState({ buildings: [put('c1', 'c3_cannon', x, z, III, ROAD)] });
+    expect(offered(x, z + 2.5, ROAD, x, ROAD + 1.2, z)).toEqual(['push_cart', 'Push the Cannon']);
+    useGameStore.setState({ buildings: [put('h1', 'bladecart', x, z, III, ROAD)] });
+    expect(offered(x, z + 2.5, ROAD, x, ROAD + 1.2, z)).toEqual(['hitch_cart', 'Hitch the Cart']);
     // anything else placed there, another world's piece at the spot, or none: the way home, as before
-    for (const b of [put('w1', 'stonewall', x, z, III, 20), put('c2', 'c3_cannon', x, z, II, 20)]) {
+    for (const b of [put('w1', 'stonewall', x, z, III, ROAD), put('c2', 'c3_cannon', x, z, II, ROAD)]) {
       useGameStore.setState({ buildings: [b] });
-      expect(offered(x, z + 2.5, 20, x, 21.2, z), b.id).toEqual(['travel_return', 'Return Home']);
+      expect(offered(x, z + 2.5, ROAD, x, ROAD + 1.2, z), b.id).toEqual(['travel_return', 'Return Home']);
     }
   });
 
   it('with Tam at his side (he follows at 2 m, inside the 3.4 m he is greeted from), E still lets go of the cannon', () => {
-    useGameStore.setState({ destination: III, companionRecruited: true, buildings: [put('c1', 'c3_cannon', o.x + 37, o.z - 6, III, 20)] });
+    useGameStore.setState({ destination: III, companionRecruited: true, buildings: [put('c1', 'c3_cannon', o.x + 37, o.z - 6, III, ROAD)] });
     const p = { x: o.x + 37, z: o.z - 3.5 };
     const tam = vi.spyOn(agentManager, 'get').mockImplementation(((id: string) =>
       (id === COMPANION_ID ? { position: { x: p.x + 1.8, z: p.z } } : undefined)) as never);
     try {
       // nothing held: E greets him, as ever
-      expect(offered(p.x, p.z, 20, p.x + 1.8, 21, p.z)).toEqual(['talk_companion', 'Talk to Tam']);
+      expect(offered(p.x, p.z, ROAD, p.x + 1.8, ROAD + 1, p.z)).toEqual(['talk_companion', 'Talk to Tam']);
       cartState.pushingId = 'c1';
-      expect(offered(p.x, p.z, 20, p.x + 1.8, 21, p.z)).toEqual(['push_cart', 'Let go of the Cannon']);
+      expect(offered(p.x, p.z, ROAD, p.x + 1.8, ROAD + 1, p.z)).toEqual(['push_cart', 'Let go of the Cannon']);
     } finally {
       tam.mockRestore();
       cartState.pushingId = null;
@@ -467,11 +469,11 @@ describe('Challenge III: the cannon pushed up onto the raised platform', () => {
 
   it('E takes it up and sets it down, said as the Cannon; set down on the bake it stands on its ground — up on the platform', () => {
     mountBake();
-    useGameStore.setState({ destination: III, buildings: [put('c1', 'c3_cannon', o.x + 37, o.z - 6, III, 20)] });
+    useGameStore.setState({ destination: III, buildings: [put('c1', 'c3_cannon', o.x + 37, o.z - 6, III, ROAD)] });
     const p = { x: o.x + 37, z: o.z - 3.5 };
     performAction(ACTION_CTX, { id: 'c1', kind: 'push_cart', duration: 0, actionable: true, label: '' }, game());
     expect([cartState.pushingId, notes.at(-1)]).toEqual(['c1', 'Pushing the Cannon.']);
-    expect(offered(p.x, p.z, 20, p.x, 21, p.z - 5)).toEqual(['push_cart', 'Let go of the Cannon']);
+    expect(offered(p.x, p.z, ROAD, p.x, ROAD + 1, p.z - 5)).toEqual(['push_cart', 'Let go of the Cannon']);
     // walked on (yaw 0 faces -z) up onto the slab from its castle side: the cannon, 1.8 m ahead, goes up onto it first
     const heights: number[] = [];
     for (let s = 0; s < 14; s++) {
@@ -479,11 +481,11 @@ describe('Challenge III: the cannon pushed up onto the raised platform', () => {
       carryCarts(game(), p, 0);
       heights.push(cartLivePos.c1.y!);
     }
-    expect(heights[0]).toBeCloseTo(20);
-    expect(heights.at(-1)).toBeCloseTo(44.8);
+    expect(heights[0]).toBeCloseTo(ROAD);
+    expect(heights.at(-1)).toBeCloseTo(PLATFORM);
     performAction(ACTION_CTX, { id: 'c1', kind: 'push_cart', duration: 0, actionable: true, label: '' }, game());
     const c = game().buildings[0];
-    expect([cartState.pushingId, notes.at(-1), c.x, +c.z.toFixed(2), +c.y!.toFixed(2)]).toEqual([null, 'You set the Cannon down.', o.x + 37, o.z - 19.3, 44.8]);
+    expect([cartState.pushingId, notes.at(-1), c.x, +c.z.toFixed(2), +c.y!.toFixed(2)]).toEqual([null, 'You set the Cannon down.', o.x + 37, o.z - 19.3, PLATFORM]);
   });
 
   it('at home, a cart set down keeps the height it was placed at (as before), and the rams\' words are their own', () => {
@@ -516,16 +518,16 @@ describe('Challenge III: the cannon pushed up onto the raised platform', () => {
     const w = placeWait();
     const sx = o.x + w.site.x, sz = o.z + w.site.z;
     const tries: [string, PlacedBuilding][] = [
-      ['beside the spot, on the platform', put('a', 'c3_cannon', sx + w.site.r + 1, sz, III, 44.8)],
-      ['on the spot at the platform\'s foot (built there, from a claim on the ground)', put('b', 'c3_cannon', sx, sz, III, 20)],
-      ['another piece', put('c', 'cannon', sx, sz, III, 44.8)],
+      ['beside the spot, on the platform', put('a', 'c3_cannon', sx + w.site.r + 1, sz, III, PLATFORM)],
+      ['on the spot at the platform\'s foot (built there, from a claim on the ground)', put('b', 'c3_cannon', sx, sz, III, ROAD)],
+      ['another piece', put('c', 'cannon', sx, sz, III, PLATFORM)],
     ];
     for (const [why, b] of tries) {
       useGameStore.setState({ buildings: [b] });
       t.frame();
       expect(at(III), why).toBe(beat);
     }
-    useGameStore.setState({ buildings: [put('d', 'c3_cannon', sx, sz, III, 44.8)] });
+    useGameStore.setState({ buildings: [put('d', 'c3_cannon', sx, sz, III, PLATFORM)] });
     cartState.pushingId = 'd'; // taken up again from where it lies: not set down
     t.frame();
     expect(at(III)).toBe(beat);
@@ -538,7 +540,7 @@ describe('Challenge III: the cannon pushed up onto the raised platform', () => {
     mountBake();
     const t = setup(III);
     const beat = waitBeat(III, 'place');
-    useGameStore.setState({ campaign: { [III]: beat }, buildings: [put('c1', 'c3_cannon', o.x + 32, o.z - 3, III, 20)] });
+    useGameStore.setState({ campaign: { [III]: beat }, buildings: [put('c1', 'c3_cannon', o.x + 32, o.z - 3, III, ROAD)] });
     expect(campaignMark(III, game().campaign)).toMatchObject({ trigger: 'place', type: 'c3_cannon' });
     performAction(ACTION_CTX, { id: 'c1', kind: 'push_cart', duration: 0, actionable: true, label: '' }, game());
     const p = { x: o.x + 32, z: o.z - 1.2 };
@@ -614,7 +616,7 @@ describe('the challenges\' pieces are their grounds\' alone', () => {
     rich();
     for (const [g, own, other] of [[II, 'c2_wall', 'c3_cannon'], [III, 'c3_cannon', 'c2_wall']]) {
       useGameStore.setState({ destination: g, campaign: { 'challenge-1': 999 } });
-      game().claimWorld(g, ORIGIN[g].x, ORIGIN[g].z - 90, 20);
+      game().claimWorld(g, ORIGIN[g].x, ORIGIN[g].z - 90, ROAD);
       const x = ORIGIN[g].x, z = ORIGIN[g].z - 90;
       expect(game().evalPlacement(own, x, z, 0).valid, `${own} at ${g}`).toBe(true);
       expect(game().evalPlacement(other, x, z, 0).valid, `${other} at ${g}`).toBe(false);

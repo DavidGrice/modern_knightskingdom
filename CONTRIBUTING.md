@@ -60,6 +60,21 @@ and sounds are runtime fetches from `public/`, not build inputs. The catalog
 JSON that *is* a build input lives in `src/game/data/*.generated.json` and is
 committed.
 
+## Tables worked out from files that are not here
+
+Some of the committed JSON says what only the models know, and can be made anew
+only on a machine that has them. None of it is written by hand:
+
+| table | made anew |
+| --- | --- |
+| `src/game/data/places.measured.json`: the ground under everybody's place in the eight worlds | `npx vitest run src/game/data/places.test.ts -u`, after moving a place |
+| `src/game/data/setPlans.measured.json`: the workshop's sets, part by part in the order they are set | `npx vitest run src/game/data/setPlans.test.ts -u` |
+| `src/lib/modelPoses.generated.json`: what puts the parts right that lie wrong in our model files; `src/game/data/bakedParts.generated.json`: what in the original's maps is no ground to stand on, the figures standing about and the raised drawbridges | `tools/model-parts.py`, from the original's own `.lca` files; its head says how |
+
+The tests hold the first two against the models wherever those are, and
+everywhere else go by what is written. `tools/` is run by hand: neither the game
+nor its build needs it.
+
 **Why CI triggers on `push`, not only on the PR being opened:** `auto-pr.yml`
 opens the PR using the default `GITHUB_TOKEN`, and GitHub has a hard
 loop-prevention rule — an event caused by `GITHUB_TOKEN` does not trigger

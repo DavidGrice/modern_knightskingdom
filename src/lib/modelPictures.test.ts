@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { hasGlb } from '@/testing/glb';
+import { hasFile } from '@/testing/assets';
 import { pictureIn, pictureName, pictureOn } from './modelPictures';
 
 describe('pictureOn', () => {
@@ -21,7 +21,7 @@ describe('pictureIn', () => {
 
   // King Leo's gatehouse: studs, tubes, and the flame of its torches
   const model = '/assets/props/buildings/oc6098-5.glb';
-  it.skipIf(!hasGlb(model))("knows them in the game's own files, by nothing but their data (this machine only)", () => {
+  it.skipIf(!hasFile(model))("knows them in the game's own files, by nothing but their data (this machine only)", () => {
     const file = readFileSync(`public${model}`), json = JSON.parse(file.toString('utf8', 20, 20 + file.readUInt32LE(12)));
     const binary = file.subarray(20 + file.readUInt32LE(12) + 8);
     const numbers = json.images.map(({ bufferView }: { bufferView: number }) => {

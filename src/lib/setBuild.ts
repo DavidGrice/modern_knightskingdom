@@ -12,10 +12,11 @@ import * as THREE from 'three';
 import { meshesOf } from './meshesOf';
 import { loadObjOptionalMtl, propFinish } from './obj/load';
 import { castAndCatchShadows } from './shadows';
-import plans from '@/game/data/setPlans.generated.json';
+import plans from '@/game/data/setPlans.measured.json';
 import { JAIL_PLAN, JAIL_SET } from '@/game/data/jailSet';
 
-const OBJ_BASE = '/assets/props/objrig';
+/** where the models are of which each part has a name */
+export const OBJ_BASE = '/assets/props/objrig';
 
 export interface BuildPart {
   name: string;
@@ -30,7 +31,7 @@ export interface BuildPart {
 
 export interface ModulePlan {
   asset: string;
-  steps: { name: string; baseY: number; topY: number; cx: number; cz: number; vol: number }[];
+  steps: { name: string; baseY: number; topY: number; vol: number }[];
   /** G-14a · drawn at this many metres a stud (8 of the OBJ's units), about its own origin, rather than 2 m tall — a
    *  set whose modules are the pieces of one model (data/jailSet.ts) — and, in studs, where in the set that origin goes */
   stud?: number;
@@ -48,10 +49,11 @@ export interface SetPlan {
   after?: ModulePlan;
 }
 
-/** the nine sets the extraction ships a model for (gen-setplans), and G-14a's tenth, Richard's jail */
-export const SET_PLANS: Record<string, SetPlan> = { ...(plans as { sets: Record<string, SetPlan> }).sets, [JAIL_SET]: JAIL_PLAN };
+/** the nine sets the extraction ships a model for (measured from those: data/setPlans.test.ts), and G-14a's tenth,
+ *  Richard's jail */
+export const SET_PLANS: Record<string, SetPlan> = { ...plans, [JAIL_SET]: JAIL_PLAN };
 
-/** the height every module is measured and rendered at (matches gen-setplans) */
+/** the height every module is measured and rendered at */
 export const MODULE_HEIGHT = 2;
 
 const cache = new Map<string, Promise<Map<string, THREE.Object3D> | null>>();

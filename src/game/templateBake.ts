@@ -9,27 +9,34 @@ import * as THREE from 'three';
 import { cutOutCardMaterial } from '@/lib/cardCutout';
 import { materialsOf, meshesOf } from '@/lib/meshesOf';
 import { castAndCatchShadows } from '@/lib/shadows';
-import { BAKED_CARDS, BAKED_FIGURES, type BakedFigure } from './data/bakes';
-import { TEMPLATE_WORLD_SCALE } from './data/worlds';
+import { BAKED_CARDS, BAKED_OVERHEAD, LEFT_OUT, type Triangles } from './data/bakes';
+import { TEMPLATE_WORLD_SCALE, type WorldDestination } from './data/worlds';
 import { indexGround } from './groundIndex';
 
-/** The bake of a place one visits, as loaded (`scene`), made ready: its middle at 0, its lowest point at height 0. Its
- *  trees come apart from its land, for they are no ground to stand on: a tree is a print on an upright card, and a card
- *  that leans a little is, seen from above, a strip ten centimetres wide and ten metres up. Both are drawn partly from what
- *  is `scene`'s own and partly from what is made here, so whoever draws them disposes of what he drew. */
-export function visitedBake(scene: THREE.Object3D, dest: { id: string; worldScale?: number }): { land: THREE.Object3D; trees: THREE.Object3D } {
-  const land = scene.clone(true), trees = new THREE.Group();
-  const box = new THREE.Box3().setFromObject(land), middle = box.getCenter(new THREE.Vector3());
-  middle.y = box.max.y; // the lowest, once it is turned over
-  const cards = BAKED_CARDS[dest.id], figures = BAKED_FIGURES[dest.id];
+/** The bake of a place one visits, as loaded (`scene`), made ready: its `middle` at (0, 0, 0), and without what is left out
+ *  of it. `land` is the ground there, and `rest` what is no ground to stand on: what hangs overhead, and the trees. (A tree is a
+ *  print on an upright card, and a card that leans a little is, seen from above, a strip ten centimetres wide and ten metres
+ *  up.) Both are drawn partly from what is `scene`'s own and partly from what is made here, so whoever draws them disposes of
+ *  what he drew. */
+export function visitedBake(scene: THREE.Object3D, dest: Pick<WorldDestination, 'id' | 'middle' | 'worldScale'>): { land: THREE.Object3D; rest: THREE.Object3D } {
+  const land = scene.clone(true), rest = new THREE.Group();
+  const cards = BAKED_CARDS[dest.id], out = Object.values(LEFT_OUT[dest.id] ?? {}).flat(), overhead = BAKED_OVERHEAD[dest.id] ?? [];
   meshesOf(land).forEach((mesh, i) => {
     if (cards?.includes(i)) {
       for (const material of materialsOf(mesh)) cutOutCardMaterial(material as THREE.MeshStandardMaterial);
-      trees.add(mesh);
-    } else if (figures) mesh.geometry = withoutFigures(mesh.geometry, figures, middle);
+      rest.add(mesh);
+      return;
+    }
+    const whole = mesh.geometry, up = overhead.filter(([of]) => of === i), gone = [...out.filter(([of]) => of === i), ...up];
+    if (gone.length) mesh.geometry = only((t) => !isIn(gone, t), whole);
+    if (!up.length) return;
+    const hung = mesh.clone();
+    hung.geometry = only((t) => isIn(up, t), whole).toNonIndexed(); // with no corners but its own, for its size's sake
+    rest.add(hung);
   });
-  for (const part of [land, trees]) lay(part, middle, dest.worldScale ?? TEMPLATE_WORLD_SCALE);
-  return { land, trees };
+  const middle = new THREE.Vector3(...dest.middle ?? [0, 0, 0]);
+  for (const part of [land, rest]) lay(part, middle, dest.worldScale ?? TEMPLATE_WORLD_SCALE);
+  return { land, rest };
 }
 
 /** The homestead's meadow (template-09): one level field. What lies at height 0 is its middle, where the homestead is, and
@@ -54,25 +61,17 @@ function lay(part: THREE.Object3D, middle: THREE.Vector3, scale: number): void {
   part.position.copy(middle).multiply(part.scale).negate();
 }
 
-/** `geometry` without the triangles that lie wholly inside a figure's box; itself, where there are none */
-function withoutFigures(geometry: THREE.BufferGeometry, figures: readonly BakedFigure[], middle: THREE.Vector3): THREE.BufferGeometry {
-  // the boxes as they lie in the file: on its back
-  const boxes = figures.map(({ min, max }) => new THREE.Box3(
-    new THREE.Vector3(middle.x - max[0], middle.y - max[1], middle.z + min[2]),
-    new THREE.Vector3(middle.x - min[0], middle.y - min[1], middle.z + max[2]),
-  ));
-  const { index, attributes: { position } } = geometry, count = index ? index.count : position.count;
-  const corner = new THREE.Vector3(), kept: number[] = [];
-  const cornerAt = (i: number): number => (index ? index.getX(i) : i);
-  const within = (box: THREE.Box3, i: number): boolean => box.containsPoint(corner.fromBufferAttribute(position, cornerAt(i)));
-  for (let i = 0; i < count; i += 3) {
-    if (!boxes.some((box) => within(box, i) && within(box, i + 1) && within(box, i + 2))) {
-      kept.push(cornerAt(i), cornerAt(i + 1), cornerAt(i + 2));
-    }
+/** whether the triangle `t` is one of these */
+const isIn = (triangles: readonly Triangles[], t: number) => triangles.some(([, first, count]) => t >= first && t < first + count);
+
+/** a geometry of only those triangles of `geometry` that are `wanted` */
+function only(wanted: (triangle: number) => boolean, geometry: THREE.BufferGeometry): THREE.BufferGeometry {
+  const { index, attributes } = geometry, count = (index ?? attributes.position).count / 3;
+  const kept: number[] = [];
+  for (let t = 0; t < count; t++) {
+    if (wanted(t)) for (let i = 3 * t; i < 3 * t + 3; i++) kept.push(index ? index.getX(i) : i);
   }
-  if (kept.length === count) return geometry;
-  const rest = new THREE.BufferGeometry();
-  for (const [name, attribute] of Object.entries(geometry.attributes)) rest.setAttribute(name, attribute);
-  rest.setIndex(kept);
-  return rest;
+  const part = new THREE.BufferGeometry();
+  for (const [name, attribute] of Object.entries(attributes)) part.setAttribute(name, attribute);
+  return part.setIndex(kept);
 }

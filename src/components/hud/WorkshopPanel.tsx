@@ -4,7 +4,7 @@
 // The nine sets here are the ones the extraction actually ships a model for
 // (see ROADMAP, "The workshop"): the game holds each of them already broken
 // into the modules the real set is built from, so a build is set → module →
-// part, and the order comes from `gen-setplans.mjs`. G-14a · listed after
+// part, in an order of our own (data/setPlans.test.ts). G-14a · listed after
 // Richard's jail, the workshop's starter set, which he builds with the player
 // at his Challenge V and not on this bench (data/jailSet.ts).
 import { useGameStore } from '@/game/store/gameStore';
