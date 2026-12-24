@@ -16,8 +16,6 @@ export interface RiggedMinifig {
   joints: Record<RigJoint, THREE.Group>;
   animator: MinifigAnimator;
   height: number;
-  /** world units per animation position unit (for hip bobs) */
-  unitScale: number;
 }
 
 function bakeMesh(src: THREE.Mesh, matrix: THREE.Matrix4, recolor?: THREE.Color): THREE.Mesh {
@@ -52,11 +50,7 @@ function bakeMesh(src: THREE.Mesh, matrix: THREE.Matrix4, recolor?: THREE.Color)
  *  those materials per the SAME cache key, and nothing elsewhere in this
  *  codebase mutates a rig mesh's material after assembly (confirmed by
  *  search — no per-instance hit-flash/tint exists on rigged characters). */
-interface AssembledRigBase {
-  root: THREE.Group;
-  unitScale: number;
-}
-const rigBaseCache = new Map<string, AssembledRigBase>();
+const rigBaseCache = new Map<string, THREE.Group>();
 function rigCacheKey(config: CharacterConfig, targetHeight: number, keepProps: boolean): string {
   return `${config.headDonor}|${config.bodyDonor}|${config.armColor}|${config.handColor}`
     + `|${config.legColor}|${config.hipColor}|${targetHeight}|${keepProps}`;
@@ -74,11 +68,10 @@ export async function assembleRiggedMinifig(
   const cacheKey = rigCacheKey(config, targetHeight, keepProps);
   const cachedBase = rigBaseCache.get(cacheKey);
   if (cachedBase) {
-    const clonedRoot = cachedBase.root.clone(true);
+    const clonedRoot = cachedBase.clone(true);
     const joints = {} as Record<RigJoint, THREE.Group>;
     for (const j of JOINTS) joints[j] = clonedRoot.getObjectByName(`joint_${j}`) as THREE.Group;
-    const animator = new MinifigAnimator(joints, cachedBase.unitScale, await loadRest());
-    return { group: clonedRoot, joints, animator, height: targetHeight, unitScale: cachedBase.unitScale };
+    return { group: clonedRoot, joints, animator: new MinifigAnimator(joints, await loadRest()), height: targetHeight };
   }
 
   const [headDonor, bodyDonor, colors] = await Promise.all([
@@ -228,13 +221,11 @@ export async function assembleRiggedMinifig(
     joints[j] = g;
   }
 
-  const unitScale = (scale) / 100; // 100 anim units = 1 OBJ unit
   // cache a PRISTINE clone, never the live `root` itself — `root`'s own
   // joint groups get mutated in place every frame by this character's own
   // MinifigAnimator.update() once it starts playing a clip, so caching the
   // live reference would leak whatever pose THIS character is mid-animation
   // in in to every future cache hit instead of a clean rest state.
-  rigBaseCache.set(cacheKey, { root: root.clone(true), unitScale });
-  const animator = new MinifigAnimator(joints, unitScale, await loadRest());
-  return { group: root, joints, animator, height: targetHeight, unitScale };
+  rigBaseCache.set(cacheKey, root.clone(true));
+  return { group: root, joints, animator: new MinifigAnimator(joints, await loadRest()), height: targetHeight };
 }
