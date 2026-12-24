@@ -41,18 +41,15 @@ core/Blackboard   §3.2/§3.3 — plain per-agent belief store, incl. Belief/Sco
 core/Agent        §1 — blackboard owner; think() decays needs, nothing else yet
 core/Scheduler    §8 — round-robin, per-frame think budget
 core/AgentManager §1/§8 — registry, game clock, LOD tiering, window.__kkai
-AiRuntime.tsx     §2 — the single useFrame; spawns the phase-1 probe agent
+AiRuntime.tsx     §2 — the single useFrame
 debug/AIDebugOverlay.tsx  §9 — DOM panel, toggled with `
 ```
-
-The probe agent (`probe_01`, at world 4, 22 near SPAWN) has no mesh and no
-behaviour. That is the point of phase 1: it ticks and prints.
 
 ## Acceptance check
 
 1. Start a game, press `` ` ``.
 2. `THINKS/FRAME` stays at or below 3 (`lod.json` `thinkBudgetPerFrame`).
-3. `think 10.0/10 Hz` while looking at the probe's spot; walk >15 m away and
+3. `think 10.0/10 Hz` while looking at a villager near by; walk >15 m away and
    the tier drops to `B` (5 Hz), turn your back and it drops to `C` (2 Hz).
 4. Needs tick downward at the rates in `needs.json`; pausing stops them.
 

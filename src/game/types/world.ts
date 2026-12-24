@@ -200,9 +200,8 @@ export interface PlacedBuilding extends WorldScoped {
   /** Requested 2026-07-30: "beds... should be exclusively owned by one
    *  villager, no other npc can take their place." Meaningful only for
    *  `type: 'bed'` — the villager id who has claimed it (see
-   *  `gameStore.claimBed`). Absent/null = unclaimed. Freed only by
-   *  demolishing the bed; villagers are never removed from the roster once
-   *  recruited, so that is the only real release path. */
+   *  `gameStore.claimBed`). Absent/null, or somebody who does not live in
+   *  the bed's world = free to claim. */
   owner?: string | null;
 }
 

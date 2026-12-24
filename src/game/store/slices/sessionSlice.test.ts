@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { useGameStore } from '../gameStore';
+import { npcMobs, registerNpcMob } from '../../npcMobs';
 import { stabledHorses } from '../../riding';
+import { registerVillagerMob, villagerMobs } from '../../villagerMobs';
 import type { CharacterConfig } from '../../types';
 
 const HERO: CharacterConfig = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
@@ -75,5 +77,18 @@ describe('what marks the save dirty (F-08b)', () => {
     const { savedAt } = game().toSave();
     expect(savedAt).toBeGreaterThanOrEqual(before);
     expect(savedAt).toBeLessThanOrEqual(Date.now());
+  });
+});
+
+describe('a new session', () => {
+  it("does not take over where the last one's people stood: its own may go by the same ids", () => {
+    game().newGame(HERO);
+    const save = game().toSave();
+    for (const start of [() => game().newGame(HERO), () => game().loadFromSave(save)]) {
+      registerVillagerMob('v1', 3, 4);
+      registerNpcMob('farmer_alric', 5, 6);
+      start();
+      expect([Object.keys(villagerMobs), Object.keys(npcMobs)]).toEqual([[], []]);
+    }
   });
 });

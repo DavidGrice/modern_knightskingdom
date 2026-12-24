@@ -36,7 +36,7 @@
       "NPC_AI_SPEC §7.5 (Wave 42, A7) — separation steering for the '6-20",
       "agents in a house' scale the spec names, where 'full RVO is overkill'",
       "(its own words). Applied INSIDE navSteer (game/navgrid.ts) so every",
-      "existing caller (Villagers.tsx, Npc.tsx, Merchant.tsx, Locomotion.ts's",
+      "existing caller (villagerRoutine.ts, Npc.tsx, Merchant.tsx, Locomotion.ts's",
       "stepAgent) inherits it with no call-site rewrite beyond one optional",
       "field (NavAgent.id, for self-exclusion).",
       "radius 1.2 and maxPush 0.3 are §7.5's own numbers, verbatim: 'for",

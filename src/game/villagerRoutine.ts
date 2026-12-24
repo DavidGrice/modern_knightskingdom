@@ -1,0 +1,150 @@
+// What a villager does by themselves, while their Agent (src/ai) has nothing for them: one frame at a time, for the
+// figure that is drawn (components/world/Villagers.tsx).
+//
+// A newcomer comes up the road. Whoever has a trade goes out to the work and home with the load, in step with the timer
+// that pays for it (villagerSlice.ts's tickVillagers). A builder goes to the site that waits. Whoever has no trade calls
+// at the pond in the morning, the stall at noon and the fire in the evening. And everybody else strolls about home.
+//
+// All of it in the world they live in, never at what stands in another: worlds lie kilometres apart in one space.
+import { roadSpeedMult } from './data/road';
+import { tripDone } from './data/trips';
+import { isWorkingHours, JOB_NODE_KIND, settlementAnchor, strollPoint } from './data/villagers';
+import { POND } from './data/world';
+import { worldEnv } from './env';
+import { navSteer, type NavAgent } from './navgrid';
+import { siteRuinIn } from './sites/sites';
+import { bestStore } from './storage';
+import { useGameStore } from './store/gameStore';
+import { inWorld, isBuilt, isHome, type PlacedBuilding, type Villager } from './types';
+import { villagerMobs } from './villagerMobs';
+import { waterAt } from './waterworks';
+import { hashId } from '@/lib/rng';
+import { wrapAngle } from '@/lib/math';
+
+interface Spot { x: number; z: number }
+
+const REST = 'anim_r_restpose';
+const WALK = 'anim_c_walk';
+const WORK = 'anim_g_swordswish';
+
+/** somebody on their own two feet */
+export interface Walker extends NavAgent {
+  /** the way they look (game/facing.ts) */
+  yaw: number;
+  /** where their stroll takes them, and how long they stand about before the next (seconds) */
+  tx: number;
+  tz: number;
+  pause: number;
+  /** their own place in any ring they join, round the fire or the stall */
+  seat: number;
+}
+
+export function newWalker(v: Villager, home: Spot): Walker {
+  const h = hashId(v.id);
+  const seat = (h % 360) * (Math.PI / 180);
+  return { id: v.id, region: v.world ?? null, x: home.x, z: home.z, tx: home.x, tz: home.z, pause: h % 7, yaw: seat, seat };
+}
+
+function turn(w: Walker, dx: number, dz: number, rate: number, dt: number): void {
+  w.yaw += wrapAngle(Math.atan2(-dx, -dz) - w.yaw) * Math.min(1, dt * rate);
+}
+
+/** a step along `way`, looking where they go; the roads that quicken it are the homestead's */
+function walk(w: Walker, way: { nx: number; nz: number }, pace: number, dt: number): string {
+  const speed = w.region ? pace : pace * roadSpeedMult(w.x, w.z);
+  w.x += way.nx * speed * dt;
+  w.z += way.nz * speed * dt;
+  turn(w, way.nx, way.nz, 3, dt);
+  return WALK;
+}
+
+type Game = ReturnType<typeof useGameStore.getState>;
+
+const standing = (v: Villager, type: string, st: Game): PlacedBuilding | null =>
+  st.buildings.find((b) => b.type === type && isBuilt(b) && inWorld(b, v.world)) ?? null;
+
+/** where their trade is plied: the nearest tree, rock, herb or fishing spot to their home, the farm bed or the stall; null
+ *  for a trade without such a place, and with none left standing */
+function worksite(v: Villager, home: Spot, st: Game): Spot | null {
+  if (v.job === 'farmer') return standing(v, 'farmplot', st);
+  if (v.job === 'merchant') return standing(v, 'market_stall', st);
+  const kind = JOB_NODE_KIND[v.job];
+  if (!kind) return null;
+  let at: Spot | null = null;
+  let nearest = Infinity;
+  for (const n of st.nodes) {
+    if (n.kind !== kind || n.respawnAt || !inWorld(n, v.world)) continue;
+    const d = Math.hypot(n.x - home.x, n.z - home.z);
+    if (d < nearest) { nearest = d; at = n; }
+  }
+  return at;
+}
+
+/** where whoever has no trade is to be found at this hour, and how far from its middle they stand */
+function gathering(v: Villager, st: Game): (Spot & { ring: number }) | null {
+  const t = worldEnv.time;
+  if (t > 0.28 && t < 0.4) return isHome(v) ? { x: POND.x, z: POND.z, ring: POND.radius + 1.6 } : null;
+  const at = t > 0.44 && t < 0.56 ? standing(v, 'market_stall', st) : t > 0.72 && t < 0.9 ? standing(v, 'campfire', st) : null;
+  return at && { x: at.x, z: at.z, ring: 1.8 };
+}
+
+/** One frame of it: moves the walker, and returns the clip it looks like (null: whichever is playing). */
+export function routine(v: Villager, w: Walker, home: Spot, dt: number): string | null {
+  const st = useGameStore.getState();
+
+  // a newcomer, until they are at the door: nobody still on the road has work or a bed to go to
+  const mob = villagerMobs[v.id];
+  if (mob?.arriving) {
+    if (Math.hypot(w.x - mob.x, w.z - mob.z) > 6) { w.x = mob.x; w.z = mob.z; } // set down on the road (arriveByRoad)
+    const way = navSteer(w, home.x, home.z, dt);
+    if (way.dist >= 1.2) return walk(w, way, 1.25, dt);
+    mob.arriving = false;
+    return null;
+  }
+
+  // to the work for the first seven tenths of a trip, home with the load for the rest; a merchant keeps the stall
+  const work = worksite(v, home, st);
+  if (work) {
+    const hauling = v.job !== 'merchant' && tripDone(v, st.perks, st.villagerProgress[v.id]) >= 0.7;
+    const to = hauling ? bestStore(st.buildings, (b) => inWorld(b, v.world)) ?? settlementAnchor(v.world, st.claimedWorlds) : work;
+    const way = navSteer(w, to.x, to.z, dt);
+    if (way.dist >= 1.7) return walk(w, way, hauling ? 0.95 : 1.1, dt); // a full sack slows the stride
+    turn(w, way.nx, way.nz, 3, dt);
+    return hauling ? REST : WORK;
+  }
+
+  // the builder: the first site that waits, else a ruin on a socket site (tickVillagers' builder pass, in its own order)
+  if (v.job === 'builder' && isWorkingHours(worldEnv.time)) {
+    const site = st.buildings.find((b) => !isBuilt(b) && inWorld(b, v.world)) ?? siteRuinIn(st, v.world ?? null);
+    if (site) {
+      const way = navSteer(w, site.x, site.z, dt);
+      if (way.dist >= 1.8) return walk(w, way, 1.1, dt);
+      turn(w, way.nx, way.nz, 3, dt);
+      return WORK;
+    }
+  }
+
+  const spot = v.job === 'idle' ? gathering(v, st) : null;
+  if (spot) {
+    const x = spot.x + Math.cos(w.seat) * spot.ring;
+    const z = spot.z + Math.sin(w.seat) * spot.ring;
+    if (!waterAt(x, z, 0.6)) { // (the pond's ring runs close along the water)
+      const way = navSteer(w, x, z, dt);
+      if (way.dist >= 0.5) return walk(w, way, 0.9, dt);
+      turn(w, spot.x - w.x, spot.z - w.z, 2, dt);
+      return REST;
+    }
+  }
+
+  if (w.pause > 0) {
+    w.pause -= dt;
+    return REST;
+  }
+  const way = navSteer(w, w.tx, w.tz, dt);
+  if (way.dist >= 0.4) return walk(w, way, 0.85, dt);
+  w.pause = 5 + Math.random() * 9;
+  const to = strollPoint(v, st.claimedWorlds);
+  // not into the water, which has no way to it: navSteer would walk them straight in. They stay for another pause instead
+  if (!waterAt(to.x, to.z, 0.6)) { w.tx = to.x; w.tz = to.z; }
+  return null;
+}

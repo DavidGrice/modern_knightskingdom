@@ -24,6 +24,8 @@ import { COMPANION_ID } from '../data/companion';
 import { resetCompanionCombat } from '../companion';
 import { resetDefenders } from '../defenders';
 import { resetVillagerCombat } from '../villagerCombat';
+import { resetVillagerMobs } from '../villagerMobs';
+import { resetNpcMobs } from '../npcMobs';
 import { resetRiding } from '../riding';
 import { resetCarts } from '../carts';
 import { leaveEngine } from '../crew';
@@ -54,6 +56,8 @@ export function resetSessionModules(next: { villagers: readonly Villager[] }): v
 
   resetDefenders(new Set(next.villagers.filter((v) => v.job === 'defender').map((v) => v.id)));
   resetVillagerCombat();
+  resetVillagerMobs();
+  resetNpcMobs();
   resetRiding();
   resetCarts();
   // and the crew position: kept, it pinned the next session's player to whichever of its buildings had the id of the

@@ -254,28 +254,26 @@ export interface CompanionConfig {
   follow: FollowConfig;
 }
 
-/** Phase 8 (§10's build-order item 8, the "ambient" half) — `wander`'s own
- *  geometry. Distances are world metres and are lifted from Villagers.tsx's
- *  shipped cascade rather than re-picked; see ambient.json's `_doc`. */
-export interface WanderConfig {
-  radius: number;
-  minRadius: number;
+/** How a stroll goes (actions/walkLoop.ts): how near is there, how many points are tried for one with a way to it, the
+ *  rest after it (the action's cooldown), and when to give up. Metres and seconds; ambient.json's `_doc` has the whys. */
+export interface StrollConfig {
   stopDistance: number;
   samples: number;
-  /** the `Action.cooldown` a completed stroll starts — a real pause, not a
-   *  rate limit; see ambient.json's `_doc` for what fills it */
   pauseSec: number;
   giveUpSec: number;
 }
 
+/** a songbird's hop goes this far from its perch (metres) */
+export interface RoamConfig extends StrollConfig {
+  radius: number;
+  minRadius: number;
+}
+
 export interface AmbientConfig {
-  wander: WanderConfig;
-  /** Wave 53 (E1) — the ambient-archetype songbird population's own roam
-   *  geometry (actions/roam.ts). Same `WanderConfig` shape as `wander`
-   *  above (both are "pick a walkable point on a ring, walk to it, pause"),
-   *  tuned smaller/quicker — see ambient.json's own `_doc` for why this
-   *  isn't just `wander` reused. */
-  roam: WanderConfig;
+  /** a villager of a world nobody sees (actions/wander.ts) */
+  wander: StrollConfig;
+  /** a songbird (actions/roam.ts) */
+  roam: RoamConfig;
 }
 
 /** §3.2 — how a target kind resolves to a real point an agent can stand at.

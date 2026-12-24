@@ -3,7 +3,7 @@
 import type {
   CarrierTier, ChestplateTier, DefenderLoadout, ItemId, PlacedBuilding, ResourceNodeState, Villager, VillagerJob,
 } from '../../types';
-import { isBuilt, isHomeBuilding } from '../../types';
+import { inWorld, isBuilt, isHomeBuilding } from '../../types';
 import { roadEntry } from '../../data/road';
 import { arriveByRoad, villagerMobs } from '../../villagerMobs';
 import { npcMobs } from '../../npcMobs';
@@ -15,8 +15,8 @@ import {
   COMPANION_TRAIT_BY_ID, HAUL_TRAIT, SIDE_TRAIT, hasTrait, traitSlots, traitsOwnedInJob,
 } from '../../data/companionTraits';
 import {
-  CARRIER_ITEM, CARRIERS, DEFENDER_LOADOUTS, homeVillagers, isWorkingHours, JOB_BY_ID, JOB_NODE_KIND, LOADOUT_WEAPON, tradesFor,
-  loadoutNeeds, MAX_VILLAGERS, settlementAnchor, VILLAGER_NAMES, villagerHomeSpot, villagerRequirement,
+  CARRIER_ITEM, CARRIERS, DEFENDER_LOADOUTS, homeVillagers, isWorkingHours, JOB_BY_ID, JOB_NODE_KIND, LOADOUT_WEAPON, livesIn,
+  loadoutNeeds, MAX_VILLAGERS, settlementAnchor, tradesFor, VILLAGER_NAMES, villagerRequirement,
 } from '../../data/villagers';
 import { ITEMS } from '../../data/items';
 import { meleeTierItem, type MeleeTier } from '../../data/melee';
@@ -37,7 +37,7 @@ const WORK_RANGE = 6;
 
 /**
  * Is this villager actually somewhere their trade can be plied? Their walk
- * (Villagers.tsx) already sends them out to a worksite and back to the
+ * (villagerRoutine.ts) already sends them out to a worksite and back to the
  * stores; this asks whether they have arrived at either end. A worker with no
  * worksite at all (every tree felled) counts as working so the economy does
  * not silently stall on a respawn window.
@@ -129,10 +129,9 @@ export interface VillagerSlice {
   setVillagerLook: (villagerId: string, look: Partial<NonNullable<Villager['look']>>) => void;
   resetVillagerLook: (villagerId: string) => void;
   assignJob: (villagerId: string, job: VillagerJob) => void;
-  /** the villager's owned bed if they have one, else claims the first free
-   *  one (persisted on the building itself, see `PlacedBuilding.owner`),
-   *  else their own fixed home spot if no bed is available at all */
-  claimBed: (villagerId: string) => { x: number; z: number };
+  /** where the villager's bed stands: their own, or the first free one where they live, which is theirs from then on
+   *  (`PlacedBuilding.owner`); null with none to be had */
+  claimBed: (villagerId: string) => { x: number; z: number } | null;
   /** G-08 · `tier`: the forge's tier of the loadout's weapon, spent from the Armory's own stock of it (absent: the tier
    *  already carried, for the loadout they hold; else 'base') */
   setDefenderLoadout: (villagerId: string, loadout: DefenderLoadout, tier?: MeleeTier) => void;
@@ -199,7 +198,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
     // ("an already-established trade rather than a green newcomer's") — a
     // real bug in practice, not just a design choice worth revisiting: a
     // brand-new homestead usually has no farmplot built yet, and job:
-    // 'farmer' has no fallback worksite (`Villagers.tsx`'s own cascade), so
+    // 'farmer' has no fallback worksite (villagerRoutine.ts), so
     // Alric fell straight through to the generic wander loop and looked
     // permanently broken — pre-employed on paper, aimlessly pacing in
     // practice. They now join `idle`/unassigned with no tradeXp, exactly
@@ -268,9 +267,8 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       // …and they judge FINISHED structures. Both counts used to include
       // construction sites, so placing a bed ghost was enough to summon its
       // occupant — a villager turning up before there was anything to sleep
-      // on. `Villagers.tsx`'s night routine already claims only built beds
-      // (`isBuilt`), so an early arrival had nowhere to go and slept on the
-      // spot. Arrival now uses the same standard the bed claim does.
+      // on. Only a built bed can be claimed (claimBed below), so an early
+      // arrival had nowhere to go and slept on the spot. Arrival now uses the same standard the bed claim does.
       const homeBuildings = st.buildings.filter((b) => isHomeBuilding(b) && isBuilt(b));
       const beds = homeBuildings.filter((b) => b.type === 'bed').length;
       if (beds < req.beds || homeBuildings.length < req.buildings) return;
@@ -433,35 +431,23 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       st.notify(job === 'idle' ? `${name} is now unassigned.` : `${name} is now your ${jobDef.label.toLowerCase()}.`);
     },
 
-    // Requested 2026-07-30: "beds... should be exclusively owned by one
-    // villager, no other npc can take their place." The old assignment
-    // (both `villagers.ts`'s own `assignedSleepSpot` helper, now removed,
-    // AND Defenders.tsx's own separate rank math for resting guards) was
-    // recomputed fresh from ROSTER RANK on every call — not a stored
-    // relationship, so a job
-    // switch, a new recruit, or a demolished bed could silently reshuffle
-    // who slept where, and the two independent rank computations had no way
-    // to notice if they picked the same bed. A bed is now claimed ONCE,
-    // permanently, the first time a villager needs one — freed only by
-    // demolishing the bed itself (villagers are never removed from the
-    // roster once recruited, so that is the only real release path). One
-    // shared claim pool for both day-sleepers and resting defenders, so the
-    // two can no longer double-book the same bed.
+    // Requested 2026-07-30: "beds... should be exclusively owned by one villager, no other npc can take their place."
+    // Claimed once and kept: a change of trade or a newcomer moves nobody out of theirs, and the day's sleepers and the
+    // guards off watch claim from the same beds. A bed whose owner does not live by it is free: settlers were given the
+    // homestead's beds once, and so was a test villager who was never on the roster.
     claimBed: (villagerId) => {
       const st = get();
-      const beds = st.buildings.filter((b) => b.type === 'bed' && isBuilt(b) && isHomeBuilding(b));
-      const mine = beds.find((b) => b.owner === villagerId);
-      if (mine) return { x: mine.x, z: mine.z };
-      const free = beds.find((b) => !b.owner);
-      if (free) {
-        set({
-          buildings: st.buildings.map((b) => (b.id === free.id ? { ...b, owner: villagerId } : b)),
-          dirty: true,
-        });
-        return { x: free.x, z: free.z };
+      const who = st.villagers.find((v) => v.id === villagerId);
+      if (!who) return null;
+      const world = livesIn(who);
+      const livesHere = (id: string) => st.villagers.some((v) => v.id === id && livesIn(v) === world);
+      const beds = st.buildings.filter((b) => b.type === 'bed' && isBuilt(b) && inWorld(b, world));
+      const bed = beds.find((b) => b.owner === villagerId) ?? beds.find((b) => !b.owner || !livesHere(b.owner));
+      if (!bed) return null;
+      if (bed.owner !== villagerId) {
+        set({ buildings: st.buildings.map((b) => (b === bed ? { ...b, owner: villagerId } : b)), dirty: true });
       }
-      const v = st.villagers.find((x) => x.id === villagerId);
-      return villagerHomeSpot(villagerId, v?.world ?? null, st.claimedWorlds);
+      return { x: bed.x, z: bed.z };
     },
 
     // weapons are drawn from the shared Armory (2026-07-20 rework), same as
@@ -652,7 +638,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
         // is_work_hours before running) — this legacy pre-reasoner pass never
         // did. Real progress used to land at any hour as long as a builder
         // happened to be standing at the site, which is exactly backwards
-        // from what the night bed-seek behavior (Villagers.tsx) implies is
+        // from what going to bed (ai/actions/sleep.ts) implies is
         // happening: a villager "asleep" in bed was still, mechanically,
         // finishing your keep.
         // Wave 32 · a builder's weight is base 1, +0.25 for Steady Hands'

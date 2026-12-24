@@ -32,7 +32,7 @@ import { KEEP_PART_BY_ID, SOCKET_BY_ID } from '@/game/data/keep';
 import { hashId } from '@/lib/rng';
 import { homeGroundY } from '@/game/ground';
 import { figureTurn } from '@/game/facing';
-import { isBuilt, isHomeBuilding } from '@/game/types';
+import { isBuilt } from '@/game/types';
 import { POND } from '@/game/data/world';
 import { CAMP_GUARD_RADIUS, MERCHANT_SPOT, MERCHANT_CAMP_STATION } from '@/game/data/trade';
 import { pushOutOfWater } from '@/game/waterworks';
@@ -290,14 +290,9 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
       // the shift.
       //
       // The target check above already ran, so a daylight threat still gets
-      // answered either way. Each defender claims their own bed — a real
-      // persisted ownership (`gameStore.claimBed`, requested 2026-07-30 to
-      // replace this and Villagers.tsx's `assignedSleepSpot` own independent
-      // rank computations, which had no way to notice if they'd picked the
-      // same bed) — sharing the SAME claim pool day-sleepers use, so the two
-      // shifts can no longer double-book a mattress. Falls back to the
-      // guard's own post, not a bed, when none is available to claim — a
-      // defender's own resting spot, distinct from a plain villager's.
+      // answered either way. Each defender claims a bed of their own, out of
+      // the same ones the day's sleepers do (villagerSlice.ts's claimBed);
+      // with none to be had they rest at their post.
       // L67 · every standing order keeps the shift, not just patrol and
       // scout. `attack` with nothing left to attack used to fall through to
       // the circuit below, so a guard told to charge went on walking rounds
@@ -312,11 +307,9 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
       const onWatch = villager.shift === 'day' ? isWorkingHours(worldEnv.time) : isWatchHours(worldEnv.time);
       if (!onWatch && order !== 'follow') {
         const st = useGameStore.getState();
-        const hasClaimableBed = st.buildings.some((b) => b.type === 'bed' && isBuilt(b) && isHomeBuilding(b)
-          && (b.owner === villager.id || !b.owner));
-        const rest = hasClaimableBed ? st.claimBed(villager.id) : { x: ds.postX, z: ds.postZ };
-        const rx = rest.x;
-        const rz = rest.z;
+        const bed = st.claimBed(villager.id);
+        const rx = bed?.x ?? ds.postX;
+        const rz = bed?.z ?? ds.postZ;
         const dxR = rx - ds.x;
         const dzR = rz - ds.z;
         const dR = Math.hypot(dxR, dzR);
@@ -330,7 +323,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
           if (clip !== walk) setClip(walk);
         } else if (clip !== 'anim_r_restpose') setClip('anim_r_restpose');
         keepOutOfWater(ds);
-        g.position.set(ds.x, hasClaimableBed ? 0 : ds.postY, ds.z);
+        g.position.set(ds.x, bed ? 0 : ds.postY, ds.z);
         g.rotation.y = figureTurn(yaw.current);
         return;
       }

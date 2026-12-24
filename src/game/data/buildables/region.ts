@@ -28,6 +28,11 @@ export const MAX_STACK_HEIGHT = 14;
 // see ROADMAP.md's Phase 13 notes).
 export const CLAIM_RADIUS = 14;
 
+/** the square a claimed plot takes up round its middle */
+export const plotSquare = (at: { x: number; z: number }) => ({
+  minX: at.x - CLAIM_RADIUS, maxX: at.x + CLAIM_RADIUS, minZ: at.z - CLAIM_RADIUS, maxZ: at.z + CLAIM_RADIUS,
+});
+
 /** the active build region + ground level: the home plot, or a claimed
  *  template-world plot while visiting one (falls back to the home region if
  *  the current destination hasn't been claimed, so evalPlacement always has
@@ -38,9 +43,5 @@ export function activeBuildRegion(claim: ClaimedPlot | undefined | null, landTie
     const s = landSouthHalf(landTier);
     return { minX: -h, maxX: h, minZ: -h, maxZ: s, groundY: 0 };
   }
-  return {
-    minX: claim.x - CLAIM_RADIUS, maxX: claim.x + CLAIM_RADIUS,
-    minZ: claim.z - CLAIM_RADIUS, maxZ: claim.z + CLAIM_RADIUS,
-    groundY: claim.groundY,
-  };
+  return { ...plotSquare(claim), groundY: claim.groundY };
 }

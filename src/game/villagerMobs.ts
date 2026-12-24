@@ -11,7 +11,7 @@ interface VillagerMob {
   /** Newcomers WALK IN. Someone who joins the homestead arrives along the
    *  road from the south rather than appearing on the doorstep — the road is
    *  the way in, and seeing them come up it is what makes them arrive rather
-   *  than spawn. Cleared by Villagers.tsx once they reach the holding. */
+   *  than spawn. Cleared by villagerRoutine.ts once they reach the holding. */
   arriving?: boolean;
   /** Mirrors the renderer's own `clip` state, written every frame — debug/
    *  test visibility only (iteration 3.5's AnimationController has nothing
@@ -32,6 +32,11 @@ export function arriveByRoad(id: string, x: number, z: number) {
   m.x = x;
   m.z = z;
   m.arriving = true;
+}
+
+/** A new session: the next save's villagers may have the last one's ids, and are not where those were. */
+export function resetVillagerMobs(): void {
+  for (const id in villagerMobs) delete villagerMobs[id];
 }
 
 exposeDebug('__kkvillagers', villagerMobs);

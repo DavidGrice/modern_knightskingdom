@@ -35,21 +35,10 @@ import './perception';
 import './actions';
 import { useWorldFrame } from '@/components/world/useWorldFrame';
 
-/** Phase 1's one NPC: it ticks, decays its needs, and prints. Parked a few
- *  metres forward-right of SPAWN (0, 26) so it starts inside the view frustum
- *  — turning away from it is the quickest way to watch the LOD tier fall from
- *  A to C in the overlay. It has no mesh and no behaviour by design. */
-const PROBE = { id: 'probe_01', archetype: 'villager', x: 4, z: 22 };
-
 export default function AiRuntime() {
   const camera = useThree((s) => s.camera);
 
   useEffect(() => {
-    // idempotent: GameScreen unmounts and remounts whenever another screen is
-    // pushed (Options, Stats), and the registry is module state that outlives
-    // it — same convention as villagerMobs/stabledHorses. A real reset is
-    // gameStore's newGame/loadFromSave calling agentManager.clear().
-    agentManager.spawn(PROBE.id, PROBE.archetype, PROBE.x, PROBE.z, null);
     // Wave 42 (A7) — hand navSteer's own local-avoidance scan the live agent
     // registry, ONCE: `agentManager.agents` is a single stable array instance
     // for the whole session (spawn/despawn push/splice it in place, per
@@ -61,12 +50,8 @@ export default function AiRuntime() {
   // the AI clock stops with the game: needs must not drain behind the pause menu
   useWorldFrame((_, dt) => {
     const st = useGameStore.getState();
-    // phase 3, iteration 3.1: every non-defender roster villager gets an
-    // Agent, and each one's tracked position stays mirrored from its live
-    // rendered position. Cheap when the roster hasn't changed (reference
-    // check inside syncVillagerAgents); the position mirror is O(villagers),
-    // not O(search).
-    syncVillagerAgents(st.villagers);
+    // everybody on the villager roster has an Agent, kept where their figure is
+    syncVillagerAgents(st.villagers, st.claimedWorlds);
     mirrorVillagerPositions();
     // the same lifecycle for the court NPCs Npc.tsx renders — since 2026-08-03
     // every one (King Leo, the Queen, Richard, John, Storm, the starter

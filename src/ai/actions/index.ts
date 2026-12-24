@@ -7,8 +7,8 @@
 // `gather_resource`/`haul_to_deposit` (5.7, gather.ts/haul.ts) join the live
 // registry as of 5.8a — safe now that `workSignal.ts` lets `tickVillagers`
 // trust the AI's real presence instead of its own proximity heuristic
-// (`villagerAtWork()`, `store/slices/villagerSlice.ts`), so Villagers.tsx's "Phase 24B"
-// worksite cascade and this Activity can coexist for the same villager
+// (`villagerAtWork()`, `store/slices/villagerSlice.ts`), so the villager's own
+// walk to the work (game/villagerRoutine.ts) and this Activity can coexist for the same villager
 // without fighting over movement. `HaulToDeposit`'s real yield transfer is
 // still gated off (`CARRYING_ENABLED` in haul.ts) until 5.8b.
 //
@@ -16,7 +16,7 @@
 // resource, which `gather_resource` was never shaped to handle) and
 // `seek_deposit` (seekDeposit.ts — the AI-native escape from "sack full,
 // nothing within haul's query radius", which until now was rescued only by
-// accident, by Villagers.tsx's unrelated legacy cascade). Both are also added
+// accident, by the villager's own routine). Both are also added
 // to the villager archetype's `intrinsic` list (config/archetypes.json) —
 // `assembleCandidates` silently skips any registered action an archetype was
 // never offered, so registering alone would have made both permanently inert.
