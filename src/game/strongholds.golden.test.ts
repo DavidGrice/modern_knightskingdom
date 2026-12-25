@@ -13,7 +13,7 @@ import type { CharacterConfig, PlacedBuilding } from './types';
 // G-15b · goldens, written and run on the unchanged base (wave 77.1's merge) before the camps and strongholds: what the
 // player is stopped by at home and at a destination with nothing placed, Cedric's camp guards, the home keep as a site
 // and its solids, the home grid round the keep, and a save's fields. None changed with the wave: each passes on the change
-// as it did on the base.
+// as it did on the base. (The huts have since come to be as large as their model is beside a minifigure.)
 
 const HERO: CharacterConfig = { name: 'Golden', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
 const game = () => useGameStore.getState();
@@ -99,8 +99,8 @@ describe('golden: the player at home (collide)', () => {
           40.1,
         ],
         "hut": [
-          -40.497482,
-          37.666933,
+          -40.31135,
+          37.923121,
         ],
         "keepGate": [
           0.5,

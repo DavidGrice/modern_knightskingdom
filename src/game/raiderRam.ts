@@ -8,6 +8,7 @@ import { HOME_X, HOME_Z } from './data/villagers';
 import { findPath, getNavGrid, navReachable, HOME_NAV_CELLS } from './navgrid';
 import { KEEP_SITE_ID, siteById, siteGate, siteSocketOutside, siteSocketWorld, siteSockets } from './sites/sites';
 import { isBuilt, isDoorLike, isHomeBuilding, type PlacedBuilding } from './types';
+import { UNIT } from '@/lib/scale';
 
 // A raider-pushed battering ram: the AI-driven counterpart to the player's
 // own pushable cart (see game/carts.ts's cartState, siege.ts's ramCheck).
@@ -32,13 +33,17 @@ const RAM_MAX_HP = 30;
 const RAM_SPEED = 1.3;
 /** G-03 · how far back along the road beyond roadEntry() the ram comes rolling up from */
 const RAM_ROAD_BACK = 8;
-/** G-03 · how far from a gate's face the ram's way ends: from there it rolls on straight into the gate, and ramCheck
- *  bursts it within 2.1 m of its middle */
-const RAM_STAND = 1.2;
+/** the ram is the original's axe cart, oc4806, 98 units long and 66 broad: how far its axes are ahead of its middle, and
+ *  how close to that a swing or a shaft has to come to count as a hit (metres) */
+export const RAM_AXES = (98.2 / 2) * UNIT;
+export const RAM_RADIUS = 1.5;
+/** G-03 · how far from a gate's face the ram's way ends: far enough to come round to it with its axes clear of the stone. From
+ *  there it rolls on straight into the gate, until they are through the middle of it, where ramCheck bursts it (within
+ *  2.1 m) */
+const RAM_STAND = RAM_AXES + 0.3;
+const RAM_IN = RAM_AXES - 0.15;
 /** G-03 · how often (seconds) the ram works its way out again */
 const RAM_REPLAN = 1;
-/** how close a swing or a shaft has to come to count as a hit */
-export const RAM_RADIUS = 1.1;
 
 export const raiderRamState = {
   active: false,
@@ -126,17 +131,21 @@ export function rollRaiderRam(
   const r = raiderRamState;
   const gate = raiderRamGate(st.buildings, st.gateOpen, st.keep);
   r.routeT -= dt;
-  if (r.routeT <= 0 || r.routeFor !== (gate?.id ?? '')) {
+  const there = r.route.length > 0 && r.routeI === r.route.length; // (with a way worked out again it would turn back)
+  if ((r.routeT <= 0 && !there) || r.routeFor !== (gate?.id ?? '')) {
     r.routeT = RAM_REPLAN;
     r.routeFor = gate?.id ?? '';
     const to = gate ? ramStand(st.keep, st.buildings, gate) : { x: HOME_X, z: HOME_Z };
-    r.route = (navReachable(r.x, r.z, to.x, to.z) && findPath(r.x, r.z, to.x, to.z, HOME_NAV_CELLS, true)) || [];
+    const way = navReachable(r.x, r.z, to.x, to.z) && findPath(r.x, r.z, to.x, to.z, HOME_NAV_CELLS, true);
+    r.route = way ? [...way.slice(0, -1), to] : []; // (the last of a way is the middle of the cell that `to` is in)
     r.routeI = 0;
   }
-  while (r.routeI < r.route.length && Math.hypot(r.route[r.routeI].x - r.x, r.route[r.routeI].z - r.z) < 1.1) r.routeI++;
-  const at = r.route[r.routeI] ?? (gate ?? { x: HOME_X, z: HOME_Z });
+  // corners are cut a little, but not the last, or it would come at the gate from one side
+  const near = (at: { x: number; z: number }, i: number) => Math.hypot(at.x - r.x, at.z - r.z) < (i < r.route.length - 1 ? 1.1 : 0.35);
+  while (r.routeI < r.route.length && near(r.route[r.routeI], r.routeI)) r.routeI++;
+  const corner = r.route[r.routeI], at = corner ?? gate ?? { x: HOME_X, z: HOME_Z };
   const dx = at.x - r.x, dz = at.z - r.z, d = Math.hypot(dx, dz);
-  if (d <= 0.3) return null;
+  if (d <= (corner || !gate ? 0.3 : RAM_IN)) return null;
   const step = RAM_SPEED * dt;
   r.x += (dx / d) * step;
   r.z += (dz / d) * step;

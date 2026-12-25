@@ -1,8 +1,18 @@
 // F-21 · an instanced batch is culled against a sphere that holds its instances where they stand now (instancesSphere),
 // not the one three works out once — the first time it culls the batch — and keeps however they move after.
-import { describe, expect, it } from 'vitest';
+import { createElement } from 'react';
+import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { capacityFor, instancesSphere, placeInstances, type InstancedNode } from './InstancedProps';
+import { UNIT } from '@/lib/scale';
+import { mountScene } from '@/testing/scene';
+import { capacityFor, InstancedProp, instancesSphere, placeInstances, type InstancedNode } from './InstancedProps';
+
+/** every model is a crate here, 16 by 24 units and 12 high, its heights growing downwards as in the files */
+vi.mock('@/game/models', async () => {
+  const { BoxGeometry, Group, Mesh } = await import('three');
+  const crate = new Group().add(new Mesh(new BoxGeometry(16, 12, 24).translate(100, -6, 40)));
+  return { useModel: () => crate };
+});
 
 /** a rock's body, as ResourceNodes.tsx bakes it: a dodecahedron stood half a metre up */
 const rock = () => new THREE.DodecahedronGeometry(0.9).translate(0, 0.55, 0);
@@ -91,6 +101,17 @@ describe("an instanced batch's culling sphere", () => {
     const fewer = instancesSphere(geometry, QUARRY.slice(1), out);
     expect(fewer).toBe(out); // written into the sphere handed in: the batch keeps one object
     expect(fewer.radius).toBeLessThan(all.radius);
+  });
+});
+
+describe('a batch of a model', () => {
+  it('draws it in the size it has beside a minifigure, or as tall as the catalogue has the piece, at each of its nodes', async () => {
+    for (const [height, unit] of [[undefined, UNIT], [3, 3 / 12]] as const) {
+      const world = await mountScene(createElement(InstancedProp, { url: 'crate.glb', nodes: [{ x: 5, y: 1, z: 7, yaw: 0, scale: 2 }], height }));
+      const [batch] = world.scene.children as THREE.InstancedMesh[], { min, max } = new THREE.Box3().setFromObject(batch), [w, h, d] = [16, 12, 24].map((v) => 2 * v * unit);
+      expect([...min, ...max]).toEqual([5 - w / 2, 1, 7 - d / 2, 5 + w / 2, 1 + h, 7 + d / 2].map((v) => expect.closeTo(v, 5)));
+      await world.unmount();
+    }
   });
 });
 

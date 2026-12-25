@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { audio } from '@/lib/audio';
+import { NOSE } from '@/lib/horses';
 import { navBlocked, navReachable, rebuildNav } from './navgrid';
 import { useEnemyStore, type EnemyData } from './combat';
 import { worldEnv } from './env';
@@ -15,9 +16,9 @@ import { keepInReach, siegeWay } from './enemyAi/targeting';
 import { batterKeep } from './enemyAi/blows';
 import { makePathStep, newRouteFrame, ROUTES_PER_FRAME } from './enemyAi/movement';
 import { stepEnemy } from './enemyAi/step';
-import type { Route } from './enemyAi/frame';
+import { newRoute, type Route } from './enemyAi/frame';
 import { ramCheck } from './siege';
-import { raiderRamState, ramSpawn, resetRaiderRam, rollRaiderRam } from './raiderRam';
+import { RAM_AXES, raiderRamGate, raiderRamState, ramSpawn, ramStand, resetRaiderRam, rollRaiderRam } from './raiderRam';
 import { raiderLadderState } from './raiderLadder';
 import { KEEP_SITE_ID, siteById, siteCovers, siteSocketWorld } from './sites/sites';
 import { playerState } from './playerState';
@@ -275,6 +276,7 @@ describe('the ram comes by the road', () => {
     const at = ramSpawn();
     resetRaiderRam(at.x, at.z);
     let inside = 0;
+    const gate = siteSocketWorld(siteById(game(), KEEP_SITE_ID)!, 'n')!;
     for (let i = 0; i < 4000 && !notes.includes('The ram bursts the gatehouse open!'); i++) {
       rollRaiderRam(game(), 0.05);
       now += 50;
@@ -284,6 +286,37 @@ describe('the ram comes by the road', () => {
     expect(notes).toContain('The ram bursts the gatehouse open!');
     expect(inside).toBe(0);
     expect(raiderRamState.z).toBeLessThan(-8); // at the gatehouse, on the far side of the keep from the road
+    // its axes are in the gate as that bursts, and the cart is still outside
+    const short = Math.hypot(gate.x - raiderRamState.x, gate.z - raiderRamState.z);
+    expect([short < RAM_AXES, short > RAM_AXES - 0.2]).toEqual([true, true]);
+  });
+
+  it('comes round to the gate where its axes are clear of the stone, whatever side it is from, and goes straight in', () => {
+    ring();
+    grid();
+    const gate = siteSocketWorld(siteById(game(), KEEP_SITE_ID)!, 'n')!, r = raiderRamState;
+    const before = ramStand(game().keep, game().buildings, raiderRamGate(game().buildings, game().gateOpen, game().keep)!);
+    expect(inKeep(before.x, before.z, RAM_AXES)).toBe(false);
+    for (const from of [ramSpawn(), { x: 30, z: -8 }, { x: -30, z: -7 }, { x: 3, z: -30 }]) {
+      resetRaiderRam(from.x, from.z);
+      const short: number[] = []; // of the gate, frame by frame
+      while (rollRaiderRam(game(), 0.05) !== null && short.length < 4000) short.push(Math.hypot(gate.x - r.x, gate.z - r.z));
+      const last = short.slice(short.findIndex((d) => d < gate.z - before.z - 0.1));
+      expect(last.length, 'a second of it and more').toBeGreaterThan(20);
+      expect(last.every((d, i) => i === 0 || d < last[i - 1]), 'never back').toBe(true);
+      expect(Math.abs(gate.x - r.x) / (gate.z - r.z), 'to one side').toBeLessThan(0.12);
+    }
+  });
+
+  it('stands before a gate that does not give way, its axes in it, for as long as that takes', () => {
+    ring();
+    grid();
+    const gate = siteSocketWorld(siteById(game(), KEEP_SITE_ID)!, 'n')!;
+    resetRaiderRam(gate.x, gate.z - RAM_AXES - 1);
+    let rolled = 0;
+    while (rollRaiderRam(game(), 0.02) !== null && rolled < 200) rolled++;
+    expect([rolled < 200, Math.hypot(gate.x - raiderRamState.x, gate.z - raiderRamState.z)]).toEqual([true, expect.closeTo(RAM_AXES - 0.15, 1)]);
+    for (let i = 0; i < 60; i++) expect(rollRaiderRam(game(), 0.05)).toBeNull();
   });
 });
 
@@ -381,6 +414,22 @@ describe('shut off from his mark, a raider batters a way through: the keep\'s ga
     // (he turned back toward the player 1.1 m short of the ground he batters from, and never landed one)
     expect(game().keep!.hp?.n).toBeDefined();
     expect(data.mob.z).toBeLessThan(-4);
+  });
+
+  it('in the saddle, batters it over the neck of his horse; and nothing that he only rides past', () => {
+    const outer = -60 + 8 + 1; // the gate's outer face
+    useGameStore.setState({ buildings: palisadeRing(60, -60, 8, 'gate'), gateOpen: { gate: false } });
+    grid();
+    Object.assign(playerState, { x: 60, z: -60 });
+    expect(siegeWay(game(), 58, -44, 60, -60, NOSE)!.at(-1)).toEqual({ x: 58, z: expect.closeTo(outer + 0.6 + NOSE, 9) });
+    const data = raider(58, -44, { kind: 'mountedRaider', mountAsset: 'l7339231' });
+    const f = { ...frameOf(data), path: { current: newRoute(data) } };
+    for (let i = 0; i < 400 && game().buildingHp.gate === undefined; i++) stepEnemy(f, 0.05);
+    expect(game().buildingHp.gate).toBeDefined();
+    expect([data.mob.z > outer + NOSE, data.mob.z < outer + 0.8 + NOSE]).toEqual([true, true]);
+    // with his way leading on past it
+    const by = { ...f.path.current, pts: [{ x: 58, z: outer + 2 }, { x: 80, z: -30 }] };
+    expect([keepInReach(data, game(), true, f.path.current).target?.buildingId, keepInReach(data, game(), true, by).target]).toEqual(['gate', null]);
   });
 
   it('once he has battered the player\'s shut gate to a ruin, walks in through it', () => {

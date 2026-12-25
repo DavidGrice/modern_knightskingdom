@@ -3,10 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { hasFile } from '@/testing/assets';
 import { materialsOf, meshesOf } from '../meshesOf';
 import { loadObjMtl } from '../obj/load';
-import { assembleRiggedMinifig, FIGURE_HEIGHT } from './assemble';
+import { UNIT } from '../scale';
+import { assembleRiggedMinifig } from './assemble';
 import { CLIP_FPS } from './clips';
 import { loadDonor } from './donors';
-import { UNIT, type FigureInFile } from './figures';
+import type { FigureInFile } from './figures';
 import table from './figures.generated.json';
 import { BONES, HANGS_FROM, type RigBone } from './joints';
 import { BURDENS, SEATED } from './stances';
@@ -81,15 +82,14 @@ describe.skipIf(!hasFile('/assets/minifigs/minifigkingleo00.obj') || !hasFile('/
     expect(now.map((material, i) => material === was[i])).toEqual(was.map(({ map }) => !!map));
   });
 
-  it('are as tall as they are asked for, without what they wear on their heads, and all of them grows along', async () => {
-    const tall = async (name: string, height?: number) => {
-      const { group } = await assembleRiggedMinifig(lookOf(name), height);
+  it('are 1.75 m tall, one like the other, and what they wear on their heads comes on top', async () => {
+    const tall = async (name: string) => {
+      const { group } = await assembleRiggedMinifig(lookOf(name));
       return new THREE.Box3().setFromObject(group, true).max.y;
     };
     const [richard, cedric] = [await tall('minifigrichardstrong03'), await tall('minifigcedricbull00')];
-    expect([richard > FIGURE_HEIGHT, richard < FIGURE_HEIGHT + 0.2]).toEqual([true, true]); // (a hat)
+    expect([richard > 1.75, richard < 1.75 + 0.2]).toEqual([true, true]); // (a hat)
     expect(cedric - richard).toBeGreaterThan(0.3); // horns
-    expect(await tall('minifigrichardstrong03', 1.4) / richard).toBeCloseTo(0.8, 6);
   });
 
   it('have the head of one on the body of another, and share their shapes and materials with all of the same look', async () => {

@@ -4,7 +4,7 @@ import { hasFile } from '@/testing/assets';
 import { materialsOf } from '../meshesOf';
 import { PolishedMaterial } from '../polish';
 import { loadDonor } from './donors';
-import { UNIT } from './figures';
+import { UNIT } from '../scale';
 import { loadMould, MOULDS, type Mould } from './moulds';
 
 describe.skipIf(!hasFile('/assets/minifigs/minifigkingleo01.obj'))("the original's things to hold and wear (this machine only)", () => {

@@ -46,7 +46,7 @@ function DuelSpectator({ x, z }: { x: number; z: number }) {
   });
   return (
     <group ref={group} position={[x, 0, z]}>
-      <RiggedFigure config={config} height={1.75} clip="anim_r_restpose" />
+      <RiggedFigure config={config} clip="anim_r_restpose" />
     </group>
   );
 }

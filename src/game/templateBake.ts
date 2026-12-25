@@ -2,27 +2,30 @@
 // A world's bake (public/assets/worlds/*.glb: one of the original game's maps, everything on it in one piece) made ready
 // to be drawn. React-free: three only.
 //
-// A bake lies on its back in its file: its heights grow downward, as in the parts it was built of (lib/obj/normalize.ts
+// A bake lies on its back in its file: its heights grow downward, as in the parts it was built of (lib/obj/standUpright.ts
 // stands those up). It is turned half round about the line that runs north and south through its middle, never mirrored:
 // a mirrored one has all it was built of left for right, and the writing on it backwards.
 import * as THREE from 'three';
-import { isCloth } from '@/lib/cloth';
+import { isCloth, scaleWaves } from '@/lib/cloth';
 import { isTree } from '@/lib/landscape';
 import { materialsOf, meshesOf } from '@/lib/meshesOf';
+import { UNIT } from '@/lib/scale';
 import { castAndCatchShadows } from '@/lib/shadows';
-import { BAKED_OVERHEAD, LEFT_OUT, type Triangles } from './data/bakes';
+import { BAKED_OVERHEAD, LEFT_OUT, SET_OUT, type SetOut, type Triangles } from './data/bakes';
 import { TEMPLATE_WORLD_SCALE, type WorldDestination } from './data/worlds';
 import { indexGround } from './groundIndex';
 
-/** The bake of a place one visits, as loaded (`scene`), made ready: its `middle` at (0, 0, 0), and without what is left out
- *  of it. `land` is the ground there, and `rest` what is no ground to stand on: what hangs overhead, the flags, and the trees.
- *  (A tree is a print on an upright card, and a card that leans a little is, seen from above, a strip ten centimetres wide and
- *  ten metres up.) Both are drawn partly from what is `scene`'s own and partly from what is made here, so whoever draws them
- *  disposes of what they drew. */
+/** The bake of a place one visits, as loaded (`scene`), made ready: its `middle` at (0, 0, 0), without what is left out of
+ *  it, and what is set out on it as large as beside a minifigure, however large the land is drawn. `land` is the ground there,
+ *  and `rest` what is no ground to stand on: what hangs overhead, the flags, and the trees. (A tree is a print on an upright
+ *  card, and a card that leans a little is, seen from above, a strip ten centimetres wide and ten metres up.) Both are drawn
+ *  partly from what is `scene`'s own and partly from what is made here, so whoever draws them disposes of what they drew. */
 export function visitedBake(scene: THREE.Object3D, dest: Pick<WorldDestination, 'id' | 'middle' | 'worldScale'>): { land: THREE.Object3D; rest: THREE.Object3D } {
-  const land = scene.clone(true), rest = new THREE.Group();
+  const land = scene.clone(true), rest = new THREE.Group(), scale = dest.worldScale ?? TEMPLATE_WORLD_SCALE;
   const out = Object.values(LEFT_OUT[dest.id] ?? {}).flat(), overhead = BAKED_OVERHEAD[dest.id] ?? [];
+  const times = UNIT / scale, things = Object.values(SET_OUT[dest.id] ?? {}).map((thing) => onTheGround(thing, times));
   meshesOf(land).forEach((mesh, i) => {
+    resize(mesh, things, times);
     if (isTree(mesh.material) || isCloth(mesh)) {
       rest.add(mesh);
       return;
@@ -35,8 +38,34 @@ export function visitedBake(scene: THREE.Object3D, dest: Pick<WorldDestination, 
     rest.add(hung);
   });
   const middle = new THREE.Vector3(...dest.middle ?? [0, 0, 0]);
-  for (const part of [land, rest]) lay(part, middle, dest.worldScale ?? TEMPLATE_WORLD_SCALE);
+  for (const part of [land, rest]) lay(part, middle, scale);
   return { land, rest };
+}
+
+/** Where a thing lies in the file that is set out there, and what stands it on the ground so many `times` as large. */
+function onTheGround({ box: [low, high], ground }: SetOut, times: number): { box: THREE.Box3; put: THREE.Matrix4 } {
+  const box = new THREE.Box3(new THREE.Vector3().fromArray(low), new THREE.Vector3().fromArray(high)), { x, z } = box.getCenter(new THREE.Vector3());
+  const fromItsFloor = new THREE.Matrix4().makeTranslation(-x, -box.max.y, -z); // (which is the highest number there)
+  return { box, put: new THREE.Matrix4().makeTranslation(x, ground, z).scale(new THREE.Vector3(times, times, times)).multiply(fromItsFloor) };
+}
+
+/** Puts what `mesh` has of these `things` where they are to be. */
+function resize(mesh: THREE.Mesh, things: readonly ReturnType<typeof onTheGround>[], times: number): void {
+  const { position } = mesh.geometry.attributes, at = new THREE.Vector3(), theirs: number[] = [];
+  let resized: THREE.BufferGeometry | null = null; // (what was loaded is to stay as it is)
+  for (let i = 0; i < position.count; i++) {
+    at.fromBufferAttribute(position, i);
+    const thing = things.find(({ box }) => box.containsPoint(at));
+    if (!thing) continue;
+    resized ??= mesh.geometry.clone();
+    at.applyMatrix4(thing.put);
+    resized.attributes.position.setXYZ(i, at.x, at.y, at.z);
+    theirs.push(i);
+  }
+  if (!resized) return;
+  mesh.geometry = resized;
+  resized.boundingBox = resized.boundingSphere = null;
+  if (isCloth(mesh)) scaleWaves(resized, theirs, times);
 }
 
 /** The homestead's meadow (template-09): one level field. What lies at height 0 is its middle, where the homestead is, and

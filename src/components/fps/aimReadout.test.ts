@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { audio } from '@/lib/audio';
+import { SADDLE_Y } from '@/lib/horses';
 import { block, plate } from '@/testing/ground';
 import { useEnemyStore } from '@/game/combat';
 import { NPC_BY_ID } from '@/game/data/npcs';
-import { MOUNT_SEAT_Y } from '@/game/data/enemies';
 import { defenderState, registerDefender } from '@/game/defenders';
 import { worldEnv } from '@/game/env';
 import { homeGroundY, layHomeGround, mountGround, unmountGround } from '@/game/ground';
@@ -93,7 +93,7 @@ describe('who there is to look at', () => {
     useGameStore.setState({ destination: 'template-05', bestiary: ['mountedRaider'] });
     expect(peopleHere(game()).filter((p) => p.standing === 'hostile')).toEqual([{
       key: `enemy:${rider.id}`, kind: 'mountedRaider', name: expect.any(String), standing: 'hostile', hp: 5, maxHp: rider.maxHp, known: true,
-      x: 2444, z: 1072, feet: 7, height: 7 + MOUNT_SEAT_Y + 1.8, boxes: String(rider.id),
+      x: 2444, z: 1072, feet: 7, height: 7 + SADDLE_Y + 1.8, boxes: String(rider.id),
     }]);
   });
 });

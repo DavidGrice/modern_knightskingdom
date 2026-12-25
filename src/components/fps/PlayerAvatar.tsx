@@ -86,7 +86,6 @@ export default function PlayerAvatar() {
     <group ref={holder}>
       <RiggedFigure
         config={character}
-        height={1.75}
         clip={clip}
         loop={!emoteActive.current && !strike.current}
         timeScale={strike.current ? strike.current.timeScale : clip === 'anim_g_swordswish' ? 2

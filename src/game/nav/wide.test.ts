@@ -1,12 +1,16 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { standUpright } from '@/lib/obj/standUpright';
+import { hasFile, loadGlb } from '@/testing/assets';
 import { findPath, navSteer, rebuildNav } from '../navgrid';
 import { WIDE_REACH, type NavAgent } from './steering';
 import { getNavGrid } from './registry';
 import { wideSolids } from './wideSolids';
 import { useGameStore } from '../store/gameStore';
-import { SIGNPOST, VILLAGE_HUT_HALF, VILLAGE_HUTS } from '../data/world';
+import { SIGNPOST, VILLAGE_HUT_HALF, VILLAGE_HUT_HEIGHT, VILLAGE_HUTS } from '../data/world';
 import type { PlacedBuilding, ResourceNodeState } from '../types';
 
+const HUT = '/assets/props/buildings/mc001.glb';
 let n = 0;
 const piece = (x: number, z: number): PlacedBuilding => ({ id: `w${++n}`, type: 'wall', x, z, rot: 0, built: 1 });
 function build(buildings: PlacedBuilding[], nodes: ResourceNodeState[] = []) {
@@ -191,7 +195,7 @@ describe('what a wide walker keeps clear of besides what stops every walker', ()
       tree('away', 7, 8, { world: 'template-02' }), tree('h', 9, 10, { kind: 'herb' }), tree('f', 11, 12, { kind: 'fishing' })]);
     const list = wideSolids(null);
     expect(list.filter((s) => s.kind === 'box')).toEqual([
-      ...VILLAGE_HUTS.map((h) => ({ kind: 'box', x: h.x, z: h.z, hx: VILLAGE_HUT_HALF, hz: VILLAGE_HUT_HALF, yaw: h.yaw, top: 2.6 })),
+      ...VILLAGE_HUTS.map((h) => ({ kind: 'box', x: h.x, z: h.z, hx: VILLAGE_HUT_HALF, hz: VILLAGE_HUT_HALF, yaw: h.yaw, top: VILLAGE_HUT_HEIGHT })),
       { kind: 'box', x: SIGNPOST.x, z: SIGNPOST.z, hx: 0.45, hz: 0.15, yaw: 0, top: 1.55 + 0.31 },
     ]);
     expect(list.filter((s) => s.kind === 'circle')).toEqual([
@@ -221,9 +225,9 @@ describe('what a wide walker keeps clear of besides what stops every walker', ()
     expect(wideSolids(null)).not.toBe(c);
   });
 
-  it("draws the huts the size they stand on: mc001's 3.2 m square at its 3.84 m, scaled to the huts' 2.6 m", () => {
-    expect(VILLAGE_HUT_HALF * 2).toBeCloseTo(3.2 * (2.6 / 3.84), 9);
-    expect(getNavGrid(null).cellSize).toBe(1);
+  it.skipIf(!hasFile(HUT))('has the huts as large as they are drawn (this machine only)', async () => {
+    const { max } = new THREE.Box3().setFromObject(standUpright('mc001', await loadGlb(HUT)));
+    expect(max.toArray()).toEqual([VILLAGE_HUT_HALF, VILLAGE_HUT_HEIGHT, VILLAGE_HUT_HALF].map((size) => expect.closeTo(size, 3)));
   });
 });
 

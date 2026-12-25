@@ -16,16 +16,16 @@ vi.mock('@/lib/minifigRig', async (original) => ({ ...(await original<object>())
 
 const LEO: CharacterConfig = { name: 'Leo', headDonor: 'leo', bodyDonor: 'leo', armColor: 1, handColor: 2, legColor: 3, hipColor: 4 };
 /** the figures put together so far, by their heads; and what each has been told to play */
-const made: { head: string; height?: number; rig: RiggedMinifig }[] = [];
+const made: { head: string; rig: RiggedMinifig }[] = [];
 const played = ({ animator }: RiggedMinifig) => vi.mocked(animator.play).mock.calls;
 
 let world: Mounted | null = null;
 beforeEach(() => {
   made.length = 0;
-  vi.mocked(assembleRiggedMinifig).mockImplementation(async ({ headDonor }, height) => {
+  vi.mocked(assembleRiggedMinifig).mockImplementation(async ({ headDonor }) => {
     const rig = bareRig();
     vi.spyOn(rig.animator, 'play').mockResolvedValue();
-    made.push({ head: headDonor, height, rig });
+    made.push({ head: headDonor, rig });
     return rig;
   });
   useAppStore.setState((s) => ({ settings: { ...s.settings, graphicsQuality: 'balanced' } }));
@@ -49,8 +49,8 @@ async function stand(props: Partial<Props> = {}, at: [x: number, y: number, z: n
 
 describe('a figure drawn', () => {
   it('is the one of its look, and another when that changes: not when only its name does', async () => {
-    const { change, shown } = await stand({ height: 1.7 });
-    expect(made).toMatchObject([{ head: 'leo', height: 1.7 }]);
+    const { change, shown } = await stand();
+    expect(made).toMatchObject([{ head: 'leo' }]);
     expect(shown()).toEqual([made[0].rig.group]);
     await change({ config: { ...LEO, name: 'King Leo' } });
     expect(made).toHaveLength(1);

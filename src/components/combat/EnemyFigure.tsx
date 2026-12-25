@@ -8,10 +8,12 @@ import { Suspense, useEffect, useRef } from 'react';
 import { createPortal, useFrame } from '@react-three/fiber';
 import type { Group } from 'three';
 import { Armed } from '../character/gear/held';
-import { MOUNT_SEAT_Y, type EnemyData } from '@/game/combat';
+import type { EnemyData } from '@/game/combat';
 import RiggedProp from '../world/RiggedProp';
 import RiggedFigure from '../character/RiggedFigure';
+import { SADDLE_Y } from '@/lib/horses';
 import { preloadClip, type RiggedMinifig } from '@/lib/minifigRig';
+import type { RiggedProp as RiggedHorse } from '@/lib/propRig';
 import { SEATED } from '@/lib/rig/stances';
 import { BUILDABLE_BY_ID } from '@/game/data/buildables';
 import { haulOf } from '@/game/plunder';
@@ -47,7 +49,7 @@ function CarriedLoad({ data }: { data: EnemyData }) {
   );
 }
 
-export default function EnemyFigure({ data, clip, cue, ridePace, rig, onReady }: {
+export default function EnemyFigure({ data, clip, cue, ridePace, rig, onReady, onHorse }: {
   data: EnemyData;
   clip: string;
   /** G-10 · the swing his attack clip is played for */
@@ -57,6 +59,8 @@ export default function EnemyFigure({ data, clip, cue, ridePace, rig, onReady }:
   /** the figure's rig once it has loaded, for what it holds */
   rig: RiggedMinifig | null;
   onReady: (rig: RiggedMinifig) => void;
+  /** and the horse's, a rider's */
+  onHorse: (rig: RiggedHorse) => void;
 }) {
   // G-10 · his attack clip, once a swing: from its first frame for a shot drawn to its release, from its hit for a blow
   // that landed at once (a caster's swing at one of the player's side plays his spell's clip so)
@@ -79,13 +83,12 @@ export default function EnemyFigure({ data, clip, cue, ridePace, rig, onReady }:
           than inventing a second one. */}
       {data.mountAsset && (
         <Suspense fallback={null}>
-          <RiggedProp assetId={data.mountAsset} height={data.mountAsset === 'l7339232' ? 1.9 : 1.7} gaitSpeed={ridePace} />
+          <RiggedProp assetId={data.mountAsset} gaitSpeed={ridePace} onReady={onHorse} />
         </Suspense>
       )}
-      <group position-y={data.mountAsset ? MOUNT_SEAT_Y : 0}>
+      <group position-y={data.mountAsset ? SADDLE_Y : 0}>
         <RiggedFigure
           config={KIND_FIGURE[data.kind]}
-          height={1.72}
           stance={data.mountAsset ? SEATED : null}
           clip={clip}
           loop={!attacking && !knock}

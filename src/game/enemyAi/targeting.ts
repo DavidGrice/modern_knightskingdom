@@ -29,7 +29,7 @@ import { agentManager } from '@/ai/core/AgentManager';
 import { aimFor } from '@/game/combat/sightline';
 import { feetOf } from '@/game/hitbox';
 import { RANGED_RANGE } from './engage';
-import type { Mob } from './frame';
+import type { Mob, Route } from './frame';
 
 export function distToPlayer(x: number, z: number) {
   return Math.hypot(playerState.x - x, playerState.z - z);
@@ -74,7 +74,9 @@ function facesOf(b: PlacedBuilding, gap: number): { x: number; z: number }[] {
   return [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([ux, uz]) => ({ x: b.x + ux * (sx / 2 + gap), z: b.z + uz * (sz / 2 + gap) }));
 }
 
-export function keepInReach(data: EnemyData, st: GameState, enemyAtHome: boolean): { target: KeepPiece | null; d: number } {
+export function keepInReach(
+  data: EnemyData, st: GameState, enemyAtHome: boolean, route?: Route,
+): { target: KeepPiece | null; d: number } {
   const m = data.mob;
   // J51 follow-up: a raid mob that ends up next to a FINISHED keep piece
   // batters it instead of walking through as if it were not there —
@@ -88,6 +90,10 @@ export function keepInReach(data: EnemyData, st: GameState, enemyAtHome: boolean
   // And battered only by a raider shut out (step.ts: his route a siege
   // way): one with a way in, through the gate or a breach, takes it — the
   // walls stopping him, he brushed every one on his way round.
+  // A rider batters one from further off, by his horse's neck, but only where his way to it ends (siegeWay): on the way
+  // he rides past others nearer to him than that.
+  const end = route?.pts[route.pts.length - 1];
+  const reach = KEEP_REACH + (end && Math.hypot(end.x - m.x, end.z - m.z) < 1 ? route!.ahead ?? 0 : 0);
   let keepTarget: KeepPiece | null = null;
   let keepD = Infinity;
   const site = data.raid && enemyAtHome ? siteById(st, KEEP_SITE_ID) : null;
@@ -95,7 +101,7 @@ export function keepInReach(data: EnemyData, st: GameState, enemyAtHome: boolean
     for (const sock of siteSockets(site)) {
       if (!siteStands(site, sock.id) || siteGate(site, sock.id) === 'open') continue;
       const dd = siteSocketGap(site, sock.id, m.x, m.z);
-      if (dd < KEEP_REACH && dd < keepD) {
+      if (dd < reach && dd < keepD) {
         const at = siteSocketWorld(site, sock.id)!;
         keepD = dd;
         keepTarget = { socketId: sock.id, x: at.x, z: at.z, name: KEEP_PART_BY_ID[site.parts[sock.id]]?.name ?? 'the castle' };
@@ -109,7 +115,7 @@ export function keepInReach(data: EnemyData, st: GameState, enemyAtHome: boolean
       // how near it is, before what it is: every raider asks on every frame, and nearly every piece is out of reach
       const [sx, sz] = sizeFor(b.type, b.rot);
       const dd = Math.hypot(Math.max(0, Math.abs(m.x - b.x) - sx / 2), Math.max(0, Math.abs(m.z - b.z) - sz / 2));
-      if (dd < KEEP_REACH && dd < keepD && batterable(st, b)) {
+      if (dd < reach && dd < keepD && batterable(st, b)) {
         keepD = dd;
         keepTarget = { buildingId: b.id, x: b.x, z: b.z, name: BUILDABLE_BY_ID[b.type]?.name ?? 'the wall' };
       }
@@ -165,17 +171,6 @@ export function insideKeep(st: Pick<GameState, 'keep' | 'sites'>, x: number, z: 
   return !!site && siteCovers(site, x, z);
 }
 
-/** G-02 · the way a raider at (x, z) takes when he has none to his mark at (tx, tz) (the grid's word: navReachable):
- *  to the ground beside a piece he can batter through to it — the keep's gatehouse standing shut, if the keep's walls
- *  stand between them; else (G-03) a shut gate of the player's own; else the nearest piece that stands between them
- *  — a way to at most SIEGE_RETARGETS of them tried, in that order, of those he has a way to; with a way to none,
- *  straight at the nearest. There keepInReach has him batter it, and a breach, or the gate opened, gives him his way.
- *  Between them, for the keep: one of the two inside its ring and the other not — he shut out (on his side of each
- *  piece, outside it), or (G-03) shut in, the gatehouse shut behind him (inside it: siegeWay planned only inward, and
- *  one shut in stood pressed against the stone for good). For one of the player's pieces, the grid's word again: a face
- *  of it he has a way to, and one he has not, which his mark has; and after every such piece, one whose far face only
- *  he has no way to — the outer of two rings, his mark in the inner (a ring of the player's round the keep): G-06, its
- *  far side on the straight line between them, never a pen off to one side. Null when no piece stands in his way. */
 /** G-06 · a point of open ground on the straight line from (ax, az) to (bx, bz) for each stretch of it between what
  *  stands across it (the grid's cells, every half metre): one in each part of the grid the line runs through */
 function stretchesBetween(ax: number, az: number, bx: number, bz: number): { x: number; z: number }[] {
@@ -192,9 +187,22 @@ function stretchesBetween(ax: number, az: number, bx: number, bz: number): { x: 
   return out;
 }
 
+/** G-02 · the way a raider at (x, z) takes when he has none to his mark at (tx, tz) (the grid's word: navReachable):
+ *  to the ground beside a piece he can batter through to it — the keep's gatehouse standing shut, if the keep's walls
+ *  stand between them; else (G-03) a shut gate of the player's own; else the nearest piece that stands between them
+ *  — a way to at most SIEGE_RETARGETS of them tried, in that order, of those he has a way to; with a way to none,
+ *  straight at the nearest. There keepInReach has him batter it, and a breach, or the gate opened, gives him his way.
+ *  Between them, for the keep: one of the two inside its ring and the other not — he shut out (on his side of each
+ *  piece, outside it), or (G-03) shut in, the gatehouse shut behind him (inside it: siegeWay planned only inward, and
+ *  one shut in stood pressed against the stone for good). For one of the player's pieces, the grid's word again: a face
+ *  of it he has a way to, and one he has not, which his mark has; and after every such piece, one whose far face only
+ *  he has no way to — the outer of two rings, his mark in the inner (a ring of the player's round the keep): G-06, its
+ *  far side on the straight line between them, never a pen off to one side. Null when no piece stands in his way. He stops
+ *  short of the piece, and `ahead` further off, a rider (frame.ts's Route). */
 export function siegeWay(
-  st: Pick<GameState, 'keep' | 'sites' | 'buildings' | 'gateOpen'>, x: number, z: number, tx: number, tz: number,
+  st: Pick<GameState, 'keep' | 'sites' | 'buildings' | 'gateOpen'>, x: number, z: number, tx: number, tz: number, ahead = 0,
 ): { x: number; z: number }[] | null {
+  const off = SIEGE_STAND + ahead;
   const away = (at: { x: number; z: number }) => Math.hypot(at.x - x, at.z - z);
   // each piece he could batter through: `to`, his mark is on its far side; `rank`, 0 the keep's gatehouse shut, 1 a gate
   // of the player's shut, 2 the rest; `at`, the ground he batters it from
@@ -204,7 +212,7 @@ export function siegeWay(
   if (site && shutIn !== siteCovers(site, tx, tz)) {
     for (const sock of siteSockets(site)) {
       if (sock.kind === 'centre' || !siteStands(site, sock.id) || siteGate(site, sock.id) === 'open') continue;
-      pieces.push({ to: true, rank: siteGate(site, sock.id) === 'shut' ? 0 : 2, at: siteSocketOutside(site, sock.id, SIEGE_STAND, shutIn)! });
+      pieces.push({ to: true, rank: siteGate(site, sock.id) === 'shut' ? 0 : 2, at: siteSocketOutside(site, sock.id, off, shutIn)! });
     }
   }
   // G-06 · the ground between his mark and him, a point for each stretch of it (made when first asked for)
@@ -225,7 +233,7 @@ export function siegeWay(
     pieces.push({
       to,
       rank: isDoorLike(b.type) ? 1 : 2,
-      at: facesOf(b, SIEGE_STAND).filter((_, k) => mine[k]).reduce((p, q) => (away(q) < away(p) ? q : p)),
+      at: facesOf(b, off).filter((_, k) => mine[k]).reduce((p, q) => (away(q) < away(p) ? q : p)),
     });
   }
   if (!pieces.length) return null;

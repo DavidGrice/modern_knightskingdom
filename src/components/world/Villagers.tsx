@@ -95,7 +95,7 @@ function VillagerFigure({ villager }: { villager: Villager }) {
 
   return (
     <group ref={group}>
-      <RiggedFigure config={config} height={1.7} clip={clip} loop={loop} timeScale={0.9} onReady={setRig} />
+      <RiggedFigure config={config} clip={clip} loop={loop} timeScale={0.9} onReady={setRig} />
       {/* what they wear, and no weapon; a hauler has the basket on their back and the load in their hand */}
       <LoadoutGear rig={rig} gear={villager.gear} />
       {rig && carrying && createPortal(<ResourceProp resource={carrying.resource} />, rig.grips.right)}

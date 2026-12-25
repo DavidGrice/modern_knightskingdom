@@ -6,6 +6,9 @@
 // game/playerPhysics/locomotion.ts) both read/write these objects.
 
 import { exposeDebug } from '@/lib/debugHooks';
+import { SADDLE_Y } from '@/lib/horses';
+import { EYE_HEIGHT } from './data/world';
+import { figureTurn } from './facing';
 
 interface HorseMob {
   id: string;
@@ -14,7 +17,9 @@ interface HorseMob {
   /** the scene it lives in: a destination's id, or null for the homestead.
    *  Set once, when the record is made — see horseIsHere below */
   world: string | null;
-  x: number; z: number; yaw: number;
+  x: number; z: number;
+  /** how far it is turned, as it is drawn: 0 looks along +z (a model's turn, not a look: facing.ts) */
+  yaw: number;
   tx: number; tz: number;
   pause: number;
   soundIn: number;
@@ -112,20 +117,25 @@ export function mountHorse(id: string) {
   ridingState.horseUrl = h.url;
 }
 
-export function dismountHorse(px: number, pz: number, yaw: number) {
+/** How high the player's eyes are over the ground: a rider's by the height of the saddle higher, and so over the ears of
+ *  their horse. */
+export const eyeHeight = (): number => EYE_HEIGHT + (ridingState.active ? SADDLE_Y : 0);
+
+/** how far from its rider's feet the horse is once they have got off: its flank clear of them (metres) */
+const BESIDE = 1.2;
+
+/** The player is out of the saddle, on their feet at (x, z) and looking along `yaw`. The horse stands at their right hand (one
+ *  gets off on the left) and looks where they look, and that is its home from now on. */
+export function dismountHorse(x: number, z: number, yaw: number) {
   const id = ridingState.horseId;
   ridingState.active = false;
   ridingState.horseId = null;
   const h = id ? horses[id] : null;
   if (h) {
     h.mounted = false;
-    h.x = px;
-    h.z = pz;
-    h.yaw = yaw;
-    h.homeX = px;
-    h.homeZ = pz;
-    h.tx = px;
-    h.tz = pz;
+    h.x = h.tx = h.homeX = x + Math.cos(yaw) * BESIDE;
+    h.z = h.tz = h.homeZ = z - Math.sin(yaw) * BESIDE;
+    h.yaw = figureTurn(yaw);
     h.pause = 4;
   }
 }

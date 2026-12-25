@@ -124,7 +124,6 @@ export default function Companion() {
     <group ref={group}>
       <RiggedFigure
         config={TAM_CONFIG}
-        height={1.7}
         clip={clip}
         loop={loop}
         timeScale={clip === swing.clip ? swing.timeScale : 1}

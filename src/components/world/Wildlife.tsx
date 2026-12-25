@@ -108,14 +108,14 @@ function Horse({ id, url, home, world }: { id: string; url: string; home: [numbe
   return (
     <group ref={group}>
       <Suspense fallback={null}>
-        <RiggedProp assetId={assetId} height={1.7} gaitSpeed={gaitSpeed} />
+        <RiggedProp assetId={assetId} gaitSpeed={gaitSpeed} />
       </Suspense>
     </group>
   );
 }
 
 function Falcon() {
-  const model = useNormalizedProp(`${C}/l254600.glb`, 0.9);
+  const model = useNormalizedProp(`${C}/l254600.glb`);
   const instance = useMemo(() => model.clone(true), [model]);
   const group = useRef<THREE.Group>(null);
   const t = useRef(Math.random() * 100);
@@ -218,7 +218,7 @@ function Falcon() {
 }
 
 function Bat({ seed }: { seed: number }) {
-  const model = useNormalizedProp(`${C}/l3010300.glb`, 0.5);
+  const model = useNormalizedProp(`${C}/l3010300.glb`);
   const instance = useMemo(() => model.clone(true), [model]);
   const group = useRef<THREE.Group>(null);
   const t = useRef(seed * 17.3);

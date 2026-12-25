@@ -91,9 +91,9 @@ const VILLAGE_STOP = { x: -40, z: 40.6 };
 // at his right hand when he turns to face the gate to trade, rather than between him and whoever comes in through it
 // (brought in straight from the gate, it stood there). Down the side and round by a right angle rather than one sharp
 // turn, so that the team, cutting the turn as a towed cart does, parks less askew on the short stretch to his spot
-// (measured: 31 degrees off it, its centre 1.66 m to his right and 0.58 m ahead of him; brought from the gate straight to
-// the turn, 44 degrees, 1.58 m and 0.73 m). As far from the walls as his way keeps him (data/trade.ts's
-// MERCHANT_CAMP_WALLS: the west wing's stone is 2.6 m off both). Both are points of the world, laid out round
+// (measured: 39 degrees off it, its centre 2 m to his right and 1.1 m ahead of him). As far from the walls as his way
+// keeps him (data/trade.ts's MERCHANT_CAMP_WALLS: the west wing's stone is 2.6 m off both, and the team passes it with
+// 1.2 m to spare). Both are points of the world, laid out round
 // MERCHANT_SPOT and the camp's walls: move either, and these with it.
 const CAMP_WEST = { x: -80.5, z: 20.5 };
 const CAMP_TURN = { x: -80.5, z: 16 };
@@ -187,9 +187,7 @@ function layTeam(s: MerchantState, stage: MerchantStage, turn: boolean) {
 }
 
 // the merchant's "cart": a yoked two-horse team hauling a shared tow-bar with
-// a chest slung between them (oc6095b3) — same source model, normalized to
-// the same height as a rideable horse (see MountedHorse.tsx) so the pair reads
-// at true horse scale. It used to be parented under the merchant's own group,
+// a chest slung between them (oc6095b3). It used to be parented under the merchant's own group,
 // 1.9 m to one side of him and turned with him, sweeping over whatever he
 // passed close by on that side (ROADMAP.md, "the merchant's cart and team rode
 // beside him"); it has a group of its own now, towed after him each frame
@@ -203,7 +201,7 @@ function layTeam(s: MerchantState, stage: MerchantStage, turn: boolean) {
 // just didn't recognise this asset's own per-horse leg names
 // (horse_L_leg_FL_upper, …) until this same investigation added that case.
 function Cart({ gaitSpeed }: { gaitSpeed: number }) {
-  return <RiggedProp assetId="oc6095b3" height={1.7} gaitSpeed={gaitSpeed} />;
+  return <RiggedProp assetId="oc6095b3" gaitSpeed={gaitSpeed} />;
 }
 
 // for the live probes: the way of a walk through its stops, as his own planning finds it (the stops' indices in `at`)
@@ -396,7 +394,7 @@ export default function Merchant() {
     <>
       <group ref={group}>
         <Suspense fallback={null}>
-          <RiggedFigure config={MERCHANT_CONFIG} height={1.75} clip={clip} onReady={(r) => { rig.current = r; }} />
+          <RiggedFigure config={MERCHANT_CONFIG} clip={clip} onReady={(r) => { rig.current = r; }} />
         </Suspense>
       </group>
       <group ref={team}>

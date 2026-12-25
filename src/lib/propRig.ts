@@ -12,12 +12,11 @@
 // meshes by lab role, and hands back one pivoted THREE.Group per role for a
 // renderer to drive.
 //
-// Normalization matches PropModel.useNormalizedProp exactly (upright flip,
-// scale to a target height, re-ground at y=0) so a rigged prop drops into the
-// same world coordinates as the static one it replaces.
+// It is stood in the world as PropModel stands its models (obj/standUpright.ts), so that a rigged prop takes the place of
+// the still one exactly.
 import * as THREE from 'three';
 import { loadObjMtl } from './obj/load';
-import { normalizeUpright } from './obj/normalize';
+import { standUpright } from './obj/standUpright';
 import { partRolesFor, loadPartRoles } from './rigParts';
 import { castAndCatchShadows } from './shadows';
 
@@ -26,7 +25,8 @@ const BASE = '/assets/props/objrig/';
 export interface RiggedProp {
   /** the normalized root — drop this straight into the scene */
   group: THREE.Group;
-  /** one pivoted group per lab role present on this asset */
+  /** one pivoted group per lab role present on this asset. In its `userData`: its `role`, and in case it is a wheel its
+   *  `axle` and its `radius` (metres) */
   parts: Record<string, THREE.Group>;
 }
 
@@ -84,7 +84,7 @@ function roleForMesh(name: string, roles: Record<string, string>): string | null
 
 /** No rig to load. RiggedProp then draws the fallback it was handed, or
  *  nothing at all (and, handed none, says so itself). In development this
- *  says why, once per asset and height (the load is cached) — the raiders'
+ *  says why, once per asset and size (the load is cached) — the raiders'
  *  siege ladder asked for a rig that does not exist, and was invisible until
  *  2026-10-08. An asset with no moving part belongs on PropModel, not here. */
 function noRig(id: string, why: string): null {
@@ -96,11 +96,12 @@ function noRig(id: string, why: string): null {
  * Load a prop as role-grouped, individually pivotable parts.
  * Each part group is pivoted at its own geometric centre so a renderer can
  * rotate it (a catapult arm or a wheel about its axle) without
- * the mesh flying off across the model. Resolves `null` when there is no rig
+ * the mesh flying off across the model. Life size, or `height` metres tall,
+ * which is for a piece of the catalogue. Resolves `null` when there is no rig
  * to load (see noRig).
  */
-export function loadRiggedProp(id: string, targetHeight: number): Promise<RiggedProp | null> {
-  const key = `${id}@${targetHeight}`;
+export function loadRiggedProp(id: string, height?: number): Promise<RiggedProp | null> {
+  const key = `${id}@${height}`;
   let p = cache.get(key);
   if (!p) {
     p = (async () => {
@@ -167,17 +168,14 @@ export function loadRiggedProp(id: string, targetHeight: number): Promise<Rigged
         g.userData.axle = (min === size.x ? new THREE.Vector3(1, 0, 0)
           : min === size.y ? new THREE.Vector3(0, 1, 0)
           : new THREE.Vector3(0, 0, 1));
+        g.userData.radius = Math.max(size.x, size.y, size.z) / 2;
         inner.add(g);
         parts[role] = g;
       }
 
-      // same normalization as PropModel: stand upright, scale to target
-      // height, re-ground at y=0 and centre on x/z
-      const holder = normalizeUpright(inner, targetHeight);
-
-      const group = new THREE.Group();
-      group.add(holder);
-      return { group, parts };
+      const stood = standUpright(id, inner, height);
+      for (const g of Object.values(parts)) g.userData.radius *= stood.scale.x;
+      return { group: new THREE.Group().add(stood), parts };
     })();
     cache.set(key, p);
   }

@@ -38,6 +38,7 @@ import { POND } from '@/game/data/world';
 import { CAMP_GUARD_RADIUS, MERCHANT_SPOT, MERCHANT_CAMP_STATION } from '@/game/data/trade';
 import { pushOutOfWater } from '@/game/waterworks';
 import { preloadClip, type RiggedMinifig } from '@/lib/minifigRig';
+import { RIDERS_REACH, SADDLE_Y } from '@/lib/horses';
 import { SEATED } from '@/lib/rig/stances';
 import type { FigureLook, Villager } from '@/game/types';
 import { wrapAngle } from '@/lib/math';
@@ -48,8 +49,6 @@ import { useWorldFrame } from './useWorldFrame';
 /** how far an archer can reach a circling dragon — generous, because the
  *  beast is large and the shot is a volley rather than a marksman's */
 const AIR_RANGE = 34;
-/** how high the saddle sits — the rider is lifted by this when mounted */
-const SADDLE_Y = 1.15;
 const ENGAGE_RADIUS = 22; // how far from themselves a patrolling defender spots a hostile
 const SCOUT_EYES = 30;    // scout order: base sighting range (Wit adds to it)
 const MELEE_RANGE = 1.8;
@@ -205,7 +204,8 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
     const rally = order === 'rally' ? defenderOrders.rally : null;
     ds.elevated = elevated && !rally;
     // Longshot companion trait: +6 bow range
-    const range = loadout === 'bow' ? BOW_RANGE + (hasTrait(villager, 'def_longshot') ? 6 : 0) : MELEE_RANGE;
+    const range = loadout === 'bow' ? BOW_RANGE + (hasTrait(villager, 'def_longshot') ? 6 : 0)
+      : mountOf(villager.id) ? RIDERS_REACH : MELEE_RANGE;
     if (rally && Math.hypot(rally.x - ds.x, rally.z - ds.z) > RALLY_HOLD) {
       // making his way to it, by the home grid's plan round what stands (a shut wall, a building), fighting nothing on
       // the way: a rally gathers the garrison first
@@ -544,12 +544,12 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
       {mountAsset && (
         <Suspense fallback={null}>
           {/* the horse's own walk cycle runs off the rider's pace */}
-          <RiggedProp assetId={mountAsset} height={1.7} gaitSpeed={ridePace} />
+          <RiggedProp assetId={mountAsset} gaitSpeed={ridePace} />
         </Suspense>
       )}
       <group position-y={mountAsset ? SADDLE_Y : 0}>
       <RiggedFigure
-        config={config} height={1.7} clip={clip} onReady={setRig} stance={mountAsset ? SEATED : null}
+        config={config} clip={clip} onReady={setRig} stance={mountAsset ? SEATED : null}
         // G-10 · his attack clip once a swing (it holds its last frame, the stance at rest, till the next)
         loop={clip !== attack} timeScale={clip === attack ? swing.timeScale : 1} cue={cue} from={clip === attack ? swing.from : 0}
       />

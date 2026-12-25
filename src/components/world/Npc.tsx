@@ -127,7 +127,6 @@ function CourtNpc({ def, originOffset = ZERO_OFFSET }: { def: NpcDef; originOffs
     <group ref={group} position={[def.x - originOffset.x, 0, def.z - originOffset.z]} rotation-y={figureTurn(def.yaw)}>
       <RiggedFigure
         config={def.config}
-        height={def.id === 'king' ? 1.85 : 1.75}
         lodExempt
         clip={clip}
         loop={loop}

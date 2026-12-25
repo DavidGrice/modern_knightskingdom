@@ -83,7 +83,7 @@ export function makePathStep(path: Route, m: Mob, dt: number, siege = false, wor
       const noWay = siege && !navReachable(m.x, m.z, tx, tz);
       const found = noWay ? null
         : world === null ? findPath(m.x, m.z, tx, tz, siege ? HOME_NAV_CELLS : undefined) : findPathIn(world, m.x, m.z, tx, tz);
-      const shutOut = noWay ? siegeWay(useGameStore.getState(), m.x, m.z, tx, tz) : null;
+      const shutOut = noWay ? siegeWay(useGameStore.getState(), m.x, m.z, tx, tz, path.ahead) : null;
       path.pts = found ?? shutOut ?? [];
       path.siege = !!shutOut;
       path.noWay = noWay && !shutOut;

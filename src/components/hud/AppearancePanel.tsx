@@ -79,10 +79,9 @@ export default function AppearancePanel() {
         <div className="equip-layout" style={{ marginBottom: 18 }}>
           <RotatablePreview
             config={character}
-            height={2.2}
             clip="anim_r_restpose"
             className="equip-preview"
-            cameraZ={4.4}
+            cameraZ={3.5}
           />
           <div className="equip-slots">
             <div className="creator-section">Face</div>

@@ -1,5 +1,5 @@
 // The string of a longbow, in the frame of the hand that holds the bow (the ring of its fingers; the arrow flies along x).
-import { UNIT } from '@/lib/rig/figures';
+import { UNIT } from '@/lib/scale';
 
 /** where the arrow sits on the string in the original's model, in which the bow is a little drawn */
 export const NOCK = -12 * UNIT;

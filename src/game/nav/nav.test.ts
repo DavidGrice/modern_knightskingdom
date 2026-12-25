@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { findPath, getNavGrid, getNavGridOrNull, hasLineOfSight, navBlocked, rebuildNav } from '../navgrid';
 import { useGameStore } from '../store/gameStore';
-import { SIGNPOST, VILLAGE_HUTS } from '../data/world';
+import { SIGNPOST, VILLAGE_HUT_HEIGHT, VILLAGE_HUTS } from '../data/world';
 import { NPC_BY_ID } from '../data/npcs';
 import type { PlacedBuilding } from '../types';
 
@@ -79,12 +79,14 @@ describe("the village's huts and the signpost", () => {
     const [alric, beda] = VILLAGE_HUTS;
     expect(hasLineOfSight(alric.x - 4, 1.2, alric.z, alric.x + 4, 1.2, alric.z)).toBe(false);
     expect(hasLineOfSight(beda.x, 1.2, beda.z - 4, beda.x, 1.2, beda.z + 4)).toBe(false);
-    expect(hasLineOfSight(alric.x - 4, 3.2, alric.z, alric.x + 4, 3.2, alric.z)).toBe(true);
+    const [under, over] = [VILLAGE_HUT_HEIGHT - 0.1, VILLAGE_HUT_HEIGHT + 0.1];
+    expect(hasLineOfSight(alric.x - 4, under, alric.z, alric.x + 4, under, alric.z)).toBe(false);
+    expect(hasLineOfSight(alric.x - 4, over, alric.z, alric.x + 4, over, alric.z)).toBe(true);
     expect(hasLineOfSight(SIGNPOST.x, 1.55, SIGNPOST.z - 4, SIGNPOST.x, 1.55, SIGNPOST.z + 4)).toBe(false);
     expect(hasLineOfSight(SIGNPOST.x, 2.2, SIGNPOST.z - 4, SIGNPOST.x, 2.2, SIGNPOST.z + 4)).toBe(true);
-    // a line 1.41 m off Alric's hut's centre, square to the way north-east of it: across the corner of an unturned
-    // square of its size (whose corner is 1.53 m out that way), clear of the hut turned by 0.2 pi (1.24 m out)
-    const along = (t: number) => [alric.x + 1 + t * Math.SQRT1_2, 1.2, alric.z + 1 - t * Math.SQRT1_2] as const;
+    // a line 1.77 m off Alric's hut's centre, square to the way north-east of it: across the corner of an unturned
+    // square of its size (whose corner is 1.98 m out that way), clear of the hut turned by 0.2 pi (1.60 m out)
+    const along = (t: number) => [alric.x + 1.25 + t * Math.SQRT1_2, 1.2, alric.z + 1.25 - t * Math.SQRT1_2] as const;
     expect(hasLineOfSight(...along(-3), ...along(3))).toBe(true);
   });
 });

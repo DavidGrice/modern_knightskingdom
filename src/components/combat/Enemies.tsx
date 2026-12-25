@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useEnemyStore, type EnemyData } from '@/game/combat';
 import { useGameStore } from '@/game/store/gameStore';
-import { measureHitBoxes } from '@/lib/minifigRig';
+import { measureHitBoxes, measureHorse } from '@/lib/minifigRig';
 import { registerHitbox, unregisterHitbox } from '@/game/hitbox';
 import HealthBillboard from './HealthBillboard';
 import type { RiggedMinifig } from '@/lib/minifigRig';
@@ -18,7 +18,7 @@ import { nightSkeletonDirector } from '@/game/directors/nightSkeletons';
 import { pruneLadderClimbers, raidDirector } from '@/game/directors/raidDirector';
 import { campGuardTimer, directorTick, hideoutGuardAt, hideoutGuardTimer, raidActive, raidCooldown, raidLost, skelTimer } from '@/game/directors/state';
 import { stepEnemy } from '@/game/enemyAi/step';
-import type { EnemyCue, EnemyFrame } from '@/game/enemyAi/frame';
+import { newRoute, type EnemyCue, type EnemyFrame } from '@/game/enemyAi/frame';
 import { newRouteFrame, speedOf } from '@/game/enemyAi/movement';
 import CrewEngine from './CrewEngine';
 import EnemyFigure from './EnemyFigure';
@@ -44,7 +44,7 @@ function Enemy({ data }: { data: EnemyData }) {
   const scatter = useRef<EnemyFrame['scatter']['current']>(null);
   // this mob's current route: waypoints, which one we are heading for, when
   // to recompute, and where the target was when we last did
-  const path = useRef({ pts: [] as { x: number; z: number }[], i: 0, t: 0, tx: 0, tz: 0 });
+  const path = useRef(newRoute(data));
   const [clip, setClip] = useState('anim_c_walk');
   // G-10 · the last swing his figure was cued with (game/enemyAi/frame.ts's play)
   const [cue, setCue] = useState<EnemyCue>({ n: 0, held: false });
@@ -88,6 +88,7 @@ function Enemy({ data }: { data: EnemyData }) {
           // what of him a shot can hit
           registerHitbox(String(data.id), measureHitBoxes(r));
         }}
+        onHorse={({ parts }) => registerHitbox(String(data.id), measureHorse(parts))}
       />
     </group>
   );

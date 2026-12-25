@@ -1,6 +1,7 @@
 // How each of the original's minifigures hangs together: where its bones turn, and which parts of its file are whose.
 // Worked out from the original's own models by tools/model-parts.py, which says what the table holds.
 import * as THREE from 'three';
+import { UNIT } from '../scale';
 import { BONES, HANGS_FROM, type RigBone } from './joints';
 
 export interface BoneInFile {
@@ -11,10 +12,6 @@ export interface BoneInFile {
   holds?: readonly number[];
 }
 export type FigureInFile = Readonly<Partial<Record<RigBone, BoneInFile>>>;
-
-/** A file's unit in metres. It is a millimetre of a real brick, eight of them to a stud, and a castle piece's stud is
- *  0.35 m: a man of five bricks, his head bare, stands 1.75 m tall. */
-export const UNIT = 0.35 / 8;
 
 export async function figureInFile(name: string): Promise<FigureInFile> {
   const figures = (await import('./figures.generated.json')).default as unknown as Record<string, FigureInFile>;

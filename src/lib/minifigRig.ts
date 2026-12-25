@@ -5,4 +5,4 @@
 export type { RigJoint } from './rig/joints';
 export { preloadClip } from './rig/clips';
 export { assembleRiggedMinifig, type RiggedMinifig } from './rig/assemble';
-export { measureHitBoxes } from './rig/hitboxes';
+export { measureHitBoxes, measureHorse } from './rig/hitboxes';

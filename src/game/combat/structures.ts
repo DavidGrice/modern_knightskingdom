@@ -29,8 +29,8 @@ export const RAIDER_PROPS: readonly BreakableProp[] = [
   {
     state: raiderRamState,
     radius: RAM_RADIUS,
-    // a waist-high engine
-    midY: 0.9,
+    // an engine as high as a man
+    midY: 1.1,
     // the wreck is worth stripping — it is a cart full of timber and iron
     salvage: { wood: 4, plank: 2, iron_bar: 1 },
     xp: 60,
@@ -44,8 +44,7 @@ export const RAIDER_PROPS: readonly BreakableProp[] = [
     // recheck, game/enemyAi/step.ts).
     state: raiderLadderState,
     radius: LADDER_RADIUS,
-    // centred at half its own 3.2m height rather than the ram's low 0.9m:
-    // this is a tall standing structure, not a waist-high engine
+    // centred at half its own 3.2m height: it is taller than the ram
     midY: 1.6,
     // smaller salvage: a lighter, cheaper structure than the ram
     salvage: { wood: 3, plank: 2 },

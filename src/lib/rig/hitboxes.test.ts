@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import type { RigJoint } from './joints';
-import { measureHitBoxes } from './hitboxes';
+import { UNIT } from '../scale';
+import { GRAZE, measureHitBoxes, measureHorse } from './hitboxes';
+
+vi.mock('../cloth', () => ({ isCloth: ({ name }: { name: string }) => name === 'flag' }));
 
 /** a brick from `x`, `y`, `z` low to high, in the frame it is put in */
 const brick = (x: [number, number], y: [number, number], z: [number, number]) => {
@@ -43,8 +46,9 @@ describe("a figure's hit boxes", () => {
       leftleg: [-0.02, -0.64, -0.12, 0.22, 0.04, 0.12],
     });
     for (const { part, joint, meshes } of boxes) {
-      expect(joint).toBe(rig.joints[part]);
-      expect(meshes).toEqual([rig.joints[part].children[0]]);
+      const own = rig.joints[part as RigJoint];
+      expect(joint).toBe(own);
+      expect(meshes).toEqual([own.children[0]]);
     }
   });
 
@@ -86,5 +90,30 @@ describe("a figure's hit boxes", () => {
     const head = measureHitBoxes(rig).find((b) => b.part === 'head')!;
     expect(rounded(head.box)).toEqual([-0.16, -0.04, -0.16, 0.16, 0.44, 0.16]);
     expect(head.meshes).toHaveLength(2);
+  });
+});
+
+describe("a horse's hit boxes", () => {
+  it('are one round each of its parts, wherever it stands, and none round a flag that it carries', () => {
+    // (as lib/propRig.ts takes it apart: each part round its own middle, in units of its file)
+    const part = (at: [number, number, number], ...made: THREE.Object3D[]) => {
+      const g = new THREE.Group();
+      g.position.set(...at);
+      return g.add(...made);
+    };
+    const trunk = brick([-8, 8], [-10, 10], [-30, 30]), pole = brick([-1, 1], [-40, 40], [-1, 1]), leg = brick([-3, 3], [-8, 8], [-4, 4]);
+    const parts = {
+      body: part([8, -30, 40], trunk, pole),
+      'leg_upper#0': part([4, -10, 25], leg),
+      flag: part([24, -75, 80], Object.assign(brick([-4, 4], [-19, 19], [-32, 32]), { name: 'flag' })),
+    };
+    const horse = new THREE.Group().add(...Object.values(parts));
+    horse.scale.setScalar(UNIT);
+    horse.rotation.set(Math.PI, 0.7, 0);
+    horse.position.set(4, 5, 6);
+    const boxes = measureHorse(parts), room = GRAZE / UNIT;
+    expect(boxes.map(({ part: of, joint, meshes }) => [of, joint, meshes])).toEqual([['horse', parts.body, [trunk, pole]], ['horse', parts['leg_upper#0'], [leg]]]);
+    const drawn = [[-8, -40, -30, 8, 40, 30], [-3, -8, -4, 3, 8, 4]];
+    expect(boxes.map(({ box }) => rounded(box))).toEqual(drawn.map((box) => box.map((v, i) => +(v + (i < 3 ? -room : room)).toFixed(6))));
   });
 });

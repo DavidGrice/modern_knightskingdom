@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { hasFile, loadGlb } from '@/testing/assets';
-import { isCloth, unfurlGlb, unfurlObj } from './cloth';
+import { isCloth, scaleWaves, unfurlGlb, unfurlObj } from './cloth';
 import { materialsOf, meshesOf } from './meshesOf';
 import generated from './modelCloths.generated.json';
 import { loadObjMtl } from './obj/load';
@@ -135,6 +135,29 @@ describe('the cloths of a model', () => {
     expect(pennants / banner).toBeCloseTo(Math.sqrt(wide(1) / wide(0)), 4);
   });
 
+  it('made smaller where they are, wave as if the whole model were: not so far, and quicker', async () => {
+    const cloth = async () => {
+      const { root, meshes } = modelOf('oc6096-1');
+      await unfurlGlb('oc6096-1', meshes);
+      return root.children[meshes.length] as THREE.Mesh;
+    };
+    const [whole, some] = await Promise.all([cloth(), cloth()]), { position, run } = some.geometry.attributes, half = position.count / 2;
+    const theirs = Array.from({ length: half }, (_, i) => i); // the other half of it stays as it is
+    for (const i of theirs) position.setXYZ(i, position.getX(i) / 4, position.getY(i) / 4, position.getZ(i) / 4);
+    scaleWaves(some.geometry, theirs, 1 / 4);
+    for (const i of [0, 7, half - 1, half, position.count - 1]) {
+      const size = i < half ? 1 / 4 : 1;
+      for (const round of [0, 1, 2.5, 4]) {
+        const [as, is] = [drawn(whole, i, round), drawn(some, i, round)];
+        expect(is.at.distanceTo(as.at.multiplyScalar(size))).toBeLessThan(1e-4);
+        expect(is.lit.distanceTo(as.lit)).toBeLessThan(1e-4);
+        expect(some.geometry.boundingSphere!.containsPoint(is.at)).toBe(true);
+      }
+      // (a quarter as large, it goes twice as often to and fro)
+      expect(run.getW(i) / whole.geometry.getAttribute('run').getW(i)).toBeCloseTo(1 / Math.sqrt(size), 5);
+    }
+  });
+
   it('are whole parts of an .obj file, and take the place of these', async () => {
     const [, , flag] = table['oc6098b2'], pole = new THREE.MeshStandardMaterial(), body = Object.assign(meshOf(trianglesOf(flag, 3)), { name: '051_shape' });
     const part = Object.assign(meshOf(trianglesOf(flag, 192)), { name: '052_shape', material: [pole, new THREE.MeshStandardMaterial({ color: 'blue' })] });
@@ -149,6 +172,7 @@ describe('the cloths of a model', () => {
     expect(cloth.geometry.groups).toHaveLength(2);
     expect(drawn(cloth, 6, -2.4 * 2).at.distanceTo(spotOf(flag, 0.74, 1.4))).toBeLessThan(1e-3);
     expect(cloth.geometry.getAttribute('rise').getW(6)).toBeCloseTo(2.4 * 2, 5);
+    for (const round of [0, 1, 2.5, 4]) expect(cloth.geometry.boundingSphere!.containsPoint(drawn(cloth, 6, round).at)).toBe(true);
   });
 
   it('have shadows of their own, in the shape that their picture is cut to', async () => {

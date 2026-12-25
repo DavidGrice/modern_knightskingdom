@@ -18,12 +18,6 @@ import { originalLook } from './minifigs';
 export type EnemyKind = 'skeleton' | 'bandit' | 'gilbert' | 'cedric' | 'storm' | 'royal' | 'mountedRaider'
   | 'caster' | 'shieldedElite' | 'siegeCrew';
 
-/** how high the saddle sits — Wave 36 (A3): the SAME lift Defenders.tsx's own
- *  SADDLE_Y already gives a mounted defender, so a mounted raider's hitbox
- *  (see MOUNT_SEAT_Y's use at the bolt-collision call in combat/projectiles.ts) matches where
- *  the rider is actually rendered rather than where a standing foe would be. */
-export const MOUNT_SEAT_Y = 1.15;
-
 /** max hp per enemy kind (storm is a duel — the very first landed hit ends it) */
 export const KIND_HP: Record<EnemyKind, number> = {
   skeleton: 5, bandit: 8, gilbert: 14, cedric: 45, storm: 1, royal: 12, mountedRaider: 16,

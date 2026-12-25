@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { figureInFile, intoBone, jointsOf, UNIT, type FigureInFile } from './figures';
+import { UNIT } from '../scale';
+import { figureInFile, intoBone, jointsOf, type FigureInFile } from './figures';
 import table from './figures.generated.json';
 import { BONES, HANGS_FROM, type RigBone } from './joints';
 import { MOULDS, type Mould } from './moulds';

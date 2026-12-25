@@ -42,9 +42,8 @@ export function useFovEase(camera: THREE.Camera, settings: ReturnType<typeof use
 }
 
 /** camera: first person at the eyes, third person orbiting behind. Mounted always forces first person regardless
- *  of the general on-foot preference — MountedHorse.tsx positions the horse's body/neck BODY_FORWARD units ahead of
- *  the camera specifically so a first-person view looks out over its mane; a third-person chase cam here would just
- *  show the rider from behind, defeating that entirely. */
+ *  of the general on-foot preference — MountedHorse.tsx stands the horse under the camera so that a first-person view
+ *  looks out over its mane; a third-person chase cam here would just show the rider from behind, defeating that entirely. */
 export function placeCamera(st: ReturnType<typeof useGameStore.getState>, camera: THREE.Camera, pos: { current: THREE.Vector3 }, yaw: { current: number }, pitch: { current: number }): void {
   if (st.cameraMode === 'third' && !ridingState.active) {
     _eyeV.set(pos.current.x, pos.current.y - 0.2, pos.current.z);

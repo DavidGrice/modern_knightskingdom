@@ -2,7 +2,7 @@
 // turned against the one it hangs from, and how far it is off its joint, frame by frame.
 import * as THREE from 'three';
 import { loadedOnce } from '../loadCache';
-import { UNIT } from './figures';
+import { UNIT } from '../scale';
 import { BONES, type RigBone } from './joints';
 
 /** the animations' own frame rate: one lasts `frames / CLIP_FPS` seconds at timeScale 1 */

@@ -7,6 +7,7 @@
 import type { EnemyData } from '@/game/combat';
 import { ATTACK_CD } from '@/game/data/enemies';
 import { attackClip, enemyArms, heldSwing, instantSwing, type Swing } from '@/game/combat/fightClips';
+import { RIDERS_REACH } from '@/lib/horses';
 import type { Mob } from './frame';
 
 /** crossbow-armed bandits (`data.ranged`): hold at range and hit-scan
@@ -25,6 +26,9 @@ export const RANGED_DMG = 1.2;
  *  The bolt's damage is blows.ts's CASTER_SPELL_DMG. */
 export const CASTER_RANGE = 16;
 export const CASTER_ATTACK_CD = 2.6;
+
+/** how near an enemy comes to strike (metres): at one of the player's side, and a hand's breadth further off at the player */
+export const reachOf = (data: EnemyData): number => (data.ranged ? RANGED_RANGE : data.mountAsset ? RIDERS_REACH : 1.7);
 
 /** how far a crossbow or a caster fights from, and its own cooldown — null for a melee fighter */
 export type RangedProfile = { range: number; cd: number } | null;

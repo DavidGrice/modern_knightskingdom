@@ -75,13 +75,13 @@ export default function CedricCamp() {
           'cedric'` — red saddle and red face-mask barding — so they belong
           tethered at the Bull's camp, not grazing in the player's meadow. */}
       <Suspense fallback={null}>
-        <PropModel url="/assets/props/lab/l7339231.glb" height={1.7} position={[-4.6, 0, 3.2]} yaw={0.7} />
-        <PropModel url="/assets/props/lab/l7339232.glb" height={1.9} position={[-6.2, 0, 1.4]} yaw={1.2} />
+        <PropModel url="/assets/props/lab/l7339231.glb" position={[-4.6, 0, 3.2]} yaw={0.7} />
+        <PropModel url="/assets/props/lab/l7339232.glb" position={[-6.2, 0, 1.4]} yaw={1.2} />
       </Suspense>
       {!defeatedCedric && !cedricAlive && (
         <Suspense fallback={null}>
           <group rotation-y={figureTurn(NORTH)}>
-            <RiggedFigure config={KIND_FIGURE.cedric} height={1.9} clip={idle.clip} loop={idle.loop} onClipEnd={idle.onClipEnd} />
+            <RiggedFigure config={KIND_FIGURE.cedric} clip={idle.clip} loop={idle.loop} onClipEnd={idle.onClipEnd} />
           </group>
         </Suspense>
       )}
@@ -89,7 +89,7 @@ export default function CedricCamp() {
         <Suspense fallback={null}>
           <group position={[0, 0, 2.5]}>
             <group rotation-y={figureTurn(NORTH)}>
-              <RiggedFigure config={KIND_FIGURE.cedric} height={1.9} clip={idle.clip} loop={idle.loop} onClipEnd={idle.onClipEnd} />
+              <RiggedFigure config={KIND_FIGURE.cedric} clip={idle.clip} loop={idle.loop} onClipEnd={idle.onClipEnd} />
             </group>
             {/* the same portcullis lattice used for gates — bars on the man
                 who "we'll soon have safely behind bars" */}

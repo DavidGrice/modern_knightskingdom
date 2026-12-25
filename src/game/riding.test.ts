@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { canStable, dismountHorse, horseIsHere, horseOnOffer, horses, mountHorse, registerHorse, resetRiding, stableHorse, stabledHorses } from './riding';
+import * as THREE from 'three';
+import { SADDLE_Y } from '@/lib/horses';
+import { UNIT } from '@/lib/scale';
+import { EYE_HEIGHT } from './data/world';
+import { EAST, NORTH, SOUTH, WEST } from './facing';
+import {
+  canStable, dismountHorse, eyeHeight, horseIsHere, horseOnOffer, horses, mountHorse, registerHorse, resetRiding, stableHorse, stabledHorses,
+} from './riding';
 
 afterEach(() => {
   resetRiding();
@@ -43,8 +50,32 @@ describe('a horse and the scene it lives in', () => {
     mountHorse('steed');
     expect(steed.mounted).toBe(true);
     dismountHorse(1310, 980, 0);
-    expect([steed.x, steed.z, steed.homeX, steed.homeZ, steed.mounted]).toEqual([1310, 980, 1310, 980, false]);
+    expect([steed.x, steed.z, steed.homeX, steed.homeZ, steed.mounted]).toEqual([1311.2, 980, 1311.2, 980, false]);
     expect(steed.world).toBe('template-02');
+  });
+
+  it("is where its rider gets off: at their right hand, clear of them, and looking where they look", () => {
+    for (const yaw of [NORTH, WEST, SOUTH, EAST, 0.7]) {
+      const horse = registerHorse('herd', 'a.glb', -50, 8);
+      mountHorse('herd');
+      dismountHorse(4, 6, yaw);
+      // (their right is a quarter turn to the right of the way they look, and what a model's turn of 0 looks along is +z)
+      expect([horse.x - 4, horse.z - 6], `${yaw}`).toEqual([expect.closeTo(-1.2 * Math.sin(yaw - Math.PI / 2), 9), expect.closeTo(-1.2 * Math.cos(yaw - Math.PI / 2), 9)]);
+      expect([Math.sin(horse.yaw), Math.cos(horse.yaw)]).toEqual([expect.closeTo(-Math.sin(yaw), 9), expect.closeTo(-Math.cos(yaw), 9)]);
+    }
+  });
+});
+
+describe("a rider's eyes", () => {
+  it('are over the ground by the height of the saddle more than those of somebody on foot, and over the ears of the horse', () => {
+    registerHorse('herd', 'a.glb', -50, 8);
+    expect(eyeHeight()).toBe(EYE_HEIGHT);
+    mountHorse('herd');
+    expect(eyeHeight() - EYE_HEIGHT).toBeCloseTo(SADDLE_Y, 9);
+    const ears = { up: 59.2 * UNIT, ahead: 1.1 }; // (metres: the tips of them, before the rider)
+    expect(THREE.MathUtils.radToDeg(Math.atan2(ears.up - eyeHeight(), ears.ahead)), 'so far below what they look at').toBeLessThan(-5);
+    dismountHorse(0, 0, 0);
+    expect(eyeHeight()).toBe(EYE_HEIGHT);
   });
 });
 

@@ -39,7 +39,7 @@ describe("the raiders' props as things the player can break", () => {
     expect(RAIDER_PROPS.length).toBe(2);
     expect(RAM.state).toBe(raiderRamState);
     expect(LADDER.state).toBe(raiderLadderState);
-    expect([RAM.radius, RAM.midY, RAM.xp, RAM.salvage]).toEqual([1.1, 0.9, 60, { wood: 4, plank: 2, iron_bar: 1 }]);
+    expect([RAM.radius, RAM.midY, RAM.xp, RAM.salvage]).toEqual([1.5, 1.1, 60, { wood: 4, plank: 2, iron_bar: 1 }]);
     expect([LADDER.radius, LADDER.midY, LADDER.xp, LADDER.salvage]).toEqual([1.1, 1.6, 40, { wood: 3, plank: 2 }]);
   });
 
@@ -79,16 +79,16 @@ describe("the raiders' props as things the player can break", () => {
 });
 
 describe('a shaft against them', () => {
-  it('strikes the ram at waist height and drops', () => {
-    expect(stepBolt(bolt(8, 0.9, 10, 60), 1 / 20)).toBe(true); // flies from x 8 to x 11, through the ram at 10
+  it('strikes the ram at the height of its body and drops', () => {
+    expect(stepBolt(bolt(8, 1.1, 10, 60), 1 / 20)).toBe(true); // flies from x 8 to x 11, through the ram at 10
     expect(raiderRamState.hp).toBe(26);
     expect(sounds).toEqual([['brick_collide', 0.5], ['thud', 0.7]]);
   });
 
   it('passes over the ram where it would still strike the taller ladder', () => {
-    expect(stepBolt(bolt(8, 2.3, 10, 60), 1 / 20)).toBe(false); // 1.4 above the ram's 0.9: clear of its 1.1
+    expect(stepBolt(bolt(8, 2.65, 10, 60), 1 / 20)).toBe(false); // 1.55 above the ram's 1.1: clear of its 1.5
     expect(raiderRamState.hp).toBe(30);
-    expect(stepBolt(bolt(18, 2.3, 20, 60), 1 / 20)).toBe(true); // 0.7 above the ladder's 1.6
+    expect(stepBolt(bolt(18, 2.65, 20, 60), 1 / 20)).toBe(true); // 1.05 above the ladder's 1.6, within its 1.1
     expect(raiderLadderState.hp).toBe(18);
   });
 
@@ -114,12 +114,12 @@ describe('a blade against them, when nothing living is in reach', () => {
   const reach = () => MELEE[activeMelee()].reach;
 
   it("lands on the ram in front of the player, at arm's length plus the ram's own girth", () => {
-    stand(10, 10, reach() + 1.0); // the blade alone would fall a metre short; the ram is 1.1 wide
+    stand(10, 10, reach() + 1.4); // the blade alone would fall that much short; the ram is 1.5 m from its middle to its rim
     expect(playerAttack()).toBe(true);
     expect(raiderRamState.hp).toBeLessThan(30);
     expect(sounds).toContainEqual(['brick_collide', 0.5]);
     const after = raiderRamState.hp;
-    stand(10, 10, reach() + 1.2); // out of that, too
+    stand(10, 10, reach() + 1.6); // out of that, too
     playerAttack();
     expect(raiderRamState.hp).toBe(after);
   });

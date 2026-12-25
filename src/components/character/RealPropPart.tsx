@@ -8,19 +8,17 @@ import { loadPropPart, type PropPartId } from '@/lib/propParts';
 
 export default function RealPropPart({
   id,
-  height,
   fallback = null,
 }: {
   id: PropPartId;
-  height: number;
   fallback?: React.ReactNode;
 }) {
   const [model, setModel] = useState<THREE.Group | null>(null);
   useEffect(() => {
     let alive = true;
-    loadPropPart(id, height).then((g) => { if (alive) setModel(g); });
+    loadPropPart(id).then((g) => { if (alive) setModel(g); });
     return () => { alive = false; };
-  }, [id, height]);
+  }, [id]);
   const instance = useMemo(() => (model ? model.clone(true) : null), [model]);
   if (!instance) return <>{fallback}</>;
   return <primitive object={instance} />;

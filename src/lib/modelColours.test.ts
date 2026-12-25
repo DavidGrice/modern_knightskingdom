@@ -7,7 +7,7 @@ import generated from './modelColours.generated.json';
 import { pictureOn } from './modelPictures';
 import { GOLD, PolishedMaterial, SILVER } from './polish';
 import { loadDonor } from './rig/donors';
-import { UNIT } from './rig/figures';
+import { UNIT } from './scale';
 import figures from './rig/figures.generated.json';
 
 type Runs = readonly (readonly number[])[]; // [part or mesh, the first of its triangles, how many]

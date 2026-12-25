@@ -9,6 +9,7 @@ import {
 import { layHomeGround, mountGround, unmountGround } from '../ground';
 import { hitboxes, unregisterHitbox } from '../hitbox';
 import { playerState } from '../playerState';
+import { horses, mountHorse, registerHorse, resetRiding } from '../riding';
 import { useGameStore } from '../store/gameStore';
 import type { CharacterConfig, PlacedBuilding } from '../types';
 import { CASTER_RANGE } from '../enemyAi/engage';
@@ -53,6 +54,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   for (const id of Object.keys(hitboxes)) unregisterHitbox(id);
+  resetRiding();
+  delete horses.mine;
   layHomeGround(null);
   unmountGround();
   vi.restoreAllMocks();
@@ -127,16 +130,21 @@ describe('a shaft in somebody', () => {
     expect(stepBolt(bolt, 0.1)).toBe(true);
   });
 
-  it('is loosed level from the saddle and hits a rider at his own height', () => {
-    const rider = foe('mountedRaider', 0, -8);
-    useGameStore.setState({ inventory: { ...game().inventory, crossbow: 1, bolt: 2 } });
-    fireBolt();
-    fly(useBoltStore.getState().bolts[0]);
-    expect(rider.hp).toBe(rider.maxHp); // (between his horse's legs: there is no hitting the horse)
-    playerState.pitch = Math.atan2(2.15 - 1.45, 8);
-    fireBolt();
-    fly(useBoltStore.getState().bolts[1]);
-    expect(rider.hp).toBeLessThan(rider.maxHp);
+  it('is in the horse if that is before its rider, and does him half the harm: he is over its neck, and level with another rider', () => {
+    const rider = foe('mountedRaider', 0, -8), [, figure] = hitboxes[rider.id];
+    useGameStore.setState({ inventory: { ...game().inventory, crossbow: 1, bolt: 3 } });
+    /** how much of its harm a shot does him, and whether it is in him rather than in his horse */
+    const loosed = (pitch: number) => {
+      playerState.pitch = pitch;
+      const { hp } = rider;
+      fireBolt();
+      const bolt = useBoltStore.getState().bolts.at(-1)!;
+      fly(bolt);
+      return [(hp - rider.hp) / bolt.damage, bolt.stuck?.joint === figure.joint];
+    };
+    expect([loosed(0), loosed(Math.atan2(2.15 - 1.45, 8))]).toEqual([[0.5, false], [1, true]]);
+    mountHorse(registerHorse('mine', 'a.obj', 0, 0).id);
+    expect(loosed(0)).toEqual([1, true]);
   });
 });
 

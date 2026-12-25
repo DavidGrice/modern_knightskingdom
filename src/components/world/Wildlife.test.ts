@@ -64,6 +64,6 @@ describe('the horses', () => {
     expect(el.type).toBe('group');
     const model = ((el.props.children as El).props.children as El);
     expect(model.type).toBe('RiggedProp');
-    expect(model.props).toEqual({ assetId: 'l7339200', height: 1.7, gaitSpeed: 0 });
+    expect(model.props).toEqual({ assetId: 'l7339200', gaitSpeed: 0 });
   });
 });

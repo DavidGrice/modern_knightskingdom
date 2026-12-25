@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type * as THREE from 'three';
-import { UNIT } from '@/lib/rig/figures';
+import { UNIT } from '@/lib/scale';
 import { NOCK, nockAt } from './bowString';
 import Moulded, { useMould, type MeshProps } from './Moulded';
 

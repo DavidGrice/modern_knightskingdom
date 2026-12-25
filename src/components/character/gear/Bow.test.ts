@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { UNIT } from '@/lib/rig/figures';
+import { UNIT } from '@/lib/scale';
 import { mountScene, type Mounted } from '@/testing/scene';
 import Bow from './Bow';
 import { ARROW_OVER, NOCK, nockAt } from './bowString';

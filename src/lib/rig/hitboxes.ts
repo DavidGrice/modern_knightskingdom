@@ -1,14 +1,20 @@
-// Where a figure can be hit: each of its parts, and a box round it, measured off the figure as it was put together, so that
-// they fit whatever donor the character is made of.
+// Where a figure can be hit, and the horse under it: each of its parts, and a box round it, measured off the figure as it was
+// put together, so that they fit whatever donor the character is made of.
 import * as THREE from 'three';
+import { isCloth } from '../cloth';
+import { meshesOf } from '../meshesOf';
+import { UNIT } from '../scale';
 import { JOINTS, type RigBone, type RigJoint } from './joints';
+
+/** what a shot tells apart: the parts of a figure, and whatever of its horse */
+export type HitPart = RigJoint | 'horse';
 
 /** A part of a figure that can be hit: what is drawn of it, and the box round that, in the frame of the joint it hangs
  *  from. The joint goes where the part is drawn, so the box is where the part is: on a horse, up on a wall, in the middle
  *  of a stride or flat on the ground. The box is there to tell quickly that a shot goes nowhere near: half the box round a
  *  helmet with a plume is empty air, some of it right before his face. */
 export interface HitBox {
-  part: RigJoint;
+  part: HitPart;
   joint: THREE.Object3D;
   box: THREE.Box3;
   meshes: THREE.Mesh[];
@@ -47,6 +53,21 @@ export function measureHitBoxes({ group, joints }: Figure): HitBox[] {
     };
     measure(joint, joint);
     return box.isEmpty() ? [] : [{ part, joint, box: box.expandByScalar(GRAZE), meshes }];
+  });
+}
+
+/** The hit boxes of a horse, of its parts as lib/propRig.ts has taken it apart: its legs go one by one. (A flag that it
+ *  carries is only cloth.) */
+export function measureHorse(parts: Readonly<Record<string, THREE.Object3D>>): HitBox[] {
+  return Object.values(parts).flatMap((joint) => {
+    joint.updateWorldMatrix(true, true);
+    const box = new THREE.Box3(), meshes = meshesOf(joint).filter((mesh) => !isCloth(mesh));
+    for (const mesh of meshes) {
+      mesh.geometry.computeBoundingBox();
+      box.union(own.copy(mesh.geometry.boundingBox!).applyMatrix4(within(joint, mesh)));
+    }
+    // (its joints are in units of its file)
+    return meshes.length ? [{ part: 'horse', joint, box: box.expandByScalar(GRAZE / UNIT), meshes }] : [];
   });
 }
 

@@ -26,7 +26,7 @@ import { JOINTS } from '@/lib/rig/joints';
 import { groundUnder, play, stand, type EnemyFrame } from './frame';
 import { haulOf, gotAway } from '@/game/plunder';
 import { distToPlayer, guardOnMyWall, insideKeep, keepInReach, markFor, nearestFighter, nearestGuard, storeFor, tamInReach } from './targeting';
-import { closeIn, dropStaleDraw, engage, rangedProfileOf, swingAt, swingOf, swungInStance, RANGED_RANGE, type Draw } from './engage';
+import { closeIn, dropStaleDraw, engage, rangedProfileOf, reachOf, swingAt, swingOf, swungInStance, type Draw } from './engage';
 import { batterKeep, blowAtGuard, blowAtTam, blowAtVillager, fireAtPlayer, leaveTheStore, takeFromStore } from './blows';
 import { workEngine } from './siegeEngine';
 import {
@@ -107,7 +107,7 @@ function runAway(f: EnemyFrame, st: ReturnType<typeof useGameStore.getState>, dt
   if (data.raid && enemyAtHome) {
     const was = m.state;
     const way = escape(m, path.current, dt);
-    const piece = way.out && path.current.siege ? keepInReach(data, st, enemyAtHome).target : null;
+    const piece = way.out && path.current.siege ? keepInReach(data, st, enemyAtHome, path.current).target : null;
     if (piece) {
       // G-10 · battering on: the stance he was in (escape stands him in a chase each frame), so his figure goes on
       // showing his blows (engage.ts's swungInStance), not a fresh stance at rest
@@ -199,7 +199,7 @@ export function stepEnemy(f: EnemyFrame, dt: number): void {
     // (keepInReach), the chain's battering takes over: walking in still,
     // he stood at a shut gate for good and the raid never ended.
     if (m.approaching) {
-      if (walkedIn(m, d) || (path.current.siege && keepInReach(data, st, enemyAtHome).target)) {
+      if (walkedIn(m, d) || (path.current.siege && keepInReach(data, st, enemyAtHome, path.current).target)) {
         m.approaching = false; // close enough — the chain below takes over next frame
       } else {
         walkIn(m, path.current, dt, speed, !!data.raid && enemyAtHome);
@@ -221,7 +221,7 @@ export function stepEnemy(f: EnemyFrame, dt: number): void {
     if (m.alertT) m.alertT = Math.max(0, m.alertT - dt);
 
     // what it has to fight (targeting.ts), looked for in this order every frame
-    const keep = keepInReach(data, st, enemyAtHome);
+    const keep = keepInReach(data, st, enemyAtHome, path.current);
     const guard = nearestGuard(data, enemyAtHome);
     const tam = tamInReach(data);
     const fighter = nearestFighter(data, enemyAtHome);
@@ -269,7 +269,7 @@ export function stepEnemy(f: EnemyFrame, dt: number): void {
       const wg = wallGuard.target;
       if (wg && wallGuard.d <= playerReachable) {
         engage(m, dt, {
-          inReach: wallGuard.d < (data.ranged ? RANGED_RANGE : 1.7),
+          inReach: wallGuard.d < reachOf(data),
           face: wg,
           blow: () => blowAtGuard(data, st, wg, wallGuard.id, true),
           way: () => ({ nx: (wg.x - m.x) / wallGuard.d, nz: (wg.z - m.z) / wallGuard.d }),
@@ -278,7 +278,7 @@ export function stepEnemy(f: EnemyFrame, dt: number): void {
         });
       } else if (playerReachable < Infinity) {
         engage(m, dt, {
-          inReach: d < (ranged ? ranged.range : 1.8),
+          inReach: d < (ranged?.range ?? reachOf(data) + 0.1),
           face: ranged ? playerState : null,
           blow: () => fireAtPlayer(data, ranged),
           way: () => ({ nx: (playerState.x - m.x) / (d || 1), nz: (playerState.z - m.z) / (d || 1) }),
@@ -318,7 +318,7 @@ export function stepEnemy(f: EnemyFrame, dt: number): void {
     } else if (guard.target && mark === 'def') {
       const gt = guard.target;
       engage(m, dt, {
-        inReach: guard.d < (data.ranged ? RANGED_RANGE : 1.7) && !blocked,
+        inReach: guard.d < reachOf(data) && !blocked,
         face: gt,
         blow: () => blowAtGuard(data, st, gt, guard.id, false),
         way: () => (blocked || walledIn(gt) ? pathStep(gt.x, gt.z) : { nx: (gt.x - m.x) / guard.d, nz: (gt.z - m.z) / guard.d }),
@@ -330,7 +330,7 @@ export function stepEnemy(f: EnemyFrame, dt: number): void {
       // at exactly like a sworn defender does
       const tt = tam.target;
       engage(m, dt, {
-        inReach: tam.d < (data.ranged ? RANGED_RANGE : 1.7) && !blocked,
+        inReach: tam.d < reachOf(data) && !blocked,
         face: tt,
         blow: () => blowAtTam(data, st, tt),
         way: () => (blocked || walledIn(tt) ? pathStep(tt.x, tt.z) : { nx: (tt.x - m.x) / tam.d, nz: (tt.z - m.z) / tam.d }),
@@ -342,14 +342,14 @@ export function stepEnemy(f: EnemyFrame, dt: number): void {
       // chose to fight gets fought back at
       const vt = fighter.target;
       engage(m, dt, {
-        inReach: fighter.d < (data.ranged ? RANGED_RANGE : 1.7) && !blocked,
+        inReach: fighter.d < reachOf(data) && !blocked,
         face: vt,
         blow: () => blowAtVillager(data, st, vt),
         way: () => (blocked || walledIn(vt) ? pathStep(vt.x, vt.z) : { nx: (vt.x - m.x) / fighter.d, nz: (vt.z - m.z) / fighter.d }),
         pace: paceOf(data, speed, fighter.d),
         draw: drawn(`vil:${vt.id}`),
       });
-    } else if (d < (ranged ? ranged.range : 1.8) && !blocked) {
+    } else if (d < (ranged?.range ?? reachOf(data) + 0.1) && !blocked) {
       // held at range rather than closing the last few metres (see the
       // chase just below), so — unlike melee, which already arrives
       // facing its target — a ranged attacker needs its own aim-turn here

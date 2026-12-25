@@ -102,7 +102,7 @@ function Chest() {
           </mesh>
         }
       >
-        <RealPropPart id="chest" height={0.55} />
+        <RealPropPart id="chest" />
       </Suspense>
     </group>
   );
@@ -250,7 +250,7 @@ function JewelTowerDressing({ def }: { def: InteriorDef }) {
             </mesh>
           }
         >
-          <RealPropPart id="chest" height={0.55} />
+          <RealPropPart id="chest" />
         </Suspense>
       </group>
       <Suspense fallback={null}>
@@ -285,7 +285,7 @@ function ResidentFigure({ resident, pocket }: { resident: InteriorResident; pock
   return (
     <Suspense fallback={null}>
       <group ref={group} position={[localX, 0, localZ]} rotation-y={figureTurn(yaw)}>
-        <RiggedFigure config={npc.config} height={1.75} clip="anim_r_restpose" lodExempt />
+        <RiggedFigure config={npc.config} clip="anim_r_restpose" lodExempt />
       </group>
     </Suspense>
   );

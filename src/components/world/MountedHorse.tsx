@@ -5,9 +5,9 @@
 // the moment you mounted (Wildlife.tsx drops the meadow instance) and nothing
 // drew it again, so you could not see the animal until you got off it.
 //
-// This draws the mount under the rider, at the player's own position and
-// facing, so a first-person view looks out over its neck and mane the way a
-// rider does. (There is no rider to be seen: whoever rides sees through their
+// This draws the mount under the rider, its saddle where the player stands and
+// facing as they do, so a first-person view looks out over its neck and mane the
+// way a rider does. (There is no rider to be seen: whoever rides sees through their
 // own eyes, components/fps/cameraRig.ts.) The legs run off the player's real
 // ground speed, so a walk looks like a walk and a gallop looks like a gallop.
 import { useEffect, useRef, useState } from 'react';
@@ -18,19 +18,6 @@ import { modelName } from '@/lib/modelName';
 import { playerState } from '../fps/PlayerController';
 import RiggedProp from './RiggedProp';
 import { useWorldFrame } from './useWorldFrame';
-
-/**
- * How far forward of the rider the horse's body sits. A rider sits over the
- * animal's middle, so the neck and head run out AHEAD of the saddle — with
- * the model centred on the camera you look straight down at a pair of ears
- * and see nothing else of it.
- */
-const BODY_FORWARD = 1.05;
-/** `playerState.y` is the rider's FEET/ground level (walk, in
- *  game/playerPhysics/locomotion.ts, adds
- *  EYE_HEIGHT, plus 0.85 more while mounted), so the horse simply stands on
- *  it — the saddle lands where the raised camera already is. */
-const DROP = 0;
 
 export default function MountedHorse() {
   const [asset, setAsset] = useState<string | null>(null);
@@ -52,14 +39,8 @@ export default function MountedHorse() {
   useWorldFrame((_, dt) => {
     const g = group.current;
     if (!g || !ridingState.active) return;
-    // yaw 0 faces -Z, so forward is (-sin, -cos)
-    const fx = -Math.sin(playerState.yaw);
-    const fz = -Math.cos(playerState.yaw);
-    g.position.set(
-      playerState.x + fx * BODY_FORWARD,
-      playerState.y - DROP,
-      playerState.z + fz * BODY_FORWARD,
-    );
+    // on the ground the player is on: their eye alone is higher in the saddle (riding.ts's eyeHeight)
+    g.position.set(playerState.x, playerState.y, playerState.z);
     g.rotation.y = figureTurn(playerState.yaw);
 
     // gait from real displacement, so it never disagrees with how fast the
@@ -74,7 +55,7 @@ export default function MountedHorse() {
   if (!asset) return null;
   return (
     <group ref={group}>
-      <RiggedProp assetId={asset} height={1.7} gaitSpeed={gait} />
+      <RiggedProp assetId={asset} gaitSpeed={gait} />
     </group>
   );
 }

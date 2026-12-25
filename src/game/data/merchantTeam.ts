@@ -9,16 +9,18 @@
 // it a little, as a cart's wheels do. A pole, not a rope, and its own length, not a length along his track: placed by
 // distance along his track, the team bunched up at a sharp turn, its noses into him, and placed by the first point of
 // his track at a distance from him it jumped forward round one (both tried on the way to this, at his yard's turn).
+import { UNIT } from '@/lib/scale';
+
 type Point = { x: number; z: number };
 
-/** Half the team's breadth and half its length as drawn — oc6095b3 at its 1.7 m: RiggedProp stands it on the centre of
- *  its footprint, its horses facing its own +z, its noses at +TEAM_HALF_LENGTH. */
-export const TEAM_HALF_WIDTH = 0.92;
-export const TEAM_HALF_LENGTH = 1.07;
+/** Half the team's breadth and half its length as drawn: RiggedProp stands oc6095b3 on the centre of its footprint, its
+ *  horses facing its own +z, its noses at +TEAM_HALF_LENGTH. */
+export const TEAM_HALF_WIDTH = 32 * UNIT;
+export const TEAM_HALF_LENGTH = 37.25 * UNIT;
 /** Where its two pairs of hooves come down along its own z: the front pair, under the horses' chests, and the back
  *  pair, under their quarters — the two points of it that are towed. */
-export const TEAM_FRONT_HOOVES = 0.395;
-export const TEAM_BACK_HOOVES = -0.639;
+export const TEAM_FRONT_HOOVES = 13.75 * UNIT;
+export const TEAM_BACK_HOOVES = -22.25 * UNIT;
 /** How far behind him the horses' noses come: never nearer (the pole), and just so far on a straight track. */
 export const TEAM_LEAD = 0.7;
 /** the poles: from him to the front hooves, and from the front hooves to the back ones */

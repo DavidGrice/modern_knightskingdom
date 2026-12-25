@@ -5,13 +5,13 @@
 // And what it takes to run a foe's frames without his component (enemyAi/step.ts's stepEnemy).
 import * as THREE from 'three';
 import type { EnemyData } from '@/game/combat';
-import { MOUNT_SEAT_Y } from '@/game/data/enemies';
-import type { EnemyFrame } from '@/game/enemyAi/frame';
+import { newRoute, type EnemyFrame } from '@/game/enemyAi/frame';
 import { speedOf } from '@/game/enemyAi/movement';
 import { figureTurn } from '@/game/facing';
 import { feetOf, registerHitbox } from '@/game/hitbox';
 import { isHome } from '@/game/types';
-import { measureHitBoxes, type RigJoint, type RiggedMinifig } from '@/lib/minifigRig';
+import { SADDLE_Y } from '@/lib/horses';
+import { measureHitBoxes, measureHorse, type RigJoint, type RiggedMinifig } from '@/lib/minifigRig';
 import { skeleton } from '@/lib/rig/assemble';
 import type { Clip } from '@/lib/rig/clips';
 import { jointsOf } from '@/lib/rig/figures';
@@ -41,10 +41,16 @@ export function standFigure(id: string, feet: { x: number; y: number; z: number 
   return figure;
 }
 
-/** The same for a foe, where he is now: on the ground, up on a wall, in the saddle. */
+/** The same for a foe, where he is now: on the ground, up on a wall, in the saddle of a horse that is all trunk. */
 export function standFoe(e: EnemyData, parts?: Part[]): THREE.Group {
   const feet = feetOf(e.mob);
-  if (e.mountAsset) feet.y += MOUNT_SEAT_Y;
+  if (e.mountAsset) {
+    const horse = new THREE.Group().add(new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.9, 3.1).translate(0, 1.43, 0.12)));
+    horse.position.copy(feet);
+    horse.rotation.y = figureTurn(e.mob.yaw);
+    registerHitbox(String(e.id), measureHorse({ body: horse }));
+    feet.y += SADDLE_Y;
+  }
   return standFigure(String(e.id), feet, e.mob.yaw, parts);
 }
 
@@ -64,7 +70,7 @@ export function bareRig(): RiggedMinifig {
 export function foeFrame(data: EnemyData): EnemyFrame {
   const f: EnemyFrame = {
     data, group: { current: new THREE.Group() }, rigRef: { current: null }, scatter: { current: null },
-    path: { current: { pts: [], i: 0, t: 0, tx: 0, tz: 0 } },
+    path: { current: newRoute(data) },
     clip: '', setClip: (clip) => { f.clip = clip; },
     cue: { n: 0, held: false }, setCue: (cue) => { f.cue = cue; },
     pace: { current: { x: data.mob.x, z: data.mob.z, v: -1 } }, setRidePace: () => {}, remove: () => {},
