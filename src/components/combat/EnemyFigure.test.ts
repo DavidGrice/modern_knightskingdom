@@ -2,6 +2,7 @@ import { createElement } from 'react';
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useEnemyStore, type EnemyData } from '@/game/combat';
+import { MODELS } from '@/game/data/dressing';
 import { KIND_FIGURE, type EnemyKind } from '@/game/data/enemies';
 import { SADDLE_Y } from '@/lib/horses';
 import { meshesOf } from '@/lib/meshesOf';
@@ -87,4 +88,23 @@ it("a thief's load is on his back from the first thing he takes", async () => {
   data.carried = { wood: 2 };
   await world!.frames(1);
   expect([load().visible, load().position.z < -0.3]).toEqual([true, true]);
+});
+
+it("a thief's load, a barrel or a crate, lies against his back and clear of the ground", async () => {
+  const seen = new Set<string>();
+  for (let i = 0; i < 2; i++) {
+    const { rig: { group, joints: { body } } } = await foe('bandit', { thief: true, carried: { wood: 2 } });
+    group.updateMatrixWorld(true);
+    const [sack] = body.children.filter(({ name }) => !name.startsWith('joint_'));
+    const thing = Object.values(MODELS).find(({ model }) => sack.getObjectByName(model))!, [w, h, d] = thing.size;
+    seen.add(thing.model);
+    // the model as large as it is, where he carries it
+    const box = new THREE.Box3(new THREE.Vector3(-w / 2, 0, -d / 2), new THREE.Vector3(w / 2, h, d / 2));
+    const onHim = box.clone().applyMatrix4(sack.matrix), { y } = body.getWorldPosition(new THREE.Vector3());
+    // (his torso's back is 0.175 m behind the joint)
+    expect([onHim.max.z < -0.175, onHim.max.z > -0.2]).toEqual([true, true]);
+    expect(onHim.min.y + y).toBeGreaterThan(0.2);
+    expect(Math.abs(onHim.max.x + onHim.min.x)).toBeLessThan(0.01);
+  }
+  expect([...seen].sort()).toEqual([MODELS.barrel.model, MODELS.crate.model].sort());
 });

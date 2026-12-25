@@ -3,7 +3,7 @@
 // the game's capstone boss encounter. Grounded in the original game's own
 // dialogue, not invented — King Leo: "Cedric still lives in the woods", a
 // later challenge has him "up to something" with sawing sounds (an
-// attack tower under construction), and the campaign's ending line is
+// attack tower, the siege tower that stands beside him), and the campaign's ending line is
 // "we'll soon have Cedric safely behind bars." Revealed after Knight's Arms
 // (see CEDRIC_REVEAL_QUEST); the fight itself is handled by the enemies' AI
 // (game/enemyAi/, kind 'cedric') and gameStore's markCedricDefeated — this component is the
@@ -14,36 +14,16 @@ import { Suspense, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '@/game/store/gameStore';
 import { useEnemyStore } from '@/game/combat';
+import { CEDRICS_BARS, CEDRICS_CAMP } from '@/game/data/dressing';
 import { KIND_FIGURE } from '@/game/data/enemies';
 import { CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD } from '@/game/data/world';
 import { playerState } from '@/game/playerState';
 import { CAMP_HAIL, nearCamp } from '@/game/barks';
 import { figureTurn, NORTH } from '@/game/facing';
+import Dressing from './Dressing';
 import PropModel from './PropModel';
 import { Grounded } from './SceneDressing';
 import RiggedFigure, { useIdleFidget } from '../character/RiggedFigure';
-
-const CYL = '/assets/props/cylindrical';
-const WEDGE = '/assets/props/wedge';
-const SCEN = '/assets/props/scenery';
-
-function CampProps() {
-  return (
-    <Suspense fallback={null}>
-      {/* a part-built attack tower — deliberately unfinished, per the
-          original game's own "up to something" / sawing-sounds lore */}
-      <PropModel url={`${CYL}/00_l306200.glb`} height={2.6} position={[2, 0, -3]} />
-      <PropModel url={`${CYL}/02_l458900.glb`} height={2.0} position={[2, 2.4, -3]} />
-      <PropModel url={`${WEDGE}/00_l304000.glb`} height={0.8} position={[3.6, 0.1, -1.6]} yaw={0.6} />
-      {/* camp dressing: supply crates, a barrel, dead trees */}
-      <PropModel url={`${SCEN}/l473800.glb`} height={0.6} position={[-2.5, 0, 1.5]} yaw={0.3} />
-      <PropModel url={`${SCEN}/l301500.glb`} height={0.7} position={[-3.6, 0, 0.2]} yaw={1.1} />
-      <PropModel url={`${SCEN}/l248900.glb`} height={0.6} position={[-1.8, 0, -1.2]} />
-      <PropModel url={`${SCEN}/l606400.glb`} height={2.4} position={[5, 0, 2]} />
-      <PropModel url={`${SCEN}/l606400.glb`} height={1.8} position={[-5, 0, -3.5]} yaw={2} />
-    </Suspense>
-  );
-}
 
 export default function CedricCamp() {
   const completedQuests = useGameStore((s) => s.completedQuests);
@@ -70,7 +50,7 @@ export default function CedricCamp() {
 
   return (
     <Grounded x={CEDRIC_CAMP.x} z={CEDRIC_CAMP.z}>
-      <CampProps />
+      <Dressing of={CEDRICS_CAMP} />
       {/* his chargers. The rig lab tags these two `traits.mount.faction:
           'cedric'` — red saddle and red face-mask barding — so they belong
           tethered at the Bull's camp, not grazing in the player's meadow. */}
@@ -86,16 +66,15 @@ export default function CedricCamp() {
         </Suspense>
       )}
       {defeatedCedric && (
-        <Suspense fallback={null}>
-          <group position={[0, 0, 2.5]}>
-            <group rotation-y={figureTurn(NORTH)}>
+        <>
+          <Suspense fallback={null}>
+            <group position={[0, 0, 2.5]} rotation-y={figureTurn(NORTH)}>
               <RiggedFigure config={KIND_FIGURE.cedric} clip={idle.clip} loop={idle.loop} onClipEnd={idle.onClipEnd} />
             </group>
-            {/* the same portcullis lattice used for gates — bars on the man
-                who "we'll soon have safely behind bars" */}
-            <PropModel url="/assets/props/windows_doors/06_l318500.glb" height={2.4} position={[0, 0, -0.4]} />
-          </group>
-        </Suspense>
+          </Suspense>
+          {/* the man who "we'll soon have safely behind bars" */}
+          <Dressing of={CEDRICS_BARS} />
+        </>
       )}
     </Grounded>
   );

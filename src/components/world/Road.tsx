@@ -18,6 +18,7 @@
 // way it faces from the neighbours it has. Which is how the set works.
 import { useMemo } from 'react';
 import { PIECES, ROAD_TILE, rotMask, routeCells, N, E, So, W } from '@/game/data/road';
+import { GRID_UNIT, UNIT } from '@/lib/scale';
 import PropModel from './PropModel';
 import { useGroundY } from './useGround';
 
@@ -56,8 +57,9 @@ export default function Road() {
       {tiles.map((t) => (
         // the plates are 1.6mm thick — rendered a hair above the ground
         // (home-only: the road has no destination equivalent) so they never
-        // z-fight with the terrain they lie on
-        <PropModel key={t.key} url={t.url} height={0.08} position={[t.x, groundY(null, t.x, t.z) + 0.02, t.z]} yaw={t.yaw} />
+        // z-fight with the terrain they lie on. Laid on the building grid, they
+        // are as large as its pieces (lib/scale.ts)
+        <PropModel key={t.key} url={t.url} scale={GRID_UNIT / UNIT} position={[t.x, groundY(null, t.x, t.z) + 0.02, t.z]} yaw={t.yaw} />
       ))}
     </group>
   );

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { FlameMaterial } from '@/lib/flames';
 import { meshesOf } from '@/lib/meshesOf';
+import { tall } from '@/testing/pieces';
 import { mountScene } from '@/testing/scene';
 
 // a wall two metres tall, as an exported model lies, with studs of the bricks' colour and a torch on it
@@ -19,7 +20,7 @@ wall.model = new THREE.Group().add(
 );
 
 const site = async (progress: number) => {
-  const mounted = await mountScene(createElement(ConstructionSiteModel, { url: '/wall.glb', size: [4, 2, 1], progress, worldY: 5, scale: 1.5 }));
+  const mounted = await mountScene(createElement(ConstructionSiteModel, { url: '/wall.glb', size: [4, tall(2), 1], progress, worldY: 5, scale: 1.5 }));
   const shown = meshesOf(mounted.scene).filter((m) => m.name);
   const isPlan = (m: THREE.Mesh) => (m.material as THREE.MeshStandardMaterial).wireframe;
   return { plan: shown.filter(isPlan), built: shown.filter((m) => !isPlan(m)) };

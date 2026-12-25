@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import { loadObjMtl } from './obj/load';
 import { standUpright } from './obj/standUpright';
 import { partRolesFor, loadPartRoles } from './rigParts';
+import type { PieceHeight } from './scale';
 import { castAndCatchShadows } from './shadows';
 
 const BASE = '/assets/props/objrig/';
@@ -100,7 +101,7 @@ function noRig(id: string, why: string): null {
  * which is for a piece of the catalogue. Resolves `null` when there is no rig
  * to load (see noRig).
  */
-export function loadRiggedProp(id: string, height?: number): Promise<RiggedProp | null> {
+export function loadRiggedProp(id: string, height?: PieceHeight): Promise<RiggedProp | null> {
   const key = `${id}@${height}`;
   let p = cache.get(key);
   if (!p) {

@@ -23,7 +23,8 @@ import { useWorldFrame } from './useWorldFrame';
 const C = '/assets/props/creatures/';
 const FLIGHT_SECONDS = 26;
 const ALTITUDE = 42;
-const WINGSPAN = 11; // world meters across the beat
+/** metres from tip to tip: more than twice life size (lib/scale.ts), on purpose, for a beast to be afraid of so high up */
+const WINGSPAN = 11;
 
 // l7517400_rig.json (verified 2026-07-18): orig shape -> bone. Hands are the
 // wing claws and ride their wing; legs/feet tuck rigid under the body.

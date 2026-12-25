@@ -11,10 +11,11 @@ import { useMemo, useRef, useState, Suspense } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { dungeonState, type DungeonRoom } from '@/game/dungeon';
-import { BUILDABLE_BY_ID } from '@/game/data/buildables';
+import { BUILDABLE_BY_ID, heightOf } from '@/game/data/buildables';
+import { MODELS } from '@/game/data/dressing';
 import { InstancedProp, type InstancedNode } from './InstancedProps';
-import { Torch } from './Buildings';
-import RealPropPart from '../character/RealPropPart';
+import PropModel from './PropModel';
+import Torch from './Torch';
 import RiggedFigure from '../character/RiggedFigure';
 import { navSteer, type NavAgent } from '@/game/navgrid';
 import { playerState } from '@/game/playerState';
@@ -24,14 +25,11 @@ import { wrapAngle } from '@/lib/math';
 import { useVisitedGround } from './useGround';
 import { useWorldFrame } from './useWorldFrame';
 
-const STONEWALL = BUILDABLE_BY_ID.stonewall;
-
 // Wave 48 (B9) · the escort captive's look — reuses, by value, the exact
 // verified-shipped "reformed prisoner" palette data/npcs.ts's
 // INTERIOR_RESIDENTS['oc6094-2'] (Cutter) already uses, rather than guessing
-// new palette indices for a one-off dungeon NPC. There is no cage/manacle
-// prop anywhere in data/buildables.ts/lib/propParts.ts (PropPartId is
-// literally only 'chest'), so this stays a plain RiggedFigure, no new asset.
+// new palette indices for a one-off dungeon NPC. The original has no cage or
+// manacles, so this stays a plain RiggedFigure, no new asset.
 const CAPTIVE_CONFIG: FigureLook = {
   name: 'Captive', headDonor: 'minifiggenericgood00', bodyDonor: 'minifiggenericgood00',
   armColor: 34, handColor: 18, legColor: 34, hipColor: 34,
@@ -126,7 +124,7 @@ function RelicMarker({ room, ox, oz }: { room: DungeonRoom; ox: number; oz: numb
   return (
     <group ref={ref} position={[room.cx - ox, 0.05, room.cz - oz]}>
       <Suspense fallback={null}>
-        <RealPropPart id="chest" />
+        <PropModel url={MODELS.chest.model} />
       </Suspense>
       <pointLight intensity={0.7} distance={4.5} color="#e8c141" />
     </group>
@@ -152,8 +150,8 @@ export default function DungeonScene() {
   // WALL_STYLES) — falls back to the always-real 'stonewall' entry if an
   // older in-memory layout somehow lacks the field (defensive only; every
   // fresh generateDungeonLayout() call sets it).
-  const wallDef = (layout && BUILDABLE_BY_ID[layout.wallStyle]) ?? STONEWALL;
-  // Wave 16 · every wall in one descent shares this same wallDef url+height —
+  const wall = layout && BUILDABLE_BY_ID[layout.wallStyle] ? layout.wallStyle : 'stonewall';
+  // Wave 16 · every wall in one descent shares this same url+height —
   // only position/yaw differ per segment — so this is the same
   // "many nodes, one url" shape InstancedProp already exists for (see
   // ResourceNodes.tsx's TreeGroup), rather than one PropModel-driven GLB
@@ -219,7 +217,7 @@ export default function DungeonScene() {
       ))}
 
       <Suspense fallback={null}>
-        <InstancedProp url={wallDef.model!} height={wallDef.size[1]} nodes={wallNodes} />
+        <InstancedProp url={BUILDABLE_BY_ID[wall].model!} height={heightOf(wall)} nodes={wallNodes} />
       </Suspense>
     </group>
   );

@@ -2,6 +2,7 @@ import { createElement, useState, type ComponentProps } from 'react';
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadRiggedProp } from '@/lib/propRig';
+import { tall } from '@/testing/pieces';
 import { mountScene, type Mounted } from '@/testing/scene';
 import RiggedProp, { setPropTravel, stepGait } from './RiggedProp';
 
@@ -70,7 +71,7 @@ describe('a prop that has a rig', () => {
   it('draws nothing until the rig is there, then its own copy of it, placed as asked: never the fallback', async () => {
     rigs.flagged = rigOf(['flag']);
     const come = slowLoad();
-    const { drawn, part } = await stand({ assetId: 'flagged', height: 2, position: [1, 2, 3], yaw: 0.5, scale: 2, fallback: STILL });
+    const { drawn, part } = await stand({ assetId: 'flagged', height: tall(2), position: [1, 2, 3], yaw: 0.5, scale: 2, fallback: STILL });
     expect(drawn()).toBeUndefined();
     await come();
     expect([drawn().position.toArray(), drawn().rotation.y, drawn().scale.toArray()]).toEqual([[1, 2, 3], 0.5, [2, 2, 2]]);
@@ -82,7 +83,7 @@ describe('a prop that has a rig', () => {
 
   it('is loaded life size, or as tall as a piece of the catalogue is said to be', async () => {
     await stand({ assetId: 'cart' });
-    await stand({ assetId: 'cart', height: 3, fallback: null });
+    await stand({ assetId: 'cart', height: tall(3), fallback: null });
     expect(vi.mocked(loadRiggedProp).mock.calls).toEqual([['cart', undefined], ['cart', 3]]);
   });
 
@@ -102,7 +103,7 @@ describe('a prop that has a rig', () => {
 describe('a prop with no rig to load', () => {
   it('draws the fallback it was handed once the load has come back empty, not before', async () => {
     const come = slowLoad();
-    const { drawn } = await stand({ assetId: 'rigless-with-fallback', height: 2, position: [1, 2, 3], fallback: STILL });
+    const { drawn } = await stand({ assetId: 'rigless-with-fallback', height: tall(2), position: [1, 2, 3], fallback: STILL });
     expect(drawn()).toBeUndefined(); // not back yet: a rig may still come
     await come();
     expect([drawn().name, drawn().position.toArray()]).toEqual(['still', [0, 0, 0]]);
@@ -163,14 +164,14 @@ describe('a prop that becomes another', () => {
   });
 
   it('of the same model at another height loads again: nothing is drawn until that is back', async () => {
-    const { change, drawn } = await stand({ assetId: 'resized', height: 2 });
+    const { change, drawn } = await stand({ assetId: 'resized', height: tall(2) });
     expect(warn.mock.calls).toHaveLength(1);
     const come = slowLoad();
-    await change({ assetId: 'resized', height: 3, fallback: STILL });
+    await change({ assetId: 'resized', height: tall(3), fallback: STILL });
     expect(drawn()).toBeUndefined();
     await come();
     expect(drawn().name).toBe('still');
-    await change({ assetId: 'resized', height: 3 });
+    await change({ assetId: 'resized', height: tall(3) });
     expect(drawn()).toBeUndefined();
     expect(warn.mock.calls).toHaveLength(1); // reported once
   });

@@ -17,17 +17,15 @@ import { Suspense, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '@/game/store/gameStore';
-import { CAMP_FIRE, CAMP_PARTS, HIDEOUT_AT, hideoutSpot } from '@/game/data/hideouts';
+import { CAMP_ARMOURY, CAMP_FIRE, CAMP_PARTS, HIDEOUT_AT, hideoutSpot } from '@/game/data/hideouts';
 import { hideoutOf, quietFor } from '@/game/hideouts';
 import { strongholdRot } from '@/game/strongholds';
 import { BURN_SECONDS, campBurn } from '@/game/hideoutAssault';
 import { useRafPoll } from '@/components/hud/useRafPoll';
 import { Campfire } from './Buildings';
+import Dressing from './Dressing';
 import LabFlame from './LabFlame';
-import PropModel from './PropModel';
 import { gameClock } from '@/game/clock';
-
-const SCEN = '/assets/props/scenery';
 
 /** a ridge tent `length` long along its own z, open at its +z end: canvas over two poles (G-16b: a siege camp's too) */
 export function Tent({ width = 2.6, height = 1.9, length = 3.2, color = '#b9a47c' }: { width?: number; height?: number; length?: number; color?: string }) {
@@ -203,7 +201,6 @@ export default function HideoutCamp() {
   const at = hideoutSpot(site);
   const key = burnKey(destination);
   const stateOf = (i: number): PartState => (burntOut ? 'charred' : key[i] === 'b' ? 'burning' : key[i] === 'c' ? 'charred' : 'standing');
-  const part = (id: string) => CAMP_PARTS.findIndex((p) => p.id === id);
   return (
     <group position={[at.x, site.groundY, at.z]} rotation-y={strongholdRot(site)}>
       <group position={[CAMP_FIRE[0], 0, CAMP_FIRE[1]]}>
@@ -211,7 +208,7 @@ export default function HideoutCamp() {
       </group>
       {(strength > 0 || burntOut) && (
         <>
-          {CAMP_PARTS.map(({ id, at: p }, i) => {
+          {CAMP_PARTS.map(({ id, at: p, stores }, i) => {
             const state = stateOf(i);
             const tent = id in TENT_COLOR;
             return (
@@ -219,29 +216,14 @@ export default function HideoutCamp() {
                 {tent && state === 'standing' && <Tent color={TENT_COLOR[id]} />}
                 {tent && state === 'burning' && <Tent color="#4a3a2a" />}
                 {tent && state === 'charred' && <CharredTent />}
-                {!tent && state === 'charred' && <AshHeap />}
+                {/* (stores are drawn while they burn) */}
+                {stores && (state === 'charred' ? <AshHeap /> : <Dressing of={stores} />)}
                 {state === 'burning' && <Blaze id={id} flames={tent ? TENT_FLAMES : STORE_FLAMES} />}
               </group>
             );
           })}
-          <Suspense fallback={null}>
-            {/* the Armory Stand (oc6032b4): its shields and weapons on a dark stand — the Weapons Rack (oc6094-1), a
-                white tower with a blue spire, read as a toy castle among the tents. Gone with the band burnt out */}
-            {!burntOut && <PropModel url="/assets/props/buildings/oc6032b4.glb" height={2.2} position={[-4.2, 0, 3.2]} yaw={Math.PI / 2} />}
-            {/* the stores, drawn where they stand while they burn: the crates, and the barrels */}
-            {stateOf(part('crates')) !== 'charred' && (
-              <>
-                <PropModel url={`${SCEN}/l473800.glb`} height={0.6} position={[4.4, 0, -0.6]} yaw={0.4} />
-                <PropModel url={`${SCEN}/l301500.glb`} height={0.7} position={[5.3, 0, 0.5]} yaw={1.2} />
-              </>
-            )}
-            {stateOf(part('barrels')) !== 'charred' && (
-              <>
-                <PropModel url={`${SCEN}/l248900.glb`} height={0.6} position={[-2.8, 0, -1.6]} />
-                <PropModel url={`${SCEN}/l248900.glb`} height={0.6} position={[-2.1, 0, -2.3]} yaw={0.8} />
-              </>
-            )}
-          </Suspense>
+          {/* gone with the band burnt out */}
+          {!burntOut && <Dressing of={CAMP_ARMOURY} />}
         </>
       )}
     </group>

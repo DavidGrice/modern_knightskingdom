@@ -16,6 +16,7 @@ import * as THREE from 'three';
 import { isFlame } from '@/lib/flames';
 import { modelName } from '@/lib/modelName';
 import { standUpright } from '@/lib/obj/standUpright';
+import type { PieceHeight } from '@/lib/scale';
 import { useFrame } from '@react-three/fiber';
 import { worldEnv } from '@/game/env';
 import { useModel } from '@/game/models';
@@ -50,7 +51,7 @@ export function useDisposeSubMeshes(subMeshes: SubMesh[]): void {
   }, [subMeshes]);
 }
 
-function useInstancedSubMeshes(url: string, height: number | undefined, selfLit: boolean): SubMesh[] {
+function useInstancedSubMeshes(url: string, height: PieceHeight | undefined, selfLit: boolean): SubMesh[] {
   const scene = useModel(url);
   const subMeshes = useMemo(() => {
     const holder = standUpright(modelName(url), scene.clone(true), height); // (as PropModel.tsx does)
@@ -74,7 +75,7 @@ function useInstancedSubMeshes(url: string, height: number | undefined, selfLit:
       material.side = THREE.DoubleSide;
       // O6 · small ground-level props (herb patches) read as "gone" at night
       // — ambient drops from 0.75 to 0.28 (env.ts) and there is nothing about
-      // a 0.35m prop that reads clearly at that light level. A resource that
+      // a small prop that reads clearly at that light level. A resource that
       // exists on the map must stay visibly findable regardless of the
       // clock, so it self-illuminates a little rather than depending purely
       // on scene lighting — subtle in daylight (its own baked color, at 18%),
@@ -227,7 +228,7 @@ export function InstancedProp({
 }: {
   url: string;
   /** how tall a piece of the catalogue stands (metres); nothing else says so for itself (lib/scale.ts) */
-  height?: number;
+  height?: PieceHeight;
   nodes: InstancedNode[];
   /** O6 · give the instances a low, always-on emissive so they stay visibly
    *  findable at night instead of depending entirely on scene lighting. */

@@ -41,6 +41,7 @@ vi.mock('three/examples/jsm/loaders/OBJLoader.js', () => ({
   },
 }));
 
+import { tall } from '@/testing/pieces';
 import { hasAnimatedRig, loadRiggedProp } from './propRig';
 import { UNIT } from './scale';
 
@@ -53,19 +54,19 @@ const warnings = () => vi.spyOn(console, 'warn').mockImplementation(() => {});
 describe('loadRiggedProp, when there is no rig to load', () => {
   it('for an asset the lab has not charted: resolves null and, in development, says which asset and why — once', async () => {
     const warn = warnings();
-    expect(await loadRiggedProp('zz-uncharted', 3.2)).toBeNull();
+    expect(await loadRiggedProp('zz-uncharted', tall(3.2))).toBeNull();
     expect(warn.mock.calls).toEqual([['[propRig] "zz-uncharted" has no rig to load: the rig lab charted no parts for it (/assets/rigs/part_roles.json)']]);
     // the same asset at the same height is one cached load: asked again, it is not reported again
-    expect(await loadRiggedProp('zz-uncharted', 3.2)).toBeNull();
+    expect(await loadRiggedProp('zz-uncharted', tall(3.2))).toBeNull();
     expect(warn).toHaveBeenCalledTimes(1);
   });
 
   it('for a charted asset whose MTL, or whose OBJ, does not load: the same, naming the file', async () => {
     const warn = warnings();
     NEXT.files = 'no-mtl';
-    expect(await loadRiggedProp('zz-charted-no-mtl', 2)).toBeNull();
+    expect(await loadRiggedProp('zz-charted-no-mtl', tall(2))).toBeNull();
     NEXT.files = 'no-obj';
-    expect(await loadRiggedProp('zz-charted-no-obj', 2)).toBeNull();
+    expect(await loadRiggedProp('zz-charted-no-obj', tall(2))).toBeNull();
     expect(warn.mock.calls).toEqual([
       ['[propRig] "zz-charted-no-mtl" has no rig to load: its MTL or its OBJ did not load (/assets/props/objrig/zz-charted-no-mtl.mtl, .obj)'],
       ['[propRig] "zz-charted-no-obj" has no rig to load: its MTL or its OBJ did not load (/assets/props/objrig/zz-charted-no-obj.mtl, .obj)'],
@@ -75,7 +76,7 @@ describe('loadRiggedProp, when there is no rig to load', () => {
   it('for a charted asset whose OBJ holds no mesh: the same', async () => {
     NEXT.files = 'empty';
     const warn = warnings();
-    expect(await loadRiggedProp('zz-charted-empty', 2)).toBeNull();
+    expect(await loadRiggedProp('zz-charted-empty', tall(2))).toBeNull();
     expect(warn.mock.calls).toEqual([['[propRig] "zz-charted-empty" has no rig to load: its OBJ holds no mesh']]);
   });
 
@@ -83,8 +84,8 @@ describe('loadRiggedProp, when there is no rig to load', () => {
     vi.stubEnv('NODE_ENV', 'production');
     NEXT.files = 'no-mtl';
     const warn = warnings();
-    expect(await loadRiggedProp('zz-uncharted-in-production', 3.2)).toBeNull();
-    expect(await loadRiggedProp('zz-charted-no-mtl-in-production', 2)).toBeNull();
+    expect(await loadRiggedProp('zz-uncharted-in-production', tall(3.2))).toBeNull();
+    expect(await loadRiggedProp('zz-charted-no-mtl-in-production', tall(2))).toBeNull();
     expect(warn).not.toHaveBeenCalled();
   });
 });
@@ -93,7 +94,7 @@ describe('loadRiggedProp, when there is one', () => {
   it('hands back the model stood upright at the height asked for, each charted part a group pivoted at its own middle, and says nothing', async () => {
     NEXT.files = 'flag';
     const warn = warnings();
-    const rig = (await loadRiggedProp('zz-charted-flag', 3))!;
+    const rig = (await loadRiggedProp('zz-charted-flag', tall(3)))!;
     // the cloth is the charted part; whatever the chart does not name is the body
     expect(Object.keys(rig.parts).sort()).toEqual(['body', 'flag']);
     rig.group.updateMatrixWorld(true);

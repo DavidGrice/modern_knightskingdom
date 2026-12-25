@@ -22,6 +22,7 @@ import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
 import { isFlame } from '@/lib/flames';
 import { materialsOf, meshesOf } from '@/lib/meshesOf';
+import type { PieceHeight } from '@/lib/scale';
 import { useNormalizedProp } from './PropModel';
 
 /** what the plan is drawn in, whatever the piece itself is made of */
@@ -30,7 +31,7 @@ const PLAN = new THREE.MeshStandardMaterial({
 });
 
 /** The real model in outline, faint, as a plan of what is to stand there. (No fire burns there yet.) */
-function PlannedModel({ url, height }: { url: string; height: number }) {
+function PlannedModel({ url, height }: { url: string; height: PieceHeight }) {
   const model = useNormalizedProp(url, height);
   const plan = useMemo(() => {
     const g = model.clone(true);
@@ -50,7 +51,7 @@ function PlannedModel({ url, height }: { url: string; height: number }) {
  * every instance of a model, and a clip plane set on a shared material would
  * slice every finished building of the same type as well.
  */
-function RisingModel({ url, height, topY }: { url: string; height: number; topY: number }) {
+function RisingModel({ url, height, topY }: { url: string; height: PieceHeight; topY: number }) {
   const model = useNormalizedProp(url, height);
   const gl = useThree((s) => s.gl);
   const plane = useRef(new THREE.Plane(new THREE.Vector3(0, -1, 0), 0));
@@ -84,7 +85,7 @@ export default function ConstructionSiteModel({
   url, size, progress, worldY, scale = 1,
 }: {
   url: string;
-  size: [number, number, number];
+  size: [w: number, h: PieceHeight, d: number];
   /** 0..1 */
   progress: number;
   /** the site's own base height in world space, which the clip plane is measured from */

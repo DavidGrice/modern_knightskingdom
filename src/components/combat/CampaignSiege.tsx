@@ -127,7 +127,7 @@ export default function CampaignSiege() {
               <Suspense fallback={null}>
                 <RiggedProp assetId={spec.type} height={heightOf(spec.type)} buildingId={TOWER_ID} />
                 {/* the bomb aboard, at the foot of its battering head */}
-                <PropModel url="/assets/props/lab/l248901.glb" height={0.96} position={[-BUILDABLE_BY_ID[spec.type].size[0] / 2 + 0.6, 0, 0]} />
+                <PropModel url="/assets/props/lab/l248901.glb" position={[-BUILDABLE_BY_ID[spec.type].size[0] / 2 + 0.6, 0, 0]} />
               </Suspense>
             </group>
           </group>

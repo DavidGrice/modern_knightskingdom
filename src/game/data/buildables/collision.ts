@@ -1,5 +1,6 @@
 // CLN-10 · split out of buildables.ts unchanged: a placed piece's geometry — its footprint and height, which
 // pieces fall inside a rectangle, and the collision boxes the player, the nav grid and line of sight all read.
+import type { PieceHeight } from '@/lib/scale';
 import type { BuildRect, PlacedBuilding } from '../../types';
 import { shapeFor, shapesLoaded } from '../../collisionShapes';
 import { BUILDABLE_BY_ID } from './catalog';
@@ -37,8 +38,9 @@ export function sizeFor(type: string, rot: number): [number, number] {
   return rot % 2 === 1 ? [b.size[2], b.size[0]] : [b.size[0], b.size[2]];
 }
 
-export function heightOf(type: string): number {
-  return BUILDABLE_BY_ID[type]?.size[1] ?? 1;
+/** how tall it stands, unscaled: the one height its model may be drawn at (lib/scale.ts) */
+export function heightOf(type: string): PieceHeight {
+  return (BUILDABLE_BY_ID[type]?.size[1] ?? 1) as PieceHeight;
 }
 
 /**

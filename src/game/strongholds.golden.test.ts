@@ -227,7 +227,7 @@ describe('golden: the home keep as a site, and its solids', () => {
           4,
           1.2,
           1.570796,
-          3.4,
+          3.84,
           false,
         ],
       ]

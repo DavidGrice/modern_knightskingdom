@@ -53,7 +53,8 @@ export interface SetPlan {
  *  Richard's jail */
 export const SET_PLANS: Record<string, SetPlan> = { ...plans, [JAIL_SET]: JAIL_PLAN };
 
-/** the height every module is measured and rendered at */
+/** the height every module is measured and rendered at. These are models on a bench, each as tall as the next, and not in
+ *  the scale of the world (lib/scale.ts); what a step costs goes by its parts' volume at this height */
 export const MODULE_HEIGHT = 2;
 
 const cache = new Map<string, Promise<Map<string, THREE.Object3D> | null>>();

@@ -182,14 +182,13 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
   if (st.interior) {
     const insideKeep = st.buildings.find((b) => b.id === st.interior)?.type === 'keep';
     if (insideKeep) {
-      const toChest = Math.hypot(KEEP_CHEST_POS.x - pos.current.x, KEEP_CHEST_POS.z - pos.current.z);
-      if (toChest < INTERACT_RANGE) {
+      const [toChest, toThrone] = [KEEP_CHEST_POS, KEEP_THRONE_POS].map((at) => Math.hypot(at.x - pos.current.x, at.z - pos.current.z));
+      if (toChest < INTERACT_RANGE && toChest <= toThrone) {
         return {
           id: 'keep_chest', kind: 'chest', duration: 0.8, actionable: true,
           label: st.treasureOpened ? 'Open the empty chest' : 'Open the Royal Treasure Chest',
         };
       }
-      const toThrone = Math.hypot(KEEP_THRONE_POS.x - pos.current.x, KEEP_THRONE_POS.z - pos.current.z);
       if (toThrone < INTERACT_RANGE) {
         const ready = Date.now() - st.lastTaxAt >= TAX_COOLDOWN_MS && st.villagers.length > 0;
         return {

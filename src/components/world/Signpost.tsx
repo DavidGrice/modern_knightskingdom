@@ -18,13 +18,14 @@ export default function Signpost() {
           </mesh>
         }
       >
-        <PropModel url="/assets/props/castle_accessories/04_l395700.glb" height={1.7} />
+        <PropModel url="/assets/props/castle_accessories/04_l395700.glb" />
       </Suspense>
-      <mesh position-y={1.55} castShadow>
+      {/* on the front of the pole */}
+      <mesh position={[0, 1.55, 0.12]} castShadow>
         <boxGeometry args={[0.9, 0.62, 0.06]} />
         <meshStandardMaterial color="#6b4526" roughness={0.9} />
       </mesh>
-      <mesh position={[0, 1.55, 0.034]}>
+      <mesh position={[0, 1.55, 0.154]}>
         <planeGeometry args={[0.74, 0.46]} />
         <meshStandardMaterial color="#e8d9ad" roughness={0.95} />
       </mesh>

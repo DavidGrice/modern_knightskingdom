@@ -13,10 +13,12 @@ import { indexGround } from '../groundIndex';
 import { visitedBake } from '../templateBake';
 import { valleyFrom } from '../valley';
 import { CLAIM_RADIUS } from './buildables';
+import { CEDRICS_TOWER, MODELS } from './dressing';
 import { HIDEOUT_AT, HIDEOUTS, SITE_HALF, hideoutSpot } from './hideouts';
 import { NPC_BY_ID, NPCS } from './npcs';
 import { WORLD_PLACES, type PlacedWorld } from './places';
 import { SETTLEMENTS, SETTLEMENT_NODES } from './settlements';
+import { CEDRIC_CAMP, CEDRIC_GROUND, CEDRIC_WORLD } from './world';
 import { placesIn, resolveDestPoint, WORLD_DESTINATION_BY_ID } from './worlds';
 
 interface Spot { x: number; z: number }
@@ -55,6 +57,9 @@ function areasOf(world: PlacedWorld): Record<string, Area> {
     ...residentsOf(world).map((n) => [`before ${n.id}`, area(inFrontOf(n), 1)] as const),
     ...(SETTLEMENT_NODES[world] ?? []).map((n, i) => [`${n.kind} ${i}`, area(resolveDestPoint(WORLD_DESTINATION_BY_ID[world], n.x, n.z), 1)] as const),
     ...(hideout ? [[hideout.id, area(hideoutSpot(hideout), SITE_HALF)] as const] : []),
+    ...(world === CEDRIC_WORLD ? [["Cedric's siege tower", area(
+      { x: CEDRIC_CAMP.x + CEDRICS_TOWER.x, z: CEDRIC_CAMP.z + CEDRICS_TOWER.z }, Math.ceil(Math.max(MODELS.siegeTower.size[0], MODELS.siegeTower.size[2])) / 2,
+    )] as const] : []),
   ]);
 }
 
@@ -89,9 +94,10 @@ describe.each(WORLDS)('the places of %s', (world) => {
   });
 });
 
-describe("a band's hideout", () => {
-  it('is at the height written down for it', () => {
+describe("a band's hideout, and Cedric's camp", () => {
+  it('are at the heights written down for them', () => {
     for (const site of HIDEOUTS) expect(measured()[site.destination][site.id].ground).toBeCloseTo(site.groundY, 2);
+    expect(measured()[CEDRIC_WORLD].cedric.ground).toBe(CEDRIC_GROUND);
   });
 });
 

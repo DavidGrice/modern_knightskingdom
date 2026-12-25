@@ -28,7 +28,7 @@ import { Suspense, useRef } from 'react';
 import * as THREE from 'three';
 import { raiderLadderState } from '@/game/raiderLadder';
 import { settleWreck } from '@/game/raiderProps';
-import { BUILDABLE_BY_ID } from '@/game/data/buildables';
+import { BUILDABLE_BY_ID, heightOf } from '@/game/data/buildables';
 import PropModel from '../world/PropModel';
 import { homeGroundY } from '@/game/ground';
 import { useWorldFrame } from '../world/useWorldFrame';
@@ -93,7 +93,7 @@ export default function RaiderLadder() {
   return (
     <group ref={group} visible={false}>
       <Suspense fallback={null}>
-        <PropModel url={STAIR.model!} height={STAIR.size[1]} />
+        <PropModel url={STAIR.model!} height={heightOf(STAIR.id)} />
       </Suspense>
     </group>
   );

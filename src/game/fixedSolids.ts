@@ -44,12 +44,19 @@
 // region, by the same rule: what the player is stopped by there (collide.ts's destination branch), the walkers' grid
 // there, line of sight there, and the enemies there (movement.ts's stopAtKeepWalls) all take its finished sections as
 // they take the keep's at home, and a ruined section is a breach in it too.
+//
+// And what stands about in a room (data/interiors.ts), which only the player walks in: roomSolids.
 import { knownSolidOffsetRotated } from './data/buildables';
+import { CEDRICS_TOWER, footOf, sizeOf, type SetDown } from './data/dressing';
+import { INTERIORS, pocketFor } from './data/interiors';
 import { MERCHANT_CAMP_WALLS } from './data/trade';
-import { SIGNPOST, SIGNPOST_HALF, SIGNPOST_TOP, VILLAGE_HUT_HALF, VILLAGE_HUT_HEIGHT, VILLAGE_HUTS } from './data/world';
+import {
+  CEDRIC_CAMP, CEDRIC_GROUND, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD, SIGNPOST, SIGNPOST_HALF, SIGNPOST_TOP, VILLAGE_HUT_HALF,
+  VILLAGE_HUT_HEIGHT, VILLAGE_HUTS,
+} from './data/world';
 import { KEEP_PART_BY_ID, type KeepState } from './data/keep';
 import { siteGate, siteSocketWorld, siteSockets, siteStands, sitesIn, type SocketSite } from './sites/sites';
-import { useGameStore } from './store/gameStore';
+import { useGameStore, type GameState } from './store/gameStore';
 import type { PlacedBuilding } from './types';
 
 /** A turned rectangle standing `top` metres tall: its centre, half its sides along its own x and z, turned by `yaw` as
@@ -85,15 +92,38 @@ export function fixedSolids(region: string | null): PlacedBuilding[] {
   return list;
 }
 
-const DRAWN = new Map<string | null, SolidBox[]>([
-  [null, [
-    ...VILLAGE_HUTS.map((h): SolidBox => ({
-      kind: 'box', x: h.x, z: h.z, hx: VILLAGE_HUT_HALF, hz: VILLAGE_HUT_HALF, yaw: h.yaw, top: VILLAGE_HUT_HEIGHT,
-    })),
-    { kind: 'box', x: SIGNPOST.x, z: SIGNPOST.z, hx: SIGNPOST_HALF.x, hz: SIGNPOST_HALF.z, yaw: 0, top: SIGNPOST_TOP },
-  ]],
-]);
+/** What is set down about a spot whose ground is `y` high, each as a box from the ground up. */
+function boxesOf(things: readonly SetDown[], at: { x: number; y: number; z: number }): SolidBox[] {
+  return things.map(({ what, x, y = 0, z, yaw = 0 }) => {
+    const [w, d] = footOf(what);
+    return { kind: 'box', x: at.x + x, z: at.z + z, hx: w / 2, hz: d / 2, yaw, top: at.y + y + sizeOf(what)[1] };
+  });
+}
+
 const NO_BOXES: SolidBox[] = [];
+const HOME: SolidBox[] = [
+  ...VILLAGE_HUTS.map((h): SolidBox => ({
+    kind: 'box', x: h.x, z: h.z, hx: VILLAGE_HUT_HALF, hz: VILLAGE_HUT_HALF, yaw: h.yaw, top: VILLAGE_HUT_HEIGHT,
+  })),
+  { kind: 'box', x: SIGNPOST.x, z: SIGNPOST.z, hx: SIGNPOST_HALF.x, hz: SIGNPOST_HALF.z, yaw: 0, top: SIGNPOST_TOP },
+];
+const CEDRICS = boxesOf([CEDRICS_TOWER], { ...CEDRIC_CAMP, y: CEDRIC_GROUND });
+
+/** what of it stands in `region` whatever is built there: at home the huts and the signpost, before the Rival Castle the
+ *  siege tower in Cedric's camp, once there is a camp (CedricCamp.tsx) */
+function alwaysThere(region: string | null): SolidBox[] {
+  if (region === null) return HOME;
+  return region === CEDRIC_WORLD && useGameStore.getState().completedQuests.includes(CEDRIC_REVEAL_QUEST) ? CEDRICS : NO_BOXES;
+}
+
+let room: { of: PlacedBuilding; list: SolidBox[] } | null = null;
+/** what stands about in the room the player is in, if they are in one */
+export function roomSolids({ interior, buildings }: Pick<GameState, 'interior' | 'buildings'>): SolidBox[] {
+  const of = interior && buildings.find((b) => b.id === interior);
+  if (!of) return NO_BOXES;
+  if (room?.of !== of) room = { of, list: boxesOf(INTERIORS[of.type]?.furniture ?? [], { ...pocketFor(of.type, of.id), y: 0 }) };
+  return room.list;
+}
 
 /** each region's site pieces as last made (keepSolids), and the keep and sites they were made from */
 const keptSites = new Map<string | null, { keep: KeepState | null; sites: SocketSite[]; list: SolidBox[] }>();
@@ -139,20 +169,20 @@ function sameBoxes(a: SolidBox[], b: SolidBox[]): boolean {
   return true;
 }
 
-const keptDrawn = new Map<string | null, { keep: SolidBox[]; list: SolidBox[] }>();
+const keptDrawn = new Map<string | null, { drawn: SolidBox[]; keep: SolidBox[]; list: SolidBox[] }>();
 
 /** What the world draws in `region` that is no placed piece, as the boxes it stands on — at home the village's two
  *  huts and the signpost (data/world.ts) and the keep's pieces standing (keepSolids); G-15b · at a destination, the
  *  pieces of a band's stronghold standing there (keepSolids). The same list while the sites' pieces are. */
 export function drawnSolids(region: string | null): SolidBox[] {
-  const drawn = DRAWN.get(region) ?? NO_BOXES;
+  const drawn = alwaysThere(region);
   const keep = keepSolids(region);
   if (keep === NO_BOXES) return drawn;
   if (drawn === NO_BOXES) return keep;
   const kept = keptDrawn.get(region);
-  if (kept && kept.keep === keep) return kept.list;
+  if (kept && kept.drawn === drawn && kept.keep === keep) return kept.list;
   const list = [...drawn, ...keep];
-  keptDrawn.set(region, { keep, list });
+  keptDrawn.set(region, { drawn, keep, list });
   return list;
 }
 

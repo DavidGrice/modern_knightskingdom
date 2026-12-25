@@ -13,6 +13,7 @@ import { isBuilt } from '@/game/types';
 import { destinationGroundY, getMountedRegion, homeGroundY } from '@/game/ground';
 import { labCanStandOn } from '@/game/data/labCapabilities';
 import { keepWalkwayAt } from '@/game/data/keep';
+import { pushOutOfBox, roomSolids } from '@/game/fixedSolids';
 import { STEP } from '@/game/valley';
 
 export const STEP_UP = 0.55; // max ledge height climbed without jumping
@@ -81,6 +82,10 @@ export function floorHeightAt(
   // work with no further special-casing anywhere.
   const walk = keepWalkwayAt(st.keep, x, z);
   if (walk > floor && walk <= feetY + WALKWAY_STEP) floor = walk;
+  // in a room, what stands about in it: the dais of a throne, a crate for whoever jumps up
+  for (const s of roomSolids(st)) {
+    if (s.top > floor && s.top <= feetY + STEP_UP && pushOutOfBox(s, x, z, PLAYER_RADIUS * 0.6)) floor = s.top;
+  }
   return floor;
 }
 
