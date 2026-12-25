@@ -10,10 +10,11 @@ import { UNIT } from '@/lib/scale';
 import { BUILDABLES, BUILDABLE_BY_ID } from './buildables';
 import { MODELS } from './dressing';
 import MEASURED from './modelSizes.measured.json';
-import { PROPS } from './modelSizes';
+import { fileOf, urlOf } from './modelSizes';
 
-const URLS = [...new Set([...BUILDABLES, ...Object.values(MODELS)].flatMap(({ model }) => model ?? []))].sort();
-const fileOf = (url: string) => url.slice(PROPS.length + 1, -'.glb'.length);
+const URLS = [...new Set([
+  ...BUILDABLES.flatMap(({ made }) => made?.of.map(({ what }) => urlOf(what)) ?? []), ...Object.values(MODELS).map(({ model }) => model),
+])].sort();
 
 describe('the models that are built or stand about', () => {
   it('have all been measured, and nothing else', () => {
@@ -37,7 +38,7 @@ describe('the models that are built or stand about', () => {
   }, 120_000);
 
   it.skipIf(!URLS.every(hasFile))('have the quintain on a base as large as the ground it takes up, in the middle of it (this machine only)', async () => {
-    const { min, max } = boxOf(standUpright('oc6095-2', await loadGlb(`${PROPS}/buildings/oc6095-2.glb`)), 0.1), [w, , d] = BUILDABLE_BY_ID.quintain.size;
+    const { min, max } = boxOf(standUpright('oc6095-2', await loadGlb(urlOf('buildings/oc6095-2'))), 0.1), [w, , d] = BUILDABLE_BY_ID.quintain.size;
     for (const [is, told] of [[min.x, -w / 2], [max.x, w / 2], [min.z, -d / 2], [max.z, d / 2]]) expect(Math.abs(is - told)).toBeLessThan(0.02);
   });
 });

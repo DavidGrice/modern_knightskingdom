@@ -76,6 +76,7 @@
 .keep-option:hover:not(:disabled) { border-color: var(--gold); background: rgba(232, 193, 65, .1); }
 .keep-option:disabled, .keep-option.short { opacity: .55; cursor: not-allowed; }
 .keep-option-thumb { width: 56px; height: 56px; object-fit: contain; flex: none; }
+.keep-option-thumb.b-ico { font-size: 38px; line-height: 56px; text-align: center; }
 .keep-option-body { flex: 1; min-width: 0; }
 .keep-option-name { font-size: 14px; color: var(--gold); }
 .keep-option-blurb { font-size: 11.5px; color: var(--parchment-dark); margin: 2px 0 5px; }

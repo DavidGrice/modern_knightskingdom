@@ -1,41 +1,36 @@
-import { describe, expect, it, vi } from 'vitest';
+import { createElement } from 'react';
+import * as THREE from 'three';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-// The component called as a plain function: what it draws through is a name, so what it returns is plain data.
-vi.mock('./PropModel', () => ({ default: 'PropModel' }));
+vi.mock('@/game/models', async () => (await import('@/testing/models')).models);
 
-import MerchantCamp from './MerchantCamp';
 import { BUILDABLE_BY_ID } from '@/game/data/buildables';
+import { layOut } from '@/game/data/builds';
 import { MERCHANT_CAMP_WALLS, MERCHANT_SPOT } from '@/game/data/trade';
+import { quarterTurnOf } from '@/lib/math';
+import { boxOf } from '@/testing/measure';
+import { mountScene, type Mounted } from '@/testing/scene';
+import MerchantCamp from './MerchantCamp';
 
-interface El { type: unknown; key: string | null; props: { children?: unknown; url?: string; height?: number; position?: number[]; yaw?: number; scale?: unknown } }
-const drawn = (): El[] => {
-  const walk = (el: unknown): El[] => (Array.isArray(el) ? el.flatMap(walk)
-    : el && typeof el === 'object' && 'props' in el ? ((el as El).type === 'PropModel' ? [el as El] : walk((el as El).props.children)) : []);
-  return walk((MerchantCamp as unknown as () => unknown)());
-};
+let mounted: Mounted;
+beforeAll(async () => { mounted = await mountScene(createElement(MerchantCamp)); });
+afterAll(async () => { await mounted.unmount(); });
 
 describe("the merchant's camp", () => {
   it('draws one wall piece per entry of the table, in its order, on the ground and facing as the table says', () => {
-    const walls = drawn();
-    expect(walls).toHaveLength(MERCHANT_CAMP_WALLS.length);
+    const walls = mounted.scene.children;
     expect(walls.length).toBeGreaterThan(0);
-    walls.forEach((el, i) => {
-      const w = MERCHANT_CAMP_WALLS[i];
-      expect(el.props.position).toEqual([w.x, 0, w.z]);
-      expect(el.props.yaw).toBe(w.yaw);
-    });
-    expect(new Set(walls.map((el) => el.key)).size).toBe(walls.length);
+    expect(walls.map((w) => ({ model: w.name, x: w.position.x, z: w.position.z, yaw: w.rotation.y }))).toEqual(MERCHANT_CAMP_WALLS);
   });
 
-  // each is the catalogue's own piece: its model, at the true height the catalogue gives it. PropModel caches by url
-  // and height together, so a piece drawn at any other height would be a second copy of the mesh.
-  it("draws each piece from the model of the wall the player can build, at that wall's height", () => {
-    drawn().forEach((el, i) => {
-      const piece = BUILDABLE_BY_ID[MERCHANT_CAMP_WALLS[i].model];
-      expect(piece.category).toBe('walls');
-      expect(el.props.url).toBe(piece.model);
-      expect(el.props.height).toBe(piece.size[1]);
-      expect(el.props.scale).toBeUndefined();
+  it('each of them is the wall that the player can build, and as large as theirs', () => {
+    MERCHANT_CAMP_WALLS.forEach(({ model, x, z, yaw }, i) => {
+      const { category, made } = BUILDABLE_BY_ID[model], [across, high, deep] = layOut(made!).size;
+      expect(category).toBe('walls');
+      const [w, d] = quarterTurnOf(yaw) % 2 ? [deep, across] : [across, deep], stands = boxOf(mounted.scene.children[i]);
+      for (const [corner, at] of [[stands.min, [x - w / 2, 0, z - d / 2]], [stands.max, [x + w / 2, high, z + d / 2]]] as const) {
+        expect(corner.distanceTo(new THREE.Vector3(...at)), model).toBeLessThan(1e-4);
+      }
     });
   });
 

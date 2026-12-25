@@ -578,7 +578,9 @@ describe('the challenges\' pieces are their grounds\' alone', () => {
     expect(waited).toEqual({ c2_wall: II, c3_cannon: III });
     // G-13 · and Challenge IV's engines, which its challenge stands there (fixtures, placed by no one: campaign4.test.ts)
     expect(Object.fromEntries(BUILDABLES.filter((b) => b.onlyAt && !b.fixture).map((b) => [b.id, b.onlyAt]))).toEqual(waited);
-    for (const b of BUILDABLES.filter((x) => !x.onlyAt)) expect([null, II, III].every((d) => buildableHere(b, d)), b.id).toBe(true);
+    // (nor the gatehouse of a castle's walls: data/keep.ts raises it, on its socket)
+    const nowhere = BUILDABLES.filter((x) => !x.onlyAt && ![null, II, III].every((d) => buildableHere(x, d)));
+    expect(nowhere.map((b) => [b.id, b.fixture])).toEqual([['gatehouse', true]]);
     expect([null, II, III].map((d) => buildableHere(BUILDABLE_BY_ID.c2_wall, d))).toEqual([false, true, false]);
     expect([null, II, III].map((d) => buildableHere(BUILDABLE_BY_ID.c3_cannon, d))).toEqual([false, false, true]);
   });

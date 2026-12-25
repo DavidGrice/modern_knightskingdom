@@ -13,7 +13,6 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '@/game/store/gameStore';
 import { audio } from '@/lib/audio';
-import { heightOf } from '@/game/data/buildables';
 import { CAMPAIGN } from '@/game/data/campaign';
 import { halvesOf, turnToLook } from '@/game/data/fronts';
 import { campaignColumn, campaignEnginesToStand, campaignTower } from '@/game/campaign';
@@ -123,7 +122,7 @@ export default function CampaignSiege() {
           <group ref={tip}>
             <group position-z={across}>
               <Suspense fallback={null}>
-                <RiggedProp assetId={spec.type} height={heightOf(spec.type)} rolled={() => towerState.along} />
+                <RiggedProp assetId={spec.type} rolled={() => towerState.along} />
                 <PropModel url="/assets/props/lab/l248901.glb" position={BOMB} />
               </Suspense>
             </group>

@@ -73,7 +73,7 @@ describe('what stands about', () => {
   for (const [name, thing] of Object.entries<ModelThing>(MODELS)) {
     const measured = thing.model.startsWith('/assets/props/') && hasFile(thing.model);
     it.skipIf(!measured)(`is as large as its file has it: ${name} (this machine only)`, async () => {
-      const stood = standUpright(modelName(thing.model), await loadGlb(thing.model), thing.height);
+      const stood = standUpright(modelName(thing.model), await loadGlb(thing.model));
       const size = boxOf(stood).getSize(new THREE.Vector3()), low = boxOf(stood, 1.75);
       expect(size.toArray().map((v, i) => Math.abs(v - thing.size[i]) < 0.005), `${size.toArray()} against ${thing.size}`).toEqual([true, true, true]);
       // where one walks into it: to within a hand's breadth or two, for its foot need not be under its middle

@@ -11,7 +11,7 @@ import { mountScene, type Mounted } from '@/testing/scene';
 import EnemyFigure from './EnemyFigure';
 
 vi.mock('../character/RiggedFigure', async () => (await import('@/testing/scene')).figures);
-vi.mock('../world/PropModel', async () => (await import('@/testing/scene')).props);
+vi.mock('@/game/models', async () => (await import('@/testing/models')).models);
 vi.mock('../world/RiggedProp', async () => {
   const { createElement: make, useLayoutEffect } = await import('react');
   return {

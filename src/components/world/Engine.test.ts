@@ -4,14 +4,14 @@ import { createElement, Fragment } from 'react';
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('./PropModel', async () => (await import('@/testing/scene')).props);
+vi.mock('@/game/models', async () => (await import('@/testing/models')).models);
 
 import { gameClock } from '@/game/clock';
 import { BUILDABLES } from '@/game/data/buildables';
 import { engineOf } from '@/game/data/engines';
 import { turnToLook } from '@/game/data/fronts';
 import { bring, loose, newEngine, spotAhead, swungBy, type EngineAtWork } from '@/game/engines';
-import { groupOf } from '@/lib/engineParts';
+import { groupOf } from '@/lib/movingParts';
 import { wrapAngle } from '@/lib/math';
 import { mountScene, type Mounted } from '@/testing/scene';
 import Engine, { SetUpEngine } from './Engine';

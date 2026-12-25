@@ -3,7 +3,7 @@
 // engine is worked is game/engines.ts; the quintain, which is training and no siege, is game/quintain.ts.)
 import { create } from 'zustand';
 import { audio, type SoundName } from '@/lib/audio';
-import type { Load } from '@/lib/engineParts';
+import type { Load } from '@/lib/movingParts';
 import { useGameStore } from './store/gameStore';
 import { damagePlayer, foesIn, resolveEnemyKill } from './combat';
 import { buildingsIn } from './byWorld';
@@ -16,7 +16,7 @@ import type { Mark } from './foesEngines';
 import { homeGroundY } from './ground';
 import { destinationFloorAt } from './playerPhysics/floor';
 import { siteGate, siteMaxHp, siteSocketWorld, siteSockets, siteStands, sitesIn } from './sites/sites';
-import { isBuilt, isDoorLike, type PlacedBuilding } from './types';
+import { isBuilt, isDoorLike, standsOpen, type PlacedBuilding } from './types';
 import { exposeDebug } from '@/lib/debugHooks';
 import { knockDown } from './combat/knockdown';
 import { crewState } from './crew';
@@ -333,7 +333,7 @@ export function ramCheck(rammerId: string, x: number, z: number) {
     // nothing standing: a ruin, or a building site not yet finished (it would be left a ruin, and its first raising
     // robbed of the credit a ruin's rebuilding does not earn)
     if (!isBuilt(b)) continue;
-    if (isDoorLike(b.type) && (st.gateOpen[b.id] ?? true)) continue; // already open — nothing to ram
+    if (standsOpen(b, st.gateOpen)) continue; // nothing to ram
     const d = Math.hypot(b.x - x, b.z - z);
     if (d > 2.1) continue;
     lastRamHitAt = now;
@@ -342,7 +342,7 @@ export function ramCheck(rammerId: string, x: number, z: number) {
       st.toggleGate(b.id);
       st.notify(
         b.type === 'door' ? 'The ram bursts the door off its hinges!'
-          : b.type === 'window' ? 'The ram smashes the shutters open!'
+          : b.type === 'window' ? 'The ram smashes the window!'
           : 'The ram splinters the gate open!',
         true,
       );

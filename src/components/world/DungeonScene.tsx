@@ -11,9 +11,9 @@ import { useMemo, useRef, useState, Suspense } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { dungeonState, type DungeonRoom } from '@/game/dungeon';
-import { BUILDABLE_BY_ID, heightOf } from '@/game/data/buildables';
+import { BUILDABLE_BY_ID } from '@/game/data/buildables';
 import { MODELS } from '@/game/data/dressing';
-import { InstancedProp, type InstancedNode } from './InstancedProps';
+import { InstancedPiece, type InstancedNode } from './InstancedProps';
 import PropModel from './PropModel';
 import Torch from './Torch';
 import RiggedFigure from '../character/RiggedFigure';
@@ -151,17 +151,10 @@ export default function DungeonScene() {
   // older in-memory layout somehow lacks the field (defensive only; every
   // fresh generateDungeonLayout() call sets it).
   const wall = layout && BUILDABLE_BY_ID[layout.wallStyle] ? layout.wallStyle : 'stonewall';
-  // Wave 16 · every wall in one descent shares this same url+height —
-  // only position/yaw differ per segment — so this is the same
-  // "many nodes, one url" shape InstancedProp already exists for (see
-  // ResourceNodes.tsx's TreeGroup), rather than one PropModel-driven GLB
-  // clone+draw-call per wall segment. Flagged for real by Wave 16's
-  // profiling pass (dungeon.ts's own item (b) note). Collision is unaffected
-  // — game/nav/registry.ts and game/playerPhysics/collide.ts read `layout.walls` directly, not the
-  // rendered mesh. Real frustum culling stays ON (InstancedProp's default) —
-  // a whole descent's walls span multiple rooms out to the 96-unit reach
-  // limit, nothing like the small compact patches that opt out of it; see
-  // InstancedSubMeshes' own doc.
+  // Wave 16 · every wall in one descent is the same piece, and only stands elsewhere and is turned otherwise: one batch of
+  // them (as ResourceNodes.tsx's trees are) rather than a copy and its draw calls for each. (What stops one at them does not
+  // go by what is drawn: game/nav/registry.ts and game/playerPhysics/collide.ts read `layout.walls` directly.) It is
+  // culled: a whole descent's walls span several rooms, out to the 96-unit reach limit.
   const wallNodes: InstancedNode[] = useMemo(
     () => (layout ? layout.walls.map((w) => ({ x: w.x - ox, z: w.z - oz, yaw: w.rot === 1 ? Math.PI / 2 : 0, scale: 1 })) : []),
     [layout, ox, oz],
@@ -217,7 +210,7 @@ export default function DungeonScene() {
       ))}
 
       <Suspense fallback={null}>
-        <InstancedProp url={BUILDABLE_BY_ID[wall].model!} height={heightOf(wall)} nodes={wallNodes} />
+        <InstancedPiece type={wall} nodes={wallNodes} frustumCulled />
       </Suspense>
     </group>
   );

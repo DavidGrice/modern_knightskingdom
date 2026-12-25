@@ -25,7 +25,7 @@ import { landHalf, sizeFor } from './data/buildables';
 import { KEEP_PART_BY_ID } from './data/keep';
 import { siteGate, siteSocketWorld, siteSockets, sitesIn } from './sites/sites';
 import { isRampart, wallLinks } from './walls';
-import { isBuilt, isDoorLike } from './types';
+import { isBuilt, isDoorLike, standsOpen } from './types';
 import { playerState } from './playerState';
 import { exposeDebug } from '@/lib/debugHooks';
 
@@ -125,7 +125,7 @@ export function refreshFort(force = false) {
     if (!isBuilt(b)) return false;                // a staked-out site stops nothing
     if (!isRampart(b.type)) return false;
     // a raised gate is a hole in your wall, and it should read as one
-    if (isDoorLike(b.type) && (st.gateOpen[b.id] ?? true)) return false;
+    if (standsOpen(b, st.gateOpen)) return false;
     return true;
   });
   for (const b of barriers) {

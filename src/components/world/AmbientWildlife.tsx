@@ -15,7 +15,7 @@
 // time, honestly, beats inventing a placeholder primitive that would read as
 // a visible downgrade next to this game's real-extracted-mesh standard.
 //
-// RENDERER — plain `useNormalizedProp` (PropModel.tsx), the SAME path
+// RENDERER — plain `useProp` (PropModel.tsx), the SAME path
 // Wildlife.tsx's own wild falcon already uses for this exact mesh, NOT
 // RiggedProp (the renderer Wildlife.tsx's horses use, whose automatic
 // gait/graze sway a prior draft of this wave's design assumed would cover
@@ -33,7 +33,7 @@
 // Wildlife.tsx's own Falcon/Bat already use for the same donor family.
 import { Suspense, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { useNormalizedProp } from './PropModel';
+import { useProp } from './PropModel';
 import { homeGroundY } from '@/game/ground';
 import { agentManager } from '@/ai/core/AgentManager';
 import { stepLocomotion } from '@/ai/core/Locomotion';
@@ -48,7 +48,7 @@ const SMALL = 1 / 5;
 const BEAK_TURN = Math.PI / 2;
 
 function Songbird({ id }: { id: string }) {
-  const model = useNormalizedProp(ASSET_URL);
+  const model = useProp(ASSET_URL);
   const instance = useMemo(() => model.clone(true), [model]);
   const group = useRef<THREE.Group>(null);
   // desync each bird's own hop clock, same convention as Wildlife.tsx's own
@@ -77,7 +77,7 @@ function Songbird({ id }: { id: string }) {
 
   return (
     <group ref={group}>
-      <primitive object={instance} scale={SMALL} />
+      <primitive object={instance} name={ASSET_URL} scale={SMALL} />
     </group>
   );
 }

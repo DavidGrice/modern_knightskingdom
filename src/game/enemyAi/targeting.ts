@@ -11,7 +11,7 @@ import { playerState } from '@/game/playerState';
 import { findPath, getNavGrid, inSight, navBlocked, navReachable, HOME_NAV_CELLS } from '@/game/navgrid';
 import { KEEP_PART_BY_ID } from '@/game/data/keep';
 import { BUILDABLE_BY_ID, sizeFor } from '@/game/data/buildables';
-import { isBuilt, isDoorLike, isHomeBuilding, type PlacedBuilding } from '@/game/types';
+import { isBuilt, isDoorLike, isHomeBuilding, standsOpen, type PlacedBuilding } from '@/game/types';
 import { HOME_X, HOME_Z } from '@/game/data/villagers';
 import { nearestStore } from '@/game/storage';
 import { isRampart } from '@/game/walls';
@@ -64,7 +64,7 @@ const SIDE_PROBE = 1.6;
  *  or a gate standing shut, finished, at home — never a gate standing open, which is the way through (G-07: the pieces
  *  a lost raid's resolver ruins, directors/raidSettle.ts) */
 export function batterable(st: Pick<GameState, 'gateOpen'>, b: PlacedBuilding): boolean {
-  return isHomeBuilding(b) && isBuilt(b) && isRampart(b.type) && !(isDoorLike(b.type) && (st.gateOpen[b.id] ?? true));
+  return isHomeBuilding(b) && isBuilt(b) && isRampart(b.type) && !standsOpen(b, st.gateOpen);
 }
 
 /** G-03 · the ground `gap` out from each face of one of the player's pieces (its footprint as sizeFor has it, turned

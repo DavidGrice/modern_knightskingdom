@@ -2,11 +2,14 @@
 // drawn (the renderer only nods) and nothing runs by itself: the test runs the frames. So what a component puts in the
 // scene can be measured where the player would see it: where somebody stands, which way he looks, what is shown.
 //
-// The game's models are not on the machine that runs the tests, so what loads one is mocked with a stand-in from here:
+// The game's models are not on the machine that runs the tests, so what loads one is mocked with a stand-in: from here,
 //
 //   vi.mock('../character/RiggedFigure', async () => (await import('@/testing/scene')).figures);
-//   vi.mock('./PropModel', async () => (await import('@/testing/scene')).props);
 //   vi.mock('@/lib/rig/moulds', async () => (await import('@/testing/scene')).moulds);
+//
+// for all that is not a figure's (models.ts),
+//
+//   vi.mock('@/game/models', async () => (await import('@/testing/models')).models);
 //
 // and what puts a figure together gives back an empty one (figure.ts's bareRig):
 //
@@ -17,11 +20,7 @@ import { createElement, type ReactNode } from 'react';
 import { act, advance, createRoot, extend } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { FigureLook } from '@/game/types';
-import { enginePartsOf } from '@/lib/engineParts';
-import { modelName } from '@/lib/modelName';
 import type { Stance } from '@/lib/rig/stances';
-import type { PieceHeight } from '@/lib/scale';
-import { engineModel } from './engines';
 
 extend(THREE as unknown as Parameters<typeof extend>[0]);
 
@@ -63,6 +62,17 @@ export async function mountScene(element: ReactNode): Promise<Mounted> {
   };
 }
 
+/** A click on `thing`, or one with the right button: handed on to whatever listens for one, from there up, until somebody keeps
+ *  it to themselves; as @react-three/fiber does with what the mouse is over. Gives back whether anybody did, and whether the
+ *  browser's own menu is kept from opening. */
+export function click(thing: THREE.Object3D, button: 'onClick' | 'onContextMenu' = 'onClick'): { kept: boolean; noMenu: boolean } {
+  const done = { kept: false, noMenu: false };
+  const event = { stopPropagation() { done.kept = true; }, nativeEvent: { preventDefault() { done.noMenu = true; } } };
+  type Listens = { __r3f?: { handlers: Partial<Record<typeof button, (e: typeof event) => void>> } };
+  for (let at: THREE.Object3D | null = thing; at && !done.kept; at = at.parent) (at as Listens).__r3f?.handlers[button]?.(event);
+  return done;
+}
+
 /** in place of character/RiggedFigure: an empty object by the figure's name, its front (+z) where the model's is, that
  *  notes which way they hold themselves (`userData.stance`) */
 export const figures = {
@@ -78,23 +88,4 @@ export const moulds = {
     Object.assign(new THREE.Mesh(), { name: steel ? `${steel} ${mould}` : mould })
   ),
   preloadMoulds() {},
-};
-
-const engines = new Map<string, THREE.Object3D>();
-/** the stand-in for the model of a siege engine (engines.ts): the same one for whoever asks */
-function engineAt(url: string, height?: PieceHeight): THREE.Object3D {
-  const key = `${url} ${height}`;
-  if (!engines.has(key)) engines.set(key, Object.assign(engineModel(modelName(url), height), { name: url }));
-  return engines.get(key)!;
-}
-
-/** in place of world/PropModel: an empty object by the model's file, placed and turned as the model is; a siege engine
- *  has all that moves on it */
-export const props = {
-  default: ({ url, position = [0, 0, 0], yaw = 0 }: { url: string; position?: [number, number, number]; yaw?: number }) => (
-    createElement('object3D', { name: url, position, 'rotation-y': yaw })
-  ),
-  useNormalizedProp: (url: string, height?: PieceHeight): THREE.Object3D => (
-    enginePartsOf(modelName(url)) ? engineAt(url, height) : Object.assign(new THREE.Object3D(), { name: url })
-  ),
 };

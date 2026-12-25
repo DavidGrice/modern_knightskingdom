@@ -185,7 +185,7 @@ describe('the stronghold as the band grows', () => {
 });
 
 describe("the stronghold's sections are solid", () => {
-  it('its finished sections are in its destination\'s solids, a ruin and an open gate are not, and home\'s are not touched', () => {
+  it('its finished sections are in its destination\'s solids, of an open gate its two towers, a ruin is not, and home\'s are not touched', () => {
     grow(3);
     expect(keepSolids(G)).toHaveLength(15);
     expect(drawnSolids(G)).toBe(keepSolids(G));
@@ -195,7 +195,9 @@ describe("the stronghold's sections are solid", () => {
     game().damageSitePart(WOLVES.id, 'e2', 999);
     expect(keepSolids(G)).toHaveLength(15);
     game().toggleSiteGate(WOLVES.id, STRONGHOLD_GATE);
-    expect(keepSolids(G)).toHaveLength(14);
+    expect(keepSolids(G)).toHaveLength(16);
+    const gap = siteSocketWorld(fort(), STRONGHOLD_GATE)!;
+    expect(keepSolids(G).filter((b) => Math.hypot(b.x - gap.x, b.z - gap.z) < 4).map((b) => [b.hx, b.hz])).toEqual([[1.2, 1.2], [1.2, 1.2]]);
     expect(keepSolids(null)).toEqual([]);
     expect(keepSolids('template-06')).toEqual([]);
   });

@@ -10,7 +10,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { loadRiggedProp, type RiggedProp as Rig } from '@/lib/propRig';
-import type { PieceHeight } from '@/lib/scale';
 
 /** the lab numbers a model's wheels, or names them by where they are: front, middle or back, left or right */
 const WHEEL_RE = /^wheel_(\d+|[FMB][LR])$/;
@@ -29,14 +28,11 @@ export function stepGait(clock: number, dt: number, gaitSpeed: number, parts: Re
 
 export default function RiggedProp({
   assetId,
-  height,
   gaitSpeed = 0,
   rolled,
   onReady,
 }: {
   assetId: string;
-  /** how tall a piece of the catalogue stands (metres); nothing else says so for itself (lib/scale.ts) */
-  height?: PieceHeight;
   /** metres/second, for anything with a walk cycle (the horses). 0 means
    *  standing, which for a horse means grazing rather than frozen. */
   gaitSpeed?: number;
@@ -53,7 +49,7 @@ export default function RiggedProp({
 
   useEffect(() => {
     let alive = true;
-    loadRiggedProp(assetId, height).then((r) => {
+    loadRiggedProp(assetId).then((r) => {
       if (!alive) return;
       if (!r) {
         setRig(null);
@@ -69,7 +65,7 @@ export default function RiggedProp({
       setRig({ group: clone, parts });
     });
     return () => { alive = false; };
-  }, [assetId, height]);
+  }, [assetId]);
   useLayoutEffect(() => { if (rig) onReady?.(rig); }, [rig]);
 
   useFrame((_, dt) => {

@@ -1,7 +1,6 @@
 // CLN-10 · split out of buildables.ts unchanged: a placed piece's geometry — its footprint and height, which
 // pieces fall inside a rectangle, and the collision boxes the player, the nav grid and line of sight all read.
 import { quarterTurnOf, wrapAngle } from '@/lib/math';
-import type { PieceHeight } from '@/lib/scale';
 import type { BuildRect, PlacedBuilding } from '../../types';
 import { shapeFor, shapesLoaded } from '../../collisionShapes';
 import { BUILDABLE_BY_ID } from './catalog';
@@ -20,9 +19,9 @@ export const footprintsMeet = (a: { x: number; z: number }, [aw, ad]: Ground, b:
   Math.abs(a.x - b.x) < (aw + bw) / 2 - 0.02 && Math.abs(a.z - b.z) < (ad + bd) / 2 - 0.02
 );
 
-/** how tall it stands, unscaled: the one height its model may be drawn at (lib/scale.ts) */
-export function heightOf(type: string): PieceHeight {
-  return (BUILDABLE_BY_ID[type]?.size[1] ?? 1) as PieceHeight;
+/** how tall it stands, unscaled */
+export function heightOf(type: string): number {
+  return BUILDABLE_BY_ID[type]?.size[1] ?? 1;
 }
 
 /**
@@ -109,6 +108,8 @@ export interface CollisionBox {
   hx: number; hz: number; yBase: number; yTop: number;
   /** centre offset from the building origin, in already-rotated world axes */
   ox?: number; oz?: number;
+  /** it is there while the piece stands open too: a gate's posts, and the wall over the way between them */
+  stays?: boolean;
 }
 
 /** the stack of collision sub-boxes for a building type at a given base Y
@@ -168,10 +169,13 @@ export function solidOffsetRotated(type: string, rot: number): [number, number] 
   return [x, z];
 }
 
+/** a piece as far as it says where it stands: one that is placed, or about to be */
+export type Placing = Pick<PlacedBuilding, 'type' | 'x' | 'y' | 'z' | 'rot' | 'yaw' | 'scale'>;
+
 /** Where a placed piece stands and which way: the middle of the foot its model is drawn on, how far that is turned
  *  (rotation.y), and how many times as large as the catalogue has it. A freeform piece has a turn of its own; what stops one
  *  at it goes by the quarter turn next to that all the same (PlacedBuilding.yaw), and so does the shift of its stone. */
-export function standsAt({ type, x, y = 0, z, rot, yaw, scale = 1 }: PlacedBuilding): { x: number; y: number; z: number; turn: number; scale: number } {
+export function standsAt({ type, x, y = 0, z, rot, yaw, scale = 1 }: Placing): { x: number; y: number; z: number; turn: number; scale: number } {
   const [ox, oz] = solidOffsetRotated(type, rot);
   return { x: x - ox, y, z: z - oz, turn: yaw ?? (rot * Math.PI) / 2, scale };
 }
@@ -211,7 +215,7 @@ export function collisionBoxesFor(type: string, rot: number): CollisionBox[] {
         ox = nx; oz = nz;
         const th = hx; hx = hz; hz = th;
       }
-      return { hx, hz, ox, oz, yBase: b.cy - b.hy, yTop: b.cy + b.hy };
+      return { hx, hz, ox, oz, yBase: b.cy - b.hy, yTop: b.cy + b.hy, ...(b.stays ? { stays: true } : {}) };
     });
   }
 
@@ -247,4 +251,11 @@ export function collisionBoxesFor(type: string, rot: number): CollisionBox[] {
 
   if (coreTop < fullTop) boxes.push({ hx: sx / 2, hz: sz / 2, yBase: coreTop, yTop: fullTop });
   return boxes;
+}
+
+/** What a placed piece stops people and shots with: all of it, or if it stands `open` (types/world.ts's standsOpen) only what
+ *  of it stays then, which of a door is nothing. */
+export function solidsOf({ type, rot }: Pick<PlacedBuilding, 'type' | 'rot'>, open: boolean): CollisionBox[] {
+  const boxes = collisionBoxesFor(type, rot);
+  return open ? boxes.filter(({ stays }) => stays) : boxes;
 }

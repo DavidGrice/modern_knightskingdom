@@ -7,6 +7,7 @@ import { useEnemyStore, type EnemyData } from './combat';
 import { worldEnv } from './env';
 import { roadEntry } from './data/road';
 import { HOME_X, HOME_Z } from './data/villagers';
+import { BUILDABLE_BY_ID } from './data/buildables';
 import { APPROACH_RING, approachPoint, bearingFromHome, raidSeedFor, raidSides } from './directors/approach';
 import { raidDirector } from './directors/raidDirector';
 import { raidSize, stockpileValue } from './directors/raidTiming';
@@ -44,6 +45,8 @@ vi.mock('@/game/navgrid', async (original) => {
 
 const HERO: CharacterConfig = { name: 'Sides', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
 const game = () => useGameStore.getState();
+/** from the middle of a gate to its face */
+const GATE_FACE = BUILDABLE_BY_ID.gate.size[2] / 2;
 let notes: string[] = [];
 let now = 5_000_000;
 const was = { x: playerState.x, z: playerState.z };
@@ -252,8 +255,8 @@ describe('the walk in', () => {
     const home = raider(40, 40.2, {}, m as Partial<Mob>);
     stepEnemy(frameOf(away), 0.05);
     stepEnemy(frameOf(home), 0.05);
-    expect(Math.abs(home.mob.z - 40)).toBeGreaterThanOrEqual(1.5);
-    expect(Math.abs(away.mob.z - 40)).toBeLessThan(1.5);
+    expect(Math.abs(home.mob.z - 40)).toBeCloseTo(GATE_FACE + 0.5, 9);
+    expect(Math.abs(away.mob.z - 40)).toBeLessThan(GATE_FACE);
   });
 });
 
@@ -352,7 +355,7 @@ describe('shut off from his mark, a raider batters a way through: the keep\'s ga
     grid();
     expect(navReachable(60, -40, 60, -60)).toBe(false);
     const way = siegeWay(game(), 60, -40, 60, -60)!;
-    expect(way.at(-1)).toEqual({ x: 58, z: -60 + 8 + 1 + 0.6 }); // the gate's outer face (2 m deep)
+    expect(way.at(-1)).toEqual({ x: 58, z: expect.closeTo(-60 + 8 + GATE_FACE + 0.6, 9) }); // off the gate's outer face
     expect(way.length).toBeGreaterThan(1);
     useGameStore.setState({ buildings: palisadeRing(60, -60, 8, 'palisade') });
     grid();
@@ -371,7 +374,7 @@ describe('shut off from his mark, a raider batters a way through: the keep\'s ga
     // the player's ring round the keep, its gate shut: the keep's own faces lie inside it, out of his reach
     useGameStore.setState({ buildings: palisadeRing(0, 0, 16, 'gate'), gateOpen: { gate: false } });
     grid();
-    expect(siegeWay(game(), 0, 30, 2, 2)!.at(-1)).toEqual({ x: -2, z: 16 + 1 + 0.6 });
+    expect(siegeWay(game(), 0, 30, 2, 2)!.at(-1)).toEqual({ x: -2, z: expect.closeTo(16 + GATE_FACE + 0.6, 9) });
   });
 
   it('batters the player\'s gate he stands against down to a ruin to rebuild, never to rubble', () => {
@@ -417,7 +420,7 @@ describe('shut off from his mark, a raider batters a way through: the keep\'s ga
   });
 
   it('in the saddle, batters it over the neck of his horse; and nothing that he only rides past', () => {
-    const outer = -60 + 8 + 1; // the gate's outer face
+    const outer = -60 + 8 + GATE_FACE;
     useGameStore.setState({ buildings: palisadeRing(60, -60, 8, 'gate'), gateOpen: { gate: false } });
     grid();
     Object.assign(playerState, { x: 60, z: -60 });

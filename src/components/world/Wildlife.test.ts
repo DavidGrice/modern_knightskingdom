@@ -13,7 +13,7 @@ vi.mock('react', async (original) => ({
 vi.mock('@react-three/fiber', () => ({ useFrame: () => undefined }));
 vi.mock('@/game/store/gameStore', () => ({ useGameStore: (pick: (state: typeof game.state) => unknown) => pick(game.state) }));
 vi.mock('../fps/PlayerController', () => ({ playerState: { x: 0, y: 0, z: 0 } }));
-vi.mock('./PropModel', () => ({ default: 'PropModel', useNormalizedProp: () => null }));
+vi.mock('./PropModel', () => ({ default: 'PropModel', useProp: () => null }));
 vi.mock('./RiggedProp', () => ({ default: 'RiggedProp' }));
 vi.mock('@/lib/audio', () => ({ audio: { play: () => undefined } }));
 

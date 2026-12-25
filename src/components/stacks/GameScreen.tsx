@@ -243,7 +243,10 @@ export default function GameScreen() {
           // (can't change on an already-created WebGL context), so this only
           // takes effect on the next full Canvas mount, same category of
           // limitation as the quality tier's own antialias/powerPreference.
-          gl={{ antialias: profile.gl.antialias && aaMode === 'off', powerPreference: profile.gl.powerPreference }}
+          // (clipping: a piece that goes up is cut off where its work has got to, ConstructionSite.tsx and Ghosts.tsx)
+          gl={{
+            antialias: profile.gl.antialias && aaMode === 'off', powerPreference: profile.gl.powerPreference, localClippingEnabled: true,
+          }}
           // (to where the haze has closed, at the longest view distance there is: nobody sees anything end there)
           camera={{ fov, near: 0.1, far: HAZE.clear.far * VIEW_DISTANCE.max, position: [0, 1.6, 26] }}
           style={{ position: 'absolute', inset: 0 }}

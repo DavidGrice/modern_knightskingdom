@@ -3,7 +3,7 @@
 // west meadow, a falcon circling high overhead by day, and bats at night.
 import { Suspense, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { useNormalizedProp } from './PropModel';
+import { useProp } from './PropModel';
 import RiggedProp from './RiggedProp';
 import { worldEnv } from '@/game/env';
 import { audio } from '@/lib/audio';
@@ -115,7 +115,7 @@ function Horse({ id, url, home, world }: { id: string; url: string; home: [numbe
 }
 
 function Falcon() {
-  const model = useNormalizedProp(`${C}/l254600.glb`);
+  const model = useProp(`${C}/l254600.glb`);
   const instance = useMemo(() => model.clone(true), [model]);
   const group = useRef<THREE.Group>(null);
   const t = useRef(Math.random() * 100);
@@ -218,7 +218,7 @@ function Falcon() {
 }
 
 function Bat({ seed }: { seed: number }) {
-  const model = useNormalizedProp(`${C}/l3010300.glb`);
+  const model = useProp(`${C}/l3010300.glb`);
   const instance = useMemo(() => model.clone(true), [model]);
   const group = useRef<THREE.Group>(null);
   const t = useRef(seed * 17.3);

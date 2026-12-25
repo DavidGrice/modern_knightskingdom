@@ -37,8 +37,8 @@
 // run, a corner, a gatehouse shut — is a turned box on its socket's footprint (sites/sites.ts's siteSocketWorld), drawn
 // with the huts (drawnSolids), so the player, the grid and line of sight take it as they take a hut; the raiders, who
 // no grid stops, are put back out of it themselves (enemyAi/movement.ts). Left open, each a way in: a bare socket, a
-// piece still going up, a ruin (a breach, OD-01), a gatehouse standing open, and the bailey's hall, which stands in the
-// middle of the ring and walls nothing in.
+// piece still going up, a ruin (a breach, OD-01), the way through a gatehouse standing open, between its two towers, and
+// the bailey's hall, which stands in the middle of the ring and walls nothing in.
 //
 // G-15b · and every other socket site's — an outlaw band's stronghold at its destination — under that destination's
 // region, by the same rule: what the player is stopped by there (collide.ts's destination branch), the walkers' grid
@@ -47,7 +47,8 @@
 //
 // And what stands about in a room (data/interiors.ts), which only the player walks in: roomSolids.
 import { quarterTurnOf } from '@/lib/math';
-import { knownSolidOffsetRotated } from './data/buildables';
+import { heightOf, knownSolidOffsetRotated } from './data/buildables';
+import { GATEWAY } from './data/builds';
 import { CEDRICS_TOWER, footOf, sizeOf, type SetDown } from './data/dressing';
 import { INTERIORS, pocketFor } from './data/interiors';
 import { MERCHANT_CAMP_WALLS } from './data/trade';
@@ -125,13 +126,13 @@ export function roomSolids({ interior, buildings }: Pick<GameState, 'interior' |
 const keptSites = new Map<string | null, { keep: KeepState | null; sites: SocketSite[]; list: SolidBox[] }>();
 
 /** G-02 · the socket sites' pieces standing in `region` (null: home, where the keep is; G-15b · at a destination, a
- *  band's stronghold), as the boxes they stand on: every finished piece on a wall or corner socket but a gatehouse
- *  standing open, as tall as its wall walk (or, with none, itself) above the site's ground. Looked at again whenever the
- *  keep's or the sites' record changes, and the same list while its boxes are the same, so that what keeps something
- *  made from it (the grid and its regions, line of sight, the merchant's wide mask) makes it again only when a piece is
- *  finished, ruined or rebuilt, the gatehouse opened or shut, the foundation moved — G-03: not at every blow of a siege
- *  or hammer stroke on a piece going up, which change the record and no box, and re-stamped the home grid each time
- *  (ROADMAP.md, "the walls' path and grid work is unbounded per frame"). */
+ *  band's stronghold), as the boxes they stand on: every finished piece on a wall or corner socket, and of a gatehouse
+ *  standing open its two towers, each as tall as its wall walk (or, with none, itself) above the site's ground. Looked
+ *  at again whenever the keep's or the sites' record changes, and the same list while its boxes are the same, so that
+ *  what keeps something made from it (the grid and its regions, line of sight, the merchant's wide mask) makes it again
+ *  only when a piece is finished, ruined or rebuilt, the gatehouse opened or shut, the foundation moved — G-03: not at
+ *  every blow of a siege or hammer stroke on a piece going up, which change the record and no box, and re-stamped the
+ *  home grid each time (ROADMAP.md, "the walls' path and grid work is unbounded per frame"). */
 export function keepSolids(region: string | null): SolidBox[] {
   const { keep, sites } = useGameStore.getState();
   const kept = keptSites.get(region);
@@ -139,14 +140,18 @@ export function keepSolids(region: string | null): SolidBox[] {
   const list: SolidBox[] = [];
   for (const site of sitesIn({ keep, sites }, region)) {
     for (const sock of siteSockets(site)) {
-      if (sock.kind === 'centre' || !siteStands(site, sock.id) || siteGate(site, sock.id) === 'open') continue;
+      if (sock.kind === 'centre' || !siteStands(site, sock.id)) continue;
       const part = KEEP_PART_BY_ID[site.parts[sock.id]];
       if (!part) continue;
-      const at = siteSocketWorld(site, sock.id)!;
-      list.push({
-        kind: 'box', x: at.x, z: at.z, hx: at.along, hz: at.across, yaw: at.yaw,
-        top: (site.y ?? 0) + (part.walkway ?? part.height), ...(part.walkway ? { walk: true } : {}),
-      });
+      const { x, z, along, across, yaw } = siteSocketWorld(site, sock.id)!;
+      const piece: SolidBox = {
+        kind: 'box', x, z, hx: along, hz: across, yaw,
+        top: (site.y ?? 0) + (part.walkway ?? heightOf(part.piece)), ...(part.walkway ? { walk: true } : {}),
+      };
+      if (siteGate(site, sock.id) === 'open') {
+        const hx = (along - GATEWAY / 2) / 2, off = along - hx;
+        list.push(...[-off, off].map((u) => ({ ...piece, x: x + u * Math.cos(yaw), z: z - u * Math.sin(yaw), hx })));
+      } else list.push(piece);
     }
   }
   const was = kept?.list ?? NO_BOXES;

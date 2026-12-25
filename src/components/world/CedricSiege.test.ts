@@ -3,12 +3,11 @@
 import { createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('./PropModel', async () => (await import('@/testing/scene')).props);
+vi.mock('@/game/models', async () => (await import('@/testing/models')).models);
 
 import { cedricWarState } from '@/game/cedricSiege';
 import { gameClock } from '@/game/clock';
 import { useEnemyStore } from '@/game/combat';
-import { BUILDABLE_BY_ID } from '@/game/data/buildables';
 import { lookOf } from '@/game/data/fronts';
 import { roadEntry } from '@/game/data/road';
 import { CEDRIC_REVEAL_QUEST } from '@/game/data/world';
@@ -27,7 +26,7 @@ import CedricSiege from './CedricSiege';
 const HERO: CharacterConfig = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
 const ENTRY = roadEntry(), CATAPULT = 'oc6096-4', THROWER = 'oc1289', DT = 1 / 20;
 const piece = (id: string, x: number, z: number, over: Partial<PlacedBuilding> = {}): PlacedBuilding => ({ id, type: 'stable', x, z, rot: 0, built: 1, ...over });
-const drawn = (type: string) => mounted.scene.getObjectByName(BUILDABLE_BY_ID[type].model!)?.parent;
+const drawn = (type: string) => mounted.scene.getObjectByName(type)?.parent;
 let mounted: Mounted;
 /** seconds since it came; and what has been struck, by how much and why, and when that was thrown */
 let now: number, thrown: { type: string; at: number }[], struck: [what: string, damage: number, cause: string][];

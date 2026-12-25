@@ -6,7 +6,8 @@
 // rider, a cup fits the hand and a barrel comes up to one's hip, as they do in a box of bricks.
 //
 // Two things are larger: a castle's masonry, whose walls have to meet on the building grid (GRID_UNIT), and the landscapes
-// with all that grows (WORLD_SCALE). Whatever else is not life size says how large it is, and why.
+// with all that grows (WORLD_SCALE). Whatever else is not life size says how large it is, and why: a piece of the catalogue
+// there (game/data/buildables/catalog.ts), and what is drawn by itself with a `scale`. Nothing can be given a height.
 
 /** Metres to a unit of a model's file. With it a minifigure, its head bare, stands 1.75 m tall. */
 export const UNIT = 0.35 / 8;
@@ -18,7 +19,3 @@ export const GRID_UNIT = 0.05;
  *  them, the last time in August 2026: a castle is 29 m wide now. Nothing else has to be changed with it, for the places there
  *  are written in the landscapes' own units (game/data/places.ts). */
 export const WORLD_SCALE = 0.075;
-
-/** How tall a piece of the catalogue stands (metres). It is the one height a model can be given, and `heightOf`
- *  (game/data/buildables) the one that gives it: a height made up on the spot does not type-check. */
-export type PieceHeight = number & { readonly ofThePiece: true };

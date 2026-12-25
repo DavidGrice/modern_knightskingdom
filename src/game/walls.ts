@@ -70,13 +70,14 @@ function attachPoints(b: PlacedBuilding, msx: number, msz: number) {
   ];
 }
 
-/** how near the cursor has to be to an open end before the ghost jumps to it.
- *  Deliberately shorter than half the shallowest wall mesh (2.4m deep, so its
- *  side-face attach point sits 1.6m out for a door and 2.4m for another wall):
- *  hovering over the MIDDLE of a wall must still place a piece on top of it,
- *  or stacking a second course becomes impossible. The magnet only ever
- *  reaches out from a piece's open ends. */
+/** how near the cursor has to be to where a piece would stand beside another before the ghost jumps there (metres) */
 const SNAP_REACH = 1.5;
+
+/** whether (x, z) is over the ground that `b` takes */
+function isOver({ type, rot, x: bx, z: bz }: PlacedBuilding, x: number, z: number): boolean {
+  const [sx, sz] = sizeFor(type, rot);
+  return Math.abs(x - bx) < sx / 2 && Math.abs(z - bz) < sz / 2;
+}
 
 interface WallSnap {
   x: number;
@@ -90,6 +91,9 @@ interface WallSnap {
  * what is already built. Returns null when the piece is not part of the wall
  * family, or when nothing standing is near enough to connect to — both of
  * which mean "fall back to the ordinary grid snap".
+ *
+ * Whoever points at a piece itself means on top of it, and not beside it: or there would be no laying a second course on one
+ * that is less deep than the reach, as a door is, and a gate.
  */
 export function wallSnap(
   type: string,
@@ -106,7 +110,7 @@ export function wallSnap(
     if ((b.world ?? null) !== (world ?? null)) continue;
     // an unfinished site is still a committed footprint — a run laid out ahead
     // of the hammer should line up exactly like one already standing
-    if (!snapsAsWall(b.type)) continue;
+    if (!snapsAsWall(b.type) || isOver(b, px, pz)) continue;
     for (const c of attachPoints(b, msx, msz)) {
       const d = Math.hypot(c.x - px, c.z - pz);
       if (d > SNAP_REACH) continue;

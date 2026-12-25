@@ -62,6 +62,7 @@ vi.mock('@/components/fps/aimReadout', () => ({ readAim: () => {}, pinNameplate:
 import PlayerController from '@/components/fps/PlayerController';
 import Npc, { DestinationCourtNpcs } from '@/components/world/Npc';
 import BuildController from '@/components/build/BuildController';
+import type { BuildGhostProps } from '@/components/build/BuildGhost';
 import { buildArea, within } from '@/components/build/useBuildCamera';
 import BuildBar from '@/components/hud/BuildBar';
 import { InRightHand } from '@/components/character/gear/held';
@@ -214,10 +215,10 @@ describe('Richard\'s gift', () => {
       const ground = () => view.render().find((e) => e.props.onPointerMove)!.props as Record<string, (e: unknown) => void>;
       ground().onPointerMove({ point: new THREE.Vector3(x, 0, z) });
       ground().onPointerDown({ button: 0, stopPropagation: () => {}, point: new THREE.Vector3(x, 0, z) });
-      const { valid } = view.render().find((e) => e.type === 'BuildGhost')!.props;
+      const { held } = view.render().find((e) => e.type === 'BuildGhost')!.props as unknown as BuildGhostProps;
       for (let i = 0; i < 64; i++) { view.frame(); view.render(); }
       ground().onPointerLeave({});
-      return valid;
+      return held?.ok;
     };
     expect([hold(SITE.x + 10, SITE.z), game().buildings]).toEqual([false, []]);
     expect(hold(SITE.x, SITE.z)).toBe(true);

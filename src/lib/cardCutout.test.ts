@@ -74,14 +74,21 @@ describe('cutOut', () => {
 
 describe('cutToShape', () => {
   /** what wears a red spot on black, by the name that the original's number for its picture gives it */
-  const wearing = (name: string) => cutToShape(new THREE.MeshStandardMaterial({ name, map: new THREE.DataTexture(card(3, 1, [0, 0, 0], [[1, 0, RED]]), 3, 1) }));
+  const wearing = (name: string, x = 1) => cutToShape(new THREE.MeshStandardMaterial({ name, map: new THREE.DataTexture(card(3, 1, [0, 0, 0], [[x, 0, RED]]), 3, 1) }));
   const seen = ({ map }: THREE.MeshStandardMaterial) => [0, 1, 2].map((x) => at(map!.image.data, 3, x, 0)[3]);
 
   it("cuts the lion's banner and the bull's flag to the shape that is drawn on them", () => {
     for (const material of [wearing('tex085_s50t0'), wearing('tex091')]) {
       expect(seen(material)).toEqual([0, 255, 0]);
       expect(material).toMatchObject({ alphaTest: 0.5, transparent: false });
+      expect(material.color.getHexString()).toBe('ffffff');
     }
+  });
+
+  it('cuts bushes, lattices and bats to theirs, in the colour of the bricks they are printed on', () => {
+    expect(['tex264', 'tex161', 'tex009_s50t0'].map((name) => wearing(name).color.getHexString())).toEqual(['006c13', '101010', '101010']);
+    // whatever is in the corner: a lattice has a bar there
+    expect(seen(wearing('tex161', 0))).toEqual([255, 0, 0]);
   });
 
   it('leaves every other picture whole, whatever it has at its edge, and what has none as it is', () => {

@@ -3,6 +3,7 @@
 import { Suspense, type ReactNode } from 'react';
 import { MADE, MODELS, isMade, type MadeName, type SetDown, type ThingName } from '@/game/data/dressing';
 import type { Size } from '@/game/types';
+import Piece from './Piece';
 import PropModel from './PropModel';
 import { ToolRail, WeaponRail } from './Rail';
 import Torch from './Torch';
@@ -35,6 +36,7 @@ function Board({ size: [w, h, d], thick }: { size: Size; thick: number }) {
 }
 
 const MAKERS: Record<MadeName, (size: Size) => ReactNode> = {
+  crest: () => <Piece type="banner" />,
   torch: () => <Torch />,
   dais: (size) => <Block size={size} color="#8b8b90" roughness={1} />,
   table: (size) => <Board size={size} thick={0.09} />,
@@ -46,9 +48,7 @@ const MAKERS: Record<MadeName, (size: Size) => ReactNode> = {
 };
 
 function Thing({ what }: { what: ThingName }) {
-  if (isMade(what)) return MAKERS[what](MADE[what]);
-  const { model, height } = MODELS[what];
-  return <PropModel url={model} height={height} />;
+  return isMade(what) ? MAKERS[what](MADE[what]) : <PropModel url={MODELS[what].model} />;
 }
 
 /** all of a list, each where it was set down */

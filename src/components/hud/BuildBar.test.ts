@@ -32,7 +32,7 @@ describe('the Build Bar, at home and on the challenge grounds', () => {
     expect(Object.keys(home)).toHaveLength(BUILD_CATEGORIES.length);
     const all = (c: string) => BUILDABLES.filter((b) => b.category === c).length;
     expect(home.Walls).toBe(all('walls') - 1);
-    expect(home.Defense).toBe(all('defense') - 1);
+    expect(home.Defense).toBe(all('defense') - 2); // and never the castle's gatehouse, which is nobody's to place
     expect(counts('challenge-2')).toEqual({ ...home, Walls: home.Walls + 1 });
     expect(counts('challenge-3')).toEqual({ ...home, Defense: home.Defense + 1 });
     expect(counts('challenge-1')).toEqual(home);

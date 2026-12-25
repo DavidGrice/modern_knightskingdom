@@ -4,18 +4,16 @@
 // The foundation is a stone plate with nine named sockets on it. An empty
 // socket shows a low marker course — the outline of what could stand there —
 // and reads its name when you look at it. A socket with a piece staked out
-// renders that piece through the same construction path as any other site
-// (J47/J48): wireframe plan, real stone rising out of the ground with the
-// work. A finished piece is simply the piece.
+// is a building site as any other (ConstructionSite.tsx), and a finished piece
+// is simply the piece; a gatehouse with its portcullis up or down.
 //
 // Wave 67 (G-36) · KeepAssembly became SiteAssembly: it draws one socket site
 // (game/sites/sites.ts) by its id — the home keep is site 'keep' — laid out
 // to its layout and turned by the site's own rot.
 //
 // Wave 68 (G-05) · a piece battered down lies in ruins on its socket, built
-// back to 0: it is drawn by the same construction path, as its broken form
-// where the lab charts one (a crenellated run's ruined mold), rising again as
-// it is rebuilt.
+// back to 0: that is a site as well, of its broken form where the lab charts
+// one (a crenellated run's ruined mold), rising again as it is rebuilt.
 //
 // G-15b · and an outlaw band's stronghold at its destination (SitesHere): in
 // absolute coordinates like Cedric's camp, beside DestinationScope's group,
@@ -30,12 +28,12 @@ import { useThree } from '@react-three/fiber';
 import { useGameStore } from '@/game/store/gameStore';
 import { useAppStore } from '@/game/store/appStore';
 import { KEEP_PART_BY_ID } from '@/game/data/keep';
-import { KEEP_SITE_ID, SITE_LAYOUTS, siteById, siteSockets, sitesIn } from '@/game/sites/sites';
-import { BUILDABLE_BY_ID, buildableForLabAsset } from '@/game/data/buildables';
+import { KEEP_SITE_ID, SITE_LAYOUTS, siteById, siteGate, siteSockets, sitesIn } from '@/game/sites/sites';
+import { buildableForLabAsset, labAssetId } from '@/game/data/buildables';
 import { labDamagedForm } from '@/game/data/labCapabilities';
-import { modelName } from '@/lib/modelName';
-import PropModel from './PropModel';
-import ConstructionSiteModel from './ConstructionSite';
+import ConstructionSite from './ConstructionSite';
+import { Gate } from './MovingPieces';
+import Piece from './Piece';
 
 /** the same trodden stone the road uses — this is a courtyard, not a lawn */
 const PLATE_TEX = '/assets/textures/ground/spr177_128x128.png';
@@ -61,11 +59,10 @@ function Foundation({ size }: { size: number }) {
   );
 }
 
-/** the model a ruined piece lies as: its mold's broken phase at 0 HP where the lab charts one, else its own */
-function ruinModel(model: string): string {
-  const ruined = labDamagedForm(modelName(model), 0);
-  const id = ruined && buildableForLabAsset(ruined);
-  return (id && BUILDABLE_BY_ID[id]?.model) || model;
+/** the piece that one of `type` lies in ruins as: its mold's broken phase at 0 HP where the lab charts one, else itself */
+function ruinOf(type: string): string {
+  const ruined = labDamagedForm(labAssetId(type), 0);
+  return (ruined && buildableForLabAsset(ruined)) || type;
 }
 
 export default function SiteAssembly({ siteId }: { siteId: string }) {
@@ -128,26 +125,9 @@ export default function SiteAssembly({ siteId }: { siteId: string }) {
         return (
           <group key={sock.id} position={[sock.x, 0, sock.z]} rotation-y={sock.yaw}>
             <Suspense fallback={null}>
-              {built >= 1
-                ? <PropModel url={part.model} height={part.height} />
-                : (
-                  // Wave 31 · worldY has to match the outer group's own
-                  // elevation, not stay pinned at 0 — ConstructionSite.tsx's
-                  // clip plane is a THREE.Plane.constant, evaluated in
-                  // ABSOLUTE WORLD SPACE (see that file's own header comment),
-                  // never transformed by this socket's parent group. Once
-                  // the outer <group> above carries keep.y, the model mesh
-                  // rises with it for free, but the clip plane would stay
-                  // silently pinned to world Y=0 unless worldY is ALSO
-                  // keep.y — the identical pattern Buildings.tsx already uses
-                  // (`worldY={y}`, matching its own group's `position-y={y}`).
-                  <ConstructionSiteModel
-                    url={site.ruined?.[sock.id] ? ruinModel(part.model) : part.model}
-                    size={[4, part.height, 4]}
-                    progress={built}
-                    worldY={site.y ?? 0}
-                  />
-                )}
+              {built < 1
+                ? <ConstructionSite type={site.ruined?.[sock.id] ? ruinOf(part.piece) : part.piece} progress={built} ground={site.y ?? 0} />
+                : part.gate ? <Gate type={part.piece} open={siteGate(site, sock.id) === 'open'} /> : <Piece type={part.piece} />}
             </Suspense>
           </group>
         );

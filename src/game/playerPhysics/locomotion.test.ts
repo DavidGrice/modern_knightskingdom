@@ -85,7 +85,7 @@ describe('a cart the player has along', () => {
     for (const type of PUSHED) {
       useGameStore.setState({ buildings: [placed({ type })] });
       const { ahead, left } = carried(0, 0, 0, NORTH), url = BUILDABLE_BY_ID[type].model!;
-      const cart = new THREE.Group().add(standUpright(modelName(url), await loadGlb(url), heightOf(type)));
+      const cart = new THREE.Group().add(standUpright(modelName(url), await loadGlb(url), BUILDABLE_BY_ID[type].made!.unit));
       cart.rotation.y = turnToLook(type, NORTH);
       /** how much of the view is free, from the horizon up, with the cart so far to their left */
       const free = (aside: number) => {

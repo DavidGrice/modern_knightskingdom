@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createElement, Fragment } from 'react';
 import * as THREE from 'three';
 
-vi.mock('../world/PropModel', async () => (await import('@/testing/scene')).props);
+vi.mock('@/game/models', async () => (await import('@/testing/models')).models);
 
 import { gameClock } from '@/game/clock';
 import { BUILDABLES } from '@/game/data/buildables';
@@ -14,7 +14,7 @@ import { letFly, useSiegeStore } from '@/game/siege';
 import { useGameStore } from '@/game/store/gameStore';
 import type { CharacterConfig } from '@/game/types';
 import { audio } from '@/lib/audio';
-import { groupOf } from '@/lib/engineParts';
+import { groupOf } from '@/lib/movingParts';
 import { block, plate } from '@/testing/ground';
 import { mountScene, type Mounted } from '@/testing/scene';
 import { shotAt } from '@/testing/siege';

@@ -22,6 +22,7 @@ import { homeVillagers, MAX_VILLAGERS, villagerRequirement } from '@/game/data/v
 import { isHomeBuilding } from '@/game/types';
 import type { Buildable, ItemId } from '@/game/types';
 import Ico from '../ui/Ico';
+import PieceThumb from './PieceThumb';
 import { useControlNames } from '../ui/useControlNames';
 
 // Wave 9 · the wrecking tool's confirmation. Area demolition is the only
@@ -388,7 +389,7 @@ export default function BuildBar() {
                     setSelection(selection === b.id ? null : b.id);
                   }}
                 >
-                  {b.thumb ? <img src={b.thumb} alt={b.name} draggable={false} /> : <div className="b-ico"><Ico e={b.icon} /></div>}
+                  <PieceThumb type={b.id} alt={b.name} />
                   <div className="b-name">{isLocked ? '🔒 ' : ''}{b.name}</div>
                   {/* J45 · the cost is a BILL OF PIECES: each line is the
                       actual catalogue brick it will take, with its own

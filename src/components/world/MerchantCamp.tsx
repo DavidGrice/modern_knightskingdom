@@ -17,15 +17,14 @@
 //
 // CLN-22 · WHERE each piece stands is data now: MERCHANT_CAMP_WALLS, beside
 // MERCHANT_SPOT in data/trade.ts. This file draws them, in that order.
-import PropModel from './PropModel';
-import { BUILDABLE_BY_ID, heightOf } from '@/game/data/buildables';
+import Piece from './Piece';
 import { MERCHANT_CAMP_WALLS } from '@/game/data/trade';
 
 export default function MerchantCamp() {
   return (
     <>
       {MERCHANT_CAMP_WALLS.map((w, i) => (
-        <PropModel key={i} url={BUILDABLE_BY_ID[w.model].model!} height={heightOf(w.model)} position={[w.x, 0, w.z]} yaw={w.yaw} />
+        <Piece key={i} type={w.model} position={[w.x, 0, w.z]} yaw={w.yaw} />
       ))}
     </>
   );

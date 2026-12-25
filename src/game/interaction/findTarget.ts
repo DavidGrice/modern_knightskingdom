@@ -27,7 +27,7 @@ import { cartState } from '@/game/carts';
 import { dungeonState } from '@/game/dungeon';
 import { npcMobs } from '@/game/npcMobs';
 import { buildingsIn } from '@/game/byWorld';
-import { isBuilt, isDoorLike, isHome, type PlacedBuilding } from '@/game/types';
+import { isBuilt, isDoorLike, isHome, standsOpen, type PlacedBuilding } from '@/game/types';
 import { GUILD_BY_WORLD } from '@/game/data/guilds';
 import { MERCHANT_SPOT, merchantPresent } from '@/game/data/trade';
 import { engineOf } from '@/game/data/engines';
@@ -741,15 +741,11 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
       });
       continue;
     }
-    // Wave 8 · doors answer here too. Same target kind, same store action,
-    // same `gateOpen` record — a door IS a small gate (see isDoorLike),
-    // just a lighter mechanism: it raises faster than the Castle Gate's
-    // full drawbridge winds up.
+    // a door is a small gate, and so is a window: one kind of target and one record for all (isDoorLike). But a door is opened
+    // sooner than a portcullis is wound up, and a window sooner still
     if (isDoorLike(b.type)) {
-      const open = st.gateOpen[b.id] ?? true;
-      // Wave 24 · a shutter is lighter still than the Portcullis — barely
-      // more than lifting a latch, not raising a lattice or a drawbridge
-      const noun = b.type === 'door' ? 'Portcullis' : b.type === 'window' ? 'Shutters' : 'Gate';
+      const open = standsOpen(b, st.gateOpen);
+      const noun = b.type === 'door' ? 'Door' : b.type === 'window' ? 'Window' : 'Gate';
       const duration = b.type === 'door' ? 0.5 : b.type === 'window' ? 0.4 : 1.2;
       consider(b.x, b.z, 1.6, {
         id: b.id, kind: 'gate', duration, actionable: true,

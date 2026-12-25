@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('./PropModel', async () => (await import('@/testing/scene')).props);
+vi.mock('@/game/models', async () => (await import('@/testing/models')).models);
 vi.mock('../character/RiggedFigure', async () => (await import('@/testing/scene')).figures);
 /** (looked at every frame, where the page asks its window for them) */
 vi.mock('@/components/hud/useRafPoll', async () => {

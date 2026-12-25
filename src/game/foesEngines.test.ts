@@ -29,7 +29,7 @@ describe('what foes turn their engines on', () => {
     const [north, begun] = KEEP_SOCKETS, part = 'corner_block';
     const keep = { x: 50, z: 60, y: 2, parts: { [north.id]: part, [begun.id]: part }, built: { [north.id]: 1, [begun.id]: 0.5 } };
     expect(marksIn({ ...homestead(piece('k', { type: 'keep' })), keep } as never)).toEqual([
-      { id: north.id, keep: true, x: 50 + north.x, y: 2 + KEEP_PART_BY_ID[part].height / 2, z: 60 + north.z },
+      { id: north.id, keep: true, x: 50 + north.x, y: 2 + heightOf(KEEP_PART_BY_ID[part].piece) / 2, z: 60 + north.z },
     ]);
   });
 

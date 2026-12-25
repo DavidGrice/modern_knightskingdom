@@ -139,19 +139,6 @@ export async function loadModuleParts(
   return parts.length ? parts : null;
 }
 
-/** G-14b · a part of a module painted: in this colour, on materials of its own — loadModuleParts' parts share theirs
- *  with every other caller's, so a colour set on those would paint each jail, and each brick like it, there is */
-export function paintPart(object: THREE.Object3D, color: THREE.Color): THREE.Object3D {
-  const painted = (m: THREE.Material) => {
-    const own = m.clone() as THREE.MeshStandardMaterial;
-    own.color.copy(color);
-    own.vertexColors = false; // its studs' colour is the brick's own (lib/brickTops.ts), and this is another
-    return own;
-  };
-  for (const mesh of meshesOf(object)) mesh.material = Array.isArray(mesh.material) ? mesh.material.map(painted) : painted(mesh.material);
-  return object;
-}
-
 /** total steps in a set, across every module */
 export function setStepCount(setNum: string): number {
   const p = SET_PLANS[setNum];

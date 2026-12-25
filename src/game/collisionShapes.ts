@@ -18,12 +18,37 @@
 // only coarser for the first moment.
 
 import { exposeDebug } from '@/lib/debugHooks';
+import { GRID_UNIT } from '@/lib/scale';
+import { GATEWAY } from './data/builds';
 import { BUILDABLES } from './data/buildables/catalog';
 
 interface ShapeBox {
   cx: number; cy: number; cz: number;
   hx: number; hy: number; hz: number;
+  /** see CollisionBox (data/buildables/collision.ts) */
+  stays?: boolean;
 }
+
+/** a box between two heights, both told in units of a model that is as large as a castle's masonry */
+const between = (cx: number, [from, to]: readonly [number, number], hx: number, hz: number): ShapeBox => ({
+  cx, cy: (from + to) / 2 * GRID_UNIT, cz: 0, hx, hy: (to - from) / 2 * GRID_UNIT, hz: hz * GRID_UNIT,
+});
+const HALF_WAY = GATEWAY / 2, POST = 8 * GRID_UNIT;
+
+/** What the file has nothing of, as it is made of the pieces' single models: the castle's gate (data/builds.ts). Its posts,
+ *  the shoulders of the arch between them, the wall over that and the battlement, which stands out before it, all stay when
+ *  the portcullis goes up. */
+const OURS: Readonly<Record<string, ShapeBox[]>> = {
+  gate: [
+    ...[
+      ...[-1, 1].flatMap((side) => [
+        between(side * (HALF_WAY + POST / 2), [0, 115.2], POST / 2, 8), between(side * HALF_WAY * 0.8, [80, 89.6], HALF_WAY * 0.2, 8),
+      ]),
+      between(0, [89.6, 102.4], HALF_WAY, 8), between(0, [102.4, 115.2], HALF_WAY, 16),
+    ].map((box) => ({ ...box, stays: true })),
+    between(0, [0, 99.2], HALF_WAY, 1.6),
+  ],
+};
 
 /** pieces that are another's model over again: the file has their boxes under that one's name */
 const SAME_AS: Readonly<Record<string, string>> = {
@@ -35,7 +60,7 @@ const SAME_AS: Readonly<Record<string, string>> = {
 export function shapesFrom(file: Readonly<Record<string, ShapeBox[]>>): Record<string, ShapeBox[]> {
   return Object.fromEntries(BUILDABLES.flatMap(({ id, size: [, height] }) => {
     const boxes = file[SAME_AS[id] ?? id];
-    if (!boxes?.length || id === 'bed') return [];
+    if (!boxes?.length || id === 'bed' || OURS[id]) return [];
     const times = height / Math.max(...boxes.map((b) => b.cy + b.hy));
     return [[id, boxes.map((b) => ({ cx: b.cx * times, cy: b.cy * times, cz: b.cz * times, hx: b.hx * times, hy: b.hy * times, hz: b.hz * times }))]];
   }));
@@ -57,7 +82,7 @@ function loadCollisionShapes(): Promise<void> {
 /** the piece's own volumes in local space, or null if it has none (solid
  *  enough that its bounding box is already the truth, or no source OBJ) */
 export function shapeFor(type: string): ShapeBox[] | null {
-  return shapes?.[type] ?? null;
+  return OURS[type] ?? shapes?.[type] ?? null;
 }
 
 /** whether the file has been read — or failed to be, which leaves every piece

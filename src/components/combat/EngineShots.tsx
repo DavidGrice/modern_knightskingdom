@@ -2,17 +2,15 @@
 // What the siege engines have let go, on its way through the air: the very stone, bolt or missile that lay on the engine
 // (game/siege.ts).
 import { Suspense, useMemo } from 'react';
-import { BUILDABLE_BY_ID, heightOf } from '@/game/data/buildables';
 import { stepShots, useSiegeStore, type EngineShot } from '@/game/siege';
 import { useGameStore } from '@/game/store/gameStore';
 import { layInFlight, loadOf } from '../world/engineInView';
-import { useNormalizedProp } from '../world/PropModel';
+import { usePiece } from '../world/Piece';
 import { useWorldFrame } from '../world/useWorldFrame';
 
 function InFlight({ shot }: { shot: EngineShot }) {
-  const { type } = shot.load;
-  const model = useNormalizedProp(BUILDABLE_BY_ID[type].model!, heightOf(type));
-  const thing = useMemo(() => loadOf(shot.load, model), [shot, model]);
+  const engine = usePiece(shot.load.type);
+  const thing = useMemo(() => loadOf(shot.load, engine), [shot, engine]);
   useWorldFrame(() => {
     const { pos: { x, y, z }, flown } = shot;
     thing.visible = flown > 0; // (until then it is drawn on its engine)

@@ -143,13 +143,8 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       // wall" checklist item alongside NavGrid.rebuild()'s own missing
       // gateOpen check — the same bug had two different-shaped halves).
       set({ gateOpen: { ...st.gateOpen, [buildingId]: !wasOpen }, buildings: [...st.buildings], dirty: true });
-      // Wave 8 · doors share this record and this action (see isDoorLike), so
-      // they share the reference-bump above for free — what differs is only
-      // what it sounds and reads like. A door has a real `door_open` sample in
-      // the bank that nothing was using; a portcullis grinds.
-      // Wave 24 · a window shutter is lighter again than either — reuses the
-      // same `door_open` sample rather than a new asset, the same honest
-      // reuse the door itself already made.
+      // doors and windows share this record and this action (see isDoorLike): what differs is only what it sounds and reads
+      // like. A door creaks, and a portcullis grinds
       const type = st.buildings.find((b) => b.id === buildingId)?.type;
       const isDoor = type === 'door';
       const isWindow = type === 'window';
@@ -157,7 +152,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       else audio.play(wasOpen ? 'portcullis' : 'drawbridge', 0.8);
       st.notify(
         isWindow
-          ? (wasOpen ? 'You pull the shutters closed.' : 'The shutters swing open.')
+          ? (wasOpen ? 'You pull the window to.' : 'The window swings open.')
           : isDoor
           ? (wasOpen ? 'You pull the door to.' : 'The door swings open.')
           : (wasOpen ? 'The gate grinds shut.' : 'The gate creaks open.'),

@@ -16,9 +16,9 @@ export {
 } from './buildables/catalog';
 export { costBill } from './buildables/costBill';
 export {
-  sizeFor, heightOf, footprintsMeet, buildingsInRect, solidOffsetRotated, knownSolidOffsetRotated, standsAt, placedAt, collisionBoxesFor,
+  sizeFor, heightOf, footprintsMeet, buildingsInRect, solidOffsetRotated, knownSolidOffsetRotated, standsAt, placedAt, collisionBoxesFor, solidsOf,
 } from './buildables/collision';
-export type { CollisionBox } from './buildables/collision';
+export type { CollisionBox, Placing } from './buildables/collision';
 
 // The dev-only "no fixed world prop inside BUILD_REGION" guard that used to
 // live here moved to world.ts (2026-08-25) — it needs FIXED_WORLD_PROPS
