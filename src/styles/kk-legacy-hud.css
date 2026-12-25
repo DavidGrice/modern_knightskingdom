@@ -1,5 +1,6 @@
 /* CLN-32 · split out of globals.css: the older HUD pieces that the field HUD (kk-hud-field.css) did not replace —
    the .hud layer itself, the rank badge, notices, the ceremony card and friends. */
+@layer old {
 /* ---------- HUD ---------- */
 .hud { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
 .hud > * { pointer-events: none; }
@@ -53,4 +54,5 @@
   20% { opacity: 1; transform: translate(-50%, 0) scale(1.04); }
   30% { transform: translate(-50%, 0) scale(1); }
   100% { opacity: 1; }
+}
 }

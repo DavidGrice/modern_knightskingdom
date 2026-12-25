@@ -1,4 +1,5 @@
 /* CLN-32 · split out of globals.css unchanged: the two developer overlays (NPC AI debug, frame profiling). */
+@layer old {
 /* ---------- NPC AI debug overlay (NPC_AI_SPEC §9) ----------
    Deliberately NOT themed like the rest of the UI: a developer tool that
    looks like game furniture is a tool that ships by accident. Monospace,
@@ -66,3 +67,4 @@
 .perf-debug-head span { font-size: 10px; color: #7f9a8b; text-transform: none; letter-spacing: 0; }
 .perf-debug-row b { color: #ffffff; }
 .perf-debug-dim { color: #7f9a8b; }
+}

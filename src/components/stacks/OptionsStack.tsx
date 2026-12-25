@@ -10,11 +10,12 @@
 // accessibility/UI setting, not a render-cost one) — both small, justified
 // cleanups made while reorganizing anyway, not scope creep.
 import { useEffect, useState } from 'react';
-import { useAppStore, UI_THEMES } from '@/game/store/appStore';
+import { useAppStore } from '@/game/store/appStore';
 import { KEYBIND_GROUPS, codeLabel, keybindConflicts, holdRebindListening } from '@/game/data/keybinds';
 import { GAMEPAD_ACTION_GROUPS, RESERVED_GAMEPAD_BUTTONS, gamepadButtonLabel, type GamepadAction } from '@/game/data/gamepadInput';
 import { GRAPHICS_PROFILES, GRAPHICS_QUALITY_LIST, VIEW_DISTANCE } from '@/game/graphicsProfiles';
 import { AA_MODES } from '@/game/aaModes';
+import { DEFAULT_SKIN, SKINS } from '@/skins/rows';
 import { ScreenHead, ScreenActions } from './ScreenShell';
 import { useStackEscape } from './useStackEscape';
 
@@ -285,20 +286,17 @@ export default function OptionsStack() {
 
           {tab === 'interface' && (
             <div className="kk-opt-rows">
-              {/* The four approved surface treatments. They share one set of
-                  metrics, so switching restyles every panel and HUD cluster
-                  without anything reflowing. */}
               <div>
                 <div className="kk-sec-label">Interface Theme</div>
                 <div className="theme-grid">
-                  {UI_THEMES.map((t) => (
+                  {SKINS.filter((skin) => skin.open).map((t) => (
                     <button
                       key={t.id}
                       className={`theme-card ${settings.uiTheme === t.id ? 'selected' : ''}`}
                       onClick={() => update({ uiTheme: t.id })}
                     >
                       <div className={`tc-swatch ${t.id}`} />
-                      <div className="tc-name">{t.label}{t.id === 'glass' ? ' · default' : ''}</div>
+                      <div className="tc-name">{t.name}{t.id === DEFAULT_SKIN ? ' · default' : ''}</div>
                       <div className="tc-blurb">{t.blurb}</div>
                     </button>
                   ))}

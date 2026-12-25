@@ -1,0 +1,129 @@
+/* The front door: the cover, the knight, the name of the game, and what each screen lays over them. FrontDoor.tsx says how
+   it folds (`data-fold`: skins/view.ts), how many pixels a unit of the cover is (`--unit`), how far down the words over the
+   name begin in a tall fold (`--over`), and in units how far from the left the middle of the emblem stands (`--cx`), how much
+   room is beside it (`--beside`), and how far down one sees the knight (`--foot`). Everything that is not a part of the cover
+   is measured in rem. */
+@layer screen {
+  .door {
+    --edge: calc((var(--cx) - 190) * var(--unit)); /* (up to here a window may go: the knight stays in view) */
+    isolation: isolate; background: var(--ground);
+
+    .rem { position: absolute; width: 1rem; height: 1rem; visibility: hidden; }
+    .cover { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+    .hero {
+      position: absolute; top: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .5s;
+      filter: drop-shadow(0 1rem 1.375rem rgb(0 0 0 / .55));
+      &[data-there] { opacity: 1; }
+    }
+    &[data-fold='tall'] .hero { filter: none; mask-image: linear-gradient(#000 82%, transparent); }
+  }
+  [data-kk-quality='low'] .door .hero { filter: none; }
+
+  .mast {
+    small { display: block; font: var(--weight-head) 1.3125rem / 1.3 var(--face-head); }
+    h1 { margin-top: .375rem; font: var(--weight-title) var(--size-mast) / .95 var(--face-title); }
+    h1 span { display: block; }
+  }
+
+  /* ---------- the name, and under it what one can do: closer together in a low window, and scrolled in a very low one ---------- */
+  .door-page {
+    display: grid; grid-template: minmax(1.25rem, 5.75rem) auto minmax(1.25rem, 5.25rem) auto minmax(1rem, 1fr) / 100%;
+    width: calc(var(--cx) * var(--unit)); height: 100%; padding-left: clamp(3rem, var(--beside) * var(--unit) - 34.25rem, 7rem); /* (a long name may reach out over the emblem's edge) */
+    overflow: auto; scrollbar-width: none; color: var(--cover-ink);
+
+    > * { grid-row: 4; }
+    > .mast { grid-row: 2; h1 { font-size: min(var(--size-mast), 15vh); } }
+  }
+  .door-menu {
+    display: grid; justify-items: start; gap: .875rem; width: 24.75rem;
+
+    > .ui-btn { width: 100%; }
+    > .ui-btn.quiet { width: auto; padding: 0 .5rem; }
+    .whose { display: none; }
+    /* (more than six: with a session to restore, or a new game to begin with what one has learned) */
+    &:has(> :nth-child(7)) { gap: .625rem; > .ui-btn.large { height: 3.125rem; font-size: 1.25rem; } }
+  }
+
+  /* ---------- a card by itself in the corner: the saved game, and what is the matter with it ---------- */
+  .door > .door-card {
+    position: absolute; right: 3.25rem; bottom: 3rem; width: 21.5rem;
+
+    p { margin-top: .25rem; }
+    .ui-bar { margin-top: .875rem; }
+    .ui-btn { margin-top: .875rem; }
+    dl { display: flex; gap: 1.25rem; margin-top: .75rem; font-size: .9375em; }
+    dt { display: inline; }
+    dd { display: inline; margin-left: .25rem; font: var(--weight-num) 1em / 1 var(--face-num); }
+  }
+
+  /* ---------- signing in ---------- */
+  .door-sign {
+    container: sign / inline-size; display: grid; grid-template-columns: 100%; gap: 1rem; width: 26rem;
+
+    form { display: grid; grid-template-columns: 100%; gap: 1rem; }
+    .ui-tabs { flex: none; }
+    .ui-tab { flex: 1; }
+    output { min-height: 1.25rem; color: var(--bad); font-size: .9375em; line-height: 1.25rem; }
+  }
+  @container sign (width < 22rem) {
+    .ui-tab { flex: 1 1 auto; padding: 0 .25rem; .ico { display: none; } } /* (each as wide as its words need) */
+    .ui-btn.large { gap: .625rem; padding: 0 1rem; font-size: 1.25rem; }
+    .ui-btn.quiet { height: auto; min-height: var(--btn-h); padding-block: .25rem; line-height: 1.2; white-space: normal; text-wrap: balance; }
+  }
+  .door-version { position: absolute; right: 1.25rem; bottom: .75rem; font: var(--weight-num) .8125rem / 1 var(--face-num); color: var(--cover-ink); opacity: .7; }
+
+  /* ---------- a window at the front door: up to the knight, or the whole screen where there is no room beside them ---------- */
+  .door > .ui-sheet { position: absolute; inset: 3.25rem auto 3.25rem 3.25rem; width: min(57rem, calc(var(--edge) - 3.25rem)); }
+  .door:not([data-fold='wide']) > .ui-sheet {
+    inset: max(1.25rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right)) max(1.25rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
+    width: auto;
+  }
+
+  /* how to play: a mark, what it is about, and how it is done */
+  .door-steps {
+    display: grid; gap: 1.5rem; margin-top: 1.25rem; list-style: none; counter-reset: step;
+
+    li { display: grid; grid-template-columns: 2.75rem 1fr; gap: 0 1.25rem; counter-increment: step; }
+    .ico { grid-row: 1 / 3; }
+    .ui-head { margin-bottom: .375rem; }
+    .ui-head::before { content: counter(step) '.\2002'; }
+  }
+
+  /* ---------- where there is no room for the card, whose game it is stands on the button; what is the matter with it stays ---------- */
+  .door:not([data-fold='wide']) {
+    .whose { display: block; }
+    > .door-card:not([role='alert']), .door-version { display: none; }
+  }
+
+  /* ---------- a phone held upright: name, knight, menu from the top down ---------- */
+  .door[data-fold='tall'] {
+    .door-page {
+      grid-template: auto minmax(.75rem, 1fr) auto / 100%; width: auto;
+      padding: var(--over) 1.25rem max(1.25rem, env(safe-area-inset-bottom));
+
+      > * { grid-row: 3; }
+      > .mast { grid-row: 1; text-align: center; h1 { font-size: min(calc(var(--size-mast) * .54), 15vw); } small { font-size: 1.0625rem; } }
+    }
+    .door-menu, .door-sign { width: min(100%, 26rem); justify-self: center; }
+    .door-menu { gap: .625rem; > .ui-btn.quiet { justify-self: center; } }
+    > .door-card { inset: auto 1.25rem calc(100% - var(--foot) * var(--unit) + .5rem); width: auto; }
+  }
+
+  /* ---------- a phone held sideways: the name over the emblem at the left, the menu at the right ---------- */
+  .door[data-fold='low'] {
+    .door-page {
+      grid-template: minmax(0, 1fr) auto minmax(0, 1fr) / 100%; width: calc(50% + 1rem); margin-left: calc(50% - 1rem);
+      padding: 1rem max(1.5rem, env(safe-area-inset-right)) 1rem 1rem; /* (what is drawn round a card has room at the left) */
+
+      > * { grid-row: 2; }
+      > .mast {
+        position: absolute; top: 1rem; left: max(1.5rem, env(safe-area-inset-left));
+        h1 { margin-top: .125rem; font-size: min(calc(var(--size-mast) * .42), 4.2vw); span { display: inline; } } small { font-size: .9375rem; }
+      }
+    }
+    .door-menu, .door-sign { width: min(100%, 26rem); justify-self: center; gap: .5rem; }
+    .door-menu > .ui-btn.large { height: 2.625rem; font-size: min(var(--size-btn), 1.1875rem); }
+    .door-sign form { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem 1rem; > :not(.ui-field) { grid-column: 1 / 3; } }
+    > .door-card { inset: auto auto 1rem max(1.5rem, env(safe-area-inset-left)); width: 40%; }
+  }
+}

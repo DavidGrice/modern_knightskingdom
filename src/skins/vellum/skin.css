@@ -1,0 +1,192 @@
+/* Illuminated Vellum: a page of the realm's own chronicle, ruled, written and gilded by hand. Words are written in ink and
+   heads in red; what one presses is drawn with a pen; what is chosen gets a ground of colour in a frame of gold leaf. */
+@layer skin {
+  [data-skin='vellum'] {
+    --face-title: UnifrakturCook, 'Old English Text MT', serif;
+    --face-head: Almendra, Georgia, serif;
+    --face-text: Almendra, Georgia, serif;
+    --face-num: Almendra, Georgia, serif;
+    --weight-title: 700;
+    --weight-head: 700;
+    --weight-btn: 700;
+    --weight-num: 700;
+    --size-title: 2.875rem;
+    --size-head: 1.5rem;
+    --size-text: 1.125rem;
+    --size-btn: 1.1875rem;
+    --size-tab: 1.1875rem;
+    --size-num: 1.0625rem;
+    --vine: clamp(1.625rem, 7vw, 2.875rem); /* how wide the border round a page is */
+    --pad-sheet: calc(var(--vine) * 1.26) calc(var(--vine) * 1.565) calc(var(--vine) * 1.2);
+    --pad-card: 1.125rem 1.375rem;
+    --gap-top: 1rem;
+    --btn-pad: 1.625rem;
+    --tab-pad: .75rem;
+    --tab-h: 2.625rem;
+    --track-h: .4375rem;
+
+    --page: #f6ebcd;    --ink: #2b1709;
+    --ink-2: #5e4120;   --card: #f6ebcd;    --card-ink: #2b1709;
+    --cover: #f6ebcd;   --cover-ink: #2b1709;
+    --btn: #f8efd4;     --btn-ink: #2b1709;
+    --main: #ecc860;    --main-ink: #4d0f07;
+    --danger: #f8efd4;  --danger-ink: #a3211a;
+    --tab: #f6ebcd;     --tab-ink: #2b1709;
+    --tab-on: #97231b;  --tab-on-ink: #fff3cf;
+    --field: #fffaeb;   --field-ink: #2b1709;
+    --key: #a3211a;     --key-ink: #fff3cf;
+    --bad: #a3211a;
+
+    --red: #a3211a;
+    --blue: #1f4a9c;
+    --or: #d9a92f;
+    --leaf: linear-gradient(135deg, #fff2b8, #e3b437 30%, #f6dc86 52%, #b98519 78%, #f0cf6c);
+    --vellum: url(./page.svg) var(--page);
+    /* grounds of colour with a diaper on them; and to lay over them, plain in the middle, where words stand */
+    --lapis: url(./lapis.svg) #1d428c;
+    --rubric: url(./rubric.svg) #9c2318;
+    --verdant: url(./verdant.svg) #2f6638;
+    --lapis-plain: radial-gradient(70% 70% at 50% 50%, #1d428c 55%, transparent);
+    --rubric-plain: radial-gradient(70% 70% at 50% 50%, #9c2318 55%, transparent);
+    --verdant-plain: radial-gradient(70% 70% at 50% 50%, #2f6638 55%, transparent);
+    --line: 0 0 0 .08125rem var(--ink); /* one stroke of the pen round a thing; and gold leaf between two of them */
+    --gilt: 0 0 0 .09375rem var(--ink), 0 0 0 .25rem var(--or), 0 0 0 .33125rem var(--ink);
+    scrollbar-color: #a3211a99 transparent;
+
+    /* ---------- a page, the ones under it, and the border round it ---------- */
+    .ui-sheet {
+      background: radial-gradient(130% 110% at 50% 45%, transparent 62%, rgb(120 78 24 / .55)), var(--vellum); border-radius: .1875rem;
+      box-shadow:
+        0 0 0 .09375rem #6b4a1e, .125rem .1875rem 0 #e2d2a6, .1875rem .25rem 0 #6b4a1e, .3125rem .4375rem 0 #dcca9a, .375rem .5rem 0 #6b4a1e,
+        0 1.5rem 3rem rgb(30 14 0 / .55);
+      &::before {
+        content: ''; position: absolute; inset: .5rem; pointer-events: none;
+        border: 1px solid transparent; border-image: url(./border.svg) 56 / var(--vine) round;
+      }
+    }
+    .ui-title {
+      color: var(--ink); line-height: 1.42;
+      &::first-letter {
+        font-size: 1.17em; color: #ffe9a6; background: var(--lapis); padding: 0 .17em .04em .15em; margin-right: .11em; border: .0555em solid var(--or);
+        box-shadow: 0 0 0 1.5px var(--ink); text-shadow: 0 0 2px var(--ink), 0 1px 0 var(--ink), 1px 0 0 var(--ink), -1px 0 0 var(--ink), 0 -1px 0 var(--ink);
+      }
+    }
+    .ui-head { color: var(--red); padding-bottom: .25rem; border-bottom: .09375rem solid rgb(163 33 26 / .55); }
+    .ui-card {
+      background: radial-gradient(130% 130% at 50% 40%, transparent 58%, rgb(120 78 24 / .5)), var(--vellum);
+      box-shadow: 0 0 0 .08125rem #4a2f14, inset 0 0 0 .25rem rgb(246 235 205 / .9), inset 0 0 0 .325rem rgb(163 33 26 / .75), 0 .625rem 1.25rem rgb(30 14 0 / .45);
+      h3 { color: var(--red); }
+    }
+    small, .ui-note { color: var(--ink-2); }
+
+    .ui-tab {
+      color: var(--tab-ink); box-shadow: inset 0 -.125rem 0 rgb(43 23 9 / .4);
+      &:hover { color: var(--red); box-shadow: inset 0 -.125rem 0 var(--red); }
+      &.on {
+        color: var(--tab-on-ink); background: var(--rubric-plain), var(--rubric); text-shadow: 0 0 3px #4d0f07, 0 1px 0 #4d0f07;
+        box-shadow: 0 0 0 .15625rem var(--or), 0 0 0 .25rem var(--ink);
+      }
+    }
+    /* a seal of red wax */
+    .ui-close {
+      isolation: isolate;
+      &::before { content: ''; position: absolute; inset: -.1875rem; z-index: -1; background: url(./seal.svg) center / contain no-repeat; }
+      .ico path { stroke: #5a0d06; stroke-width: 3; }
+      &:hover { filter: brightness(1.2); }
+    }
+
+    /* ---------- what one presses: a cartouche of the pen, the chief one filled with gold ---------- */
+    .ui-btn {
+      --pen: url(./pen-ink.svg);
+      isolation: isolate; color: var(--btn-ink);
+      &::before {
+        content: ''; position: absolute; inset: 0; z-index: -1;
+        border: 1px solid transparent; border-image: var(--pen) 16 30 fill / 1rem 1.875rem / .125rem .375rem; transition: filter .15s;
+      }
+      &:where(:enabled):hover::before { filter: brightness(.95) saturate(1.2); }
+      &:where(:enabled):active::before { filter: brightness(.88) saturate(1.2); }
+      &.main { --pen: url(./pen-gold.svg); color: var(--main-ink); }
+      &.main::before { filter: drop-shadow(0 .125rem .1875rem rgb(60 30 0 / .45)); }
+      &.main:where(:enabled):hover::before { filter: drop-shadow(0 .125rem .3125rem rgb(120 70 0 / .7)) brightness(1.08) saturate(1.2); }
+      &.danger { --pen: url(./pen-red.svg); color: var(--danger-ink); }
+      &.danger .ico path { stroke: currentColor; }
+      &.quiet { color: var(--blue); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .25rem; }
+      &.quiet:where(:enabled):hover { color: var(--red); }
+      &.quiet::before { border-image: none; }
+      &:disabled { --pen: url(./pen-dim.svg); color: #6b5230; }
+      &:disabled::before { filter: none; }
+      &:disabled .ico { opacity: .55; }
+    }
+
+    /* ---------- what one sets ---------- */
+    .ui-set { border-bottom: 1px solid rgb(163 33 26 / .35); }
+    .ui-field input {
+      color: var(--field-ink); background: var(--field); box-shadow: 0 0 0 .09375rem var(--ink), inset 0 .125rem .3125rem rgb(120 78 24 / .35);
+      &:focus { box-shadow: var(--gilt), inset 0 .125rem .3125rem rgb(120 78 24 / .25); }
+    }
+    .ui-seg {
+      background: rgb(255 250 230 / .5); box-shadow: var(--line);
+      label:hover { color: var(--red); }
+      label.on { color: #fff; background: var(--lapis-plain), var(--lapis); text-shadow: 0 0 3px #0b1f4a, 0 0 2px #0b1f4a; }
+    }
+    .ui-slider {
+      .track { background: linear-gradient(180deg, transparent 15%, var(--ink) 15% 43%, transparent 43% 78%, var(--ink) 78% 92%, transparent 92%); }
+      .fill { background: var(--red); }
+      .knob { transform: rotate(45deg) scale(.72); background: var(--leaf); box-shadow: 0 0 0 .125rem var(--ink); }
+      &:hover .knob, &:has(:focus-visible) .knob { filter: brightness(1.12) saturate(1.3); }
+    }
+    .ui-switch {
+      background: repeating-linear-gradient(45deg, rgb(94 65 32 / .3) 0 1px, transparent 1px 6px), rgb(255 250 230 / .5); box-shadow: var(--gilt);
+      i { background: var(--vellum); box-shadow: var(--line); }
+      i::after {
+        content: ''; position: absolute; inset: .3125rem; background: #9a7f55;
+        clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+      }
+      &.on { background: var(--verdant); i::after { background: var(--red); } }
+    }
+    .ui-key { color: var(--key-ink); background: var(--key); box-shadow: 0 0 0 .09375rem #f0cf6c, 0 0 0 .16875rem var(--ink); }
+    .ui-tile {
+      --ground: var(--vellum);
+      isolation: isolate; background: var(--leaf); box-shadow: var(--line);
+      &::before { content: ''; position: absolute; inset: .1875rem; z-index: -1; background: var(--ground); box-shadow: var(--line); }
+      &:where(:enabled):hover { filter: brightness(1.04) saturate(1.3); }
+      &.on {
+        --ground: var(--verdant-plain), var(--verdant); --ink-2: #fff3cf;
+        color: #fff3cf; text-shadow: 0 0 3px #12300f, 0 0 2px #12300f, 0 1px 1px #12300f;
+        box-shadow: var(--line), 0 0 0 .3125rem #e8c048, 0 0 0 .39375rem var(--ink), 0 0 .875rem .375rem rgb(240 200 80 / .8);
+      }
+      &:disabled { opacity: .5; filter: none; }
+    }
+    .ui-swatch {
+      background: linear-gradient(135deg, rgb(255 255 255 / .35), transparent 45%), var(--c); box-shadow: 0 0 0 .08125rem var(--ink);
+      &.on { box-shadow: var(--gilt); }
+    }
+
+    /* ---------- bars: a strip of colour with white vines in it, framed in gold ---------- */
+    .ui-bar {
+      --dyed: url(./white.svg) 0 50% / auto 100%, linear-gradient(180deg, #d4412d, #a3211a);
+      background: #fbf4de; box-shadow: var(--gilt);
+      > i { background: var(--dyed); box-shadow: .09375rem 0 0 var(--ink); }
+      &.stamina { --dyed: url(./white.svg) 0 50% / auto 100%, linear-gradient(180deg, #5a9a52, #2f6638); }
+      &.renown { --dyed: var(--leaf); }
+      &.thin { box-shadow: var(--line); }
+      > b { color: var(--ink); }
+    }
+
+    .ico {
+      path { stroke: var(--ink); stroke-width: 1.5; }
+      .body { fill: #e9dcb4; }
+      &[data-of='steel'] .body { fill: #cfd8dc; }
+      &[data-of='wood'] .body { fill: #c78b45; }
+      &[data-of='stone'] .body { fill: #d8d2c0; }
+      &[data-of='vert'] .body { fill: #6fa25a; }
+      &[data-of='or'] .body { fill: #ecc24a; }
+      &[data-of='gules'] .body { fill: #c8402f; }
+      &[data-of='azure'] .body { fill: #5f8fd0; }
+    }
+
+    /* ---------- the cover: the page itself, which the painter rules and paints ---------- */
+    .door { background: var(--vellum); }
+    .mast h1 span::first-letter { color: var(--red); }
+  }
+}

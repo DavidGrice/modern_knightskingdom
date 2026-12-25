@@ -1,10 +1,9 @@
 import { createElement } from 'react';
-import { createPortal } from '@react-three/fiber';
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { bareRig } from '@/testing/figure';
 import { mountScene, type Mounted } from '@/testing/scene';
-import { Helmet } from './armor';
+import { Armour } from './armor';
 
 const named = (name: string) => Object.assign(new THREE.MeshPhongMaterial(), { name });
 // (as in the files: the pictures are the faces, 112 the good knight's and 115 the King's)
@@ -23,10 +22,12 @@ const king = () => {
   return { rig, face, crown };
 };
 
+const helmeted = (rig: ReturnType<typeof bareRig>) => mountScene(createElement(Armour, { rig, helmet: true, plate: null }));
+
 describe('a helmet', () => {
   it("goes on with its hood in place of what he has on his head, and it is his own face that looks out of it", async () => {
     const { rig, face, crown } = king();
-    world = await mountScene(createPortal(createElement(Helmet, { rig }), rig.joints.head));
+    world = await helmeted(rig);
     expect([face.visible, crown.visible]).toEqual([false, false]);
     const [helmet, on] = ['helmet', 'hood'].map((name) => rig.joints.head.getObjectByName(name) as THREE.Mesh);
     expect([helmet.visible, on.visible]).toEqual([true, true]);
@@ -38,7 +39,7 @@ describe('a helmet', () => {
   it('taken off, leaves him as he was', async () => {
     const { rig, face, crown } = king();
     const at = rig.joints.head.children.length;
-    world = await mountScene(createPortal(createElement(Helmet, { rig }), rig.joints.head));
+    world = await helmeted(rig);
     await world.unmount();
     world = null;
     expect([face.visible, crown.visible]).toEqual([true, true]);

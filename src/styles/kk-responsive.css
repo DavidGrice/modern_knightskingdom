@@ -1,5 +1,6 @@
 /* CLN-32 · split out of globals.css unchanged: the phone-width class hooks and the one breakpoint that reflows the
    older panels and HUD. Imported LAST — its rules override ones from every other file at equal specificity. */
+@layer old {
 /* ---------- mobile-only class hooks (audit 2026-08-03, in-game HUD panels) ----------
    A dozen game-panel call-sites set `style={{ minWidth: N }}` inline, which
    always outranks the `.game-panel { min-width: 0 }` rule in the breakpoint
@@ -43,4 +44,5 @@
   .talent-grid { grid-template-columns: repeat(4, 1fr); }
   .inv-grid.emote-grid { grid-template-columns: repeat(3, 1fr); }
   .shop-columns { flex-direction: column; }
+}
 }

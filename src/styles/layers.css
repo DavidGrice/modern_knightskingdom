@@ -1,0 +1,12 @@
+/* In what order the stylesheets count, as cascade layers: a rule of a layer further to the right wins, however little its
+   selector names. Imported before every other sheet: the first word on the order is the one that holds.
+
+     reset     what every page starts from
+     old       the interface as it was before the kit: the kk-*.css files, which go as their screens move to the kit
+     kit       the parts all screens are made of: where things stand and how large they are (components/ui/kit/)
+     screen    what one screen does with those parts
+     skin      the style the player has chosen: how all of it looks (src/skins/)
+     contrast  the option "stronger contrast": plain grounds and strong words, whatever the style
+
+   What stands in no layer at all beats every layer: give each new sheet its layer. */
+@layer reset, old, kit, screen, skin, contrast;

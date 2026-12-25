@@ -1,0 +1,165 @@
+/* Millennium Chrome: a silver handheld of the year 2000. The window is its shell, the page its screen, what one presses its
+   keys and its see-through coloured plastic. */
+@layer skin {
+  [data-skin='chrome'] {
+    --face-title: Michroma, system-ui, sans-serif;
+    --face-head: 'Exo 2', system-ui, sans-serif;
+    --face-text: 'Exo 2', system-ui, sans-serif;
+    --face-num: DotGothic16, ui-monospace, monospace;
+    --weight-head: 700;
+    --weight-btn: 700;
+    --weight-text: 600;
+    --size-mast: 4.75rem;
+    --size-title: 1.875rem;
+    --size-head: 1rem;
+    --size-num: 1.0625rem;
+    --pad-sheet: 1.625rem 1.375rem 1.375rem;
+    --pad-ends: 0 1.5rem;
+    --pad-page: 1.5rem;
+    --pad-rim: 0rem;
+    --track-h: .75rem;
+    --seg-round: 1.0625rem;
+
+    --page: #cde3ea;    --ink: #10212a;
+    --ink-2: #2f4854;   --card: #cde3ea;    --card-ink: #10212a;
+    --cover: #dbe7ed;   --cover-ink: #18242c;
+    --btn: #d3dae1;     --btn-ink: #22323c;
+    --main: #b6ec38;    --main-ink: #16210a;
+    --danger: #ff9a4d;  --danger-ink: #3d1400;
+    --tab: #d3dae1;     --tab-ink: #22323c;
+    --tab-on: #b6ec38;  --tab-on-ink: #16210a;
+    --field: #e3f2f6;   --field-ink: #10212a;
+    --key: #d3dae1;     --key-ink: #22323c;
+    --bad: #8f2a00;
+
+    --lime: #b6f02c;
+    --orange: #ff7a12;
+    --shell: linear-gradient(168deg, #fff, #e9eef2 9%, #b9c2cc 26%, #f6f9fb 41%, #d5dce3 52%, #98a3af 74%, #dfe5ea 92%, #8d98a5);
+    --screen: radial-gradient(circle, rgb(16 33 42 / .1) .8px, transparent 1.1px) 0 0 / 4px 4px, linear-gradient(180deg, #d9ecf1, #c3dde6);
+    --ball: radial-gradient(circle at 35% 28%, #fff, #d3dae1 38%, #8d98a5 88%);
+    --under: #cde3ea; /* (what a mark is cut out of) */
+    scrollbar-color: #5b7683 transparent;
+
+    /* ---------- the window: the shell, and the screen let into it ---------- */
+    .ui-sheet {
+      background: var(--shell); border-radius: 3.25rem;
+      box-shadow:
+        inset 0 .125rem 1px #fff, inset 0 -.1875rem .3125rem rgb(40 55 70 / .55), inset 0 0 0 1px rgb(60 75 90 / .5),
+        0 1.75rem 3.375rem rgb(0 10 20 / .5), 0 .1875rem 0 #6d7885;
+    }
+    .ui-page { background: var(--screen); border-radius: 2.125rem; box-shadow: inset 0 .1875rem .5625rem rgb(16 40 55 / .6), inset 0 0 0 .125rem rgb(16 33 42 / .7), 0 1px 0 #fff; }
+    .ui-title { color: #1b2831; letter-spacing: -.02em; text-shadow: 0 1px 0 #fff, 0 -1px 0 rgb(0 0 0 / .25); }
+    .ui-head { font-family: var(--face-title); font-weight: 400; letter-spacing: -.01em; padding-bottom: .5625rem; border-bottom: .1875rem solid var(--ink); }
+    .ui-card {
+      background: var(--screen); border-radius: 1.375rem;
+      box-shadow: inset 0 .125rem .375rem rgb(16 40 55 / .45), 0 0 0 .125rem #44525e, 0 0 0 .4375rem #e6ebef, 0 0 0 .5rem #7b8794, 0 .75rem 1.375rem rgb(0 10 20 / .4);
+      h3 { padding-left: 1.25rem; background: radial-gradient(circle at .375rem 50%, #ffd9b8, var(--orange) .21875rem, #8a3400 .3125rem, transparent .34375rem) no-repeat; }
+    }
+    small, .ui-note { color: var(--ink-2); }
+
+    .ui-tab {
+      color: var(--tab-ink); border-radius: 1.25rem; background: linear-gradient(180deg, #fff, #cdd5dd 46%, #aab5c0 54%, #dde3e8);
+      box-shadow: inset 0 0 0 1px rgb(60 75 90 / .55), 0 .125rem .125rem rgb(20 30 40 / .35);
+      &:hover { filter: brightness(1.06); }
+      &.on {
+        --under: #b6f02c;
+        color: var(--tab-on-ink); filter: none;
+        background: radial-gradient(120% 70% at 50% 0, rgb(255 255 255 / .95), rgb(255 255 255 / .15) 60%, transparent 61%), linear-gradient(180deg, #a9e61d, #c9ff4d 80%);
+        box-shadow: inset 0 0 0 1px #4d6d00, inset 0 -.1875rem .375rem rgb(80 120 0 / .6), 0 0 .875rem rgb(182 240 44 / .8);
+      }
+    }
+    .ui-close {
+      color: #fff; border-radius: 50%;
+      background: radial-gradient(90% 60% at 50% 12%, rgb(255 255 255 / .95), rgb(255 255 255 / .1) 60%, transparent 62%), linear-gradient(180deg, #e85a00, #ff9a3c);
+      box-shadow: inset 0 0 0 1px #8a3400, 0 .125rem .1875rem rgb(20 30 40 / .5);
+      .ico { filter: drop-shadow(0 0 1px #8a3400); }
+      &:hover { filter: brightness(1.08) drop-shadow(0 0 .5rem rgb(255 122 18 / .7)); }
+    }
+
+    /* ---------- buttons: the keys ---------- */
+    .ui-btn {
+      --under: #d3dae1;
+      color: var(--btn-ink); border-radius: 1.3125rem; background: linear-gradient(180deg, #fff, #d3dae1 45%, #a7b2bd 55%, #e2e7ec);
+      box-shadow: inset 0 0 0 1px rgb(50 65 80 / .65), inset 0 -.125rem .1875rem rgb(60 75 90 / .4), 0 .1875rem .1875rem rgb(20 40 55 / .35);
+      transition: filter .1s;
+      &:where(:enabled):hover { filter: brightness(1.06) drop-shadow(0 0 .375rem rgb(182 240 44 / .9)); }
+      &:where(:enabled):active { filter: brightness(.9); box-shadow: inset 0 0 0 1px rgb(50 65 80 / .65), inset 0 .25rem .375rem rgb(20 40 55 / .5); }
+      &.main {
+        --under: #b6f02c;
+        color: var(--main-ink);
+        background: radial-gradient(110% 62% at 50% 4%, rgb(255 255 255 / .95), rgb(255 255 255 / .25) 62%, transparent 64%), linear-gradient(180deg, #9bd911, #d2ff5e 85%);
+        box-shadow: inset 0 0 0 1px #4d6d00, inset 0 -.25rem .5rem rgb(80 120 0 / .5), 0 .1875rem .625rem rgb(150 220 20 / .75);
+      }
+      &.danger {
+        --under: #ff9a4d;
+        color: var(--danger-ink);
+        background: radial-gradient(110% 62% at 50% 4%, rgb(255 255 255 / .9), rgb(255 255 255 / .2) 62%, transparent 64%), linear-gradient(180deg, #ff7a12, #ffb877 90%);
+        box-shadow: inset 0 0 0 1px #8a3400, 0 .1875rem .25rem rgb(20 40 55 / .35);
+      }
+      &.quiet { --under: #dbe7ed; color: inherit; background: none; box-shadow: inset 0 0 0 .125rem rgb(16 33 42 / .75); filter: none; }
+      &.quiet:where(:enabled):hover { color: #e3f2f6; background: #10212a; }
+      &:disabled { --under: #cde3ea; color: #56707c; background: none; box-shadow: inset 0 0 0 .125rem rgb(16 33 42 / .35); filter: none; }
+    }
+
+    /* ---------- what one sets: drawn on the screen, dark on pale ---------- */
+    .ui-set { border-bottom: .125rem dotted rgb(16 33 42 / .5); }
+    .ui-field input {
+      color: var(--field-ink); border-radius: .75rem; background: linear-gradient(180deg, #d2e7ee, #e9f6f9 60%);
+      box-shadow: inset 0 0 0 .125rem rgb(16 33 42 / .75), inset 0 .25rem .375rem rgb(16 40 55 / .35);
+      &:focus { box-shadow: inset 0 0 0 .125rem #10212a, 0 0 0 .1875rem var(--lime); }
+    }
+    .ui-seg {
+      box-shadow: inset 0 0 0 .125rem rgb(16 33 42 / .8);
+      label:hover { background: rgb(16 33 42 / .12); }
+      label.on { color: #e3f2f6; background: #10212a; }
+    }
+    .ui-slider {
+      .track { border-radius: .375rem; box-shadow: inset 0 0 0 .125rem #10212a; }
+      .fill { background: repeating-linear-gradient(90deg, #10212a 0 5px, transparent 5px 7px); clip-path: inset(.1875rem 0 .1875rem .25rem); }
+      .knob { border-radius: 50%; background: var(--ball); box-shadow: 0 0 0 1px #45535f, 0 .125rem .25rem rgb(16 33 42 / .6); }
+      &:hover .knob, &:has(:focus-visible) .knob { background: radial-gradient(circle at 35% 28%, #fff, var(--lime) 45%, #6d9a00 90%); }
+    }
+    .ui-switch {
+      border-radius: .9375rem; background: linear-gradient(180deg, #8fa7b2, #c3dde6); box-shadow: inset 0 0 0 .125rem #10212a, inset 0 .1875rem .3125rem rgb(16 33 42 / .5);
+      i { border-radius: 50%; background: var(--ball); box-shadow: 0 0 0 1px #45535f; }
+      &.on { background: linear-gradient(180deg, #7fb800, #c9ff4d); }
+    }
+    .ui-key {
+      color: var(--key-ink); border-radius: .75rem; background: linear-gradient(180deg, #fff, #c3ccd5 50%, #97a2ae 55%, #dde3e8);
+      box-shadow: 0 0 0 1px #45535f, 0 .125rem .125rem rgb(20 30 40 / .5);
+    }
+    .ui-tile {
+      border-radius: 1rem; background: linear-gradient(180deg, #e3f2f6, #d2e7ee); box-shadow: inset 0 0 0 .125rem rgb(16 33 42 / .75);
+      &:where(:enabled):hover { background: #f4fbfd; }
+      &.on { --under: #10212a; color: #d9f58f; background: #10212a; box-shadow: inset 0 0 0 .125rem #10212a, 0 0 0 .1875rem var(--lime); }
+      &.on small { color: #b9cdd6; }
+      &:disabled { background: none; color: #56707c; box-shadow: inset 0 0 0 .125rem rgb(16 33 42 / .35); }
+      &:disabled small { color: #56707c; }
+    }
+    .ui-swatch {
+      border-radius: 50%; background: radial-gradient(70% 45% at 42% 14%, rgb(255 255 255 / .8), rgb(255 255 255 / .05) 75%, transparent 77%), var(--c);
+      box-shadow: 0 0 0 .125rem #10212a;
+      &.on { box-shadow: 0 0 0 .125rem #10212a, 0 0 0 .3125rem var(--lime); }
+    }
+
+    /* ---------- bars: counted out in blocks, as on a screen that knows no halves ---------- */
+    .ui-bar {
+      --blocks: repeating-linear-gradient(90deg, #000 0 8px, transparent 8px 11px);
+      border-radius: .3125rem; background: repeating-linear-gradient(90deg, rgb(16 33 42 / .13) 0 8px, transparent 8px 11px);
+      > i { background: #10212a; mask: var(--blocks); }
+      &.stamina > i { background: #0f6fae; }
+      &.renown > i { background: #c14f00; }
+      > b { text-shadow: 0 0 3px #cde3ea, 0 0 3px #cde3ea; }
+    }
+
+    .ico {
+      .body { fill: currentColor; stroke-width: 1.2; }
+      .cut { stroke: var(--under); stroke-width: 1.5; }
+      .line { stroke-width: 2.3; }
+    }
+
+    /* ---------- the cover ---------- */
+    .mast h1 { letter-spacing: -.05em; }
+    .mast small { color: #a34300; }
+  }
+}

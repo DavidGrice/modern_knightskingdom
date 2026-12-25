@@ -1,6 +1,7 @@
 'use client';
 // Worn armor: a helmet and the three tiers of a chestplate, on a figure's head and body bones.
 import { useLayoutEffect } from 'react';
+import { createPortal } from '@react-three/fiber';
 import { Mesh } from 'three';
 import type { ChestplateTier } from '@/game/types';
 import { materialsOf } from '@/lib/meshesOf';
@@ -8,9 +9,19 @@ import type { RiggedMinifig } from '@/lib/minifigRig';
 import { pictureOn } from '@/lib/modelPictures';
 import { useMould } from './Moulded';
 
+/** What somebody wears of it, each piece where it belongs on them. */
+export function Armour({ rig, helmet, plate }: { rig: RiggedMinifig; helmet: boolean; plate: ChestplateTier | null }) {
+  return (
+    <>
+      {helmet && createPortal(<Helmet rig={rig} />, rig.joints.head)}
+      {plate && createPortal(<Chestplate tier={plate} />, rig.joints.body)}
+    </>
+  );
+}
+
 /** The helmet of the original's knights, its visor up, over the hood of mail that they have under it: worn in place of
  *  whatever the figure has on its head, and out of it looks the figure's own face. */
-export function Helmet({ rig: { joints: { head } } }: { rig: RiggedMinifig }) {
+function Helmet({ rig: { joints: { head } } }: { rig: RiggedMinifig }) {
   const helmet = useMould({ mould: 'helmet' }), hood = useMould({ mould: 'hood' });
   useLayoutEffect(() => {
     if (!helmet || !hood) return;
@@ -40,7 +51,7 @@ const PLATE_LOOK: Record<ChestplateTier, { color: string; metalness: number; rou
 
 const GOLD = '#c8a43c';
 
-export function Chestplate({ tier = 'iron' }: { tier?: ChestplateTier }) {
+function Chestplate({ tier = 'iron' }: { tier?: ChestplateTier }) {
   const look = PLATE_LOOK[tier];
   return (
     // before the chest, between the arms, a little into it so that nothing shows behind

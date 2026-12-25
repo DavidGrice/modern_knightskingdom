@@ -24,8 +24,6 @@ import type { Stance } from '@/lib/rig/stances';
 
 extend(THREE as unknown as Parameters<typeof extend>[0]);
 
-const SIZE = { width: 1280, height: 720, top: 0, left: 0 };
-
 export interface Mounted {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
@@ -36,15 +34,17 @@ export interface Mounted {
   unmount(): Promise<void>;
 }
 
-export async function mountScene(element: ReactNode): Promise<Mounted> {
+/** `width` and `height` of what it is drawn on, in pixels */
+export async function mountScene(element: ReactNode, { width, height } = { width: 1280, height: 720 }): Promise<Mounted> {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  const canvas = { ...SIZE, style: {}, addEventListener() {}, removeEventListener() {} } as unknown as HTMLCanvasElement;
+  const size = { width, height, top: 0, left: 0 };
+  const canvas = { ...size, style: {}, addEventListener() {}, removeEventListener() {} } as unknown as HTMLCanvasElement;
   const gl = {
     domElement: canvas, shadowMap: {}, renderLists: { dispose() {} }, xr: { addEventListener() {}, removeEventListener() {} },
     render() {}, setPixelRatio() {}, setSize() {}, dispose() {}, forceContextLoss() {},
   } as unknown as THREE.WebGLRenderer;
   const root = createRoot(canvas);
-  await root.configure({ gl, size: SIZE, frameloop: 'never' });
+  await root.configure({ gl, size, frameloop: 'never' });
   let scene!: THREE.Scene, camera!: THREE.Camera;
   await act(async () => { ({ scene, camera } = root.render(element).getState()); });
   let clock = 0;

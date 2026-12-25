@@ -1,5 +1,6 @@
 /* CLN-32 · split out of kk-screens.css unchanged. A front-door screen, but kept as its own file because it sits
    AFTER the field HUD in the cascade and the split moved no rule. */
+@layer old {
 /* ---------- 5.9 · How to Play / Credits (Metalheart shell) ----------
    Both keep their existing copy verbatim — the Credits attributions in
    particular must stay exactly as written — and only change shell. */
@@ -63,4 +64,5 @@
 @media (max-width: 820px) {
   .kk-step-row { flex-direction: column; }
   .kk-step-shot { width: 100%; }
+}
 }

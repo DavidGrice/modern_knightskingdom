@@ -1,0 +1,187 @@
+// Holds every style to what a style is: it paints, and leaves sizes and places to the kit; it has a colour for every word
+// and its ground, and each can be read; it leaves no part of the kit bare; what it names is there.
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { list } from 'postcss';
+import { describe, expect, it } from 'vitest';
+import { contrast, isOrnament, PLACES, readCss, type CssRule } from '@/testing/css';
+import { GROUNDS, NAME_THE_SKIN } from './early';
+import { DEFAULT_SKIN, isSkin, SKINS, type SkinId } from './rows';
+
+const HERE = new URL('./', import.meta.url), SRC = new URL('../', HERE);
+const KIT = readCss(new URL('components/ui/kit/kit.css', SRC));
+const DOOR = readCss(new URL('components/door/door.css', SRC));
+
+const names = (rules: CssRule[]) => new Set(rules.flatMap(({ says }) => says.map(([what]) => what)).filter((what) => what.startsWith('--')));
+const asked = (value: string) => [...value.matchAll(/var\((--[\w-]+)/g)].map(([, name]) => name);
+
+/** the measures of the kit, with what each is where no style says otherwise */
+const MEASURES = new Map(KIT.filter(({ selectors, within }) => selectors[0] === ':root' && within.length === 1).flatMap(({ says }) => says).filter(([what]) => what.startsWith('--')));
+/** what components and the front door say of themselves, in the element (`style={{ '--v': … }}`) or in their own sheet */
+const SAID_ELSEWHERE = new Set([
+  ...names(DOOR),
+  ...['components/ui', 'components/ui/kit', 'components/door'].flatMap((folder) => readdirSync(new URL(folder, SRC)).filter((file) => file.endsWith('.tsx'))
+    .flatMap((file) => [...readFileSync(new URL(`${folder}/${file}`, SRC), 'utf8').matchAll(/'(--[\w-]+)':/g)].map(([, name]) => name))),
+]);
+
+/** words, and the ground they stand on */
+const PAIRS = [
+  ['ink', 'page'], ['ink-2', 'page'], ['bad', 'page'], ['card-ink', 'card'], ['cover-ink', 'cover'], ['btn-ink', 'btn'], ['main-ink', 'main'],
+  ['danger-ink', 'danger'], ['tab-ink', 'tab'], ['tab-on-ink', 'tab-on'], ['field-ink', 'field'], ['key-ink', 'key'],
+] as const;
+/** each part of the kit that a style has to paint, or one of a few (a chosen switch may show by itself or by its knob) */
+const PARTS = [
+  '.ui-sheet', '.ui-title', '.ui-tab', '.ui-tab.on', '.ui-close | .ui-close::before', '.ui-card', '.ui-btn', '.ui-btn.main', '.ui-btn.danger', '.ui-btn.quiet', '.ui-btn:disabled',
+  '.ui-set', '.ui-field input', '.ui-field input:focus', '.ui-seg | .ui-seg label', '.ui-seg label.on', '.ui-slider .track', '.ui-slider .fill', '.ui-slider .knob', '.ui-switch',
+  '.ui-switch.on | .ui-switch.on i', '.ui-switch i', '.ui-key', '.ui-tile', '.ui-tile.on', '.ui-tile:disabled', '.ui-swatch', '.ui-swatch.on', '.ui-bar', '.ui-bar > i',
+  '.ui-bar.stamina | .ui-bar.stamina > i', '.ui-bar.renown | .ui-bar.renown > i', 'small', '.ui-note',
+];
+/** what a style may do beside painting, and why */
+const LEAVE: readonly (readonly [part: RegExp, what: RegExp, why: string])[] = [
+  [/\.ui-head$/, /^(padding-bottom|display|align-items|gap)$/, 'the line it draws under a heading, or beside it'],
+  [/\.ui-title$/, /^line-height$/, 'a painted first letter is higher than the rest'],
+  [/\.ui-card h3$/, /^padding-left$/, 'a lamp before the name of a card'],
+  [/\.ui-bar( > b)?$/, /^(overflow|right|z-index)$/, 'what fills a bar is shaped, and the number stands before it'],
+  [/\.(track|fill|knob|ui-switch|ui-bar( > b)?)$/, /^transform$/, 'a thing that is slanted or stands on its corner'],
+  [/\.ico$/, /^transform$/, 'a mark is larger on a tab that is higher than wide'],
+];
+
+describe.each(SKINS.map(({ id }) => id))('the style %s', (id: SkinId) => {
+  const folder = new URL(`${id}/`, HERE), root = `[data-skin='${id}']`;
+  const text = readFileSync(new URL('skin.css', folder), 'utf8'), rules = readCss(new URL('skin.css', folder));
+  const base = new Map(rules.filter(({ selectors, within }) => selectors[0] === root && within.length === 1).flatMap(({ says }) => says));
+  /** a selector without the style's own name, and without what narrows it to things that can be pressed */
+  const plain = (selector: string) => selector.replace(`${root} `, '').replace(':where(:enabled)', '');
+  const of = (part: string) => rules.filter(({ selectors }) => selectors.some((selector) => plain(selector) === part)).flatMap(({ says }) => says);
+  /** a value with the style's own names filled in */
+  const filled = (value: string): string => value.replace(/var\((--[\w-]+)\)/g, (all, name) => (base.has(name) ? filled(base.get(name)!) : all));
+
+  it('has a colour for all words and grounds, and each pair can be read', () => {
+    /** (a card may have its own second ink) */
+    const onCards = new Map(of('.ui-card'));
+    const faint = [...PAIRS.map(([ink, ground]) => [ink, ground, base.get(`--${ink}`), base.get(`--${ground}`)] as const),
+      ...['ink-2', 'bad'].map((ink) => [ink, 'card', onCards.get(`--${ink}`) ?? base.get(`--${ink}`), base.get('--card')] as const),
+    ].flatMap(([ink, ground, a, b]) => {
+      expect(a, ink).toMatch(/^#[0-9a-f]{6}$/);
+      expect(b, ground).toMatch(/^#[0-9a-f]{6}$/);
+      const seen = contrast(a!, b!);
+      return seen < 4.5 ? [`${ink} on ${ground}: ${seen.toFixed(2)}`] : [];
+    });
+    expect(faint).toEqual([]);
+  });
+
+  it('is announced in the colours of its cover', () => {
+    const { ground, ink } = SKINS.find((row) => row.id === id)!;
+    expect([ground, ink]).toEqual([base.get('--cover'), base.get('--cover-ink')]);
+    expect(GROUNDS).toContain(`[data-skin='${id}']{--ground:${ground};--on-ground:${ink}}`);
+  });
+
+  it('paints every part of the kit', () => {
+    const PAINT = /^(color|background|border|box-shadow|fill|filter|opacity|text-decoration|--)/;
+    expect(PARTS.filter((parts) => !parts.split(' | ').some((part) => of(part).some(([what]) => PAINT.test(what))))).toEqual([]);
+  });
+
+  it('never moves or sizes a thing except by the measures of the kit', () => {
+    const moves = rules.flatMap(({ selectors, says, line }) => selectors.filter((selector) => !isOrnament(selector)).flatMap((selector) => says
+      .filter(([what]) => PLACES.test(what) && !LEAVE.some(([part, leave]) => part.test(selector) && leave.test(what)))
+      .map(([what, value]) => `${line}: ${plain(selector)} { ${what}: ${value} }`)));
+    expect(moves).toEqual([]);
+    // (what is turned or slanted stays where the kit has put it)
+    const turns = rules.flatMap(({ selectors, says }) => (isOrnament(selectors[0]) ? [] : says)).filter(([what]) => what === 'transform').map(([, value]) => value);
+    expect(turns.filter((value) => /translate/.test(value) && !value.startsWith('translateY(-50%) '))).toEqual([]);
+  });
+
+  it('sets the measures of the kit in their own kind', () => {
+    const inSums = new Set([...KIT, ...DOOR].flatMap(({ says }) => says.flatMap(([, value]) => [...value.matchAll(/calc\((?:[^()]|\([^()]*\))*\)/g)].flatMap(([sum]) => asked(sum)))));
+    const LENGTH = /^-?(\d*\.?\d+(rem|em|px|vw)|0)$/;
+    const wrong = rules.flatMap(({ says }) => says).filter(([name]) => MEASURES.has(name)).filter(([name, value]) => {
+      if (name.startsWith('--face-')) return !/^['A-Z]/.test(value);
+      if (name.startsWith('--weight-')) return !/^[4-9]00$/.test(value);
+      if (name === '--tab-flow') return !/^(row|column)$/.test(value);
+      // in a sum, nought needs its unit: calc(0 * -1) is no length
+      return !list.space(value).every((one) => (LENGTH.test(one) && !(one === '0' && inSums.has(name))) || /^calc\(var\(--[\w-]+\) \* [\d.]+\)$/.test(one));
+    });
+    expect(wrong).toEqual([]);
+    expect(inSums).toContain('--pad-rim'); // (it found the sums)
+  });
+
+  it('knows every name it uses, and takes none that means something else elsewhere', () => {
+    const own = names(rules);
+    const unknown = rules.flatMap(({ says, line }) => says.flatMap(([, value]) => asked(value).filter((name) => !own.has(name) && !names(KIT).has(name)
+      && !SAID_ELSEWHERE.has(name) && !['--ground', '--on-ground'].includes(name)).map((name) => `${line}: ${name}`)));
+    expect(unknown).toEqual([]);
+    // `--c` is the colour a thing is told, for a swatch and for whatever a style tells the same way
+    expect([...own].filter((name) => SAID_ELSEWHERE.has(name) && name !== '--c')).toEqual([]);
+    const old = readdirSync(new URL('styles/', SRC)).filter((file) => file.startsWith('kk-')).flatMap((file) => [...readFileSync(new URL(`styles/${file}`, SRC), 'utf8').matchAll(/--[\w-]+/g)].map(([name]) => name));
+    expect([...own].filter((name) => old.includes(name))).toEqual([]);
+  });
+
+  it('makes values of others only where the others are known', () => {
+    // (a value on the root with a name in it that only its parts have is no value at all)
+    const lost = [...base].filter(([name]) => name.startsWith('--')).flatMap(([name, value]) => asked(value).filter((other) => !base.has(other) && !MEASURES.has(other)).map((other) => `${name} asks for ${other}`));
+    expect(lost).toEqual([]);
+  });
+
+  it('has every picture it names, and names every one it has', () => {
+    const pictures = [...text.matchAll(/url\(([^)]+)\)/g)].map(([, url]) => url);
+    const files = pictures.filter((url) => !url.startsWith('#')).map((url) => url.replace('./', ''));
+    expect(files.filter((file) => !existsSync(new URL(file, folder)))).toEqual([]);
+    expect(readdirSync(folder).filter((file) => file.endsWith('.svg') && !files.includes(file))).toEqual([]);
+  });
+
+  it('has a plain ground under the pictures that words stand on, for as long as they are not there', () => {
+    const bare = ['.ui-sheet', '.ui-page', '.ui-card', '.door'].flatMap((part) => of(part).filter(([what]) => what === 'background')
+      .map(([, value]) => list.comma(filled(value)).at(-1)!).filter((lowest) => lowest.includes('url(') && !/#[0-9a-f]{6}$/.test(lowest)).map((lowest) => `${part}: ${lowest}`));
+    expect(bare).toEqual([]);
+  });
+
+  it('lights up only what can be pressed, and leaves what is chosen as it is', () => {
+    const lit = rules.flatMap(({ selectors, says, line }) => selectors.map((selector) => ({ selector, says, line }))).filter(({ selector }) => /:(hover|active)/.test(selector));
+    expect(lit.filter(({ selector }) => /\.ui-(btn|tile)\b/.test(selector) && !selector.includes(':where(:enabled)')).map(({ selector, line }) => `${line}: ${selector}`)).toEqual([]);
+    // a chosen one is pointed at too: what it is painted with has to come later than the light, or the light must leave it out
+    for (const part of ['.ui-tab', '.ui-seg label']) {
+      const light = lit.filter(({ selector }) => plain(selector) === `${part}:hover`);
+      const chosen = rules.filter(({ selectors }) => selectors.some((selector) => plain(selector) === `${part}.on`));
+      const beaten = light.flatMap(({ says, line }) => says.filter(([what]) => !chosen.some((rule) => rule.line > line && rule.says.some(([other]) => other === what))).map(([what]) => `${line}: ${what}`));
+      expect(beaten, part).toEqual([]);
+    }
+  });
+
+  it('brings the typefaces it is set in, in every weight it asks for, and waits for each', async () => {
+    const index = readFileSync(new URL('index.ts', folder), 'utf8');
+    const sheets = [...index.matchAll(/import '@fontsource\/([^']+)'/g)].map(([, sheet]) => readCss(new URL(`../node_modules/@fontsource/${sheet}`, SRC)));
+    const brought = sheets.map(([{ says }]) => { const face = new Map(says); return `${face.get('font-weight')} ${face.get('font-family')!.replaceAll("'", '')}`; });
+    const { default: skin } = await import(`./${id}/index.ts`);
+    expect(skin.faces.map((face: string) => face.replace(' 1em ', ' ').replaceAll('"', '')).sort()).toEqual([...brought].sort());
+
+    const said = (name: string) => base.get(name) ?? MEASURES.get(name)!, family = (name: string) => said(name).split(',')[0].replaceAll("'", '');
+    const set = [['title', 'title'], ['head', 'head'], ['text', 'text'], ['btn', 'head'], ['num', 'num']].map(([weight, face]) => `${said(`--weight-${weight}`)} ${family(`--face-${face}`)}`);
+    expect(set.filter((face) => !brought.includes(face))).toEqual([]);
+    expect(brought.filter((face) => !set.includes(face)), 'fetched for nothing').toEqual([]);
+  });
+});
+
+describe('the list of the styles', () => {
+  it('has a folder for each, and a row for each folder', () => {
+    const folders = readdirSync(HERE, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map(({ name }) => name);
+    expect(folders.sort()).toEqual(SKINS.map(({ id }) => id).sort());
+    const load = readFileSync(new URL('load.ts', HERE), 'utf8');
+    for (const { id } of SKINS) expect(load).toContain(`${id}: () => import('./${id}'),`);
+    expect(isSkin(DEFAULT_SKIN) && !isSkin('kk') && !isSkin(undefined)).toBe(true);
+  });
+
+  it('is asked before the page is painted: the one in the address, else the chosen one, else the first', () => {
+    const named = (search: string, settings: string | null | (() => never)): string => {
+      const page = { documentElement: { dataset: {} as Record<string, string> } };
+      const storage = { getItem: () => (typeof settings === 'function' ? settings() : settings) };
+      new Function('localStorage', 'location', 'document', NAME_THE_SKIN)(storage, { search }, page);
+      return page.documentElement.dataset.skin;
+    };
+    expect(named('', '{"uiTheme":"metal"}')).toBe('metal');
+    expect(named('?style=vellum', '{"uiTheme":"metal"}')).toBe('vellum');
+    expect(named('?style=none', '{"uiTheme":"metal"}')).toBe('metal');
+    expect(named('', null)).toBe(DEFAULT_SKIN);
+    expect(named('', '{"uiTheme":"heraldic"}')).toBe(DEFAULT_SKIN);
+    expect(named('', 'not json')).toBe(DEFAULT_SKIN);
+    expect(named('', () => { throw new Error('storage is barred'); })).toBe(DEFAULT_SKIN);
+  });
+});

@@ -1,0 +1,156 @@
+/* Metalheart Forge: the plates of a war machine, ground at the edges and coloured where they were heated. What is chosen
+   glows, and what one points at grows warm. */
+@layer skin {
+  [data-skin='metal'] {
+    --face-title: 'New Rocker', Georgia, serif;
+    --face-head: 'Germania One', Georgia, serif;
+    --face-text: 'Chakra Petch', system-ui, sans-serif;
+    --face-num: 'Share Tech Mono', ui-monospace, monospace;
+    --weight-text: 500;
+
+    --page: #1a1d27;    --ink: #e6eaf1;
+    --ink-2: #a9b2c1;   --card: #0d0f15;    --card-ink: #e6eaf1;
+    --cover: #0d1018;   --cover-ink: #e6eaf1;
+    --btn: #1d212a;     --btn-ink: #eef2f7;
+    --main: #742063;    --main-ink: #ffffff;
+    --danger: #1d212a;  --danger-ink: #ff9d86;
+    --tab: #20242d;     --tab-ink: #a9b2c1;
+    --tab-on: #742063;  --tab-on-ink: #ffffff;
+    --field: #07080c;   --field-ink: #e6eaf1;
+    --key: #aab2bf;     --key-ink: #0b0c10;
+    --bad: #ff9d86;
+
+    --hot: #f0a24a;
+    --steel: #8a93a2;
+    --bevel: linear-gradient(180deg, rgb(255 255 255 / .5), transparent 40%, rgb(0 0 0 / .35));
+    --dull: linear-gradient(180deg, #2b303c, #171a21);
+    scrollbar-color: #5a6270 transparent;
+
+    /* ---------- the window: brushed plate in a frame with claws ---------- */
+    .ui-sheet {
+      background:
+        repeating-linear-gradient(90deg, rgb(255 255 255 / .022) 0 1px, transparent 1px 3px, rgb(0 0 0 / .05) 3px 4px, transparent 4px 7px),
+        radial-gradient(90% 70% at 100% 0, rgb(140 70 180 / .38), transparent 60%),
+        radial-gradient(60% 50% at 0 100%, rgb(210 116 46 / .2), transparent 70%),
+        linear-gradient(170deg, #262a35, #0f1118 55%, #191c25);
+      box-shadow: 0 1.875rem 3.75rem rgb(0 0 0 / .55);
+      &::before {
+        content: ''; position: absolute; inset: -1.125rem; pointer-events: none;
+        border: 1px solid transparent; border-image: url(./sheet.svg) 100 / 6.25rem;
+      }
+      &::after {
+        content: ''; position: absolute; inset: .5rem 6.5rem auto; height: .4375rem; pointer-events: none; opacity: .65;
+        background: repeating-linear-gradient(90deg, #8c95a4 0 1px, transparent 1px 9px);
+      }
+    }
+    .ui-title {
+      background: linear-gradient(180deg, #fff, #b8c1cf 38%, #5a6373 52%, #dfe5ee 62%, #8a93a2);
+      background-clip: text; color: transparent; filter: drop-shadow(0 .125rem 0 #000); letter-spacing: .01em;
+    }
+    .ui-head {
+      color: #fff; letter-spacing: .03em; display: flex; align-items: center; gap: .75rem;
+      &::after {
+        content: ''; flex: 1; height: .375rem; opacity: .55;
+        background: linear-gradient(#aeb6c4, #aeb6c4) 0 0 / 100% 1px no-repeat, repeating-linear-gradient(90deg, #aeb6c4 0 1px, transparent 1px 8px);
+      }
+    }
+    .ui-card { border: 1px solid transparent; border-image: url(./card.svg) 58 fill / 3.625rem / .5rem; }
+    .ui-card h3 { color: var(--hot); }
+    small, .ui-note { color: var(--ink-2); }
+
+    .ui-tab {
+      color: var(--tab-ink); background: var(--dull);
+      clip-path: polygon(.625rem 0, 100% 0, calc(100% - .625rem) 100%, 0 100%);
+      &:hover { color: #ffdf9c; }
+      &.on {
+        color: var(--tab-on-ink);
+        background: linear-gradient(180deg, rgb(255 255 255 / .18), transparent 50%), linear-gradient(90deg, #a33a10, #742063 45%, #27306e);
+      }
+    }
+    .ui-close { color: #fff; background: url(./slot.svg) center / 100% 100%; &:hover { color: var(--hot); } }
+
+    /* ---------- buttons: a ground blade; the chief one comes out of the fire ---------- */
+    .ui-btn {
+      color: var(--btn-ink); letter-spacing: .02em;
+      border: 1px solid transparent; border-image: url(./btn.svg) 20 42 fill / 1.3125rem 2.625rem / .125rem .25rem;
+      transition: filter .15s, color .15s;
+      &:where(:enabled):hover { color: #ffdf9c; filter: drop-shadow(0 0 .5rem rgb(226 110 50 / .55)); }
+      &:where(:enabled):active { filter: brightness(1.25); }
+      &.main { color: var(--main-ink); border-image-source: url(./btn-hot.svg); filter: drop-shadow(0 0 .5rem rgb(226 110 50 / .55)); }
+      &.main:where(:enabled):hover { filter: brightness(1.15) drop-shadow(0 0 .875rem rgb(240 130 60 / .8)); }
+      &.danger { color: var(--danger-ink); }
+      &.quiet { color: #cfd6e1; border-image: none; border-bottom: 1px solid #6d7686; }
+      &.quiet:where(:enabled):hover { color: #ffdf9c; border-bottom-color: var(--hot); filter: none; }
+      &:disabled { color: #8f98a7; border-image-source: url(./btn.svg); opacity: .75; filter: none; }
+    }
+
+    /* ---------- what one sets ---------- */
+    .ui-set { border-bottom: 1px solid #000; box-shadow: 0 1px 0 rgb(255 255 255 / .09); }
+    .ui-field input {
+      color: var(--field-ink); background: var(--field); box-shadow: inset 0 .125rem .375rem #000, 0 0 0 1px #6d7686;
+      &:focus { box-shadow: inset 0 .125rem .375rem #000, 0 0 0 1px var(--hot), 0 0 .875rem rgb(242 120 44 / .5); }
+    }
+    .ui-seg label {
+      color: var(--tab-ink); background: var(--dull);
+      clip-path: polygon(.5rem 0, 100% 0, calc(100% - .5rem) 100%, 0 100%);
+      &:hover { color: #ffdf9c; }
+      &.on { color: var(--tab-on-ink); background: linear-gradient(90deg, #a33a10, #742063); }
+    }
+    /* (a ring would be cut off at slanted sides) */
+    .ui-tab:focus-visible, .ui-seg label:has(:focus-visible) { outline: none; box-shadow: inset 0 .1875rem 0 var(--focus), inset 0 -.1875rem 0 var(--focus); }
+    .ui-slider {
+      .track { background: #07080c; box-shadow: 0 0 0 1px #6d7686; transform: skewX(-24deg); }
+      .fill { background: linear-gradient(90deg, #4d1470, #b8302a 50%, #f28a2c); box-shadow: 0 0 .625rem rgb(242 120 44 / .6); transform: skewX(-24deg); }
+      .knob { background: linear-gradient(180deg, #fff, #8f98a6 48%, #3d4450 52%, #c5ccd7); clip-path: polygon(50% 0, 72% 50%, 50% 100%, 28% 50%); }
+      &:hover .knob, &:has(:focus-visible) .knob { background: linear-gradient(180deg, #fff1c4, #f0a24a 48%, #a33a10 52%, #ffdf9c); }
+    }
+    .ui-switch {
+      background: #07080c; box-shadow: 0 0 0 1px #6d7686; transform: skewX(-14deg);
+      i { background: linear-gradient(180deg, #c5ccd7, #6d7686 50%, #3d4450); }
+      &.on i { background: linear-gradient(180deg, #ffe4ac, #f28a2c 50%, #a33a10); box-shadow: 0 0 .75rem rgb(242 120 44 / .8); }
+    }
+    .ui-key {
+      color: var(--key-ink); background: linear-gradient(180deg, #e6eaf0, #8f98a6 50%, #7f8896 52%, #aab2bf);
+      clip-path: polygon(.375rem 0, 100% 0, 100% calc(100% - .375rem), calc(100% - .375rem) 100%, 0 100%, 0 .375rem);
+    }
+    .ui-tile {
+      border: 1px solid transparent; border-image: url(./slot.svg) 18 fill / 1.125rem; transition: filter .15s;
+      &:where(:enabled):hover { filter: brightness(1.25); }
+      &.on { border-image: url(./slot-on.svg) 23 fill / 1.4375rem / .375rem; }
+      &.on small { color: #e3cfe6; }
+      &:disabled { opacity: .5; filter: none; }
+    }
+    .ui-swatch {
+      background: var(--c); box-shadow: 0 0 0 .125rem #05060a, 0 0 0 .1875rem var(--steel);
+      &.on { box-shadow: 0 0 0 .125rem #05060a, 0 0 0 .25rem #ffb45e, 0 0 .875rem #f28a2c; }
+    }
+
+    /* ---------- bars: ten notches, slanted ---------- */
+    .ui-bar {
+      --lit: linear-gradient(90deg, #4d1470, #b8302a 45%, #f28a2c 85%, #fff1c4);
+      --gleam: rgb(242 120 44 / .75);
+      background: #07080c; transform: skewX(-24deg); box-shadow: 0 0 0 1px #05060a, 0 0 0 .15rem var(--steel), 0 0 0 .22rem #05060a;
+      > i { background: var(--bevel), var(--lit); box-shadow: 0 0 .75rem var(--gleam); }
+      &.stamina { --lit: linear-gradient(90deg, #1b2f7a, #3f86e8 70%, #d9f1ff); --gleam: rgb(80 150 255 / .6); }
+      &.renown { --lit: linear-gradient(90deg, #4a2f86, #a678e0 70%, #f2e4ff); --gleam: rgb(170 120 240 / .5); }
+      &::after {
+        content: ''; position: absolute; inset: 0;
+        background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), #05060a calc(10% - 2px) 10%);
+      }
+      > b { z-index: 1; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; transform: translateY(-50%) skewX(24deg); }
+    }
+
+    .ico {
+      path { stroke-width: 1.5; }
+      .body { fill: currentColor; fill-opacity: .2; }
+      .cut { stroke-width: 1.2; opacity: .8; }
+    }
+
+    /* ---------- the cover ---------- */
+    .mast h1 {
+      background: linear-gradient(180deg, #fff, #c4ccd8 30%, #4b5362 50%, #e6ebf2 58%, #7e8797);
+      background-clip: text; color: transparent; filter: drop-shadow(0 .25rem 0 #000) drop-shadow(0 0 1.875rem rgb(200 90 60 / .5));
+    }
+    .mast small { color: var(--hot); letter-spacing: .08em; }
+  }
+}

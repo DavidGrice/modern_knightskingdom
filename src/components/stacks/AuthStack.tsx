@@ -1,14 +1,20 @@
 'use client';
-// 3a · Title & Sign In — Millennium Chrome, per the UI handoff pack.
-// A moulded chrome plaque for the wordmark, one lime primary
-// ("Enter the Kingdom"), and the guest path kept as a quiet secondary
-// rather than a second equal-weight button.
+// The gates: who one is, a new name, or a guest whose game stays in this browser.
 import { useState } from 'react';
 import { useAppStore } from '@/game/store/appStore';
-import KkIcon from '../ui/KkIcon';
+import { Masthead, useKnightAtTheDoor } from '../door/FrontDoor';
+import { RICHARD } from '../door/knight';
+import { Button, Card, Field, Tabs, type Tab } from '../ui/kit';
+
+type Mode = 'login' | 'register';
+const TABS: readonly Tab<Mode>[] = [
+  { id: 'login', name: 'Sign in', mark: 'key' },
+  { id: 'register', name: 'Create account', mark: 'quill' },
+];
+const ENTER: Record<Mode, string> = { login: 'Enter the kingdom', register: 'Swear the oath' };
 
 export default function AuthStack() {
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [mode, setMode] = useState<Mode>('login');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -16,9 +22,7 @@ export default function AuthStack() {
   const setUser = useAppStore((s) => s.setUser);
   const setGuest = useAppStore((s) => s.setGuest);
   const resetTo = useAppStore((s) => s.resetTo);
-  // one shared theme now, not the mockup's fixed "title = chrome" pick —
-  // see kk-screen-frontdoor.css's own header for the full story
-  const uiTheme = useAppStore((s) => s.settings.uiTheme);
+  useKnightAtTheDoor(RICHARD);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -49,67 +53,26 @@ export default function AuthStack() {
   }
 
   return (
-    <div className={`kk-screen kk-screen-scroll kk-title-screen kk-screen-${uiTheme}`}>
-      <div className="kk-title-sky" />
-      <div className="kk-plaque">
-        <div className="kk-plaque-word">KNIGHTS&apos; KINGDOM</div>
-        <div className="kk-plaque-rule">
-          <span />
-          <span className="kk-plaque-tag">From peasant to paladin</span>
-          <span />
-        </div>
-      </div>
-
-      <div className="kk-signin">
-        <div className="kk-signin-tabs">
-          <button
-            type="button"
-            className={mode === 'login' ? 'on' : ''}
-            onClick={() => { setMode('login'); setError(''); }}
-          >
-            Sign In
-          </button>
-          <button
-            type="button"
-            className={mode === 'register' ? 'on' : ''}
-            onClick={() => { setMode('register'); setError(''); }}
-          >
-            Create Account
-          </button>
-        </div>
-        <form onSubmit={submit}>
-          <div className="kk-field">
-            <div className="kk-field-label">Name</div>
-            <input
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              autoFocus
-              maxLength={20}
-              aria-label="Name"
+    <>
+      <div className="door-page">
+        <Masthead />
+        <Card className="door-sign">
+          <Tabs label="Who are you?" tabs={TABS} on={mode} onPick={(id) => { setMode(id); setError(''); }} />
+          <form onSubmit={submit}>
+            <Field label="Name" value={username} onChange={(e) => setUsername(e.target.value)} maxLength={20} autoComplete="username" autoFocus />
+            <Field
+              label="Secret word" type="password" value={password} onChange={(e) => setPassword(e.target.value)} maxLength={64}
+              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
             />
-          </div>
-          <div className="kk-field">
-            <div className="kk-field-label">Secret word</div>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              maxLength={64}
-              aria-label="Secret word"
-            />
-          </div>
-          <div className="kk-signin-error">{error}</div>
-          <button className="kk-primary" type="submit" disabled={busy || !username || !password}>
-            <KkIcon name="k-keep" size={17} />
-            {busy ? 'Entering…' : mode === 'login' ? 'Enter the Kingdom' : 'Swear the Oath'}
-          </button>
-        </form>
-        <button type="button" className="kk-secondary" onClick={playAsGuest}>
-          Play as guest <span className="dim">— local save</span>
-        </button>
+            <output role="alert">{error}</output>
+            <Button type="submit" kind="main" mark="keep" large wide disabled={busy || !username || !password}>
+              {busy ? 'Entering…' : ENTER[mode]}
+            </Button>
+          </form>
+          <Button kind="quiet" onClick={playAsGuest}>Play as guest, saved in this browser</Button>
+        </Card>
       </div>
-
-      <div className="kk-version">v0.4 · Next.js · React · three.js</div>
-    </div>
+      <div className="door-version">v0.4</div>
+    </>
   );
 }

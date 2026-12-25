@@ -1,0 +1,173 @@
+/* Celestial Almanac: a book of the heavens. Velvet the colour of night, everything drawn in gold line, and the moon's month
+   all round a window. What is chosen shines; a sun is pushed along a scale. */
+@layer skin {
+  [data-skin='almanac'] {
+    --face-title: 'Cinzel Decorative', serif;
+    --face-head: 'Cormorant Upright', Georgia, serif;
+    --face-text: Cormorant, Georgia, serif;
+    --face-num: Cormorant, Georgia, serif;
+    --weight-title: 700;
+    --weight-head: 700;
+    --weight-btn: 700;
+    --weight-text: 700;
+    --weight-num: 700;
+    --size-mast: 6.75rem;
+    --size-title: 2.5rem;
+    --size-head: 1.6875rem;
+    --size-text: 1.3125rem;
+    --size-btn: 1.4375rem;
+    --size-tab: 1.5rem;
+    --size-num: 1.1875rem;
+    --month: clamp(2rem, 9vw, 3.75rem); /* how wide the border round a window is */
+    --pad-sheet: calc(var(--month) * .85) calc(var(--month) * .97) calc(var(--month) * .8);
+    --pad-card: .875rem 1.25rem 1rem;
+    --gap-top: 1rem;
+    --btn-pad: 1.875rem;
+    --tab-h: 2.75rem;
+    --tab-gap: .125rem;
+    --track-h: .625rem;
+    --seg-round: 1.0625rem;
+
+    --page: #2c1a5c;    --ink: #fbf0d2;
+    --ink-2: #d5c9ea;   --card: #2c1a5c;    --card-ink: #fbf0d2;
+    --cover: #120d3c;   --cover-ink: #fbf0d2;
+    --btn: #191553;     --btn-ink: #f8df9c;
+    --main: #e5c36f;    --main-ink: #33200a;
+    --danger: #6b1634;  --danger-ink: #ffd7c2;
+    --tab: #2c1a5c;     --tab-ink: #e4d8f3;
+    --tab-on: #2c1a5c;  --tab-on-ink: #ffe49a;
+    --field: #0d0a28;   --field-ink: #fbf0d2;
+    --key: #dcb257;     --key-ink: #33200a;
+    --bad: #ffb3a3;
+
+    --or: #e9c46a;
+    --night: #0d0a28;
+    --gilt: linear-gradient(135deg, #fff0c0, #dcb257 35%, #f8df9c 60%, #b98a34);
+    --line: 0 0 0 .09375rem #dcb257;
+    --lines: var(--line), 0 0 0 .28125rem var(--night), 0 0 0 .34375rem #8a6a2c; /* a gold line round a thing, and a finer one round that */
+    --star: polygon(50% 0, 57% 43%, 100% 50%, 57% 57%, 50% 100%, 43% 57%, 0 50%, 43% 43%);
+    scrollbar-color: #a8843c transparent;
+
+    /* ---------- the window ---------- */
+    .ui-sheet {
+      isolation: isolate; border-radius: .875rem;
+      background: radial-gradient(60% 70% at 85% 0, rgb(140 40 90 / .42), transparent 70%), radial-gradient(60% 60% at 0 100%, rgb(20 110 110 / .34), transparent 70%), url(./velvet.svg) var(--page);
+      box-shadow: var(--line), 0 0 0 .3125rem var(--night), 0 0 0 .375rem #8a6a2c, 0 1.75rem 3.75rem rgb(5 2 30 / .7);
+      &::before { content: ''; position: absolute; inset: 0; pointer-events: none; border: 1px solid transparent; border-image: url(./border.svg) 60 / var(--month) round; }
+      &::after {
+        content: ''; position: absolute; inset: 0; z-index: -1; opacity: .1; border-radius: inherit;
+        background: url(./rays.svg) -5rem -10rem / 34rem no-repeat; mask: radial-gradient(circle at 12rem 7rem, #000 4rem, transparent 15rem);
+      }
+    }
+    .ui-title, .mast h1 { color: transparent; background: var(--gilt); background-clip: text; filter: drop-shadow(0 .125rem .0625rem #0a0620); }
+    .ui-head {
+      padding-bottom: .5rem; color: var(--or);
+      background: radial-gradient(circle at .3125rem 50%, var(--or) .15625rem, transparent .1875rem) 0 100% / 100% .5625rem no-repeat, linear-gradient(90deg, transparent .75rem, #dcb257 .75rem, transparent 85%) 0 calc(100% - .25rem) / 100% .0625rem no-repeat;
+    }
+    .ui-card {
+      background: radial-gradient(80% 120% at 100% 0, rgb(140 40 90 / .4), transparent 70%), url(./velvet.svg) var(--card); border-radius: .75rem;
+      box-shadow: var(--lines), 0 .75rem 1.625rem rgb(5 2 30 / .6);
+      h3 { color: var(--tab-on-ink); }
+    }
+    small, .ui-note { color: var(--ink-2); }
+
+    /* ---------- tabs: words with a star between them, and a crescent under the chosen one ---------- */
+    .ui-tab {
+      color: var(--tab-ink);
+      & + &::before { content: ''; position: absolute; top: calc(50% - .3125rem); left: -.375rem; width: .625rem; height: .625rem; background: #dcb257; clip-path: var(--star); }
+      &:hover { color: #fff; }
+      &.on { color: var(--tab-on-ink); text-shadow: 0 0 .875rem rgb(255 214 110 / .7); }
+      &.on::after {
+        content: ''; position: absolute; left: calc(50% - 1.8125rem); bottom: -.4375rem; width: 3.625rem; height: .9375rem;
+        background: radial-gradient(circle at 50% -.1875rem, transparent .5625rem, var(--or) .59375rem .78125rem, transparent .8125rem), radial-gradient(circle at 50% .3125rem, #fff0c0 .125rem, transparent .1625rem);
+      }
+    }
+    .ui-close {
+      color: #ffe49a; border-radius: 50%; background: radial-gradient(circle, #54142c 60%, #2c0a1c); box-shadow: var(--lines);
+      .ico path { stroke-width: 2; }
+      &:hover { color: #fff; filter: brightness(1.2); }
+    }
+
+    /* ---------- what one presses: a plate of enamel in a gold line ---------- */
+    .ui-btn {
+      --plate: url(./t-plain.svg);
+      isolation: isolate; color: var(--btn-ink);
+      &::before {
+        content: ''; position: absolute; inset: 0; z-index: -1; transition: filter .15s;
+        border: 1px solid transparent; border-image: var(--plate) 16 24 fill / 1rem 1.5rem / .0625rem;
+      }
+      &:where(:enabled):hover { color: #fff6dc; }
+      &:where(:enabled):hover::before { filter: brightness(1.35) drop-shadow(0 0 .5rem rgb(255 214 110 / .45)); }
+      &:where(:enabled):active::before { filter: brightness(.85); }
+      &.main { --plate: url(./t-main.svg); color: var(--main-ink); }
+      &.main::before { filter: drop-shadow(0 0 .625rem rgb(255 214 110 / .5)); }
+      &.main:where(:enabled):hover::before { filter: brightness(1.08) drop-shadow(0 0 .875rem rgb(255 214 110 / .85)); }
+      &.danger { --plate: url(./t-danger.svg); color: var(--danger-ink); }
+      &.quiet { color: var(--tab-on-ink); text-decoration: underline #dcb257; text-decoration-thickness: .0625rem; text-underline-offset: .375rem; }
+      &.quiet::before { border-image: none; }
+      &.quiet:where(:enabled):hover { color: #fff; }
+      &:disabled { --plate: url(./t-off.svg); color: #b9b0da; }
+      &:disabled::before { filter: none; }
+    }
+
+    /* ---------- what one sets ---------- */
+    .ui-set { border-bottom: .0625rem solid rgb(220 178 87 / .5); }
+    .ui-field input {
+      color: var(--field-ink); background: var(--field); border-radius: .5rem; box-shadow: var(--line);
+      &:focus { box-shadow: 0 0 0 .125rem #ffe49a, 0 0 .875rem rgb(255 214 110 / .7); }
+    }
+    .ui-seg {
+      background: var(--night); box-shadow: var(--line);
+      label { color: var(--tab-ink); &:hover { color: #fff; } }
+      label.on { --focus: var(--main-ink); color: var(--main-ink); background: var(--gilt); }
+    }
+    .ui-slider {
+      .track { background: linear-gradient(#dcb257) 50% / 100% .125rem no-repeat, repeating-linear-gradient(90deg, #dcb257 0 .0625rem, transparent .0625rem 10%); }
+      .fill { background: linear-gradient(90deg, transparent, #fff0c0) 50% / 100% .25rem no-repeat; filter: drop-shadow(0 0 .3125rem rgb(255 230 150 / .9)); }
+      .knob { border-radius: 50%; }
+      .knob::before { content: ''; position: absolute; inset: -.375rem; background: url(./sun.svg) center / contain no-repeat; }
+      &:hover .knob, &:has(:focus-visible) .knob { filter: brightness(1.15) drop-shadow(0 0 .375rem rgb(255 230 150 / .8)); }
+    }
+    .ui-switch { /* the moon while it is off, the sun when it is on */
+      background: linear-gradient(90deg, #120e36, #1a2358); border-radius: .9375rem; box-shadow: var(--line);
+      i { border-radius: 50%; background: radial-gradient(circle at 66% 40%, #1a2358 .5625rem, transparent .59375rem), linear-gradient(135deg, #f4f1ff, #a79fd0); }
+      &.on { background: linear-gradient(90deg, #4a1f63, #b2487a 60%, #e9b45c); }
+      &.on i { background: url(./sun.svg) center / 1.875rem no-repeat, radial-gradient(circle, var(--or) .5625rem, transparent .625rem); }
+    }
+    .ui-key { color: var(--key-ink); background: var(--gilt); border-radius: .75rem; box-shadow: 0 0 0 .125rem var(--night), 0 0 0 .1875rem #dcb257; }
+    .ui-tile { /* a card of the deck, blue, plum and green in turn */
+      --deep: #1f1a5e, #120e3c;
+      --frame: inset 0 0 0 .09375rem #f0d58c, inset 0 0 0 .28125rem var(--night), inset 0 0 0 .34375rem rgb(220 178 87 / .65);
+      color: #f8df9c; border-radius: .5625rem; background: url(./rays.svg) 50% 30% / 24rem no-repeat, radial-gradient(circle at 50% 30%, var(--deep)); background-blend-mode: soft-light, normal; box-shadow: var(--frame);
+      &:nth-child(3n + 2) { --deep: #5c1c46, #2c0a24; }
+      &:nth-child(3n) { --deep: #14504c, #062422; }
+      &:where(:enabled):hover { filter: brightness(1.25); }
+      &.on { --ink-2: var(--main-ink); color: var(--main-ink); background: var(--gilt); box-shadow: inset 0 0 0 .09375rem #fff6dc, inset 0 0 0 .28125rem #d9b45c, inset 0 0 0 .34375rem rgb(90 60 10 / .6), 0 0 .875rem rgb(255 214 110 / .75); }
+      &:disabled { --deep: #1c1848, #14103a; --ink-2: #b9b0da; color: #b9b0da; filter: none; box-shadow: inset 0 0 0 .09375rem #6d6698; }
+    }
+    .ui-swatch {
+      border-radius: 50%; background: radial-gradient(circle at 35% 30%, rgb(255 255 255 / .55), transparent 45%), var(--c); box-shadow: var(--line);
+      &.on { box-shadow: 0 0 0 .125rem var(--night), 0 0 0 .25rem #ffe49a, 0 0 .75rem rgb(255 214 110 / .9); }
+    }
+
+    /* ---------- bars: a comet with a star at its head ---------- */
+    .ui-bar {
+      --tail: #5a0f2e, #c22848 70%, #ff9a8a;
+      --glow: rgb(230 60 90 / .6);
+      background: var(--night); border-radius: .5625rem; box-shadow: var(--lines);
+      > i { border-radius: .5625rem; background: linear-gradient(rgb(255 255 255 / .4), transparent 45%), linear-gradient(90deg, var(--tail)); box-shadow: 0 0 .75rem var(--glow); }
+      > i::after { content: ''; position: absolute; top: calc(50% - .6875rem); right: -.6875rem; width: 1.375rem; height: 1.375rem; background: #fffbe6; clip-path: var(--star); }
+      &.stamina { --tail: #1c4a6a, #5fb4c8 70%, #e6fbff; --glow: rgb(120 220 240 / .5); }
+      &.renown { --tail: #8a5f1c, #e9c46a 70%, #fff6d2; --glow: rgb(255 214 110 / .5); }
+      &.thin { box-shadow: var(--line); }
+      &.thin > i::after { top: calc(50% - .5rem); right: -.5rem; width: 1rem; height: 1rem; }
+      > b { z-index: 1; right: .75rem; color: #fff6dc; text-shadow: 0 0 3px #0a0620, 0 0 3px #0a0620; }
+    }
+
+    .ico {
+      path { stroke-width: 1.3; }
+      .body { fill: currentColor; fill-opacity: .16; }
+      .cut { stroke-width: 1.05; }
+    }
+  }
+}

@@ -1,4 +1,5 @@
 /* CLN-32 · split out of globals.css unchanged. */
+@layer old {
 /* ---------- Wave 14 · Travel Map (parchment) ----------
    Redesigned from a flat dark-HUD card grid into an illustrated parchment
    surface. The gradient/ink-color pairing below is lifted from the handoff
@@ -105,4 +106,5 @@
   .tm-body { flex-direction: column; }
   .tm-surface { grid-template-columns: 1fr; grid-template-areas: "roads" "frontier" "landmarks"; }
   .tm-detail { width: 100%; }
+}
 }

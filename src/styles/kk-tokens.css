@@ -4,6 +4,7 @@
    Drop this in as a global stylesheet (app/globals.css or a module import)
    and read every color/size from a var(). Do not hard-code hexes in components.
    ============================================================ */
+@layer old {
 
 :root {
   /* ---------- ground + text (Nocturne base) ---------- */
@@ -80,7 +81,4 @@
    ============================================================ */
 ::selection { background: color-mix(in srgb, var(--kk-accent) 30%, transparent); }
 [disabled], [aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
-
-/* Reduced motion. (The low-quality blur hatch this sat beside targeted a recipe class nothing wore; the live one is
-   in kk-lanes.css and kk-hud-field.css.) */
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration:.001s !important; } }
+}

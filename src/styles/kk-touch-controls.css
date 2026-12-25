@@ -1,4 +1,5 @@
 /* CLN-32 · split out of globals.css unchanged. */
+@layer old {
 /* ---------- touch controls (mobile-friendly pass, 2026-07-20) ---------- */
 .touch-look-surface {
   position: absolute; inset: 0; touch-action: none;
@@ -61,9 +62,10 @@
    narrow portrait viewports (five circles at full desktop px) is what the
    clamp()s above fix — at the narrowest real phone widths this row now
    floors around 270px instead of ~384px. */
-.touch-btn-attack { width: clamp(56px, 14vmin, 76px); height: clamp(56px, 14vmin, 76px); font-size: clamp(19px, 5vmin, 26px); color: var(--danger); border-color: var(--danger); }
-.touch-btn-attack:active { background: rgba(176,58,46,0.28); border-color: var(--danger); }
+.touch-btn-attack { width: clamp(56px, 14vmin, 76px); height: clamp(56px, 14vmin, 76px); font-size: clamp(19px, 5vmin, 26px); color: var(--kk-danger); border-color: var(--kk-danger); }
+.touch-btn-attack:active { background: rgba(176,58,46,0.28); border-color: var(--kk-danger); }
 .touch-btn-block { width: clamp(46px, 11.5vmin, 60px); height: clamp(46px, 11.5vmin, 60px); margin-bottom: 8px; }
 /* Wave 40 (A6): dodge-roll — same size/margin tier as Jump/Block, sitting
    between Block and Interact in the row so it reads as a combat option. */
 .touch-btn-dodge { width: clamp(46px, 11.5vmin, 60px); height: clamp(46px, 11.5vmin, 60px); margin-bottom: 8px; }
+}

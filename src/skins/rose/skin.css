@@ -1,0 +1,191 @@
+/* Rose Window: lead and coloured glass with the light behind it. A window is a window: quarries of dark blue in a border
+   of jewels. What one presses is a pane of its own, and what is chosen has the sun in it. */
+@layer skin {
+  [data-skin='rose'] {
+    --face-title: 'Grenze Gotisch', serif;
+    --face-head: Grenze, Georgia, serif;
+    --face-text: Grenze, Georgia, serif;
+    --face-num: Grenze, Georgia, serif;
+    --weight-title: 600;
+    --weight-head: 600;
+    --weight-btn: 600;
+    --weight-text: 500;
+    --weight-num: 700;
+    --size-title: 3.875rem;
+    --size-head: 1.5625rem;
+    --size-text: 1.1875rem;
+    --size-btn: 1.25rem;
+    --size-tab: 1.1875rem;
+    --size-num: 1.125rem;
+    --leads: clamp(1.5rem, 6.5vw, 2.5rem); /* how wide the border round a window is */
+    --pad-sheet: calc(var(--leads) * 1.3) calc(var(--leads) * 1.65) calc(var(--leads) * 1.3);
+    --pad-card: 1.125rem 1.375rem 1.125rem 1.875rem;
+    --gap-top: .875rem;
+    --btn-pad: 2rem;
+    --tab-flow: column;
+    --tab-w: 5.375rem;
+    --tab-h: 5.625rem;
+    --tab-pad: .75rem;
+    --tab-gap: .3125rem;
+    --track-h: .75rem;
+    --bar-h: 1.25rem;
+
+    --page: #353f74;    --ink: #fbf2da;
+    --ink-2: #d9d2ee;   --card: #353f74;    --card-ink: #fbf2da;
+    --cover: #14131f;   --cover-ink: #fbf2da;
+    --btn: #2a5bd0;     --btn-ink: #ffffff;
+    --main: #cf2238;    --main-ink: #ffffff;
+    --danger: #7d42c4;  --danger-ink: #ffffff;
+    --tab: #1a2a66;     --tab-ink: #ffffff;
+    --tab-on: #f5b73c;  --tab-on-ink: #3a1404;
+    --field: #0d1230;   --field-ink: #fbf2da;
+    --key: #ffd25a;     --key-ink: #3a1404;
+    --bad: #ffb0a4;
+
+    --lit: #ffd25a;
+    --lead: #0b0b0f;
+    --leading: 0 0 0 .1875rem var(--lead), 0 0 0 .25rem #6d7284; /* a line of lead round a thing, with the light on its edge */
+    --pane: url(./streak.svg), url(./quarry.svg) center var(--page);
+    --sun: radial-gradient(circle at 50% 45%, #fff0a8, #f2a81d 70%, #b56a08);
+    --bead: radial-gradient(circle at 50% 45%, #fff, #ffd25a 60%, #b56a08);
+    --emerald: linear-gradient(180deg, #7df0ac, #0f9152 60%, #0a6a3c);
+    --dark-round: 0 1px 2px #05060c, 0 0 5px #05060c; /* (words before coloured glass) */
+    scrollbar-color: #8d93c3 transparent;
+
+    /* ---------- the window ---------- */
+    .ui-sheet {
+      text-shadow: var(--dark-round);
+      background: radial-gradient(70% 60% at 70% 0, rgb(255 206 110 / .3), transparent 70%), radial-gradient(50% 60% at 10% 100%, rgb(190 60 200 / .25), transparent 70%), var(--pane);
+      background-blend-mode: screen, screen, soft-light, normal;
+      box-shadow: 0 0 0 .25rem var(--lead), 0 0 0 .3125rem #6d7284, 0 0 2.5rem .375rem rgb(120 90 255 / .35), 0 1.5rem 3.75rem rgb(0 0 20 / .7);
+      &::before {
+        content: ''; position: absolute; inset: 0; pointer-events: none; filter: drop-shadow(0 0 .4375rem rgb(255 190 90 / .35));
+        border: 1px solid transparent; border-image: url(./border.svg) 44 / var(--leads) round;
+      }
+    }
+    .ui-title { color: #ffe49a; text-shadow: 0 0 1.375rem rgb(255 190 70 / .85), 0 .125rem 0 var(--lead), 0 0 3px var(--lead); }
+    .ui-head { color: var(--lit); padding-bottom: .3125rem; border-bottom: .1875rem solid #05060c; box-shadow: 0 1px 0 rgb(141 147 163 / .5); }
+    .ui-card {
+      text-shadow: var(--dark-round);
+      background: linear-gradient(90deg, #ff8a86, #c8172f .375rem, #7a0a1e .6875rem, var(--lead) .6875rem .9375rem, transparent .9375rem), var(--pane);
+      background-blend-mode: normal, soft-light, normal;
+      box-shadow: 0 0 0 .25rem var(--lead), 0 0 0 .3125rem #6d7284, 0 0 1.125rem .25rem rgb(120 110 255 / .4), 0 .625rem 1.5rem rgb(0 0 20 / .55);
+      h3 { color: var(--lit); }
+    }
+    small, .ui-note { color: var(--ink-2); }
+
+    /* ---------- tabs: a row of lancets, each of its own glass ---------- */
+    .ui-tab {
+      color: var(--tab-ink); text-shadow: 0 0 4px #05060c, 0 1px 2px #05060c; background: url(./l-cobalt.svg) center / 100% 100%; transition: filter .15s;
+      &:nth-child(4n + 2) { background-image: url(./l-emerald.svg); }
+      &:nth-child(4n + 3) { background-image: url(./l-ruby.svg); }
+      &:nth-child(4n) { background-image: url(./l-amethyst.svg); }
+      &:hover { filter: brightness(1.3) drop-shadow(0 0 .5rem rgb(160 190 255 / .8)); }
+      &.on { color: var(--tab-on-ink); text-shadow: 0 1px 0 rgb(255 250 215 / .7); background-image: url(./l-on.svg); filter: drop-shadow(0 0 .875rem rgb(255 200 80 / .85)); }
+      .ico { transform: scale(1.3); }
+    }
+    .ui-card .ui-tab {
+      background: linear-gradient(180deg, #2b46a0, #152666); box-shadow: inset 0 0 0 .125rem var(--lead), 0 0 0 .125rem var(--lead), 0 0 0 .1875rem #6d7284;
+      &.on { background: var(--sun); }
+      .ico { transform: none; }
+    }
+    .ui-close {
+      color: #fff; border-radius: 50%; background: radial-gradient(circle at 50% 45%, #ff8a86, #c8172f 55%, #5a0514);
+      box-shadow: 0 0 0 .25rem var(--lead), 0 0 0 .3125rem #6d7284, 0 0 .875rem rgb(255 80 80 / .7);
+      .ico path { stroke-width: 2.6; }
+      &:hover { filter: brightness(1.25); }
+    }
+
+    /* ---------- what one presses: a pane between two jewels ---------- */
+    .ui-btn {
+      --glass: url(./b-plain.svg);
+      --glow: 0 0 .375rem rgb(90 130 255 / .5);
+      isolation: isolate; color: var(--btn-ink); text-shadow: 0 0 4px #05060c, 0 1px 2px #05060c, 0 0 2px #05060c;
+      &::before {
+        content: ''; position: absolute; inset: 0; z-index: -1; filter: drop-shadow(var(--glow)); transition: filter .15s;
+        border: 1px solid transparent; border-image: var(--glass) 5 28 fill / .3125rem 1.75rem / .0625rem .125rem;
+      }
+      &:where(:enabled):hover::before { filter: brightness(1.25) drop-shadow(0 0 .625rem rgb(130 170 255 / .9)); }
+      &:where(:enabled):active::before { filter: brightness(.85); }
+      &.main { --glass: url(./b-main.svg); --glow: 0 0 .625rem rgb(255 90 80 / .75); }
+      &.main:where(:enabled):hover::before { filter: brightness(1.2) drop-shadow(0 0 .875rem rgb(255 130 100 / .95)); }
+      &.danger { --glass: url(./b-danger.svg); }
+      &.quiet { color: var(--lit); text-decoration: underline; text-decoration-thickness: .125rem; text-underline-offset: .375rem; }
+      &.quiet::before { border-image: none; }
+      &.quiet:where(:enabled):hover { color: #fff3c4; }
+      &:disabled { --glass: url(./b-off.svg); color: #c4c6e6; }
+      &:disabled::before { filter: none; }
+    }
+
+    /* ---------- what one sets ---------- */
+    .ui-set { border-bottom: .1875rem solid #05060c; box-shadow: 0 1px 0 rgb(141 147 163 / .4); }
+    .ui-field input {
+      color: var(--field-ink); background: linear-gradient(180deg, #070a1f, var(--field)); box-shadow: var(--leading), inset 0 0 .75rem rgb(70 110 255 / .3);
+      &:focus { box-shadow: 0 0 0 .1875rem var(--lead), 0 0 0 .3125rem var(--lit), 0 0 .875rem rgb(255 200 80 / .8), inset 0 0 .75rem rgb(70 110 255 / .3); }
+    }
+    .ui-seg {
+      background: var(--lead); box-shadow: var(--leading);
+      label { background: #1a2046; box-shadow: inset 0 0 0 .125rem var(--lead); &:hover { background: #2a3878; } }
+      label.on { color: var(--tab-on-ink); background: var(--sun); text-shadow: none; }
+    }
+    .ui-slider {
+      .track { background: repeating-linear-gradient(90deg, #1a2046 0 1.3125rem, var(--lead) 1.3125rem 1.5rem); box-shadow: var(--leading); }
+      .fill { background: repeating-linear-gradient(90deg, transparent 0 1.3125rem, var(--lead) 1.3125rem 1.5rem), var(--emerald); box-shadow: 0 0 .5625rem rgb(40 220 130 / .7); }
+      .knob { border-radius: 50%; background: var(--bead); box-shadow: var(--leading), 0 0 .75rem rgb(255 200 80 / .9); }
+      &:hover .knob, &:has(:focus-visible) .knob { filter: brightness(1.1); }
+    }
+    .ui-switch {
+      background: #1a2046; box-shadow: var(--leading);
+      i { border-radius: 50%; background: radial-gradient(circle at 50% 45%, #cfd4ee, #7a82ad 70%, #454c78); box-shadow: 0 0 0 .15625rem var(--lead); }
+      &.on { background: var(--emerald); box-shadow: var(--leading), 0 0 .625rem rgb(40 220 130 / .6); }
+      &.on i { background: var(--bead); }
+    }
+    .ui-key {
+      color: var(--key-ink); text-shadow: none; border-radius: .75rem;
+      background: radial-gradient(circle at 50% 45%, #fffbe0, #ffd25a 65%, #e08a10); box-shadow: 0 0 0 .125rem var(--lead), 0 0 0 .1875rem #6d7284;
+    }
+    .ui-tile {
+      --glass: #3f6fd8, #17349a 55%, #0a1a5a;
+      --ink-2: #ffffff;
+      color: #fff; border-radius: 50% 50% 0 0 / 1.125rem 1.125rem 0 0; text-shadow: 0 0 3px #05060c, 0 1px 2px #05060c, 0 0 6px #05060c;
+      background: radial-gradient(circle at 50% 45%, var(--glass)); box-shadow: inset 0 0 0 .1875rem rgb(5 6 12 / .55), var(--leading);
+      &:nth-child(4n + 2) { --glass: #d8485a, #8c0f24 55%, #4a0412; }
+      &:nth-child(4n + 3) { --glass: #2fae70, #0b6a3c 55%, #043a22; }
+      &:nth-child(4n) { --glass: #8a55cc, #4f2390 55%, #2a0d57; }
+      &:where(:enabled):hover { filter: brightness(1.2); }
+      &.on {
+        --ink-2: #3a1404;
+        color: var(--tab-on-ink); text-shadow: 0 1px 0 rgb(255 250 215 / .7); background: var(--sun); box-shadow: inset 0 0 0 .1875rem rgb(90 40 4 / .4), var(--leading), 0 0 1rem .25rem rgb(255 200 80 / .8);
+      }
+      &:disabled { --glass: #2a3260, #1a2046 55%, #0d1230; filter: none; opacity: .75; }
+    }
+    .ui-swatch {
+      background: radial-gradient(circle at 50% 40%, rgb(255 255 255 / .45), transparent 65%), var(--c); box-shadow: var(--leading);
+      &.on { box-shadow: 0 0 0 .1875rem var(--lead), 0 0 0 .375rem var(--lit), 0 0 .75rem rgb(255 200 80 / .9); }
+    }
+
+    /* ---------- bars: panes side by side ---------- */
+    .ui-bar {
+      --glass: #ff8a86, #e01f38 45%, #8c0a1e;
+      --glow: rgb(255 60 70 / .75);
+      background: #0d1230; box-shadow: var(--leading);
+      > i { background: linear-gradient(180deg, var(--glass)); box-shadow: 0 0 .75rem var(--glow); }
+      &.stamina { --glass: #8ff5ba, #14a860 45%, #066036; --glow: rgb(40 220 130 / .6); }
+      &.renown { --glass: #fff0a8, #f2a81d 50%, #a8600a; --glow: rgb(255 190 70 / .6); }
+      &::after {
+        content: ''; position: absolute; inset: 0;
+        background: repeating-linear-gradient(90deg, transparent 0 calc(12.5% - .1875rem), var(--lead) calc(12.5% - .1875rem) 12.5%);
+      }
+      > b { z-index: 1; color: #fff; text-shadow: 0 0 3px #05060c, 0 0 3px #05060c; }
+    }
+
+    .ico {
+      path { stroke-width: 1.55; }
+      .body { fill: currentColor; fill-opacity: .3; }
+      .cut { stroke-width: 1.3; }
+    }
+
+    /* ---------- the cover ---------- */
+    .mast { text-shadow: 0 .125rem .25rem #05060c, 0 0 1.25rem rgb(5 6 12 / .8); }
+  }
+}

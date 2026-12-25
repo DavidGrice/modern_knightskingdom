@@ -1,26 +1,17 @@
-/* The stylesheet manifest. Every rule lives in src/styles/; this file only fixes the ORDER they cascade in — the
-   order they were written in, back when all of this was two long files (CLN-32 split them without reordering a
-   single rule). Keep it that way: equal-specificity rules are settled by position, so a new file goes where its
-   rules need to sit, not at the end by default. */
+/* The stylesheet manifest. Every rule stands in src/styles/, in the kit (src/components/ui/kit/) or beside the screen it is
+   for, and in one of the layers that settle which of them counts; this file only brings them together. The chosen style's
+   own sheet is not here: it comes over the line with the style (src/skins/). */
+@import '../styles/layers.css'; /* first: the first word on the order of the layers is the one that holds */
+@import '../styles/reset.css';
 
-/* Design-system tokens from the UI handoff pack (2026-07-25): every colour,
-   size, radius and shadow. Imported FIRST so the
-   game's own rules below can read var(--kk-*) and override where the two
-   systems genuinely differ. */
+/* The interface as it was before the kit. All of these are one layer, so among them the order still counts: it is the one
+   they were written in. Each goes as the last screen that needs it moves to the kit. */
 @import '../styles/kk-tokens.css';
-/* The four lane themes, applied to this game's own panel classes. Order here
-   doesn't matter: every lane rule is `:root[data-kk-lane=…] .thing`, which
-   outranks the bare `.thing` rules below on specificity, so the active lane
-   always wins without needing !important or a particular import position. */
 @import '../styles/kk-lanes.css';
-/* Front-door screens (title/menu/hero forge/options) and the field HUD
-   clusters, ported from the mockups' turns 3a-3d and 1a-1d. */
 @import '../styles/kk-screen-frontdoor.css';
 @import '../styles/kk-hud-field.css';
 @import '../styles/kk-screen-help.css';
 @import '../styles/kk-hud-widgets.css';
-
-/* The game's own, older system (the chrome/parchment tokens and everything that reads them). */
 @import '../styles/kk-base.css';
 @import '../styles/kk-legacy-menus.css';
 @import '../styles/kk-legacy-hud.css';
@@ -28,5 +19,9 @@
 @import '../styles/kk-touch-controls.css';
 @import '../styles/kk-dev-overlays.css';
 @import '../styles/kk-travel-map.css';
-/* Last on purpose: the phone breakpoint overrides rules from every file above. */
-@import '../styles/kk-responsive.css';
+@import '../styles/kk-responsive.css'; /* last of them: the phone's breakpoint overrides rules of every one above */
+
+/* The kit, and what each screen does with it. */
+@import '../components/ui/kit/kit.css';
+@import '../components/ui/plaque.css';
+@import '../components/door/door.css';
