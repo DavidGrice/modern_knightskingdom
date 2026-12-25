@@ -1,0 +1,220 @@
+// How the player gets about with something in hand: a cart they push or draw along, and the siege engine they crew. (Their
+// own steps are vertical.test.ts's and collide.test.ts's.)
+import * as THREE from 'three';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { audio } from '@/lib/audio';
+import { TAIL } from '@/lib/horses';
+import { wrapAngle } from '@/lib/math';
+import { UNDER_THE_SEAT } from '@/lib/rig/stances';
+import { block, plate, slope } from '@/testing/ground';
+import { cartLivePos, cartState, resetCarts } from '../carts';
+import { gameClock } from '../clock';
+import { crewSits, crewState, manEngine } from '../crew';
+import { BUILDABLES, BUILDABLE_BY_ID, heightOf } from '../data/buildables';
+import { halvesOf, lookOf } from '../data/fronts';
+import { EYE_HEIGHT } from '../data/world';
+import { crewSpot, engineAt } from '../engines';
+import { EAST, NORTH, SOUTH } from '../facing';
+import { layHomeGround, mountGround, unmountGround } from '../ground';
+import { playerState } from '../playerState';
+import { useGameStore } from '../store/gameStore';
+import { runSessionResetHooks } from '../store/sessionHooks';
+import type { PlacedBuilding } from '../types';
+import { floorHeightAt } from './floor';
+import { carryCarts, crewEngine, stepDown } from './locomotion';
+
+const PUSHED = BUILDABLES.filter(({ pushable }) => pushable).map(({ id }) => id);
+const DRAWN = BUILDABLES.filter(({ hitches }) => hitches).map(({ id }) => id);
+const RAMS = BUILDABLES.filter(({ pushable }) => pushable?.rams).map(({ id }) => id);
+const RUINS = 'template-08';
+const game = () => useGameStore.getState();
+const placed = (over: Partial<PlacedBuilding>): PlacedBuilding => ({ id: 'k1', type: 'warcart', x: 500, z: 500, rot: 0, built: 1, ...over });
+
+beforeEach(() => {
+  vi.spyOn(audio, 'play').mockImplementation((() => null) as never);
+  vi.spyOn(audio, 'playAt').mockImplementation((() => null) as never);
+  useGameStore.setState({ buildings: [], buildingHp: {}, destination: null, notify: () => {} } as never);
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  runSessionResetHooks();
+  resetCarts();
+  layHomeGround(null);
+  unmountGround();
+  useGameStore.setState({ buildings: [], destination: null });
+});
+
+describe('a cart the player has along', () => {
+  /** where the cart `k1` is by now, for whoever stands at (x, y, z) and looks along `yaw`: how far ahead of them its middle
+   *  is, how far to the left, how much higher than their feet, and the way its front looks */
+  function carried(x: number, y: number, z: number, yaw: number, riding = false) {
+    const eyes = riding ? 2.72 : EYE_HEIGHT;
+    carryCarts(game(), { x, y: y + eyes, z }, yaw, riding, eyes);
+    const live = cartLivePos.k1, dx = live.x - x, dz = live.z - z;
+    return {
+      ahead: -dx * Math.sin(yaw) - dz * Math.cos(yaw), left: -dx * Math.cos(yaw) + dz * Math.sin(yaw), up: live.y - y,
+      looks: lookOf(game().buildings[0].type, live.turn),
+    };
+  }
+
+  it.each(PUSHED)("%s: goes before whoever pushes it, its front the way they go and its rear end at arm's length", (type) => {
+    cartState.pushingId = 'k1';
+    const { along, across } = halvesOf(type);
+    for (const scale of [1, 1.5]) {
+      useGameStore.setState({ buildings: [placed({ type, scale })] });
+      for (const yaw of [NORTH, 1.2, SOUTH, -2.6]) {
+        const { ahead, left, up, looks } = carried(3, 0, -8, yaw);
+        // (or all of it at their left hand)
+        const aside = BUILDABLE_BY_ID[type].pushable!.atCorner ? across * scale + 0.4 : 0;
+        expect([ahead - along * scale, left, up], `${yaw}`).toEqual([expect.closeTo(0.6), expect.closeTo(aside), 0]);
+        expect(wrapAngle(looks - yaw), `${yaw}`).toBeCloseTo(0, 9);
+      }
+    }
+  });
+
+  it('is pushed at its corner if nobody could look over it', () => {
+    expect(PUSHED.filter((type) => BUILDABLE_BY_ID[type].pushable!.atCorner)).toEqual(PUSHED.filter((type) => heightOf(type) > 2 * EYE_HEIGHT));
+  });
+
+  it.each(DRAWN)("%s: comes behind whoever draws it, its front towards them, and clear of their horse's tail", (type) => {
+    cartState.hitchedId = 'k1';
+    useGameStore.setState({ buildings: [placed({ type })] });
+    for (const yaw of [NORTH, 1.2, SOUTH, -2.6]) {
+      for (const [riding, off] of [[false, 0.8], [true, TAIL + 0.4]] as const) {
+        const { ahead, left, looks } = carried(3, 0, -8, yaw, riding);
+        expect([-ahead - halvesOf(type).along, left], `${yaw}`).toEqual([expect.closeTo(off), expect.closeTo(0)]);
+        expect(wrapAngle(looks - yaw), `${yaw}`).toBeCloseTo(0, 9);
+      }
+    }
+  });
+
+  it('is on the ground where it is by then: ahead of them up a hill at home, and behind them down it', () => {
+    layHomeGround(slope(0, 40, -20, 20, 0, 12));
+    const hill = (x: number) => Math.max(0, x) * 0.3;
+    useGameStore.setState({ buildings: [placed({ type: 'warcart' }), placed({ id: 'k2', type: 'bladecart' })] });
+    Object.assign(cartState, { pushingId: 'k1', hitchedId: 'k2' });
+    for (const x of [-1, 2, 9, 20]) {
+      carryCarts(game(), { x, y: hill(x) + EYE_HEIGHT, z: 0 }, EAST, false, EYE_HEIGHT);
+      expect([cartLivePos.k1.x > x, cartLivePos.k2.x < x]).toEqual([true, true]);
+      for (const { x: at, y } of [cartLivePos.k1, cartLivePos.k2]) expect(y, `${x}`).toBeCloseTo(hill(at), 5);
+    }
+  });
+
+  it('goes up a step or a bank before them in another world, but not up a wall', () => {
+    cartState.pushingId = 'k1';
+    useGameStore.setState({ buildings: [placed({ type: 'warcart', world: RUINS })], destination: RUINS });
+    // (its middle is 1.8 m ahead: what lies there)
+    for (const [top, up] of [[1, 1], [2.5, 2.5], [3.5, 0], [12, 0]]) {
+      const land = plate(0, 15, 0, 60);
+      land.add(block(0, -10, 8, 8, 15 + top, 15));
+      mountGround(RUINS, land);
+      expect(carried(0, 15, -1, NORTH).up, `${top} m high`).toBeCloseTo(up);
+    }
+  });
+
+  it('bears nobody where it stood when they took it up', () => {
+    useGameStore.setState({ buildings: [placed({ type: 'warcart', x: 0, z: 0 })] });
+    const top = heightOf('warcart'), under = () => floorHeightAt(game(), 0, 0, top);
+    expect(under()).toBe(top);
+    cartState.pushingId = 'k1';
+    expect(under()).toBe(0);
+    Object.assign(cartState, { pushingId: null, hitchedId: 'k1' });
+    expect(under()).toBe(0);
+    cartState.hitchedId = null;
+    expect(under()).toBe(top);
+  });
+
+  it.each(RAMS)('%s: batters what the head of it comes to, however long it is and wherever it is taken', (type) => {
+    cartState.pushingId = 'k1';
+    // the tip of its head is so far ahead of its middle; what stands counts by its own middle, 0.9 m beyond that
+    const tip = halvesOf(type).along;
+    for (const [yaw, beyond, struck] of [[NORTH, 0.8, true], [NORTH, 1, false], [2, 0.8, true], [2, 1, false]] as const) {
+      useGameStore.setState({ buildings: [placed({ type })] });
+      carried(0, 0, 0, yaw);
+      const { x, z } = cartLivePos.k1, far = tip + beyond;
+      const wall = placed({ id: 'w1', type: 'stonewall', x: x - Math.sin(yaw) * far, z: z - Math.cos(yaw) * far });
+      useGameStore.setState({ buildings: [placed({ type }), wall], buildingHp: {} });
+      for (let i = 0; i < 20; i++) gameClock.advance(0.05); // (it takes a second between two blows)
+      carried(0, 0, 0, yaw);
+      expect(game().buildingHp.w1 !== undefined, `${yaw} ${beyond}`).toBe(struck);
+    }
+  });
+});
+
+describe('crewing a siege engine', () => {
+  const pos = { current: new THREE.Vector3() }, vel = { current: new THREE.Vector3() }, grounded = { current: false };
+  /** a frame of whoever looks along `yaw`; `moved`: they have been put elsewhere in it */
+  function frame(yaw = 0, moved = false) {
+    gameClock.advance(1 / 60);
+    stepDown(moved, pos, grounded, vel);
+    if (crewState.engineId) crewEngine(game(), pos, { current: yaw }, grounded, vel, { current: 0 }, 1 / 60);
+  }
+  /** they take up the engine `b` from where they stand, in the air over (7, 9) */
+  function man(b: PlacedBuilding) {
+    useGameStore.setState({ buildings: [b] });
+    pos.current.set(7, 4, 9);
+    vel.current.set(0, -3, 0);
+    grounded.current = false;
+    manEngine(b.id, { x: 7, y: 4, z: 9, grounded: false });
+  }
+
+  it('they stand where its crew does, or sit there, with their eyes so much lower; and the ground is what is under that', () => {
+    layHomeGround(plate(0, 3, 0, 40));
+    for (const [type, sits] of [['oc6096-4', false], ['oc6098b1', false], ['oc4806b2', true], ['oc6032b1', true]] as const) {
+      const b = placed({ type, x: 0, z: 0, y: 3 });
+      man(b);
+      frame(2);
+      const { x, y, z, seated } = crewSpot(engineAt(b))!;
+      expect([seated, crewSits()], type).toEqual([sits, sits]);
+      expect(pos.current.toArray(), type).toEqual([x, expect.closeTo(y + EYE_HEIGHT - (sits ? UNDER_THE_SEAT : 0), 9), z]);
+      expect([playerState.groundY, grounded.current, vel.current.y], type).toEqual([expect.closeTo(3), true, 0]);
+    }
+    expect(crewSpot(engineAt(placed({ type: 'oc6098b1', x: 0, z: 0, y: 3 })))!.y).toBeGreaterThan(5); // (up on its wall)
+  });
+
+  it('they are back where they stood when it falls under them, or when they step down, and in the next frame go on from there', () => {
+    for (const leave of [
+      () => useGameStore.setState({ buildings: [] }), // it is gone
+      () => useGameStore.setState({ buildings: [placed({ type: 'oc6096-4', x: 0, z: 0, built: 0, ruin: true })] }), // or a ruin
+      () => { crewState.engineId = null; },
+    ]) {
+      man(placed({ type: 'oc6096-4', x: 0, z: 0 }));
+      frame();
+      frame();
+      expect(pos.current.x).toBeLessThan(6);
+      leave();
+      frame();
+      frame();
+      expect([pos.current.toArray(), grounded.current, vel.current.y, crewState.engineId, crewState.from]).toEqual([[7, 4, 9], false, 0, null, null]);
+      pos.current.x = 8;
+      frame();
+      expect(pos.current.x).toBe(8);
+    }
+  });
+
+  it('they stay where they are put when they are called away from it: knocked out and carried to camp, say', () => {
+    man(placed({ type: 'oc6096-4', x: 0, z: 0 }));
+    frame();
+    crewState.engineId = null;
+    pos.current.set(30, 1.6, 31);
+    frame(0, true);
+    frame();
+    expect([pos.current.toArray(), crewState.from]).toEqual([[30, 1.6, 31], null]);
+    // nor are they taken back later, if they leave it only after that
+    man(placed({ type: 'oc6096-4', x: 0, z: 0 }));
+    frame();
+    frame(0, true);
+    pos.current.set(30, 1.6, 31);
+    crewState.engineId = null;
+    frame();
+    expect(pos.current.toArray()).toEqual([30, 1.6, 31]);
+  });
+
+  it('none of it is left when another session starts', () => {
+    man(placed({ type: 'oc6096-4', x: 0, z: 0 }));
+    frame();
+    runSessionResetHooks();
+    expect(crewState).toEqual({ engineId: null, loosed: 0, from: null });
+    expect(crewSits()).toBe(false);
+  });
+});

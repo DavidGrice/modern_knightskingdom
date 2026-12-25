@@ -19,7 +19,6 @@ vi.mock('../world/RiggedProp', async () => {
       useLayoutEffect(() => onReady?.({ parts: assetId }), [assetId]);
       return make('object3D', { name: assetId });
     },
-    fireProp: () => {},
   };
 });
 vi.mock('@/lib/rig/moulds', async () => (await import('@/testing/scene')).moulds);

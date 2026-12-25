@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { audio } from '@/lib/audio';
-import { detonate, explodeBall, ramCheck } from './siege';
+import { burst, detonate, ramCheck } from './siege';
 import { fortState, insideWalls, refreshFort } from './fort';
 import { useGameStore } from './store/gameStore';
 import type { CharacterConfig, PlacedBuilding, SaveGame } from './types';
 import MAIN_SAVE from './keepGolden.main-save.json';
 import { SAVE_VERSION } from '@/lib/saveSchema';
 import { gameClock } from './clock';
+import { shotAt } from '@/testing/siege';
 
 // Wave 67 (G-36) · golden tests of the Grand Keep as it behaved while it was the game's one socket model: placing it,
 // filling and building its sockets, siege damage (a piece at 0 HP deleted with half its materials back), the fort seal's
@@ -193,14 +194,14 @@ describe('the Grand Keep, as main had it (G-36 golden)', () => {
     stand('w', 'wall_low');       // (-6.8, 0)
     game().raiseKeepPart('ne', 'corner_block'); // (6, -6), staked only
     const foundation = game().buildings.find((b) => b.type === 'keep')!;
-    explodeBall({ id: 1, pos: { x: -3, y: 0, z: -6.4 }, vel: { x: 0, y: 0, z: 0 }, byPlayer: true });
+    burst(shotAt(-3, -6.4));
     // nw at 3.03 m and n at 3.0 m are in; w at 7.0 m is not
     expect(game().keep!.hp).toEqual({ nw: 60 - 18, n: 42 - 18 });
-    explodeBall({ id: 2, pos: { x: 6, y: 0, z: -6 }, vel: { x: 0, y: 0, z: 0 }, byPlayer: false });
+    burst(shotAt(6, -6, { byPlayer: false }));
     expect(game().keep!.hp).toEqual({ nw: 42, n: 24 });
     expect(game().buildings).toContainEqual(foundation);
     // a ball on the foundation's centre reaches no socket but the hall's, which is bare
-    explodeBall({ id: 3, pos: { x: 0, y: 0, z: 0 }, vel: { x: 0, y: 0, z: 0 }, byPlayer: true });
+    burst(shotAt(0, 0));
     expect(game().keep!.hp).toEqual({ nw: 42, n: 24 });
     expect(game().buildings).toContainEqual(foundation);
   });

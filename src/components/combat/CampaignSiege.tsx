@@ -7,16 +7,15 @@
 //
 // Everything stands on the bake's ground under it (destinationGroundY, the floor the player walks), in world metres,
 // so outside DestinationScope's origin-offset group: like ChallengeRunner's rings, and RaiderRam's ram, the tower is
-// driven through refs in the frame rather than React re-renders. Its distance rolled is handed to RiggedProp, but its
-// wheels do not turn: RiggedProp's matcher knows wheel_0, wheel_1 … (the raiders' ram), not this model's wheel_FL …
-// (ROADMAP.md, "Seen, not fixed").
+// driven through refs in the frame rather than React re-renders.
 import { Suspense, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '@/game/store/gameStore';
 import { audio } from '@/lib/audio';
-import { BUILDABLE_BY_ID, heightOf } from '@/game/data/buildables';
+import { heightOf } from '@/game/data/buildables';
 import { CAMPAIGN } from '@/game/data/campaign';
+import { halvesOf, turnToLook } from '@/game/data/fronts';
 import { campaignColumn, campaignEnginesToStand, campaignTower } from '@/game/campaign';
 import { clearTower, columnAt, columnState, marchColumn, raiseTower, rollTower, towerState } from '@/game/campaignSiege';
 import { settleWreck } from '@/game/raiderProps';
@@ -24,7 +23,8 @@ import { figureTurn } from '@/game/facing';
 import { destinationGroundY, getMountedRegion, visitedGroundAt } from '@/game/ground';
 import { walkClip } from '@/game/combat/fightClips';
 import type { RiggedMinifig } from '@/lib/minifigRig';
-import RiggedProp, { setPropTravel } from '../world/RiggedProp';
+import { GRID_UNIT } from '@/lib/scale';
+import RiggedProp from '../world/RiggedProp';
 import PropModel from '../world/PropModel';
 import RiggedFigure from '../character/RiggedFigure';
 import LoadoutGear from '../character/LoadoutGear';
@@ -32,8 +32,8 @@ import { gameClock } from '@/game/clock';
 import { originalLook } from '@/game/data/minifigs';
 import { useWorldFrame } from '../world/useWorldFrame';
 
-/** id RiggedProp keys the tower's distance rolled on (its wheels', once RiggedProp knows their names) */
-const TOWER_ID = 'cedric_tower';
+/** where the bomb is aboard the tower: on the block at the after end of its frame */
+const BOMB: [number, number, number] = [-86 * GRID_UNIT, 53.7 * GRID_UNIT, 0];
 /** the ticking's own length (snd067, 1.6 s): played again as each one ends */
 const TICK_SECONDS = 1.6;
 /** Richard's soldiers, as the three in the bake are */
@@ -93,7 +93,6 @@ export default function CampaignSiege() {
       if (here && towerState.wrecked) fall = settleWreck(towerState, dt) ?? -1;
       else if (here && spec) {
         rollTower(spec, dt);
-        setPropTravel(TOWER_ID, towerState.travel);
         if (now >= tickAt.current) {
           tickAt.current = now + TICK_SECONDS * 1000;
           audio.playAt('ticking_bomb', towerState.x, towerState.z, 0.8);
@@ -103,10 +102,9 @@ export default function CampaignSiege() {
       if (g.visible) {
         towerState.y = destinationGroundY(towerState.x, towerState.z);
         g.position.set(towerState.x, towerState.y, towerState.z);
-        // the piece rolls along its own width (its battering head at local -x), so turned a quarter off its heading
-        g.rotation.set(0, towerState.heading - Math.PI / 2, 0);
+        g.rotation.set(0, turnToLook(CAMPAIGN['challenge-4'].tower!.type, towerState.heading), 0);
         // over onto its side, about its foot's edge
-        if (tip.current) tip.current.rotation.x = fall * (Math.PI / 2) * 0.96;
+        if (tip.current) tip.current.rotation.x = -fall * (Math.PI / 2) * 0.96;
       }
     }
 
@@ -115,19 +113,18 @@ export default function CampaignSiege() {
   });
 
   const spec = CAMPAIGN['challenge-4'].tower!;
-  const across = BUILDABLE_BY_ID[spec.type].size[2] / 2;
+  const { across } = halvesOf(spec.type);
   const count = CAMPAIGN['challenge-4'].column!.count;
   return (
     <group>
       <group ref={tower} visible={false}>
-        {/* tipped about the edge of its foot it falls toward: a pivot there, the tower set back from it */}
-        <group position-z={across}>
+        {/* tipped about the edge of its foot it falls toward (to its left): a pivot there, the tower set back from it */}
+        <group position-z={-across}>
           <group ref={tip}>
-            <group position-z={-across}>
+            <group position-z={across}>
               <Suspense fallback={null}>
-                <RiggedProp assetId={spec.type} height={heightOf(spec.type)} buildingId={TOWER_ID} />
-                {/* the bomb aboard, at the foot of its battering head */}
-                <PropModel url="/assets/props/lab/l248901.glb" position={[-BUILDABLE_BY_ID[spec.type].size[0] / 2 + 0.6, 0, 0]} />
+                <RiggedProp assetId={spec.type} height={heightOf(spec.type)} rolled={() => towerState.along} />
+                <PropModel url="/assets/props/lab/l248901.glb" position={BOMB} />
               </Suspense>
             </group>
           </group>

@@ -8,7 +8,9 @@ import { useEnemyStore } from './combat';
 import { combatState } from './combat/state';
 import { walkClip } from './combat/fightClips';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
-import { BUILDABLES, BUILDABLE_BY_ID, buildableHere, labAssetId, maxHpFor } from './data/buildables';
+import { BUILDABLES, BUILDABLE_BY_ID, buildableHere, labAssetId, maxHpFor, placedAt } from './data/buildables';
+import { turnToLook } from './data/fronts';
+import { engineAtWork } from './engines';
 import { NPC_BY_ID, castIn } from './data/npcs';
 import {
   CAMPAIGN, CAMPAIGN_BEATS, CAMPAIGN_TEXT, CUT_LINES, campaignDone, destinationOpen, isBarkLine, lockReason,
@@ -21,35 +23,26 @@ import {
   clearTower, columnAt, columnState, marchColumn, raiseTower, rollTower, strikeTower, towerState, towerStruck,
 } from './campaignSiege';
 import { crewState, leaveEngine, manEngine } from './crew';
-import { ballBursts, explodeBall, fireCannon, useSiegeStore, type Cannonball } from './siege';
+import { burst, fireEngine, stepShots, useSiegeStore } from './siege';
+import { SOUTH } from './facing';
+import { mountGround, unmountGround } from './ground';
 import { findTarget } from './interaction/findTarget';
 import { holdToAct, type HoldCtx } from './interaction/holdToAct';
 import { performAction } from './interaction/performAction';
 import { useAppStore } from './store/appStore';
-import { crewEngine } from './playerPhysics/locomotion';
+import { crewEngine, stepDown } from './playerPhysics/locomotion';
 import { resetBarks, wasBarked } from './barks';
 import { subtitleOf } from './subtitles';
 import { joustChallengeState, isJoustChallenge } from './challengeModes';
 import { TRIALS, startTrial, trialOf, trialRunning } from './trials';
 import type { CharacterConfig, PlacedBuilding, SaveGame } from './types';
 import { gameClock } from './clock';
+import { plate } from '@/testing/ground';
+import { comeDown, shotAt } from '@/testing/siege';
 
-// G-13 · Richard's Challenge IV. The goldens first: crewing and firing an engine, what a cannonball's burst hurts, the
-// Trial at Challenge Ground IV and the travel lock as they were before this wave (written and run on the base), each
-// with what this wave changed in it on purpose said where it changed.
-
-// The lab's capabilities come from public/assets at run time, which CI has not got: the engines are given here as the
-// lab (with labCapabilities.ts's own overrides, labCapabilities.test.ts) charts them — the Defense Catapult crewed
-// standing, the Wall Cannon fired where it stands; and this wave's: Richard's cannon (c3_cannon's mesh) and the mobile
-// trebuchet (oc6032), each crewed standing
-const FIRES = new Set(['oc6032b2', 'oc6096b4', 'c3_cannon', 'cannon', 'oc6032']);
-const CREWED = new Set(['oc6032b2', 'c3_cannon', 'oc6032']);
-vi.mock('./data/labCapabilities', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./data/labCapabilities')>()),
-  labCanFire: (id: string | undefined) => !!id && FIRES.has(id),
-  labCanOccupy: (id: string | undefined) => !!id && CREWED.has(id),
-  labSiegeRole: (id: string | undefined) => (id === 'oc6032b2' || id === 'oc6032' ? 'catapult' : id && FIRES.has(id) ? 'cannon' : null),
-}));
+// G-13 · Richard's Challenge IV. The goldens first: crewing and firing an engine, what a shot's burst hurts, the Trial at
+// Challenge Ground IV and the travel lock as they were before this wave (written and run on the base), each with what
+// this wave changed in it on purpose said where it changed.
 
 const HERO: CharacterConfig = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
 const game = () => useGameStore.getState();
@@ -66,7 +59,7 @@ beforeEach(() => {
   vi.spyOn(audio, 'play').mockImplementation((() => null) as never);
   game().newGame(HERO);
   useGameStore.setState({ nodes: [], notify: (m: string) => { notes.push(m); } } as never);
-  useSiegeStore.setState({ balls: [] });
+  useSiegeStore.setState({ shots: [] });
   useEnemyStore.setState({ enemies: [] } as never);
   leaveEngine();
   clearTower();
@@ -78,6 +71,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.restoreAllMocks();
+  unmountGround();
   leaveEngine();
   clearTower();
   combatState.lmbDown = false;
@@ -87,6 +81,9 @@ afterEach(() => {
 /** a finished piece written straight into the store */
 const put = (id: string, type: string, x: number, z: number, world: string | null = null, y = 0, rot: PlacedBuilding['rot'] = 0): PlacedBuilding =>
   ({ id, type, x, z, y, rot, built: 1, world });
+/** an engine of IV's on the road, that looks along `look` */
+const looking = (id: string, type: string, x: number, z: number, look: number): PlacedBuilding =>
+  ({ id, type, ...placedAt(type, { x, y: ROAD, z, turn: turnToLook(type, look) }), built: 1, world: IV });
 const camera = new THREE.PerspectiveCamera();
 /** what the player is offered standing at (x, z) with his eye 1.6 above `y`, looking at (lx, ly, lz) */
 function offered(x: number, z: number, y: number, lx: number, ly: number, lz: number) {
@@ -96,40 +93,56 @@ function offered(x: number, z: number, y: number, lx: number, ly: number, lz: nu
   const t = findTarget({ camera, pos: { current: camera.position.clone() } }, game());
   return t && [t.kind, t.label];
 }
-/** one frame crewing the engine: where the player is put, and the shot the attack button looses */
-function crewFrame(yaw: number) {
-  const pos = { current: new THREE.Vector3() };
-  crewEngine(game(), pos, { current: yaw }, { current: false }, { current: new THREE.Vector3() }, { current: 0 }, 1 / 60);
+const FRAME = 1 / 60;
+/** where a player who takes up an engine stood until then, if it does not matter */
+const HERE = { x: 0, y: 0, z: 0, grounded: true };
+/** `seconds` of crewing the engine they have taken up, looking along `yaw`: where the player is */
+function crew(seconds: number, yaw: number) {
+  const pos = { current: new THREE.Vector3() }, cooldown = { current: 0 };
+  for (let gone = 0; gone < seconds; gone += FRAME) {
+    now += FRAME * 1000;
+    crewEngine(game(), pos, { current: yaw }, { current: false }, { current: new THREE.Vector3() }, cooldown, FRAME);
+  }
   return pos.current;
 }
-const ball = (x: number, z: number, world: string | null, byPlayer = true, y = 0.1): Cannonball =>
-  ({ id: 1, pos: { x, y, z }, vel: { x: 0, y: 0, z: 0 }, byPlayer, world });
+const shots = () => useSiegeStore.getState().shots;
+/** what is in the air flies on until it bursts */
+const land = () => comeDown(() => { now += FRAME * 1000; });
+/** a shot come down on the road of IV, or on another world's */
+const onRoad = (x: number, z: number, byPlayer = true, world: string | null = IV) => shotAt(x, z, { pos: { x, y: ROAD + 0.1, z }, byPlayer, world });
 
 describe('golden: before this wave (and what it changed on purpose)', () => {
-  it('manEngine takes the engine\'s own place — absolute, at a destination too — and the crew stands behind it, at its height', () => {
-    const cat = put('k1', 'oc6032b2', O.x + 10, O.z - 40, IV, ROAD);
+  it('whoever crews an engine is at its crew\'s own place, at a destination too, on the ground it stands on — CHANGED: beside it, and round with it as they turn it', () => {
+    const cat = put('k1', 'oc6032b2', O.x + 10, O.z - 40, IV, ROAD); // (unturned it looks north, as the player does at yaw 0)
     useGameStore.setState({ buildings: [cat], destination: IV });
-    manEngine(cat, 'standing', 0, 5.08, 4.1);
-    expect([crewState.engineId, crewState.x, crewState.z, crewState.mode]).toEqual(['k1', O.x + 10, O.z - 40, 'standing']);
-    const at = crewFrame(0); // yaw 0 looks -z: the crew stands on +z of it
-    expect([at.x, +(at.z - cat.z).toFixed(2), +(at.y - ROAD).toFixed(2)]).toEqual([O.x + 10, +(5.08 / 2 + 1).toFixed(2), 2.46]);
+    manEngine('k1', HERE);
+    for (const [seconds, yaw] of [[FRAME, 0], [0.4, Math.PI], [2, Math.PI]] as const) {
+      const p = crew(seconds, yaw), dx = p.x - cat.x, dz = p.z - cat.z, looks = engineAtWork('k1')!.yaw, sin = Math.sin(looks), cos = Math.cos(looks);
+      // to its right, a little behind its middle
+      expect([dx * cos - dz * sin, p.y - ROAD, dx * sin + dz * cos].map((v) => +v.toFixed(2)), `${looks}`).toEqual([2.3, 1.6, 0.9]);
+    }
+    expect(Math.cos(engineAtWork('k1')!.yaw)).toBeLessThan(-0.98); // it has come round to where they look
   });
 
-  it('a crewed shot is the player\'s, in the engine\'s world, from its height, along the look; one stone each, none without', () => {
+  it('a crewed shot is the player\'s, in the engine\'s world, and comes down where they look; one stone each, none without', () => {
     const cat = put('k1', 'oc6032b2', O.x + 10, O.z - 40, IV, ROAD);
+    mountGround(IV, plate(O.x, ROAD, O.z, 200));
     useGameStore.setState({ buildings: [cat], destination: IV, inventory: { ...game().inventory, stone: 1 } });
-    manEngine(cat, 'standing', 0, 5.08, 4.1);
+    manEngine('k1', HERE);
     combatState.lmbDown = true;
-    crewFrame(Math.PI); // looking +z
-    const [b] = useSiegeStore.getState().balls;
-    expect([b.byPlayer, b.world, b.pos.x, +(b.pos.z - cat.z).toFixed(2), b.pos.y, b.vel.y]).toEqual([true, IV, O.x + 10, 1.2, ROAD + 1.1, 4.5]);
-    expect(game().inventory.stone ?? 0).toBe(0);
-    crewFrame(Math.PI);
-    expect(useSiegeStore.getState().balls.length).toBe(1); // no stone left: nothing loosed
-    // an engine firing on its own (Emplacements.tsx) is not the player's
+    crew(0.7, Math.PI); // looking behind it: it has to come round first
+    expect([shots().length, game().inventory.stone]).toEqual([0, 1]);
+    const eyes = crew(0.2, Math.PI).clone(), [shot] = shots();
+    expect([shot.byPlayer, shot.world, game().inventory.stone ?? 0]).toEqual([true, IV, 0]);
+    land();
+    expect([shot.pos.x - eyes.x, Math.hypot(shot.pos.x - cat.x, shot.pos.z - cat.z)]).toEqual([expect.closeTo(0, 0), expect.closeTo(16.8, 0)]);
+    expect(shot.pos.z).toBeGreaterThan(cat.z);
+    crew(3, Math.PI);
+    expect(shots().length).toBe(0); // no stone left: nothing loosed
+    // an engine firing on its own (emplacements.ts) is not the player's
     useGameStore.setState({ inventory: { ...game().inventory, stone: 1 } });
-    fireCannon(put('c1', 'cannon', 0, 0), false);
-    expect(useSiegeStore.getState().balls.at(-1)!.byPlayer).toBe(false);
+    fireEngine(put('c1', 'cannon', 0, 0), false);
+    expect(shots().at(-1)!.byPlayer).toBe(false);
   });
 
   it('man_engine is offered at home — CHANGED: at a destination the same engine is manned too (E was the way home)', () => {
@@ -152,7 +165,7 @@ describe('golden: before this wave (and what it changed on purpose)', () => {
     const [near, far] = useEnemyStore.getState().enemies;
     const hp = [near.hp, far.hp];
     useGameStore.setState({ buildings: [put('w1', 'stonewall', O.x + 2, O.z - 40, IV, ROAD), put('w2', 'stonewall', O.x + 2, O.z - 40, null)] });
-    explodeBall(ball(O.x, O.z - 40, IV, true, ROAD + 0.1));
+    burst(onRoad(O.x, O.z - 40));
     expect([hp[0] - near.hp, hp[1] - far.hp]).toEqual([6, 0]);
     expect(maxHpFor('stonewall') - game().buildingHp.w1).toBe(18);
     expect(game().buildingHp.w2).toBeUndefined();
@@ -238,11 +251,11 @@ function setup() {
 function satisfy(w: CampaignTrigger) {
   if ('man' in w || 'fire' in w) {
     const b = engine('man' in w ? w.man : w.fire);
-    manEngine(b, 'standing', 0, 2.4, 1.5);
-    if ('fire' in w) fireCannon(b, true, 0);
+    manEngine(b.id, HERE);
+    if ('fire' in w) fireEngine(b, true);
   } else if ('down' in w) {
     if (!towerState.active) raise();
-    explodeBall(ball(towerState.x, towerState.z, IV, true, ROAD + 0.1));
+    burst(onRoad(towerState.x, towerState.z));
   } else throw new Error(`no such wait in IV: ${JSON.stringify(w)}`);
 }
 function playThrough(t = setup()) {
@@ -358,11 +371,11 @@ describe('the runner on IV', () => {
     t.frame();
     expect(at(), 'none manned').toBe(beat);
     for (const [why, b] of [['the catapult', engine('c4_catapult')], ['another world\'s', elsewhere]] as const) {
-      manEngine(b, 'standing', 0, 2, 2);
+      manEngine(b.id, HERE);
       t.frame();
       expect(at(), why).toBe(beat);
     }
-    manEngine(cannon, 'standing', 0, 2, 2);
+    manEngine(cannon.id, HERE);
     t.frame();
     expect(at()).toBe(beat + 1);
   });
@@ -372,17 +385,18 @@ describe('the runner on IV', () => {
     const beat = waitBeat('fire');
     useGameStore.setState({ campaign: { [IV]: beat } });
     const cannon = engine('c4_cannon'), cat = engine('c4_catapult');
-    manEngine(cannon, 'standing', 0, 2, 2);
-    fireCannon(cannon, true, 0); // the cannon's shot: not the catapult's
+    manEngine(cannon.id, HERE);
+    expect(fireEngine(cannon, true)).toBe(true); // the cannon's shot: not the catapult's
     t.frame();
     expect(at()).toBe(beat);
-    manEngine(cat, 'standing', 0, 2, 2);
+    manEngine(cat.id, HERE);
     t.frame();
     expect(at(), 'manned, not fired').toBe(beat);
-    fireCannon(cat, false); // an engine firing on its own is not the player's shot
+    expect(fireEngine(cat, false)).toBe(true); // an engine firing on its own is not the player's shot
     t.frame();
     expect(at()).toBe(beat);
-    fireCannon(cat, true, 0);
+    now += 2000; // (its arm wound back)
+    expect(fireEngine(cat, true)).toBe(true);
     t.frame();
     expect(at()).toBe(beat + 1);
   });
@@ -421,13 +435,12 @@ describe('Cedric\'s attack tower', () => {
     const zs: number[] = [];
     for (let i = 0; i < 3000; i++) {
       rollTower(TOWER, 1 / 30);
-      expect(towerState.x).toBe(ax);
+      expect([towerState.x, towerState.z]).toEqual([ax, expect.closeTo(az + towerState.along, 9)]); // (its wheels turn by that)
       zs.push(towerState.z);
     }
     expect(Math.min(...zs)).toBeGreaterThanOrEqual(az - 1e-9);
     expect(Math.max(...zs)).toBeLessThanOrEqual(bz + 1e-9);
     expect(Math.max(...zs) - Math.min(...zs)).toBeCloseTo(len, 1); // it went end to end
-    expect(towerState.travel).toBeCloseTo(2 * TOWER.speed + (3000 * TOWER.speed) / 30, 3);
     expect(Math.cos(towerState.heading)).toBeCloseTo(-1); // a look yaw up its path, toward the castle (+z), either way it rolls
     // brought down, it rolls no more
     towerState.wrecked = true;
@@ -462,39 +475,44 @@ describe('Cedric\'s attack tower', () => {
   });
 
   it('a cannonball and a catapult\'s stone each bring it down, flown in from their engines; one aimed off it leaves it be', () => {
+    useGameStore.setState({ destination: IV });
+    mountGround(IV, plate(O.x, ROAD, O.z, 200));
     for (const type of ['c4_cannon', 'c4_catapult']) {
       clearTower();
-      useSiegeStore.setState({ balls: [] });
       raise();
-      // the engine 15 m south of the tower, pointing up the road (rot 0: +z): off its lane by 15 m, then on it
+      // the engine 15 m short of the tower, pointing up the road (+z): off its lane by 15 m, then on it
       for (const [dx, hits] of [[15, false], [0, true]] as const) {
-        const b = put(`f_${type}_${dx}`, type, towerState.x + dx, towerState.z - 15, IV, ROAD);
-        fireCannon(b, true);
-        const shot = useSiegeStore.getState().balls.at(-1)!;
-        let burst = false;
-        for (let i = 0; i < 400 && !burst; i++) { // Cannonballs.tsx's step, the road under it
-          shot.vel.y -= 12 / 60;
-          shot.pos.x += shot.vel.x / 60;
-          shot.pos.y += shot.vel.y / 60;
-          shot.pos.z += shot.vel.z / 60;
-          burst = ballBursts(shot, ROAD);
-        }
-        expect(burst, `${type} ${dx}`).toBe(true);
-        explodeBall(shot);
+        expect(fireEngine(looking(`f_${type}_${dx}`, type, towerState.x + dx, towerState.z - 15, SOUTH), true)).toBe(true);
+        const [shot] = shots();
+        land();
+        expect(shot.flown, `${type} ${dx}`).toBeGreaterThan(0.1);
+        expect(shot.pos.y > ROAD + 0.3, `${type} ${dx === 0 ? 'on' : 'off'} its line: against its side`).toBe(hits);
         expect(towerState.wrecked, `${type} ${dx === 0 ? 'on' : 'off'} its line`).toBe(hits);
       }
     }
     expect(notes).toContain('💥 Cedric\'s attack tower comes down — and its bomb goes off!');
   });
 
-  it('a shot that reaches it in flight bursts against it; elsewhere a ball bursts on the ground under it — at a destination the bake\'s floor, not home\'s 0', () => {
+  it('a shot that reaches it in flight bursts against it; elsewhere one bursts on the ground under it — at a destination the bake\'s floor, not home\'s 0', () => {
+    /** whether a shot bursts that is at (x, y, z) after a second in the air */
+    const bursts = (x: number, y: number, z: number, world: string | null = IV) => {
+      useSiegeStore.setState({ shots: [shotAt(x, z, { at: now - 1000, pos: { x, y, z }, vel: { x: 0, y: 0, z: 0 }, world })] });
+      stepShots();
+      return !shots().length;
+    };
     raise();
     const { x, z } = towerState;
-    expect(ballBursts(ball(x, z, IV, true, ROAD + 6), ROAD)).toBe(true); // into the tower's side, 6 m up
-    expect(ballBursts(ball(x + 30, z, IV, true, ROAD + 6), ROAD)).toBe(false); // in the air
-    expect(ballBursts(ball(x + 30, z, IV, true, ROAD + 0.1), ROAD)).toBe(true); // on the road
-    expect(ballBursts(ball(x + 30, z, IV, true, 0.1), undefined)).toBe(true); // home's ground, as ever
-    expect(ballBursts(ball(x + 30, z, null, true, ROAD + 0.1), undefined)).toBe(false);
+    useGameStore.setState({ destination: IV });
+    expect(bursts(x + 30, ROAD + 0.1, z), 'its floor not laid yet: only at 0').toBe(false);
+    expect(bursts(x + 30, 0.1, z)).toBe(true);
+    mountGround(IV, plate(O.x, ROAD, O.z, 200));
+    expect(bursts(x + 30, ROAD + 6, z), 'in the air').toBe(false);
+    expect(bursts(x + 30, ROAD + 0.1, z), 'on the road').toBe(true);
+    expect(bursts(x + 30, ROAD + 0.1, z, null), 'home\'s, in the air there').toBe(false);
+    expect(bursts(x, ROAD + 6, z, null)).toBe(false);
+    expect(towerState.wrecked).toBe(false);
+    expect(bursts(x, ROAD + 6, z), 'into the tower\'s side, 6 m up').toBe(true);
+    expect(towerState.wrecked).toBe(true);
   });
 
   it('brought down by the player\'s shot, the step passes, and he is paid for it; an engine\'s own shot pays nothing', () => {
@@ -505,7 +523,7 @@ describe('Cedric\'s attack tower', () => {
     t.frame();
     expect(at()).toBe(beat);
     const xp = game().xp.combat ?? 0;
-    explodeBall(ball(towerState.x, towerState.z, IV, true, ROAD + 0.1));
+    burst(onRoad(towerState.x, towerState.z));
     expect((game().xp.combat ?? 0) - xp).toBe(25);
     t.frame();
     expect(at()).toBe(beat + 1);
@@ -514,7 +532,7 @@ describe('Cedric\'s attack tower', () => {
     clearTower();
     raise();
     const xp2 = game().xp.combat ?? 0;
-    explodeBall(ball(towerState.x, towerState.z, IV, false, ROAD + 0.1));
+    burst(onRoad(towerState.x, towerState.z, false));
     expect([towerState.wrecked, (game().xp.combat ?? 0) - xp2]).toEqual([true, 0]);
   });
 
@@ -525,7 +543,7 @@ describe('Cedric\'s attack tower', () => {
     const before = JSON.parse(JSON.stringify(game().toSave())) as SaveGame;
     for (const next of ['load', 'new'] as const) {
       raise();
-      explodeBall(ball(towerState.x, towerState.z, IV, true, ROAD + 0.1));
+      burst(onRoad(towerState.x, towerState.z));
       expect(towerState.wrecked, next).toBe(true);
       // the store's own session start (store/sessionReset.ts), as Save & Quit and then Continue or New Game take it
       if (next === 'load') game().loadFromSave(before);
@@ -569,7 +587,7 @@ describe('the ground\'s engines', () => {
     expect(campaignEnginesToStand('challenge-3', { 'challenge-3': 0 }, [])).toEqual([]);
     const inv = { ...game().inventory };
     game().standPieces(IV, want.map((e) => ({ ...e, y: ROAD })));
-    expect(game().buildings.map((b) => [b.type, b.world, b.built, b.y, b.rot])).toEqual([['c4_cannon', IV, 1, ROAD, 2], ['c4_catapult', IV, 1, ROAD, 2]]);
+    expect(game().buildings.map((b) => [b.type, b.world, b.built, b.y, b.rot])).toEqual([['c4_cannon', IV, 1, ROAD, 2], ['c4_catapult', IV, 1, ROAD, 0]]);
     expect(game().inventory).toEqual(inv);
     expect(campaignEnginesToStand(IV, { [IV]: 0 }, game().buildings)).toEqual([]);
     useGameStore.setState({ buildings: game().buildings.filter((b) => b.type !== 'c4_cannon') });
@@ -581,16 +599,17 @@ describe('the ground\'s engines', () => {
     const cannon = engine('c4_cannon');
     expect(offered(cannon.x, cannon.z + 3, ROAD, cannon.x, ROAD + 1, cannon.z)).toEqual(['man_engine', 'Man Richard\'s Cannon']);
     const target = findTarget({ camera, pos: { current: camera.position.clone() } }, game())!;
-    performAction(ACTION_CTX, target, game());
-    expect([crewState.engineId, crewState.x, crewState.z, crewState.loosed]).toEqual([cannon.id, cannon.x, cannon.z, 0]);
+    performAction({ ...ACTION_CTX, pos: { current: camera.position.clone() } }, target, game());
+    expect(crewState).toEqual({ engineId: cannon.id, loosed: 0, from: { x: cannon.x, y: ROAD + 1.6, z: cannon.z + 3, grounded: true } });
     expect(notes.at(-1)).toBe('You take the crew position — aim with your look, click to loose.');
     expect(offered(cannon.x, cannon.z + 3, ROAD, cannon.x, ROAD + 1, cannon.z)).toEqual(['leave_engine', 'Step down from Richard\'s Cannon']);
+    mountGround(IV, plate(O.x, ROAD, O.z, 200));
     combatState.lmbDown = true;
-    const stand = crewFrame(0.3);
-    expect(stand.y).toBeCloseTo(ROAD + 1.75); // the crew's eye
-    const shot = useSiegeStore.getState().balls.at(-1)!;
+    const eyes = crew(0.2, 0.3).clone(), [shot] = shots();
+    expect(eyes.y).toBeCloseTo(ROAD + 1.6);
     expect([shot.byPlayer, shot.world, crewState.loosed, game().inventory.stone ?? 0]).toEqual([true, IV, 1, 0]);
-    expect(Math.atan2(-shot.vel.x, -shot.vel.z)).toBeCloseTo(0.3); // along his look
+    land();
+    expect(Math.atan2(eyes.x - shot.pos.x, eyes.z - shot.pos.z)).toBeCloseTo(0.3); // where they look
   });
 
   it('a raider his crewed shot fells there is his kill, paid in full (OD-04 A); an engine\'s own shot pays less', () => {
@@ -601,34 +620,38 @@ describe('the ground\'s engines', () => {
       const e = useEnemyStore.getState().enemies[0];
       e.hp = 1;
       useGameStore.setState({ xp: { ...game().xp, combat: 0 } } as never);
-      explodeBall(ball(O.x, O.z - 100, IV, byPlayer, ROAD + 0.1));
+      burst(onRoad(O.x, O.z - 100, byPlayer));
       expect(e.mob.state, String(byPlayer)).toBe('dying');
       paid.push(game().xp.combat);
     }
     expect(paid).toEqual([40 + 5, 30 + 5]); // the kind's own XP and the hit's, against an engine's 30 (kill.ts)
   });
 
-  it('stepped down from an engine there he still has it in reach: a held E mans it and steps down by turns, never "Return Home"', () => {
-    // the deepest engines' crews stood past their own reach (the trebuchet's 4.29 m off, its reach 4.24 m; the Defense
-    // Catapult's 3.54 m, 3.49 m): stepped down, E was the destination's instant "Return Home", and a held E, which
-    // repeats an instant act every 0.6 s, manned it, stepped down, and sent the player home (wave 76.3's adversarial check)
+  it('stepped down from an engine there they are back where they took it up: a held E mans it and steps down by turns, never "Return Home"', () => {
+    // the deepest engines' crews stood past their own reach: stepped down, E was the destination's instant "Return Home",
+    // and a held E, which repeats an instant act every 0.6 s, manned it, stepped down, and sent the player home (wave
+    // 76.3's adversarial check)
     for (const type of ['c4_catapult', 'c4_cannon', 'oc6032b2']) {
       const b = type === 'oc6032b2' ? put('dc', type, O.x + 20, O.z - 90, IV, ROAD, 2) : engine(type);
       useGameStore.setState({ destination: IV, buildings: [b], campaign: { [IV]: 14 } });
-      const [, tall, depth] = BUILDABLE_BY_ID[type].size;
-      manEngine(b, 'standing', 0, depth, tall); // crewing it, looking down the road (a look yaw of 0 is -z)
-      const p = holder(0);
-      p.frame(); // stood where its crew stands
-      expect(Math.hypot(p.pos.current.x - b.x, p.pos.current.z - b.z), type).toBeCloseTo(depth / 2 + 1, 5);
+      const p = holder(0, new THREE.Vector3(b.x, ROAD + 1.6, b.z + 3.3)); // on its south side, looking at it
       p.setE(true);
-      const seen = new Set<string>();
+      const seen = new Map<string, Set<string>>([['crewing', new Set()], ['on foot', new Set()]]);
       for (let i = 0; i < 150; i++) { // 2.5 s, E held
         p.frame();
-        seen.add(crewState.engineId ? 'crewing' : 'on foot');
+        // (what they have just taken up, or left, puts them in its place on the next frame)
+        const crewing = !!crewState.engineId, { x, y, z } = p.pos.current;
+        if (crewing === p.was) seen.get(crewing ? 'crewing' : 'on foot')!.add([x - b.x, y - ROAD, z - b.z].map((v) => v.toFixed(2)).join());
+        p.was = crewing;
       }
-      expect([game().destination, [...seen].sort()], type).toEqual([IV, ['crewing', 'on foot']]);
+      expect(game().destination, type).toBe(IV);
+      expect([...seen.get('on foot')!], type).toEqual(['0.00,1.60,3.30']);
+      expect(seen.get('crewing')!.size, type).toBeGreaterThan(0);
+      expect(seen.get('crewing')!.has('0.00,1.60,3.30'), type).toBe(false);
       expect(notes.filter((n) => /return home/i.test(n)), type).toEqual([]);
       leaveEngine();
+      p.setE(false);
+      p.frame();
     }
   });
 
@@ -649,16 +672,16 @@ describe('the ground\'s engines', () => {
   });
 });
 
-/** PlayerController's frame as far as E goes: crewEngine while crewing (where the crew stands), the camera turned to the
- *  look, then holdToAct with E held or not */
-function holder(yaw: number) {
+/** PlayerController's frame as far as E goes, from `at`: stepDown once they have left an engine, crewEngine while crewing
+ *  (where the crew stands), the camera turned to the look, then holdToAct with E held or not */
+function holder(yaw: number, at: THREE.Vector3) {
   const cam = new THREE.PerspectiveCamera();
   cam.rotation.order = 'YXZ';
   const yawRef = { current: yaw };
   let eHeld = false;
   const kb = useAppStore.getState().settings.keybinds;
   const ctx: HoldCtx = {
-    camera: cam, pos: { current: new THREE.Vector3() }, kb, isDown: (code) => eHeld && code === kb.interact,
+    camera: cam, pos: { current: at }, kb, isDown: (code) => eHeld && code === kb.interact,
     pad: { current: {} }, talkCooldown: { current: 0 }, holdTarget: { current: null }, holdTime: { current: 0 },
     holdJustCompletedId: { current: null }, holdJustCompletedKind: { current: null }, homeArmed: { current: false },
     grounded: { current: true }, vel: { current: new THREE.Vector3() }, yaw: yawRef,
@@ -666,8 +689,12 @@ function holder(yaw: number) {
   const crewCooldown = { current: 0 };
   return {
     pos: ctx.pos,
+    /** whether they crewed an engine at the end of the last frame */
+    was: false,
     setE: (v: boolean) => { eHeld = v; },
-    frame: (dt = 1 / 60) => {
+    frame: (dt = FRAME) => {
+      now += dt * 1000;
+      stepDown(false, ctx.pos, ctx.grounded, ctx.vel);
       if (crewState.engineId) crewEngine(game(), ctx.pos, yawRef, ctx.grounded, ctx.vel, crewCooldown, dt);
       cam.position.copy(ctx.pos.current);
       cam.rotation.set(0, yawRef.current, 0);

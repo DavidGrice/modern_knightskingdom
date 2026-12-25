@@ -12,7 +12,8 @@
 // cannonball or a catapult's stone strikes the tower (siege.ts); the runner reads it brought down (game/campaign.ts).
 // The tower is a raider prop as the raiders' ram is (raiderProps.ts): hit points, and a wreck that tips over and lies
 // there a while — with a bomb aboard that ticks as it rolls (snd067) and goes off as it falls.
-import { BUILDABLE_BY_ID } from './data/buildables';
+import { heightOf } from './data/buildables';
+import { halvesOf } from './data/fronts';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import type { CampaignColumn, CampaignTower } from './data/campaign';
 import { damageRaiderProp } from './raiderProps';
@@ -34,9 +35,6 @@ export const towerState = {
   /** metres from its path's start, and which way it rolls (1: toward the path's end) */
   along: 0,
   dir: 1 as 1 | -1,
-  /** metres rolled in all, handed to RiggedProp (its wheels would turn by it; none of this model's is named as
-   *  RiggedProp's wheels are yet) */
-  travel: 0,
 };
 /** no tower: what clearTower leaves */
 const TOWER_GONE = { ...towerState };
@@ -78,26 +76,18 @@ export function rollTower(spec: CampaignTower, dt: number): void {
   let along = towerState.along + spec.speed * dt * towerState.dir;
   if (along >= len) { along = 2 * len - along; towerState.dir = -1; }
   if (along <= 0) { along = -along; towerState.dir = 1; }
-  towerState.travel += spec.speed * dt;
   towerState.along = Math.min(len, Math.max(0, along));
   place(towerState.ground, spec);
-}
-
-/** the tower's box: half its length along the way it rolls (the piece rolls along its own width, the long side its
- *  battering head is on), half its width across, its height — the catalogue's size */
-function boxOf(type: string) {
-  const [w, h, d] = BUILDABLE_BY_ID[type].size;
-  return { along: w / 2, across: d / 2, h };
 }
 
 /** whether (x, y, z) in `world` is within `reach` metres of the standing tower's box */
 export function towerStruck(type: string, x: number, y: number, z: number, world: string | null, reach: number): boolean {
   if (!towerState.active || towerState.wrecked || world !== towerState.ground) return false;
-  const box = boxOf(type);
+  const { along, across } = halvesOf(type);
   const dx = x - towerState.x, dz = z - towerState.z;
   const fx = -Math.sin(towerState.heading), fz = -Math.cos(towerState.heading);
-  return Math.abs(dx * fx + dz * fz) <= box.along + reach && Math.abs(dx * fz - dz * fx) <= box.across + reach
-    && y >= towerState.y - reach && y <= towerState.y + box.h + reach;
+  return Math.abs(dx * fx + dz * fz) <= along + reach && Math.abs(dx * fz - dz * fx) <= across + reach
+    && y >= towerState.y - reach && y <= towerState.y + heightOf(type) + reach;
 }
 
 /** A blow (`amount` hit points) at (x, y, z) in `world`, if within `reach` of the tower: 'down' if it brought the tower

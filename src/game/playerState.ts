@@ -7,6 +7,9 @@
 import { SPAWN } from './data/world';
 import { exposeDebug } from '@/lib/debugHooks';
 
+/** where somebody's eyes are, and whether they stand on something there */
+export interface Stood { x: number; y: number; z: number; grounded: boolean }
+
 export const playerState = {
   x: 0, y: 0, z: 26, yaw: 0, pitch: 0,
   speed: 0, grounded: true, acting: false, riding: false,
@@ -17,7 +20,7 @@ export const playerState = {
   /** Wave 69 (G-02) · where Photo Mode found the player (his eye, and whether he stood on the ground), put back when it
    *  ends (game/playerPhysics/locomotion.ts's photoReturn). Kept here, not in PlayerController, which is remounted —
    *  build mode, the pause menu's own screens — while Photo Mode stays on. */
-  photoFrom: null as { x: number; y: number; z: number; grounded: boolean } | null,
+  photoFrom: null as Stood | null,
   /** F-20 · the bare ground under him this frame, beside his feet (`y`): at home the terrain — never the top of a piece
    *  or a wall-walk he stands on —, away from home the bake his floor is (his own feet while a destination's bake has
    *  not mounted yet). Published by his walk (game/playerPhysics/locomotion.ts), so that what asks whether he stands

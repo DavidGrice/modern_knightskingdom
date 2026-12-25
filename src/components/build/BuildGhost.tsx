@@ -24,7 +24,9 @@ export interface BuildGhostProps {
   moving: GameState['movingBuilding'];
   placeFrac: number;
   ghostEdges: THREE.EdgesGeometry;
-  isCorner: boolean;
+  /** which way the front of the piece is turned from the +z of its model, how far off its middle that is, and half its
+   *  breadth: data/fronts.ts; null for a piece that has none */
+  front: { turn: number; along: number; across: number } | null;
   freeform: boolean;
   linkedTo: PlacedBuilding | null;
   rowPreview: { x: number; z: number; y: number; ok: boolean }[];
@@ -37,7 +39,7 @@ export interface BuildGhostProps {
 }
 
 export default function BuildGhost({
-  activeType, def, ghost, rowCells, gyaw, gy, gsx, gsz, gh, valid, useScale, moving, placeFrac, ghostEdges, isCorner,
+  activeType, def, ghost, rowCells, gyaw, gy, gsx, gsz, gh, valid, useScale, moving, placeFrac, ghostEdges, front,
   freeform, linkedTo, rowPreview, marquee, marqueeHits, waterRect, waterEval, blueprintEval, blueprintAffordable,
 }: BuildGhostProps) {
   return (
@@ -87,26 +89,21 @@ export default function BuildGhost({
               </lineSegments>
             </group>
             {/* Facing arrow: which way the piece actually points, so rotating
-                with R is no longer guesswork.
-                It sits on local **−Z**, not +Z. Every model is normalised by
-                PropModel with `rotation.x = Math.PI` to stand it upright,
-                and that flip MIRRORS Z — so a piece whose front faces +Z in
-                the source file renders facing −Z in the world. The arrow used
-                to be drawn at +Z and therefore pointed at the back of every
-                wall, a consistent 180° disagreement. */}
-            {!isCorner && (
-              <mesh position={[0, gy + 0.12, -(gsz / 2 + 1.1)]} rotation-x={-Math.PI / 2}>
-                <coneGeometry args={[0.55, 1.5, 4]} />
-                <meshBasicMaterial color={valid ? '#eaffc9' : '#ffc9c9'} transparent opacity={0.95} depthTest={false} />
-              </mesh>
-            )}
-            {/* a matching tick ON the piece's own front face, so the facing
-                still reads when the arrow is off-screen or behind geometry */}
-            {!isCorner && (
-            <mesh position={[0, gy + gh / 2, -(gsz / 2 + 0.02)]}>
-              <planeGeometry args={[Math.min(gsx * 0.5, 1.2), 0.14]} />
-              <meshBasicMaterial color={valid ? '#eaffc9' : '#ffc9c9'} transparent opacity={0.95} depthTest={false} side={THREE.DoubleSide} />
-            </mesh>
+                with R is no longer guesswork: where a wall has its outside,
+                and an engine shoots (data/fronts.ts). */}
+            {front && (
+              <group position-y={gy} rotation-y={front.turn}>
+                <mesh position={[0, 0.12, front.along + 1.1]} rotation-x={Math.PI / 2}>
+                  <coneGeometry args={[0.55, 1.5, 4]} />
+                  <meshBasicMaterial color={valid ? '#eaffc9' : '#ffc9c9'} transparent opacity={0.95} depthTest={false} />
+                </mesh>
+                {/* a matching tick ON the piece's own front face, so the facing
+                    still reads when the arrow is off-screen or behind geometry */}
+                <mesh position={[0, gh / 2, front.along + 0.02]}>
+                  <planeGeometry args={[Math.min(front.across, 1.2), 0.14]} />
+                  <meshBasicMaterial color={valid ? '#eaffc9' : '#ffc9c9'} transparent opacity={0.95} depthTest={false} side={THREE.DoubleSide} />
+                </mesh>
+              </group>
             )}
           </group>
           {/* Wave 9 · freeform marker: a piece off the lattice looks exactly

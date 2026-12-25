@@ -21,8 +21,7 @@
 //   components/fps/PlayerController: __kkscene, __kkcam
 //   components/world/CedricSiege: __kkCedricSiege   DragonSiegeController: __kkSiege, __kkBlackSiege
 //   components/world/Merchant: __kkmerchant, __kkmerchantRig, __kkmerchantTeam, __kkmerchantWay
-//   components/world/PostProcessing: __kkgl   RiggedProp: __kkpropfire
-//   components/world/TemplateWorld: __kkworld
+//   components/world/PostProcessing: __kkgl   components/world/TemplateWorld: __kkworld
 //   game/arena: __kkarena                      game/buildCam: __kkbuildcam
 //   game/buildChallenge: __kkbuildchallenge    game/carts: __kkCart, __kkCartPos
 //   game/cedricSiege: __kkCedricWar            game/challengeModes: __kkchallenges
@@ -33,7 +32,8 @@
 //   game/defenders: __kkdefenders, __kkorders  game/difficulty: __kkdiff
 //   game/directors/state: __kkdirectors
 //   game/dragonAir: __kkdragonAir, __kkdragonAirBlack
-//   game/dungeon: __kkdungeon    game/env: __kkenv    game/fishing: __kkfish    game/hitbox: __kkhitbox
+//   game/dungeon: __kkdungeon    game/engines: __kkengines (those that have been turned, by piece)
+//   game/env: __kkenv            game/fishing: __kkfish                        game/hitbox: __kkhitbox
 //   game/fort: __kkfort, __kkfortCheck         game/navgrid: __kknav       game/npcMobs: __kknpcs
 //   game/perfMeter: __kkperf                   game/playerState: __kkp
 //   game/pointerLock: __kkpointerlock

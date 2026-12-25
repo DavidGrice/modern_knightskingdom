@@ -21,13 +21,13 @@ import { useGameStore } from '@/game/store/gameStore';
 import { ramCheck } from '@/game/siege';
 import { raiderRamState, rollRaiderRam } from '@/game/raiderRam';
 import { settleWreck } from '@/game/raiderProps';
-import RiggedProp, { setPropTravel } from '../world/RiggedProp';
+import RiggedProp from '../world/RiggedProp';
 import { homeGroundY } from '@/game/ground';
 import { wrapAngle } from '@/lib/math';
 import { UNIT } from '@/lib/scale';
 import { useWorldFrame } from '../world/useWorldFrame';
 
-/** id RiggedProp keys its per-instance animation state on */
+/** the id it rams by (siege.ts's ramCheck, which remembers where each ram's head was) */
 const RAM_ID = 'raider_ram';
 /** the turn that has the axes look the way of a yaw of 0 (north), and how fast it comes round at a corner (radians/s) */
 const AXES_AHEAD = Math.PI / 2;
@@ -59,7 +59,6 @@ export default function RaiderRam() {
         yaw.current += Math.min(most, Math.max(-most, turn));
         rolling.current = true;
       }
-      setPropTravel(RAM_ID, raiderRamState.travel);
       ramCheck(RAM_ID, raiderRamState.x, raiderRamState.z);
     }
     const { x, z } = raiderRamState;
@@ -73,7 +72,7 @@ export default function RaiderRam() {
       <group ref={tipped} position={AXLE}>
         <group position={[-AXLE[0], -AXLE[1], 0]}>
           <Suspense fallback={null}>
-            <RiggedProp assetId="oc4806" buildingId={RAM_ID} />
+            <RiggedProp assetId="oc4806" rolled={() => raiderRamState.travel} />
           </Suspense>
         </group>
       </group>

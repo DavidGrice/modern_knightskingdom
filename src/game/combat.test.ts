@@ -188,10 +188,10 @@ describe('damagePlayer', () => {
       const cart: PlacedBuilding = { id: 'koCart', type: 'bladecart', x: 4, z: 10, y: 0, rot: 0, built: 1, world: null };
       useGameStore.setState({ buildings: [...game().buildings, ram, cart] });
       cartState.pushingId = 'koRam';
-      cartLivePos.koRam = { x: 0, z: 14 };
+      cartLivePos.koRam = { x: 0, y: 0, z: 14, turn: 0 };
       damagePlayer(999);
       cartState.hitchedId = 'koCart';
-      cartLivePos.koCart = { x: 6, z: 15 };
+      cartLivePos.koCart = { x: 6, y: 0, z: 15, turn: 0 };
       damagePlayer(999);
       expect([cartState.pushingId, cartState.hitchedId]).toEqual([null, null]);
       expect(game().buildings.find((b) => b.id === 'koRam')).toMatchObject({ x: 0, z: 14 });

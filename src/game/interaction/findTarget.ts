@@ -30,16 +30,17 @@ import { buildingsIn } from '@/game/byWorld';
 import { isBuilt, isDoorLike, isHome, type PlacedBuilding } from '@/game/types';
 import { GUILD_BY_WORLD } from '@/game/data/guilds';
 import { MERCHANT_SPOT, merchantPresent } from '@/game/data/trade';
-import { labCanFire, labCanLaunch, labCanOccupy, labIsExplosive, labIsLadder } from '@/game/data/labCapabilities';
+import { engineOf } from '@/game/data/engines';
+import { labCanLaunch, labIsExplosive, labIsLadder } from '@/game/data/labCapabilities';
 import { GROUNDS, GROUND_BY_ID, deedName, groundOpen } from '@/game/data/grounds';
 import { CULTIVATED_PLOTS, MAX_PLOT_STAGE, plotStakeAt } from '@/game/data/cultivatedPlots';
 import { KEEP_PART_BY_ID, maxHpForPart } from '@/game/data/keep';
 import { billText, buildingBase, repairCost } from '@/game/repair';
 import { KEEP_SITE_ID, siteById, siteGate, siteSocketWorld, siteSockets } from '@/game/sites/sites';
 import { SET_PLANS, setStepCount } from '@/lib/setBuild';
-import { crewBack, crewStandoff, crewState } from '@/game/crew';
+import { crewState } from '@/game/crew';
 import { TORCH_HOLD, torchParts } from '@/game/hideoutAssault';
-import { siegeReloading } from '@/game/siege';
+import { reloading } from '@/game/siege';
 import { siegeAt } from '@/game/siegeCamp';
 import { SIEGE_HOLD, siegeTargets } from '@/game/strongholdSiege';
 import type { Target } from './types';
@@ -58,8 +59,7 @@ const _considerV = new THREE.Vector3();
 // collision.json entry so it falls back to one full-size box) is genuinely
 // UNREACHABLE from every angle: the physical collision box alone keeps the
 // player back (footprint half-extent + PLAYER_RADIUS) past 3.4m on its
-// SHORTER axis, let alone its longer one, so its own labCanOccupy:true
-// promise (labCapabilities.ts) could never actually be triggered
+// SHORTER axis, let alone its longer one, so nobody could ever man it
 // (live-confirmed: distAtPress pinned at 4.125m, prompt always null).
 // oc6032b3's hitch prompt had the same shape one notch down — reachable
 // from the side, but not head-on the way a player naturally approaches a
@@ -77,50 +77,29 @@ function reachRangeFor(type: string, rot: number): number {
   return Math.max(INTERACT_RANGE, Math.max(sx, sz) / 2 + PLAYER_RADIUS + 0.5);
 }
 
-/** how far past where its crew stands an engine is still offered */
-const CREW_REACH = 0.5;
-
-/** G-13 · how far an engine is offered from: its footprint's reach — and, for one the player crews, past where its crew
- *  stands (crew.ts's crewBack), where a step down leaves him facing it. The deepest stood out of their own reach
- *  (the mobile trebuchet's crew 4.29 m off, its reach 4.24 m; the Defense Catapult's 3.54 m, 3.49 m), and at a
- *  destination the E after a step down was the instant "Return Home": a held E manned it, stepped down 0.6 s later
- *  and sent the player home 0.6 s after that (wave 76.3's adversarial check). */
-function engineReach(b: PlacedBuilding): number {
-  const reach = reachRangeFor(b.type, b.rot);
-  return labCanOccupy(labAssetId(b.type)) ? Math.max(reach, crewBack(b.type) + CREW_REACH) : reach;
-}
-
 /** how far off the bottom of a ladder is asked about: its climb is offered from INTERACT_RANGE, the way down from its top
  *  a little farther */
 const LADDER_REACH = INTERACT_RANGE + 1.6;
 
 /** How near each kind of placed piece must stand for anything it offers to be in reach: as far as the farthest of its
- *  ways to be offered — its footprint, its crew (as if every piece had one: which do is in the lab's table, which comes
- *  after this is worked out), a door to go in by, a ladder. Asked first, before what the piece is or does: a homestead has
- *  hundreds of pieces, looked through on every frame, and nearly every one is too far off to matter. */
+ *  ways to be offered — its footprint, a door to go in by, a ladder. Asked first, before what the piece is or does: a
+ *  homestead has hundreds of pieces, looked through on every frame, and nearly every one is too far off to matter. */
 const OFFERED_FROM: ReadonlyMap<string, number> = new Map(BUILDABLES.map((b) => [b.id, Math.max(
-  LADDER_REACH, reachRangeFor(b.id, 0), crewStandoff('standing', b.size[2]) + CREW_REACH, INTERIORS[b.id]?.enterRange ?? 0,
+  LADDER_REACH, reachRangeFor(b.id, 0), INTERIORS[b.id]?.enterRange ?? 0,
 )]));
 
 /** an engine named in a prompt: "the Defense Catapult", but a possessive name stands alone ("Richard's Cannon") */
 const theEngine = (name: string) => (/'s /.test(name) ? name : `the ${name}`);
 
-/** anything the rig lab marked as able to shoot works like the cannon —
- *  the nine siege engines from `traits.vehicle.canFire` all light up here
- *  without needing a per-piece branch (2026-07-20 lab integration). Engines
- *  the lab found a crew position on are MANNED first — you step aboard, then
- *  aim and shoot from where the crew stands; the ones with no crew position
- *  (oc1289) stay fire-in-place. G-13 · at home, or at a destination (workTarget
- *  below): null for a piece that is no engine. */
+/** What a siege engine offers (data/engines.ts tells which pieces are): one that has a place for its crew is manned
+ *  first — the player goes there, turns it with their look, and looses it — and any other is fired as it stands.
+ *  G-13 · At home, or at a destination (workTarget below): null for a piece that is no engine. */
 function engineTarget(st: ReturnType<typeof useGameStore.getState>, b: PlacedBuilding): Target | null {
-  if (b.type !== 'cannon' && !labCanFire(labAssetId(b.type))) return null;
-  const def = BUILDABLE_BY_ID[b.type];
-  const label = def?.name ?? 'Cannon';
-  if (labCanOccupy(labAssetId(b.type))) {
-    return { id: b.id, kind: 'man_engine', duration: 0, actionable: true, label: `Man ${theEngine(label)}` };
-  }
-  // G-16b · a siege's copy fired where it stands reloads between shots, whoever looses it (siege.ts)
-  if (siegeReloading(b)) return { id: b.id, kind: 'cannon', duration: 0, actionable: false, label: `${label} is reloading` };
+  const engine = engineOf(b.type);
+  if (!engine) return null;
+  const label = BUILDABLE_BY_ID[b.type].name;
+  if (engine.crew) return { id: b.id, kind: 'man_engine', duration: 0, actionable: true, label: `Man ${theEngine(label)}` };
+  if (reloading(b)) return { id: b.id, kind: 'cannon', duration: 0, actionable: false, label: `${label} is reloading` };
   const hasStone = (st.inventory.stone ?? 0) >= 1;
   return {
     id: b.id, kind: 'cannon', duration: 0, actionable: hasStone,
@@ -152,7 +131,7 @@ function workTarget(st: ReturnType<typeof useGameStore.getState>, b: PlacedBuild
     if (cartState.pushingId === b.id) return null;
     return { y: 1.6, range: reachRangeFor(b.type, b.rot), t: { id: b.id, kind: 'push_cart', duration: 0, actionable: true, label: `Push ${push.name}` } };
   }
-  if (b.type === 'bladecart' || b.type === 'oc6032b3') {
+  if (BUILDABLE_BY_ID[b.type]?.hitches) {
     if (cartState.hitchedId === b.id) return null;
     return { y: 1.6, range: reachRangeFor(b.type, b.rot), t: { id: b.id, kind: 'hitch_cart', duration: 0, actionable: true, label: 'Hitch the Cart' } };
   }
@@ -164,7 +143,7 @@ function workTarget(st: ReturnType<typeof useGameStore.getState>, b: PlacedBuild
     return { y: 0.9, t: { id: b.id, kind: 'campaign_paint', duration: 0, actionable: paints, label: paints ? PAINT_LABEL : BENCH_LABEL } };
   }
   const engine = engineTarget(st, b);
-  return engine && { y: 1.0, range: engineReach(b), t: engine };
+  return engine && { y: 1.0, range: reachRangeFor(b.type, b.rot), t: engine };
 }
 
 /** What findTarget reads from its caller (holdToAct, handing on PlayerController's): the camera (where the player faces)
@@ -720,17 +699,16 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
       continue;
     }
     // the springboard: any piece the lab charts a real launch mechanism on
-    // (traits.interaction.canLaunch) lights up here, mirroring how
-    // labCanFire above generalizes the siege engines.
+    // (traits.interaction.canLaunch) lights up here
     if (labCanLaunch(labAssetId(b.type))) {
       consider(b.x, b.z, 1.4, {
         id: b.id, kind: 'launch', duration: 0, actionable: true, label: 'Launch!',
       });
       continue;
     }
-    // G-12b · a piece that pushes (Buildable.pushable) offers it — before the engines below, since the lab charts
-    // Challenge III's cannon as one that fires: E is its push. (It stands only at its own ground, and nothing fires a
-    // piece there — Emplacements fire home pieces alone — so it never fires.)
+    // G-12b · a piece that pushes (Buildable.pushable) offers it — before the engines below, since Challenge III's cannon
+    // is one: E is its push. (It stands only at its own ground, and nothing fires a piece there — the emplacements fire
+    // home's alone — so it never fires.)
     if (def?.pushable) {
       const w = workTarget(st, b);
       if (w) consider(b.x, b.z, w.y, w.t, w.range);
@@ -739,7 +717,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     // an engine, manned or fired where it stands (engineTarget)
     const engine = engineTarget(st, b);
     if (engine) {
-      consider(b.x, b.z, 1.0, engine, engineReach(b));
+      consider(b.x, b.z, 1.0, engine, reachRangeFor(b.type, b.rot));
       continue;
     }
     // charges from `traits.explosive` — hold to light the fuse
@@ -808,14 +786,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     // go / unhitching shouldn't depend on which way you happen to be
     // facing) — here we only need to offer starting one (a piece that
     // pushes is offered above, with the engines)
-    // Wave 35 (G5) · oc6032b3 (a mobile catapult/crossbow wagon, not a
-    // ram) extends the hardcoded hitch check rather than a new predicate —
-    // `traits.vehicle.canPush`/`canDrive` is the generic auto-seeded shape
-    // EVERY `kind:'vehicle'` asset gets (verified identical to warcart/
-    // bladecart's own entries), so it can't discriminate which pieces
-    // should actually push or hitch (see labCapabilities.ts's Wave 35 G5
-    // comment); G-12b moved the push onto the catalogue's own `pushable`.
-    if (b.type === 'bladecart' || b.type === 'oc6032b3') {
+    if (def?.hitches) {
       const w = workTarget(st, b);
       if (w) consider(b.x, b.z, w.y, w.t, w.range);
       continue;

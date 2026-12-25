@@ -46,6 +46,7 @@
 // they take the keep's at home, and a ruined section is a breach in it too.
 //
 // And what stands about in a room (data/interiors.ts), which only the player walks in: roomSolids.
+import { quarterTurnOf } from '@/lib/math';
 import { knownSolidOffsetRotated } from './data/buildables';
 import { CEDRICS_TOWER, footOf, sizeOf, type SetDown } from './data/dressing';
 import { INTERIORS, pocketFor } from './data/interiors';
@@ -70,11 +71,6 @@ export type WorldSolid = SolidBox | SolidCircle;
 
 const NONE: PlacedBuilding[] = [];
 let known: PlacedBuilding[] | null = null;
-
-/** a table yaw as the quarter turn a placed piece uses (Buildings.tsx draws rot r at yaw r·π/2) */
-export function quarterTurnOf(yaw: number): 0 | 1 | 2 | 3 {
-  return (((Math.round(yaw / (Math.PI / 2)) % 4) + 4) % 4) as 0 | 1 | 2 | 3;
-}
 
 /** The fixed solids standing in `region` (null: the homestead) — today the merchant camp's walls, at home only. */
 export function fixedSolids(region: string | null): PlacedBuilding[] {

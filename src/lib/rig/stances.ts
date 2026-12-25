@@ -1,5 +1,6 @@
 // How some of a figure's limbs are held whatever it plays: in the saddle, as a prisoner, or while the left arm carries
 // something. In the animations' own numbers (clips.ts).
+import { UNIT } from '../scale';
 import type { Turn } from './clips';
 import type { RigBone } from './joints';
 
@@ -9,6 +10,12 @@ const STRAIGHT: Turn = [0, 0, 0];
 
 /** In the saddle the original's riders sit with their legs straight down: a brick horse has room for them. */
 export const SEATED: Stance = { leftleg: STRAIGHT, rightleg: STRAIGHT, leftfoot: STRAIGHT, rightfoot: STRAIGHT };
+
+/** On a seat they stick out ahead, as every brick figure's do... */
+const OUT_AHEAD: Turn = [0, 90, 0];
+export const ON_A_SEAT: Stance = { leftleg: OUT_AHEAD, rightleg: OUT_AHEAD, leftfoot: STRAIGHT, rightfoot: STRAIGHT };
+/** ...and so the ground that a figure would stand on is this far under the seat (metres) */
+export const UNDER_THE_SEAT = 8 * UNIT;
 
 /** a prisoner's: both arms up before him, his hands empty */
 export const HANDS_UP: Stance = { leftarm: [-10, 70, 15], rightarm: [10, 70, -15] };

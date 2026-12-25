@@ -15,7 +15,7 @@ import Defenders from './Defenders';
 
 vi.mock('../character/RiggedFigure', async () => (await import('@/testing/scene')).figures);
 vi.mock('../character/LoadoutGear', () => ({ default: () => null }));
-vi.mock('./RiggedProp', () => ({ default: ({ assetId }: { assetId: string }) => createElement('object3D', { name: assetId }), fireProp: () => {} }));
+vi.mock('./RiggedProp', () => ({ default: ({ assetId }: { assetId: string }) => createElement('object3D', { name: assetId }) }));
 
 const HERO = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
 const ADA = { id: 'g1', name: 'Ada', job: 'defender', level: 1, loadout: 'sword_shield', world: null } as Villager;

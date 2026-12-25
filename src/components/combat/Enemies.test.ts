@@ -42,7 +42,7 @@ vi.mock('zustand', async () => {
 });
 vi.mock('@react-three/fiber', () => ({ useFrame: (cb: Frame) => { H.inst!.frames.push(cb); }, createPortal: () => null }));
 vi.mock('../character/RiggedFigure', () => ({ default: 'RiggedFigure' }));
-vi.mock('../world/RiggedProp', () => ({ default: 'RiggedProp', fireProp: () => {} }));
+vi.mock('../world/RiggedProp', () => ({ default: 'RiggedProp' }));
 vi.mock('./HealthBillboard', () => ({ default: 'HealthBillboard' }));
 vi.mock('../fps/PlayerController', () => ({ default: 'PlayerController', playerState: H.player }));
 // the frame (game/enemyAi/) reads the player from the module PlayerController re-exports it from

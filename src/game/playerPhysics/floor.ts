@@ -2,13 +2,13 @@
 // (floorHeightAt — terrain, placed pieces, the keep's wall walk), and the frame's floor under the player wherever they
 // are (floorUnder: at a destination its bake's ground, mounted the home ground, on foot floorHeightAt). Moved from
 // PlayerController.tsx as it was.
-import * as THREE from 'three';
 import { useGameStore } from '@/game/store/gameStore';
 import { heightOf, labAssetId, sizeFor } from '@/game/data/buildables';
 import {
   PLAYER_RADIUS,
 } from '@/game/data/world';
 import { buildingsIn } from '@/game/byWorld';
+import { goesAlong } from '@/game/carts';
 import { isBuilt } from '@/game/types';
 import { destinationGroundY, getMountedRegion, homeGroundY } from '@/game/ground';
 import { labCanStandOn } from '@/game/data/labCapabilities';
@@ -61,7 +61,7 @@ export function floorHeightAt(
   let floor = homeGroundY(x, z);
   if (terrain) terrain.y = floor;
   for (const b of buildingsIn(st.buildings, null)) {
-    if (!isBuilt(b)) continue; // a construction-site ghost holds no one's weight
+    if (!isBuilt(b) || goesAlong(b.id)) continue; // a construction-site ghost holds no one's weight, nor a cart that is gone
     // whether it is under them comes first: hardly any of a homestead's pieces is
     const [sx, sz] = sizeFor(b.type, b.rot);
     if (Math.abs(b.x - x) > sx / 2 + PLAYER_RADIUS * 0.6) continue;
@@ -90,8 +90,7 @@ export function floorHeightAt(
 }
 
 /** G-12b · the bake's ground at (x, z) while the destination the player is at has mounted (its floor, as floorUnder
- *  takes it), else undefined — at home, or in the frames before the bake mounts. What a cart pushed or hitched about a
- *  destination stands on (locomotion.ts): up onto Challenge III's raised platform, say. */
+ *  takes it), else undefined — at home, or in the frames before the bake mounts. */
 export function destinationFloorAt(st: ReturnType<typeof useGameStore.getState>, x: number, z: number): number | undefined {
   return st.destination && getMountedRegion() === st.destination ? destinationGroundY(x, z) : undefined;
 }
@@ -112,8 +111,8 @@ function footing(x: number, z: number, feetY: number): number {
 }
 
 /** The floor under the player this frame — the frame's floor block, as it was: the eye height `eyeOff` above it is
- *  where the frame then stands or lands them. */
-export function floorUnder(st: ReturnType<typeof useGameStore.getState>, p: THREE.Vector3, riding: boolean, eyeOff: number): number {
+ *  where the frame then stands or lands them. (And under a cart they have along with them, wherever `p` is then.) */
+export function floorUnder(st: ReturnType<typeof useGameStore.getState>, p: { x: number; y: number; z: number }, riding: boolean, eyeOff: number): number {
   let floorY: number;
   if (st.destination) {
     // Not the ground of the place he has left: `destination` is another the moment he travels, and its own is laid some

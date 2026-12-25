@@ -1,57 +1,21 @@
 'use client';
-// Renders a prop with its lab-charted moving parts actually moving.
+// Renders a prop with its lab-charted moving parts actually moving: horses, and
+// what rolls on wheels.
 //
 // Roles come from the rig lab (lib/propRig.ts); this file only decides what
 // each role DOES. Everything is driven off one useFrame with no per-frame
-// allocation and no React state, so a field full of siege engines costs the
-// same as the static PropModel it replaces plus a few quaternion writes.
-//
-// An asset can turn out to have NO rig to load — the lab charted no parts for
-// it, or charted them for an OBJ that is not there or holds no mesh
-// (lib/propRig.ts resolves null and, in development, says why). Then this
-// draws the `fallback` it was handed, if any: a placed piece hands in its
-// plain model, so that it stands still rather than not at all. Handed none,
-// it draws nothing — which in development is said in the console, since an
-// invisible prop is easy to ship (the raiders' siege ladder was one, and two
-// placeable ornaments were).
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+// allocation and no React state. An asset that has no rig to load is not drawn
+// (lib/propRig.ts says why, in development).
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { loadRiggedProp, type RiggedProp as Rig } from '@/lib/propRig';
-import { crewState } from '@/game/crew';
-import { wrapAngle } from '@/lib/math';
 import type { PieceHeight } from '@/lib/scale';
-import { exposeDebug } from '@/lib/debugHooks';
-import { gameClock } from '@/game/clock';
 
-/** per-building fire impulses, written by the siege code, read here. A plain
- *  mutable module (the established leaf-module pattern) because the firing
- *  path is store/action code and the renderer is inside the R3F tree. */
-const propFire: Record<string, number> = {};
-
-/** kick a prop's throwing arm — id is the placed building's id */
-export function fireProp(buildingId: string) {
-  propFire[buildingId] = gameClock.now();
-}
-
-/** metres travelled per prop, so anything the rig lab labelled `wheel_*`
- *  actually turns as the thing rolls instead of skating along frozen */
-const propTravel: Record<string, number> = {};
-
-export function setPropTravel(id: string, metres: number) {
-  propTravel[id] = metres;
-}
-
-exposeDebug('__kkpropfire', propFire);
-
-const THROW_ROLES = ['catapult_arm', 'thrower_arms', 'stone_thrower', 'arm'];
-const THROW_FOLLOWERS = ['catapult_bucket', 'stone', 'catapult_stone', 'projectile_stone'];
-/** the lab names cart/engine wheels wheel_0, wheel_1, … */
-const WHEEL_RE = /^wheel(_\d+)?$/;
+/** the lab numbers a model's wheels, or names them by where they are: front, middle or back, left or right */
+const WHEEL_RE = /^wheel_(\d+|[FMB][LR])$/;
 /** module-level scratch — a field of carts should not allocate per frame */
 const spinQuat = new THREE.Quaternion();
-/** assets already reported as not drawn (development only) — once each is enough */
-const reportedUndrawn = new Set<string>();
 
 /** The walk cycle's clock moved on by a frame (`dt`): faster as the prop moves faster (`gaitSpeed`, metres a second),
  *  for a standalone horse's four numbered legs and a team's named ones alike — and once a frame, whichever of the two
@@ -66,47 +30,22 @@ export function stepGait(clock: number, dt: number, gaitSpeed: number, parts: Re
 export default function RiggedProp({
   assetId,
   height,
-  position = [0, 0, 0],
-  yaw = 0,
-  buildingId,
   gaitSpeed = 0,
-  scale = 1,
+  rolled,
   onReady,
-  fallback,
 }: {
   assetId: string;
   /** how tall a piece of the catalogue stands (metres); nothing else says so for itself (lib/scale.ts) */
   height?: PieceHeight;
-  position?: [number, number, number];
-  yaw?: number;
-  /** placed-building id, so this instance can respond to its own fire events */
-  buildingId?: string;
   /** metres/second, for anything with a walk cycle (the horses). 0 means
    *  standing, which for a horse means grazing rather than frozen. */
   gaitSpeed?: number;
-  /** Wave 51 (C6) · mirrors PropModel's own `scale` prop exactly — a plain
-   *  uniform multiplier on the root group, so a freeform-scaled catapult still
-   *  winds up exactly like an unscaled one (every rigged part above is
-   *  animated by rotating/repositioning existing child objects, none of it by
-   *  writing new world-space geometry, so a parent scale is free to apply on
-   *  top with nothing to reconcile). */
-  scale?: number;
+  /** how far it has rolled by now, for anything on wheels (metres; less again as it rolls back) */
+  rolled?: () => number;
   /** told of its rig once that has loaded, before it is first drawn */
   onReady?: (rig: Rig) => void;
-  /** what to draw instead if this asset has no rig to load (see the header) —
-   *  placed by the caller: `position`, `yaw` and `scale` above are not applied
-   *  to it. Leaving it out is what gets reported; an explicit `null` is a
-   *  caller saying "nothing, on purpose". */
-  fallback?: ReactNode;
 }) {
   const [rig, setRig] = useState<Rig | null>(null);
-  /** the load that came back with no rig — as opposed to one not back yet.
-   *  The load's key rather than a flag, so that it cannot outlive a change of
-   *  asset on a mounted instance (the player's own mount changes horse). */
-  const [riglessLoad, setRiglessLoad] = useState<string | null>(null);
-  const loadKey = `${assetId}@${height}`;
-  const rigless = riglessLoad === loadKey;
-  const root = useRef<THREE.Group>(null);
   const t = useRef(Math.random() * 100); // desync identical props
   const rest = useRef<Map<THREE.Group, number>>(new Map());
   const gait = useRef(Math.random() * 10);
@@ -117,7 +56,7 @@ export default function RiggedProp({
     loadRiggedProp(assetId, height).then((r) => {
       if (!alive) return;
       if (!r) {
-        setRiglessLoad(`${assetId}@${height}`);
+        setRig(null);
         return;
       }
       // each instance needs its own copy — parts are mutated per frame
@@ -133,63 +72,12 @@ export default function RiggedProp({
   }, [assetId, height]);
   useLayoutEffect(() => { if (rig) onReady?.(rig); }, [rig]);
 
-  // no rig and nothing to draw in its place: say so, in development, once per asset
-  const undrawn = rigless && fallback === undefined;
-  useEffect(() => {
-    if (!undrawn || process.env.NODE_ENV === 'production' || reportedUndrawn.has(assetId)) return;
-    reportedUndrawn.add(assetId);
-    console.warn(`[RiggedProp] "${assetId}" is NOT DRAWN: it has no rig to load, and was given no fallback to draw instead`);
-  }, [undrawn, assetId]);
-
   useFrame((_, dt) => {
     if (!rig) return;
     t.current += dt;
-    const now = gameClock.now();
-
-    // --- crewed engines swing to follow their gunner's aim ---
-    // A placed building's rot=0 points +Z while the player's look yaw=0
-    // points -Z, hence the half turn (same flip as siege.fireCannon).
-    if (root.current) {
-      const crewed = !!buildingId && crewState.engineId === buildingId;
-      const want = crewed ? crewState.yaw + Math.PI : yaw;
-      const cur = root.current.rotation.y;
-      const d = wrapAngle(want - cur);
-      // eased so a heavy engine traverses rather than snaps
-      root.current.rotation.y = cur + d * Math.min(1, dt * 6);
-    }
-
-    // --- throwing arm: a sharp swing on fire, then an eased return ---
-    const firedAt = buildingId ? propFire[buildingId] : undefined;
-    const since = firedAt ? (now - firedAt) / 1000 : Infinity;
-    // 0.18s of launch, ~1.4s of winding back down
-    const throwAngle = since < 1.6
-      ? (since < 0.18
-        ? -1.5 * (since / 0.18)
-        : -1.5 * (1 - (since - 0.18) / 1.42))
-      : 0;
-    for (const role of THROW_ROLES) {
-      const g = rig.parts[role];
-      if (!g) continue;
-      if (!rest.current.has(g)) rest.current.set(g, g.rotation.x);
-      g.rotation.x = rest.current.get(g)! + throwAngle;
-    }
-    for (const role of THROW_FOLLOWERS) {
-      const g = rig.parts[role];
-      if (!g) continue;
-      // the payload rides the arm, and vanishes once it's away
-      g.visible = since > 0.18;
-      if (!rest.current.has(g)) rest.current.set(g, g.rotation.x);
-      g.rotation.x = rest.current.get(g)! + throwAngle;
-    }
-    // a counterweight swings opposite the arm
-    const cw = rig.parts.counterweight;
-    if (cw) {
-      if (!rest.current.has(cw)) rest.current.set(cw, cw.rotation.x);
-      cw.rotation.x = rest.current.get(cw)! - throwAngle * 0.55;
-    }
 
     // --- wheels: turn with distance travelled, not with time ---
-    const travelled = buildingId ? propTravel[buildingId] : undefined;
+    const travelled = rolled?.();
     if (travelled !== undefined) {
       for (const [role, g] of Object.entries(rig.parts)) {
         if (!WHEEL_RE.test(role)) continue;
@@ -201,7 +89,7 @@ export default function RiggedProp({
         const { axle, radius } = g.userData as { axle: THREE.Vector3; radius: number };
         if (!restQuat.current.has(g)) restQuat.current.set(g, g.quaternion.clone());
         g.quaternion.copy(restQuat.current.get(g)!)
-          .multiply(spinQuat.setFromAxisAngle(axle, travelled / (radius * scale)));
+          .multiply(spinQuat.setFromAxisAngle(axle, travelled / radius));
       }
     }
 
@@ -286,11 +174,5 @@ export default function RiggedProp({
     }
   });
 
-  if (rigless) return fallback ?? null;
-  if (!rig) return null;
-  return (
-    <group ref={root} position={position} rotation-y={yaw} scale={scale}>
-      <primitive object={rig.group} />
-    </group>
-  );
+  return rig && <primitive object={rig.group} />;
 }

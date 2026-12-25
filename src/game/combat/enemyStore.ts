@@ -10,7 +10,9 @@ import { KIND_HP, type EnemyKind } from '../data/enemies';
 import { rollLoot } from './loot';
 import { addGoods, standingHauls } from '../plunder';
 import { byWorld } from '../byWorld';
-import { crewPost, type MannedEngine } from '../crew';
+import { crewSpot, newEngine } from '../engines';
+import type { FoesEngine } from '../foesEngines';
+import { groundYIn } from '../ground';
 
 interface EnemyMob {
   x: number; z: number; yaw: number;
@@ -163,9 +165,9 @@ export interface EnemyData {
    *  rolled once at spawn (see spawn() below), same "stable for the mob's
    *  whole life" shape as `ranged`. Meaningless for any other kind. */
   mountAsset?: 'l7339231' | 'l7339232';
-  /** the engine a siege crew's man works (enemyAi/siegeEngine.ts): it stands where he was spawned, he behind it. Nobody
-   *  else has one. */
-  engine?: MannedEngine;
+  /** the engine a siege crew's man works (enemyAi/siegeEngine.ts): it stands where he was spawned, and he where its crew
+   *  does. Nobody else has one. */
+  engine?: FoesEngine;
   /** G-06 · a raider who comes to strip the homestead's stores rather than fight (game/directors/raidTiming.ts's
    *  thiefSlot) — false once he has given up on them: struck with nothing taken yet, or with no way to a store */
   thief?: boolean;
@@ -242,10 +244,10 @@ export const useEnemyStore = create<EnemyStore>((set, get) => ({
       },
     };
     if (kind === 'siegeCrew') {
-      // what is set up there is his engine, and he stands behind it
-      e.engine = { type: 'oc6098b1', x, z, yaw: e.mob.yaw };
-      const post = crewPost(e.engine);
-      Object.assign(e.mob, { ...post, homeX: post.x, homeZ: post.z });
+      // what is set up there is his engine, and he stands where its crew does
+      e.engine = newEngine('oc6096-3', { x, y: groundYIn(e.world, x, z), z }, e.mob.yaw);
+      const post = crewSpot(e.engine)!;
+      Object.assign(e.mob, { x: post.x, z: post.z, homeX: post.x, homeZ: post.z });
     }
     set({ enemies: [...get().enemies, e] });
   },

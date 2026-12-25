@@ -9,10 +9,11 @@ import { enemyBeliefId, ensureBelief } from '@/ai/perception/Belief';
 import { resolveEnemyKill, useEnemyStore, type EnemyData, type EnemyKind } from '../combat';
 import { arenaState } from '../arena';
 import { playerState } from '../playerState';
-import { detonate, explodeBall, fireCannon, useSiegeStore } from '../siege';
+import { burst, detonate, fireEngine, useSiegeStore } from '../siege';
 import { useGameStore } from '../store/gameStore';
 import type { CharacterConfig, ItemId, PlacedBuilding, Villager } from '../types';
 import { gameClock } from '../clock';
+import { shotAt } from '@/testing/siege';
 
 const HERO: CharacterConfig = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
 const OSRIC: Villager = { id: 'v1', name: 'Osric', job: 'defender', level: 1, xp: 60, loadout: 'sword_shield' };
@@ -212,7 +213,7 @@ describe('the sites that call it', () => {
       near.hp = 6;
       const far = spawn('royal');
       far.hp = 6; far.mob.x = 40;
-      explodeBall({ id: 1, pos: { x: 30, y: 0.2, z: 30 }, vel: { x: 0, y: 0, z: 0 }, byPlayer });
+      burst(shotAt(30, 30, { byPlayer }));
       expect([near.mob.state, far.mob.state, far.hp]).toEqual(['dying', 'wander', 6]);
       expect(notes).toEqual([['Royal Knight blasted! Looted 3× Gold Coin.', true]]);
       expect([byPlayer, game().xp.combat]).toEqual([byPlayer, xp + 5]); // the kill, and the 5 any shot that hits something earns
@@ -221,11 +222,11 @@ describe('the sites that call it', () => {
   });
 
   it('a shot carries who loosed it to where it bursts', () => {
-    const cannon = { id: 'k1', type: 'cannon', x: 0, z: 0, rot: 0, built: 1 } as PlacedBuilding;
+    const cannon = (id: string) => ({ id, type: 'cannon', x: 0, z: 0, rot: 0, built: 1 }) as PlacedBuilding;
     game().addItems({ stone: 2 });
-    fireCannon(cannon, true, 0);
-    fireCannon(cannon, false, 0);
-    expect(useSiegeStore.getState().balls.slice(-2).map((b) => b.byPlayer)).toEqual([true, false]);
+    fireEngine(cannon('k1'), true);
+    fireEngine(cannon('k2'), false);
+    expect(useSiegeStore.getState().shots.map(({ byPlayer }) => byPlayer)).toEqual([true, false]);
   });
 
   it('a placed charge', () => {
@@ -300,7 +301,7 @@ describe('the sites that call it', () => {
 
     it('a cannonball and a charge pass her by', () => {
       const e = spawn('storm');
-      explodeBall({ id: 1, pos: { x: 30, y: 0.2, z: 30 }, vel: { x: 0, y: 0, z: 0 }, byPlayer: true });
+      burst(shotAt(30, 30));
       const charge = { id: 'c1', type: 'gate', x: 30, z: 30, rot: 0, built: 1 } as PlacedBuilding;
       useGameStore.setState({ buildings: [charge] } as never);
       Object.assign(playerState, { x: 60, z: 60 });

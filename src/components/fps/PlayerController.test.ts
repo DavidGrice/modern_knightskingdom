@@ -4,10 +4,12 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vite
 import { createElement as h, Fragment, useState } from 'react';
 import * as THREE from 'three';
 import { gameClock } from '@/game/clock';
+import { leaveEngine, manEngine } from '@/game/crew';
 import { figureTurn } from '@/game/facing';
 import { playerState } from '@/game/playerState';
 import { eyeHeight, horses, mountHorse, registerHorse, resetRiding } from '@/game/riding';
 import { useGameStore } from '@/game/store/gameStore';
+import type { PlacedBuilding } from '@/game/types';
 import { mountScene, type Mounted } from '@/testing/scene';
 import MountedHorse from '../world/MountedHorse';
 import WorldTicker from '../world/WorldTicker';
@@ -79,4 +81,21 @@ it('has moved before whoever follows them, and after the clock, though the build
   await game.frames(1, 1 / 60);
   expect([clocked.at(-1), seen.at(-1)]).toEqual([before, playerState.z]);
   expect(before - playerState.z, 'a stride northwards').toBeGreaterThan(0.02);
+});
+
+it('stands still at a siege engine, whatever keys are down: nor does the figure walk that is seen of them', async () => {
+  const engine: PlacedBuilding = { id: 'b901', type: 'oc6096-4', x: 10, z: 50, rot: 0, built: 1 };
+  useGameStore.setState({ buildings: [engine], destination: null });
+  game = await mountScene(h(Fragment, null, h(PlayerController), h(WorldTicker)));
+  press('KeyW');
+  await game.frames(2, 1 / 60);
+  expect(playerState.speed).toBe(4);
+  manEngine('b901', { x: 10, y: 1.6, z: 60, grounded: true });
+  await game.frames(60, 1 / 60); // (it comes round to where they look)
+  const { x, z } = playerState;
+  await game.frames(30, 1 / 60);
+  expect([playerState.speed, playerState.x, playerState.z]).toEqual([0, x, z]);
+  leaveEngine();
+  await game.frames(1, 1 / 60);
+  expect([playerState.speed, playerState.z < 60.1 && playerState.z > 59.8], 'back where they were, and on').toEqual([4, true]);
 });

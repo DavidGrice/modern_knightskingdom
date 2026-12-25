@@ -18,12 +18,13 @@ import type { Route } from './enemyAi/frame';
 import { GRAB_EVERY, RUN_HAUL, goodsNamed, gotAway, nextGrab, raidHaul, resetRaidHaul } from './plunder';
 import { storageCapacity } from './storage';
 import { KEEP_SITE_ID, siteById, siteCovers } from './sites/sites';
-import { explodeBall } from './siege';
+import { burst } from './siege';
 import { isKnocked } from './combat/knockdown';
 import { playerState } from './playerState';
 import { useGameStore } from './store/gameStore';
 import type { CharacterConfig, PlacedBuilding } from './types';
 import { gameClock } from './clock';
+import { shotAt } from '@/testing/siege';
 
 // Wave 71 (G-06) · raiders strip the stores and run for the road: a thief at a store takes a good every GRAB_EVERY
 // seconds, the biggest pile first, with no cap, until he is struck or carries RUN_HAUL; he runs by a way to the road's
@@ -511,7 +512,7 @@ describe('fleeing from inside a shut keep (wave 70.1\'s "Seen, not fixed")', () 
     data.hp = data.maxHp = 50;
     useEnemyStore.setState({ enemies: [data] });
     const f = frameOf(data);
-    explodeBall({ id: 1, pos: { x: 0, y: 0.2, z: edge + 2.6 }, vel: { x: 0, y: 0, z: 0 }, byPlayer: true });
+    burst(shotAt(0, edge + 2.6));
     expect(isKnocked(data)).toBe(true); // thrown 2.5 m north, at the wall
     for (let i = 0; i < 1.2 / DT; i++) stepEnemy(f, DT);
     expect(siteCovers(site(), data.mob.x, data.mob.z)).toBe(false);

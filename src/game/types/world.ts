@@ -75,14 +75,17 @@ export interface Buildable {
   /** G-12b · pushed in front of the player (E: findTarget's push_cart, carts.ts): what its prompts call it, and
    *  whether it is a ram that batters what it is run into (siege.ts's ramCheck). The lab's own `canPush` cannot say
    *  which pieces push — it is the generic shape every vehicle is seeded with, the hitched carts' too — so the pieces
-   *  that do are named here. */
-  pushable?: { name: string; rams?: boolean };
+   *  that do are named here. Which end of them goes ahead: data/fronts.ts. One that nobody could look over or past is
+   *  pushed at its rear right corner (`atCorner`), and so whoever pushes it sees where they go. */
+  pushable?: { name: string; rams?: boolean; atCorner?: true };
+  /** drawn along behind the player, or their horse (E: findTarget's hitch_cart, carts.ts) */
+  hitches?: true;
   /** G-12b · the one destination this piece may be placed at (a challenge ground's id): the piece Richard's challenge
    *  there has the player raise or push, offered by the Build Bar and placeable there only (catalog.ts's
    *  `buildableHere`) — so it is no unlocked, cheaper copy of the Castle Wall or the Cannon at home */
   onlyAt?: string;
   /** G-13 · stood at its ground by Richard's challenge there (data/campaign.ts's CampaignScript.engines), never
-   *  built: no Build Bar offers it and no placement lays one, and its shots cost no stone (siege.ts's fireCannon) */
+   *  built: no Build Bar offers it and no placement lays one, and its shots cost no stone (siege.ts's fireEngine) */
   fixture?: boolean;
   /** G-14a · a jail: somewhere a prisoner can be held (read through catalog.ts's `isJail`) */
   jail?: boolean;

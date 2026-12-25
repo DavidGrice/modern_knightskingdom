@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { activeRanged, bowDrawn, combatState } from './combat';
 import { gameClock } from './clock';
+import { crewState, leaveEngine } from './crew';
 import { NPC_BY_ID } from './data/npcs';
 import { playerHolds } from './inHand';
 import { playerState } from './playerState';
@@ -50,6 +51,14 @@ describe('what the player has in hand', () => {
     expect(playerHolds()).toEqual({ has: 'longbow', tier: 'base', loaded: false, shield: false });
     give('longbow', 'arrow');
     expect(playerHolds().loaded).toBe(true);
+  });
+
+  it('nothing at a siege engine: both hands are on that', () => {
+    give('sword', 'shield', 'crossbow', 'bolt');
+    crewState.engineId = 'b901';
+    expect(playerHolds()).toEqual({ has: 'fists', tier: 'base', loaded: false, shield: false });
+    leaveEngine();
+    expect(playerHolds()).toMatchObject({ has: 'sword', shield: true });
   });
 
   it('the tool for the work before them, if they have it, instead of a sword: not instead of a crossbow at the ready', () => {

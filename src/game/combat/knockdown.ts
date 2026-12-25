@@ -1,5 +1,5 @@
 // G-11 · an enemy knocked flat: by a combo's finisher (melee.ts), a cannonball's or a charge's blast (siege.ts's
-// explodeBall, detonate) or the player's ram run into him (siege.ts's ramCheck). He falls the way the hit throws him —
+// burst, detonate) or the player's ram run into him (siege.ts's ramCheck). He falls the way the hit throws him —
 // struck from the front, on his back; from behind, on his face; a blast throws him through the air away from it — lies
 // a moment and gets up again (the knock-down clips of the original game), and while he is down he neither strikes,
 // draws nor moves of himself (enemyAi/step.ts). It is a state beside his `mob.state`, never a value of it: every reader

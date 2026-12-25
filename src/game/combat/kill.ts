@@ -19,9 +19,9 @@ export type KillCause =
   | { by: 'melee' }
   /** the player's own bolt or arrow (projectiles.ts's stepBolt) */
   | { by: 'ranged' }
-  /** a siege engine's shot the player loosed, crewing it or by hand, bursting (siege.ts's explodeBall) */
+  /** a siege engine's shot the player loosed, crewing it or by hand, bursting (siege.ts's burst) */
   | { by: 'cannonball' }
-  /** an engine's shot bursting that it loosed on its own, a defender posted to it or not (Emplacements.tsx) */
+  /** an engine's shot bursting that it loosed on its own, a defender posted to it or not (emplacements.ts) */
   | { by: 'emplacement' }
   /** a placed charge going off (siege.ts's detonate) — the player's, whatever set it off */
   | { by: 'charge' }

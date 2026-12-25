@@ -1,5 +1,5 @@
 'use client';
-import { Suspense, useRef } from 'react';
+import { Suspense, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import Crackle from './Crackle';
@@ -7,18 +7,20 @@ import { quintainSpins } from '@/game/quintain';
 import { cartLivePos } from '@/game/carts';
 import { GROW_TIME } from '@/game/store/gameStore';
 import { useGameStore } from '@/game/store/gameStore';
-import { BUILDABLE_BY_ID, heightOf, labAssetId, solidOffsetRotated } from '@/game/data/buildables';
+import { BUILDABLE_BY_ID, heightOf, standsAt } from '@/game/data/buildables';
 import { STALL_GOODS } from '@/game/data/dressing';
-import RiggedProp from './RiggedProp';
-import { hasAnimatedRig } from '@/lib/propRig';
+import { engineOf } from '@/game/data/engines';
+import { engineAtWork } from '@/game/engines';
 import ConstructionSiteModel, { SurveyorStakes } from './ConstructionSite';
 import Dressing from './Dressing';
+import Engine from './Engine';
 import LabFlame from './LabFlame';
 import PropModel from './PropModel';
 import JailModel from './JailModel';
 import Torch from './Torch';
+import { useWorldFrame } from './useWorldFrame';
 import { isBuilt } from '@/game/types';
-import type { Buildable, PlacedBuilding } from '@/game/types';
+import type { PlacedBuilding } from '@/game/types';
 import { SCOPED_DESTINATIONS, type WorldDestination } from '@/game/data/worlds';
 
 // origin-offset for a piece rendered inside DestinationScope.tsx's own
@@ -286,27 +288,18 @@ function Bed() {
   );
 }
 
-// a pushed/hitched cart tracks a live position override (see game/carts.ts)
-// instead of its last-committed b.x/b.z, until the player lets go. cartLivePos
-// (game/carts.ts) is absolute, same space as b.x/b.z — the originOffset
-// subtraction has to happen at this useFrame write too, not just the initial
-// JSX position, or a scoped destination's cart would snap back to its
-// unscoped (double-offset) spot the instant the player nudges it.
-function CartMesh({ b, def, yaw, originOffset = ZERO_OFFSET }: { b: PlacedBuilding; def: Buildable; yaw: number; originOffset?: { x: number; z: number } }) {
-  const group = useRef<THREE.Group>(null);
-  useFrame(() => {
-    const g = group.current;
-    if (!g) return;
-    const live = cartLivePos[b.id];
-    g.position.set((live?.x ?? b.x) - originOffset.x, live?.y ?? b.y ?? 0, (live?.z ?? b.z) - originOffset.z);
-  });
-  return (
-    <group ref={group} position={[b.x - originOffset.x, b.y ?? 0, b.z - originOffset.z]} rotation-y={yaw}>
-      <Suspense fallback={null}>
-        <PropModel url={def.model!} height={heightOf(b.type)} />
-      </Suspense>
-    </group>
-  );
+/** A cart is drawn where it was left, or while the player has it along with them, where it is by now (game/carts.ts):
+ *  its place in the world, as a piece's is, so `originOffset` comes off it all the same. */
+function Cart({ b, originOffset, children }: { b: PlacedBuilding; originOffset: { x: number; z: number }; children: ReactNode }) {
+  const cart = useRef<THREE.Group>(null);
+  const put = () => {
+    const { x, y, z, turn } = cartLivePos[b.id] ?? standsAt(b);
+    cart.current?.position.set(x - originOffset.x, y, z - originOffset.z);
+    cart.current?.rotation.set(0, turn, 0);
+  };
+  useLayoutEffect(put);
+  useWorldFrame(put);
+  return <group ref={cart} scale={b.scale ?? 1}>{children}</group>;
 }
 
 // no dedicated "market stall" model exists in the extraction, so the frame
@@ -385,122 +378,48 @@ function ConstructionSite({ b, originOffset = ZERO_OFFSET }: { b: PlacedBuilding
   );
 }
 
+/** The pieces that are more than the model of their kind, or have none */
+const MADE: Readonly<Record<string, (b: PlacedBuilding) => ReactNode>> = {
+  campfire: () => <Campfire />,
+  forge: () => <Forge />,
+  torch: () => <Torch />,
+  bed: () => <Bed />,
+  market_stall: () => <MarketStall />,
+  quintain: ({ id }) => <Quintain id={id} />,
+  farmplot: ({ id }) => <FarmPlot id={id} />,
+  gate: ({ id }) => <GateFixture id={id} />,
+  door: ({ id }) => <DoorFixture id={id} />,
+  window: ({ id }) => <WindowFixture id={id} />,
+  c5_jail: ({ world = null }) => <JailModel world={world} />,
+  c6_jail: (b) => <JailModel world={b.world ?? null} piece={b} />,
+};
+
 function BuildingMesh({ b, originOffset = ZERO_OFFSET }: { b: PlacedBuilding; originOffset?: { x: number; z: number } }) {
   const def = BUILDABLE_BY_ID[b.type];
   if (!def) return null;
-  // Wave 9 · a freeform piece renders at its TRUE facing; everything else (and
-  // every save before Wave 9) has no `yaw` and keeps the quarter turn exactly.
-  // `solidOffsetRotated` deliberately stays on `rot`: that shift exists to line
-  // a piece's solid mass up with the collision box, and the collision box is
-  // still the axis-aligned quarter-turn one (see PlacedBuilding.yaw).
-  const yaw = b.yaw ?? (b.rot * Math.PI) / 2;
-  const y = b.y ?? 0;
-  const solidWorld = solidOffsetRotated(b.type, b.rot);
-  const px = b.x - originOffset.x;
-  const pz = b.z - originOffset.z;
-  // Wave 51 (C6) · freeform's per-instance visual size (PlacedBuilding.scale)
-  // — absent/1 for every pre-Wave-51 save and every non-freeform placement,
-  // so this is a no-op everywhere except a piece someone deliberately resized.
-  // Threaded into every branch below except the cart one (see its own note).
-  const scale = b.scale ?? 1;
-  if (b.type === 'campfire') {
-    return <group position={[px, y, pz]} rotation-y={yaw} scale={scale}><Campfire /></group>;
-  }
-  if (b.type === 'forge') {
-    return <group position={[px, y, pz]} rotation-y={yaw} scale={scale}><Forge /></group>;
-  }
-  if (b.type === 'torch') {
-    return <group position={[px, y, pz]} rotation-y={yaw} scale={scale}><Torch /></group>;
-  }
-  if (b.type === 'bed') {
-    return <group position={[px, y, pz]} rotation-y={yaw} scale={scale}><Bed /></group>;
-  }
-  if (b.type === 'quintain') {
-    return <group position={[px, y, pz]} rotation-y={yaw} scale={scale}><Quintain id={b.id} /></group>;
-  }
-  if (b.type === 'farmplot') {
-    return <group position={[px, y, pz]} rotation-y={yaw} scale={scale}><FarmPlot id={b.id} /></group>;
-  }
-  if (b.type === 'gate') {
-    return <group position={[px, y, pz]} rotation-y={yaw} scale={scale}><GateFixture id={b.id} /></group>;
-  }
-  if (b.type === 'door') {
-    return <group position={[px, y, pz]} rotation-y={yaw} scale={scale}><DoorFixture id={b.id} /></group>;
-  }
-  if (b.type === 'window') {
-    return <group position={[px, y, pz]} rotation-y={yaw} scale={scale}><WindowFixture id={b.id} /></group>;
-  }
-  // Wave 35 (G5) · oc6096-1/oc6032b3 push/hitch through the same
-  // mechanism as warcart/bladecart (cartState/cartLivePos, game/carts.ts;
-  // the player's drag in game/playerPhysics/locomotion.ts) and need the SAME live-position render path, or the
-  // mesh would stay frozen at its placed b.x/b.z while cartState tracks it
-  // moving — CartMesh already reads cartLivePos generically, keyed by
-  // building id, so routing here is the only change this needs.
-  //
-  // Wave 51 (C6) · deliberately excluded from `scale` — CartMesh is a
-  // materially different, riskier problem (its grab-handle/collision
-  // positions likely assume catalogue size, and it tracks a LIVE pushed
-  // position, not this static b.x/b.z), out of scope this wave.
-  // G-12b · and any other piece that pushes (Buildable.pushable): Challenge III's cannon
-  if (def.pushable || b.type === 'bladecart' || b.type === 'oc6032b3') {
-    return <CartMesh b={b} def={def} yaw={yaw} originOffset={originOffset} />;
-  }
-  if (b.type === 'c5_jail' || b.type === 'c6_jail') {
+  // Where its stone is, it stops you too: standsAt has the shift that lines the two up (L65)
+  const { x, y, z, turn, scale } = standsAt(b), at: [number, number, number] = [x - originOffset.x, y, z - originOffset.z];
+  const made = MADE[b.type];
+  if (made) return <group position={at} rotation-y={turn} scale={scale}>{made(b)}</group>;
+  if (def.pushable || def.hitches) {
     return (
-      <group position={[px, y, pz]} rotation-y={yaw} scale={scale}>
-        <JailModel world={b.world ?? null} piece={b.type === 'c6_jail' ? b : undefined} />
-      </group>
-    );
-  }
-  if (b.type === 'market_stall') {
-    return <group position={[px, y, pz]} rotation-y={yaw} scale={scale}><MarketStall /></group>;
-  }
-  // The piece's own GLB, standing still. L65 · shifted so the piece's SOLID
-  // mass is centred on its cell — otherwise a wall's stone sits at the back
-  // of the cell one way round and at the front the other, and a rotated run
-  // no longer meets its neighbour on the grid line. collisionBoxesFor applies
-  // the same shift, so what stops you is still exactly what is drawn.
-  const still = (
-    <PropModel
-      url={def.model!}
-      height={heightOf(b.type)}
-      position={[px - solidWorld[0], y, pz - solidWorld[1]]}
-      yaw={yaw}
-      scale={scale}
-    />
-  );
-  // pieces the rig lab charted moving parts for (catapult arms, wheels)
-  // render through the OBJ-based rig so those parts actually move;
-  // everything else stays on the cheaper static GLB path. A chart is no
-  // promise of a rig, though — two ornaments have a `flag` charted and no OBJ
-  // to load it from — so the still model goes along as what to draw if the
-  // rig cannot be had (they were invisible until 2026-10-08).
-  const labId = labAssetId(b.type);
-  if (hasAnimatedRig(labId)) {
-    return (
-      <Suspense fallback={null}>
-        <RiggedProp
-          assetId={labId}
-          height={heightOf(b.type)}
-          position={[px, y, pz]}
-          yaw={yaw}
-          buildingId={b.id}
-          scale={scale}
-          fallback={def.model ? still : undefined}
-        />
-      </Suspense>
+      <Cart b={b} originOffset={originOffset}>
+        <Suspense fallback={null}><PropModel url={def.model!} height={heightOf(b.type)} /></Suspense>
+      </Cart>
     );
   }
   return (
     <Suspense
       fallback={
-        <mesh position={[px, y + def.size[1] / 2, pz]} rotation-y={yaw} scale={scale}>
+        <mesh position={[at[0], y + def.size[1] / 2, at[2]]} rotation-y={turn} scale={scale}>
           <boxGeometry args={[def.size[0] * 0.9, def.size[1], def.size[2] * 0.9]} />
           <meshStandardMaterial color="#9a8a6a" transparent opacity={0.4} />
         </mesh>
       }
     >
-      {still}
+      {engineOf(b.type)
+        ? <Engine type={b.type} work={() => engineAtWork(b.id)} position={at} yaw={turn} scale={scale} />
+        : <PropModel url={def.model!} height={heightOf(b.type)} position={at} yaw={turn} scale={scale} />}
     </Suspense>
   );
 }

@@ -12,7 +12,7 @@ import { callingSignature } from '../../data/classes';
 import { capOf, labDamagedForm } from '../../data/labCapabilities';
 import {
   activeBuildRegion, BUILDABLE_BY_ID, KEEP_HOME_ONLY, MAX_STACK_HEIGHT, buildableForLabAsset, buildableHere, heightOf,
-  keepAway, labAssetId, maxHpFor, sizeFor,
+  keepAway, labAssetId, maxHpFor, placedAt, sizeFor,
 } from '../../data/buildables';
 import { wallSnap } from '../../walls';
 import { buildingBase, formAt, pieceWorth, repairCost, salvageOf } from '../../repair';
@@ -55,8 +55,8 @@ export interface BuildSlice {
   toggleGate: (buildingId: string) => void;
   /** Wave 57 (F5): trailing `leaveRuin` — a piece brought to 0 HP is left a ruin to rebuild, not deleted for half its
    *  materials. Wave 68 (G-05): every blow struck by a raid passes it — a dragon's breath (game/dragonfire.ts), the
-   *  raiders' ram (siege.ts's ramCheck), a siege crew's engine (game/enemyAi/blows.ts) and Cedric's
-   *  (CedricSiege.tsx); the player's own cannonballs, charges and ram omit it and keep the delete and half refund. */
+   *  raiders' ram (siege.ts's ramCheck), a siege crew's engine and Cedric's
+   *  (game/foesEngines.ts); the player's own cannonballs, charges and ram omit it and keep the delete and half refund. */
   damageBuilding: (id: string, amount: number, cause?: string, leaveRuin?: boolean) => void;
   /** Wave 68 (G-05) · make a damaged, standing building whole: its own type back and its HP full, for repair.ts's
    *  repairCost of its HP lost */
@@ -282,16 +282,10 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
     },
 
     settleCart: (id) => {
-      const st = get();
       const live = cartLivePos[id];
       delete cartLivePos[id];
       if (!live) return;
-      const b = st.buildings.find((x) => x.id === id);
-      if (!b) return;
-      set({
-        buildings: st.buildings.map((bld) => (bld.id === id ? { ...bld, x: live.x, z: live.z, ...(live.y === undefined ? {} : { y: live.y }) } : bld)),
-        dirty: true,
-      });
+      set((st) => ({ buildings: st.buildings.map((b) => (b.id === id ? { ...b, ...placedAt(b.type, live) } : b)), dirty: true }));
     },
 
     evalPlacement: (type, x, z, rot, ignoreId, laid = []) => {

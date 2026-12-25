@@ -25,7 +25,7 @@ import { pushOutOfWater } from '@/game/waterworks';
 import { destinationGroundY, getMountedRegion, keepOffVisitedGround, visitedValley } from '@/game/ground';
 import { STEP, type Valley } from '@/game/valley';
 import { drawnSolids, fixedSolids, pushOutOfBox, roomSolids, type SolidBox } from '@/game/fixedSolids';
-import { cartState } from '@/game/carts';
+import { goesAlong } from '@/game/carts';
 import { STEP_UP, WALKWAY_STEP } from './floor';
 
 interface Feet { x: number; y: number; z: number }
@@ -222,9 +222,9 @@ function outOfPlaced(
     // own. Wave 69 (G-02): the pieces raised on it stop the player as
     // what the world draws does (fixedSolids.ts's keepSolids, outOfBoxes)
     if (b.type === 'keep') continue;
-    // the cart being pushed or hitched goes with the player (game/carts.ts, cartLivePos): its stored place is where it
-    // stood when it was taken up, and stopping the player there pinned him against a cart that had moved on
-    if (b.id === cartState.pushingId || b.id === cartState.hitchedId) continue;
+    // the cart being pushed or hitched goes with the player: stopping them at its stored place pinned them against a cart
+    // that had moved on
+    if (goesAlong(b.id)) continue;
     const base = b.y ?? 0;
     // real wall collision: pieces in WALL_CORE split into a narrow
     // "core" box (where a walking player's own body actually is) plus

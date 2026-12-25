@@ -7,6 +7,7 @@
 // right, was worked out from the original's own models by tools/model-parts.py, which says what the table holds.
 import * as THREE from 'three';
 import type { Run } from './corners';
+import { originalName } from './modelName';
 
 interface Turn {
   about: readonly number[];
@@ -20,12 +21,9 @@ interface Pose {
   turns: readonly Turn[];
 }
 
-/** the files that the game has under another name than the original's */
-const COPIES: Readonly<Record<string, string>> = { cannon: 'c3_cannon' };
-
 async function poseOf(name: string): Promise<Pose | undefined> {
   const poses = (await import('./modelPoses.generated.json')).default as unknown as Record<string, Pose>;
-  return poses[COPIES[name] ?? name];
+  return poses[originalName(name)];
 }
 
 /** so many corners of a geometry, from the `first` on */

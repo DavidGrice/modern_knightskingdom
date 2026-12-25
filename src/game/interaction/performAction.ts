@@ -3,7 +3,7 @@
 // footing and the talk cooldown — from `ctx`). One branch per kind of target (types.ts's InteractKind).
 import * as THREE from 'three';
 import { useGameStore } from '@/game/store/gameStore';
-import { BUILDABLE_BY_ID, labAssetId, sizeFor } from '@/game/data/buildables';
+import { BUILDABLE_BY_ID, sizeFor } from '@/game/data/buildables';
 import {
   EYE_HEIGHT,
 } from '@/game/data/world';
@@ -11,13 +11,12 @@ import { audio } from '@/lib/audio';
 import { worldEnv } from '@/game/env';
 import { fishingState, startFishing } from '@/game/fishing';
 import { ridingState, mountHorse, dismountHorse, canStable } from '@/game/riding';
-import { detonate, fireCannon } from '@/game/siege';
+import { detonate, fireEngine } from '@/game/siege';
 import { quintainHit } from '@/game/quintain';
 import { cartState } from '@/game/carts';
 import { dungeonState } from '@/game/dungeon';
 import { buildingsIn } from '@/game/byWorld';
 import { isBuilt } from '@/game/types';
-import { labOccupyMode } from '@/game/data/labCapabilities';
 import { KEEP_PART_BY_ID } from '@/game/data/keep';
 import { KEEP_SITE_ID, siteById } from '@/game/sites/sites';
 import { leaveEngine, manEngine } from '@/game/crew';
@@ -188,21 +187,15 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
     if (growth === undefined) st.plantPlot(t.id);
     else if (growth === 0) st.harvestPlot(t.id);
   } else if (t.kind === 'man_engine') {
-    const b = st.buildings.find((x) => x.id === t.id);
-    if (b) {
-      if (ridingState.active) dismountHorse(pos.current.x, pos.current.z, yaw.current);
-      manEngine(
-        b, labOccupyMode(labAssetId(b.type)), yaw.current,
-        BUILDABLE_BY_ID[b.type]?.size?.[2] ?? 2, BUILDABLE_BY_ID[b.type]?.size?.[1] ?? 2,
-      );
-      st.notify('You take the crew position — aim with your look, click to loose.');
-    }
+    const { x, y, z } = pos.current;
+    manEngine(t.id, { x, y, z, grounded: grounded.current });
+    st.notify('You take the crew position — aim with your look, click to loose.');
   } else if (t.kind === 'leave_engine') {
     leaveEngine();
     st.notify('You step down.');
   } else if (t.kind === 'cannon') {
     const b = st.buildings.find((x) => x.id === t.id);
-    if (b) fireCannon(b, true);
+    if (b) fireEngine(b, true);
   } else if (t.kind === 'detonate') {
     const b = st.buildings.find((x) => x.id === t.id);
     if (b) detonate(b);

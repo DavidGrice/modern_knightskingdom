@@ -27,3 +27,8 @@ export function wrapAngle(a: number): number {
   while (d < -Math.PI) d += Math.PI * 2;
   return d;
 }
+
+/** the quarter turn next to a turn, as a placed piece has it: `rot` r is a turn of r·π/2 */
+export function quarterTurnOf(turn: number): 0 | 1 | 2 | 3 {
+  return (((Math.round(turn / (Math.PI / 2)) % 4) + 4) % 4) as 0 | 1 | 2 | 3;
+}

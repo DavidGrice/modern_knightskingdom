@@ -1,13 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
-// The loader itself is real. What it loads from is stood in for: the rig lab's chart (a `flag` for any asset named
+// The loader itself is real. What it loads from is stood in for: the rig lab's chart (the same parts for any asset named
 // "zz-charted…", none for anything else) and the two file loaders — what the files of the next asset turn out to be
 // is set per test in `NEXT`.
-const NEXT = vi.hoisted(() => ({ files: 'no-mtl' as 'no-mtl' | 'no-obj' | 'empty' | 'flag' }));
+const NEXT = vi.hoisted(() => ({ files: 'no-mtl' as 'no-mtl' | 'no-obj' | 'empty' | 'flag' | 'wheel' }));
 vi.mock('./rigParts', () => ({
   loadPartRoles: async () => ({}),
-  partRolesFor: (id: string | undefined) => (id?.startsWith('zz-charted') ? { '001_cloth': 'flag' } : null),
+  partRolesFor: (id: string | undefined) => (
+    id?.startsWith('zz-charted') ? { '001_cloth': 'flag', '002_disc': 'wheel_FL', '003_disc': 'wheel_inner_FL' } : null
+  ),
 }));
 vi.mock('three/examples/jsm/loaders/MTLLoader.js', async (original) => {
   const { MTLLoader } = await original<typeof import('three/examples/jsm/loaders/MTLLoader.js')>();
@@ -36,13 +38,21 @@ vi.mock('three/examples/jsm/loaders/OBJLoader.js', () => ({
         cloth.name = '001_cloth';
         group.add(pole, cloth);
       }
+      if (NEXT.files === 'wheel') {
+        // a wheel that turns about z, and its hub, which reaches out of it
+        for (const [i, [size, thick]] of [[8, 2], [3, 3]].entries()) {
+          const disc = new THREE.Mesh(new THREE.BoxGeometry(size, size, thick).translate(20, -4, 5), new THREE.MeshPhongMaterial());
+          disc.name = `00${i + 2}_disc`;
+          group.add(disc);
+        }
+      }
       return group;
     }
   },
 }));
 
 import { tall } from '@/testing/pieces';
-import { hasAnimatedRig, loadRiggedProp } from './propRig';
+import { loadRiggedProp } from './propRig';
 import { UNIT } from './scale';
 
 afterEach(() => {
@@ -124,12 +134,12 @@ describe('loadRiggedProp, when there is one', () => {
     expect(new THREE.Box3().setFromObject(group).max.y).toBeCloseTo(6 * UNIT, 9);
     expect(parts.flag.userData.radius).toBeCloseTo(UNIT, 9);
   });
-});
 
-describe('hasAnimatedRig', () => {
-  it('is the chart naming a moving part — it says nothing about whether the OBJ is there to be loaded', () => {
-    expect(hasAnimatedRig('zz-charted-no-mtl')).toBe(true);
-    expect(hasAnimatedRig('zz-uncharted')).toBe(false);
-    expect(hasAnimatedRig(undefined)).toBe(false);
+  it('makes one of a wheel and its hub, which goes about the axle of both and is as large as the wheel', async () => {
+    NEXT.files = 'wheel';
+    const { parts } = (await loadRiggedProp('zz-charted-wheel'))!;
+    expect(Object.keys(parts)).toEqual(['wheel_FL']);
+    expect([parts.wheel_FL.children.length, parts.wheel_FL.position.toArray()]).toEqual([2, [20, -4, 5]]);
+    expect(parts.wheel_FL.userData).toEqual({ role: 'wheel_FL', axle: new THREE.Vector3(0, 0, 1), radius: expect.closeTo(4 * UNIT, 9) });
   });
 });

@@ -9,27 +9,27 @@
 // here. Wave 38 (A1): jailing him isn't permanent any more either — this
 // file also rolls his jailbreak (below), which can put him right back in
 // this same rotation for a tier-scaled rematch.
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '@/game/store/gameStore';
 import { useEnemyStore, type EnemyKind } from '@/game/combat';
 import { worldEnv } from '@/game/env';
 import { audio } from '@/lib/audio';
 import { bark, newRaid } from '@/game/barks';
-import { isBuilt, isHomeBuilding } from '@/game/types';
 import type { ItemId } from '@/game/types';
-import { KEEP_SOCKETS } from '@/game/data/keep';
-import { heightOf } from '@/game/data/buildables';
 import { roadEntry } from '@/game/data/road';
+import { newEngine } from '@/game/engines';
+import { yawTo } from '@/game/facing';
+import { takeAim, throwAtMark, type FoesEngine } from '@/game/foesEngines';
+import { homeGroundY } from '@/game/ground';
 import { resetRaiderRam, raiderRamState } from '@/game/raiderRam';
 import { CEDRIC_CAMP } from '@/game/data/world';
 import { majorEventOn } from '@/game/majorEvents';
 import { cedricSiegeAllowed, cedricJailbreakAllowed, cedricWarState } from '@/game/cedricSiege';
 import { difficultyState, MOUNTED_RAIDER_TIER } from '@/game/difficulty';
 import { BOSS_ENCOUNTERS } from '@/game/bossEncounter';
-import RiggedProp, { fireProp } from './RiggedProp';
-import { fireSound } from '@/game/siege';
 import { pick } from '@/lib/rng';
 import { exposeDebug } from '@/lib/debugHooks';
+import { SetUpEngine } from './Engine';
 import { useWorldFrame } from './useWorldFrame';
 
 /** final stand: seconds after the escort arrives before a single wave-2
@@ -43,24 +43,26 @@ const ROLL_CHANCE = 0.22;
 /** Wave 38 (A1): once cedricJailbreakAllowed's own cooldown has elapsed, the
  *  odds a given eligible night is the one he actually breaks out — tunable. */
 const JAILBREAK_ROLL_CHANCE = 0.3;
-/** how hard his engines hit — no wood/stone filtering (unlike the dragon's
+/** his two engines that work by themselves: where each is set up beside the end of the road (metres from it), and how long
+ *  until it first throws (seconds) */
+const ENGINES = [{ type: 'oc6096-4', x: 6, z: 2, first: 5 }, { type: 'oc1289', x: -6, z: -2, first: 9 }] as const;
+/** how hard they hit — no wood/stone filtering (unlike the dragon's
  *  breath): a catapult stone does not care what it lands on. Stone still
  *  helps indirectly, since maxHpFor/maxHpForPart scale off material cost. */
 const ENGINE_DAMAGE = 16;
-const ENGINE_CD_BASE = 14;
+/** how long one takes to be loaded again (seconds): this, or up to 4 more */
+const LOADING = 14;
 const ARMORY_DROPS: ItemId[] = ['helmet', 'chestplate', 'sword', 'shield', 'crossbow'];
 
-interface EnginePos { id: string; assetId: string; x: number; z: number }
-
 function WarParty({ onDone }: { onDone: (routed: boolean) => void }) {
-  const [engines] = useState<EnginePos[]>(() => {
+  const [guns] = useState(() => {
     const entry = roadEntry();
-    return [
-      { id: 'cedric_catapult', assetId: 'oc6096-4', x: entry.x + 6, z: entry.z + 2 },
-      { id: 'cedric_stonethrower', assetId: 'oc1289', x: entry.x - 6, z: entry.z - 2 },
-    ];
+    return ENGINES.map(({ type, x, z, first }) => {
+      const at = { x: entry.x + x, z: entry.z + z };
+      const engine: FoesEngine = newEngine(type, { ...at, y: homeGroundY(at.x, at.z) }, yawTo(at, { x: 0, z: 0 }));
+      return { engine, left: first as number };
+    });
   });
-  const engineCd = useRef<Record<string, number>>({ cedric_catapult: 5, cedric_stonethrower: 9 });
   const t = useRef(0);
   const done = useRef(false);
 
@@ -82,43 +84,15 @@ function WarParty({ onDone }: { onDone: (routed: boolean) => void }) {
     const raiders = useEnemyStore.getState().enemies.filter((e) => e.raid);
     if (raiders.length === 0) { finish(true); return; }
 
-    for (const eng of engines) {
-      engineCd.current[eng.id] -= dt;
-      if (engineCd.current[eng.id] > 0) continue;
-      engineCd.current[eng.id] = ENGINE_CD_BASE + Math.random() * 4;
-      const targets: { keep: boolean; id: string; x: number; z: number }[] = [
-        // the keep's own synthetic PlacedBuilding (gameStore's foundKeep) is
-        // excluded — it exists purely for interact-detection, and calling
-        // damageBuilding on it would delete that entry at 0 HP while leaving
-        // the real assembled castle (st.keep) untouched and orphaned. Real
-        // keep pieces are covered separately via KEEP_SOCKETS/damageKeepPart.
-        ...st.buildings.filter((b) => isBuilt(b) && isHomeBuilding(b) && b.type !== 'keep').map((b) => ({ keep: false, id: b.id, x: b.x, z: b.z })),
-        ...(st.keep
-          ? KEEP_SOCKETS.filter((s) => st.keep!.parts[s.id] && (st.keep!.built[s.id] ?? 0) >= 1)
-            .map((s) => ({ keep: true, id: s.id, x: st.keep!.x + s.x, z: st.keep!.z + s.z }))
-          : []),
-      ];
-      if (!targets.length) continue;
-      const target = pick(targets);
-      fireProp(eng.id);
-      fireSound(eng.assetId, eng.x, eng.z); // G-16b · its launch, where it stands
-      audio.playAt('explosion', target.x, target.z, 0.8);
-      if (target.keep) st.damageKeepPart(target.id, ENGINE_DAMAGE, "battered by Cedric's siege engines");
-      else st.damageBuilding(target.id, ENGINE_DAMAGE, "battered by Cedric's siege engines", true); // a ruin (G-05)
+    for (const gun of guns) {
+      gun.left -= dt;
+      if (!takeAim(gun.engine, st, gun.left, dt) || gun.left > 0) continue;
+      gun.left = LOADING + Math.random() * 4;
+      throwAtMark(gun.engine, ENGINE_DAMAGE, "battered by Cedric's siege engines");
     }
   });
 
-  return (
-    <>
-      {engines.map((eng) => (
-        <group key={eng.id} position={[eng.x, 0, eng.z]}>
-          <Suspense fallback={null}>
-            <RiggedProp assetId={eng.assetId} height={heightOf(eng.assetId)} buildingId={eng.id} />
-          </Suspense>
-        </group>
-      ))}
-    </>
-  );
+  return guns.map(({ engine }) => <SetUpEngine key={engine.type} engine={engine} />);
 }
 
 export default function CedricSiege() {
@@ -247,10 +221,9 @@ export default function CedricSiege() {
           const kind: EnemyKind = mounted && i < 4 ? 'mountedRaider' : 'bandit';
           useEnemyStore.getState().spawn(kind, sx, sz, true, undefined, true);
         }
-        // Wave 37 (A3 remainder) · one of Cedric's own crew sets up on a
-        // real oc6098b1 catapult and works it against the homestead
-        // independently — see combat.ts's EnemyKind + game/enemyAi/blows.ts's own
-        // siege-crew shot (fireEngine). Spawned already IN PLACE (approaching=false)
+        // Wave 37 (A3 remainder) · one of Cedric's own crew sets up a stone
+        // thrower and works it against the homestead independently
+        // (game/enemyAi/siegeEngine.ts). Spawned already IN PLACE (approaching=false)
         // rather than walking in from the road like the rest of the party —
         // it's here to man the gun, not join the charge.
         useEnemyStore.getState().spawn('siegeCrew', entry.x + 7, entry.z + 7, true, undefined, false);
@@ -262,9 +235,5 @@ export default function CedricSiege() {
   });
 
   if (!active || destination) return null;
-  return (
-    <Suspense fallback={null}>
-      <WarParty onDone={end} />
-    </Suspense>
-  );
+  return <WarParty onDone={end} />;
 }

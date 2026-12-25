@@ -26,7 +26,7 @@ import { keyboardLook } from './input/look';
 import { publishPlayerState } from './publishPlayerState';
 import { readAim, pinNameplate } from './aimReadout';
 import { useFovEase, placeCamera } from './cameraRig';
-import { relocate, standBeforeKing, standStill, flyPhoto, crewEngine, walk, photoReturn, keepFloorTrack } from '@/game/playerPhysics/locomotion';
+import { relocate, standBeforeKing, standStill, stepDown, flyPhoto, crewEngine, walk, photoReturn, keepFloorTrack } from '@/game/playerPhysics/locomotion';
 import { newFloorTrack } from '@/game/playerPhysics/vertical';
 import { holdToAct, dropHold } from '@/game/interaction/holdToAct';
 import { courtBarks } from '@/game/courtBarks';
@@ -121,6 +121,7 @@ export default function PlayerController() {
     const moved = relocate(pos, yaw);
     // Photo Mode's flight leaves the player where it found him (G-02: the keep's walls hold against it)
     photoReturn(st.photoMode, moved, pos, grounded, vel);
+    stepDown(moved, pos, grounded, vel);
 
     // camera orientation
     camera.rotation.order = 'YXZ';

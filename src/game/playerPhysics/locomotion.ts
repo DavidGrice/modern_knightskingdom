@@ -1,26 +1,34 @@
 // CLN-26 · how the player moves, frame by frame, moved from PlayerController.tsx as it was: the relocations first
 // (knocked out and carried back to camp; a teleport asked for), then one of three ways to move — photo mode's free
-// flight (no collision, no gravity, along the view), planted at an engine the player crews (the look aims it, the
+// flight (no collision, no gravity, along the view), with an engine the player crews (the look aims it, the
 // attack button fires it), or a step on foot or on horseback (steering, the dodge-roll, speed and stamina, the arena's
 // chip damage, collisions, a cart being pushed or towed, the floor, the jump and the fall, footsteps).
 import * as THREE from 'three';
 import type { useGameStore } from '@/game/store/gameStore';
 import { EYE_HEIGHT } from '@/game/data/world';
 import { BUILDABLE_BY_ID } from '@/game/data/buildables';
+import { halvesOf, turnToLook } from '@/game/data/fronts';
 import { audio } from '@/lib/audio';
-import { playerState } from '@/game/playerState';
+import { TAIL } from '@/lib/horses';
+import { UNDER_THE_SEAT } from '@/lib/rig/stances';
+import { playerState, type Stood } from '@/game/playerState';
 import { combatState, damagePlayer, tryDodge, DODGE_SPEED } from '@/game/combat';
 import { arenaState, ARENA_ENV_BY_ID } from '@/game/arena';
 import { eyeHeight, ridingState, dismountHorse } from '@/game/riding';
-import { fireCannon, ramCheck } from '@/game/siege';
+import { fireEngine, ramCheck } from '@/game/siege';
+import { buildingsIn } from '@/game/byWorld';
+import { bring, crewSpot, engineAt, spotAhead } from '@/game/engines';
+import { groundYIn } from '@/game/ground';
+import { isBuilt } from '@/game/types';
 import { cartState, cartLivePos } from '@/game/carts';
 import { statsAccum } from '@/game/statsAccum';
 import { onRoad, ROAD_SPEED_MULT } from '@/game/data/road';
-import { crewEyeHeight, crewState, leaveEngine } from '@/game/crew';
+import { crewState, leaveEngine } from '@/game/crew';
 import { destinationFloorAt, floorUnder, _terrainOut } from './floor';
 import { collide } from './collide';
 import { fall, floorCarry, newFloorTrack, type FloorTrack } from './vertical';
 import { gameClock } from '../clock';
+import { STEEPEST, STEP } from '../valley';
 
 // scratch for the movement maths (moved with it from PlayerController.tsx, where these first replaced per-frame
 // allocations — the GC-pressure fix requested 2026-07-31): never kept past the statement that reads it — safe while there
@@ -74,6 +82,13 @@ export function standStill(): void {
   audio.setLoop('canter', 0);
 }
 
+/** the player back where they stood, still */
+function standAgain(from: Stood, pos: { current: THREE.Vector3 }, grounded: { current: boolean }, vel: { current: THREE.Vector3 }): void {
+  pos.current.set(from.x, from.y, from.z);
+  grounded.current = from.grounded;
+  vel.current.set(0, 0, 0);
+}
+
 /** Wave 69 (G-02) · Photo Mode put back: its flight moves the player's own position, with no collision, and leaving
  *  him where the camera stopped walked him through any wall — over a keep's, into a shut building, out of a raid
  *  (ROADMAP.md, "Photo Mode's free-fly leaves the player where the camera stopped"). On its first frame, where he stands
@@ -85,11 +100,19 @@ export function photoReturn(photo: boolean, moved: boolean, pos: { current: THRE
   if (photo) {
     if (!from) playerState.photoFrom = { x: pos.current.x, y: pos.current.y, z: pos.current.z, grounded: grounded.current };
   } else if (from) {
-    pos.current.set(from.x, from.y, from.z);
-    grounded.current = from.grounded;
-    vel.current.set(0, 0, 0);
+    standAgain(from, pos, grounded, vel);
     playerState.photoFrom = null;
   }
+}
+
+/** The player down from the engine they have left (or that has fallen under them), on the first frame after: back where
+ *  they stood when they took it up, for its crew may be up on a castle's wall, or in a seat among its bows. Not if they
+ *  have been put elsewhere (`moved`: knocked out, or called to a ceremony). */
+export function stepDown(moved: boolean, pos: { current: THREE.Vector3 }, grounded: { current: boolean }, vel: { current: THREE.Vector3 }): void {
+  const { engineId, from } = crewState;
+  if (!from || (engineId && !moved)) return;
+  if (!moved) standAgain(from, pos, grounded, vel);
+  crewState.from = null;
 }
 
 /** Wave 69 · walk's FloorTrack (vertical.ts) begun afresh when walk did not run the frame before — Photo Mode's
@@ -123,58 +146,60 @@ export function flyPhoto(camera: THREE.Camera, pos: { current: THREE.Vector3 }, 
   if (_moveV.lengthSq() > 0) pos.current.addScaledVector(_moveV.normalize(), flySpeed * dt);
 }
 
-/** crewing an engine: planted at its rear, the look aiming it, the attack button firing it */
+/** how fast the player turns the engine they crew (radians a second), and how often they loose it at the most (seconds) */
+const CREW_TURNS = 4, CREW_LOOSES = 1.2;
+/** the eyes of somebody who sits, over the seat */
+const SEATED_EYES = EYE_HEIGHT - UNDER_THE_SEAT;
+
+/** Crewing an engine: the player is where its crew is as it turns, on the ground beside it, on its wall or in its seat; it
+ *  is brought round to what they look at, and the attack button looses it once it points there. E steps down. */
 export function crewEngine(st: ReturnType<typeof useGameStore.getState>, pos: { current: THREE.Vector3 }, yaw: { current: number }, grounded: { current: boolean }, vel: { current: THREE.Vector3 }, crewCooldown: { current: number }, dt: number): void {
-  // Crewing an engine (rig lab: `traits.vehicle.canOccupy`). You're
-  // planted in the crew position — no walking — and your look drives
-  // the engine's aim, so a manned engine shoots where you're looking
-  // instead of along the quarter-turn it was placed at. The attack
-  // button looses a shot; E steps down.
-  const eng = st.buildings.find((b) => b.id === crewState.engineId);
-  if (!eng) leaveEngine();
-  else {
-    crewState.x = eng.x;
-    crewState.z = eng.z;
-    crewState.yaw = yaw.current;
-    // stand at the engine's rear, behind the aim, so the camera isn't
-    // buried inside the frame (yaw 0 looks -Z, so back is +Z)
-    pos.current.set(
-      eng.x + Math.sin(yaw.current) * crewState.back,
-      (eng.y ?? 0) + crewEyeHeight(crewState.mode),
-      eng.z + Math.cos(yaw.current) * crewState.back,
-    );
-    grounded.current = true;
-    vel.current.y = 0;
-    combatState.sprinting = false;
-    combatState.galloping = false;
-    crewCooldown.current -= dt;
-    // G-16b · a siege's copy still reloading looses nothing yet, and the click waits on it (siege.ts's siegeReloading)
-    if (combatState.lmbDown && crewCooldown.current <= 0 && fireCannon(eng, true, yaw.current)) crewCooldown.current = 1.2;
+  const b = buildingsIn(st.buildings, st.destination).find(({ id }) => id === crewState.engineId);
+  if (!b || !isBuilt(b)) { // (gone, or in ruins)
+    leaveEngine();
+    return;
   }
+  const engine = engineAt(b), aim = spotAhead(engine, yaw.current, crewSpot(engine)!), there = bring(engine, aim, CREW_TURNS, dt);
+  const { x, y, z, seated } = crewSpot(engine)!;
+  pos.current.set(x, y + (seated ? SEATED_EYES : EYE_HEIGHT), z);
+  playerState.groundY = groundYIn(b.world, x, z);
+  grounded.current = true;
+  vel.current.y = 0;
+  combatState.sprinting = false;
+  combatState.galloping = false;
+  crewCooldown.current -= dt;
+  // (while it is reloading it looses nothing, and the click waits: siege.ts)
+  if (combatState.lmbDown && there && crewCooldown.current <= 0 && fireEngine(b, true, aim)) crewCooldown.current = CREW_LOOSES;
 }
 
-/** a pushed ram is glued in front of the player, a hitched cart trails behind — both just live-position overrides
- *  until let go (settleCart). G-12b · at a destination each stands on the bake's ground under it (destinationFloorAt):
- *  up onto Challenge III's raised platform, say; and only a ram (Buildable.pushable.rams) batters what it is run into.
- *  Walk's, each frame, once the player has moved. */
-export function carryCarts(st: ReturnType<typeof useGameStore.getState>, p: { x: number; z: number }, yaw: number): void {
-  if (!cartState.pushingId && !cartState.hitchedId) return;
-  const fx = -Math.sin(yaw);
-  const fz = -Math.cos(yaw);
-  const at = (x: number, z: number) => {
-    const y = destinationFloorAt(st, x, z);
-    return y === undefined ? { x, z } : { x, z, y };
+/** how far the near end of a cart is from whoever has it along (metres): at arm's length before them, or behind them on
+ *  its shafts, and behind their horse */
+const PUSHED = 0.6, DRAWN = 0.8, DRAWN_BY_A_HORSE = TAIL + 0.4;
+/** ...and how far to their left the near side is of one that is pushed at its corner */
+const AT_CORNER = 0.4;
+/** ramCheck's reach is told from so far behind the tip of a ram's head (metres) */
+const HEAD = 1.2;
+
+/** The cart the player pushes goes ahead of them (at their left hand, one they could not look over:
+ *  Buildable.pushable.atCorner), and the one they draw behind them, each with its front the way they look, and on the
+ *  floor where it is by then (`p`: their eyes, `eyeOff` over their feet): up onto Challenge III's raised platform, say.
+ *  Only a ram (Buildable.pushable.rams) batters what it is run into. Walk's, each frame, once the player has moved; it
+ *  is put down where it is let go (settleCart). */
+export function carryCarts(st: ReturnType<typeof useGameStore.getState>, p: { x: number; y: number; z: number }, yaw: number, riding: boolean, eyeOff: number): void {
+  const ahead = { x: -Math.sin(yaw), z: -Math.cos(yaw) }, feet = p.y - eyeOff;
+  const carry = (id: string, way: 1 | -1, off: number) => {
+    const b = st.buildings.find((other) => other.id === id);
+    if (!b) return;
+    const push = way === 1 ? BUILDABLE_BY_ID[b.type]?.pushable : undefined, { along, across } = halvesOf(b.type);
+    const scale = b.scale ?? 1, half = along * scale, away = way * (off + half), left = push?.atCorner ? across * scale + AT_CORNER : 0;
+    const x = p.x + ahead.x * away + ahead.z * left, z = p.z + ahead.z * away - ahead.x * left;
+    const floor = floorUnder(st, { x, y: p.y, z }, riding, eyeOff);
+    // (what rises higher over that way than anybody could walk is a wall: nor does the cart get up on that)
+    cartLivePos[id] = { x, y: floor <= feet + STEP + Math.hypot(away, left) * STEEPEST ? floor : feet, z, turn: turnToLook(b.type, yaw) };
+    if (push?.rams) ramCheck(id, x + ahead.x * (half - HEAD), z + ahead.z * (half - HEAD));
   };
-  if (cartState.pushingId) {
-    const cx = p.x + fx * 1.8;
-    const cz = p.z + fz * 1.8;
-    cartLivePos[cartState.pushingId] = at(cx, cz);
-    const pushed = st.buildings.find((b) => b.id === cartState.pushingId);
-    if (pushed && BUILDABLE_BY_ID[pushed.type]?.pushable?.rams) ramCheck(cartState.pushingId, cx, cz);
-  }
-  if (cartState.hitchedId) {
-    cartLivePos[cartState.hitchedId] = at(p.x - fx * 2.4, p.z - fz * 2.4);
-  }
+  if (cartState.pushingId) carry(cartState.pushingId, 1, PUSHED);
+  if (cartState.hitchedId) carry(cartState.hitchedId, -1, riding ? DRAWN_BY_A_HORSE : DRAWN);
 }
 
 /** a step on foot or on horseback: where the controls point, a dodge-roll, how fast (sprint and gallop spending
@@ -255,7 +280,7 @@ export function walk(st: ReturnType<typeof useGameStore.getState>, kb: Record<st
   p.x = nx;
   p.z = nz;
 
-  carryCarts(st, p, yaw.current);
+  carryCarts(st, p, yaw.current, riding, eyeOff);
 
   // gravity / jump, standing on whatever structure is underfoot
   // Wave 12 · the mounted branch reads the ground too. A rider is

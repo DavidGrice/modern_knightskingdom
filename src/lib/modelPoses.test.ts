@@ -6,6 +6,9 @@ import { putGlbRight, putObjRight } from './modelPoses';
 import poses from './modelPoses.generated.json';
 import { loadObjMtl } from './obj/load';
 
+// (an engine stays in one piece here: the triangles of its turns are numbered as in its file)
+vi.mock('./engineParts', () => ({ takeApart: () => {} }));
+
 // two models of the original's that there are not: a bar with a hook, which is a part of its own, and somebody in the air
 vi.mock('./modelPoses.generated.json', async (original) => {
   const { default: real } = await original<{ default: typeof poses }>();

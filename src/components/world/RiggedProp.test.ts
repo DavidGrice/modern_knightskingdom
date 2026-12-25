@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadRiggedProp } from '@/lib/propRig';
 import { tall } from '@/testing/pieces';
 import { mountScene, type Mounted } from '@/testing/scene';
-import RiggedProp, { setPropTravel, stepGait } from './RiggedProp';
+import RiggedProp, { stepGait } from './RiggedProp';
 
 vi.mock('@/lib/propRig', () => ({ loadRiggedProp: vi.fn() }));
 
@@ -52,38 +52,30 @@ async function stand(first: Props) {
   };
 }
 
-/** the plain model, handed in to be drawn where there is no rig */
-const STILL = createElement('object3D', { name: 'still' });
-
-let warn: { mock: { calls: unknown[][] } };
 beforeEach(() => {
   vi.mocked(loadRiggedProp).mockReset().mockImplementation(async (id) => rigs[id] ?? null);
-  warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 afterEach(async () => {
   for (const world of worlds.splice(0)) await world.unmount();
-  vi.unstubAllEnvs();
   vi.restoreAllMocks();
   for (const id of Object.keys(rigs)) delete rigs[id];
 });
 
 describe('a prop that has a rig', () => {
-  it('draws nothing until the rig is there, then its own copy of it, placed as asked: never the fallback', async () => {
+  it('draws nothing until the rig is there, then its own copy of it', async () => {
     rigs.flagged = rigOf(['flag']);
     const come = slowLoad();
-    const { drawn, part } = await stand({ assetId: 'flagged', height: tall(2), position: [1, 2, 3], yaw: 0.5, scale: 2, fallback: STILL });
+    const { drawn, part } = await stand({ assetId: 'flagged' });
     expect(drawn()).toBeUndefined();
     await come();
-    expect([drawn().position.toArray(), drawn().rotation.y, drawn().scale.toArray()]).toEqual([[1, 2, 3], 0.5, [2, 2, 2]]);
     // a copy: its parts are moved every frame, and two of the same prop must not move as one
     expect(part('flag')).toBeInstanceOf(THREE.Group);
     expect(part('flag')).not.toBe(rigs.flagged.parts.flag);
-    expect(warn.mock.calls).toEqual([]);
   });
 
   it('is loaded life size, or as tall as a piece of the catalogue is said to be', async () => {
     await stand({ assetId: 'cart' });
-    await stand({ assetId: 'cart', height: tall(3), fallback: null });
+    await stand({ assetId: 'cart', height: tall(3) });
     expect(vi.mocked(loadRiggedProp).mock.calls).toEqual([['cart', undefined], ['cart', 3]]);
   });
 
@@ -100,80 +92,21 @@ describe('a prop that has a rig', () => {
   });
 });
 
-describe('a prop with no rig to load', () => {
-  it('draws the fallback it was handed once the load has come back empty, not before', async () => {
-    const come = slowLoad();
-    const { drawn } = await stand({ assetId: 'rigless-with-fallback', height: tall(2), position: [1, 2, 3], fallback: STILL });
-    expect(drawn()).toBeUndefined(); // not back yet: a rig may still come
-    await come();
-    expect([drawn().name, drawn().position.toArray()]).toEqual(['still', [0, 0, 0]]);
-    expect(warn.mock.calls).toEqual([]);
-  });
-
-  it('handed no fallback draws nothing, and in development says so: once for the asset, however many stand about', async () => {
-    const come = slowLoad();
-    const { drawn } = await stand({ assetId: 'rigless' });
-    expect(warn.mock.calls).toEqual([]); // not back yet is not the same as not there
-    await come();
-    expect(drawn()).toBeUndefined();
-    await stand({ assetId: 'rigless' });
-    expect(warn.mock.calls).toEqual([['[RiggedProp] "rigless" is NOT DRAWN: it has no rig to load, and was given no fallback to draw instead']]);
-  });
-
-  it('handed an explicit null draws nothing and says nothing: that is a caller meaning it', async () => {
-    const { drawn } = await stand({ assetId: 'rigless-on-purpose', fallback: null });
-    expect(drawn()).toBeUndefined();
-    expect(warn.mock.calls).toEqual([]);
-  });
-
-  it('keeps quiet about it in a production build', async () => {
-    vi.stubEnv('NODE_ENV', 'production');
-    const { drawn } = await stand({ assetId: 'rigless-in-production' });
-    expect(drawn()).toBeUndefined();
-    expect(warn.mock.calls).toEqual([]);
-  });
-});
-
 describe('a prop that becomes another', () => {
-  it('from one with no rig to one with: draws no fallback for the new one, whose load is not back, and reports only the old', async () => {
+  it('goes on being drawn as it was until the new load is back; and not at all if there is nothing to load', async () => {
     rigs.rigged = rigOf(['flag']);
-    const { change, drawn, part } = await stand({ assetId: 'none', fallback: STILL });
-    expect(drawn().name).toBe('still');
-    const come = slowLoad();
-    await change({ assetId: 'rigged', fallback: STILL });
-    expect(drawn()).toBeUndefined();
-    await come();
-    expect(part('flag')).toBeDefined();
-    expect(warn.mock.calls).toEqual([]);
-
-    const bare = await stand({ assetId: 'none-either' });
-    await bare.change({ assetId: 'rigged' });
-    expect(warn.mock.calls.map(([line]) => String(line).split('"')[1])).toEqual(['none-either']);
-  });
-
-  it('from one with a rig to one without: goes on drawing the rig it had until the new load is back, then the fallback', async () => {
-    rigs.rigged = rigOf(['flag']);
+    rigs.other = rigOf(['banner']);
     const { change, drawn, part } = await stand({ assetId: 'rigged' });
     const had = part('flag');
-    const come = slowLoad();
-    await change({ assetId: 'none', fallback: STILL });
+    let come = slowLoad();
+    await change({ assetId: 'other' });
     expect(part('flag')).toBe(had);
     await come();
-    expect(drawn().name).toBe('still');
-    expect(warn.mock.calls).toEqual([]);
-  });
-
-  it('of the same model at another height loads again: nothing is drawn until that is back', async () => {
-    const { change, drawn } = await stand({ assetId: 'resized', height: tall(2) });
-    expect(warn.mock.calls).toHaveLength(1);
-    const come = slowLoad();
-    await change({ assetId: 'resized', height: tall(3), fallback: STILL });
-    expect(drawn()).toBeUndefined();
+    expect([part('flag'), part('banner')]).toEqual([undefined, expect.any(THREE.Group)]);
+    come = slowLoad();
+    await change({ assetId: 'none' });
     await come();
-    expect(drawn().name).toBe('still');
-    await change({ assetId: 'resized', height: tall(3) });
     expect(drawn()).toBeUndefined();
-    expect(warn.mock.calls).toHaveLength(1); // reported once
   });
 
   it('does not take the load of the one it was, however late that comes', async () => {
@@ -199,20 +132,16 @@ describe('a prop that becomes another', () => {
 
 describe('the wheels of a prop that rolls', () => {
   it('each turn about their own axle, by the way it has come for their own size', async () => {
-    rigs.cart = rigOf(['body', 'wheel_0', 'wheel_1']);
+    rigs.cart = rigOf(['body', 'wheel_0', 'wheel_FL']);
     rigs.cart.parts.wheel_0.userData = { role: 'wheel_0', axle: new THREE.Vector3(0, 0, 1), radius: 0.7 };
-    rigs.cart.parts.wheel_1.userData = { role: 'wheel_1', axle: new THREE.Vector3(1, 0, 0), radius: 0.35 };
-    const turned = (object: THREE.Object3D) => new THREE.Vector3(object.rotation.x, object.rotation.y, object.rotation.z).toArray().map((r) => +r.toFixed(9));
-    for (const [scale, by] of [[1, 0.5], [2, 0.25]]) {
-      const { frames, part } = await stand({ assetId: 'cart', buildingId: 'cart', scale });
-      setPropTravel('cart', 5);
-      await frames(1);
-      setPropTravel('cart', 0.35);
-      await frames(2); // where it is now, not that again each frame
-      expect(turned(part('wheel_0'))).toEqual([0, 0, by]);
-      expect(turned(part('wheel_1'))).toEqual([2 * by, 0, 0]);
-      expect(turned(part('body'))).toEqual([0, 0, 0]);
-    }
+    rigs.cart.parts.wheel_FL.userData = { role: 'wheel_FL', axle: new THREE.Vector3(1, 0, 0), radius: 0.35 };
+    const turned = ({ rotation: { x, y, z } }: THREE.Object3D) => [x, y, z].map((r) => +r.toFixed(9));
+    let rolled = 5;
+    const { frames, part } = await stand({ assetId: 'cart', rolled: () => rolled });
+    await frames(1);
+    rolled = 0.35; // (it has rolled back)
+    await frames(2); // where it is now, not that again each frame
+    expect([turned(part('wheel_0')), turned(part('wheel_FL')), turned(part('body'))]).toEqual([[0, 0, 0.5], [1, 0, 0], [0, 0, 0]]);
   });
 });
 

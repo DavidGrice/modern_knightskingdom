@@ -12,9 +12,11 @@ import { Armed } from '../character/gear/held';
 import { bestChestplateOwned } from '@/game/data/armor';
 import { preloadClip, type RiggedMinifig } from '@/lib/minifigRig';
 import { playerState } from './PlayerController';
+import { ON_A_SEAT } from '@/lib/rig/stances';
 import { activeMelee, activeRanged, bowDrawn, combatState, MELEE, RANGED_CD } from '@/game/combat';
 import { attackClip, avatarClip, instantSwing, playerArms, runClip, swingSeconds } from '@/game/combat/fightClips';
 import { gameClock } from '@/game/clock';
+import { crewSits } from '@/game/crew';
 import { figureTurn } from '@/game/facing';
 import { usePlayerHolds } from './usePlayerHolds';
 
@@ -28,6 +30,8 @@ export default function PlayerAvatar() {
   const [dodging, setDodging] = useState(false);
   const [rig, setRig] = useState<RiggedMinifig | null>(null);
   const holds = usePlayerHolds();
+  // (at a siege engine that has a seat)
+  const [sits, setSits] = useState(false);
   // G-10 · the attack (or the longbow's draw) his clip was last started for, and how that clip plays (null for any
   // other: his gait, a gather's swing, an emote)
   const [cue, setCue] = useState(0);
@@ -50,6 +54,7 @@ export default function PlayerAvatar() {
     const g = holder.current;
     const nowDodging = gameClock.now() < combatState.dodgeUntil;
     if (nowDodging !== dodging) setDodging(nowDodging);
+    if (crewSits() !== sits) setSits(crewSits());
     if (g) {
       g.visible = !playerState.riding; // (the saddle is always seen from in first person: cameraRig.ts)
       g.position.set(playerState.x, playerState.y, playerState.z);
@@ -92,6 +97,7 @@ export default function PlayerAvatar() {
           : clip === runClip(readied()) ? (dodging ? 1.9 : 1.3) : 1}
         cue={cue}
         from={strike.current?.from ?? 0}
+        stance={sits ? ON_A_SEAT : null}
         onReady={setRig}
         onClipEnd={() => {
           // an emote's end (an attack's clip holds its last frame till the frame loop above moves on)
