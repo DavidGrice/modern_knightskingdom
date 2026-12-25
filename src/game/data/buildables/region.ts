@@ -19,6 +19,7 @@ export const BUILD_REGION = {
   minZ: -LAND_TIERS[MAX_LAND_TIER].half, maxZ: LAND_TIERS[MAX_LAND_TIER].southHalf,
 };
 
+/** how high pieces may be stacked: to where the top of the last of them comes, above the ground (metres) */
 export const MAX_STACK_HEIGHT = 14;
 
 // A claimed template-world plot (Phase 13): smaller than the home region — a

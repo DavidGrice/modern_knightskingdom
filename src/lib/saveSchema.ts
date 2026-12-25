@@ -5,10 +5,11 @@
 // taken the rest — and the menu, told only "no save", sent Continue on to character creation, whose first autosave
 // wrote a new game over it.
 import type { SaveGame } from '@/game/types';
+import SIZES_V4 from './pieceSizes.v4.json';
 
 /** The version toSave() stamps (persistence.ts's buildSave). A save from a newer game is refused rather than loaded by
  *  an older one and written back without whatever it did not know. */
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -23,6 +24,7 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, SaveMigration>> = {
   1: (save) => ({ ...save, plunder: save.plunder ?? {} }),
   2: challengeGroundsTurned,
   3: challengeGroundsLowered,
+  4: piecesOfTheirModelsSize,
 };
 
 /** The maps of Richard's six challenge grounds were drawn mirrored, left for right, about the line that runs north and
@@ -68,6 +70,21 @@ function challengeGroundsLowered(save: Record<string, unknown>): Record<string, 
     }
   }
   return { ...save, buildings, claimedWorlds };
+}
+
+/** A piece has come to be as large as its model is. From here on a save tells how large its pieces were when it was written
+ *  (`sizes`: game/stacks.ts puts what stands on one back on top of it), and this is how large they had been until then: all
+ *  that one can stand on. And the Weapons Rack was a whole guard tower of the original's, no taller than a figure: that is
+ *  now the tower it is, and what was built as a rack is one. */
+function piecesOfTheirModelsSize(save: Record<string, unknown>): Record<string, unknown> {
+  const rack = (type: unknown) => (type === 'oc6094-1' ? 'weapons_rack' : type);
+  const racked = (pieces: unknown) => (Array.isArray(pieces) ? pieces.map((b) => (
+    isRecord(b) ? { ...b, type: rack(b.type), ...(b.baseType !== undefined && { baseType: rack(b.baseType) }) } : b)) : pieces);
+  const { buildings, customBlueprints: drawn } = save;
+  return {
+    ...save, sizes: SIZES_V4, buildings: racked(buildings),
+    ...(Array.isArray(drawn) && { customBlueprints: drawn.map((bp) => (isRecord(bp) ? { ...bp, pieces: racked(bp.pieces) } : bp)) }),
+  };
 }
 
 /** `save` brought up to version `to`, a step at a time and in order (a save with no version is taken as the first, and

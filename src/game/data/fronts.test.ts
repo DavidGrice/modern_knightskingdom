@@ -19,8 +19,8 @@ describe('the front of a placed piece', () => {
     const look = (yaw: number, types: string[]) => { for (const type of types) expect(way(lookOf(type, 0)), type).toEqual(near(way(yaw))); };
     // the axes of the Battering Cart and the bull's head of the Siege Ram Tower
     look(EAST, ['warcart', 'oc6096-1']);
-    // the shafts of the Blade Cart; doors, weapons, bars and shields of the original's own buildings
-    look(SOUTH, ['bladecart', 'oc6094-1', 'oc6094-2', 'oc6094b5', 'oc6095-1', 'oc6098-6']);
+    // the shafts of the Blade Cart; what leans on the rack; doors, weapons, bars and shields of the original's own buildings
+    look(SOUTH, ['bladecart', 'weapons_rack', 'oc6094-1', 'oc6094-2', 'oc6094b5', 'oc6095-1', 'oc6098-6']);
     // battlements, and the end of the Mobile Mangonel that has no wheels
     look(NORTH, ['stonewall', 'mc005', 'mc006', 'mc009', 'oc6032b3']);
   });

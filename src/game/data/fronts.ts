@@ -16,6 +16,7 @@ const FRONTS: Readonly<Record<string, number>> = {
   '14_l453201': -Math.PI / 2,
   '16_l453202': -Math.PI / 2,
   '10_l407900': 0,
+  weapons_rack: 0, // (the game's own: its rail is at the back)
 };
 
 /** The front of a piece of `type`: how far it is turned from the +z of its model. The original's own buildings (oc...)

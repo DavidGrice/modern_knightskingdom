@@ -1,7 +1,8 @@
 'use client';
 // What stands about in a room or a place, drawn from its list (game/data/dressing.ts).
 import { Suspense, type ReactNode } from 'react';
-import { MADE, MODELS, isMade, type MadeName, type SetDown, type Size, type ThingName } from '@/game/data/dressing';
+import { MADE, MODELS, isMade, type MadeName, type SetDown, type ThingName } from '@/game/data/dressing';
+import type { Size } from '@/game/types';
 import PropModel from './PropModel';
 import { ToolRail, WeaponRail } from './Rail';
 import Torch from './Torch';

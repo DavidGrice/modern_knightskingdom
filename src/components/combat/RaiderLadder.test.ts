@@ -43,7 +43,7 @@ describe("the raiders' siege ladder", () => {
     // through PropModel — never through RiggedProp, which draws nothing for an asset the rig lab has not charted
     expect(drawn.type).toBe('PropModel');
     expect({ url: drawn.props.url, height: drawn.props.height }).toEqual({ url: stair.model, height: stair.size[1] });
-    expect({ url: drawn.props.url, height: drawn.props.height }).toEqual({ url: '/assets/props/buildings/oc6096-5.glb', height: 3.2 });
+    expect(drawn.props.url).toBe('/assets/props/buildings/oc6096-5.glb');
   });
 
   it('loads behind a boundary of its own, and starts out hidden', () => {

@@ -119,7 +119,7 @@ describe('golden: before this wave (and what it changed on purpose)', () => {
     for (const [seconds, yaw] of [[FRAME, 0], [0.4, Math.PI], [2, Math.PI]] as const) {
       const p = crew(seconds, yaw), dx = p.x - cat.x, dz = p.z - cat.z, looks = engineAtWork('k1')!.yaw, sin = Math.sin(looks), cos = Math.cos(looks);
       // to its right, a little behind its middle
-      expect([dx * cos - dz * sin, p.y - ROAD, dx * sin + dz * cos].map((v) => +v.toFixed(2)), `${looks}`).toEqual([2.3, 1.6, 0.9]);
+      expect([dx * cos - dz * sin, p.y - ROAD, dx * sin + dz * cos].map((v) => +v.toFixed(2)), `${looks}`).toEqual([2.01, 1.6, 0.79]);
     }
     expect(Math.cos(engineAtWork('k1')!.yaw)).toBeLessThan(-0.98); // it has come round to where they look
   });

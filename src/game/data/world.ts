@@ -2,6 +2,7 @@
 import { UNIT } from '@/lib/scale';
 import { placeAt } from './worlds';
 import { BUILD_REGION } from './buildables';
+import { drawnAt } from './modelSizes';
 import { MERCHANT_SPOT } from './trade';
 
 export const WORLD_HALF = 200;          // world spans ±200 on x/z
@@ -98,9 +99,10 @@ export const SIGNPOST_TOP = 1.55 + 0.62 / 2;
 // Alric's and Beda's huts, drawn by StarterVillage.tsx: the small corner piece of castle wall (mc001), turned to face
 // their corner. Kept here as data, for the same reason as the clear zone below, so that they can be solid
 // (game/fixedSolids.ts's drawnSolids, which the signpost is too) and the merchant's way (nav/wideSolids.ts) can keep his
-// team clear of them. Each stands on a square of eight studs, and is 76.8 units tall.
-export const VILLAGE_HUT_HEIGHT = 76.8 * UNIT;
-export const VILLAGE_HUT_HALF = 32 * UNIT;
+// team clear of them. Each stands on a square.
+const { size: HUT } = drawnAt('buildings/mc001', UNIT);
+export const VILLAGE_HUT_HEIGHT = HUT[1];
+export const VILLAGE_HUT_HALF = HUT[0] / 2;
 export const VILLAGE_HUTS: { x: number; z: number; yaw: number }[] = [
   { x: -41.5, z: 36.5, yaw: Math.PI * 0.2 }, // Alric's
   { x: -34, z: 44, yaw: Math.PI * 1.3 },     // Beda's

@@ -3,12 +3,12 @@
 import { exposeDebug } from '@/lib/debugHooks';
 import type { KeepState } from './data/keep';
 import { sizeFor } from './data/buildables';
+import { halvesOf } from './data/fronts';
 import { roadEntry, roadEntryOut } from './data/road';
 import { HOME_X, HOME_Z } from './data/villagers';
 import { findPath, getNavGrid, navReachable, HOME_NAV_CELLS } from './navgrid';
 import { KEEP_SITE_ID, siteById, siteGate, siteSocketOutside, siteSocketWorld, siteSockets } from './sites/sites';
 import { isBuilt, isDoorLike, isHomeBuilding, type PlacedBuilding } from './types';
-import { UNIT } from '@/lib/scale';
 
 // A raider-pushed battering ram: the AI-driven counterpart to the player's
 // own pushable cart (see game/carts.ts's cartState, siege.ts's ramCheck).
@@ -33,9 +33,9 @@ const RAM_MAX_HP = 30;
 const RAM_SPEED = 1.3;
 /** G-03 · how far back along the road beyond roadEntry() the ram comes rolling up from */
 const RAM_ROAD_BACK = 8;
-/** the ram is the original's axe cart, oc4806, 98 units long and 66 broad: how far its axes are ahead of its middle, and
- *  how close to that a swing or a shaft has to come to count as a hit (metres) */
-export const RAM_AXES = (98.2 / 2) * UNIT;
+/** the ram is the Battering Cart over again: how far its axes are ahead of its middle, and how close to that a swing or a
+ *  shaft has to come to count as a hit (metres) */
+export const RAM_AXES = halvesOf('warcart').along;
 export const RAM_RADIUS = 1.5;
 /** G-03 · how far from a gate's face the ram's way ends: far enough to come round to it with its axes clear of the stone. From
  *  there it rolls on straight into the gate, until they are through the middle of it, where ramCheck bursts it (within

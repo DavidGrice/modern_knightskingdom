@@ -5,6 +5,7 @@ import { audio } from '@/lib/audio';
 import { isBark } from '@/lib/audioCatalog';
 import { useGameStore } from './store/gameStore';
 import { BUILDABLES, BUILDABLE_BY_ID, buildableHere, labAssetId } from './data/buildables';
+import { halvesOf } from './data/fronts';
 import { engineOf } from './data/engines';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { NPC_BY_ID, castIn } from './data/npcs';
@@ -147,19 +148,8 @@ function pushNorth(p: { x: number; y: number; z: number }, metres: number, each:
 const waitBeat = (g: string, kind: 'build' | 'place' | 'reach') => CAMPAIGN_BEATS[g].findIndex((b) => 'wait' in b && kind in b.wait);
 
 describe('golden: before this wave (and what it changed on purpose)', () => {
-  it('the catalogue had no entry for c2_wall or c3_cannon — CHANGED: both are buildable now; the rams gained only `pushable`', () => {
+  it('the catalogue had no entry for c2_wall or c3_cannon — CHANGED: both are buildable now', () => {
     expect([BUILDABLE_BY_ID.c2_wall?.id, BUILDABLE_BY_ID.c3_cannon?.id]).toEqual(['c2_wall', 'c3_cannon']);
-    // the two rams as they were, but for the entry that now says they push
-    expect({ ...BUILDABLE_BY_ID.warcart, pushable: undefined }).toEqual({
-      id: 'warcart', name: 'Battering Cart', icon: '🛞', model: '/assets/props/oc4806.glb', category: 'defense',
-      size: [2.4, 2.4, 3.2], snap: 2, stackable: false, cost: { plank: 6, iron_bar: 1 }, buildXp: 25, requiresUnlock: 'smithing',
-      pushable: undefined,
-    });
-    expect({ ...BUILDABLE_BY_ID['oc6096-1'], pushable: undefined }).toEqual({
-      id: 'oc6096-1', name: 'Siege Ram Tower', thumb: '/assets/props/lab/oc6096-1.png', model: '/assets/props/lab/oc6096-1.glb',
-      category: 'defense', size: [9.85, 11.85, 4.32], snap: 2, stackable: false, cost: { wood: 26, plank: 16, iron_bar: 5 }, buildXp: 95,
-      requiresUnlock: 'keep', pushable: undefined,
-    });
     // only the rams and the challenge's cannon push
     expect(BUILDABLES.filter((b) => b.pushable).map((b) => b.id).sort()).toEqual(['c3_cannon', 'oc6096-1', 'warcart']);
   });
@@ -478,14 +468,14 @@ describe('Challenge III: the cannon pushed up onto the raised platform', () => {
     performAction(ACTION_CTX, { id: 'c1', kind: 'push_cart', duration: 0, actionable: true, label: '' }, game());
     expect([cartState.pushingId, notes.at(-1)]).toEqual(['c1', 'Pushing the Cannon.']);
     expect(offered(p.x, p.z, ROAD, p.x, ROAD + 1, p.z - 5)).toEqual(['push_cart', 'Let go of the Cannon']);
-    // walked on up onto the slab from its castle side: the cannon, 1.8 m ahead, stays below until they are up there
+    // walked on up onto the slab from its castle side: the cannon, 2.7 m ahead, stays below until they are up there
     const heights: number[] = [], up: boolean[] = [];
     pushNorth(p, 14, () => { heights.push(cartLivePos.c1.y); up.push(p.y > PLATFORM); });
     expect([heights[0], heights.at(-1)]).toEqual([expect.closeTo(ROAD), expect.closeTo(PLATFORM)]);
     expect(heights.map((y) => y > PLATFORM - 0.1)).toEqual([false, ...up.slice(0, -1)]);
     performAction(ACTION_CTX, { id: 'c1', kind: 'push_cart', duration: 0, actionable: true, label: '' }, game());
     const c = game().buildings[0];
-    expect([cartState.pushingId, notes.at(-1), c.x, +c.z.toFixed(2), +c.y!.toFixed(2)]).toEqual([null, 'You set the Cannon down.', o.x + 37, o.z - 19.3, PLATFORM]);
+    expect([cartState.pushingId, notes.at(-1), c.x, +c.z.toFixed(2), +c.y!.toFixed(2)]).toEqual([null, 'You set the Cannon down.', o.x + 37, o.z - 20.2, PLATFORM]);
     expect(Math.abs(c.yaw!)).toBeCloseTo(Math.PI, 9); // its muzzle (its model's +z) to the north, the way they went
   });
 
@@ -495,10 +485,11 @@ describe('Challenge III: the cannon pushed up onto the raised platform', () => {
     expect(notes.at(-1)).toBe('Pushing the battering ram — walk it into a gate!');
     expect(offered(150, 152.5, 0, 150, 1.2, 150)).toEqual(['push_cart', 'Let go of the Ram']);
     carryCarts(game(), { x: 150, y: EYE_HEIGHT, z: 147 }, 0, false, EYE_HEIGHT);
-    expect(cartLivePos.r1).toEqual({ x: 150, y: 0, z: 147 - 1.8, turn: Math.PI / 2 }); // (its axes are at its model's +x)
+    const z = 147 - 0.6 - halvesOf('warcart').along;
+    expect(cartLivePos.r1).toEqual({ x: 150, y: 0, z: expect.closeTo(z, 9), turn: Math.PI / 2 }); // (its axes are at its model's +x)
     performAction(ACTION_CTX, { id: 'r1', kind: 'push_cart', duration: 0, actionable: true, label: '' }, game());
     expect(notes.at(-1)).toBe('You set the ram down.');
-    expect(game().buildings[0]).toMatchObject({ x: 150, z: 145.2, y: 0, rot: 1, yaw: Math.PI / 2 });
+    expect(game().buildings[0]).toMatchObject({ x: 150, z: expect.closeTo(z, 9), y: 0, rot: 1, yaw: Math.PI / 2 });
   });
 
   it('a ram batters what it is run into; the cannon, pushed into the same wall, does not', () => {

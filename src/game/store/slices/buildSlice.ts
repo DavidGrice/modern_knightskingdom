@@ -11,7 +11,7 @@ import { CALLING_FX, TALENT_FX } from '../../data/effects';
 import { callingSignature } from '../../data/classes';
 import { capOf, labDamagedForm } from '../../data/labCapabilities';
 import {
-  activeBuildRegion, BUILDABLE_BY_ID, KEEP_HOME_ONLY, MAX_STACK_HEIGHT, buildableForLabAsset, buildableHere, heightOf,
+  activeBuildRegion, BUILDABLE_BY_ID, KEEP_HOME_ONLY, MAX_STACK_HEIGHT, buildableForLabAsset, buildableHere, footprintsMeet, heightOf,
   keepAway, labAssetId, maxHpFor, placedAt, sizeFor,
 } from '../../data/buildables';
 import { wallSnap } from '../../walls';
@@ -308,10 +308,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
 
       // what stands about: in this world, for the next one's castle may lie across the same spot
       const about = buildingsIn(st.buildings, st.destination);
-      const overlapsXZ = (b: Footing) => {
-        const [bsx, bsz] = sizeFor(b.type, b.rot);
-        return Math.abs(b.x - x) < hx + bsx / 2 - 0.02 && Math.abs(b.z - z) < hz + bsz / 2 - 0.02;
-      };
+      const overlapsXZ = (b: Footing) => footprintsMeet(b, sizeFor(b.type, b.rot), { x, z }, [sx, sz]);
       // stacking: rest on the tallest overlapped piece (stackable pieces only)
       let y = baseY;
       if (def.stackable) {
@@ -341,7 +338,8 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       if (!st.destination && waterworksInRect({ minX: x - hx, maxX: x + hx, minZ: z - hz, maxZ: z + hz }).length > 0) {
         return invalid;
       }
-      if (y - baseY + h > MAX_STACK_HEIGHT) return invalid;
+      // (how high one piece may be put on another: a tower that stands on the ground is as tall as it is)
+      if (y > baseY && y - baseY + h > MAX_STACK_HEIGHT) return invalid;
 
       // 3D overlap check against everything
       for (const b of about) {
@@ -460,12 +458,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
         // evalPlacement only knows the committed store, so the run's own
         // freshly-laid segments have to be checked here by hand — otherwise
         // every step after the first would happily place on top of the last
-        const [sx, sz] = sizeFor(type, rot);
-        const clashes = placed.some((p) => {
-          const [psx, psz] = sizeFor(p.type, p.rot);
-          return Math.abs(p.x - x) < sx / 2 + psx / 2 - 0.02 && Math.abs(p.z - z) < sz / 2 + psz / 2 - 0.02;
-        });
-        if (clashes) break;
+        if (placed.some((p) => footprintsMeet(p, sizeFor(p.type, p.rot), { x, z }, sizeFor(type, rot)))) break;
         const ev = st.evalPlacement(type, x, z, rot);
         if (!ev.valid) break;
         for (const [id, n] of Object.entries(def.cost)) {

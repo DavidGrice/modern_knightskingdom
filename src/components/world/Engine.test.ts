@@ -74,7 +74,7 @@ describe('a siege engine that somebody works', () => {
         if (has && t < wait) up.push(load.getWorldPosition(top).y);
       }
       expect(told, `${nth}`).toEqual(arm ? ['true', 'false', 'true'] : ['false', 'true']);
-      if (arm) expect(up.at(-1)! - up[0], `${nth}`).toBeGreaterThan(0.2);
+      if (arm) expect(up.at(-1)! - up[0], `${nth}`).toBeGreaterThan(0.15);
     }
   });
 

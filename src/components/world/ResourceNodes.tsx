@@ -4,8 +4,7 @@ import * as THREE from 'three';
 import { useGameStore } from '@/game/store/gameStore';
 import { InstancedProp, InstancedSubMeshes, useDisposeSubMeshes, type InstancedNode, type SubMesh } from './InstancedProps';
 import { FISHING_DOCK } from '@/game/data/world';
-import { WORLD_SCALE } from '@/game/data/worlds';
-import { UNIT } from '@/lib/scale';
+import { UNIT, WORLD_SCALE } from '@/lib/scale';
 import { useGroundY } from './useGround';
 import type { ResourceNodeState } from '@/game/types';
 

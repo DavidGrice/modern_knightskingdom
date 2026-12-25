@@ -7,6 +7,7 @@
 //
 // How far one can walk is a matter of the landscape itself in the eight worlds with a place to arrive (game/valley.ts);
 // everywhere else, and in those until their ground is laid, it is `radius` round the origin.
+import { WORLD_SCALE } from '@/lib/scale';
 import type { ItemId } from '../types';
 import { DUNGEON_ORIGIN, REACH_LIMIT } from '../dungeon';
 import { WORLD_PLACES, type Place, type PlacedWorld } from './places';
@@ -15,11 +16,6 @@ import type { SkyId } from './skies';
 /** Metres to one unit of a landscape's file, where its destination says nothing else (`worldScale`). The homestead's
  *  meadow and the challenge grounds are drawn at it, and all that is there was laid out to it. */
 export const TEMPLATE_WORLD_SCALE = 0.32;
-
-/** The scale of the eight worlds. They were made smaller three times, after playing them, the last time in August 2026: a
- *  castle is 29 m wide now. Nothing else has to be changed with it, for the places there are written in the landscapes' own
- *  units (data/places.ts). */
-export const WORLD_SCALE = 0.075;
 
 export interface WorldDestination {
   id: string;

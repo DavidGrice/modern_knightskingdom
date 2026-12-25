@@ -11,10 +11,9 @@ vi.mock('./InstancedProps', () => ({
   useDisposeSubMeshes: () => {},
 }));
 
-import { WORLD_SCALE } from '@/game/data/worlds';
 import { useGameStore } from '@/game/store/gameStore';
 import type { ResourceNodeState } from '@/game/types';
-import { UNIT } from '@/lib/scale';
+import { UNIT, WORLD_SCALE } from '@/lib/scale';
 import { mountScene, type Mounted } from '@/testing/scene';
 import ResourceNodes from './ResourceNodes';
 

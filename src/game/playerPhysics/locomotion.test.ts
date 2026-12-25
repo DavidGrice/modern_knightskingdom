@@ -5,13 +5,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { audio } from '@/lib/audio';
 import { TAIL } from '@/lib/horses';
 import { wrapAngle } from '@/lib/math';
+import { modelName } from '@/lib/modelName';
+import { standUpright } from '@/lib/obj/standUpright';
 import { UNDER_THE_SEAT } from '@/lib/rig/stances';
+import { hasFile, loadGlb } from '@/testing/assets';
 import { block, plate, slope } from '@/testing/ground';
 import { cartLivePos, cartState, resetCarts } from '../carts';
 import { gameClock } from '../clock';
 import { crewSits, crewState, manEngine } from '../crew';
 import { BUILDABLES, BUILDABLE_BY_ID, heightOf } from '../data/buildables';
-import { halvesOf, lookOf } from '../data/fronts';
+import { halvesOf, lookOf, turnToLook } from '../data/fronts';
 import { EYE_HEIGHT } from '../data/world';
 import { crewSpot, engineAt } from '../engines';
 import { EAST, NORTH, SOUTH } from '../facing';
@@ -72,8 +75,34 @@ describe('a cart the player has along', () => {
     }
   });
 
-  it('is pushed at its corner if nobody could look over it', () => {
-    expect(PUSHED.filter((type) => BUILDABLE_BY_ID[type].pushable!.atCorner)).toEqual(PUSHED.filter((type) => heightOf(type) > 2 * EYE_HEIGHT));
+  it('is pushed at its corner if it is as tall as a house', () => {
+    expect(PUSHED.filter((type) => BUILDABLE_BY_ID[type].pushable!.atCorner)).toEqual(['oc6096-1']);
+  });
+
+  it.skipIf(!PUSHED.every((type) => hasFile(BUILDABLE_BY_ID[type].model!)))('leaves whoever pushes it most of the view: over it, or past it (this machine only)', async () => {
+    cartState.pushingId = 'k1';
+    const eye = new THREE.Vector3(0, EYE_HEIGHT, 0);
+    for (const type of PUSHED) {
+      useGameStore.setState({ buildings: [placed({ type })] });
+      const { ahead, left } = carried(0, 0, 0, NORTH), url = BUILDABLE_BY_ID[type].model!;
+      const cart = new THREE.Group().add(standUpright(modelName(url), await loadGlb(url), heightOf(type)));
+      cart.rotation.y = turnToLook(type, NORTH);
+      /** how much of the view is free, from the horizon up, with the cart so far to their left */
+      const free = (aside: number) => {
+        cart.position.set(-aside, 0, -ahead);
+        cart.updateMatrixWorld(true);
+        const looks: boolean[] = [];
+        for (let up = 0; up <= 20; up += 2) {
+          for (let side = -35; side <= 35; side += 2.5) {
+            const way = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler((up * Math.PI) / 180, (side * Math.PI) / 180, 0, 'YXZ'));
+            looks.push(!new THREE.Raycaster(eye, way).intersectObject(cart).length);
+          }
+        }
+        return looks.filter(Boolean).length / looks.length;
+      };
+      expect(free(left), type).toBeGreaterThan(0.6);
+      if (left) expect(free(0), type).toBeLessThan(0.5); // (which is why)
+    }
   });
 
   it.each(DRAWN)("%s: comes behind whoever draws it, its front towards them, and clear of their horse's tail", (type) => {
@@ -103,8 +132,8 @@ describe('a cart the player has along', () => {
   it('goes up a step or a bank before them in another world, but not up a wall', () => {
     cartState.pushingId = 'k1';
     useGameStore.setState({ buildings: [placed({ type: 'warcart', world: RUINS })], destination: RUINS });
-    // (its middle is 1.8 m ahead: what lies there)
-    for (const [top, up] of [[1, 1], [2.5, 2.5], [3.5, 0], [12, 0]]) {
+    // (its middle is 2.7 m ahead: what lies there)
+    for (const [top, up] of [[1, 1], [3.5, 3.5], [4, 0], [12, 0]]) {
       const land = plate(0, 15, 0, 60);
       land.add(block(0, -10, 8, 8, 15 + top, 15));
       mountGround(RUINS, land);
