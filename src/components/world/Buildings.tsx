@@ -492,8 +492,8 @@ function BuildingMesh({ b, originOffset = ZERO_OFFSET }: { b: PlacedBuilding; or
       scale={scale}
     />
   );
-  // pieces the rig lab charted moving parts for (catapult arms, flag cloth,
-  // flames) render through the OBJ-based rig so those parts actually move;
+  // pieces the rig lab charted moving parts for (catapult arms, wheels)
+  // render through the OBJ-based rig so those parts actually move;
   // everything else stays on the cheaper static GLB path. A chart is no
   // promise of a rig, though — two ornaments have a `flag` charted and no OBJ
   // to load it from — so the still model goes along as what to draw if the

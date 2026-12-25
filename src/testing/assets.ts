@@ -27,7 +27,9 @@ globalThis.fetch = async (asked, how) => {
   if (typeof asked !== 'string' || !asked.startsWith('/')) return fetch(asked, how);
   return hasFile(asked) ? new Response(readFileSync(fileOf(asked))) : new Response(null, { status: 404 });
 };
-THREE.DefaultLoadingManager.addHandler(/\.png$/i, { load: white } as unknown as THREE.Loader);
+THREE.DefaultLoadingManager.addHandler(/\.png$/i, {
+  load: (_url: string, onLoad?: (picture: THREE.Texture) => void) => { const picture = white(); onLoad?.(picture); return picture; },
+} as unknown as THREE.Loader);
 
 /** the loader of the game's model files (.glb) */
 export function modelLoader(): ModelLoader {

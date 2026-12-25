@@ -6,8 +6,7 @@
 // somebody hangs in the air, where the original was when they were saved. Which parts those are, and what puts each of them
 // right, was worked out from the original's own models by tools/model-parts.py, which says what the table holds.
 import * as THREE from 'three';
-
-type Run = readonly number[]; // [mesh, the first of its triangles, how many]
+import type { Run } from './corners';
 
 interface Turn {
   about: readonly number[];

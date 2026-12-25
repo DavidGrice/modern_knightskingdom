@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 import { MTLLoader } from 'three/examples/jsm/loaders/MTLLoader.js';
 import { colourTops } from '@/lib/brickTops';
+import { cutToShape } from '@/lib/cardCutout';
+import { unfurlObj } from '@/lib/cloth';
 import { lightFlames } from '@/lib/flames';
 import { meshesOf } from '@/lib/meshesOf';
 import { colourObj } from '@/lib/modelColours';
@@ -13,7 +15,7 @@ import { PLASTIC } from '@/lib/plastic';
 import { smooth } from '@/lib/smooth';
 
 /** `${file}.mtl`, then `${file}.obj` with its materials, both from `base` (the MTL's pictures too). A missing or broken
- *  file rejects. */
+ *  file rejects; a missing picture does not. */
 export async function loadObjMtl(base: string, file: string): Promise<THREE.Group> {
   return finished(file, await readObj(base, file, await readMtl(base, file)));
 }
@@ -26,16 +28,31 @@ export async function loadObjOptionalMtl(base: string, file: string): Promise<TH
   return group && finished(file, group);
 }
 
-async function readMtl(base: string, file: string): Promise<MTLLoader.MaterialCreator> {
-  const materials = await new MTLLoader().setPath(base).loadAsync(`${file}.mtl`);
-  materials.preload();
-  return materials;
+interface Materials {
+  creator: MTLLoader.MaterialCreator;
+  /** until there are the pictures on them */
+  pictures: Promise<unknown>;
 }
 
-function readObj(base: string, file: string, materials: MTLLoader.MaterialCreator | null): Promise<THREE.Group> {
+async function readMtl(base: string, file: string): Promise<Materials> {
+  const creator = await new MTLLoader().setPath(base).loadAsync(`${file}.mtl`);
+  // three hands out its materials before their pictures have come, and does not say when they do
+  const pictures: Promise<void>[] = [], load = creator.loadTexture.bind(creator);
+  creator.loadTexture = (url, mapping) => {
+    let picture: THREE.Texture;
+    pictures.push(new Promise((come) => { picture = load(url, mapping, () => come(), undefined, () => come()); }));
+    return picture!;
+  };
+  creator.preload();
+  return { creator, pictures: Promise.all(pictures) };
+}
+
+async function readObj(base: string, file: string, materials: Materials | null): Promise<THREE.Group> {
   const loader = new OBJLoader().setPath(base);
-  if (materials) loader.setMaterials(materials);
-  return loader.loadAsync(`${file}.obj`);
+  if (materials) loader.setMaterials(materials.creator);
+  const model = await loader.loadAsync(`${file}.obj`);
+  await materials?.pictures;
+  return model;
 }
 
 /** Finishes a model as one is that comes as a .glb file (lib/modelLoader.ts): the same catapult is to look no other way
@@ -45,7 +62,7 @@ async function finished(file: string, model: THREE.Group): Promise<THREE.Group> 
   await putObjRight(file, parts);
   const worn = new Map<THREE.Material, THREE.Material>(); // several parts may wear one material: they still do
   const wear = (material: THREE.Material): THREE.Material => {
-    if (!worn.has(material)) worn.set(material, plastic(material as THREE.MeshPhongMaterial));
+    if (!worn.has(material)) worn.set(material, cutToShape(plastic(material as THREE.MeshPhongMaterial)));
     return worn.get(material)!;
   };
   for (const part of parts) {
@@ -56,6 +73,7 @@ async function finished(file: string, model: THREE.Group): Promise<THREE.Group> 
   }
   await colourObj(file, parts);
   lightFlames(parts);
+  await unfurlObj(file, parts);
   return model;
 }
 

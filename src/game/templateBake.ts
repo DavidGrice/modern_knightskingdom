@@ -6,6 +6,7 @@
 // stands those up). It is turned half round about the line that runs north and south through its middle, never mirrored:
 // a mirrored one has all it was built of left for right, and the writing on it backwards.
 import * as THREE from 'three';
+import { isCloth } from '@/lib/cloth';
 import { isTree } from '@/lib/landscape';
 import { materialsOf, meshesOf } from '@/lib/meshesOf';
 import { castAndCatchShadows } from '@/lib/shadows';
@@ -14,15 +15,15 @@ import { TEMPLATE_WORLD_SCALE, type WorldDestination } from './data/worlds';
 import { indexGround } from './groundIndex';
 
 /** The bake of a place one visits, as loaded (`scene`), made ready: its `middle` at (0, 0, 0), and without what is left out
- *  of it. `land` is the ground there, and `rest` what is no ground to stand on: what hangs overhead, and the trees. (A tree is a
- *  print on an upright card, and a card that leans a little is, seen from above, a strip ten centimetres wide and ten metres
- *  up.) Both are drawn partly from what is `scene`'s own and partly from what is made here, so whoever draws them disposes of
- *  what he drew. */
+ *  of it. `land` is the ground there, and `rest` what is no ground to stand on: what hangs overhead, the flags, and the trees.
+ *  (A tree is a print on an upright card, and a card that leans a little is, seen from above, a strip ten centimetres wide and
+ *  ten metres up.) Both are drawn partly from what is `scene`'s own and partly from what is made here, so whoever draws them
+ *  disposes of what they drew. */
 export function visitedBake(scene: THREE.Object3D, dest: Pick<WorldDestination, 'id' | 'middle' | 'worldScale'>): { land: THREE.Object3D; rest: THREE.Object3D } {
   const land = scene.clone(true), rest = new THREE.Group();
   const out = Object.values(LEFT_OUT[dest.id] ?? {}).flat(), overhead = BAKED_OVERHEAD[dest.id] ?? [];
   meshesOf(land).forEach((mesh, i) => {
-    if (isTree(mesh.material)) {
+    if (isTree(mesh.material) || isCloth(mesh)) {
       rest.add(mesh);
       return;
     }

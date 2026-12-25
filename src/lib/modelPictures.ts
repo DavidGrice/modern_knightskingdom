@@ -1,6 +1,6 @@
 // Which of the original game's pictures a material of a model wears. The original numbered them, and the game treats some
-// in a way of its own: the studs on the bricks (lib/brickTops.ts), the flames (lib/flames.ts), the grass and the trees of
-// the landscapes (lib/landscape.ts).
+// in a way of its own: the studs on the bricks (lib/brickTops.ts), the flames (lib/flames.ts), the lion's banner and the
+// bull's flag (lib/cardCutout.ts), the grass and the trees of the landscapes (lib/landscape.ts).
 //
 // In the models read as OBJ files a material has the number in its name: `tex001_s50t0` wears picture 1. The .glb files
 // have lost the names, and hold each picture without one. There it is known by the checksum that a PNG carries of its
@@ -10,7 +10,7 @@ import type { Material } from 'three';
 /** the pictures that are to be known by sight, by the checksum of each */
 const BY_CHECKSUM: ReadonlyMap<number, number> = new Map([
   [0xa6b4caef, 1], [0xd55a469c, 2], [0x43af8be5, 3], [0xaf7bf189, 4], [0xbc7e8531, 5],
-  [0xf1cb2ef9, 10],
+  [0xf1cb2ef9, 10], [0x7bcae66f, 85], [0x0eea5568, 91],
   // of the landscapes
   [0x490eefbe, 171], [0x18eca5c9, 172], [0x35d5bad8, 173], [0x437eb89c, 174], [0xad7e2115, 175], [0x998477d2, 177],
   [0xc39cb2bb, 178], [0x52749db8, 179], [0x2d45e6f4, 180], [0x52e1827e, 181], [0x8e93edef, 183], [0xdd1c3c65, 184],

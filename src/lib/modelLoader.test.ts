@@ -86,6 +86,11 @@ describe('ModelLoader', () => {
     for (const { material } of [red, other]) expect(material).toMatchObject({ name: '', vertexColors: false });
   });
 
+  it("cuts the bull's flag along its flames, and the lion's banner to a shield", async () => {
+    const [flag, banner, other] = (await loaded(CONVERTER, png(0x0eea5568), png(0x7bcae66f), png(0x12345678))).map(({ material }) => material as THREE.Material);
+    expect([flag, banner, other].map(({ name, alphaTest }) => [name, alphaTest])).toEqual([['tex091', 0.5], ['tex085', 0.5], ['', 0]]);
+  });
+
   it("has its colours as strong as on the original's screen, on plastic: the file gives them as if for the strength of light", async () => {
     const [plain, printed] = await loaded(CONVERTER, null, png(0x12345678));
     for (const { material } of [plain, printed]) {

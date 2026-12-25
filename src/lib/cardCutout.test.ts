@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { cutOut, keyOutCardBackground } from './cardCutout';
+import { cutOut, cutToShape, keyOutCardBackground } from './cardCutout';
 
 const WHITE = [255, 255, 255], RED = [255, 0, 0], GREEN = [20, 120, 30], DARK = [10, 60, 20];
 
@@ -69,5 +69,28 @@ describe('cutOut', () => {
     expect(at(data, 4, 1, 1)).toEqual([...GREEN, 255]);
     // the original pixels are left alone
     expect(at(map.image.data as Uint8Array, 4, 0, 0)).toEqual([...WHITE, 255]);
+  });
+});
+
+describe('cutToShape', () => {
+  /** what wears a red spot on black, by the name that the original's number for its picture gives it */
+  const wearing = (name: string) => cutToShape(new THREE.MeshStandardMaterial({ name, map: new THREE.DataTexture(card(3, 1, [0, 0, 0], [[1, 0, RED]]), 3, 1) }));
+  const seen = ({ map }: THREE.MeshStandardMaterial) => [0, 1, 2].map((x) => at(map!.image.data, 3, x, 0)[3]);
+
+  it("cuts the lion's banner and the bull's flag to the shape that is drawn on them", () => {
+    for (const material of [wearing('tex085_s50t0'), wearing('tex091')]) {
+      expect(seen(material)).toEqual([0, 255, 0]);
+      expect(material).toMatchObject({ alphaTest: 0.5, transparent: false });
+    }
+  });
+
+  it('leaves every other picture whole, whatever it has at its edge, and what has none as it is', () => {
+    for (const material of [wearing('tex084_s50t0'), wearing('')]) {
+      expect(seen(material)).toEqual([255, 255, 255]);
+      expect(material.alphaTest).toBe(0);
+    }
+    const plain = new THREE.MeshStandardMaterial({ name: 'tex091' });
+    expect(cutToShape(plain)).toBe(plain);
+    expect([plain.map, plain.alphaTest]).toEqual([null, 0]);
   });
 });

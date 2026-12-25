@@ -5,6 +5,7 @@
     python3 tools/model-parts.py bakes --converter DIR --pictures DIR FILE.lca... > src/game/data/bakedParts.generated.json
     python3 tools/model-parts.py figures --converter DIR FILE.lca... > src/lib/rig/figures.generated.json
     python3 tools/model-parts.py colours --converter DIR --pictures DIR FILE.lca... > src/lib/modelColours.generated.json
+    python3 tools/model-parts.py cloths --converter DIR --pictures DIR FILE.lca... > src/lib/modelCloths.generated.json
 
 --converter   the folder with the converter that made our files (export_textured.py and what it needs), which lies in the
               knightskingdom repository: resources/model_files/tools
@@ -51,6 +52,19 @@ original's animations name them), all of it where our file has it once its parts
             by the colour the mirrored picture is tinted with:
         parts   their numbers (left out for a map)
         runs    the same parts in the .glb file (left out for a minifigure)
+
+`cloths`: the flags and banners. The original has drawn each as it waves, in a round of 10 or of 30 drawings, of which our
+files have the first. All of them are waves of the simplest kind: every spot goes from one side to the other and back like
+the end of a pendulum, and its neighbour a little later. By model, one to a cloth, all of it in the file's own units and axes
+once the parts are put right:
+    parts   the number of its part (left out for a map)
+    runs    the same in the .glb file
+    aside   the way its spots go: a direction
+    swing   how far: so much more for each unit of the way, x y z, and so much to begin with (0 where the cloth is held) ...
+    most    ... but no farther than this
+    phase   and how far through its round a spot is in the first drawing: the same four numbers, in radians. The spot is
+            `sin(phase)` of its swing aside there, and as time goes by the phase grows: every wave runs away from where the
+            cloth is held (the drawings of some are numbered the other way about)
 """
 import argparse
 import json
@@ -104,7 +118,7 @@ NECK = 1000
 
 def main():
     ask = argparse.ArgumentParser(usage='see the head of this file')
-    ask.add_argument('what', choices=['poses', 'bakes', 'figures', 'colours'])
+    ask.add_argument('what', choices=['poses', 'bakes', 'figures', 'colours', 'cloths'])
     ask.add_argument('--converter', required=True)
     ask.add_argument('--pictures')
     ask.add_argument('models', nargs='+')
@@ -129,6 +143,8 @@ def main():
         print(table(figure_of))
     elif asked.what == 'colours':
         print(table(colours_of))
+    elif asked.what == 'cloths':
+        print(table(cloths_of))
     else:
         print('{\n"leftOut":' + table(left_out_of) + ',\n"overhead":' + table(overhead_of) + '\n}')
 
@@ -261,6 +277,85 @@ def metals_of(name, path, pictures):
     } for tint, numbers in drawn.items() if numbers}
 
 
+def cloths_of(name, path, pictures):
+    """The flags and banners of the model at `path`, and how each waves."""
+    from export_obj import mat_vec
+    root, is_map = tree(path)
+    shapes = shapes_of(path)
+    waving = [(part, point, turned, wave) for part, point, turned in places_in(root).values()
+              if part['type'] != GROUP and (wave := wave_of(shapes[part['type'] + 1], part['size']))]
+    if not waving:
+        return None
+    _, runs = triangles(path, pictures)
+
+    def cloth(part, point, turned, wave):
+        def across_file(slope, begin):
+            """What is `slope` x v + `begin` for a spot v of the part, for the same spot in our file."""
+            way = mat_vec(turned, slope)
+            begin += sum(slope[i] * part.get('rot', {}).get('center', [0, 0, 0])[i] - way[i] * point[i] for i in range(3))
+            return [*(tidy(v * 1000, 5) for v in (way[0], -way[1], way[2])), tidy(begin, 5)]
+
+        aside, swing, most, phase = wave
+        return {
+            **({} if is_map else {'parts': [part['number']]}), 'runs': runs_of([part['number']], runs),
+            'aside': [tidy(v, 5) for v in (lambda way: (way[0], -way[1], way[2]))(mat_vec(turned, aside))],
+            'swing': [tidy(v / 1000, 5) for v in across_file(*swing)], 'most': tidy(most / 1000, 4), 'phase': across_file(*phase),
+        }
+
+    return [cloth(*found) for found in waving]
+
+
+def wave_of(shape, size):
+    """How the drawings of `shape` wave, one of them after the other: which way its spots go (the axis it is thin along),
+    how far, no farther than what, and how far through they are in the first. What is so much more for each step of the way
+    is given as (slope, what to begin with). None if there is but one drawing, or what is drawn is no cloth: a bat's wings
+    go up and down, and forward and back besides."""
+    spots = [[[p / 0x4000 * size[i] for i, p in enumerate(at)] for at in point['pos']]
+             for point in shape.get('points', []) if len(point['pos']) > 1 and isinstance(point['pos'][0], list)]
+    if not spots:
+        return None
+    moves = [max(max(at[i] for at in spot) - min(at[i] for at in spot) for spot in spots) for i in range(3)]
+    thin, = [i for i in range(3) if moves[i] == max(moves)][:1]
+    if sum(move > size[thin] / 100 for move in moves) > 1:
+        return None
+    rounds = len(spots[0])
+    middle = size[thin] / 2
+
+    def swung(spot):
+        """How far `spot` goes to either side, and how far through that it begins."""
+        ahead, now = (2 / rounds * sum((at[thin] - middle) * turn(2 * math.pi * k / rounds) for k, at in enumerate(spot))
+                      for turn in (math.cos, math.sin))
+        return math.hypot(ahead, now), math.atan2(ahead, now)
+
+    found = [(spot[0], *swung(spot)) for spot in spots]
+    most = max(far for _, far, _ in found)
+    flat = [i for i in range(3) if i != thin]
+    held = [at for at, far, _ in found if far < most / 100]
+    # it is held along one of its edges
+    along = next(i for i in flat if max(at[i] for at in held) - min(at[i] for at in held) < size[i] / 100)
+    edge = held[0][along]
+    nearest = min((abs(at[along] - edge), far, at[along]) for at, far, _ in found if far > most / 100)
+    swing = [nearest[1] / (nearest[2] - edge) if i == along else 0 for i in range(3)]
+    # from one spot to the next one, by each of its two ways, the phase changes by less than half a round
+    phase = [0, 0, 0]
+    for i in flat:
+        steps = [(abs(b[0][i] - a[0][i]), (b[2] - a[2] + math.pi) % (2 * math.pi) - math.pi, b[0][i] - a[0][i])
+                 for a in found for b in found if min(a[1], b[1]) > most / 100
+                 and abs(b[0][i] - a[0][i]) > size[i] / 100 and all(abs(b[0][j] - a[0][j]) < size[j] / 100 for j in flat if j != i)]
+        shortest = min(steps)[0]
+        near = [change / step for far, change, step in steps if far < shortest * 1.1]
+        phase[i] = sum(near) / len(near)
+    begin = [far_through - sum(phase[i] * at[i] for i in flat) for at, far, far_through in found if far > most / 100]
+    begin = math.atan2(sum(map(math.sin, begin)), sum(map(math.cos, begin)))
+    if phase[along] * swing[along] > 0:  # the same in the first drawing, and the other way about from there
+        phase, begin = [-of for of in phase], math.pi - begin
+    for at, far, _ in found:  # it is as it says, or the shape is no such cloth
+        says = min(most, sum(swing[i] * at[i] for i in flat) - swing[along] * edge)
+        spot = middle + says * math.sin(sum(phase[i] * at[i] for i in flat) + begin)
+        assert abs(far - says) < most / 50 and abs(at[thin] - spot) < most / 25, (at, far, says, spot)
+    return [float(i == thin) for i in range(3)], (swing, -swing[along] * edge), most, (phase, begin)
+
+
 def limbs(part, sizes):
     """The children of `part` that are of one of these sizes and turn about a point of their own."""
     return [child for child in part['children'] if is_shown(child) and 'rot' in child and is_of_size(child, *sizes)]
@@ -308,6 +403,14 @@ def tree(path):
     objects = (parse_template(path) if is_map else lca_parser.parse_lca(path))['wld']['objects']
     export_obj.build_tree(objects)
     return dict(objects[0], pos=[0, 0, 0]), is_map  # the converter puts it there
+
+
+def shapes_of(path):
+    """The shapes of the model at `path`. A part has the one after the number it gives."""
+    import lca_parser
+    from export_template import parse_template
+    header, _ = lca_parser.split_container(open(path, 'rb').read())
+    return (parse_template if header.get('category') == 'User' else lca_parser.parse_lca)(path)['shp']['shapes']
 
 
 def world_of(path):

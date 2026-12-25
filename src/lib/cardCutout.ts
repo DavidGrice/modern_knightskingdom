@@ -3,11 +3,12 @@
 // alpha channel at all (checked in the destination bakes and in the original extraction alike: spr171-183, spr191 and
 // spr197 are 3-channel PNGs), and the background is ONE exact colour that also fills the gaps between a conifer's tiers.
 // A material drawn from one as it is shows the tree on an opaque rectangle; this gives it the cut-out the background
-// stood for.
+// stood for. The bull's flag is cut along its flames in the same way, and the lion's banner to a shield.
 //
-// Keyed by the caller — never applied to every texture with a plain border: decals and backdrops (a shield on black,
-// a LEGO stud on white, the stone strips on green) have one too, and must stay as they are.
+// Keyed by the caller — never applied to every texture with a plain border: decals and backdrops (a LEGO stud on white,
+// the stone strips on green) have one too, and must stay as they are.
 import * as THREE from 'three';
+import { pictureOn } from './modelPictures';
 
 /**
  * Key a card's background out of its RGBA pixels, in place. The key is the corner pixel's colour (every card sprite's
@@ -66,4 +67,13 @@ export function cutOut(card: THREE.Texture): THREE.DataTexture {
   cut.type = THREE.UnsignedByteType;
   cut.needsUpdate = true;
   return cut;
+}
+
+/** the original's pictures of a cloth that is no rectangle: the lion's banner and the bull's flag */
+const CLOTHS: ReadonlySet<number> = new Set([85, 91]);
+
+/** Cuts what wears `material` to the shape of the picture on that, if it is one of those that have one. */
+export function cutToShape(material: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+  if (!material.map || !CLOTHS.has(pictureOn(material) ?? 0)) return material;
+  return Object.assign(material, { map: cutOut(material.map), alphaTest: 0.5 });
 }
