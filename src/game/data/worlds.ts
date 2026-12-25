@@ -19,7 +19,7 @@ export const TEMPLATE_WORLD_SCALE = 0.32;
 /** The scale of the eight worlds. They were made smaller three times, after playing them, the last time in August 2026: a
  *  castle is 29 m wide now. Nothing else has to be changed with it, for the places there are written in the landscapes' own
  *  units (data/places.ts). */
-const WORLD_SCALE = 0.075;
+export const WORLD_SCALE = 0.075;
 
 export interface WorldDestination {
   id: string;

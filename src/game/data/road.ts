@@ -12,10 +12,10 @@
 // concept was needed for the extension, only new cells.
 import { SIGNPOST } from './world';
 import { exposeDebug } from '@/lib/debugHooks';
+import { GRID_UNIT } from '@/lib/scale';
 
-/** 256mm at the wall family's unified k=0.05 */
-export const ROAD_TILE = 12.8;
-
+/** how wide a road plate is: 256 units, on the building grid (12.8 m) */
+export const ROAD_TILE = 256 * GRID_UNIT;
 
 /** direction bits, in the order N, E, S, W */
 const N = 1, E = 2, So = 4, W = 8;

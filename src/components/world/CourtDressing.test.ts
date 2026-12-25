@@ -3,9 +3,9 @@ import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('./PropModel', async () => (await import('@/testing/scene')).props);
-vi.mock('./Buildings', async () => {
+vi.mock('./Torch', async () => {
   const { createElement } = await import('react');
-  return { Torch: () => createElement('object3D', { name: 'torch' }) };
+  return { default: () => createElement('object3D', { name: 'torch' }) };
 });
 
 import { NPC_BY_ID } from '@/game/data/npcs';
@@ -60,11 +60,16 @@ describe("the King's Approach", () => {
     expect(dais.min.z).toBeGreaterThan(Math.max(NPC_KING.z, queen.z) + 0.5);
     expect(dais.min.z).toBeLessThan(NPC_KING.z + 3);
     expect(dais.min.y).toBeCloseTo(floor, 4);
+    // whoever sits in it looks where the King looks: north, and he is on the model's front (+z)
+    const front = new THREE.Vector3(0, 0, 1).applyQuaternion(mounted!.scene.getObjectByName(THRONE)!.getWorldQuaternion(new THREE.Quaternion()));
+    expect(front.z).toBeCloseTo(-1, 9);
     // a banner and a torch to either side
     for (const pair of [spots(BANNER), spots('torch')]) {
       expect(pair.map((p) => Math.sign(p.x - NPC_KING.x)).sort()).toEqual([-1, 1]);
       expect(pair[0].x + pair[1].x).toBeCloseTo(2 * NPC_KING.x, 2);
     }
+    // (one of the banners the other's mirror image)
+    expect(mounted!.scene.getObjectsByProperty('name', BANNER).map((o) => Math.sign(o.matrixWorld.determinant())).sort()).toEqual([-1, 1]);
   });
 
   it('has John’s stores round him on the ground, and nothing where one stands to talk to him', async () => {

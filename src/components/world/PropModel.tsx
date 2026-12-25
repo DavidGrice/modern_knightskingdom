@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 import * as THREE from 'three';
 import { modelName } from '@/lib/modelName';
 import { standUpright } from '@/lib/obj/standUpright';
+import type { PieceHeight } from '@/lib/scale';
 import { castAndCatchShadows } from '@/lib/shadows';
 import { useModel } from '@/game/models';
 
@@ -70,7 +71,7 @@ const normalizedPropCache = new Map<string, THREE.Group>();
 
 /** The model at `url`, stood upright: life size, or `height` metres tall, which is for a piece of the catalogue. Everybody
  *  who asks for the same is given the same: draw a copy of it. */
-export function useNormalizedProp(url: string, height?: number): THREE.Group {
+export function useNormalizedProp(url: string, height?: PieceHeight): THREE.Group {
   const scene = useModel(url);
   return useMemo(() => {
     const cacheKey = `${url}::${height}`;
@@ -101,7 +102,7 @@ export default function PropModel({
 }: {
   url: string;
   /** how tall a piece of the catalogue stands (metres); nothing else says so for itself (lib/scale.ts) */
-  height?: number;
+  height?: PieceHeight;
   position?: [number, number, number];
   yaw?: number;
   scale?: number;

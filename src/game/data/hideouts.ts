@@ -6,6 +6,7 @@
 // of SITE_HALF either way — room for a camp and, later, a stronghold of castle-set walls (G-15b) — on level ground one can
 // walk to (data/places.test.ts holds it to that, as it does whoever lives there), open grass, clear of the arrival, the
 // residents, the guild's hall and all the landscape has standing.
+import type { SetDown } from './dressing';
 import { resolveDestPoint, WORLD_DESTINATION_BY_ID } from './worlds';
 
 export interface HideoutSite {
@@ -53,11 +54,22 @@ export interface CampPart {
   at: [number, number];
   /** what the prompt calls it: "Set the tent alight" */
   name: string;
+  /** what a pile of stores is of, about its middle */
+  stores?: SetDown[];
 }
 export const CAMP_PARTS: CampPart[] = [
   { id: 'tent_w', at: [-6.5, -3.5], name: 'the tent' },
   { id: 'tent_n', at: [0, -6.5], name: 'the tent' },
   { id: 'tent_e', at: [6.5, -3.5], name: 'the tent' },
-  { id: 'crates', at: [4.85, -0.05], name: 'the stores' },
-  { id: 'barrels', at: [-2.45, -1.95], name: 'the barrels' },
+  {
+    id: 'crates', at: [4.85, -0.05], name: 'the stores',
+    stores: [{ what: 'chest', x: -0.5, z: -0.55, yaw: 0.4 }, { what: 'crate', x: 0.7, z: 0.95, yaw: 1.2 }],
+  },
+  {
+    id: 'barrels', at: [-2.45, -1.95], name: 'the barrels',
+    stores: [{ what: 'barrel', x: -0.4, z: 0.35 }, { what: 'barrel', x: 0.4, z: -0.35, yaw: 0.8 }],
+  },
 ];
+
+/** ...and where its men have their weapons: on the original's own stand for the Bull's */
+export const CAMP_ARMOURY: SetDown[] = [{ what: 'armoury', x: -4.2, z: 3.2, yaw: Math.PI / 2 }];

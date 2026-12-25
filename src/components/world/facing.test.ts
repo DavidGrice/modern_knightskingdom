@@ -3,13 +3,14 @@ import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../character/RiggedFigure', async () => (await import('@/testing/scene')).figures);
-vi.mock('../character/RealPropPart', () => ({ default: () => null }));
 vi.mock('./PropModel', async () => (await import('@/testing/scene')).props);
-vi.mock('./Buildings', () => ({ Torch: () => null })); // (the rooms' torches)
+vi.mock('./Torch', () => ({ default: () => null }));
+vi.mock('./Rail', () => ({ ToolRail: () => null, WeaponRail: () => null }));
 
 import { agentManager } from '@/ai/core/AgentManager';
 import { WILDLIFE_POPULATION } from '@/ai/sync/wildlifeSync';
 import { COMPANION_ID } from '@/game/data/companion';
+import { MODELS } from '@/game/data/dressing';
 import { INTERIORS, enterSpawnFor, pocketFor } from '@/game/data/interiors';
 import { INTERIOR_RESIDENTS, NPC_BY_ID } from '@/game/data/npcs';
 import { CEDRIC_REVEAL_QUEST, CEDRIC_WORLD, RESIDENT_TALK_RANGE } from '@/game/data/world';
@@ -154,8 +155,9 @@ describe('who looks where, as drawn', () => {
     mounted = await mountScene(createElement(CedricCamp));
     expect(off(drawnYaw('Cedric the Bull'), NORTH)).toBeLessThan(1);
     await mounted.change(() => { useGameStore.setState({ defeatedCedric: true }); });
-    const [cedric, bars] = ['Cedric the Bull', '/assets/props/windows_doors/06_l318500.glb']
-      .map((name) => mounted!.scene.getObjectByName(name)!.getWorldPosition(new THREE.Vector3()));
+    const spots = (name: string) => mounted!.scene.getObjectsByProperty('name', name).map((o) => o.getWorldPosition(new THREE.Vector3()));
+    const [cedric] = spots('Cedric the Bull'), panels = spots(MODELS.lattice.model);
+    const bars = panels.reduce((sum, p) => sum.add(p), new THREE.Vector3()).divideScalar(panels.length);
     expect(off(drawnYaw('Cedric the Bull'), yawTo(cedric, bars))).toBeLessThan(1);
   });
 });

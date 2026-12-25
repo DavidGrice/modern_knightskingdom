@@ -77,9 +77,9 @@ export const RESIDENT_TALK_RANGE = 1.5;
 // enterInterior/exitInterior), not a walk-through door, so the room stays fully
 // sealed and can't be stumbled into from outside.
 export const KEEP_INTERIOR = { x: 85, z: 85, halfX: 6, halfZ: 5 };
-export const KEEP_CHEST_POS = { x: KEEP_INTERIOR.x + 3.3, z: KEEP_INTERIOR.z + 2.6 };
-// beside the throne (see KeepInteriorRoom.tsx's Throne(), at local (0, halfZ-1.2))
-export const KEEP_THRONE_POS = { x: KEEP_INTERIOR.x + 1.6, z: KEEP_INTERIOR.z + (KEEP_INTERIOR.halfZ - 1.2) };
+/** in it the treasure, by its east wall, and the throne, across from the door (data/interiors.ts sets them down) */
+export const KEEP_CHEST_POS = { x: KEEP_INTERIOR.x + 5.95, z: KEEP_INTERIOR.z + 2.4 };
+export const KEEP_THRONE_POS = { x: KEEP_INTERIOR.x, z: KEEP_INTERIOR.z + 4.3 };
 export const KEEP_ENTER_RANGE = 6; // the keep footprint is large; allow reaching it from its base
 
 // A travel signpost near spawn opens the map of the nine original template
@@ -131,6 +131,8 @@ export const STARTER_VILLAGE_CLEAR: { x: number; z: number; r: number }[] = [
 /** Cedric the Bull's camp, before the gate of the Rival Castle (CedricCamp.tsx) */
 export const CEDRIC_WORLD = 'template-05';
 export const CEDRIC_CAMP = placeAt(CEDRIC_WORLD, 'cedric');
+/** the height of its ground: written down, since a landscape that is not loaded has no ground to ask */
+export const CEDRIC_GROUND = 7.358;
 export const CEDRIC_REVEAL_QUEST = 'knights_arms';
 export const CEDRIC_INTERACT_RANGE = 5;
 

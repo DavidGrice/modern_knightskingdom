@@ -7,13 +7,16 @@ import { quintainSpins } from '@/game/quintain';
 import { cartLivePos } from '@/game/carts';
 import { GROW_TIME } from '@/game/store/gameStore';
 import { useGameStore } from '@/game/store/gameStore';
-import { BUILDABLE_BY_ID, labAssetId, solidOffsetRotated } from '@/game/data/buildables';
+import { BUILDABLE_BY_ID, heightOf, labAssetId, solidOffsetRotated } from '@/game/data/buildables';
+import { STALL_GOODS } from '@/game/data/dressing';
 import RiggedProp from './RiggedProp';
 import { hasAnimatedRig } from '@/lib/propRig';
 import ConstructionSiteModel, { SurveyorStakes } from './ConstructionSite';
+import Dressing from './Dressing';
 import LabFlame from './LabFlame';
 import PropModel from './PropModel';
 import JailModel from './JailModel';
+import Torch from './Torch';
 import { isBuilt } from '@/game/types';
 import type { Buildable, PlacedBuilding } from '@/game/types';
 import { SCOPED_DESTINATIONS, type WorldDestination } from '@/game/data/worlds';
@@ -94,27 +97,6 @@ function Forge() {
   );
 }
 
-export function Torch() {
-  // original standard-pole model (l395700) with a flame effect on top
-  return (
-    <group>
-      <Suspense
-        fallback={
-          <mesh position-y={0.55} castShadow>
-            <cylinderGeometry args={[0.045, 0.06, 1.1, 7]} />
-            <meshStandardMaterial color="#5d3d20" roughness={1} />
-          </mesh>
-        }
-      >
-        <PropModel url="/assets/props/castle_accessories/04_l395700.glb" height={1.3} />
-      </Suspense>
-      <Suspense fallback={null}>
-        <LabFlame height={0.42} position={[0, 1.3, 0]} intensity={7} distance={11} />
-      </Suspense>
-    </group>
-  );
-}
-
 function Quintain({ id }: { id: string }) {
   // original rotating-axes training device (oc6095-2); the whole machine
   // spins about its pedestal when struck
@@ -137,7 +119,7 @@ function Quintain({ id }: { id: string }) {
           </mesh>
         }
       >
-        <PropModel url="/assets/props/oc6095-2.glb" height={2.2} />
+        <PropModel url="/assets/props/oc6095-2.glb" height={heightOf('quintain')} />
       </Suspense>
     </group>
   );
@@ -200,7 +182,7 @@ function GateFixture({ id }: { id: string }) {
     <group>
       <group ref={portcullis}>
         <Suspense fallback={null}>
-          <PropModel url="/assets/props/windows_doors/06_l318500.glb" height={3.2} />
+          <PropModel url="/assets/props/windows_doors/06_l318500.glb" height={heightOf('gate')} />
         </Suspense>
       </group>
       <group ref={bridge} position={[0, 0, 1]}>
@@ -255,7 +237,7 @@ function DoorFixture({ id }: { id: string }) {
   return (
     <group ref={lift}>
       <Suspense fallback={null}>
-        <PropModel url="/assets/props/windows_doors/12_l407100.glb" height={2.8} />
+        <PropModel url="/assets/props/windows_doors/12_l407100.glb" height={heightOf('door')} />
       </Suspense>
     </group>
   );
@@ -275,7 +257,7 @@ function WindowFixture({ id }: { id: string }) {
     <Suspense fallback={null}>
       <PropModel
         url={`/assets/props/windows_doors/${open ? '16_l453202' : '14_l453201'}.glb`}
-        height={0.84}
+        height={heightOf('window')}
       />
     </Suspense>
   );
@@ -321,7 +303,7 @@ function CartMesh({ b, def, yaw, originOffset = ZERO_OFFSET }: { b: PlacedBuildi
   return (
     <group ref={group} position={[b.x - originOffset.x, b.y ?? 0, b.z - originOffset.z]} rotation-y={yaw}>
       <Suspense fallback={null}>
-        <PropModel url={def.model!} height={def.size[1]} />
+        <PropModel url={def.model!} height={heightOf(b.type)} />
       </Suspense>
     </group>
   );
@@ -329,9 +311,7 @@ function CartMesh({ b, def, yaw, originOffset = ZERO_OFFSET }: { b: PlacedBuildi
 
 // no dedicated "market stall" model exists in the extraction, so the frame
 // and awning are procedural (same rule the campfire/forge/bed already
-// follow) — dressed with two real extracted props: the barrel (l248900,
-// already used elsewhere) and a wooden crate (l473800, copied but unused
-// until now) standing in for stock on the counter.
+// follow). Its wares are the original's.
 function MarketStall() {
   return (
     <group>
@@ -352,10 +332,7 @@ function MarketStall() {
         <coneGeometry args={[1.7, 0.7, 4]} />
         <meshStandardMaterial color="#a4392f" roughness={0.85} />
       </mesh>
-      <Suspense fallback={null}>
-        <PropModel url="/assets/props/scenery/l248900.glb" height={0.9} position={[-0.85, 0, -0.55]} />
-        <PropModel url="/assets/props/scenery/l473800.glb" height={0.55} position={[0.7, 0.9, 0.6]} yaw={0.3} />
-      </Suspense>
+      <Dressing of={STALL_GOODS} />
     </group>
   );
 }
@@ -383,7 +360,7 @@ function ConstructionSite({ b, originOffset = ZERO_OFFSET }: { b: PlacedBuilding
     return (
       <group position={[b.x - originOffset.x, y, b.z - originOffset.z]} rotation-y={yaw} scale={scale}>
         <Suspense fallback={null}>
-          <ConstructionSiteModel url={def.model} size={def.size} progress={progress} worldY={y} scale={scale} />
+          <ConstructionSiteModel url={def.model} size={[w, heightOf(b.type), d]} progress={progress} worldY={y} scale={scale} />
         </Suspense>
       </group>
     );
@@ -486,7 +463,7 @@ function BuildingMesh({ b, originOffset = ZERO_OFFSET }: { b: PlacedBuilding; or
   const still = (
     <PropModel
       url={def.model!}
-      height={def.size[1]}
+      height={heightOf(b.type)}
       position={[px - solidWorld[0], y, pz - solidWorld[1]]}
       yaw={yaw}
       scale={scale}
@@ -504,7 +481,7 @@ function BuildingMesh({ b, originOffset = ZERO_OFFSET }: { b: PlacedBuilding; or
       <Suspense fallback={null}>
         <RiggedProp
           assetId={labId}
-          height={def.size[1]}
+          height={heightOf(b.type)}
           position={[px, y, pz]}
           yaw={yaw}
           buildingId={b.id}

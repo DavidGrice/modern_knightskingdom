@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fixedSolids, quarterTurnOf } from './fixedSolids';
+import { drawnSolids, fixedSolids, pushOutOfBox, quarterTurnOf } from './fixedSolids';
+import { CEDRICS_TOWER, MODELS } from './data/dressing';
+import { HIDEOUTS } from './data/hideouts';
 import { CAMP_GUARD_RADIUS, MERCHANT_CAMP_WALLS, MERCHANT_SPOT } from './data/trade';
+import { CEDRIC_CAMP, CEDRIC_GROUND, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD, PLAYER_RADIUS } from './data/world';
 import { hasLineOfSight, navBlocked, rebuildNav } from './navgrid';
+import { collide } from './playerPhysics/collide';
+import { useGameStore } from './store/gameStore';
+import { strongholdSite } from './strongholds';
 
 describe("the merchant camp's walls, as solids", () => {
   it('are its five pieces, at home and nowhere else', () => {
@@ -24,6 +30,45 @@ describe("the merchant camp's walls, as solids", () => {
     const a = fixedSolids(null), b = fixedSolids(null);
     expect(a.map((s) => [s.x, s.z])).toEqual(MERCHANT_CAMP_WALLS.map((w) => [w.x, w.z]));
     expect(a).not.toBe(b);
+  });
+});
+
+describe("Cedric's siege tower, as a solid", () => {
+  const at = { x: CEDRIC_CAMP.x + CEDRICS_TOWER.x, z: CEDRIC_CAMP.z + CEDRICS_TOWER.z }, [w, d] = MODELS.siegeTower.foot;
+  const here = () => useGameStore.setState({ destination: CEDRIC_WORLD, completedQuests: [CEDRIC_REVEAL_QUEST] });
+  afterEach(() => useGameStore.setState({ destination: null, completedQuests: [] }));
+
+  it('stands in his camp once there is a camp, on its ground, and nowhere else', () => {
+    expect(drawnSolids(CEDRIC_WORLD)).toEqual([]);
+    here();
+    expect(drawnSolids(CEDRIC_WORLD)).toEqual([
+      { kind: 'box', ...at, hx: w / 2, hz: d / 2, yaw: 0, top: CEDRIC_GROUND + MODELS.siegeTower.size[1] },
+    ]);
+    // looked at by every step of the player's: made once
+    expect(drawnSolids(CEDRIC_WORLD)).toBe(drawnSolids(CEDRIC_WORLD));
+    expect(drawnSolids('template-01')).toEqual([]);
+  });
+
+  it('is there with whatever walls stand in that world', () => {
+    const was = useGameStore.getState().sites, walled = { ...strongholdSite(HIDEOUTS[0], 4), world: CEDRIC_WORLD };
+    useGameStore.setState({ sites: [...was, walled] });
+    const walls = drawnSolids(CEDRIC_WORLD);
+    expect(walls.length).toBeGreaterThan(3);
+    here();
+    expect(drawnSolids(CEDRIC_WORLD)).toHaveLength(walls.length + 1);
+    useGameStore.setState({ sites: was });
+  });
+
+  it('stops whoever walks up to it, from any side', () => {
+    here();
+    for (const [ax, az] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      // half a metre into it, from outside
+      const x = at.x + ax * (w / 2 - 0.5), z = at.z + az * (d / 2 - 0.5);
+      const { nx, nz } = collide(useGameStore.getState(), false, { x: x + ax, y: CEDRIC_GROUND, z: z + az }, x, z);
+      expect([nx - at.x, nz - at.z]).toEqual([expect.closeTo(ax * (w / 2 + PLAYER_RADIUS), 6), expect.closeTo(az * (d / 2 + PLAYER_RADIUS), 6)]);
+    }
+    // ...and leaves him the rest of the camp: his own place, and where one stands to talk to him
+    for (const s of drawnSolids(CEDRIC_WORLD)) expect(pushOutOfBox(s, CEDRIC_CAMP.x, CEDRIC_CAMP.z, 2)).toBeNull();
   });
 });
 

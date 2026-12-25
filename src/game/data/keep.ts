@@ -13,10 +13,9 @@
 // and unified to k=0.05 in the 2026-07-20 scale pass (see buildables.ts) —
 // straights are 8m wide, corners and turrets 4m square — and the foundation
 // below is sized off those numbers so a full ring closes exactly.
+import type { PieceHeight } from '@/lib/scale';
 import type { ItemId } from '../types';
-
-const B = '/assets/props/buildings';
-const P = '/assets/props';
+import { BUILDABLE_BY_ID, heightOf } from './buildables';
 
 /** the foundation is 16m square: two 8m wall runs per side between 4m corners */
 export const KEEP_SIZE = 16;
@@ -60,10 +59,11 @@ interface KeepPart {
   blurb: string;
   /** which socket kinds will take it */
   fits: SocketKind[];
+  /** the piece of the catalogue it is, whose model, picture and height it has */
+  piece: string;
   model: string;
   thumb: string;
-  /** rendered height in metres */
-  height: number;
+  height: PieceHeight;
   cost: Partial<Record<ItemId, number>>;
   buildXp: number;
   /** a manned wall walk: defenders posted to the keep stand this high */
@@ -72,42 +72,36 @@ interface KeepPart {
   gate?: boolean;
 }
 
-/**
- * What can stand where. Every model here is a piece of the mc00 castle set
- * the game already ships, at the family's unified scale.
- */
-const KEEP_PARTS: KeepPart[] = [
+/** What can stand where: pieces of the catalogue, all of them. */
+const KEEP_PARTS: KeepPart[] = ([
   {
     id: 'corner_turret', name: 'Corner Turret', blurb: 'A tall watch turret — archers see further from it.',
-    fits: ['corner'], model: `${B}/mc003.glb`, thumb: `${B}/mc003.png`,
-    height: 8.16, cost: { stone: 16, wood: 4 }, buildXp: 55, walkway: 4.2,
+    fits: ['corner'], piece: 'mc003', cost: { stone: 16, wood: 4 }, buildXp: 55, walkway: 4.2,
   },
   {
     id: 'corner_block', name: 'Corner Bastion', blurb: 'A squat, thick-walled corner. Cheaper, and it still closes the ring.',
-    fits: ['corner'], model: `${B}/mc004.glb`, thumb: `${B}/mc004.png`,
-    height: 4.32, cost: { stone: 10 }, buildXp: 35, walkway: 3.6,
+    fits: ['corner'], piece: 'mc004', cost: { stone: 10 }, buildXp: 35, walkway: 3.6,
   },
   {
     id: 'wall_crenel', name: 'Crenellated Wall', blurb: 'A battlemented run with a walk along the top.',
-    fits: ['wall'], model: `${B}/mc007.glb`, thumb: `${B}/mc007.png`,
-    height: 5.28, cost: { stone: 14 }, buildXp: 45, walkway: 3.6,
+    fits: ['wall'], piece: 'stonewall', cost: { stone: 14 }, buildXp: 45, walkway: 3.6,
   },
   {
     id: 'wall_low', name: 'Low Wall', blurb: 'A plain course of stone. It will do until there is more stone.',
-    fits: ['wall'], model: `${B}/mc005.glb`, thumb: `${B}/mc005.png`,
-    height: 3.4, cost: { stone: 8 }, buildXp: 25,
+    fits: ['wall'], piece: 'mc005', cost: { stone: 8 }, buildXp: 25,
   },
   {
     id: 'gatehouse', name: 'Gatehouse', blurb: 'A way in. A castle with no gate is a wall you live behind.',
-    fits: ['wall'], model: `${P}/windows_doors/06_l318500.glb`, thumb: `${P}/windows_doors/06_l318500.png`,
-    height: 3.2, cost: { stone: 10, iron_bar: 2 }, buildXp: 40, gate: true,
+    fits: ['wall'], piece: 'gate', cost: { stone: 10, iron_bar: 2 }, buildXp: 40, gate: true,
   },
   {
     id: 'great_hall', name: 'Great Hall', blurb: 'The hall itself. Nothing else on this foundation is a castle without it.',
-    fits: ['centre'], model: `${B}/mc001.glb`, thumb: `${B}/mc001.png`,
-    height: 3.84, cost: { stone: 20, wood: 12, plank: 8 }, buildXp: 80,
+    fits: ['centre'], piece: 'mc001', cost: { stone: 20, wood: 12, plank: 8 }, buildXp: 80,
   },
-];
+] satisfies Omit<KeepPart, 'model' | 'thumb' | 'height'>[]).map((part) => {
+  const { model, thumb } = BUILDABLE_BY_ID[part.piece];
+  return { ...part, model: model!, thumb: thumb!, height: heightOf(part.piece) };
+});
 
 export const KEEP_PART_BY_ID: Record<string, KeepPart> = Object.fromEntries(
   KEEP_PARTS.map((p) => [p.id, p]),

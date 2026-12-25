@@ -1,5 +1,5 @@
 // CLN-26 · where the player's step may take them this frame: the frame's collision block, moved from
-// PlayerController.tsx as it was — inside a building its own room's walls (and the keep's furniture); at a
+// PlayerController.tsx as it was — inside a building its own room's furniture and walls; at a
 // destination the edge of its valley, (G-15b) its placed pieces and what the world draws there — a band's stronghold —
 // and whatever stands in its landscape; at home placed pieces (stepped onto or walked under when they can be), the
 // village's huts and the signpost, the keep's walls (wave 69), trees and rocks, the pond and water, the world's edge. It
@@ -8,7 +8,7 @@
 // G-15b · a destination's placed pieces stopped nobody: its branch held the player to where one can walk and pushed
 // him out of the Sealed Crypt's walls, and no more, so he walked through Richard's jail at Challenge Ground V, the wall
 // of Challenge II, the engines of IV and whatever he had built on a claimed plot (ROADMAP.md, "a placed piece at a
-// destination stops nobody"). Now the home's own two passes (outOfPlaced, outOfDrawn) run there too, over that world's
+// destination stops nobody"). Now the home's own two passes (outOfPlaced, outOfBoxes) run there too, over that world's
 // pieces — a ghost outline, a raised gate or an open door, the keep's plate and the cart he pushes or has hitched let him
 // by as at home. Each puts him out of a piece by its nearer side, so a player standing inside one when it came (an old
 // save, a piece set down round him) steps out of it; the build view, which moves no player, places and moves pieces
@@ -16,18 +16,15 @@
 import * as THREE from 'three';
 import { useGameStore } from '@/game/store/gameStore';
 import { CLAIM_RADIUS, sizeFor, collisionBoxesFor } from '@/game/data/buildables';
-import {
-  FISHING_DOCK, KEEP_CHEST_POS, KEEP_INTERIOR, PLAYER_RADIUS,
-  POND, WORLD_HALF,
-} from '@/game/data/world';
+import { FISHING_DOCK, KEEP_INTERIOR, PLAYER_RADIUS, POND, WORLD_HALF } from '@/game/data/world';
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
-import { INTERIORS, pocketFor } from '@/game/data/interiors';
+import { INTERIORS, KEEP_OFF_WALLS, pocketFor } from '@/game/data/interiors';
 import { dungeonState } from '@/game/dungeon';
 import { isBuilt, isDoorLike, isHomeBuilding, type PlacedBuilding } from '@/game/types';
 import { pushOutOfWater } from '@/game/waterworks';
 import { destinationGroundY, getMountedRegion, keepOffVisitedGround, visitedValley } from '@/game/ground';
 import { STEP, type Valley } from '@/game/valley';
-import { drawnSolids, fixedSolids, pushOutOfBox } from '@/game/fixedSolids';
+import { drawnSolids, fixedSolids, pushOutOfBox, roomSolids, type SolidBox } from '@/game/fixedSolids';
 import { cartState } from '@/game/carts';
 import { STEP_UP, WALKWAY_STEP } from './floor';
 
@@ -36,37 +33,20 @@ interface Feet { x: number; y: number; z: number }
 // collisions: buildings (AABB, unless we can step onto or walk under
 // them), the village's huts and the signpost (turned boxes), trees &
 // rocks (circles), pond, world bounds — or, inside a generalised
-// interior (data/interiors.ts), that room's own walls (and,
-// specifically inside the Keep, its bespoke furniture) instead
+// interior (data/interiors.ts), what stands about in that room and its
+// walls instead
 export function collide(st: ReturnType<typeof useGameStore.getState>, riding: boolean, feet: Feet, nx: number, nz: number): { nx: number; nz: number } {
   const feetY = feet.y;
   if (st.interior) {
     const insideBuilding = st.buildings.find((b) => b.id === st.interior);
     const def = insideBuilding ? INTERIORS[insideBuilding.type] : null;
     if (def && insideBuilding) {
+      ({ nx, nz } = outOfBoxes(roomSolids(st), feetY, nx, nz, STEP_UP));
       const pocket = pocketFor(insideBuilding.type, insideBuilding.id);
-      const ix = def.halfX - 0.6;
-      const iz = def.halfZ - 0.6;
+      const ix = def.halfX - KEEP_OFF_WALLS;
+      const iz = def.halfZ - KEEP_OFF_WALLS;
       nx = THREE.MathUtils.clamp(nx, pocket.x - ix, pocket.x + ix);
       nz = THREE.MathUtils.clamp(nz, pocket.z - iz, pocket.z + iz);
-      // the Keep's own bespoke obstacles: the throne (back wall) and the
-      // treasure chest (corner) — both fixed at KEEP_INTERIOR's own
-      // world position, since that pocket never moves
-      if (insideBuilding.type === 'keep') {
-        for (const [ox, oz, r] of [
-          [KEEP_INTERIOR.x, KEEP_INTERIOR.z + KEEP_INTERIOR.halfZ - 1.2, 1.1],
-          [KEEP_CHEST_POS.x, KEEP_CHEST_POS.z, 0.7],
-        ] as const) {
-          const dx = nx - ox;
-          const dz = nz - oz;
-          const d2 = dx * dx + dz * dz;
-          if (d2 < r * r && d2 > 1e-6) {
-            const d = Math.sqrt(d2);
-            nx = ox + (dx / d) * r;
-            nz = oz + (dz / d) * r;
-          }
-        }
-      }
     }
   } else if (st.destination) {
     // The edge of where he can walk: the valley's, whose border a hill too steep to climb and a castle's wall are part of
@@ -121,16 +101,16 @@ export function collide(st: ReturnType<typeof useGameStore.getState>, riding: bo
     }
     // G-15b · the pieces placed in this world, and what the world draws in it (a band's stronghold), as at home
     ({ nx, nz } = outOfPlaced(st, [st.buildings], st.destination, riding, feetY, nx, nz));
-    ({ nx, nz } = outOfDrawn(st.destination, feetY, nx, nz));
+    ({ nx, nz } = outOfBoxes(drawnSolids(st.destination), feetY, nx, nz));
     if (valley) ({ nx, nz } = outOfLand(valley, feet, nx, nz));
   } else {
     // the player's buildings, and the walls the world puts up itself (the
     // merchant's camp — game/fixedSolids.ts): the same boxes, the same push
     ({ nx, nz } = outOfPlaced(st, [st.buildings, fixedSolids(null)], null, riding, feetY, nx, nz));
     // the village's huts and the signpost, and the keep's pieces standing
-    ({ nx, nz } = outOfDrawn(null, feetY, nx, nz));
+    ({ nx, nz } = outOfBoxes(drawnSolids(null), feetY, nx, nz));
     for (const n of st.nodes) {
-      // herbs are a 0.35m ground prop (ResourceNodes.tsx's HerbGroup) —
+      // herbs are flowers in the grass (ResourceNodes.tsx's HerbGroup) —
       // walkable like fishing spots, not a physical obstacle. Reported
       // 2026-07-28 as an invisible wall around every herb patch: this
       // loop gave them the SAME 1.1-radius block as a boulder (the
@@ -240,7 +220,7 @@ function outOfPlaced(
     // detection (foundKeep, gameStore.ts) — its real footprint is a
     // flat courtyard plate (SiteAssembly.tsx) with no collision of its
     // own. Wave 69 (G-02): the pieces raised on it stop the player as
-    // what the world draws does (fixedSolids.ts's keepSolids, outOfDrawn)
+    // what the world draws does (fixedSolids.ts's keepSolids, outOfBoxes)
     if (b.type === 'keep') continue;
     // the cart being pushed or hitched goes with the player (game/carts.ts, cartLivePos): its stored place is where it
     // stood when it was taken up, and stopping the player there pinned him against a cart that had moved on
@@ -280,14 +260,14 @@ function outOfPlaced(
   return { nx, nz };
 }
 
-/** What the world draws in `region` (game/fixedSolids.ts's drawnSolids: at home the village's huts and the signpost and
- *  the keep's pieces standing; G-15b · at a destination a band's stronghold's) pushes the player's step out of it: turned
- *  boxes from the ground up, the same push in each one's own frame, unless the player is above it — or, on a keep
- *  piece's wall walk, close enough under its top to step up onto it as floor.ts's floorHeightAt does (the ring's walks
- *  are not one level: a turret's stands 0.6 m above the run it meets) */
-function outOfDrawn(region: string | null, feetY: number, nx: number, nz: number): { nx: number; nz: number } {
-  for (const s of drawnSolids(region)) {
-    if (feetY + (s.walk ? WALKWAY_STEP : 0) >= s.top) continue;
+/** What the world draws of itself (game/fixedSolids.ts's drawnSolids: at home the village's huts and the signpost and
+ *  the keep's pieces standing; G-15b · at a destination a band's stronghold's), or what stands about in a room, pushes the
+ *  player's step out of it: turned boxes from the ground up, the same push in each one's own frame, unless the player is
+ *  above it or close enough under its top to step up onto it as floor.ts's floorHeightAt does: in a room `step`, on a keep
+ *  piece's wall walk more (the ring's walks are not one level: a turret's stands 0.6 m above the run it meets) */
+function outOfBoxes(solids: readonly SolidBox[], feetY: number, nx: number, nz: number, step = 0): { nx: number; nz: number } {
+  for (const s of solids) {
+    if (feetY + (s.walk ? WALKWAY_STEP : step) >= s.top) continue;
     const out = pushOutOfBox(s, nx, nz, PLAYER_RADIUS);
     if (!out) continue;
     nx = out.x;

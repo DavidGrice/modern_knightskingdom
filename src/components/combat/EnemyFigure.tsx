@@ -15,7 +15,7 @@ import { SADDLE_Y } from '@/lib/horses';
 import { preloadClip, type RiggedMinifig } from '@/lib/minifigRig';
 import type { RiggedProp as RiggedHorse } from '@/lib/propRig';
 import { SEATED } from '@/lib/rig/stances';
-import { BUILDABLE_BY_ID } from '@/game/data/buildables';
+import { MODELS } from '@/game/data/dressing';
 import { haulOf } from '@/game/plunder';
 import PropModel from '../world/PropModel';
 import { KIND_FIGURE } from '@/game/data/enemies';
@@ -24,11 +24,11 @@ import { knockClips, knockPlay } from '@/game/combat/knockdown';
 import { swingOf } from '@/game/enemyAi/engage';
 import type { EnemyCue } from '@/game/enemyAi/frame';
 
-/** G-06 · the props a thief's load is drawn with — the Barrel's and the Stockpile's crate's own molds, no new asset —
- *  and how tall each stands on his back */
-const LOADS = [
-  { model: BUILDABLE_BY_ID.barrel.model!, height: 0.6 },
-  { model: BUILDABLE_BY_ID.stockpile.model!, height: 0.5 },
+/** G-06 · what a thief's load is drawn with, and how it lies against his back (0.175 m behind the body joint): a barrel
+ *  upright, and a crate on end, its open side to him */
+const LOADS: { model: string; at: [x: number, y: number, z: number]; tipped: number }[] = [
+  { model: MODELS.barrel.model, at: [0, 0, -0.18 - MODELS.barrel.size[2] / 2], tipped: 0 },
+  { model: MODELS.crate.model, at: [0, 0.3, -0.18 - MODELS.crate.size[1]], tipped: Math.PI / 2 },
 ];
 
 /** G-06 · A thief's load, slung on his back (the body joint, behind the chest the chestplate covers), drawn from the
@@ -41,9 +41,9 @@ function CarriedLoad({ data }: { data: EnemyData }) {
     if (group.current) group.current.visible = haulOf(data.carried) > 0;
   });
   return (
-    <group ref={group} position={[0, 0, -0.38]} visible={false}>
+    <group ref={group} position={load.at} rotation-x={load.tipped} visible={false}>
       <Suspense fallback={null}>
-        <PropModel url={load.model} height={load.height} />
+        <PropModel url={load.model} />
       </Suspense>
     </group>
   );

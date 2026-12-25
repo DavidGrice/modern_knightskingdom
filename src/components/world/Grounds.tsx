@@ -7,6 +7,7 @@
 // and a boundary stone at the near edge carrying its name.
 import { useMemo } from 'react';
 import { Billboard } from '@react-three/drei';
+import { BUILDABLE_BY_ID, heightOf } from '@/game/data/buildables';
 import { deedName, GROUNDS, groundOpen, type RectSection } from '@/game/data/grounds';
 import { CULTIVATED_PLOTS, MAX_PLOT_STAGE, plotStakeAt } from '@/game/data/cultivatedPlots';
 import { distanceToRoad, ROAD_REACH, ROAD_TILE, roadGateFor, routeCells } from '@/game/data/road';
@@ -21,9 +22,7 @@ import { useGroundY } from './useGround';
 // around each section instead, tinted with the same open/locked palette the
 // strips used, so the state-legibility stays but the object reads as world
 // content rather than a UI overlay drawn on the grass.
-const FENCE_URL = '/assets/props/scenery/l607900.glb';
-const FENCE_LENGTH = 2.4; // matches the fence buildable's own size[0]
-const FENCE_HEIGHT = 1.1; // matches size[1]
+const FENCE = BUILDABLE_BY_ID.fence;
 const OPEN_TINT = '#ffffff';   // no tint — the piece's own real wood colour
 const LOCKED_TINT = '#7e8ba0'; // multiply-darkened, cool slate — "not yet"
 
@@ -72,7 +71,7 @@ if (process.env.NODE_ENV !== 'production') {
 function fencePosts(g: RectSection): { x: number; z: number; yaw: number }[] {
   const posts: { x: number; z: number; yaw: number }[] = [];
   const addRun = (length: number, along: 'x' | 'z', offset: number, sign: 1 | -1) => {
-    const count = Math.max(1, Math.round(length / FENCE_LENGTH));
+    const count = Math.max(1, Math.round(length / FENCE.size[0]));
     const step = length / count;
     for (let i = 0; i < count; i++) {
       const t = -length / 2 + step * (i + 0.5);
@@ -147,7 +146,7 @@ export default function Grounds() {
           pinned to its long-standing, already-shipped behavior instead of
           silently inheriting the new default. Worth the same treatment in
           a future pass. */}
-      <InstancedProp url={FENCE_URL} height={FENCE_HEIGHT} nodes={fenceNodes} frustumCulled={false} />
+      <InstancedProp url={FENCE.model!} height={heightOf(FENCE.id)} nodes={fenceNodes} frustumCulled={false} />
       {rings.map(({ g, open, gate }) => (
         // a boundary stone at the ground's gate, with the ground's name
         // and — while it is beyond your deed — what buys it

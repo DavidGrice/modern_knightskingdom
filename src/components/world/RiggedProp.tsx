@@ -20,6 +20,7 @@ import * as THREE from 'three';
 import { loadRiggedProp, type RiggedProp as Rig } from '@/lib/propRig';
 import { crewState } from '@/game/crew';
 import { wrapAngle } from '@/lib/math';
+import type { PieceHeight } from '@/lib/scale';
 import { exposeDebug } from '@/lib/debugHooks';
 import { gameClock } from '@/game/clock';
 
@@ -75,7 +76,7 @@ export default function RiggedProp({
 }: {
   assetId: string;
   /** how tall a piece of the catalogue stands (metres); nothing else says so for itself (lib/scale.ts) */
-  height?: number;
+  height?: PieceHeight;
   position?: [number, number, number];
   yaw?: number;
   /** placed-building id, so this instance can respond to its own fire events */

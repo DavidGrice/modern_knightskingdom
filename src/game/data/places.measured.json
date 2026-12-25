@@ -37,7 +37,8 @@
   "template-05": {
     "arrival": {"x":88.5,"z":22.5,"half":2,"ground":7.358,"low":0,"high":0,"outside":0},
     "cedric": {"x":79.125,"z":60,"half":7,"ground":7.358,"low":0,"high":0,"outside":0},
-    "plot": {"x":7.5,"z":57,"half":14,"ground":7.358,"low":0,"high":0,"outside":0}
+    "plot": {"x":7.5,"z":57,"half":14,"ground":7.358,"low":0,"high":0,"outside":0},
+    "Cedric's siege tower": {"x":87.125,"z":63.5,"half":3.5,"ground":7.358,"low":0,"high":0,"outside":0}
   },
   "template-06": {
     "arrival": {"x":11.25,"z":24.75,"half":2,"ground":15.693,"low":0,"high":0,"outside":0},

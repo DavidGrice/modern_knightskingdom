@@ -19,14 +19,34 @@ import { wrapAngle } from '@/lib/math';
 import { ringAngles } from '@/lib/geometry';
 import { useWorldFrame } from './useWorldFrame';
 
-const CYL = '/assets/props/cylindrical';
 const B = '/assets/props/buildings';
 
+const STONE = '#6b6b72';
 const SEG_COUNT = 22;
 // the ring is told in radians from north, growing to the east
 const GAP_HALF = 0.35; // left open either side of north: the entrance
-/** its turrets: one either side of the entrance, and one at each of its other three sides */
-const TURRETS = [-GAP_HALF, GAP_HALF, Math.PI / 2, Math.PI, Math.PI * 1.5];
+/** the posts in it: one either side of the entrance, and one at each of its other three sides */
+const POSTS = [-GAP_HALF, GAP_HALF, Math.PI / 2, Math.PI, Math.PI * 1.5];
+
+/** A post, half as high again as a man, with one of the original's pennants on it. (Its pole stands 0.54 m to the west of the
+ *  middle of the model.) */
+function Post() {
+  return (
+    <group>
+      <mesh position-y={1.2} castShadow receiveShadow>
+        <cylinderGeometry args={[0.42, 0.48, 2.4, 14]} />
+        <meshStandardMaterial color={STONE} roughness={1} />
+      </mesh>
+      <mesh position-y={2.49} castShadow receiveShadow>
+        <cylinderGeometry args={[0.58, 0.58, 0.18, 14]} />
+        <meshStandardMaterial color={STONE} roughness={1} />
+      </mesh>
+      <Suspense fallback={null}>
+        <PropModel url="/assets/props/castle_accessories/06_l449500.glb" position={[0.54, 2.58, 0]} />
+      </Suspense>
+    </group>
+  );
+}
 
 /** Wave 57 (F6) · a courtier at the honour stand, to look at and no more: nobody of the court is to be had for it, and
  *  Storm is the duellist here. `x` and `z` are his place from the ring's middle. He looks at the bridge there, and at the
@@ -78,25 +98,17 @@ export default function BattleDome() {
           receiveShadow
         >
           <boxGeometry args={[2.3, 1.8, 0.4]} />
-          <meshStandardMaterial color="#6b6b72" roughness={1} />
+          <meshStandardMaterial color={STONE} roughness={1} />
         </mesh>
       ))}
-      <Suspense fallback={null}>
-        {TURRETS.map((angle) => (
-          <PropModel
-            key={angle}
-            url={`${CYL}/00_l306200.glb`}
-            height={2.4}
-            position={[Math.sin(angle) * R, 0, -Math.cos(angle) * R]}
-          />
-        ))}
-      </Suspense>
+      {POSTS.map((angle) => (
+        <group key={angle} position={[Math.sin(angle) * R, 0, -Math.cos(angle) * R]}><Post /></group>
+      ))}
       {/* Wave 56 (F3): the duel bridge across the ring's middle, from the entrance to where Storm stands at its south end
-          (data/places.ts), and an honour stand of flags, shields and halberds to the west of it. Both as large as they
-          were built: the heights are the models' own. */}
+          (data/places.ts), and an honour stand of flags, shields and halberds to the west of it. */}
       <Suspense fallback={null}>
-        <PropModel url={`${B}/oc6095b5.glb`} height={4.27} yaw={-Math.PI / 2} />
-        <PropModel url={`${B}/oc6095b4.glb`} height={7.35} position={[-4.5, 0, 0]} yaw={Math.PI / 2} />
+        <PropModel url={`${B}/oc6095b5.glb`} yaw={-Math.PI / 2} />
+        <PropModel url={`${B}/oc6095b4.glb`} position={[-4.5, 0, 0]} yaw={Math.PI / 2} />
       </Suspense>
       <DuelSpectator x={-3.3} z={-0.9} />
     </Grounded>

@@ -41,15 +41,14 @@ import { WILDLIFE_POPULATION } from '@/ai/sync/wildlifeSync';
 import { useWorldFrame } from './useWorldFrame';
 
 const ASSET_URL = '/assets/props/creatures/l254600.glb';
-// A small ground songbird, distinct from the wild falcon's own 0.9 m — the
-// same donor mesh at a different scale, per this file's own header.
-const HEIGHT = 0.26;
+/** A songbird is a fifth as large as the wild falcon, whose model it is: the original has no other bird (this file's header). */
+const SMALL = 1 / 5;
 /** its beak is on the model's +x side (Wildlife.tsx's falcon, the same model, flies by it), and a yaw of 0 looks -z
  *  (game/facing.ts) */
 const BEAK_TURN = Math.PI / 2;
 
 function Songbird({ id }: { id: string }) {
-  const model = useNormalizedProp(ASSET_URL, HEIGHT);
+  const model = useNormalizedProp(ASSET_URL);
   const instance = useMemo(() => model.clone(true), [model]);
   const group = useRef<THREE.Group>(null);
   // desync each bird's own hop clock, same convention as Wildlife.tsx's own
@@ -78,7 +77,7 @@ function Songbird({ id }: { id: string }) {
 
   return (
     <group ref={group}>
-      <primitive object={instance} />
+      <primitive object={instance} scale={SMALL} />
     </group>
   );
 }

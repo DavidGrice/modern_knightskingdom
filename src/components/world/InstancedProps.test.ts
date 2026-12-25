@@ -4,6 +4,7 @@ import { createElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { UNIT } from '@/lib/scale';
+import { tall } from '@/testing/pieces';
 import { mountScene } from '@/testing/scene';
 import { capacityFor, InstancedProp, instancesSphere, placeInstances, type InstancedNode } from './InstancedProps';
 
@@ -106,7 +107,7 @@ describe("an instanced batch's culling sphere", () => {
 
 describe('a batch of a model', () => {
   it('draws it in the size it has beside a minifigure, or as tall as the catalogue has the piece, at each of its nodes', async () => {
-    for (const [height, unit] of [[undefined, UNIT], [3, 3 / 12]] as const) {
+    for (const [height, unit] of [[undefined, UNIT], [tall(3), 3 / 12]] as const) {
       const world = await mountScene(createElement(InstancedProp, { url: 'crate.glb', nodes: [{ x: 5, y: 1, z: 7, yaw: 0, scale: 2 }], height }));
       const [batch] = world.scene.children as THREE.InstancedMesh[], { min, max } = new THREE.Box3().setFromObject(batch), [w, h, d] = [16, 12, 24].map((v) => 2 * v * unit);
       expect([...min, ...max]).toEqual([5 - w / 2, 1, 7 - d / 2, 5 + w / 2, 1 + h, 7 + d / 2].map((v) => expect.closeTo(v, 5)));

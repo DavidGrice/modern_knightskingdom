@@ -35,7 +35,7 @@ const CRAFTED: Buildable[] = [
   },
   {
     id: 'torch', name: 'Torch', icon: '🕯️', category: 'essentials',
-    size: [0.7, 1.5, 0.7], snap: 1, stackable: false,
+    size: [0.7, 1.64, 0.7], snap: 1, stackable: false, // the pole's own height (lib/scale.ts)
     cost: { wood: 2 }, buildXp: 4,
   },
   {
@@ -248,7 +248,7 @@ const CRAFTED: Buildable[] = [
   },
   {
     id: 'quintain', name: 'Quintain', icon: '🎯', category: 'defense',
-    size: [1.2, 2.3, 1.2], snap: 1, stackable: false,
+    size: [1.2, 2.48, 1.2], snap: 1, stackable: false, // as large as the original's beside its knights (lib/scale.ts)
     cost: { plank: 3, stone: 1 }, buildXp: 10,
     requiresUnlock: 'building2',
     // Wave 29 · 1× Roof Slope 8×6 (the crossarm) = 3 plank, 1× Tower Piece

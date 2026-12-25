@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { useGameStore } from '@/game/store/gameStore';
 import { InstancedProp, InstancedSubMeshes, useDisposeSubMeshes, type InstancedNode, type SubMesh } from './InstancedProps';
 import { FISHING_DOCK } from '@/game/data/world';
+import { WORLD_SCALE } from '@/game/data/worlds';
+import { UNIT } from '@/lib/scale';
 import { useGroundY } from './useGround';
 import type { ResourceNodeState } from '@/game/types';
 
@@ -27,6 +29,10 @@ function TreeStump({ node }: { node: ResourceNodeState }) {
 // (or very near) neutral white, i.e. the model's own real baked color.
 const SEASON_TREE_TINT = ['#ffffff', '#f2f5df', '#dc9a4d', '#93a8c0'];
 
+/** A tree is no larger here than those that grow in the other worlds, and they are as large as their landscapes: beside a
+ *  minifigure even the great pine is hardly more than a bush (lib/scale.ts). */
+const GROWN = WORLD_SCALE / UNIT;
+
 // Every living tree sharing one model url renders as instances of that one
 // normalized GLB (see InstancedProps.tsx) instead of its own PropModel — same
 // look, a fraction of the draw calls once the forest count grows.
@@ -37,14 +43,14 @@ function TreeGroup({ url, nodes }: { url: string; nodes: ResourceNodeState[] }) 
   const instances: InstancedNode[] = useMemo(
     () => nodes.map((n) => ({
       // shrink slightly as it takes damage
-      x: n.x, z: n.z, y: groundY(n.world, n.x, n.z), yaw: n.yaw, scale: n.scale * (0.7 + 0.3 * (n.hitsLeft / 3)), color: tint,
+      x: n.x, z: n.z, y: groundY(n.world, n.x, n.z), yaw: n.yaw, scale: GROWN * n.scale * (0.7 + 0.3 * (n.hitsLeft / 3)), color: tint,
     })),
     [nodes, tint, groundY],
   );
   // frustumCulled=false: one ground's living trees are a small, compact
   // cluster (see InstancedProp's own doc) — the historical case this
   // opt-out was validated for.
-  return <InstancedProp url={url} height={4.8} nodes={instances} frustumCulled={false} />;
+  return <InstancedProp url={url} nodes={instances} frustumCulled={false} />;
 }
 
 // Wave 16 · rocks were the one resource-node kind still built from inline
@@ -134,10 +140,9 @@ const HERB_URL = '/assets/props/scenery/l374100.glb';
 
 // O6 · they did not stop existing at night — they stopped being visible.
 // respawnAt/hitsLeft (the actual persistence state) have no time-of-day
-// component anywhere in the store; a 0.35m ground prop under night's 0.28
-// ambient (vs 0.75 by day) is just genuinely hard to see. `selfLit` keeps it
-// findable without changing what "persist" actually meant here — the data
-// was always there.
+// component anywhere in the store; a flower in the grass is just genuinely
+// hard to see by night. `selfLit` keeps it findable without changing what
+// "persist" actually meant here — the data was always there.
 function HerbGroup({ nodes }: { nodes: ResourceNodeState[] }) {
   const groundY = useGroundY();
   const instances: InstancedNode[] = useMemo(
@@ -146,7 +151,7 @@ function HerbGroup({ nodes }: { nodes: ResourceNodeState[] }) {
   );
   // frustumCulled=false: one meadow's herbs are a small, compact cluster —
   // see TreeGroup's identical note above.
-  return <InstancedProp url={HERB_URL} height={0.35} nodes={instances} selfLit frustumCulled={false} />;
+  return <InstancedProp url={HERB_URL} nodes={instances} selfLit frustumCulled={false} />;
 }
 
 const DOCK_LENGTH = Math.hypot(
