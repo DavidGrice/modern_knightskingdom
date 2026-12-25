@@ -139,7 +139,7 @@ function pushNorth(p: { x: number; y: number; z: number }, metres: number, each:
   for (let s = 0; s < metres; s++) {
     p.z -= 1;
     carryCarts(game(), p, 0, false, EYE_HEIGHT);
-    p.y = floorUnder(game(), p, false, EYE_HEIGHT) + EYE_HEIGHT;
+    p.y = floorUnder(game(), p.x, p.z, p.y - EYE_HEIGHT, false).y + EYE_HEIGHT;
     each();
   }
 }

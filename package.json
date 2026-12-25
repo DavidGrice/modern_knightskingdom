@@ -13,7 +13,7 @@
     "typecheck": "tsc --noEmit",
     "verify": "npm run typecheck && npm run test:unit && npm run build",
     "test:unit": "vitest run",
-    "prepare-assets": "node scripts/prepare-assets.mjs && node scripts/gen-collision.mjs && node scripts/compress-textures.mjs"
+    "prepare-assets": "node scripts/prepare-assets.mjs && node scripts/compress-textures.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

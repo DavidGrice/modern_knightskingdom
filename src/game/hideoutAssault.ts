@@ -16,7 +16,7 @@
 //   walked in on waveDefense's timer from a ring about the fire, on the band's own ground (campGround: never in its
 //   walls), and coming on at him wherever he stands;
 // - 'torch' — each tent and each pile of its stores set alight by E held at it (findTarget's torch target), burning
-//   BURN_SECONDS with the fire's flames (HideoutCamp.tsx) and left charred. All of them burnt is the win.
+//   BURN_SECONDS (hideoutCamp.ts) with the fire's flames and left charred. All of them burnt is the win.
 // The win: the band burnt out (hideoutSlice's burnHideout: strength 0, nothing grows for BURNT_DAYS — so no raid on its
 // account, the pressure it added gone), a bounty by its strength, and once a share of the plunder ledger
 // (storySlice's payPlunderShare); every man of the band still at its ground throws down his arms and goes (G-16b: its
@@ -29,10 +29,12 @@ import { useGameStore, type GameState } from './store/gameStore';
 import { foesIn, useEnemyStore, type EnemyData } from './combat';
 import { CAMP_FIRE, CAMP_PARTS, HIDEOUT_AT, SITE_HALF, hideoutSpot, type HideoutSite } from './data/hideouts';
 import { capital, hideoutOf } from './hideouts';
+import { BURN_SECONDS, campBurn, resetCampBurn } from './hideoutCamp';
 import { campPoint } from './strongholds';
 import { siteById } from './sites/sites';
 import { strongholdWayIn } from './siegeCamp';
-import { keepSolids, pushOutOfBox } from './fixedSolids';
+import { roomFor, type Body } from './solidGeometry';
+import { siteSolids } from './solids';
 import { majorEventOn } from './majorEvents';
 import { assaultPhase, assaultState, clearPhase, startAssault, tickAssault, wavesPhase, type AssaultLoss, type WavesRun } from './assault';
 import { getNavGridOrNull } from './navgrid';
@@ -53,8 +55,6 @@ export const BOUNTY_PER_STRENGTH = 40;
 const XP_PER_STRENGTH = 40;
 /** seconds E is held at a tent or a pile of stores to set it alight — the construct hold's feel, a little longer */
 export const TORCH_HOLD = 1.2;
-/** seconds a part of the camp burns before it is left charred */
-export const BURN_SECONDS = 8;
 /** the counter-attack comes from this far about the fire — inside the band's ground — a man every WAVE_INTERVAL s, the
  *  next wave WAVE_GAP s after the last of one is down, each coming on at the player for WAVE_ALERT s wherever he is */
 const WAVE_RING: [number, number] = [14, 18];
@@ -75,16 +75,6 @@ const STRONGHOLD_WAVES: Record<number, number[]> = { 3: [3, 3, 3], 4: [3, 4, 4],
 export function wavesFor(strength: number): number[] {
   return strength <= 1 ? [2] : strength === 2 ? [3, 3] : STRONGHOLD_WAVES[Math.min(5, strength)];
 }
-
-/** the camp's parts set alight in the assault under way, by CAMP_PARTS id: the seconds each still burns, 0 once it is
- *  charred, none for a part standing — and the band's destination it is at */
-export const campBurn: { site: string | null; parts: Record<string, number> } = { site: null, parts: {} };
-
-function resetCampBurn(): void {
-  campBurn.site = null;
-  campBurn.parts = {};
-}
-onSessionReset(resetCampBurn);
 
 /** the band's men at its hideout, standing or falling: its sentries and its counter-attack (never a raid's) */
 function bandMen(destination: string): EnemyData[] {
@@ -108,14 +98,17 @@ export function stormable(st: Pick<GameState, 'destination' | 'hideouts' | 'site
   return walls && !strongholdWayIn(walls) ? null : site;
 }
 
+/** how much room a man needs who comes up on the band's ground: half a metre to every side, to over his head (metres) */
+const manOn = (ground: number): Body => ({ r: 0.5, low: ground + 0.1, high: ground + 2 });
+
 /** whether (x, z) is the band's own ground, where its counter-attack can come from: inside its square — all of
- *  it ground one can walk to (data/places.test.ts) — never in its walls (G-16b: the boxes they stand on, and
- *  half a metre about them, whatever the grid says — its window follows the player, and past it says nothing), and,
- *  where the destination's grid has it, walkable there (no piece on it) */
+ *  it ground one can walk to (data/places.test.ts) — never in its walls (G-16b: whatever the grid says — its window
+ *  follows the player, and past it says nothing), and, where the destination's grid has it, walkable there (no piece on
+ *  it) */
 export function campGround(site: HideoutSite, x: number, z: number): boolean {
   const at = hideoutSpot(site);
   if (Math.abs(x - at.x) > SITE_HALF || Math.abs(z - at.z) > SITE_HALF) return false;
-  if (keepSolids(site.destination).some((box) => pushOutOfBox(box, x, z, 0.5))) return false;
+  if (!roomFor(siteSolids(site.destination), [], x, z, manOn(site.groundY))) return false;
   const grid = getNavGridOrNull(site.destination);
   return !grid?.inBounds(x, z) || grid.isWalkable(x, z);
 }

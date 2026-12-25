@@ -1,14 +1,12 @@
 'use client';
 // CLN-14 · one region's navigation grid — obstacle rasterization, the height field, and A* — moved verbatim out of
 // game/navgrid.ts (which re-exports NavGrid; its header explains what the grid is derived from).
-import { solidsOf, type CollisionBox } from '../data/buildables';
-import { isBuilt, isHomeBuilding, standsOpen, type PlacedBuilding } from '../types';
 import { activeTerrainExclusions, terrainBlocks } from '../navTerrain';
-import { drawnSolids, fixedSolids, type SolidBox, type WorldSolid } from '../fixedSolids';
-import { wideSolids } from './wideSolids';
+import { STEP_UP } from '../playerPhysics/body';
 import { waterworks } from '../waterworks';
 import { getMountedRegion, visitedGroundAt } from '../ground';
-import { useGameStore } from '../store/gameStore';
+import type { Round, Solid } from '../solidGeometry';
+import { solidsIn, standingSolids } from '../solids';
 import { onRoad } from '../data/road';
 import { hasSettlementRoad, onSettlementRoad } from '../data/settlementRoads';
 import navgridConfig from '../../ai/config/navgrid.json';
@@ -28,9 +26,9 @@ export const HOME_HALF = navgridConfig.home.halfExtent;
  *  hugs a wall so tightly that the collision solver undoes it */
 export const AGENT_RADIUS = 0.55;
 
-/** a box only blocks if it actually intersects the band a walker occupies */
-const WALK_LOW = 0.55;   // matches game/playerPhysics/floor.ts's STEP_UP: lower is a kerb
-const WALK_HIGH = 1.7;   // above this it is an overhang you pass beneath
+/** a box only blocks if it actually intersects the band a walker occupies: what is lower is a kerb to them as it is to the
+ *  player, and what is higher they pass beneath */
+export const WALK_LOW = STEP_UP, WALK_HIGH = 1.7;
 
 /** Requested 2026-07-30: A* prefers a road cell over open ground by this
  *  fraction of its ordinary step cost — real enough to route someone onto
@@ -68,38 +66,10 @@ interface NavGridOptions {
   /** window mode only (§2.3): the largest per-cell height step a walker can
    *  climb. A neighbour pair whose rasterized `|Δy|` exceeds this is
    *  unlinked during search, same as a blocked cell. Deliberately just above
-   *  the player's own ~0.55 m step height (STEP_UP, game/playerPhysics/floor.ts), so agent traversal matches
+   *  the player's own ~0.55 m step height (STEP_UP, game/playerPhysics/body.ts), so agent traversal matches
    *  what the player can climb. Unset (fixed/home grids) means no height
    *  field is ever built and this check never fires. */
   maxStep?: number;
-}
-
-/**
- * Wave 20 · the per-building obstacle source, factored out of
- * `NavGrid.rebuild()` below so `hasLineOfSight` (also this wave, in
- * nav/lineOfSight.ts) can share it instead of keeping a second, driftable
- * copy of "which pieces actually block something here." Purely mechanical —
- * `rebuild()`'s own behavior is unchanged, this is the same filter it always
- * ran, just callable from two places now. Boxes come back in the piece's own
- * local frame exactly as `solidsOf` returns them — translating by
- * `b.x/b.y/b.z` is each caller's own job, since one wants a flattened 2D
- * footprint and the other a real 3D box.
- */
-export function forEachObstacleBox(
-  buildings: PlacedBuilding[],
-  region: string | null,
-  cb: (b: PlacedBuilding, box: CollisionBox) => void,
-): void {
-  for (const b of buildings) {
-    // a construction-site ghost is not yet an obstacle; a building outside
-    // this grid's own region is nowhere near it
-    if (!isBuilt(b)) continue;
-    const buildingRegion = isHomeBuilding(b) ? null : (b.world ?? null);
-    if (buildingRegion !== region) continue;
-    // one that stands open is walked through here as by the player (game/playerPhysics/collide.ts): a villager's way
-    // leads through the door you left open, instead of round your whole yard
-    for (const box of solidsOf(b, standsOpen(b, useGameStore.getState().gateOpen))) cb(b, box);
-  }
 }
 
 /**
@@ -134,23 +104,11 @@ export class NavGrid {
   private readonly recentreAt: number;
 
   private blocked: Uint8Array;
-  private builtFrom: PlacedBuilding[] | null = null;
-  // Wave 12 · the second real input to rebuild(). Digging a waterway changes no
-  // building at all, so the `builtFrom === buildings` identity check below would
-  // otherwise no-op forever and villagers would keep walking over the new water.
-  // -1 can never be a live revision (waterworks.rev starts at 0), so the first
-  // rebuild always runs.
-  private builtWaterRev = -1;
-  // the third: the walls the world puts up itself (game/fixedSolids.ts). Their
-  // list is a fresh one until the collision shapes file has been read and one
-  // kept list after, so the first rebuild once it has been read re-stamps them.
-  private builtFixed: PlacedBuilding[] | null = null;
-  // the fourth: what the world draws that is no placed piece (the village's huts and the signpost, and the keep's pieces
-  // standing: fixedSolids.ts's drawnSolids) — a new list whenever the keep's record changes (wave 69), so a piece
-  // raised, ruined or rebuilt, or the gatehouse opened or shut, is stamped at the next rebuild
-  private builtDrawn: SolidBox[] | null = null;
-  // the mask a wide walker plans on (wideMask), with the obstacle mask and the solids it was made from
-  private wide: { from: Uint8Array; solids: WorldSolid[]; mask: Uint8Array } | null = null;
+  // what the obstacle grid was last made of (rebuild): all that is solid in its world, the water that has been cut there
+  // (waterworks.rev), and the ground they stand on
+  private builtFrom: { solids: readonly Solid[]; water: number; ground: Float32Array | null } | null = null;
+  // the mask a wide walker plans on (wideMask), with the obstacle mask and the trees and rocks it was made from
+  private wide: { from: Uint8Array; standing: readonly Round[]; mask: Uint8Array } | null = null;
   // which cells a walker can get between at all (regionOf): the grid's regions, with the obstacle mask and the height
   // field they were told apart on
   private regions: { from: Uint8Array; heights: Float32Array | null; of: Int32Array } | null = null;
@@ -281,11 +239,9 @@ export class NavGrid {
    *
    * Recentring invalidates `builtFrom` rather than rebuilding immediately —
    * the SAME array indices now address different world cells (the origin
-   * moved), so the existing obstacle data is stale regardless of whether the
-   * building list itself changed. The next `rebuild(buildings)` call (from
-   * wherever already calls it) picks this up: `builtFrom === buildings`
-   * would otherwise wrongly no-op, since the buildings array's own identity
-   * has not changed, only this grid's relationship to world space has.
+   * moved), so the existing obstacle data is stale regardless of whether
+   * anything solid has changed. The next `rebuild()` call (from wherever
+   * already calls it) picks this up.
    *
    * Wave 46 (B8) · `roadMask` gets the same treatment now, for the same
    * reason: it is keyed by the same indices as `blocked`/`heights`, so it is
@@ -364,57 +320,18 @@ export class NavGrid {
   }
 
   /**
-   * Rebuild the obstacle grid from the current buildings. Cheap enough to
-   * call whenever the building list changes identity; a no-op if the array
-   * is the same one last consumed AND no waterway has been dug or filled in
-   * since (Wave 12 — see `builtWaterRev`) AND the walls the world puts up
-   * itself, and what it draws, are the lists last stamped (see `builtFixed`,
-   * `builtDrawn`).
+   * Rebuild the obstacle grid, from all that is solid in this grid's world (solids.ts). Cheap to call as often as one
+   * likes: it does nothing as long as nothing solid is any different, no waterway has been dug or filled in, and the
+   * ground of a visited place is the one it was made on.
    */
-  rebuild(buildings: PlacedBuilding[]): void {
-    const fixed = fixedSolids(this.region);
-    const drawn = drawnSolids(this.region);
-    if (this.builtFrom === buildings && this.builtWaterRev === waterworks.rev && this.builtFixed === fixed
-      && this.builtDrawn === drawn) return;
-    this.builtFrom = buildings;
-    this.builtWaterRev = waterworks.rev;
-    this.builtFixed = fixed;
-    this.builtDrawn = drawn;
+  rebuild(): void {
+    this.ensureHeights();
+    const solids = solidsIn(this.region), water = waterworks.rev, ground = this.heightsStale ? null : this.heights;
+    if (this.builtFrom?.solids === solids && this.builtFrom.water === water && this.builtFrom.ground === ground) return;
+    this.builtFrom = { solids, water, ground };
     this.blocked = new Uint8Array(this.dim * this.dim);
-
-    // Wave 20 · the filter (built-only, region match, open-gate skip) now
-    // lives in the shared forEachObstacleBox above, alongside the new
-    // hasLineOfSight — mechanical extraction, no behavior change here.
-    // The player's buildings first, then the walls the world puts up itself
-    // (the merchant's camp), stamped the same way.
-    const stamp = (b: PlacedBuilding, box: CollisionBox) => {
-      // G-15b · the walker band stands on the ground the walkers walk: at home the world's (0, as ever); at a
-      // destination, whose ground lies metres up its bake (13-16 m at the outlaws' hideouts), the ground the piece was
-      // set down on — its own base. Measured from 0 there, every piece's base stood above the band and none was ever
-      // stamped: a bandit at The River Landing walked straight through a Castle Wall on a claimed plot to the player
-      const ground = this.region === null ? 0 : (b.y ?? 0);
-      const base = (b.y ?? 0) + box.yBase - ground;
-      const top = (b.y ?? 0) + box.yTop - ground;
-      // an overhang (a battlement walkway, an archway crown) is not an
-      // obstacle at ground level — this is what lets a walker use a gateway
-      if (top <= WALK_LOW || base >= WALK_HIGH) return;
-      const cx = b.x + (box.ox ?? 0);
-      const cz = b.z + (box.oz ?? 0);
-      const hx = box.hx + AGENT_RADIUS;
-      const hz = box.hz + AGENT_RADIUS;
-      const i0 = Math.max(0, this.toCellX(cx - hx));
-      const i1 = Math.min(this.dim - 1, this.toCellX(cx + hx));
-      const j0 = Math.max(0, this.toCellZ(cz - hz));
-      const j1 = Math.min(this.dim - 1, this.toCellZ(cz + hz));
-      for (let i = i0; i <= i1; i++) {
-        for (let j = j0; j <= j1; j++) this.blocked[this.idx(i, j)] = 1;
-      }
-    };
-    forEachObstacleBox(buildings, this.region, stamp);
-    forEachObstacleBox(fixed, this.region, stamp);
-    // and the village's huts and the signpost, and the keep's pieces, turned as they are drawn: each cell that comes
-    // within AGENT_RADIUS of one (all stand from the ground to above the walker band)
-    for (const s of drawn) this.stampSolid(this.blocked, s);
+    // (a door is too narrow for a cell: one that stands open is no obstacle at all, or it would be shut to everybody)
+    for (const s of solids) if (!s.narrow) this.stampSolid(s, ground);
 
     // Phase 2, iteration 2.1 — stamp terrain exclusions (water) in AFTER
     // building obstacles, on top of them. Wave 12: the list is now the static
@@ -438,20 +355,21 @@ export class NavGrid {
   }
 
   /**
-   * The mask a wide walker plans on (findPath's `wide`; today the merchant, leading his team: Merchant.tsx): every cell
-   * the grid blocks, and every cell within AGENT_RADIUS of what such a walker also keeps clear of (wideSolids.ts:
-   * stampSolid) — and then every cell next to one of those, the eight round it. The centre of a cell
-   * it leaves open is then at least a whole cell further from anything than the grid keeps a walker: 2.05 m or more
-   * from a box (a cell is blocked when any of it comes within AGENT_RADIUS of one, and it is a metre across). Water
-   * and the terrain the walkers keep off are grown the same cell. Made when first asked for, and again once the grid
-   * has been rebuilt or what the walker keeps clear of has changed.
+   * The mask a wide walker plans on (findPath's `wide`; today the merchant, who leads his cart and team, two horses
+   * abreast, 2.8 m across, along his own track: Merchant.tsx): every cell the grid blocks, and every cell within
+   * AGENT_RADIUS of a tree or a rock — which the grid does not hold, and every other walker steers round
+   * (nav/steering.ts), but a team must not be seen passing through a tree — and then every cell next to one of those, the
+   * eight round it. The centre of a cell it leaves open is then at least a whole cell further from anything than the grid
+   * keeps a walker: 2.05 m or more from a box (a cell is blocked when any of it comes within AGENT_RADIUS of one, and it
+   * is a metre across). Water and the terrain the walkers keep off are grown the same cell. Made when first asked for,
+   * and again once the grid has been rebuilt or a tree or a rock has gone or come.
    */
   private wideMask(): Uint8Array {
-    const solids = wideSolids(this.region);
-    if (this.wide && this.wide.from === this.blocked && this.wide.solids === solids) return this.wide.mask;
+    const standing = standingSolids(this.region);
+    if (this.wide && this.wide.from === this.blocked && this.wide.standing === standing) return this.wide.mask;
     const dim = this.dim;
     const near = this.blocked.slice();
-    for (const s of solids) this.stampSolid(near, s);
+    for (const s of standing) this.stampRound(near, s);
     // grown by a cell: along each column (index i * dim + j: j runs along z), then along each row
     const cols = new Uint8Array(dim * dim);
     for (let i = 0; i < dim; i++) {
@@ -467,46 +385,45 @@ export class NavGrid {
         if (cols[k] || (i > 0 && cols[k - dim]) || (i < dim - 1 && cols[k + dim])) mask[k] = 1;
       }
     }
-    this.wide = { from: this.blocked, solids, mask };
+    this.wide = { from: this.blocked, standing, mask };
     return mask;
   }
 
-  /** Block in `mask` every cell that comes within AGENT_RADIUS of `s`: a circle by the distance from its centre to the
-   *  cell's square; a box by the gap between the two along each of the four axes they could be told apart on (the
-   *  cell's two and the box's own two) — the largest of them, which for a box that is not turned is the grid's own
-   *  rule for a building's box. */
-  private stampSolid(mask: Uint8Array, s: WorldSolid): void {
-    const h = this.cellSize / 2;
-    let ex: number, ez: number;
-    let cos = 1, sin = 0;
-    if (s.kind === 'circle') {
-      ex = ez = s.r;
-    } else {
-      cos = Math.cos(s.yaw);
-      sin = Math.sin(s.yaw);
-      ex = s.hx * Math.abs(cos) + s.hz * Math.abs(sin);
-      ez = s.hx * Math.abs(sin) + s.hz * Math.abs(cos);
-    }
-    const i0 = Math.max(0, this.toCellX(s.x - ex - AGENT_RADIUS));
-    const i1 = Math.min(this.dim - 1, this.toCellX(s.x + ex + AGENT_RADIUS));
-    const j0 = Math.max(0, this.toCellZ(s.z - ez - AGENT_RADIUS));
-    const j1 = Math.min(this.dim - 1, this.toCellZ(s.z + ez + AGENT_RADIUS));
+  /** The cells that anything `ex` and `ez` metres to either side of (x, z) could come within AGENT_RADIUS of, each with where
+   *  its middle is from there. */
+  private forCellsBy(x: number, z: number, ex: number, ez: number, cb: (cell: number, dx: number, dz: number) => void): void {
+    const i0 = Math.max(0, this.toCellX(x - ex - AGENT_RADIUS)), i1 = Math.min(this.dim - 1, this.toCellX(x + ex + AGENT_RADIUS));
+    const j0 = Math.max(0, this.toCellZ(z - ez - AGENT_RADIUS)), j1 = Math.min(this.dim - 1, this.toCellZ(z + ez + AGENT_RADIUS));
     for (let i = i0; i <= i1; i++) {
-      for (let j = j0; j <= j1; j++) {
-        const dx = this.toWorldX(i) - s.x;
-        const dz = this.toWorldZ(j) - s.z;
-        let near: boolean;
-        if (s.kind === 'circle') {
-          near = Math.hypot(Math.max(0, Math.abs(dx) - h), Math.max(0, Math.abs(dz) - h)) <= s.r + AGENT_RADIUS;
-        } else {
-          // the box's own axes: +x along (cos, -sin), +z along (sin, cos)
-          const gapU = Math.abs(dx * cos - dz * sin) - h * (Math.abs(cos) + Math.abs(sin)) - s.hx;
-          const gapV = Math.abs(dx * sin + dz * cos) - h * (Math.abs(sin) + Math.abs(cos)) - s.hz;
-          near = Math.max(Math.abs(dx) - h - ex, Math.abs(dz) - h - ez, gapU, gapV) <= AGENT_RADIUS;
-        }
-        if (near) mask[this.idx(i, j)] = 1;
-      }
+      for (let j = j0; j <= j1; j++) cb(this.idx(i, j), this.toWorldX(i) - x, this.toWorldZ(j) - z);
     }
+  }
+
+  /** Block every cell that comes within AGENT_RADIUS of a box of `s` which meets the band that whoever walks there takes up:
+   *  by the gap between the box and the cell's square along each of the four axes they could be told apart on (the cell's
+   *  two and the box's own two), the largest of them. The walkers' band stands on the ground of the cell: at home, and in
+   *  the Crypt, that is 0; at a destination it lies metres up, and while its ground is not laid yet it is taken to be where
+   *  the thing itself stands. */
+  private stampSolid({ x, y, z, cos, sin, shape }: Solid, ground: Float32Array | null): void {
+    const h = this.cellSize / 2, ax = Math.abs(cos), az = Math.abs(sin), level = this.mode === 'window' ? y : 0;
+    for (const [x0, y0, z0, x1, y1, z1] of shape.blocks) {
+      if (!ground && (y + y1 - level <= WALK_LOW || y + y0 - level >= WALK_HIGH)) continue;
+      const u = (x0 + x1) / 2, v = (z0 + z1) / 2, hx = (x1 - x0) / 2, hz = (z1 - z0) / 2;
+      const ex = hx * ax + hz * az, ez = hx * az + hz * ax;
+      this.forCellsBy(x + u * cos + v * sin, z - u * sin + v * cos, ex, ez, (cell, dx, dz) => {
+        if (ground && (y + y1 - ground[cell] <= WALK_LOW || y + y0 - ground[cell] >= WALK_HIGH)) return;
+        const gapU = Math.abs(dx * cos - dz * sin) - h * (ax + az) - hx, gapV = Math.abs(dx * sin + dz * cos) - h * (ax + az) - hz;
+        if (Math.max(Math.abs(dx) - h - ex, Math.abs(dz) - h - ez, gapU, gapV) <= AGENT_RADIUS) this.blocked[cell] = 1;
+      });
+    }
+  }
+
+  /** ...and in `mask` every cell that comes as near to a tree or a rock */
+  private stampRound(mask: Uint8Array, { x, z, r }: Round): void {
+    const h = this.cellSize / 2;
+    this.forCellsBy(x, z, r, r, (cell, dx, dz) => {
+      if (Math.hypot(Math.max(0, Math.abs(dx) - h), Math.max(0, Math.abs(dz) - h)) <= r + AGENT_RADIUS) mask[cell] = 1;
+    });
   }
 
   /** Nearest open cell of `blocked` (the grid's own mask unless another is
@@ -615,9 +532,9 @@ export class NavGrid {
    *
    * `wide`: a way for a wide walker — the merchant, leading his team
    * (Merchant.tsx) — found on wideMask's cells, a cell further from anything
-   * than an ordinary way and round what the grid does not hold but such a
-   * walker keeps clear of (wideSolids.ts); where there is no such way, the
-   * ordinary one, so that he never walks straight on through a wall instead.
+   * than an ordinary way and round the trees and rocks, which the grid does
+   * not hold; where there is no such way, the ordinary one, so that he never
+   * walks straight on through a wall instead.
    */
   findPath(
     sx: number, sz: number, tx: number, tz: number, maxNodes = 4000, _layer = 0, wide = false,

@@ -42,7 +42,7 @@ const shown = () => { let on = true; cart().traverseAncestors((o) => { on &&= o.
 
 beforeEach(async () => {
   useGameStore.setState({ buildings: [], nodes: [], keep: null, sites: [], destination: null, paused: false } as never);
-  rebuildNav([]);
+  rebuildNav();
   resetRaiderRam(30, 0);
   world = await mountScene(createElement(RaiderRam));
 });

@@ -24,13 +24,8 @@ export interface ResolvedAnchor {
 
 const RADIAL_SAMPLES = 8;
 
-/** Same quarter-turn rotation collisionBoxesFor already uses for building
- *  geometry (game/data/buildables.ts, the collisionBoxesFor shape-rotation
- *  loop) — a +90° three.js Y-rotation sends local (x, z) to world (z, -x).
- *  Reusing that exact formula here rather than re-deriving it is
- *  deliberate: that code's own comment documents a real bug this codebase
- *  already shipped once from getting the rotation direction backwards (a
- *  wall's solid stone ended up on the far side from where it was drawn). */
+/** `quarter` quarter turns as a placed piece is turned (lib/math.ts's ownToWorld, with no fractions in it): a +90°
+ *  three.js Y-rotation sends local (x, z) to world (z, -x). */
 function rotateQuarter(x: number, z: number, quarter: number): [number, number] {
   let ox = x, oz = z;
   const q = ((quarter % 4) + 4) % 4;

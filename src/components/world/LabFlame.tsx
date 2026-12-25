@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useTexture } from '@react-three/drei';
 import { FlameMaterial, setTurning } from '@/lib/flames';
-import { memoLast } from '@/lib/memoLast';
+import { memoLast } from '@/lib/memo';
 
 const STRIP = '/assets/textures/fx/spr010_1024x64.png';
 

@@ -12,10 +12,12 @@
 // a change back where that site lives — so the keep's record never takes a site's own fields (id, world, layout).
 //
 // Leaf module: types and data only (no store import), so the store's slices can use it.
+import { ownToWorld } from '@/lib/math';
 import {
   KEEP_PART_BY_ID, KEEP_SIZE, KEEP_SOCKETS, SOCKET_BY_ID, WALK_CORNER_HALF, WALK_DEEP_HALF, WALK_RUN_HALF, maxHpForPart,
   type KeepSocket, type KeepState, type SocketKind,
 } from '../data/keep';
+import { postOn, type Posted, type Spot } from '../data/posts';
 import { STRONGHOLD_HP_FACTOR, STRONGHOLD_SIZE, STRONGHOLD_SOCKETS, STRONGHOLD_SOCKET_BY_ID } from '../data/stronghold';
 
 /** a site's ground plan: its named sockets, and the size of the square plate they stand on */
@@ -138,16 +140,12 @@ export interface SocketWorld {
 export function siteSocketWorld(site: Pick<SocketSite, 'x' | 'z' | 'rot' | 'layout'>, socketId: string): SocketWorld | null {
   const sock = siteSocket(site, socketId);
   if (!sock) return null;
-  const rot = site.rot ?? 0;
-  const c = Math.cos(rot);
-  const s = Math.sin(rot);
-  const yaw = sock.yaw + rot;
+  const { x, z, rot = 0 } = site, yaw = sock.yaw + rot;
   const [along, across] = FOOTPRINT[sock.kind];
   const ca = flat(Math.cos(yaw));
   const sa = flat(Math.sin(yaw));
   return {
-    x: site.x + sock.x * c + sock.z * s,
-    z: site.z - sock.x * s + sock.z * c,
+    ...ownToWorld({ x, z, turn: rot }, sock.x, sock.z),
     yaw,
     hx: ca * along + sa * across,
     hz: sa * along + ca * across,
@@ -166,6 +164,17 @@ export function siteMaxHp(site: Pick<SocketSite, 'parts' | 'layout'>, socketId: 
 /** G-02 · whether a piece stands on the socket: raised and finished — a ruin is built 0, a breach */
 export function siteStands(site: Pick<SocketSite, 'parts' | 'built'>, socketId: string): boolean {
   return !!site.parts[socketId] && (site.built[socketId] ?? 0) >= 1;
+}
+
+/** A spot of the post on the piece on a socket (data/posts.ts). Null while it does not stand, and on a piece nobody is
+ *  posted on. */
+export function sitePost(
+  site: Pick<SocketSite, 'x' | 'y' | 'z' | 'rot' | 'layout' | 'parts' | 'built'>, socketId: string, spot: Spot = 'gap',
+): Posted | null {
+  const part = siteStands(site, socketId) ? KEEP_PART_BY_ID[site.parts[socketId]] : null;
+  if (!part?.manned) return null;
+  const { x, z, yaw } = siteSocketWorld(site, socketId)!;
+  return postOn(part.piece, { x, y: site.y ?? 0, z, turn: yaw, scale: 1 }, spot);
 }
 
 /** G-02 · the gate standing on a socket (the gatehouse), 'open' or 'shut' — its gateOpen absent is open, as a placed

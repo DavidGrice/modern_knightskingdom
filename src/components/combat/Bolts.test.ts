@@ -47,8 +47,8 @@ describe('a shaft, as it is drawn', () => {
   it('sticks in a wall by its tip, straight on the way it came', async () => {
     useGameStore.setState({ buildings: [{ id: 'w', type: 'stonewall', x: 0, z: -10, rot: 0, built: 1 } as PlacedBuilding] });
     await loose();
-    const { tip, way } = drawn(); // (the wall's near face is at z = -8.6)
-    expect([tip.x, tip.z]).toEqual([expect.closeTo(0, 6), expect.closeTo(-8.6 - 0.12, 3)]);
+    const { tip, way } = drawn(); // (its stone is 0.4 m thick there)
+    expect([tip.x, tip.z]).toEqual([expect.closeTo(0, 6), expect.closeTo(-9.8 - 0.12, 3)]);
     expect([way.z, way.y < 0]).toEqual([expect.closeTo(-1, 2), true]); // (and a little down: it has fallen on its way)
   });
 

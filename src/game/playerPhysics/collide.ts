@@ -1,186 +1,125 @@
-// CLN-26 · where the player's step may take them this frame: the frame's collision block, moved from
-// PlayerController.tsx as it was — inside a building its own room's furniture and walls; at a
-// destination the edge of its valley, (G-15b) its placed pieces and what the world draws there — a band's stronghold —
-// and whatever stands in its landscape; at home placed pieces (stepped onto or walked under when they can be), the
-// village's huts and the signpost, the keep's walls (wave 69), trees and rocks, the pond and water, the world's edge. It
-// takes the step (nx, nz) from where the player's feet are, and hands it back.
+// CLN-26 · where the player's step may take them this frame. What is solid stops them (game/solids.ts), as it is drawn: they
+// slide along a wall, go through an arch and under what is over their head, step up on what is low, and squeeze past
+// nothing that is narrower than they are. In a room that is what stands about in it, and its walls. In the open there are
+// the trees and the rocks as well, and the edge of the world they are in: a valley's, whatever stands in its landscape,
+// the pond and every waterway that was cut.
 //
-// G-15b · a destination's placed pieces stopped nobody: its branch held the player to where one can walk and pushed
-// him out of the Sealed Crypt's walls, and no more, so he walked through Richard's jail at Challenge Ground V, the wall
-// of Challenge II, the engines of IV and whatever he had built on a claimed plot (ROADMAP.md, "a placed piece at a
-// destination stops nobody"). Now the home's own two passes (outOfPlaced, outOfBoxes) run there too, over that world's
-// pieces — a ghost outline, a raised gate or an open door, the keep's plate and the cart he pushes or has hitched let him
-// by as at home. Each puts him out of a piece by its nearer side, so a player standing inside one when it came (an old
-// save, a piece set down round him) steps out of it; the build view, which moves no player, places and moves pieces
-// there as before.
-import * as THREE from 'three';
-import { useGameStore } from '@/game/store/gameStore';
-import { CLAIM_RADIUS, sizeFor, solidsOf } from '@/game/data/buildables';
-import { FISHING_DOCK, KEEP_INTERIOR, PLAYER_RADIUS, POND, WORLD_HALF } from '@/game/data/world';
+// It takes the step (nx, nz) from where their feet are, and hands it back.
+import { clamp } from '@/lib/math';
+import type { useGameStore } from '@/game/store/gameStore';
+import { CLAIM_RADIUS } from '@/game/data/buildables';
+import { FISHING_DOCK, PLAYER_RADIUS, POND, WORLD_HALF } from '@/game/data/world';
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { INTERIORS, KEEP_OFF_WALLS, pocketFor } from '@/game/data/interiors';
-import { dungeonState } from '@/game/dungeon';
-import { isBuilt, isHomeBuilding, standsOpen, type PlacedBuilding } from '@/game/types';
 import { pushOutOfWater } from '@/game/waterworks';
 import { destinationGroundY, getMountedRegion, keepOffVisitedGround, visitedValley } from '@/game/ground';
 import { STEP, type Valley } from '@/game/valley';
-import { drawnSolids, fixedSolids, pushOutOfBox, roomSolids, type SolidBox } from '@/game/fixedSolids';
-import { goesAlong } from '@/game/carts';
-import { STEP_UP, WALKWAY_STEP } from './floor';
+import { nearestRoom, putOutOf, roomFor, topUnder, type Round, type Solid } from '@/game/solidGeometry';
+import { solidsHere, standingSolids } from '@/game/solids';
+import { frameOf, type Frame } from './body';
+import { FOOTING, floorUnder } from './floor';
 
-interface Feet { x: number; y: number; z: number }
+type State = ReturnType<typeof useGameStore.getState>;
+interface Spot { x: number; z: number }
+interface Feet extends Spot { y: number }
 
-// collisions: buildings (AABB, unless we can step onto or walk under
-// them), the village's huts and the signpost (turned boxes), trees &
-// rocks (circles), pond, world bounds — or, inside a generalised
-// interior (data/interiors.ts), what stands about in that room and its
-// walls instead
-export function collide(st: ReturnType<typeof useGameStore.getState>, riding: boolean, feet: Feet, nx: number, nz: number): { nx: number; nz: number } {
-  const feetY = feet.y;
-  if (st.interior) {
-    const insideBuilding = st.buildings.find((b) => b.id === st.interior);
-    const def = insideBuilding ? INTERIORS[insideBuilding.type] : null;
-    if (def && insideBuilding) {
-      ({ nx, nz } = outOfBoxes(roomSolids(st), feetY, nx, nz, STEP_UP));
-      const pocket = pocketFor(insideBuilding.type, insideBuilding.id);
-      const ix = def.halfX - KEEP_OFF_WALLS;
-      const iz = def.halfZ - KEEP_OFF_WALLS;
-      nx = THREE.MathUtils.clamp(nx, pocket.x - ix, pocket.x + ix);
-      nz = THREE.MathUtils.clamp(nz, pocket.z - iz, pocket.z + iz);
-    }
-  } else if (st.destination) {
-    // The edge of where he can walk: the valley's, whose border a hill too steep to climb and a castle's wall are part of
-    // (game/valley.ts), or where nothing has one (a challenge ground, the Crypt, the arena) the circle about its origin.
-    //
-    // Not before the place's ground is laid. `destination` is another the moment he travels, its bake loads for some
-    // frames after, and until then nothing says where its valley is. He stands where the travel put him until then
-    // (relocate, at the top of PlayerController.tsx's frame).
-    const dest = WORLD_DESTINATION_BY_ID[st.destination], valley = visitedValley(st.destination);
-    if (dest && getMountedRegion() === st.destination) {
-      if (valley) {
-        let { x, z } = valley.keepIn(nx, nz);
-        // his own claimed plot is his to walk on too, wherever he claimed it: he could not reach what he built there else
-        const claim = st.claimedWorlds[st.destination];
-        if (claim) {
-          const onX = THREE.MathUtils.clamp(nx, claim.x - CLAIM_RADIUS, claim.x + CLAIM_RADIUS);
-          const onZ = THREE.MathUtils.clamp(nz, claim.z - CLAIM_RADIUS, claim.z + CLAIM_RADIUS);
-          if (Math.hypot(onX - nx, onZ - nz) < Math.hypot(x - nx, z - nz)) { x = onX; z = onZ; }
-        }
-        nx = x;
-        nz = z;
-      } else {
-        const dx = nx - dest.origin.x;
-        const dz = nz - dest.origin.z;
-        const d = Math.hypot(dx, dz);
-        if (d > dest.radius) {
-          nx = dest.origin.x + (dx / d) * dest.radius;
-          nz = dest.origin.z + (dz / d) * dest.radius;
-        }
-      }
-    }
-    // the Sealed Crypt (Phase 17) is the one destination with real walls
-    // to actually bump into — a generated maze should feel like one
-    if (st.destination === 'dungeon' && dungeonState.layout) {
-      const layout = dungeonState.layout;
-      for (const w of layout.walls) {
-        // Wave 13 · a layout can roll a second wall mesh (wallStyle) —
-        // both real WALL_STYLES entries share the same 8m-wide/2.x-deep
-        // footprint family, so this stays correct for either.
-        const [sx, sz] = sizeFor(layout.wallStyle, w.rot);
-        const hx = sx / 2 + PLAYER_RADIUS;
-        const hz = sz / 2 + PLAYER_RADIUS;
-        const dx2 = nx - w.x;
-        const dz2 = nz - w.z;
-        if (Math.abs(dx2) < hx && Math.abs(dz2) < hz) {
-          const px = hx - Math.abs(dx2);
-          const pz = hz - Math.abs(dz2);
-          if (px < pz) nx = w.x + Math.sign(dx2 || 1) * hx;
-          else nz = w.z + Math.sign(dz2 || 1) * hz;
-        }
-      }
-    }
-    // G-15b · the pieces placed in this world, and what the world draws in it (a band's stronghold), as at home
-    ({ nx, nz } = outOfPlaced(st, [st.buildings], st.destination, riding, feetY, nx, nz));
-    ({ nx, nz } = outOfBoxes(drawnSolids(st.destination), feetY, nx, nz));
-    if (valley) ({ nx, nz } = outOfLand(valley, feet, nx, nz));
-  } else {
-    // the player's buildings, and the walls the world puts up itself (the
-    // merchant's camp — game/fixedSolids.ts): the same boxes, the same push
-    ({ nx, nz } = outOfPlaced(st, [st.buildings, fixedSolids(null)], null, riding, feetY, nx, nz));
-    // the village's huts and the signpost, and the keep's pieces standing
-    ({ nx, nz } = outOfBoxes(drawnSolids(null), feetY, nx, nz));
-    for (const n of st.nodes) {
-      // herbs are flowers in the grass (ResourceNodes.tsx's HerbGroup) —
-      // walkable like fishing spots, not a physical obstacle. Reported
-      // 2026-07-28 as an invisible wall around every herb patch: this
-      // loop gave them the SAME 1.1-radius block as a boulder (the
-      // `: 1.1` fallback below was meant for rocks, not "everything
-      // that isn't a tree").
-      if (n.respawnAt !== null || n.kind === 'fishing' || n.kind === 'herb') continue;
-      const r = (n.kind === 'tree' ? 0.55 : 1.1) * n.scale + PLAYER_RADIUS;
-      const dx = nx - n.x;
-      const dz = nz - n.z;
-      const d2 = dx * dx + dz * dz;
-      if (d2 < r * r && d2 > 1e-6) {
-        const d = Math.sqrt(d2);
-        nx = n.x + (dx / d) * r;
-        nz = n.z + (dz / d) * r;
-      }
-    }
-    {
-      // the fishing dock is allowed to run out over the water — skip the
-      // pond push-back for anyone standing in its narrow corridor
-      const ddx = FISHING_DOCK.endX - FISHING_DOCK.startX;
-      const ddz = FISHING_DOCK.endZ - FISHING_DOCK.startZ;
-      const dockLen2 = ddx * ddx + ddz * ddz;
-      const t = THREE.MathUtils.clamp(
-        ((nx - FISHING_DOCK.startX) * ddx + (nz - FISHING_DOCK.startZ) * ddz) / dockLen2,
-        0, 1,
-      );
-      const nearestX = FISHING_DOCK.startX + ddx * t;
-      const nearestZ = FISHING_DOCK.startZ + ddz * t;
-      const onDock = Math.hypot(nx - nearestX, nz - nearestZ) < FISHING_DOCK.halfWidth;
-      if (!onDock) {
-        const dx = nx - POND.x;
-        const dz = nz - POND.z;
-        const r = POND.radius - 0.4;
-        const d2 = dx * dx + dz * dz;
-        if (d2 < r * r && d2 > 1e-6) {
-          const d = Math.sqrt(d2);
-          nx = POND.x + (dx / d) * r;
-          nz = POND.z + (dz / d) * r;
-        }
-      }
-    }
-    {
-      // Wave 12 · and out of any waterway you have had cut. Direct
-      // rectangle math in the movement resolver, deliberately alongside
-      // the pond's circle above rather than routed through navBlocked():
-      // the player is not a nav-grid walker, and the pond has always
-      // stopped them here, so the water they dug themselves must stop them
-      // in exactly the same place and in exactly the same way.
-      const out = pushOutOfWater(nx, nz, PLAYER_RADIUS);
-      nx = out.x;
-      nz = out.z;
-    }
-    {
-      // the keep's great hall is a permanent sealed fixture — bump into
-      // it from outside like any other solid structure (no walk-in door)
-      const hx = KEEP_INTERIOR.halfX + 0.4 + PLAYER_RADIUS;
-      const hz = KEEP_INTERIOR.halfZ + 0.4 + PLAYER_RADIUS;
-      const dx = nx - KEEP_INTERIOR.x;
-      const dz = nz - KEEP_INTERIOR.z;
-      if (Math.abs(dx) < hx && Math.abs(dz) < hz) {
-        const px = hx - Math.abs(dx);
-        const pz = hz - Math.abs(dz);
-        if (px < pz) nx = KEEP_INTERIOR.x + Math.sign(dx || 1) * hx;
-        else nz = KEEP_INTERIOR.z + Math.sign(dz || 1) * hz;
-      }
-    }
-    nx = THREE.MathUtils.clamp(nx, -WORLD_HALF + 2, WORLD_HALF - 2);
-    nz = THREE.MathUtils.clamp(nz, -WORLD_HALF + 2, WORLD_HALF - 2);
+export function collide(st: State, riding: boolean, feet: Feet, nx: number, nz: number): { nx: number; nz: number } {
+  const about = whatIsAbout(st, riding, feet);
+  const gone = pastWhatIsSolid(about, feet, nx, nz);
+  const within = (to: Spot) => (st.interior ? inTheRoom(st, to) : st.destination ? inTheWorld(st, st.destination, feet, to) : atHome(to));
+  const kept = within(gone);
+  // (where the edge of the world would put them into something solid they stay where they were)
+  const there = (kept.x === gone.x && kept.z === gone.z) || roomFor(about.solids, about.rounds, kept.x, kept.z, bodyIn(about)) ? kept : within(feet);
+  return { nx: there.x, nz: there.z };
+}
+
+/** what is solid about the player, how much room they take up, and at what height they are in it: where their feet are, and
+ *  what they take their steps from */
+interface About extends Frame { solids: readonly Solid[]; rounds: readonly Round[]; feet: number; from: number }
+
+/** what is under the middle of their feet is no farther than this from it (metres) */
+const MIDDLE = 0.1;
+
+/** They step up from what is under the middle of their feet, not from whatever their toes are on already: so the ledges of
+ *  a chair's back or of a cart's side are no stair to them, being too narrow to stand on. (At the edge of something high
+ *  that is far below them, and it is what holds them up; and so are their feet as long as they are in the air.) */
+function whatIsAbout(st: State, riding: boolean, { x, y, z }: Feet): About {
+  const frame = frameOf(riding), solids = solidsHere(st), floor = floorUnder(st, x, z, y, riding);
+  const feet = Math.max(y, floor.y), under = Math.max(floor.ground, topUnder(solids, x, z, MIDDLE, y + frame.step));
+  return {
+    ...frame, solids, rounds: st.interior ? [] : standingSolids(st.destination),
+    feet, from: y > floor.y + HAIR || under < feet - frame.step ? feet : under,
+  };
+}
+
+/** what of them could be stopped: from over a step to the top of their head */
+const bodyIn = ({ r, tall, step, feet, from }: About) => ({ r, low: from + step, high: feet + tall });
+
+/** A step is taken in parts no longer than this (metres), so that nothing thin is stepped over. */
+const PART = 0.2;
+/** what a sum may be off by (metres) */
+const HAIR = 1e-3;
+
+/** Where a step from `feet` to (nx, nz) ends among what is solid. Whoever stands in the middle of something, since it was
+ *  built round them or a gate came down on them, is put out of it first, and can walk on if there is no room anywhere. */
+function pastWhatIsSolid(about: About, feet: Feet, nx: number, nz: number): Spot {
+  const { solids, rounds } = about, body = bodyIn(about);
+  const room = putOutOf(solids, rounds, feet.x, feet.z, body) ?? nearestRoom(solids, rounds, feet.x, feet.z, body);
+  if (!room) return { x: nx, z: nz };
+  const dx = nx - feet.x, dz = nz - feet.z, parts = Math.ceil(Math.hypot(dx, dz) / PART);
+  let at = room;
+  for (let i = 0; i < parts; i++) {
+    const next = onePart(about, at, at.x + dx / parts, at.z + dz / parts);
+    if (!next) break;
+    at = next;
   }
-  return { nx, nz };
+  return at;
+}
+
+/** Where one part of a step ends that would take them to (x, z): there, or beside what is in the way. Null if it takes them
+ *  nowhere. Somebody who had room where they were is put back no farther than they came; whatever would put them farther
+ *  has them on the wrong side of it. */
+function onePart({ solids, rounds, r, tall, step, feet, from }: About, was: Spot, x: number, z: number): Spot | null {
+  const most = Math.hypot(x - was.x, z - was.z) + HAIR;
+  const beside = (low: number, high: number): Spot | null => {
+    const out = putOutOf(solids, rounds, x, z, { r, low, high });
+    return out && Math.hypot(out.x - x, out.z - z) <= most ? out : null;
+  };
+  // what they would step up on there has to have room for them over it: if it has not, it is a wall to them
+  const up = topUnder(solids, x, z, FOOTING, from + step);
+  return beside(from + step, Math.max(feet, up) + tall) ?? (up > feet ? beside(up - HAIR, feet + tall) : null);
+}
+
+/** between the walls of the room they are in */
+function inTheRoom(st: State, { x, z }: Spot): Spot {
+  const building = st.buildings.find((b) => b.id === st.interior), def = building && INTERIORS[building.type];
+  if (!def) return { x, z };
+  const pocket = pocketFor(building.type, building.id), ix = def.halfX - KEEP_OFF_WALLS, iz = def.halfZ - KEEP_OFF_WALLS;
+  return { x: clamp(x, pocket.x - ix, pocket.x + ix), z: clamp(z, pocket.z - iz, pocket.z + iz) };
+}
+
+/** Within the edge of where one can walk in a visited world: the valley's, whose border a hill too steep to climb and a
+ *  castle's wall are part of (game/valley.ts), or where nothing has one (a challenge ground, the Crypt, the arena) the
+ *  circle about its origin.
+ *
+ *  Not before the place's ground is laid. `destination` is another the moment they travel, its bake loads for some frames
+ *  after, and until then nothing says where its valley is. They stand where the travel put them until then (relocate, at
+ *  the top of PlayerController.tsx's frame). */
+function inTheWorld(st: State, destination: string, feet: Feet, { x, z }: Spot): Spot {
+  const dest = WORLD_DESTINATION_BY_ID[destination], valley = visitedValley(destination);
+  if (!dest || getMountedRegion() !== destination) return { x, z };
+  if (!valley) {
+    const dx = x - dest.origin.x, dz = z - dest.origin.z, d = Math.hypot(dx, dz);
+    return d > dest.radius ? { x: dest.origin.x + (dx / d) * dest.radius, z: dest.origin.z + (dz / d) * dest.radius } : { x, z };
+  }
+  let kept: Spot = valley.keepIn(x, z);
+  // their own claimed plot is theirs to walk on too, wherever they claimed it: they could not reach what they built there else
+  const claim = st.claimedWorlds[destination];
+  if (claim) {
+    const onIt = { x: clamp(x, claim.x - CLAIM_RADIUS, claim.x + CLAIM_RADIUS), z: clamp(z, claim.z - CLAIM_RADIUS, claim.z + CLAIM_RADIUS) };
+    if (Math.hypot(onIt.x - x, onIt.z - z) < Math.hypot(kept.x - x, kept.z - z)) kept = onIt;
+  }
+  return outOfLand(valley, feet, kept);
 }
 
 /** What stands in a world's landscape — its castles and engines, a fence, a rock — pushes the player's step off it: all
@@ -190,85 +129,38 @@ export function collide(st: ReturnType<typeof useGameStore.getState>, riding: bo
  *
  *  Not at the challenge grounds, whose landscapes are drawn four times as large: a kerb there is as high as a house, and
  *  Richard's third challenge is played on top of a slab 25 m up that one gets onto by walking at it (data/campaign.ts). */
-function outOfLand(valley: Valley, feet: Feet, nx: number, nz: number): { nx: number; nz: number } {
+function outOfLand(valley: Valley, feet: Feet, to: Spot): Spot {
   // the ground there, and not only their feet, which come up to it a little later: from far below it on the way in
   const stands = Math.max(feet.y, destinationGroundY(feet.x, feet.z));
-  const { x, z } = keepOffVisitedGround(nx, nz, PLAYER_RADIUS, stands + STEP) ?? feet;
-  const lands = destinationGroundY(x, z);
+  const at = keepOffVisitedGround(to.x, to.z, PLAYER_RADIUS, stands + STEP) ?? feet;
+  const lands = destinationGroundY(at.x, at.z);
   if (lands < stands - STEP) {
     // Over an edge, and only where there is room for them at its foot: here and there the valley's border runs along just
     // past one, and between the two they would be caught, too far down to climb back.
-    const foot = keepOffVisitedGround(x, z, PLAYER_RADIUS, lands + STEP);
-    if (!foot || !valley.holds(foot.x, foot.z)) return { nx: feet.x, nz: feet.z };
+    const foot = keepOffVisitedGround(at.x, at.z, PLAYER_RADIUS, lands + STEP);
+    if (!foot || !valley.holds(foot.x, foot.z)) return feet;
   }
-  return { nx: x, nz: z };
+  return at;
 }
 
-/** The pieces in `lists` placed in `region` (null: home) push the player's step out of them — G-15b: the home's own pass,
- *  run at a destination too. */
-function outOfPlaced(
-  st: ReturnType<typeof useGameStore.getState>, lists: PlacedBuilding[][], region: string | null,
-  riding: boolean, feetY: number, nx: number, nz: number,
-): { nx: number; nz: number } {
-  for (const list of lists) for (const b of list) {
-    if (!isBuilt(b)) continue; // walk freely through a ghost outline
-    if ((isHomeBuilding(b) ? null : b.world ?? null) !== region) continue; // another world's piece
-    // the Keep's own PlacedBuilding entry exists purely for interact-
-    // detection (foundKeep, gameStore.ts) — its real footprint is a
-    // flat courtyard plate (SiteAssembly.tsx) with no collision of its
-    // own. Wave 69 (G-02): the pieces raised on it stop the player as
-    // what the world draws does (fixedSolids.ts's keepSolids, outOfBoxes)
-    if (b.type === 'keep') continue;
-    // the cart being pushed or hitched goes with the player: stopping them at its stored place pinned them against a cart
-    // that had moved on
-    if (goesAlong(b.id)) continue;
-    const base = b.y ?? 0;
-    // real wall collision: pieces in WALL_CORE split into a narrow
-    // "core" box (where a walking player's own body actually is) plus
-    // a full-footprint box for whatever's above it — the mc-series
-    // prefabs' projecting galleries/corbelled ledges no longer stop
-    // the player at the widest point anywhere on the piece. Everything
-    // else gets exactly one box spanning its full height, unchanged.
-    for (const box of solidsOf(b, standsOpen(b, st.gateOpen))) {
-      // a box may sit off the building's own centre (a breached wall's
-      // core is two pillars flanking the gap) — test against ITS centre
-      const cx = b.x + (box.ox ?? 0);
-      const cz = b.z + (box.oz ?? 0);
-      const bdx = nx - cx;
-      const bdz = nz - cz;
-      const hx = box.hx + PLAYER_RADIUS;
-      const hz = box.hz + PLAYER_RADIUS;
-      if (Math.abs(bdx) >= hx || Math.abs(bdz) >= hz) continue;
-      const boxBase = base + box.yBase;
-      const boxTop = base + box.yTop;
-      const canStepOnto = !riding && boxTop <= feetY + STEP_UP;
-      const passesOverhead = boxBase >= feetY + 1.8;
-      if (canStepOnto || passesOverhead) continue;
-      const px = hx - Math.abs(bdx);
-      const pz = hz - Math.abs(bdz);
-      if (px < pz) nx = cx + Math.sign(bdx || 1) * hx;
-      else nz = cz + Math.sign(bdz || 1) * hz;
-      // G-15b · and on to the piece's next box, against the step as this one left it: it stopped at the first, so a
-      // step grazing a low box's end was put out of it sideways by a hair and the box that stops him (a Castle Wall's
-      // thinner middle one) was never tested — he walked through the wall on a slant, at a destination's large
-      // coordinates even straight on (float error kept the graze alive), at home as there
-    }
-  }
-  return { nx, nz };
+const DOCK = { x: FISHING_DOCK.endX - FISHING_DOCK.startX, z: FISHING_DOCK.endZ - FISHING_DOCK.startZ };
+/** whether somebody is on the fishing dock, which runs out over the water */
+function onTheDock({ x, z }: Spot): boolean {
+  const { startX, startZ, halfWidth } = FISHING_DOCK;
+  const along = clamp(((x - startX) * DOCK.x + (z - startZ) * DOCK.z) / (DOCK.x ** 2 + DOCK.z ** 2), 0, 1);
+  return Math.hypot(x - startX - DOCK.x * along, z - startZ - DOCK.z * along) < halfWidth;
 }
+/** how far from the middle of the pond its bank is, and from the middle of the homestead the last of its ground (metres) */
+const BANK = POND.radius - 0.4, LAST = WORLD_HALF - 2;
 
-/** What the world draws of itself (game/fixedSolids.ts's drawnSolids: at home the village's huts and the signpost and
- *  the keep's pieces standing; G-15b · at a destination a band's stronghold's), or what stands about in a room, pushes the
- *  player's step out of it: turned boxes from the ground up, the same push in each one's own frame, unless the player is
- *  above it or close enough under its top to step up onto it as floor.ts's floorHeightAt does: in a room `step`, on a keep
- *  piece's wall walk more (the ring's walks are not one level: a turret's stands 0.6 m above the run it meets) */
-function outOfBoxes(solids: readonly SolidBox[], feetY: number, nx: number, nz: number, step = 0): { nx: number; nz: number } {
-  for (const s of solids) {
-    if (feetY + (s.walk ? WALKWAY_STEP : step) >= s.top) continue;
-    const out = pushOutOfBox(s, nx, nz, PLAYER_RADIUS);
-    if (!out) continue;
-    nx = out.x;
-    nz = out.z;
+/** at home out of the pond and of every waterway they have had cut, and within its ground */
+function atHome(to: Spot): Spot {
+  let { x, z } = to;
+  const dx = x - POND.x, dz = z - POND.z, d = Math.hypot(dx, dz);
+  if (d < BANK && d > HAIR && !onTheDock(to)) {
+    x = POND.x + (dx / d) * BANK;
+    z = POND.z + (dz / d) * BANK;
   }
-  return { nx, nz };
+  ({ x, z } = pushOutOfWater(x, z, PLAYER_RADIUS));
+  return { x: clamp(x, -LAST, LAST), z: clamp(z, -LAST, LAST) };
 }

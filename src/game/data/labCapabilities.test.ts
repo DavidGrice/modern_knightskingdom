@@ -32,13 +32,11 @@ describe("the lab's chart", () => {
     expect(['mc006', 'mc009', 'mc010', 'uncharted'].map((wall) => lab.labIntactForm(wall))).toEqual([null, 'mc006', 'mc006', null]);
   });
 
-  it('knows a corner, a ladder, a charge, and where one can stand', () => {
+  it('knows a corner, a ladder and a charge', () => {
     const ids = ['mc007', 'mc002', 'oc6096-5', 'l248901', 'uncharted'];
     expect(ids.filter((id) => lab.labIsCorner(id))).toEqual(['mc002']);
     expect(ids.filter((id) => lab.labIsLadder(id))).toEqual(['oc6096-5']);
     expect(ids.filter((id) => lab.labIsExplosive(id))).toEqual(['l248901']);
     expect(ids.filter((id) => lab.labCanConnectAsWall(id))).toEqual(['mc007', 'mc002']);
-    expect(ids.map((id) => lab.labCanStandOn(id))).toEqual([true, true, true, false, true]); // (what it says nothing of is stood on)
-    expect(lab.labCanStandOn('uncharted', false)).toBe(false);
   });
 });

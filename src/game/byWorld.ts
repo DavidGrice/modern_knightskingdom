@@ -7,7 +7,7 @@
 // could not be built for a tower nobody could see, a blow that felled a man in another land.
 //
 // A leaf: the store reads it, so nothing here may lead back to the store.
-import { memoLast } from '@/lib/memoLast';
+import { memoLast } from '@/lib/memo';
 import type { PlacedBuilding, WorldScoped } from './types';
 
 const NONE: readonly never[] = [];

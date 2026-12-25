@@ -1,5 +1,5 @@
-// The camp before a stronghold that is besieged, as it is drawn: whoever is hired for its engines, and what stands about.
-// (What they do there is game/besiege.test.ts's.)
+// The camp before a stronghold that is besieged, as it is drawn: whoever is hired for its engines. (What they do there is
+// game/besiege.test.ts's, and what stands about Scenery.test.ts's.)
 import { createElement } from 'react';
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -13,7 +13,7 @@ vi.mock('@/components/hud/useRafPoll', async () => {
 });
 
 import { leaveEngine, manEngine } from '@/game/crew';
-import { BUILDABLES, BUILDABLE_BY_ID, placedAt } from '@/game/data/buildables';
+import { BUILDABLES, placedAt } from '@/game/data/buildables';
 import { engineOf } from '@/game/data/engines';
 import { halvesOf, turnToLook } from '@/game/data/fronts';
 import { HIDEOUT_AT } from '@/game/data/hideouts';
@@ -24,7 +24,6 @@ import { strongholdSite } from '@/game/strongholds';
 import { useGameStore } from '@/game/store/gameStore';
 import { runSessionResetHooks } from '@/game/store/sessionHooks';
 import type { CharacterConfig, PlacedBuilding } from '@/game/types';
-import { modelName } from '@/lib/modelName';
 import { ON_A_SEAT, UNDER_THE_SEAT } from '@/lib/rig/stances';
 import { mountScene, type Mounted } from '@/testing/scene';
 import SiegeCamp from './SiegeCamp';
@@ -123,36 +122,5 @@ describe('who is hired for an engine', () => {
     siegeState.on!.crews = [];
     await mounted.frames(1);
     expect(men()).toHaveLength(0);
-  });
-});
-
-describe('what stands about', () => {
-  it('the tent is where somebody can be hired, and the banner where the camp is struck', async () => {
-    await besiege([]);
-    mounted.scene.updateMatrixWorld(true);
-    /** the middles of all that is drawn, by its shape */
-    const middles = (type: string) => {
-      const all: THREE.Vector3[] = [];
-      mounted.scene.traverse((o) => { if ((o as THREE.Mesh).geometry?.type === type) all.push(at(o)); });
-      return all;
-    };
-    const [canvas] = middles('ExtrudeGeometry'), { tent, banner } = places;
-    expect([canvas.x, canvas.y, canvas.z]).toEqual([expect.closeTo(tent.x), expect.closeTo(tent.y), expect.closeTo(tent.z)]);
-    expect(middles('CylinderGeometry').some((pole) => Math.hypot(pole.x - banner.x, pole.z - banner.z) < 0.01)).toBe(true);
-  });
-
-  it('a pile of what the Stone Thrower throws: two rows of six, each of the upper ones on two others', async () => {
-    await besiege([]);
-    const name = `stone ${modelName(BUILDABLE_BY_ID['oc6096-3'].model!)}`, stones: THREE.Vector3[] = [];
-    mounted.scene.updateMatrixWorld(true);
-    mounted.scene.traverse((o) => { if (o.name.startsWith('stone')) stones.push(at(o)); });
-    expect(stones, name).toHaveLength(12);
-    const lowest = Math.min(...stones.map(({ y }) => y));
-    expect(lowest - camp.y).toBeCloseTo(0.2); // (half as high as one is thick)
-    for (const stone of stones) {
-      const below = stones.filter((other) => other.y < stone.y - 0.01 && other.distanceTo(stone) < 0.401);
-      expect(below).toHaveLength(stone.y > lowest + 0.01 ? 2 : 0);
-      for (const other of stones) if (other !== stone) expect(other.distanceTo(stone)).toBeGreaterThan(0.399);
-    }
   });
 });

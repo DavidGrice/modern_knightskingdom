@@ -427,8 +427,8 @@ describe('knocked down, in the frame (stepEnemy)', () => {
 });
 
 describe('walkwayStands', () => {
-  const walk = Object.keys(KEEP_PART_BY_ID).find((p) => KEEP_PART_BY_ID[p].walkway)!;
-  const bare = Object.keys(KEEP_PART_BY_ID).find((p) => !KEEP_PART_BY_ID[p].walkway)!;
+  const walk = Object.keys(KEEP_PART_BY_ID).find((p) => KEEP_PART_BY_ID[p].manned)!;
+  const bare = Object.keys(KEEP_PART_BY_ID).find((p) => !KEEP_PART_BY_ID[p].manned)!;
   const keep = (part: string | undefined, built?: number) => ({ keep: { x: 0, z: 0, parts: { n: part }, built: built === undefined ? {} : { n: built } } }) as unknown as GameState;
   it('is true only for a finished piece of the keep that carries a walk', () => {
     expect(walkwayStands(keep(walk, 1), 'n')).toBe(true);
@@ -437,7 +437,8 @@ describe('walkwayStands', () => {
       walkwayStands(keep(walk, 1), undefined), walkwayStands(keep(walk, 1), ''), walkwayStands(keep(walk, 1), 's'),
       walkwayStands(keep(walk, 0.5), 'n'), walkwayStands(keep(walk), 'n'),
       walkwayStands(keep(bare, 1), 'n'), walkwayStands(keep('', 1), 'n'), walkwayStands(keep('no_such_part', 1), 'n'),
-    ]).toEqual([false, false, false, false, false, false, false, false, false]);
+      walkwayStands(keep('gatehouse', 1), 'n'),
+    ]).toEqual([false, false, false, false, false, false, false, false, false, false]);
   });
 });
 

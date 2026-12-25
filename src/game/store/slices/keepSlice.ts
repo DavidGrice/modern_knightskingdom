@@ -85,8 +85,7 @@ export const createKeepSlice: SliceCreator<KeepSlice> = (set, get) => {
       // as already laid the moment it's placed; the individual socket pieces
       // on top keep their own separate construction time (workKeepPart).
       // Wave 31 · `y` threaded through from placeBuilding's own
-      // evalPlacement result rather than hardcoded — see KeepState.y and
-      // keepWalkwayAt (data/keep.ts) for where it's read back.
+      // evalPlacement result rather than hardcoded — see KeepState.y.
       const placed: PlacedBuilding = { id: `b${seq.build++}`, type: 'keep', x, z, y, rot: 0, built: 1, world: null };
       set({ keep: { x, z, y, parts: {}, built: {} }, buildings: [...st.buildings, placed], dirty: true });
       audio.play('brick_link', 0.8);

@@ -33,7 +33,7 @@ import CedricCamp from './CedricCamp';
 import HideoutCamp from './HideoutCamp';
 import SiegeCamp, { SiegeRunner } from './SiegeCamp';
 import BattleDome from './BattleDome';
-import GuildHalls from './GuildHalls';
+import Scenery from './Scenery';
 import DragonOmen from './DragonOmen';
 import DragonSiege from './DragonSiege';
 import BlackDragonSiege from './BlackDragonSiege';
@@ -122,12 +122,12 @@ export default function GameWorld() {
         <Emplacements />
         {!destination && <StarterVillage />}
         {!destination && <MerchantCamp />}
+        <Scenery />
         <CedricCamp />
         <HideoutCamp />
         <SiegeCamp />
         <BattleDome />
         <DestinationScope />
-        <GuildHalls />
         <DragonOmen />
         <DragonSiege />
         <BlackDragonSiege />

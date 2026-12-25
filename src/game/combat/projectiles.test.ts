@@ -20,7 +20,7 @@ const game = () => useGameStore.getState();
 /** what was heard, and where */
 let heard: unknown[][] = [];
 
-/** a castle wall across the way north, its near face at z = -8.6 */
+/** a castle wall across the way north: its stone is 0.4 m thick, and its near face at z = -9.8 */
 const wall = (over: Partial<PlacedBuilding> = {}): PlacedBuilding => ({ id: 'w', type: 'stonewall', x: 0, z: -10, rot: 0, built: 1, ...over });
 function foe(kind: EnemyKind, x: number, z: number, standY = 0): EnemyData {
   useEnemyStore.getState().spawn(kind, x, z);
@@ -64,14 +64,14 @@ afterEach(() => {
 describe('a shaft in flight', () => {
   it('hits whoever stands right before a wall, though its step goes on into the wall, and nobody behind one', () => {
     useGameStore.setState({ buildings: [wall()] });
-    const before = foe('cedric', 0, -8.5); // the front of him at -8.25
-    const bolt = shot([0, 1.1, -0.2], [0, 0, -30]); // half a metre a step: from -8.2 to -8.7
+    const before = foe('cedric', 0, -9.7); // the front of him at -9.45
+    const bolt = shot([0, 1.1, -1.4], [0, 0, -30]); // half a metre a step: from -9.4 to -9.9
     expect([fly(bolt), before.hp < before.maxHp, bolt.stuck?.mobId]).toEqual([false, true, before.id]);
 
     useEnemyStore.getState().clear();
     const behind = foe('cedric', 0, -12.5);
-    const stopped = shot([0, 1.1, -0.2], [0, 0, -30]);
-    expect([fly(stopped), behind.hp, stopped.stuck, stopped.pos.z]).toEqual([false, behind.maxHp, undefined, expect.closeTo(-8.6, 6)]);
+    const stopped = shot([0, 1.1, -1.4], [0, 0, -30]);
+    expect([fly(stopped), behind.hp, stopped.stuck, stopped.pos.z]).toEqual([false, behind.maxHp, undefined, expect.closeTo(-9.8, 6)]);
   });
 
   it('hits the first of two on its way, not the first who came to the field', () => {
@@ -86,7 +86,7 @@ describe('a shaft in flight', () => {
     const bolt = shot([1, 1.6, 0], [0, 0, -30]);
     fly(bolt);
     const at = place(bolt);
-    expect([bolt.pos.x, bolt.pos.z, heard]).toEqual([1, expect.closeTo(-8.6, 6), [['brick_collide', 1, expect.closeTo(-8.6, 6)]]]);
+    expect([bolt.pos.x, bolt.pos.z, heard]).toEqual([1, expect.closeTo(-9.8, 6), [['brick_collide', 1, expect.closeTo(-9.8, 6)]]]);
     for (let t = 0; t < 7.9; t += 0.1) expect(stepBolt(bolt, 0.1)).toBe(false);
     expect(place(bolt)).toEqual(at);
     expect([stepBolt(bolt, 0.2), heard.length]).toEqual([true, 1]);

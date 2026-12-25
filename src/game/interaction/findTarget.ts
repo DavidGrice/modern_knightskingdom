@@ -55,12 +55,11 @@ const _considerV = new THREE.Vector3();
 // Wave 35 verify-fix · man_engine/cannon/push_cart/hitch_cart all used the
 // flat default INTERACT_RANGE regardless of the piece's own footprint. That
 // silently worked for every engine so far because they all happened to be
-// small enough — but oc6098b2 (Wave 35's own biggest single piece, no
-// collision.json entry so it falls back to one full-size box) is genuinely
-// UNREACHABLE from every angle: the physical collision box alone keeps the
-// player back (footprint half-extent + PLAYER_RADIUS) past 3.4m on its
-// SHORTER axis, let alone its longer one, so nobody could ever man it
-// (live-confirmed: distAtPress pinned at 4.125m, prompt always null).
+// small enough — but oc6098b2 (Wave 35's own biggest single piece) is
+// genuinely UNREACHABLE from every angle: its walls alone keep the player
+// back past 3.4m on its SHORTER axis, let alone its longer one, so nobody
+// could ever man it (live-confirmed: distAtPress pinned at 4.125m, prompt
+// always null).
 // oc6032b3's hitch prompt had the same shape one notch down — reachable
 // from the side, but not head-on the way a player naturally approaches a
 // vehicle (live-confirmed: side 2.77m worked, front/back 3.55m didn't).
@@ -757,8 +756,8 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     // says so plainly when it is leaning against nothing); standing above
     // it, it is the way back down.
     if (labIsLadder(labAssetId(b.type))) {
-      // climbTargetFor sweeps every building and 17 probe points, so ask it
-      // only about a ladder that could actually be offered this frame
+      // climbTargetFor looks for a floor in dozens of places, so ask it only
+      // about a ladder that could actually be offered this frame
       if (!within(b, LADDER_REACH)) continue;
       const feet = p.y - EYE_HEIGHT;
       if (feet > (b.y ?? 0) + 1.2) {
@@ -766,11 +765,10 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
           id: b.id, kind: 'climb_down', duration: 0.8, actionable: true, label: 'Climb down',
         }, INTERACT_RANGE + 1.4);
       } else {
-        const info: { nearAnything?: boolean } = {};
+        const info: { tooHigh?: boolean } = {};
         const climb = climbTargetFor(st, b, info);
         const label = climb ? `Climb to the ${climb.what}`
-          // leaning on something real, just not tall enough for one ladder yet
-          : info.nearAnything ? 'Too short to reach — stack another ladder'
+          : info.tooHigh ? 'Too short to reach — stack another ladder'
           : 'Lean this ladder against a wall to climb';
         consider(b.x, b.z, 1.2, {
           id: b.id, kind: 'climb', duration: 1.1, actionable: !!climb, label,

@@ -6,12 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/game/models', async () => (await import('@/testing/models')).models);
 vi.mock('@/lib/rig/moulds', async () => (await import('@/testing/scene')).moulds);
-/** (a low wall's stone is half a metre to the south of its model's middle here) */
-vi.mock('@/game/collisionShapes', async (original) => {
-  const real = await original<typeof import('@/game/collisionShapes')>();
-  const LOW_WALL = [{ cx: 0, cy: 1, cz: 0.5, hx: 4, hy: 1, hz: 0.4 }];
-  return { ...real, shapesLoaded: () => true, shapeFor: (type: string) => (type === 'mc006' ? LOW_WALL : real.shapeFor(type)) };
-});
 /** how often each kind of piece has been drawn */
 const times = vi.hoisted((): Record<string, number> => ({}));
 vi.mock('./Piece', async (original) => {
@@ -141,7 +135,7 @@ describe('the pieces of a world', () => {
     useGameStore.setState({ buildings: [wall('b901'), wall('b902', { type: 'keep' }), wall('b903', { type: 'no such piece' }), wall('b904', { type: 'fence', world: RUINS })] });
     mounted = await mountScene(createElement(Buildings));
     expect(mounted.scene.children).toHaveLength(1);
-    expect(drawn('mc006')).toEqual([10, 0, 19.5, 0, 1]);
+    expect(drawn('mc006')).toEqual([10, 0, 20.6, 0, 1]); // (its stone is 0.6 m to the north of its model's middle)
     // somewhere that is drawn in a frame of its own, they are that one's (DestinationBuildings)
     await mounted.change(() => useGameStore.setState({ destination: RUINS }));
     expect(mounted.scene.children).toEqual([]);
@@ -175,7 +169,7 @@ describe('a piece that is still being built', () => {
 
   it('is a site where it is going to stand, as large and turned as it will be then', async () => {
     const b = placed({ type: 'mc006', rot: 1, y: 2, scale: 1.5, built: 0.4 }), { x, y, z, turn } = standsAt(b);
-    expect([x, z]).toEqual([9.5, expect.closeTo(20, 9)]);
+    expect([x, z]).toEqual([10.9, expect.closeTo(20, 9)]);
     useGameStore.setState({ buildings: [b] });
     mounted = await mountScene(createElement(Buildings));
     const at = [x, y, z, turn, 1.5].map((v) => expect.closeTo(v, 3));

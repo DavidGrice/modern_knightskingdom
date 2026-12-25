@@ -26,7 +26,7 @@
 //   game/buildChallenge: __kkbuildchallenge    game/carts: __kkCart, __kkCartPos
 //   game/cedricSiege: __kkCedricWar            game/challengeModes: __kkchallenges
 //   game/clock: __kkclock (ms of play: `advance(s)` lets a probe wait out a timer)
-//   game/collisionShapes: __kkshapes           game/commandWheel: __kkwheel
+//   game/commandWheel: __kkwheel
 //   game/companion: __kkcompanioncombat        game/crashTest: __kkcrash
 //   game/crew: __kkcrew
 //   game/defenders: __kkdefenders, __kkorders  game/difficulty: __kkdiff
@@ -40,11 +40,12 @@
 //   game/raiderLadder: __kkLadder              game/raiderRam: __kkRam
 //   game/riding: __kkr, __kkhorses, __kkstable, __kkmount
 //   game/settlementRaid: __kksettlementraid    game/siege: __kkFire, __kkExplode, __kkDetonate
+//   game/solids: __kksolids (a world → everything solid in it)
 //   game/targeting: __kkaim                    game/touchInput: __kktouch
 //   game/villagerCombat: __kkvillagercombat    game/villagerMobs: __kkvillagers
 //   game/workSignal: __kkwork
 //   game/combat/debugHooks: __kkc, __kkfireBolt, __kke, __kkResolveDuel, __kkAttack, __kkDamagePlayer, __kkBolt, __kkArrow, __kkBolts
-//   game/data/buildables: __kkcollideFor       game/data/road: __kkroadEntry, __kkonRoad
+//   game/data/road: __kkroadEntry, __kkonRoad
 //   game/data/validate: __kkdata
 //   game/store/appStore: __kkapp               game/store/gameStore: __kk
 //   lib/audio: __kkaudio                       lib/errorLog: __kkerrors

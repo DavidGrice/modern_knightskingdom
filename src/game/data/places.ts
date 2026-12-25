@@ -67,8 +67,8 @@ export const WORLD_PLACES = {
   'template-06': {
     arrival: at(150, 330, { x: 455, z: 740 }),
     dome: at(455, 740, NORTH),
-    /** at the far end of the bridge in the ring from its entrance; she looks out, and turns to whoever crosses it */
-    storm: at(455, 764.667, SOUTH),
+    /** in the ring, across from its entrance, which she looks at */
+    storm: at(455, 764.667, NORTH),
     plot: at(23, 1337, NORTH),
   },
   // The Frozen Pass. A field of snow, with the towers of a small keep under the cliff at its south side.

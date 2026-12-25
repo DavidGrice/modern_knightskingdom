@@ -45,7 +45,7 @@
     "dome": {"x":34.125,"z":55.5,"half":9.6,"ground":15.692,"low":0,"high":0,"outside":0},
     "storm": {"x":34.125,"z":57.35,"half":1,"ground":15.692,"low":0,"high":0,"outside":0},
     "plot": {"x":1.725,"z":100.275,"half":14,"ground":15.693,"low":-0.19,"high":0,"outside":0},
-    "before storm": {"x":34.125,"z":59.75,"half":1,"ground":15.693,"low":0,"high":0,"outside":0},
+    "before storm": {"x":34.125,"z":54.95,"half":1,"ground":15.692,"low":0,"high":0,"outside":0},
     "broken_lances": {"x":-56,"z":72,"half":20,"ground":15.693,"low":0,"high":0,"outside":2}
   },
   "template-07": {

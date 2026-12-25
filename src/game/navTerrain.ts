@@ -1,15 +1,15 @@
 // Phase 2, iteration 2.1 — terrain traversal exclusions.
 //
-// `navgrid.ts` derives every obstacle from `collisionBoxesFor(b.type, b.rot)`
-// over buildings. The pond is terrain (`Terrain.tsx` / `POND`), never a
-// building, so it never entered the obstacle set — any path could (and did)
+// `navgrid.ts` derives every obstacle from what is solid in the world
+// (`solids.ts`). The pond is terrain (`Terrain.tsx` / `POND`), and nothing
+// solid, so it never entered the obstacle set — any path could (and did)
 // route straight across water. This closes that gap.
 //
 // Deliberately a SECOND obstacle source, and worth being honest about the
 // tension with navgrid's own "one source of truth" argument against navcat
 // (PHASE_2_NAVIGATION_AND_GATHERING.md §0): navcat's second source would
 // have been the entire continuously-mutating building set, duplicating
-// collisionBoxesFor's job. This is a handful of static declarative entries
+// solids.ts's job. This is a handful of static declarative entries
 // covering a category collision genuinely does not model — traversal
 // PERMISSION versus physical collision. The player wades into the pond and
 // fishes from it by design; a villager should not path through it. Different

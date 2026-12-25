@@ -1,0 +1,83 @@
+// What stands about in each world, and where: the King's court, a guild's hall, Storm's ring, a camp. Some of it is there
+// only as the game goes: Cedric's camp is not found before one has earned one's arms, and a tent that was burnt down is no
+// more in anybody's way. This is the one place that says so, for what draws it (components/world/Scenery.tsx) and for all
+// who are stopped by it (solids.ts). What each place has is in data/dressing.ts and data/hideouts.ts.
+import { memoEach, memoLast } from '@/lib/memo';
+import { CEDRICS_BARS, CEDRICS_CAMP, COURT, DOME, guildHall, JOHNS_STORES, SIEGE_CAMP, type SetDown } from './data/dressing';
+import { GUILDS } from './data/guilds';
+import { CAMP_ARMOURY, CAMP_PARTS, HIDEOUT_AT, hideoutSpot, type HideoutSite } from './data/hideouts';
+import { NPC_BY_ID } from './data/npcs';
+import { BATTLE_DOME, CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD, NPC_KING, STORM_WORLD } from './data/world';
+import { placeAt } from './data/worlds';
+import { campParts, type PartState } from './hideoutCamp';
+import { siegeAt, type Siege } from './siegeCamp';
+import { useGameStore } from './store/gameStore';
+import { strongholdRot } from './strongholds';
+
+/** things that were set down about a spot, and are turned together: on the ground there, or at the height `y` */
+export interface Setting {
+  x: number;
+  z: number;
+  y?: number;
+  yaw?: number;
+  of: readonly SetDown[];
+}
+
+const about = ({ x, z }: { x: number; z: number }, of: readonly SetDown[]): Setting => ({ x, z, of });
+const pennant = (colour: string): SetDown[] => [{ what: 'pennant', x: 0, z: 0, colour }];
+
+/** what is there whatever happens */
+const ALWAYS: readonly (Setting & { world: string })[] = [
+  { world: 'template-01', ...about(NPC_KING, COURT) },
+  { world: 'template-01', ...about(NPC_BY_ID.john, JOHNS_STORES) },
+  // at either end of the tilt: the red one where the riders come from, the blue one on Richard's side
+  { world: 'template-02', ...about(placeAt('template-02', 'redPennant'), pennant('#b03a2e')) },
+  { world: 'template-02', ...about(placeAt('template-02', 'bluePennant'), pennant('#2e5fb0')) },
+  { world: STORM_WORLD, ...about(BATTLE_DOME, DOME) },
+  // (its open side is on -z, as whoever looks north has what they look at)
+  ...GUILDS.map(({ world, hall, colour }) => ({ world, ...hall, of: guildHall(colour) })),
+];
+
+/** Cedric's camp, and the bars he sits behind there once he is beaten */
+const cedrics = (found: boolean, beaten: boolean): Setting[] => (
+  found ? [about(CEDRIC_CAMP, beaten ? [...CEDRICS_CAMP, ...CEDRICS_BARS] : CEDRICS_CAMP)] : []
+);
+
+/** the canvas of a tent that burns */
+const SMOKED = '#4a3a2a';
+/** A band's camp in the plan of its hideout, on the level ground that was measured there: what of it stands or still burns.
+ *  Its men's weapons are gone with the last of it. */
+function bandsCamp(site: HideoutSite | undefined, ...parts: PartState[]): Setting[] {
+  const of = CAMP_PARTS.flatMap(({ at: [x, z], of: things }, i) => (!parts[i] || parts[i] === 'charred' ? [] : things.map((thing) => ({
+    ...thing, x: x + thing.x, z: z + thing.z, ...(thing.colour && parts[i] === 'burning' ? { colour: SMOKED } : {}),
+  }))));
+  return site && of.length ? [{ ...hideoutSpot(site), y: site.groundY, yaw: strongholdRot(site), of: [...of, ...CAMP_ARMOURY] }] : [];
+}
+
+/** The camp of a siege: its banner, where it is struck, and to one side of that its marker with the rest. The way out from
+ *  the gate is a quarter turn round from the banner's side of the marker. */
+const besiegers = (siege: Siege | null): Setting[] => (siege ? [
+  { ...siege.banner, of: pennant('#2f5fb3') },
+  { ...siege.camp, yaw: Math.atan2(siege.camp.z - siege.banner.z, siege.banner.x - siege.camp.x), of: SIEGE_CAMP },
+] : []);
+
+/** what asks how much there is of a world's scenery now */
+const inWorld = memoEach((world: string) => {
+  const always = ALWAYS.filter((setting) => setting.world === world), hideout = HIDEOUT_AT[world];
+  const camp = memoLast(cedrics), bands = memoLast(bandsCamp), siege = memoLast(besiegers);
+  const all = memoLast((...settings: (readonly Setting[])[]): readonly Setting[] => settings.flat());
+  return () => {
+    const st = useGameStore.getState();
+    return all(
+      always,
+      camp(world === CEDRIC_WORLD && st.completedQuests.includes(CEDRIC_REVEAL_QUEST), st.defeatedCedric),
+      bands(hideout, ...(hideout ? campParts(hideout, st) : [])),
+      siege(siegeAt(world)),
+    );
+  };
+});
+
+const NONE: readonly Setting[] = [];
+/** What stands about in a world now (at home, null, it is all the player's own, or the people's who live there). The same
+ *  list as long as it is the same. */
+export const sceneryIn = (world: string | null): readonly Setting[] => (world ? inWorld(world)() : NONE);

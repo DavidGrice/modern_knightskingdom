@@ -133,16 +133,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
     toggleGate: (buildingId) => {
       const st = get();
       const wasOpen = st.gateOpen[buildingId] ?? true;
-      // buildings is also re-spread (its own entries are unchanged) so the
-      // 1Hz `rebuildNav(useGameStore.getState().buildings)` poll in
-      // game/directors/navMaintenance.ts — which only re-stamps on a reference change — actually
-      // notices a gate toggle. gateOpen is a separate field from
-      // PlacedBuilding itself, so without this the nav grid would keep
-      // treating a just-opened/closed gate as whatever it was before,
-      // sometimes indefinitely (found while verifying §2.5's "gate vs
-      // wall" checklist item alongside NavGrid.rebuild()'s own missing
-      // gateOpen check — the same bug had two different-shaped halves).
-      set({ gateOpen: { ...st.gateOpen, [buildingId]: !wasOpen }, buildings: [...st.buildings], dirty: true });
+      set({ gateOpen: { ...st.gateOpen, [buildingId]: !wasOpen }, dirty: true });
       // doors and windows share this record and this action (see isDoorLike): what differs is only what it sounds and reads
       // like. A door creaks, and a portcullis grinds
       const type = st.buildings.find((b) => b.id === buildingId)?.type;

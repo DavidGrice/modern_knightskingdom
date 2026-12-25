@@ -13,7 +13,7 @@ import { block, plate, slope } from '@/testing/ground';
 import { cartLivePos, cartState, resetCarts } from '../carts';
 import { gameClock } from '../clock';
 import { crewSits, crewState, manEngine } from '../crew';
-import { BUILDABLES, BUILDABLE_BY_ID, heightOf } from '../data/buildables';
+import { BUILDABLES, BUILDABLE_BY_ID } from '../data/buildables';
 import { halvesOf, lookOf, turnToLook } from '../data/fronts';
 import { EYE_HEIGHT } from '../data/world';
 import { crewSpot, engineAt } from '../engines';
@@ -23,7 +23,7 @@ import { playerState } from '../playerState';
 import { useGameStore } from '../store/gameStore';
 import { runSessionResetHooks } from '../store/sessionHooks';
 import type { PlacedBuilding } from '../types';
-import { floorHeightAt } from './floor';
+import { floorUnder } from './floor';
 import { carryCarts, crewEngine, stepDown } from './locomotion';
 
 const PUSHED = BUILDABLES.filter(({ pushable }) => pushable).map(({ id }) => id);
@@ -143,14 +143,14 @@ describe('a cart the player has along', () => {
 
   it('bears nobody where it stood when they took it up', () => {
     useGameStore.setState({ buildings: [placed({ type: 'warcart', x: 0, z: 0 })] });
-    const top = heightOf('warcart'), under = () => floorHeightAt(game(), 0, 0, top);
-    expect(under()).toBe(top);
+    const bed = expect.closeTo(1.4, 2), under = () => floorUnder(game(), 0, 0, 1.5, false).y;
+    expect(under()).toEqual(bed);
     cartState.pushingId = 'k1';
     expect(under()).toBe(0);
     Object.assign(cartState, { pushingId: null, hitchedId: 'k1' });
     expect(under()).toBe(0);
     cartState.hitchedId = null;
-    expect(under()).toBe(top);
+    expect(under()).toEqual(bed);
   });
 
   it.each(RAMS)('%s: batters what the head of it comes to, however long it is and wherever it is taken', (type) => {

@@ -26,9 +26,15 @@ redistributable, and `data/` (accounts, sessions, saves) and the UI
 design-pack deliverables are excluded for their own reasons.
 
 `scripts/` is excluded too, which means **the asset pipeline itself is not in
-this repo**: `npm run prepare-assets`, `gen-collision` and the browser smoke
-tests all live there and are local-only, because the pipeline hardcodes paths
-into a local copy of the extraction.
+this repo**: `npm run prepare-assets` and the browser smoke tests live there
+and are local-only, because the pipeline hardcodes paths into a local copy of
+the extraction.
+
+What the game needs to know of a model without loading it is in the repo, as
+small tables of numbers: how large each one is and which parts of it are solid
+(`src/game/data/modelSizes.measured.json`, `pieceShapes.measured.json`). After
+adding or changing a model, measure it on a machine that has the assets:
+`npx vitest run src/game/data/modelSizes.test.ts src/game/data/shapes.test.ts -u`.
 
 So a fresh clone type-checks and builds, but cannot produce the assets and
 will not render anything recognisable. This repository is the application

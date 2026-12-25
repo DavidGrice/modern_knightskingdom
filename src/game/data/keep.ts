@@ -61,8 +61,8 @@ interface KeepPart {
   piece: string;
   cost: Partial<Record<ItemId, number>>;
   buildXp: number;
-  /** a manned wall walk: defenders posted to the keep stand this high */
-  walkway?: number;
+  /** guards are posted up on it (posts.ts has where they stand), and the raiders' ladder is put against it */
+  manned?: true;
   /** G-02 · it opens and shuts (KeepState.gateOpen): a way in standing open, a wall shut */
   gate?: boolean;
 }
@@ -71,15 +71,15 @@ interface KeepPart {
 const KEEP_PARTS: KeepPart[] = [
   {
     id: 'corner_turret', name: 'Corner Turret', blurb: 'A tall watch turret — archers see further from it.',
-    fits: ['corner'], piece: 'mc003', cost: { stone: 16, wood: 4 }, buildXp: 55, walkway: 4.2,
+    fits: ['corner'], piece: 'mc003', cost: { stone: 16, wood: 4 }, buildXp: 55, manned: true,
   },
   {
     id: 'corner_block', name: 'Corner Bastion', blurb: 'A squat, thick-walled corner. Cheaper, and it still closes the ring.',
-    fits: ['corner'], piece: 'mc004', cost: { stone: 10 }, buildXp: 35, walkway: 3.6,
+    fits: ['corner'], piece: 'mc004', cost: { stone: 10 }, buildXp: 35, manned: true,
   },
   {
     id: 'wall_crenel', name: 'Crenellated Wall', blurb: 'A battlemented run with a walk along the top.',
-    fits: ['wall'], piece: 'stonewall', cost: { stone: 14 }, buildXp: 45, walkway: 3.6,
+    fits: ['wall'], piece: 'stonewall', cost: { stone: 14 }, buildXp: 45, manned: true,
   },
   {
     id: 'wall_low', name: 'Low Wall', blurb: 'A plain course of stone. It will do until there is more stone.',
@@ -104,54 +104,9 @@ export function partsFor(kind: SocketKind): KeepPart[] {
   return KEEP_PARTS.filter((p) => p.fits.includes(kind));
 }
 
-// Wave 8 · the wall walk, as real floor.
-//
-// `walkway` was already a real number the game acted on — Defenders.tsx posts
-// a defender at exactly that height, which is why archers on the wall have
-// looked right for waves. What never existed was anything for the PLAYER to
-// stand on up there: the raised pieces are not PlacedBuildings (they live only
-// in KeepState), so floorHeightAt's loop over `st.buildings` (game/playerPhysics/floor.ts)
-// cannot see them and gravity pulls straight through to the courtyard.
-//
-// Footprints come from the socket layout at the top of this file rather than a
-// new per-part field: a corner socket is the 4m square its piece fills, a wall
-// socket the 8m run turned the way the socket faces. The halves below are the
-// EXACT halves, not inset — a corner's edge and its neighbouring run's edge
-// have to meet on the same line or the ring has a hole in it you fall through.
-// exported (Wave 58 · H4): game/raiderLadder.ts needs the SAME outward
-// half-extents to plant a siege ladder just outside a wall-walk's real
-// footprint, rather than re-deriving its own approximation of this geometry.
-export const WALK_CORNER_HALF = 2;   // 4m corner/turret piece
-export const WALK_RUN_HALF = 4;      // 8m wall run, along its own length
-export const WALK_DEEP_HALF = 1.2;   // …and 2.4m across it
-
-/** Height of the wall walk at a world point, or 0 where there is none.
- *  Feet-Y, the same convention `walkway` itself and `playerState.y` use.
- *  `best` is compared and returned in PART-relative units throughout (a
- *  socket's own `walkway` height above the foundation) — Wave 31 folds in
- *  the foundation's own elevation (`keep.y`) only at the very end, and only
- *  when a real walkway actually applies. The "no walkway" sentinel must stay
- *  EXACTLY 0: callers (game/playerPhysics/floor.ts's floorHeightAt, game/interaction/climb.ts) depend on that meaning "no
- *  override" — `(keep.y ?? 0) + 0` would turn a merely-elevated foundation
- *  with no walkway into a phantom knee-high step everywhere inside it. */
-export function keepWalkwayAt(keep: KeepState | null | undefined, x: number, z: number): number {
-  if (!keep) return 0;
-  const lx = x - keep.x;
-  const lz = z - keep.z;
-  let best = 0;
-  for (const s of KEEP_SOCKETS) {
-    const part = KEEP_PART_BY_ID[keep.parts[s.id] ?? ''];
-    if (!part?.walkway || part.walkway <= best) continue;
-    if ((keep.built[s.id] ?? 0) < 1) continue; // an unfinished piece holds no one
-    // yaw 0 and π run along X; the quarter turns run along Z
-    const alongX = s.kind === 'corner' || Math.abs(Math.sin(s.yaw)) < 0.5;
-    const hx = s.kind === 'corner' ? WALK_CORNER_HALF : alongX ? WALK_RUN_HALF : WALK_DEEP_HALF;
-    const hz = s.kind === 'corner' ? WALK_CORNER_HALF : alongX ? WALK_DEEP_HALF : WALK_RUN_HALF;
-    if (Math.abs(lx - s.x) > hx || Math.abs(lz - s.z) > hz) continue;
-    best = part.walkway;
-  }
-  return best > 0 ? (keep.y ?? 0) + best : 0;
-}
+/** The ground a socket's piece takes up (sites/sites.ts): half the length of a corner's square, of a run of wall, and half as
+ *  deep as a run is. */
+export const WALK_CORNER_HALF = 2, WALK_RUN_HALF = 4, WALK_DEEP_HALF = 1.2;
 
 /** a keep as it is stored: where its foundation sits, and what is in each
  *  socket. Sockets with no entry are empty ground. */

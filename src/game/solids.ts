@@ -1,0 +1,145 @@
+// Everything solid there is in a world, for whoever walks, climbs or shoots there (solidGeometry.ts has the questions they
+// ask, data/shapes.ts what is solid of a thing).
+//
+// There is one list to a world, and everybody goes by it: the player (playerPhysics/), the walkers' grid (nav/grid.ts),
+// shots and looks (nav/lineOfSight.ts), the raiders before a wall (enemyAi/movement.ts). It holds what is drawn there, each
+// thing where and how it is drawn: the pieces that are placed, those a castle has on its sockets, what stands about, and
+// what a world has of its own. So an arch is an arch to all of them, and a breach is a way in.
+//
+// Let through by all of them is a piece that is still being built, the plate a keep is founded on, and the cart the player
+// has along with them. The trees and the rocks have a list of their own: the player is stopped by them as by everything
+// else, but the grid has none of them, for a woodcutter must come up to a tree, and the walkers steer round them
+// (nav/steering.ts).
+//
+// These are asked for many times in a frame. So a list is made again only when something it is made of has been changed,
+// and it is the very same one as long as nothing solid is any different, so that whoever makes something of it (the grid)
+// does so again only then: not at every blow of a hammer or a ram.
+import { shallow } from 'zustand/shallow';
+import { exposeDebug } from '@/lib/debugHooks';
+import { ownToWorld } from '@/lib/math';
+import { memoEach, memoLast } from '@/lib/memo';
+import { UNIT } from '@/lib/scale';
+import { buildingsIn } from './byWorld';
+import { cartState } from './carts';
+import { standsAt } from './data/buildables';
+import { isMade, MADE, MODELS, type MadeName, type SetDown, type ThingName } from './data/dressing';
+import { INTERIORS, pocketFor } from './data/interiors';
+import { KEEP_PART_BY_ID, type KeepState } from './data/keep';
+import { fileOf } from './data/modelSizes';
+import { boxShape, modelShape, shapeOf, tentShape, type Shape } from './data/shapes';
+import { MERCHANT_CAMP_WALLS } from './data/trade';
+import { SIGNPOST, SIGNPOST_HALF, SIGNPOST_TOP, VILLAGE_HUTS } from './data/world';
+import { dungeonState, type DungeonLayout } from './dungeon';
+import { groundVersion, groundYIn } from './ground';
+import { sceneryIn, type Setting } from './scenery';
+import { siteGate, siteSockets, siteSocketWorld, siteStands, sitesIn, type SocketSite } from './sites/sites';
+import { solidAt, type Round, type Solid } from './solidGeometry';
+import { useGameStore, type GameState } from './store/gameStore';
+import { isBuilt, standsOpen, type PlacedBuilding, type ResourceNodeState } from './types';
+
+/** `make`, handing back the list it made last as long as another would hold the same */
+function steady<T extends object, A extends readonly unknown[]>(make: (...of: A) => readonly T[]): (...of: A) => readonly T[] {
+  let last: readonly T[] = [];
+  return memoLast((...of: A) => {
+    const next = make(...of);
+    return next.length === last.length && next.every((one, i) => shallow(one, last[i])) ? last : (last = next);
+  });
+}
+
+/** the placed pieces of a world: a door or a gate that stands open is so for whoever goes through it */
+const placed = (pieces: readonly PlacedBuilding[], gateOpen: GameState['gateOpen'], ...along: (string | null)[]): Solid[] => (
+  pieces.flatMap((b) => {
+    if (!isBuilt(b) || b.type === 'keep' || along.includes(b.id)) return [];
+    const at = standsAt(b), open = standsOpen(b, gateOpen), solid = solidAt(shapeOf(b.type, open, at.scale), at);
+    return open && b.type === 'door' ? { ...solid, narrow: true as const } : solid;
+  })
+);
+
+/** what stands on the sockets of a world's castles: the player's keep, an outlaws' stronghold */
+const onSockets = (region: string | null) => (keep: KeepState | null, sites: SocketSite[]): Solid[] => (
+  sitesIn({ keep, sites }, region).flatMap((site) => siteSockets(site).flatMap(({ id }) => {
+    const part = siteStands(site, id) && KEEP_PART_BY_ID[site.parts[id]];
+    if (!part) return [];
+    const { x, z, yaw } = siteSocketWorld(site, id)!;
+    return solidAt(shapeOf(part.piece, siteGate(site, id) === 'open'), { x, y: site.y, z, turn: yaw });
+  }))
+);
+
+/** what the game makes itself is a box of its size, but for these */
+const MADE_AS: Partial<Record<MadeName, () => Shape>> = { crest: () => shapeOf('banner'), tent: () => tentShape(MADE.tent) };
+/** what is solid of something that is set down */
+const shapeOfThing = memoEach((what: ThingName): Shape => (
+  isMade(what) ? MADE_AS[what]?.() ?? boxShape(MADE[what]) : modelShape(fileOf(MODELS[what].model), UNIT)
+));
+
+/** ...and of all that is set down about a spot */
+const setDown = (of: readonly SetDown[], { x, y, z, yaw: turn = 0 }: { x: number; y: number; z: number; yaw?: number }): Solid[] => (
+  of.map((thing) => solidAt(shapeOfThing(thing.what), {
+    ...ownToWorld({ x, z, turn }, thing.x, thing.z), y: y + (thing.y ?? 0), turn: turn + (thing.yaw ?? 0),
+  }))
+);
+/** what stands about in a world, on its ground (which `_laid` is another number for) */
+const about = (region: string | null) => (scenery: readonly Setting[], _laid: number): Solid[] => (
+  scenery.flatMap(({ of, y, ...at }) => setDown(of, { ...at, y: y ?? groundYIn(region, at.x, at.z) }))
+);
+
+/** at home: the village's huts, the signpost, and the walls of the merchant's camp */
+const HOMES = memoLast((): Solid[] => [
+  ...VILLAGE_HUTS.map(({ x, z, yaw }) => solidAt(modelShape('buildings/mc001', UNIT), { x, z, turn: yaw })),
+  solidAt(boxShape([2 * SIGNPOST_HALF.x, SIGNPOST_TOP, 2 * SIGNPOST_HALF.z]), SIGNPOST),
+  ...MERCHANT_CAMP_WALLS.map(({ model, x, z, yaw }) => solidAt(shapeOf(model), { x, z, turn: yaw })),
+]);
+/** the walls of the Sealed Crypt, as they were laid out for this descent */
+const cryptsWalls = memoLast((layout: DungeonLayout | null): Solid[] => (
+  layout?.walls.map((wall) => solidAt(shapeOf(layout.wallStyle), standsAt({ ...wall, type: layout.wallStyle }))) ?? []
+));
+const NONE: readonly Solid[] = [];
+const itsOwn = (region: string | null): readonly Solid[] => (
+  region === null ? HOMES() : region === 'dungeon' ? cryptsWalls(dungeonState.layout) : NONE
+);
+
+/** what makes a world's list, and what makes the part of it that its castles have */
+const inWorld = memoEach((region: string | null) => {
+  const pieces = steady(placed), castles = steady(onSockets(region)), scenery = steady(about(region));
+  const all = memoLast((...parts: (readonly Solid[])[]): readonly Solid[] => parts.flat());
+  return {
+    castles: () => {
+      const { keep, sites } = useGameStore.getState();
+      return castles(keep, sites);
+    },
+    all() {
+      const { buildings, gateOpen } = useGameStore.getState();
+      return all(
+        pieces(buildingsIn(buildings, region), gateOpen, cartState.pushingId, cartState.hitchedId),
+        this.castles(), scenery(sceneryIn(region), groundVersion()), itsOwn(region),
+      );
+    },
+  };
+});
+
+/** everything solid in a world (null: at home) but for its trees, its rocks and its ground */
+export const solidsIn = (region: string | null): readonly Solid[] => inWorld(region).all();
+
+/** ...and what of it belongs to a castle: the walls the raiders come up against */
+export const siteSolids = (region: string | null): readonly Solid[] => inWorld(region).castles();
+
+const furniture = memoLast(({ type, id }: PlacedBuilding): Solid[] => setDown(INTERIORS[type]?.furniture ?? [], { ...pocketFor(type, id), y: 0 }));
+/** Everything solid where the player is: in a room there is nothing for them but what stands about in it. */
+export function solidsHere({ interior, buildings, destination }: Pick<GameState, 'interior' | 'buildings' | 'destination'>): readonly Solid[] {
+  if (!interior) return solidsIn(destination);
+  const of = buildings.find((b) => b.id === interior);
+  return of ? furniture(of) : NONE;
+}
+
+/** how thick a tree or a rock is where one walks (metres, to be multiplied by its scale) */
+const THICK = { tree: 0.55, rock: 1.1 };
+const woods = memoEach((region: string | null) => steady((nodes: readonly ResourceNodeState[]): Round[] => (
+  nodes.flatMap(({ kind, x, z, scale, respawnAt, world = null }) => (
+    world === region && respawnAt === null && (kind === 'tree' || kind === 'rock') ? { x, z, r: THICK[kind] * scale } : []
+  ))
+)));
+/** The trees and the rocks that stand in a world. The same list as long as they are the same, whatever is struck at one of
+ *  them, or picked. */
+export const standingSolids = (region: string | null): readonly Round[] => woods(region)(useGameStore.getState().nodes);
+
+exposeDebug('__kksolids', solidsIn);

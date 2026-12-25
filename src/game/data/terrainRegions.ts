@@ -6,7 +6,7 @@
 //
 // A PROTOTYPE, bounded to two quadrants on purpose. The homestead has been
 // unconditionally flat since Phase 20, and not merely by convention: the
-// player's own `floorHeightAt` (game/playerPhysics/floor.ts) opened with a literal
+// player's own floor (game/playerPhysics/floor.ts) opened with a literal
 // `let floor = 0` and only ever raised it from placed buildings; the home
 // meadow bake registers itself as nothing gameplay can sample, and until
 // Wave 12 only a mounted DESTINATION did; `activeBuildRegion`

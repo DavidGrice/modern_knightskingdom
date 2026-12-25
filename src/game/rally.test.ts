@@ -107,7 +107,7 @@ describe('planting it from the order wheel', () => {
     useGameStore.setState({ unlocks: [...game().unlocks, 'keep', 'mining'] });
     resetDefenders(new Set());
     registerDefender('d1', 0, 0, 30);
-    rebuildNav(game().buildings);
+    rebuildNav();
   });
   afterEach(() => { vi.restoreAllMocks(); });
 
@@ -121,7 +121,7 @@ describe('planting it from the order wheel', () => {
 
   it("beyond a shut wall: a way round is theirs, and with the ring shut it is refused, the last order standing", () => {
     ring();
-    rebuildNav(game().buildings);
+    rebuildNav();
     // the bailey, looked at from the south over the south run; the gatehouse open, there is a way round to it
     lookFrom(2, 22, 20);
     giveDefenderOrder(RALLY);
@@ -132,7 +132,7 @@ describe('planting it from the order wheel', () => {
     defenderOrders.order = 'patrol';
     defenderOrders.rally = null;
     game().toggleSiteGate('keep', 'n');
-    rebuildNav(game().buildings);
+    rebuildNav();
     notes = [];
     giveDefenderOrder(RALLY);
     expect(notes).toEqual(['Your defenders have no way to there.']);
@@ -144,7 +144,7 @@ describe('planting it from the order wheel', () => {
     game().toggleSiteGate('keep', 'n');
     useGameStore.setState({ villagers: [...game().villagers, { id: 'd2', name: 'Bran', job: 'defender', level: 1 }] } as never);
     registerDefender('d2', 2, 0, 2); // in the bailey, the ring shut about him
-    rebuildNav(game().buildings);
+    rebuildNav();
     defenderOrders.overrides.d2 = 'patrol';
     lookFrom(2, 22, 20);
     giveDefenderOrder(RALLY);
@@ -160,7 +160,7 @@ describe('planting it from the order wheel', () => {
   it("a guard posted on the ring's own wall has a way down into the bailey, shut — not from the far side of it", () => {
     ring();
     game().toggleSiteGate('keep', 'n');
-    rebuildNav(game().buildings);
+    rebuildNav();
     // on the south run, a solid the grid measures from its nearest open cell, which lies outside the ring
     Object.assign(defenderState.d1, { x: 0, z: 8, postX: 0, postZ: 8, elevated: true });
     lookFrom(2, 22, 20);
@@ -172,7 +172,7 @@ describe('planting it from the order wheel', () => {
   it('with none who will rally, every defender counts toward a way there, as before the Roster kept any', () => {
     ring();
     game().toggleSiteGate('keep', 'n');
-    rebuildNav(game().buildings);
+    rebuildNav();
     defenderOrders.overrides.d1 = 'patrol'; // outside the shut ring, on his own order: the only defender
     lookFrom(2, 22, 20);
     giveDefenderOrder(RALLY);
@@ -187,7 +187,7 @@ describe('planting it from the order wheel', () => {
 
   it('refused on a wall itself, and away from home', () => {
     ring();
-    rebuildNav(game().buildings);
+    rebuildNav();
     lookFrom(0, 20, 12); // the south run's own footprint, (0, 8)
     giveDefenderOrder(RALLY);
     expect(notes).toEqual(['Nothing to hold there — look at open ground to rally the defenders.']);

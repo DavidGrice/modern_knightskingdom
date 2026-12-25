@@ -23,10 +23,12 @@ import { GRID, STUD } from './region';
 const at = (unit: number, file: ModelFile) => ({ thumb: pictureOf(file), made: just(file, unit), ...drawnAt(file, unit) });
 const life = (file: ModelFile) => at(UNIT, file);
 const castle = (file: ModelFile) => at(GRID_UNIT, file);
+/** ...and of that a run of wall */
+const wall = (file: ModelFile) => ({ ...castle(file), onItsStone: true as const });
 /** the same, taking up `metres` of ground each way */
 const onSquare = (metres: number, piece: ReturnType<typeof castle>) => ({ ...piece, size: [metres, piece.size[1], metres] as const });
 /** a model in the place of what the game has none of yet: as tall as `size` has it */
-const standIn = (file: ModelFile, size: Size) => ({ ...at(size[1] / measured(file)[1], file), size });
+const standIn = (file: ModelFile, size: Size) => ({ ...at(size[1] / measured(file)[1], file), size, standsIn: true as const });
 
 // What a homestead is made of. Size = [width, height, depth] in metres, at rotation 0.
 const CRAFTED: Buildable[] = [
@@ -116,7 +118,7 @@ const CRAFTED: Buildable[] = [
   },
   {
     // (a wall of 8 m costs 10 stone whichever model it is)
-    id: 'stonewall', name: 'Castle Wall (Crenellated)', ...castle('buildings/mc007'),
+    id: 'stonewall', name: 'Castle Wall (Crenellated)', ...wall('buildings/mc007'),
     category: 'walls', snap: GRID, stackable: true,
     cost: { stone: 10 }, buildXp: 20,
     requiresUnlock: 'mining',
@@ -249,10 +251,10 @@ const PREFABS: Buildable[] = [
   { id: 'stable', name: 'Stable', ...standIn('buildings/mc001', [6, 3.4, 6]),
     category: 'essentials', snap: GRID, stackable: false,
     cost: { wood: 14, plank: 8 }, buildXp: 45 },
-  { id: 'mc005', name: 'Castle Wall (Low)', ...castle('buildings/mc005'),
+  { id: 'mc005', name: 'Castle Wall (Low)', ...wall('buildings/mc005'),
     category: 'walls', snap: GRID, stackable: true,
     cost: { stone: 7 }, buildXp: 28, requiresUnlock: 'mining' },
-  { id: 'mc006', name: 'Castle Wall (Plain)', ...castle('buildings/mc006'),
+  { id: 'mc006', name: 'Castle Wall (Plain)', ...wall('buildings/mc006'),
     category: 'walls', snap: GRID, stackable: true,
     cost: { stone: 10 }, buildXp: 40, requiresUnlock: 'mining' },
   { id: 'mc004', name: 'Wall Corner', ...castle('buildings/mc004'),
@@ -266,7 +268,7 @@ const PREFABS: Buildable[] = [
   { id: 'mc002', name: 'Wall Corner (Banded)', ...onSquare(4, castle('buildings/mc002')),
     category: 'walls', snap: GRID, stackable: true,
     cost: { stone: 6 }, buildXp: 26, requiresUnlock: 'mining' },
-  { id: 'mc008', name: 'Castle Wall (Windowed)', ...castle('buildings/mc008'),
+  { id: 'mc008', name: 'Castle Wall (Windowed)', ...wall('buildings/mc008'),
     category: 'walls', snap: GRID, stackable: true,
     cost: { stone: 10 }, buildXp: 40, requiresUnlock: 'mining' },
   // the Watch Tower's model and price, for a run of walls: nobody can be posted on this one
@@ -275,13 +277,13 @@ const PREFABS: Buildable[] = [
     cost: { stone: 10, plank: 2 }, buildXp: 35, requiresUnlock: 'mining' },
   // The wall of Richard's Challenge II, raised where it is marked on that ground. It is Castle Wall (Plain) over again, and
   // needs no unlock, so that a new player can take the challenge: hence it is that ground's alone (`onlyAt`)
-  { id: 'c2_wall', name: 'Challenge Wall', ...castle('lab/c2_wall'),
+  { id: 'c2_wall', name: 'Challenge Wall', ...wall('lab/c2_wall'),
     category: 'walls', snap: GRID, stackable: true,
     cost: { stone: 8 }, buildXp: 32, onlyAt: 'challenge-2' },
-  { id: 'mc009', name: 'Breached Wall', ...castle('buildings/mc009'),
+  { id: 'mc009', name: 'Breached Wall', ...wall('buildings/mc009'),
     category: 'walls', snap: GRID, stackable: true,
     cost: { stone: 7 }, buildXp: 25, requiresUnlock: 'mining' },
-  { id: 'mc010', name: 'Ruined Wall', ...castle('buildings/mc010'),
+  { id: 'mc010', name: 'Ruined Wall', ...wall('buildings/mc010'),
     category: 'walls', snap: GRID, stackable: true,
     cost: { stone: 5 }, buildXp: 15, requiresUnlock: 'mining' },
   // The four corner towers of one castle of the original's (`castleSet: 'oc6098'` in the lab's data), which stand on its
@@ -374,9 +376,9 @@ const SIEGE: Buildable[] = [
     category: 'siege', snap: GRID, stackable: false,
     cost: { wood: 30, plank: 20, iron_bar: 6 }, buildXp: 110, requiresUnlock: 'keep' },
   // The way UP a wall that cannot be knocked down: a stub of masonry with a wooden ladder in it, the one piece the lab has as
-  // a ladder. It is masonry, and as large as a castle's, 3.1 m: that clears a keep's walk (3.6 m and 4.2, with a pull-up) but
-  // no wall of 5.28. Two of them do, one on the other, so it can be stacked, as no other piece here can: the climb goes by
-  // the top of the whole stack (interaction/climb.ts's climbTargetFor).
+  // a ladder. It is masonry, and as large as a castle's, 3.1 m: with a pull-up that is enough for the walk of any castle wall
+  // (3.84 m). For what is higher, the top of a gate say, one can be put on the other, as no other piece here can: the climb
+  // goes by the top of the whole stack (interaction/climb.ts's climbTargetFor).
   { id: 'oc6096-5', name: 'Siege Stair', ...castle('buildings/oc6096-5'),
     category: 'siege', snap: 1, stackable: true,
     cost: { stone: 3, wood: 8, plank: 4 }, buildXp: 20, requiresUnlock: 'building2' },

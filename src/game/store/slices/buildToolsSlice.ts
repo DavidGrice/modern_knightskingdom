@@ -334,9 +334,9 @@ export const createBuildToolsSlice: SliceCreator<BuildToolsSlice> = (set, get) =
       set({ waterworks: list, digRect: null, dirty: true });
       st.addItems({ gold: -pre.cost });
       // no nav call here on purpose: NavGrid.rebuild() is polled at 1Hz from
-      // game/directors/navMaintenance.ts and now watches `waterworks.rev` as a second input beside
-      // the buildings array's identity, so the water is in the grid within the
-      // second without this action reaching into the pathfinder.
+      // game/directors/navMaintenance.ts and watches `waterworks.rev`, so the
+      // water is in the grid within the second without this action reaching
+      // into the pathfinder.
       audio.play('treasure', 0.55);
       st.notify(`Dug ${Math.round(pre.area)}m² of waterway for ${pre.cost} gold.`, true);
     },

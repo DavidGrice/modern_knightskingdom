@@ -58,16 +58,8 @@ export function strongholdParts(level: number): Record<string, string> {
   return parts;
 }
 
-/** The wall-walks a band's crossbowmen are posted on at `strength` — crenellated runs, where a man stands behind the
- *  parapet with his head and shoulders over it (a turret's walk is inside its spire's base): none below 4; at 4 the two
- *  runs either side of the gate, which cover its approach; at full strength the middle of each side wall as well. */
+/** The wall-walks a band's crossbowmen are posted on at `strength`, crenellated runs: none below 4; at 4 the two runs
+ *  either side of the gate, which cover its approach; at full strength the middle of each side wall as well. */
 export function crossbowPosts(strength: number): string[] {
   return strength >= 5 ? ['s1', 's3', 'e2', 'w2'] : strength >= FORTRESS_STRENGTH ? ['s1', 's3'] : [];
 }
-
-/** The crenellated run's walk as it is drawn (mc007 at its 5.28 m): 3.84 m above its ground, across the run's inner
- *  1.8 m, behind a parapet 0.4 m thick whose crenels stand at 4.80 and merlons at 5.28 — a crenel at the run's middle,
- *  where a crossbowman is posted. Measured on the rendered piece (scripts' w772_lvl.mjs: rays down through it at both
- *  sites). The part's own `walkway`, 3.6, is 0.24 m under it — a man stood there was sunk to the shins and hidden
- *  behind the parapet (ROADMAP.md). */
-export const CRENEL_WALK_Y = 3.84;

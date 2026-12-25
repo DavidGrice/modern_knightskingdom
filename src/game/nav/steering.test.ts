@@ -10,7 +10,7 @@ const tree = (id: string, x: number, z: number, extra: Partial<ResourceNodeState
   ({ id, kind: 'tree', x, z, scale: 1, yaw: 0, hitsLeft: 3, respawnAt: null, ...extra });
 function stand(nodes: ResourceNodeState[]) {
   useGameStore.setState({ buildings: [], nodes });
-  rebuildNav([]);
+  rebuildNav();
 }
 /** how far (cx, cz) is off the line through (x, z) along the unit (nx, nz) */
 const offLine = (x: number, z: number, nx: number, nz: number, cx: number, cz: number) =>
@@ -45,7 +45,8 @@ describe('a walker steering round the trees and rocks (steerRound)', () => {
     expect({ ...steerRound(null, 0, -2.7, 0, 1, 0, 10) }).toEqual({ nx: 0, nz: 1 });
     stand([tree('t', 0, 0, { respawnAt: 5 }), tree('a', 0, 0, { world: 'template-01' })]);
     expect({ ...steerRound(null, 0, -2, 0, 1, 0, 10) }).toEqual({ nx: 0, nz: 1 });
-    expect({ ...steerRound('template-01', 0, -2, 0, 1, 0, 10) }).toEqual({ nx: 0, nz: 1 });
+    // (that other one is in the way of whoever walks there)
+    expect(steerRound('template-01', 0, -2, 0, 1, 0, 10).nx).not.toBe(0);
   });
 
   it('keeps a villager, a defender or a raider out of a trunk or a boulder it walks past', () => {

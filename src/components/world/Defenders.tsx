@@ -25,11 +25,12 @@ import { worldEnv } from '@/game/env';
 import { dragonAir } from '@/game/dragonAir';
 import { horses, mountOf } from '@/game/riding';
 import RiggedProp from './RiggedProp';
-import { heightOf } from '@/game/data/buildables';
+import { standsAt } from '@/game/data/buildables';
+import { postOn } from '@/game/data/posts';
 import { inSight, navBlocked, navSteer } from '@/game/navgrid';
 import { feetOf } from '@/game/hitbox';
 import { aimFor } from '@/game/combat/sightline';
-import { KEEP_PART_BY_ID, SOCKET_BY_ID } from '@/game/data/keep';
+import { KEEP_SITE_ID, siteById, sitePost, siteSocketWorld } from '@/game/sites/sites';
 import { hashId } from '@/lib/rng';
 import { homeGroundY } from '@/game/ground';
 import { figureTurn } from '@/game/facing';
@@ -39,7 +40,7 @@ import { CAMP_GUARD_RADIUS, MERCHANT_SPOT, MERCHANT_CAMP_STATION } from '@/game/
 import { pushOutOfWater } from '@/game/waterworks';
 import { preloadClip, type RiggedMinifig } from '@/lib/minifigRig';
 import { RIDERS_REACH, SADDLE_Y } from '@/lib/horses';
-import { SEATED } from '@/lib/rig/stances';
+import { AT_THE_READY, SEATED } from '@/lib/rig/stances';
 import type { FigureLook, Villager } from '@/game/types';
 import { wrapAngle } from '@/lib/math';
 import { modelName } from '@/lib/modelName';
@@ -57,21 +58,16 @@ const BOW_RANGE = 16;
 const CD = 1.1;
 const BOW_CD = 1.6;
 const AIR_CD = 2.6;
+/** a guard who is no farther from his post than this is up on it, and anywhere else he is on the ground (metres) */
+const ON_POST = 1;
+const REST = 'anim_r_restpose';
 // Wave 21: the real recovery constant lives in game/defenders.ts now
 // (DOWNED_RECOVER_MS), shared with the new villager-downed path — this file
 // never actually referenced its own former local copy (see that export's
 // own comment), so there is nothing here for it to replace.
 
-/** Wave 19 · same push-back game/enemyAi/movement.ts gives a raider (its `ds.x/z` scratch
- *  state is shaped the same way, unlike the player's camera-relative
- *  resolver) — pond circle first, then any player-dug waterworks rectangle.
- *  Previously nothing at all: this file stepped a defender straight at a post
- *  or a target with no water check of any kind, a confirmed parity gap
- *  against both the natural POND and Wave 12's dug moats (see waterworks.ts's
- *  own header comment and the ROADMAP "Known gap" note this closes). Called
- *  after every branch that actually advances `ds.x/z` — not the elevated/
- *  tower-watch hold or the dragon-air volley, since neither ever moves a
- *  defender off dry ground. */
+/** Wave 19 · same push-back game/enemyAi/movement.ts gives a raider — pond circle first, then any player-dug waterworks
+ *  rectangle: for whoever is on the ground, wherever he has gone this frame. */
 function keepOutOfWater(ds: DefenderState) {
   const pd = Math.hypot(ds.x - POND.x, ds.z - POND.z);
   if (pd < POND.radius + 1) {
@@ -110,13 +106,9 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
 
   // J51 (rest) · a keep-wall station is stored as `stationId = "keep:<socketId>"`
   // rather than a building id, since KeepPart pieces live in `st.keep`, not
-  // `st.buildings` — reads `KeepPart.walkway` (keep.ts) the same way a tower
-  // station already reads `heightOf('tower')` below.
+  // `st.buildings`
   const keepSocketId = villager.stationId?.startsWith('keep:') ? villager.stationId.slice(5) : null;
-  const keepSocket = keepSocketId ? SOCKET_BY_ID[keepSocketId] : null;
-  const keepPart = keep && keepSocketId ? KEEP_PART_BY_ID[keep.parts[keepSocketId] ?? ''] : null;
-  // an unraised or unfinished piece is just a marker course — no walkway to stand on
-  const keepBuilt = !!(keep && keepSocketId && (keep.built[keepSocketId] ?? 0) >= 1);
+  const castle = keepSocketId ? siteById({ keep, sites: [] }, KEEP_SITE_ID) : null;
 
   const station = keepSocketId ? null
     : villager.stationId ? buildings.find((b) => b.id === villager.stationId) ?? null : null;
@@ -124,25 +116,19 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
   // stationId sentinel, the same shape as `keep:<socketId>` just above
   // (neither is a real PlacedBuilding id; `station` stays null for both).
   const atMerchantCamp = villager.stationId === MERCHANT_CAMP_STATION;
-  // an unfinished tower is just a ghost outline — no battlement to stand on
-  const elevated = keepSocket && keep
-    ? keepBuilt && !!keepPart?.walkway
-    : station?.type === 'tower' && !!station && isBuilt(station);
-  const postX = keepSocket && keep ? keep.x + keepSocket.x
-    : station ? station.x : atMerchantCamp ? MERCHANT_SPOT.x : HOME_X + Math.cos(h) * 5;
-  const postZ = keepSocket && keep ? keep.z + keepSocket.z
-    : station ? station.z : atMerchantCamp ? MERCHANT_SPOT.z : HOME_Z + Math.sin(h) * 5;
-  // Wave 31 · a home-only mechanic (defenders never post at a destination —
-  // see `order` below), so only the two non-elevated (ground-level) branches
-  // need homeGroundY; the elevated ones already carry their own real base
-  // (keepPart.walkway is keep-relative, station.y already comes from
-  // evalPlacement's own now-elevation-aware base).
-  const postY = keepSocket && keep
-    ? (elevated ? keepPart!.walkway! : homeGroundY(postX, postZ))
-    : elevated ? (station!.y ?? 0) + heightOf('tower') : homeGroundY(postX, postZ);
+  // up behind the battlements of the keep's piece of wall, or of a watch
+  // tower (data/posts.ts) — once that is finished, and as long as it stands
+  const spot = loadout === 'bow' ? 'bow' : 'blade';
+  const up = castle ? sitePost(castle, keepSocketId!, spot)
+    : station?.type === 'tower' && isBuilt(station) ? postOn(station.type, standsAt(station), spot) : null;
+  // ...and else on the ground (Wave 31 · the homestead's: defenders never post
+  // at a destination, see `order` below)
+  const { x: postX, z: postZ } = up ?? (castle && siteSocketWorld(castle, keepSocketId!)) ?? station
+    ?? (atMerchantCamp ? MERCHANT_SPOT : { x: HOME_X + Math.cos(h) * 5, z: HOME_Z + Math.sin(h) * 5 });
+  const postY = up ? up.y : homeGroundY(postX, postZ);
 
   const ds = useMemo(() => registerDefender(villager.id, postX, postY, postZ), [villager.id]);
-  ds.postX = postX; ds.postY = postY; ds.postZ = postZ; ds.elevated = elevated;
+  ds.postX = postX; ds.postY = postY; ds.postZ = postZ;
   // Shieldwall companion trait: +8 max health; worn armor adds its own
   // smaller bonus on top (chestplate guards the body, helmet the head)
   // Wave 9 · the plate's contribution is now its TIER's (data/armor.ts:
@@ -153,7 +139,9 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
   ds.hp = Math.min(ds.hp, ds.maxHp); // (at his first render, Infinity: in full health)
 
   const group = useRef<THREE.Group>(null);
-  const [clip, setClip] = useState('anim_r_restpose');
+  const [clip, setClip] = useState(REST);
+  // up on his post, a crossbowman has his crossbow at the ready
+  const [onPost, setOnPost] = useState(false);
   // G-10 · swings begun, each played from its start (RiggedFigure's cue); and a bow's shot drawn and not yet loosed:
   // the raider it is drawn at (or the dragon) and the seconds left to its release
   const [cue, setCue] = useState(0);
@@ -198,11 +186,24 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
     // falling back to the fleet order — see game/defenders.ts.
     const order = useGameStore.getState().destination ? 'patrol' : orderFor(villager.id);
     // G-08 · the rally order: hold the point the player planted (game/rally.ts) — with none planted, every branch
-    // below takes 'rally' as it takes patrol. A defender rallied off a battlement or a tower is on the ground with the
-    // raiders, and sights them from there (`elevated` is his post's; ds.elevated, where he stands now, is what his eye
-    // below reads).
+    // below takes 'rally' as it takes patrol.
     const rally = order === 'rally' ? defenderOrders.rally : null;
-    ds.elevated = elevated && !rally;
+    // He is up on his post while he is at it, and on the ground with the raiders wherever else he has gone, or once he is
+    // rallied off it: he sights them from there, and they him (game/defenders.ts's guardAt).
+    const isUp = () => !!up && !rally && Math.hypot(ds.x - up.x, ds.z - up.z) < ON_POST;
+    ds.elevated = isUp();
+    const play = (next: string) => { if (clip !== next) setClip(next); };
+    /** turns him that way, `pace` of what is left of it a second */
+    const look = (way: number, pace = 3) => { yaw.current += wrapAngle(way - yaw.current) * Math.min(1, dt * pace); };
+    /** the frame's last word: where he is now, he stands */
+    const stand = () => {
+      ds.elevated = isUp();
+      if (!ds.elevated) keepOutOfWater(ds);
+      const { x, y, z } = guardAt(ds);
+      g.position.set(x, y, z);
+      g.rotation.y = figureTurn(yaw.current);
+      if (ds.elevated !== onPost) setOnPost(ds.elevated);
+    };
     // Longshot companion trait: +6 bow range
     const range = loadout === 'bow' ? BOW_RANGE + (hasTrait(villager, 'def_longshot') ? 6 : 0)
       : mountOf(villager.id) ? RIDERS_REACH : MELEE_RANGE;
@@ -213,12 +214,9 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
       const step = navSteer(ds, rally.x, rally.z, dt);
       ds.x += step.nx * speed * dt;
       ds.z += step.nz * speed * dt;
-      const diff = wrapAngle(Math.atan2(-step.nx, -step.nz) - yaw.current);
-      yaw.current += diff * Math.min(1, dt * 3);
-      if (clip !== run) setClip(run);
-      keepOutOfWater(ds);
-      g.position.set(ds.x, homeGroundY(ds.x, ds.z), ds.z);
-      g.rotation.y = figureTurn(yaw.current);
+      look(Math.atan2(-step.nx, -step.nz));
+      play(run);
+      stand();
       return;
     }
 
@@ -271,13 +269,10 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
         const step = Math.min(dS, 1.5 * dt);
         ds.x += (dxS / dS) * step;
         ds.z += (dzS / dS) * step;
-        const diff = wrapAngle(Math.atan2(-dxS, -dzS) - yaw.current);
-        yaw.current += diff * Math.min(1, dt * 3);
-        if (clip !== walk) setClip(walk);
-      } else if (clip !== 'anim_r_restpose') setClip('anim_r_restpose');
-      keepOutOfWater(ds);
-      g.position.set(ds.x, homeGroundY(ds.x, ds.z), ds.z);
-      g.rotation.y = figureTurn(yaw.current);
+        look(Math.atan2(-dxS, -dzS));
+        play(walk);
+      } else play(REST);
+      stand();
       return;
     }
 
@@ -322,14 +317,13 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
           const step = Math.min(dR, 1.5 * dt);
           ds.x += (dxR / dR) * step;
           ds.z += (dzR / dR) * step;
-          const desired = Math.atan2(-dxR, -dzR);
-          const diff = wrapAngle(desired - yaw.current);
-          yaw.current += diff * Math.min(1, dt * 3);
-          if (clip !== walk) setClip(walk);
-        } else if (clip !== 'anim_r_restpose') setClip('anim_r_restpose');
-        keepOutOfWater(ds);
-        g.position.set(ds.x, bed ? 0 : ds.postY, ds.z);
-        g.rotation.y = figureTurn(yaw.current);
+          look(Math.atan2(-dxR, -dzR));
+          play(walk);
+        } else {
+          if (up && !bed) look(up.yaw);
+          play(REST);
+        }
+        stand();
         return;
       }
       if (order === 'follow') {
@@ -343,24 +337,21 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
           const step = Math.min(dF, 3.4 * dt); // hustle to keep pace
           ds.x += (dxF / dF) * step;
           ds.z += (dzF / dF) * step;
-          const desired = Math.atan2(-dxF, -dzF);
-          const diff = wrapAngle(desired - yaw.current);
-          yaw.current += diff * Math.min(1, dt * 4);
-          if (clip !== run) setClip(run);
-        } else if (clip !== 'anim_r_restpose') setClip('anim_r_restpose');
-        keepOutOfWater(ds);
-        g.position.set(ds.x, 0, ds.z);
-        g.rotation.y = figureTurn(yaw.current);
+          look(Math.atan2(-dxF, -dzF), 4);
+          play(run);
+        } else play(REST);
+        stand();
         return;
       }
-      if (elevated && order !== 'scout') {
-        // tower watch: hold the battlement — being out of ground reach IS
-        // the point of stationing up top, so no ground circuit
+      if (up && order !== 'scout') {
+        // tower watch: hold the battlement and look out over it — being out
+        // of ground reach IS the point of stationing up top, so no ground
+        // circuit
         ds.x += (ds.postX - ds.x) * Math.min(1, dt * 1.5);
         ds.z += (ds.postZ - ds.z) * Math.min(1, dt * 1.5);
-        if (clip !== 'anim_r_restpose') setClip('anim_r_restpose');
-        g.position.set(ds.x, ds.postY, ds.z);
-        g.rotation.y = figureTurn(yaw.current);
+        look(up.yaw);
+        play(REST);
+        stand();
         return;
       }
       // active circuit (Phase 22): steady rounds — wide sweeps free-roaming,
@@ -378,14 +369,9 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
       const step = Math.min(dP, (pace + 0.3) * dt);
       ds.x += (dxP / dP) * step;
       ds.z += (dzP / dP) * step;
-      const desired = Math.atan2(-dxP, -dzP);
-      const diff = wrapAngle(desired - yaw.current);
-      yaw.current += diff * Math.min(1, dt * 3);
-      const wantClip = order === 'scout' ? run : walk;
-      if (clip !== wantClip) setClip(wantClip);
-      keepOutOfWater(ds);
-      g.position.set(ds.x, order === 'scout' ? 0 : ds.postY, ds.z);
-      g.rotation.y = figureTurn(yaw.current);
+      look(Math.atan2(-dxP, -dzP));
+      play(order === 'scout' ? run : walk);
+      stand();
       return;
     }
 
@@ -396,13 +382,10 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
     if (loadout === 'bow' && dragonAir.hostile && dragonAir.hit) {
       const dxD = dragonAir.x - ds.x;
       const dzD = dragonAir.z - ds.z;
-      const standY = rally ? homeGroundY(ds.x, ds.z) : ds.postY;
-      const slant = Math.hypot(dxD, dzD, dragonAir.y - standY);
+      const slant = Math.hypot(dxD, dzD, dragonAir.y - guardAt(ds).y);
       if (slant <= AIR_RANGE) {
-        const desired = Math.atan2(-dxD, -dzD);
-        const diff = wrapAngle(desired - yaw.current);
-        yaw.current += diff * Math.min(1, dt * 4);
-        if (clip !== attack) setClip(attack);
+        look(Math.atan2(-dxD, -dzD), 4);
+        play(attack);
         if (drawn?.at === 'dragon') {
           if ((drawn.t -= dt) > 0) draw.current = drawn;
           else dragonAir.hit(`${villager.name}'s arrow`);
@@ -412,8 +395,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
           setCue((c) => c + 1);
           draw.current = { at: 'dragon', t: swing.hit };
         }
-        g.position.set(ds.x, standY, ds.z);
-        g.rotation.y = figureTurn(yaw.current);
+        stand();
         return;
       }
     }
@@ -433,8 +415,13 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
     const dzT = target.mob.z - ds.z;
     const dT = Math.hypot(dxT, dzT) || 1;
     const inRange = dT <= range && !blocked;
+    // up on his post, and on no other order, a crossbowman holds it: whom he cannot shoot from there, he waits for
+    const holds = ds.elevated && order === 'patrol' && loadout === 'bow';
 
-    if (!inRange) {
+    if (!inRange && holds) {
+      look(Math.atan2(-dxT, -dzT));
+      play(REST);
+    } else if (!inRange) {
       // G27 · a defender with a stabled horse assigned rides it, which is
       // what makes catching one worth the trouble: mounted patrols cover the
       // ground far faster and reach a raid before it reaches the walls
@@ -444,15 +431,11 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
       const step = blocked ? navSteer(ds, target.mob.x, target.mob.z, dt) : { nx: dxT / dT, nz: dzT / dT };
       ds.x += step.nx * speed * dt;
       ds.z += step.nz * speed * dt;
-      const desired = Math.atan2(-step.nx, -step.nz);
-      const diff = wrapAngle(desired - yaw.current);
-      yaw.current += diff * Math.min(1, dt * 3);
-      if (clip !== run) setClip(run);
+      look(Math.atan2(-step.nx, -step.nz));
+      play(run);
     } else {
-      const desired = Math.atan2(-dxT, -dzT);
-      const diff = wrapAngle(desired - yaw.current);
-      yaw.current += diff * Math.min(1, dt * 4);
-      if (clip !== attack) setClip(attack);
+      look(Math.atan2(-dxT, -dzT), 4);
+      play(attack);
       // Courage (Phase 24A) weights the swing; Riposte trait adds steel;
       // a bare-fisted defender (no Armory weapon spent on them yet) hits
       // noticeably softer than one armed with sword/halberd — real reason
@@ -506,11 +489,12 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
     // watch all `return` earlier above), so this is combat-only by
     // construction, same gating the enemies' own version (game/enemyAi/step.ts) uses
     // (`state === 'chase' || 'attack'`).
+    // (Whoever holds his post stays on it, and one up on a wall is not in the way of those at its foot.)
     const SEP_R = loadout === 'bow' ? 4.0 : 2.0;
-    for (const other of allDefenders) {
+    for (const other of holds ? [] : allDefenders) {
       if (other.id === villager.id) continue;
       const os = defenderState[other.id];
-      if (!os || os.state === 'downed') continue;
+      if (!os || os.state === 'downed' || os.elevated !== ds.elevated) continue;
       const sx = ds.x - os.x;
       const sz = ds.z - os.z;
       const sd = Math.hypot(sx, sz);
@@ -520,16 +504,9 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
       }
     }
 
-    // common tail for both branches above: only the chase step (the !inRange
-    // branch) actually moves ds.x/z, but the water push belongs here rather
-    // than duplicated inside it, since a standing-and-swinging defender is
-    // already out of the water by definition (they got there by chasing)
-    // (G-08 · holding a rally, neither the chase step nor the push apart takes him past its edge; he stands on the
-    // ground)
+    // (G-08 · holding a rally, neither the chase step nor the push apart takes him past its edge)
     if (rally) ({ x: ds.x, z: ds.z } = holdWithin(rally, ds.x, ds.z));
-    keepOutOfWater(ds);
-    g.position.set(ds.x, rally ? homeGroundY(ds.x, ds.z) : ds.postY, ds.z);
-    g.rotation.y = figureTurn(yaw.current);
+    stand();
   });
 
   // K54 · G27 gave a mounted defender the speed and the assignment but never
@@ -549,7 +526,8 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
       )}
       <group position-y={mountAsset ? SADDLE_Y : 0}>
       <RiggedFigure
-        config={config} clip={clip} onReady={setRig} stance={mountAsset ? SEATED : null}
+        config={config} clip={clip} onReady={setRig}
+        stance={mountAsset ? SEATED : onPost && loadout === 'bow' ? AT_THE_READY : null}
         // G-10 · his attack clip once a swing (it holds its last frame, the stance at rest, till the next)
         loop={clip !== attack} timeScale={clip === attack ? swing.timeScale : 1} cue={cue} from={clip === attack ? swing.from : 0}
       />

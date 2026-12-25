@@ -22,7 +22,7 @@ import { HANDS_UP } from '@/lib/rig/stances';
 import RiggedFigure, { useIdleFidget } from '../character/RiggedFigure';
 import { InRightHand } from '../character/gear/held';
 import JailModel from '../world/JailModel';
-import { Grounded } from '../world/SceneDressing';
+import Grounded from '../world/Grounded';
 import { useWorldFrame } from '../world/useWorldFrame';
 
 const WALK = 'anim_c_walk';

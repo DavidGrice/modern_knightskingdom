@@ -17,6 +17,10 @@ export const ON_A_SEAT: Stance = { leftleg: OUT_AHEAD, rightleg: OUT_AHEAD, left
 /** ...and so the ground that a figure would stand on is this far under the seat (metres) */
 export const UNDER_THE_SEAT = 8 * UNIT;
 
+/** A crossbowman's at the battlements: his arms as while he takes aim, and his crossbow level, out over the stone. At rest it
+ *  hangs with its nose down, and would stick through what is before him. */
+export const AT_THE_READY: Stance = { rightarm: [-4, -3, -16], righthand: [0, 0, 15], leftarm: [-22, -72, 39] };
+
 /** a prisoner's: both arms up before him, his hands empty */
 export const HANDS_UP: Stance = { leftarm: [-10, 70, 15], rightarm: [10, 70, -15] };
 

@@ -3,9 +3,10 @@ import { audio } from '@/lib/audio';
 import { cartState } from './carts';
 import { collide } from './playerPhysics/collide';
 import { campGuardDirector } from './directors/campGuards';
-import { keepSolids, drawnSolids } from './fixedSolids';
 import { getNavGrid, rebuildNav } from './navgrid';
 import { sitesIn } from './sites/sites';
+import { siteSolids, solidsIn } from './solids';
+import { MERCHANT_CAMP_WALLS } from './data/trade';
 import { CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD, VILLAGE_HUTS } from './data/world';
 import { useGameStore } from './store/gameStore';
 import type { CharacterConfig, PlacedBuilding } from './types';
@@ -13,7 +14,8 @@ import type { CharacterConfig, PlacedBuilding } from './types';
 // G-15b · goldens, written and run on the unchanged base (wave 77.1's merge) before the camps and strongholds: what the
 // player is stopped by at home and at a destination with nothing placed, Cedric's camp guards, the home keep as a site
 // and its solids, the home grid round the keep, and a save's fields. None changed with the wave: each passes on the change
-// as it did on the base. (The huts have since come to be as large as their model is beside a minifigure.)
+// as it did on the base. (The huts have since come to be as large as their model is beside a minifigure, and what stops
+// anybody is the real shape of a thing: the stone of a wall, and not the ground under its walk.)
 
 const HERO: CharacterConfig = { name: 'Golden', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
 const game = () => useGameStore.getState();
@@ -76,7 +78,8 @@ describe('golden: the player at home (collide)', () => {
       gateOpen: step(40.1, 30.05),
       gateShut: step(40.1, 40.05),
       cart: step(50.1, 30.2),
-      keepWall: step(0.5, 6.5),
+      keepWall: step(0.5, 7.5),
+      underTheWalk: step(0.5, 6.5),
       keepWalk: step(0.5, 6.5, 3.6),
       keepGate: step(0.5, -6.5),
       hut: step(hut.x + 0.3, hut.z + 0.2),
@@ -84,7 +87,7 @@ describe('golden: the player at home (collide)', () => {
       {
         "cart": [
           50.1,
-          31.8872,
+          29,
         ],
         "gateOpen": [
           40.1,
@@ -92,15 +95,15 @@ describe('golden: the player at home (collide)', () => {
         ],
         "gateShut": [
           40.1,
-          40.53,
+          40.58,
         ],
         "ghost": [
           30.2,
           40.1,
         ],
         "hut": [
-          -40.31135,
-          37.923121,
+          -40.352495,
+          37.86649,
         ],
         "keepGate": [
           0.5,
@@ -112,11 +115,15 @@ describe('golden: the player at home (collide)', () => {
         ],
         "keepWall": [
           0.5,
-          5.15,
+          7.02,
+        ],
+        "underTheWalk": [
+          0.5,
+          6.5,
         ],
         "wall": [
           30.2,
-          31.85,
+          30.58,
         ],
         "wallAbove": [
           30.2,
@@ -161,106 +168,33 @@ describe("golden: Cedric's camp guards", () => {
 });
 
 describe('golden: the home keep as a site, and its solids', () => {
-  it('sitesIn and keepSolids at home, and none of either at a destination', () => {
+  it('sitesIn and siteSolids at home, and none of either at a destination', () => {
     ring();
     const site = sitesIn(game(), null);
     expect(site.map((s) => [s.id, s.world, s.layout, s.x, s.z, s.rot ?? 0])).toEqual([['keep', null, 'grandKeep', 0, 0, 0]]);
-    expect(keepSolids(null).map((b) => [b.x, b.z, b.hx, b.hz, r(b.yaw), b.top, !!b.walk])).toMatchInlineSnapshot(`
+    // each piece on its socket, its face outwards
+    expect(siteSolids(null).map((s) => [s.x, s.y, s.z, r(Math.atan2(s.sin, s.cos) / Math.PI)].join(' '))).toMatchInlineSnapshot(`
       [
-        [
-          -6,
-          -6,
-          2,
-          2,
-          0,
-          3.6,
-          true,
-        ],
-        [
-          6,
-          -6,
-          2,
-          2,
-          -1.570796,
-          3.6,
-          true,
-        ],
-        [
-          6,
-          6,
-          2,
-          2,
-          3.141593,
-          4.2,
-          true,
-        ],
-        [
-          -6,
-          6,
-          2,
-          2,
-          1.570796,
-          3.6,
-          true,
-        ],
-        [
-          -2.8,
-          -6.8,
-          1.2,
-          1.2,
-          0,
-          6.24,
-          false,
-        ],
-        [
-          2.8,
-          -6.8,
-          1.2,
-          1.2,
-          0,
-          6.24,
-          false,
-        ],
-        [
-          6.8,
-          0,
-          4,
-          1.2,
-          -1.570796,
-          3.6,
-          true,
-        ],
-        [
-          0,
-          6.8,
-          4,
-          1.2,
-          3.141593,
-          3.6,
-          true,
-        ],
-        [
-          -6.8,
-          0,
-          4,
-          1.2,
-          1.570796,
-          3.84,
-          false,
-        ],
+        "-6 0 -6 0",
+        "6 0 -6 -0.5",
+        "6 0 6 1",
+        "-6 0 6 0.5",
+        "0 0 -6.8 0",
+        "6.8 0 0 -0.5",
+        "0 0 6.8 1",
+        "-6.8 0 0 0.5",
       ]
     `);
     expect(sitesIn(game(), 'template-03')).toEqual([]);
-    expect(keepSolids('template-03')).toEqual([]);
-    expect(drawnSolids('template-03')).toEqual([]);
-    expect(drawnSolids(null).length).toBe(VILLAGE_HUTS.length + 1 + keepSolids(null).length);
+    expect(siteSolids('template-03')).toEqual([]);
+    expect(solidsIn(null).length).toBe(VILLAGE_HUTS.length + 1 + MERCHANT_CAMP_WALLS.length + siteSolids(null).length);
   });
 });
 
 describe('golden: the home grid round the keep', () => {
   it('its cells from (-12, -12) to (12, 12), a row a line', () => {
     ring();
-    rebuildNav(game().buildings);
+    rebuildNav();
     const grid = getNavGrid(null);
     const rows: string[] = [];
     for (let z = -12; z <= 12; z++) {
@@ -279,15 +213,15 @@ describe('golden: the home grid round the keep', () => {
         "...########..########....",
         "...######......######....",
         "...######......######....",
-        "...####..........####....",
-        "...####..........####....",
-        "...####..........####....",
-        "...####..........####....",
-        "...####..........####....",
-        "...####..........####....",
+        "...###............###....",
+        "...###............###....",
+        "...###............###....",
+        "...###............###....",
+        "...###............###....",
+        "...###............###....",
         "...######......######....",
         "...######......######....",
-        "...##################....",
+        "...######......######....",
         "...##################....",
         "...##################....",
         "...##################....",

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { fall, floorCarry, newFloorTrack, GRADE_TURN, SLOPE_LIMIT, type FloorTrack } from './vertical';
-import { STEP_UP } from './floor';
+import { STEP_UP } from './body';
 import { EYE_HEIGHT } from '@/game/data/world';
 
 /** a frame clock that jitters between `lo` and `hi` seconds, the same every run */

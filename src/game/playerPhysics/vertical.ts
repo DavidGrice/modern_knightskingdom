@@ -3,7 +3,7 @@
 // fall; otherwise follow the floor's height. `groundEye` is where their eye stands on the floor this frame.
 // Wave 65.2 · and floorCarry, which tells a slope from a step by how the floor under them changed since last frame.
 import type * as THREE from 'three';
-import { STEP_UP } from './floor';
+import { STEP_UP } from './body';
 
 /** Wave 65.2 · the floor under the player last frame, for floorCarry. One per player (PlayerController's ref). */
 export interface FloorTrack { x: number; z: number; y: number; grade: number | null; hx: number; hz: number }

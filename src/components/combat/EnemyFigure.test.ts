@@ -2,10 +2,12 @@ import { createElement } from 'react';
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useEnemyStore, type EnemyData } from '@/game/combat';
+import { knockClips } from '@/game/combat/knockdown';
 import { MODELS } from '@/game/data/dressing';
 import { KIND_FIGURE, type EnemyKind } from '@/game/data/enemies';
 import { SADDLE_Y } from '@/lib/horses';
 import { meshesOf } from '@/lib/meshesOf';
+import { AT_THE_READY } from '@/lib/rig/stances';
 import { bareRig } from '@/testing/figure';
 import { mountScene, type Mounted } from '@/testing/scene';
 import EnemyFigure from './EnemyFigure';
@@ -27,11 +29,11 @@ let world: Mounted | null = null;
 afterEach(async () => { await world?.unmount(); world = null; useEnemyStore.getState().clear(); });
 
 /** one of his kind, with a rig to put things on */
-async function foe(kind: EnemyKind, more: Partial<EnemyData> = {}) {
+async function foe(kind: EnemyKind, more: Partial<EnemyData> = {}, clip = 'anim_r_restpose') {
   await world?.unmount();
   useEnemyStore.getState().spawn(kind, 0, 0);
   const data = Object.assign(useEnemyStore.getState().enemies.at(-1)!, { ranged: false }, more), rig = bareRig(), onHorse = vi.fn();
-  world = await mountScene(createElement(EnemyFigure, { data, clip: 'anim_r_restpose', cue: { n: 0, held: false }, ridePace: 0, rig, onReady: () => {}, onHorse }));
+  world = await mountScene(createElement(EnemyFigure, { data, clip, cue: { n: 0, held: false }, ridePace: 0, rig, onReady: () => {}, onHorse }));
   return { data, rig, onHorse };
 }
 const names = (grip: THREE.Object3D) => meshesOf(grip).map(({ name }) => name);
@@ -66,6 +68,16 @@ describe("what a foe has in his hands, the right and the left", () => {
     right.traverse((o) => { if ((o as THREE.PointLight).isPointLight) lights.push(o); });
     expect([lights.length, left.children.length]).toEqual([1, 0]);
   });
+});
+
+it('who is posted on a battlement has his crossbow at the ready, until he is knocked down', async () => {
+  const stance = () => world!.scene.getObjectByName(KIND_FIGURE.bandit.name)!.userData.stance;
+  const { data: { mob } } = await foe('bandit', { ranged: true }), posted = { ranged: true, mob: { ...mob, postSocket: 's1' } };
+  expect(stance()).toBeNull();
+  await foe('bandit', posted);
+  expect(stance()).toBe(AT_THE_READY);
+  await foe('bandit', posted, knockClips(false)[0]);
+  expect(stance()).toBeNull();
 });
 
 it('a rider is in the saddle of his horse, which is handed over once it is there; nobody else has one', async () => {

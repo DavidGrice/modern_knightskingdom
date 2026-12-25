@@ -4,8 +4,11 @@ import {
   climbPose, ladderFoot, raiderLadderState, resetRaiderLadder,
   CLIMB_PULL_UP, CLIMB_STAGE1_S, CLIMB_STAGE2_S, LADDER_RUNG_REACH, type ClimbPose,
 } from './raiderLadder';
+import { KEEP_SITE_ID, siteById, sitePost, siteSocketWorld } from './sites/sites';
 import { useGameStore } from './store/gameStore';
+import { ownToWorld } from '@/lib/math';
 
+const near = ({ x, z }: { x: number; z: number }) => ({ x: expect.closeTo(x, 9), z: expect.closeTo(z, 9) });
 const HERO = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
 
 /** The climb as Enemies.tsx had it written out before it was moved here (main at 0bed81b): a raider at the ladder's
@@ -81,7 +84,7 @@ describe('the foot of the rungs', () => {
     expect(east.z).toBeCloseTo(0, 12);
   });
 
-  it('lies on the line from the wall-walk through the ladder, that much further out — wherever the game plants one', () => {
+  it('lies straight out from the gap in the battlements, that much further than the ladder on the wall — wherever the game plants one', () => {
     const st = useGameStore.getState();
     st.newGame(HERO as never);
     useGameStore.getState().foundKeep(40, -20, 0.5);
@@ -91,13 +94,19 @@ describe('the foot of the rungs', () => {
       raiderLadderState.active = false;
       resetRaiderLadder(socket);
       expect(raiderLadderState.active).toBe(true);
-      const l = raiderLadderState;
-      const foot = ladderFoot({ x: NaN, z: NaN });
-      const fromWalk = Math.hypot(l.baseX - l.topX, l.baseZ - l.topZ);
-      // the same direction from the walk, 1.25 m further
-      expect(Math.hypot(foot.x - l.topX, foot.z - l.topZ)).toBeCloseTo(fromWalk + 1.25, 9);
-      expect((foot.x - l.topX) / (fromWalk + 1.25)).toBeCloseTo((l.baseX - l.topX) / fromWalk, 9);
-      expect((foot.z - l.topZ) / (fromWalk + 1.25)).toBeCloseTo((l.baseZ - l.topZ) / fromWalk, 9);
+      const site = siteById(useGameStore.getState(), KEEP_SITE_ID)!, { x, z, yaw, across } = siteSocketWorld(site, socket)!;
+      const { baseX, baseZ, topX, topY, topZ } = raiderLadderState, gap = sitePost(site, socket)!;
+      // up it one gets in where the battlements have a gap
+      expect([topX, topY, topZ]).toEqual([gap.x, gap.y, gap.z]);
+      // which the ladder stands before, as far out as the piece of wall and it itself are deep
+      const beside = (gap.x - x) * Math.cos(yaw) - (gap.z - z) * Math.sin(yaw);
+      const out = (far: number) => near(ownToWorld({ x, z, turn: yaw }, beside, -far));
+      expect({ x: baseX, z: baseZ }).toEqual(out(across + 1.3));
+      expect(ladderFoot({ x: NaN, z: NaN })).toEqual(out(across + 1.3 + 1.25));
+      // and it comes straight in from farther out
+      expect({ x: raiderLadderState.x, z: raiderLadderState.z }).toEqual(out(across + 1.3 + 13));
+      // (a corner's gap is not in its middle)
+      expect(Math.abs(beside) > 0.5).toBe(socket.length === 2);
     }
   });
 });

@@ -2,7 +2,7 @@
 //
 // - scattered (0, or burnt out: G-16a's burntOut leaves it 0) — the cold ring of its fire, and nobody (burnt out, its
 //   charred camp about the ring: game/hideoutAssault.ts);
-// - 1 and 2 — its camp: the fire lit, tents and gear (components/world/HideoutCamp.tsx), a sentry a strength by the fire;
+// - 1 and 2 — its camp: the fire lit, tents and gear (hideoutCamp.ts, scenery.ts), a sentry a strength by the fire;
 // - from 3 — its stronghold, a socket site (sites/sites.ts) in `st.sites` laid out to data/stronghold.ts's plan round its
 //   camp and turned to face the arrival: at 3 bastions and low walls with the gate's gap open, from 4 turrets,
 //   crenellated runs and the gatehouse, shut; its two sentries stand before the gate, and from 4 crossbowmen are posted
@@ -17,14 +17,12 @@
 // them is closed and the gate shut again. A save from before the strongholds gains a band's at its next dawn.
 //
 // Pure: data in, data out — the store keeps the sites, the directors (directors/campGuards.ts) spawn the men.
-import { quarterTurnOf } from '@/lib/math';
+import { quarterTurnOf, ownToWorld } from '@/lib/math';
 import { HIDEOUTS, hideoutSpot, type HideoutSite } from './data/hideouts';
 import { TEMPLATE_ARRIVAL_SPAWN } from './data/worlds';
-import { KEEP_PART_BY_ID } from './data/keep';
-import {
-  CRENEL_WALK_Y, FORTRESS_STRENGTH, STRONGHOLD_GATE, STRONGHOLD_STRENGTH, crossbowPosts, strongholdParts,
-} from './data/stronghold';
-import { siteSocketOutside, siteSocketWorld, siteStands, type SocketSite } from './sites/sites';
+import { FORTRESS_STRENGTH, STRONGHOLD_GATE, STRONGHOLD_STRENGTH, crossbowPosts, strongholdParts } from './data/stronghold';
+import type { Posted } from './data/posts';
+import { sitePost, siteSocketOutside, type SocketSite } from './sites/sites';
 import { hideoutOf } from './hideouts';
 import type { Hideout } from './types';
 
@@ -38,10 +36,9 @@ export function strongholdRot(site: HideoutSite): number {
 
 /** G-16a · a point of a band's camp's plan (data/hideouts.ts's CAMP_FIRE, CAMP_PARTS) in the world: turned as the camp is
  *  drawn (HideoutCamp.tsx's group), about the hideout's middle */
-export function campPoint(site: HideoutSite, [lx, lz]: readonly [number, number]): { x: number; z: number } {
-  const at = hideoutSpot(site), rot = strongholdRot(site);
-  return { x: at.x + lx * Math.cos(rot) + lz * Math.sin(rot), z: at.z - lx * Math.sin(rot) + lz * Math.cos(rot) };
-}
+export const campPoint = (site: HideoutSite, [lx, lz]: readonly [number, number]): { x: number; z: number } => (
+  ownToWorld({ ...hideoutSpot(site), turn: strongholdRot(site) }, lx, lz)
+);
 
 /** where a band's stronghold stands: round its hideout's middle, on the ground there */
 const placeOf = (site: HideoutSite) => ({ ...hideoutSpot(site), y: site.groundY, rot: strongholdRot(site) });
@@ -107,17 +104,11 @@ export function sentrySpots(site: HideoutSite, stronghold: SocketSite | null): {
   return [{ x: at.x + ax * 2.5, z: at.z + az * 2.5 }, { x: at.x - ax * 2.5, z: at.z - az * 2.5 }];
 }
 
-/** A band's crossbowmen's posts at `strength`, on its stronghold: each a crenellated run standing whole, where he
- *  stands — its middle, on its walk as it is drawn (CRENEL_WALK_Y), behind the crenel there — and the way he faces
- *  there, straight out over the parapet: the piece's own facing (a piece's yaw faces it out, as an enemy's faces him
- *  the way he looks). None with no stronghold. */
-export function crossbowmenPosts(
-  stronghold: SocketSite | null, strength: number,
-): { socket: string; x: number; z: number; y: number; yaw: number }[] {
-  if (!stronghold) return [];
-  return crossbowPosts(strength).flatMap((socket) => {
-    if (!KEEP_PART_BY_ID[stronghold.parts[socket] ?? '']?.walkway || !siteStands(stronghold, socket)) return [];
-    const at = siteSocketWorld(stronghold, socket)!;
-    return [{ socket, x: at.x, z: at.z, y: (stronghold.y ?? 0) + CRENEL_WALK_Y, yaw: at.yaw }];
-  });
-}
+/** A band's crossbowmen's posts at `strength`, on its stronghold: those whose crenellated run stands whole. None with no
+ *  stronghold. */
+export const crossbowmenPosts = (stronghold: SocketSite | null, strength: number): (Posted & { socket: string })[] => (
+  crossbowPosts(strength).flatMap((socket) => {
+    const post = stronghold && sitePost(stronghold, socket, 'bow');
+    return post ? [{ socket, ...post }] : [];
+  })
+);

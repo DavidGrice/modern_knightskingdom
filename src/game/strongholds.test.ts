@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { audio } from '@/lib/audio';
+import { ownToWorld } from '@/lib/math';
 import { combatState, fireBolt, playerAttack, stepBolt, useBoltStore, useEnemyStore, type EnemyData } from '@/game/combat';
 import { cartState } from './carts';
 import { collide } from './playerPhysics/collide';
-import { drawnSolids, keepSolids } from './fixedSolids';
-import { findPathIn, getNavGrid, hasLineOfSight, GROUND_LOS_Y } from './navgrid';
+import { WALK_HIGH, WALK_LOW } from './nav/grid';
+import { findPathIn, getNavGrid, hasLineOfSight, inSight, GROUND_LOS_Y } from './navgrid';
 import { makePathStep, stopAtKeepWalls } from './enemyAi/movement';
 import { stepEnemy } from './enemyAi/step';
 import { walkwayStands } from './enemyAi/climb';
@@ -15,14 +16,18 @@ import { hideoutGuardAt } from './directors/state';
 import { HIDEOUTS, HIDEOUT_AT, SITE_HALF, hideoutSpot } from './data/hideouts';
 import { STRONGHOLD_GATE, STRONGHOLD_SOCKETS } from './data/stronghold';
 import { TEMPLATE_ARRIVAL_SPAWN } from './data/worlds';
-import { EYE_HEIGHT, PLAYER_RADIUS } from './data/world';
+import { EYE_HEIGHT } from './data/world';
 import { validateGameData } from './data/validate';
 import { BUILDABLE_BY_ID } from './data/buildables';
 import { pieceLock } from '@/components/hud/BuildBar';
 import { crossbowmenPosts, fortifiedSites, sentrySpots, strongholdSite } from './strongholds';
 import { siteById, siteCovers, siteSocketGap, siteSocketOutside, siteSocketWorld, siteSockets, sitesIn, type SocketSite } from './sites/sites';
 import { standingY, unregisterHitbox } from './hitbox';
+import { frameOf } from './playerPhysics/body';
+import { roomFor } from './solidGeometry';
+import { siteSolids, solidsIn } from './solids';
 import { standFoe } from '@/testing/figure';
+import { plate } from '@/testing/ground';
 import { peopleHere } from '@/components/fps/aimReadout';
 import { aimAt } from './targeting';
 import { mountGround, unmountGround } from './ground';
@@ -58,6 +63,7 @@ beforeEach(() => {
   H.hits = [];
 });
 afterEach(() => {
+  unmountGround();
   cartState.pushingId = null;
   cartState.hitchedId = null;
   vi.restoreAllMocks();
@@ -71,13 +77,31 @@ const grow = (n: number) => {
   game().turnHideouts(game().hideouts[0].lastGrowthDay);
 };
 const fort = () => siteById(game(), WOLVES.id)!;
+/** a spot at one of its sockets: `along` its piece, and `out` from the line it stands on, away from the bailey */
+const spotAt = (socket: string, along: number, out: number) => {
+  const { x, z, yaw } = siteSocketWorld(fort(), socket)!;
+  return ownToWorld({ x, z, turn: yaw }, along, -out);
+};
+/** how far out from that line somebody is */
+const farOut = (socket: string, p: { x: number; z: number }) => {
+  const s = siteSocketWorld(fort(), socket)!;
+  return -((p.x - s.x) * Math.sin(s.yaw) + (p.z - s.z) * Math.cos(s.yaw));
+};
+/** the outer face of a wall run's stone is as far out as that (metres), but where a buttress stands out of it: not so far
+ *  along from its middle */
+const FACE = 0.8, BARE = 1;
+/** whether there is room there for somebody this broad, between its walls */
+const free = (p: { x: number; z: number }, r: number) => roomFor(siteSolids(G), [], p.x, p.z, { r, low: Y + WALK_LOW, high: Y + WALK_HIGH });
 const partsOf = (s: SocketSite) => Object.values(s.parts).sort().join(' ');
 /** an enemy's frame at a destination, for stepEnemy */
-const frame = (data: EnemyData) => ({
-  data, group: { current: new THREE.Group() }, rigRef: { current: null }, scatter: { current: null },
-  path: { current: { pts: [], i: 0, t: 0, tx: 0, tz: 0 } }, clip: '', setClip: () => {}, cue: { n: 0, held: false },
-  setCue: () => {}, pace: { current: { x: 0, z: 0, v: 0 } }, setRidePace: () => {}, remove: () => {}, enemyAtHome: false, speed: 2.7,
-});
+const frame = (data: EnemyData) => {
+  const f = {
+    data, group: { current: new THREE.Group() }, rigRef: { current: null }, scatter: { current: null },
+    path: { current: { pts: [], i: 0, t: 0, tx: 0, tz: 0 } }, clip: '', setClip: (clip: string) => { f.clip = clip; }, cue: { n: 0, held: false },
+    setCue: () => {}, pace: { current: { x: 0, z: 0, v: 0 } }, setRidePace: () => {}, remove: () => {}, enemyAtHome: false, speed: 2.7,
+  };
+  return f;
+};
 const wasPlayer = { ...playerState };
 afterEach(() => { Object.assign(playerState, wasPlayer); });
 /** the enemy store's own spawn, as Enemies.tsx hands it to the directors */
@@ -185,30 +209,34 @@ describe('the stronghold as the band grows', () => {
 });
 
 describe("the stronghold's sections are solid", () => {
-  it('its finished sections are in its destination\'s solids, of an open gate its two towers, a ruin is not, and home\'s are not touched', () => {
+  it('its finished sections are in its destination\'s solids on its ground, a ruin is not, and home\'s are not touched', () => {
     grow(3);
-    expect(keepSolids(G)).toHaveLength(15);
-    expect(drawnSolids(G)).toBe(keepSolids(G));
-    expect(keepSolids(G).every((b) => b.top > Y + 3)).toBe(true);
+    expect(siteSolids(G)).toHaveLength(15);
+    expect(solidsIn(G)).toEqual(expect.arrayContaining([...siteSolids(G)]));
+    expect(siteSolids(G).every((s) => s.y === Y && s.shape.top > 3)).toBe(true);
     grow(4);
-    expect(keepSolids(G)).toHaveLength(16);
+    expect(siteSolids(G)).toHaveLength(16);
     game().damageSitePart(WOLVES.id, 'e2', 999);
-    expect(keepSolids(G)).toHaveLength(15);
+    expect(siteSolids(G)).toHaveLength(15);
+    expect(siteSolids(null)).toEqual([]);
+    expect(siteSolids('template-06')).toEqual([]);
+  });
+
+  it('its gate lets nobody through while it is shut, and when it is open whoever goes between its towers', () => {
+    grow(4);
+    const through = () => [-3, 0, 3].map((along) => free(spotAt(STRONGHOLD_GATE, along, 0), 0.5));
+    expect(through()).toEqual([false, false, false]);
     game().toggleSiteGate(WOLVES.id, STRONGHOLD_GATE);
-    expect(keepSolids(G)).toHaveLength(16);
-    const gap = siteSocketWorld(fort(), STRONGHOLD_GATE)!;
-    expect(keepSolids(G).filter((b) => Math.hypot(b.x - gap.x, b.z - gap.z) < 4).map((b) => [b.hx, b.hz])).toEqual([[1.2, 1.2], [1.2, 1.2]]);
-    expect(keepSolids(null)).toEqual([]);
-    expect(keepSolids('template-06')).toEqual([]);
+    expect(through()).toEqual([false, true, false]);
   });
 
   it('stops the player at a wall (collide at the destination), and lets him through the gate\'s gap and a breach', () => {
     useGameStore.setState({ destination: G });
     grow(3);
     const step = (p: { x: number; z: number }) => collide(game(), false, { x: p.x, y: Y, z: p.z }, p.x, p.z);
-    const face = siteSocketOutside(fort(), 'e2', 0.1)!;
+    const face = spotAt('e2', BARE, FACE + 0.1);
     const out = step(face);
-    expect(siteSocketGap(fort(), 'e2', out.nx, out.nz)).toBeCloseTo(PLAYER_RADIUS, 6);
+    expect(farOut('e2', { x: out.nx, z: out.nz })).toBeCloseTo(FACE + frameOf(false).r, 6);
     const gap = siteSocketWorld(fort(), STRONGHOLD_GATE)!;
     expect(step(gap)).toEqual({ nx: gap.x, nz: gap.z });
     grow(4);
@@ -222,8 +250,8 @@ describe("the stronghold's sections are solid", () => {
     grow(3);
     const grid = getNavGrid(G);
     grid.recentre(fort().x, fort().z);
-    grid.rebuild(game().buildings);
-    const wall = siteSocketWorld(fort(), 'n2')!, gap = siteSocketWorld(fort(), STRONGHOLD_GATE)!;
+    grid.rebuild();
+    const wall = spotAt('n2', 0, FACE - 0.2), gap = siteSocketWorld(fort(), STRONGHOLD_GATE)!;
     expect([grid.isWalkable(wall.x, wall.z), grid.isWalkable(fort().x, fort().z)]).toEqual([false, true]);
     // from behind its back wall to its middle: round the ring, and in by the gate's gap
     const behind = siteSocketOutside(fort(), 'n2', 6)!;
@@ -231,21 +259,22 @@ describe("the stronghold's sections are solid", () => {
     expect(way).not.toBeNull();
     expect(Math.min(...way.map((p) => Math.hypot(p.x - gap.x, p.z - gap.z)))).toBeLessThan(4); // within the gap's 8 m
     // an enemy there pressed into a wall is put back out of it; one up on a walk is not
-    const m = { x: wall.x, z: wall.z + 0.3 } as EnemyData['mob'];
-    stopAtKeepWalls(m, G);
-    expect(siteSocketGap(fort(), 'n2', m.x, m.z)).toBeCloseTo(0.5, 6);
+    const m = { ...spotAt('n2', BARE, FACE - 0.1) } as EnemyData['mob'];
+    stopAtKeepWalls(m, G, Y);
+    expect(farOut('n2', m)).toBeCloseTo(FACE + 0.5, 6);
     const up = { x: wall.x, z: wall.z, elevated: true } as EnemyData['mob'];
-    stopAtKeepWalls(up, G);
+    stopAtKeepWalls(up, G, Y);
     expect([up.x, up.z]).toEqual([wall.x, wall.z]);
     // at home, nothing of it
     const home = { x: wall.x, z: wall.z } as EnemyData['mob'];
-    stopAtKeepWalls(home, null);
+    stopAtKeepWalls(home, null, Y);
     expect([home.x, home.z]).toEqual([wall.x, wall.z]);
   });
 
   it('holds a bandit outside its shut ring, chasing the player in its bailey, to the wall\'s outer face (stepEnemy)', () => {
     useGameStore.setState({ destination: G });
     grow(4);
+    mountGround(G, plate(fort().x, Y, fort().z, 100));
     const behind = siteSocketOutside(fort(), 'n2', 1.5)!;
     useEnemyStore.getState().spawn('bandit', behind.x, behind.z, false);
     const man = useEnemyStore.getState().enemies[0];
@@ -254,7 +283,7 @@ describe("the stronghold's sections are solid", () => {
     for (let i = 0; i < 200; i++) stepEnemy(f as never, 0.05);
     // he made for the player (straight at the stone, with no way round to him), and is still outside it
     expect(Math.hypot(man.mob.x - behind.x, man.mob.z - behind.z)).toBeGreaterThan(0.9);
-    expect(siteSocketGap(fort(), 'n2', man.mob.x, man.mob.z)).toBeGreaterThanOrEqual(0.5 - 1e-6);
+    expect(free(man.mob, 0.5 - 1e-6)).toBe(true);
     expect(Math.hypot(man.mob.x - fort().x, man.mob.z - fort().z)).toBeGreaterThan(15);
   });
 
@@ -265,8 +294,8 @@ describe("the stronghold's sections are solid", () => {
     expect(hasLineOfSight(out.x, Y + GROUND_LOS_Y, out.z, inside.x, Y + GROUND_LOS_Y, inside.z, 'template-06')).toBe(true);
     const [post] = crossbowmenPosts(fort(), 4);
     const far = siteSocketOutside(fort(), post.socket, 9)!, foot = siteSocketOutside(fort(), post.socket, 0.6)!;
-    expect(hasLineOfSight(post.x, post.y + GROUND_LOS_Y, post.z, far.x, Y, far.z, G)).toBe(true);
-    expect(hasLineOfSight(post.x, post.y + GROUND_LOS_Y, post.z, foot.x, Y, foot.z, G)).toBe(false);
+    expect(inSight(post, { ...far, y: Y }, G)).toBe(true);
+    expect(inSight(post, { ...foot, y: Y }, G)).toBe(false);
   });
 });
 
@@ -402,16 +431,12 @@ describe("a band's men at its hideout", () => {
       { kind: 'bandit', ranged: true, elevated: true, post: 's3' },
     ]);
     const posted = useEnemyStore.getState().enemies.find((e) => e.mob.postSocket === 's1')!;
-    const walk = siteSocketWorld(fort(), 's1')!;
-    // on the walk as it is drawn (3.84 m: not the part's 3.6, sunk in it behind the parapet), facing out over it
-    expect([posted.mob.x, posted.mob.z, posted.mob.postY, posted.mob.postSite]).toEqual([walk.x, walk.z, Y + 3.84, WOLVES.id]);
-    const ahead = { x: posted.mob.x - 1.5 * Math.sin(posted.mob.yaw), z: posted.mob.z - 1.5 * Math.cos(posted.mob.yaw) };
-    // 1.5 m ahead of him is straight out past his wall's face (s1 is off the plan's middle: not the way from it) — as
-    // the gate's middle run's way out from the plan's middle is its face's
-    const square = siteSocketOutside(fort(), STRONGHOLD_GATE, 0.3)!, mid = siteSocketWorld(fort(), STRONGHOLD_GATE)!;
-    expect(siteSocketGap(fort(), 's1', ahead.x, ahead.z)).toBeCloseTo(0.3, 6);
-    expect(ahead.x - walk.x).toBeCloseTo(square.x - mid.x, 6);
-    expect(ahead.z - walk.z).toBeCloseTo(square.z - mid.z, 6);
+    // on the walk as it is drawn, 3.84 m up and close behind its parapet, his crossbow in the gap to his right
+    const near = (p: { x: number; z: number }) => ({ x: expect.closeTo(p.x, 6), z: expect.closeTo(p.z, 6) });
+    expect(posted.mob).toMatchObject({ ...near(spotAt('s1', -0.3, 0.4)), postY: Y + 3.84, postSite: WOLVES.id });
+    // looking straight out over it, which is not the way from the plan's middle: s1 is off that
+    const { x, z, yaw } = posted.mob;
+    expect({ x: x - 1.5 * Math.sin(yaw), z: z - 1.5 * Math.cos(yaw) }).toEqual(near(spotAt('s1', -0.3, 1.9)));
     grow(5);
     run();
     expect(men().filter((m) => m.post).map((m) => m.post)).toEqual(['s1', 's3', 'e2', 'w2']);
@@ -443,7 +468,7 @@ describe("a band's men at its hideout", () => {
 });
 
 describe('a crossbowman on his post', () => {
-  it('shoots the player within range over the parapet, holds his post when he is out of range or sight, and falls with his wall', () => {
+  it('shoots the player within range over the parapet, stands still on his post when he is out of range or sight, and falls with his wall', () => {
     useGameStore.setState({ destination: G });
     grow(4);
     const [post] = crossbowmenPosts(fort(), 4);
@@ -458,19 +483,19 @@ describe('a crossbowman on his post', () => {
     Object.assign(playerState, { x: far.x, z: far.z, y: Y });
     frames(80);
     expect(H.hits.length).toBeGreaterThan(0);
-    expect([man.mob.x, man.mob.z, man.mob.state]).toEqual([post.x, post.z, 'attack']);
+    expect([man.mob.x, man.mob.z, man.mob.state, f.clip]).toEqual([post.x, post.z, 'attack', 'anim_g_crossbowshot']);
     // out of range: he holds his post
     H.hits = [];
     const away = siteSocketOutside(fort(), post.socket, 30)!;
     Object.assign(playerState, { x: away.x, z: away.z });
     frames(80);
-    expect([H.hits.length, man.mob.x, man.mob.z, man.mob.state]).toEqual([0, post.x, post.z, 'wander']);
+    expect([H.hits.length, man.mob.x, man.mob.z, man.mob.state, f.clip]).toEqual([0, post.x, post.z, 'wander', 'anim_r_restpose']);
     // within range, but round the corner past the turret beside him (11 m off, along his wall): out of his sight, none
     const s = fort(), c = Math.cos(s.rot!), sn = Math.sin(s.rot!), [lx, lz] = [-19, 13.5];
     Object.assign(playerState, { x: s.x + lx * c + lz * sn, z: s.z - lx * sn + lz * c });
     expect(Math.hypot(playerState.x - post.x, playerState.z - post.z)).toBeLessThan(12);
     frames(80);
-    expect([H.hits.length, man.mob.x, man.mob.z]).toEqual([0, post.x, post.z]);
+    expect([H.hits.length, man.mob.x, man.mob.z, f.clip]).toEqual([0, post.x, post.z, 'anim_r_restpose']);
     // his wall battered down: he falls with it
     expect(walkwayStands(game(), post.socket, WOLVES.id)).toBe(true);
     game().damageSitePart(WOLVES.id, post.socket, 999);
@@ -498,7 +523,7 @@ describe('a crossbowman on his post', () => {
     const hp0 = man.hp, at0 = [man.mob.x, man.mob.z];
     // stopped at the foot of his wall from outside (collide holds him his radius off its face): within a sword's reach
     // of him across the ground, the stone between
-    const foot = siteSocketOutside(fort(), 's1', PLAYER_RADIUS)!;
+    const foot = spotAt('s1', 0, FACE + frameOf(false).r);
     expect(Math.hypot(man.mob.x - foot.x, man.mob.z - foot.z)).toBeLessThan(2);
     swing(foot, Y);
     expect([man.hp, man.mob.x, man.mob.z]).toEqual([hp0, ...at0]);
@@ -510,7 +535,7 @@ describe('a crossbowman on his post', () => {
 
   it('is held to his post: knocked off it by a blow, or knocked flat and off it, the next frame has him back on it', () => {
     const man = posted();
-    const post = siteSocketWorld(fort(), 's1')!;
+    const post = crossbowmenPosts(fort(), 4).find((p) => p.socket === 's1')!;
     const f = frame(man);
     man.mob.x += 1.8; // a finisher's knock (melee.ts): off the walk, over the ground or the bailey
     stepEnemy(f as never, 0.05);
@@ -526,9 +551,7 @@ describe("a band's man where his figure stands", () => {
   it('stood on his hideout\'s ground, 13-16 m up the bake: a bolt at his drawn torso lands, the aim readout names him, his bar is over his head', () => {
     // the bake's ground there, which his frame stands him on: a plane at the band's height
     const at = hideoutSpot(WOLVES);
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial());
-    ground.position.set(at.x, Y, at.z);
-    mountGround(G, ground);
+    mountGround(G, plate(at.x, Y, at.z, 200));
     useGameStore.setState({ destination: G, hideouts: bands(2) });
     hideoutGuardDirector(game(), [], realSpawn, { current: 0 }, { current: null });
     const man = useEnemyStore.getState().enemies[0];
@@ -558,7 +581,6 @@ describe("a band's man where his figure stands", () => {
       for (let i = 0; i < 60 && !bolt.stuck; i++) if (stepBolt(bolt, 1 / 60)) break;
       expect([bolt.stuck?.mobId, man.hp < hp0]).toEqual([man.id, true]);
     } finally {
-      unmountGround();
       unregisterHitbox(String(man.id));
     }
   });
@@ -566,9 +588,7 @@ describe("a band's man where his figure stands", () => {
   it('a ranged one sees and shoots from his eye there: not through a wall the player has built 1 m before him', () => {
     const at = hideoutSpot(WOLVES);
     const X = at.x + 60, Z = at.z;
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial());
-    ground.position.set(X, Y, Z);
-    mountGround(G, ground);
+    mountGround(G, plate(X, Y, Z, 200));
     /** a crossbow bandit on the ground there, the player 10 m off (in his 14 m range), 8 s of his frames: the blows, and
      *  how far he went */
     const shots = (walls: PlacedBuilding[]) => {
@@ -577,7 +597,7 @@ describe("a band's man where his figure stands", () => {
       useGameStore.setState({ destination: G, buildings: walls });
       const grid = getNavGrid(G);
       grid.recentre(X, Z);
-      grid.rebuild(game().buildings);
+      grid.rebuild();
       useEnemyStore.getState().spawn('bandit', X, Z, false, undefined, false, false, 1, false, G);
       const man = useEnemyStore.getState().enemies[0];
       man.ranged = true;
@@ -587,19 +607,15 @@ describe("a band's man where his figure stands", () => {
       for (let i = 0; i < 160; i++) stepEnemy(f as never, 0.05);
       return { blows: H.hits.length, went: Math.hypot(man.mob.x - X, man.mob.z - Z) };
     };
-    try {
-      const open = shots([]);
-      expect(open.blows).toBeGreaterThan(0); // nothing between them: he stands and shoots
-      expect(open.went).toBeLessThan(0.5);
-      // a long wall (three Castle Walls side by side) 1 m before the player, none of it a way round within 8 s
-      const wall = [-8, 0, 8].map((dx, i): PlacedBuilding => ({ id: `w${i}`, type: 'stonewall', x: X + dx, z: Z + 7.6, y: Y, rot: 0, built: 1, world: G }));
-      // he does not shoot through it, nor stand aiming at it: he goes to find a way round to him
-      const walled = shots(wall);
-      expect(walled.blows).toBe(0);
-      expect(walled.went).toBeGreaterThan(3);
-    } finally {
-      unmountGround();
-    }
+    const open = shots([]);
+    expect(open.blows).toBeGreaterThan(0); // nothing between them: he stands and shoots
+    expect(open.went).toBeLessThan(0.5);
+    // a long wall (three Castle Walls side by side) 1 m before the player, none of it a way round within 8 s
+    const wall = [-8, 0, 8].map((dx, i): PlacedBuilding => ({ id: `w${i}`, type: 'stonewall', x: X + dx, z: Z + 7.6, y: Y, rot: 0, built: 1, world: G }));
+    // he does not shoot through it, nor stand aiming at it: he goes to find a way round to him
+    const walled = shots(wall);
+    expect(walled.blows).toBe(0);
+    expect(walled.went).toBeGreaterThan(3);
   });
 });
 
@@ -636,7 +652,7 @@ describe('a placed piece at a destination', () => {
     useGameStore.setState({ destination: G, buildings: [wall, ghost] });
     const grid = getNavGrid(G);
     grid.recentre(X, Z);
-    grid.rebuild(game().buildings);
+    grid.rebuild();
     expect([grid.isWalkable(X + 0.5, Z), grid.isWalkable(X + 0.5, Z + 10)]).toEqual([false, true]);
     // from 5 m before its middle to 5 m behind it: round one of its ends, 4 m off its middle
     const way = findPathIn(G, X + 0.5, Z - 5, X + 0.5, Z + 5)!;

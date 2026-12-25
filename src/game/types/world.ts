@@ -87,6 +87,12 @@ export interface Buildable {
   pushable?: { name: string; rams?: boolean; atCorner?: true };
   /** drawn along behind the player, or their horse (E: findTarget's hitch_cart, carts.ts) */
   hitches?: true;
+  /** A run of castle wall. Its stone stands on the middle of the ground it takes up, and what hangs out over that, its walk
+   *  and its battlement, lies to the one side (buildables/footprints.ts's standsAt): so any two of them meet, and one that
+   *  is turned about stands on the same line. */
+  onItsStone?: true;
+  /** It is stretched to its size, for it stands in for what the game has no model of yet: as solid as a box, then. */
+  standsIn?: true;
   /** G-12b · the one destination this piece may be placed at (a challenge ground's id): the piece Richard's challenge
    *  there has the player raise or push, offered by the Build Bar and placeable there only (catalog.ts's
    *  `buildableHere`) — so it is no unlocked, cheaper copy of the Castle Wall or the Cannon at home */
@@ -149,35 +155,16 @@ export interface PlacedBuilding extends WorldScoped {
   z: number;
   y?: number;        // base elevation (stacking); 0 / undefined = on the ground
   rot: 0 | 1 | 2 | 3; // quarter turns
-  /** Wave 9 freeform mode: the piece's TRUE facing in radians, when it was set
-   *  down off the quarter-turn lattice. Absent (every snapped piece, and every
-   *  save written before Wave 9) means `rot * PI/2` exactly, so nothing older
-   *  changes.
+  /** The piece's TRUE facing in radians, when it was set down off the quarter-turn lattice (freeform mode, a cart left where
+   *  it was let go). Absent (every snapped piece) means `rot * PI/2` exactly.
    *
-   *  Deliberately a SECOND field rather than widening `rot` to a plain number:
-   *  every footprint/overlap test in the game (evalPlacement's AABB check,
-   *  sizeFor's width/depth swap, walls.ts's attach points, collisionShapes'
-   *  boxes) is axis-aligned and only stays correct because rotation is a
-   *  multiple of 90°. So `rot` remains the piece's collision truth — rounded to
-   *  the nearest quarter turn — and `yaw` is what it LOOKS like. A piece turned
-   *  35° therefore stops you along its nearest square footprint; that is the
-   *  honest cost of freeform placement without an oriented-box collision
-   *  system, and it is why freeform is off by default and aimed at decor. */
+   *  It is how the piece stands, and what of it is solid stands so with it (buildables/footprints.ts's standsAt,
+   *  game/solids.ts). A SECOND field, rather than `rot` widened to a plain number, since the ground a piece takes up is told
+   *  in squares: every footprint/overlap test there is (evalPlacement, sizeFor's width/depth swap, walls.ts's attach
+   *  points) goes by `rot`, the quarter turn next to it. */
   yaw?: number;
-  /** Wave 51 (C6) freeform mode: a purely-visual per-instance size multiplier,
-   *  set alongside `yaw` by the same mode. Absent (every non-freeform
-   *  placement, and every save written before Wave 51) means 1 — the piece's
-   *  catalogue size exactly — so nothing older changes.
-   *
-   *  Deliberately the SAME shape `yaw` already is, for the SAME reason: every
-   *  footprint/overlap/collision test in the game (evalPlacement, sizeFor,
-   *  collisionBoxesFor, buildingsInRect) reads the catalogue's fixed `size`
-   *  and stays that way — `scale` never reaches any of them. A piece scaled
-   *  up therefore looks bigger than what actually blocks movement/placement
-   *  around it, and a piece scaled down still occupies its full catalogue
-   *  footprint; that is the honest cost of freeform resizing without a
-   *  second, scaled collision system, and it is why this — like `yaw` — is
-   *  visual-only and lives in the same off-by-default freeform mode. */
+  /** Freeform mode: how many times as large as in the catalogue it is. Absent means 1. It is that large to the eye and to
+   *  whoever walks into it, as with `yaw`; the ground it takes up is the catalogue's. */
   scale?: number;
   /** G-14b · given to the player, not paid for (Richard's Jail, raised where his Challenge VI marks it): raised, it earns
    *  no experience and counts for no tally; undone, pulled down or smashed, it gives nothing back. Absent on everything

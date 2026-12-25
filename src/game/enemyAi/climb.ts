@@ -6,8 +6,7 @@ import type { Group } from 'three';
 import type { EnemyData } from '@/game/combat';
 import type { GameState } from '@/game/store/gameStore';
 import { raiderLadderState, MAX_CLIMBERS, CLIMBER_STAGGER, climbPose, ladderFoot, type ClimbPose } from '@/game/raiderLadder';
-import { KEEP_PART_BY_ID } from '@/game/data/keep';
-import { KEEP_SITE_ID, siteById, siteStands } from '@/game/sites/sites';
+import { KEEP_SITE_ID, siteById, sitePost } from '@/game/sites/sites';
 import { homeGroundY } from '@/game/ground';
 import { groundUnder, play, stand, type EnemyFrame, type Mob } from './frame';
 
@@ -41,13 +40,11 @@ function canClimbLadder(data: EnemyData): boolean {
 }
 
 /** Does the keep's piece at `sockId` still stand finished, with a wall-walk on it? — what a raider on the ladder leans
- *  on and one up on the walk stands on. Wave 58 (H4) addendum #3: a defender's own `elevated`/`postY` are recomputed
- *  live every frame from the real, current keep (Defenders.tsx ~109-123) — an elevated RAIDER does the same, not just
- *  once at climb completion. (Enemies.tsx wrote this out twice, the two ways round of the same test.) G-15b · or the
- *  piece of another site (`siteId`): the wall a band's crossbowman is posted on. */
+ *  on and one up on the walk stands on: asked in every frame, as it is of a defender up there (Defenders.tsx), not just
+ *  once as his climb ends. G-15b · or the piece of another site (`siteId`): the wall a band's crossbowman is posted on. */
 export function walkwayStands(st: GameState, sockId: string | undefined, siteId = KEEP_SITE_ID): boolean {
   const site = sockId ? siteById(st, siteId) : null;
-  return !!(sockId && site && siteStands(site, sockId) && KEEP_PART_BY_ID[site.parts[sockId]]?.walkway);
+  return !!site && !!sitePost(site, sockId!);
 }
 
 /** Does this raider have a live reason to make for the siege ladder right now? Gated the same way the keep and the
