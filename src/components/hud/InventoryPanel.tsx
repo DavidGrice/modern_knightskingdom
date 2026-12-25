@@ -1,14 +1,13 @@
 'use client';
 // Satchel panel: the paperdoll/weapon picker (EquipmentSection), the parts bin and the satchel grid.
 import { useEffect, useState } from 'react';
-import { createPortal } from '@react-three/fiber';
 import { useGameStore } from '@/game/store/gameStore';
 import { useAppStore } from '@/game/store/appStore';
 import { resolveInputDevice } from '@/game/inputMode';
 import { brickFor, brickLabel } from '@/game/data/brickResources';
 import RotatablePreview from '../character/RotatablePreview';
 import AllegianceMeter from './AllegianceMeter';
-import { Chestplate, Helmet } from '../character/gear/armor';
+import { Armour } from '../character/gear/armor';
 import { Armed } from '../character/gear/held';
 import { EDIBLES, ITEMS, UTILITY_POTIONS, consumeVerb } from '@/game/data/items';
 import { CHESTPLATES, bestChestplateOwned } from '@/game/data/armor';
@@ -115,8 +114,7 @@ function EquipmentSection() {
               rig={rig} tier={active === 'halberd' ? halberdTier : swordTier}
               arms={{ weapon: active === 'sword' && !hasSword ? 'fists' : active, shield: hasShield && active !== 'longbow' }}
             />
-            {hasHelmet && createPortal(<Helmet rig={rig} />, rig.joints.head)}
-            {plate && createPortal(<Chestplate tier={plate.id} />, rig.joints.body)}
+            <Armour rig={rig} helmet={hasHelmet} plate={plate?.id ?? null} />
           </>
         )}
       />

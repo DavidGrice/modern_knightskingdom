@@ -228,7 +228,7 @@ export default function SkillsPanel() {
                 <div
                   key={p.id}
                   className="quest-item"
-                  style={{ cursor: 'pointer', borderColor: 'var(--danger)' }}
+                  style={{ cursor: 'pointer', borderColor: 'var(--kk-danger)' }}
                   onClick={() => choosePerk(p.id)}
                   role="button"
                   tabIndex={0}

@@ -16,6 +16,7 @@
    near-black panel reads as a hole punched in it — which is precisely the
    problem Aero Glass exists to solve.
    ============================================================ */
+@layer old {
 
 /* ---- C · AERO GLASS (core theme) ---- */
 :root[data-kk-lane='glass'] .game-panel,
@@ -349,4 +350,5 @@
   --kk-card-accent-bg-2: #b18f4e;
   --kk-card-accent-text: #2a1c11;
   --kk-card-accent-border: #6f5526;
+}
 }

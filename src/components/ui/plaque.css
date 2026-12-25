@@ -1,0 +1,19 @@
+/* "Saddling up": Plaque.tsx */
+@layer kit {
+  .plaque {
+    position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 1.25rem;
+    background: var(--ground); color: var(--on-ground); font: italic 1.375rem / 1.2 Georgia, 'Times New Roman', serif;
+
+    svg { width: 7rem; height: 7rem; }
+    rect { fill: currentColor; animation: laid 3.2s calc(var(--i) * 110ms - var(--since)) both infinite; }
+  }
+  /* each falls into its place, stands, and goes again to make room for the next */
+  @keyframes laid {
+    0% { transform: translateY(-14px); opacity: 0; }
+    9% { transform: none; opacity: 1; }
+    11% { transform: translateY(-1px); }
+    13%, 92% { transform: none; opacity: 1; }
+    100% { opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .plaque rect { animation: none; } }
+}

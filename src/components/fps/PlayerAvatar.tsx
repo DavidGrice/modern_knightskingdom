@@ -3,11 +3,11 @@
 // a tool, an emote, and the attack of the weapon readied (game/combat/fightClips.ts), each played from the frame its blow
 // lands or its bolt or arrow is loosed: the click's.
 import { useEffect, useRef, useState } from 'react';
-import { createPortal, useFrame } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '@/game/store/gameStore';
 import RiggedFigure from '../character/RiggedFigure';
-import { Chestplate, Helmet } from '../character/gear/armor';
+import { Armour } from '../character/gear/armor';
 import { Armed } from '../character/gear/held';
 import { bestChestplateOwned } from '@/game/data/armor';
 import { preloadClip, type RiggedMinifig } from '@/lib/minifigRig';
@@ -107,8 +107,7 @@ export default function PlayerAvatar() {
         }}
       />
       {rig && <Armed rig={rig} arms={{ weapon: holds.has, shield: holds.shield }} tier={holds.tier} loaded={holds.loaded} drawn={bowDrawn} />}
-      {rig && hasHelmet && createPortal(<Helmet rig={rig} />, rig.joints.head)}
-      {rig && plateTier && createPortal(<Chestplate tier={plateTier} />, rig.joints.body)}
+      {rig && <Armour rig={rig} helmet={hasHelmet} plate={plateTier} />}
     </group>
   );
 }

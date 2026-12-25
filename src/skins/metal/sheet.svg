@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="240" height="240" viewBox="0 0 240 240">
+<defs>
+<linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f7fb"/><stop offset=".22" stop-color="#9aa3b2"/><stop offset=".46" stop-color="#3a404d"/><stop offset=".62" stop-color="#161920"/><stop offset="1" stop-color="#6d7686"/></linearGradient>
+<linearGradient id="r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9d0db"/><stop offset=".45" stop-color="#5a6270"/><stop offset=".55" stop-color="#1c2028"/><stop offset="1" stop-color="#8a93a3"/></linearGradient>
+<linearGradient id="h" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#2e5fb8"/><stop offset=".4" stop-color="#8c46b4"/><stop offset=".72" stop-color="#d2742e"/><stop offset="1" stop-color="#f7dc8c"/></linearGradient>
+<g id="c">
+<path d="M16 100V46L46 16H100V24H49L24 49V100z" fill="url(#r)"/><path d="M24 100V49L49 24H100V26H50L26 50V100z" fill="#05060a"/>
+<path d="M4 96C2 48 20 16 34 34C16 20 48 2 96 4C62 9 44 18 36 36C18 44 9 62 4 96z" fill="url(#s)" stroke="#05060a" stroke-width="1.200"/>
+<path d="M8 82C10 56 20 42 33 35C42 20 56 10 82 8" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1"/>
+<path d="M0 0C10 10 22 16 40 20C28 24 24 28 20 40C16 22 10 10 0 0z" fill="url(#s)" stroke="#05060a" stroke-width="1"/>
+<path d="M30 66C30 48 48 30 66 30C52 36 36 52 30 66z" fill="url(#h)" stroke="#05060a" stroke-width="1"/>
+</g></defs>
+<path d="M100 16h40v8h-40z" fill="#8c95a4"/><path d="M100 16h40v2h-40z" fill="#e9edf3"/><path d="M100 24h40v2h-40z" fill="#05060a"/>
+<path d="M100 216h40v8h-40z" fill="#4a515e"/><path d="M100 216h40v2h-40z" fill="#8d96a5"/><path d="M100 214h40v2h-40z" fill="#05060a"/>
+<path d="M16 100h8v40h-8z" fill="#7b8493"/><path d="M16 100h2v40h-2z" fill="#cdd4de"/><path d="M24 100h2v40h-2z" fill="#05060a"/>
+<path d="M216 100h8v40h-8z" fill="#4a515e"/><path d="M216 100h2v40h-2z" fill="#9aa3b2"/><path d="M214 100h2v40h-2z" fill="#05060a"/>
+<use xlink:href="#c"/><use xlink:href="#c" transform="matrix(-1 0 0 1 240 0)"/><use xlink:href="#c" transform="matrix(1 0 0 -1 0 240)"/><use xlink:href="#c" transform="matrix(-1 0 0 -1 240 240)"/>
+</svg>

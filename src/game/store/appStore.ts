@@ -7,6 +7,7 @@ import { suggestGraphicsQuality } from '../deviceProfile';
 import type { AaMode } from '../aaModes';
 import type { InputDevice } from '../inputMode';
 import { exposeDebug } from '@/lib/debugHooks';
+import { DEFAULT_SKIN, isSkin, type SkinId } from '@/skins/rows';
 
 interface SessionUser {
   id: string;
@@ -17,20 +18,6 @@ interface SessionUser {
 // graphicsProfiles.ts for what each tier actually controls), replacing the
 // old low/medium/high tiers that only ever scaled Canvas `dpr`.
 export type GraphicsQuality = 'performance' | 'balanced' | 'ultra';
-
-/** The four approved surface treatments from the UI handoff pack ("lanes").
- *  Same metrics throughout — only the surface changes — so swapping one never
- *  reflows a panel. `glass` is the core theme: the world renders BRIGHT
- *  (saturated green terrain, pale sky), and an opaque near-black panel reads
- *  as a hole punched in it, which is exactly what Aero Glass is for. */
-type UiTheme = 'metal' | 'chrome' | 'glass' | 'leather';
-
-export const UI_THEMES: { id: UiTheme; label: string; blurb: string }[] = [
-  { id: 'glass', label: 'Aero Glass Realm', blurb: 'Blurred slab, lit top edge — reads best over the bright world.' },
-  { id: 'metal', label: 'Metalheart Forge', blurb: 'Clipped steel plate, zero radii, an accent hairline.' },
-  { id: 'chrome', label: 'Millennium Chrome', blurb: 'Translucent plastic, hard bevel, a gloss cap.' },
-  { id: 'leather', label: 'Guild Leather', blurb: 'Tooled hide, saddle stitch, brass and parchment.' },
-];
 
 interface Settings {
   masterVolume: number;
@@ -59,7 +46,8 @@ interface Settings {
   /** which size the minimap STARTS at each session — the in-game M-key
    *  toggle (Minimap.tsx) still switches live within a session, unchanged */
   minimapDefaultSize: 'small' | 'large';
-  uiTheme: UiTheme;
+  /** the style of the interface (src/skins/) */
+  uiTheme: SkinId;
   keybinds: Record<string, string>;
   /** Wave 33: the 8 GAMEPAD_BUTTONS actions (gamepadInput.ts), now
    *  rebindable via Options > Keybinds > Gamepad — same table-of-indices
@@ -103,7 +91,7 @@ const DEFAULT_SETTINGS: Settings = {
   viewDistance: 1,
   colorblindMode: false,
   minimapDefaultSize: 'small',
-  uiTheme: 'glass',
+  uiTheme: DEFAULT_SKIN,
   keybinds: DEFAULT_KEYBINDS,
   gamepadButtons: DEFAULT_GAMEPAD_BUTTONS,
   inputMode: 'auto',
@@ -148,6 +136,7 @@ function loadSettings(): Settings {
       ...(freshInstall ? { graphicsQuality: suggestGraphicsQuality() } : {}),
       ...saved,
       ...(migrated ? { graphicsQuality: migrated } : {}),
+      ...(isSkin(saved.uiTheme) ? {} : { uiTheme: DEFAULT_SKIN }),
       keybinds: mergeStoredKeybinds(saved.keybinds),
       // same merge-by-action reasoning as keybinds above — a save from
       // before gamepad rebinding shipped (or before a given action existed)

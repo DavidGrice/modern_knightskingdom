@@ -22,6 +22,7 @@
    everywhere — the four recipes stay, but which one is showing is a
    single shared choice again, not a per-screen fact.
    ============================================================ */
+@layer old {
 
 /* ---------- shared screen shell ---------- */
 .kk-screen {
@@ -971,4 +972,5 @@
   .kk-forge-body { flex-direction: column; min-height: auto; }
   .kk-forge-doll { width: 100%; max-width: 320px; align-self: center; }
   .kk-forge-form { flex: none; overflow-y: visible; }
+}
 }

@@ -101,6 +101,31 @@ describe("a figure's animator", () => {
       expect(joints.leftarm.quaternion.angleTo(first), `${k}`).toBeLessThan(1e-3);
     }
   });
+
+  it('turns the head aside on top of what it plays, and takes no glance along into the next clip', async () => {
+    serve({ nod: file(40, { head: () => ({ rot: [0, 20, 0] }) }), gaze: file(40) });
+    const { animator: a, joints } = bareRig();
+    const ahead = () => new THREE.Vector3(0, 0, 1).applyQuaternion(joints.head.quaternion);
+    await a.play('nod');
+    a.update(1);
+    const nod = joints.head.quaternion.clone();
+    expect(ahead().x).toBeCloseTo(0, 6);
+    a.glance = 0.5;
+    for (let k = 0; k < 3; k++) { // (the same from frame to frame: it does not add up)
+      a.update(1 / 30);
+      expect(off(joints.head, nod), `${k}`).toBeCloseTo(0.5, 3);
+    }
+    expect(ahead().x, 'to their left').toBeGreaterThan(0.4);
+    expect(off(joints.body, STRAIGHT)).toBe(0);
+
+    // the next clip comes in over what was played, whether they still look aside or not
+    await a.play('gaze');
+    a.glance = 0;
+    a.update(0);
+    expect(off(joints.head, nod)).toBeLessThan(1e-3);
+    a.update(1);
+    expect(off(joints.head, STRAIGHT)).toBeLessThan(1e-3);
+  });
 });
 
 // G-10 · a swing swung again: the same clip, played again on a new cue, from the frame it is asked from

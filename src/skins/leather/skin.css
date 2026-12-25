@@ -1,0 +1,201 @@
+/* Guild Leather: a master's tool roll and ledger. The window is a stitched case shod with brass, the page its parchment;
+   what one presses is cut from other hides, and the chief of it is oxblood with a gilt edge. */
+@layer skin {
+  [data-skin='leather'] {
+    --face-title: 'IM Fell Double Pica SC', Georgia, serif;
+    --face-head: 'Goudy Bookletter 1911', Georgia, serif;
+    --face-text: 'Goudy Bookletter 1911', Georgia, serif;
+    --face-num: Caudex, Georgia, serif;
+    --weight-num: 700;
+    --size-mast: 7rem;
+    --size-title: 2.875rem;
+    --size-head: 1.4375rem;
+    --size-text: 1.125rem;
+    --size-btn: 1.1875rem;
+    --size-tab: 1.125rem;
+    --pad-sheet: 1.75rem 2.5rem 2.125rem;
+    --pad-ends: 0 1.375rem;
+    --pad-page: 1rem 1.25rem .875rem;
+    --pad-rim: 0rem;
+    --pad-card: 1.375rem 1.625rem;
+    --gap-top: 1rem;
+    --tab-h: 2.625rem;
+    --track-h: .625rem;
+    --seg-round: .4375rem;
+    --focus-gap: .3125rem;
+
+    --page: #e3cd9c;    --ink: #3a200d;
+    --ink-2: #5b3413;   --card: #6a3a1b;    --card-ink: #fbecc9;
+    --cover: #6a3a1b;   --cover-ink: #f7e4b9;
+    --btn: #cf9a5b;     --btn-ink: #220d02;
+    --main: #6d1512;    --main-ink: #ffe7ae;
+    --danger: #2c1509;  --danger-ink: #f7ddb0;
+    --tab: #2c1509;     --tab-ink: #f0d9a8;
+    --tab-on: #cf9a5b;  --tab-on-ink: #2f1606;
+    --field: #f3e4bd;   --field-ink: #3a200d;
+    --key: #d8aa47;     --key-ink: #3a1f06;
+    --bad: #8c1408;
+
+    --gilt: #ffe2a2;
+    --saddle: url(./saddle.svg) var(--card);
+    --dark: url(./dark.svg) var(--danger);
+    --tan: url(./tan.svg) var(--btn);
+    --ox: url(./ox.svg) var(--main);
+    --brass: radial-gradient(circle at 36% 28%, #fff6d4, #d8aa47 45%, #8d601a 85%);
+    --brass-edge: 0 0 0 1px #5a3a0c, inset 0 0 0 .25rem rgb(110 74 18 / .3), 0 .125rem .25rem rgb(20 8 0 / .6);
+    scrollbar-color: #8a5a28 transparent;
+
+    @media (width < 36rem) { --pad-sheet: 1.5rem 1.125rem 1.25rem; --pad-ends: 0 .875rem; --pad-page: .875rem; }
+
+    /* ---------- the window: a stitched case, and the parchment laid into it ---------- */
+    .ui-sheet, .ui-card {
+      background: radial-gradient(120% 100% at 50% 30%, transparent 52%, rgb(20 8 0 / .53)), var(--saddle);
+      box-shadow:
+        inset 0 .125rem 1px rgb(255 220 170 / .55), inset 0 -.1875rem .25rem rgb(20 8 0 / .7),
+        0 .125rem 0 #3a200d, 0 .3125rem 0 #24120a, 0 1.5rem 3rem rgb(20 8 0 / .6);
+      &::before {
+        content: ''; position: absolute; inset: .4375rem; pointer-events: none;
+        border: 1px solid transparent; border-image: url(./stitch.svg) 16 / 1rem round;
+      }
+    }
+    .ui-sheet {
+      border-radius: 1.375rem;
+      &::after {
+        content: ''; position: absolute; inset: -.3125rem; pointer-events: none;
+        border: 1px solid transparent; border-image: url(./corners.svg) 84 / clamp(3.25rem, 14vw, 5.25rem);
+      }
+    }
+    .ui-page {
+      background: url(./parch.svg) var(--page); border-radius: .25rem;
+      box-shadow: inset 0 0 1.75rem rgb(110 64 20 / .6), 0 0 0 1px #5e3a17, 0 0 0 .25rem rgb(30 12 2 / .45), 0 1px 0 .3125rem rgb(255 220 170 / .25);
+    }
+    .ui-top, .ui-foot { --focus: var(--gilt); } /* (they stand on the leather, not on the page) */
+    .ui-title { color: #efc978; text-shadow: 0 -1px 0 #2a1206, 0 1px 0 rgb(255 235 190 / .35), 0 .125rem .3125rem rgb(20 8 0 / .7); }
+    .ui-head { color: #5a1c10; padding-bottom: .3125rem; border-bottom: 1px solid #7a4a1e; box-shadow: 0 .1875rem 0 -1px #efdfb8, 0 .1875rem 0 0 #7a4a1e; }
+    .ui-card {
+      --ink: var(--card-ink); --ink-2: #f0d3a0; --bad: #ffc2a0;
+      border-radius: .875rem; text-shadow: 0 1px 2px rgb(20 8 0 / .9);
+      h3 { color: var(--gilt); -webkit-text-stroke: .35px currentColor; }
+      p { -webkit-text-stroke: .25px currentColor; }
+    }
+    small, .ui-note { color: var(--ink-2); }
+
+    /* ---------- hides sewn on: tabs and buttons ---------- */
+    .ui-tab, .ui-btn {
+      --thread: rgb(80 42 12 / .6);
+      &::before { content: ''; position: absolute; inset: .1875rem; border: .09375rem dashed var(--thread); border-radius: .375rem; pointer-events: none; }
+    }
+    .ui-tab {
+      --thread: rgb(230 207 156 / .4);
+      color: var(--tab-ink); border-radius: .5rem .5rem .1875rem .1875rem; background: var(--dark);
+      box-shadow: inset 0 1px 1px rgb(255 220 170 / .4), 0 0 0 1px #24120a, 0 .1875rem .25rem rgb(20 8 0 / .5);
+      &:hover { --thread: rgb(255 226 160 / .9); color: var(--gilt); }
+      &.on {
+        --thread: rgb(80 42 12 / .6);
+        color: var(--tab-on-ink); background: var(--tan); -webkit-text-stroke: .4px currentColor;
+        box-shadow: inset 0 1px 1px rgb(255 240 205 / .8), 0 0 0 1px #24120a, 0 .25rem .375rem rgb(20 8 0 / .6);
+      }
+    }
+    .ui-close {
+      color: #4a2c08; border-radius: 50%; background: var(--brass); box-shadow: var(--brass-edge);
+      .ico path { stroke-width: 2.6; }
+      &:hover { filter: brightness(1.12); }
+    }
+    .ui-btn {
+      color: var(--btn-ink); border-radius: .5rem; background: var(--tan); text-shadow: 0 1px 0 rgb(255 238 206 / .65); -webkit-text-stroke: .4px currentColor;
+      box-shadow: inset 0 1px 1px rgb(255 240 205 / .85), inset 0 -.125rem .1875rem rgb(70 34 8 / .6), 0 0 0 1px #5e3a17, 0 .1875rem .25rem rgb(50 22 4 / .5);
+      transition: filter .15s;
+      &:where(:enabled):hover { --thread: #5a1c10; filter: brightness(1.1); }
+      &:where(:enabled):active { filter: brightness(.88); }
+      &.main {
+        --thread: rgb(255 226 160 / .75);
+        color: var(--main-ink); background: var(--ox); text-shadow: 0 -1px 0 #2a0803, 0 1px 0 rgb(255 200 150 / .25);
+        box-shadow: inset 0 1px 1px rgb(255 200 160 / .6), inset 0 -.125rem .1875rem rgb(30 4 0 / .7), 0 0 0 .125rem #d8aa47, 0 0 0 .1875rem #5a3a0c, 0 .25rem .375rem rgb(50 22 4 / .5);
+      }
+      &.main:where(:enabled):hover { --thread: #fff3cf; filter: brightness(1.25); }
+      &.danger { --thread: rgb(230 207 156 / .6); color: var(--danger-ink); background: var(--dark); text-shadow: 0 -1px 0 #000; }
+      &.danger:where(:enabled):hover { --thread: #ff9a7a; filter: brightness(1.3); }
+      &.quiet, &:disabled { --thread: currentColor; color: inherit; background: none; box-shadow: none; text-shadow: none; }
+      &.quiet::before { opacity: .55; }
+      &.quiet:where(:enabled):hover::before { opacity: 1; }
+      &:disabled { opacity: .55; filter: none; }
+    }
+
+    /* ---------- what one sets ---------- */
+    .ui-set { border-bottom: 1px dashed #8a5a28; }
+    .ui-field input {
+      color: var(--field-ink); border-radius: .375rem; background: linear-gradient(180deg, #dcc692, var(--field) 40%);
+      box-shadow: inset 0 .125rem .3125rem rgb(60 30 6 / .7), 0 0 0 1px #5e3a17, 0 1px 0 1px rgb(255 220 170 / .3);
+      &:focus { box-shadow: inset 0 .125rem .3125rem rgb(60 30 6 / .5), 0 0 0 .125rem #d8aa47, 0 0 0 .1875rem #5a3a0c; }
+    }
+    .ui-seg {
+      box-shadow: 0 0 0 1px #5e3a17;
+      label:hover { background: rgb(110 64 20 / .2); }
+      label.on { color: var(--main-ink); background: var(--ox); }
+    }
+    .ui-slider {
+      .track { border-radius: .3125rem; background: var(--dark); box-shadow: inset 0 .125rem .25rem #000, 0 1px 0 rgb(255 245 215 / .8); }
+      .fill { background: repeating-linear-gradient(90deg, #e6cf9c 0 8px, transparent 8px 12px); clip-path: inset(.1875rem 0 .1875rem .3125rem); }
+      .knob { border-radius: 50%; background: var(--brass); box-shadow: var(--brass-edge); }
+      &:hover .knob, &:has(:focus-visible) .knob { filter: brightness(1.12); }
+    }
+    .ui-switch {
+      border-radius: .9375rem; background: var(--dark); box-shadow: inset 0 .125rem .3125rem rgb(10 2 0 / .8), 0 0 0 1px #5e3a17;
+      i { border-radius: 50%; background: var(--brass); box-shadow: var(--brass-edge); }
+      &.on { background: var(--ox); box-shadow: inset 0 .125rem .3125rem rgb(10 2 0 / .8), 0 0 0 .125rem #d8aa47; }
+    }
+    .ui-key {
+      color: var(--key-ink); border-radius: .8125rem; background: radial-gradient(circle at 36% 28%, #fff6d4, #d8aa47 50%, #94661d 95%);
+      box-shadow: 0 0 0 1px #5a3a0c, 0 .125rem .1875rem rgb(20 8 0 / .7); text-shadow: 0 1px 0 rgb(255 245 210 / .6);
+    }
+    .ui-tile {
+      --ink-2: #e2c896;
+      color: #f2dcae; border-radius: .5625rem; background: radial-gradient(90% 90% at 50% 40%, transparent 40%, rgb(10 3 0 / .55)), var(--dark);
+      box-shadow: inset 0 .1875rem .4375rem rgb(10 3 0 / .8), inset 0 -1px 0 rgb(255 220 170 / .35), 0 1px 0 rgb(255 240 200 / .6);
+      &::before { content: ''; position: absolute; inset: .1875rem; border: .09375rem dashed rgb(230 207 156 / .5); border-radius: .4375rem; pointer-events: none; }
+      &:where(:enabled):hover { color: #fff3cf; filter: brightness(1.25); }
+      &.on {
+        color: #fff3cf; background: radial-gradient(80% 80% at 50% 35%, rgb(255 220 130 / .35), transparent), var(--ox);
+        box-shadow: inset 0 .125rem .3125rem rgb(10 3 0 / .7), 0 0 0 .15625rem #d8aa47, 0 0 0 .25rem #5a3a0c, 0 .1875rem .5rem rgb(20 8 0 / .5);
+      }
+      &:disabled { opacity: .55; filter: none; }
+    }
+    .ui-swatch {
+      border-radius: .375rem; background: var(--c); box-shadow: inset 0 1px 1px rgb(255 255 255 / .4), inset 0 -.125rem .1875rem rgb(20 8 0 / .4), 0 0 0 1px #3a200d;
+      &.on { box-shadow: 0 0 0 .125rem #e3cd9c, 0 0 0 .25rem #a5281a, 0 0 0 .3125rem #3a200d; }
+    }
+
+    /* ---------- bars: a sewn strip between two brass caps ---------- */
+    .ui-bar {
+      --dyed: #a5281a;
+      border-radius: .25rem; background: #1e0e06; box-shadow: inset 0 .125rem .3125rem #000, 0 0 0 1px #0e0602, 0 1px 0 1px rgb(255 220 170 / .35);
+      > i {
+        border-radius: .1875rem;
+        background:
+          repeating-linear-gradient(90deg, transparent 0 9px, rgb(255 240 205 / .5) 9px 15px) 0 50% / 100% 1.5px no-repeat,
+          linear-gradient(180deg, rgb(255 220 190 / .45), transparent 40%, rgb(20 4 0 / .45)), var(--dyed);
+      }
+      &.stamina { --dyed: #4f7a2c; }
+      &.renown { --dyed: #c4912f; }
+      &::before, &::after {
+        content: ''; position: absolute; z-index: 1; top: -.1875rem; bottom: -.1875rem; left: -.25rem; width: .5625rem; border-radius: .1875rem;
+        background: linear-gradient(180deg, #fff0bf, #d0a03c 35%, #8d601a 70%, #d9ac4a); box-shadow: 0 0 0 1px #5a3a0c;
+      }
+      &::after { left: auto; right: -.25rem; }
+      > b { color: #fff0c9; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+    }
+
+    .ico {
+      path { stroke-width: 1.7; }
+      .body { fill: currentColor; fill-opacity: .24; }
+      .cut { stroke-width: 1.3; }
+    }
+
+    /* ---------- the cover: the hide itself, which the painter tools and shoes ---------- */
+    .door { background: var(--saddle); }
+    .mast h1 {
+      color: #f4d593; text-shadow: 0 -1px 1px #1c0a02, 0 .125rem 0 rgb(255 226 170 / .28), 0 0 2px #6b4010, 0 .1875rem .5625rem rgb(20 8 0 / .85);
+    }
+    .mast small { color: #f0d3a0; text-shadow: 0 -1px 1px #1c0a02; }
+  }
+}

@@ -1,5 +1,6 @@
 /* CLN-32 · split out of globals.css unchanged: the in-game panels (.game-panel and everything inside one), the
    station crafting menus, the Quest Log's parchment page, build mode's right rail, and pause. */
+@layer old {
 /* ---------- in-game panels ---------- */
 .game-panel {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
@@ -81,7 +82,7 @@
 .keep-option-name { font-size: 14px; color: var(--gold); }
 .keep-option-blurb { font-size: 11.5px; color: var(--parchment-dark); margin: 2px 0 5px; }
 .keep-option-cost { display: flex; flex-wrap: wrap; gap: 4px; font-size: 11px; }
-.keep-option-cost .b-cost-part.short { color: var(--danger, #c9553d); }
+.keep-option-cost .b-cost-part.short { color: var(--kk-danger, #c9553d); }
 .build-item .b-cost-thumb { width: 16px; height: 16px; object-fit: contain; }
 .inv-slot .iname { font-size: 10.5px; color: var(--parchment-dark); text-align: center; line-height: 1.1; padding: 0 2px; }
 .inv-slot .count { position: absolute; bottom: 3px; right: 6px; color: var(--gold); font-size: 13px; font-weight: bold; }
@@ -300,3 +301,4 @@
 }
 
 .loading-note { color: var(--parchment-dark); font-style: italic; text-align: center; padding: 20px; }
+}

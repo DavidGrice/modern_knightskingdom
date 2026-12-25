@@ -1,0 +1,183 @@
+/* Master Builder: the booklet in the box. A window is a page of it: a yellow band with studs on it, boxes with the number
+   of the step, and a line of ink round everything. What one presses is a brick.
+   A brick can have any colour: it is told as `--c`, and its lit and its shaded edge are mixed from that. */
+@layer skin {
+  [data-skin='brick'] {
+    --face-title: 'Lilita One', sans-serif;
+    --face-head: 'Baloo 2', sans-serif;
+    --face-text: Nunito, sans-serif;
+    --face-num: 'Baloo 2', sans-serif;
+    --weight-head: 700;
+    --weight-btn: 700;
+    --weight-text: 700;
+    --weight-num: 700;
+    --size-head: 1.4375rem;
+    --size-btn: 1.1875rem;
+    --size-tab: 1.1875rem;
+    --size-num: 1.0625rem;
+    --pad-sheet: 0 0 1.375rem;
+    --pad-ends: .875rem 2.125rem .75rem;
+    --pad-page: 0 2.125rem;
+    --pad-rim: 0rem;
+    --pad-part: .875rem 1.125rem;
+    --btn-h: 2.375rem;
+    --btn-rise: .4375rem;
+    --tab-pad: .8125rem;
+    --track-h: 1.25rem;
+    --bar-h: 1.25rem;
+    --bar-step: 1.25rem;
+    --seg-round: .5625rem;
+    --press: .1875rem;
+    --focus-gap: .3125rem;
+
+    --page: #e2eef6;    --ink: #16202a;
+    --ink-2: #40505e;   --card: #e6f0f7;    --card-ink: #16202a;
+    --cover: #f6c915;   --cover-ink: #16202a;
+    --btn: #a4aab0;     --btn-ink: #16202a;
+    --main: #2a8340;    --main-ink: #ffffff;
+    --danger: #c9281c;  --danger-ink: #ffffff;
+    --tab: #ffffff;     --tab-ink: #16202a;
+    --tab-on: #c9281c;  --tab-on-ink: #ffffff;
+    --field: #ffffff;   --field-ink: #16202a;
+    --key: #ffffff;     --key-ink: #16202a;
+    --bad: #b3170b;
+
+    --red: #c9281c;
+    --blue: #1560b0;
+    --green: #2a8340;
+    --yellow: #f6c915;
+    --line: 0 0 0 .15625rem var(--ink);
+    --stud: 1.25rem; /* how large a stud is that one sees from above */
+    scrollbar-color: #6f8596 transparent;
+
+    /* a brick from in front */
+    .ui-btn, .ui-tab.on, .ui-close, .ui-seg label.on, .ui-slider .knob {
+      --lit: color-mix(in srgb, var(--c), #fff 40%);
+      --dark: color-mix(in srgb, var(--c), #000 34%);
+      background: linear-gradient(var(--lit) .1875rem, var(--c) .1875rem calc(100% - .25rem), var(--dark) calc(100% - .25rem));
+    }
+    /* the studs along its upper edge: as many whole ones as there is room for */
+    .ui-btn::before, .ui-top::before {
+      content: ''; position: absolute; inset: auto .25rem calc(100% + .15625rem); height: .5rem;
+      background:
+        linear-gradient(90deg, transparent 15%, var(--rim) 15% 85%, transparent 85%) 0 0 / 1.5rem .125rem round no-repeat,
+        linear-gradient(90deg, transparent 15%, var(--rim) 15% 23%, var(--lit) 23% 35%, var(--c) 35% 67%, var(--dark) 67% 77%, var(--rim) 77% 85%, transparent 85%) 0 0 / 1.5rem 100% round no-repeat;
+    }
+    /* studs from above */
+    .ui-slider :is(.track, .fill), .ui-switch i, .ui-tile.on, .ui-swatch, .ui-bar, .ui-bar > i {
+      --lit: color-mix(in srgb, var(--c), #fff 45%);
+      --dark: color-mix(in srgb, var(--c), #000 26%);
+      background:
+        radial-gradient(circle at 53% 54%, var(--c) calc(var(--stud) * .265), transparent calc(var(--stud) * .29)),
+        radial-gradient(circle, var(--lit) calc(var(--stud) * .305), transparent calc(var(--stud) * .33)),
+        radial-gradient(circle at 54.5% 56.5%, var(--dark) calc(var(--stud) * .305), transparent calc(var(--stud) * .335)),
+        var(--c);
+      background-size: var(--stud) var(--stud);
+    }
+
+    /* ---------- the window ---------- */
+    .ui-sheet {
+      background: linear-gradient(#e9f3f9, #d6e8f3); border-radius: 1rem;
+      box-shadow: 0 0 0 .1875rem var(--ink), 0 .4375rem 0 .1875rem #9db4c4, 0 .875rem 0 .1875rem #7e97a9, 0 1.875rem 2.75rem rgb(5 20 35 / .5);
+    }
+    .ui-top {
+      --c: var(--yellow); --lit: #ffe67a; --dark: #b98f05; --rim: var(--ink);
+      background: var(--c); border-radius: 1rem 1rem 0 0; box-shadow: 0 .1875rem 0 var(--ink);
+      &::before { inset: auto 1.5rem calc(100% + .1875rem); }
+    }
+    .ui-title { color: #fff; letter-spacing: .01em; -webkit-text-stroke: .4375rem var(--ink); paint-order: stroke fill; }
+    .ui-page { counter-reset: step; }
+    .ui-part { counter-increment: step; background: #f7fbfd; border-radius: .75rem; box-shadow: inset 0 0 0 .15625rem var(--ink); }
+    :is(.ui-part:not(:only-of-type), .door-steps li) > .ui-head::before { content: counter(step); margin-right: .75rem; font: 400 2.5rem / 1 var(--face-title); vertical-align: -.1em; }
+    .ui-card {
+      background: linear-gradient(#f2f8fb, #dcebf4); border-radius: .75rem;
+      box-shadow: var(--line), 0 .3125rem 0 .15625rem #8ba3b4, 0 .75rem 1.25rem rgb(5 20 35 / .4);
+    }
+    small, .ui-note { color: var(--ink-2); }
+
+    /* ---------- what one presses ---------- */
+    .ui-btn {
+      --c: var(--btn); --rim: var(--ink);
+      color: var(--btn-ink); border-radius: .25rem; box-shadow: 0 0 0 .15625rem var(--rim), 0 .3125rem 0 .15625rem rgb(22 32 42 / .32);
+      &.main { --c: var(--main); color: var(--main-ink); text-shadow: 0 .09375rem 0 #10391b; }
+      &.danger { --c: var(--danger); color: var(--danger-ink); text-shadow: 0 .09375rem 0 #550b05; }
+      &.quiet { --c: var(--blue); color: #fff; text-shadow: 0 .09375rem 0 #06264b; .ico path { stroke: #fff; } .ico .body { fill: none; } }
+      &:where(:enabled):hover { filter: brightness(1.1); }
+      &:where(:enabled):active { box-shadow: 0 0 0 .15625rem var(--rim), 0 .125rem 0 .15625rem rgb(22 32 42 / .32); }
+      &:disabled { --c: #e3e9ed; --rim: #8796a2; color: #56656f; text-shadow: none; filter: none; box-shadow: 0 0 0 .125rem var(--rim); .ico path { stroke: #56656f; } }
+    }
+    .ui-tab {
+      --c: var(--tab-on);
+      color: var(--tab-ink); background: var(--tab); border-radius: .625rem; box-shadow: inset 0 0 0 .15625rem var(--ink);
+      &:hover:not(.on) { background: #d3e8f6; }
+      &.on { color: var(--tab-on-ink); box-shadow: var(--line); }
+    }
+    .ui-close {
+      --c: var(--red);
+      border-radius: .625rem; box-shadow: var(--line);
+      .ico path { stroke: #fff; stroke-width: 3.4; }
+      &:hover { filter: brightness(1.15); }
+    }
+
+    /* ---------- what one sets ---------- */
+    .ui-set { border-bottom: .125rem solid #cfdde7; }
+    .ui-field input {
+      color: var(--field-ink); background: var(--field); border-radius: .5625rem; box-shadow: var(--line), inset 0 .1875rem 0 #d9e4ec;
+      &:focus { box-shadow: var(--line), 0 0 0 .40625rem var(--yellow), 0 0 0 .5rem var(--ink); }
+    }
+    .ui-seg {
+      --c: var(--blue);
+      background: #fff; box-shadow: var(--line);
+      label:hover:not(.on) { background: #d3e8f6; }
+      label.on { --focus: #fff; color: #fff; }
+    }
+    .ui-slider {
+      .track { --c: #eef2f5; border-radius: .125rem; box-shadow: var(--line); }
+      .fill { --c: var(--blue); }
+      .knob { --c: var(--red); border-radius: .3125rem; box-shadow: var(--line); }
+      &:hover .knob, &:has(:focus-visible) .knob { filter: brightness(1.15); }
+    }
+    .ui-switch {
+      background: #a4aab0; border-radius: .5625rem; box-shadow: var(--line), inset 0 .1875rem 0 #73797f;
+      i { --c: #eef2f5; --stud: 1.5rem; border-radius: .4375rem; box-shadow: var(--line); }
+      &.on { background: var(--green); box-shadow: var(--line), inset 0 .1875rem 0 #1d6330; }
+    }
+    .ui-key { color: var(--key-ink); background: var(--key); border-radius: .375rem; box-shadow: 0 0 0 .125rem var(--ink), inset 0 -.1875rem 0 #b9c6d0; }
+    .ui-tile {
+      background: #d3e8f6; border-radius: .5625rem; box-shadow: inset 0 0 0 .15625rem #4d9ad0;
+      &:where(:enabled):hover { background: #e4f3fc; }
+      &.on { --c: var(--yellow); --ink-2: var(--ink); box-shadow: inset 0 0 0 .1875rem var(--ink), 0 .25rem 0 #b98f05, 0 .25rem 0 .125rem var(--ink); }
+      &:disabled { color: #56656f; --ink-2: #56656f; background: #e3e9ed; box-shadow: inset 0 0 0 .125rem #8796a2; }
+    }
+    .ui-swatch {
+      --stud: 1.875rem;
+      border-radius: .25rem; box-shadow: 0 0 0 .125rem var(--ink);
+      &.on { box-shadow: var(--line), 0 0 0 .34375rem var(--yellow), 0 0 0 .46875rem var(--ink); }
+    }
+
+    /* ---------- bars: a plate one stud wide, and bricks laid on it ---------- */
+    .ui-bar {
+      --c: #a4aab0;
+      border-radius: .125rem; box-shadow: var(--line);
+      > i { --c: var(--red); box-shadow: .15625rem 0 0 var(--ink); }
+      &.stamina > i { --c: var(--blue); }
+      &.renown > i { --c: var(--yellow); }
+      &.thin { --stud: .625rem; --bar-step: .625rem; }
+      > b { -webkit-text-stroke: .25rem #fff; paint-order: stroke fill; }
+    }
+
+    /* ---------- marks: drawn in ink, and filled with the colour of what they are ---------- */
+    .ico {
+      path { stroke: var(--ink); }
+      .body { fill: #c3c9ce; }
+      &[data-of='wood'] .body { fill: #a5642c; }
+      &[data-of='stone'] .body { fill: #a4aab0; }
+      &[data-of='vert'] .body { fill: #4fb55f; }
+      &[data-of='or'] .body { fill: #f6c915; }
+      &[data-of='gules'] .body { fill: #e0402f; }
+      &[data-of='azure'] .body { fill: #4c97e0; }
+    }
+
+    .mast small { color: inherit; }
+  }
+}

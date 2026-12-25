@@ -1,5 +1,6 @@
 /* CLN-32 · split out of kk-screens.css unchanged: the HUD widgets added after the first port — aim readout and
    standing-aware crosshair, the collection book, the allegiance meter, the order radial. */
+@layer old {
 /* ---------- D14/D15 · aim readout + standing-aware crosshair ---------- */
 /* The reticle tells you WHO is under it before you commit a shot: green for
    an ally, red for a foe. Colour alone is not the only cue — the readout
@@ -240,4 +241,5 @@
   background: rgba(46, 78, 58, .95);
   box-shadow: inset 0 0 0 1px var(--kk-renown), 0 0 18px rgba(232, 193, 65, .35);
   color: #fff;
+}
 }

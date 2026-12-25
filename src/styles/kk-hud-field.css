@@ -1,5 +1,6 @@
 /* CLN-32 · split out of kk-screens.css unchanged (that file's header, with the port's history, now opens
    kk-screen-frontdoor.css). */
+@layer old {
 /* ============================================================
    FIELD HUD — nine clusters, each anchored to a viewport edge.
    Rule (HANDOFF §5.8): while a side panel is open nothing in the
@@ -524,3 +525,4 @@
   color: #fff;
 }
 [data-kk-quality='low'] .kk-glass { backdrop-filter: none; background: rgba(10, 16, 12, .92); }
+}

@@ -1,0 +1,58 @@
+import { useId, type ReactNode } from 'react';
+import Icon from '../icons/Icon';
+import { cls } from './cls';
+
+/** A window of the game: its title, its tabs if it has any (`<Tabs>`), the page one reads and scrolls, and a foot for what
+ *  is done with the whole. */
+export function Sheet({ title, tabs, onClose, foot, className, children }: {
+  title: ReactNode;
+  tabs?: ReactNode;
+  onClose?: () => void;
+  foot?: ReactNode;
+  className?: string;
+  children: ReactNode;
+}) {
+  const id = useId();
+  return (
+    <section className={cls('ui-sheet', className)} aria-labelledby={id}>
+      <header className="ui-top">
+        <h1 className="ui-title" id={id}>{title}</h1>
+        {tabs}
+        {onClose && (
+          <button type="button" className="ui-close" onClick={onClose} aria-label="Close">
+            <Icon name="close" />
+          </button>
+        )}
+      </header>
+      <div className="ui-page">{children}</div>
+      {foot && <footer className="ui-foot">{foot}</footer>}
+    </section>
+  );
+}
+
+/** A part of a page, under its heading. */
+export function Part({ title, className, children }: { title: ReactNode; className?: string; children: ReactNode }) {
+  const id = useId();
+  return (
+    <section className={cls('ui-part', className)} aria-labelledby={id}>
+      <h2 className="ui-head" id={id}>{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+/** A small thing that stands by itself: a save, a note. */
+export function Card({ title, className, alert, children }: {
+  title?: ReactNode;
+  className?: string;
+  /** read out at once: something is wrong */
+  alert?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <section className={cls('ui-card', className)} role={alert ? 'alert' : undefined}>
+      {title && <h3>{title}</h3>}
+      {children}
+    </section>
+  );
+}

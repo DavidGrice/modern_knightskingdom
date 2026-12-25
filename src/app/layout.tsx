@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
+import { GROUNDS, NAME_THE_SKIN } from '@/skins/early';
+import { DEFAULT_SKIN } from '@/skins/rows';
 
 // Wave 15 (2026-08-17): installable-PWA v1. The <link rel="manifest"> tag
 // itself needs no entry here — Next auto-detects app/manifest.ts and always
@@ -30,8 +32,8 @@ export const metadata: Metadata = {
 //
 // themeColor (Wave 15, 2026-08-17): the browser-chrome/status-bar tint —
 // lives on Viewport, not Metadata, since Next 14 (theme-color is a viewport
-// concept per spec). Same value as manifest.ts's theme_color, so an
-// installed app and an ordinary browser tab tint identically.
+// concept per spec). Same value as manifest.ts's theme_color; the style that
+// is worn puts its own ground there (skins/Dressed.tsx).
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
@@ -43,7 +45,12 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    // (the script below may have named another style before React comes to compare)
+    <html lang="en" data-skin={DEFAULT_SKIN} suppressHydrationWarning>
+      <head>
+        <style dangerouslySetInnerHTML={{ __html: GROUNDS }} />
+        <script dangerouslySetInnerHTML={{ __html: NAME_THE_SKIN }} />
+      </head>
       <body>{children}</body>
     </html>
   );

@@ -610,8 +610,8 @@ describe("a band's man where his figure stands", () => {
     const open = shots([]);
     expect(open.blows).toBeGreaterThan(0); // nothing between them: he stands and shoots
     expect(open.went).toBeLessThan(0.5);
-    // a long wall (three Castle Walls side by side) 1 m before the player, none of it a way round within 8 s
-    const wall = [-8, 0, 8].map((dx, i): PlacedBuilding => ({ id: `w${i}`, type: 'stonewall', x: X + dx, z: Z + 7.6, y: Y, rot: 0, built: 1, world: G }));
+    // a long wall (seven Castle Walls side by side) 1 m before the player, too long for him to come round its end within 8 s
+    const wall = [-24, -16, -8, 0, 8, 16, 24].map((dx, i): PlacedBuilding => ({ id: `w${i}`, type: 'stonewall', x: X + dx, z: Z + 7.6, y: Y, rot: 0, built: 1, world: G }));
     // he does not shoot through it, nor stand aiming at it: he goes to find a way round to him
     const walled = shots(wall);
     expect(walled.blows).toBe(0);

@@ -13,6 +13,8 @@ interface Bone {
   joint: THREE.Object3D;
   /** where it is when no animation moves it off its joint */
   at: THREE.Vector3;
+  /** how it is turned by what is played: without a glance */
+  posed: THREE.Quaternion;
   /** how it was turned, and where it was, as the playing animation was taken up */
   fromTurn: THREE.Quaternion;
   fromPlace: THREE.Vector3;
@@ -25,6 +27,9 @@ interface Bone {
 /** Built for a figure only by assembleRiggedMinifig. */
 export class MinifigAnimator {
   timeScale = 1;
+  /** how far the head is turned aside, on top of what it plays (radians, to the figure's left): somebody looks about, or
+   *  after something */
+  glance = 0;
   private clip: Clip;
   private clipName = '';
   private time = 0;
@@ -44,7 +49,7 @@ export class MinifigAnimator {
   /** `joints` stand as the figure stands, and it stands at rest until it is told to play something */
   constructor(joints: Readonly<Record<RigBone, THREE.Object3D>>, rest: Clip) {
     this.bones = BONES.map((bone) => ({
-      bone, joint: joints[bone], at: joints[bone].position.clone(),
+      bone, joint: joints[bone], at: joints[bone].position.clone(), posed: new THREE.Quaternion(),
       fromTurn: new THREE.Quaternion(), fromPlace: new THREE.Vector3(), held: null, further: null,
     }));
     this.clip = rest;
@@ -66,8 +71,8 @@ export class MinifigAnimator {
     }
     const clip = await loadClip(name);
     if (call !== this.calls) return;
-    for (const { joint, fromTurn, fromPlace } of this.bones) {
-      fromTurn.copy(joint.quaternion);
+    for (const { joint, posed, fromTurn, fromPlace } of this.bones) {
+      fromTurn.copy(posed);
       fromPlace.copy(joint.position);
     }
     this.clip = clip;
@@ -123,7 +128,7 @@ export class MinifigAnimator {
     }
     const i = Math.floor(frame), next = (i + 1) % clip.frames, between = frame - i;
     const taken = 1 - this.fade / FADE; // how far this animation has come in over the last
-    for (const { bone, joint, at, fromTurn, fromPlace, held, further } of this.bones) {
+    for (const { bone, joint, at, posed, fromTurn, fromPlace, held, further } of this.bones) {
       const { turns, moves } = clip.bones[bone];
       if (held) turn.copy(held);
       else {
@@ -135,12 +140,14 @@ export class MinifigAnimator {
       place.copy(at);
       if (moves) place.add(move.fromArray(moves, 3 * i).lerp(to.fromArray(moves, 3 * next), between));
       if (taken < 1) {
-        joint.quaternion.copy(fromTurn).slerp(turn, taken);
+        posed.copy(fromTurn).slerp(turn, taken);
         joint.position.copy(fromPlace).lerp(place, taken);
       } else {
-        joint.quaternion.copy(turn);
+        posed.copy(turn);
         joint.position.copy(place);
       }
+      joint.quaternion.copy(posed);
+      if (this.glance && bone === 'head') joint.rotateY(this.glance);
     }
   }
 }

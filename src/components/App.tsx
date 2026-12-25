@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { useAppStore, currentScreen } from '@/game/store/appStore';
 import { audio } from '@/lib/audio';
 import { installErrorLog } from '@/lib/errorLog';
+import type { ScreenName } from '@/game/types';
 import AuthStack from './stacks/AuthStack';
 import MainMenu from './stacks/MainMenu';
 import OptionsStack from './stacks/OptionsStack';
@@ -11,8 +12,11 @@ import CharacterCreator from './stacks/CharacterCreator';
 import GameScreen from './stacks/GameScreen';
 import StatsStack from './stacks/StatsStack';
 import HelpStack from './stacks/HelpStack';
+import FrontDoor from './door/FrontDoor';
+import { Asking } from './ui/kit';
 import { KkIconSprite } from './ui/KkIcon';
 import UiTheme from './ui/UiTheme';
+import Dressed from '@/skins/Dressed';
 
 export default function App() {
   const screen = useAppStore(currentScreen);
@@ -59,8 +63,22 @@ export default function App() {
     };
   }, []);
 
-  const body = (() => {
-    switch (screen) {
+  return (
+    <Dressed>
+      {/* what the screens that are not made of the kit yet go by: the sheet of symbols, and the style as an attribute */}
+      <KkIconSprite />
+      <UiTheme />
+      {AT_THE_DOOR.has(screen) ? <FrontDoor><Screen name={screen} /></FrontDoor> : <Screen name={screen} />}
+      <Asking />
+    </Dressed>
+  );
+}
+
+/** the screens that stand at the front door (door/FrontDoor.tsx) */
+const AT_THE_DOOR: ReadonlySet<ScreenName> = new Set(['auth', 'menu', 'credits', 'help']);
+
+function Screen({ name }: { name: ScreenName }) {
+  switch (name) {
     case 'auth': return <AuthStack />;
     case 'menu': return <MainMenu />;
     case 'options': return <OptionsStack />;
@@ -69,17 +87,5 @@ export default function App() {
     case 'game': return <GameScreen />;
     case 'stats': return <StatsStack />;
     case 'help': return <HelpStack />;
-    default: return null;
-    }
-  })();
-
-  return (
-    <>
-      {/* the icon symbol sheet must live in the document for <use> to resolve,
-          and the lane/quality attributes drive the whole surface treatment */}
-      <KkIconSprite />
-      <UiTheme />
-      {body}
-    </>
-  );
+  }
 }
