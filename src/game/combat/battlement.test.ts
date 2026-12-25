@@ -92,8 +92,8 @@ describe("the walk publishes the ground under him (playerState.groundY)", () => 
     useGameStore.setState({
       keep: { x: 100, z: -100, y: 0, parts: { [wall.id]: 'wall_crenel' }, built: { [wall.id]: 1 } },
     } as never);
-    frame(100 + wall.x, -100 + wall.z, 3.6);
-    expect(playerState.y).toBeCloseTo(3.6, 2);
+    frame(100 + wall.x, -100 + wall.z, 3.84);
+    expect(playerState.y).toBeCloseTo(3.84, 2);
     expect(playerState.groundY).toBeCloseTo(homeGroundY(playerState.x, playerState.z), 6);
     expect(onBattlement()).toBe(true);
   });

@@ -1,7 +1,8 @@
 'use client';
 // CLN-14 · path-following steering and local avoidance, moved verbatim out of game/navgrid.ts.
 import navgridConfig from '../../ai/config/navgrid.json';
-import { standingSolids, type SolidCircle } from '../fixedSolids';
+import type { Round } from '../solidGeometry';
+import { standingSolids } from '../solids';
 import { AGENT_RADIUS } from './grid';
 import { getNavGrid } from './registry';
 
@@ -183,7 +184,7 @@ export function applyLocalAvoidance(agent: NavAgent, nx: number, nz: number): { 
 }
 
 // ---------------------------------------------------------------------------
-// The trees and the rocks (fixedSolids.ts's standingSolids) are not in the grid — stamped there they would send most
+// The trees and the rocks (solids.ts's standingSolids) are not in the grid — stamped there they would send most
 // gatherers back from the trunk or boulder they work at (ROADMAP.md, "Bugfix: the village's huts and the signpost
 // stopped nobody") — so a walker steers round them instead, on its way to wherever it is going.
 // ---------------------------------------------------------------------------
@@ -209,7 +210,7 @@ export function steerRound(
 ): { nx: number; nz: number } {
   _round.nx = nx;
   _round.nz = nz;
-  let near: SolidCircle | null = null;
+  let near: Round | null = null;
   let nearD = Infinity;
   for (const c of standingSolids(region)) {
     const px = c.x - x, pz = c.z - z;
@@ -290,7 +291,7 @@ export function navSteer(
     baseNx = (w.x - agent.x) / wd;
     baseNz = (w.z - agent.z) / wd;
   }
-  // round the trees and rocks — but a wide walker's way already keeps clear of them (wideSolids.ts)
+  // round the trees and rocks — but a wide walker's way already keeps clear of them (NavGrid's wideMask)
   if (!agent.wide) ({ nx: baseNx, nz: baseNz } = steerRound(agent.region ?? null, agent.x, agent.z, baseNx, baseNz, tx, tz));
   // Wave 42 (A7) — §7.5's separation steering, perturbing the DIRECTION only.
   // `dist` above is the real, unperturbed straight-line distance to the

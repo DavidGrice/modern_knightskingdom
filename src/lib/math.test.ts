@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { clamp, clamp01, quarterTurnOf, wrapAngle } from './math';
+import * as THREE from 'three';
+import { clamp, clamp01, ownToWorld, quarterTurnOf, wrapAngle } from './math';
 
 describe('clamp / clamp01', () => {
   it('limits to the bounds and passes values inside them through', () => {
@@ -38,6 +39,20 @@ describe('wrapAngle', () => {
   it('unwinds multiple whole turns', () => {
     expect(wrapAngle(0.5 + 10 * 2 * Math.PI)).toBeCloseTo(0.5, 9);
     expect(wrapAngle(-0.5 - 7 * 2 * Math.PI)).toBeCloseTo(-0.5, 9);
+  });
+});
+
+describe('ownToWorld', () => {
+  it('puts a spot of something where three puts it', () => {
+    const thing = new THREE.Object3D();
+    for (const turn of [0, 0.7, Math.PI / 2, 3, -2]) {
+      thing.position.set(4, 0, -7);
+      thing.rotation.y = turn;
+      thing.updateMatrixWorld();
+      const { x, z } = thing.localToWorld(new THREE.Vector3(1.5, 0, -2.5));
+      expect(ownToWorld({ x: 4, z: -7, turn }, 1.5, -2.5)).toEqual({ x: expect.closeTo(x, 9), z: expect.closeTo(z, 9) });
+    }
+    expect(ownToWorld({ x: 1, z: 2 }, 3, 4)).toEqual({ x: 4, z: 6 });
   });
 });
 

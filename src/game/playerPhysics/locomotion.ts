@@ -19,12 +19,15 @@ import { fireEngine, ramCheck } from '@/game/siege';
 import { buildingsIn } from '@/game/byWorld';
 import { bring, crewSpot, engineAt, spotAhead } from '@/game/engines';
 import { groundYIn } from '@/game/ground';
+import { undersideOver } from '@/game/solidGeometry';
+import { solidsHere } from '@/game/solids';
 import { isBuilt } from '@/game/types';
 import { cartState, cartLivePos } from '@/game/carts';
 import { statsAccum } from '@/game/statsAccum';
 import { onRoad, ROAD_SPEED_MULT } from '@/game/data/road';
 import { crewState, leaveEngine } from '@/game/crew';
-import { destinationFloorAt, floorUnder, _terrainOut } from './floor';
+import { CROWN, frameOf } from './body';
+import { destinationFloorAt, floorUnder } from './floor';
 import { collide } from './collide';
 import { fall, floorCarry, newFloorTrack, type FloorTrack } from './vertical';
 import { gameClock } from '../clock';
@@ -193,7 +196,7 @@ export function carryCarts(st: ReturnType<typeof useGameStore.getState>, p: { x:
     const push = way === 1 ? BUILDABLE_BY_ID[b.type]?.pushable : undefined, { along, across } = halvesOf(b.type);
     const scale = b.scale ?? 1, half = along * scale, away = way * (off + half), left = push?.atCorner ? across * scale + AT_CORNER : 0;
     const x = p.x + ahead.x * away + ahead.z * left, z = p.z + ahead.z * away - ahead.x * left;
-    const floor = floorUnder(st, { x, y: p.y, z }, riding, eyeOff);
+    const floor = floorUnder(st, x, z, feet, riding).y;
     // (what rises higher over that way than anybody could walk is a wall: nor does the cart get up on that)
     cartLivePos[id] = { x, y: floor <= feet + STEP + Math.hypot(away, left) * STEEPEST ? floor : feet, z, turn: turnToLook(b.type, yaw) };
     if (push?.rams) ramCheck(id, x + ahead.x * (half - HEAD), z + ahead.z * (half - HEAD));
@@ -201,6 +204,9 @@ export function carryCarts(st: ReturnType<typeof useGameStore.getState>, p: { x:
   if (cartState.pushingId) carry(cartState.pushingId, 1, PUSHED);
   if (cartState.hitchedId) carry(cartState.hitchedId, -1, riding ? DRAWN_BY_A_HORSE : DRAWN);
 }
+
+/** the side of a wall that they brush against is not over their head (metres) */
+const BRUSH = 0.02;
 
 /** a step on foot or on horseback: where the controls point, a dodge-roll, how fast (sprint and gallop spending
  *  stamina; the road; the arena's own multipliers and chip damage), the stride clamped by every collision, a cart being
@@ -273,24 +279,17 @@ export function walk(st: ReturnType<typeof useGameStore.getState>, kb: Record<st
   let nx = p.x + _dirV.x * speed * dt;
   let nz = p.z + _dirV.z * speed * dt;
 
-  // collisions (game/playerPhysics/collide.ts): placed pieces, the village's huts and the signpost, trees and
-  // rocks, the pond and water, a landscape's walls, the world's edge — or an interior's walls
-  const eyeOff = eyeHeight();
-  ({ nx, nz } = collide(st, riding, { x: p.x, y: p.y - eyeOff, z: p.z }, nx, nz));
+  const eyeOff = eyeHeight(), feet = p.y - eyeOff;
+  ({ nx, nz } = collide(st, riding, { x: p.x, y: feet, z: p.z }, nx, nz));
   p.x = nx;
   p.z = nz;
 
   carryCarts(st, p, yaw.current, riding, eyeOff);
 
-  // gravity / jump, standing on whatever structure is underfoot
-  // Wave 12 · the mounted branch reads the ground too. A rider is
-  // deliberately NOT put through floorHeightAt (a horse does not step onto
-  // a barrel), but "no structures" is not "no terrain" — leaving this at 0
-  // would have ridden the player straight through the hillside.
-  const floorY = floorUnder(st, p, riding, eyeOff);
-  // F-20 · the bare ground under him (playerState.groundY): a destination's floor is its bake's alone, the terrain at
-  // home is what floorUnder resolved against, under whatever piece or wall-walk he stands on
-  playerState.groundY = st.destination ? floorY : _terrainOut.y;
+  // gravity / jump, standing on whatever is underfoot
+  const { y: floorY, ground } = floorUnder(st, p.x, p.z, feet, riding);
+  // F-20 · the bare ground under them, whatever piece or wall-walk they stand on
+  playerState.groundY = ground;
   const groundEye = floorY + eyeOff;
   // Wave 65.2 · the floor's own rise since last frame when it is one surface carried on (a slope), else null —
   // the eye rides it (vertical.ts's fall)
@@ -298,9 +297,8 @@ export function walk(st: ReturnType<typeof useGameStore.getState>, kb: Record<st
   // Wave 12 · is the thing holding us up the GROUND, or something standing
   // on it? Only the ledge test below cares. Two frames of it, because the
   // answer alone is not enough: see where it is read. Wave 65.2 · a
-  // destination bake is one merged mesh, with no ground-only height to
-  // compare against, so there it is the floor carrying on as a slope.
-  const onOpenGround = st.destination ? floorRise !== null : floorY <= _terrainOut.y + 1e-6;
+  // destination's ground is a landscape with all that stands in it, so there it has to carry on as a slope too.
+  const onOpenGround = floorY <= ground + 1e-6 && (!st.destination || floorRise !== null);
   const slopeUnderfoot = onOpenGround && wasOnOpenGround.current;
   wasOnOpenGround.current = onOpenGround;
   if (grounded.current && isDown(kb.jump) && !riding) {
@@ -308,6 +306,12 @@ export function walk(st: ReturnType<typeof useGameStore.getState>, kb: Record<st
     grounded.current = false;
   }
   fall(p, vel, grounded, dt, groundEye, slopeUnderfoot, floorRise ?? 0);
+  // a jump ends at whatever is over their head
+  const { r, step } = frameOf(riding), highest = undersideOver(solidsHere(st), p.x, p.z, r - BRUSH, feet + step) - CROWN;
+  if (p.y > highest) {
+    p.y = Math.max(highest, groundEye);
+    vel.current.y = Math.min(vel.current.y, 0);
+  }
 
   // footsteps / hoofbeats
   if (riding) {

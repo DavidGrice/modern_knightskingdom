@@ -17,7 +17,7 @@ function wallWithGap(): PlacedBuilding[] {
 }
 function build(buildings: PlacedBuilding[]) {
   useGameStore.setState({ buildings });
-  rebuildNav(buildings);
+  rebuildNav();
 }
 
 describe('home nav grid', () => {
@@ -49,6 +49,25 @@ describe('home nav grid', () => {
     expect(navBlocked(4, 4)).toBe(false);
     build([piece('wall', 4, 4)]);
     expect(navBlocked(4, 4)).toBe(true);
+  });
+
+  it('goes over a kerb and beneath what is over their head, and round what is as high as a barrel', () => {
+    const blocked = (type: string, y = 0) => {
+      build([piece(type, 4, 4, { y })]);
+      return navBlocked(4, 4);
+    };
+    // a plate of road 0.42 m high, on the ground and 2 m up; a barrel
+    expect([blocked('gen_50_l420400'), blocked('gen_50_l420400', 2), blocked('gen_50_l420400', 1), blocked('barrel')]).toEqual([false, false, true, true]);
+  });
+
+  it('goes by a door that stands by itself as if it were not there, until it is shut', () => {
+    const door = piece('door', 4, 4), about = () => [3.5, 4.5].map((x) => navBlocked(x, 4));
+    build([door]);
+    expect(about()).toEqual([false, false]);
+    useGameStore.getState().toggleGate(door.id);
+    rebuildNav();
+    expect(about()).toEqual([true, true]);
+    useGameStore.setState({ gateOpen: {} });
   });
 
   it('gives a route between two open points and none to a point far off the grid', () => {

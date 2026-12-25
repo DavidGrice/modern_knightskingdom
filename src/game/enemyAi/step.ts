@@ -134,7 +134,7 @@ function runAway(f: EnemyFrame, st: ReturnType<typeof useGameStore.getState>, dt
 function holdToTheWalls(f: EnemyFrame, st: ReturnType<typeof useGameStore.getState>): void {
   const m = f.data.mob;
   stopAtShutGates(m, st, f.data.world ?? null);
-  stopAtKeepWalls(m, f.data.world ?? null); // G-15b · and at a destination, a band's stronghold's
+  stopAtKeepWalls(m, f.data.world ?? null, groundUnder(f)); // G-15b · and at a destination, a band's stronghold's
   // G-15b · and a band's crossbowman stands on his post (he is spawned on it), whatever moved him this frame or since:
   // a blow's knock, a shove from his pack, a finisher's knockdown — knocked off it, he hung in the air over the bailey
   if (m.postSocket) { m.x = m.homeX; m.z = m.homeZ; }
@@ -426,5 +426,6 @@ export function stepEnemy(f: EnemyFrame, dt: number): void {
       : m.state === 'climbing' ? poseOnLadder(m.climbT ?? 0).y
       : groundUnder(f));
 
-  play(f, stanceClip(m.state, enemyArms(data), swungInStance(m)));
+  // (who holds a battlement stands still on it)
+  play(f, m.elevated && m.state === 'wander' ? 'anim_r_restpose' : stanceClip(m.state, enemyArms(data), swungInStance(m)));
 }

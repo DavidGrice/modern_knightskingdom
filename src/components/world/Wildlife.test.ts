@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
-// The horses called as plain functions (as CourtDressing.test.ts calls the dressing): a hook is a plain value, the
-// frame loop is not subscribed, the store is one object the test sets, and what a horse is drawn through is a name —
-// so which horses there are, what each record is told, and whether one is drawn in a scene, is plain data to read.
+// The horses called as plain functions: a hook is a plain value, the frame loop is not subscribed, the store is one object
+// the test sets, and what a horse is drawn through is a name — so which horses there are, what each record is told, and
+// whether one is drawn in a scene, is plain data to read.
 const game = vi.hoisted(() => ({ state: { destination: null as string | null, falconTamed: false } }));
 vi.mock('react', async (original) => ({
   ...(await original<typeof import('react')>()),

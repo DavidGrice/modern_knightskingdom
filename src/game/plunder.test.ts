@@ -73,7 +73,7 @@ const pen = (cx: number, cz: number, h: number, tag = ''): PlacedBuilding[] => {
 };
 const stood = (bs: PlacedBuilding[], gateOpen: Record<string, boolean> = {}) => {
   useGameStore.setState({ buildings: bs, gateOpen });
-  rebuildNav(game().buildings);
+  rebuildNav();
 };
 type Mob = EnemyData['mob'];
 const raider = (x: number, z: number, o: Partial<EnemyData> = {}, m: Partial<Mob> = {}): EnemyData =>
@@ -198,7 +198,7 @@ describe('a thief at the store', () => {
     expect(game().placeBuilding('keep', 0, -7, 0)).toBe(true);
     game().raiseKeepPart('s', 'wall_crenel');
     game().workKeepPart('s', 1);
-    rebuildNav(game().buildings);
+    rebuildNav();
     strips('keep wall');
   });
 
@@ -214,7 +214,7 @@ describe('a thief at the store', () => {
     for (const [s, part] of parts) { game().raiseKeepPart(s, part); game().workKeepPart(s, 1); }
     game().toggleSiteGate('keep', 'n');
     expect(game().keep!.gateOpen?.n).toBe(false);
-    rebuildNav(game().buildings);
+    rebuildNav();
     useGameStore.setState({ inventory: { wood: 30 } });
     const data = raider(-14, 2, { thief: true });
     const f = frameOf(data);
@@ -365,7 +365,7 @@ describe('shut off from the store, a thief batters his way to it (from the revie
       for (let i = 0; i < 64; i++) { newRouteFrame(); stepEnemy(f, DT); }
       expect(f.path.current.siege ?? false).toBe(false); // on his way in by the open gate
       useGameStore.setState({ gateOpen: { gate: false }, buildings: [...game().buildings] });
-      rebuildNav(game().buildings);
+      rebuildNav();
       let rebuilt = false;
       for (let i = 0; i < 60 / DT && (game().inventory.wood ?? 0) === 50; i++) {
         newRouteFrame();
@@ -373,7 +373,7 @@ describe('shut off from the store, a thief batters his way to it (from the revie
         // never off before he is at the goods: not turned fighter, not running
         expect([carried ?? 'empty', data.thief, data.mob.fleeing ?? false]).toEqual([carried ?? 'empty', true, false]);
         // the grid made again once the gate is down, as the game's 1 Hz tick does (directors/navMaintenance.ts)
-        if (!rebuilt && gate().built === 0) { rebuildNav(game().buildings); rebuilt = true; }
+        if (!rebuilt && gate().built === 0) { rebuildNav(); rebuilt = true; }
       }
       expect([gate().built, gate().ruin]).toEqual([0, true]);
       expect(game().inventory.wood).toBeLessThan(50);
@@ -391,7 +391,7 @@ describe('shut off from the store, a thief batters his way to it (from the revie
     for (let i = 0; i < 90 / DT && (game().inventory.wood ?? 0) === 50; i++) {
       stepEnemy(f, DT);
       // the grid made again once the gate is down, as the game's 1 Hz tick does (directors/navMaintenance.ts)
-      if (!rebuilt && gate().built === 0) { rebuildNav(game().buildings); rebuilt = true; }
+      if (!rebuilt && gate().built === 0) { rebuildNav(); rebuilt = true; }
     }
     expect([gate().built, gate().ruin]).toEqual([0, true]);
     expect(game().inventory.wood).toBeLessThan(50);
@@ -480,7 +480,7 @@ describe('fleeing from inside a shut keep (wave 70.1\'s "Seen, not fixed")', () 
       game().workKeepPart(s, 1);
     }
     game().toggleSiteGate('keep', 'n');
-    rebuildNav(game().buildings);
+    rebuildNav();
     Object.assign(playerState, { x: 0, z: 20 }); // south of the keep, outside: away from him is the north wall
     const data = raider(2, 2, {}, { fleeing: true });
     const f = frameOf(data);
@@ -506,7 +506,7 @@ describe('fleeing from inside a shut keep (wave 70.1\'s "Seen, not fixed")', () 
       game().raiseKeepPart(s, p);
       game().workKeepPart(s, 1);
     }
-    rebuildNav(game().buildings);
+    rebuildNav();
     const site = () => siteById(game(), KEEP_SITE_ID)!;
     let edge = 0;
     while (siteCovers(site(), 0, edge) && edge < 40) edge += 0.05; // the south wall's line
@@ -533,7 +533,7 @@ describe('fleeing from inside a shut keep (wave 70.1\'s "Seen, not fixed")', () 
       game().workKeepPart(s, 1);
     }
     game().toggleSiteGate('keep', 'n');
-    rebuildNav(game().buildings);
+    rebuildNav();
     Object.assign(playerState, { x: 0, z: 20 });
     const data = raider(2, 2, {}, { fleeing: true });
     const f = frameOf(data);

@@ -24,8 +24,8 @@ import { difficultyState, CASTER_TIER, SHIELDED_ELITE_TIER } from '@/game/diffic
 import { roadEntry } from '@/game/data/road';
 import { raiderRamState, ramSpawn, resetRaiderRam } from '@/game/raiderRam';
 import { raiderLadderState, resetRaiderLadder } from '@/game/raiderLadder';
-import { KEEP_PART_BY_ID, KEEP_SOCKETS } from '@/game/data/keep';
-import { KEEP_SITE_ID, siteById, siteSocketWorld } from '@/game/sites/sites';
+import { KEEP_SOCKETS } from '@/game/data/keep';
+import { KEEP_SITE_ID, siteById, sitePost, siteSocketWorld } from '@/game/sites/sites';
 import { majorEventOn } from '@/game/majorEvents';
 import { approachPoint, raidSeedFor, raidSides, sidesNamed } from './approach';
 import { raidAdded, raidDue, raidSize, stockpileValue, thiefSlot, warningLeadTime } from './raidTiming';
@@ -315,24 +315,18 @@ function raidArrives(st: GameState, list: EnemyData[], spawn: Spawn, raidActive:
   // Wave 58 (H4): a siege ladder sometimes joins too — a singleton, same
   // as the ram (game/raiderLadder.ts's own header comment) — gated on
   // the keep actually having a FINISHED wall-walk to put it against; a
-  // bare keep, or one with only ungated pieces (low wall/gatehouse/great
-  // hall, none of which carry a `walkway`), never gets one, since
-  // there's nothing worth climbing yet. Difficulty-scaled, same shape
-  // raidStrength() itself uses (game/difficulty.ts).
+  // bare keep, or one of nothing but low walls, a gatehouse and the great
+  // hall, never gets one, since there's nothing worth climbing yet.
+  // Difficulty-scaled, same shape raidStrength() itself uses (game/difficulty.ts).
   if (!raiderLadderState.active) {
-    const walkwaySockets = st.keep
-      ? KEEP_SOCKETS.filter((s) => {
-          const partId = st.keep!.parts[s.id];
-          return !!partId && (st.keep!.built[s.id] ?? 0) >= 1 && !!KEEP_PART_BY_ID[partId]?.walkway;
-        })
-      : [];
+    const castle = siteById(st, KEEP_SITE_ID);
+    const walkwaySockets = castle ? KEEP_SOCKETS.filter((s) => sitePost(castle, s.id)) : [];
     if (walkwaySockets.length && (siege || Math.random() < Math.min(0.6, 0.25 + difficultyState.tier * 0.07))) {
       // G-03 · up against the wall-walk nearest where the raiders come: the middle of their approach points (the
       // road's entry with none) — it was any of them, picked at random, often the far side of the keep
       const n = points.length;
       const mean = n ? { x: points.reduce((a, p) => a + p.x, 0) / n, z: points.reduce((a, p) => a + p.z, 0) / n } : entry;
-      const site = siteById(st, KEEP_SITE_ID)!;
-      const away = (id: string) => { const at = siteSocketWorld(site, id)!; return Math.hypot(at.x - mean.x, at.z - mean.z); };
+      const away = (id: string) => { const at = siteSocketWorld(castle!, id)!; return Math.hypot(at.x - mean.x, at.z - mean.z); };
       const targetSocket = walkwaySockets.reduce((a, b) => (away(b.id) < away(a.id) ? b : a));
       resetRaiderLadder(targetSocket.id);
     }

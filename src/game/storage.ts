@@ -40,7 +40,7 @@
 // economy; and `craft` writes its output straight to the inventory because
 // its ingredients are already spent. The cap governs what the world YIELDS
 // you — see addItems' own comment in the store for the full rule.
-import { memoLast } from '@/lib/memoLast';
+import { memoLast } from '@/lib/memo';
 import type { ItemId, PlacedBuilding } from './types';
 import { isBuilt } from './types';
 

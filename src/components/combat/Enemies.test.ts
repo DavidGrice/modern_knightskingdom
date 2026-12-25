@@ -156,7 +156,7 @@ describe('when the game is paused — every raider is rendered again, and his fr
     r.frame();
     expect(r.mob.elevated).toBe(true);
     expect(r.at()).toEqual([l.topX, l.topY, l.topZ]);
-    expect(l.topY).toBeCloseTo(4.1, 12); // the keep's own level, and the walk's 3.6 m above it
+    expect(l.topY).toBeCloseTo(4.34, 12); // the keep's own level, and the walk's 3.84 m above it
     // the next frame is the ordinary loop's: with no one up there to fight he holds the battlement
     r.frame();
     expect(r.mob.state).toBe('wander');

@@ -11,7 +11,8 @@ import { siteById, siteSocketWorld, siteGate, type SocketSite } from './sites/si
 import { hideoutGuardDirector } from './directors/campGuards';
 import { hideoutGuardAt, resetDirectors } from './directors/state';
 import { assaultPhase, assaultState } from './assault';
-import { BURN_SECONDS, setAlight, stormHideout, stormable, tickHideoutAssault, torchParts } from './hideoutAssault';
+import { BURN_SECONDS } from './hideoutCamp';
+import { setAlight, stormHideout, stormable, tickHideoutAssault, torchParts } from './hideoutAssault';
 import { burst, detonate, ramCheck } from './siege';
 import { landing } from './strongholdSiege';
 import { EAST } from './facing';

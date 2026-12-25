@@ -11,7 +11,7 @@ import { useMemo, useRef, useState, Suspense } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { dungeonState, type DungeonRoom } from '@/game/dungeon';
-import { BUILDABLE_BY_ID } from '@/game/data/buildables';
+import { standsAt } from '@/game/data/buildables';
 import { MODELS } from '@/game/data/dressing';
 import { InstancedPiece, type InstancedNode } from './InstancedProps';
 import PropModel from './PropModel';
@@ -146,19 +146,16 @@ export default function DungeonScene() {
   const layout = useMemo(() => dungeonState.layout, []);
   const ox = layout?.origin.x ?? 0;
   const oz = layout?.origin.z ?? 0;
-  // Wave 13 · which real wall mesh this descent rolled (dungeon.ts's
-  // WALL_STYLES) — falls back to the always-real 'stonewall' entry if an
-  // older in-memory layout somehow lacks the field (defensive only; every
-  // fresh generateDungeonLayout() call sets it).
-  const wall = layout && BUILDABLE_BY_ID[layout.wallStyle] ? layout.wallStyle : 'stonewall';
-  // Wave 16 · every wall in one descent is the same piece, and only stands elsewhere and is turned otherwise: one batch of
-  // them (as ResourceNodes.tsx's trees are) rather than a copy and its draw calls for each. (What stops one at them does not
-  // go by what is drawn: game/nav/registry.ts and game/playerPhysics/collide.ts read `layout.walls` directly.) It is
-  // culled: a whole descent's walls span several rooms, out to the 96-unit reach limit.
-  const wallNodes: InstancedNode[] = useMemo(
-    () => (layout ? layout.walls.map((w) => ({ x: w.x - ox, z: w.z - oz, yaw: w.rot === 1 ? Math.PI / 2 : 0, scale: 1 })) : []),
-    [layout, ox, oz],
-  );
+  // Wave 16 · every wall in one descent is the same piece (dungeon.ts's
+  // WALL_STYLES), and only stands elsewhere and is turned otherwise: one batch
+  // of them (as ResourceNodes.tsx's trees are) rather than a copy and its draw
+  // calls for each — as placed pieces of that type would stand (game/solids.ts
+  // stops one at them there). It is culled: a whole descent's walls span
+  // several rooms, out to the 96-unit reach limit.
+  const wallNodes: InstancedNode[] = useMemo(() => layout?.walls.map((wall) => {
+    const { x, z, turn, scale } = standsAt({ ...wall, type: layout.wallStyle });
+    return { x: x - ox, z: z - oz, yaw: turn, scale };
+  }) ?? [], [layout, ox, oz]);
   if (!layout) return null;
 
   return (
@@ -210,7 +207,7 @@ export default function DungeonScene() {
       ))}
 
       <Suspense fallback={null}>
-        <InstancedPiece type={wall} nodes={wallNodes} frustumCulled />
+        <InstancedPiece type={layout.wallStyle} nodes={wallNodes} frustumCulled />
       </Suspense>
     </group>
   );

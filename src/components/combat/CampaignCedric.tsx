@@ -10,7 +10,7 @@ import { campaignCedric } from '@/game/campaign';
 import { KIND_FIGURE } from '@/game/data/enemies';
 import { audio } from '@/lib/audio';
 import RiggedFigure, { useIdleFidget } from '../character/RiggedFigure';
-import { Grounded } from '../world/SceneDressing';
+import Grounded from '../world/Grounded';
 import { figureTurn } from '@/game/facing';
 
 /** what he does as each of his lines is said: the jeer, the regret, "Oh No!" and the falling notes after it */

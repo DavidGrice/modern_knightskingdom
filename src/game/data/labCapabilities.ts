@@ -149,12 +149,6 @@ export function capOf(assetId: string | undefined | null): LabCapability | null 
 
 // ---- convenience predicates, each with the pre-lab default as fallback ----
 
-export function labCanStandOn(assetId: string | undefined, fallback = true): boolean {
-  const c = capOf(assetId);
-  if (!c) return fallback;
-  return c.interaction.canStandOn ?? c.traits.wall?.canStandOn ?? c.traits.scenery?.canStandOn ?? fallback;
-}
-
 /** a prop the rig lab found a real launch mechanism on (oc6096b5's
  *  springboard) — any future piece the lab charts the same way lights up
  *  automatically, without a per-id branch. */

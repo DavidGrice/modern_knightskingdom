@@ -252,7 +252,7 @@ export const COURT_NPCS: NpcDef[] = [
       // deliberately gets no third quest — an honest stopping point.
       {
         id: 's_ringveteran', kind: 'duel', target: 'any', need: 4, needsRep: 10,
-        label: 'Best her four times on the bridge',
+        label: 'Best her four more times in the ring',
         xpSkill: 'combat', xp: 180, rewardItems: { gold: 40, iron_bar: 1 },
       },
       {

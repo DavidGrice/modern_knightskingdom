@@ -25,7 +25,8 @@ import { ArmorySection } from './shared/ArmorySection';
 import { levelFromXp, xpForLevel } from '@/game/data/ranks';
 import { isBuilt, isHomeBuilding } from '@/game/types';
 import type { DefenderLoadout, Villager } from '@/game/types';
-import { KEEP_PART_BY_ID, KEEP_SOCKETS } from '@/game/data/keep';
+import { KEEP_SOCKETS } from '@/game/data/keep';
+import { KEEP_SITE_ID, siteById, sitePost } from '@/game/sites/sites';
 import { MERCHANT_CAMP_STATION } from '@/game/data/trade';
 import { villagerConfig } from '@/game/data/villagerLooks';
 import { PortraitFactory, usePortrait } from '../character/VillagerPortrait';
@@ -107,15 +108,10 @@ export default function VillagersPanel() {
   const home = homeVillagers(villagers).length;
   const next = home < MAX_VILLAGERS ? villagerRequirement(home + 1) : null;
   const towers = buildings.filter((b) => b.type === 'tower' && isBuilt(b));
-  // J51 (rest) · a raised, finished KeepPart with its own walkway is a
-  // station too — same "archers see further from it" reasoning as a tower,
-  // read off KeepPart.walkway instead of a fixed buildable height
-  const keepWalls = keep
-    ? KEEP_SOCKETS.filter((s) => {
-      const part = KEEP_PART_BY_ID[keep.parts[s.id] ?? ''];
-      return part?.walkway && (keep.built[s.id] ?? 0) >= 1;
-    })
-    : [];
+  // J51 (rest) · a finished piece of the keep that is manned is a station too,
+  // as a tower is
+  const castle = siteById({ keep, sites: [] }, KEEP_SITE_ID);
+  const keepWalls = castle ? KEEP_SOCKETS.filter((s) => sitePost(castle, s.id)) : [];
 
   return (
     <PanelFrame title="Homestead Roster" lead={<PortraitFactory />}>

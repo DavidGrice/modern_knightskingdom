@@ -14,7 +14,7 @@ import RiggedFigure from '../character/RiggedFigure';
 import { SADDLE_Y } from '@/lib/horses';
 import { preloadClip, type RiggedMinifig } from '@/lib/minifigRig';
 import type { RiggedProp as RiggedHorse } from '@/lib/propRig';
-import { SEATED } from '@/lib/rig/stances';
+import { AT_THE_READY, SEATED } from '@/lib/rig/stances';
 import { MODELS } from '@/game/data/dressing';
 import { haulOf } from '@/game/plunder';
 import PropModel from '../world/PropModel';
@@ -89,7 +89,7 @@ export default function EnemyFigure({ data, clip, cue, ridePace, rig, onReady, o
       <group position-y={data.mountAsset ? SADDLE_Y : 0}>
         <RiggedFigure
           config={KIND_FIGURE[data.kind]}
-          stance={data.mountAsset ? SEATED : null}
+          stance={data.mountAsset ? SEATED : data.mob.postSocket && !knock ? AT_THE_READY : null}
           clip={clip}
           loop={!attacking && !knock}
           timeScale={knock ? knock.timeScale : attacking ? swing.timeScale : 1.15}

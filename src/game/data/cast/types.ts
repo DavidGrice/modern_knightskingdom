@@ -27,7 +27,7 @@ interface SideQuestBase {
    *  it's offered — reuses needsAllegiance/needsAlliance's exact shape,
    *  but reads gameStore's per-NPC `reputation` record (data/npcs repTitles)
    *  instead of either the crown/Bull axis or the one-way pledge. Storm's
-   *  two new bridge duels are the first content to use this: rep tiers she
+   *  two new duels are the first content to use this: rep tiers she
    *  already tracked were real but purely cosmetic before this wave. */
   needsRep?: number;
   /** Wave 25 · a MAIN-quest id (data/quests.ts) that must already be

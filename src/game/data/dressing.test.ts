@@ -7,7 +7,7 @@ import { boxOf } from '@/testing/measure';
 import { modelName } from '@/lib/modelName';
 import { standUpright } from '@/lib/obj/standUpright';
 import {
-  CEDRICS_BARS, CEDRICS_CAMP, CEDRICS_TOWER, COURT, GUILD_GOODS, JOHNS_STORES, MADE, MODELS, STALL_GOODS, footOf, sizeOf,
+  CEDRICS_BARS, CEDRICS_CAMP, CEDRICS_TOWER, COURT, DOME, JOHNS_STORES, MADE, MODELS, SIEGE_CAMP, STALL_GOODS, guildHall, sizeOf,
   type ModelThing, type SetDown,
 } from './dressing';
 import { CAMP_ARMOURY, CAMP_FIRE, CAMP_PARTS } from './hideouts';
@@ -55,11 +55,14 @@ const PLACES: Record<string, { list: readonly SetDown[]; under?: number }> = {
   "John's stores": { list: JOHNS_STORES },
   "Cedric's camp": { list: CEDRICS_CAMP },
   'his bars': { list: CEDRICS_BARS },
-  'a guild hall': { list: GUILD_GOODS },
+  'a guild hall': { list: guildHall('#ffffff') },
+  // (the panels of its wall overlap where they meet, and its posts stand in it)
+  "Storm's ring": { list: DOME.filter(({ what }) => what !== 'ringWall') },
+  "a siege's camp": { list: SIEGE_CAMP },
   // (its counter is 0.9 m high)
   'a market stall': { list: STALL_GOODS, under: 0.9 },
   "a hideout's armoury": { list: CAMP_ARMOURY },
-  ...Object.fromEntries(CAMP_PARTS.filter((p) => p.stores).map((p) => [`a hideout's ${p.id}`, { list: p.stores! }])),
+  ...Object.fromEntries(CAMP_PARTS.map((p) => [`a hideout's ${p.id}`, { list: p.of }])),
   ...Object.fromEntries(Object.values(INTERIORS).map((def) => [def.name, { list: def.furniture }])),
 };
 
@@ -73,14 +76,8 @@ describe('what stands about', () => {
   for (const [name, thing] of Object.entries<ModelThing>(MODELS)) {
     const measured = thing.model.startsWith('/assets/props/') && hasFile(thing.model);
     it.skipIf(!measured)(`is as large as its file has it: ${name} (this machine only)`, async () => {
-      const stood = standUpright(modelName(thing.model), await loadGlb(thing.model));
-      const size = boxOf(stood).getSize(new THREE.Vector3()), low = boxOf(stood, 1.75);
+      const size = boxOf(standUpright(modelName(thing.model), await loadGlb(thing.model))).getSize(new THREE.Vector3());
       expect(size.toArray().map((v, i) => Math.abs(v - thing.size[i]) < 0.005), `${size.toArray()} against ${thing.size}`).toEqual([true, true, true]);
-      // where one walks into it: to within a hand's breadth or two, for its foot need not be under its middle
-      const [w, d] = footOf(name as keyof typeof MODELS);
-      for (const [from, to] of [[low.min.x, -w / 2], [low.max.x, w / 2], [low.min.z, -d / 2], [low.max.z, d / 2]]) {
-        expect(Math.abs(from - to)).toBeLessThan(0.35);
-      }
     });
   }
 });
@@ -152,10 +149,9 @@ describe('the camps and the court', () => {
   });
 
   it('have the hideout’s stores and weapons clear of its fire and of its tents', () => {
-    const tents = CAMP_PARTS.filter((p) => !p.stores).map(({ at: [x, z] }) => somebody(x, z, 3));
-    const fire = somebody(...CAMP_FIRE, 2);
-    const goods = [...CAMP_ARMOURY.map(stand), ...CAMP_PARTS.flatMap(({ at: [x, z], stores = [] }) => stores.map((s) => stand({ ...s, x: s.x + x, z: s.z + z })))];
-    expect(goods).toHaveLength(5);
-    for (const s of goods) expect([...tents, fire].map((o) => clash(o, s)), `${s.what}`).toEqual([false, false, false, false]);
+    const all = CAMP_PARTS.flatMap(({ at: [x, z], of }) => of.map((s) => stand({ ...s, x: s.x + x, z: s.z + z })));
+    const tents = all.filter(({ what }) => what === 'tent'), goods = [...CAMP_ARMOURY.map(stand), ...all.filter(({ what }) => what !== 'tent')];
+    expect([tents.length, goods.length]).toEqual([3, 5]);
+    for (const s of goods) expect([...tents, somebody(...CAMP_FIRE, 2)].map((o) => clash(o, s)), `${s.what}`).toEqual([false, false, false, false]);
   });
 });

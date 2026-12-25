@@ -1,21 +1,16 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import * as THREE from 'three';
-import { standUpright } from '@/lib/obj/standUpright';
-import { hasFile, loadGlb } from '@/testing/assets';
 import { findPath, navSteer, rebuildNav } from '../navgrid';
 import { WIDE_REACH, type NavAgent } from './steering';
 import { getNavGrid } from './registry';
-import { wideSolids } from './wideSolids';
 import { useGameStore } from '../store/gameStore';
-import { SIGNPOST, VILLAGE_HUT_HALF, VILLAGE_HUT_HEIGHT, VILLAGE_HUTS } from '../data/world';
+import { SIGNPOST, VILLAGE_HUT_HALF, VILLAGE_HUTS } from '../data/world';
 import type { PlacedBuilding, ResourceNodeState } from '../types';
 
-const HUT = '/assets/props/buildings/mc001.glb';
 let n = 0;
 const piece = (x: number, z: number): PlacedBuilding => ({ id: `w${++n}`, type: 'wall', x, z, rot: 0, built: 1 });
 function build(buildings: PlacedBuilding[], nodes: ResourceNodeState[] = []) {
   useGameStore.setState({ buildings, nodes });
-  rebuildNav(buildings);
+  rebuildNav();
 }
 const tree = (id: string, x: number, z: number, extra: Partial<ResourceNodeState> = {}): ResourceNodeState =>
   ({ id, kind: 'tree', x, z, scale: 1, yaw: 0, hitsLeft: 3, respawnAt: null, ...extra });
@@ -124,8 +119,8 @@ describe('a way found for a wide walker', () => {
     const wide = findPath(alric.x - 5, alric.z, alric.x + 5, alric.z, undefined, true)!;
     const offHut = (p: P) => toTurned(p, alric.x, alric.z, VILLAGE_HUT_HALF, alric.yaw);
     // (each way walked from its start: a way straight on is a single point, the end's own cell, and its corners alone
-    // would say nothing of where it went) — the ordinary way round it too, the grid holding it (game/fixedSolids.ts's
-    // drawnSolids), but no further than a walker's radius
+    // would say nothing of where it went) — the ordinary way round it too, the grid holding it (game/solids.ts), but no
+    // further than a walker's radius
     expect(Math.min(...along([{ x: alric.x - 5, z: alric.z }, ...ordinary]).map(offHut))).toBeGreaterThan(0.5);
     expect(wide).not.toEqual(ordinary);
     expect(Math.min(...wide.map(offHut))).toBeGreaterThan(1.8);
@@ -182,52 +177,9 @@ describe('a way found for a wide walker', () => {
     useGameStore.setState({ nodes: [tree('t', 0, 0, { respawnAt: 1 })] });
     expect(findPath(0, -6, 0, 6, undefined, true)).toEqual(clear);
     // a wall built where the tree stood, the trees as they were: rebuilt, the wide way goes round it
-    const wall = [piece(0, 0)];
-    useGameStore.setState({ buildings: wall });
-    rebuildNav(wall);
+    useGameStore.setState({ buildings: [piece(0, 0)] });
+    rebuildNav();
     expect(findPath(0, -6, 0, 6, undefined, true)).not.toEqual(clear);
-  });
-});
-
-describe('what a wide walker keeps clear of besides what stops every walker', () => {
-  it("is, at home, the village's two huts and the signpost, and the trees and rocks standing there now; nowhere else, anything", () => {
-    build([], [tree('t', 1, 2, { scale: 2 }), tree('r', 3, 4, { kind: 'rock' }), tree('felled', 5, 6, { respawnAt: 9 }),
-      tree('away', 7, 8, { world: 'template-02' }), tree('h', 9, 10, { kind: 'herb' }), tree('f', 11, 12, { kind: 'fishing' })]);
-    const list = wideSolids(null);
-    expect(list.filter((s) => s.kind === 'box')).toEqual([
-      ...VILLAGE_HUTS.map((h) => ({ kind: 'box', x: h.x, z: h.z, hx: VILLAGE_HUT_HALF, hz: VILLAGE_HUT_HALF, yaw: h.yaw, top: VILLAGE_HUT_HEIGHT })),
-      { kind: 'box', x: SIGNPOST.x, z: SIGNPOST.z, hx: 0.45, hz: 0.15, yaw: 0, top: 1.55 + 0.31 },
-    ]);
-    expect(list.filter((s) => s.kind === 'circle')).toEqual([
-      { kind: 'circle', x: 1, z: 2, r: 1.1 }, { kind: 'circle', x: 3, z: 4, r: 1.1 },
-    ]);
-    for (const region of ['template-01', 'dungeon']) expect(wideSolids(region)).toEqual([]);
-  });
-
-  it('is the same list while what it holds is the same, and a fresh one when a tree or a rock falls or comes back', () => {
-    build([], [tree('t', 1, 2), tree('h', 3, 4, { kind: 'herb' })]);
-    const a = wideSolids(null);
-    expect(wideSolids(null)).toBe(a);
-    // the store's nodes made afresh by a swing at the tree, and a herb picked: nothing here changes
-    useGameStore.setState({ nodes: [tree('t', 1, 2, { hitsLeft: 2 }), tree('h', 3, 4, { kind: 'herb', respawnAt: 5 })] });
-    expect(wideSolids(null)).toBe(a);
-    // the tree felled, and back
-    useGameStore.setState({ nodes: [tree('t', 1, 2, { respawnAt: 9 })] });
-    const b = wideSolids(null);
-    expect(b).not.toBe(a);
-    expect(b.filter((s) => s.kind === 'circle')).toEqual([]);
-    useGameStore.setState({ nodes: [tree('t', 1, 2)] });
-    expect(wideSolids(null)).not.toBe(b);
-    expect(wideSolids(null)).toEqual(a);
-    // a tree of another size where it stood: another list
-    const c = wideSolids(null);
-    useGameStore.setState({ nodes: [tree('t', 1, 2, { scale: 1.5 })] });
-    expect(wideSolids(null)).not.toBe(c);
-  });
-
-  it.skipIf(!hasFile(HUT))('has the huts as large as they are drawn (this machine only)', async () => {
-    const { max } = new THREE.Box3().setFromObject(standUpright('mc001', await loadGlb(HUT)));
-    expect(max.toArray()).toEqual([VILLAGE_HUT_HALF, VILLAGE_HUT_HEIGHT, VILLAGE_HUT_HALF].map((size) => expect.closeTo(size, 3)));
   });
 });
 

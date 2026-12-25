@@ -225,8 +225,8 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
     // duration-gated interaction in this game pays out at 100% of the hold
     // (interior_enter, the chest, the keep sockets), and the hold ring is
     // already the "you are climbing" feedback. What matters is where you
-    // land — climbTargetFor only ever answers with a spot that
-    // floorHeightAt agrees is floor, so gravity holds you there afterwards
+    // land — climbTargetFor only ever answers with a spot that is floor to
+    // you too (playerPhysics/floor.ts), so gravity holds you there afterwards
     // with no pinned movement mode of its own to maintain or exit.
     const b = st.buildings.find((x) => x.id === t.id);
     const climb = b ? climbTargetFor(st, b) : null;

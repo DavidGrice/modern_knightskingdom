@@ -82,13 +82,12 @@ describe('what stands in the landscape of a visited world', () => {
     const { id, origin } = WORLD_DESTINATION_BY_ID['challenge-1'];
     mountGround(id, new THREE.Group().add(plate(origin.x, 0, origin.z, 40), block(origin.x + 3, origin.z, 2, 12, 5)));
     useGameStore.setState({ destination: id });
-    expect(collide(st(), false, { x: origin.x + 0.6, y: 0, z: origin.z }, origin.x + 1.1, origin.z)).toEqual({ nx: origin.x + 1.1, nz: origin.z });
+    expect(collide(st(), false, { x: origin.x + 0.6, y: 0, z: origin.z }, origin.x + 1.1, origin.z)).toEqual({ nx: near(origin.x + 1.1, 9), nz: origin.z });
   });
 });
 
 describe('the ground under his feet there', () => {
-  const EYE = 1.6;
-  const floorAt = (x: number, z: number) => floorUnder(st(), new THREE.Vector3(X + x, FLOOR + EYE, Z + z), false, EYE) - FLOOR;
+  const floorAt = (x: number, z: number) => floorUnder(st(), X + x, Z + z, FLOOR, false).y - FLOOR;
 
   it('goes over a crack no wider than his shoulders reach, and down into anything wider', () => {
     /** two pieces of land with so much between them, and the depths under it */

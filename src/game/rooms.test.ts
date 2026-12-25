@@ -1,18 +1,23 @@
 // A walk through every room one can go into, among what stands there.
 import * as THREE from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
-import { roomSolids } from './fixedSolids';
 import { MADE, MODELS } from './data/dressing';
 import { INTERIORS, KEEP_OFF_WALLS, WALLS_OUT, enterSpawnFor, pocketFor } from './data/interiors';
 import { INTERIOR_RESIDENTS } from './data/npcs';
-import { KEEP_CHEST_POS, KEEP_INTERIOR, KEEP_THRONE_POS, PLAYER_RADIUS } from './data/world';
+import { fileOf } from './data/modelSizes';
+import { modelShape } from './data/shapes';
+import { KEEP_CHEST_POS, KEEP_INTERIOR, KEEP_THRONE_POS } from './data/world';
 import { yawTo } from './facing';
 import { findTarget } from './interaction/findTarget';
+import { frameOf } from './playerPhysics/body';
 import { collide } from './playerPhysics/collide';
-import { floorHeightAt } from './playerPhysics/floor';
+import { floorUnder } from './playerPhysics/floor';
+import { solidAt } from './solidGeometry';
+import { solidsHere, solidsIn } from './solids';
 import { useGameStore } from './store/gameStore';
 import type { PlacedBuilding } from './types';
 import { wrapAngle } from '@/lib/math';
+import { UNIT } from '@/lib/scale';
 
 const st = () => useGameStore.getState();
 afterEach(() => useGameStore.setState({ buildings: [], interior: null }));
@@ -24,9 +29,11 @@ function goIn(type: string) {
   const pocket = pocketFor(type, building.id);
   return { pocket, door: enterSpawnFor(INTERIORS[type], pocket) };
 }
-/** the spot a step to (x, z) ends at, the feet `y` above the floor before it */
-const step = (x: number, z: number, y = 0) => { const { nx, nz } = collide(st(), false, { x, y, z }, x, z); return [nx, nz]; };
-const free = (x: number, z: number) => { const [nx, nz] = step(x, z); return Math.hypot(nx - x, nz - z) < 1e-9; };
+/** the spot a step to (x, z) ends at from beside it, or from where one is, the feet `y` above the floor before it */
+const step = (x: number, z: number, y = 0, from = { x, z }) => { const { nx, nz } = collide(st(), false, { ...from, y }, x, z); return [nx, nz]; };
+const free = (x: number, z: number, y = 0, from = { x, z }) => { const [nx, nz] = step(x, z, y, from); return Math.hypot(nx - x, nz - z) < 1e-9; };
+/** what holds up somebody there whose feet are at the height y */
+const floor = (x: number, z: number, y: number) => floorUnder(st(), x, z, y, false).y;
 /** what E does there */
 const offered = (x: number, z: number) => findTarget({ camera: new THREE.PerspectiveCamera(), pos: { current: new THREE.Vector3(x, 1.6, z) } }, st())!;
 
@@ -35,13 +42,13 @@ const STEP = 0.1;
 function walkFrom({ x, z }: { x: number; z: number }) {
   const seen = new Set(['0,0']), spots: [x: number, z: number][] = [], next: [number, number][] = [[0, 0]];
   while (next.length) {
-    const [i, k] = next.pop()!;
-    spots.push([x + i * STEP, z + k * STEP]);
+    const [i, k] = next.pop()!, from = { x: x + i * STEP, z: z + k * STEP };
+    spots.push([from.x, from.z]);
     for (const [di, dk] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const key = `${i + di},${k + dk}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      if (free(x + (i + di) * STEP, z + (k + dk) * STEP)) next.push([i + di, k + dk]);
+      if (free(x + (i + di) * STEP, z + (k + dk) * STEP, 0, from)) next.push([i + di, k + dk]);
     }
   }
   return spots;
@@ -58,27 +65,26 @@ describe('the rooms', () => {
         type === 'keep' ? ['chest', 'collect_taxes', 'interior_exit'] : INTERIOR_RESIDENTS[type] ? ['interior_exit', 'npc'] : ['interior_exit'],
       );
       // most of the floor is left to them
-      const floor = 4 * (def.halfX - KEEP_OFF_WALLS) * (def.halfZ - KEEP_OFF_WALLS);
-      expect(spots.length * STEP * STEP / floor, type).toBeGreaterThan(0.5);
+      const room = 4 * (def.halfX - KEEP_OFF_WALLS) * (def.halfZ - KEEP_OFF_WALLS);
+      expect(spots.length * STEP * STEP / room, type).toBeGreaterThan(0.5);
     }
   });
 
   it('have what is solid where it stands, and only while one is in there', () => {
-    expect(roomSolids(st())).toEqual([]);
-    const { pocket } = goIn('storehouse'), solids = roomSolids(st());
+    const { pocket } = goIn('storehouse'), solids = solidsHere(st());
     expect(solids).toHaveLength(INTERIORS.storehouse.furniture.length);
-    expect(solids[0]).toEqual({ kind: 'box', x: pocket.x - 2.05, z: pocket.z - 2.4, hx: MODELS.crate.size[0] / 2, hz: MODELS.crate.size[2] / 2, yaw: 0, top: MODELS.crate.size[1] });
-    expect(roomSolids(st())).toBe(solids); // (looked at by every step: made once)
+    expect(solids[0]).toEqual(solidAt(modelShape(fileOf(MODELS.crate.model), UNIT), { x: pocket.x - 2.05, z: pocket.z - 2.4 }));
+    expect(solidsHere(st())).toBe(solids); // (looked at by every step: made once)
     useGameStore.setState({ interior: null });
-    expect(roomSolids(st())).toEqual([]);
+    expect(solidsHere(st())).toBe(solidsIn(null)); // out of doors again
     goIn('tower');
-    expect(roomSolids(st())).toHaveLength(INTERIORS.tower.furniture.length);
+    expect(solidsHere(st())).toHaveLength(INTERIORS.tower.furniture.length);
   });
 
   it('have what is turned as solid as it is turned: the vault’s chest across from the door lies along the wall', () => {
     const { pocket: { x, z } } = goIn('oc6098b3');
     expect(INTERIORS.oc6098b3.furniture[0]).toMatchObject({ what: 'chest', x: 0.7, z: 1.6, yaw: Math.PI / 2 });
-    expect([free(x + 0.7, z + 0.7), free(x - 0.5, z + 0.9)]).toEqual([true, false]);
+    expect([free(x + 0.7, z + 0.7), free(x - 0.2, z + 1.2)]).toEqual([true, false]);
   });
 });
 
@@ -89,9 +95,10 @@ describe('the way in', () => {
       for (const rot of [0, 1] as const) {
         useGameStore.setState({ buildings: [{ id: 'b901', type, x: 40, z: -60, rot, built: 1 } as PlacedBuilding], interior: null, destination: null });
         for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
-          // from 12 m off, straight ahead, until it stops them
+          // from 12 m off, straight ahead, until it stops them, or a metre short of its middle: the Jewel Tower stands on
+          // posts, and one walks in under it
           let [x, z] = [40 + Math.sin(yaw) * 12, -60 + Math.cos(yaw) * 12];
-          for (let k = 0; k < 120; k++) {
+          for (let k = 0; k < 110; k++) {
             const { nx, nz } = collide(st(), false, { x, y: 0, z }, x - Math.sin(yaw) * 0.1, z - Math.cos(yaw) * 0.1);
             if (Math.hypot(nx - x, nz - z) < 0.05) break;
             [x, z] = [nx, nz];
@@ -111,15 +118,16 @@ describe('the way in', () => {
 describe('the great hall', () => {
   const middle = { x: KEEP_INTERIOR.x, z: KEEP_INTERIOR.z };
 
-  it('has a dais one goes up without a jump, and the throne stops them there', () => {
+  it('has a dais one goes up without a jump, and up to the back of the throne', () => {
     goIn('keep');
     const { x, z } = KEEP_THRONE_POS, edge = middle.z + KEEP_INTERIOR.halfZ + WALLS_OUT - MADE.dais[2];
-    expect(floorHeightAt(st(), x, edge - 0.5, 0)).toBe(0);
+    expect(floor(x, edge - 0.5, 0)).toBe(0);
     expect(step(x, edge + 0.2)).toEqual([x, edge + 0.2]);
-    expect(floorHeightAt(st(), x, edge + 0.2, 0)).toBe(MADE.dais[1]);
-    // the throne's front, a shoulder's breadth before it
-    const [, stop] = step(x, z - 0.1, MADE.dais[1]);
-    expect(stop).toBeCloseTo(z - MODELS.throne.size[2] / 2 - PLAYER_RADIUS, 6);
+    expect(floor(x, edge + 0.2, 0)).toBe(MADE.dais[1]);
+    // its seat is two hands high, and behind that it stops them
+    const half = MODELS.throne.size[2] / 2;
+    expect(floor(x, z - half + 0.1, MADE.dais[1])).toBeCloseTo(MADE.dais[1] + 0.14, 6);
+    expect([free(x, z + half - 0.1 - frameOf(false).r, MADE.dais[1]), free(x, z + half - frameOf(false).r, MADE.dais[1])]).toEqual([true, false]);
   });
 
   it('has a table nobody walks through, and a bench beside it that one can step onto', () => {
@@ -127,7 +135,7 @@ describe('the great hall', () => {
     const table = INTERIORS.keep.furniture.find((s) => s.what === 'table')!, bench = INTERIORS.keep.furniture.find((s) => s.what === 'bench')!;
     expect(free(middle.x + table.x, middle.z + table.z)).toBe(false);
     expect(free(middle.x + bench.x - 0.11, middle.z + bench.z)).toBe(true);
-    expect(floorHeightAt(st(), middle.x + bench.x - 0.11, middle.z + bench.z, 0)).toBe(MADE.bench[1]);
+    expect(floor(middle.x + bench.x - 0.11, middle.z + bench.z, 0)).toBe(MADE.bench[1]);
   });
 
   it('offers whichever is nearer, the chest or the throne', () => {
@@ -150,8 +158,8 @@ describe('the great hall', () => {
     const { x, z } = KEEP_CHEST_POS, top = MODELS.chest.size[1];
     expect(free(x - 0.6, z)).toBe(false);
     expect(step(x - 0.6, z, top - 0.5)).toEqual([x - 0.6, z]);
-    expect(floorHeightAt(st(), x - 0.6, z, top - 0.5)).toBe(top);
+    expect(floor(x - 0.6, z, top - 0.5)).toBe(top);
     // (not by walking up to it)
-    expect(floorHeightAt(st(), x - 0.6, z, 0)).toBe(0);
+    expect(floor(x - 0.6, z, 0)).toBe(0);
   });
 });

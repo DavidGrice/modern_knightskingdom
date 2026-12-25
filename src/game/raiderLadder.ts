@@ -33,7 +33,7 @@
 // instead of vanishing the instant its HP hits zero — the part the two
 // share is game/raiderProps.ts.
 import { useGameStore } from './store/gameStore';
-import { KEEP_PART_BY_ID, SOCKET_BY_ID, WALK_CORNER_HALF, WALK_DEEP_HALF } from './data/keep';
+import { KEEP_SITE_ID, siteById, sitePost, siteSocketWorld } from './sites/sites';
 import { exposeDebug } from '@/lib/debugHooks';
 
 const LADDER_MAX_HP = 22;
@@ -47,10 +47,8 @@ export const MAX_CLIMBERS = 2;
  *  them. (They do still overlap: the first is then under a metre up, on the
  *  very spot — see ROADMAP.md's entry on the raiders' climb.) */
 export const CLIMBER_STAGGER = 0.6;
-/** how far outside a wall-walk's own real footprint (WALK_CORNER_HALF /
- *  WALK_DEEP_HALF, keep.ts) the ladder plants itself — a little clearance
- *  past the edge for the ladder's own ~2m footprint depth (buildables.ts's
- *  oc6096-5 `size`) */
+/** how far out from the ground its piece of wall covers (siteSocketWorld's
+ *  `across`) the ladder plants its middle: it is 2 m deep itself */
 const LADDER_STANDOFF = 1.3;
 /** it trundles in from this much further out along the same line, rather
  *  than simply appearing already planted — same "roll in, then hold" shape
@@ -82,42 +80,24 @@ export const raiderLadderState = {
   climbers: [] as string[],
 };
 
-/** Plants a ladder against `socketId`'s own wall-walk — the caller (the raid
- *  trigger, game/directors/raidDirector.ts) has already confirmed this socket is built and
- *  carries a walkway; this recomputes that same check defensively rather
- *  than trusting it, and is a no-op if it somehow no longer holds.
- *
- *  Deliberately takes only `socketId`, not a separate spawn position: the
- *  natural spawn point is ITSELF derived from the same socket geometry this
- *  function already needs for the planted base, so a caller-supplied
- *  spawnX/spawnZ would just duplicate that math for no benefit. */
+/** A ladder comes for the keep's piece of wall at `socketId`, before the gap of its battlements that a guard would be posted
+ *  at (data/posts.ts), and up it one gets in there. Nothing comes for a piece that does not stand or has no wall-walk. */
 export function resetRaiderLadder(socketId: string) {
-  const st = useGameStore.getState();
-  const keep = st.keep;
-  const socket = SOCKET_BY_ID[socketId];
-  const partId = keep?.parts[socketId];
-  const part = partId ? KEEP_PART_BY_ID[partId] : null;
-  if (!keep || !socket || !part?.walkway) return;
-
-  const keepY = keep.y ?? 0;
-  // outward normal for this socket — yaw 0 faces -Z, the SAME convention
-  // KeepSocket's own doc comment and every atan2(-nx,-nz) yaw recovery in
-  // this codebase already use (game/playerPhysics/locomotion.ts, game/enemyAi/).
-  const nx = -Math.sin(socket.yaw);
-  const nz = -Math.cos(socket.yaw);
-  const half = socket.kind === 'corner' ? WALK_CORNER_HALF : WALK_DEEP_HALF;
-  const wx = keep.x + socket.x;
-  const wz = keep.z + socket.z;
+  const site = siteById(useGameStore.getState(), KEEP_SITE_ID), post = site && sitePost(site, socketId);
+  if (!post) return;
+  const { x: wx, z: wz, yaw, across: half } = siteSocketWorld(site, socketId)!;
+  // straight out from the wall
+  const nx = -Math.sin(yaw), nz = -Math.cos(yaw), out = half + LADDER_STANDOFF - ((post.x - wx) * nx + (post.z - wz) * nz);
 
   raiderLadderState.targetSocketId = socketId;
-  raiderLadderState.baseX = wx + nx * (half + LADDER_STANDOFF);
-  raiderLadderState.baseZ = wz + nz * (half + LADDER_STANDOFF);
-  raiderLadderState.baseYaw = socket.yaw + Math.PI; // faces back into the wall it leans on
-  raiderLadderState.topX = wx;
-  raiderLadderState.topZ = wz;
-  raiderLadderState.topY = keepY + part.walkway;
-  raiderLadderState.x = wx + nx * (half + LADDER_STANDOFF + LADDER_APPROACH_DIST);
-  raiderLadderState.z = wz + nz * (half + LADDER_STANDOFF + LADDER_APPROACH_DIST);
+  raiderLadderState.baseX = post.x + nx * out;
+  raiderLadderState.baseZ = post.z + nz * out;
+  raiderLadderState.baseYaw = yaw + Math.PI; // faces back into the wall it leans on
+  raiderLadderState.topX = post.x;
+  raiderLadderState.topZ = post.z;
+  raiderLadderState.topY = post.y;
+  raiderLadderState.x = post.x + nx * (out + LADDER_APPROACH_DIST);
+  raiderLadderState.z = post.z + nz * (out + LADDER_APPROACH_DIST);
   raiderLadderState.active = true;
   raiderLadderState.hp = LADDER_MAX_HP;
   raiderLadderState.wrecked = false;
@@ -135,10 +115,7 @@ export const CLIMB_STAGE1_S = 1.4;
  *  the rungs onto the walkway itself while y finishes the last PULL_UP metres */
 export const CLIMB_STAGE2_S = 0.5;
 /** mirrors game/interaction/climb.ts's own PULL_UP constant (kept independent rather
- *  than imported, so the raiders' climb isn't coupled to the player's)
- *  — the same real number, so a raider clears the SAME 3.6m/4.2m wall-walk
- *  heights a single Siege Stair already lets the player clear (see that
- *  file's own climbTargetFor). */
+ *  than imported, so the raiders' climb isn't coupled to the player's) */
 export const CLIMB_PULL_UP = 1.4;
 /** How far out from the ladder's middle a raider stands to climb it. The
  *  Siege Stair is a stone frame 2 m deep with its wooden rungs on the face

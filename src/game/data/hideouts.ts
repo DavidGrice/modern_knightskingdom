@@ -45,29 +45,31 @@ export function hideoutSpot(site: HideoutSite): { x: number; z: number } {
  *  strongholdRot: the plan's +z faces the arrival) — where its fire burns */
 export const CAMP_FIRE: [number, number] = [0, 2];
 
-/** G-16a · what of a camp the player puts to the torch to burn it out (components/world/HideoutCamp.tsx draws them): its
- *  three tents, each facing the fire, and its two piles of stores — the crates, and the barrels. 77.2's camp has no
- *  stockade to burn: these are its stockade's part. */
+/** G-16a · what of a camp the player puts to the torch to burn it out: its three tents, each facing the fire, and its two
+ *  piles of stores — the crates, and the barrels. 77.2's camp has no stockade to burn: these are its stockade's part. */
 export interface CampPart {
   id: string;
   /** where it stands in the camp's plan */
   at: [number, number];
   /** what the prompt calls it: "Set the tent alight" */
   name: string;
-  /** what a pile of stores is of, about its middle */
-  stores?: SetDown[];
+  /** what it is of, about its middle */
+  of: SetDown[];
 }
+const tent = (id: string, [x, z]: [number, number], colour: string): CampPart => (
+  { id, at: [x, z], name: 'the tent', of: [{ what: 'tent', x: 0, z: 0, yaw: Math.atan2(CAMP_FIRE[0] - x, CAMP_FIRE[1] - z), colour }] }
+);
 export const CAMP_PARTS: CampPart[] = [
-  { id: 'tent_w', at: [-6.5, -3.5], name: 'the tent' },
-  { id: 'tent_n', at: [0, -6.5], name: 'the tent' },
-  { id: 'tent_e', at: [6.5, -3.5], name: 'the tent' },
+  tent('tent_w', [-6.5, -3.5], '#b9a47c'),
+  tent('tent_n', [0, -6.5], '#9c8a68'),
+  tent('tent_e', [6.5, -3.5], '#a8956f'),
   {
     id: 'crates', at: [4.85, -0.05], name: 'the stores',
-    stores: [{ what: 'chest', x: -0.5, z: -0.55, yaw: 0.4 }, { what: 'crate', x: 0.7, z: 0.95, yaw: 1.2 }],
+    of: [{ what: 'chest', x: -0.5, z: -0.55, yaw: 0.4 }, { what: 'crate', x: 0.7, z: 0.95, yaw: 1.2 }],
   },
   {
     id: 'barrels', at: [-2.45, -1.95], name: 'the barrels',
-    stores: [{ what: 'barrel', x: -0.4, z: 0.35 }, { what: 'barrel', x: 0.4, z: -0.35, yaw: 0.8 }],
+    of: [{ what: 'barrel', x: -0.4, z: 0.35 }, { what: 'barrel', x: 0.4, z: -0.35, yaw: 0.8 }],
   },
 ];
 

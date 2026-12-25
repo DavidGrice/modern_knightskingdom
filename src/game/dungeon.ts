@@ -186,20 +186,12 @@ export interface DungeonLayout {
 }
 
 /** Wave 13 · a second wall palette the generator can roll per layout, so not
- *  every descent reads as the same crenellated fortress. `mc006` is a real,
- *  solid 8m-wide wall piece from the same verified mc-series family as
- *  `stonewall` (mc007) — same SEGMENT width, same WALL_CORE collision entry
- *  (data/buildables.ts), just a plainer mold.
+ *  every descent reads as the same crenellated fortress. `mc006` is an 8 m wide
+ *  run of the same castle's as `stonewall` (mc007), in a plainer mold.
  *
- *  Deliberately NOT `mc009`/`mc010` (Breached/Ruined) even though they are
- *  also 8m-wide and would read as a striking "ancient, crumbling crypt"
- *  theme: both are flagged `hasHole` (WALL_HOLE in data/buildables.ts) and
- *  read as walk-through breaches everywhere else they're placed. The
- *  Crypt's own collision (below, and game/playerPhysics/collide.ts / navgrid.ts)
- *  always resolves a wall slot as one full solid box regardless of which
- *  mesh is drawn there — a visibly-breached wall that still stops you cold
- *  would be a real, confusing bug, not just a cosmetic swap. `mc006` has no
- *  such trait: solid mesh, solid collision, no mismatch. */
+ *  Not `mc009` and `mc010` (Breached, Ruined), though they are as wide: one
+ *  walks through a breach (game/solids.ts goes by the stone as it is drawn),
+ *  and outside of the Crypt's rooms there is nothing. */
 const WALL_STYLES = ['stonewall', 'mc006'] as const;
 type WallStyle = (typeof WALL_STYLES)[number];
 

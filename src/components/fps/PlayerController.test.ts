@@ -99,3 +99,27 @@ it('stands still at a siege engine, whatever keys are down: nor does the figure 
   await game.frames(1, 1 / 60);
   expect([playerState.speed, playerState.z < 60.1 && playerState.z > 59.8], 'back where they were, and on').toEqual([4, true]);
 });
+
+it('jumps as high as there is room over their head, and comes down again', async () => {
+  // a plate of 2.8 m by 2.8, so high over the ground
+  const highest = async (lid: number) => {
+    const plate: PlacedBuilding = { id: 'b902', type: 'gen_48_l420100', x: 10, z: 60, y: lid, rot: 0, built: 1 };
+    useGameStore.setState({ buildings: [plate], destination: null });
+    game = await mountScene(h(Fragment, null, h(PlayerController), h(WorldTicker)));
+    press('Space');
+    let top = 0, up = 0;
+    for (let i = 0; i < 60; i++) {
+      await game.frames(1, 1 / 60);
+      if (!i) ears.get('keyup')!.forEach((hear) => hear({ code: 'Space' }));
+      top = Math.max(top, game.camera.position.y);
+      if (game.camera.position.y > 1.61) up += 1 / 60;
+    }
+    expect(game.camera.position.y).toBeCloseTo(1.6, 3);
+    await game.unmount();
+    return [top, up];
+  };
+  // their crown is 0.2 m over their eyes, and their eyes 1.6 m up
+  const [[under, soon], [free]] = [await highest(2.2), await highest(9)];
+  expect([under, free]).toEqual([expect.closeTo(2, 6), expect.closeTo(2.48, 1)]);
+  expect(soon).toBeLessThan(0.4); // (they fall from it at once, and do not hang there until the jump is spent)
+});

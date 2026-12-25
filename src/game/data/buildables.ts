@@ -3,10 +3,8 @@
 //   buildables/region.ts     the build grid, and the region a piece may be placed in
 //   buildables/catalog.ts    every piece the player can place, and the lookups that are pure functions of it
 //   buildables/costBill.ts   a piece's cost as the lines a panel prints
-//   buildables/collision.ts  footprints, heights and the collision boxes
+//   buildables/footprints.ts the ground a piece takes up, its height, and where it stands on that
 // Everything this module ever exported is re-exported below, so no importer changed.
-import { exposeDebug } from '@/lib/debugHooks';
-import { collisionBoxesFor } from './buildables/collision';
 
 export { LAND_TIERS, MAX_LAND_TIER, landHalf, landSouthHalf } from './landTiers';
 export { GRID, STUD, BUILD_REGION, MAX_STACK_HEIGHT, CLAIM_RADIUS, activeBuildRegion } from './buildables/region';
@@ -15,10 +13,8 @@ export {
   buildableForLabAsset, maxHpFor,
 } from './buildables/catalog';
 export { costBill } from './buildables/costBill';
-export {
-  sizeFor, heightOf, footprintsMeet, buildingsInRect, solidOffsetRotated, knownSolidOffsetRotated, standsAt, placedAt, collisionBoxesFor, solidsOf,
-} from './buildables/collision';
-export type { CollisionBox, Placing } from './buildables/collision';
+export { sizeFor, heightOf, footprintsMeet, buildingsInRect, standsAt, placedAt } from './buildables/footprints';
+export type { Placing } from './buildables/footprints';
 
 // The dev-only "no fixed world prop inside BUILD_REGION" guard that used to
 // live here moved to world.ts (2026-08-25) — it needs FIXED_WORLD_PROPS
@@ -29,8 +25,3 @@ export type { CollisionBox, Placing } from './buildables/collision';
 // FROM here (below, unchanged) breaks that cycle instead of completing it —
 // see world.ts's own comment at the relocated check for the assertion
 // itself.
-
-// debug handle: lets a smoke test compare the collision volumes against the
-// mesh that is actually drawn (see scripts/smoke123.mjs)
-exposeDebug('__kkcollideFor', (type: string, rot: number) =>
-  collisionBoxesFor(type, rot));

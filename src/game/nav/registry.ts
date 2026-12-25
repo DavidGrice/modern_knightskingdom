@@ -1,7 +1,6 @@
 'use client';
 // CLN-14 · which NavGrid serves which region (home, each destination's window grid, the Crypt), moved verbatim out
 // of game/navgrid.ts.
-import type { PlacedBuilding } from '../types';
 import { SCOPED_DESTINATIONS, WORLD_DESTINATION_BY_ID } from '../data/worlds';
 import { dungeonState, type DungeonLayout } from '../dungeon';
 import navgridConfig from '../../ai/config/navgrid.json';
@@ -32,11 +31,6 @@ const destinationGrids = new Map<string, NavGrid>();
 let dungeonGrid: NavGrid | null = null;
 
 let dungeonGridSeed: number | null = null;
-
-// kept across rebuild() calls with the SAME layout so rebuild()'s own
-// `builtFrom === buildings` reference check actually no-ops on repeat calls
-// instead of recomputing every time — see rebuild()'s own comment.
-export let dungeonWallBuildings: PlacedBuilding[] = [];
 
 /** AABB over every room and corridor footprint in a generated layout, with a
  *  margin so a wall right at the edge is not clipped. The layout (redesigned
@@ -90,24 +84,7 @@ export function ensureDungeonGrid(): NavGrid | null {
     mode: 'fixed',
   });
   dungeonGridSeed = layout.seed;
-
-  // The Crypt's walls are real wall pieces (DungeonScene.tsx renders them
-  // with the same models the build menu uses) placed directly by generation
-  // rather than through the player's build economy, so there is no
-  // PlacedBuilding for rebuild() to read. Synthesize minimal ones —
-  // collisionBoxesFor(layout.wallStyle, rot) and DungeonWall.rot use the
-  // exact same quarter-turn convention (DungeonScene.tsx's own `w.rot === 1
-  // ? Math.PI / 2 : 0` yaw confirms it), so rebuild()'s existing per-piece
-  // collision logic needs no changes at all to consume them correctly.
-  // Wave 13 · `type` now follows the layout's own rolled wallStyle instead
-  // of a hardcoded 'stonewall' — both WALL_STYLES entries (dungeon.ts) share
-  // an identical WALL_CORE collision entry (data/buildables.ts), so this is
-  // a correctness fix (the synthesized box now matches whichever mesh
-  // actually rendered), not a behavior change for the pre-existing style.
-  dungeonWallBuildings = layout.walls.map((w, i) => ({
-    id: `crypt-wall-${i}`, type: layout.wallStyle, x: w.x, z: w.z, rot: w.rot, world: 'dungeon',
-  }));
-  dungeonGrid.rebuild(dungeonWallBuildings);
+  dungeonGrid.rebuild(); // (its walls are as they were laid out: once is enough)
   return dungeonGrid;
 }
 
@@ -167,8 +144,9 @@ export function navBlocked(x: number, z: number): boolean {
   return !homeGrid.isWalkable(x, z);
 }
 
-export function rebuildNav(buildings: PlacedBuilding[]): void {
-  homeGrid.rebuild(buildings);
+/** the home grid kept in step with what is solid there (NavGrid.rebuild) */
+export function rebuildNav(): void {
+  homeGrid.rebuild();
 }
 
 /** Whether there is any way across the home grid from one point to another (NavGrid.reachable) — which findPath's null,
@@ -184,9 +162,8 @@ export function findPath(
   return homeGrid.findPath(sx, sz, tx, tz, maxNodes, 0, wide);
 }
 
-/** G-15b · a way across a destination's own grid — its window round the player, which holds the pieces placed there and
- *  what the world draws there (a band's stronghold: fixedSolids.ts's drawnSolids) — for an enemy in that world, who went
- *  straight at his mark through all of it (home's grid has no cell there). Null where there is no such grid: the
+/** G-15b · a way across a destination's own grid — its window round the player — for an enemy in that world, who went
+ *  straight at his mark through all that stands there (home's grid has no cell there). Null where there is no such grid: the
  *  Crypt's and the arena's are none of the scoped destinations, and their enemies go straight on as they always have. */
 export function findPathIn(
   region: string, sx: number, sz: number, tx: number, tz: number, maxNodes = 4000,

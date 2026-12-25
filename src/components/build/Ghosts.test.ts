@@ -6,10 +6,6 @@ import { create } from 'zustand';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/game/models', async () => (await import('@/testing/models')).models);
-/** the stone of a wall is half a metre to the south of its model's middle here */
-vi.mock('@/game/collisionShapes', () => ({
-  shapeFor: (type: string) => (type === 'mc006' ? [{ cx: 0, cy: 1, cz: 0.5, hx: 4, hy: 1, hz: 0.4 }] : null), shapesLoaded: () => true,
-}));
 
 import { BUILDABLE_BY_ID, heightOf, standsAt } from '@/game/data/buildables';
 import { PASS, seeThrough, TONES } from '@/lib/seeThrough';
@@ -57,7 +53,7 @@ describe('pieces that are not there yet', () => {
     ];
     for (const batch of await draw(Ghosts, all)) {
       expect(rowsOf(batch)).toEqual(roughly(all.map((one) => { const { x, y, z, turn, scale } = standsAt(one); return [x, y, z, turn, scale]; })));
-      expect(rowsOf(batch)[0].slice(0, 3)).toEqual([10, 2, 19.5].map((v) => expect.closeTo(v, 5)));
+      expect(rowsOf(batch)[0].slice(0, 3)).toEqual([10, 2, 20.6].map((v) => expect.closeTo(v, 5)));
     }
   });
 

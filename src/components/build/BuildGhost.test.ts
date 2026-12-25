@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@/game/models', async () => (await import('@/testing/models')).models);
 vi.mock('@/game/data/labCapabilities', async (original) => ({ ...(await original<object>()), labIsCorner: (asset?: string) => asset === 'mc002' }));
 
-import { sizeFor } from '@/game/data/buildables';
+import { sizeFor, standsAt } from '@/game/data/buildables';
 import { frontOf, halvesOf, lookOf } from '@/game/data/fronts';
 import type { BuildRect } from '@/game/types';
 import { WATER_BANK } from '@/game/waterworks';
@@ -45,9 +45,10 @@ describe("the build view's arrow", () => {
   it('stands before the front of the piece and points away from it, whatever it is, however it is turned and however large it is', async () => {
     for (const type of ['oc6096-4', 'oc6096-3', 'warcart', 'mc006', 'oc6094b5', 'window', 'gate']) {
       for (const [yaw, scale] of [[0, 1], [Math.PI / 2, 1], [2.2, 1.5]]) {
-        await draw({ held: inHand(type, { yaw, scale }) });
+        const held = inHand(type, { yaw, scale }), { x, y, z } = standsAt(held);
+        await draw({ held });
         const [arrow] = on('ConeGeometry'), look = lookOf(type, yaw), ahead = new THREE.Vector3(-Math.sin(look), 0, -Math.cos(look));
-        const at = arrow.getWorldPosition(new THREE.Vector3()).sub(new THREE.Vector3(30, 2.12, -20));
+        const at = arrow.getWorldPosition(new THREE.Vector3()).sub(new THREE.Vector3(x, y + 0.12, z));
         // (1.5 m long, it begins a third of a metre before the piece)
         expect(at.distanceTo(ahead.clone().multiplyScalar(halvesOf(type).along * scale + 1.1)), type).toBeLessThan(1e-6);
         const tip = new THREE.Vector3(0, 1, 0).transformDirection(arrow.matrixWorld);

@@ -33,7 +33,7 @@
 // next tick, with its anchor resolution, reservation and partial-accept
 // handling all unchanged. Nothing here deposits anything.
 import { useGameStore } from '@/game/store/gameStore';
-import { memoLast } from '@/lib/memoLast';
+import { memoLast } from '@/lib/memo';
 import { roomFor } from '@/game/storage';
 import { isBuilt, type PlacedBuilding } from '@/game/types';
 import { DEPOSIT_KINDS } from './haul';

@@ -12,7 +12,8 @@ import { maxHpForPart, KEEP_PART_BY_ID } from './data/keep';
 import { campPoint, strongholdSite } from './strongholds';
 import { siteById, siteMaxHp, siteSocketWorld, type SocketSite } from './sites/sites';
 import { getNavGrid } from './navgrid';
-import { keepSolids, pushOutOfBox } from './fixedSolids';
+import { roomFor } from './solidGeometry';
+import { siteSolids } from './solids';
 import { hideoutGuardDirector } from './directors/campGuards';
 import { hideoutGuardAt, raidActive, resetDirectors } from './directors/state';
 import { majorEventOn } from './majorEvents';
@@ -170,8 +171,8 @@ describe('who is besieged, and the way in', () => {
     const grid = getNavGrid(LANCES.destination);
     const { out } = gateLine(walls());
     grid.recentre(fire().x + out.x * 55, fire().z + out.z * 55);
-    grid.rebuild(game().buildings);
-    const boxes = keepSolids(LANCES.destination);
+    grid.rebuild();
+    const stones = siteSolids(LANCES.destination), man = { r: 0.5, low: LANCES.groundY + 0.5, high: LANCES.groundY + 2 };
     let found = 0;
     for (let i = 0; i < 360; i++) {
       for (const r of [0, 0.5, 1]) {
@@ -181,18 +182,23 @@ describe('who is besieged, and the way in', () => {
         const d = Math.hypot(p.x - fire().x, p.z - fire().z);
         expect(d).toBeGreaterThanOrEqual(6 - 1e-9);
         expect(d).toBeLessThanOrEqual(11 + 1e-9);
-        for (const b of boxes) expect(pushOutOfBox(b, p.x, p.z, 0.5)).toBeNull();
+        expect(roomFor(stones, [], p.x, p.z, man)).toBe(true);
       }
     }
     expect(found).toBeGreaterThan(360);
     // the band's ground is never in a wall, nor within half a metre of one, though the grid, its window 55 m off, says
     // nothing of most of them
-    for (const b of boxes) {
-      const edge = b.hx + 0.3;
-      expect(campGround(LANCES, b.x, b.z)).toBe(false);
-      expect(campGround(LANCES, b.x + Math.cos(b.yaw) * edge, b.z - Math.sin(b.yaw) * edge)).toBe(false);
+    let asked = 0;
+    for (const { x, z, cos, sin, shape } of stones) {
+      for (const [x0, y0, z0, x1, y1, z1] of shape.blocks) {
+        if (y0 > 1 || y1 < 1) continue; // (what he passes beneath, or steps over)
+        const u = (x0 + x1) / 2;
+        for (const v of [(z0 + z1) / 2, z1 + 0.45, z0 - 0.45]) expect(campGround(LANCES, x + u * cos + v * sin, z - u * sin + v * cos)).toBe(false);
+        asked++;
+      }
     }
-    expect(boxes.some((b) => !grid.inBounds(b.x, b.z))).toBe(true);
+    expect(asked).toBeGreaterThan(50);
+    expect(stones.some((stone) => !grid.inBounds(stone.x, stone.z))).toBe(true);
     expect([3, 4, 5].map(wavesFor)).toEqual([[3, 3, 3], [3, 4, 4], [4, 4, 5]]);
   });
 });

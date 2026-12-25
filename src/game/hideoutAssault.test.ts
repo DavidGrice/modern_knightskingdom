@@ -10,7 +10,9 @@ import { EYE_HEIGHT } from './data/world';
 import { campPoint, strongholdSite } from './strongholds';
 import { grownHideouts, hideoutOf, hideoutPressure, quietFor, raidingBand, strengthWords } from './hideouts';
 import { getNavGrid } from './navgrid';
-import { drawnSolids, pushOutOfBox } from './fixedSolids';
+import { BURN_SECONDS, campBurn } from './hideoutCamp';
+import { roomFor } from './solidGeometry';
+import { solidsIn } from './solids';
 import { raidAdded, raidDue } from './directors/raidTiming';
 import { hideoutGuardDirector } from './directors/campGuards';
 import { hideoutGuardAt, raidActive, raidCooldown, raidForce, raidLost, raidPlan, resetDirectors } from './directors/state';
@@ -18,8 +20,8 @@ import { raidDirector } from './directors/raidDirector';
 import { majorEventOn } from './majorEvents';
 import { assaultPhase, assaultState, clearPhase, startAssault, tickAssault, wavesPhase } from './assault';
 import {
-  BOUNTY_PER_STRENGTH, BURNT_DAYS, BURN_SECONDS, STORM_RADIUS, STORM_REACH, TORCH_HOLD, assaultWords, campBurn,
-  setAlight, stormable, tickHideoutAssault, torchParts, waveSpot, wavesFor,
+  BOUNTY_PER_STRENGTH, BURNT_DAYS, STORM_RADIUS, STORM_REACH, TORCH_HOLD, assaultWords, setAlight, stormable,
+  tickHideoutAssault, torchParts, waveSpot, wavesFor,
 } from './hideoutAssault';
 import { findTarget } from './interaction/findTarget';
 import { performAction } from './interaction/performAction';
@@ -290,24 +292,23 @@ describe("storming a band's camp", () => {
     // the destination's grid about the fire, as it stands round the player there
     const grid = getNavGrid(G);
     grid.recentre(FIRE.x, FIRE.z);
-    grid.rebuild(game().buildings);
+    grid.rebuild();
     try {
-      const walls = drawnSolids(G);
-      expect(walls.length).toBeGreaterThan(0);
+      const there = solidsIn(G), man = { r: 0.5, low: WOLVES.groundY + 0.55, high: WOLVES.groundY + 1.7 };
       let none = 0;
       for (let i = 0; i < 360; i++) {
         for (const r of [0, 0.5, 1]) {
           const p = waveSpot(WOLVES, i / 360, r);
           if (!p) { none++; continue; }
           expect(grid.isWalkable(p.x, p.z)).toBe(true);
-          for (const s of walls) expect(pushOutOfBox(s, p.x, p.z, 0)).toBeNull();
+          expect(roomFor(there, [], p.x, p.z, man)).toBe(true); // (nor in a tent, or in the stores)
         }
       }
       expect(none).toBeGreaterThan(0);
       expect(none).toBeLessThan(360 * 3);
     } finally {
       useGameStore.setState({ sites: was });
-      grid.rebuild(game().buildings);
+      grid.rebuild();
     }
   });
 

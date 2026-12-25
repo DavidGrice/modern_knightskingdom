@@ -25,7 +25,9 @@ import { useGameStore, type GameState } from './store/gameStore';
 import { useEnemyStore } from './combat';
 import { audio } from '@/lib/audio';
 import { exposeDebug } from '@/lib/debugHooks';
+import { ownToWorld } from '@/lib/math';
 import { BUILDABLE_BY_ID, placedAt, standsAt } from './data/buildables';
+import { SIEGE_TENT } from './data/dressing';
 import { halvesOf, lookOf, turnToLook } from './data/fronts';
 import { CAMP_FIRE, HIDEOUT_AT, type HideoutSite } from './data/hideouts';
 import { STRONGHOLD_GATE, STRONGHOLD_SIZE, STRONGHOLD_STRENGTH } from './data/stronghold';
@@ -57,11 +59,8 @@ import { gameClock } from './clock';
 export const CAMP_OUT = 26;
 const CAMP_OUT_MAX = 34;
 const CAMP_STEP = 2;
-/** the banner stands this far to the side of the marker; the camp's tent (where crews are hired) TENT_OUT behind the
- *  marker and TENT_SIDE the other way, and its shot behind it too (SiegeCamp.tsx) */
+/** the banner stands this far to the side of the marker (the rest of the camp: data/dressing.ts's SIEGE_CAMP) */
 const BANNER_SIDE = 3.5;
-export const TENT_OUT = 4;
-export const TENT_SIDE = 1.5;
 /** a ram is deployed this far out before the gate's centre, on its axis, for the player to push */
 export const RAM_OUT = 9;
 /** seconds E is held to raise the camp, deploy the next of the train, strike the camp — and to go home mid-siege */
@@ -195,13 +194,13 @@ export function campSpot(walls: SocketSite, floorAt: FloorAt, walkable: (x: numb
   return null;
 }
 
-/** The banner's place beside the camp's marker, to the side of the gate's axis, and the tent's behind it the other way:
- *  far enough apart that what is asked at each is never the other's. */
+/** The banner's place beside the camp's marker, to the side of the gate's axis, and the tent's (where crews are hired)
+ *  behind it the other way: far enough apart that what is asked at each is never the other's. */
 export function campPlaces(walls: SocketSite, camp: { x: number; z: number; y: number }) {
-  const { out } = gateLine(walls);
+  const { out } = gateLine(walls), marker = { ...camp, turn: Math.atan2(out.x, out.z) };
   return {
-    banner: { x: camp.x + out.z * BANNER_SIDE, z: camp.z - out.x * BANNER_SIDE, y: camp.y },
-    tent: { x: camp.x + out.x * TENT_OUT - out.z * TENT_SIDE, z: camp.z + out.z * TENT_OUT + out.x * TENT_SIDE, y: camp.y },
+    banner: { ...ownToWorld(marker, BANNER_SIDE, 0), y: camp.y },
+    tent: { ...ownToWorld(marker, SIEGE_TENT.x, SIEGE_TENT.z), y: camp.y },
   };
 }
 

@@ -97,9 +97,8 @@ export const SIGNPOST_HALF = { x: 0.45, z: 0.15 };
 export const SIGNPOST_TOP = 1.55 + 0.62 / 2;
 
 // Alric's and Beda's huts, drawn by StarterVillage.tsx: the small corner piece of castle wall (mc001), turned to face
-// their corner. Kept here as data, for the same reason as the clear zone below, so that they can be solid
-// (game/fixedSolids.ts's drawnSolids, which the signpost is too) and the merchant's way (nav/wideSolids.ts) can keep his
-// team clear of them. Each stands on a square.
+// their corner. Kept here as data, for the same reason as the clear zone below, so that they are solid as the signpost is
+// (game/solids.ts). Each stands on a square.
 const { size: HUT } = drawnAt('buildings/mc001', UNIT);
 export const VILLAGE_HUT_HEIGHT = HUT[1];
 export const VILLAGE_HUT_HALF = HUT[0] / 2;

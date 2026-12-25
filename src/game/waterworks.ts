@@ -118,13 +118,9 @@ export const WATER_Y = 0.06;
 export const PIT_DEPTH = 0.6;
 
 /** The live list, and a revision that ticks on every change. The revision is
- *  what lets NavGrid.rebuild() notice a fresh cut: its own early-out compares
- *  the `buildings` array by IDENTITY, and digging changes no buildings at all,
- *  so without a second input to check the 1Hz rebuild poll would keep handing
- *  back a grid that has never heard of the water. (`toggleGate` solves the same
- *  problem by re-spreading `buildings` to force a reference change; that works,
- *  but it is a side channel — a second real input deserves a second real
- *  check.) */
+ *  what lets NavGrid.rebuild() notice a fresh cut: digging changes nothing that
+ *  is solid, so without it the 1Hz rebuild poll would keep handing back a grid
+ *  that has never heard of the water. */
 export const waterworks: { list: WaterFeature[]; rev: number } = { list: [], rev: 0 };
 
 export function setWaterworks(list: WaterFeature[]): void {

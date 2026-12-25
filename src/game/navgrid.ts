@@ -6,11 +6,10 @@
 // masonry whenever the shove happened to clear the far side. They now route
 // around structures and, crucially, THROUGH real openings.
 //
-// The grid is derived from the same per-piece collision volumes the player
-// is stopped by (`collisionBoxesFor`, backed by the OBJ-derived
-// collision.json) rather than from a second hand-maintained obstacle list.
-// That is the whole point: a hole in the geometry is automatically a hole in
-// the navmesh, so a breached wall, an archway or an open gate is walkable
+// The grid is derived from the very list the player is stopped by
+// (game/solids.ts) rather than from a second, hand-maintained one. That is
+// the whole point: a hole in the geometry is automatically a hole in the
+// navmesh, so a breached wall, an archway or an open gate is walkable
 // without anyone remembering to say so.
 import { exposeDebug } from '@/lib/debugHooks';
 import { findPath, getNavGrid, navBlocked, navReachable, rebuildNav } from './nav/registry';
@@ -20,7 +19,7 @@ import { applyLocalAvoidance, navSteer, setLiveAgents } from './nav/steering';
 // CLN-14 · this file is now a barrel: the grid itself (obstacles, heights, A*) is nav/grid.ts, the per-region grid
 // registry nav/registry.ts, what stands in the way of a shot or a look nav/lineOfSight.ts, and steering + local avoidance
 // nav/steering.ts. Everything this module ever exported is re-exported below, so no importer changed.
-export { NavGrid } from './nav/grid';
+export { NavGrid, WALK_HIGH, WALK_LOW } from './nav/grid';
 export { findPath, findPathIn, getNavGrid, getNavGridOrNull, navBlocked, navReachable, rebuildNav, HOME_NAV_CELLS } from './nav/registry';
 export { firstInTheWay, GROUND_LOS_Y, hasLineOfSight, inSight } from './nav/lineOfSight';
 export { navSteer, setLiveAgents, steerRound } from './nav/steering';

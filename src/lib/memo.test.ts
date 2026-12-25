@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { memoLast } from './memoLast';
+import { memoEach, memoLast } from './memo';
 
 describe('memoLast', () => {
   it('works an answer out once while the list stays the same one, and again when another is put in its place', () => {
@@ -22,9 +22,32 @@ describe('memoLast', () => {
     expect(find).toHaveBeenCalledTimes(1);
   });
 
+  it('asks again as soon as any one of several things is another, or there are more or fewer of them', () => {
+    const put = vi.fn((...of: (number[] | string)[]) => of.length);
+    const know = memoLast(put), list = [1];
+    know(list, 'open');
+    know(list, 'open');
+    expect(put).toHaveBeenCalledTimes(1);
+    know(list, 'shut');
+    know([1], 'shut');
+    expect(put).toHaveBeenCalledTimes(3);
+    expect([know(list), know(list, 'shut'), know()]).toEqual([1, 2, 0]);
+    expect(put).toHaveBeenCalledTimes(6);
+  });
+
   it('each has its own memory', () => {
     const a = memoLast((n: number) => n + 1);
     const b = memoLast((n: number) => n + 2);
     expect([a(1), b(1), a(1)]).toEqual([2, 3, 2]);
+  });
+});
+
+describe('memoEach', () => {
+  it('works out what it is asked about once for each thing, whatever it is asked in between, and an answer of nothing too', () => {
+    const look = vi.fn((world: string | null) => (world ? { world } : undefined));
+    const know = memoEach(look), one = know('one');
+    expect([know('two'), know(null), know('one'), know(null)]).toEqual([{ world: 'two' }, undefined, { world: 'one' }, undefined]);
+    expect(know('one')).toBe(one);
+    expect(look).toHaveBeenCalledTimes(3);
   });
 });

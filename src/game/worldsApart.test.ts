@@ -158,9 +158,9 @@ describe('what the player has built in the next world', () => {
     const ladder = piece('l1', 'ladder', HERE, 0, 1);
     const climbs = (world: string) => {
       useGameStore.setState({ buildings: [ladder, piece('w1', 'tower', world)] });
-      const near = { nearAnything: false };
+      const near = { tooHigh: false };
       climbTargetFor(game(), ladder, near);
-      return near.nearAnything;
+      return near.tooHigh;
     };
     expect([climbs(HERE), climbs(NEXT)]).toEqual([true, false]);
 

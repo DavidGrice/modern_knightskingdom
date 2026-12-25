@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   BUILDABLES, BUILDABLE_BY_ID, BUILD_CATEGORIES, BUILD_REGION, CLAIM_RADIUS, LAND_TIERS, MAX_LAND_TIER,
-  activeBuildRegion, buildableForLabAsset, buildingsInRect, collisionBoxesFor, costBill, heightOf, labAssetId,
+  activeBuildRegion, buildableForLabAsset, buildingsInRect, costBill, labAssetId,
   landHalf, landSouthHalf, maxHpFor, sizeFor,
 } from './buildables';
 import { GRID_UNIT, UNIT } from '@/lib/scale';
@@ -103,25 +103,13 @@ describe('the build catalogue', () => {
   });
 });
 
-describe('footprints and collision', () => {
+describe('footprints', () => {
   it('a quarter turn swaps width and depth, and rotation wraps at four', () => {
     for (const b of BUILDABLES) {
       const [w, d] = sizeFor(b.id, 0);
       expect(sizeFor(b.id, 1), b.id).toEqual([d, w]);
       expect(sizeFor(b.id, 2), b.id).toEqual([w, d]);
       expect(sizeFor(b.id, 5), b.id).toEqual(sizeFor(b.id, 1));
-    }
-  });
-
-  it('collision boxes are real volumes that never rise above the piece', () => {
-    for (const b of BUILDABLES) {
-      for (const rot of [0, 1, 2, 3]) {
-        for (const box of collisionBoxesFor(b.id, rot)) {
-          expect(box.hx > 0 && box.hz > 0, `${b.id} rot ${rot}`).toBe(true);
-          expect(box.yTop, `${b.id} rot ${rot}`).toBeGreaterThan(box.yBase);
-          expect(box.yTop, `${b.id} rot ${rot}`).toBeLessThanOrEqual(heightOf(b.id) + 1e-9);
-        }
-      }
     }
   });
 

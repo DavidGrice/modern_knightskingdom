@@ -138,7 +138,7 @@ export function refreshFort(force = false) {
   // every socket site at home, each piece by its footprint's bounds as
   // game/sites/sites.ts's siteSocketWorld turns it. Wave 69 (G-02): a
   // gatehouse standing open is a hole in the ring, as a raised gate is —
-  // the same test that leaves it out of the keep's solids (fixedSolids.ts)
+  // the same test that has it be a way through for whoever walks (solids.ts)
   for (const site of sitesIn(st, null)) {
     for (const s of siteSockets(site)) {
       const part = KEEP_PART_BY_ID[site.parts[s.id] ?? ''];

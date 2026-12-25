@@ -9,8 +9,9 @@ import * as THREE from 'three';
 import { foesIn, type EnemyData } from '@/game/combat';
 import { useGameStore, type GameState } from '@/game/store/gameStore';
 import { playerState } from '@/game/playerState';
-import { findPath, findPathIn, navReachable, steerRound, HOME_NAV_CELLS } from '@/game/navgrid';
-import { keepSolids, pushOutOfBox } from '@/game/fixedSolids';
+import { findPath, findPathIn, navReachable, steerRound, HOME_NAV_CELLS, WALK_HIGH, WALK_LOW } from '@/game/navgrid';
+import { putOutOf } from '@/game/solidGeometry';
+import { siteSolids } from '@/game/solids';
 import { isBuilt, isDoorLike, standsOpen } from '@/game/types';
 import { POND, WORLD_HALF } from '@/game/data/world';
 import { sizeFor } from '@/game/data/buildables';
@@ -322,17 +323,17 @@ export function keepToLand(m: Mob): void {
   m.z = THREE.MathUtils.clamp(m.z, -WORLD_HALF + 2, WORLD_HALF - 2);
 }
 
-/** G-02 · the keep's walls stop an enemy at home as they stop the player (fixedSolids.ts's keepSolids): put back out of
- *  each piece standing by half a metre, as from a shut gate — except one up on a wall-walk, who stands on it. G-15b ·
- *  and an enemy in another world (`world`) by the sites standing there: a band's stronghold. */
-export function stopAtKeepWalls(m: Mob, world: string | null = null): void {
+/** how much room an enemy takes up before a castle's wall (metres): half a metre to every side, as at a shut gate, and as
+ *  high as the walkers' grid has them */
+const ROOM = { r: 0.5, low: WALK_LOW, high: WALK_HIGH };
+
+/** G-02 · the keep's walls stop an enemy at home as they stop the player: he is put out of the stone he would stand in —
+ *  except one up on a wall-walk, who stands on it. G-15b · and an enemy in another world (`world`) by the sites standing
+ *  there: a band's stronghold. `y`: how high its ground lies. */
+export function stopAtKeepWalls(m: Mob, world: string | null = null, y = 0): void {
   if (m.elevated) return;
-  for (const s of keepSolids(world)) {
-    const out = pushOutOfBox(s, m.x, m.z, 0.5);
-    if (!out) continue;
-    m.x = out.x;
-    m.z = out.z;
-  }
+  const { r, low, high } = ROOM, out = putOutOf(siteSolids(world), [], m.x, m.z, { r, low: y + low, high: y + high });
+  if (out) ({ x: m.x, z: m.z } = out);
 }
 
 /** a shut gate blocks raiders like a wall (the one building type enemies

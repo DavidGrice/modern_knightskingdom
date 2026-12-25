@@ -28,6 +28,13 @@ export function wrapAngle(a: number): number {
   return d;
 }
 
+/** Where in the world a spot of something is that stands at (x, z) and is turned by `turn` about the upright, as three
+ *  turns it (rotation.y): `u` from its middle along its own x, and `v` along its own z. */
+export function ownToWorld({ x, z, turn = 0 }: { x: number; z: number; turn?: number }, u: number, v: number): { x: number; z: number } {
+  const cos = Math.cos(turn), sin = Math.sin(turn);
+  return { x: x + u * cos + v * sin, z: z - u * sin + v * cos };
+}
+
 /** the quarter turn next to a turn, as a placed piece has it: `rot` r is a turn of r·π/2 */
 export function quarterTurnOf(turn: number): 0 | 1 | 2 | 3 {
   return (((Math.round(turn / (Math.PI / 2)) % 4) + 4) % 4) as 0 | 1 | 2 | 3;

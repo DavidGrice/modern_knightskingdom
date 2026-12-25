@@ -65,7 +65,8 @@ export const GATEWAY = 64 * GRID_UNIT;
 const GREY = '#807f7f', BROWN = '#474134';
 
 /** One of the two towers beside a gate, five studs wide: `side` is the way to it. Two panels of wall, one on the other, look
- *  out of it to the front and two to the back, and bricks lie across it where they are narrower. */
+ *  out of it to the front and two to the back, and bricks lie across it where they are narrower. It is filled with bricks, or
+ *  whoever stood in it as it was built would be caught there (testing/traps.ts). */
 const tower = (side: -1 | 1): Brick[] => [
   ...[0, 18].flatMap((up): Brick[] => [
     { what: 'castle/14_l444400', at: [7.5 * side, up, -1], turn: 3, colour: GREY },
@@ -73,6 +74,7 @@ const tower = (side: -1 | 1): Brick[] => [
     ...[5.5, 9.5].flatMap((x) => [0, 15].map((more): Brick => ({ what: 'basic/12_l301000', at: [x * side, up + more, 0], colour: BROWN }))),
     ...[3, 9].map((more): Brick => ({ what: 'basic/06_l324500', at: [9.5 * side, up + more, 0], colour: GREY })),
   ]),
+  ...[0, 9, 18, 27].map((up): Brick => ({ what: 'basic/28_l3014500', at: [7.5 * side, up, 0], colour: GREY })),
   ...[6, 9].map((x): Brick => ({ what: 'basic/04_l300400', at: [x * side, 36, -1.5], turn: 1, colour: GREY })),
 ];
 

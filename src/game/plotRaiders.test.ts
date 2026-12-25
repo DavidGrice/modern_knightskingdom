@@ -33,7 +33,7 @@ const there = (g: string, buildings: PlacedBuilding[] = []) => {
   useGameStore.setState({ destination: g, buildings, buildMode: false, paused: false });
   const grid = getNavGrid(g);
   grid.recentre(FLAGS[g].x, FLAGS[g].z);
-  grid.rebuild(buildings);
+  grid.rebuild();
   return FLAGS[g];
 };
 

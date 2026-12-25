@@ -4,7 +4,7 @@ import type { Place } from './places';
 import { placeAt } from './worlds';
 
 // Guilds (Phase 21): five orders of the realm, each with its hall in another
-// of the worlds (GuildHalls.tsx draws it). Membership is earned —
+// of the worlds (game/scenery.ts). Membership is earned —
 // the door only opens once the matching Challenge track (the lifetime-stats
 // milestones shipped in Phase 19) has reached tier I — and a player carries
 // ONE primary guild at a time: joining is free, but changing banners later
@@ -28,6 +28,7 @@ interface GuildDef {
   id: string;
   name: string;
   icon: string;
+  colour: string;         // of its pennants
   world: string;          // the destination its hall is in
   hall: Place;            // where in it, and the way its open side faces
   challengeId: string;    // data/challenges.ts track that gates membership
@@ -49,7 +50,7 @@ export const SWITCH_TITHE = 25; // gold to change banners after first joining
 
 export const GUILDS: GuildDef[] = [
   {
-    id: 'woodsmen', name: "Woodsmen's Lodge", icon: '🪓',
+    id: 'woodsmen', name: "Woodsmen's Lodge", icon: '🪓', colour: '#3f8f4a',
     world: 'template-07', hall: placeAt('template-07', 'hall'),
     challengeId: 'woodcutter',
     blurb: 'Axe-folk of the high timber. The Lodge asks only that the forest already knows your name.',
@@ -74,7 +75,7 @@ export const GUILDS: GuildDef[] = [
     ],
   },
   {
-    id: 'miners', name: "Miners' Brotherhood", icon: '⛏️',
+    id: 'miners', name: "Miners' Brotherhood", icon: '⛏️', colour: '#8d939c',
     world: 'template-08', hall: placeAt('template-08', 'hall'),
     challengeId: 'quarrier',
     blurb: 'Delvers of the Old Ruins. Stone remembers who splits it with respect.',
@@ -95,7 +96,7 @@ export const GUILDS: GuildDef[] = [
     ],
   },
   {
-    id: 'anglers', name: "Anglers' Circle", icon: '🎣',
+    id: 'anglers', name: "Anglers' Circle", icon: '🎣', colour: '#2e8fb0',
     world: 'template-03', hall: placeAt('template-03', 'hall'),
     challengeId: 'angler',
     blurb: 'Quiet company on the river bank. Patience, then the pull.',
@@ -116,7 +117,7 @@ export const GUILDS: GuildDef[] = [
     ],
   },
   {
-    id: 'builders', name: "Builders' Guild", icon: '🔨',
+    id: 'builders', name: "Builders' Guild", icon: '🔨', colour: '#c98a2e',
     world: 'template-04', hall: placeAt('template-04', 'hall'),
     challengeId: 'architect',
     blurb: 'Engineers of the siege works. Every wall in the realm knows our marks.',
@@ -137,7 +138,7 @@ export const GUILDS: GuildDef[] = [
     ],
   },
   {
-    id: 'knights', name: "Knights' Order", icon: '⚔️',
+    id: 'knights', name: "Knights' Order", icon: '⚔️', colour: '#b03a2e',
     world: 'template-02', hall: placeAt('template-02', 'hall'),
     challengeId: 'monster_hunter',
     blurb: 'Sworn blades of the tourney field. Strength proven, strength shared.',

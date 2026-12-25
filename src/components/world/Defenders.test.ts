@@ -59,7 +59,8 @@ import Defenders from './Defenders';
 import { defenderOrders, defenderState, registerDefender, resetDefenders } from '@/game/defenders';
 import { RALLY_HOLD } from '@/game/rally';
 import { GROUND_LOS_Y, rebuildNav } from '@/game/navgrid';
-import { keepSolids, pushOutOfBox } from '@/game/fixedSolids';
+import { siteSolids } from '@/game/solids';
+import { roomFor } from '@/game/solidGeometry';
 import { useEnemyStore, type EnemyData } from '@/game/combat';
 import { useGameStore } from '@/game/store/gameStore';
 import { worldEnv } from '@/game/env';
@@ -468,6 +469,8 @@ describe('the rally order', () => {
     const g = guard({ stationId: 't1' });
     g.run(2);
     expect(g.ds().elevated).toBe(true);
+    // (up on its platform, a step behind the parapet, and not on the tip of its roof)
+    expect(g.ds()).toMatchObject({ postX: expect.closeTo(20.5, 6), postY: expect.closeTo(2.88, 6), postZ: expect.closeTo(-0.7, 6) });
     Object.assign(defenderOrders, { order: 'rally', rally: { x: 12, z: 0 } });
     g.run(1);
     expect(g.ds().elevated).toBe(false);
@@ -502,7 +505,7 @@ describe('the rally order', () => {
       useGameStore.getState().raiseKeepPart(s, p);
       useGameStore.getState().workKeepPart(s, 1);
     }
-    rebuildNav(useGameStore.getState().buildings);
+    rebuildNav();
     const g = guard();
     g.run(1);
     Object.assign(g.ds(), { x: 0, z: 16 });
@@ -511,7 +514,7 @@ describe('the rally order', () => {
     let through = 0;
     for (let f = 0; f < 900 && from(g.ds().x, g.ds().z, P) > RALLY_HOLD; f++) {
       g.run(1);
-      if (keepSolids(null).some((b) => pushOutOfBox(b, g.ds().x, g.ds().z, 0))) through++;
+      if (!roomFor(siteSolids(null), [], g.ds().x, g.ds().z, { r: 0, low: 0.6, high: 1.7 })) through++;
     }
     expect(from(g.ds().x, g.ds().z, P)).toBeLessThanOrEqual(RALLY_HOLD);
     expect(through).toBe(0);

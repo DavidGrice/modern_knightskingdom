@@ -1,0 +1,225 @@
+// What stands about in each world, and that it is right about the people who live there.
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { ownToWorld, wrapAngle } from '@/lib/math';
+import { CEDRICS_BARS, CEDRICS_CAMP, MADE, MODELS, type ThingName } from './data/dressing';
+import { GUILDS } from './data/guilds';
+import { CAMP_ARMOURY, CAMP_FIRE, CAMP_PARTS, HIDEOUTS, HIDEOUT_AT, type HideoutSite } from './data/hideouts';
+import { NPC_BY_ID } from './data/npcs';
+import { BATTLE_DOME, CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD, NPC_KING, STORM_WORLD } from './data/world';
+import { placeAt, TEMPLATE_ARRIVAL_SPAWN, WORLD_DESTINATIONS } from './data/worlds';
+import { inFrontOf, yawTo } from './facing';
+import { BURN_SECONDS, campBurn, resetCampBurn } from './hideoutCamp';
+import { sceneryIn } from './scenery';
+import { siegeState } from './siegeCamp';
+import { roomFor, within } from './solidGeometry';
+import { solidsIn } from './solids';
+import { useGameStore } from './store/gameStore';
+import { campPoint, strongholdSite } from './strongholds';
+import { campPlaces, campSpot } from './strongholdSiege';
+import type { Hideout } from './types';
+
+/** all there is in a world, each where its foot is, and how far its model is turned (at 0 its front is to the south) */
+const things = (world: string | null) => sceneryIn(world).flatMap(({ x, z, y = 0, yaw: turn = 0, of }) => of.map((thing) => ({
+  ...thing, ...ownToWorld({ x, z, turn }, thing.x, thing.z), y: y + (thing.y ?? 0), turn: turn + (thing.yaw ?? 0),
+})));
+type Thing = ReturnType<typeof things>[number];
+const all = (world: string, what: ThingName): Thing[] => things(world).filter((thing) => thing.what === what);
+const apart = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
+const names = (world: string | null) => things(world).map(({ what }) => what).sort();
+
+const NOTHING = { completedQuests: [], defeatedCedric: false, hideouts: [], dayCount: 5 };
+beforeEach(() => useGameStore.setState(NOTHING));
+afterEach(() => {
+  useGameStore.setState(NOTHING);
+  resetCampBurn();
+  siegeState.on = null;
+});
+
+describe("the King's court", () => {
+  const COURT = 'template-01', { queen, john } = NPC_BY_ID;
+
+  it('has the throne behind him, on a dais that leaves him and the Queen the ground before it', () => {
+    const [dais] = all(COURT, 'dais'), [throne] = all(COURT, 'throne'), edge = dais.z - MADE.dais[2] / 2;
+    // they look north, so what is behind them is to the south
+    expect(edge).toBeGreaterThan(Math.max(NPC_KING.z, queen.z) + 0.5);
+    expect(edge).toBeLessThan(NPC_KING.z + 3);
+    expect([throne.x, throne.y]).toEqual([NPC_KING.x, MADE.dais[1]]);
+    expect(Math.abs(throne.z - dais.z) + MODELS.throne.size[2] / 2).toBeLessThan(MADE.dais[2] / 2);
+    // whoever sits in it looks where the King looks
+    expect(Math.cos(throne.turn)).toBeCloseTo(-1, 9);
+    for (const what of ['crest', 'torch'] as const) {
+      const [one, other] = all(COURT, what);
+      expect((one.x + other.x) / 2, what).toBeCloseTo(NPC_KING.x, 9);
+      expect(one.z, what).toBe(other.z);
+    }
+    expect(all(COURT, 'crest').map((c) => !!c.mirrored)).toEqual([false, true]);
+  });
+
+  it('has John’s stores round him, and nothing where one stands to talk to him', () => {
+    const stores = things(COURT).filter((t) => apart(t, john) < 8), talking = inFrontOf(john);
+    expect(stores.map(({ what }) => what).sort()).toEqual(['barrel', 'barrel', 'chest', 'crate']);
+    for (const s of stores) {
+      expect(apart(s, john)).toBeGreaterThan(2);
+      expect(apart(s, talking)).toBeGreaterThan(1.5);
+    }
+  });
+});
+
+describe('the Tourney Grounds', () => {
+  it('have a pennant at either end of the tilt, the blue one on Richard’s side', () => {
+    const [red, blue] = ['#b03a2e', '#2e5fb0'].map((dyed) => all('template-02', 'pennant').find(({ colour }) => colour === dyed)!), { richard } = NPC_BY_ID;
+    expect([apart(red, placeAt('template-02', 'redPennant')), apart(blue, placeAt('template-02', 'bluePennant'))]).toEqual([0, 0]);
+    expect(Math.abs(blue.z - richard.z)).toBeLessThan(Math.abs(red.z - richard.z));
+  });
+});
+
+describe("a guild's hall", () => {
+  it('is in the world the guild lives in, open to the side it looks to, its wares at the back of its floor', () => {
+    for (const { name, world, hall, colour } of GUILDS) {
+      const here = things(world).filter((t) => apart(t, hall) < 4);
+      /** how far something is before the middle of the hall, the way it looks, and how far to its left */
+      const from = ({ x, z }: Thing) => {
+        const dx = x - hall.x, dz = z - hall.z;
+        return { ahead: -dx * Math.sin(hall.yaw) - dz * Math.cos(hall.yaw), left: -dx * Math.cos(hall.yaw) + dz * Math.sin(hall.yaw) };
+      };
+      const flown = here.filter((t) => t.what === 'pennant'), wares = here.filter((t) => t.what === 'crate' || t.what === 'barrel');
+      expect(here.some((t) => t.what === 'plinth' && apart(t, hall) < 1e-9), name).toBe(true);
+      expect(flown.map((t) => [Math.sign(Math.round(from(t).left)), from(t).ahead > 1.5, t.colour]).sort(), name).toEqual([[-1, true, colour], [1, true, colour]]);
+      expect(wares, name).toHaveLength(2);
+      expect(wares.every((t) => from(t).ahead < 0 && t.y === MADE.plinth[1]), name).toBe(true);
+    }
+  });
+});
+
+describe("Princess Storm's Battle Dome", () => {
+  const { storm } = NPC_BY_ID;
+  /** which way something is from the middle: 0 north, growing to the east */
+  const bearing = ({ x, z }: { x: number; z: number }) => Math.atan2(x - BATTLE_DOME.x, BATTLE_DOME.z - z);
+
+  it('is a ring of walls that turn their faces to its middle, with one way in, on the north', () => {
+    const ring = all(STORM_WORLD, 'ringWall').sort((a, b) => bearing(a) - bearing(b));
+    expect(ring.length).toBeGreaterThan(12);
+    for (const wall of ring) {
+      const face = [Math.sin(wall.turn), Math.cos(wall.turn)], at = bearing(wall);
+      expect(Math.abs(face[0] * Math.sin(at) - face[1] * Math.cos(at))).toBeCloseTo(1, 9);
+      expect(apart(wall, BATTLE_DOME)).toBeCloseTo(BATTLE_DOME.radius, 9);
+    }
+    const open = ring.map((wall, i) => {
+      const wide = (bearing(ring[(i + 1) % ring.length]) - bearing(wall) + 2 * Math.PI) % (2 * Math.PI);
+      return { wide: wide * BATTLE_DOME.radius, middle: wrapAngle(bearing(wall) + wide / 2) };
+    }).filter(({ wide }) => wide > 4);
+    expect(open).toEqual([{ wide: expect.any(Number), middle: expect.closeTo(0, 9) }]);
+  });
+
+  it('has her inside, across from the way in, which she looks at', () => {
+    expect(storm.world).toBe(STORM_WORLD);
+    expect(storm.z).toBeGreaterThan(BATTLE_DOME.z);
+    expect(storm.yaw).toBeCloseTo(yawTo(storm, { x: storm.x, z: BATTLE_DOME.z - BATTLE_DOME.radius }), 9);
+    for (const p of [storm, inFrontOf(storm)]) expect(apart(p, BATTLE_DOME)).toBeLessThan(BATTLE_DOME.radius - 1);
+  });
+
+  it('has the ring free from the way in to the other side of it, four metres wide, and a flag on each of its posts', () => {
+    const inTheWay = solidsIn(STORM_WORLD).filter((s) => !within([s], BATTLE_DOME.x, BATTLE_DOME.z + BATTLE_DOME.radius, 1.2).length);
+    for (let z = -BATTLE_DOME.radius; z < BATTLE_DOME.radius - 1; z += 0.5) {
+      for (let x = -2; x <= 2; x += 0.5) {
+        expect(roomFor(inTheWay, [], BATTLE_DOME.x + x, BATTLE_DOME.z + z, { r: 0.2, low: 0.05, high: 2 }), `${x}, ${z}`).toBe(true);
+      }
+    }
+    const posts = all(STORM_WORLD, 'post'), flags = all(STORM_WORLD, 'flag');
+    expect(posts).toHaveLength(5);
+    // (a flag's pole is 0.54 m west of the middle of its model)
+    expect(flags.map(({ x, y, z }) => [x - 0.54, y, z])).toEqual(posts.map(({ x, z }) => [expect.closeTo(x, 9), MADE.post[1], z]));
+  });
+});
+
+describe("Cedric's camp", () => {
+  it('is not there before one has earned one’s arms, and has bars before him once he is beaten', () => {
+    expect(names(CEDRIC_WORLD)).toEqual([]);
+    useGameStore.setState({ completedQuests: [CEDRIC_REVEAL_QUEST] });
+    expect(names(CEDRIC_WORLD)).toEqual(CEDRICS_CAMP.map(({ what }) => what).sort());
+    useGameStore.setState({ defeatedCedric: true });
+    expect(names(CEDRIC_WORLD)).toEqual([...CEDRICS_CAMP, ...CEDRICS_BARS].map(({ what }) => what).sort());
+    // he looks north from (0, 2.5) of his camp
+    for (const bar of all(CEDRIC_WORLD, 'lattice')) expect(bar.z).toBeLessThan(CEDRIC_CAMP.z + 2.5);
+  });
+});
+
+describe("an outlaw band's camp", () => {
+  const band = (site: HideoutSite, over: Partial<Hideout> = {}) => useGameStore.setState({
+    hideouts: [{ destination: site.destination, strength: 1, scouted: true, burntUntil: 0, lastGrowthDay: 0, ...over }],
+  });
+  /** what there is of it (and not of the guild's hall that is in the same world) */
+  const inCamp = (site: HideoutSite) => things(site.destination).filter((t) => apart(t, campPoint(site, [0, 0])) < 12);
+  const SPOTS = [...CAMP_PARTS, { at: [CAMP_ARMOURY[0].x, CAMP_ARMOURY[0].z] as const, of: CAMP_ARMOURY }];
+
+  it('has its tents, its stores and its weapons on its ground, each where one sets it alight, the tents open to the fire', () => {
+    for (const site of HIDEOUTS) {
+      band(site);
+      const left = inCamp(site), fire = campPoint(site, CAMP_FIRE);
+      expect(left).toHaveLength(SPOTS.flatMap(({ of }) => of).length);
+      for (const tent of left.filter(({ what }) => what === 'tent')) {
+        expect(wrapAngle(tent.turn - Math.atan2(fire.x - tent.x, fire.z - tent.z)), site.band).toBeCloseTo(0, 9);
+      }
+      for (const { at, of } of SPOTS) {
+        for (const { what } of of) {
+          const near = left.findIndex((t) => t.what === what && apart(t, campPoint(site, at)) < 1.3);
+          expect(near, `${what} of ${site.band}`).toBeGreaterThan(-1);
+          expect(left[near].y).toBe(site.groundY);
+          left.splice(near, 1);
+        }
+      }
+      // the way in to it is on the side a traveller comes from
+      const arrival = TEMPLATE_ARRIVAL_SPAWN[site.destination], [front, back] = ([[0, 15], [0, -15]] as const).map((p) => campPoint(site, p));
+      expect(apart(front, arrival)).toBeLessThan(apart(back, arrival));
+    }
+  });
+
+  it('loses what burnt down, its canvas black with smoke while it burns; and its weapons with the last of it', () => {
+    const [site] = HIDEOUTS, tents = () => inCamp(site).filter(({ what }) => what === 'tent');
+    band(site);
+    const before = inCamp(site), [west] = tents();
+    campBurn.site = site.destination;
+    campBurn.parts = { tent_w: BURN_SECONDS, barrels: BURN_SECONDS };
+    expect(inCamp(site).map(({ colour: _, ...rest }) => rest)).toEqual(before.map(({ colour: _, ...rest }) => rest));
+    expect(tents().map(({ colour }, i) => colour === CAMP_PARTS[i].of[0].colour)).toEqual([false, true, true]);
+    campBurn.parts = { tent_w: 0, barrels: 0 };
+    expect(inCamp(site)).toEqual(before.filter((t) => t.what !== 'barrel' && apart(t, west) > 0));
+    campBurn.parts = Object.fromEntries(CAMP_PARTS.map(({ id }) => [id, 0]));
+    expect(inCamp(site)).toEqual([]);
+  });
+
+  it('is gone when the band is, or lies in its ashes', () => {
+    const [site] = HIDEOUTS;
+    for (const gone of [{ strength: 0 }, { strength: 0, burntUntil: 9 }]) {
+      band(site, gone);
+      expect(inCamp(site), `${gone.burntUntil}`).toEqual([]);
+    }
+  });
+});
+
+describe('the camp of a siege', () => {
+  it('has its banner where it is struck, and its tent where crews are hired, looking at the camp', () => {
+    const site = HIDEOUT_AT['template-06'], walls = strongholdSite(site, 4);
+    const camp = campSpot(walls, () => site.groundY, () => true)!, places = campPlaces(walls, camp), before = things(site.destination);
+    siegeState.on = { destination: site.destination, stage: 'camp', camp, ...places, crews: [], sally: { spawnTimer: 40 } };
+    const [banner, tent, shot, ...more] = things(site.destination).filter((t) => !before.some((b) => apart(b, t) < 1e-9 && b.what === t.what));
+    expect([banner.what, tent.what, shot.what, more]).toEqual(['pennant', 'tent', 'shot', []]);
+    expect([apart(banner, places.banner), apart(tent, places.tent)]).toEqual([expect.closeTo(0, 9), expect.closeTo(0, 9)]);
+    // the tent is open to its front (+z), where the marker is, and behind that the gate
+    const look = Math.sin(tent.turn) * (camp.x - tent.x) + Math.cos(tent.turn) * (camp.z - tent.z);
+    expect(look).toBeGreaterThan(2);
+    expect(apart(tent, campPoint(site, [0, 0]))).toBeGreaterThan(apart(camp, campPoint(site, [0, 0])));
+    siegeState.on = null;
+    expect(things(site.destination)).toEqual(before);
+  });
+});
+
+describe('the scenery of a world', () => {
+  it('is the same list as long as nothing of it is another', () => {
+    useGameStore.setState({ completedQuests: [CEDRIC_REVEAL_QUEST] });
+    const lists = () => [null, ...WORLD_DESTINATIONS.map(({ id }) => id)].map(sceneryIn), before = lists();
+    useGameStore.setState({ completedQuests: [CEDRIC_REVEAL_QUEST, 'another'], hideouts: [], dayCount: 6 });
+    lists().forEach((list, i) => expect(list).toBe(before[i]));
+    expect(before[0]).toEqual([]); // (at home all is the player's own)
+  });
+});

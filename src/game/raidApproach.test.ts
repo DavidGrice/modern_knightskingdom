@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { audio } from '@/lib/audio';
 import { NOSE } from '@/lib/horses';
-import { navBlocked, navReachable, rebuildNav } from './navgrid';
+import { navBlocked, navReachable, rebuildNav, WALK_HIGH, WALK_LOW } from './navgrid';
 import { useEnemyStore, type EnemyData } from './combat';
 import { worldEnv } from './env';
 import { roadEntry } from './data/road';
@@ -12,7 +12,8 @@ import { APPROACH_RING, approachPoint, bearingFromHome, raidSeedFor, raidSides }
 import { raidDirector } from './directors/raidDirector';
 import { raidSize, stockpileValue } from './directors/raidTiming';
 import { raidActive, raidCooldown, raidForce, raidLost, raidPlan } from './directors/state';
-import { keepSolids, pushOutOfBox } from './fixedSolids';
+import { roomFor } from './solidGeometry';
+import { siteSolids } from './solids';
 import { keepInReach, siegeWay } from './enemyAi/targeting';
 import { batterKeep } from './enemyAi/blows';
 import { makePathStep, newRouteFrame, ROUTES_PER_FRAME } from './enemyAi/movement';
@@ -83,7 +84,7 @@ const ring = (kx = 0, kz = 0, open = false) => {
   stand('n', 'gatehouse');
   if (!open) game().toggleSiteGate('keep', 'n');
 };
-const grid = () => rebuildNav(game().buildings);
+const grid = () => rebuildNav();
 const piece = (id: string, type: string, x: number, z: number, rot: 0 | 1 = 0): PlacedBuilding => ({ id, type, x, z, y: 0, rot, built: 1, world: null });
 /** a square ring of the player's palisades (4 m each) of half-side `h` round (cx, cz), with `south` in its south
  *  side just west of its middle (2 m west of it): another palisade, or a gate */
@@ -122,8 +123,8 @@ const frameOf = (data: EnemyData) => ({
   path: { current: { pts: [], i: 0, t: 0, tx: 0, tz: 0 } as Route }, clip: '', setClip: () => {}, cue: { n: 0, held: false }, setCue: () => {},
   pace: { current: { x: 0, z: 0, v: 0 } }, setRidePace: () => {}, remove: () => {}, enemyAtHome: (data.world ?? null) === null, speed: 2.7,
 });
-/** inside a keep piece's box grown by `r` */
-const inKeep = (x: number, z: number, r = 0) => keepSolids(null).some((s) => pushOutOfBox(s, x, z, r) !== null);
+/** whether somebody there who reaches `r` to every side is in the keep's stone */
+const inKeep = (x: number, z: number, r = 0) => !roomFor(siteSolids(null), [], x, z, { r, low: WALK_LOW, high: WALK_HIGH });
 /** the smallest angle between two bearings */
 const turn = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 
@@ -244,8 +245,9 @@ describe('the walk in', () => {
     grid();
     // the player 26-44 m off: out of a walking-in raider's notice, and not so far that a fleeing one is gone
     Object.assign(playerState, { x: 0, z: -30 });
-    // 0.4 m inside the south run's outer face
+    // in the middle of the south run's stone
     const data = raider(0, 7.6, {}, m as Partial<Mob>);
+    expect(inKeep(0, 7.6)).toBe(true);
     stepEnemy(frameOf(data), 0.05);
     expect(inKeep(data.mob.x, data.mob.z)).toBe(false);
     // a shut gate of the player's at home, and an enemy at a destination standing on its coordinates
@@ -512,12 +514,12 @@ describe('the walls\' path and grid work is bounded', () => {
 
   it('keeps the keep\'s solids list through a siege\'s blows, and makes a new one when a piece goes down', () => {
     ring();
-    const whole = keepSolids(null);
+    const whole = siteSolids(null);
     game().damageKeepPart('s', 5, 'was battered');
     expect(game().keep!.hp?.s).toBeDefined();
-    expect(keepSolids(null)).toBe(whole);
+    expect(siteSolids(null)).toBe(whole);
     game().damageKeepPart('s', 9999, 'was battered');
-    expect(keepSolids(null)).not.toBe(whole);
-    expect(keepSolids(null)).toHaveLength(whole.length - 1);
+    expect(siteSolids(null)).not.toBe(whole);
+    expect(siteSolids(null)).toHaveLength(whole.length - 1);
   });
 });
