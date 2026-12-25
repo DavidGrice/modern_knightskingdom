@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { meshesOf } from '@/lib/meshesOf';
+import { loadObjMtl } from '@/lib/obj/load';
+import { standUpright } from '@/lib/obj/standUpright';
+import { hasFile } from '@/testing/assets';
 import {
   TEAM_BACK_HOOVES, TEAM_FRONT_HOOVES, TEAM_HALF_LENGTH, TEAM_HALF_WIDTH, TEAM_LEAD, TRAIL_KEEP,
   laidBehind, teamBehind, teamOn, teamPose, towTeam, type TeamHooves,
 } from './merchantTeam';
 
+const RIGS = '/assets/props/objrig/';
 type P = { x: number; z: number };
 const FRONT_BACK = TEAM_LEAD + TEAM_HALF_LENGTH - TEAM_FRONT_HOOVES;
 const HOOF_SPAN = TEAM_FRONT_HOOVES - TEAM_BACK_HOOVES;
@@ -95,7 +101,7 @@ describe('his team, towed after him', () => {
     }
   });
 
-  it('round a turn of 45, 90, 127 or 135 degrees cuts inside his track as a cart does: its centre more than 0.4 m inside the turn and never 0.1 m outside it, its footprint within 1.55 m of the track', () => {
+  it('round a turn of 45, 90, 127 or 135 degrees cuts inside his track as a cart does: its centre more than 0.6 m inside the turn and never 0.1 m outside it, its footprint within 2.2 m of the track', () => {
     let deepest = 0, centre = 0;
     for (const turn of [45, 90, 127, 135]) {
       const { way, track, team } = turning(turn);
@@ -107,13 +113,13 @@ describe('his team, towed after him', () => {
         outside = Math.max(outside, -insideOf(track, teamPose(t)));
       });
       // (round the two turns here sharper than a right angle he walks back past the leg he came along, and the pole
-      // pushes the team 4 and 7 cm to its far side as it comes round; round 170 degrees, walked only in the test above,
-      // it is pushed 0.42 m out and comes only 0.36 m in)
-      expect([turn, inside > 0.4, outside < 0.1]).toEqual([turn, true, true]);
+      // pushes the team 5 and 9 cm to its far side as it comes round; round 170 degrees, walked only in the test above,
+      // it is pushed 0.51 m out and comes only 0.48 m in)
+      expect([turn, inside > 0.6, outside < 0.1]).toEqual([turn, true, true]);
     }
-    expect(deepest).toBeLessThan(1.55);
-    expect(deepest).toBeGreaterThan(TEAM_HALF_WIDTH + 0.4);
-    expect(centre).toBeLessThan(0.95);
+    expect(deepest).toBeLessThan(2.2);
+    expect(deepest).toBeGreaterThan(TEAM_HALF_WIDTH + 0.7);
+    expect(centre).toBeLessThan(1.2);
   });
 
   it('walked at, is pushed back, its noses still TEAM_LEAD from him', () => {
@@ -192,6 +198,19 @@ describe('the team set down straight behind him as he will walk', () => {
 });
 
 describe('where the team stands', () => {
+  it.skipIf(!hasFile(`${RIGS}oc6095b3.obj`))('is measured on its model: its breadth, its length and its hooves (this machine only)', async () => {
+    const team = standUpright('oc6095b3', await loadObjMtl(RIGS, 'oc6095b3')), all = new THREE.Box3().setFromObject(team);
+    const boxes = meshesOf(team).map((mesh) => new THREE.Box3().setFromObject(mesh));
+    /** the middle of the hooves on the ground, those before the team's own middle or behind it, off which its chest hangs */
+    const hooves = (ahead: boolean) => {
+      const pair = new THREE.Box3();
+      for (const box of boxes) if (box.min.y < 0.01 && box.getCenter(new THREE.Vector3()).z > 0 === ahead) pair.union(box);
+      return pair.getCenter(new THREE.Vector3()).z;
+    };
+    expect([all.max.x, all.max.z, hooves(true), hooves(false)])
+      .toEqual([TEAM_HALF_WIDTH, TEAM_HALF_LENGTH, TEAM_FRONT_HOOVES, TEAM_BACK_HOOVES].map((size) => expect.closeTo(size, 2)));
+  });
+
   it('is its centre TEAM_FRONT_HOOVES behind its front hooves, toward the back ones, facing from the back ones to the front', () => {
     const pose = teamPose({ fx: 10, fz: 0, bx: 10 - HOOF_SPAN, bz: 0 });
     expect(pose.x).toBeCloseTo(10 - TEAM_FRONT_HOOVES, 9);
@@ -246,7 +265,7 @@ describe('his track laid behind him as if he had walked his way there', () => {
     const at = { x: 2, z: 10 };
     const team = teamOn(laidBehind(way, 2, at), at.x, at.z);
     let last = teamPose(team), jump = 0;
-    walkAlong([at, { x: 10, z: 10 }], 0.05, team, () => {
+    walkAlong([at, { x: 30, z: 10 }], 0.05, team, () => {
       const pose = teamPose(team);
       jump = Math.max(jump, Math.hypot(pose.x - last.x, pose.z - last.z));
       last = pose;

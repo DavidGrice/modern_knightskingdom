@@ -14,7 +14,7 @@
 // it draws nothing — which in development is said in the console, since an
 // invisible prop is easy to ship (the raiders' siege ladder was one, and two
 // placeable ornaments were).
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { loadRiggedProp, type RiggedProp as Rig } from '@/lib/propRig';
@@ -47,12 +47,6 @@ const THROW_ROLES = ['catapult_arm', 'thrower_arms', 'stone_thrower', 'arm'];
 const THROW_FOLLOWERS = ['catapult_bucket', 'stone', 'catapult_stone', 'projectile_stone'];
 /** the lab names cart/engine wheels wheel_0, wheel_1, … */
 const WHEEL_RE = /^wheel(_\d+)?$/;
-/** wheel radius in metres at the props' rendered scale; a wheel turns
- *  distance / radius radians, which is what makes rolling read as rolling
- *  rather than as a spin rate someone picked by eye */
-const WHEEL_RADIUS = 0.34;
-/** used only if a wheel group somehow arrived without a measured axle */
-const WHEEL_FALLBACK_AXLE = new THREE.Vector3(1, 0, 0);
 /** module-level scratch — a field of carts should not allocate per frame */
 const spinQuat = new THREE.Quaternion();
 /** assets already reported as not drawn (development only) — once each is enough */
@@ -76,10 +70,12 @@ export default function RiggedProp({
   buildingId,
   gaitSpeed = 0,
   scale = 1,
+  onReady,
   fallback,
 }: {
   assetId: string;
-  height: number;
+  /** how tall a piece of the catalogue stands (metres); nothing else says so for itself (lib/scale.ts) */
+  height?: number;
   position?: [number, number, number];
   yaw?: number;
   /** placed-building id, so this instance can respond to its own fire events */
@@ -94,6 +90,8 @@ export default function RiggedProp({
    *  writing new world-space geometry, so a parent scale is free to apply on
    *  top with nothing to reconcile). */
   scale?: number;
+  /** told of its rig once that has loaded, before it is first drawn */
+  onReady?: (rig: Rig) => void;
   /** what to draw instead if this asset has no rig to load (see the header) —
    *  placed by the caller: `position`, `yaw` and `scale` above are not applied
    *  to it. Leaving it out is what gets reported; an explicit `null` is a
@@ -132,6 +130,7 @@ export default function RiggedProp({
     });
     return () => { alive = false; };
   }, [assetId, height]);
+  useLayoutEffect(() => { if (rig) onReady?.(rig); }, [rig]);
 
   // no rig and nothing to draw in its place: say so, in development, once per asset
   const undrawn = rigless && fallback === undefined;
@@ -191,16 +190,17 @@ export default function RiggedProp({
     // --- wheels: turn with distance travelled, not with time ---
     const travelled = buildingId ? propTravel[buildingId] : undefined;
     if (travelled !== undefined) {
-      const spin = travelled / WHEEL_RADIUS;
       for (const [role, g] of Object.entries(rig.parts)) {
         if (!WHEEL_RE.test(role)) continue;
         // turn about the wheel's OWN axle (propRig measures it as the axis
         // the disc is thinnest along). Rotating every wheel about a fixed X
-        // tumbled the ones whose axle runs along Z — the reported wobble.
-        const axle = (g.userData.axle as THREE.Vector3 | undefined) ?? WHEEL_FALLBACK_AXLE;
+        // tumbled the ones whose axle runs along Z — the reported wobble. And
+        // by its own size: distance / radius is what makes rolling read as
+        // rolling rather than as a spin rate someone picked by eye.
+        const { axle, radius } = g.userData as { axle: THREE.Vector3; radius: number };
         if (!restQuat.current.has(g)) restQuat.current.set(g, g.quaternion.clone());
         g.quaternion.copy(restQuat.current.get(g)!)
-          .multiply(spinQuat.setFromAxisAngle(axle, spin));
+          .multiply(spinQuat.setFromAxisAngle(axle, travelled / (radius * scale)));
       }
     }
 

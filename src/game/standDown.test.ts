@@ -5,6 +5,7 @@ import { crewState, leaveEngine } from './crew';
 import { arenaState } from './arena';
 import { dungeonState } from './dungeon';
 import { NPC_KING } from './data/world';
+import { NORTH, SOUTH } from './facing';
 import { playerState, resetPlayerState } from './playerState';
 import { horses, mountHorse, registerHorse, resetRiding, ridingState } from './riding';
 import { standDown } from './standDown';
@@ -26,10 +27,11 @@ describe('standing the player down', () => {
   it('gets a rider off where he is: the horse stays there, in its own scene, its home with it', () => {
     const steed = registerHorse('steed', 'b.glb', 1322.5, 994.25, 'template-02');
     mountHorse('steed');
-    Object.assign(playerState, { x: 1301, z: 968, yaw: 0.5 });
+    Object.assign(playerState, { x: 1301, z: 968, yaw: SOUTH });
     expect(standDown()).toEqual([]);
     expect(ridingState.active).toBe(false);
-    expect([steed.x, steed.z, steed.homeX, steed.homeZ, steed.mounted, steed.world]).toEqual([1301, 968, 1301, 968, false, 'template-02']);
+    const beside = [expect.closeTo(1299.8, 9), expect.closeTo(968, 9)]; // (at their right hand: game/riding.ts)
+    expect([steed.x, steed.z, steed.homeX, steed.homeZ, steed.mounted, steed.world]).toEqual([...beside, ...beside, false, 'template-02']);
   });
 
   it('steps a crew down from the engine', () => {
@@ -71,11 +73,11 @@ describe('the knighting', () => {
   it("takes a rider to The King's Approach on foot, his horse left at home where he was", () => {
     const herd = registerHorse('herd', 'a.glb', -50, 8);
     mountHorse('herd');
-    Object.assign(playerState, { x: 12, z: 30, yaw: 1 });
+    Object.assign(playerState, { x: 12, z: 30, yaw: NORTH });
     game().beginCeremony('Knight');
     expect(game().destination).toBe('template-01');
     expect(ridingState.active).toBe(false);
-    expect([herd.x, herd.z, herd.homeX, herd.homeZ, herd.world]).toEqual([12, 30, 12, 30, null]);
+    expect([herd.x, herd.z, herd.homeX, herd.homeZ, herd.world]).toEqual([13.2, 30, 13.2, 30, null]);
     // ...and he is set before the King, on foot
     expect(playerState.pendingTeleport).toEqual({ x: NPC_KING.x, z: NPC_KING.z - 2.4, yaw: Math.PI });
   });

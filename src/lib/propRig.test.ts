@@ -42,6 +42,7 @@ vi.mock('three/examples/jsm/loaders/OBJLoader.js', () => ({
 }));
 
 import { hasAnimatedRig, loadRiggedProp } from './propRig';
+import { UNIT } from './scale';
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -110,7 +111,17 @@ describe('loadRiggedProp, when there is one', () => {
     mesh.geometry.computeBoundingBox();
     const middle = mesh.geometry.boundingBox!.getCenter(new THREE.Vector3());
     expect(middle.length()).toBeCloseTo(0, 9);
+    // and, were it a wheel: about what it would turn, the way it is thinnest, and how large it is (metres)
+    expect(rig.parts.flag.userData).toEqual({ role: 'flag', axle: new THREE.Vector3(0, 0, 1), radius: expect.closeTo(0.5, 9) });
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('hands it back life size unless it is told how tall it is to be', async () => {
+    NEXT.files = 'flag';
+    const { group, parts } = (await loadRiggedProp('zz-charted-life-size'))!;
+    group.updateMatrixWorld(true);
+    expect(new THREE.Box3().setFromObject(group).max.y).toBeCloseTo(6 * UNIT, 9);
+    expect(parts.flag.userData.radius).toBeCloseTo(UNIT, 9);
   });
 });
 

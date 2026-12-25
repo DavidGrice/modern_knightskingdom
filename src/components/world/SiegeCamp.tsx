@@ -83,7 +83,7 @@ export default function SiegeCamp() {
         {crewSpots(destination).map((c) => (
           // a figure's face is +z, a placed yaw's 0 is +z: he faces the gate down his engine's aim
           <group key={c.id} position={[c.x, c.y, c.z]} rotation-y={c.yaw}>
-            <RiggedFigure config={CREW} height={1.7} clip="anim_r_restpose" />
+            <RiggedFigure config={CREW} clip="anim_r_restpose" />
           </group>
         ))}
       </Suspense>

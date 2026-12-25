@@ -81,7 +81,7 @@ function March() {
       <group ref={cedric}>
         {/* bare-handed, and his hands up until the door is shut on him */}
         <RiggedFigure
-          config={KIND_FIGURE.cedric} height={1.9} lodExempt stance={inside ? null : HANDS_UP}
+          config={KIND_FIGURE.cedric} lodExempt stance={inside ? null : HANDS_UP}
           clip={walking.cedric ? WALK : speaks ? HIS_ACT : inside ? idle.clip : 'anim_r_restpose'}
           loop={speaks && !walking.cedric ? false : walking.cedric || !inside || idle.loop}
           onClipEnd={idle.onClipEnd} onReady={() => { loaded.current++; }}
@@ -89,7 +89,7 @@ function March() {
       </group>
       <group ref={storm}>
         <RiggedFigure
-          config={NPC_BY_ID.storm.config} height={1.75} lodExempt clip={walking.storm ? WALK : 'anim_r_restpose'}
+          config={NPC_BY_ID.storm.config} lodExempt clip={walking.storm ? WALK : 'anim_r_restpose'}
           onReady={(rig) => { loaded.current++; setHers(rig); }}
         />
         {hers && createPortal(<InRightHand has="sword" />, hers.grips.right)}

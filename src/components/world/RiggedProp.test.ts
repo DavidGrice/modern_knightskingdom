@@ -1,308 +1,261 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createElement, useState, type ComponentProps } from 'react';
 import * as THREE from 'three';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { loadRiggedProp } from '@/lib/propRig';
+import { mountScene, type Mounted } from '@/testing/scene';
+import RiggedProp, { setPropTravel, stepGait } from './RiggedProp';
 
-// The component called as a plain function, on just enough of React to hold its state between calls: a slot per hook
-// and per instance; an effect run after the render that declared it when its deps changed, its clean-up run before
-// the next run and at unmount; a setter that only stores (the test renders again when it wants to see the result); and
-// the frame loop it hands useFrame, kept so that a test can run frames. The rig loader is stood in for: `H.rigs` says
-// what each asset resolves to.
-interface Effect { deps?: unknown[]; cleanup?: void | (() => void) }
-const H = vi.hoisted(() => ({
-  inst: null as null | {
-    slots: unknown[]; i: number; pending: (() => void)[]; sets: number; frame: null | ((state: unknown, dt: number) => void);
-  },
-  rigs: {} as Record<string, unknown>,
-}));
-vi.mock('react', async (original) => {
-  const real = await original<typeof import('react')>();
-  const slot = <T,>(make: () => T): [T, number] => {
-    const c = H.inst!;
-    const i = c.i++;
-    if (!(i in c.slots)) c.slots[i] = make();
-    return [c.slots[i] as T, i];
-  };
-  return {
-    ...real,
-    useState: (init: unknown) => {
-      const c = H.inst!;
-      const [value, i] = slot(() => init);
-      return [value, (next: unknown) => { c.slots[i] = next; c.sets++; }];
-    },
-    useRef: (value: unknown) => slot(() => ({ current: value }))[0],
-    useEffect: (fn: () => void | (() => void), deps?: unknown[]) => {
-      const c = H.inst!;
-      const [effect] = slot<Effect>(() => ({}));
-      const before = effect.deps;
-      const first = !('deps' in effect);
-      effect.deps = deps;
-      if (first || !before || !deps || deps.some((d, k) => !Object.is(d, before[k]))) {
-        c.pending.push(() => {
-          if (typeof effect.cleanup === 'function') effect.cleanup();
-          effect.cleanup = fn();
-        });
-      }
-    },
-  };
-});
-vi.mock('@react-three/fiber', () => ({ useFrame: (fn: (state: unknown, dt: number) => void) => { H.inst!.frame = fn; } }));
-vi.mock('@/lib/propRig', () => ({ loadRiggedProp: async (id: string) => H.rigs[id] ?? null }));
+vi.mock('@/lib/propRig', () => ({ loadRiggedProp: vi.fn() }));
 
-import RiggedProp, { stepGait } from './RiggedProp';
-
-type Props = Parameters<typeof RiggedProp>[0];
-interface El { type: unknown; props: Record<string, unknown> & { children?: El } }
-/** one instance: `render(props?)` calls the component (with new props, if given) and then runs the effects that
- *  render scheduled; `frame(dt)` runs a frame of the loop its last render handed useFrame; `unmount()` runs every
- *  effect's clean-up; `sets()` counts the state it has set */
-function mount(first: Props) {
-  const inst = {
-    slots: [] as unknown[], i: 0, pending: [] as (() => void)[], sets: 0,
-    frame: null as null | ((state: unknown, dt: number) => void),
-  };
-  let props = first;
-  const render = (next?: Props) => {
-    if (next) props = next;
-    H.inst = inst;
-    inst.i = 0;
-    const out = (RiggedProp as unknown as (p: Props) => El | string | null)(props);
-    H.inst = null;
-    for (const effect of inst.pending.splice(0)) effect();
-    return out;
-  };
-  const unmount = () => {
-    for (const s of inst.slots) {
-      const cleanup = (s as Effect | null)?.cleanup;
-      if (typeof cleanup === 'function') cleanup();
-    }
-  };
-  return { render, unmount, sets: () => inst.sets, frame: (dt: number) => inst.frame!(null, dt) };
-}
-/** let the loader's promise, and what hangs on it, run */
-const settle = async () => { for (let i = 0; i < 4; i++) await Promise.resolve(); };
-/** a rig as lib/propRig.ts hands one back: a group, and in it a group marked with the role it plays */
-function rigWithFlag() {
-  const group = new THREE.Group();
-  const flag = new THREE.Group();
-  flag.userData.role = 'flag';
-  group.add(flag);
-  return { group, parts: { flag } };
-}
-const drawnRig = (out: El | string | null) => (out as El).props.children!.props.object as THREE.Group;
-/** a rig of one group per role, as lib/propRig.ts hands back a horse's */
+/** a rig as lib/propRig.ts hands one back: a group, and in it a group for each role */
 function rigOf(roles: string[]) {
-  const group = new THREE.Group();
-  const parts: Record<string, THREE.Group> = {};
+  const group = new THREE.Group(), parts: Record<string, THREE.Group> = {};
   for (const role of roles) {
-    const g = new THREE.Group();
-    g.userData.role = role;
-    group.add(g);
-    parts[role] = g;
+    parts[role] = new THREE.Group();
+    parts[role].userData.role = role;
+    group.add(parts[role]);
   }
   return { group, parts };
 }
-/** the part of a drawn rig (the instance's own copy) that plays a role */
-function partOf(out: El | string | null, role: string): THREE.Object3D {
-  let found: THREE.Object3D | null = null;
-  drawnRig(out).traverse((o) => { if (o.userData.role === role) found = o; });
-  return found!;
+/** the rigs there are, by asset; one that is not here has none to load */
+const rigs: Record<string, ReturnType<typeof rigOf>> = {};
+/** the next load is not back before this lets it come */
+function slowLoad() {
+  let come!: () => void;
+  vi.mocked(loadRiggedProp).mockImplementationOnce((id) => new Promise((resolve) => { come = () => resolve(rigs[id] ?? null); }));
+  return () => worlds[0].change(() => come());
 }
+
+type Props = ComponentProps<typeof RiggedProp>;
+const worlds: Mounted[] = [];
+/** a prop in a scene of its own: what is drawn of it, the part of it that plays a role, and other props for it */
+async function stand(first: Props) {
+  let set!: (props: Props) => void;
+  function Owner() {
+    const [props, setProps] = useState(first);
+    set = setProps;
+    return createElement(RiggedProp, props);
+  }
+  const world = await mountScene(createElement(Owner));
+  worlds.push(world);
+  return {
+    drawn: () => world.scene.children[0],
+    part(role: string) {
+      let found: THREE.Object3D | undefined;
+      world.scene.traverse((o) => { if (o.userData.role === role) found = o; });
+      return found!;
+    },
+    change: (props: Props) => world.change(() => set(props)),
+    frames: world.frames,
+    unmount: world.unmount,
+  };
+}
+
+/** the plain model, handed in to be drawn where there is no rig */
+const STILL = createElement('object3D', { name: 'still' });
+
+let warn: { mock: { calls: unknown[][] } };
+beforeEach(() => {
+  vi.mocked(loadRiggedProp).mockReset().mockImplementation(async (id) => rigs[id] ?? null);
+  warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+});
+afterEach(async () => {
+  for (const world of worlds.splice(0)) await world.unmount();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+  for (const id of Object.keys(rigs)) delete rigs[id];
+});
+
+describe('a prop that has a rig', () => {
+  it('draws nothing until the rig is there, then its own copy of it, placed as asked: never the fallback', async () => {
+    rigs.flagged = rigOf(['flag']);
+    const come = slowLoad();
+    const { drawn, part } = await stand({ assetId: 'flagged', height: 2, position: [1, 2, 3], yaw: 0.5, scale: 2, fallback: STILL });
+    expect(drawn()).toBeUndefined();
+    await come();
+    expect([drawn().position.toArray(), drawn().rotation.y, drawn().scale.toArray()]).toEqual([[1, 2, 3], 0.5, [2, 2, 2]]);
+    // a copy: its parts are moved every frame, and two of the same prop must not move as one
+    expect(part('flag')).toBeInstanceOf(THREE.Group);
+    expect(part('flag')).not.toBe(rigs.flagged.parts.flag);
+    expect(warn.mock.calls).toEqual([]);
+  });
+
+  it('is loaded life size, or as tall as a piece of the catalogue is said to be', async () => {
+    await stand({ assetId: 'cart' });
+    await stand({ assetId: 'cart', height: 3, fallback: null });
+    expect(vi.mocked(loadRiggedProp).mock.calls).toEqual([['cart', undefined], ['cart', 3]]);
+  });
+
+  it('is handed to its owner before it is first drawn, and again when it is another', async () => {
+    rigs.white = rigOf(['tail']);
+    rigs.black = rigOf(['tail', 'head']);
+    const onReady = vi.fn();
+    const { change, part } = await stand({ assetId: 'white', onReady });
+    expect(onReady.mock.calls.map(([{ parts }]) => parts)).toEqual([{ tail: part('tail') }]);
+    await change({ assetId: 'white', onReady, gaitSpeed: 1 });
+    expect(onReady).toHaveBeenCalledTimes(1);
+    await change({ assetId: 'black', onReady });
+    expect(onReady.mock.calls.slice(1).map(([{ parts }]) => parts)).toEqual([{ tail: part('tail'), head: part('head') }]);
+  });
+});
+
+describe('a prop with no rig to load', () => {
+  it('draws the fallback it was handed once the load has come back empty, not before', async () => {
+    const come = slowLoad();
+    const { drawn } = await stand({ assetId: 'rigless-with-fallback', height: 2, position: [1, 2, 3], fallback: STILL });
+    expect(drawn()).toBeUndefined(); // not back yet: a rig may still come
+    await come();
+    expect([drawn().name, drawn().position.toArray()]).toEqual(['still', [0, 0, 0]]);
+    expect(warn.mock.calls).toEqual([]);
+  });
+
+  it('handed no fallback draws nothing, and in development says so: once for the asset, however many stand about', async () => {
+    const come = slowLoad();
+    const { drawn } = await stand({ assetId: 'rigless' });
+    expect(warn.mock.calls).toEqual([]); // not back yet is not the same as not there
+    await come();
+    expect(drawn()).toBeUndefined();
+    await stand({ assetId: 'rigless' });
+    expect(warn.mock.calls).toEqual([['[RiggedProp] "rigless" is NOT DRAWN: it has no rig to load, and was given no fallback to draw instead']]);
+  });
+
+  it('handed an explicit null draws nothing and says nothing: that is a caller meaning it', async () => {
+    const { drawn } = await stand({ assetId: 'rigless-on-purpose', fallback: null });
+    expect(drawn()).toBeUndefined();
+    expect(warn.mock.calls).toEqual([]);
+  });
+
+  it('keeps quiet about it in a production build', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    const { drawn } = await stand({ assetId: 'rigless-in-production' });
+    expect(drawn()).toBeUndefined();
+    expect(warn.mock.calls).toEqual([]);
+  });
+});
+
+describe('a prop that becomes another', () => {
+  it('from one with no rig to one with: draws no fallback for the new one, whose load is not back, and reports only the old', async () => {
+    rigs.rigged = rigOf(['flag']);
+    const { change, drawn, part } = await stand({ assetId: 'none', fallback: STILL });
+    expect(drawn().name).toBe('still');
+    const come = slowLoad();
+    await change({ assetId: 'rigged', fallback: STILL });
+    expect(drawn()).toBeUndefined();
+    await come();
+    expect(part('flag')).toBeDefined();
+    expect(warn.mock.calls).toEqual([]);
+
+    const bare = await stand({ assetId: 'none-either' });
+    await bare.change({ assetId: 'rigged' });
+    expect(warn.mock.calls.map(([line]) => String(line).split('"')[1])).toEqual(['none-either']);
+  });
+
+  it('from one with a rig to one without: goes on drawing the rig it had until the new load is back, then the fallback', async () => {
+    rigs.rigged = rigOf(['flag']);
+    const { change, drawn, part } = await stand({ assetId: 'rigged' });
+    const had = part('flag');
+    const come = slowLoad();
+    await change({ assetId: 'none', fallback: STILL });
+    expect(part('flag')).toBe(had);
+    await come();
+    expect(drawn().name).toBe('still');
+    expect(warn.mock.calls).toEqual([]);
+  });
+
+  it('of the same model at another height loads again: nothing is drawn until that is back', async () => {
+    const { change, drawn } = await stand({ assetId: 'resized', height: 2 });
+    expect(warn.mock.calls).toHaveLength(1);
+    const come = slowLoad();
+    await change({ assetId: 'resized', height: 3, fallback: STILL });
+    expect(drawn()).toBeUndefined();
+    await come();
+    expect(drawn().name).toBe('still');
+    await change({ assetId: 'resized', height: 3 });
+    expect(drawn()).toBeUndefined();
+    expect(warn.mock.calls).toHaveLength(1); // reported once
+  });
+
+  it('does not take the load of the one it was, however late that comes', async () => {
+    rigs.first = rigOf(['flag']);
+    rigs.second = rigOf(['banner']);
+    const come = slowLoad();
+    const { change, part } = await stand({ assetId: 'first' });
+    await change({ assetId: 'second' });
+    await come();
+    expect([part('flag'), part('banner')]).toEqual([undefined, expect.any(THREE.Group)]);
+  });
+
+  it('or is gone before its load is back: nothing comes of that load', async () => {
+    rigs.late = rigOf(['flag']);
+    const come = slowLoad(), onReady = vi.fn();
+    const { drawn, unmount } = await stand({ assetId: 'late', onReady });
+    await unmount();
+    await come();
+    expect(drawn()).toBeUndefined();
+    expect(onReady).not.toHaveBeenCalled();
+  });
+});
+
+describe('the wheels of a prop that rolls', () => {
+  it('each turn about their own axle, by the way it has come for their own size', async () => {
+    rigs.cart = rigOf(['body', 'wheel_0', 'wheel_1']);
+    rigs.cart.parts.wheel_0.userData = { role: 'wheel_0', axle: new THREE.Vector3(0, 0, 1), radius: 0.7 };
+    rigs.cart.parts.wheel_1.userData = { role: 'wheel_1', axle: new THREE.Vector3(1, 0, 0), radius: 0.35 };
+    const turned = (object: THREE.Object3D) => new THREE.Vector3(object.rotation.x, object.rotation.y, object.rotation.z).toArray().map((r) => +r.toFixed(9));
+    for (const [scale, by] of [[1, 0.5], [2, 0.25]]) {
+      const { frames, part } = await stand({ assetId: 'cart', buildingId: 'cart', scale });
+      setPropTravel('cart', 5);
+      await frames(1);
+      setPropTravel('cart', 0.35);
+      await frames(2); // where it is now, not that again each frame
+      expect(turned(part('wheel_0'))).toEqual([0, 0, by]);
+      expect(turned(part('wheel_1'))).toEqual([2 * by, 0, 0]);
+      expect(turned(part('body'))).toEqual([0, 0, 0]);
+    }
+  });
+});
+
 /** a standalone horse's legs, as lib/propRig.ts numbers them, and the merchant's team's, as the rig lab names them */
 const HORSE_LEGS = [0, 1, 2, 3].flatMap((i) => [`leg_upper#${i}`, `leg_lower#${i}`]);
 const TEAM_LEGS = ['horse_L', 'horse_R'].flatMap((side) =>
   ['FL', 'FR', 'BL', 'BR'].flatMap((leg) => [`${side}_leg_${leg}_upper`, `${side}_leg_${leg}_lower`]));
 
-afterEach(() => {
-  vi.unstubAllEnvs();
-  vi.restoreAllMocks();
-  for (const id of Object.keys(H.rigs)) delete H.rigs[id];
-});
-const warnings = () => vi.spyOn(console, 'warn').mockImplementation(() => {});
-
-describe('RiggedProp, for an asset that has a rig', () => {
-  it('draws nothing until the rig is there, then its own copy of it, placed as asked — never the fallback', async () => {
-    const rig = rigWithFlag();
-    H.rigs['zz-flagged'] = rig;
-    const warn = warnings();
-    const { render } = mount({ assetId: 'zz-flagged', height: 2, position: [1, 2, 3], yaw: 0.5, scale: 2, fallback: 'STILL' });
-    expect(render()).toBeNull();
-    await settle();
-    const out = render() as El;
-    expect(out.type).toBe('group');
-    expect([out.props.position, out.props['rotation-y'], out.props.scale]).toEqual([[1, 2, 3], 0.5, 2]);
-    expect(out.props.children!.type).toBe('primitive');
-    // a copy: its parts are moved every frame, and two of the same prop must not move as one
-    expect(drawnRig(out)).not.toBe(rig.group);
-    expect(drawnRig(out).children.map((c) => c.userData.role)).toEqual(['flag']);
-    expect(warn).not.toHaveBeenCalled();
-  });
-});
-
-describe('RiggedProp, for an asset with no rig to load', () => {
-  it('draws the fallback it was handed, as handed, once the load has come back empty — not before', async () => {
-    const warn = warnings();
-    const still = { piece: 'the plain model' } as unknown as Props['fallback'];
-    const { render } = mount({ assetId: 'zz-rigless-with-fallback', height: 2, position: [1, 2, 3], fallback: still });
-    expect(render()).toBeNull(); // not back yet: a rig may still come
-    await settle();
-    expect(render()).toBe(still);
-    expect(warn).not.toHaveBeenCalled();
-  });
-
-  it('handed no fallback draws nothing, and in development says so — once for the asset, however many stand about', async () => {
-    const warn = warnings();
-    const first = mount({ assetId: 'zz-rigless', height: 2 });
-    expect(first.render()).toBeNull();
-    expect(warn).not.toHaveBeenCalled(); // not back yet is not the same as not there
-    await settle();
-    expect(first.render()).toBeNull();
-    expect(first.render()).toBeNull();
-    const second = mount({ assetId: 'zz-rigless', height: 2 });
-    second.render();
-    await settle();
-    expect(second.render()).toBeNull();
-    expect(warn.mock.calls).toEqual([['[RiggedProp] "zz-rigless" is NOT DRAWN: it has no rig to load, and was given no fallback to draw instead']]);
-  });
-
-  it('handed an explicit null draws nothing and says nothing: that is a caller meaning it', async () => {
-    const warn = warnings();
-    const { render } = mount({ assetId: 'zz-rigless-on-purpose', height: 2, fallback: null });
-    render();
-    await settle();
-    expect(render()).toBeNull();
-    expect(warn).not.toHaveBeenCalled();
-  });
-
-  it('keeps quiet about it in a production build', async () => {
-    vi.stubEnv('NODE_ENV', 'production');
-    const warn = warnings();
-    const { render } = mount({ assetId: 'zz-rigless-in-production', height: 2 });
-    render();
-    await settle();
-    expect(render()).toBeNull();
-    expect(warn).not.toHaveBeenCalled();
-  });
-});
-
-describe('RiggedProp, when a mounted one is given another asset', () => {
-  it('from one with no rig to one with: the empty load is forgotten at once — no fallback for the new asset, no report of it', async () => {
-    H.rigs['zz-b-rigged'] = rigWithFlag();
-    const warn = warnings();
-    const still = { piece: 'the plain model' } as unknown as Props['fallback'];
-    const withFallback = mount({ assetId: 'zz-a-rigless', height: 2, fallback: still });
-    withFallback.render();
-    await settle();
-    expect(withFallback.render()).toBe(still);
-    // the asset changes; the fallback is still handed in, and is not drawn for an asset whose load is not back
-    expect(withFallback.render({ assetId: 'zz-b-rigged', height: 2, fallback: still })).toBeNull();
-    await settle();
-    expect(drawnRig(withFallback.render()).children.map((c) => c.userData.role)).toEqual(['flag']);
-    expect(warn).not.toHaveBeenCalled();
-    // and one handed no fallback: the asset with no rig is reported, the one that follows it is not
-    const bare = mount({ assetId: 'zz-a-rigless', height: 2 });
-    bare.render();
-    await settle();
-    bare.render();
-    bare.render({ assetId: 'zz-b-rigged', height: 2 });
-    await settle();
-    bare.render();
-    expect(warn.mock.calls.map((c) => String(c[0]).split('"')[1])).toEqual(['zz-a-rigless']);
-  });
-
-  it('from one with a rig to one without: the rig it had goes on being drawn until the new load is back, then the fallback', async () => {
-    H.rigs['zz-c-rigged'] = rigWithFlag();
-    const warn = warnings();
-    const still = { piece: 'the plain model' } as unknown as Props['fallback'];
-    const { render } = mount({ assetId: 'zz-c-rigged', height: 2 });
-    render();
-    await settle();
-    const had = drawnRig(render());
-    expect(drawnRig(render({ assetId: 'zz-d-rigless', height: 2, fallback: still }))).toBe(had);
-    await settle();
-    expect(render()).toBe(still);
-    expect(warn).not.toHaveBeenCalled();
-  });
-
-  it('the same asset at another height is another load: nothing is drawn until that one is back, and the asset is reported once', async () => {
-    const warn = warnings();
-    const still = { piece: 'the plain model' } as unknown as Props['fallback'];
-    const { render } = mount({ assetId: 'zz-e-rigless', height: 2 });
-    render();
-    await settle();
-    render();
-    expect(warn).toHaveBeenCalledTimes(1);
-    expect(render({ assetId: 'zz-e-rigless', height: 3, fallback: still })).toBeNull(); // another load: not back yet
-    await settle();
-    expect(render()).toBe(still);
-    expect(render({ assetId: 'zz-e-rigless', height: 3 })).toBeNull();
-    expect(warn).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('RiggedProp, unmounted before its load is back', () => {
-  it('sets nothing afterwards — neither a rig nor an empty load', async () => {
-    H.rigs['zz-late-rigged'] = rigWithFlag();
-    const warn = warnings();
-    const rigged = mount({ assetId: 'zz-late-rigged', height: 2 });
-    const rigless = mount({ assetId: 'zz-late-rigless', height: 2 });
-    rigged.render();
-    rigless.render();
-    rigged.unmount();
-    rigless.unmount();
-    await settle();
-    expect([rigged.sets(), rigless.sets()]).toEqual([0, 0]);
-    expect(warn).not.toHaveBeenCalled();
-  });
-});
-
-describe('RiggedProp, walking a horse', () => {
-  it("steps the merchant's team at a standalone horse's cadence, at the same speed: one gait clock, moved on once a frame", async () => {
+describe('a horse that walks', () => {
+  /** the merchant's team and a horse by itself, a second on at `gaitSpeed`, their clocks begun together */
+  async function aSecondOn(gaitSpeed: number) {
     vi.spyOn(Math, 'random').mockReturnValue(0); // every clock starts at 0
-    H.rigs['zz-team'] = rigOf([...TEAM_LEGS, 'horse_L_tail', 'horse_R_tail']);
-    H.rigs['zz-horse'] = rigOf([...HORSE_LEGS, 'tail']);
-    const team = mount({ assetId: 'zz-team', height: 1.7, gaitSpeed: 1.4 });
-    const horse = mount({ assetId: 'zz-horse', height: 1.7, gaitSpeed: 1.4 });
-    team.render();
-    horse.render();
-    await settle();
-    const [teamOut, horseOut] = [team.render(), horse.render()];
-    for (let f = 0; f < 64; f++) {
-      team.frame(1 / 64);
-      horse.frame(1 / 64);
-    }
+    rigs.team = rigOf([...TEAM_LEGS, 'horse_L_tail', 'horse_R_tail']);
+    rigs.horse = rigOf([...HORSE_LEGS, 'tail']);
+    const team = await stand({ assetId: 'team', gaitSpeed }), horse = await stand({ assetId: 'horse', gaitSpeed });
+    await team.frames(64, 1 / 64);
+    await horse.frames(64, 1 / 64);
+    return { team, horse };
+  }
+
+  it("steps in the merchant's team at the cadence of a horse by itself, at the same speed: one gait clock, moved on once a frame", async () => {
+    const { team, horse } = await aSecondOn(1.4);
     // a second at 1.4 m/s: the clock at 2.2 + 1.4 x 1.8 = 4.72 rad, an upper leg swung sin(4.72) x 0.55 — not 9.44 rad,
     // where the team's own block moved it on again after the standalone horse's block
-    expect(partOf(teamOut, 'horse_L_leg_FL_upper').rotation.x).toBeCloseTo(Math.sin(4.72) * 0.55, 12);
+    expect(team.part('horse_L_leg_FL_upper').rotation.x).toBeCloseTo(Math.sin(4.72) * 0.55, 12);
     // each of the team's legs as the standalone horse's on the same diagonal: FL with the front-left (#0), FR with the
     // front-right (#1), BL with the back-left (#2), BR with the back-right (#3)
     for (const side of ['horse_L', 'horse_R']) {
       for (const [leg, i] of [['FL', 0], ['FR', 1], ['BL', 2], ['BR', 3]] as const) {
         for (const half of ['upper', 'lower']) {
-          expect([side, leg, half, partOf(teamOut, `${side}_leg_${leg}_${half}`).rotation.x])
-            .toEqual([side, leg, half, partOf(horseOut, `leg_${half}#${i}`).rotation.x]);
+          expect([side, leg, half, team.part(`${side}_leg_${leg}_${half}`).rotation.x])
+            .toEqual([side, leg, half, horse.part(`leg_${half}#${i}`).rotation.x]);
         }
       }
     }
   });
 
-  it("swishes each of the team's tails as a standalone horse swishes its own, the right one a beat ahead", async () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0);
-    H.rigs['zz-team-tails'] = rigOf([...TEAM_LEGS, 'horse_L_tail', 'horse_R_tail']);
-    H.rigs['zz-horse-tail'] = rigOf([...HORSE_LEGS, 'tail']);
+  it("swishes each of the team's tails as a horse by itself swishes its own, the right one a beat ahead", async () => {
     for (const gaitSpeed of [0, 1.4]) {
-      const team = mount({ assetId: 'zz-team-tails', height: 1.7, gaitSpeed });
-      const horse = mount({ assetId: 'zz-horse-tail', height: 1.7, gaitSpeed });
-      team.render();
-      horse.render();
-      await settle();
-      const [teamOut, horseOut] = [team.render(), horse.render()];
-      for (let f = 0; f < 64; f++) {
-        team.frame(1 / 64);
-        horse.frame(1 / 64);
-      }
+      const { team, horse } = await aSecondOn(gaitSpeed);
       // a second on: sin(2.4) x 0.3 about its own y, and the right one sin(2.4 + 1.3) x 0.3 — never swung as a leg
-      const [left, right] = [partOf(teamOut, 'horse_L_tail'), partOf(teamOut, 'horse_R_tail')];
+      const [left, right] = [team.part('horse_L_tail'), team.part('horse_R_tail')];
       expect(left.rotation.y).toBeCloseTo(Math.sin(2.4) * 0.3, 12);
-      expect(left.rotation.y).toBe(partOf(horseOut, 'tail').rotation.y);
+      expect(left.rotation.y).toBe(horse.part('tail').rotation.y);
       expect(right.rotation.y).toBeCloseTo(Math.sin(2.4 + 1.3) * 0.3, 12);
       for (const tail of [left, right]) expect(tail.rotation.x).toBeCloseTo(0, 12);
     }

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { bareRig } from '@/testing/figure';
 import { CLIP_FPS, turned, type Turn } from './clips';
-import { UNIT } from './figures';
+import { UNIT } from '../scale';
 import { BONES } from './joints';
 import { BURDENS, HANDS_UP, SEATED } from './stances';
 

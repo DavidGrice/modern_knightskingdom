@@ -174,7 +174,6 @@ export default function CharacterCreator() {
             <div className="kk-forge-stage">
               <RotatablePreview
                 config={config}
-                height={2.2}
                 clip={pose === 'running' ? 'anim_c_walk' : 'anim_r_restpose'}
                 className="kk-forge-canvas"
               />

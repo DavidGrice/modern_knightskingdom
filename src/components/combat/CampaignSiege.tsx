@@ -59,7 +59,7 @@ function Soldier({ index }: { index: number }) {
   });
   return (
     <group ref={group} visible={false}>
-      <RiggedFigure config={SOLDIER} height={1.7} clip={clip} onReady={setRig} />
+      <RiggedFigure config={SOLDIER} clip={clip} onReady={setRig} />
       <LoadoutGear rig={rig} loadout="sword_shield" />
     </group>
   );

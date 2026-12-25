@@ -3,7 +3,7 @@
 // PropModel.tsx's per-node useModel+clone(true)+traverse path is fine for a
 // one-off prop, but a few dozen trees each paying that cost (plus a separate
 // draw call per sub-mesh) adds up. Here the same normalize-upright-and-ground
-// step runs once per (url, targetHeight) pair, each sub-mesh's local
+// step runs once per (url, height) pair, each sub-mesh's local
 // transform is baked into its own geometry, and every node becomes one row in
 // that sub-mesh's InstancedMesh — same visual result as PropModel, one draw
 // call per sub-mesh instead of one per node.
@@ -14,7 +14,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { isFlame } from '@/lib/flames';
-import { normalizeUpright } from '@/lib/obj/normalize';
+import { modelName } from '@/lib/modelName';
+import { standUpright } from '@/lib/obj/standUpright';
 import { useFrame } from '@react-three/fiber';
 import { worldEnv } from '@/game/env';
 import { useModel } from '@/game/models';
@@ -49,11 +50,10 @@ export function useDisposeSubMeshes(subMeshes: SubMesh[]): void {
   }, [subMeshes]);
 }
 
-function useInstancedSubMeshes(url: string, targetHeight: number, selfLit: boolean): SubMesh[] {
+function useInstancedSubMeshes(url: string, height: number | undefined, selfLit: boolean): SubMesh[] {
   const scene = useModel(url);
   const subMeshes = useMemo(() => {
-    const inner = scene.clone(true);
-    const holder = normalizeUpright(inner, targetHeight); // stand upright (see PropModel.tsx), scaled, grounded
+    const holder = standUpright(modelName(url), scene.clone(true), height); // (as PropModel.tsx does)
     holder.updateMatrixWorld(true);
 
     const subMeshes: SubMesh[] = [];
@@ -86,7 +86,7 @@ function useInstancedSubMeshes(url: string, targetHeight: number, selfLit: boole
       subMeshes.push({ geometry, material });
     });
     return subMeshes;
-  }, [scene, targetHeight, selfLit]);
+  }, [scene, url, height, selfLit]);
   useDisposeSubMeshes(subMeshes);
   return subMeshes;
 }
@@ -226,7 +226,8 @@ export function InstancedProp({
   url, height, nodes, selfLit = false, frustumCulled = true,
 }: {
   url: string;
-  height: number;
+  /** how tall a piece of the catalogue stands (metres); nothing else says so for itself (lib/scale.ts) */
+  height?: number;
   nodes: InstancedNode[];
   /** O6 · give the instances a low, always-on emissive so they stay visibly
    *  findable at night instead of depending entirely on scene lighting. */

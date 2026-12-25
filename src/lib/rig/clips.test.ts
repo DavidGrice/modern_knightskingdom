@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { loadClip, turned, type Turn } from './clips';
-import { UNIT } from './figures';
+import { UNIT } from '../scale';
 import { BONES, type RigBone } from './joints';
 
 const X = new THREE.Vector3(1, 0, 0), UP = new THREE.Vector3(0, 1, 0), AHEAD = new THREE.Vector3(0, 0, 1);

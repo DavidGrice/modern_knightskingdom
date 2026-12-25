@@ -31,9 +31,13 @@ were being played, and have somebody hanging in the air: those are put where the
         parts   the numbers of the parts it turns (left out for a map, of which there is no .obj file)
         runs    the same parts in the .glb file (left out for a minifigure, of which there is none)
 
-`bakes`: what of the original's maps is no ground to stand on, by map: their runs.
-    leftOut   what the game leaves out, by what it is: the toy figures that stand about, most of them
-    overhead  what hangs over the road before a castle's gate
+`bakes`: what of the original's maps is not drawn as it lies in the file, by map.
+    leftOut   what the game leaves out, by what it is: the toy figures that stand about, most of them. Their runs
+    overhead  what hangs over the road before a castle's gate, and is no ground to stand on. Its runs
+    setOut    what is set out on the land, by what it is: carts, engines, goods. Of each, in the file's units and axes:
+        box     two corners of the box it fills once its parts are put right. Nothing else has a corner in there
+        ground  how high the land is under the middle of it. Most were set out a little over it, some on the studs of a road's
+                plates, which are only printed on these here
 
 `figures`: how a minifigure hangs together, of each model that is one (or has one on a horse). By model, by bone (named as the
 original's animations name them), all of it where our file has it once its parts are put right:
@@ -98,6 +102,18 @@ OVERHEAD = {
 # and who hangs in the air there: Richard and Cedric at the second, Richard at the last
 IN_THE_AIR = {'challenge-2': [226, 246], 'challenge-6': [369]}
 
+# and what is set out on their land: models by themselves, on open ground. (Theirs is the measure of a minifigure, but the
+# land is drawn larger than that. A castle, a road and the bridge at the third are of the land. The dragon at the fourth is
+# left as it is drawn there: it is to frighten people)
+SET_OUT = {
+    'template-01': {158: "the King's cart"},
+    'template-02': {161: 'the quintain', 198: 'the stand'},
+    'template-04': {129: 'an axe cart', 226: 'a trebuchet', 409: 'a siege tower', 591: 'a catapult', 638: 'a throne'},
+    'template-05': {2: 'a powder mine', 7: 'a charge', 12: 'a barrel', 556: 'a chest'},
+    'template-06': {2: 'a trebuchet', 485: 'a cannon on wheels', 830: 'a cannon', 887: 'a siege tower'},
+    'template-07': {78: 'a jail tower', 180: 'a jail', 238: 'a tower'},
+}
+
 # A part without a shape of its own, that only holds others together
 GROUP = 0xFFFF
 # What the original's file has of a part besides: the kind of the chunk that throws a picture on it, or has it mirror one,
@@ -146,7 +162,8 @@ def main():
     elif asked.what == 'cloths':
         print(table(cloths_of))
     else:
-        print('{\n"leftOut":' + table(left_out_of) + ',\n"overhead":' + table(overhead_of) + '\n}')
+        print('{\n' + ',\n'.join(f'"{what}":{table(of)}' for what, of in (
+            ('leftOut', left_out_of), ('overhead', overhead_of), ('setOut', set_out_of))) + '\n}')
 
 
 # ---- what is wanted of a model ----
@@ -177,6 +194,27 @@ def left_out_of(name, path, pictures):
 
 def overhead_of(name, path, pictures):
     return name in OVERHEAD and parts_of([OVERHEAD[name]], path, pictures)[0]
+
+
+def set_out_of(name, path, pictures):
+    if name not in SET_OUT:
+        return None
+    root, _ = tree(path)
+    drawn, _ = faces(path, pictures)
+    corners = corners_of(drawn, turns_in(root, []))
+
+    def thing(what, own):
+        # (a hair larger than it is: our files' numbers are good to no more)
+        low, high = ([round(end(at[i] for part in own for at in corners.get(part, [])) + by, 2) for i in range(3)]
+                     for end, by in ((min, -0.02), (max, 0.02)))
+        others = {part for part, theirs in corners.items() if part not in own
+                  and any(all(low[i] <= at[i] <= high[i] for i in range(3)) for at in theirs)}
+        assert not others, (name, what, others)
+        middle = [(low[0] + high[0]) / 2, (low[2] + high[2]) / 2]
+        below = [y for number, _, face in drawn if number not in own for y in heights_at(middle, face) if y > high[1] - 1]
+        return {'box': [low, high], 'ground': tidy(min(below), 2)}
+
+    return {what: thing(what, numbers_in(find(number, root))) for number, what in SET_OUT[name].items()}
 
 
 def parts_of(lists, path, pictures):
@@ -250,8 +288,8 @@ def colours_under(path, pictures):
         shutil.copy(os.path.join(pictures, 'creator2000.pal'), folder)
         plain, colours = faces(path, folder)
     under, counted = {}, {}
-    for (number, material, _, count), (_, own, _, _) in zip(faces(path, pictures)[0], plain):
-        first = counted.get(number, 0)
+    for (number, material, corners), (_, own, _) in zip(faces(path, pictures)[0], plain):
+        first, count = counted.get(number, 0), len(corners) - 2
         counted[number] = first + count
         if material.startswith('tex'):
             add_run(under.setdefault(colours[own], []), number, first, count)
@@ -478,7 +516,7 @@ def turns_in(root, in_the_air):
 
 def faces(path, pictures):
     """The faces of our .obj file of the model at `path`, in its order: (the number of the part, the name of the material, the
-    first corner, how many triangles). And the materials' colours."""
+    corners). (The .glb file has a triangle for each corner but two.) And the materials' colours."""
     import export_textured
     with tempfile.TemporaryDirectory() as folder:
         written, _ = export_textured.export_textured(path, folder, tex_dir=pictures)
@@ -494,7 +532,7 @@ def faces(path, pictures):
         elif word == 'usemtl':
             material = rest[0]
         elif word == 'f':
-            found.append((number, material, corners[int(rest[0].split('/')[0]) - 1], len(rest) - 2))
+            found.append((number, material, [corners[int(one.split('/')[0]) - 1] for one in rest]))
     for line in materials:
         word, *rest = line.split() or ['']
         if word == 'newmtl':
@@ -509,13 +547,41 @@ def triangles(path, pictures):
     to a material, in the order in which the parts first use them."""
     first, runs = {}, {}
     materials, counted = {}, {}
-    for number, name, corner, count in faces(path, pictures)[0]:
+    for number, name, corners in faces(path, pictures)[0]:
         material = materials.setdefault(name, len(materials))
-        start = counted.get(material, 0)
+        start, count = counted.get(material, 0), len(corners) - 2
         counted[material] = start + count
-        first.setdefault(number, corner)
+        first.setdefault(number, corners[0])
         runs.setdefault(number, []).append([material, start, count])
     return first, runs
+
+
+def corners_of(drawn, turns):
+    """By the number of a part: where the corners of its faces, of those `drawn`, are once these turns are done, in our files'
+    units and axes."""
+    from export_obj import mat_vec
+    corners = {}
+    for number, _, face in drawn:
+        corners.setdefault(number, set()).update((x, -y, z) for x, y, z in face)
+    for point, put_right, shift, numbers in turns:
+        about = [v / 1000 for v in point]
+        for number in numbers:
+            corners[number] = {tuple(add(add(mat_vec(put_right, add(at, [-v for v in about])), about), [v / 1000 for v in shift]))
+                               for at in corners.get(number, [])}
+    return {number: [(x, -y, z) for x, y, z in those] for number, those in corners.items()}
+
+
+def heights_at(spot, face):
+    """How high `face` is over the spot (x, z), if it is there: once for each of its triangles that is."""
+    (ax, ay, az), *rest = face
+    for (bx, by, bz), (cx, cy, cz) in zip(rest, rest[1:]):
+        area = (bx - ax) * (cz - az) - (cx - ax) * (bz - az)
+        if abs(area) < 1e-6:  # it stands upright
+            continue
+        b = ((spot[0] - ax) * (cz - az) - (cx - ax) * (spot[1] - az)) / area
+        c = ((bx - ax) * (spot[1] - az) - (spot[0] - ax) * (bz - az)) / area
+        if min(b, c, 1 - b - c) >= 0:
+            yield ay + b * (by - ay) + c * (cy - ay)
 
 
 def runs_of(numbers, runs):

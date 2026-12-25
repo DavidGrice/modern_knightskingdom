@@ -32,6 +32,7 @@ import { useEnemyStore } from '@/game/combat';
 import { registerDefender, resetDefenders } from '@/game/defenders';
 import { playerState } from '@/game/playerState';
 import { gameClock } from '../clock';
+import { RIDERS_REACH } from '@/lib/horses';
 import { JOINTS } from '@/lib/rig/joints';
 import { bareRig } from '@/testing/figure';
 
@@ -172,6 +173,22 @@ describe('arriving within reach (stepEnemy)', () => {
     expect(new Set(again.slice(0, 12))).toEqual(new Set(['anim_r_restpose']));
     expect(again[12]).toBe('anim_g_crossbowshot');
     expect(f.cue.n).toBe(2);
+  });
+
+  it('a rider strikes from further off than a man on foot, over the head of his horse: at a guard, and at the player', () => {
+    resetDefenders(new Set());
+    /** how far off his mark, at (0, 0), he is as he first strikes at it */
+    const halts = (mount?: EnemyData['mountAsset']) => {
+      const f = frameOf(enemy({ kind: 'mountedRaider', raid: false, ranged: false, mountAsset: mount }, { x: 0, z: 9, state: 'chase' }));
+      for (let i = 0; i < 300 && f.data.mob.state !== 'attack'; i++) stepEnemy(f, 1 / 60);
+      return Math.hypot(f.data.mob.x, f.data.mob.z);
+    };
+    Object.assign(playerState, { x: 0, y: 0, z: 0 });
+    expect([halts(), halts('l7339231')]).toEqual([expect.closeTo(1.8, 1), expect.closeTo(RIDERS_REACH + 0.1, 1)]);
+    Object.assign(playerState, { x: 200, z: 200 });
+    Object.assign(registerDefender('g9', 0, 0, 0), { hp: 100, maxHp: 100 });
+    expect([halts(), halts('l7339231')]).toEqual([expect.closeTo(1.7, 1), expect.closeTo(RIDERS_REACH, 1)]);
+    resetDefenders(new Set());
   });
 });
 

@@ -7,6 +7,7 @@ import type { EnemyData } from '@/game/combat';
 import type { RigJoint, RiggedMinifig } from '@/lib/minifigRig';
 import { destinationGroundY, homeGroundY } from '@/game/ground';
 import { figureTurn } from '@/game/facing';
+import { NOSE } from '@/lib/horses';
 
 /** an enemy's own state, moved in place by its frame */
 export type Mob = EnemyData['mob'];
@@ -20,7 +21,12 @@ export interface Route {
    *  piece to batter through to it either — the grid's word at that moment, which a thief gives up his store on
    *  (step.ts), never a later reading held against a route worked out before the grid changed */
   noWay?: boolean;
+  /** how far before him his horse's neck reaches (metres), a rider's: by so much further off he batters a wall */
+  ahead?: number;
 }
+
+/** the route of an enemy who has not worked one out yet */
+export const newRoute = (data: EnemyData): Route => ({ pts: [], i: 0, t: 0, tx: 0, tz: 0, ahead: data.mountAsset ? NOSE : 0 });
 
 /** G-10 · a swing as his figure is cued with it: its count, and whether its blow waits for the clip's release (a shot
  *  drawn: the clip from its first frame) or landed at once (the clip from its hit) */

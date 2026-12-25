@@ -20,9 +20,6 @@ export interface RiggedMinifig {
 export type Hand = 'left' | 'right';
 export const HANDS: readonly Hand[] = ['left', 'right'];
 
-/** how tall a figure is by itself: five bricks. (The King's crown and the Bull's horns come on top.) */
-export const FIGURE_HEIGHT = 1.75;
-
 type Look = Omit<FigureLook, 'name'>;
 const COLOURED: Partial<Record<RigBone, 'armColor' | 'handColor' | 'legColor' | 'hipColor'>> = {
   leftarm: 'armColor', rightarm: 'armColor', lefthand: 'handColor', righthand: 'handColor',
@@ -74,12 +71,10 @@ const pattern = loadedOnce(async (look: Look): Promise<THREE.Group> => {
   return group;
 }, (look) => [look.headDonor, look.bodyDonor, look.armColor, look.handColor, look.legColor, look.hipColor].join('|'));
 
-/** A figure of this look, `height` metres tall without what it wears on its head. All that is hung on it is as large as it
- *  is on a figure of FIGURE_HEIGHT, and grows and shrinks along with it. */
-export async function assembleRiggedMinifig(look: Look, height = FIGURE_HEIGHT): Promise<RiggedMinifig> {
+/** A figure of this look. All of them are as tall as one another, 1.75 m: the King's crown and the Bull's horns come on top. */
+export async function assembleRiggedMinifig(look: Look): Promise<RiggedMinifig> {
   const [first, rest] = await Promise.all([pattern(look), loadRest()]);
   const group = first.clone(true);
-  group.scale.setScalar(height / FIGURE_HEIGHT);
   const named = (name: string) => group.getObjectByName(name) as THREE.Group;
   const joints = Object.fromEntries(BONES.map((bone) => [bone, named(jointName(bone))])) as Record<RigBone, THREE.Group>;
   const grips = Object.fromEntries(HANDS.map((hand) => [hand, named(gripName(hand))])) as Record<Hand, THREE.Group>;

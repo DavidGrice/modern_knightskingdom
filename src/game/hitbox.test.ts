@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { measureHitBoxes, type RigJoint } from '@/lib/minifigRig';
+import { SADDLE_Y } from '@/lib/horses';
+import { measureHitBoxes, measureHorse, type RigJoint } from '@/lib/minifigRig';
 import { standFigure, type Part } from '@/testing/figure';
-import { MOUNT_SEAT_Y } from './data/enemies';
-import { feetOf, headY, hitTestCharacter, registerHitbox, unregisterHitbox } from './hitbox';
+import { feetOf, headY, hitboxes, hitTestCharacter, registerHitbox, unregisterHitbox } from './hitbox';
 
 const HEAD: Part = { part: 'head', at: [0, 1.6, 0], half: [0.15, 0.15, 0.15] };
 const TRUNK: Part = { part: 'body', at: [0, 1.1, 0], half: [0.2, 0.3, 0.15] };
@@ -104,12 +104,29 @@ describe('where on somebody a shot lands', () => {
   });
 });
 
+describe('a rider and his horse', () => {
+  it('are both his to be hit, whichever is loaded first, and each has its place taken by another of its kind only', () => {
+    const horse = () => measureHorse({ body: new THREE.Group().add(new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.9, 3).translate(0, -0.5, 0))) });
+    const shots = () => [met(spot(-5, 1.1, 0), spot(5, 1.1, 0)), met(spot(-5, -0.5, 0), spot(5, -0.5, 0))];
+    standFigure('7', spot(0, 0, 0), 0, [TRUNK]);
+    expect(shots()).toEqual(['body', null]);
+    registerHitbox('7', horse());
+    expect(shots()).toEqual(['body', 'horse']);
+    standFigure('7', spot(0, 0, 0), 0, [HEAD]); // (he is drawn anew: with no trunk)
+    expect(shots()).toEqual([null, 'horse']);
+    registerHitbox('7', horse());
+    expect([shots(), hitboxes['7'].map(({ part }) => part)]).toEqual([[null, 'horse'], ['head', 'horse']]);
+    unregisterHitbox('7');
+    expect(shots()).toEqual([null, null]);
+  });
+});
+
 describe('where a foe stands', () => {
   it('is where his frame has put him: on the ground, up on a wall; and his head is over that, on a horse if he has one', () => {
     const at = { x: 4, z: 5 };
     expect(feetOf(at)).toEqual({ x: 4, y: 0, z: 5 }); // (before his first frame)
     expect(feetOf({ ...at, standY: 14.2 })).toEqual({ x: 4, y: 14.2, z: 5 });
     expect(feetOf({ ...at, standY: 1, postY: 4.1, elevated: true }).y).toBe(4.1);
-    expect([headY({ mob: { standY: 2 } }), headY({ mob: { standY: 2 }, mountAsset: 'l7339231' })]).toEqual([3.8, expect.closeTo(3.8 + MOUNT_SEAT_Y, 9)]);
+    expect([headY({ mob: { standY: 2 } }), headY({ mob: { standY: 2 }, mountAsset: 'l7339231' })]).toEqual([3.8, expect.closeTo(3.8 + SADDLE_Y, 9)]);
   });
 });

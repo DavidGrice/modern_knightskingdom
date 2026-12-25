@@ -175,10 +175,10 @@ describe('damagePlayer', () => {
       // in the saddle at home: got off where he fell, his horse left there, its home with it
       const steed = registerHorse('koSteed', 'a.glb', -50, 8);
       mountHorse('koSteed');
-      Object.assign(playerState, { x: -51.8, z: 9.8, yaw: 0.3 });
+      Object.assign(playerState, { x: -51.8, z: 9.8, yaw: 0 });
       damagePlayer(999);
       expect(ridingState.active).toBe(false);
-      expect([steed.x, steed.z, steed.homeX, steed.homeZ, steed.mounted]).toEqual([-51.8, 9.8, -51.8, 9.8, false]);
+      expect([steed.x, steed.z, steed.homeX, steed.homeZ, steed.mounted]).toEqual([expect.closeTo(-50.6, 9), 9.8, expect.closeTo(-50.6, 9), 9.8, false]); // (at their right hand)
       // crewing an engine: stepped down from it, so that its position no longer holds him there
       crewState.engineId = 'b1';
       damagePlayer(999);
@@ -202,7 +202,7 @@ describe('damagePlayer', () => {
       mountHorse('koAway');
       Object.assign(playerState, { x: 1301, z: 968, yaw: 0 });
       damagePlayer(999);
-      expect([away.x, away.z, away.world, away.mounted, game().destination]).toEqual([1301, 968, 'template-02', false, null]);
+      expect([away.x, away.z, away.world, away.mounted, game().destination]).toEqual([1302.2, 968, 'template-02', false, null]);
       // in the arena, put down outside the ring: stood down too, before that early way out
       useGameStore.setState({ destination: 'arena' } as never);
       arenaState.active = true;

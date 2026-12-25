@@ -1,11 +1,10 @@
 'use client';
-// Normalized rendering for the extracted GLB props: the exporter kept the OBJ
-// convention (model-up along -Y, arbitrary units), so every prop is flipped
-// upright, scaled to a target height and grounded at y=0.
+// A model of the original's, drawn on its own: stood upright on the ground, and as large as it is beside a minifigure
+// (lib/scale.ts).
 import { useMemo } from 'react';
 import * as THREE from 'three';
 import { modelName } from '@/lib/modelName';
-import { normalizeUpright } from '@/lib/obj/normalize';
+import { standUpright } from '@/lib/obj/standUpright';
 import { castAndCatchShadows } from '@/lib/shadows';
 import { useModel } from '@/game/models';
 
@@ -69,16 +68,15 @@ function fixAlphaMasks(root: THREE.Object3D) {
 // component, a save reload with 40 of the same piece — gets a cache hit.
 const normalizedPropCache = new Map<string, THREE.Group>();
 
-export function useNormalizedProp(url: string, targetHeight: number): THREE.Group {
+/** The model at `url`, stood upright: life size, or `height` metres tall, which is for a piece of the catalogue. Everybody
+ *  who asks for the same is given the same: draw a copy of it. */
+export function useNormalizedProp(url: string, height?: number): THREE.Group {
   const scene = useModel(url);
   return useMemo(() => {
-    const cacheKey = `${url}::${targetHeight}`;
+    const cacheKey = `${url}::${height}`;
     const cached = normalizedPropCache.get(cacheKey);
     if (cached) return cached;
-    const inner = scene.clone(true);
-    const holder = normalizeUpright(inner, targetHeight); // stand upright (see resources README), scaled, grounded
-    const wrapper = new THREE.Group();
-    wrapper.add(holder);
+    const wrapper = new THREE.Group().add(standUpright(modelName(url), scene.clone(true), height));
     wrapper.traverse((c) => {
       if ((c as THREE.Mesh).isMesh) {
         const mesh = c as THREE.Mesh;
@@ -95,14 +93,15 @@ export function useNormalizedProp(url: string, targetHeight: number): THREE.Grou
     if (ALPHA_MASK_ASSETS.has(modelName(url))) fixAlphaMasks(wrapper);
     normalizedPropCache.set(cacheKey, wrapper);
     return wrapper;
-  }, [scene, targetHeight, url]);
+  }, [scene, height, url]);
 }
 
 export default function PropModel({
   url, height, position = [0, 0, 0], yaw = 0, scale = 1,
 }: {
   url: string;
-  height: number;
+  /** how tall a piece of the catalogue stands (metres); nothing else says so for itself (lib/scale.ts) */
+  height?: number;
   position?: [number, number, number];
   yaw?: number;
   scale?: number;

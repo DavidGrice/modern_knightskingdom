@@ -11,10 +11,9 @@ import type { RiggedMinifig } from '@/lib/minifigRig';
 import type { FigureLook } from '@/game/types';
 
 function Spinner({
-  config, height, clip, yawRef, interactedRef, held,
+  config, clip, yawRef, interactedRef, held,
 }: {
   config: FigureLook;
-  height: number;
   clip: string;
   yawRef: React.MutableRefObject<number>;
   interactedRef: React.MutableRefObject<boolean>;
@@ -27,21 +26,20 @@ function Spinner({
     if (holder.current) holder.current.rotation.y = yawRef.current;
   });
   return (
-    <group ref={holder} position={[0, -height / 2 + 0.05, 0]}>
-      <RiggedFigure config={config} height={height} clip={clip} onReady={setRig} />
+    <group ref={holder} position={[0, -0.84, 0]}>
+      <RiggedFigure config={config} clip={clip} onReady={setRig} />
       {rig && held?.(rig)}
     </group>
   );
 }
 
 export default function RotatablePreview({
-  config, height = 2.2, clip = 'anim_c_walk', className, cameraY = 0.4, cameraZ = 4.2, held,
+  config, clip = 'anim_c_walk', className, cameraZ = 3.35, held,
 }: {
   config: FigureLook;
-  height?: number;
   clip?: string;
   className?: string;
-  cameraY?: number;
+  /** how far off they are seen from (metres) */
   cameraZ?: number;
   held?: (rig: RiggedMinifig) => React.ReactNode;
 }) {
@@ -68,12 +66,12 @@ export default function RotatablePreview({
       onPointerUp={() => { dragging.current = false; }}
       onPointerCancel={() => { dragging.current = false; }}
     >
-      <Canvas camera={{ position: [0, cameraY, cameraZ], fov: 42 }}>
+      <Canvas camera={{ position: [0, 0.32, cameraZ], fov: 42 }}>
         <ambientLight intensity={1.25} />
         <directionalLight position={[3, 5, 4]} intensity={2.4} />
         <directionalLight position={[-3, 2, -3]} intensity={0.65} color="#ffd9a0" />
         <directionalLight position={[0, 3, -5]} intensity={1.0} color="#cfd8ff" />
-        <Spinner config={config} height={height} clip={clip} yawRef={yaw} interactedRef={interacted} held={held} />
+        <Spinner config={config} clip={clip} yawRef={yaw} interactedRef={interacted} held={held} />
       </Canvas>
     </div>
   );

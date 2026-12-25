@@ -107,6 +107,7 @@ export async function unfurlGlb(name: string, meshes: readonly THREE.Mesh[]): Pr
     cloth.geometry = takeOut(meshes, here.map(({ run }) => run), Object.keys(mesh.geometry.attributes));
     let first = 0;
     for (const { wave, nth, run: [, , triangles] } of here) first = unfurl(cloth.geometry, first, 3 * triangles, wave, nth);
+    enclose(cloth.geometry);
     mesh.parent!.add(cloth);
   }
 }
@@ -119,6 +120,7 @@ export async function unfurlObj(name: string, parts: readonly THREE.Mesh[]): Pro
       const cloth = new Cloth().copy(part, false);
       cloth.material = wear(part.material);
       unfurl(cloth.geometry, 0, cloth.geometry.getAttribute('position').count, wave, nth);
+      enclose(cloth.geometry);
       part.parent!.add(cloth);
       part.removeFromParent();
     }
@@ -158,8 +160,25 @@ function unfurl(geometry: THREE.BufferGeometry, first: number, count: number, { 
     at.addScaledVector(way, far * Math.sin(begin));
     position.setXYZ(i, at.x, at.y, at.z);
   }
+  return next;
+}
+
+/** Has a cloth, whose corners these are, wave as one does that is `scale` times as large: whoever asks has made it that. */
+export function scaleWaves(geometry: THREE.BufferGeometry, corners: readonly number[], scale: number): void {
+  const { sway, run } = geometry.attributes; // (what `rise` and `run` say besides is the same for a cloth of any size)
+  for (const i of corners) {
+    sway.setXYZ(i, scale * sway.getX(i), scale * sway.getY(i), scale * sway.getZ(i));
+    run.setW(i, run.getW(i) / Math.sqrt(scale));
+  }
+  enclose(geometry);
+}
+
+/** writes down what ball all of a cloth stays in, on either side */
+function enclose(geometry: THREE.BufferGeometry): void {
+  const { sway } = geometry.attributes, far = new THREE.Vector3();
+  let farthest = 0;
+  for (let i = 0; i < sway.count; i++) farthest = Math.max(farthest, far.fromBufferAttribute(sway, i).length());
   geometry.boundingBox = null;
   geometry.computeBoundingSphere();
-  geometry.boundingSphere!.radius += 2 * most; // from one side to the other
-  return next;
+  geometry.boundingSphere!.radius += 2 * farthest; // from one side to the other
 }

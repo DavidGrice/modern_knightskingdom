@@ -1,6 +1,7 @@
 'use client';
 // A brick figure that moves: put together for a look (lib/rig/assemble.ts) and playing whatever clip it is told to. Everybody
-// is drawn by it: the player's own figure and those of the menus, the court, the villagers and the foes.
+// is drawn by it, the player's own figure and those of the menus, the court, the villagers and the foes, and they are all as
+// tall as one another, as the original's are (lib/scale.ts).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -19,11 +20,9 @@ const LOOK_EVERY = 0.2;
 const at = new THREE.Vector3(), player = new THREE.Vector3();
 
 export default function RiggedFigure({
-  config, height = 1.75, clip, loop = true, timeScale = 1, onClipEnd, onReady, lodExempt = false, stance = null, cue, from = 0,
+  config, clip, loop = true, timeScale = 1, onClipEnd, onReady, lodExempt = false, stance = null, cue, from = 0,
 }: {
   config: FigureLook;
-  /** without what it wears on its head */
-  height?: number;
   clip: string;
   loop?: boolean;
   timeScale?: number;
@@ -39,7 +38,7 @@ export default function RiggedFigure({
   /** the frame the clip is started from: a blow that lands at once shows from its hit (game/combat/fightClips.ts) */
   from?: number;
 }) {
-  const rig = useRig(config, height);
+  const rig = useRig(config);
   const endRef = useRef(onClipEnd);
   endRef.current = onClipEnd;
 

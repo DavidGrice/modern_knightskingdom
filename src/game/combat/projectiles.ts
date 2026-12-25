@@ -7,7 +7,7 @@ import type { Object3D } from 'three';
 import { audio } from '@/lib/audio';
 import { useGameStore } from '../store/gameStore';
 import { playerState } from '../playerState';
-import { ridingState } from '../riding';
+import { eyeHeight } from '../riding';
 import { hitTestCharacter, standingY, PART_DAMAGE, PART_LABEL, type PartHit } from '../hitbox';
 import { firstInTheWay, GROUND_LOS_Y } from '../navgrid';
 import { groundYIn } from '../ground';
@@ -59,11 +59,8 @@ export const useBoltStore = create<BoltStore>((set, get) => ({
 /** the player's own shots that are on their way, for whoever has no hit boxes to be asked about: a dragon overhead */
 export const playersShots = (): Bolt[] => useBoltStore.getState().bolts.filter((b) => !b.hostile && b.stuckAt === undefined);
 
-/** how high over his feet a shot leaves the player's hands: from the saddle that is his seat and his own height, or a level
- *  shot would leave from the horse's shoulder and go into the ground */
-function muzzleHeight(): number {
-  return ridingState.active ? 2.35 : 1.45;
-}
+/** how far under their eyes a shot leaves the player's hands (metres) */
+const UNDER_THE_EYES = 0.15;
 
 /** loose a shot the way the player looks */
 function loose(kind: 'bolt' | 'arrow', speed: number, damage: number): void {
@@ -75,7 +72,7 @@ function loose(kind: 'bolt' | 'arrow', speed: number, damage: number): void {
     id: boltSeq++,
     kind,
     world: st.destination ?? null,
-    pos: { x: x + way.x * 0.6, y: y + muzzleHeight() + way.y * 0.6, z: z + way.z * 0.6 },
+    pos: { x: x + way.x * 0.6, y: y + eyeHeight() - UNDER_THE_EYES + way.y * 0.6, z: z + way.z * 0.6 },
     vel: { x: way.x * speed, y: way.y * speed, z: way.z * speed },
     age: 0,
     damage: damage * (onBattlement() ? 1.25 : 1) * (st.perks.includes('quick_draw') ? PERK_FX.quick_draw.rangedTimes : 1),

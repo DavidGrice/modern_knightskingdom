@@ -1,7 +1,7 @@
 'use client';
 // Tools the original has none of, built here for a brick figure's hand: through the ring of its fingers like everything else
 // it holds (a ring takes a shaft as thick as this), upright, and what they strike with to the front.
-import { UNIT } from '@/lib/rig/figures';
+import { UNIT } from '@/lib/scale';
 import type { MeshProps } from './Moulded';
 
 type Tool = { mesh?: MeshProps };

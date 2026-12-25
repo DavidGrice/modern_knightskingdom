@@ -103,10 +103,9 @@ function EquipmentSection() {
     <div className="equip-layout" style={{ marginBottom: 22 }}>
       <RotatablePreview
         config={character}
-        height={2.2}
         clip="anim_r_restpose"
         className="equip-preview"
-        cameraZ={5.2}
+        cameraZ={4.15}
         held={(rig) => (
           <>
             {/* the paperdoll holds what is READIED (Wave 7), so clicking a

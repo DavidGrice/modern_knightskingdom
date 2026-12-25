@@ -11,7 +11,7 @@ import { audio } from '@/lib/audio';
 import { playerState } from '@/game/playerState';
 import { combatState, damagePlayer, tryDodge, DODGE_SPEED } from '@/game/combat';
 import { arenaState, ARENA_ENV_BY_ID } from '@/game/arena';
-import { ridingState, dismountHorse } from '@/game/riding';
+import { eyeHeight, ridingState, dismountHorse } from '@/game/riding';
 import { fireCannon, ramCheck } from '@/game/siege';
 import { cartState, cartLivePos } from '@/game/carts';
 import { statsAccum } from '@/game/statsAccum';
@@ -39,7 +39,7 @@ export function relocate(pos: { current: THREE.Vector3 }, yaw: { current: number
   if (combatState.teleportTo) {
     pos.current.set(combatState.teleportTo[0], EYE_HEIGHT, combatState.teleportTo[1]);
     combatState.teleportTo = null;
-    if (ridingState.active) dismountHorse(pos.current.x + 2, pos.current.z, yaw.current);
+    if (ridingState.active) dismountHorse(pos.current.x, pos.current.z, yaw.current);
   }
 
   // relocate the player on request (keep enter/exit, etc.)
@@ -250,7 +250,7 @@ export function walk(st: ReturnType<typeof useGameStore.getState>, kb: Record<st
 
   // collisions (game/playerPhysics/collide.ts): placed pieces, the village's huts and the signpost, trees and
   // rocks, the pond and water, a landscape's walls, the world's edge — or an interior's walls
-  const eyeOff = riding ? EYE_HEIGHT + 0.85 : EYE_HEIGHT;
+  const eyeOff = eyeHeight();
   ({ nx, nz } = collide(st, riding, { x: p.x, y: p.y - eyeOff, z: p.z }, nx, nz));
   p.x = nx;
   p.z = nz;

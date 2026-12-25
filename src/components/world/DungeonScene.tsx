@@ -104,7 +104,7 @@ function CaptiveFigure({ room, ox, oz }: { room: DungeonRoom; ox: number; oz: nu
   return (
     <Suspense fallback={null}>
       <group ref={group} position={[room.cx - ox, 0, room.cz - oz]}>
-        <RiggedFigure config={CAPTIVE_CONFIG} height={1.75} clip={clip} lodExempt />
+        <RiggedFigure config={CAPTIVE_CONFIG} clip={clip} lodExempt />
       </group>
     </Suspense>
   );
@@ -126,7 +126,7 @@ function RelicMarker({ room, ox, oz }: { room: DungeonRoom; ox: number; oz: numb
   return (
     <group ref={ref} position={[room.cx - ox, 0.05, room.cz - oz]}>
       <Suspense fallback={null}>
-        <RealPropPart id="chest" height={0.55} />
+        <RealPropPart id="chest" />
       </Suspense>
       <pointLight intensity={0.7} distance={4.5} color="#e8c141" />
     </group>

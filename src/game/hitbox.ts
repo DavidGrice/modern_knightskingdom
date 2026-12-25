@@ -10,19 +10,20 @@
 //
 // A leaf, and mutable: the boxes come from inside the 3D tree and are read by the combat the store is part of.
 import * as THREE from 'three';
-import type { RigJoint } from '@/lib/minifigRig';
-import { GRAZE, type HitBox } from '@/lib/rig/hitboxes';
+import { GRAZE, type HitBox, type HitPart } from '@/lib/rig/hitboxes';
 import { entersBox } from '@/lib/segmentBox';
 import { exposeDebug } from '@/lib/debugHooks';
-import { MOUNT_SEAT_Y } from './data/enemies';
+import { SADDLE_Y } from '@/lib/horses';
 
 interface Vec { x: number; y: number; z: number }
 
 /** everybody who can be hit, by his owner's id (an enemy's) */
 export const hitboxes: Record<string, HitBox[]> = {};
 
+/** What of `id` can be hit: his figure, or the horse under him, in place of the one he had. (They are loaded one by one.) */
 export function registerHitbox(id: string, boxes: HitBox[]) {
-  hitboxes[id] = boxes;
+  const horse = boxes[0]?.part === 'horse';
+  hitboxes[id] = [...(hitboxes[id] ?? []).filter(({ part }) => (part === 'horse') !== horse), ...boxes];
 }
 
 export function unregisterHitbox(id: string) {
@@ -30,8 +31,9 @@ export function unregisterHitbox(id: string) {
 }
 
 /** Where a shot landed matters: a head shot should be worth taking the
- *  harder shot for, and a limb hit should not read the same as a chest hit. */
-export const PART_DAMAGE: Record<RigJoint, number> = {
+ *  harder shot for, and a limb hit should not read the same as a chest hit.
+ *  A rider's horse takes some of it for him, and hides him from ahead. */
+export const PART_DAMAGE: Record<HitPart, number> = {
   head: 2.0,
   body: 1.0,
   hips: 0.9,
@@ -39,17 +41,18 @@ export const PART_DAMAGE: Record<RigJoint, number> = {
   rightarm: 0.65,
   leftleg: 0.6,
   rightleg: 0.6,
+  horse: 0.5,
 };
 
-export const PART_LABEL: Record<RigJoint, string> = {
+export const PART_LABEL: Record<HitPart, string> = {
   head: 'Head', body: 'Chest', hips: 'Body',
-  leftarm: 'Arm', rightarm: 'Arm', leftleg: 'Leg', rightleg: 'Leg',
+  leftarm: 'Arm', rightarm: 'Arm', leftleg: 'Leg', rightleg: 'Leg', horse: 'Horse',
 };
 
 /** what a shot has hit, and where: in the frame of the joint that part of him hangs from, so that whatever sticks there
  *  goes with it from then on */
 export interface PartHit {
-  part: RigJoint;
+  part: HitPart;
   joint: THREE.Object3D;
   /** the spot, and the way the shot was going (a unit step) */
   at: THREE.Vector3;
@@ -125,7 +128,7 @@ export function feetOf(m: Standing & { x: number; z: number }): Vec {
 
 /** the height of the top of a foe's head, his horse and all */
 export function headY(e: { mob: Standing; mountAsset?: string }): number {
-  return standingY(e.mob) + (e.mountAsset ? MOUNT_SEAT_Y : 0) + TALL;
+  return standingY(e.mob) + (e.mountAsset ? SADDLE_Y : 0) + TALL;
 }
 
 exposeDebug('__kkhitbox', hitboxes);

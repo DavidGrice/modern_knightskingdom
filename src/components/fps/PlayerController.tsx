@@ -4,8 +4,9 @@
 // (input/), relocation (game/playerPhysics/), the arrow keys' look (input/), movement (game/playerPhysics/), the
 // world's per-frame ticks (game/worldTick.ts), what the player is looking at and acting on (game/interaction/), the
 // world's half-second sweep — then what the frame publishes: playerState, the aim readout, the camera
-// (publishPlayerState.ts, aimReadout.ts, cameraRig.ts). The pointer lock, mouse look and the keyboard are input/'s
-// hooks, the field of view cameraRig.ts's.
+// (publishPlayerState.ts, aimReadout.ts, cameraRig.ts). All of it comes before anything else in the world has its turn
+// (useWorldFrame.ts): the horse under the player and their own figure would trail them by a frame. The pointer lock, mouse
+// look and the keyboard are input/'s hooks, the field of view cameraRig.ts's.
 import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -30,6 +31,7 @@ import { newFloorTrack } from '@/game/playerPhysics/vertical';
 import { holdToAct, dropHold } from '@/game/interaction/holdToAct';
 import { courtBarks } from '@/game/courtBarks';
 import { MAX_STEP_S } from '@/game/clock';
+import { THEN_THE_PLAYER } from '../world/useWorldFrame';
 
 
 export { playerState };
@@ -169,7 +171,7 @@ export default function PlayerController() {
     readAim(st, camera, aimTimer, frozen, dt);
     pinNameplate(camera, gl);
     placeCamera(st, camera, pos, yaw, pitch);
-  });
+  }, THEN_THE_PLAYER);
 
   return null;
 }

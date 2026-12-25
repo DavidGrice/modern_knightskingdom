@@ -122,8 +122,6 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
       audio.play('treasure', 0.6);
     }
   } else if (t.kind === 'dismount') {
-    const fx = -Math.sin(yaw.current);
-    const fz = -Math.cos(yaw.current);
     // G27 · dismounting AT a built stable stables the horse: it stops
     // wandering the meadow and becomes homestead property, assignable to a
     // defender who then patrols mounted. Catching one is the ride itself —
@@ -134,7 +132,7 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
     const ridden = ridingState.horseId;
     const stable = buildingsIn(st.buildings, st.destination).find((b) => b.type === 'stable' && isBuilt(b)
       && Math.hypot(b.x - pos.current.x, b.z - pos.current.z) < 6);
-    dismountHorse(pos.current.x - fx * 1.2, pos.current.z - fz * 1.2, yaw.current);
+    dismountHorse(pos.current.x, pos.current.z, yaw.current);
     if (ridden && stable && canStable(ridden)) {
       st.stableHorse(ridden);
       st.notify('The horse is stabled — assign it to a defender in the Roster ({roster}).', true);
@@ -192,7 +190,7 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
   } else if (t.kind === 'man_engine') {
     const b = st.buildings.find((x) => x.id === t.id);
     if (b) {
-      if (ridingState.active) dismountHorse(pos.current.x + 1.4, pos.current.z, yaw.current);
+      if (ridingState.active) dismountHorse(pos.current.x, pos.current.z, yaw.current);
       manEngine(
         b, labOccupyMode(labAssetId(b.type)), yaw.current,
         BUILDABLE_BY_ID[b.type]?.size?.[2] ?? 2, BUILDABLE_BY_ID[b.type]?.size?.[1] ?? 2,

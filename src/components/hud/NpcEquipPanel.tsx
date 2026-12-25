@@ -189,10 +189,9 @@ export default function NpcEquipPanel() {
       <div className="equip-layout">
         <RotatablePreview
           config={config}
-          height={2.2}
           clip="anim_r_restpose"
           className="equip-preview"
-          cameraZ={5.2}
+          cameraZ={4.15}
           // what they would be seen wearing in the world: a weapon only on a
           // sworn defender (Defenders.tsx draws it; an ordinary villager's
           // figure has none), armor and a carrier on anyone
