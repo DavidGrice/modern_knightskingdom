@@ -1,6 +1,6 @@
 // The game's own stylesheets, read for a test: every rule under the selectors a browser makes of it, however it is nested.
 import { readFileSync } from 'node:fs';
-import postcss, { type ChildNode, type Container, type Rule } from 'postcss';
+import postcss, { list, type ChildNode, type Container, type Rule } from 'postcss';
 
 export interface CssRule {
   /** its selectors, each with all that it is nested in */
@@ -31,6 +31,32 @@ export function readCss(file: string | URL): CssRule[] {
   };
   read(postcss.parse(readFileSync(file, 'utf8')), [], []);
   return rules;
+}
+
+/** Every selector that one with `:is(a, b)` in it stands for, with a `|` where the one that was picked has been put in. */
+function picks(selector: string): string[] {
+  const at = selector.indexOf(':is(');
+  if (at < 0) return [selector];
+  let end = at + 4;
+  for (let deep = 1; deep; end++) deep += selector[end] === '(' ? 1 : selector[end] === ')' ? -1 : 0;
+  return list.comma(selector.slice(at + 4, end - 1)).flatMap((one) => picks(`${selector.slice(0, at)}|${one}${selector.slice(end)}`));
+}
+
+/** What a selector asks of each thing on the way down to the one that is meant: its class, its state ... */
+const steps = (selector: string): string[][] => list.space(selector).filter((step) => !/^[>+~]$/.test(step)).map((step) => step.match(/::?[\w-]+(\([^)]*\))?|\.[\w-]+|\[[^\]]+\]|[\w-]+|\*/g) ?? []);
+
+/** Whether rules for all of `wide` are rules for everything that `narrow` means, as far as their words tell: `.btn` for
+ *  `.page .btn.main:hover`, `*` for all but an ornament, `label:not(.on)` for `label:hover` but not for `label.on`. */
+export function covers(wide: string[], narrow: string): boolean {
+  const met = (step: string[], by: string[]) => step.every((one) => one === '*' || by.includes(one) || (one.startsWith(':not(') && !by.includes(one.slice(5, -1))));
+  const ornament = (step: string[]) => step.find((one) => one.startsWith('::'));
+  const one = (asks: string[][], has: string[][]) => {
+    const what = asks.at(-1)!, it = has.at(-1)!;
+    if (!met(what, it) || ornament(what) !== ornament(it)) return false;
+    let above = has.length - 1;
+    return asks.slice(0, -1).reverse().every((step) => { while (above-- > 0) if (met(step, has[above])) return true; return false; });
+  };
+  return picks(narrow).every((it) => wide.flatMap(picks).some((what) => one(steps(what), steps(it))));
 }
 
 /** What says where a thing stands or how large it is: the business of whoever lays a screen out, never of a style. */

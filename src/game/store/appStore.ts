@@ -48,13 +48,13 @@ interface Settings {
   minimapDefaultSize: 'small' | 'large';
   /** the style of the interface (src/skins/) */
   uiTheme: SkinId;
+  /** how large its words are, and all that is measured by them: 1 is as usual */
+  wordSize: number;
+  /** its words in one strong colour on one plain ground, whatever the style (skins/contrast.css): until it has been set
+   *  here, as the player's system asks for it */
+  strongContrast: boolean;
+  /** which key does what (data/keybinds.ts), and which button of a pad (data/gamepadInput.ts) */
   keybinds: Record<string, string>;
-  /** Wave 33: the 8 GAMEPAD_BUTTONS actions (gamepadInput.ts), now
-   *  rebindable via Options > Keybinds > Gamepad — same table-of-indices
-   *  shape as `keybinds` above, just button indices instead of KeyboardEvent
-   *  codes. The movement poll's d-pad (pollGamepad, components/fps/input/
-   *  pads.ts) stays out of this table entirely (see gamepadInput.ts's
-   *  header); jump/interact/sprint joined it in Wave 61. */
   gamepadButtons: Record<string, number>;
   /** Wave 15: which device's prompt text/glyphs the HUD should show.
    *  'auto' (default) follows whichever device actually produced the last
@@ -92,6 +92,8 @@ const DEFAULT_SETTINGS: Settings = {
   colorblindMode: false,
   minimapDefaultSize: 'small',
   uiTheme: DEFAULT_SKIN,
+  wordSize: 1,
+  strongContrast: false,
   keybinds: DEFAULT_KEYBINDS,
   gamepadButtons: DEFAULT_GAMEPAD_BUTTONS,
   inputMode: 'auto',
@@ -125,6 +127,11 @@ function loadSettings(): Settings {
   // suggestion is allowed to pick the default; never re-suggested on a later
   // load, never overrides anything a returning player already has saved
   const freshInstall = raw === null;
+  const begun: Settings = {
+    ...DEFAULT_SETTINGS,
+    ...(freshInstall ? { graphicsQuality: suggestGraphicsQuality() } : {}),
+    strongContrast: window.matchMedia?.('(prefers-contrast: more)').matches === true, // (as in skins/early.ts)
+  };
   try {
     const saved = JSON.parse(raw || '{}');
     const migrated = migrateGraphicsQuality(saved.graphicsQuality);
@@ -132,8 +139,7 @@ function loadSettings(): Settings {
     // (or before rebinding shipped at all) still has every key bound — and
     // the shipped KeyG collision split (keybinds.ts's mergeStoredKeybinds)
     return {
-      ...DEFAULT_SETTINGS,
-      ...(freshInstall ? { graphicsQuality: suggestGraphicsQuality() } : {}),
+      ...begun,
       ...saved,
       ...(migrated ? { graphicsQuality: migrated } : {}),
       ...(isSkin(saved.uiTheme) ? {} : { uiTheme: DEFAULT_SKIN }),
@@ -144,10 +150,7 @@ function loadSettings(): Settings {
       gamepadButtons: { ...DEFAULT_GAMEPAD_BUTTONS, ...(saved.gamepadButtons ?? {}) },
     };
   } catch {
-    return {
-      ...DEFAULT_SETTINGS,
-      ...(freshInstall ? { graphicsQuality: suggestGraphicsQuality() } : {}),
-    };
+    return begun;
   }
 }
 

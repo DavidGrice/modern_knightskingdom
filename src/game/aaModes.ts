@@ -21,8 +21,8 @@ interface AaModeInfo {
 }
 
 export const AA_MODES: AaModeInfo[] = [
-  { id: 'off', label: 'Off', blurb: "Today's rendering, unchanged. No extra GPU cost." },
-  { id: 'fxaa', label: 'FXAA', blurb: 'Fast edge-smoothing shader. Cheapest option, softens fine detail slightly.' },
-  { id: 'smaa', label: 'SMAA', blurb: 'Sharper edge-smoothing than FXAA for a similar cost. A good default upgrade.' },
-  { id: 'supersample2x', label: 'Supersample 2x', blurb: 'Renders at double resolution internally for the cleanest edges. Roughly 4x the pixel cost — best on Balanced/Ultra with a strong GPU.' },
+  { id: 'off', label: 'Off', blurb: 'Edges as they come. It costs nothing.' },
+  { id: 'fxaa', label: 'FXAA', blurb: 'The quickest way to smooth edges. It softens small things a little.' },
+  { id: 'smaa', label: 'SMAA', blurb: 'Smooth edges, and small things stay sharp, at about the same cost as FXAA. A good one to try first.' },
+  { id: 'supersample2x', label: 'SSAA', blurb: 'Draws everything twice as fine: the cleanest edges, for about four times the work. For a strong graphics card.' },
 ];

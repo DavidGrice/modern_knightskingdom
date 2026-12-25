@@ -13,6 +13,7 @@
     --weight-num: 700;
     --size-mast: 6.75rem;
     --size-title: 2.5rem;
+    --title-long: 5.6;
     --size-head: 1.6875rem;
     --size-text: 1.3125rem;
     --size-btn: 1.4375rem;
@@ -134,7 +135,11 @@
       &.on { background: linear-gradient(90deg, #4a1f63, #b2487a 60%, #e9b45c); }
       &.on i { background: url(./sun.svg) center / 1.875rem no-repeat, radial-gradient(circle, var(--or) .5625rem, transparent .625rem); }
     }
-    .ui-key { color: var(--key-ink); background: var(--gilt); border-radius: .75rem; box-shadow: 0 0 0 .125rem var(--night), 0 0 0 .1875rem #dcb257; }
+    .ui-key {
+      color: var(--key-ink); background: var(--gilt); border-radius: .75rem; box-shadow: 0 0 0 .125rem var(--night), 0 0 0 .1875rem #dcb257;
+      &:is(button):hover { filter: brightness(1.08); }
+      &.on { color: #f8df9c; background: #5c1c46; }
+    }
     .ui-tile { /* a card of the deck, blue, plum and green in turn */
       --deep: #1f1a5e, #120e3c;
       --frame: inset 0 0 0 .09375rem #f0d58c, inset 0 0 0 .28125rem var(--night), inset 0 0 0 .34375rem rgb(220 178 87 / .65);

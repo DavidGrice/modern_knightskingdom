@@ -1,10 +1,20 @@
 'use client';
 import { useLayoutEffect, useRef } from 'react';
-import type { Skin } from '@/skins/skin';
+import type { CoverView, Skin } from '@/skins/skin';
 import type { DoorShape } from '@/skins/view';
 
 /** a window that is being pulled larger gets its new picture when it has come to rest (ms) */
 const AT_REST = 120;
+
+/** Paints a style's cover, `dots` of them to a unit of its own. */
+export function paintCover(sheet: HTMLCanvasElement, skin: Skin, view: CoverView, dots: number): void {
+  sheet.width = Math.round(view.w * dots);
+  sheet.height = Math.round(view.h * dots);
+  const g = sheet.getContext('2d');
+  if (!g) return;
+  g.scale(sheet.width / view.w, sheet.height / view.h); // (to the very edge: a part of a pixel left bare would show as a line)
+  skin.cover(g, view);
+}
 
 /** The picture a style paints for the front door, over the whole window and as sharp as the screen is. */
 export default function Cover({ skin, shape }: { skin: Skin; shape: DoorShape }) {
@@ -12,14 +22,7 @@ export default function Cover({ skin, shape }: { skin: Skin; shape: DoorShape })
   const painted = useRef<Skin | null>(null);
   useLayoutEffect(() => {
     const paint = () => {
-      const { unit, view: { w, h } } = shape, sheet = canvas.current!;
-      const sharp = Math.min(window.devicePixelRatio || 1, 2) * unit;
-      sheet.width = Math.round(w * sharp);
-      sheet.height = Math.round(h * sharp);
-      const g = sheet.getContext('2d');
-      if (!g) return;
-      g.scale(sheet.width / w, sheet.height / h); // (to the very edge: a part of a pixel left bare would show as a line)
-      skin.cover(g, shape.view);
+      paintCover(canvas.current!, skin, shape.view, Math.min(window.devicePixelRatio || 1, 2) * shape.unit);
       painted.current = skin;
     };
     if (painted.current !== skin) { paint(); return; } // (before one sees anything of it)

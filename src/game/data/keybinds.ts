@@ -1,7 +1,5 @@
-// Named-action keybind table: every remappable key in the game, pulled out
-// of GameScreen.tsx/PlayerController.tsx's hardcoded switch/keys.current
-// checks into one place a Settings screen can rebind (see OptionsStack.tsx).
-// Escape (pause/back) stays hardcoded — it's universal, not a gameplay bind.
+// Every key that can be changed, by what is done with it: the usual ones, and the names and groups the options list them by
+// (stacks/options/KeysPage.tsx). Escape (go back, or pause) is not among them: it is the same everywhere.
 
 interface KeybindGroup {
   label: string;
@@ -12,44 +10,44 @@ export const KEYBIND_GROUPS: KeybindGroup[] = [
   {
     label: 'Movement',
     actions: [
-      { id: 'moveForward', label: 'Move Forward' },
-      { id: 'moveBack', label: 'Move Back' },
-      { id: 'moveLeft', label: 'Move Left' },
-      { id: 'moveRight', label: 'Move Right' },
+      { id: 'moveForward', label: 'Move forward' },
+      { id: 'moveBack', label: 'Move back' },
+      { id: 'moveLeft', label: 'Move left' },
+      { id: 'moveRight', label: 'Move right' },
       { id: 'sprint', label: 'Sprint' },
       { id: 'jump', label: 'Jump' },
-      { id: 'lookLeft', label: 'Look Left' },
-      { id: 'lookRight', label: 'Look Right' },
-      { id: 'lookUp', label: 'Look Up' },
-      { id: 'lookDown', label: 'Look Down' },
+      { id: 'lookLeft', label: 'Look left' },
+      { id: 'lookRight', label: 'Look right' },
+      { id: 'lookUp', label: 'Look up' },
+      { id: 'lookDown', label: 'Look down' },
     ],
   },
   {
     label: 'Actions',
     actions: [
-      { id: 'interact', label: 'Interact / Hold to Gather' },
-      { id: 'swapWeapon', label: 'Swap Weapon' },
-      { id: 'dodge', label: 'Dodge Roll' },
+      { id: 'interact', label: 'Interact' },
+      { id: 'swapWeapon', label: 'Swap weapon' },
+      { id: 'dodge', label: 'Dodge roll' },
     ],
   },
   {
     label: 'Panels',
     actions: [
-      { id: 'inventory', label: 'Equipment & Satchel' },
+      { id: 'inventory', label: 'Satchel and gear' },
       { id: 'craft', label: 'Crafting' },
-      { id: 'quests', label: 'Quest Log' },
+      { id: 'quests', label: 'Quest log' },
       { id: 'skills', label: 'Abilities' },
-      { id: 'build', label: 'Build Mode' },
-      { id: 'camera', label: 'Toggle Camera' },
-      { id: 'minimap', label: 'Map Size' },
-      { id: 'emotes', label: 'Emote Wheel' },
-      { id: 'roster', label: 'Homestead Roster' },
-      { id: 'tactics', label: 'Defender Orders' },
+      { id: 'build', label: 'Build view' },
+      { id: 'camera', label: 'First or third person' },
+      { id: 'minimap', label: 'Map size' },
+      { id: 'emotes', label: 'Emotes' },
+      { id: 'roster', label: 'Homestead roster' },
+      { id: 'tactics', label: 'Defender orders' },
       { id: 'lore', label: 'The Chronicle' },
-      { id: 'bestiary', label: 'Collection Book' },
-      { id: 'scan', label: 'Record Target' },
-      { id: 'photoMode', label: 'Photo Mode' },
-      { id: 'help', label: 'How to Play' },
+      { id: 'bestiary', label: 'Collection book' },
+      { id: 'scan', label: 'Record what you look at' },
+      { id: 'photoMode', label: 'Photo mode' },
+      { id: 'help', label: 'How to play' },
     ],
   },
 ];
@@ -105,14 +103,11 @@ export function keybindConflicts(kb: Record<string, string>, action: string): st
     .map((a) => a.label);
 }
 
-// While the Options screen is capturing the next keypress for a rebind, the
-// game's own global hotkey listener (GameScreen.tsx) must ignore that same
-// keystroke — otherwise rebinding "Interact" to E would also open/close
-// whatever E used to do, the instant you press it.
-// F-10b · a count, not a flag: a click on a second row's cap is not a keydown, so two rows can listen at once, and
-// the first one to stop must not clear the other's.
+// While the options wait for the next key, for an action to get it, nobody else may take that key for their own: not the
+// game's hotkeys, and not the screen, which goes back at Escape. A count and not a flag: whoever begins to wait may do so
+// before the one before them has stopped.
 let rebindListeners = 0;
-/** a rebind row starts listening; the returned release, for the row's effect cleanup, counts only once */
+/** somebody waits for a key, until they call what they get back; calling that twice counts once */
 export function holdRebindListening(): () => void {
   rebindListeners++;
   let held = true;

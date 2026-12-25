@@ -6,7 +6,7 @@ import { installErrorLog } from '@/lib/errorLog';
 import type { ScreenName } from '@/game/types';
 import AuthStack from './stacks/AuthStack';
 import MainMenu from './stacks/MainMenu';
-import OptionsStack from './stacks/OptionsStack';
+import OptionsStack from './stacks/options/OptionsStack';
 import CreditsStack from './stacks/CreditsStack';
 import CharacterCreator from './stacks/CharacterCreator';
 import GameScreen from './stacks/GameScreen';
@@ -43,7 +43,6 @@ export default function App() {
   useEffect(() => {
     audio.setVolumes(settings.masterVolume, settings.sfxVolume, settings.musicVolume);
   }, [settings.masterVolume, settings.sfxVolume, settings.musicVolume]);
-  // G-09 · Options > Sound's 'mute barks'
   useEffect(() => {
     audio.barksMuted = settings.muteBarks;
   }, [settings.muteBarks]);
@@ -75,7 +74,7 @@ export default function App() {
 }
 
 /** the screens that stand at the front door (door/FrontDoor.tsx) */
-const AT_THE_DOOR: ReadonlySet<ScreenName> = new Set(['auth', 'menu', 'credits', 'help']);
+const AT_THE_DOOR: ReadonlySet<ScreenName> = new Set(['auth', 'menu', 'options', 'credits', 'help']);
 
 function Screen({ name }: { name: ScreenName }) {
   switch (name) {

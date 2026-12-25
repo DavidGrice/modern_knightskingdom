@@ -17,6 +17,9 @@ export function clamp01(x: number): number {
   return x < 0 ? 0 : x > 1 ? 1 : x;
 }
 
+/** A share of a whole, 0 to 1, in words. */
+export const percent = (share: number): string => `${Math.round(share * 100)}%`;
+
 /** An angle difference folded into [-PI, PI]. Deliberately the two `while`
  *  loops the call sites always pasted, NOT a modulo/atan2 formulation: the
  *  loops subtract/add exactly `Math.PI * 2` step by step, which is the

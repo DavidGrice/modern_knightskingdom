@@ -127,6 +127,8 @@
     .ui-key {
       color: var(--key-ink); border-radius: .5625rem; background: linear-gradient(180deg, #fff, #d8effa 48%, #a9d8ef 52%, #e8f8ff);
       box-shadow: 0 0 0 1px var(--rim), 0 .125rem .1875rem rgb(0 60 100 / .4);
+      &:is(button):hover { filter: brightness(1.04) drop-shadow(0 0 .25rem rgb(110 210 255 / .9)); }
+      &.on { color: var(--main-ink); background: linear-gradient(180deg, #d6f7a6, #a5e25c 48%, #7fd046 52%, #c4f283); }
     }
     .ui-tile {
       border-radius: 1.375rem; background: var(--bead), radial-gradient(80% 60% at 50% 108%, rgb(140 232 255 / .95), transparent 75%), rgb(255 255 255 / .45);

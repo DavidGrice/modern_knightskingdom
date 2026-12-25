@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { clamp, clamp01, ownToWorld, quarterTurnOf, wrapAngle } from './math';
+import { clamp, clamp01, ownToWorld, percent, quarterTurnOf, wrapAngle } from './math';
 
 describe('clamp / clamp01', () => {
   it('limits to the bounds and passes values inside them through', () => {
@@ -53,6 +53,12 @@ describe('ownToWorld', () => {
       expect(ownToWorld({ x: 4, z: -7, turn }, 1.5, -2.5)).toEqual({ x: expect.closeTo(x, 9), z: expect.closeTo(z, 9) });
     }
     expect(ownToWorld({ x: 1, z: 2 }, 3, 4)).toEqual({ x: 4, z: 6 });
+  });
+});
+
+describe('percent', () => {
+  it('says a share in whole percents', () => {
+    expect([0, .05 * 3, .286, 1, 1.25].map(percent)).toEqual(['0%', '15%', '29%', '100%', '125%']);
   });
 });
 

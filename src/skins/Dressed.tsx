@@ -5,7 +5,7 @@ import { useAppStore } from '@/game/store/appStore';
 import { loadSkin } from './load';
 import { SKINS, type SkinId } from './rows';
 import type { Skin } from './skin';
-import { skinOnTrial } from './trial';
+import { useWorn } from './worn';
 
 const Worn = createContext<Skin | null>(null);
 
@@ -19,8 +19,7 @@ export function useSkin(): Skin {
 /** Puts the chosen style on everything within, once it is there. When another one is chosen the old one stays on until the
  *  new one has come, and then the whole screen changes at once; one that does not come is not put on. */
 export default function Dressed({ children }: { children: ReactNode }) {
-  const chosen = useAppStore((s) => s.settings.uiTheme);
-  const id = skinOnTrial() ?? chosen;
+  const id = useWorn();
   const [worn, setWorn] = useState<{ id: SkinId; skin: Skin } | null>(null);
   const [lost, setLost] = useState<unknown>(null);
 
@@ -38,6 +37,15 @@ export default function Dressed({ children }: { children: ReactNode }) {
     const { ground } = SKINS.find((skin) => skin.id === worn.id)!;
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', ground);
   }, [worn]);
+
+  // (as the page's own first script has it: early.ts)
+  const { wordSize, strongContrast } = useAppStore((s) => s.settings);
+  useLayoutEffect(() => {
+    const page = document.documentElement;
+    page.style.setProperty('--ui-size', String(wordSize));
+    if (strongContrast) page.dataset.contrast = 'more';
+    else delete page.dataset.contrast;
+  }, [wordSize, strongContrast]);
 
   if (worn) return <Worn value={worn.skin}><Dyes of={worn.skin} />{children}</Worn>;
   if (lost) throw lost; // (there is nothing to show the game in: app/error.tsx)

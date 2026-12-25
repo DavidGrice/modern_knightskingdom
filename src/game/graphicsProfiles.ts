@@ -23,9 +23,7 @@ interface GraphicsProfile {
   /** R3F <Canvas dpr> range */
   dpr: [number, number];
   gl: { antialias: boolean; powerPreference: 'low-power' | 'high-performance' };
-  /** Options' "Quality preset" button also force-sets the independent
-   *  Shadows switch to this — same click-sets-both UX the old tiers had,
-   *  still independently toggleable afterward. */
+  /** what picking this quality sets the shadows to; they can be changed again after (stacks/options/GraphicsPage.tsx) */
   shadowsDefault: boolean;
   shadowMapSize: number;
   /** how far from the player, every way, things have shadows (metres): the smaller, the sharper these are */
@@ -65,7 +63,7 @@ export const GRAPHICS_PROFILES: Record<GraphicsQuality, GraphicsProfile> = {
   performance: {
     id: 'performance',
     label: 'Performance',
-    blurb: 'Lower resolution, shadows off by default, distant villagers and enemies fade out, panel blur off. Best for laptops, tablets and phones.',
+    blurb: 'A coarser picture without shadows, and nobody is drawn who is far off. For laptops, tablets and phones.',
     dpr: [0.5, 0.75],
     gl: { antialias: false, powerPreference: 'low-power' },
     shadowsDefault: false,
@@ -80,7 +78,7 @@ export const GRAPHICS_PROFILES: Record<GraphicsQuality, GraphicsProfile> = {
   balanced: {
     id: 'balanced',
     label: 'Balanced',
-    blurb: "Today's default look — full shadows, no distance cutoff, panel blur on. A good match for most desktops.",
+    blurb: 'With shadows, and everybody drawn however far off they are. For most computers.',
     dpr: [0.85, 1.25],
     gl: { antialias: true, powerPreference: 'high-performance' },
     shadowsDefault: true,
@@ -95,7 +93,7 @@ export const GRAPHICS_PROFILES: Record<GraphicsQuality, GraphicsProfile> = {
   ultra: {
     id: 'ultra',
     label: 'Ultra',
-    blurb: 'Sharper shadows that stay tight around you as you move, higher-resolution rendering. For a strong dedicated GPU.',
+    blurb: 'The finest picture and the sharpest shadows. For a strong graphics card.',
     dpr: [1, 2.5],
     gl: { antialias: true, powerPreference: 'high-performance' },
     shadowsDefault: true,

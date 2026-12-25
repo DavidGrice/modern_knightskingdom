@@ -10,7 +10,6 @@
 @import '../styles/kk-lanes.css';
 @import '../styles/kk-screen-frontdoor.css';
 @import '../styles/kk-hud-field.css';
-@import '../styles/kk-screen-help.css';
 @import '../styles/kk-hud-widgets.css';
 @import '../styles/kk-base.css';
 @import '../styles/kk-legacy-menus.css';
@@ -25,3 +24,7 @@
 @import '../components/ui/kit/kit.css';
 @import '../components/ui/plaque.css';
 @import '../components/door/door.css';
+@import '../components/stacks/options/options.css';
+
+/* An option for whoever needs it: plain grounds and strong words, whatever the style. */
+@import '../skins/contrast.css';

@@ -7,7 +7,8 @@ import { cls } from './cls';
 /** the words a control stands beside, by the id of their element */
 const LabelledBy = createContext<string | undefined>(undefined);
 
-/** One line of a page of settings: what it is called, what it does, and the control (`Seg`, `Slider`, `Switch`, a button). */
+/** One line of a page of settings: what it is called, what it does, and the control (`Seg`, `Slider`, `Switch`, `KeyCap`, a
+ *  button). */
 export function Setting({ name, hint, children }: { name: ReactNode; hint?: ReactNode; children: ReactNode }) {
   const id = useId();
   return (
@@ -97,6 +98,17 @@ export function Switch({ on, onChange, label }: { on: boolean; onChange: (on: bo
       onClick={() => onChange(!on)}
     >
       <i />
+    </button>
+  );
+}
+
+/** The key a thing is done with, to be changed: pressed, it is `on` and says that it waits for the next one. */
+export function KeyCap({ on, onPress, children }: { on: boolean; onPress: () => void; children: string }) {
+  const id = useId();
+  const labelledBy = useContext(LabelledBy);
+  return (
+    <button type="button" id={id} aria-labelledby={labelledBy && `${labelledBy} ${id}`} className={cls('ui-key', on && 'on')} onClick={onPress}>
+      {children}
     </button>
   );
 }

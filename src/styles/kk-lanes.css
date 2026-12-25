@@ -146,56 +146,6 @@
 :root[data-kk-quality='low'] .build-menu,
 :root[data-kk-quality='low'] .rank-badge { backdrop-filter: none !important; }
 
-/* ---- theme picker (Options) ----
-   CLN-32 · the cards wear the SELECTED lane's card language (the --kk-card-* tokens at the bottom of this file, the
-   same ones the sign-in card and the hero forge read), so picking a lane restyles the picker itself. They used to
-   read the older gold/parchment tokens, which only a lane's own panels re-point — on this screen that meant the
-   same gold-on-black card in all four lanes, the one thing in Options that never followed the setting it sets.
-   --kk-card-caret is each lane's bright "active" colour (mint, blurple, orange, brass), which is what a selection
-   ring needs to stay visible on a light chrome card and a dark leather one alike. */
-.theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
-.theme-card {
-  text-align: left; padding: 10px 12px; border-radius: 8px;
-  border: 1px solid var(--kk-card-border);
-  background: linear-gradient(var(--kk-card-bg-1), var(--kk-card-bg-2));
-  box-shadow: inset 0 1px 0 var(--kk-card-border-top);
-  color: var(--kk-card-text); cursor: pointer;
-  transition: border-color 0.12s, box-shadow 0.12s;
-}
-.theme-card:hover { border-color: var(--kk-card-caret); }
-.theme-card.selected {
-  border-color: var(--kk-card-caret);
-  box-shadow: inset 0 1px 0 var(--kk-card-border-top), 0 0 0 1px var(--kk-card-caret),
-    0 0 14px color-mix(in srgb, var(--kk-card-caret) 40%, transparent);
-}
-.theme-card .tc-name { font-size: 14px; color: var(--kk-card-text); letter-spacing: 0.5px; }
-.theme-card .tc-blurb { font-size: 11.5px; color: var(--kk-card-text-dim); margin-top: 3px; line-height: 1.4; }
-.theme-card .tc-swatch { height: 26px; border-radius: 5px; margin-bottom: 8px; }
-/* each swatch is its lane's real panel surface, not a look-alike */
-.tc-swatch.glass {
-  background: var(--kk-lane-glass-bg);
-  border: 1px solid rgba(255, 255, 255, 0.28); border-top-color: rgba(255, 255, 255, 0.5);
-}
-.tc-swatch.metal {
-  background: var(--kk-lane-metal-bg);
-  border-top: 1px solid var(--kk-a-400);
-}
-.tc-swatch.chrome {
-  background: var(--kk-lane-chrome-bg);
-  border: 1px solid #4f7191;
-}
-.tc-swatch.leather {
-  background: var(--kk-lane-leather-bg);
-  border: 1px solid #150d06;
-}
-/* Audit 2026-08-03: fixed 2-column grid squeezed each of the four theme
-   cards to ~140px at 375px — nothing clipped (fr columns shrink safely)
-   but .tc-blurb wrapped into many short lines, a readability regression.
-   One column below 480px gives each card its full row width back. */
-@media (max-width: 480px) {
-  .theme-grid { grid-template-columns: 1fr; }
-}
-
 /* ============================================================
    The HUD clusters (kk-hud-field.css) all wear `.kk-glass`, which is the
    Aero Glass recipe hardcoded. The four lanes have to reach it too —

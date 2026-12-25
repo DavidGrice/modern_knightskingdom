@@ -2,10 +2,11 @@
 // Every part of the kit in every state it can be in, to look a style over (app/kit/page.tsx, only while developing). A part
 // that is added to the kit is added here too.
 import { useState } from 'react';
+import { percent } from '@/lib/math';
 import Dressed from '@/skins/Dressed';
 import Icon from '../icons/Icon';
 import { MARKS, type MarkName } from '../icons/marks';
-import { ask, Asking, Bar, Button, Card, Field, Part, Seg, Setting, Sheet, Slider, Swatch, Switch, Tabs, Tile } from '.';
+import { ask, Asking, Bar, Button, Card, Field, KeyCap, Part, Seg, Setting, Sheet, Slider, Swatch, Switch, Tabs, Tile } from '.';
 
 const KINDS = [undefined, 'main', 'quiet', 'danger'] as const;
 const TABS = [
@@ -25,6 +26,7 @@ export default function Gallery() {
   const [prompt, setPrompt] = useState<string>('keys');
   const [music, setMusic] = useState(.6);
   const [on, setOn] = useState(true);
+  const [waits, setWaits] = useState('Interact');
   const [calling, setCalling] = useState<string>('Squire');
   const [dye, setDye] = useState(DYES[0]);
   return (
@@ -34,6 +36,7 @@ export default function Gallery() {
           <Sheet
             title="Satchel"
             tabs={<Tabs label="Parts of the satchel" tabs={TABS} on={tab} onPick={setTab} />}
+            page={TABS.find(({ id }) => id === tab)!.name}
             onClose={() => {}}
             foot={<><Button>Put it back</Button><Button kind="main" className="last">Keep it</Button></>}
           >
@@ -50,9 +53,12 @@ export default function Gallery() {
               <Setting name="Prompts" hint="Which keys or buttons the game names">
                 <Seg options={[{ id: 'keys', name: 'Keyboard' }, { id: 'pad', name: 'Gamepad' }]} value={prompt} onPick={setPrompt} />
               </Setting>
-              <Setting name="Music"><Slider value={music} min={0} max={1} step={.05} onChange={setMusic} say={(v) => `${Math.round(v * 100)}%`} /></Setting>
+              <Setting name="Music"><Slider value={music} min={0} max={1} step={.05} onChange={setMusic} say={percent} /></Setting>
               <Setting name="Subtitles" hint="Words under whoever speaks"><Switch on={on} onChange={setOn} /></Setting>
               <Setting name="Silence"><Switch on={!on} onChange={(silent) => setOn(!silent)} /></Setting>
+              {['Jump', 'Interact'].map((name, i) => (
+                <Setting key={name} name={name}><KeyCap on={waits === name} onPress={() => setWaits(waits === name ? '' : name)}>{waits === name ? 'Press a key' : ['Space', 'E'][i]}</KeyCap></Setting>
+              ))}
               <Setting name="Forget everything"><Button kind="danger" onClick={() => ask({ title: 'Forget it all?', words: 'It cannot be brought back.', yes: 'Forget it', danger: true })}>Forget</Button></Setting>
               <p className="ui-note">A note: press <kbd className="ui-key">E</kbd> or <kbd className="ui-key">Shift</kbd> near a thing to use it.</p>
             </Part>

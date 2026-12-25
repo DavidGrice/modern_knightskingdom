@@ -41,7 +41,7 @@ class AudioManager {
   ambienceVolume = 0.5;
   /** the world stands still (hold) */
   private held = false;
-  /** G-09 · the 'mute barks' option (Options > Sound): the ambient barks (audioCatalog's isBark) are not played */
+  /** "Voices in passing" are off (Options, Sound): the ambient barks (audioCatalog's isBark) are not played */
   barksMuted = false;
 
   private ensureCtx(): AudioContext | null {

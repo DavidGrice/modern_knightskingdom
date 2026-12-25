@@ -44,13 +44,10 @@ export function detectMouse(): boolean {
   return window.matchMedia('(any-pointer: fine)').matches;
 }
 
-/** F-10a · whether the on-screen controls show: Options > Interface's
- *  "Prompt style" pinned to Touch forces them (a hybrid laptop, a touch
- *  screen the browser does not report); pinned to Keyboard or Gamepad hides
- *  them where a mouse is there instead (a hybrid laptop's full-screen look
- *  surface would cover it) — but never on a touch-only device, which has no
- *  other way to move or to reach the pause menu; Auto leaves it to
- *  detectTouch() as before. */
+/** Whether the on-screen controls show, which goes with what prompts are to name (Options, Controls): Touch puts them
+ *  there (on a laptop with a screen to touch, or one the browser does not tell of); Keys and Gamepad take them away where
+ *  there is a mouse, which their full-screen look surface would cover, but never on a device that is only touched: it has no
+ *  other way to walk or to pause; and Automatic leaves it to detectTouch(). */
 export function showTouchControls(
   inputMode: 'auto' | 'keyboard' | 'gamepad' | 'touch', touchCapable: boolean, hasMouse: boolean,
 ): boolean {
