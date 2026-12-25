@@ -138,7 +138,7 @@ src/
 │   ├── world/         GameWorld, Terrain/Sky, ResourceNodes, Buildings, Npc, Villagers, Defenders, sieges
 │   ├── fps/           PlayerController (movement, collision, interactions), Viewmodel (the hands in view)
 │   ├── build/         BuildController (aerial camera, grid ghost placement)
-│   ├── combat/        CombatController, Enemies, bolts/cannonballs, raider siege props, challenge runners
+│   ├── combat/        CombatController, Enemies, bolts, what siege engines throw, raider siege props, challenge runners
 │   ├── character/     rigged figures, gear/ (what they hold, wear and carry, from the original's molds)
 │   ├── hud/           HUD, the panel dispatcher + one file per panel, shared/ panel primitives, BuildBar
 │   └── ui/            icons, theme wrapper, a11y helpers

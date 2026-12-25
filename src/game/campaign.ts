@@ -24,7 +24,7 @@ import {
 } from './data/campaign';
 import type { Target } from './interaction/types';
 import { isBuilt, type Buildable, type PlacedBuilding } from './types';
-import { cartState } from './carts';
+import { goesAlong } from './carts';
 import { crewState } from './crew';
 import { towerState } from './campaignSiege';
 import { MARCH_FROM, marchState } from './campaignMarch';
@@ -99,8 +99,7 @@ function met(t: CampaignTrigger, ground: string, st: CampaignSnapshot, deps: Cam
   // G-12b · a piece set down (settleCart: its stored place is where it was let go; while pushed it is still where it
   // was taken up) on its site, up on the raised piece the site is on
   if ('place' in t) {
-    return st.buildings.some((b) => b.world === ground && b.type === t.place && isBuilt(b)
-      && cartState.pushingId !== b.id && cartState.hitchedId !== b.id
+    return st.buildings.some((b) => b.world === ground && b.type === t.place && isBuilt(b) && !goesAlong(b.id)
       && (b.y ?? 0) >= t.floor && onSite(t.site, ground, b.x, b.z));
   }
   // G-13 · the engine the player mans (crew.ts) one of the ground's of that type — and, for a shot, one loosed from it

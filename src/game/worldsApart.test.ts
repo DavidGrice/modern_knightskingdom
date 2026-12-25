@@ -13,12 +13,13 @@ import { unregisterHitbox } from './hitbox';
 import { climbTargetFor } from './interaction/climb';
 import { findTarget } from './interaction/findTarget';
 import { playerState } from './playerState';
-import { detonate, explodeBall } from './siege';
+import { burst, detonate } from './siege';
 import { stationsInReach } from './stations';
 import { useGameStore } from './store/gameStore';
 import { aimAt } from './targeting';
 import { isBuilt, type CharacterConfig, type PlacedBuilding, type ResourceNodeState } from './types';
 import { standFoe } from '@/testing/figure';
+import { shotAt } from '@/testing/siege';
 
 // The eight worlds lie 300 m apart and are up to 640 m wide, so that what stands in one of them stands at a spot of its
 // neighbour as well. Here a band the player has left behind at the Sister Keep, and what he has built there, with the
@@ -101,7 +102,7 @@ describe('a band left behind in the next world', () => {
     useGameStore.setState({ buildings });
     playerState.x += 100;
     let left = foe(0, -1, NEXT), here = foe(0, 1, HERE);
-    explodeBall({ id: 1, pos: { x: X, y: 0.2, z: Z }, vel: { x: 0, y: 0, z: 0 }, byPlayer: true, world: HERE });
+    burst(shotAt(X, Z, { world: HERE }));
     expect([left.hp, here.hp < here.maxHp, whole()]).toEqual([left.maxHp, true, ['left']]);
 
     useEnemyStore.getState().clear();

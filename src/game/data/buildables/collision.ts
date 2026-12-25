@@ -1,5 +1,6 @@
 // CLN-10 · split out of buildables.ts unchanged: a placed piece's geometry — its footprint and height, which
 // pieces fall inside a rectangle, and the collision boxes the player, the nav grid and line of sight all read.
+import { quarterTurnOf, wrapAngle } from '@/lib/math';
 import type { PieceHeight } from '@/lib/scale';
 import type { BuildRect, PlacedBuilding } from '../../types';
 import { shapeFor, shapesLoaded } from '../../collisionShapes';
@@ -153,6 +154,7 @@ const solidOffsetCache: Record<string, [number, number]> = {};
 function solidOffset(type: string): [number, number] {
   const cached = solidOffsetCache[type];
   if (cached) return cached;
+  if (!shapesLoaded()) return [0, 0]; // (not to be remembered: it is not known yet)
   const shape = shapeForBuildable(type);
   let out: [number, number] = [0, 0];
   if (shape && shape.length) {
@@ -167,10 +169,9 @@ function solidOffset(type: string): [number, number] {
   return out;
 }
 
-/** solidOffsetRotated, but only once the collision shapes have loaded — null before. Asking solidOffset sooner would
- *  cache a zero offset for the type for the rest of the session (see solidOffsetCache above); collisionBoxesFor asks
- *  only when the piece's shape is there, and this only once the file has been read. From then on its answer is final
- *  either way: a piece with no shape of its own has no offset, and its fallback boxes are centred on it. */
+/** solidOffsetRotated, but only once the collision shapes have loaded — null before, for whoever keeps the answer. From
+ *  then on it is final either way: a piece with no shape of its own has no offset, and its fallback boxes are centred on
+ *  it. */
 export function knownSolidOffsetRotated(type: string, rot: number): [number, number] | null {
   return shapesLoaded() ? solidOffsetRotated(type, rot) : null;
 }
@@ -184,6 +185,19 @@ export function solidOffsetRotated(type: string, rot: number): [number, number] 
     x = nx; z = nz;
   }
   return [x, z];
+}
+
+/** Where a placed piece stands and which way: the middle of the foot its model is drawn on, how far that is turned
+ *  (rotation.y), and how many times as large as the catalogue has it. A freeform piece has a turn of its own; what stops one
+ *  at it goes by the quarter turn next to that all the same (PlacedBuilding.yaw), and so does the shift of its stone. */
+export function standsAt({ type, x, y = 0, z, rot, yaw, scale = 1 }: PlacedBuilding): { x: number; y: number; z: number; turn: number; scale: number } {
+  const [ox, oz] = solidOffsetRotated(type, rot);
+  return { x: x - ox, y, z: z - oz, turn: yaw ?? (rot * Math.PI) / 2, scale };
+}
+/** ...and the other way about: how a piece of `type` is placed that is to stand there, turned so */
+export function placedAt(type: string, { x, y, z, turn }: { x: number; y: number; z: number; turn: number }): Required<Pick<PlacedBuilding, 'x' | 'y' | 'z' | 'rot' | 'yaw'>> {
+  const rot = quarterTurnOf(turn), [ox, oz] = solidOffsetRotated(type, rot);
+  return { x: x + ox, y, z: z + oz, rot, yaw: wrapAngle(turn) };
 }
 
 export function collisionBoxesFor(type: string, rot: number): CollisionBox[] {

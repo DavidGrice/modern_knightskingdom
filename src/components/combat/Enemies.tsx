@@ -20,8 +20,8 @@ import { campGuardTimer, directorTick, hideoutGuardAt, hideoutGuardTimer, raidAc
 import { stepEnemy } from '@/game/enemyAi/step';
 import { newRoute, type EnemyCue, type EnemyFrame } from '@/game/enemyAi/frame';
 import { newRouteFrame, speedOf } from '@/game/enemyAi/movement';
-import CrewEngine from './CrewEngine';
 import EnemyFigure from './EnemyFigure';
+import { SetUpEngine } from '../world/Engine';
 import { useWorldFrame } from '../world/useWorldFrame';
 
 function Enemy({ data }: { data: EnemyData }) {
@@ -149,7 +149,7 @@ export default function Enemies() {
   return (
     <>
       {enemies.map((e) => <Enemy key={e.id} data={e} />)}
-      {enemies.map((e) => e.engine && <CrewEngine key={`engine${e.id}`} data={e} engine={e.engine} />)}
+      {enemies.map((e) => e.engine && <SetUpEngine key={`engine${e.id}`} engine={e.engine} />)}
       {/* I39 · at-a-glance health, in the world above each wounded foe */}
       {enemies.map((e) => <HealthBillboard key={`hb${e.id}`} data={e} />)}
     </>

@@ -9,9 +9,10 @@
 //
 // Before this, every one of these facts was hardcoded per-buildable in
 // data/buildables.ts (or simply guessed): whether you can stand on a piece,
-// whether it's destructible, whether a prop is a siege engine that fires or
-// a barrel that blows up walls. The lab answered all of it once, by hand,
-// against the real meshes — so we look it up.
+// whether it's destructible, whether a prop is a barrel that blows up walls.
+// The lab answered all of it once, by hand, against the real meshes — so we
+// look it up. (What a siege engine is, and what it can do, is read from the
+// original's own files instead: data/engines.ts.)
 //
 // Loading is async (one 64 KB fetch) but every consumer wants a synchronous
 // answer mid-frame, so the module keeps a warm snapshot and every accessor
@@ -78,24 +79,6 @@ interface LabMinifigTraits {
   equipmentSummary?: Record<string, boolean>;
 }
 
-interface LabVehicleTraits {
-  canSeat?: boolean;
-  canDrive?: boolean;
-  canPush?: boolean;
-  /** the lab found a crew position on this engine — you can step onto it */
-  canOccupy?: boolean;
-  /** 'standing' on a catapult platform, 'seated' behind a wheeled crossbow */
-  occupyMode?: 'standing' | 'seated' | string;
-  isStandingTurret?: boolean;
-  siegeRole?: string;
-  isStationary?: boolean;
-  isSiegeEngine?: boolean;
-  canFire?: boolean;
-  hasProjectile?: boolean;
-  damagesWalls?: boolean;
-  damagesVehicles?: boolean;
-}
-
 interface LabExplosiveTraits {
   isExplosive?: boolean;
   damagesWalls?: boolean;
@@ -126,7 +109,6 @@ interface LabCapability {
   traits: {
     wall?: LabWallTraits;
     minifig?: LabMinifigTraits;
-    vehicle?: LabVehicleTraits;
     explosive?: LabExplosiveTraits;
     mount?: LabMountTraits;
     scenery?: LabSceneryTraits;
@@ -142,134 +124,6 @@ interface LabCapability {
   seedSource?: 'auto' | 'verified';
 }
 
-/**
- * Wave 29 · a small IN-REPO patch layer over the fetched capabilities.json.
- *
- * That file is a build artifact (`/public/assets/`, gitignored — see the
- * repo's own asset-pipeline note there) regenerated wholesale by
- * scripts/prepare-assets.mjs (also gitignored) from the lab's own external
- * PAK_ASSET_CAPABILITIES.json/PAK_CAPABILITY_OVERRIDES.json — files that live
- * in the sibling lab repo, not here. A hand-edit straight to capabilities.json
- * would work locally for exactly as long as nobody re-runs that pipeline on
- * any machine, then silently vanish — not a durable fix this repo can ship.
- * This function is the durable version of the same "override always wins"
- * rule PAK_CAPABILITY_OVERRIDES.json itself already follows one layer up,
- * just moved into tracked source for the handful of corrections this
- * content-authoring wave found and could verify against real rig data
- * (part_roles.json) but couldn't get the external lab tool to re-seed.
- */
-function applyLocalOverrides(caps: Record<string, LabCapability>) {
-  // The Signal Cannon promotion (buildables.ts) needs `12_l3207401` to read
-  // as a real firing siege engine. Its rig is lab-verified (part_roles.json:
-  // rigClass 'cannon', status 'verified', parts base/barrel/plunger) but its
-  // capabilities.json entry was still the generic auto-seeded 'workshop'
-  // shape (kind:'workshop', rigClass:'none') — the rig layer identified it,
-  // the capability layer never got updated. Given `kind: 'vehicle'` with a
-  // real `traits.vehicle`, not the 'wall'-kind shape c3_cannon/oc6096b4 use
-  // below — see their own comment for why that shape doesn't actually work.
-  caps['12_l3207401'] = {
-    kind: 'vehicle',
-    displayName: 'Signal Cannon 12_l3207401 (compact wall gun, verified rig)',
-    rigClass: 'cannon',
-    rigStatus: 'verified',
-    traits: {
-      vehicle: {
-        isSiegeEngine: true, isStationary: true, canFire: true,
-        hasProjectile: true, damagesWalls: true, damagesVehicles: true,
-        siegeRole: 'cannon',
-      },
-    },
-    interaction: {
-      isMovable: false, isRotatable: false, isDeletable: false, isDestructible: true,
-      isPaintable: false, isDriveable: false, isSelectable: true,
-      canGrab: false, canWear: false, canSeat: false, canStandOn: false, canFire: true,
-    },
-    sockets: {
-      origin: 'root',
-      baseplate: '005_L_3207401_PART_3',
-      cannon_barrel: '015_L_3207400',
-      cannon_ball: '010_OC_6096B4_Plunger',
-    },
-    seedSource: 'verified',
-  };
-
-  // Bonus fix found while wiring the above: `c3_cannon`/`oc6096b4` (the
-  // "Cannon"/"Wall Cannon" buildables already in the game) carry an
-  // `isCannon: true` / `structureKind: 'stationary_cannon'` shape under
-  // `traits.wall` — but neither `isCannon` nor `structureKind` is read by
-  // ANY predicate in this file, and `labCanFire` only ever checks
-  // `traits.vehicle?.canFire ?? interaction.canFire` — so `oc6096b4` (which
-  // isn't the hardcoded `b.type === 'cannon'` bypass Emplacements.tsx/
-  // game/interaction/findTarget.ts special-case) never actually auto-fires or
-  // manually fires today, unlike its 8 SIEGE siblings. Adding the same real
-  // `traits.vehicle` shape the working siege engines use — additively,
-  // alongside their existing `traits.wall` data, which nothing here removes
-  // — fixes that using the exact mechanism the game already relies on for
-  // every other siege piece, rather than inventing a second one.
-  for (const id of ['c3_cannon', 'oc6096b4']) {
-    const c = caps[id];
-    if (!c) continue;
-    c.traits.vehicle = {
-      ...c.traits.vehicle,
-      isSiegeEngine: true, isStationary: true, canFire: true,
-      hasProjectile: true, damagesWalls: true, damagesVehicles: true,
-      siegeRole: 'cannon',
-    };
-  }
-
-  // Wave 35 (G3/G4) · three dormant manual-turret structures (oc6098b1,
-  // oc6098b2, oc6032b1) plus the two firing corners of the oc6098
-  // castle-corner family (oc6098-3's catapult, oc6098-5's crossbows) — all
-  // five real, verified `kind:'wall'` pieces (capabilities.json) that DO
-  // carry a genuine fire capability (`hasCatapult`/`canFireCatapult`,
-  // `hasCrossbows`/`canFireCrossbow`, or oc6032b1's `canUseAsTurret` +
-  // `hasThroneSeat`), but that capability lives under `traits.wall`/
-  // `interaction.canFire*` — fields `labCanFire`/`labCanOccupy` never read
-  // (see c3_cannon/oc6096b4's own comment above for the first time this
-  // exact nesting mismatch was found). Same additive fix, applied per-piece
-  // rather than in one shared loop since each needs its own siegeRole/
-  // occupyMode: oc6032b1 is the SECOND `occupyMode:'seated'` piece in the
-  // game (the wheeled crossbow oc4806b2 is the first and, until now, only
-  // one — see labOccupyMode's own comment), the rest stand like the other
-  // eight standing engines.
-  const WALL_FIRE_OVERRIDES: Record<string, Partial<LabVehicleTraits>> = {
-    oc6098b1: { siegeRole: 'catapult', occupyMode: 'standing' },
-    oc6098b2: { siegeRole: 'crossbow_emplacement', occupyMode: 'standing' },
-    oc6032b1: { siegeRole: 'turret', occupyMode: 'seated' },
-    'oc6098-3': { siegeRole: 'catapult', occupyMode: 'standing' },
-    'oc6098-5': { siegeRole: 'crossbow_emplacement', occupyMode: 'standing' },
-  };
-  for (const [id, role] of Object.entries(WALL_FIRE_OVERRIDES)) {
-    const c = caps[id];
-    if (!c) continue;
-    c.traits.vehicle = {
-      ...c.traits.vehicle,
-      isSiegeEngine: true, isStationary: true, canFire: true,
-      hasProjectile: true, damagesWalls: true, damagesVehicles: true,
-      canOccupy: true,
-      ...role,
-    };
-  }
-
-  // G-13 · Richard's Challenge IV engines (catalog.ts's c4_cannon and c4_catapult) are manned, as the original's are:
-  // the Field Cannon's mesh (c3_cannon, a stationary cannon since the fix above) with its crew standing behind it, and
-  // oc6032, the original's 'mobile trebuchet' — charted the generic vehicle shape every vehicle is seeded with
-  // (canPush, siegeRole 'vehicle'), though its rig is a throwing arm (part_roles.json: arm, bucket, stone) — a catapult
-  // that fires, crewed standing. Neither is a home piece, and at Challenge III c3_cannon pushes first (findTarget's
-  // push comes before the engines), so nothing that stood before is manned now.
-  const c3 = caps.c3_cannon;
-  if (c3?.traits.vehicle) Object.assign(c3.traits.vehicle, { canOccupy: true, occupyMode: 'standing' });
-  const trebuchet = caps.oc6032;
-  if (trebuchet) {
-    trebuchet.traits.vehicle = {
-      ...trebuchet.traits.vehicle,
-      isSiegeEngine: true, isStationary: true, canFire: true, canPush: false,
-      hasProjectile: true, damagesWalls: true, damagesVehicles: true,
-      canOccupy: true, occupyMode: 'standing', siegeRole: 'catapult',
-    };
-  }
-}
-
 let warm: Record<string, LabCapability> = {};
 let promise: Promise<Record<string, LabCapability>> | null = null;
 
@@ -278,7 +132,6 @@ function loadCapabilities(): Promise<Record<string, LabCapability>> {
     promise = fetch('/assets/rigs/capabilities.json')
       .then((r) => (r.ok ? r.json() : {}))
       .then((d: Record<string, LabCapability>) => {
-        applyLocalOverrides(d);
         warm = d;
         return d;
       })
@@ -303,8 +156,8 @@ export function labCanStandOn(assetId: string | undefined, fallback = true): boo
 }
 
 /** a prop the rig lab found a real launch mechanism on (oc6096b5's
- *  springboard) — mirrors labCanFire's shape so any future piece the lab
- *  charts the same way lights up automatically, without a per-id branch. */
+ *  springboard) — any future piece the lab charts the same way lights up
+ *  automatically, without a per-id branch. */
 export function labCanLaunch(assetId: string | undefined): boolean {
   return !!capOf(assetId)?.interaction.canLaunch;
 }
@@ -369,28 +222,6 @@ export function labIntactForm(assetId: string | undefined): string | null {
   return capOf(CHAIN_INTACT)?.traits.wall?.structureKind === 'wall_straight' ? CHAIN_INTACT : null;
 }
 
-/** a siege engine the lab marked as able to shoot (`traits.vehicle.canFire`) */
-export function labCanFire(assetId: string | undefined): boolean {
-  const c = capOf(assetId);
-  if (!c) return false;
-  return !!(c.traits.vehicle?.canFire ?? c.interaction.canFire);
-}
-
-/** can the player step onto this engine and crew it? The lab charted a crew
- *  position (`canOccupy`) on eight of the nine engines — the lone catapult
- *  oc1289 has none, so it stays a fire-and-forget emplacement. */
-export function labCanOccupy(assetId: string | undefined): boolean {
-  return !!capOf(assetId)?.traits.vehicle?.canOccupy;
-}
-
-/** 'seated' only where the lab actually found a seat (the wheeled crossbow
- *  oc4806b2, the one piece with `canSeat: true`) — everything else stands */
-export function labOccupyMode(assetId: string | undefined): 'standing' | 'seated' {
-  const v = capOf(assetId)?.traits.vehicle;
-  if (v?.occupyMode === 'seated' || v?.canSeat) return 'seated';
-  return 'standing';
-}
-
 /** A corner piece. Corners are bi-directional by nature — they turn a run
  *  either way — so a facing arrow on one is noise at best and misleading at
  *  worst. The lab labels them (`traits.wall.wallRole`), so this stays data
@@ -402,20 +233,9 @@ export function labIsCorner(assetId: string | undefined): boolean {
 
 /** A piece you CLIMB (`traits.wall.isLadder`). Wave 8's Siege Stair is the
  *  one asset carrying it, but the interact never names that id — a second
- *  ladder mesh promoted out of the generic catalog would light up for free,
- *  the same way labCanFire already covers nine engines with no per-piece
- *  branch anywhere. */
+ *  ladder mesh promoted out of the generic catalog would light up for free. */
 export function labIsLadder(assetId: string | undefined): boolean {
   return !!capOf(assetId)?.traits.wall?.isLadder;
-}
-
-/** How a siege piece SOUNDS when it looses: the lab's own `siegeRole`, which
- *  cleanly separates gunpowder (`cannon`) from torsion arms (`catapult`,
- *  `stone_thrower`) from bolt-throwers (`crossbow_emplacement`, `turret`).
- *  Wave 8 · every engine used to play the cannon's report — a counterweight
- *  catapult that goes bang is the one thing a catapult definitely does not do. */
-export function labSiegeRole(assetId: string | undefined): string | null {
-  return capOf(assetId)?.traits.vehicle?.siegeRole ?? null;
 }
 
 /** a charge that goes off and damages what's around it */

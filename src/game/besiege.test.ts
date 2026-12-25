@@ -20,37 +20,33 @@ import { assaultPhase, assaultState } from './assault';
 import {
   STORM_RADIUS, assaultWords, campGround, setAlight, stormHideout, stormable, tickHideoutAssault, torchParts, waveSpot, wavesFor,
 } from './hideoutAssault';
-import { ballLaunch, fireCannon, ramCheck, stepBall, useSiegeStore } from './siege';
-import { RELOAD_CREW, RELOAD_PLAYER, crewVolleys, nextInTrain, siegeState, siegeTrain, strongholdWayIn } from './siegeCamp';
+import { fireEngine, ramCheck, stepShots, useSiegeStore, type EngineShot } from './siege';
+import { RELOAD_CREW, RELOAD_PLAYER, nextInTrain, siegeState, siegeTrain, strongholdWayIn, trainEngine } from './siegeCamp';
 import {
-  CAMP_OUT, RAM_OUT, SALLY_EVERY, SIEGE_HOLD, STORM_HANDOFF, crewSpots, endSiege, flyBall, footprintOf, gateLine, sallySize, sallySpot,
+  CAMP_OUT, RAM_OUT, SALLY_EVERY, SIEGE_HOLD, STORM_HANDOFF, endSiege, footprintOf, gateLine, landing, mannedCopies, manAt, sallySize, sallySpot,
   siegeAct, siegeCopies, siegeSpot, siegeTargets, siegeWords, tickSiege, type FloorAt,
 } from './strongholdSiege';
 import { leaveEngine, manEngine } from './crew';
+import { BUILDABLES, standsAt } from './data/buildables';
+import { engineOf } from './data/engines';
+import { halvesOf, lookOf } from './data/fronts';
+import { engineAt, newEngine } from './engines';
+import { NORTH, SOUTH, yawTo } from './facing';
 import { cartState } from './carts';
 import { findTarget } from './interaction/findTarget';
 import { holdToAct, type HoldCtx } from './interaction/holdToAct';
 import { crewEngine } from './playerPhysics/locomotion';
 import type { CharacterConfig, PlacedBuilding, SaveGame } from './types';
 import { gameClock } from './clock';
+import { comeDown } from '@/testing/siege';
 
 // G-16b · besieging an outlaw band's stronghold: who is besieged and who stormed, the siege train, where its copies are
-// laid (the ball flown to the gate), their aim and reload, the crews hired and their fire, a band's fortress taking a
+// laid (its shot flown to the gate), their aim and reload, the crews hired and their fire, a band's fortress taking a
 // siege (and a ram at its gate), the breach and the storm it hands on to, the holds on the band's growth and its dawn
 // mend, the sallies, how a siege ends, the arbiter, and the banner.
 
-// The lab's capabilities come from public/assets at run time, which CI has not got: the Catapult is given here as the lab
-// charts it (it fires, crewed standing — a throwing arm), the Stone Thrower firing, a castle corner of the walls firing
-// (labCanFire counts oc6098-3 and oc6098-5), and every other piece as nothing.
-const FIRES = new Set(['oc6096-4', 'oc6096-3', 'oc6098-3']);
-vi.mock('./data/labCapabilities', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./data/labCapabilities')>()),
-  labCanFire: (id: string | undefined) => !!id && FIRES.has(id),
-  labCanOccupy: (id: string | undefined) => id === 'oc6096-4',
-  labOccupyMode: () => 'standing',
-  labSiegeRole: (id: string | undefined) => (id === 'oc6096-4' ? 'catapult' : id === 'oc6096-3' ? 'stone_thrower' : null),
-}));
-// …and the bakes: one mounted at will, its ground as each test lays it, and all of it walkable
+// The bakes come from public/assets at run time, which CI has not got: one mounted at will, its ground as each test lays
+// it, and all of it walkable
 const bake = vi.hoisted(() => ({ region: null as string | null, floor: ((): number => 0) as (x: number, z: number) => number }));
 vi.mock('./ground', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./ground')>()),
@@ -77,7 +73,7 @@ beforeEach(() => {
   notes = [];
   useGameStore.setState({ notify: (m: string) => { notes.push(m); }, nodes: [] } as never);
   useEnemyStore.setState({ enemies: [] });
-  useSiegeStore.setState({ balls: [] });
+  useSiegeStore.setState({ shots: [] });
   resetDirectors();
   leaveEngine();
   combatState.lmbDown = false;
@@ -125,13 +121,12 @@ const atCamp = (site = LANCES) => {
 };
 const copies = (site = LANCES) => siegeCopies(game(), site.destination);
 const bandMen = (site = LANCES) => useEnemyStore.getState().enemies.filter((e) => e.world === site.destination && e.mob.state !== 'dying');
-/** the ball in flight stepped to its burst over level ground at `floor` */
-const burstOf = (ball: { pos: { x: number; y: number; z: number }; vel: { x: number; y: number; z: number } }, floor: number) => {
-  for (let t = 0; t < 6; t += 1 / 60) {
-    stepBall(ball, 1 / 60);
-    if (ball.pos.y <= floor + 0.18) break;
-  }
-  return { x: ball.pos.x, z: ball.pos.z };
+const shots = () => useSiegeStore.getState().shots;
+/** how far from the gate's centre the last shot in the air comes down */
+const missOf = (site = LANCES) => {
+  const { pos } = shots().at(-1)!;
+  comeDown(() => { now += 1000 / 60; });
+  return Math.hypot(pos.x - gate(site).x, pos.z - gate(site).z);
 };
 const level = (y: number): FloorAt => () => y;
 
@@ -203,6 +198,11 @@ describe('who is besieged, and the way in', () => {
 });
 
 describe('the siege train', () => {
+  it('goes out in the order of what each throws: powder, then stones, then bolts; and a ram last', () => {
+    home('oc6096-1', 'oc4801', 'oc6096-4', 'signal_cannon', 'cannon');
+    expect(siegeTrain(game().buildings, LANCES.destination).map((r) => r.type)).toEqual(['cannon', 'signal_cannon', 'oc6096-4', 'oc4801', 'oc6096-1']);
+  });
+
   it('a copy for each engine finished at home, by type — cannons first, a ram last; the walls\' corners, a fixture and an unfinished one none', () => {
     home('oc6096-4', 'cannon', 'warcart', 'cannon', 'oc6098-3', 'c4_cannon');
     // …nor one unfinished, nor one finished away from home (Challenge IV's)
@@ -221,24 +221,34 @@ describe('the siege train', () => {
   });
 });
 
-describe('where a copy is laid: the ball flown to the gate', () => {
-  it('stepBall is Cannonballs.tsx\'s old step, to the bit', () => {
-    const a = ballLaunch({ x: 3, y: 2, z: 4 }, 0.6, 0.8), b = ballLaunch({ x: 3, y: 2, z: 4 }, 0.6, 0.8);
-    for (let i = 0; i < 40; i++) {
-      stepBall(a, 1 / 60);
-      b.vel.y -= 12 / 60;
-      b.pos.x += b.vel.x / 60;
-      b.pos.y += b.vel.y / 60;
-      b.pos.z += b.vel.z / 60;
-    }
-    expect(a).toEqual(b);
+describe('where a copy is laid: its own shot flown to the gate', () => {
+  it('a shot falls short on ground that rises, goes on over ground that falls, and is lost over none', () => {
+    const lands = (floorAt: FloorAt) => landing('oc6096-4', { x: 0, y: 5, z: 0 }, SOUTH, floorAt)?.z;
+    expect(lands(level(5))).toBeCloseTo(16.8, 0);
+    expect(lands((_x, z) => (z > 4 ? 6 : 5))).toBeLessThan(16);
+    expect(lands((_x, z) => (z > 4 ? 4 : 5))).toBeGreaterThan(17.5);
+    const wall = lands((_x, z) => (z > 6 && z < 7 ? 12 : 5))!; // something 7 m high in its way
+    expect(wall).toBeGreaterThan(6);
+    expect(wall).toBeLessThan(7);
+    expect(lands((_x, z) => (z > 10 ? undefined : 5))).toBeUndefined();
   });
 
-  it('flyBall: 16.78 m on level ground, 13.38 m from a metre below the gate\'s ground, and a 2 m bump in its way bursts it there', () => {
-    const from = { x: 0, y: 5, z: 0 }, to = { x: 0, z: 30 };
-    expect(flyBall(from, to, level(5))!.z).toBeCloseTo(16.78, 2);
-    expect(flyBall(from, to, (_x, z) => (z > 4 ? 6 : 5))!.z).toBeCloseTo(13.38, 1);
-    expect(flyBall(from, to, (_x, z) => (z > 6 && z < 7 ? 7 : 5))!.z).toBeLessThan(7);
+  it('is laid by its front, whichever way what throws on it looks at rest', () => {
+    for (const { id } of BUILDABLES) {
+      if (!engineOf(id) || !trainEngine(id)) continue;
+      const { x, z } = landing(id, { x: 0, y: 5, z: 0 }, SOUTH, level(5))!;
+      expect([x, z], id).toEqual([expect.closeTo(0, 0), expect.closeTo(16.8, -0.5)]);
+    }
+  });
+
+  it('takes the ground for the man at it too, on whichever side of it he is', () => {
+    for (const { id } of BUILDABLES) {
+      if (!engineOf(id)) continue;
+      const { along, across } = halvesOf(id), { ahead, behind, left, right } = footprintOf(id, 0, 0, NORTH);
+      const man = manAt(newEngine(id, { x: 0, y: 0, z: 0 }, NORTH)); // (north is -z, and left of that -x)
+      expect(Math.min(ahead - along, behind - along, left - across, right - across), id).toBeGreaterThanOrEqual(0);
+      expect(Math.min(ahead + man.z, behind - man.z, left + man.x, right - man.x), id).toBeGreaterThanOrEqual(0.4 - 1e-9);
+    }
   });
 
   it('lays each copy on the next bearing, alternating sides, at its reach of the gate, outside the walls, clear of the rest', () => {
@@ -254,17 +264,43 @@ describe('where a copy is laid: the ball flown to the gate', () => {
       laid.push(s.bearing);
       expect(Math.hypot(s.x - g.x, s.z - g.z)).toBeGreaterThan(14);
       expect(Math.hypot(s.x - g.x, s.z - g.z)).toBeLessThan(19);
-      standing.push(footprintOf(type, s.x, s.z, s.yaw));
+      standing.push(footprintOf(type, s.x, s.z, s.look));
     }
-    expect(laid).toEqual([15, -15, 35, -35]);
+    expect(laid).toEqual([15, -15, 27.5, -32.5]);
     // a fifth, a Stone Thrower, has no room left between them
     expect(siegeSpot({ walls: w, type: 'oc6096-3', standing, camp, floorAt: level(LANCES.groundY), walkable: () => true })).toBeNull();
-    // a 1 m step up between the engines' ground and the gate's: the reach falls short, each laid nearer
+    // a 1 m step up between the engines' ground and the gate's: the reach falls short, and a throwing arm is laid nearer;
+    // a cannon shoots too flat to get over it
     const step: FloorAt = (x, z) => (Math.hypot(x - g.x, z - g.z) < 12 ? LANCES.groundY + 1 : LANCES.groundY);
-    const near = siegeSpot({ walls: w, type: 'cannon', standing: [], camp, floorAt: step, walkable: () => true })!;
-    expect(Math.hypot(near.x - g.x, near.z - g.z)).toBeLessThan(14.5);
+    const overIt = (type: string) => siegeSpot({ walls: w, type, standing: [], camp, floorAt: step, walkable: () => true });
+    const near = overIt('oc6096-4')!;
+    expect(Math.hypot(near.x - g.x, near.z - g.z)).toBeLessThan(16);
+    expect(overIt('cannon')).toBeNull();
     // ground walkable nowhere but on the axis: none stands
     expect(siegeSpot({ walls: w, type: 'cannon', standing: [], camp, floorAt: level(LANCES.groundY), walkable: () => false })).toBeNull();
+  });
+
+  it('leaves room between any two that stand, whichever way the front of each is on its model', () => {
+    at(LANCES, 4);
+    home('oc6096-3', 'oc6096-3', 'oc4801', 'oc4801');
+    atCamp();
+    siegeAct('raise');
+    for (let i = 0; i < 4; i++) siegeAct('deploy');
+    const grounds = copies().map((b) => { const { x, z, turn } = standsAt(b); return footprintOf(b.type, x, z, lookOf(b.type, turn)); });
+    expect(grounds.length).toBe(4);
+    for (const f of grounds) {
+      const s = Math.sin(f.look), c = Math.cos(f.look);
+      for (const g of grounds) {
+        if (f === g) continue;
+        // no spot of the one's ground is within a metre of the other's
+        const t = Math.sin(g.look), k = Math.cos(g.look);
+        for (let i = 0; i <= 20; i++) for (let j = 0; j <= 20; j++) {
+          const ahead = f.ahead - ((f.ahead + f.behind) * i) / 20, left = f.left - ((f.left + f.right) * j) / 20;
+          const dx = f.x - s * ahead - c * left - g.x, dz = f.z - c * ahead + s * left - g.z, a = -dx * t - dz * k, l = -dx * k + dz * t;
+          expect(Math.max(a - g.ahead, -g.behind - a, l - g.left, -g.right - l)).toBeGreaterThan(1);
+        }
+      }
+    }
   });
 
   it('an unaimed shot from every spot laid at both bands bursts within 1.5 m of the gate\'s centre, whichever way it is turned', () => {
@@ -283,12 +319,10 @@ describe('where a copy is laid: the ball flown to the gate', () => {
       expect(notes.at(-1)).toBe('There is no ground left before the gate where the Stone Thrower could reach it.');
       for (const b of laid) {
         expect([b.gift, b.siegeOf, b.built, b.world], site.id).toEqual([true, site.destination, 1, site.destination]);
-        const corner = footprintOf(b.type, b.x, b.z, b.yaw!);
-        expect(Math.max(Math.abs(corner.x - walls(site).x), Math.abs(corner.z - walls(site).z))).toBeGreaterThan(16);
+        expect(Math.max(Math.abs(b.x - walls(site).x), Math.abs(b.z - walls(site).z))).toBeGreaterThan(16);
         now += 10_000;
-        expect(fireCannon(b, false)).toBe(true);
-        const hit = burstOf(useSiegeStore.getState().balls.at(-1)!, site.groundY);
-        expect(Math.hypot(hit.x - gate(site).x, hit.z - gate(site).z), `${site.id} ${b.type}`).toBeLessThanOrEqual(1.5);
+        expect(fireEngine(b, false)).toBe(true);
+        expect(missOf(site), `${site.id} ${b.type}`).toBeLessThanOrEqual(1.5);
       }
       endSiege('abandoned');
       useGameStore.setState({ buildings: [] });
@@ -307,7 +341,8 @@ describe('a deployed copy', () => {
     siegeAct('deploy');
     expect(game().inventory).toEqual(inv);
     const [cannon, ram] = copies();
-    expect(Math.atan2(gate().x - cannon.x, gate().z - cannon.z)).toBeCloseTo(cannon.yaw!);
+    const laid = standsAt(cannon);
+    expect(Math.cos(lookOf(cannon.type, laid.turn) - yawTo(laid, gate()))).toBeCloseTo(1, 9);
     const { gate: g, out } = gateLine(walls());
     expect([ram.type, ram.x, ram.z]).toEqual(['warcart', g.x + out.x * RAM_OUT, g.z + out.z * RAM_OUT]);
     expect(notes.at(-1)).toMatch(/push it to the gatehouse/);
@@ -343,15 +378,14 @@ describe('the reload, whoever looses it', () => {
     atCamp();
     siegeAct('raise');
     siegeAct('deploy');
-    const [cannon] = copies();
-    const yaw = cannon.yaw!;
-    const p = holder(Math.atan2(-(cannon.x - playerState.x), -(cannon.z - playerState.z)));
-    // stood behind it, at its crew's stand-off, looking at it
-    p.pos.current.set(cannon.x - Math.sin(yaw) * 2.2, LANCES.groundY + 1.6, cannon.z - Math.cos(yaw) * 2.2);
+    const [cannon] = copies(), looks = lookOf(cannon.type, cannon.yaw!);
+    const p = holder(looks);
+    // stood behind it, looking at it
+    p.pos.current.set(cannon.x + Math.sin(looks) * 2.2, LANCES.groundY + 1.6, cannon.z + Math.cos(looks) * 2.2);
     p.look(cannon.x, LANCES.groundY + 1, cannon.z);
     p.setE(true);
     for (let i = 0; i < 300; i++) p.frame(); // 5 s
-    expect(useSiegeStore.getState().balls.length).toBe(3); // at 0, 2.4 and 4.8 s
+    expect(shots().length).toBe(3); // at 0, 2.4 and 4.8 s
     p.setE(false);
     expect(offeredAt(p)).toEqual(['cannon', 'Cannon is reloading']);
     expect(RELOAD_PLAYER).toBe(2.4);
@@ -364,22 +398,22 @@ describe('the reload, whoever looses it', () => {
     siegeAct('raise');
     siegeAct('deploy');
     const [cat] = copies();
-    manEngine(cat, 'standing', 0, 2, 2);
+    manEngine(cat.id, { x: 0, y: 0, z: 0, grounded: true });
     combatState.lmbDown = true;
-    const cd = { current: 0 };
+    const cd = { current: 0 }, looks = { current: lookOf(cat.type, cat.yaw!) };
     for (let i = 0; i < 300; i++) {
-      crewEngine(game(), { current: new THREE.Vector3() }, { current: 0 }, { current: false }, { current: new THREE.Vector3() }, cd, 1 / 60);
+      crewEngine(game(), { current: new THREE.Vector3() }, looks, { current: false }, { current: new THREE.Vector3() }, cd, 1 / 60);
       now += 1000 / 60;
     }
-    expect(useSiegeStore.getState().balls.length).toBe(3);
+    expect(shots().length).toBe(3);
     expect(game().inventory.stone).toBe(50 - 3); // his shots cost his stone
     leaveEngine();
     now += 10_000;
-    expect(fireCannon(cat, false)).toBe(true);
+    expect(fireEngine(cat, false)).toBe(true);
     now += (RELOAD_CREW - 0.1) * 1000;
-    expect(fireCannon(cat, false)).toBe(false);
+    expect(fireEngine(cat, false)).toBe(false);
     now += 200;
-    expect(fireCannon(cat, false)).toBe(true);
+    expect(fireEngine(cat, false)).toBe(true);
     expect(game().inventory.stone).toBe(47); // a crew's shot is its own
   });
 });
@@ -451,21 +485,40 @@ describe('the crews', () => {
     siegeAct('hire');
     siegeAct('hire');
     const [a, b] = copies();
-    expect(crewVolleys({ copies: copies(), crews: [a.id, b.id], crewedByPlayer: b.id, reloading: () => false })).toEqual([a]);
-    const run = (secs: number) => { for (let i = 0; i < secs * 10; i++) { tickSiege(0.1); now += 100; } };
-    manEngine(b, 'standing', 0, 2, 2);
-    run(10); // 0, 4.2, 8.4: three from the one he does not crew
-    const balls = useSiegeStore.getState().balls;
-    expect(balls.map((x) => [x.byPlayer, x.world])).toEqual([[false, LANCES.destination], [false, LANCES.destination], [false, LANCES.destination]]);
-    const hit = burstOf(balls[0], LANCES.groundY);
-    expect(Math.hypot(hit.x - gate().x, hit.z - gate().z)).toBeLessThanOrEqual(1.5);
-    expect(game().inventory.stone).toBe(50);
-    expect(crewSpots(LANCES.destination).map((c) => c.id)).toEqual([a.id]); // his crew stood aside
+    /** the siege for so many seconds: all that is loosed meanwhile */
+    const run = (secs: number): EngineShot[] => {
+      const seen = new Map<number, EngineShot>();
+      for (let i = 0; i < secs * 60; i++) {
+        tickSiege(1 / 60);
+        for (const shot of shots()) seen.set(shot.id, shot);
+        now += 1000 / 60;
+        stepShots();
+      }
+      return [...seen.values()];
+    };
+    expect(mannedCopies(LANCES.destination)).toEqual([a, b]);
+    manEngine(b.id, { x: 0, y: 0, z: 0, grounded: true });
+    expect(mannedCopies(LANCES.destination)).toEqual([a]); // his crew stands aside
+    const theirs = run(10); // 0, 4.2, 8.4: three from the one he does not crew
+    expect(theirs.map((x) => [x.byPlayer, x.world])).toEqual(Array(3).fill([false, LANCES.destination]));
+    for (const { pos } of theirs) expect(Math.hypot(pos.x - gate().x, pos.z - gate().z)).toBeLessThanOrEqual(1.5);
+    expect([walls().hp?.gate, game().inventory.stone]).toEqual([432 - 3 * 18, 50]);
     leaveEngine();
     bake.region = null;
-    useSiegeStore.setState({ balls: [] });
-    run(10);
-    expect(useSiegeStore.getState().balls).toEqual([]);
+    expect(run(10)).toEqual([]);
+  });
+
+  it('bring an engine that the player has left turned another way back round to the gate before they loose it', () => {
+    at(LANCES, 4);
+    home('oc6096-4');
+    atCamp();
+    for (const act of ['raise', 'deploy', 'hire']) siegeAct(act);
+    const [cat] = copies(), engine = engineAt(cat);
+    engine.yaw = engine.stands + 2; // (as he looked last)
+    let seconds = 0;
+    for (; !shots().length && seconds < 5; seconds += 1 / 60) { now += 1000 / 60; tickSiege(1 / 60); }
+    expect(seconds).toBeGreaterThan(0.3);
+    expect(missOf()).toBeLessThanOrEqual(1.5);
   });
 });
 

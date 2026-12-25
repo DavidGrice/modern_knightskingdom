@@ -114,7 +114,7 @@ export interface CampaignStep {
 export interface CampaignStand { x: number; z: number; yaw: number }
 
 /** G-13 · an engine the challenge stands at its ground for the player to man (a fixture: catalog.ts), in metres from
- *  its origin, at a quarter turn (`rot`, 0 pointing +z) */
+ *  its origin, at a quarter turn (`rot`, as a placed piece has it) */
 export interface CampaignEngine { type: string; x: number; z: number; rot: 0 | 1 | 2 | 3 }
 
 /** G-13 · the tower the player brings down (campaignSiege.ts): a piece's model (`type`, drawn at its catalogue size),
@@ -460,8 +460,8 @@ export const CAMPAIGN: Readonly<Record<string, CampaignScript>> = {
     // Richard beside his cannon, on the road below the castle wall's tower, facing the arrival
     cast: { richard: { x: -25, z: -38, yaw: NORTH } },
     // the cannon on the road west of the wall's tower, the catapult in the road's middle north of the wall, each
-    // pointing north (rot 2), down the road at the arrival
-    engines: [{ type: 'c4_cannon', x: -30, z: -42, rot: 2 }, { type: 'c4_catapult', x: -4, z: -62, rot: 2 }],
+    // pointing north, down the road at the arrival (the catapult's own front is its model's back: data/engines.ts)
+    engines: [{ type: 'c4_cannon', x: -30, z: -42, rot: 2 }, { type: 'c4_catapult', x: -4, z: -62, rot: 0 }],
     // up the road's west side toward the castle and back, west of the baked tower: at its south end within the
     // cannon's reach (a shot from level ground carries some 18 m), at its north end some 40 m off
     tower: { type: 'oc6096-1', from: { x: -42, z: -80 }, to: { x: -42, z: -52 }, speed: 1.1, hp: 18 },

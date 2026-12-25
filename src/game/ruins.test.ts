@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { audio } from '@/lib/audio';
 import * as THREE from 'three';
-import { detonate, explodeBall, ramCheck } from './siege';
+import { burst, detonate, ramCheck } from './siege';
 import { raiderRamGate } from './raiderRam';
 import { findTarget } from './interaction/findTarget';
 import { batterKeep } from './enemyAi/blows';
 import { workEngine } from './enemyAi/siegeEngine';
-import { crewPost } from './crew';
+import { crewSpot, newEngine } from './engines';
 import { yawTo } from './facing';
 import { useGameStore } from './store/gameStore';
 import { villagerMobs } from './villagerMobs';
@@ -17,6 +17,7 @@ import type { EnemyData } from './combat';
 import type { CharacterConfig, PlacedBuilding, SaveGame } from './types';
 import RUINS_SAVE from './ruins.main-save.json';
 import { gameClock } from './clock';
+import { comeDown, shotAt } from '@/testing/siege';
 
 // Wave 68 (G-05) · ruins and repair. A piece a raid batters to 0 HP is left a ruin to rebuild (a building) or lies in
 // ruins on its socket (a site's piece); a damaged piece still standing is repaired for its cost times the share of HP
@@ -39,7 +40,6 @@ vi.mock('./data/labCapabilities', async (importOriginal) => ({
     return target <= PHASE[id] ? null : target === 2 ? 'mc009' : 'mc010';
   },
   labIntactForm: (id: string | undefined) => (id === 'mc009' || id === 'mc010' ? 'mc006' : null),
-  labCanFire: (id: string | undefined) => id === 'oc6096-4', // the siege crew's engine
 }));
 
 const HERO: CharacterConfig = { name: 'Ruins', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
@@ -92,7 +92,7 @@ describe('a raid leaves ruins', () => {
 
   it('prices a breached wall\'s HP by the Castle Wall\'s 30 all the way down, not the breach\'s own 21', () => {
     add(put('w1', 'stonewall', 0, 0));
-    explodeBall({ id: 1, pos: { x: 0, y: 0, z: 0 }, vel: { x: 0, y: 0, z: 0 }, byPlayer: false });
+    burst(shotAt(0, 0, { byPlayer: false }));
     expect(state('w1')).toEqual(['mc009', 1, false, 'stonewall', 12]);
     // 9/30 is below a third: ruined. Priced by the breach (9/21), it would still stand breached
     game().damageBuilding('w1', 3, 'was rammed', true);
@@ -127,9 +127,11 @@ describe('a raid leaves ruins', () => {
   it('a siege crew\'s engine leaves the building it batters down a ruin', () => {
     add(put('h1', 'stable', 5, 5)); // 14 wood, 8 plank: 66 HP
     useGameStore.setState({ buildingHp: { h1: 20 } });
-    const engine = { type: 'oc6096-4', x: 0, z: 0, yaw: yawTo({ x: 0, z: 0 }, { x: 5, z: 5 }) };
-    const crew = { id: 1, kind: 'siegeCrew', engine, mob: { ...crewPost(engine), yaw: engine.yaw, attackCd: 0 } } as unknown as EnemyData;
+    const engine = newEngine('oc6096-4', { x: 0, y: 0, z: 0 }, yawTo({ x: 0, z: 0 }, { x: 5, z: 5 }));
+    const crew = { id: 1, kind: 'siegeCrew', engine, mob: { ...crewSpot(engine), yaw: engine.yaw, attackCd: 0 } } as unknown as EnemyData;
     workEngine(crew, engine, game(), 1 / 60, 2.7);
+    expect(state('h1')).toEqual(['stable', 1, false, null, 20]); // (its stone is on its way)
+    comeDown(() => { now += 1000 / 60; });
     expect(state('h1')).toEqual(['stable', 0, true, 'stable', null]);
   });
 
@@ -387,9 +389,9 @@ describe('a save from before baseType', () => {
 describe('the blow\'s own world (ROADMAP: a blast or a ram landed on the buildings of every world)', () => {
   it('a ball bursting at a destination leaves the home building on its coordinates alone', () => {
     add(put('home', 'stonewall', 0, 0), put('away', 'stonewall', 0, 0, 'template-02'));
-    explodeBall({ id: 1, pos: { x: 0, y: 0, z: 0 }, vel: { x: 0, y: 0, z: 0 }, byPlayer: false, world: 'template-02' });
+    burst(shotAt(0, 0, { byPlayer: false, world: 'template-02' }));
     expect([state('home'), state('away')]).toEqual([['stonewall', 1, false, null, null], ['mc009', 1, false, 'stonewall', 12]]);
-    explodeBall({ id: 2, pos: { x: 0, y: 0, z: 0 }, vel: { x: 0, y: 0, z: 0 }, byPlayer: false });
+    burst(shotAt(0, 0, { byPlayer: false }));
     expect(state('home')).toEqual(['mc009', 1, false, 'stonewall', 12]);
   });
 

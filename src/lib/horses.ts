@@ -20,6 +20,8 @@ export const SADDLE_Y = 25.6 * UNIT;
 /** How far a horse's nose is ahead of its rider (metres): whoever fights from the saddle has all of its neck between them
  *  and their mark. */
 export const NOSE = (40 - 1.5) * UNIT;
+/** ...and its tail behind them: as near as it can draw something. */
+export const TAIL = (73 - 40) * UNIT;
 
 /** How near a rider comes to strike a blow (metres): over his horse's head. */
 export const RIDERS_REACH = NOSE + 1.3;

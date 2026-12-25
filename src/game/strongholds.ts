@@ -17,6 +17,7 @@
 // them is closed and the gate shut again. A save from before the strongholds gains a band's at its next dawn.
 //
 // Pure: data in, data out — the store keeps the sites, the directors (directors/campGuards.ts) spawn the men.
+import { quarterTurnOf } from '@/lib/math';
 import { HIDEOUTS, hideoutSpot, type HideoutSite } from './data/hideouts';
 import { TEMPLATE_ARRIVAL_SPAWN } from './data/worlds';
 import { KEEP_PART_BY_ID } from './data/keep';
@@ -32,8 +33,7 @@ import type { Hideout } from './types';
 export function strongholdRot(site: HideoutSite): number {
   const at = hideoutSpot(site);
   const from = TEMPLATE_ARRIVAL_SPAWN[site.destination] ?? at;
-  const quarter = Math.round(Math.atan2(from.x - at.x, from.z - at.z) / (Math.PI / 2));
-  return (((quarter % 4) + 4) % 4) * (Math.PI / 2);
+  return quarterTurnOf(Math.atan2(from.x - at.x, from.z - at.z)) * (Math.PI / 2);
 }
 
 /** G-16a · a point of a band's camp's plan (data/hideouts.ts's CAMP_FIRE, CAMP_PARTS) in the world: turned as the camp is

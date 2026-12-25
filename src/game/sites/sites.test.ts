@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { audio } from '@/lib/audio';
 import { parseSave } from '@/lib/saveSchema';
-import { detonate, explodeBall, fireCannon, ramCheck, useSiegeStore } from '../siege';
+import { burst, detonate, fireEngine, ramCheck, useSiegeStore } from '../siege';
 import { fortState, refreshFort } from '../fort';
 import { KEEP_SOCKETS } from '../data/keep';
 import { useGameStore } from '../store/gameStore';
@@ -9,6 +9,7 @@ import { siteSocketWorld, type SocketSite } from './sites';
 import type { CharacterConfig, PlacedBuilding } from '../types';
 import MAIN_SAVE from '../keepGolden.main-save.json';
 import { gameClock } from '../clock';
+import { shotAt } from '@/testing/siege';
 
 // Wave 67 (G-36) · the socket-site model the keep became one of. keepGolden.test.ts holds the keep to what it did
 // before; these hold what is new: where a turned site's sockets stand, a second site in another world going through
@@ -174,11 +175,11 @@ describe('damage by world', () => {
     const n = siteSocketWorld(camp(), 'n')!;
     expect([n.x, n.z]).toEqual([0, -6.8]);
     // a ball on the camp's north run, at its destination
-    explodeBall({ id: 1, pos: { x: n.x, y: 0, z: n.z }, vel: { x: 0, y: 0, z: 0 }, byPlayer: true, world: 'template-02' });
+    burst(shotAt(n.x, n.z, { world: 'template-02' }));
     expect(camp().hp).toEqual({ n: 42 - 18 });
     expect(game().keep).toBe(keep);
     // one on the home keep's north run, at home: the camp's piece on the same spot is in another world
-    explodeBall({ id: 2, pos: { x: 0, y: 0, z: -6.8 }, vel: { x: 0, y: 0, z: 0 }, byPlayer: true });
+    burst(shotAt(0, -6.8));
     expect(game().keep!.hp).toEqual({ n: 42 - 18 });
     expect(camp().hp).toEqual({ n: 24 });
   });
@@ -203,13 +204,12 @@ describe('damage by world', () => {
     useGameStore.setState({ sites: [CAMP] });
     game().raiseSitePart('camp', 'n', 'wall_crenel');
     game().workSitePart('camp', 'n', 1);
-    useSiegeStore.setState({ balls: [] });
     const engine = (world: string | null) => ({ id: `c_${world}`, type: 'cannon', x: 0, z: -10, rot: 0, built: 1, world }) as PlacedBuilding;
     // the player away at the camp's world while a home cannon fires: its ball is a home ball
     useGameStore.setState({ destination: 'template-02' });
-    fireCannon(engine(null), false, 0);
-    fireCannon(engine('template-02'), true, 0);
-    expect(useSiegeStore.getState().balls.map((b) => b.world)).toEqual([null, 'template-02']);
+    fireEngine(engine(null), false);
+    fireEngine(engine('template-02'), true);
+    expect(useSiegeStore.getState().shots.map(({ world }) => world)).toEqual([null, 'template-02']);
   });
 
   it('a ram rams the sites of its own world: a placed ram\'s, and home for the raiders\'', () => {

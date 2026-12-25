@@ -28,7 +28,6 @@ import { resetVillagerMobs } from '../villagerMobs';
 import { resetNpcMobs } from '../npcMobs';
 import { resetRiding } from '../riding';
 import { resetCarts } from '../carts';
-import { leaveEngine } from '../crew';
 import { clearTower } from '../campaignSiege';
 import { clearMarch } from '../campaignMarch';
 import { resetDragonAir } from '../dragonAir';
@@ -60,16 +59,12 @@ export function resetSessionModules(next: { villagers: readonly Villager[] }): v
   resetNpcMobs();
   resetRiding();
   resetCarts();
-  // and the crew position: kept, it pinned the next session's player to whichever of its buildings had the id of the
-  // engine he had crewed — after Save & Quit while crewing, Continue started him at the engine, and could not leave it
-  // (ROADMAP.md, "a session start kept the crew position")
-  leaveEngine();
   // and Challenge IV's tower: kept brought down, it was never raised again, and the step waiting on it passed at once
   clearTower();
   // and Challenge VI's march: kept with its door shut on Cedric, the step waiting on it passed at once too
   clearMarch();
   resetDragonAir();
   endArenaRun();
-  // combat.ts (enemies + ram/ladder + player vitals), cedricSiege.ts
+  // combat.ts (enemies + ram/ladder + player vitals), cedricSiege.ts, engines.ts, crew.ts, siege.ts, ...
   runSessionResetHooks();
 }

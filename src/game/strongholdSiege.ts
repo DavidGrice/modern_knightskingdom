@@ -9,8 +9,8 @@
 // - the TRAIN deployed at the marker, one E held a piece: each engine finished at home grants one copy (siegeCamp.ts's
 //   siegeTrain) — no entity survives travel, so the copy is stood free (standPieces, a `gift` and the siege's: siegeOf),
 //   never saved, and packed away when the siege ends. Each is laid on the next bearing off the gate's axis, alternating
-//   sides from 15° to 45°, at the distance the ball itself is flown to reach the gate's centre from there over the bake
-//   (siegeSpot), and aimed at it (its placed yaw: fireCannon's siegeOf); a ram before the gate for the player to push;
+//   sides from 15° to 45°, at the distance from which what it throws comes down on the gate's centre over the bake
+//   (siegeSpot), its front to the gate; a ram before the gate for the player to push;
 // - CREWS hired at the camp's tent for gold (the mercenaries, OD-04 (A): an automatic emplacement's credit), each manning the
 //   next firing copy for the rest of the siege and loosing it at the gate as it reloads, for nothing but the gold —
 //   while the band SALLIES at the player every SALLY_EVERY s, and mans its gate and walls as ever;
@@ -25,7 +25,8 @@ import { useGameStore, type GameState } from './store/gameStore';
 import { useEnemyStore } from './combat';
 import { audio } from '@/lib/audio';
 import { exposeDebug } from '@/lib/debugHooks';
-import { BUILDABLE_BY_ID } from './data/buildables';
+import { BUILDABLE_BY_ID, placedAt, standsAt } from './data/buildables';
+import { halvesOf, lookOf, turnToLook } from './data/fronts';
 import { CAMP_FIRE, HIDEOUT_AT, type HideoutSite } from './data/hideouts';
 import { STRONGHOLD_GATE, STRONGHOLD_SIZE, STRONGHOLD_STRENGTH } from './data/stronghold';
 import { siteById, siteMaxHp, siteSocketWorld, siteStands, type SocketSite } from './sites/sites';
@@ -35,11 +36,11 @@ import { withoutBuildings } from './buildingRecords';
 import { STORM_RADIUS, campGround, stormHideout } from './hideoutAssault';
 import { assaultState } from './assault';
 import { majorEventOn, type MajorEvent } from './majorEvents';
-import { BALL_R, ballLaunch, fireCannon, siegeReloading, stepBall } from './siege';
-import {
-  crewVolleys, firesCopy, nextInTrain, siegeAt, siegeState, siegeTrain, strongholdWayIn, type Siege,
-} from './siegeCamp';
-import { crewBack, crewState, leaveEngine } from './crew';
+import { fireEngine, LOST_AFTER } from './siege';
+import { firesCopy, nextInTrain, siegeAt, siegeState, siegeTrain, strongholdWayIn, type Siege } from './siegeCamp';
+import { bring, crewSpot, engineAt, fly, loose, newEngine, SHOT_R, spotAhead, spotOn, type EngineAtWork, type Spot } from './engines';
+import { yawTo } from './facing';
+import { crewState, leaveEngine } from './crew';
 import { cartState } from './carts';
 import { spawnDue } from './waveDefense';
 import { getNavGridOrNull } from './navgrid';
@@ -76,15 +77,16 @@ const SALLY_STRIP: [number, number] = [16.5, 20];
 const SALLY_CLEAR = 12;
 const SALLY_ALERT = 120;
 /** an engine's bearings off the gate's axis, in the order they are tried (degrees): from 15° out to 45°, 2.5° apart,
- *  either side by turns — fine enough that a cannon packs in between the Stone Throwers (6.8 m wide) — and the reach
- *  tried on each (m) */
+ *  either side by turns — fine enough that a cannon packs in between two large engines — and the reach tried on each (m) */
 const BEARINGS = Array.from({ length: 13 }, (_, i) => 15 + i * 2.5).flatMap((d) => [d, -d]);
 const REACH: [number, number] = [12, 24];
 const REACH_STEP = 0.25;
-/** how near the gate's centre a ball must burst for a spot to stand (a ball's blast reaches 3.2 m) */
+/** how near the gate's centre a shot must burst for a spot to stand (its blast reaches 3.2 m) */
 export const ON_GATE = 1.5;
-/** a deployed piece stands clear of the next by twice this, its footprint and its crew's stand-off grown by it */
+/** a deployed piece stands clear of the next by twice this: its footprint, with its crew, grown by it */
 const CLEARANCE = 0.5;
+/** how fast a hired crew turns its engine (radians a second) */
+const CREW_TURNS = 1.6;
 /** the way up to the gate is kept clear of engines: this far either side of its axis */
 const LANE_HALF = 2;
 
@@ -116,37 +118,48 @@ export function gateLine(walls: SocketSite): { gate: { x: number; z: number }; o
 /** the ground under (x, z) as a search reads it: undefined where none is known */
 export type FloorAt = (x: number, z: number) => number | undefined;
 
-/** Where a ball loosed from `from` (an engine's base) at `to` bursts on the ground `floorAt` gives (Cannonballs.tsx's
- *  own test, stepped by siege.ts's stepBall at `dt`) — null over ground not known, or past 6 s. */
-export function flyBall(from: { x: number; y: number; z: number }, to: { x: number; z: number }, floorAt: FloorAt, dt = 1 / 60) {
-  const d = Math.hypot(to.x - from.x, to.z - from.z) || 1;
-  const ball = ballLaunch(from, (to.x - from.x) / d, (to.z - from.z) / d);
-  for (let t = 0; t < 6; t += dt) {
-    stepBall(ball, dt);
-    const floor = floorAt(ball.pos.x, ball.pos.z);
+/** Where what an engine of `type` throws bursts on the ground that `floorAt` gives: one that stands at `at` with its front
+ *  along `look`, aimed as its crew aims it (engines.ts's spotAhead), frame by frame of `dt` seconds as siege.ts has it fly.
+ *  Null over ground not known, or if it is lost. */
+export function landing(type: string, at: Spot, look: number, floorAt: FloorAt, dt = 1 / 60): { x: number; z: number } | null {
+  const engine = newEngine(type, at, look), aim = spotAhead(engine, look);
+  bring(engine, aim, Infinity, 1);
+  const shot = loose(engine, aim);
+  for (let t = 0; t < LOST_AFTER; t += dt) {
+    fly(shot, dt);
+    const { x, y, z } = shot.pos, floor = floorAt(x, z);
     if (floor === undefined) return null;
-    if (ball.pos.y <= floor + BALL_R) return { x: ball.pos.x, z: ball.pos.z };
+    if (y <= floor + SHOT_R) return { x, z };
   }
   return null;
 }
 
-/** a deployed piece's ground, in its own frame: its place, its aim (a placed yaw: 0 faces +z) and half its width, how
- *  far it reaches ahead along its aim and behind (where its crew stands) */
-export interface Footprint { x: number; z: number; yaw: number; half: number; ahead: number; behind: number }
+/** how far behind an engine that nobody mans its hired man stands (metres, from the end of it) */
+const BEHIND = 0.5;
+/** where the hired man is who works an engine, as it stands now: in its crew's place, or behind one that has none */
+export const manAt = (e: EngineAtWork): Spot & { seated: boolean } => (
+  crewSpot(e) ?? { ...spotOn(e, { ahead: -halvesOf(e.type).along - BEHIND, left: 0, up: 0 }), seated: false }
+);
 
-/** the ground a piece of `type` at (x, z) aimed along `yaw` takes, with its crew's stand-off behind it */
-export function footprintOf(type: string, x: number, z: number, yaw: number): Footprint {
-  const [w, , d] = BUILDABLE_BY_ID[type]?.size ?? [2, 2, 2];
-  const back = firesCopy({ type } as PlacedBuilding) ? Math.max(d / 2, crewBack(type) + 0.4) : d / 2;
-  return { x, z, yaw, half: w / 2, ahead: d / 2, behind: back };
+/** the ground something takes: its middle, the way it looks (facing.ts), and how far it reaches from there to every side */
+export interface Footprint { x: number; z: number; look: number; ahead: number; behind: number; left: number; right: number }
+
+/** the room a man takes beside an engine (metres, from his middle) */
+const ELBOW_ROOM = 0.4;
+
+/** the ground an engine of `type` at (x, z) takes, its front along `look`, and the man at it */
+export function footprintOf(type: string, x: number, z: number, look: number): Footprint {
+  const { along, across } = halvesOf(type), man = manAt(newEngine(type, { x: 0, y: 0, z: 0 }, 0)); // (-z is ahead there, -x left)
+  return {
+    x, z, look, ahead: Math.max(along, ELBOW_ROOM - man.z), behind: Math.max(along, ELBOW_ROOM + man.z),
+    left: Math.max(across, ELBOW_ROOM - man.x), right: Math.max(across, ELBOW_ROOM + man.x),
+  };
 }
 
 /** a footprint's four corners, grown by `grow` */
 function corners(f: Footprint, grow = 0): [number, number][] {
-  const fx = Math.sin(f.yaw), fz = Math.cos(f.yaw); // ahead
-  const sx = Math.cos(f.yaw), sz = -Math.sin(f.yaw); // across
-  const h = f.half + grow, a = f.ahead + grow, b = -(f.behind + grow);
-  return [[h, a], [-h, a], [-h, b], [h, b]].map(([u, v]) => [f.x + sx * u + fx * v, f.z + sz * u + fz * v]);
+  const s = Math.sin(f.look), c = Math.cos(f.look), ahead = f.ahead + grow, behind = -f.behind - grow, left = f.left + grow, right = -f.right - grow;
+  return [[ahead, left], [ahead, right], [behind, right], [behind, left]].map(([a, l]) => [f.x - s * a - c * l, f.z - c * a + s * l]);
 }
 
 /** whether two convex quads overlap (separating axes) */
@@ -192,21 +205,20 @@ export function campPlaces(walls: SocketSite, camp: { x: number; z: number; y: n
   };
 }
 
-/** Where the next engine of `type` is deployed before a stronghold: on the first bearing (BEARINGS) at which the ball,
- *  flown from a place on it 12-24 m out over `floorAt` to the gate's centre, bursts within ON_GATE of it (the nearest
+/** Where the next engine of `type` is deployed before a stronghold: on the first bearing (BEARINGS) at which what it
+ *  throws, from a place on it 12-24 m out over `floorAt` to the gate's centre, bursts within ON_GATE of it (the nearest
  *  burst on that bearing kept) — its ground known and walkable under it and its corners, outside the stronghold's
  *  square, off the way up to the gate and the camp, and clear of the pieces `standing` by twice CLEARANCE. Its place,
- *  the ground there and its aim (a placed yaw at the gate), or null with no bearing that stands. */
+ *  the ground there and the way its front looks, at the gate, or null with no bearing that stands. */
 export function siegeSpot(p: {
   walls: SocketSite; type: string; standing: readonly Footprint[]; camp: { x: number; z: number };
   floorAt: FloorAt; walkable: (x: number, z: number) => boolean;
-}): { x: number; z: number; y: number; yaw: number; bearing: number } | null {
+}): { x: number; z: number; y: number; look: number; bearing: number } | null {
   const { gate, out } = gateLine(p.walls);
   // the way up and the camp, kept clear: a strip on the axis from the gate's face out past the camp
-  const campOut = Math.hypot(p.camp.x - gate.x, p.camp.z - gate.z);
-  const laneYaw = Math.atan2(out.x, out.z);
-  const lane: Footprint = { x: gate.x, z: gate.z, yaw: laneYaw, half: LANE_HALF, ahead: campOut + 4, behind: -1 };
-  const camp: Footprint = { x: p.camp.x, z: p.camp.z, yaw: laneYaw, half: BANNER_SIDE + 1.5, ahead: 5, behind: 1.5 };
+  const campOut = Math.hypot(p.camp.x - gate.x, p.camp.z - gate.z), look = yawTo(gate, p.camp), aside = BANNER_SIDE + 1.5;
+  const lane: Footprint = { x: gate.x, z: gate.z, look, left: LANE_HALF, right: LANE_HALF, ahead: campOut + 4, behind: -1 };
+  const camp: Footprint = { x: p.camp.x, z: p.camp.z, look, left: aside, right: aside, ahead: 5, behind: 1.5 };
   const kept = [lane, camp, ...p.standing].map((f) => corners(f, CLEARANCE));
   for (const deg of BEARINGS) {
     const a = (deg * Math.PI) / 180;
@@ -217,21 +229,21 @@ export function siegeSpot(p: {
       const x = gate.x + bx * r, z = gate.z + bz * r;
       const y = p.floorAt(x, z);
       if (y === undefined) continue;
-      const burst = flyBall({ x, y, z }, gate, p.floorAt);
+      const burst = landing(p.type, { x, y, z }, yawTo({ x, z }, gate), p.floorAt);
       if (!burst) continue;
       const miss = Math.hypot(burst.x - gate.x, burst.z - gate.z);
       if (miss <= ON_GATE && (!best || miss < best.miss)) best = { x, z, y, miss };
     }
     if (!best) continue;
-    const yaw = Math.atan2(gate.x - best.x, gate.z - best.z);
-    const f = footprintOf(p.type, best.x, best.z, yaw);
+    const at = yawTo(best, gate);
+    const f = footprintOf(p.type, best.x, best.z, at);
     const quad = corners(f);
     const ground = [[best.x, best.z] as [number, number], ...quad];
     if (!ground.every(([x, z]) => p.floorAt(x, z) !== undefined && p.walkable(x, z))) continue;
     if (quad.some(([x, z]) => inSquare(p.walls, x, z, 1))) continue;
     const mine = corners(f, CLEARANCE);
     if (kept.some((q) => quadsOverlap(mine, q))) continue;
-    return { x: best.x, z: best.z, y: best.y, yaw, bearing: deg };
+    return { x: best.x, z: best.z, y: best.y, look: at, bearing: deg };
   }
   return null;
 }
@@ -299,9 +311,9 @@ export function raiseSiegeCamp(): boolean {
   return true;
 }
 
-/** E held at the camp's marker: the next of the train deployed — a ram before the gate, any other engine where its ball
- *  reaches the gate (siegeSpot); the next there is ground for, where there is none left for the next (a Stone Thrower
- *  is 6.8 m wide, and a cannon may still go in by the gate's way up) */
+/** E held at the camp's marker: the next of the train deployed — a ram before the gate, any other engine where what it
+ *  throws reaches the gate (siegeSpot); the next there is ground for, where there is none left for the next (a castle's
+ *  turret with its catapult is 7.9 m wide, and a cannon may still go in by the gate's way up) */
 export function deployNext(): boolean {
   const st = useGameStore.getState();
   const s = siegeAt(st.destination);
@@ -313,23 +325,26 @@ export function deployNext(): boolean {
   const floorAt = bakeFloor(s.destination);
   const walkable = bakeWalkable(s.destination);
   const copies = siegeCopies(st, s.destination);
-  const standing = copies.filter(firesCopy).map((b) => footprintOf(b.type, b.x, b.z, b.yaw ?? (b.rot * Math.PI) / 2));
-  const spotFor = (type: string): { x: number; z: number; y: number; yaw: number } | null => {
-    if (firesCopy({ type } as PlacedBuilding)) return siegeSpot({ walls, type, camp: s.camp, floorAt, walkable, standing });
+  const standing = copies.filter(firesCopy).map((b) => {
+    const { x, z, turn } = standsAt(b);
+    return footprintOf(b.type, x, z, lookOf(b.type, turn));
+  });
+  const spotFor = (type: string): { x: number; z: number; y: number; look: number } | null => {
+    if (firesCopy({ type })) return siegeSpot({ walls, type, camp: s.camp, floorAt, walkable, standing });
     // a ram before the gate, on its axis — a second to the side of the first
     const rams = copies.filter((b) => !firesCopy(b)).length;
     const side = rams === 0 ? 0 : (rams % 2 ? 1 : -1) * 4 * Math.ceil(rams / 2);
     const x = gate.x + out.x * RAM_OUT + out.z * side, z = gate.z + out.z * RAM_OUT - out.x * side;
     const y = floorAt(x, z);
-    return y === undefined ? null : { x, z, y, yaw: Math.atan2(-out.x, -out.z) };
+    return y === undefined ? null : { x, z, y, look: Math.atan2(out.x, out.z) }; // (back along the way out)
   };
   for (const row of train) {
     const spot = spotFor(row.type);
     if (!spot) continue;
-    const rot = ((Math.round(spot.yaw / (Math.PI / 2)) % 4) + 4) % 4 as PlacedBuilding['rot'];
-    st.standPieces(s.destination, [{ type: row.type, x: spot.x, z: spot.z, y: spot.y, rot, yaw: spot.yaw, gift: true, siegeOf: s.destination }]);
+    const at = placedAt(row.type, { ...spot, turn: turnToLook(row.type, spot.look) });
+    st.standPieces(s.destination, [{ type: row.type, ...at, gift: true, siegeOf: s.destination }]);
     audio.playAt('brick_link', spot.x, spot.z, 0.8);
-    st.notify(firesCopy({ type: row.type } as PlacedBuilding)
+    st.notify(firesCopy(row)
       ? `The ${row.name} is deployed, laid on the gate. Man it, or hire a crew for it at the camp's tent.`
       : `The ${row.name} is deployed before the gate: push it to the gatehouse.`);
     return true;
@@ -340,6 +355,11 @@ export function deployNext(): boolean {
 
 /** a crew's price at the siege of a band of `strength` */
 export const crewPrice = (strength: number): number => CREW_PRICE_PER_STRENGTH * strength;
+
+/** the copies the hired crews work: but the one the player crews himself (its crew stands aside) */
+const crewedCopies = (st: Pick<GameState, 'buildings'>, s: Siege): PlacedBuilding[] => (
+  siegeCopies(st, s.destination).filter((b) => s.crews.includes(b.id) && b.id !== crewState.engineId)
+);
 
 /** the firing copy the next crew hired takes up: the first deployed that has none */
 function unmanned(st: GameState, s: Siege): PlacedBuilding | undefined {
@@ -377,7 +397,7 @@ export function endSiege(why: SiegeEnd): void {
   if (crewState.engineId && packed.has(crewState.engineId)) leaveEngine();
   if (cartState.pushingId && packed.has(cartState.pushingId)) cartState.pushingId = null;
   if (cartState.hitchedId && packed.has(cartState.hitchedId)) cartState.hitchedId = null;
-  // (and with them the record of any blow one took: a crew's ball bursts within 3.2 m of a ram let go at the gate)
+  // (and with them the record of any blow one took: a crew's shot bursts within 3.2 m of a ram let go at the gate)
   if (packed.size) useGameStore.setState({ ...withoutBuildings(st, packed), dirty: true });
   const band = HIDEOUT_AT[s.destination].band;
   // a band of 3 or more mends its walls at its next dawn (strongholds.ts's fortifiedSites); one beaten back below 3 keeps
@@ -397,8 +417,8 @@ export function endSiege(why: SiegeEnd): void {
 onKnockOut(() => endSiege('knocked'));
 
 /** One frame of the siege under way (SiegeCamp.tsx): ended if the player has left its destination; the breach seen
- *  and the storm begun as he comes within its radius of the fire; the crews' volleys and the band's sallies while the
- *  camp stands before a gate that holds — loosed only while he is there with its bake mounted, where a ball bursts on
+ *  and the storm begun as he comes within its radius of the fire; the crews at their engines and the band's sallies while
+ *  the camp stands before a gate that holds — loosed only while he is there with its bake mounted, where a shot bursts on
  *  the ground. */
 export function tickSiege(dt: number): void {
   const s = siegeState.on;
@@ -425,9 +445,9 @@ export function tickSiege(dt: number): void {
     return;
   }
   if (getMountedRegion() !== s.destination) return;
-  const copies = siegeCopies(st, s.destination);
-  for (const b of crewVolleys({ copies, crews: s.crews, crewedByPlayer: crewState.engineId, reloading: (id) => siegeReloading({ id, siegeOf: s.destination }) })) {
-    fireCannon(b, false);
+  for (const b of crewedCopies(st, s)) {
+    const engine = engineAt(b), aim = spotAhead(engine, engine.stands);
+    if (bring(engine, aim, CREW_TURNS, dt)) fireEngine(b, false, aim);
   }
   if (spawnDue(s.sally, dt, 0, 1, SALLY_EVERY)) sally(band.site, band.strength);
 }
@@ -527,23 +547,16 @@ export function siegeWords(destination: string | null): { kicker: string; title:
   const max = siteMaxHp(walls, STRONGHOLD_GATE);
   const gate = !walls.parts[STRONGHOLD_GATE] ? 'No gatehouse'
     : siteStands(walls, STRONGHOLD_GATE) ? `Gatehouse ${Math.ceil(walls.hp?.[STRONGHOLD_GATE] ?? max)} of ${max}` : 'Gatehouse in ruins';
-  const crews = copies.filter((b) => s.crews.includes(b.id) && b.id !== crewState.engineId).length;
+  const crews = crewedCopies(st, s).length;
   const idle = copies.filter((b) => !s.crews.includes(b.id) && b.id !== crewState.engineId).length;
   const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
   return { kicker, title, sub: `${gate} · ${n(crews, 'crew', 'crews')} firing · ${n(idle, 'engine', 'engines')} idle` };
 }
 
-/** where each hired crew stands at its copy, for SiegeCamp.tsx to draw: behind it at its crew's stand-off, facing the
- *  gate — none at the copy the player crews himself */
-export function crewSpots(destination: string | null): { id: string; x: number; z: number; y: number; yaw: number }[] {
+/** the engines at the siege at `destination` that have a hired man at them now, for SiegeCamp.tsx to draw him (manAt) */
+export function mannedCopies(destination: string | null): PlacedBuilding[] {
   const s = siegeAt(destination);
-  if (!s || s.stage !== 'camp') return [];
-  return siegeCopies(useGameStore.getState(), s.destination)
-    .filter((b) => s.crews.includes(b.id) && b.id !== crewState.engineId)
-    .map((b) => {
-      const yaw = b.yaw ?? (b.rot * Math.PI) / 2, back = crewBack(b.type);
-      return { id: b.id, x: b.x - Math.sin(yaw) * back, z: b.z - Math.cos(yaw) * back, y: b.y ?? 0, yaw };
-    });
+  return s?.stage === 'camp' ? crewedCopies(useGameStore.getState(), s) : [];
 }
 
 // test hook (window.__kksiege): the siege under way, and its acts by hand

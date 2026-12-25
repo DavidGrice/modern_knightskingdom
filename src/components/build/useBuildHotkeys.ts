@@ -3,6 +3,7 @@
 // useHeldKeys.ts.)
 import { useEffect, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import * as THREE from 'three';
+import { quarterTurnOf } from '@/lib/math';
 import { isTyping } from '@/game/hotkeys';
 import { useGameStore } from '@/game/store/gameStore';
 
@@ -79,7 +80,7 @@ export function useBuildHotkeys({ rotRef, freeYawRef, setRot, setFreeYaw, setFre
         // carry the facing across the switch in both directions, so the ghost
         // you are looking at never jumps when the mode changes
         if (on) setFreeYaw((rotRef.current * Math.PI) / 2);
-        else setRot(((((Math.round(freeYawRef.current / (Math.PI / 2)) % 4) + 4) % 4)) as 0 | 1 | 2 | 3);
+        else setRot(quarterTurnOf(freeYawRef.current));
         st.setFreeformBuild(on);
         st.notify(on
           ? 'Freeform placement — off the grid. R turns in small steps, [ and ] resize.'

@@ -10,15 +10,18 @@ import { exposeDebug } from '@/lib/debugHooks';
 // Live position while a cart is being pushed/hitched, keyed by building id
 // — like quintain.ts's quintainSpins, tracked outside the store while active
 // so dragging one around doesn't spam zustand every frame; only committed
-// back to the placed building's stored x/z once let go (gameStore's
+// back to the placed building once let go (gameStore's
 // settleCart, invoked from performAction's push_cart/hitch_cart handling, game/interaction/).
 export const cartState = {
   pushingId: null as string | null,
   hitchedId: null as string | null,
 };
-// G-12b · and, at a destination, the height of the bake's ground under it (`y`: up onto a raised platform, say),
-// which it is set down at; at home it keeps the height it was placed at.
-export const cartLivePos: Record<string, { x: number; z: number; y?: number }> = {};
+/** where such a cart stands by now, as `standsAt` tells it of one at rest (data/buildables): the middle of its foot, on
+ *  the floor there, and how far its model is turned */
+export const cartLivePos: Record<string, { x: number; y: number; z: number; turn: number }> = {};
+
+/** whether the player has that piece along with them: where it is stored is where it stood when they took it up */
+export const goesAlong = (id: string): boolean => id === cartState.pushingId || id === cartState.hitchedId;
 
 /** CLN-04 · session start (newGame / new-game-plus / loadFromSave). A ram being
  *  pushed or a cart being hitched is session-tactical player state that is

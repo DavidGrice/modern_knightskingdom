@@ -19,9 +19,9 @@ export function coloursOf(geometry: THREE.BufferGeometry): THREE.BufferAttribute
 }
 
 /** Takes some of their triangles out of a model's `meshes`: here they are in a geometry of their own, with so much of what
- *  those say of their corners. */
+ *  those say of their corners. Which they were stands in its `userData.runs`. */
 export function takeOut(meshes: readonly THREE.Mesh[], runs: readonly Run[], names: readonly string[]): THREE.BufferGeometry {
-  const taken = new THREE.BufferGeometry(), corners = runs.map(([of, first, count]) => ({ of: meshes[of].geometry, from: 3 * first, to: 3 * (first + count) }));
+  const taken = Object.assign(new THREE.BufferGeometry(), { userData: { runs } }), corners = runs.map(([of, first, count]) => ({ of: meshes[of].geometry, from: 3 * first, to: 3 * (first + count) }));
   const many = corners.reduce((sum, { from, to }) => sum + to - from, 0);
   for (const name of names) {
     const { itemSize } = corners[0].of.getAttribute(name), all = new THREE.BufferAttribute(new Float32Array(many * itemSize), itemSize);

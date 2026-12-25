@@ -86,7 +86,7 @@ describe('the knighting', () => {
     const ram: PlacedBuilding = { id: 'ram1', type: 'warcart', x: 0, z: 10, y: 0, rot: 0, built: 1, world: null };
     useGameStore.setState({ buildings: [...game().buildings, ram] });
     cartState.pushingId = 'ram1';
-    cartLivePos.ram1 = { x: 3, z: 14 };
+    cartLivePos.ram1 = { x: 3, y: 0, z: 14, turn: 0 };
     crewState.engineId = 'engine1';
     game().beginCeremony('Paladin');
     expect(game().destination).toBe('template-01');

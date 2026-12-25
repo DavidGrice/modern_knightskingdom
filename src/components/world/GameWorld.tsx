@@ -51,7 +51,7 @@ import CombatController from '../combat/CombatController';
 import Enemies from '../combat/Enemies';
 import RaiderRam from '../combat/RaiderRam';
 import RaiderLadder from '../combat/RaiderLadder';
-import Cannonballs from '../combat/Cannonballs';
+import EngineShots from '../combat/EngineShots';
 import Bolts from '../combat/Bolts';
 import ArenaSpawner from '../combat/ArenaSpawner';
 import ChallengeRunner from '../combat/ChallengeRunner';
@@ -168,7 +168,7 @@ export default function GameWorld() {
             while the player is away. */}
         <RaiderLadder />
       </Suspense>
-      <Cannonballs />
+      <EngineShots />
       <Bolts />
       <ArenaSpawner />
       {/* Wave 43 (B6) · same always-mounted reasoning as ArenaSpawner just

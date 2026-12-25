@@ -273,6 +273,7 @@ const CRAFTED: Buildable[] = [
     size: [2.4, 2.2, 3.2], snap: GRID, stackable: false,
     cost: { plank: 5, iron_bar: 1 }, buildXp: 25,
     requiresUnlock: 'smithing',
+    hitches: true,
   },
   {
     id: 'market_stall', name: 'Market Stall', icon: '🪙', category: 'essentials',
@@ -397,13 +398,9 @@ const PREFABS: Buildable[] = [
   // coherent set — not just a shared `oc6098` prefix: capabilities.json
   // gives all four the same `castleSet:'oc6098'`, `placement:
   // 'corner_on_base_plate'`, `sitsOnBasePlate:'oc6098-1'` (the Drawbridge
-  // Front prefab above IS that base plate). Two carry a real fire
-  // capability (oc6098-3's catapult, oc6098-5's crossbows — wired via
-  // labCapabilities.ts's WALL_FIRE_OVERRIDES, Wave 35 G3/G4); the other two
-  // are plain/ornate corners with no weapon. None has a part_roles.json rig
-  // of its own, so oc6098-3's catapult fires (sound + stone) without a
-  // visible arm swing — honest, not broken; its sibling oc6098b1 (G3) DOES
-  // have a rig and will swing. Kept together in Walls, mc002's own real
+  // Front prefab above IS that base plate). Two are siege engines as well
+  // (oc6098-3's catapult, oc6098-5's crossbows: data/engines.ts); the other
+  // two are plain/ornate corners with no weapon. Kept together in Walls, mc002's own real
   // precedent ("Wall Corner (Banded)") for a named wall-family corner piece,
   // rather than splitting the two firing ones into Siege and stranding the
   // other two elsewhere — that keeps the matched family visible as one
@@ -499,18 +496,13 @@ const PREFABS: Buildable[] = [
     cost: { wood: 2, flowers: 1 }, buildXp: 8 },
 ];
 
-// Siege engines and explosives (2026-07-20), promoted straight from the rig
-// lab's verified capability pass. These meshes were sitting unused in the
-// extraction the whole time: `traits.vehicle` marks nine of them as real siege
-// engines (`isSiegeEngine`, `canFire`, `siegeRole`), and `traits.explosive`
-// marks four as charges that damage walls and vehicles. The game had exactly
-// one hand-built `cannon` standing in for all of it.
+// Siege engines and explosives (2026-07-20). Which piece is an engine, where
+// its front is, what of it moves and what it throws is not said here: that is
+// read from the original's own files (data/engines.ts). Four are charges that
+// damage walls and vehicles, as the rig lab charted them (`traits.explosive`).
 //
 // Sizes are the real GLB accessor bounds at the same k = 0.05 the wall family
 // uses, so a catapult sits at a believable scale next to a castle wall.
-// Whether a piece can be fired is NOT hardcoded here — it's read back from the
-// lab data at runtime (see labCanFire in data/labCapabilities.ts consumers),
-// so the trait file stays the single source of truth.
 const L = '/assets/props/lab';
 
 const SIEGE: Buildable[] = [
@@ -591,19 +583,7 @@ const SIEGE: Buildable[] = [
   // Wave 29 · the genuinely distinct, unused second cannon (NOT the "Cannon"/
   // "Wall Cannon" pair — those two are byte-identical files used twice, see
   // this wave's own research). `gen_12_l3207401` sat generically catalogued
-  // as "Ornament 4×9" the whole time; the rig lab (part_roles.json) charts a
-  // real cannon rig on it — base/barrel/plunger parts, `rigClass: 'cannon'`,
-  // status 'verified' — but capabilities.json's own entry for it never got
-  // updated to match (still generic `kind:'workshop'`), so nothing in the
-  // game recognized it. `labCapabilities.ts`'s LOCAL_OVERRIDES (this wave)
-  // fixes that AND gives it a `traits.vehicle`-shaped capability (kind
-  // 'vehicle', not 'wall') — verified live that the existing 'wall'-kind
-  // shape c3_cannon/oc6096b4 both use is NEVER actually read by labCanFire
-  // (it checks `traits.vehicle.canFire`/`interaction.canFire` only; neither
-  // cannon capability entry sets either), so mirroring THAT shape here would
-  // have promoted a second cannon that silently never fires, same as its
-  // 50KB-smaller original — see that module's own comment for the full
-  // finding and the (also fixed, as a bonus) oc6096b4/c3_cannon patch.
+  // as "Ornament 4×9" the whole time.
   // A smaller mesh than Wall Cannon (50KB vs 194KB, confirmed by file size)
   // reads as a compact alternative, priced and sized to match — its own
   // real bricks.generated.json bbox, not the wall-family's k=0.05 (this is
@@ -611,22 +591,12 @@ const SIEGE: Buildable[] = [
   { id: 'signal_cannon', name: 'Signal Cannon', thumb: `${P}/castle_accessories/12_l3207401.png`, model: `${P}/castle_accessories/12_l3207401.glb`,
     category: 'siege', size: [1.4, 2.03, 2.975], snap: GRID, stackable: false,
     cost: { stone: 4, iron_bar: 1 }, buildXp: 24, requiresUnlock: 'smithing' },
-  // Wave 35 (G3) · three dormant manual-turret structures, zero-referenced
-  // anywhere in src/ before this — the exact `labCanFire`/`labCanOccupy`
-  // Signal Cannon mechanism above, wired for three more real pieces via
-  // labCapabilities.ts's WALL_FIRE_OVERRIDES (they're `kind:'wall'`, so the
-  // fire capability needed the same additive `traits.vehicle` fix). Sizes
+  // Wave 35 (G3) · three manual-turret structures. Sizes
   // are bricks.generated.json's own real bbox for each, held verbatim —
   // same precedent as Signal Cannon's own note just above.
   //
-  // oc6098b1 fires as an ordinary catapult (its rig's `catapult_arm`/
-  // `catapult_stone` roles ARE recognized by RiggedProp) — its second,
-  // distinct `hasChestLauncher`/`canLaunchChest` payload mechanism is real
-  // data but genuinely unbuilt this wave: no `chest_arm`/`chest_basket`
-  // role exists in RiggedProp's THROW_ROLES/THROW_FOLLOWERS, and
-  // siege.ts's fireCannon() only ever spawns a stone Cannonball — wiring a
-  // second projectile type and a chest-throw animation is new renderer/
-  // projectile code, out of scope for a capability-wiring wave.
+  // oc6098b1 has a second arm with a basket, which could throw a chest (the
+  // lab's `hasChestLauncher`): that is not built.
   { id: 'oc6098b1', name: 'Catapult Turret', thumb: `${B}/oc6098b1.png`, model: `${B}/oc6098b1.glb`,
     category: 'siege', size: [7.871, 6.16, 4.625], snap: GRID, stackable: false,
     cost: { wood: 14, plank: 8, iron_bar: 2 }, buildXp: 58, requiresUnlock: 'smithing' },
@@ -638,27 +608,14 @@ const SIEGE: Buildable[] = [
   { id: 'oc6098b2', name: 'Castle Centerpiece', thumb: `${B}/oc6098b2.png`, model: `${B}/oc6098b2.glb`,
     category: 'siege', size: [8.4, 11.62, 7.35], snap: GRID, stackable: false,
     cost: { stone: 14, plank: 8, iron_bar: 3 }, buildXp: 70, requiresUnlock: 'smithing' },
-  // oc6032b1 has no part_roles.json rig at all (no arm/bolt animation), and
-  // its "hasCrossbows" is inferred from `sockets.weapon_A/weapon_B:
-  // 'crossbow'` rather than a named lab flag — the model visibly carries
-  // two crossbows, which is the real evidence this promotion rests on. Its
-  // `hasThroneSeat`/`canUseAsTurret` shape becomes the SECOND
-  // `occupyMode:'seated'` piece in the game (labCapabilities.ts).
+  // (two crossbows beside a throne, which its crew sits on)
   { id: 'oc6032b1', name: 'Throne Turret', thumb: `${B}/oc6032b1.png`, model: `${B}/oc6032b1.glb`,
     category: 'siege', size: [4.55, 4.681, 2.339], snap: GRID, stackable: false,
     cost: { stone: 6, wood: 6, iron_bar: 2 }, buildXp: 38, requiresUnlock: 'smithing' },
-  // Wave 35 (G5) · two dormant siege VEHICLES (kind:'vehicle', not 'wall'),
-  // zero-referenced anywhere in src/ — but pushable/hitchable rather than
-  // fire-and-forget. Their `traits.vehicle.canDrive`/`canPush` is the
-  // generic AUTO-SEEDED shape every `kind:'vehicle'` asset gets (verified
-  // live: byte-identical to warcart/bladecart's own capability entries),
-  // not a real per-asset signal, and "driving" has zero functional
-  // consumers anywhere in this codebase (game/crew.ts's own comment: the
-  // real siege engines are all `canDrive:false`). So these wire into the
-  // exact same hardcoded push_cart/hitch_cart mechanism warcart/bladecart
-  // already use (game/interaction/findTarget.ts's prompts, game/playerPhysics/locomotion.ts's drag) rather than a new "driving"
-  // mechanic — oc6096-1 has a literal battering_head/ram_horns rig, so it
-  // pushes; oc6032b3 is a mobile catapult/crossbow rig, not a ram, so it
+  // Wave 35 (G5) · two siege VEHICLES, pushed and drawn as the Battering
+  // Cart and the Blade Cart are (game/interaction/findTarget.ts's prompts,
+  // game/playerPhysics/locomotion.ts's carryCarts). oc6096-1 has a battering head, so it
+  // pushes; oc6032b3 is a mobile catapult with crossbows, not a ram, so it
   // hitches (fireable-while-stationary is a real, separate future item, not
   // built here). Both sit in `category:'defense'` alongside warcart/
   // bladecart — the actual push/hitch precedent — rather than 'siege',
@@ -672,12 +629,11 @@ const SIEGE: Buildable[] = [
   { id: 'oc6096-1', name: 'Siege Ram Tower', thumb: `${L}/oc6096-1.png`, model: `${L}/oc6096-1.glb`,
     category: 'defense', size: [9.85, 11.85, 4.32], snap: GRID, stackable: false,
     cost: { wood: 26, plank: 16, iron_bar: 5 }, buildXp: 95, requiresUnlock: 'keep',
-    pushable: { name: 'the Battering Ram', rams: true } },
+    pushable: { name: 'the Battering Ram', rams: true, atCorner: true } },
   // G-12b · Richard's Challenge III cannon, which the player builds and pushes up onto the ground's raised platform.
-  // c3_cannon.glb is byte for byte the Cannon's mesh (and the Wall Cannon's), and the lab charts it a stationary cannon
-  // that fires (labCapabilities.ts's override) — though at its own ground, the one place it may stand, nothing fires a
-  // piece (Emplacements fire home pieces alone), so it never does: drawn at the Cannon's size, so it fits in front of the player who
-  // pushes it, and in 'defense' with the other pieces that push. It is no ram: run into a wall, it batters nothing.
+  // c3_cannon.glb is byte for byte the Cannon's mesh (and the Wall Cannon's): drawn at the Cannon's size, so it fits in
+  // front of the player who pushes it, and in 'defense' with the other pieces that push. E pushes it, so it is never
+  // fired. It is no ram: run into a wall, it batters nothing.
   // No unlock, so the challenge is open to a new player — and so it is Challenge Ground III's alone (`onlyAt`): at home
   // it would be a Cannon that skips smithing and its iron, and one that fires at raiders and pushes as well.
   { id: 'c3_cannon', name: 'Field Cannon', thumb: `${L}/c3_cannon.png`, model: `${L}/c3_cannon.glb`,
@@ -686,11 +642,12 @@ const SIEGE: Buildable[] = [
     pushable: { name: 'the Cannon' } },
   { id: 'oc6032b3', name: 'Mobile Mangonel', thumb: `${L}/oc6032b3.png`, model: `${L}/oc6032b3.glb`,
     category: 'defense', size: [4.64, 3.47, 6.2], snap: GRID, stackable: false,
-    cost: { wood: 14, plank: 8, iron_bar: 3 }, buildXp: 55, requiresUnlock: 'smithing' },
+    cost: { wood: 14, plank: 8, iron_bar: 3 }, buildXp: 55, requiresUnlock: 'smithing',
+    hitches: true },
   // G-13 · Richard's Challenge IV engines, which the challenge stands on its ground (CampaignScript.engines) for the
   // player to man and fire: "our cannon" — Challenge III's Field Cannon mesh — and the original's 'mobile trebuchet',
-  // oc6032 (its own objrig bounds at the family's k=0.05: 60.80×75.22×131.60 raw). Both crewed standing
-  // (labCapabilities.ts's overrides: the lab charts neither a crew), and `fixture`s: never built, so free, and no
+  // oc6032 (its own objrig bounds at the family's k=0.05: 60.80×75.22×131.60 raw). Both are
+  // `fixture`s: never built, so free, and no
   // unlocked, free copy of either is placeable at home or there. Each costs nothing, so taken down it refunds nothing.
   { id: 'c4_cannon', name: "Richard's Cannon", thumb: `${L}/c3_cannon.png`, model: `${L}/c3_cannon.glb`,
     category: 'siege', size: [1.6, 1.5, 2.4], snap: GRID, stackable: false,

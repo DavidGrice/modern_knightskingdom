@@ -13,12 +13,14 @@ import { hasFile } from '@/testing/assets';
 import { mountScene, type Mounted } from '@/testing/scene';
 import RaiderRam from './RaiderRam';
 
-const H = vi.hoisted(() => ({ rolled: 0 }));
+const H = vi.hoisted(() => ({ rolled: (): number => 0 }));
 vi.mock('../world/RiggedProp', async () => {
   const { createElement: make } = await import('react');
   return {
-    default: ({ assetId }: { assetId: string }) => make('object3D', { name: assetId }),
-    setPropTravel: (_: string, metres: number) => { H.rolled = metres; },
+    default: ({ assetId, rolled }: { assetId: string; rolled: () => number }) => {
+      H.rolled = rolled;
+      return make('object3D', { name: assetId });
+    },
   };
 });
 
@@ -52,7 +54,7 @@ describe("the raiders' ram", () => {
     expect([shown(), between(ahead(), going) < 1e-6]).toEqual([true, true]);
     expect([spot(0).x, spot(0).z]).toEqual([expect.closeTo(raiderRamState.x, 6), expect.closeTo(raiderRamState.z, 6)]);
     for (let i = 0; i < 29; i++) await roll();
-    expect(H.rolled).toBeCloseTo(1.3, 2); // (its pace, a metre and a third a second)
+    expect(H.rolled()).toBeCloseTo(1.3, 2); // (its pace, a metre and a third a second)
   });
 
   it('comes round to another way a little each frame, and not with a jerk', async () => {

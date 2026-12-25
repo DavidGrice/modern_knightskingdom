@@ -1,5 +1,5 @@
 'use client';
-// Which part of a castle piece, an engine or a beast is what: its flag, its throwing arm, a horse's left hind leg. The files
+// Which part of a cart, a tower or a beast is what: its flag, its wheel, a horse's left hind leg. The files
 // name their objects `012_shape3`; the rig lab (David's reports/rigs/<id>_rig.json, gathered into
 // public/assets/rigs/part_roles.json by scripts/prepare-assets.mjs) says by hand what each is. lib/propRig.ts moves them by
 // it. (The minifigures have a table of their own, worked out from the original's files: lib/rig/figures.ts.)

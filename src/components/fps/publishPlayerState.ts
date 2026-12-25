@@ -5,13 +5,14 @@ import type * as THREE from 'three';
 import type { useGameStore } from '@/game/store/gameStore';
 import { playerState } from '@/game/playerState';
 import { combatState } from '@/game/combat';
+import { crewState } from '@/game/crew';
 import { eyeHeight, ridingState } from '@/game/riding';
 import { gameClock } from '@/game/clock';
 
 /** publish transform for the avatar / viewmodel */
 export function publishPlayerState(st: ReturnType<typeof useGameStore.getState>, frozen: boolean, kb: Record<string, string>, isDown: (code: string) => boolean | undefined, pos: { current: THREE.Vector3 }, yaw: { current: number }, pitch: { current: number }, grounded: { current: boolean }): void {
   const moving =
-    !frozen &&
+    !frozen && !crewState.engineId &&
     ((isDown(kb.moveForward) || isDown(kb.moveLeft) || isDown(kb.moveBack) || isDown(kb.moveRight)) ?? false);
   playerState.x = pos.current.x;
   playerState.y = pos.current.y - eyeHeight();

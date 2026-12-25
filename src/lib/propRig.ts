@@ -1,16 +1,11 @@
 'use client';
-// Animated props (2026-07-25). The rig lab charted moving parts for the
-// castle/siege meshes — which shape is the catapult arm, which is the flag
-// cloth, which is a flame — but that data could not be used against the GLB
-// exports the game renders: those drop every node/mesh name AND merge
-// primitives by material, so neither name- nor index-matching can recover a
-// part. (Verified: oc6096-4 has 9 rig parts vs 11 unnamed GLB primitives.)
-//
-// The OBJ export of the same asset keeps its per-object `o` names, which is
-// exactly what the lab's `orig` field records — the same reason minifigs
-// already load from OBJ+MTL. So an animated prop loads the OBJ, groups its
-// meshes by lab role, and hands back one pivoted THREE.Group per role for a
-// renderer to drive.
+// Animated props (2026-07-25): horses, and what rolls on wheels. The rig lab
+// charted which shape of a model is a leg, a tail or a wheel, by the names
+// that the OBJ export of an asset keeps (the lab's `orig` field) and the GLB
+// export the game draws elsewhere drops. So an animated prop loads the OBJ,
+// groups its meshes by lab role, and hands back one pivoted THREE.Group per
+// role for a renderer to drive. (Siege engines are no such props: what moves
+// on them is read from the original's own files, lib/engineParts.ts.)
 //
 // It is stood in the world as PropModel stands its models (obj/standUpright.ts), so that a rigged prop takes the place of
 // the still one exactly.
@@ -33,7 +28,7 @@ export interface RiggedProp {
 
 /** roles that legitimately repeat across a model and must NOT be merged */
 const SPLIT_MERGE = 0.25;
-const SPLIT_ROLE_RE = /^(leg_upper|leg_lower|leg|wheel|arm|flag|flame|crossbow|halberd)$/;
+const SPLIT_ROLE_RE = /^(leg_upper|leg_lower|leg)$/;
 
 /** Split a role's meshes into spatially separated clusters, ordered
  *  front-to-back (z) then left-to-right (x), so limb index 0 is always the
@@ -83,11 +78,9 @@ function roleForMesh(name: string, roles: Record<string, string>): string | null
   return null;
 }
 
-/** No rig to load. RiggedProp then draws the fallback it was handed, or
- *  nothing at all (and, handed none, says so itself). In development this
- *  says why, once per asset and size (the load is cached) — the raiders'
- *  siege ladder asked for a rig that does not exist, and was invisible until
- *  2026-10-08. An asset with no moving part belongs on PropModel, not here. */
+/** No rig to load, and RiggedProp draws nothing. In development this says why, once per asset and size (the load is
+ *  cached): an invisible prop is easy to ship (the raiders' siege ladder asked for a rig that does not exist, and was
+ *  one until 2026-10-08). An asset with no moving part belongs on PropModel, not here. */
 function noRig(id: string, why: string): null {
   if (process.env.NODE_ENV !== 'production') console.warn(`[propRig] "${id}" has no rig to load: ${why}`);
   return null;
@@ -96,7 +89,7 @@ function noRig(id: string, why: string): null {
 /**
  * Load a prop as role-grouped, individually pivotable parts.
  * Each part group is pivoted at its own geometric centre so a renderer can
- * rotate it (a catapult arm or a wheel about its axle) without
+ * rotate it (a wheel about its axle) without
  * the mesh flying off across the model. Life size, or `height` metres tall,
  * which is for a piece of the catalogue. Resolves `null` when there is no rig
  * to load (see noRig).
@@ -118,7 +111,7 @@ export function loadRiggedProp(id: string, height?: PieceHeight): Promise<Rigged
       src.traverse((c) => {
         const m = c as THREE.Mesh;
         if (!m.isMesh) return;
-        const role = roleForMesh(m.name || '', roles) ?? 'body';
+        const role = (roleForMesh(m.name || '', roles) ?? 'body').replace('wheel_inner_', 'wheel_'); // (a wheel and its hub)
         byRole.set(role, [...(byRole.get(role) ?? []), m]);
       });
       if (!byRole.size) return noRig(id, 'its OBJ holds no mesh');
@@ -181,20 +174,4 @@ export function loadRiggedProp(id: string, height?: PieceHeight): Promise<Rigged
     cache.set(key, p);
   }
   return p;
-}
-
-/** Does this asset have any part the renderer knows how to animate? (Its flames burn and its flags wave by themselves, whatever
- *  they are drawn with: lib/flames.ts, lib/cloth.ts. But a turret that has nothing else that moves turns with its crew only if it
- *  is drawn with its rig, and so its flag is counted here.) */
-const ANIMATED_ROLES = new Set([
-  'catapult_arm', 'catapult_bucket', 'thrower_arms', 'stone_thrower',
-  'thrower_mount', 'thrower_side_pivot', 'arm', 'counterweight',
-  'flag', 'flag_cloth', 'banner',
-  'wheel_0', 'wheel_1', 'wheel_L', 'wheel_R',
-]);
-
-export function hasAnimatedRig(assetId: string | undefined): boolean {
-  const roles = partRolesFor(assetId);
-  if (!roles) return false;
-  return Object.values(roles).some((r) => ANIMATED_ROLES.has(r));
 }

@@ -2,6 +2,7 @@
 // figure in third person (fps/PlayerAvatar.tsx).
 import type { FightWeapon } from './combat/fightClips';
 import { activeMelee, activeRanged } from './combat';
+import { crewState } from './crew';
 import { bestMeleeTierOwned, ownsMeleeSlot, type MeleeTier } from './data/melee';
 import { couchingTourneyLance } from './joust';
 import { useGameStore } from './store/gameStore';
@@ -29,9 +30,13 @@ export interface PlayerHolds {
   shield: boolean;
 }
 
+/** both hands on the engine that is crewed */
+const EMPTY_HANDED: PlayerHolds = { has: 'fists', tier: 'base', loaded: false, shield: false };
+
 /** The lance on a pass at Richard; else the bow or crossbow readied; else the tool for the work before them; else the
- *  weapon readied; else nothing. Nothing they do not own. */
+ *  weapon readied; else nothing, as at a siege engine. Nothing they do not own. */
 export function playerHolds(): PlayerHolds {
+  if (crewState.engineId) return EMPTY_HANDED;
   const st = useGameStore.getState();
   const owns = (item: ItemId) => (st.inventory[item] ?? 0) > 0;
   const melee = activeMelee();

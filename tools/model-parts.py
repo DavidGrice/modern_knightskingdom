@@ -6,6 +6,7 @@
     python3 tools/model-parts.py figures --converter DIR FILE.lca... > src/lib/rig/figures.generated.json
     python3 tools/model-parts.py colours --converter DIR --pictures DIR FILE.lca... > src/lib/modelColours.generated.json
     python3 tools/model-parts.py cloths --converter DIR --pictures DIR FILE.lca... > src/lib/modelCloths.generated.json
+    python3 tools/model-parts.py engines --converter DIR --pictures DIR FILE.lca... > src/lib/engineParts.generated.json
 
 --converter   the folder with the converter that made our files (export_textured.py and what it needs), which lies in the
               knightskingdom repository: resources/model_files/tools
@@ -69,6 +70,18 @@ once the parts are put right:
     phase   and how far through its round a spot is in the first drawing: the same four numbers, in radians. The spot is
             `sin(phase)` of its swing aside there, and as time goes by the phase grows: every wave runs away from where the
             cloth is held (the drawings of some are numbered the other way about)
+
+`engines`: how the siege engines work. By model, all of it in the file's own units and axes once the parts are put right:
+    foot    what stands on the ground right under the middle of it
+    size    how wide it is, how high and how deep
+    moves   what of it moves, or flies off, one after the other. Of each:
+        is      a `turret` or a `crossbow` turns about an upright axis, an `arm` swings about a level one, and the `stone`,
+                `barrel`, `bolt` or `missile` is what is thrown or shot
+        about   a point of that axis; of what is thrown, the middle of it
+        axle    the way an arm's axis goes: turned about this by a positive angle, it throws what lies on it up and over
+        nose    the way a bolt or a missile points, and flies
+        runs    its triangles in the .glb file, without those of what it carries
+        carries what moves or flies off with it, each as these are (left out where there is nothing)
 """
 import argparse
 import json
@@ -114,6 +127,31 @@ SET_OUT = {
     'template-07': {78: 'a jail tower', 180: 'a jail', 238: 'a tower'},
 }
 
+# How a siege engine works. Each thing on it that moves: what it is, where its axis is, its parts, and what it carries. The axis
+# goes through the middle of a joint that the original has there (which it does not show), or through the point that a part is
+# turned about: the number of either. What is thrown, or shot, has no axis, and is one part.
+ENGINES = {
+    'oc6096-4': [('arm', 23, [30, 33], ('stone', 28))],
+    'oc6096-3': [('arm', 13, [7, 16, 70], ('stone', 66))],
+    'oc6032': [('arm', 101, [33, 36, 38], ('stone', 31))],
+    'oc6032b2': [('arm', 24, [30, 35], ('stone', 29))],
+    'oc1289': [('turret', 29, [7, 11], ('arm', 26, [17, 21, 23], ('stone', 16)))],
+    'oc6098-3': [('turret', 55, [17, 18, 25], ('arm', 2, [9, 12, 14], ('stone', 7)))],
+    'oc6098b1': [('turret', 87, [65, 68, 94, 95, 96, 97, 109], ('arm', 9, [15, 20], ('stone', 14)))],
+    'oc6096b3': [('arm', 31, [39, 56, 64], ('barrel', 36)), ('arm', 32, [48, 53, 59], ('barrel', 45))],
+    'oc6096b4': [('missile', 4)],
+    'c3_cannon': [('missile', 4)],
+    '12_l3207401': [('missile', 10)],
+    'oc4801': [('turret', 27, [8, 15, 18, 23, 38], ('bolt', 4), ('bolt', 11))],
+    'oc4806b3': [('bolt', 37), ('bolt', 44)],
+    'oc6032b1': [('crossbow', 16, [36], ('bolt', 32)), ('crossbow', 17, [43], ('bolt', 39))],
+    'oc6098-5': [('crossbow', 24, [15], ('bolt', 11)), ('crossbow', 23, [22], ('bolt', 18))],
+    'oc6098b2': [('crossbow', 163, [38], ('bolt', 33)), ('crossbow', 164, [46], ('bolt', 41))],
+    # (these two point sideways, each from a pin that sticks out of the front of its brick. To shoot ahead, a crossbow swings
+    # round the edge of the brick that it is nearest to there: that is a point of ours)
+    'oc4806b2': [('crossbow', (88000, 28000, 16000), [62], ('bolt', 58)), ('crossbow', (24000, 28000, 16000), [69], ('bolt', 65))],
+}
+
 # A part without a shape of its own, that only holds others together
 GROUP = 0xFFFF
 # What the original's file has of a part besides: the kind of the chunk that throws a picture on it, or has it mirror one,
@@ -134,7 +172,7 @@ NECK = 1000
 
 def main():
     ask = argparse.ArgumentParser(usage='see the head of this file')
-    ask.add_argument('what', choices=['poses', 'bakes', 'figures', 'colours', 'cloths'])
+    ask.add_argument('what', choices=['poses', 'bakes', 'figures', 'colours', 'cloths', 'engines'])
     ask.add_argument('--converter', required=True)
     ask.add_argument('--pictures')
     ask.add_argument('models', nargs='+')
@@ -161,6 +199,8 @@ def main():
         print(table(colours_of))
     elif asked.what == 'cloths':
         print(table(cloths_of))
+    elif asked.what == 'engines':
+        print(table(engine_of))
     else:
         print('{\n' + ',\n'.join(f'"{what}":{table(of)}' for what, of in (
             ('leftOut', left_out_of), ('overhead', overhead_of), ('setOut', set_out_of))) + '\n}')
@@ -341,6 +381,58 @@ def cloths_of(name, path, pictures):
         }
 
     return [cloth(*found) for found in waving]
+
+
+def engine_of(name, path, pictures):
+    """How the siege engine at `path` works; None if it is none."""
+    from export_obj import mat_vec
+    if name not in ENGINES:
+        return None
+    root, _ = tree(path)
+    placed = places_in(root)
+    _, runs = triangles(path, pictures)
+    corners = corners_of(faces(path, pictures)[0], turns_in(root, []))
+
+    def box(numbers):
+        return [[end(at[i] for number in numbers for at in corners[number]) for i in range(3)] for end in (min, max)]
+
+    def middle(low, high):
+        return [(low[i] + high[i]) / 2 for i in range(3)]
+
+    def axis(of):
+        """A point of the axis that `of` gives, and the way it goes: a joint's goes along it, and a part is pitched about its
+        own first side."""
+        if not isinstance(of, int):
+            return in_file(of), None
+        part, point, turned = placed[of]
+        along = 0 if part['children'] else part['size'].index(max(part['size']))
+        return (in_file(point if 'rot' in part else add(point, mat_vec(turned, [size / 2 for size in part['size']]))),
+                in_file(mat_vec(turned, [1000 * (i == along) for i in range(3)])))
+
+    def moving(what, *of):
+        if len(of) == 1:
+            _, _, turned = placed[of[0]]
+            nose = {'nose': [tidy(v, 4) for v in (lambda way: (way[0], -way[1], way[2]))(mat_vec(turned, [0, 0, 1]))]}
+            return {
+                'is': what, 'about': [tidy(v, 3) for v in middle(*box(of))], **(nose if what in ('bolt', 'missile') else {}),
+                'runs': runs_of(of, runs),
+            }
+        (about, axle), parts, *carried = axis(of[0]), *of[1:]
+        if what == 'arm':
+            # what it is to throw lies on one side of the axle, and is to go up from there
+            to = [at - about[i] for i, at in enumerate(middle(*box([carried[0][1]])))]
+            if to[2] * axle[0] - to[0] * axle[2] < 0:
+                axle = [-v for v in axle]
+        return {
+            'is': what, 'about': about, **({'axle': [tidy(v, 4) for v in axle]} if what == 'arm' else {}),
+            'runs': runs_of(parts, runs), **({'carries': [moving(*more) for more in carried]} if carried else {}),
+        }
+
+    low, high = box(corners)
+    return {
+        'foot': [tidy(v, 3) for v in (middle(low, high)[0], high[1], middle(low, high)[2])],
+        'size': [tidy(high[i] - low[i], 3) for i in range(3)], 'moves': [moving(*one) for one in ENGINES[name]],
+    }
 
 
 def wave_of(shape, size):

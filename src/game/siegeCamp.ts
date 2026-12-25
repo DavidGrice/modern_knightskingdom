@@ -1,6 +1,6 @@
 // G-16b · the siege of an outlaw band's stronghold: what it is and where it stands, and the rules that need no store —
-// whether a stronghold has a way in, what the player's siege train holds, and which hired crews loose this frame. The
-// siege itself (raised, deployed, hired, ticked and ended) is game/strongholdSiege.ts's.
+// whether a stronghold has a way in, and what the player's siege train holds. The siege itself (raised, deployed, hired,
+// ticked and ended) is game/strongholdSiege.ts's.
 //
 // A leaf, as assault.ts is: the store's hideout slice reads `siegeState` (the band besieged is held at a dawn: its growth
 // and its walls' mending), and the slices sit on the far side of the store from the siege's own code.
@@ -11,8 +11,9 @@
 import { registerMajorEvent } from './majorEvents';
 import { onSessionReset } from './store/sessionHooks';
 import { STRONGHOLD_GATE } from './data/stronghold';
-import { BUILDABLE_BY_ID, labAssetId } from './data/buildables';
-import { labCanFire, labSiegeRole } from './data/labCapabilities';
+import type { Load } from '@/lib/engineParts';
+import { BUILDABLE_BY_ID } from './data/buildables';
+import { engineOf } from './data/engines';
 import { siteGate, siteSockets, type SocketSite } from './sites/sites';
 import { isBuilt, isHomeBuilding, type PlacedBuilding } from './types';
 
@@ -53,23 +54,25 @@ export function strongholdWayIn(site: Pick<SocketSite, 'parts' | 'built' | 'gate
   return siteSockets(site).some((s) => !!site.parts[s.id] && !!site.ruined?.[s.id]);
 }
 
-/** where in the train an engine goes: the cannons first, then the throwing arms, then the rest, and a ram last */
-function trainRank(type: string): number {
-  const role = labSiegeRole(labAssetId(type));
-  if (BUILDABLE_BY_ID[type]?.pushable?.rams) return 3;
-  return type === 'cannon' || role === 'cannon' ? 0 : role === 'catapult' || role === 'stone_thrower' ? 1 : 2;
-}
+/** where in the train an engine goes, by what it throws: the cannons first, then the throwing arms, then the crossbows; and
+ *  a ram last */
+const RANKS: Readonly<Record<Load, number>> = { missile: 0, stone: 1, barrel: 1, bolt: 2 };
+const RAMS_RANK = 3;
+const trainRank = (type: string): number => {
+  const engine = engineOf(type);
+  return engine ? RANKS[engine.throwers[0].parts.load.is] : RAMS_RANK;
+};
 
-/** whether a piece of `type` goes into the siege train: the cannon, a siege piece that fires, or a ram that is pushed —
- *  never a walls-category corner the lab lets fire, the Watch Tower, or a challenge's fixture */
+/** whether a piece of `type` goes into the siege train: the cannon, a siege engine that throws, or a ram that is pushed —
+ *  never a corner of a castle's walls that throws, or a challenge's fixture */
 export function trainEngine(type: string): boolean {
   const def = BUILDABLE_BY_ID[type];
   if (!def || def.fixture) return false;
-  return type === 'cannon' || !!def.pushable?.rams || (def.category === 'siege' && labCanFire(labAssetId(type)));
+  return type === 'cannon' || !!def.pushable?.rams || (def.category === 'siege' && !!engineOf(type));
 }
 
 /** whether a deployed piece is one a crew looses: any engine of the train but a ram */
-export const firesCopy = (b: PlacedBuilding): boolean => !BUILDABLE_BY_ID[b.type]?.pushable?.rams;
+export const firesCopy = ({ type }: Pick<PlacedBuilding, 'type'>): boolean => !!engineOf(type);
 
 export interface TrainRow {
   type: string;
@@ -106,14 +109,6 @@ export function nextInTrain(train: readonly TrainRow[]): { row: TrainRow; more: 
 }
 
 /** seconds a deployed copy takes to reload after a shot: the player's (crewed, or fired by hand), and a hired crew's —
- *  its own cadence, an automatic emplacement's (Emplacements.tsx's unmanned) */
+ *  its own cadence, that of the homestead's engines (emplacements.ts) */
 export const RELOAD_PLAYER = 2.4;
 export const RELOAD_CREW = 4.2;
-
-/** The copies the hired crews loose this frame: each crewed copy at the siege, loaded, that is no ram — but the one
- *  the player crews himself (his crew stands aside). Each is fired along its own aim, at the gate (fireCannon's siegeOf). */
-export function crewVolleys(p: {
-  copies: readonly PlacedBuilding[]; crews: readonly string[]; crewedByPlayer: string | null; reloading: (id: string) => boolean;
-}): PlacedBuilding[] {
-  return p.copies.filter((b) => p.crews.includes(b.id) && firesCopy(b) && b.id !== p.crewedByPlayer && !p.reloading(b.id));
-}

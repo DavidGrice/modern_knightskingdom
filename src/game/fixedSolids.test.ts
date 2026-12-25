@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { drawnSolids, fixedSolids, pushOutOfBox, quarterTurnOf } from './fixedSolids';
+import { quarterTurnOf } from '@/lib/math';
+import { drawnSolids, fixedSolids, pushOutOfBox } from './fixedSolids';
 import { CEDRICS_TOWER, MODELS } from './data/dressing';
 import { HIDEOUTS } from './data/hideouts';
 import { CAMP_GUARD_RADIUS, MERCHANT_CAMP_WALLS, MERCHANT_SPOT } from './data/trade';

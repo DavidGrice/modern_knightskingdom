@@ -12,7 +12,10 @@ import { hideoutGuardDirector } from './directors/campGuards';
 import { hideoutGuardAt, resetDirectors } from './directors/state';
 import { assaultPhase, assaultState } from './assault';
 import { BURN_SECONDS, setAlight, stormHideout, stormable, tickHideoutAssault, torchParts } from './hideoutAssault';
-import { BALL_R, ballLaunch, detonate, explodeBall, ramCheck, stepBall, type Cannonball } from './siege';
+import { burst, detonate, ramCheck } from './siege';
+import { landing } from './strongholdSiege';
+import { EAST } from './facing';
+import { shotAt } from '@/testing/siege';
 import type { CharacterConfig, PlacedBuilding } from './types';
 import { gameClock } from './clock';
 
@@ -62,8 +65,7 @@ function fortress(n: number) {
 const fort = () => siteById(game(), LANCES.id)!;
 const lances = () => game().hideouts.find((h) => h.destination === D)!;
 const gateAt = () => siteSocketWorld(fort(), STRONGHOLD_GATE)!;
-const ball = (x: number, z: number, byPlayer = true): Cannonball =>
-  ({ id: 1, pos: { x, y: LANCES.groundY, z }, vel: { x: 0, y: 0, z: 0 }, byPlayer, world: D });
+const ball = (x: number, z: number, byPlayer = true) => shotAt(x, z, { pos: { x, y: LANCES.groundY, z }, byPlayer, world: D });
 /** the band's men as its director keeps them, the player at its ground */
 const guards = () => hideoutGuardDirector(game(), useEnemyStore.getState().enemies, useEnemyStore.getState().spawn, { current: 0 }, hideoutGuardAt);
 const standing = () => useEnemyStore.getState().enemies.filter((e) => e.world === D && e.mob.state !== 'dying');
@@ -85,11 +87,11 @@ describe('golden: a band\'s stronghold under the engines', () => {
     homeKeep();
     fortress(4);
     const g = gateAt();
-    explodeBall(ball(g.x, g.z));
+    burst(ball(g.x, g.z));
     expect(gateRecord()).toEqual(['gatehouse', 1, 432 - 18, undefined, false]);
-    for (let i = 1; i < 23; i++) explodeBall(ball(g.x, g.z));
+    for (let i = 1; i < 23; i++) burst(ball(g.x, g.z));
     expect(gateRecord()).toEqual(['gatehouse', 1, 18, undefined, false]);
-    explodeBall(ball(g.x, g.z));
+    burst(ball(g.x, g.z));
     expect(gateRecord()).toEqual(['gatehouse', 0, undefined, true, false]);
     expect(notes.at(-1)).toBe('Gatehouse was blasted — it lies in ruins.');
     expect([fort().hp?.s1, fort().hp?.s3, fort().built.s1, fort().built.s3]).toEqual([undefined, undefined, 1, 1]);
@@ -200,25 +202,22 @@ describe('golden: what a blast pays, how far a ball flies, and what the purse ke
       useEnemyStore.getState().spawn(kind, FIRE.x, FIRE.z, false, undefined, false, false, 1, false, D);
       useEnemyStore.getState().enemies[0].hp = 1;
       useGameStore.setState({ xp: { ...game().xp, combat: 0 } } as never);
-      explodeBall(ball(FIRE.x, FIRE.z, byPlayer));
+      burst(ball(FIRE.x, FIRE.z, byPlayer));
       return game().xp.combat;
     };
     expect([paid('royal', true), paid('royal', false), paid('bandit', true), paid('bandit', false)]).toEqual([45, 35, 35, 35]);
   });
 
-  it('a ball on level ground bursts 16.78 m out stepped at 1/60 s, 16.50 m at 1/20 s (Cannonballs.tsx\'s own step)', () => {
-    // CHANGED on purpose by wave 78.2: Cannonballs.tsx and the siege camp's spot search both call siege.ts's stepBall,
-    // which is what is flown here, from ballLaunch's launch facing +x off the ground at 0. The base stepped it by hand —
-    // from (1.2, 1.1, 0) at (17, 4.5, 0) under 12 m/s², bursting at 0.18 — to the same 16.78 and 16.5
-    const reach = (dt: number) => {
-      const ball = ballLaunch({ x: 0, y: 0, z: 0 }, 1, 0);
-      for (let t = 0; t < 6; t += dt) {
-        stepBall(ball, dt);
-        if (ball.pos.y <= BALL_R) break;
+  it('what an engine throws bursts 16.8 m out on level ground, in however many frames it gets there', () => {
+    // CHANGED on purpose since: the base had one ball for every engine, from (1.2, 1.1, 0) at (17, 4.5, 0) under 12 m/s²,
+    // which burst 16.78 m out stepped at 1/60 s and 16.5 m at 1/20 s. Now each throws what it has the way it does
+    // (engines.ts), on the spot its crew aims at; it bursts on the first frame that finds it on the ground
+    for (const [type, pace] of [['cannon', 30], ['oc6096-4', 17]] as const) {
+      for (const dt of [1 / 60, 1 / 20]) {
+        const past = landing(type, { x: 0, y: 0, z: 0 }, EAST, () => 0, dt)!.x - 16.8;
+        expect([type, dt, past > -0.01, past < pace * dt]).toEqual([type, dt, true, true]);
       }
-      return Math.round(ball.pos.x * 100) / 100;
-    };
-    expect([reach(1 / 60), reach(1 / 20)]).toEqual([16.78, 16.5]);
+    }
   });
 
   it('a piece stood free (standPieces) and taken down gives back half its bill', () => {

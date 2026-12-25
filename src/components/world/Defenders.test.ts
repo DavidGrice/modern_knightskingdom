@@ -44,7 +44,7 @@ vi.mock('zustand', async () => {
 vi.mock('@react-three/fiber', () => ({ useFrame: (cb: Frame) => { H.inst!.frames.push(cb); }, createPortal: () => null }));
 vi.mock('../character/RiggedFigure', () => ({ default: 'RiggedFigure' }));
 vi.mock('../character/LoadoutGear', () => ({ default: 'LoadoutGear' }));
-vi.mock('./RiggedProp', () => ({ default: 'RiggedProp', fireProp: () => {} }));
+vi.mock('./RiggedProp', () => ({ default: 'RiggedProp' }));
 vi.mock('../fps/PlayerController', () => ({ default: 'PlayerController', playerState: H.player }));
 vi.mock('@/game/playerState', async (original) => ({ ...(await original<object>()), playerState: H.player }));
 vi.mock('@/game/navgrid', async (original) => {

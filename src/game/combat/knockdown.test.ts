@@ -9,7 +9,7 @@ import { homeRaiders, raidField } from '../directors/raidSettle';
 import { raidDirector } from '../directors/raidDirector';
 import { raidActive, raidCooldown, raidLost } from '../directors/state';
 import { playerState } from '../playerState';
-import { detonate, explodeBall, ramCheck } from '../siege';
+import { burst, detonate, ramCheck } from '../siege';
 import { useGameStore } from '../store/gameStore';
 import type { CharacterConfig, PlacedBuilding } from '../types';
 import {
@@ -17,6 +17,7 @@ import {
   KNOCK_GUARD_S, KNOCK_HOLD_S, KNOCK_S,
 } from './knockdown';
 import { gameClock } from '../clock';
+import { shotAt } from '@/testing/siege';
 
 const HERO: CharacterConfig = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
 const game = () => useGameStore.getState();
@@ -78,7 +79,7 @@ describe('golden: what a hit did to an enemy', () => {
     const dying = spawn('cedric', 1, 0);
     dying.mob.state = 'dying';
     const full = near.hp;
-    explodeBall({ id: 1, pos: { x: 0, y: 0.2, z: 0 }, vel: { x: 0, y: 0, z: 0 }, byPlayer: true });
+    burst(shotAt(0, 0));
     expect([near.hp, edge.hp, storm.hp, dying.hp]).toEqual([full - 6, full, 1, full]);
     expect([at(near), at(edge), near.mob.state, near.mob.attackCd, near.mob.knock?.how, edge.mob.knock])
       .toEqual([[3, 0], [4.6, 0], 'wander', 2.4, 'flyingbackward', undefined]); // the base: cooldown 0, not down (side on: as from the front)
@@ -139,7 +140,7 @@ describe('each hit knocks him down', () => {
   it('a cannonball and a charge, each throwing him through the air away from it', () => {
     const a = facing(2, 0, 'cedric'), b = facing(-3, 0, 'cedric');
     b.mob.yaw += Math.PI; // his back to the blast
-    explodeBall({ id: 1, pos: { x: 0, y: 0.2, z: 0 }, vel: { x: 0, y: 0, z: 0 }, byPlayer: false });
+    burst(shotAt(0, 0, { byPlayer: false }));
     expect([a.mob.knock?.how, b.mob.knock?.how]).toEqual(['flyingbackward', 'flyingforward']);
     const c = facing(5, 0, 'cedric');
     const charge = { id: 'c1', type: 'gate', x: 0, z: 0, rot: 0, built: 1 } as PlacedBuilding;
@@ -160,7 +161,7 @@ describe('each hit knocks him down', () => {
   it('a siege engineer as anybody else, thrown off his feet: his engine stays where it was set up', () => {
     const e = facing(2, 0, 'siegeCrew');
     const { hp } = e, engine = { ...e.engine! }, x = e.mob.x, z = e.mob.z;
-    explodeBall({ id: 1, pos: { x, y: 0.2, z: z - 2 }, vel: { x: 0, y: 0, z: 0 }, byPlayer: true });
+    burst(shotAt(x, z - 2));
     expect([e.hp, isKnocked(e)]).toEqual([hp - 6, true]);
     for (let i = 0; i < Math.round(KNOCK_FALL_S / DT); i++) stillDown(e.mob, DT);
     expect([e.mob.x - x, e.mob.z - z]).toEqual([expect.closeTo(0, 9), expect.closeTo(BLAST_THROW, 9)]);

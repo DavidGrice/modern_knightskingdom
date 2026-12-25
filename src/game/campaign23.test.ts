@@ -5,6 +5,7 @@ import { audio } from '@/lib/audio';
 import { isBark } from '@/lib/audioCatalog';
 import { useGameStore } from './store/gameStore';
 import { BUILDABLES, BUILDABLE_BY_ID, buildableHere, labAssetId } from './data/buildables';
+import { engineOf } from './data/engines';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { NPC_BY_ID, castIn } from './data/npcs';
 import {
@@ -16,7 +17,9 @@ import { findTarget } from './interaction/findTarget';
 import { agentManager } from '@/ai/core/AgentManager';
 import { COMPANION_ID } from './data/companion';
 import { performAction } from './interaction/performAction';
+import { floorUnder } from './playerPhysics/floor';
 import { carryCarts } from './playerPhysics/locomotion';
+import { EYE_HEIGHT } from './data/world';
 import { cartLivePos, cartState, resetCarts } from './carts';
 import { mountGround, unmountGround } from './ground';
 import { barked, resetBarks, wasBarked } from './barks';
@@ -31,15 +34,6 @@ import { gameClock } from './clock';
 // made pushable by a catalogue flag, and the pieces a player places at a destination worked there at all. The goldens
 // first: the catalogue, the push, the Trials at II-III and the travel lock as they were before this wave (written and
 // run on the base), each with what this wave changed in it on purpose said where it changed.
-
-// The lab's capabilities come from public/assets at run time, which CI has not got: the engines that fire are given here
-// as the lab (with labCapabilities.ts's own overrides) charts them — every siege-category piece, the Cannon's mesh
-// and c3_cannon, whose override makes it a stationary cannon that fires
-const FIRES = new Set([...BUILDABLES.filter((b) => b.category === 'siege').map((b) => labAssetId(b.id)), 'cannon', 'c3_cannon', 'oc6096b4']);
-vi.mock('./data/labCapabilities', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./data/labCapabilities')>()),
-  labCanFire: (id: string | undefined) => !!id && FIRES.has(id),
-}));
 
 const HERO: CharacterConfig = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
 const game = () => useGameStore.getState();
@@ -139,13 +133,23 @@ function playThrough(ground: string, t = setup(ground)) {
   return t.said;
 }
 
+/** the player, somewhere on the ground (their eyes), walks `metres` straight north; what they push goes with them */
+function pushNorth(p: { x: number; y: number; z: number }, metres: number, each: () => void = () => {}) {
+  for (let s = 0; s < metres; s++) {
+    p.z -= 1;
+    carryCarts(game(), p, 0, false, EYE_HEIGHT);
+    p.y = floorUnder(game(), p, false, EYE_HEIGHT) + EYE_HEIGHT;
+    each();
+  }
+}
+
 /** the beat a ground's script waits on a trigger of this kind */
 const waitBeat = (g: string, kind: 'build' | 'place' | 'reach') => CAMPAIGN_BEATS[g].findIndex((b) => 'wait' in b && kind in b.wait);
 
 describe('golden: before this wave (and what it changed on purpose)', () => {
   it('the catalogue had no entry for c2_wall or c3_cannon — CHANGED: both are buildable now; the rams gained only `pushable`', () => {
     expect([BUILDABLE_BY_ID.c2_wall?.id, BUILDABLE_BY_ID.c3_cannon?.id]).toEqual(['c2_wall', 'c3_cannon']);
-    // the two rams as they were, but for the flag that now says they push
+    // the two rams as they were, but for the entry that now says they push
     expect({ ...BUILDABLE_BY_ID.warcart, pushable: undefined }).toEqual({
       id: 'warcart', name: 'Battering Cart', icon: '🛞', model: '/assets/props/oc4806.glb', category: 'defense',
       size: [2.4, 2.4, 3.2], snap: 2, stackable: false, cost: { plank: 6, iron_bar: 1 }, buildXp: 25, requiresUnlock: 'smithing',
@@ -171,7 +175,7 @@ describe('golden: before this wave (and what it changed on purpose)', () => {
     expect([...offers].filter(([, t]) => t?.[0] === 'hitch_cart').map(([id]) => id).sort()).toEqual(['bladecart', 'oc6032b3']);
     // every engine that fires but c3_cannon is offered as before: fired or manned, never pushed
     for (const b of BUILDABLES) {
-      if (b.id === 'c3_cannon' || !FIRES.has(labAssetId(b.id))) continue;
+      if (b.id === 'c3_cannon' || !engineOf(b.id)) continue;
       expect(['cannon', 'man_engine'], b.id).toContain(offers.get(b.id)?.[0]);
     }
   });
@@ -470,34 +474,31 @@ describe('Challenge III: the cannon pushed up onto the raised platform', () => {
   it('E takes it up and sets it down, said as the Cannon; set down on the bake it stands on its ground — up on the platform', () => {
     mountBake();
     useGameStore.setState({ destination: III, buildings: [put('c1', 'c3_cannon', o.x + 37, o.z - 6, III, ROAD)] });
-    const p = { x: o.x + 37, z: o.z - 3.5 };
+    const p = { x: o.x + 37, y: ROAD + EYE_HEIGHT, z: o.z - 3.5 };
     performAction(ACTION_CTX, { id: 'c1', kind: 'push_cart', duration: 0, actionable: true, label: '' }, game());
     expect([cartState.pushingId, notes.at(-1)]).toEqual(['c1', 'Pushing the Cannon.']);
     expect(offered(p.x, p.z, ROAD, p.x, ROAD + 1, p.z - 5)).toEqual(['push_cart', 'Let go of the Cannon']);
-    // walked on (yaw 0 faces -z) up onto the slab from its castle side: the cannon, 1.8 m ahead, goes up onto it first
-    const heights: number[] = [];
-    for (let s = 0; s < 14; s++) {
-      p.z -= 1;
-      carryCarts(game(), p, 0);
-      heights.push(cartLivePos.c1.y!);
-    }
-    expect(heights[0]).toBeCloseTo(ROAD);
-    expect(heights.at(-1)).toBeCloseTo(PLATFORM);
+    // walked on up onto the slab from its castle side: the cannon, 1.8 m ahead, stays below until they are up there
+    const heights: number[] = [], up: boolean[] = [];
+    pushNorth(p, 14, () => { heights.push(cartLivePos.c1.y); up.push(p.y > PLATFORM); });
+    expect([heights[0], heights.at(-1)]).toEqual([expect.closeTo(ROAD), expect.closeTo(PLATFORM)]);
+    expect(heights.map((y) => y > PLATFORM - 0.1)).toEqual([false, ...up.slice(0, -1)]);
     performAction(ACTION_CTX, { id: 'c1', kind: 'push_cart', duration: 0, actionable: true, label: '' }, game());
     const c = game().buildings[0];
     expect([cartState.pushingId, notes.at(-1), c.x, +c.z.toFixed(2), +c.y!.toFixed(2)]).toEqual([null, 'You set the Cannon down.', o.x + 37, o.z - 19.3, PLATFORM]);
+    expect(Math.abs(c.yaw!)).toBeCloseTo(Math.PI, 9); // its muzzle (its model's +z) to the north, the way they went
   });
 
-  it('at home, a cart set down keeps the height it was placed at (as before), and the rams\' words are their own', () => {
+  it('at home a cart is set down on the ground, turned the way it went, and the rams\' words are their own', () => {
     useGameStore.setState({ buildings: [put('r1', 'warcart', 150, 150, null, 0.25)] });
     performAction(ACTION_CTX, { id: 'r1', kind: 'push_cart', duration: 0, actionable: true, label: '' }, game());
     expect(notes.at(-1)).toBe('Pushing the battering ram — walk it into a gate!');
     expect(offered(150, 152.5, 0, 150, 1.2, 150)).toEqual(['push_cart', 'Let go of the Ram']);
-    carryCarts(game(), { x: 150, z: 147 }, 0);
-    expect(cartLivePos.r1).toEqual({ x: 150, z: 147 - 1.8 });
+    carryCarts(game(), { x: 150, y: EYE_HEIGHT, z: 147 }, 0, false, EYE_HEIGHT);
+    expect(cartLivePos.r1).toEqual({ x: 150, y: 0, z: 147 - 1.8, turn: Math.PI / 2 }); // (its axes are at its model's +x)
     performAction(ACTION_CTX, { id: 'r1', kind: 'push_cart', duration: 0, actionable: true, label: '' }, game());
     expect(notes.at(-1)).toBe('You set the ram down.');
-    expect(game().buildings[0]).toMatchObject({ x: 150, z: 145.2, y: 0.25 });
+    expect(game().buildings[0]).toMatchObject({ x: 150, z: 145.2, y: 0, rot: 1, yaw: Math.PI / 2 });
   });
 
   it('a ram batters what it is run into; the cannon, pushed into the same wall, does not', () => {
@@ -505,7 +506,7 @@ describe('Challenge III: the cannon pushed up onto the raised platform', () => {
       useGameStore.setState({ buildings: [put('w1', 'stonewall', 150, 140), put('k1', type, 150, 146)], buildingHp: {} });
       cartState.pushingId = 'k1';
       now += 5000;
-      carryCarts(game(), { x: 150, z: 141.8 + 0.5 }, 0); // its head 0.5 m off the wall's face
+      carryCarts(game(), { x: 150, y: EYE_HEIGHT, z: 141.8 + 0.5 }, 0, false, EYE_HEIGHT); // its head 0.5 m off the wall's face
       expect(game().buildingHp.w1 !== undefined, type).toBe(battered);
       resetCarts();
     }
@@ -543,12 +544,7 @@ describe('Challenge III: the cannon pushed up onto the raised platform', () => {
     useGameStore.setState({ campaign: { [III]: beat }, buildings: [put('c1', 'c3_cannon', o.x + 32, o.z - 3, III, ROAD)] });
     expect(campaignMark(III, game().campaign)).toMatchObject({ trigger: 'place', type: 'c3_cannon' });
     performAction(ACTION_CTX, { id: 'c1', kind: 'push_cart', duration: 0, actionable: true, label: '' }, game());
-    const p = { x: o.x + 32, z: o.z - 1.2 };
-    for (let s = 0; s < 16; s++) {
-      p.z -= 1;
-      carryCarts(game(), p, 0);
-      t.frame();
-    }
+    pushNorth({ x: o.x + 32, y: ROAD + EYE_HEIGHT, z: o.z - 1.2 }, 16, t.frame);
     expect(at(III)).toBe(beat); // still pushed
     performAction(ACTION_CTX, { id: 'c1', kind: 'push_cart', duration: 0, actionable: true, label: '' }, game());
     t.frame();

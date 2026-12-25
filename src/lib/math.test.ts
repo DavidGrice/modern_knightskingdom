@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clamp, clamp01, wrapAngle } from './math';
+import { clamp, clamp01, quarterTurnOf, wrapAngle } from './math';
 
 describe('clamp / clamp01', () => {
   it('limits to the bounds and passes values inside them through', () => {
@@ -38,5 +38,16 @@ describe('wrapAngle', () => {
   it('unwinds multiple whole turns', () => {
     expect(wrapAngle(0.5 + 10 * 2 * Math.PI)).toBeCloseTo(0.5, 9);
     expect(wrapAngle(-0.5 - 7 * 2 * Math.PI)).toBeCloseTo(-0.5, 9);
+  });
+});
+
+describe('quarterTurnOf', () => {
+  it('is the quarter turn next to a turn, from 0 to 3, however often round that goes and whichever way', () => {
+    for (let turn = -20; turn <= 20; turn += 0.13) {
+      const quarter = quarterTurnOf(turn);
+      expect([0, 1, 2, 3]).toContain(quarter);
+      expect(Math.abs(wrapAngle(turn - quarter * (Math.PI / 2)))).toBeLessThanOrEqual(Math.PI / 4 + 1e-9);
+    }
+    expect([-1, 1, 5].map((quarters) => quarterTurnOf(quarters * (Math.PI / 2)))).toEqual([3, 1, 1]);
   });
 });

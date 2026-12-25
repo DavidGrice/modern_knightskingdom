@@ -17,10 +17,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useThree } from '@react-three/fiber';
 import { OrthographicCamera } from '@react-three/drei';
 import * as THREE from 'three';
+import { quarterTurnOf } from '@/lib/math';
 import { useGameStore } from '@/game/store/gameStore';
 import { campaignMark, placingCost } from '@/game/campaign';
 import { blueprintById, blueprintPitch } from '@/game/blueprints';
 import { BUILDABLE_BY_ID, BUILD_REGION, buildingsInRect, labAssetId, sizeFor } from '@/game/data/buildables';
+import { frontOf, halvesOf } from '@/game/data/fronts';
 import { labIsCorner } from '@/game/data/labCapabilities';
 import { snapsAsWall, wallSnap } from '@/game/walls';
 import { snapDigRect } from '@/game/waterworks';
@@ -128,7 +130,7 @@ export default function BuildController() {
   // derived from it (rounded to the nearest), because `rot` is still what every
   // footprint/overlap/collision test in the game reads — see PlacedBuilding.yaw
   // for why the two are separate fields rather than one loosened one.
-  const freeRot = ((((Math.round(freeYaw / (Math.PI / 2)) % 4) + 4) % 4)) as 0 | 1 | 2 | 3;
+  const freeRot = quarterTurnOf(freeYaw);
   const useRot = freeform ? freeRot : rot;
   const useYaw = freeform ? freeYaw : (rot * Math.PI) / 2;
   // Wave 51 (C6) · same on/off-freeform gate as useYaw above — a scale only
@@ -368,9 +370,9 @@ export default function BuildController() {
   const gh = def?.size[1] ?? 1;
   const gy = placement?.y ?? 0;
   const gyaw = useYaw;
-  // a corner turns a run either way, so it has no meaningful "front" to
-  // point at — see labIsCorner
-  const isCorner = !!activeType && labIsCorner(labAssetId(activeType));
+  // where its front is, for the arrow — a corner turns a run either way, so it
+  // has no meaningful one to point at (see labIsCorner)
+  const front = def && !labIsCorner(labAssetId(def.id)) ? { turn: frontOf(def.id), ...halvesOf(def.id) } : null;
   // Wave 8 · is the ghost currently LATCHED to a neighbouring wall? Re-asking
   // wallSnap about the already-snapped point rather than threading a second
   // piece of state out of snapPoint: the answer is by construction the same
@@ -516,7 +518,7 @@ export default function BuildController() {
       </mesh>
       <BuildGhost
         activeType={activeType} def={def} ghost={ghost} rowCells={rowCells} gyaw={gyaw} gy={gy} gsx={gsx} gsz={gsz} gh={gh}
-        valid={valid} useScale={useScale} moving={moving} placeFrac={placeFrac} ghostEdges={ghostEdges} isCorner={isCorner}
+        valid={valid} useScale={useScale} moving={moving} placeFrac={placeFrac} ghostEdges={ghostEdges} front={front}
         freeform={freeform} linkedTo={linkedTo} rowPreview={rowPreview} marquee={marquee} marqueeHits={marqueeHits}
         waterRect={waterRect} waterEval={waterEval} blueprintEval={blueprintEval} blueprintAffordable={blueprintAffordable}
       />

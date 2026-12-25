@@ -44,7 +44,7 @@ vi.mock('zustand', async () => {
   return { create: (init?: never) => (init ? bind(init) : bind) };
 });
 vi.mock('@react-three/fiber', () => ({ useFrame: (cb: Frame) => { H.inst!.frames.push(cb); }, useThree: () => ({}) }));
-vi.mock('@/components/world/RiggedProp', () => ({ default: 'RiggedProp', fireProp: () => {} }));
+vi.mock('@/components/world/RiggedProp', () => ({ default: 'RiggedProp' }));
 
 import CedricSiege from '@/components/world/CedricSiege';
 import DragonOmen from '@/components/world/DragonOmen';
