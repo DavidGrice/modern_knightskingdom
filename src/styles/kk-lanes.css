@@ -5,6 +5,10 @@
    lane never reflows a panel, it only restyles the surface. The lane is set
    on <html> by components/ui/UiTheme.tsx from the `uiTheme` setting.
 
+   So no rule here says where a thing stands or how large it is (`position`
+   counts: a panel is placed by it). Only what a lane adds itself, a
+   ::before or ::after, may be placed. lanes.test.ts holds the file to it.
+
    Everything below re-skins the game's EXISTING classes (.game-panel,
    .build-menu, .rank-badge, .quest-tracker, the tab bars) rather than asking
    every component to know which lane it is in. The default (`glass`) is
@@ -36,7 +40,6 @@
 /* ---- A · METALHEART FORGE: clipped steel, zero radii, accent hairline ---- */
 :root[data-kk-lane='metal'] .game-panel,
 :root[data-kk-lane='metal'] .build-menu {
-  position: relative;
   border-radius: 0;
   clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
   background: var(--kk-lane-metal-bg);
@@ -114,7 +117,6 @@
 :root[data-kk-lane='leather'] .game-panel,
 :root[data-kk-lane='leather'] .build-menu,
 :root[data-kk-lane='leather'] .rank-badge {
-  position: relative;
   border-radius: var(--kk-r-lg);
   background: var(--kk-lane-leather-bg);
   border: 1px solid #150d06;
