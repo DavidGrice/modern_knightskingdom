@@ -82,6 +82,32 @@ describe('the rooms', () => {
   });
 });
 
+describe('the way in', () => {
+  it('is offered to whoever walks up to a building, on every side of it and however it is turned', () => {
+    for (const [type, { doorLabel }] of Object.entries(INTERIORS)) {
+      if (type === 'keep') continue; // (a castle with a yard, and gates to it)
+      for (const rot of [0, 1] as const) {
+        useGameStore.setState({ buildings: [{ id: 'b901', type, x: 40, z: -60, rot, built: 1 } as PlacedBuilding], interior: null, destination: null });
+        for (const yaw of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+          // from 12 m off, straight ahead, until it stops them
+          let [x, z] = [40 + Math.sin(yaw) * 12, -60 + Math.cos(yaw) * 12];
+          for (let k = 0; k < 120; k++) {
+            const { nx, nz } = collide(st(), false, { x, y: 0, z }, x - Math.sin(yaw) * 0.1, z - Math.cos(yaw) * 0.1);
+            if (Math.hypot(nx - x, nz - z) < 0.05) break;
+            [x, z] = [nx, nz];
+          }
+          const camera = new THREE.PerspectiveCamera();
+          camera.position.set(x, 1.6, z);
+          camera.rotation.set(0, yaw, 0, 'YXZ');
+          camera.updateMatrixWorld(true);
+          const target = findTarget({ camera, pos: { current: camera.position } }, st());
+          expect([target?.kind, target?.label], `${type} turned ${rot}, looking ${yaw}`).toEqual(['interior_enter', `Enter ${doorLabel}`]);
+        }
+      }
+    }
+  });
+});
+
 describe('the great hall', () => {
   const middle = { x: KEEP_INTERIOR.x, z: KEEP_INTERIOR.z };
 

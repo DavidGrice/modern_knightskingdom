@@ -230,7 +230,7 @@ describe('whoever works an engine', () => {
       return [x - HERE.x, y - HERE.y, z - HERE.z].map((n) => Math.round(n * 100) / 100 + 0);
     });
     // on the ground at its right side, a little behind its middle
-    expect(spots('oc6096-4')).toEqual([[2, 0, 1], [1, 0, -2]]);
+    expect(spots('oc6096-4')).toEqual([[1.75, 0, 0.88], [0.88, 0, -1.75]]);
     // on the deck of its turret, beside the house there; the turntable is not in the middle of the castle
     const { unit } = engineOf('oc6098-3')!, { x, y, z } = crewSpot(newEngine('oc6098-3', HERE, NORTH))!;
     expect([x - HERE.x, y - HERE.y, z - HERE.z]).toEqual([-24, 80, -12.2].map((n) => expect.closeTo(n * unit, 9)));

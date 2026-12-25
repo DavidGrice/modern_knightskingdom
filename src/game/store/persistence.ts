@@ -8,7 +8,7 @@
 // and toSave are all derived from this table).
 //
 // Leaf module: imports only types, data tables, and rules that import no more themselves (freshHideouts,
-// buildingRecords.ts, strongholds.ts) — nothing here may ever import gameStore.ts (see the TDZ history in
+// buildingRecords.ts, stacks.ts, strongholds.ts) — nothing here may ever import gameStore.ts (see the TDZ history in
 // slices/buildSlice.ts's homeGroundY comment).
 //
 // What deliberately stays OUT of the table (still hand-written, in slices/sessionSlice.ts and storeCounters.ts):
@@ -24,6 +24,7 @@ import { JAIL_UNPAINTED } from '../data/jailSet';
 import { JOB_BY_ID } from '../data/villagers';
 import { freshHideouts } from '../hideouts';
 import { withoutBuildings, withoutOrphans } from '../buildingRecords';
+import { restacked, sizesOf } from '../stacks';
 import { strongholdsInPlace } from '../strongholds';
 import { SAVE_VERSION } from '@/lib/saveSchema';
 import type { CarriedKeepExtra } from './storeCounters';
@@ -42,12 +43,14 @@ export const ZERO_STATS: LifetimeStats = {
  *  `version` is SAVE_VERSION, which buildSave stamps first (read back only by
  *  lib/saveSchema.ts's checkSave, to refuse a newer save and migrate an older
  *  one); `savedAt` is the clock toSave() stamps last (read only to compare
- *  copies: lib/save.ts); `stabled`/`mounts` are written by buildSave from the
- *  riding.ts leaf module and read back into it by loadFromSave (OD-17: the
- *  store's copies were never read, and are gone); `playerPos` is legacy —
+ *  copies: lib/save.ts); `sizes` is worked out from the buildings saved, and
+ *  read back only to stand them on each other again (stacks.ts);
+ *  `stabled`/`mounts` are written by buildSave from the riding.ts leaf module
+ *  and read back into it by loadFromSave (OD-17: the store's copies were never
+ *  read, and are gone); `playerPos` is legacy —
  *  never written by any toSave, never read by any load (see playerState.ts).
  *  Kept on SaveGame, optional, for old saves. */
-export const UNPERSISTED_SAVE_KEYS = ['version', 'savedAt', 'playerPos', 'stabled', 'mounts'] as const satisfies readonly (keyof SaveGame)[];
+export const UNPERSISTED_SAVE_KEYS = ['version', 'savedAt', 'playerPos', 'sizes', 'stabled', 'mounts'] as const satisfies readonly (keyof SaveGame)[];
 type UnpersistedKey = (typeof UNPERSISTED_SAVE_KEYS)[number];
 
 /** Every SaveGame key that has a same-named live store field. */
@@ -104,7 +107,7 @@ interface FieldSpec<K extends PersistedKey> {
 
 /**
  * THE TABLE. Row order IS the on-the-wire key order of toSave()'s JSON
- * (`version` first, then these, then the stable's two keys and `savedAt`) — it
+ * (`version` first, then these, then `sizes`, the stable's two keys and `savedAt`) — it
  * is deliberately NOT SaveGame's declaration order. Do not sort or regroup it;
  * a byte-identical save is part of the contract.
  * `satisfies` makes tsc reject a missing row, an unknown row, or a wrong type.
@@ -274,12 +277,12 @@ export function applySave(s: SaveGame): PersistedState {
   // (buildingRecords.ts); and a villager in a trade the game does not have, which threw on every tick of the world, idle
   const { villagers, ...records } = withoutOrphans(st);
   return {
-    ...st, ...records, sites: strongholdsInPlace(st.sites),
+    ...st, ...records, buildings: restacked(st.buildings, s.sizes ?? {}), sites: strongholdsInPlace(st.sites),
     villagers: villagers.map((v) => (JOB_BY_ID[v.job] ? v : { ...v, job: 'idle' })),
   };
 }
 
-/** toSave(): `version` first, then every table row in order, then the stable. */
+/** toSave(): `version` first, then every table row in order, then the pieces' sizes and the stable. */
 export function buildSave(state: SaveSource, leaves: SaveLeaves): SaveGame {
   const out: Record<string, unknown> = { version: SAVE_VERSION };
   // G-16b · a siege's copies are never saved (game/strongholdSiege.ts): a load finds the train whole at home. Taken out
@@ -298,6 +301,7 @@ export function buildSave(state: SaveSource, leaves: SaveLeaves): SaveGame {
     out.buildings = [...state.buildings, mv];
     if (mv.type === 'keep' && leaves.carriedKeepExtra) out.keep = { x: mv.x, z: mv.z, ...leaves.carriedKeepExtra };
   }
+  out.sizes = sizesOf(out.buildings as PlacedBuilding[]);
   // the riding.ts leaf module is the stable's only truth: the patrol AI reads and writes it every frame
   out.stabled = [...leaves.stabledIds];
   out.mounts = { ...leaves.stabledAssigned };

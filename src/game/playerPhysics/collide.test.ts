@@ -16,7 +16,7 @@ vi.mock('@/game/collisionShapes', async (original) => {
   const real = await original<typeof import('@/game/collisionShapes')>();
   return {
     ...real,
-    shapeFor: (type: string) => (SHAPES.on ? SHAPES.on[type] ?? null : real.shapeFor(type)),
+    shapeFor: (type: string) => (SHAPES.on ? real.shapesFrom(SHAPES.on)[type] ?? null : real.shapeFor(type)),
     shapesLoaded: () => !!SHAPES.on || real.shapesLoaded(),
   };
 });

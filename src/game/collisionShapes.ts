@@ -18,10 +18,27 @@
 // only coarser for the first moment.
 
 import { exposeDebug } from '@/lib/debugHooks';
+import { BUILDABLES } from './data/buildables/catalog';
 
 interface ShapeBox {
   cx: number; cy: number; cz: number;
   hx: number; hy: number; hz: number;
+}
+
+/** pieces that are another's model over again: the file has their boxes under that one's name */
+const SAME_AS: Readonly<Record<string, string>> = {
+  gatehouse_arch: 'gen_16_l302721', garden_arch: 'gen_14_l302720', signal_cannon: 'gen_12_l3207401', 'oc6098-5': 'gen_oc6098-5',
+};
+
+/** The volumes of every piece that has some, as large as it is now: the file has it as large as it was when the file was
+ *  made, which the top of its boxes tells. (What it has for the bed is the barrel's: a bed is as solid as it is long.) */
+export function shapesFrom(file: Readonly<Record<string, ShapeBox[]>>): Record<string, ShapeBox[]> {
+  return Object.fromEntries(BUILDABLES.flatMap(({ id, size: [, height] }) => {
+    const boxes = file[SAME_AS[id] ?? id];
+    if (!boxes?.length || id === 'bed') return [];
+    const times = height / Math.max(...boxes.map((b) => b.cy + b.hy));
+    return [[id, boxes.map((b) => ({ cx: b.cx * times, cy: b.cy * times, cz: b.cz * times, hx: b.hx * times, hy: b.hy * times, hz: b.hz * times }))]];
+  }));
 }
 
 let shapes: Record<string, ShapeBox[]> | null = null;
@@ -31,7 +48,7 @@ function loadCollisionShapes(): Promise<void> {
   if (!loading) {
     loading = fetch('/assets/collision.json')
       .then((r) => (r.ok ? r.json() : {}))
-      .then((j) => { shapes = j as Record<string, ShapeBox[]>; })
+      .then((j) => { shapes = shapesFrom(j as Record<string, ShapeBox[]>); })
       .catch(() => { shapes = {}; });
   }
   return loading;

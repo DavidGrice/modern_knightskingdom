@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { hasFile, loadGlb } from '@/testing/assets';
+import { boxOf } from '@/testing/measure';
 import { modelName } from '@/lib/modelName';
 import { standUpright } from '@/lib/obj/standUpright';
 import {
@@ -73,19 +74,8 @@ describe('what stands about', () => {
     const measured = thing.model.startsWith('/assets/props/') && hasFile(thing.model);
     it.skipIf(!measured)(`is as large as its file has it: ${name} (this machine only)`, async () => {
       const stood = standUpright(modelName(thing.model), await loadGlb(thing.model), thing.height);
-      stood.updateMatrixWorld(true);
-      const whole = new THREE.Box3(), low = new THREE.Box3(), at = new THREE.Vector3();
-      stood.traverse((o) => {
-        if (!(o instanceof THREE.Mesh)) return;
-        const corner = o.geometry.getAttribute('position');
-        for (let t = 0; t < corner.count; t += 3) {
-          const three = [0, 1, 2].map((k) => at.fromBufferAttribute(corner, t + k).applyMatrix4(o.matrixWorld).clone());
-          for (const p of three) whole.expandByPoint(p);
-          if (Math.min(...three.map((p) => p.y)) < 1.75) for (const p of three) low.expandByPoint(p);
-        }
-      });
-      const size = whole.getSize(new THREE.Vector3());
-      expect(size.toArray().map((v, i) => Math.abs(v - thing.size[i]) < 0.02), `${size.toArray()} against ${thing.size}`).toEqual([true, true, true]);
+      const size = boxOf(stood).getSize(new THREE.Vector3()), low = boxOf(stood, 1.75);
+      expect(size.toArray().map((v, i) => Math.abs(v - thing.size[i]) < 0.005), `${size.toArray()} against ${thing.size}`).toEqual([true, true, true]);
       // where one walks into it: to within a hand's breadth or two, for its foot need not be under its middle
       const [w, d] = footOf(name as keyof typeof MODELS);
       for (const [from, to] of [[low.min.x, -w / 2], [low.max.x, w / 2], [low.min.z, -d / 2], [low.max.z, d / 2]]) {

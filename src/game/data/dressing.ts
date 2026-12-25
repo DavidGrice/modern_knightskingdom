@@ -6,10 +6,9 @@
 // None of it is given a size of its own. One of the original's models is as large as it is beside a minifigure
 // (lib/scale.ts), what the game makes itself was made for one, and a banner is the catalogue's.
 import { UNIT, type PieceHeight } from '@/lib/scale';
+import type { Size } from '../types';
 import { BUILDABLE_BY_ID, heightOf } from './buildables';
-
-/** the room a thing takes as it stands at a turn of 0: its width, height and depth (metres) */
-export type Size = readonly [w: number, h: number, d: number];
+import { drawnAt, type ModelFile } from './modelSizes';
 
 /** a model that can be set down */
 export interface ModelThing {
@@ -21,29 +20,26 @@ export interface ModelThing {
   foot?: readonly [w: number, d: number];
 }
 
-/** one of the original's, by the measures of its file (which data/dressing.test.ts holds against the file) */
-const lifeSize = (file: string, w: number, h: number, d: number): ModelThing => (
-  { model: `/assets/props/${file}.glb`, size: [w * UNIT, h * UNIT, d * UNIT] }
-);
+const lifeSize = (file: ModelFile): ModelThing => drawnAt(file, UNIT);
 
 export const MODELS = {
-  chest: lifeSize('scenery/l473800', 16, 19.2, 40),
-  crate: lifeSize('scenery/l301500', 24, 17.6, 32),
-  barrel: lifeSize('scenery/l248900', 16, 17.6, 16),
-  goblet: lifeSize('castle_accessories/02_l626900', 8, 16, 8),
-  gem: lifeSize('castle_accessories/00_l3015300', 8, 8.8, 8),
+  chest: lifeSize('scenery/l473800'),
+  crate: lifeSize('scenery/l301500'),
+  barrel: lifeSize('scenery/l248900'),
+  goblet: lifeSize('castle_accessories/02_l626900'),
+  gem: lifeSize('castle_accessories/00_l3015300'),
   /** the throne: gold, and no larger than any chair */
-  throne: lifeSize('castle_accessories/10_l407900', 16, 19.2, 18),
+  throne: lifeSize('castle_accessories/10_l407900'),
   /** the lion on blue and white, hung from two pegs */
-  crest: { model: BUILDABLE_BY_ID.banner.model!, height: heightOf('banner'), size: [2.4, 2.4, 0.5] },
-  bush: lifeSize('scenery/l606400', 29.3, 41.6, 29.3),
+  crest: { model: BUILDABLE_BY_ID.banner.model!, height: heightOf('banner'), size: BUILDABLE_BY_ID.banner.size },
+  bush: lifeSize('scenery/l606400'),
   /** a man-high door of bars in its frame */
-  barredDoor: lifeSize('windows_doors/12_l407100', 48, 67.2, 19.2),
+  barredDoor: lifeSize('windows_doors/12_l407100'),
   /** a panel of bars, to be stacked */
-  lattice: lifeSize('windows_doors/06_l318500', 32, 19.2, 8),
+  lattice: lifeSize('windows_doors/06_l318500'),
   /** the Bull's red cloak, mask and weapons on a stand */
-  armoury: lifeSize('buildings/oc6032b4', 56.3, 88, 35.6),
-  siegeTower: { ...lifeSize('lab/oc6096b3', 153.6, 211.2, 155.6), foot: [128 * UNIT, 137 * UNIT] },
+  armoury: lifeSize('buildings/oc6032b4'),
+  siegeTower: { ...lifeSize('lab/oc6096b3'), foot: [128 * UNIT, 137 * UNIT] },
 } satisfies Record<string, ModelThing>;
 
 /** ...and what the game makes itself (each has its maker in Dressing.tsx) */
@@ -57,8 +53,8 @@ export const MADE = {
   hay: [1.1, 0.6, 1],
   /** straw to sleep on */
   pallet: [0.9, 0.2, 1.9],
-  /** rails to lean weapons and tools on (Rail.tsx) */
-  weaponRail: [1.9, 2.5, 0.6],
+  /** rails to lean weapons and tools on (Rail.tsx); the first is a piece of the catalogue as well */
+  weaponRail: BUILDABLE_BY_ID.weapons_rack.size,
   toolRail: [1.2, 1.7, 0.6],
 } satisfies Record<string, Size>;
 

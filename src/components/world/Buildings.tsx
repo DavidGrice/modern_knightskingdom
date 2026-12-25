@@ -17,6 +17,7 @@ import Engine from './Engine';
 import LabFlame from './LabFlame';
 import PropModel from './PropModel';
 import JailModel from './JailModel';
+import { WeaponRail } from './Rail';
 import Torch from './Torch';
 import { useWorldFrame } from './useWorldFrame';
 import { isBuilt } from '@/game/types';
@@ -121,7 +122,7 @@ function Quintain({ id }: { id: string }) {
           </mesh>
         }
       >
-        <PropModel url="/assets/props/oc6095-2.glb" height={heightOf('quintain')} />
+        <PropModel url="/assets/props/oc6095-2.glb" />
       </Suspense>
     </group>
   );
@@ -385,6 +386,7 @@ const MADE: Readonly<Record<string, (b: PlacedBuilding) => ReactNode>> = {
   torch: () => <Torch />,
   bed: () => <Bed />,
   market_stall: () => <MarketStall />,
+  weapons_rack: ({ type }) => <WeaponRail width={BUILDABLE_BY_ID[type].size[0]} />,
   quintain: ({ id }) => <Quintain id={id} />,
   farmplot: ({ id }) => <FarmPlot id={id} />,
   gate: ({ id }) => <GateFixture id={id} />,

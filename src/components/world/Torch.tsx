@@ -16,7 +16,7 @@ export default function Torch() {
           </mesh>
         }
       >
-        <PropModel url="/assets/props/castle_accessories/04_l395700.glb" height={heightOf('torch')} />
+        <PropModel url="/assets/props/castle_accessories/04_l395700.glb" />
       </Suspense>
       <Suspense fallback={null}>
         <LabFlame height={0.42} position={[0, heightOf('torch'), 0]} intensity={7} distance={11} />

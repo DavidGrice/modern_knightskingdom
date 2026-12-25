@@ -4,6 +4,8 @@ import { PERSISTED_FIELDS, PERSISTED_KEYS } from '@/game/store/persistence';
 import { useGameStore } from '@/game/store/gameStore';
 import type { CharacterConfig, PlacedBuilding, SaveGame } from '@/game/types';
 import { CAMPAIGN } from '@/game/data/campaign';
+import { BUILDABLE_BY_ID } from '@/game/data/buildables';
+import SIZES_V4 from './pieceSizes.v4.json';
 
 const HERO: CharacterConfig = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
 
@@ -74,7 +76,8 @@ describe('the migrations (F-09)', () => {
   it('and the save check runs them: what it hands on is at SAVE_VERSION', () => {
     const save = realSave();
     const { version: _v, ...unversioned } = save; // the oldest a save can be: the first
-    expect(parseSave(JSON.stringify(unversioned))).toEqual({ ok: true, save: JSON.parse(JSON.stringify(save)) });
+    // (of an old save nobody told how large its pieces were: it gets those of then)
+    expect(parseSave(JSON.stringify(unversioned))).toEqual({ ok: true, save: { ...JSON.parse(JSON.stringify(save)), sizes: SIZES_V4 } });
   });
 
   it('G-06 · bring a save from before the plunder ledger (version 1) up with an empty one, which loads as none taken', () => {
@@ -158,6 +161,46 @@ describe('the migrations (F-09)', () => {
       };
       const { claimedWorlds, buildings } = brought(kept);
       expect({ claimedWorlds, buildings }).toEqual(kept);
+    });
+  });
+
+  describe('make the pieces as large as their models are (version 4)', () => {
+    const piece = (id: string, type: string, y: number, more: Partial<PlacedBuilding> = {}): PlacedBuilding =>
+      ({ id, type, x: 0, z: 0, y, rot: 0, built: 1, world: null, ...more });
+    const old = (more: Partial<SaveGame>) => JSON.parse(JSON.stringify({ ...realSave(), sizes: undefined, version: 4, ...more })) as Record<string, unknown>;
+    const loaded = (more: Partial<SaveGame>) => {
+      const check = checkSave(old(more));
+      if (!check.ok) throw new Error(check.problem);
+      useGameStore.getState().loadFromSave(check.save);
+      return useGameStore.getState();
+    };
+
+    it('and whatever stood on one stands on it still', () => {
+      // a brick on a barrel (it was a metre high), one on that, and a wall on the Crossbow tower
+      const stood = [
+        piece('b1', 'barrel', 0), piece('b2', 'gen_26_l300300', 1), piece('b3', 'gen_26_l300300', 1.42),
+        piece('b4', 'oc6098-5', 0, { x: 20 }), piece('b5', 'mc006', 2.726, { x: 20 }),
+      ];
+      const [barrel, brick, tower] = ['barrel', 'gen_26_l300300', 'oc6098-5'].map((type) => BUILDABLE_BY_ID[type].size[1]);
+      expect(loaded({ buildings: stood }).buildings.map((b) => +b.y!.toFixed(4))).toEqual([0, barrel, +(barrel + brick).toFixed(4), 0, tower]);
+    });
+
+    it('a rack of weapons stays a rack, wherever one is kept: the piece it was made of is the tower it had been shrunk from', () => {
+      const pieces = [{ type: 'oc6094-1', dx: 1, dz: 0, rot: 0 as const }, { type: 'barrel', dx: 0, dz: 0, rot: 0 as const }];
+      const st = loaded({
+        buildings: [piece('b1', 'oc6094-1', 0), piece('b2', 'oc6094-1', 0, { x: 9, baseType: 'oc6094-1', built: 0, ruin: true }), piece('b3', 'oc6094-2', 0, { x: 30 })],
+        customBlueprints: [{ id: 'yard', name: 'Yard', pieces }],
+      });
+      expect(st.buildings.map((b) => [b.type, b.baseType])).toEqual([['weapons_rack', undefined], ['weapons_rack', 'weapons_rack'], ['oc6094-2', undefined]]);
+      expect(st.customBlueprints).toEqual([{ id: 'yard', name: 'Yard', pieces: [{ ...pieces[0], type: 'weapons_rack' }, pieces[1]] }]);
+      expect(BUILDABLE_BY_ID.weapons_rack.name).toBe('Weapons Rack');
+    });
+
+    it('and a damaged save is told for one as ever', () => {
+      expect(checkSave({ ...old({}), buildings: 'none' })).toEqual({ ok: false, problem: 'its buildings is missing or damaged' });
+      expect(checkSave({ ...old({}), buildings: [null, 3], customBlueprints: [null, { id: 'x' }, { id: 'y', pieces: 'none' }] }).ok).toBe(true);
+      const { customBlueprints: _b, ...none } = old({});
+      expect('customBlueprints' in migrateSave(none)).toBe(false);
     });
   });
 });

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { Vector3 } from 'three';
 import { useGameStore } from './store/gameStore';
 import { buildUndo } from './store/storeCounters';
-import { BUILDABLES, BUILDABLE_BY_ID, GRID, MAX_LAND_TIER, STUD, heightOf } from './data/buildables';
+import { BUILDABLES, BUILDABLE_BY_ID, GRID, MAX_LAND_TIER, MAX_STACK_HEIGHT, STUD, heightOf } from './data/buildables';
 import { STARTER_BLUEPRINTS } from './data/blueprints';
 import { MAX_BLUEPRINT_PIECES, blueprintPitch } from './blueprints';
 import type { Blueprint, CharacterConfig, ItemId, PlacedBuilding } from './types';
@@ -204,6 +204,19 @@ describe('a stamp', () => {
 });
 
 describe('where a piece would stand (evalPlacement)', () => {
+  it('is on the ground for one taller than any stack may be, and never on top of another', () => {
+    // the tallest there is, and one that goes on a wall as well as on the ground
+    expect(heightOf('oc6098b3')).toBeGreaterThan(MAX_STACK_HEIGHT);
+    expect(game().evalPlacement('oc6098b3', 0, 0, 0)).toEqual({ y: 0, valid: true });
+    const tall = 'gen_oc6098-2', wall = heightOf('mc005');
+    expect([heightOf(tall) > MAX_STACK_HEIGHT, game().evalPlacement(tall, 0, 0, 0)]).toEqual([true, { y: 0, valid: true }]);
+    stand(at('low', 'mc005', 0, 0));
+    expect(game().evalPlacement(tall, 0, 0, 0)).toEqual({ y: wall, valid: false });
+    // what comes to just under it goes on
+    expect(wall + heightOf('oc6098-3')).toBeLessThan(MAX_STACK_HEIGHT);
+    expect(game().evalPlacement('oc6098-3', 0, 0, 0)).toEqual({ y: wall, valid: true });
+  });
+
   it('is told whether or not it can: on the ground there, or on top of what it would rest on', () => {
     const wall = heightOf('stonewall');
     // three high is past the tallest stack

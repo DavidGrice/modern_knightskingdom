@@ -45,6 +45,9 @@ export interface RectSection {
   pondShore?: boolean;
 }
 
+/** the room a thing takes as it stands at a turn of 0: its width, height and depth (metres) */
+export type Size = readonly [w: number, h: number, d: number];
+
 export interface Buildable {
   id: string;
   name: string;
@@ -52,7 +55,7 @@ export interface Buildable {
   thumb?: string;     // asset thumbnail url
   model?: string;     // glb url; procedural if absent
   category: 'essentials' | 'defense' | 'bricks' | 'decor' | 'castle' | 'walls' | 'prefab' | 'siege';
-  size: [number, number, number]; // world meters (width, height, depth) at rotation 0
+  size: Size;
   snap: number;       // placement grid pitch in meters
   stackable: boolean; // may rest on top of other pieces / support pieces above
   cost: Partial<Record<ItemId, number>>;

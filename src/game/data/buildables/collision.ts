@@ -6,38 +6,19 @@ import type { BuildRect, PlacedBuilding } from '../../types';
 import { shapeFor, shapesLoaded } from '../../collisionShapes';
 import { BUILDABLE_BY_ID } from './catalog';
 
-// Wave 29 · a hand-authored buildable that reuses a GENERATED_BUILDABLES
-// (catalog.ts) mesh under its OWN id (a fresh promotion, not the generic `gen_` entry)
-// still needs the SAME real voxelized collision that generic entry already
-// has — scripts/gen-collision.mjs (local-only, gitignored — see the repo's
-// own asset-pipeline note in .gitignore) keys its output by buildable id,
-// and only ever ran against the ids present in buildables.ts/
-// bricks.generated.json at the time it was last run, which does not include
-// ids invented in this pass. Hand-duplicating the entry into
-// public/assets/collision.json isn't durable either — that file is itself
-// gitignored/regenerated, so a hand edit would be silently lost on the next
-// asset-pipeline run on any machine. Aliasing the LOOKUP back to the real
-// `gen_` id the geometry is actually voxelized under is: real data, still
-// git-tracked (this table lives in source), and survives a pipeline rerun.
-const COLLISION_ALIAS: Record<string, string> = {
-  gatehouse_arch: 'gen_16_l302721',
-  garden_arch: 'gen_14_l302720',
-  signal_cannon: 'gen_12_l3207401',
-  // Wave 35 (G4) · same pattern — real voxelized collision exists (only for
-  // this one of the four corners) under the generic `gen_` id.
-  'oc6098-5': 'gen_oc6098-5',
-};
-
-function shapeForBuildable(type: string) {
-  return shapeFor(COLLISION_ALIAS[type] ?? type);
-}
-
 /** footprint (x, z) in meters after rotation */
 export function sizeFor(type: string, rot: number): [number, number] {
   const b = BUILDABLE_BY_ID[type];
   if (!b) return [1, 1];
   return rot % 2 === 1 ? [b.size[2], b.size[0]] : [b.size[0], b.size[2]];
 }
+
+type Ground = readonly [w: number, d: number];
+/** Whether two pieces take up some of the same ground, by where the middle of each is and how much it takes up (sizeFor). Up to
+ *  2 cm of each other's they only touch. */
+export const footprintsMeet = (a: { x: number; z: number }, [aw, ad]: Ground, b: { x: number; z: number }, [bw, bd]: Ground): boolean => (
+  Math.abs(a.x - b.x) < (aw + bw) / 2 - 0.02 && Math.abs(a.z - b.z) < (ad + bd) / 2 - 0.02
+);
 
 /** how tall it stands, unscaled: the one height its model may be drawn at (lib/scale.ts) */
 export function heightOf(type: string): PieceHeight {
@@ -155,7 +136,7 @@ function solidOffset(type: string): [number, number] {
   const cached = solidOffsetCache[type];
   if (cached) return cached;
   if (!shapesLoaded()) return [0, 0]; // (not to be remembered: it is not known yet)
-  const shape = shapeForBuildable(type);
+  const shape = shapeFor(type);
   let out: [number, number] = [0, 0];
   if (shape && shape.length) {
     let vol = 0; let cx = 0; let cz = 0;
@@ -209,7 +190,7 @@ export function collisionBoxesFor(type: string, rot: number): CollisionBox[] {
   // actual hole instead of being a solid slab you cannot walk under. The
   // boxes are authored in the piece's UNROTATED local frame, so a quarter
   // turn swaps the axes exactly the way sizeFor already swaps the footprint.
-  const shape = shapeForBuildable(type);
+  const shape = shapeFor(type);
   if (shape && shape.length) {
     const quarter = ((rot % 4) + 4) % 4;
     // re-centre on the solid (L65) before turning, so the volumes move with

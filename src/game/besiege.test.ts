@@ -266,7 +266,7 @@ describe('where a copy is laid: its own shot flown to the gate', () => {
       expect(Math.hypot(s.x - g.x, s.z - g.z)).toBeLessThan(19);
       standing.push(footprintOf(type, s.x, s.z, s.look));
     }
-    expect(laid).toEqual([15, -15, 27.5, -32.5]);
+    expect(laid).toEqual([17.5, -17.5, 32.5, -37.5]);
     // a fifth, a Stone Thrower, has no room left between them
     expect(siegeSpot({ walls: w, type: 'oc6096-3', standing, camp, floorAt: level(LANCES.groundY), walkable: () => true })).toBeNull();
     // a 1 m step up between the engines' ground and the gate's: the reach falls short, and a throwing arm is laid nearer;

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('./PropModel', async () => (await import('@/testing/scene')).props);
+vi.mock('@/lib/rig/moulds', async () => (await import('@/testing/scene')).moulds);
 
 import { cartLivePos, cartState, resetCarts } from '@/game/carts';
 import { gameClock } from '@/game/clock';
@@ -67,6 +68,22 @@ describe('a placed siege engine', () => {
     bring(e, spotAhead(e, e.stands + 1), 9, 1);
     await frame();
     expect(drawn('oc6096-4')).toEqual([4, 15, -6, expect.closeTo(1, 2), 1]);
+  });
+});
+
+describe('a rack of weapons', () => {
+  it('stands where it was placed, with the weapons the figures have before its rail', async () => {
+    useGameStore.setState({ buildings: [placed({ type: 'weapons_rack', rot: 1, y: 1 })] });
+    mounted = await mountScene(createElement(Buildings));
+    await frame();
+    // turned a quarter, what is before it is to the east
+    const spears: THREE.Object3D[] = [];
+    mounted.scene.traverse((o) => { if (o.name === 'spear') spears.push(o); });
+    expect(spears).toHaveLength(2);
+    for (const spear of spears) {
+      const at = spear.getWorldPosition(new THREE.Vector3());
+      expect([at.x > 10, at.x < 10.3, at.y > 1.5, Math.abs(at.z - 20) < 0.95]).toEqual([true, true, true, true]);
+    }
   });
 });
 

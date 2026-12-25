@@ -2,7 +2,7 @@
 // the former monolithic game/types.ts (CLN-08).
 import type { CharacterConfig, DifficultyId, ItemId, SkillId } from './core';
 import type {
-  Blueprint, CaravanRun, ClaimedPlot, CultivatedPlot, Hideout, MarketEntry, PlacedBuilding, Settlement, WaterFeature,
+  Blueprint, CaravanRun, ClaimedPlot, CultivatedPlot, Hideout, MarketEntry, PlacedBuilding, Settlement, Size, WaterFeature,
 } from './world';
 import type { Alliance, CompanionState, Villager } from './villagers';
 import type { KeepState } from '../data/keep';
@@ -59,6 +59,9 @@ export interface SaveGame {
   completedQuests: string[];
   questProgress: Record<string, Record<string, number>>;
   buildings: PlacedBuilding[];
+  /** how large each type of piece among them was when the save was written: a load puts what stood on one back on top of it,
+   *  should its size have changed since (game/stacks.ts). Absent on saves from before it, which SAVE_MIGRATIONS gives it */
+  sizes?: Record<string, Size>;
   /** legacy, and optional for good: no toSave has ever written it and no load reads it — a game starts and loads at
    *  the spawn point (playerState.ts's resetPlayerState). Kept so a save that carries one still type-checks. */
   playerPos?: [number, number, number];

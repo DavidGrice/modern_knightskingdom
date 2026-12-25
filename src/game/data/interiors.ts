@@ -8,8 +8,9 @@
 // A room is all data: what stands in it is a list of things set down (data/dressing.ts), about its middle, the door on the
 // north side of it (-z).
 import { SOUTH } from '../facing';
+import { sizeFor } from './buildables';
 import { MADE, MODELS, crests, type SetDown } from './dressing';
-import { KEEP_CHEST_POS, KEEP_ENTER_RANGE, KEEP_INTERIOR, KEEP_THRONE_POS } from './world';
+import { KEEP_CHEST_POS, KEEP_ENTER_RANGE, KEEP_INTERIOR, KEEP_THRONE_POS, PLAYER_RADIUS } from './world';
 import { hashId } from '@/lib/rng';
 
 export interface InteriorDef {
@@ -22,9 +23,7 @@ export interface InteriorDef {
   halfX: number;
   halfZ: number;
   height: number;
-  /** how close to the building's own world position the door prompt reaches —
-   *  the Keep's own footprint is large, so its existing KEEP_ENTER_RANGE stays
-   *  generous; smaller buildings use the ordinary interact range instead */
+  /** how near the middle of the building its door is offered */
   enterRange: number;
   furniture: SetDown[];
   /** the light there is in it besides its torches' */
@@ -35,6 +34,10 @@ export interface InteriorDef {
  *  than KEEP_OFF_WALLS inside halfX and halfZ. */
 export const WALLS_OUT = 0.4;
 export const KEEP_OFF_WALLS = 0.6;
+
+/** a door is offered to whoever stands before any side of the building: as near its middle as its walls let them come, and
+ *  an arm's length more */
+const beforeIt = (type: string): number => Math.max(...sizeFor(type, 0)) / 2 + PLAYER_RADIUS + 0.35;
 
 const QUARTER = Math.PI / 2;
 const LID = MADE.table[1];
@@ -72,7 +75,7 @@ export const INTERIORS: Record<string, InteriorDef> = {
   stable: {
     buildingType: 'stable', name: 'the stable', doorLabel: 'the Stable',
     halfX: 3, halfZ: 3.6, height: 3,
-    enterRange: 3,
+    enterRange: beforeIt('stable'),
     glow: { color: '#fff2d8', intensity: 0.4 },
     furniture: [
       { what: 'hay', x: -2.8, z: 3.4 },
@@ -83,44 +86,12 @@ export const INTERIORS: Record<string, InteriorDef> = {
       { what: 'barrel', x: 3, z: 3.5 },
     ],
   },
-  // Wave 24 · the first four generalised interiors that AREN'T the two the
-  // system launched with. `forge` and `market_stall` were the plan's own
-  // first picks and both turned out unsafe on inspection: the forge's
-  // station consider() sits right after this same block in
-  // findTarget's if/continue chain (game/interaction/findTarget.ts), so an interior entry would
-  // permanently shadow "Use the Forge" (dead code, not a tie); the market
-  // stall's own trade prompt is a separate consider() call that would lose
-  // the tie against this block's earlier registration every frame. Picked
-  // these four instead because each is verified to have ZERO existing
-  // interact of any kind (grepped PlayerController.tsx/gameStore.ts/
-  // Enemies.tsx/Defenders.tsx/Emplacements.tsx) — nothing here contests a
-  // slot with anything else.
-  //
-  // enterRange bug (post-ship verify pass) · the first cut of these four sat
-  // near each building's declared `size` half-extent, but findTarget's
-  // consider() compares straight-line distance to the building's own centre
-  // against enterRange, and the player is stopped well short of that centre
-  // by REAL collision — `collisionBoxesFor` (buildables.ts), not the
-  // declared size. Two of these four (`oc6094-2`, `oc6098b3`) have no entry
-  // in the generated public/assets/collision.json at all, so they fall back
-  // to the FULL declared bounding box (half sx/2, half sz/2), and `tower`'s
-  // real voxelised shape is a hollow ring whose ground-level walls are
-  // flush with that same bounding box — in every case bigger than the old
-  // enterRange once the player's own PLAYER_RADIUS (0.45, game/data/world.ts)
-  // is added on top, so the door prompt could never appear from a real
-  // walk-up. Each value below is now `max(halfX, halfZ) + PLAYER_RADIUS`
-  // over the ACTUAL collision footprint (not the interior room's halfX/
-  // halfZ above, which only size the room you teleport into), plus a
-  // ~0.35m margin so all 4 cardinal approaches — and both rotations, since
-  // storehouse/oc6098b3 aren't square — clear it with room to spare. Live-
-  // verified from all 4 cardinal directions after the change (see Wave 24
-  // verify-fix notes).
+  // (No room for the forge, whose own "Use the Forge" is offered after the doors in findTarget.ts and would never be again,
+  // nor for the market stall, whose trade would tie with its door.)
   storehouse: {
     buildingType: 'storehouse', name: 'the storehouse', doorLabel: 'the Storehouse',
     halfX: 2.2, halfZ: 2.8, height: 2.6,
-    // real footprint (no collision.json entry, falls back to declared size
-    // [3, 2.4, 4]): half-extents 1.5/2.0 + 0.45 radius = 1.95/2.45 max
-    enterRange: 2.8,
+    enterRange: beforeIt('storehouse'),
     glow: { color: '#fff2d8', intensity: 0.4 },
     furniture: [
       // crates along one wall, two high in places
@@ -144,9 +115,7 @@ export const INTERIORS: Record<string, InteriorDef> = {
   'oc6094-2': {
     buildingType: 'oc6094-2', name: 'a cramped cell', doorLabel: 'the Jail Cell',
     halfX: 1.6, halfZ: 1.8, height: 3,
-    // real footprint (no collision.json entry, falls back to declared size
-    // [3.2, 6.4, 3.6]): half-extents 1.6/1.8 + 0.45 radius = 2.05/2.25 max
-    enterRange: 2.6,
+    enterRange: beforeIt('oc6094-2'),
     glow: { color: '#cfc7b0', intensity: 0.32 },
     // a door of bars, half in the wall it closes, and straw to sleep on
     furniture: [
@@ -157,10 +126,7 @@ export const INTERIORS: Record<string, InteriorDef> = {
   tower: {
     buildingType: 'tower', name: "the watch tower's guard room", doorLabel: 'the Watch Tower',
     halfX: 1.6, halfZ: 1.6, height: 3,
-    // real footprint: collision.json's voxelised ring is flush with the
-    // declared [4, 8.16, 4] footprint at ground level (no doorway gap) —
-    // outer wall face ~1.78 + 0.45 radius = ~2.23
-    enterRange: 2.6,
+    enterRange: beforeIt('tower'),
     glow: { color: '#ffe2b0', intensity: 0.38 },
     furniture: [
       { what: 'weaponRail', x: -0.9, z: 1.65, yaw: Math.PI },
@@ -171,9 +137,7 @@ export const INTERIORS: Record<string, InteriorDef> = {
   oc6098b3: {
     buildingType: 'oc6098b3', name: 'the small treasure vault', doorLabel: 'the Jewel Tower',
     halfX: 1.6, halfZ: 1.6, height: 3,
-    // real footprint (no collision.json entry, falls back to declared size
-    // [2.42, 12, 3.03]): half-extents 1.21/1.515 + 0.45 radius = 1.66/1.97 max
-    enterRange: 2.3,
+    enterRange: beforeIt('oc6098b3'),
     glow: { color: '#ffd9a8', intensity: 0.5 },
     furniture: [
       { what: 'chest', x: 0.7, z: 1.6, yaw: QUARTER },

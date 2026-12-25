@@ -23,7 +23,7 @@ import { figureTurn } from '@/game/facing';
 import { destinationGroundY, getMountedRegion, visitedGroundAt } from '@/game/ground';
 import { walkClip } from '@/game/combat/fightClips';
 import type { RiggedMinifig } from '@/lib/minifigRig';
-import { GRID_UNIT } from '@/lib/scale';
+import { UNIT } from '@/lib/scale';
 import RiggedProp from '../world/RiggedProp';
 import PropModel from '../world/PropModel';
 import RiggedFigure from '../character/RiggedFigure';
@@ -33,7 +33,7 @@ import { originalLook } from '@/game/data/minifigs';
 import { useWorldFrame } from '../world/useWorldFrame';
 
 /** where the bomb is aboard the tower: on the block at the after end of its frame */
-const BOMB: [number, number, number] = [-86 * GRID_UNIT, 53.7 * GRID_UNIT, 0];
+const BOMB: [number, number, number] = [-86 * UNIT, 53.7 * UNIT, 0];
 /** the ticking's own length (snd067, 1.6 s): played again as each one ends */
 const TICK_SECONDS = 1.6;
 /** Richard's soldiers, as the three in the bake are */

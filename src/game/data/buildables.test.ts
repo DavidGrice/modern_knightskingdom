@@ -4,7 +4,9 @@ import {
   activeBuildRegion, buildableForLabAsset, buildingsInRect, collisionBoxesFor, costBill, heightOf, labAssetId,
   landHalf, landSouthHalf, maxHpFor, sizeFor,
 } from './buildables';
+import { GRID_UNIT, UNIT } from '@/lib/scale';
 import { ITEMS } from './items';
+import { PROPS, measured, type ModelFile } from './modelSizes';
 import type { PlacedBuilding } from '../types';
 
 describe('land tiers', () => {
@@ -56,6 +58,30 @@ describe('the build catalogue', () => {
         expect(Number.isInteger(n) && (n as number) > 0, `${b.id} costs ${n} ${item}`).toBe(true);
       }
     }
+  });
+
+  it('draws a piece at one of two scales, and has it take up the ground its model covers, but for a few', () => {
+    const drawn = { life: [] as string[], castle: [] as string[], neither: [] as string[] }, elsewhere: string[] = [];
+    for (const { id, model, size: [w, h, d] } of BUILDABLES) {
+      if (!model) continue;
+      const [mw, mh, md] = measured(model.slice(PROPS.length + 1, -'.glb'.length) as ModelFile), unit = h / mh; // (as it is drawn: by its height)
+      const at = (scale: number) => Math.abs(unit / scale - 1) < 0.001; // (sizes are kept to a tenth of a millimetre)
+      drawn[at(UNIT) ? 'life' : at(GRID_UNIT) ? 'castle' : 'neither'].push(id);
+      if (Math.abs(mw * unit - w) > 0.001 || Math.abs(md * unit - d) > 0.001) elsewhere.push(id);
+    }
+    // a tree, a door that opens and a banner are what they are beside the rest of the game; for the others something else
+    // stands in, until they have a shape of their own
+    expect(drawn.neither).toEqual(['stockpile', 'storehouse', 'tree', 'palisade', 'gate', 'door', 'keep', 'stable', 'banner']);
+    // the walls, the corners and the towers of a castle; what is loose is life size
+    for (const type of ['stonewall', 'mc001', 'mc005', 'tower', 'oc6098-5', 'oc6094-1', 'gatehouse_arch']) expect(drawn.castle).toContain(type);
+    for (const type of ['workbench', 'barrel', 'fence', 'cannon', 'warcart', 'oc6096-4', 'l248901', 'gen_26_l300300']) expect(drawn.life).toContain(type);
+    // the two small corners stand in the middle of two squares of the grid
+    expect(elsewhere).toEqual(['stockpile', 'storehouse', 'gate', 'keep', 'stable', 'mc001', 'mc002']);
+  });
+
+  it('has fences that meet: a panel is a whole number of the steps it is placed by', () => {
+    const { size: [width], snap } = BUILDABLE_BY_ID.fence;
+    expect(width / snap).toBeCloseTo(8, 9);
   });
 
   it('maps a piece to its lab asset and back to a piece of that asset', () => {
