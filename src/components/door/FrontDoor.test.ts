@@ -4,6 +4,7 @@ import '@/testing/page';
 import { act, render } from '@testing-library/react';
 import { createElement as h } from 'react';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
+import { useGameStore } from '@/game/store/gameStore';
 import FrontDoor, { Masthead, useKnightAtTheDoor } from './FrontDoor';
 import { RICHARD, type Knight } from './knight';
 
@@ -33,6 +34,7 @@ beforeEach(() => {
     disconnect() {}
   });
   worn.skin = style();
+  useGameStore.setState({ character: null });
   scale.mockClear();
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ scale } as never);
   sized(1600, 900);
@@ -94,6 +96,14 @@ describe('the front door', () => {
     document.documentElement.style.fontSize = '30px';
     act(() => resized.get(container.querySelector('.rem')!)!());
     expect(door.dataset.fold).toBe('low');
+  });
+
+  it('has whoever plays stand there, as they are, when one comes to it out of their game', () => {
+    useGameStore.getState().newGame({ name: 'Rowan', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 });
+    const { container, rerender } = render(h(FrontDoor, null, 'options'));
+    expect(container.querySelector('.hero')!.textContent).toBe('Rowan');
+    rerender(h(FrontDoor, null, h(Screen, { knight: RICHARD })));
+    expect(container.querySelector('.hero')!.textContent).toBe('Richard the Strong');
   });
 
   it('keeps whoever stands there from screen to screen, until another one is called', () => {

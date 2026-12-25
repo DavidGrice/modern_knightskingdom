@@ -17,7 +17,7 @@
     --size-tab: 1.1875rem;
     --size-num: 1.0625rem;
     --vine: clamp(1.625rem, 7vw, 2.875rem); /* how wide the border round a page is */
-    --pad-sheet: calc(var(--vine) * 1.26) calc(var(--vine) * 1.565) calc(var(--vine) * 1.2);
+    --pad-sheet: calc(var(--vine) * 1.26) calc(var(--vine) * 1.565) calc(var(--vine) + 1.125rem);
     --pad-card: 1.125rem 1.375rem;
     --gap-top: 1rem;
     --btn-pad: 1.625rem;
@@ -144,7 +144,11 @@
       }
       &.on { background: var(--verdant); i::after { background: var(--red); } }
     }
-    .ui-key { color: var(--key-ink); background: var(--key); box-shadow: 0 0 0 .09375rem #f0cf6c, 0 0 0 .16875rem var(--ink); }
+    .ui-key {
+      color: var(--key-ink); background: var(--key); box-shadow: 0 0 0 .09375rem #f0cf6c, 0 0 0 .16875rem var(--ink);
+      &:is(button):hover { filter: brightness(1.15); }
+      &.on { color: #fff; background: var(--lapis-plain), var(--lapis); }
+    }
     .ui-tile {
       --ground: var(--vellum);
       isolation: isolate; background: var(--leaf); box-shadow: var(--line);

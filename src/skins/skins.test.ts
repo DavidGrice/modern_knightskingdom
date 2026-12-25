@@ -3,8 +3,8 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { list } from 'postcss';
 import { describe, expect, it } from 'vitest';
-import { contrast, isOrnament, PLACES, readCss, type CssRule } from '@/testing/css';
-import { GROUNDS, NAME_THE_SKIN } from './early';
+import { contrast, covers, isOrnament, PLACES, readCss, type CssRule } from '@/testing/css';
+import { DRESS_THE_PAGE, GROUNDS } from './early';
 import { DEFAULT_SKIN, isSkin, SKINS, type SkinId } from './rows';
 
 const HERE = new URL('./', import.meta.url), SRC = new URL('../', HERE);
@@ -32,7 +32,7 @@ const PAIRS = [
 const PARTS = [
   '.ui-sheet', '.ui-title', '.ui-tab', '.ui-tab.on', '.ui-close | .ui-close::before', '.ui-card', '.ui-btn', '.ui-btn.main', '.ui-btn.danger', '.ui-btn.quiet', '.ui-btn:disabled',
   '.ui-set', '.ui-field input', '.ui-field input:focus', '.ui-seg | .ui-seg label', '.ui-seg label.on', '.ui-slider .track', '.ui-slider .fill', '.ui-slider .knob', '.ui-switch',
-  '.ui-switch.on | .ui-switch.on i', '.ui-switch i', '.ui-key', '.ui-tile', '.ui-tile.on', '.ui-tile:disabled', '.ui-swatch', '.ui-swatch.on', '.ui-bar', '.ui-bar > i',
+  '.ui-switch.on | .ui-switch.on i', '.ui-switch i', '.ui-key', '.ui-key.on', '.ui-tile', '.ui-tile.on', '.ui-tile:disabled', '.ui-swatch', '.ui-swatch.on', '.ui-bar', '.ui-bar > i',
   '.ui-bar.stamina | .ui-bar.stamina > i', '.ui-bar.renown | .ui-bar.renown > i', 'small', '.ui-note',
 ];
 /** what a style may do beside painting, and why */
@@ -96,9 +96,11 @@ describe.each(SKINS.map(({ id }) => id))('the style %s', (id: SkinId) => {
     const wrong = rules.flatMap(({ says }) => says).filter(([name]) => MEASURES.has(name)).filter(([name, value]) => {
       if (name.startsWith('--face-')) return !/^['A-Z]/.test(value);
       if (name.startsWith('--weight-')) return !/^[4-9]00$/.test(value);
+      if (name === '--title-long') return !/^\d+(\.\d+)?$/.test(value);
       if (name === '--tab-flow') return !/^(row|column)$/.test(value);
+      if (name === '--tab-mark') return !/^(none|block)$/.test(value);
       // in a sum, nought needs its unit: calc(0 * -1) is no length
-      return !list.space(value).every((one) => (LENGTH.test(one) && !(one === '0' && inSums.has(name))) || /^calc\(var\(--[\w-]+\) \* [\d.]+\)$/.test(one));
+      return !list.space(value).every((one) => (LENGTH.test(one) && !(one === '0' && inSums.has(name))) || /^(var\(--[\w-]+\)|calc\(var\(--[\w-]+\) (\* [\d.]+|\+ [\d.]+rem)\))$/.test(one));
     });
     expect(wrong).toEqual([]);
     expect(inSums).toContain('--pad-rim'); // (it found the sums)
@@ -160,6 +162,65 @@ describe.each(SKINS.map(({ id }) => id))('the style %s', (id: SkinId) => {
   });
 });
 
+describe('stronger contrast', () => {
+  const STRONG = readCss(new URL('contrast.css', HERE));
+  const said = STRONG.flatMap(({ selectors, says, line }) => selectors.flatMap((selector) => says.map(([what, value]) => ({ line, part: selector.replace(/^\[data-contrast='more'\] ?/, ''), what, value }))));
+  /** the parts of which it says this, and says it so */
+  const says = (it: string, so?: string) => said.filter(({ what, value }) => (what === it || what === 'all') && (so === undefined || value === so)).map(({ part }) => part);
+  /** all that the styles say of their parts */
+  const PAINTED = SKINS.flatMap(({ id }) => readCss(new URL(`${id}/skin.css`, HERE)).flatMap(({ selectors, says: told, line }) => selectors.flatMap((selector) => {
+    const part = selector.replace(`[data-skin='${id}']`, '').replace(':where(:enabled)', '').replace(/ \.(body|cut|line|wash)$/, ' path.$1').trim();
+    return part ? told.map(([what]) => ({ id, line, part, what })) : [];
+  })));
+  /** a part on a screen, and in a question that is put over one */
+  const everywhere = (part: string) => (part.startsWith('.ui-ask') ? [part] : [`.ui-screen ${part}`, `.ui-ask ${part}`]);
+
+  it('is in the two colours of the style itself, and those can be read very well', () => {
+    expect(said.filter(({ value }) => /#|rgb|hsl|white|black/.test(value))).toEqual([]);
+    const root = new Map(said.filter(({ part }) => !part).map(({ what, value }) => [what, value])), own = names(STRONG);
+    expect([root.get('--plain'), root.get('--plain-ink')]).toEqual(['var(--page)', 'var(--ink)']);
+    expect(said.flatMap(({ value }) => asked(value)).filter((name) => !own.has(name) && !names(KIT).has(name) && !SAID_ELSEWHERE.has(name))).toEqual(['--page']);
+    const faint = SKINS.flatMap(({ id }) => {
+      const text = readFileSync(new URL(`${id}/skin.css`, HERE), 'utf8'), colour = (name: string) => text.match(new RegExp(`--${name}: (#\\w{6});`))![1];
+      const seen = contrast(colour('ink'), colour('page'));
+      return seen < 7 ? [`${id}: ${seen.toFixed(2)}`] : [];
+    });
+    expect(faint).toEqual([]);
+  });
+
+  it('leaves everything where it is, and as large', () => {
+    const moves = said.filter(({ part, what }) => PLACES.test(what) && !isOrnament(part)).map(({ part, what, value }) => `${part} { ${what}: ${value} }`);
+    expect(moves).toEqual(['.ui-card h3 { padding: 0 }']); // (where a style has put a lamp)
+  });
+
+  it('paints over all that any style paints, so that no word is left in a colour that was made for another ground', () => {
+    const PAINT = /^(color|background|fill|stroke|opacity|filter|clip-path|(box|text)-shadow|border(-(top|right|bottom|left))?(-color)?|border-image(-source)?|outline(-color)?)$/;
+    /** what has to be said to paint over it */
+    const over = (what: string) => what.replace('-source', '').replace(/^outline-color$/, 'outline').replace(/^border(-(top|right|bottom|left))?(-color)?$/, 'border-color');
+    const LEFT = [
+      /^\.ui-swatch \{ background \}/, // a colour to choose is a colour
+      /^\.door \{ background \}/, // what is under the cover, until that is painted
+      /::(before|after) \{ opacity \}/, // an ornament without any paint
+    ];
+    const left = PAINTED.filter(({ part, what }) => PAINT.test(what) && !everywhere(part).every((one) => covers(says(over(what)), one)));
+    expect(left.map(({ id, part, what, line }) => `${part} { ${what} } (${id} ${line})`).filter((one) => !LEFT.some((leave) => leave.test(one)))).toEqual([]);
+  });
+
+  it('has what is chosen the other way round, as far as a style tells it apart at all', () => {
+    const chosen = PAINTED.filter(({ part, what }) => /\.(on|main)$/.test(part) && ['color', 'background'].includes(what));
+    expect(new Set(chosen.map(({ part }) => part.match(/\.ui-\w+/g)!.at(-1)))).toEqual(new Set(['.ui-btn', '.ui-tab', '.ui-seg', '.ui-switch', '.ui-key', '.ui-tile']));
+    const left = chosen.filter(({ part, what }) => !covers(says(what, what === 'color' ? 'var(--plain)' : 'var(--plain-ink)'), part));
+    expect(left.map(({ id, part, what }) => `${part} { ${what} } (${id})`)).toEqual([]);
+  });
+
+  it('shows where the keyboard is with a ring in the ink of the words', () => {
+    const rings = readCss(new URL('../components/ui/kit/kit.css', HERE)).flatMap(({ selectors, says: told }) => (told.some(([what, value]) => what === 'outline' && value !== 'none') ? selectors : []));
+    expect(rings.join().match(/\.ui-\w+/g)).toHaveLength(9);
+    const seen = [...says('outline', '.1875rem solid var(--plain-ink)'), ...says('outline', '.1875rem solid currentColor')];
+    expect(rings.filter((ring) => !covers(seen, ring))).toEqual([]);
+  });
+});
+
 describe('the list of the styles', () => {
   it('has a folder for each, and a row for each folder', () => {
     const folders = readdirSync(HERE, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map(({ name }) => name);
@@ -169,19 +230,32 @@ describe('the list of the styles', () => {
     expect(isSkin(DEFAULT_SKIN) && !isSkin('kk') && !isSkin(undefined)).toBe(true);
   });
 
+  /** what the page says of itself before the game is there, with these words in the address and these settings kept, on a
+   *  system that asks for more contrast or does not */
+  const dressed = (search: string, settings: string | null | (() => never), matches = false) => {
+    const said: Record<string, unknown> = {};
+    const page = { documentElement: { dataset: said, style: { setProperty: (name: string, value: unknown) => { said[name] = value; } } } };
+    const storage = { getItem: (key: string) => (key !== 'kk_settings' ? null : typeof settings === 'function' ? settings() : settings) };
+    new Function('localStorage', 'location', 'document', 'matchMedia', DRESS_THE_PAGE)(storage, { search }, page, (query: string) => ({ matches: query === '(prefers-contrast: more)' && matches }));
+    return said;
+  };
+
   it('is asked before the page is painted: the one in the address, else the chosen one, else the first', () => {
-    const named = (search: string, settings: string | null | (() => never)): string => {
-      const page = { documentElement: { dataset: {} as Record<string, string> } };
-      const storage = { getItem: () => (typeof settings === 'function' ? settings() : settings) };
-      new Function('localStorage', 'location', 'document', NAME_THE_SKIN)(storage, { search }, page);
-      return page.documentElement.dataset.skin;
-    };
+    const named = (...asked: Parameters<typeof dressed>) => dressed(...asked).skin;
     expect(named('', '{"uiTheme":"metal"}')).toBe('metal');
     expect(named('?style=vellum', '{"uiTheme":"metal"}')).toBe('vellum');
     expect(named('?style=none', '{"uiTheme":"metal"}')).toBe('metal');
-    expect(named('', null)).toBe(DEFAULT_SKIN);
-    expect(named('', '{"uiTheme":"heraldic"}')).toBe(DEFAULT_SKIN);
-    expect(named('', 'not json')).toBe(DEFAULT_SKIN);
-    expect(named('', () => { throw new Error('storage is barred'); })).toBe(DEFAULT_SKIN);
+    for (const none of [null, 'null', '3', '{"uiTheme":"heraldic"}', 'not json', () => { throw new Error('storage is barred'); }]) expect(dressed('', none)).toEqual({ skin: DEFAULT_SKIN });
+  });
+
+  it('has the size of the words and the contrast with it from the start', () => {
+    expect(dressed('', '{"uiTheme":"brick","wordSize":1.3,"strongContrast":true}')).toEqual({ skin: 'brick', '--ui-size': 1.3, contrast: 'more' });
+    expect(dressed('', '{"uiTheme":"brick","wordSize":"large","strongContrast":false}')).toEqual({ skin: 'brick' });
+  });
+
+  it('has the contrast that the system asks for until something else has been set in the game', () => {
+    expect(dressed('', null, true)).toEqual({ skin: DEFAULT_SKIN, contrast: 'more' });
+    expect(dressed('', '{"uiTheme":"metal"}', true)).toEqual({ skin: 'metal', contrast: 'more' });
+    expect(dressed('', '{"uiTheme":"metal","strongContrast":false}', true)).toEqual({ skin: 'metal' });
   });
 });

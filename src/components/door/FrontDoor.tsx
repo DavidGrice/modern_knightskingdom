@@ -2,10 +2,11 @@
 // The front door: every screen outside of the game itself stands before the cover of the player's style, with a knight
 // before its emblem. It stays while one goes from screen to screen; each screen lays its own things over it (door.css).
 import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useGameStore } from '@/game/store/gameStore';
 import { useSkin } from '@/skins/Dressed';
 import Cover from './Cover';
 import Hero from './Hero';
-import type { Knight } from './knight';
+import { knightOf, type Knight } from './knight';
 import { useDoorShape } from './useDoorShape';
 
 const Stage = createContext<(knight: Knight) => void>(() => {});
@@ -16,11 +17,17 @@ export function useKnightAtTheDoor(knight: Knight | null): void {
   useEffect(() => { if (knight) calls(knight); }, [knight, calls]);
 }
 
+/** Who stands there before a screen has said so: the knight of the game one comes from (to its options, say), if it is one. */
+function whoeverPlays(): Knight | null {
+  const { character, inventory } = useGameStore.getState();
+  return character && knightOf({ character, inventory });
+}
+
 export default function FrontDoor({ children }: { children: ReactNode }) {
   const skin = useSkin();
   const rem = useRef<HTMLElement>(null);
   const shape = useDoorShape(rem);
-  const [knight, setKnight] = useState<Knight | null>(null);
+  const [knight, setKnight] = useState(whoeverPlays);
   const { fold, unit, view, foot, over } = shape;
   return (
     <div

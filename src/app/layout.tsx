@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
-import { GROUNDS, NAME_THE_SKIN } from '@/skins/early';
+import { DRESS_THE_PAGE, GROUNDS } from '@/skins/early';
 import { DEFAULT_SKIN } from '@/skins/rows';
 
 // Wave 15 (2026-08-17): installable-PWA v1. The <link rel="manifest"> tag
@@ -45,11 +45,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    // (the script below may have named another style before React comes to compare)
+    // (the script below may have dressed it otherwise before React comes to compare)
     <html lang="en" data-skin={DEFAULT_SKIN} suppressHydrationWarning>
       <head>
         <style dangerouslySetInnerHTML={{ __html: GROUNDS }} />
-        <script dangerouslySetInnerHTML={{ __html: NAME_THE_SKIN }} />
+        <script dangerouslySetInnerHTML={{ __html: DRESS_THE_PAGE }} />
       </head>
       <body>{children}</body>
     </html>

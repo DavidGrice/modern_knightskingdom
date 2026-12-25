@@ -55,7 +55,7 @@ const ON_PAD: Partial<Record<string, GamepadAction>> = {
 };
 
 /** What the player presses for an action of keybinds.ts, on what they are playing with. F-10a · keyboard and gamepad
- *  name the player's own binding (both are rebindable — Options > Keybinds); touch's on-screen Interact circle is
+ *  name the player's own binding (both can be changed: Options, Keys); touch's on-screen Interact circle is
  *  literally labelled E (TouchControls.tsx), whatever the keyboard says. What a pad or a touch screen has no control
  *  for is named by its key. */
 export function controlLabel(action: string, device: InputDevice, b: Bindings): string {

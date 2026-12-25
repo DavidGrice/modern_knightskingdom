@@ -18,11 +18,12 @@
     --size-tab: 1.1875rem;
     --size-num: 1.125rem;
     --leads: clamp(1.5rem, 6.5vw, 2.5rem); /* how wide the border round a window is */
-    --pad-sheet: calc(var(--leads) * 1.3) calc(var(--leads) * 1.65) calc(var(--leads) * 1.3);
+    --pad-sheet: calc(var(--leads) * 1.3) calc(var(--leads) * 1.65) calc(var(--leads) + .75rem);
     --pad-card: 1.125rem 1.375rem 1.125rem 1.875rem;
     --gap-top: .875rem;
     --btn-pad: 2rem;
     --tab-flow: column;
+    --tab-mark: block;
     --tab-w: 5.375rem;
     --tab-h: 5.625rem;
     --tab-pad: .75rem;
@@ -51,6 +52,7 @@
     --emerald: linear-gradient(180deg, #7df0ac, #0f9152 60%, #0a6a3c);
     --dark-round: 0 1px 2px #05060c, 0 0 5px #05060c; /* (words before coloured glass) */
     scrollbar-color: #8d93c3 transparent;
+    @media (width < 40rem), (height < 32rem) { --tab-h: 4.25rem; }
 
     /* ---------- the window ---------- */
     .ui-sheet {
@@ -143,6 +145,8 @@
     .ui-key {
       color: var(--key-ink); text-shadow: none; border-radius: .75rem;
       background: radial-gradient(circle at 50% 45%, #fffbe0, #ffd25a 65%, #e08a10); box-shadow: 0 0 0 .125rem var(--lead), 0 0 0 .1875rem #6d7284;
+      &:is(button):hover { filter: brightness(1.08); }
+      &.on { color: var(--main-ink); background: radial-gradient(circle at 50% 45%, var(--main), #8c0f24); }
     }
     .ui-tile {
       --glass: #3f6fd8, #17349a 55%, #0a1a5a;

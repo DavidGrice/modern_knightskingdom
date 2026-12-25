@@ -4,8 +4,8 @@
 // DOM so their own touches take priority), and action buttons
 // (Sprint/Jump/Block/Interact/Attack). Feature-detected — renders nothing on
 // a desktop without touch support, so this is purely additive alongside
-// keyboard/mouse/gamepad — unless Options' Prompt style is pinned, which
-// decides it instead (F-10a, touchInput.ts's showTouchControls). Writes into game/touchInput.ts's leaf module; reads
+// keyboard/mouse/gamepad — unless the player has said what prompts are to name (Options, Controls), which
+// decides it instead (touchInput.ts's showTouchControls). Writes into game/touchInput.ts's leaf module; reads
 // nothing back (PlayerController.tsx — its input/pads.ts — a separate React
 // tree under the Canvas, is the only consumer — same bridge pattern as playerState/
 // combatState).

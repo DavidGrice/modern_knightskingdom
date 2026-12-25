@@ -48,10 +48,10 @@ describe('mergeStoredKeybinds', () => {
 
 describe('keybindConflicts', () => {
   it('names the other actions on the same code, and nothing for a key of its own', () => {
-    expect(keybindConflicts(SHIPPED, 'bestiary')).toEqual(['Emote Wheel']);
-    expect(keybindConflicts(SHIPPED, 'emotes')).toEqual(['Collection Book']);
+    expect(keybindConflicts(SHIPPED, 'bestiary')).toEqual(['Emotes']);
+    expect(keybindConflicts(SHIPPED, 'emotes')).toEqual(['Collection book']);
     expect(keybindConflicts(DEFAULT_KEYBINDS, 'bestiary')).toEqual([]);
-    expect(keybindConflicts({ ...DEFAULT_KEYBINDS, interact: 'KeyQ' }, 'interact')).toEqual(['Swap Weapon']);
+    expect(keybindConflicts({ ...DEFAULT_KEYBINDS, interact: 'KeyQ' }, 'interact')).toEqual(['Swap weapon']);
   });
 });
 

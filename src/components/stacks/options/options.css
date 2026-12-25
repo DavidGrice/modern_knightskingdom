@@ -1,0 +1,22 @@
+/* The options: the shelf of the styles, and the pages of keys. */
+@layer screen {
+  .opt-styles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+
+    .ui-tile { container-type: inline-size; justify-content: flex-start; padding: .5rem .5rem .75rem; }
+    canvas { display: block; width: 100%; aspect-ratio: 16 / 9; background: var(--ground); }
+    b { font: var(--weight-title) min(calc(var(--size-title) * .5), 17cqi) / 1.15 var(--face-title); } /* (each in its own: `data-skin`) */
+  }
+  @container sheet (width < 36rem) { .opt-styles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .ui-note + .opt-styles { margin-top: .75rem; }
+
+  .opt-device { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; margin-bottom: 1.25rem; }
+  .opt-keys {
+    columns: 17rem; column-gap: 2.25rem;
+
+    .ui-part { break-inside: avoid; margin: 0 0 1.5rem; }
+    .ui-set { min-height: 2.5rem; padding: .1875rem 0; }
+    small { color: var(--bad); }
+  }
+  .ui-note + .opt-keys { margin-top: 1rem; }
+}

@@ -9,6 +9,7 @@
     --weight-num: 700;
     --size-mast: 7rem;
     --size-title: 2.875rem;
+    --title-long: 4.4;
     --size-head: 1.4375rem;
     --size-text: 1.125rem;
     --size-btn: 1.1875rem;
@@ -147,6 +148,8 @@
     .ui-key {
       color: var(--key-ink); border-radius: .8125rem; background: radial-gradient(circle at 36% 28%, #fff6d4, #d8aa47 50%, #94661d 95%);
       box-shadow: 0 0 0 1px #5a3a0c, 0 .125rem .1875rem rgb(20 8 0 / .7); text-shadow: 0 1px 0 rgb(255 245 210 / .6);
+      &:is(button):hover { filter: brightness(1.08); }
+      &.on { color: var(--main-ink); background: var(--ox); text-shadow: none; }
     }
     .ui-tile {
       --ink-2: #e2c896;

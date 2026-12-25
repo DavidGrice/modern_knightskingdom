@@ -1,0 +1,74 @@
+/* Stronger contrast, an option: whatever the style, its words stand in its own ink on its own plain page, what is chosen the
+   other way round, and what one can press has a line round it. All that is painted on things and about them is left away, and
+   the words on the cover get a plain ground. The style keeps its two colours, its typefaces and its cover. (Every style's ink
+   can be read on its page at better than 7 to 1: skins.test.ts.) */
+@layer contrast {
+  [data-contrast='more'] {
+    --plain: var(--page); --plain-ink: var(--ink); /* (taken here, as a card may have an ink of its own) */
+    --ringed: inset 0 0 0 .125rem var(--plain-ink), 0 0 0 .125rem var(--plain); /* (the outer one parts it from what is behind it) */
+    scrollbar-color: var(--plain-ink) var(--plain);
+
+    :is(.ui-screen, .ui-ask) {
+      &, &::before, &::after, *, *::before, *::after {
+        background-image: none; border-color: transparent; border-image: none; box-shadow: none; text-shadow: none; -webkit-text-stroke: 0; filter: none; backdrop-filter: none; clip-path: none;
+      }
+      &::before, &::after, *::before, *::after { background: none; }
+      small, .ui-note { color: inherit; }
+    }
+
+    /* ---------- what holds words ---------- */
+    .ui-sheet, .ui-card {
+      --ink: var(--plain-ink); --ink-2: var(--plain-ink); --bad: var(--plain-ink);
+      color: var(--plain-ink); background: var(--plain); box-shadow: inset 0 0 0 .125rem var(--plain-ink), 0 0 0 .1875rem var(--plain);
+    }
+    .ui-top, .ui-title, .ui-page, .ui-foot, .ui-part, .ui-head, .ui-set, .ui-card h3 { color: inherit; background: none; }
+    .ui-title::first-letter { all: unset; } /* (a painted one is a letter like the others again) */
+    .ui-card h3 { padding: 0; } /* (nor is there a lamp before it) */
+    .ui-head, .ui-set { border-color: var(--plain-ink); }
+
+    /* ---------- what one presses ---------- */
+    .ui-btn, .ui-tab, .ui-close, .ui-tile, .ui-key { color: var(--plain-ink); background: var(--plain); box-shadow: var(--ringed); opacity: 1; }
+    .ui-btn.main, .ui-tab.on, .ui-tile.on, .ui-key.on, .ui-seg label.on { color: var(--plain); background: var(--plain-ink); }
+    :is(.ui-btn, .ui-tab, .ui-tile, .ui-key, .ui-seg label):hover, .ui-btn.quiet { text-decoration: underline; }
+    .ui-btn.quiet { box-shadow: 0 0 0 .125rem var(--plain); }
+    :is(.ui-btn, .ui-tile):disabled { color: var(--plain-ink); background: var(--plain); box-shadow: none; outline: .125rem dashed var(--plain-ink); outline-offset: -.125rem; text-decoration: none; }
+    .ico {
+      opacity: 1;
+      path { fill: none; stroke: currentColor; stroke-opacity: 1; opacity: 1; }
+      .wash { stroke: none; }
+    }
+
+    /* ---------- what one sets ---------- */
+    .ui-field input { color: var(--plain-ink); background: var(--plain); box-shadow: inset 0 0 0 .125rem var(--plain-ink); }
+    .ui-field input:focus { box-shadow: inset 0 0 0 .25rem var(--plain-ink); }
+    .ui-seg { color: var(--plain-ink); background: var(--plain); box-shadow: var(--ringed); }
+    .ui-seg label:not(.on) { color: inherit; background: none; }
+    .ui-slider .track { background: var(--plain); box-shadow: inset 0 0 0 .125rem var(--plain-ink); }
+    .ui-slider .fill { background: var(--plain-ink); }
+    .ui-slider .knob { background: var(--plain); box-shadow: inset 0 0 0 .3125rem var(--plain-ink), 0 0 0 .125rem var(--plain); }
+    .ui-switch { background: var(--plain); box-shadow: var(--ringed); }
+    .ui-switch i { background: var(--plain-ink); }
+    .ui-switch.on { background: var(--plain-ink); }
+    .ui-switch.on i { background: var(--plain); }
+    .ui-swatch { box-shadow: var(--ringed); }
+    .ui-swatch.on { box-shadow: inset 0 0 0 .125rem var(--plain), 0 0 0 .25rem var(--plain-ink); }
+
+    /* ---------- where the keyboard is: one more ring, on a plain ground of its own ---------- */
+    :is(.ui-btn, .ui-tab, .ui-close, .ui-switch, .ui-tile, .ui-key):focus-visible {
+      box-shadow: inset 0 0 0 .125rem var(--plain-ink), 0 0 0 calc(var(--focus-gap) + .3125rem) var(--plain);
+    }
+    :is(.ui-btn, .ui-tab, .ui-close, .ui-switch, .ui-tile, .ui-key, .ui-swatch):focus-visible, .ui-slider:has(:focus-visible) .knob { outline: .1875rem solid var(--plain-ink); }
+    .ui-seg label:has(:focus-visible) { outline: .1875rem solid currentColor; }
+
+    /* ---------- how much there is of something ---------- */
+    .ui-bar { background: var(--plain); box-shadow: var(--ringed); }
+    .ui-bar > i { background: var(--plain-ink); }
+    .ui-bar > b { color: var(--plain-ink); background: var(--plain); }
+
+    /* ---------- the front door: the name and the menu on a plain page ---------- */
+    .mast, .mast :is(small, h1, h1 span), .door-version { color: var(--plain-ink); background: none; }
+    .mast h1 span::first-letter { color: inherit; }
+    .mast, .door-version { background: var(--plain); box-shadow: 0 0 0 .5rem var(--plain); opacity: 1; }
+    .door-page { background: linear-gradient(var(--plain), var(--plain)) 0 0 / calc(var(--beside) * var(--unit)) 100% no-repeat; }
+  }
+}

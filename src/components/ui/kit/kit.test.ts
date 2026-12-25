@@ -9,7 +9,7 @@ import { createElement as h, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { readCss } from '@/testing/css';
 import Gallery from './Gallery';
-import { ask, Asking, Bar, Sheet, Tabs, type Tab } from '.';
+import { ask, Asking, Bar, KeyCap, Setting, Sheet, Tabs, type Tab } from '.';
 
 vi.mock('@/skins/Dressed', () => ({ default: ({ children }: { children: ReactNode }) => children }));
 
@@ -96,6 +96,31 @@ describe('the parts of the kit', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Woodsman/ }));
     fireEvent.click(screen.getByRole('button', { name: '#eac000' }));
     expect(screen.getAllByRole('button', { pressed: true }).map((e) => e.textContent || e.getAttribute('aria-label'))).toEqual(['WoodsmanStarts with an axe', '#eac000']);
+  });
+
+  it('the page of a window is named by its tab, and each begins at its top', () => {
+    const at = (page: string) => h(Sheet, { title: 'Lore', page, children: 'words' });
+    const { rerender } = render(at('Foes'));
+    const foes = screen.getByRole('tabpanel', { name: 'Foes' });
+    foes.scrollTop = 200;
+    rerender(at('Foes')); // (something has changed on it)
+    expect(screen.getByRole('tabpanel', { name: 'Foes' }).scrollTop).toBe(200);
+    rerender(at('Beasts'));
+    expect(screen.getByRole('tabpanel', { name: 'Beasts' }).scrollTop).toBe(0);
+    render(h(Sheet, { title: 'Credits', children: 'words' }));
+    expect(within(screen.getByRole('region', { name: 'Credits' })).queryByRole('tabpanel')).toBeNull();
+  });
+
+  it('a key to be changed is called by what is done with it, and by itself, and is lit while it waits', () => {
+    const press = vi.fn();
+    const line = (on: boolean, says: string) => h(Setting, { name: 'Jump', children: h(KeyCap, { on, onPress: press, children: says }) });
+    const { rerender } = render(line(false, 'Space')), key = screen.getByRole('button', { name: 'Jump Space' });
+    fireEvent.click(key);
+    expect(press).toHaveBeenCalledOnce();
+    expect(key.classList.contains('on')).toBe(false);
+    rerender(line(true, 'Press a key'));
+    expect(screen.getByRole('button', { name: 'Jump Press a key' })).toBe(key);
+    expect(key.classList.contains('on')).toBe(true);
   });
 
   it('a bar is never less than empty nor more than full', () => {

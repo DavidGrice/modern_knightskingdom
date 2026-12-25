@@ -4,9 +4,11 @@ import { cls } from './cls';
 
 /** A window of the game: its title, its tabs if it has any (`<Tabs>`), the page one reads and scrolls, and a foot for what
  *  is done with the whole. */
-export function Sheet({ title, tabs, onClose, foot, className, children }: {
+export function Sheet({ title, tabs, page, onClose, foot, className, children }: {
   title: ReactNode;
   tabs?: ReactNode;
+  /** which of the tabs' pages is open, by its name: each one begins at its top */
+  page?: string;
   onClose?: () => void;
   foot?: ReactNode;
   className?: string;
@@ -24,7 +26,7 @@ export function Sheet({ title, tabs, onClose, foot, className, children }: {
           </button>
         )}
       </header>
-      <div className="ui-page">{children}</div>
+      <div key={page} className="ui-page" role={page && 'tabpanel'} aria-label={page}>{children}</div>
       {foot && <footer className="ui-foot">{foot}</footer>}
     </section>
   );
