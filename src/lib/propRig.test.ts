@@ -51,7 +51,6 @@ vi.mock('three/examples/jsm/loaders/OBJLoader.js', () => ({
   },
 }));
 
-import { tall } from '@/testing/pieces';
 import { loadRiggedProp } from './propRig';
 import { UNIT } from './scale';
 
@@ -64,19 +63,19 @@ const warnings = () => vi.spyOn(console, 'warn').mockImplementation(() => {});
 describe('loadRiggedProp, when there is no rig to load', () => {
   it('for an asset the lab has not charted: resolves null and, in development, says which asset and why — once', async () => {
     const warn = warnings();
-    expect(await loadRiggedProp('zz-uncharted', tall(3.2))).toBeNull();
+    expect(await loadRiggedProp('zz-uncharted')).toBeNull();
     expect(warn.mock.calls).toEqual([['[propRig] "zz-uncharted" has no rig to load: the rig lab charted no parts for it (/assets/rigs/part_roles.json)']]);
-    // the same asset at the same height is one cached load: asked again, it is not reported again
-    expect(await loadRiggedProp('zz-uncharted', tall(3.2))).toBeNull();
+    // the same asset is one cached load: asked again, it is not reported again
+    expect(await loadRiggedProp('zz-uncharted')).toBeNull();
     expect(warn).toHaveBeenCalledTimes(1);
   });
 
   it('for a charted asset whose MTL, or whose OBJ, does not load: the same, naming the file', async () => {
     const warn = warnings();
     NEXT.files = 'no-mtl';
-    expect(await loadRiggedProp('zz-charted-no-mtl', tall(2))).toBeNull();
+    expect(await loadRiggedProp('zz-charted-no-mtl')).toBeNull();
     NEXT.files = 'no-obj';
-    expect(await loadRiggedProp('zz-charted-no-obj', tall(2))).toBeNull();
+    expect(await loadRiggedProp('zz-charted-no-obj')).toBeNull();
     expect(warn.mock.calls).toEqual([
       ['[propRig] "zz-charted-no-mtl" has no rig to load: its MTL or its OBJ did not load (/assets/props/objrig/zz-charted-no-mtl.mtl, .obj)'],
       ['[propRig] "zz-charted-no-obj" has no rig to load: its MTL or its OBJ did not load (/assets/props/objrig/zz-charted-no-obj.mtl, .obj)'],
@@ -86,7 +85,7 @@ describe('loadRiggedProp, when there is no rig to load', () => {
   it('for a charted asset whose OBJ holds no mesh: the same', async () => {
     NEXT.files = 'empty';
     const warn = warnings();
-    expect(await loadRiggedProp('zz-charted-empty', tall(2))).toBeNull();
+    expect(await loadRiggedProp('zz-charted-empty')).toBeNull();
     expect(warn.mock.calls).toEqual([['[propRig] "zz-charted-empty" has no rig to load: its OBJ holds no mesh']]);
   });
 
@@ -94,28 +93,28 @@ describe('loadRiggedProp, when there is no rig to load', () => {
     vi.stubEnv('NODE_ENV', 'production');
     NEXT.files = 'no-mtl';
     const warn = warnings();
-    expect(await loadRiggedProp('zz-uncharted-in-production', tall(3.2))).toBeNull();
-    expect(await loadRiggedProp('zz-charted-no-mtl-in-production', tall(2))).toBeNull();
+    expect(await loadRiggedProp('zz-uncharted-in-production')).toBeNull();
+    expect(await loadRiggedProp('zz-charted-no-mtl-in-production')).toBeNull();
     expect(warn).not.toHaveBeenCalled();
   });
 });
 
 describe('loadRiggedProp, when there is one', () => {
-  it('hands back the model stood upright at the height asked for, each charted part a group pivoted at its own middle, and says nothing', async () => {
+  it('hands back the model stood upright and life size, each charted part a group pivoted at its own middle, and says nothing', async () => {
     NEXT.files = 'flag';
     const warn = warnings();
-    const rig = (await loadRiggedProp('zz-charted-flag', tall(3)))!;
+    const rig = (await loadRiggedProp('zz-charted-flag'))!;
     // the cloth is the charted part; whatever the chart does not name is the body
     expect(Object.keys(rig.parts).sort()).toEqual(['body', 'flag']);
     rig.group.updateMatrixWorld(true);
     const whole = new THREE.Box3().setFromObject(rig.group);
     const flag = new THREE.Box3().setFromObject(rig.parts.flag);
-    // six units tall as exported, three metres as asked, standing on the ground
+    // six units tall as exported, standing on the ground
     expect(whole.min.y).toBeCloseTo(0, 9);
-    expect(whole.max.y).toBeCloseTo(3, 9);
-    // upright: the cloth, furthest down -Y in the export, is the top half metre
-    expect(flag.min.y).toBeCloseTo(2.5, 9);
-    expect(flag.max.y).toBeCloseTo(3, 9);
+    expect(whole.max.y).toBeCloseTo(6 * UNIT, 9);
+    // upright: the cloth, furthest down -Y in the export, is the topmost of them
+    expect(flag.min.y).toBeCloseTo(5 * UNIT, 9);
+    expect(flag.max.y).toBeCloseTo(6 * UNIT, 9);
     // pivoted: the part's group sits at the middle of its own geometry, which is centred on it
     expect(rig.parts.flag.position.toArray()).toEqual([1, -5.5, 0]);
     const mesh = rig.parts.flag.children[0] as THREE.Mesh;
@@ -123,16 +122,8 @@ describe('loadRiggedProp, when there is one', () => {
     const middle = mesh.geometry.boundingBox!.getCenter(new THREE.Vector3());
     expect(middle.length()).toBeCloseTo(0, 9);
     // and, were it a wheel: about what it would turn, the way it is thinnest, and how large it is (metres)
-    expect(rig.parts.flag.userData).toEqual({ role: 'flag', axle: new THREE.Vector3(0, 0, 1), radius: expect.closeTo(0.5, 9) });
+    expect(rig.parts.flag.userData).toEqual({ role: 'flag', axle: new THREE.Vector3(0, 0, 1), radius: expect.closeTo(UNIT, 9) });
     expect(warn).not.toHaveBeenCalled();
-  });
-
-  it('hands it back life size unless it is told how tall it is to be', async () => {
-    NEXT.files = 'flag';
-    const { group, parts } = (await loadRiggedProp('zz-charted-life-size'))!;
-    group.updateMatrixWorld(true);
-    expect(new THREE.Box3().setFromObject(group).max.y).toBeCloseTo(6 * UNIT, 9);
-    expect(parts.flag.userData.radius).toBeCloseTo(UNIT, 9);
   });
 
   it('makes one of a wheel and its hub, which goes about the axle of both and is as large as the wheel', async () => {

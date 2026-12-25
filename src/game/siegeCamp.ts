@@ -11,7 +11,7 @@
 import { registerMajorEvent } from './majorEvents';
 import { onSessionReset } from './store/sessionHooks';
 import { STRONGHOLD_GATE } from './data/stronghold';
-import type { Load } from '@/lib/engineParts';
+import type { Load } from '@/lib/movingParts';
 import { BUILDABLE_BY_ID } from './data/buildables';
 import { engineOf } from './data/engines';
 import { siteGate, siteSockets, type SocketSite } from './sites/sites';

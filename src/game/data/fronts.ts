@@ -12,7 +12,7 @@ const FRONTS: Readonly<Record<string, number>> = {
   'oc6096-1': Math.PI / 2, // the bull's head of the Siege Ram Tower
   oc4807: 0, // the Blade Cart's shafts
   oc6032b3: Math.PI, // the end of the Mobile Mangonel that has no wheels, but skids
-  // the leaf of a door, or of shutters, and the seat of a chair
+  // the pane of a window, and the seat of a chair
   '14_l453201': -Math.PI / 2,
   '16_l453202': -Math.PI / 2,
   '10_l407900': 0,

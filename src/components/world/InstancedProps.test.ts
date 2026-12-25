@@ -1,18 +1,18 @@
 // F-21 · an instanced batch is culled against a sphere that holds its instances where they stand now (instancesSphere),
 // not the one three works out once — the first time it culls the batch — and keeps however they move after.
-import { createElement } from 'react';
+import { createElement, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { UNIT } from '@/lib/scale';
-import { tall } from '@/testing/pieces';
+import { GRID_UNIT, UNIT } from '@/lib/scale';
 import { mountScene } from '@/testing/scene';
-import { capacityFor, InstancedProp, instancesSphere, placeInstances, type InstancedNode } from './InstancedProps';
+import { FlameMaterial } from '@/lib/flames';
+import { capacityFor, InstancedPiece, InstancedProp, InstancedSubMeshes, instancesSphere, placeInstances, type InstancedNode } from './InstancedProps';
 
 /** every model is a crate here, 16 by 24 units and 12 high, its heights growing downwards as in the files */
 vi.mock('@/game/models', async () => {
   const { BoxGeometry, Group, Mesh } = await import('three');
   const crate = new Group().add(new Mesh(new BoxGeometry(16, 12, 24).translate(100, -6, 40)));
-  return { useModel: () => crate };
+  return { useModel: () => crate, useModels: (urls: readonly string[]) => urls.map(() => crate) };
 });
 
 /** a rock's body, as ResourceNodes.tsx bakes it: a dodecahedron stood half a metre up */
@@ -106,13 +106,56 @@ describe("an instanced batch's culling sphere", () => {
 });
 
 describe('a batch of a model', () => {
-  it('draws it in the size it has beside a minifigure, or as tall as the catalogue has the piece, at each of its nodes', async () => {
-    for (const [height, unit] of [[undefined, UNIT], [tall(3), 3 / 12]] as const) {
-      const world = await mountScene(createElement(InstancedProp, { url: 'crate.glb', nodes: [{ x: 5, y: 1, z: 7, yaw: 0, scale: 2 }], height }));
-      const [batch] = world.scene.children as THREE.InstancedMesh[], { min, max } = new THREE.Box3().setFromObject(batch), [w, h, d] = [16, 12, 24].map((v) => 2 * v * unit);
-      expect([...min, ...max]).toEqual([5 - w / 2, 1, 7 - d / 2, 5 + w / 2, 1 + h, 7 + d / 2].map((v) => expect.closeTo(v, 5)));
-      await world.unmount();
+  const nodes = [{ x: 5, y: 1, z: 7, yaw: 0, scale: 2 }];
+  /** the one batch that `element` draws */
+  async function drawn(element: ReactNode, look: (batch: THREE.InstancedMesh) => void) {
+    const world = await mountScene(element);
+    expect(world.scene.children).toHaveLength(1);
+    look(world.scene.children[0] as THREE.InstancedMesh);
+    await world.unmount();
+  }
+
+  it('draws it in the size it has beside a minifigure, and a piece as large as the catalogue has it, at each of its nodes', async () => {
+    for (const [element, unit] of [
+      [createElement(InstancedProp, { url: 'crate.glb', nodes }), UNIT],
+      [createElement(InstancedPiece, { type: 'mc006', nodes, frustumCulled: true }), GRID_UNIT],
+    ] as const) {
+      await drawn(element, (batch) => {
+        const { min, max } = new THREE.Box3().setFromObject(batch), [w, h, d] = [16, 12, 24].map((v) => 2 * v * unit);
+        expect([...min, ...max]).toEqual([5 - w / 2, 1, 7 - d / 2, 5 + w / 2, 1 + h, 7 + d / 2].map((v) => expect.closeTo(v, 5)));
+      });
     }
+  });
+
+  it('of pieces casts shadows and catches them, unless it is not to', async () => {
+    for (const shadows of [undefined, false]) {
+      await drawn(createElement(InstancedPiece, { type: 'mc006', nodes, frustumCulled: true, shadows }), ({ castShadow, receiveShadow }) => {
+        expect([castShadow, receiveShadow]).toEqual(shadows === false ? [false, false] : [true, true]);
+      });
+    }
+  });
+});
+
+describe('a batch of parts', () => {
+  const nodes = [QUARRY[0]], geometry = rock();
+
+  it('draws each of them by itself, one of the same shape in another material too, in the order that they say', async () => {
+    const told = vi.spyOn(console, 'error');
+    const [first, second] = [0, 1].map(() => new THREE.MeshBasicMaterial());
+    const subMeshes = [{ geometry, material: first, renderOrder: 1 }, { geometry, material: second, renderOrder: 2 }, { geometry: rock(), material: first }];
+    const world = await mountScene(createElement(InstancedSubMeshes, { subMeshes, nodes, frustumCulled: false }));
+    const parts = world.scene.children as THREE.InstancedMesh[];
+    expect(parts.map(({ geometry: of, material, renderOrder }) => [of === geometry, material === first, renderOrder])).toEqual([[true, true, 1], [true, false, 2], [false, true, 0]]);
+    expect(told).not.toHaveBeenCalled(); // (React would say so of two that it cannot tell apart)
+    told.mockRestore();
+    await world.unmount();
+  });
+
+  it('has no shadow of its fire', async () => {
+    const subMeshes = [new THREE.MeshBasicMaterial(), new FlameMaterial()].map((material) => ({ geometry, material }));
+    const world = await mountScene(createElement(InstancedSubMeshes, { subMeshes, nodes, frustumCulled: false }));
+    expect(world.scene.children.map(({ castShadow }) => castShadow)).toEqual([true, false]);
+    await world.unmount();
   });
 });
 

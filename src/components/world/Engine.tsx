@@ -1,13 +1,12 @@
 'use client';
-// A siege engine, which moves as whoever works it has it move (game/engines.ts). It is the model of its piece of the
-// catalogue, as PropModel draws that, with a turret, an arm and a load that go by themselves.
+// A siege engine, which moves as whoever works it has it move (game/engines.ts). It is the piece of the catalogue, as
+// Piece.tsx has it, with a turret, an arm and a load that go by themselves.
 import { Suspense, useMemo, useRef } from 'react';
 import type * as THREE from 'three';
-import { BUILDABLE_BY_ID, heightOf } from '@/game/data/buildables';
 import { turnToLook } from '@/game/data/fronts';
 import type { EngineAtWork } from '@/game/engines';
 import { movesOf, poseEngine } from './engineInView';
-import { useNormalizedProp } from './PropModel';
+import { usePiece } from './Piece';
 import { useWorldFrame } from './useWorldFrame';
 
 export default function Engine({ type, work, position = [0, 0, 0], yaw = 0, scale = 1 }: {
@@ -19,11 +18,11 @@ export default function Engine({ type, work, position = [0, 0, 0], yaw = 0, scal
   yaw?: number;
   scale?: number;
 }) {
-  const model = useNormalizedProp(BUILDABLE_BY_ID[type].model!, heightOf(type));
+  const piece = usePiece(type);
   const [instance, moves] = useMemo(() => {
-    const copy = model.clone(true);
+    const copy = piece.clone(true);
     return [copy, movesOf(type, copy)] as const;
-  }, [type, model]);
+  }, [type, piece]);
   const root = useRef<THREE.Group>(null);
   const worked = useRef(false); // (one that nobody works has nothing to do, frame after frame)
   useWorldFrame(() => {
@@ -32,7 +31,7 @@ export default function Engine({ type, work, position = [0, 0, 0], yaw = 0, scal
     worked.current = !!e;
     root.current.rotation.y = yaw + poseEngine(type, moves, e);
   });
-  return <group ref={root} position={position} rotation-y={yaw} scale={scale}><primitive object={instance} /></group>;
+  return <group ref={root} position={position} rotation-y={yaw} scale={scale}><primitive object={instance} name={type} /></group>;
 }
 
 /** One that is no placed piece, but was brought along and set up (game/foesEngines.ts) */

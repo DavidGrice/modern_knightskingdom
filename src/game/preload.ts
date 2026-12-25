@@ -11,6 +11,7 @@ import { preloadMoulds } from '@/lib/rig/moulds';
 import { loadDragonRig } from '@/components/world/DragonOmen';
 import { KIND_FIGURE } from './data/enemies';
 import { preloadModel } from './models';
+import { modelsOf } from './pieces';
 
 // every enemy kind's minifig donor (game/data/enemies.ts's KIND_FIGURE, the
 // figures EnemyFigure.tsx draws — taken from there, so a new kind is warmed
@@ -32,8 +33,7 @@ let warmed = false;
 export function preloadCommonAssets(preloadEnemyDonors: boolean) {
   if (warmed) return;
   warmed = true;
-  const urls = new Set(BUILDABLES.map((b) => b.model).filter((u): u is string => !!u));
-  for (const url of urls) preloadModel(url);
+  for (const url of new Set(BUILDABLES.flatMap(({ made }) => (made ? modelsOf(made) : [])))) preloadModel(url);
   if (!preloadEnemyDonors) return;
   for (const id of ENEMY_DONORS) loadDonor(id).catch(() => {});
   preloadMoulds(); // (what is held in hands comes out of the figures' own files)

@@ -2,7 +2,6 @@ import { createElement, useState, type ComponentProps } from 'react';
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadRiggedProp } from '@/lib/propRig';
-import { tall } from '@/testing/pieces';
 import { mountScene, type Mounted } from '@/testing/scene';
 import RiggedProp, { stepGait } from './RiggedProp';
 
@@ -71,12 +70,6 @@ describe('a prop that has a rig', () => {
     // a copy: its parts are moved every frame, and two of the same prop must not move as one
     expect(part('flag')).toBeInstanceOf(THREE.Group);
     expect(part('flag')).not.toBe(rigs.flagged.parts.flag);
-  });
-
-  it('is loaded life size, or as tall as a piece of the catalogue is said to be', async () => {
-    await stand({ assetId: 'cart' });
-    await stand({ assetId: 'cart', height: tall(3) });
-    expect(vi.mocked(loadRiggedProp).mock.calls).toEqual([['cart', undefined], ['cart', 3]]);
   });
 
   it('is handed to its owner before it is first drawn, and again when it is another', async () => {

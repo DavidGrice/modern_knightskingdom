@@ -15,7 +15,8 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '@/game/store/gameStore';
 import { isBuilt, isHomeBuilding } from '@/game/types';
-import { MODULE_HEIGHT, SET_PLANS, loadModuleParts, locateStep, paintPart, type BuildPart, type ModulePlan } from '@/lib/setBuild';
+import { painted } from '@/lib/paint';
+import { MODULE_HEIGHT, SET_PLANS, loadModuleParts, locateStep, type BuildPart, type ModulePlan } from '@/lib/setBuild';
 
 /** how far in front of the workbench the assembly stands */
 const BENCH_OFFSET = 1.9;
@@ -46,7 +47,7 @@ export function ModuleView({ module, upto, ghost, help = false, paint }: {
     for (let i = 0; i < Math.min(upto, parts.length); i++) {
       const color = paint?.[parts[i].name];
       const part = parts[i].object.clone();
-      g.add(color ? paintPart(part, color) : part);
+      g.add(color ? painted(part, color) : part);
     }
     return g;
   }, [parts, upto, paint]);

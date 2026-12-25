@@ -3,7 +3,7 @@ import { createElement } from 'react';
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('./PropModel', async () => (await import('@/testing/scene')).props);
+vi.mock('@/game/models', async () => (await import('@/testing/models')).models);
 vi.mock('./LabFlame', () => ({ default: () => null }));
 vi.mock('./Buildings', () => ({ Campfire: () => null }));
 /** (looked at every frame, where the page asks its window for them) */

@@ -1,7 +1,7 @@
-// How a siege engine looks at work: its model's moving parts (lib/engineParts.ts) put as the engine's rules have them now
+// How a siege engine looks at work: its model's moving parts (lib/movingParts.ts) put as the engine's rules have them now
 // (game/engines.ts), and what it throws, lying in the air as it was let go.
 import * as THREE from 'three';
-import { groupOf, type InFile } from '@/lib/engineParts';
+import { groupOf, type InFile } from '@/lib/movingParts';
 import { engineOf } from '@/game/data/engines';
 import { turnToLook } from '@/game/data/fronts';
 import { loaded, swungBy, type EngineAtWork, type Shot } from '@/game/engines';
@@ -11,7 +11,7 @@ const axis = (axle: InFile): THREE.Vector3 => new THREE.Vector3().fromArray(axle
 /** the moving parts of one engine that is drawn: of each of its throwers, in their order */
 export type Moves = readonly { turns?: THREE.Object3D; arm?: THREE.Object3D; axle?: THREE.Vector3; load: THREE.Object3D }[];
 
-/** ...of a copy of the model of `type` (PropModel.tsx's useNormalizedProp) */
+/** ...of a copy of the piece `type` (Piece.tsx's usePiece) */
 export const movesOf = (type: string, model: THREE.Object3D): Moves => (
   engineOf(type)!.throwers.map(({ parts: { turns, arm, load } }) => ({
     turns: turns && groupOf(model, turns), arm: arm && groupOf(model, arm), axle: arm && axis(arm.axle!), load: groupOf(model, load)!,

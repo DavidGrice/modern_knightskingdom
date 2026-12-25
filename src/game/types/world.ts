@@ -11,6 +11,8 @@
 // keeps importing it from '@/game/data/grounds' / '@/game/data/trade' —
 // those files now `import type` from here and re-export, so zero call sites
 // outside this split had to change.
+import type { Build } from '../data/builds';
+import type { Size } from '../data/modelSizes';
 import type { ItemId } from './core';
 
 /**
@@ -45,15 +47,17 @@ export interface RectSection {
   pondShore?: boolean;
 }
 
-/** the room a thing takes as it stands at a turn of 0: its width, height and depth (metres) */
-export type Size = readonly [w: number, h: number, d: number];
+export type { Size };
 
 export interface Buildable {
   id: string;
   name: string;
   icon?: string;      // emoji fallback
   thumb?: string;     // asset thumbnail url
-  model?: string;     // glb url; procedural if absent
+  /** the original's models it is built of; without them the game makes it itself (components/world/Buildings.tsx) */
+  made?: Build;
+  /** if it is one single model, the address of that: what the rig lab knows of a piece goes by it (catalog.ts's labAssetId) */
+  model?: string;
   category: 'essentials' | 'defense' | 'bricks' | 'decor' | 'castle' | 'walls' | 'prefab' | 'siege';
   size: Size;
   snap: number;       // placement grid pitch in meters
@@ -88,7 +92,8 @@ export interface Buildable {
    *  `buildableHere`) — so it is no unlocked, cheaper copy of the Castle Wall or the Cannon at home */
   onlyAt?: string;
   /** G-13 · stood at its ground by Richard's challenge there (data/campaign.ts's CampaignScript.engines), never
-   *  built: no Build Bar offers it and no placement lays one, and its shots cost no stone (siege.ts's fireEngine) */
+   *  built: no Build Bar offers it and no placement lays one, and its shots cost no stone (siege.ts's fireEngine). Or a
+   *  part of a castle that is no piece by itself, as its gatehouse is (data/keep.ts) */
   fixture?: boolean;
   /** G-14a · a jail: somewhere a prisoner can be held (read through catalog.ts's `isJail`) */
   jail?: boolean;
@@ -220,27 +225,17 @@ export function isBuilt(b: PlacedBuilding): boolean {
   return (b.built ?? 1) >= 1;
 }
 
-/** Wave 8 · a piece that SEALS when shut and lets you through when open.
- *  The Castle Gate was the only one for a long time, so half a dozen systems
- *  (player collision, the nav grid, raider targeting, the battering ram, the
- *  fort ring check) each hardcoded `type === 'gate'`. The Portcullis
- *  (buildables.ts's `door` entry — named for what its mold actually is, a
- *  barred lattice, not a plain hollow doorway) is mechanically the same thing
- *  at a smaller size, and shares `gateOpen` rather than growing a parallel
- *  `doorOpen` record — one predicate here means a future piece of this same
- *  shape reaches all of them by being added once.
- *
- *  Wave 24 · that future piece arrived: `window` (buildables.ts, the
- *  windows_doors 14/16_l4532xx open/closed shutter pair). A closed window is
- *  now a solid obstacle box the same way a wall is — the shared
- *  `forEachObstacleBox` (navgrid.ts) skips it exactly like an open door/gate
- *  when it's open, so `hasLineOfSight` inherits the block-when-shut,
- *  see-through-when-open rule for free, and so does every other consumer
- *  listed above. Kept out of `isRampart` (walls.ts) on purpose by its own
- *  declared height, not by anything here — a window furnishing doesn't need
- *  to independently seal/breach the defense ring. */
+/** A piece that is shut or stands open: shut it is in the way as a wall is, of whoever comes and of a look or a shot, and open
+ *  it lets them through. All of them share one record (the store's `gateOpen`), and whoever has to do with such things (the
+ *  player's collision, the nav grid, what raiders and rams go for, the ring of a fort) asks this and not for a gate, so that a
+ *  new one reaches them all. (A window is no wall of a fort all the same, for it is too low: walls.ts's isRampart.) */
 export function isDoorLike(type: string): boolean {
   return type === 'gate' || type === 'door' || type === 'window';
+}
+
+/** Whether a placed piece stands open. Each that can does until somebody shuts it; and none that cannot does. */
+export function standsOpen({ id, type }: Pick<PlacedBuilding, 'id' | 'type'>, gateOpen: Readonly<Record<string, boolean>>): boolean {
+  return isDoorLike(type) && (gateOpen[id] ?? true);
 }
 
 /** true for a homestead building (world absent/null) — every homestead-only

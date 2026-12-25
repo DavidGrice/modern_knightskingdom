@@ -12,6 +12,7 @@ import { labIsExplosive } from '@/game/data/labCapabilities';
 import { buildingsIn } from '@/game/byWorld';
 import { isBuilt, type ItemId } from '@/game/types';
 import PanelGone from './PanelGone';
+import PieceThumb from './PieceThumb';
 import PopupFrame from './PopupFrame';
 
 /** the charges the lab marks as explosive, in the order they read as a
@@ -102,7 +103,7 @@ export default function BuildingMenuPanel() {
                   onClick={() => mountCharge(b.id, c.id)}
                   title={already ? 'This wall already carries a charge' : undefined}
                 >
-                  <img className="keep-option-thumb" src={c.thumb} alt="" />
+                  <PieceThumb type={c.id} className="keep-option-thumb" />
                   <div className="keep-option-body">
                     <div className="keep-option-name">{c.name}</div>
                     <div className="keep-option-blurb">

@@ -111,6 +111,11 @@ describe('ModelLoader', () => {
     }
   });
 
+  it('casts shadows and catches them, whoever draws it, but for its fire', async () => {
+    const meshes = await loaded(CONVERTER, null, png(0xa6b4caef), png(0xf1cb2ef9));
+    expect(meshes.map(({ castShadow, receiveShadow }) => [castShadow, receiveShadow])).toEqual([[true, true], [true, true], [false, true]]);
+  });
+
   it('has the parts put right, and the metals polished, that this very model has', async () => {
     const meshes = await loaded(CONVERTER, null, null);
     for (const step of [putGlbRight, colourGlb]) expect(step).toHaveBeenLastCalledWith('three', meshes);

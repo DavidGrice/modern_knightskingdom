@@ -2,7 +2,7 @@ import { createElement } from 'react';
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('./PropModel', async () => (await import('@/testing/scene')).props);
+vi.mock('@/game/models', async () => (await import('@/testing/models')).models);
 vi.mock('./Torch', async () => {
   const { createElement } = await import('react');
   return { default: () => createElement('object3D', { name: 'torch' }) };
@@ -26,7 +26,7 @@ afterEach(async () => {
 });
 
 const THRONE = '/assets/props/castle_accessories/10_l407900.glb';
-const BANNER = '/assets/props/castle_accessories/18_l7196300.glb';
+const BANNER = 'banner'; // (a piece of the catalogue)
 
 /** the dressing of a destination as DestinationScope.tsx draws it, in a group at its origin, on ground that rises to the
  *  east: whatever stands on it is as high as its own spot */
@@ -38,11 +38,15 @@ async function dress(id: string): Promise<void> {
 }
 /** where everything called `name` stands */
 const spots = (name: string): THREE.Vector3[] => mounted!.scene.getObjectsByProperty('name', name).map((o) => o.getWorldPosition(new THREE.Vector3()));
+/** what the game makes itself there, of boxes: all that is not a model (which goes by a name) */
 const boxes = (): { box: THREE.Box3; color: string }[] => {
   const all: { box: THREE.Box3; color: string }[] = [];
-  mounted!.scene.traverse((o) => {
+  const look = (o: THREE.Object3D) => {
+    if (o.name) return;
     if (o instanceof THREE.Mesh) all.push({ box: new THREE.Box3().setFromObject(o), color: `#${new THREE.Color(o.material.color).getHexString()}` });
-  });
+    o.children.forEach(look);
+  };
+  look(mounted!.scene);
   return all;
 };
 const groundAt = ({ x, z }: { x: number; z: number }) => sampleTemplateGroundY(x, z);

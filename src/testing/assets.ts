@@ -5,8 +5,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { ModelLoader } from '@/lib/modelLoader';
+import { fileIn, namedBy } from '@/lib/movingParts';
 
-const fileOf = (url: string): string => `public${url}`;
+const fileOf = (url: string): string => `public${fileIn(url)}`;
 
 /** whether this machine has the file at `url`, an address in the game ("/assets/worlds/template-01.glb") */
 export const hasFile = (url: string): boolean => existsSync(fileOf(url));
@@ -38,5 +39,5 @@ export function modelLoader(): ModelLoader {
   return loader;
 }
 
-/** the model file at `url`, as the game has it */
-export const loadGlb = async (url: string): Promise<THREE.Group> => (await modelLoader().loadAsync(url)).scene;
+/** the model at `url`, as the game has it (game/models.ts) */
+export const loadGlb = async (url: string): Promise<THREE.Group> => namedBy(url, (await modelLoader().loadAsync(fileIn(url))).scene);

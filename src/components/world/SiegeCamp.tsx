@@ -13,7 +13,6 @@
 // The copies themselves are placed pieces, drawn by DestinationScope.
 import { Suspense, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Group } from 'three';
-import { BUILDABLE_BY_ID, heightOf } from '@/game/data/buildables';
 import { engineAt } from '@/game/engines';
 import { figureTurn } from '@/game/facing';
 import { useGameStore } from '@/game/store/gameStore';
@@ -24,7 +23,7 @@ import type { FigureLook, PlacedBuilding } from '@/game/types';
 import { ON_A_SEAT, UNDER_THE_SEAT } from '@/lib/rig/stances';
 import RiggedFigure from '../character/RiggedFigure';
 import { loadOf } from './engineInView';
-import { useNormalizedProp } from './PropModel';
+import { usePiece } from './Piece';
 import { Pennant } from './SceneDressing';
 import { Tent } from './HideoutCamp';
 import { useWorldFrame } from './useWorldFrame';
@@ -49,8 +48,8 @@ const PILE = [-0.5, 0.5].flatMap((row) => [3, 2, 1].flatMap((many, layer) => (
   ))
 )));
 function Shot() {
-  const model = useNormalizedProp(BUILDABLE_BY_ID[THROWER].model!, heightOf(THROWER));
-  const stones = useMemo(() => PILE.map(() => loadOf({ type: THROWER, nth: 0, scale: 1 }, model)), [model]);
+  const thrower = usePiece(THROWER);
+  const stones = useMemo(() => PILE.map(() => loadOf({ type: THROWER, nth: 0, scale: 1 }, thrower)), [thrower]);
   return stones.map((stone, i) => <primitive key={i} object={stone} position={PILE[i]} />);
 }
 

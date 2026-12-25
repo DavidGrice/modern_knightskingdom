@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import plans from '@/game/data/setPlans.measured.json';
 import { JAIL_PLAN } from '@/game/data/jailSet';
-import { MODULE_HEIGHT, SET_PLANS, loadModuleParts, locateStep, paintPart, setOwning, setStepCount } from './setBuild';
+import { MODULE_HEIGHT, SET_PLANS, loadModuleParts, locateStep, setOwning, setStepCount } from './setBuild';
 
 // The workshop's set plans and their loader. The goldens were written and run on the base before wave 76.4 (G-14a), the
 // loader against stand-in OBJs (public/assets does not exist in CI): what that wave changed in one on purpose is said
@@ -152,22 +152,5 @@ describe.skipIf(!fs.existsSync(`${OBJRIG}/c5_ground.obj`))('the jail against the
     const around = [...JAIL_PLAN.before!.steps, ...JAIL_PLAN.after!.steps].map((s) => s.name);
     expect(around.every((n) => ground.has(n))).toBe(true);
     expect(new Set([...found, ...around]).size).toBe(24);
-  });
-});
-
-describe('a part painted (G-14b)', () => {
-  it('on materials of its own: the part as any other caller has it, and the ones loaded after, keep theirs', async () => {
-    const colors = (o: THREE.Object3D) => [(o as THREE.Mesh).material].flat().map((m) => (m as THREE.MeshStandardMaterial).color.getHexString());
-    const module = JAIL_PLAN.modules.find((m) => m.asset === 'c5_door')!;
-    const [frame, leaf] = (await loadModuleParts('c5_door', module))!;
-    const other = (await loadModuleParts('c5_door', module))!;
-    const all = (o: THREE.Object3D) => [(o as THREE.Mesh).material].flat();
-    for (const p of [frame, leaf]) for (const m of all(p.object)) m.vertexColors = true; // as those of the studs are
-    const mine = [frame, leaf].map((p) => paintPart(p.object.clone(), new THREE.Color('#00ff00')));
-    // a part of one material, and one of two (a list, its groups' own): every one of them painted
-    expect(mine.map(colors).sort((a, b) => a.length - b.length)).toEqual([['00ff00'], ['00ff00', '00ff00']]);
-    expect(mine.flatMap(all).some((m) => m.vertexColors)).toBe(false); // the studs too: not the colour they came in
-    for (const p of [frame, leaf, ...other, ...(await loadModuleParts('c5_door', module))!]) expect(new Set(colors(p.object))).toEqual(new Set(['ff0000']));
-    expect((mine[0] as THREE.Mesh).geometry).toBe((frame.object as THREE.Mesh).geometry); // its shape still shared
   });
 });

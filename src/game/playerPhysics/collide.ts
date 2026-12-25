@@ -15,12 +15,12 @@
 // there as before.
 import * as THREE from 'three';
 import { useGameStore } from '@/game/store/gameStore';
-import { CLAIM_RADIUS, sizeFor, collisionBoxesFor } from '@/game/data/buildables';
+import { CLAIM_RADIUS, sizeFor, solidsOf } from '@/game/data/buildables';
 import { FISHING_DOCK, KEEP_INTERIOR, PLAYER_RADIUS, POND, WORLD_HALF } from '@/game/data/world';
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { INTERIORS, KEEP_OFF_WALLS, pocketFor } from '@/game/data/interiors';
 import { dungeonState } from '@/game/dungeon';
-import { isBuilt, isDoorLike, isHomeBuilding, type PlacedBuilding } from '@/game/types';
+import { isBuilt, isHomeBuilding, standsOpen, type PlacedBuilding } from '@/game/types';
 import { pushOutOfWater } from '@/game/waterworks';
 import { destinationGroundY, getMountedRegion, keepOffVisitedGround, visitedValley } from '@/game/ground';
 import { STEP, type Valley } from '@/game/valley';
@@ -213,9 +213,6 @@ function outOfPlaced(
   for (const list of lists) for (const b of list) {
     if (!isBuilt(b)) continue; // walk freely through a ghost outline
     if ((isHomeBuilding(b) ? null : b.world ?? null) !== region) continue; // another world's piece
-    // raised gate / opened door — passable (Wave 8: one predicate, see
-    // isDoorLike; the nav grid and the raiders read the same rule)
-    if (isDoorLike(b.type) && (st.gateOpen[b.id] ?? true)) continue;
     // the Keep's own PlacedBuilding entry exists purely for interact-
     // detection (foundKeep, gameStore.ts) — its real footprint is a
     // flat courtyard plate (SiteAssembly.tsx) with no collision of its
@@ -232,7 +229,7 @@ function outOfPlaced(
     // prefabs' projecting galleries/corbelled ledges no longer stop
     // the player at the widest point anywhere on the piece. Everything
     // else gets exactly one box spanning its full height, unchanged.
-    for (const box of collisionBoxesFor(b.type, b.rot)) {
+    for (const box of solidsOf(b, standsOpen(b, st.gateOpen))) {
       // a box may sit off the building's own centre (a breached wall's
       // core is two pillars flanking the gap) — test against ITS centre
       const cx = b.x + (box.ox ?? 0);

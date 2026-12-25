@@ -28,6 +28,13 @@ const at = (yaw: number, far: number, up = 0): Spot => ({ x: HERE.x - Math.sin(y
 const apart = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 afterEach(runSessionResetHooks);
 
+describe('what an engine is', () => {
+  it('is a piece that something flies off, and nothing else on which something moves', () => {
+    expect(ENGINES).toEqual(expect.arrayContaining(['cannon', 'oc6096-4', 'oc6098-3']));
+    for (const type of ['quintain', 'gate', 'gatehouse', 'keep', 'oc6095-2', 'mc006', 'campfire', 'no such piece']) expect(engineOf(type), type).toBeNull();
+  });
+});
+
 describe('what an engine throws', () => {
   it.each(ENGINES)('%s: comes down where it is aimed at, on whatever side that is', (type) => {
     for (const [yaw, far, up, scale] of [[NORTH, 16.8, 0.18, 1], [EAST, 9, 0, 1], [SOUTH, 22, 3, 1], [WEST, 30, -4, 1], [0.7, 16, 6, 1], [-2.5, 14, 0, 1.5]]) {

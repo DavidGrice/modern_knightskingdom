@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { hasFile } from '@/testing/assets';
-import { tall } from '@/testing/pieces';
 import { NOSE, SADDLES } from '../horses';
 import { meshesOf } from '../meshesOf';
 import { UNIT } from '../scale';
@@ -32,8 +31,8 @@ describe('a model stood in the game', () => {
     expect(inUnits(boxOf(model.children[1]))).toEqual([[4, 10, 6], [8, 12, 12]]);
   });
 
-  it('is as tall as a piece of the catalogue is said to be, and all of it larger or smaller with that', () => {
-    expect(inUnits(boxOf(standUpright('crate', crate(), tall(3))), 3 / 12)).toEqual([[-8, 0, -12], [8, 12, 12]]);
+  it('is as large as a build of the catalogue has its models', () => {
+    expect(inUnits(boxOf(standUpright('crate', crate(), 0.25)), 0.25)).toEqual([[-8, 0, -12], [8, 12, 12]]);
   });
 
   it('stands there whether it is in the picture yet or not', () => {

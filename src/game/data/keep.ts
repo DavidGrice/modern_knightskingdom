@@ -13,9 +13,7 @@
 // and unified to k=0.05 in the 2026-07-20 scale pass (see buildables.ts) —
 // straights are 8m wide, corners and turrets 4m square — and the foundation
 // below is sized off those numbers so a full ring closes exactly.
-import type { PieceHeight } from '@/lib/scale';
 import type { ItemId } from '../types';
-import { BUILDABLE_BY_ID, heightOf } from './buildables';
 
 /** the foundation is 16m square: two 8m wall runs per side between 4m corners */
 export const KEEP_SIZE = 16;
@@ -59,11 +57,8 @@ interface KeepPart {
   blurb: string;
   /** which socket kinds will take it */
   fits: SocketKind[];
-  /** the piece of the catalogue it is, whose model, picture and height it has */
+  /** the piece of the catalogue it is: that says how it looks and how large it is */
   piece: string;
-  model: string;
-  thumb: string;
-  height: PieceHeight;
   cost: Partial<Record<ItemId, number>>;
   buildXp: number;
   /** a manned wall walk: defenders posted to the keep stand this high */
@@ -73,7 +68,7 @@ interface KeepPart {
 }
 
 /** What can stand where: pieces of the catalogue, all of them. */
-const KEEP_PARTS: KeepPart[] = ([
+const KEEP_PARTS: KeepPart[] = [
   {
     id: 'corner_turret', name: 'Corner Turret', blurb: 'A tall watch turret — archers see further from it.',
     fits: ['corner'], piece: 'mc003', cost: { stone: 16, wood: 4 }, buildXp: 55, walkway: 4.2,
@@ -92,16 +87,13 @@ const KEEP_PARTS: KeepPart[] = ([
   },
   {
     id: 'gatehouse', name: 'Gatehouse', blurb: 'A way in. A castle with no gate is a wall you live behind.',
-    fits: ['wall'], piece: 'gate', cost: { stone: 10, iron_bar: 2 }, buildXp: 40, gate: true,
+    fits: ['wall'], piece: 'gatehouse', cost: { stone: 10, iron_bar: 2 }, buildXp: 40, gate: true,
   },
   {
     id: 'great_hall', name: 'Great Hall', blurb: 'The hall itself. Nothing else on this foundation is a castle without it.',
     fits: ['centre'], piece: 'mc001', cost: { stone: 20, wood: 12, plank: 8 }, buildXp: 80,
   },
-] satisfies Omit<KeepPart, 'model' | 'thumb' | 'height'>[]).map((part) => {
-  const { model, thumb } = BUILDABLE_BY_ID[part.piece];
-  return { ...part, model: model!, thumb: thumb!, height: heightOf(part.piece) };
-});
+];
 
 export const KEEP_PART_BY_ID: Record<string, KeepPart> = Object.fromEntries(
   KEEP_PARTS.map((p) => [p.id, p]),

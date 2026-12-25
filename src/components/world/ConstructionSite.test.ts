@@ -1,49 +1,90 @@
-// A building site shows the piece itself: the whole of it as a plan, and as much of it as is built.
+// A building site shows the piece itself: all of it as a plan that one sees through, and as much of it as is built.
 import { createElement } from 'react';
 import * as THREE from 'three';
-import { describe, expect, it, vi } from 'vitest';
-import { FlameMaterial } from '@/lib/flames';
+import { create } from 'zustand';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+// a wall as an exported model lies (its heights grow downwards), and a torch that burns on it
+const H = vi.hoisted(() => ({ wall: null as unknown }));
+vi.mock('@/game/models', () => ({ useModels: (urls: readonly string[]) => urls.map(() => H.wall) }));
+
+import { BUILDABLE_BY_ID } from '@/game/data/buildables';
+import { measured } from '@/game/data/modelSizes';
+import { FlameMaterial, isFlame } from '@/lib/flames';
 import { meshesOf } from '@/lib/meshesOf';
-import { tall } from '@/testing/pieces';
-import { mountScene } from '@/testing/scene';
+import { PASS, seeThrough } from '@/lib/seeThrough';
+import { boxOf } from '@/testing/measure';
+import { mountScene, type Mounted } from '@/testing/scene';
+import ConstructionSite from './ConstructionSite';
 
-// a wall two metres tall, as an exported model lies, with studs of the bricks' colour and a torch on it
-const wall = vi.hoisted(() => ({ model: null as unknown }));
-vi.mock('@/game/models', () => ({ useModel: () => wall.model }));
-import ConstructionSiteModel from './ConstructionSite';
+const WALL = 'mc006', [w, h, d] = BUILDABLE_BY_ID[WALL].size, GROUND = 5, TIMES = 1.5;
+{
+  const [across, high, deep] = measured('buildings/mc006');
+  H.wall = new THREE.Group().add(
+    new THREE.Mesh(new THREE.BoxGeometry(across, high, deep).translate(0, -high / 2, 0), new THREE.MeshStandardMaterial({ color: '#777777' })),
+    new THREE.Mesh(new THREE.PlaneGeometry(4, 8).translate(0, -high / 2, 0), new FlameMaterial(new THREE.Texture())),
+  );
+}
 
-const named = (name: string, geometry: THREE.BufferGeometry, material: THREE.Material) => Object.assign(new THREE.Mesh(geometry, material), { name });
-const stone = new THREE.MeshStandardMaterial({ name: 'stone', color: 0x777777, map: new THREE.Texture(), vertexColors: true });
-wall.model = new THREE.Group().add(
-  named('stone', new THREE.BoxGeometry(4, 2, 1), stone),
-  named('fire', new THREE.PlaneGeometry(0.2, 0.4), new FlameMaterial(new THREE.Texture())),
-);
+/** how far it is, for a site that goes on while it is looked at */
+const useWork = create(() => ({ progress: 0 }));
+const Site = () => createElement(ConstructionSite, { type: WALL, progress: useWork(({ progress }) => progress), ground: GROUND, scale: TIMES });
 
-const site = async (progress: number) => {
-  const mounted = await mountScene(createElement(ConstructionSiteModel, { url: '/wall.glb', size: [4, tall(2), 1], progress, worldY: 5, scale: 1.5 }));
-  const shown = meshesOf(mounted.scene).filter((m) => m.name);
-  const isPlan = (m: THREE.Mesh) => (m.material as THREE.MeshStandardMaterial).wireframe;
-  return { plan: shown.filter(isPlan), built: shown.filter((m) => !isPlan(m)) };
-};
+let mounted: Mounted;
+const PLAN = seeThrough('planned', true);
+/** what there is to see of it: the plan, what is built, and what is neither */
+async function site(progress: number) {
+  useWork.setState({ progress });
+  mounted = await mountScene(createElement(Site));
+  return looks();
+}
+function looks() {
+  const all = meshesOf(mounted.scene), stakes = all.filter(({ geometry }) => geometry.type === 'CylinderGeometry');
+  const plan = all.filter(({ material }) => material === PLAN.front || material === PLAN.tone);
+  return { plan, stakes, built: all.filter((mesh) => !stakes.includes(mesh) && !plan.includes(mesh)) };
+}
+const cutAt = ({ material }: THREE.Mesh) => (material as THREE.Material).clippingPlanes?.map(({ normal, constant }) => [...normal, constant]);
+afterEach(async () => { await mounted.unmount(); });
 
 describe('a building site', () => {
-  it('is a plan at first: all of the piece in one faint outline, which casts no shadow, and no fire', async () => {
+  it('is a plan at first: all of the piece in one tone that one sees through, which casts no shadow, and no fire', async () => {
     const { plan, built } = await site(0);
-    expect(plan.filter((m) => m.visible).map((m) => m.name)).toEqual(['stone']);
-    expect(plan[0]).toMatchObject({ castShadow: false, receiveShadow: false });
-    // of the plan's own colour, whatever the studs of the piece have
-    expect(plan[0].material).toMatchObject({ map: null, vertexColors: false, transparent: true });
+    expect(plan.map(({ material, renderOrder, castShadow, receiveShadow }) => [material, renderOrder, castShadow, receiveShadow])).toEqual([
+      [PLAN.front, PASS.front, false, false], [PLAN.tone, PASS.tone, false, false],
+    ]);
+    for (const pass of plan) {
+      const { min, max } = boxOf(pass);
+      expect([...min, ...max]).toEqual([-w / 2, 0, -d / 2, w / 2, h, d / 2].map((v) => expect.closeTo(v, 4)));
+    }
     expect(built).toEqual([]);
   });
 
   it('has as much of the piece itself stand in it as is built, from the ground up', async () => {
+    const { plan, built } = await site(0.25);
+    expect(plan).toHaveLength(2);
+    expect(built.map((mesh) => [isFlame(mesh.material as THREE.Material), mesh.castShadow]).sort()).toEqual([[false, true], [true, false]]);
+    // a quarter of its height, half as large again, from the ground it stands on
+    for (const mesh of built) expect(cutAt(mesh)).toEqual([[0, -1, 0, expect.closeTo(GROUND + 0.25 * h * TIMES, 9)]]);
+  });
+
+  it('goes on in the same place as the work does, and leaves whatever else is drawn of its kind whole', async () => {
     const { built } = await site(0.25);
-    expect(built.map((m) => [m.name, m.castShadow])).toEqual([['stone', true], ['fire', false]]);
-    for (const { material } of built) {
-      // a quarter of its two metres, half as large again, from the ground it stands on
-      const [upTo] = (material as THREE.Material).clippingPlanes!;
-      expect([upTo.normal.toArray(), upTo.constant]).toEqual([[0, -1, 0], 5.75]);
-    }
-    expect(stone.clippingPlanes).toBeNull(); // the finished pieces of its kind are whole
+    await mounted.change(() => useWork.setState({ progress: 0.5 }));
+    expect(looks().built).toEqual(built);
+    for (const mesh of built) expect(cutAt(mesh)![0][3]).toBeCloseTo(GROUND + 0.5 * h * TIMES, 9);
+    for (const { material } of meshesOf(H.wall as THREE.Object3D)) expect((material as THREE.Material).clippingPlanes).toBeNull();
+  });
+
+  it('lets go of what it made for itself when it is over', async () => {
+    const { built } = await site(0.25), gone = vi.fn();
+    for (const { material } of built) (material as THREE.Material).addEventListener('dispose', gone);
+    await mounted.change(() => useWork.setState({ progress: 0 }));
+    expect(gone).toHaveBeenCalledTimes(built.length);
+  });
+
+  it('has a stake at each corner of the ground that the piece takes', async () => {
+    const { stakes } = await site(0);
+    expect(stakes.map(({ position: { x, z } }) => [Math.abs(x), Math.abs(z)])).toEqual(Array(4).fill([w / 2, d / 2]));
+    expect(new Set(stakes.map(({ position: { x, z } }) => `${Math.sign(x)} ${Math.sign(z)}`)).size).toBe(4);
   });
 });

@@ -6,9 +6,8 @@
 // itself, mirroring RaiderRam.tsx's own split (that file owns the ram prop,
 // game/enemyAi/'s raider AI does the actual fighting).
 //
-// Drawn from the Siege Stair's own GLB through PropModel: the very piece the
-// player can place (`oc6096-5`, data/buildables), drawn the way Buildings.tsx
-// draws one. NOT through RiggedProp, as the ram is — the stair has no wheel,
+// Drawn as the very piece the player can place (the Siege Stair, `oc6096-5`,
+// Piece.tsx). NOT through RiggedProp, as the ram is — the stair has no wheel,
 // arm or flag for the rig lab to drive, the lab charted no parts for it, and
 // RiggedProp draws nothing at all for an asset without a parts chart. That is
 // how this ladder was invisible until 2026-10-08: it walked in, planted, was
@@ -28,8 +27,7 @@ import { Suspense, useRef } from 'react';
 import * as THREE from 'three';
 import { raiderLadderState } from '@/game/raiderLadder';
 import { settleWreck } from '@/game/raiderProps';
-import { BUILDABLE_BY_ID, heightOf } from '@/game/data/buildables';
-import PropModel from '../world/PropModel';
+import Piece from '../world/Piece';
 import { homeGroundY } from '@/game/ground';
 import { useWorldFrame } from '../world/useWorldFrame';
 
@@ -37,9 +35,8 @@ import { useWorldFrame } from '../world/useWorldFrame';
 // stone-and-timber stair moves more deliberately than a ram team rolling
 // their engine on its own wheels
 const LADDER_SPEED = 1.1;
-/** what the raiders bring is the player's own Siege Stair: its model, and its
- *  height (3.2 m — combat/structures.ts tests a shaft at half of it) */
-const STAIR = BUILDABLE_BY_ID['oc6096-5'];
+/** what the raiders bring is the player's own Siege Stair (combat/structures.ts tests a shaft at half its height) */
+const STAIR = 'oc6096-5';
 
 export default function RaiderLadder() {
   const group = useRef<THREE.Group>(null);
@@ -93,7 +90,7 @@ export default function RaiderLadder() {
   return (
     <group ref={group} visible={false}>
       <Suspense fallback={null}>
-        <PropModel url={STAIR.model!} height={heightOf(STAIR.id)} />
+        <Piece type={STAIR} />
       </Suspense>
     </group>
   );

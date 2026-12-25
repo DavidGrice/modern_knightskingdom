@@ -4,8 +4,9 @@
 // `generator`. It gets a few things wrong, and is not to be touched. So a file of its making is finished here as it is
 // loaded, before anybody has it: its parts are put right, what is round is made to look it, its colours are made as strong as
 // they are meant, its pictures turned upright, what the original does with some of those pictures is done, its gold and
-// silver are polished, its flags wave, and a siege engine is taken apart into what moves on it and what does not. The land
-// and the trees of the original's landscapes do not shine as its bricks do. A file made in any other way is left as it is.
+// silver are polished, its flags wave, and what has something that moves, as siege engines do, is taken apart into that and
+// the rest. The land and the trees of the original's landscapes do not shine as its bricks do. A file made in any other way is
+// left as it is.
 //
 // (The same models are read as OBJ files too: lib/obj/load.ts.)
 import type * as THREE from 'three';
@@ -13,7 +14,7 @@ import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { colourTops } from './brickTops';
 import { cutToShape } from './cardCutout';
 import { unfurlGlb } from './cloth';
-import { takeApart } from './engineParts';
+import { takeApart } from './movingParts';
 import { lightFlames } from './flames';
 import { materialsOf, meshesOf } from './meshesOf';
 import { dull } from './landscape';
@@ -22,6 +23,7 @@ import { modelName } from './modelName';
 import { pictureIn, pictureName } from './modelPictures';
 import { putGlbRight } from './modelPoses';
 import { PLASTIC } from './plastic';
+import { castAndCatchShadows } from './shadows';
 import { smooth } from './smooth';
 
 const CONVERTER = 'knightskingdom gltf_writer.py';
@@ -47,6 +49,7 @@ export async function finishModel(name: string, { asset, scenes, parser }: GLTF)
   await colourGlb(name, meshes);
   await unfurlGlb(name, meshes);
   takeApart(name, scenes.flatMap(meshesOf)); // (with those that there are more by now)
+  for (const mesh of scenes.flatMap(meshesOf)) castAndCatchShadows(mesh);
 }
 
 /** The files were made from OBJ files, number for number. But the colours there are a screen's, and a GLB gives them for the

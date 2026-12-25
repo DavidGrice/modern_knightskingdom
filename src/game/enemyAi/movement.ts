@@ -11,7 +11,7 @@ import { useGameStore, type GameState } from '@/game/store/gameStore';
 import { playerState } from '@/game/playerState';
 import { findPath, findPathIn, navReachable, steerRound, HOME_NAV_CELLS } from '@/game/navgrid';
 import { keepSolids, pushOutOfBox } from '@/game/fixedSolids';
-import { isBuilt, isDoorLike } from '@/game/types';
+import { isBuilt, isDoorLike, standsOpen } from '@/game/types';
 import { POND, WORLD_HALF } from '@/game/data/world';
 import { sizeFor } from '@/game/data/buildables';
 import { HOME_X, HOME_Z } from '@/game/data/villagers';
@@ -344,7 +344,7 @@ export function stopAtKeepWalls(m: Mob, world: string | null = null): void {
  *  the breach they had made */
 export function stopAtShutGates(m: Mob, st: GameState, world: string | null): void {
   for (const b of st.buildings) {
-    if (!isDoorLike(b.type) || !isBuilt(b) || (st.gateOpen[b.id] ?? true) || (b.world ?? null) !== world) continue;
+    if (!isDoorLike(b.type) || !isBuilt(b) || standsOpen(b, st.gateOpen) || (b.world ?? null) !== world) continue;
     const [sx, sz] = sizeFor(b.type, b.rot);
     const hx = sx / 2 + 0.5;
     const hz = sz / 2 + 0.5;

@@ -21,9 +21,7 @@ import { quarterTurnOf } from '@/lib/math';
 import { useGameStore } from '@/game/store/gameStore';
 import { campaignMark, placingCost } from '@/game/campaign';
 import { blueprintById, blueprintPitch } from '@/game/blueprints';
-import { BUILDABLE_BY_ID, BUILD_REGION, buildingsInRect, labAssetId, sizeFor } from '@/game/data/buildables';
-import { frontOf, halvesOf } from '@/game/data/fronts';
-import { labIsCorner } from '@/game/data/labCapabilities';
+import { BUILDABLE_BY_ID, BUILD_REGION, buildingsInRect, sizeFor } from '@/game/data/buildables';
 import { snapsAsWall, wallSnap } from '@/game/walls';
 import { snapDigRect } from '@/game/waterworks';
 import { WORLD_HALF } from '@/game/data/world';
@@ -31,7 +29,7 @@ import type { ItemId } from '@/game/types';
 import { CAM_BACK, CAM_H, buildArea, useBuildCamera } from './useBuildCamera';
 import { useBuildHotkeys } from './useBuildHotkeys';
 import { useHeldKeys } from '../fps/input/useHeldKeys';
-import BuildGhost from './BuildGhost';
+import BuildGhost, { type InHand, type Proposed } from './BuildGhost';
 import { useWorldFrame } from '../world/useWorldFrame';
 
 const REGION_CX = (BUILD_REGION.minX + BUILD_REGION.maxX) / 2;
@@ -51,6 +49,9 @@ const MAX_ROW = 24;
 // nothing and read as the tool being broken
 const MIN_MARQUEE = 0.6;
 
+interface Spot { x: number; z: number }
+const same = (a: Spot | null, b: Spot | null) => !!a && !!b && a.x === b.x && a.z === b.z;
+
 export default function BuildController() {
   const gl = useThree((s) => s.gl);
 
@@ -69,11 +70,20 @@ export default function BuildController() {
   const campaign = useGameStore((s) => s.campaign);
   const mark = campaignMark(destination, campaign, buildings);
   const area = buildArea({ x: regionCX, z: regionCZ }, mark?.trigger === 'build' ? mark : null);
+  /** how high its ground is: a claim's pieces stand at the claim's level */
+  const ground = claim?.groundY ?? 0;
 
   const keys = useHeldKeys();
-  const [ghost, setGhost] = useState<{ x: number; z: number } | null>(null);
+  const [ghost, setGhost] = useState<Spot | null>(null);
+  // where something has just been set down, until the cursor is taken to another spot or the next piece is turned. That one
+  // cannot stand in the same place, and its ghost, all in red over a site that has only just begun, would look as if something
+  // had gone wrong: it is not shown there for so long
+  const [laid, setLaid] = useState<Spot | null>(null);
   // the ghost moved: within its own cell it stays the same object, so a mouse moving about in one draws nothing anew
-  const moveGhost = (at: { x: number; z: number } | null) => setGhost((g) => (g && at && g.x === at.x && g.z === at.z ? g : at));
+  const moveGhost = (at: Spot | null) => {
+    setGhost((g) => (same(g, at) ? g : at));
+    setLaid((was) => (same(was, at) ? was : null));
+  };
   const [rot, setRot] = useState<0 | 1 | 2 | 3>(0);
   // freeform's true facing in radians (see PlacedBuilding.yaw) — kept in step
   // with `rot` whenever the mode is switched, so turning freeform on and off
@@ -195,6 +205,7 @@ export default function BuildController() {
     holdTime.current = 0;
     setPlaceFrac(0);
   }, [selection, blueprintSelection, moving]);
+  useEffect(() => { setLaid(null); }, [selection, blueprintSelection, moving, useYaw, useScale]);
 
   useWorldFrame((_, dt) => {
     // hold-to-place: hold LMB over a valid spot to commit a fresh piece or
@@ -217,8 +228,9 @@ export default function BuildController() {
         const frac = Math.min(1, holdTime.current / PLACE_HOLD_SECONDS);
         setPlaceFrac(frac);
         if (frac >= 1) {
-          if (blueprintSelection) placeBlueprintAt(blueprintSelection, ghost.x, ghost.z, useRot);
-          else if (activeType) placeBuilding(activeType, ghost.x, ghost.z, useRot, useYaw, useScale);
+          const stands = blueprintSelection ? placeBlueprintAt(blueprintSelection, ghost.x, ghost.z, useRot)
+            : !!activeType && placeBuilding(activeType, ghost.x, ghost.z, useRot, useYaw, useScale);
+          if (stands) setLaid(ghost);
           holdCellKey.current = null;
           holdTime.current = 0;
           setPlaceFrac(0);
@@ -260,9 +272,8 @@ export default function BuildController() {
     };
   }
 
-  // Wave 17 #1 · ghost used to stay null (and with it the ENTIRE preview —
-  // box, footprint, wireframe, arrow, tick, all gated on `ghost` together at
-  // the render below) from the moment a piece was selected/move-armed until
+  // Wave 17 #1 · ghost used to stay null (and with it the ENTIRE preview,
+  // all of it gated on `ghost` together at the render below) from the moment a piece was selected/move-armed until
   // the mouse happened to cross the canvas and the ground-plane's
   // onPointerMove wrote a value in. Seed it synchronously off the build
   // camera's own current focus point the instant activeType goes truthy, so
@@ -325,7 +336,7 @@ export default function BuildController() {
   // each previewed cell's own verdict, in run order — the same three questions
   // placeRow will ask when it commits (paid for, standable, not on top of the
   // segment before it)
-  const rowPreview = useMemo(() => {
+  const rowPreview = useMemo((): Proposed[] => {
     if (!activeType || rowCells.length === 0) return [];
     const [sx, sz] = sizeFor(activeType, useRot);
     const taken: { x: number; z: number }[] = [];
@@ -335,7 +346,7 @@ export default function BuildController() {
       const clash = taken.some((t) => Math.abs(t.x - c.x) < sx - 0.02 && Math.abs(t.z - c.z) < sz - 0.02);
       const ok = !stopped && i < rowAfford && ev.valid && !clash;
       if (!ok) stopped = true; else taken.push(c);
-      return { x: c.x, z: c.z, y: ev.y, ok };
+      return { type: activeType, x: c.x, y: ev.y, z: c.z, rot: useRot, ok };
     });
   }, [activeType, rowCells, useRot, rowAfford, evalPlacement, buildings]);
 
@@ -360,19 +371,6 @@ export default function BuildController() {
     [waterRect, digPreview, buildings],
   );
 
-  // sizeFor's swapped [sx,sz] is for grid-snap math only (snapPoint above) —
-  // the ghost mesh itself must use the model's own unswapped footprint and a
-  // real rotation-y, exactly like the real placed piece (Buildings.tsx +
-  // PropModel.tsx), or a rotated-but-square-swap piece never visibly turns
-  // and an asymmetric piece's ghost never matches its actual rotated shape.
-  const gsx = def?.size[0] ?? 1;
-  const gsz = def?.size[2] ?? 1;
-  const gh = def?.size[1] ?? 1;
-  const gy = placement?.y ?? 0;
-  const gyaw = useYaw;
-  // where its front is, for the arrow — a corner turns a run either way, so it
-  // has no meaningful one to point at (see labIsCorner)
-  const front = def && !labIsCorner(labAssetId(def.id)) ? { turn: frontOf(def.id), ...halvesOf(def.id) } : null;
   // Wave 8 · is the ghost currently LATCHED to a neighbouring wall? Re-asking
   // wallSnap about the already-snapped point rather than threading a second
   // piece of state out of snapPoint: the answer is by construction the same
@@ -380,15 +378,9 @@ export default function BuildController() {
   const wallLink = activeType && ghost && !freeform
     ? wallSnap(activeType, useRot, ghost.x, ghost.z, buildings, destination ?? null)
     : null;
-  const linkedTo = wallLink && Math.abs(wallLink.x - ghost!.x) < 0.01 && Math.abs(wallLink.z - ghost!.z) < 0.01
+  const joins = wallLink && Math.abs(wallLink.x - ghost!.x) < 0.01 && Math.abs(wallLink.z - ghost!.z) < 0.01
     ? buildings.find((b) => b.id === wallLink.toId) ?? null
     : null;
-
-  // rebuilt only when the piece's footprint actually changes, not per frame
-  const ghostEdges = useMemo(
-    () => new THREE.EdgesGeometry(new THREE.BoxGeometry(gsx, gh, gsz)),
-    [gsx, gh, gsz],
-  );
 
   // asked again only when the answer can have changed: a stamp asks about each of up to 60 pieces, and holding to place
   // draws this sixty times a second
@@ -400,6 +392,21 @@ export default function BuildController() {
   );
   const blueprintAffordable = blueprintEval ? canAfford(blueprintEval.cost) : false;
   const blueprintValid = !!blueprintEval?.valid && blueprintAffordable;
+
+  /** nothing is shown where something has just been set down, for as long as nothing else may stand there */
+  const rests = same(ghost, laid) && !(blueprint ? blueprintValid : valid);
+  // the piece in hand, where it would stand now. (The run's own pieces have the one it begins with among them.)
+  const y = placement?.y ?? 0;
+  const held = useMemo((): InHand | null => (
+    activeType && ghost && !rests && !rowPreview.length
+      ? { type: activeType, x: ghost.x, y, z: ghost.z, rot: useRot, yaw: useYaw, scale: useScale, ok: valid, free: freeform, joins }
+      : null
+  ), [activeType, ghost, rests, rowPreview, y, useRot, useYaw, useScale, valid, freeform, joins]);
+  // (the list stays the same while nothing in it changes: every piece in it is written to the graphics card anew if not)
+  const laying = useMemo((): Proposed[] => [
+    ...(held ? [held] : rowPreview),
+    ...(rests ? [] : blueprintEval?.pieces ?? []).map((piece) => ({ ...piece, ok: piece.valid && blueprintAffordable })),
+  ], [held, rowPreview, rests, blueprintEval, blueprintAffordable]);
 
   return (
     <group>
@@ -419,7 +426,7 @@ export default function BuildController() {
           at the Siege Camp) and met the plane some 26 m beyond the point
           under the mouse, so the ghost landed there */}
       <mesh
-        position={[(area.minX + area.maxX) / 2, (claim?.groundY ?? 0) + 0.001, (area.minZ + area.maxZ) / 2]}
+        position={[(area.minX + area.maxX) / 2, ground + 0.001, (area.minZ + area.maxZ) / 2]}
         rotation-x={-Math.PI / 2}
         visible={false}
         onPointerMove={(e) => {
@@ -494,8 +501,9 @@ export default function BuildController() {
             // a run of one is just a placement, and placeRow reports it as a
             // run — send the single-piece path instead so the feedback matches
             // what the hand actually did
-            if (activeType && cells.length > 1) placeRow(activeType, cells, useRot);
-            else if (activeType && cells.length === 1) placeBuilding(activeType, cells[0].x, cells[0].z, useRot, useYaw);
+            const stands = activeType && cells.length > 1 ? placeRow(activeType, cells, useRot) > 0
+              : !!activeType && cells.length === 1 && placeBuilding(activeType, cells[0].x, cells[0].z, useRot, useYaw);
+            if (stands) setLaid(cells[0]);
             return;
           }
           if (dragRaw.current && marqueeTool) {
@@ -517,10 +525,8 @@ export default function BuildController() {
         <planeGeometry args={[WORLD_HALF * 2 + area.maxX - area.minX, WORLD_HALF * 2 + area.maxZ - area.minZ]} />
       </mesh>
       <BuildGhost
-        activeType={activeType} def={def} ghost={ghost} rowCells={rowCells} gyaw={gyaw} gy={gy} gsx={gsx} gsz={gsz} gh={gh}
-        valid={valid} useScale={useScale} moving={moving} placeFrac={placeFrac} ghostEdges={ghostEdges} front={front}
-        freeform={freeform} linkedTo={linkedTo} rowPreview={rowPreview} marquee={marquee} marqueeHits={marqueeHits}
-        waterRect={waterRect} waterEval={waterEval} blueprintEval={blueprintEval} blueprintAffordable={blueprintAffordable}
+        laying={laying} rising={placeFrac} held={held} ground={ground} marquee={marquee} marqueeHits={marqueeHits}
+        waterRect={waterRect} waterEval={waterEval}
       />
     </group>
   );

@@ -1,11 +1,11 @@
 // The siege engines of the catalogue as whoever works them sees them: which way each of them shoots, what it throws and
 // from where, how far round that can be turned, and where its crew stands.
 //
-// Whatever can be measured is measured on the original's own models (lib/engineParts.ts: what on them moves, and about
+// Whatever can be measured is measured on the original's own models (lib/movingParts.ts: what on them moves, and about
 // what). A piece is an engine if something flies off its model, and by nothing else: no list says which they are.
-import { enginePartsOf, throwings, type EngineParts, type InFile, type Load, type Throwing } from '@/lib/engineParts';
+import { movingPartsOf, throwings, type MovingParts, type InFile, type Load, type Throwing } from '@/lib/movingParts';
 import { wrapAngle } from '@/lib/math';
-import { heightOf, labAssetId } from './buildables';
+import { BUILDABLE_BY_ID, labAssetId } from './buildables';
 
 /** A place on an engine, metres: ahead of what it is told from, to the left of that, and over the ground */
 export interface Place { readonly ahead: number; readonly left: number; readonly up: number }
@@ -104,8 +104,8 @@ function wayOf({ arm, load }: Throwing): readonly [x: number, z: number] {
   return [load.nose![0], -load.nose![2]];
 }
 
-function make(asset: string, { foot, size, moves }: EngineParts, height: number): Engine {
-  const unit = height / size[1], throwing = throwings({ foot, size, moves });
+function make(asset: string, moving: MovingParts, unit: number): Engine {
+  const { foot } = moving, throwing = throwings(moving);
   const stood = ([x, y, z]: InFile): Stood => ({ x: (x - foot[0]) * unit, y: (foot[1] - y) * unit, z: (z - foot[2]) * -unit });
   const ways = throwing.map(wayOf);
   const front = LOOKS_AHEAD_OF_ITS_CREW[asset] ?? Math.atan2(...([0, 1].map((i) => ways.reduce((sum, way) => sum + way[i], 0)) as [number, number]));
@@ -137,8 +137,8 @@ const made = new Map<string, Engine | null>();
 export function engineOf(type: string): Engine | null {
   let engine = made.get(type);
   if (engine === undefined) {
-    const asset = labAssetId(type), parts = enginePartsOf(asset);
-    made.set(type, engine = parts ? make(asset, parts, heightOf(type)) : null);
+    const asset = labAssetId(type), moving = movingPartsOf(asset);
+    made.set(type, engine = moving && throwings(moving).length ? make(asset, moving, BUILDABLE_BY_ID[type].made!.unit) : null);
   }
   return engine;
 }

@@ -1,25 +1,26 @@
-// What moves on a siege engine of the original's, and what flies off it.
+// What moves on a model of the original's, a siege engine's most of all, and what flies off that.
 //
 // The original game keeps a model as a tree of parts: a catapult throws because the part that is its arm is turned about its
 // axle, and takes along the bucket and the stone in it. The converter that made our files of its models put each of them down
-// in one piece. Here an engine is taken apart again as it is loaded: whatever moves on it is a group of its own, whose
-// origin is on the axis it goes about, and what it carries is in there with it. Who only draws the model need not know. Which
-// parts those are, and where their axes go, tools/model-parts.py found in the original's own models: it says what the
-// table holds.
+// in one piece. Here a model is taken apart again as it is loaded: whatever moves on it is a group of its own, whose origin is
+// on the axis it goes about, and what it carries is in there with it. (`userData.moves` says so of the group: whoever puts
+// the meshes of a model together leaves it alone, lib/fold.ts.) Who only draws the model need not know. Which parts those
+// are, and where their axes go, tools/model-parts.py found in the original's own models: it says what the table holds.
 import * as THREE from 'three';
 import { takeOut, type Run } from './corners';
-import table from './engineParts.generated.json';
+import table from './movingParts.generated.json';
 import { originalName } from './modelName';
 
 /** a place in a model's file, or a way to go: in its own units, of which heights grow downwards */
 export type InFile = readonly [x: number, y: number, z: number];
 
 /** what an engine throws, or shoots */
-export type Load = 'stone' | 'barrel' | 'bolt' | 'missile';
+const LOADS = ['stone', 'barrel', 'bolt', 'missile'] as const;
+export type Load = (typeof LOADS)[number];
 
-/** One thing on an engine that moves (tools/model-parts.py, `engines`) */
+/** One thing on a model that moves (tools/model-parts.py, `moves`) */
 export interface MovingPart {
-  readonly is: 'turret' | 'crossbow' | 'arm' | Load;
+  readonly is: 'turret' | 'crossbow' | 'arm' | 'beam' | 'leaf' | 'gate' | 'portcullis' | Load;
   readonly about: InFile;
   readonly axle?: InFile;
   readonly nose?: InFile;
@@ -27,28 +28,30 @@ export interface MovingPart {
   readonly carries?: readonly MovingPart[];
 }
 
-export interface EngineParts {
+export interface MovingParts {
   readonly foot: InFile;
   readonly size: InFile;
   readonly moves: readonly MovingPart[];
 }
 
-/** how the engine whose model is called `name` works; undefined if that is no engine */
-export const enginePartsOf = (name: string): EngineParts | undefined => (
-  (table as unknown as Readonly<Record<string, EngineParts>>)[originalName(name)]
+/** what moves on the model called `name`; undefined if nothing does */
+export const movingPartsOf = (name: string): MovingParts | undefined => (
+  (table as unknown as Readonly<Record<string, MovingParts>>)[originalName(name)]
 );
 
 /** One thing that an engine throws, and what it throws it with: an arm, or none, for a bolt and a missile fly off by
  *  themselves; on something that turns, or on nothing that does. */
 export interface Throwing { readonly turns?: MovingPart; readonly arm?: MovingPart; readonly load: MovingPart & { readonly is: Load } }
 
-/** all that `engine` throws, one after the other */
-export function throwings(engine: EngineParts): Throwing[] {
+const isLoad = (part: MovingPart): part is Throwing['load'] => (LOADS as readonly string[]).includes(part.is);
+
+/** all that a model throws, one after the other: nothing, if it is no engine */
+export function throwings({ moves }: MovingParts): Throwing[] {
   const from = (part: MovingPart, on: Omit<Throwing, 'load'>): Throwing[] => {
-    if (!part.carries) return [{ ...on, load: part as Throwing['load'] }];
-    return part.carries.flatMap((carried) => from(carried, { ...on, [part.is === 'arm' ? 'arm' : 'turns']: part }));
+    if (isLoad(part)) return [{ ...on, load: part }];
+    return (part.carries ?? []).flatMap((carried) => from(carried, { ...on, [part.is === 'arm' ? 'arm' : 'turns']: part }));
   };
-  return engine.moves.flatMap((part) => from(part, {}));
+  return moves.flatMap((part) => from(part, {}));
 }
 
 /** what the group of a part is called: by where it is, for there may be two of a kind */
@@ -57,15 +60,41 @@ const called = ({ is, about }: MovingPart): string => `${is} ${about}`;
 /** the group of `part` in a model that was taken apart, or in a copy of one */
 export const groupOf = (model: THREE.Object3D, part: MovingPart): THREE.Object3D | undefined => model.getObjectByName(called(part));
 
+/** the group of the first part of its kind in anything that has such models in it */
+export function groupOfKind(models: THREE.Object3D, is: MovingPart['is']): THREE.Object3D {
+  let group: THREE.Object3D | undefined;
+  models.traverse((o) => { if (!group && o.name.startsWith(`${is} `)) group = o; });
+  if (!group) throw new Error(`there is no ${is} in this model`);
+  return group;
+}
+
+/** by the model it is of: each of its parts that somebody has drawn by itself */
+const apart = new WeakMap<THREE.Object3D, Map<string, THREE.Group>>();
+
+/** What `url` names of the `model` in its file: all of it, or only one of the parts that move ("…/oc6098-2.glb#gate"), which
+ *  is then a model of its own, with what that carries. Whoever asks for the same is given the same. */
+export function namedBy(url: string, model: THREE.Group): THREE.Group {
+  const is = url.split('#')[1];
+  if (!is) return model;
+  const parts = apart.get(model) ?? new Map<string, THREE.Group>();
+  let part = parts.get(is);
+  if (!part) apart.set(model, parts.set(is, part = new THREE.Group().add(groupOfKind(model, is as MovingPart['is']).clone(true))));
+  return part;
+}
+
+/** the file that `url` names a model of, or a part of one */
+export const fileIn = (url: string): string => url.split('#')[0];
+
 /** Takes the model `name` apart, as it comes out of its .glb file: `meshes`, one to a material, and after them those that
  *  were made of some of their triangles since (corners.ts). */
 export function takeApart(name: string, meshes: readonly THREE.Mesh[]): void {
-  const engine = enginePartsOf(name);
-  if (!engine) return;
+  const parts = movingPartsOf(name);
+  if (!parts) return;
   const triangles = trianglesOf(meshes);
   const setApart = (part: MovingPart, holder: THREE.Object3D, from: THREE.Vector3): void => {
     const group = new THREE.Group(), about = new THREE.Vector3().fromArray(part.about);
     group.name = called(part);
+    group.userData.moves = true;
     group.position.subVectors(about, from);
     holder.add(group);
     for (const [mesh, runs] of triangles.take(part.runs)) {
@@ -76,7 +105,7 @@ export function takeApart(name: string, meshes: readonly THREE.Mesh[]): void {
     }
     for (const carried of part.carries ?? []) setApart(carried, group, about);
   };
-  for (const part of engine.moves) setApart(part, meshes[0].parent!, new THREE.Vector3());
+  for (const part of parts.moves) setApart(part, meshes[0].parent!, new THREE.Vector3());
   const left = triangles.left();
   for (const mesh of meshes) {
     if (left.has(mesh)) mesh.geometry = cut(mesh, left.get(mesh)!);

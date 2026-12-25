@@ -5,7 +5,7 @@
 // export the game draws elsewhere drops. So an animated prop loads the OBJ,
 // groups its meshes by lab role, and hands back one pivoted THREE.Group per
 // role for a renderer to drive. (Siege engines are no such props: what moves
-// on them is read from the original's own files, lib/engineParts.ts.)
+// on them is read from the original's own files, lib/movingParts.ts.)
 //
 // It is stood in the world as PropModel stands its models (obj/standUpright.ts), so that a rigged prop takes the place of
 // the still one exactly.
@@ -13,7 +13,6 @@ import * as THREE from 'three';
 import { loadObjMtl } from './obj/load';
 import { standUpright } from './obj/standUpright';
 import { partRolesFor, loadPartRoles } from './rigParts';
-import type { PieceHeight } from './scale';
 import { castAndCatchShadows } from './shadows';
 
 const BASE = '/assets/props/objrig/';
@@ -87,16 +86,13 @@ function noRig(id: string, why: string): null {
 }
 
 /**
- * Load a prop as role-grouped, individually pivotable parts.
+ * Load a prop, life size, as role-grouped, individually pivotable parts.
  * Each part group is pivoted at its own geometric centre so a renderer can
- * rotate it (a wheel about its axle) without
- * the mesh flying off across the model. Life size, or `height` metres tall,
- * which is for a piece of the catalogue. Resolves `null` when there is no rig
- * to load (see noRig).
+ * rotate it (a wheel about its axle) without the mesh flying off across the
+ * model. Resolves `null` when there is no rig to load (see noRig).
  */
-export function loadRiggedProp(id: string, height?: PieceHeight): Promise<RiggedProp | null> {
-  const key = `${id}@${height}`;
-  let p = cache.get(key);
+export function loadRiggedProp(id: string): Promise<RiggedProp | null> {
+  let p = cache.get(id);
   if (!p) {
     p = (async () => {
       await loadPartRoles();
@@ -167,11 +163,11 @@ export function loadRiggedProp(id: string, height?: PieceHeight): Promise<Rigged
         parts[role] = g;
       }
 
-      const stood = standUpright(id, inner, height);
+      const stood = standUpright(id, inner);
       for (const g of Object.values(parts)) g.userData.radius *= stood.scale.x;
       return { group: new THREE.Group().add(stood), parts };
     })();
-    cache.set(key, p);
+    cache.set(id, p);
   }
   return p;
 }

@@ -8,7 +8,7 @@ import { roadEntry, roadEntryOut } from './data/road';
 import { HOME_X, HOME_Z } from './data/villagers';
 import { findPath, getNavGrid, navReachable, HOME_NAV_CELLS } from './navgrid';
 import { KEEP_SITE_ID, siteById, siteGate, siteSocketOutside, siteSocketWorld, siteSockets } from './sites/sites';
-import { isBuilt, isDoorLike, isHomeBuilding, type PlacedBuilding } from './types';
+import { isBuilt, isDoorLike, isHomeBuilding, standsOpen, type PlacedBuilding } from './types';
 
 // A raider-pushed battering ram: the AI-driven counterpart to the player's
 // own pushable cart (see game/carts.ts's cartState, siege.ts's ramCheck).
@@ -93,7 +93,7 @@ export function ramSpawn(): { x: number; z: number } {
 export function raiderRamGate(
   buildings: PlacedBuilding[], gateOpen: Record<string, boolean>, keep: KeepState | null = null,
 ): { id: string; x: number; z: number } | undefined {
-  const gate = buildings.find((b) => isDoorLike(b.type) && isHomeBuilding(b) && isBuilt(b) && !(gateOpen[b.id] ?? true));
+  const gate = buildings.find((b) => isDoorLike(b.type) && isHomeBuilding(b) && isBuilt(b) && !standsOpen(b, gateOpen));
   if (gate) return gate;
   const site = keep && siteById({ keep, sites: [] }, KEEP_SITE_ID);
   const sock = site && siteSockets(site).find((s) => siteGate(site, s.id) === 'shut');

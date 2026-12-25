@@ -1,8 +1,8 @@
 'use client';
 // CLN-14 · one region's navigation grid — obstacle rasterization, the height field, and A* — moved verbatim out of
 // game/navgrid.ts (which re-exports NavGrid; its header explains what the grid is derived from).
-import { collisionBoxesFor, type CollisionBox } from '../data/buildables';
-import { isBuilt, isDoorLike, isHomeBuilding, type PlacedBuilding } from '../types';
+import { solidsOf, type CollisionBox } from '../data/buildables';
+import { isBuilt, isHomeBuilding, standsOpen, type PlacedBuilding } from '../types';
 import { activeTerrainExclusions, terrainBlocks } from '../navTerrain';
 import { drawnSolids, fixedSolids, type SolidBox, type WorldSolid } from '../fixedSolids';
 import { wideSolids } from './wideSolids';
@@ -81,7 +81,7 @@ interface NavGridOptions {
  * copy of "which pieces actually block something here." Purely mechanical —
  * `rebuild()`'s own behavior is unchanged, this is the same filter it always
  * ran, just callable from two places now. Boxes come back in the piece's own
- * local frame exactly as `collisionBoxesFor` returns them — translating by
+ * local frame exactly as `solidsOf` returns them — translating by
  * `b.x/b.y/b.z` is each caller's own job, since one wants a flattened 2D
  * footprint and the other a real 3D box.
  */
@@ -96,18 +96,9 @@ export function forEachObstacleBox(
     if (!isBuilt(b)) continue;
     const buildingRegion = isHomeBuilding(b) ? null : (b.world ?? null);
     if (buildingRegion !== region) continue;
-    // iteration 2.10 — an open gate has zero collision, matching
-    // game/playerPhysics/collide.ts's own player-collision loop exactly
-    // (`b.type === 'gate' && (gateOpen[b.id] ?? true) => passable`).
-    // Found while verifying §2.5's "gate vs wall" checklist item: this
-    // check was simply absent before, so every gate — open or closed —
-    // was permanently solid to findPath/navSteer regardless of state,
-    // while the player could already walk straight through an open one.
-    // Wave 8 · an opened door is as walkable as a raised gate — the two are
-    // one rule now (isDoorLike), so a villager routes through the door you
-    // left open instead of walking round your whole yard
-    if (isDoorLike(b.type) && (useGameStore.getState().gateOpen[b.id] ?? true)) continue;
-    for (const box of collisionBoxesFor(b.type, b.rot)) cb(b, box);
+    // one that stands open is walked through here as by the player (game/playerPhysics/collide.ts): a villager's way
+    // leads through the door you left open, instead of round your whole yard
+    for (const box of solidsOf(b, standsOpen(b, useGameStore.getState().gateOpen))) cb(b, box);
   }
 }
 

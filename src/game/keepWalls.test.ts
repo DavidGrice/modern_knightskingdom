@@ -107,6 +107,7 @@ describe('a finished keep stops walkers (the home grid)', () => {
     grid();
     expect(gateOpen()).toBe('absent'); // a gatehouse is open until it is shut: no old keep is shut
     expect(navBlocked(0, -6.8)).toBe(false);
+    expect([navBlocked(-2.8, -6.8), navBlocked(2.8, -6.8)]).toEqual([true, true]); // its towers stand for all that
     expect(findPath(0, 20, 2, 2)).not.toBeNull();
     shut();
     game().damageKeepPart('e', 999, 'was battered');
@@ -132,7 +133,7 @@ describe('a finished keep stops walkers (the home grid)', () => {
     shut();
     const closed = wideSolids(null);
     expect(closed).not.toBe(open);
-    expect(closed.length).toBe(open.length + 1);
+    expect(closed.length).toBe(open.length - 1); // shut, the gatehouse is one box; open, its two towers
     expect(wideSolids(null)).toBe(closed);
   });
 });
@@ -154,13 +155,25 @@ describe('the player at the keep\'s walls (collide)', () => {
     expect(step(-6.5, 0.5, 2.5)).not.toEqual({ nx: -6.5, nz: 0.5 }); // the low run (3.4 m, no walk), feet at 2.5
   });
 
-  it('passes the gatehouse standing open, is stopped by it shut, and passes a ruin', () => {
+  it('passes the gatehouse standing open, is stopped by its towers and by it shut, and passes a ruin', () => {
     ring();
     expect(step(0, -7.9)).toEqual({ nx: 0, nz: -7.9 });
+    expect(step(1.1, -6.8)).toEqual({ nx: 1.1, nz: -6.8 }); // the way through is as wide as the gate's: 3.2 m
+    expect(step(1.3, -6.8).nx).toBeCloseTo(1.6 - PLAYER_RADIUS, 9);
+    expect(step(-1.3, -6.8).nx).toBeCloseTo(-1.6 + PLAYER_RADIUS, 9);
+    expect(step(3, -7.9).nz).toBeCloseTo(-8 - PLAYER_RADIUS, 9);
     shut();
     expect(step(0, -7.9).nz).toBeCloseTo(-8 - PLAYER_RADIUS, 9);
     game().damageKeepPart('n', 999, 'was battered');
     expect(step(0, -7.9)).toEqual({ nx: 0, nz: -7.9 });
+  });
+
+  it('passes one in a side of the ring as well, between towers that stand to either side of the way', () => {
+    expect(game().placeBuilding('keep', 0, 0, 0)).toBe(true);
+    stand('e', 'gatehouse');
+    expect(step(7.9, 0)).toEqual({ nx: 7.9, nz: 0 });
+    expect([step(6.8, 1.3).nz, step(6.8, -1.3).nz]).toEqual([1.6 - PLAYER_RADIUS, -1.6 + PLAYER_RADIUS].map((z) => expect.closeTo(z, 9)));
+    for (const z of [2.8, -2.8]) expect(step(7.9, z).nx).toBeCloseTo(8 + PLAYER_RADIUS, 9);
   });
 });
 
@@ -170,6 +183,7 @@ describe('a sightline at the keep\'s walls', () => {
     expect(hasLineOfSight(0, 1.2, 15, 0, 1.2, 2)).toBe(false);
     expect(hasLineOfSight(0, 3.6 + 1.2, 6.8, 0, 1.2, 20)).toBe(true); // a guard on the south run's walk
     expect(hasLineOfSight(0, 1.2, -15, 0, 1.2, 0)).toBe(true);
+    expect(hasLineOfSight(2.8, 1.2, -15, 2.8, 1.2, 0)).toBe(false); // one of its towers
     shut();
     expect(hasLineOfSight(0, 1.2, -15, 0, 1.2, 0)).toBe(false);
   });

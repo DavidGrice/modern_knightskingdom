@@ -4,8 +4,8 @@
 // whoever walks into it.
 //
 // None of it is given a size of its own. One of the original's models is as large as it is beside a minifigure
-// (lib/scale.ts), what the game makes itself was made for one, and a banner is the catalogue's.
-import { UNIT, type PieceHeight } from '@/lib/scale';
+// (lib/scale.ts), what the game makes itself was made for one, and a piece of the catalogue is as large as that says.
+import { UNIT } from '@/lib/scale';
 import type { Size } from '../types';
 import { BUILDABLE_BY_ID, heightOf } from './buildables';
 import { drawnAt, type ModelFile } from './modelSizes';
@@ -13,8 +13,6 @@ import { drawnAt, type ModelFile } from './modelSizes';
 /** a model that can be set down */
 export interface ModelThing {
   model: string;
-  /** a piece of the catalogue has a height of its own (lib/scale.ts) */
-  height?: PieceHeight;
   size: Size;
   /** its width and depth down where one walks, if it is wider above */
   foot?: readonly [w: number, d: number];
@@ -30,8 +28,6 @@ export const MODELS = {
   gem: lifeSize('castle_accessories/00_l3015300'),
   /** the throne: gold, and no larger than any chair */
   throne: lifeSize('castle_accessories/10_l407900'),
-  /** the lion on blue and white, hung from two pegs */
-  crest: { model: BUILDABLE_BY_ID.banner.model!, height: heightOf('banner'), size: BUILDABLE_BY_ID.banner.size },
   bush: lifeSize('scenery/l606400'),
   /** a man-high door of bars in its frame */
   barredDoor: lifeSize('windows_doors/12_l407100'),
@@ -42,8 +38,10 @@ export const MODELS = {
   siegeTower: { ...lifeSize('lab/oc6096b3'), foot: [128 * UNIT, 137 * UNIT] },
 } satisfies Record<string, ModelThing>;
 
-/** ...and what the game makes itself (each has its maker in Dressing.tsx) */
+/** ...and what the game makes itself, or has as a piece of the catalogue (each has its maker in Dressing.tsx) */
 export const MADE = {
+  /** the lion on blue and white, hung from two pegs */
+  crest: BUILDABLE_BY_ID.banner.size,
   /** its pole, a standard one of the original's; the flame stands on it */
   torch: [6.4 * UNIT, heightOf('torch'), 6.4 * UNIT],
   /** what a throne is raised on */
@@ -53,7 +51,7 @@ export const MADE = {
   hay: [1.1, 0.6, 1],
   /** straw to sleep on */
   pallet: [0.9, 0.2, 1.9],
-  /** rails to lean weapons and tools on (Rail.tsx); the first is a piece of the catalogue as well */
+  /** rails to lean weapons and tools on (Rail.tsx) */
   weaponRail: BUILDABLE_BY_ID.weapons_rack.size,
   toolRail: [1.2, 1.7, 0.6],
 } satisfies Record<string, Size>;

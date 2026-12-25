@@ -31,7 +31,7 @@ export function marksIn(st: Homestead): Mark[] {
       .map(({ id, type, x, y = 0, z, scale = 1 }): Mark => ({ id, keep: false, x, y: y + (heightOf(type) * scale) / 2, z })),
     ...KEEP_SOCKETS.filter(({ id }) => keepPieceStands(st, id))
       .map(({ id, x, z }): Mark => ({
-        id, keep: true, x: keep!.x + x, y: (keep!.y ?? 0) + KEEP_PART_BY_ID[keep!.parts[id]].height / 2, z: keep!.z + z,
+        id, keep: true, x: keep!.x + x, y: (keep!.y ?? 0) + heightOf(KEEP_PART_BY_ID[keep!.parts[id]].piece) / 2, z: keep!.z + z,
       })),
   ];
 }

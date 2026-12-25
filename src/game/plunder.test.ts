@@ -6,6 +6,7 @@ import { combatState, damagePlayer, resolveEnemyKill, useEnemyStore, type EnemyD
 import { worldEnv } from './env';
 import { roadEntry } from './data/road';
 import { WORLD_HALF } from './data/world';
+import { BUILDABLE_BY_ID } from './data/buildables';
 import { raidDirector } from './directors/raidDirector';
 import { raidSize, stockpileValue, thiefSlot } from './directors/raidTiming';
 import { raidActive, raidCooldown, raidForce, raidLost, raidPlan } from './directors/state';
@@ -58,6 +59,8 @@ beforeEach(() => {
 afterEach(() => { vi.restoreAllMocks(); newRouteFrame(Infinity); Object.assign(playerState, was); });
 
 const piece = (id: string, type: string, x: number, z: number, rot: 0 | 1 = 0): PlacedBuilding => ({ id, type, x, z, y: 0, rot, built: 1, world: null });
+/** from the middle of a gate to where he stands to batter it: his reach off its face */
+const AT_THE_GATE = BUILDABLE_BY_ID.gate.size[2] / 2 + 0.6;
 /** a square ring of the player's palisades (4 m each) of half-side `h` round (cx, cz), a gate in its south side */
 const pen = (cx: number, cz: number, h: number, tag = ''): PlacedBuilding[] => {
   const out: PlacedBuilding[] = [];
@@ -380,7 +383,7 @@ describe('shut off from the store, a thief batters his way to it (from the revie
   it('a store inside a walled pen: he batters its shut gate, then strips the store', () => {
     stood([...pen(40, -40, 8), piece('sp', 'stockpile', 40, -40)], { gate: false });
     useGameStore.setState({ inventory: { wood: 50 } });
-    expect(siegeWay(game(), 40, -20, 40, -40)!.at(-1)).toEqual({ x: 38, z: -40 + 8 + 1 + 0.6 });
+    expect(siegeWay(game(), 40, -20, 40, -40)!.at(-1)).toEqual({ x: 38, z: expect.closeTo(-40 + 8 + AT_THE_GATE, 9) });
     const data = raider(40, -20, { thief: true });
     const f = frameOf(data);
     const gate = () => game().buildings.find((b) => b.id === 'gate')!;
@@ -444,7 +447,7 @@ describe('shut off from the store, a thief batters his way to it (from the revie
 
   it('the outer of two rings round his mark is still battered: its far side lies between them', () => {
     stood([...pen(40, -40, 16, 'o'), ...pen(40, -40, 8)], { ogate: false, gate: false });
-    expect(siegeWay(game(), 40, -10, 40, -40)!.at(-1)).toEqual({ x: 38, z: -40 + 16 + 1 + 0.6 });
+    expect(siegeWay(game(), 40, -10, 40, -40)!.at(-1)).toEqual({ x: 38, z: expect.closeTo(-40 + 16 + AT_THE_GATE, 9) });
   });
 });
 

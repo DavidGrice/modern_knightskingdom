@@ -22,7 +22,7 @@ import { hideoutOf, quietFor } from '@/game/hideouts';
 import { strongholdRot } from '@/game/strongholds';
 import { BURN_SECONDS, campBurn } from '@/game/hideoutAssault';
 import { useRafPoll } from '@/components/hud/useRafPoll';
-import { Campfire } from './Buildings';
+import { Campfire } from './Handmade';
 import Dressing from './Dressing';
 import LabFlame from './LabFlame';
 import { gameClock } from '@/game/clock';

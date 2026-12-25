@@ -6,7 +6,7 @@
     python3 tools/model-parts.py figures --converter DIR FILE.lca... > src/lib/rig/figures.generated.json
     python3 tools/model-parts.py colours --converter DIR --pictures DIR FILE.lca... > src/lib/modelColours.generated.json
     python3 tools/model-parts.py cloths --converter DIR --pictures DIR FILE.lca... > src/lib/modelCloths.generated.json
-    python3 tools/model-parts.py engines --converter DIR --pictures DIR FILE.lca... > src/lib/engineParts.generated.json
+    python3 tools/model-parts.py moves --converter DIR --pictures DIR FILE.lca... > src/lib/movingParts.generated.json
 
 --converter   the folder with the converter that made our files (export_textured.py and what it needs), which lies in the
               knightskingdom repository: resources/model_files/tools
@@ -71,14 +71,18 @@ once the parts are put right:
             `sin(phase)` of its swing aside there, and as time goes by the phase grows: every wave runs away from where the
             cloth is held (the drawings of some are numbered the other way about)
 
-`engines`: how the siege engines work. By model, all of it in the file's own units and axes once the parts are put right:
+`moves`: what moves on a model by itself: how the siege engines work, and what else goes up and down or round. By model, all of
+it in the file's own units and axes once the parts are put right:
     foot    what stands on the ground right under the middle of it
     size    how wide it is, how high and how deep
     moves   what of it moves, or flies off, one after the other. Of each:
-        is      a `turret` or a `crossbow` turns about an upright axis, an `arm` swings about a level one, and the `stone`,
-                `barrel`, `bolt` or `missile` is what is thrown or shot
-        about   a point of that axis; of what is thrown, the middle of it
-        axle    the way an arm's axis goes: turned about this by a positive angle, it throws what lies on it up and over
+        is      a `turret`, a `crossbow` or a `beam` turns about an upright axis, and so does the `leaf` of a door or a window;
+                an `arm` swings about a level one, and the `stone`, `barrel`, `bolt` or `missile` is what is thrown or shot. A
+                `portcullis` is raised and lowered in its `gate`, which does not move itself: it is cut out of a castle to
+                stand alone
+        about   a point of that axis; of what has none, the middle of it
+        axle    the way the axis of an arm goes, or that of a leaf: turned about this by a positive angle, an arm throws what
+                lies on it up and over, and a leaf opens, away from its frame
         nose    the way a bolt or a missile points, and flies
         runs    its triangles in the .glb file, without those of what it carries
         carries what moves or flies off with it, each as these are (left out where there is nothing)
@@ -127,10 +131,11 @@ SET_OUT = {
     'template-07': {78: 'a jail tower', 180: 'a jail', 238: 'a tower'},
 }
 
-# How a siege engine works. Each thing on it that moves: what it is, where its axis is, its parts, and what it carries. The axis
-# goes through the middle of a joint that the original has there (which it does not show), or through the point that a part is
-# turned about: the number of either. What is thrown, or shot, has no axis, and is one part.
-ENGINES = {
+# What moves on a model, a siege engine's most of all. Each thing: what it is, where its axis is, its parts, and what it carries.
+# The axis goes through the middle of a joint that the original has there (which it does not show), through the middle of a part,
+# or through the point that one is turned about: the number of either. What is thrown, or shot, or raised and lowered has no
+# axis, and is one part.
+MOVES = {
     'oc6096-4': [('arm', 23, [30, 33], ('stone', 28))],
     'oc6096-3': [('arm', 13, [7, 16, 70], ('stone', 66))],
     'oc6032': [('arm', 101, [33, 36, 38], ('stone', 31))],
@@ -150,6 +155,13 @@ ENGINES = {
     # (these two point sideways, each from a pin that sticks out of the front of its brick. To shoot ahead, a crossbow swings
     # round the edge of the brick that it is nearest to there: that is a point of ours)
     'oc4806b2': [('crossbow', (88000, 28000, 16000), [62], ('bolt', 58)), ('crossbow', (24000, 28000, 16000), [69], ('bolt', 65))],
+    # no engines: the quintain, the gate in the front of King Leo's castle, a door of bars, and two windows (one opens to the
+    # left, one to the right)
+    'oc6095-2': [('beam', 26, [10, 14, 20, 22, 24, 26, 31, 33])],
+    'oc6098-2': [('gate', 71, [73], ('portcullis', 66))],
+    '12_l407100': [('leaf', 2, [5])],
+    '14_l453201': [('leaf', 2, [5])],
+    '16_l453202': [('leaf', 2, [5])],
 }
 
 # A part without a shape of its own, that only holds others together
@@ -172,7 +184,7 @@ NECK = 1000
 
 def main():
     ask = argparse.ArgumentParser(usage='see the head of this file')
-    ask.add_argument('what', choices=['poses', 'bakes', 'figures', 'colours', 'cloths', 'engines'])
+    ask.add_argument('what', choices=['poses', 'bakes', 'figures', 'colours', 'cloths', 'moves'])
     ask.add_argument('--converter', required=True)
     ask.add_argument('--pictures')
     ask.add_argument('models', nargs='+')
@@ -199,8 +211,8 @@ def main():
         print(table(colours_of))
     elif asked.what == 'cloths':
         print(table(cloths_of))
-    elif asked.what == 'engines':
-        print(table(engine_of))
+    elif asked.what == 'moves':
+        print(table(moves_of))
     else:
         print('{\n' + ',\n'.join(f'"{what}":{table(of)}' for what, of in (
             ('leftOut', left_out_of), ('overhead', overhead_of), ('setOut', set_out_of))) + '\n}')
@@ -383,10 +395,10 @@ def cloths_of(name, path, pictures):
     return [cloth(*found) for found in waving]
 
 
-def engine_of(name, path, pictures):
-    """How the siege engine at `path` works; None if it is none."""
+def moves_of(name, path, pictures):
+    """What moves on the model at `path`; None if nothing does."""
     from export_obj import mat_vec
-    if name not in ENGINES:
+    if name not in MOVES:
         return None
     root, _ = tree(path)
     placed = places_in(root)
@@ -423,15 +435,20 @@ def engine_of(name, path, pictures):
             to = [at - about[i] for i, at in enumerate(middle(*box([carried[0][1]])))]
             if to[2] * axle[0] - to[0] * axle[2] < 0:
                 axle = [-v for v in axle]
+        elif what == 'leaf':
+            # its frame is on one side of it, and it opens to the other
+            leaf, frame = ([at - about[i] for i, at in enumerate(middle(*box(of)))] for of in (parts, set(corners) - set(parts)))
+            if axle[1] * (leaf[2] * frame[0] - leaf[0] * frame[2]) > 0:
+                axle = [-v for v in axle]
         return {
-            'is': what, 'about': about, **({'axle': [tidy(v, 4) for v in axle]} if what == 'arm' else {}),
+            'is': what, 'about': about, **({'axle': [tidy(v, 4) for v in axle]} if what in ('arm', 'leaf') else {}),
             'runs': runs_of(parts, runs), **({'carries': [moving(*more) for more in carried]} if carried else {}),
         }
 
     low, high = box(corners)
     return {
         'foot': [tidy(v, 3) for v in (middle(low, high)[0], high[1], middle(low, high)[2])],
-        'size': [tidy(high[i] - low[i], 3) for i in range(3)], 'moves': [moving(*one) for one in ENGINES[name]],
+        'size': [tidy(high[i] - low[i], 3) for i in range(3)], 'moves': [moving(*one) for one in MOVES[name]],
     }
 
 

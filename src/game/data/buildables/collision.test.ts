@@ -1,5 +1,5 @@
 // Where a placed piece stands, and how it is placed to stand somewhere: its stone may be to one side of its model's middle,
-// and it is the stone that has to be on the square (collision.ts's solidOffset).
+// and it is the stone that has to be on the square (collision.ts's solidOffset). And what of it stops people.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { wrapAngle } from '@/lib/math';
 
@@ -8,7 +8,7 @@ const known = vi.hoisted(() => ({ shapes: null as Record<string, object[]> | nul
 vi.mock('../../collisionShapes', () => ({ shapeFor: (type: string) => known.shapes?.[type] ?? null, shapesLoaded: () => !!known.shapes }));
 
 import type { PlacedBuilding } from '../../types';
-import { knownSolidOffsetRotated, placedAt, solidOffsetRotated, standsAt } from './collision';
+import { collisionBoxesFor, knownSolidOffsetRotated, placedAt, solidOffsetRotated, solidsOf, standsAt } from './collision';
 
 const stone = (cx: number, cz: number) => [{ cx, cy: 1, cz, hx: 1, hy: 1, hz: 0.4 }];
 const placed = (over: Partial<PlacedBuilding>): PlacedBuilding => ({ id: 'b901', type: 'mc005', x: 0, z: 0, rot: 0, ...over });
@@ -38,5 +38,24 @@ describe('where a placed piece stands', () => {
     expect([solidOffsetRotated('mc006', 0), knownSolidOffsetRotated('mc006', 0)]).toEqual([[0, 0], null]);
     known.shapes = { mc006: stone(0, 0.5) };
     expect([solidOffsetRotated('mc006', 0), knownSolidOffsetRotated('mc006', 1)]).toEqual([[0, 0.5], [0.5, -0]]);
+  });
+});
+
+describe('what a placed piece stops people with', () => {
+  it('is all of it; and if it stands open, only what of it stays then', () => {
+    const post = { cx: -1.8, cy: 2, cz: 0, hx: 0.2, hy: 2, hz: 0.4, stays: true }, bars = { cx: 0, cy: 1.5, cz: 0.1, hx: 1.6, hy: 1.5, hz: 0.1 };
+    known.shapes = { gate: [post, bars] };
+    for (const rot of [0, 1, 2, 3]) {
+      const all = collisionBoxesFor('gate', rot);
+      expect(all).toHaveLength(2);
+      expect([solidsOf({ type: 'gate', rot: rot as 0 }, false), solidsOf({ type: 'gate', rot: rot as 0 }, true)]).toEqual([all, [all[0]]]);
+    }
+  });
+
+  it('is nothing of a door that is open: that is one thing, and goes as such', () => {
+    known.shapes = { door: stone(0, 0) };
+    expect([solidsOf({ type: 'door', rot: 0 }, false).length, solidsOf({ type: 'door', rot: 0 }, true)]).toEqual([1, []]);
+    known.shapes = null; // (nor before it is known what it is made of)
+    expect([solidsOf({ type: 'door', rot: 0 }, false).length, solidsOf({ type: 'door', rot: 0 }, true)]).toEqual([1, []]);
   });
 });

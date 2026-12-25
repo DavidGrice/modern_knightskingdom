@@ -1,12 +1,9 @@
 'use client';
-// Instanced rendering for repeated props (forest trees, rocks, herb patches, fences, a crypt's walls):
-// PropModel.tsx's per-node useModel+clone(true)+traverse path is fine for a
-// one-off prop, but a few dozen trees each paying that cost (plus a separate
-// draw call per sub-mesh) adds up. Here the same normalize-upright-and-ground
-// step runs once per (url, height) pair, each sub-mesh's local
-// transform is baked into its own geometry, and every node becomes one row in
-// that sub-mesh's InstancedMesh — same visual result as PropModel, one draw
-// call per sub-mesh instead of one per node.
+// Instanced rendering for repeated props (forest trees, rocks, herb patches) and pieces of the catalogue (fences, a crypt's
+// walls): a copy for each node is fine for a one-off prop, but a few dozen trees each paying that cost (plus a separate
+// draw call per sub-mesh) adds up. Here each sub-mesh's place in the model is baked into its own geometry, once, and every
+// node becomes one row in that sub-mesh's InstancedMesh — same visual result, one draw call per sub-mesh instead of one per
+// node.
 //
 // The rows are written when the nodes change and at no other time (placeInstances). They were drei's <Instances> until
 // 2026-12: a scene object for every part of every node, each worked out again and uploaded again on every frame — half
@@ -14,12 +11,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { isFlame } from '@/lib/flames';
+import { materialsOf, meshesOf } from '@/lib/meshesOf';
 import { modelName } from '@/lib/modelName';
 import { standUpright } from '@/lib/obj/standUpright';
-import type { PieceHeight } from '@/lib/scale';
 import { useFrame } from '@react-three/fiber';
 import { worldEnv } from '@/game/env';
 import { useModel } from '@/game/models';
+import { usePiece } from './Piece';
 
 /** O6's self-illumination baseline — see its own comment below for why it
  *  exists at all. */
@@ -28,6 +26,8 @@ const SELF_LIT_INTENSITY = 0.18;
 export interface SubMesh {
   geometry: THREE.BufferGeometry;
   material: THREE.Material;
+  /** when it is drawn, among what can be seen through: the higher the later (0 if nothing is said) */
+  renderOrder?: number;
 }
 
 /**
@@ -51,43 +51,33 @@ export function useDisposeSubMeshes(subMeshes: SubMesh[]): void {
   }, [subMeshes]);
 }
 
-function useInstancedSubMeshes(url: string, height: PieceHeight | undefined, selfLit: boolean): SubMesh[] {
+/** The meshes of `model`, each lying as it does in that, with geometries and materials that are nobody else's: a change to
+ *  one the model wears would show wherever else that is drawn. */
+function subMeshesOf(model: THREE.Object3D): SubMesh[] {
+  model.updateMatrixWorld(true);
+  return meshesOf(model).map((mesh) => ({
+    geometry: mesh.geometry.clone().applyMatrix4(mesh.matrixWorld), material: materialsOf(mesh)[0].clone(),
+  }));
+}
+
+/** O6 · small ground-level props (herb patches) read as "gone" at night: there is nothing about a small prop that reads
+ *  clearly at that light level. A resource that exists on the map must stay visibly findable regardless of the clock, so it
+ *  self-illuminates a little rather than depending purely on scene lighting — subtle in daylight (its own colour, at 18%),
+ *  the difference that actually matters at night. */
+function lightUp({ material }: SubMesh): void {
+  const { color, emissive } = material as THREE.MeshStandardMaterial;
+  if (!emissive) return;
+  emissive.copy(color);
+  (material as THREE.MeshStandardMaterial).emissiveIntensity = SELF_LIT_INTENSITY;
+}
+
+function useInstancedSubMeshes(url: string, selfLit: boolean): SubMesh[] {
   const scene = useModel(url);
   const subMeshes = useMemo(() => {
-    const holder = standUpright(modelName(url), scene.clone(true), height); // (as PropModel.tsx does)
-    holder.updateMatrixWorld(true);
-
-    const subMeshes: SubMesh[] = [];
-    holder.traverse((c) => {
-      if (!(c as THREE.Mesh).isMesh) return;
-      const mesh = c as THREE.Mesh;
-      const geometry = mesh.geometry.clone();
-      geometry.applyMatrix4(mesh.matrixWorld);
-      if (!geometry.getAttribute('normal')) geometry.computeVertexNormals();
-      // Clone rather than mutate the shared GLTF-cached material: useModel's
-      // cache is keyed by url, so the original object can be reused anywhere
-      // else this same GLB is loaded (e.g. a decorative PropModel elsewhere).
-      // `.clone()` on a mesh does not deep-clone its material, so writing
-      // `.side`/`.emissive` on the original silently leaked into every other
-      // consumer of the same asset.
-      const source = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
-      const material = source.clone() as THREE.MeshStandardMaterial;
-      material.side = THREE.DoubleSide;
-      // O6 · small ground-level props (herb patches) read as "gone" at night
-      // — ambient drops from 0.75 to 0.28 (env.ts) and there is nothing about
-      // a small prop that reads clearly at that light level. A resource that
-      // exists on the map must stay visibly findable regardless of the
-      // clock, so it self-illuminates a little rather than depending purely
-      // on scene lighting — subtle in daylight (its own baked color, at 18%),
-      // the difference that actually matters at night.
-      if (selfLit && material.emissive) {
-        material.emissive.copy(material.color);
-        material.emissiveIntensity = SELF_LIT_INTENSITY;
-      }
-      subMeshes.push({ geometry, material });
-    });
-    return subMeshes;
-  }, [scene, url, height, selfLit]);
+    const parts = subMeshesOf(standUpright(modelName(url), scene.clone(true))); // (as PropModel.tsx does)
+    if (selfLit) parts.forEach(lightUp);
+    return parts;
+  }, [scene, url, selfLit]);
   useDisposeSubMeshes(subMeshes);
   return subMeshes;
 }
@@ -167,8 +157,17 @@ export function placeInstances(mesh: THREE.InstancedMesh, nodes: readonly Instan
 
 const noRaycast = () => null;
 
+interface Batch {
+  /** where each is: keep its identity while nothing in it changes (memoise it), for a new array is written out again */
+  nodes: InstancedNode[];
+  /** see InstancedSubMeshes: off only for a small, compact patch */
+  frustumCulled: boolean;
+  /** whether it casts shadows and has them cast on it, as what stands in the world does */
+  shadows?: boolean;
+}
+
 /** One sub-mesh of a batch: an InstancedMesh with room for `capacity` rows, written when its nodes change. */
-function InstancedPart({ part, nodes, capacity, frustumCulled }: { part: SubMesh; nodes: InstancedNode[]; capacity: number; frustumCulled: boolean }) {
+function InstancedPart({ part, nodes, capacity, frustumCulled, shadows = true }: Batch & { part: SubMesh; capacity: number }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
   // before the frame that first draws them: a layout effect, not an effect
   useLayoutEffect(() => { if (mesh.current) placeInstances(mesh.current, nodes); }, [nodes]);
@@ -178,8 +177,9 @@ function InstancedPart({ part, nodes, capacity, frustumCulled }: { part: SubMesh
       args={[part.geometry, part.material, capacity]}
       // nothing asks a batch what it hit, and three would test every row of it
       raycast={noRaycast}
-      castShadow={!isFlame(part.material)}
-      receiveShadow
+      castShadow={shadows && !isFlame(part.material)}
+      receiveShadow={shadows}
+      renderOrder={part.renderOrder ?? 0}
       frustumCulled={frustumCulled}
     />
   );
@@ -191,13 +191,11 @@ function InstancedPart({ part, nodes, capacity, frustumCulled }: { part: SubMesh
  *  ResourceNodes.tsx's rock groups: dodecahedron primitives baked into
  *  SubMesh geometries the same way a GLB's are, then handed here).
  *
- *  `nodes` should keep its identity while nothing in it changes (memoise it): a new array is written out again.
- *
  *  `frustumCulled` has no default here because the right answer depends on how the nodes are spread. A batch is one
  *  draw with one culling sphere round all of its instances (instancesSphere), so culling is right, and worth having,
  *  for a batch that is often out of sight as a whole: a quarry's rocks, a crypt's walls. Turn it off only for a small,
  *  compact patch (trees, herbs), where there is nothing to save. */
-export function InstancedSubMeshes({ subMeshes, nodes, frustumCulled }: { subMeshes: SubMesh[]; nodes: InstancedNode[]; frustumCulled: boolean }) {
+export function InstancedSubMeshes({ subMeshes, nodes, ...as }: Batch & { subMeshes: SubMesh[] }) {
   // An instanced buffer cannot grow, so a batch that outgrows it is made anew (the capacity is in its key). It never
   // shrinks either: a batch that did, each time a herb was picked, had fewer rows in its buffer than it was asked to
   // draw when the herb came back, which Chrome lets pass and Firefox answers by drawing nothing (2026-07-28).
@@ -208,35 +206,29 @@ export function InstancedSubMeshes({ subMeshes, nodes, frustumCulled }: { subMes
     <>
       {subMeshes.map((part) => (
         <InstancedPart
-          key={`${part.geometry.uuid}:${capacity.current}`}
+          key={`${part.geometry.uuid}:${part.material.uuid}:${capacity.current}`}
           part={part}
           nodes={nodes}
           capacity={capacity.current}
-          frustumCulled={frustumCulled}
+          {...as}
         />
       ))}
     </>
   );
 }
 
-/** Renders every `node` as an instance of the same normalized GLB prop —
+/** Renders every `node` as an instance of the same prop, life size —
  *  drop-in replacement for mapping many <PropModel url={url} .../> when the
  *  nodes share one url and only their transform (and a per-node scale, e.g.
  *  a tree shrinking as it's chopped) differ. */
-export function InstancedProp({
-  url, height, nodes, selfLit = false, frustumCulled = true,
-}: {
+export function InstancedProp({ url, nodes, selfLit = false, frustumCulled = true }: Pick<Batch, 'nodes'> & {
   url: string;
-  /** how tall a piece of the catalogue stands (metres); nothing else says so for itself (lib/scale.ts) */
-  height?: PieceHeight;
-  nodes: InstancedNode[];
   /** O6 · give the instances a low, always-on emissive so they stay visibly
    *  findable at night instead of depending entirely on scene lighting. */
   selfLit?: boolean;
-  /** see InstancedSubMeshes: off only for a small, compact patch */
   frustumCulled?: boolean;
 }) {
-  const subMeshes = useInstancedSubMeshes(url, height, selfLit);
+  const subMeshes = useInstancedSubMeshes(url, selfLit);
   // Reported 2026-07-30: self-lit props (herb patches) stayed at full
   // brightness through dark, rainy weather — the fixed intensity above was
   // tuned to be subtle against FULL daylight ambient, but never dims back
@@ -254,4 +246,12 @@ export function InstancedProp({
     }
   });
   return <InstancedSubMeshes subMeshes={subMeshes} nodes={nodes} frustumCulled={frustumCulled} />;
+}
+
+/** ...and as one of the same piece of the catalogue (Piece.tsx) */
+export function InstancedPiece({ type, ...batch }: Batch & { type: string }) {
+  const piece = usePiece(type);
+  const subMeshes = useMemo(() => subMeshesOf(piece), [piece]);
+  useDisposeSubMeshes(subMeshes);
+  return <InstancedSubMeshes subMeshes={subMeshes} {...batch} />;
 }

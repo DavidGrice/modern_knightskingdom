@@ -2,7 +2,7 @@ import { createElement } from 'react';
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('./PropModel', async () => (await import('@/testing/scene')).props);
+vi.mock('@/game/models', async () => (await import('@/testing/models')).models);
 
 import { GUILDS } from '@/game/data/guilds';
 import { mountGround, unmountGround } from '@/game/ground';

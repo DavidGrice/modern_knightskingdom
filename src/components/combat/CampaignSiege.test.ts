@@ -14,7 +14,7 @@ vi.mock('../world/RiggedProp', async () => {
     },
   };
 });
-vi.mock('../world/PropModel', async () => (await import('@/testing/scene')).props);
+vi.mock('@/game/models', async () => (await import('@/testing/models')).models);
 vi.mock('../character/RiggedFigure', async () => (await import('@/testing/scene')).figures);
 vi.mock('../character/LoadoutGear', () => ({ default: () => null }));
 
@@ -38,7 +38,7 @@ import CampaignSiege from './CampaignSiege';
 const HERO: CharacterConfig = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
 const IV = 'challenge-4', O = WORLD_DESTINATION_BY_ID[IV].origin, ROAD = 0.512, DT = 1 / 20;
 const { tower: SPEC, column: COLUMN, engines: ENGINES } = CAMPAIGN[IV], TOWER = SPEC!.type, BOMB = '/assets/props/lab/l248901.glb';
-const { along, across } = halvesOf(TOWER), HIGH = heightOf(TOWER) as number;
+const { along, across } = halvesOf(TOWER), HIGH = heightOf(TOWER);
 
 let mounted: Mounted;
 /** the seconds at which its bomb has ticked */
@@ -150,11 +150,11 @@ describe("Cedric's attack tower", () => {
     expect(bomb.y).toBeGreaterThan(1);
   });
 
-  const { model } = BUILDABLE_BY_ID[TOWER];
+  const { model, made } = BUILDABLE_BY_ID[TOWER];
   it.skipIf(!hasFile(model!))('has it on a floor of its own (this machine only)', async () => {
     await visit(0);
     const bomb = drawn(TOWER)[0].worldToLocal(drawn(BOMB)[0].getWorldPosition(new THREE.Vector3()));
-    const stood = new THREE.Group().add(standUpright(TOWER, await loadGlb(model!), heightOf(TOWER)));
+    const stood = new THREE.Group().add(standUpright(TOWER, await loadGlb(model!), made!.unit));
     stood.updateMatrixWorld(true);
     const [floor] = new THREE.Raycaster(bomb.clone().setY(bomb.y + 0.3), new THREE.Vector3(0, -1, 0)).intersectObject(stood);
     expect(floor.point.y).toBeCloseTo(bomb.y, 1);

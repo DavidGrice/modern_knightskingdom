@@ -15,6 +15,7 @@ import { costBill } from '@/game/data/buildables';
 import type { ItemId } from '@/game/types';
 import { aName } from '@/lib/words';
 import PanelGone from './PanelGone';
+import PieceThumb from './PieceThumb';
 import PopupFrame from './PopupFrame';
 
 export default function KeepSocketPanel() {
@@ -61,7 +62,7 @@ export default function KeepSocketPanel() {
                   onClick={() => raise(site.id, socket.id, part.id)}
                   title={afford ? `Raise ${aName(part.name)}` : 'You are short of pieces'}
                 >
-                  <img className="keep-option-thumb" src={part.thumb} alt="" />
+                  <PieceThumb type={part.piece} className="keep-option-thumb" />
                   <div className="keep-option-body">
                     <div className="keep-option-name">{part.name}</div>
                     <div className="keep-option-blurb">{part.blurb}</div>

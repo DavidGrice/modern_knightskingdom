@@ -7,12 +7,12 @@
 // and a boundary stone at the near edge carrying its name.
 import { useMemo } from 'react';
 import { Billboard } from '@react-three/drei';
-import { BUILDABLE_BY_ID, heightOf } from '@/game/data/buildables';
+import { BUILDABLE_BY_ID } from '@/game/data/buildables';
 import { deedName, GROUNDS, groundOpen, type RectSection } from '@/game/data/grounds';
 import { CULTIVATED_PLOTS, MAX_PLOT_STAGE, plotStakeAt } from '@/game/data/cultivatedPlots';
 import { distanceToRoad, ROAD_REACH, ROAD_TILE, roadGateFor, routeCells } from '@/game/data/road';
 import { useGameStore } from '@/game/store/gameStore';
-import { InstancedProp, type InstancedNode } from './InstancedProps';
+import { InstancedPiece, type InstancedNode } from './InstancedProps';
 import SignText from './SignText';
 import { useGroundY } from './useGround';
 
@@ -67,7 +67,7 @@ if (process.env.NODE_ENV !== 'production') {
 // only, nothing here collides, so an exact tile fit is not needed the way it
 // is for player-placed pieces). Local to the ground's own centre; the caller
 // adds g.x/g.z to land in world space, matching how the single shared
-// <InstancedProp> below expects its node list.
+// <InstancedPiece> below expects its node list.
 function fencePosts(g: RectSection): { x: number; z: number; yaw: number }[] {
   const posts: { x: number; z: number; yaw: number }[] = [];
   const addRun = (length: number, along: 'x' | 'z', offset: number, sign: 1 | -1) => {
@@ -106,7 +106,7 @@ export default function Grounds() {
     [landTier],
   );
 
-  // one shared InstancedProp call for every ground's fence, rather than one
+  // one shared InstancedPiece for every ground's fence, rather than one
   // per ground — same reasoning as ResourceNodes.tsx's TreeGroup: a single
   // draw call per sub-mesh beats N separate ones once the count grows.
   // Wave 5's cultivated plots join the same run: an unplanted plot's fence is
@@ -138,15 +138,8 @@ export default function Grounds() {
 
   return (
     <group>
-      {/* frustumCulled=false: unchanged from before Wave 16's InstancedProp
-          default flip (see InstancedProps.tsx) — this batch spans every
-          ground's fence at once and is exactly the "far-flung, not compact"
-          shape real culling was restored for elsewhere, but that's a fresh
-          behavior change this pass hasn't verified live here, so it's
-          pinned to its long-standing, already-shipped behavior instead of
-          silently inheriting the new default. Worth the same treatment in
-          a future pass. */}
-      <InstancedProp url={FENCE.model!} height={heightOf(FENCE.id)} nodes={fenceNodes} frustumCulled={false} />
+      {/* (this batch spans every ground's fence at once: it is hardly ever out of sight as a whole) */}
+      <InstancedPiece type={FENCE.id} nodes={fenceNodes} frustumCulled={false} />
       {rings.map(({ g, open, gate }) => (
         // a boundary stone at the ground's gate, with the ground's name
         // and — while it is beyond your deed — what buys it

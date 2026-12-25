@@ -5,8 +5,8 @@ import {
   landHalf, landSouthHalf, maxHpFor, sizeFor,
 } from './buildables';
 import { GRID_UNIT, UNIT } from '@/lib/scale';
+import { layOut } from './builds';
 import { ITEMS } from './items';
-import { PROPS, measured, type ModelFile } from './modelSizes';
 import type { PlacedBuilding } from '../types';
 
 describe('land tiers', () => {
@@ -60,23 +60,25 @@ describe('the build catalogue', () => {
     }
   });
 
-  it('draws a piece at one of two scales, and has it take up the ground its model covers, but for a few', () => {
+  it('draws a piece at one of two scales, and has it take up as much room as it is large, but for a few', () => {
     const drawn = { life: [] as string[], castle: [] as string[], neither: [] as string[] }, elsewhere: string[] = [];
-    for (const { id, model, size: [w, h, d] } of BUILDABLES) {
-      if (!model) continue;
-      const [mw, mh, md] = measured(model.slice(PROPS.length + 1, -'.glb'.length) as ModelFile), unit = h / mh; // (as it is drawn: by its height)
-      const at = (scale: number) => Math.abs(unit / scale - 1) < 0.001; // (sizes are kept to a tenth of a millimetre)
-      drawn[at(UNIT) ? 'life' : at(GRID_UNIT) ? 'castle' : 'neither'].push(id);
-      if (Math.abs(mw * unit - w) > 0.001 || Math.abs(md * unit - d) > 0.001) elsewhere.push(id);
+    for (const { id, made, size } of BUILDABLES) {
+      if (!made) continue;
+      drawn[made.unit === UNIT ? 'life' : made.unit === GRID_UNIT ? 'castle' : 'neither'].push(id);
+      if (layOut(made).size.some((v, i) => Math.abs(v - size[i]) > 0.001)) elsewhere.push(id);
     }
     // a tree, a door that opens and a banner are what they are beside the rest of the game; for the others something else
     // stands in, until they have a shape of their own
-    expect(drawn.neither).toEqual(['stockpile', 'storehouse', 'tree', 'palisade', 'gate', 'door', 'keep', 'stable', 'banner']);
+    expect(drawn.neither).toEqual(['stockpile', 'storehouse', 'tree', 'palisade', 'door', 'stable', 'banner']);
     // the walls, the corners and the towers of a castle; what is loose is life size
-    for (const type of ['stonewall', 'mc001', 'mc005', 'tower', 'oc6098-5', 'oc6094-1', 'gatehouse_arch']) expect(drawn.castle).toContain(type);
-    for (const type of ['workbench', 'barrel', 'fence', 'cannon', 'warcart', 'oc6096-4', 'l248901', 'gen_26_l300300']) expect(drawn.life).toContain(type);
-    // the two small corners stand in the middle of two squares of the grid
-    expect(elsewhere).toEqual(['stockpile', 'storehouse', 'gate', 'keep', 'stable', 'mc001', 'mc002']);
+    for (const type of ['stonewall', 'mc001', 'mc005', 'tower', 'oc6098-5', 'oc6094-1', 'gatehouse_arch', 'gate', 'gatehouse']) expect(drawn.castle).toContain(type);
+    for (const type of ['workbench', 'barrel', 'fence', 'cannon', 'warcart', 'oc6096-4', 'l248901', 'gen_26_l300300', 'quintain']) expect(drawn.life).toContain(type);
+    // the two small corners stand in the middle of two squares of the grid, and the quintain's beam reaches out past its base
+    expect(elsewhere).toEqual(['stockpile', 'storehouse', 'quintain', 'stable', 'mc001', 'mc002']);
+  });
+
+  it('has a gate as wide as four metres of wall, and a gatehouse as a run of a castle\'s walls: 8 m', () => {
+    expect([BUILDABLE_BY_ID.gate.size[0], BUILDABLE_BY_ID.gatehouse.size[0]]).toEqual([4, 8]);
   });
 
   it('has fences that meet: a panel is a whole number of the steps it is placed by', () => {
