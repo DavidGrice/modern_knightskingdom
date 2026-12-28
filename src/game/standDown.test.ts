@@ -112,7 +112,7 @@ describe('the knighting', () => {
     expect(crewState.engineId).toBe('engine1');
   });
 
-  it('leaves build mode, and puts the Sealed Crypt and an arena run by as "Return Home" does', () => {
+  it('leaves build mode, and puts the Sealed Crypt and an arena run by as "Return home" does', () => {
     game().setBuildMode(true);
     game().beginCeremony('Knight');
     expect(game().buildMode).toBe(false);

@@ -1,0 +1,125 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { arenaState, startArenaObjective } from '@/game/arena';
+import { buildChallengeState } from '@/game/buildChallenge';
+import { gameClock } from '@/game/clock';
+import { CHALLENGE_DESTINATIONS } from '@/game/data/worlds';
+import { QUESTS } from '@/game/data/quests';
+import { dungeonState, type DungeonRoom } from '@/game/dungeon';
+import { useGameStore } from '@/game/store/gameStore';
+import { shortOf, taskOf } from './taskWords';
+
+const game = () => useGameStore.getState();
+const task = () => taskOf(game());
+const room = (of: Partial<DungeonRoom>) => ({ objective: 'combat', cleared: false, captiveFreed: false, surviveDeadline: 0, ...of }) as DungeonRoom;
+const crypt = (...rooms: DungeonRoom[]) => { dungeonState.layout = { rooms } as never; };
+
+beforeEach(() => {
+  useGameStore.setState(useGameStore.getInitialState(), true);
+  dungeonState.layout = null;
+  Object.assign(arenaState, { active: false, env: null, kills: 0, objective: null });
+  buildChallengeState.active = false;
+});
+afterEach(() => { dungeonState.layout = null; arenaState.active = false; });
+
+describe('the quest', () => {
+  it('is told by its name, with each thing to be done and how far that has got', () => {
+    expect(task()).toEqual({ title: QUESTS[0].name, steps: [{ id: 'chop', words: 'Chop 5 wood logs', have: 0, need: 5 }] });
+    useGameStore.setState({ questProgress: { [QUESTS[0].id]: { chop: 9 } } });
+    expect(task()!.steps[0].have).toBe(5); // (more than enough is enough)
+  });
+
+  it('is told no more once they are all done', () => {
+    useGameStore.setState({ completedQuests: QUESTS.map((q) => q.id) });
+    expect(task()).toBeNull();
+  });
+});
+
+describe('an errand', () => {
+  const on = (npcId: string, questId: string, have: number) => useGameStore.setState({ sideQuest: { npcId, questId, have }, trackedQuest: 'side' });
+
+  it('is told while it is the one they track, and by whom it was given', () => {
+    on('queen', 'q_flowers', 1);
+    expect(task()).toEqual({
+      title: 'An errand for Queen Leonora',
+      steps: [{ id: 'q_flowers', words: 'Gather 2 bundles of wildflowers for the court', have: 1, need: 2 }],
+    });
+    useGameStore.setState({ trackedQuest: 'main' });
+    expect(task()!.title).toBe(QUESTS[0].name);
+  });
+
+  it('is told by itself when there is no quest left', () => {
+    on('queen', 'q_flowers', 1);
+    useGameStore.setState({ trackedQuest: 'main', completedQuests: QUESTS.map((q) => q.id) });
+    expect(task()!.title).toBe('An errand for Queen Leonora');
+  });
+
+  it('gives way to the quest when they track an errand they no longer have', () => {
+    useGameStore.setState({ trackedQuest: 'side', sideQuest: null });
+    expect(task()!.title).toBe(QUESTS[0].name);
+  });
+
+  it('done, it still has to be told to whoever gave it', () => {
+    on('woodsmen', 'wm_haul', 99);
+    const told = task()!;
+    expect(told.title).toBe("An errand for the Woodsmen's Lodge");
+    expect(told.steps.map(({ words, have, need }) => [words, have, need])).toEqual([
+      ['Haul 10 logs down from the high stands', 10, 10], ["Tell the Woodsmen's Lodge that it is done", 0, 1], // (more than enough is enough)
+    ]);
+  });
+
+  it('of goods to be brought somewhere says where to from the first', () => {
+    on('farmer_alric', 'al_haul_grain', 3);
+    expect(task()!.steps.map(({ id, words }) => [id, words])).toEqual([
+      ['al_haul_grain', expect.stringContaining('10 sheaves of wheat')], ['carry', 'Carry it to the Old Ruins'],
+    ]);
+  });
+});
+
+describe('where there is something to do there and then, that is told instead', () => {
+  it('in the Crypt: its chambers, and the captive who is to be led out', () => {
+    crypt(room({ cleared: true }), room({ objective: 'escort' }), room({}));
+    expect(task()).toEqual({ title: 'The Sealed Crypt', words: undefined, steps: [{ id: 'rooms', words: 'Clear its chambers', have: 1, need: 3 }] });
+    crypt(room({ objective: 'escort', captiveFreed: true }));
+    expect(task()!.words).toBe('Lead the captive to the entrance');
+    crypt(room({ objective: 'escort', captiveFreed: true, cleared: true }));
+    expect(task()!.words).toBeUndefined();
+  });
+
+  it('in the Arena: the foes up to the next reward, and what is to be had for being quick', () => {
+    Object.assign(arenaState, { active: true, env: 'snow', kills: 12 });
+    expect(task()).toEqual({ title: 'The Frozen Ring', words: undefined, steps: [{ id: 'foes', words: 'Strike down your foes', have: 12, need: 50 }] });
+    arenaState.kills = 50; // (had: on to the one after it)
+    expect(task()!.steps[0].need).toBe(100);
+    arenaState.kills = 12;
+    startArenaObjective();
+    arenaState.kills = 15;
+    gameClock.advance(4.5);
+    expect(task()!.steps[1]).toEqual({ id: 'bonus', words: 'A bonus, if you are quick: 26 seconds left', have: 3, need: 10 });
+  });
+
+  it('in the Arena past its last reward: how many it has been', () => {
+    Object.assign(arenaState, { active: true, env: 'lava', kills: 731 });
+    expect(task()).toEqual({ title: 'The Burning Ring', words: '731 foes struck down', steps: [] });
+  });
+
+  it('at a challenge ground: what Richard asks for; nothing while its trial runs, which is told at the top', () => {
+    const ground = CHALLENGE_DESTINATIONS[0].id;
+    useGameStore.setState({ destination: ground, campaign: { [ground]: 0 } });
+    expect(task()).toEqual({ title: 'Challenge I', words: expect.any(String), steps: [] });
+    buildChallengeState.active = true;
+    expect(task()).toBeNull();
+  });
+});
+
+describe('the least of it, for a small window', () => {
+  const step = (id: string, have: number) => ({ id, words: id, have, need: 2 });
+
+  it('is the first thing still to be done', () => {
+    expect(shortOf({ title: 'a', steps: [step('b', 2), step('c', 0), step('d', 1)] })).toEqual({ title: 'a', steps: [step('c', 0)] });
+    expect(shortOf({ title: 'a', steps: [step('b', 2)] })).toEqual({ title: 'a', steps: [] });
+  });
+
+  it('or the words about it', () => {
+    expect(shortOf({ title: 'a', words: 'b', steps: [step('c', 0)] })).toEqual({ title: 'a', words: 'b', steps: [] });
+  });
+});

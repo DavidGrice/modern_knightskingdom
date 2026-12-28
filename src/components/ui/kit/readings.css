@@ -1,0 +1,115 @@
+/* The kit's other half: what one reads over the world while one plays, from the picture at the bottom left to the words over
+   somebody's head. As in kit.css: where things stand and how large they are, and no look of their own.
+
+   A screen that has less room for them sets `--shrink`, below 1: pictures, slots and what is cried out are as much smaller. */
+@layer kit {
+  :root, [data-skin] {
+    --portrait: 7.5rem; /* the picture of somebody, with its frame */
+    --portrait-rim: 0rem; /* so much of that is the frame */
+    --pad-person: 0;
+    --pad-about: 0; /* the words and the bars beside the picture */
+    --gap-bars: .4375rem;
+    --size-life: var(--size-num); /* the number that says how they are */
+    --life-side: .5rem; /* it stands so far from the end of its bar, on it */
+    --bars-end: 0rem; /* or, with less than none there, beside it: then the bars leave so much room */
+    --pad-goods: 0;
+    --pad-good: 0; /* each of them */
+    --pad-belt: 0;
+    --slot-w: 4.125rem;
+    --slot-h: 4.125rem;
+    --small-w: 3rem;
+    --small-h: 3rem;
+    --slot-gap: .625rem;
+    --slot-drop: 0rem; /* the key of a slot hangs on its lower edge, or so far below it */
+    --n-side: .375rem; /* how many there are of something stands in the corner of its slot, so far from the edges */
+    --n-end: .25rem;
+    --pad-n: 0;
+    --pad-chip: .5rem 1rem .5rem .5625rem;
+    --pad-notice: .6875rem 1rem;
+    --pad-tag: .4375rem .875rem;
+    --pad-banner: .875em 3.5em 1em; /* (in em, as whatever hangs on it: it shrinks as a whole) */
+    --pad-over: 0;
+    --hold-round: 1.0625rem; /* the corners of the ring round a key that is held: half its height at the most */
+  }
+
+  /* the ground of whatever stands there all the time */
+  .ui-plate { --focus: var(--card-ink); position: relative; color: var(--card-ink); }
+
+  /* ---------- somebody, and how they are ---------- */
+  .ui-person { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1.125rem; padding: var(--pad-person); }
+  .ui-portrait { position: relative; width: calc(var(--portrait) * var(--shrink, 1)); aspect-ratio: 1; }
+  .ui-portrait > .picture { position: absolute; inset: var(--portrait-rim); overflow: hidden; }
+  .ui-person > .about { position: relative; min-width: 0; padding: var(--pad-about); }
+  .ui-person .who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .625rem; white-space: nowrap; } /* (what they are goes under a long name) */
+  .ui-person .who > b { max-width: calc(100% + .75rem); margin: -.25rem -.375rem; padding: .25rem .375rem; overflow: hidden; text-overflow: ellipsis; font: var(--weight-head) calc(var(--size-head) * 1.04) / 1.15 var(--face-head); }
+  .ui-person .who > span { font-size: .875em; line-height: 1.25; }
+  .ui-person .bars { display: grid; gap: var(--gap-bars); margin-top: .5rem; padding-right: var(--bars-end); font-size: var(--size-life); }
+  .ui-person .bars b { right: var(--life-side); font-size: inherit; }
+
+  /* ---------- what they have on them ---------- */
+  .ui-goods { display: flex; align-items: center; gap: .875rem; width: fit-content; padding: var(--pad-goods); list-style: none; }
+  .ui-goods > li { display: flex; align-items: center; gap: .375rem; padding: var(--pad-good); }
+  .ui-goods .ico { width: 1.5rem; height: 1.5rem; }
+  .ui-goods b { font: var(--weight-num) calc(var(--size-num) * 1.2) / 1 var(--face-num); }
+
+  /* and what is at hand: a row of slots, each with its key on the lower edge and how many there are in a corner */
+  .ui-belt { position: relative; display: flex; align-items: flex-end; gap: var(--slot-gap); width: fit-content; padding: var(--pad-belt); }
+  .ui-slot { position: relative; display: grid; place-items: center; flex: none; width: calc(var(--slot-w) * var(--shrink, 1)); height: calc(var(--slot-h) * var(--shrink, 1)); }
+  .ui-slot > .ico { width: calc(2.375rem * var(--shrink, 1)); height: calc(2.375rem * var(--shrink, 1)); }
+  .ui-slot.small { width: calc(var(--small-w) * var(--shrink, 1)); height: calc(var(--small-h) * var(--shrink, 1)); }
+  .ui-slot.small > .ico { width: calc(1.75rem * var(--shrink, 1)); height: calc(1.75rem * var(--shrink, 1)); }
+  .ui-slot:not(.small) + .small { margin-left: .5rem; }
+  .ui-slot > .n { position: absolute; right: var(--n-side); bottom: var(--n-end); padding: var(--pad-n); font: var(--weight-num) var(--size-num) / 1 var(--face-num); }
+  .ui-slot > .ui-key { position: absolute; top: calc(100% + var(--slot-drop)); left: 50%; margin: 0; transform: translate(-50%, -50%); }
+  .ui-slot:has(> .ui-key) > .n { top: var(--n-end); bottom: auto; }
+
+  /* ---------- a few words with a mark or a key before them: what one could do here, how something stands ---------- */
+  .ui-chip { position: relative; display: flex; align-items: center; gap: .625rem; width: fit-content; max-width: 100%; padding: var(--pad-chip); font-size: 1.125em; line-height: 1.25; color: var(--card-ink); }
+  .ui-chip.small { font-size: .9375em; }
+  .ui-chip > .ico, .ui-chip > .ui-key, .ui-chip > .ui-hold { flex: none; margin: 0; }
+  .ui-chip .under { display: block; } /* (its second line) */
+  /* a key that has to be held: the ring round it fills, `--hold` 0 to 1 */
+  .ui-hold { position: relative; display: inline-grid; place-items: center; padding: .3125rem; }
+  .ui-hold > .ui-key { margin: 0; }
+  .ui-hold > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .ui-hold rect { x: .125rem; y: .125rem; width: calc(100% - .25rem); height: calc(100% - .25rem); rx: var(--hold-round); fill: none; stroke: currentColor; stroke-width: .25rem; }
+  .ui-hold .full { stroke-dasharray: var(--hold) 1; }
+
+  /* what there is to do, step by step, and how far each has got */
+  .ui-steps { display: grid; gap: .3125rem; list-style: none; line-height: 1.25; }
+  .ui-steps > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: .75rem; }
+  .ui-steps > .done { color: var(--ink-2); }
+  .ui-steps b { font: var(--weight-num) var(--size-num) / 1 var(--face-num); }
+  .ui-steps .ico { align-self: center; }
+
+  /* ---------- what has just happened, and what is about to ---------- */
+  .ui-notice { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .75rem; padding: var(--pad-notice); line-height: 1.25; text-wrap: pretty; color: var(--card-ink); }
+  .ui-notice > .ico { width: 1.5rem; height: 1.5rem; }
+  .ui-notice > :only-child { grid-column: 1 / -1; }
+  .ui-banner {
+    position: relative; display: grid; justify-items: center; gap: .1875em; width: fit-content; max-width: 100%; padding: var(--pad-banner);
+    font-size: calc(var(--size-text) * max(.8125, var(--shrink, 1))); line-height: 1.3; text-align: center; text-wrap: balance; color: var(--card-ink); /* (one has to be able to read it) */
+  }
+  .ui-banner > b { font: var(--weight-title) calc(var(--size-title) * .72 * var(--shrink, 1)) / 1.1 var(--face-title); color: var(--banner-ink); }
+  .ui-banner > .ui-bar { width: 14em; max-width: 100%; margin-top: .375em; }
+
+  /* ---------- in the midst of the world: over somebody's head, what somebody says, words without any ground ---------- */
+  .ui-tag { position: relative; display: grid; gap: .25rem; width: max-content; max-width: 16rem; padding: var(--pad-tag); line-height: 1.2; color: var(--card-ink); }
+  .ui-tag > .who { display: flex; align-items: center; gap: .5rem; }
+  .ui-tag > .who > :last-child { margin-left: auto; }
+  .ui-tag b { font: var(--weight-head) 1.0625em / 1.15 var(--face-head); }
+  :is(.ui-tag, .ui-notice, .ui-chip, .ui-over) small { font-size: .875em; }
+  .ui-said { position: relative; width: fit-content; max-width: min(46rem, 100%); padding: var(--pad-tag); font-size: 1.125em; line-height: 1.35; text-align: center; text-wrap: balance; color: var(--card-ink); }
+  .ui-said b { margin-right: .375em; font: var(--weight-head) 1em / 1 var(--face-head); }
+  .ui-over { --ink-2: currentColor; position: relative; width: fit-content; max-width: 100%; padding: var(--pad-over); font: var(--weight-head) calc(var(--size-head) * .9) / 1.2 var(--face-head); text-align: center; }
+  .ui-over small { font-family: var(--face-text); font-weight: var(--weight-text); }
+
+  /* where one looks: a ring and its dot in the shape the style gives them, four corners round a foe, and a circle that closes
+     as a bow is drawn (`--drawn` 0 to 1) */
+  .ui-reticle { display: block; width: 3rem; height: 3rem; overflow: visible; }
+  .ui-reticle path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+  .ui-reticle :is(.under, .run) { stroke-width: 4.5; }
+  .ui-reticle .full { stroke-dasharray: var(--drawn) 1; }
+  /* all round the edges of the window when one is hurt, `--hurt` 0 to 1 */
+  .ui-hurt { position: absolute; inset: 0; pointer-events: none; opacity: var(--hurt); }
+}

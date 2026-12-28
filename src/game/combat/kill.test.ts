@@ -141,7 +141,7 @@ describe('resolveEnemyKill', () => {
 
     resolveEnemyKill(spawn('cedric', {}, { finalStand: true }), { by: 'ranged' });
     expect([game().defeatedCedric, game().cedricCaptures]).toEqual([true, 1]);
-    expect(lines()).toContain("🔒 Cedric's rebellion ends here — the Bull is dragged in chains at last!");
+    expect(lines()).toContain("Cedric's rebellion ends here — the Bull is dragged in chains at last!");
   });
 
   it('his own halberd can turn up among his effects, on the first capture only', () => {
@@ -236,7 +236,7 @@ describe('the sites that call it', () => {
     const e = spawn('royal', { gold: 3 });
     detonate(charge);
     expect([e.mob.state, game().stats.kills, game().xp.combat, held('gold')]).toEqual(['dying', 1, 40, 3]);
-    expect(lines()).toEqual(['💥 The charge goes off!', 'Royal Knight blasted! Looted 3× Gold Coin.']);
+    expect(lines()).toEqual(['The charge goes off!', 'Royal Knight blasted! Looted 3× Gold Coin.']);
   });
 
   /** one blow from an ally standing next to `e`, through the reasoner's own activity */

@@ -1,0 +1,84 @@
+// What a place offers whoever comes to it: its ground, to claim it for the kingdom, and then, at a challenge ground, its trial.
+// One offer at a time. The HUD names it beside its key (components/hud/Offer.tsx); held for a moment, that key takes it up
+// (hotkeys.ts, and for a pad components/fps/GamepadMenuController.tsx), or on a touch screen a tap on the words.
+//
+// Both were buttons in the middle of the view before, which nobody could press who was playing: the pointer is locked then.
+import type { MarkName } from '@/lib/marks';
+import { inSentence } from '@/lib/words';
+import { WORLD_DESTINATION_BY_ID } from './data/worlds';
+import { getMountedRegion, sampleTemplateGroundY } from './ground';
+import { inPlay } from './inPlay';
+import { playerState } from './playerState';
+import { useGameStore, type GameState } from './store/gameStore';
+import { TRIALS, startTrial, trialOf, trialRunning } from './trials';
+
+export interface Offer {
+  mark: MarkName;
+  words: string;
+  /** what comes of taking it up, in smaller words */
+  more: string;
+  accept: () => void;
+}
+
+/** grounds that are nobody's to claim: the Crypt is another at every visit, and the arena is no place to build */
+const NOBODYS: ReadonlySet<string> = new Set(['dungeon', 'arena']);
+
+/** what is offered to the player where they are, or null */
+export function offerOf(st: Pick<GameState, 'destination' | 'claimedWorlds' | 'claimWorld' | 'notify'>): Offer | null {
+  const at = st.destination;
+  if (!at || NOBODYS.has(at)) return null;
+  if (!st.claimedWorlds[at]) {
+    // (its ground comes some frames after the player does: a plot laid out before that would lie at the wrong height)
+    return getMountedRegion() !== at ? null : {
+      mark: 'flag',
+      // (the plot is laid out round the player, wherever they are when they claim it)
+      words: `Claim ${inSentence(WORLD_DESTINATION_BY_ID[at]?.name ?? 'this land')}`,
+      more: 'For your kingdom, here where you stand',
+      accept: () => st.claimWorld(at, playerState.x, playerState.z, sampleTemplateGroundY(playerState.x, playerState.z)),
+    };
+  }
+  const trial = trialOf(at);
+  if (!trial || trialRunning(at)) return null;
+  const { mark, words, more } = TRIALS[trial];
+  return {
+    mark, words, more,
+    accept: () => {
+      const word = startTrial(at);
+      if (word) st.notify(word, true);
+    },
+  };
+}
+
+/** How long the key is held. A claim cannot be given back and a trial runs against the clock at once: neither is to come of a
+ *  slip of the finger, or of B pressed once too often on the way out of a window. */
+export const HOLD_MS = 600;
+let since: number | null = null;
+let ripe: ReturnType<typeof setTimeout> | undefined;
+
+/** what is offered, while the player may take it up */
+function offered(): Offer | null {
+  const st = useGameStore.getState();
+  return inPlay(st) ? offerOf(st) : null;
+}
+
+/** The key of offers goes down. Held long enough it takes up what is offered now, and nothing that has come in its place since */
+export function holdOffer(): void {
+  letOfferGo();
+  const words = offered()?.words;
+  if (!words) return;
+  since = performance.now();
+  ripe = setTimeout(() => {
+    letOfferGo();
+    const now = offered();
+    if (now?.words === words) now.accept();
+  }, HOLD_MS);
+}
+
+/** ...and comes up again, or the window is left */
+export function letOfferGo(): void {
+  clearTimeout(ripe);
+  since = null;
+}
+
+/** how far the hold has come, from 0 to 1 (0 while the key is not down) */
+export const offerHeld = (): number => (since === null ? 0 : Math.min(1, (performance.now() - since) / HOLD_MS));

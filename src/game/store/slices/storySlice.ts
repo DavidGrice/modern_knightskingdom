@@ -110,7 +110,7 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
       const wasTier = allegianceTier(before);
       const nowTier = allegianceTier(after);
       if (wasTier.title !== nowTier.title) {
-        st.notify(`You are now known as: ${nowTier.title}.`, true);
+        st.notify(`You are now known as: ${nowTier.title}.`, true, 'people');
       }
     },
 
@@ -132,19 +132,19 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
       }
       st.pokeNpc('richard', 'anim_g_fallbackward');
       if (precision < 0.55) {
-        st.notify('A glancing blow!', true);
+        st.notify('A glancing blow!', true, 'spear');
         st.addItems({ gold: 5 }, 'grant');
         st.addXp('combat', 25);
         st.addReputation('richard', 4);
       } else if (precision < 0.85) {
-        st.notify('A solid hit! Richard salutes the pass.', true);
+        st.notify('A solid hit! Richard salutes the pass.', true, 'spear');
         st.addItems({ gold: 15 }, 'grant');
         st.addXp('combat', 55);
         st.addReputation('richard', 8);
         bumpSideQuest('joust', 'any', 1); // his lists errand counts solid+ passes
       } else {
         audio.play('horn', 0.7);
-        st.notify('A perfect strike! Richard yields the pass.', true);
+        st.notify('A perfect strike! Richard yields the pass.', true, 'spear');
         st.addItems({ gold: 30 }, 'grant');
         st.addXp('combat', 90);
         st.addReputation('richard', 14);
@@ -169,7 +169,7 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
         if (gives && !st.unlocks.includes(gives)) {
           set({ unlocks: [...st.unlocks, gives] });
           const piece = BUILDABLES.find((b) => b.requiresUnlock === gives);
-          if (piece) st.notify(`${piece.name} is yours: the Build Bar has it ({build}).`, true);
+          if (piece) st.notify(`${piece.name} is yours: the Build Bar has it ({build}).`, true, 'hammer');
         }
         return;
       }
@@ -228,7 +228,7 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
         st.grantArmory('halberd', 1);
         st.grantArmory('chestplate', 1);
         st.shiftAllegiance(35, "You ended Cedric's rebellion at his own camp");
-        st.notify("🔒 Cedric's rebellion ends here — the Bull is dragged in chains at last!", true);
+        st.notify("Cedric's rebellion ends here — the Bull is dragged in chains at last!", true, 'lock');
         // Wave 50 (C2): a real chance at his own halberd, now legendary — the
         // roll itself lives in combat.ts (which safely imports
         // bossEncounter.ts) and is passed in as a plain value, since THIS
@@ -238,14 +238,14 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
         // rolled on a rematch, matching this whole branch's own one-shot gate.
         if (legendaryDrop) {
           st.addItems({ [legendaryDrop]: 1 }, 'grant');
-          st.notify(`✨ Among his chained effects: ${aName(ITEMS[legendaryDrop].name)}!`, true);
+          st.notify(`Among his chained effects: ${aName(ITEMS[legendaryDrop].name)}!`, true);
         }
       } else {
         // a real but smaller stake each time he's recaptured — mirrors
         // bossEncounter.ts's BOSS_VICTORY_REWARD.cedric verbatim
         st.addItems({ gold: 70, iron_bar: 4, plank: 6, stone: 6 }, 'grant');
         st.addXp('combat', 90);
-        st.notify('🔒 Cedric the Bull is dragged back to his cell — recaptured, for now.', true);
+        st.notify('Cedric the Bull is dragged back to his cell — recaptured, for now.', true, 'lock');
       }
     },
 
@@ -257,7 +257,7 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
     // Cedric" interact prompt with no further changes.
     freeCedric: () => {
       set({ defeatedCedric: false, dirty: true });
-      get().notify("Word reaches you: Cedric the Bull has broken free of his chains and returned to his camp!", true);
+      get().notify("Word reaches you: Cedric the Bull has broken free of his chains and returned to his camp!", true, 'bull');
       audio.play('warcry', 0.7);
     },
 
@@ -282,7 +282,7 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
       }
       set({ guild: guildId, dirty: true });
       audio.play('horn', 0.8);
-      st.notify(`🏛 You now carry the banner of the ${def.name}!`, true);
+      st.notify(`You now carry the banner of the ${def.name}!`, true, 'flag');
     },
 
     // Wave 22 · rank within a guild. Mirrors addReputation's own shape
@@ -301,7 +301,7 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
       const tierAfter = guildRankIndex(guild, after);
       if (tierAfter > tierBefore) {
         audio.play('villager', 0.7);
-        st.notify(`${guild.name} now sees you as: ${guild.rankTitles[tierAfter].title}!`, true);
+        st.notify(`${guild.name} now sees you as: ${guild.rankTitles[tierAfter].title}!`, true, 'people');
         st.addItems({ gold: 10 }, 'grant');
       }
     },
@@ -353,10 +353,10 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
       set({ alliance: side, panel: 'none', dirty: true });
       audio.play('horn', 0.9);
       if (side === 'leo') {
-        st.notify('👑 You kneel before King Leo. Your sword belongs to the crown!', true);
+        st.notify('You kneel before King Leo. Your sword belongs to the crown!', true, 'crown');
       } else {
         audio.playVoice('greeting_cedric', 0.85);
-        st.notify('🐂 You clasp arms with Cedric the Bull. The crown will name you traitor!', true);
+        st.notify('You clasp arms with Cedric the Bull. The crown will name you traitor!', true, 'bull');
         // Wave 13 alliance follow-up: pledging Cedric used to cost nothing
         // against the OTHER side — the raid AI flips (a strict benefit) but
         // Richard and the Queen's opinion of you never moved, even though
@@ -384,7 +384,7 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
         sideQuest: st.sideQuest?.npcId === 'cedric' ? null : st.sideQuest,
       });
       audio.play('horn', 0.9);
-      st.notify("🗡 You turn on Cedric's rebellion — the Bull will never trust you again, but the crown might.", true);
+      st.notify("You turn on Cedric's rebellion — the Bull will never trust you again, but the crown might.", true, 'sword');
       st.shiftAllegiance(20, "You turned your blade on the Bull's own camp");
     },
 
@@ -423,7 +423,7 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
       });
       audio.play('horn', 0.9);
       audio.playVoice('greeting_cedric', 0.85);
-      st.notify('🗡 You turn your blade against the crown you swore it to — Cedric grins: "Welcome home."', true);
+      st.notify('You turn your blade against the crown you swore it to — Cedric grins: "Welcome home."', true, 'sword');
       st.addReputation('richard', -30);
       st.addReputation('queen', -30);
       st.notify('Word of your betrayal reaches Richard and the Queen — the crown will not forget this.');
@@ -449,7 +449,7 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
       // same "now sees you as" toast and hand out gold for LOSING standing.
       if (tierAfter && (!tierBefore || tierAfter.min > tierBefore.min)) {
         audio.play('villager', 0.7);
-        st.notify(`${npc.name} now sees you as: ${tierAfter.title}!`, true);
+        st.notify(`${npc.name} now sees you as: ${tierAfter.title}!`, true, 'people');
         st.addItems({ gold: 10 }, 'grant');
       }
     },

@@ -9,6 +9,7 @@ const skin: Skin = {
   cover,
   faces: ['600 1em Signika', '700 1em Signika', '500 1em Hind'],
   light: { above: '#ffffff', below: '#a8d48e', front: '#fffaf0', left: '#9fdcff', right: '#fff0c0' },
+  reticle: { ring: 'M-11 0a11 11 0 1 0 22 0a11 11 0 1 0-22 0z', dot: 'M-2.4 0a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0-4.8 0z' },
   dyes: {
     steel: ['#d8ebf5', '#8fb4c8', '#cfe9f5'],
     wood: ['#e9b06a', '#b06a24', '#e2a45a'],

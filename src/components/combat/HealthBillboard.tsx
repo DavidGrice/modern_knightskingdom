@@ -55,10 +55,9 @@ export default function HealthBillboard({ data }: { data: EnemyData }) {
     // per-kind reference maxHpOf gives the Bestiary — see combat.ts's
     // EnemyData.maxHp
     const hurt = data.hp < data.maxHp;
-    // N82 (one readout for a target, not two): HUD.tsx's AimReadout — the
-    // head-card that hangs over whatever the crosshair is on — already
-    // shows this exact HP as its own bar once you're actually aiming at
-    // this enemy (K61). Showing both there was the literal duplicate the
+    // N82 (one readout for a target, not two): the name plate over whoever
+    // the crosshair is on (components/hud/Aim.tsx) already shows this exact
+    // HP as its own bar once you're actually aiming at this enemy (K61). Showing both there was the literal duplicate the
     // report described; suppress the world-space bar specifically for the
     // one enemy currently under the crosshair, so every OTHER hurt enemy
     // still gets its normal ambient bar (e.g. one fighting a defender

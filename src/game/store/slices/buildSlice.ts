@@ -177,7 +177,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
             buildingHp: { ...st.buildingHp, [id]: hp },
             dirty: true,
           });
-          st.notify(ruined ? '🔥 The breached wall crumbles to a ruin!' : '🔥 The castle wall is breached!', true);
+          st.notify(ruined ? 'The breached wall crumbles to a ruin!' : 'The castle wall is breached!', true, 'flame');
         } else {
           set({ buildings: stamped, buildingHp: { ...st.buildingHp, [id]: hp }, dirty: true });
         }
@@ -220,7 +220,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
           dirty: true,
         });
         audio.play('brick_collide', 0.8);
-        st.notify(`${nameOf(base)} ${cause ?? 'was razed'} to a smoking ruin! Rebuild it to restore it.`, true);
+        st.notify(`${nameOf(base)} ${cause ?? 'was razed'} to a smoking ruin! Rebuild it to restore it.`, true, 'warn');
         return;
       }
       // destroyed: rubble refund, same half-materials-back rate as demolishing by hand
@@ -234,7 +234,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       set({ ...withoutBuildings(st, [id]), inventory: inv, dirty: true });
       audio.play('brick_collide', 0.8);
       // (G-14b: told only where something did come back — not for a piece he was given, nor a challenge's own)
-      st.notify(`${nameOf(base)} ${cause ?? 'was smashed'} to rubble!${back > 0 ? ' Half materials recovered.' : ''}`, true);
+      st.notify(`${nameOf(base)} ${cause ?? 'was smashed'} to rubble!${back > 0 ? ' Half materials recovered.' : ''}`, true, 'warn');
     },
 
     repairBuilding: (id) => {
@@ -264,7 +264,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
         dirty: true,
       });
       audio.play('brick_connect', 0.85);
-      st.notify(`${def.name} repaired.`, true);
+      st.notify(`${def.name} repaired.`, true, 'hammer');
     },
 
     settleCart: (id) => {
@@ -513,7 +513,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       set({ inventory: inv, buildings: [...st.buildings, charge], panel: 'none', menuBuilding: null, dirty: true });
       audio.play('brick_link', 0.8);
       if (!st.destination) builtUnderRaid(); // G-09 · Cedric's taunt, if he leads a raid on
-      st.notify(`${def.name} mounted on the wall — it arms itself when a raider comes close.`, true);
+      st.notify(`${def.name} mounted on the wall — it arms itself when a raider comes close.`, true, 'flame');
     },
 
     constructBuilding: (id, amount, crew = false) => {
@@ -571,7 +571,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
           delete hpRest[id];
           set({ buildings: get().buildings.map((x) => (x.id === id ? { ...x, type: def.id, ruin: false } : x)), buildingHp: hpRest, dirty: true });
           audio.play('brick_connect', 0.85);
-          st.notify(`${def.name} rebuilt from the ashes!`, true);
+          st.notify(`${def.name} rebuilt from the ashes!`, true, 'hammer');
         } else {
           // the real "built" moment — everything placement used to award. G-14b · but for a piece he was given: pulled
           // down, its bricks are there for nothing to raise again, and again
@@ -587,7 +587,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
           }
           audio.play('brick_connect', 0.85);
           if (!b.gift) bumpQuestCounters('build', b.type, 1);
-          st.notify(`${def.name} construction complete!`);
+          st.notify(`${def.name} construction complete!`, false, 'hammer');
           // Wave 13 · Timed Build Challenge (see game/buildChallenge.ts) — a
           // finished piece raised at the challenge ground, while a run is
           // live, counts toward it. `b.world` is the tag placeBuilding stamped
@@ -603,7 +603,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
               const bonus = 40;
               st.addItems({ gold: bonus }, 'grant');
               st.addXp('building', 60);
-              st.notify(`Challenge complete! ${BUILD_CHALLENGE_TARGET} pieces raised before the bell — +${bonus} gold.`, true);
+              st.notify(`Challenge complete! ${BUILD_CHALLENGE_TARGET} pieces raised before the bell — +${bonus} gold.`, true, 'hammer');
               audio.play('treasure', 0.85);
             }
           }

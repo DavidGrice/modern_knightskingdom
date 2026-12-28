@@ -446,7 +446,7 @@ describe("a band's men at its hideout", () => {
   it('mans its gate and walls and takes the camp\'s sentries away as the player comes, when its stronghold rose round the camp while he was away, and counts them wherever they wander', () => {
     useGameStore.setState({ destination: G, hideouts: bands(2) });
     run();
-    // he leaves by Return Home with both alive (they stay, as every enemy at a template does), the director ticking at
+    // he leaves by Return home with both alive (they stay, as every enemy at a template does), the director ticking at
     // home; the band grows meanwhile
     useGameStore.setState({ destination: null });
     run();

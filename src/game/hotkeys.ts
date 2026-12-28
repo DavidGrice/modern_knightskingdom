@@ -4,10 +4,13 @@
 //
 // Every listener for a key asks `pressed` or `actionOf` whose key it was, so that a letter typed into a search box, a
 // key held down and a key being bound in Options are nobody's order, wherever they are listened for.
-import { cycleWeapon } from './combat';
+import { cycleWeapon, readyWeapon } from './combat';
 import { closeWheel, commandWheel, openWheel } from './commandWheel';
 import { DEFENDER_ORDER_COUNT, giveDefenderOrder } from './data/defenderOrders';
 import { isRebindListening } from './data/keybinds';
+import { WEAPON_SLOTS } from './data/weapons';
+import { afoot, awake, inPlay } from './inPlay';
+import { holdOffer, letOfferGo } from './offers';
 import { useAppStore } from './store/appStore';
 import { useGameStore, type GameState, type PanelId } from './store/gameStore';
 
@@ -44,11 +47,6 @@ interface Hotkey {
   press: (st: GameState) => void;
 }
 
-const awake = (st: GameState) => !st.paused;
-const afoot = (st: GameState) => !st.paused && !st.buildMode;
-/** out in the world with nothing open */
-export const inPlay = (st: GameState) => afoot(st) && st.panel === 'none';
-
 /** opens a panel, or shuts it again */
 const panel = (id: PanelId, when = awake): Hotkey => ({ when, press: (st) => st.setPanel(st.panel === id ? 'none' : id) });
 
@@ -74,7 +72,20 @@ export const HOTKEYS: Record<string, Hotkey> = {
   photoMode: { when: inPlay, press: (st) => st.setPhotoMode(!st.photoMode) },
   help: { when: inPlay, press: () => useAppStore.getState().push('help') },
   swapWeapon: { when: inPlay, press: () => cycleWeapon() },
+  // each weapon has a key of its own, by its name in the table of keys
+  ...Object.fromEntries(WEAPON_SLOTS.map((slot): [string, Hotkey] => [slot, { when: inPlay, press: () => readyWeapon(slot) }])),
+  // what the place offers (its ground to claim, its trial) is taken up by holding the key, and not at a touch: offers.ts
+  accept: { when: inPlay, press: () => holdOffer() },
 };
+
+/** whether an action can be done just now */
+export const canDo = (action: string, st: GameState = useGameStore.getState()): boolean => !!HOTKEYS[action]?.when(st);
+
+/** does what the key of an action does, for whoever has no keys: a button on a touch screen */
+export function act(action: string): void {
+  const st = useGameStore.getState();
+  if (canDo(action, st)) HOTKEYS[action].press(st);
+}
 
 /** Escape: out of the panel, else out of the build view, else into the pause menu or out of it */
 function escape(st: GameState) {
@@ -86,19 +97,25 @@ function escape(st: GameState) {
 
 /** a key goes down, anywhere in the game's window */
 export function pressKey(e: KeyPress) {
-  const st = useGameStore.getState();
   if (e.code === 'Escape') {
-    if (!e.repeat) escape(st);
+    if (!e.repeat) escape(useGameStore.getState());
     return;
   }
-  const hotkey = HOTKEYS[actionOf(e) ?? ''];
-  if (hotkey?.when(st)) hotkey.press(st);
+  act(actionOf(e) ?? '');
 }
 
 /** a key comes up: the order wheel's gives the order the pointer is on, if the game is still in play */
 export function releaseKey(e: Pick<KeyboardEvent, 'code'>) {
-  if (!commandWheel.open || e.code !== useAppStore.getState().settings.keybinds.tactics) return;
+  const { accept, tactics } = useAppStore.getState().settings.keybinds;
+  if (e.code === accept) letOfferGo();
+  if (!commandWheel.open || e.code !== tactics) return;
   const pick = commandWheel.choice;
   closeWheel();
   if (pick >= 0 && inPlay(useGameStore.getState())) giveDefenderOrder(pick);
+}
+
+/** a window that is left never hears the keys that were down come up: no order is given, and no offer taken up */
+export function dropKeys() {
+  closeWheel();
+  letOfferGo();
 }

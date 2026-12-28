@@ -14,8 +14,8 @@
 // Written from: the player's keydown listener and pollGamepad
 // (components/fps/input/usePlayerInput.ts, pads.ts — real button/axis
 // motion) + CombatController's mousedown + TouchControls' own
-// touchstart. Read by HUD.tsx's interact prompt and Panels.tsx's cheat
-// sheet via resolveInputDevice().
+// touchstart. Read by whatever names a control to the player (the prompt,
+// the notices, the sheets of controls) via resolveInputDevice().
 import { useGameStore } from './store/gameStore';
 import { codeLabel } from './data/keybinds';
 import { gamepadButtonLabel, type GamepadAction } from './data/gamepadInput';
@@ -50,15 +50,20 @@ export interface Bindings {
 
 /** the pad's own buttons for the keyboard's actions that have one */
 const ON_PAD: Partial<Record<string, GamepadAction>> = {
-  interact: 'interact', jump: 'jump', sprint: 'sprint', dodge: 'dodge', swapWeapon: 'swapWeapon',
+  interact: 'interact', accept: 'accept', jump: 'jump', sprint: 'sprint', dodge: 'dodge', swapWeapon: 'swapWeapon',
   inventory: 'menuInventory', craft: 'menuCrafting', quests: 'menuQuests',
 };
 
-/** What the player presses for an action of keybinds.ts, on what they are playing with. F-10a · keyboard and gamepad
+/** what is done with a mouse button, which no key can be given to */
+const BUTTONS: ReadonlySet<string> = new Set(['attack', 'block']);
+
+/** What the player presses for an action of keybinds.ts (or to attack, or to block), on what they are playing with. F-10a · keyboard and gamepad
  *  name the player's own binding (both can be changed: Options, Keys); touch's on-screen Interact circle is
  *  literally labelled E (TouchControls.tsx), whatever the keyboard says. What a pad or a touch screen has no control
  *  for is named by its key. */
 export function controlLabel(action: string, device: InputDevice, b: Bindings): string {
+  if (action === 'attack') return attackLabel(device, b);
+  if (action === 'block') return blockLabel(device, b);
   if (device === 'touch' && action === 'interact') return 'E';
   const button = device === 'gamepad' ? ON_PAD[action] : undefined;
   return button ? gamepadButtonLabel(b.gamepadButtons[button]) : codeLabel(b.keybinds[action] ?? '');
@@ -70,7 +75,7 @@ export const interactLabel = (device: InputDevice, b: Bindings): string => contr
  *  in its place. Notices, objectives and lines are written so, and filled in where they are shown (useControlNames),
  *  so that none of them names a key the player has moved. */
 export function nameControls(text: string, device: InputDevice, b: Bindings): string {
-  return text.replace(/\{(\w+)\}/g, (all, action: string) => (action in b.keybinds ? controlLabel(action, device, b) : all));
+  return text.replace(/\{(\w+)\}/g, (all, action: string) => (action in b.keybinds || BUTTONS.has(action) ? controlLabel(action, device, b) : all));
 }
 
 // the hold-to-gather/build prompt: on keyboard/mouse this is a held LMB
@@ -92,20 +97,4 @@ export function attackLabel(device: InputDevice, b: Bindings): string {
 export function blockLabel(device: InputDevice, b: Bindings): string {
   if (device === 'gamepad') return gamepadButtonLabel(b.gamepadButtons.block);
   return device === 'touch' ? '🛡' : 'RMB';
-}
-
-// F-10a · a key label is one word, or two for codeLabel's 'Up Arrow'/'Caps
-// Lock' and a pad's 'L-Stick Click'
-const PROMPT_KEY = String.raw`\S+(?: (?:Arrow|Lock|Click))?`;
-const HOLD_PROMPT = new RegExp(String.raw`^Hold\s+(${PROMPT_KEY})\s+—?\s*(.*)$`, 'i');
-const TAP_PROMPT = new RegExp(String.raw`^(${PROMPT_KEY})\s+—\s+(.*)$`);
-
-/** HUD.tsx's prompt chip, read back from the text holdToAct.ts writes: "Hold
- *  <key> — <verb>" is held, "<key> — <verb>" a tap, anything else a bare verb
- *  with no key */
-export function splitPrompt(prompt: string): { held: boolean; key: string | null; verb: string } {
-  const hold = prompt.match(HOLD_PROMPT);
-  if (hold) return { held: true, key: hold[1], verb: hold[2] };
-  const tap = prompt.match(TAP_PROMPT);
-  return tap ? { held: false, key: tap[1], verb: tap[2] } : { held: false, key: null, verb: prompt };
 }

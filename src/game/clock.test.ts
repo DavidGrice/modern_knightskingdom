@@ -8,7 +8,7 @@ vi.mock('@react-three/fiber', () => ({ useFrame: (step: Frame, priority?: number
 
 import WorldTicker from '@/components/world/WorldTicker';
 import { useWorldFrame } from '@/components/world/useWorldFrame';
-import { MAX_STEP_S, gameClock } from './clock';
+import { MAX_STEP_S, gameClock, secondsUntil } from './clock';
 import { useGameStore } from './store/gameStore';
 
 const HERO = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
@@ -24,6 +24,12 @@ describe('the game\'s clock', () => {
     gameClock.advance(0.5);
     gameClock.advance(0.25);
     expect(gameClock.now() - from).toBe(750);
+  });
+
+  it('tells how many seconds there are until a moment: the one that has begun counts, and there is none left once it is here', () => {
+    const moment = gameClock.now() + 2500;
+    const left = [0, 0.5, 1.5, 0.25, 0.25, 5].map((dt) => { gameClock.advance(dt); return secondsUntil(moment); });
+    expect(left).toEqual([3, 2, 1, 1, 0, 0]);
   });
 });
 

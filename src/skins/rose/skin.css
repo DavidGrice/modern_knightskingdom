@@ -31,6 +31,19 @@
     --tab-gap: .3125rem;
     --track-h: .75rem;
     --bar-h: 1.25rem;
+    --portrait: 7.75rem;
+    --pad-person: .6875rem 1.625rem .6875rem .75rem;
+    --gap-bars: .6875rem;
+    --pad-goods: .5625rem 1.125rem .5625rem 1.75rem;
+    --slot-w: 4.375rem;
+    --slot-h: 5rem;
+    --small-w: 3.125rem;
+    --small-h: 3.5rem;
+    --n-side: .5625rem;
+    --n-end: .4375rem;
+    --pad-chip: .5625rem 1.125rem .5625rem 1.75rem;
+    --pad-notice: .6875rem 1rem .6875rem 1.875rem;
+    --pad-banner: .8em 4em .9em;
 
     --page: #353f74;    --ink: #fbf2da;
     --ink-2: #d9d2ee;   --card: #353f74;    --card-ink: #fbf2da;
@@ -43,6 +56,7 @@
     --field: #0d1230;   --field-ink: #fbf2da;
     --key: #ffd25a;     --key-ink: #3a1404;
     --bad: #ffb0a4;
+    --banner: #353f74;  --banner-ink: #ffe49a;
 
     --lit: #ffd25a;
     --lead: #0b0b0f;
@@ -68,23 +82,31 @@
     }
     .ui-title { color: #ffe49a; text-shadow: 0 0 1.375rem rgb(255 190 70 / .85), 0 .125rem 0 var(--lead), 0 0 3px var(--lead); }
     .ui-head { color: var(--lit); padding-bottom: .3125rem; border-bottom: .1875rem solid #05060c; box-shadow: 0 1px 0 rgb(141 147 163 / .5); }
-    .ui-card {
-      text-shadow: var(--dark-round);
-      background: linear-gradient(90deg, #ff8a86, #c8172f .375rem, #7a0a1e .6875rem, var(--lead) .6875rem .9375rem, transparent .9375rem), var(--pane);
-      background-blend-mode: normal, soft-light, normal;
+    .ui-card, .ui-plate, .ui-notice, .ui-chip, .ui-banner, .ui-tag, .ui-said {
+      text-shadow: var(--dark-round); background: var(--pane); background-blend-mode: soft-light, normal;
       box-shadow: 0 0 0 .25rem var(--lead), 0 0 0 .3125rem #6d7284, 0 0 1.125rem .25rem rgb(120 110 255 / .4), 0 .625rem 1.5rem rgb(0 0 20 / .55);
-      h3 { color: var(--lit); }
     }
+    .ui-card, .ui-notice, .ui-chip, .ui-goods { /* with a strip of other glass at its left edge: ruby, emerald or amber */
+      --strip: #ff8a86, #c8172f .375rem, #7a0a1e .6875rem;
+      background: linear-gradient(90deg, var(--strip), var(--lead) .6875rem .9375rem, transparent .9375rem), var(--pane); background-blend-mode: normal, soft-light, normal;
+    }
+    .ui-notice { --strip: #7df0ac, #0f9152 .375rem, #064a2a .6875rem; }
+    .ui-chip, .ui-goods { --strip: #fff0a8, #f2a81d .375rem, #8a4a04 .6875rem; }
+    .ui-card h3 { color: var(--lit); }
     small, .ui-note { color: var(--ink-2); }
 
-    /* ---------- tabs: a row of lancets, each of its own glass ---------- */
-    .ui-tab {
+    /* ---------- tabs and slots: a row of lancets, each of its own glass ---------- */
+    .ui-tab, .ui-slot {
       color: var(--tab-ink); text-shadow: 0 0 4px #05060c, 0 1px 2px #05060c; background: url(./l-cobalt.svg) center / 100% 100%; transition: filter .15s;
       &:nth-child(4n + 2) { background-image: url(./l-emerald.svg); }
       &:nth-child(4n + 3) { background-image: url(./l-ruby.svg); }
       &:nth-child(4n) { background-image: url(./l-amethyst.svg); }
-      &:hover { filter: brightness(1.3) drop-shadow(0 0 .5rem rgb(160 190 255 / .8)); }
+    }
+    .ui-tab:hover { filter: brightness(1.3) drop-shadow(0 0 .5rem rgb(160 190 255 / .8)); }
+    .ui-tab, .ui-slot {
       &.on { color: var(--tab-on-ink); text-shadow: 0 1px 0 rgb(255 250 215 / .7); background-image: url(./l-on.svg); filter: drop-shadow(0 0 .875rem rgb(255 200 80 / .85)); }
+    }
+    .ui-tab {
       .ico { transform: scale(1.3); }
     }
     .ui-card .ui-tab {
@@ -183,6 +205,35 @@
       }
       > b { z-index: 1; color: #fff; text-shadow: 0 0 3px #05060c, 0 0 3px #05060c; }
     }
+
+    /* ---------- over the world: panes that hang free ---------- */
+    .ui-portrait { /* petals round a sun */
+      border-radius: 50%; box-shadow: 0 0 0 .25rem var(--lead), 0 0 0 .3125rem #6d7284, 0 0 1rem rgb(255 200 90 / .6);
+      background: radial-gradient(circle at 50% 42%, #fffbe0 0 14%, #ffd25a 34%, #e08a10 44%, #0b0b0f 45% 47.5%, transparent 48%), repeating-conic-gradient(#0b0b0f 0 3deg, #1b49c4 3deg 27deg, #0b0b0f 27deg 30deg, #c8172f 30deg 57deg, #0b0b0f 57deg 60deg);
+      > .picture { border-radius: 50%; }
+      &::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 1.125rem rgb(0 0 20 / .65); }
+    }
+    :is(.ui-person .who, .ui-tag > .who) > b, .ui-said b, .ui-steps b { color: var(--lit); }
+    .ui-slot { > .ico { filter: drop-shadow(0 0 3px #05060c); } &.on > .ico { filter: none; } }
+    .ui-over { color: #ffe49a; text-shadow: 0 0 3px #05060c, 0 0 4px #05060c, 0 1px 3px #05060c, 0 0 .625rem #05060c; }
+    .ui-notice.gold { --strip: #fff0a8, #f2a81d .375rem, #8a4a04 .6875rem; color: #ffe49a; }
+    .ui-hold { .run { stroke: #05060c; } .full { stroke: #3fe08c; } }
+    .ui-banner { /* between strips of ruby and amber at both ends */
+      background:
+        linear-gradient(90deg, #ff8a86, #c8172f .7em, #6a0818 1.5em, var(--lead) 1.5em 1.7em, #fff0a8 1.7em, #f2a81d 2em, #8a4a04 2.4em, var(--lead) 2.4em 2.6em, transparent 2.6em calc(100% - 2.6em),
+          var(--lead) calc(100% - 2.6em) calc(100% - 2.4em), #8a4a04 calc(100% - 2.4em), #f2a81d calc(100% - 2em), #fff0a8 calc(100% - 1.7em), var(--lead) calc(100% - 1.7em) calc(100% - 1.5em), #6a0818 calc(100% - 1.5em), #c8172f calc(100% - .7em), #ff8a86),
+        var(--pane);
+      background-blend-mode: normal, soft-light, normal;
+      > b { text-shadow: 0 0 1.125rem rgb(255 190 70 / .8), 0 0 4px #05060c; }
+    }
+    .ui-reticle {
+      .under, .run { stroke: #08080c; }
+      .ring { stroke: #ffd25a; }
+      .dot { fill: #fff; stroke: #08080c; stroke-width: .8; }
+      .foe { stroke: #ff5a5e; }
+      .full { stroke: #3fe08c; }
+    }
+    .ui-hurt { box-shadow: inset 0 0 9rem 1.5rem #e01f38; }
 
     .ico {
       path { stroke-width: 1.55; }

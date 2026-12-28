@@ -29,7 +29,7 @@ export default function Minimap() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // Options picks the size the map starts at, the key changes it for the time being
   const [wantLarge, setWantLarge] = useState(() => useAppStore.getState().settings.minimapDefaultSize === 'large');
-  // the on-screen buttons stand where the large one would (kk-touch-controls.css)
+  // the on-screen buttons stand where the large one would (hud.css)
   const touchPlay = useTouchPlay();
   const large = wantLarge && !touchPlay;
   const colorblind = useAppStore((s) => s.settings.colorblindMode);

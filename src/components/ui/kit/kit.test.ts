@@ -9,22 +9,22 @@ import { createElement as h, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { readCss } from '@/testing/css';
 import Gallery from './Gallery';
-import { ask, Asking, Bar, Button, KeyCap, Line, Seg, Setting, Sheet, Tabs, type Tab } from '.';
+import { ask, Asking, Banner, Bar, Button, Hold, KeyCap, Line, Notice, Person, Reticle, Seg, Setting, Sheet, Slot, Steps, Tabs, type Tab } from '.';
 
-vi.mock('@/skins/Dressed', () => ({ default: ({ children }: { children: ReactNode }) => children }));
+vi.mock('@/skins/Dressed', () => ({ default: ({ children }: { children: ReactNode }) => children, useSkin: () => ({ reticle: { ring: 'M0-9v18', dot: 'M-1 0h2' } }) }));
 
 const SRC = join(import.meta.dirname, '../../..');
-const RULES = readCss(join(import.meta.dirname, 'kit.css'));
+const RULES = ['kit', 'readings'].flatMap((sheet) => readCss(join(import.meta.dirname, `${sheet}.css`)));
 /** every component there is, by its file */
 const COMPONENTS = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.tsx')).map((file) => [file, readFileSync(join(SRC, file), 'utf8')] as const);
 const classesIn = (text: string) => [...text.matchAll(/\.([a-z][\w-]*)/g)].map(([, name]) => name);
 const KIT = new Set(RULES.flatMap(({ selectors }) => selectors.flatMap(classesIn)));
 
-describe('the stylesheet of the kit', () => {
+describe('the two stylesheets of the kit', () => {
   it('has no look of its own: a style brings that', () => {
     const paints = /^(background|box-shadow|text-shadow|filter|backdrop-filter|border-image|border-color|mask|clip-path|opacity)/;
     const looks = RULES.flatMap(({ selectors, says }) => says
-      .filter(([what, value]) => (paints.test(what) && !/^(none|0|1|var\(--word-seen, 1\))$/.test(value)) || /#[0-9a-f]{3}|rgb|hsl|gradient|url\(/i.test(value))
+      .filter(([what, value]) => (paints.test(what) && !/^(none|0|1|var\(--word-seen, 1\)|var\(--hurt\))$/.test(value)) || /#[0-9a-f]{3}|rgb|hsl|gradient|url\(/i.test(value))
       .map(([what, value]) => `${selectors} { ${what}: ${value} }`));
     expect(looks).toEqual(['.ui-ask::backdrop { background: rgb(0 0 0 / .6) }']); // (what is behind a question is out of reach)
   });
@@ -64,7 +64,7 @@ describe('the parts of the kit', () => {
     render(h(Gallery));
     fireEvent.click(screen.getByRole('button', { name: 'Forget' }));
     const seen = new Set([...document.querySelectorAll('[class]')].flatMap((e) => [...e.classList]));
-    expect([...KIT].filter((name) => !seen.has(name))).toEqual([]);
+    expect([...KIT].filter((name) => !seen.has(name))).toEqual(['ui-rem']); // (nobody is to see that)
   });
 
   it('a window is known by its title, and its page by its headings', () => {
@@ -99,7 +99,8 @@ describe('the parts of the kit', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /^Woodsman/ }));
     fireEvent.click(screen.getByRole('button', { name: '#eac000' }));
-    expect(screen.getAllByRole('button', { pressed: true }).map((e) => e.textContent || e.getAttribute('aria-label'))).toEqual(['WoodsmanStarts with an axe', '#eac000']);
+    fireEvent.click(screen.getByRole('button', { name: 'Halberd' }));
+    expect(screen.getAllByRole('button', { pressed: true }).map((e) => e.getAttribute('aria-label') ?? e.textContent)).toEqual(['WoodsmanStarts with an axe', '#eac000', 'Halberd']);
   });
 
   it('the page of a window is named by its tab, and each begins at its top', () => {
@@ -153,6 +154,68 @@ describe('the parts of the kit', () => {
     expect(colours).toEqual(['#b40000', '#101010', undefined]);
     fireEvent.click(parts.getByRole('radio', { name: 'Legs' }));
     expect(pick.mock.calls).toEqual([['legs']]);
+  });
+
+  it('somebody is shown with what they are, and how they are', () => {
+    render(h(Person, { picture: h('i', { 'data-testid': 'face' }), name: 'Rowan', what: 'Squire, level 12', 'aria-label': 'You' },
+      h(Bar, { of: 'vigour', value: .8, label: 'Vigour', children: '8/10' }), h(Bar, { of: 'stamina', value: .25, label: 'Stamina', thin: true })));
+    const you = within(screen.getByRole('region', { name: 'You' }));
+    expect(you.getByTestId('face').closest('.ui-portrait')).toBeTruthy();
+    expect(you.getByText('Rowan').closest('p')!.textContent).toBe('Rowan Squire, level 12');
+    // (a bar that has a name of its own can be heard as well as seen)
+    expect(you.getAllByRole('meter').map((bar) => [bar.getAttribute('aria-label'), bar.getAttribute('aria-valuenow'), bar.textContent])).toEqual([['Vigour', '80', '8/10'], ['Stamina', '25', '']]);
+  });
+
+  it('what is at hand says how many there are and which key takes it, or is pressed itself', () => {
+    const take = vi.fn();
+    render(h('div', null,
+      h(Slot, { mark: 'crossbow', name: 'Crossbow', many: 0, cap: '4', on: true }), h(Slot, { mark: 'axe', name: 'Axe', small: true }), h(Slot, { mark: 'sword', name: 'Sword', cap: '1', onPress: take })));
+    const [bow, axe] = screen.getAllByRole('img');
+    expect([bow, axe].map((slot) => [slot.getAttribute('aria-label'), slot.className, slot.textContent])).toEqual([['Crossbow, 0, key 4, in hand', 'ui-slot on', '04'], ['Axe', 'ui-slot small', '']]);
+    const sword = screen.getByRole('button', { name: 'Sword', pressed: false });
+    fireEvent.click(sword);
+    expect(take).toHaveBeenCalledOnce();
+  });
+
+  it('a key that is held has a ring round it that closes', () => {
+    const { container } = render(h(Hold, { share: .4, children: 'E' }));
+    const hold = container.querySelector<HTMLElement>('.ui-hold')!;
+    expect([hold.textContent, hold.style.getPropertyValue('--hold')]).toEqual(['E', '0.4']);
+    // (a ring of the length 1, of which `--hold` is drawn)
+    expect(hold.querySelector('.full')!.getAttribute('pathLength')).toBe('1');
+    expect(RULES.find(({ selectors }) => selectors.includes('.ui-hold .full'))!.says).toEqual([['stroke-dasharray', 'var(--hold) 1']]);
+  });
+
+  it('the steps of a task say how far each has got, and which are done', () => {
+    render(h(Steps, { steps: [{ id: 'a', words: 'Gather wood', have: 20, need: 20 }, { id: 'b', words: 'Raise walls', have: 3, need: 8 }, { id: 'c', words: 'Ring the bell', have: 2, need: 1 }] }));
+    const steps = screen.getAllByRole('listitem');
+    expect(steps.map(({ textContent }) => textContent)).toEqual(['Gather wood, done', 'Raise walls 3/8', 'Ring the bell, done']);
+    expect(steps.map((step) => [step.classList.contains('done'), !!step.querySelector('.ico')])).toEqual([[true, true], [false, false], [true, true]]);
+  });
+
+  it('a notice has its mark, and a banner its words and how far it has got', () => {
+    const { container } = render(h('div', null, h(Notice, { mark: 'wood', children: 'You have gathered 3 wood' }), h(Notice, { gold: true, children: 'Level 5' })));
+    const notices = [...container.querySelectorAll('.ui-notice')];
+    expect(notices.map((notice) => [notice.textContent, notice.classList.contains('gold'), !!notice.querySelector('.ico')])).toEqual([['You have gathered 3 wood', false, true], ['Level 5', true, false]]);
+    render(h('div', null, h(Banner, { title: 'Raiders on the road', role: 'alert' }, 'From the north'), h(Banner, { title: 'Raise the banner', share: .4, role: 'status' })));
+    const [raid, trial] = [screen.getByRole('alert'), screen.getByRole('status')];
+    expect([raid, trial].map(({ textContent }) => textContent)).toEqual(['Raiders on the roadFrom the north', 'Raise the banner']);
+    expect([raid, trial].map((banner) => banner.querySelector<HTMLElement>('.ui-bar')?.style.getPropertyValue('--v'))).toEqual([undefined, '0.4']);
+    expect(raid.title).toBe(''); // (its title is a line of it, no label of the browser's)
+  });
+
+  it('where one looks has the ring of the style, corners round a foe, and a circle that closes as a bow is drawn', () => {
+    const drawn = (props: Parameters<typeof Reticle>[0]) => {
+      const { container } = render(h(Reticle, props));
+      return Object.fromEntries([...container.querySelectorAll('path')].map((path) => [path.getAttribute('class'), path]));
+    };
+    const plain = drawn({}), foe = drawn({ foe: true, drawn: .7 });
+    expect([Object.keys(plain), Object.keys(foe)]).toEqual([['under', 'ring', 'dot'], ['under', 'ring', 'dot', 'foe', 'run', 'full']]);
+    expect([plain.ring, plain.dot, plain.under].map((path) => path.getAttribute('d'))).toEqual(['M0-9v18', 'M-1 0h2', 'M0-9v18']);
+    // what is drawn has something dark under it, the corners too, or it would be lost against the sky
+    expect(foe.under.getAttribute('d')).toBe(`M0-9v18${foe.foe.getAttribute('d')}`);
+    expect([foe.full.style.getPropertyValue('--drawn'), foe.full.getAttribute('d')]).toEqual(['0.7', foe.run.getAttribute('d')]);
+    expect(drawn({ drawn: 0 }).full).toBeTruthy(); // (a bow that is only just taken up)
   });
 
   it('a button whose words give way in a narrow window is still called by them', () => {

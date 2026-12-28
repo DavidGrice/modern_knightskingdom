@@ -78,7 +78,7 @@ export function damagePlayer(amount: number, opts?: { melee?: boolean; attacker?
         a.mob.x += (pdx / pd) * PARRY_KNOCKBACK;
         a.mob.z += (pdz / pd) * PARRY_KNOCKBACK;
       }
-      st.notify('Parry!', true);
+      st.notify('Parry!', true, 'shield');
     } else {
       dmg = Math.max(0, Math.round(dmg * 0.25 * 10) / 10); // unchanged — the existing hold-block reward stays exactly as good
       combatState.stamina = Math.max(0, combatState.stamina - 14);
@@ -158,7 +158,7 @@ export function damagePlayer(amount: number, opts?: { melee?: boolean; attacker?
     // before the dawn below, which then mends the band's walls (game/strongholdSiege.ts)
     runKnockOutHooks();
     wakeAtDawn(); // just before sunrise — G-04: the next day's, as a night's sleep is
-    st.notify('You were knocked out and carried back to camp… you wake at dawn.', true);
+    st.notify('You were knocked out and carried back to camp… you wake at dawn.', true, 'sun');
     audio.play('horn', 0.5);
   }
 }

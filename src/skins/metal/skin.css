@@ -7,6 +7,12 @@
     --face-text: 'Chakra Petch', system-ui, sans-serif;
     --face-num: 'Share Tech Mono', ui-monospace, monospace;
     --weight-text: 500;
+    --portrait-rim: .25rem;
+    --pad-about: .1875rem .5rem .1875rem .375rem;
+    --gap-bars: .625rem;
+    --pad-chip: .5rem 1rem;
+    --pad-notice: .6875rem 1rem .6875rem 1.5rem;
+    --hold-round: .25rem;
 
     --page: #1a1d27;    --ink: #e6eaf1;
     --ink-2: #a9b2c1;   --card: #0d0f15;    --card-ink: #e6eaf1;
@@ -19,6 +25,7 @@
     --field: #07080c;   --field-ink: #e6eaf1;
     --key: #aab2bf;     --key-ink: #0b0c10;
     --bad: #ff9d86;
+    --banner: #08090d;  --banner-ink: #ffdf9c;
 
     --hot: #f0a24a;
     --steel: #8a93a2;
@@ -119,10 +126,12 @@
       &.on { color: var(--tab-on-ink); }
       &.on::before { background: linear-gradient(90deg, #a33a10, #742063); }
     }
-    .ui-tile {
+    .ui-tile, .ui-slot {
       border: 1px solid transparent; border-image: url(./slot.svg) 18 fill / 1.125rem; transition: filter .15s;
-      &:where(:enabled):hover { filter: brightness(1.25); }
       &.on { border-image: url(./slot-on.svg) 23 fill / 1.4375rem / .375rem; }
+    }
+    .ui-tile {
+      &:where(:enabled):hover { filter: brightness(1.25); }
       &.on small { color: #e3cfe6; }
       &:disabled { opacity: .5; filter: none; }
     }
@@ -145,6 +154,43 @@
       }
       > b { z-index: 1; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; transform: translateY(-50%) skewX(24deg); }
     }
+
+    /* ---------- over the world: words in their own shadow; what calls for something has a blade under it ---------- */
+    .ui-plate, .ui-over { color: #fff; text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 .625rem rgb(0 0 0 / .8); }
+    :is(.ui-plate, .ui-over) .ico { filter: drop-shadow(0 1px 1px #000); }
+    .ui-portrait {
+      background: linear-gradient(135deg, #dfe4ec, #545c6a 45%, #14171d 55%, #8a93a3); clip-path: polygon(16% 0, 100% 0, 100% 72%, 72% 100%, 0 100%, 0 16%);
+      > .picture { background: radial-gradient(circle at 50% 100%, #8b3a2c, #3a1f4a 50%, #0c0e13); clip-path: polygon(15% 0, 100% 0, 100% 73%, 73% 100%, 0 100%, 0 15%); }
+    }
+    .ui-slot {
+      color: #cfd6e1;
+      &.on { color: #fff; }
+      &.on > .ico { filter: drop-shadow(0 0 .3125rem rgb(255 160 80 / .9)); }
+      > .n { color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+    }
+    .ui-chip, .ui-notice { border: 1px solid transparent; border-image: url(./btn.svg) 20 42 fill / 1.3125rem 2.625rem / .1875rem .5rem; }
+    .ui-notice.gold { color: #ffdf9c; }
+    .ui-tag, .ui-said { background: rgb(8 9 13 / .82); box-shadow: 0 0 0 1px #05060a, 0 0 0 .125rem rgb(138 147 162 / .7); }
+    :is(.ui-tag, .ui-said) b { color: #fff; }
+    .ui-steps b { color: var(--hot); }
+    .ui-hold { .run { stroke: #05060a; } .full { stroke: var(--hot); } }
+    .ui-banner {
+      background: linear-gradient(90deg, transparent, rgb(8 9 13 / .88) 16% 84%, transparent);
+      &::before, &::after {
+        content: ''; position: absolute; inset: 0 0 auto; height: .1875rem; background: linear-gradient(90deg, #2e5fb8, #8c46b4 38%, #d2742e 72%, #f7dc8c);
+        clip-path: polygon(0 50%, 50% 0, 100% 50%, 50% 100%); mask: linear-gradient(90deg, transparent, #000 20% 80%, transparent);
+      }
+      &::after { inset: auto 0 0; }
+      > b { text-shadow: 0 0 1.125rem rgb(240 120 40 / .8), 0 .125rem 0 #000; }
+    }
+    .ui-reticle {
+      .under, .run { stroke: #05060a; }
+      .ring { fill: #fff; stroke: none; }
+      .dot { fill: #ffb347; stroke: none; }
+      .foe { stroke: #ff6a4a; }
+      .full { stroke: var(--hot); }
+    }
+    .ui-hurt { box-shadow: inset 0 0 9rem 1.5rem #b4140a; }
 
     .ico {
       path { stroke-width: 1.5; }

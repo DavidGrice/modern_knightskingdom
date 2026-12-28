@@ -35,6 +35,10 @@ export interface Assault {
   lose: (why: AssaultLoss) => void;
 }
 
+/** what the HUD says of one while it goes on, or of the siege before it: what to do now, and whose place it is and how it
+ *  stands ({controls} in braces: inputMode.ts); `share`, how much of that is done (0 to 1), or how much of a gate still stands */
+export interface AssaultWords { title: string; words: string; share?: number }
+
 /** the assault under way, and the phase it is in */
 export const assaultState: { on: Assault | null; phase: number } = { on: null, phase: 0 };
 

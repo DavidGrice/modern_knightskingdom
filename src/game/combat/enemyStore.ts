@@ -265,7 +265,7 @@ export const foesIn = (world: string | null | undefined): readonly EnemyData[] =
 // Stage 3 (Wave 18 #5): dungeon-room and arena enemies were only ever
 // dropped from this store on a knockout (damagePlayer's own general clear(),
 // playerDamage.ts, which the arena's early-return death branch skips entirely) — never
-// on the ordinary voluntary exit (Return Home, or a future exit path). Left uncleared, a partially-cleared dungeon descent's survivor
+// on the ordinary voluntary exit (Return home, or a future exit path). Left uncleared, a partially-cleared dungeon descent's survivor
 // re-appears frozen in the NEXT descent's differently-generated layout
 // (rooms are numbered from 0 every time, so a stale `dungeonRoom` index
 // collides) and permanently blocks that room from ever registering

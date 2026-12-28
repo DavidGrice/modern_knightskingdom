@@ -1,8 +1,8 @@
 import { CLASS_BY_ID } from '@/game/data/classes';
 import { DIFFICULTIES } from '@/game/difficulty';
 import type { DifficultyId } from '@/game/types';
+import type { MarkName } from '@/lib/marks';
 import Icon from '../../ui/icons/Icon';
-import type { MarkName } from '../../ui/icons/marks';
 import { Card, Tile } from '../../ui/kit';
 
 const MARKS: Record<DifficultyId, MarkName> = { normal: 'shield', hard: 'swords', grueling: 'skull' };

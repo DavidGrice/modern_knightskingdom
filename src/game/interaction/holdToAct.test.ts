@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Target } from './types';
 
 // G-12b · a completed hold whose control is still down fires no instant act. At a destination the last swing of a site
-// (Challenge II's wall, a Build Race piece) leaves only the ground's instant "Return Home" in front of the player, and a
+// (Challenge II's wall, a Build Race piece) leaves only the ground's instant "Return home" in front of the player, and a
 // gamepad's or touch screen's interact button — which builds there, and which isDown reads too — was still down: the
 // player was sent home the moment the wall stood. findTarget and performAction are stood in for, so the frames are the
 // targets a real site gives (its construct holds, then the way home) and the acts are only recorded.
@@ -12,14 +12,14 @@ const acted: string[] = [];
 vi.mock('./findTarget', () => ({ findTarget: () => next }));
 vi.mock('./performAction', () => ({ performAction: (_ctx: unknown, t: Target) => { acted.push(t.kind); } }));
 vi.mock('@/game/store/appStore', () => ({ useAppStore: { getState: () => ({ settings: { inputMode: 'auto' } }) } }));
-vi.mock('@/game/inputMode', () => ({ resolveInputDevice: () => 'gamepad', interactLabel: () => 'X', clickHoldLabel: () => 'X' }));
+vi.mock('@/game/inputMode', () => ({ resolveInputDevice: () => 'keyboard', interactLabel: () => 'E', clickHoldLabel: () => 'Click' }));
 vi.mock('@/game/combat', () => ({ combatState: { lmbDown: false }, CLICK_HELD_TARGET_KINDS: new Set(['construct', 'tree', 'rock', 'fishing', 'herb']) }));
 
 const { dropHold, holdToAct } = await import('./holdToAct');
 
-const SITE: Target = { id: 'b7', kind: 'construct', duration: 0.9, actionable: true, label: 'Build Challenge Wall (90%)' };
-const HOME: Target = { id: 'travel_return', kind: 'travel_return', duration: 0, actionable: true, label: 'Return Home' };
-const NEXT_SITE: Target = { ...SITE, id: 'b8', label: 'Build Challenge Wall (0%)' };
+const SITE: Target = { id: 'b7', kind: 'construct', duration: 0.9, actionable: true, label: 'Build the Challenge Wall (90%)' };
+const HOME: Target = { id: 'travel_return', kind: 'travel_return', duration: 0, actionable: true, label: 'Return home' };
+const NEXT_SITE: Target = { ...SITE, id: 'b8', label: 'Build the Challenge Wall (0%)' };
 // a finished door or gate is held to be worked (findTarget: 0.4-1.2 s), so the old same-spot rule is what stops it
 const DOOR: Target = { id: 'b7', kind: 'gate', duration: 0.5, actionable: true, label: 'Open the gate' };
 // a ripe farm plot is harvested with a held E, and the same plot, the same kind, then offers its planting at once
@@ -28,7 +28,8 @@ const PLANT: Target = { id: 'fp1', kind: 'plot', duration: 0, actionable: true, 
 // Challenge I's drawbridge, held with E (not a click-held kind)
 const GATE: Target = { id: 'drawbridge', kind: 'campaign_gate', duration: 1.2, actionable: true, label: 'Open the drawbridge' };
 
-const st = { setTargetKind: () => {}, setPrompt: () => {}, setActionProgress: () => {}, prompt: null, actionProgress: null, activeInputDevice: 'gamepad' } as never;
+const setPrompt = vi.fn();
+const st = { setTargetKind: () => {}, setPrompt, setActionProgress: () => {}, prompt: null, actionProgress: null, activeInputDevice: 'keyboard' } as never;
 let pad: Record<string, boolean>;
 let keys: Record<string, boolean>;
 let ctx: Parameters<typeof holdToAct>[0];
@@ -76,7 +77,7 @@ describe('a completed hold, its control still down', () => {
 
   it('an instant act, held, still repeats on the talk cooldown when no hold was completed', () => {
     keys.KeyE = true;
-    frames(TALK, 50); // 0.83 s: once at once, and again when the 0.6 s cooldown is out (G-14b: it was "Return Home" here)
+    frames(TALK, 50); // 0.83 s: once at once, and again when the 0.6 s cooldown is out (G-14b: it was "Return home" here)
     expect(acted).toEqual(['npc', 'npc']);
   });
 
@@ -102,14 +103,14 @@ describe('a completed hold, its control still down', () => {
   });
 });
 
-// G-14b · "Return Home" answers only a press made on it. Golden first, written and run on the base: what each of these
+// G-14b · "Return home" answers only a press made on it. Golden first, written and run on the base: what each of these
 // did there is said beside it, where this wave changed it.
 const BENCH: Target = { id: 'richards-jail', kind: 'campaign_piece', duration: 0.55, actionable: false, label: "Richard's workbench" };
-const PIECE: Target = { ...BENCH, actionable: true, label: "Set the next piece — Richard's Jail (0/8)" };
+const PIECE: Target = { ...BENCH, actionable: true, label: "Set the next piece of Richard's Jail (0/8)" };
 const TALK: Target = { id: 'richard', kind: 'npc', duration: 0, actionable: true, label: 'Talk to Richard the Strong' };
 const DEVICES: [string, () => Record<string, boolean>][] = [['the keyboard\'s E', () => keys], ['the pad\'s or touch\'s interact', () => pad]];
 
-describe('"Return Home" and a control already down', () => {
+describe('"Return home" and a control already down', () => {
   it.each(DEVICES)('%s pressed on it goes home at once', (_n, held) => {
     frames(HOME, 3);
     expect(acted).toEqual([]);
@@ -158,5 +159,22 @@ describe('"Return Home" and a control already down', () => {
     frames(null, 5);
     frame(TALK);
     expect(acted).toEqual(['npc']);
+  });
+});
+
+describe('what the player is told of it', () => {
+  const told = (words: string, key: string | null, held: boolean, aside = false) => ({ words, key, held, aside });
+  it.each<[string, Target | null, ReturnType<typeof told> | null]>([
+    ['an instant act', TALK, told('Talk to Richard the Strong', 'E', false)],
+    ['one that is held', GATE, told('Open the drawbridge', 'E', true)],
+    ['one the mouse works', SITE, told('Build the Challenge Wall (90%)', 'Click', true)],
+    ['what cannot be done now names no key', BENCH, told("Richard's workbench", null, true)],
+    ['nor does an instant one', { ...TALK, kind: 'cannon', actionable: false, label: 'The Field Cannon is reloading' }, told('The Field Cannon is reloading', null, false)],
+    ['what can be done all the while is told apart', { ...HOME, aside: true }, told('Return home', 'E', false, true)],
+    ['nothing before them', null, null],
+  ])('%s', (_n, target, words) => {
+    setPrompt.mockClear();
+    frame(target);
+    expect(setPrompt.mock.calls).toEqual([[words]]);
   });
 });

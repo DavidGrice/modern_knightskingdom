@@ -18,6 +18,7 @@ import { isHomeBuilding, type ItemId } from '@/game/types';
 import { worldEnv } from '@/game/env';
 import { audio } from '@/lib/audio';
 import { pick } from '@/lib/rng';
+import { capital } from '@/lib/words';
 import { ITEMS } from '@/game/data/items';
 import { CEDRIC_REVEAL_QUEST } from '@/game/data/world';
 import { difficultyState, CASTER_TIER, SHIELDED_ELITE_TIER } from '@/game/difficulty';
@@ -29,7 +30,7 @@ import { KEEP_SITE_ID, siteById, sitePost, siteSocketWorld } from '@/game/sites/
 import { majorEventOn } from '@/game/majorEvents';
 import { approachPoint, raidSeedFor, raidSides, sidesNamed } from './approach';
 import { raidAdded, raidDue, raidSize, stockpileValue, thiefSlot, warningLeadTime } from './raidTiming';
-import { capital, hideoutPressure, knownBand, raidersAdded, raidingBand, siegeSure, type RaidSource } from '@/game/hideouts';
+import { hideoutPressure, knownBand, raidersAdded, raidingBand, siegeSure, type RaidSource } from '@/game/hideouts';
 import { goodsNamed, haulOf, raidHaul, resetRaidHaul } from '@/game/plunder';
 import { raidDowned, raidForce, raidPlan } from './state';
 import { garrisonStands, homeRaiders, settleRaid } from './raidSettle';
@@ -91,7 +92,7 @@ export function raidDirector(st: GameState, list: EnemyData[], spawn: Spawn, rai
   // (or there is none), the raid is settled as lost, and the report waits for the player's return.
   if (raidActive.current && st.destination && !garrisonStands(st)
     && homeRaiders().some((e) => !e.mob.approaching) && settleRaid(st, true)) {
-    st.notify('Word from home: the garrison is down, and the raiders have the homestead.', true);
+    st.notify('Word from home: the garrison is down, and the raiders have the homestead.', true, 'scroll');
   }
   const raiders = list.filter((e) => e.raid);
   if (raidActive.current && raiders.length === 0) {
@@ -110,9 +111,9 @@ export function raidDirector(st: GameState, list: EnemyData[], spawn: Spawn, rai
       // between; and torn down only if the raiders wrecked anything
       const r = st.raidReport;
       const tore = !!r && r.ruined.length + r.razed.length > 0;
-      st.notify(`The raiders had the field. They are gone${r?.away ? '' : ' by dawn'}, and they took${tore ? ' and tore down' : ''} what they could.` + haulReport(), true);
+      st.notify(`The raiders had the field. They are gone${r?.away ? '' : ' by dawn'}, and they took${tore ? ' and tore down' : ''} what they could.` + haulReport(), true, 'warn');
     } else {
-      st.notify(`The raid is beaten back! The ${source?.house === 'leo' ? 'knights' : 'bandits'} dropped their spoils.` + haulReport(), true);
+      st.notify(`The raid is beaten back! The ${source?.house === 'leo' ? 'knights' : 'bandits'} dropped their spoils.` + haulReport(), true, 'shield');
       if (source?.band) st.hideoutBeaten(source.band); // G-15a · and the band that sent it is the weaker for it
       st.addItems({ plank: 4, stone: 4, iron_ore: 2 }, 'grant');
       st.addXp('combat', 60);
@@ -124,7 +125,7 @@ export function raidDirector(st: GameState, list: EnemyData[], spawn: Spawn, rai
         const drops: ItemId[] = ['helmet', 'chestplate', 'sword', 'shield', 'crossbow'];
         const piece = pick(drops);
         st.grantArmory(piece, 1);
-        st.notify(`A fallen raider's ${ITEMS[piece].name.toLowerCase()} is added to the Armory.`, true);
+        st.notify(`A fallen raider's ${ITEMS[piece].name.toLowerCase()} is added to the Armory.`, true, 'helm');
       }
       if (!st.destination) audio.play('horn', 0.8);
     }
@@ -187,10 +188,10 @@ function raidWarning(st: GameState, raidCooldown: Counter, source: RaidSource): 
   const band = knownBand(source, st.hideouts);
   const men = band ? `raiders from ${band}’ hideout` : 'raiders';
   if (st.destination) {
-    st.notify(`📯 Word from home: ${men} are on the road to the homestead, coming from ${from}.`, true);
+    st.notify(`Word from home: ${men} are on the road to the homestead, coming from ${from}.`, true, 'horn');
   } else {
     audio.play('horn', 0.9);
-    st.notify(`📯 The horn! ${capital(men)} on the road, coming from ${from} — ${raidPlan.incoming} seconds to ready the walls.`, true);
+    st.notify(`The horn! ${capital(men)} on the road, coming from ${from} — ${raidPlan.incoming} seconds to ready the walls.`, true, 'horn');
   }
 }
 
@@ -241,7 +242,7 @@ function raidArrives(st: GameState, list: EnemyData[], spawn: Spawn, raidActive:
     // Phase 19 alliance branch: pledge to Cedric and it's the CROWN that
     // comes for your homestead — a wave of royal knights, never Cedric's
     // own people (your allies now), and no Weezil bark in the pack
-    st.notify('⚔ The crown brands you a traitor — royal knights raid your homestead!', true);
+    st.notify('The crown brands you a traitor — royal knights raid your homestead!', true, 'crown');
     for (let i = 0; i <= followers; i++) {
       const [sx, sz] = roadSpawnPos(i);
       spawn('royal', sx, sz, true, undefined, true, false, 1, false, null);
@@ -256,7 +257,7 @@ function raidArrives(st: GameState, list: EnemyData[], spawn: Spawn, raidActive:
         audio.play('warcry', 0.9);
         bark('cedricRaid');
       }
-      st.notify('⚔ Cedric the Bull himself leads the raid on your homestead!', true);
+      st.notify('Cedric the Bull himself leads the raid on your homestead!', true, 'bull');
       const [sx, sz] = roadSpawnPos(0);
       spawn('cedric', sx, sz, true, undefined, true, false, 1, false, null);
     } else if (sworn) {
@@ -265,7 +266,7 @@ function raidArrives(st: GameState, list: EnemyData[], spawn: Spawn, raidActive:
       // him (campGuards.ts). The raiders' own hail, and no word of Gilbert.
       if (!st.destination) bark('raidersCome');
       const band = knownBand(source, st.hideouts);
-      st.notify(`⚔ ${band ? capital(band) : 'Outlaws'} raid your homestead!`, true);
+      st.notify(`${band ? capital(band) : 'Outlaws'} raid your homestead!`, true, 'swords');
       const [sx, sz] = roadSpawnPos(0);
       spawn('bandit', sx, sz, true, undefined, true, false, 1, false, null);
     } else {
@@ -277,7 +278,7 @@ function raidArrives(st: GameState, list: EnemyData[], spawn: Spawn, raidActive:
         bark('raidersCome');
       }
       const band = knownBand(source, st.hideouts);
-      st.notify(band ? `⚔ Gilbert the Bad leads ${band} against your homestead!` : '⚔ Gilbert the Bad leads a raid on your homestead!', true);
+      st.notify(band ? `Gilbert the Bad leads ${band} against your homestead!` : 'Gilbert the Bad leads a raid on your homestead!', true, 'swords');
       const [sx, sz] = roadSpawnPos(0);
       spawn('gilbert', sx, sz, true, undefined, true, false, 1, false, null);
     }

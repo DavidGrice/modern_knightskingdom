@@ -1,12 +1,14 @@
 'use client';
 // Every part of the kit in every state it can be in, to look a style over (app/kit/page.tsx, only while developing). A part
 // that is added to the kit is added here too.
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
+import { MARKS, type MarkName } from '@/lib/marks';
 import { percent } from '@/lib/math';
 import Dressed from '@/skins/Dressed';
 import Icon from '../icons/Icon';
-import { MARKS, type MarkName } from '../icons/marks';
-import { ask, Asking, Bar, Button, Card, Field, KeyCap, Line, Part, Seg, Setting, Sheet, Slider, Swatch, Switch, Tabs, Tile } from '.';
+import {
+  ask, Asking, Banner, Bar, Button, Card, Field, Hold, KeyCap, Line, Notice, Part, Person, Reticle, Seg, Setting, Sheet, Slider, Slot, Steps, Swatch, Switch, Tabs, Tile,
+} from '.';
 
 const KINDS = [undefined, 'main', 'quiet', 'danger'] as const;
 const TABS = [
@@ -19,7 +21,66 @@ const CALLINGS = [
 ] as const;
 const DYES = ['#b40000', '#00169e', '#006c13', '#eac000', '#101010', '#d0d0d0', '#7a4d22'];
 const BARS = ['vigour', 'stamina', 'renown'] as const;
+const GOODS = [['wood', 236], ['stone', 128], ['iron', 14], ['herb', 7], ['gold', 912]] as const;
+const WEAPONS = [['sword', 'Sword'], ['halberd', 'Halberd'], ['spear', 'Spear'], ['crossbow', 'Crossbow', 24], ['longbow', 'Longbow', 8]] as const;
 const ROW = { display: 'flex', flexWrap: 'wrap', gap: '.875rem' } as const;
+const STACK = { display: 'grid', justifyItems: 'start', gap: '1.125rem' } as const;
+
+/** What one sees over the world while one plays, over something like a world. */
+function Playing() {
+  const [inHand, setInHand] = useState<string>('Sword');
+  return (
+    <div
+      style={{
+        position: 'relative', gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: 'auto 1fr 20.625rem', gap: '1.75rem', padding: '2.5rem 1.75rem', overflow: 'hidden',
+        background: 'linear-gradient(#6fa9d4, #d3e6ea 48%, #7ba052 48%, #44692b)',
+      }}
+    >
+      <div style={{ ...STACK, alignContent: 'end' }}>
+        <ul className="ui-plate ui-goods">{GOODS.map(([mark, many]) => <li key={mark}><Icon name={mark} /><b>{many}</b></li>)}</ul>
+        <Person picture={<Icon name="helm" size="100%" />} name="Rowan" what="Squire, level 12">
+          <Bar of="vigour" value={.8}>8/10</Bar>
+          <Bar of="stamina" value={.6} thin />
+          <Bar of="renown" value={.35} thin />
+        </Person>
+        <Person picture={<Icon name="skull" size="100%" />} name="Sir Bartholomew the Red" what="Paladin, level 128"><Bar of="vigour" value={.14}>3/21</Bar></Person>
+      </div>
+      <div style={{ ...STACK, justifyItems: 'center', alignContent: 'space-between' }}>
+        <Banner title="Raiders on the road">From the north and the east, 24 s</Banner>
+        <Banner title="Raise the banner" share={.4}>54 s, the plot at 80%</Banner>
+        <div style={ROW}>
+          <div className="ui-tag">
+            <span className="who"><Icon name="skull" /><b>Bandit</b><small>18 m</small></span>
+            <Bar of="vigour" value={.6} thin label="Vigour" />
+          </div>
+          <div className="ui-tag"><span className="who"><Icon name="shield" /><b>King Leo</b><small>4 m</small></span><small>Friendly</small></div>
+        </div>
+        <div style={{ ...ROW, alignItems: 'center' }}>
+          <Reticle /><Reticle foe drawn={.7} />
+          <p className="ui-chip"><kbd className="ui-key">E</kbd>Speak with King Leo</p>
+          <p className="ui-chip"><small>Hold</small><Hold share={.6}>E</Hold>Chop the tree</p>
+          <p className="ui-chip"><small>Hold</small><Hold share={.3}>Enter</Hold><span>Claim the King’s Approach<small className="under">For your kingdom, here where you stand</small></span></p>
+        </div>
+        <p className="ui-said"><b>King Leo</b>A fine day for it. The gate stands open to you, and so does the hall.</p>
+        <p className="ui-over">{inHand}<br /><small>The third blow in a row knocks them down</small></p>
+        <div className="ui-belt" role="group" aria-label="Weapons and tools">
+          {WEAPONS.map(([mark, name, many], i) => <Slot key={name} mark={mark} name={name} many={many} cap={String(i + 1)} on={inHand === name} onPress={i < 2 ? () => setInHand(name) : undefined} />)}
+          <Slot small mark="axe" name="Axe" on /><Slot small mark="pick" name="Pickaxe" /><Slot small mark="rod" name="Fishing rod" />
+        </div>
+      </div>
+      <div style={{ ...STACK, justifyItems: 'stretch', alignContent: 'start' }}>
+        <Card title="A roof for the night">
+          <Steps steps={[{ id: 'wood', words: 'Gather wood', have: 20, need: 20 }, { id: 'walls', words: 'Raise walls of stone round the great hall', have: 3, need: 8 }]} />
+        </Card>
+        <div style={ROW}><p className="ui-chip small"><Icon name="shield" />Patrol</p><p className="ui-chip small"><Icon name="warn" />Not saved, trying again</p></div>
+        <Notice mark="wood">You have gathered 3 wood</Notice>
+        <Notice gold mark="star">Woodcutting has reached level 5</Notice>
+        <Notice>The gate stands open, and the road to the river lies before you.</Notice>
+      </div>
+      <div className="ui-hurt" style={{ '--hurt': .35 } as CSSProperties} />
+    </div>
+  );
+}
 
 export default function Gallery() {
   const [tab, setTab] = useState<string>('goods');
@@ -108,6 +169,7 @@ export default function Gallery() {
               <small>Kept in this browser only.</small>
             </div>
           </Card>
+          <Playing />
         </div>
       </div>
       <Asking />

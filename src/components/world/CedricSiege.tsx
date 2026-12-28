@@ -117,9 +117,10 @@ export default function CedricSiege() {
     }
     st.notify(
       routed
-        ? "⚔ Cedric's war party breaks and flees into the night — the homestead stands!"
-        : "⚔ Cedric's assault grinds on past nightfall, but the homestead endures.",
+        ? "Cedric's war party breaks and flees into the night — the homestead stands!"
+        : "Cedric's assault grinds on past nightfall, but the homestead endures.",
       true,
+      'bull',
     );
     audio.play('horn', 0.8);
   };
@@ -158,7 +159,7 @@ export default function CedricSiege() {
         const a2 = a1 + Math.PI;
         useEnemyStore.getState().spawn('bandit', CEDRIC_CAMP.x + Math.cos(a1) * 3, CEDRIC_CAMP.z + Math.sin(a1) * 3, false);
         useEnemyStore.getState().spawn('bandit', CEDRIC_CAMP.x + Math.cos(a2) * 3, CEDRIC_CAMP.z + Math.sin(a2) * 3, false);
-        useGameStore.getState().notify("More of Cedric's war party rushes to his side!", true);
+        useGameStore.getState().notify("More of Cedric's war party rushes to his side!", true, 'bull');
         audio.play('warcry', 0.8);
       }
     } else {
@@ -193,7 +194,7 @@ export default function CedricSiege() {
       lastNightChecked.current = worldEnv.dayCount;
       if (Math.random() < ROLL_CHANCE) {
         cedricWarState.active = true;
-        st.notify("⚔ CEDRIC'S WAR PARTY! His full force descends upon your homestead — to arms!", true);
+        st.notify("CEDRIC'S WAR PARTY! His full force descends upon your homestead — to arms!", true, 'bull');
         audio.play('horn', 0.95);
         audio.play('warcry', 0.8);
 

@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { menuPads } from '@/components/fps/GamepadMenuController';
 import { currentScreen, useAppStore } from '@/game/store/appStore';
 import { useGameStore } from '@/game/store/gameStore';
+import { framesByHand } from '@/testing/frames';
 import Pause, { WorldFailed } from './Pause';
 
 const app = () => useAppStore.getState(), game = () => useGameStore.getState();
@@ -29,7 +30,6 @@ beforeEach(() => {
   useGameStore.setState({ dayCount: 1233, paused: true });
   app().resetTo('game');
 });
-afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('the pause', () => {
   it('says whose game rests, and a press of Enter goes on with it', () => {
@@ -100,23 +100,22 @@ describe('a game that could not be saved', () => {
 
 describe('a gamepad', () => {
   const UP = 12, DOWN = 13;
-  const held = new Set<number>();
-  let frames: (() => void)[] = [];
+  const held = new Set<number>(), { later } = framesByHand();
   /** one press of a button, and what is asked for by the next frame */
-  const press = (poll: () => void, ...buttons: number[]) => act(() => {
-    held.clear();
-    buttons.forEach((it) => held.add(it));
-    poll();
-    held.clear();
-    poll();
-    frames.splice(0).forEach((next) => next());
-  });
+  const press = (poll: () => void, ...buttons: number[]) => {
+    act(() => {
+      held.clear();
+      buttons.forEach((it) => held.add(it));
+      poll();
+      held.clear();
+      poll();
+    });
+    later();
+  };
 
   beforeEach(() => {
     held.clear();
-    frames = [];
     Object.assign(navigator, { getGamepads: () => [{ buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: held.has(i) })) }] });
-    vi.stubGlobal('requestAnimationFrame', (next: () => void) => frames.push(next));
   });
   afterEach(() => { Object.assign(navigator, { getGamepads: undefined }); });
 

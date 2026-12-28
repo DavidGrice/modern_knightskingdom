@@ -177,8 +177,8 @@ describe('a raid, warned of', () => {
       tick();
       expect(useEnemyStore.getState().enemies.filter((e) => e.raid)).toHaveLength(3);
     }
-    expect(notes.filter((n) => n.startsWith('📯 The horn!'))).toHaveLength(1);
-    expect(notes.filter((n) => n.startsWith('📯 Word from home'))).toHaveLength(1);
+    expect(notes.filter((n) => n.startsWith('The horn!'))).toHaveLength(1);
+    expect(notes.filter((n) => n.startsWith('Word from home: raiders'))).toHaveLength(1);
   });
 
   it('not while the homestead is not yet worth raiding, nor in the cooldown, forced or not', () => {

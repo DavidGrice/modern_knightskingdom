@@ -29,7 +29,8 @@ import { ridingState } from '@/game/riding';
 import { touchState } from '@/game/touchInput';
 import { useAppStore } from '@/game/store/appStore';
 import { noteInputDevice } from '@/game/inputMode';
-import { inPlay, pressed } from '@/game/hotkeys';
+import { pressed } from '@/game/hotkeys';
+import { inPlay } from '@/game/inPlay';
 import { pointerLockActive } from '@/game/pointerLock';
 import { gameClock } from '@/game/clock';
 import { useWorldFrame } from '../world/useWorldFrame';
@@ -118,7 +119,7 @@ export default function CombatController() {
     const onMouseDown = (e: MouseEvent) => {
       noteInputDevice('keyboard'); // mouse is a desktop signal same as keydown — see game/inputMode.ts
       const st = useGameStore.getState();
-      if (st.paused || st.buildMode || st.panel !== 'none') return;
+      if (!inPlay(st)) return;
       if (e.button === 0) {
         // only swing when the pointer is locked (the first unlocked click locks it)
         if (!pointerLockActive(el) && st.cameraMode === 'fps') return;
@@ -180,7 +181,7 @@ export default function CombatController() {
     // block/draw that started before a panel opened still releases cleanly
     // instead of leaving combatState.blocking/aiming/lmbDown stuck true.
     if (touchState.active) {
-      const guarded = st.buildMode || st.panel !== 'none';
+      const guarded = !inPlay(st);
       if (touchState.attack && !touchAttackPrev && !guarded) startAttack(st);
       if (!touchState.attack && touchAttackPrev) releaseAttack();
       if (touchState.block && !touchBlockPrev && !guarded) startBlock();
@@ -217,7 +218,7 @@ export default function CombatController() {
       const blockDown = !!gp?.buttons[gpBtn.block]?.pressed;
       const swapDown = !!gp?.buttons[gpBtn.swapWeapon]?.pressed;
       const dodgeDown = !!gp?.buttons[gpBtn.dodge]?.pressed;
-      const guarded = st.buildMode || st.panel !== 'none';
+      const guarded = !inPlay(st);
       if (attackDown && !padAttackPrev && !guarded) startAttack(st);
       if (!attackDown && padAttackPrev) releaseAttack();
       if (blockDown && !padBlockPrev && !guarded) startBlock();

@@ -15,9 +15,9 @@ import { consumeNewGamePlus, stageNewGamePlus } from '@/game/ngPlus';
 import { currentScreen, useAppStore } from '@/game/store/appStore';
 import { useGameStore } from '@/game/store/gameStore';
 import type { CharacterConfig } from '@/game/types';
+import { MARKS } from '@/lib/marks';
 import FrontDoor from '../../door/FrontDoor';
 import type { Knight } from '../../door/knight';
-import { MARKS } from '../../ui/icons/marks';
 import { CALLING_SHOWN } from './callings';
 import CreateStack from './CreateStack';
 

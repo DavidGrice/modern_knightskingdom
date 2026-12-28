@@ -1,6 +1,6 @@
 // How a calling is shown where one takes it up: its mark, and what the knight takes in their hands for it.
 import type { InHand } from '@/game/inHand';
-import type { MarkName } from '../../ui/icons/marks';
+import type { MarkName } from '@/lib/marks';
 
 interface Shown { mark: MarkName; holds: InHand; shield?: true }
 

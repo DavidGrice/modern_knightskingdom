@@ -48,7 +48,7 @@ export function sharedActions(set: StoreSet, get: StoreGet) {
       const msg = def.kind === 'deliver'
         ? `Loaded up — now carry it to ${WORLD_DESTINATION_BY_ID[def.deliverTo ?? '']?.name ?? 'its destination'}.`
         : `Errand ready to turn in: see ${sideQuestGiverName(sq.npcId)}!`;
-      get().notify(msg, true);
+      get().notify(msg, true, 'scroll');
     }
   }
 
@@ -102,7 +102,7 @@ export function sharedActions(set: StoreSet, get: StoreGet) {
       }
     }
     audio.play('horn', 0.7);
-    notify(`Quest complete: ${quest.name}`, true);
+    notify(`Quest complete: ${quest.name}`, true, 'scroll');
     // Phase 20 step 4: the court lives across the realm's instances now — a
     // quest that reveals someone must say WHERE they hold court, or the
     // player has no idea a new face is waiting a Travel-Map ride away
@@ -110,13 +110,13 @@ export function sharedActions(set: StoreSet, get: StoreGet) {
       if (n.revealAfterQuest !== quest.id) continue;
       if (n.world) {
         const w = WORLD_DESTINATION_BY_ID[n.world];
-        notify(`📜 Word arrives: ${n.name} will receive you at ${w?.name ?? n.world}. Consult the Travel Map.`, true);
+        notify(`Word arrives: ${n.name} will receive you at ${w?.name ?? n.world}. Consult the Travel Map.`, true, 'scroll');
       } else {
-        notify(`📜 ${n.name} has arrived at the homestead.`, true);
+        notify(`${n.name} has arrived at the homestead.`, true, 'scroll');
       }
     }
     const next = activeQuestOf(get().completedQuests);
-    if (next) notify(`New quest: ${next.name}`);
+    if (next) notify(`New quest: ${next.name}`, false, 'scroll');
   }
 
   // Wave 52 (D1): the ceremony/notify/perk-nudge sequence that used to live
@@ -136,7 +136,7 @@ export function sharedActions(set: StoreSet, get: StoreGet) {
       setTimeout(offerPerk, 5300); // after the ceremony's own sequence finishes
     } else {
       audio.play('horn', 0.8);
-      get().notify(`You are now a ${rAfter.name} — ${rAfter.title}!`, true);
+      get().notify(`You are now a ${rAfter.name} — ${rAfter.title}!`, true, 'crown');
       offerPerk();
     }
   }

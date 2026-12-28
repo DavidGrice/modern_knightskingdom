@@ -30,7 +30,7 @@ import type { ResourceNodeState } from './types';
 
 /** The bird's current rendered world position, written every frame by
  *  Wildlife.tsx's Falcon() whether it is still wild or already tamed. Read
- *  by findTarget (game/interaction/) to score the "Whistle for the Falcon" interact — see
+ *  by findTarget (game/interaction/) to score the "Whistle for the falcon" interact — see
  *  FALCON_CALL_RANGE below. Never written to before the first frame renders;
  *  the values below are just a plausible starting guess (the wild loop's own
  *  centre) so nothing reads garbage in the one frame before that. */

@@ -52,11 +52,11 @@ describe('Tam beside the player', () => {
     between(x, z);
     const tree: ResourceNodeState = { id: 't1', kind: 'tree', x, z: z + 2.4, scale: 1, yaw: 0, hitsLeft: 3, respawnAt: null };
     useGameStore.setState({ nodes: [tree] });
-    expect(offered(x, z, x, z + 2.4)).toEqual(['tree', 'Chop Tree', true]);
+    expect(offered(x, z, x, z + 2.4)).toEqual(['tree', 'Chop the tree', true]);
     for (const [type, built, want] of [
-      ['stonewall', 0.5, ['construct', 'Build Castle Wall (Crenellated) (50%)', true]],
-      ['workbench', 1, ['station', 'Use Workbench', true]],
-      ['gate', 1, ['gate', 'Close the Gate', true]],
+      ['stonewall', 0.5, ['construct', 'Build the Castle Wall (Crenellated) (50%)', true]],
+      ['workbench', 1, ['station', 'Use the Workbench', true]],
+      ['gate', 1, ['gate', 'Close the gate', true]],
     ] as const) {
       useGameStore.setState({ nodes: [], buildings: [put('b1', type, x, z + 2.4, null, built)] });
       expect(offered(x, z, x, z + 2.4), type).toEqual(want);
@@ -81,9 +81,9 @@ describe('Tam beside the player', () => {
     useGameStore.setState({ destination: 'challenge-3' });
     between(x, z);
     expect(offered(x, z, x, z + 2.4, 20)).toEqual(TALK);
-    expect(offered(x, z, x, z - 2.4, 20)).toEqual(['travel_return', 'Return Home', true]);
+    expect(offered(x, z, x, z - 2.4, 20)).toEqual(['travel_return', 'Return home', true]);
     useGameStore.setState({ buildings: [{ ...put('c1', 'stonewall', x, z + 2.4, 'challenge-3', 0.5), y: 20 }] });
-    expect(offered(x, z, x, z + 2.4, 20)).toEqual(['construct', 'Build Castle Wall (Crenellated) (50%)', true]);
+    expect(offered(x, z, x, z + 2.4, 20)).toEqual(['construct', 'Build the Castle Wall (Crenellated) (50%)', true]);
   });
 
   it('in the Sealed Crypt its reliquary is taken over his head', () => {

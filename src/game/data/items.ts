@@ -1,41 +1,43 @@
+import type { MarkName } from '@/lib/marks';
 import type { ItemId } from '../types';
 
 interface ItemDef {
   id: ItemId;
   name: string;
-  icon: string; // emoji icon for UI
+  icon: string; // the emoji that the windows of the old interface show
+  mark?: MarkName; // the mark drawn for it, where there is one yet
 }
 
 export const ITEMS: Record<ItemId, ItemDef> = {
-  wood: { id: 'wood', name: 'Wood Log', icon: '🪵' },
-  plank: { id: 'plank', name: 'Plank', icon: '🟫' },
-  stone: { id: 'stone', name: 'Stone', icon: '🪨' },
-  iron_ore: { id: 'iron_ore', name: 'Iron Ore', icon: '⛏️' },
-  iron_bar: { id: 'iron_bar', name: 'Iron Bar', icon: '🔩' },
-  fish: { id: 'fish', name: 'Raw Fish', icon: '🐟' },
-  cooked_fish: { id: 'cooked_fish', name: 'Cooked Fish', icon: '🍖' },
-  flowers: { id: 'flowers', name: 'Wildflowers', icon: '🌼' },
-  axe: { id: 'axe', name: 'Woodcutter Axe', icon: '🪓' },
-  pickaxe: { id: 'pickaxe', name: 'Pickaxe', icon: '⚒️' },
-  fishing_rod: { id: 'fishing_rod', name: 'Fishing Rod', icon: '🎣' },
-  hammer: { id: 'hammer', name: 'Builder Hammer', icon: '🔨' },
-  sword: { id: 'sword', name: 'Knight Sword', icon: '⚔️' },
-  shield: { id: 'shield', name: 'Kingdom Shield', icon: '🛡️' },
-  crossbow: { id: 'crossbow', name: 'Crossbow', icon: '🏹' },
+  wood: { id: 'wood', name: 'Wood Log', icon: '🪵', mark: 'wood' },
+  plank: { id: 'plank', name: 'Plank', icon: '🟫', mark: 'wood' },
+  stone: { id: 'stone', name: 'Stone', icon: '🪨', mark: 'stone' },
+  iron_ore: { id: 'iron_ore', name: 'Iron Ore', icon: '⛏️', mark: 'iron' },
+  iron_bar: { id: 'iron_bar', name: 'Iron Bar', icon: '🔩', mark: 'iron' },
+  fish: { id: 'fish', name: 'Raw Fish', icon: '🐟', mark: 'fish' },
+  cooked_fish: { id: 'cooked_fish', name: 'Cooked Fish', icon: '🍖', mark: 'fish' },
+  flowers: { id: 'flowers', name: 'Wildflowers', icon: '🌼', mark: 'herb' },
+  axe: { id: 'axe', name: 'Woodcutter Axe', icon: '🪓', mark: 'axe' },
+  pickaxe: { id: 'pickaxe', name: 'Pickaxe', icon: '⚒️', mark: 'pick' },
+  fishing_rod: { id: 'fishing_rod', name: 'Fishing Rod', icon: '🎣', mark: 'rod' },
+  hammer: { id: 'hammer', name: 'Builder Hammer', icon: '🔨', mark: 'hammer' },
+  sword: { id: 'sword', name: 'Knight Sword', icon: '⚔️', mark: 'sword' },
+  shield: { id: 'shield', name: 'Kingdom Shield', icon: '🛡️', mark: 'shield' },
+  crossbow: { id: 'crossbow', name: 'Crossbow', icon: '🏹', mark: 'crossbow' },
   bolt: { id: 'bolt', name: 'Crossbow Bolt', icon: '➶' },
-  longbow: { id: 'longbow', name: 'Longbow', icon: '🏹' },
+  longbow: { id: 'longbow', name: 'Longbow', icon: '🏹', mark: 'longbow' },
   arrow: { id: 'arrow', name: 'Arrow', icon: '➶' },
-  gold: { id: 'gold', name: 'Gold Coin', icon: '🪙' },
-  wheat: { id: 'wheat', name: 'Wheat', icon: '🌾' },
-  bread: { id: 'bread', name: 'Fresh Bread', icon: '🍞' },
-  helmet: { id: 'helmet', name: 'Iron Helm', icon: '🪖' },
+  gold: { id: 'gold', name: 'Gold Coin', icon: '🪙', mark: 'gold' },
+  wheat: { id: 'wheat', name: 'Wheat', icon: '🌾', mark: 'wheat' },
+  bread: { id: 'bread', name: 'Fresh Bread', icon: '🍞', mark: 'bread' },
+  helmet: { id: 'helmet', name: 'Iron Helm', icon: '🪖', mark: 'helm' },
   chestplate: { id: 'chestplate', name: 'Iron Chestplate', icon: '🦺' },
-  halberd: { id: 'halberd', name: 'Halberd', icon: '🔱' },
+  halberd: { id: 'halberd', name: 'Halberd', icon: '🔱', mark: 'halberd' },
   // Wave 7 · the halberd's opposite number: less weight behind it, more haft
   // in front of it. Deliberately NOT '🔱' too — the two sit side by side in
   // the Satchel and the equip row, so they must be tellable apart at a glance.
-  spear: { id: 'spear', name: 'Spear', icon: '🗡️' },
-  herb: { id: 'herb', name: 'Wild Herb', icon: '🌿' },
+  spear: { id: 'spear', name: 'Spear', icon: '🗡️', mark: 'spear' },
+  herb: { id: 'herb', name: 'Wild Herb', icon: '🌿', mark: 'herb' },
   potion_heal: { id: 'potion_heal', name: 'Healing Draught', icon: '🧪' },
   potion_stamina: { id: 'potion_stamina', name: 'Stamina Draught', icon: '⚡' },
   potion_nightvision: { id: 'potion_nightvision', name: 'Night-Vision Brew', icon: '🌙' },
@@ -90,7 +92,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
 };
 
 /** foods that can be eaten from the satchel, and the vigour they restore.
- *  (Vitals are one bar with a numeric readout — there are no hearts.) */
+ *  (one bar with its number: there are no hearts) */
 export const EDIBLES: Partial<Record<ItemId, number>> = {
   fish: 1,
   cooked_fish: 3,

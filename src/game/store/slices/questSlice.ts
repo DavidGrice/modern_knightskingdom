@@ -57,7 +57,7 @@ export const createQuestSlice: SliceCreator<QuestSlice> = (set, get) => {
       );
       if (blocked) { st.notify(blocked); return; }
       set({ sideQuest: { npcId, questId, have: 0 }, dirty: true });
-      st.notify(`Errand accepted: ${def.label}`);
+      st.notify(`Errand accepted: ${def.label}`, false, 'scroll');
     },
 
     turnInSideQuest: () => {
@@ -101,13 +101,13 @@ export const createQuestSlice: SliceCreator<QuestSlice> = (set, get) => {
       if (growthDest && st.settlements[growthDest]) {
         const s = st.settlements[growthDest];
         set({ settlements: { ...st.settlements, [growthDest]: { ...s, growthTier: (s.growthTier ?? 0) + 1 } }, dirty: true });
-        st.notify(`${WORLD_DESTINATION_BY_ID[growthDest]?.name ?? 'The settlement'} grows — yield rises.`, true);
+        st.notify(`${WORLD_DESTINATION_BY_ID[growthDest]?.name ?? 'The settlement'} grows — yield rises.`, true, 'people');
       }
       // a delivery hands off to whoever's actually standing here, not the
       // (physically absent) giver back home
       st.notify(def.kind === 'deliver'
         ? 'The load is handed over — word of it will get back to ' + sideQuestGiverName(sq.npcId) + '.'
-        : `${sideQuestGiverName(sq.npcId)} thanks you for your service!`, true);
+        : `${sideQuestGiverName(sq.npcId)} thanks you for your service!`, true, 'scroll');
       // Wave 22 · a guild errand builds rank within the guild, never the
       // per-NPC reputation record — same +15 constant either way, except
       // Wave 55 (F2)'s 5 new per-guild arc quests (GUILD_ARC_REP), sized to
@@ -139,7 +139,7 @@ export const createQuestSlice: SliceCreator<QuestSlice> = (set, get) => {
       if (st.bestiary.includes(t.kind)) return;
       set({ bestiary: [...st.bestiary, t.kind], dirty: true });
       audio.play('brick_connect', 0.6);
-      st.notify(`${t.name} recorded in your collection book.`, true);
+      st.notify(`${t.name} recorded in your collection book.`, true, 'book');
       st.addXp('combat', 10);
     },
 

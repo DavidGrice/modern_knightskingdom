@@ -7,6 +7,7 @@ import type { Group, PerspectiveCamera } from 'three';
 import RiggedFigure, { useIdleFidget } from '@/components/character/RiggedFigure';
 import { Armour } from '@/components/character/gear/armor';
 import { Armed } from '@/components/character/gear/held';
+import { calm } from '@/lib/calm';
 import { wrapAngle } from '@/lib/math';
 import type { RiggedMinifig } from '@/lib/minifigRig';
 import type { Skin } from '@/skins/skin';
@@ -36,8 +37,6 @@ const NECK = 1.2, TURNS = 14, NODS = 9;
 /** how fast they swing what is in their hand: as one who does it every day (combat's own blows are twice as fast as they were
  *  drawn) */
 const SWING = 1.6;
-
-const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Frames the figure: the strip shows what lies between the top of the window and `foot`. */
 export function Framing({ shape: { unit, view, foot, over, fold, stage }, near = false }: { shape: DoorShape; near?: boolean }) {

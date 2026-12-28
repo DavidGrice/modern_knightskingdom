@@ -1,6 +1,6 @@
 'use client';
 // Satchel panel: the paperdoll/weapon picker (EquipmentSection), the parts bin and the satchel grid.
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useGameStore } from '@/game/store/gameStore';
 import { useAppStore } from '@/game/store/appStore';
 import { resolveInputDevice } from '@/game/inputMode';
@@ -11,13 +11,14 @@ import { Armour } from '../character/gear/armor';
 import { Armed } from '../character/gear/held';
 import { EDIBLES, ITEMS, UTILITY_POTIONS, consumeVerb } from '@/game/data/items';
 import { CHESTPLATES, bestChestplateOwned } from '@/game/data/armor';
-import { activeMelee, bestMeleeTierOwned, combatState, isMeleeSlot, ownsMeleeSlot, weaponSlotOfItem, type WeaponSlot } from '@/game/combat';
+import { bestMeleeTierOwned, combatState, ownsMeleeSlot, readyWeapon, weaponInHand, weaponSlotOfItem, type WeaponSlot } from '@/game/combat';
 import { worldEnv } from '@/game/env';
 import { audio } from '@/lib/audio';
 import { aName } from '@/lib/words';
 import { BULK_GOODS, isBulkGood, storageCapacity } from '@/game/storage';
 import { gamepadButtonLabel } from '@/game/data/gamepadInput';
 import { codeLabel, movementLabel } from '@/game/data/keybinds';
+import { WEAPON_SLOTS } from '@/game/data/weapons';
 import type { ItemId } from '@/game/types';
 import Ico from '../ui/Ico';
 import { useControlNames } from '../ui/useControlNames';
@@ -26,24 +27,16 @@ import PanelFrame from './PanelFrame';
 import { gameClock } from '@/game/clock';
 
 /** Rotatable paperdoll of the player's own character with a real weapon/shield
- *  slot picker — clicking an owned weapon writes straight into combatState,
- *  the same field Viewmodel.tsx/PlayerAvatar.tsx already read, so it's live
- *  in the world immediately with no separate "apply" step. */
+ *  slot picker — clicking an owned weapon takes it in hand (readyWeapon), so
+ *  it's live in the world immediately with no separate "apply" step. */
 function EquipmentSection() {
   const named = useControlNames();
   const character = useGameStore((s) => s.character);
   const inventory = useGameStore((s) => s.inventory);
-  // `melee` is activeMelee(), not the raw preference — a tile must not read as
-  // selected for a weapon that is no longer in the Satchel (it would be drawn
-  // 'locked' and 'selected' at the same time)
-  const [loadout, setLoadout] = useState({
-    weapon: combatState.weapon, ranged: combatState.rangedWeapon, melee: activeMelee(),
-  });
+  const [active, setActive] = useState(weaponInHand);
 
   useEffect(() => {
-    const t = setInterval(() => {
-      setLoadout({ weapon: combatState.weapon, ranged: combatState.rangedWeapon, melee: activeMelee() });
-    }, 150);
+    const t = setInterval(() => setActive(weaponInHand()), 150);
     return () => clearInterval(t);
   }, []);
 
@@ -67,7 +60,6 @@ function EquipmentSection() {
   // slot — owning a plate IS wearing it, the same rule armorReduction uses —
   // so the paperdoll and the tiles below both key off the best one owned.
   const plate = bestChestplateOwned(inventory);
-  const active = loadout.weapon === 'melee' ? loadout.melee : loadout.ranged;
 
   const weapons: { kind: WeaponSlot; icon: string; name: string; owned: boolean }[] = [
     { kind: 'sword', icon: '⚔️', name: 'Sword', owned: hasSword },
@@ -79,14 +71,8 @@ function EquipmentSection() {
 
   function equip(kind: WeaponSlot, owned: boolean) {
     if (!owned) return;
-    // Wave 7 · melee is a three-way choice now, so which SUB-selector this
-    // writes depends on the family rather than on "is it the sword"
-    const melee = isMeleeSlot(kind);
-    combatState.weapon = melee ? 'melee' : 'ranged';
-    if (melee) combatState.meleeWeapon = kind;
-    else combatState.rangedWeapon = kind;
-    audio.play('brick_connect', 0.6);
-    setLoadout({ weapon: combatState.weapon, ranged: combatState.rangedWeapon, melee: activeMelee() });
+    readyWeapon(kind);
+    setActive(weaponInHand());
   }
 
   // drag-and-drop: dragging any owned weapon tile onto the row equips it —
@@ -362,7 +348,7 @@ export default function InventoryPanel() {
         <div className="controls-ref">
           <b>L-Stick</b>/D-pad move · <b>{gamepadButtonLabel(gpBtn.sprint)}</b> sprint · <b>{gamepadButtonLabel(gpBtn.jump)}</b> jump · <b>{gamepadButtonLabel(gpBtn.interact)}</b> interact<br />
           <b>{gamepadButtonLabel(gpBtn.attack)}</b> attack/draw · <b>{gamepadButtonLabel(gpBtn.block)}</b> block/aim · <b>{gamepadButtonLabel(gpBtn.swapWeapon)}</b> swap weapon<br />
-          <b>R-Stick</b> look · <b>{gamepadButtonLabel(gpBtn.menuInventory)}</b> satchel · <b>{gamepadButtonLabel(gpBtn.menuCrafting)}</b> craft · <b>{gamepadButtonLabel(gpBtn.menuQuests)}</b> quests<br />
+          <b>R-Stick</b> look · <b>{gamepadButtonLabel(gpBtn.accept)}</b> held, take up an offer · <b>{gamepadButtonLabel(gpBtn.menuInventory)}</b> satchel · <b>{gamepadButtonLabel(gpBtn.menuCrafting)}</b> craft · <b>{gamepadButtonLabel(gpBtn.menuQuests)}</b> quests<br />
           <b>{gamepadButtonLabel(gpBtn.pause)}</b> pause/back · <b>{gamepadButtonLabel(gpBtn.cancel)}</b> cancel · <b>{gamepadButtonLabel(gpBtn.confirm)}</b> confirm (in-panel) · <b>{gamepadButtonLabel(gpBtn.dodge)}</b> dodge
         </div>
       )}
@@ -370,12 +356,13 @@ export default function InventoryPanel() {
         <div className="controls-ref">
           Joystick to move · drag the screen to look<br />
           <b>»</b> sprint · <b>⤒</b> jump · <b>🛡</b> block/aim · <b>E</b> interact · <b>⚔</b> attack/draw<br />
-          Tap a hotbar/menu button on screen for everything else
+          Tap a weapon to take it in hand, an offer to take it up · satchel, build view and a rest have buttons of their own
         </div>
       )}
       {showControls && controlsDevice === 'keyboard' && (
         <div className="controls-ref">
           <b>{movementLabel(kb)}</b> move · <b>{codeLabel(kb.sprint)}</b> sprint · <b>{codeLabel(kb.jump)}</b> jump · <b>{codeLabel(kb.interact)}</b> interact<br />
+          {WEAPON_SLOTS.map((slot) => <Fragment key={slot}><b>{codeLabel(kb[slot])}</b> </Fragment>)}weapons · <b>{codeLabel(kb.swapWeapon)}</b> next weapon · <b>{codeLabel(kb.dodge)}</b> dodge · <b>{codeLabel(kb.accept)}</b> held, take up an offer<br />
           <b>{codeLabel(kb.inventory)}</b> satchel · <b>{codeLabel(kb.craft)}</b> craft · <b>{codeLabel(kb.quests)}</b> quests · <b>{codeLabel(kb.skills)}</b> abilities<br />
           <b>{codeLabel(kb.camera)}</b> camera · <b>{codeLabel(kb.emotes)}</b> emotes · <b>{codeLabel(kb.minimap)}</b> map · <b>{codeLabel(kb.roster)}</b> roster · <b>{codeLabel(kb.lore)}</b> lore · <b>{codeLabel(kb.bestiary)}</b> collection<br />
           <b>{codeLabel(kb.tactics)}</b> orders · <b>{codeLabel(kb.build)}</b> build view · <b>{codeLabel(kb.help)}</b> how to play · <b>Esc</b> menu

@@ -162,7 +162,7 @@ describe('who is besieged, and the way in', () => {
     useGameStore.setState({ sites: [{ ...walls(), gateOpen: { gate: true } }] });
     expect(stormHideout(LANCES.destination)).toBe(true);
     expect(assaultPhase()).toBe('sentries');
-    expect(assaultWords(LANCES.destination)?.sub).toBe('2 still standing'); // the two at the gate: the walls' two are not his
+    expect(assaultWords(LANCES.destination)?.words).toBe("The Broken Lances' stronghold: 2 still standing"); // the two at the gate: the walls' two are not his
     for (const e of bandMen()) if (!e.mob.elevated) e.mob.state = 'dying';
     tickHideoutAssault(0.1);
     expect(assaultPhase()).toBe('waves'); // the crossbowmen up on the walk were never his to cut down
@@ -393,7 +393,7 @@ describe('the reload, whoever looses it', () => {
     for (let i = 0; i < 300; i++) p.frame(); // 5 s
     expect(shots().length).toBe(3); // at 0, 2.4 and 4.8 s
     p.setE(false);
-    expect(offeredAt(p)).toEqual(['cannon', 'Cannon is reloading']);
+    expect(offeredAt(p)).toEqual(['cannon', 'The Cannon is reloading']);
     expect(RELOAD_PLAYER).toBe(2.4);
   });
 
@@ -433,7 +433,7 @@ describe('the crews', () => {
     for (let i = 0; i < 3; i++) siegeAct('deploy');
     const lifetime = game().stats.goldEarnedLifetime;
     const hire = () => siegeTargets(game()).find((t) => t.t.id === 'hire')!.t;
-    expect([hire().label, hire().actionable]).toEqual(['Hire a crew — 60 gold', true]);
+    expect([hire().label, hire().actionable]).toEqual(['Hire a crew for 60 gold', true]);
     siegeAct('hire');
     siegeAct('hire');
     const [cannon, cat] = copies().filter((b) => b.type !== 'warcart');
@@ -470,7 +470,7 @@ describe('the crews', () => {
     p.pos.current.set(tent.x + out.x * 1.5, LANCES.groundY + 1.6, tent.z + out.z * 1.5);
     p.look(tent.x, tent.y, tent.z);
     p.frame();
-    expect(offeredAt(p)).toEqual(['siege', 'Hire a crew — 60 gold']);
+    expect(offeredAt(p)).toEqual(['siege', 'Hire a crew for 60 gold']);
     p.setE(true);
     for (let i = 0; i < 180; i++) p.frame(); // three seconds held: one crew
     expect([siegeState.on!.crews.length, game().inventory.gold]).toEqual([1, 140]);
@@ -617,7 +617,7 @@ describe('the siege\'s course', () => {
     tickSiege(0.1);
     expect([siegeState.on!.stage, siegeState.on!.crews, assaultPhase()]).toEqual(['breached', [], null]);
     expect(notes.at(-1)).toBe('The gate is down — storm the stronghold!');
-    expect(siegeWords(LANCES.destination)!.title).toBe('The gate is down — storm it');
+    expect(siegeWords(LANCES.destination)!.title).toBe('The gate is down: storm it');
     // the storm's own start (the player near the fire, a man struck) waits on the siege's hand-off
     expect(majorEventOn()).toBe('siege');
     Object.assign(playerState, { x: fire().x + 5, z: fire().z });
@@ -653,7 +653,7 @@ describe('the siege\'s course', () => {
     expect(game().hideouts.find((h) => h.destination === LANCES.destination)!.strength).toBe(0);
   });
 
-  it('lost by leaving: Return Home is a held E mid-siege — a tap sends him nowhere — and ends it; the next dawn mends the walls', () => {
+  it('lost by leaving: Return home is a held E mid-siege — a tap sends him nowhere — and ends it; the next dawn mends the walls', () => {
     at(LANCES, 4);
     home('cannon');
     atCamp();
@@ -663,7 +663,7 @@ describe('the siege\'s course', () => {
     // out on the open ground, away from the camp: nothing in reach
     p.pos.current.set(playerState.x + 40, LANCES.groundY + 1.6, playerState.z + 40);
     p.frame();
-    expect([game().prompt]).toEqual(['Hold E — Return Home (abandon the siege)']);
+    expect(game().prompt).toEqual({ words: 'Return home and give up the siege', key: 'E', held: true, aside: true });
     p.setE(true);
     for (let i = 0; i < 30; i++) p.frame(); // half a second: a tap
     p.setE(false);
@@ -766,12 +766,12 @@ describe('the siege\'s course', () => {
     home('cannon', 'cannon');
     atCamp();
     siegeAct('raise');
-    expect(siegeWords(LANCES.destination)).toEqual({ kicker: "Besiege the Broken Lances' stronghold", title: 'Raise your engines', sub: 'Gatehouse 432 of 432 · 0 crews firing · 0 engines idle' });
+    expect(siegeWords(LANCES.destination)).toEqual({ title: 'Raise your engines', words: "The Broken Lances' stronghold: gatehouse 432 of 432, 0 crews firing, 0 engines idle", share: 1 });
     siegeAct('deploy');
     siegeAct('deploy');
     siegeAct('hire');
     game().damageSitePart(LANCES.id, STRONGHOLD_GATE, 132);
-    expect(siegeWords(LANCES.destination)).toEqual({ kicker: "Besiege the Broken Lances' stronghold", title: 'Batter down the gate', sub: 'Gatehouse 300 of 432 · 1 crew firing · 1 engine idle' });
+    expect(siegeWords(LANCES.destination)).toEqual({ title: 'Batter down the gate', words: "The Broken Lances' stronghold: gatehouse 300 of 432, 1 crew firing, 1 engine idle", share: 300 / 432 });
     expect(siegeWords('template-03')).toBeNull();
   });
 });

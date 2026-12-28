@@ -2,8 +2,9 @@
 // What one sets: words, one of a few, how much of something, on or off. Each is the browser's own control underneath, so
 // that keyboard and screen reader know it, with what the style draws in front of it.
 import { createContext, useContext, useId, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
+import type { MarkName } from '@/lib/marks';
+import { clamp01 } from '@/lib/math';
 import Icon from '../icons/Icon';
-import type { MarkName } from '../icons/marks';
 import { cls } from './cls';
 
 /** the words a control stands beside, by the id of their element */
@@ -151,16 +152,20 @@ export function Swatch({ colour, name, on, onPick }: { colour: string; name: str
   );
 }
 
-/** How much there is of something, 0 to 1, with words over it if there are any. */
-export function Bar({ value, of, thin, children }: {
+/** How much there is of something, 0 to 1, with words over it if there are any. One that says more than the words round it
+ *  has a `label` for whoever cannot see it. */
+export function Bar({ value, of, thin, label, children }: {
   value: number;
   /** what it is a bar of: a style paints each of these its own way */
   of: 'vigour' | 'stamina' | 'renown';
   thin?: boolean;
+  label?: string;
   children?: ReactNode;
 }) {
+  const share = clamp01(value);
+  const meter = label ? { role: 'meter', 'aria-label': label, 'aria-valuenow': Math.round(share * 100) } : undefined;
   return (
-    <div className={cls('ui-bar', of, thin && 'thin')} style={{ '--v': Math.min(1, Math.max(0, value)) } as CSSProperties}>
+    <div className={cls('ui-bar', of, thin && 'thin')} style={{ '--v': share } as CSSProperties} {...meter}>
       <i />
       {children && <b>{children}</b>}
     </div>

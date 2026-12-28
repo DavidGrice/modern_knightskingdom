@@ -15,6 +15,7 @@ import { useGameStore } from '@/game/store/gameStore';
 import {
   EYE_HEIGHT, SPAWN,
 } from '@/game/data/world';
+import { inPlay } from '@/game/inPlay';
 import { playerState } from '@/game/playerState';
 import { claimWorldTicks, sweepDue, sweepWorld, tickWorldFrame } from '@/game/worldTick';
 import { crewState } from '@/game/crew';
@@ -88,14 +89,14 @@ export default function PlayerController() {
   // site) can reveal a brand-new, DIFFERENT-KIND instant target at the exact
   // same spot this same held key-press (a finished building's own "Use X"
   // station prompt), or (G-12b) any instant target at all — at a destination
-  // the ground's "Return Home" — remembered here so that transition is blocked
+  // the ground's "Return home" — remembered here so that transition is blocked
   // until the control is actually released and pressed again, without touching
   // the ordinary continuous-hold-to-repeat rhythm multi-swing construction and
   // training rely on (same id + same kind next frame just keeps firing
   // normally; see holdToAct.ts)
   const holdJustCompletedId = useRef<string | null>(null);
   const holdJustCompletedKind = useRef<string | null>(null);
-  // G-14b · "Return Home" on offer with the control up: only a press made then is one made on it (holdToAct.ts)
+  // G-14b · "Return home" on offer with the control up: only a press made then is one made on it (holdToAct.ts)
   const homeArmed = useRef(false);
   const stepTimer = useRef(0);
   const talkCooldown = useRef(0);
@@ -111,7 +112,7 @@ export default function PlayerController() {
   useFrame((_, rawDt) => {
     const dt = Math.min(rawDt, MAX_STEP_S);
     const st = useGameStore.getState();
-    const frozen = st.paused || st.buildMode || st.panel !== 'none' || !!st.ceremony;
+    const frozen = !inPlay(st) || !!st.ceremony;
     const kb = useAppStore.getState().settings.keybinds;
     const isDown = (code: string) => keys.current[code] || pad.current[code];
     pollPads(frozen, pad, kb, yaw, pitch, dt);

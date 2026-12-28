@@ -1,4 +1,4 @@
-import { MARKS, type Mark, type MarkName } from './marks';
+import { MARKS, type Mark, type MarkName } from '@/lib/marks';
 
 /** One of the game's drawn marks (marks.ts), a little larger than the words beside it unless `size` says how large (a CSS
  *  length). How its layers are painted is the style's business: `.ico` in kit.css and in each skin. */

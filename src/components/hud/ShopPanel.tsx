@@ -10,9 +10,8 @@ import Ico from '../ui/Ico';
 import PopupFrame from './PopupFrame';
 
 /** Wave 49 (C3) · how a live market swing reads to the player — a colored
- *  ▲/▼ tag next to the gold number rather than a new dashboard, matching
- *  this project's own polish bar (Wave 43's ChallengeRunner HUD, Wave 48's
- *  DungeonStatus countdown). Necessary, not just decorative: a 25% swing on
+ *  ▲/▼ tag next to the gold number rather than a new dashboard.
+ *  Necessary, not just decorative: a 25% swing on
  *  a 1-2g good (wood/stone) rounds away in the displayed gold number, so
  *  without this tag the mechanic would be invisible for half the sell list. */
 function MarketTag({ mul }: { mul: number }) {

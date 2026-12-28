@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { attackLabel, blockLabel, clickHoldLabel, controlLabel, interactLabel, nameControls, splitPrompt } from './inputMode';
+import { attackLabel, blockLabel, clickHoldLabel, controlLabel, interactLabel, nameControls } from './inputMode';
 import { DEFAULT_KEYBINDS } from './data/keybinds';
 import { DEFAULT_GAMEPAD_BUTTONS } from './data/gamepadInput';
 import { CAMPAIGN } from './data/campaign';
 import { DEFENDER_ORDERS } from './data/defenderOrders';
 import { NPCS } from './data/npcs';
 import { QUESTS } from './data/quests';
+import { WEAPON_WAYS } from './data/weapons';
 
 const DEFAULTS = { keybinds: DEFAULT_KEYBINDS, gamepadButtons: DEFAULT_GAMEPAD_BUTTONS };
 const REBOUND = { keybinds: { ...DEFAULT_KEYBINDS, interact: 'KeyZ' }, gamepadButtons: { ...DEFAULT_GAMEPAD_BUTTONS, interact: 1, attack: 5, block: 4 } };
@@ -33,18 +34,25 @@ describe('nameControls', () => {
     expect(nameControls('1 {gold} {} { build }', 'keyboard', DEFAULTS)).toBe('1 {gold} {} { build }');
   });
 
-  it('a pad names its own menu buttons', () => {
-    expect(controlLabel('quests', 'gamepad', DEFAULTS)).not.toBe(controlLabel('quests', 'keyboard', DEFAULTS));
-    expect(controlLabel('roster', 'gamepad', DEFAULTS)).toBe('N');
+  it('a pad names the button it has for something, else the key', () => {
+    const named = (device: 'gamepad' | 'keyboard') => ['interact', 'accept', 'jump', 'sprint', 'dodge', 'swapWeapon', 'inventory', 'craft', 'quests', 'roster'].map((action) => controlLabel(action, device, DEFAULTS));
+    expect(named('gamepad')).toEqual(['X', 'B', 'A', 'RB', 'R-Stick Click', 'Y', 'LB', 'Back', 'L-Stick Click', 'N']);
+    expect(named('keyboard')).toEqual(['E', 'Enter', 'Space', 'Shift', 'R', 'Q', 'I', 'C', 'J', 'N']);
+  });
+
+  it('names what a mouse button does as well, which no key can be given to', () => {
+    const text = 'Hold {block} to aim, {attack} to loose';
+    expect(nameControls(text, 'keyboard', REBOUND)).toBe('Hold RMB to aim, LMB to loose');
+    expect(nameControls(text, 'gamepad', REBOUND)).toBe('Hold LB to aim, RB to loose');
   });
 
   it('every action the game\'s words name in braces is one', () => {
     const words = JSON.stringify([
-      ...Object.values(CAMPAIGN).flatMap((s) => s.steps.map((x) => x.objective)), QUESTS, NPCS, DEFENDER_ORDERS,
+      ...Object.values(CAMPAIGN).flatMap((s) => s.steps.map((x) => x.objective)), QUESTS, NPCS, DEFENDER_ORDERS, WEAPON_WAYS,
     ]);
     const named = [...new Set([...words.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))].sort();
-    expect(named).toContain('build');
-    expect(named.filter((a) => !(a in DEFAULT_KEYBINDS))).toEqual([]);
+    expect(named).toEqual(expect.arrayContaining(['attack', 'block', 'build']));
+    expect(named.filter((a) => !(a in DEFAULT_KEYBINDS) && a !== 'attack' && a !== 'block')).toEqual([]);
   });
 });
 
@@ -62,23 +70,5 @@ describe('attackLabel / blockLabel', () => {
     expect([attackLabel('gamepad', DEFAULTS), blockLabel('gamepad', DEFAULTS)]).toEqual(['RT', 'LT']);
     expect([attackLabel('gamepad', REBOUND), blockLabel('gamepad', REBOUND)]).toEqual(['RB', 'LB']);
     expect([attackLabel('touch', REBOUND), blockLabel('touch', REBOUND)]).toEqual(['⚔', '🛡']);
-  });
-});
-
-describe('splitPrompt', () => {
-  it('reads a held and a tap prompt back into key and verb', () => {
-    expect(splitPrompt('Hold Click — Chop the oak')).toEqual({ held: true, key: 'Click', verb: 'Chop the oak' });
-    expect(splitPrompt('Z — Talk to King Leo')).toEqual({ held: false, key: 'Z', verb: 'Talk to King Leo' });
-  });
-
-  it('keeps a two-word key whole', () => {
-    expect(splitPrompt('Hold L-Stick Click — Chop the oak')).toEqual({ held: true, key: 'L-Stick Click', verb: 'Chop the oak' });
-    expect(splitPrompt('Up Arrow — Talk to King Leo')).toEqual({ held: false, key: 'Up Arrow', verb: 'Talk to King Leo' });
-    expect(splitPrompt('Caps Lock — Open the gate')).toEqual({ held: false, key: 'Caps Lock', verb: 'Open the gate' });
-  });
-
-  it('gives a prompt with no key as a bare verb', () => {
-    expect(splitPrompt('Oak grove — needs the Woodsman deed')).toEqual({ held: false, key: null, verb: 'Oak grove — needs the Woodsman deed' });
-    expect(splitPrompt('')).toEqual({ held: false, key: null, verb: '' });
   });
 });

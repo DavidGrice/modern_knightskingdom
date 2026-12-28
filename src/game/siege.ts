@@ -185,7 +185,7 @@ export function burst(shot: EngineShot) {
   const tower = towerType(world);
   if (tower && strikeTower(tower, x, y, z, world, TOWER_BLAST, TOWER_BLOW) === 'down') {
     audio.play('explosion', 1);
-    st.notify('💥 Cedric\'s attack tower comes down — and its bomb goes off!', true);
+    st.notify('Cedric\'s attack tower comes down — and its bomb goes off!', true, 'flame');
     if (shot.byPlayer) st.addXp('combat', 25);
   }
   for (const b of buildingsIn(st.buildings, world)) {
@@ -215,7 +215,7 @@ export function detonate(charge: PlacedBuilding) {
   const world = charge.world ?? null; // it harms nothing in any other (burst's own note)
   audio.play('explosion', 1);
   // said first, so that it comes before the line for each enemy it fells
-  st.notify('💥 The charge goes off!', true);
+  st.notify('The charge goes off!', true, 'flame');
   for (const e of foesIn(world)) {
     if (e.mob.state === 'dying' || e.kind === 'storm') continue; // Storm: see burst's own note
     if (Math.hypot(e.mob.x - x, e.mob.z - z) > 6.5) continue;
@@ -321,7 +321,7 @@ export function ramCheck(rammerId: string, x: number, z: number) {
         && (site.hp?.[sock.id] ?? siteMaxHp(site, sock.id)) > siteMaxHp(site, sock.id) / 4;
       if (gate === 'shut' && !holds) {
         st.toggleSiteGate(site.id, sock.id);
-        st.notify('The ram bursts the gatehouse open!', true);
+        st.notify('The ram bursts the gatehouse open!', true, 'gate');
       } else {
         st.damageSitePart(site.id, sock.id, 12, 'was rammed');
       }
@@ -345,6 +345,7 @@ export function ramCheck(rammerId: string, x: number, z: number) {
           : b.type === 'window' ? 'The ram smashes the window!'
           : 'The ram splinters the gate open!',
         true,
+        'gate',
       );
     } else {
       st.damageBuilding(b.id, 12, 'was rammed', !rammer);

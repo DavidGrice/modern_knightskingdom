@@ -221,7 +221,7 @@ export function tickArena(run: ArenaRun, st: ArenaTickStore, dt: number, deps: E
     arenaState.milestonesClaimed.push(m);
     const drop = rollArenaMilestoneLoot();
     st.addItems(drop, 'grant');
-    st.notify(`${m} kills! The arena rewards you.`, true);
+    st.notify(`${m} kills! The arena rewards you.`, true, 'swords');
 
     // Wave 43 (A5) · mini-boss — one champion-tier spawn per milestone,
     // credited/cleaned up exactly like every other arena mob (`arena: true`,
@@ -238,7 +238,7 @@ export function tickArena(run: ArenaRun, st: ArenaTickStore, dt: number, deps: E
       false, undefined, false, false,
       arenaSpawnScale() * 1.6, true,
     );
-    st.notify('A champion enters the ring!', true);
+    st.notify('A champion enters the ring!', true, 'swords');
 
     // bonus objective — (re)rolled at every milestone
     startArenaObjective();
@@ -249,7 +249,7 @@ export function tickArena(run: ArenaRun, st: ArenaTickStore, dt: number, deps: E
     // arenaState.env itself, so this swap is visible the moment it lands.
     if (m !== ARENA_MILESTONES[0]) {
       arenaState.env = rollNextArenaEnv(arenaState.env ?? 'earth');
-      st.notify(`The ring shifts — welcome to ${ARENA_ENV_BY_ID[arenaState.env].name}!`, true);
+      st.notify(`The ring shifts — welcome to ${ARENA_ENV_BY_ID[arenaState.env].name}!`, true, 'turn');
     }
   }
 

@@ -19,7 +19,7 @@ function world(over: Partial<Snapshot> = {}, list: WaveEnemy[] = []) {
   const calls: unknown[][] = [];
   const st = {
     destination: null, claimedWorlds: {},
-    notify: (text: unknown, big: unknown) => { calls.push(big === undefined ? ['notify', text] : ['notify', text, big]); },
+    notify: (text: unknown, big: unknown) => { calls.push(big ? ['notify', text, big] : ['notify', text]); },
     addItems: (items: unknown, why: unknown) => { calls.push(['addItems', items, why]); },
     addXp: (skill: unknown, n: unknown) => { calls.push(['addXp', skill, n]); },
     ...over,

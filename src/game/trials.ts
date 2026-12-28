@@ -1,34 +1,41 @@
-// G-12a · the Trials: each challenge ground's minigame (OD-03 A — Richard's voiced challenge is the grounds' main
-// mode, and the minigames stay replayable from a 'Trials' entry at every ground). The minigames themselves are
-// unchanged and stay where they were: the Build Race of buildChallenge.ts, and challengeModes.ts's Gather Race,
-// Defend the Plot and Joust Gauntlet, which ChallengeRunner.tsx ticks by ground as before. This is the one table of
-// which ground runs which, how its start is offered, and what starting it says — what components/hud/TrialsEntry.tsx
-// opens. A leaf: no store import.
+// The trials: each challenge ground's own small contest, which can be run again and again beside Richard's voiced challenge,
+// the ground's main business. The contests themselves are in buildChallenge.ts (raise so many pieces in time) and
+// challengeModes.ts (gather, defend the plot, tilt at the rings), and ChallengeRunner.tsx carries them on. This is the one
+// table of which ground runs which, how its start is offered (offers.ts) and what starting it says. A leaf: no store import.
 import { BUILD_CHALLENGE_ID, BUILD_CHALLENGE_TARGET, BUILD_CHALLENGE_TIME_MS, buildChallengeState, startBuildChallenge } from './buildChallenge';
 import {
   DEFEND_TIME_MS, GATHER_TARGET_COUNT, GATHER_TIME_MS, JOUST_RING_COUNT, JOUST_TIME_MS,
   defendChallengeState, gatherChallengeState, isDefendChallenge, isGatherChallenge, isJoustChallenge, joustChallengeState,
   startDefendChallenge, startGatherChallenge, startJoustChallenge,
 } from './challengeModes';
+import type { MarkName } from '@/lib/marks';
 
 export type TrialKind = 'build' | 'gather' | 'defend' | 'joust';
 
-/** each minigame's start button and the word as it starts — the ones its panel always had */
-export const TRIALS: Record<TrialKind, { label: string; toast: string }> = {
+/** each minigame as it is offered, and the word as it starts */
+export const TRIALS: Record<TrialKind, { mark: MarkName; words: string; more: string; toast: string }> = {
   build: {
-    label: `🔔 Ring the Bell — Raise ${BUILD_CHALLENGE_TARGET} in ${BUILD_CHALLENGE_TIME_MS / 1000}s`,
+    mark: 'hammer',
+    words: 'Ring the bell',
+    more: `Raise ${BUILD_CHALLENGE_TARGET} pieces in ${BUILD_CHALLENGE_TIME_MS / 1000} seconds`,
     toast: `The bell rings — raise ${BUILD_CHALLENGE_TARGET} pieces in ${BUILD_CHALLENGE_TIME_MS / 1000}s!`,
   },
   gather: {
-    label: `🌿 Start the Gather Race — ${GATHER_TARGET_COUNT} in ${GATHER_TIME_MS / 1000}s`,
+    mark: 'herb',
+    words: 'Run the gathering race',
+    more: `Reach ${GATHER_TARGET_COUNT} markers in ${GATHER_TIME_MS / 1000} seconds`,
     toast: `Gather ${GATHER_TARGET_COUNT} markers in ${GATHER_TIME_MS / 1000}s!`,
   },
   defend: {
-    label: `🛡️ Defend the Plot — Hold ${DEFEND_TIME_MS / 1000}s`,
+    mark: 'shield',
+    words: 'Raise the banner',
+    more: `Hold the plot for ${DEFEND_TIME_MS / 1000} seconds`,
     toast: `Raise the banner — defend the plot for ${DEFEND_TIME_MS / 1000}s!`,
   },
   joust: {
-    label: `🏇 Ready the Lance — ${JOUST_RING_COUNT} Rings in ${JOUST_TIME_MS / 1000}s`,
+    mark: 'horse',
+    words: 'Ready the lance',
+    more: `Ride through ${JOUST_RING_COUNT} rings in ${JOUST_TIME_MS / 1000} seconds`,
     toast: `Ready the lance — clear ${JOUST_RING_COUNT} rings in ${JOUST_TIME_MS / 1000}s!`,
   },
 };

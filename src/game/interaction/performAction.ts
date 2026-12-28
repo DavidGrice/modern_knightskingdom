@@ -69,7 +69,7 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
     // chosen before. The stored preference is the player's, so mounting
     // no longer touches it; the viewmodel renders while mounted regardless
     // of it (Viewmodel.tsx), matching what the camera actually does.
-    st.notify('You mount the horse. Hold Shift to gallop!');
+    st.notify('You mount the horse. Hold {sprint} to gallop!', false, 'horse');
   } else if (t.kind === 'call_falcon') {
     st.tameFalcon();
   } else if (t.kind === 'talk_companion') {
@@ -85,12 +85,12 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
       room.cleared = true;
       const bonus = 10 + layout!.rooms.length * 3;
       st.addItems({ gold: bonus }, 'grant');
-      st.notify(`You lift the Sealed Reliquary from its cradle — +${bonus} gold.`, true);
+      st.notify(`You lift the Sealed Reliquary from its cradle: ${bonus} gold.`, true, 'coin');
       // Bugfix (2026-08-14, found while live-reverifying the reachability
       // fix in findTarget.ts): dungeon_relic is the FIRST duration>0 hold action ever
       // reachable inside findTarget()'s `if (st.destination)` block —
       // every other target there (NPC/horse/Cedric/guild hall/the
-      // 'Return Home' fallback itself) is duration:0 and fires instantly,
+      // 'Return home' fallback itself) is duration:0 and fires instantly,
       // so there was never a frame gap between "this hold finished" and
       // "what's the next target" while the SAME key-press was still down.
       // Taking the relic removes it from consideration, so the very next
@@ -116,7 +116,7 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
     const room = layout?.rooms.find((r) => String(r.index) === t.id);
     if (room && !room.captiveFreed) {
       room.captiveFreed = true;
-      st.notify('The prisoner is free — lead them back to the entrance!', true);
+      st.notify('The prisoner is free: lead them back to the entrance!', true, 'key');
       talkCooldown.current = 0.6;
       audio.play('treasure', 0.6);
     }
@@ -134,7 +134,7 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
     dismountHorse(pos.current.x, pos.current.z, yaw.current);
     if (ridden && stable && canStable(ridden)) {
       st.stableHorse(ridden);
-      st.notify('The horse is stabled — assign it to a defender in the Roster ({roster}).', true);
+      st.notify('The horse is stabled. Give it to a defender in the roster ({roster}).', true, 'horse');
     }
     audio.play('graze', 0.5);
   } else if (t.kind === 'quintain') {
@@ -170,7 +170,7 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
     } else {
       cartState.pushingId = t.id;
       cartState.hitchedId = null;
-      st.notify(push && !push.rams ? `Pushing ${push.name}.` : 'Pushing the battering ram — walk it into a gate!');
+      st.notify(push && !push.rams ? `Pushing ${push.name}.` : 'Pushing the battering ram: walk it into a gate!');
     }
   } else if (t.kind === 'hitch_cart') {
     if (cartState.hitchedId === t.id) {
@@ -180,7 +180,7 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
     } else {
       cartState.hitchedId = t.id;
       cartState.pushingId = null;
-      st.notify('Cart hitched — it will follow you.');
+      st.notify('The cart is hitched: it will follow you.');
     }
   } else if (t.kind === 'plot') {
     const growth = st.plots[t.id];
@@ -189,7 +189,7 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
   } else if (t.kind === 'man_engine') {
     const { x, y, z } = pos.current;
     manEngine(t.id, { x, y, z, grounded: grounded.current });
-    st.notify('You take the crew position — aim with your look, click to loose.');
+    st.notify("You take the crew's place: aim with your look, click to loose.");
   } else if (t.kind === 'leave_engine') {
     leaveEngine();
     st.notify('You step down.');

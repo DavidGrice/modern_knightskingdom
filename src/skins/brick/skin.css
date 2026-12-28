@@ -32,6 +32,18 @@
     --seg-round: .5625rem;
     --press: .1875rem;
     --focus-gap: .3125rem;
+    --pad-person: .6875rem 1.375rem .6875rem .6875rem;
+    --life-side: -2.5em; /* (beside the bars, not on them) */
+    --bars-end: 2.5em;
+    --gap-bars: .5625rem;
+    --size-life: 1.5rem;
+    --pad-goods: .5rem .875rem;
+    --pad-good: .125rem .5rem .125rem .3125rem;
+    --pad-belt: .6875rem .8125rem 1.1875rem;
+    --slot-drop: .3125rem;
+    --pad-chip: .5625rem 1rem .5625rem .6875rem;
+    --pad-banner: .875em 3em 1.0625em;
+    --hold-round: .5rem;
 
     --page: #e2eef6;    --ink: #16202a;
     --ink-2: #40505e;   --card: #e6f0f7;    --card-ink: #16202a;
@@ -44,6 +56,7 @@
     --field: #ffffff;   --field-ink: #16202a;
     --key: #ffffff;     --key-ink: #16202a;
     --bad: #b3170b;
+    --banner: #c9281c;  --banner-ink: #ffffff;
 
     --red: #c9281c;
     --blue: #1560b0;
@@ -54,20 +67,20 @@
     scrollbar-color: #6f8596 transparent;
 
     /* a brick from in front */
-    .ui-btn, .ui-tab.on, .ui-close, .ui-seg label.on, .ui-slider .knob {
+    .ui-btn, .ui-tab.on, .ui-close, .ui-seg label.on, .ui-slider .knob, .ui-banner {
       --lit: color-mix(in srgb, var(--c), #fff 40%);
       --dark: color-mix(in srgb, var(--c), #000 34%);
       background: linear-gradient(var(--lit) .1875rem, var(--c) .1875rem calc(100% - .25rem), var(--dark) calc(100% - .25rem));
     }
     /* the studs along its upper edge: as many whole ones as there is room for */
-    .ui-btn::before, .ui-top::before {
+    .ui-btn::before, .ui-top::before, .ui-banner::before {
       content: ''; position: absolute; inset: auto .25rem calc(100% + .15625rem); height: .5rem;
       background:
         linear-gradient(90deg, transparent 15%, var(--rim) 15% 85%, transparent 85%) 0 0 / 1.5rem .125rem round no-repeat,
         linear-gradient(90deg, transparent 15%, var(--rim) 15% 23%, var(--lit) 23% 35%, var(--c) 35% 67%, var(--dark) 67% 77%, var(--rim) 77% 85%, transparent 85%) 0 0 / 1.5rem 100% round no-repeat;
     }
     /* studs from above */
-    .ui-slider :is(.track, .fill), .ui-switch i, .ui-tile.on, .ui-swatch, .ui-bar, .ui-bar > i {
+    .ui-slider :is(.track, .fill), .ui-switch i, :is(.ui-tile, .ui-slot).on, .ui-swatch, .ui-bar, .ui-bar > i, .ui-portrait {
       --lit: color-mix(in srgb, var(--c), #fff 45%);
       --dark: color-mix(in srgb, var(--c), #000 26%);
       background:
@@ -92,7 +105,7 @@
     .ui-page { counter-reset: step; }
     .ui-part { counter-increment: step; background: #f7fbfd; border-radius: .75rem; box-shadow: inset 0 0 0 .15625rem var(--ink); }
     :is(.ui-part:not(:only-of-type), .door-steps li) > .ui-head::before { content: counter(step); margin-right: .75rem; font: 400 2.5rem / 1 var(--face-title); vertical-align: -.1em; }
-    .ui-card {
+    .ui-card, .ui-plate, .ui-belt, .ui-notice, .ui-chip, .ui-tag, .ui-said {
       background: linear-gradient(#f2f8fb, #dcebf4); border-radius: .75rem;
       box-shadow: var(--line), 0 .3125rem 0 .15625rem #8ba3b4, 0 .75rem 1.25rem rgb(5 20 35 / .4);
     }
@@ -150,10 +163,12 @@
       &:is(button):hover { filter: brightness(.96); }
       &.on { background: var(--yellow); box-shadow: 0 0 0 .125rem var(--ink), inset 0 -.1875rem 0 #b98f05; }
     }
-    .ui-tile {
+    .ui-tile, .ui-slot {
       background: #d3e8f6; border-radius: .5625rem; box-shadow: inset 0 0 0 .15625rem #4d9ad0;
-      &:where(:enabled):hover { background: #e4f3fc; }
       &.on { --c: var(--yellow); --ink-2: var(--ink); box-shadow: inset 0 0 0 .1875rem var(--ink), 0 .25rem 0 #b98f05, 0 .25rem 0 .125rem var(--ink); }
+    }
+    .ui-tile {
+      &:where(:enabled):hover:not(.on) { background: #e4f3fc; }
       &:disabled { color: #56656f; --ink-2: #56656f; background: #e3e9ed; box-shadow: inset 0 0 0 .125rem #8796a2; }
     }
     .ui-swatch {
@@ -173,6 +188,29 @@
       &.thin { --stud: .625rem; --bar-step: .625rem; }
       > b { -webkit-text-stroke: .25rem #fff; paint-order: stroke fill; }
     }
+
+    /* ---------- over the world: plates of the same white, and what is cried out on a red brick ---------- */
+    .ui-portrait { --c: #4fb55f; border-radius: .5625rem; box-shadow: var(--line); > .picture { border-radius: .5625rem; } }
+    .ui-person .ui-bar > b { -webkit-text-stroke: 0; }
+    .ui-goods > li { background: #cfe5f4; border-radius: .4375rem; }
+    .ui-slot.on > .ico { filter: drop-shadow(.09375rem 0 0 #fff) drop-shadow(-.09375rem 0 0 #fff) drop-shadow(0 .09375rem 0 #fff) drop-shadow(0 -.09375rem 0 #fff); }
+    .ui-over { color: #fff; -webkit-text-stroke: .3125rem var(--ink); paint-order: stroke fill; }
+    .ui-notice.gold { background: linear-gradient(#fff3bd, #f9d94e); }
+    .ui-hold { .run { stroke: #b9c6d0; } .full { stroke: var(--green); } }
+    .ui-banner {
+      --c: var(--banner); --rim: var(--ink);
+      color: var(--banner-ink); border-radius: .3125rem; box-shadow: 0 0 0 .1875rem var(--ink), 0 .4375rem 0 .1875rem rgb(22 32 42 / .35);
+      > b { text-shadow: 0 .125rem 0 #550b05; }
+    }
+    .ui-reticle {
+      path { stroke-width: 3; }
+      .under, .run { stroke: #16202a; stroke-width: 6; }
+      .ring { stroke: #fff; }
+      .dot { fill: #f6c915; stroke: #16202a; stroke-width: 1.5; }
+      .foe { stroke: #ff5a45; }
+      .full { stroke: #f6c915; }
+    }
+    .ui-hurt { box-shadow: inset 0 0 9rem 1.5rem #c9281c; }
 
     /* ---------- marks: drawn in ink, and filled with the colour of what they are ---------- */
     .ico {

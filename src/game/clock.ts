@@ -25,3 +25,6 @@ export const gameClock = {
   advance(dt: number): void { played += dt * 1000; },
 };
 exposeDebug('__kkclock', gameClock);
+
+/** how many seconds of play are left until a moment by this clock, as one counts them down: 0 once it has come */
+export const secondsUntil = (moment: number): number => Math.max(0, Math.ceil((moment - played) / 1000));

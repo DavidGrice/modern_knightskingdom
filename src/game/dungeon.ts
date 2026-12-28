@@ -130,8 +130,8 @@ export interface DungeonRoom {
   /** only meaningful for objective:'retrieve' — true once the relic prop has
    *  been taken. Kept distinct from `cleared` (even though the two always
    *  flip together) so DungeonScene.tsx has an explicit "should I still be
-   *  drawing the prop" flag, rather than overloading `cleared`, which
-   *  DungeonStatus.tsx/dungeonDirector.ts already read as a pure completion flag. */
+   *  drawing the prop" flag, rather than overloading `cleared`, which the HUD
+   *  and dungeonDirector.ts already read as a pure completion flag. */
   relicTaken: boolean;
   /** Wave 48 (B9) · only meaningful for objective:'escort'. True once
    *  game/interaction/performAction.ts's 'dungeon_captive' interact frees the captive —

@@ -1,0 +1,168 @@
+/* What one sees over the world while one plays (HUD.tsx), and where it stands: the player at the bottom left with what they have,
+   what they hold in the middle of the lower edge, the map at the bottom right; what is before them round the middle of the view;
+   what is cried out at the top; what there is to do, how matters stand and what has happened down the right side.
+
+   HUD.tsx says how it folds (`data-fold`, folds.ts), whether they play with their fingers (`data-touch`) and what is before them
+   (`data-view`: the `field` they walk in, a `window`, or the land seen from `above`), and which of it is there at all. */
+@layer screen {
+  .hud-all { display: contents; &.away { visibility: hidden; } }
+
+  .hud-layer, .hud-old {
+    --off: 1.75rem; /* so far it all stands off the edges of the window, and at least as far as a phone's notch and corners reach in */
+    --off-t: max(var(--off), env(safe-area-inset-top, 0px));
+    --off-r: max(var(--off), env(safe-area-inset-right, 0px));
+    --off-b: max(var(--off), env(safe-area-inset-bottom, 0px));
+    --off-l: max(var(--off), env(safe-area-inset-left, 0px));
+    --column: min(20.625rem, 25cqw); /* how wide the right side is */
+  }
+  /* (the list of the build view is 12, a window 15, the pause 18) */
+  .hud-layer { pointer-events: none; button { pointer-events: auto; } }
+  .touch-controls { z-index: 9; } /* (the surface one looks round with is as large as the window: all else there is to press lies over it) */
+  .hud-field { z-index: 10; }
+  .hud-said { z-index: 14; }
+  .hud-tidings { z-index: 16; }
+
+  /* ---------- round the middle: where the player looks, whom they see there, what they can do ---------- */
+  .hud-aim { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+  .hud-tag { position: absolute; top: 0; left: 0; } /* (Aim.tsx moves it over their head) */
+  .hud-prompt { position: absolute; top: calc(50% + 1.5rem); left: calc(50% + 2.25rem); max-width: max(17rem, 50cqw - 2.75rem - var(--off) - var(--column)); } /* (short of the notices) */
+
+  /* ---------- the lower edge ---------- */
+  .hud-you {
+    position: absolute; bottom: var(--off-b); left: var(--off-l); display: flex; flex-direction: column-reverse; align-items: flex-start; gap: .9375rem;
+    > .ui-person { width: max-content; }
+    .about { width: calc(18.25rem * var(--shrink, 1)); }
+    &.gone > .ui-person { position: absolute; visibility: hidden; } /* (there, as large as ever, and not to be seen: what is painted in it stays) */
+  }
+  .hud-gear { position: absolute; bottom: var(--off-b); left: 50%; transform: translateX(-50%); display: grid; justify-items: center; gap: .625rem; width: max-content; }
+  .hud-quiet { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; max-width: 40rem; &:empty { display: none; } }
+  .hud-field[data-fold='close'] .hud-quiet { max-width: 34rem; } /* (short of the player's plate) */
+  .hud-map { position: absolute; right: var(--off-r); bottom: var(--off-b); display: flex; flex-direction: column; align-items: flex-end; gap: .625rem; }
+
+  /* ---------- the right side, and the top ---------- */
+  .hud-side {
+    position: absolute; top: var(--off-t); right: var(--off-r); display: flex; flex-direction: column; gap: .75rem;
+    width: var(--column); max-height: calc(100cqh - var(--off-t) - 19.5rem); /* (down to the map) */
+    > * { flex: none; }
+  }
+  .hud-task { line-height: 1.3; h3 { font-size: 1.3125rem; } h3 + * { margin-top: .375rem; } }
+  .hud-status { display: flex; flex-wrap: wrap; gap: .5rem; &:empty { display: none; } }
+  .hud-notices { /* as many as there is room for: the others go on in a second column, which is past the edge of the box */
+    display: flex; flex: 0 1 auto; flex-flow: column wrap; align-content: flex-start; gap: .75rem 4rem;
+    min-height: 0; margin: -1rem -2.5rem -3rem; padding: 1rem 2.5rem 3rem; overflow: hidden; /* (room for the shadows a style gives them) */
+    > * { width: 100%; animation: hud-comes .25s ease-out; }
+  }
+  .hud-news { display: contents; }
+  .hud-event { position: absolute; top: var(--off-t); left: 50%; transform: translateX(-50%); display: grid; justify-items: center; width: max-content; max-width: calc(100cqw - 2 * (var(--column) + var(--off) + 1.25rem)); > * { animation: hud-comes .25s ease-out; } }
+  .hud-line { position: absolute; right: var(--off-r); bottom: 13rem; left: var(--off-l); display: grid; justify-items: center; }
+  .hud-photo { position: absolute; right: 1.75rem; bottom: 1.75rem; }
+
+  @keyframes hud-comes { from { opacity: 0; translate: 0 -.75rem; } }
+  .ui-goods .beats { animation: hud-beats .3s ease-out; }
+  @keyframes hud-beats { 35% { scale: 1.3; } }
+
+  /* ---------- behind a window, and seen from above ---------- */
+  .hud-tidings[data-fold='close'][data-view='window'] { --column: 16rem; }
+  .hud-tidings[data-view='above'] .hud-notices { position: fixed; bottom: calc(var(--off-b) + 3.75rem); left: var(--off-l); flex-flow: column-reverse wrap; width: calc(min(22rem, 40cqw) + 5rem); max-height: 19rem; }
+
+  /* ---------- under the thumbs of whoever plays with their fingers (TouchControls.tsx): the stick, and six buttons ---------- */
+  .hud-layer, .touch-controls {
+    --stick: clamp(84px, 22vmin, 120px);
+    --knob-s: clamp(46px, 11.5vmin, 60px);
+    --knob-l: clamp(56px, 14vmin, 76px);
+    --knob-gap: clamp(8px, 2.5vmin, 14px);
+    --thumbs-l: max(1.625rem, env(safe-area-inset-left, 0px));
+    --thumbs-r: max(1.375rem, env(safe-area-inset-right, 0px));
+    --thumbs-b: max(1.25rem, env(safe-area-inset-bottom, 0px));
+    @media (orientation: portrait) { --thumbs-b: calc(max(.625rem, env(safe-area-inset-bottom, 0px)) + 5.875rem); } /* (over the belt) */
+  }
+  .touch-joystick-base { position: absolute; bottom: var(--thumbs-b); left: var(--thumbs-l); width: var(--stick); height: var(--stick); }
+  .touch-buttons { position: absolute; right: var(--thumbs-r); bottom: var(--thumbs-b); display: grid; grid-template-columns: var(--knob-s) var(--knob-l) var(--knob-l); place-items: center; gap: var(--knob-gap); }
+  .touch-btn { width: var(--knob-s); height: var(--knob-s); }
+  :is(.touch-btn-interact, .touch-btn-attack) { width: var(--knob-l); height: var(--knob-l); }
+
+  /* ---------- a small window, a phone held either way ----------
+     All of the upper part is one grid there: the player beside the map, what they have between or under them, and what is cried
+     out in the place of that; then what there is to do, and what has happened as far down as there is room. */
+  :is(.hud-layer, .hud-old).small {
+    --off: .625rem;
+    --band: calc(12rem * var(--shrink)); /* so high the map is */
+    --me: calc(26.75rem * var(--shrink) + 2.625rem); /* so wide the player's plate, if there is the room */
+    --knobs: calc(var(--knob-s) + var(--knob-l) + var(--knob-gap)); /* so high the buttons */
+  }
+  .hud-old.small {
+    .hud-map { top: var(--off-t); bottom: auto; }
+    .kk-minimap-frame { --kk-map: var(--band); }
+    .kk-compass, .kk-clock { display: none; }
+  }
+  .hud-layer.small {
+    .hud-news { position: absolute; top: var(--off-t); right: var(--off-r); bottom: var(--off-b); left: var(--off-l); display: grid; align-items: start; column-gap: .5rem; > *, > * > * { margin-bottom: .5rem; } }
+    .hud-you, .hud-side { display: contents; }
+    .hud-you {
+      > .ui-person { grid-area: me; width: var(--me); max-width: 100%; }
+      .about { width: auto; }
+      .who > b { font-size: calc(var(--size-head) * .9); }
+      .bars { font-size: min(var(--size-life), 1.125rem); }
+    }
+    .ui-goods { grid-area: said; flex-wrap: wrap; gap: .25rem .625rem; .ico { width: 1.25rem; height: 1.25rem; } b { font-size: calc(var(--size-num) * 1.05); } }
+    .hud-event { --shrink: .68; grid-area: said; position: static; justify-self: center; width: auto; max-width: 100%; transform: none; &:empty { display: none; } }
+    @container screen (width < 44rem) { .hud-event { --shrink: .58; } }
+    .hud-news:has(.ui-banner) .ui-goods { display: none; }
+    .hud-doors { --shrink: .96; grid-area: doors; display: flex; gap: .5rem; }
+    .hud-task { grid-area: task; font-size: .9375em; &[role='button'] { pointer-events: auto; } }
+    .hud-task.folded :is(p, li > :first-child) { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; } /* (a finger opens it) */
+    .hud-news:has(.ui-banner) .hud-task.folded :is(p, li > :first-child) { -webkit-line-clamp: 2; }
+    .hud-status { grid-area: status; }
+    .hud-notices { position: static; grid-area: notes; align-self: stretch; flex-flow: column wrap; width: auto; max-height: none; margin: -1rem -2.5rem -6rem; padding-bottom: 6rem; font-size: .9375em; } /* (the first is never cut off) */
+    .hud-prompt { left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100cqw - 2 * var(--off)); font-size: .9375em; }
+    .hud-gear { --shrink: .7; right: var(--off-r); left: var(--off-l); transform: none; gap: .5rem; width: auto; .ui-belt { flex-wrap: wrap; justify-content: center; gap: .375rem; } }
+    .hud-quiet .ui-btn { height: auto; min-height: var(--btn-h); padding-block: .3125rem; text-wrap: balance; white-space: normal; .under { font-size: .8125em; } }
+    .hud-line { bottom: 5rem; }
+    &:not([data-touch]) .hud-gear { bottom: calc(var(--off-b) + .375rem); } /* (its keys hang over its lower edge) */
+  }
+  /* sideways */
+  .hud-layer[data-fold='low'] {
+    .hud-news {
+      grid-template:
+        'me     said said map' minmax(var(--band), auto)
+        'doors  .    task task' auto
+        'status .    task task' auto
+        'notes  .    task task' minmax(0, 1fr) / var(--me) minmax(0, 1fr) calc(12.5rem - var(--band)) var(--band);
+      &:has(.ui-banner) { grid-template-areas: 'me said said map' 'doors said said map' 'status . task task' 'notes . task task'; }
+    }
+    @container screen (height < 30rem) { /* (on a phone there is no height for much of it, and none at all under a banner) */
+      .hud-task.folded :is(p, li > :first-child) { -webkit-line-clamp: 2; }
+      .hud-news:has(.ui-banner) .hud-task { display: none; }
+    }
+    .ui-goods { justify-self: center; justify-content: center; }
+    .hud-prompt { max-width: max(15rem, 100cqw - 2 * (var(--me) + var(--off) + .5rem)); }
+    .hud-notices { width: calc(min(100%, max(11rem, 50cqw - 8.625rem)) + 5rem); } /* (short of the prompt) */
+    &[data-touch] {
+      .hud-news { bottom: calc(var(--thumbs-b) + var(--stick) + .5rem); }
+      .hud-gear, .hud-line { right: calc(var(--thumbs-r) + var(--knob-s) + 2 * (var(--knob-l) + var(--knob-gap)) + .5rem); left: calc(var(--thumbs-l) + var(--stick) + .5rem); }
+    }
+  }
+  /* upright: it all ends over where the player looks */
+  .hud-layer[data-fold='tall'] {
+    .hud-news {
+      bottom: calc(50cqh + 1.75rem);
+      grid-template:
+        'me     me     map' minmax(var(--band), auto)
+        'said   said   said' auto
+        'doors  task   task' auto
+        'status status status' auto
+        'notes  notes  notes' minmax(0, 1fr) / auto minmax(0, 1fr) var(--band);
+    }
+    .ui-goods { justify-content: space-between; gap: .25rem; width: 100%; max-width: 24rem; .ico { width: 1.125rem; height: 1.125rem; } b { font-size: var(--size-num); } }
+    .hud-task { justify-self: end; width: 100%; max-width: 18rem; }
+    .hud-notices { width: calc(min(24rem, 100cqw - 2 * var(--off)) + 5rem); }
+    &[data-touch] {
+      .hud-quiet { position: fixed; right: var(--off-r); bottom: calc(var(--thumbs-b) + var(--knobs) + .5rem); left: var(--off-l); max-width: none; }
+      .hud-line { bottom: min(calc(var(--thumbs-b) + var(--knobs) + 3.5rem), calc(100cqh - 27rem)); }
+    }
+  }
+  /* beside an open window there is only the news, and that at the lower edge; seen from above the player is not in it */
+  .hud-tidings.small:not([data-view='field']) { --band: 0rem; }
+  .hud-tidings.small[data-view='window'] .hud-notices, .hud-tidings[data-fold='low'][data-view='above'] .hud-notices { position: fixed; bottom: var(--off-b); left: var(--off-l); flex-flow: column-reverse wrap; width: calc(min(22rem, 100cqw - 2 * var(--off)) + 5rem); max-height: 13rem; }
+  .hud-tidings[data-fold='low'][data-view='above'] .hud-notices { max-width: calc(45cqw + 5rem); } /* (beside the list) */
+}

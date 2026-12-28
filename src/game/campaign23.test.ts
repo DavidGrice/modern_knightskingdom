@@ -374,7 +374,7 @@ describe('Challenge II: the wall at its site', () => {
     // the hammer, from where the player stands looking at it: offered at the destination, swung until it stands
     for (let i = 0; i < 40 && (game().buildings.at(-1)!.built ?? 0) < 1; i++) {
       const target = offered(sx, sz + 3, ROAD, sx, ROAD + 1.4, sz);
-      expect(target).toEqual(['construct', expect.stringMatching(/^Build Challenge Wall \(\d+%\)$/)]);
+      expect(target).toEqual(['construct', expect.stringMatching(/^Build the Challenge Wall \(\d+%\)$/)]);
       performAction(ACTION_CTX, findTarget({ camera, pos: { current: camera.position.clone() } }, game())!, game());
     }
     t.frame();
@@ -431,17 +431,17 @@ describe('Challenge III: the cannon pushed up onto the raised platform', () => {
   it('at a destination a piece of the ground\'s own is worked — a site built, a cart pushed — before the way home', () => {
     useGameStore.setState({ destination: III });
     const x = o.x, z = o.z - 60;
-    // on the base each of these was 'Return Home'
+    // on the base each of these was 'Return home'
     useGameStore.setState({ buildings: [{ ...put('c1', 'c3_cannon', x, z, III, ROAD), built: 0 }] });
-    expect(offered(x, z + 2.5, ROAD, x, ROAD + 1.2, z)).toEqual(['construct', 'Build Field Cannon (0%)']);
+    expect(offered(x, z + 2.5, ROAD, x, ROAD + 1.2, z)).toEqual(['construct', 'Build the Field Cannon (0%)']);
     useGameStore.setState({ buildings: [put('c1', 'c3_cannon', x, z, III, ROAD)] });
     expect(offered(x, z + 2.5, ROAD, x, ROAD + 1.2, z)).toEqual(['push_cart', 'Push the Cannon']);
     useGameStore.setState({ buildings: [put('h1', 'bladecart', x, z, III, ROAD)] });
-    expect(offered(x, z + 2.5, ROAD, x, ROAD + 1.2, z)).toEqual(['hitch_cart', 'Hitch the Cart']);
+    expect(offered(x, z + 2.5, ROAD, x, ROAD + 1.2, z)).toEqual(['hitch_cart', 'Hitch the cart']);
     // anything else placed there, another world's piece at the spot, or none: the way home, as before
     for (const b of [put('w1', 'stonewall', x, z, III, ROAD), put('c2', 'c3_cannon', x, z, II, ROAD)]) {
       useGameStore.setState({ buildings: [b] });
-      expect(offered(x, z + 2.5, ROAD, x, ROAD + 1.2, z), b.id).toEqual(['travel_return', 'Return Home']);
+      expect(offered(x, z + 2.5, ROAD, x, ROAD + 1.2, z), b.id).toEqual(['travel_return', 'Return home']);
     }
   });
 
@@ -482,8 +482,8 @@ describe('Challenge III: the cannon pushed up onto the raised platform', () => {
   it('at home a cart is set down on the ground, turned the way it went, and the rams\' words are their own', () => {
     useGameStore.setState({ buildings: [put('r1', 'warcart', 150, 150, null, 0.25)] });
     performAction(ACTION_CTX, { id: 'r1', kind: 'push_cart', duration: 0, actionable: true, label: '' }, game());
-    expect(notes.at(-1)).toBe('Pushing the battering ram — walk it into a gate!');
-    expect(offered(150, 152.5, 0, 150, 1.2, 150)).toEqual(['push_cart', 'Let go of the Ram']);
+    expect(notes.at(-1)).toBe('Pushing the battering ram: walk it into a gate!');
+    expect(offered(150, 152.5, 0, 150, 1.2, 150)).toEqual(['push_cart', 'Let go of the Battering Ram']);
     carryCarts(game(), { x: 150, y: EYE_HEIGHT, z: 147 }, 0, false, EYE_HEIGHT);
     const z = 147 - 0.6 - halvesOf('warcart').along;
     expect(cartLivePos.r1).toEqual({ x: 150, y: 0, z: expect.closeTo(z, 9), turn: Math.PI / 2 }); // (its axes are at its model's +x)

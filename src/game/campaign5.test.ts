@@ -74,19 +74,19 @@ describe('golden: before this wave (and what it changed on purpose)', () => {
     useGameStore.setState({ buildings: [put('w1', 'workbench', 150, 150)] });
     // looked at above its top: at its top, the same bench is the crafting station
     const bench = () => target(150, 152, 150, 2.6, 150);
-    expect(target(150, 152, 150, 0.9, 150)).toMatchObject({ kind: 'station', label: 'Use Workbench' });
+    expect(target(150, 152, 150, 0.9, 150)).toMatchObject({ kind: 'station', label: 'Use the Workbench' });
     expect(bench()).toEqual({ id: 'w1', kind: 'workshop', duration: 0, actionable: true, label: 'Open the workshop' });
     performAction(ACTION_CTX, bench()!, game());
     expect(game().panel).toBe('workshop');
     game().startSet('1289');
-    expect(bench()).toEqual({ id: 'w1', kind: 'set_part', duration: 0.55, actionable: true, label: 'Set the next piece — Small Catapult (0/7)' });
+    expect(bench()).toEqual({ id: 'w1', kind: 'set_part', duration: 0.55, actionable: true, label: 'Set the next piece of the Small Catapult (0/7)' });
     useGameStore.setState({ inventory: { ...game().inventory, stone: 99, plank: 99 } });
     performAction(ACTION_CTX, bench()!, game());
-    expect(bench()!.label).toBe('Set the next piece — Small Catapult (1/7)');
+    expect(bench()!.label).toBe('Set the next piece of the Small Catapult (1/7)');
     // a workbench standing at a destination is no workshop
     const o = { x: -1600, z: -4200 };
     useGameStore.setState({ destination: V, buildings: [put('w2', 'workbench', o.x, o.z, V)] });
-    expect(target(o.x, o.z + 2, o.x, 1.2, o.z)).toEqual({ id: 'travel_return', kind: 'travel_return', duration: 0, actionable: true, label: 'Return Home' });
+    expect(target(o.x, o.z + 2, o.x, 1.2, o.z)).toEqual({ id: 'travel_return', kind: 'travel_return', duration: 0, actionable: true, label: 'Return home', aside: true });
   });
 
   it('a set built on the home bench: one at a time, each piece paid for by its volume, the last one unlocking it', () => {
@@ -394,7 +394,7 @@ describe('laid with E, before the jail', () => {
   it('E held lays the piece the challenge waits on — the home bench\'s prompt — and only while it waits on one', () => {
     useGameStore.setState({ destination: V, campaign: { [V]: pieceBeat(0) } });
     const p = holder(BENCH.x, BENCH.z - 2);
-    expect(p.offered()).toEqual(['campaign_piece', "Set the next piece — Richard's Jail (0/8)", true]);
+    expect(p.offered()).toEqual(['campaign_piece', "Set the next piece of Richard's Jail (0/8)", true]);
     p.frames(60);
     expect(at(), 'E not held').toBe(pieceBeat(0));
     p.setE(true);
@@ -422,15 +422,15 @@ describe('laid with E, before the jail', () => {
       for (const off of [0.5, 2, INTERACT_RANGE]) {
         const p = holder(jail.x + dx, back + off);
         useGameStore.setState({ campaign: { [V]: pieceBeat(0) } });
-        expect(p.offered()).toEqual(['campaign_piece', "Set the next piece — Richard's Jail (0/8)", true]);
+        expect(p.offered()).toEqual(['campaign_piece', "Set the next piece of Richard's Jail (0/8)", true]);
         useGameStore.setState({ campaign: { [V]: lineBeat('c5s02t5b') } }); // Richard speaking: no way home under his E
         expect(p.offered()).toEqual(['campaign_piece', "Richard's workbench", false]);
       }
     }
     useGameStore.setState({ campaign: { [V]: pieceBeat(4) } });
-    expect(holder(BENCH.x, BENCH.z - BENCH.r - 0.5).offered()).toEqual(['travel_return', 'Return Home', true]);
+    expect(holder(BENCH.x, BENCH.z - BENCH.r - 0.5).offered()).toEqual(['travel_return', 'Return home', true]);
     useGameStore.setState({ campaign: { [V]: BEATS.length } });
-    expect(holder(BENCH.x, BENCH.z).offered()).toEqual(['travel_return', 'Return Home', true]);
+    expect(holder(BENCH.x, BENCH.z).offered()).toEqual(['travel_return', 'Return home', true]);
     // and at home, or at another ground, nothing of it
     expect(campaignBenchTarget(null, { [V]: pieceBeat(0) }, O.x + BENCH.x, O.z + BENCH.z)).toBeNull();
     expect(campaignBenchTarget('challenge-4', { [V]: pieceBeat(0) }, O.x + BENCH.x, O.z + BENCH.z)).toBeNull();
@@ -463,13 +463,13 @@ describe('laid with E, before the jail', () => {
       useGameStore.setState({ destination: V, campaign, buildings: [site] });
       expect(p.offered()![0]).toBe('construct');
       useGameStore.setState({ buildings: [cannon], inventory: { ...game().inventory, stone: 3 } });
-      expect(p.offered()).toEqual(['cannon', 'Fire Cannon (1 stone)', true]);
+      expect(p.offered()).toEqual(['cannon', 'Fire the Cannon (1 stone)', true]);
       // with no stone for it there is nothing there to do: it does not stand before the jail's next piece
       useGameStore.setState({ inventory: { ...game().inventory, stone: 0 } });
       expect(p.offered()![0]).toBe(campaign === waits ? 'campaign_piece' : 'cannon');
       // behind him, it is not what he works
       useGameStore.setState({ buildings: [{ ...site, z: O.z + BENCH.z - 2.5 }] });
-      expect(p.offered()).toEqual(['campaign_piece', campaign === waits ? "Set the next piece — Richard's Jail (0/8)" : "Richard's workbench", campaign === waits]);
+      expect(p.offered()).toEqual(['campaign_piece', campaign === waits ? "Set the next piece of Richard's Jail (0/8)" : "Richard's workbench", campaign === waits]);
     }
   });
 

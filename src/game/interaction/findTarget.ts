@@ -37,7 +37,9 @@ import { CULTIVATED_PLOTS, MAX_PLOT_STAGE, plotStakeAt } from '@/game/data/culti
 import { KEEP_PART_BY_ID, maxHpForPart } from '@/game/data/keep';
 import { billText, buildingBase, repairCost } from '@/game/repair';
 import { KEEP_SITE_ID, siteById, siteGate, siteSocketWorld, siteSockets } from '@/game/sites/sites';
+import { percent } from '@/lib/math';
 import { SET_PLANS, setStepCount } from '@/lib/setBuild';
+import { capital, inSentence, theName } from '@/lib/words';
 import { crewState } from '@/game/crew';
 import { TORCH_HOLD, torchParts } from '@/game/hideoutAssault';
 import { reloading } from '@/game/siege';
@@ -87,22 +89,19 @@ const OFFERED_FROM: ReadonlyMap<string, number> = new Map(BUILDABLES.map((b) => 
   LADDER_REACH, reachRangeFor(b.id, 0), INTERIORS[b.id]?.enterRange ?? 0,
 )]));
 
-/** an engine named in a prompt: "the Defense Catapult", but a possessive name stands alone ("Richard's Cannon") */
-const theEngine = (name: string) => (/'s /.test(name) ? name : `the ${name}`);
-
 /** What a siege engine offers (data/engines.ts tells which pieces are): one that has a place for its crew is manned
  *  first — the player goes there, turns it with their look, and looses it — and any other is fired as it stands.
  *  G-13 · At home, or at a destination (workTarget below): null for a piece that is no engine. */
 function engineTarget(st: ReturnType<typeof useGameStore.getState>, b: PlacedBuilding): Target | null {
   const engine = engineOf(b.type);
   if (!engine) return null;
-  const label = BUILDABLE_BY_ID[b.type].name;
-  if (engine.crew) return { id: b.id, kind: 'man_engine', duration: 0, actionable: true, label: `Man ${theEngine(label)}` };
-  if (reloading(b)) return { id: b.id, kind: 'cannon', duration: 0, actionable: false, label: `${label} is reloading` };
+  const it = theName(BUILDABLE_BY_ID[b.type].name);
+  if (engine.crew) return { id: b.id, kind: 'man_engine', duration: 0, actionable: true, label: `Man ${it}` };
+  if (reloading(b)) return { id: b.id, kind: 'cannon', duration: 0, actionable: false, label: `${capital(it)} is reloading` };
   const hasStone = (st.inventory.stone ?? 0) >= 1;
   return {
     id: b.id, kind: 'cannon', duration: 0, actionable: hasStone,
-    label: hasStone ? `Fire ${label} (1 stone)` : `${label} needs a stone ball`,
+    label: hasStone ? `Fire ${it} (1 stone)` : `${capital(it)} needs a stone ball`,
   };
 }
 
@@ -121,7 +120,7 @@ function workTarget(st: ReturnType<typeof useGameStore.getState>, b: PlacedBuild
       y: 1.4,
       t: {
         id: b.id, kind: 'construct', duration: 0.9, actionable: true,
-        label: `${b.ruin ? 'Rebuild' : 'Build'} ${name ?? 'structure'} (${Math.round((b.built ?? 0) * 100)}%)`,
+        label: `${b.ruin ? 'Rebuild' : 'Build'} ${theName(name ?? 'building')} (${percent(b.built ?? 0)})`,
       },
     };
   }
@@ -132,7 +131,7 @@ function workTarget(st: ReturnType<typeof useGameStore.getState>, b: PlacedBuild
   }
   if (BUILDABLE_BY_ID[b.type]?.hitches) {
     if (cartState.hitchedId === b.id) return null;
-    return { y: 1.6, range: reachRangeFor(b.type, b.rot), t: { id: b.id, kind: 'hitch_cart', duration: 0, actionable: true, label: 'Hitch the Cart' } };
+    return { y: 1.6, range: reachRangeFor(b.type, b.rot), t: { id: b.id, kind: 'hitch_cart', duration: 0, actionable: true, label: 'Hitch the cart' } };
   }
   // G-14b · Richard's workbench at Challenge Ground VI: his jail painted, and painted over, there — the bench named and no
   // more while a Trial is under way, whose raiders would be on a player held by the panel
@@ -164,17 +163,17 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
       if (toChest < INTERACT_RANGE && toChest <= toThrone) {
         return {
           id: 'keep_chest', kind: 'chest', duration: 0.8, actionable: true,
-          label: st.treasureOpened ? 'Open the empty chest' : 'Open the Royal Treasure Chest',
+          label: st.treasureOpened ? 'Open the empty chest' : 'Open the royal treasure chest',
         };
       }
       if (toThrone < INTERACT_RANGE) {
         const ready = Date.now() - st.lastTaxAt >= TAX_COOLDOWN_MS && st.villagers.length > 0;
         return {
           id: 'keep_throne', kind: 'collect_taxes', duration: 1.2, actionable: ready,
-          label: ready ? 'Collect Taxes from the Kingdom' : "The Treasury Isn't Ready Yet",
+          label: ready ? "Collect the kingdom's taxes" : 'No taxes to collect yet',
         };
       }
-      return { id: 'keep_exit', kind: 'interior_exit', duration: 0, actionable: true, label: 'Leave the Keep' };
+      return { id: 'keep_exit', kind: 'interior_exit', duration: 0, actionable: true, label: 'Leave the Keep', aside: true };
     }
     const building = st.buildings.find((b) => b.id === st.interior);
     const def = building ? INTERIORS[building.type] : null;
@@ -204,7 +203,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     }
     return {
       id: 'interior_exit', kind: 'interior_exit', duration: 0, actionable: true,
-      label: `Leave ${def?.doorLabel ?? 'the building'}`,
+      label: `Leave ${def?.doorLabel ?? 'the building'}`, aside: true,
     };
   }
   // mounted: E trains at a nearby quintain, jousts Richard at a gallop,
@@ -219,16 +218,16 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     if (atJoustPass(st, pos.current.x, pos.current.z)) {
       return {
         id: 'richard', kind: 'joust', duration: 0.8, actionable: combatState.galloping,
-        label: combatState.galloping ? 'Couch your lance!' : 'Gallop (Shift) to charge Richard',
+        label: combatState.galloping ? 'Couch your lance!' : 'Gallop at Richard ({sprint})',
       };
     }
     for (const b of buildingsIn(st.buildings, st.destination)) {
       if (b.type !== 'quintain' || !isBuilt(b)) continue;
       if (Math.hypot(b.x - pos.current.x, b.z - pos.current.z) < INTERACT_RANGE + 1.2) {
-        return { id: b.id, kind: 'quintain', duration: 0.9, actionable: true, label: 'Mounted training!' };
+        return { id: b.id, kind: 'quintain', duration: 0.9, actionable: true, label: 'Strike the quintain' };
       }
     }
-    return { id: 'dismount', kind: 'dismount', label: 'Dismount', duration: 0, actionable: true };
+    return { id: 'dismount', kind: 'dismount', label: 'Dismount', duration: 0, actionable: true, aside: true };
   }
   // crewing an engine: E always steps down (firing is the attack button,
   // see crewEngine, game/playerPhysics/locomotion.ts), so nothing else competes for it
@@ -238,8 +237,8 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
   if (crewState.engineId) {
     const eb = st.buildings.find((x) => x.id === crewState.engineId);
     return {
-      id: crewState.engineId, kind: 'leave_engine', duration: 0, actionable: true,
-      label: `Step down from ${theEngine(eb ? BUILDABLE_BY_ID[eb.type]?.name ?? 'engine' : 'engine')}`,
+      id: crewState.engineId, kind: 'leave_engine', duration: 0, actionable: true, aside: true,
+      label: `Step down from ${theName((eb && BUILDABLE_BY_ID[eb.type]?.name) ?? 'engine')}`,
     };
   }
   // already pushing/hitched: E always lets go, regardless of which way
@@ -249,11 +248,10 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
   if (cartState.pushingId) {
     const pushed = st.buildings.find((x) => x.id === cartState.pushingId);
     const push = pushed && BUILDABLE_BY_ID[pushed.type]?.pushable;
-    const label = push && !push.rams ? `Let go of ${push.name}` : 'Let go of the Ram';
-    return { id: cartState.pushingId, kind: 'push_cart', duration: 0, actionable: true, label };
+    return { id: cartState.pushingId, kind: 'push_cart', duration: 0, actionable: true, label: `Let go of ${push ? push.name : 'the cart'}`, aside: true };
   }
   if (cartState.hitchedId) {
-    return { id: cartState.hitchedId, kind: 'hitch_cart', duration: 0, actionable: true, label: 'Unhitch the Cart' };
+    return { id: cartState.hitchedId, kind: 'hitch_cart', duration: 0, actionable: true, label: 'Unhitch the cart', aside: true };
   }
   camera.getWorldDirection(_forwardV);
   const p = pos.current;
@@ -296,7 +294,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
   // G-14a · Richard's workbench, while his challenge waits on the next piece of the jail: before Richard himself — and
   // before it a piece of the player's own he faces and can work: the bench answers from 9.5 m about, and a site or an
   // engine he had there could not be worked until the challenge was done. While it waits on none, below, in place of
-  // "Return Home" alone. G-14b · and the one the jail is painted at, while his challenge waits on that
+  // "Return home" alone. G-14b · and the one the jail is painted at, while his challenge waits on that
   const bench = campaignBenchTarget(st.destination, st.campaign, pos.current.x, pos.current.z);
   if (bench?.actionable) {
     const faced = (best as { t: Target } | null)?.t;
@@ -339,7 +337,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     for (const h of Object.values(horses)) {
       if (!horseOnOffer(h, st.destination)) continue;
       if (Math.hypot(h.x - pos.current.x, h.z - pos.current.z) < INTERACT_RANGE) {
-        return { id: h.id, kind: 'horse', duration: 0, actionable: true, label: 'Ride Horse' };
+        return { id: h.id, kind: 'horse', duration: 0, actionable: true, label: 'Ride the horse' };
       }
     }
     // Cedric's camp at The Rival Castle: unsworn parleys, crown-sworn
@@ -356,8 +354,8 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
         // Wave 56 (F4): a Leo-sworn knight now gets the same parley moment
         // as an unsworn one (ParleyPanel branches the dialogue/options by
         // alliance itself) rather than a distinct pre-panel label.
-        label: st.alliance === 'cedric' ? 'Sit the War Council'
-          : cedricFinalStandReady(st) ? 'Challenge Cedric — His Final Stand'
+        label: st.alliance === 'cedric' ? 'Take your seat at the war council'
+          : cedricFinalStandReady(st) ? 'Challenge Cedric to his final stand'
           : 'Approach Cedric the Bull',
       };
     }
@@ -399,7 +397,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
           && Math.hypot(room.cx - pos.current.x, room.cz - pos.current.z) < INTERACT_RANGE) {
           return {
             id: String(room.index), kind: 'dungeon_captive', duration: 1.0, actionable: true,
-            label: 'Free the Prisoner',
+            label: 'Free the prisoner',
           };
         }
       }
@@ -412,9 +410,9 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     // G-16b · mid-siege, home is a held act that gives the siege up: a stray E would have thrown away the siege and its
     // crews' gold
     if (siegeAt(st.destination)) {
-      return { id: 'travel_return', kind: 'travel_return', duration: SIEGE_HOLD, actionable: true, label: 'Return Home (abandon the siege)' };
+      return { id: 'travel_return', kind: 'travel_return', duration: SIEGE_HOLD, actionable: true, label: 'Return home and give up the siege', aside: true };
     }
-    return { id: 'travel_return', kind: 'travel_return', duration: 0, actionable: true, label: 'Return Home' };
+    return { id: 'travel_return', kind: 'travel_return', duration: 0, actionable: true, label: 'Return home', aside: true };
   }
   const homestead = buildingsIn(st.buildings, null);
   // a worn-out tool (durability hit 0) still works, just slower — a nudge
@@ -432,17 +430,17 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     if (beyondDeed) {
       consider(n.x, n.z, n.kind === 'tree' ? 1.2 : 0.8, {
         id: n.id, kind: n.kind, duration: 1, actionable: false,
-        label: `${gr!.name} — needs the ${deedName(gr!.tier)} deed`,
+        label: `${gr!.name} needs the ${deedName(gr!.tier)} deed`,
       });
       continue;
     }
     if (n.kind === 'tree') {
       consider(n.x, n.z, 1.2, {
-        id: n.id, kind: 'tree', duration: 1.6 * wornPenalty('axe'), actionable: true, label: 'Chop Tree',
+        id: n.id, kind: 'tree', duration: 1.6 * wornPenalty('axe'), actionable: true, label: 'Chop the tree',
       });
     } else if (n.kind === 'herb') {
       consider(n.x, n.z, 0.7, {
-        id: n.id, kind: 'herb', duration: 1.0, actionable: true, label: 'Forage Herbs',
+        id: n.id, kind: 'herb', duration: 1.0, actionable: true, label: 'Gather herbs',
       });
     } else if (n.kind === 'rock') {
       const hasPick = (st.inventory.pickaxe ?? 0) > 0;
@@ -450,13 +448,13 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
         const mining = st.unlocks.includes('mining');
         consider(n.x, n.z, 0.8, {
           id: n.id, kind: 'rock', duration: 2.2 * wornPenalty('pickaxe'), actionable: hasPick && mining,
-          label: !mining ? 'A strange dark rock… (learn Mining)'
-            : hasPick ? 'Mine Iron Vein' : 'You need a Pickaxe',
+          label: !mining ? 'A strange dark rock: learn Mining first'
+            : hasPick ? 'Mine the iron vein' : 'You need a pickaxe',
         });
       } else {
         consider(n.x, n.z, 0.8, {
           id: n.id, kind: 'rock', duration: 1.9 * wornPenalty('pickaxe'), actionable: hasPick,
-          label: hasPick ? 'Mine Boulder' : 'You need a Pickaxe',
+          label: hasPick ? 'Mine the boulder' : 'You need a pickaxe',
         });
       }
     } else if (n.kind === 'fishing') {
@@ -464,7 +462,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
       const unlocked = st.unlocks.includes('fishing');
       const target: Target = !unlocked || !hasRod
         ? { id: n.id, kind: 'fishing', duration: 1, actionable: false,
-            label: !unlocked ? 'The fish ignore you… (locked)' : 'You need a Fishing Rod' }
+            label: !unlocked ? 'The fish take no notice: learn Fishing first' : 'You need a fishing rod' }
         : fishingState.nodeId !== n.id
           ? { id: n.id, kind: 'fishing', duration: 0.8 * wornPenalty('fishing_rod'), actionable: true, label: 'Cast your line' }
           : fishingState.phase === 'waiting'
@@ -497,7 +495,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
   for (const h of Object.values(horses)) {
     if (!horseOnOffer(h, st.destination)) continue;
     consider(h.x, h.z, 1.1, {
-      id: h.id, kind: 'horse', duration: 0, actionable: true, label: 'Ride Horse',
+      id: h.id, kind: 'horse', duration: 0, actionable: true, label: 'Ride the horse',
     });
   }
   // Wave 13 · the untamed falcon can be called down and kept. A walk-up
@@ -512,7 +510,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
   // wild horse: in range and holding E is the whole of it.
   if (!st.falconTamed && worldEnv.night < 0.6) {
     consider(falconPos.x, falconPos.z, falconPos.y, {
-      id: 'falcon', kind: 'call_falcon', duration: 0, actionable: true, label: 'Whistle for the Falcon',
+      id: 'falcon', kind: 'call_falcon', duration: 0, actionable: true, label: 'Whistle for the falcon',
     }, FALCON_CALL_RANGE);
   }
   // (the dungeon relic's own interact check lives up in the st.destination
@@ -528,7 +526,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     if (groundOpen(g, st.landTier)) {
       consider(sx, sz, 2.4, {
         id: g.id, kind: 'buy_ground', duration: 0, actionable: false,
-        label: `${g.name} — yours to work`,
+        label: `${g.name}, yours to work`,
       });
     } else {
       // the next deed up the ladder is the one that buys this ground
@@ -540,9 +538,9 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
         id: g.id, kind: 'buy_ground', duration: 0, actionable: canBuyNow && gold >= nextCost,
         label: canBuyNow
           ? (gold >= nextCost
-            ? `Buy the ${LAND_TIERS[st.landTier + 1].name} deed · ${nextCost}g — opens ${g.name}`
-            : `${g.name} needs the ${LAND_TIERS[st.landTier + 1].name} deed · ${nextCost}g (you have ${gold})`)
-          : `${g.name} — held under the ${need.name} deed, still ${g.tier - st.landTier} deeds away`,
+            ? `Buy the ${LAND_TIERS[st.landTier + 1].name} deed for ${nextCost} gold: it opens ${inSentence(g.name)}`
+            : `${g.name} needs the ${LAND_TIERS[st.landTier + 1].name} deed: ${nextCost} gold (you have ${gold})`)
+          : `${g.name} needs the ${need.name} deed, ${g.tier - st.landTier} deeds from now`,
       });
     }
   }
@@ -558,7 +556,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     if (!live) {
       consider(stake.x, stake.z, 1.2, {
         id: def.id, kind: 'plant_plot', duration: 1.2, actionable: true,
-        label: `${def.name} — ${def.plantHint}`,
+        label: `${def.plantHint} in ${inSentence(def.name)}`,
       });
       continue;
     }
@@ -566,9 +564,9 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     const pails = st.inventory.water_bucket ?? 0;
     consider(stake.x, stake.z, 1.2, {
       id: def.id, kind: 'water_plot', duration: 1, actionable: !full && pails > 0,
-      label: full ? `${def.name} — come in full`
-        : pails > 0 ? `Water ${def.name} (${live.stage}/${MAX_PLOT_STAGE})`
-        : `${def.name} is thirsty — fill a pail at the brook`,
+      label: full ? `${def.name} has come in full`
+        : pails > 0 ? `Water ${inSentence(def.name)} (${live.stage}/${MAX_PLOT_STAGE})`
+        : `${def.name} is thirsty: fill a pail at the brook`,
     });
   }
 
@@ -582,7 +580,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     const tt = Math.max(0, Math.min(1, ((p.x - BROOK.startX) * bdx + (p.z - BROOK.startZ) * bdz) / len2));
     consider(BROOK.startX + tt * bdx, BROOK.startZ + tt * bdz, 0.4, {
       id: 'brook', kind: 'draw_water', duration: 0.8, actionable: true,
-      label: 'Fill a Pail of Water',
+      label: 'Fill a pail with water',
     });
   }
 
@@ -595,7 +593,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
       const total = setStepCount(w.setNum);
       consider(b.x, b.z, 2.6, {
         id: b.id, kind: 'set_part', duration: 0.55, actionable: true,
-        label: `Set the next piece — ${SET_PLANS[w.setNum]?.name} (${w.step}/${total})`,
+        label: `Set the next piece of ${theName(SET_PLANS[w.setNum]?.name ?? 'set')} (${w.step}/${total})`,
       });
     } else {
       consider(b.x, b.z, 2.6, {
@@ -620,13 +618,13 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
       if (!partId) {
         consider(sx, sz, 2.6, {
           id: sock.id, site: keepSite.id, kind: 'keep_socket', duration: 0, actionable: true,
-          label: `${sock.name} — choose what to raise`,
+          label: `${sock.name}: choose what to raise`,
         });
       } else if (!done) {
         const part = KEEP_PART_BY_ID[partId];
         consider(sx, sz, 2.6, {
           id: sock.id, site: keepSite.id, kind: 'keep_work', duration: 0.9, actionable: true,
-          label: `${keepSite.ruined?.[sock.id] ? 'Rebuild' : 'Build'} ${part?.name ?? 'piece'} (${Math.round((keepSite.built[sock.id] ?? 0) * 100)}%)`,
+          label: `${keepSite.ruined?.[sock.id] ? 'Rebuild' : 'Build'} ${theName(part?.name ?? 'piece')} (${percent(keepSite.built[sock.id] ?? 0)})`,
         });
       } else {
         // G-02 · the gatehouse opens and shuts, from either side, at its own height — the way a placed gate does
@@ -646,7 +644,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
           const cost = repairCost(part.cost, max - hp, max);
           consider(sx, sz, gate ? keepSite.y ?? 0 : 2.6, {
             id: sock.id, site: keepSite.id, kind: 'repair', duration: 0.9, actionable: st.canAfford(cost),
-            label: `Repair ${part.name} (${hp}/${max}) — ${billText(cost)}`,
+            label: `Repair ${theName(part.name)} (${hp}/${max}): ${billText(cost)}`,
           });
         }
       }
@@ -676,13 +674,13 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
       const cost = repairCost(baseDef.cost, max - hp, max);
       consider(b.x, b.z, b.y ?? 0, {
         id: b.id, kind: 'repair', duration: 0.9, actionable: st.canAfford(cost),
-        label: `Repair ${baseDef.name} (${hp}/${max}) — ${billText(cost)}`,
+        label: `Repair ${theName(baseDef.name)} (${hp}/${max}): ${billText(cost)}`,
       }, reachRangeFor(b.type, b.rot));
     }
     if (b.type === 'quintain') {
       consider(b.x, b.z, 1.2, {
         id: b.id, kind: 'quintain', duration: 0.9, actionable: true,
-        label: ridingState.active ? 'Mounted training!' : 'Train Combat',
+        label: ridingState.active ? 'Strike the quintain' : 'Train at the quintain',
       });
       continue;
     }
@@ -693,7 +691,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     if (b.type === 'oc6095-1') {
       consider(b.x, b.z, 1.2, {
         id: b.id, kind: 'examine_skeleton', duration: 0.6, actionable: true,
-        label: 'Examine the skeleton display',
+        label: 'Look at the skeleton',
       });
       continue;
     }
@@ -744,7 +742,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     // sooner than a portcullis is wound up, and a window sooner still
     if (isDoorLike(b.type)) {
       const open = standsOpen(b, st.gateOpen);
-      const noun = b.type === 'door' ? 'Door' : b.type === 'window' ? 'Window' : 'Gate';
+      const noun = b.type === 'door' ? 'door' : b.type === 'window' ? 'window' : 'gate';
       const duration = b.type === 'door' ? 0.5 : b.type === 'window' ? 0.4 : 1.2;
       consider(b.x, b.z, 1.6, {
         id: b.id, kind: 'gate', duration, actionable: true,
@@ -768,7 +766,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
         const info: { tooHigh?: boolean } = {};
         const climb = climbTargetFor(st, b, info);
         const label = climb ? `Climb to the ${climb.what}`
-          : info.tooHigh ? 'Too short to reach — stack another ladder'
+          : info.tooHigh ? 'Too short to reach: set another ladder on top'
           : 'Lean this ladder against a wall to climb';
         consider(b.x, b.z, 1.2, {
           id: b.id, kind: 'climb', duration: 1.1, actionable: !!climb, label,
@@ -810,14 +808,14 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
       const staffed = st.villagers.some((v) => v.job === 'merchant' && isHome(v));
       consider(b.x, b.z, 1.6, {
         id: b.id, kind: 'merchant', duration: 0, actionable: staffed,
-        label: staffed ? 'Trade at the Market Stall' : 'Market Stall (assign a Merchant in the Roster)',
+        label: staffed ? 'Trade at the market stall' : 'The market stall needs a merchant: choose one in the roster ({roster})',
       });
       continue;
     }
     if (!def?.station) continue;
     consider(b.x, b.z, 1.0, {
       id: b.id, kind: 'station', station: def.station, duration: 0,
-      actionable: true, label: `Use ${def.name}`,
+      actionable: true, label: `Use ${theName(def.name)}`,
     });
   }
   for (const n of courtHere(st)) {
@@ -831,11 +829,11 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
   }
   if (merchantPresent(worldEnv.time)) {
     consider(MERCHANT_SPOT.x, MERCHANT_SPOT.z, 1.2, {
-      id: 'merchant', kind: 'merchant', duration: 0, actionable: true, label: 'Trade with the Merchant',
+      id: 'merchant', kind: 'merchant', duration: 0, actionable: true, label: 'Trade with the merchant',
     });
   }
   consider(SIGNPOST.x, SIGNPOST.z, 1.4, {
-    id: 'signpost', kind: 'travel_board', duration: 0, actionable: true, label: 'Consult the Travel Map',
+    id: 'signpost', kind: 'travel_board', duration: 0, actionable: true, label: 'Look at the travel map',
   });
   // (Cedric's camp interaction moved into the destination branch above —
   // Phase 20 relocated his camp to The Rival Castle, template-05)

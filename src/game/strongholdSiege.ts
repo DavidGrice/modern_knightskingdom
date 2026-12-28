@@ -18,7 +18,7 @@
 //   down, and the storm (hideoutAssault.ts's stormHideout at its waves) begins as the player is within its radius of the
 //   camp's fire (by a margin: STORM_HANDOFF) — the siege's major event on until then, so the storm's own start cannot come first.
 // It ends WON with the storm (the band burnt out: hideoutAssault.ts's win), ABANDONED at the banner, LOST BY LEAVING
-// (Return Home, held: the battering stands until the band's next dawn) or BY A KNOCK-OUT (ended through knockOutHooks.ts
+// (Return home, held: the battering stands until the band's next dawn) or BY A KNOCK-OUT (ended through knockOutHooks.ts
 // before the knock-out's own dawn, which mends the walls) — a band beaten back below 3 mends nothing, at any dawn. While it runs the band's growth and its dawn mend are held
 // (store/slices/hideoutSlice.ts), and no home raid begins.
 import { useGameStore, type GameState } from './store/gameStore';
@@ -26,6 +26,7 @@ import { useEnemyStore } from './combat';
 import { audio } from '@/lib/audio';
 import { exposeDebug } from '@/lib/debugHooks';
 import { ownToWorld } from '@/lib/math';
+import { capital } from '@/lib/words';
 import { BUILDABLE_BY_ID, placedAt, standsAt } from './data/buildables';
 import { SIEGE_TENT } from './data/dressing';
 import { halvesOf, lookOf, turnToLook } from './data/fronts';
@@ -33,10 +34,10 @@ import { CAMP_FIRE, HIDEOUT_AT, type HideoutSite } from './data/hideouts';
 import { STRONGHOLD_GATE, STRONGHOLD_SIZE, STRONGHOLD_STRENGTH } from './data/stronghold';
 import { siteById, siteMaxHp, siteSocketWorld, siteStands, type SocketSite } from './sites/sites';
 import { campPoint } from './strongholds';
-import { capital, hideoutOf } from './hideouts';
+import { hideoutOf } from './hideouts';
 import { withoutBuildings } from './buildingRecords';
 import { STORM_RADIUS, campGround, stormHideout } from './hideoutAssault';
-import { assaultState } from './assault';
+import { assaultState, type AssaultWords } from './assault';
 import { majorEventOn, type MajorEvent } from './majorEvents';
 import { fireEngine, LOST_AFTER } from './siege';
 import { firesCopy, nextInTrain, siegeAt, siegeState, siegeTrain, strongholdWayIn, type Siege } from './siegeCamp';
@@ -306,7 +307,7 @@ export function raiseSiegeCamp(): boolean {
     sally: { spawnTimer: SALLY_EVERY },
   };
   audio.play('horn', 0.7);
-  st.notify(`Your siege camp is raised before ${band.site.band}' gate. Deploy your engines at it, and hire crews at its tent.`, true);
+  st.notify(`Your siege camp is raised before ${band.site.band}' gate. Deploy your engines at it, and hire crews at its tent.`, true, 'flag');
   return true;
 }
 
@@ -378,7 +379,7 @@ export function hireCrew(): boolean {
   useGameStore.setState({ inventory: { ...st.inventory, gold: (st.inventory.gold ?? 0) - price }, dirty: true });
   s.crews.push(copy.id);
   audio.play('treasure', 0.6);
-  st.notify(`A crew takes up the ${BUILDABLE_BY_ID[copy.type]?.name ?? 'engine'} for ${price} gold: they will keep it loosing at the gate.`, true);
+  st.notify(`A crew takes up the ${BUILDABLE_BY_ID[copy.type]?.name ?? 'engine'} for ${price} gold: they will keep it loosing at the gate.`, true, 'people');
   return true;
 }
 
@@ -409,7 +410,7 @@ export function endSiege(why: SiegeEnd): void {
     abandoned: `You strike your siege camp: the engines are packed away and the crews paid off. ${walls}`,
     left: `You give up the siege: your engines are packed away and the crews paid off. ${walls}`,
   };
-  if (said[why]) st.notify(said[why]!, true);
+  if (said[why]) st.notify(said[why]!, true, 'flag');
 }
 
 // a siege he is knocked out in is lost with the fight (combat/playerDamage.ts runs this before the dawn he wakes to)
@@ -436,7 +437,7 @@ export function tickSiege(dt: number): void {
     s.stage = 'breached';
     s.crews = [];
     audio.play('horn', 0.8);
-    st.notify('The gate is down — storm the stronghold!', true);
+    st.notify('The gate is down — storm the stronghold!', true, 'gate');
   }
   if (s.stage === 'breached') {
     const fire = campPoint(band.site, CAMP_FIRE);
@@ -476,7 +477,7 @@ function sally(site: HideoutSite, strength: number): void {
     useEnemyStore.getState().enemies.at(-1)!.mob.alertT = SALLY_ALERT;
     out++;
   }
-  if (out) useGameStore.getState().notify(`${capital(site.band)} sally out at you!`);
+  if (out) useGameStore.getState().notify(`${capital(site.band)} sally out at you!`, false, 'swords');
 }
 
 // ---- what the player is offered, and what the banner says ----
@@ -510,7 +511,7 @@ export function siegeTargets(st: GameState): SiegeTarget[] {
   if (s.stage !== 'camp') return out;
   const next = nextInTrain(siegeTrain(st.buildings, s.destination));
   out.push(at(s.camp, 0.9, next
-    ? { id: 'deploy', kind: 'siege', duration: SIEGE_HOLD, actionable: true, label: `Deploy the ${next.row.name} — ${next.more ? `${next.more} more in your siege train` : 'the last of your siege train'}` }
+    ? { id: 'deploy', kind: 'siege', duration: SIEGE_HOLD, actionable: true, label: `Deploy the ${next.row.name} (${next.more ? `${next.more} more in your siege train` : 'the last of your siege train'})` }
     : { id: 'deploy', kind: 'siege', duration: 0, actionable: false, label: 'Your siege train is all deployed' }));
   const price = crewPrice(band.strength);
   const gold = st.inventory.gold ?? 0;
@@ -519,7 +520,7 @@ export function siegeTargets(st: GameState): SiegeTarget[] {
     ? { id: 'hire', kind: 'siege', duration: 0, actionable: false, label: 'Every engine deployed has its crew' }
     : gold < price
       ? { id: 'hire', kind: 'siege', duration: 0, actionable: false, label: `A crew costs ${price} gold (you have ${gold})` }
-      : { id: 'hire', kind: 'siege', duration: 0, actionable: true, once: true, label: `Hire a crew — ${price} gold` }));
+      : { id: 'hire', kind: 'siege', duration: 0, actionable: true, once: true, label: `Hire a crew for ${price} gold` }));
   return out;
 }
 
@@ -531,25 +532,27 @@ export function siegeAct(id: string): void {
   else if (id === 'strike') endSiege('abandoned');
 }
 
-/** What the banner (components/hud/AssaultBanner.tsx) says of the siege at `destination` until its storm begins (whose
- *  own words take over then): its band, its task, and the gatehouse, the crews and the engines idle. */
-export function siegeWords(destination: string | null): { kicker: string; title: string; sub: string } | null {
+/** What the HUD says (components/hud/eventWords.ts) of the siege at `destination` until its storm begins, whose own words
+ *  take over then: the gatehouse, the crews and the engines idle. */
+export function siegeWords(destination: string | null): AssaultWords | null {
   const s = siegeAt(destination);
   if (!s || s.stage === 'storming') return null;
   const st = useGameStore.getState();
   const site = HIDEOUT_AT[s.destination];
   const walls = siteById(st, site.id);
-  const kicker = `Besiege ${site.band}' stronghold`;
-  if (s.stage === 'breached' || !walls) return { kicker, title: 'The gate is down — storm it', sub: 'Make for their camp fire in the bailey' };
+  if (s.stage === 'breached' || !walls) return { title: 'The gate is down: storm it', words: 'Make for their camp fire in the bailey' };
   const copies = siegeCopies(st, s.destination).filter(firesCopy);
-  const title = copies.length ? 'Batter down the gate' : 'Raise your engines';
   const max = siteMaxHp(walls, STRONGHOLD_GATE);
-  const gate = !walls.parts[STRONGHOLD_GATE] ? 'No gatehouse'
-    : siteStands(walls, STRONGHOLD_GATE) ? `Gatehouse ${Math.ceil(walls.hp?.[STRONGHOLD_GATE] ?? max)} of ${max}` : 'Gatehouse in ruins';
+  const left = siteStands(walls, STRONGHOLD_GATE) ? Math.ceil(walls.hp?.[STRONGHOLD_GATE] ?? max) : 0;
+  const gate = !walls.parts[STRONGHOLD_GATE] ? 'no gatehouse' : left ? `gatehouse ${left} of ${max}` : 'gatehouse in ruins';
   const crews = crewedCopies(st, s).length;
   const idle = copies.filter((b) => !s.crews.includes(b.id) && b.id !== crewState.engineId).length;
   const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
-  return { kicker, title, sub: `${gate} · ${n(crews, 'crew', 'crews')} firing · ${n(idle, 'engine', 'engines')} idle` };
+  return {
+    title: copies.length ? 'Batter down the gate' : 'Raise your engines',
+    words: `${capital(site.band)}' stronghold: ${gate}, ${n(crews, 'crew', 'crews')} firing, ${n(idle, 'engine', 'engines')} idle`,
+    ...(walls.parts[STRONGHOLD_GATE] && { share: left / max }),
+  };
 }
 
 /** the engines at the siege at `destination` that have a hired man at them now, for SiegeCamp.tsx to draw him (manAt) */

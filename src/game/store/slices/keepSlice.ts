@@ -89,7 +89,7 @@ export const createKeepSlice: SliceCreator<KeepSlice> = (set, get) => {
       const placed: PlacedBuilding = { id: `b${seq.build++}`, type: 'keep', x, z, y, rot: 0, built: 1, world: null };
       set({ keep: { x, z, y, parts: {}, built: {} }, buildings: [...st.buildings, placed], dirty: true });
       audio.play('brick_link', 0.8);
-      st.notify('Foundation laid. Choose a corner and raise something on it.', true);
+      st.notify('Foundation laid. Choose a corner and raise something on it.', true, 'keep');
     },
 
     raiseSitePart: (siteId, socketId, partId) => {
@@ -121,7 +121,7 @@ export const createKeepSlice: SliceCreator<KeepSlice> = (set, get) => {
       });
       audio.play('brick_link', 0.7);
       if (!st.destination) builtUnderRaid(); // G-09 · Cedric's taunt, if he leads a raid on
-      st.notify(`${part.name} staked out on ${socket.name} — now build it.`, true);
+      st.notify(`${part.name} staked out on ${socket.name} — now build it.`, true, 'hammer');
     },
 
     workSitePart: (siteId, socketId, amount, crew = false) => {
@@ -143,7 +143,7 @@ export const createKeepSlice: SliceCreator<KeepSlice> = (set, get) => {
         delete ruined[socketId];
         set({ ...siteWrite(st, siteId, { built, ruined }), dirty: true });
         audio.play('brick_link', 0.9);
-        st.notify(`${KEEP_PART_BY_ID[site.parts[socketId]]?.name ?? 'Piece'} rebuilt.`, true);
+        st.notify(`${KEEP_PART_BY_ID[site.parts[socketId]]?.name ?? 'Piece'} rebuilt.`, true, 'hammer');
         return;
       }
       set({ ...siteWrite(st, siteId, { built }), dirty: true });
@@ -151,9 +151,9 @@ export const createKeepSlice: SliceCreator<KeepSlice> = (set, get) => {
         const part = KEEP_PART_BY_ID[site.parts[socketId]];
         st.addXp('building', part?.buildXp ?? 30);
         audio.play('brick_link', 0.9);
-        st.notify(`${part?.name ?? 'Piece'} raised. ${siteSockets(site).length - Object.values(built).filter((v) => v >= 1).length} to go.`, true);
+        st.notify(`${part?.name ?? 'Piece'} raised. ${siteSockets(site).length - Object.values(built).filter((v) => v >= 1).length} to go.`, true, 'hammer');
         if (siteComplete({ ...site, built })) {
-          st.notify('Your castle stands complete.', true);
+          st.notify('Your castle stands complete.', true, 'keep');
           audio.play('treasure', 0.9);
         }
       }
@@ -188,7 +188,7 @@ export const createKeepSlice: SliceCreator<KeepSlice> = (set, get) => {
       });
       audio.play('brick_collide', 0.8);
       // (G-15b · a band's stronghold's is the band's to rebuild, not his)
-      st.notify(`${part.name} ${cause ?? 'was battered down'} — it lies in ruins.${siteId === KEEP_SITE_ID ? ' Rebuild it to restore it.' : ''}`, true);
+      st.notify(`${part.name} ${cause ?? 'was battered down'} — it lies in ruins.${siteId === KEEP_SITE_ID ? ' Rebuild it to restore it.' : ''}`, true, 'warn');
     },
 
     repairSitePart: (siteId, socketId) => {
@@ -211,7 +211,7 @@ export const createKeepSlice: SliceCreator<KeepSlice> = (set, get) => {
       delete hpRest[socketId];
       set({ ...siteWrite(st, siteId, { hp: hpRest }), inventory: inv, dirty: true });
       audio.play('brick_link', 0.85);
-      st.notify(`${part.name} repaired.`, true);
+      st.notify(`${part.name} repaired.`, true, 'hammer');
     },
 
     toggleSiteGate: (siteId, socketId) => {
@@ -262,7 +262,7 @@ export const createKeepSlice: SliceCreator<KeepSlice> = (set, get) => {
       if (SET_PLANS[setNum].ground) return;
       set({ workshop: { setNum, step: 0 }, panel: 'none', dirty: true });
       audio.play('brick_link', 0.7);
-      st.notify(`${SET_PLANS[setNum].name} laid out on the bench — set the first piece.`, true);
+      st.notify(`${SET_PLANS[setNum].name} laid out on the bench — set the first piece.`, true, 'bench');
     },
 
     clearBench: () => set({ workshop: null, dirty: true }),

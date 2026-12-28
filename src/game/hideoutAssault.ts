@@ -28,7 +28,7 @@
 import { useGameStore, type GameState } from './store/gameStore';
 import { foesIn, useEnemyStore, type EnemyData } from './combat';
 import { CAMP_FIRE, CAMP_PARTS, HIDEOUT_AT, SITE_HALF, hideoutSpot, type HideoutSite } from './data/hideouts';
-import { capital, hideoutOf } from './hideouts';
+import { hideoutOf } from './hideouts';
 import { BURN_SECONDS, campBurn, resetCampBurn } from './hideoutCamp';
 import { campPoint } from './strongholds';
 import { siteById } from './sites/sites';
@@ -36,13 +36,14 @@ import { strongholdWayIn } from './siegeCamp';
 import { roomFor, type Body } from './solidGeometry';
 import { siteSolids } from './solids';
 import { majorEventOn } from './majorEvents';
-import { assaultPhase, assaultState, clearPhase, startAssault, tickAssault, wavesPhase, type AssaultLoss, type WavesRun } from './assault';
+import { assaultPhase, assaultState, clearPhase, startAssault, tickAssault, wavesPhase, type AssaultLoss, type AssaultWords, type WavesRun } from './assault';
 import { getNavGridOrNull } from './navgrid';
 import { playerState } from './playerState';
 import { goodsNamed, haulOf } from './plunder';
 import { onSessionReset } from './store/sessionHooks';
 import { audio } from '@/lib/audio';
 import { exposeDebug } from '@/lib/debugHooks';
+import { capital } from '@/lib/words';
 
 /** metres from the camp's fire at which the player's coming begins the assault */
 export const STORM_REACH = 25;
@@ -176,7 +177,7 @@ export function stormHideout(destination: string, from: 'sentries' | 'waves' = '
   resetCampBurn();
   campBurn.site = destination;
   audio.play('horn', 0.6);
-  st.notify(`Storm ${site.band}' ${placeOf(site)}!`, true);
+  st.notify(`Storm ${site.band}' ${placeOf(site)}!`, true, 'swords');
   return true;
 }
 
@@ -190,8 +191,8 @@ function campBurnt(site: HideoutSite, strength: number): void {
   st.addXp('combat', XP_PER_STRENGTH * strength);
   const share = st.payPlunderShare();
   audio.play('treasure', 0.8);
-  st.notify(`${capital(site.band)}' camp is burnt out! They will trouble no one for ${BURNT_DAYS} days. +${bounty} gold bounty.`, true);
-  if (haulOf(share)) st.notify(`Taken back from their stores before the fire: ${goodsNamed(share)} of what was stolen from you.`, true);
+  st.notify(`${capital(site.band)}' camp is burnt out! They will trouble no one for ${BURNT_DAYS} days. +${bounty} gold bounty.`, true, 'flame');
+  if (haulOf(share)) st.notify(`Taken back from their stores before the fire: ${goodsNamed(share)} of what was stolen from you.`, true, 'sack');
   // G-16b · and its men still standing there — its gate sentries, its crossbowmen on the walls — give it up
   const enemies = useEnemyStore.getState();
   const left = bandMen(site.destination).filter((e) => e.mob.state !== 'dying');
@@ -205,7 +206,7 @@ function fellBack(site: HideoutSite, why: AssaultLoss, run: WavesRun): void {
   for (const id of run.men) enemies.remove(id);
   resetCampBurn();
   // a knock-out says its own word as it carries him home
-  if (why === 'fled') useGameStore.getState().notify(`You fall back from ${site.band}' ${placeOf(site)}: they hold it still.`, true);
+  if (why === 'fled') useGameStore.getState().notify(`You fall back from ${site.band}' ${placeOf(site)}: they hold it still.`, true, 'flag');
 }
 
 /** each of the band's men's health as the last tick saw it: a man whose health has fallen since was struck now. A wound
@@ -265,25 +266,29 @@ export function setAlight(id: string): void {
   audio.playAt('flame', part.x, part.z, 0.9);
 }
 
-/** what the banner (components/hud/AssaultBanner.tsx) says of the assault under way at `destination`: the band's name
- *  and the phase's task, and how far on it is — null with none under way there */
-export function assaultWords(destination: string | null): { kicker: string; title: string; sub: string } | null {
+/** what the HUD says (components/hud/eventWords.ts) of the assault under way at `destination`: the phase's task, and whose
+ *  camp it is and how far on that is — null with none under way there */
+export function assaultWords(destination: string | null): AssaultWords | null {
   const a = assaultState.on;
   if (!a || a.world !== destination) return null;
   const site = HIDEOUT_AT[a.id];
   if (!site) return null;
-  const kicker = `Storm ${site.band}' ${placeOf(site)}`;
+  const whose = `${capital(site.band)}' ${placeOf(site)}`;
   const phase = assaultPhase();
   const standing = bandMen(a.id).filter(inFight).length;
   // G-16b · the sentries still to fall are its men on the ground, as the phase counts them: not its walls' crossbowmen
-  if (phase === 'sentries') return { kicker, title: 'Cut down their sentries', sub: `${bandMen(a.id).filter(onGround).length} still standing` };
+  if (phase === 'sentries') return { title: 'Cut down their sentries', words: `${whose}: ${bandMen(a.id).filter(onGround).length} still standing` };
   if (phase === 'waves') {
     const { run, sizes } = a.phases[assaultState.phase] as ReturnType<typeof wavesPhase>;
     const waves = sizes.length;
-    return { kicker, title: 'Hold off their counter-attack', sub: `Wave ${Math.min(run.wave + 1, waves)} of ${waves} · ${standing} on the field` };
+    return { title: 'Hold off their counter-attack', words: `${whose}: wave ${Math.min(run.wave + 1, waves)} of ${waves}, ${standing} on the field` };
   }
   const alight = CAMP_PARTS.filter((p) => campBurn.parts[p.id] !== undefined).length;
-  return { kicker, title: 'Put the camp to the torch', sub: `${alight} of ${CAMP_PARTS.length} set alight · hold the interact key at each tent and the stores` };
+  return {
+    title: 'Put the camp to the torch',
+    words: `${whose}: ${alight} of ${CAMP_PARTS.length} set alight. Hold {interact} at each tent and at the stores`,
+    share: alight / CAMP_PARTS.length,
+  };
 }
 
 // test hook (window.__kkassault): the assault under way and its phase, the camp's fire and what of it can be set alight,

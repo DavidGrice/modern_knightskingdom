@@ -7,29 +7,44 @@ const text = (...a: Parameters<typeof helpSteps>) => helpSteps(...a).map((s) => 
 const DEFAULTS = { keybinds: DEFAULT_KEYBINDS, gamepadButtons: DEFAULT_GAMEPAD_BUTTONS };
 
 describe('helpSteps', () => {
-  it('gathers with a held left-click on keyboard, not E', () => {
+  it('names the keys and the mouse to whoever plays with them: a tree is felled with a held click, somebody spoken to with E', () => {
     const t = text(DEFAULTS, 'keyboard');
+    expect(t).toContain('WASD walks');
     expect(t).toContain('herb patch and hold left-click');
     expect(t).not.toMatch(/hold E\b/);
     expect(t).toContain('press E near them to talk');
-    expect(t).toContain('WASD walks');
-    expect(t).toContain('shield to block (RMB); Q cycles');
+    expect(t).toContain('hold Enter to take it up');
+    expect(t).toContain('Press B for the build view');
+    expect(t).toContain('strike with (left-click) and a shield to block with (right-click, held). 1, 2, 3, 4 and 5 take your weapons in hand, and Q the next one.');
   });
 
-  it('names the player\'s rebinds', () => {
-    const t = text({ ...DEFAULTS, keybinds: { ...DEFAULT_KEYBINDS, interact: 'KeyZ', craft: 'KeyY', swapWeapon: 'Tab' } }, 'keyboard');
+  it('names the keys the player has given', () => {
+    const t = text({ ...DEFAULTS, keybinds: { ...DEFAULT_KEYBINDS, interact: 'KeyZ', craft: 'KeyY', swapWeapon: 'Tab', spear: 'KeyU', accept: 'KeyX' } }, 'keyboard');
     expect(t).toContain('press Z near them to talk');
-    expect(t).toContain('Press Y to open Crafting');
-    expect(t).toContain('Tab cycles');
+    expect(t).toContain('Press Y to see everything that can be made');
+    expect(t).toContain('1, 2, U, 4 and 5 take your weapons in hand, and Tab the next one');
+    expect(t).toContain('hold X to take it up');
   });
 
-  it('names the pad\'s controls on a gamepad and the on-screen ones on touch', () => {
-    const pad = text({ ...DEFAULTS, gamepadButtons: { ...DEFAULT_GAMEPAD_BUTTONS, interact: 1 } }, 'gamepad');
-    expect(pad).toContain('herb patch and hold B');
-    expect(pad).toContain('press B near them to talk');
-    expect(pad).toContain('shield to block (LT)');
-    const touch = text(DEFAULTS, 'touch');
-    expect(touch).toContain('herb patch and hold E');
-    expect(touch).toContain('shield to block (🛡)');
+  it('names a pad’s buttons, and of the keys only what it has no button for', () => {
+    const t = text({ ...DEFAULTS, gamepadButtons: { ...DEFAULT_GAMEPAD_BUTTONS, interact: 1, accept: 2 } }, 'gamepad');
+    expect(t).toContain('The left stick walks, the right one looks around, RB sprints (which takes stamina) and A jumps.');
+    expect(t).toContain('herb patch and hold B:');
+    expect(t).toContain('press B near them to talk');
+    expect(t).toContain('hold X to take it up');
+    expect(t).toContain('Press B on the keyboard for the build view');
+    expect(t).toContain('strike with (RT) and a shield to block with (LT). Y takes the next weapon in hand.');
+    expect(t).not.toMatch(/WASD|Enter|\b1, 2\b/);
+  });
+
+  it('names what is on the screen to whoever plays with their fingers, and no key or button', () => {
+    const t = text(DEFAULTS, 'touch');
+    expect(t).toContain('herb patch and hold E:');
+    expect(t).toContain('Tap the satchel and then Crafting');
+    expect(t).toContain('Tap the satchel and then Quests');
+    expect(t).toContain('Tap the hammer for the build view');
+    expect(t).toContain('above your weapons: tap it to take it up');
+    expect(t).toContain('strike with (⚔) and a shield to block with (🛡). Tap a weapon at the lower edge to take it in hand.');
+    expect(t).not.toMatch(/WASD|click|Enter|\(I\)|Press/);
   });
 });

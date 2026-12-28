@@ -239,12 +239,13 @@ export function refreshFort(force = false) {
   if (everChecked && enclosed !== wasEnclosed) {
     if (enclosed) {
       st.notify(
-        `🏰 Your walls close — ${ring} pieces ring ${Math.round(area)}m² of ground. `
+        `Your walls close — ${ring} pieces ring ${Math.round(area)}m² of ground. `
         + `Sound Walls: you take ${Math.round(FORT_DAMAGE_REDUCTION * 100)}% less damage inside them.`,
         true,
+        'keep',
       );
     } else {
-      st.notify('Your wall ring is open — Sound Walls is lost until it is sealed again.');
+      st.notify('Your wall ring is open — Sound Walls is lost until it is sealed again.', false, 'warn');
     }
   }
   everChecked = true;

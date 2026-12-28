@@ -44,7 +44,7 @@ describe('Tam, the player changing place', () => {
     expect(bb.beliefs.size).toBe(0);
   });
 
-  it('not moved yet (E on "Return Home", a knighting): beside where he is about to be, not where he was', () => {
+  it('not moved yet (E on "Return home", a knighting): beside where he is about to be, not where he was', () => {
     Object.assign(playerState, { x: -2250, z: -4287 });
     syncCompanionAgent(true, 'challenge-4');
     playerState.pendingTeleport = { x: 4, z: 7, yaw: 0 };

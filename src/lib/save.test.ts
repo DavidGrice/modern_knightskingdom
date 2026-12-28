@@ -26,7 +26,7 @@ describe('writing the save (F-08a)', () => {
     answer(413, { error: 'Save too large.' });
     expect(await persistSave(SAVE, false)).toEqual({ ok: false, problem: 'the save is too large for the server to take' });
     answer(401, { error: 'Not signed in.' });
-    expect(await persistSave(SAVE, false)).toEqual({ ok: false, problem: 'you are signed out — sign in again' });
+    expect(await persistSave(SAVE, false)).toEqual({ ok: false, problem: 'you are no longer signed in' });
     vi.stubGlobal('fetch', vi.fn(async () => {
       throw new TypeError('Failed to fetch');
     }));

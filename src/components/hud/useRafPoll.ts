@@ -1,33 +1,38 @@
 'use client';
-// CLN-31 · the shared rAF-throttle-poll shape ArenaHud/DungeonStatus/
-// BuildChallengePanel/ChallengePanels/FortStatus/OrderStatus each hand-rolled
-// (useRef(0) + useEffect + a tick(now) that re-schedules itself, gates on
-// now-last.current<intervalMs, and cancels on unmount) — every one of the 6
-// reads a plain mutable leaf module (arenaState/dungeonState/etc, not store/
-// React state), so they can't just useGameStore a selector. Only the proven-
-// identical wrapper is extracted here; each component's own derivation (set a
-// derived string, bump a tick counter, run a side effect first) stays exactly
-// where it already lives, at its own interval.
+// Much of what is shown over the world lies in plain values that tell nobody when they change: where a raid has got to, the
+// vigour left, the seconds a trial has still to run. Whoever shows one has a look at it every now and then, and all of these
+// looks are taken from here, in one loop of animation frames that runs while there is anybody to look.
 import { useEffect, useRef } from 'react';
+import { logError } from '@/lib/errorLog';
 
-/** Runs `onTick` at most once every `intervalMs`, driven by
- *  requestAnimationFrame. One rAF loop starts on mount and is cancelled on
- *  unmount; `onTick` itself is left entirely to the caller. `onTick` is read
- *  through a ref updated every render so callers never need useCallback and
- *  can pass a fresh closure each render, same as they do today. */
-export function useRafPoll(intervalMs: number, onTick: () => void): void {
-  const cb = useRef(onTick);
-  cb.current = onTick;
-  const last = useRef(0);
+interface Poll { every: number; last: number; look: () => void }
+const polls = new Set<Poll>();
+let frame: number | null = null;
+
+function round(now: number) {
+  frame = requestAnimationFrame(round);
+  for (const poll of polls) {
+    if (now - poll.last < poll.every) continue;
+    poll.last = now;
+    // (one that fails is not to keep the others from looking)
+    try { poll.look(); } catch (e) { logError(e, 'poll'); }
+  }
+}
+
+/** Calls `look` at most once every so many milliseconds (0: at every frame) while the component is there, and always the one
+ *  given last: it may be another function at every render. */
+export function useRafPoll(every: number, look: () => void): void {
+  const latest = useRef(look);
+  latest.current = look;
   useEffect(() => {
-    let raf = 0;
-    const tick = (now: number) => {
-      raf = requestAnimationFrame(tick);
-      if (now - last.current < intervalMs) return;
-      last.current = now;
-      cb.current();
+    const poll: Poll = { every, last: -Infinity, look: () => latest.current() };
+    polls.add(poll);
+    frame ??= requestAnimationFrame(round);
+    return () => {
+      polls.delete(poll);
+      if (polls.size || frame === null) return;
+      cancelAnimationFrame(frame);
+      frame = null;
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [intervalMs]);
+  }, [every]);
 }

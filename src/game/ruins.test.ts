@@ -472,13 +472,13 @@ describe('the repair prompt (beside what a building does, never in its place)', 
   it('a shut, battered gate still opens on a short purse; its repair is offered at its foot', () => {
     add(put('g1', 'gate', 150, 150));
     useGameStore.setState({ gateOpen: { g1: false }, buildingHp: { g1: 4 }, inventory: { ...game().inventory, iron_bar: 0 } });
-    expect(offered(150, 152.5, 150, 1.6, 150)).toEqual(['gate', true, 'Open the Gate']);
-    expect(offered(150, 152.5, 150, 0, 150)).toEqual(['repair', false, expect.stringMatching(/^Repair Castle Gate \(4\/\d+\)/)]);
+    expect(offered(150, 152.5, 150, 1.6, 150)).toEqual(['gate', true, 'Open the gate']);
+    expect(offered(150, 152.5, 150, 0, 150)).toEqual(['repair', false, expect.stringMatching(/^Repair the Castle Gate \(4\/\d+\)/)]);
   });
 
   it('a battered wall, with nothing else to offer, shows its repair looked at straight on', () => {
     add(put('w1', 'stonewall', 150, 150));
     useGameStore.setState({ buildingHp: { w1: 18 } });
-    expect(offered(150, 152.5, 150, 1.6, 150)).toEqual(['repair', true, 'Repair Castle Wall (Crenellated) (18/30) — 4 Stone']);
+    expect(offered(150, 152.5, 150, 1.6, 150)).toEqual(['repair', true, 'Repair the Castle Wall (Crenellated) (18/30): 4 Stone']);
   });
 });

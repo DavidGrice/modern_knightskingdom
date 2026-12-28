@@ -31,7 +31,7 @@ export function resolveDuel(won: boolean, mobId: number) {
     st.bumpErrand('duel', 'any', 1); // her first-blood errand counts wins
     audio.playVoice('random_storm', 0.8);
     spent('courtIdle', 'random_storm'); // G-09 · nor its mutter
-    st.notify('You land the first blow — Storm grins: "Not bad. Care to go again sometime?"', true);
+    st.notify('You land the first blow — Storm grins: "Not bad. Care to go again sometime?"', true, 'swords');
   } else {
     st.notify('Storm’s blade finds you first! "Better luck next time."');
   }

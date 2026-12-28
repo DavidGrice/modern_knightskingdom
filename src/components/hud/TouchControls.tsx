@@ -21,6 +21,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '@/game/store/gameStore';
 import { useAppStore } from '@/game/store/appStore';
 import { touchState, detectMouse, detectTouch, resetTouchState, showTouchControls } from '@/game/touchInput';
+import { inPlay } from '@/game/inPlay';
 import { noteInputDevice } from '@/game/inputMode';
 import { combatState } from '@/game/combat';
 import { ridingState } from '@/game/riding';
@@ -28,7 +29,7 @@ import { crewState } from '@/game/crew';
 
 // Wave 15 responsive residual (2026-08-17): used to be a flat 52px, tuned
 // by eye to the old fixed 120px CSS base — now that the base's own CSS size
-// is viewport-relative (kk-touch-controls.css's clamp(84px, 22vmin, 120px)), a
+// is viewport-relative (hud.css's --stick), a
 // hardcoded travel radius here would silently stop matching it below
 // ~730px-wide viewports (base shrinks, JS didn't), letting the knob visibly
 // overshoot its own ring. Measured from the base's live rendered size at
@@ -40,20 +41,12 @@ const JOYSTICK_RADIUS_RATIO = 52 / 120;
 /** whether the game is played with the on-screen controls (touchInput.ts's showTouchControls) */
 export function useTouchPlay(): boolean {
   const inputMode = useAppStore((s) => s.settings.inputMode);
-  const [touchCapable, setTouchCapable] = useState(false);
-  const [hasMouse, setHasMouse] = useState(false);
-  useEffect(() => {
-    setTouchCapable(detectTouch());
-    setHasMouse(detectMouse());
-  }, []);
+  const [touchCapable] = useState(detectTouch), [hasMouse] = useState(detectMouse);
   return showTouchControls(inputMode, touchCapable, hasMouse);
 }
 
 export default function TouchControls() {
-  const buildMode = useGameStore((s) => s.buildMode);
-  const paused = useGameStore((s) => s.paused);
-  const panel = useGameStore((s) => s.panel);
-  const isTouch = useTouchPlay();
+  const playing = useGameStore(inPlay), isTouch = useTouchPlay();
 
   const joyBase = useRef<HTMLDivElement>(null);
   const joyKnob = useRef<HTMLDivElement>(null);
@@ -67,7 +60,7 @@ export default function TouchControls() {
 
   // a panel, a pause or the build view takes the controls off the screen, and a touch still on them is never told it
   // ended: let go of everything each time they go, so that a stick held as a panel opened does not walk you on after it
-  const active = isTouch && !buildMode && !paused && panel === 'none';
+  const active = isTouch && playing;
   useEffect(() => {
     if (!active) return;
     return () => {
@@ -170,16 +163,6 @@ export default function TouchControls() {
         >
           ⤒
         </button>
-        {/* Wave 15: Block is a hold, exactly like RMB — mirrors the shield/aim
-            gesture CombatController's own mousedown(button 2) drives. */}
-        <button
-          className="touch-btn touch-btn-block"
-          onTouchStart={(e) => { e.preventDefault(); touchState.block = true; }}
-          onTouchEnd={(e) => { e.preventDefault(); touchState.block = false; }}
-          onTouchCancel={(e) => { e.preventDefault(); touchState.block = false; }}
-        >
-          🛡
-        </button>
         {/* Wave 40 (A6): a discrete tap, not a hold — no held/edge state
             needed, just queue a roll for the on-foot step (walk, game/playerPhysics/locomotion.ts)
             to consume, same as the keyboard/gamepad dispatch. */}
@@ -192,6 +175,16 @@ export default function TouchControls() {
           }}
         >
           ↻
+        </button>
+        {/* Wave 15: Block is a hold, exactly like RMB — mirrors the shield/aim
+            gesture CombatController's own mousedown(button 2) drives. */}
+        <button
+          className="touch-btn touch-btn-block"
+          onTouchStart={(e) => { e.preventDefault(); touchState.block = true; }}
+          onTouchEnd={(e) => { e.preventDefault(); touchState.block = false; }}
+          onTouchCancel={(e) => { e.preventDefault(); touchState.block = false; }}
+        >
+          🛡
         </button>
         <button
           className="touch-btn touch-btn-interact"

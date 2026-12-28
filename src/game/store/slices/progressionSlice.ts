@@ -12,6 +12,7 @@ import { TALENT_BY_ID, talentBuyable, talentPointsSpent, talentRespecCost } from
 import { PERKS } from '../../data/perks';
 import { levelFromXp, perkSlotsEarned, rankFromTotalLevel, RANKS, totalSkillLevel } from '../../data/ranks';
 import { audio } from '@/lib/audio';
+import { capital } from '@/lib/words';
 import { playerState } from '../../playerState';
 import { inFrontOf } from '../../facing';
 import { NPC_KING } from '../../data/world';
@@ -72,7 +73,7 @@ export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get)
     // down where it was
     for (const id of standDown()) st.settleCart(id);
     // ...and so does where he is, where it is a place left only by its own way out: build mode is left (as Escape
-    // leaves it), and the Sealed Crypt and an arena run are put by as "Return Home" puts them by — the travel below
+    // leaves it), and the Sealed Crypt and an arena run are put by as "Return home" puts them by — the travel below
     // does neither, and he used to arrive before the King still in build mode, or with the arena's run still on
     // (ROADMAP.md, "the knighting kept build mode, the crypt or an arena run") — and Photo Mode, where the HUD draws no
     // banner (G-14b: Richard's last line can end while the player photographs Cedric behind his bars)
@@ -138,7 +139,7 @@ export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get)
       }
       set({ skillTree: [...st.skillTree, talentId], dirty: true });
       audio.play('treasure', 0.7);
-      st.notify(`✦ Talent learned: ${def.name} — ${def.desc}`, true);
+      st.notify(`Talent learned: ${def.name} — ${def.desc}`, true);
     },
 
     // Wave 32 · the talent tree's mirror of respecAttributes (Wave 9) — full
@@ -160,7 +161,7 @@ export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get)
       st.addItems({ gold: -cost });
       set({ skillTree: [], dirty: true });
       audio.play('unlock', 0.7);
-      st.notify(`↺ ${spent} talent point${spent > 1 ? 's' : ''} returned to you for ${cost} gold — learn them anew.`, true);
+      st.notify(`${spent} talent point${spent > 1 ? 's' : ''} returned to you for ${cost} gold — learn them anew.`, true, 'turn');
     },
 
     // player attributes (AI-wave-2 batch): points earned by total skill
@@ -177,7 +178,7 @@ export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get)
       set({ attrSpent, dirty: true });
       audio.play('unlock', 0.7);
       const def = PLAYER_ATTRS.find((a) => a.id === id)!;
-      st.notify(`${def.icon} ${def.label} rises to ${attrSpent[id]} — ${def.blurb}.`, true);
+      st.notify(`${def.label} rises to ${attrSpent[id]} — ${def.blurb}.`, true);
     },
 
     // Wave 9 · the respec ROADMAP has listed as a follow-up since the
@@ -203,7 +204,7 @@ export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get)
       st.addItems({ gold: -cost });
       set({ attrSpent: {}, dirty: true });
       audio.play('unlock', 0.7);
-      st.notify(`↺ ${spent} attribute point${spent > 1 ? 's' : ''} returned to you for ${cost} gold — spend them anew.`, true);
+      st.notify(`${spent} attribute point${spent > 1 ? 's' : ''} returned to you for ${cost} gold — spend them anew.`, true, 'turn');
     },
 
     checkDeeds: () => {
@@ -230,7 +231,7 @@ export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get)
         if (earned.includes(d.id)) continue;
         if (!d.check(snapshot)) continue;
         earned = [...earned, d.id];
-        st.notify(`${d.icon} Deed accomplished: ${d.name}!`, true);
+        st.notify(`Deed accomplished: ${d.name}!`, true);
         audio.play('treasure', 0.7);
       }
       if (earned !== st.deeds) set({ deeds: earned, dirty: true });
@@ -242,7 +243,7 @@ export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get)
           ? earned.includes(u.deedId)
           : st.stats.dungeonsCleared >= (u.dungeonClears ?? 1);
         if (met && unlockCrest(u.crestId)) {
-          st.notify(`🛡️ Crest unlocked: ${crestLabel(u.crestId)} — yours in the creator, for every hero to come!`, true);
+          st.notify(`Crest unlocked: ${crestLabel(u.crestId)} — yours in the creator, for every hero to come!`, true, 'shield');
           audio.play('treasure', 0.7);
         }
       }
@@ -264,7 +265,7 @@ export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get)
         // the tracks aren't on one comparable difficulty scale.
         for (let i = known + 1; i <= tierIndex; i++) {
           const r = c.skill ? CHALLENGE_TIER_REWARD[i] : { gold: GOLDEN_FORTUNE_GOLD[i], xp: 0 };
-          st.notify(`${c.icon} Challenge: ${c.tiers[i].label}! +${r.gold}g${c.skill ? ` · +${r.xp} ${c.skill} XP` : ''}`, true);
+          st.notify(`Challenge: ${c.tiers[i].label}! +${r.gold} gold${c.skill ? `, +${r.xp} ${c.skill} XP` : ''}`, true, c.mark);
           st.addItems({ gold: r.gold }, 'grant');
           if (c.skill) st.addXp(c.skill, r.xp);
         }
@@ -320,7 +321,7 @@ export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get)
       const lvBefore = levelFromXp(before);
       const lvAfter = levelFromXp(before + scaled);
       if (lvAfter > lvBefore) {
-        st.notify(`${skill.charAt(0).toUpperCase() + skill.slice(1)} level ${lvAfter}!`, true);
+        st.notify(`${capital(skill)}, level\u00a0${lvAfter}!`, true);
         const totalAfter = totalSkillLevel(xp);
         // cedricCaptures is unchanged by this action — passed through as-is
         // so a level-driven crossing still respects Marshal's own extra gate

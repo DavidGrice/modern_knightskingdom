@@ -15,8 +15,8 @@
 //
 // Three leaf modules in one file, same pattern as arena.ts/buildChallenge.ts/
 // dungeonState/fishingState: run-local, unsaved state, no store import here
-// (ChallengeRunner.tsx, the component that ticks these every frame, and
-// ChallengePanels.tsx, the HUD that polls them, both import useGameStore
+// (ChallengeRunner.tsx, the component that ticks these every frame, and the
+// HUD's eventWords.ts, which tells how they stand, have the store
 // themselves — mirrors ArenaSpawner.tsx's own split from arena.ts).
 //
 // CLN-20 · each mechanic's per-frame RULES live here too now (tickGather,
@@ -145,7 +145,7 @@ export function tickGather(
       if (allCollected) {
         g.active = false;
         st.addItems({ gold: 25, herb: 4 }, 'grant');
-        st.notify('Gather race complete! A forager’s haul awaits.', true);
+        st.notify('Gather race complete! A forager’s haul awaits.', true, 'herb');
       }
     }
   }
@@ -239,7 +239,7 @@ export function tickDefend(
         d.plotHp = 0;
         d.active = false;
         deps.removeByWorld(d.destId);
-        st.notify('The banner falls — the plot could not be held.');
+        st.notify('The banner falls — the plot could not be held.', false, 'flag');
       } else if (outcome === 'won') {
         d.active = false;
         deps.removeByWorld(d.destId);
@@ -248,7 +248,7 @@ export function tickDefend(
         const xp = Math.round(50 * frac);
         st.addItems({ gold: bonus }, 'grant');
         st.addXp('combat', xp);
-        st.notify(`The banner holds! +${bonus} gold for your defense.`, true);
+        st.notify(`The banner holds! +${bonus} gold for your defense.`, true, 'flag');
       }
     }
   }
@@ -316,7 +316,7 @@ function finishJoust(st: Pick<Store, 'addItems' | 'addXp' | 'notify'>) {
   const xp = Math.round(70 * avg);
   if (bonus > 0) st.addItems({ gold: bonus }, 'grant');
   if (xp > 0) st.addXp('combat', xp);
-  st.notify(`Gauntlet complete! ${j.hits}/${JOUST_RING_COUNT} rings struck — +${bonus} gold.`, true);
+  st.notify(`Gauntlet complete! ${j.hits}/${JOUST_RING_COUNT} rings struck — +${bonus} gold.`, true, 'spear');
 }
 
 /** CLN-20 · one frame of the Joust Gauntlet's rules (ChallengeRunner colours the rings straight after, from the

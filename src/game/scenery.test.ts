@@ -4,9 +4,9 @@ import { ownToWorld, wrapAngle } from '@/lib/math';
 import { CEDRICS_BARS, CEDRICS_CAMP, MADE, MODELS, type ThingName } from './data/dressing';
 import { GUILDS } from './data/guilds';
 import { CAMP_ARMOURY, CAMP_FIRE, CAMP_PARTS, HIDEOUTS, HIDEOUT_AT, type HideoutSite } from './data/hideouts';
-import { NPC_BY_ID } from './data/npcs';
+import { NPC_BY_ID, NPCS } from './data/npcs';
 import { BATTLE_DOME, CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD, NPC_KING, STORM_WORLD } from './data/world';
-import { placeAt, TEMPLATE_ARRIVAL_SPAWN, WORLD_DESTINATIONS } from './data/worlds';
+import { placeAt, placesIn, TEMPLATE_ARRIVAL_SPAWN, WORLD_DESTINATIONS } from './data/worlds';
 import { inFrontOf, yawTo } from './facing';
 import { BURN_SECONDS, campBurn, resetCampBurn } from './hideoutCamp';
 import { sceneryIn } from './scenery';
@@ -27,7 +27,7 @@ const all = (world: string, what: ThingName): Thing[] => things(world).filter((t
 const apart = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 const names = (world: string | null) => things(world).map(({ what }) => what).sort();
 
-const NOTHING = { completedQuests: [], defeatedCedric: false, hideouts: [], dayCount: 5 };
+const NOTHING = { completedQuests: [], defeatedCedric: false, hideouts: [], dayCount: 5, claimedWorlds: {} };
 beforeEach(() => useGameStore.setState(NOTHING));
 afterEach(() => {
   useGameStore.setState(NOTHING);
@@ -211,6 +211,29 @@ describe('the camp of a siege', () => {
     expect(apart(tent, campPoint(site, [0, 0]))).toBeGreaterThan(apart(camp, campPoint(site, [0, 0])));
     siegeState.on = null;
     expect(things(site.destination)).toEqual(before);
+  });
+});
+
+describe('a plot that is claimed', () => {
+  it('has the player’s flag beside its middle, out of the way of whoever stands or is talked to there', () => {
+    for (const { id: world, origin } of [...WORLD_DESTINATIONS]) {
+      const founders = NPCS.filter((npc) => npc.world === world), plot = { ...(placesIn(world).plot ?? origin), groundY: 0 }, before = things(world);
+      useGameStore.setState({ claimedWorlds: { [world]: { x: plot.x, z: plot.z, groundY: 0 } } });
+      const [flag, ...more] = things(world).filter((t) => !before.some((b) => apart(b, t) < 1e-9 && b.what === t.what)), pole = { x: flag.x - 0.54, z: flag.z };
+      expect([flag.what, flag.y, more], world).toEqual(['flag', 0, []]);
+      expect(apart(pole, plot), world).toBeCloseTo(3, 9);
+      for (const at of founders.flatMap((npc) => [npc, inFrontOf(npc)])) expect(apart(pole, at), world).toBeGreaterThan(1.5);
+      expect(sceneryIn(world)).toBe(sceneryIn(world));
+      useGameStore.setState(NOTHING);
+      expect(things(world)).toEqual(before);
+    }
+  });
+  it('has the flag of its own world, whatever else is claimed', () => {
+    const plots = { 'template-01': { x: 1010, z: 1020, groundY: 0 }, 'template-02': { x: 1310, z: 990, groundY: 0 } };
+    const flags = (world: string) => things(world).filter(({ what }) => what === 'flag').map(({ x, z }) => [x, z]);
+    expect(['template-01', 'template-02', 'template-03'].map(flags)).toEqual([[], [], []]);
+    useGameStore.setState({ claimedWorlds: plots });
+    expect(['template-01', 'template-02', 'template-03'].map(flags)).toEqual([[[1010 + 1.8 + 0.54, 1020 + 2.4]], [[1310 + 1.8 + 0.54, 990 + 2.4]], []]);
   });
 });
 

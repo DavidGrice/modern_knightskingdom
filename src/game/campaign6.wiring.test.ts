@@ -66,7 +66,7 @@ import type { BuildGhostProps } from '@/components/build/BuildGhost';
 import { buildArea, within } from '@/components/build/useBuildCamera';
 import BuildBar from '@/components/hud/BuildBar';
 import { InRightHand } from '@/components/character/gear/held';
-import CampaignObjective from '@/components/hud/CampaignObjective';
+import { taskOf } from '@/components/hud/taskWords';
 import CampaignMarch from '@/components/combat/CampaignMarch';
 import ChallengeRunner from '@/components/combat/ChallengeRunner';
 import JailModel from '@/components/world/JailModel';
@@ -280,8 +280,7 @@ describe('Richard\'s gift', () => {
 
 describe('the words over the scene', () => {
   it('to raise the jail; to stand clear as Cedric is marched to it; to raise it, again, when it is taken down', () => {
-    const told = () => instance(CampaignObjective).render()
-      .flatMap((e) => [e.props.children].flat()).filter((c) => typeof c === 'string').join('').replace(/^.* · /, '');
+    const told = () => taskOf(game())!.words!;
     useGameStore.setState({ destination: VI, campaign: { [VI]: waitBeat('build') }, buildings: [] });
     const raise = told();
     useGameStore.setState({ buildings: [jail()], campaign: { [VI]: waitBeat('jailed') } });

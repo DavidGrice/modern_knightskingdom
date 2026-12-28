@@ -3,13 +3,20 @@
 import type { InputDevice } from '../../inputMode';
 import type { RaidReport } from '../../raidResolver';
 import { audio } from '@/lib/audio';
+import type { MarkName } from '@/lib/marks';
+import { same } from '@/lib/same';
 import { playerState } from '../../playerState';
 import { stationsInReach } from '../../stations';
 import { seq } from '../storeCounters';
 import { sharedActions } from './shared';
 import type { SliceCreator } from './types';
 
-interface Notification { id: number; text: string; gold?: boolean }
+export interface Notification { id: number; text: string; gold?: boolean; mark?: MarkName }
+
+/** What the player could do with what is before them, as they are told it: its words, what they press for it (nothing: it
+ *  cannot be done as things stand, and the words say why), whether that has to be held, and whether it is there all the
+ *  while, whatever they look at (Target's `aside`). */
+export interface Prompt { words: string; key: string | null; held: boolean; aside: boolean }
 
 export type PanelId = 'none' | 'inventory' | 'crafting' | 'quests' | 'skills' | 'emotes' | 'dialogue' | 'shop' | 'villagers' | 'travel' | 'chronicle' | 'parley' | 'guild' | 'npcEquip' | 'stationMenu' | 'appearance' | 'bestiary' | 'keepSocket' | 'buildingMenu' | 'workshop' | 'raidReport' | 'paintJail';
 
@@ -22,11 +29,11 @@ export interface UiSlice {
 
   photoMode: boolean;
   notifications: Notification[];
-  prompt: string | null;
+  prompt: Prompt | null;
   /** Wave 15: live "what did the player's hands touch most recently" fact —
    *  NOT persisted (game/inputMode.ts owns the split vs Settings.inputMode,
-   *  which IS persisted). Read by HUD.tsx/Panels.tsx via resolveInputDevice()
-   *  whenever that setting is 'auto'. */
+   *  which IS persisted). Whatever names a control to the player reads it
+   *  through resolveInputDevice(), whenever that setting is 'auto'. */
   activeInputDevice: InputDevice;
   actionProgress: number | null; // 0..1 while gathering
   nearStations: string[];
@@ -48,7 +55,7 @@ export interface UiSlice {
   setPaused: (v: boolean) => void;
 
   setPhotoMode: (v: boolean) => void;
-  setPrompt: (p: string | null) => void;
+  setPrompt: (p: Prompt | null) => void;
   setActiveInputDevice: (d: InputDevice) => void;
   setActionProgress: (v: number | null) => void;
   setNearStations: (s: string[]) => void;
@@ -62,7 +69,9 @@ export interface UiSlice {
 
   openStationMenu: (station: 'workbench' | 'forge' | 'campfire') => void;
 
-  notify: (text: string, gold?: boolean) => void;
+  /** Tell the player something in passing. `gold`: good news, or something that matters; `mark`: what it is about (without
+   *  one, what is gold has a star). Words that name a key do so in braces (nameControls, inputMode.ts). */
+  notify: (text: string, gold?: boolean, mark?: MarkName) => void;
 
   /** G-07 · a raid settled: its report (`raidReport`, saved while unread: persistence.ts), to be shown once the player
    *  is home with nothing else up */
@@ -143,7 +152,7 @@ export const createUiSlice: SliceCreator<UiSlice> = (set, get) => {
     },
 
     setPrompt: (prompt) => {
-      if (get().prompt !== prompt) set({ prompt });
+      if (!same(get().prompt, prompt)) set({ prompt });
     },
     setActiveInputDevice: (activeInputDevice) => {
       if (get().activeInputDevice !== activeInputDevice) set({ activeInputDevice });
@@ -161,9 +170,9 @@ export const createUiSlice: SliceCreator<UiSlice> = (set, get) => {
       if (r) set({ raidReport: { ...r, shown: true }, panel: 'raidReport', dirty: true });
     },
 
-    notify: (text, gold) => {
+    notify: (text, gold, mark) => {
       const id = seq.notif++;
-      set({ notifications: [...get().notifications, { id, text, gold }].slice(-5) });
+      set({ notifications: [...get().notifications, { id, text, gold, mark }].slice(-5) });
       setTimeout(() => {
         set({ notifications: get().notifications.filter((n) => n.id !== id) });
       }, 4200);

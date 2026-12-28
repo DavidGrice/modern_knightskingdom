@@ -3,7 +3,7 @@
 // more in anybody's way. This is the one place that says so, for what draws it (components/world/Scenery.tsx) and for all
 // who are stopped by it (solids.ts). What each place has is in data/dressing.ts and data/hideouts.ts.
 import { memoEach, memoLast } from '@/lib/memo';
-import { CEDRICS_BARS, CEDRICS_CAMP, COURT, DOME, guildHall, JOHNS_STORES, SIEGE_CAMP, type SetDown } from './data/dressing';
+import { CEDRICS_BARS, CEDRICS_CAMP, COURT, DOME, flagOn, guildHall, JOHNS_STORES, SIEGE_CAMP, type SetDown } from './data/dressing';
 import { GUILDS } from './data/guilds';
 import { CAMP_ARMOURY, CAMP_PARTS, HIDEOUT_AT, hideoutSpot, type HideoutSite } from './data/hideouts';
 import { NPC_BY_ID } from './data/npcs';
@@ -13,6 +13,7 @@ import { campParts, type PartState } from './hideoutCamp';
 import { siegeAt, type Siege } from './siegeCamp';
 import { useGameStore } from './store/gameStore';
 import { strongholdRot } from './strongholds';
+import type { ClaimedPlot } from './types';
 
 /** things that were set down about a spot, and are turned together: on the ground there, or at the height `y` */
 export interface Setting {
@@ -61,15 +62,20 @@ const besiegers = (siege: Siege | null): Setting[] => (siege ? [
   { ...siege.camp, yaw: Math.atan2(siege.camp.z - siege.banner.z, siege.banner.x - siege.camp.x), of: SIEGE_CAMP },
 ] : []);
 
+/** The player's flag on a plot they have claimed. Not in its middle but a few steps to the south and east of that: the
+ *  middle is where they stand as they claim it (offers.ts), and the founder of a settlement ever after. */
+const claimed = (plot: ClaimedPlot | undefined): Setting[] => (plot ? [about({ x: plot.x + 1.8, z: plot.z + 2.4 }, [flagOn(0, 0)])] : []);
+
 /** what asks how much there is of a world's scenery now */
 const inWorld = memoEach((world: string) => {
   const always = ALWAYS.filter((setting) => setting.world === world), hideout = HIDEOUT_AT[world];
-  const camp = memoLast(cedrics), bands = memoLast(bandsCamp), siege = memoLast(besiegers);
+  const flag = memoLast(claimed), camp = memoLast(cedrics), bands = memoLast(bandsCamp), siege = memoLast(besiegers);
   const all = memoLast((...settings: (readonly Setting[])[]): readonly Setting[] => settings.flat());
   return () => {
     const st = useGameStore.getState();
     return all(
       always,
+      flag(st.claimedWorlds[world]),
       camp(world === CEDRIC_WORLD && st.completedQuests.includes(CEDRIC_REVEAL_QUEST), st.defeatedCedric),
       bands(hideout, ...(hideout ? campParts(hideout, st) : [])),
       siege(siegeAt(world)),
