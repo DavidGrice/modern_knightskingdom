@@ -9,15 +9,14 @@
 // fishingState/arenaState: PlayerController.tsx ticks it every frame (and
 // WorldTicker.tsx in build mode and behind a panel, since wave 65.1),
 // gameStore.ts's constructBuilding credits a finished piece toward it, and
-// BuildChallengePanel.tsx (HUD) polls it to render the countdown. Never
+// the HUD's banner tells how it stands (components/hud/eventWords.ts). Never
 // persisted — an attempt does not survive a reload, the same as a fishing
 // cast or a joust pass (neither of those persist either; see joustRichard's
 // module-private `lastJoustAt`).
 //
 // Building itself needed NO new plumbing at all: a challenge ground is an
-// ordinary WorldDestination (worlds.ts), so ClaimBanner.tsx already offers
-// "Claim this Land for your Kingdom" there (it excludes only 'dungeon' and
-// 'arena'), and once claimed, placeBuilding/constructBuilding/evalPlacement
+// ordinary WorldDestination (worlds.ts), so its land can be claimed like any
+// other (offers.ts; only 'dungeon' and 'arena' are left out), and once claimed, placeBuilding/constructBuilding/evalPlacement
 // already work there exactly as they do at any of the nine templates. This
 // module only adds the timer + the win/lose resolution on top of that
 // already-real build economy.

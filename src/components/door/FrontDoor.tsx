@@ -42,7 +42,7 @@ export default function FrontDoor({ stands, children }: { stands: Stands; childr
       data-stands={stands}
       style={{ '--unit': `${unit}px`, '--cx': view.cx, '--beside': view.page, '--foot': foot, '--over': `${over}px` } as CSSProperties}
     >
-      <i ref={rem} className="rem" />
+      <i ref={rem} className="ui-rem" />
       <Cover skin={skin} shape={shape} />
       {knight && met && <Hero knight={knight} light={skin.light} shape={shape} rests={unseen} />}
       <Stage value={setKnight}>{children}</Stage>

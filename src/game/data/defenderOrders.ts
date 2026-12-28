@@ -12,22 +12,24 @@ import { navBlocked, navReachable } from '../navgrid';
 import { EYE_HEIGHT } from './world';
 import { HOME_X, HOME_Z } from './villagers';
 import { audio } from '@/lib/audio';
+import type { MarkName } from '@/lib/marks';
 import { bark } from '../barks';
 
 interface OrderDef {
   id: DefenderOrder;
   icon: string;
+  mark: MarkName;
   label: string;
   desc: string;
 }
 
 export const DEFENDER_ORDERS: OrderDef[] = [
-  { id: 'patrol', icon: '🛡️', label: 'Patrol', desc: 'Walk the rounds; engage hostiles on sight.' },
-  { id: 'attack', icon: '⚔️', label: 'Attack!', desc: 'Converge on the nearest threat to you.' },
-  { id: 'scout', icon: '👁️', label: 'Scout', desc: 'Sweep the homestead wide and call out hostiles.' },
-  { id: 'follow', icon: '🚩', label: 'Follow Me', desc: 'Form up behind you and guard your back.' },
+  { id: 'patrol', icon: '🛡️', mark: 'shield', label: 'Patrol', desc: 'Walk the rounds; engage hostiles on sight.' },
+  { id: 'attack', icon: '⚔️', mark: 'swords', label: 'Attack!', desc: 'Converge on the nearest threat to you.' },
+  { id: 'scout', icon: '👁️', mark: 'eye', label: 'Scout', desc: 'Sweep the homestead wide and call out hostiles.' },
+  { id: 'follow', icon: '🚩', mark: 'flag', label: 'Follow Me', desc: 'Form up behind you and guard your back.' },
   // G-08
-  { id: 'rally', icon: '📍', label: 'Rally Here', desc: 'Hold the ground you are looking at; fight what comes within reach.' },
+  { id: 'rally', icon: '📍', mark: 'pin', label: 'Rally Here', desc: 'Hold the ground you are looking at; fight what comes within reach.' },
 ];
 
 /** how far off a solid he stands on (a wall, a tower he is posted up on) a defender is looked for open ground */
@@ -84,9 +86,8 @@ export function giveDefenderOrder(index: number) {
   audio.play('horn', 0.5);
   const n = st.villagers.filter((v) => v.job === 'defender').length;
   if (n) bark('orderHeard'); // G-09 · answered, in the defenders' own voice (GenG)
-  st.notify(n
-    ? `Order given: ${def.label}`
-    : 'You have no defenders to command — assign one in the Roster ({roster}).');
+  if (n) st.notify(`Order given: ${def.label}`, false, def.mark);
+  else st.notify('You have no defenders to command — assign one in the Roster ({roster}).');
 }
 
 /** Wave 23 — a single defender's own standing order, set from their roster

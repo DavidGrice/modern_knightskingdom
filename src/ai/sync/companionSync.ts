@@ -51,7 +51,7 @@ export function syncCompanionAgent(recruited: boolean, destination: string | nul
       agent.region = destination;
       // G-14b · where he is about to be, while his own relocation still waits — either of the two that locomotion.ts's
       // relocate carries out, the later asked for winning as it does there. The change can come after his part of the frame
-      // (E on "Return Home", a knighting the challenge's runner begins, a blow that knocks him out), and Tam was then put
+      // (E on "Return home", a knighting the challenge's runner begins, a blow that knocks him out), and Tam was then put
       // down beside the place just left — kilometres off, ten minutes' run behind him (ROADMAP.md, "Tam was left behind")
       const out = combatState.teleportTo;
       const { x, z } = playerState.pendingTeleport ?? (out ? { x: out[0], z: out[1] } : playerState);

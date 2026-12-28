@@ -48,6 +48,7 @@ See `.gitignore`.
 - **Credits stack** — original game + preservation project acknowledgements.
 - **Character creation** — assemble a minifig from the extracted OBJ models: choose Male or Female first, then pick your face and body type from labeled thumbnail grids (extracted head/torso textures per donor), and recolor arms/hands/legs/hips with the game's **global runtime palette** (extracted from `creator2000.pal`; the `glit0NN` materials index it — see FORMAT_SPEC §7). Any look is fair game, including royal faces — appearance never affects rank, which is earned purely through skills and quests. A Standing/Running toggle and drag-to-orbit preview let you actually look them over before committing.
 - **Equipment paperdoll** — the Satchel (I) opens onto a rotatable, drag-to-orbit preview of your own equipped character with real weapon/shield slots: click Sword, Crossbow or Longbow to make it your active weapon (the same swap Q cycles through in the field, now a direct choice), see it update on the model immediately.
+- **The play screen** — who you are, with a portrait that lives (it keeps an eye on a foe, hangs its head when you are hurt, wears what you wear), what you carry, your weapons and tools, the one thing to do now, what has just happened, and what lies before you in plain words ("Chop the tree"). It is dressed in the style you wear and folds by itself for a phone, a tablet or a very wide screen.
 - **FPS world** — pointer-lock mouse look (plus arrow-key turning), WASD + sprint + jump, collision, footsteps, ambient bird/wind sounds from the original SOUN bank, original skybox.
 - **Original animations** — the game's SMO animation tracks (walk, run, rest, greets, emotes, sword swings) drive a LEGO-faithful rig assembled from the extracted body parts (`src/lib/minifigRig.ts`); used by the creator preview, the third-person player avatar, and NPCs.
 - **Third person & viewmodel** — V toggles a follow camera showing your own animated minifig; in first person a minifig arm holds the contextual tool (axe/pickaxe/rod/sword) with walk bob and swing.
@@ -59,11 +60,11 @@ See `.gitignore`.
 - **Textured water** — the pond ripples with the original game's real caustic texture, tinted and gently animated, instead of a flat colored circle.
 - **Torch & bed** — torches light the homestead at night; sleep in a bed after dusk to skip to dawn.
 - **Wildlife** — horses wander and graze the west meadow, a falcon circles by day, bats swarm at night (all original models and sounds).
-- **Farming & food** — build farm plots, plant wheat, watch it sprout and ripen gold, harvest for Farming XP, and bake bread at the campfire. Click green-edged food in your satchel (I) to eat it and restore hearts — crucial the night the raiders come.
+- **Farming & food** — build farm plots, plant wheat, watch it sprout and ripen gold, harvest for Farming XP, and bake bread at the campfire. Click green-edged food in your satchel (I) to eat it and restore your vigour — crucial the night the raiders come.
 - **Economy** — a traveling merchant parks his cart east of the homestead by day (green diamond on the minimap): sell your surplus wood, stone, fish and iron for gold, and buy planks, bolts, iron bars — or a whole crossbow. He's gone after dusk.
 - **Market Stall** — build a permanent stall and assign a recruited villager as your Merchant: it opens the same buy/sell ledger as the traveling merchant, any hour of the day, and quietly turns a small passive gold trickle while staffed.
 - **Blueprints** — pan the aerial build camera over a structure you've built and capture it as a named, re-stampable template (Build menu's Blueprints tab); stamp it elsewhere with a live per-piece placement ghost. Two starter blueprints (a gatehouse, a watch corner) ship built in.
-- **Claim a template world** — while visiting one of the nine original dioramas, plant a claim flag to unlock a small building plot right there, leveled to the ground and usable with the full aerial build menu.
+- **Claim a template world** — while visiting one of the nine original dioramas, hold Enter to claim land for your kingdom where you stand: a small building plot right there, leveled to the ground and usable with the full aerial build menu.
 - **Keep taxation** — once you've raised the Grand Keep and have villagers, collect a periodic gold tax at the throne — a small ongoing income loop for the late game.
 - **The Sealed Crypt** — a procedural dungeon, gated behind Knight rank (open the Travel Map for "Descend"): a fresh chain of stone chambers every visit, real corridors with real wall collision, skeletons/bandits to clear and Gilbert the Bad waiting in the boss room, paying out gold and materials on a full clear.
 - **Deeds** — 12 achievements from "Timber!" to "Paladin of the Realm", awarded live with notifications and collected in a gallery inside the Abilities panel (K).
@@ -78,7 +79,7 @@ See `.gitignore`.
 - **Reputation** — Queen Leonora, Richard the Strong and John of Mayne each track standing with you, raised by completing their errands (and, for Richard, jousting). Climbing through personal titles — shown right in their dialogue panel — pays a small gold bonus each tier.
 - **Gatehouse** — build a gate and press E to toggle it: the original portcullis lattice model slides up into its housing while a ground-hinged wooden drawbridge swings flat to form a ramp; shut it and both the lattice and drawbridge seal the opening, blocking you and raiders alike.
 - **Travel to the original worlds** — a signpost near spawn opens a map of the nine original 2000-game template dioramas (village dock, tourney grounds, a rival castle, a snowy pass and more), each a merged bake of the real placed geometry. Travel teleports you there for a one-time thematic reward (a mining bonus in the ruins, coin along a procession road…) and back home again.
-- **Combat** — hearts and stamina, melee swings (craft the sword for real damage), shield blocking, skeletons rising at night that crumble at dawn, bandit raids at dusk once your homestead is established, and defeated minifigs popping apart into their bricks. Combat is its own XP skill. Gilbert the Bad leads most raids himself (halberd in hand, his own voice), with Weezil among the ranks — and once Cedric's forest camp is known, there's a real chance he leads the raid in person instead, a boss-strength fight right at your gate.
+- **Combat** — vigour and stamina, melee swings (craft the sword for real damage), shield blocking, skeletons rising at night that crumble at dawn, bandit raids at dusk once your homestead is established, and defeated minifigs popping apart into their bricks. Combat is its own XP skill. Gilbert the Bad leads most raids himself (halberd in hand, his own voice), with Weezil among the ranks — and once Cedric's forest camp is known, there's a real chance he leads the raid in person instead, a boss-strength fight right at your gate.
 - **Raiders bring a ram** — some raids arrive with their own battering ram, trundling straight for your nearest shut gate (or the heart of your homestead if you haven't built one) and smashing through whatever it reaches, the same way your own pushable cart can.
 - **Battlements matter** — fire a crossbow or longbow from on top of a wall or tower and it hits harder, with a HUD readout confirming the bonus. Height is a real combat choice during a raid, not just a better view of one.
 - **Villagers duck for cover** — the moment a raid begins, every recruited villager drops what they're doing and runs for home instead of wandering through the fight obliviously.
@@ -91,7 +92,7 @@ See `.gitignore`.
 - **Fishing, for real** — cast your line (hold E), wait for a bite (faster in the rain), then react to the "Bite!" prompt before the timer runs out — miss it and the fish gets away.
 - **Tool wear & repair** — the axe, pickaxe, fishing rod and sword wear slowly with use; once worn they just work slower or hit softer, never breaking outright, and the Crafting panel (C) shows a Repair option at the workbench for a fraction of the original cost.
 - **Rank-up perks** — becoming a Laborer, Squire, Knight or Paladin offers a real choice among five permanent passives (extra stamina, faster crops, slower tool wear, bonus XP, or more damage reduction) — only four rank-ups exist, so no single playthrough can take them all.
-- **Crossbow & longbow** — craft either at the workbench once you know Smithing. Q cycles melee → crossbow → longbow. The crossbow (+ bolts) looses instantly on LMB with RMB zoom; the longbow (+ arrows, wood alone — no forge needed) is a hold-and-release draw, weak or rejected if released too early, full power and damage at a ~1.1s full draw. The HUD tracks whichever quiver is loaded and shows a draw meter for the bow.
+- **Crossbow & longbow** — craft either at the workbench once you know Smithing. Keys 1 to 5 take a weapon in hand, Q the next one you own. The crossbow (+ bolts) looses instantly on LMB with RMB zoom; the longbow (+ arrows, wood alone — no forge needed) is a hold-and-release draw, weak or rejected if released too early, full power and damage at a ~1.1s full draw. Each weapon's slot tells how many bolts or arrows are left, and the reticle closes as the bow is drawn.
 - **Minimap** — top-right HUD map with player arrow, resources (iron veins in rust), buildings, enemies in red, King Leo, pond and the build region; M enlarges it.
 - **Iron veins** — dark rust-flecked boulders east of the stone field guarantee iron ore once Mining is learned.
 - **Build menu 2.0** — category tabs (Essentials / Defense / Walls / Bricks / Windows & Decor / Towers & Roofs) with search across a large, growing catalog of real extracted workshop pieces (bricks, wall sections, arches, towers, roof slopes, tiles, trim) at true LEGO proportions with their original thumbnails — see `BRICK_CATALOG.md` for the audited piece-by-piece ground truth rather than a count here, which drifts as the catalog grows. Pieces stack vertically with support rules and 3D collision; bricks snap to a stud-pitch sub-grid; the placement ghost rotates (R) exactly like the real piece will. Click a placed piece to move it, U to undo.
@@ -116,7 +117,12 @@ See `.gitignore`.
 | E (hold) | chop / mine / fish / talk / use station |
 | V | toggle first / third person camera |
 | LMB / RMB | attack / block with shield (melee) · fire / aim (crossbow) |
-| Q | swap melee ↔ crossbow |
+| 1 to 5 | take the sword, halberd, spear, crossbow or longbow in hand |
+| Q | the next weapon you own |
+| R | dodge roll |
+| Enter (hold) | take up what a place offers: claim its land, begin its trial |
+| T (hold) | give your defenders an order |
+| F / O | record the foe you look at / the collection book |
 | M | toggle minimap size |
 | N | homestead roster (assign villager jobs) |
 | L | the Chronicle (collected NPC lore) |
@@ -148,7 +154,8 @@ src/
 │   ├── combat/        CombatController, Enemies, bolts, what siege engines throw, raider siege props, challenge runners
 │   ├── character/     rigged figures, looks/ (faces, crests and colors to pick from), gear/ (what they hold, wear
 │   │                  and carry, from the original's molds)
-│   ├── hud/           HUD, the panel dispatcher + one file per panel, shared/ panel primitives, BuildBar
+│   ├── hud/           HUD (its layers and folds) and its parts, a file each (You, Goods, Gear, Aim, Prompt, Offer, Task,
+│   │                  Events, Notices …); the panel dispatcher + one file per panel, shared/ panel primitives, BuildBar
 │   └── ui/            kit/ (the parts every new screen is made of), icons, theme wrapper, a11y helpers
 ├── game/
 │   ├── data/          items, recipes, quests, buildables, ranks, minifigs, world layout

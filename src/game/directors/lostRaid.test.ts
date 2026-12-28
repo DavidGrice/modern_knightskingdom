@@ -67,7 +67,7 @@ describe('golden: the knock-out and the raid director\'s two endings, as they we
     gotAway(game(), { stone: 3 });
     tick();
     // (the 60 experience is the first combat level's: its notice comes between the two)
-    expect(notes.slice(-3).filter((n) => !n.startsWith('Combat level'))).toEqual([
+    expect(notes.slice(-3).filter((n) => !n.startsWith('Combat, level'))).toEqual([
       'The raid is beaten back! The bandits dropped their spoils. They got away with 3× Stone.',
       'A fallen raider\'s iron chestplate is added to the Armory.',
     ]);

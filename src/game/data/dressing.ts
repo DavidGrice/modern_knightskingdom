@@ -136,6 +136,9 @@ export const guildHall = (colour: string): SetDown[] => [
   { what: 'barrel', x: 1.2, z: 0.5, y: MADE.plinth[1] },
 ];
 
+/** the original's pennant with its pole on a spot, at a height */
+export const flagOn = (x: number, z: number, y = 0): SetDown => ({ what: 'flag', x: x + 0.54, y, z });
+
 /** a spot of the ring round the Battle Dome, so many radians from the north of it, to the east */
 const onRing = (angle: number) => ({ x: Math.sin(angle) * BATTLE_DOME.radius, z: -Math.cos(angle) * BATTLE_DOME.radius });
 /** ...which is open for so many to either side of the north: the way in */
@@ -145,7 +148,7 @@ const WAY_IN = 0.35;
 export const DOME: SetDown[] = [
   ...ringAngles(22, WAY_IN).map((angle): SetDown => ({ what: 'ringWall', ...onRing(angle), yaw: -angle })),
   ...[-WAY_IN, WAY_IN, Math.PI / 2, Math.PI, Math.PI * 1.5].map(onRing).flatMap(({ x, z }): SetDown[] => [
-    { what: 'post', x, z }, { what: 'flag', x: x + 0.54, y: MADE.post[1], z },
+    { what: 'post', x, z }, flagOn(x, z, MADE.post[1]),
   ]),
   { what: 'duelBridge', x: 4.5, z: 0, yaw: -Math.PI / 2 },
   { what: 'honourStand', x: -4.5, z: 0, yaw: Math.PI / 2 },

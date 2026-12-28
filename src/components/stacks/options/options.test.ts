@@ -11,6 +11,7 @@ import { GRAPHICS_PROFILES, VIEW_DISTANCE } from '@/game/graphicsProfiles';
 import { currentScreen, useAppStore } from '@/game/store/appStore';
 import { SKINS } from '@/skins/rows';
 import { useTrial } from '@/skins/worn';
+import { framesByHand } from '@/testing/frames';
 import { Asking } from '../../ui/kit';
 import OptionsStack from './OptionsStack';
 
@@ -48,7 +49,6 @@ beforeEach(() => {
   app().resetTo('menu');
   app().push('options');
 });
-afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('the options', () => {
   it('open on the sound, with a page for each tab, and close to where one came from', () => {
@@ -307,15 +307,12 @@ describe('the keys', () => {
   });
 
   describe('of a pad', () => {
-    let frames: Map<number, () => void>, held: number[];
-    const frame = (...pressed: number[]) => act(() => { held = pressed; const now = [...frames.values()]; frames.clear(); now.forEach((look) => look()); });
+    let held: number[];
+    const { later, waiting } = framesByHand();
+    const frame = (...pressed: number[]) => { held = pressed; later(); };
 
     beforeEach(() => {
-      let last = 0;
-      frames = new Map();
       held = [];
-      vi.stubGlobal('requestAnimationFrame', (look: () => void) => { frames.set(++last, look); return last; });
-      vi.stubGlobal('cancelAnimationFrame', (id: number) => { frames.delete(id); });
       Object.assign(navigator, { getGamepads: () => [{ buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: held.includes(i) })) }] });
     });
     afterEach(() => { delete (navigator as { getGamepads?: unknown }).getGamepads; });
@@ -332,7 +329,7 @@ describe('the keys', () => {
       frame(14, 6);
       expect(settings()).toMatchObject({ gamepadButtons: { ...DEFAULT_GAMEPAD_BUTTONS, jump: 6 }, keybinds: DEFAULT_KEYBINDS });
       expect(button(/^Jump /).className).not.toContain('on');
-      expect(frames.size).toBe(0); // (nobody looks at it any more)
+      expect(waiting()).toBe(0); // (nobody looks at it any more)
     });
 
     it('stay as they are at Escape, and without a pad', () => {
@@ -340,7 +337,7 @@ describe('the keys', () => {
       pick('Device', 'Gamepad');
       press(/^Jump /);
       hit('Escape');
-      expect(frames.size).toBe(0);
+      expect(waiting()).toBe(0);
       expect(currentScreen(app())).toBe('options');
       Object.assign(navigator, { getGamepads: () => [null, null] });
       press(/^Jump /);

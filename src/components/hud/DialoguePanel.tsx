@@ -167,7 +167,7 @@ export default function DialoguePanel() {
     }
     useEnemyStore.getState().spawn('storm', npc.x, npc.z, false);
     audio.playVoice('greeting_storm', 0.8);
-    useGameStore.getState().notify('Princess Storm draws her sword: "First blood wins. Ready?"', true);
+    useGameStore.getState().notify('Princess Storm draws her sword: "First blood wins. Ready?"', true, 'swords');
     setPanel('none');
   };
 

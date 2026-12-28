@@ -151,7 +151,7 @@ describe("storming a band's camp", () => {
     run(0.1);
     expect(assaultPhase()).toBe('sentries');
     expect(notes).toEqual(["Storm the Reed Wolves' camp!"]);
-    expect(assaultWords(G)).toEqual({ kicker: "Storm the Reed Wolves' camp", title: 'Cut down their sentries', sub: '0 still standing' });
+    expect(assaultWords(G)).toEqual({ title: 'Cut down their sentries', words: "The Reed Wolves' camp: 0 still standing" });
     expect(majorEventOn()).toBe('assault');
     assaultState.on = null;
     // G-16b (wave 78.2) · from 3 its stronghold stands: besieged while its gatehouse is shut and every piece whole —
@@ -232,7 +232,7 @@ describe("storming a band's camp", () => {
     expect(standing()).toHaveLength(0); // the next wave a gap after
     run(5);
     expect(standing()).toHaveLength(3);
-    expect(assaultWords(G)?.sub).toBe('Wave 2 of 2 · 3 on the field');
+    expect(assaultWords(G)?.words).toBe("The Reed Wolves' camp: wave 2 of 2, 3 on the field");
     fell();
     run(0.1);
     expect(assaultPhase()).toBe('torch');
@@ -245,7 +245,7 @@ describe("storming a band's camp", () => {
     fell([a]);
     b.mob.fleeing = true;
     run(0.1);
-    expect([assaultPhase(), assaultWords(G)?.sub]).toEqual(['waves', 'Wave 1 of 2 · 0 on the field']);
+    expect([assaultPhase(), assaultWords(G)?.words]).toEqual(['waves', "The Reed Wolves' camp: wave 1 of 2, 0 on the field"]);
   });
 
   it('sends one wave of two at strength 1', () => {
@@ -337,7 +337,7 @@ describe("storming a band's camp", () => {
     expect(campBurn.parts.tent_n).toBe(0); // charred
     expect(assaultPhase()).toBe('torch');
     for (const p of torchParts(G)) setAlight(p.id);
-    expect(assaultWords(G)?.sub).toMatch(/^5 of 5 set alight/);
+    expect(assaultWords(G)).toEqual({ title: 'Put the camp to the torch', words: "The Reed Wolves' camp: 5 of 5 set alight. Hold {interact} at each tent and at the stores", share: 1 });
     run(BURN_SECONDS - 0.2);
     expect(assaultPhase()).toBe('torch'); // the last still burning
     run(0.4);

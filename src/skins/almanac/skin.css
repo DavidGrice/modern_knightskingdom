@@ -28,6 +28,18 @@
     --tab-gap: .125rem;
     --track-h: .625rem;
     --seg-round: 1.0625rem;
+    --pad-person: .6875rem 1.75rem .6875rem .75rem;
+    --gap-bars: .75rem;
+    --pad-goods: .375rem 1.125rem;
+    --slot-w: 4.375rem;
+    --slot-h: 5.5625rem;
+    --small-w: 2.875rem;
+    --small-h: 3.5rem;
+    --n-side: .625rem;
+    --n-end: .4375rem;
+    --pad-chip: .4375rem 1.25rem .5rem .625rem;
+    --pad-notice: .5rem 1.125rem;
+    --pad-banner: .7em 3.75em .8em;
 
     --page: #2c1a5c;    --ink: #fbf0d2;
     --ink-2: #d5c9ea;   --card: #2c1a5c;    --card-ink: #fbf0d2;
@@ -40,6 +52,7 @@
     --field: #0d0a28;   --field-ink: #fbf0d2;
     --key: #dcb257;     --key-ink: #33200a;
     --bad: #ffb3a3;
+    --banner: #2c1a5c;  --banner-ink: #ffe49a;
 
     --or: #e9c46a;
     --night: #0d0a28;
@@ -65,11 +78,11 @@
       padding-bottom: .5rem; color: var(--or);
       background: radial-gradient(circle at .3125rem 50%, var(--or) .15625rem, transparent .1875rem) 0 100% / 100% .5625rem no-repeat, linear-gradient(90deg, transparent .75rem, #dcb257 .75rem, transparent 85%) 0 calc(100% - .25rem) / 100% .0625rem no-repeat;
     }
-    .ui-card {
+    .ui-card, .ui-plate, .ui-notice, .ui-chip, .ui-banner, .ui-tag, .ui-said {
       background: radial-gradient(80% 120% at 100% 0, rgb(140 40 90 / .4), transparent 70%), url(./velvet.svg) var(--card); border-radius: .75rem;
       box-shadow: var(--lines), 0 .75rem 1.625rem rgb(5 2 30 / .6);
-      h3 { color: var(--tab-on-ink); }
     }
+    .ui-card h3 { color: var(--tab-on-ink); }
     small, .ui-note { color: var(--ink-2); }
 
     /* ---------- tabs: words with a star between them, and a crescent under the chosen one ---------- */
@@ -140,14 +153,16 @@
       &:is(button):hover { filter: brightness(1.08); }
       &.on { color: #f8df9c; background: #5c1c46; }
     }
-    .ui-tile { /* a card of the deck, blue, plum and green in turn */
+    .ui-tile, .ui-slot { /* a card of the deck, blue, plum and green in turn */
       --deep: #1f1a5e, #120e3c;
       --frame: inset 0 0 0 .09375rem #f0d58c, inset 0 0 0 .28125rem var(--night), inset 0 0 0 .34375rem rgb(220 178 87 / .65);
       color: #f8df9c; border-radius: .5625rem; background: url(./rays.svg) 50% 30% / 24rem no-repeat, radial-gradient(circle at 50% 30%, var(--deep)); background-blend-mode: soft-light, normal; box-shadow: var(--frame);
       &:nth-child(3n + 2) { --deep: #5c1c46, #2c0a24; }
       &:nth-child(3n) { --deep: #14504c, #062422; }
-      &:where(:enabled):hover { filter: brightness(1.25); }
       &.on { --ink-2: var(--main-ink); color: var(--main-ink); background: var(--gilt); box-shadow: inset 0 0 0 .09375rem #fff6dc, inset 0 0 0 .28125rem #d9b45c, inset 0 0 0 .34375rem rgb(90 60 10 / .6), 0 0 .875rem rgb(255 214 110 / .75); }
+    }
+    .ui-tile {
+      &:where(:enabled):hover { filter: brightness(1.25); }
       &:disabled { --deep: #1c1848, #14103a; --ink-2: #b9b0da; color: #b9b0da; filter: none; box-shadow: inset 0 0 0 .09375rem #6d6698; }
     }
     .ui-swatch {
@@ -166,8 +181,37 @@
       &.renown { --tail: #8a5f1c, #e9c46a 70%, #fff6d2; --glow: rgb(255 214 110 / .5); }
       &.thin { box-shadow: var(--line); }
       &.thin > i::after { top: calc(50% - .5rem); right: -.5rem; width: 1rem; height: 1rem; }
+      &:has(> b) { > i::after { content: none; } &.vigour { --tail: #5a0f2e, #c22848 70%, #d8445a; } } /* (nothing shines through a number) */
       > b { z-index: 1; right: .75rem; color: #fff6dc; text-shadow: 0 0 3px #0a0620, 0 0 3px #0a0620; }
     }
+
+    /* ---------- over the world: the same night in its gold lines, and whoever plays in the sun ---------- */
+    .ui-person { border-radius: 4.4375rem .875rem .875rem 4.4375rem; }
+    .ui-goods, .ui-chip { border-radius: 1.5rem; }
+    .ui-goods .ico { color: #f8df9c; }
+    .ui-portrait {
+      border-radius: 50%; background: url(./rays.svg) center / 13.75rem, radial-gradient(circle, #7a2a5a, #2a1a5e 60%, #120e36);
+      box-shadow: 0 0 0 .09375rem #fff0c0, 0 0 0 .3125rem var(--night), 0 0 0 .40625rem #dcb257;
+      > .picture { border-radius: 50%; }
+    }
+    :is(.ui-person .who, .ui-tag > .who) > b, .ui-said b, .ui-steps b { color: #ffe49a; }
+    .ui-slot { > .n { color: #fff6dc; text-shadow: 0 0 3px #0a0620, 0 0 3px #0a0620, 0 0 5px #0a0620; } &.on > .n { color: inherit; text-shadow: none; } }
+    .ui-over { color: #ffe49a; text-shadow: 0 0 3px #0a0620, 0 0 4px #0a0620, 0 1px 3px #0a0620, 0 0 .625rem #0a0620; }
+    .ui-notice.gold { color: #ffe49a; }
+    .ui-hold { .run { stroke: var(--night); } .full { stroke: #ffe49a; } }
+    .ui-banner { /* a sun at both ends */
+      border-radius: .875rem;
+      &::before, &::after { content: ''; position: absolute; top: calc(50% - 1.475em); left: .5em; width: 2.95em; height: 2.95em; background: url(./sun.svg) center / contain no-repeat; }
+      &::after { left: auto; right: .5em; }
+    }
+    .ui-reticle {
+      .under, .run { stroke: #120e36; }
+      .ring { stroke: #ffe49a; stroke-width: 1.7; }
+      .dot { fill: #fff; stroke: #120e36; stroke-width: .8; }
+      .foe { stroke: #ff8f80; }
+      .full { stroke: #ffe49a; }
+    }
+    .ui-hurt { box-shadow: inset 0 0 9rem 1.5rem #c22848; }
 
     .ico {
       path { stroke-width: 1.3; }

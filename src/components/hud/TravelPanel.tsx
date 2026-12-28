@@ -37,7 +37,8 @@ import { poisForDestination, type Poi } from '@/game/data/npcs';
 import { DUNGEON_UNLOCK_QUEST } from '@/game/dungeon';
 import { destinationOpen, lockReason } from '@/game/data/campaign';
 import { ARENA_ENVS } from '@/game/arena';
-import { capital, hideoutOf, quietFor, strengthWords } from '@/game/hideouts';
+import { hideoutOf, quietFor, strengthWords } from '@/game/hideouts';
+import { capital } from '@/lib/words';
 import PanelClose from './PanelClose';
 
 // Hand-picked per-template flavor icons — purely presentational polish, not

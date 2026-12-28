@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { audio } from '@/lib/audio';
 import {
-  KIND_LABEL, canChallengeStorm, combatState, cycleWeapon, damagePlayer, fireBolt, maxHpOf, playerAttack,
+  KIND_LABEL, canChallengeStorm, combatState, damagePlayer, fireBolt, maxHpOf, playerAttack,
   stepBolt, tryDodge, useBoltStore, useEnemyStore, type EnemyData, type EnemyKind,
 } from './combat';
 import { lootFor } from './combat/loot';
@@ -15,7 +15,6 @@ import { standFoe } from '@/testing/figure';
 import { playerState } from './playerState';
 import { horses, mountHorse, registerHorse, resetRiding, ridingState } from './riding';
 import { useGameStore } from './store/gameStore';
-import { useAppStore } from './store/appStore';
 import type { CharacterConfig, PlacedBuilding } from './types';
 import { gameClock } from './clock';
 
@@ -310,30 +309,6 @@ describe('melee', () => {
     expect(canChallengeStorm()).toBe(false);
     clock += 5000;
     expect(canChallengeStorm()).toBe(true);
-  });
-
-  it('Q cycles through the weapons the player owns', () => {
-    useGameStore.setState({ inventory: { ...game().inventory, sword: 1, crossbow: 1 } } as never);
-    cycleWeapon();
-    expect(combatState.weapon).toBe('ranged');
-    expect(combatState.rangedWeapon).toBe('crossbow');
-    cycleWeapon();
-    expect([combatState.weapon, combatState.meleeWeapon]).toEqual(['melee', 'sword']);
-  });
-
-  it('names the aim control of the device in hand, by its binding, when a crossbow is readied', () => {
-    const settings = useAppStore.getState().settings;
-    useGameStore.setState({ inventory: { ...game().inventory, crossbow: 1 } } as never);
-    try {
-      useAppStore.setState({ settings: { ...settings, inputMode: 'keyboard' } });
-      cycleWeapon(); // to the crossbow
-      cycleWeapon(); // back to the sword
-      useAppStore.setState({ settings: { ...settings, inputMode: 'gamepad', gamepadButtons: { ...settings.gamepadButtons, block: 4 } } });
-      cycleWeapon();
-    } finally {
-      useAppStore.setState({ settings });
-    }
-    expect(notes.filter((n) => n.startsWith('🏹'))).toEqual(['🏹 Crossbow readied (RMB to aim)', '🏹 Crossbow readied (LB to aim)']);
   });
 });
 

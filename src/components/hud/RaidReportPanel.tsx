@@ -5,7 +5,7 @@
 import { useGameStore } from '@/game/store/gameStore';
 import { goodsNamed, haulOf } from '@/game/plunder';
 import type { RaidReport } from '@/game/raidResolver';
-import { capital } from '@/game/hideouts';
+import { capital } from '@/lib/words';
 import PanelGone from './PanelGone';
 import PopupFrame from './PopupFrame';
 

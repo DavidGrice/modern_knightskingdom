@@ -28,6 +28,12 @@ export const KEYBIND_GROUPS: KeybindGroup[] = [
       { id: 'interact', label: 'Interact' },
       { id: 'swapWeapon', label: 'Swap weapon' },
       { id: 'dodge', label: 'Dodge roll' },
+      { id: 'sword', label: 'Take the sword' },
+      { id: 'halberd', label: 'Take the halberd' },
+      { id: 'spear', label: 'Take the spear' },
+      { id: 'crossbow', label: 'Take the crossbow' },
+      { id: 'longbow', label: 'Take the longbow' },
+      { id: 'accept', label: 'Take up an offer, held' },
     ],
   },
   {
@@ -83,6 +89,14 @@ export const DEFAULT_KEYBINDS: Record<string, string> = {
   photoMode: 'KeyP',
   help: 'KeyH',
   minimap: 'KeyM',
+  // (whatever comes new stands last: of two actions on one key the first is obeyed, so that a key the player has long given to
+  // something else goes on doing it)
+  sword: 'Digit1',
+  halberd: 'Digit2',
+  spear: 'Digit3',
+  crossbow: 'Digit4',
+  longbow: 'Digit5',
+  accept: 'Enter',
 };
 
 /** A stored map merged over the defaults by action, so a save from before an action existed (or before rebinding

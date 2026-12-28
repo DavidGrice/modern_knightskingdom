@@ -23,6 +23,7 @@ export default function ParleyPanel() {
         ? 'Cedric the Bull roars: "This ends here, would-be knight!"'
         : 'Cedric the Bull sneers: "Come to lose your head, have you?"',
       true,
+      'bull',
     );
   };
   // War council (Phase 20 4b): a sworn bannerman gets rebellion errands

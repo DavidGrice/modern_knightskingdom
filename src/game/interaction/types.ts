@@ -17,4 +17,7 @@ export interface Target {
   /** G-16b · an instant act the control still down does not repeat: one act a press (a crew hired for gold), where any
    *  other instant act runs again every 0.6 s while it is held */
   once?: boolean;
+  /** what can be done all the while, whatever one looks at (get off the horse, let go of the cart, go home): it is told
+   *  apart from what is before the player */
+  aside?: boolean;
 }

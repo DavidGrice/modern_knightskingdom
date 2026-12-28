@@ -2,11 +2,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { useAppStore } from '@/game/store/appStore';
-import { closeWheel } from '@/game/commandWheel';
 import { useGameStore } from '@/game/store/gameStore';
 import { persistSave } from '@/lib/save';
 import { audio } from '@/lib/audio';
-import { pressKey, releaseKey } from '@/game/hotkeys';
+import { dropKeys, pressKey, releaseKey } from '@/game/hotkeys';
 import { statsAccum } from '@/game/statsAccum';
 import { preloadCommonAssets } from '@/game/preload';
 import { HAZE } from '@/game/env';
@@ -25,9 +24,6 @@ import GamepadMenuController from '../fps/GamepadMenuController';
 import FactionTheme from '../hud/FactionTheme';
 import Panels from '../hud/Panels';
 import BuildBar from '../hud/BuildBar';
-import RaidBanner from '../hud/RaidBanner';
-import AssaultBanner from '../hud/AssaultBanner';
-import Subtitles from '../hud/Subtitles';
 import AIDebugOverlay from '@/ai/debug/AIDebugOverlay';
 import PerfOverlay from '@/components/hud/PerfOverlay';
 import Pause, { WorldFailed } from './pause/Pause';
@@ -74,17 +70,16 @@ export default function GameScreen() {
   const [saveProblem, setSaveProblem] = useState<string | null>(null);
   const [worldStopped, setWorldStopped] = useState(false);
 
-  // the keyboard (game/hotkeys.ts). A window that is left never hears the order key come up: its wheel shuts, and no
-  // order is given
+  // the keyboard (game/hotkeys.ts)
   useEffect(() => {
     window.addEventListener('keydown', pressKey);
     window.addEventListener('keyup', releaseKey);
-    window.addEventListener('blur', closeWheel);
+    window.addEventListener('blur', dropKeys);
     return () => {
       window.removeEventListener('keydown', pressKey);
       window.removeEventListener('keyup', releaseKey);
-      window.removeEventListener('blur', closeWheel);
-      closeWheel();
+      window.removeEventListener('blur', dropKeys);
+      dropKeys();
     };
   }, []);
 
@@ -206,18 +201,7 @@ export default function GameScreen() {
       <div className="hud" style={{ zIndex: 12 }}>
         {buildMode && <BuildBar />}
       </div>
-      {/* G-09 · over the HUD and the build bar, under the panels (15) */}
-      <div className="hud" style={{ zIndex: 14 }}>
-        <Subtitles />
-      </div>
       <Panels />
-      {/* G-04 · over the panels (15) and under pause (18): a raid's warning
-          reaches a player who is building or reading a panel (OD-08) */}
-      <div className="hud" style={{ zIndex: 16 }}>
-        <RaidBanner />
-        {/* G-16a · a band's camp stormed (at its destination, where RaidBanner never is) */}
-        <AssaultBanner />
-      </div>
       {/* outside .hud on purpose: that layer is pointer-events:none, and the
           overlay's agent tabs have to be clickable when the pointer is free */}
       <AIDebugOverlay />

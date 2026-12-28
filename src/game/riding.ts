@@ -47,7 +47,7 @@ export function registerHorse(id: string, url: string, x: number, z: number, wor
  *  and the ground of one reaches well past the next (Richard's steed on its
  *  tilt field stands on ground The King's Approach lets a player walk on
  *  too). So what draws a grazing horse and what offers one both ask this:
- *  Wildlife.tsx draws it only here, and findTarget's two "Ride Horse"
+ *  Wildlife.tsx draws it only here, and findTarget's two "Ride the horse"
  *  loops (game/interaction/) offer it only here (horseOnOffer, below). The same residency test
  *  joust.ts makes for Richard himself. */
 export function horseIsHere(h: { world: string | null }, destination: string | null | undefined): boolean {
@@ -56,7 +56,7 @@ export function horseIsHere(h: { world: string | null }, destination: string | n
 
 /** Can the player, in `destination`, get on this horse — leaving aside how
  *  near it is? One that nobody is riding and that lives here. Both of
- *  findTarget's "Ride Horse" loops (game/interaction/) ask this and then measure. */
+ *  findTarget's "Ride the horse" loops (game/interaction/) ask this and then measure. */
 export function horseOnOffer(h: { mounted: boolean; world: string | null }, destination: string | null | undefined): boolean {
   return !h.mounted && horseIsHere(h, destination);
 }

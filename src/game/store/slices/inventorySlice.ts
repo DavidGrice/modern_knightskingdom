@@ -64,7 +64,7 @@ export const createInventorySlice: SliceCreator<InventorySlice> = (set, get) => 
       const wear = wearPerUse(st);
       const after = Math.max(0, before - wear);
       set({ durability: { ...st.durability, [key]: after }, dirty: true });
-      if (after <= 0) st.notify(`Your ${ITEMS[inUse(key, st.inventory) ?? key].name} is worn out — repair it at the workbench.`);
+      if (after <= 0) st.notify(`Your ${ITEMS[inUse(key, st.inventory) ?? key].name} is worn out — repair it at the workbench.`, false, 'warn');
     },
 
     repairTool: (key) => {
@@ -76,7 +76,7 @@ export const createInventorySlice: SliceCreator<InventorySlice> = (set, get) => 
       for (const [k, n] of Object.entries(cost)) inv[k as ItemId] = (inv[k as ItemId] ?? 0) - (n as number);
       set({ inventory: inv, durability: { ...st.durability, [key]: 100 }, dirty: true });
       audio.play('brick_connect', 0.7);
-      st.notify(`${ITEMS[inUse(key, st.inventory) ?? key].name} repaired!`, true);
+      st.notify(`${ITEMS[inUse(key, st.inventory) ?? key].name} repaired!`, true, 'hammer');
     },
 
     sellItem: (item, qty) => {
@@ -156,7 +156,7 @@ export const createInventorySlice: SliceCreator<InventorySlice> = (set, get) => 
       st.addItems({ [row.item]: -1 });
       set({ dyes: [...st.dyes, rowId], dirty: true });
       audio.play('brick_connect', 0.6);
-      st.notify(`${row.label} unlocked — the vat takes, and the colour is yours for good.`, true);
+      st.notify(`${row.label} unlocked — the vat takes, and the color is yours for good.`, true, 'palette');
     },
 
     // G-14b · the part's own saved colour, so it can be painted over as often as he likes. The colour it has already
@@ -249,7 +249,7 @@ export const createInventorySlice: SliceCreator<InventorySlice> = (set, get) => 
         if (nowMs - lastFullStoreNotifyAt > FULL_STORE_NOTIFY_MS) {
           lastFullStoreNotifyAt = nowMs;
           const names = refusedIds.map((id) => ITEMS[id]?.name ?? id).join(', ');
-          st.notify(`📦 Your stores are full — ${names} turned away. Build a Stockpile or Storehouse, or spend what you have.`);
+          st.notify(`Your stores are full — ${names} turned away. Build a Stockpile or Storehouse, or spend what you have.`, false, 'sack');
         }
       }
       return accepted;
@@ -289,7 +289,7 @@ export const createInventorySlice: SliceCreator<InventorySlice> = (set, get) => 
       });
       if (recipe.skill && recipe.skillXp) st.addXp(recipe.skill, recipe.skillXp);
       audio.play(recipe.station === 'forge' ? 'flame' : 'brick_connect', 0.7);
-      st.notify(doubled ? `Crafted ${recipe.name} — a double batch, masterwork hands!` : `Crafted ${recipe.name}`);
+      st.notify(doubled ? `Crafted ${recipe.name} — a double batch, masterwork hands!` : `Crafted ${recipe.name}`, false, 'hammer');
       bumpQuestCounters('craft', recipe.id, recipe.outputCount);
       return true;
     },

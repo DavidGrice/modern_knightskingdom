@@ -30,7 +30,7 @@ export async function persistSave(save: SaveGame, guest: boolean): Promise<SaveO
   }).catch(() => null);
   if (!res) return { ok: false, problem: 'the server could not be reached' };
   if (res.ok) return { ok: true };
-  if (res.status === 401) return { ok: false, problem: 'you are signed out — sign in again' };
+  if (res.status === 401) return { ok: false, problem: 'you are no longer signed in' };
   if (res.status === 413) return { ok: false, problem: 'the save is too large for the server to take' };
   return { ok: false, problem: `the server answered ${res.status}` };
 }
@@ -65,7 +65,7 @@ export async function fetchSave(guest: boolean, account: string | null): Promise
 async function fetchServerSave(): Promise<SaveResult> {
   const res = await fetch('/api/save').catch(() => null);
   if (!res) return { status: 'error', problem: 'the server could not be reached' };
-  if (res.status === 401) return { status: 'error', problem: 'you are signed out — sign in again' };
+  if (res.status === 401) return { status: 'error', problem: 'you are no longer signed in' };
   if (!res.ok) {
     const why = await res.json().then((d) => d?.error).catch(() => null);
     return { status: 'error', problem: typeof why === 'string' ? why : `the server answered ${res.status}` };

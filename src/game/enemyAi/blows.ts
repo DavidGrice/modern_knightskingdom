@@ -153,7 +153,7 @@ export function takeFromStore(data: EnemyData, st: GameState): void {
   data.mob.attackCd = GRAB_EVERY;
   const id = nextGrab(st.inventory);
   if (id) {
-    if (!haulOf(data.carried)) st.notify('A raider is stripping your stores!');
+    if (!haulOf(data.carried)) st.notify('A raider is stripping your stores!', false, 'warn');
     st.addItems({ [id]: -1 });
     data.carried = { ...data.carried, [id]: (data.carried?.[id] ?? 0) + 1 };
   }
@@ -168,7 +168,7 @@ export function leaveTheStore(data: EnemyData, st: GameState): void {
   const haul = haulOf(data.carried);
   if (haul) {
     data.mob.fleeing = true;
-    st.notify(`A raider runs for the road with ${haul} of your goods!`);
+    st.notify(`A raider runs for the road with ${haul} of your goods!`, false, 'sack');
   } else {
     data.thief = false;
   }

@@ -8,7 +8,7 @@
 export type GamepadAction =
   | 'attack' | 'block' | 'swapWeapon' | 'dodge'
   | 'pause' | 'cancel' | 'menuInventory' | 'menuCrafting' | 'menuQuests'
-  | 'jump' | 'interact' | 'sprint' | 'confirm';
+  | 'jump' | 'interact' | 'accept' | 'sprint' | 'confirm';
 
 export const DEFAULT_GAMEPAD_BUTTONS: Record<GamepadAction, number> = {
   attack: 7, // RT: held to draw a bow, tapped to shoot a crossbow or to strike
@@ -25,6 +25,7 @@ export const DEFAULT_GAMEPAD_BUTTONS: Record<GamepadAction, number> = {
 
   jump: 0, // A as well: nobody jumps while a window is open, and `confirm` is only read then
   interact: 2, // X
+  accept: 1, // B as well: out in the world there is no window to close
   sprint: 5, // RB
 } as const;
 
@@ -38,6 +39,7 @@ export const GAMEPAD_ACTION_GROUPS: { label: string; actions: { id: GamepadActio
     actions: [
       { id: 'jump', label: 'Jump' },
       { id: 'interact', label: 'Interact, hold to gather' },
+      { id: 'accept', label: 'Take up an offer, held' },
       { id: 'sprint', label: 'Sprint' },
     ],
   },

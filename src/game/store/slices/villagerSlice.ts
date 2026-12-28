@@ -182,7 +182,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
         x.id === villagerId ? { ...x, traits: [...(x.traits ?? []), traitId] } : x);
       set({ villagers, dirty: true });
       audio.play('treasure', 0.7);
-      st.notify(`${def.icon} ${v.name} learns ${def.name} — ${def.desc}!`, true);
+      st.notify(`${v.name} learns ${def.name} — ${def.desc}!`, true);
     },
 
     // Alric & Beda (2026-07-20): the two always-present starter villagers
@@ -242,7 +242,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
         dirty: true,
       });
       audio.play('treasure', 0.7);
-      st.notify(`${name} joins your homestead! Assign them a job from the Roster panel.`, true);
+      st.notify(`${name} joins your homestead! Give them a job in the Roster ({roster}).`, true, 'people');
     },
 
     checkVillagerArrival: () => {
@@ -271,7 +271,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       // G-09 · a newcomer's own (GenG) greeting, where it was King Leo's — beside the voice channel, never cutting a
       // line being spoken
       audio.playOnDemand('greeting_villager', 0.5);
-      st.notify(`${name} has come to join your homestead!`, true);
+      st.notify(`${name} has come to join your homestead!`, true, 'people');
     },
 
     // the Armory (equipment system): a shared homestead pool of spare gear,
@@ -679,7 +679,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
                   if (Math.random() * 25 < sideChance) {
                     const mat: ItemId = Math.random() < 0.5 ? 'wood' : 'stone';
                     st.addItems({ [mat]: 1 }, 'gather');
-                    st.notify(`♻️ ${v.name} salvages scrap from the build — +1 ${mat}.`);
+                    st.notify(`${v.name} salvages scrap from the build — +1 ${mat}.`, false, 'hammer');
                   }
                 }
               }
@@ -767,7 +767,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
         // would flatly contradict it.
         if (Object.keys(took).length) {
           const store = bestStore(st.buildings, isHomeBuilding);
-          st.notify(`${delivered.join(', ')} hauled supplies to the ${store ? (BUILDABLE_BY_ID[store.type]?.name ?? 'stores').toLowerCase() : 'stores'}.`);
+          st.notify(`${delivered.join(', ')} hauled supplies to the ${store ? (BUILDABLE_BY_ID[store.type]?.name ?? 'stores').toLowerCase() : 'stores'}.`, false, 'sack');
         }
       }
     },
@@ -781,7 +781,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       set({ villagers: st.villagers.map((x) => (x.id === villagerId ? nv : x)), dirty: true });
       if (tradeLevelOf(nv, v.job) > lvlBefore) {
         const jobDef = JOB_BY_ID[v.job];
-        st.notify(`⭐ ${v.name} the ${jobDef.label} (Lv ${tradeLevelOf(nv, v.job)}) has mastered more of their trade!`, true);
+        st.notify(`${v.name} the ${jobDef.label} (Lv ${tradeLevelOf(nv, v.job)}) has mastered more of their trade!`, true);
       }
     },
   };

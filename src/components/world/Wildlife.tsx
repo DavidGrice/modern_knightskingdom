@@ -54,7 +54,7 @@ function Horse({ id, url, home, world }: { id: string; url: string; home: [numbe
   // Phase 20: a horse can be stabled at a destination (Richard's jousting
   // steed at the Tourney Grounds) — it renders only while visiting there,
   // standing on the bake's real terrain. Its record is told which scene that
-  // is, and the "Ride Horse" prompt asks it the same question this does
+  // is, and the "Ride the horse" prompt asks it the same question this does
   // (riding.ts's horseIsHere): a horse is offered only in the scene it is
   // drawn in, the one it lives in.
   const destination = useGameStore((s) => s.destination);
@@ -204,7 +204,7 @@ function Falcon() {
         }
         if (best) {
           lastPinged.current = best.id;
-          st.notify(`Your falcon circles over ${falconSpotLabel(best)}, ${Math.round(bestD)}m off.`);
+          st.notify(`Your falcon circles over ${falconSpotLabel(best)}, ${Math.round(bestD)}m off.`, false, 'eye');
         }
       }
     }

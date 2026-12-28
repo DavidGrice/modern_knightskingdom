@@ -8,25 +8,25 @@ import { DRESS_THE_PAGE, GROUNDS } from './early';
 import { DEFAULT_SKIN, isSkin, SKINS, type SkinId } from './rows';
 
 const HERE = new URL('./', import.meta.url), SRC = new URL('../', HERE);
-const KIT = readCss(new URL('components/ui/kit/kit.css', SRC));
-const DOOR = readCss(new URL('components/door/door.css', SRC));
+const KIT = ['kit', 'readings'].flatMap((sheet) => readCss(new URL(`components/ui/kit/${sheet}.css`, SRC)));
+const SCREENS = ['door/door', 'hud/hud'].flatMap((sheet) => readCss(new URL(`components/${sheet}.css`, SRC)));
 
 const names = (rules: CssRule[]) => new Set(rules.flatMap(({ says }) => says.map(([what]) => what)).filter((what) => what.startsWith('--')));
 const asked = (value: string) => [...value.matchAll(/var\((--[\w-]+)/g)].map(([, name]) => name);
 
 /** the measures of the kit, with what each is where no style says otherwise */
 const MEASURES = new Map(KIT.filter(({ selectors, within }) => selectors[0] === ':root' && within.length === 1).flatMap(({ says }) => says).filter(([what]) => what.startsWith('--')));
-/** what components and the front door say of themselves, in the element (`style={{ '--v': … }}`) or in their own sheet */
+/** what components and whole screens say of themselves, in the element (`style={{ '--v': … }}`) or in their own sheet */
 const SAID_ELSEWHERE = new Set([
-  ...names(DOOR),
-  ...['components/ui', 'components/ui/kit', 'components/door', 'components/character/looks'].flatMap((folder) => readdirSync(new URL(folder, SRC)).filter((file) => file.endsWith('.tsx'))
+  ...names(SCREENS),
+  ...['components/ui', 'components/ui/kit', 'components/door', 'components/hud', 'components/character/looks'].flatMap((folder) => readdirSync(new URL(folder, SRC)).filter((file) => file.endsWith('.tsx'))
     .flatMap((file) => [...readFileSync(new URL(`${folder}/${file}`, SRC), 'utf8').matchAll(/'(--[\w-]+)':/g)].map(([, name]) => name))),
 ]);
 
 /** words, and the ground they stand on */
 const PAIRS = [
   ['ink', 'page'], ['ink-2', 'page'], ['bad', 'page'], ['card-ink', 'card'], ['cover-ink', 'cover'], ['btn-ink', 'btn'], ['main-ink', 'main'],
-  ['danger-ink', 'danger'], ['tab-ink', 'tab'], ['tab-on-ink', 'tab-on'], ['field-ink', 'field'], ['key-ink', 'key'],
+  ['danger-ink', 'danger'], ['tab-ink', 'tab'], ['tab-on-ink', 'tab-on'], ['field-ink', 'field'], ['key-ink', 'key'], ['banner-ink', 'banner'],
 ] as const;
 /** each part of the kit that a style has to paint, or one of a few (a chosen switch may show by itself or by its knob) */
 const PARTS = [
@@ -34,6 +34,8 @@ const PARTS = [
   '.ui-set', '.ui-field input', '.ui-field input:focus', '.ui-seg | .ui-seg label', '.ui-seg label.on', '.ui-slider .track', '.ui-slider .fill', '.ui-slider .knob', '.ui-switch',
   '.ui-switch.on | .ui-switch.on i', '.ui-switch i', '.ui-key', '.ui-key.on', '.ui-tile', '.ui-tile.on', '.ui-tile:disabled', '.ui-swatch', '.ui-swatch.on', '.ui-bar', '.ui-bar > i',
   '.ui-bar.stamina | .ui-bar.stamina > i', '.ui-bar.renown | .ui-bar.renown > i', 'small', '.ui-note',
+  '.ui-plate', '.ui-portrait', '.ui-portrait > .picture', '.ui-slot', '.ui-slot.on', '.ui-chip', '.ui-hold .run', '.ui-hold .full', '.ui-notice', '.ui-notice.gold | .ui-notice.gold .ico', '.ui-banner',
+  '.ui-tag', '.ui-said', '.ui-over', '.ui-reticle .ring', '.ui-reticle .dot', '.ui-reticle .foe', '.ui-reticle .full', '.ui-hurt',
 ];
 /** what a style may do beside painting, and why */
 const LEAVE: readonly (readonly [part: RegExp, what: RegExp, why: string])[] = [
@@ -60,6 +62,7 @@ describe.each(SKINS.map(({ id }) => id))('the style %s', (id: SkinId) => {
     const onCards = new Map(of('.ui-card'));
     const faint = [...PAIRS.map(([ink, ground]) => [ink, ground, base.get(`--${ink}`), base.get(`--${ground}`)] as const),
       ...['ink-2', 'bad'].map((ink) => [ink, 'card', onCards.get(`--${ink}`) ?? base.get(`--${ink}`), base.get('--card')] as const),
+      ['words', 'banner', filled(new Map(of('.ui-banner')).get('color') ?? 'var(--card-ink)'), base.get('--banner')] as const, // (under its title)
     ].flatMap(([ink, ground, a, b]) => {
       expect(a, ink).toMatch(/^#[0-9a-f]{6}$/);
       expect(b, ground).toMatch(/^#[0-9a-f]{6}$/);
@@ -76,7 +79,7 @@ describe.each(SKINS.map(({ id }) => id))('the style %s', (id: SkinId) => {
   });
 
   it('paints every part of the kit', () => {
-    const PAINT = /^(color|background|border|box-shadow|fill|filter|opacity|text-decoration|--)/;
+    const PAINT = /^(color|background|border|box-shadow|fill|stroke|filter|opacity|text-decoration|--)/;
     expect(PARTS.filter((parts) => !parts.split(' | ').some((part) => of(part).some(([what]) => PAINT.test(what))))).toEqual([]);
   });
 
@@ -91,7 +94,7 @@ describe.each(SKINS.map(({ id }) => id))('the style %s', (id: SkinId) => {
   });
 
   it('sets the measures of the kit in their own kind', () => {
-    const inSums = new Set([...KIT, ...DOOR].flatMap(({ says }) => says.flatMap(([, value]) => [...value.matchAll(/calc\((?:[^()]|\([^()]*\))*\)/g)].flatMap(([sum]) => asked(sum)))));
+    const inSums = new Set([...KIT, ...SCREENS].flatMap(({ says }) => says.flatMap(([, value]) => [...value.matchAll(/calc\((?:[^()]|\([^()]*\))*\)/g)].flatMap(([sum]) => asked(sum)))));
     const LENGTH = /^-?(\d*\.?\d+(rem|em|px|vw)|0)$/;
     const wrong = rules.flatMap(({ says }) => says).filter(([name]) => MEASURES.has(name)).filter(([name, value]) => {
       if (name.startsWith('--face-')) return !/^['A-Z]/.test(value);
@@ -208,14 +211,14 @@ describe('stronger contrast', () => {
 
   it('has what is chosen the other way round, as far as a style tells it apart at all', () => {
     const chosen = PAINTED.filter(({ part, what }) => /\.(on|main)$/.test(part) && ['color', 'background'].includes(what));
-    expect(new Set(chosen.map(({ part }) => part.match(/\.ui-\w+/g)!.at(-1)))).toEqual(new Set(['.ui-btn', '.ui-tab', '.ui-seg', '.ui-switch', '.ui-key', '.ui-tile']));
+    expect(new Set(chosen.map(({ part }) => part.match(/\.ui-\w+/g)!.at(-1)))).toEqual(new Set(['.ui-btn', '.ui-tab', '.ui-seg', '.ui-switch', '.ui-key', '.ui-tile', '.ui-slot']));
     const left = chosen.filter(({ part, what }) => !covers(says(what, what === 'color' ? 'var(--plain)' : 'var(--plain-ink)'), part));
     expect(left.map(({ id, part, what }) => `${part} { ${what} } (${id})`)).toEqual([]);
   });
 
   it('shows where the keyboard is with a ring in the ink of the words', () => {
-    const rings = readCss(new URL('../components/ui/kit/kit.css', HERE)).flatMap(({ selectors, says: told }) => (told.some(([what, value]) => what === 'outline' && value !== 'none') ? selectors : []));
-    expect(rings.join().match(/\.ui-\w+/g)).toHaveLength(9);
+    const rings = KIT.flatMap(({ selectors, says: told }) => (told.some(([what, value]) => what === 'outline' && value !== 'none') ? selectors : []));
+    expect(rings.join().match(/\.ui-\w+/g)).toHaveLength(10);
     const seen = [...says('outline', '.1875rem solid var(--plain-ink)'), ...says('outline', '.1875rem solid currentColor')];
     expect(rings.filter((ring) => !covers(seen, ring))).toEqual([]);
   });

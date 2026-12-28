@@ -8,7 +8,7 @@ import { nextRank, RANKS, rankFromTotalLevel, totalSkillLevel } from '@/game/dat
 import { useAppStore } from '@/game/store/appStore';
 import { useGameStore } from '@/game/store/gameStore';
 import type { LifetimeStats } from '@/game/types';
-import type { MarkName } from '../../ui/icons/marks';
+import type { MarkName } from '@/lib/marks';
 import { Bar, Line, Part, Sheet, Tabs } from '../../ui/kit';
 import { useStackEscape } from '../useStackEscape';
 
@@ -93,23 +93,18 @@ const FoesPage = ({ stats }: { stats: LifetimeStats }) => (
   <Shares of={FOES.map((kind) => ({ name: KIND_LABEL[kind], count: stats.killsByKind[kind] ?? 0 }))} />
 );
 
-const CHALLENGE_MARKS: Record<string, MarkName> = {
-  woodcutter: 'axe', quarrier: 'pick', angler: 'rod', herbalist: 'herb', architect: 'keep', monster_hunter: 'swords', dungeon_delver: 'key',
-  golden_fortune: 'coin', artisan: 'hammer',
-};
-
 const LEVELS = ['I', 'II', 'III'];
 
 function ChallengesPage({ stats }: { stats: LifetimeStats }) {
   return (
     <ul className="ui-list deeds">
       {CHALLENGES.map((challenge) => {
-        const { id, name, unit, tiers } = challenge;
+        const { id, name, mark, unit, tiers } = challenge;
         const { value, tierIndex, next, prevThreshold } = challengeProgress(challenge, stats);
         return (
           <Line
             key={id}
-            mark={CHALLENGE_MARKS[id]}
+            mark={mark}
             name={tiers[tierIndex]?.label ?? name}
             words={`${unit[0].toUpperCase()}${unit.slice(1)}. ${next ? `${many(next.threshold - value)} more for level\u00a0${LEVELS[tierIndex + 1]}.` : 'Mastered.'}`}
             much={many(value)}

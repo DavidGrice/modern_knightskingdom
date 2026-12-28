@@ -253,7 +253,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
         if (e.mob.state === 'dying' || scoutReported.has(e.id)) continue;
         if (Math.hypot(e.mob.x - ds.x, e.mob.z - ds.z) < eyes) {
           scoutReported.add(e.id);
-          notify(`👁️ ${villager.name} sights ${foeNamed(e.kind)}!`, true);
+          notify(`${villager.name} sights ${foeNamed(e.kind)}!`, true, 'eye');
         }
       }
     }

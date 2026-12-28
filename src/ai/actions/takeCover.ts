@@ -375,7 +375,7 @@ class TakeCoverActivity implements Activity {
     emitSound(t.lastKnownPosition.x, t.lastKnownPosition.z, cfg.loudness, 'combat', t.entityId, agent.region);
     const st = useGameStore.getState();
     const name = st.villagers.find((v) => v.id === agent.id)?.name ?? 'A villager';
-    st.notify(`👀 ${name} spots ${enemyNamed(t.entityId)}!`, true);
+    st.notify(`${name} spots ${enemyNamed(t.entityId)}!`, true, 'eye');
   }
 }
 

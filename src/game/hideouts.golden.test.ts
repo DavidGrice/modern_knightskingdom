@@ -128,8 +128,8 @@ describe('golden: the raid on the homestead', () => {
     `);
     expect(raid(1).notes).toMatchInlineSnapshot(`
       [
-        "📯 The horn! Raiders on the road, coming from the south, the west and the south-east — 30 seconds to ready the walls.",
-        "⚔ Gilbert the Bad leads a raid on your homestead!",
+        "The horn! Raiders on the road, coming from the south, the west and the south-east — 30 seconds to ready the walls.",
+        "Gilbert the Bad leads a raid on your homestead!",
       ]
     `);
   });
@@ -164,8 +164,8 @@ describe('golden: the raid on the homestead', () => {
     `);
     expect(raid(1).notes).toMatchInlineSnapshot(`
       [
-        "📯 The horn! Raiders on the road, coming from the south, the west and the south-east — 30 seconds to ready the walls.",
-        "⚔ The crown brands you a traitor — royal knights raid your homestead!",
+        "The horn! Raiders on the road, coming from the south, the west and the south-east — 30 seconds to ready the walls.",
+        "The crown brands you a traitor — royal knights raid your homestead!",
       ]
     `);
   });
@@ -178,8 +178,8 @@ describe('golden: the raid on the homestead', () => {
         "ladder": false,
         "next": 0.11480565904639661,
         "notes": [
-          "📯 The horn! Raiders on the road, coming from the south, the west and the south-east — 30 seconds to ready the walls.",
-          "⚔ Gilbert the Bad leads a raid on your homestead!",
+          "The horn! Raiders on the road, coming from the south, the west and the south-east — 30 seconds to ready the walls.",
+          "Gilbert the Bad leads a raid on your homestead!",
         ],
         "ram": false,
       }

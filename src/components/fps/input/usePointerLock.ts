@@ -9,6 +9,7 @@ import type * as THREE from 'three';
 import { useAppStore } from '@/game/store/appStore';
 import { useGameStore } from '@/game/store/gameStore';
 import { commandWheel, steerWheel } from '@/game/commandWheel';
+import { inPlay } from '@/game/inPlay';
 import { pointerLockActive, releaseGameLock, requestGameLock } from '@/game/pointerLock';
 import { clampPitch, lookSensitivity } from './look';
 
@@ -42,12 +43,8 @@ export function usePointerLock(gl: THREE.WebGLRenderer, yaw: { current: number }
   useEffect(() => {
     const el = gl.domElement;
 
-    const wantsLock = () => {
-      const st = useGameStore.getState();
-      return !st.paused && !st.buildMode && st.panel === 'none';
-    };
     const tryLock = () => {
-      if (!wantsLock() || pointerLockActive(el)) return;
+      if (!inPlay(useGameStore.getState()) || pointerLockActive(el)) return;
       // NEVER take the pointer while the player is somewhere else. The first
       // cut of this retried on a timer, on pointerlockerror and on window
       // focus, which meant clicking into another window — a browser tab, a
@@ -99,7 +96,7 @@ export function usePointerLock(gl: THREE.WebGLRenderer, yaw: { current: number }
   useEffect(() => {
     let blocked = false;
     const unsub = useGameStore.subscribe((st) => {
-      const nowBlocked = st.paused || st.panel !== 'none' || st.buildMode;
+      const nowBlocked = !inPlay(st);
       if (nowBlocked) releaseGameLock();
       if (blocked && !nowBlocked) {
         // Closing a panel is the one transition the game itself drives, so it

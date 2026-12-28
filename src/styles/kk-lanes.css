@@ -10,8 +10,8 @@
    ::before or ::after, may be placed. lanes.test.ts holds the file to it.
 
    Everything below re-skins the game's EXISTING classes (.game-panel,
-   .build-menu, .rank-badge, .quest-tracker, the tab bars) rather than asking
-   every component to know which lane it is in. The default (`glass`) is
+   .build-menu, the tab bars) rather than asking every component to know
+   which lane it is in. The default (`glass`) is
    deliberate: the world renders bright saturated green, and an opaque
    near-black panel reads as a hole punched in it — which is precisely the
    problem Aero Glass exists to solve.
@@ -20,8 +20,7 @@
 
 /* ---- C · AERO GLASS (core theme) ---- */
 :root[data-kk-lane='glass'] .game-panel,
-:root[data-kk-lane='glass'] .build-menu,
-:root[data-kk-lane='glass'] .rank-badge {
+:root[data-kk-lane='glass'] .build-menu {
   background: var(--kk-lane-glass-bg);
   backdrop-filter: blur(20px) saturate(1.25);
   border: 1px solid rgba(255, 255, 255, 0.18);
@@ -54,11 +53,6 @@
   box-shadow: 0 0 10px var(--kk-a-500);
   pointer-events: none;
 }
-:root[data-kk-lane='metal'] .rank-badge {
-  border-radius: 0;
-  background: linear-gradient(104deg, #252833, #15171e);
-  border: 1px solid var(--kk-n-800);
-}
 :root[data-kk-lane='metal'] .menu-tabs button.active,
 :root[data-kk-lane='metal'] .station-tabs button.active,
 :root[data-kk-lane='metal'] .build-tabs button.active {
@@ -70,8 +64,7 @@
 
 /* ---- B · MILLENNIUM CHROME: translucent plastic, hard bevel, gloss ---- */
 :root[data-kk-lane='chrome'] .game-panel,
-:root[data-kk-lane='chrome'] .build-menu,
-:root[data-kk-lane='chrome'] .rank-badge {
+:root[data-kk-lane='chrome'] .build-menu {
   border-radius: 18px;
   background: var(--kk-lane-chrome-bg);
   border: 1px solid #4f7191;
@@ -87,8 +80,7 @@
    missing red, done-objective green — are deliberately left alone, because
    those still need to mean the same thing on a light panel. */
 :root[data-kk-lane='chrome'] .game-panel,
-:root[data-kk-lane='chrome'] .build-menu,
-:root[data-kk-lane='chrome'] .rank-badge {
+:root[data-kk-lane='chrome'] .build-menu {
   --parchment: #12293d;
   --parchment-dark: #43617c;
   --gold: #6d5111;
@@ -116,8 +108,7 @@
 
 /* ---- D · GUILD LEATHER: tooled hide, saddle stitch, brass ---- */
 :root[data-kk-lane='leather'] .game-panel,
-:root[data-kk-lane='leather'] .build-menu,
-:root[data-kk-lane='leather'] .rank-badge {
+:root[data-kk-lane='leather'] .build-menu {
   border-radius: var(--kk-r-lg);
   background: var(--kk-lane-leather-bg);
   border: 1px solid #150d06;
@@ -143,15 +134,12 @@
 /* the token sheet's own perf hatch, driven from the graphics-quality setting:
    the handoff budgets at most four blurred surfaces on screen at once */
 :root[data-kk-quality='low'] .game-panel,
-:root[data-kk-quality='low'] .build-menu,
-:root[data-kk-quality='low'] .rank-badge { backdrop-filter: none !important; }
+:root[data-kk-quality='low'] .build-menu { backdrop-filter: none !important; }
 
 /* ============================================================
-   The HUD clusters (kk-hud-field.css) all wear `.kk-glass`, which is the
-   Aero Glass recipe hardcoded. The four lanes have to reach it too —
-   that IS the point of the setting — so each one re-skins `.kk-glass`
-   here. Metrics (radii, insets, bar heights) are deliberately left
-   alone so switching lanes never reflows a cluster.
+   The compass, the clock and the small map (kk-hud-field.css) wear
+   `.kk-glass`, which is the Aero Glass recipe hardcoded: each of the other
+   lanes re-skins it here, and leaves its metrics (radii, insets) alone.
    ============================================================ */
 
 /* --- A · METALHEART: clipped steel plate, accent hairline --- */
@@ -162,13 +150,10 @@
   box-shadow: inset 0 0 0 1px #3f424d, var(--kk-sh-panel);
   color: var(--kk-text);
 }
-:root[data-kk-lane='metal'] .kk-vitals,
-:root[data-kk-lane='metal'] .kk-objective,
 :root[data-kk-lane='metal'] .kk-minimap-frame {
   border-radius: 0;
   clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
 }
-:root[data-kk-lane='metal'] .kk-slot { border-radius: 3px; }
 
 /* --- B · MILLENNIUM CHROME: translucent plastic, hard bevel, gloss --- */
 :root[data-kk-lane='chrome'] .kk-glass {
@@ -178,27 +163,11 @@
   box-shadow: inset 0 1px 0 #fff, 0 3px 0 #2c4256, 0 18px 44px rgba(0, 0, 0, .45);
   color: #12293d;
 }
-/* chrome is the one lane that inverts text polarity, so the cluster's own
-   light-on-dark values have to be re-pointed rather than patched one by one */
-:root[data-kk-lane='chrome'] .kk-glass .kk-vitals-name,
-:root[data-kk-lane='chrome'] .kk-glass .kk-objective-title,
-:root[data-kk-lane='chrome'] .kk-glass .kk-prompt-verb { color: #12293d; }
-:root[data-kk-lane='chrome'] .kk-glass .kk-step { color: #3b6183; }
-:root[data-kk-lane='chrome'] .kk-glass .kk-step.active { color: #12293d; }
-:root[data-kk-lane='chrome'] .kk-glass .kk-step .dot { box-shadow: inset 0 0 0 1px rgba(18, 41, 61, .35); }
-:root[data-kk-lane='chrome'] .kk-glass .kk-ledger .chip,
+/* chrome is the one lane that inverts text polarity: what is light on dark by itself has to be told */
 :root[data-kk-lane='chrome'] .kk-glass .kk-bar-num,
 :root[data-kk-lane='chrome'] .kk-compass-ticks { color: #12293d; text-shadow: none; }
 :root[data-kk-lane='chrome'] .kk-compass-ticks > span.n { color: #12293d; }
-:root[data-kk-lane='chrome'] .kk-clock,
-:root[data-kk-lane='chrome'] .kk-toast { color: #12293d; }
-:root[data-kk-lane='chrome'] .kk-objective-kicker { color: #6d5111; }
-:root[data-kk-lane='chrome'] .kk-vitals-crest,
-:root[data-kk-lane='chrome'] .kk-slot {
-  background: rgba(255, 255, 255, .55);
-  box-shadow: inset 0 0 0 1px #5d7f9c;
-  color: #12293d;
-}
+:root[data-kk-lane='chrome'] .kk-clock { color: #12293d; }
 :root[data-kk-lane='chrome'] .kk-bar { background: rgba(40, 70, 100, .22); box-shadow: inset 0 0 0 1px #5d7f9c; }
 
 /* --- D · GUILD LEATHER: tooled hide, brass, parchment --- */
@@ -209,16 +178,6 @@
   box-shadow: inset 0 1px 0 rgba(224, 196, 138, .16), var(--kk-sh-panel);
   color: #f0dcb0;
 }
-:root[data-kk-lane='leather'] .kk-vitals-crest,
-:root[data-kk-lane='leather'] .kk-slot {
-  background: linear-gradient(#2a1c11, #180f07);
-  box-shadow: inset 0 3px 6px rgba(0, 0, 0, .85), 0 0 0 1px #4a3520;
-  color: #e0c48a;
-}
-:root[data-kk-lane='leather'] .kk-slot.on { box-shadow: inset 0 3px 6px rgba(0, 0, 0, .85), 0 0 0 2px #e0c48a; }
-:root[data-kk-lane='leather'] .kk-vitals-name,
-:root[data-kk-lane='leather'] .kk-objective-title,
-:root[data-kk-lane='leather'] .kk-prompt-verb { color: #f0dcb0; }
 
 /* What the mirror's window (kk-appearance.css) makes its colours, faces and crests of, in each of the four styles. */
 :root {

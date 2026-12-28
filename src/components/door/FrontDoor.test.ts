@@ -118,7 +118,7 @@ describe('the front door', () => {
     const door = container.querySelector<HTMLElement>('.door')!;
     expect(door.dataset.fold).toBe('wide');
     document.documentElement.style.fontSize = '30px';
-    act(() => resized.get(container.querySelector('.rem')!)!());
+    act(() => resized.get(container.querySelector('.ui-rem')!)!());
     expect(door.dataset.fold).toBe('low');
   });
 

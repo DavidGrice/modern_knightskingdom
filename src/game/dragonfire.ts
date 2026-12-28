@@ -84,7 +84,7 @@ export function breathe(fire: Dragonfire, dragon: Pick<DragonSiegeConfig, 'breat
       fire.burning.push({ id: b.id, x: b.x, z: b.z, fireT: FLARE_SECONDS });
     } else if (!fire.stoneNoted) {
       fire.stoneNoted = true;
-      st.notify(dragon.lines.stoneHolds);
+      st.notify(dragon.lines.stoneHolds, false, 'keep');
     }
     return;
   }
@@ -107,7 +107,7 @@ export function breathe(fire: Dragonfire, dragon: Pick<DragonSiegeConfig, 'breat
     fire.burning.push({ id: next.id, x: next.x, z: next.z, fireT: FLARE_SECONDS });
     alight.add(next.id);
     audio.playAt('flame', next.x, next.z, 0.8);
-    st.notify('🔥 The fire leaps to a neighboring structure!', true);
+    st.notify('The fire leaps to a neighboring structure!', true, 'flame');
   }
 }
 

@@ -26,10 +26,10 @@ export interface EmpireSlice {
   bringPlotIn: (destId: string) => void;
   /** Empire arc, Wave 4: closes the settlement deed at a destination —
    *  claims the plot (a no-op if already claimed via the ordinary
-   *  claimWorld/ClaimBanner path), records the settlement, and grants its
+   *  claimWorld path: offers.ts), records the settlement, and grants its
    *  first residents. x/z/groundY are the player's own position/sampled
    *  ground when they close the deed, same convention claimWorld already
-   *  uses (see ClaimBanner.tsx). */
+   *  uses. */
   foundSettlement: (destId: string, x: number, z: number, groundY: number) => void;
   /** Empire arc, Wave 4: wall-clock settlement income, mirroring
    *  collectTaxes' own cooldown-then-flat-amount shape exactly. */
@@ -82,14 +82,14 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
       set({ lastTaxAt: now, dirty: true });
       st.addItems({ gold: amount }, 'grant');
       audio.play('treasure', 0.7);
-      st.notify(`Collected ${amount} gold in taxes from your kingdom!`, true);
+      st.notify(`Collected ${amount} gold in taxes from your kingdom!`, true, 'coin');
     },
 
     claimWorld: (destId, x, z, groundY) => {
       const st = get();
       if (st.claimedWorlds[destId]) return;
       set({ claimedWorlds: { ...st.claimedWorlds, [destId]: { x, z, groundY } }, dirty: true });
-      st.notify('Land claimed! The aerial build menu ({build}) now works here too.', true);
+      st.notify('Land claimed! The aerial build menu ({build}) now works here too.', true, 'flag');
     },
 
     bringPlotIn: (destId) => {
@@ -110,7 +110,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
           ? { ...b, x: b.x + dx, z: b.z + dz, ...(b.y !== undefined && { y: b.y + up }) } : b)),
         dirty: true,
       });
-      st.notify(`Your plot at ${WORLD_DESTINATION_BY_ID[destId].name} has moved to level ground in the valley, with everything you built on it.`, true);
+      st.notify(`Your plot at ${WORLD_DESTINATION_BY_ID[destId].name} has moved to level ground in the valley, with everything you built on it.`, true, 'flag');
     },
 
     // Empire arc, Wave 4 — see this action's own interface doc comment.
@@ -133,8 +133,8 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
         st.notify(`Not enough to file the deed — ${costText} needed.`);
         return;
       }
-      // claims the plot too if the player never used the ordinary
-      // ClaimBanner for this destination — a harmless no-op if they did
+      // claims the plot too if the player never claimed this destination
+      // in the ordinary way (offers.ts) — a harmless no-op if they did
       // (claimWorld's own guard short-circuits on an existing claim)
       st.claimWorld(destId, x, z, groundY);
       st.addItems(
@@ -153,7 +153,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
       const nameList = names.length > 1
         ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
         : names[0];
-      st.notify(`The deed is filed — ${nameList} take up residence!`, true);
+      st.notify(`The deed is filed — ${nameList} take up residence!`, true, 'people');
     },
 
     collectSettlementYield: (destId) => {
@@ -175,7 +175,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
       set({ settlements: { ...st.settlements, [destId]: { ...settlement, lastCollectedAt: now } }, dirty: true });
       st.addItems({ gold: amount }, 'grant');
       audio.play('treasure', 0.7);
-      st.notify(`Collected ${amount} gold from the settlement!`, true);
+      st.notify(`Collected ${amount} gold from the settlement!`, true, 'coin');
     },
 
     // Wave 27 · Trade Caravan — see data/caravan.ts's own header for why
@@ -226,7 +226,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
       set({ inventory: inv, caravans: { ...st.caravans, [key]: run }, dirty: true });
       audio.play('canter', 0.7);
       const etaMin = Math.round(route.etaMs / 60000);
-      st.notify(`Caravan dispatched with ${n}× ${ITEMS[item]?.name ?? item} — back in about ${etaMin}m.`, true);
+      st.notify(`Caravan dispatched with ${n}× ${ITEMS[item]?.name ?? item} — back in about ${etaMin}m.`, true, 'horse');
     },
 
     collectCaravan: (from, to) => {
@@ -268,6 +268,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
           ? `Bandits hit the road — the caravan limps in with only ${amount}× ${itemName}: ${payout} gold.`
           : `Caravan arrived — ${payout} gold for ${amount}× ${itemName}.`,
         true,
+        'coin',
       );
       // a real caravan collection is the unit that counts, not the dispatch
       // (mirrors rollTripBonus's "a trip = one completed deposit" reasoning)
@@ -298,7 +299,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
         if (bonus > 0) st.addItems({ gold: bonus }, 'grant');
         if (xp > 0) st.addXp('combat', xp);
         audio.play('treasure', 0.8);
-        st.notify(`The raid is repelled — ${destName} holds! +${bonus} gold.`, true);
+        st.notify(`The raid is repelled — ${destName} holds! +${bonus} gold.`, true, 'shield');
         bumpSideQuest('defend', destId, 1);
       } else {
         set({

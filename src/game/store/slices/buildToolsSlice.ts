@@ -128,7 +128,7 @@ export const createBuildToolsSlice: SliceCreator<BuildToolsSlice> = (set, get) =
         id: `bp${seq.blueprint++}`, name: name.trim() || 'Unnamed Blueprint', pieces: blueprintPieces(nearby, st.buildingHp),
       };
       set({ customBlueprints: [...st.customBlueprints, bp], dirty: true });
-      st.notify(`Blueprint "${bp.name}" saved (${bp.pieces.length} pieces)!`, true);
+      st.notify(`Blueprint "${bp.name}" saved (${bp.pieces.length} pieces)!`, true, 'scroll');
       return true;
     },
 
@@ -177,7 +177,7 @@ export const createBuildToolsSlice: SliceCreator<BuildToolsSlice> = (set, get) =
       set({ inventory: inv, buildings: [...st.buildings, ...placed], dirty: true });
       audio.play('brick_link', 0.7);
       if (!st.destination) builtUnderRaid(); // G-09 · Cedric's taunt, if he leads a raid on
-      st.notify(`Blueprint staked out: ${ev.pieces.length} sites marked — now build them!`, true);
+      st.notify(`Blueprint staked out: ${ev.pieces.length} sites marked — now build them!`, true, 'hammer');
       return true;
     },
 
@@ -227,7 +227,7 @@ export const createBuildToolsSlice: SliceCreator<BuildToolsSlice> = (set, get) =
       for (const id of ids) get().removeBuilding(id, false, true);
       set({ demolishRect: null });
       audio.play('brick_collide', 0.7);
-      st.notify(`Cleared ${ids.length} ${ids.length === 1 ? 'piece' : 'pieces'} (${Object.keys(refund).length ? 'half materials refunded' : 'nothing to salvage'})`, true);
+      st.notify(`Cleared ${ids.length} ${ids.length === 1 ? 'piece' : 'pieces'} (${Object.keys(refund).length ? 'half materials refunded' : 'nothing to salvage'})`, true, 'hammer');
     },
 
     // ---- Wave 12 · digging --------------------------------------------
@@ -318,6 +318,7 @@ export const createBuildToolsSlice: SliceCreator<BuildToolsSlice> = (set, get) =
           `Filled in ${pre.fills.length} ${pre.fills.length === 1 ? 'waterway' : 'waterways'}`
           + (pre.refund > 0 ? ` — ${pre.refund} gold back from the spoil.` : '.'),
           true,
+          'hammer',
         );
         return;
       }
@@ -338,7 +339,7 @@ export const createBuildToolsSlice: SliceCreator<BuildToolsSlice> = (set, get) =
       // water is in the grid within the second without this action reaching
       // into the pathfinder.
       audio.play('treasure', 0.55);
-      st.notify(`Dug ${Math.round(pre.area)}m² of waterway for ${pre.cost} gold.`, true);
+      st.notify(`Dug ${Math.round(pre.area)}m² of waterway for ${pre.cost} gold.`, true, 'hammer');
     },
   };
 };

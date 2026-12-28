@@ -65,5 +65,5 @@ export function hitRaiderProp(prop: BreakableProp, amount: number) {
   audio.play('explosion', 0.7);
   st.addItems(prop.salvage, 'grant');
   st.addXp('combat', prop.xp);
-  st.notify(prop.wreckedLine, true);
+  st.notify(prop.wreckedLine, true, 'axe');
 }

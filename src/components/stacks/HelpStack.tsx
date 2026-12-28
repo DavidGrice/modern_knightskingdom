@@ -2,9 +2,9 @@
 import { useAppStore } from '@/game/store/appStore';
 import { useGameStore } from '@/game/store/gameStore';
 import { codeLabel, movementLabel } from '@/game/data/keybinds';
-import { resolveInputDevice, interactLabel, clickHoldLabel, blockLabel, type Bindings, type InputDevice } from '@/game/inputMode';
+import { controlLabel, resolveInputDevice, type Bindings, type InputDevice } from '@/game/inputMode';
+import type { MarkName } from '@/lib/marks';
 import Icon from '../ui/icons/Icon';
-import type { MarkName } from '../ui/icons/marks';
 import { Sheet } from '../ui/kit';
 import { useStackEscape } from './useStackEscape';
 
@@ -14,13 +14,15 @@ interface Step {
   body: string;
 }
 
-/** F-10a · every key named here is the player's own binding (codeLabel of
- *  the keybind map), and the interact, gather and block controls are named
- *  for the device in hand (inputMode.ts) — 'hold E' to gather was wrong on a
- *  keyboard even before any rebind: gathering is a held left-click there. */
+/** How the game is played, told for the device in hand: every key and button named here is the player's own (controlLabel),
+ *  and what has a control on one device alone is told only there. */
 export function helpSteps(b: Bindings, device: InputDevice): Step[] {
-  const k = (action: string) => codeLabel(b.keybinds[action]);
-  const gather = device === 'keyboard' ? 'left-click' : clickHoldLabel(device, b);
+  const on = (action: string) => controlLabel(action, device, b);
+  const keys = device === 'keyboard', touch = device === 'touch';
+  const strike = keys ? 'left-click' : on('attack'), guard = keys ? 'right-click, held' : on('block');
+  // (a pad has no button for the build view: it is opened with its key)
+  const build = touch ? 'Tap the hammer' : `Press ${on('build')}${keys ? '' : ' on the keyboard'}`;
+  const window = (tab: string, action: string) => (touch ? `Tap the satchel and then ${tab}` : `Press ${on(action)}`);
   return [
     {
       title: 'Make your knight',
@@ -30,32 +32,40 @@ export function helpSteps(b: Bindings, device: InputDevice): Step[] {
     {
       title: 'Find your bearings',
       mark: 'boot',
-      body: `${movementLabel(b.keybinds)} walks, ${k('sprint')} sprints (it spends stamina, so pace yourself), ${k('jump')} jumps, and the mouse looks around once you click to lock the cursor (arrow keys work too). Open your Satchel (${k('inventory')}) and expand its Controls line any time for the full key list. Your name, rank and vigour sit top-left, the compass and clock top-right with the tracked quest beneath them, and the bottom band carries your resources, readied gear and the minimap.`,
+      body: touch
+        ? 'The stick under your left thumb walks, and a finger drawn over the world looks around. Of the buttons under your right thumb, » sprints (which takes stamina) and ⤒ jumps. At the top stand your portrait with your vigour and your stamina, the map, and between them what is going on. Under them you find what you carry, what there is to do, and three buttons: the satchel, the build view, and a rest.'
+        : `${keys
+          ? `${movementLabel(b.keybinds)} walks, ${on('sprint')} sprints (which takes stamina), ${on('jump')} jumps, and once you click into the world the mouse looks around.`
+          : `The left stick walks, the right one looks around, ${on('sprint')} sprints (which takes stamina) and ${on('jump')} jumps.`
+        } Your portrait stands at the bottom left, with your vigour, your stamina and what you carry; your weapons in the middle of the lower edge; and at the bottom right the map, the compass and the hour. What there is to do is told at the top right, and under it what has just happened. The satchel (${on('inventory')}) lists every ${keys ? 'key' : 'button'} under Controls.`,
     },
     {
       title: 'Gather',
       mark: 'pick',
-      body: `Walk up to a tree, boulder, fishing spot or herb patch and hold ${gather} — a prompt and a filling progress bar show you’re on the right track. Trees give wood, boulders give stone (and sometimes iron once Mining is learned), the pond gives fish, and forest herb patches give herbs for alchemy.`,
+      body: `Walk up to a tree, a boulder, a fishing spot or a herb patch and hold ${keys ? 'left-click' : on('interact')}: the ring that closes shows how far you are. Trees give wood, boulders stone (and iron, once you have learned Mining), the pond fish, and the herb patches in the woods herbs for draughts.`,
     },
     {
       title: 'Craft',
       mark: 'hammer',
-      body: `Press ${k('craft')} to open Crafting any time. Every recipe in the game is always listed — locked ones show a padlock and exactly what unlocks them (usually a quest). Simple items like planks are crafted by hand; tools and weapons need you standing near the right station (workbench, forge, campfire).`,
+      body: `${window('Crafting', 'craft')} to see everything that can be made. What is still locked says what opens it, which is usually a quest. Planks and the like are made by hand, tools and weapons at a workbench, a forge or a campfire that stands near you.`,
     },
     {
       title: 'Quests and the realm',
       mark: 'scroll',
-      body: `Press ${k('quests')} for the Quest Log — a clear chain from "First Steps" to "Paladin’s Keep", each one unlocking a new skill or building. As you progress, King Leo, Queen Leonora and other court figures arrive in person; press ${interactLabel(device, b)} near them to talk, hear their voiced greeting, and pick up repeatable errands for extra rewards.`,
+      body: `${window('Quests', 'quests')} for the Quest Log. One chain of quests leads from “First Steps” to “Paladin’s Keep”, and each of them teaches you a skill or opens a new building. King Leo, Queen Leonora and others of the court come to see you on the way: press ${on('interact')} near them to talk, for they may have an errand for you. What a place offers you, a land to claim or a trial, is told above your weapons: ${touch ? 'tap it' : `hold ${on('accept')}`} to take it up.`,
     },
     {
       title: 'Build your homestead',
       mark: 'keep',
-      body: `Press ${k('build')} for the aerial Build View: pick a piece from the category tabs on the right, hold left-click to place it (green means valid, red means it isn’t), R rotates it, and right-click removes it for a partial refund. Start with a campfire and workbench — everything else grows from there.`,
+      body: `${build} for the build view, the land seen from above. Choose a piece on the right, point where it is to stand and hold ${touch ? 'your finger there' : 'left-click'}: what shows green will stand, what shows red will not.${touch ? '' : ' R turns it, and a right-click takes a piece away again for a part of what it cost.'} Begin with a campfire and a workbench; everything else grows from there.`,
     },
     {
       title: 'Gear up for combat',
       mark: 'shield',
-      body: `Open your Satchel with ${k('inventory')} to see your equipped weapon and armor on a rotatable paperdoll. Craft a sword for real melee damage and a shield to block (${blockLabel(device, b)}); ${k('swapWeapon')} cycles between melee, crossbow and longbow once you own them. Skeletons rise at night, and raiders test your walls at any hour, most often after dark — a horn sounds first, and a defender posted on a watch tower hears them sooner. Outlaw bands gather strength in the far places of the realm and raid the oftener for it: beat their raids off and they weaken. Armor and a shut gate both help you survive it.`,
+      body: `Your satchel${touch ? '' : ` (${on('inventory')})`} shows what you hold and wear. Make a sword to strike with (${strike}) and a shield to block with (${guard}). ${touch ? 'Tap a weapon at the lower edge to take it in hand.'
+        : keys ? `${['sword', 'halberd', 'spear', 'crossbow'].map(on).join(', ')} and ${on('longbow')} take your weapons in hand, and ${on('swapWeapon')} the next one.`
+        : `${on('swapWeapon')} takes the next weapon in hand.`
+      } Skeletons rise at night. Raiders may come at any hour, most often after dark: a horn sounds first, and sooner if a defender stands watch on a tower. Bands of outlaws gather strength in the far places of the realm, and the stronger they are the more often they raid; beat them off and they weaken. Armor and a shut gate both help.`,
     },
   ];
 }

@@ -54,8 +54,8 @@ export default function ArenaScene({ envId: initialEnvId }: { envId: ArenaEnvId 
   // tickArena). arenaState.env is a plain mutable leaf-module field, not Zustand
   // state, so nothing upstream re-renders on a bare reassignment of it.
   // Polling it here on a `useFrame` throttle is the in-Canvas equivalent of
-  // the rAF-poll convention ArenaHud.tsx/BuildChallengePanel.tsx already use
-  // outside the Canvas for the same kind of non-reactive leaf-module read —
+  // what the HUD does outside the Canvas (components/hud/useReading.ts) for
+  // the same kind of non-reactive leaf-module read —
   // `setEnvId` only actually re-renders on the rare frame a swap really
   // happened, since React bails out on an unchanged value otherwise. The
   // `initialEnvId` prop still supplies the correct value at mount (and stays

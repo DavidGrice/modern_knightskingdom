@@ -1,6 +1,7 @@
 /* The kit: the parts every screen is made of. Where they stand and how large they are, and nothing of how they look: no
    colour of its own, no ornament. That is a style's business (src/skins/), which in its turn never moves or sizes a thing except
-   through the measures named here. So a screen is laid out once and holds in every style.
+   through the measures named here. So a screen is laid out once and holds in every style. (What one reads over the world
+   while one plays: readings.css.)
 
    One measure for all: a rem is 16 px in a window of 1600 x 900, more in a larger window and less in a smaller one, times
    the size of words the player has chosen, as long as there are 20 of them each way. A screen asks how many rem wide it is
@@ -10,7 +11,7 @@
   :root {
     --least: 87.5%;
     font-size: min(var(--ui-size, 1) * clamp(var(--least), 37.5% + .35vw + .5vh, 187.5%), 5vmin);
-    --notch: env(safe-area-inset-top, 0px); /* (for whoever has to measure it: door/useDoorShape.ts) */
+    --notch: env(safe-area-inset-top, 0px); /* (for whoever has to measure it: ui/useMeasures.ts) */
   }
   @media (pointer: coarse) { :root { --least: 100%; } } /* (what a finger has to hit) */
 
@@ -69,6 +70,7 @@
     font: var(--weight-text) var(--size-text) / 1.4 var(--face-text);
     -webkit-font-smoothing: antialiased;
   }
+  .ui-rem { position: absolute; width: 1rem; height: 1rem; visibility: hidden; } /* (to be measured: ui/useMeasures.ts) */
 
   /* ---------- a window: its head, the page one reads and scrolls, its foot ---------- */
   .ui-sheet { --focus: var(--ink); container: sheet / inline-size; position: relative; display: flex; flex-direction: column; min-height: 0; padding: var(--pad-sheet); color: var(--ink); }
@@ -121,7 +123,7 @@
   .ui-prose p + p { margin-top: .625rem; }
 
   /* ---------- what one presses ---------- */
-  .ui-btn, .ui-tab, .ui-close, .ui-switch, .ui-tile, .ui-swatch, .ui-key:is(button) {
+  .ui-btn, .ui-tab, .ui-close, .ui-switch, .ui-tile, .ui-swatch, .ui-key:is(button), .ui-slot:is(button) {
     appearance: none; border: 0; background: none; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;
   }
   .ui-btn:disabled, .ui-tile:disabled { opacity: 1; cursor: not-allowed; } /* (how faint it gets is the style's business) */
@@ -144,9 +146,9 @@
     .ui-foot > .ui-btn:not(.brief) { flex: 1 1 auto; --btn-pad: .75rem; }
   }
 
-  :is(.ui-btn, .ui-tab, .ui-close, .ui-tile, .ui-swatch, .ui-key):enabled:active { transform: translateY(var(--press)); }
+  :is(.ui-btn, .ui-tab, .ui-close, .ui-tile, .ui-swatch, .ui-key, .ui-slot):enabled:active { transform: translateY(var(--press)); }
 
-  :is(.ui-btn, .ui-tab, .ui-close, .ui-switch, .ui-tile, .ui-swatch, .ui-key):focus-visible,
+  :is(.ui-btn, .ui-tab, .ui-close, .ui-switch, .ui-tile, .ui-swatch, .ui-key, .ui-slot):focus-visible,
   .ui-slider:has(:focus-visible) .knob { outline: .1875rem solid var(--focus); outline-offset: var(--focus-gap); }
   .ui-seg label:has(:focus-visible) { outline: .1875rem solid var(--focus); outline-offset: -.25rem; }
 

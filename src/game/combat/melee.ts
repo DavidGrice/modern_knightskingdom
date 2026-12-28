@@ -1,17 +1,14 @@
 'use client';
-// CLN-11 · split out of game/combat.ts unchanged: the player's melee — which weapon is readied, the dodge-roll,
-// the swing itself and what one landed blow does.
+// The player's melee: the dodge-roll, the swing itself and what one landed blow does. (Which weapon it is swung with:
+// readied.ts.)
 import { audio } from '@/lib/audio';
 import { atGuildMaxRank, useGameStore } from '../store/gameStore';
-import { useAppStore } from '../store/appStore';
-import { resolveInputDevice, attackLabel, blockLabel, type Bindings, type InputDevice } from '../inputMode';
 import { callingSignature } from '../data/classes';
 import { ATTR_FX, CALLING_FX, PERK_FX, TALENT_FX } from '../data/effects';
 import { playerState } from '../playerState';
 import { ridingState } from '../riding';
 import { emitSound, SOUND_LOUDNESS } from '@/ai/perception/sounds';
 import { enemyBeliefId } from '@/ai/perception/Belief';
-import { WEAPON_SLOTS, isMeleeSlot, type MeleeWeaponId, type WeaponSlot } from '../data/weapons';
 import {
   COMBO_CHAIN_LENGTH, COMBO_FINISHER_MULT, COMBO_WINDOW_MS, DODGE_COOLDOWN_MS, DODGE_DURATION_MS, DODGE_IFRAME_MS,
   DODGE_STAMINA_COST, FINISHER_STAGGER_S, meleeStatsFor, ownsMeleeSlot,
@@ -21,6 +18,7 @@ import { foesIn, type EnemyData } from './enemyStore';
 import { resolveEnemyKill } from './kill';
 import { knockDown } from './knockdown';
 import { SHIELD_REDUCTION, isFrontalHit } from './shield';
+import { activeMelee } from './readied';
 import { hitRaiderProp, RAIDER_PROPS } from './structures';
 import { gameClock } from '../clock';
 
@@ -48,76 +46,6 @@ export function tryDodge(dirX: number, dirZ: number): boolean {
   combatState.comboCount = 0; // a roll breaks a melee chain, same as a miss
   audio.play('wind1', 0.55); // no dedicated whoosh sample exists — closest honest reuse in the bank
   return true;
-}
-
-/** Which melee weapon is actually in hand. The readied one only counts while
- *  it is still OWNED — selling or losing a halberd has to fall back to the
- *  sword (and the sword to bare fists, which is what 'sword' means when
- *  `inventory.sword` is 0), the same ownership check `rangedMode` has always
- *  made before showing a crossbow. */
-export function activeMelee(): MeleeWeaponId {
-  const mw = combatState.meleeWeapon;
-  // Wave 49 (C1) fix: ownsMeleeSlot recognizes ANY owned tier, not just the
-  // base item — readying a halberd while owning only a Forged/Crested one
-  // used to silently fall back to bare-fisted 'sword' every frame.
-  if (mw !== 'sword' && ownsMeleeSlot(mw, useGameStore.getState().inventory)) return mw;
-  return 'sword';
-}
-
-/** what Q (keyboard) or Y (gamepad) says when a weapon is readied. Each line
- *  names the thing THIS weapon does DIFFERENTLY from the last one, since
- *  that is the only part a player can't see from the viewmodel itself.
- *  F-10a · the aim/draw controls are named for the device in hand and its
- *  bindings (inputMode.ts), not always the mouse's. */
-export function swapHint(slot: WeaponSlot, device: InputDevice, b: Bindings): string {
-  switch (slot) {
-    case 'sword': return '⚔️ Sword readied';
-    case 'halberd': return '🔱 Halberd readied (slow, long reach — one swing sweeps the whole line in front of you)';
-    case 'spear': return '🗡️ Spear readied (longest reach; couch it at a gallop for a charging blow)';
-    case 'crossbow': return `🏹 Crossbow readied (${blockLabel(device, b)} to aim)`;
-    case 'longbow': return `🏹 Longbow readied (hold ${attackLabel(device, b)} to draw, release to loose)`;
-  }
-}
-
-/** Cycle to the next OWNED weapon in WEAPON_SLOTS order and toast what
- *  changed. Wave 15 · moved here from GameScreen.tsx (verbatim logic) so it
- *  is the ONE place both the keyboard's Q switch (GameScreen.tsx) and the
- *  gamepad's Y edge (CombatController.tsx) call, instead of two copies
- *  drifting apart. Doesn't re-check paused/buildMode/panel itself — same
- *  contract as playerAttack() below and fireBolt() (projectiles.ts), the caller already knows its
- *  own gating. */
-export function cycleWeapon(): void {
-  const st = useGameStore.getState();
-  // Wave 49 (C1) fix: 'sword' keeps its own long-standing special case — it
-  // is the bare-fisted baseline, always a valid slot to cycle to whether or
-  // not a real sword has ever been forged (activeMelee's own fallback is the
-  // same rule) — but halberd now recognizes ANY owned tier via ownsMeleeSlot
-  // instead of a flat base-item count, the same fix activeMelee/playerAttack
-  // both needed.
-  const ownsSlot = (k: WeaponSlot) => k === 'sword' || (isMeleeSlot(k) ? ownsMeleeSlot(k, st.inventory) : (st.inventory[k] ?? 0) > 0);
-  if (!WEAPON_SLOTS.some((k) => k !== 'sword' && ownsSlot(k))) return;
-  const current: WeaponSlot = combatState.weapon === 'melee' ? combatState.meleeWeapon : combatState.rangedWeapon;
-  let idx = WEAPON_SLOTS.indexOf(current);
-  let next: WeaponSlot = current;
-  for (let i = 0; i < WEAPON_SLOTS.length; i++) {
-    idx = (idx + 1) % WEAPON_SLOTS.length;
-    if (ownsSlot(WEAPON_SLOTS[idx])) {
-      next = WEAPON_SLOTS[idx];
-      break;
-    }
-  }
-  if (isMeleeSlot(next)) {
-    combatState.weapon = 'melee';
-    combatState.meleeWeapon = next;
-  } else {
-    combatState.weapon = 'ranged';
-    combatState.rangedWeapon = next;
-  }
-  combatState.aiming = false;
-  combatState.drawStart = 0;
-  combatState.comboCount = 0; // Wave 40 (A6) · swapping weapons breaks a melee chain
-  const settings = useAppStore.getState().settings;
-  st.notify(swapHint(next, resolveInputDevice(settings.inputMode, st.activeInputDevice), settings));
 }
 
 /** Resolve ONE landed melee blow: damage, the camp's rally, knockback, and
@@ -260,7 +188,7 @@ export function playerAttack(): boolean {
   const swingDmg = finisher ? dmg * COMBO_FINISHER_MULT : dmg; // reuses this swing's own `dmg`, already computed above from MELEE[kind]
   // one impact sound per SWING, not per body a sweep passes through
   audio.play('brick_collide', 0.8);
-  if (finisher) { audio.play('thud', 0.9); st.notify('Finishing blow!', true); }
+  if (finisher) { audio.play('thud', 0.9); st.notify('Finishing blow!', true, 'swords'); }
   for (const h of landed) landMeleeHit(h.e, h.d, swingDmg, finisher);
   return true;
 }

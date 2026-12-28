@@ -37,9 +37,10 @@ import type { EnemyKind } from './data/enemies';
 import { HOUSE_NAME, contestedPressure, leaningHouse } from './data/allegiance';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { worldEnv } from './env';
-import { capital, hideoutPressure, knownBand, pressureShare, raidingBand, type RaidSource } from './hideouts';
+import { hideoutPressure, knownBand, pressureShare, raidingBand, type RaidSource } from './hideouts';
 import type { Hideout } from './types';
 import { exposeDebug } from '@/lib/debugHooks';
+import { capital } from '@/lib/words';
 import { tickWaveDefense, type WaveDeps } from './waveDefense';
 import { majorEventOn, registerMajorEvent } from './majorEvents';
 import { gameClock } from './clock';
@@ -191,7 +192,7 @@ export function tickSettlementRaid(
     const band = knownBand(source, st.hideouts);
     const who = source.house ? `${HOUSE_NAME[source.house]}'s riders test` : `${band ? capital(band) : 'Outlaws off the road'} fall on`;
     const destName = WORLD_DESTINATION_BY_ID[destId]?.name ?? 'your settlement';
-    st.notify(`${who} your claim at ${destName}!`, true);
+    st.notify(`${who} your claim at ${destName}!`, true, 'swords');
     return;
   }
 
@@ -227,7 +228,7 @@ export function tickSettlementRaid(
     r.active = false;
     deps.removeByWorld(destId);
     st.resolveSettlementRaid(destId, false, 0);
-    st.notify(`The raid overwhelms the watch — ${WORLD_DESTINATION_BY_ID[destId]?.name ?? 'the settlement'}'s next yield will be late.`);
+    st.notify(`The raid overwhelms the watch — ${WORLD_DESTINATION_BY_ID[destId]?.name ?? 'the settlement'}'s next yield will be late.`, false, 'warn');
   } else if (outcome === 'won') {
     r.active = false;
     deps.removeByWorld(destId);

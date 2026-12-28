@@ -29,11 +29,11 @@ export function usePlayerInput() {
   // of waiting up to one frame for the poll loop to notice.
   useEffect(() => {
     const onConnect = (e: GamepadEvent) => {
-      useGameStore.getState().notify(`🎮 Controller connected: ${e.gamepad.id}`);
+      useGameStore.getState().notify(`Controller connected: ${e.gamepad.id}`, false, 'pad');
     };
     const onDisconnect = (e: GamepadEvent) => {
       pad.current = {};
-      useGameStore.getState().notify(`🎮 Controller disconnected: ${e.gamepad.id}`);
+      useGameStore.getState().notify(`Controller disconnected: ${e.gamepad.id}`, false, 'pad');
     };
     window.addEventListener('gamepadconnected', onConnect);
     window.addEventListener('gamepaddisconnected', onDisconnect);

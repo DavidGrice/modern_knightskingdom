@@ -33,8 +33,8 @@ import { standBeforeKing } from './playerPhysics/locomotion';
 import { defendChallengeState, isDefendChallenge } from './challengeModes';
 import { TRIALS, startTrial, trialOf, trialRunning } from './trials';
 import BuildBar, { pieceLock } from '@/components/hud/BuildBar';
-import HUD from '@/components/hud/HUD';
 import PaintJailPanel from '@/components/hud/PaintJailPanel';
+import { eventOf } from '@/components/hud/eventWords';
 import { placeCamera } from '@/components/fps/cameraRig';
 import { agentManager } from '@/ai/core/AgentManager';
 import { resetCompanionAgentSync, syncCompanionAgent } from '@/ai/sync/companionSync';
@@ -46,7 +46,7 @@ import type { CharacterConfig, PlacedBuilding, SaveGame } from './types';
 // travel lock, as they were before this wave (written and run on the base), each with what this wave changed in it on
 // purpose said where it changed.
 
-// a server render reads a store's initial state: the bar and the HUD here read the store as it stands
+// a server render reads a store's initial state: the bar here reads the store as it stands
 vi.mock('@/game/store/gameStore', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/game/store/gameStore')>();
   const store = real.useGameStore;
@@ -81,9 +81,8 @@ afterEach(() => {
   audio.barksMuted = false;
 });
 
-/** the HUD's ceremony banner as it is drawn now, its words alone */
-const banner = () => renderToStaticMarkup(createElement(HUD, {})).match(/<div class="ceremony-banner"[^>]*>(.*?)<\/div><\/div>/)?.[1]
-  .replace(/<[^>]+>/g, '|').replace(/\|+/g, '|') ?? null;
+/** what the banner at the top of the view says now */
+const banner = () => eventOf(game());
 
 /** who was asked to play what, and when (seconds from now), as the ceremony runs its whole length */
 function staged(seconds = 6) {
@@ -117,7 +116,7 @@ describe('golden: before this wave (and what it changed on purpose)', () => {
       expect([game().destination, game().ceremony, game().panel, game().cameraMode]).toEqual(['template-01', { rank }, 'none', 'third']);
       expect(playerState.pendingTeleport).toEqual({ x: NPC_KING.x, z: NPC_KING.z - 2.4, yaw: Math.PI });
       expect(sounds).toEqual(['canter', 'horn']);
-      expect(banner()).toBe(`|${rank}|King Leo bestows the honor upon you`);
+      expect(banner()).toEqual({ title: rank, words: 'King Leo bestows the honor upon you' });
       expect(staged()).toEqual([
         '0.6 king anim_r_gesturepullsword', '2.6 king anim_r_congratulate', '2.7 player anim_r_regalwave', '5.2 over',
       ]);
@@ -166,7 +165,7 @@ describe('golden: before this wave (and what it changed on purpose)', () => {
     useGameStore.setState({ dragonSeen: true });
     game().checkDeeds();
     game().checkDeeds();
-    expect([game().deeds, notes]).toEqual([['dragon_omen'], ['🐉 Deed accomplished: The Omen!']]);
+    expect([game().deeds, notes]).toEqual([['dragon_omen'], ['Deed accomplished: The Omen!']]);
   });
 
   it('the jails: the Jail Cell and the Jail Tower in the Build Bar everywhere, locked by the Guarded Treasury; Challenge V\'s in none', () => {
@@ -316,8 +315,8 @@ describe('the runner on VI', () => {
   it('plays it through: every line in order, the jail given, then done — the notice, the deed and the King\'s ceremony', () => {
     expect(play(setup())).toEqual(LINES);
     expect([at(), campaignObjective(VI, game().campaign)]).toEqual([BEATS.length, null]);
-    expect(notes.filter((n) => /^(Richard's Jail|Challenge VI|🎖️)/.test(n))).toEqual([
-      "Richard's Jail is yours: the Build Bar has it ({build}).", 'Challenge VI complete!', '🎖️ Deed accomplished: Knight of Leo’s Court!',
+    expect(notes.filter((n) => /^(Richard's Jail|Challenge VI|Deed)/.test(n))).toEqual([
+      "Richard's Jail is yours: the Build Bar has it ({build}).", 'Challenge VI complete!', 'Deed accomplished: Knight of Leo’s Court!',
     ]);
     expect([game().ceremony, game().destination]).toEqual([{ title: TITLE }, 'template-01']);
   });
@@ -433,7 +432,7 @@ describe('the runner on VI', () => {
     useGameStore.setState({ photoMode: true });
     play(t);
     expect([game().ceremony, game().photoMode]).toEqual([{ title: TITLE }, false]);
-    expect(banner()).toContain('Knight of Leo');
+    expect(banner()!.title).toBe(TITLE);
   });
 
   it('one horn as it ends, the ceremony\'s own', () => {
@@ -706,7 +705,7 @@ describe('the jail, the player\'s own', () => {
     }
   });
 
-  it('about its site E is never "Return Home" while the challenge has him there', () => {
+  it('about its site E is never "Return home" while the challenge has him there', () => {
     const { x, z } = BUILD.site!;
     for (const key of ['build', 'jailed']) {
       at6(key, { buildings: [jailAt(SITE.x, SITE.z)] });
@@ -862,7 +861,7 @@ describe('the Knighthood', () => {
     game().bestowTitle(TITLE);
     expect([game().destination, game().ceremony, game().panel, game().cameraMode]).toEqual(['template-01', { title: TITLE }, 'none', 'third']);
     expect(playerState.pendingTeleport).toEqual({ x: NPC_KING.x, z: NPC_KING.z - 2.4, yaw: Math.PI });
-    expect(banner()).toBe('|Knight of Leo&#x27;s Court|King Leo knights you, for the last of Richard’s challenges');
+    expect(banner()).toEqual({ title: "Knight of Leo's Court", words: 'King Leo knights you, for the last of Richard’s challenges' });
     expect(staged()).toEqual(['0.6 king anim_r_gesturepullsword', '2.6 king anim_r_congratulate', '2.7 player anim_r_regalwave', '5.2 over']);
     expect(notes.at(-1)).toBe("You are now a Knight of Leo's Court!");
     vi.advanceTimersByTime(10_000);

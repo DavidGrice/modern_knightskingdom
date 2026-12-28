@@ -72,7 +72,7 @@ export function dungeonDirector(st: GameState): boolean {
           if (Math.abs(playerState.x - room.cx) < room.halfX && Math.abs(playerState.z - room.cz) < room.halfZ) {
             room.surviveDeadline = now + SURVIVE_DURATION_MS;
             room.surviveNextSpawn = now;
-            st.notify('Hold the chamber!');
+            st.notify('Hold the chamber!', false, 'shield');
           }
         } else if (!room.cleared && now >= room.surviveDeadline) {
           room.cleared = true;
@@ -113,7 +113,7 @@ export function dungeonDirector(st: GameState): boolean {
       st.grantArmory('helmet', 1);
       st.grantArmory('chestplate', 1);
       st.grantArmory('halberd', 1);
-      st.notify(`The Sealed Crypt is cleared! +${gold} gold, salvaged materials, and a helmet + chestplate + halberd for the Armory.`, true);
+      st.notify(`The Sealed Crypt is cleared! +${gold} gold, salvaged materials, and a helmet + chestplate + halberd for the Armory.`, true, 'key');
       audio.play('treasure', 0.85);
     }
     return true; // the tick then skips the homestead-only spawn systems entirely while inside

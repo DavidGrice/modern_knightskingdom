@@ -394,7 +394,7 @@ describe('the gatehouse opens and shuts', () => {
     expect(gateOpen()).toBe(false);
     game().damageKeepPart('n', 10, 'was battered');
     expect(offered(0, 1.6, -6.8)).toEqual(['gate', 'keep', 'Open the Gatehouse']);
-    expect(offered(0, 0, -6.8)).toEqual(['repair', 'keep', expect.stringMatching(/^Repair Gatehouse \(26\/36\)/)]);
+    expect(offered(0, 0, -6.8)).toEqual(['repair', 'keep', expect.stringMatching(/^Repair the Gatehouse \(26\/36\)/)]);
   });
 
   it('is a hole in the fort\'s seal standing open, as a raised gate is, and closes it shut', () => {

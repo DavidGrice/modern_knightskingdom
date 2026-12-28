@@ -32,6 +32,7 @@ import { BUILDABLE_BY_ID } from './data/buildables';
 import type { JailPaint } from './data/jailSet';
 import { trialRunning } from './trials';
 import { SET_PLANS, setStepCount } from '@/lib/setBuild';
+import { theName } from '@/lib/words';
 import { exposeDebug } from '@/lib/debugHooks';
 
 type Progress = Readonly<Record<string, number>>;
@@ -351,7 +352,7 @@ export function campaignPaints(ground: string | null, campaign: Progress): boole
 /** G-14a · the prompt before the jail while its challenge runs, to a player within reach of where its pieces are laid: the
  *  next piece, to be held into place as the home bench's are, while the challenge waits on it; or, while it waits on
  *  anything else — or a Trial holds the story — the workbench named and not to be worked, for else E there is the
- *  ground's instant "Return Home" (as at the gates, below). G-14b · at Challenge VI's the jail is painted there, from
+ *  ground's instant "Return home" (as at the gates, below). G-14b · at Challenge VI's the jail is painted there, from
  *  a panel; and about the site it has him raise his own on, the jail named so too — once it stands, from anywhere he may
  *  watch Cedric marched to it from: he is told to stand clear of its door, and E there was the way home. */
 export function campaignBenchTarget(destination: string | null, campaign: Progress, x: number, z: number): Target | null {
@@ -376,7 +377,7 @@ export function campaignBenchTarget(destination: string | null, campaign: Progre
   return {
     id: script.set, kind: 'campaign_piece', duration: 0.55, actionable: waits,
     label: waits
-      ? `Set the next piece — ${SET_PLANS[script.set].name} (${campaignJail(destination, campaign).set}/${setStepCount(script.set)})`
+      ? `Set the next piece of ${theName(SET_PLANS[script.set].name)} (${campaignJail(destination, campaign).set}/${setStepCount(script.set)})`
       : BENCH_LABEL,
   };
 }

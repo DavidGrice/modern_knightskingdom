@@ -152,6 +152,3 @@ export function strengthWords(strength: number, quiet = 0): { strength: string; 
   if (strength < SIEGE_STRENGTH) return { strength: men, effect: 'Raids come oftener on their account, and caravans are robbed on the road.' };
   return { strength: men, effect: 'Raids come oftener and with more men, caravans are robbed on the road, and when they come for your homestead they bring a ram.' };
 }
-
-/** "the Reed Wolves" at the head of a sentence */
-export const capital = (s: string) => s[0].toUpperCase() + s.slice(1);

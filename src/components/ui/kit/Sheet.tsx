@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useId, type ComponentProps, type ReactNode } from 'react';
 import Icon from '../icons/Icon';
 import { cls } from './cls';
 
@@ -44,15 +44,13 @@ export function Part({ title, className, children }: { title: ReactNode; classNa
 }
 
 /** A small thing that stands by itself: a save, a note. */
-export function Card({ title, className, alert, children }: {
+export function Card({ title, className, alert, children, ...rest }: {
   title?: ReactNode;
-  className?: string;
   /** read out at once: something is wrong */
   alert?: boolean;
-  children: ReactNode;
-}) {
+} & Omit<ComponentProps<'section'>, 'title'>) {
   return (
-    <section className={cls('ui-card', className)} role={alert ? 'alert' : undefined}>
+    <section className={cls('ui-card', className)} role={alert ? 'alert' : undefined} {...rest}>
       {title && <h3>{title}</h3>}
       {children}
     </section>

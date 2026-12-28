@@ -34,7 +34,7 @@ import {
   tickSettlementRaid,
 } from './settlementRaid';
 import type { WaveDeps } from './waveDefense';
-import RaidBanner from '@/components/hud/RaidBanner';
+import { eventOf } from '@/components/hud/eventWords';
 import RaidReportPanel from '@/components/hud/RaidReportPanel';
 import TravelPanel from '@/components/hud/TravelPanel';
 import { gameClock } from './clock';
@@ -357,7 +357,7 @@ describe('a raid on the homestead', () => {
     // CHANGED (own check): under one of its own, not Gilbert, who is Cedric's — no word of him, nor his voice
     expect([raiders()[0], raiders().includes('gilbert'), raiders().length, raidPlan.source!.house]).toEqual(['bandit', false, 5, null]);
     expect(raidPlan.source!.band).not.toBeNull();
-    expect(notes).toContain('⚔ Outlaws raid your homestead!');
+    expect(notes).toContain('Outlaws raid your homestead!');
     expect(notes.filter((n) => /Gilbert/.test(n))).toEqual([]);
     expect(vi.mocked(audio.playVoice).mock.calls.map((c) => c[0])).not.toContain('greeting_gilbert');
     beaten();
@@ -366,7 +366,7 @@ describe('a raid on the homestead', () => {
     begin();
     establish({ hideouts: at(5, 5, { scouted: true }), alliance: 'cedric' });
     come(true);
-    expect(notes.at(-1)).toMatch(/^⚔ The (Reed Wolves|Broken Lances) raid your homestead!$/);
+    expect(notes.at(-1)).toMatch(/^The (Reed Wolves|Broken Lances) raid your homestead!$/);
   });
 
   it("whose raid it is follows the oath he has as it comes: the crown's knights for none who has left Cedric since the horn, and for one sworn to him since, a band's raid is the band's", () => {
@@ -413,24 +413,24 @@ describe('a raid on the homestead', () => {
   });
 
   it("is named by the horn, the banner and its leader once the band's hideout is found, and not before", () => {
-    const render = () => renderToStaticMarkup(createElement(RaidBanner));
+    const banner = () => eventOf(game())!.title;
     establish({ hideouts: at(3, 0) });
     horn();
-    expect(notes[0]).toMatch(/^📯 The horn! Raiders on the road, coming from /);
-    expect(render()).toContain('Raiders on the road');
+    expect(notes[0]).toMatch(/^The horn! Raiders on the road, coming from /);
+    expect(banner()).toBe('Raiders on the road');
     arrive();
-    expect(notes.at(-1)).toBe('⚔ Gilbert the Bad leads a raid on your homestead!');
+    expect(notes.at(-1)).toBe('Gilbert the Bad leads a raid on your homestead!');
     begin();
     establish({ hideouts: at(3, 0, { scouted: true }) });
     horn();
-    expect(notes[0]).toMatch(/^📯 The horn! Raiders from the Reed Wolves’ hideout on the road, coming from /);
-    expect(render()).toContain('The Reed Wolves on the road');
+    expect(notes[0]).toMatch(/^The horn! Raiders from the Reed Wolves’ hideout on the road, coming from /);
+    expect(banner()).toBe('The Reed Wolves on the road');
     arrive();
-    expect(notes.at(-1)).toBe('⚔ Gilbert the Bad leads the Reed Wolves against your homestead!');
+    expect(notes.at(-1)).toBe('Gilbert the Bad leads the Reed Wolves against your homestead!');
     begin();
     establish({ hideouts: at(3, 0, { scouted: true }), destination: RUINS });
     horn();
-    expect(notes[0]).toMatch(/^📯 Word from home: raiders from the Reed Wolves’ hideout are on the road to the homestead, /);
+    expect(notes[0]).toMatch(/^Word from home: raiders from the Reed Wolves’ hideout are on the road to the homestead, /);
   });
 
   it('beaten off costs the band that sent it a strength, and says so; it is some days before it grows again', () => {

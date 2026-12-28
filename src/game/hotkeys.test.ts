@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HOTKEYS, actionOf, isTyping, pressKey, pressed, releaseKey } from './hotkeys';
+import { HOTKEYS, act, actionOf, canDo, dropKeys, isTyping, pressKey, pressed, releaseKey } from './hotkeys';
 import { closeWheel, commandWheel, steerWheel } from './commandWheel';
 import { DEFAULT_KEYBINDS, KEYBIND_GROUPS, holdRebindListening } from './data/keybinds';
 import { DEFENDER_ORDERS } from './data/defenderOrders';
+import { WEAPON_SLOTS } from './data/weapons';
 import { defenderOrders, resetDefenders } from './defenders';
 import { useAppStore } from './store/appStore';
 import { useGameStore, type GameState } from './store/gameStore';
@@ -72,9 +73,11 @@ describe('whose a key is', () => {
 });
 
 describe('the keys\' table', () => {
-  it('has a row for every action of Options\' Panels group but the map, which listens for its own', () => {
-    const panels = KEYBIND_GROUPS.find((g) => g.label === 'Panels')!.actions.map((a) => a.id);
-    expect(Object.keys(HOTKEYS).sort()).toEqual([...panels.filter((a) => a !== 'minimap'), 'swapWeapon'].sort());
+  it('has a row for every action the options list, but for what is held to move, to look and to act, the roll and the map: these are listened for elsewhere', () => {
+    const elsewhere = [...KEYBIND_GROUPS.find((g) => g.label === 'Movement')!.actions.map((a) => a.id), 'interact', 'dodge', 'minimap'];
+    const listed = KEYBIND_GROUPS.flatMap((g) => g.actions.map((a) => a.id));
+    expect(Object.keys(HOTKEYS).sort()).toEqual(listed.filter((a) => !elsewhere.includes(a)).sort());
+    expect(Object.keys(HOTKEYS)).toEqual(expect.arrayContaining([...WEAPON_SLOTS, 'swapWeapon', 'accept', 'inventory', 'help']));
   });
 
   it('says when each key acts', () => {
@@ -88,7 +91,20 @@ describe('the keys\' table', () => {
       inventory: 'play panel build', craft: 'play panel build', quests: 'play panel build', skills: 'play panel build',
       emotes: 'play panel', roster: 'play panel', lore: 'play panel', bestiary: 'play panel', camera: 'play panel',
       build: 'play build', scan: 'play', tactics: 'play', photoMode: 'play', help: 'play', swapWeapon: 'play',
+      sword: 'play', halberd: 'play', spear: 'play', crossbow: 'play', longbow: 'play', accept: 'play',
     });
+  });
+
+  it('goes for a key and for a finger on a button: what cannot be done just now is not done', () => {
+    useGameStore.setState({ panel: 'crafting' });
+    tap('KeyB');
+    act('build');
+    expect([canDo('build'), game().buildMode]).toEqual([false, false]);
+    useGameStore.setState({ panel: 'none' });
+    act('build');
+    expect([canDo('build'), game().buildMode]).toEqual([true, true]);
+    act('dance');
+    expect(canDo('dance')).toBe(false);
   });
 
   it('the build view opens at home and on land the player holds, never in a room', () => {
@@ -138,7 +154,7 @@ describe('the order wheel', () => {
   it('gives none let go in the middle, after Escape, in a pause, or once the window was left', () => {
     const before = defenderOrders.order;
     tap('KeyT');
-    for (const interrupt of [() => pressKey(key('Escape')), () => useGameStore.setState({ paused: true }), () => closeWheel()]) {
+    for (const interrupt of [() => pressKey(key('Escape')), () => useGameStore.setState({ paused: true }), () => dropKeys()]) {
       useGameStore.setState(PLAY);
       pressKey(key('KeyT'));
       pointAt(FOLLOW);

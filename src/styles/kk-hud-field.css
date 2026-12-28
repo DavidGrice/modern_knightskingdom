@@ -1,56 +1,7 @@
+/* What still wears the old look over the world: the compass, the clock and the small map, until the one instrument takes their
+   place, and the bar of the workshop's window. (All else one sees while one plays: components/hud/hud.css.) */
 @layer old {
-/* ============================================================
-   FIELD HUD — nine clusters, each anchored to a viewport edge.
-   Rule (HANDOFF §5.8): while a side panel is open nothing in the
-   HUD may be horizontally centred; every cluster stacks from an
-   edge at var(--kk-hud-inset).
-   ============================================================ */
-
-/* --- vitals, top-left: one vigour bar with a numeric readout --- */
-.kk-vitals {
-  position: absolute;
-  left: var(--kk-hud-inset);
-  top: var(--kk-hud-inset);
-  border-radius: 16px;
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  padding: 11px 18px 11px 11px;
-  overflow: hidden;
-}
-.kk-vitals-crest {
-  position: relative;
-  flex: none;
-  width: 58px;
-  height: 58px;
-  border-radius: 13px;
-  display: grid;
-  place-items: center;
-  background: rgba(255, 255, 255, .08);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16);
-  color: var(--kk-renown);
-}
-.kk-vitals-main { position: relative; display: flex; flex-direction: column; gap: 7px; width: 240px; }
-.kk-vitals-name-row { display: flex; align-items: baseline; gap: 8px; }
-.kk-vitals-name {
-  font: 500 16px/1 var(--kk-font-display);
-  letter-spacing: -.015em;
-  color: #fff;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.kk-vitals-lv {
-  flex: none;
-  font: 600 9.5px/1 var(--kk-font);
-  letter-spacing: .1em;
-  padding: 3px 7px;
-  border-radius: 99px;
-  background: rgba(255, 255, 255, .12);
-  color: var(--kk-renown);
-}
-/* the vigour bar replaces the row of heart glyphs — a row of 8 hearts
-   cannot show 178/240 and does not scale past 10 (HANDOFF §5.1) */
+/* a bar with its number on it */
 .kk-bar {
   position: relative;
   height: 10px;
@@ -69,11 +20,6 @@
   transition: width .18s ease;
 }
 .kk-bar.vigour > i { background: linear-gradient(90deg, color-mix(in oklch, var(--kk-vigour) 70%, #000), var(--kk-vigour)); }
-.kk-bar.stamina { height: 8px; }
-.kk-bar.stamina > i { background: linear-gradient(90deg, color-mix(in oklch, var(--kk-stamina) 70%, #000), var(--kk-stamina)); }
-.kk-bar.stamina.blocking > i { background: linear-gradient(90deg, #8a5c12, var(--kk-renown)); }
-.kk-bar.xp { height: 8px; }
-.kk-bar.xp > i { background: linear-gradient(90deg, color-mix(in oklch, var(--kk-renown) 65%, #000), var(--kk-renown)); }
 .kk-bar-num {
   position: absolute;
   right: 7px;
@@ -84,42 +30,14 @@
   text-shadow: 0 1px 2px rgba(0, 0, 0, .8);
   pointer-events: none;
 }
-.kk-vitals-sub { display: flex; gap: 7px; }
-.kk-vitals-sub .kk-bar:first-child { flex: 1; }
-.kk-vitals-sub .kk-bar.xp { width: 92px; flex: none; }
-.kk-vitals-flags {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  font: 500 10.5px/1 var(--kk-font);
-  color: rgba(255, 255, 255, .8);
-}
-.kk-vitals-flags .ok { color: var(--kk-ok); }
-.kk-vitals-flags .gold { color: var(--kk-renown); }
 
-/* --- compass strip + world clock, top-right --- */
-.kk-topright {
-  position: absolute;
-  right: var(--kk-hud-inset);
-  top: var(--kk-hud-inset);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 9px;
-}
+/* --- the compass strip and the clock --- */
 .kk-compass {
   position: relative;
   width: 250px;
   height: 32px;
   border-radius: 99px;
   overflow: hidden;
-}
-/* Requested 2026-07-31: Options' "Show FPS counter" switch */
-.kk-fps-readout {
-  font: 700 10px/1 var(--kk-font-num);
-  letter-spacing: .08em;
-  color: rgba(255, 255, 255, .55);
-  padding: 3px 8px;
 }
 .kk-compass-ticks {
   position: absolute;
@@ -176,239 +94,8 @@
   background: rgba(255, 255, 255, .22);
 }
 .kk-clock .pips span.on { background: var(--kk-renown); box-shadow: 0 0 6px var(--kk-renown); }
-/* F-08a · the autosave failed and is retrying */
-.kk-clock.kk-save-chip { color: var(--kk-warn); border-color: var(--kk-warn); }
 
-/* --- objective card, right rail under the compass ---
-   The last item of .kk-topright's column (F-08a), so it sits under whatever
-   chips the column shows. It was pinned at top: 100px, the height of the
-   compass and clock alone, and drew over every chip below the clock. */
-.kk-objective {
-  width: 262px;
-  border-radius: 16px;
-  overflow: hidden;
-}
-
-/* ---------- responsive: vitals vs. compass/clock ----------
-   Audit 2026-08-03: .kk-vitals (left, ~339px) and .kk-topright (right, its
-   .kk-compass alone is 250px) both sit at top: var(--kk-hud-inset) with no
-   responsive rule — below ~633px viewport they overlap outright (250px of
-   overlap at 375px). Fine at 768px (135px clear gap per the same audit), so
-   this only needs the phone tier. .kk-topright drops below .kk-vitals'
-   tallest state (crest + a wrapped flags row) instead of shrinking either
-   cluster's content. (.kk-objective, part of .kk-topright's column since
-   F-08a, moves down with it; the note below is about the top: 226px rule it
-   needed while it was pinned on its own.)
-   Verified live 2026-08-04: this block originally sat BEFORE the
-   unconditional `.kk-objective { top: 100px; ... }` rule above — same
-   selector, same specificity, so per the cascade the later unconditional
-   rule always won regardless of the media query's own condition, and the
-   objective card never actually moved on phone. It fully overlapped and
-   hid the compass/clock underneath (both same top-right corner, same
-   opaque card background) rather than stacking below it as intended.
-   Moved below the base rule it needs to override — plain CSS source-order,
-   not a specificity trick — so the phone-width value actually wins. */
-@media (max-width: 480px) {
-  .kk-topright { top: 126px; }
-}
-.kk-objective-in { position: relative; padding: 13px 16px 15px; }
-.kk-objective-kicker {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font: 600 9.5px/1 var(--kk-font);
-  letter-spacing: .15em;
-  text-transform: uppercase;
-  color: var(--kk-renown);
-}
-.kk-objective-kicker button {
-  margin-left: auto;
-  border: 0;
-  background: rgba(255, 255, 255, .1);
-  border-radius: 6px;
-  padding: 3px 6px;
-  cursor: pointer;
-  color: rgba(255, 255, 255, .8);
-  display: grid;
-  place-items: center;
-}
-.kk-objective-title {
-  margin-top: 7px;
-  font: 500 15px/1.25 var(--kk-font-display);
-  letter-spacing: -.012em;
-  color: #fff;
-}
-.kk-objective-steps { margin-top: 11px; display: flex; flex-direction: column; gap: 8px; }
-.kk-step {
-  display: flex;
-  gap: 9px;
-  align-items: center;
-  font: 400 12px/1.3 var(--kk-font);
-  color: rgba(255, 255, 255, .72);
-}
-.kk-step .dot {
-  flex: none;
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3);
-}
-.kk-step .num { margin-left: auto; font: 600 11px/1 var(--kk-font-num); }
-.kk-step.active { font-weight: 500; color: #fff; }
-.kk-step.active .dot { box-shadow: inset 0 0 0 1px var(--kk-renown); }
-.kk-step.done { color: rgba(255, 255, 255, .45); }
-.kk-step.done .dot { background: var(--kk-ok); color: #06210f; box-shadow: none; }
-
-/* --- reticle + hold-E ring, centre --- */
-.kk-reticle {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35);
-  pointer-events: none;
-}
-.kk-reticle::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 3px;
-  height: 3px;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: #fff;
-}
-.kk-prompt {
-  position: absolute;
-  left: 50%;
-  top: calc(50% + 42px);
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 9px 18px 9px 9px;
-  border-radius: 99px;
-  white-space: nowrap;
-}
-/* one element, no DOM churn per frame — the ring is a conic-gradient
-   whose stop is driven by a CSS custom property */
-.kk-prompt-ring {
-  position: relative;
-  flex: none;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: conic-gradient(var(--kk-renown) calc(var(--kk-hold, 0) * 360deg), rgba(255, 255, 255, .14) 0);
-}
-.kk-prompt-ring > span {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: rgba(12, 18, 14, .92);
-  color: #fff;
-}
-.kk-prompt-verb { font: 500 15px/1.15 var(--kk-font-display); color: #fff; }
-.kk-prompt-key {
-  font: 600 9px/1 var(--kk-font);
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, .68);
-  margin-bottom: 4px;
-}
-.kk-prompt-key b {
-  display: inline-block;
-  padding: 3px 6px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, .16);
-  color: #fff;
-  font-family: var(--kk-font-num);
-  letter-spacing: 0;
-}
-
-/* --- bottom band: ONE flow row, never three independent clusters --- */
-.kk-bottom {
-  position: absolute;
-  left: var(--kk-hud-inset);
-  right: var(--kk-hud-inset);
-  bottom: var(--kk-hud-inset);
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 14px;
-  pointer-events: none;
-}
-.kk-bottom > * { pointer-events: auto; }
-.kk-ledger {
-  display: flex;
-  gap: 7px;
-  align-items: center;
-  padding: 8px 12px;
-  border-radius: 99px;
-  flex-wrap: wrap;
-}
-.kk-ledger .chip {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 5px;
-  font: 600 11.5px/1 var(--kk-font-num);
-  color: rgba(255, 255, 255, .92);
-}
-.kk-ledger .chip.gold { color: var(--kk-renown); }
-.kk-hotbar { display: flex; gap: var(--kk-slot-gap); padding: 8px; border-radius: 20px; }
-.kk-slot {
-  position: relative;
-  width: var(--kk-slot);
-  height: var(--kk-slot);
-  border-radius: 12px;
-  display: grid;
-  place-items: center;
-  border: 0;
-  padding: 0;
-  cursor: pointer;
-  background: rgba(255, 255, 255, .07);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .13);
-  color: rgba(255, 255, 255, .92);
-}
-.kk-slot::before {
-  content: '';
-  position: absolute;
-  left: 4px;
-  right: 4px;
-  top: 3px;
-  height: 38%;
-  border-radius: 99px;
-  background: linear-gradient(rgba(255, 255, 255, .22), rgba(255, 255, 255, 0));
-  pointer-events: none;
-}
-.kk-slot.on { box-shadow: inset 0 0 0 1px var(--kk-renown), 0 0 14px rgba(232, 193, 65, .35); }
-.kk-slot.empty { opacity: .38; }
-.kk-slot .digit {
-  position: absolute;
-  left: 5px;
-  bottom: 2px;
-  font: 600 9px/1 var(--kk-font-num);
-  color: rgba(255, 255, 255, .6);
-}
-.kk-slot .count {
-  position: absolute;
-  right: 5px;
-  bottom: 2px;
-  font: 600 10px/1 var(--kk-font-num);
-  color: #fff;
-}
-
-/* the minimap keeps one shape per lane; glass gets the rounded slab */
+/* --- the small map: one shape per lane, and glass gets the rounded slab --- */
 .kk-minimap-frame {
   position: relative;
   --kk-map: 148px;
@@ -417,99 +104,8 @@
   border-radius: 16px;
   overflow: hidden;
 }
-/* the large one (its key, or Options): as far as the objective card above it lets it grow */
+/* the large one (its key, or Options): as far as what stands above it lets it grow */
 .kk-minimap-frame.large { --kk-map: min(340px, 40vw, 48vh); }
-
-/* --- G-04 · a raid's warning, top centre: on its own layer over the panels (GameScreen.tsx) --- */
-.kk-raid-banner {
-  position: absolute;
-  left: 50%;
-  top: 18px;
-  transform: translateX(-50%);
-  padding: 10px 26px 12px;
-  border-radius: 14px;
-  border-color: rgba(255, 165, 38, .7);
-  text-align: center;
-  animation: kkRaidIn .5s ease;
-}
-.kk-raid-banner .r-kicker {
-  font: 600 10.5px/1 var(--kk-font);
-  letter-spacing: .16em;
-  text-transform: uppercase;
-  color: #ffa526;
-}
-.kk-raid-banner .r-title {
-  margin-top: 5px;
-  font: 700 22px/1.1 var(--kk-font-display);
-  letter-spacing: .06em;
-  text-transform: uppercase;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, .8);
-}
-.kk-raid-banner .r-sub {
-  margin-top: 4px;
-  font: 500 13px/1.2 var(--kk-font);
-  color: rgba(255, 255, 255, .85);
-}
-@keyframes kkRaidIn {
-  0% { opacity: 0; transform: translate(-50%, -10px); }
-  100% { opacity: 1; transform: translate(-50%, 0); }
-}
-
-/* --- G-09 · the subtitle of the line being spoken, low centre: above the claim/challenge banners' slot (bottom 92px),
-       600px wide at most, and never reaching the toasts' column on the right (22 + 300px, and 16px clear) at any
-       width — on a narrow screen it keeps to the left of the column rather than centred under it --- */
-.kk-subtitles {
-  position: absolute;
-  left: max(16px, calc(50% - 300px));
-  right: max(338px, calc(50% - 300px));
-  /* below about 640px, a phone's width, the column leaves no room beside it: the box keeps a width to be read */
-  min-width: min(280px, calc(100% - 32px));
-  bottom: 204px;
-  display: flex;
-  justify-content: center;
-  pointer-events: none;
-}
-.kk-subtitle {
-  padding: 8px 16px;
-  border-radius: 10px;
-  background: rgba(8, 10, 14, .82);
-  font: 500 15px/1.4 var(--kk-font);
-  color: #fff;
-  text-align: center;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, .9);
-}
-.kk-subtitle .who { color: var(--kk-renown); font-weight: 700; margin-right: 4px; }
-
-/* --- toasts, right-middle --- */
-.kk-toasts {
-  position: absolute;
-  right: var(--kk-hud-inset);
-  top: 290px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  align-items: flex-end;
-}
-.kk-toast {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 15px 9px 10px;
-  border-radius: 99px;
-  font: 500 12.5px/1.3 var(--kk-font);
-  color: #fff;
-  max-width: 300px;
-}
-.kk-toast .mark {
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: rgba(255, 255, 255, .14);
-}
-.kk-toast.gold { color: var(--kk-renown); }
 
 /* glass is the default surface for anything floating over the render:
    the world renders BRIGHT, so an opaque panel reads as a hole in it */

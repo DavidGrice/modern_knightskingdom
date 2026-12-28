@@ -212,7 +212,7 @@ describe('the runner', () => {
     expect([at(), played]).toEqual([drawbridge, []]);
     campaignGateWorked(game(), 'drawbridge', (s) => played.push(s));
     expect([at(), played]).toEqual([drawbridge + 1, ['drawbridge']]);
-    // not waiting on a gate now: the gates named, not to be worked (and not E's instant Return Home, which a hold just
+    // not waiting on a gate now: the gates named, not to be worked (and not E's instant Return home, which a hold just
     // done would run into) — and nothing done
     expect(campaignGateTarget(GROUND, game().campaign, ORIGIN.x + g.x, ORIGIN.z + g.z))
       .toMatchObject({ kind: 'campaign_gate', actionable: false, duration: 1.2 });
@@ -223,7 +223,7 @@ describe('the runner', () => {
     expect(t.said).toEqual(['c1s05t4a']);
   });
 
-  it('a Trial under way holds the gates too: they are named, not to be worked (nor E\'s instant Return Home), and working one does nothing', () => {
+  it('a Trial under way holds the gates too: they are named, not to be worked (nor E\'s instant Return home), and working one does nothing', () => {
     const g = SCRIPT.gates!;
     const drawbridge = BEATS.findIndex((b) => 'wait' in b && 'act' in b.wait && b.wait.act === 'drawbridge');
     useGameStore.setState({ campaign: { [GROUND]: drawbridge } });

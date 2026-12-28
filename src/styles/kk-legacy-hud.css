@@ -1,45 +1,17 @@
-/* CLN-32 · split out of globals.css: the older HUD pieces that the field HUD (kk-hud-field.css) did not replace —
-   the .hud layer itself, the rank badge, the ceremony card and friends. */
+/* The layer of what still wears the old look over the world, the thin bars of the old windows, and the satchel's list of
+   controls. */
 @layer old {
 /* ---------- HUD ---------- */
 .hud { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
 .hud > * { pointer-events: none; }
 .hud .clickable, .hud .clickable * { pointer-events: auto; }
-
-.rank-badge {
-  background: rgba(11,13,18,0.85); border: 1px solid var(--gold-dim); border-radius: 8px;
-  padding: 10px 16px; min-width: 230px;
-}
-/* CLN-32 · the small status badge (arena, crypt and challenge readouts): what six call sites used to spell out as
-   one identical inline style object. No lane rule sets any of these three properties. */
-.rank-badge.compact { min-width: 0; padding: 7px 14px; display: inline-block; }
 .xpbar { height: 7px; background: rgba(255,255,255,0.12); border-radius: 4px; margin-top: 7px; overflow: hidden; }
 .xpbar > div { height: 100%; background: linear-gradient(90deg, #7c9f3f, #b7d94e); }
 
-/* the keyboard reference: behind a collapsed toggle in the Satchel panel, so
-   the HUD itself stays clean of anything but the minimap */
+/* the list of controls: behind a collapsed toggle in the Satchel panel */
 .controls-ref {
   background: rgba(11,13,18,0.7); border: 1px solid var(--chrome-2); border-radius: 6px;
   padding: 8px 12px; margin-top: 8px; line-height: 1.7; font-size: 13px; color: rgba(232,217,176,0.85);
 }
 .controls-ref b { color: var(--gold); }
-
-.ceremony-banner {
-  position: absolute; left: 50%; top: 20%; transform: translate(-50%, 0); width: max-content; max-width: 92vw;
-  text-align: center; pointer-events: none; animation: ceremonyIn 1.1s ease;
-}
-.ceremony-banner .c-rank {
-  font-size: 46px; letter-spacing: 4px; color: var(--gold); text-transform: uppercase;
-  text-shadow: 0 0 18px rgba(232,193,65,0.75), 0 2px 4px rgba(0,0,0,0.8);
-}
-.ceremony-banner .c-sub {
-  font-size: 16px; color: var(--parchment); margin-top: 6px; letter-spacing: 1px;
-  text-shadow: 0 2px 4px rgba(0,0,0,0.8);
-}
-@keyframes ceremonyIn {
-  0% { opacity: 0; transform: translate(-50%, -14px) scale(0.92); }
-  20% { opacity: 1; transform: translate(-50%, 0) scale(1.04); }
-  30% { transform: translate(-50%, 0) scale(1); }
-  100% { opacity: 1; }
-}
 }

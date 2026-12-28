@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { menuPads } from './GamepadMenuController';
+import * as offers from '@/game/offers';
 import { useAppStore } from '@/game/store/appStore';
 import { useGameStore } from '@/game/store/gameStore';
 
@@ -29,7 +30,7 @@ beforeEach(() => {
   });
   vi.stubGlobal('requestAnimationFrame', (cb: () => void) => later.push(cb));
 });
-afterEach(() => { vi.unstubAllGlobals(); });
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe("the controller's menu buttons", () => {
   it('Start pauses, and brings him back: once a press, however long it is held', () => {
@@ -51,6 +52,28 @@ describe("the controller's menu buttons", () => {
     poll(tick);
     poll(tick, button().cancel);
     expect(game().panel).toBe('none');
+  });
+
+  it('B held in play takes up what the place offers; the press that shuts a window does not', () => {
+    const held = vi.spyOn(offers, 'holdOffer').mockImplementation(() => {}), gone = vi.spyOn(offers, 'letOfferGo').mockImplementation(() => {});
+    const calls = () => [held.mock.calls.length, gone.mock.calls.length];
+    const tick = menuPads(), { cancel } = button();
+    expect(button().accept).toBe(cancel);
+    poll(tick);
+    poll(tick, cancel);
+    poll(tick, cancel);
+    expect(calls()).toEqual([1, 0]); // once a press
+    poll(tick);
+    poll(tick);
+    expect(calls()).toEqual([1, 1]); // and once as it comes up: a keyboard's hold is not let go by a pad at rest
+    useGameStore.setState({ panel: 'quests' });
+    poll(tick, cancel);
+    poll(tick, cancel);
+    expect([game().panel, ...calls()]).toEqual(['none', 1, 1]);
+    useGameStore.setState({ paused: true });
+    poll(tick);
+    poll(tick, cancel);
+    expect(held).toHaveBeenCalledTimes(1);
   });
 
   it('opens and closes his three panels, but not while paused — nor does a button held through the pause open one after it', () => {

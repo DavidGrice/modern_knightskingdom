@@ -155,9 +155,9 @@ export function bestMeleeTierOwned(kind: MeleeWeaponId, inv: Partial<Record<Item
  *  otherwise ship: forging a tier consumes the item below it (chestplate-
  *  chain style), so a flat `(inv[kind]??0)>0` check reads 0 the moment a
  *  Forged/Crested tier is made, wrongly scoring a real weapon in hand as
- *  bare-fisted. Used by `playerAttack`'s `held` gate, `activeMelee`'s own
- *  ownership check and `cycleWeapon`'s `ownsSlot`, replacing three ad hoc
- *  single-item checks that only ever worked before tiers existed. */
+ *  bare-fisted. Used by `playerAttack`'s `held` gate and by `ownsWeapon`
+ *  (combat/readied.ts), replacing three ad hoc single-item checks that only
+ *  ever worked before tiers existed. */
 export function ownsMeleeSlot(kind: MeleeWeaponId, inv: Partial<Record<ItemId, number>>): boolean {
   return bestMeleeTierOwned(kind, inv) !== null;
 }

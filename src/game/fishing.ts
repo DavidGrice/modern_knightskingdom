@@ -5,7 +5,7 @@
 // Mutable module (like combatState/playerState) so PlayerController's frame
 // loop can drive it without store churn; HUD polls it for the bite meter.
 import { audio } from '@/lib/audio';
-import { atGuildMaxRank, useGameStore } from './store/gameStore';
+import { atGuildMaxRank, useGameStore, type GameState } from './store/gameStore';
 import { callingSignature } from './data/classes';
 import { CALLING_FX, TALENT_FX } from './data/effects';
 import { exposeDebug } from '@/lib/debugHooks';
@@ -59,7 +59,7 @@ function resetFishing() {
 export function tickFishing(
   node: { respawnAt: number | null } | undefined,
   dist: number,
-  notify: (text: string) => void,
+  notify: GameState['notify'],
 ) {
   if (!fishingState.nodeId) return;
   if (!node || node.respawnAt !== null || dist > MAX_RANGE) {
@@ -74,7 +74,7 @@ export function tickFishing(
   } else if (fishingState.phase === 'biting' && now >= fishingState.biteDeadline) {
     fishingState.phase = 'waiting';
     fishingState.nextEventAt = now + 2000 + Math.random() * 3000;
-    notify('The fish got away!');
+    notify('The fish got away!', false, 'fish');
   }
 }
 

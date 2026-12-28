@@ -23,7 +23,7 @@ function world(over: Partial<SettlementRaidTickStore> = {}, list: WaveEnemy[] = 
     settlements: { [CAMP]: { since: FOUNDED, lastCollectedAt: FOUNDED } },
     claimedWorlds: { [CAMP]: claim },
     hideouts: [],
-    notify: (text: unknown, big: unknown) => { calls.push(big === undefined ? ['notify', text] : ['notify', text, big]); },
+    notify: (text: unknown, big: unknown) => { calls.push(big ? ['notify', text, big] : ['notify', text]); },
     resolveSettlementRaid: (id: unknown, won: unknown, frac: unknown) => { calls.push(['resolve', id, won, frac]); },
     ...over,
   } as unknown as SettlementRaidTickStore;

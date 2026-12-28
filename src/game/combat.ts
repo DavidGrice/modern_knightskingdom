@@ -14,7 +14,8 @@
 //   combat/duel.ts           the first-blow duel with Storm
 //   combat/shield.ts         the shielded elite's frontal block (melee and ranged share it)
 //   combat/structures.ts     breaking the raiders' ram and ladder
-//   combat/melee.ts          the swing, the dodge-roll, weapon cycling
+//   combat/readied.ts        which weapon is in hand, and how another gets there
+//   combat/melee.ts          the swing, the dodge-roll
 //   combat/projectiles.ts    bolts, arrows, the spell bolt, stepBolt
 //   combat/session.ts        what a new session resets
 //   combat/debugHooks.ts     the window.__kk* handles
@@ -40,8 +41,9 @@ export { damagePlayer } from './combat/playerDamage';
 export { canChallengeStorm, resolveDuel } from './combat/duel';
 export { resolveEnemyKill } from './combat/kill';
 export type { KillCause } from './combat/kill';
-export { activeMelee, cycleWeapon, playerAttack, tryDodge } from './combat/melee';
+export { activeMelee, activeRanged, cycleWeapon, nextWeapon, ownsWeapon, readyWeapon, weaponInHand } from './combat/readied';
+export { playerAttack, tryDodge } from './combat/melee';
 export {
-  RANGED_CD, activeRanged, bowDrawn, fireArrow, fireBolt, fireSpellBolt, playersShots, stepBolt, useBoltStore,
+  RANGED_CD, bowDrawn, fireArrow, fireBolt, fireSpellBolt, playersShots, stepBolt, useBoltStore,
 } from './combat/projectiles';
 export type { Bolt } from './combat/projectiles';

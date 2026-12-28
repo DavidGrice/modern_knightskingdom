@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
+import type { MarkName } from '@/lib/marks';
 import Icon from '../icons/Icon';
-import type { MarkName } from '../icons/marks';
 import { cls } from './cls';
 
 export interface ButtonProps extends ComponentProps<'button'> {

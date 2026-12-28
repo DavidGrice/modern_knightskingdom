@@ -1,7 +1,6 @@
 'use client';
-// The place the player is visiting, drawn while he is there and not before: its landscape (a bake, see
-// game/templateBake.ts; the Crypt and the arena draw their own), and his flag on the plot he has claimed. (The light over
-// it is DayNight.tsx's.)
+// The landscape of the place the player is visiting, drawn while they are there and not before: a bake (game/templateBake.ts),
+// or what the Crypt and the arena draw of their own. (What stands about in it is Scenery.tsx's, the light over it DayNight.tsx's.)
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { forgetModel, useModel } from '@/game/models';
@@ -22,7 +21,7 @@ function Bake({ dest }: { dest: WorldDestination }) {
   const ground = useRef<THREE.Group>(null);
   useVisitedGround(dest.id, ground);
   useLayoutEffect(() => { useGameStore.getState().bringPlotIn(dest.id); }, [dest.id]);
-  // A place he leaves lets go of all it had on the graphics card (some 1.7 MB of it stayed there after every visit once:
+  // A place they leave lets go of all it had on the graphics card (some 1.7 MB of it stayed there after every visit once:
   // lib/disposeObject3D.ts), and of its file: a journey round the realm would keep every one of them.
   useEffect(() => () => {
     disposeObject3D(land);
@@ -66,34 +65,12 @@ function GrassBelow({ dest }: { dest: WorldDestination }) {
   return <Grass y={valley.lowest - 0.3} reach={Math.hypot(Math.max(x - minX, maxX - x), Math.max(z - minZ, maxZ - z))} />;
 }
 
-/** a pole and a pennant, at the middle of the plot he has claimed */
-function ClaimFlag({ x, z, groundY }: { x: number; z: number; groundY: number }) {
-  return (
-    <group position={[x, groundY, z]}>
-      <mesh position-y={1.1} castShadow>
-        <cylinderGeometry args={[0.04, 0.05, 2.2, 6]} />
-        <meshStandardMaterial color="#6b4a2a" roughness={1} />
-      </mesh>
-      <mesh position={[0.32, 1.9, 0]} rotation-y={Math.PI / 2}>
-        <planeGeometry args={[0.6, 0.4]} />
-        <meshStandardMaterial color="#e8c141" side={THREE.DoubleSide} />
-      </mesh>
-    </group>
-  );
-}
-
 function TemplateWorldRoot({ dest }: { dest: WorldDestination }) {
-  const claim = useGameStore((s) => s.claimedWorlds[dest.id]);
   const at = [dest.origin.x, 0, dest.origin.z] as const;
   // built anew on every visit, and with no plot in it to claim
   if (dest.id === 'dungeon') return <group position={at}><DungeonScene /></group>;
   if (dest.id === 'arena') return <group position={at}><ArenaScene envId={arenaState.env} /></group>;
-  return (
-    <group position={at}>
-      <Bake key={dest.id} dest={dest} />
-      {claim && <ClaimFlag x={claim.x - dest.origin.x} z={claim.z - dest.origin.z} groundY={claim.groundY} />}
-    </group>
-  );
+  return <group position={at}><Bake key={dest.id} dest={dest} /></group>;
 }
 
 // debug/test access only: a live check asks the ground itself how high it is

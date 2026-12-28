@@ -35,9 +35,11 @@
 // keyboard's Escape handler there. It polls on animation frames of its own and not in the world's (useFrame): the world
 // draws no frames while the game is paused, and this is what gets a controller's player back out of the pause.
 import { useEffect } from 'react';
-import { useGameStore, type PanelId } from '@/game/store/gameStore';
-import { useAppStore } from '@/game/store/appStore';
 import type { GamepadAction } from '@/game/data/gamepadInput';
+import { inPlay } from '@/game/inPlay';
+import { holdOffer, letOfferGo } from '@/game/offers';
+import { useAppStore } from '@/game/store/appStore';
+import { useGameStore, type PanelId } from '@/game/store/gameStore';
 
 /** every element the rove/Tab should stop on inside an open panel — mirrors
  *  what a keyboard's own Tab order already reaches natively, so the two
@@ -98,6 +100,12 @@ export function menuPads(): () => void {
     // thing every panel already has a keyboard (Escape) and mouse
     // equivalent for.
     if (edge(gpBtn.cancel) && st.panel !== 'none') st.setPanel('none');
+
+    // B as well, but held: takes up what the place offers (game/offers.ts). `st` is from before this poll, so the press that
+    // shuts a window is not the one that does it
+    if (edge(gpBtn.accept)) {
+      if (inPlay(st)) holdOffer();
+    } else if (was[gpBtn.accept] && !now[gpBtn.accept]) letOfferGo();
 
     // LB / Back-Select / L-stick-click: open/close the three panels above,
     // under the keyboard's own guard for them (GameScreen.tsx): not paused.

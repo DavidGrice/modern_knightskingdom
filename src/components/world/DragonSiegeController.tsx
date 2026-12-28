@@ -118,7 +118,7 @@ function SiegeFlight({ cfg, hitsToRout, onDone }: { cfg: DragonSiegeConfig; hits
       hits.current += 1;
       audio.play('thud', 0.9);
       if (hits.current >= hitsToRout) { finish(true); return; }
-      st.notify(cfg.lines.struck(source, hits.current, hitsToRout), true);
+      st.notify(cfg.lines.struck(source, hits.current, hitsToRout), true, 'crossbow');
     };
 
     // counterplay: any bolt/arrow of the player's passing near the beast stings it
@@ -132,7 +132,7 @@ function SiegeFlight({ cfg, hitsToRout, onDone }: { cfg: DragonSiegeConfig; hits
           finish(true);
           return;
         }
-        st.notify(cfg.lines.boltStruck(hits.current, hitsToRout), true);
+        st.notify(cfg.lines.boltStruck(hits.current, hitsToRout), true, 'crossbow');
       }
     }
   });
@@ -189,8 +189,8 @@ export default function DragonSiegeController({ config: cfg }: { config: DragonS
     // rarer to even reach).
     const drop = routed ? rollBossLegendaryDrop(cfg.boss) : null;
     if (drop) st.addItems({ [drop]: 1 }, 'grant');
-    st.notify(routed ? cfg.lines.routed : cfg.lines.sated, true);
-    if (drop) st.notify(`✨ Among the scorched hoard: ${aName(ITEMS[drop].name)}!`, true);
+    st.notify(routed ? cfg.lines.routed : cfg.lines.sated, true, 'flame');
+    if (drop) st.notify(`Among the scorched hoard: ${aName(ITEMS[drop].name)}!`, true);
     audio.play('horn', 0.8);
   };
   endRef.current = end;
@@ -222,7 +222,7 @@ export default function DragonSiegeController({ config: cfg }: { config: DragonS
         // bossTierScale curve (game/bossEncounter.ts).
         hitsToRoutRef.current = Math.round(cfg.hitsToRoutBase * bossTierScale(cfg.boss));
         cfg.air.busy = true;
-        st.notify(cfg.lines.descends, true);
+        st.notify(cfg.lines.descends, true, 'flame');
         audio.play('horn', 0.95);
         audio.play('warcry', 0.7);
         // Wave 57 (F5): a one-shot, dragon-specific flavor line. The
@@ -235,7 +235,7 @@ export default function DragonSiegeController({ config: cfg }: { config: DragonS
         // movement.
         if (st.villagers.length) {
           const v = pick(st.villagers);
-          st.notify(cfg.lines.scream(v.name), true);
+          st.notify(cfg.lines.scream(v.name), true, 'warn');
         }
         setActive(true);
       }

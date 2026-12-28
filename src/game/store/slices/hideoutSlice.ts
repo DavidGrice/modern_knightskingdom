@@ -2,11 +2,12 @@
 // off. What each does to the record is game/hideouts.ts's; this keeps it (SaveGame.hideouts) and tells the player. G-15b ·
 // and, as each day turns, raises a band's stronghold as its strength calls for (game/strongholds.ts's fortifiedSites,
 // kept with the other socket sites in `sites`).
+import { capital } from '@/lib/words';
 import { worldEnv } from '../../env';
 import { onDayRollover } from '../../dayRollover';
 import { HIDEOUT_AT } from '../../data/hideouts';
 import { WORLD_DESTINATION_BY_ID } from '../../data/worlds';
-import { SIEGE_STRENGTH, burntOut, capital, falconFinds, grownHideouts, hideoutOf, weakenedHideouts } from '../../hideouts';
+import { SIEGE_STRENGTH, burntOut, falconFinds, grownHideouts, hideoutOf, weakenedHideouts } from '../../hideouts';
 import { fortifiedSites } from '../../strongholds';
 import { assaultState } from '../../assault';
 import { siegeState } from '../../siegeCamp';
@@ -49,9 +50,9 @@ export const createHideoutSlice: SliceCreator<HideoutSlice> = (set, get) => {
           const at = WORLD_DESTINATION_BY_ID[h.destination].name;
           const band = h.scouted ? HIDEOUT_AT[h.destination].band : null;
           if (before < 2 && h.strength >= 2 && !band) {
-            get().notify(`Word on the road: outlaws are gathering somewhere about ${at}. The longer they are left, the oftener they will raid.`);
+            get().notify(`Word on the road: outlaws are gathering somewhere about ${at}. The longer they are left, the oftener they will raid.`, false, 'warn');
           } else if (before < SIEGE_STRENGTH && h.strength >= SIEGE_STRENGTH) {
-            get().notify(`${band ? capital(band) : `The outlaws about ${at}`} are strong enough now to bring a ram to your gate.`, true);
+            get().notify(`${band ? capital(band) : `The outlaws about ${at}`} are strong enough now to bring a ram to your gate.`, true, 'warn');
           }
         }
       }
@@ -78,7 +79,7 @@ export const createHideoutSlice: SliceCreator<HideoutSlice> = (set, get) => {
         falcon: `Your falcon has been circling over ${at}: ${band} lie up there.`,
         informant: `You are told where ${band} lie up: at ${at}.`,
       }[by];
-      st.notify(`${how} They are on your travel map now.`, true);
+      st.notify(`${how} They are on your travel map now.`, true, 'pin');
     },
 
     hideoutBeaten: (destination) => {

@@ -69,7 +69,7 @@ export const createWorldSlice: SliceCreator<WorldSlice> = (set, get) => {
       st.addItems({ gold: -next.cost });
       set({ landTier: st.landTier + 1, dirty: true });
       audio.play('treasure', 0.8);
-      st.notify(`Land bought — your holding is now ${aName(next.name)}, ${next.walls} walls per N/S side.`, true);
+      st.notify(`Land bought — your holding is now ${aName(next.name)}, ${next.walls} walls per N/S side.`, true, 'flag');
       // whatever was standing on the new ground is now yours to work
       st.seedNodes();
     },
@@ -129,10 +129,9 @@ export const createWorldSlice: SliceCreator<WorldSlice> = (set, get) => {
       // Stage 3 (Wave 18 #5): this is the generic exit offered at every
       // destination including the arena (leaveArena() below is the OTHER,
       // dedicated way out, reached only from combat.ts's on-death branch —
-      // there's no "Leave Arena" button). Without this, ArenaHud.tsx (which
-      // polls arenaState.active/env directly, with no destination linkage of
-      // its own) kept the "⚔️ … — N kills" badge on screen indefinitely
-      // after an ordinary walk-out. Harmless to call unconditionally, same
+      // there's no "Leave Arena" button). Without this the HUD (which goes by
+      // arenaState.active/env alone: components/hud/taskWords.ts) would go on
+      // telling of the arena after an ordinary walk-out. Harmless to call unconditionally, same
       // as resetDungeon() just above.
       endArenaRun();
       playerState.pendingTeleport = { x: SIGNPOST.x, z: SIGNPOST.z + 3, yaw: 0 };
@@ -152,7 +151,7 @@ export const createWorldSlice: SliceCreator<WorldSlice> = (set, get) => {
       set({ destination: 'dungeon', panel: 'none', dirty: true });
       playerState.pendingTeleport = { x: layout.entryPos.x, z: layout.entryPos.z, yaw: 0 };
       audio.play('canter', 0.8);
-      st.notify('You descend into the Sealed Crypt…', true);
+      st.notify('You descend into the Sealed Crypt…', true, 'key');
     },
 
     // requested 2026-08-03: the endless mob arena, entered from the Travel
@@ -171,7 +170,7 @@ export const createWorldSlice: SliceCreator<WorldSlice> = (set, get) => {
       set({ destination: 'arena', panel: 'none', dirty: true });
       playerState.pendingTeleport = { x: ARENA_ORIGIN.x, z: ARENA_ORIGIN.z, yaw: 0 };
       audio.play('canter', 0.8);
-      st.notify('You enter the arena…', true);
+      st.notify('You enter the arena…', true, 'swords');
     },
 
     // the voluntary-exit path — banks whatever milestone rewards were
@@ -198,7 +197,7 @@ export const createWorldSlice: SliceCreator<WorldSlice> = (set, get) => {
       set({ interior: buildingId, enteredInteriorPos: [b.x, b.z], panel: 'none' });
       playerState.pendingTeleport = enterSpawnFor(def, pocketFor(b.type, b.id));
       audio.play('door_open', 0.7);
-      st.notify(`You step into ${def.name}.`, true);
+      st.notify(`You step into ${def.name}.`, true, 'gate');
     },
 
     exitInterior: () => {
@@ -220,7 +219,7 @@ export const createWorldSlice: SliceCreator<WorldSlice> = (set, get) => {
       set({ treasureOpened: true, dirty: true });
       st.addItems({ gold: 30 }, 'grant');
       audio.play('treasure', 0.9);
-      st.notify('You found 30 gold in the royal treasure chest!', true);
+      st.notify('You found 30 gold in the royal treasure chest!', true, 'coin');
     },
 
     // OD-12 · the clock's mirror (DayNight.tsx, every 2 s) does not mark the save dirty: that wrote the whole save to
@@ -234,7 +233,7 @@ export const createWorldSlice: SliceCreator<WorldSlice> = (set, get) => {
       wakeAtDawn();
       set({ timeOfDay: DAWN, dayCount: worldEnv.dayCount, dirty: true });
       audio.play('bird1', 0.5);
-      get().notify('You sleep soundly and wake at dawn.', true);
+      get().notify('You sleep soundly and wake at dawn.', true, 'sun');
     },
   };
 };

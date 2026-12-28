@@ -20,6 +20,20 @@
     --pad-rim: 0rem;
     --track-h: .75rem;
     --seg-round: 1.0625rem;
+    --portrait: 7.25rem;
+    --pad-person: .75rem 2.5rem .75rem .75rem;
+    --pad-about: .625rem 1rem .75rem;
+    --gap-bars: .3125rem;
+    --pad-goods: .4375rem 1.125rem;
+    --pad-belt: .75rem 1.125rem;
+    --slot-w: 3.875rem;
+    --slot-h: 3.875rem;
+    --slot-gap: .5rem;
+    --slot-drop: .6875rem;
+    --n-side: .5625rem;
+    --n-end: .375rem;
+    --pad-n: 0 .125rem;
+    --pad-over: .375rem 1rem;
 
     --page: #cde3ea;    --ink: #10212a;
     --ink-2: #2f4854;   --card: #cde3ea;    --card-ink: #10212a;
@@ -32,6 +46,7 @@
     --field: #e3f2f6;   --field-ink: #10212a;
     --key: #d3dae1;     --key-ink: #22323c;
     --bad: #8f2a00;
+    --banner: #10212a;  --banner-ink: #c9f56a;
 
     --lime: #b6f02c;
     --orange: #ff7a12;
@@ -131,10 +146,12 @@
       &:is(button):hover { filter: brightness(1.06); }
       &.on { color: #d9f58f; background: #10212a; }
     }
-    .ui-tile {
+    .ui-tile, .ui-slot {
       border-radius: 1rem; background: linear-gradient(180deg, #e3f2f6, #d2e7ee); box-shadow: inset 0 0 0 .125rem rgb(16 33 42 / .75);
-      &:where(:enabled):hover { background: #f4fbfd; }
       &.on { --under: #10212a; color: #d9f58f; background: #10212a; box-shadow: inset 0 0 0 .125rem #10212a, 0 0 0 .1875rem var(--lime); }
+    }
+    .ui-tile {
+      &:where(:enabled):hover:not(.on) { background: #f4fbfd; }
       &.on small { color: #b9cdd6; }
       &:disabled { background: none; color: #56707c; box-shadow: inset 0 0 0 .125rem rgb(16 33 42 / .35); }
       &:disabled small { color: #56707c; }
@@ -152,8 +169,49 @@
       > i { background: #10212a; mask: var(--blocks); }
       &.stamina > i { background: #0f6fae; }
       &.renown > i { background: #c14f00; }
-      > b { text-shadow: 0 0 3px #cde3ea, 0 0 3px #cde3ea; }
+      > b { background: var(--card); box-shadow: 0 0 0 .125rem var(--card), -.25rem 0 0 .125rem var(--card); } /* (its blocks go out where the number stands) */
     }
+
+    /* ---------- over the world: small displays set in silver, and a shell of their own for what one looks at most ---------- */
+    .ui-plate, .ui-notice, .ui-chip, .ui-tag, .ui-said, .ui-over {
+      color: var(--card-ink); background: var(--screen); border-radius: 1.375rem;
+      box-shadow: inset 0 .125rem .3125rem rgb(16 40 55 / .45), 0 0 0 .125rem #44525e, 0 0 0 .3125rem #e6ebef, 0 0 0 .375rem #7b8794, 0 .5rem .875rem rgb(0 10 20 / .4);
+    }
+    .ui-person, .ui-belt {
+      background: var(--shell); border-radius: 4.375rem;
+      box-shadow: inset 0 .125rem 1px #fff, inset 0 -.1875rem .3125rem rgb(40 55 70 / .55), inset 0 0 0 1px rgb(60 75 90 / .5), 0 .75rem 1.625rem rgb(0 10 20 / .45), 0 .1875rem 0 #6d7885;
+    }
+    .ui-person > .about { background: var(--screen); border-radius: 1.25rem; box-shadow: inset 0 .125rem .4375rem rgb(16 40 55 / .6), inset 0 0 0 .125rem rgb(16 33 42 / .7), 0 1px 0 #fff; }
+    .ui-belt { color: var(--card-ink); border-radius: 2.75rem; }
+    .ui-slot > .n { background: var(--under, var(--card)); border-radius: .25rem; }
+    .ui-portrait {
+      border-radius: 50%; box-shadow: 0 0 0 .1875rem #44525e, 0 0 0 .4375rem #eef2f5, 0 0 0 .5rem #7b8794;
+      > .picture { border-radius: 50%; background: radial-gradient(circle at 50% 30%, #bfe6f5, #3b87ae 70%, #1c4a66); }
+      &::after {
+        content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 -.375rem .875rem rgb(0 25 45 / .6);
+        background: radial-gradient(70% 45% at 45% 10%, rgb(255 255 255 / .85), rgb(255 255 255 / .05) 70%, transparent 72%);
+      }
+    }
+    .ui-notice.gold .ico { color: #a34300; }
+    .ui-hold { .run { stroke: rgb(16 33 42 / .25); } .full { stroke: var(--orange); } }
+    .ui-banner {
+      color: var(--banner-ink); background: radial-gradient(circle, rgb(201 245 106 / .1) .8px, transparent 1.1px) 0 0 / 4px 4px, var(--banner); border-radius: 2.75rem;
+      box-shadow: 0 0 0 .125rem #44525e, 0 0 0 .5625rem #e6ebef, 0 0 0 .625rem #7b8794, 0 .875rem 1.625rem rgb(0 10 20 / .45);
+      &::before, &::after {
+        content: ''; position: absolute; top: calc(50% - .5em); left: 1.25em; width: 1em; height: 1em; border-radius: 50%;
+        background: radial-gradient(circle at 35% 30%, #fff, var(--orange) 45%); box-shadow: 0 0 1em var(--orange);
+      }
+      &::after { left: auto; right: 1.25em; }
+      .ui-bar { background: repeating-linear-gradient(90deg, rgb(201 245 106 / .2) 0 8px, transparent 8px 11px); > i { background: var(--banner-ink); } }
+    }
+    .ui-reticle {
+      .under, .run { stroke: #10212a; }
+      .ring { stroke: #fff; }
+      .dot { fill: var(--lime); stroke: #10212a; stroke-width: 1; }
+      .foe { stroke: var(--orange); }
+      .full { stroke: var(--lime); }
+    }
+    .ui-hurt { box-shadow: inset 0 0 9rem 1.5rem #ff5a12; }
 
     .ico {
       .body { fill: currentColor; stroke-width: 1.2; }

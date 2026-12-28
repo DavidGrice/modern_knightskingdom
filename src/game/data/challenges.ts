@@ -1,3 +1,4 @@
+import type { MarkName } from '@/lib/marks';
 import type { LifetimeStats, SkillId } from '../types';
 
 // Wave 52 (D5): every tier now grants a real gold+XP reward (checkChallenges,
@@ -28,7 +29,7 @@ interface ChallengeTier {
 interface ChallengeDef {
   id: string;
   name: string;
-  icon: string;
+  mark: MarkName;
   unit: string;
   metric: (s: LifetimeStats) => number;
   tiers: ChallengeTier[]; // ascending thresholds
@@ -39,7 +40,7 @@ interface ChallengeDef {
 
 export const CHALLENGES: ChallengeDef[] = [
   {
-    id: 'woodcutter', name: 'Woodcutter', icon: '🪓', unit: 'trees chopped',
+    id: 'woodcutter', name: 'Woodcutter', mark: 'axe', unit: 'trees chopped',
     metric: (s) => s.nodesHarvested.tree ?? 0,
     skill: 'woodcutting',
     tiers: [
@@ -49,7 +50,7 @@ export const CHALLENGES: ChallengeDef[] = [
     ],
   },
   {
-    id: 'quarrier', name: 'Quarrier', icon: '⛏️', unit: 'rocks mined',
+    id: 'quarrier', name: 'Quarrier', mark: 'pick', unit: 'rocks mined',
     metric: (s) => s.nodesHarvested.rock ?? 0,
     skill: 'mining',
     tiers: [
@@ -59,7 +60,7 @@ export const CHALLENGES: ChallengeDef[] = [
     ],
   },
   {
-    id: 'angler', name: 'Angler', icon: '🎣', unit: 'fish caught',
+    id: 'angler', name: 'Angler', mark: 'rod', unit: 'fish caught',
     metric: (s) => s.nodesHarvested.fishing ?? 0,
     skill: 'fishing',
     tiers: [
@@ -69,7 +70,7 @@ export const CHALLENGES: ChallengeDef[] = [
     ],
   },
   {
-    id: 'herbalist', name: 'Herbalist', icon: '🌿', unit: 'herbs foraged',
+    id: 'herbalist', name: 'Herbalist', mark: 'herb', unit: 'herbs foraged',
     metric: (s) => s.nodesHarvested.herb ?? 0,
     // matches harvestNode's own existing herb -> farming XP mapping (gameStore.ts)
     skill: 'farming',
@@ -80,7 +81,7 @@ export const CHALLENGES: ChallengeDef[] = [
     ],
   },
   {
-    id: 'architect', name: 'Architect', icon: '🏰', unit: 'pieces placed',
+    id: 'architect', name: 'Architect', mark: 'keep', unit: 'pieces placed',
     metric: (s) => s.buildingsPlaced,
     skill: 'building',
     tiers: [
@@ -90,7 +91,7 @@ export const CHALLENGES: ChallengeDef[] = [
     ],
   },
   {
-    id: 'monster_hunter', name: 'Monster Hunter', icon: '⚔️', unit: 'foes defeated',
+    id: 'monster_hunter', name: 'Monster Hunter', mark: 'swords', unit: 'foes defeated',
     metric: (s) => s.kills,
     skill: 'combat',
     tiers: [
@@ -100,7 +101,7 @@ export const CHALLENGES: ChallengeDef[] = [
     ],
   },
   {
-    id: 'dungeon_delver', name: 'Dungeon Delver', icon: '🗝️', unit: 'crypts cleared',
+    id: 'dungeon_delver', name: 'Dungeon Delver', mark: 'key', unit: 'crypts cleared',
     metric: (s) => s.dungeonsCleared,
     skill: 'combat',
     tiers: [
@@ -110,7 +111,7 @@ export const CHALLENGES: ChallengeDef[] = [
     ],
   },
   {
-    id: 'golden_fortune', name: 'Golden Fortune', icon: '💰', unit: 'gold earned',
+    id: 'golden_fortune', name: 'Golden Fortune', mark: 'coin', unit: 'gold earned',
     metric: (s) => s.goldEarnedLifetime,
     skill: null,
     tiers: [
@@ -120,7 +121,7 @@ export const CHALLENGES: ChallengeDef[] = [
     ],
   },
   {
-    id: 'artisan', name: 'Artisan', icon: '🔨', unit: 'items crafted',
+    id: 'artisan', name: 'Artisan', mark: 'hammer', unit: 'items crafted',
     metric: (s) => s.itemsCrafted,
     skill: 'smithing',
     tiers: [

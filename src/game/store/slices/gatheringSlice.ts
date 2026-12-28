@@ -335,7 +335,7 @@ export const createGatheringSlice: SliceCreator<GatheringSlice> = (set, get) => 
         dirty: true,
       });
       audio.play('graze', 0.5);
-      st.notify(`${def.name} is broken and planted — water it to bring it on.`, true);
+      st.notify(`${def.name} is broken and planted — water it to bring it on.`, true, 'herb');
     },
 
     waterPlot: (plotId) => {
@@ -387,6 +387,7 @@ export const createGatheringSlice: SliceCreator<GatheringSlice> = (set, get) => 
           ? `${def.name} has come in full.`
           : `You water ${def.name} — it thickens (${stage}/${MAX_PLOT_STAGE}).`,
         stage >= MAX_PLOT_STAGE,
+        'herb',
       );
     },
 
@@ -397,7 +398,7 @@ export const createGatheringSlice: SliceCreator<GatheringSlice> = (set, get) => 
       const growTime = cropGrowTime(GROW_TIME, st);
       set({ plots: { ...st.plots, [buildingId]: growTime }, dirty: true });
       audio.play('graze', 0.5);
-      st.notify('Wheat planted. Give it time and sunshine.');
+      st.notify('Wheat planted. Give it time and sunshine.', false, 'wheat');
     },
 
     harvestPlot: (buildingId) => {
@@ -433,7 +434,7 @@ export const createGatheringSlice: SliceCreator<GatheringSlice> = (set, get) => 
       // F-08b · a crop's countdown is a running tally, like the clock (OD-12): it goes with any other save and with the
       // tab-close flush. A crop coming ready marks the save, so it is written within the autosave's 20 s
       if (changed) set(ready ? { plots, dirty: true } : { plots });
-      if (ready) st.notify('🌾 A crop is ready to harvest!', true);
+      if (ready) st.notify('A crop is ready to harvest!', true, 'wheat');
     },
 
     harvestNode: (nodeId) => {
@@ -456,7 +457,7 @@ export const createGatheringSlice: SliceCreator<GatheringSlice> = (set, get) => 
         st.addXp('fishing', 14);
         st.useTool('fishing_rod');
         audio.play('treasure', 0.6);
-        if (got > 0) st.notify(`🐟 You got ${got} fish!`);
+        if (got > 0) st.notify(`You got ${got} fish!`, false, 'fish');
       } else {
         // one harvest action now empties the WHOLE node at once — rolls the
         // exact same per-hit odds/bonuses as before, `node.hitsLeft` times,
@@ -543,11 +544,9 @@ export const createGatheringSlice: SliceCreator<GatheringSlice> = (set, get) => 
         audio.play(node.kind === 'tree' ? 'thud' : node.kind === 'rock' ? 'brick_collide' : 'villager', node.kind === 'herb' ? 0.4 : 0.8);
         // J45 · what you pick up is a PIECE, and it is named as one — you
         // did not gather "3 stone", you gathered three 2x2 stone bricks
-        const label = Object.entries(got)
-          .filter(([, n]) => (n ?? 0) > 0)
-          .map(([id, n]) => `${n}× ${brickLabel(id as ItemId, ITEMS[id as ItemId]?.name ?? id)}`)
-          .join(', ');
-        if (label) st.notify(`You got ${label}!`);
+        const taken = (Object.keys(got) as ItemId[]).filter((id) => (got[id] ?? 0) > 0);
+        const label = taken.map((id) => `${got[id]}× ${brickLabel(id, ITEMS[id]?.name ?? id)}`).join(', ');
+        if (label) st.notify(`You got ${label}!`, false, ITEMS[taken[0]]?.mark);
       }
       // read stats fresh (not the `st` snapshot from the top of this action) —
       // the addItems() call above already wrote its own stats update via its

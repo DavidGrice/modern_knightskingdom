@@ -134,7 +134,7 @@ export function resolveEnemyKill(e: EnemyData, cause: KillCause): void {
       .map(([id, n]) => `${n}× ${ITEMS[id as ItemId]?.name ?? id}`)
       .join(', ');
   }
-  if (rules.line) st.notify(rules.line(e.kind, haul, 'villager' in cause ? cause.villager.name : ''), rules.gold);
+  if (rules.line) st.notify(rules.line(e.kind, haul, 'villager' in cause ? cause.villager.name : ''), rules.gold, 'swords');
   // Cedric's Siege: only the sanctioned final stand ever permanently
   // defeats him — every other spawn of his kind flees well before 0 HP
   // (see game/enemyAi/movement.ts's flee-guard), so reaching this branch with
