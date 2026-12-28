@@ -1,17 +1,7 @@
 'use client';
-// Wave 39 (A4) · transient staging for "Begin New Game+" — same
-// module-singleton convention as arena.ts's arenaState / difficulty.ts's
-// difficultyState / riding.ts's stabledHorses: this is UI-flow scratch state
-// that lives for exactly the hop from MainMenu.tsx to CharacterCreator.tsx,
-// never persisted and never read by anything else, so it has no business
-// inside Zustand or SaveGame.
-//
-// MainMenu.tsx stages the carry the instant the player confirms starting
-// NG+ (after the same overwrite-confirm guard startNew() already uses), then
-// pushes 'create'. CharacterCreator.tsx consumes (and clears) it exactly
-// once, via a lazy useState initializer on mount — so a stray back-
-// navigation into 'create' without going through that button can never
-// resurrect stale data and silently carry it into an ordinary new run.
+// What a New Game+ takes along, on its way from the main menu to where a knight is made. The menu lays it down as one says yes
+// to a New Game+, and `CreateStack` takes it up, once, as it opens: so nobody who comes there by another way has it too. It is
+// never saved.
 import type { SkillId } from './types';
 
 export interface NgPlusCarry {

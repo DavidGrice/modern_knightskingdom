@@ -13,8 +13,7 @@
     0 0 50px rgba(0, 0, 0, 0.8),
     inset 0 1px 0 rgba(255, 255, 255, 0.07),
     inset 0 -3px 12px rgba(0, 0, 0, 0.6);
-  /* same fluid-floor fix as .panel above, same reason (min-width otherwise
-     outranks max-width(86vw) under ~535px, breakpoint-mask notwithstanding) */
+  /* (a bare 460px would outrank max-width in a window narrower than ~535px, and stick out of it) */
   min-width: min(460px, 86vw); max-width: 86vw; max-height: 82vh; overflow-y: auto; z-index: 15;
 }
 /* the six MenuTabs-family panels (Satchel/Crafting/Quests/Abilities/Roster/
@@ -293,12 +292,6 @@
   padding: 10px 14px; font-size: 12px; line-height: 1.6; text-align: left;
 }
 .build-hint b { color: var(--gold); }
-
-/* ---------- pause ---------- */
-.pause-overlay {
-  position: absolute; inset: 0; background: rgba(8,5,2,0.72); z-index: 18;
-  display: flex; align-items: center; justify-content: center;
-}
 
 .loading-note { color: var(--parchment-dark); font-style: italic; text-align: center; padding: 20px; }
 }

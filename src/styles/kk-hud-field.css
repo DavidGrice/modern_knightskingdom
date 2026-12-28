@@ -1,5 +1,3 @@
-/* CLN-32 · split out of kk-screens.css unchanged (that file's header, with the port's history, now opens
-   kk-screen-frontdoor.css). */
 @layer old {
 /* ============================================================
    FIELD HUD — nine clusters, each anchored to a viewport edge.
@@ -96,7 +94,6 @@
   font: 500 10.5px/1 var(--kk-font);
   color: rgba(255, 255, 255, .8);
 }
-.kk-vitals-flags .warn { color: var(--kk-warn); }
 .kk-vitals-flags .ok { color: var(--kk-ok); }
 .kk-vitals-flags .gold { color: var(--kk-renown); }
 

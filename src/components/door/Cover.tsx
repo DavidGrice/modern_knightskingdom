@@ -19,13 +19,14 @@ export function paintCover(sheet: HTMLCanvasElement, skin: Skin, view: CoverView
 /** The picture a style paints for the front door, over the whole window and as sharp as the screen is. */
 export default function Cover({ skin, shape }: { skin: Skin; shape: DoorShape }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const painted = useRef<Skin | null>(null);
+  const painted = useRef<{ skin: Skin; stage: boolean } | null>(null);
   useLayoutEffect(() => {
     const paint = () => {
       paintCover(canvas.current!, skin, shape.view, Math.min(window.devicePixelRatio || 1, 2) * shape.unit);
-      painted.current = skin;
+      painted.current = { skin, stage: shape.stage };
     };
-    if (painted.current !== skin) { paint(); return; } // (before one sees anything of it)
+    // another style, or another screen: before one sees anything of it
+    if (painted.current?.skin !== skin || painted.current.stage !== shape.stage) { paint(); return; }
     const waiting = setTimeout(paint, AT_REST);
     return () => clearTimeout(waiting);
   }, [skin, shape]);

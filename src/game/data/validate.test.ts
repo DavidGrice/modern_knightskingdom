@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { validateGameData } from './validate';
 import { GUILD_QUESTS } from './npcs';
+import { RANKS } from './ranks';
 import { CARAVAN_ROUTES } from './caravan';
 import { SETTLEMENTS, type SettlementDef } from './settlements';
 import type { SideQuestDef } from './cast/types';
@@ -53,6 +54,13 @@ describe('validateGameData', () => {
       expect(v).toHaveLength(1);
       expect(v[0]).toContain('requires-cycle');
     });
+  });
+});
+
+describe('validateGameData · ranks', () => {
+  it('rejects a rank that asks for a quest nobody can be given', () => {
+    RANKS.push({ name: 'Steward', minTotalLevel: 60, title: 'keeper of the keys', quest: 'never_written' });
+    try { expect(validateGameData()).toEqual(["rank 'Steward': 'never_written' is not a main quest"]); } finally { RANKS.pop(); }
   });
 });
 

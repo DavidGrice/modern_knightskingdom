@@ -36,7 +36,7 @@ export default function InterfacePage() {
         <Setting name="Size at the start" hint={<>You change it any time in the game with <kbd className="ui-key">{codeLabel(keybinds.minimap)}</kbd>.</>}>
           <Seg options={MAPS} value={minimapDefaultSize} onPick={(size) => set({ minimapDefaultSize: size })} />
         </Setting>
-        <Setting name="Colour-blind friendly" hint="Colours that can be told apart without red and green.">
+        <Setting name="Color-blind friendly" hint="Colors that can be told apart without red and green.">
           <Switch on={colorblindMode} onChange={(on) => set({ colorblindMode: on })} />
         </Setting>
       </Part>

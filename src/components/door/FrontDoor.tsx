@@ -4,6 +4,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useGameStore } from '@/game/store/gameStore';
 import { useSkin } from '@/skins/Dressed';
+import type { Stands } from '@/skins/view';
 import Cover from './Cover';
 import Hero from './Hero';
 import { knightOf, type Knight } from './knight';
@@ -23,21 +24,27 @@ function whoeverPlays(): Knight | null {
   return character && knightOf({ character, inventory });
 }
 
-export default function FrontDoor({ children }: { children: ReactNode }) {
+/** `stands`: what the screen puts up there (skins/view.ts). */
+export default function FrontDoor({ stands, children }: { stands: Stands; children: ReactNode }) {
   const skin = useSkin();
   const rem = useRef<HTMLElement>(null);
-  const shape = useDoorShape(rem);
+  const shape = useDoorShape(rem, stands);
   const [knight, setKnight] = useState(whoeverPlays);
   const { fold, unit, view, foot, over } = shape;
+  // behind a window that has no room beside it nobody sees them (door.css): they are not drawn there, nor made for it
+  const unseen = stands === 'window' && fold !== 'wide';
+  const [met, setMet] = useState(!unseen);
+  if (!met && !unseen) setMet(true);
   return (
     <div
       className="ui-screen door"
       data-fold={fold}
+      data-stands={stands}
       style={{ '--unit': `${unit}px`, '--cx': view.cx, '--beside': view.page, '--foot': foot, '--over': `${over}px` } as CSSProperties}
     >
       <i ref={rem} className="rem" />
       <Cover skin={skin} shape={shape} />
-      {knight && <Hero knight={knight} light={skin.light} shape={shape} />}
+      {knight && met && <Hero knight={knight} light={skin.light} shape={shape} rests={unseen} />}
       <Stage value={setKnight}>{children}</Stage>
     </div>
   );

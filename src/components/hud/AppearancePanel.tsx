@@ -1,8 +1,8 @@
 'use client';
 // Change how your character looks, mid-game.
 //
-// Appearance used to be a one-shot decision at Forge Your Hero: pick a face
-// and four colours, then live with them for the whole save. That is a poor
+// Appearance used to be a one-shot decision, taken as one makes a knight: pick a
+// face and four colours, then live with them for the whole save. That is a poor
 // trade for something the HUD now shows you constantly (the vitals crest
 // portrait) and which the first-person view wears on its sleeves. This is
 // the same set of choices the creator offers, reachable from the Satchel,

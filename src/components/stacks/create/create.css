@@ -1,0 +1,23 @@
+/* Making a knight (the prints and paints they are made of: character/looks/looks.css). */
+@layer screen {
+  .create-who {
+    display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem; margin-bottom: 1.5rem;
+
+    > .ui-field { flex: 1 1 9rem; max-width: 24rem; }
+    > .ui-seg { margin-bottom: .3125rem; }
+  }
+  .create-end { margin-top: 1.25rem; p + p { margin-top: .5rem; } }
+  .ui-note + .ui-tiles { margin-top: 1rem; }
+  .create-callings {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+
+    .ui-tile { container-type: inline-size; }
+    b { font-size: min(1.0625em, 17cqi); } /* (as large as the longest of them has room) */
+  }
+  .create-journeys { grid-template-columns: repeat(3, minmax(0, 1fr)); .ui-tile { justify-content: flex-start; padding-block: 1.25rem; } }
+
+  @container sheet (width < 36rem) {
+    .create-callings { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+    .create-journeys { grid-template-columns: 100%; .ui-tile { padding-block: .75rem; } }
+  }
+}

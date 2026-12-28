@@ -1,0 +1,47 @@
+/* What a figure looks like, to be picked from: prints, paints, and the colours that go together. */
+@layer screen {
+  /* a print on what it is printed on: a head, with the stud on top, and a body, narrower at the shoulders than at the hips */
+  .prints { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  :is(.prints, .liveries) .ui-tile { container-type: inline-size; justify-content: flex-start; }
+  .prints b { font-size: min(1.0625em, 15.5cqi); } /* (as large as a long word has room; and so are the names of liveries) */
+  .prints b .ico { display: inline-block; width: .9em; height: .9em; vertical-align: -.05em; }
+  .print {
+    position: relative; display: block; width: min(5rem, 88%);
+
+    img { display: block; width: 100%; aspect-ratio: 1; }
+    &.head { margin-top: .4375rem; }
+    &.head img { border-radius: 27% / 25%; }
+    &.head::before { content: ''; position: absolute; left: 31%; right: 31%; bottom: 100%; height: .4375rem; border-radius: .125rem .125rem 0 0; background: #ffd32a; }
+    &.head::after { content: ''; position: absolute; inset: 0; border-radius: 27% / 25%; box-shadow: inset -.5rem -.375rem .75rem rgb(120 70 0 / .35), inset .25rem .25rem .5rem rgb(255 255 255 / .4); }
+    &.body img { clip-path: polygon(13% 0, 87% 0, 100% 100%, 0 100%); }
+  }
+  .ui-tile:disabled .print { filter: grayscale(1); opacity: .6; }
+
+  .paints-of { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; }
+  .paints { display: grid; grid-template-columns: repeat(10, minmax(0, 3rem)); gap: .75rem; margin-top: 1.125rem; }
+  .paints .ui-swatch { width: 100%; height: auto; aspect-ratio: 1; }
+  .paints + .ui-part { margin-top: 1.5rem; }
+  .liveries { grid-template-columns: repeat(4, minmax(0, 1fr)); .ui-tile { flex-direction: row; text-align: left; } b { font-size: min(1.0625em, 11cqi); } }
+  .livery {
+    flex: none; width: 3rem; height: 3rem;
+
+    path { stroke: rgb(0 0 0 / .55); stroke-width: .6; stroke-linejoin: round; }
+    .rest { fill: currentColor; fill-opacity: .25; }
+    .arms { fill: var(--arms); }
+    .hands { fill: var(--hands); }
+    .hips { fill: var(--hips); }
+    .legs { fill: var(--legs); }
+  }
+  @container sheet (width < 42rem) {
+    .prints { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .liveries { .ui-tile { flex-direction: column; text-align: center; } b { font-size: min(1.0625em, 15.5cqi); } }
+  }
+  @container sheet (width < 36rem) {
+    .prints { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    :is(.prints, .liveries) { gap: .5rem; .ui-tile { padding: .5rem .25rem; } }
+  }
+  @container sheet (width < 30rem) { .paints { grid-template-columns: repeat(6, minmax(0, 3rem)); } }
+  @container sheet (width < 24rem) { /* (each colour over its word) */
+    .paints-of .ui-seg { width: 100%; label { flex: 1; flex-direction: column; gap: .25rem; height: auto; padding: .375rem 0; } }
+  }
+}

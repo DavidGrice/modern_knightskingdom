@@ -19,7 +19,7 @@ const MEASURES = new Map(KIT.filter(({ selectors, within }) => selectors[0] === 
 /** what components and the front door say of themselves, in the element (`style={{ '--v': … }}`) or in their own sheet */
 const SAID_ELSEWHERE = new Set([
   ...names(DOOR),
-  ...['components/ui', 'components/ui/kit', 'components/door'].flatMap((folder) => readdirSync(new URL(folder, SRC)).filter((file) => file.endsWith('.tsx'))
+  ...['components/ui', 'components/ui/kit', 'components/door', 'components/character/looks'].flatMap((folder) => readdirSync(new URL(folder, SRC)).filter((file) => file.endsWith('.tsx'))
     .flatMap((file) => [...readFileSync(new URL(`${folder}/${file}`, SRC), 'utf8').matchAll(/'(--[\w-]+)':/g)].map(([, name]) => name))),
 ]);
 

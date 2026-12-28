@@ -1,12 +1,13 @@
 /* The front door: the cover, the knight, the name of the game, and what each screen lays over them. FrontDoor.tsx says how
    it folds (`data-fold`: skins/view.ts), how many pixels a unit of the cover is (`--unit`), how far down the words over the
    name begin in a tall fold (`--over`), and in units how far from the left the middle of the emblem stands (`--cx`), how much
-   room is beside it (`--beside`), and how far down one sees the knight (`--foot`). Everything that is not a part of the cover
-   is measured in rem. */
+   room is beside it (`--beside`), and how far down one sees the knight (`--foot`). What a screen puts up there is its
+   `data-stands`. Everything that is not a part of the cover is measured in rem. */
 @layer screen {
   .door {
     --edge: calc((var(--cx) - 190) * var(--unit)); /* (up to here a window may go: the knight stays in view) */
     isolation: isolate; background: var(--ground);
+    &[data-stands='stage'] { --edge: calc((var(--cx) - 235) * var(--unit)); } /* (and a raised hand too) */
 
     .rem { position: absolute; width: 1rem; height: 1rem; visibility: hidden; }
     .cover { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
@@ -16,6 +17,8 @@
       &[data-there] { opacity: 1; }
     }
     &[data-fold='tall'] .hero { filter: none; mask-image: linear-gradient(#000 82%, transparent); }
+    &[data-fold='tall'][data-stands='stage'] .hero { mask-image: none; }
+    &[data-stands='window']:not([data-fold='wide']) .hero { visibility: hidden; } /* (the window is over them) */
   }
   [data-kk-quality='low'] .door .hero { filter: none; }
 
@@ -77,6 +80,35 @@
   .door:not([data-fold='wide']) > .ui-sheet {
     inset: max(1.25rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right)) max(1.25rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
     width: auto;
+  }
+
+  /* ---------- a window about the knight, and their stage: all there is beside it, or above it ---------- */
+  .door-stage {
+    position: absolute; inset: 0 0 0 var(--edge); display: flex; align-items: flex-end; gap: .625rem; padding: 0 1.25rem 1.25rem;
+
+    > .door-turn { position: absolute; inset: 0; cursor: grab; touch-action: none; }
+    > .door-turn:active { cursor: grabbing; }
+    > .door-turn:focus-visible { outline: .1875rem solid var(--focus); outline-offset: -.5rem; }
+    > .last { margin-left: auto; }
+    > .left .ico { transform: scaleX(-1); }
+  }
+  .door[data-stands='stage']:not([data-fold='wide']) {
+    .ui-title { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; } /* (its tabs say what it is about) */
+    .door-stage { /* (turned by a button at either side of them, and the third over the right one, out of their way) */
+      display: grid; grid-template: 1fr auto auto / auto 1fr auto;
+
+      > .left { grid-area: 3 / 1; }
+      > .last { grid-area: 2 / 3; margin: 0; > span { display: none; } }
+      > :last-child { grid-area: 3 / 3; }
+    }
+  }
+  .door[data-stands='stage'][data-fold='tall'] {
+    > .ui-sheet { top: calc(var(--foot) * var(--unit)); }
+    .door-stage { inset: 0 0 calc(100% - var(--foot) * var(--unit)); padding-bottom: .75rem; }
+  }
+  .door[data-stands='stage'][data-fold='low'] {
+    > .ui-sheet { inset: max(.75rem, env(safe-area-inset-top)) max(.75rem, env(safe-area-inset-right)) max(.75rem, env(safe-area-inset-bottom)) 36%; }
+    .door-stage { inset: 0 64% 0 0; padding: 0 .75rem max(.75rem, env(safe-area-inset-bottom)) max(.75rem, env(safe-area-inset-left)); }
   }
 
   /* how to play: a mark, what it is about, and how it is done */

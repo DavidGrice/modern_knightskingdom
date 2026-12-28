@@ -4,13 +4,14 @@ import { useAppStore, currentScreen } from '@/game/store/appStore';
 import { audio } from '@/lib/audio';
 import { installErrorLog } from '@/lib/errorLog';
 import type { ScreenName } from '@/game/types';
+import type { Stands } from '@/skins/view';
 import AuthStack from './stacks/AuthStack';
 import MainMenu from './stacks/MainMenu';
 import OptionsStack from './stacks/options/OptionsStack';
 import CreditsStack from './stacks/CreditsStack';
-import CharacterCreator from './stacks/CharacterCreator';
+import CreateStack from './stacks/create/CreateStack';
 import GameScreen from './stacks/GameScreen';
-import StatsStack from './stacks/StatsStack';
+import DeedsStack from './stacks/deeds/DeedsStack';
 import HelpStack from './stacks/HelpStack';
 import FrontDoor from './door/FrontDoor';
 import { Asking } from './ui/kit';
@@ -19,7 +20,7 @@ import UiTheme from './ui/UiTheme';
 import Dressed from '@/skins/Dressed';
 
 export default function App() {
-  const screen = useAppStore(currentScreen);
+  const screen = useAppStore(currentScreen), stands = AT_THE_DOOR[screen];
   const setUser = useAppStore((s) => s.setUser);
   const resetTo = useAppStore((s) => s.resetTo);
   const settings = useAppStore((s) => s.settings);
@@ -67,14 +68,16 @@ export default function App() {
       {/* what the screens that are not made of the kit yet go by: the sheet of symbols, and the style as an attribute */}
       <KkIconSprite />
       <UiTheme />
-      {AT_THE_DOOR.has(screen) ? <FrontDoor><Screen name={screen} /></FrontDoor> : <Screen name={screen} />}
+      {stands ? <FrontDoor stands={stands}><Screen name={screen} /></FrontDoor> : <Screen name={screen} />}
       <Asking />
     </Dressed>
   );
 }
 
-/** the screens that stand at the front door (door/FrontDoor.tsx) */
-const AT_THE_DOOR: ReadonlySet<ScreenName> = new Set(['auth', 'menu', 'options', 'credits', 'help']);
+/** the screens that stand at the front door (door/FrontDoor.tsx), and what each puts up there */
+const AT_THE_DOOR: Partial<Record<ScreenName, Stands>> = {
+  auth: 'menu', menu: 'menu', options: 'window', credits: 'window', help: 'window', stats: 'window', create: 'stage',
+};
 
 function Screen({ name }: { name: ScreenName }) {
   switch (name) {
@@ -82,9 +85,9 @@ function Screen({ name }: { name: ScreenName }) {
     case 'menu': return <MainMenu />;
     case 'options': return <OptionsStack />;
     case 'credits': return <CreditsStack />;
-    case 'create': return <CharacterCreator />;
+    case 'create': return <CreateStack />;
     case 'game': return <GameScreen />;
-    case 'stats': return <StatsStack />;
+    case 'stats': return <DeedsStack />;
     case 'help': return <HelpStack />;
   }
 }

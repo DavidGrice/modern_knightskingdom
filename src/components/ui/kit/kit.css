@@ -98,9 +98,13 @@
   @container top (width < 48rem) { .ui-tabs:has(> :nth-child(6)) { --mark: block; --word: absolute; --word-seen: 0; --tab-w: 2.75rem; --tab-pad: .625rem; } }
   @container screen (height < 32rem) { .ui-tabs:has(> :nth-child(4)) { --mark: block; --word: absolute; --word-seen: 0; --tab-w: 2.75rem; --tab-pad: .625rem; } }
   @container top (width < 34rem) {
-    .ui-top > .ui-tabs:has(> :nth-child(4)) { /* a row of their own, all the way across, and on a small phone as large as there is room */
-      container-type: inline-size; --mark: block; --word: absolute; --word-seen: 0; --tab-w: 0; --tab-pad: min(.5rem, 2.4cqi); --tab-gap: .25rem; flex-flow: nowrap; flex-basis: 100%; margin-right: 0;
-      > .ui-tab { flex: 1 1 auto; font-size: min(var(--size-tab), 6.75cqi); }
+    .ui-top > .ui-tabs:has(> :nth-child(3)) { /* a row of their own, all the way across, and on a small phone as large as there is room */
+      container-type: inline-size; --mark: var(--tab-mark); --tab-w: 0; --tab-pad: min(.5rem, 2.4cqi); --tab-gap: .25rem; flex-flow: nowrap; flex-basis: 100%; margin-right: 0;
+      > .ui-tab { flex: 1 1 auto; font-size: min(var(--size-tab), 6cqi); }
+    }
+    .ui-top > .ui-tabs:has(> :nth-child(4)) {
+      --mark: block; --word: absolute; --word-seen: 0;
+      > .ui-tab { font-size: min(var(--size-tab), 6.75cqi); }
       > .on { --mark: var(--tab-mark); flex-shrink: 0; }
     }
   }
@@ -131,9 +135,13 @@
   .ui-btn .last { margin-left: auto; font-size: .75em; } /* a word at the far end */
   .ui-btn > span { min-width: 0; }
   .ui-btn .under { display: block; padding-top: .25em; font-size: .75em; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; } /* a second line, as much of it as there is room for */
+  @container sheet (width < 30rem) {
+    .ui-btn.brief { min-width: calc(var(--btn-h) * 1.3); padding: 0; > .word { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; } }
+  }
   @container sheet (width < 24rem) { /* (words in two lines sooner than out of the window) */
     .ui-btn:not(.large) { height: auto; min-height: var(--btn-h); padding-block: .25rem; line-height: 1.15; white-space: normal; text-wrap: balance; }
-    .ui-foot > .ui-btn { flex: 1 1 auto; --btn-pad: .75rem; }
+    .ui-btn.large { --btn-pad: 1rem; gap: .625rem; font-size: min(1.375rem, 7cqi); }
+    .ui-foot > .ui-btn:not(.brief) { flex: 1 1 auto; --btn-pad: .75rem; }
   }
 
   :is(.ui-btn, .ui-tab, .ui-close, .ui-tile, .ui-swatch, .ui-key):enabled:active { transform: translateY(var(--press)); }
@@ -160,6 +168,11 @@
   .ui-set small { display: block; line-height: 1.3; }
   .ui-set > .ui-slider { width: 17rem; }
   .ui-set + :not(.ui-set) { margin-top: .875rem; }
+  /* and a line of a list is made like it: a mark, what it is, and how much there is */
+  .ui-list { list-style: none; }
+  .ui-set:has(> .ico) { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .ui-set .ui-bar { margin: .375rem 0 .1875rem; }
+  .ui-much { font: var(--weight-num) 1.125em / 1 var(--face-num); text-align: right; }
   @container sheet (width < 36rem) {
     .ui-set:has(> :is(.ui-seg, .ui-slider)) { grid-template-columns: 100%; gap: .5rem; padding: .625rem 0; }
     .ui-set > .ui-slider { width: auto; }
@@ -174,7 +187,8 @@
   }
 
   .ui-seg { position: relative; display: inline-flex; border: 0; border-radius: var(--seg-round); }
-  .ui-seg label { position: relative; display: grid; place-items: center; height: 2.125rem; padding: 0 .9375rem; font-size: .9375em; white-space: nowrap; cursor: pointer; }
+  .ui-seg label { position: relative; display: flex; align-items: center; justify-content: center; gap: .5rem; height: 2.125rem; padding: 0 .9375rem; font-size: .9375em; white-space: nowrap; cursor: pointer; }
+  .ui-seg .ui-swatch { width: 1rem; height: 1rem; }
   .ui-seg label:first-child { border-radius: var(--seg-round) 0 0 var(--seg-round); }
   .ui-seg label:last-child { border-radius: 0 var(--seg-round) var(--seg-round) 0; }
   .ui-unseen { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; opacity: 0; appearance: none; } /* (there for the keyboard and for screen readers) */

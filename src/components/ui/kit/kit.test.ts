@@ -9,7 +9,7 @@ import { createElement as h, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { readCss } from '@/testing/css';
 import Gallery from './Gallery';
-import { ask, Asking, Bar, KeyCap, Setting, Sheet, Tabs, type Tab } from '.';
+import { ask, Asking, Bar, Button, KeyCap, Line, Seg, Setting, Sheet, Tabs, type Tab } from '.';
 
 vi.mock('@/skins/Dressed', () => ({ default: ({ children }: { children: ReactNode }) => children }));
 
@@ -43,11 +43,15 @@ describe('a screen that is made of the kit', () => {
     /\b(confirm|alert|prompt)\(/g, // a window of the browser's: `ask`
     /\btitle=["{]/g, // and its label, which neither a finger nor the keyboard gets to see
   ];
+  /** (a part that has a title of its own shows it) */
+  const TITLED = COMPONENTS.flatMap(([, code]) => [...code.matchAll(/function (\w+)\(\{[^}]*\btitle\b/g)].map(([, name]) => name));
+  const withoutTitles = (code: string) => code.replace(new RegExp(`<(${TITLED.join('|')})\\b[^>]*`, 'g'), '');
 
   it('leaves the looks to the styles and asks nothing through the browser', () => {
     const made = COMPONENTS.filter(([, code]) => /from '[^']*\/kit'/.test(code));
     expect(made.length).toBeGreaterThan(4);
-    const slips = made.flatMap(([file, code]) => SLIPS.flatMap((slip) => [...code.replace(/<(Sheet|Part|Card)\b[^>]*/g, '').matchAll(slip)].map(([found]) => `${file}: ${found}`)));
+    expect(TITLED).toEqual(expect.arrayContaining(['Sheet', 'Part', 'Card']));
+    const slips = made.flatMap(([file, code]) => SLIPS.flatMap((slip) => [...withoutTitles(code).matchAll(slip)].map(([found]) => `${file}: ${found}`)));
     expect(slips).toEqual([]);
   });
 });
@@ -126,6 +130,39 @@ describe('the parts of the kit', () => {
   it('a bar is never less than empty nor more than full', () => {
     const full = (value: number) => render(h(Bar, { of: 'vigour', value })).container.querySelector<HTMLElement>('.ui-bar')!.style.getPropertyValue('--v');
     expect([-.2, .4, 1.3].map(full)).toEqual(['0', '0.4', '1']);
+  });
+
+  it('a line of a list says what there is, how much of it, and how far that is on the way', () => {
+    render(h('ul', { className: 'ui-list' },
+      h(Line, { mark: 'wood', name: 'Trees felled', words: '96 more for level II.', much: '1,204', share: .5 }),
+      h(Line, { name: 'Crypts cleared', much: '0', share: 0 }),
+      h(Line, { name: 'Gold earned', much: '7' })));
+    const [trees, crypts, gold] = screen.getAllByRole('listitem');
+    const parts = (line: HTMLElement) => ['.ico', 'b', 'small', '.ui-bar', '.ui-much'].filter((part) => line.querySelector(part));
+    const along = (line: HTMLElement) => line.querySelector<HTMLElement>('.ui-bar')!.style.getPropertyValue('--v');
+    expect([trees, crypts, gold].map(({ textContent }) => textContent)).toEqual(['Trees felled96 more for level II.1,204', 'Crypts cleared0', 'Gold earned7']);
+    expect([trees, crypts, gold].map(parts)).toEqual([['.ico', 'b', 'small', '.ui-bar', '.ui-much'], ['b', '.ui-bar', '.ui-much'], ['b', '.ui-much']]);
+    expect([trees, crypts].map(along)).toEqual(['0.5', '0']); // (nothing yet, on the way to something, is a bar all the same)
+  });
+
+  it('of a few that have a colour each shows its own, and is called by its name', () => {
+    const pick = vi.fn();
+    render(h(Seg<string>, { label: 'What to color', options: [{ id: 'arms', name: 'Arms', colour: '#b40000' }, { id: 'legs', name: 'Legs', colour: '#101010' }, { id: 'all', name: 'All' }], value: 'arms', onPick: pick }));
+    const parts = within(screen.getByRole('radiogroup', { name: 'What to color' }));
+    const colours = ['Arms', 'Legs', 'All'].map((name) => parts.getByRole('radio', { name }).closest('label')!.querySelector<HTMLElement>('.ui-swatch')?.style.getPropertyValue('--c'));
+    expect(colours).toEqual(['#b40000', '#101010', undefined]);
+    fireEvent.click(parts.getByRole('radio', { name: 'Legs' }));
+    expect(pick.mock.calls).toEqual([['legs']]);
+  });
+
+  it('a button whose words give way in a narrow window is still called by them', () => {
+    render(h(Button, { mark: 'back', brief: true, children: 'Back' }));
+    const back = screen.getByRole('button', { name: 'Back' });
+    expect([back.querySelector('.ico'), back.querySelector('.word')].every(Boolean)).toBe(true);
+    const narrow = RULES.filter(({ selectors }) => selectors.some((s) => s.includes('.brief') && s.includes('.word')));
+    expect(narrow.map(({ within }) => within.some((at) => /^@container sheet \(width < /.test(at)))).toEqual([true]);
+    // (what is not displayed, or hidden, is not heard either)
+    expect(narrow[0].says.map(([what]) => what).filter((what) => /^(display|visibility)$/.test(what))).toEqual([]);
   });
 
   it('the keyboard tabs to the chosen tab and goes on with the arrows, round and round', () => {

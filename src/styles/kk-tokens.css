@@ -8,39 +8,25 @@
 
 :root {
   /* ---------- ground + text (Nocturne base) ---------- */
-  --kk-bg:            #161826;
-  --kk-surface:       #232532;
   --kk-text:          #e9e9ed;
   --kk-text-dim:      #9397ab;
   --kk-text-faint:    #595d6c;
   --kk-divider:       rgba(233,233,237,.16);
 
   /* ---------- neutral ramp (surfaces, borders, chrome) ---------- */
-  --kk-n-100:#f3f5fe; --kk-n-200:#e4e7f5; --kk-n-300:#cfd3e5; --kk-n-400:#b2b6ca;
-  --kk-n-500:#9397ab; --kk-n-600:#75798c; --kk-n-700:#595d6c; --kk-n-800:#3f424d;
-  --kk-n-900:#292b31;
+  --kk-n-500: #9397ab; --kk-n-700: #595d6c; --kk-n-800: #3f424d;
 
-  /* ---------- accent ramp (selection, focus, resolve) ---------- */
-  --kk-a-100:#f5f4ff; --kk-a-200:#e7e5fe; --kk-a-300:#d2cefd; --kk-a-400:#b5abfc;
-  --kk-a-500:#968ae0; --kk-a-600:#796cbf; --kk-a-700:#5d5294; --kk-a-800:#423a6a;
-  --kk-a-900:#2b2741;
-  --kk-accent: var(--kk-a-500);
+  /* ---------- accent ramp (selection, focus) ---------- */
+  --kk-a-400: #b5abfc; --kk-a-500: #968ae0; --kk-accent: var(--kk-a-500);
 
   /* ---------- game roles: derived in OKLCH at the accent's own
        lightness + chroma, so no role shouts louder than another ---------- */
   --kk-vigour:   oklch(0.62 0.135 22);   /* hearts / health           */
   --kk-stamina:  oklch(0.68 0.135 145);  /* stamina / sprint          */
-  --kk-resolve:  var(--kk-a-500);        /* mana / focus              */
   --kk-renown:   oklch(0.75 0.125 84);   /* gold, rank, rewards       */
   --kk-taint:    oklch(0.58 0.150 350);  /* enemy, threat, corruption */
   --kk-ok:       oklch(0.78 0.140 145);  /* "you can afford this"     */
   --kk-warn:     oklch(0.68 0.150 25);   /* "you cannot / danger"     */
-
-  /* ---------- houses (proposal — not yet in the build) ---------- */
-  --kk-house-lion:  oklch(0.75 0.125 84);
-  --kk-house-wyrm:  oklch(0.58 0.150 350);
-  --kk-house-wold:  oklch(0.68 0.135 145);
-  --kk-house-frost: oklch(0.72 0.110 235);
 
   /* ---------- type ---------- */
   --kk-font: Inter, system-ui, sans-serif;
@@ -49,20 +35,12 @@
   --kk-font-display: Inter, system-ui, sans-serif;
 
   /* ---------- spacing: Nocturne 0.7x density ---------- */
-  --kk-s1:2.8px; --kk-s2:5.6px; --kk-s3:8.4px; --kk-s4:11.2px;
-  --kk-s6:16.8px; --kk-s8:22.4px;
   --kk-hud-inset: 22px;   /* every HUD cluster sits this far from the viewport edge */
   --kk-slot: 52px;        /* hotbar + satchel slot                                */
   --kk-slot-gap: 7px;
-  --kk-hit-min: 44px;     /* never smaller for anything clickable                 */
-
-  /* ---------- radii per lane ---------- */
-  --kk-r-sm:4px; --kk-r-md:8px; --kk-r-lg:14px; --kk-r-pill:999px;
+  --kk-r-lg: 14px;
 
   /* ---------- elevation ---------- */
-  --kk-sh-sm: 0 0 0 1px #3f424d;
-  --kk-sh-md: 0 0 0 1px #595d6c, 0 6px 18px rgba(0,0,0,.55);
-  --kk-sh-lg: 0 0 0 1px #9397ab, 0 16px 40px rgba(0,0,0,.65);
   --kk-sh-panel: 0 26px 60px rgba(0,0,0,.55);
 
   /* ---------- Aero Glass's own accent: a lush green, distinct from the blurple system accent ---------- */

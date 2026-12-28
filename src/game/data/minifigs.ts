@@ -35,7 +35,7 @@ const FACE_BASE = '/assets/creator/faces/';
 export const FACE_OPTIONS: FaceOption[] = [
   { id: 'minifigrichardstrong00', label: 'Square-Jawed', gender: 'male', thumb: `${FACE_BASE}minifigrichardstrong00.png` },
   { id: 'minifigjohnmayne00', label: 'Red Moustache', gender: 'male', thumb: `${FACE_BASE}minifigjohnmayne00.png` },
-  { id: 'minifigkingleo00', label: 'Grey Beard', gender: 'male', thumb: `${FACE_BASE}minifigkingleo00.png` },
+  { id: 'minifigkingleo00', label: 'Gray Beard', gender: 'male', thumb: `${FACE_BASE}minifigkingleo00.png` },
   { id: 'minifigcedricbull00', label: 'Black Mane', gender: 'male', thumb: `${FACE_BASE}minifigcedricbull00.png` },
   { id: 'minifiggilbertbad00', label: 'Eyepatch', gender: 'male', thumb: `${FACE_BASE}minifiggilbertbad00.png` },
   { id: 'minifigweezil00', label: 'Stubbled', gender: 'male', thumb: `${FACE_BASE}minifigweezil00.png` },
@@ -62,7 +62,7 @@ export function faceThumbFor(donorId: string): string {
 
 export const CREST_OPTIONS: CrestOption[] = [
   { id: 'minifigrichardstrong00', label: 'Iron Breastplate', gender: 'male', thumb: `${CREST_BASE}minifigrichardstrong00.png` },
-  { id: 'minifigjohnmayne00', label: "Quartermaster's Sash", gender: 'male', thumb: `${CREST_BASE}minifigjohnmayne00.png` },
+  { id: 'minifigjohnmayne00', label: 'Chain of Office', gender: 'male', thumb: `${CREST_BASE}minifigjohnmayne00.png` },
   { id: 'minifigkingleo00', label: 'Rampant Lion', gender: 'male', thumb: `${CREST_BASE}minifigkingleo00.png` },
   { id: 'minifigcedricbull00', label: 'Bull Sigil', gender: 'male', thumb: `${CREST_BASE}minifigcedricbull00.png` },
   { id: 'minifiggilbertbad00', label: 'Green Collar', gender: 'male', thumb: `${CREST_BASE}minifiggilbertbad00.png` },

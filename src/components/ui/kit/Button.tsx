@@ -12,13 +12,15 @@ export interface ButtonProps extends ComponentProps<'button'> {
   large?: boolean;
   /** as wide as what it stands in */
   wide?: boolean;
+  /** in a narrow window its mark has to do, and its words are only heard */
+  brief?: boolean;
 }
 
-export function Button({ kind, mark, large, wide, className, children, ...rest }: ButtonProps) {
+export function Button({ kind, mark, large, wide, brief, className, children, ...rest }: ButtonProps) {
   return (
-    <button type="button" className={cls('ui-btn', kind, large && 'large', wide && 'wide', className)} {...rest}>
+    <button type="button" className={cls('ui-btn', kind, large && 'large', wide && 'wide', brief && 'brief', className)} {...rest}>
       {mark && <Icon name={mark} />}
-      {children}
+      {brief ? <span className="word">{children}</span> : children}
     </button>
   );
 }

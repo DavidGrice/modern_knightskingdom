@@ -139,15 +139,17 @@ src/
 │                      TargetRegistry, Memory), actions/, perception/, config/ (JSON tuning + types),
 │                      *Sync.ts adapters from game state to agents; see src/ai/README.md
 ├── components/
-│   ├── stacks/        screen stacks: Auth, MainMenu, Options, Help, Credits, Stats, CharacterCreator,
-│   │                  GameScreen (+ ScreenShell, the shared screen head/actions)
+│   ├── door/          the front door: the cover of the player's style and the knight before its emblem
+│   ├── stacks/        the screens: Auth, MainMenu, options/, create/ (making a knight), deeds/, Help, Credits,
+│   │                  GameScreen and what stands over it (pause/)
 │   ├── world/         GameWorld, Terrain/Sky, ResourceNodes, Buildings, Npc, Villagers, Defenders, sieges
 │   ├── fps/           PlayerController (movement, collision, interactions), Viewmodel (the hands in view)
 │   ├── build/         BuildController (aerial camera, grid ghost placement)
 │   ├── combat/        CombatController, Enemies, bolts, what siege engines throw, raider siege props, challenge runners
-│   ├── character/     rigged figures, gear/ (what they hold, wear and carry, from the original's molds)
+│   ├── character/     rigged figures, looks/ (faces, crests and colors to pick from), gear/ (what they hold, wear
+│   │                  and carry, from the original's molds)
 │   ├── hud/           HUD, the panel dispatcher + one file per panel, shared/ panel primitives, BuildBar
-│   └── ui/            icons, theme wrapper, a11y helpers
+│   └── ui/            kit/ (the parts every new screen is made of), icons, theme wrapper, a11y helpers
 ├── game/
 │   ├── data/          items, recipes, quests, buildables, ranks, minifigs, world layout
 │   ├── store/         zustand stores (app/navigation/settings + game state), persistence table, session reset
@@ -155,8 +157,9 @@ src/
 │   └── *.ts           systems and mutable per-frame leaf modules (playerState, combat, riding, env, …)
 ├── lib/               minifig/rig assembly, audio, save transport, math/rng/geometry helpers,
 │                      debugHooks (window.__kk* test handles), server db/session helpers
-└── styles/            every stylesheet; app/globals.css imports them in cascade order (tokens, lane themes,
-                       front-door screens, field HUD, then the older panel/HUD system)
+├── skins/             the styles of the interface, a folder each (colors, typefaces, ornaments, cover): loaded when worn
+└── styles/            the older stylesheets, in a cascade layer of their own until their windows are made of the kit;
+                       app/globals.css imports them all in cascade order
 ```
 
 Content is data-driven: new items, recipes, quests and buildables are added in `src/game/data/` without touching systems code. All extracted models are normalized at load (the exporter keeps model-up along −Y; props are flipped upright, scaled to a target height and grounded).

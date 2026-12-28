@@ -98,6 +98,20 @@ export class MinifigAnimator {
     this.settle();
   }
 
+  /** Goes on in the middle of the step in which `other`'s figure is: whoever puts on another look is still the same one, and
+   *  does not begin anew. */
+  takeOver(other: MinifigAnimator) {
+    const { clip, clipName, time, loop, timeScale, fade, onEnd, cue, stance, burden, glance } = other;
+    Object.assign(this, { clip, clipName, time, loop, timeScale, fade, onEnd, cue, stance, burden, glance });
+    for (const [k, { at, fromTurn, fromPlace }] of this.bones.entries()) {
+      const was = other.bones[k];
+      fromTurn.copy(was.fromTurn);
+      fromPlace.copy(was.fromPlace).sub(was.at).add(at); // (their joints need not be at quite the same height)
+    }
+    this.settle();
+    this.update(0);
+  }
+
   /** Lets go of the figure: from now on whoever asked for it moves its joints, and no animation does. */
   release() { this.released = true; }
 

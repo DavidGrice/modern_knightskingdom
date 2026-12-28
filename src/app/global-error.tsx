@@ -10,7 +10,7 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
     <html lang="en">
       <body style={{ margin: 0, minHeight: '100vh', display: 'grid', placeItems: 'center', background: '#2a1c0e', color: '#f1e3c4', fontFamily: 'Georgia, serif' }}>
         <div style={{ textAlign: 'center' }}>
-          <h1>Something Broke</h1>
+          <h1>Something broke</h1>
           <p>The game met an error it could not get past. Your saved journey is safe.</p>
           <button onClick={() => window.location.reload()} style={{ fontSize: 18, padding: '8px 24px' }}>Reload</button>
         </div>

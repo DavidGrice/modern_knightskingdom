@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { bareRig } from '@/testing/figure';
+import { bareRig, still } from '@/testing/figure';
 import { CLIP_FPS, turned, type Turn } from './clips';
 import { UNIT } from '../scale';
 import { BONES } from './joints';
+import { MinifigAnimator } from './MinifigAnimator';
 import { BURDENS, HANDS_UP, SEATED } from './stances';
 
 type Frame = { pos?: number[]; rot?: Turn };
@@ -100,6 +101,42 @@ describe("a figure's animator", () => {
       a.update(0.25 / CLIP_FPS);
       expect(joints.leftarm.quaternion.angleTo(first), `${k}`).toBeLessThan(1e-3);
     }
+  });
+
+  it('goes on in the step of another one, whatever it was in the middle of: the same person in other colours', async () => {
+    serve({
+      step: file(9, { rightarm: (i) => ({ rot: [0, 5 * i, 0] }), hips: (i) => ({ pos: [0, metres(.01 * i), 0] }) }),
+      stride: file(12, { leftarm: (i) => ({ rot: [3 * i, 0, 0] }), hips: (i) => ({ pos: [0, metres(-.02 * i), 0] }) }),
+    });
+    const before = bareRig(), after = bareRig(), ended = vi.fn(), a = before.animator;
+    after.joints.hips.position.y += .1; // (a figure whose legs are longer)
+    const b = new MinifigAnimator(after.joints, still());
+    await a.play('step');
+    a.update(.3);
+    a.stand(HANDS_UP);
+    a.carry(BURDENS.bow);
+    a.glance = .3;
+    await a.play('stride', { loop: false, timeScale: 1.5, cue: 4, onEnd: ended });
+    a.update(.07); // (the one animation is still fading into the other)
+    b.takeOver(a);
+    const same = (what: string) => {
+      for (const bone of BONES) {
+        const { position: { x, y, z }, quaternion } = before.joints[bone], other = after.joints[bone];
+        expect(other.quaternion.toArray(), `${what}: ${bone}`).toEqual(quaternion.toArray().map((q) => expect.closeTo(q, 9)));
+        expect(other.position.toArray(), `${what}: ${bone}`).toEqual([x, expect.closeTo(bone === 'hips' ? y + .1 : y, 9), z]);
+      }
+    };
+    same('at once');
+    for (let k = 1; k < 20; k++) {
+      a.update(.05);
+      b.update(.05);
+      same(`${k}`);
+    }
+    expect(ended).toHaveBeenCalledTimes(2); // (once by each)
+    // asked for what it plays already, on the cue it was swung on, it does not swing again
+    await b.play('stride', { loop: false, timeScale: 1.5, cue: 4 });
+    b.update(0);
+    same('and still');
   });
 
   it('turns the head aside on top of what it plays, and takes no glance along into the next clip', async () => {

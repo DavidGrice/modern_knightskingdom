@@ -19,9 +19,10 @@
     --inner: clamp(.75rem, 3vw, 1.125rem); /* and what is on them from theirs */
     --pad-sheet: 0 0 1.375rem;
     --pad-ends: .875rem var(--side) .75rem;
-    --pad-page: 0 var(--side);
+    --pad-page: .5rem var(--side);
     --pad-rim: 0rem;
     --pad-part: .875rem var(--inner);
+    --gap-top: .75rem;
     --btn-h: 2.375rem;
     --btn-rise: .4375rem;
     --tab-pad: .8125rem;
@@ -160,6 +161,7 @@
       border-radius: .25rem; box-shadow: 0 0 0 .125rem var(--ink);
       &.on { box-shadow: var(--line), 0 0 0 .34375rem var(--yellow), 0 0 0 .46875rem var(--ink); }
     }
+    .ui-seg .ui-swatch { --stud: 1rem; }
 
     /* ---------- bars: a plate one stud wide, and bricks laid on it ---------- */
     .ui-bar {

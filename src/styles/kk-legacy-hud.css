@@ -1,16 +1,11 @@
 /* CLN-32 · split out of globals.css: the older HUD pieces that the field HUD (kk-hud-field.css) did not replace —
-   the .hud layer itself, the rank badge, notices, the ceremony card and friends. */
+   the .hud layer itself, the rank badge, the ceremony card and friends. */
 @layer old {
 /* ---------- HUD ---------- */
 .hud { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
 .hud > * { pointer-events: none; }
 .hud .clickable, .hud .clickable * { pointer-events: auto; }
 
-.crosshair {
-  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  width: 6px; height: 6px; border-radius: 50%;
-  background: rgba(255,255,255,0.85); box-shadow: 0 0 4px rgba(0,0,0,0.9);
-}
 .rank-badge {
   background: rgba(11,13,18,0.85); border: 1px solid var(--gold-dim); border-radius: 8px;
   padding: 10px 16px; min-width: 230px;
@@ -28,14 +23,6 @@
   padding: 8px 12px; margin-top: 8px; line-height: 1.7; font-size: 13px; color: rgba(232,217,176,0.85);
 }
 .controls-ref b { color: var(--gold); }
-
-.notifications { position: absolute; bottom: 110px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.notif {
-  background: rgba(11,13,18,0.9); border: 1px solid var(--gold-dim); color: var(--parchment);
-  border-radius: 6px; padding: 7px 16px; font-size: 14.5px; animation: notifIn 0.25s ease;
-}
-.notif.gold { color: var(--gold); border-color: var(--gold); }
-@keyframes notifIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; } }
 
 .ceremony-banner {
   position: absolute; left: 50%; top: 20%; transform: translate(-50%, 0); width: max-content; max-width: 92vw;

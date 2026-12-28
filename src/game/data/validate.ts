@@ -57,6 +57,7 @@ export function validateGameData(): string[] {
 
   // ---- the main quest line (matched by gameStore's bumpQuestCounters) ----
   const rankNames = new Set(RANKS.map((r) => r.name));
+  for (const { name, quest } of RANKS) if (quest && !QUESTS.some(({ id }) => id === quest)) out.push(`rank '${name}': '${quest}' is not a main quest`);
   for (const quest of QUESTS) {
     if (QUESTS.filter((o) => o.id === quest.id).length > 1) out.push(`main quest '${quest.id}': duplicate id`);
     for (const id of Object.keys(quest.grantItems ?? {})) if (!has(ITEMS, id)) out.push(`main quest '${quest.id}': grant '${id}' is not an item`);
