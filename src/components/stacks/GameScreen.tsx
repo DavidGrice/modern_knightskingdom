@@ -30,67 +30,9 @@ import AssaultBanner from '../hud/AssaultBanner';
 import Subtitles from '../hud/Subtitles';
 import AIDebugOverlay from '@/ai/debug/AIDebugOverlay';
 import PerfOverlay from '@/components/hud/PerfOverlay';
+import Pause, { WorldFailed } from './pause/Pause';
 // side-effect import: registers window.__kkdata and, in development, logs any quest/cast data violation
 import '@/game/data/validate';
-
-// F-08a · Save & Quit leaves only once the save is written (`onQuit` answers why not, or null when it left): a
-// failure stays in the game, with the reason and the choice of trying again or leaving without saving
-function PauseMenu({ onQuit, onQuitUnsaved }: { onQuit: () => Promise<string | null>; onQuitUnsaved: () => void }) {
-  const setPaused = useGameStore((s) => s.setPaused);
-  const push = useAppStore((s) => s.push);
-  const [saving, setSaving] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  const saveAndQuit = async () => {
-    setSaving(true);
-    const why = await onQuit();
-    setSaving(false);
-    setProblem(why);
-  };
-  if (problem) {
-    return (
-      <div className="pause-overlay clickable">
-        <div className="panel" role="alertdialog" style={{ width: 420 }}>
-          <h1 className="game-title" style={{ fontSize: 28 }}>Not Saved</h1>
-          <p>Your holdfast was not saved: {problem}. You are still in the game, and nothing has been lost.</p>
-          <button className="menu-btn" disabled={saving} onClick={saveAndQuit}>{saving ? 'Saving…' : 'Retry'}</button>
-          <button className="menu-btn danger" disabled={saving} onClick={onQuitUnsaved}>Quit without saving</button>
-          <button className="menu-btn" disabled={saving} onClick={() => setProblem(null)}>Back</button>
-        </div>
-      </div>
-    );
-  }
-  return (
-    <div className="pause-overlay clickable">
-      <div className="panel" style={{ width: 380 }}>
-        <h1 className="game-title" style={{ fontSize: 28 }}>Rest a While</h1>
-        <button className="menu-btn" onClick={() => setPaused(false)}>Resume</button>
-        <button className="menu-btn" onClick={() => push('options')}>Options</button>
-        <button className="menu-btn" onClick={() => push('stats')}>Stats</button>
-        <button
-          className="menu-btn"
-          disabled={saving}
-          onClick={saveAndQuit}
-        >
-          {saving ? 'Saving…' : 'Save & Return to Menu'}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-// F-06 · what stands in the world's place when it fails: the store and the last autosave are untouched (autosave
-// stops with the world), and a reload brings the game back from that save
-function WorldFailed() {
-  return (
-    <div className="pause-overlay clickable" style={{ zIndex: 30 }}>
-      <div className="panel" style={{ width: 420 }}>
-        <h1 className="game-title" style={{ fontSize: 28 }}>The World Has Faltered</h1>
-        <p>Something in the world broke and it could not go on. Your last autosave is safe.</p>
-        <button className="menu-btn" onClick={() => window.location.reload()}>Reload</button>
-      </div>
-    </div>
-  );
-}
 
 // F-06 · a frame that throws never reaches the scene's error boundary (game/frameWatch.ts says why): this watches the
 // world's own frames from inside its Canvas and calls `onStop` once FAILED_FRAMES_TO_STOP in a row have failed
@@ -280,7 +222,7 @@ export default function GameScreen() {
           overlay's agent tabs have to be clickable when the pointer is free */}
       <AIDebugOverlay />
       <PerfOverlay />
-      {paused && <PauseMenu onQuit={saveAndQuit} onQuitUnsaved={quit} />}
+      {paused && <Pause onLeave={saveAndQuit} onLeaveUnsaved={quit} />}
     </div>
   );
 }

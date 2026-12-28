@@ -19,7 +19,6 @@
   --chrome-glow: rgba(216, 183, 74, 0.3);
   --gold-dim: var(--chrome); /* legacy alias: every old border site follows the chrome */
   --kk-danger: #b03a2e;
-  --ok: #3f8f4a;
   --stone: url('/assets/textures/ui/spr187_256x256.png');
 }
 :root[data-faction='leo'] {

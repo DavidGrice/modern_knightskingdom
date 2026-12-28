@@ -81,7 +81,7 @@ describe('the options', () => {
     ['Interface', 'Size', '125%', '125%', { wordSize: 1.25 }],
     ['Interface', 'Stronger contrast', true, 'true', { strongContrast: true }],
     ['Interface', 'Size at the start', 'Large', 'Large', { minimapDefaultSize: 'large' }],
-    ['Interface', 'Colour-blind friendly', true, 'true', { colorblindMode: true }],
+    ['Interface', 'Color-blind friendly', true, 'true', { colorblindMode: true }],
   ];
 
   it.each(ALL)('%s: "%s" can be set, and is kept', (page, name, to, says, keeps) => {

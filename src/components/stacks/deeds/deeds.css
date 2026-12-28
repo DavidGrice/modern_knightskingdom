@@ -1,0 +1,15 @@
+/* One's deeds: the way up through the ranks, and lists in two columns as long as there is room for two (DeedsStack.tsx). */
+@layer screen {
+  .ranks {
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .5rem .75rem; margin: .75rem 0 .5rem; list-style: none;
+    > .ahead { color: var(--ink-2); }
+    .ui-bar { margin-bottom: .25rem; }
+  }
+  .deeds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2.5rem; }
+  .ui-note + .deeds { margin-top: 1rem; }
+  .deeds + .ui-part { margin-top: 1.5rem; }
+  @container sheet (width < 36rem) {
+    .ranks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .deeds { grid-template-columns: 100%; }
+  }
+}

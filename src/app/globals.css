@@ -8,7 +8,7 @@
    they were written in. Each goes as the last screen that needs it moves to the kit. */
 @import '../styles/kk-tokens.css';
 @import '../styles/kk-lanes.css';
-@import '../styles/kk-screen-frontdoor.css';
+@import '../styles/kk-appearance.css';
 @import '../styles/kk-hud-field.css';
 @import '../styles/kk-hud-widgets.css';
 @import '../styles/kk-base.css';
@@ -25,6 +25,10 @@
 @import '../components/ui/plaque.css';
 @import '../components/door/door.css';
 @import '../components/stacks/options/options.css';
+@import '../components/character/looks/looks.css';
+@import '../components/stacks/create/create.css';
+@import '../components/stacks/deeds/deeds.css';
+@import '../components/stacks/pause/pause.css';
 
 /* An option for whoever needs it: plain grounds and strong words, whatever the style. */
 @import '../skins/contrast.css';

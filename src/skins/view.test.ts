@@ -1,4 +1,6 @@
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { readCss } from '@/testing/css';
 import { doorShape, EMBLEM } from './view';
 
 describe('how the front door folds', () => {
@@ -17,7 +19,7 @@ describe('how the front door folds', () => {
   });
 
   it('is measured on a sheet of 1600 x 900: a pixel is a unit there, and the emblem 450 from the right edge', () => {
-    const sheet = { fold: 'wide', foot: 900, over: 0, view: { w: 1600, h: 900, cx: expect.closeTo(1150, 0), cy: 400, page: 660 } };
+    const sheet = { fold: 'wide', stage: false, foot: 900, over: 0, view: { w: 1600, h: 900, cx: expect.closeTo(1150, 0), cy: 400, page: 660 } };
     expect(doorShape(1600, 900, 16)).toEqual({ ...sheet, unit: 1 });
     expect(doorShape(3200, 1800, 32)).toEqual({ ...sheet, unit: 2 });
   });
@@ -56,6 +58,46 @@ describe('how the front door folds', () => {
           expect(page > 0, what).toBe(fold === 'wide');
         }
       }
+    }
+  });
+});
+
+describe('the stage of a knight', () => {
+  const stage = (width: number, height: number, rem: number, notch = 0) => doorShape(width, height, rem, notch, true);
+
+  it('is what is beside the window in one that is wide enough: the same as for every other screen', () => {
+    for (const [width, height, rem] of [[1600, 900, 16], [1024, 768, 14], [3440, 1440, 24]]) {
+      expect(stage(width, height, rem)).toEqual(doorShape(width, height, rem));
+      expect(stage(width, height, rem).stage).toBe(false);
+    }
+  });
+
+  it('is over the window about them in a tall one, about a third of it, with all of the emblem on it', () => {
+    for (const [width, height, notch] of [[320, 568, 0], [390, 844, 0], [390, 844, 59], [820, 1180, 0], [900, 1000, 0]]) {
+      const shape = stage(width, height, 16, notch), { unit, foot, over, view: { cx, cy } } = shape, what = `${width} x ${height}, ${notch}`;
+      const room = foot * unit - over;
+      expect([shape.fold, shape.stage], what).toEqual(['tall', true]);
+      expect(over, what).toBeGreaterThanOrEqual(Math.max(notch, 12)); // (their hat is clear of the notch)
+      expect(room / height, what).toBeGreaterThan(.29);
+      expect(room / height, what).toBeLessThan(.36); // (the window needs the rest)
+      expect([cx * unit, cy * unit], what).toEqual([expect.closeTo(width / 2, 6), expect.closeTo(over + room / 2, 6)]);
+      expect(2 * EMBLEM * unit, what).toBeLessThan(Math.min(width, room * 1.2)); // (no more than its rim goes under the window)
+      expect(2 * EMBLEM * unit, what).toBeGreaterThan(Math.min(width, room) * .8);
+    }
+    expect(stage(390, 700, 24).foot * stage(390, 700, 24).unit).toBeCloseTo(282, 6); // (as many lines of large words high as they need)
+  });
+
+  it('is at the left of the window about them in a low one, and the emblem in the middle of it', () => {
+    // the window begins where the stylesheet says
+    const lies = readCss(join(import.meta.dirname, '../components/door/door.css'))
+      .find(({ selectors }) => selectors.join() === ".door[data-stands='stage'][data-fold='low'] > .ui-sheet")!.says.find(([what]) => what === 'inset')![1];
+    const begins = Number(lies.match(/ (\d+)%$/)![1]) / 100;
+    for (const [width, height] of [[568, 320], [844, 390], [1280, 560]]) {
+      const shape = stage(width, height, 16), { unit, foot, over, view: { cx, cy } } = shape, what = `${width} x ${height}`;
+      expect([shape.fold, shape.stage], what).toEqual(['low', true]);
+      expect(cx * unit, what).toBeCloseTo(width * begins / 2, 6);
+      expect([cy * unit, foot * unit], what).toEqual([expect.closeTo(height / 2, 6), expect.closeTo(height, 6)]);
+      expect(over, what).toBe(12);
     }
   });
 });

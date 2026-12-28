@@ -8,12 +8,8 @@ export type ScreenName = 'auth' | 'menu' | 'options' | 'credits' | 'create' | 'g
 
 export type SkillId = 'woodcutting' | 'mining' | 'smithing' | 'fishing' | 'building' | 'combat' | 'farming';
 
-/** Wave 39 (A4) · a manual pressure multiplier picked once at run creation
- *  (CharacterCreator.tsx), layered on top of difficulty.ts's own tier curve
- *  — see game/difficulty.ts's DIFFICULTIES table for the actual numbers.
- *  A plain string union (not an object) because every other per-run pick in
- *  this file — SkillId, ItemId — is one too, and this is a leaf type with no
- *  runtime dependents. */
+/** How hard the realm fights back: picked once, as a knight is made (stacks/create/JourneyPage.tsx), on top of what the days
+ *  and deeds of a game do to it (its numbers: game/difficulty.ts, `DIFFICULTIES`). */
 export type DifficultyId = 'normal' | 'hard' | 'grueling';
 
 export type ItemId =

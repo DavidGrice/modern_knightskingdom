@@ -1,0 +1,19 @@
+/* What stands over the world (Pause.tsx): over the panels, and over everything there is when the world has failed. */
+@layer screen {
+  .pause-overlay {
+    z-index: 18; display: grid; place-items: center; background: rgb(0 0 0 / .5); backdrop-filter: saturate(.4); /* (a world that rests pales) */
+
+    &.failed { z-index: 30; }
+    > .ui-sheet { width: min(27rem, 100% - 2rem); max-height: calc(100% - 1.5rem); }
+    &[role='alertdialog'] > .ui-sheet { width: min(40rem, 100% - 2rem); }
+  }
+  .pause-menu { display: grid; grid-template-columns: 100%; gap: .75rem; margin-top: 1rem; }
+  @container screen (height < 40rem) { /* a low window, or large words */
+    .pause-menu { gap: .5rem; > .ui-btn { height: var(--btn-h); font-size: min(1.1875rem, 7cqi); } }
+  }
+  @container screen (height < 32rem) { /* a phone held sideways: two and two, and the first over all of it */
+    .pause-overlay > .ui-sheet { width: min(36rem, 100% - 2rem); }
+    p:has(+ .pause-menu) { display: none; }
+    .pause-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 0; > .ui-btn { --btn-pad: 1rem; font-size: min(1.1875rem, 3.75cqi); } > :first-child { grid-column: 1 / 3; } }
+  }
+}

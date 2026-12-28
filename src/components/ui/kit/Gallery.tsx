@@ -6,7 +6,7 @@ import { percent } from '@/lib/math';
 import Dressed from '@/skins/Dressed';
 import Icon from '../icons/Icon';
 import { MARKS, type MarkName } from '../icons/marks';
-import { ask, Asking, Bar, Button, Card, Field, KeyCap, Part, Seg, Setting, Sheet, Slider, Swatch, Switch, Tabs, Tile } from '.';
+import { ask, Asking, Bar, Button, Card, Field, KeyCap, Line, Part, Seg, Setting, Sheet, Slider, Swatch, Switch, Tabs, Tile } from '.';
 
 const KINDS = [undefined, 'main', 'quiet', 'danger'] as const;
 const TABS = [
@@ -29,6 +29,7 @@ export default function Gallery() {
   const [waits, setWaits] = useState('Interact');
   const [calling, setCalling] = useState<string>('Squire');
   const [dye, setDye] = useState(DYES[0]);
+  const [limb, setLimb] = useState('Arms');
   return (
     <Dressed>
       <div className="ui-screen" style={{ overflow: 'auto', background: 'var(--cover)' }}>
@@ -38,7 +39,7 @@ export default function Gallery() {
             tabs={<Tabs label="Parts of the satchel" tabs={TABS} on={tab} onPick={setTab} />}
             page={TABS.find(({ id }) => id === tab)!.name}
             onClose={() => {}}
-            foot={<><Button>Put it back</Button><Button kind="main" className="last">Keep it</Button></>}
+            foot={<><Button brief mark="back">Put it back</Button><Button kind="main" className="last">Keep it</Button></>}
           >
             <Part title="What one presses">
               <div style={{ display: 'grid', gap: '.875rem' }}>
@@ -73,14 +74,22 @@ export default function Gallery() {
                 ))}
               </div>
             </Part>
-            <Part title="Their colours">
-              <div className="ui-swatches">{DYES.map((colour) => <Swatch key={colour} colour={colour} name={colour} on={dye === colour} onPick={() => setDye(colour)} />)}</div>
+            <Part title="Their colors">
+              <Seg label="What to color" options={['Arms', 'Hands', 'Legs'].map((name, i) => ({ id: name, name, colour: DYES[i + 1] }))} value={limb} onPick={setLimb} />
+              <div className="ui-swatches" style={{ marginTop: '.875rem' }}>{DYES.map((colour) => <Swatch key={colour} colour={colour} name={colour} on={dye === colour} onPick={() => setDye(colour)} />)}</div>
             </Part>
             <Part title="How they are">
               <div style={{ display: 'grid', gap: '.875rem' }}>
                 {BARS.map((of, i) => <Bar key={of} of={of} value={.72 - i * .18}>{72 - i * 18}</Bar>)}
                 {BARS.map((of, i) => <Bar key={of} of={of} value={.72 - i * .18} thin />)}
               </div>
+            </Part>
+            <Part title="What they have done">
+              <ul className="ui-list">
+                <Line mark="axe" name="Trees" words="12 more for the next badge" much="1,088" share={.7} />
+                <Line mark="hours" name="Time in the realm" much="27 h 26 min" />
+                <Line name="Crypts" words="None cleared yet" />
+              </ul>
             </Part>
             <Part title="Marks" className="ui-prose">
               <div style={{ ...ROW, marginBottom: '.875rem', fontSize: '1.5rem' }}>

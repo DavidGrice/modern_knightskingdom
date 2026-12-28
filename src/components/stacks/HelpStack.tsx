@@ -23,9 +23,9 @@ export function helpSteps(b: Bindings, device: InputDevice): Step[] {
   const gather = device === 'keyboard' ? 'left-click' : clickHoldLabel(device, b);
   return [
     {
-      title: 'Forge your hero',
+      title: 'Make your knight',
       mark: 'palette',
-      body: 'Pick Male or Female, a face and a body type, then recolor your gear with the palette swatches. Drag the preview to look them over, or toggle Standing/Running to see them move. Appearance never affects rank — that’s earned entirely through what you do in the world.',
+      body: 'Pick a face, a crest and the colors they wear, then the trade they grew up with, which stays with them for life. Drag them round to see them from every side, or let them walk. Looks never give anybody rank: that is earned by what you do in the realm.',
     },
     {
       title: 'Find your bearings',

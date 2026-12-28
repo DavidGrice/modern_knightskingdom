@@ -14,6 +14,12 @@ export interface Knight {
   shield: boolean;
   helmet: boolean;
   plate: ChestplateTier | null;
+  /** they walk on the spot, instead of standing about */
+  walks?: boolean;
+  /** the upper half of them is what matters: on a small stage one sees it from nearer by */
+  near?: boolean;
+  /** how many times they have been asked to swing what is in their hand: once more, and they do */
+  swings?: number;
 }
 
 /** whoever has no knight of their own is met by the Kingdom's first */
@@ -25,11 +31,16 @@ export const RICHARD: Knight = {
 /** what they show themselves with, the most knightly first */
 const PROUDEST: readonly MeleeWeaponId[] = ['sword', 'halberd', 'spear'];
 
+/** what one works with: its head beside theirs */
+const TOOL: Stance = { rightarm: [0, -8, -12], righthand: [0, 0, 30] };
+
 /** How they hold it for whoever looks at them, whatever else they do: up, and clear of their face. */
 export const RAISED: Partial<Record<InHand, Stance>> = {
   sword: { rightarm: [14, 24, -14], righthand: [0, 0, 34] },
   halberd: { rightarm: [0, -10, -14], righthand: [0, 0, 45] },
   spear: { rightarm: [0, 20, -14], righthand: [0, 0, 35] },
+  axe: { rightarm: [-8, -8, -18], righthand: [0, 0, 32] }, // (its blade over their hat, and one sees how broad it is)
+  pickaxe: TOOL, hammer: TOOL, rod: TOOL,
 };
 
 /** The knight of a saved game, in the best of what they own. */

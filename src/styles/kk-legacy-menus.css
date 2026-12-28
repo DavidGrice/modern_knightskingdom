@@ -1,46 +1,6 @@
-/* CLN-32 · split out of globals.css: the older full-screen menu system — the shared .panel/.menu-btn vocabulary,
-   swatches and faces, equipment paperdoll and the one-stop menu tabs. */
+/* CLN-32 · split out of globals.css: the older menu system: the .menu-btn vocabulary, swatches and faces, the equipment
+   paperdoll and the one-stop menu tabs. */
 @layer old {
-.panel {
-  /* cut stone: the real wall sprite under a dark glaze, chiseled bevel */
-  background:
-    linear-gradient(180deg, rgba(11, 13, 18, 0.87), rgba(7, 9, 13, 0.93)),
-    var(--stone) repeat;
-  background-size: auto, 256px 256px;
-  border: 2px solid var(--chrome);
-  border-radius: 10px;
-  box-shadow:
-    0 0 60px rgba(0, 0, 0, 0.85),
-    inset 0 1px 0 rgba(255, 255, 255, 0.07),
-    inset 0 -3px 12px rgba(0, 0, 0, 0.65);
-  padding: 32px 40px;
-  /* Wave 15 responsive residual (2026-08-17): a bare 380px floor fights
-     max-width(92vw) the instant a viewport drops under ~413px — CSS gives
-     min-width priority over max-width when the two conflict, so without
-     this the panel would be forced wider than 92vw and overflow. The
-     720px breakpoint below already re-zeroes min-width for every viewport
-     that size or smaller, which happens to mask this in practice today —
-     but that makes the base rule correct only BECAUSE of that one
-     threshold, not on its own. min(380px, 92vw) is the same fluid pattern
-     .game-panel.menu-family and the audited inline call-sites already use
-     a few hundred lines down — same fix, same shape, applied here too so
-     the base rule holds regardless of what the breakpoint value is. */
-  min-width: min(380px, 92vw);
-  max-width: 92vw;
-  max-height: 90vh;
-  overflow: auto;
-}
-
-.game-title {
-  font-size: 44px;
-  letter-spacing: 3px;
-  font-variant: small-caps;
-  color: var(--gold);
-  text-shadow: 0 2px 0 #4a3a12, 0 6px 18px rgba(0, 0, 0, 0.9);
-  margin-bottom: 6px;
-  text-align: center;
-}
-
 .menu-btn {
   display: block;
   width: 100%;

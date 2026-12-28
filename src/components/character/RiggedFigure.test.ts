@@ -100,6 +100,17 @@ describe('a figure drawn', () => {
     expect(off(new THREE.Quaternion())).toBeLessThan(1e-3);
   });
 
+  it('goes on as it was when it puts on another look, before it is first drawn in it', async () => {
+    const seen: string[] = [];
+    const { change } = await stand({ stance: HANDS_UP, onReady: ({ joints: { leftarm } }) => {
+      seen.push(leftarm.quaternion.angleTo(turned(HANDS_UP.leftarm!)) < 1e-3 ? 'hands up' : 'at rest');
+    } });
+    await world!.frames(1);
+    await change({ config: { ...LEO, armColor: 7 } });
+    await change({ config: { ...LEO, armColor: 8 } });
+    expect(seen).toEqual(['at rest', 'hands up', 'hands up']);
+  });
+
   it('is left out of the picture far from the player where the quality says so, unless it must be found', async () => {
     const reach = GRAPHICS_PROFILES.performance.characterLodDistance!;
     const seen: boolean[] = [];

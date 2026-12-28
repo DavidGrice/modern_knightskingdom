@@ -2,6 +2,8 @@
 // What one sets: words, one of a few, how much of something, on or off. Each is the browser's own control underneath, so
 // that keyboard and screen reader know it, with what the style draws in front of it.
 import { createContext, useContext, useId, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
+import Icon from '../icons/Icon';
+import type { MarkName } from '../icons/marks';
 import { cls } from './cls';
 
 /** the words a control stands beside, by the id of their element */
@@ -22,6 +24,22 @@ export function Setting({ name, hint, children }: { name: ReactNode; hint?: Reac
   );
 }
 
+/** One line of a list of what there is: what it is, words about it, how much there is, and how far that is on the way to
+ *  something (0 to 1). They stand in a `<ul className="ui-list">`. */
+export function Line({ mark, name, words, much, share }: { mark?: MarkName; name: ReactNode; words?: ReactNode; much?: ReactNode; share?: number }) {
+  return (
+    <li className="ui-set">
+      {mark && <Icon name={mark} size="1.75rem" />}
+      <div>
+        <b>{name}</b>
+        {words && <small>{words}</small>}
+        {share !== undefined && <Bar of="renown" value={share} thin />}
+      </div>
+      {much !== undefined && <span className="ui-much">{much}</span>}
+    </li>
+  );
+}
+
 /** A line to write in, under its label. */
 export function Field({ label, className, ...input }: { label: string } & ComponentProps<'input'>) {
   return (
@@ -32,9 +50,9 @@ export function Field({ label, className, ...input }: { label: string } & Compon
   );
 }
 
-/** One of a few, all of them in view. */
+/** One of a few, all of them in view, each with the colour it has if it has one. */
 export function Seg<T extends string | number>({ options, value, onPick, label }: {
-  options: readonly { id: T; name: string }[];
+  options: readonly { id: T; name: string; colour?: string }[];
   value: T;
   onPick: (id: T) => void;
   label?: string;
@@ -43,9 +61,10 @@ export function Seg<T extends string | number>({ options, value, onPick, label }
   const labelledBy = useContext(LabelledBy);
   return (
     <div className="ui-seg" role="radiogroup" aria-label={label} aria-labelledby={label ? undefined : labelledBy}>
-      {options.map(({ id, name }) => (
+      {options.map(({ id, name, colour }) => (
         <label key={id} className={cls(id === value && 'on')}>
           <input type="radio" className="ui-unseen" name={group} checked={id === value} onChange={() => onPick(id)} />
+          {colour && <i className="ui-swatch" style={{ '--c': colour } as CSSProperties} />}
           {name}
         </label>
       ))}

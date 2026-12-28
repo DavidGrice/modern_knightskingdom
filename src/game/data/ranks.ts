@@ -39,54 +39,54 @@ export function nextLevelUp(xp: Record<SkillId, number>): { skill: SkillDef; lev
 
 export interface RankDef {
   name: string;
+  /** the levels of all skills together that it takes */
   minTotalLevel: number;
   title: string;
+  /** the quest it takes as well */
+  quest?: string;
+  /** so many times Cedric must have been taken */
+  captures?: number;
 }
 
-// Rank climbs with the sum of all skill levels; the last three also need a
-// real gate stacked on top of the level floor (a milestone quest for
-// Knight/Paladin, a lifetime boss-capture count for Marshal — see below).
+/** The way up, lowest first. Each asks for a longer climb than the one before; the last three ask for a deed too. Every rank
+ *  past the first brings a perk, and the highest opens New Game+. */
 export const RANKS: RankDef[] = [
   { name: 'Peasant', minTotalLevel: 0, title: 'a humble villager' },
   { name: 'Laborer', minTotalLevel: 3, title: 'a hard worker of the realm' },
   { name: 'Squire', minTotalLevel: 8, title: 'sworn to service' },
-  { name: 'Knight', minTotalLevel: 16, title: 'defender of the kingdom' },
-  { name: 'Paladin', minTotalLevel: 28, title: 'champion of the realm' },
-  // Wave 52 (D1): the rank above Paladin. Gated on cedricCaptures >= 1
-  // (gameStore.ts) rather than a new quest or the black dragon's own ambient
-  // RNG roll — Cedric's Final Stand is player-initiated on demand once
-  // unlocked, deterministic to win once attempted, and already the game's
-  // own narrative climax for the main antagonist arc. minTotalLevel
-  // continues the existing 3/5/8 step-diff sequence's own +1 second-order
-  // pattern (12 + 5 = 17) rather than a round-number guess. Two real,
-  // already-mechanized consequences ride on this rank existing at all: a 5th
-  // perk slot (perkSlotsEarned's index-into-RANKS below) and NG+ eligibility
-  // itself moving to require it (MainMenu.tsx's TOP_RANK, by design).
-  { name: 'Marshal', minTotalLevel: 45, title: "the King's own right hand" },
+  { name: 'Knight', minTotalLevel: 16, title: 'defender of the kingdom', quest: 'knights_arms' },
+  { name: 'Paladin', minTotalLevel: 28, title: 'champion of the realm', quest: 'paladins_keep' },
+  { name: 'Marshal', minTotalLevel: 45, title: "the King's own right hand", captures: 1 },
 ];
 
 export function rankFromTotalLevel(total: number, completedQuests: string[], cedricCaptures = 0): RankDef {
   let rank = RANKS[0];
   for (const r of RANKS) {
-    if (total < r.minTotalLevel) break;
-    // the last three ranks additionally require their own real gate
-    if (r.name === 'Knight' && !completedQuests.includes('knights_arms')) break;
-    if (r.name === 'Paladin' && !completedQuests.includes('paladins_keep')) break;
-    if (r.name === 'Marshal' && cedricCaptures < 1) break;
+    if (total < r.minTotalLevel || (r.quest && !completedQuests.includes(r.quest)) || cedricCaptures < (r.captures ?? 0)) break;
     rank = r;
   }
   return rank;
+}
+
+/** The rank after this one, what it still asks for (levels, a quest, Cedric taken), and how much of what it asks for is done
+ *  (0 to 1; the deed counts as much as one level); null at the top. */
+export function nextRank(total: number, completedQuests: string[], cedricCaptures = 0) {
+  const at = RANKS.indexOf(rankFromTotalLevel(total, completedQuests, cedricCaptures));
+  const rank = RANKS[at + 1];
+  if (!rank) return null;
+  const climb = rank.minTotalLevel - RANKS[at].minTotalLevel;
+  const levels = Math.max(0, rank.minTotalLevel - total);
+  const quest = rank.quest && !completedQuests.includes(rank.quest) ? rank.quest : undefined;
+  const capture = cedricCaptures < (rank.captures ?? 0);
+  const deed = rank.quest || rank.captures ? 1 : 0, wanting = quest || capture ? 1 : 0;
+  return { rank, levels, quest, capture, along: (climb - levels + deed - wanting) / (climb + deed) };
 }
 
 export function totalSkillLevel(xp: Record<SkillId, number>): number {
   return SKILLS.reduce((t, s) => t + levelFromXp(xp[s.id]), 0);
 }
 
-// One perk slot per rank-up past Peasant (Laborer/Squire/Knight/Paladin/
-// Marshal — 5 chances as of Wave 52), matching each rank's own index in
-// RANKS — adding Marshal above made this a 5th slot for free, no change to
-// this function itself needed.
+/** One perk for every rank past the first. */
 export function perkSlotsEarned(xp: Record<SkillId, number>, completedQuests: string[], cedricCaptures = 0): number {
-  const rank = rankFromTotalLevel(totalSkillLevel(xp), completedQuests, cedricCaptures);
-  return RANKS.findIndex((r) => r.name === rank.name);
+  return RANKS.indexOf(rankFromTotalLevel(totalSkillLevel(xp), completedQuests, cedricCaptures));
 }

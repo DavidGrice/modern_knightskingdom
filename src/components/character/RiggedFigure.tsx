@@ -42,8 +42,14 @@ export default function RiggedFigure({
   const endRef = useRef(onClipEnd);
   endRef.current = onClipEnd;
 
-  // (before it is first drawn: whoever arms it does so in time)
-  useLayoutEffect(() => { if (rig) onReady?.(rig); }, [rig]);
+  // (before it is first drawn: whoever arms it does so in time, and one who puts on another look goes on as they were)
+  const last = useRef(rig);
+  useLayoutEffect(() => {
+    if (!rig) return;
+    if (last.current && last.current !== rig) rig.animator.takeOver(last.current.animator);
+    last.current = rig;
+    onReady?.(rig);
+  }, [rig]);
   useEffect(() => { rig?.animator.stand(stance); }, [rig, stance]);
 
   useEffect(() => {

@@ -21,7 +21,7 @@
    loosen the pixel-perfect corner layout instead of hand-tuning every panel
    individually. Desktop sizing (all the rules above) is untouched. */
 @media (max-width: 720px) {
-  .game-panel, .panel {
+  .game-panel {
     min-width: 0; width: 94vw; max-width: 94vw; padding: 16px 14px;
   }
   .equip-layout { flex-direction: column; align-items: center; }

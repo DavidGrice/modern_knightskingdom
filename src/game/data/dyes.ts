@@ -11,7 +11,7 @@
 //    "dye recipes for the palette rows" is to lock some of today's 30 swatches
 //    behind a recipe. That is wrong twice over. It would take colours away
 //    from every existing save, and — worse — the character creator runs BEFORE
-//    a save exists, so a locked row would be free at Forge Your Hero and
+//    a save exists, so a locked row would be free where one is made and
 //    then cost herbs to pick again an hour later. So the free 30 stay exactly
 //    as free as they are, and each dye opens a row of colours the game has
 //    never offered at all. Every index below is a real, distinct entry in

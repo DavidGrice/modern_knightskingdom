@@ -206,6 +206,8 @@ export const MARKS = {
   lock: { of: 'stone', fill: 'M5 10.5h14V21H5z', cut: 'M12 14v3.5', line: 'M8 10.5V7.3a4 4 0 0 1 8 0v3.2' },
   warn: { of: 'or', fill: 'M12 2.5L22.5 21h-21z', cut: 'M12 9v6M12 17.9v.1' },
   arrow: { of: 'stone', line: 'M4 12h15.5M13.5 6l6 6-6 6' },
+  back: { of: 'stone', line: 'M20 12H4.5M10.5 6l-6 6 6 6' },
+  turn: { of: 'stone', line: 'M19.5 12a7.5 7.5 0 1 1-2.5-5.6M17.8 2.4v4.4h-4.4' },
   plus: { of: 'stone', line: 'M12 5v14M5 12h14' },
   check: { of: 'vert', line: 'M4.5 12.5l5 5.5L19.5 6' },
   close: { of: 'stone', line: 'M6 6l12 12M18 6L6 18' },
