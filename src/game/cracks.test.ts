@@ -131,7 +131,7 @@ describe("the hems of a landscape's pieces", () => {
 
 describe('the walls under a landscape that hovers', () => {
   /** a meadow 7 metres over what lies `below`, which goes on all round it */
-  const meadow = (below = piece(ROCK, -30, 40, -30, 50, 0), number = GRASS) => all(piece(number, 0, 10, 0, 20, 7), below);
+  const meadow = (below: THREE.Object3D = piece(ROCK, -30, 40, -30, 50, 0), number = GRASS) => all(piece(number, 0, 10, 0, 20, 7), below);
   /** the triangles that are no hem's: a hem is as light as the land it hangs from */
   const walls = (land: THREE.Object3D) => hanging(land).filter(({ up }) => Math.abs(up[0].y) < 0.7);
   /** how far on from `eye` a line of sight that way first meets what hangs there; Infinity where it does not */
@@ -157,6 +157,9 @@ describe('the walls under a landscape that hovers', () => {
     const at = walls(land).flatMap((wall) => wall.at), feet = (x: number) => Math.min(...at.filter((p) => Math.abs(p.x - x) < 0.31).map(({ y }) => y));
     expect(new Set(at.map(({ z }) => Math.abs(z - 20) < 0.31))).toEqual(new Set([true])); // (none where there is no land at all)
     for (const x of [2, 4, 6, 8]) expect(feet(x), `at ${x}`).toBeCloseTo(low(x + 2) - 0.3, 5); // (as deep as it is at the next spot, for it falls)
+    // and it begins where that does: here five metres farther east, and from there on it is two metres deep
+    const later = walls(meadow(all(piece(ROCK, 0, 5, 20.01, 50, 6.8), piece(ROCK, 5, 40, 20.01, 50, 5)))).flatMap((wall) => wall.at);
+    expect([Math.min(...later.map(({ x }) => x)), Math.max(...later.map(({ x }) => x))]).toEqual([4, 10]); // (at the last of its corners before)
     // where it lies as high, or a little lower, the hem is enough; and no wall hangs from land that ends beside a higher one
     const beside = (height: number) => walls(meadow(piece(ROCK, 0, 10, 20, 50, height))).length;
     expect([7.4, 7, 6.6].map(beside)).toEqual([0, 0, 0]);
@@ -201,6 +204,8 @@ describe('the walls under a landscape that hovers', () => {
     const out = [...new Set(south.filter(({ y }) => y < 6.9).map(({ z }) => Math.round((z - 20) * 1e4) / 1e4))];
     expect(out.length).toBeGreaterThan(12);
     expect([Math.min(...out) < -0.1, Math.max(...out) > 0.1, Math.min(...out) >= -0.3, Math.max(...out) <= 0.3]).toEqual([true, true, true, true]);
+    // from its top on: that is the edge itself, or one saw through between the two
+    expect(new Set(found.filter(({ y }) => y > 6.999).map(({ x, z }) => x === 0 || x === 10 || z === 0 || z === 20))).toEqual(new Set([true]));
     for (const [x, z] of [[0, 0], [10, 0], [10, 20], [0, 20]]) {
       const heights = found.filter((p) => Math.hypot(p.x - x, p.z - z) < 1e-6).map(({ y }) => Math.round(y * 1e3));
       expect(new Set(heights).size, `${x}, ${z}`).toBe(5); // (its four rows)

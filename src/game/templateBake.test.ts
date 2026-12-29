@@ -212,22 +212,26 @@ describe('visitedBake', () => {
   });
 
   it('has a wall under land that hovers there, and every tree with its foot in the ground', () => {
-    // a meadow 40 by 40 units, 20 over the other, and a tree that stands as high, beside it (heights go downwards in a file)
+    // a meadow 40 by 40 units, 20 over the other, and two trees that stand as high: one beside it, and one out past the
+    // edge of the land, where there is but what is made (heights go downwards in a file)
     const scene = grassy(), [level] = meshesOf(scene), hovering = level.clone(), [x, y, z] = [1100, 30, 2000];
     hovering.geometry = level.geometry.clone().applyMatrix4(new THREE.Matrix4().makeScale(0.1, 1, 0.1).setPosition(x - 100, y - 50, z * 0.9));
-    const tree = meshOf(panel([900, 30, 2000], [910, 30, 2000], [910, 10, 2000], [900, 10, 2000]));
-    tree.material = dull(new THREE.MeshStandardMaterial({ name: 'tex180', map: new THREE.DataTexture(new Uint8Array(16), 2, 2) }));
-    scene.add(hovering, tree);
+    const trees = [900, 760].map((at) => {
+      const tree = meshOf(panel([at, 30, 2000], [at + 10, 30, 2000], [at + 10, 10, 2000], [at, 10, 2000]));
+      tree.material = dull(new THREE.MeshStandardMaterial({ name: 'tex180', map: new THREE.DataTexture(new Uint8Array(16), 2, 2) }));
+      return tree;
+    });
+    scene.add(hovering, ...trees);
     const [there, elsewhere] = ['template-08', 'challenge-1'].map((id) => {
       const { rest } = visitedBake(scene, { ...MIDDLE, id }), [trees, others] = [true, false].map((is) => meshesOf(rest).filter(({ material }) => isTree(material) === is));
       rest.updateMatrixWorld(true);
       // what is met half way between the two meadows, from each side
       const met = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dz]) => (
         new THREE.Raycaster(new THREE.Vector3(-50 - 30 * dx, 5, -30 * dz), new THREE.Vector3(dx, 0, dz)).intersectObjects(others)[0]?.distance));
-      return { met, foot: new THREE.Box3().setFromObject(trees[0]).min.y };
+      return { met, feet: trees.map((tree) => new THREE.Box3().setFromObject(tree).min.y) };
     });
-    expect(elsewhere).toEqual({ met: [undefined, undefined, undefined, undefined], foot: 10 });
-    expect(there.foot).toBeCloseTo(-0.2, 5);
+    expect(elsewhere).toEqual({ met: [undefined, undefined, undefined, undefined], feet: [10, 10] });
+    expect(there.feet).toEqual([expect.closeTo(-0.2, 5), expect.closeTo(-0.22, 5)]); // (what is made begins two centimetres lower)
     for (const far of there.met) expect(Math.abs(far - 20)).toBeLessThan(0.31);
   });
 
