@@ -50,7 +50,7 @@ It is a world where things happen: a traveler on the road, brigands after your l
 Black, red and gray instead of King Leo's colors, the bull on the flags, his real siege engines around him, and a storm with thick fog above. It comes after the one realm, so that you can see the storm from home.
 
 ### 4. Skills as a mosaic
-Three things that work together. A great floor lays itself as you gain levels. On your coat of arms you place the plates you earned, and that is how you choose your talents. With the loose stones you fill pictures that help the whole kingdom. There are several shields, floors and pictures to craft, and quests bring special pieces. A page to try it out comes first. It is built together with the new abilities window.
+Three things that work together. A great floor lays itself as you gain levels. On your coat of arms you place the plates you earned, and that is how you choose your talents. With the loose stones you fill pictures that help the whole kingdom. There are several shields, floors and pictures to craft, and quests bring special pieces. David has tried it on a page of its own and likes it. The rules are in the code (`src/game/mosaic/`); next come the save and the abilities window, drawn flat in each style, and after that the great hall itself in 3D.
 
 ### 5. What is left of the older plan
 Planned in October 2026 and not begun. The first half gives raids faces and consequences, the second gives the kingdom a story with an end. Each builds on the one before. Before it starts, David chooses among these and the ideas below.
