@@ -12,7 +12,7 @@ import { mountScene } from '@/testing/scene';
 import DayNight from './DayNight';
 import { GameSky } from './Sky';
 
-const calm = { time: 0.5, running: false, rain: 0, mist: 0, flash: 0, nightVisionUntil: 0 };
+const calm = { time: 0.5, running: false, rain: 0, mist: 0, flash: 0, nightVisionUntil: 0, under: 0 };
 beforeEach(() => {
   vi.spyOn(THREE.TextureLoader.prototype, 'load').mockImplementation(() => new THREE.Texture());
   Object.assign(worldEnv, calm);
@@ -134,6 +134,31 @@ describe('under the ground', () => {
     await frames(1);
     expect(scene.background).toBeNull();
     expect(fogOf(scene).far).toBe(HAZE.clear.far);
+    await unmount();
+  });
+});
+
+describe('in a place that has both the open and what lies under it', () => {
+  it('the light and the haze of the day give way to the dark as far as one is under the ground, and come back', async () => {
+    const { scene, frames, unmount } = await mountScene(createElement(DayNight)), dark = new THREE.Color();
+    const at = async (under: number) => {
+      worldEnv.under = under;
+      await frames(1);
+      const { lamp, air } = lightIn(scene), { color, near, far } = fogOf(scene);
+      return { lamp, air, haze: color.toArray(), near, far };
+    };
+    const [open, half, deep, again] = [await at(0), await at(0.5), await at(1), await at(0)];
+    expect(again).toEqual(open);
+    expect(deep.lamp).toEqual(ROOFED.crypt.lamp.map((v) => expect.closeTo(v, 6)));
+    expect(deep.air).toEqual(ROOFED.crypt.air.map((v) => expect.closeTo(v, 6)));
+    expect([deep.near, deep.far]).toEqual([HAZE.crypt.near, HAZE.crypt.far]);
+    expect(Math.max(...dark.fromArray(deep.haze).toArray())).toBeLessThan(0.02);
+    for (const what of ['near', 'far'] as const) expect(half[what]).toBeCloseTo((open[what] + deep[what]) / 2, 6);
+    half.air.forEach((v, i) => expect(v).toBeCloseTo((open.air[i] + deep.air[i]) / 2, 6));
+    // where there is no sky at all it is as dark, whatever anybody says of it
+    useGameStore.setState({ destination: 'dungeon' });
+    await frames(1);
+    expect(fogOf(scene).far).toBe(HAZE.crypt.far);
     await unmount();
   });
 });

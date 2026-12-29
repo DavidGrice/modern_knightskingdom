@@ -21,6 +21,9 @@ export const worldEnv = {
   mist: 0,
   /** true while a mist spell is active (target for the fade) */
   misting: false,
+  /** 0..1: how far under the ground one looks from, in a place that has both: a mine, a barrow. The place itself says so, and
+   *  takes it back when it is left; the light and the haze of the day give way to the dark by it (DayNight.tsx). */
+  under: 0,
   /** transient lightning flash 0..1, decays fast */
   flash: 0,
   /** advance clock? (paused in menus) */
