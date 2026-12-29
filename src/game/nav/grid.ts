@@ -4,7 +4,7 @@
 import { activeTerrainExclusions, terrainBlocks } from '../navTerrain';
 import { STEP_UP } from '../playerPhysics/body';
 import { waterworks } from '../waterworks';
-import { getMountedRegion, groundYIn, visitedGroundAt } from '../ground';
+import { getMountedRegion, groundYIn, isBeneath, visitedGroundAt } from '../ground';
 import { barredAt, within, type Round, type Solid } from '../solidGeometry';
 import { solidsIn, standingSolids } from '../solids';
 import { onRoad } from '../data/road';
@@ -41,6 +41,8 @@ const ROAD_STEP_MULT = 0.6;
 export const SLIM = 0.3;
 /** how many cells from a spot an open one is looked for, and for how many spots the one that was found is kept */
 const NEAR_BY = 6, SPOTS_KEPT = 64;
+/** how much ground a way is looked for on, before it is given up (square metres): more cells of a finer grid */
+const SEARCHED = 4000;
 
 const NEIGHBOURS: [number, number, number][] = [
   [1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1],
@@ -128,6 +130,9 @@ export class NavGrid {
   // mesh found → flat, skip step checks entirely."
   private heights: Float32Array | null = null;
   private heightsStale = true;
+  // ...and of which of two floors they are, where one lies over the other (ground.ts), with the cells that are rock down there
+  private beneath = false;
+  private rock: Uint8Array | null = null;
   private readonly maxStep: number;
 
   // Requested 2026-07-30: NPCs should prefer the road over cutting across
@@ -245,11 +250,11 @@ export class NavGrid {
    * specifies: cheap to call every frame, since most calls just measure the
    * distance and return.
    *
-   * Recentring invalidates `builtFrom` rather than rebuilding immediately —
-   * the SAME array indices now address different world cells (the origin
-   * moved), so the existing obstacle data is stale regardless of whether
-   * anything solid has changed. The next `rebuild()` call (from wherever
-   * already calls it) picks this up.
+   * The SAME array indices now address different world cells (the origin
+   * moved), so the obstacle data is stale regardless of whether anything
+   * solid has changed, and is made anew at once: until the next `rebuild()`
+   * of the game's clock, up to a second later, whoever is in the maze would
+   * be sent through its hedges.
    *
    * Wave 46 (B8) · `roadMask` gets the same treatment now, for the same
    * reason: it is keyed by the same indices as `blocked`/`heights`, so it is
@@ -276,6 +281,7 @@ export class NavGrid {
     // same reasoning as builtFrom = null just above.
     this.heightsStale = true;
     this.roadMask = null;
+    this.rebuild();
   }
 
   /** Rasterized ground height at (x, z), or null if this grid has no height
@@ -291,18 +297,21 @@ export class NavGrid {
   }
 
   private ensureHeights(): void {
-    if (this.mode !== 'window' || !this.heightsStale) return;
+    if (this.mode !== 'window' || (!this.heightsStale && this.beneath === isBeneath())) return;
     this.rasterizeHeights();
   }
 
   /** The ground's height under the middle of every cell. A cell with no ground under it has the last height found, row
-   *  after row (0 before the first): the ground there may be metres up, and at 0 its edge would be a cliff.
+   *  after row (0 before the first): the ground there may be metres up, and at 0 its edge would be a cliff. Down in a mine it
+   *  is rock, which nobody walks through.
    *
    *  Only one place's ground is laid at a time, so while another's is (or none yet), this grid's heights stay stale and
    *  are read when its own is there. */
   private rasterizeHeights(): void {
     if (getMountedRegion() !== this.region) return;
     this.heightsStale = false;
+    this.beneath = isBeneath();
+    this.rock = this.beneath ? new Uint8Array(this.dim * this.dim) : null;
     const heights = new Float32Array(this.dim * this.dim);
     let last = 0;
     let any = false;
@@ -312,7 +321,7 @@ export class NavGrid {
         if (y !== null) {
           last = y;
           any = true;
-        }
+        } else if (this.rock) this.rock[this.idx(i, j)] = 1;
         heights[this.idx(i, j)] = last;
       }
     }
@@ -360,7 +369,7 @@ export class NavGrid {
     if (this.builtFrom?.solids === solids && this.builtFrom.water === water && this.builtFrom.ground === ground) return;
     this.builtFrom = { solids, water, ground };
     this.besides.clear();
-    this.blocked = new Uint8Array(this.dim * this.dim);
+    this.blocked = this.rock && ground ? this.rock.slice() : new Uint8Array(this.dim * this.dim);
     // (a door is too narrow for a cell: one that stands open is no obstacle at all, or it would be shut to everybody)
     for (const s of solids) if (!s.narrow) this.stampSolid(s, ground);
 
@@ -595,7 +604,7 @@ export class NavGrid {
    * walks straight on through a wall instead.
    */
   findPath(
-    sx: number, sz: number, tx: number, tz: number, maxNodes = 4000, _layer = 0, wide = false,
+    sx: number, sz: number, tx: number, tz: number, maxNodes = SEARCHED / this.cellSize ** 2, _layer = 0, wide = false,
   ): { x: number; z: number }[] | null {
     this.ensureHeights();
     this.ensureRoadMask();

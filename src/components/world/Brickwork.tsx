@@ -13,7 +13,7 @@ import { urlOf } from '@/game/data/modelSizes';
 import { groupBy } from '@/lib/groupBy';
 import { PLASTIC } from '@/lib/plastic';
 import { UNIT } from '@/lib/scale';
-import { InstancedProp, type InstancedNode } from './InstancedProps';
+import { InstancedProp, type InstancedNode, type Look } from './InstancedProps';
 
 /** the bricks by their files, those in a colour of their own apart from those as their file has them */
 const batchesOf = (bricks: readonly Brick[]): { key: string; url: string; painted: boolean; nodes: InstancedNode[] }[] => (
@@ -70,15 +70,15 @@ function Studs({ of }: { of: readonly Brick[] }) {
   );
 }
 
-/** `of`: keep its identity while nothing in it changes. */
-export default function Brickwork({ of }: { of: readonly Brick[] }) {
+/** `of`: keep its identity while nothing in it changes. `look`: what they are of, if not of plastic (and then they have no studs). */
+export default function Brickwork({ of, look }: { of: readonly Brick[]; look?: Look }) {
   const batches = useMemo(() => batchesOf(of), [of]);
   return (
     <>
       {batches.map(({ key, url, painted, nodes }) => (
-        <Suspense key={key} fallback={null}><InstancedProp url={url} painted={painted} nodes={nodes} /></Suspense>
+        <Suspense key={key} fallback={null}><InstancedProp url={url} painted={painted} look={look} nodes={nodes} /></Suspense>
       ))}
-      <Studs of={of} />
+      {!look && <Studs of={of} />}
     </>
   );
 }

@@ -252,7 +252,7 @@ export default function PostProcessing() {
   // mounted lifetime (mounted unconditionally in GameWorld.tsx) — see the
   // header comment for why priority must never flap between 0 and >0.
   useFrame((_, delta) => {
-    if (wetPassRef.current) wetPassRef.current.uniforms.rainAmount.value = worldEnv.rain;
+    if (wetPassRef.current) wetPassRef.current.uniforms.rainAmount.value = worldEnv.rain * (1 - worldEnv.under); // (it is dry under the ground)
     const composer = composerRef.current;
     if (composer) composer.render(delta);
     else gl.render(scene, camera);

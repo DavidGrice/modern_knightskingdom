@@ -6,9 +6,9 @@
 //
 // Wave 14 Pass B: redesigned from a dark HUD card grid (Pass A's minimal
 // data/mechanism wiring, which only proved travelTo(id, poiId) end-to-end)
-// into an illustrated parchment map. Pins group into three legible regions —
-// the eight roads, the frontier challenge grounds, and the two sealed
-// landmarks — rather than a literal plot of each destination's origin.x/z:
+// into an illustrated parchment map. Pins group into four legible regions —
+// the eight roads, the places the game has laid itself, the frontier challenge
+// grounds, and the two sealed landmarks — rather than a literal plot of each destination's origin.x/z:
 // worlds.ts's own header comment confirms those coordinates are just
 // non-overlapping render-space bake slots picked to avoid bounding-sphere
 // collisions, not real relative geography, so a literal scatter plot of them
@@ -30,9 +30,9 @@
 // lies 106-112 m off on the side its gate faces — a journey there would land
 // the player among its sentries, or under its crossbows (G-16a's assault is
 // where a march on it begins).
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '@/game/store/gameStore';
-import { WORLD_DESTINATIONS, WORLD_DESTINATION_BY_ID, CHALLENGE_DESTINATIONS } from '@/game/data/worlds';
+import { CHALLENGE_DESTINATIONS, isOwnPlace, OWN_DESTINATIONS, WORLD_DESTINATIONS, WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { poisForDestination, type Poi } from '@/game/data/npcs';
 import { DUNGEON_UNLOCK_QUEST } from '@/game/dungeon';
 import { destinationOpen, lockReason } from '@/game/data/campaign';
@@ -41,6 +41,7 @@ import { captainOnMap } from '@/game/captainWords';
 import { hideoutOf, quietFor, strengthWords } from '@/game/hideouts';
 import { capital } from '@/lib/words';
 import PanelClose from './PanelClose';
+import { PICTURE, pictureOf } from './placePicture';
 
 // Hand-picked per-template flavor icons — purely presentational polish, not
 // data. Falls back to a plain castle for anything not listed, so a future
@@ -49,6 +50,7 @@ const TEMPLATE_ICONS: Record<string, string> = {
   'template-01': '🏰', 'template-02': '🎪', 'template-03': '⛵',
   'template-04': '⚔️', 'template-05': '🏯', 'template-06': '🏛️',
   'template-07': '❄️', 'template-08': '🏚️',
+  'queens-gardens': '🌹', 'jewel-deeps': '💎',
 };
 
 interface MapPinProps {
@@ -109,6 +111,24 @@ function MapPin({ name, icon, selected, here, visited, yours, locked, onSelect, 
   );
 }
 
+/** for how long a frame is painted at the picture of a place (milliseconds) */
+const PAINTING = 8;
+/** What a place looks like that the game has laid itself: it paints that too, while the card is looked at, and the next time
+ *  goes on from there. */
+export function PlacePicture({ id, name }: { id: string; name: string }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    let next = requestAnimationFrame(function paint() {
+      const painted = pictureOf(id, PAINTING);
+      if (!painted) return;
+      canvas.current?.getContext('2d')?.drawImage(painted.picture, 0, 0);
+      if (!painted.isDone) next = requestAnimationFrame(paint);
+    });
+    return () => cancelAnimationFrame(next);
+  }, [id]);
+  return <canvas key={id} ref={canvas} width={PICTURE[0]} height={PICTURE[1]} className="tm-detail-thumb" role="img" aria-label={name} />;
+}
+
 export default function TravelPanel() {
   const destination = useGameStore((s) => s.destination);
   const visitedWorlds = useGameStore((s) => s.visitedWorlds);
@@ -153,7 +173,8 @@ export default function TravelPanel() {
       <PanelClose />
       <h2>Travel Map</h2>
       <div className="tm-intro">
-        Eight roads lead out from the Far Meadow, each to one of the realm&apos;s original places.
+        Eight roads lead out from the Far Meadow, each to one of the realm&apos;s original places. And there is more to
+        see that is on no old map.
       </div>
 
       <div className="tm-body">
@@ -176,6 +197,23 @@ export default function TravelPanel() {
                   pois={poisForDestination(d.id, completedQuests, hideouts, dayCount)}
                   discoveredPois={discoveredPois}
                   onWaypoint={(poiId) => travelTo(d.id, poiId)}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div className="tm-region tm-region-own">
+            <div className="tm-region-title">On No Old Map</div>
+            <div className="tm-pins">
+              {OWN_DESTINATIONS.map((d) => (
+                <MapPin
+                  key={d.id}
+                  name={d.name}
+                  icon={TEMPLATE_ICONS[d.id]}
+                  selected={selectedId === d.id}
+                  here={destination === d.id}
+                  visited={visitedWorlds.includes(d.id)}
+                  onSelect={() => setSelectedId(d.id)}
                 />
               ))}
             </div>
@@ -269,6 +307,7 @@ export default function TravelPanel() {
           ) : (
             <>
               {sel.thumb && <img src={sel.thumb} alt={sel.name} className="tm-detail-thumb" />}
+              {isOwnPlace(sel.id) && <PlacePicture id={sel.id} name={sel.name} />}
               <div className="tm-detail-name">{sel.name}{selVisited ? ' ✓' : ''}</div>
               {settlements[sel.id] && <div className="tm-detail-yours">🏰 YOURS</div>}
               <div className="tm-detail-blurb">{sel.blurb}</div>

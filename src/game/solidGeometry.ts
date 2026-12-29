@@ -100,13 +100,15 @@ const LOOK = { out: 10, step: 0.2, ways: 24, spare: 0.06 };
 
 /** The nearest spot to (x, z) with room for somebody, and no slot that fits them exactly, for they might not find out of that
  *  again: for whoever is in the middle of something, since it was built round them, or a gate came down on them. Null if there
- *  is none within ten metres. */
-export function nearestRoom(solids: readonly Solid[], rounds: readonly Round[], x: number, z: number, { r, low, high }: Body): { x: number; z: number } | null {
+ *  is none within ten metres. No spot counts that is `barred`. */
+export function nearestRoom(
+  solids: readonly Solid[], rounds: readonly Round[], x: number, z: number, { r, low, high }: Body, barred: (x: number, z: number) => boolean = () => false,
+): { x: number; z: number } | null {
   const broad = { r: r + LOOK.spare, low, high };
   for (let out = 0; out <= LOOK.out; out += LOOK.step) {
     for (let way = 0; way < (out ? LOOK.ways : 1); way++) {
       const a = (way / LOOK.ways) * Math.PI * 2, at = { x: x + Math.cos(a) * out, z: z + Math.sin(a) * out };
-      if (roomFor(solids, rounds, at.x, at.z, broad)) return at;
+      if (roomFor(solids, rounds, at.x, at.z, broad) && !barred(at.x, at.z)) return at;
     }
   }
   return null;

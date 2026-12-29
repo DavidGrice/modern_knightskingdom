@@ -1,13 +1,15 @@
-// The places one can go to: the realm's worlds, the Crypt, the arena and the six challenge grounds.
+// The places one can go to: the realm's worlds, those the game has laid itself, the Crypt, the arena and the six challenge
+// grounds.
 //
 // The worlds and the challenge grounds are the original game's own maps, each a landscape in one file with everything that
 // stood on it (game/templateBake.ts makes one ready to be drawn). They are laid out far off the homestead, side by side in
 // the same space: `origin` is where the middle of a place comes to lie, so going there is no more than being put down
 // there. A journey is offered on the travel map (TravelPanel.tsx) from the homestead's signpost.
 //
-// The eight worlds with a place to arrive are open: one can walk as far as their land goes (playerPhysics/collide.ts).
+// The worlds with a place to arrive are open: one can walk as far as their land goes (playerPhysics/collide.ts).
 // Everywhere else it is `radius` round the origin.
 import { WORLD_SCALE } from '@/lib/scale';
+import { yawTo } from '../facing';
 import type { ItemId } from '../types';
 import { DUNGEON_ORIGIN, REACH_LIMIT } from '../dungeon';
 import { WORLD_PLACES, type Place, type PlacedWorld } from './places';
@@ -118,6 +120,28 @@ export const WORLD_DESTINATIONS: WorldDestination[] = [
   },
 ];
 
+/** The places that no original has. They are laid of its bricks in code (game/gardens/, game/deeps/) and drawn by
+ *  components/places/, each on land of its own that is worked out too, so they have neither a file nor a picture (what the
+ *  travel map shows of one, the game draws itself). `arrival`: where a traveller comes in, in metres from the middle. They
+ *  are open as the eight worlds are, but nobody's to claim or to settle in. */
+export const OWN_DESTINATIONS: readonly (WorldDestination & { arrival: Place })[] = [
+  {
+    id: 'queens-gardens', name: "The Queen's Gardens",
+    blurb: 'Tall hedges, a fountain, and a maze that is different every day. Can you find the King in the middle?',
+    thumb: '', model: '', origin: { x: 7000, z: 1000 }, radius: 190, arrival: { x: 8.5, z: 78, yaw: yawTo({ x: 8.5, z: 78 }, { x: 0, z: 52 }) },
+    loot: { flowers: 6 }, lootText: 'The Queen lets every guest pick a bunch of flowers (+6 wildflowers).',
+  },
+  {
+    id: 'jewel-deeps', name: 'The Jewel Deeps',
+    blurb: 'An old quarry in the hills. The mine behind it goes down to a lake, and to crystals as tall as a house.',
+    thumb: '', model: '', origin: { x: 8500, z: 1000 }, radius: 190, arrival: { x: 3.5, z: 52.5, yaw: yawTo({ x: 3.5, z: 52.5 }, { x: -8, z: 0 }) },
+    loot: { iron_ore: 6 }, lootText: 'You find some ore in an empty cart (+6 iron ore).',
+  },
+];
+const OWN = new Set(OWN_DESTINATIONS.map(({ id }) => id));
+/** whether `destination` is one of those */
+export const isOwnPlace = (destination: string): boolean => OWN.has(destination);
+
 const WORLD_BY_ID = Object.fromEntries(WORLD_DESTINATIONS.map((d) => [d.id, d]));
 
 /** A named place in one of the eight worlds (data/places.ts): which world, the point in it, and the way whoever is there
@@ -134,9 +158,10 @@ export function placesIn(world: string): Record<string, Place> {
 }
 
 /** where a traveller comes in, in the worlds that have such a place */
-export const TEMPLATE_ARRIVAL_SPAWN: Record<string, Place> = Object.fromEntries(
-  (Object.keys(WORLD_PLACES) as PlacedWorld[]).map((world) => [world, placeAt(world, 'arrival')]),
-);
+export const TEMPLATE_ARRIVAL_SPAWN: Record<string, Place> = Object.fromEntries([
+  ...(Object.keys(WORLD_PLACES) as PlacedWorld[]).map((world) => [world, placeAt(world, 'arrival')]),
+  ...OWN_DESTINATIONS.map(({ id, origin, arrival }) => [id, { x: origin.x + arrival.x, z: origin.z + arrival.z, yaw: arrival.yaw }]),
+]);
 
 /** whether `destination` is one of those: a landscape one can walk all over, as far as it goes */
 export const isOpenWorld = (destination: string): boolean => destination in TEMPLATE_ARRIVAL_SPAWN;
@@ -216,7 +241,7 @@ export const CHALLENGE_DESTINATIONS: WorldDestination[] = [
 ];
 
 export const WORLD_DESTINATION_BY_ID: Record<string, WorldDestination> =
-  Object.fromEntries([...WORLD_DESTINATIONS, DUNGEON_DESTINATION, ARENA_DESTINATION, ...CHALLENGE_DESTINATIONS].map((d) => [d.id, d]));
+  Object.fromEntries([...WORLD_DESTINATIONS, ...OWN_DESTINATIONS, DUNGEON_DESTINATION, ARENA_DESTINATION, ...CHALLENGE_DESTINATIONS].map((d) => [d.id, d]));
 
 /** The destinations whose buildings, people and dressing are drawn in a group at their `origin` (DestinationScope.tsx), and
  *  so in small numbers: out there the graphics card counts in steps of a quarter of a millimetre. Nothing can be claimed or
@@ -225,5 +250,5 @@ export const SCOPED_DESTINATIONS = new Set<string>([
   'template-01', 'template-02', 'template-03', 'template-04',
   'template-05', 'template-06', 'template-07', 'template-08',
   'challenge-1', 'challenge-2', 'challenge-3',
-  'challenge-4', 'challenge-5', 'challenge-6',
+  'challenge-4', 'challenge-5', 'challenge-6', ...OWN,
 ]);

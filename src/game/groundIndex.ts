@@ -17,8 +17,9 @@ export interface GroundIndex {
   keepOff(x: number, z: number, r: number, above: number): { x: number; z: number } | null;
   /** whether a body that stands at (x, z), `r` wide to every side, is clear of all of the ground that is higher than `above` */
   roomAt(x: number, z: number, r: number, above: number): boolean;
-  /** how far along the straight way from `a` to `b`, 0 to 1, it first comes under the ground; null when it never does */
-  meets(ax: number, ay: number, az: number, bx: number, by: number, bz: number): number | null;
+  /** how far along the straight way from `a` to `b`, 0 to 1, it first comes under the ground; null when it never does. With
+   *  `fromAbove` only where it goes down through it, and not where it is under it as soon as there is any. */
+  meets(ax: number, ay: number, az: number, bx: number, by: number, bz: number, fromAbove?: boolean): number | null;
   /** how far the ground reaches, or null when there is none at all */
   readonly bounds: { minX: number; maxX: number; minZ: number; maxZ: number } | null;
   /** All of it at once, for whoever would ask for its height everywhere: about a quarter of the time that takes. */
@@ -188,7 +189,7 @@ export function indexGround(root: THREE.Object3D): GroundIndex {
         z = near.z + (z - near.z) * by;
       }
     },
-    meets(ax, ay, az, bx, by, bz) {
+    meets(ax, ay, az, bx, by, bz, fromAbove = false) {
       const dx = bx - ax, dy = by - ay, dz = bz - az;
       let first = Infinity;
       // the squares it passes over, a column of them at a time: in each, the part of the way that lies in that column
@@ -202,7 +203,7 @@ export function indexGround(root: THREE.Object3D): GroundIndex {
         for (let j = Math.max(Math.floor((Math.min(z0, z1) - bounds.minZ) / size), 0); j <= j1; j++) {
           for (let k = from[i * rows + j], end = from[i * rows + j + 1]; k < end; k++) {
             if (tops[over[k]] <= lowest) break; // nor does any after it reach up to it
-            first = Math.min(first, comesUnder(kept, over[k] * KEPT, ax, ay, az, dx, dy, dz));
+            first = Math.min(first, comesUnder(kept, over[k] * KEPT, ax, ay, az, dx, dy, dz, fromAbove));
           }
         }
       }
@@ -227,8 +228,9 @@ function where(start: number, slope: number): void {
   else if (start < 0) left.to = -1;
 }
 
-/** how far along the way from a, d long, it first comes under the kept triangle at `o`; Infinity when it never does */
-function comesUnder(kept: Float64Array, o: number, ax: number, ay: number, az: number, dx: number, dy: number, dz: number): number {
+/** how far along the way from a, d long, it first comes under the kept triangle at `o`; Infinity when it never does, or, with
+ *  `fromAbove`, when it is under it from where it first has it over or under it */
+function comesUnder(kept: Float64Array, o: number, ax: number, ay: number, az: number, dx: number, dy: number, dz: number, fromAbove: boolean): number {
   const x = ax - kept[o], z = az - kept[o + 2];
   const wa = x * kept[o + 3] + z * kept[o + 4], wb = x * kept[o + 5] + z * kept[o + 6];
   const da = dx * kept[o + 3] + dz * kept[o + 4], db = dx * kept[o + 5] + dz * kept[o + 6];
@@ -237,8 +239,9 @@ function comesUnder(kept: Float64Array, o: number, ax: number, ay: number, az: n
   where(wa + EDGE, da);
   where(wb + EDGE, db);
   where(1 + EDGE - wa - wb, -da - db);
+  const comes = left.from;
   where(kept[o + 1] + x * kept[o + 7] + z * kept[o + 8] - ay, dx * kept[o + 7] + dz * kept[o + 8] - dy);
-  return left.from <= left.to ? left.from : Infinity;
+  return left.from <= left.to && !(fromAbove && left.from === comes) ? left.from : Infinity;
 }
 
 /** the part of the kept triangle at `o` that is higher than `above`, seen from above: its corners in turn, x and z */

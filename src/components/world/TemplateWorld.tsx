@@ -1,14 +1,17 @@
 'use client';
 // The landscape of the place the player is visiting, drawn while they are there and not before: a bake (game/templateBake.ts),
-// or what the Crypt and the arena draw of their own. (What stands about in it is Scenery.tsx's, the light over it DayNight.tsx's.)
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+// a place the game has laid itself (components/places/), or what the Crypt and the arena draw of their own. (What stands about
+// in it is Scenery.tsx's, the light over it DayNight.tsx's.)
+import { useEffect, useLayoutEffect, useMemo, useRef, type ComponentType, type Ref } from 'react';
 import * as THREE from 'three';
 import { forgetModel, useModel } from '@/game/models';
 import { useGameStore } from '@/game/store/gameStore';
-import { isOpenWorld, WORLD_DESTINATION_BY_ID, type WorldDestination } from '@/game/data/worlds';
+import { isOpenWorld, isOwnPlace, WORLD_DESTINATION_BY_ID, type WorldDestination } from '@/game/data/worlds';
 import { arenaState } from '@/game/arena';
 import { visitedBake } from '@/game/templateBake';
 import { destinationGroundY, getMountedRegion, homeGroundY, sampleTemplateGroundY, visitedValley } from '@/game/ground';
+import JewelDeeps from '../places/JewelDeeps';
+import QueensGardens from '../places/QueensGardens';
 import DungeonScene from './DungeonScene';
 import ArenaScene from './ArenaScene';
 import { useVisitedGround } from './useGround';
@@ -53,11 +56,21 @@ function Field({ reach }: { reach: number }) {
   );
 }
 
+/** the places the game has laid itself */
+const OWN: Record<string, ComponentType<{ ground: Ref<THREE.Group>; over: Ref<THREE.Group> }>> = { 'queens-gardens': QueensGardens, 'jewel-deeps': JewelDeeps };
+
+function OwnPlace({ id }: { id: string }) {
+  const ground = useRef<THREE.Group>(null), over = useRef<THREE.Group>(null), Place = OWN[id];
+  useVisitedGround(id, ground, over);
+  return <Place ground={ground} over={over} />;
+}
+
 function TemplateWorldRoot({ dest }: { dest: WorldDestination }) {
   const at = [dest.origin.x, 0, dest.origin.z] as const;
   // built anew on every visit, and with no plot in it to claim
   if (dest.id === 'dungeon') return <group position={at}><DungeonScene /></group>;
   if (dest.id === 'arena') return <group position={at}><ArenaScene envId={arenaState.env} /></group>;
+  if (isOwnPlace(dest.id)) return <group position={at}><OwnPlace key={dest.id} id={dest.id} /></group>;
   return <group position={at}><Bake key={dest.id} dest={dest} /></group>;
 }
 

@@ -7,7 +7,7 @@ import type { useAppStore } from '@/game/store/appStore';
 import type { useGameStore } from '@/game/store/gameStore';
 import { combatState } from '@/game/combat';
 import { ridingState } from '@/game/riding';
-import { homeGroundY } from '@/game/ground';
+import { groundOnTheWay, homeGroundY, isBeneath } from '@/game/ground';
 import { destinationFloorAt } from '@/game/playerPhysics/floor';
 import { gameClock } from '@/game/clock';
 import { crewState } from '@/game/crew';
@@ -61,7 +61,7 @@ let share = 1;
 export const TOO_NEAR = 1;
 
 /** How much of the way from the player's eyes to where the chase camera belongs is free, 0 to 1: up to the first solid
- *  thing, and in a room up to its walls. What they stand in already is not in the way: the engine whose crew they are, or the
+ *  thing, in a room up to its walls, and on the stairs of a mine up to the next step. What they stand in already is not in the way: the engine whose crew they are, or the
  *  ladder they climb. */
 function clearWay(st: ReturnType<typeof useGameStore.getState>, { x, y, z }: THREE.Vector3, to: THREE.Vector3): number {
   if (crewState.engineId) return 1;
@@ -71,8 +71,12 @@ function clearWay(st: ReturnType<typeof useGameStore.getState>, { x, y, z }: THR
   _rightV.set(_wayV.z, 0, -_wayV.x).normalize();
   let met = 1;
   for (const [aside, up] of CORNERS) {
-    const at = firstMet(solids, x + _rightV.x * aside * OFF, y + up * OFF, z + _rightV.z * aside * OFF, _wayV.x, _wayV.y, _wayV.z);
+    const from = [x + _rightV.x * aside * OFF, y + up * OFF, z + _rightV.z * aside * OFF] as const;
+    const at = firstMet(solids, ...from, _wayV.x, _wayV.y, _wayV.z);
     if (at > 0 && at < met) met = at;
+    // (down in a mine the stairs behind them are ground, and no body is: brickwork/rock.ts)
+    const step = isBeneath() ? groundOnTheWay(st.destination, ...from, from[0] + _wayV.x, from[1] + _wayV.y, from[2] + _wayV.z) : null;
+    if (step && step < met) met = step;
   }
   const building = st.interior && st.buildings.find((b) => b.id === st.interior), room = building && INTERIORS[building.type];
   if (room) {

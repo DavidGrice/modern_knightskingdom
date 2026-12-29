@@ -2,7 +2,8 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { useGameStore } from '@/game/store/gameStore';
-import { CHALLENGE_DESTINATIONS } from '@/game/data/worlds';
+import { CHALLENGE_DESTINATIONS, OWN_DESTINATIONS, TEMPLATE_ARRIVAL_SPAWN } from '@/game/data/worlds';
+import { playerState } from '@/game/playerState';
 import type { CharacterConfig, SaveGame } from '@/game/types';
 import { CAMPAIGN_BEATS, lockReason } from '@/game/data/campaign';
 import TravelPanel from './TravelPanel';
@@ -88,5 +89,36 @@ describe('a later ground needs the one before it', () => {
     expect(card(render())).toContain('tm-detail-locked');
     useGameStore.setState({ campaign: { 'challenge-2': CAMPAIGN_BEATS['challenge-2'].length } });
     expect(card(render())).not.toContain('tm-detail-locked');
+  });
+});
+
+describe('the places on no old map', () => {
+  it('have a pin each, open to everybody from the first day', () => {
+    game().newGame(HERO);
+    const markup = render(), region = markup.slice(markup.indexOf('tm-region-own'), markup.indexOf('tm-region-frontier'));
+    expect([...region.matchAll(/tm-pin-label">([^<]*)</g)].map((m) => m[1])).toEqual(['The Queen&#x27;s Gardens', 'The Jewel Deeps']);
+    expect(region).not.toContain('locked');
+  });
+
+  it('take whoever goes there to the way in, and give something to a guest who comes for the first time', () => {
+    for (const { id, loot } of OWN_DESTINATIONS) {
+      game().newGame(HERO);
+      const [[what, some]] = Object.entries(loot!), had = () => game().inventory[what as keyof ReturnType<typeof game>['inventory']] ?? 0, before = had();
+      game().travelTo(id);
+      expect([game().destination, playerState.pendingTeleport, had() - before]).toEqual([id, TEMPLATE_ARRIVAL_SPAWN[id], some]);
+      game().returnHome();
+      game().travelTo(id);
+      expect(had() - before).toBe(some);
+    }
+  });
+
+  it('have a card with a picture that is drawn, for there is no file with one', () => {
+    game().newGame(HERO);
+    game().travelTo('jewel-deeps');
+    expect(card(render())).toMatch(/<canvas[^>]*class="tm-detail-thumb"[^>]*aria-label="The Jewel Deeps"/);
+    expect(card(render())).not.toContain('<img');
+    game().travelTo('template-01');
+    expect(card(render())).toContain('<img');
+    expect(card(render())).not.toContain('<canvas');
   });
 });

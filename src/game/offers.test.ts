@@ -5,7 +5,7 @@ import { buildChallengeState } from './buildChallenge';
 import { defendChallengeState, gatherChallengeState, joustChallengeState } from './challengeModes';
 import { CASTLE_AT } from './data/castles';
 import { DEFAULT_KEYBINDS } from './data/keybinds';
-import { TEMPLATE_ARRIVAL_SPAWN, WORLD_DESTINATIONS } from './data/worlds';
+import { OWN_DESTINATIONS, TEMPLATE_ARRIVAL_SPAWN, WORLD_DESTINATIONS } from './data/worlds';
 import { mountGround, unmountGround } from './ground';
 import { dropKeys, pressKey, releaseKey } from './hotkeys';
 import { HOLD_MS, holdOffer, letOfferGo, offerHeld, offerOf } from './offers';
@@ -83,8 +83,8 @@ describe('what a place offers', () => {
     expect([offeredAt(-5, 0), offeredAt(-5, 0.9), offeredAt(20, 0)]).toEqual([claim, claim, claim]);
   });
 
-  it('is nothing at home, in the Crypt and in the arena, which are nobody\'s to claim', () => {
-    for (const at of [null, 'dungeon', 'arena']) {
+  it('is nothing at home, in the Crypt, in the arena, and where the game has laid a place itself: those are nobody\'s to claim', () => {
+    for (const at of [null, 'dungeon', 'arena', ...OWN_DESTINATIONS.map(({ id }) => id)]) {
       come(at);
       expect(offerOf(game()), String(at)).toBeNull();
     }

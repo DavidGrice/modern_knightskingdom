@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import {
-  destinationGroundY, getMountedRegion, groundOnTheWay, groundVersion, groundYIn, homeGroundY, layHomeGround, mountGround,
-  onGround, plainLevel, roomOnVisitedGround, sampleTemplateGroundY, unmountGround, visitedGroundAt, visitedGroundBounds,
+  destinationGroundY, getMountedRegion, goByFloorOf, groundOnTheWay, groundVersion, groundYIn, homeGroundY, isBeneath, isInRock, keepOffVisitedGround,
+  layHomeGround, mountGround, onGround, plainLevel, roomOnVisitedGround, sampleTemplateGroundY, unmountGround, visitedGroundAt, visitedGroundBounds,
   visitedValley, watchGround,
 } from './ground';
 import { BATTLE_DOME, STORM_WORLD } from './data/world';
 import { TEMPLATE_ARRIVAL_SPAWN } from './data/worlds';
-import { block, plate } from '@/testing/ground';
+import { block, plate, slope } from '@/testing/ground';
 
 afterEach(() => {
   layHomeGround(null);
@@ -73,6 +73,75 @@ describe('the place being visited', () => {
     // nor is there any at the same spot of the world beside hers, which reaches as far
     mountGround('template-05', plate(BATTLE_DOME.x, 10, BATTLE_DOME.z, 100, 0.2));
     expect(destinationGroundY(low, BATTLE_DOME.z)).toBe(sampleTemplateGroundY(low, BATTLE_DOME.z));
+  });
+});
+
+describe('a place with one floor over another', () => {
+  // a mine 60 m wide whose floor is at -4, under a hill that is 10 m high and leaves its west side open
+  const under = () => plate(0, -4, 0, 30), hill = () => slope(-10, 30, -30, 30, 10), at = (y: number, x = 5) => { goByFloorOf(x, y, 0); return isBeneath(); };
+
+  it('has the height of the floor that the player is on, wherever one asks, and up on the hill of the other where that has none', () => {
+    mountGround('jewel-deeps', under(), hill());
+    expect([visitedGroundAt(5, 0), visitedGroundAt(-20, 0), visitedGroundAt(40, 0)]).toEqual([10, -4, null]);
+    expect(at(-4)).toBe(true);
+    expect([visitedGroundAt(5, 0), visitedGroundAt(25, 9), sampleTemplateGroundY(5, 0), destinationGroundY(5, 0)]).toEqual([-4, -4, -4, -4]);
+    expect(at(10)).toBe(false);
+    expect([visitedGroundAt(5, 0), visitedGroundAt(-20, 0)]).toEqual([10, -4]);
+  });
+
+  it('takes whoever sinks a step into the hill for one on it, and whoever is lower for one beneath it, and lets nobody jump up through it', () => {
+    mountGround('jewel-deeps', under(), hill());
+    expect([9.4, 12, 8.6, 8.4, 3, 8.4].map((y) => at(y))).toEqual([false, false, false, true, true, true]);
+  });
+
+  it('knows it a step before they come under the hill or onto it, and a few steps after they left that they are in the open', () => {
+    mountGround('jewel-deeps', under(), hill());
+    expect([at(-4, -20), at(-4, -13), at(-4, -10.5), at(-4, -13), at(-4, -20), at(-4, -13), at(10, -10.5)]).toEqual([false, false, true, true, false, false, false]);
+  });
+
+  it('takes whoever stands at the bottom of a shaft for one beneath the hill, though it is open over them', () => {
+    // (three metres to each side)
+    mountGround('jewel-deeps', under(), new THREE.Group().add(slope(-10, 2, -30, 30, 10), slope(8, 30, -30, 30, 10), slope(2, 8, -30, -3, 10), slope(2, 8, 3, 30, 10)));
+    expect([at(-4, 5), at(-4, 4), visitedGroundAt(5, 0), visitedGroundAt(20, 0)]).toEqual([true, true, -4, -4]);
+    // and whoever looks down it from its edge, or from over it, for one on top
+    expect([at(10, 1), at(10, 5), visitedGroundAt(20, 0)]).toEqual([false, false, 10]);
+  });
+
+  it('has the hill in the way of nobody who is beneath it: neither of a body nor of a shot', () => {
+    const steep = () => new THREE.Group().add(hill(), block(20, 0, 1, 30, 16, 10));
+    mountGround('jewel-deeps', under(), steep());
+    const shot = () => groundOnTheWay('jewel-deeps', 5, 12, 0, 5, 2, 0), wall = () => [keepOffVisitedGround(18.8, 0, 0.4, 11)?.x, roomOnVisitedGround(18.8, 0, 0.4, 11)];
+    expect([shot(), ...wall()]).toEqual([expect.closeTo(0.2, 6), expect.closeTo(18.6, 5), false]);
+    at(-4);
+    expect([shot(), ...wall()]).toEqual([null, 18.8, true]);
+  });
+
+  it('is rock down there wherever the mine has no floor, and that is no ground, however high the hill is over it', () => {
+    // (a gallery 10 m wide, and the hill over all of it)
+    mountGround('jewel-deeps', plate(0, -4, 0, 5), slope(-30, 30, -30, 30, 10));
+    expect([isInRock(9, 0), visitedGroundAt(9, 0)]).toEqual([false, 10]); // from up there it is the hill
+    at(-4, 0);
+    expect([isInRock(9, 0), isInRock(3, 0), isInRock(40, 0)]).toEqual([true, false, false]);
+    expect([sampleTemplateGroundY(3, 0), visitedGroundAt(9, 0), sampleTemplateGroundY(9, 0)]).toEqual([-4, null, -4]);
+  });
+
+  it('lets a shot from the open fly in under the hill, and stops one that comes down on it', () => {
+    mountGround('jewel-deeps', under(), hill());
+    const shot = (y: number, to: number) => groundOnTheWay('jewel-deeps', -20, y, 0, 20, to, 0);
+    at(-4, -20);
+    expect([shot(-2, -2), shot(9, 9), shot(16, 4)]).toEqual([null, null, expect.closeTo(0.5, 6)]);
+    expect(shot(-2, -6)).toBeCloseTo(0.5, 6); // (down on the floor of the mine)
+  });
+
+  it('is gone with the place: the next one has a single floor', () => {
+    mountGround('jewel-deeps', under(), hill());
+    at(-4);
+    mountGround('arena', plate(0, 12, 0, 10));
+    expect([isBeneath(), visitedGroundAt(5, 0), at(-4)]).toEqual([false, 12, false]);
+    mountGround('jewel-deeps', under(), hill());
+    at(-4);
+    unmountGround();
+    expect([isBeneath(), visitedGroundAt(5, 0)]).toEqual([false, null]);
   });
 });
 

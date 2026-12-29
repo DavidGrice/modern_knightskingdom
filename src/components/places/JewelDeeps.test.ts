@@ -2,10 +2,12 @@
 import { createElement } from 'react';
 import * as THREE from 'three';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { landAt, OVER, YARD } from '@/game/deeps/land';
-import { CHAMBERS, heightOf, LAKE, STUD, TOWER } from '@/game/deeps/plan';
+import { LAND, landAt, OVER, YARD } from '@/game/deeps/land';
+import { CARTS, CHAMBERS, CRYSTALS, heightOf, LAKE, STUD, TOWER } from '@/game/deeps/plan';
 import { worldEnv } from '@/game/env';
+import { groupBy } from '@/lib/groupBy';
 import { mountScene, type Mounted } from '@/testing/scene';
+import { CRYSTAL } from './Crystals';
 import JewelDeeps from './JewelDeeps';
 
 vi.mock('@/game/models', async () => (await import('@/testing/models')).models);
@@ -66,12 +68,33 @@ it('leaves no dark behind when somebody goes away from down there', async () => 
   mounted = await mountScene(createElement(JewelDeeps));
 });
 
-it('has its crystals drawn before all that one sees through, or they would show in front of the jewels heaped before them', () => {
-  const nearlySolid: number[] = [];
+it('has its crystals and its jewels lit from within, and drawn before all that one sees through, or they would show in front of the jewels heaped before them', () => {
+  const lit = new Map<number, number>(), { material, renderOrder } = CRYSTAL;
   mounted.scene.traverse((o) => {
-    const { material, renderOrder } = o as THREE.InstancedMesh;
-    if (o instanceof THREE.InstancedMesh && (material as THREE.Material).transparent && (material as THREE.Material).depthWrite) nearlySolid.push(renderOrder);
+    if (!(o instanceof THREE.InstancedMesh)) return;
+    if (o.material === material) {
+      expect(o.renderOrder).toBe(renderOrder);
+      lit.set(o.count, (lit.get(o.count) ?? 0) + 1);
+    } else expect([o.material].flat().some((own) => own.transparent && own.depthWrite && o.renderOrder >= renderOrder!), o.name).toBe(false);
   });
-  expect(nearlySolid.length).toBeGreaterThan(0);
-  for (const order of nearlySolid) expect(order).toBeLessThan(0);
+  expect(renderOrder).toBeLessThan(0);
+  // every brick of all the clusters, by its kind, and the jewels in the carts and crates
+  const kinds = [...groupBy(CRYSTALS.flatMap(({ bricks }) => bricks), ({ what }) => what).values()].map(({ length }) => length), jewels = (CARTS.length + 4) * 26;
+  for (const count of [...kinds, jewels]) expect(lit.get(count), `${count}`).toBeGreaterThan(0);
+});
+
+it('has the same lights wherever one is: one more or less, and every material is written anew, which is a jolt on the way in', async () => {
+  const lamps = () => { const all: string[] = []; mounted.scene.traverseVisible((o) => { if (o instanceof THREE.Light) all.push(o.type); }); return all.sort(); };
+  await lookFrom(CHAMBERS.turning.x, 2, 60);
+  const outside = lamps();
+  expect(outside).toContain('SpotLight');
+  for (const [x, y, z] of [[CHAMBERS.turning.x, 2, -16], [CHAMBERS.hall.x, 2, CHAMBERS.hall.z], [LAKE.x, heightOf(LAKE.floor) + 2, LAKE.z], [TOWER.x + 12, heightOf(LAKE.floor) + 20, TOWER.z]]) {
+    await lookFrom(x, y, z);
+    expect(lamps(), `${x} ${y} ${z}`).toEqual(outside);
+  }
+});
+
+it('ends level with the meadow that goes on past it, so that no edge is seen', () => {
+  const { half } = LAND;
+  for (let along = -half; along <= half; along += 16) for (const [x, z] of [[along, half], [along, -half], [half, along], [-half, along]]) expect(landAt(x, z)).toBeCloseTo(0, 6);
 });

@@ -1,9 +1,11 @@
 // @vitest-environment happy-dom
 import '@/testing/page';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { placeAt, WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
-import { layHomeGround, mountGround, unmountGround } from '@/game/ground';
+import { goByFloorOf, layHomeGround, mountGround, unmountGround } from '@/game/ground';
+import { LAKE } from '@/game/deeps/plan';
 import { plate, slope } from '@/testing/ground';
+import { pen } from '@/testing/pen';
 import { sceneryIn } from '@/game/scenery';
 import { UNIT } from '@/lib/scale';
 import { buildingsOf, LAND_POINTS, mapLand, mapView, shadeLand } from './minimapLand';
@@ -79,6 +81,76 @@ describe('the land the minimap is of', () => {
     expect(mapLand(RUINS).half).toBeCloseTo(150 * 1.08, 6);
     const there = mapLand(RUINS), home = mapLand(null);
     expect([home === there, mapLand(null) === home]).toEqual([false, true]);
+  });
+});
+
+describe('the land of a place that the game has laid itself', () => {
+  const DEEPS = WORLD_DESTINATION_BY_ID['jewel-deeps'], { x, z } = DEEPS.origin;
+  afterEach(unmountGround);
+
+  it('is two pictures where a hill lies over a mine: of the one that the player is in, each painted once', () => {
+    mountGround(DEEPS.id, plate(x, 0, z, 190), plate(x, 12, z, 30));
+    const go = (y: number) => { goByFloorOf(x, y, z); return mapLand(DEEPS); };
+    const [hill, mine] = [go(12), go(0)];
+    expect(hill).not.toBe(mine);
+    expect(hill.picture).not.toBe(mine.picture);
+    expect([go(12), go(0)]).toEqual([hill, mine]);
+    expect([go(12) === hill, go(0) === mine]).toEqual([true, true]);
+  });
+
+  it.each([
+    ['painted when they get there', 1], ['painted ahead, before they go from the one to the other', 2],
+  ])('has its bricks on it where they lie: the mine for whoever is down there, and the quarry for whoever is not (%s)', (_, times) => {
+    const pens = new Map<HTMLCanvasElement, [x: number, y: number][]>(), lands = new Map<HTMLCanvasElement, Uint8ClampedArray>();
+    vi.stubGlobal('ImageData', class { constructor(readonly data: Uint8ClampedArray) {} });
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
+      const strokes: [number, number][] = [];
+      pens.set(this, strokes);
+      const noted: Record<string | symbol, unknown> = { moveTo: (...at: [number, number]) => { strokes.push(at); }, putImageData: ({ data }: ImageData) => { lands.set(this, data); } };
+      return new Proxy(pen().g, { get: (to, what) => noted[what] ?? Reflect.get(to, what), set: Reflect.set }) as never;
+    } as never);
+    // (land that reaches farther to the west than to the east: the map's middle is not the place's)
+    mountGround(DEEPS.id, plate(x - 10, 0, z, 190), plate(x, 12, z, 30));
+    const drawn = (y: number, asked = 1) => {
+      goByFloorOf(x, y, z);
+      const all = Array.from({ length: asked }, () => mapLand(DEEPS)), { x: midX, z: midZ, half, picture } = all[0], strokes = pens.get(picture!)!, scale = LAND_POINTS / (2 * half);
+      return {
+        /** how many faces begin within 4 m of a spot, told in metres from the middle of the place */
+        near: (toX: number, toZ: number) => strokes.filter(([px, py]) => Math.hypot(px / scale - half + midX - x - toX, py / scale - half + midZ - z - toZ) < 4).length,
+        /** and how thick the land is painted there */
+        land: (toX: number, toZ: number) => lands.get(picture!)![(Math.floor((toZ + z - midZ + half) * scale) * LAND_POINTS + Math.floor((toX + x - midX + half) * scale)) * 4 + 3],
+      };
+    };
+    const STUD = 8 * UNIT, shore = [(LAKE.x - LAKE.rx - 8) * STUD, LAKE.z * STUD] as const, yard = [10, 12] as const, far = [60, 60] as const, open = drawn(12, times);
+    expect(pens.size).toBe(times);
+    const mine = drawn(0);
+    expect(pens.size).toBe(2);
+    expect([open.near(...yard) > 20, open.near(...shore)]).toEqual([true, 0]);
+    expect([mine.near(...shore) > 20, mine.near(...yard)]).toEqual([true, 0]);
+    // the hill is up there, and higher than the rest; down there nothing is higher than anything else
+    expect(open.land(...yard)).toBeGreaterThan(open.land(...far));
+    expect(mine.land(...yard)).toBe(mine.land(...far));
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('has both painted before anybody goes from the one to the other', () => {
+    const made = vi.spyOn(document, 'createElement');
+    mountGround(DEEPS.id, plate(x, 0, z, 190), plate(x, 12, z, 30));
+    goByFloorOf(x, 12, z);
+    const count = () => { mapLand(DEEPS); return made.mock.calls.length; };
+    expect([count(), count(), count()]).toEqual([1, 2, 2]);
+    goByFloorOf(x, 0, z);
+    expect(count()).toBe(2);
+    made.mockRestore();
+  });
+
+  it('is shown from nearer by on the small map, for its walks are narrow', () => {
+    mountGround(DEEPS.id, plate(x, 0, z, 190));
+    const land = mapLand(DEEPS);
+    expect(land.half).toBeCloseTo(190 * 1.08, 6);
+    expect(mapView(land, { x: x + 20, z }, false)).toEqual({ x: x + 20, z, half: 80 });
+    expect(mapView(land, { x: x + 20, z }, true)).toEqual({ x, z, half: land.half });
   });
 });
 

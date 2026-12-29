@@ -5,7 +5,7 @@
 // Both were buttons in the middle of the view before, which nobody could press who was playing: the pointer is locked then.
 import type { MarkName } from '@/lib/marks';
 import { inSentence } from '@/lib/words';
-import { WORLD_DESTINATION_BY_ID } from './data/worlds';
+import { isOwnPlace, WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { getMountedRegion, sampleTemplateGroundY, visitedValley } from './ground';
 import { inPlay } from './inPlay';
 import { playerState } from './playerState';
@@ -22,8 +22,9 @@ export interface Offer {
   accept: () => void;
 }
 
-/** grounds that are nobody's to claim: the Crypt is another at every visit, and the arena is no place to build */
-const NOBODYS: ReadonlySet<string> = new Set(['dungeon', 'arena']);
+/** grounds that are nobody's to claim: the Crypt is another at every visit, the arena is no place to build, and the gardens are
+ *  the Queen's */
+const isNobodys = (at: string): boolean => at === 'dungeon' || at === 'arena' || isOwnPlace(at);
 
 /** Whether people could live where the player stands: down in the valley. One may walk all over the mountains round it, but
  *  neither settlers nor those who come to rob them find a way up there, and a plot would not stay there (claims.ts). A
@@ -37,7 +38,7 @@ const couldLiveHere = (at: string): boolean => {
 /** what is offered to the player where they are, or null */
 export function offerOf(st: Pick<GameState, 'destination' | 'claimedWorlds' | 'claimWorld' | 'notify'>): Offer | null {
   const at = st.destination;
-  if (!at || NOBODYS.has(at)) return null;
+  if (!at || isNobodys(at)) return null;
   if (!st.claimedWorlds[at]) {
     // (its ground comes some frames after the player does: a plot laid out before that would lie at the wrong height)
     return getMountedRegion() !== at || !couldLiveHere(at) ? null : {

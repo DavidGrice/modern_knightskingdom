@@ -36,6 +36,26 @@ export function Land({ half, fine, heightAt, where }: {
   return <mesh geometry={land} material={GRASS} receiveShadow castShadow />;
 }
 
+/** how far the meadow goes on past a place's own land (metres): farther than the haze lets anybody see */
+const SEEN = 900;
+
+/** The meadow all round a place's land, which ends `half` metres from its middle, level with the edge of that (`y`): only to be
+ *  looked at, for nobody gets there. */
+export function Plain({ half, y }: { half: number; y: number }) {
+  const plain = useMemo(() => {
+    const far = half + SEEN, corners: number[] = [], picture: number[] = [];
+    for (const [x0, z0, x1, z1] of [[-far, -far, far, -half], [-far, half, far, far], [-far, -half, -half, half], [half, -half, far, half]]) {
+      for (const [x, z] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]]) { corners.push(x, y, z); picture.push(x / PICTURE, -z / PICTURE); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(corners, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(corners.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+    return g.setAttribute('uv', new THREE.Float32BufferAttribute(picture, 2));
+  }, [half, y]);
+  useEffect(() => () => plain.dispose(), [plain]);
+  return <mesh geometry={plain} material={GRASS} />;
+}
+
 /** rectangles of level ground, and how high each lies (metres) */
 export type Level = { x0: number; z0: number; x1: number; z1: number; y: number };
 

@@ -377,6 +377,8 @@ describe("golden: the travel map's points of interest", () => {
         "template-07 - template-07 2830 977.5 3.142 You travel to the Frozen Pass.",
         "template-08 - template-08 3172 1003 3.142 You travel to the Old Ruins.",
         "template-09 - template-09 3400 824 3.142 You travel to the Far Meadow.",
+        "queens-gardens - queens-gardens 7008.5 1078 0.316 You travel to the Queen's Gardens.",
+        "jewel-deeps - jewel-deeps 8503.5 1052.5 0.216 You travel to the Jewel Deeps.",
         "challenge-1 - challenge-1 -4200 -4287.5 3.142 You travel to Challenge Ground I.",
         "challenge-2 -   Challenge Ground II is not open to you yet. It opens once you finish Richard's Challenge I at Challenge Ground I.",
         "challenge-3 -   Challenge Ground III is not open to you yet. It opens once you finish Richard's Challenge II at Challenge Ground II.",
