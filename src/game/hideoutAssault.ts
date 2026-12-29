@@ -209,8 +209,8 @@ function fellBack(site: HideoutSite, why: AssaultLoss, run: WavesRun): void {
   if (why === 'fled') useGameStore.getState().notify(`You leave the ${placeOf(site)} of ${site.band}. It is still theirs.`, true, 'flag');
 }
 
-/** each of the band's men's health as the last tick saw it: a man whose health has fallen since was struck now. A wound
- *  he carries is no strike — enemies at a template keep theirs, and do not heal — or every coming within STORM_RADIUS
+/** each of the band's men's health as the last tick saw it, without what fire has taken of it (combat/bite.ts): a man for
+ *  whom it has fallen since was struck now. A wound he carries is no strike — enemies at a template keep theirs, and do not heal — or every coming within STORM_RADIUS
  *  after a loss began the storm again, and lost it again walking on. Cleared while an assault runs and away from a
  *  stormable camp, so that what the first tick after sees is a seeding, never a strike. */
 const lastHp = new Map<number, number>();
@@ -222,9 +222,9 @@ function struckNow(destination: string): boolean {
   const seen = new Set<number>();
   for (const e of bandMen(destination)) {
     seen.add(e.id);
-    const was = lastHp.get(e.id);
-    if (was !== undefined && e.hp < was) struck = true;
-    lastHp.set(e.id, e.hp);
+    const was = lastHp.get(e.id), is = e.hp + (e.burnt ?? 0);
+    if (was !== undefined && is < was - 1e-6) struck = true; // (sums of small burns do not come out even)
+    lastHp.set(e.id, is);
   }
   for (const id of lastHp.keys()) if (!seen.has(id)) lastHp.delete(id);
   return struck;

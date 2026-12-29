@@ -7,7 +7,7 @@
 //     tier (data/armor.ts: iron 6, forged 10, castle-crested 16), a helmet 3. Nothing multiplies it.
 //   a blow (defenderStrike) — the loadout's base (fists 1, a bow 2, a sword or a halberd 3), his level, the Courage
 //     attribute's floor((courage - 5) / 3) (-1 to +1), the Riposte trait 1 and the forge's tier (data/melee.ts's
-//     meleeTierBonus, the player's own: a sword +0.5 / +1 / +1.5 forged / crested / legendary, a halberd +0.7 / +1.4 /
+//     meleeTierBonus, as for an iron one: a sword +0.5 / +1 / +1.5 forged / crested / legendary, a halberd +0.7 / +1.4 /
 //     +2.25), all flat; then the garrison's courage multiplies the whole — the ONE multiplier, COURAGE_NEUTRAL (1.0)
 //     until G-21's morale drives it. A swing every 1.1 s (a bow 1.6: Defenders.tsx).
 //   a raider — his kind's health and blow (data/enemies.ts's KIND_HP, ATTACK_DMG, ATTACK_CD), both times

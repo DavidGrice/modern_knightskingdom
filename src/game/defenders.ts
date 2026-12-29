@@ -90,7 +90,7 @@ export const COURAGE_NEUTRAL = 1;
  *  module rather than in `Defenders.tsx` so both callers can reach it without
  *  either importing a React component.
  *
- *  G-08 · a forged, crested or legendary weapon adds what that tier adds to the player's own blow (data/melee.ts's
+ *  G-08 · a forged, crested or legendary weapon adds what that tier adds to a blow with an iron one (data/melee.ts's
  *  meleeTierBonus: a Forged Sword +0.5, a Legendary Halberd +2.25), and the garrison's `courage` (COURAGE_NEUTRAL
  *  until G-21) scales the whole blow. How every term stacks is said once, at garrisonBalance.ts's head. */
 export function defenderStrike(v: Villager, courage = COURAGE_NEUTRAL): number {

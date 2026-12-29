@@ -56,9 +56,9 @@ const rather = (a: Piece, b: Piece): number => better(a, b) || Number(b.conditio
 const dearer = (a: Piece, b: Piece): number => better(a, b) || b.condition - a.condition || age(a) - age(b);
 
 /** The one of a kind that the player uses; null if there is none in the satchel. */
-export function inHand(pieces: readonly Piece[], kind: Kind): Piece | null {
-  const [first = null] = pieces.filter((p) => p.kind === kind && p.at === SATCHEL).sort(rather);
-  return first;
+export function inHand<K extends Kind>(pieces: readonly Piece[], kind: K): (Piece & { kind: K }) | null {
+  const own = pieces.filter((piece): piece is Piece & { kind: K } => piece.kind === kind && piece.at === SATCHEL);
+  return own.length < 2 ? own[0] ?? null : own.sort(rather)[0];
 }
 
 /** what somebody has on them, as counts */

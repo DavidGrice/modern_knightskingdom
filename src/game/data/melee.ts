@@ -54,6 +54,9 @@ export const MELEE: Record<MeleeWeaponId, MeleeStats> = {
 };
 
 /**
+ * What follows holds for a weapon of iron, and for whoever fights by kind and tier alone, as guards do. The player's own also
+ * leans by its metal, grip and jewels, in pace and stamina too (crafting/numbers.ts).
+ *
  * Wave 49 (C1) · multi-tier sword and halberd, reusing data/armor.ts's own
  * "one tiered slot, re-forge the tier below" shape (a Forged Sword's recipe
  * consumes a base Sword, exactly like a Forged Plate consumes an Iron one).
@@ -71,8 +74,7 @@ export const MELEE: Record<MeleeWeaponId, MeleeStats> = {
  *
  * Spear is deliberately NOT in this table — it stays untiered this wave (see
  * data/recipes.ts's own header comment on the new recipes) — so
- * `meleeStatsFor('spear', ...)` always falls through to the flat MELEE.spear
- * row below, unchanged.
+ * `meleeStatsOf('spear', ...)` is always the flat MELEE.spear row above.
  *
  * Wave 50 (C2) · a 4th rung, 'legendary', continues the exact same arithmetic
  * sequence one step further: Wave 49's own three tiers are base/forged/
@@ -124,9 +126,8 @@ const MELEE_TIER_ITEMS: Partial<Record<MeleeWeaponId, { tier: MeleeTier; item: I
   ],
 };
 
-/** G-08 · what a tier adds to a weapon's blow over its base: the player's own ladder above, read by a defender's
- *  swing too (game/defenders.ts's defenderStrike), so the forge's tiers cannot drift apart between the two. 0 for a
- *  weapon with no ladder (the spear) and for 'base'. */
+/** G-08 · what a tier adds to a weapon's blow over its base, by the ladder above, for a defender's swing
+ *  (game/defenders.ts's defenderStrike). 0 for a weapon with no ladder (the spear) and for 'base'. */
 export function meleeTierBonus(kind: MeleeWeaponId, tier: MeleeTier): number {
   const tiers = MELEE_TIERS[kind];
   return tiers ? Math.round((tiers[tier].dmg - tiers.base.dmg) * 100) / 100 : 0;
@@ -181,53 +182,13 @@ export function weaponSlotOfItem(item: ItemId): WeaponSlot | null {
   return null;
 }
 
-/**
- * Wave 50 (C4) · enchanting. A permanent, one-way +10% dmg/wornDmg post-
- * multiply, orthogonal to (applied AFTER) the tier lookup above — it stacks
- * with whichever tier is currently best-owned, including C2's new
- * 'legendary', with zero extra wiring. The rune is a plain marker `ItemId`
- * sitting in the SAME `inv` this function already receives (never a new
- * `SaveGame` field, never a signature change at this function's one call
- * site — see playerAttack) — dyes.ts's "consumable spent once, permanent
- * save-scoped effect" shape, adapted: a flat ItemId rather than a
- * `SaveGame`-level string array, because `gameStore.ts` could not import
- * `MeleeWeaponId` when this was written: the type lived in combat.ts, which
- * imports gameStore.ts, not the reverse — the same cycle dyes' own loosened
- * `string[]` type sidesteps. (CLN-11 moved the type to data/weapons.ts, a
- * leaf, so that constraint is gone; the flat ItemId shape stays.)
- * Spear has no entry: it was never brought into the tier system either.
- */
-const ENCHANT_ITEM: Partial<Record<MeleeWeaponId, ItemId>> = {
-  sword: 'sword_rune',
-  halberd: 'halberd_rune',
-};
+/** The rune struck into a kind of weapon, which is a marker in the satchel: one is for every sword there is, or every
+ *  halberd, of whatever tier. (What it does for a blow: crafting/numbers.ts's RUNE.) */
+export const RUNES: Partial<Record<WeaponSlot, ItemId>> = { sword: 'sword_rune', halberd: 'halberd_rune' };
 
-const ENCHANT_MULT = 1.1;
-
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
-}
-
-/** `MELEE[kind]` with `dmg`/`wornDmg` swapped for whichever tier is actually
- *  owned — every other field is left exactly as MELEE[kind] already has it
- *  (see this table's own header comment for why that's load-bearing). Falls
- *  back to the flat MELEE[kind] numbers when nothing is owned yet — bare-
- *  fisted 'sword' still resolves through here; it's `playerAttack`'s own
- *  `held` gate (not this function) that turns an unowned sword into flat 1
- *  damage regardless of what this returns. A permanent enchantment rune (see
- *  ENCHANT_ITEM above), once owned, then multiplies whatever dmg/wornDmg the
- *  tier lookup produced. */
-export function meleeStatsFor(kind: MeleeWeaponId, inv: Partial<Record<ItemId, number>>): MeleeStats {
-  const base = MELEE[kind];
-  const tier = bestMeleeTierOwned(kind, inv);
-  const over = tier ? MELEE_TIERS[kind]?.[tier] : undefined;
-  const stats = over ? { ...base, dmg: over.dmg, wornDmg: over.wornDmg } : base;
-  const rune = ENCHANT_ITEM[kind];
-  if (rune && (inv[rune] ?? 0) > 0) {
-    return { ...stats, dmg: round2(stats.dmg * ENCHANT_MULT), wornDmg: round2(stats.wornDmg * ENCHANT_MULT) };
-  }
-  return stats;
-}
+/** What a `kind` made by the drawing of `tier` does, of iron: nothing but its harm differs from the plain one's (see
+ *  MELEE_TIERS). */
+export const meleeStatsOf = (kind: MeleeWeaponId, tier: MeleeTier): MeleeStats => ({ ...MELEE[kind], ...MELEE_TIERS[kind]?.[tier] });
 
 // ---- Wave 40 (A6) · real melee depth: dodge-roll, parry timing, i-frames,
 // combo chain. None of the extraction's 92 animation clips (all imported

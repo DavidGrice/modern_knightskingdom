@@ -22,6 +22,7 @@ import { DEATH_BARK } from '@/game/data/enemies';
 import { bark } from '@/game/barks';
 import { foeName } from '@/game/combat';
 import { enemyArms, runClip, stanceClip } from '@/game/combat/fightClips';
+import { smart } from '@/game/combat/bite';
 import { knockClip, knockLift, stillDown } from '@/game/combat/knockdown';
 import { JOINTS } from '@/lib/rig/joints';
 import { feetOn, holdBack, isHeld, play, stand, turnsOnIt, type EnemyFrame } from './frame';
@@ -149,6 +150,13 @@ export function stepEnemy(f: EnemyFrame, dt: number): void {
     fallApart(f, dt);
     return;
   }
+
+  // fire and frost, from a weapon with jewels in it: the one may be the end of him, and with the other in his limbs all he
+  // does takes him longer
+  const pace = smart(data, dt);
+  if (!pace) return; // (he falls apart from the next frame on)
+  dt *= pace;
+  if (f.rigRef.current) f.rigRef.current.animator.pace = pace;
 
   // An UNRELATED siege hit (damageKeepPart) that knocks a raider's own piece of wall back to bare while he is up on
   // it fells him at once — the same "ladder destroyed" handling the climb itself needs (climb.ts's walkwayStands).

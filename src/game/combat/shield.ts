@@ -16,7 +16,7 @@ export const SHIELD_REDUCTION = 0.3; // 70% reduction — same order as the play
 
 /** true if `(atkX, atkZ)` sits within the defender's frontal arc, given the
  *  defender's own facing (`defYaw`) and position. Applied against
- *  `playerState.x/z` at both call sites (landMeleeHit and stepBolt) — melee
+ *  `playerState.x/z` in bite.ts, which a blow and a shot share — melee
  *  AND ranged are blocked when frontal, deliberately: this forces an actual
  *  flank, not just "switch to a crossbow". */
 export function isFrontalHit(defYaw: number, defX: number, defZ: number, atkX: number, atkZ: number): boolean {

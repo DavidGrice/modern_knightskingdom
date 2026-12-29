@@ -9,6 +9,7 @@ import { useGameStore } from '@/game/store/gameStore';
 import { measureHitBoxes, measureHorse } from '@/lib/minifigRig';
 import { registerHitbox, unregisterHitbox } from '@/game/hitbox';
 import HealthBillboard from './HealthBillboard';
+import Smitten from './Smitten';
 import type { RiggedMinifig } from '@/lib/minifigRig';
 import { maintainNav } from '@/game/directors/navMaintenance';
 import { dungeonDirector } from '@/game/directors/dungeonDirector';
@@ -92,6 +93,7 @@ function Enemy({ data }: { data: EnemyData }) {
         }}
         onHorse={({ parts }) => registerHitbox(String(data.id), measureHorse(parts))}
       />
+      <Smitten data={data} rig={rig} />
     </group>
   );
 }

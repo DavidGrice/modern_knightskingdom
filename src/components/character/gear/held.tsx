@@ -4,12 +4,11 @@
 // things in the same way (fps/Viewmodel.tsx).
 import { useEffect } from 'react';
 import { createPortal } from '@react-three/fiber';
-import { standard } from '@/game/crafting/designs';
+import { standard, type Design } from '@/game/crafting/designs';
 import type { MeleeTier } from '@/game/data/melee';
 import type { InHand } from '@/game/inHand';
 import type { RiggedMinifig } from '@/lib/minifigRig';
 import { BURDENS } from '@/lib/rig/stances';
-import Bow from './Bow';
 import Moulded, { type MeshProps } from './Moulded';
 import { Hammer, Pickaxe, Rod } from './tools';
 import Wrought from './Wrought';
@@ -19,6 +18,9 @@ export type Crest = 'lion' | 'bull';
 
 interface Holding {
   has: InHand;
+  /** a weapon as somebody had it made */
+  design?: Design | null;
+  /** ...and without that, by which drawing a sword or a halberd is as the forge always makes it */
   tier?: MeleeTier;
   /** whether a crossbow has a bolt on it, a bow an arrow */
   loaded?: boolean;
@@ -28,16 +30,11 @@ interface Holding {
 }
 
 /** what the right hand has of it: all but a bow */
-export function InRightHand({ has, tier = 'base', loaded = true, mesh }: Holding) {
+export function InRightHand({ has, tier = 'base', design, loaded = true, mesh }: Holding) {
   switch (has) {
-    case 'sword': case 'halberd': return <Wrought design={standard(has, tier)} mesh={mesh} />;
-    case 'greatsword': case 'axe': case 'spear': case 'lance': return <Moulded mould={has} mesh={mesh} />;
-    case 'crossbow': return (
-      <>
-        <Moulded mould="crossbow" mesh={mesh} />
-        {loaded && <Moulded mould="bolt" mesh={mesh} />}
-      </>
-    );
+    case 'sword': case 'halberd': return <Wrought design={design ?? standard(has, tier)} mesh={mesh} />;
+    case 'spear': case 'crossbow': return <Wrought design={design ?? standard(has, 'base')} loaded={loaded} mesh={mesh} />;
+    case 'greatsword': case 'axe': case 'lance': return <Moulded mould={has} mesh={mesh} />;
     case 'pickaxe': return <Pickaxe mesh={mesh} />;
     case 'hammer': return <Hammer mesh={mesh} />;
     case 'rod': return <Rod mesh={mesh} />;
@@ -47,8 +44,8 @@ export function InRightHand({ has, tier = 'base', loaded = true, mesh }: Holding
 }
 
 /** what the left hand has: a bow, or else a shield */
-export function InLeftHand({ has, shield, loaded, drawn, mesh }: Omit<Holding, 'tier'> & { shield: Crest | null }) {
-  if (has === 'longbow') return <Bow loaded={loaded} drawn={drawn} mesh={mesh} />;
+export function InLeftHand({ has, design, shield, loaded, drawn, mesh }: Omit<Holding, 'tier'> & { shield: Crest | null }) {
+  if (has === 'longbow') return <Wrought design={design ?? standard(has, 'base')} loaded={loaded} drawn={drawn} mesh={mesh} />;
   return shield && <Moulded mould={shield === 'lion' ? 'lionshield' : 'bullshield'} mesh={mesh} />;
 }
 

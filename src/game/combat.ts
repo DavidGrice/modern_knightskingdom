@@ -12,7 +12,8 @@
 //   combat/kill.ts           settling an enemy's death, whoever dealt it (CLN-12)
 //   combat/playerDamage.ts   damagePlayer
 //   combat/duel.ts           the first-blow duel with Storm
-//   combat/shield.ts         the shielded elite's frontal block (melee and ranged share it)
+//   combat/bite.ts           what the player's blow or shot does to whom it lands on: the shield, fire, frost, health back
+//   combat/shield.ts         the shielded elite's frontal block
 //   combat/structures.ts     breaking the raiders' ram and ladder
 //   combat/readied.ts        which weapon is in hand, and how another gets there
 //   combat/melee.ts          the swing, the dodge-roll
@@ -33,7 +34,7 @@ export { isMeleeSlot } from './data/weapons';
 export type { MeleeWeaponId, WeaponSlot } from './data/weapons';
 export { ATTACK_CD, ATTACK_DMG, KIND_LABEL, LOOT_TABLES, maxHpOf } from './data/enemies';
 export type { EnemyKind } from './data/enemies';
-export { DODGE_SPEED, MELEE, bestMeleeTierOwned, ownsMeleeSlot, weaponSlotOfItem } from './data/melee';
+export { DODGE_SPEED, bestMeleeTierOwned, ownsMeleeSlot, weaponSlotOfItem } from './data/melee';
 export type { MeleeTier } from './data/melee';
 export { atTheirCamp, foeCalled, foeName, foesIn, useEnemyStore } from './combat/enemyStore';
 export type { EnemyData } from './combat/enemyStore';
@@ -41,9 +42,9 @@ export { damagePlayer } from './combat/playerDamage';
 export { canChallengeStorm, resolveDuel } from './combat/duel';
 export { resolveEnemyKill } from './combat/kill';
 export type { KillCause } from './combat/kill';
-export { activeMelee, activeRanged, cycleWeapon, nextWeapon, ownsWeapon, readyWeapon, weaponInHand } from './combat/readied';
+export { activeMelee, activeRanged, cooldownOf, cycleWeapon, nextWeapon, ownsWeapon, readyWeapon, weaponInHand } from './combat/readied';
 export { playerAttack, tryDodge } from './combat/melee';
 export {
-  RANGED_CD, bowDrawn, fireArrow, fireBolt, fireSpellBolt, playersShots, stepBolt, useBoltStore,
+  bowDrawn, fireArrow, fireBolt, fireSpellBolt, playersShots, stepBolt, useBoltStore,
 } from './combat/projectiles';
 export type { Bolt } from './combat/projectiles';

@@ -14,12 +14,13 @@ import { groundYIn } from '../ground';
 import { emitSound, SOUND_LOUDNESS } from '@/ai/perception/sounds';
 import { enemyBeliefId } from '@/ai/perception/Belief';
 import { PERK_FX } from '../data/effects';
-import { RANGED } from '../data/ranged';
+import type { Numbers } from '../crafting/numbers';
 import { combatState, onBattlement } from './state';
 import { foesIn, type EnemyData } from './enemyStore';
 import { damagePlayer } from './playerDamage';
 import { resolveEnemyKill } from './kill';
-import { SHIELD_REDUCTION, isFrontalHit } from './shield';
+import { bite, refresh, type Bite } from './bite';
+import { numbersInHand } from './readied';
 import { hitRaiderProp, RAIDER_PROPS } from './structures';
 import { gameClock } from '../clock';
 
@@ -34,6 +35,8 @@ export interface Bolt {
   vel: Vec;
   age: number;
   damage: number;
+  /** what of the player's own weapon goes with it */
+  weapon?: Bite & Pick<Numbers, 'heal'>;
   /** loosed at the player: it hits him and nobody else */
   hostile?: boolean;
   /** the age at which it stuck fast: in a wall, in the ground, or in somebody */
@@ -64,7 +67,7 @@ export const playersShots = (): Bolt[] => useBoltStore.getState().bolts.filter((
 const UNDER_THE_EYES = 0.15;
 
 /** loose a shot the way the player looks */
-function loose(kind: 'bolt' | 'arrow', speed: number, damage: number): void {
+function loose(kind: 'bolt' | 'arrow', speed: number, damage: number, weapon: Numbers): void {
   const st = useGameStore.getState();
   const { x, y, z, yaw, pitch } = playerState;
   const level = Math.cos(pitch);
@@ -76,26 +79,24 @@ function loose(kind: 'bolt' | 'arrow', speed: number, damage: number): void {
     pos: { x: x + way.x * 0.6, y: y + eyeHeight() - UNDER_THE_EYES + way.y * 0.6, z: z + way.z * 0.6 },
     vel: { x: way.x * speed, y: way.y * speed, z: way.z * speed },
     age: 0,
+    weapon,
     damage: damage * (onBattlement() ? 1.25 : 1) * (st.perks.includes('quick_draw') ? PERK_FX.quick_draw.rangedTimes : 1),
   });
   combatState.attackAt = gameClock.now();
 }
 
-/** the player's ranged cooldowns: a bolt every 1.1 s, an arrow every 1.3 s (CombatController.tsx's rangedCd) — G-10:
- *  his third-person shot's clip is fitted to them (PlayerAvatar.tsx) */
-export const RANGED_CD = { crossbow: RANGED.crossbow.cd, longbow: RANGED.longbow.cd } as const;
-
 /** Shoot the crossbow, for one bolt. */
 export function fireBolt(): boolean {
   const st = useGameStore.getState();
-  if ((st.inventory.crossbow ?? 0) < 1) return false;
+  const crossbow = numbersInHand('crossbow');
+  if (!crossbow) return false;
   if ((st.inventory.bolt ?? 0) < 1) {
     st.notify('You have no bolts left. Make more at the workbench.');
     audio.play('brick_collide', 0.4);
     return false;
   }
   st.addItems({ bolt: -1 });
-  loose('bolt', 30, RANGED.crossbow.dmg);
+  loose('bolt', 30, crossbow.dmg, crossbow);
   audio.play('crossbow', 0.8);
   return true;
 }
@@ -114,7 +115,8 @@ export const bowDrawn = (): number =>
  *  harder for it (data/ranged.ts). False, and no arrow spent, when it was let go too early. */
 export function fireArrow(power: number): boolean {
   const st = useGameStore.getState();
-  if ((st.inventory.longbow ?? 0) < 1) return false;
+  const longbow = numbersInHand('longbow');
+  if (!longbow) return false;
   if (power < MIN_DRAW) return false;
   if ((st.inventory.arrow ?? 0) < 1) {
     st.notify('You have no arrows left. Make more at the workbench.');
@@ -122,8 +124,7 @@ export function fireArrow(power: number): boolean {
     return false;
   }
   st.addItems({ arrow: -1 });
-  const { snap, dmg } = RANGED.longbow;
-  loose('arrow', 26 + power * 20, snap + power * (dmg - snap));
+  loose('arrow', 26 + power * 20, longbow.snap + power * (longbow.dmg - longbow.snap), longbow);
   audio.play('longbow', 0.85);
   return true;
 }
@@ -188,10 +189,9 @@ function strikesFoe(b: Bolt, to: Vec): boolean {
     if (met && (!hit || met.t < hit.t)) [e, hit] = [foe, met];
   }
   if (!e || !hit) return false;
-  const { x, z, yaw } = e.mob;
-  // a shield held before him blocks a shaft as it does a blade
-  const blocked = e.kind === 'shieldedElite' && isFrontalHit(yaw, x, z, playerState.x, playerState.z);
-  e.hp -= b.damage * PART_DAMAGE[hit.part] * (blocked ? SHIELD_REDUCTION : 1);
+  const { x, z } = e.mob;
+  bite(e, b.damage * PART_DAMAGE[hit.part], b.weapon ?? null, 'ranged');
+  if (b.weapon) refresh(b.weapon);
   audio.play('thud', 0.7);
   // whoever is near hears him struck: less far off than a fight, but it gives him away
   emitSound(x, z, SOUND_LOUDNESS.boltHit, 'combat', enemyBeliefId(e.id), e.world);

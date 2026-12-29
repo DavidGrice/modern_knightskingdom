@@ -43,14 +43,20 @@ const PLAYING = /* glsl */`
 	vec3 flamePlace = modelMatrix[ 3 ].xyz;
 #endif
 	// (a torch and the next one, and two of one model, are each at a drawing of their own)
-	vMapUv.x += floor( mod( flameNow + dot( flamePlace.xz, vec2( 3.7, 5.3 ) ) + flame.w * 11.0, ${DRAWINGS}.0 ) ) / ${DRAWINGS}.0;
+	float flameAt = flame.w * 11.0;
+#ifndef CARRIED
+	flameAt += dot( flamePlace.xz, vec2( 3.7, 5.3 ) );
+#endif
+	vMapUv.x += floor( mod( flameNow + flameAt, ${DRAWINGS}.0 ) ) / ${DRAWINGS}.0;
 #endif
 `;
 
 export class FlameMaterial extends THREE.MeshBasicMaterial {
-  /** what `Material.clone` makes it with, and then copies the rest into it */
-  constructor(map: THREE.Texture | null = null, opacity = 1) {
+  /** What `Material.clone` makes it with, and then copies the rest into it. `carried`: for a fire that goes from place to place
+   *  (its drawings would follow each other the faster or the slower, or backward, as it went). */
+  constructor(map: THREE.Texture | null = null, opacity = 1, carried = false) {
     super({ map, opacity, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    if (carried) this.defines = { CARRIED: '' };
   }
 
   override onBeforeCompile(shader: Pick<THREE.WebGLProgramParametersWithUniforms, 'uniforms' | 'vertexShader' | 'fragmentShader'>): void {

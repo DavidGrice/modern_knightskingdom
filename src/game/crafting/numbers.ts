@@ -1,6 +1,6 @@
 // The numbers a fight uses, out of what a weapon is: by which drawing it was made, of what, which jewels are in it and how
 // worn it is.
-import { meleeStatsFor, meleeTierItem, type MeleeStats } from '../data/melee';
+import { meleeStatsOf, meleeTierItem, type MeleeStats } from '../data/melee';
 import { RANGED } from '../data/ranged';
 import { isMeleeSlot } from '../data/weapons';
 import { PLANS, seatsIn, type Design } from './designs';
@@ -28,8 +28,8 @@ function plainly({ kind, plan }: Design, worn: boolean): MeleeStats & { snap: nu
     return { dmg: dmg * fine, snap: snap * fine, wornDmg: dmg * fine, cd, reach: Infinity, cone: 1, stamina: 0, sweep: false, charge: 1 };
   }
   // (a sword's and a halberd's rungs are what they have always been; a spear, which has none, is as fine as its drawing)
-  const rung = meleeTierItem(kind, plan), stats = meleeStatsFor(kind, { [rung ?? kind]: 1 });
-  const dmg = (worn ? stats.wornDmg : stats.dmg) * (rung ? 1 : PLANS[plan].fine);
+  const stats = meleeStatsOf(kind, plan);
+  const dmg = (worn ? stats.wornDmg : stats.dmg) * (meleeTierItem(kind, plan) ? 1 : PLANS[plan].fine);
   return { ...stats, dmg, snap: dmg };
 }
 

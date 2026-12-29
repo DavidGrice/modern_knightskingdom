@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SaveGame } from '@/game/types';
+import { standard } from '@/game/crafting/designs';
+import { SATCHEL } from '@/game/crafting/pieces';
 import { knightOf, RAISED } from './knight';
 
 const LOOK = { name: 'Rowan', headDonor: 'x', bodyDonor: 'y', armColor: 1, handColor: 2, legColor: 3, hipColor: 4 };
@@ -7,8 +9,8 @@ const withThe = (inventory: SaveGame['inventory']) => knightOf({ character: LOOK
 
 describe('the knight of a saved game', () => {
   it('stands at the door as they are, with what they own', () => {
-    expect(withThe({})).toEqual({ look: LOOK, weapon: 'fists', tier: 'base', shield: false, helmet: false, plate: null });
-    expect(withThe({ sword: 1, shield: 1, helmet: 1, chestplate: 1 })).toEqual({ look: LOOK, weapon: 'sword', tier: 'base', shield: true, helmet: true, plate: 'iron' });
+    expect(withThe({})).toEqual({ look: LOOK, weapon: 'fists', design: null, shield: false, helmet: false, plate: null });
+    expect(withThe({ sword: 1, shield: 1, helmet: 1, chestplate: 1 })).toEqual({ look: LOOK, weapon: 'sword', design: standard('sword', 'base'), shield: true, helmet: true, plate: 'iron' });
     // (what one has given away is still listed, as none)
     expect(withThe({ sword: 0, shield: 0, helmet: 0 })).toMatchObject({ weapon: 'fists', shield: false, helmet: false });
   });
@@ -17,7 +19,13 @@ describe('the knight of a saved game', () => {
     expect(withThe({ spear: 1 }).weapon).toBe('spear');
     expect(withThe({ spear: 1, halberd: 1 }).weapon).toBe('halberd');
     expect(withThe({ spear: 1, halberd: 1, sword: 1 }).weapon).toBe('sword');
-    expect(withThe({ sword: 1, sword_crested: 1, halberd_legendary: 1 })).toMatchObject({ weapon: 'sword', tier: 'crested' });
+    expect(withThe({ sword: 1, sword_crested: 1, halberd_legendary: 1 })).toMatchObject({ weapon: 'sword', design: standard('sword', 'crested') });
+  });
+
+  it('holds the very one they fight with, of whatever it is made', () => {
+    const made = { ...standard('sword', 'base'), metal: 'gold', grip: 'oak' } as const;
+    const pieces = [{ ...made, id: 'm1', condition: 40, at: SATCHEL }, { ...standard('sword', 'base'), id: 'm2', condition: 0, at: SATCHEL }];
+    expect(knightOf({ character: LOOK, inventory: { sword: 2 }, pieces }).design).toMatchObject(made);
   });
 
   it('holds each of them up in a way of its own', () => {

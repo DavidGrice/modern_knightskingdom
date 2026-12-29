@@ -54,6 +54,11 @@ export const itemOf = (it: { kind: Kind; plan: Plan }): ItemId => COUNTED.find((
 /** What the forge makes by `plan` when nobody asks for anything else. */
 export const standard = (kind: WeaponSlot, plan: Plan): Design => ({ kind, plan, metal: PLANS[plan].metal, grip: 'plain', jewels: [] });
 
+/** Whether the two are made alike, however worn one of them is. */
+export const sameMake = (one: Design | null, other: Design | null): boolean => one === other || (!!one && !!other
+  && one.kind === other.kind && one.plan === other.plan && one.metal === other.metal && one.grip === other.grip
+  && one.jewels.length === other.jewels.length && one.jewels.every(({ stone, cut }, i) => stone === other.jewels[i].stone && cut === other.jewels[i].cut));
+
 /** How many jewels there is room for in it. */
 export const seatsIn = ({ plan, metal }: Pick<Design, 'plan' | 'metal'>): number => (
   Math.max(0, PLANS[plan].seats + (OF_METAL[metal].lean.seats ?? 0))

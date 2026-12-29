@@ -2,9 +2,12 @@
 // Which of the player's weapons is in their hands, and how another gets there: by its own key, by the one that goes through
 // them all, from the satchel, or by a finger on the belt.
 import { audio } from '@/lib/audio';
+import { memoLast } from '@/lib/memo';
 import { useGameStore } from '../store/gameStore';
 import type { ItemId } from '../types';
-import { ownsMeleeSlot } from '../data/melee';
+import { MELEE, RUNES, ownsMeleeSlot } from '../data/melee';
+import { numbersOf, type Numbers } from '../crafting/numbers';
+import { inHand, type Piece } from '../crafting/pieces';
 import { WEAPON_SLOTS, isMeleeSlot, type MeleeWeaponId, type WeaponSlot } from '../data/weapons';
 import { combatState } from './state';
 
@@ -24,6 +27,18 @@ export const activeRanged = (): 'crossbow' | 'longbow' | null =>
 
 /** what the player fights with now */
 export const weaponInHand = (): WeaponSlot => activeRanged() ?? activeMelee();
+
+// (asked every frame: how fast the player's figure swings goes by them)
+const numbersOfPiece = memoLast((piece: Piece & { kind: WeaponSlot }, rune: boolean) => numbersOf(piece, { condition: piece.condition, rune }));
+
+/** The numbers of the player's own weapon under `slot`, as it was made and as worn as it is; null when it is bare fists. */
+export function numbersInHand(slot: WeaponSlot): Numbers | null {
+  const { pieces, inventory } = useGameStore.getState(), piece = inHand(pieces, slot), rune = RUNES[slot];
+  return piece && numbersOfPiece(piece, !!rune && (inventory[rune] ?? 0) > 0);
+}
+
+/** the seconds from one blow or shot with it to the next */
+export const cooldownOf = (slot: WeaponSlot): number => (numbersInHand(slot) ?? MELEE.sword).cd;
 
 /** Take a weapon in hand. That breaks off a bow half drawn, an aim taken and a run of blows. Whoever has no such weapon is
  *  told so; when they may do it at all (not in a window, not while the game rests) is the caller's to know. */

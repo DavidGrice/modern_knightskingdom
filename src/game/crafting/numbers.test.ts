@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MELEE_TIER_ORDER, meleeStatsFor, meleeTierItem } from '../data/melee';
-import { RANGED } from '../data/ranged';
+import { MELEE_TIER_ORDER } from '../data/melee';
 import { mouldOf, seatsIn, standard, type Design } from './designs';
 import { glowOf, type Jewel } from './jewels';
 import { numbersOf } from './numbers';
@@ -10,17 +9,24 @@ const made = (of: Partial<Design>): Design => ({ ...standard('sword', 'base'), .
 
 describe('the numbers of a weapon', () => {
   it('of iron are what the forge has always made, rung by rung, sharp and blunt: what raids are balanced against', () => {
-    for (const kind of ['sword', 'halberd'] as const) {
-      for (const plan of MELEE_TIER_ORDER) {
-        const { dmg, wornDmg, ...rest } = meleeStatsFor(kind, { [meleeTierItem(kind, plan)!]: 1 }), iron = made({ kind, plan, metal: 'iron' });
-        expect(numbersOf(iron)).toMatchObject({ dmg, ...rest, wear: 1, undead: 1, burn: 0, slow: 0, heal: 0, pierce: 0 });
-        expect(numbersOf(iron, { condition: 0 }).dmg).toBe(wornDmg);
-        expect(numbersOf(iron, { condition: 1 }).dmg).toBe(dmg);
-        expect(numbersOf(iron, { rune: true }).dmg).toBeCloseTo(meleeStatsFor(kind, { [meleeTierItem(kind, plan)!]: 1, [`${kind}_rune`]: 1 }).dmg, 1);
-      }
+    // (written out, so that a change to data/melee.ts is seen here)
+    const plain = { wear: 1, undead: 1, burn: 0, slow: 0, heal: 0, pierce: 0 };
+    const sword = { reach: 2.5, cone: 0.3, cd: 0.55, stamina: 8, sweep: false, charge: 1 };
+    const halberd = { reach: 3.3, cone: 0, cd: 0.95, stamina: 14, sweep: true, charge: 1 };
+    const rungs = [
+      ['sword', 'base', 3, 1.5, sword], ['sword', 'forged', 3.5, 1.75, sword], ['sword', 'crested', 4, 2, sword], ['sword', 'legendary', 4.5, 2.25, sword],
+      ['halberd', 'base', 4.5, 2.2, halberd], ['halberd', 'forged', 5.2, 2.5, halberd],
+      ['halberd', 'crested', 5.9, 2.9, halberd], ['halberd', 'legendary', 6.75, 3.3, halberd],
+      ['spear', 'base', 3.5, 1.8, { reach: 3.9, cone: 0.6, cd: 0.7, stamina: 10, sweep: false, charge: 2.2 }],
+    ] as const;
+    for (const [kind, plan, dmg, blunt, rest] of rungs) {
+      const iron = made({ kind, plan, metal: 'iron' });
+      expect([kind, plan, numbersOf(iron)]).toEqual([kind, plan, { ...plain, ...rest, dmg, snap: dmg }]);
+      expect([numbersOf(iron, { condition: 0 }).dmg, numbersOf(iron, { condition: 1 }).dmg]).toEqual([blunt, dmg]);
+      expect(numbersOf(iron, { rune: true }).dmg).toBeCloseTo(dmg * 1.1, 2);
     }
-    expect(numbersOf(standard('crossbow', 'base'))).toMatchObject({ dmg: RANGED.crossbow.dmg, cd: RANGED.crossbow.cd });
-    expect(numbersOf(standard('longbow', 'base'))).toMatchObject({ dmg: 16, snap: 6, cd: 1.3, stamina: 0 });
+    expect(numbersOf(standard('crossbow', 'base'))).toMatchObject({ ...plain, dmg: 7, snap: 7, cd: 1.1, stamina: 0 });
+    expect(numbersOf(standard('longbow', 'base'))).toMatchObject({ ...plain, dmg: 16, snap: 6, cd: 1.3, stamina: 0 });
   });
 
   it('a spear, a crossbow and a longbow are the better for a better drawing as a sword is', () => {

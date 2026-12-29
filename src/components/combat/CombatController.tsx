@@ -21,7 +21,7 @@
 import { useEffect } from 'react';
 import { useThree } from '@react-three/fiber';
 import {
-  CLICK_HELD_TARGET_KINDS, MELEE, RANGED_CD, activeMelee, activeRanged, bowDrawn, combatState, cycleWeapon, fireArrow, fireBolt, playerAttack,
+  CLICK_HELD_TARGET_KINDS, activeMelee, activeRanged, bowDrawn, combatState, cooldownOf, cycleWeapon, fireArrow, fireBolt, playerAttack,
 } from '@/game/combat';
 import { useGameStore } from '@/game/store/gameStore';
 import { crewState } from '@/game/crew';
@@ -63,13 +63,12 @@ function startAttack(st: GameState) {
   if (ranged === 'longbow') {
     combatState.drawStart = gameClock.now();
   } else if (ranged) {
-    if (rangedCd <= 0 && fireBolt()) rangedCd = RANGED_CD.crossbow;
+    if (rangedCd <= 0 && fireBolt()) rangedCd = cooldownOf('crossbow');
   } else if (attackCd <= 0 && playerAttack()) {
-    // Wave 7 · the swing cadence is the WEAPON's, not a constant — a
-    // halberd is slower than a sword and a spear sits between them
-    // (combat.ts's MELEE). Read after the swing lands so a swap
-    // mid-cooldown can't shorten the swing already paid for.
-    attackCd = MELEE[activeMelee()].cd;
+    // the pace is the weapon's own, by its kind and by what it is made of.
+    // Read after the swing lands so a swap mid-cooldown can't shorten the
+    // swing already paid for.
+    attackCd = cooldownOf(activeMelee());
   }
 }
 
@@ -79,7 +78,7 @@ function releaseAttack() {
   if (combatState.drawStart > 0) {
     const power = bowDrawn();
     combatState.drawStart = 0;
-    if (rangedCd <= 0 && inPlay(useGameStore.getState()) && fireArrow(power)) rangedCd = RANGED_CD.longbow;
+    if (rangedCd <= 0 && inPlay(useGameStore.getState()) && fireArrow(power)) rangedCd = cooldownOf('longbow');
   }
 }
 
