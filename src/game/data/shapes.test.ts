@@ -53,8 +53,8 @@ const near = (block: Block) => block.map((v) => expect.closeTo(v, 6));
 
 describe('what is solid of a piece', () => {
   it('is real volumes, none of them outside of the ground it takes, or higher than it is', () => {
-    for (const { id, size, made } of BUILDABLES) {
-      const shape = shapeOf(id), [mw, , md] = made ? layOut(made).size : size;
+    for (const { id, size, made, burns } of BUILDABLES) {
+      const shape = shapeOf(id), [mw, , md] = made && !burns ? layOut(made).size : size;
       expect(shape.blocks.length, id).toBeGreaterThan(0);
       for (const [x0, y0, z0, x1, y1, z1] of shape.blocks) {
         expect(x1 > x0 && y1 > y0 && z1 > z0, id).toBe(true);

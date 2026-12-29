@@ -63,7 +63,7 @@ describe('a piece of the catalogue', () => {
   it('that the game makes itself is a plain block there, as large as the catalogue has it, for which nothing is loaded', async () => {
     mounted = await mountScene(createElement(Asks));
     const own = BUILDABLES.filter(({ made }) => !made);
-    expect(own.map(({ id }) => id)).toEqual(expect.arrayContaining(['campfire', 'forge', 'bed', 'farmplot', 'market_stall', 'weapons_rack']));
+    expect(own.map(({ id }) => id)).toEqual(expect.arrayContaining(['forge', 'bed', 'farmplot', 'market_stall', 'weapons_rack']));
     asked.length = 0;
     for (const { id: type, size: [w, h, d] } of own) {
       await mounted.change(() => useAsked.setState({ type }));

@@ -8,42 +8,6 @@ import Crackle from './Crackle';
 import Dressing from './Dressing';
 import LabFlame from './LabFlame';
 
-/** a campfire: a ring of stones and crossed logs, burning (`lit`) — G-15b · an outlaw band's too (HideoutCamp.tsx) */
-export function Campfire({ lit = true }: { lit?: boolean }) {
-  return (
-    <group>
-      {/* stone ring */}
-      {Array.from({ length: 7 }, (_, i) => {
-        const a = (i / 7) * Math.PI * 2;
-        return (
-          <mesh key={i} position={[Math.cos(a) * 0.55, 0.12, Math.sin(a) * 0.55]} castShadow>
-            <dodecahedronGeometry args={[0.16, 0]} />
-            <meshStandardMaterial color="#8b8b90" roughness={1} flatShading />
-          </mesh>
-        );
-      })}
-      {/* crossed logs */}
-      <mesh position={[0, 0.16, 0]} rotation={[0, 0.6, Math.PI / 2]} castShadow>
-        <cylinderGeometry args={[0.08, 0.08, 0.8, 6]} />
-        <meshStandardMaterial color="#5d3d20" roughness={1} />
-      </mesh>
-      <mesh position={[0, 0.16, 0]} rotation={[0, -0.9, Math.PI / 2]} castShadow>
-        <cylinderGeometry args={[0.08, 0.08, 0.8, 6]} />
-        <meshStandardMaterial color="#5d3d20" roughness={1} />
-      </mesh>
-      {lit && (
-        <>
-          {/* the original's own fire, of 32 pictures */}
-          <Suspense fallback={null}>
-            <LabFlame height={0.7} position={[0, 0.24, 0]} intensity={9} distance={9} />
-          </Suspense>
-          <Crackle near={3} />
-        </>
-      )}
-    </group>
-  );
-}
-
 export function Forge() {
   return (
     <group>

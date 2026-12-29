@@ -7,7 +7,7 @@
 // finished piece, exactly as it will stand.
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
-import { BUILDABLE_BY_ID } from '@/game/data/buildables';
+import { BUILDABLE_BY_ID, heightUnlit } from '@/game/data/buildables';
 import { isGlass } from '@/lib/glass';
 import { materialsOf, meshesOf } from '@/lib/meshesOf';
 import { PASS, seeThrough } from '@/lib/seeThrough';
@@ -65,11 +65,11 @@ export default function ConstructionSite({ type, progress, ground, scale = 1 }: 
   ground: number;
   scale?: number;
 }) {
-  const [w, h, d] = BUILDABLE_BY_ID[type].size;
+  const [w, , d] = BUILDABLE_BY_ID[type].size;
   return (
     <group>
       <Plan type={type} />
-      {progress > 0.005 && <Work type={type} top={ground + h * progress * scale} />}
+      {progress > 0.005 && <Work type={type} top={ground + heightUnlit(type) * progress * scale} />}
       <Stakes w={w} d={d} />
     </group>
   );

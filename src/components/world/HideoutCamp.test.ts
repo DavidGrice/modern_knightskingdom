@@ -1,5 +1,5 @@
-// The fires of an outlaw band's camp, as they are drawn: the one it sits round, and what an assault leaves of the rest. (Its
-// tents and its stores as long as they stand are Scenery.test.ts's.)
+// The fires of an outlaw band's camp, as they are drawn: the one it sits round, and those of an assault. (Its tents and its
+// stores, whole or burnt, are Scenery.test.ts's.)
 import { createElement } from 'react';
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -8,10 +8,11 @@ vi.mock('./LabFlame', async () => {
   const { createElement } = await import('react');
   return { default: () => createElement('object3D', { name: 'flame' }) };
 });
-vi.mock('./Handmade', async () => {
+vi.mock('./Campfire', async () => {
   const { createElement } = await import('react');
-  return { Campfire: ({ lit }: { lit: boolean }) => createElement('object3D', { name: lit ? 'a fire' : 'a cold ring' }) };
+  return { default: ({ lit }: { lit: boolean }) => createElement('object3D', { name: lit ? 'a fire' : 'a cold ring' }) };
 });
+vi.mock('@/game/models', async () => (await import('@/testing/models')).models);
 /** (looked at every frame, where the page asks its window for them) */
 vi.mock('@/components/hud/useRafPoll', async () => {
   const { useFrame } = await import('@react-three/fiber');
@@ -23,6 +24,7 @@ import { BURN_SECONDS, campBurn, resetCampBurn } from '@/game/hideoutCamp';
 import { useGameStore } from '@/game/store/gameStore';
 import { campPoint } from '@/game/strongholds';
 import type { Hideout } from '@/game/types';
+import { meshesOf } from '@/lib/meshesOf';
 import { mountScene, type Mounted } from '@/testing/scene';
 import HideoutCamp from './HideoutCamp';
 
@@ -67,7 +69,7 @@ describe("an outlaw band's camp", () => {
     for (const { at: spot } of CAMP_PARTS) expect(at(spot)).toEqual([]);
   });
 
-  it('has flames about what burns, and after that the poles of a tent and the ash of the stores', async () => {
+  it('has flames about what burns, and after that burnt ground', async () => {
     await camp({});
     campBurn.site = SITE.destination;
     campBurn.parts = { tent_w: BURN_SECONDS, barrels: BURN_SECONDS };
@@ -76,8 +78,30 @@ describe("an outlaw band's camp", () => {
     campBurn.parts = { tent_w: 0, barrels: 0 };
     await mounted!.frames(1);
     expect([flames(partOf('tent_w')), flames(partOf('barrels'))]).toEqual([0, 0]);
-    expect(shapes(partOf('tent_w')).sort()).toEqual(['CircleGeometry', 'CylinderGeometry', 'CylinderGeometry', 'CylinderGeometry']);
-    expect(shapes(partOf('barrels'))).toContain('ConeGeometry');
+    for (const id of ['tent_w', 'barrels']) expect(shapes(partOf(id)), id).toEqual(['CircleGeometry']);
+  });
+
+  it('has smoke over what burns, of round bricks that rise as high as a tower, and less of it as the fire dies down', async () => {
+    await camp({});
+    const smoke = () => meshesOf(mounted!.scene).filter((o): o is THREE.InstancedMesh => o instanceof THREE.InstancedMesh);
+    /** how high over the ground each brick of it is, and how large */
+    const puffs = () => {
+      const [batch] = smoke(), lies = new THREE.Matrix4();
+      return Array.from({ length: batch.count }, (_, i) => {
+        batch.getMatrixAt(i, lies);
+        return { y: new THREE.Vector3().setFromMatrixPosition(lies).y, large: lies.getMaxScaleOnAxis() };
+      });
+    };
+    expect(smoke()).toEqual([]);
+    campBurn.site = SITE.destination;
+    campBurn.parts = { tent_w: BURN_SECONDS };
+    await mounted!.frames(2);
+    expect(smoke().map(({ visible, castShadow }) => [visible, castShadow])).toEqual([[true, false]]);
+    const high = puffs(), large = Math.max(...high.map((p) => p.large));
+    expect([Math.min(...high.map(({ y }) => y)) > 1, Math.max(...high.map(({ y }) => y)) > 7, large > 1]).toEqual([true, true, true]);
+    campBurn.parts = { tent_w: BURN_SECONDS / 20 };
+    await mounted!.frames(1);
+    expect(Math.max(...puffs().map((p) => p.large))).toBeLessThan(large / 3);
   });
 
   it('lies in its ashes while a band that was burnt out keeps quiet', async () => {

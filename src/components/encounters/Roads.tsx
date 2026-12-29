@@ -15,8 +15,8 @@ import type { RiggedMinifig } from '@/lib/minifigRig';
 import { HANDS_UP, ON_A_SEAT, UNDER_THE_SEAT } from '@/lib/rig/stances';
 import { Armed } from '../character/gear/held';
 import RiggedFigure from '../character/RiggedFigure';
+import Campfire from '../world/Campfire';
 import Dressing from '../world/Dressing';
-import { Campfire } from '../world/Handmade';
 import RiggedProp from '../world/RiggedProp';
 import { useWorldFrame } from '../world/useWorldFrame';
 

@@ -29,6 +29,7 @@ import { useGameStore } from '@/game/store/gameStore';
 import { campPlaces, campSpot } from '@/game/strongholdSiege';
 import { strongholdSite } from '@/game/strongholds';
 import { ownToWorld } from '@/lib/math';
+import { meshesOf } from '@/lib/meshesOf';
 import { groupOfKind } from '@/lib/movingParts';
 import { plate } from '@/testing/ground';
 import { boxOf } from '@/testing/measure';
@@ -137,10 +138,14 @@ describe('what the game makes itself', () => {
   const boxes = (world: string, kind: SetDown['what']) => sceneryIn(world).flatMap(({ of }, i) => (
     of.flatMap((thing, k) => (thing.what === kind ? { thing, box: boxOf(drawn()[i][k]), group: drawn()[i][k] } : []))
   ));
+  /** (what is laid of bricks has its colours on its corners: lib/fold.ts) */
   const colours = (group: THREE.Object3D) => {
-    const all: string[] = [];
-    group.traverse((o) => { if (o instanceof THREE.Mesh) all.push(`#${(o.material as THREE.MeshStandardMaterial).color.getHexString()}`); });
-    return all;
+    const all = new Set<string>(), told = ({ r, g, b }: THREE.Color) => all.add(`#${new THREE.Color(r, g, b).getHexString()}`);
+    for (const { geometry: { attributes: { color } }, material } of meshesOf(group)) {
+      if (color) for (let i = 0; i < color.count; i++) told(new THREE.Color().fromBufferAttribute(color as THREE.BufferAttribute, i));
+      else told((material as THREE.MeshStandardMaterial).color);
+    }
+    return [...all];
   };
 
   it('is as large as it is said to be', async () => {

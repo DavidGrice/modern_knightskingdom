@@ -4,6 +4,7 @@
 import { ownToWorld, quarterTurnOf, wrapAngle } from '@/lib/math';
 import { memoEach } from '@/lib/memo';
 import type { BuildRect, PlacedBuilding } from '../../types';
+import { layOut } from '../builds';
 import { shapeOf, type Block } from '../shapes';
 import { BUILDABLE_BY_ID } from './catalog';
 
@@ -31,6 +32,11 @@ export const crossing = (a: { type: string; rot: number }, b: { type: string; ro
 export function heightOf(type: string): number {
   return BUILDABLE_BY_ID[type]?.size[1] ?? 1;
 }
+/** ...and of what does not burn yet, before it stands: its bricks alone */
+export const heightUnlit = memoEach((type: string): number => {
+  const piece = BUILDABLE_BY_ID[type];
+  return piece?.burns && piece.made ? layOut(piece.made).size[1] : heightOf(type);
+});
 
 /**
  * Wave 9 · which standing pieces a dragged-out patch of ground actually takes.

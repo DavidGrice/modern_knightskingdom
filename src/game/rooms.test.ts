@@ -135,7 +135,7 @@ describe('the great hall', () => {
     const table = INTERIORS.keep.furniture.find((s) => s.what === 'table')!, bench = INTERIORS.keep.furniture.find((s) => s.what === 'bench')!;
     expect(free(middle.x + table.x, middle.z + table.z)).toBe(false);
     expect(free(middle.x + bench.x - 0.11, middle.z + bench.z)).toBe(true);
-    expect(floor(middle.x + bench.x - 0.11, middle.z + bench.z, 0)).toBe(MADE.bench[1]);
+    expect(floor(middle.x + bench.x - 0.11, middle.z + bench.z, 0)).toBeCloseTo(MADE.bench[1]);
   });
 
   it('offers whichever is nearer, the chest or the throne', () => {

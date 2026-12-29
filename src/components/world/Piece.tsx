@@ -1,34 +1,38 @@
 'use client';
 // A piece of the catalogue as it is drawn, whoever draws it: one that stands, one that goes up on its site
 // (ConstructionSite.tsx), one that is about to be set down (components/build/Ghosts.tsx). It is put together of its models
-// once (game/pieces.ts), and what is drawn are copies of that.
+// once (game/pieces.ts), and what is drawn are copies of that. So is whatever else is laid of the original's bricks.
 import { useMemo } from 'react';
 import * as THREE from 'three';
 import { shellOf } from '@/lib/fold';
+import { memoEach } from '@/lib/memo';
 import { castAndCatchShadows } from '@/lib/shadows';
 import { BUILDABLE_BY_ID } from '@/game/data/buildables';
-import type { Size } from '@/game/data/modelSizes';
+import type { Build } from '@/game/data/builds';
 import { useModels } from '@/game/models';
 import { modelsOf, putTogether } from '@/game/pieces';
 
-/** the pieces that have been put together so far, and their shells, by their types */
-const standing = new Map<string, THREE.Group>(), shells = new Map<string, THREE.BufferGeometry>();
+/** the builds that have been put together so far, and the shells of the pieces, by their types */
+const standing = new Map<Build, THREE.Group>(), shells = new Map<string, THREE.BufferGeometry>();
 
-/** The piece `type`, on the ground and over the origin, at a turn of 0. Whoever asks for the same is given the same: draw a
- *  copy of it. (Of one that the game makes itself, of boxes (Handmade.tsx), it is a block as large as that.) */
-export function usePiece(type: string): THREE.Group {
-  const { made, size } = BUILDABLE_BY_ID[type];
-  let piece = standing.get(type);
-  const models = useModels(made && !piece ? modelsOf(made) : []); // (a hook: whatever the piece, it is asked)
-  if (!piece) standing.set(type, piece = made ? putTogether(made, models) : new THREE.Group().add(blockOf(size)));
-  return piece;
+/** The build on the ground and over the origin, at a turn of 0. Whoever asks for the same is given the same: draw a copy of
+ *  it. */
+function useBuild(build: Build | undefined): THREE.Group | undefined {
+  let group = build && standing.get(build);
+  const models = useModels(build && !group ? modelsOf(build) : []); // (a hook: whatever is there, it is asked)
+  if (build && !group) standing.set(build, group = putTogether(build, models));
+  return group;
 }
 
-function blockOf([w, h, d]: Size): THREE.Mesh {
+/** what is there for a piece that the game makes itself, of boxes (Handmade.tsx): a block as large as that */
+const blockFor = memoEach((type: string): THREE.Group => {
+  const [w, h, d] = BUILDABLE_BY_ID[type].size;
   const block = new THREE.Mesh(new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0), new THREE.MeshStandardMaterial({ color: '#c9c2b0' }));
   castAndCatchShadows(block);
-  return block;
-}
+  return new THREE.Group().add(block);
+});
+/** The piece `type`, as a build is given. */
+export const usePiece = (type: string): THREE.Group => useBuild(BUILDABLE_BY_ID[type].made) ?? blockFor(type);
 
 /** ...and as one shape in its own colours (lib/fold.ts), which is shared as well */
 export function useShell(type: string): THREE.BufferGeometry {
@@ -48,4 +52,12 @@ export default function Piece({ type, position = [0, 0, 0], yaw = 0, scale = 1 }
   const piece = usePiece(type);
   const instance = useMemo(() => piece.clone(true), [piece]);
   return <primitive object={instance} name={type} position={position} rotation-y={yaw} scale={scale} />;
+}
+
+/** What is laid of bricks and is no piece of the catalogue: given as a piece is, */
+export const useLaid = (build: Build): THREE.Group => useBuild(build)!;
+/** ...and as it stands */
+export function Laid({ build }: { build: Build }) {
+  const laid = useLaid(build), instance = useMemo(() => laid.clone(true), [laid]);
+  return <primitive object={instance} />;
 }

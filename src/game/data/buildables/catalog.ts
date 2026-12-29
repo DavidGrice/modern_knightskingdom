@@ -15,6 +15,7 @@ import { GRID_UNIT, UNIT, WORLD_SCALE } from '@/lib/scale';
 import type { Buildable } from '../../types';
 import GENERATED from '../bricks.generated.json';
 import { GATE, GATEHOUSE, just, layOut, type Build } from '../builds';
+import { CAMPFIRE } from '../campBuilds';
 import { HUT, PALISADE, STABLE, STOCKPILE, STOREHOUSE } from '../farmBuilds';
 import { drawnAt, fileOf, pictureOf, urlOf, type ModelFile } from '../modelSizes';
 import { GRID, STUD } from './region';
@@ -34,8 +35,9 @@ const built = (icon: string, made: Build) => ({ icon, made, size: layOut(made).s
 // What a homestead is made of. Size = [width, height, depth] in metres, at rotation 0.
 const CRAFTED: Buildable[] = [
   {
-    id: 'campfire', name: 'Campfire', icon: '🔥', category: 'essentials',
-    size: [2, 0.9, 2], snap: GRID, stackable: false,
+    // (higher than its bricks, for it burns)
+    id: 'campfire', name: 'Campfire', ...built('🔥', CAMPFIRE), size: [2, 0.9, 2], burns: true,
+    category: 'essentials', snap: GRID, stackable: false,
     cost: { wood: 4 }, station: 'campfire', buildXp: 10,
   },
   {
