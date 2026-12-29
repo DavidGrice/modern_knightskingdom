@@ -8,14 +8,15 @@ import { modelName } from '@/lib/modelName';
 import { standUpright } from '@/lib/obj/standUpright';
 import { UNIT } from '@/lib/scale';
 import { BUILDABLES, BUILDABLE_BY_ID } from './buildables';
-import { MODELS } from './dressing';
+import { LAID, MODELS } from './dressing';
 import { laddersTo } from './landBuilds';
 import MEASURED from './modelSizes.measured.json';
 import { fileOf, urlOf } from './modelSizes';
 
 const URLS = [...new Set([
-  ...BUILDABLES.flatMap(({ made }) => made?.of.map(({ what }) => urlOf(what)) ?? []), ...Object.values(MODELS).map(({ model }) => model),
-  ...laddersTo(1).build.of.map(({ what }) => urlOf(what)),
+  ...[...BUILDABLES.map(({ made }) => made), ...Object.values(LAID).map((build) => build()), laddersTo(1).build]
+    .flatMap((made) => made?.of.map(({ what }) => urlOf(what)) ?? []),
+  ...Object.values(MODELS).map(({ model }) => model),
 ])].sort();
 
 describe('the models that are built or stand about', () => {

@@ -13,7 +13,7 @@ import type { Folk, Thing } from '@/game/encounters/types';
 import { figureTurn } from '@/game/facing';
 import { groundYIn } from '@/game/ground';
 import { playerState } from '@/game/playerState';
-import { stepLed } from '@/game/prisoners/led';
+import { stepPrisoners } from '@/game/prisoners/step';
 import { useGameStore } from '@/game/store/gameStore';
 import { feetAt, footing } from '@/game/walking';
 import { SADDLE_Y } from '@/lib/horses';
@@ -73,7 +73,7 @@ function Somebody({ of: f }: { of: Folk }) {
   const [play, setPlay] = useState(() => playOf(f, 0)), [held, setHeld] = useState(f.held), [arms, setArms] = useState(f.arms), seen = useRef(play);
   const place = (dt = 1) => {
     // (what they sit on is nothing to stand on)
-    const y = f.held === 'seated' ? groundYIn(f.region, f.x, f.z) + MADE.bench[1] - UNDER_THE_SEAT : footing(f.region, f, dt);
+    const y = f.held === 'seated' ? groundYIn(f.region, f.x, f.z) + MADE.bench[1] - UNDER_THE_SEAT : f.y ?? footing(f.region, f, dt);
     group.current?.position.set(f.x, y, f.z);
     group.current?.rotation.set(0, figureTurn(f.yaw), 0);
   };
@@ -121,7 +121,7 @@ function Something({ of: t }: { of: Thing }) {
 
 export default function Roads() {
   const folk = useRoad((s) => s.folk), things = useRoad((s) => s.things);
-  useWorldFrame((_, dt) => { stepRoads(dt); stepLed(); });
+  useWorldFrame((_, dt) => { stepRoads(dt); stepPrisoners(); });
   return (
     <>
       {folk.map((f) => <Suspense key={f.id} fallback={null}><Somebody of={f} /></Suspense>)}

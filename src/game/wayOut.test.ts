@@ -2,9 +2,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { audio } from '@/lib/audio';
 import { ownToWorld, wrapAngle } from '@/lib/math';
-import { sizeFor, standsAt } from './data/buildables';
+import { sizeFor, spotOnPiece, standsAt } from './data/buildables';
 import { STABLE_DOOR } from './data/farmBuilds';
 import { INTERIORS } from './data/interiors';
+import { JAILS } from './data/jails';
 import { lookOf } from './data/fronts';
 import { yawTo } from './facing';
 import { frameOf } from './playerPhysics/body';
@@ -40,6 +41,11 @@ describe('whoever leaves a building', () => {
       const b = piece(type, { rot }), out = comesOut(b), at = ownToWorld({ ...standsAt(b) }, u, v);
       expect(out, `${type} ${rot}`).toMatchObject({ x: expect.closeTo(at.x, 5), z: expect.closeTo(at.z, 5) });
       expect(Math.abs(wrapAngle(yawTo(out, ownToWorld(standsAt(b), u, 0)) - out.yaw))).toBeCloseTo(Math.PI, 5);
+    }
+    // ...and where prisoners are led in at a jail
+    for (const rot of [0, 1, 2, 3] as const) for (const [type, { before }] of Object.entries(JAILS)) {
+      const b = piece(type, { rot }), out = comesOut(b), door = spotOnPiece(standsAt(b), before.at(-1)!);
+      expect(Math.hypot(out.x - door.x, out.z - door.z), `${type} ${rot}`).toBeLessThan(1);
     }
     // (a tower looks out of the castle, and its door is to the yard)
     expect(wrapAngle(comesOut(piece('tower')).yaw - lookOf('tower', 0) - Math.PI)).toBeCloseTo(0, 5);

@@ -26,6 +26,9 @@ const FRONTS: Readonly<Record<string, number>> = {
   hut: 0,
   forge: 0,
   market_stall: 0,
+  // Richard's Jail has its door there too, his own and the player's
+  c5_jail: 0,
+  c6_jail: 0,
 };
 
 /** The front of a piece of `type`: how far it is turned from the +z of its model. The original's own buildings (oc...)

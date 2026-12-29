@@ -30,6 +30,7 @@ vi.mock('react', async (original) => {
     useRef: (value: unknown) => slot(() => ({ current: value }))[0],
     useMemo: (make: () => unknown) => make(),
     useEffect: () => {},
+    useLayoutEffect: () => {},
   };
 });
 vi.mock('zustand', async () => {
@@ -343,7 +344,7 @@ describe('the jail drawn', () => {
     const model = instance(JailModel, { world: VI, piece: jail() });
     const leaf = new THREE.Group();
     (model.render().find((e) => e.type === 'group' && e.props.ref && typeof e.props.ref === 'object')!.props.ref as { current: unknown }).current = leaf;
-    const turned = () => { model.frame(); return Math.abs(leaf.rotation.y); };
+    const turned = () => { for (let i = 0; i < 20; i++) model.frame(0.05); return Math.abs(leaf.rotation.y); };
     const shut = turned();
     Object.assign(marchState, { ground: VI, jail: 'jail', t: 4 });
     expect([shut, turned()]).toEqual([0, expect.closeTo(1.75)]);

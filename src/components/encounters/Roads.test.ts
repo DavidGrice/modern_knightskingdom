@@ -92,6 +92,19 @@ describe('the people of the road', () => {
     expect([heights[0], Math.max(...heights), heights.at(-1)]).toEqual([0, expect.closeTo(0.42, 2), 0]);
   });
 
+  it('go straight into a building, up to the height they are to stand at there, and are on the ground again outside', async () => {
+    await stage.change(() => { addFolk(who('Hob'), { x: 60, z: 80 }, null); });
+    const [f] = useRoad.getState().folk;
+    await stage.change(() => go(f, [{ x: 60, y: 1, z: 81 }, { x: 60, y: 3, z: 81 }], 1));
+    await stage.frames(30);
+    expect([at('Hob').position.y, at('Hob').position.z]).toEqual([expect.closeTo(0.7, 1), expect.closeTo(80.7, 1)]);
+    await stage.frames(90);
+    expect([at('Hob').position.y, at('Hob').position.z, f.doing.do]).toEqual([3, 81, 'stand']);
+    await stage.change(() => go(f, [{ x: 60, z: 84 }], 1.2));
+    await stage.frames(5);
+    expect(at('Hob').position.y).toBeLessThan(0.1);
+  });
+
   it('hold up their hands, or sit on a bench with their legs before them', async () => {
     await stage.change(() => {
       addFolk({ ...who('Odo'), held: 'handsUp' }, { x: 60, z: 80 }, null);
