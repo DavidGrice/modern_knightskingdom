@@ -25,6 +25,9 @@ export const raidActive: Flag = { current: false };
 /** F-17 · the raid was called off with its raiders still standing — the player knocked out (combat/playerDamage.ts) —
  *  so when raidDirector next finds no raiders it is a raid lost, not one beaten back, and pays nothing */
 export const raidLost: Flag = { current: false };
+/** the raid's end is in the Chronicle: it was settled (raidSettle.ts), on the day it was fought. The director finds it over
+ *  only at its next tick, and after a knock-out that is the next day. */
+export const raidTold: Flag = { current: false };
 /** G-03 · the raid's own plan, made as its warning sounds (directors/approach.ts): the seed its approach was drawn from
  *  (the day's: approach.ts's raidSeedFor) and the sides it comes at the homestead from, each a bearing in radians from
  *  home (atan2 of z over x) — what the minimap's arrow (G-04) and G-19's informants read; and, G-04, the seconds until
@@ -52,6 +55,7 @@ export function resetDirectors(): void {
   raidCooldown.current = 0;
   raidActive.current = false;
   raidLost.current = false;
+  raidTold.current = false;
   raidPlan.seed = 0;
   raidPlan.sides = [];
   raidPlan.incoming = 0;

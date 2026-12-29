@@ -16,9 +16,9 @@ const raid = (followers: number, tier = 0): RaidRaider[] => {
 };
 /** eight huts on a ring round home, one each 45 degrees from east (bearing 0) round by south (z+), and four walls */
 const huts: RaidPiece[] = Array.from({ length: 8 }, (_, i) => ({
-  ref: 'h' + i, name: 'Hut ' + i, x: Math.cos((i * Math.PI) / 4) * 20, z: Math.sin((i * Math.PI) / 4) * 20, batters: false, ruin: false,
+  ref: 'h' + i, name: 'Hut ' + i, x: Math.cos((i * Math.PI) / 4) * 20, z: Math.sin((i * Math.PI) / 4) * 20, batters: false, ruin: false, stands: true,
 }));
-const walls: RaidPiece[] = [0, 1, 2, 3].map((i) => ({ ref: 'w' + i, name: 'Wall ' + i, x: 30, z: -6 + i * 4, batters: true, ruin: false }));
+const walls: RaidPiece[] = [0, 1, 2, 3].map((i) => ({ ref: 'w' + i, name: 'Wall ' + i, x: 30, z: -6 + i * 4, batters: true, ruin: false, stands: true }));
 const field = (o: Partial<RaidField>): RaidField => ({
   garrison: [], raiders: raid(2), strength: 1, sides: [0], seed: 7, stores: { wood: 100, stone: 60 }, pieces: [...huts, ...walls], ...o,
 });

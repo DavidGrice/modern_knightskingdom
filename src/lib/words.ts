@@ -4,6 +4,9 @@ export const aName = (name: string): string => `${/^[aeiou]/i.test(name) ? 'an' 
 /** a thing's name where there is one of it: "the Defense Catapult", but "Richard's Cannon" */
 export const theName = (name: string): string => (/'s /.test(name) ? name : `the ${name}`);
 
+/** ...and as one speaks of it, without which of its kind it is: "the Castle Wall" for the "Castle Wall (Plain)" */
+export const spokenName = (name: string): string => theName(name.replace(/ \(.*\)$/, ''));
+
 /** "the Reed Wolves" at the head of a sentence */
 export const capital = (words: string): string => words.charAt(0).toUpperCase() + words.slice(1);
 

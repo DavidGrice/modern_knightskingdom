@@ -137,6 +137,11 @@ export function raidersNamed(source: RaidSource, hideouts: readonly Hideout[]): 
   return knownBand(source, hideouts) ?? (source.band ? 'a band of outlaws whose hideout you have not found' : 'Gilbert the Bad and his bandits');
 }
 
+/** ...and as they are called by whoever tells of it later, when the band may long have been found */
+export function raidersCalled(source: RaidSource, hideouts: readonly Hideout[]): string {
+  return source.band && !knownBand(source, hideouts) ? 'outlaws' : raidersNamed(source, hideouts);
+}
+
 /** G-16a · the days a band burnt out on `today` has still to wait before it begins to gather again: none once it may */
 export function quietFor(h: Hideout, today: number): number {
   return h.strength > 0 ? 0 : Math.max(0, h.burntUntil - today);

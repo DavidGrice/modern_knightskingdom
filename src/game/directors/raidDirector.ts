@@ -35,9 +35,9 @@ import { captainOf, leaderOf, menAdded } from '@/game/captains';
 import { captainCalls, captainComes } from '@/game/captainWords';
 import { asCaptain } from '@/game/combat/captain';
 import { callOut } from '@/game/subtitles';
-import { hideoutOf, hideoutPressure, knownBand, raidersAdded, raidingBand, siegeSure, type RaidSource } from '@/game/hideouts';
+import { hideoutOf, hideoutPressure, knownBand, raidersAdded, raidersCalled, raidingBand, siegeSure, type RaidSource } from '@/game/hideouts';
 import { goodsNamed, haulOf, raidHaul, resetRaidHaul } from '@/game/plunder';
-import { raidDowned, raidForce, raidPlan } from './state';
+import { raidDowned, raidForce, raidPlan, raidTold } from './state';
 import { garrisonStands, homeRaiders, raidDeed, settleRaid } from './raidSettle';
 import { bark, newRaid, raidWatch } from '@/game/barks';
 import type { Counter, Flag, Spawn } from './types';
@@ -108,6 +108,9 @@ export function raidDirector(st: GameState, list: EnemyData[], spawn: Spawn, rai
     raidPlan.sides = []; // G-04 · the raid is over: no sides for the minimap's arrow to point at
     const { source, captain } = raidPlan, deed = raidDeed();
     raidPlan.source = raidPlan.captain = null;
+    // (one that was settled is written down already, and only one beaten back is not)
+    if (!raidTold.current) st.recordEvent('raidWon', source ? raidersCalled(source, st.hideouts) : undefined);
+    raidTold.current = false;
     // F-17 · no raiders left is not always a raid beaten back: a raid the player fell out of is settled at once
     // (raidSettle.ts), and one lost pays nothing; the cooldown it started with runs on, as a won raid's does. G-07 ·
     // what it cost was settled with it: the report names it all.

@@ -2,12 +2,15 @@
 // listens learns where the bands lie up, what the nights bring, and what is said of their own deeds.
 import { pickWith } from '@/lib/rng';
 import { capital } from '@/lib/words';
-import { seasonOf } from '../env';
+import { seasonOf, worldEnv } from '../env';
 import { useGameStore } from '../store/gameStore';
+import { newsIn } from '../chronicle';
+import { HAPPENINGS } from '../data/happenings';
 import { HIDEOUT_AT } from '../data/hideouts';
 import { SIEGE_STRENGTH } from '../hideouts';
+import type { Happening } from '../types';
 import type { Now } from './types';
-import { whereIs } from './ways';
+import { nameOfWorld, whereIs } from './ways';
 
 /** the player's own deeds, as they are told on the road */
 export interface Deeds {
@@ -16,12 +19,15 @@ export interface Deeds {
   blackDragonRouted: boolean;
   cedricBeaten: boolean;
   settlements: number;
+  /** what has happened at the homestead and in the settlements, as long as it is news, the last first */
+  lately: Happening[];
 }
 
 export function deedsSoFar(st = useGameStore.getState()): Deeds {
   return {
     dragons: st.dragonSieges, dragonRouted: st.dragonRouted, blackDragonRouted: st.blackDragonRouted,
     cedricBeaten: st.defeatedCedric, settlements: Object.keys(st.settlements).length,
+    lately: newsIn(st.chronicle, worldEnv.dayCount),
   };
 }
 
@@ -34,7 +40,10 @@ const SEASONS = [
 
 /** every true thing there is to tell; the first ones matter most */
 export function newsOf(now: Now, deeds: Deeds): string[] {
-  const lines: (string | false | undefined)[] = [
+  // (of a place one does not speak by its name to somebody who stands in it; and not all of it gets about)
+  const lately = deeds.lately.find((h) => h.name !== nameOfWorld(now.world) && HAPPENINGS[h.kind]?.road);
+  const lines: (string | false | null | undefined)[] = [
+    lately && HAPPENINGS[lately.kind].road?.(lately),
     ...now.hideouts.filter((h) => h.strength > 0).map((h) => {
       const where = whereIs(h.destination, now.world), { band } = HIDEOUT_AT[h.destination] ?? {};
       if (!band) return false;
@@ -49,7 +58,7 @@ export function newsOf(now: Now, deeds: Deeds): string[] {
     deeds.blackDragonRouted && 'My grandmother said that nobody had ever driven off the black dragon. I shall have to correct my grandmother.',
     deeds.dragonRouted && !deeds.blackDragonRouted && 'They say that you drove a dragon off with bolts. The children play it in every village. Nobody wants to be the dragon.',
     deeds.dragons > 0 && !deeds.dragonRouted && 'There have been wings over the hills, they say, as wide as a barn. If I had a homestead I would keep a cannon loaded.',
-    deeds.settlements > 0 && 'There are new roofs in the wild country, and your banner over them. It is good to see a light there of an evening.',
+    deeds.settlements > 0 && 'There are people living in the wild country now, and your banner over them. It is good to meet somebody there of an evening.',
     'There is a crypt that opens another way every time. My cousin went in for the treasure. He came out with a limp and a very good story.',
     now.world !== null && "If you go home, look into the merchant's camp by daylight. He pays best for what nobody brings him.",
     now.world === null && 'The merchant sits in his camp off the west road as long as it is light. He pays best for what nobody brings him.',

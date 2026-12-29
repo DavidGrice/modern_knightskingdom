@@ -150,6 +150,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
         villagers: [...st.villagers, ...residents],
         dirty: true,
       });
+      st.recordEvent('founded', inSentence(WORLD_DESTINATION_BY_ID[destId].name));
       audio.play('treasure', 0.9);
       const names = founding.residents.map((r) => r.name);
       st.notify(`The settlement is yours! ${listed(names)} ${names.length > 1 ? 'live' : 'lives'} here now.`, true, 'people');
@@ -290,6 +291,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
       if (!settlement) return;
       const now = Date.now();
       const destName = WORLD_DESTINATION_BY_ID[destId]?.name ?? 'the settlement';
+      st.recordEvent(won ? 'settlementWon' : 'settlementLost', inSentence(destName));
       if (won) {
         const bonus = Math.round(30 * hpFrac);
         const xp = Math.round(50 * hpFrac);

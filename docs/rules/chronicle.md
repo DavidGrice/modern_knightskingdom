@@ -1,0 +1,10 @@
+# The record of what happened
+
+`SaveGame.chronicle` is the one list of what has happened in the player's realm, oldest first: a raid won or lost, pieces that fell, a dragon or Cedric come and gone, a camp burned down, somebody who came to live there, a settlement founded. It keeps the last forty (`src/game/chronicle.ts`). The Chronicle's window shows it, and travelers tell of it (`src/game/encounters/news.ts`).
+
+- **To write something down** call `recordEvent(kind, name?, count?)` once, in the place where it is settled and every way of ending comes by, not where it is announced. The day is taken from the world's clock, so do it before the clock moves on: a knock-out puts it on to the next dawn. What such a fight comes to is written down as it is settled (`settleRaid`) or in a hook of its own (`onKnockOut` in `src/game/knockOutHooks.ts`), and nobody has beaten a foe who is gone only because the player fell.
+- **A new kind** is a name in `HappeningKind` (`src/game/types/world.ts`) and a row in `HAPPENINGS` (`src/game/data/happenings.ts`), which has all that anybody says of it. Nothing else has to know of it.
+- **`name`** is kept as it stands within a sentence ("the Reed Wolves", "the Frozen Pass"), and is not looked up again. A piece goes through `spokenName`: people say "the Castle Wall", and not which of its kinds it is.
+- **Only what is so in every case is said.** A raid may be beaten back while the player is far away, a dragon may leave without having burned anything, and a wall may stand again by the time somebody speaks of it.
+- **Pieces that fall one after the other on a day** are one entry with a `count` (`remember`). Only what others bring down at home is written: not what the player blows up, shoots or rams down, nor anything on a challenge ground or in a stronghold. Who strikes says so: `leaveRuin` for a building, `byFoes` for a piece of the castle. And only what stood can fall, not a ruin nor a building site.
+- **News** is what happened in the last three days, the last of it first (`newsIn`). Travelers tell of the first that gets about (`road` in its row) and was not in the very place where one stands.

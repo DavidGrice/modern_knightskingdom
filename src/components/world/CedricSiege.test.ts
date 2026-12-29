@@ -7,7 +7,7 @@ vi.mock('@/game/models', async () => (await import('@/testing/models')).models);
 
 import { cedricWarState } from '@/game/cedricSiege';
 import { gameClock } from '@/game/clock';
-import { useEnemyStore } from '@/game/combat';
+import { combatState, damagePlayer, useEnemyStore } from '@/game/combat';
 import { lookOf } from '@/game/data/fronts';
 import { roadEntry } from '@/game/data/road';
 import { CEDRIC_REVEAL_QUEST } from '@/game/data/world';
@@ -97,5 +97,16 @@ describe("the engines of Cedric's war party", () => {
     await mounted.change(() => useEnemyStore.getState().clear()); // they have fled
     await pass(0.2);
     expect([cedricWarState.active, drawn(CATAPULT), drawn(THROWER)]).toEqual([false, undefined, undefined]);
+    expect(useGameStore.getState().chronicle.map(({ kind }) => kind)).toEqual(['cedricRouted']);
+  });
+
+  it('go in the night when the player is knocked out, and nobody has beaten him then', async () => {
+    const day = worldEnv.dayCount, gold = useGameStore.getState().inventory.gold ?? 0;
+    combatState.iframeUntil = 0;
+    await mounted.change(() => damagePlayer(999));
+    await pass(0.2);
+    expect([cedricWarState.active, drawn(CATAPULT), drawn(THROWER)]).toEqual([false, undefined, undefined]);
+    const st = useGameStore.getState();
+    expect([st.chronicle, st.cedricRouted, st.inventory.gold ?? 0]).toEqual([[{ kind: 'cedricLeft', day }], false, gold]);
   });
 });

@@ -481,6 +481,7 @@ describe("storming a band's camp", () => {
     const inv = game().inventory;
     expect([inv.gold, inv.stone, inv.wood, inv.plank]).toEqual([10 + 2 * BOUNTY_PER_STRENGTH, 5, 2, 1]);
     expect(game().plunder).toEqual({});
+    expect(game().chronicle.at(-1)).toEqual({ kind: 'campBurned', day: 10, name: 'the Reed Wolves' });
     expect(notes.slice(-2)).toEqual([
       'The camp of the Reed Wolves is burned down! They are no danger to anybody for 5 days. +80 gold.',
       'You took back goods that they had stolen from you: 5 Stone, 2 Wood Logs and 1 Plank.',

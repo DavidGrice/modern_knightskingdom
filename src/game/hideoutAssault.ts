@@ -204,6 +204,7 @@ function campBurnt(site: HideoutSite, strength: number): void {
   const st = useGameStore.getState();
   resetCampBurn();
   st.burnHideout(site.destination, BURNT_DAYS);
+  st.recordEvent('campBurned', site.band);
   const bounty = BOUNTY_PER_STRENGTH * strength;
   st.addItems({ gold: bounty }, 'grant');
   st.addXp('combat', XP_PER_STRENGTH * strength);
