@@ -5,7 +5,8 @@
 // socket shows a low marker course — the outline of what could stand there —
 // and reads its name when you look at it. A socket with a piece staked out
 // is a building site as any other (ConstructionSite.tsx), and a finished piece
-// is simply the piece; a gatehouse with its portcullis up or down.
+// is simply the piece, drawn at once with all others of its kind; a gatehouse
+// with its portcullis up or down.
 //
 // Wave 67 (G-36) · KeepAssembly became SiteAssembly: it draws one socket site
 // (game/sites/sites.ts) by its id — the home keep is site 'keep' — laid out
@@ -28,12 +29,13 @@ import { useThree } from '@react-three/fiber';
 import { useGameStore } from '@/game/store/gameStore';
 import { useAppStore } from '@/game/store/appStore';
 import { KEEP_PART_BY_ID } from '@/game/data/keep';
-import { KEEP_SITE_ID, SITE_LAYOUTS, siteById, siteGate, siteSockets, sitesIn } from '@/game/sites/sites';
+import { KEEP_SITE_ID, SITE_LAYOUTS, siteById, siteGate, siteSockets, sitesIn, type SocketSite } from '@/game/sites/sites';
+import { groupBy } from '@/lib/groupBy';
 import { buildableForLabAsset, labAssetId } from '@/game/data/buildables';
 import { labDamagedForm } from '@/game/data/labCapabilities';
 import ConstructionSite from './ConstructionSite';
+import { InstancedPiece } from './InstancedProps';
 import { Gate } from './MovingPieces';
-import Piece from './Piece';
 
 /** the same trodden stone the road uses — this is a courtyard, not a lawn */
 const PLATE_TEX = '/assets/textures/ground/spr177_128x128.png';
@@ -63,6 +65,22 @@ function Foundation({ size }: { size: number }) {
 function ruinOf(type: string): string {
   const ruined = labDamagedForm(labAssetId(type), 0);
   return (ruined && buildableForLabAsset(ruined)) || type;
+}
+
+/** what stands finished on `site`, but for its gates, which open: of each kind all at once, as Buildings.tsx has it */
+function Finished({ site }: { site: SocketSite }) {
+  const kinds = useMemo(() => {
+    const standing = siteSockets(site).flatMap(({ id, x, z, yaw }) => {
+      const part = KEEP_PART_BY_ID[site.parts[id] ?? ''];
+      return part && !part.gate && (site.built[id] ?? 0) >= 1 ? [{ piece: part.piece, x, z, yaw, scale: 1 }] : [];
+    });
+    return [...groupBy(standing, ({ piece }) => piece)];
+  }, [site]);
+  return kinds.map(([type, nodes]) => (
+    <group key={type} name={type}>
+      <Suspense fallback={null}><InstancedPiece type={type} nodes={nodes} hit frustumCulled /></Suspense>
+    </group>
+  ));
 }
 
 export default function SiteAssembly({ siteId }: { siteId: string }) {
@@ -103,6 +121,7 @@ export default function SiteAssembly({ siteId }: { siteId: string }) {
           <Foundation size={SITE_LAYOUTS[site.layout].size} />
         </Suspense>
       )}
+      <Finished site={site} />
       {siteSockets(site).map((sock) => {
         const partId = site.parts[sock.id];
         const part = partId ? KEEP_PART_BY_ID[partId] : null;
@@ -122,12 +141,12 @@ export default function SiteAssembly({ siteId }: { siteId: string }) {
             </group>
           );
         }
-        return (
+        return (built < 1 || part.gate) && (
           <group key={sock.id} position={[sock.x, 0, sock.z]} rotation-y={sock.yaw}>
             <Suspense fallback={null}>
               {built < 1
                 ? <ConstructionSite type={site.ruined?.[sock.id] ? ruinOf(part.piece) : part.piece} progress={built} ground={site.y ?? 0} />
-                : part.gate ? <Gate type={part.piece} open={siteGate(site, sock.id) === 'open'} /> : <Piece type={part.piece} />}
+                : <Gate type={part.piece} open={siteGate(site, sock.id) === 'open'} />}
             </Suspense>
           </group>
         );

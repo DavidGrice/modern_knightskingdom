@@ -4,19 +4,21 @@ import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/game/models', async () => (await import('@/testing/models')).models);
+vi.mock('@react-three/drei', async () => { const { Texture } = await import('three'); return { useTexture: () => new Texture() }; });
 vi.mock('@/game/data/labCapabilities', async (original) => ({
   ...(await original<object>()), labDamagedForm: (asset?: string) => (asset === 'mc007' ? 'mc009' : null),
 }));
 
 import { BUILDABLE_BY_ID, heightOf } from '@/game/data/buildables';
-import { KEEP_PART_BY_ID } from '@/game/data/keep';
-import type { SocketSite } from '@/game/sites/sites';
+import { KEEP_PART_BY_ID, SOCKET_BY_ID } from '@/game/data/keep';
+import { STRONGHOLD_SOCKET_BY_ID } from '@/game/data/stronghold';
+import { KEEP_SITE_ID, type SocketSite } from '@/game/sites/sites';
 import { useGameStore } from '@/game/store/gameStore';
 import { groupOfKind } from '@/lib/movingParts';
 import { seeThrough } from '@/lib/seeThrough';
-import { boxOf } from '@/testing/measure';
+import { boxOf, rowsOf } from '@/testing/measure';
 import { mountScene, type Mounted } from '@/testing/scene';
-import { SitesHere } from './SiteAssembly';
+import SiteAssembly, { SitesHere } from './SiteAssembly';
 
 /** a band's stronghold: three of its sockets, the gate one of them, have something on them */
 const FORT: SocketSite = {
@@ -29,6 +31,15 @@ async function draw(over: Partial<SocketSite> = {}) {
   mounted = await mountScene(createElement(SitesHere));
 }
 const where = (thing: THREE.Object3D) => { thing.updateWorldMatrix(true, false); return thing.getWorldPosition(new THREE.Vector3()).toArray().map((v) => Math.round(v * 1e3) / 1e3 + 0); };
+const batch = (type: string) => mounted.scene.getObjectByName(type)!.children[0] as THREE.InstancedMesh;
+/** where each of a kind is that stands finished, how far it is turned (rotation.y) and how large it is */
+const standing = (type: string) => {
+  const all = batch(type), turned = new THREE.Euler();
+  all.updateWorldMatrix(true, false);
+  return rowsOf(all).map(([x, y, z, yaw, size]) => (
+    [...all.localToWorld(new THREE.Vector3(x, y, z)), yaw + turned.setFromRotationMatrix(all.matrixWorld).y, size].map((v) => Math.round(v * 1e3) / 1e3 + 0)
+  ));
+};
 const plans = () => {
   const found: THREE.Mesh[] = [];
   mounted.scene.traverse((thing) => { if ((thing as THREE.Mesh).material === seeThrough('planned', true).tone) found.push(thing as THREE.Mesh); });
@@ -36,17 +47,49 @@ const plans = () => {
 };
 afterEach(async () => {
   await mounted.unmount();
-  useGameStore.setState({ keep: null, sites: [], destination: null });
+  useGameStore.setState({ keep: null, sites: [], destination: null, buildings: [], buildMode: false, menuBuilding: null, panel: 'none' });
 });
 
 describe('a castle laid out on sockets', () => {
   it('has each finished piece on its socket, turned with all of it, and nothing on those left bare', async () => {
     await draw();
     // (a quarter turn takes what is to the north to the west)
-    expect(where(mounted.scene.getObjectByName('stonewall')!)).toEqual([1000 - 14.8, 14, 900 + 8]);
+    expect(standing('stonewall')).toEqual([[1000 - 14.8, 14, 900 + 8, expect.closeTo(FORT.rot!, 3), 1]]);
     expect(where(mounted.scene.getObjectByName('gatehouse')!)).toEqual([1000 + 14.8, 14, 900]);
     expect(plans()).toEqual([]);
     expect(mounted.scene.children[0].children).toHaveLength(3);
+  });
+
+  it('has all of its finished pieces that are alike drawn at once, each turned as its socket is', async () => {
+    await draw({ parts: { ...FORT.parts, n2: 'wall_crenel', e1: 'wall_crenel' }, built: { ...FORT.built, n2: 1, e1: 0.5 } });
+    expect(standing('stonewall').map(([x, , z]) => [x, z])).toEqual([[1000 - 14.8, 900 + 8], [1000 - 14.8, 900]]);
+    expect(plans()).toHaveLength(1);
+    // the third is raised: to the east, which is to the north now
+    await mounted.change(() => useGameStore.setState(({ sites: [site] }) => ({ sites: [{ ...site, built: { ...site.built, e1: 1 } }] })));
+    const { x, z, yaw } = STRONGHOLD_SOCKET_BY_ID.e1;
+    expect(standing('stonewall')).toContainEqual([1000 + z, 14, 900 - x, expect.closeTo(yaw + FORT.rot!, 3), 1]);
+    expect([standing('stonewall').length, plans().length]).toEqual([3, 0]);
+  });
+
+  it('is left as it is when something happens elsewhere', async () => {
+    await draw();
+    const walls = batch('stonewall'), { version } = walls.instanceMatrix;
+    await mounted.change(() => useGameStore.setState({ buildings: [{ id: 'b901', type: 'barrel', x: 0, z: 0, rot: 0 }] }));
+    expect([batch('stonewall') === walls, walls.instanceMatrix.version]).toEqual([true, version]);
+  });
+
+  it('is asked about, if it is the keep, with a click on any of its pieces while the player builds', async () => {
+    useGameStore.setState({ keep: { x: 0, z: 0, parts: { n: 'wall_crenel' }, built: { n: 1 } }, buildings: [{ id: 'b901', type: 'keep', x: 0, z: 0, rot: 0 }] });
+    mounted = await mountScene(createElement(SiteAssembly, { siteId: KEEP_SITE_ID }));
+    const { x, z } = SOCKET_BY_ID.n, at = { x, y: 1, z };
+    mounted.camera.position.set(x, 1, z - 40); // (from there nothing but the wall is in the way)
+    mounted.camera.lookAt(x, 1, z);
+    for (const buildMode of [false, true]) {
+      useGameStore.setState({ buildMode });
+      await mounted.press(at);
+      await mounted.release(at);
+      expect(useGameStore.getState().menuBuilding).toBe(buildMode ? 'b901' : null);
+    }
   });
 
   it('has the portcullis of its gatehouse up while that is open, and down while it is shut', async () => {

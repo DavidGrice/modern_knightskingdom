@@ -1,6 +1,10 @@
 'use client';
 // The placed pieces of the world the player is in: each as it stands, or as the building site that it still is.
-import { memo, Suspense, useLayoutEffect, useRef, type ReactNode } from 'react';
+//
+// A castle is hundreds of pieces, and most of them are one of a few kinds of wall. So those that only stand there are drawn a
+// kind at a time, all of it at once (InstancedPiece), and only what does something by itself is drawn by itself: a site, a
+// gate, an engine, a cart, a fire.
+import { memo, Suspense, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import type * as THREE from 'three';
 import { buildingsIn } from '@/game/byWorld';
@@ -11,9 +15,12 @@ import { SCOPED_DESTINATIONS, type WorldDestination } from '@/game/data/worlds';
 import { engineAtWork } from '@/game/engines';
 import { useGameStore } from '@/game/store/gameStore';
 import { isBuilt, isDoorLike, type PlacedBuilding } from '@/game/types';
+import { groupBy } from '@/lib/groupBy';
+import { same } from '@/lib/same';
 import ConstructionSite from './ConstructionSite';
 import Engine from './Engine';
 import { Bed, Campfire, FarmPlot, Forge, MarketStall } from './Handmade';
+import { InstancedPiece } from './InstancedProps';
 import JailModel from './JailModel';
 import { Opening, Quintain } from './MovingPieces';
 import Piece from './Piece';
@@ -23,7 +30,8 @@ import { useWorldFrame } from './useWorldFrame';
 
 /** Where a piece is told from: a destination may be drawn in a frame of its own, which is moved to its `origin`
  *  (DestinationScope.tsx), and what is in there is told from that. */
-interface Placed { b: PlacedBuilding; origin: { readonly x: number; readonly z: number } }
+interface From { origin: { readonly x: number; readonly z: number } }
+interface Placed extends From { b: PlacedBuilding }
 const NOWHERE_ELSE = { x: 0, z: 0 };
 
 /** the pieces that are more than the models they are made of, or of which there are none */
@@ -39,6 +47,14 @@ const OWN: Readonly<Record<string, (b: PlacedBuilding) => ReactNode>> = {
   c5_jail: ({ world = null }) => <JailModel world={world} />,
   c6_jail: (b) => <JailModel world={b.world ?? null} piece={b} />,
 };
+
+/** whether the player can take it along */
+const isCart = (type: string): boolean => !!(BUILDABLE_BY_ID[type].pushable || BUILDABLE_BY_ID[type].hitches);
+
+/** whether it is a model that stands there, and nothing more */
+const onlyStands = (b: PlacedBuilding): boolean => (
+  isBuilt(b) && !OWN[b.type] && !isDoorLike(b.type) && !isCart(b.type) && !engineOf(b.type)
+);
 
 /** what of it there is to see, finished or not, within the group that stands where it does */
 function looksOf(b: PlacedBuilding): ReactNode {
@@ -67,40 +83,81 @@ function Cart({ b, origin }: Placed) {
   return <group ref={cart} scale={b.scale ?? 1}>{looksOf(b)}</group>;
 }
 
-/** L72 · A click on a piece while building asks what is to be done with it (moving it is one of the answers), unless the
- *  button is wanted for something else: to set down what is in hand, or to draw the wrecking tool's patch. */
-function askAbout(e: ThreeEvent<MouseEvent>, id: string): void {
-  const { buildMode, buildSelection, movingBuilding, buildTool, openBuildingMenu } = useGameStore.getState();
-  if (!buildMode || buildSelection || movingBuilding || buildTool === 'demolish') return;
-  e.stopPropagation();
-  openBuildingMenu(id);
-}
-/** ...and one with the right button takes it down */
-function takeDown(e: ThreeEvent<MouseEvent>, id: string): void {
-  const { buildMode, removeBuilding } = useGameStore.getState();
-  if (!buildMode) return;
-  e.stopPropagation();
-  e.nativeEvent.preventDefault();
-  removeBuilding(id);
-}
-
-/** (Whatever happens to one piece, there is another list of all of them: the others are drawn as they were.) */
+/** One that does something by itself, or is a site yet. */
 const PlacedPiece = memo(function PlacedPiece({ b, origin }: Placed) {
-  const { pushable, hitches } = BUILDABLE_BY_ID[b.type], Kind = pushable || hitches ? Cart : Fixed;
+  const Kind = isCart(b.type) ? Cart : Fixed;
   return (
-    <group onClick={(e) => askAbout(e, b.id)} onContextMenu={(e) => takeDown(e, b.id)}>
+    <group userData={{ pieces: [b.id] }}>
       <Suspense fallback={null}><Kind b={b} origin={origin} /></Suspense>
     </group>
   );
 });
 
+/** Those of one kind that only stand there. (Whatever happens to one piece, there is another list of all of them: the other
+ *  kinds are drawn as they were.) */
+const Alike = memo(function Alike({ type, of, origin }: From & { type: string; of: readonly PlacedBuilding[] }) {
+  const nodes = useMemo(() => of.map((b) => {
+    const { x, y, z, turn, scale } = standsAt(b);
+    return { x: x - origin.x, y, z: z - origin.z, yaw: turn, scale };
+  }), [of, origin]);
+  return (
+    <group name={type} userData={{ pieces: of.map(({ id }) => id) }}>
+      <Suspense fallback={null}><InstancedPiece type={type} nodes={nodes} hit frustumCulled /></Suspense>
+    </group>
+  );
+}, same);
+
+/** which piece the mouse is on: the nearest of all that lie behind one another there */
+function pieceUnder({ intersections, eventObject }: ThreeEvent<MouseEvent>): string {
+  const { object, instanceId } = intersections.find((hit) => hit.eventObject === eventObject)!, row: number = instanceId ?? object.userData.row ?? 0;
+  let of = object;
+  while (!of.userData.pieces) of = of.parent!;
+  return of.userData.pieces[row];
+}
+
+/** the piece that a button of the mouse went down over */
+let pressed: string | undefined;
+function press(e: ThreeEvent<PointerEvent>): void { pressed = pieceUnder(e); }
+
+/** Which piece is clicked on. It is none if the button went down over another: the mouse may have slipped, or the view has moved
+ *  under it, and what is taken down is gone. */
+function clickedOn(e: ThreeEvent<MouseEvent>): string | undefined {
+  const id = pieceUnder(e);
+  return id === pressed ? id : undefined;
+}
+
+/** L72 · A click on a piece while building asks what is to be done with it (moving it is one of the answers), unless the
+ *  button is wanted for something else: to set down what is in hand, or to draw the wrecking tool's patch. */
+function askAbout(e: ThreeEvent<MouseEvent>): void {
+  const { buildSelection, movingBuilding, buildTool, openBuildingMenu } = useGameStore.getState(), id = clickedOn(e);
+  if (!id || buildSelection || movingBuilding || buildTool === 'demolish') return;
+  e.stopPropagation();
+  openBuildingMenu(id);
+}
+/** ...and one with the right button takes it down */
+function takeDown(e: ThreeEvent<MouseEvent>): void {
+  const id = clickedOn(e);
+  if (!id) return;
+  e.stopPropagation();
+  e.nativeEvent.preventDefault();
+  useGameStore.getState().removeBuilding(id);
+}
+
 /** Every piece of one world, but for the keep's own: that is there only for the player to act on, and what there is to see
- *  of the keep is SiteAssembly.tsx's. */
-function PiecesOf({ world, origin }: { world: string | null; origin: Placed['origin'] }) {
-  const buildings = useGameStore((s) => s.buildings);
-  return buildingsIn(buildings, world)
-    .filter(({ type }) => type !== 'keep' && BUILDABLE_BY_ID[type])
-    .map((b) => <PlacedPiece key={b.id} b={b} origin={origin} />);
+ *  of the keep is SiteAssembly.tsx's. (To ask what the mouse is on costs time, with every press of a button: they listen to
+ *  it only while the player builds.) */
+function PiecesOf({ world, origin }: { world: string | null } & From) {
+  const buildings = useGameStore((s) => s.buildings), building = useGameStore((s) => s.buildMode);
+  const [kinds, others] = useMemo(() => {
+    const pieces = buildingsIn(buildings, world).filter(({ type }) => type !== 'keep' && BUILDABLE_BY_ID[type]);
+    return [groupBy(pieces.filter(onlyStands), (b) => b.type), pieces.filter((b) => !onlyStands(b))] as const;
+  }, [buildings, world]);
+  return (
+    <group {...(building && { onPointerDown: press, onClick: askAbout, onContextMenu: takeDown })}>
+      {[...kinds].map(([type, of]) => <Alike key={type} type={type} of={of} origin={origin} />)}
+      {others.map((b) => <PlacedPiece key={b.id} b={b} origin={origin} />)}
+    </group>
+  );
 }
 
 /** the pieces of the world the player is in, unless that is drawn in a frame of its own */
