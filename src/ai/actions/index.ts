@@ -81,6 +81,7 @@ import { IDLE_FIDGET } from './ambient';
 import { NOTICE_PLAYER } from './notice';
 import { TAKE_COVER } from './takeCover';
 import { TAKE_SHELTER } from './takeShelter';
+import { EAT_SUPPER } from './eatSupper';
 import { ENGAGE_THREAT } from './engageThreat';
 import { ENGAGE_THREAT_VILLAGER } from './engageThreatVillager';
 import { WANDER } from './wander';
@@ -93,12 +94,12 @@ import { exposeDebug } from '@/lib/debugHooks';
 export const ACTIONS: Action[] = [
   FLEE_TO_SAFETY, SLEEP, GATHER_RESOURCE, HAUL_TO_DEPOSIT, SEEK_DEPOSIT, TEND_FARMPLOT,
   IDLE_FIDGET, NOTICE_PLAYER, TAKE_COVER, ENGAGE_THREAT, ENGAGE_THREAT_VILLAGER, WANDER,
-  FOLLOW_LEADER, ASSIST_LEADER, ROAM, TAKE_SHELTER,
+  FOLLOW_LEADER, ASSIST_LEADER, ROAM, TAKE_SHELTER, EAT_SUPPER,
 ];
 registerActions(ACTIONS);
 
 exposeDebug('__kkactions', {
   FLEE_TO_SAFETY, SLEEP, GATHER_RESOURCE, HAUL_TO_DEPOSIT, SEEK_DEPOSIT, TEND_FARMPLOT,
   IDLE_FIDGET, NOTICE_PLAYER, TAKE_COVER, ENGAGE_THREAT, ENGAGE_THREAT_VILLAGER, WANDER,
-  FOLLOW_LEADER, ASSIST_LEADER, ROAM, TAKE_SHELTER,
+  FOLLOW_LEADER, ASSIST_LEADER, ROAM, TAKE_SHELTER, EAT_SUPPER,
 });

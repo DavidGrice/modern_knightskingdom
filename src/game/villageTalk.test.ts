@@ -40,11 +40,11 @@ beforeEach(() => {
 });
 
 describe('every word of it', () => {
-  const LIFE: Life = { who: WAT, friend: EDDA, ruin: 'the Castle Wall', sleeps: null, has: () => true, toBuild: true, finds: true, season: 0, rain: 0, mist: 0, indoors: false, hour: 'day' };
+  const LIFE: Life = { who: WAT, friend: EDDA, ruin: 'the Castle Wall', sleeps: null, supper: null, has: () => true, toBuild: true, finds: true, season: 0, rain: 0, mist: 0, indoors: false, hour: 'day' };
   const trades = JOBS.flatMap(({ id: job }) => [{ job }, { job, loadout: 'bow' as const }]);
   const lives: Life[] = trades.flatMap((trade) => [true, false].flatMap((has) => [0, 1, 2, 3].flatMap((season) => [0, 1].flatMap((rain) => (
     (['hut', 'bed', 'none', null] as const).flatMap((sleeps) => (['day', 'evening', 'night'] as const).map((hour): Life => (
-      { ...LIFE, who: { ...WAT, ...trade }, has: () => has, toBuild: has, finds: has, season, rain, mist: 1 - rain, indoors: !has, sleeps, hour }
+      { ...LIFE, who: { ...WAT, ...trade }, has: () => has, supper: has ? 'fed' : 'wanting', toBuild: has, finds: has, season, rain, mist: 1 - rain, indoors: !has, sleeps, hour }
     )))
   )))));
   const h: Happening = { kind: 'fell', day: 1, name: 'the Reed Wolves', count: 3 };
@@ -69,7 +69,7 @@ describe('every word of it', () => {
 });
 
 describe('only what is so is said', () => {
-  const LIFE: Life = { who: WAT, friend: null, ruin: null, sleeps: null, has: () => false, toBuild: false, finds: true, season: 1, rain: 0, mist: 0, indoors: false, hour: 'day' };
+  const LIFE: Life = { who: WAT, friend: null, ruin: null, sleeps: null, supper: null, has: () => false, toBuild: false, finds: true, season: 1, rain: 0, mist: 0, indoors: false, hour: 'day' };
   const of = (topic: string, life: Partial<Life>) => TOPICS[topic]({ ...LIFE, ...life }).map((s) => s.says).join(' ');
   const builder = { ...WAT, job: 'builder' as const }, guard = { ...WAT, job: 'defender' as const }, fire = (type: string) => type === 'campfire';
   it.each<[string, string, Partial<Life>, RegExp]>([
@@ -145,6 +145,7 @@ describe('what somebody speaks of', () => {
     expect(wishes(as('miner', [hut, piece('w1', 'stonewall', { built: 0, ruin: true })]))).toContain('the Castle Wall');
     expect(wishes(as('miner', [hut, piece('w1', 'stonewall', { built: 0, ruin: true, world: SETTLEMENT })]))).toBe('');
     const idler = as('idle', [piece('w1', 'stonewall', { built: 0, ruin: true }), piece('f1', 'campfire')]);
+    useGameStore.setState({ inventory: { bread: 9 } }); // (or they would ask for supper as well)
     for (worldEnv.dayCount = 0; worldEnv.dayCount < 30; worldEnv.dayCount++) {
       expect(wordsOf(idler).map((s) => !!s.wish)).toEqual([true, true, true, false]); // (a trade, a bed and the ruin, and no more than four things)
     }
@@ -175,6 +176,13 @@ describe('what somebody speaks of', () => {
     const wat = as('miner', [piece('h1', 'hut', { owner: 'v2' })]);
     useGameStore.setState({ villagers: [wat, { ...EDDA, job: 'defender' }] }); // (a guard sleeps in the open)
     expect(sleeps(wat)).toBeNull();
+  });
+
+  it('is their supper: their thanks for it, or that there is nothing to eat by the fire', () => {
+    const supper = (who: Villager, bread: number) => { useGameStore.setState({ inventory: { bread } }); return lifeOf(who).supper; };
+    const fire = piece('f1', 'campfire'), wat = as('miner', [fire]), fed = { ...wat, ateOn: 8 };
+    expect([supper(wat, 3), supper(wat, 4), supper(fed, 0), supper({ ...wat, ateOn: 7 }, 0)]).toEqual(['wanting', null, 'fed', 'wanting']);
+    expect([supper({ ...wat, job: 'defender' }, 0), supper(TILDA, 0), supper(as('miner'), 0)]).toEqual([null, null, null]); // (who eats elsewhere, and where no fire is)
   });
 
   it('is a part of the castle that lies in ruins too, until somebody has begun to build it up', () => {
