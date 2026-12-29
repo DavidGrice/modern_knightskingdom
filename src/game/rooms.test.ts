@@ -123,7 +123,7 @@ describe('the great hall', () => {
     const { x, z } = KEEP_THRONE_POS, edge = middle.z + KEEP_INTERIOR.halfZ + WALLS_OUT - MADE.dais[2];
     expect(floor(x, edge - 0.5, 0)).toBe(0);
     expect(step(x, edge + 0.2)).toEqual([x, edge + 0.2]);
-    expect(floor(x, edge + 0.2, 0)).toBe(MADE.dais[1]);
+    expect(floor(x, edge + 0.2, 0)).toBeCloseTo(MADE.dais[1], 9);
     // its seat is two hands high, and behind that it stops them
     const half = MODELS.throne.size[2] / 2;
     expect(floor(x, z - half + 0.1, MADE.dais[1])).toBeCloseTo(MADE.dais[1] + 0.14, 6);

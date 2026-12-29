@@ -73,29 +73,6 @@ export function FarmPlot({ id }: { id: string }) {
   );
 }
 
-export function Bed() {
-  return (
-    <group>
-      <mesh position={[0, 0.22, 0]} castShadow receiveShadow>
-        <boxGeometry args={[1.4, 0.44, 3.1]} />
-        <meshStandardMaterial color="#6b4526" roughness={0.9} />
-      </mesh>
-      <mesh position={[0, 0.5, 0.15]} castShadow>
-        <boxGeometry args={[1.25, 0.22, 2.6]} />
-        <meshStandardMaterial color="#b03a2e" roughness={0.85} />
-      </mesh>
-      <mesh position={[0, 0.56, -1.05]} castShadow>
-        <boxGeometry args={[1.0, 0.18, 0.55]} />
-        <meshStandardMaterial color="#e8e2d2" roughness={0.9} />
-      </mesh>
-      <mesh position={[0, 0.62, -1.5]} castShadow>
-        <boxGeometry args={[1.4, 0.9, 0.12]} />
-        <meshStandardMaterial color="#57371f" roughness={0.9} />
-      </mesh>
-    </group>
-  );
-}
-
 /** Its frame and its awning are made here; its wares are the original's. */
 export function MarketStall() {
   return (

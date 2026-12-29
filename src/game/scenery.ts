@@ -6,7 +6,7 @@ import { memoEach, memoLast } from '@/lib/memo';
 import { castleStandsOpen } from './castleGates';
 import { CASTLE_AT, CASTLES, RIVAL_WALLS, RIVAL_WALLS_AT, RIVER_BRIDGE, RIVER_BRIDGE_AT, type CastleWorld, type Footing } from './data/castles';
 import { SMOKED } from './data/campBuilds';
-import { CEDRICS_BARS, CEDRICS_CAMP, COURT, DOME, flagOn, guildHall, JOHNS_STORES, SIEGE_CAMP, type SetDown } from './data/dressing';
+import { CEDRICS_BARS, CEDRICS_CAMP, COURT, DOME, flagOn, guildHall, JOHNS_STORES, pennantOn, SIEGE_CAMP, type SetDown } from './data/dressing';
 import { GUILDS } from './data/guilds';
 import { CAMP_ARMOURY, CAMP_PARTS, HIDEOUT_AT, hideoutSpot, type HideoutSite, type CampPart } from './data/hideouts';
 import { NPC_BY_ID } from './data/npcs';
@@ -29,7 +29,7 @@ export interface Setting {
 
 const about = ({ x, z }: { x: number; z: number }, of: readonly SetDown[]): Setting => ({ x, z, of });
 const footed = ({ x, z, turn }: Footing, of: readonly SetDown[]): Setting => ({ x, z, yaw: turn, of });
-const pennant = (colour: string): SetDown[] => [{ what: 'pennant', x: 0, z: 0, colour }];
+const pennant = (colour: string): SetDown[] => pennantOn(0, 0, 0, colour);
 
 /** what is there whatever happens */
 const ALWAYS: readonly (Setting & { world: string })[] = [

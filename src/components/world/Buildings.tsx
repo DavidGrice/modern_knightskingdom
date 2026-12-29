@@ -20,7 +20,7 @@ import { same } from '@/lib/same';
 import Campfire from './Campfire';
 import ConstructionSite from './ConstructionSite';
 import Engine from './Engine';
-import { Bed, FarmPlot, Forge, MarketStall } from './Handmade';
+import { FarmPlot, Forge, MarketStall } from './Handmade';
 import { InstancedPiece } from './InstancedProps';
 import JailModel from './JailModel';
 import LitWindows, { glowOf, somebodyIn } from './LitWindows';
@@ -41,9 +41,8 @@ const OWN: Readonly<Record<string, (b: PlacedBuilding) => ReactNode>> = {
   campfire: () => <Campfire />,
   forge: () => <Forge />,
   torch: () => <Torch />,
-  bed: () => <Bed />,
   market_stall: () => <MarketStall />,
-  weapons_rack: ({ type }) => <WeaponRail width={BUILDABLE_BY_ID[type].size[0]} />,
+  weapons_rack: () => <WeaponRail />,
   farmplot: ({ id }) => <FarmPlot id={id} />,
   quintain: ({ id }) => <Quintain id={id} />,
   c5_jail: ({ world = null }) => <JailModel world={world} />,

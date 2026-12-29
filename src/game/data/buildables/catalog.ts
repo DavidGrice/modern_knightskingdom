@@ -17,6 +17,7 @@ import GENERATED from '../bricks.generated.json';
 import { GATE, GATEHOUSE, just, layOut, type Build } from '../builds';
 import { CAMPFIRE } from '../campBuilds';
 import { HUT, PALISADE, STABLE, STOCKPILE, STOREHOUSE } from '../farmBuilds';
+import { BED, railOf } from '../hallBuilds';
 import { drawnAt, fileOf, pictureOf, urlOf, type ModelFile } from '../modelSizes';
 import { GRID, STUD } from './region';
 
@@ -61,8 +62,8 @@ const CRAFTED: Buildable[] = [
     cost: { wood: 2 }, buildXp: 4,
   },
   {
-    id: 'bed', name: 'Bed', icon: '🛏️', category: 'essentials',
-    size: [1.6, 0.7, 3.2], snap: 1, stackable: false, sleeps: true,
+    id: 'bed', name: 'Bed', ...built('🛏️', BED), sleeps: true,
+    category: 'essentials', snap: 1, stackable: false,
     cost: { plank: 4, flowers: 1 }, buildXp: 12,
   },
   {
@@ -306,7 +307,7 @@ const PREFABS: Buildable[] = [
     cost: { stone: 8, plank: 2 }, buildXp: 32, requiresUnlock: 'mining' },
   // two spears, an axe, a sword and a shield, leant against a rail
   { id: 'weapons_rack', name: 'Weapons Rack', icon: '⚔️',
-    category: 'prefab', size: [1.9, 2.5, 0.6], snap: 1, stackable: false,
+    category: 'prefab', size: [layOut(railOf(5)).size[0], 2.5, 0.6], snap: 1, stackable: false,
     cost: { wood: 3, iron_bar: 1 }, buildXp: 15 },
   // a guard tower, with weapons of its own at its foot
   { id: 'oc6094-1', name: 'Weapons Tower', ...castle('buildings/oc6094-1'),

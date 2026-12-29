@@ -15,6 +15,7 @@ vi.mock('@/components/hud/useRafPoll', async () => {
 });
 
 import { CEDRICS_CAMP, isMade, MADE, MODELS, type SetDown } from '@/game/data/dressing';
+import { layOut } from '@/game/data/builds';
 import { CAMP_PARTS, HIDEOUTS, HIDEOUT_AT } from '@/game/data/hideouts';
 import { CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD } from '@/game/data/world';
 import { WORLD_DESTINATIONS, WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
@@ -34,6 +35,7 @@ import { groupOfKind } from '@/lib/movingParts';
 import { plate } from '@/testing/ground';
 import { boxOf } from '@/testing/measure';
 import { mountScene, type Mounted } from '@/testing/scene';
+import { kindsOf } from './Dressing';
 import Scenery from './Scenery';
 
 const [SITE] = HIDEOUTS;
@@ -55,7 +57,8 @@ async function visit(world: string | null): Promise<void> {
   useGameStore.setState({ destination: world });
   mounted = await mountScene(createElement(Scenery));
 }
-/** what there is of each setting, by the group that has it: one for each thing */
+/** What there is of each setting, by the group that has it: one for each thing that is drawn by itself, and then one for each
+ *  kind that there are many of. */
 const drawn = (): THREE.Object3D[][] => {
   mounted!.scene.updateMatrixWorld(true);
   return mounted!.scene.children.map((setting) => setting.children);
@@ -69,8 +72,9 @@ describe('what stands about in a world', () => {
     for (const world of ['template-01', 'template-02', 'template-03', 'template-05', 'template-06', 'template-07']) {
       await visit(world);
       const list = sceneryIn(world);
-      expect(drawn().map((things) => things.length), world).toEqual(list.map(({ of }) => of.length));
-      list.forEach(({ x, z, y, yaw: turn = 0, of }, i) => of.forEach((thing: SetDown, k) => {
+      expect(drawn().map((things) => things.length), world).toEqual(list.map(({ of }) => kindsOf(of).alone.length + kindsOf(of).many.length));
+      expect(list.map(({ of }) => kindsOf(of).many.reduce((sum, [, nodes]) => sum + nodes.length, kindsOf(of).alone.length))).toEqual(list.map(({ of }) => of.length));
+      list.forEach(({ x, z, y, yaw: turn = 0, of }, i) => kindsOf(of).alone.forEach((thing: SetDown, k) => {
         const group = drawn()[i][k], at = ownToWorld({ x, z, turn }, thing.x, thing.z);
         const front = new THREE.Vector3(0, 0, 1).transformDirection(group.matrixWorld), looks = turn + (thing.yaw ?? 0);
         const { x: gx, y: gy, z: gz } = group.getWorldPosition(new THREE.Vector3()), foot = y ?? groundYIn(world, x, z);
@@ -78,6 +82,19 @@ describe('what stands about in a world', () => {
         expect([front.x, front.z], `${thing.what} at ${world}`).toEqual([expect.closeTo(Math.sin(looks), 6), expect.closeTo(Math.cos(looks), 6)]);
         expect(group.matrixWorld.determinant() < 0).toBe(!!thing.mirrored);
         if (!isMade(thing.what)) expect(what(group)).toBe(MODELS[thing.what].model);
+      }));
+      // those that are drawn all at once: a row for each
+      list.forEach(({ x, z, y, yaw: turn = 0, of }, i) => kindsOf(of).many.forEach(([build, nodes], k) => {
+        const batch = drawn()[i][kindsOf(of).alone.length + k] as THREE.InstancedMesh, [, high] = layOut(build).size, row = new THREE.Matrix4();
+        expect([batch.isInstancedMesh, batch.count], world).toEqual([true, nodes.length]);
+        nodes.forEach((node, n) => {
+          batch.getMatrixAt(n, row);
+          const to = row.premultiply(batch.matrixWorld), at = ownToWorld({ x, z, turn }, node.x, node.z), foot = (y ?? groundYIn(world, x, z)) + (node.y ?? 0);
+          const { min, max } = new THREE.Box3().setFromBufferAttribute(batch.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(to);
+          expect([(min.x + max.x) / 2, min.y, max.y, (min.z + max.z) / 2], `${n} at ${world}`).toEqual([at.x, foot, foot + high, at.z].map((v) => expect.closeTo(v, 3)));
+          const front = new THREE.Vector3(0, 0, 1).transformDirection(to), looks = turn + node.yaw;
+          expect([front.x, front.z], `${n} at ${world}`).toEqual([expect.closeTo(Math.sin(looks), 6), expect.closeTo(Math.cos(looks), 6)]);
+        });
       }));
       await mounted!.unmount();
       mounted = null;
@@ -134,9 +151,9 @@ describe("a world's castle", () => {
 });
 
 describe('what the game makes itself', () => {
-  /** the box of each thing of a kind that is drawn in a world */
+  /** the box of each thing of a kind that is drawn by itself in a world */
   const boxes = (world: string, kind: SetDown['what']) => sceneryIn(world).flatMap(({ of }, i) => (
-    of.flatMap((thing, k) => (thing.what === kind ? { thing, box: boxOf(drawn()[i][k]), group: drawn()[i][k] } : []))
+    kindsOf(of).alone.flatMap((thing, k) => (thing.what === kind ? { thing, box: boxOf(drawn()[i][k]), group: drawn()[i][k] } : []))
   ));
   /** (what is laid of bricks has its colours on its corners: lib/fold.ts) */
   const colours = (group: THREE.Object3D) => {
@@ -149,7 +166,7 @@ describe('what the game makes itself', () => {
   };
 
   it('is as large as it is said to be', async () => {
-    for (const [world, kind] of [['template-01', 'dais'], ['template-06', 'ringWall'], ['template-07', 'plinth']] as const) {
+    for (const [world, kind] of [['template-01', 'dais'], ['template-02', 'flagpole'], ['template-07', 'plinth']] as const) {
       await visit(world);
       const [{ group }] = boxes(world, kind);
       group.parent!.rotation.set(0, 0, 0);
@@ -162,11 +179,11 @@ describe('what the game makes itself', () => {
 
   it('has the cloth of a pennant and of a tent in the colour it was given', async () => {
     await visit('template-02');
-    const pennants = boxes('template-02', 'pennant');
-    for (const { thing, group } of pennants) expect(colours(group)).toContain(thing.colour);
-    // at the top of its pole
-    const [red] = pennants;
-    expect(red.box.max.y - red.box.min.y).toBeCloseTo(MADE.pennant[1], 3);
+    const pennants = boxes('template-02', 'flag'), poles = boxes('template-02', 'flagpole');
+    for (const [i, { thing, group, box }] of pennants.entries()) {
+      expect(colours(group)).toEqual([thing.colour]);
+      expect(box.min.y).toBeCloseTo(poles[i].box.max.y, 3); // at the top of its pole
+    }
     await mounted!.unmount();
     useGameStore.setState({ hideouts: [{ destination: SITE.destination, strength: 1, scouted: true, burntUntil: 0, lastGrowthDay: 0 }] });
     await visit(SITE.destination);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ringAngles } from './geometry';
 
-/** the loop ArenaScene.tsx and BattleDome.tsx each carried, as it stood (their two constants put in) */
+/** the loop ArenaScene.tsx carried, as it stood (its two constants put in) */
 function asItStood(SEG_COUNT: number, GAP_HALF: number): number[] {
   const angles: number[] = [];
   for (let i = 0; i < SEG_COUNT; i++) {
@@ -14,16 +14,14 @@ function asItStood(SEG_COUNT: number, GAP_HALF: number): number[] {
 }
 
 describe('ringAngles', () => {
-  it('gives the arena and the battle dome the rings they had, to the last bit', () => {
+  it('gives the arena the ring it had, to the last bit', () => {
     expect(ringAngles(28, 0.4)).toEqual(asItStood(28, 0.4));
-    expect(ringAngles(22, 0.35)).toEqual(asItStood(22, 0.35));
   });
 
   it('leaves three segments out at the north gate: the one on it and its two neighbours', () => {
-    const arena = ringAngles(28, 0.4), dome = ringAngles(22, 0.35);
-    expect([arena.length, dome.length]).toEqual([25, 19]);
+    const arena = ringAngles(28, 0.4);
+    expect(arena).toHaveLength(25);
     expect([arena[0], arena[24]]).toEqual([(2 / 28) * Math.PI * 2, (26 / 28) * Math.PI * 2]);
-    expect([dome[0], dome[18]]).toEqual([(2 / 22) * Math.PI * 2, (20 / 22) * Math.PI * 2]);
   });
 
   it('keeps a segment standing exactly at the edge of the gap, and every one when there is no gap', () => {

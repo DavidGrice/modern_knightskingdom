@@ -68,8 +68,12 @@ describe("the King's court", () => {
 
 describe('the Tourney Grounds', () => {
   it('have a pennant at either end of the tilt, the blue one on Richard’s side', () => {
-    const [red, blue] = ['#b03a2e', '#2e5fb0'].map((dyed) => all('template-02', 'pennant').find(({ colour }) => colour === dyed)!), { richard } = NPC_BY_ID;
-    expect([apart(red, placeAt('template-02', 'redPennant')), apart(blue, placeAt('template-02', 'bluePennant'))]).toEqual([0, 0]);
+    const [red, blue] = ['#b03a2e', '#2e5fb0'].map((dyed) => all('template-02', 'flag').find(({ colour }) => colour === dyed)!), { richard } = NPC_BY_ID;
+    // (a flag's pole is 0.54 m west of the middle of its model)
+    for (const [flag, place] of [[red, 'redPennant'], [blue, 'bluePennant']] as const) {
+      const pole = all('template-02', 'flagpole').find((t) => apart(t, placeAt('template-02', place)) === 0)!;
+      expect([flag.x, flag.y, flag.z], place).toEqual([expect.closeTo(pole.x + 0.54, 9), expect.closeTo(pole.y + MADE.flagpole[1], 9), pole.z]);
+    }
     expect(Math.abs(blue.z - richard.z)).toBeLessThan(Math.abs(red.z - richard.z));
   });
 });
@@ -83,9 +87,10 @@ describe("a guild's hall", () => {
         const dx = x - hall.x, dz = z - hall.z;
         return { ahead: -dx * Math.sin(hall.yaw) - dz * Math.cos(hall.yaw), left: -dx * Math.cos(hall.yaw) + dz * Math.sin(hall.yaw) };
       };
-      const flown = here.filter((t) => t.what === 'pennant'), wares = here.filter((t) => t.what === 'crate' || t.what === 'barrel');
+      const flown = here.filter((t) => t.what === 'flag'), poles = here.filter((t) => t.what === 'flagpole'), wares = here.filter((t) => t.what === 'crate' || t.what === 'barrel');
       expect(here.some((t) => t.what === 'plinth' && apart(t, hall) < 1e-9), name).toBe(true);
-      expect(flown.map((t) => [Math.sign(Math.round(from(t).left)), from(t).ahead > 1.5, t.colour]).sort(), name).toEqual([[-1, true, colour], [1, true, colour]]);
+      expect(poles.map((t) => [Math.sign(Math.round(from(t).left)), from(t).ahead > 1.5]).sort(), name).toEqual([[-1, true], [1, true]]);
+      expect(flown.map((t) => [t.colour, t.y]), name).toEqual(poles.map((t) => [colour, t.y + MADE.flagpole[1]]));
       expect(wares, name).toHaveLength(2);
       expect(wares.every((t) => from(t).ahead < 0 && t.y === MADE.plinth[1]), name).toBe(true);
     }
@@ -103,13 +108,24 @@ describe("Princess Storm's Battle Dome", () => {
     for (const wall of ring) {
       const face = [Math.sin(wall.turn), Math.cos(wall.turn)], at = bearing(wall);
       expect(Math.abs(face[0] * Math.sin(at) - face[1] * Math.cos(at))).toBeCloseTo(1, 9);
-      expect(apart(wall, BATTLE_DOME)).toBeCloseTo(BATTLE_DOME.radius, 9);
+      expect(BATTLE_DOME.radius - apart(wall, BATTLE_DOME)).toBeCloseTo(0, 0);
     }
     const open = ring.map((wall, i) => {
       const wide = (bearing(ring[(i + 1) % ring.length]) - bearing(wall) + 2 * Math.PI) % (2 * Math.PI);
       return { wide: wide * BATTLE_DOME.radius, middle: wrapAngle(bearing(wall) + wide / 2) };
     }).filter(({ wide }) => wide > 4);
     expect(open).toEqual([{ wide: expect.any(Number), middle: expect.closeTo(0, 9) }]);
+    // each reaches from one pillar to the next, and nobody gets through anywhere but on the north
+    const pillars = [...all(STORM_WORLD, 'ringPillar'), ...all(STORM_WORLD, 'post')], solids = solidsIn(STORM_WORLD);
+    expect(pillars).toHaveLength(ring.length + 1);
+    for (const wall of ring) {
+      const ends = pillars.map((p) => apart(p, wall)).sort((a, b) => a - b).slice(0, 2);
+      for (const end of ends) expect(end).toBeCloseTo((MADE.ringWall[0] + MADE.ringPillar[0]) / 2, 9);
+    }
+    for (let angle = 0.42; angle < 2 * Math.PI - 0.42; angle += 0.01) {
+      const [x, z] = [BATTLE_DOME.x + Math.sin(angle) * BATTLE_DOME.radius, BATTLE_DOME.z - Math.cos(angle) * BATTLE_DOME.radius];
+      expect(roomFor(solids, [], x, z, { r: 0.05, low: 0.6, high: 1.6 }), `${angle}`).toBe(false);
+    }
   });
 
   it('has her inside, across from the way in, which she looks at', () => {
@@ -215,8 +231,8 @@ describe('the camp of a siege', () => {
     const site = HIDEOUT_AT['template-06'], walls = strongholdSite(site, 4);
     const camp = campSpot(walls, () => site.groundY, () => true)!, places = campPlaces(walls, camp), before = things(site.destination);
     siegeState.on = { destination: site.destination, stage: 'camp', camp, ...places, crews: [], sally: { spawnTimer: 40 } };
-    const [banner, tent, flag, shot, ...more] = things(site.destination).filter((t) => !before.some((b) => apart(b, t) < 1e-9 && b.what === t.what));
-    expect([banner.what, tent.what, flag.what, shot.what, more]).toEqual(['pennant', 'roundTent', 'flag', 'shot', []]);
+    const [banner, dyed, tent, flag, shot, ...more] = things(site.destination).filter((t) => !before.some((b) => apart(b, t) < 1e-9 && b.what === t.what));
+    expect([banner.what, dyed.what, tent.what, flag.what, shot.what, more]).toEqual(['flagpole', 'flag', 'roundTent', 'flag', 'shot', []]);
     expect(flag.y).toBeCloseTo(tent.y + MADE.roundTent[1], 9);
     expect([apart(banner, places.banner), apart(tent, places.tent)]).toEqual([expect.closeTo(0, 9), expect.closeTo(0, 9)]);
     // the tent is open to its front (+z), where the marker is, and behind that the gate
@@ -245,9 +261,11 @@ describe('a plot that is claimed', () => {
   it('has the flag of its own world, whatever else is claimed', () => {
     const plots = { 'template-01': { x: 1010, z: 1020, groundY: 0 }, 'template-02': { x: 1310, z: 990, groundY: 0 } };
     const flags = (world: string) => things(world).filter(({ what }) => what === 'flag').map(({ x, z }) => [x, z]);
-    expect(['template-01', 'template-02', 'template-03'].map(flags)).toEqual([[], [], []]);
+    const before = ['template-01', 'template-02', 'template-03'].map(flags);
     useGameStore.setState({ claimedWorlds: plots });
-    expect(['template-01', 'template-02', 'template-03'].map(flags)).toEqual([[[1010 + 1.8 + 0.54, 1020 + 2.4]], [[1310 + 1.8 + 0.54, 990 + 2.4]], []]);
+    expect(['template-01', 'template-02', 'template-03'].map(flags)).toEqual([
+      [...before[0], [1010 + 1.8 + 0.54, 1020 + 2.4]], [...before[1], [1310 + 1.8 + 0.54, 990 + 2.4]], before[2],
+    ]);
   });
 });
 
