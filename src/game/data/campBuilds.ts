@@ -4,10 +4,10 @@
 import { memoEach } from '@/lib/memo';
 import { UNIT } from '@/lib/scale';
 import type { Build } from './builds';
-import { BLUE, bricks, HAY, lay, plates, RED, steepRoof, STONE, upTo, WOOD } from './laying';
+import { BLUE, bricks, HAY, lay, plates, RED, steepRoof, STONE, upTo, WHITE, WOOD } from './laying';
 
-/** plain cloth, and the paler one that is sewn into it, and white */
-const CANVAS = '#b9a47c', PALE = '#d9ccae', WHITE = '#e8e4d8';
+/** plain cloth, and the paler one that is sewn into it */
+const CANVAS = '#b9a47c', PALE = '#d9ccae';
 /** what was in a fire: coal, wood, and ash */
 const COAL = '#26211e', CHARRED = '#38302b', ASH = '#5f5a54';
 

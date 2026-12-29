@@ -2,6 +2,7 @@
 // hut of their own, which has one in it. Whose it is stands in the piece's `owner` (slices/villagerSlice.ts's claimBed).
 import { UNIT } from '@/lib/scale';
 import { BUILDABLE_BY_ID, spotOnPiece, standsAt } from './data/buildables';
+import { PLATE_UNITS, STUD_UNITS } from './data/builds';
 import { sizeOf } from './data/dressing';
 import { INTERIORS, pocketFor } from './data/interiors';
 import { isBuilt, isHomeBuilding, type PlacedBuilding } from './types';
@@ -16,8 +17,9 @@ export const bedsAtHome = (buildings: readonly PlacedBuilding[]): number => (
   buildings.filter((b) => isBed(b) && isHomeBuilding(b) && isBuilt(b)).length
 );
 
-/** how high the mattress of a bed is (components/world/Handmade.tsx's Bed), and half of how thick somebody is who lies on it */
-const MATTRESS = 0.61, HALF_THICK = 0.17;
+/** how high one lies in a bed, on four plates, and how thick the board at its head is (data/hallBuilds.ts's BED); and half of
+ *  how thick somebody is who lies there */
+const MATTRESS = 4 * PLATE_UNITS * UNIT, BOARD = STUD_UNITS * UNIT, HALF_THICK = 0.17;
 /** how tall they are with something on their head, and what is left free of a long bed at that end (metres) */
 const LONG = 44 * UNIT, FREE = 0.2;
 
@@ -25,8 +27,8 @@ const LONG = 44 * UNIT, FREE = 0.2;
  *  of how thick they are, and how the bed is turned. They lie on their back with their head to the back of it. */
 export function lyingIn(b: PlacedBuilding): { x: number; y: number; z: number; turn: number } {
   const straw = isHut(b) && INTERIORS[b.type].furniture.find(({ what }) => what === 'pallet');
-  const [, high, deep] = straw ? sizeOf('pallet') : BUILDABLE_BY_ID[b.type].size;
-  const feet = LONG + Math.min(FREE, (deep - LONG) / 2) - deep / 2, y = (straw ? high : MATTRESS) + HALF_THICK;
+  const [, high, deep] = straw ? sizeOf('pallet') : [0, MATTRESS, BUILDABLE_BY_ID[b.type].size[2]], board = straw ? 0 : BOARD;
+  const feet = board + LONG + Math.min(FREE, (deep - board - LONG) / 2) - deep / 2, y = high + HALF_THICK;
   if (!straw) {
     const at = standsAt(b);
     return { ...spotOnPiece(at, { x: 0, y, z: feet }), turn: at.turn };

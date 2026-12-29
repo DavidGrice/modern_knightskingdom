@@ -1,8 +1,7 @@
 'use client';
 // The Endless Arena's own shell (requested 2026-08-03) — a sealed ring with
 // a gap left open as the entrance, reskinned per ArenaEnv (game/arena.ts).
-// Built from the exact same primitives-only pattern BattleDome.tsx already
-// uses for Storm's duel ring (a floor circle + a gapped ring of colored box
+// Built from primitives (a floor circle + a gapped ring of colored box
 // "wall" segments + a few corner towers) rather than a baked Template
 // world — the 9 template dioramas are fixed outdoor scenes (castle/field/
 // river) that can't be cheaply recolored into "lava"/"snow"/"water", and
@@ -98,9 +97,7 @@ export default function ArenaScene({ envId: initialEnvId }: { envId: ArenaEnvId 
         </mesh>
       ))}
 
-      {/* corner towers — plain cylinders, same "no mismatched real prop
-          reads better than a primitive" reasoning KeepInteriorRoom.tsx and
-          BattleDome.tsx already use for their own enclosed/ring walls */}
+      {/* corner towers — plain cylinders */}
       {[0.5, Math.PI / 2, Math.PI, Math.PI * 1.5 - 0.5].map((angle, i) => (
         <mesh key={`tower${i}`} position={[Math.sin(angle) * R, 2, Math.cos(angle) * R]} castShadow receiveShadow>
           <cylinderGeometry args={[1.6, 1.9, 4, 10]} />

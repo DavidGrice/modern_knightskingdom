@@ -5,12 +5,13 @@
 //
 // None of it is given a size of its own. One of the original's models is as large as it is beside a minifigure
 // (lib/scale.ts), what the game makes itself was made for one, and a piece of the catalogue is as large as that says.
+import { memoEach } from '@/lib/memo';
 import { UNIT } from '@/lib/scale';
-import { ringAngles } from '@/lib/geometry';
 import type { Size } from '../types';
 import { BUILDABLE_BY_ID, heightOf } from './buildables';
-import { layOut, type Build } from './builds';
+import { just, layOut, type Build } from './builds';
 import { BENCH, BURNT_STORES, BURNT_TENT, HAY_BALE, ridgeTent, ROUND_TENT } from './campBuilds';
+import { DAIS, FLAGPOLE, HALL_FLOOR, railOf, RING_PILLAR, RING_POST, RING_WALL, SILL, STRAW_BED, TABLE } from './hallBuilds';
 import { drawnAt, type ModelFile } from './modelSizes';
 import { BATTLE_DOME } from './world';
 
@@ -35,8 +36,6 @@ export const MODELS = {
   /** the Bull's red cloak, mask and weapons on a stand */
   armoury: lifeSize('buildings/oc6032b4'),
   siegeTower: lifeSize('lab/oc6096b3'),
-  /** a pennant on its pole, which stands 0.54 m to the west of the middle of the model */
-  flag: lifeSize('castle_accessories/06_l449500'),
   /** a bridge for two to fight on, and a stand of flags, shields and halberds for whoever looks on */
   duelBridge: lifeSize('buildings/oc6095b5'),
   honourStand: lifeSize('buildings/oc6095b4'),
@@ -64,7 +63,10 @@ export const MODELS = {
   powderCharge: lifeSize('lab/l394101'),
 } satisfies Record<string, ModelThing>;
 
-/** ...what is laid of its loose bricks (campBuilds.ts): a tent in the colour of its cloth */
+const PENNANT = just('castle_accessories/06_l449500', UNIT);
+const dyed = memoEach((colour: string): Build => ({ ...PENNANT, of: PENNANT.of.map((brick) => ({ ...brick, colour })) }));
+
+/** ...what is laid of its loose bricks (campBuilds.ts, hallBuilds.ts), some of it in a colour that one can choose */
 export const LAID = {
   bench: () => BENCH,
   hay: () => HAY_BALE,
@@ -75,6 +77,23 @@ export const LAID = {
   /** what is left of a tent, and of a pile of crates and barrels, once it has burnt */
   burntTent: () => BURNT_TENT,
   burntStores: () => BURNT_STORES,
+  /** what a throne is raised on */
+  dais: () => DAIS,
+  table: () => TABLE,
+  /** straw to sleep on */
+  pallet: () => STRAW_BED,
+  /** the floor of an open hall */
+  plinth: () => HALL_FLOOR,
+  /** the original's pennant on its pole, which stands 0.54 m to the west of the middle of it, blue and gold or all of a colour;
+   *  and a pole to raise it on */
+  flag: (colour?: string) => (colour ? dyed(colour) : PENNANT),
+  flagpole: () => FLAGPOLE,
+  /** a panel of a wall round a ring, the pillar between two of them, and a post for a flag, half as high again as a man */
+  ringWall: () => RING_WALL,
+  ringPillar: () => RING_PILLAR,
+  post: () => RING_POST,
+  /** a flat stone that the end of a drawbridge or of a ramp lies against: what a horse sets its feet on first */
+  sill: () => SILL,
 } satisfies Record<string, (colour?: string) => Build>;
 export type LaidName = keyof typeof LAID;
 const sizesOf = <K extends string>(of: Readonly<Record<K, () => Build>>) => (
@@ -88,25 +107,11 @@ export const MADE = {
   crest: BUILDABLE_BY_ID.banner.size,
   /** its pole, a standard one of the original's; the flame stands on it */
   torch: [6.4 * UNIT, heightOf('torch'), 6.4 * UNIT],
-  /** what a throne is raised on */
-  dais: [7, 0.4, 3.4],
-  table: [1.1, 0.7, 2.8],
-  /** straw to sleep on */
-  pallet: [0.9, 0.2, 1.9],
   /** rails to lean weapons and tools on (Rail.tsx) */
   weaponRail: BUILDABLE_BY_ID.weapons_rack.size,
-  toolRail: [1.2, 1.7, 0.6],
-  /** the floor of an open hall */
-  plinth: [5.4, 0.24, 4.2],
-  /** a strip of cloth on a pole, whose size this is */
-  pennant: [0.12, 3, 0.12],
+  toolRail: [layOut(railOf(4)).size[0], 1.7, 0.6],
   /** round stones for a siege engine, piled up */
   shot: [1.2, 1.1, 1.12],
-  /** a panel of a wall round a ring, and a round post in it, half as high again as a man (its cap is wider than this) */
-  ringWall: [2.3, 1.8, 0.4],
-  post: [0.9, 2.58, 0.9],
-  /** a flat stone that the end of a drawbridge or of a ramp lies against: what a horse sets its feet on first */
-  sill: [2.1, 0.15, 0.55],
 } satisfies Record<string, Size>;
 
 export type MadeName = keyof typeof MADE;
@@ -168,30 +173,38 @@ export const CEDRICS_BARS: SetDown[] = [0, 1, 2].flatMap((row) => [-0.5, 0.5].ma
   { what: 'lattice', x: side * MODELS.lattice.size[0], z: 2.1, y: row * MODELS.lattice.size[1] }
 )));
 
+/** the original's pennant with its pole on a spot, at a height */
+export const flagOn = (x: number, z: number, y = 0, colour?: string): SetDown => ({ what: 'flag', x: x + 0.54, y, z, ...(colour && { colour }) });
+/** ...and raised on a pole of its own, higher than whoever rides by, in a colour */
+export const pennantOn = (x: number, z: number, y: number, colour: string): SetDown[] => (
+  [{ what: 'flagpole', x, z, y }, flagOn(x, z, y + MADE.flagpole[1], colour)]
+);
+
 /** A guild's hall, in the open: its floor, with something of its trade on it, and two pennants in its colour on the side
  *  where one comes in, which is the north. */
 export const guildHall = (colour: string): SetDown[] => [
   { what: 'plinth', x: 0, z: 0 },
-  { what: 'pennant', x: -2.4, z: -1.8, y: MADE.plinth[1], colour },
-  { what: 'pennant', x: 2.4, z: -1.8, y: MADE.plinth[1], colour },
+  ...[-2.4, 2.4].flatMap((x) => pennantOn(x, -1.8, MADE.plinth[1], colour)),
   { what: 'crate', x: -1, z: 0.7, y: MADE.plinth[1], yaw: 0.5 },
   { what: 'barrel', x: 1.2, z: 0.5, y: MADE.plinth[1] },
 ];
 
-/** the original's pennant with its pole on a spot, at a height */
-export const flagOn = (x: number, z: number, y = 0): SetDown => ({ what: 'flag', x: x + 0.54, y, z });
-
-/** a spot of the ring round the Battle Dome, so many radians from the north of it, to the east */
-const onRing = (angle: number) => ({ x: Math.sin(angle) * BATTLE_DOME.radius, z: -Math.cos(angle) * BATTLE_DOME.radius });
-/** ...which is open for so many to either side of the north: the way in */
-const WAY_IN = 0.35;
-/** Princess Storm's Battle Dome, about its middle: walls round it, posts with pennants either side of the way in and on the
- *  three other sides, and to the west and the east the stand of honour and the bridge, with the ring free between them */
+/** The wall round the Battle Dome: so many panels, each from one pillar to the next, and so many radians of the ring. What is
+ *  left of the ring is the way in, on the north. */
+const PANELS = 20, EACH = 2 * Math.asin((MADE.ringWall[0] + MADE.ringPillar[0]) / 2 / BATTLE_DOME.radius);
+/** a spot of the ring, so many panels from its south, to the west */
+const onRing = (panels: number, radius: number = BATTLE_DOME.radius) => ({ x: -Math.sin(panels * EACH) * radius, z: Math.cos(panels * EACH) * radius });
+/** Princess Storm's Battle Dome, about its middle: walls round it, with pillars between them, posts with pennants in place of
+ *  the pillars either side of the way in and on the three other sides, and to the west and the east the stand of honour and
+ *  the bridge, with the ring free between them */
 export const DOME: SetDown[] = [
-  ...ringAngles(22, WAY_IN).map((angle): SetDown => ({ what: 'ringWall', ...onRing(angle), yaw: -angle })),
-  ...[-WAY_IN, WAY_IN, Math.PI / 2, Math.PI, Math.PI * 1.5].map(onRing).flatMap(({ x, z }): SetDown[] => [
-    { what: 'post', x, z }, flagOn(x, z, MADE.post[1]),
-  ]),
+  ...Array.from({ length: PANELS }, (_, i) => i + 0.5 - PANELS / 2).map((at): SetDown => (
+    { what: 'ringWall', ...onRing(at, BATTLE_DOME.radius * Math.cos(EACH / 2)), yaw: -at * EACH }
+  )),
+  ...Array.from({ length: PANELS + 1 }, (_, i) => i - PANELS / 2).flatMap((at): SetDown[] => {
+    const spot = { ...onRing(at), yaw: -at * EACH };
+    return [-10, -6, 0, 6, 10].includes(at) ? [{ what: 'post', ...spot }, flagOn(spot.x, spot.z, MADE.post[1])] : [{ what: 'ringPillar', ...spot }];
+  }),
   { what: 'duelBridge', x: 4.5, z: 0, yaw: -Math.PI / 2 },
   { what: 'honourStand', x: -4.5, z: 0, yaw: Math.PI / 2 },
 ];

@@ -56,7 +56,8 @@ const PLACES: Record<string, { list: readonly SetDown[]; under?: number }> = {
   "Cedric's camp": { list: CEDRICS_CAMP },
   'his bars': { list: CEDRICS_BARS },
   'a guild hall': { list: guildHall('#ffffff') },
-  // (the panels of its wall overlap where they meet, and its posts stand in it)
+  // (a post counts here as wide as its head from the ground up, and would stand in the panels beside it; scenery.test.ts has them
+  // end at their pillars)
   "Storm's ring": { list: DOME.filter(({ what }) => what !== 'ringWall') },
   "a siege's camp": { list: SIEGE_CAMP },
   // (its counter is 0.9 m high)

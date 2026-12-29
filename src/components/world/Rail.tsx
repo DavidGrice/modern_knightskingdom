@@ -4,61 +4,54 @@
 import type { ReactNode } from 'react';
 import Moulded from '../character/gear/Moulded';
 import { Hammer, Pickaxe } from '../character/gear/tools';
+import { layOut } from '@/game/data/builds';
+import { railOf } from '@/game/data/hallBuilds';
 import { UNIT } from '@/lib/scale';
+import { Laid } from './Piece';
 
-const WOOD = '#5d3d20';
-/** how high the rail is, and how far before it stands the foot of what leans on it (metres) */
-const HIGH = 1.1;
-const BEFORE = 0.22;
+/** how high the rail is that something leans on, how far before its middle a shaft touches it, and how far before that stands
+ *  the foot of what leans on it (metres) */
+const [, HIGH, DEEP] = layOut(railOf(4)).size, FACE = DEEP / 2 + 0.03, BEFORE = 0.08;
 const LEAN = Math.atan(BEFORE / HIGH);
-
-function Bar({ at, size }: { at: [number, number, number]; size: [number, number, number] }) {
-  return (
-    <mesh position={at} castShadow receiveShadow>
-      <boxGeometry args={size} />
-      <meshStandardMaterial color={WOOD} roughness={0.9} />
-    </mesh>
-  );
-}
 
 /** Something leant against the rail, its lower end on the ground. That is `foot` metres below where a hand holds it, or above,
  *  if it stands on its `head`. */
 function Leant({ x, foot, turn = 0, head = false, children }: { x: number; foot: number; turn?: number; head?: boolean; children: ReactNode }) {
   return (
-    <group position={[x, foot * Math.cos(LEAN), BEFORE - foot * Math.sin(LEAN)]} rotation-x={-LEAN}>
+    <group position={[x, foot * Math.cos(LEAN), FACE + BEFORE - foot * Math.sin(LEAN)]} rotation-x={-LEAN}>
       <group rotation={[0, turn, head ? Math.PI : 0]}>{children}</group>
     </group>
   );
 }
 
-/** `width` metres of it along x, its back to -z */
-function Rail({ width, children }: { width: number; children: ReactNode }) {
+/** so many studs of it along x, its back to -z */
+function Rail({ long, children }: { long: 4 | 5; children: ReactNode }) {
   return (
     <group>
-      {[-1, 1].map((side) => <Bar key={side} at={[side * (width / 2 - 0.05), HIGH / 2 + 0.05, -0.08]} size={[0.1, HIGH + 0.1, 0.1]} />)}
-      <Bar at={[0, HIGH, -0.04]} size={[width - 0.2, 0.08, 0.08]} />
+      <Laid build={railOf(long)} />
       {children}
     </group>
   );
 }
 
-export function WeaponRail({ width }: { width: number }) {
+export function WeaponRail() {
   return (
-    <Rail width={width}>
+    <Rail long={5}>
       <Leant x={-0.7} foot={0.595}><Moulded mould="spear" /></Leant>
       <Leant x={-0.45} foot={0.595}><Moulded mould="spear" /></Leant>
       <Leant x={-0.1} foot={0.595} turn={Math.PI / 2}><Moulded mould="axe" /></Leant>
       <Leant x={0.25} foot={1.15} turn={Math.PI / 2} head><Moulded mould="sword" /></Leant>
-      <group position={[0.55, 1.75, -0.02]}><Moulded mould="lionshield" /></group>
+      {/* (its lower end is 0.35 m under where it is held, and stands on the rail) */}
+      <group position={[0.55, HIGH + 0.35, 0]}><Moulded mould="lionshield" /></group>
     </Rail>
   );
 }
 
-export function ToolRail({ width }: { width: number }) {
+export function ToolRail() {
   return (
-    <Rail width={width}>
-      <Leant x={-0.3} foot={10 * UNIT} turn={Math.PI / 2}><Pickaxe /></Leant>
-      <Leant x={0.2} foot={8 * UNIT}><Hammer /></Leant>
+    <Rail long={4}>
+      <Leant x={-0.15} foot={10 * UNIT} turn={Math.PI / 2}><Pickaxe /></Leant>
+      <Leant x={0.38} foot={19.6 * UNIT} turn={Math.PI / 2} head><Hammer /></Leant>
     </Rail>
   );
 }

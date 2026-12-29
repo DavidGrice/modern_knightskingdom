@@ -102,7 +102,7 @@ export const INTERIORS: Record<string, InteriorDef> = {
     enterRange: beforeIt('hut'), door: HUT_DOOR, shelter: true,
     glow: { color: '#ffdca6', intensity: 0.45 },
     furniture: [
-      { what: 'pallet', x: 1.6, z: 1.2, yaw: Math.PI },
+      { what: 'pallet', x: 1.57, z: 1.14, yaw: Math.PI },
       // a chest for what they own, a crate for a table with a cup on it, and a barrel by the door
       { what: 'chest', x: 0.12, z: 1.82, yaw: QUARTER },
       { what: 'crate', x: -1.54, z: 1.45 },

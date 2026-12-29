@@ -17,8 +17,9 @@ import { standUpright } from '@/lib/obj/standUpright';
 import { castsShadow } from '@/lib/shadows';
 import { useFrame } from '@react-three/fiber';
 import { worldEnv } from '@/game/env';
+import type { Build } from '@/game/data/builds';
 import { useModel } from '@/game/models';
-import { usePiece } from './Piece';
+import { useLaid, usePiece } from './Piece';
 
 /** O6's self-illumination baseline — see its own comment below for why it
  *  exists at all. */
@@ -285,11 +286,11 @@ const partsOf = memoEach((piece: THREE.Object3D) => {
   return { solid, clear };
 });
 
-/** ...and as one of the same piece of the catalogue (Piece.tsx). What is seen through in that is drawn for each by itself: it
- *  has its turn from the back to the front, among all else that is seen through. (Which of the nodes it is of says its
- *  `userData.row`, as `instanceId` does of what is drawn in rows.) */
-export function InstancedPiece({ type, nodes, ...as }: Batch & { type: string }) {
-  const { solid, clear } = partsOf(usePiece(type)), { shadows = true, hit } = as;
+/** Every node as one of the same `piece`. What is seen through in that is drawn for each by itself: it has its turn from the back
+ *  to the front, among all else that is seen through. (Which of the nodes it is of says its `userData.row`, as `instanceId`
+ *  does of what is drawn in rows.) */
+function Rows({ piece, nodes, ...as }: Batch & { piece: THREE.Object3D }) {
+  const { solid, clear } = partsOf(piece), { shadows = true, hit } = as;
   return (
     <>
       <InstancedSubMeshes subMeshes={solid} nodes={nodes} {...as} />
@@ -302,3 +303,7 @@ export function InstancedPiece({ type, nodes, ...as }: Batch & { type: string })
     </>
   );
 }
+
+/** ...a piece of the catalogue, or something else that is laid of bricks (Piece.tsx) */
+export const InstancedPiece = ({ type, ...as }: Batch & { type: string }) => <Rows piece={usePiece(type)} {...as} />;
+export const InstancedLaid = ({ build, ...as }: Batch & { build: Build }) => <Rows piece={useLaid(build)} {...as} />;

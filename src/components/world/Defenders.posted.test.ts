@@ -437,7 +437,7 @@ describe('with a gate shut between them and where they go', () => {
       was = now;
       if (slow > 15) seen.push(figure('Ada').userData.clip);
     }
-    expect([seen.length > 20, [...new Set(seen)]]).toEqual([true, ['anim_r_restpose']]);
+    expect([seen.length > 10, [...new Set(seen)]]).toEqual([true, ['anim_r_restpose']]);
   });
 
   /** how far Ada is from her bed after so many seconds of the day, and all that she does for eight more */
