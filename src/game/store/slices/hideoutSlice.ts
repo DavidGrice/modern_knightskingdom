@@ -1,16 +1,19 @@
 // G-15a · the store's hideout slice: the outlaw bands as the days turn, as they are found, and as their raids are beaten
 // off. What each does to the record is game/hideouts.ts's; this keeps it (SaveGame.hideouts) and tells the player. G-15b ·
 // and, as each day turns, raises a band's stronghold as its strength calls for (game/strongholds.ts's fortifiedSites,
-// kept with the other socket sites in `sites`).
+// kept with the other socket sites in `sites`). And who leads each band, as its captains rise and fall (game/captains.ts).
 import { capital, inSentence } from '@/lib/words';
 import { worldEnv } from '../../env';
 import { onDayRollover } from '../../dayRollover';
 import { HIDEOUT_AT } from '../../data/hideouts';
 import { WORLD_DESTINATION_BY_ID } from '../../data/worlds';
+import { captainBack, captainFallen, leaderOf } from '../../captains';
+import { captainGone, captainLost } from '../../captainWords';
 import { SIEGE_STRENGTH, burntOut, falconFinds, grownHideouts, hideoutOf, weakenedHideouts } from '../../hideouts';
 import { fortifiedSites } from '../../strongholds';
 import { assaultState } from '../../assault';
 import { siegeState } from '../../siegeCamp';
+import type { CaptainDeed } from '../../types';
 import type { SliceCreator } from './types';
 
 /** how a hideout is found: the player came near it, his falcon saw it, or (G-19) a prisoner told of it */
@@ -25,6 +28,11 @@ export interface HideoutSlice {
   scoutHideout: (destination: string, by: ScoutedBy) => void;
   /** a raid of this band's was beaten off, at home or at a settlement: it is a strength weaker */
   hideoutBeaten: (destination: string) => void;
+  /** a band's captain has fallen, whoever did it: it is a strength weaker, and the next captain takes over */
+  captainFalls: (destination: string) => void;
+  /** a raid is over that was led by the captain who came after `n` others: still on their feet, they rise for what they
+   *  did in it */
+  captainReturns: (destination: string, n: number, deed: CaptainDeed) => void;
   /** G-16a · the hideout burnt out: its band gone, and nothing grows there for `days` */
   burnHideout: (destination: string, days: number) => void;
 }
@@ -90,6 +98,23 @@ export const createHideoutSlice: SliceCreator<HideoutSlice> = (set, get) => {
       const site = HIDEOUT_AT[destination];
       const who = h.scouted && site ? capital(site.band) : 'The outlaws who came';
       st.notify(h.strength === 1 ? `${who} are beaten, for now.` : `${who} are weaker now. They have lost men.`);
+    },
+
+    captainFalls: (destination) => {
+      const st = get(), day = worldEnv.dayCount;
+      const hideouts = captainFallen(weakenedHideouts(st.hideouts, destination, day), destination, day);
+      const h = hideoutOf(hideouts, destination);
+      if (!h) return;
+      set({ hideouts, dirty: true });
+      st.notify(captainLost(h.scouted ? HIDEOUT_AT[destination]?.band ?? null : null, h.strength), true, 'swords');
+    },
+
+    captainReturns: (destination, n, deed) => {
+      const st = get(), h = hideoutOf(st.hideouts, destination);
+      if (!h || leaderOf(h).n !== n) return;
+      const hideouts = captainBack(st.hideouts, destination, deed, worldEnv.dayCount);
+      set({ hideouts, dirty: true });
+      st.notify(captainGone(destination, leaderOf(h), leaderOf(hideoutOf(hideouts, destination)!)), true, 'warn');
     },
 
     burnHideout: (destination, days) => {

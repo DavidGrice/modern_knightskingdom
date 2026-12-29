@@ -9,15 +9,17 @@ import { BUILDABLES } from './data/buildables';
 import { loadDonor } from '@/lib/rig/donors';
 import { preloadMoulds } from '@/lib/rig/moulds';
 import { loadDragonRig } from '@/components/world/DragonOmen';
+import { CAPTAINS } from './data/captains';
 import { KIND_FIGURE } from './data/enemies';
 import { preloadModel } from './models';
 import { modelsOf } from './pieces';
 
 // every enemy kind's minifig donor (game/data/enemies.ts's KIND_FIGURE, the
 // figures EnemyFigure.tsx draws — taken from there, so a new kind is warmed
-// too) — these are OBJ+MTL, not GLTF, so they warm through the same
+// too), and those of the outlaw bands' captains — these are OBJ+MTL, not GLTF, so they warm through the same
 // `loadDonor` cache the live spawn code itself calls, not `preloadModel`
-const ENEMY_DONORS = [...new Set(Object.values(KIND_FIGURE).flatMap((c) => [c.headDonor, c.bodyDonor]))];
+const ENEMY_LOOKS = [...Object.values(KIND_FIGURE), ...Object.values(CAPTAINS).flat().map(({ look }) => look)];
+const ENEMY_DONORS = [...new Set(ENEMY_LOOKS.flatMap((look) => [look.headDonor, look.bodyDonor]))];
 
 let warmed = false;
 

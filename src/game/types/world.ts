@@ -374,7 +374,27 @@ export interface Hideout {
   burntUntil: number;
   /** the day its next growth is counted from: when it last grew, or a little after it lost a raid */
   lastGrowthDay: number;
+  /** who leads it: absent, the first of its captains, who has yet to rise */
+  captain?: BandCaptain;
+  /** those who led it before and fell, the last of them at the end (game/captains.ts keeps so many) */
+  fallen?: FallenCaptain[];
 }
+
+/** what a band's captain last did to the player: struck him down, won a raid, went off with his goods, or only got away */
+export type CaptainDeed = 'felled' | 'won' | 'robbed' | 'escaped';
+
+/** An outlaw band's captain. Who they are follows from the band and `n` (data/captains.ts), what they do from
+ *  game/captains.ts. */
+export interface BandCaptain {
+  /** how many led the band before them */
+  n: number;
+  /** how high they have risen, from 1 to 5 */
+  rank: number;
+  deed?: CaptainDeed;
+  /** the day they last rose */
+  day?: number;
+}
+export interface FallenCaptain { n: number; rank: number; day: number }
 
 /** What the road remembers of the player (game/encounters/): SaveGame.road */
 export interface RoadMemory {

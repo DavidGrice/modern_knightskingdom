@@ -6,6 +6,7 @@
 // (raidDirector.ts) — a raid fought while he is away goes on live (Defenders and Enemies stay mounted wherever he is),
 // but with no defender standing nothing would ever end it.
 import { useGameStore, type GameState } from '@/game/store/gameStore';
+import { captainFights } from '@/game/combat/captain';
 import { foesIn, useEnemyStore, type EnemyData } from '@/game/combat/enemyStore';
 import { isHomeBuilding, type ItemId, type Villager } from '@/game/types';
 import { BUILDABLE_BY_ID } from '@/game/data/buildables';
@@ -67,7 +68,7 @@ export function raidField(st: GameState, raiders: EnemyData[]): RaidField {
       fighter: {
         hp: e.hp, dmg: (e.ranged ? RANGED_DMG : ATTACK_DMG[e.kind]) * e.scale, cd: e.ranged ? RANGED_ATTACK_CD : ATTACK_CD[e.kind],
       },
-      breaksAt: e.mob.fleeing ? Infinity : breakPoint(e.kind, e.finalStand),
+      breaksAt: e.mob.fleeing ? Infinity : breakPoint(e),
       thief, carried: { ...e.carried },
       atStores: e.mob.fleeing ? Infinity : Math.hypot(at.x - e.mob.x, at.z - e.mob.z) / THIEF_PACE,
     };
@@ -128,6 +129,7 @@ export function settleRaid(st: GameState, away = false): RaidSettlement | null {
     if (ds) Object.assign(ds, { hp: 0, state: 'downed', downedUntil: gameClock.now() + DOWNED_RECOVER_MS });
   }
   raidLost.current = s.outcome === 'lost';
+  if (raidLost.current && raidPlan.captain && captainFights()) raidPlan.captain.deed ??= 'won';
   const gone = new Set(raiders);
   useEnemyStore.setState({ enemies: useEnemyStore.getState().enemies.filter((e) => !gone.has(e)) });
   // the defenders downed, in the roster's order: those the raiders knocked down in the fight so far (down still or up

@@ -8,6 +8,7 @@ import { onSessionReset } from '@/game/store/sessionHooks';
 import { exposeDebug } from '@/lib/debugHooks';
 import { registerMajorEvent } from '@/game/majorEvents';
 import type { RaidSource } from '@/game/hideouts';
+import type { CaptainDeed } from '@/game/types';
 import type { Counter, Flag } from './types';
 
 export const directorTick: Counter = { current: 0 };
@@ -29,8 +30,11 @@ export const raidLost: Flag = { current: false };
  *  home (atan2 of z over x) — what the minimap's arrow (G-04) and G-19's informants read; and, G-04, the seconds until
  *  its raiders come (the director's 1 Hz ticks: above 0 while the warning runs, 0 once they have come). No sides: no
  *  raid is coming or on — the sides go when the raid ends, won or lost, and at a session start. G-15a · and whose raid it
- *  is (game/hideouts.ts's RaidSource), from its warning to its end. */
-export const raidPlan: { seed: number; sides: number[]; incoming: number; source: RaidSource | null } = { seed: 0, sides: [], incoming: 0, source: null };
+ *  is (game/hideouts.ts's RaidSource), from its warning to its end. And, from its coming, which of the band's captains
+ *  leads it (`n`, as game/captains.ts counts them), and what they have done to the player in it so far. */
+export const raidPlan: {
+  seed: number; sides: number[]; incoming: number; source: RaidSource | null; captain: { n: number; deed?: CaptainDeed } | null;
+} = { seed: 0, sides: [], incoming: 0, source: null, captain: null };
 /** G-07 · the defenders the home raid's raiders have knocked down so far (enemyAi/blows.ts), by villager id: the raid
  *  report names them beside those its settling puts down (raidSettle.ts) — a garrison fallen away from home is settled
  *  only once none stands, so the settling itself finds no one left to put down. Emptied as each raid comes. */
@@ -52,6 +56,7 @@ export function resetDirectors(): void {
   raidPlan.sides = [];
   raidPlan.incoming = 0;
   raidPlan.source = null;
+  raidPlan.captain = null;
   raidForce.current = false;
   raidDowned.clear();
 }

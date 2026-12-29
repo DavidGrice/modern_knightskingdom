@@ -51,7 +51,7 @@ describe('golden: the death barks', () => {
   it('the raiders of the rank and file fall with the raiders\' own voice; Gilbert and Cedric with their own', () => {
     expect(DEATH_BARK).toEqual({
       bandit: 'random_raider', mountedRaider: 'random_raider', caster: 'random_raider', shieldedElite: 'random_raider',
-      siegeCrew: 'random_raider', gilbert: 'random_gilbert', cedric: 'random_cedric',
+      siegeCrew: 'random_raider', captain: 'random_raider', gilbert: 'random_gilbert', cedric: 'random_cedric',
     });
   });
 

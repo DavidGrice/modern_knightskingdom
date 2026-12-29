@@ -140,9 +140,9 @@ describe('the lost-raid resolver', () => {
     // no garrison and no fighter standing, two thieves at the stores: lost, and they fill their sacks — that is all
     const thieves = resolveRaid(field({ raiders: [thief(bandit), thief(bandit)], strength: 2 }));
     expect([thieves.outcome, haul(thieves.stolen), thieves.ruined, thieves.razed]).toEqual(['lost', 2 * RUN_HAUL, [], []]);
-    // every raider running for the road already: none stays to tear anything down (it razed one, at the least)
+    // every raider running for the road already: they are beaten, though nobody defends the place (it was lost)
     const gone = resolveRaid(field({ raiders: [fighter(bandit, Infinity), fighter(bandit, Infinity)], strength: 2 }));
-    expect([gone.outcome, gone.ruined, gone.razed]).toEqual(['lost', [], []]);
+    expect([gone.outcome, gone.ruined, gone.razed]).toEqual(['held', [], []]);
     // one who fights beside a thief, and the raid wrecks as before: 2 standing x strength 2 x RAZE_SHARE
     const both = resolveRaid(field({ raiders: [fighter(bandit), thief(bandit)], strength: 2 }));
     expect([both.razed.length, both.ruined.length]).toEqual([2, 2]);
