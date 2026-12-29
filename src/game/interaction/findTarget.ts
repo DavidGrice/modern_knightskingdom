@@ -4,7 +4,7 @@
 // cart) first; otherwise everything in reach scored by distance and facing, the best one taken.
 import * as THREE from 'three';
 import { useGameStore, TAX_COOLDOWN_MS } from '@/game/store/gameStore';
-import { LAND_TIERS, BUILDABLES, BUILDABLE_BY_ID, heightOf, labAssetId, maxHpFor, sizeFor } from '@/game/data/buildables';
+import { LAND_TIERS, BUILDABLES, BUILDABLE_BY_ID, heightOf, labAssetId, maxHpFor, sizeFor, spotOnPiece, standsAt } from '@/game/data/buildables';
 import {
   CEDRIC_CAMP, CEDRIC_INTERACT_RANGE, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD,
   BROOK, EYE_HEIGHT, FISH_CAST_RANGE, INTERACT_RANGE, KEEP_CHEST_POS, KEEP_THRONE_POS, PLAYER_RADIUS,
@@ -37,7 +37,9 @@ import { CULTIVATED_PLOTS, MAX_PLOT_STAGE, plotStakeAt } from '@/game/data/culti
 import { KEEP_PART_BY_ID, maxHpForPart } from '@/game/data/keep';
 import { billText, buildingBase, repairCost } from '@/game/repair';
 import { KEEP_SITE_ID, siteById, siteGate, siteSocketWorld, siteSockets } from '@/game/sites/sites';
-import { percent } from '@/lib/math';
+import { NOSE } from '@/lib/horses';
+import { ownToWorld, percent } from '@/lib/math';
+import { reachesStall, stallOf } from '@/game/stalls';
 import { SET_PLANS, setStepCount } from '@/lib/setBuild';
 import { capital, inSentence, theName } from '@/lib/words';
 import { crewState } from '@/game/crew';
@@ -82,11 +84,14 @@ function reachRangeFor(type: string, rot: number): number {
  *  a little farther */
 const LADDER_REACH = INTERACT_RANGE + 1.6;
 
-/** How near each kind of placed piece must stand for anything it offers to be in reach: as far as the farthest of its
- *  ways to be offered — its footprint, a door to go in by, a ladder. Asked first, before what the piece is or does: a
+/** how far from the middle of a piece the door of it is offered that is told by itself (InteriorDef.door) */
+const doorReach = ({ x, z }: { x: number; z: number }): number => Math.hypot(x, z) + INTERACT_RANGE;
+
+/** How near each kind of placed piece must stand for anything it offers to be in reach, as large as the catalogue has it: as
+ *  far as the farthest of its ways to be offered — its footprint, a door to go in by, a ladder. Asked first, before what the piece is or does: a
  *  homestead has hundreds of pieces, looked through on every frame, and nearly every one is too far off to matter. */
 const OFFERED_FROM: ReadonlyMap<string, number> = new Map(BUILDABLES.map((b) => [b.id, Math.max(
-  LADDER_REACH, reachRangeFor(b.id, 0), INTERIORS[b.id]?.enterRange ?? 0,
+  LADDER_REACH, reachRangeFor(b.id, 0), INTERIORS[b.id]?.enterRange ?? 0, doorReach(INTERIORS[b.id]?.door ?? { x: 0, z: 0 }),
 )]));
 
 /** What a siege engine offers (data/engines.ts tells which pieces are): one that has a place for its crew is manned
@@ -257,7 +262,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
   const p = pos.current;
   let best: { t: Target; score: number } | null = null;
   const within = (at: { x: number; z: number }, range: number) => Math.hypot(at.x - p.x, at.z - p.z) <= range;
-  const inReach = (b: PlacedBuilding) => within(b, OFFERED_FROM.get(b.type) ?? LADDER_REACH);
+  const inReach = (b: PlacedBuilding) => within(b, (OFFERED_FROM.get(b.type) ?? LADDER_REACH) * Math.max(1, b.scale ?? 1));
 
   /** how well the player looks at a spot within `range` of him; null if he does not, or it is out of reach */
   const looksAt = (x: number, z: number, y: number, range = INTERACT_RANGE): number | null => {
@@ -494,9 +499,13 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
   // in the destination branch above)
   for (const h of Object.values(horses)) {
     if (!horseOnOffer(h, st.destination)) continue;
-    consider(h.x, h.z, 1.1, {
-      id: h.id, kind: 'horse', duration: 0, actionable: true, label: 'Ride the horse',
-    });
+    const ride: Target = { id: h.id, kind: 'horse', duration: 0, actionable: true, label: 'Ride the horse' };
+    // (in its stall it is not reached through a wall, and is seen from before it: by its head)
+    const stall = h.y ? stallOf(h.id, st) : null;
+    if (stall && !reachesStall(stall, p)) continue;
+    consider(h.x, h.z, 1.1, ride);
+    const head = stall && ownToWorld({ ...h, turn: h.yaw }, 0, NOSE * 0.6);
+    if (head) consider(head.x, head.z, 1.9, ride);
   }
   // Wave 13 · the untamed falcon can be called down and kept. A walk-up
   // range doesn't mean anything for something that never lands and is
@@ -788,9 +797,12 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
       // a door prompt once finished — the Keep is just the first of these
       const def = INTERIORS[b.type];
       if (def && isBuilt(b)) {
-        consider(b.x, b.z, 2.0, {
-          id: b.id, kind: 'interior_enter', duration: 0, actionable: true, label: `Enter ${def.doorLabel}`,
-        }, def.enterRange);
+        const enter: Target = { id: b.id, kind: 'interior_enter', duration: 0, actionable: true, label: `Enter ${def.doorLabel}` };
+        consider(b.x, b.z, 2.0, enter, def.enterRange);
+        if (def.door) {
+          const door = spotOnPiece(standsAt(b), def.door);
+          consider(door.x, door.z, door.y, enter);
+        }
         continue;
       }
     }

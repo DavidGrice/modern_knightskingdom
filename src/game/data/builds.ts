@@ -24,7 +24,7 @@ export interface Build {
 }
 
 /** a stud and a plate, in units of the models' files */
-const STUD = 8, PLATE = 3.2;
+export const STUD_UNITS = 8, PLATE_UNITS = 3.2;
 
 /** one brick of a build as it stands in the game: how far from the middle of the build's foot, and how far it is turned */
 export interface Laid extends Pick<Brick, 'what' | 'colour'> { x: number; y: number; z: number; yaw: number }
@@ -33,7 +33,7 @@ export interface Laid extends Pick<Brick, 'what' | 'colour'> { x: number; y: num
 export function layOut({ unit, of }: Build): { size: Size; bricks: Laid[] } {
   const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
   const spots = of.map(({ what, at: [x, up, z], turn = 0, colour }) => {
-    const [w, h, d] = measured(what), spot = [x * STUD, up * PLATE, z * STUD], half = turn % 2 ? [d / 2, 0, w / 2] : [w / 2, 0, d / 2];
+    const [w, h, d] = measured(what), spot = [x * STUD_UNITS, up * PLATE_UNITS, z * STUD_UNITS], half = turn % 2 ? [d / 2, 0, w / 2] : [w / 2, 0, d / 2];
     for (const i of [0, 1, 2]) {
       low[i] = Math.min(low[i], spot[i] - half[i]);
       high[i] = Math.max(high[i], spot[i] + (i === 1 ? h : half[i]));
@@ -62,7 +62,7 @@ export const GATE: Build = { unit: GRID_UNIT, of: [FRAME] };
 export const GATEWAY = 64 * GRID_UNIT;
 
 /** the grey that castles are of, and the brown that sets off their corners */
-const GREY = '#807f7f', BROWN = '#474134';
+export const GREY = '#807f7f', BROWN = '#474134';
 
 /** One of the two towers beside a gate, five studs wide: `side` is the way to it. Two panels of wall, one on the other, look
  *  out of it to the front and two to the back, and bricks lie across it where they are narrower. It is filled with bricks, or

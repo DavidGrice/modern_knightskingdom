@@ -1,7 +1,7 @@
 // What ground a piece takes up: its footprint and how tall it is, by the quarter turn, for whatever is laid out in squares
 // (placing and stacking, the marquee, walls that meet); and where its model stands on that. What of it is solid is another
 // question (data/shapes.ts), and goes by how it stands.
-import { quarterTurnOf, wrapAngle } from '@/lib/math';
+import { ownToWorld, quarterTurnOf, wrapAngle } from '@/lib/math';
 import { memoEach } from '@/lib/memo';
 import type { BuildRect, PlacedBuilding } from '../../types';
 import { shapeOf, type Block } from '../shapes';
@@ -19,6 +19,12 @@ type Ground = readonly [w: number, d: number];
  *  2 cm of each other's they only touch. */
 export const footprintsMeet = (a: { x: number; z: number }, [aw, ad]: Ground, b: { x: number; z: number }, [bw, bd]: Ground): boolean => (
   Math.abs(a.x - b.x) < (aw + bw) / 2 - 0.02 && Math.abs(a.z - b.z) < (ad + bd) / 2 - 0.02
+);
+
+/** Whether two pieces only run through each other: two walls of stakes, laid crosswise. Neither can be stood on the other then,
+ *  where most of it would hang in the air with a way in under it: both stand on the ground, and close the corner. */
+export const crossing = (a: { type: string; rot: number }, b: { type: string; rot: number }): boolean => (
+  (a.rot + b.rot) % 2 === 1 && !!BUILDABLE_BY_ID[a.type]?.crosses && !!BUILDABLE_BY_ID[b.type]?.crosses
 );
 
 /** how tall it stands, unscaled */
@@ -76,6 +82,10 @@ export function standsAt({ type, x, y = 0, z, rot, yaw, scale = 1 }: Placing): {
   const turn = yaw ?? (rot * Math.PI) / 2, stone = stoneOf(type) * scale;
   return stone ? { x: x - stone * Math.sin(turn), y, z: z - stone * Math.cos(turn), turn, scale } : { x, y, z, turn, scale };
 }
+/** a spot of a piece that stands `at` such a place, told from the middle of its foot as it stands at a turn of 0 */
+export const spotOnPiece = (at: { x: number; y: number; z: number; turn: number; scale: number }, { x, y = 0, z }: { x: number; y?: number; z: number }): { x: number; y: number; z: number } => (
+  { ...ownToWorld(at, x * at.scale, z * at.scale), y: at.y + y * at.scale }
+);
 /** ...and the other way about: how a piece of `type` is placed that is to stand there, turned so */
 export function placedAt(type: string, { x, y, z, turn }: { x: number; y: number; z: number; turn: number }): Required<Pick<PlacedBuilding, 'x' | 'y' | 'z' | 'rot' | 'yaw'>> {
   const stone = stoneOf(type);

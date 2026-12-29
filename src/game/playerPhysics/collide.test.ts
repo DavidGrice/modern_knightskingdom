@@ -44,11 +44,12 @@ afterEach(() => {
 
 describe("the player among the village's huts, by the signpost and among trees", () => {
   it('is put back out of a turned hut along its own nearer side', () => {
+    const WALL = VILLAGE_HUT_HALF - 0.35; // (its roof hangs a stud out over its walls)
     for (const { x, z, yaw } of VILLAGE_HUTS) {
-      // 0.4 m in from its own +x side, 0.3 m along it: its +x lies along (cos yaw, -sin yaw), its +z along (sin yaw, cos yaw)
-      const u = VILLAGE_HUT_HALF - 0.4, v = 0.3, c = Math.cos(yaw), s = Math.sin(yaw);
+      // up against its own +x side, nearer than they fit, and 0.3 m along it: its +x lies along (cos yaw, -sin yaw), its +z along (sin yaw, cos yaw)
+      const u = WALL + 0.1, v = 0.3, c = Math.cos(yaw), s = Math.sin(yaw);
       const { nx, nz } = step(x + u * c + v * s, z - u * s + v * c);
-      expect([(nx - x) * c - (nz - z) * s, (nx - x) * s + (nz - z) * c]).toEqual([expect.closeTo(VILLAGE_HUT_HALF + R, 1), expect.closeTo(v, 9)]);
+      expect([(nx - x) * c - (nz - z) * s, (nx - x) * s + (nz - z) * c]).toEqual([expect.closeTo(WALL + R, 6), expect.closeTo(v, 9)]);
     }
   });
 

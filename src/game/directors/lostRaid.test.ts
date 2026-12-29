@@ -95,7 +95,7 @@ describe('golden: the knock-out and the raid director\'s two endings, as they we
     expect(notes.at(-1)).toBe('The raiders had the field. They are gone by dawn, and they took and tore down what they could. They got away with 6× Wood Log.');
     expect(spoils()).toEqual([0, 0, 0, 0]);
     expect(game().buildings.map((b) => b.id)).toEqual(['h0', 'h1', 'h2']); // was: every piece standing
-    expect(game().raidReport).toMatchObject({ outcome: 'lost', lost: { wood: 6 }, razed: ['Stockpile', 'hut'], ruined: [], downed: [] });
+    expect(game().raidReport).toMatchObject({ outcome: 'lost', lost: { wood: 6 }, razed: ['Stockpile', 'Hut'], ruined: [], downed: [] });
     expect(game().panel).toBe('raidReport');
     expect(game().inventory).toEqual(inventory);
     expect([raidActive.current, raidLost.current]).toEqual([false, false]);

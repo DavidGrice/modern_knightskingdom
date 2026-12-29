@@ -2,9 +2,9 @@
 // lowest gap of its parapet, which they see and shoot out of. Worked out from what is solid of the piece (shapes.ts), so
 // that nobody stands in the stone, or over it. The same goes for a guard of the player's, an outlaws' crossbowman, and a
 // raider who has come over the wall.
-import { ownToWorld } from '@/lib/math';
 import { memoEach } from '@/lib/memo';
 import { levelRound, roomFor, solidAt, topUnder } from '../solidGeometry';
+import { spotOnPiece } from './buildables/footprints';
 import { shapeOf } from './shapes';
 
 /** Who stands where. In the middle of the gap: whoever comes over it. A little to the left of that, so that what he has in
@@ -72,5 +72,5 @@ export interface Posted { x: number; y: number; z: number; yaw: number }
 /** A spot of the post on a piece that stands `at` a place, turned and scaled so. Null if the piece has none. */
 export function postOn(type: string, at: { x: number; y: number; z: number; turn: number; scale: number }, spot: Spot): Posted | null {
   const post = postOf(type);
-  return post && { ...ownToWorld(at, post[spot].x * at.scale, post[spot].z * at.scale), y: at.y + post.y * at.scale, yaw: at.turn };
+  return post && { ...spotOnPiece(at, { ...post[spot], y: post.y }), yaw: at.turn };
 }
