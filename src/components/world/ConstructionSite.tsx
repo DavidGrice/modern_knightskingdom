@@ -7,7 +7,7 @@
 // finished piece, exactly as it will stand.
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
-import { BUILDABLE_BY_ID, heightUnlit } from '@/game/data/buildables';
+import { BUILDABLE_BY_ID, heightOfBricks } from '@/game/data/buildables';
 import { isGlass } from '@/lib/glass';
 import { materialsOf, meshesOf } from '@/lib/meshesOf';
 import { PASS, seeThrough } from '@/lib/seeThrough';
@@ -69,7 +69,7 @@ export default function ConstructionSite({ type, progress, ground, scale = 1 }: 
   return (
     <group>
       <Plan type={type} />
-      {progress > 0.005 && <Work type={type} top={ground + heightUnlit(type) * progress * scale} />}
+      {progress > 0.005 && <Work type={type} top={ground + heightOfBricks(type) * progress * scale} />}
       <Stakes w={w} d={d} />
     </group>
   );

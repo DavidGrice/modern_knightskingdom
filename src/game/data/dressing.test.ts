@@ -2,10 +2,12 @@
 // in the way of whoever lives there.
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { UNIT } from '@/lib/scale';
 import { hasFile, loadGlb } from '@/testing/assets';
 import { boxOf } from '@/testing/measure';
 import { modelName } from '@/lib/modelName';
 import { standUpright } from '@/lib/obj/standUpright';
+import { BUILDABLE_BY_ID } from './buildables';
 import {
   CEDRICS_BARS, CEDRICS_CAMP, CEDRICS_TOWER, COURT, DOME, JOHNS_STORES, MADE, MODELS, SIEGE_CAMP, STALL_GOODS, guildHall, sizeOf,
   type ModelThing, type SetDown,
@@ -13,6 +15,7 @@ import {
 import { CAMP_ARMOURY, CAMP_FIRE, CAMP_PARTS } from './hideouts';
 import { INTERIORS, WALLS_OUT } from './interiors';
 import { INTERIOR_RESIDENTS, NPC_BY_ID } from './npcs';
+import { COUNTER } from './workBuilds';
 import { NPC_KING } from './world';
 
 /** a thing where it stands: the rectangle it covers, turned (its own +x lies along (cos, -sin)), and from where to where up */
@@ -60,8 +63,7 @@ const PLACES: Record<string, { list: readonly SetDown[]; under?: number }> = {
   // end at their pillars)
   "Storm's ring": { list: DOME.filter(({ what }) => what !== 'ringWall') },
   "a siege's camp": { list: SIEGE_CAMP },
-  // (its counter is 0.9 m high)
-  'a market stall': { list: STALL_GOODS, under: 0.9 },
+  'a market stall': { list: STALL_GOODS, under: COUNTER },
   "a hideout's armoury": { list: CAMP_ARMOURY },
   ...Object.fromEntries(CAMP_PARTS.map((p) => [`a hideout's ${p.id}`, { list: p.of }])),
   ...Object.fromEntries(Object.values(INTERIORS).map((def) => [def.name, { list: def.furniture }])),
@@ -107,12 +109,14 @@ describe('the rooms', () => {
 });
 
 describe('a market stall', () => {
-  it('has its wares behind its counter and on it, between its posts', () => {
+  it('has its wares on its counter, between its posts', () => {
+    const [w, , d] = BUILDABLE_BY_ID.market_stall.size, STUD = 8 * UNIT;
     for (const s of STALL_GOODS.map(stand)) {
       const [x, z] = [0, 1].map((k) => corners(s).map((c) => c[k]));
-      expect(Math.max(...x.map(Math.abs)), s.what).toBeLessThan(1.04);
-      expect(Math.min(...z), s.what).toBeGreaterThan(s.from ? 0.35 : -0.64);
-      expect(Math.max(...z), s.what).toBeLessThan(s.from ? 0.85 : 0.35);
+      // (its posts are a stud thick, and its counter begins four studs from the back)
+      expect(Math.max(...x.map(Math.abs)), s.what).toBeLessThan(w / 2 - STUD);
+      expect(Math.min(...z), s.what).toBeGreaterThan(4 * STUD - d / 2 - 0.001);
+      expect(Math.max(...z), s.what).toBeLessThan(d / 2 + 0.001);
     }
   });
 });

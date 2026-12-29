@@ -72,9 +72,9 @@ describe('the build catalogue', () => {
     // the walls, the corners and the towers of a castle; what is loose is life size
     for (const type of ['stonewall', 'mc001', 'mc005', 'tower', 'oc6098-5', 'oc6094-1', 'gatehouse_arch', 'gate', 'gatehouse', 'palisade']) expect(drawn.castle).toContain(type);
     for (const type of ['workbench', 'barrel', 'fence', 'cannon', 'warcart', 'oc6096-4', 'l248901', 'gen_26_l300300', 'quintain', 'stable', 'storehouse', 'stockpile']) expect(drawn.life).toContain(type);
-    // a campfire and the two small corners stand in the middle of squares of the grid, and the quintain's beam reaches out past
-    // its base
-    expect(elsewhere).toEqual(['campfire', 'quintain', 'mc001', 'mc002']);
+    // a campfire and the two small corners stand in the middle of squares of the grid, a torch has room round its pole, weapons
+    // hang over their rack, and the quintain's beam reaches out past its base
+    expect(elsewhere).toEqual(['campfire', 'torch', 'quintain', 'mc001', 'mc002', 'weapons_rack']);
   });
 
   it('has a gate as wide as four metres of wall, and a gatehouse as a run of a castle\'s walls: 8 m', () => {

@@ -8,8 +8,7 @@
 //   castle(file)   a castle's masonry, an eighth larger than life, so that it fits the building grid: walls of 8 m, towers of 4
 //
 // and one that is built of several is as large as they are together (data/builds.ts). Whatever is drawn at neither scale, or
-// takes more room than its model does, says so and why. A size is written down only for what the game makes itself
-// (components/world/Buildings.tsx).
+// takes more room than its model does, says so and why.
 import { modelName } from '@/lib/modelName';
 import { GRID_UNIT, UNIT, WORLD_SCALE } from '@/lib/scale';
 import type { Buildable } from '../../types';
@@ -18,6 +17,7 @@ import { GATE, GATEHOUSE, just, layOut, type Build } from '../builds';
 import { CAMPFIRE } from '../campBuilds';
 import { HUT, PALISADE, STABLE, STOCKPILE, STOREHOUSE } from '../farmBuilds';
 import { BED, railOf } from '../hallBuilds';
+import { fieldAt, MARKET_STALL, SMITHY } from '../workBuilds';
 import { drawnAt, fileOf, pictureOf, urlOf, type ModelFile } from '../modelSizes';
 import { GRID, STUD } from './region';
 
@@ -32,6 +32,9 @@ const wall = (file: ModelFile) => ({ ...castle(file), onItsStone: true as const 
 const onSquare = (metres: number, piece: ReturnType<typeof castle>) => ({ ...piece, size: [metres, piece.size[1], metres] as const });
 /** a piece that is built of several of them: a sign stands for it where the others have a picture */
 const built = (icon: string, made: Build) => ({ icon, made, size: layOut(made).size });
+
+/** the original's standard pole, on which the game's torch burns */
+const TORCH = just('castle_accessories/04_l395700', UNIT);
 
 // What a homestead is made of. Size = [width, height, depth] in metres, at rotation 0.
 const CRAFTED: Buildable[] = [
@@ -50,15 +53,15 @@ const CRAFTED: Buildable[] = [
     pieces: [{ id: 'gen_12_l301000', qty: 2 }, { id: 'gen_48_l420100', qty: 1 }],
   },
   {
-    id: 'forge', name: 'Forge', icon: '🏭', category: 'essentials',
-    size: [4, 1.8, 4], snap: GRID, stackable: false,
+    id: 'forge', name: 'Forge', ...built('🏭', SMITHY), category: 'essentials',
+    snap: GRID, stackable: false,
     cost: { stone: 8, wood: 2 }, station: 'forge', buildXp: 30,
     requiresUnlock: 'mining',
   },
   {
-    // as tall as its pole
-    id: 'torch', name: 'Torch', icon: '🕯️', category: 'essentials',
-    size: [0.7, life('castle_accessories/04_l395700').size[1], 0.7], snap: 1, stackable: false,
+    // (more room is left round it than its pole takes)
+    id: 'torch', name: 'Torch', ...built('🕯️', TORCH), size: [0.7, layOut(TORCH).size[1], 0.7], burns: true, category: 'essentials',
+    snap: 1, stackable: false,
     cost: { wood: 2 }, buildXp: 4,
   },
   {
@@ -181,8 +184,9 @@ const CRAFTED: Buildable[] = [
     pieces: [{ id: 'gen_24_l607200', qty: 2 }, { id: 'gen_54_l451500', qty: 2 }],
   },
   {
-    id: 'farmplot', name: 'Farm Plot', icon: '🌾', category: 'essentials',
-    size: [2, 0.5, 2], snap: 1, stackable: false,
+    // (as it is before anything is sown)
+    id: 'farmplot', name: 'Farm Plot', ...built('🌾', fieldAt(0)), category: 'essentials',
+    snap: 1, stackable: false,
     cost: { wood: 2, stone: 1 }, buildXp: 8,
   },
   {
@@ -216,8 +220,8 @@ const CRAFTED: Buildable[] = [
     hitches: true,
   },
   {
-    id: 'market_stall', name: 'Market Stall', icon: '🪙', category: 'essentials',
-    size: [2.6, 2.4, 1.8], snap: GRID, stackable: false,
+    id: 'market_stall', name: 'Market Stall', ...built('🪙', MARKET_STALL), category: 'essentials',
+    snap: GRID, stackable: false,
     cost: { plank: 8, stone: 4 }, buildXp: 30,
     requiresUnlock: 'smithing',
     // 2 × Brick 8×8 (the counter and the awning) = 8 plank, 4 × Tower Piece 2×2 (the posts) = 4 stone
@@ -306,8 +310,8 @@ const PREFABS: Buildable[] = [
     category: 'walls', snap: GRID, stackable: true,
     cost: { stone: 8, plank: 2 }, buildXp: 32, requiresUnlock: 'mining' },
   // two spears, an axe, a sword and a shield, leant against a rail
-  { id: 'weapons_rack', name: 'Weapons Rack', icon: '⚔️',
-    category: 'prefab', size: [layOut(railOf(5)).size[0], 2.5, 0.6], snap: 1, stackable: false,
+  { id: 'weapons_rack', name: 'Weapons Rack', ...built('⚔️', railOf(5)),
+    category: 'prefab', size: [layOut(railOf(5)).size[0], 2.5, 0.6], hung: true, snap: 1, stackable: false,
     cost: { wood: 3, iron_bar: 1 }, buildXp: 15 },
   // a guard tower, with weapons of its own at its foot
   { id: 'oc6094-1', name: 'Weapons Tower', ...castle('buildings/oc6094-1'),

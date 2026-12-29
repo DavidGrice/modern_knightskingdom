@@ -24,7 +24,8 @@ function useBuild(build: Build | undefined): THREE.Group | undefined {
   return group;
 }
 
-/** what is there for a piece that the game makes itself, of boxes (Handmade.tsx): a block as large as that */
+/** what is there for a piece that is no build yet, Richard's jail (JailModel.tsx) or a castle's foundation: a block as large as
+ *  that */
 const blockFor = memoEach((type: string): THREE.Group => {
   const [w, h, d] = BUILDABLE_BY_ID[type].size;
   const block = new THREE.Mesh(new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0), new THREE.MeshStandardMaterial({ color: '#c9c2b0' }));

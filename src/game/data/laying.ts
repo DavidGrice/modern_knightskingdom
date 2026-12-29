@@ -1,4 +1,5 @@
-// What is laid by hand of the original's loose bricks (farmBuilds.ts, campBuilds.ts, hallBuilds.ts) is told in the words of this file.
+// What is laid by hand of the original's loose bricks (farmBuilds.ts, campBuilds.ts, hallBuilds.ts, workBuilds.ts) is told in the
+// words of this file.
 //
 // A brick is told by its corner: at the left (x), on the ground (up), at the back (z), in studs and in plates.
 import { GREY, STUD_UNITS, type Brick } from './builds';

@@ -13,7 +13,7 @@ export {
   buildableForLabAsset, maxHpFor,
 } from './buildables/catalog';
 export { costBill } from './buildables/costBill';
-export { sizeFor, heightOf, heightUnlit, footprintsMeet, crossing, buildingsInRect, standsAt, spotOnPiece, placedAt } from './buildables/footprints';
+export { sizeFor, heightOf, heightOfBricks, footprintsMeet, crossing, buildingsInRect, standsAt, spotOnPiece, placedAt } from './buildables/footprints';
 export type { Placing } from './buildables/footprints';
 
 // The dev-only "no fixed world prop inside BUILD_REGION" guard that used to
