@@ -12,8 +12,7 @@ import { PERK_FX } from '../data/effects';
 import { wakeAtDawn } from '../dayRollover';
 import { fortDamageReduction } from '../fort';
 import { settleRaid } from '../directors/raidSettle';
-import { raidPlan } from '../directors/state';
-import { captainFights } from './captain';
+import { captainSawYouFall } from './captain';
 import { gotAway } from '../plunder';
 import { emitSound, SOUND_LOUDNESS } from '@/ai/perception/sounds';
 import { noiseBeliefId } from '@/ai/perception/Belief';
@@ -129,8 +128,7 @@ export function damagePlayer(amount: number, opts?: { melee?: boolean; arrow?: b
       audio.play('horn', 0.5);
       return;
     }
-    // a raid's captain who is still in the fight remembers that the player fell in it, at home: before it is settled
-    if (raidPlan.captain && !st.destination && captainFights()) raidPlan.captain.deed = 'felled';
+    captainSawYouFall(st); // (before a raid is settled for it)
     combatState.teleportTo = [0, 26]; // back to the spawn meadow
     // a knockout away from home (the Sealed Crypt is the first destination
     // with real killable-by-the-player-taking-damage enemies) must also

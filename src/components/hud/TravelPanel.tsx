@@ -37,6 +37,7 @@ import { poisForDestination, type Poi } from '@/game/data/npcs';
 import { DUNGEON_UNLOCK_QUEST } from '@/game/dungeon';
 import { destinationOpen, lockReason } from '@/game/data/campaign';
 import { ARENA_ENVS } from '@/game/arena';
+import { captainOnMap } from '@/game/captainWords';
 import { hideoutOf, quietFor, strengthWords } from '@/game/hideouts';
 import { capital } from '@/lib/words';
 import PanelClose from './PanelClose';
@@ -274,7 +275,8 @@ export default function TravelPanel() {
               {selBand && (
                 <div className="tm-detail-hideout">
                   <b>🗡️ {capital(selBand.name)}</b>, outlaws, lie up here: {selBand.title}.{' '}
-                  {strengthWords(hideoutOf(hideouts, sel.id)!.strength, quietFor(hideoutOf(hideouts, sel.id)!, dayCount)).effect}
+                  {strengthWords(hideoutOf(hideouts, sel.id)!.strength, quietFor(hideoutOf(hideouts, sel.id)!, dayCount)).effect}{' '}
+                  {captainOnMap(hideoutOf(hideouts, sel.id)!)}
                 </div>
               )}
               {selPois.length > 0 && selOpen && (

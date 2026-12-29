@@ -4,6 +4,7 @@
 // long as his piece of wall still carries a walk (walkwayStands).
 import type { Group } from 'three';
 import type { EnemyData } from '@/game/combat';
+import { wayOf } from '@/game/combat/ways';
 import type { GameState } from '@/game/store/gameStore';
 import { raiderLadderState, MAX_CLIMBERS, CLIMBER_STAGGER, climbPose, footIsFree, ladderFoot, type ClimbPose } from '@/game/raiderLadder';
 import { KEEP_SITE_ID, siteById, sitePost } from '@/game/sites/sites';
@@ -34,7 +35,7 @@ export function poseOnLadder(climbT: number): ClimbPose {
  *  "a small number of RAIDERS", not the whole raid roster. */
 function canClimbLadder(data: EnemyData): boolean {
   return data.raid && data.kind !== 'storm' && data.kind !== 'cedric' && data.kind !== 'captain'
-    && data.kind !== 'siegeCrew' && data.kind !== 'caster' && !data.mountAsset
+    && data.kind !== 'siegeCrew' && wayOf(data) !== 'spell' && !data.mountAsset
     // G-06 · a thief makes for the stores, not the wall-walk
     && !data.thief;
 }

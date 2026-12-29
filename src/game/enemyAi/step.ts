@@ -122,7 +122,7 @@ function runAway(f: EnemyFrame, st: GameState, isBarred: boolean, dt: number): b
   if (data.raid && enemyAtHome) {
     m.ranFor = (m.ranFor ?? 0) + dt;
     const was = m.state;
-    const way = escape(m, path.current, dt);
+    const way = escape(data, path.current, dt);
     const piece = way.out && (path.current.siege || isBarred) ? keepInReach(data, st, enemyAtHome, path.current).target : null;
     if (piece) {
       // G-10 · battering on: the stance he was in (escape stands him in a chase each frame), so his figure goes on

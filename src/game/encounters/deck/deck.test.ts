@@ -4,6 +4,7 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { useEnemyStore } from '@/game/combat';
+import { freshHideouts } from '@/game/hideouts';
 import { playerState } from '@/game/playerState';
 import { game } from '@/testing/session';
 import { goesOn, goTo, meet, onTheWay, talk } from '@/testing/road';
@@ -77,6 +78,18 @@ describe('every meeting', () => {
       scene.end();
       expect(goesOn(scene, 90, WALK), id).toBe(false);
     }
+  });
+
+  it('with a highwayman: some say whose they are, while a band has any men', () => {
+    const says = (strength: number) => Array.from({ length: 12 }, (_, seed) => {
+      const at = onTheWay(RICH, { ...structuredClone(BEFORE), hideouts: freshHideouts(5).map((h) => ({ ...h, strength })) }, 3), scene = meet('highwayman', at, seed);
+      firstWords(scene);
+      const { words } = talk()!;
+      scene.drop();
+      return words.startsWith('Captain Ulf Longtooth sends greetings');
+    });
+    expect(says(2)).toEqual(expect.arrayContaining([true, false]));
+    expect(says(0)).not.toContain(true);
   });
 
   it('has a name of its own', () => {

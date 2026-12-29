@@ -13,6 +13,7 @@ import { KIND_LABEL, LOOT_TABLES, maxHpOf, ATTACK_DMG, ATTACK_CD, type EnemyKind
 import { ITEMS } from '@/game/data/items';
 import type { ItemId } from '@/game/types';
 import { BESTIARY_LORE } from '@/game/data/bestiary';
+import { captainPages } from '@/game/captainWords';
 import PanelFrame from './PanelFrame';
 import KkIcon from '../ui/KkIcon';
 
@@ -23,6 +24,9 @@ export default function BestiaryPanel() {
   const bestiary = useGameStore((s) => s.bestiary);
   // lifetime kills already live in the stats block, keyed by the same kind
   const kills = useGameStore((s) => s.stats.killsByKind);
+
+  const hideouts = useGameStore((s) => s.hideouts);
+  const captains = captainPages(hideouts);
 
   const recorded = KINDS.filter((k) => bestiary.includes(k)).length;
 
@@ -65,6 +69,21 @@ export default function BestiaryPanel() {
             );
           })}
         </div>
+        {captains.length > 0 && (
+          <>
+            <div className="creator-section" style={{ marginTop: 16 }}>Captains of the outlaws</div>
+            <div className="kk-book">
+              {captains.map(({ id, called, leads, fights, now }) => (
+                <div key={id} className={`kk-book-card ${fights ? '' : 'unknown'}`}>
+                  <div className="kk-book-name">{called}</div>
+                  <div className="kk-book-loot"><b>{leads}</b></div>
+                  {fights && <div className="kk-book-loot">{fights}</div>}
+                  <div className="kk-book-loot">{now}</div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
     </PanelFrame>
   );
 }

@@ -1,6 +1,7 @@
 // CLN-11 · split out of game/combat.ts unchanged: what an enemy kind IS — its health, label, the XP it is worth,
 // how hard and how often it hits, and what it may be carrying. Pure data; combat.ts re-exports the public names.
 // CLN-13 · and how hard it batters a wall, what it looks like, and its voice when it falls (were Enemies.tsx's).
+import type { Way } from '../combat/ways';
 import type { FigureLook, ItemId } from '../types';
 import type { BarkLine } from '@/lib/audioCatalog';
 import { aName } from '@/lib/words';
@@ -79,17 +80,17 @@ export const ATTACK_CD: Record<EnemyKind, number> = {
  *  first, then he bails, same shape as the bandit morale-break (breaksAndRuns) */
 const CEDRIC_FLEE_HP = 9;
 
-/** a captain loses heart at this share of their own full health, however high they have risen */
-const CAPTAIN_FLEES_AT = 0.25;
+/** a captain loses heart at this share of their own full health, however high they have risen; a coward, sooner */
+const CAPTAIN_FLEES_AT = 0.25, COWARD_FLEES_AT = 0.5;
 
 /** broken morale (enemyAi/movement.ts's breaksAndRuns): the health at or below which an enemy loses heart and runs — a
- *  bandit at 2, Cedric at CEDRIC_FLEE_HP and a band's captain at a quarter of what they had, but not in a final stand;
+ *  bandit at 2, Cedric at CEDRIC_FLEE_HP and a band's captain at a quarter of what they had, or at half of it, but not in a final stand;
  *  -Infinity for every kind that fights to the end. Moved here (G-07) so that the lost-raid resolver counts a broken
  *  raider out of the fight as the world does. */
-export function breakPoint({ kind, maxHp, finalStand }: { kind: EnemyKind; maxHp: number; finalStand?: boolean }): number {
+export function breakPoint({ kind, maxHp, finalStand, way }: { kind: EnemyKind; maxHp: number; finalStand?: boolean; way?: Way }): number {
   if (kind === 'bandit') return 2;
   if (finalStand) return -Infinity;
-  return kind === 'cedric' ? CEDRIC_FLEE_HP : kind === 'captain' ? maxHp * CAPTAIN_FLEES_AT : -Infinity;
+  return kind === 'cedric' ? CEDRIC_FLEE_HP : kind === 'captain' ? maxHp * (way === 'coward' ? COWARD_FLEES_AT : CAPTAIN_FLEES_AT) : -Infinity;
 }
 
 /** J51 follow-up: structural damage per hit against a keep piece — a

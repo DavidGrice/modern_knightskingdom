@@ -153,6 +153,8 @@ export interface RaidReport {
   outcome: GarrisonOutcome;
   /** G-15a · whose men they were (game/hideouts.ts's raidersNamed); absent on one saved before it was told */
   from?: string;
+  /** the captain who led them, and what became of that one; absent where none did */
+  captain?: string;
   /** the raid's goods in all — what got away and what was taken back (plunder.ts's raidHaul) */
   lost: Goods;
   recovered: Goods;

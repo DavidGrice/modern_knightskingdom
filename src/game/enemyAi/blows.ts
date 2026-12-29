@@ -3,6 +3,7 @@
 // Each sets the enemy's next cooldown first, as it always did. G-06 · and a thief's grab at the stores (takeFromStore),
 // on the same cooldown. (A siege crew's shot from its engine is siegeEngine.ts's.)
 import { damagePlayer, foeCalled, resolveDuel, fireSpellBolt, ATTACK_DMG, ATTACK_CD, type EnemyData } from '@/game/combat';
+import { wayOf } from '@/game/combat/ways';
 import { useGameStore, type GameState } from '@/game/store/gameStore';
 import { playerState } from '@/game/playerState';
 import { inSight } from '@/game/navgrid';
@@ -120,7 +121,7 @@ export function fireAtPlayer(data: EnemyData, rangedProfile: RangedProfile) {
   // no lingering damage, just resolution (see combat.ts's resolveDuel)
   if (data.ranged) {
     if (clear()) damagePlayer(RANGED_DMG * data.scale, { arrow: true });
-  } else if (data.kind === 'caster') {
+  } else if (wayOf(data) === 'spell') {
     // a spell that flies, and can be stepped out of the way of — but none is loosed at a wall
     if (clear()) fireSpellBolt(data, CASTER_SPELL_DMG * data.scale);
   } else if (data.kind === 'storm') resolveDuel(false, data.id);

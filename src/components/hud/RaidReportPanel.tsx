@@ -36,6 +36,7 @@ export default function RaidReportPanel() {
   if (!report) return <PanelGone />;
   const rows: [string, string][] = [
     ...(report.from ? [['The raiders', capital(report.from)] as [string, string]] : []),
+    ...(report.captain ? [['Their captain', report.captain] as [string, string]] : []),
     ['Goods carried off', haulOf(report.lost) ? goodsNamed(report.lost) : 'none'],
     ['Goods taken back', haulOf(report.recovered) ? goodsNamed(report.recovered) : 'none'],
     ['Left in ruins', report.ruined.length ? report.ruined.join(', ') : 'none'],

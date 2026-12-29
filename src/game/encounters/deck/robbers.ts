@@ -4,6 +4,7 @@
 import { pickWith } from '@/lib/rng';
 import { clamp } from '@/lib/math';
 import { capital } from '@/lib/words';
+import { captainOf } from '../../captains';
 import type { FightWeapon } from '../../combat/fightClips';
 import { playerState } from '../../playerState';
 import { useGameStore } from '../../store/gameStore';
@@ -136,7 +137,10 @@ export const highwayman: Meeting = {
     const mates = Array.from({ length: companions(now, s.rnd()) }, (_, i) => s.person(
       { name: 'the other one', what: 'says little', look: outlaw(s.rnd).look, arms: armed(s, i ? 'crossbow' : undefined) }, s.spot(i ? -2 : 2, i ? -2.6 : 2.6),
     ));
+    // some of them are a band's, and say whose
+    const captain = now.hideouts.filter((h) => h.strength > 0).map(captainOf).find((one) => one);
     const live = robbery(s, { boss, mates, demand: demandOf, wants: pickWith(s.rnd, [
+      ...(captain ? [(gold: number) => `${captain.called} sends greetings to everybody who comes by here. The greeting costs ${gold} gold.`] : []),
       (gold: number) => `${hail()}! What a fine purse, and what a lonely road. ${gold} gold, if you please, and everybody goes home with all their arms.`,
       (gold: number) => `Stand and deliver! I have always wanted to say that. ${gold} gold. I have wanted to say that, too.`,
       (gold: number) => `This is a toll. The toll is ${gold} gold. No, there is no gate. ${mates.length ? 'We are' : 'I am'} the gate.`,

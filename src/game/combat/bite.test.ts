@@ -175,6 +175,18 @@ describe('a diamond', () => {
   });
 });
 
+describe('a captain of the outlaws', () => {
+  it('who fights behind a shield is hardly hurt from the front, whatever is on it; one who only carries it is', () => {
+    const { dmg } = wield({ kind: 'sword' });
+    const hit = (way: EnemyData['way'], faces: number) => {
+      useEnemyStore.getState().clear();
+      return strike(Object.assign(foe('captain', { faces }), { way })) / dmg;
+    };
+    expect([hit('shield', Math.PI), hit('shield', 0), hit('coward', Math.PI), hit(undefined, Math.PI)])
+      .toEqual([expect.closeTo(0.3, 6), expect.closeTo(1, 6), expect.closeTo(1, 6), expect.closeTo(1, 6)]);
+  });
+});
+
 describe('an emerald', () => {
   it('gives health back for each blow or shot that lands, once however many it lands on, and never more than there is room for', () => {
     const { heal } = wield({ kind: 'halberd', jewels: [jewel('emerald')] });

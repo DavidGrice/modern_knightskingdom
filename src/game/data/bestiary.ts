@@ -97,8 +97,8 @@ export const BESTIARY_LORE: Record<EnemyKind, BestiaryLore> = {
   // KIND_HP.captain = 14 and ATTACK_DMG = 2, as Gilbert's, a fifth and 8 in a hundred more with every rank
   // (game/captains.ts); runs at a quarter of its health (breakPoint), by the road and off the map (enemyAi/step.ts)
   captain: {
-    about: 'Every band of outlaws has a captain with a name. When one falls, the next takes over.',
+    about: 'Every band of outlaws has a captain with a name, and each fights in a way of their own. When one falls, the next takes over.',
     strength: 'A captain who gets away comes back a rank higher: tougher, harder to beat, and in time with more men.',
-    weakness: 'Badly hurt, a captain runs for the road. That is the moment to be faster, because a captain who falls does not come back.',
+    weakness: 'Badly hurt, a captain runs for the road. That is the moment to be faster, because a captain who falls does not come back. In their own camp they do not run at all.',
   },
 };

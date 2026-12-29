@@ -7,6 +7,7 @@ import { defenderMaxHp, registerDefender } from '@/game/defenders';
 import { difficultyState } from '@/game/difficulty';
 import { balanceDefender } from '@/game/garrisonBalance';
 import { batterKeep } from '@/game/enemyAi/blows';
+import { fleesAt, speedOf } from '@/game/enemyAi/movement';
 import { ladderPull } from '@/game/enemyAi/climb';
 import { gotAway } from '@/game/plunder';
 import { playerState } from '@/game/playerState';
@@ -73,6 +74,19 @@ describe('a raid of a band', () => {
     expect(captain().thief).toBeFalsy();
     expect(raidPlan.captain).toEqual({ n: 0 });
     expect(notes.at(-1)).toBe('Captain Ulf Longtooth leads a band of outlaws against your homestead!');
+    expect([captain().mountAsset, captain().who!.crest]).toEqual([undefined, undefined]);
+  });
+
+  it('is led on horseback, and under the lion of the player\'s own shield, by a captain who has beaten him', () => {
+    raid();
+    damagePlayer(999);
+    tick();
+    expect(band().captain).toMatchObject({ rank: 2, deed: 'felled', tookShield: true });
+    combatState.iframeUntil = 0;
+    raid(game().hideouts.map((h) => ({ ...h, strength: h.destination === RIVER ? 3 : 0 })));
+    expect(captain()).toMatchObject({ mountAsset: 'l7339212', who: { name: 'High Captain Ulf Longtooth', crest: 'lion', arms: { weapon: 'axe', shield: true } } });
+    expect(speedOf(captain())).toBeGreaterThan(1.8 * speedOf(raiders()[1]));
+    expect(notes.at(-1)).toMatch(/^High Captain Ulf Longtooth is back on horseback, under the lion of your own shield, and leads /);
   });
 
   it('comes with more men, and a captain who takes and deals more, the higher they have risen', () => {
@@ -106,7 +120,7 @@ describe('the captain falls', () => {
     raid(bandOf(4, { scouted: true }));
     fells();
     expect(band()).toMatchObject({ strength: 3, captain: { n: 1, rank: 1 }, fallen: [{ n: 0, rank: 1, day: 20 }] });
-    expect(notes.at(-1)).toBe('The Reed Wolves have lost their captain, and they are weaker now. Somebody else will lead them.');
+    expect(notes.at(-1)).toBe('The Reed Wolves have lost their captain. They are weaker now, and somebody else will lead them. A Halberd was left behind, and is in your Armory now.');
     over();
     expect(band()).toMatchObject({ strength: 2, captain: { n: 1, rank: 1 } });
     expect(band().captain).not.toHaveProperty('deed');
@@ -133,7 +147,7 @@ describe('the captain falls', () => {
     raid(bandOf(1));
     fells();
     expect(band().strength).toBe(0);
-    expect(notes.at(-1)).toBe('The outlaws have lost their captain. They are beaten, for now.');
+    expect(notes.at(-1)).toBe('The outlaws have lost their captain. They are beaten, for now. A Halberd was left behind, and is in your Armory now.');
   });
 });
 
@@ -192,6 +206,21 @@ describe('the captain is still on their feet as the raid ends', () => {
     expect(becomes()).toMatchObject({ rank: 2, deed: 'escaped' });
   });
 
+  it('and the report of a raid the player fell out of says what became of them', () => {
+    const report = (before: () => void) => {
+      raid();
+      before();
+      combatState.iframeUntil = 0;
+      damagePlayer(999);
+      const said = game().raidReport!.captain;
+      tick();
+      return said;
+    };
+    expect(report(() => {})).toBe('Captain Ulf Longtooth struck you down');
+    expect(report(fells)).toBe('Captain Ulf Longtooth has fallen');
+    expect(report(() => { captain().mob.fleeing = true; gotAway(game(), { wood: 5 }); })).toBe('Captain Ulf Longtooth got away with your goods');
+  });
+
   it('with a beaten raid behind them: who only has a running captain left to deal with may leave, or fall, and has won', () => {
     const chase = (o: object = {}) => {
       raid(bandOf(3));
@@ -245,6 +274,16 @@ describe('the captain, badly hurt', () => {
     expect(farthest.z).toBeGreaterThan(WORLD_HALF - 4.2);
     expect(seconds).toBeGreaterThan(50);
     expect(seconds).toBeLessThan(90);
+  });
+
+  it('runs sooner if a coward, and a coward or a rider runs faster: than the player walks, but not than he runs', () => {
+    const coward = hurt({ hp: 12, way: 'coward' }), rider = hurt({ mountAsset: 'l7339212' });
+    coward.frames(2);
+    expect(coward.mob.fleeing).toBe(true);
+    expect([hurt(), coward, rider].map((c) => fleesAt(c.data))).toEqual([3, 5, 6]);
+    const { x, z } = coward.mob;
+    coward.frames(32); // a second
+    expect(Math.hypot(coward.mob.x - x, coward.mob.z - z)).toBeCloseTo(5, 0);
   });
 
   it('but who cannot get there is gone after a minute and a half: a raid does not wait for ever', () => {

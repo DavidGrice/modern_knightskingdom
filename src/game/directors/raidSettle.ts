@@ -8,7 +8,7 @@
 import { useGameStore, type GameState } from '@/game/store/gameStore';
 import { captainFights } from '@/game/combat/captain';
 import { foesIn, useEnemyStore, type EnemyData } from '@/game/combat/enemyStore';
-import { isHomeBuilding, type ItemId, type Villager } from '@/game/types';
+import { isHomeBuilding, type CaptainDeed, type ItemId, type Villager } from '@/game/types';
 import { BUILDABLE_BY_ID } from '@/game/data/buildables';
 import { ATTACK_CD, ATTACK_DMG, breakPoint } from '@/game/data/enemies';
 import { KEEP_PART_BY_ID } from '@/game/data/keep';
@@ -26,7 +26,8 @@ import { resolveRaid, type RaidField, type RaidPiece, type RaidReport, type Raid
 import { exposeDebug } from '@/lib/debugHooks';
 import { RANGED_ATTACK_CD, RANGED_DMG } from '@/game/enemyAi/engage';
 import { batterable } from '@/game/enemyAi/targeting';
-import { raidersNamed } from '@/game/hideouts';
+import { captainInRaid } from '@/game/captainWords';
+import { hideoutOf, raidersNamed } from '@/game/hideouts';
 import { raidSeedFor } from './approach';
 import { raidActive, raidDowned, raidLost, raidPlan } from './state';
 import { gameClock } from '../clock';
@@ -110,6 +111,10 @@ function homePieces(st: GameState): RaidPiece[] {
   return out;
 }
 
+/** what the captain of the raid that is on has done in it, once it is over: struck the player down or won it, noted as it
+ *  happened, or else gone with his goods or without any */
+export const raidDeed = (): CaptainDeed => raidPlan.captain?.deed ?? (haulOf(raidHaul.lost) ? 'robbed' : 'escaped');
+
 /** The home raid settled now, if one runs with raiders standing (null if not): resolved, applied, its raiders gone from
  *  the field and its report set for the player — `away`, settled because the garrison fell while he was away. The raid
  *  director's next tick then ends it: beaten back, with its spoils (held or pressed), or lost (raidLost). */
@@ -129,14 +134,16 @@ export function settleRaid(st: GameState, away = false): RaidSettlement | null {
     if (ds) Object.assign(ds, { hp: 0, state: 'downed', downedUntil: gameClock.now() + DOWNED_RECOVER_MS });
   }
   raidLost.current = s.outcome === 'lost';
-  if (raidLost.current && raidPlan.captain && captainFights()) raidPlan.captain.deed ??= 'won';
+  if (raidLost.current && raidPlan.captain && captainFights(null)) raidPlan.captain.deed ??= 'won';
   const gone = new Set(raiders);
   useEnemyStore.setState({ enemies: useEnemyStore.getState().enemies.filter((e) => !gone.has(e)) });
   // the defenders downed, in the roster's order: those the raiders knocked down in the fight so far (down still or up
   // again) and those the settling put down — away it is settled only once none stands: the first are all who fought
   const downed = st.villagers.filter((v) => homeGuard(v) && (raidDowned.has(v.id) || s.downed.includes(v.id))).map((v) => v.name);
+  const { source, captain } = raidPlan, band = hideoutOf(useGameStore.getState().hideouts, source?.band ?? null);
   useGameStore.getState().setRaidReport({
-    outcome: s.outcome, from: raidPlan.source ? raidersNamed(raidPlan.source, st.hideouts) : undefined, lost: { ...raidHaul.lost }, recovered: { ...raidHaul.recovered },
+    outcome: s.outcome, from: source ? raidersNamed(source, st.hideouts) : undefined,
+    ...(band && captain && { captain: captainInRaid(band, captain.n, raidDeed()) }), lost: { ...raidHaul.lost }, recovered: { ...raidHaul.recovered },
     ruined: s.ruined.map((p) => p.name), razed: s.razed.map((p) => p.name), downed, away, shown: false,
   });
   return s;
