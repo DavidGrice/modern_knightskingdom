@@ -14,15 +14,16 @@ import { useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type { Group } from 'three';
 import { arenaState, ARENA_ENV_BY_ID, type ArenaEnvId } from '@/game/arena';
+import { LIGHTS } from '@/game/data/lights';
 import { ARENA_RADIUS } from '@/game/data/worlds';
 import { ringAngles } from '@/lib/geometry';
+import Shine from './Shine';
 import { useVisitedGround } from './useGround';
 
 const SEG_COUNT = 28;
 const GAP_HALF = 0.4; // radians left open to either side of its south as the entrance
 
-/** a few static emissive floor patches — lava's own cheap "pool" read, no
- *  shader work, just a handful of fixed placements inside the ring */
+/** a few pools of lava at fixed spots inside the ring: bright themselves, and their glow is on whoever fights beside them */
 function LavaPools() {
   const spots = useMemo(() => {
     const out: { x: number; z: number; r: number }[] = [];
@@ -36,10 +37,13 @@ function LavaPools() {
   return (
     <>
       {spots.map((s, i) => (
-        <mesh key={i} position={[s.x, 0.03, s.z]} rotation-x={-Math.PI / 2}>
-          <circleGeometry args={[s.r, 16]} />
-          <meshBasicMaterial color="#ff5a1f" toneMapped={false} />
-        </mesh>
+        <group key={i} position={[s.x, 0.03, s.z]}>
+          <mesh rotation-x={-Math.PI / 2}>
+            <circleGeometry args={[s.r, 16]} />
+            <meshBasicMaterial color={LIGHTS.lava.colour} toneMapped={false} />
+          </mesh>
+          <Shine light={LIGHTS.lava} position={[0, 1.2, 0]} />
+        </group>
       ))}
     </>
   );

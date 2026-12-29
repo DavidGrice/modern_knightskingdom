@@ -12,7 +12,7 @@ export default function Torch() {
         <Piece type="torch" />
       </Suspense>
       <Suspense fallback={null}>
-        <LabFlame height={0.42} position={[0, heightOf('torch'), 0]} intensity={7} distance={11} />
+        <LabFlame height={0.42} position={[0, heightOf('torch'), 0]} />
       </Suspense>
     </group>
   );

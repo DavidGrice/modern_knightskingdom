@@ -139,18 +139,6 @@ const seam: Seam = (x, course, z) => {
   for (const jewel of JEWELLED) if (outOf(CHAMBERS[jewel], x, z) < 1.12 + 0.25 * rough(x, z, 3, 21)) return rough(x, z, 2, 22 + course) < 0.72 ? NEAR[jewel] : DEEP;
   return course < -3 + 4 * rough(x, z, 6, 23) ? WET : DEEP;
 };
-const LIT = new Color(), GLOW = new Color(1, 0.72, 0.42);
-/** Rock and floors near a torch are brighter: so its light is there even while no lamp shines at it, for only the nearest do
- *  (components/places/NearLights.tsx). */
-const inTorchlight = (bricks: readonly Brick[]): Brick[] => bricks.map((brick) => {
-  const [x, up, z] = brick.at;
-  if (z > -2 || !brick.colour) return brick;
-  let glow = 0;
-  for (const [tx, tz, course] of TORCHES) glow = Math.max(glow, 1 - Math.hypot(x - tx, z - tz, (up - upOf(course) - 12) * 0.4) / 15);
-  if (glow <= 0) return brick;
-  LIT.set(brick.colour);
-  return { ...brick, colour: `#${LIT.lerp(GLOW, glow * glow * 0.3).getHexString()}` };
-});
 const ground: Seam = (x, course, z) => {
   if (z > -4) return ['#8f7446', '#86693c', '#997d4e', '#7c6137'];
   if (course < LAKE.floor && outOf(CHAMBERS.lake, x, z) < 1 && z > -168) return ['#2f5964', '#2a505a', '#365f66'];
@@ -374,8 +362,8 @@ export function deeps(): { rock: Rock; faces: Brick[]; floors: Brick[]; works: B
   const by = (work: number) => mulberry32(290 + work);
   return {
     rock,
-    faces: inTorchlight(faces),
-    floors: inTorchlight(under),
+    faces,
+    floors: under,
     crystals: CRYSTALS.flatMap(({ bricks }) => bricks),
     works: [
       ...rails, ...frames(), ...bridge(by(1)), ...dripstones(rock, by(2)), ...CARTS.flatMap(cart), ...tower(by(3)),

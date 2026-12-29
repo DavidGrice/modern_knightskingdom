@@ -22,10 +22,12 @@ import { figureTurn } from '@/game/facing';
 import { audio } from '@/lib/audio';
 import { bossTierScale, BOSS_VICTORY_REWARD, rollBossLegendaryDrop } from '@/game/bossEncounter';
 import { ITEMS } from '@/game/data/items';
+import { LIGHTS } from '@/game/data/lights';
 import { majorEventOn } from '@/game/majorEvents';
 import type { DragonSiegeConfig } from '@/game/dragonSiegeConfig';
 import { breathe, FLARE_SECONDS, MAX_BURNING, newDragonfire } from '@/game/dragonfire';
 import { loadDragonRig, type DragonRig } from './DragonOmen';
+import Shine from './Shine';
 import { pick } from '@/lib/rng';
 import { aName } from '@/lib/words';
 import { exposeDebug } from '@/lib/debugHooks';
@@ -42,9 +44,8 @@ function SiegeFlight({ cfg, hitsToRout, onDone }: { cfg: DragonSiegeConfig; hits
   }, [cfg.rig]);
   const group = useRef<THREE.Group>(null);
   // Wave 57 (F5): up to MAX_BURNING buildings on fire at once now, each with
-  // its own light/fireball slot (fixed-size — MAX_BURNING is a constant, not
+  // its own fireball slot, and the light of that (fixed-size — MAX_BURNING is a constant, not
   // a dynamic list of hooks) and its own decaying fireT for the visual pulse.
-  const fireLights = useRef<(THREE.PointLight | null)[]>([null, null, null]);
   const fireBalls = useRef<(THREE.Mesh | null)[]>([null, null, null]);
   const fire = useRef(newDragonfire());
   const t = useRef(0);
@@ -95,19 +96,16 @@ function SiegeFlight({ cfg, hitsToRout, onDone }: { cfg: DragonSiegeConfig; hits
     // above, same k-curve the old single-fire version used
     for (let i = 0; i < MAX_BURNING; i++) {
       const entry = fire.current.burning[i];
-      const light = fireLights.current[i];
       const ball = fireBalls.current[i];
       if (entry) {
         entry.fireT = Math.max(0, entry.fireT - dt);
         const k = entry.fireT / FLARE_SECONDS;
-        if (light) { light.position.set(entry.x, 2.2, entry.z); light.intensity = k * 30; }
         if (ball) {
           ball.position.set(entry.x, 1.2, entry.z);
           ball.visible = k > 0;
           ball.scale.setScalar(0.6 + (1 - k) * 1.8);
         }
       } else {
-        if (light) light.intensity = 0;
         if (ball) ball.visible = false;
       }
     }
@@ -143,16 +141,14 @@ function SiegeFlight({ cfg, hitsToRout, onDone }: { cfg: DragonSiegeConfig; hits
       <group ref={group} position={[cfg.circleR, cfg.altitude, 0]}>
         <primitive object={rig.root} />
       </group>
-      {/* fixed MAX_BURNING slots — one light+fireball pair reused per
+      {/* fixed MAX_BURNING slots — one fireball, with its light, reused per
           currently-burning building, positioned/hidden every frame above */}
       {[0, 1, 2].map((i) => (
-        <group key={i}>
-          <pointLight ref={(el) => { fireLights.current[i] = el; }} color="#ff7a2a" intensity={0} distance={26} decay={2} />
-          <mesh ref={(el) => { fireBalls.current[i] = el; }} visible={false}>
-            <sphereGeometry args={[1, 10, 10]} />
-            <meshBasicMaterial color="#ff8c2e" transparent opacity={0.75} />
-          </mesh>
-        </group>
+        <mesh key={i} ref={(el) => { fireBalls.current[i] = el; }} visible={false}>
+          <sphereGeometry args={[1, 10, 10]} />
+          <meshBasicMaterial color="#ff8c2e" transparent opacity={0.75} />
+          <Shine light={LIGHTS.blaze} position={[0, 1, 0]} share={() => (fire.current.burning[i]?.fireT ?? 0) / FLARE_SECONDS} />
+        </mesh>
       ))}
     </>
   );

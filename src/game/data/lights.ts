@@ -1,0 +1,40 @@
+// How everything in the game shines: its color, how bright it is, how far its light goes (lib/shining.ts says in what measures).
+// Whatever is to light its surroundings has a row here, and a `Shine` where it burns (components/world/Shine.tsx).
+import type { Stone } from '@/game/crafting/jewels';
+import type { Light } from '@/lib/shining';
+
+/** the color of a fire */
+const FIRE = '#ff9a3c', FIERCE = '#ff7a2a';
+
+export const LIGHTS = {
+  torch: { colour: FIRE, bright: 14, reach: 12, wavers: 1, halo: 1 },
+  campfire: { colour: FIRE, bright: 34, reach: 18, wavers: 1, halo: 1.9 },
+  forge: { colour: FIERCE, bright: 16, reach: 10, wavers: 0.7, halo: 1.1 },
+  /** a tent or a heap of stores that burns, a house in a dragon's fire: that is in the middle of it, and its walls are to hide
+   *  nothing of it */
+  blaze: { colour: FIERCE, bright: 80, reach: 28, wavers: 1, shadows: false, halo: 5 },
+  /** somebody whom a ruby has set alight */
+  burning: { colour: FIRE, bright: 9, reach: 8, wavers: 1, shadows: false, halo: 1.2 },
+  /** a pool of lava, which swells more than it wavers */
+  lava: { colour: '#ff5a1f', bright: 60, reach: 18, wavers: 0.3, shadows: false },
+  /** what falls out of a window, with somebody in behind it */
+  window: { colour: '#ffb347', bright: 4, reach: 6, wavers: 0.15, shadows: false, halo: 0.7 },
+  /** a caster's magic: in his hand, and on its way */
+  spellInHand: { colour: '#a855f7', bright: 4, reach: 5, shadows: false, halo: 0.5 },
+  spell: { colour: '#a855f7', bright: 10, reach: 9, shadows: false, halo: 0.8 },
+  /** what is found at the end of a crypt */
+  relic: { colour: '#e8c141', bright: 3, reach: 6, shadows: false, halo: 0.8 },
+  /** over the workshop's table */
+  workbench: { colour: '#ffe6b0', bright: 7, reach: 6, shadows: false },
+} as const satisfies Record<string, Light>;
+
+/** Crystals in the rock, by their jewel: in its color, but no wall is to be lost in it. */
+export const CRYSTAL_LIGHTS = Object.fromEntries(Object.entries({ ruby: '#ff8a80', sapphire: '#7fa8ff', emerald: '#7fe8a4', diamond: '#d8eaff' })
+  .map(([stone, colour]): [string, Light] => [stone, { colour, bright: 14, reach: 14, shadows: false }])) as Readonly<Record<Stone, Light>>;
+
+/** A flame that is part of one of the original's models, by how tall it is (metres): 0.42 is our own torch's, those on a castle are
+ *  three times as tall, and those on the toys of the workshop's table a tenth. */
+export function ofFlame(tall: number): Light {
+  const more = (tall / 0.42) ** 0.8, { bright, reach, halo } = LIGHTS.torch;
+  return { ...LIGHTS.torch, bright: bright * more, reach: reach * Math.sqrt(more), halo: halo * more ** 0.75 };
+}

@@ -42,6 +42,7 @@ it('fire is about his body, wherever that is, and upright; it goes out with what
     return new THREE.Box3().setFromObject(fire).getCenter(new THREE.Vector3()).distanceTo(rig.joints.body.getWorldPosition(new THREE.Vector3()));
   };
   expect(near()).toBeLessThan(0.4);
+  expect(fire.getObjectByName('shine')).toBeDefined();
   rig.joints.hips.rotation.x = -Math.PI / 2; // (thrown on his back)
   await mounted.frames(1);
   expect(near()).toBeLessThan(0.4);

@@ -6,6 +6,7 @@ import { KEEP_SITE_ID } from '@/game/sites/sites';
 import Terrain from './Terrain';
 import { GameSky } from './Sky';
 import DayNight from './DayNight';
+import Lights from './Lights';
 import PostProcessing from './PostProcessing';
 import FpsMeter from './FpsMeter';
 import PerfMeter from './PerfMeter';
@@ -75,6 +76,7 @@ export default function GameWorld() {
       <FpsMeter />
       <PerfMeter />
       <DayNight />
+      <Lights />
       <Weather />
       <FireSound />
       <Wildlife />

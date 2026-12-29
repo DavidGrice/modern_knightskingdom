@@ -67,7 +67,7 @@ describe("what a foe has in his hands, the right and the left", () => {
   it("a caster has a light in the hand, and nothing in the other", async () => {
     const { rig: { grips: { left, right } } } = await foe('caster');
     const lights: THREE.Object3D[] = [];
-    right.traverse((o) => { if ((o as THREE.PointLight).isPointLight) lights.push(o); });
+    right.traverse((o) => { if (o.name === 'shine') lights.push(o); });
     expect([lights.length, left.children.length]).toEqual([1, 0]);
   });
 });
