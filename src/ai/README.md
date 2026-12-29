@@ -1,72 +1,39 @@
-# `src/ai` — NPC AI system
+# `src/ai`: how the villagers think
 
-Implements [`NPC_AI_SPEC.md`](NPC_AI_SPEC.md).
+Everybody on the villager roster, the squire Tam, the songbirds and the court of the world the player is in has an **agent**. Several times a second an agent looks around, gives every action it could take a mark, and takes the best one. The papers this was built from are in [`docs/ai`](../../docs/ai); comments that say "§5.1" mean a section of the paper named at the top of the file, or else of [NPC_AI_SPEC.md](../../docs/ai/NPC_AI_SPEC.md).
 
-> **This file's own status sections below are stale** — they still describe the
-> phase-1 tree, and were not updated as phases 2–8 shipped (noticed during Wave
-> 11's phase 7, flagged rather than silently half-fixed: bringing them current
-> means rewriting seven phases of file map and acceptance checks, which is its
-> own pass). **[`PHASE_STATUS.md`](PHASE_STATUS.md) is authoritative for what is
-> built**; the "Adaptations from the spec" table below is still accurate and is
-> the reason to keep reading this file.
+Raiders do not think this way: they are in `src/game/enemyAi/`. Sworn defenders are always moved by `components/world/Defenders.tsx`; their agent only watches, so its list of actions in `config/archetypes.json` must stay empty. What a villager does while their agent has nothing for them is `src/game/villagerRoutine.ts`.
 
-## Which file do you want?
+## Where things are
 
-| File | For | Changes |
-|---|---|---|
-| [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md) | **an assistant with no repo access** — pair it with `NPC_AI_SPEC.md` when asking for phase 2+ design work. Self-contained: stack, existing systems the spec overlaps, content inventory, conventions that break generated code, phase-1 API surface | rarely |
-| [`PHASE_STATUS.md`](PHASE_STATUS.md) | where the build order actually stands, per phase, and what is blocked | **every phase** |
-| [`NPC_AI_SPEC.md`](NPC_AI_SPEC.md) | the architecture contract, §0–§12 | never |
-| `PHASE_N_*.md` | a per-phase spec that supersedes part of the contract. [`PHASE_2_NAVIGATION_AND_GATHERING.md`](PHASE_2_NAVIGATION_AND_GATHERING.md) replaces §7 in full — **not yet implemented** | as written |
-| this file | the in-repo file map and TS/Next adaptations | per phase |
+| | |
+| --- | --- |
+| `AiRuntime.tsx` | the one place where the thinking is moved on, once a frame. Whoever is drawn takes their steps where they are drawn: `Villagers.tsx`, `Npc.tsx`, `Companion.tsx` and `AmbientWildlife.tsx` in `components/world/` |
+| `core/AgentManager`, `core/Scheduler` | who there is, and who may think in this frame (3 at most). In view an agent thinks 10 times a second within 15 m and 5 times farther off; out of view, or more than 60 m away, twice; and in another world once in two seconds (`config/lod.json`) |
+| `core/Agent`, `core/Blackboard` | one agent, and all it knows at the moment |
+| `core/Reasoner`, `core/scoring`, `core/curves`, `core/commitment` | giving the marks, choosing, and staying with a choice for a while |
+| `core/TargetRegistry`, `core/AnchorResolution` | the things one can do something with, and where to stand for it |
+| `core/Locomotion`, `core/intentDrive` | turning a choice into steps and gestures |
+| `core/Memory` | a short diary for each agent; nothing in the game reads it yet |
+| `perception/` | eyes, ears, and what an agent believes about foes it has seen or heard |
+| `actions/` | one file for each thing an agent can do: gather, haul, tend a field, sleep, flee, take cover, fight, follow |
+| `sync/` | keeps the agents in step with the game's own lists of people |
+| `config/` | the numbers, as JSON, with notes on each |
+| `debug/` | the panel for watching an agent think |
 
-## Adaptations from the spec
+## A new action
 
-The spec assumes vanilla JS ES modules + bare Three.js. This project is
-Next 15 + React Three Fiber + strict TypeScript, so:
+1. Write it in `actions/`, after one that is like it (`gather.ts` for work, `flee.ts` for something without a target).
+2. Add it to the list in `actions/index.ts`.
+3. Name it for its kind of agent in `config/archetypes.json`. Without this it never runs, and nothing warns you.
 
-| Spec says | Here | Why |
-|---|---|---|
-| `src/ai/**/*.js` | `.ts` / `.tsx` | the project is `strict: true` TS; a `.js` island would opt the AI out of the only type checking the repo has |
-| `config/*.json` at repo root | `src/ai/config/*.json` | Next bundles them via `resolveJsonModule`, matching `game/data/bricks.generated.json`. Still a plain JSON text edit, which is what §12 asks for |
-| an `update(dt)` someone calls | one `useFrame` in `AiRuntime.tsx` | R3F owns the frame loop; §0.3 is honoured because that `useFrame` only advances the clock and lets the Scheduler dispatch — it never decides anything |
+## Watching it
 
-Everything else follows the spec's structure and names.
+In a running game, the key left of 1 (`` ` ``) opens the panel: what the agent believes, the marks of all its actions, what it does and why. With Shift it goes on to the next agent, with Alt it draws what they see into the world.
 
-## What exists (phase 1)
+## Mind
 
-```
-config/           §12 — needs.json, archetypes.json, lod.json + typed loader
-core/Blackboard   §3.2/§3.3 — plain per-agent belief store, incl. Belief/ScoredAction types
-core/Agent        §1 — blackboard owner; think() decays needs, nothing else yet
-core/Scheduler    §8 — round-robin, per-frame think budget
-core/AgentManager §1/§8 — registry, game clock, LOD tiering, window.__kkai
-AiRuntime.tsx     §2 — the single useFrame
-debug/AIDebugOverlay.tsx  §9 — DOM panel, toggled with `
-```
-
-## Acceptance check
-
-1. Start a game, press `` ` ``.
-2. `THINKS/FRAME` stays at or below 3 (`lod.json` `thinkBudgetPerFrame`).
-3. `think 10.0/10 Hz` while looking at a villager near by; walk >15 m away and
-   the tier drops to `B` (5 Hz), turn your back and it drops to `C` (2 Hz).
-4. Needs tick downward at the rates in `needs.json`; pausing stops them.
-
-## Not built, and where it goes
-
-- `core/curves.ts`, `decision/*` — phase 5. `Blackboard.lastScores` is already
-  the shape the overlay renders, so the reasoner only has to fill it.
-- `perception/*` — phase 6. `Blackboard.beliefs` / `threatLevel` are in place.
-- `navigation/*`, `world/*`, `actuation/*` — phases 2–4. Note this project
-  already has `game/navgrid.ts` (a grid steerer over the same collision
-  volumes that stop the player); phase 2 should decide between adopting navcat
-  per §7.1 and extending what is here, rather than assuming.
-- `debug/AIDebugGizmos.ts` — nothing to draw until there are paths, vision
-  cones or anchors (phase 2+).
-- §11's `memoryStream` / `recall()` — explicitly "not built now".
-
-The existing NPC behaviour (`components/world/Villagers.tsx`, `Npc.tsx`,
-`combat/Enemies.tsx`) is untouched and still runs its own per-frame if/else
-cascades. Nothing migrates onto this system until it can actually move a body,
-which is phase 3 at the earliest.
+- `actions/index.ts` and `perception/index.ts` register the actions and the senses, and `AiRuntime.tsx` alone imports those two. Importing them from `core/`, or `Locomotion` from `core/AgentManager.ts`, closes a loop of imports that has broken the game before, and the build does not notice.
+- Whoever keeps something for each agent outside of the agent clears it in `despawnHooks` and `clearHooks` (`core/AgentManager.ts`). Otherwise it lives on into the next game, where the same ids come again.
+- An agent has the world it lives in (`region`). Ask for things in that world only.
+- The agents' clock stands still while the game is paused.

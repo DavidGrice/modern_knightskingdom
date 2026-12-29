@@ -1,0 +1,11 @@
+# Figures and what they hold
+
+- A figure is `useRig(look)` (`components/character/useRig.ts`), a portrait's head `useHead(rig)`. All figures are equally tall, so there is no height to give. Joints, sizes and grips are the original's, measured from its files (`src/lib/rig/figures.ts`, `figures.generated.json`).
+- A look is a `FigureLook`. A color left out is the figure's own from the original. The original's people always wear `originalLook(name, figure)` (`src/game/data/minifigs.ts`); the player's `CharacterConfig` names every color. Kinds this game invented (royal guards, casters, shieldbearers, siege crews) keep colors of their own.
+- What is held: `Armed`, `InRightHand`, `InLeftHand` and `Crest` in `components/character/gear/held.tsx`; helmets and plates in `gear/armor.tsx`. Which part of the original each weapon is: `src/lib/rig/moulds.ts`.
+- What the player has in hand is `playerHolds()` (`src/game/inHand.ts`), the same in first and in third person.
+- First person: `components/fps/Viewmodel.tsx` and `handsInView.ts`. The hands are drawn in a slice of depth of their own, so nothing sinks into a wall.
+- Animations are the original's clips at 15 pictures a second. Turns are `[bearing, pitch, roll]`: a bearing above 0 turns the front to the figure's right, a pitch above 0 raises the front, a roll above 0 leans to the figure's right. The animator writes every joint on every frame; `release()` lets go.
+- A figure keeps its step when its look changes (`MinifigAnimator.takeOver`). The name is no part of a look.
+- A figure's face is on its model's +z side. `figureTurn(yaw)` turns a look into the model's turn.
+- Tests stand figures up with `src/testing/figure.ts` (`standFigure`, `standFoe`, `bareRig`).

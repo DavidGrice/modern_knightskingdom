@@ -1,0 +1,103 @@
+# The plan
+
+What this game is, what it can do today, what comes next and why. Last gone over on 2026-12-28.
+
+This is the only plan. It stays short: when something on it is done, it moves to "What is there today" together with the change itself. What exactly changed, and how it was checked, is written down with each change on GitHub, in its pull request. Small faults that wait are in [docs/known-faults.md](docs/known-faults.md).
+
+## What the game is
+
+A remake of LEGO Creator: Knights' Kingdom from the year 2000, in the browser and in 3D, made of the original's own bricks, figures, voices and landscapes. You begin as a peasant with empty hands on a meadow, and a campfire is one of the first things you build. You chop, mine, fish, farm and craft, build a castle brick by brick, and defend it. Around you is a kingdom with King Leo's court, Cedric the Bull's rebels, and people who settle with you.
+
+Three things decide what gets built:
+- **It feels like the original.** Its models, colors, animations and voices come first. Something of our own is made only where the original has nothing.
+- **What you build matters.** A wall stops people because it stands there, a gate is a way in, a guard sees what can be seen from his tower.
+- **It stays quick,** also with a large castle, many people and a raid at the same time.
+
+## What is there today
+
+- **Home:** building from single bricks to whole castles, a keep with a great hall, villagers with trades, farming, cooking, smithing, enchanting, seasons, weather, day and night.
+- **Fighting:** sword, halberd, spear, crossbow and longbow, on foot and on horseback; blocking, dodging, knockdowns; siege engines that swing, turn and shoot like the original's.
+- **Raids:** raiders come by the road at any hour after a horn has warned you, with rams and ladders. They steal from your stores, and a lost raid tears buildings down. Guards carry weapons from your forge, stand on your walls and follow orders. Cedric and two dragons come themselves.
+- **The world:** eight landscapes of the original to travel to, with King Leo and Queen Leonora, Richard the Strong, John of Mayne, Princess Storm and Cedric. Five guilds, three settlements to found, a trade caravan, the Sealed Crypt and an endless arena.
+- **Richard's campaign:** six challenges with the original's recorded voices, ending in your knighthood.
+- **Outlaws:** two bands that grow by the day. You can storm their camp, or besiege their stronghold with your own engines and hired crews.
+- **Getting on:** seven skills, 28 talents, six ranks from Peasant to Marshal, equipment in several grades, a squire named Tam, three levels of difficulty and New Game+.
+- **On your device:** mouse and keyboard, gamepad or touch, in four styles of the interface, with saves on the server or in the browser.
+
+In December 2026 all of the code was read once and cleaned up, and every piece and map was compared with the original: colors, sizes, figures, moving parts and what is solid are now measured from the original's files instead of guessed, and the light is set so that those colors look right.
+
+## What comes next
+
+In the order David asked for. The first group is being worked on now. Pieces that do not get in each other's way are done side by side, so a later one may begin early.
+
+### 1. Finish what is begun
+- **A new look for the whole interface,** in eight styles that each hold on every screen. Done: the front door, making a knight, the options, and what you see while playing. To do: a round instrument that joins map, compass and time of day; a large map; then every window that still wears the old look, from the satchel and crafting to the guild hall, the chronicle and the build view. The four new styles can be chosen once every screen wears them.
+- **Mark enemies:** press a key and the enemies you see light up, also through walls. Your guards then go for them and know where they are for a while.
+- **A real stable, storehouse, stockpile and palisade,** built of bricks in place of today's stand-ins.
+- **Large castles that do not slow the game down:** pieces of one kind are drawn all at once instead of one by one.
+- **Guards and raiders who keep their feet on the ground,** and the smaller faults around them.
+- **Glass and gems** one can see through, as in the original.
+- **Plain words** in all notices and errands.
+
+### 2. One seamless realm
+All eight worlds will stand around your homestead on one large map with the sea as its edge, and you can walk or ride from one to the next. The maps grow a little, and their castles come down to the size of the minifigures, so that the world feels large and open. At first the merchant's cart takes you along; with a horse of your own you can ride to any place you have been to. Between the worlds comes open country with woods, a river and roads, and eight new places of our own: the Queen's Gardens, the Jewel Deeps, the First Builders' Field, the Barrow Moor, the Lantern Harbor, the Ember Isle, the Hollow Wood and the Amber Coast.
+
+It is a world where things happen: a traveler on the road, brigands after your loot, and the small scenes the original's maps show, with living people. The castles' drawbridges and portcullises move.
+
+*Why now:* almost everything after it happens out there, and it is easier to put it in the right place once than to move it later.
+
+### 3. Cedric's castle becomes his own
+Black, red and gray instead of King Leo's colors, the bull on the flags, his real siege engines around him, and a storm with thick fog above. It comes after the one realm, so that you can see the storm from home.
+
+### 4. Skills as a mosaic
+Three things that work together. A great floor lays itself as you gain levels. On your coat of arms you place the plates you earned, and that is how you choose your talents. With the loose stones you fill pictures that help the whole kingdom. There are several shields, floors and pictures to craft, and quests bring special pieces. A page to try it out comes first. It is built together with the new abilities window.
+
+### 5. What is left of the older plan
+Planned in October 2026 and not begun. The first half gives raids faces and consequences, the second gives the kingdom a story with an end. Each builds on the one before. Before it starts, David chooses among these and the ideas below.
+- **Captains who remember you.** An outlaw captain leads his band's raids under his own name. If he gets away or beats you, he comes back stronger. Later each fights in his own way and leaves a trophy.
+- **Prisoners.** Bind a beaten raider and lead him to your jail. Then choose: ransom, information, a new life as a villager, or handing him to Leo or Cedric. Too many at once, and one night they break out.
+- **A living village.** Villagers eat from your stores, warm themselves at your fires, and work and fight better when they are content. A tavern and an infirmary. More people come when life is good. Ravens bring news from everywhere. Settlements have guards of their own and grow by a town plan. One that is attacked while you are away is besieged first; if nobody helps it for about two days of the game, it is lost and has to be retaken.
+- **The war of Leo and Cedric.** Errands that follow from what is happening in the realm, a map that shows who holds what, markets that differ from place to place, the siege of Cedric's castle, a last battle, and three endings. After it you can play on.
+
+The details worked out in October are in [the older plan](docs/history/FEATURE_PLAN.md#g-17a--nemesis-captains), from "Nemesis captains" on. They were written before the one realm and Cedric's own castle, so check each against today's game first.
+
+### 6. Crafting in depth
+Weapons made to your own choice: the metal gives their color, and jewels (ruby, sapphire, emerald, diamond) can be seen on them and change how you fight. The better the drawing you work from, the better the piece. The same for settlements: what a place is built of shows, and its buildings come in grades. This comes near the end because it needs glass and gems, the Jewel Deeps and the new crafting window.
+
+### Ideas, not decided
+- **For the interface:** your own coat of arms everywhere, the large map as a table with little figures, a raid played back on the map, a chronicle that draws itself, a steward one can ask, letters by raven, styles that change with the season or have to be earned, your castle as a building booklet.
+- **For the world:** castles one can walk into through the gate, villagers who look like villagers, real studs on bricks close by, an orange sunset, stronger wind in storms.
+- **Set aside in October,** with reasons: [the older plan, "Deferred, and why"](docs/history/FEATURE_PLAN.md#deferred-and-why).
+
+## Decided, and still holding
+
+- A minifigure is 1.75 m tall, and everything is measured by it, the castles of the eight worlds too. (Those are still drawn 1.7 times as large; they change with the one realm.)
+- The game's own animations of horses, bats and the dragon stay. The original has none for bats, and its others only repeat one loop.
+- Castle walls are solid for everybody. Raiders come in by the gate, by ladder or through a breach.
+- Raids are harsh: thieves take what they can carry, and a lost raid destroys buildings. A raid on your home is always announced, and comes at most about once in a day of the game.
+- What you bring down with an engine you fire yourself earns you full experience. An engine that fires by itself earns less, also when a guard or a hired crew works it. The loot is the same.
+- Outlaws are nobody's friends: they raid you whichever house you are sworn to, or none.
+- On a settlement's land you can build freely, as at home, except for a great castle's foundation. The town plans of part 5 will come on top of that.
+- There is no music, because there is none among the original's files. The world's own sounds take its place.
+- An ending does not end the game. One plays on.
+- The world goes on while the build view or a window is open. Only the pause stops it.
+- Raising a ruin again costs the full price, so letting a building fall is never cheaper than mending it.
+- No market sells a thing for less than it pays for it. Trading between two markets may bring a profit.
+- The original's files are never put into this public repository, nor are pictures made from them.
+
+## Questions for David
+
+None of these holds anything up.
+- Four hired crews for a siege cost more than the bounty for winning it (against a band of strength 4, the crews cost 240 gold and the bounty is 160). Is that right, because the stronghold is the prize, or should it pay?
+- Your own crews can hit the ram you left standing at the gate. Realistic, or annoying?
+
+## Where to find what
+
+| You want to | Look at |
+| --- | --- |
+| see what the game can do, and its keys | [README.md](README.md) |
+| change something | [CONTRIBUTING.md](CONTRIBUTING.md), then the page for your subject in [docs/rules](docs/rules/README.md) |
+| test in a browser | [CLAUDE.md](CLAUDE.md) |
+| see what is known to be wrong | [docs/known-faults.md](docs/known-faults.md) |
+| know how the villagers think | [src/ai/README.md](src/ai/README.md) and the papers in [docs/ai](docs/ai) |
+| look up something from before December 24, 2026 | [docs/history](docs/history/README.md) |
