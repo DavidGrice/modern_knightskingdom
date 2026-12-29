@@ -17,7 +17,7 @@
 //     ...(await original<object>()), assembleRiggedMinifig: async () => (await import('@/testing/figure')).bareRig(),
 //   }));
 import { createElement, type ReactNode } from 'react';
-import { act, advance, createRoot, extend } from '@react-three/fiber';
+import { act, advance, createRoot, events, extend } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { FigureLook } from '@/game/types';
 import type { Stance } from '@/lib/rig/stances';
@@ -31,6 +31,11 @@ export interface Mounted {
   frames(n: number, dt?: number): Promise<void>;
   /** a change made between two frames (to a store, say), and what it renders */
   change(make: () => void): Promise<void>;
+  /** A button of the mouse goes down over a spot of the world, or comes up over one: whatever lies there on the screen gets it,
+   *  as @react-three/fiber hands it on in the game. */
+  press(at: Readonly<THREE.Vector3Like>): Promise<void>;
+  /** ...(gives back whether the browser's own menu is kept from opening) */
+  release(at: Readonly<THREE.Vector3Like>, button?: 'left' | 'right'): Promise<boolean>;
   unmount(): Promise<void>;
 }
 
@@ -41,12 +46,22 @@ export async function mountScene(element: ReactNode, { width, height } = { width
   const canvas = { ...size, style: {}, addEventListener() {}, removeEventListener() {} } as unknown as HTMLCanvasElement;
   const gl = {
     domElement: canvas, shadowMap: {}, renderLists: { dispose() {} }, xr: { addEventListener() {}, removeEventListener() {} },
-    render() {}, setPixelRatio() {}, setSize() {}, dispose() {}, forceContextLoss() {},
+    capabilities: { getMaxAnisotropy: () => 1 }, render() {}, setPixelRatio() {}, setSize() {}, dispose() {}, forceContextLoss() {},
   } as unknown as THREE.WebGLRenderer;
   const root = createRoot(canvas);
-  await root.configure({ gl, size, frameloop: 'never' });
-  let scene!: THREE.Scene, camera!: THREE.Camera;
-  await act(async () => { ({ scene, camera } = root.render(element).getState()); });
+  await root.configure({ gl, size, events, frameloop: 'never' });
+  let store!: ReturnType<typeof root.render>;
+  await act(async () => { store = root.render(element); });
+  const { scene, camera } = store.getState();
+  /** has the mouse do `what` over a spot of the world, where that is on the screen by now */
+  const mouse = async (what: 'onPointerDown' | 'onClick' | 'onContextMenu', at: Readonly<THREE.Vector3Like>) => {
+    scene.updateMatrixWorld(true); // (as every frame does that is drawn)
+    const state = store.getState();
+    state.camera.updateMatrixWorld();
+    const { x, y } = new THREE.Vector3().copy(at).project(state.camera), event = { defaultPrevented: false, preventDefault() { event.defaultPrevented = true; } };
+    await act(async () => { state.events.handlers![what](Object.assign(event, { offsetX: (width * (1 + x)) / 2, offsetY: (height * (1 - y)) / 2 }) as unknown as PointerEvent); });
+    return event.defaultPrevented;
+  };
   let clock = 0;
   return {
     scene,
@@ -58,19 +73,10 @@ export async function mountScene(element: ReactNode, { width, height } = { width
       }
     },
     async change(make) { await act(async () => { make(); }); },
+    async press(at) { await mouse('onPointerDown', at); },
+    release: (at, button = 'left') => mouse(button === 'left' ? 'onClick' : 'onContextMenu', at),
     async unmount() { await act(async () => { root.unmount(); }); },
   };
-}
-
-/** A click on `thing`, or one with the right button: handed on to whatever listens for one, from there up, until somebody keeps
- *  it to themselves; as @react-three/fiber does with what the mouse is over. Gives back whether anybody did, and whether the
- *  browser's own menu is kept from opening. */
-export function click(thing: THREE.Object3D, button: 'onClick' | 'onContextMenu' = 'onClick'): { kept: boolean; noMenu: boolean } {
-  const done = { kept: false, noMenu: false };
-  const event = { stopPropagation() { done.kept = true; }, nativeEvent: { preventDefault() { done.noMenu = true; } } };
-  type Listens = { __r3f?: { handlers: Partial<Record<typeof button, (e: typeof event) => void>> } };
-  for (let at: THREE.Object3D | null = thing; at && !done.kept; at = at.parent) (at as Listens).__r3f?.handlers[button]?.(event);
-  return done;
 }
 
 /** in place of character/RiggedFigure: an empty object by the figure's name, its front (+z) where the model's is, that

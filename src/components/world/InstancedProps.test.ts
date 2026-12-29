@@ -4,15 +4,21 @@ import { createElement, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { GRID_UNIT, UNIT } from '@/lib/scale';
-import { mountScene } from '@/testing/scene';
+import { mountScene, type Mounted } from '@/testing/scene';
 import { FlameMaterial } from '@/lib/flames';
+import { meshesOf } from '@/lib/meshesOf';
 import { capacityFor, InstancedPiece, InstancedProp, InstancedSubMeshes, instancesSphere, placeInstances, type InstancedNode } from './InstancedProps';
+import Piece from './Piece';
 
-/** every model is a crate here, 16 by 24 units and 12 high, its heights growing downwards as in the files */
+/** Every model is a crate here, 16 by 24 units and 12 high, its heights growing downwards as in the files. On the banner there
+ *  is a cloth as well, which has a shadow of its own kind, and a pane of glass. */
 vi.mock('@/game/models', async () => {
-  const { BoxGeometry, Group, Mesh } = await import('three');
-  const crate = new Group().add(new Mesh(new BoxGeometry(16, 12, 24).translate(100, -6, 40)));
-  return { useModel: () => crate, useModels: (urls: readonly string[]) => urls.map(() => crate) };
+  const { BoxGeometry, Group, Mesh, MeshDepthMaterial, MeshPhongMaterial, MeshStandardMaterial } = await import('three');
+  const box = (material = new MeshStandardMaterial()) => new Mesh(new BoxGeometry(16, 12, 24).translate(100, -6, 40), material);
+  class Cloth extends Mesh { override customDepthMaterial = new MeshDepthMaterial({ name: 'waving' }); }
+  const crate = new Group().add(box()), cloth = new Cloth(box().geometry, new MeshPhongMaterial({ name: 'cloth' }));
+  const banner = new Group().add(box(), cloth, box(new MeshStandardMaterial({ name: 'glass', transparent: true })));
+  return { useModel: () => crate, useModels: (urls: readonly string[]) => urls.map((url) => (url.includes('18_l7196300') ? banner : crate)) };
 });
 
 /** a rock's body, as ResourceNodes.tsx bakes it: a dodecahedron stood half a metre up */
@@ -133,6 +139,65 @@ describe('a batch of a model', () => {
         expect([castShadow, receiveShadow]).toEqual(shadows === false ? [false, false] : [true, true]);
       });
     }
+  });
+});
+
+describe('many of a piece on which there is more than plastic', () => {
+  const nodes = [{ x: 5, y: 1, z: 7, yaw: 0.6, scale: 2 }, { x: -9, z: 3, yaw: 0, scale: 1 }];
+  const world = () => mountScene(createElement(InstancedPiece, { type: 'banner', nodes, frustumCulled: true, hit: true }));
+  const batches = ({ scene }: Mounted) => scene.children.filter((one): one is THREE.InstancedMesh => (one as THREE.InstancedMesh).isInstancedMesh);
+  const named = (thing: THREE.Object3D) => ((thing as THREE.Mesh).material as THREE.Material).name;
+
+  it('are where they belong, every part of them, as each is that is drawn by itself', async () => {
+    const drawn = await world(), box = (thing: THREE.Object3D) => { const { min, max } = new THREE.Box3().setFromObject(thing, true); return [...min, ...max]; };
+    const alone = await mountScene(nodes.map(({ x, y = 0, z, yaw, scale }, i) => createElement(Piece, { key: i, type: 'banner', position: [x, y, z], yaw, scale })));
+    drawn.scene.updateMatrixWorld(true);
+    const boxes = alone.scene.children.map(box), corner = new THREE.Vector3();
+    for (const batch of batches(drawn)) {
+      nodes.forEach((_, i) => {
+        const one = new THREE.Mesh(batch.geometry), { position } = batch.geometry.attributes;
+        batch.getMatrixAt(i, one.matrix);
+        one.matrix.decompose(one.position, one.quaternion, one.scale);
+        expect(box(one)).toEqual(boxes[i].map((v) => expect.closeTo(v, 4)));
+        for (let k = 0; k < position.count; k++) expect(batch.boundingSphere!.distanceToPoint(corner.fromBufferAttribute(position, k).applyMatrix4(one.matrix))).toBeLessThan(1e-4);
+      });
+    }
+    expect(drawn.scene.children.filter((one) => named(one) === 'glass').map(box)).toEqual(boxes.map((all) => all.map((v) => expect.closeTo(v, 4))));
+    await drawn.unmount();
+    await alone.unmount();
+  });
+
+  it('are drawn at once, but for their glass: that takes its turn among all else one sees through', async () => {
+    const drawn = await world();
+    expect(batches(drawn).map((batch) => [named(batch), batch.count])).toEqual([['cloth', 2], ['', 2]]);
+    expect(drawn.scene.children.filter((one) => !batches(drawn).includes(one as THREE.InstancedMesh)).map((one) => [named(one), one.userData.row])).toEqual([['glass', 0], ['glass', 1]]);
+    await drawn.unmount();
+  });
+
+  it('have the shadow that belongs to each part, a cloth its own', async () => {
+    const drawn = await world();
+    expect(batches(drawn).map((batch) => batch.customDepthMaterial?.name)).toEqual(['waving', undefined]);
+    await drawn.unmount();
+  });
+
+  it('share no material with what is drawn one by one, and share it among themselves', async () => {
+    const drawn = [await world(), await world()], alone = await mountScene(createElement(Piece, { type: 'banner' }));
+    const worn = drawn.map((one) => batches(one).map(({ material }) => material));
+    expect(worn[0].every((material, i) => material === worn[1][i])).toBe(true);
+    expect(meshesOf(alone.scene).filter(({ material }) => worn[0].includes(material))).toEqual([]);
+    for (const one of [...drawn, alone]) await one.unmount();
+  });
+
+  it('are found by the mouse, each by itself, if it is to find them', async () => {
+    const drawn = await world(), at = nodes[1], look = new THREE.Raycaster(new THREE.Vector3(at.x, 50, at.z), new THREE.Vector3(0, -1, 0));
+    drawn.scene.updateMatrixWorld(true);
+    const found = look.intersectObjects(drawn.scene.children).map(({ object, instanceId }) => `${named(object)} ${instanceId ?? object.userData.row}`);
+    expect(new Set(found)).toEqual(new Set(['cloth 1', ' 1', 'glass 1']));
+    await drawn.unmount();
+    const others = await mountScene(createElement(InstancedPiece, { type: 'banner', nodes, frustumCulled: true }));
+    others.scene.updateMatrixWorld(true);
+    expect(look.intersectObjects(others.scene.children)).toEqual([]);
+    await others.unmount();
   });
 });
 
