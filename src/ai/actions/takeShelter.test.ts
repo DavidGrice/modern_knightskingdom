@@ -96,7 +96,7 @@ describe('out of the rain', () => {
     const { run, first, then } = goIn(agent);
     expect(agent.intent).toMatchObject({ type: 'MOVE_TO', speed: 'run' });
     expect(workSignals.v1).toEqual({ active: true, targetId: 'near', kind: 'shelter' });
-    expect([first, then, villagerMobs.v1.indoors, villagerAt(live('idle'))]).toEqual(['RUNNING', 'RUNNING', true, null]);
+    expect([first, then, villagerMobs.v1.indoors, villagerAt(live('idle'))]).toEqual(['RUNNING', 'RUNNING', 'near', null]);
     run.abort(agent);
     expect([agent.intent, workSignals.v1, villagerAt(live('idle'))]).toEqual([null, undefined, villagerMobs.v1]);
   });
@@ -106,6 +106,6 @@ describe('out of the rain', () => {
     build(piece('s1', 'storehouse', 12, 0));
     const { run } = goIn(agent);
     build();
-    expect([run.update(agent, 0.1, 101), villagerMobs.v1.indoors, workSignals.v1]).toEqual(['FAILURE', false, undefined]);
+    expect([run.update(agent, 0.1, 101), villagerMobs.v1.indoors, workSignals.v1]).toEqual(['FAILURE', undefined, undefined]);
   });
 });

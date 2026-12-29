@@ -15,7 +15,7 @@ Three things decide what gets built:
 
 ## What is there today
 
-- **Home:** building from single bricks to whole castles, a keep with a great hall, a stable with your horses in its stalls, villagers in straw hats, hoods and plain cloth, each with a trade, who spend their evenings by your fire and run for a roof when it rains, farming, cooking, smithing, enchanting, seasons, weather, day and night.
+- **Home:** building from single bricks to whole castles, a keep with a great hall, a stable with your horses in its stalls, villagers in straw hats, hoods and plain cloth, each with a trade, who spend their evenings by your fire, run for a roof when it rains, and sleep in huts of their own with lit windows, farming, cooking, smithing, enchanting, seasons, weather, day and night.
 - **Large castles that stay quick:** pieces of one kind are drawn all at once, so a castle of a thousand pieces costs hardly more than one of three hundred.
 - **Fighting:** sword, halberd, spear, crossbow and longbow, on foot and on horseback; blocking, dodging, knockdowns; siege engines that swing, turn and shoot like the original's.
 - **Raids:** raiders come by the road at any hour after a horn has warned you, with rams and ladders. They steal from your stores, and a lost raid tears buildings down. Guards carry weapons from your forge, stand on your walls and follow orders. Mark the enemies you see with a key, and they light up, also through walls: for a while your side knows where they are and goes for them first. Cedric and two dragons come themselves.

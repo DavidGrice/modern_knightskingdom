@@ -5,6 +5,7 @@
 // station — since their "production" is fighting off raids instead.
 import { useState } from 'react';
 import { useGameStore } from '@/game/store/gameStore';
+import { bedsAtHome } from '@/game/beds';
 import { horses, mountOf, stabledHorses } from '@/game/riding';
 import { defenderOrders, orderFor } from '@/game/defenders';
 import { DEFENDER_ORDERS, setDefenderOrder } from '@/game/data/defenderOrders';
@@ -102,7 +103,7 @@ export default function VillagersPanel() {
 
   const keep = useGameStore((s) => s.keep);
 
-  const beds = buildings.filter((b) => b.type === 'bed').length;
+  const beds = bedsAtHome(buildings);
   // the next arrival as checkVillagerArrival judges it: the homestead's own folk, not a settlement's residents
   const home = homeVillagers(villagers).length;
   const next = home < MAX_VILLAGERS ? villagerRequirement(home + 1) : null;
@@ -122,7 +123,7 @@ export default function VillagersPanel() {
       )}
       {villagers.length === 0 && (
         <div className="loading-note">
-          No villagers yet. Build beds and grow your homestead — folk hear of a
+          No villagers yet. Build beds or huts and grow your homestead — folk hear of a
           welcoming hearth and come to settle.
         </div>
       )}
@@ -447,7 +448,7 @@ export default function VillagersPanel() {
       })}
       {next && (
         <div style={{ fontSize: 12.5, color: 'var(--parchment-dark)', marginTop: 12 }}>
-          Next villager arrives with <b style={{ color: 'var(--gold)' }}>{next.beds}</b> bed(s)
+          Next villager arrives with <b style={{ color: 'var(--gold)' }}>{next.beds}</b> bed(s) or hut(s)
           {' '}(you have {beds}) and <b style={{ color: 'var(--gold)' }}>{next.buildings}</b> total
           {' '}structures (you have {buildings.length}).
         </div>
