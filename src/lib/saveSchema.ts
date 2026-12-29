@@ -9,7 +9,7 @@ import SIZES_V4 from './pieceSizes.v4.json';
 
 /** The version toSave() stamps (persistence.ts's buildSave). A save from a newer game is refused rather than loaded by
  *  an older one and written back without whatever it did not know. */
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -25,6 +25,7 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, SaveMigration>> = {
   2: challengeGroundsTurned,
   3: challengeGroundsLowered,
   4: piecesOfTheirModelsSize,
+  5: madeThingsOneByOne,
 };
 
 /** The maps of Richard's six challenge grounds were drawn mirrored, left for right, about the line that runs north and
@@ -85,6 +86,52 @@ function piecesOfTheirModelsSize(save: Record<string, unknown>): Record<string, 
     ...save, sizes: SIZES_V4, buildings: racked(buildings),
     ...(Array.isArray(drawn) && { customBlueprints: drawn.map((bp) => (isRecord(bp) ? { ...bp, pieces: racked(bp.pieces) } : bp)) }),
   };
+}
+
+/** Swords, shields and helmets were only counted: so many in the satchel, so many in the Armory, and what each guard and Tam
+ *  were armed with. How worn a weapon was, was kept once for its whole kind. From here on each is one of its own
+ *  (game/crafting/pieces.ts), and this is what the forge had made them of until then. The counts stay beside them. (Of more
+ *  than a thousand of the same in one place, the rest are only counted, as before.) */
+function madeThingsOneByOne(save: Record<string, unknown>): Record<string, unknown> {
+  const rungs = { base: 'iron', forged: 'blued', crested: 'silver', legendary: 'gold' };
+  const kinds = {
+    sword: ['base', 'forged', 'crested', 'legendary'], halberd: ['base', 'forged', 'crested', 'legendary'], spear: ['base'],
+    crossbow: ['base'], longbow: ['base'], shield: ['base'], helmet: ['base'], chestplate: ['base', 'forged', 'crested'],
+  } as Record<string, (keyof typeof rungs)[]>;
+  const pieces: { id: string; kind: string; plan: string; metal: string; grip: 'plain'; jewels: []; condition: number; at: string }[] = [];
+  const has = (at: string, stock: unknown) => {
+    if (!isRecord(stock)) return;
+    for (const [kind, plans] of Object.entries(kinds)) {
+      for (const plan of plans) {
+        const many = Math.min(1000, Number(stock[plan === 'base' ? kind : `${kind}_${plan}`] ?? 0));
+        for (let n = 1; n <= many; n++) pieces.push({ id: `m${pieces.length + 1}`, kind, plan, metal: rungs[plan], grip: 'plain', jewels: [], condition: 100, at });
+      }
+    }
+  };
+  const isArmed = (who: unknown) => {
+    if (!isRecord(who)) return {};
+    const { loadout, loadoutTier: tier = 'base' } = who, { helmet, chestplate: plate } = isRecord(who.gear) ? who.gear : {};
+    const weapon = { sword_shield: 'sword', halberd: 'halberd', bow: 'crossbow' }[loadout as string];
+    return {
+      ...(weapon && { [weapon === 'crossbow' || tier === 'base' ? weapon : `${weapon}_${tier}`]: 1 }), ...(weapon === 'sword' && { shield: 1 }),
+      ...(helmet ? { helmet: 1 } : {}), ...(plate ? { [plate === true || plate === 'iron' ? 'chestplate' : `chestplate_${plate}`]: 1 } : {}),
+    };
+  };
+  has('satchel', save.inventory);
+  has('armory', save.armory);
+  if (Array.isArray(save.villagers)) for (const v of save.villagers) if (isRecord(v)) has(String(v.id), isArmed(v));
+  has('tam', isArmed(save.companion));
+
+  // the wear was that of the finest of its kind, which is the one in hand
+  const durability = isRecord(save.durability) ? { ...save.durability } : {};
+  for (const kind of ['sword', 'halberd', 'spear']) {
+    const own = pieces.filter((piece) => piece.at === 'satchel' && piece.kind === kind), finest = own.at(-1)?.plan;
+    const [inHand, another] = own.filter((piece) => piece.plan === finest), worn = durability[kind];
+    if (!inHand || typeof worn !== 'number') continue;
+    inHand.condition = worn;
+    if (worn <= 0 && another) durability[kind] = 100; // one is blunt, and the other is taken up
+  }
+  return { ...save, pieces, durability };
 }
 
 /** `save` brought up to version `to`, a step at a time and in order (a save with no version is taken as the first, and

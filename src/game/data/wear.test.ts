@@ -25,17 +25,13 @@ describe('what wears', () => {
   });
 });
 
-describe('something new in hand', () => {
+describe('a new tool', () => {
   it('is as good as new, whatever state the last was in', () => {
-    expect(newInUse({ sword: 0, axe: 30 }, { sword_forged: 1 }, 'sword_forged')).toEqual({ sword: 100, axe: 30 });
-    expect(newInUse({ axe: 30 }, { axe: 2 }, 'axe')).toEqual({ axe: 100 });
+    expect(newInUse({ sword: 0, axe: 30 }, 'axe')).toEqual({ sword: 0, axe: 100 });
   });
 
-  it('leaves the conditions as they are when it is not what is used, or does not wear', () => {
-    const worn = { sword: 20 };
-    expect(newInUse(worn, { sword: 1, sword_crested: 1 }, 'sword')).toBe(worn); // the crested one stays in hand, as blunt as it was
-    expect(newInUse(worn, { longbow: 1 }, 'longbow')).toBe(worn);
-    expect(newInUse(worn, { plank: 3 }, 'plank')).toBe(worn);
-    expect(newInUse({}, { sword: 1 }, 'sword')).toEqual({});
+  it('leaves the conditions as they are when nothing was worn, or it is no tool', () => {
+    const worn = { sword: 20, axe: 100 };
+    for (const item of ['axe', 'pickaxe', 'sword', 'sword_forged', 'longbow', 'plank'] as const) expect(newInUse(worn, item)).toBe(worn);
   });
 });
