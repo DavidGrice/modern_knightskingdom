@@ -42,6 +42,15 @@ it('is where they are and looks their way, and is not there for their own eyes',
   expect([figure(), [...covers].map(({ current }) => current)]).toEqual([undefined, [null]]);
 });
 
+it('is not drawn while a wall behind them keeps the camera at their head', async () => {
+  const seen = async (off: number) => {
+    world.camera.position.set(3 + off, 2.6, -4);
+    await world.frames(1);
+    return figure()!.parent!.visible;
+  };
+  expect([await seen(4), await seen(0.4), await seen(1.5)]).toEqual([true, false, true]);
+});
+
 it('sits at an engine that has a seat, for as long as they are at it, and stands at any other', async () => {
   const stances: unknown[] = [];
   for (const type of ['oc4806b2', 'oc6096-4', 'oc6032b1', null]) {
