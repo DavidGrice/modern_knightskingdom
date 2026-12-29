@@ -20,6 +20,7 @@ import Brickwork from '../world/Brickwork';
 import { InstancedProp, type InstancedNode } from '../world/InstancedProps';
 import LabFlame from '../world/LabFlame';
 import { useProp } from '../world/PropModel';
+import { ROPE } from '../world/Rope';
 import { useWorldFrame } from '../world/useWorldFrame';
 import Bats, { type Flight } from './Bats';
 import Crystals, { COLOURS } from './Crystals';
@@ -72,7 +73,7 @@ const LOADS: InstancedNode[] = [
   ...STONES.flatMap((stone, i) => heaped([stone], [SORTING.x + SORTING.crates[i], upOf(0) + SORTING.up, SORTING.z], 0, 71 + i)),
 ];
 
-const IRON = new THREE.MeshStandardMaterial({ color: '#2f2e2c', roughness: 0.55, metalness: 0.3 }), ROPE = new THREE.MeshStandardMaterial({ color: '#b59a63', roughness: 1 });
+const IRON = new THREE.MeshStandardMaterial({ color: '#2f2e2c', roughness: 0.55, metalness: 0.3 });
 /** a wheel lies on its side as three makes it: its axle is turned from the upright to the side */
 const WHEEL = new THREE.CylinderGeometry(2 * PLATE, 2 * PLATE, 0.4 * STUD, 16).rotateZ(Math.PI / 2);
 

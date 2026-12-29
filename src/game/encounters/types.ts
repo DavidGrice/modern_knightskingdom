@@ -19,6 +19,7 @@ import type { Watch } from '../facing';
 import type { FigureLook, ItemId, RoadMemory } from '../types';
 import type { Hideout } from '../types/world';
 import type { NavAgent } from '../navgrid';
+import type { OnFoot } from '../walking';
 import type { Scene } from './scene';
 
 export interface Spot { x: number; z: number }
@@ -40,11 +41,13 @@ export type Doing =
   /** goes from spot to spot at so many metres a second, and then `then`; `left`: seconds they give this stretch yet */
   | { do: 'go'; to: Spot[]; pace: number; left: number; then?: () => void }
   /** goes up to the player until they are `reach` apart, and then `then`; with no seconds `left`, `tired` */
-  | { do: 'come'; pace: number; reach: number; left: number; then: () => void; tired: () => void };
+  | { do: 'come'; pace: number; reach: number; left: number; then: () => void; tired: () => void }
+  /** keeps behind the player, whom they have to follow: `pace`, how fast they go just now, and `to`, where they saw him last */
+  | { do: 'follow'; pace: number; to?: Spot };
 
 /** Somebody on the road. Where they are and how they are turned changes in place on every frame; that they are there at all
  *  is in the list (folk.ts). */
-export interface Folk extends NavAgent, Watch {
+export interface Folk extends NavAgent, Watch, OnFoot {
   id: string;
   /** what they are called in the prompt and over the window: "the peddler", "Hob" */
   name: string;
@@ -52,14 +55,14 @@ export interface Folk extends NavAgent, Watch {
   what: string;
   look: FigureLook;
   arms?: Arms;
-  /** both arms up before them, or sitting on a bench */
-  held?: 'handsUp' | 'seated';
+  /** both arms up before them, both hands bound, or sitting on a bench */
+  held?: 'handsUp' | 'bound' | 'seated';
   region: string | null;
   /** the way they look when nobody is by */
   post: number;
   doing: Doing;
   /** a gesture made once, and how many seconds are left of it */
-  gesture?: { clip: string; left: number; n: number };
+  gesture?: { clip: string; left: number; n: number; from?: number; timeScale?: number };
   /** what the prompt offers (nothing: they have nothing to say), and what comes of it */
   offers?: { label: string; take: () => void };
   /** how fast they go in this frame (metres a second), for their steps */

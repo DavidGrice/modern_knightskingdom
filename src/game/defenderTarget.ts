@@ -2,6 +2,7 @@
 // before that (game/markedFoes.ts). Where he goes and how he fights is Defenders.tsx's.
 import type { EnemyData } from './combat';
 import type { DefenderOrder } from './defenders';
+import { stillStands } from './combat/knockdown';
 import { anyMarks, markedFoe } from './markedFoes';
 import { RALLY_HOLD, rallyFoe } from './rally';
 
@@ -29,7 +30,6 @@ export interface Watch {
   bow: boolean;
 }
 
-const up = ({ mob }: EnemyData): boolean => mob.state !== 'dying';
 const farFrom = ({ x, z }: Spot) => ({ mob }: EnemyData): number => Math.hypot(mob.x - x, mob.z - z);
 
 /** the one nearest to `spot`, and nearer than `within` */
@@ -37,7 +37,7 @@ function nearestFoe(foes: readonly EnemyData[], spot: Spot, within = Infinity): 
   const far = farFrom(spot);
   let best: EnemyData | null = null, bestFar = within;
   for (const foe of foes) {
-    const d = up(foe) ? far(foe) : Infinity;
+    const d = stillStands(foe) ? far(foe) : Infinity;
     if (d < bestFar) [best, bestFar] = [foe, d];
   }
   return best;
@@ -46,9 +46,9 @@ function nearestFoe(foes: readonly EnemyData[], spot: Spot, within = Infinity): 
 /** Whom of `foes` he fights; null: nobody. */
 export function defenderFoe(foes: readonly EnemyData[], { order, rally, me, player, range, posted, bow }: Watch): EnemyData | null {
   /** one the player has marked, the nearest to `spot` */
-  const marked = (spot: Spot, reach: number) => (anyMarks() ? markedFoe(foes.filter(up), farFrom(spot), reach) : null);
+  const marked = (spot: Spot, reach: number) => (anyMarks() ? markedFoe(foes.filter(stillStands), farFrom(spot), reach) : null);
   // Rally: whoever comes within reach of the point he holds, the nearest to it first
-  if (rally) return marked(rally, RALLY_HOLD + range) ?? rallyFoe(rally, foes.filter(up), (e) => e.mob, range);
+  if (rally) return marked(rally, RALLY_HOLD + range) ?? rallyFoe(rally, foes.filter(stillStands), (e) => e.mob, range);
   // Attack: from any distance, and with nobody marked the threat nearest the PLAYER
   if (order === 'attack') return marked(me, Infinity) ?? nearestFoe(foes, player);
   // Follow watches the player's back; Scout sees farther; Patrol spots foes from wherever his rounds have him. For a mark he

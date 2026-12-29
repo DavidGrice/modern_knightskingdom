@@ -46,7 +46,7 @@ export const KEEP_OFF_WALLS = 0.6;
 
 /** a door is offered to whoever stands before any side of the building: as near its middle as its walls let them come, and
  *  an arm's length more */
-const beforeIt = (type: string): number => Math.max(...sizeFor(type, 0)) / 2 + PLAYER_RADIUS + 0.35;
+export const beforeIt = (type: string): number => Math.max(...sizeFor(type, 0)) / 2 + PLAYER_RADIUS + 0.35;
 
 const QUARTER = Math.PI / 2;
 const LID = MADE.table[1];

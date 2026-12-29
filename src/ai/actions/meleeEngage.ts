@@ -10,6 +10,7 @@
 // credited with the kill. Those arrive here as a `MeleeFighter`; nothing below
 // knows which of the three it is running for.
 import { resolveEnemyKill, useEnemyStore, type EnemyData, type KillCause } from '@/game/combat';
+import { stillStands } from '@/game/combat/knockdown';
 import { playerState } from '@/game/playerState';
 import type { EngageConfig } from '../config/types';
 import type { Agent } from '../core/Agent';
@@ -45,7 +46,7 @@ function liveTargetFor(beliefId: string): EnemyData | null {
   const id = mobIdOf(beliefId);
   if (id === null) return null;
   const e = useEnemyStore.getState().enemies.find((x) => x.id === id);
-  return e && e.mob.state !== 'dying' ? e : null;
+  return e && stillStands(e) ? e : null;
 }
 
 /** What differs between the three fighters. */

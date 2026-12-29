@@ -71,11 +71,12 @@ export default function EnemyFigure({ data, clip, cue, ridePace, rig, onReady, o
   // at rest till that swing (step.ts), so nothing else would ask for it sooner
   useEffect(() => { preloadClip(swing.clip); }, [swing.clip]);
   // G-11 · a fall or a stand from one: once from its start on each knockdown (`knocks`), its last frame held as the
-  // next is asked for — every other clip but the attack loops — and fetched as he comes on, as the attack is. A rider
-  // is never knocked from his saddle.
+  // next is asked for — every other clip but the attack loops — and fetched as he comes on, as the attack is. No rider
+  // is knocked from his saddle, but for a captain who is beaten (game/combat/beaten.ts).
   const knock = knockPlay(clip);
   const arms = enemyArms(data), { shield } = arms;
-  useEffect(() => { if (!data.mountAsset) for (const c of knockClips(shield)) preloadClip(c); }, [shield, data.mountAsset]);
+  const falls = !data.mountAsset || !!data.leads;
+  useEffect(() => { if (falls) for (const c of knockClips(shield)) preloadClip(c); }, [shield, falls]);
   return (
     <>
       {/* Wave 36 (A3): one of Cedric's own tethered chargers — the same

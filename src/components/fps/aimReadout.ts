@@ -54,7 +54,7 @@ export function peopleHere(st: Pick<GameState, 'destination' | 'completedQuests'
     const guard = v.job === 'defender' ? defenderState[v.id] : null;
     friend(v.id, 'villager', v.name, at.x, at.z, guard ? guardAt(guard).y : feetAt(world, at.x, at.z));
   }
-  for (const f of useRoad.getState().folk) if (f.region === (world ?? null)) friend(f.id, 'wayfarer', capital(f.name), f.x, f.z, groundYIn(world, f.x, f.z));
+  for (const f of useRoad.getState().folk) if (f.region === (world ?? null)) friend(f.id, 'wayfarer', capital(f.name), f.x, f.z, groundYIn(world, f.x, f.z) + (f.lift ?? 0));
   return people;
 }
 

@@ -34,6 +34,7 @@ import { RAID_QUIET_DAYS, raidAdded, raidDue, raidSize, stockpileValue, thiefSlo
 import { captainOf, leaderOf, menAdded } from '@/game/captains';
 import { captainCalls, captainComes } from '@/game/captainWords';
 import { asCaptain } from '@/game/combat/captain';
+import { isBeaten } from '@/game/combat/knockdown';
 import { callOut } from '@/game/subtitles';
 import { hideoutOf, hideoutPressure, knownBand, raidersAdded, raidersCalled, raidingBand, siegeSure, type RaidSource } from '@/game/hideouts';
 import { goodsNamed, haulOf, raidHaul, resetRaidHaul } from '@/game/plunder';
@@ -95,9 +96,9 @@ export function raidDirector(st: GameState, list: EnemyData[], spawn: Spawn, rai
   // the player at The King's Approach); but with no defender standing, nothing ends it — the thieves strip the stores
   // and run, and the rest stand about the homestead for good. Once raiders have come up to it and the garrison is down
   // (or there is none), the raid is settled as lost, and the report waits for the player's return. Not while all who are
-  // left run for the road: they are beaten, and gone by themselves.
+  // left lie beaten or run for the road: they are gone by themselves.
   if (raidActive.current && st.destination && !garrisonStands(st)
-    && homeRaiders().some((e) => !e.mob.approaching && !e.mob.fleeing) && settleRaid(st, true)) {
+    && homeRaiders().some((e) => !e.mob.approaching && !e.mob.fleeing && !isBeaten(e)) && settleRaid(st, true)) {
     st.notify('Word from home: nobody could defend the homestead, and the raiders took what they wanted.', true, 'scroll');
   }
   const raiders = list.filter((e) => e.raid);

@@ -5,7 +5,8 @@ import { KIND_HP } from '../data/enemies';
 import { raidPlan } from '../directors/state';
 import { hideoutOf } from '../hideouts';
 import type { GameState } from '../store/gameStore';
-import { foesIn, type EnemyData } from './enemyStore';
+import { foesIn, useEnemyStore, type EnemyData } from './enemyStore';
+import { stillStands } from './knockdown';
 
 /** Makes this foe, a 'captain' just spawned, the captain `who` of the band at `band`: on their horse, if they have one, only
  *  on a raid (there is no room to ride in a camp). */
@@ -19,7 +20,10 @@ export function asCaptain(foe: EnemyData, { called, look, arms, rank, way, horse
 
 /** a band's captain who is in the fight in this world: on their feet, and not on the run */
 export const captainFights = (world: string | null): EnemyData | undefined =>
-  foesIn(world).find((e) => e.leads && e.mob.state !== 'dying' && !e.mob.fleeing);
+  foesIn(world).find((e) => e.leads && stillStands(e) && !e.mob.fleeing);
+
+/** whether a captain of this band is out in the field, on a raid or at their camp */
+export const isCaptainOut = (band: string): boolean => useEnemyStore.getState().enemies.some((e) => e.leads === band);
 
 /** The player is struck down where he stands: a captain who is in that fight remembers it, whoever's blow it was. One on a raid
  *  rises for it as the raid is settled, one at their own camp now. */

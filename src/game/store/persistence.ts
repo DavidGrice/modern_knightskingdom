@@ -224,6 +224,8 @@ export const PERSISTED_FIELDS = {
   road:                { fresh: () => ({ met: {}, notes: {}, calm: 0 }), load: 'merge' },
   // what has happened in the realm of late, and on which day (game/chronicle.ts)
   chronicle:           { fresh: () => [] },
+  // whom the player has bound, led or in a jail (game/prisoners/)
+  prisoners:           { fresh: () => [] },
 } satisfies { [K in PersistedKey]: FieldSpec<K> };
 
 /** Every persisted key, in wire order (derived — never hand-listed). */

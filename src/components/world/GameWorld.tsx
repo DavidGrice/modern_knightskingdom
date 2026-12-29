@@ -50,6 +50,7 @@ import Viewmodel from '../fps/Viewmodel';
 import BuildController from '../build/BuildController';
 import CombatController from '../combat/CombatController';
 import Enemies from '../combat/Enemies';
+import Riderless from '../combat/Riderless';
 import Marking from '../combat/Marking';
 import RaiderRam from '../combat/RaiderRam';
 import RaiderLadder from '../combat/RaiderLadder';
@@ -158,6 +159,7 @@ export default function GameWorld() {
       )}
       <Suspense fallback={null}>
         <Enemies />
+        <Riderless />
         {/* Wave 18 #5 · left always-mounted, deliberately not gated on
             destination: its own useFrame is the only place raiderRamState
             advances toward the home gate and calls ramCheck (real siege

@@ -13,9 +13,9 @@ import { useGameStore } from '../store/gameStore';
 import { callOut } from '../subtitles';
 import type { ItemId } from '../types';
 import type { MarkName } from '@/lib/marks';
-import { addFolk, addThing, comeUp, gesture, go, inTalk, removeFolk, removeThings, stand, useRoad } from './folk';
+import { addFolk, addThing, comeUp, flee, gesture, go, inTalk, removeFolk, removeThings, stand, useRoad } from './folk';
 import { roadNow } from './now';
-import { away, berthNear, beside, straightOn, unseen, wayside } from './spots';
+import { GONE_FROM, away, berthNear, beside, canGo, straightOn, unseen, wayside } from './spots';
 import { closeTalk, openTalk } from './talk';
 import type { Berth, Folk, Goods, Live, Meeting, Now, Spot, Thing } from './types';
 import { teamBehind } from '../data/merchantTeam';
@@ -24,8 +24,6 @@ import { teamBehind } from '../data/merchantTeam';
 export const STEP = 0.25;
 /** how fast they walk, hurry and run (metres a second) */
 export const WALK = 1.2, HURRY = 1.9, RUN = 3.2;
-/** who is on their way out of it is gone as soon as nobody sees it, so far off at the least (metres) */
-const GONE_FROM = 24;
 /** who strikes within this of them, looking their way, has struck at them */
 const STRUCK_WITHIN = 14, LOOKING = 0.6;
 /** whoever has come so near has met them, whether they spoke or not */
@@ -123,8 +121,7 @@ export class Scene {
   runOff(f: Folk, pace = RUN): void {
     f.offers = undefined;
     this.leaving.add(f);
-    const far = away(f) || 1, run = 80 / far;
-    go(f, [{ x: f.x + (f.x - playerState.x) * run, z: f.z + (f.z - playerState.z) * run }], pace);
+    flee(f, pace);
   }
 
   // ---------- what is said ----------
@@ -226,7 +223,7 @@ export class Scene {
   // ---------- stepped by the director, four times a second ----------
   /** whether anything of it is left */
   step(): boolean {
-    const gone = [...this.leaving].filter((f) => [f, ...this.drawnBy(f)].every((it) => away(it) > GONE_FROM && unseen(this.world, it)));
+    const gone = [...this.leaving].filter((f) => [f, ...this.drawnBy(f)].every((it) => canGo(this.world, it)));
     for (const f of gone) { this.leaving.delete(f); this.folk.delete(f); this.drawnBy(f).forEach((t) => this.clear(t)); }
     removeFolk(gone);
     if (gone.length && !this.folk.size) this.lose();
@@ -244,7 +241,7 @@ export class Scene {
     }
     if (!this.folk.size && !this.foes.size) this.over = true; // (whoever it was about has gone their way)
     // (what stands here stays for as long as anybody could see it go)
-    return !this.over || this.folk.size > 0 || this.foes.size > 0 || [...this.things].some((t) => away(t) <= GONE_FROM || !unseen(this.world, t));
+    return !this.over || this.folk.size > 0 || this.foes.size > 0 || [...this.things].some((t) => !canGo(this.world, t));
   }
   /** the cart that goes where they go */
   private drawnBy(f: Folk): Thing[] { return [...this.things].filter((t) => t.team?.of === f); }

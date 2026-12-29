@@ -12,6 +12,7 @@
 // those files now `import type` from here and re-export, so zero call sites
 // outside this split had to change.
 import type { Build } from '../data/builds';
+import type { EnemyKind } from '../data/enemies';
 import type { Size } from '../data/modelSizes';
 import type { ItemId } from './core';
 
@@ -109,8 +110,8 @@ export interface Buildable {
   fixture?: boolean;
   /** one of your people sleeps here (game/beds.ts): in a bed of their own, or in a house that has one in it */
   sleeps?: true;
-  /** G-14a · a jail: somewhere a prisoner can be held (read through catalog.ts's `isJail`) */
-  jail?: boolean;
+  /** G-14a · a jail: how many prisoners there is room for in it (whether it is one: catalog.ts's `isJail`) */
+  jail?: number;
 }
 
 /** Wave 9 · which tool the aerial build view's left button is holding.
@@ -401,7 +402,24 @@ export interface BandCaptain {
   /** they have beaten the player, and ride under his own shield ever since */
   tookShield?: true;
 }
-export interface FallenCaptain { n: number; rank: number; day: number }
+/** `taken`: they did not fall, but were taken prisoner */
+export interface FallenCaptain { n: number; rank: number; day: number; taken?: true }
+
+/** Somebody the player has bound (game/prisoners/). They are no foe any more from then on. */
+export interface Prisoner {
+  id: number;
+  kind: EnemyKind;
+  /** with the title, a captain's */
+  name: string;
+  /** the band they are of, by its hideout's destination; null: of none */
+  band: string | null;
+  /** they led it: as they did when they were taken */
+  captain?: BandCaptain;
+  /** the day they were taken */
+  day: number;
+  /** the building they are locked up in; null: the player leads them */
+  jail: string | null;
+}
 
 /** What the road remembers of the player (game/encounters/): SaveGame.road */
 export interface RoadMemory {
@@ -418,7 +436,7 @@ export type HappeningKind =
   | 'raidWon' | 'raidLost' | 'settlementWon' | 'settlementLost' | 'fell'
   | 'dragonRouted' | 'dragonLeft' | 'blackDragonRouted' | 'blackDragonLeft'
   | 'cedricRouted' | 'cedricLeft' | 'cedricTaken' | 'cedricFree'
-  | 'campBurned' | 'joined' | 'newcomer' | 'founded';
+  | 'campBurned' | 'captainFell' | 'captainTaken' | 'captainFree' | 'lockedUp' | 'joined' | 'newcomer' | 'founded';
 
 /** Something that happened (game/chronicle.ts): SaveGame.chronicle */
 export interface Happening {

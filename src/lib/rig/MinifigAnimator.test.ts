@@ -225,11 +225,18 @@ describe("a figure's animator and the height of the hips", () => {
     expect(over()).toBeCloseTo(-0.4, 6);
   });
   it('sinks into a clip that has the hips lower over the fade, not at one blow', async () => {
-    const { a, over } = figure({ down_low: hipsClip([-0.4, -0.4, -0.4, -0.4]) });
+    const { a, over } = figure({ down_not: hipsClip([0, 0]), down_low: hipsClip([-0.4, -0.4, -0.4, -0.4]) });
+    await a.play('down_not');
     await a.play('down_low');
     a.update(0.09); // half way through the cross-fade
     expect(over()).toBeCloseTo(-0.2, 6);
     a.update(0.09);
+    expect(over()).toBeCloseTo(-0.4, 6);
+  });
+  it('is there at once with the first it plays: who lies on the ground from the start does not fall over first', async () => {
+    const { a, over } = figure({ down_there: hipsClip([-0.4, -0.4]) });
+    await a.play('down_there');
+    a.update(0);
     expect(over()).toBeCloseTo(-0.4, 6);
   });
   it('leaps as high as its clip does, and comes down again', async () => {

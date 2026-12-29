@@ -1,23 +1,24 @@
 // Who is on the road is seen there: at their place, on the ground, looking the way they look, at what they are at.
 import { createElement as h, useEffect } from 'react';
+import { InstancedMesh, Object3D } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FigureLook } from '@/game/types';
 import { addFolk, addThing, go, gesture, inTalk, removeFolk, stand, useRoad } from '@/game/encounters/folk';
 import { teamBehind } from '@/game/data/merchantTeam';
-import { HANDS_UP, ON_A_SEAT } from '@/lib/rig/stances';
+import { BOUND, HANDS_UP, ON_A_SEAT } from '@/lib/rig/stances';
 import { useGameStore } from '@/game/store/gameStore';
 import { playerState } from '@/game/playerState';
 import { begin } from '@/testing/session';
 import { mountScene, type Mounted } from '@/testing/scene';
 import Roads from './Roads';
 
-const drawn = vi.hoisted(() => ({ figures: {} as Record<string, { clip: string; cue: number; loop: boolean }>, gait: 0, arms: undefined as string | undefined }));
+const drawn = vi.hoisted(() => ({ figures: {} as Record<string, { clip: string; cue: number; loop: boolean; from?: number; timeScale?: number }>, gait: 0, arms: undefined as string | undefined }));
 vi.mock('../character/RiggedFigure', async () => {
   const { figures } = await import('@/testing/scene');
-  return { default: (props: { config: FigureLook; clip: string; cue: number; loop: boolean; onReady: (rig: object) => void }) => {
-    useEffect(() => props.onReady({}), []); // (whoever is there can take something in hand)
-    const { clip, cue, loop } = props;
-    drawn.figures[props.config.name] = { clip, cue, loop };
+  return { default: (props: { config: FigureLook; clip: string; cue: number; loop: boolean; from?: number; timeScale?: number; onReady: (rig: object) => void }) => {
+    useEffect(() => props.onReady({ joints: { body: new Object3D().translateX(60).translateY(1).translateZ(81) } }), []); // (whoever is there can take something in hand)
+    const { clip, cue, loop, from, timeScale } = props;
+    drawn.figures[props.config.name] = { clip, cue, loop, from, timeScale };
     return figures.default(props);
   } };
 });
@@ -74,6 +75,23 @@ describe('the people of the road', () => {
     expect(drawn.figures.Maud).toMatchObject({ clip: 'anim_r_restpose', loop: true });
   });
 
+  it('get up from where the clip does, and in the time it takes them', async () => {
+    await stage.change(() => { addFolk(who('Wat'), { x: 60, z: 80 }, null); });
+    const [f] = useRoad.getState().folk;
+    await stage.change(() => gesture(f, 'anim_g_standfromfallbackward', 1, { from: 60, timeScale: 0.9 }));
+    await stage.frames(2);
+    expect(drawn.figures.Wat).toMatchObject({ from: 60, timeScale: 0.9, loop: false });
+  });
+
+  it('step up on what is low, and walk on top of it', async () => {
+    useGameStore.setState({ buildings: [{ id: 'slab', type: 'gen_50_l420400', x: 60, z: 84, rot: 0, built: 1 }] });
+    await stage.change(() => { addFolk(who('Hob'), { x: 60, z: 80 }, null); });
+    const [f] = useRoad.getState().folk, heights: number[] = [];
+    await stage.change(() => go(f, [{ x: 60, z: 90 }], 1.2));
+    for (let n = 0; n < 60; n++) { await stage.frames(10); heights.push(at('Hob').position.y); }
+    expect([heights[0], Math.max(...heights), heights.at(-1)]).toEqual([0, expect.closeTo(0.42, 2), 0]);
+  });
+
   it('hold up their hands, or sit on a bench with their legs before them', async () => {
     await stage.change(() => {
       addFolk({ ...who('Odo'), held: 'handsUp' }, { x: 60, z: 80 }, null);
@@ -124,6 +142,22 @@ describe('the people of the road', () => {
     await stage.change(() => removeFolk([f])); // (he has become a foe, say)
     await stage.frames(3);
     expect(drawn.gait).toBe(0);
+  });
+
+  it('walk on a rope behind the player whose prisoners they are, until he lets them go', async () => {
+    const ropes = () => { const found: InstancedMesh[] = []; stage.scene.traverse((o) => { if (o instanceof InstancedMesh) found.push(o); }); return found; };
+    Object.assign(playerState, { x: 60, z: 80 });
+    await stage.change(() => useGameStore.setState({ prisoners: [{ id: 1, kind: 'bandit', name: 'Rafe', band: null, day: 1, jail: null }] }));
+    await stage.frames(3);
+    expect(stage.scene.getObjectByName('Rafe')!.userData.stance).toBe(BOUND);
+    expect(ropes().map(({ visible }) => visible)).toEqual([true]);
+    await stage.change(() => useGameStore.setState({ interior: 'somewhere' }));
+    await stage.frames(2);
+    expect(ropes().map(({ visible }) => visible)).toEqual([false]);
+    await stage.change(() => useGameStore.setState({ interior: null, prisoners: [] }));
+    await stage.frames(2);
+    expect(ropes()).toEqual([]);
+    expect(stage.scene.getObjectByName('Rafe')!.userData.stance).toBeNull();
   });
 
   it('stand still while the game is paused', async () => {

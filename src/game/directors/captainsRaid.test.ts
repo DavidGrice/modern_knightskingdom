@@ -6,6 +6,8 @@ import { worldEnv } from '@/game/env';
 import { defenderMaxHp, registerDefender } from '@/game/defenders';
 import { difficultyState } from '@/game/difficulty';
 import { balanceDefender } from '@/game/garrisonBalance';
+import { isBeaten } from '@/game/combat/knockdown';
+import { bind } from '@/game/prisoners/bind';
 import { batterKeep } from '@/game/enemyAi/blows';
 import { fleesAt, speedOf } from '@/game/enemyAi/movement';
 import { ladderPull } from '@/game/enemyAi/climb';
@@ -250,6 +252,39 @@ describe('the captain is still on their feet as the raid ends', () => {
     game().captainReturns(RIVER, 7, 'won'); // somebody who does not lead them any more
     game().captainReturns('template-01', 0, 'won'); // nor is there a band there
     expect(game().hideouts).toBe(was);
+  });
+});
+
+describe('a raid with a prisoner taken in it', () => {
+  /** the player's last blow at him, with a jail for him, and the rope */
+  const bound = () => {
+    useGameStore.setState({ buildings: [...game().buildings, { id: 'cell', type: 'oc6094-2', x: 60, z: 60, rot: 0, built: 1 }] });
+    Object.assign(captain().mob, { x: 0, z: 2 });
+    fellsOnly(captain());
+    bind();
+  };
+  const fellsOnly = (e: ReturnType<typeof captain>) => { e.hp = 0; resolveEnemyKill(e, { by: 'melee' }); };
+
+  it('has him run off with the player struck down, and the report says so', () => {
+    raid();
+    bound();
+    expect(game().prisoners).toMatchObject([{ name: 'Captain Ulf Longtooth' }]);
+    damagePlayer(999);
+    expect([game().prisoners, game().raidReport!.captain]).toEqual([[], 'Captain Ulf Longtooth got away']);
+    expect(band().fallen ?? []).toEqual([]);
+  });
+
+  it('is not lost behind the back of a player who goes on a journey with the last of them beaten', () => {
+    raid(bandOf(3));
+    useGameStore.setState({ buildings: [...game().buildings, { id: 'cell', type: 'oc6094-2', x: 60, z: 60, rot: 0, built: 1 }] });
+    for (const e of raiders()) if (e.kind !== 'captain') useEnemyStore.getState().remove(e.id);
+    captain().mob.approaching = false;
+    fellsOnly(captain());
+    expect(isBeaten(captain())).toBe(true);
+    notes = [];
+    useGameStore.setState({ destination: 'template-08' });
+    tick();
+    expect([raidActive.current, raiders().length, notes]).toEqual([true, 1, []]);
   });
 });
 
