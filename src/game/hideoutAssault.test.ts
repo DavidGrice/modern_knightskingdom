@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { audio } from '@/lib/audio';
 import { counted } from '@/lib/words';
-import { combatState, damagePlayer, useEnemyStore } from '@/game/combat';
+import { combatState, damagePlayer, resolveEnemyKill, useEnemyStore } from '@/game/combat';
+import { breakPoint } from './data/enemies';
 import { smart } from './combat/bite';
 import { worldEnv } from './env';
 import { playerState } from './playerState';
@@ -13,6 +14,7 @@ import { campPoint, strongholdSite } from './strongholds';
 import { grownHideouts, hideoutOf, hideoutPressure, quietFor, raidingBand, strengthWords } from './hideouts';
 import { getNavGrid } from './navgrid';
 import { BURN_SECONDS, campBurn } from './hideoutCamp';
+import { captainOnMap } from './captainWords';
 import { roomFor } from './solidGeometry';
 import { solidsIn } from './solids';
 import { raidAdded, raidDue } from './directors/raidTiming';
@@ -285,6 +287,78 @@ describe("storming a band's camp", () => {
     run(0.1);
     expect(assaultPhase()).toBe('torch');
     expect(torchParts(G).map((p) => p.id)).toEqual(CAMP_PARTS.map((p) => p.id));
+  });
+
+  /** the camp of a band at `n` stormed as far as its captain, who is the last to come, or to the torch where none does */
+  const toTheCaptain = (n: number, captain?: object, fallen?: object[]) => {
+    useGameStore.setState({ hideouts: bands(n).map((h) => ({ ...h, captain, fallen })) } as never);
+    stand(10);
+    sentries();
+    run(0.1);
+    let came = 0;
+    for (let s = 0; s < 900 && assaultPhase() !== 'torch' && !standing().some((e) => e.kind === 'captain'); s++) {
+      const now = standing();
+      if (assaultPhase() === 'waves') came += now.length;
+      fell(now);
+      tickHideoutAssault(0.1);
+    }
+    return { captain: standing().find((e) => e.kind === 'captain')!, came };
+  };
+
+  it('has its captain come last of all, one of as many as ever, who fights there to the end, on foot', () => {
+    const { captain, came } = toTheCaptain(2, { n: 1, rank: 3, deed: 'won', day: 2, tookShield: true });
+    expect(came).toBe(5); // the sixth is the captain
+    expect(captain).toMatchObject({
+      leads: G, finalStand: true, raid: false, world: G, mountAsset: undefined, who: { name: 'Chieftain Edith Adder', crest: 'lion', arms: { shield: true } },
+    });
+    expect(captain.maxHp).toBe(Math.round(14 * 1.4 * captain.scale / 1.16));
+    expect(captain.mob.alertT).toBeGreaterThan(100);
+    expect(breakPoint(captain)).toBe(-Infinity);
+    expect(notes.at(-1)).toBe('Chieftain Edith Adder comes to defend the camp!');
+    expect([assaultPhase(), standing().filter((e) => e.kind === 'bandit')]).toEqual(['waves', []]);
+  });
+
+  it('is not gone when its captain falls there: the next takes over, it is as strong as before, and a weapon is left', () => {
+    const { captain } = toTheCaptain(1);
+    const had = game().armory.halberd ?? 0;
+    resolveEnemyKill(captain, { by: 'melee' });
+    expect(wolves()).toMatchObject({ strength: 1, captain: { n: 1, rank: 1 }, fallen: [{ n: 0, rank: 1, day: 10 }] });
+    expect(game().armory.halberd).toBe(had + 1);
+    expect(notes.at(-1)).toBe('The Reed Wolves have lost their captain. Somebody else will lead them. A Halberd was left behind, and is in your Armory now.');
+    run(0.1);
+    expect(assaultPhase()).toBe('torch');
+  });
+
+  it('has nobody else to come for its captain on the day they fell, only on the next', () => {
+    const { captain } = toTheCaptain(1);
+    resolveEnemyKill(captain, { by: 'melee' });
+    const again = (day: number) => {
+      stand(STORM_RADIUS + 5);
+      run(0.1);
+      worldEnv.dayCount = day;
+      const { captain: now, fallen } = wolves();
+      return toTheCaptain(1, now, fallen);
+    };
+    expect(again(10)).toEqual({ captain: undefined, came: 2 });
+    expect(again(11).captain.who!.name).toBe('Captain Edith Adder');
+  });
+
+  it('has a captain who remembers striking the player down there: risen, with his shield, and met', () => {
+    toTheCaptain(1);
+    expect(captainOnMap(wolves())).toBe('They are led by Captain Ulf Longtooth, who fought you at the camp last time.');
+    damagePlayer(9999);
+    run(0.1);
+    expect([assaultPhase(), game().destination]).toEqual([null, null]);
+    expect(wolves().captain).toEqual({ n: 0, rank: 2, deed: 'felled', day: 10, tookShield: true });
+    expect(notes).toContain('Captain Ulf Longtooth struck you down. They call him High Captain now, and he will be back on horseback.');
+  });
+
+  it('keeps its captain if the player falls back: gone from the ground, and the same one the next time', () => {
+    toTheCaptain(1, { n: 4, rank: 2, deed: 'escaped' });
+    stand(STORM_RADIUS + 5);
+    run(0.1);
+    expect([assaultPhase(), standing()]).toEqual([null, []]);
+    expect(wolves().captain).toEqual({ n: 4, rank: 2, deed: 'defended' });
   });
 
   it('counts a man who loses heart and runs out of the fight: no chasing him past its radius for the phase to end', () => {

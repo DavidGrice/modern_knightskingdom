@@ -14,7 +14,8 @@
 //   meanwhile);
 // - 'waves' — the band's counter-attack (wavesFor): plain bandits, a share of them crossbowmen as any bandit's spawn,
 //   walked in on waveDefense's timer from a ring about the fire, on the band's own ground (campGround: never in its
-//   walls), and coming on at him wherever he stands;
+//   walls), and coming on at him wherever he stands; the last man of the last wave is their captain (game/captains.ts), who
+//   does not run from here: the sure way to be rid of one (on the day that one has fallen there is none to come);
 // - 'torch' — each tent and each pile of its stores set alight by E held at it (findTarget's torch target), burning
 //   BURN_SECONDS (hideoutCamp.ts) with the fire's flames and left charred. All of them burnt is the win.
 // The win: the band burnt out (hideoutSlice's burnHideout: strength 0, nothing grows for BURNT_DAYS — so no raid on its
@@ -28,11 +29,16 @@
 import { useGameStore, type GameState } from './store/gameStore';
 import { atTheirCamp, foesIn, useEnemyStore, type EnemyData } from './combat';
 import { CAMP_FIRE, CAMP_PARTS, HIDEOUT_AT, SITE_HALF, hideoutSpot, type HideoutSite } from './data/hideouts';
+import { captainAtCamp, type Captain } from './captains';
+import { captainAtBay } from './captainWords';
+import { asCaptain } from './combat/captain';
+import { callOut } from './subtitles';
 import { hideoutOf } from './hideouts';
 import { BURN_SECONDS, campBurn, resetCampBurn } from './hideoutCamp';
 import { campPoint } from './strongholds';
 import { siteById } from './sites/sites';
 import { strongholdWayIn } from './siegeCamp';
+import { worldEnv } from './env';
 import { roomFor, type Body } from './solidGeometry';
 import { siteSolids } from './solids';
 import { majorEventOn } from './majorEvents';
@@ -133,16 +139,21 @@ export function waveSpot(site: HideoutSite, a: number, r: number): { x: number; 
 /** what the player storms at a band's hideout: its stronghold (G-16b), or its camp */
 const placeOf = (site: HideoutSite) => (siteById(useGameStore.getState(), site.id) ? 'stronghold' : 'camp');
 
-/** one man of the counter-attack walked in on the band's ground (eight tries at a place), coming on at the player; his
- *  id, or null with no place found this tick */
-function sendMan(site: HideoutSite): number | null {
+/** one man of the counter-attack walked in on the band's ground (eight tries at a place), coming on at the player: the
+ *  `captain`, or one of the others; his id, or null with no place found this tick */
+function sendMan(site: HideoutSite, captain: Captain | null): number | null {
   for (let i = 0; i < 8; i++) {
     const p = waveSpot(site, Math.random(), Math.random());
     if (!p) continue;
-    const enemies = useEnemyStore.getState();
-    enemies.spawn('bandit', p.x, p.z, false, undefined, false, false, 1, false, site.destination);
+    useEnemyStore.getState().spawn(captain ? 'captain' : 'bandit', p.x, p.z, false, undefined, false, !!captain, 1, false, site.destination);
     const man = useEnemyStore.getState().enemies.at(-1)!;
     man.mob.alertT = WAVE_ALERT;
+    if (captain) {
+      asCaptain(man, captain, site.destination);
+      callOut(captain.called, captainAtBay(captain));
+      useGameStore.getState().captainDefends(site.destination);
+      useGameStore.getState().notify(`${captain.called} comes to defend the ${placeOf(site)}!`, true, 'swords');
+    }
     return man.id;
   }
   return null;
@@ -163,7 +174,14 @@ export function stormHideout(destination: string, from: 'sentries' | 'waves' = '
   if (!site || strength < 1 || assaultState.on) return false;
   // G-16b · its men on the ground (onGround)
   const sentries = from === 'sentries' ? bandMen(destination).filter(onGround).map((e) => e.id) : [];
-  const waves = wavesPhase('waves', wavesFor(strength), { intervalS: WAVE_INTERVAL, gapS: WAVE_GAP, send: () => sendMan(site), stands });
+  const sizes = wavesFor(strength);
+  let toCome = sizes.reduce((sum, size) => sum + size, 0);
+  const send = () => {
+    const band = hideoutOf(useGameStore.getState().hideouts, destination), man = sendMan(site, toCome === 1 && band ? captainAtCamp(band, worldEnv.dayCount) : null);
+    if (man !== null) toCome -= 1;
+    return man;
+  };
+  const waves = wavesPhase('waves', sizes, { intervalS: WAVE_INTERVAL, gapS: WAVE_GAP, send, stands });
   const started = startAssault({
     id: destination,
     world: destination,

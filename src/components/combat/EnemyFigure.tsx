@@ -100,8 +100,9 @@ export default function EnemyFigure({ data, clip, cue, ridePace, rig, onReady, o
           // (whom the player has marked is seen as far off as his mark is)
           lodExempt={() => markOf(data.id) !== null}
         />
-        {/* the crown's knights fight under the lion; every other foe is Cedric's man, or fights like one */}
-        {rig && <Armed rig={rig} arms={arms} crest={data.kind === 'royal' ? 'lion' : 'bull'} />}
+        {/* the crown's knights fight under the lion, and so does a captain who has taken the player's shield; every other foe
+            is Cedric's man, or fights like one */}
+        {rig && <Armed rig={rig} arms={arms} crest={data.who?.crest ?? (data.kind === 'royal' ? 'lion' : 'bull')} />}
         {rig && data.thief && createPortal(<CarriedLoad data={data} />, rig.joints.body)}
       </group>
     </>

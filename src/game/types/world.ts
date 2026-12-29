@@ -382,8 +382,9 @@ export interface Hideout {
   fallen?: FallenCaptain[];
 }
 
-/** what a band's captain last did to the player: struck him down, won a raid, went off with his goods, or only got away */
-export type CaptainDeed = 'felled' | 'won' | 'robbed' | 'escaped';
+/** what a band's captain last did to the player: struck him down, won a raid, went off with his goods, only got away, or came to
+ *  defend their own camp against him */
+export type CaptainDeed = 'felled' | 'won' | 'robbed' | 'escaped' | 'defended';
 
 /** An outlaw band's captain. Who they are follows from the band and `n` (data/captains.ts), what they do from
  *  game/captains.ts. */
@@ -395,6 +396,8 @@ export interface BandCaptain {
   deed?: CaptainDeed;
   /** the day they last rose */
   day?: number;
+  /** they have beaten the player, and ride under his own shield ever since */
+  tookShield?: true;
 }
 export interface FallenCaptain { n: number; rank: number; day: number }
 

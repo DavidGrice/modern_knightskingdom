@@ -105,4 +105,13 @@ describe('a caster', () => {
     layHomeGround(block(0, 6, 6, 2, 5));
     expect(cast()).toBe(0);
   });
+
+  it('may be a captain just as well, by the way they fight', () => {
+    useBoltStore.setState({ bolts: [] });
+    const e = raider(0, { kind: 'captain', ranged: false, way: 'spell' });
+    expect(rangedProfileOf(e)).toEqual(rangedProfileOf(raider(0, { kind: 'caster', ranged: false })));
+    expect(rangedProfileOf(raider(0, { kind: 'captain', ranged: false }))).toBeNull();
+    fireAtPlayer(e, rangedProfileOf(e));
+    expect(useBoltStore.getState().bolts).toHaveLength(1);
+  });
 });

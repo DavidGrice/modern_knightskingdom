@@ -487,7 +487,7 @@ describe('how an enemy moves', () => {
   it("its speed: the kind's own, Storm's climbing with her reputation, an arena's multiplier", () => {
     arenaState.env = 'earth';
     useGameStore.setState({ reputation: { storm: 50 } as never });
-    expect([speedOf(enemy({ kind: 'skeleton' })), speedOf(enemy({ kind: 'storm' })), speedOf(enemy({ kind: 'mountedRaider' })), speedOf(enemy())])
+    expect([speedOf(enemy({ kind: 'skeleton' })), speedOf(enemy({ kind: 'storm' })), speedOf(enemy({ kind: 'mountedRaider', mountAsset: 'l7339231' })), speedOf(enemy())])
       .toEqual([2.1, 2.6 + 0.5, 2.7 * 1.9, 2.7]);
     const env = Object.keys(ARENA_ENV_BY_ID).find((k) => ARENA_ENV_BY_ID[k as keyof typeof ARENA_ENV_BY_ID].enemySpeedMult !== 1)!;
     arenaState.env = env as never;
