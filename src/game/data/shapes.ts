@@ -70,7 +70,7 @@ function blocksOf(file: ModelFile, unit: number, open: boolean): Block[] {
 export const modelShape = (file: ModelFile, unit: number): Shape => shapeFrom(blocksOf(file, unit, false));
 
 /** a block turned to the left by so many quarters about the upright through the origin */
-function turned([x0, y0, z0, x1, y1, z1]: Block, quarters: number): Block {
+export function turned([x0, y0, z0, x1, y1, z1]: Block, quarters: number): Block {
   return quarters <= 0 ? [x0, y0, z0, x1, y1, z1] : turned([z0, y0, -x1, z1, y1, -x0], quarters - 1);
 }
 
