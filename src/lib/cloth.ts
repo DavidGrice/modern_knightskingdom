@@ -95,6 +95,8 @@ class Cloth extends THREE.Mesh {
 }
 
 export const isCloth = (object: THREE.Object3D): boolean => object instanceof Cloth;
+/** whether `mesh` waves, be it a batch of cloths */
+export const waves = (mesh: THREE.Mesh): boolean => mesh.geometry.hasAttribute('sway');
 
 /** Has the cloths of the model `name` wave, as it comes out of its .glb file: `meshes`, one to a material. */
 export async function unfurlGlb(name: string, meshes: readonly THREE.Mesh[]): Promise<void> {

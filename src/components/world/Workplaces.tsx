@@ -4,6 +4,7 @@
 import { Suspense } from 'react';
 import { cropGrowTime } from '@/game/data/derivedStats';
 import { STALL_GOODS } from '@/game/data/dressing';
+import { LIGHTS } from '@/game/data/lights';
 import { fieldAt, HEARTH, RIPE, wheatStage } from '@/game/data/workBuilds';
 import { GROW_TIME, useGameStore } from '@/game/store/gameStore';
 import Crackle from './Crackle';
@@ -17,7 +18,7 @@ export function Smithy() {
     <>
       <Piece type="forge" />
       <Suspense fallback={null}>
-        <LabFlame height={0.6} position={[x, y, z]} intensity={7} distance={7} />
+        <LabFlame height={0.6} position={[x, y, z]} light={LIGHTS.forge} />
         <LabFlame height={0.4} position={[x - 0.5, y, z + 0.15]} light={false} />
         <LabFlame height={0.45} position={[x + 0.45, y, z + 0.1]} light={false} />
       </Suspense>

@@ -13,8 +13,10 @@ import * as THREE from 'three';
 import { dungeonState, type DungeonRoom } from '@/game/dungeon';
 import { standsAt } from '@/game/data/buildables';
 import { MODELS } from '@/game/data/dressing';
+import { LIGHTS } from '@/game/data/lights';
 import { InstancedPiece, type InstancedNode } from './InstancedProps';
 import PropModel from './PropModel';
+import Shine from './Shine';
 import Torch from './Torch';
 import RiggedFigure from '../character/RiggedFigure';
 import { navSteer, type NavAgent } from '@/game/navgrid';
@@ -126,7 +128,7 @@ function RelicMarker({ room, ox, oz }: { room: DungeonRoom; ox: number; oz: numb
       <Suspense fallback={null}>
         <PropModel url={MODELS.chest.model} />
       </Suspense>
-      <pointLight intensity={0.7} distance={4.5} color="#e8c141" />
+      <Shine light={LIGHTS.relic} position={[0, 0.9, 0]} />
     </group>
   );
 }

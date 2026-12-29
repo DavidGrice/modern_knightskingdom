@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { isCloth, unfurlGlb } from '@/lib/cloth';
+import { FlameMaterial, flamesOf, setTurning } from '@/lib/flames';
 import { dull, isTree } from '@/lib/landscape';
 import { meshesOf } from '@/lib/meshesOf';
 import { pictureName } from '@/lib/modelPictures';
@@ -126,6 +127,15 @@ describe('visitedBake', () => {
       expect(Math.hypot(...swing(loaded))).toBeGreaterThan(0.5);
       expect(swing(now)).toEqual(swing(loaded).map((v) => expect.closeTo(times * v, 6)));
       expect(now.run.getW(0)).toBeCloseTo(loaded.run.getW(0) / Math.sqrt(times), 4);
+    });
+
+    it('has its torches burn as large as it is', () => {
+      const [w, h] = [bx - ax, by - ay], torch = new THREE.PlaneGeometry(w / 4, h / 4).toNonIndexed().translate(x, (ay + by) / 2, z);
+      setTurning(torch, 0, 6);
+      const { land } = visitedBake(bake(16, { 15: new THREE.Mesh(torch, new FlameMaterial()) }), place);
+      const [flame] = flamesOf((land.getObjectByName('mesh_0_15') as THREE.Mesh).geometry), [loaded] = flamesOf(torch);
+      expect(loaded.tall).toBeCloseTo(h / 4, 3);
+      expect(flame.tall).toBeCloseTo(times * h / 4, 3);
     });
   });
 
