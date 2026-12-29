@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import type { GameState } from '@/game/store/gameStore';
 import { foesIn, KIND_LABEL } from '@/game/combat';
+import { inRoom } from '@/game/data/interiors';
 import { courtHere, isNpcPresent } from '@/game/data/npcs';
 import { livesIn } from '@/game/data/villagers';
 import { EYE_HEIGHT } from '@/game/data/world';
@@ -71,9 +72,11 @@ export function readAim(st: GameState, camera: THREE.Camera, aimTimer: { current
   aimTimer.current = LOOK_EVERY;
   const { position } = camera;
   const who = frozen ? null : aimAt(position, camera.getWorldDirection(look), peopleHere(st));
-  // a foe is not given away through a hill or a wall, for no shot reaches him there either (nor out of a room, whose walls
-  // are nothing to the land outside)
-  aimState.target = who?.standing === 'hostile' && (st.interior || hidden(who.distance, position, look, st.destination)) ? null : who;
+  // A foe is not given away through a hill or a wall, for no shot reaches him there either. (The walls of a room are nothing to
+  // the land outside: whoever is in it with the player is seen, and nobody else.)
+  const unseen = !!who && who.standing === 'hostile'
+    && (st.interior ? !inRoom(st.interior, st.buildings, who) : hidden(who.distance, position, look, st.destination));
+  aimState.target = unseen ? null : who;
 }
 
 /** nobody reads the aim any more: whoever was looked at last is so no longer */

@@ -123,6 +123,17 @@ describe('a figure drawn', () => {
       seen.push(made[0].rig.group.visible);
     }
     expect(seen).toEqual([true, false, true, true, false]);
+    // …which it asks anew all the time, and not only as it is rendered
+    let sought = false;
+    await world!.unmount();
+    made.length = 0;
+    await stand({ lodExempt: () => sought }, [reach + 5, 0, 0]);
+    const shown: boolean[] = [];
+    for (sought of [false, true, false]) {
+      await world!.frames(20);
+      shown.push(made[0].rig.group.visible);
+    }
+    expect(shown).toEqual([false, true, false]);
     // and is back as the player comes nearer
     await world!.unmount();
     made.length = 0;

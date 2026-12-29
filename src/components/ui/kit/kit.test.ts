@@ -182,11 +182,11 @@ describe('the parts of the kit', () => {
     const times = how.map((props) => {
       const { unmount } = render(h(Slot, { mark: 'marked', name: 'Mark', onPress: done, ...props }));
       const slot = screen.getByRole('button');
-      const said = ([['touch', 1], ['touch', 0], ['mouse', 1], [null, 0]] as const).map(([pointerType, detail]) => {
+      const said = ([['touch', 1], ['touch', 0], [null, 0], ['mouse', 1]] as const).map(([pointerType, detail]) => {
         done.mockClear();
         if (pointerType) fireEvent.pointerDown(slot, { pointerType });
         const down = done.mock.calls.length;
-        if (detail || !pointerType) fireEvent.click(slot, { detail }); // (the second touch comes to no click)
+        if (detail || !pointerType) fireEvent.click(slot, { detail }); // (the second touch comes to no click, and the key right after it does)
         return [down, done.mock.calls.length];
       });
       unmount();

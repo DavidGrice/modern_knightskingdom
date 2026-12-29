@@ -4,6 +4,7 @@ import { audio } from '@/lib/audio';
 import { SADDLE_Y } from '@/lib/horses';
 import { block, plate } from '@/testing/ground';
 import { useEnemyStore } from '@/game/combat';
+import { pocketFor } from '@/game/data/interiors';
 import { NPC_BY_ID } from '@/game/data/npcs';
 import { defenderState, registerDefender } from '@/game/defenders';
 import { worldEnv } from '@/game/env';
@@ -176,13 +177,22 @@ describe('the readout', () => {
       expect(named(behind, 0, 1.2, -8)).toBeNull();
     });
 
-    it('is not given out of a room, whose walls the land outside knows nothing of; nor kept once nobody looks any more', () => {
+    it('is not given out of a room, whose walls the land outside knows nothing of, but is within it; nor kept once nobody looks any more', () => {
       spawn(0, -20);
       const eye: [number, number, number] = [0, 1.6, 0];
       expect(named(eye, 0, 1.2, -20)).toBe('bandit');
-      useGameStore.setState({ interior: 'hut' });
+      useGameStore.setState({ interior: 'hall' });
       expect(named(eye, 0, 1.2, -20)).toBeNull();
-      useGameStore.setState({ interior: null });
+      // …but one who has come into it is
+      const { x, z } = pocketFor('keep', 'hall');
+      useGameStore.setState({ buildings: [wall(0, { id: 'hall', type: 'keep' })] });
+      Object.assign(playerState, { x, z: z - 2 });
+      const there = spawn(x, z + 1);
+      expect(named([x, 1.6, z - 2], x, 1.2, z + 1)).toBe('bandit');
+      there.mob.z = z + 14;
+      expect(named([x, 1.6, z - 2], x, 1.2, z + 14)).toBeNull();
+      Object.assign(playerState, { x: 0, z: 0 });
+      useGameStore.setState({ interior: null, buildings: [] });
       named(eye, 0, 1.2, -20);
       aimState.screen.vis = true;
       dropAim();

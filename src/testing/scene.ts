@@ -50,7 +50,7 @@ export async function mountScene(element: ReactNode, { width, height } = { width
   const canvas = Object.assign(new EventTarget(), { ...size, style: {} }) as unknown as HTMLCanvasElement;
   const gl = {
     domElement: canvas, shadowMap: {}, renderLists: { dispose() {} }, xr: { addEventListener() {}, removeEventListener() {} },
-    capabilities: { getMaxAnisotropy: () => 1 }, render() {}, setPixelRatio() {}, setSize() {}, dispose() {}, forceContextLoss() {},
+    capabilities: { getMaxAnisotropy: () => 1 }, render() {}, getPixelRatio: () => 1, setPixelRatio() {}, setSize() {}, dispose() {}, forceContextLoss() {},
   } as unknown as THREE.WebGLRenderer;
   const root = createRoot(canvas);
   await root.configure({ gl, size, events, frameloop: 'never' });
