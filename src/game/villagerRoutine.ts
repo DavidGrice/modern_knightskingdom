@@ -3,7 +3,8 @@
 //
 // A newcomer comes up the road. Whoever has a trade goes out to the work and home with the load, in step with the timer
 // that pays for it (villagerSlice.ts's tickVillagers). A builder goes to the site that waits. Whoever has no trade calls
-// at the pond in the morning, the stall at noon and the fire in the evening. And everybody else strolls about home.
+// at the pond in the morning, the stall at noon and the fire from sundown on. When the day's work is done everybody comes
+// to the fire, until it is time for bed (ai/actions/sleep.ts). And whoever has nowhere to be strolls about home.
 //
 // All of it in the world they live in, never at what stands in another: worlds lie kilometres apart in one space.
 import { roadSpeedMult } from './data/road';
@@ -11,6 +12,7 @@ import { tripDone } from './data/trips';
 import { isWorkingHours, JOB_NODE_KIND, settlementAnchor, strollPoint } from './data/villagers';
 import { POND } from './data/world';
 import { worldEnv } from './env';
+import { seatByFire } from './fireside';
 import { navSteer, type NavAgent } from './navgrid';
 import { siteRuinIn } from './sites/sites';
 import { bestStore } from './storage';
@@ -35,7 +37,7 @@ export interface Walker extends NavAgent {
   tx: number;
   tz: number;
   pause: number;
-  /** their own place in any ring they join, round the fire or the stall */
+  /** their own place in the ring round the pond or the stall */
   seat: number;
   /** how far over the bare ground they stand (game/walking.ts) */
   lift?: number;
@@ -82,12 +84,32 @@ function worksite(v: Villager, home: Spot, st: Game): Spot | null {
   return at;
 }
 
-/** where whoever has no trade is to be found at this hour, and how far from its middle they stand */
-function gathering(v: Villager, st: Game): (Spot & { ring: number }) | null {
-  const t = worldEnv.time;
-  if (t > 0.28 && t < 0.4) return isHome(v) ? { x: POND.x, z: POND.z, ring: POND.radius + 1.6 } : null;
-  const at = t > 0.44 && t < 0.56 ? standing(v, 'market_stall', st) : t > 0.72 && t < 0.9 ? standing(v, 'campfire', st) : null;
-  return at && { x: at.x, z: at.z, ring: 1.8 };
+/** what a builder works at: the first site that waits, else a ruin on a socket site (tickVillagers' builder pass, in its own
+ *  order) */
+const siteFor = (v: Villager, st: Game): Spot | null =>
+  st.buildings.find((b) => !isBuilt(b) && inWorld(b, v.world)) ?? siteRuinIn(st, v.world ?? null);
+
+/** Whether somebody stays at their work in the rain: a merchant has the stall's awning, and the walls go up only as long as
+ *  a builder stands at them. */
+export function worksInRain(v: Villager, st: Game): boolean {
+  if (!isWorkingHours(worldEnv.time)) return false;
+  return !!(v.job === 'merchant' ? standing(v, 'market_stall', st) : v.job === 'builder' && siteFor(v, st));
+}
+
+/** Where somebody without work just now is to be found at this hour, and what they look at there. The mornings and noons are
+ *  for those who have no trade at all, who are also the first at the fire. */
+function gathering(v: Villager, w: Walker, st: Game): { at: Spot; about: Spot } | null {
+  const t = worldEnv.time, idle = v.job === 'idle';
+  const fire = !isWorkingHours(t) || (idle && t > 0.72) ? standing(v, 'campfire', st) : null;
+  if (fire) {
+    const at = seatByFire(v, fire, st);
+    return at && { at, about: fire };
+  }
+  if (!idle) return null;
+  const pond = t > 0.28 && t < 0.4 && isHome(v), about = pond ? POND : t > 0.44 && t < 0.56 ? standing(v, 'market_stall', st) : null;
+  if (!about) return null;
+  const ring = pond ? POND.radius + 1.6 : 1.8, at = { x: about.x + Math.cos(w.seat) * ring, z: about.z + Math.sin(w.seat) * ring };
+  return waterAt(at.x, at.z, 0.6) ? null : { at, about }; // (the pond's ring runs close along the water)
 }
 
 /** One frame of it: moves the walker, and returns the clip it looks like (null: whichever is playing). */
@@ -105,7 +127,7 @@ export function routine(v: Villager, w: Walker, home: Spot, dt: number): string 
   }
 
   // to the work for the first seven tenths of a trip, home with the load for the rest; a merchant keeps the stall
-  const work = worksite(v, home, st);
+  const working = isWorkingHours(worldEnv.time), work = working ? worksite(v, home, st) : null;
   if (work) {
     const hauling = v.job !== 'merchant' && tripDone(v, st.perks, st.villagerProgress[v.id]) >= 0.7;
     const to = hauling ? bestStore(st.buildings, (b) => inWorld(b, v.world)) ?? settlementAnchor(v.world, st.claimedWorlds) : work;
@@ -115,27 +137,20 @@ export function routine(v: Villager, w: Walker, home: Spot, dt: number): string 
     return hauling ? REST : WORK;
   }
 
-  // the builder: the first site that waits, else a ruin on a socket site (tickVillagers' builder pass, in its own order)
-  if (v.job === 'builder' && isWorkingHours(worldEnv.time)) {
-    const site = st.buildings.find((b) => !isBuilt(b) && inWorld(b, v.world)) ?? siteRuinIn(st, v.world ?? null);
-    if (site) {
-      const way = navSteer(w, site.x, site.z, dt);
-      if (way.dist >= 1.8) return walk(w, way, 1.1, dt);
-      turn(w, way.nx, way.nz, 3, dt);
-      return WORK;
-    }
+  const site = working && v.job === 'builder' ? siteFor(v, st) : null;
+  if (site) {
+    const way = navSteer(w, site.x, site.z, dt);
+    if (way.dist >= 1.8) return walk(w, way, 1.1, dt);
+    turn(w, way.nx, way.nz, 3, dt);
+    return WORK;
   }
 
-  const spot = v.job === 'idle' ? gathering(v, st) : null;
+  const spot = gathering(v, w, st);
   if (spot) {
-    const x = spot.x + Math.cos(w.seat) * spot.ring;
-    const z = spot.z + Math.sin(w.seat) * spot.ring;
-    if (!waterAt(x, z, 0.6)) { // (the pond's ring runs close along the water)
-      const way = navSteer(w, x, z, dt);
-      if (way.dist >= 0.5) return walk(w, way, 0.9, dt);
-      turn(w, spot.x - w.x, spot.z - w.z, 2, dt);
-      return REST;
-    }
+    const way = navSteer(w, spot.at.x, spot.at.z, dt);
+    if (way.dist >= 0.5) return walk(w, way, 0.9, dt);
+    turn(w, spot.about.x - w.x, spot.about.z - w.z, 2, dt);
+    return REST;
   }
 
   if (w.pause > 0) {

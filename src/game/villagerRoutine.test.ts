@@ -4,6 +4,7 @@ import { villagerHomeSpot } from './data/villagers';
 import { POND } from './data/world';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { worldEnv } from './env';
+import { yawTo } from './facing';
 import { useGameStore } from './store/gameStore';
 import type { CharacterConfig, PlacedBuilding, ResourceNodeState, Villager, VillagerJob } from './types';
 import { arriveByRoad, registerVillagerMob, villagerMobs } from './villagerMobs';
@@ -130,6 +131,52 @@ describe('whoever has no trade', () => {
     expect(apart(live(v, 60, w).w, { x: RX + 8, z: RZ - 6 })).toBeLessThan(2.4);
     worldEnv.time = 0.8;
     expect(apart(live(v, 60, w).w, { x: RX - 7, z: RZ + 7 })).toBeLessThan(2.4);
+  });
+});
+
+describe('the evening', () => {
+  const EVENING = 20.5 / 24;
+  const TRADES: VillagerJob[] = ['lumberjack', 'farmer', 'merchant', 'builder', 'idle', 'miner'];
+
+  it('begins when the work is done: whoever has a trade leaves it for the fire', () => {
+    useGameStore.setState({
+      nodes: [tree('t1', 12, -8)],
+      buildings: [piece('f1', 'campfire', -7, 7), piece('p1', 'farmplot', 12, 6), piece('s1', 'market_stall', 8, -12), piece('w1', 'fence', 16, 2, undefined, 0.2)],
+    });
+    trip(0.2);
+    for (const [job, at] of [['lumberjack', { x: 12, z: -8 }], ['farmer', { x: 12, z: 6 }], ['merchant', { x: 8, z: -12 }], ['builder', { x: 16, z: 2 }]] as const) {
+      const v = somebody(job);
+      worldEnv.time = 19.9 / 24;
+      const { w } = live(v, 40);
+      expect([job, apart(w, at) < 1.9]).toEqual([job, true]);
+      worldEnv.time = EVENING;
+      const { clip } = live(v, 60, w);
+      expect([job, apart(w, { x: -7, z: 7 }) < 2.4, clip]).toEqual([job, true, 'anim_r_restpose']);
+    }
+  });
+
+  it('finds everybody in a place of their own round the fire, clear of it and of what stands about, and looking at it', () => {
+    for (const world of [undefined, RUINS]) {
+      const [x, z] = world ? [RX + 4, RZ + 4] : [6, 6];
+      const folk = TRADES.map((job, i): Villager => ({ id: `v${i}`, name: `V${i}`, job, world }));
+      // (a guard has no place there, and a barrel stands in one)
+      useGameStore.setState({ villagers: [{ id: 'g1', name: 'Gil', job: 'defender' }, ...folk], buildings: [piece('f1', 'campfire', x, z, world), piece('b1', 'barrel', x + 2, z, world)] });
+      worldEnv.time = EVENING;
+      const at = folk.map((v) => live(v, 60).w);
+      for (const [i, w] of at.entries()) {
+        const ring = apart(w, { x, z });
+        expect([world, i, ring > 1.3, ring < 2.4, apart(w, { x: x + 2, z }) > 0.7]).toEqual([world, i, true, true, true]);
+        expect(Math.cos(w.yaw - yawTo(w, { x, z }))).toBeGreaterThan(0.95);
+        for (const other of at.slice(0, i)) expect(apart(w, other)).toBeGreaterThan(0.8);
+      }
+    }
+  });
+
+  it('is a stroll about home where there is no fire', () => {
+    const v = somebody('lumberjack'), home = homeOf(v);
+    useGameStore.setState({ nodes: [tree('t1', home.x + 25, home.z)] });
+    worldEnv.time = EVENING;
+    live(v, 90, undefined, (w) => { expect(apart(w, home)).toBeLessThan(14.1); });
   });
 });
 

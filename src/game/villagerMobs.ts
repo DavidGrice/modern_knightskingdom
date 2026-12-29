@@ -15,6 +15,8 @@ interface VillagerMob {
    *  the way in, and seeing them come up it is what makes them arrive rather
    *  than spawn. Cleared by villagerRoutine.ts once they reach the holding. */
   arriving?: boolean;
+  /** they are in a house, out of the rain (ai/actions/takeShelter.ts): nobody sees them */
+  indoors?: boolean;
   /** Mirrors the renderer's own `clip` state, written every frame — debug/
    *  test visibility only (iteration 3.5's AnimationController has nothing
    *  else exposed to confirm which animation actually ended up playing). */
@@ -28,10 +30,13 @@ export function registerVillagerMob(id: string, x: number, z: number): VillagerM
   return villagerMobs[id];
 }
 
-/** Where one of your people is just now, or null before their figure has stood anywhere. A defender's place is kept with
- *  his guard (defenders.ts), and what is here of him is where he was when he was sworn. */
+/** Where one of your people is to be seen just now, or null: before their figure has stood anywhere, and as long as they are
+ *  in a house. A defender's place is kept with his guard (defenders.ts), and what is here of him is where he was when he was
+ *  sworn. */
 export function villagerAt(v: Pick<Villager, 'id' | 'job'>): { x: number; z: number } | null {
-  return (v.job === 'defender' ? defenderState[v.id] : villagerMobs[v.id]) ?? null;
+  if (v.job === 'defender') return defenderState[v.id] ?? null;
+  const mob = villagerMobs[v.id];
+  return mob && !mob.indoors ? mob : null;
 }
 
 /** Put a newcomer on the road, at the far end, and set them walking. */

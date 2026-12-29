@@ -26,6 +26,7 @@
 // leaving the trouble behind — which is also §8's "tier D skips perception
 // entirely" honoured exactly, without a second gate to keep in sync.
 
+import { villagerMobs } from '@/game/villagerMobs';
 import { PERCEPTION } from '../config';
 import type { Agent } from '../core/Agent';
 import { agentManager } from '../core/AgentManager';
@@ -67,10 +68,13 @@ export function updateSenses(agent: Agent, now: number, dt: number): void {
       // Stamped with the region the PLAYER is in, which is what makes it
       // audible to agents in that region and inaudible everywhere else.
       pumpPlayerFootsteps(now, agentManager.activeRegion);
-      updateVision(agent, st, now, pdt);
-      // after vision on purpose — see updateHearing's own header
-      updateHearing(agent, st, now);
-      updateMarked(agent, now);
+      // (Whoever waits in a house for the end of the rain knows nothing of what goes on outside, nor runs out to it.)
+      if (!villagerMobs[agent.id]?.indoors) {
+        updateVision(agent, st, now, pdt);
+        // after vision on purpose — see updateHearing's own header
+        updateHearing(agent, st, now);
+        updateMarked(agent, now);
+      }
     }
   }
 
