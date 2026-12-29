@@ -6,6 +6,7 @@
 // is away, too. One that the player crews is the player's: it does nothing by itself.
 import { buildingsIn } from './byWorld';
 import { foesIn, type EnemyData } from './combat';
+import { stillStands } from './combat/knockdown';
 import { gameClock } from './clock';
 import { crewState } from './crew';
 import { labAssetId } from './data/buildables';
@@ -47,7 +48,7 @@ const far = (b: PlacedBuilding, { mob }: EnemyData): number => Math.hypot(mob.x 
  *  the one nearest to it. (A duel with Storm is settled sword to sword: nothing here is turned on her.) */
 function lookRound(pieces: readonly PlacedBuilding[], foes: readonly EnemyData[]): void {
   taken = [];
-  const up = foes.filter((e) => e.mob.state !== 'dying' && e.kind !== 'storm');
+  const up = foes.filter((e) => stillStands(e) && e.kind !== 'storm');
   if (!up.length) return;
   const stand = pieces.filter(isBuilt);
   const tripped = stand.filter((b) => labIsExplosive(labAssetId(b.type)) && up.some((foe) => far(b, foe) < TRIPPED_WITHIN));
@@ -70,7 +71,7 @@ export function tickEmplacements(dt: number): void {
     lookRound(pieces, foes);
   }
   for (const { b, foe } of taken) {
-    if (b.id === crewState.engineId || foe.mob.state === 'dying') continue;
+    if (b.id === crewState.engineId || !stillStands(foe)) continue;
     const engine = engineAt(b), aim = spotAhead(engine, yawTo(engine, foe.mob));
     if (!bring(engine, aim, TURNS, dt) || gameClock.now() < (readyAt.get(b.id) ?? 0)) continue;
     // (a kill of theirs pays less than the player's own: combat/kill.ts)

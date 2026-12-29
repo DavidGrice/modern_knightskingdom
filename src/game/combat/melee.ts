@@ -17,7 +17,7 @@ import {
 import { combatState } from './state';
 import { foesIn, type EnemyData } from './enemyStore';
 import { resolveEnemyKill } from './kill';
-import { knockDown } from './knockdown';
+import { knockDown, stillStands } from './knockdown';
 import { bite, refresh, type Bite } from './bite';
 import { activeMelee, numbersInHand } from './readied';
 import { hitRaiderProp, RAIDER_PROPS } from './structures';
@@ -123,9 +123,7 @@ export function playerAttack(): boolean {
 
   const fx = -Math.sin(playerState.yaw);
   const fz = -Math.cos(playerState.yaw);
-  const landed: { e: EnemyData; d: number }[] = [];
-  let best: EnemyData | null = null;
-  let bestD = Infinity;
+  const inReach: { e: EnemyData; d: number }[] = [];
   for (const e of foesIn(st.destination)) {
     if (e.mob.state === 'dying') continue;
     const dx = e.mob.x - playerState.x;
@@ -134,10 +132,11 @@ export function playerAttack(): boolean {
     if (d > wp.reach) continue;
     if (!bladeReaches(playerState.y, standingY(e.mob))) continue;
     if ((dx * fx + dz * fz) / (d || 1) < wp.cone) continue;
-    if (wp.sweep) landed.push({ e, d });
-    else if (d < bestD) { best = e; bestD = d; }
+    inReach.push({ e, d });
   }
-  if (best) landed.push({ e: best, d: bestD });
+  // (whoever lies beaten is struck only where there is nobody else to strike)
+  const there = inReach.some(({ e }) => stillStands(e)) ? inReach.filter(({ e }) => stillStands(e)) : inReach;
+  const landed = wp.sweep ? there : there.sort((a, b) => a.d - b.d).slice(0, 1);
   // nothing living in reach — but the raiders' ram is a legitimate target,
   // and breaking it before it reaches the gate is the whole point of having
   // defenders on the wall

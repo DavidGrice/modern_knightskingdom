@@ -31,6 +31,8 @@ import { postLadders } from '../guardPost';
 import { campaignGateWorked, campaignPieceSet } from '@/game/campaign';
 import { setAlight } from '@/game/hideoutAssault';
 import { siegeAct } from '@/game/strongholdSiege';
+import { bind } from '@/game/prisoners/bind';
+import { isCaptainOut } from '@/game/combat/captain';
 import { gameClock } from '../clock';
 
 /** J49 · the most hammer swings any one piece can ask for. At the construct
@@ -59,6 +61,12 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
     takeUp(t.id);
   } else if (t.kind === 'villager') {
     talkTo(t.id);
+  } else if (t.kind === 'bind') {
+    bind();
+  } else if (t.kind === 'lock_up') {
+    st.lockUp(t.id);
+  } else if (t.kind === 'let_go') {
+    st.loseLed('let go', isCaptainOut);
   } else if (t.kind === 'merchant') {
     audio.play('villager', 0.8, false);
     st.setPanel('shop');

@@ -1,12 +1,14 @@
 // What happens is written down once, where it is settled, and told in words that are so.
 import { describe, expect, it } from 'vitest';
 import { begin, game } from '@/testing/session';
+import { captainNo, captainOf, leaderOf } from './captains';
 import { newsIn, remember, REMEMBERED } from './chronicle';
 import { HAPPENINGS } from './data/happenings';
 import { HIDEOUT_AT } from './data/hideouts';
 import { SETTLEMENT_FOUNDING } from './data/settlements';
 import { nameOfWorld } from './encounters/ways';
 import { worldEnv } from './env';
+import { freshHideouts, hideoutOf } from './hideouts';
 import { useGameStore } from './store/gameStore';
 import { strongholdSite } from './strongholds';
 import type { Happening, HappeningKind } from './types';
@@ -76,6 +78,24 @@ describe('it is written down', () => {
     game().damageBuilding('a', 1e6, 'was rammed down', true);
     game().damageBuilding('b', 1e6, 'was rammed down', true);
     expect(told()).toEqual(['The Castle Wall and 1 more piece of your homestead fell.']);
+  });
+
+  it('when a captain falls or is bound, when somebody is locked up, and when a captain gets free, but not for every raider who runs', () => {
+    const RIVER = 'template-03', band = () => hideoutOf(game().hideouts, RIVER)!, cell = { id: 'cell', type: 'oc6094-2', x: 0, z: 0, rot: 0 as const, built: 1 };
+    begin({ hideouts: freshHideouts(0), buildings: [cell], chronicle: [] });
+    const [first, second] = [captainOf(band())!.called, captainNo(RIVER, { n: leaderOf(band()).n + 1, rank: 1 })!.called], captain = { ...leaderOf(band()), n: leaderOf(band()).n + 1 };
+    game().captainFalls(RIVER, false);
+    game().captainFalls(RIVER, false, true);
+    game().takePrisoner({ kind: 'captain', band: RIVER, captain, name: second });
+    game().loseLed('ran', () => false);
+    game().takePrisoner({ kind: 'bandit', band: null, name: 'Wymond' });
+    game().loseLed('let go', () => false);
+    game().takePrisoner({ kind: 'bandit', band: null, name: 'Hodge' });
+    game().lockUp('cell');
+    expect(told()).toEqual([
+      `${first}, who led the outlaws against you, fell.`, `You took ${second} prisoner.`, `${second}, who was your prisoner, got free.`,
+      'Hodge the Bandit was locked up in your jail.',
+    ]);
   });
 
   it('when others bring down a part of the castle, but not when the player does, nor when it is a piece of a stronghold', () => {

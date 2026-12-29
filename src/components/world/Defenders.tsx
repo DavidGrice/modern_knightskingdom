@@ -31,6 +31,7 @@ import { findHisFeet, guardsPost, isBetween, isUpThere, leadsHere, pass, socketO
 import { getNavGrid, headFor, inSight, navBlocked, navReachable, navSteer, straightTo } from '@/game/navgrid';
 import { footing, heldFor, isBy, notHeld, stopAtEdge, stopAtSolids, tellHeld } from '@/game/walking';
 import { feetOf } from '@/game/hitbox';
+import { stillStands } from '@/game/combat/knockdown';
 import { aimFor } from '@/game/combat/sightline';
 import { KEEP_SITE_ID, siteById, siteSocketWorld } from '@/game/sites/sites';
 import { hashId } from '@/lib/rng';
@@ -301,7 +302,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
     if (target) after.current = { id: target.id, x: ds.x, z: ds.z };
     else if (after.current && (order === 'patrol' || order === 'scout')) {
       const { id, x, z } = after.current, eyes = (order === 'scout' ? SCOUT_EYES : ENGAGE_RADIUS) + KEEPS_IN_SIGHT;
-      target = enemies.find((e) => e.id === id && e.mob.state !== 'dying' && Math.hypot(e.mob.x - x, e.mob.z - z) < eyes) ?? null;
+      target = enemies.find((e) => e.id === id && stillStands(e) && Math.hypot(e.mob.x - x, e.mob.z - z) < eyes) ?? null;
     }
     if (!target) after.current = null;
     ds.busy = !!target;
@@ -464,7 +465,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
 
     isAbout('fight');
     // a raider who is up on the wall with him comes before those at its foot
-    const alive = enemies.filter((e) => e.mob.state !== 'dying');
+    const alive = enemies.filter(stillStands);
     const isLevel = (e: EnemyData) => Math.abs(feetOf(e.mob).y - ds.y) < LEVEL;
     if (loadout !== 'bow' && isUpThere(ds)) {
       target = alive.find((e) => isLevel(e) && Math.hypot(e.mob.x - ds.x, e.mob.z - ds.z) < ALONG_THE_WALL) ?? target;

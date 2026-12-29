@@ -8,6 +8,7 @@
 import { useGameStore, type GameState } from '@/game/store/gameStore';
 import { captainFights } from '@/game/combat/captain';
 import { foesIn, useEnemyStore, type EnemyData } from '@/game/combat/enemyStore';
+import { isBeaten } from '@/game/combat/knockdown';
 import { isBuilt, isHomeBuilding, type CaptainDeed, type ItemId, type Villager } from '@/game/types';
 import { BUILDABLE_BY_ID } from '@/game/data/buildables';
 import { ATTACK_CD, ATTACK_DMG, breakPoint } from '@/game/data/enemies';
@@ -54,7 +55,7 @@ export function garrisonStands(st: Pick<GameState, 'villagers'>): boolean {
 
 /** The raid as the resolver reads it, from the live game: every home defender not downed at his live health (a figure
  *  not yet drawn, at his full), posted up or not; every raider standing at his, striking a guard as blows.ts does and
- *  breaking as breaksAndRuns has him (one running already out of the fight); a raider carrying goods counted a thief,
+ *  breaking as breaksAndRuns has him (one running already, or beaten, out of the fight); a raider carrying goods counted a thief,
  *  and one already running for the road taking no more; the homestead's pieces (never the keep's foundation) and its
  *  stores. */
 export function raidField(st: GameState, raiders: EnemyData[]): RaidField {
@@ -64,15 +65,16 @@ export function raidField(st: GameState, raiders: EnemyData[]): RaidField {
   }).filter((d) => d.fighter.hp > 0);
   const homeStore = (x: number, z: number) => nearestStore(st.buildings, x, z, isHomeBuilding) ?? { x: HOME_X, z: HOME_Z };
   const field: RaidField['raiders'] = raiders.map((e) => {
+    const isOut = e.mob.fleeing || isBeaten(e);
     const thief = !!e.thief || haulOf(e.carried) > 0;
     const at = homeStore(e.mob.x, e.mob.z);
     return {
       fighter: {
         hp: e.hp, dmg: (e.ranged ? RANGED_DMG : ATTACK_DMG[e.kind]) * e.scale, cd: e.ranged ? RANGED_ATTACK_CD : ATTACK_CD[e.kind],
       },
-      breaksAt: e.mob.fleeing ? Infinity : breakPoint(e),
+      breaksAt: isOut ? Infinity : breakPoint(e),
       thief, carried: { ...e.carried },
-      atStores: e.mob.fleeing ? Infinity : Math.hypot(at.x - e.mob.x, at.z - e.mob.z) / THIEF_PACE,
+      atStores: isOut ? Infinity : Math.hypot(at.x - e.mob.x, at.z - e.mob.z) / THIEF_PACE,
     };
   });
   // the thieves after every raider who fights, as the garrison comes to them

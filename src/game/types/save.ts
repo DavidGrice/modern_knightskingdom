@@ -2,7 +2,7 @@
 // the former monolithic game/types.ts (CLN-08).
 import type { CharacterConfig, DifficultyId, ItemId, SkillId } from './core';
 import type {
-  Blueprint, CaravanRun, ClaimedPlot, CultivatedPlot, Happening, Hideout, MarketEntry, PlacedBuilding, RoadMemory, Settlement, Size,
+  Blueprint, CaravanRun, ClaimedPlot, CultivatedPlot, Happening, Hideout, MarketEntry, PlacedBuilding, Prisoner, RoadMemory, Settlement, Size,
   WaterFeature,
 } from './world';
 import type { Alliance, CompanionState, Villager } from './villagers';
@@ -286,4 +286,6 @@ export interface SaveGame {
   road?: RoadMemory;
   /** what has happened in the realm of late, oldest first (game/chronicle.ts). Absent = nothing that was written down. */
   chronicle?: Happening[];
+  /** whom the player has bound, led or in a jail (game/prisoners/). Absent = nobody. */
+  prisoners?: Prisoner[];
 }

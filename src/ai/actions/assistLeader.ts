@@ -42,6 +42,7 @@
 import { companionStrike, registerCompanionCombat } from '@/game/companion';
 import { foesIn, type EnemyData } from '@/game/combat';
 import { attackClip, loadoutArms } from '@/game/combat/fightClips';
+import { stillStands } from '@/game/combat/knockdown';
 import { anyMarks, markedFoe } from '@/game/markedFoes';
 import { useGameStore } from '@/game/store/gameStore';
 import { playerState } from '@/game/playerState';
@@ -57,7 +58,7 @@ const { leashDistance, markLeashDistance } = COMBAT.engageCompanion;
 const fromPlayer = ({ x, z }: { x: number; z: number }) => Math.hypot(playerState.x - x, playerState.z - z);
 
 /** (no blade reaches somebody up on a wall: that is for bows and engines) */
-const inTheFight = ({ mob }: EnemyData): boolean => mob.state !== 'dying' && !mob.elevated;
+const inTheFight = (e: EnemyData): boolean => stillStands(e) && !e.mob.elevated;
 const within = (leash: number, { lastKnownPosition }: Belief): boolean => fromPlayer(lastKnownPosition) <= leash;
 
 /** the foe whom the player has marked for him to fight, by what he knows of them (perception/MarkSense.ts) */

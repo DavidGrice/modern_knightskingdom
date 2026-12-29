@@ -77,11 +77,12 @@ export class MinifigAnimator {
       fromTurn.copy(posed);
       fromPlace.copy(joint.position);
     }
+    // (the first it plays is there at once: whoever lies on the ground as he comes into the picture did not just fall over)
+    this.fade = this.clipName ? FADE : 0;
     this.clip = clip;
     this.clipName = name;
     this.cue = opts.cue;
     this.time = (opts.from ?? 0) / CLIP_FPS;
-    this.fade = FADE;
     this.loop = opts.loop ?? true;
     this.timeScale = opts.timeScale ?? 1;
     this.onEnd = opts.onEnd ?? null;

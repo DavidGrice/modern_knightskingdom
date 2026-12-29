@@ -21,6 +21,7 @@
 // per tick with the rest round-robined to the next tick.
 
 import { foesIn } from '@/game/combat';
+import { stillStands } from '@/game/combat/knockdown';
 import { getNavGridOrNull, type NavGrid } from '@/game/navgrid';
 import { playerState } from '@/game/playerState';
 import { PERCEPTION, VISION_HALF_COS } from '../config';
@@ -111,8 +112,8 @@ function collectCandidates(agent: Agent, range2: number): void {
     const e = enemies[i];
     // a corpse mid-death-animation is not a threat and should stop being one
     // the instant it starts falling, not 12 seconds later when its belief
-    // finally decays out
-    if (e.mob.state === 'dying') continue;
+    // finally decays out; nor is one who lies beaten
+    if (!stillStands(e)) continue;
     // Princess Storm is nobody's hostile but the player's. Her duel is first
     // blood between the two of them, and her own side already keeps it that
     // way (game/enemyAi/targeting.ts never lets her target a defender, Tam or a villager).

@@ -24,6 +24,7 @@ const raiders = ({ name = 'raiders' }: Happening) => name;
 /** ...and for those who saw them: "outlaws" and "raiders", as they are called whose name nobody knows, are not all there are */
 const theRaiders = (h: Happening) => raiders(h).replace(/^[a-z]+$/, 'the $&');
 const some = ({ name = 'somebody' }: Happening) => name;
+const captain = ({ name = 'the captain of the outlaws' }: Happening) => name;
 const there = ({ name = 'the edge of the wild' }: Happening) => name;
 
 export const HAPPENINGS: Readonly<Record<HappeningKind, Told>> = {
@@ -126,6 +127,35 @@ export const HAPPENINGS: Readonly<Record<HappeningKind, Told>> = {
       ({ name = 'the outlaws' }) => saying(`So the camp of ${name} is gone. A quiet night is a strange thing. I believe that I could get used to it.`, 'That was the idea.', 'It is a very good idea. Have some more of those.', 'flame'),
     ],
     road: ({ name = 'the outlaws' }) => `Somebody has burned down the camp of ${name}. I slept through the night for once. If it was you, sleep well yourself.`,
+  },
+  captainFell: {
+    chronicle: (h) => `${capital(captain(h))}, who led the outlaws against you, fell.`,
+    village: [
+      (h) => saying(`They say that ${captain(h)} has fallen. I have put away the pitchfork that I slept beside.`, 'You will sleep better without it.', 'I do not know. One grows fond of a pitchfork.', 'swords'),
+    ],
+    road: (h) => `So ${captain(h)} has fallen. I told a stranger at the last inn, and he bought me a pie. You may bring me such news at any time.`,
+  },
+  captainTaken: {
+    chronicle: (h) => `You took ${captain(h)} prisoner.`,
+    village: [
+      (h) => saying(`You had ${captain(h)} on a rope! I have told everybody that I was there. I was not, but I would have liked to be.`, 'It was a good rope.', 'I will tell them that I made it.', 'lock'),
+    ],
+    road: (h) => `You took ${captain(h)} alive, I hear. Most of us are happy just to get away.`,
+  },
+  captainFree: {
+    chronicle: (h) => `${capital(captain(h))}, who was your prisoner, got free.`,
+    village: [
+      (h) => saying(`I hear that ${captain(h)} got free. I do hope that we parted as friends.`, 'I would not count on it.', 'Then I will go and look for my pitchfork.', 'eye'),
+    ],
+    road: (h) => `They tell me that ${captain(h)} got free. I walk in the middle of the road now, where I can see both sides of it.`,
+  },
+  lockedUp: {
+    chronicle: (h) => `${capital(some(h))} was locked up in your jail.`,
+    village: [
+      (h) => saying(`You have locked up ${some(h)}. I walked past the jail twice, only to look stern.`, 'Did it help?', 'Somebody waved at me. So, no.', 'lock'),
+      (h) => saying(`They say that you have put ${some(h)} behind bars. I looked at our own door last night, and it has no lock at all.`, 'Nobody wants to rob you.', 'I know. I have seen what we own. But one can be proud too.', 'lock'),
+    ],
+    road: (h) => `So you have locked up ${some(h)}. Behind bars is where I like to meet a raider best.`,
   },
   joined: {
     chronicle: (h) => `${capital(some(h))} joined your homestead.`,

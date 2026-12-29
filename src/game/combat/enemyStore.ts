@@ -31,8 +31,9 @@ interface EnemyMob {
    *  swung on at it this frame (engage.ts's swingAt, dropStaleDraw) */
   draw?: { mark: string; t: number; held: boolean };
   /** G-11 · knocked flat (game/combat/knockdown.ts) — beside `state`, which goes on saying what he was doing: how he
-   *  went down, the seconds since, and a blast's throw (m/s, through his flight) */
-  knock?: { how: 'backward' | 'forward' | 'flyingbackward' | 'flyingforward'; t: number; vx: number; vz: number };
+   *  went down, the seconds since, and a blast's throw (m/s, through his flight). `lies`: he is beaten (combat/beaten.ts),
+   *  and lies there for so many seconds before he gets up */
+  knock?: { how: 'backward' | 'forward' | 'flyingbackward' | 'flyingforward'; t: number; vx: number; vz: number; lies?: number };
   /** G-11 · knockdowns taken: his figure plays its fall from its start on each */
   knocks?: number;
   /** G-11 · the seconds left in which, just up from a knockdown, nothing knocks him down again */

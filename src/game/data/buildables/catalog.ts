@@ -315,10 +315,10 @@ const PREFABS: Buildable[] = [
     cost: { stone: 10, iron_bar: 2 }, buildXp: 35, requiresUnlock: 'smithing' },
   { id: 'oc6094-2', name: 'Jail Cell', ...castle('buildings/oc6094-2'),
     category: 'prefab', snap: GRID, stackable: false,
-    cost: { stone: 12, iron_bar: 2 }, buildXp: 40, requiresUnlock: 'smithing', jail: true },
+    cost: { stone: 12, iron_bar: 2 }, buildXp: 40, requiresUnlock: 'smithing', jail: 2 },
   { id: 'oc6094b5', name: 'Jail Tower', ...castle('buildings/oc6094b5'),
     category: 'prefab', snap: GRID, stackable: false,
-    cost: { stone: 20, wood: 6, iron_bar: 3 }, buildXp: 70, requiresUnlock: 'smithing', jail: true },
+    cost: { stone: 20, wood: 6, iron_bar: 3 }, buildXp: 70, requiresUnlock: 'smithing', jail: 4 },
   { id: 'oc6098b3', name: 'Jewel Tower', ...castle('buildings/oc6098b3'),
     category: 'prefab', snap: GRID, stackable: false,
     cost: { stone: 18, iron_bar: 2, gold: 40 }, buildXp: 65, requiresUnlock: 'keep' },
@@ -448,7 +448,7 @@ const SIEGE: Buildable[] = [
     cost: {}, buildXp: 0, onlyAt: 'challenge-5', fixture: true },
   { id: 'c5_jail', name: "Richard's Jail", icon: '⛓️',
     category: 'prefab', size: [4, 4.32, 2.4], snap: GRID, stackable: false,
-    cost: {}, buildXp: 0, onlyAt: 'challenge-5', fixture: true, jail: true },
+    cost: {}, buildXp: 0, onlyAt: 'challenge-5', fixture: true, jail: 1 },
   // And his workbench in Challenge VI, where the jail is painted (findTarget.ts's workTarget); and the same jail for the
   // player to place, in the colours they gave it, which the challenge unlocks ("Now we have a model jail to use whenever we
   // want it!": data/campaign.ts's JAIL_UNLOCK). It is built anywhere at the Jail Cell's price, and for nothing where the
@@ -459,7 +459,7 @@ const SIEGE: Buildable[] = [
     cost: {}, buildXp: 0, onlyAt: 'challenge-6', fixture: true },
   { id: 'c6_jail', name: "Richard's Jail", icon: '⛓️',
     category: 'prefab', size: [4, 4.32, 2.4], snap: GRID, stackable: false,
-    cost: { stone: 12, iron_bar: 2 }, buildXp: 40, requiresUnlock: 'richards_jail', jail: true },
+    cost: { stone: 12, iron_bar: 2 }, buildXp: 40, requiresUnlock: 'richards_jail', jail: 3 },
 ];
 
 export const BUILDABLES: Buildable[] = [...CRAFTED, ...PREFABS, ...SIEGE, ...GENERATED_BUILDABLES];

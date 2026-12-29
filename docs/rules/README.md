@@ -18,6 +18,7 @@ Short pages, one per subject. Each says how something is done here, where it liv
 | [chronicle.md](chronicle.md) | what happened in the realm: how it is written down, and who tells of it |
 | [roads.md](roads.md) | travelers, robbers and whatever happens on the open road |
 | [captains.md](captains.md) | the outlaw bands' captains, and how a raid of theirs begins and ends |
+| [prisoners.md](prisoners.md) | raiders who are beaten and not killed, bound, led and locked up |
 | [original-files.md](original-files.md) | what the original game's files mean, and what was lost when they were converted |
 | [mosaic.md](mosaic.md) | skills, talents, and the plates, shields, floors and pictures of the great hall |
 

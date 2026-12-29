@@ -73,9 +73,9 @@ const STANDS_STILL = 0.2;
 /** After all that moved him this frame, and since he was last drawn (a step of his own, a shove from his pack, a blow that
  *  threw him back): what is solid stops him on the way from there, and up on a wall so does its edge. But a band's crossbowman
  *  stands on his post (he is spawned on it), whatever moved him: knocked off it, he hung in the air over the bailey.
- *  `isShoved`: one of his own is in his way, who waits his turn there and is not held up. */
+ *  `isShoved`: one of his own is in his way, who waits his turn there and is not held up. Nor is one who lies on the ground. */
 export function holdBack({ data, group, path }: EnemyFrame, dt: number, isShoved = false): void {
-  const m = data.mob, isGoing = m.state === 'chase' && !isShoved, world = data.world ?? null, last = group.current!.position, from = m.standY === undefined ? { x: m.x, z: m.z } : last;
+  const m = data.mob, isGoing = m.state === 'chase' && !isShoved && !m.knock, world = data.world ?? null, last = group.current!.position, from = m.standY === undefined ? { x: m.x, z: m.z } : last;
   if (m.postSocket) {
     m.x = m.homeX;
     m.z = m.homeZ;

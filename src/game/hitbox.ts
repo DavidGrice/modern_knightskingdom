@@ -26,6 +26,11 @@ export function registerHitbox(id: string, boxes: HitBox[]) {
   hitboxes[id] = [...(hitboxes[id] ?? []).filter(({ part }) => (part === 'horse') !== horse), ...boxes];
 }
 
+/** the horse under him is there no more */
+export function unregisterHorse(id: string) {
+  if (hitboxes[id]) hitboxes[id] = hitboxes[id].filter(({ part }) => part !== 'horse');
+}
+
 export function unregisterHitbox(id: string) {
   delete hitboxes[id];
 }

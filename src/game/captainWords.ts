@@ -81,11 +81,11 @@ export function captainLost(band: string | null, left: number | null, weapon: st
 }
 
 /** What a raid's report says of the captain who came with it, `n` in the band's row `h` as the raid is settled: what they did,
- *  or that they fell. */
+ *  or that they fell or were taken prisoner. */
 export function captainInRaid(h: Hideout, n: number, deed: CaptainDeed): string | undefined {
-  const leads = leaderOf(h), fell = leads.n !== n;
-  const who = captainNo(h.destination, fell ? { n, rank: h.fallen?.find((one) => one.n === n)?.rank ?? 1 } : leads);
-  return who ? `${who.called} ${fell ? 'has fallen' : DID[deed]}` : undefined;
+  const leads = leaderOf(h), lost = leads.n === n ? null : h.fallen?.find((one) => one.n === n) ?? { n, rank: 1, taken: false };
+  const who = captainNo(h.destination, lost ?? leads);
+  return who ? `${who.called} ${!lost ? DID[deed] : lost.taken ? 'was taken prisoner' : 'has fallen'}` : undefined;
 }
 
 /** what one did last time, said to the player */
@@ -140,7 +140,7 @@ export function captainPages(hideouts: readonly Hideout[]): CaptainPage[] {
     const { They } = pronouns(captain);
     const living = hasMet(h) ? [page(captain, n, `${They} ${LAST_TIME[deed!]} last time.${captain.horse ? ` ${They} rides a horse now, under the lion of your own shield.` : ''}`)]
       : h.scouted && h.strength > 0 ? [page(captain, n, 'You have heard the name, but you have yet to meet.', false)] : [];
-    const fallen = [...h.fallen ?? []].reverse().map((one) => page(captainNo(h.destination, one)!, one.n, `Fell on day ${one.day}.`));
+    const fallen = [...h.fallen ?? []].reverse().map((one) => page(captainNo(h.destination, one)!, one.n, `${one.taken ? 'Was taken prisoner' : 'Fell'} on day ${one.day}.`));
     return [...living, ...fallen];
   });
 }

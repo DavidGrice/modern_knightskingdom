@@ -9,7 +9,7 @@ A captain leads every raid that an outlaw band sends at the homestead, under a n
 - Each of the five ranks brings a title, a fifth more health and a harder blow. The third and the fifth also bring one more man.
 - Who has only come to defend their camp does not rise, but the player has met them (`deed: 'defended'`), and they say so on their next raid.
 - Who strikes the player down or wins a raid has his shield from then on (`tookShield` in the band's row) and rides to every raid, until they fall. The two horses are the saddled ones that are no house's.
-- One who falls, whoever strikes them down, costs the band a strength, and the next in the list takes over at the first rank. A weapon of the sort they had goes to the Armory, the finer the higher they had risen (`weaponLeft`).
+- One who falls, whoever strikes them down, or is taken prisoner ([prisoners.md](prisoners.md)), costs the band a strength, and the next in the list takes over at the first rank. A weapon of the sort they had goes to the Armory, the finer the higher they had risen (`weaponLeft`).
 
 **What the player is told of them** follows from the band's row, and nothing more is saved for it: the line on the travel map, the pages in the Collection Book, and `captainsKnownIn` for a map (the name, where the camp is, and whether the player has met them or only heard of them). Nobody is named before the player has met them or found their camp. Only a robber on the open road may drop a name earlier.
 

@@ -30,8 +30,9 @@ export interface HideoutSlice {
   /** a raid of this band's was beaten off, at home or at a settlement: it is a strength weaker */
   hideoutBeaten: (destination: string) => void;
   /** a band's captain has fallen, whoever did it: the next takes over, and the weapon they leave goes to the Armory. In a
-   *  raid it is a strength weaker for it as well; not at its own camp, which would be gone at once if that was its last. */
-  captainFalls: (destination: string, inRaid: boolean) => void;
+   *  raid it is a strength weaker for it as well; not at its own camp, which would be gone at once if that was its last.
+   *  `taken`: they did not fall, but the player has bound them. */
+  captainFalls: (destination: string, inRaid: boolean, taken?: boolean) => void;
   /** a fight is over with the captain who came after `n` others: still on their feet, they rise for what they did in it */
   captainReturns: (destination: string, n: number, deed: CaptainDeed) => void;
   /** a band's captain has come to defend its camp: from now on they and the player have met */
@@ -103,12 +104,13 @@ export const createHideoutSlice: SliceCreator<HideoutSlice> = (set, get) => {
       st.notify(h.strength === 1 ? `${who} are beaten, for now.` : `${who} are weaker now. They have lost men.`);
     },
 
-    captainFalls: (destination, inRaid) => {
+    captainFalls: (destination, inRaid, taken) => {
       const st = get(), day = worldEnv.dayCount, h = hideoutOf(st.hideouts, destination), captain = h && captainOf(h);
       if (!captain) return;
-      const hideouts = captainFallen(inRaid ? weakenedHideouts(st.hideouts, destination, day) : st.hideouts, destination, day);
+      const hideouts = captainFallen(inRaid ? weakenedHideouts(st.hideouts, destination, day) : st.hideouts, destination, day, taken);
       const weapon = weaponLeft(captain), left = hideoutOf(hideouts, destination)!.strength;
       set({ hideouts, dirty: true });
+      st.recordEvent(taken ? 'captainTaken' : 'captainFell', captain.called);
       st.grantArmory(weapon, 1);
       st.notify(captainLost(h.scouted ? HIDEOUT_AT[destination].band : null, inRaid ? left : null, ITEMS[weapon].name), true, 'swords');
     },

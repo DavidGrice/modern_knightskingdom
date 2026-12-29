@@ -59,10 +59,17 @@ for (const how of ['backward', 'forward'] as const) {
   KNOCK_TIMING[STAND[how][1]] = KNOCK_TIMING[STAND[how][0]];
 }
 
-/** whether he is down (G-18a takes a man prisoner only so) */
+/** whether he is down */
 export function isKnocked(e: EnemyData): boolean {
   return !!e.mob.knock;
 }
+/** ...and beaten (beaten.ts): he lies there until he is bound, or gets up and runs */
+export const isBeaten = ({ mob }: EnemyData): boolean => mob.knock?.lies !== undefined;
+/** whom the player's own people still fight: neither falling apart nor beaten */
+export const stillStands = (e: EnemyData): boolean => e.mob.state !== 'dying' && !isBeaten(e);
+
+/** the last picture of a fall, which one who lies there is held on */
+const LYING = KNOCK_FALL_S - 1e-3;
 
 /** Knocks him flat, struck from (fromX, fromZ) — by a blast, thrown through the air — and returns whether he went
  *  down. Not one already down or just up (KNOCK_GUARD_S), dead or dying, on a ladder, in the saddle (a rider's figure
@@ -95,8 +102,8 @@ export function knockDown(e: EnemyData, fromX: number, fromZ: number, blast = fa
 }
 
 /** His knockdown run on by `dt` (step.ts, at the head of his frame): his cooldown runs down as the seconds pass, and a
- *  blast's throw carries him through his flight; up once KNOCK_S are out, and from then guarded KNOCK_GUARD_S. Returns
- *  whether he is down this frame. */
+ *  blast's throw carries him through his flight; up once KNOCK_S are out, and from then guarded KNOCK_GUARD_S. One who is
+ *  beaten lies there first, and gets up only to run. Returns whether he is down this frame. */
 export function stillDown(m: EnemyData['mob'], dt: number): boolean {
   const k = m.knock;
   if (!k) {
@@ -110,6 +117,10 @@ export function stillDown(m: EnemyData['mob'], dt: number): boolean {
   }
   k.t += dt;
   m.attackCd = Math.max(0, m.attackCd - dt);
+  if (k.lies !== undefined && k.t > LYING) {
+    k.t = LYING;
+    if ((k.lies -= dt) <= 0) { k.lies = undefined; m.fleeing = true; m.approaching = false; }
+  }
   if (k.t < KNOCK_S) return true;
   m.knock = undefined;
   m.knockGuardT = KNOCK_GUARD_S;
@@ -129,17 +140,26 @@ export function knockClip(k: Knock, a: Arms): string {
   return k.t < KNOCK_FALL_S ? FALL[k.how][i] : STAND[back(k.how) ? 'backward' : 'forward'][i];
 }
 
-/** every knock-down clip a figure with or without a shield can play (fetched as he comes on: EnemyFigure.tsx) */
+/** every knock-down clip a figure with or without a shield can play (fetched as he comes on: EnemyFigure.tsx): who is bound
+ *  gets up without it */
 export function knockClips(shield: boolean): string[] {
   const i = shield ? 1 : 0;
-  return [...Object.values(FALL).map((c) => c[i]), ...Object.values(STAND).map((c) => c[i])];
+  return [...new Set([...Object.values(FALL).map((c) => c[i]), ...Object.values(STAND).flatMap((c) => [c[i], c[0]])])];
 }
 
 /** How a knock-down clip is played (EnemyFigure.tsx), or undefined for any other: once, from its first frame of motion,
  *  at the timeScale that fits its motion into its part of KNOCK_S. */
 export function knockPlay(clip: string): { from: number; timeScale: number } | undefined {
-  const t = KNOCK_TIMING[clip];
-  if (!t) return undefined;
-  const seconds = clip.includes('standfromfall') ? KNOCK_S - KNOCK_FALL_S : KNOCK_FALL_S;
-  return { from: t.from, timeScale: (t.end - t.from) / CLIP_FPS / seconds };
+  if (!KNOCK_TIMING[clip]) return undefined;
+  return playedIn(clip, clip.includes('standfromfall') ? KNOCK_S - KNOCK_FALL_S : KNOCK_FALL_S);
+}
+const playedIn = (clip: string, seconds: number) => {
+  const { from, end } = KNOCK_TIMING[clip];
+  return { from, timeScale: (end - from) / CLIP_FPS / seconds };
+};
+
+/** how somebody who lies there gets up in so many seconds, who does not fight any more */
+export function standUp(how: KnockHow, seconds: number): { clip: string; from: number; timeScale: number } {
+  const [clip] = STAND[back(how) ? 'backward' : 'forward'];
+  return { clip, ...playedIn(clip, seconds) };
 }

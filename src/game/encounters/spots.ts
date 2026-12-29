@@ -26,6 +26,11 @@ const BANK = 1;
 
 export const away = (a: Spot, b: Spot = playerState): number => Math.hypot(a.x - b.x, a.z - b.z);
 
+/** who is on their way out of it is gone as soon as nobody sees it, so far off at the least (metres) */
+export const GONE_FROM = 24;
+/** whether nobody would notice if what is there were gone */
+export const canGo = (world: string | null, at: Spot): boolean => away(at) > GONE_FROM && unseen(world, at);
+
 /** whether somebody can stand at (x, z), and the player get to them */
 export function standable(world: string | null, { x, z }: Spot): boolean {
   // (of the water at home, the pond and what was dug, the walkers' grid knows nothing)
