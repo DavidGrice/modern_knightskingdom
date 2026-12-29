@@ -11,14 +11,14 @@ import { emitSound, SOUND_LOUDNESS } from '@/ai/perception/sounds';
 import { enemyBeliefId } from '@/ai/perception/Belief';
 import {
   COMBO_CHAIN_LENGTH, COMBO_FINISHER_MULT, COMBO_WINDOW_MS, DODGE_COOLDOWN_MS, DODGE_DURATION_MS, DODGE_IFRAME_MS,
-  DODGE_STAMINA_COST, FINISHER_STAGGER_S, meleeStatsFor, ownsMeleeSlot,
+  DODGE_STAMINA_COST, FINISHER_STAGGER_S, MELEE,
 } from '../data/melee';
 import { combatState } from './state';
 import { foesIn, type EnemyData } from './enemyStore';
 import { resolveEnemyKill } from './kill';
 import { knockDown } from './knockdown';
-import { SHIELD_REDUCTION, isFrontalHit } from './shield';
-import { activeMelee } from './readied';
+import { bite, refresh, type Bite } from './bite';
+import { activeMelee, numbersInHand } from './readied';
 import { hitRaiderProp, RAIDER_PROPS } from './structures';
 import { gameClock } from '../clock';
 
@@ -54,12 +54,8 @@ export function tryDodge(dirX: number, dirZ: number): boolean {
  *  target" no longer the only shape a swing can have — a swept kill has to
  *  loot, rally and credit the arena exactly like a thrust one, and that is
  *  not a rule worth keeping two copies of. */
-function landMeleeHit(e: EnemyData, d: number, dmg: number, finisher = false) {
-  // Wave 37 (A3 remainder) · a shielded elite blocks most of a frontal blow
-  // outright — see isFrontalHit's own comment (shield.ts)
-  const applied = (e.kind === 'shieldedElite' && isFrontalHit(e.mob.yaw, e.mob.x, e.mob.z, playerState.x, playerState.z))
-    ? dmg * SHIELD_REDUCTION : dmg;
-  e.hp -= applied;
+function landMeleeHit(e: EnemyData, d: number, dmg: number, weapon: Bite | null, finisher = false) {
+  bite(e, dmg, weapon, 'melee');
   // NPC_AI_SPEC §6.2 — steel on a raider gives that raider away by sound.
   // Keyed to `enemy:<id>` (not `noise:`) on purpose: this sound identifies a
   // specific mob, so it refreshes the SAME belief the vision sensor uses for
@@ -100,8 +96,8 @@ const POSTED_REACH_BELOW = 2;
 export function playerAttack(): boolean {
   const st = useGameStore.getState();
   const kind = activeMelee();
-  // Wave 49 (C1): tier-aware dmg/wornDmg, every other field still MELEE[kind]
-  const wp = meleeStatsFor(kind, st.inventory);
+  // the weapon as it was made, or else one's fists, which reach as far as a sword and do 1
+  const weapon = numbersInHand(kind), wp = weapon ?? { ...MELEE.sword, dmg: 1 }, held = !!weapon;
   // Wave 32 · Page calling's small Battle-Ready passive: swings cost a touch
   // less stamina, armed or not — a training-economy nudge, deliberately NOT
   // more flat damage (Knights' Order and Heavy Hand already own that slot).
@@ -110,14 +106,6 @@ export function playerAttack(): boolean {
   if (combatState.stamina < staminaCost) return false;
   combatState.stamina -= staminaCost;
   combatState.attackAt = gameClock.now();
-  // Wave 49 (C1) fix: ownsMeleeSlot recognizes ANY owned tier — without this,
-  // forging a tier (which consumes the item below it) drops inventory[kind]
-  // to 0 and the player would be scored as bare-fisted despite visibly
-  // wielding a Forged/Crested weapon.
-  const held = ownsMeleeSlot(kind, st.inventory);
-  // a worn-out weapon still swings, just softer — durability is a nudge
-  // toward the workbench, not a hard block on fighting
-  const worn = (st.durability[kind] ?? 100) <= 0;
   // Knights' Order passive + Heavy Hand talent: flat melee damage bonuses.
   // Wave 22: Champion of the Order (max guild rank) sharpens the base
   // passive itself, +1 -> +2.
@@ -125,7 +113,6 @@ export function playerAttack(): boolean {
     + (st.skillTree.includes('combat3') ? TALENT_FX.combat3.meleePlus : 0)
     + (st.skillTree.includes('combat4') ? TALENT_FX.combat4.meleePlus : 0) // Master-at-Arms mastery talent (Wave 52)
     + Math.floor((st.attrSpent.might ?? 0) / 2) * ATTR_FX.might.meleePlusPerTwo; // Might attribute
-  const baseDmg = held ? (worn ? wp.wornDmg : wp.dmg) : 1; // nothing held = bare fists
   // Berserker trade-off: +30% damage with a weapon in hand specifically (its
   // own downside is the −20% max stamina above) — unarmed swings don't benefit
   const berserkerMult = held && st.perks.includes('berserker') ? PERK_FX.berserker.meleeTimes : 1;
@@ -133,8 +120,8 @@ export function playerAttack(): boolean {
   // weapons' battlement bonus is: it scales the WHOLE blow, guild bonuses and
   // all, because it is momentum behind the point, not a better point
   const charge = wp.charge > 1 && ridingState.active && combatState.galloping ? wp.charge : 1;
-  const dmg = (baseDmg * berserkerMult + orderBonus) * charge;
-  if (held) st.useTool(kind);
+  const dmg = (wp.dmg * berserkerMult + orderBonus) * charge;
+  if (weapon) st.useTool(kind, weapon.wear);
   audio.play('sword_swish', held ? 0.8 : 0.45);
 
   const fx = -Math.sin(playerState.yaw);
@@ -185,10 +172,11 @@ export function playerAttack(): boolean {
   combatState.comboWindowUntil = nowT + COMBO_WINDOW_MS;
   const finisher = combatState.comboCount >= COMBO_CHAIN_LENGTH;
   if (finisher) combatState.comboCount = 0; // chain completes and restarts
-  const swingDmg = finisher ? dmg * COMBO_FINISHER_MULT : dmg; // reuses this swing's own `dmg`, already computed above from MELEE[kind]
+  const swingDmg = finisher ? dmg * COMBO_FINISHER_MULT : dmg; // reuses this swing's own `dmg`, already computed above
   // one impact sound per SWING, not per body a sweep passes through
   audio.play('brick_collide', 0.8);
   if (finisher) { audio.play('thud', 0.9); st.notify('A finishing blow!', true, 'swords'); }
-  for (const h of landed) landMeleeHit(h.e, h.d, swingDmg, finisher);
+  if (weapon) refresh(weapon);
+  for (const h of landed) landMeleeHit(h.e, h.d, swingDmg, weapon, finisher);
   return true;
 }

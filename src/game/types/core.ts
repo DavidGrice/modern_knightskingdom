@@ -71,10 +71,8 @@ export type ItemId =
   | 'sword_legendary' | 'halberd_legendary'
   // Wave 50 (C4) · a one-way, permanent enchantment marker per weapon line —
   // a plain flat ItemId sitting in inventory forever (dyes.ts's "spend once,
-  // opens a row for the rest of the save" shape, adapted: see combat.ts's own
-  // ENCHANT_ITEM comment for why a marker ItemId rather than a dyes-style
-  // `SaveGame` string array). Read by `meleeStatsFor` as a flat +10% post-
-  // multiply on top of whichever tier (base..legendary) is currently worn.
+  // opens a row for the rest of the save" shape). It adds 10% to every blow of
+  // that kind of weapon, however it was made (crafting/numbers.ts's RUNE).
   | 'sword_rune' | 'halberd_rune';
 
 /** How somebody looks: the head of one of the original's minifigures and the body of another, and what colours its limbs

@@ -92,10 +92,11 @@ describe('the people of the road', () => {
   });
 
   it('turn to whoever talks to them and leave off what they were at, and take up what they are given', async () => {
-    await stage.change(() => { stand(addFolk(who('Aelis'), { x: 60, z: 80 }, null, 0), { clip: 'anim_r_search', heedless: true }); });
+    // (a name that nobody has who comes by of themselves: by now somebody may)
+    await stage.change(() => { stand(addFolk(who('Fenn'), { x: 60, z: 80 }, null, 0), { clip: 'anim_r_search', heedless: true }); });
     const [f] = useRoad.getState().folk;
     await stage.frames(30);
-    expect([drawn.figures.Aelis.clip, f.yaw, drawn.arms]).toEqual(['anim_r_search', 0, undefined]);
+    expect([drawn.figures.Fenn.clip, f.yaw, drawn.arms]).toEqual(['anim_r_search', 0, undefined]);
     Object.assign(playerState, { x: 60, z: 82 });
     await stage.frames(30);
     expect(f.yaw).toBe(0); // (heedless of whoever stands behind them)
@@ -103,7 +104,7 @@ describe('the people of the road', () => {
     f.arms = { weapon: 'sword', shield: false };
     await stage.frames(120);
     inTalk.with = null;
-    expect([drawn.figures.Aelis.clip, drawn.arms]).toEqual(['anim_r_restpose', 'sword']);
+    expect([drawn.figures.Fenn.clip, drawn.arms]).toEqual(['anim_r_restpose', 'sword']);
     expect(Math.abs(f.yaw)).toBeGreaterThan(0.5);
   });
 

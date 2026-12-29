@@ -152,9 +152,8 @@ export const RECIPES: Recipe[] = [
   },
   // Wave 50 (C4) · enchanting. NOT another rung on the tier chain above (no
   // `sword`/`halberd` in its own cost, consumes nothing) — a permanent,
-  // orthogonal +10% multiply combat.ts's meleeStatsFor applies on top of
-  // whichever tier is currently worn (base..legendary), so it composes with
-  // C2's new tiers for free. Priced by dyes.ts's own "how hard to get hold
+  // orthogonal +10% to every blow of that kind of weapon, however it was made
+  // (crafting/numbers.ts's RUNE). Priced by dyes.ts's own "how hard to get hold
   // of, not how it looks" logic, using the SAME two ordinary gatherables
   // Tyrian purple (the dearest dye in the realm) spends — herb and flowers —
   // at higher quantities (8/8 vs. Tyrian's 5/3), plus an iron_bar cost that

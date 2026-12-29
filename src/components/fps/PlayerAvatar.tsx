@@ -14,7 +14,7 @@ import { bestChestplateOwned } from '@/game/data/armor';
 import { preloadClip, type RiggedMinifig } from '@/lib/minifigRig';
 import { playerState } from './PlayerController';
 import { ON_A_SEAT } from '@/lib/rig/stances';
-import { activeMelee, activeRanged, bowDrawn, combatState, MELEE, RANGED_CD } from '@/game/combat';
+import { activeMelee, activeRanged, bowDrawn, combatState, cooldownOf } from '@/game/combat';
 import { attackClip, avatarClip, instantSwing, playerArms, runClip, swingSeconds } from '@/game/combat/fightClips';
 import { gameClock } from '@/game/clock';
 import { crewSits } from '@/game/crew';
@@ -81,7 +81,7 @@ export default function PlayerAvatar() {
     // the weapon's cooldown, shown for as long as it moves; a longbow being drawn plays its clip from the start
     const ranged = activeRanged(), arms = readied();
     const drawing = ranged === 'longbow' && combatState.drawStart > 0;
-    const attack = instantSwing(attackClip(arms), ranged ? RANGED_CD[ranged] : MELEE[activeMelee()].cd);
+    const attack = instantSwing(attackClip(arms), cooldownOf(ranged ?? activeMelee()));
     const attacking = !drawing && (gameClock.now() - combatState.attackAt) / 1000 < swingSeconds(attack);
     const next = avatarClip({ acting: playerState.acting, attacking, drawing, speed: playerState.speed, arms });
     strike.current = playerState.acting ? null : attacking ? attack : drawing ? { timeScale: 1, from: 0 } : null;
@@ -111,7 +111,7 @@ export default function PlayerAvatar() {
           setClip('anim_r_restpose');
         }}
       />
-      {rig && <Armed rig={rig} arms={{ weapon: holds.has, shield: holds.shield }} tier={holds.tier} loaded={holds.loaded} drawn={bowDrawn} />}
+      {rig && <Armed rig={rig} arms={{ weapon: holds.has, shield: holds.shield }} design={holds.design} loaded={holds.loaded} drawn={bowDrawn} />}
       {rig && <Armour rig={rig} helmet={hasHelmet} plate={plateTier} />}
     </group>
   );

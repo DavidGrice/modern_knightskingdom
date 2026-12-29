@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { audio } from '@/lib/audio';
 import { counted } from '@/lib/words';
 import { combatState, damagePlayer, useEnemyStore } from '@/game/combat';
+import { smart } from './combat/bite';
 import { worldEnv } from './env';
 import { playerState } from './playerState';
 import { useGameStore } from './store/gameStore';
@@ -227,6 +228,34 @@ describe("storming a band's camp", () => {
     standing()[0].hp -= 1;
     run(0.1);
     expect(assaultPhase()).toBe('sentries');
+  });
+
+  it('nor by the fire that is still burning on one of them, whom he lit from beyond its radius or before he fell back', () => {
+    const lit = () => { standing()[0].hp -= 1; standing()[0].afire = { harm: 0.8, left: 3, by: 'ranged' }; };
+    /** so long at 40 m, with the fire doing what it does */
+    const burning = (seconds: number) => {
+      for (let i = 0; i < Math.round(seconds * 10); i++) {
+        smart(standing()[0], 0.1);
+        run(0.1);
+      }
+    };
+    useGameStore.setState({ hideouts: bands(1) });
+    stand(STORM_RADIUS + 1);
+    sentries();
+    run(0.1);
+    lit();
+    run(0.1);
+    stand(40);
+    burning(1);
+    expect([standing()[0].burnt! > 0.2, assaultPhase()]).toEqual([true, null]);
+    lit(); // struck from 40 m: it begins, and he falls back from it
+    burning(0.1);
+    expect(assaultPhase()).toBe('sentries');
+    stand(STORM_RADIUS + 1);
+    burning(0.1);
+    stand(40);
+    burning(3);
+    expect(assaultPhase()).toBeNull();
   });
 
   it('runs sentries, waves, torch in order: two waves of three at 2, walked in on the band\'s ground, coming on at him', () => {

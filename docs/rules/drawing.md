@@ -16,7 +16,7 @@
 - Two surfaces that lie almost in one, a few centimeters apart and seen from far away: give the one behind a `polygonOffset`.
 
 ## Fire, flags, shadows
-- All flames are one `FlameMaterial` (`src/lib/flames.ts`). Never set `.emissive` on it: that crashes the drawing.
+- All flames are one `FlameMaterial` (`src/lib/flames.ts`). Never set `.emissive` on it: that crashes the drawing. A fire that goes from place to place is a carried one (`useFire('carried')`, `components/world/LabFlame.tsx`): the drawings of a standing one begin where its place says, so on somebody who runs they would follow each other too fast, too slowly or backward.
 - Flags and banners wave by themselves (`src/lib/cloth.ts`). They are taken out of a model as it loads, once its colors are right, and become `Cloth` meshes with their own material and shadow. No component moves a flag.
 - Shadows of a model: `castAndCatchShadows` (`src/lib/shadows.ts`). Flames cast none.
 

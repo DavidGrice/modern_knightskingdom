@@ -30,6 +30,8 @@ export class MinifigAnimator {
   /** how far the head is turned aside, on top of what it plays (radians, to the figure's left): somebody looks about, or
    *  after something */
   glance = 0;
+  /** how fast they go about whatever it is they play: less than 1 with frost in their limbs */
+  pace = 1;
   private clip: Clip;
   private clipName = '';
   private time = 0;
@@ -101,8 +103,8 @@ export class MinifigAnimator {
   /** Goes on in the middle of the step in which `other`'s figure is: whoever puts on another look is still the same one, and
    *  does not begin anew. */
   takeOver(other: MinifigAnimator) {
-    const { clip, clipName, time, loop, timeScale, fade, onEnd, cue, stance, burden, glance } = other;
-    Object.assign(this, { clip, clipName, time, loop, timeScale, fade, onEnd, cue, stance, burden, glance });
+    const { clip, clipName, time, loop, timeScale, fade, onEnd, cue, stance, burden, glance, pace } = other;
+    Object.assign(this, { clip, clipName, time, loop, timeScale, fade, onEnd, cue, stance, burden, glance, pace });
     for (const [k, { at, fromTurn, fromPlace }] of this.bones.entries()) {
       const was = other.bones[k];
       fromTurn.copy(was.fromTurn);
@@ -130,7 +132,7 @@ export class MinifigAnimator {
   update(dt: number) {
     if (this.released) return;
     const { clip } = this;
-    this.time += dt * this.timeScale;
+    this.time += dt * this.timeScale * this.pace;
     this.fade = Math.max(0, this.fade - dt);
     let frame = this.time * CLIP_FPS;
     if (this.loop) frame %= clip.frames;

@@ -183,6 +183,12 @@ export interface EnemyData {
   /** somebody of their own, rather than one of a kind: what they are called, how they look and what they fight with. A
    *  highwaywoman of the open road (game/encounters/) is a bandit in all else. */
   who?: { name: string; look: FigureLook; arms: Arms };
+  /** set alight by a ruby (combat/bite.ts): the harm it has still to do to him, in so many seconds, and what set him alight */
+  afire?: { harm: number; left: number; by: 'melee' | 'ranged' };
+  /** the harm that fire has done to him in all: what is not a blow */
+  burnt?: number;
+  /** slowed by a sapphire: by so much, for so many seconds */
+  chilled?: { by: number; left: number };
 }
 
 /** what the player reads him called, at the head of a line: "Bandit", "The highwayman" */

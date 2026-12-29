@@ -3,7 +3,9 @@
 import type { FightWeapon } from './combat/fightClips';
 import { activeMelee, activeRanged } from './combat';
 import { crewState } from './crew';
-import { bestMeleeTierOwned, ownsMeleeSlot, type MeleeTier } from './data/melee';
+import type { Design } from './crafting/designs';
+import { inHand } from './crafting/pieces';
+import { ownsMeleeSlot, type MeleeTier } from './data/melee';
 import { couchingTourneyLance } from './joust';
 import { useGameStore } from './store/gameStore';
 import type { ItemId } from './types';
@@ -24,6 +26,8 @@ export interface PlayerHolds {
   has: Exclude<InHand, 'spell' | 'greatsword'>;
   /** how good a sword or halberd it is */
   tier: MeleeTier;
+  /** the weapon as it was made; null for anything else */
+  design: Design | null;
   /** whether there is a bolt for the crossbow, an arrow for the longbow */
   loaded: boolean;
   /** whether a shield is on the left arm */
@@ -31,7 +35,7 @@ export interface PlayerHolds {
 }
 
 /** both hands on the engine that is crewed */
-const EMPTY_HANDED: PlayerHolds = { has: 'fists', tier: 'base', loaded: false, shield: false };
+const EMPTY_HANDED: PlayerHolds = { has: 'fists', tier: 'base', design: null, loaded: false, shield: false };
 
 /** The lance on a pass at Richard; else the bow or crossbow readied; else the tool for the work before them; else the
  *  weapon readied; else nothing, as at a siege engine. Nothing they do not own. */
@@ -41,13 +45,14 @@ export function playerHolds(): PlayerHolds {
   const owns = (item: ItemId) => (st.inventory[item] ?? 0) > 0;
   const melee = activeMelee();
   const work = TOOL_FOR[st.targetKind ?? ''];
-  const has: PlayerHolds['has'] = couchingTourneyLance(st) ? 'lance'
-    : activeRanged() ?? (work && owns(work.item) ? work.tool
-    : ownsMeleeSlot(melee, st.inventory) ? melee
-    : 'fists');
+  const lance = couchingTourneyLance(st), working = work && owns(work.item);
+  const weapon = lance ? null : activeRanged() ?? (!working && ownsMeleeSlot(melee, st.inventory) ? melee : null);
+  const has: PlayerHolds['has'] = lance ? 'lance' : weapon ?? (working ? work.tool : 'fists');
+  const design = weapon && inHand(st.pieces, weapon);
   return {
     has,
-    tier: has === melee ? bestMeleeTierOwned(melee, st.inventory) ?? 'base' : 'base',
+    tier: design?.plan ?? 'base',
+    design,
     loaded: owns(has === 'longbow' ? 'arrow' : 'bolt'),
     shield: owns('shield') && has !== 'longbow',
   };

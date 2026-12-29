@@ -29,7 +29,8 @@ export interface InventorySlice {
   sellItem: (item: ItemId, qty: number) => void;
   buyOffer: (item: ItemId, qty: number, price: number) => void;
 
-  useTool: (key: WearKey) => void;
+  /** worn by one use, or by so many `times` as much, if it goes blunt the faster for what it is made of */
+  useTool: (key: WearKey, times?: number) => void;
   repairTool: (key: WearKey) => void;
 
   /** Wave 9 dyes — spends one brewed dye to open its palette row for good */
@@ -53,7 +54,7 @@ export const createInventorySlice: SliceCreator<InventorySlice> = (set, get) => 
     // wear per use is deliberately gentle — ~50 uses before a tool is fully
     // worn, and being worn slows the tool down rather than disabling it, so
     // durability is a reason to visit the workbench, not a punishment.
-    useTool: (key) => {
+    useTool: (key, times = 1) => {
       const st = get();
       const before = st.durability[key] ?? 100;
       if (before <= 0) return;
@@ -63,7 +64,7 @@ export const createInventorySlice: SliceCreator<InventorySlice> = (set, get) => 
       // Verified this reproduces Steady Hands' old 1.4 exactly: 2 * 0.7 = 1.4.
       // Steady Hands, Iron Discipline, Tempered Edges and the Smith's
       // Prentice's Forge-Scarred, in that order (data/derivedStats.ts)
-      const wear = wearPerUse(st);
+      const wear = wearPerUse(st) * times;
       const after = Math.max(0, before - wear);
       set({ durability: { ...st.durability, [key]: after }, dirty: true });
       if (after > 0) return;

@@ -3,6 +3,7 @@
 // original's (lib/flames.ts), standing by itself, and there may be a light to it.
 import { useRef } from 'react';
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { useFrame } from '@react-three/fiber';
 import { useTexture } from '@react-three/drei';
 import { FlameMaterial, setTurning } from '@/lib/flames';
@@ -10,21 +11,26 @@ import { memoLast } from '@/lib/memo';
 
 const STRIP = '/assets/textures/fx/spr010_1024x64.png';
 
-/** A flame one metre tall and half as wide, as its drawings are: its foot at 0, and showing the first of the 32. (A
- *  little less than all of its width, so that the next one does not show along its edge.) */
-const FLAME = new THREE.PlaneGeometry(0.5, 1).translate(0, 0.5, 0).toNonIndexed();
-{
-  const { uv } = FLAME.attributes;
-  for (let i = 0; i < uv.count; i++) uv.setX(i, (0.5 + (uv.getX(i) - 0.5) * 0.935) / 32);
-  setTurning(FLAME, 0, uv.count);
-}
+/** where the foot of a flame is, and how tall it is (metres) */
+export interface Lick { at: [x: number, y: number, z: number]; tall: number }
 
-/** what all of them are made of */
-const fire = memoLast((strip: THREE.Texture) => {
+/** A fire of so many flames, each half as wide as it is tall, as its drawings are, and showing the first of the 32. (A
+ *  little less than all of its width, so that the next one does not show along its edge.) */
+export const fireOf = (licks: readonly Lick[]): THREE.BufferGeometry => mergeGeometries(licks.map(({ at, tall }, i) => {
+  const flame = new THREE.PlaneGeometry(tall / 2, tall).translate(at[0], at[1] + tall / 2, at[2]).toNonIndexed(), { uv } = flame.attributes;
+  for (let k = 0; k < uv.count; k++) uv.setX(k, (0.5 + (uv.getX(k) - 0.5) * 0.935) / 32);
+  setTurning(flame, 0, uv.count, i);
+  return flame;
+}));
+const FLAME = fireOf([{ at: [0, 0, 0], tall: 1 }]);
+
+/** what all of them are made of (`carried`: those that go from place to place) */
+const fires = memoLast((strip: THREE.Texture) => {
   strip.colorSpace = THREE.SRGBColorSpace;
   strip.needsUpdate = true;
-  return new FlameMaterial(strip);
+  return { still: new FlameMaterial(strip), carried: new FlameMaterial(strip, 1, true) };
 });
+export const useFire = (how: 'still' | 'carried' = 'still'): FlameMaterial => fires(useTexture(STRIP))[how];
 
 export default function LabFlame({
   height = 0.55,
@@ -40,10 +46,10 @@ export default function LabFlame({
   intensity?: number;
   distance?: number;
 }) {
-  const strip = useTexture(STRIP);
+  const fire = useFire();
   return (
     <group position={position}>
-      <mesh geometry={FLAME} material={fire(strip)} scale={height} />
+      <mesh geometry={FLAME} material={fire} scale={height} />
       {light && <Glow height={height} intensity={intensity} distance={distance} />}
     </group>
   );

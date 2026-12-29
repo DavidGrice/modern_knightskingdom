@@ -20,8 +20,8 @@ export function useKnightAtTheDoor(knight: Knight | null): void {
 
 /** Who stands there before a screen has said so: the knight of the game one comes from (to its options, say), if it is one. */
 function whoeverPlays(): Knight | null {
-  const { character, inventory } = useGameStore.getState();
-  return character && knightOf({ character, inventory });
+  const { character, inventory, pieces } = useGameStore.getState();
+  return character && knightOf({ character, inventory, pieces });
 }
 
 /** `stands`: what the screen puts up there (skins/view.ts). */
