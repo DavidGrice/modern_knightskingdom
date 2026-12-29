@@ -7,7 +7,7 @@ import { exposeDebug } from '@/lib/debugHooks';
 import { defenderState } from './defenders';
 import type { Villager } from './types';
 
-interface VillagerMob {
+export interface VillagerMob {
   x: number;
   z: number;
   /** Newcomers WALK IN. Someone who joins the homestead arrives along the
@@ -15,8 +15,10 @@ interface VillagerMob {
    *  the way in, and seeing them come up it is what makes them arrive rather
    *  than spawn. Cleared by villagerRoutine.ts once they reach the holding. */
   arriving?: boolean;
-  /** they are in a house, out of the rain (ai/actions/takeShelter.ts): nobody sees them */
-  indoors?: boolean;
+  /** the house they are in, out of the rain (ai/actions/takeShelter.ts) or asleep (sleep.ts): nobody outside sees them */
+  indoors?: string;
+  /** the bed they lie in (game/beds.ts): out in the open, or that house if it is their hut */
+  abed?: string;
   /** Mirrors the renderer's own `clip` state, written every frame — debug/
    *  test visibility only (iteration 3.5's AnimationController has nothing
    *  else exposed to confirm which animation actually ended up playing). */

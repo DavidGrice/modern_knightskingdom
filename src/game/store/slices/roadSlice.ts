@@ -1,9 +1,10 @@
 // The store's road slice: whom the player has met on the open road, what the road remembers of them (SaveGame.road), and
 // the traveler who comes to live with them. What happens there, and when, is game/encounters/.
 import { audio } from '@/lib/audio';
+import { bedsAtHome } from '../../beds';
 import { homeVillagers, MAX_VILLAGERS } from '../../data/villagers';
 import { worldEnv } from '../../env';
-import { isBuilt, isHomeBuilding, type Villager } from '../../types';
+import type { Villager } from '../../types';
 import { arriveByRoad } from '../../villagerMobs';
 import { seq } from '../storeCounters';
 import type { GameState } from '../gameStore';
@@ -22,7 +23,7 @@ export interface RoadSlice {
 /** whether the homestead has a bed for one more, and room for them */
 export function roomForOneMore(st: Pick<GameState, 'villagers' | 'buildings'>): boolean {
   const folk = homeVillagers(st.villagers).length;
-  return folk < MAX_VILLAGERS && st.buildings.filter((b) => b.type === 'bed' && isHomeBuilding(b) && isBuilt(b)).length > folk;
+  return folk < MAX_VILLAGERS && bedsAtHome(st.buildings) > folk;
 }
 
 export const createRoadSlice: SliceCreator<RoadSlice> = (set, get) => ({

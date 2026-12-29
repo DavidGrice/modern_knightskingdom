@@ -60,7 +60,7 @@ const CRAFTED: Buildable[] = [
   },
   {
     id: 'bed', name: 'Bed', icon: '🛏️', category: 'essentials',
-    size: [1.6, 0.7, 3.2], snap: 1, stackable: false,
+    size: [1.6, 0.7, 3.2], snap: 1, stackable: false, sleeps: true,
     cost: { plank: 4, flowers: 1 }, buildXp: 12,
   },
   {
@@ -249,10 +249,10 @@ const PREFABS: Buildable[] = [
   { id: 'stable', name: 'Stable', ...built('🐴', STABLE), seals: true,
     category: 'essentials', snap: GRID, stackable: false,
     cost: { wood: 14, plank: 8 }, buildXp: 45 },
-  // the huts of the village (data/world.ts), and nobody's to place
-  { id: 'hut', name: 'Hut', ...built('🏚️', HUT),
+  // a home for one of your people (game/beds.ts), as those that stand in the village are (data/world.ts)
+  { id: 'hut', name: 'Hut', ...built('🏠', HUT), sleeps: true,
     category: 'essentials', snap: GRID, stackable: false,
-    cost: {}, buildXp: 0, fixture: true },
+    cost: { wood: 4, plank: 6, stone: 4 }, buildXp: 30 },
   { id: 'mc005', name: 'Castle Wall (Low)', ...wall('buildings/mc005'),
     category: 'walls', snap: GRID, stackable: true,
     cost: { stone: 7 }, buildXp: 28, requiresUnlock: 'mining' },
