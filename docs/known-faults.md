@@ -9,7 +9,7 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 ## The ones that matter most
 
 - A single model file that is missing or broken takes the whole world away behind an error card, instead of only that one thing. (`stacks/GameScreen.tsx`, `game/models.ts`)
-- Guards, villagers and the merchant walk straight through walls and shut gates when they find no way round. Guards do it even when there is one: on their rounds, on the way to bed, when they follow you, and mostly when they run at a raider. (`nav/steering.ts`, `villagerRoutine.ts`, `world/Defenders.tsx`, `world/Merchant.tsx`)
+- Villagers and the merchant walk straight through walls and shut gates when they find no way round. (`nav/steering.ts`, `villagerRoutine.ts`, `world/Merchant.tsx`)
 - At a challenge ground, one press of the action key a step too far from a cannon or a person sends you home at once, in the middle of the challenge. (`interaction/findTarget.ts`)
 - Opening the options, your deeds or the help from the pause card throws the whole 3D world away, and you wait for it to load again. If Cedric or a dragon is attacking, the attack ends without a result or a reward, Cedric's men stay on the field, and it may begin anew the same night. (`App.tsx`, `world/CedricSiege.tsx`, `world/DragonSiegeController.tsx`)
 - If you leave home during a dragon's attack, the dragon hangs frozen in the sky, the villagers keep hiding, and the attack starts over when you return. (`world/DragonSiegeController.tsx`)
@@ -18,7 +18,6 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 - With a controller you cannot get through the main menu, the options or the making of a knight. (`fps/GamepadMenuController.tsx`)
 - Large castle parts that should be earned at the workshop, engines among them, are also in the build list as "Castle Piece 24×21" and the like, for 6 stone each. (`data/bricks.generated.json`, `lib/setBuild.ts`)
 - The castle's taxes also count the people of your settlements, who already pay there. (`slices/empireSlice.ts`)
-- Raiders on a claimed plot away from home never break or climb the walls you built round the flag. When there is no way in, they walk straight through the walls, and when the walls stand some way out, the raiders appear inside them. (`enemyAi/step.ts`, `plotRaiders.ts`)
 - On a touch screen you can open the build view and set a piece down, but you cannot move, zoom or turn the view, nor turn the piece. (`build/useBuildCamera.ts`)
 - When the stores cannot pay for a ruin to be raised again, the builders stand idle beside it and never go on to the next site. (`slices/villagerSlice.ts`)
 
@@ -34,10 +33,9 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 - A skeleton that chases you from far away gets stuck at the castle wall instead of walking round to the open gate. (`enemyAi/step.ts`)
 - A thief shut in by water you dug runs against it forever, and the raid never ends. (`enemyAi/step.ts`)
 - A thief who cannot reach your stores first breaks a pen that happens to stand in line with them. (`enemyAi/targeting.ts`)
-- On a long chase a raider can run into a tree. (`enemyAi/step.ts`)
-- When you stand inside a piece that is open to one side, as a stall of the stable, raiders come at you through its walls. (`nav/grid.ts`, `enemyAi/step.ts`)
-- An enemy knocked back by a blow can end up inside a cart or a house. (`combat/melee.ts`)
-- At home, swords reach a raider up on the wall from its foot: yours, the guards' and those of villagers who fight. (`combat/melee.ts`, `world/Defenders.tsx`, `ai/actions/meleeEngage.ts`)
+- Where trees or rocks touch one another, a raider who runs in between them stays there, and the raid with him. In the woods at home none do. (`nav/steering.ts`)
+- When you stand in a stall of the stable, raiders mostly break the stable down to get at you, although the stall is open to the front. (`nav/grid.ts`)
+- At home, swords reach a raider up on the wall from its foot: yours and those of villagers who fight. (`combat/melee.ts`, `ai/actions/meleeEngage.ts`)
 - Villagers who fight stay some seconds beside an enemy who has fallen before they turn to the next. (`ai/actions/meleeEngage.ts`)
 - Shots fly through an enemy crew's engine, and it vanishes the moment its man falls. They do not know the raised floor of the Battle Dome either. (`game/solids.ts`, `game/ground.ts`)
 - A rally point called while you look at a house lands behind it. (`data/defenderOrders.ts`)
@@ -45,6 +43,11 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 - While you travel, a raid at home can go on without end if your only guards stand on walls and the raiders keep out of their reach. (`directors/raidDirector.ts`)
 - A raid that is settled without you leaves out the raiders' ladders, the time they need to break a wall, your powder charges and your siege engines. (`directors/raidSettle.ts`, `garrisonBalance.ts`)
 - When a dragon swoops down on your home you hear Cedric's war cry, and the villager said to scream may live in a settlement far away. (`world/DragonSiegeController.tsx`)
+- When the walls you built round a claimed plot away from home stand some way out from the flag, the raiders who come for it appear inside them. (`plotRaiders.ts`)
+- A raider who comes up the ladder goes through the battlements of the wall, not over them. (`raiderLadder.ts`)
+- A ram strikes a wall only near its middle, and a raider batters it anywhere. (`siege.ts`)
+- In a castle with the Great Hall, guards on their way to a post go through the stone for a few seconds, because the walkers' map takes the narrow ways between hall and walls for closed. (`nav/grid.ts`)
+- Two guards posted to the same tower or piece of wall stand in the same spot. (`guardPost.ts`)
 - *To be tried in play:* raids on a young settlement may be too hard for a weak player. (`settlementRaid.ts`)
 
 ## Building and walls

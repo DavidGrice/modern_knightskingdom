@@ -1,23 +1,19 @@
 // CLN-13 · how an enemy moves: its speed (speedOf) and a skeleton's shamble-then-lunge (paceOf); a step along a route
 // round what stands in its way (makePathStep) and the pack's flanking turn (flank); a raider's walk in from the road
 // (walkIn, to his own point on his raid's side: G-03), a beaten one's flight (breaksAndRuns, flee) — G-06: a raider's
-// at home by the road and off the map (escape) — an idle one's wander; and after it has moved, the pack shouldered apart (shoulderApart), the homestead's pond, water and edge kept
-// to (keepToLand), and a shut gate's way barred (stopAtShutGates), and the keep's walls' (stopAtKeepWalls) — G-15b: and
-// at a destination a band's stronghold's, and the way there worked out on that destination's own grid. And (G-03) how
-// many routes the raiders at home may work out in one frame (newRouteFrame).
+// at home by the road and off the map (escape) — an idle one's wander; and after it has moved, the pack shouldered apart
+// (shoulderApart), and the homestead's pond, water and edge kept to (keepToLand). What is solid stops it last of all
+// (frame.ts's holdBack). And (G-03) how many routes the raiders at home may work out in one frame (newRouteFrame).
 import * as THREE from 'three';
 import { foeName, foesIn, type EnemyData } from '@/game/combat';
 import { useGameStore, type GameState } from '@/game/store/gameStore';
 import { playerState } from '@/game/playerState';
-import { findPath, findPathIn, navReachable, steerRound, HOME_NAV_CELLS, WALK_HIGH, WALK_LOW } from '@/game/navgrid';
-import { putOutOf } from '@/game/solidGeometry';
-import { siteSolids } from '@/game/solids';
-import { isBuilt, isDoorLike, standsOpen } from '@/game/types';
-import { POND, WORLD_HALF } from '@/game/data/world';
-import { sizeFor } from '@/game/data/buildables';
+import { findPath, findPathIn, navOpen, navReachable, navReachableIn, steerRound, HOME_NAV_CELLS } from '@/game/navgrid';
+import { heldFor } from '@/game/walking';
+import { WORLD_HALF } from '@/game/data/world';
 import { HOME_X, HOME_Z } from '@/game/data/villagers';
 import { roadEntry, roadEntryOut, roadSpeedMult } from '@/game/data/road';
-import { pushOutOfWater } from '@/game/waterworks';
+import { onTheBank } from '@/game/waterworks';
 import { arenaState, ARENA_ENV_BY_ID } from '@/game/arena';
 import { siegeWay } from './targeting';
 import { breakPoint } from '@/game/data/enemies';
@@ -107,26 +103,24 @@ export function makePathStep(path: Route, m: Mob, dt: number, siege = false, wor
     }
     const ad = Math.hypot(aimX - m.x, aimZ - m.z) || 1;
     // round the trees and rocks on the way, which the path does not know (nav/steering.ts)
-    const { nx, nz } = steerRound(null, m.x, m.z, (aimX - m.x) / ad, (aimZ - m.z) / ad, tx, tz);
+    const { nx, nz } = steerRound(world, m.x, m.z, (aimX - m.x) / ad, (aimZ - m.z) / ad, tx, tz);
     return { nx, nz };
   };
 }
 
+/** how far before him the way has to be open that he turns to (metres) */
+const FLANKS_IN = 3;
 /** pack flanking (advanced AI): each enemy closes on its own shoulder
  *  of the target — a fixed per-id flank angle that fades to a direct
- *  line inside ~5m (`d`: to the target), so a group arrives SURROUNDING you
- *  instead of stacking into single file behind the same straight approach */
-export function flank(way: { nx: number; nz: number }, id: number, d: number): { nx: number; nz: number } {
-  let { nx, nz } = way;
+ *  line inside ~5m, so a group arrives SURROUNDING you
+ *  instead of stacking into single file behind the same straight approach.
+ *  Only over open ground: on a way round something, or through a gate, the turn led him into the wall beside it. */
+export function flank(way: { nx: number; nz: number }, { id, mob: m, world = null }: EnemyData, to: { x: number; z: number }): { nx: number; nz: number } {
+  const { nx, nz } = way, d = Math.hypot(to.x - m.x, to.z - m.z);
   const flankA = ((id % 7) / 6 - 0.5) * 1.6 * THREE.MathUtils.clamp((d - 5) / 12, 0, 1);
-  if (flankA !== 0) {
-    const ca = Math.cos(flankA);
-    const sa = Math.sin(flankA);
-    const fx = nx * ca - nz * sa;
-    nz = nx * sa + nz * ca;
-    nx = fx;
-  }
-  return { nx, nz };
+  if (flankA === 0 || !navOpen(world, m.x, m.z, to.x, to.z)) return way;
+  const ca = Math.cos(flankA), sa = Math.sin(flankA), fx = nx * ca - nz * sa, fz = nx * sa + nz * ca;
+  return navOpen(world, m.x, m.z, m.x + fx * FLANKS_IN, m.z + fz * FLANKS_IN) ? { nx: fx, nz: fz } : way;
 }
 
 /** N79 (requested 2026-07-28): a raider spawned at the road's entry point (the raid trigger,
@@ -174,12 +168,12 @@ export function walkedIn(m: Mob, d: number): boolean {
  *  a bandit, rather than needing a bespoke "can't die here" mechanic of
  *  his own. `finalStand` spawns (the camp duel once cedricFinalStandReady)
  *  are excluded — that is the one fight he does not walk away from. */
-export function breaksAndRuns(data: EnemyData, st: GameState): void {
+export function breaksAndRuns(data: EnemyData, path: Route, st: GameState): void {
   const m = data.mob;
   // (G-07 · the health each breaks at is data/enemies.ts's breakPoint, which the lost-raid resolver reads too)
   if (
     data.hp <= breakPoint(data.kind, data.finalStand)
-    && !m.fleeing && !m.elevated
+    && !m.fleeing && !m.cornered && !m.elevated
     // Wave 58 (H4): an elevated raider never breaks for the treeline —
     // the flight (step.ts) stands him on the ground under him,
     // which would snap a fleeing wall-top raider straight back to
@@ -187,6 +181,7 @@ export function breaksAndRuns(data: EnemyData, st: GameState): void {
     // fights it out or dies, it does not flee back down one.
   ) {
     m.fleeing = true;
+    path.held = undefined; // (what held him up before is nothing to him now)
     st.notify(`${data.kind === 'cedric' ? 'Cedric the Bull' : data.who ? foeName(data) : 'A bandit'} gives up and runs away!`, false, 'swords');
   }
 }
@@ -196,16 +191,52 @@ const FLEE_SPEED = 3.0;
 /** how far past the player a fleeing enemy with nothing of the player's on him is gone (flee; step.ts) */
 export const FLEE_GONE = 44;
 
-/** The flight: away from the player at a run. Returns how far off the player was — past FLEE_GONE, the enemy is gone. */
-export function flee(m: Mob, dt: number): number {
+/** how far before him it has to be open for him to run straight on, and how near the spot he makes for he has got there (metres) */
+const RUNS_ON = 3, IS_OUT = 2;
+/** for so long he may get no farther before he looks for another way, and on that before he gives up running (seconds) */
+const LOOKS_ROUND = 0.5, GIVES_UP = 2;
+/** the directions he looks for a way out in: straight on first, then ever farther to either side */
+const WAYS_OUT = Array.from({ length: 16 }, (_, k) => Math.ceil(k / 2) * (k % 2 ? 1 : -1) * (Math.PI / 8));
+
+/** Where a beaten enemy can run to, out of the player's sight and away: the spot FLEE_GONE from the player that lies the
+ *  least to the side of straight on and that a way leads to, through a gate or round a wall. Null: there is none. */
+function wayOut({ mob: m, world = null }: EnemyData): { x: number; z: number } | null {
+  const on = Math.atan2(m.z - playerState.z, m.x - playerState.x), far = FLEE_GONE + IS_OUT;
+  for (const by of WAYS_OUT) {
+    const to = { x: playerState.x + Math.cos(on + by) * far, z: playerState.z + Math.sin(on + by) * far };
+    if (navReachableIn(world, m.x, m.z, to.x, to.z)) return to;
+  }
+  return null;
+}
+
+/** The flight: away from the player at a run, and round what stands in his way. True once he is FLEE_GONE from the player:
+ *  he is gone. One who is shut in with the player has nowhere to run: he turns, and fights on to the end (`cornered`). But
+ *  who is out of the player's reach by then is gone as well (out in another world the grid ends, and he does not see what he
+ *  runs into); and Cedric gets away wherever he is: he is not to fall before his last stand. */
+export function flee(data: EnemyData, path: Route, dt: number): boolean {
+  const m = data.mob, world = data.world ?? null;
   m.state = 'chase'; // run animation
-  const away = Math.hypot(m.x - playerState.x, m.z - playerState.z) || 1;
-  const nx = (m.x - playerState.x) / away;
-  const nz = (m.z - playerState.z) / away;
+  const dx = m.x - playerState.x, dz = m.z - playerState.z, away = Math.hypot(dx, dz) || 1;
+  const held = path.held ? heldFor(path.held) : 0;
+  let nx = dx / away, nz = dz / away, isCornered = !!path.out && held > GIVES_UP;
+  if (path.out && Math.hypot(path.out.x - m.x, path.out.z - m.z) < IS_OUT) path.out = undefined;
+  if (!path.out && (held > LOOKS_ROUND || !navOpen(world, m.x, m.z, m.x + nx * RUNS_ON, m.z + nz * RUNS_ON))) {
+    path.out = wayOut(data) ?? undefined;
+    isCornered ||= !path.out;
+  }
+  if (isCornered) {
+    if (data.kind === 'cedric' || away > NOTICE) return true;
+    m.fleeing = false;
+    m.cornered = true;
+    path.out = undefined;
+    path.t = 0;
+    return false;
+  }
+  if (path.out) ({ nx, nz } = makePathStep(path, m, dt, false, world)(path.out.x, path.out.z));
   m.x += nx * FLEE_SPEED * dt;
   m.z += nz * FLEE_SPEED * dt;
   m.yaw = Math.atan2(-nx, -nz);
-  return away;
+  return away > FLEE_GONE;
 }
 
 /** G-06 · how far in from the world's edge (WORLD_HALF) a raider running off the map is gone; he runs for a point a
@@ -289,9 +320,10 @@ export function wander(m: Mob, dt: number): void {
 }
 
 /** pack separation (AI wave 2): shoulder apart from packmates so a
- *  group closes as a line, not a single stacked column */
-export function shoulderApart(data: EnemyData): void {
+ *  group closes as a line, not a single stacked column. Whether one was. */
+export function shoulderApart(data: EnemyData): boolean {
   const m = data.mob;
+  let isShoved = false;
   for (const o of foesIn(data.world)) {
     if (o.id === data.id || o.mob.state === 'dying') continue;
     const sx = m.x - o.mob.x;
@@ -300,62 +332,18 @@ export function shoulderApart(data: EnemyData): void {
     if (sd > 0.001 && sd < 1.1) {
       m.x += (sx / sd) * (1.1 - sd) * 0.5;
       m.z += (sz / sd) * (1.1 - sd) * 0.5;
+      isShoved = true;
     }
   }
+  return isShoved;
 }
 
 /** Out of the pond and the player's own waterways, and inside the world's edge — home-only geography (the frame
  *  asks this only of an enemy at home). */
 export function keepToLand(m: Mob): void {
-  const pd = Math.hypot(m.x - POND.x, m.z - POND.z);
-  if (pd < POND.radius + 1) {
-    m.x = POND.x + ((m.x - POND.x) / pd) * (POND.radius + 1);
-    m.z = POND.z + ((m.z - POND.z) / pd) * (POND.radius + 1);
-  }
-  // Wave 12 · and out of the player's own waterways, inside the same
-  // home-only guard for the same reason. This is what makes a moat a
-  // moat: raiders walk in by the road (roadEntry) and a cut across their
-  // approach genuinely turns them, rather than being scenery they wade.
-  const out = pushOutOfWater(m.x, m.z, 0.6);
-  m.x = out.x;
-  m.z = out.z;
-  m.x = THREE.MathUtils.clamp(m.x, -WORLD_HALF + 2, WORLD_HALF - 2);
-  m.z = THREE.MathUtils.clamp(m.z, -WORLD_HALF + 2, WORLD_HALF - 2);
+  // (this is what makes a moat a moat: raiders walk in by the road, and a cut across their approach turns them)
+  const { x, z } = onTheBank(m.x, m.z);
+  m.x = THREE.MathUtils.clamp(x, -WORLD_HALF + 2, WORLD_HALF - 2);
+  m.z = THREE.MathUtils.clamp(z, -WORLD_HALF + 2, WORLD_HALF - 2);
 }
 
-/** how much room an enemy takes up before a castle's wall (metres): half a metre to every side, as at a shut gate, and as
- *  high as the walkers' grid has them */
-const ROOM = { r: 0.5, low: WALK_LOW, high: WALK_HIGH };
-
-/** G-02 · the keep's walls stop an enemy at home as they stop the player: he is put out of the stone he would stand in —
- *  except one up on a wall-walk, who stands on it. G-15b · and an enemy in another world (`world`) by the sites standing
- *  there: a band's stronghold. `y`: how high its ground lies. */
-export function stopAtKeepWalls(m: Mob, world: string | null = null, y = 0): void {
-  if (m.elevated) return;
-  const { r, low, high } = ROOM, out = putOutOf(siteSolids(world), [], m.x, m.z, { r, low: y + low, high: y + high });
-  if (out) ({ x: m.x, z: m.z } = out);
-}
-
-/** a shut gate blocks raiders like a wall (the one building type enemies
- *  collide with) — Wave 8: a barred door does the same. G-03 · a gate in the
- *  enemy's own world (`world`): every world's were read, so an enemy at a
- *  destination was stopped by a home gate at the same coordinates; and a
- *  finished one only, as the player and the nav grid have it — a gate
- *  battered to a ruin keeps its shut gateOpen, and held the raiders out of
- *  the breach they had made */
-export function stopAtShutGates(m: Mob, st: GameState, world: string | null): void {
-  for (const b of st.buildings) {
-    if (!isDoorLike(b.type) || !isBuilt(b) || standsOpen(b, st.gateOpen) || (b.world ?? null) !== world) continue;
-    const [sx, sz] = sizeFor(b.type, b.rot);
-    const hx = sx / 2 + 0.5;
-    const hz = sz / 2 + 0.5;
-    const dx = m.x - b.x;
-    const dz = m.z - b.z;
-    if (Math.abs(dx) < hx && Math.abs(dz) < hz) {
-      const px = hx - Math.abs(dx);
-      const pz = hz - Math.abs(dz);
-      if (px < pz) m.x = b.x + Math.sign(dx || 1) * hx;
-      else m.z = b.z + Math.sign(dz || 1) * hz;
-    }
-  }
-}

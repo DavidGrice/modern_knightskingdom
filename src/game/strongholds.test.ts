@@ -7,7 +7,8 @@ import { cartState } from './carts';
 import { collide } from './playerPhysics/collide';
 import { WALK_HIGH, WALK_LOW } from './nav/grid';
 import { findPathIn, getNavGrid, hasLineOfSight, inSight, GROUND_LOS_Y } from './navgrid';
-import { makePathStep, stopAtKeepWalls } from './enemyAi/movement';
+import { makePathStep } from './enemyAi/movement';
+import { stopAtEdge, stopAtSolids } from './walking';
 import { stepEnemy } from './enemyAi/step';
 import { walkwayStands } from './enemyAi/climb';
 import { knockDown } from './combat/knockdown';
@@ -259,15 +260,15 @@ describe("the stronghold's sections are solid", () => {
     expect(way).not.toBeNull();
     expect(Math.min(...way.map((p) => Math.hypot(p.x - gap.x, p.z - gap.z)))).toBeLessThan(4); // within the gap's 8 m
     // an enemy there pressed into a wall is put back out of it; one up on a walk is not
-    const m = { ...spotAt('n2', BARE, FACE - 0.1) } as EnemyData['mob'];
-    stopAtKeepWalls(m, G, Y);
+    const m = { ...spotAt('n2', BARE, FACE - 0.1), lift: Y } as EnemyData['mob']; // (its ground is not laid here: at the height it has)
+    stopAtSolids(G, m, m, 0.5);
     expect(farOut('n2', m)).toBeCloseTo(FACE + 0.5, 6);
     const up = { x: wall.x, z: wall.z, elevated: true } as EnemyData['mob'];
-    stopAtKeepWalls(up, G, Y);
+    stopAtEdge(G, up, up, Y + 3.84);
     expect([up.x, up.z]).toEqual([wall.x, wall.z]);
     // at home, nothing of it
     const home = { x: wall.x, z: wall.z } as EnemyData['mob'];
-    stopAtKeepWalls(home, null, Y);
+    stopAtSolids(null, home, home, 0.5);
     expect([home.x, home.z]).toEqual([wall.x, wall.z]);
   });
 

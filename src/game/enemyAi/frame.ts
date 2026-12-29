@@ -5,9 +5,11 @@
 import type { Group, Vector3 } from 'three';
 import type { EnemyData } from '@/game/combat';
 import type { RigJoint, RiggedMinifig } from '@/lib/minifigRig';
-import { destinationGroundY, homeGroundY } from '@/game/ground';
 import { figureTurn } from '@/game/facing';
+import { footing, heldFor, notHeld, stopAtEdge, stopAtSolids, tellHeld, type Held } from '@/game/walking';
+import { GUARD } from '@/game/data/posts';
 import { NOSE } from '@/lib/horses';
+import type { KeepPiece } from './targeting';
 
 /** an enemy's own state, moved in place by its frame */
 export type Mob = EnemyData['mob'];
@@ -21,6 +23,13 @@ export interface Route {
    *  piece to batter through to it either — the grid's word at that moment, which a thief gives up his store on
    *  (step.ts), never a later reading held against a route worked out before the grid changed */
   noWay?: boolean;
+  /** what he has had in his way, and for how long he goes on battering that (seconds: turnsOnIt) */
+  held?: Held;
+  batters?: number;
+  /** the piece he last struck at, to batter it */
+  struck?: KeepPiece;
+  /** where one who flees makes for, once something stands in his way (movement.ts's flee) */
+  out?: { x: number; z: number };
   /** how far before him his horse's neck reaches (metres), a rider's: by so much further off he batters a wall */
   ahead?: number;
 }
@@ -53,11 +62,51 @@ export interface EnemyFrame {
   speed: number;
 }
 
-/** the ground under the enemy: home's own height field, or the destination's real terrain (see the frame's last lines
- *  in step.ts for both) */
-export function groundUnder(f: EnemyFrame): number {
-  const m = f.data.mob;
-  return f.enemyAtHome ? homeGroundY(m.x, m.z) : destinationGroundY(m.x, m.z);
+/** the height of his feet after another `dt` seconds where he is now: on the ground, or on what lies on it (walking.ts) */
+export const feetOn = (f: EnemyFrame, dt: number): number => footing(f.data.world ?? null, f.data.mob, dt);
+
+/** how much room an enemy takes up on the ground (metres): half a metre to every side */
+export const ROOM = 0.5;
+/** up against something for this long he stands still, and does not walk on the spot (seconds) */
+const STANDS_STILL = 0.2;
+
+/** After all that moved him this frame, and since he was last drawn (a step of his own, a shove from his pack, a blow that
+ *  threw him back): what is solid stops him on the way from there, and up on a wall so does its edge. But a band's crossbowman
+ *  stands on his post (he is spawned on it), whatever moved him: knocked off it, he hung in the air over the bailey.
+ *  `isShoved`: one of his own is in his way, who waits his turn there and is not held up. */
+export function holdBack({ data, group, path }: EnemyFrame, dt: number, isShoved = false): void {
+  const m = data.mob, isGoing = m.state === 'chase' && !isShoved, world = data.world ?? null, last = group.current!.position, from = m.standY === undefined ? { x: m.x, z: m.z } : last;
+  if (m.postSocket) {
+    m.x = m.homeX;
+    m.z = m.homeZ;
+  } else if (m.elevated) stopAtEdge(world, m, from, m.postY ?? 0, GUARD.r);
+  else {
+    const route = path.current, held = route.held ??= notHeld();
+    if (m.state === 'attack') asIfJustCome(held); // (he has got to where he wanted)
+    if (tellHeld(held, m, stopAtSolids(world, m, from, ROOM), isGoing, dt)) route.batters = 0;
+  }
+}
+const asIfJustCome = (held: Held) => Object.assign(held, { now: 0, here: 0, met: 0 });
+
+/** whether he has come up against something and gets no farther */
+export const isHeld = ({ path }: EnemyFrame): boolean => (path.current.held?.now ?? 0) > STANDS_STILL;
+
+/** Whatever way he had, a raider whom something keeps from it for so long turns on that, for so long at a time (seconds). */
+const HELD_UP = 2, BATTERS = 6;
+/** Whether he does now, as long as he is there and `stands` says that it does: one who came for the homestead, or for a plot
+ *  the player has claimed. There is always something a way does not know of, and nobody is to stand before a fence for good,
+ *  and the raid with them. */
+export function turnsOnIt({ data: { raid, mob }, path: { current: route }, enemyAtHome }: EnemyFrame, dt: number, stands: (piece: KeepPiece) => boolean): boolean {
+  // (with nothing there that he could strike, his time runs out before he tries again: step.ts's thief then leaves)
+  if ((mob.plot || (raid && enemyAtHome)) && route.held && heldFor(route.held) > HELD_UP && (!route.batters || route.struck)) {
+    route.batters = BATTERS;
+    asIfJustCome(route.held);
+  } else if (route.batters && route.struck && !stands(route.struck)) {
+    // he is through: he finds his way anew, and does not take on what stands beside it
+    route.batters = route.t = 0;
+  } else route.batters = Math.max(0, (route.batters ?? 0) - dt);
+  if (!route.batters) route.struck = undefined;
+  return route.batters > 0;
 }
 
 /** the figure stood where the enemy is, at height `y`, and turned the way it faces — G-15b: and that height kept on him

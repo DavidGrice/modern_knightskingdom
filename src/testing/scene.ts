@@ -86,10 +86,11 @@ export async function mountScene(element: ReactNode, { width, height } = { width
 }
 
 /** in place of character/RiggedFigure: an empty object by the figure's name, its front (+z) where the model's is, that
- *  notes which way they hold themselves (`userData.stance`), and whether they are to be found however far off */
+ *  notes which way they hold themselves, and what they do (`userData.stance`, `userData.clip`), and whether they are to be
+ *  found however far off */
 export const figures = {
-  default: ({ config, stance = null, lodExempt = false }: { config: FigureLook; stance?: Stance | null; lodExempt?: boolean | (() => boolean) }) => (
-    createElement('object3D', { name: config.name, userData: { stance, lodExempt } })
+  default: ({ config, clip, stance = null, lodExempt = false }: { config: FigureLook; clip?: string; stance?: Stance | null; lodExempt?: boolean | (() => boolean) }) => (
+    createElement('object3D', { name: config.name, userData: { clip, stance, lodExempt } })
   ),
   useIdleFidget: () => ({ clip: 'anim_r_restpose', loop: true, onClipEnd: () => undefined }),
 };

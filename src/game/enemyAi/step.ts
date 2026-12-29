@@ -4,8 +4,8 @@
 // apart; one on a wall-walk whose wall has gone, felled; then, outside build mode, the climb (climb.ts), the walk in
 // from the road and the flight (movement.ts) each own the frame while they last; otherwise the enemy looks for what it
 // has to fight (targeting.ts) and does the first of the chain below that holds — the order is the order it always was
-// — then is shouldered apart from its pack, kept to the land and stopped at a shut gate and the keep's walls (as the
-// walk in and the flight are too, G-03: holdToTheWalls). Last, its figure is stood where it is and given its clip.
+// — then is shouldered apart from its pack, kept to the land and stopped by what is solid (as the walk in and the flight are
+// too: frame.ts's holdBack). Last, its figure is stood where it is, on what is under it, and given its clip.
 // G-06 · a thief's mark is the store (targeting.ts's storeFor), where he loads up (blows.ts's takeFromStore); struck
 // with goods on him, he runs; and a raider at home runs by the road off the map (movement.ts's escape), battering his
 // way out when shut in. G-10 · his clips are his arms' (game/combat/fightClips.ts), and a crossbow's shot or a caster's
@@ -14,9 +14,9 @@
 // F-19 · one sent at a claimed plot makes for its flag and keeps to it (movement.ts's plotToReach).
 import * as THREE from 'three';
 import { audio } from '@/lib/audio';
-import { useGameStore } from '@/game/store/gameStore';
+import { useGameStore, type GameState } from '@/game/store/gameStore';
 import { playerState } from '@/game/playerState';
-import { inSight, navReachable } from '@/game/navgrid';
+import { inSight, navOpen } from '@/game/navgrid';
 import { feetOf } from '@/game/hitbox';
 import { DEATH_BARK } from '@/game/data/enemies';
 import { bark } from '@/game/barks';
@@ -24,19 +24,21 @@ import { foeName } from '@/game/combat';
 import { enemyArms, runClip, stanceClip } from '@/game/combat/fightClips';
 import { knockClip, knockLift, stillDown } from '@/game/combat/knockdown';
 import { JOINTS } from '@/lib/rig/joints';
-import { groundUnder, play, stand, type EnemyFrame } from './frame';
+import { feetOn, holdBack, isHeld, play, stand, turnsOnIt, type EnemyFrame } from './frame';
 import { haulOf, gotAway } from '@/game/plunder';
-import { distToPlayer, guardOnMyWall, insideKeep, keepInReach, markFor, nearestFighter, nearestGuard, storeFor, tamInReach } from './targeting';
+import { distToPlayer, guardOnMyWall, keepInReach, markFor, nearestFighter, nearestGuard, stillStands, storeFor, tamInReach, type KeepPiece } from './targeting';
 import { closeIn, dropStaleDraw, engage, rangedProfileOf, reachOf, swingAt, swingOf, swungInStance, type Draw } from './engage';
 import { batterKeep, blowAtGuard, blowAtTam, blowAtVillager, fireAtPlayer, leaveTheStore, takeFromStore } from './blows';
 import { workEngine } from './siegeEngine';
 import {
   breaksAndRuns, escape, flank, flee, keepToLand, makePathStep, noticesWithin, paceOf, plotToReach, shoulderApart,
-  stopAtKeepWalls, stopAtShutGates, walkIn, walkedIn, wander, FLEE_GONE,
+  walkIn, walkedIn, wander, FLEE_GONE,
 } from './movement';
 import { CLIMB_RANGE, climb, holdBattlement, ladderPull, poseOnLadder, takeTheLadder, walkwayStands } from './climb';
 
 export type { EnemyFrame } from './frame';
+
+const REST = 'anim_r_restpose';
 
 /** Wave 36 (A3): how fast a mounted raider is ACTUALLY travelling, fed to its horse's own walk cycle — measured from
  *  real displacement rather than read off any one behaviour branch (chase/approach/flee/wander all move `m.x/z` by
@@ -97,48 +99,40 @@ function struckThief(data: EnemyFrame['data']): void {
   } else data.thief = false;
 }
 
+/** He strikes at a piece that is in his way. */
+function batter({ data, path }: EnemyFrame, st: GameState, piece: KeepPiece, dt: number): void {
+  path.current.struck = piece;
+  swingAt(data.mob, dt, piece, () => batterKeep(data, st, piece));
+}
+
 /** The flight, which stands its own figure: a raider at home by the road (escape), battering his way out of the
  *  keep's walls or the player's only when his way OUT is a siege way (keepInReach, as the chain batters; never on the
- *  siege way in he held when he broke), and gone at the world's edge — a thief's haul with him (plunder.ts's gotAway)
+ *  siege way in he held when he broke) or something bars it (`isBarred`), and gone at the world's edge — a thief's haul with him (plunder.ts's gotAway)
  *  — or, with nothing of the player's on him, as soon as he is FLEE_GONE from the player, as every fleeing enemy is
  *  gone elsewhere (flee). Returns whether he is gone. */
-function runAway(f: EnemyFrame, st: ReturnType<typeof useGameStore.getState>, dt: number): boolean {
+function runAway(f: EnemyFrame, st: GameState, isBarred: boolean, dt: number): boolean {
   const { data, path, enemyAtHome } = f;
   const m = data.mob;
   if (data.raid && enemyAtHome) {
     const was = m.state;
     const way = escape(m, path.current, dt);
-    const piece = way.out && path.current.siege ? keepInReach(data, st, enemyAtHome, path.current).target : null;
+    const piece = way.out && (path.current.siege || isBarred) ? keepInReach(data, st, enemyAtHome, path.current).target : null;
     if (piece) {
       // G-10 · battering on: the stance he was in (escape stands him in a chase each frame), so his figure goes on
       // showing his blows (engage.ts's swungInStance), not a fresh stance at rest
       if (was === 'attack') m.state = 'attack';
-      swingAt(m, dt, piece, () => batterKeep(data, st, piece));
-    }
-    else if (way.run()) { gotAway(st, data.carried); f.remove(data.id); return true; }
+      batter(f, st, piece, dt);
+    } else if (way.run()) { gotAway(st, data.carried); f.remove(data.id); return true; }
     if (!haulOf(data.carried) && distToPlayer(m.x, m.z) > FLEE_GONE) { f.remove(data.id); return true; }
-  } else if (flee(m, dt) > FLEE_GONE) {
+  } else if (flee(data, path.current, dt)) {
     f.remove(data.id);
     return true;
   }
-  holdToTheWalls(f, st);
-  stand(f.group.current!, m, groundUnder(f));
+  holdBack(f, dt);
+  stand(f.group.current!, m, feetOn(f, dt));
   const arms = enemyArms(data);
-  play(f, m.state === 'attack' ? stanceClip('attack', arms, swungInStance(m)) : runClip(arms));
+  play(f, m.state === 'attack' ? stanceClip('attack', arms, swungInStance(m)) : isHeld(f) ? REST : runClip(arms));
   return false;
-}
-
-/** A shut gate in its own world, and at home the keep's walls, stop an enemy wherever it went this frame — after the
- *  frame's chain, and (G-03) after the walk in from the road and the flight, which return before it and walked
- *  through both (ROADMAP.md, "a fleeing raider, and one still walking in from the road, pass through the keep's
- *  walls"). */
-function holdToTheWalls(f: EnemyFrame, st: ReturnType<typeof useGameStore.getState>): void {
-  const m = f.data.mob;
-  stopAtShutGates(m, st, f.data.world ?? null);
-  stopAtKeepWalls(m, f.data.world ?? null, groundUnder(f)); // G-15b · and at a destination, a band's stronghold's
-  // G-15b · and a band's crossbowman stands on his post (he is spawned on it), whatever moved him this frame or since:
-  // a blow's knock, a shove from his pack, a finisher's knockdown — knocked off it, he hung in the air over the bailey
-  if (m.postSocket) { m.x = m.homeX; m.z = m.homeZ; }
 }
 
 export function stepEnemy(f: EnemyFrame, dt: number): void {
@@ -171,8 +165,8 @@ export function stepEnemy(f: EnemyFrame, dt: number): void {
   // blast's throw, through his flight (stillDown) — kept to the land and stopped at the walls as any step of his is.
   if (stillDown(m, dt)) {
     if (enemyAtHome) keepToLand(m);
-    holdToTheWalls(f, st);
-    stand(g, m, (m.elevated ? (m.postY ?? 0) : groundUnder(f)) + knockLift(m.knock!));
+    holdBack(f, dt);
+    stand(g, m, (m.elevated ? (m.postY ?? 0) : feetOn(f, dt)) + knockLift(m.knock!));
     play(f, knockClip(m.knock!, enemyArms(data)));
     return;
   }
@@ -199,24 +193,24 @@ export function stepEnemy(f: EnemyFrame, dt: number): void {
     // siege way that has brought him up against the piece he is to batter
     // (keepInReach), the chain's battering takes over: walking in still,
     // he stood at a shut gate for good and the raid never ended.
+    const isBarred = turnsOnIt(f, dt, (piece) => stillStands(st, piece));
     if (m.approaching) {
-      if (walkedIn(m, d) || (path.current.siege && keepInReach(data, st, enemyAtHome, path.current).target)) {
+      if (walkedIn(m, d) || ((path.current.siege || isBarred) && keepInReach(data, st, enemyAtHome, path.current).target)) {
         m.approaching = false; // close enough — the chain below takes over next frame
       } else {
         walkIn(m, path.current, dt, speed, !!data.raid && enemyAtHome);
         // the same pack-separation nudge the shared tail applies to a
         // chase or an attack — here too, since this returns early
-        shoulderApart(data);
-        holdToTheWalls(f, st);
-        stand(g, m, groundUnder(f));
-        play(f, runClip(enemyArms(data)));
+        holdBack(f, dt, shoulderApart(data));
+        stand(g, m, feetOn(f, dt));
+        play(f, isHeld(f) ? REST : runClip(enemyArms(data)));
         return;
       }
     }
     struckThief(data);
-    breaksAndRuns(data, st);
+    breaksAndRuns(data, path.current, st);
     if (m.fleeing) {
-      runAway(f, st, dt);
+      runAway(f, st, isBarred, dt);
       return;
     }
     if (m.alertT) m.alertT = Math.max(0, m.alertT - dt);
@@ -233,20 +227,24 @@ export function stepEnemy(f: EnemyFrame, dt: number): void {
     const { mark, blocked } = markFor(data, d, guard, tam, fighter, store);
     const besieger = !!data.raid && enemyAtHome;
     const pathStep = makePathStep(path.current, m, dt, besieger, data.world ?? null);
-    // G-02 · a guard, Tam or a villager inside the keep's walls is closed in on by a way round them, as the player is —
-    // straight at him, a raider would stand pressed against the stone for good. G-03 · and one shut off from him (the
-    // grid's word), behind the player's own walls: straight at him, he walked through the palisades, which stop no enemy
-    const walledIn = (p: { x: number; z: number }) => besieger && (insideKeep(st, p.x, p.z) || !navReachable(m.x, m.z, p.x, p.z));
+    // a guard, Tam or a villager is closed in on straight, but where something stands in between by a way round that, as the
+    // player is
+    const toward = (p: { x: number; z: number }, off: number) => (
+      blocked || !navOpen(data.world ?? null, m.x, m.z, p.x, p.z) ? pathStep(p.x, p.z) : { nx: (p.x - m.x) / off, nz: (p.z - m.z) / off }
+    );
     const wallGuard = guardOnMyWall(m, st);
     const ladder = ladderPull(data, enemyAtHome);
     const plot = plotToReach(m);
     // G-02 · a raider battering a piece of the keep works out his way to his mark again on its timer all the while
     // (pathStep, its direction unused): a breach elsewhere, the gatehouse opened or his mark come out gives him his
     // way, and he leaves off — not once the piece in front of him is down
-    let battering = !m.elevated && !ladder.eligible
-      && !!keep.target && keep.d < (store ? store.d : Math.min(d, guard.d)) && !!path.current.siege;
-    if (battering) {
-      const at = (mark === 'store' && store) || (mark === 'def' && guard.target) || (mark === 'companion' && tam.target)
+    // — and so does one whom something has barred from a way he thought he had (turnsOnIt), for a while; and one whose
+    // ladder stands behind a shut gate, or a wall
+    const foot = ladder.eligible && { x: ladder.footX, z: ladder.footZ };
+    let battering = !m.elevated && (isBarred || !!path.current.siege)
+      && !!keep.target && keep.d < (foot ? ladder.d : store ? store.d : Math.min(d, guard.d));
+    if (battering && !isBarred) {
+      const at = foot || (mark === 'store' && store) || (mark === 'def' && guard.target) || (mark === 'companion' && tam.target)
         || (mark === 'villager' && fighter.target) || playerState;
       pathStep(at.x, at.z);
       battering = !!path.current.siege;
@@ -292,17 +290,16 @@ export function stepEnemy(f: EnemyFrame, dt: number): void {
       }
     } else if (ladder.eligible && ladder.d < CLIMB_RANGE) {
       takeTheLadder(data, ladder.footX, ladder.footZ);
-    } else if (ladder.eligible) {
+    } else if (battering && keep.target) {
+      // (G-02 · only shut out of the keep his mark is in — G-03: or in it, or out from behind the player's own walls —
+      // his route a way to a piece to batter)
+      batter(f, st, keep.target, dt);
+    } else if (foot) {
       // make for the ladder's own foot — G-02: by a way round, as he closes
       // in on any mark: a beeline from the keep's side ran him into the
       // very wall the ladder stands against, which now stops him (it went
       // through it before)
-      closeIn(m, dt, () => pathStep(ladder.footX, ladder.footZ), speed);
-    } else if (battering && keep.target) {
-      // (G-02 · only shut out of the keep his mark is in — G-03: or in it, or out from behind the player's own walls —
-      // his route a way to a piece to batter)
-      const piece = keep.target;
-      swingAt(m, dt, piece, () => batterKeep(data, st, piece));
+      closeIn(m, dt, () => pathStep(foot.x, foot.z), speed);
     } else if (store && mark === 'store') {
       // G-06 · at the store, he loads up; on his way, by a way round as to any mark (a siege way when shut off from it,
       // which the battering just above takes) — and with no way to it at all, nor a piece to batter through, he leaves
@@ -313,8 +310,9 @@ export function stepEnemy(f: EnemyFrame, dt: number): void {
       if (store.d < STORE_REACH) swingAt(m, dt, store, () => takeFromStore(data, st));
       else {
         closeIn(m, dt, () => pathStep(store.x, store.z), speed);
-        const route = path.current;
-        if (route.tx === store.x && route.tz === store.z && route.noWay) leaveTheStore(data, st);
+        // (barred, and all that while with nothing before him to batter, he gets no farther either)
+        const route = path.current, isAtALoss = isBarred && !route.struck && route.batters! <= dt;
+        if (route.tx === store.x && route.tz === store.z && (route.noWay || isAtALoss)) leaveTheStore(data, st);
       }
     } else if (guard.target && mark === 'def') {
       const gt = guard.target;
@@ -322,7 +320,7 @@ export function stepEnemy(f: EnemyFrame, dt: number): void {
         inReach: guard.d < reachOf(data) && !blocked,
         face: gt,
         blow: () => blowAtGuard(data, st, gt, guard.id, false),
-        way: () => (blocked || walledIn(gt) ? pathStep(gt.x, gt.z) : { nx: (gt.x - m.x) / guard.d, nz: (gt.z - m.z) / guard.d }),
+        way: () => toward(gt, guard.d),
         pace: paceOf(data, speed, guard.d),
         draw: drawn(`def:${guard.id}`),
       });
@@ -334,7 +332,7 @@ export function stepEnemy(f: EnemyFrame, dt: number): void {
         inReach: tam.d < reachOf(data) && !blocked,
         face: tt,
         blow: () => blowAtTam(data, st, tt),
-        way: () => (blocked || walledIn(tt) ? pathStep(tt.x, tt.z) : { nx: (tt.x - m.x) / tam.d, nz: (tt.z - m.z) / tam.d }),
+        way: () => toward(tt, tam.d),
         pace: paceOf(data, speed, tam.d),
         draw: drawn('tam'),
       });
@@ -346,7 +344,7 @@ export function stepEnemy(f: EnemyFrame, dt: number): void {
         inReach: fighter.d < reachOf(data) && !blocked,
         face: vt,
         blow: () => blowAtVillager(data, st, vt),
-        way: () => (blocked || walledIn(vt) ? pathStep(vt.x, vt.z) : { nx: (vt.x - m.x) / fighter.d, nz: (vt.z - m.z) / fighter.d }),
+        way: () => toward(vt, fighter.d),
         pace: paceOf(data, speed, fighter.d),
         draw: drawn(`vil:${vt.id}`),
       });
@@ -361,17 +359,18 @@ export function stepEnemy(f: EnemyFrame, dt: number): void {
       // instead of steering straight at the player and letting the
       // collision solver shove us sideways — which is what used to read as
       // walking through a wall — each on its own shoulder (flank).
-      closeIn(m, dt, () => flank(pathStep(playerState.x, playerState.z), data.id, d), paceOf(data, speed, d));
+      closeIn(m, dt, () => flank(pathStep(playerState.x, playerState.z), data, playerState), paceOf(data, speed, d));
     } else if (data.engine) {
       // a crew's man chases nobody, and never wanders off
       workEngine(data, data.engine, st, dt, speed);
     } else if (plot) {
       // F-19 · sent at a claimed plot (plotRaiders.ts), nobody near to fight: on to its flag
-      closeIn(m, dt, () => flank(pathStep(plot.x, plot.z), data.id, plot.d), paceOf(data, speed, plot.d));
+      closeIn(m, dt, () => flank(pathStep(plot.x, plot.z), data, plot), paceOf(data, speed, plot.d));
     } else {
+      if (isHeld(f)) m.wanderT = 0; // up against something: another way
       wander(m, dt);
     }
-    if (m.state === 'chase' || m.state === 'attack') shoulderApart(data);
+    const isShoved = (m.state === 'chase' || m.state === 'attack') && shoulderApart(data);
     // Keep out of the pond and the world edge — home-only geography, same
     // enemyAtHome guard the keep and guard checks above already use
     // (Wave 18 #5: was `!st.destination`, the player's own location, until
@@ -387,7 +386,7 @@ export function stepEnemy(f: EnemyFrame, dt: number): void {
     // since a room fight is short and its own walls mask a mob's position
     // snapping around.
     if (enemyAtHome) keepToLand(m);
-    holdToTheWalls(f, st);
+    holdBack(f, dt, isShoved);
   }
 
   // Phase 20: away from the flat homestead, enemies stand on the bake's
@@ -425,8 +424,9 @@ export function stepEnemy(f: EnemyFrame, dt: number): void {
   stand(g, m,
     m.elevated ? (m.postY ?? 0)
       : m.state === 'climbing' ? poseOnLadder(m.climbT ?? 0).y
-      : groundUnder(f));
+      : feetOn(f, dt));
 
-  // (who holds a battlement stands still on it)
-  play(f, m.elevated && m.state === 'wander' ? 'anim_r_restpose' : stanceClip(m.state, enemyArms(data), swungInStance(m)));
+  // (who holds a battlement stands still on it, and who gets no farther where he is)
+  const still = m.elevated ? m.state === 'wander' : isHeld(f) && (m.state === 'wander' || m.state === 'chase');
+  play(f, still ? REST : stanceClip(m.state, enemyArms(data), swungInStance(m)));
 }

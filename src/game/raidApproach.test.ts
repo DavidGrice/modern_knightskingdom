@@ -7,7 +7,6 @@ import { useEnemyStore, type EnemyData } from './combat';
 import { worldEnv } from './env';
 import { roadEntry } from './data/road';
 import { HOME_X, HOME_Z } from './data/villagers';
-import { BUILDABLE_BY_ID } from './data/buildables';
 import { APPROACH_RING, approachPoint, bearingFromHome, raidSeedFor, raidSides } from './directors/approach';
 import { raidDirector } from './directors/raidDirector';
 import { raidSize, stockpileValue } from './directors/raidTiming';
@@ -21,9 +20,10 @@ import { stepEnemy } from './enemyAi/step';
 import { newRoute, type Route } from './enemyAi/frame';
 import { ramCheck } from './siege';
 import { RAM_AXES, raiderRamGate, raiderRamState, ramSpawn, ramStand, resetRaiderRam, rollRaiderRam } from './raiderRam';
-import { raiderLadderState } from './raiderLadder';
+import { raiderLadderState, takesLadder } from './raiderLadder';
 import { KEEP_SITE_ID, siteById, siteCovers, siteSocketWorld } from './sites/sites';
 import { playerState } from './playerState';
+import { shapeOf } from './data/shapes';
 import { defenderState } from './defenders';
 import { useGameStore } from './store/gameStore';
 import type { CharacterConfig, PlacedBuilding } from './types';
@@ -46,8 +46,8 @@ vi.mock('@/game/navgrid', async (original) => {
 
 const HERO: CharacterConfig = { name: 'Sides', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
 const game = () => useGameStore.getState();
-/** from the middle of a gate to its face */
-const GATE_FACE = BUILDABLE_BY_ID.gate.size[2] / 2;
+/** from the middle of a gate to the face of what stands on the ground of it, its posts and its leaf */
+const GATE_FACE = 0.4;
 let notes: string[] = [];
 let now = 5_000_000;
 const was = { x: playerState.x, z: playerState.z };
@@ -253,12 +253,14 @@ describe('the walk in', () => {
     // a shut gate of the player's at home, and an enemy at a destination standing on its coordinates
     useGameStore.setState({ buildings: [piece('g1', 'gate', 40, 40)], gateOpen: { g1: false } });
     Object.assign(playerState, { x: 40, z: 10 });
-    const away = raider(40, 40.2, { world: 'template-01' }, m as Partial<Mob>);
-    const home = raider(40, 40.2, {}, m as Partial<Mob>);
+    const away = raider(40, 40.1, { world: 'template-01' }, m as Partial<Mob>);
+    const home = raider(40, 40.1, {}, m as Partial<Mob>);
     stepEnemy(frameOf(away), 0.05);
     stepEnemy(frameOf(home), 0.05);
-    expect(Math.abs(home.mob.z - 40)).toBeCloseTo(GATE_FACE + 0.5, 9);
-    expect(Math.abs(away.mob.z - 40)).toBeLessThan(GATE_FACE);
+    // (half a metre off what is shut in it, which is thinner than the gate itself)
+    const behind = Math.max(...shapeOf('gate', false).blocks.filter(([x0, y0, , x1]) => x0 < 0 && x1 > 0 && y0 < WALK_HIGH).map(([, , , , , z1]) => z1));
+    expect([Math.abs(home.mob.z - 40), Math.abs(away.mob.z - 40)]).toEqual([expect.closeTo(behind + 0.5, 6), expect.any(Number)]);
+    expect(Math.abs(away.mob.z - 40)).toBeLessThan(behind + 0.4);
   });
 });
 
@@ -348,6 +350,14 @@ describe('the ladder goes up where they are', () => {
       // the raiders come from the road's side, the south: so does the ladder
       expect(['s', 'se', 'sw']).toContain(raiderLadderState.targetSocketId);
     }
+    // and to another, if there is no room for it before that one
+    const was = raiderLadderState.targetSocketId!, foot = { x: raiderLadderState.baseX, z: raiderLadderState.baseZ };
+    useEnemyStore.getState().clear();
+    raiderLadderState.active = false;
+    useGameStore.setState((st) => ({ buildings: [...st.buildings, { id: 'house', type: 'storehouse', x: foot.x, z: foot.z, rot: 0, built: 1 }] }));
+    grid();
+    startRaid(0.2);
+    expect([raiderLadderState.active, raiderLadderState.targetSocketId === was, takesLadder(raiderLadderState.targetSocketId!)]).toEqual([true, false, true]);
   });
 });
 
@@ -381,7 +391,7 @@ describe('shut off from his mark, a raider batters a way through: the keep\'s ga
 
   it('batters the player\'s gate he stands against down to a ruin to rebuild, never to rubble', () => {
     useGameStore.setState({ buildings: palisadeRing(60, -60, 8, 'gate'), gateOpen: { gate: false } });
-    const data = raider(58, -60 + 8 + 1 + 0.5);
+    const data = raider(58, -60 + 8 + GATE_FACE + 0.5);
     const hit = keepInReach(data, game(), true).target!;
     expect(hit.buildingId).toBe('gate');
     for (let i = 0; i < 40 && game().buildings.find((b) => b.id === 'gate')!.built !== 0; i++) batterKeep(data, game(), hit);
@@ -439,7 +449,7 @@ describe('shut off from his mark, a raider batters a way through: the keep\'s ga
 
   it('once he has battered the player\'s shut gate to a ruin, walks in through it', () => {
     useGameStore.setState({ buildings: palisadeRing(60, -60, 8, 'gate'), gateOpen: { gate: false } });
-    const hitter = raider(58, -60 + 8 + 1 + 0.5);
+    const hitter = raider(58, -60 + 8 + GATE_FACE + 0.5);
     for (let i = 0; i < 40 && game().buildings.find((b) => b.id === 'gate')!.built !== 0; i++) {
       batterKeep(hitter, game(), keepInReach(hitter, game(), true).target!);
     }
@@ -477,7 +487,7 @@ describe('shut off from his mark, a raider batters a way through: the keep\'s ga
     useGameStore.setState({ buildings: palisadeRing(60, -60, 8, 'gate'), gateOpen: { gate: false } });
     grid();
     Object.assign(playerState, { x: 58, z: -64 }); // inside too, further off him than the guard: the guard is his mark
-    defenderState.w701 = { x: 63, z: -57, postX: 63, postY: 0, postZ: -57, elevated: false, hp: 10, maxHp: 10, state: 'ok', downedUntil: 0, attackCd: 0, hurtCd: 0 };
+    defenderState.w701 = { x: 63, y: 0, z: -57, postX: 63, postY: 0, postZ: -57, elevated: false, hp: 10, maxHp: 10, state: 'ok', downedUntil: 0, attackCd: 0, hurtCd: 0 };
     try {
       const data = raider(66, -44); // the palisades, not the gate, on the straight line to the guard
       const f = frameOf(data);

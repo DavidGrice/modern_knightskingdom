@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { memoEach, memoLast } from './memo';
+import { memoEach, memoFor, memoLast } from './memo';
 
 describe('memoLast', () => {
   it('works an answer out once while the list stays the same one, and again when another is put in its place', () => {
@@ -49,5 +49,16 @@ describe('memoEach', () => {
     expect([know('two'), know(null), know('one'), know(null)]).toEqual([{ world: 'two' }, undefined, { world: 'one' }, undefined]);
     expect(know('one')).toBe(one);
     expect(look).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('memoFor', () => {
+  it('works out what it is asked of a thing once, whatever it is asked in between, and anew for one just like it', () => {
+    const look = vi.fn((piece: { x: number }) => (piece.x ? { far: piece.x } : undefined));
+    const know = memoFor(look), wall = { x: 3 }, gate = { x: 0 }, first = know(wall);
+    expect([know(gate), know(wall), know(gate)]).toEqual([undefined, { far: 3 }, undefined]);
+    expect(know(wall)).toBe(first);
+    expect(look).toHaveBeenCalledTimes(2);
+    expect(know({ x: 4 })).toEqual({ far: 4 });
   });
 });

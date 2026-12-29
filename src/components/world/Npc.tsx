@@ -19,7 +19,7 @@ import type { ItemId } from '@/game/types';
 import { NPC_BY_ID, courtHere, isCourtHours, isNpcPresent, type NpcDef } from '@/game/data/npcs';
 import { worldEnv } from '@/game/env';
 import { registerNpcMob } from '@/game/npcMobs';
-import { groundYIn } from '@/game/ground';
+import { feetAt } from '@/game/walking';
 import { playerState } from '@/game/playerState';
 import { atPost, figureTurn, keepWatch } from '@/game/facing';
 import { agentManager } from '@/ai/core/AgentManager';
@@ -113,7 +113,7 @@ function CourtNpc({ def, originOffset = ZERO_OFFSET }: { def: NpcDef; originOffs
     keepWatch(watch.current, def, def.receiving ? null : playerState, dt);
     if (agent) agent.yaw = watch.current.yaw; // what he sees goes by it (ai/perception/VisionSensor.ts)
 
-    g.position.set(def.x - originOffset.x, groundYIn(def.world, def.x, def.z), def.z - originOffset.z);
+    g.position.set(def.x - originOffset.x, feetAt(def.world ?? null, def.x, def.z), def.z - originOffset.z);
     g.rotation.y = figureTurn(watch.current.yaw);
     if (def.receiving) {
       reaching.current = clipRef.current === KNIGHTS ? reaching.current + Math.min(dt, 0.06) : 0; // (the animator's own step)

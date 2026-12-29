@@ -1,7 +1,7 @@
 // The questions of whoever walks, stands, climbs or shoots, asked of a few solid things.
 import { describe, expect, it } from 'vitest';
 import { boxShape, type Shape } from './data/shapes';
-import { firstMet, levelRound, nearestRoom, putOutOf, roomFor, solidAt, topUnder, undersideOver, within, type Body, type Solid } from './solidGeometry';
+import { barredAt, firstMet, levelRound, nearestRoom, putOutOf, roomFor, solidAt, topUnder, undersideOver, within, type Body, type Solid } from './solidGeometry';
 
 /** a man on the ground */
 const MAN: Body = { r: 0.4, low: 0.5, high: 1.8 };
@@ -129,5 +129,27 @@ describe('a straight way through what is solid', () => {
     const wall = [solidAt(shape([-4, 0, 0.5, 4, 5, 1]), { x: 0, z: 0 })];
     const down = (far: number) => met(wall, [0, 5.2, 0], [0, 1.2, far], { near: 1.2, under: 5.6, feet: 4 });
     expect([down(9), down(4), down(3)]).toEqual([Infinity, Infinity, expect.closeTo(0.3, 9)]);
+  });
+});
+
+describe('a straight way on foot', () => {
+  const to = (x: number, z: number, dx: number, dz: number, ...solids: Solid[]) => barredAt(solids, x, z, dx, dz, MAN);
+
+  it('goes on to where somebody comes up against the first thing on it, however that is turned', () => {
+    // 4 m by 1 m about the middle: its side is half a metre from there, and he 0.4 m thick to every side
+    expect(to(0, 5, 0, -10, slab())).toBeCloseTo((5 - 0.9) / 10);
+    expect(to(0, 5, 0, -10, slab({ turn: Math.PI / 2 }))).toBeCloseTo((5 - 2.4) / 10);
+    expect(to(0, 5, 0, -10, slab(), slab({ z: 2 }))).toBeCloseTo((5 - 2.9) / 10);
+    expect([to(0, 5, 0, -4, slab()), to(3, 5, 0, -10, slab())]).toEqual([Infinity, Infinity]);
+  });
+
+  it('is barred by a slot that is narrower than they are, and not by an arch', () => {
+    const slot = (gap: number) => [slab({ x: -2 - gap / 2 }), slab({ x: 2 + gap / 2 })];
+    expect([to(0, 5, 0, -10, ...slot(0.7)) < 1, to(0, 5, 0, -10, ...slot(0.9)), to(0, 5, 0, -10, solidAt(ARCH, { x: 0, z: 0 }))]).toEqual([true, Infinity, Infinity]);
+  });
+
+  it('is not barred by what they are up against where they set out, nor by what is over their head or under their step', () => {
+    expect([to(0, 0.8, 0, -10, slab()), to(0, 0.8, 0, 5, slab()), to(0, 5, 0, -10, slab({ y: 1.9 })), to(0, 5, 0, -10, slab({ y: -1.6 }))])
+      .toEqual([Infinity, Infinity, Infinity, Infinity]);
   });
 });

@@ -52,6 +52,7 @@ import { SIEGE_HOLD, siegeTargets } from '@/game/strongholdSiege';
 import type { Target } from './types';
 import { climbTargetFor } from './climb';
 import { wayfarerFrom, wayfarers } from './wayfarers';
+import { postLadders } from '../guardPost';
 
 // scratch for the facing score — requested 2026-07-31: consider() runs once per interact candidate (every
 // resource node, NPC and horse in range) and used to allocate a fresh Vector3 each call. Never stored past the
@@ -674,6 +675,13 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     }
   }
 
+  // the ladder at a guard's post: up to him from its foot, and down again from its top
+  for (const { id, top, what, ...ladder } of postLadders(st)) {
+    if (!within(ladder, LADDER_REACH)) continue;
+    if (p.y - EYE_HEIGHT > ladder.y + 1.2) {
+      consider(ladder.x, ladder.z, top.y, { id, kind: 'climb_down', duration: 0.8, actionable: true, label: 'Climb down' }, INTERACT_RANGE + 1.4);
+    } else consider(ladder.x, ladder.z, ladder.y + 1.2, { id, kind: 'climb', duration: 1.1, actionable: true, label: `Climb to the ${what}` });
+  }
   // stations open their crafting menu; beds let you sleep through the night
   for (const b of homestead) {
     if (!inReach(b)) continue;

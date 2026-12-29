@@ -24,6 +24,7 @@ import Npc from './Npc';
 import Merchant from './Merchant';
 import Villagers from './Villagers';
 import Defenders from './Defenders';
+import PostLadders from './PostLadders';
 import DepositFloaties from './DepositFloaties';
 import StarterVillage from './StarterVillage';
 import MerchantCamp from './MerchantCamp';
@@ -115,6 +116,7 @@ export default function GameWorld() {
         {!destination && <Merchant />}
         <Villagers />
         <Defenders />
+        {!destination && <PostLadders />}
         <DepositFloaties />
         {!destination && <Road />}
         {/* real simulation, not decoration — its useFrame drives actual

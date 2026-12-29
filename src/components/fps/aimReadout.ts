@@ -18,6 +18,7 @@ import { playerState } from '@/game/playerState';
 import { aimAt, aimState, type Aimable } from '@/game/targeting';
 import { villagerAt } from '@/game/villagerMobs';
 import { capital } from '@/lib/words';
+import { feetAt } from '@/game/walking';
 
 /** scratch for projecting the aim target's head to screen space */
 const plateV = new THREE.Vector3();
@@ -45,13 +46,13 @@ export function peopleHere(st: Pick<GameState, 'destination' | 'completedQuests'
   };
   for (const n of courtHere(st)) {
     if (!isNpcPresent(n, st.completedQuests, worldEnv.time)) continue;
-    friend(n.id, 'npc', n.name, n.x, n.z, groundYIn(world, n.x, n.z));
+    friend(n.id, 'npc', n.name, n.x, n.z, feetAt(world, n.x, n.z));
   }
   for (const v of st.villagers) {
     const at = livesIn(v) === world ? villagerAt(v) : null;
     if (!at) continue;
     const guard = v.job === 'defender' ? defenderState[v.id] : null;
-    friend(v.id, 'villager', v.name, at.x, at.z, guard ? guardAt(guard).y : groundYIn(world, at.x, at.z));
+    friend(v.id, 'villager', v.name, at.x, at.z, guard ? guardAt(guard).y : feetAt(world, at.x, at.z));
   }
   for (const f of useRoad.getState().folk) if (f.region === (world ?? null)) friend(f.id, 'wayfarer', capital(f.name), f.x, f.z, groundYIn(world, f.x, f.z));
   return people;

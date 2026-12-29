@@ -37,6 +37,8 @@ export interface Walker extends NavAgent {
   pause: number;
   /** their own place in any ring they join, round the fire or the stall */
   seat: number;
+  /** how far over the bare ground they stand (game/walking.ts) */
+  lift?: number;
 }
 
 export function newWalker(v: Villager, home: Spot): Walker {

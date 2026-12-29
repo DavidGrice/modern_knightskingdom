@@ -11,7 +11,8 @@ import { applyDownedGate } from '@/game/actorDowned';
 import { villagerConfig } from '@/game/data/villagerLooks';
 import { villagerHomeSpot } from '@/game/data/villagers';
 import { figureTurn } from '@/game/facing';
-import { getMountedRegion, groundYIn } from '@/game/ground';
+import { getMountedRegion } from '@/game/ground';
+import { footing } from '@/game/walking';
 import { useGameStore } from '@/game/store/gameStore';
 import { inWorld, type FigureLook, type ItemId, type Villager } from '@/game/types';
 import { registerVillagerCombat, VILLAGER_MAX_HP, villagerGearHpBonus } from '@/game/villagerCombat';
@@ -87,7 +88,7 @@ function VillagerFigure({ villager }: { villager: Villager }) {
     }
     if (wantClip && clip !== wantClip) setClip(wantClip);
 
-    g.position.set(walker.x, groundYIn(villager.world, walker.x, walker.z), walker.z);
+    g.position.set(walker.x, footing(villager.world ?? null, walker, dt), walker.z);
     g.rotation.y = figureTurn(walker.yaw);
     mob.x = walker.x;
     mob.z = walker.z;

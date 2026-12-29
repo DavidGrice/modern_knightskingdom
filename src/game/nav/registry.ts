@@ -155,6 +155,11 @@ export function navReachable(sx: number, sz: number, tx: number, tz: number): bo
   return homeGrid.reachable(sx, sz, tx, tz);
 }
 
+/** Whether a spot at home is in a nook that no way leads into (NavGrid.isShutAway). */
+export function navShutAway(x: number, z: number): boolean {
+  return homeGrid.isShutAway(x, z);
+}
+
 /** A way across the home grid (NavGrid.findPath; `wide`: for a wide walker, the merchant leading his team). */
 export function findPath(
   sx: number, sz: number, tx: number, tz: number, maxNodes = 4000, wide = false,
@@ -162,12 +167,28 @@ export function findPath(
   return homeGrid.findPath(sx, sz, tx, tz, maxNodes, 0, wide);
 }
 
+/** The grid that the foes of a world go by, if it has one: a destination's is there once the player has been, the Crypt's as
+ *  long as they are down there, and the arena has none. */
+function foesGrid(region: string | null): NavGrid | null {
+  if (region === null) return homeGrid;
+  return region === 'dungeon' ? ensureDungeonGrid() : SCOPED_DESTINATIONS.has(region) ? destinationGrids.get(region) ?? null : null;
+}
+
 /** G-15b · a way across a destination's own grid — its window round the player — for an enemy in that world, who went
- *  straight at his mark through all that stands there (home's grid has no cell there). Null where there is no such grid: the
- *  Crypt's and the arena's are none of the scoped destinations, and their enemies go straight on as they always have. */
+ *  straight at his mark through all that stands there (home's grid has no cell there). Null where there is no such grid. */
 export function findPathIn(
   region: string, sx: number, sz: number, tx: number, tz: number, maxNodes = 4000,
 ): { x: number; z: number }[] | null {
-  if (!SCOPED_DESTINATIONS.has(region)) return null;
-  return destinationGrids.get(region)?.findPath(sx, sz, tx, tz, maxNodes) ?? null;
+  return foesGrid(region)?.findPath(sx, sz, tx, tz, maxNodes) ?? null;
+}
+
+/** Whether there is any way from one point of a world to another (NavGrid.reachable); none is known of where there is no grid. */
+export function navReachableIn(region: string | null, sx: number, sz: number, tx: number, tz: number): boolean {
+  return foesGrid(region)?.reachable(sx, sz, tx, tz) ?? false;
+}
+
+/** Whether somebody could go straight from one point of a world to another (NavGrid.isOpenTo). Where there is no grid nothing
+ *  is known to be in the way. */
+export function navOpen(region: string | null, ax: number, az: number, bx: number, bz: number): boolean {
+  return foesGrid(region)?.isOpenTo(ax, az, bx, bz) ?? true;
 }

@@ -6,12 +6,12 @@
 // combat AI, not a wander/flee/bed-seek loop.
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { useGameStore } from '@/game/store/gameStore';
+import { useGameStore, type GameState } from '@/game/store/gameStore';
 import { foeCalled, foesIn, useEnemyStore, resolveEnemyKill, type EnemyData } from '@/game/combat';
 import {
-  registerDefender, orderFor, defenderStrike, defenderMaxHp, defenderOrders, guardAt, scoutReported, defenderState, type DefenderState,
+  registerDefender, orderFor, defenderStrike, defenderMaxHp, defenderOrders, guardAt, scoutReported, defenderState,
 } from '@/game/defenders';
-import { defenderFoe, SCOUT_EYES } from '@/game/defenderTarget';
+import { defenderFoe, ENGAGE_RADIUS, SCOUT_EYES } from '@/game/defenderTarget';
 import { scoutMark } from '@/game/markedFoes';
 import { RALLY_HOLD, holdWithin, rallySpot } from '@/game/rally';
 import { applyDownedGate } from '@/game/actorDowned';
@@ -23,25 +23,24 @@ import LoadoutGear from '../character/LoadoutGear';
 import { villagerConfig } from '@/game/data/villagerLooks';
 import { HOME_X, HOME_Z, isWatchHours, isWorkingHours } from '@/game/data/villagers';
 import { worldEnv } from '@/game/env';
-import { dragonAir } from '@/game/dragonAir';
+import { dragonAir, dragonAirBlack } from '@/game/dragonAir';
 import { horses, mountOf } from '@/game/riding';
 import RiggedProp from './RiggedProp';
-import { standsAt } from '@/game/data/buildables';
-import { postOn } from '@/game/data/posts';
-import { inSight, navBlocked, navSteer } from '@/game/navgrid';
+import { GUARD } from '@/game/data/posts';
+import { findHisFeet, guardsPost, isBetween, isUpThere, leadsHere, pass, socketOf, wayTo, wayToRaider } from '@/game/guardPost';
+import { getNavGrid, headFor, inSight, navBlocked, navReachable, navSteer, straightTo } from '@/game/navgrid';
+import { footing, heldFor, isBy, notHeld, stopAtEdge, stopAtSolids, tellHeld } from '@/game/walking';
 import { feetOf } from '@/game/hitbox';
 import { aimFor } from '@/game/combat/sightline';
-import { KEEP_SITE_ID, siteById, sitePost, siteSocketWorld } from '@/game/sites/sites';
+import { KEEP_SITE_ID, siteById, siteSocketWorld } from '@/game/sites/sites';
 import { hashId } from '@/lib/rng';
 import { homeGroundY } from '@/game/ground';
 import { figureTurn } from '@/game/facing';
-import { isBuilt } from '@/game/types';
-import { POND } from '@/game/data/world';
 import { CAMP_GUARD_RADIUS, MERCHANT_SPOT, MERCHANT_CAMP_STATION } from '@/game/data/trade';
-import { pushOutOfWater } from '@/game/waterworks';
+import { onTheBank } from '@/game/waterworks';
 import { preloadClip, type RiggedMinifig } from '@/lib/minifigRig';
 import { RIDERS_REACH, SADDLE_Y } from '@/lib/horses';
-import { AT_THE_READY, SEATED } from '@/lib/rig/stances';
+import { AT_THE_READY, HANDS_UP, SEATED, type Stance } from '@/lib/rig/stances';
 import type { FigureLook, Villager } from '@/game/types';
 import { wrapAngle } from '@/lib/math';
 import { modelName } from '@/lib/modelName';
@@ -57,26 +56,28 @@ const BOW_RANGE = 16;
 const CD = 1.1;
 const BOW_CD = 1.6;
 const AIR_CD = 2.6;
-/** a guard who is no farther from his post than this is up on it, and anywhere else he is on the ground (metres) */
-const ON_POST = 1;
+/** whom a blade reaches is no farther up or down than this (metres) */
+const LEVEL = 1.5;
+/** a guard up on a wall goes along it to a raider who is no farther off there than this (metres) */
+const ALONG_THE_WALL = 8;
+/** Up against something for this long he stands still, and does not walk on the spot. And if there is no way for him to where
+ *  he goes, or he was told to go there and gets no farther, somebody lets him through once he has been held up so long: his own
+ *  people shut that gate (seconds). */
+const STANDS_STILL = 0.2, LET_THROUGH = 3;
+/** he goes on after a raider, whichever way round leads to him, until that one is so much farther than he sees from where he
+ *  last saw him (metres) */
+const KEEPS_IN_SIGHT = 8;
+/** nobody has to be let through to where he is as good as there already (metres) */
+const AS_GOOD_AS_THERE = 2.5;
+/** whoever has got no farther toward his bed for so long, let through or not, lies down where he is (seconds) */
+const GIVES_UP = 12;
 const REST = 'anim_r_restpose';
+/** how fast he goes to bed or to his post, and how fast to a fight or where he is called (metres a second) */
+const WALK = 1.5, RUN = 3;
 // Wave 21: the real recovery constant lives in game/defenders.ts now
 // (DOWNED_RECOVER_MS), shared with the new villager-downed path — this file
 // never actually referenced its own former local copy (see that export's
 // own comment), so there is nothing here for it to replace.
-
-/** Wave 19 · same push-back game/enemyAi/movement.ts gives a raider — pond circle first, then any player-dug waterworks
- *  rectangle: for whoever is on the ground, wherever he has gone this frame. */
-function keepOutOfWater(ds: DefenderState) {
-  const pd = Math.hypot(ds.x - POND.x, ds.z - POND.z);
-  if (pd < POND.radius + 1) {
-    ds.x = POND.x + ((ds.x - POND.x) / pd) * (POND.radius + 1);
-    ds.z = POND.z + ((ds.z - POND.z) / pd) * (POND.radius + 1);
-  }
-  const out = pushOutOfWater(ds.x, ds.z, 0.6);
-  ds.x = out.x;
-  ds.z = out.z;
-}
 
 function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDefenders: Villager[] }) {
   const buildings = useGameStore((s) => s.buildings);
@@ -106,7 +107,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
   // J51 (rest) · a keep-wall station is stored as `stationId = "keep:<socketId>"`
   // rather than a building id, since KeepPart pieces live in `st.keep`, not
   // `st.buildings`
-  const keepSocketId = villager.stationId?.startsWith('keep:') ? villager.stationId.slice(5) : null;
+  const keepSocketId = socketOf(villager);
   const castle = keepSocketId ? siteById({ keep, sites: [] }, KEEP_SITE_ID) : null;
 
   const station = keepSocketId ? null
@@ -117,14 +118,13 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
   const atMerchantCamp = villager.stationId === MERCHANT_CAMP_STATION;
   // up behind the battlements of the keep's piece of wall, or of a watch
   // tower (data/posts.ts) — once that is finished, and as long as it stands
-  const spot = loadout === 'bow' ? 'bow' : 'blade';
-  const up = castle ? sitePost(castle, keepSocketId!, spot)
-    : station?.type === 'tower' && isBuilt(station) ? postOn(station.type, standsAt(station), spot) : null;
+  const up = guardsPost({ keep, buildings }, villager);
   // ...and else on the ground (Wave 31 · the homestead's: defenders never post
   // at a destination, see `order` below)
-  const { x: postX, z: postZ } = up ?? (castle && siteSocketWorld(castle, keepSocketId!)) ?? station
+  const { x: postX, z: postZ } = up?.at ?? (castle && siteSocketWorld(castle, keepSocketId!)) ?? station
     ?? (atMerchantCamp ? MERCHANT_SPOT : { x: HOME_X + Math.cos(h) * 5, z: HOME_Z + Math.sin(h) * 5 });
-  const postY = up ? up.y : homeGroundY(postX, postZ);
+  const postY = up ? up.at.y : homeGroundY(postX, postZ);
+  const mounted = !!mountOf(villager.id);
 
   const ds = useMemo(() => registerDefender(villager.id, postX, postY, postZ), [villager.id]);
   ds.postX = postX; ds.postY = postY; ds.postZ = postZ;
@@ -139,8 +139,17 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
 
   const group = useRef<THREE.Group>(null);
   const [clip, setClip] = useState(REST);
-  // up on his post, a crossbowman has his crossbow at the ready
-  const [onPost, setOnPost] = useState(false);
+  // on foot or in the saddle on the ground; up on his post, where a crossbowman has his crossbow at the ready; or on his way
+  // there, hand over hand
+  const [stands, setStands] = useState<'ground' | 'post' | 'climbs'>('ground');
+  // where his horse waits for him meanwhile
+  const horse = useRef<THREE.Group>(null);
+  // what he is about, what he has in his way there, and whether he is being let through it
+  const task = useRef(''), held = useRef(notHeld()), isLetThrough = useRef(false);
+  // the raider he has been going for, and where he himself was when he last saw him
+  const after = useRef<{ id: number; x: number; z: number } | null>(null);
+  // a bed of his own, looked for again only when there are other pieces or other people about
+  const rest = useRef<Pick<GameState, 'buildings' | 'villagers'> & { bed: ReturnType<GameState['claimBed']> } | null>(null);
   // G-10 · swings begun, each played from its start (RiggedFigure's cue); and a bow's shot drawn and not yet loosed:
   // the raider it is drawn at (or the dragon) and the seconds left to its release
   const [cue, setCue] = useState(0);
@@ -173,7 +182,13 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
 
     // downed (game/actorDowned.ts): hidden and frozen where they fell until
     // the recovery time, then back on their feet at full health
-    if (applyDownedGate(ds, g)) return;
+    const lies = applyDownedGate(ds, g);
+    if (horse.current) horse.current.visible = !lies;
+    if (lies) return;
+
+    // where he was, and what he stands on there: at first, up on his post
+    const st = useGameStore.getState(), post = up && wayTo(st, up), from = { x: ds.x, z: ds.z };
+    findHisFeet(ds, post);
 
     ds.attackCd = Math.max(0, ds.attackCd - dt);
     ds.hurtCd = Math.max(0, ds.hurtCd - dt);
@@ -187,35 +202,91 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
     // G-08 · the rally order: hold the point the player planted (game/rally.ts) — with none planted, every branch
     // below takes 'rally' as it takes patrol.
     const rally = order === 'rally' ? defenderOrders.rally : null;
-    // He is up on his post while he is at it, and on the ground with the raiders wherever else he has gone, or once he is
-    // rallied off it: he sights them from there, and they him (game/defenders.ts's guardAt).
-    const isUp = () => !!up && !rally && Math.hypot(ds.x - up.x, ds.z - up.z) < ON_POST;
-    ds.elevated = isUp();
-    const play = (next: string) => { if (clip !== next) setClip(next); };
+    let plays = REST;
+    const play = (next: string) => { plays = next; };
     /** turns him that way, `pace` of what is left of it a second */
     const look = (way: number, pace = 3) => { yaw.current += wrapAngle(way - yaw.current) * Math.min(1, dt * pace); };
-    /** the frame's last word: where he is now, he stands */
-    const stand = () => {
-      ds.elevated = isUp();
-      if (!ds.elevated) keepOutOfWater(ds);
-      const { x, y, z } = guardAt(ds);
-      g.position.set(x, y, z);
+    /** what he is about now: what held him up while he was about something else does not count any more */
+    const isAbout = (what: string) => {
+      if (task.current === what) return;
+      task.current = what;
+      held.current = notHeld();
+      isLetThrough.current = false;
+    };
+    // where he walks to in this frame, if he does
+    let goal: { x: number; z: number } | null = null;
+    /** The frame's last word: what he would walk into stops him, and he stands on what is under him. `going`: he was told to
+     *  go where he is going, and is not there yet. */
+    const stand = (going = false) => {
+      if (!ds.climb) {
+        const { x, z } = onTheBank(ds.x, ds.z), stopped = stopAtSolids(null, Object.assign(ds, { x, z }), from, GUARD.r);
+        if (isLetThrough.current && goal && (ds.x !== x || ds.z !== z)) {
+          Object.assign(ds, { x, z });
+        } else {
+          tellHeld(held.current, ds, stopped, !!goal, dt);
+          isLetThrough.current = heldFor(held.current) >= LET_THROUGH && (going || (!!goal && !navReachable(from.x, from.z, goal.x, goal.z)));
+          if (held.current.now >= STANDS_STILL && (plays === walk || plays === run)) plays = REST;
+        }
+        ds.y = footing(null, ds, dt);
+      }
+      g.position.set(ds.x, ds.y, ds.z);
       g.rotation.y = figureTurn(yaw.current);
-      if (ds.elevated !== onPost) setOnPost(ds.elevated);
+      if (plays !== clip) setClip(plays);
+      const now = !ds.climb ? 'ground' : isUpThere(ds) ? 'post' : 'climbs';
+      if (now !== stands) setStands(now);
+      // his horse goes with him, but not up a wall
+      const h = horse.current;
+      if (h && !ds.climb) {
+        h.position.copy(g.position);
+        h.rotation.copy(g.rotation);
+      } else if (h && ds.climb) {
+        const [foot] = ds.climb.way.corners;
+        h.position.set(foot.x, foot.y, foot.z);
+      }
+    };
+    /** (the way round would lead him back out of the wall that he is let through) */
+    const heads: typeof headFor = (...where) => (isLetThrough.current ? straightTo : headFor)(...where);
+    /** Goes on up to where he belongs (`way`; null: down on the ground), if he is not there. Returns whether this frame went
+     *  into that. */
+    const passes = (way: typeof post, pace: number): boolean => {
+      const passing = pass(ds, way, pace, dt, heads);
+      if (!passing) return false;
+      if (passing.yaw !== null) look(passing.yaw, passing.climbs ? 8 : 4);
+      play(passing.climbs || pace < 2 ? walk : run);
+      goal = way?.corners[0] ?? null;
+      stand(true);
+      return true;
+    };
+    /** up on his post, over to his own spot on it */
+    const stepsOver = () => {
+      ds.x += (ds.postX - ds.x) * Math.min(1, dt * 1.5);
+      ds.z += (ds.postZ - ds.z) * Math.min(1, dt * 1.5);
+    };
+    /** a step to a spot, by a way round what is in between */
+    const walksTo = (x: number, z: number, pace: number, by = heads): number => {
+      const { nx, nz, dist } = by(ds, x, z, dt), step = Math.min(dist, pace * dt);
+      goal = { x, z };
+      ds.x += nx * step;
+      ds.z += nz * step;
+      look(Math.atan2(-nx, -nz), pace > 3 ? 4 : 3);
+      return dist;
     };
     // Longshot companion trait: +6 bow range
     const range = loadout === 'bow' ? BOW_RANGE + (hasTrait(villager, 'def_longshot') ? 6 : 0)
-      : mountOf(villager.id) ? RIDERS_REACH : MELEE_RANGE;
+      : mounted && !ds.climb ? RIDERS_REACH : MELEE_RANGE;
+    if (rally && passes(null, RUN)) return; // down from his post first
     if (rally && Math.hypot(rally.x - ds.x, rally.z - ds.z) > RALLY_HOLD) {
       // making his way to it, by the home grid's plan round what stands (a shut wall, a building), fighting nothing on
       // the way: a rally gathers the garrison first
-      const speed = 3.0 * (mountOf(villager.id) ? 1.9 : 1);
-      const step = navSteer(ds, rally.x, rally.z, dt);
+      isAbout('rally');
+      const speed = RUN * (mounted ? 1.9 : 1);
+      const step = (isLetThrough.current ? straightTo : navSteer)(ds, rally.x, rally.z, dt);
+      goal = rally;
       ds.x += step.nx * speed * dt;
       ds.z += step.nz * speed * dt;
       look(Math.atan2(-step.nx, -step.nz));
       play(run);
-      stand();
+      stand(true);
       return;
     }
 
@@ -223,6 +294,14 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
     let target = defenderFoe(enemies, {
       order, rally, me: ds, player: playerState, range, posted: !!up && order === 'patrol', bow: loadout === 'bow',
     });
+
+    // the way round to the one he goes for may lead him far off, to a gate on the other side: he does not forget him for that
+    if (target) after.current = { id: target.id, x: ds.x, z: ds.z };
+    else if (after.current && (order === 'patrol' || order === 'scout')) {
+      const { id, x, z } = after.current, eyes = (order === 'scout' ? SCOUT_EYES : ENGAGE_RADIUS) + KEEPS_IN_SIGHT;
+      target = enemies.find((e) => e.id === id && e.mob.state !== 'dying' && Math.hypot(e.mob.x - x, e.mob.z - z) < eyes) ?? null;
+    }
+    if (!target) after.current = null;
 
     // a scout calls out every hostile they lay eyes on, once each — Wit
     // (Phase 24A) sharpens how far those eyes reach
@@ -238,18 +317,36 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
       }
     }
 
+    // G26 · an archer looks UP. A dragon circling the homestead used to be
+    // ignored outright because nothing on the ground had an air branch — the
+    // beast burned the place down while armed defenders stood underneath it.
+    // Bows only: a halberd is no answer to something at fifteen metres.
+    // (Before all that he does with nobody to fight on the ground: while a dragon is over it, no raiders come.)
+    const dragon = loadout === 'bow' && !isBetween(ds)
+      && [dragonAir, dragonAirBlack].find((d) => d.hostile && d.hit && Math.hypot(d.x - ds.x, d.y - ds.y, d.z - ds.z) <= AIR_RANGE);
+    if (dragon) {
+      look(Math.atan2(ds.x - dragon.x, ds.z - dragon.z), 4);
+      play(attack);
+      if (drawn?.at === 'dragon') {
+        if ((drawn.t -= dt) > 0) draw.current = drawn;
+        else dragon.hit?.(`${villager.name}'s arrow`);
+      } else if (ds.attackCd <= 0) {
+        // slower than a ground shot: it is a hard, high, moving target
+        ds.attackCd = AIR_CD;
+        setCue((c) => c + 1);
+        draw.current = { at: 'dragon', t: swing.hit };
+      }
+      stand();
+      return;
+    }
+
     if (!target && rally) {
+      isAbout('rally');
       // nothing in reach of the rally: his own place by the point, at any hour — a rally is an order given now, as
       // follow is, not a standing duty that keeps the shift
       const spot = rallySpot(rally, h, navBlocked);
-      const dxS = spot.x - ds.x;
-      const dzS = spot.z - ds.z;
-      const dS = Math.hypot(dxS, dzS);
-      if (dS > 0.3) {
-        const step = Math.min(dS, 1.5 * dt);
-        ds.x += (dxS / dS) * step;
-        ds.z += (dzS / dS) * step;
-        look(Math.atan2(-dxS, -dzS));
+      if (Math.hypot(spot.x - ds.x, spot.z - ds.z) > 0.3) {
+        walksTo(spot.x, spot.z, WALK);
         play(walk);
       } else play(REST);
       stand();
@@ -286,54 +383,59 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
       // the original single blanket shift (see its own doc comment).
       const onWatch = villager.shift === 'day' ? isWorkingHours(worldEnv.time) : isWatchHours(worldEnv.time);
       if (!onWatch && order !== 'follow') {
-        const st = useGameStore.getState();
-        const bed = st.claimBed(villager.id);
-        const rx = bed?.x ?? ds.postX;
-        const rz = bed?.z ?? ds.postZ;
-        const dxR = rx - ds.x;
-        const dzR = rz - ds.z;
-        const dR = Math.hypot(dxR, dzR);
-        if (dR > 0.7) {
-          const step = Math.min(dR, 1.5 * dt);
-          ds.x += (dxR / dR) * step;
-          ds.z += (dzR / dR) * step;
-          look(Math.atan2(-dxR, -dzR));
-          play(walk);
-        } else {
-          if (up && !bed) look(up.yaw);
-          play(REST);
+        isAbout('rest');
+        if (rest.current?.buildings !== st.buildings || rest.current.villagers !== st.villagers) {
+          const bed = st.claimBed(villager.id), { buildings, villagers } = useGameStore.getState();
+          rest.current = { buildings, villagers, bed };
         }
-        stand();
+        const { bed } = rest.current;
+        if (passes(bed ? null : post, WALK)) return;
+        // (without a bed he rests at his post on the ground, or if something was built there, beside that)
+        const beside = !bed && !up && navBlocked(ds.postX, ds.postZ) ? getNavGrid(null).nearestWalkable(ds.postX, ds.postZ) : null;
+        const { x: rx, z: rz } = bed ?? beside ?? { x: ds.postX, z: ds.postZ };
+        const dR = Math.hypot(rx - ds.x, rz - ds.z);
+        /** nothing but the bed itself between him and it: he does not look for a way any more */
+        const isAtIt = () => isBy(null, ds, { x: rx, z: rz });
+        if (ds.climb) {
+          stepsOver();
+          look(up!.at.yaw);
+        } else if (held.current.here < GIVES_UP && (isLetThrough.current
+          // through a wall right to the middle of it: from there one comes out on whichever side of it there is room
+          ? dR > RUN * dt
+          // and else no farther than to where he is up against it
+          : dR > 0.7 && !(dR <= AS_GOOD_AS_THERE && held.current.met >= STANDS_STILL && isAtIt()))) {
+          walksTo(rx, rz, WALK, dR <= AS_GOOD_AS_THERE && isAtIt() ? straightTo : heads);
+          play(walk);
+        }
+        stand(dR > AS_GOOD_AS_THERE);
         return;
       }
       if (order === 'follow') {
+        isAbout('follow');
         // form up behind the player, spread by each defender's own hash
+        if (passes(null, RUN)) return;
         const fx = playerState.x + Math.cos(h) * 2.6;
         const fz = playerState.z + Math.sin(h) * 2.6;
-        const dxF = fx - ds.x;
-        const dzF = fz - ds.z;
-        const dF = Math.hypot(dxF, dzF);
+        const dF = Math.hypot(fx - ds.x, fz - ds.z);
         if (dF > 1.2) {
-          const step = Math.min(dF, 3.4 * dt); // hustle to keep pace
-          ds.x += (dxF / dF) * step;
-          ds.z += (dzF / dF) * step;
-          look(Math.atan2(-dxF, -dzF), 4);
+          walksTo(fx, fz, 3.4); // hustle to keep pace
           play(run);
-        } else play(REST);
-        stand();
+        }
+        stand(dF > AS_GOOD_AS_THERE + 1);
         return;
       }
+      isAbout('watch');
       if (up && order !== 'scout') {
         // tower watch: hold the battlement and look out over it — being out
         // of ground reach IS the point of stationing up top, so no ground
         // circuit
-        ds.x += (ds.postX - ds.x) * Math.min(1, dt * 1.5);
-        ds.z += (ds.postZ - ds.z) * Math.min(1, dt * 1.5);
-        look(up.yaw);
-        play(REST);
+        if (passes(post, WALK)) return;
+        stepsOver();
+        look(up.at.yaw);
         stand();
         return;
       }
+      if (passes(null, WALK)) return;
       // active circuit (Phase 22): steady rounds — wide sweeps free-roaming,
       // tight loops when stationed; Scout doubles the sweep at a jog
       // (the merchant's camp has walls now that stop a walker: its guard's
@@ -341,78 +443,68 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
       const radius = order === 'scout' ? 30 : atMerchantCamp ? CAMP_GUARD_RADIUS : station ? 6 : 15;
       const pace = order === 'scout' ? 2.1 : 1.3;
       patrolA.current += (pace / radius) * dt;
-      const txP = ds.postX + Math.cos(patrolA.current) * radius;
-      const tzP = ds.postZ + Math.sin(patrolA.current) * radius;
-      const dxP = txP - ds.x;
-      const dzP = tzP - ds.z;
-      const dP = Math.hypot(dxP, dzP) || 1;
-      const step = Math.min(dP, (pace + 0.3) * dt);
-      ds.x += (dxP / dP) * step;
-      ds.z += (dzP / dP) * step;
-      look(Math.atan2(-dxP, -dzP));
+      walksTo(ds.postX + Math.cos(patrolA.current) * radius, ds.postZ + Math.sin(patrolA.current) * radius, pace + 0.3);
       play(order === 'scout' ? run : walk);
       stand();
       return;
     }
 
-    // G26 · an archer looks UP. A dragon circling the homestead used to be
-    // ignored outright because nothing on the ground had an air branch — the
-    // beast burned the place down while armed defenders stood underneath it.
-    // Bows only: a halberd is no answer to something at fifteen metres.
-    if (loadout === 'bow' && dragonAir.hostile && dragonAir.hit) {
-      const dxD = dragonAir.x - ds.x;
-      const dzD = dragonAir.z - ds.z;
-      const slant = Math.hypot(dxD, dzD, dragonAir.y - guardAt(ds).y);
-      if (slant <= AIR_RANGE) {
-        look(Math.atan2(-dxD, -dzD), 4);
-        play(attack);
-        if (drawn?.at === 'dragon') {
-          if ((drawn.t -= dt) > 0) draw.current = drawn;
-          else dragonAir.hit(`${villager.name}'s arrow`);
-        } else if (ds.attackCd <= 0) {
-          // slower than a ground shot: it is a hard, high, moving target
-          ds.attackCd = AIR_CD;
-          setCue((c) => c + 1);
-          draw.current = { at: 'dragon', t: swing.hit };
-        }
-        stand();
-        return;
-      }
+    isAbout('fight');
+    // a raider who is up on the wall with him comes before those at its foot
+    const alive = enemies.filter((e) => e.mob.state !== 'dying');
+    const isLevel = (e: EnemyData) => Math.abs(feetOf(e.mob).y - ds.y) < LEVEL;
+    if (loadout !== 'bow' && isUpThere(ds)) {
+      target = alive.find((e) => isLevel(e) && Math.hypot(e.mob.x - ds.x, e.mob.z - ds.z) < ALONG_THE_WALL) ?? target;
     }
 
     // An arrow lands only on a clear sightline: a bow guard whose raider stands in range behind a wall turns to the
     // nearest raider in range he can see, and with none closes in on his own until he can — he used to stand there
     // for good (game/combat/sightline.ts)
+    let going = false;
     const sees = (e: EnemyData) => inSight(guardAt(ds), feetOf(e.mob));
     let blocked = false;
     if (loadout === 'bow') {
       ({ target, blocked } = aimFor(
-        target, enemies.filter((e) => e.mob.state !== 'dying'), (e) => Math.hypot(e.mob.x - ds.x, e.mob.z - ds.z), range,
+        target, alive, (e) => Math.hypot(e.mob.x - ds.x, e.mob.z - ds.z), range,
         sees,
       ));
     }
     const dxT = target.mob.x - ds.x;
     const dzT = target.mob.z - ds.z;
     const dT = Math.hypot(dxT, dzT) || 1;
-    const inRange = dT <= range && !blocked;
-    // up on his post, and on no other order, a crossbowman holds it: whom he cannot shoot from there, he waits for
-    const holds = ds.elevated && order === 'patrol' && loadout === 'bow';
+    const inRange = dT <= range && !blocked && (loadout === 'bow' || isLevel(target));
+    // A crossbowman who is up on a wall, whichever it is, stays there as long as he has somebody to shoot. On patrol he fights
+    // from his post: up there he waits for whom he cannot shoot, and on the ground he goes up rather than after him, if he is
+    // in sight from there. Everybody else goes down to a raider on the ground, and up to one who has come over the castle's
+    // wall; so does a crossbowman who cannot see that one from where he is.
+    const isOnHisWay = !!post && !!ds.climb && leadsHere(post, ds);
+    const fromPost = Math.hypot(target.mob.x - ds.postX, target.mob.z - ds.postZ) < ENGAGE_RADIUS + (isOnHisWay ? KEEPS_IN_SIGHT : 0);
+    const belongs = rally ? null
+      : loadout !== 'bow' ? wayToRaider(st, target.mob)
+      : isUpThere(ds) && inRange ? ds.climb!.way
+      : post && order === 'patrol' && fromPost && (isOnHisWay || !inRange) ? post
+      : blocked || ds.climb ? wayToRaider(st, target.mob) : null;
+    if (passes(belongs, RUN)) return;
 
-    if (!inRange && holds) {
+    if (!inRange && ds.climb && loadout === 'bow') {
       look(Math.atan2(-dxT, -dzT));
-      play(REST);
+    } else if (!inRange && ds.climb) {
+      // along the wall to him, and not off it
+      ds.x += (dxT / dT) * RUN * dt;
+      ds.z += (dzT / dT) * RUN * dt;
+      stopAtEdge(null, ds, from, ds.y, GUARD.r);
+      look(Math.atan2(-dxT, -dzT));
+      play(run);
+    } else if (!inRange && dT <= range && !blocked) {
+      // right under him, or over him, where there is no way up or down
+      look(Math.atan2(-dxT, -dzT));
     } else if (!inRange) {
       // G27 · a defender with a stabled horse assigned rides it, which is
       // what makes catching one worth the trouble: mounted patrols cover the
       // ground far faster and reach a raid before it reaches the walls
-      const mounted = !!mountOf(villager.id);
-      const speed = (order === 'attack' ? 3.0 : 2.3) * (mounted ? 1.9 : 1);
-      // closing in on a raider he cannot see, round what stands between them, by the home grid's plan
-      const step = blocked ? navSteer(ds, target.mob.x, target.mob.z, dt) : { nx: dxT / dT, nz: dzT / dT };
-      ds.x += step.nx * speed * dt;
-      ds.z += step.nz * speed * dt;
-      look(Math.atan2(-step.nx, -step.nz));
+      walksTo(target.mob.x, target.mob.z, (order === 'attack' ? RUN : 2.3) * (mounted ? 1.9 : 1));
       play(run);
+      going = order === 'attack';
     } else {
       look(Math.atan2(-dxT, -dzT), 4);
       play(attack);
@@ -469,12 +561,12 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
     // watch all `return` earlier above), so this is combat-only by
     // construction, same gating the enemies' own version (game/enemyAi/step.ts) uses
     // (`state === 'chase' || 'attack'`).
-    // (Whoever holds his post stays on it, and one up on a wall is not in the way of those at its foot.)
+    // (Whoever is up on a wall stays on it, and is not in the way of those at its foot.)
     const SEP_R = loadout === 'bow' ? 4.0 : 2.0;
-    for (const other of holds ? [] : allDefenders) {
+    for (const other of ds.climb ? [] : allDefenders) {
       if (other.id === villager.id) continue;
       const os = defenderState[other.id];
-      if (!os || os.state === 'downed' || os.elevated !== ds.elevated) continue;
+      if (!os || os.state === 'downed' || os.climb) continue;
       const sx = ds.x - os.x;
       const sz = ds.z - os.z;
       const sd = Math.hypot(sx, sz);
@@ -486,7 +578,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
 
     // (G-08 · holding a rally, neither the chase step nor the push apart takes him past its edge)
     if (rally) ({ x: ds.x, z: ds.z } = holdWithin(rally, ds.x, ds.z));
-    stand();
+    stand(going);
   });
 
   // K54 · G27 gave a mounted defender the speed and the assignment but never
@@ -496,25 +588,31 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
   const mountUrl = mountId ? horses[mountId]?.url : null;
   const mountAsset = mountUrl ? modelName(mountUrl) : null;
 
+  const rides = !!mountAsset && stands === 'ground';
+  const stance: Stance | null = rides ? SEATED : stands === 'climbs' ? HANDS_UP : stands === 'post' && loadout === 'bow' ? AT_THE_READY : null;
+
   return (
-    <group ref={group}>
-      {mountAsset && (
-        <Suspense fallback={null}>
-          {/* the horse's own walk cycle runs off the rider's pace */}
-          <RiggedProp assetId={mountAsset} gaitSpeed={ridePace} />
-        </Suspense>
-      )}
-      <group position-y={mountAsset ? SADDLE_Y : 0}>
-      <RiggedFigure
-        config={config} clip={clip} onReady={setRig}
-        stance={mountAsset ? SEATED : onPost && loadout === 'bow' ? AT_THE_READY : null}
-        // G-10 · his attack clip once a swing (it holds its last frame, the stance at rest, till the next)
-        loop={clip !== attack} timeScale={clip === attack ? swing.timeScale : 1} cue={cue} from={clip === attack ? swing.from : 0}
-      />
-      {/* the weapon the Armory armed them with (none while `loadout` is undefined), and what they wear */}
-      <LoadoutGear rig={rig} loadout={loadout} tier={villager.loadoutTier} gear={villager.gear} />
+    <>
+      <group ref={group}>
+        <group position-y={rides ? SADDLE_Y : 0}>
+          <RiggedFigure
+            config={config} clip={clip} onReady={setRig} stance={stance}
+            // G-10 · his attack clip once a swing (it holds its last frame, the stance at rest, till the next)
+            loop={clip !== attack} timeScale={clip === attack ? swing.timeScale : 1} cue={cue} from={clip === attack ? swing.from : 0}
+          />
+          {/* the weapon the Armory armed them with (none while `loadout` is undefined), and what they wear */}
+          <LoadoutGear rig={rig} loadout={loadout} tier={villager.loadoutTier} gear={villager.gear} />
+        </group>
       </group>
-    </group>
+      {mountAsset && (
+        <group ref={horse}>
+          <Suspense fallback={null}>
+            {/* the horse's own walk cycle runs off the rider's pace */}
+            <RiggedProp assetId={mountAsset} gaitSpeed={rides ? ridePace : 0} />
+          </Suspense>
+        </group>
+      )}
+    </>
   );
 }
 

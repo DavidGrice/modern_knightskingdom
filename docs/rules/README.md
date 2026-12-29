@@ -59,7 +59,7 @@ A world's valley is where people can live, and is worked out from the landscape 
 ## Tests
 
 - Tests stand beside what they test and end in `.test.ts`. They read no game files, because those are not in the repository; the few that measure models skip themselves where there are none.
-- Helpers are in `src/testing/`: `scene.ts` (mounts a component in a real scene: `mountScene`), `page.ts` (a real page), `ground.ts` (something to stand on and walk into), `solids.ts` (works out what of a model is solid), `models.ts` (stand-ins for models), `foes.ts` (somebody to fight), `figure.ts`, `siege.ts`, `measure.ts`, `session.ts`, `frames.ts`, `strings.ts`, `road.ts` (a player out on the road). No new hand-made imitations of React; six old test files still have one.
+- Helpers are in `src/testing/`: `scene.ts` (mounts a component in a real scene: `mountScene`), `page.ts` (a real page), `ground.ts` (something to stand on and walk into), `solids.ts` (works out what of a model is solid), `models.ts` (stand-ins for models), `foes.ts` (somebody to fight), `foe.ts` (a foe who goes about his business, and a ring of walls for him), `figure.ts`, `siege.ts`, `measure.ts`, `session.ts`, `frames.ts`, `strings.ts`, `road.ts` (a player out on the road). No new hand-made imitations of React; six old test files still have one.
 - A table compared with itself notices nothing: write the expected values into the test.
 - A test in which somebody walks or dice are rolled needs a margin. Run it some hundred times before you trust it.
 - Without `WorldTicker` the game's clock does not run: move it with `gameClock.advance(dt)`.

@@ -34,7 +34,7 @@ export function collide(st: State, riding: boolean, feet: Feet, nx: number, nz: 
 
 /** what is solid about the player, how much room they take up, and at what height they are in it: where their feet are, and
  *  what they take their steps from */
-interface About extends Frame { solids: readonly Solid[]; rounds: readonly Round[]; feet: number; from: number }
+export interface About extends Frame { solids: readonly Solid[]; rounds: readonly Round[]; feet: number; from: number }
 
 /** what is under the middle of their feet is no farther than this from it (metres) */
 const MIDDLE = 0.1;
@@ -61,7 +61,7 @@ const HAIR = 1e-3;
 
 /** Where a step from `feet` to (nx, nz) ends among what is solid. Whoever stands in the middle of something, since it was
  *  built round them or a gate came down on them, is put out of it first, and can walk on if there is no room anywhere. */
-function pastWhatIsSolid(about: About, feet: Feet, nx: number, nz: number): Spot {
+export function pastWhatIsSolid(about: About, feet: Feet, nx: number, nz: number): Spot {
   const { solids, rounds } = about, body = bodyIn(about);
   const room = putOutOf(solids, rounds, feet.x, feet.z, body) ?? nearestRoom(solids, rounds, feet.x, feet.z, body);
   if (!room) return { x: nx, z: nz };

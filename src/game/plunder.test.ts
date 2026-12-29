@@ -6,7 +6,6 @@ import { combatState, damagePlayer, resolveEnemyKill, useEnemyStore, type EnemyD
 import { worldEnv } from './env';
 import { roadEntry } from './data/road';
 import { WORLD_HALF } from './data/world';
-import { BUILDABLE_BY_ID } from './data/buildables';
 import { raidDirector } from './directors/raidDirector';
 import { raidSize, stockpileValue, thiefSlot } from './directors/raidTiming';
 import { raidActive, raidCooldown, raidForce, raidLost, raidPlan } from './directors/state';
@@ -22,6 +21,7 @@ import { KEEP_SITE_ID, siteById, siteCovers } from './sites/sites';
 import { burst } from './siege';
 import { isKnocked } from './combat/knockdown';
 import { playerState } from './playerState';
+import { setWaterworks } from './waterworks';
 import { useGameStore } from './store/gameStore';
 import type { CharacterConfig, PlacedBuilding } from './types';
 import { gameClock } from './clock';
@@ -56,11 +56,11 @@ beforeEach(() => {
   combatState.iframeUntil = 0;
   Object.assign(playerState, { x: 150, z: -150 }); // far off: out of every raider's notice
 });
-afterEach(() => { vi.restoreAllMocks(); newRouteFrame(Infinity); Object.assign(playerState, was); });
+afterEach(() => { vi.restoreAllMocks(); newRouteFrame(Infinity); setWaterworks([]); Object.assign(playerState, was); });
 
 const piece = (id: string, type: string, x: number, z: number, rot: 0 | 1 = 0): PlacedBuilding => ({ id, type, x, z, y: 0, rot, built: 1, world: null });
-/** from the middle of a gate to where he stands to batter it: his reach off its face */
-const AT_THE_GATE = BUILDABLE_BY_ID.gate.size[2] / 2 + 0.6;
+/** from the middle of a gate to where he stands to batter it: his reach off the face of its leaf */
+const AT_THE_GATE = 0.4 + 0.6;
 /** a square ring of the player's palisades (4 m each) of half-side `h` round (cx, cz), a gate in its south side */
 const pen = (cx: number, cz: number, h: number, tag = ''): PlacedBuilding[] => {
   const out: PlacedBuilding[] = [];
@@ -166,7 +166,7 @@ describe('a thief at the store', () => {
     useGameStore.setState({ buildings: [piece('sp', 'stockpile', -10, 0), ruin, { ...piece('far', 'storehouse', 31, 0), world: 'template-01' }] });
     expect(storeFor(data, game(), true)).toMatchObject({ x: -10, z: 0 });
     useGameStore.setState({ buildings: [...game().buildings, piece('sh2', 'storehouse', 40, 0)] });
-    expect(storeFor(data, game(), true)).toMatchObject({ x: 40, z: 0, d: 10 - 1.4 });
+    expect(storeFor(data, game(), true)).toMatchObject({ x: 40, z: 0, d: expect.closeTo(10 - 1.4, 9) });
     // his mark whoever stands nearer; none for a fighter, one at a destination or one running
     expect(markFor(data, 2, { target: null, id: '', d: Infinity }, { target: null, d: Infinity }, { target: null, d: Infinity }, storeFor(data, game(), true)).mark).toBe('store');
     expect(storeFor(raider(30, 0), game(), true)).toBeNull();
@@ -418,18 +418,17 @@ describe('shut off from the store, a thief batters his way to it (from the revie
     }
   });
 
-  it('a store beside an unrelated pen, shut off from him by barrels: the pen is left alone and he gives up thieving', () => {
-    // the store ringed by barrels (not a wall to batter: shut off for another reason), the player's pen beside it
-    const barrels: PlacedBuilding[] = [];
-    for (let a = -5; a <= 5; a++) barrels.push(piece(`bn${a}`, 'barrel', 60 + a, -45), piece(`bs${a}`, 'barrel', 60 + a, -35));
-    for (let a = -4; a <= 4; a++) barrels.push(piece(`bw${a}`, 'barrel', 55, -40 + a), piece(`be${a}`, 'barrel', 65, -40 + a));
-    stood([...barrels, piece('sp', 'stockpile', 60, -40), ...pen(40, -40, 8)], { gate: false });
+  it('a store beside an unrelated pen, shut off from him by a moat: the pen is left alone and he gives up thieving', () => {
+    // the store on an island (nothing to batter: shut off for another reason), the player's pen beside it
+    const cut = (id: string, x: number, z: number, halfX: number, halfZ: number) => ({ id, x: 66 + x, z: -40 + z, halfX, halfZ, paid: 0 });
+    setWaterworks([cut('n', 0, -8, 12, 3), cut('s', 0, 8, 12, 3), cut('w', -8, 0, 3, 12), cut('e', 8, 0, 3, 12)]);
+    stood([piece('sp', 'stockpile', 66, -40), ...pen(40, -40, 8)], { gate: false });
     useGameStore.setState({ inventory: { wood: 50 } });
-    expect(navReachable(60, -25, 60, -40)).toBe(false);
-    expect(navReachable(60, -25, 40, -40)).toBe(false);
+    expect(navReachable(66, -20, 66, -40)).toBe(false);
+    expect(navReachable(66, -20, 40, -40)).toBe(false);
     // (his mark out of reach for another reason, he went off and battered the pen's gate)
-    expect(siegeWay(game(), 60, -25, 60, -40)).toBeNull();
-    const data = raider(60, -25, { thief: true });
+    expect(siegeWay(game(), 66, -20, 66, -40)).toBeNull();
+    const data = raider(66, -20, { thief: true });
     const f = frameOf(data);
     for (let i = 0; i < 64 && data.thief; i++) stepEnemy(f, DT);
     expect(data.thief).toBe(false);
@@ -438,11 +437,29 @@ describe('shut off from the store, a thief batters his way to it (from the revie
     expect(game().inventory.wood).toBe(50);
     // (before merging wave 71) one who has already taken goods elsewhere runs for the road with them instead: still a
     // thief, so his load stays on his back (EnemyFigure) — he had turned fighter with it, out of sight
-    const loaded = raider(60, -25, { id: 12, thief: true, carried: { wood: 6 } });
+    const loaded = raider(66, -20, { id: 12, thief: true, carried: { wood: 6 } });
     const g = frameOf(loaded);
     for (let i = 0; i < 64 && !loaded.mob.fleeing; i++) stepEnemy(g, DT);
     expect([loaded.thief, loaded.mob.fleeing, loaded.carried]).toEqual([true, true, { wood: 6 }]);
     expect(notes.at(-1)).toBe('A raider runs for the road with 6 of your goods!');
+  });
+
+  it('a store ringed by barrels, with no wall and no gate to it: he breaks through one of them', () => {
+    const barrels: PlacedBuilding[] = [];
+    for (let a = -5; a <= 5; a++) barrels.push(piece(`bn${a}`, 'barrel', 60 + a, -45), piece(`bs${a}`, 'barrel', 60 + a, -35));
+    for (let a = -4; a <= 4; a++) barrels.push(piece(`bw${a}`, 'barrel', 55, -40 + a), piece(`be${a}`, 'barrel', 65, -40 + a));
+    stood([...barrels, piece('sp', 'stockpile', 60, -40), ...pen(40, -40, 8)], { gate: false });
+    useGameStore.setState({ inventory: { wood: 50 } });
+    expect(navReachable(60, -25, 60, -40)).toBe(false);
+    const data = raider(60, -25, { thief: true }), f = frameOf(data);
+    const broken = () => game().buildings.filter((b) => b.ruin || !b.built).map((b) => b.type);
+    for (let i = 0; i < 60 / DT && game().inventory.wood === 50; i++) {
+      stepEnemy(f, DT);
+      if (i % 32 === 0) rebuildNav(); // (directors/navMaintenance.ts, once a second)
+    }
+    expect([new Set(broken()), data.thief]).toEqual([new Set(['barrel']), true]);
+    expect(broken().length).toBeLessThan(4); // no more of them than he needs to get through
+    expect(game().inventory.wood).toBeLessThan(50);
   });
 
   it('the outer of two rings round his mark is still battered: its far side lies between them', () => {

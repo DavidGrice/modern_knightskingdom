@@ -17,7 +17,7 @@ export type Spot = 'gap' | 'bow' | 'blade';
 export type Post = { readonly y: number } & Readonly<Record<Spot, { readonly x: number; readonly z: number }>>;
 
 /** how much room they take up (metres), and how high a step is nothing to them */
-const GUARD = { r: 0.3, tall: 1.8, step: 0.5 };
+export const GUARD = { r: 0.3, tall: 1.8, step: 0.5 };
 /** a post is no lower than this (metres), and is looked for in steps of so much */
 const UP = 1, STEP = 0.1;
 /** how far before them something still is their parapet, and how high the gaps of one are (metres): over what is higher

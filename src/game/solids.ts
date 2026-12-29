@@ -38,12 +38,16 @@ import { solidAt, type Round, type Solid } from './solidGeometry';
 import { useGameStore, type GameState } from './store/gameStore';
 import { isBuilt, standsOpen, type PlacedBuilding, type ResourceNodeState } from './types';
 
+/** whether two lists hold the same, one by one */
+export const areAsBefore = <T extends object>(now: readonly T[], before: readonly T[]): boolean => (
+  now.length === before.length && now.every((one, i) => shallow(one, before[i]))
+);
 /** `make`, handing back the list it made last as long as another would hold the same */
 function steady<T extends object, A extends readonly unknown[]>(make: (...of: A) => readonly T[]): (...of: A) => readonly T[] {
   let last: readonly T[] = [];
   return memoLast((...of: A) => {
     const next = make(...of);
-    return next.length === last.length && next.every((one, i) => shallow(one, last[i])) ? last : (last = next);
+    return areAsBefore(next, last) ? last : (last = next);
   });
 }
 
@@ -120,6 +124,31 @@ const inWorld = memoEach((region: string | null) => {
 
 /** everything solid in a world (null: at home) but for its trees, its rocks and its ground */
 export const solidsIn = (region: string | null): readonly Solid[] => inWorld(region).all();
+
+/** how large the squares are that a world's solids are sorted by, and how far past a square's edge what is in it counts
+ *  as being by it (metres): farther than anybody reaches or goes in one step */
+const SQUARE = 8, BY = 1.5;
+const key = (i: number, j: number): number => i * 65536 + j;
+/** the solids of a list by the squares they stand in or close to */
+const bySquare = memoEach((_region: string | null) => memoLast((solids: readonly Solid[]) => {
+  const squares = new Map<number, Solid[]>();
+  for (const s of solids) {
+    const out = s.shape.reach + BY, to = (at: number) => Math.floor(at / SQUARE);
+    for (let i = to(s.x - out); i <= to(s.x + out); i++) {
+      for (let j = to(s.z - out); j <= to(s.z + out); j++) {
+        const at = squares.get(key(i, j));
+        if (at) at.push(s);
+        else squares.set(key(i, j), [s]);
+      }
+    }
+  }
+  return squares;
+}));
+/** What of `solidsIn(region)` is close enough to a spot to stop somebody there, or to hold them up: for whoever asks for many
+ *  people in every frame, in a world with thousands of things. */
+export const solidsBy = (region: string | null, x: number, z: number): readonly Solid[] => (
+  bySquare(region)(solidsIn(region)).get(key(Math.floor(x / SQUARE), Math.floor(z / SQUARE))) ?? NONE
+);
 
 /** ...and what of it belongs to a castle: the walls the raiders come up against */
 export const siteSolids = (region: string | null): readonly Solid[] => inWorld(region).castles();

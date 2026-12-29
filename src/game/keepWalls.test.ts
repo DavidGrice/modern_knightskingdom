@@ -7,7 +7,8 @@ import { collide } from './playerPhysics/collide';
 import { keepFloorTrack, photoReturn } from './playerPhysics/locomotion';
 import { newFloorTrack } from './playerPhysics/vertical';
 import { keepInReach, siegeWay, SIEGE_RETARGETS } from './enemyAi/targeting';
-import { makePathStep, stopAtKeepWalls } from './enemyAi/movement';
+import { makePathStep } from './enemyAi/movement';
+import { stopAtEdge, stopAtSolids } from './walking';
 import { stepEnemy } from './enemyAi/step';
 import type { Route } from './enemyAi/frame';
 import { ramCheck } from './siege';
@@ -212,11 +213,11 @@ describe('a raider at the keep\'s walls', () => {
   it('is put back out of a wall, half a metre off its stone — but not up on its walk', () => {
     ring();
     const m = raider(0, 7.9).mob;
-    stopAtKeepWalls(m);
+    stopAtSolids(null, m, m, 0.5);
     expect(m.z).toBeCloseTo(7.8 + 0.5, 9);
-    const up = raider(0, 7.9, {}, { elevated: true }).mob;
-    stopAtKeepWalls(up);
-    expect(up.z).toBe(7.9);
+    const up = raider(0, 6.6, {}, { elevated: true }).mob;
+    stopAtEdge(null, up, up, WALK);
+    expect(up.z).toBe(6.6);
   });
 
   it('batters the piece he is up against anywhere along it — never a gatehouse standing open', () => {

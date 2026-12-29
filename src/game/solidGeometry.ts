@@ -152,6 +152,22 @@ export function undersideOver(solids: readonly Solid[], x: number, z: number, r:
   return lowest;
 }
 
+/** How far along the straight way from (x, z), which is (dx, dz) long, 0 to 1, somebody first comes up against something of
+ *  `solids`, seen from above; Infinity if they do not. What they are up against where it begins, or in, is not in their way. */
+export function barredAt(solids: readonly Solid[], x: number, z: number, dx: number, dz: number, { r, low, high }: Body): number {
+  let first = Infinity;
+  for (const { x: sx, y, z: sz, cos, sin, shape } of solids) {
+    if (y + shape.top <= low || y + shape.low >= high) continue;
+    const mx = x - sx, mz = z - sz, u = mx * cos - mz * sin, v = mx * sin + mz * cos, du = dx * cos - dz * sin, dv = dx * sin + dz * cos;
+    let at = Infinity;
+    for (const [x0, y0, z0, x1, y1, z1] of shape.blocks) {
+      if (y + y1 > low && y + y0 < high) at = Math.min(at, entersBox(u, 0, v, du, 0, dv, x0 - r, x1 + r, 0, 0, z0 - r, z1 + r) ?? Infinity);
+    }
+    if (at > 0 && at < first) first = at;
+  }
+  return first;
+}
+
 /** no floor is more even than this (metres) */
 const EVEN = 0.01;
 /** eight ways out from a spot, and none at all */

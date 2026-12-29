@@ -1,4 +1,4 @@
-// Two ways to work something out once and remember it.
+// Three ways to work something out once and remember it.
 
 /**
  * `make`, remembering its last answer for as long as it is asked about the very same things.
@@ -22,5 +22,16 @@ export function memoEach<K, R>(make: (of: K) => R): (of: K) => R {
   return (of) => {
     if (!known.has(of)) known.set(of, make(of));
     return known.get(of)!;
+  };
+}
+
+/** `make`, remembering what it has said of a thing for as long as there is that thing: for what is worked out from one of the
+ *  store's own (a placed piece, a villager), which the store never edits either. */
+export function memoFor<K extends object, R>(make: (of: K) => R): (of: K) => R {
+  const known = new WeakMap<K, { answer: R }>();
+  return (of) => {
+    let one = known.get(of);
+    if (!one) known.set(of, one = { answer: make(of) });
+    return one.answer;
   };
 }

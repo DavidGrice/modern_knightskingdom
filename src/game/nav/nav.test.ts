@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { findPath, getNavGrid, getNavGridOrNull, hasLineOfSight, navBlocked, rebuildNav } from '../navgrid';
+import { findPath, getNavGrid, getNavGridOrNull, hasLineOfSight, headFor, navBlocked, navOpen, navReachable, navShutAway, rebuildNav } from '../navgrid';
 import { useGameStore } from '../store/gameStore';
 import { SIGNPOST, VILLAGE_HUT_HEIGHT, VILLAGE_HUTS } from '../data/world';
 import { NPC_BY_ID } from '../data/npcs';
 import type { PlacedBuilding } from '../types';
+import { roomFor } from '../solidGeometry';
+import { solidsIn } from '../solids';
 
 let n = 0;
 const piece = (type: string, x: number, z: number, extra: Partial<PlacedBuilding> = {}): PlacedBuilding =>
@@ -68,6 +70,61 @@ describe('home nav grid', () => {
     rebuildNav();
     expect(about()).toEqual([true, true]);
     useGameStore.setState({ gateOpen: {} });
+  });
+
+  it('knows whether one could go straight from a point to another, whichever way the wall runs that is between them', () => {
+    build(wallWithGap());
+    expect([navOpen(null, -6, 2, -6, 14), navOpen(null, 0, 2, 0, 14), navOpen(null, -10, 2, 10, 2)]).toEqual([false, true, true]);
+    // the same from either end, and by a slant: cell by cell, as the grid has them
+    const cells = (ax: number, az: number, bx: number, bz: number) => (
+      Array.from({ length: 4001 }, (_, i) => navBlocked(ax + ((bx - ax) * i) / 4000, az + ((bz - az) * i) / 4000)).every((shut) => !shut)
+    );
+    for (let i = 0; i < 40; i++) {
+      const [ax, az, bx, bz] = [-11.3 + i * 0.53, 1.2 + (i % 7) * 0.71, 9.7 - i * 0.47, 14.9 - (i % 5) * 0.83];
+      expect([i, navOpen(null, ax, az, bx, bz)]).toEqual([i, cells(ax, az, bx, bz)]);
+      expect(navOpen(null, bx, bz, ax, az)).toBe(navOpen(null, ax, az, bx, bz));
+    }
+    // off the grid nothing is known to stand in the way, nor in a world without one
+    expect([navOpen(null, 900, 900, 950, 900), navOpen('dome', -6, 2, -6, 14)]).toEqual([true, true]);
+  });
+
+  it('heads straight for where one is going, and round what stands in between', () => {
+    build(wallWithGap());
+    expect(headFor({ id: 'a', x: 0, z: 2 }, 0, 14, 0.1)).toEqual({ nx: 0, nz: 1, dist: 12 });
+    const who = { id: 'b', x: -6, z: 2 };
+    let far = Infinity;
+    for (let i = 0; i < 400 && far > 0.2; i++) {
+      const { nx, nz, dist } = headFor(who, -6, 14, 0.1), step = Math.min(dist, 0.1);
+      who.x += nx * step;
+      who.z += nz * step;
+      far = Math.hypot(who.x + 6, who.z - 14);
+      expect(roomFor(solidsIn(null), [], who.x, who.z, { r: 0.3, low: 0.6, high: 1.7 })).toBe(true);
+    }
+    expect(far).toBeLessThanOrEqual(0.2);
+  });
+
+  it('leads to the side of a wall that a spot close to it is on', () => {
+    // a wall 0.5 m thick from x = -12 to 12, open at both ends
+    const wall = Array.from({ length: 7 }, (_, i) => piece('palisade', i * 4 - 12, 8));
+    build(wall);
+    for (const [z, side] of [[7.4, -1], [8.6, 1]]) {
+      expect(navBlocked(0, z)).toBe(true);
+      for (const from of [0, 16]) {
+        const end = findPath(0, from, 0, z)?.at(-1);
+        expect([z, from, Math.sign((end?.z ?? z) - 8)]).toEqual([z, from, side]);
+      }
+    }
+  });
+
+  it('knows a spot that nobody comes to, for want of room about it', () => {
+    const pen = [piece('palisade', 0, 6), piece('palisade', 0, 10), piece('palisade', -2, 8, { rot: 1 }), piece('palisade', 2, 8, { rot: 1 })];
+    const store = piece('stockpile', 0, 8);
+    build([store]);
+    expect([navShutAway(0, 8), navReachable(0, 0, 0, 8)]).toEqual([false, true]);
+    build([store, ...pen]);
+    expect([navShutAway(0, 8), navReachable(0, 0, 0, 8)]).toEqual([true, false]);
+    build([store, ...pen.slice(1)]);
+    expect([navShutAway(0, 8), navReachable(0, 0, 0, 8)]).toEqual([false, true]);
   });
 
   it('gives a route between two open points and none to a point far off the grid', () => {
