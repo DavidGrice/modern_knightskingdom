@@ -1,7 +1,7 @@
 // CLN-13 · Cedric's camp guards at The Rival Castle: Gilbert and a bandit, kept at two on a cooldown while his camp
 // is known, he is free, and the player is not sworn to him. G-15b · and an outlaw band's at its hideout: its sentries
 // and its crossbowmen (hideoutGuardDirector).
-import { useEnemyStore, type EnemyData } from '@/game/combat';
+import { atTheirCamp, useEnemyStore, type EnemyData } from '@/game/combat';
 import type { GameState } from '@/game/store/gameStore';
 import { CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD } from '@/game/data/world';
 import { HIDEOUT_AT } from '@/game/data/hideouts';
@@ -67,7 +67,7 @@ export function hideoutGuardDirector(
   // the camp's sentries, walled in its bailey when its stronghold rose round them, keep no gate
   const keeps = (e: EnemyData, at: { x: number; z: number }) =>
     !e.mob.postSocket && Math.hypot(e.mob.homeX - at.x, e.mob.homeZ - at.z) < 1;
-  let band = list.filter((e) => !e.raid && e.kind === 'bandit' && e.mob.state !== 'dying' && (e.world ?? null) === site.destination);
+  let band = list.filter((e) => atTheirCamp(e) && e.mob.state !== 'dying' && (e.world ?? null) === site.destination);
   if (arrived) {
     const called = (e: EnemyData) => (e.mob.postSocket ? posts.some((p) => p.socket === e.mob.postSocket) : spots.some((at) => keeps(e, at)));
     for (const e of band) if (!called(e)) useEnemyStore.getState().remove(e.id);

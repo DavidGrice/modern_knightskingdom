@@ -2,7 +2,8 @@
 // the former monolithic game/types.ts (CLN-08).
 import type { CharacterConfig, DifficultyId, ItemId, SkillId } from './core';
 import type {
-  Blueprint, CaravanRun, ClaimedPlot, CultivatedPlot, Hideout, MarketEntry, PlacedBuilding, Settlement, Size, WaterFeature,
+  Blueprint, CaravanRun, ClaimedPlot, CultivatedPlot, Hideout, MarketEntry, PlacedBuilding, RoadMemory, Settlement, Size,
+  WaterFeature,
 } from './world';
 import type { Alliance, CompanionState, Villager } from './villagers';
 import type { Piece } from '../crafting/pieces';
@@ -276,4 +277,6 @@ export interface SaveGame {
   /** G-15a · the outlaw bands' hideouts, a row for each site (data/hideouts.ts). Absent = a save from before them: both
    *  begin at nothing on the day it is loaded (store/persistence.ts's LEGACY_LOAD_OVERRIDES). */
   hideouts?: Hideout[];
+  /** whom they have met on the open road, and what of it is remembered there (game/encounters/). Absent = nobody yet. */
+  road?: RoadMemory;
 }

@@ -3,7 +3,7 @@ import { createElement as h } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bark } from '@/game/barks';
 import { gameClock } from '@/game/clock';
-import { useEnemyStore } from '@/game/combat';
+import { useEnemyStore, type EnemyData } from '@/game/combat';
 import { act } from '@/game/hotkeys';
 import { clearMarks, pointedOut } from '@/game/markedFoes';
 import { marking } from '@/game/marking';
@@ -58,6 +58,12 @@ describe('a press of it', () => {
     await press();
     expect(notes).toEqual([]);
     expect(audio.play).toHaveBeenCalledTimes(3);
+  });
+
+  it('calls somebody of the road by the name they go by', async () => {
+    foe(0, -10).who = { name: 'the highwaywoman' } as EnemyData['who'];
+    await press();
+    expect(notes).toEqual([['Marked the highwaywoman.', 'marked']]);
   });
 
   it('says so when there is nobody, but once', async () => {

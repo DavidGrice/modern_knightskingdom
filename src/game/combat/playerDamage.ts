@@ -152,7 +152,7 @@ export function damagePlayer(amount: number, opts?: { melee?: boolean; attacker?
     // G-06 · and a thief still on his feet anywhere else gets away with what he carried, as one off the map's edge does
     // (one falling has dropped it already: kill.ts)
     const enemies = useEnemyStore.getState();
-    for (const e of enemies.enemies) if (e.mob.state !== 'dying') gotAway(st, e.carried);
+    for (const e of enemies.enemies) if (e.mob.state !== 'dying') gotAway(st, e.carried, e.who);
     enemies.clear();
     // G-16b · and what else a knock-out ends (knockOutHooks.ts): a siege he falls in is lost with the fight — ended
     // before the dawn below, which then mends the band's walls (game/strongholdSiege.ts)

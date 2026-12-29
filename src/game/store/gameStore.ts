@@ -2,7 +2,7 @@
 // CLN-07 · the game store's composition root. It is still the one zustand store it always was; what each part of it
 // holds and does lives in a slice under store/slices/, one per domain — the session, the UI, progression, side errands,
 // the story, goods, the world, gathering, building and the build view's tools, the keep, villagers, the companion,
-// the empire and the outlaws' hideouts — each written against the whole store's own set and get, so that an action in one reads, writes and
+// the empire, the outlaws' hideouts and the open road — each written against the whole store's own set and get, so that an action in one reads, writes and
 // calls the rest exactly as it did when they were all one closure here. The persisted fields' values on a fresh store
 // come from store/persistence.ts (CLN-03); the helpers more than one slice calls are slices/shared.ts's.
 import { create } from 'zustand';
@@ -29,6 +29,7 @@ import { createVillagerSlice, type VillagerSlice } from './slices/villagerSlice'
 import { createCompanionSlice, type CompanionSlice } from './slices/companionSlice';
 import { createEmpireSlice, type EmpireSlice } from './slices/empireSlice';
 import { createHideoutSlice, type HideoutSlice } from './slices/hideoutSlice';
+import { createRoadSlice, type RoadSlice } from './slices/roadSlice';
 export type { PanelId } from './slices/uiSlice';
 export { activeQuestOf, atGuildMaxRank } from './storeHelpers';
 export { GROW_TIME, TAX_COOLDOWN_MS } from './constants';
@@ -38,7 +39,7 @@ export { GROW_TIME, TAX_COOLDOWN_MS } from './constants';
  *  fields and the actions are the slices'. */
 export type GameState = PersistedState
   & SessionSlice & UiSlice & ProgressionSlice & QuestSlice & StorySlice & InventorySlice & WorldSlice & GatheringSlice
-  & BuildSlice & BuildToolsSlice & KeepSlice & VillagerSlice & CompanionSlice & EmpireSlice & HideoutSlice;
+  & BuildSlice & BuildToolsSlice & KeepSlice & VillagerSlice & CompanionSlice & EmpireSlice & HideoutSlice & RoadSlice;
 
 export const useGameStore = createGameStore();
 
@@ -91,6 +92,7 @@ function createGameStore() {
       ...createCompanionSlice(set, get),
       ...createEmpireSlice(set, get),
       ...createHideoutSlice(set, get),
+      ...createRoadSlice(set, get),
     };
   });
 }

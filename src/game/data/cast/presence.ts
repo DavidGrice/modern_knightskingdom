@@ -13,7 +13,7 @@ import { hideoutOf, quietFor, strengthWords } from '../../hideouts';
 import type { Hideout } from '../../types';
 
 /** whether an NPC has appeared yet — see NpcDef.revealAfterQuest (./types). */
-export function isNpcRevealed(npc: NpcDef, completedQuests: string[]): boolean {
+export function isNpcRevealed(npc: NpcDef, completedQuests: readonly string[]): boolean {
   return !npc.revealAfterQuest || completedQuests.includes(npc.revealAfterQuest);
 }
 

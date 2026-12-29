@@ -25,6 +25,7 @@ import { KEEP_SITE_ID, siteById } from '@/game/sites/sites';
 import { leaveEngine, manEngine } from '@/game/crew';
 import type { Target } from './types';
 import { climbTargetFor } from './climb';
+import { takeUp } from './wayfarers';
 import { campaignGateWorked, campaignPieceSet } from '@/game/campaign';
 import { setAlight } from '@/game/hideoutAssault';
 import { siegeAct } from '@/game/strongholdSiege';
@@ -52,6 +53,8 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
     // lore line vs. this greetSound) so the two never overlap — see its
     // own effect for the branch.
     st.openDialogue(t.id);
+  } else if (t.kind === 'wayfarer') {
+    takeUp(t.id);
   } else if (t.kind === 'merchant') {
     audio.play('villager', 0.8, false);
     st.setPanel('shop');

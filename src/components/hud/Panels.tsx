@@ -24,6 +24,7 @@ import ParleyPanel from './ParleyPanel';
 import GuildPanel from './GuildPanel';
 import RaidReportPanel from './RaidReportPanel';
 import PaintJailPanel from './PaintJailPanel';
+import Meeting from '../encounters/Meeting';
 
 // Quest Log moved to its own file (QuestLogPanel.tsx) — a regional parchment
 // journal replacing this flat list, see that file's header comment.
@@ -69,6 +70,7 @@ function Panel({ panel }: { panel: PanelId }) {
     case 'bestiary': return <BestiaryPanel />;
     case 'raidReport': return <RaidReportPanel />;
     case 'paintJail': return <PaintJailPanel />;
+    case 'meeting': return <Meeting />;
     default: return null;
   }
 }

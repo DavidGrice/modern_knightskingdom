@@ -203,6 +203,29 @@ export function routeCells(): [number, number][] {
   return out;
 }
 
+/** The road as whoever travels it goes: from each of its ends to each other, by the shortest way along its plates, each way
+ *  a list of the points where it turns (metres). */
+export function roadWays(): { x: number; z: number }[][] {
+  const cells = routeCells(), keyOf = (x: number, z: number) => `${x},${z}`;
+  const laid = new Set(cells.map(([x, z]) => keyOf(x, z)));
+  const beside = ([x, z]: [number, number]) => ([[x, z - 1], [x + 1, z], [x, z + 1], [x - 1, z]] as [number, number][]).filter(([a, b]) => laid.has(keyOf(a, b)));
+  const ends = cells.filter((cell) => beside(cell).length === 1);
+  return ends.flatMap((from, i) => {
+    const before = new Map<string, [number, number] | null>([[keyOf(...from), null]]);
+    for (const queue = [from]; queue.length;) {
+      const cell = queue.shift()!;
+      for (const next of beside(cell)) if (!before.has(keyOf(...next))) { before.set(keyOf(...next), cell); queue.push(next); }
+    }
+    return ends.slice(i + 1).filter((to) => before.has(keyOf(...to))).map((to) => {
+      const way: [number, number][] = [];
+      for (let at: [number, number] | null = to; at; at = before.get(keyOf(...at)) ?? null) way.push(at);
+      return way
+        .filter(([x, z], n) => n === 0 || n === way.length - 1 || way[n - 1][0] + way[n + 1][0] !== 2 * x || way[n - 1][1] + way[n + 1][1] !== 2 * z)
+        .map(([x, z]) => ({ x: x * ROAD_TILE, z: z * ROAD_TILE }));
+    });
+  });
+}
+
 /**
  * Where someone coming to the homestead steps onto the map. Newcomers walk in
  * from here (see villagerMobs.arriveByRoad) rather than appearing on the

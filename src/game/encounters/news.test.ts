@@ -1,0 +1,32 @@
+// What is told on the road is so, where and when it is told.
+import { describe, expect, it } from 'vitest';
+import { begin, game } from '@/testing/session';
+import { worldEnv } from '../env';
+import { deedsSoFar, newsOf } from './news';
+import { hail, roadNow } from './now';
+
+const told = (over: Partial<ReturnType<typeof roadNow>> = {}) => newsOf({ ...roadNow(), ...over }, deedsSoFar()).join('\n');
+
+describe('the news of the road', () => {
+  it('knows whether the band it speaks of lies up elsewhere, or in this very valley', () => {
+    begin();
+    const [band] = game().hideouts, at = (strength: number, world: string | null) => told({ world, hideouts: [{ ...band, strength, scouted: false }] });
+    expect(at(1, null)).toMatch(/hand on your purse at the /);
+    expect(at(1, band.destination)).toMatch(/hand on your purse in this very valley/);
+    expect(at(4, null)).toMatch(/hammering at the /);
+    expect(at(4, band.destination)).toMatch(/hammering in this very valley/);
+  });
+
+  it('does not praise a dry road in the rain, nor a long day by night', () => {
+    begin();
+    const summer = Array.from({ length: 200 }, (_, day) => day).find((day) => told({ day }).includes('dry road'))!;
+    expect(summer).toBeGreaterThanOrEqual(0);
+    expect(told({ day: summer, rain: 0.8 })).not.toContain('dry road');
+    expect(told({ day: summer, night: 0.9 })).not.toContain('dry road');
+  });
+
+  it('begins with a word that fits the hour', () => {
+    const at = (time: number, night: number) => { Object.assign(worldEnv, { time, night }); return hail(); };
+    expect([at(0.35, 0), at(0.6, 0), at(0.9, 1)]).toEqual(['Good morning', 'Good day', 'A late hour to be out']);
+  });
+});

@@ -5,8 +5,7 @@
 import { audio } from '@/lib/audio';
 import { counted } from '@/lib/words';
 import { bark } from './barks';
-import type { EnemyData } from './combat';
-import { foeNamed } from './data/enemies';
+import { foeCalled, type EnemyData } from './combat';
 import { markFoes } from './markedFoes';
 import { useGameStore } from './store/gameStore';
 import { onSessionReset } from './store/sessionHooks';
@@ -40,5 +39,5 @@ export function markSeen(seen: readonly { foe: EnemyData; far: number }[], focus
   // the defenders hear it at home, where they fight
   if (!st.destination && st.villagers.some((v) => v.job === 'defender')) bark('orderHeard');
   const news = seen.filter(({ foe }) => fresh.has(foe.id));
-  if (news.length) st.notify(`Marked ${news.length === 1 ? foeNamed(news[0].foe.kind) : counted(news.length, 'enemy', 'enemies')}.`, false, 'marked');
+  if (news.length) st.notify(`Marked ${news.length === 1 ? foeCalled(news[0].foe) : counted(news.length, 'enemy', 'enemies')}.`, false, 'marked');
 }

@@ -40,4 +40,16 @@ export function showVoice(v: { name: string } | 'said' | null): void {
   if (v !== 'said') useSubtitle.setState({ line: v ? subtitleOf(v.name) : null });
 }
 
+/** seconds it takes to read a line nobody speaks aloud: so many for any, and one for so many letters */
+const GLANCE = 1.6, LETTERS_A_SECOND = 15;
+
+/** What somebody calls out for whom the original has no voice: read as a spoken line is, for as long as reading it takes.
+ *  A spoken line goes before it. */
+export function callOut(speaker: string, text: string): void {
+  if (audio.speaking) return;
+  if (down) clearTimeout(down);
+  useSubtitle.setState({ line: { speaker, text } });
+  down = setTimeout(() => useSubtitle.setState({ line: null }), (GLANCE + text.length / LETTERS_A_SECOND) * 1000);
+}
+
 audio.voiceListener = showVoice;

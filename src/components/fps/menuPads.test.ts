@@ -26,7 +26,10 @@ beforeEach(() => {
   vi.stubGlobal('navigator', { getGamepads: () => [{ buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: pad.down.has(i) })) }] });
   vi.stubGlobal('document', {
     get activeElement() { return page.focused; },
-    querySelector: (sel: string) => (page.roots[sel] ? { querySelectorAll: () => page.roots[sel] } : null),
+    querySelector: (sel: string) => {
+      const root = sel.split(', ').find((one) => page.roots[one]);
+      return root ? { querySelectorAll: () => page.roots[root] } : null;
+    },
   });
   vi.stubGlobal('requestAnimationFrame', (cb: () => void) => later.push(cb));
 });

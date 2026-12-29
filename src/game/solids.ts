@@ -9,7 +9,7 @@
 // Let through by all of them is a piece that is still being built, the plate a keep is founded on, and the cart the player
 // has along with them. The trees and the rocks have a list of their own: the player is stopped by them as by everything
 // else, but the grid has none of them, for a woodcutter must come up to a tree, and the walkers steer round them
-// (nav/steering.ts).
+// (nav/steering.ts). So it is with what a traveler sets down beside the road for a while: a tent, a crate (encounters/).
 //
 // These are asked for many times in a frame. So a list is made again only when something it is made of has been changed,
 // and it is the very same one as long as nothing solid is any different, so that whoever makes something of it (the grid)
@@ -30,6 +30,7 @@ import { boxShape, modelShape, shapeOf, tentShape, type Shape } from './data/sha
 import { MERCHANT_CAMP_WALLS } from './data/trade';
 import { SIGNPOST, SIGNPOST_HALF, SIGNPOST_TOP, HUT_PIECE, VILLAGE_HUTS } from './data/world';
 import { dungeonState, type DungeonLayout } from './dungeon';
+import { roundsOf, useRoad } from './encounters/onTheRoad';
 import { groundVersion, groundYIn } from './ground';
 import { sceneryIn, type Setting } from './scenery';
 import { siteGate, siteSockets, siteSocketWorld, siteStands, sitesIn, type SocketSite } from './sites/sites';
@@ -138,8 +139,15 @@ const woods = memoEach((region: string | null) => steady((nodes: readonly Resour
     world === region && respawnAt === null && (kind === 'tree' || kind === 'rock') ? { x, z, r: THICK[kind] * scale } : []
   ))
 )));
-/** The trees and the rocks that stand in a world. The same list as long as they are the same, whatever is struck at one of
- *  them, or picked. */
-export const standingSolids = (region: string | null): readonly Round[] => woods(region)(useGameStore.getState().nodes);
+type Things = Parameters<typeof roundsOf>[0];
+const andBesideTheRoad = memoEach((region: string | null) => memoLast((standing: readonly Round[], things: Things): readonly Round[] => {
+  const set = roundsOf(things, region);
+  return set.length ? [...standing, ...set] : standing;
+}));
+/** The trees and the rocks that stand in a world, and what stands beside its road just now. The same list as long as they are
+ *  the same, whatever is struck at one of them, or picked. */
+export const standingSolids = (region: string | null): readonly Round[] => (
+  andBesideTheRoad(region)(woods(region)(useGameStore.getState().nodes), useRoad.getState().things)
+);
 
 exposeDebug('__kksolids', solidsIn);
