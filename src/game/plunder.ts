@@ -5,6 +5,7 @@
 // `recovered`); off the map's edge, or still on the field when the player is knocked out (combat/playerDamage.ts), he
 // has got away with it (`gotAway`: `lost`, and the saved plunder ledger G-16a pays a share of back). The raid's
 // resolve names both, good by good (raidDirector.ts's haulReport).
+import type { EnemyData } from './combat';
 import type { ItemId } from './types';
 import type { GameState } from './store/gameStore';
 import { BULK_GOODS } from './storage';
@@ -62,13 +63,18 @@ onSessionReset(resetRaidHaul);
 /** The goods on every thief still on his feet, by kind — read as a save is built (store/slices/sessionSlice.ts's
  *  toSave: SaveLeaves.carriedPlunder), which counts them into the saved ledger: enemies are not saved and a load forgets
  *  the raid, so a save taken mid-raid kept the goods gone from the stores and nowhere else. Only the save's copy: the
- *  live raid goes on, and a thief cut down after it gives his haul back to the stores. Set by the enemy store
- *  (combat/enemyStore.ts), which this module cannot import (it imports gameStore.ts); none until it loads. */
-export const standingHauls = { read: (): Goods => ({}) };
+ *  live raid goes on, and a thief cut down after it gives his haul back to the stores. Each who knows of thieves says for
+ *  itself what they have, since this module cannot import them (they import gameStore.ts): the enemy store
+ *  (combat/enemyStore.ts) the foes', the open road (encounters/director.ts) what robbers walk off with. */
+export const standingHauls = {
+  of: {} as Partial<Record<'foes' | 'road', () => Goods | undefined>>,
+  read(): Goods { return Object.values(this.of).reduce((all: Goods, had) => addGoods(all, had()), {}); },
+};
 
-/** A thief gone with what he carried: counted lost to this raid, and into the saved ledger (st.recordPlunder). */
-export function gotAway(st: Pick<GameState, 'recordPlunder'>, carried: Goods | undefined): void {
+/** A thief gone with what he carried: into the saved ledger (st.recordPlunder), and counted lost to this raid, unless he was
+ *  `who`: somebody from the open road (encounters/), who has nothing to do with it. */
+export function gotAway(st: Pick<GameState, 'recordPlunder'>, carried: Goods | undefined, who?: EnemyData['who']): void {
   if (!haulOf(carried)) return;
-  addGoods(raidHaul.lost, carried);
+  if (!who) addGoods(raidHaul.lost, carried);
   st.recordPlunder(carried!);
 }

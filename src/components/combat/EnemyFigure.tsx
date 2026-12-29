@@ -89,7 +89,7 @@ export default function EnemyFigure({ data, clip, cue, ridePace, rig, onReady, o
       )}
       <group position-y={data.mountAsset ? SADDLE_Y : 0}>
         <RiggedFigure
-          config={KIND_FIGURE[data.kind]}
+          config={data.who?.look ?? KIND_FIGURE[data.kind]}
           stance={data.mountAsset ? SEATED : data.mob.postSocket && !knock ? AT_THE_READY : null}
           clip={clip}
           loop={!attacking && !knock}

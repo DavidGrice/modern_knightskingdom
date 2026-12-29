@@ -191,6 +191,24 @@ describe("storming a band's camp", () => {
     expect(assaultPhase()).toBe('sentries');
   });
 
+  it('is not begun by a blow at a robber of the road who has come along so far: he is none of its men, on either side', () => {
+    useGameStore.setState({ hideouts: bands(1) });
+    stand(40);
+    useEnemyStore.getState().spawn('bandit', FIRE.x + 38, FIRE.z, false, undefined, false, false, 1, false, G);
+    const [robber] = standing();
+    robber.who = { name: 'the highwayman', look: {}, arms: {} } as never;
+    sentries();
+    const men = standing().length;
+    expect(men).toBeGreaterThan(1); // (as many sentries as if he were not there)
+    run(0.5);
+    robber.hp -= 1;
+    run(0.5);
+    expect(assaultPhase()).toBeNull();
+    standing().find((e) => e !== robber)!.hp -= 1;
+    run(0.1);
+    expect([assaultPhase(), assaultWords(G)!.words]).toEqual(['sentries', `The Reed Wolves' camp: ${men - 1} still standing`]);
+  });
+
   it('is not begun again by a wound from before: fallen back from it, he comes on to 40 m and nothing begins till he strikes', () => {
     useGameStore.setState({ hideouts: bands(1) });
     stand(40);

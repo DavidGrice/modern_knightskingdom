@@ -1,0 +1,133 @@
+// Who is on the road is seen there: at their place, on the ground, looking the way they look, at what they are at.
+import { createElement as h, useEffect } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { FigureLook } from '@/game/types';
+import { addFolk, addThing, go, gesture, inTalk, removeFolk, stand, useRoad } from '@/game/encounters/folk';
+import { teamBehind } from '@/game/data/merchantTeam';
+import { HANDS_UP, ON_A_SEAT } from '@/lib/rig/stances';
+import { useGameStore } from '@/game/store/gameStore';
+import { playerState } from '@/game/playerState';
+import { begin } from '@/testing/session';
+import { mountScene, type Mounted } from '@/testing/scene';
+import Roads from './Roads';
+
+const drawn = vi.hoisted(() => ({ figures: {} as Record<string, { clip: string; cue: number; loop: boolean }>, gait: 0, arms: undefined as string | undefined }));
+vi.mock('../character/RiggedFigure', async () => {
+  const { figures } = await import('@/testing/scene');
+  return { default: (props: { config: FigureLook; clip: string; cue: number; loop: boolean; onReady: (rig: object) => void }) => {
+    useEffect(() => props.onReady({}), []); // (whoever is there can take something in hand)
+    const { clip, cue, loop } = props;
+    drawn.figures[props.config.name] = { clip, cue, loop };
+    return figures.default(props);
+  } };
+});
+vi.mock('../world/RiggedProp', () => ({ default: ({ gaitSpeed }: { gaitSpeed: number }) => { drawn.gait = gaitSpeed; return h('object3D', { name: 'team' }); } }));
+vi.mock('../character/gear/held', () => ({ Armed: ({ arms }: { arms: { weapon: string } }) => { drawn.arms = arms.weapon; return null; } }));
+vi.mock('../world/PropModel', () => ({ default: ({ url }: { url: string }) => h('object3D', { name: url }) }));
+
+const look = (name: string): FigureLook => ({ name, headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 });
+const who = (name: string) => ({ name, what: '', look: look(name) });
+let stage: Mounted;
+const at = (name: string) => stage.scene.getObjectByName(name)!.parent!;
+
+beforeEach(async () => {
+  begin();
+  useRoad.setState({ folk: [], things: [], talk: null });
+  Object.assign(playerState, { x: 0, z: 0, yaw: 0 });
+  stage = await mountScene(h(Roads));
+  await stage.frames(1); // (the first one: nobody is there from another game)
+  return () => stage.unmount();
+});
+
+describe('the people of the road', () => {
+  it('stand where they are, their fronts to the player, and walk with their legs', async () => {
+    await stage.change(() => { addFolk(who('Hob'), { x: 60, z: 80 }, null); });
+    await stage.frames(1);
+    const hob = at('Hob');
+    expect([hob.position.x, hob.position.z]).toEqual([60, 80]);
+    expect([Math.sin(hob.rotation.y), Math.cos(hob.rotation.y)]).toEqual([expect.closeTo(-0.6), expect.closeTo(-0.8)]);
+    expect(drawn.figures.Hob.clip).toBe('anim_r_restpose');
+    const [f] = useRoad.getState().folk;
+    await stage.change(() => go(f, [{ x: 60, z: 100 }], 1.2));
+    await stage.frames(30);
+    expect(drawn.figures.Hob.clip).toBe('anim_c_walk');
+    expect(hob.position.z).toBeGreaterThan(80.8);
+    await stage.change(() => go(f, [{ x: 60, z: 100 }], 3.2));
+    await stage.frames(5);
+    expect(drawn.figures.Hob.clip).toBe('anim_c_run');
+    await stage.change(() => stand(f, { clip: 'anim_r_think' }));
+    await stage.frames(15);
+    expect(drawn.figures.Hob.clip).toBe('anim_r_think');
+  });
+
+  it('make a gesture once, and the same again as a new one', async () => {
+    await stage.change(() => { addFolk(who('Maud'), { x: 60, z: 80 }, null); });
+    const [f] = useRoad.getState().folk;
+    await stage.change(() => gesture(f, 'anim_r_greet1', 0.5));
+    await stage.frames(2);
+    const first = drawn.figures.Maud;
+    expect(first).toMatchObject({ clip: 'anim_r_greet1', loop: false });
+    await stage.change(() => gesture(f, 'anim_r_greet1', 0.5));
+    await stage.frames(2);
+    expect(drawn.figures.Maud.cue).not.toBe(first.cue);
+    await stage.frames(20);
+    expect(drawn.figures.Maud).toMatchObject({ clip: 'anim_r_restpose', loop: true });
+  });
+
+  it('hold up their hands, or sit on a bench with their legs before them', async () => {
+    await stage.change(() => {
+      addFolk({ ...who('Odo'), held: 'handsUp' }, { x: 60, z: 80 }, null);
+      addFolk({ ...who('Gib'), held: 'seated' }, { x: 64, z: 80 }, null);
+      addFolk(who('Wat'), { x: 68, z: 80 }, null);
+    });
+    await stage.frames(1);
+    const stance = (name: string) => stage.scene.getObjectByName(name)!.userData.stance;
+    expect([stance('Odo'), stance('Gib'), stance('Wat')]).toEqual([HANDS_UP, ON_A_SEAT, null]);
+    // (the soles of one who sits are off the ground by what the seat is higher than their own legs)
+    expect(at('Gib').position.y - at('Wat').position.y).toBeCloseTo(0.4 - 0.32, 1);
+    const [odo] = useRoad.getState().folk;
+    await stage.change(() => { odo.held = undefined; });
+    await stage.frames(2);
+    expect(stance('Odo')).toBeNull();
+  });
+
+  it('turn to whoever talks to them and leave off what they were at, and take up what they are given', async () => {
+    await stage.change(() => { stand(addFolk(who('Aelis'), { x: 60, z: 80 }, null, 0), { clip: 'anim_r_search', heedless: true }); });
+    const [f] = useRoad.getState().folk;
+    await stage.frames(30);
+    expect([drawn.figures.Aelis.clip, f.yaw, drawn.arms]).toEqual(['anim_r_search', 0, undefined]);
+    Object.assign(playerState, { x: 60, z: 82 });
+    await stage.frames(30);
+    expect(f.yaw).toBe(0); // (heedless of whoever stands behind them)
+    inTalk.with = f.id;
+    f.arms = { weapon: 'sword', shield: false };
+    await stage.frames(120);
+    inTalk.with = null;
+    expect([drawn.figures.Aelis.clip, drawn.arms]).toEqual(['anim_r_restpose', 'sword']);
+    expect(Math.abs(f.yaw)).toBeGreaterThan(0.5);
+  });
+
+  it('draw a cart after them, whose horses walk as they do', async () => {
+    let f!: ReturnType<typeof addFolk>;
+    await stage.change(() => {
+      f = addFolk(who('Colin'), { x: 60, z: 80 }, null);
+      addThing({ of: [], x: 60, z: 80, yaw: 0, region: null, team: { of: f, hooves: teamBehind(60, 80, 0, 1) } });
+    });
+    await stage.frames(1);
+    const { position: { z } } = at('team');
+    expect([drawn.gait, z < 80]).toEqual([0, true]);
+    await stage.change(() => go(f, [{ x: 60, z: 100 }], 1.2));
+    await stage.frames(30);
+    expect(drawn.gait).toBe(1.2);
+    expect(at('team').position.z).toBeGreaterThan(z + 0.8);
+    await stage.change(() => removeFolk([f])); // (he has become a foe, say)
+    await stage.frames(3);
+    expect(drawn.gait).toBe(0);
+  });
+
+  it('stand still while the game is paused', async () => {
+    await stage.change(() => { go(addFolk(who('Rolf'), { x: 60, z: 80 }, null), [{ x: 60, z: 100 }], 1.2); useGameStore.setState({ paused: true }); });
+    await stage.frames(30);
+    expect(useRoad.getState().folk[0].z).toBe(80);
+  });
+});

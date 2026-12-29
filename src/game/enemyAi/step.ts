@@ -18,8 +18,9 @@ import { useGameStore } from '@/game/store/gameStore';
 import { playerState } from '@/game/playerState';
 import { inSight, navReachable } from '@/game/navgrid';
 import { feetOf } from '@/game/hitbox';
-import { DEATH_BARK, KIND_LABEL } from '@/game/data/enemies';
+import { DEATH_BARK } from '@/game/data/enemies';
 import { bark } from '@/game/barks';
+import { foeName } from '@/game/combat';
 import { enemyArms, runClip, stanceClip } from '@/game/combat/fightClips';
 import { knockClip, knockLift, stillDown } from '@/game/combat/knockdown';
 import { JOINTS } from '@/lib/rig/joints';
@@ -70,7 +71,7 @@ function fallApart(f: EnemyFrame, dt: number): void {
       audio.playAt(data.kind === 'skeleton' ? 'skeleton' : 'brick_collide', m.x, m.z, 0.8);
       // G-09 · through the barks' gate: a cooldown on the line, and never twice in one raid
       const line = DEATH_BARK[data.kind];
-      if (line) bark('raiderFalls', { line, speaker: KIND_LABEL[data.kind], at: m, raid: data.raid });
+      if (line) bark('raiderFalls', { line, speaker: foeName(data), at: m, raid: data.raid });
     }
     for (const [part, v] of scatter.current) {
       const joint = rig.joints[part];

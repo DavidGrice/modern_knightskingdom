@@ -3,19 +3,21 @@
 // game/targeting.ts's aimState, which the HUD reads.
 import * as THREE from 'three';
 import type { GameState } from '@/game/store/gameStore';
-import { foesIn, KIND_LABEL } from '@/game/combat';
+import { foeName, foesIn } from '@/game/combat';
 import { inRoom } from '@/game/data/interiors';
 import { courtHere, isNpcPresent } from '@/game/data/npcs';
 import { livesIn } from '@/game/data/villagers';
 import { EYE_HEIGHT } from '@/game/data/world';
 import { defenderState, guardAt } from '@/game/defenders';
 import { worldEnv } from '@/game/env';
+import { useRoad } from '@/game/encounters/folk';
 import { groundYIn } from '@/game/ground';
 import { headY, standingY, TALL } from '@/game/hitbox';
 import { hasLineOfSight } from '@/game/navgrid';
 import { playerState } from '@/game/playerState';
 import { aimAt, aimState, type Aimable } from '@/game/targeting';
 import { villagerAt } from '@/game/villagerMobs';
+import { capital } from '@/lib/words';
 
 /** scratch for projecting the aim target's head to screen space */
 const plateV = new THREE.Vector3();
@@ -33,7 +35,7 @@ export function peopleHere(st: Pick<GameState, 'destination' | 'completedQuests'
   for (const e of foesIn(world)) {
     if (e.mob.state === 'dying') continue;
     people.push({
-      key: `enemy:${e.id}`, kind: e.kind, name: KIND_LABEL[e.kind], standing: 'hostile',
+      key: `enemy:${e.id}`, kind: e.kind, name: foeName(e), standing: 'hostile',
       hp: Math.max(0, e.hp), maxHp: e.maxHp, known: st.bestiary.includes(e.kind),
       x: e.mob.x, z: e.mob.z, feet: standingY(e.mob), height: headY(e), boxes: String(e.id),
     });
@@ -51,6 +53,7 @@ export function peopleHere(st: Pick<GameState, 'destination' | 'completedQuests'
     const guard = v.job === 'defender' ? defenderState[v.id] : null;
     friend(v.id, 'villager', v.name, at.x, at.z, guard ? guardAt(guard).y : groundYIn(world, at.x, at.z));
   }
+  for (const f of useRoad.getState().folk) if (f.region === (world ?? null)) friend(f.id, 'wayfarer', capital(f.name), f.x, f.z, groundYIn(world, f.x, f.z));
   return people;
 }
 

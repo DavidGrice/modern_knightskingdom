@@ -376,6 +376,16 @@ export interface Hideout {
   lastGrowthDay: number;
 }
 
+/** What the road remembers of the player (game/encounters/): SaveGame.road */
+export interface RoadMemory {
+  /** each meeting they have had, by its name: how often, and the day of the last */
+  met: Record<string, { times: number; day: number }>;
+  /** what they did that somebody will come back to, by its name: the day they did it */
+  notes: Record<string, number>;
+  /** how many meetings in peace they have had since the last with robbers */
+  calm: number;
+}
+
 /** a claimed template-world building plot: centered wherever the player
  *  stood when they claimed it, leveled to that one sampled ground height */
 export interface ClaimedPlot {

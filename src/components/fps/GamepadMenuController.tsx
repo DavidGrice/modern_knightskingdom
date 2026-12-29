@@ -118,7 +118,7 @@ export function menuPads(): () => void {
     const roveDown = edge(13);
     const confirmEdge = edge(gpBtn.confirm);
     const menu = st.paused ? 'pause' : st.panel;
-    const itemsOf = () => Array.from(document.querySelector(menu === 'pause' ? '.pause-overlay' : '.game-panel')
+    const itemsOf = () => Array.from(document.querySelector(menu === 'pause' ? '.pause-overlay' : '.game-panel, .meeting-answers')
       ?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR) ?? []);
 
     if (menu !== menuWas) {
@@ -129,7 +129,8 @@ export function menuPads(): () => void {
       // instead of the page body. A frame later: this runs the instant the
       // store updates, before React has committed the new menu's own DOM.
       menuWas = menu;
-      if (menu !== 'none') {
+      // (nothing is at hand in a talk on the road: it opens by itself, and the jump key would give a purse away)
+      if (menu !== 'none' && menu !== 'meeting') {
         requestAnimationFrame(() => {
           const s = useGameStore.getState();
           if ((s.paused ? 'pause' : s.panel) === menu) itemsOf()[0]?.focus();
