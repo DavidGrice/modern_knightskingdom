@@ -57,12 +57,14 @@ export function falling(bricks: readonly Brick[], rests: (brick: Brick, room: Ro
 
 const STUD = 8 * UNIT, WAYS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 
-/** Where whoever walks on level ground among `solids` gets to from a stud of `area`, without a jump: gives back how high they
- *  stand on a stud of it (metres), or undefined if they never do. */
-export function walkFrom(solids: readonly Solid[], area: Area, from: { x: number; z: number }): (x: number, z: number) => number | undefined {
+/** Where whoever walks among `solids` gets to from a stud of `area`, without a jump: gives back how high they stand on a stud
+ *  of it (metres), or undefined if they never do. `ground`: how high that is, or null where there is none. */
+export function walkFrom(
+  solids: readonly Solid[], area: Area, from: { x: number; z: number }, ground: (x: number, z: number) => number | null = () => 0,
+): (x: number, z: number) => number | undefined {
   const { r, tall, step } = frameOf(false), PATCH = 16, near = new Map<number, Solid[]>();
   const nth = (x: number, z: number) => (Math.floor(z) - area.z) * area.w + Math.floor(x) - area.x;
-  const stands = new Map([[nth(from.x, from.z), 0]]);
+  const stands = new Map([[nth(from.x, from.z), ground(from.x, from.z) ?? 0]]);
   for (const [at, y] of stands) {
     const col = at % area.w, row = (at - col) / area.w;
     for (const [i, k] of WAYS) {
@@ -71,8 +73,8 @@ export function walkFrom(solids: readonly Solid[], area: Area, from: { x: number
       const key = Math.floor(w / PATCH) * 1e4 + Math.floor(c / PATCH), x = (area.x + c + 0.5) * STUD, z = (area.z + w + 0.5) * STUD;
       let some = near.get(key);
       if (!some) near.set(key, some = within(solids, x, z, PATCH * STUD * 1.5));
-      const up = Math.max(0, topUnder(some, x, z, FOOTING, y + step));
-      if (roomFor(some, [], x, z, { r, low: up + step, high: up + tall })) stands.set(to, up);
+      const up = Math.max(ground(area.x + c, area.z + w) ?? -Infinity, topUnder(some, x, z, FOOTING, y + step));
+      if (up > -Infinity && up <= y + step && roomFor(some, [], x, z, { r, low: up + step, high: up + tall })) stands.set(to, up);
     }
   }
   return (x, z) => stands.get(nth(x, z));

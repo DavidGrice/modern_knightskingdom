@@ -27,6 +27,8 @@
 
 ## Light, sky, haze, grass
 - `components/world/DayNight.tsx` alone lights the game, in every world. The hours of the day are the table `HOURS` in `src/game/env.ts` (`daylight()`); rooms and the Crypt are `ROOFED`. No scene brings a sun or a sky light of its own. Besides fires there are only a soft `glow` in each room (`src/game/data/interiors.ts`) and small lights on a few things, such as the workshop's table. Portraits have a canvas of their own and light themselves.
+- A place that has both the open and what lies under it (a mine, a barrow) says how far under the ground the camera is: `worldEnv.under`, 0 to 1. `DayNight.tsx` lets the light and the haze of the day give way to the Crypt's by it. The place sets it in every frame and sets it back to 0 when it unmounts. `components/places/JewelDeeps.tsx` is the first; it also hides what nobody sees from where they are.
+- Lamps cost something on every pixel, however far off they are. A place with many (torches, crystals) lets a few go to the nearest spots: `components/places/NearLights.tsx`. What is to look lit from farther off has it in its color.
 - To check a color: a brick's lit side by clear day should be the palette's color times 0.85 to 1.
 - The sky is `src/game/data/skies.ts`, its light `skyLight()`. How far one sees is `HAZE` and `hazeReach()` in `src/game/env.ts`. The haze belongs to `DayNight.tsx` alone.
 - Hills and meadows are painted on the sky's four sides. Where a real plain goes on to the horizon, whatever is painted below that is hidden, and the painted hills come out of the haze the plain is lost in, the higher the higher one stands. Rain and mist hide all of them. (`Sky.tsx`, tested line by line in `Sky.test.ts`)

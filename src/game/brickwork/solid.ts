@@ -46,7 +46,7 @@ interface Patch {
 
 /** what is solid of the bricks by patches, each told from its own north-west corner: of those that lie as a floor, or of all
  *  that stands higher */
-function patchesOf(bricks: readonly Brick[], floors: boolean): Patch[] {
+function patchesOf(bricks: readonly Brick[], floors: boolean, low: number): Patch[] {
   const patches = new Map<string, Patch>(), side = PATCH * HALF;
   const patchAt = (col: number, row: number): Patch => {
     const key = `${col} ${row}`;
@@ -58,7 +58,7 @@ function patchesOf(bricks: readonly Brick[], floors: boolean): Patch[] {
     const [bx, by, bz] = [at[0] * STUD, at[1] * PLATE, at[2] * STUD];
     for (const block of modelShape(what, UNIT).blocks) {
       const [a, b, c, d, e, f] = turned(block, turn), [x0, y0, z0, x1, y1, z1] = [a + bx, b + by, c + bz, d + bx, e + by, f + bz];
-      if (y1 <= LOW !== floors) continue;
+      if (y1 <= low !== floors) continue;
       if (![x0, z0, x1, z1].every(isWhole)) {
         const [col, row] = [(x0 + x1) / 2, (z0 + z1) / 2].map((v) => Math.floor(v / side));
         patchAt(col, row).others.push([x0 - col * side, y0, z0 - row * side, x1 - col * side, y1, z1 - row * side]);
@@ -83,19 +83,20 @@ const blocksOf = ({ courses, others }: Patch): readonly Block[] => joined([
   ...others,
 ]);
 
-/** The floors among `bricks`: what is ground there, and no step up. Rectangles, and how high each lies (metres). */
-export const floorsOf = (bricks: readonly Brick[]): { x0: number; z0: number; x1: number; z1: number; y: number }[] => (
-  patchesOf(bricks, true).flatMap((patch) => blocksOf(patch).map(([x0, , z0, x1, y, z1]) => {
+/** The floors among `bricks`: what is ground there, and no step up. Rectangles, and how high each lies (metres). `low`: what
+ *  lies higher is none (under the ground, where floors are at any height, it is Infinity). */
+export const floorsOf = (bricks: readonly Brick[], low = LOW): { x0: number; z0: number; x1: number; z1: number; y: number }[] => (
+  patchesOf(bricks, true, low).flatMap((patch) => blocksOf(patch).map(([x0, , z0, x1, y, z1]) => {
     const [x, z] = [patch.col * PATCH * HALF, patch.row * PATCH * HALF];
     return { x0: x0 + x, z0: z0 + z, x1: x1 + x, z1: z1 + z, y };
   }))
 );
 
 /** `bricks` but for their floors, laid round the spot (x, z) of a world on ground of the height y: as solid as they are
- *  together. */
-export function solidsOf(bricks: readonly Brick[], { x, y = 0, z }: { x: number; y?: number; z: number }): Solid[] {
+ *  together. (`low`: as of floorsOf. For what has none among it, however low it is, it is -Infinity.) */
+export function solidsOf(bricks: readonly Brick[], { x, y = 0, z }: { x: number; y?: number; z: number }, low = LOW): Solid[] {
   const middle = PATCH / 2 * HALF;
-  return patchesOf(bricks, false).map((patch) => solidAt(
+  return patchesOf(bricks, false, low).map((patch) => solidAt(
     shapeFrom(blocksOf(patch).map(([x0, y0, z0, x1, y1, z1]): Block => [x0 - middle, y0, z0 - middle, x1 - middle, y1, z1 - middle])),
     { x: x + patch.col * PATCH * HALF + middle, y, z: z + patch.row * PATCH * HALF + middle },
   ));

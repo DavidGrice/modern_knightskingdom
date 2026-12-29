@@ -1,0 +1,259 @@
+'use client';
+// The Jewel Deeps (game/deeps/): the quarry and its hill, the mine under that, and what shines, flies and turns there.
+import { Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { groundIn, hollowAt } from '@/game/brickwork/rock';
+import { floorsOf } from '@/game/brickwork/solid';
+import { STONES, type Stone } from '@/game/crafting/jewels';
+import type { Brick } from '@/game/data/builds';
+import { drawnAt, urlOf } from '@/game/data/modelSizes';
+import { LAND, landAt, onMesh, OVER, PATH_LONG, pathAt, SHAFT, wayInX, WOODS, YARD } from '@/game/deeps/land';
+import {
+  CART_UP, CARTS, CHAMBERS, CRYSTALS, deeps, heightOf, LAKE, openLand, PLATE, SORTING, STUD, TORCHES, TOWER, underAt, upOf,
+} from '@/game/deeps/plan';
+import { skyLight, worldEnv } from '@/game/env';
+import { groupBy } from '@/lib/groupBy';
+import { mulberry32 } from '@/lib/rng';
+import { UNIT } from '@/lib/scale';
+import Brickwork from '../world/Brickwork';
+import { InstancedProp, type InstancedNode } from '../world/InstancedProps';
+import LabFlame from '../world/LabFlame';
+import { useProp } from '../world/PropModel';
+import { useWorldFrame } from '../world/useWorldFrame';
+import Bats, { type Flight } from './Bats';
+import Crystals, { COLOURS } from './Crystals';
+import { Land, Levels, type Level } from './Land';
+import NearLights, { type Light } from './NearLights';
+import Track from './Track';
+import Water from './Water';
+
+const heightAt = (x: number, z: number): number => landAt(x / STUD, z / STUD);
+/** which cells of the land people stand on, and which of them are a roof over the mine; at the shaft there are none */
+const cellAt = (v: number): number => Math.round(v / STUD);
+const isOver = (x: number, z: number): boolean => x >= OVER.x && x < OVER.x + OVER.w && z >= OVER.z && z < OVER.z + OVER.d;
+const onLand = (x: number, z: number): boolean => !isOver(cellAt(x), cellAt(z));
+const overMine = (x: number, z: number): boolean => isOver(cellAt(x), cellAt(z)) && !openLand(cellAt(x), cellAt(z));
+
+/** where the way in begins, and the way it goes */
+const FROM = (YARD.z + YARD.d - 4) * STUD, wayIn = (along: number): [number, number] => [wayInX((FROM + along) / STUD) * STUD, FROM + along];
+const upTheHill = (along: number): [number, number] => { const [x, z] = pathAt(along / STUD); return [x * STUD, z * STUD]; };
+/** how high the land is there as its mesh has it, which a way lies on */
+const lies = (x: number, z: number): number => onMesh(x / STUD, z / STUD);
+
+const POLE = drawnAt('castle_accessories/04_l395700', UNIT), GEM = urlOf('castle_accessories/00_l3015300');
+const POLES: InstancedNode[] = TORCHES.map(([x, z, course]) => ({ x: x * STUD, y: heightOf(course), z: z * STUD, yaw: 0, scale: 1, color: '#4a3626' }));
+
+/** the light of each jewel: its colour, but no wall is to be lost in it */
+const PALER = { ruby: '#ff8a80', sapphire: '#7fa8ff', emerald: '#7fe8a4', diamond: '#d8eaff' } as const;
+
+/** All that shines down there, and the torches at the mouth: every torch, and two of the crystals' clusters in each chamber. */
+const LIGHTS: Light[] = [
+  ...POLES.map(({ x, y, z }): Light => ({ x, y: y! + POLE.size[1] + 0.35, z, colour: '#ff9a3c', bright: 14, reach: 14, fire: true })),
+  ...STONES.flatMap((stone) => {
+    const { x, z, floor, rx } = CHAMBERS[stone];
+    return [-0.35, 0.4].map((off): Light => ({
+      x: (x + rx * off) * STUD, y: heightOf(floor) + 1.9, z: (z - 4) * STUD, colour: PALER[stone], bright: 12, reach: 14,
+    }));
+  }),
+];
+
+/** What lies in a box of the crates' size, whose middle and foot are given (studs, and plates up): jewels, heaped up. */
+function heaped(jewels: readonly Stone[], [x, up, z]: readonly [number, number, number], turn: number, seed: number): InstancedNode[] {
+  const rnd = mulberry32(seed);
+  return Array.from({ length: 26 }, (_, i): InstancedNode => {
+    const layer = Math.floor(i / 10), a = (rnd() - 0.5) * (2.1 - layer * 0.5), b = (rnd() - 0.5) * (3 - layer * 0.7), [u, v] = turn % 2 ? [b, a] : [a, b];
+    return { x: (x + u) * STUD, y: (up + 3.2 + layer * 1.5) * PLATE, z: (z + v) * STUD, yaw: rnd() * 6, scale: 0.8 + rnd() * 0.5, color: COLOURS[jewels[i % jewels.length]] };
+  });
+}
+/** those in the carts, and those that have been sorted */
+const LOADS: InstancedNode[] = [
+  ...CARTS.flatMap(({ x, z, course, turn, jewels }, i) => heaped(jewels, [x, upOf(course) + CART_UP, z], turn, 61 + i)),
+  ...STONES.flatMap((stone, i) => heaped([stone], [SORTING.x + SORTING.crates[i], upOf(0) + SORTING.up, SORTING.z], 0, 71 + i)),
+];
+
+const IRON = new THREE.MeshStandardMaterial({ color: '#2f2e2c', roughness: 0.55, metalness: 0.3 }), ROPE = new THREE.MeshStandardMaterial({ color: '#b59a63', roughness: 1 });
+/** a wheel lies on its side as three makes it: its axle is turned from the upright to the side */
+const WHEEL = new THREE.CylinderGeometry(2 * PLATE, 2 * PLATE, 0.4 * STUD, 16).rotateZ(Math.PI / 2);
+
+function Wheels() {
+  return CARTS.map(({ x, z, course, turn }) => (
+    <group key={`${x} ${z}`} position={[x * STUD, (upOf(course) + 1 + 2) * PLATE, z * STUD]} rotation-y={turn * Math.PI / 2}>
+      {[[-1, -1.3], [1, -1.3], [-1, 1.3], [1, 1.3]].map(([side, off]) => (
+        <mesh key={`${side} ${off}`} geometry={WHEEL} material={IRON} position={[side * 1.75 * STUD, 0, off * STUD]} castShadow />
+      ))}
+    </group>
+  ));
+}
+
+/** The winding gear over the shaft: a wheel between its two beams, and the rope that a barrel hangs from, over the island. */
+function Winding() {
+  const barrel = useProp(urlOf('scenery/l248900')), own = useMemo(() => barrel.clone(true), [barrel]), swings = useRef<THREE.Group>(null), t = useRef(0);
+  const axle = heightOf(SHAFT.top) + Math.ceil(TOWER.high / 3) * 9 * PLATE - 0.75, hangs = heightOf(LAKE.floor) + 2.6;
+  useWorldFrame((_, dt) => {
+    t.current += dt;
+    swings.current?.rotation.set(Math.sin(t.current * 0.7) * 0.006, 0, Math.sin(t.current * 0.53) * 0.008);
+  });
+  return (
+    <group position={[TOWER.x * STUD, axle, TOWER.z * STUD]}>
+      <mesh material={IRON} castShadow><torusGeometry args={[0.62, 0.07, 8, 28]} /></mesh>
+      {[0, 1, 2].map((i) => <mesh key={i} material={IRON} rotation-z={i * Math.PI / 3}><boxGeometry args={[1.24, 0.07, 0.07]} /></mesh>)}
+      <mesh material={IRON} rotation-x={Math.PI / 2}><cylinderGeometry args={[0.07, 0.07, 4.6, 8]} /></mesh>
+      <group ref={swings} position-x={0.62}>
+        <mesh material={ROPE} position-y={(hangs - axle) / 2}><cylinderGeometry args={[0.025, 0.025, axle - hangs, 6]} /></mesh>
+        <group position-y={hangs - axle - 0.77}><primitive object={own} /></group>
+      </group>
+    </group>
+  );
+}
+
+const DAY = new THREE.Color();
+
+/** Air with light in it: the brighter the more of it one looks through, so that nobody sees where it ends, and fading to its foot */
+class BeamMaterial extends THREE.ShaderMaterial {
+  constructor(foot: number, top: number) {
+    super({
+      uniforms: { colour: { value: new THREE.Color() } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.BackSide,
+      vertexShader: /* glsl */`varying vec3 at; varying vec3 out_; varying float high;
+void main() { vec4 v = modelViewMatrix * vec4( position, 1.0 ); at = v.xyz; out_ = normalMatrix * normal; high = position.y; gl_Position = projectionMatrix * v; }`,
+      fragmentShader: /* glsl */`uniform vec3 colour; varying vec3 at; varying vec3 out_; varying float high;
+void main() { float through = abs( dot( normalize( out_ ), normalize( at ) ) ); gl_FragColor = vec4( colour * through * through * mix( 0.35, 1.0, smoothstep( ${foot.toFixed(2)}, ${top.toFixed(2)}, high ) ), 1.0 ); }`,
+    });
+  }
+}
+
+/** The daylight that falls through the shaft onto the island in the lake: as much of it as there is in the sky. */
+function Daylight() {
+  const lamp = useRef<THREE.SpotLight>(null), x = TOWER.x * STUD, z = TOWER.z * STUD, top = heightOf(SHAFT.top), foot = heightOf(LAKE.floor);
+  const { beam, air } = useMemo(() => {
+    const beam = new THREE.CylinderGeometry(SHAFT.w * 0.46 * STUD, SHAFT.w * 0.72 * STUD, top - foot, 32, 1, true).translate(0, (top + foot) / 2, 0);
+    return { beam, air: new BeamMaterial(foot, top) };
+  }, [top, foot]);
+  useEffect(() => () => { beam.dispose(); air.dispose(); }, [beam, air]);
+  useWorldFrame(() => {
+    air.uniforms.colour.value.setRGB(...skyLight()).multiplyScalar(0.42 * worldEnv.under);
+    if (!lamp.current) return;
+    lamp.current.color.copy(DAY.setRGB(...skyLight()));
+    lamp.current.target.position.set(x, foot, z);
+    lamp.current.target.updateMatrixWorld();
+  });
+  return (
+    <>
+      <mesh geometry={beam} material={air} position={[x, 0, z]} />
+      <spotLight ref={lamp} position={[x, heightOf(9), z]} intensity={260} distance={26} angle={0.5} penumbra={0.8} decay={2} />
+    </>
+  );
+}
+
+/** Bats over the lake, and some that sleep on its roof. */
+const FLIGHTS: Flight[] = [[-14, -12, 5, 0.62], [20, 14, 4, -0.7], [6, -4, 7.5, 0.5], [-4, 10, 3.2, -0.85]].map(([dx, dz, r, speed], i) => (
+  { x: (LAKE.x + dx) * STUD, y: heightOf(LAKE.floor) + 4.2 + i * 0.5, z: (LAKE.z + dz) * STUD, r, speed }
+));
+
+/** What nobody sees from where they are is not drawn: the open from under the ground, and the mine from the open, but for its
+ *  mouth, and for whoever looks down the shaft (from so many metres off). It is said here as well how far under the ground
+ *  the camera is, and taken back when the place is left. */
+const DOWN = 14;
+function Parted({ open, deep }: { open: ReactNode; deep: ReactNode }) {
+  const [inTheOpen, below] = [useRef<THREE.Group>(null), useRef<THREE.Group>(null)], eye = useRef(new THREE.Vector3());
+  useWorldFrame(({ camera }) => {
+    if (!inTheOpen.current || !below.current) return;
+    const { x, y, z } = inTheOpen.current.worldToLocal(camera.getWorldPosition(eye.current)), under = worldEnv.under = underAt(x, y, z);
+    inTheOpen.current.visible = under < 1;
+    below.current.visible = under > 0 || Math.hypot(x - TOWER.x * STUD, z - TOWER.z * STUD) < DOWN;
+  });
+  useEffect(() => () => { worldEnv.under = 0; }, []);
+  return <><group ref={inTheOpen}>{open}</group><group ref={below}>{deep}</group></>;
+}
+
+const DARK = new THREE.MeshBasicMaterial({ color: '#050403', side: THREE.DoubleSide, fog: false });
+/** where the mouth goes into that dark, which begins behind the rock of the quarry */
+const INNER = -22;
+
+/** What is behind the rock: nothing, and it is dark. (Between two bricks one would see the hill's grass through a crack as thin
+ *  as a hair.) A box round all of the mine, open where the shaft and the mouth go through it, and seen from inside only. */
+function Darkness() {
+  const box = useMemo(() => {
+    const [x0, x1, z0, z1, y0, y1] = [OVER.x + 1, OVER.x + OVER.w - 1, OVER.z + 1, INNER, heightOf(-20), heightOf(22)], shapes: THREE.BufferGeometry[] = [];
+    const side = (corners: readonly (readonly [number, number, number])[]) => {
+      const [a, b, c, d] = corners.map(([x, y, z]) => [x * STUD, y, z * STUD]);
+      shapes.push(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([a, b, c, a, c, d].flat(), 3)));
+    };
+    const level = (y: number, u0: number, u1: number, v0: number, v1: number) => side([[u0, y, v0], [u1, y, v0], [u1, y, v1], [u0, y, v1]]);
+    const wall = (x: number, z: number, u: number, v: number, low = y0) => side([[x, low, z], [u, low, v], [u, y1, v], [x, y1, z]]);
+    const [w0, w1, n0, n1] = [SHAFT.x - 1, SHAFT.x + SHAFT.w + 1, SHAFT.z - 1, SHAFT.z + SHAFT.d + 1], { x: mouth } = CHAMBERS.turning;
+    level(y0, x0, x1, z0, z1);
+    level(y1, x0, w0, z0, z1); level(y1, w1, x1, z0, z1); level(y1, w0, w1, z0, n0); level(y1, w0, w1, n1, z1);
+    wall(x0, z0, x1, z0); wall(x0, z0, x0, z1); wall(x1, z0, x1, z1);
+    wall(x0, z1, mouth - 9, z1); wall(mouth + 9, z1, x1, z1); wall(mouth - 9, z1, mouth + 9, z1, heightOf(13));
+    return mergeGeometries(shapes)!;
+  }, []);
+  useEffect(() => () => box.dispose(), [box]);
+  return <mesh geometry={box} material={DARK} />;
+}
+/** the same round the mouth, from there to the quarry: four sides, open at both ends */
+const ROUND_THE_MOUTH = new THREE.BoxGeometry(18.2 * STUD, heightOf(11) + 0.2, (-1 - INNER) * STUD);
+ROUND_THE_MOUTH.setDrawRange(0, 4 * 6); // (its sides come before its ends)
+
+/** which of the three a brick is part of: the mouth of the mine is seen from both */
+const partOf = ({ at: [x, up, z] }: Brick): 'open' | 'mouth' | 'deep' => {
+  const { x: tx, z: tz } = CHAMBERS.turning;
+  if (z < 4 && z > tz - 14 && Math.abs(x - tx) < 16 && up < upOf(14)) return 'mouth';
+  return z > -20 || up > upOf(SHAFT.top) - 1 || (z > -46 && up > upOf(22)) ? 'open' : 'deep';
+};
+const NOTHING: readonly Brick[] = [];
+
+export default function JewelDeeps() {
+  const { parts, levels, asleep } = useMemo(() => {
+    const { rock, faces, floors, works } = deeps(), yard = floors.filter(({ at }) => at[2] > 0);
+    return {
+      parts: groupBy([...faces, ...floors, ...works], partOf),
+      levels: [
+        ...floorsOf(yard), ...groundIn(rock).map(({ x0, z0, x1, z1, course }): Level => ({ x0: x0 * STUD, z0: z0 * STUD, x1: x1 * STUD, z1: z1 * STUD, y: heightOf(course) })),
+      ],
+      asleep: [[-6, -120], [-8, -122], [31, -124], [28, -156], [-12, -150], [33, -126]].map(([x, z]): [number, number, number] => [x * STUD, heightOf(hollowAt(rock, x, z)![1]) - 0.02, z * STUD]),
+    };
+  }, []);
+  return (
+    <>
+      <group name="ground">
+        <Land half={LAND.half * STUD} fine={LAND.cell * STUD} heightAt={heightAt} where={onLand} />
+        <Levels of={levels} />
+      </group>
+      <Brickwork of={parts.get('mouth') ?? NOTHING} />
+      <mesh geometry={ROUND_THE_MOUTH} material={DARK} position={[CHAMBERS.turning.x * STUD, heightOf(11) / 2, (INNER - 1) / 2 * STUD]} />
+      <NearLights of={LIGHTS} />
+      <Suspense fallback={null}>
+        <InstancedProp url={POLE.model} painted nodes={POLES} />
+        <InstancedProp url={GEM} painted nodes={LOADS} />
+        {POLES.map(({ x, y, z }) => <LabFlame key={`${x} ${z}`} height={0.42} position={[x, y! + POLE.size[1], z]} light={false} />)}
+        <Winding />
+      </Suspense>
+      <Wheels />
+      <Parted
+        open={(
+          <>
+            <Land half={LAND.half * STUD} fine={LAND.cell * STUD} heightAt={heightAt} where={overMine} />
+            <Track middle={wayIn} long={(LAND.half - 6) * STUD - FROM} heightAt={lies} />
+            <Track middle={upTheHill} long={PATH_LONG * STUD} heightAt={lies} broad={1.5} />
+            <Brickwork of={parts.get('open') ?? NOTHING} />
+            <Suspense fallback={null}>
+              <InstancedProp url="/assets/props/scenery/l347100.glb" nodes={WOODS.tall} />
+              <InstancedProp url="/assets/props/scenery/l243500.glb" nodes={WOODS.low} />
+            </Suspense>
+          </>
+        )}
+        deep={(
+          <>
+            <Darkness />
+            <Brickwork of={parts.get('deep') ?? NOTHING} />
+            <Crystals of={CRYSTALS} />
+            <Water at={[LAKE.x * STUD, heightOf(LAKE.floor) - 1.2 * PLATE, LAKE.z * STUD]} w={2 * (LAKE.rx + 3) * STUD} d={2 * (LAKE.rz + 3) * STUD} colour="#2f7f92" opacity={0.72} />
+            <Daylight />
+            <Bats flying={FLIGHTS} asleep={asleep} />
+          </>
+        )}
+      />
+    </>
+  );
+}
