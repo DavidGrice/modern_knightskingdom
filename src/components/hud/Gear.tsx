@@ -78,6 +78,7 @@ export default function Gear({ touch, short }: { touch: boolean; short: boolean 
           const fists = slot === 'sword' && !!holds && holds.has === 'fists', needs = SHOOTS[slot];
           return (
             <Slot
+              atOnce
               key={slot} mark={fists ? 'hand' : ITEMS[slot].mark ?? 'sword'} name={fists ? 'Bare fists' : ITEMS[slot].name}
               many={needs && (stock[needs] ?? 0)} cap={cap(slot)} on={fists || holds?.has === slot} onPress={touch ? () => readyWeapon(slot) : undefined}
             />

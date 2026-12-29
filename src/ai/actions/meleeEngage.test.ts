@@ -165,7 +165,7 @@ describe('the shared melee engage', () => {
     const s = standIn('m8', 30, 30);
     const e = spawn('cedric', 31, 30);
     believe(s.agent, e);
-    const act = new MeleeEngageActivity(fighter({ isDowned: () => down, config: { ...CONFIG, leashDistance: 20 } }));
+    const act = new MeleeEngageActivity(fighter({ isDowned: () => down, leash: () => 20 }));
     act.start(s.agent, { target: null, now: 100 });
     act.update(s.agent, 0.1, 100.1);
     expect(e.hp).toBe(43);

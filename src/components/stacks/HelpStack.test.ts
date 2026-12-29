@@ -16,6 +16,8 @@ describe('helpSteps', () => {
     expect(t).toContain('hold Enter to take it up');
     expect(t).toContain('Press B for the build view');
     expect(t).toContain('strike with (left-click) and a shield to block with (right-click, held). 1, 2, 3, 4 and 5 take your weapons in hand, and Q the next one.');
+    expect(t).toContain('Press X or the middle mouse button to mark those you can see');
+    expect(t).toContain('hold T and point at one of the orders');
   });
 
   it('names the keys the player has given', () => {
@@ -34,6 +36,8 @@ describe('helpSteps', () => {
     expect(t).toContain('hold X to take it up');
     expect(t).toContain('Press B on the keyboard for the build view');
     expect(t).toContain('strike with (RT) and a shield to block with (LT). Y takes the next weapon in hand.');
+    expect(t).toContain('Press X on the keyboard to mark those you can see');
+    expect(t).not.toContain('point at one of the orders'); // (which takes the mouse)
     expect(t).not.toMatch(/WASD|Enter|\b1, 2\b/);
   });
 
@@ -45,6 +49,7 @@ describe('helpSteps', () => {
     expect(t).toContain('Tap the hammer for the build view');
     expect(t).toContain('above your weapons: tap it to take it up');
     expect(t).toContain('strike with (⚔) and a shield to block with (🛡). Tap a weapon at the lower edge to take it in hand.');
+    expect(t).toContain('the button with the chevron marks those you can see');
     expect(t).not.toMatch(/WASD|click|Enter|\(I\)|Press/);
   });
 });

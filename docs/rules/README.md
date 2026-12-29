@@ -26,6 +26,8 @@ A page that no longer matches the code is a fault like any other: put it right i
 
 **Places in the worlds** (arrivals, residents, guild halls, plots) stand in `src/game/data/places.ts` and are read through `placeAt` and `placesIn` (`src/game/data/worlds.ts`). After moving one, measure it anew (see the table in [CONTRIBUTING](../../CONTRIBUTING.md)). The outlaws' hideouts are in `data/hideouts.ts`, a settlement's trees and ore in `data/settlements.ts`.
 
+**Marked enemies.** Whether somebody shines, how brightly and whether they are the one the player looked at says `markOf(id)`; whether the player's side goes for them, `pointedOut(id)` and `markedFoe` (`src/game/markedFoes.ts`). Whom a guard fights is `defenderFoe` (`src/game/defenderTarget.ts`), how far the others hear of a mark is `marks` in `src/ai/config/perception.json`.
+
 **Heights of the ground** come only from `src/game/ground.ts`. What moves asks it in every frame; for what stands still there is `components/world/useGround.ts`. A ground group holds the ground and nothing else: anything more in it lifts whoever walks into it.
 
 **Which way somebody looks:** `src/game/facing.ts`. 0 is north (-z) and the angle grows to the left. Never add `Math.PI` to somebody's direction by hand. A placed piece keeps a model's turn, where 0 points to +z. An engine that somebody works goes by `facing.ts` like everybody else (`stands` and `yaw` in `src/game/engines.ts`); `lookOf` and `turnToLook` (`src/game/data/fronts.ts`) turn the one into the other.
@@ -51,7 +53,7 @@ A page that no longer matches the code is a fault like any other: put it right i
 ## Tests
 
 - Tests stand beside what they test and end in `.test.ts`. They read no game files, because those are not in the repository; the few that measure models skip themselves where there are none.
-- Helpers are in `src/testing/`: `scene.ts` (mounts a component in a real scene: `mountScene`), `page.ts` (a real page), `ground.ts` (something to stand on and walk into), `solids.ts` (works out what of a model is solid), `models.ts` (stand-ins for models), `figure.ts`, `siege.ts`, `measure.ts`, `session.ts`, `frames.ts`, `strings.ts`. No new hand-made imitations of React; six old test files still have one.
+- Helpers are in `src/testing/`: `scene.ts` (mounts a component in a real scene: `mountScene`), `page.ts` (a real page), `ground.ts` (something to stand on and walk into), `solids.ts` (works out what of a model is solid), `models.ts` (stand-ins for models), `foes.ts` (somebody to fight), `figure.ts`, `siege.ts`, `measure.ts`, `session.ts`, `frames.ts`, `strings.ts`. No new hand-made imitations of React; six old test files still have one.
 - A table compared with itself notices nothing: write the expected values into the test.
 - A test in which somebody walks or dice are rolled needs a margin. Run it some hundred times before you trust it.
 - Without `WorldTicker` the game's clock does not run: move it with `gameClock.advance(dt)`.

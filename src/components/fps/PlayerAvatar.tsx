@@ -9,6 +9,7 @@ import { useGameStore } from '@/game/store/gameStore';
 import RiggedFigure from '../character/RiggedFigure';
 import { Armour } from '../character/gear/armor';
 import { Armed } from '../character/gear/held';
+import { useCover } from '../world/silhouettes';
 import { bestChestplateOwned } from '@/game/data/armor';
 import { preloadClip, type RiggedMinifig } from '@/lib/minifigRig';
 import { playerState } from './PlayerController';
@@ -25,6 +26,7 @@ export default function PlayerAvatar() {
   const cameraMode = useGameStore((s) => s.cameraMode);
   const emote = useGameStore((s) => s.emote);
   const holder = useRef<THREE.Group>(null);
+  useCover(holder);
   const [clip, setClip] = useState('anim_r_restpose');
   // (a run is played faster in a dodge: its pace is taken up as this renders)
   const [dodging, setDodging] = useState(false);

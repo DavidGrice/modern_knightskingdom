@@ -10,6 +10,7 @@ import { DEFENDER_ORDER_COUNT, giveDefenderOrder } from './data/defenderOrders';
 import { isRebindListening } from './data/keybinds';
 import { WEAPON_SLOTS } from './data/weapons';
 import { afoot, awake, inPlay } from './inPlay';
+import { askToMark } from './marking';
 import { holdOffer, letOfferGo } from './offers';
 import { useAppStore } from './store/appStore';
 import { useGameStore, type GameState, type PanelId } from './store/gameStore';
@@ -76,6 +77,8 @@ export const HOTKEYS: Record<string, Hotkey> = {
   ...Object.fromEntries(WEAPON_SLOTS.map((slot): [string, Hotkey] => [slot, { when: inPlay, press: () => readyWeapon(slot) }])),
   // what the place offers (its ground to claim, its trial) is taken up by holding the key, and not at a touch: offers.ts
   accept: { when: inPlay, press: () => holdOffer() },
+  // (whoever flies about with Photo Mode's camera, or is in a room with walls all round, has nobody in sight)
+  mark: { when: (st) => inPlay(st) && !st.photoMode && !st.interior, press: askToMark },
 };
 
 /** whether an action can be done just now */

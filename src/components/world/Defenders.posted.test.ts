@@ -3,12 +3,14 @@
 import { createElement } from 'react';
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useEnemyStore } from '@/game/combat';
+import { gameClock } from '@/game/clock';
+import { useEnemyStore, type EnemyData } from '@/game/combat';
 import { standsAt } from '@/game/data/buildables';
 import { postOn, type Spot } from '@/game/data/posts';
 import { defenderOrders, defenderState, registerDefender, resetDefenders } from '@/game/defenders';
 import { worldEnv } from '@/game/env';
 import { layHomeGround } from '@/game/ground';
+import { markFoes } from '@/game/markedFoes';
 import { KEEP_SITE_ID, siteById, sitePost } from '@/game/sites/sites';
 import { useGameStore } from '@/game/store/gameStore';
 import type { Villager } from '@/game/types';
@@ -41,6 +43,11 @@ async function foeAt(far: number) {
   await world!.change(() => { useEnemyStore.getState().spawn('bandit', x - Math.sin(yaw) * far, z - Math.cos(yaw) * far); });
   return useEnemyStore.getState().enemies.at(-1)!;
 }
+/** the player has marked them a moment ago, and looked at them */
+const marks = ({ id }: EnemyData) => {
+  markFoes([{ id, far: 0 }], id);
+  gameClock.advance(1);
+};
 const figure = (name: string) => world!.scene.getObjectByName(name)!;
 /** where somebody is drawn, and which way they look (a unit vector on the ground) */
 const placeOf = (name: string) => { const { x, y, z } = figure(name).getWorldPosition(new THREE.Vector3()); return { x, y, z }; };
@@ -164,6 +171,27 @@ describe('with a foe before the tower', () => {
       heights.add(y);
     }
     expect([foe.hp < hp, heights.size]).toEqual([true, 2]);
+  });
+
+  it('of those the player has marked a crossbow up there takes only one whom it reaches', async () => {
+    await onGuard(guard('g1', 'Ada', { loadout: 'bow' }));
+    const near = await foeAt(12), marked = await foeAt(19);
+    marks(marked);
+    await world!.frames(60);
+    expect([near.hp < near.maxHp, placeOf('Ada')]).toEqual([true, at(POST('bow'))]);
+  });
+
+  it('a blade that has gone down to one does not turn round for a marked one on the other side of the tower', async () => {
+    await onGuard(guard('g1', 'Ada', { loadout: 'sword_shield' }));
+    const foe = await foeAt(15), marked = await foeAt(-29);
+    marks(marked);
+    let changes = 0, was = defenderState.g1.elevated;
+    for (let f = 0; f < 240 && foe.hp === foe.maxHp; f++) {
+      await world!.frames(1);
+      if (defenderState.g1.elevated !== was) changes++;
+      was = defenderState.g1.elevated;
+    }
+    expect([foe.hp < foe.maxHp, changes]).toEqual([true, 1]);
   });
 
   it('on the order to attack a crossbow leaves its post too, and is at the ready no more', async () => {

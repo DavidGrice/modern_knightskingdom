@@ -1,10 +1,12 @@
 import { createElement } from 'react';
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { gameClock } from '@/game/clock';
 import { useEnemyStore, type EnemyData } from '@/game/combat';
 import { knockClips } from '@/game/combat/knockdown';
 import { MODELS } from '@/game/data/dressing';
 import { KIND_FIGURE, type EnemyKind } from '@/game/data/enemies';
+import { markFoes } from '@/game/markedFoes';
 import { SADDLE_Y } from '@/lib/horses';
 import { meshesOf } from '@/lib/meshesOf';
 import { AT_THE_READY } from '@/lib/rig/stances';
@@ -78,6 +80,17 @@ it('who is posted on a battlement has his crossbow at the ready, until he is kno
   expect(stance()).toBe(AT_THE_READY);
   await foe('bandit', posted, knockClips(false)[0]);
   expect(stance()).toBeNull();
+});
+
+it('whom the player has marked is drawn however far off he is, for as long as he shines', async () => {
+  const { data } = await foe('bandit'), { lodExempt } = world!.scene.getObjectByName(KIND_FIGURE.bandit.name)!.userData;
+  const seen = [lodExempt()];
+  markFoes([{ id: data.id, far: 0 }], null);
+  for (const seconds of [1, 20]) {
+    gameClock.advance(seconds);
+    seen.push(lodExempt());
+  }
+  expect(seen).toEqual([false, true, false]);
 });
 
 it('a rider is in the saddle of his horse, which is handed over once it is there; nobody else has one', async () => {

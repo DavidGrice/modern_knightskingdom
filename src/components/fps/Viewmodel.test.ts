@@ -9,6 +9,7 @@ import type { CharacterConfig, ItemId } from '@/game/types';
 import { meshesOf } from '@/lib/meshesOf';
 import { bareRig } from '@/testing/figure';
 import { mountScene, type Mounted } from '@/testing/scene';
+import { covers } from '../world/silhouettes';
 import Viewmodel from './Viewmodel';
 
 vi.mock('@/lib/rig/moulds', async () => (await import('@/testing/scene')).moulds);
@@ -73,6 +74,14 @@ describe("the player's own hands", () => {
     combatState.weapon = 'ranged';
     await world.frames(2);
     expect([meshesOf(grip('right')).map((mesh) => mesh.name).sort(), grip('left').children]).toEqual([['bolt', 'crossbow'], []]);
+  });
+
+  it('are over whatever shines behind them, as long as they are there', async () => {
+    const [{ current }] = covers;
+    expect(current!.getObjectByName('grip_right')).toBe(grip('right'));
+    await world.change(() => { useGameStore.setState({ cameraMode: 'third' }); });
+    await world.frames(1);
+    expect([covers.size, current!.visible]).toEqual([1, false]);
   });
 
   it('look the same in every field of view, while taking aim and in the widest', async () => {

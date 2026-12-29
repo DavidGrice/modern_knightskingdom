@@ -22,10 +22,12 @@ import { newRoute, type EnemyCue, type EnemyFrame } from '@/game/enemyAi/frame';
 import { newRouteFrame, speedOf } from '@/game/enemyAi/movement';
 import EnemyFigure from './EnemyFigure';
 import { SetUpEngine } from '../world/Engine';
+import { useFoeFigure } from '../world/silhouettes';
 import { useWorldFrame } from '../world/useWorldFrame';
 
 function Enemy({ data }: { data: EnemyData }) {
   const group = useRef<THREE.Group>(null);
+  useFoeFigure(data.id, group);
   // Where the group is first put: where he stands when his figure is mounted
   // (his spawn point, as a rule). From the first frame on, the frame loop
   // below places him, height and all — so this is handed over as the SAME

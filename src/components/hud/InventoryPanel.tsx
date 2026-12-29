@@ -356,13 +356,13 @@ export default function InventoryPanel() {
         <div className="controls-ref">
           Joystick to move · drag the screen to look<br />
           <b>»</b> sprint · <b>⤒</b> jump · <b>🛡</b> block/aim · <b>E</b> interact · <b>⚔</b> attack/draw<br />
-          Tap a weapon to take it in hand, an offer to take it up · satchel, build view and a rest have buttons of their own
+          Tap a weapon to take it in hand, an offer to take it up · satchel, build view, a rest and marking enemies have buttons of their own
         </div>
       )}
       {showControls && controlsDevice === 'keyboard' && (
         <div className="controls-ref">
           <b>{movementLabel(kb)}</b> move · <b>{codeLabel(kb.sprint)}</b> sprint · <b>{codeLabel(kb.jump)}</b> jump · <b>{codeLabel(kb.interact)}</b> interact<br />
-          {WEAPON_SLOTS.map((slot) => <Fragment key={slot}><b>{codeLabel(kb[slot])}</b> </Fragment>)}weapons · <b>{codeLabel(kb.swapWeapon)}</b> next weapon · <b>{codeLabel(kb.dodge)}</b> dodge · <b>{codeLabel(kb.accept)}</b> held, take up an offer<br />
+          {WEAPON_SLOTS.map((slot) => <Fragment key={slot}><b>{codeLabel(kb[slot])}</b> </Fragment>)}weapons · <b>{codeLabel(kb.swapWeapon)}</b> next weapon · <b>{codeLabel(kb.dodge)}</b> dodge · <b>{codeLabel(kb.accept)}</b> held, take up an offer · <b>{codeLabel(kb.mark)}</b> or the middle mouse button, mark enemies<br />
           <b>{codeLabel(kb.inventory)}</b> satchel · <b>{codeLabel(kb.craft)}</b> craft · <b>{codeLabel(kb.quests)}</b> quests · <b>{codeLabel(kb.skills)}</b> abilities<br />
           <b>{codeLabel(kb.camera)}</b> camera · <b>{codeLabel(kb.emotes)}</b> emotes · <b>{codeLabel(kb.minimap)}</b> map · <b>{codeLabel(kb.roster)}</b> roster · <b>{codeLabel(kb.lore)}</b> lore · <b>{codeLabel(kb.bestiary)}</b> collection<br />
           <b>{codeLabel(kb.tactics)}</b> orders · <b>{codeLabel(kb.build)}</b> build view · <b>{codeLabel(kb.help)}</b> how to play · <b>Esc</b> menu

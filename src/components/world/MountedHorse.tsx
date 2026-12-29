@@ -17,11 +17,13 @@ import { figureTurn } from '@/game/facing';
 import { modelName } from '@/lib/modelName';
 import { playerState } from '../fps/PlayerController';
 import RiggedProp from './RiggedProp';
+import { useCover } from './silhouettes';
 import { useWorldFrame } from './useWorldFrame';
 
 export default function MountedHorse() {
   const [asset, setAsset] = useState<string | null>(null);
   const group = useRef<THREE.Group>(null);
+  useCover(group);
   const last = useRef({ x: 0, z: 0, v: 0 });
   const [gait, setGait] = useState(0);
 

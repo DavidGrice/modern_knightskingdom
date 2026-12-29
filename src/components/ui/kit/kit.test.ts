@@ -177,6 +177,24 @@ describe('the parts of the kit', () => {
     expect(take).toHaveBeenCalledOnce();
   });
 
+  it('what is done at once is done as the finger comes down, and only once; and by the mouse and the keys as ever', () => {
+    const done = vi.fn(), how = [{ atOnce: true }, {}] as const;
+    const times = how.map((props) => {
+      const { unmount } = render(h(Slot, { mark: 'marked', name: 'Mark', onPress: done, ...props }));
+      const slot = screen.getByRole('button');
+      const said = ([['touch', 1], ['touch', 0], ['mouse', 1], [null, 0]] as const).map(([pointerType, detail]) => {
+        done.mockClear();
+        if (pointerType) fireEvent.pointerDown(slot, { pointerType });
+        const down = done.mock.calls.length;
+        if (detail || !pointerType) fireEvent.click(slot, { detail }); // (the second touch comes to no click)
+        return [down, done.mock.calls.length];
+      });
+      unmount();
+      return said;
+    });
+    expect(times).toEqual([[[1, 1], [1, 1], [0, 1], [0, 1]], [[0, 1], [0, 0], [0, 1], [0, 1]]]);
+  });
+
   it('a key that is held has a ring round it that closes', () => {
     const { container } = render(h(Hold, { share: .4, children: 'E' }));
     const hold = container.querySelector<HTMLElement>('.ui-hold')!;

@@ -13,7 +13,7 @@ import { groundYIn } from '@/game/ground';
 import { headY, standingY, TALL } from '@/game/hitbox';
 import { hasLineOfSight } from '@/game/navgrid';
 import { playerState } from '@/game/playerState';
-import { aimAt, aimState, type Aimable, type AimTarget } from '@/game/targeting';
+import { aimAt, aimState, type Aimable } from '@/game/targeting';
 import { villagerAt } from '@/game/villagerMobs';
 
 /** scratch for projecting the aim target's head to screen space */
@@ -53,13 +53,13 @@ export function peopleHere(st: Pick<GameState, 'destination' | 'completedQuests'
   return people;
 }
 
-/** Whether a hill or a wall hides `who` from the player, whose look along `look` from `eye` meets him. Asked from the spot
- *  on that line beside the player's own head: the chase camera stands behind him, and in whatever is behind him. */
-function hidden(who: AimTarget, eye: THREE.Vector3, look: THREE.Vector3, world: string | null): boolean {
+/** Whether a hill or a wall hides from the player what lies `far` along the look `look` from `eye`, the camera's. Asked from the
+ *  spot on that line beside the player's own head: the chase camera stands behind them, and in whatever is behind them. */
+export function hidden(far: number, eye: THREE.Vector3, look: THREE.Vector3, world: string | null): boolean {
   const { x, y, z } = playerState;
   const beside = (x - eye.x) * look.x + (y + EYE_HEIGHT - eye.y) * look.y + (z - eye.z) * look.z;
-  from.copy(eye).addScaledVector(look, THREE.MathUtils.clamp(beside, 0, who.distance));
-  to.copy(eye).addScaledVector(look, who.distance);
+  from.copy(eye).addScaledVector(look, THREE.MathUtils.clamp(beside, 0, far));
+  to.copy(eye).addScaledVector(look, far);
   return !hasLineOfSight(from.x, from.y, from.z, to.x, to.y, to.z, world);
 }
 
@@ -71,8 +71,15 @@ export function readAim(st: GameState, camera: THREE.Camera, aimTimer: { current
   aimTimer.current = LOOK_EVERY;
   const { position } = camera;
   const who = frozen ? null : aimAt(position, camera.getWorldDirection(look), peopleHere(st));
-  // a foe is not given away through a hill or a wall, for no shot reaches him there either
-  aimState.target = who?.standing === 'hostile' && hidden(who, position, look, st.destination) ? null : who;
+  // a foe is not given away through a hill or a wall, for no shot reaches him there either (nor out of a room, whose walls
+  // are nothing to the land outside)
+  aimState.target = who?.standing === 'hostile' && (st.interior || hidden(who.distance, position, look, st.destination)) ? null : who;
+}
+
+/** nobody reads the aim any more: whoever was looked at last is so no longer */
+export function dropAim(): void {
+  aimState.target = null;
+  aimState.screen.vis = false;
 }
 
 /** Pin the nameplate over the target's head. Projected EVERY frame, not on the 10 Hz aim throttle, so the plate

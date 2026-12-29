@@ -31,6 +31,7 @@ import type { Agent } from '../core/Agent';
 import { agentManager } from '../core/AgentManager';
 import { decayBeliefs, isHostileBeliefId, isNeighborBeliefId, neighborIdOf } from './Belief';
 import { updateHearing } from './HearingSensor';
+import { updateMarked } from './MarkSense';
 import { updateVision } from './VisionSensor';
 import { perceptionStateFor, type PerceptionState } from './state';
 import { pumpPlayerFootsteps, setSoundClock } from './sounds';
@@ -69,6 +70,7 @@ export function updateSenses(agent: Agent, now: number, dt: number): void {
       updateVision(agent, st, now, pdt);
       // after vision on purpose — see updateHearing's own header
       updateHearing(agent, st, now);
+      updateMarked(agent, now);
     }
   }
 
@@ -120,13 +122,15 @@ function deriveThreat(agent: Agent, st: PerceptionState, now: number, dt: number
     }
     if (now - stamp < st.reactionTime) continue;
 
-    noticed++;
     const dx = b.lastKnownPosition.x - ax;
     const dz = b.lastKnownPosition.z - az;
     const d = Math.hypot(dx, dz);
     const prox = d <= t.closeDistance ? 1
       : d >= t.falloffDistance ? 0
       : 1 - (d - t.closeDistance) / (t.falloffDistance - t.closeDistance);
+    // (one so far off that he is nothing to fear by himself makes the others no worse either: sight ends there, but not
+    // what one hears, nor what the player has marked)
+    if (prox > 0) noticed++;
     const w = b.confidence * prox;
     if (w > nearest) nearest = w;
   }

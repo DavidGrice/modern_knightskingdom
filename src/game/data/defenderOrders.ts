@@ -25,7 +25,7 @@ interface OrderDef {
 
 export const DEFENDER_ORDERS: OrderDef[] = [
   { id: 'patrol', icon: '🛡️', mark: 'shield', label: 'Patrol', desc: 'Walk the rounds; engage hostiles on sight.' },
-  { id: 'attack', icon: '⚔️', mark: 'swords', label: 'Attack!', desc: 'Converge on the nearest threat to you.' },
+  { id: 'attack', icon: '⚔️', mark: 'swords', label: 'Attack!', desc: 'Go for those you have marked, or else for the nearest threat to you.' },
   { id: 'scout', icon: '👁️', mark: 'eye', label: 'Scout', desc: 'Sweep the homestead wide and call out hostiles.' },
   { id: 'follow', icon: '🚩', mark: 'flag', label: 'Follow Me', desc: 'Form up behind you and guard your back.' },
   // G-08

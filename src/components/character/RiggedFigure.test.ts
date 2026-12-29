@@ -114,7 +114,7 @@ describe('a figure drawn', () => {
   it('is left out of the picture far from the player where the quality says so, unless it must be found', async () => {
     const reach = GRAPHICS_PROFILES.performance.characterLodDistance!;
     const seen: boolean[] = [];
-    for (const [quality, lodExempt] of [['balanced', false], ['performance', false], ['performance', true]] as const) {
+    for (const [quality, lodExempt] of [['balanced', false], ['performance', false], ['performance', true], ['performance', () => true], ['performance', () => false]] as const) {
       await world?.unmount();
       made.length = 0;
       useAppStore.setState((s) => ({ settings: { ...s.settings, graphicsQuality: quality } }));
@@ -122,7 +122,7 @@ describe('a figure drawn', () => {
       await world!.frames(20);
       seen.push(made[0].rig.group.visible);
     }
-    expect(seen).toEqual([true, false, true]);
+    expect(seen).toEqual([true, false, true, true, false]);
     // and is back as the player comes nearer
     await world!.unmount();
     made.length = 0;

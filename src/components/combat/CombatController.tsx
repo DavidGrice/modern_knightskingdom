@@ -29,7 +29,7 @@ import { ridingState } from '@/game/riding';
 import { touchState } from '@/game/touchInput';
 import { useAppStore } from '@/game/store/appStore';
 import { noteInputDevice } from '@/game/inputMode';
-import { pressed } from '@/game/hotkeys';
+import { act, pressed } from '@/game/hotkeys';
 import { inPlay } from '@/game/inPlay';
 import { pointerLockActive } from '@/game/pointerLock';
 import { gameClock } from '@/game/clock';
@@ -126,6 +126,9 @@ export default function CombatController() {
         startAttack(st);
       } else if (e.button === 2) {
         startBlock();
+      } else if (e.button === 1) {
+        e.preventDefault(); // (or the browser would scroll by it)
+        act('mark');
       }
     };
     const onMouseUp = (e: MouseEvent) => {

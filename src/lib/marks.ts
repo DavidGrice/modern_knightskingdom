@@ -150,6 +150,8 @@ export const MARKS = {
   },
   flag: { of: 'gules', fill: 'M6.5 3H20.5l-3.3 4.7 3.3 4.7H6.5z', cut: 'M9.5 5.5v4.4', line: 'M6.5 1.5v21' },
   pin: { of: 'gules', fill: 'M12 22C7.5 16.5 5 12.8 5 9a7 7 0 0 1 14 0c0 3.8-2.5 7.5-7 13z', cut: 'M12 6.4a2.6 2.6 0 1 0 .1 0' },
+  // (a chevron over somebody)
+  marked: { of: 'gules', fill: 'M3.5 1.5L12 8l8.5-6.5v5.2L12 13.2 3.5 6.7z', line: 'M4.5 22c.7-3.7 3.4-5.8 7.5-5.8s6.8 2.1 7.5 5.8' },
   bench: { of: 'wood', fill: 'M2 9h20v3.5h-3V21h-3.2v-8.5H8.2V21H5v-8.5H2z', line: 'M8.2 17h7.6M8.5 9V4.8M6 4.8h5' },
   crown: { of: 'or', fill: 'M3.5 19L2 8l5.3 3.7L12 4l4.7 7.7L22 8l-1.5 11z', cut: 'M4 15.7h16', line: 'M12 2v.1' },
 

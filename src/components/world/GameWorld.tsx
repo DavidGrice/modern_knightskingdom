@@ -49,6 +49,7 @@ import Viewmodel from '../fps/Viewmodel';
 import BuildController from '../build/BuildController';
 import CombatController from '../combat/CombatController';
 import Enemies from '../combat/Enemies';
+import Marking from '../combat/Marking';
 import RaiderRam from '../combat/RaiderRam';
 import RaiderLadder from '../combat/RaiderLadder';
 import EngineShots from '../combat/EngineShots';
@@ -168,6 +169,7 @@ export default function GameWorld() {
             while the player is away. */}
         <RaiderLadder />
       </Suspense>
+      <Marking />
       <EngineShots />
       <Bolts />
       <ArenaSpawner />

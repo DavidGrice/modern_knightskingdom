@@ -15,6 +15,7 @@ import { BUILDABLES } from './data/buildables';
 import { engineOf } from './data/engines';
 import { tickEmplacements } from './emplacements';
 import { engineAtWork } from './engines';
+import { markFoes } from './markedFoes';
 import { SOUTH, yawTo } from './facing';
 import { useSiegeStore } from './siege';
 import { useGameStore } from './store/gameStore';
@@ -107,6 +108,17 @@ describe("the homestead's engines", () => {
     comesTo(one, 25.9, 0);
     pass(6);
     expect(shots().length).toBeGreaterThan(loosed);
+  });
+
+  it('take on whom the player has marked before the nearest, if they are in range', () => {
+    build(piece('c1', CATAPULT, 0, 0));
+    const near = raider(0, 10), marked = raider(-20, 0), beyond = raider(30, 0);
+    markFoes([marked, beyond].map(({ id }) => ({ id, far: 0 })), beyond.id);
+    pass(3);
+    expect(off('c1', marked)! < 0.02).toBe(true);
+    marked.mob.state = 'dying';
+    pass(3);
+    expect(off('c1', near)! < 0.02).toBe(true);
   });
 
   it('see at once who has just come', () => {

@@ -35,6 +35,7 @@
 //   game/dungeon: __kkdungeon    game/engines: __kkengines (those that have been turned, by piece)
 //   game/env: __kkenv            game/fishing: __kkfish                        game/hitbox: __kkhitbox
 //   game/fort: __kkfort, __kkfortCheck         game/navgrid: __kknav       game/npcMobs: __kknpcs
+//   game/markedFoes: __kkmarks (the player's and the scouts' marks, by foe)
 //   game/perfMeter: __kkperf                   game/playerState: __kkp
 //   game/pointerLock: __kkpointerlock
 //   game/raiderLadder: __kkLadder              game/raiderRam: __kkRam

@@ -37,6 +37,7 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 - On a long chase a raider can run into a tree. (`enemyAi/step.ts`)
 - An enemy knocked back by a blow can end up inside a cart or a house. (`combat/melee.ts`)
 - At home, swords reach a raider up on the wall from its foot: yours, Tam's and the guards'. (`combat/melee.ts`, `ai/actions/meleeEngage.ts`, `world/Defenders.tsx`)
+- Tam, guards and villagers with a weapon stay some seconds beside an enemy who has fallen before they turn to the next. (Of those you have marked, Tam goes on to the next at once.) (`ai/actions/meleeEngage.ts`)
 - Shots fly through an enemy crew's engine, and it vanishes the moment its man falls. They do not know the raised floor of the Battle Dome either. (`game/solids.ts`, `game/ground.ts`)
 - A rally point called while you look at a house lands behind it. (`data/defenderOrders.ts`)
 - A guard who is given another trade keeps his weapon, and you cannot get it back until he is a guard again. (`slices/villagerSlice.ts`)
@@ -78,7 +79,7 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 
 ## Windows, words and controls
 
-- With a gamepad or on a touch screen there is no way to give guards orders, record a foe, change the camera or enlarge the small map; on a gamepad none to build either. (`data/gamepadInput.ts`, `hud/TouchMenu.tsx`)
+- With a gamepad or on a touch screen there is no way to give guards orders, record a foe, change the camera or enlarge the small map; on a gamepad none to mark enemies or to build either. (`data/gamepadInput.ts`, `hud/TouchMenu.tsx`)
 - A controller that the browser does not list first does nothing. (`combat/CombatController.tsx`)
 - Windows in the game are not announced to screen readers and do not hold the keyboard's focus, and the villagers' color squares cannot be reached with the keyboard. (`hud/PanelFrame.tsx`, `hud/NpcEquipPanel.tsx`)
 - The travel map describes the six challenge grounds as small warehouse play dioramas, without a picture. (`data/worlds.ts`)

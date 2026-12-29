@@ -135,6 +135,8 @@ export interface PerceptionConfig {
   hearing: HearingConfig;
   belief: BeliefConfig;
   threat: ThreatConfig;
+  /** perception/MarkSense.ts */
+  marks: { range: number };
 }
 
 /** Phase 7 (§10's build-order item 7) — `take_cover`'s own geometry. Every
@@ -226,6 +228,8 @@ export interface EngageCompanionConfig extends EngageConfig {
    *  (interruptPriority 5 < 8, so it wins the very next reasoner tick with
    *  nothing else contending). */
   leashDistance: number;
+  /** ...and how far from the player he goes for one whom the player has marked */
+  markLeashDistance: number;
 }
 
 export interface CombatConfig {

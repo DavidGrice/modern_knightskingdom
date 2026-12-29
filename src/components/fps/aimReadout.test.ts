@@ -13,7 +13,7 @@ import { useGameStore } from '@/game/store/gameStore';
 import { aimState } from '@/game/targeting';
 import type { CharacterConfig, PlacedBuilding, Villager } from '@/game/types';
 import { registerVillagerMob, resetVillagerMobs, villagerMobs } from '@/game/villagerMobs';
-import { peopleHere, pinNameplate, readAim } from './aimReadout';
+import { dropAim, peopleHere, pinNameplate, readAim } from './aimReadout';
 
 const HERO: CharacterConfig = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
 const CASTLE = 'template-01', RUINS = 'template-08';
@@ -174,6 +174,19 @@ describe('the readout', () => {
       expect(named(behind, 0, 1.2, -8)).toBe('bandit');
       useGameStore.setState({ buildings: [wall(-4)] });
       expect(named(behind, 0, 1.2, -8)).toBeNull();
+    });
+
+    it('is not given out of a room, whose walls the land outside knows nothing of; nor kept once nobody looks any more', () => {
+      spawn(0, -20);
+      const eye: [number, number, number] = [0, 1.6, 0];
+      expect(named(eye, 0, 1.2, -20)).toBe('bandit');
+      useGameStore.setState({ interior: 'hut' });
+      expect(named(eye, 0, 1.2, -20)).toBeNull();
+      useGameStore.setState({ interior: null });
+      named(eye, 0, 1.2, -20);
+      aimState.screen.vis = true;
+      dropAim();
+      expect([aimState.target, aimState.screen.vis]).toEqual([null, false]);
     });
 
     it('goes by the ground and the walls of the world he is in', () => {
