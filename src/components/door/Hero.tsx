@@ -13,7 +13,7 @@ import type { RiggedMinifig } from '@/lib/minifigRig';
 import type { Skin } from '@/skins/skin';
 import type { DoorShape } from '@/skins/view';
 import { RAISED, type Knight } from './knight';
-import { turntable } from './turntable';
+import { turntable } from './turn';
 
 /** how wide the strip of the cover is that they stand in (units): a halberd held out has room in it */
 const STRIP = 900;

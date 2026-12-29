@@ -9,7 +9,7 @@ import { bareRig } from '@/testing/figure';
 import { mountScene } from '@/testing/scene';
 import Hero, { Figure, Framing } from './Hero';
 import { RAISED, RICHARD, type Knight } from './knight';
-import { turntable } from './turntable';
+import { turntable } from './turn';
 
 interface Plays { clip: string; loop?: boolean; cue?: number; stance: unknown; onClipEnd?: () => void; onReady: (rig: RiggedMinifig) => void }
 const { shown } = vi.hoisted(() => ({ shown: {} as { rig: RiggedMinifig; plays: Plays; frameloop?: string } }));

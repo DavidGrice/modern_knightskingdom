@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { quarterTurnOf } from '@/lib/math';
 import { Button } from '../ui/kit';
-import { turntable } from './turntable';
+import { turntable } from './turn';
 
 const ROUND = 2 * Math.PI;
 /** how far they turn for each pixel they are pulled, as an arrow key is pressed, and one of the two buttons (radians) */
