@@ -6,7 +6,7 @@
 // at a destination a band's stronghold's, and the way there worked out on that destination's own grid. And (G-03) how
 // many routes the raiders at home may work out in one frame (newRouteFrame).
 import * as THREE from 'three';
-import { foesIn, type EnemyData } from '@/game/combat';
+import { foeName, foesIn, type EnemyData } from '@/game/combat';
 import { useGameStore, type GameState } from '@/game/store/gameStore';
 import { playerState } from '@/game/playerState';
 import { findPath, findPathIn, navReachable, steerRound, HOME_NAV_CELLS, WALK_HIGH, WALK_LOW } from '@/game/navgrid';
@@ -187,7 +187,7 @@ export function breaksAndRuns(data: EnemyData, st: GameState): void {
     // fights it out or dies, it does not flee back down one.
   ) {
     m.fleeing = true;
-    st.notify(data.kind === 'cedric' ? 'Cedric the Bull breaks off, sounding the retreat!' : 'A bandit loses heart and flees!', false, 'swords');
+    st.notify(data.kind === 'cedric' ? 'Cedric the Bull breaks off, sounding the retreat!' : `${data.who ? foeName(data) : 'A bandit'} loses heart and flees!`, false, 'swords');
   }
 }
 

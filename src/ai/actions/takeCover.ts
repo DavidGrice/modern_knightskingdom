@@ -44,8 +44,7 @@
 // raid nothing changes: flee still wins. Between raids, this is the only thing
 // in the game that reacts at all.
 
-import { useEnemyStore } from '@/game/combat';
-import { foeNamed } from '@/game/data/enemies';
+import { foeCalled, useEnemyStore } from '@/game/combat';
 import { heightOf, sizeFor } from '@/game/data/buildables';
 import { HOME_X, HOME_Z } from '@/game/data/villagers';
 import { getNavGridOrNull } from '@/game/navgrid';
@@ -201,7 +200,7 @@ function enemyNamed(beliefId: string): string {
   // above and nowhere else. What the thing IS is not something a villager
   // needs a memory record to know once they have looked at it.
   const e = useEnemyStore.getState().enemies.find((x) => x.id === id);
-  return e ? foeNamed(e.kind) : 'trouble';
+  return e ? foeCalled(e) : 'trouble';
 }
 
 /** The cover run this agent is currently executing, or null if it is not in

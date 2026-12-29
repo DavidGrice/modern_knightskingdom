@@ -49,6 +49,7 @@ import { siegeAt } from '@/game/siegeCamp';
 import { SIEGE_HOLD, siegeTargets } from '@/game/strongholdSiege';
 import type { Target } from './types';
 import { climbTargetFor } from './climb';
+import { wayfarerFrom, wayfarers } from './wayfarers';
 
 // scratch for the facing score — requested 2026-07-31: consider() runs once per interact candidate (every
 // resource node, NPC and horse in range) and used to allocate a fresh Vector3 each call. Never stored past the
@@ -79,6 +80,9 @@ function reachRangeFor(type: string, rot: number): number {
   const [sx, sz] = sizeFor(type, rot);
   return Math.max(INTERACT_RANGE, Math.max(sx, sz) / 2 + PLAYER_RADIUS + 0.5);
 }
+
+/** who is on the road within so many metres may be meant when nobody is in reach */
+const PASSING_BY = 8;
 
 /** how far off the bottom of a ladder is asked about: its climb is offered from INTERACT_RANGE, the way down from its top
  *  a little farther */
@@ -232,6 +236,9 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
         return { id: b.id, kind: 'quintain', duration: 0.9, actionable: true, label: 'Strike the quintain' };
       }
     }
+    // (a word with somebody on the road is had from the saddle too)
+    const met = wayfarerFrom(st.destination ?? null, pos.current, camera.getWorldDirection(_forwardV), INTERACT_RANGE + 1.2);
+    if (met) return met;
     return { id: 'dismount', kind: 'dismount', label: 'Dismount', duration: 0, actionable: true, aside: true };
   }
   // crewing an engine: E always steps down (firing is the attack button,
@@ -277,6 +284,9 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     const score = looksAt(x, z, y, range);
     if (score !== null && (!best || score > best.score)) best = { t, score };
   };
+
+  // the people of the open road, at home and in the other worlds, and what stands beside it
+  for (const { x, y, z, t } of wayfarers(st.destination ?? null)) consider(x, z, y, t);
 
   // G-12b · the ground's own pieces: a site to raise, a piece to push or to hitch — what Richard's challenges ask of
   // the player there, and the Build Race's pieces — and G-13: an engine to man or fire, Challenge IV's. None could
@@ -417,7 +427,9 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     if (siegeAt(st.destination)) {
       return { id: 'travel_return', kind: 'travel_return', duration: SIEGE_HOLD, actionable: true, label: 'Return home and give up the siege', aside: true };
     }
-    return { id: 'travel_return', kind: 'travel_return', duration: 0, actionable: true, label: 'Return home', aside: true };
+    // (whoever walks by may be a step out of reach as one speaks to them: home is a held act then, not a slip of the key)
+    const passing = wayfarers(st.destination).some((w) => within(w, PASSING_BY));
+    return { id: 'travel_return', kind: 'travel_return', duration: passing ? SIEGE_HOLD : 0, actionable: true, label: 'Return home', aside: true };
   }
   const homestead = buildingsIn(st.buildings, null);
   // a worn-out tool (durability hit 0) still works, just slower — a nudge

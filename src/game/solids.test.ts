@@ -2,7 +2,7 @@
 // until something in it is different.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cartState, resetCarts } from './carts';
-import { CEDRICS_CAMP, CEDRICS_TOWER, MADE } from './data/dressing';
+import { CEDRICS_CAMP, CEDRICS_TOWER, MADE, sizeOf } from './data/dressing';
 import { CAMP_PARTS, HIDEOUTS } from './data/hideouts';
 import { INTERIORS, pocketFor } from './data/interiors';
 import { KEEP_PART_BY_ID } from './data/keep';
@@ -12,6 +12,8 @@ import {
   CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD, NPC_KING, SIGNPOST, SIGNPOST_TOP, STORM_WORLD, HUT_PIECE, VILLAGE_HUTS, VILLAGE_HUT_HALF, VILLAGE_HUT_HEIGHT,
 } from './data/world';
 import { dungeonState, generateDungeonLayout, resetDungeon } from './dungeon';
+import { useRoad } from './encounters/onTheRoad';
+import type { Thing } from './encounters/types';
 import { lookOf } from './data/fronts';
 import { inFrontOf, yawTo } from './facing';
 import { mountGround, unmountGround } from './ground';
@@ -276,6 +278,25 @@ describe('the trees and the rocks', () => {
     expect(standingSolids(null)).toEqual(all);
     grow(node('t', 1, 2, { scale: 1.5 }));
     expect(standingSolids(null)).not.toEqual(all);
+  });
+
+  it('and what a traveler has set down beside the road, for as long as it is there', () => {
+    grow(node('t', 1, 2));
+    const thing = { id: 'a', region: null, x: 10, z: 20, yaw: Math.PI / 2, of: [{ what: 'barrel', x: 0, z: 0 }, { what: 'bench', x: 2, z: 0 }] } satisfies Thing;
+    const step = () => [solidsIn(null), standingSolids(null)] as const;
+    const [walls, trees] = step();
+    useRoad.setState({ things: [thing] });
+    const [, barrel, ...bench] = step()[1];
+    expect(step()[0]).toBe(walls); // (the walkers' grid is not made anew for it)
+    expect([barrel.x, barrel.z]).toEqual([10, 20]);
+    // the whole of it is turned: the bench beside the barrel is a row of rounds from its one end to its other
+    const [, , long] = sizeOf('bench'), ends = bench.flatMap(({ x, r }) => [x - r, x + r]);
+    expect(bench.length).toBeGreaterThan(1);
+    expect(new Set(bench.map(({ z }) => z.toFixed(3)))).toEqual(new Set(['18.000']));
+    expect([Math.min(...ends), Math.max(...ends)]).toEqual([expect.closeTo(10 - long / 2), expect.closeTo(10 + long / 2)]);
+    expect(standingSolids('template-02')).toEqual([]);
+    useRoad.setState({ things: [] });
+    expect(standingSolids(null)).toEqual(trees);
   });
 });
 

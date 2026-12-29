@@ -33,6 +33,7 @@
 //   game/directors/state: __kkdirectors
 //   game/dragonAir: __kkdragonAir, __kkdragonAirBlack
 //   game/dungeon: __kkdungeon    game/engines: __kkengines (those that have been turned, by piece)
+//   game/encounters/director: __kkroads (who is on the road; `begin(id)` a meeting now, `soon()` the next)
 //   game/env: __kkenv            game/fishing: __kkfish                        game/hitbox: __kkhitbox
 //   game/fort: __kkfort, __kkfortCheck         game/navgrid: __kknav       game/npcMobs: __kknpcs
 //   game/markedFoes: __kkmarks (the player's and the scouts' marks, by foe)

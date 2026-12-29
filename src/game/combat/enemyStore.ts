@@ -2,17 +2,19 @@
 // CLN-11 · split out of game/combat.ts unchanged: the enemies themselves — one small zustand store (list changes
 // re-render; each enemy's position is mutated in place by its own frame loop).
 import { create } from 'zustand';
-import type { ItemId } from '../types';
+import type { FigureLook, ItemId } from '../types';
 import { useGameStore } from '../store/gameStore';
 import { raidStrength } from '../difficulty';
 import { bossTierScale } from '../bossEncounter';
-import { KIND_HP, type EnemyKind } from '../data/enemies';
+import { foeNamed, KIND_HP, KIND_LABEL, type EnemyKind } from '../data/enemies';
+import type { Arms } from './fightClips';
 import { rollLoot } from './loot';
 import { addGoods, standingHauls } from '../plunder';
 import { byWorld } from '../byWorld';
 import { crewSpot, newEngine } from '../engines';
 import type { FoesEngine } from '../foesEngines';
 import { groundYIn } from '../ground';
+import { capital } from '@/lib/words';
 
 interface EnemyMob {
   x: number; z: number; yaw: number;
@@ -174,7 +176,18 @@ export interface EnemyData {
   /** G-06 · what a thief has taken from the stores (game/plunder.ts): dropped with his own purse when he falls
    *  (loot.ts's lootFor), the raid's loss if he gets away */
   carried?: Partial<Record<ItemId, number>>;
+  /** somebody of their own, rather than one of a kind: what they are called, how they look and what they fight with. A
+   *  highwaywoman of the open road (game/encounters/) is a bandit in all else. */
+  who?: { name: string; look: FigureLook; arms: Arms };
 }
+
+/** what the player reads him called, at the head of a line: "Bandit", "The highwayman" */
+export const foeName = (e: EnemyData): string => (e.who ? capital(e.who.name) : KIND_LABEL[e.kind]);
+/** ...and within one: "a Bandit", "the highwayman" */
+export const foeCalled = (e: EnemyData): string => e.who?.name ?? foeNamed(e.kind);
+
+/** whether he is one of the outlaws at their own camp: neither on a raid nor somebody from the open road */
+export const atTheirCamp = (e: EnemyData): boolean => e.kind === 'bandit' && !e.raid && !e.who;
 
 let enemySeq = 1;
 
@@ -283,7 +296,7 @@ export const foesIn = (world: string | null | undefined): readonly EnemyData[] =
 let lastEnemyWorld: string | null = null;
 // G-06 · a save counts the haul on every thief still on his feet into its plunder ledger (plunder.ts's standingHauls) —
 // one falling has dropped his already (kill.ts), as at a knock-out (playerDamage.ts)
-standingHauls.read = () => {
+standingHauls.of.foes = () => {
   const out: Partial<Record<ItemId, number>> = {};
   for (const e of useEnemyStore.getState().enemies) if (e.mob.state !== 'dying') addGoods(out, e.carried);
   return out;

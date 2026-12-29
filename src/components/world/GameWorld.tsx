@@ -58,6 +58,7 @@ import ArenaSpawner from '../combat/ArenaSpawner';
 import ChallengeRunner from '../combat/ChallengeRunner';
 import SettlementRaidRunner from '../combat/SettlementRaidRunner';
 import HideoutAssaultRunner from '../combat/HideoutAssaultRunner';
+import Roads from '../encounters/Roads';
 import AiRuntime from '@/ai/AiRuntime';
 import AIPerceptionGizmos from '@/ai/debug/AIPerceptionGizmos';
 
@@ -123,6 +124,7 @@ export default function GameWorld() {
         <Emplacements />
         {!destination && <StarterVillage />}
         {!destination && <MerchantCamp />}
+        <Roads />
         <Scenery />
         <CedricCamp />
         <HideoutCamp />

@@ -14,8 +14,10 @@ export interface Arms { weapon: FightWeapon; shield: boolean }
 
 /** An enemy's arms — what EnemyFigure.tsx puts in his hands: a ranged bandit's crossbow, a bandit's halberd and shield, for
  *  Gilbert and the shieldbearers the axe and shield they have in the original, for Cedric his great sword, a mounted
- *  raider's spear and shield, a caster's spell, a sword and shield for everybody else; Storm none. */
-export function enemyArms(e: { kind: EnemyKind; ranged?: boolean }): Arms {
+ *  raider's spear and shield, a caster's spell, a sword and shield for everybody else; Storm none. One who is somebody
+ *  of their own (`who`) has their own. */
+export function enemyArms(e: { kind: EnemyKind; ranged?: boolean; who?: { arms: Arms } }): Arms {
+  if (e.who) return e.who.arms;
   switch (e.kind) {
     case 'bandit': return e.ranged ? { weapon: 'crossbow', shield: false } : { weapon: 'halberd', shield: true };
     case 'gilbert': case 'shieldedElite': return { weapon: 'axe', shield: true };

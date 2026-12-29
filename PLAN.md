@@ -20,6 +20,7 @@ Three things decide what gets built:
 - **Fighting:** sword, halberd, spear, crossbow and longbow, on foot and on horseback; blocking, dodging, knockdowns; siege engines that swing, turn and shoot like the original's.
 - **Raids:** raiders come by the road at any hour after a horn has warned you, with rams and ladders. They steal from your stores, and a lost raid tears buildings down. Guards carry weapons from your forge, stand on your walls and follow orders. Mark the enemies you see with a key, and they light up, also through walls: for a while your side knows where they are and goes for them first. Cedric and two dragons come themselves.
 - **The world:** eight landscapes of the original to travel to, each open over its mountains to the edge of the land, with King Leo and Queen Leonora, Richard the Strong, John of Mayne, Princess Storm and Cedric. Five guilds, three settlements to found, a trade caravan, the Sealed Crypt and an endless arena.
+- **The open road:** by day somebody is always on the way somewhere, at home and in the eight worlds, and tells you what is really going on in the realm. Every few minutes something happens: a peddler, a pilgrim who has lost his way, a carter with a broken pole, a family looking for a home, a campfire by night. Highwaymen want your purse and ask before they draw: pay, talk, run or fight. Some people remember you days later, and one of them, the Magpie, you meet three times.
 - **Richard's campaign:** six challenges with the original's recorded voices, ending in your knighthood.
 - **Outlaws:** two bands that grow by the day. You can storm their camp, or besiege their stronghold with your own engines and hired crews.
 - **Getting on:** seven skills, 28 talents, six ranks from Peasant to Marshal, equipment in several grades, a squire named Tam, three levels of difficulty and New Game+.
@@ -40,7 +41,7 @@ In the order David asked for. The first group is being worked on now. Pieces tha
 ### 2. One seamless realm
 All eight worlds will stand around your homestead on one large map with the sea as its edge, and you can walk or ride from one to the next. The maps grow a little, and their castles come down to the size of the minifigures, so that the world feels large and open. At first the merchant's cart takes you along; with a horse of your own you can ride to any place you have been to. Between the worlds comes open country with woods, a river and roads, and eight new places of our own: the Queen's Gardens, the Jewel Deeps, the First Builders' Field, the Barrow Moor, the Lantern Harbor, the Ember Isle, the Hollow Wood and the Amber Coast.
 
-It is a world where things happen: a traveler on the road, brigands after your loot, and the small scenes the original's maps show, with living people. The castles' drawbridges and portcullises move.
+It is a world where things happen: the travelers and robbers of today's roads walk the new ones, and the small scenes the original's maps show come to life with real people. The castles' drawbridges and portcullises move.
 
 *Why now:* almost everything after it happens out there, and it is easier to put it in the right place once than to move it later.
 

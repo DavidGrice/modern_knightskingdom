@@ -35,7 +35,7 @@ export { ATTACK_CD, ATTACK_DMG, KIND_LABEL, LOOT_TABLES, maxHpOf } from './data/
 export type { EnemyKind } from './data/enemies';
 export { DODGE_SPEED, MELEE, bestMeleeTierOwned, ownsMeleeSlot, weaponSlotOfItem } from './data/melee';
 export type { MeleeTier } from './data/melee';
-export { foesIn, useEnemyStore } from './combat/enemyStore';
+export { atTheirCamp, foeCalled, foeName, foesIn, useEnemyStore } from './combat/enemyStore';
 export type { EnemyData } from './combat/enemyStore';
 export { damagePlayer } from './combat/playerDamage';
 export { canChallengeStorm, resolveDuel } from './combat/duel';

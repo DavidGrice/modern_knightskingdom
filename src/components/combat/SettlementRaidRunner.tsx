@@ -33,9 +33,10 @@ import { useWorldFrame } from '../world/useWorldFrame';
  *  (game/settlementRaid.ts cannot import the enemy store itself: the game
  *  store imports settlementRaid.ts). */
 const DEPS: WaveDeps = {
-  enemies: () => useEnemyStore.getState().enemies,
+  // (a robber of the open road who is there too is none of its raiders: EnemyData.who)
+  enemies: () => useEnemyStore.getState().enemies.filter((e) => !e.who),
   send: sendPlotRaider,
-  removeByWorld: (world) => useEnemyStore.getState().removeByWorld(world),
+  removeByWorld: (world) => useEnemyStore.setState((s) => ({ enemies: s.enemies.filter((e) => e.world !== world || !!e.who) })),
 };
 
 export default function SettlementRaidRunner() {
