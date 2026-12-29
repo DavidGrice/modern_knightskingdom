@@ -19,7 +19,7 @@ import { ATTRS, attrsOf, carryCapacityOf, tradeLevelOf } from '@/game/data/attri
 import { CHESTPLATES, CHESTPLATE_BY_TIER, chestplateTierOf } from '@/game/data/armor';
 import { hasTrait, traitSlots, traitsForJob, traitsOwnedInJob } from '@/game/data/companionTraits';
 import { TAM_TITLE } from '@/game/data/companion';
-import { tripDone } from '@/game/data/trips';
+import { tripDone, type Lord } from '@/game/data/trips';
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { aboutNow } from '@/game/workSignal';
 import { ArmorySection } from './shared/ArmorySection';
@@ -52,12 +52,12 @@ function RosterPortrait({ villager, fallbackIcon }: { villager: Villager; fallba
 }
 
 /** what a villager who is no guard is about, for his line in the Roster */
-function workOf(v: Villager, perks: string[], left: number | undefined): string {
+function workOf(v: Villager, lord: Lord, left: number | undefined): string {
   const { label, produces } = JOB_BY_ID[v.job];
   if (v.job === 'idle') return label;
   if (v.job === 'builder') return `${label} — raises what waits to be built`;
   // (while the AI has them at work they carry a real load, and the tick's own trip, which the percentage is of, waits)
-  const about = aboutNow(v.id) ?? `${Math.round(tripDone(v, perks, left) * 100)}% of the way`;
+  const about = aboutNow(v.id) ?? `${Math.round(tripDone(v, lord, left) * 100)}% of the way`;
   return `${label} — brings home ${ITEMS[produces].name} (${about})`;
 }
 
@@ -73,7 +73,7 @@ export default function VillagersPanel() {
   const bumpOrders = () => setOrderTick((n) => n + 1);
   const villagers = useGameStore((s) => s.villagers);
   const villagerProgress = useGameStore((s) => s.villagerProgress);
-  const perks = useGameStore((s) => s.perks);
+  const perks = useGameStore((s) => s.perks), gifts = useGameStore((s) => s.gifts);
   const assignJob = useGameStore((s) => s.assignJob);
   const setDefenderLoadout = useGameStore((s) => s.setDefenderLoadout);
   const unequipDefenderLoadout = useGameStore((s) => s.unequipDefenderLoadout);
@@ -160,7 +160,7 @@ export default function VillagersPanel() {
                 </button>
               </div>
               <div className="r-cost">
-                {v.job === 'defender' ? `Defender — Lv ${level}` : workOf(v, perks, villagerProgress[v.id])}
+                {v.job === 'defender' ? `Defender — Lv ${level}` : workOf(v, { perks, gifts }, villagerProgress[v.id])}
                 {v.world && ` · lives at ${WORLD_DESTINATION_BY_ID[v.world]?.name ?? 'a settlement'}`}
               </div>
               {/* nature & mastery (Phase 24A): innate attrs derive from the id;

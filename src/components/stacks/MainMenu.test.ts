@@ -7,6 +7,8 @@ import { createElement as h, Fragment } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { QUESTS } from '@/game/data/quests';
 import { SKILLS, xpForLevel } from '@/game/data/ranks';
+import { levelsOf } from '@/game/mosaic/mosaic';
+import { talentsOf } from '@/game/mosaic/read';
 import { consumeNewGamePlus } from '@/game/ngPlus';
 import { currentScreen, useAppStore } from '@/game/store/appStore';
 import { useGameStore } from '@/game/store/gameStore';
@@ -171,7 +173,7 @@ describe('whoever has one', () => {
 
   it('begins again with what they have learned, once they stand at the top', async () => {
     const xp = Object.fromEntries(SKILLS.map(({ id }) => [id, xpForLevel(7)])) as SaveGame['xp'];
-    const top = saved({ xp, skillTree: ['swift'] as never, completedQuests: ['knights_arms', 'paladins_keep'], cedricCaptures: 1 });
+    const top = saved({ xp, skillTree: ['fishing1', 'fishing2'], mosaic: undefined, completedQuests: ['knights_arms', 'paladins_keep'], cedricCaptures: 1 });
     await persistSave({ ...top, cedricCaptures: 0 }, true);
     asGuest();
     open();
@@ -185,7 +187,10 @@ describe('whoever has one', () => {
     await press(PLUS);
     await press('Begin anew');
     await waitFor(() => expect(at()).toBe('create'));
-    expect(consumeNewGamePlus()).toEqual({ xp, skillTree: ['swift'] });
+    // (it was saved before there were shields: what had been learned lies on one now)
+    const carried = consumeNewGamePlus()!;
+    expect(carried.xp).toEqual(xp);
+    expect(talentsOf(carried.mosaic, levelsOf(xp))).toEqual(expect.arrayContaining(['fishing1', 'fishing2']));
   });
 });
 
@@ -252,7 +257,10 @@ describe('what a crash left', () => {
     await button(GO_ON);
     useGameStore.setState({ dirty: false });
     await press(LOST);
-    expect(at()).toBe('game');
+    // (it says that it is on its way before the page stands still for it)
+    expect(await button(/^Reading the chronicles…/)).toHaveProperty('disabled', true);
+    expect([at(), await button(LOST)]).toEqual(['menu', expect.objectContaining({ disabled: true })]);
+    await waitFor(() => expect(at()).toBe('game'));
     expect([game().dayCount, game().dirty]).toEqual([14, true]);
     expect(readRecoverySave(null)).toBeNull();
   });

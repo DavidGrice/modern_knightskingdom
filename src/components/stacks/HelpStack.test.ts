@@ -14,6 +14,7 @@ describe('helpSteps', () => {
     expect(t).not.toMatch(/hold E\b/);
     expect(t).toContain('press E near them to talk');
     expect(t).toContain('hold Enter to take it up');
+    expect(t).toContain('Press K to lay them on your shield');
     expect(t).toContain('Press B for the build view');
     expect(t).toContain('strike with (left-click) and a shield to block with (right-click, held). 1, 2, 3, 4 and 5 take your weapons in hand, and Q the next one.');
     expect(t).toContain('Press X or the middle mouse button to mark those you can see');
@@ -46,6 +47,7 @@ describe('helpSteps', () => {
     expect(t).toContain('herb patch and hold E:');
     expect(t).toContain('Tap the satchel and then Crafting');
     expect(t).toContain('Tap the satchel and then Quests');
+    expect(t).toContain('Tap the satchel and then Abilities to lay them on your shield');
     expect(t).toContain('Tap the hammer for the build view');
     expect(t).toContain('above your weapons: tap it to take it up');
     expect(t).toContain('strike with (⚔) and a shield to block with (🛡). Tap a weapon at the lower edge to take it in hand.');

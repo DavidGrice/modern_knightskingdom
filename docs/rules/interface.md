@@ -9,6 +9,12 @@
 
 Windows that are not made of the kit yet still break the rules below. You can tell them by their code: they stand in a `PanelFrame` or a `PopupFrame`, or take nothing from `ui/kit` (the travel map, the build view's bar, the minimap). Bring such a window into the kit rather than copy from it.
 
+## Windows over the world
+- A window that one opens while playing stands in a `GameWindow` (`components/hud/GameWindow.tsx`): a title, its tabs, its page, and at its foot the row of windows that belong together (`WINDOWS`: a new one is a row there). The frame knows nothing of what is in it. So far only the abilities window uses it; the others follow.
+- There is no veil: the world goes on behind it. It takes the keyboard's focus as it opens and gives it back as it closes, and it is shut by its button, its own key or Escape. A window that has something to let go of first, such as a plate in the hand, says so with `useLetGo`: then Escape and a gamepad's B do that, and close the window the next time.
+- Its place is in `window.css`. On a computer it leaves the notices their column at the right; in a small window (`small`, by `hud/folds.ts`) it covers nearly everything. Measure what is inside it by the containers `sheet` and `screen`, not by the browser's window.
+- A gamepad finds its buttons by the class `game-window`. Do not give a new window the class `game-panel`: the older stylesheets paint that one.
+
 ## Screens
 - No emoji: the marks are in `src/lib/marks.ts` and drawn by `ui/icons/Icon`. No `title=` tooltips. No `confirm` or `alert`: use `ask({...})`.
 - Words the player reads are plain sentences in American English, in sentence case, without long dashes (the credits stay word for word). "Vigour" is the game's own name for the stat and stays. Comments and names in the code may say "colour".
@@ -23,6 +29,7 @@ Windows that are not made of the kit yet still break the rules below. You can te
 ## Parts and styles
 - A new part of the kit goes into the gallery too (`Gallery.tsx`). On the development server: `/kit?style=brick`.
 - A new style is a row in `skins/rows.ts`, a line in `skins/load.ts`, and a folder with `index.ts`, `cover.ts`, `skin.css` and its ornaments as `.svg`. Its CSS and typefaces load only when it is worn, or shown on the shelf of styles in the options. Any style can be looked at with `?style=<id>`; a player can choose only the rows with `open: true`. As long as there are old windows, an open style must also be in `LANES` (`components/ui/UiTheme.tsx`) and in `styles/kk-lanes.css`.
+- A style also paints with a brush, on canvases: `cover` (the front door) and `stones` (the mosaics; `stones.ts` in its folder: seven colors, the bed, a rim, one stone and an empty place). `skins/paint.ts` has the strokes they share. `skins/stones.test.ts` holds that the seven can be told apart and that a stone looks the same every time.
 - What is worn: `skins/worn.ts` (`useWorn`, `wear`). A style is loaded in an effect, never while something renders.
 
 ## CSS

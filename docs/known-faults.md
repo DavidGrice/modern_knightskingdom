@@ -14,7 +14,7 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 - Opening the options, your deeds or the help from the pause card throws the whole 3D world away, and you wait for it to load again. If Cedric or a dragon is attacking, the attack ends without a result or a reward, Cedric's men stay on the field, and it may begin anew the same night. (`App.tsx`, `world/CedricSiege.tsx`, `world/DragonSiegeController.tsx`)
 - If you leave home during a dragon's attack, the dragon hangs frozen in the sky, the villagers keep hiding, and the attack starts over when you return. (`world/DragonSiegeController.tsx`)
 - When you take away a lower piece, what stood on it stays hanging in the air. (`slices/buildSlice.ts`)
-- What a talent does is shown only when a mouse rests on it, and one tap spends the point without asking. You can only take all your talents back at once, for gold. A villager's trait is explained and taken in the same way. (`hud/SkillsPanel.tsx`, `hud/VillagersPanel.tsx`)
+- What a villager's trait does is shown only when a mouse rests on it, and one tap spends the point without asking. (`hud/VillagersPanel.tsx`)
 - With a controller you cannot get through the main menu, the options or the making of a knight. (`fps/GamepadMenuController.tsx`)
 - Large castle parts that should be earned at the workshop, engines among them, are also in the build list as "Castle Piece 24×21" and the like, for 6 stone each. (`data/bricks.generated.json`, `lib/setBuild.ts`)
 - The castle's taxes also count the people of your settlements, who already pay there. (`slices/empireSlice.ts`)
@@ -124,6 +124,7 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 - The King and Queen vanish at nightfall and are back in the morning. (`world/Npc.tsx`)
 - In the other worlds, when you sprint or gallop over a sharp edge onto a steep slope, you fly off the ground for a moment. (`playerPhysics/vertical.ts`)
 - Forty meters past the last mountains of a world you stop in the open meadow, although nothing is in your way. The one realm will put an end to that. (`playerPhysics/collide.ts`)
+- Gold that you pay for something, such as more land or a shield, is taken off the gold you have earned in all, in your deeds and for Golden Fortune. What you buy at the market is not. (`addItems` in `slices/inventorySlice.ts`)
 - The distance in your deeds goes up while you only push against a wall. (`playerPhysics/locomotion.ts`)
 - *To be looked at in play:* the old pond may glint hard and white at some angles. (`world/Terrain.tsx`)
 

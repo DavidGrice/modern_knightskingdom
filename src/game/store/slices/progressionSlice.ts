@@ -1,5 +1,5 @@
-// CLN-07 · the store's progression slice: experience and ranks, the knighting ceremony, perks, talents and attribute
-// points, deeds and challenges, and lifetime stats. (A rank crossed is announced by a shared action: slices/shared.ts.)
+// CLN-07 · the store's progression slice: experience and ranks, the knighting ceremony, perks and attribute points,
+// deeds and challenges, and lifetime stats. (A rank crossed is announced by a shared action: slices/shared.ts.)
 import type { SkillId } from '../../types';
 import { CALLING_FX, PERK_FX, TALENT_FX } from '../../data/effects';
 import { DEEDS } from '../../data/achievements';
@@ -8,8 +8,10 @@ import { CREST_UNLOCKS, unlockCrest, crestLabel } from '../../data/crestUnlocks'
 import { CLASS_BY_ID } from '../../data/classes';
 import { type AttrId } from '../../data/attributes';
 import { PLAYER_ATTRS, attrPointsEarned, attrPointsSpent, respecCost } from '../../data/playerAttributes';
-import { TALENT_BY_ID, talentBuyable, talentPointsSpent, talentRespecCost } from '../../data/skillTree';
+import { TALENT_BY_ID } from '../../data/skillTree';
 import { PERKS } from '../../data/perks';
+import { raised } from '../../mosaic/gifts';
+import { LAST_PLATE } from '../../mosaic/plates';
 import { levelFromXp, perkSlotsEarned, rankFromTotalLevel, RANKS, totalSkillLevel } from '../../data/ranks';
 import { audio } from '@/lib/audio';
 import { capital, counted } from '@/lib/words';
@@ -35,10 +37,6 @@ export interface ProgressionSlice {
   checkDeeds: () => void;
   checkChallenges: () => void;
 
-  buyTalent: (talentId: string) => void;
-  /** Wave 32 · hand every learned talent back for gold (cost from
-   *  data/skillTree's talentRespecCost). No-op when nothing is learned. */
-  respecTalents: () => void;
   spendAttrPoint: (id: AttrId) => void;
   /** Wave 9 · hand every invested attribute point back for gold (cost from
    *  data/playerAttributes' respecCost). No-op when nothing is invested. */
@@ -123,45 +121,6 @@ export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get)
       audio.play('treasure', 0.8);
       const def = PERKS.find((p) => p.id === id)!;
       st.notify(`New perk: ${def.name}. ${def.desc}`, true);
-    },
-
-    // Phase 21 talent tree: spend derived points (one earned per total skill
-    // level) down a skill's branch — talentBuyable re-checks prerequisites,
-    // the skill-level gate and the unspent balance at purchase time
-    buyTalent: (talentId) => {
-      const st = get();
-      const def = TALENT_BY_ID[talentId];
-      if (!def) return;
-      const check = talentBuyable(def, st.skillTree, st.xp);
-      if (!check.ok) {
-        st.notify(check.why);
-        return;
-      }
-      set({ skillTree: [...st.skillTree, talentId], dirty: true });
-      audio.play('treasure', 0.7);
-      st.notify(`New talent: ${def.name}. ${def.desc}`, true);
-    },
-
-    // Wave 32 · the talent tree's mirror of respecAttributes (Wave 9) — full
-    // reset for a scaling gold fee, same pricing model (see data/skillTree's
-    // talentRespecCost for why). `skillTree` is read live everywhere
-    // (`st.skillTree.includes(...)`), so wiping it needs no invalidation step.
-    respecTalents: () => {
-      const st = get();
-      const spent = talentPointsSpent(st.skillTree);
-      if (spent <= 0) {
-        st.notify('You have no talents to take back.');
-        return;
-      }
-      const cost = talentRespecCost(spent);
-      if ((st.inventory.gold ?? 0) < cost) {
-        st.notify(`You need ${cost} gold to take back your talents.`);
-        return;
-      }
-      st.addItems({ gold: -cost });
-      set({ skillTree: [], dirty: true });
-      audio.play('unlock', 0.7);
-      st.notify(`You take back ${counted(spent, 'talent point')} for ${cost} gold. You can spend ${spent === 1 ? 'it' : 'them'} again.`, true, 'turn');
     },
 
     // player attributes (AI-wave-2 batch): points earned by total skill
@@ -318,13 +277,18 @@ export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get)
       // xpForLevel/levelFromXp: changing the curve would re-rank every
       // existing save overnight.
       scaled = Math.round(scaled * (1 + levelFromXp(before) * 0.12));
+      // the Seven on a shield (mosaic/gifts.ts)
+      scaled = raised(before, scaled, st.gifts.xpTimes);
       const xp = { ...st.xp, [skill]: before + scaled };
       const totalBefore = totalSkillLevel(st.xp);
       set({ xp, dirty: true });
       const lvBefore = levelFromXp(before);
       const lvAfter = levelFromXp(before + scaled);
       if (lvAfter > lvBefore) {
-        st.notify(`Your ${skill} skill is level\u00a0${lvAfter} now!`, true);
+        const plate = lvAfter <= LAST_PLATE ? ' A new plate waits for your shield ({skills}).' : '';
+        st.notify(`Your ${skill} skill is level\u00a0${lvAfter} now!${plate}`, true);
+        // (a field that was strong enough already wakes its next talent as the level allows it)
+        for (const id of get().skillTree) if (!st.skillTree.includes(id)) st.notify(`${TALENT_BY_ID[id].name} is awake. ${TALENT_BY_ID[id].desc}`, true);
         const totalAfter = totalSkillLevel(xp);
         // cedricCaptures is unchanged by this action — passed through as-is
         // so a level-driven crossing still respects Marshal's own extra gate

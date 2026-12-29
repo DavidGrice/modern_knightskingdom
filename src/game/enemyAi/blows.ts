@@ -119,7 +119,7 @@ export function fireAtPlayer(data: EnemyData, rangedProfile: RangedProfile) {
   // a duel with Storm ends the instant either side lands a blow —
   // no lingering damage, just resolution (see combat.ts's resolveDuel)
   if (data.ranged) {
-    if (clear()) damagePlayer(RANGED_DMG * data.scale);
+    if (clear()) damagePlayer(RANGED_DMG * data.scale, { arrow: true });
   } else if (data.kind === 'caster') {
     // a spell that flies, and can be stepped out of the way of — but none is loosed at a wall
     if (clear()) fireSpellBolt(data, CASTER_SPELL_DMG * data.scale);

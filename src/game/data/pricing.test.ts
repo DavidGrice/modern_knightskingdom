@@ -24,7 +24,7 @@ const old = {
 /** every haggler from no Wit to ten, with and without each perk, Wanderer or not */
 const hagglers: Haggler[] = [];
 for (let wit = 0; wit <= 10; wit++) {
-  for (let k = 0; k < 8; k++) hagglers.push({ wit, silverTongue: !!(k & 1), honestWeight: !!(k & 2), wanderer: !!(k & 4) });
+  for (let k = 0; k < 8; k++) hagglers.push({ wit, silverTongue: !!(k & 1), honestWeight: !!(k & 2), wanderer: !!(k & 4), floor: 0 });
 }
 const markets = [-0.35, -0.1, 0, 0.12, 0.3];
 const prices = [1, 2, 7, 13, 40, 95];
@@ -68,14 +68,22 @@ describe('the one haggle', () => {
 
   it("leaves a caravan's quote as it was: no market, no Wanderer's cut", () => {
     for (const id of Object.keys(SELL_PRICES) as ItemId[]) for (const h of hagglers) for (const q of [1, 5, 20]) {
-      expect(caravanQuoteGold(id, q, h.wit, h.silverTongue, h.honestWeight)).toBe(old.caravan(SELL_PRICES[id] ?? 0, q, h));
+      expect(caravanQuoteGold(id, q, h)).toBe(old.caravan(SELL_PRICES[id] ?? 0, q, h));
     }
   });
 
   it("reads the player's haggle from the store's own fields", () => {
-    expect(haggleOf({ attrSpent: {}, perks: [], character: null })).toEqual({ wit: 0, silverTongue: false, honestWeight: false, wanderer: false });
-    expect(haggleOf({ attrSpent: { wit: 4 }, perks: ['honest_weight', 'silver_tongue'], character: { classId: 'wanderer' } }))
-      .toEqual({ wit: 4, silverTongue: true, honestWeight: true, wanderer: true });
+    expect(haggleOf({ attrSpent: {}, perks: [], character: null, gifts: { hagglePlus: 0 } }))
+      .toEqual({ wit: 0, silverTongue: false, honestWeight: false, wanderer: false, floor: 0 });
+    expect(haggleOf({ attrSpent: { wit: 4 }, perks: ['honest_weight', 'silver_tongue'], character: { classId: 'wanderer' }, gifts: { hagglePlus: 0.05 } }))
+      .toEqual({ wit: 4, silverTongue: true, honestWeight: true, wanderer: true, floor: 0.05 });
+  });
+
+  it('and the floor of the great hall adds its part to every price, the caravan\'s as well', () => {
+    const plain = { wit: 0, silverTongue: false, honestWeight: false, wanderer: false, floor: 0 }, rose = { ...plain, floor: 0.05 };
+    expect([sellQuote(10, 20, 0, plain), sellQuote(10, 20, 0, rose)]).toEqual([200, 210]);
+    expect([plain, rose].map((h) => buyQuote({ item: 'gold', qty: 1, price: 100 }, 0, h))).toEqual([100, 95]);
+    expect(caravanQuoteGold('iron_bar', 100, rose) / caravanQuoteGold('iron_bar', 100, plain)).toBeCloseTo(1.05, 2);
   });
 });
 
@@ -83,7 +91,8 @@ describe('the one haggle', () => {
 // earns; the markets run from a flooded one to a scarce one (data/trade.ts caps the pressure at ±25%).
 const resold = [...BUY_OFFERS, ...GUILDS.flatMap((g) => g.vendor)].filter((o) => SELL_PRICES[o.item]);
 const wits = [...Array.from({ length: 61 }, (_, i) => i), 75, 100, 250, 1000, 1e4, 1e6];
-const anyHaggler: Haggler[] = wits.flatMap((wit) => Array.from({ length: 8 }, (_, k) => ({ wit, silverTongue: !!(k & 1), honestWeight: !!(k & 2), wanderer: !!(k & 4) })));
+const anyHaggler: Haggler[] = wits.flatMap((wit) => Array.from({ length: 16 }, (_, k) => (
+  { wit, silverTongue: !!(k & 1), honestWeight: !!(k & 2), wanderer: !!(k & 4), floor: k & 8 ? 0.05 : 0 })));
 const anyMarket = Array.from({ length: 11 }, (_, i) => -0.25 + i * 0.05);
 
 describe('the same-market floor', () => {
@@ -98,7 +107,7 @@ describe('the same-market floor', () => {
 
   it('is the floor and no more: an offer whose haggled price clears it, or that the market never buys back, costs what it did', () => {
     let kept = 0, raised = 0;
-    for (const o of [...BUY_OFFERS, ...GUILDS.flatMap((g) => g.vendor)]) for (const h of anyHaggler) for (const m of anyMarket) {
+    for (const o of [...BUY_OFFERS, ...GUILDS.flatMap((g) => g.vendor)]) for (const h of anyHaggler.filter((it) => !it.floor)) for (const m of anyMarket) {
       const was = old.buyOffer(o.price, m, h), resale = SELL_PRICES[o.item];
       const floor = resale ? sellQuote(resale, o.qty, MARKET_SENSITIVITY, h) + o.qty : 0;
       expect(buyQuote(o, m, h)).toBe(Math.max(was, floor));

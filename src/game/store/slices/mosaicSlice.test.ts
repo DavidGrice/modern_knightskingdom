@@ -1,0 +1,153 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { audio } from '@/lib/audio';
+import { begin, game } from '@/testing/session';
+import { xpForLevel } from '../../data/ranks';
+import { giftsOf } from '../../mosaic/gifts';
+import { FRESH_MOSAIC, inHand, levelsOf, lyingOn, type Spot } from '../../mosaic/mosaic';
+import { SKILL_IDS } from '../../mosaic/plates';
+import { talentsOf } from '../../mosaic/read';
+import type { SaveGame, SkillId } from '../../types';
+import { useGameStore } from '../gameStore';
+
+const xpOf = (levels: Partial<Record<SkillId, number>>) => Object.fromEntries(SKILL_IDS.map((id) => [id, xpForLevel(levels[id] ?? 0)])) as Record<SkillId, number>;
+let told: string[] = [];
+beforeEach(() => {
+  vi.spyOn(audio, 'play').mockImplementation((() => null) as never);
+  begin();
+  told = [];
+  useGameStore.setState({ notify: (text) => { told.push(text); }, dirty: false });
+});
+
+/** combat's first two plates side by side: a square of four and the two beside it */
+const lies = () => Object.keys(lyingOn(game().mosaic, levelsOf(game().xp))).sort();
+
+describe('laying plates', () => {
+  it('wakes a talent once its field is strong enough and its level is reached, and lets it sleep again', () => {
+    useGameStore.setState({ xp: xpOf({ combat: 2 }) });
+    expect(inHand(game().mosaic, levelsOf(game().xp))).toEqual(['combat.1', 'combat.2']);
+    expect(game().skillTree).toEqual([]);
+    game().layPlate('combat.1', [0, 0, 0]);
+    expect([lies(), game().dirty]).toEqual([['combat.1'], true]);
+    game().layPlate('combat.2', [0, 1, 0]);
+    expect(game().skillTree).toEqual(['combat1']);
+    game().takePlates(['combat.1', 'combat.2']);
+    expect([lies(), game().skillTree]).toEqual([[], []]);
+  });
+
+  it('what cannot be done changes nothing, and marks nothing to be saved', () => {
+    const before = game().mosaic;
+    game().layPlate('combat.1', [0, 0, 0]); // (not his yet)
+    game().takePlates(['combat.1']);
+    game().layHand();
+    game().wearShield('great');
+    game().layFloor('rose');
+    game().makeThing('kite');
+    expect([game().mosaic === before, game().dirty, told]).toEqual([true, false, []]);
+  });
+
+  it('lays the hand by itself, and the whole shield anew, never for less than was awake', () => {
+    useGameStore.setState({ xp: xpOf({ combat: 5, mining: 5, farming: 4 }) });
+    game().layHand();
+    expect(lies()).toHaveLength(14);
+    const awake = game().skillTree.length;
+    expect(awake).toBeGreaterThanOrEqual(3);
+    game().layShieldAnew(3);
+    expect(game().skillTree.length).toBeGreaterThanOrEqual(awake);
+    expect(game().skillTree).toEqual(talentsOf(game().mosaic, levelsOf(game().xp)));
+  });
+
+  it('undoes how the plates lie, the shield and the floor, but not what was made since', () => {
+    useGameStore.setState({ xp: xpOf({ combat: 9 }), inventory: { wood: 20, iron_bar: 4 } });
+    game().layHand();
+    const was = game().mosaic, awake = game().skillTree;
+    game().makeThing('kite');
+    expect([game().mosaic.shield, game().skillTree]).toEqual(['kite', []]);
+    game().layAsBefore(was);
+    expect(game().mosaic).toEqual({ ...was, made: ['kite'] });
+    expect(game().skillTree).toEqual(awake);
+  });
+});
+
+describe('shields and floors', () => {
+  it('are made of goods, once, and taken into use; each shield remembers its own plates', () => {
+    useGameStore.setState({ xp: xpOf({ combat: 10, mining: 10 }), inventory: { wood: 30, iron_bar: 4, stone: 20, gold: 30 } });
+    game().layHand();
+    const knight = lies();
+    game().makeThing('kite');
+    expect(told).toEqual(['The kite shield is made.']);
+    expect([game().inventory.wood, game().inventory.iron_bar]).toEqual([18, 0]);
+    expect(game().gifts).toEqual(giftsOf({ ...FRESH_MOSAIC, shield: 'kite' }, levelsOf({})));
+    game().makeThing('kite');
+    expect([game().inventory.wood, game().mosaic.made]).toEqual([18, ['kite']]);
+    expect(lies()).toEqual([]);
+    game().wearShield('knight');
+    expect(lies()).toEqual(knight);
+    game().makeThing('wheel');
+    expect([game().mosaic.floor, game().mosaic.shield, game().gifts.rideTimes, game().gifts.tripTimes]).toEqual(['wheel', 'knight', 1.1, 1]);
+    game().layFloor('star');
+    expect([game().mosaic.floor, game().gifts.rideTimes]).toEqual(['star', 1]);
+  });
+});
+
+describe('a level more', () => {
+  it('says that a plate waits, while there are plates to come, and which talent woke by itself', () => {
+    useGameStore.setState({ xp: { ...xpOf({ smithing: 1 }), smithing: xpForLevel(2) - 1 } });
+    // (one plate of smithing, and the knight's shield adds two to its field: enough for the first talent, but for its level)
+    game().layHand();
+    expect(game().skillTree).toEqual([]);
+    game().addXp('smithing', 5);
+    expect(told).toEqual(['Your smithing skill is level\u00a02 now! A new plate waits for your shield ({skills}).', 'Forge Sense is awake. +10% Smithing XP.']);
+    expect(game().skillTree).toEqual(['smithing1']);
+    told = [];
+    useGameStore.setState({ xp: { ...xpOf({ smithing: 12 }), smithing: xpForLevel(13) - 1 } });
+    game().addXp('smithing', 5);
+    expect(told[0]).toBe('Your smithing skill is level\u00a013 now!');
+  });
+
+  it('brings a little more experience with the Seven', () => {
+    useGameStore.setState({ gifts: { ...game().gifts, xpTimes: 1.5 } });
+    game().addXp('fishing', 10);
+    expect(game().xp.fishing).toBe(15);
+    // and what is too little to show it by itself shows it in the sum: a herb, twenty times
+    const twenty = (xpTimes: number) => {
+      useGameStore.setState({ xp: xpOf({ farming: 5 }), gifts: { ...game().gifts, xpTimes } });
+      for (let i = 0; i < 20; i++) { useGameStore.setState({ gifts: { ...game().gifts, xpTimes } }); game().addXp('farming', 8); }
+      return game().xp.farming - xpForLevel(5);
+    };
+    expect([twenty(1), twenty(1.05)]).toEqual([260, 273]);
+  });
+});
+
+describe('the save', () => {
+  const again = (change: (save: SaveGame) => void = () => {}) => {
+    const save = JSON.parse(JSON.stringify(game().toSave())) as SaveGame;
+    change(save);
+    begin();
+    expect(game().mosaic).toEqual(FRESH_MOSAIC);
+    game().loadFromSave(save);
+  };
+
+  it('keeps the mosaic, and what is awake follows from it, whatever the save says', () => {
+    useGameStore.setState({ xp: xpOf({ combat: 6, farming: 6 }) });
+    game().layHand();
+    const { mosaic, skillTree, gifts } = game();
+    expect(skillTree.length).toBeGreaterThanOrEqual(2);
+    again((save) => { save.skillTree = ['mining4']; });
+    expect([game().mosaic, game().skillTree, game().gifts]).toEqual([mosaic, skillTree, gifts]);
+  });
+
+  it('is mended where somebody changed it by hand', () => {
+    again((save) => { save.mosaic = { shield: 'none', laid: { knight: { 'combat.1': [99, 0, 0] as unknown as Spot } } } as never; });
+    expect(game().mosaic).toEqual(FRESH_MOSAIC);
+  });
+
+  it('from before there were shields: every talent that had been bought is awake', () => {
+    const bought = ['combat1', 'combat2', 'combat3', 'mining1', 'mining2'];
+    useGameStore.setState({ xp: xpOf({ combat: 8, mining: 5, farming: 2 }) });
+    again((save) => { delete save.mosaic; save.skillTree = bought; save.version = 6; });
+    expect(game().skillTree).toEqual(expect.arrayContaining(bought));
+    expect(game().mosaic.old).toEqual([]);
+    // and it is written so from now on
+    expect((game().toSave().mosaic)).toEqual(game().mosaic);
+  });
+});

@@ -90,10 +90,23 @@ export function act(action: string): void {
   if (canDo(action, st)) HOTKEYS[action].press(st);
 }
 
+/** what the open window lets go of first, before a step back shuts it: a plate that one holds, say */
+let first: (() => void) | null = null;
+/** Has the next step back do this instead of shutting the window, until the answer is called (hud/GameWindow.tsx, `useLetGo`). */
+export function beforeShutting(letGo: () => void): () => void {
+  first = letGo;
+  return () => { if (first === letGo) first = null; };
+}
+/** a step back out of the open panel: Escape, or a gamepad's button */
+export function leavePanel(): void {
+  if (first) first();
+  else useGameStore.getState().setPanel('none');
+}
+
 /** Escape: out of the panel, else out of the build view, else into the pause menu or out of it */
 function escape(st: GameState) {
   closeWheel();
-  if (st.panel !== 'none') st.setPanel('none');
+  if (st.panel !== 'none') leavePanel();
   else if (st.buildMode) st.setBuildMode(false);
   else st.setPaused(!st.paused);
 }

@@ -24,6 +24,7 @@ import { raidAdded, raidChance, raidDue } from './directors/raidTiming';
 import { settleRaid } from './directors/raidSettle';
 import { raidActive, raidCooldown, raidForce, raidLost, raidPlan } from './directors/state';
 import { arenaState } from './arena';
+import { FRESH_MOSAIC } from './mosaic/mosaic';
 import { dungeonState } from './dungeon';
 import {
   HIDEOUT_SIGHT, MAX_STRENGTH, burntOut, falconFinds, freshHideouts, grownHideouts, hideoutPressure, knownBand, pressureShare,
@@ -203,7 +204,7 @@ describe('the record', () => {
     begin();
     expect(game().hideouts).toEqual(freshHideouts(0));
     useGameStore.setState({ hideouts: at(5, 5, { scouted: true }) });
-    game().startNewGamePlus(HERO, { xp: {}, skillTree: [] } as never);
+    game().startNewGamePlus(HERO, { xp: {}, mosaic: FRESH_MOSAIC } as never);
     expect(game().hideouts).toEqual(freshHideouts(0));
   });
 

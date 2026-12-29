@@ -4,7 +4,8 @@
 // Berserker's said "+30% sword damage" of a bonus every melee weapon has, and Ore Eye's "ore 15% more often" of fifteen
 // points more chance. The places that act read these tables now, and effects.test.ts holds each perk's and talent's
 // description to its numbers. Names: `…Times` multiplies, `…Plus` adds, `…Chance` is a probability.
-// The haggle's terms live in data/pricing.ts, the one place that prices a trade; they are named here too.
+// The haggle's terms live in data/pricing.ts, the one place that prices a trade; they are named here too. What the shields,
+// patterns and floors of the great hall give is a table like these beside them: mosaic/gifts.ts.
 import { HAGGLE_PER_WIT, HONEST_WEIGHT_HAGGLE, SILVER_TONGUE_HAGGLE, WANDERER_HAGGLE } from './pricing';
 
 /** The twelve perks (data/perks.ts), by id. */

@@ -1,0 +1,43 @@
+// How one comes by the shields and floors that nobody has from the start: the plan comes with so many levels in all, and
+// then one makes the thing of goods, once.
+import type { ItemId } from '../types';
+import { SKILL_IDS } from './plates';
+import { has, type Levels, type Mosaic } from './mosaic';
+import { FLOORS, type FloorId } from './floors';
+import { SHIELDS, type ShieldId } from './shields';
+
+export type Thing = ShieldId | FloorId;
+export type Goods = Partial<Record<ItemId, number>>;
+
+export const isShield = (thing: Thing): thing is ShieldId => Object.hasOwn(SHIELDS, thing);
+/** as it stands in a sentence: "the kite shield", "the king's great shield", "the Floor of the Wheel" */
+export function theThing(thing: Thing): string {
+  if (!isShield(thing)) return `the ${FLOORS[thing].name}`;
+  const name = SHIELDS[thing].name.replace(/^The /, '');
+  return `the ${name[0].toLowerCase()}${name.slice(1)}`;
+}
+
+export const MAKINGS: Readonly<Partial<Record<Thing, { levels: number; cost: Goods }>>> = {
+  kite: { levels: 8, cost: { wood: 12, iron_bar: 4 } },
+  round: { levels: 8, cost: { wood: 16, gold: 40 } },
+  builder: { levels: 16, cost: { wood: 8, iron_bar: 10 } },
+  great: { levels: 45, cost: { iron_bar: 20, gold: 150 } },
+  wheel: { levels: 20, cost: { stone: 20, gold: 30 } },
+  rose: { levels: 30, cost: { stone: 24, wood: 10 } },
+};
+
+export const levelsInAll = (levels: Levels): number => SKILL_IDS.reduce((sum, skill) => sum + levels[skill], 0);
+
+/** Where one stands with a thing: one `has` it; its plan is still to come (`later`, with so many levels in all); one has the
+ *  plan and is `short` of these goods; or it can be made. */
+export type Standing = { is: 'has' } | { is: 'later'; levels: number } | { is: 'short'; cost: Goods; lacks: Goods } | { is: 'ready'; cost: Goods };
+export function standingOf(m: Mosaic, levels: Levels, inventory: Goods, thing: Thing): Standing {
+  const making = MAKINGS[thing];
+  if (has(m, thing) || !making) return { is: 'has' };
+  if (levelsInAll(levels) < making.levels) return { is: 'later', levels: making.levels };
+  const lacks = Object.fromEntries(Object.entries(making.cost).flatMap(([id, many]) => {
+    const lack = many - (inventory[id as ItemId] ?? 0);
+    return lack > 0 ? [[id, lack]] : [];
+  }));
+  return Object.keys(lacks).length ? { is: 'short', cost: making.cost, lacks } : { is: 'ready', cost: making.cost };
+}

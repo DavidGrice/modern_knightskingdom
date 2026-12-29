@@ -19,7 +19,7 @@ import AppearancePanel from './AppearancePanel';
 import BestiaryPanel from './BestiaryPanel';
 import InventoryPanel from './InventoryPanel';
 import CraftingPanel from './CraftingPanel';
-import SkillsPanel from './SkillsPanel';
+import AbilitiesWindow from './abilities/AbilitiesWindow';
 import ParleyPanel from './ParleyPanel';
 import GuildPanel from './GuildPanel';
 import RaidReportPanel from './RaidReportPanel';
@@ -52,7 +52,7 @@ function Panel({ panel }: { panel: PanelId }) {
     case 'inventory': return <InventoryPanel />;
     case 'crafting': return <CraftingPanel />;
     case 'quests': return <QuestLogPanel />;
-    case 'skills': return <SkillsPanel />;
+    case 'skills': return <AbilitiesWindow />;
     case 'emotes': return <EmoteWheel />;
     case 'dialogue': return <DialoguePanel />;
     case 'shop': return <ShopPanel />;

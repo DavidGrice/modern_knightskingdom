@@ -3,6 +3,7 @@
 // site (game/sites/sites.ts) by its id; the keep's own actions are those on site 'keep'.
 import type { ItemId, PlacedBuilding } from '../../types';
 import { SET_PLANS, locateStep, setStepCount } from '@/lib/setBuild';
+import { swingTimes } from '../../data/derivedStats';
 import { KEEP_PART_BY_ID, maxHpForPart } from '../../data/keep';
 import {
   KEEP_SITE_ID, siteById, siteComplete, siteGate, siteMaxHp, siteSocket, siteSockets, siteWrite,
@@ -133,7 +134,7 @@ export const createKeepSlice: SliceCreator<KeepSlice> = (set, get) => {
       // with the stores short it waits, as a building's does
       const ruinPart = site.ruined?.[socketId] && before === 0 ? KEEP_PART_BY_ID[site.parts[socketId]] : null;
       if (ruinPart && !payRebuild(`${siteId}:${socketId}`, ruinPart.name, ruinPart.cost, crew)) return;
-      const after = Math.min(1, before + amount);
+      const after = Math.min(1, before + amount * swingTimes(st));
       const built = { ...site.built, [socketId]: after };
       if (after >= 1 && site.ruined?.[socketId]) {
         // G-05 · a ruin raised again: whole, and no longer a ruin — but it earns nothing a first raising did (the XP,

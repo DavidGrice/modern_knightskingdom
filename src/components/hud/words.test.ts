@@ -11,7 +11,9 @@ const HERE = import.meta.dirname, GAME = join(HERE, '../../game');
 /** what the prompts say, what is offered, the banner, the card; and all that is made of the kit's parts here */
 const TOLD = [
   ...['interaction/findTarget.ts', 'interaction/performAction.ts', 'offers.ts'].map((file) => join(GAME, file)),
-  ...['eventWords.ts', 'taskWords.ts', ...readdirSync(HERE).filter((file) => file.endsWith('.tsx') && /from '[^']*\/kit'/.test(readFileSync(join(HERE, file), 'utf8')))].map((file) => join(HERE, file)),
+  ...['eventWords.ts', 'taskWords.ts', ...readdirSync(HERE, { recursive: true, encoding: 'utf8' }).filter((file) => (
+    /^abilities.*(?<!\.test)\.tsx?$/.test(file) || (file.endsWith('.tsx') && /from '[^']*\/kit'/.test(readFileSync(join(HERE, file), 'utf8')))
+  ))].map((file) => join(HERE, file)),
 ];
 /** a long dash, a curled apostrophe or quotation mark, and an emoji */
 const SLIP = /[—–‘’“”]|(?![©®™])\p{Extended_Pictographic}/u;

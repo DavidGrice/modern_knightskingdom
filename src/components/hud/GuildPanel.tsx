@@ -10,6 +10,7 @@ import Ico from '../ui/Ico';
 import PanelGone from './PanelGone';
 import PopupFrame from './PopupFrame';
 import SideQuestBoard from './shared/SideQuestBoard';
+import { useHaggler } from './shared/useHaggler';
 
 // Guild hall (Phase 21): shown at the hall of whichever guild lives in the
 // current instance. Join gated on the matching Challenge tier; changing an
@@ -41,10 +42,7 @@ export default function GuildPanel() {
   // the item and the Wanderer's cut included, which it used to leave out —
   // read again every few seconds as the market's pressure decays, as
   // ShopPanel's own tickets are.
-  const silverTongue = useGameStore((s) => s.perks.includes('silver_tongue'));
-  const honestWeight = useGameStore((s) => s.perks.includes('honest_weight'));
-  const wit = useGameStore((s) => s.attrSpent.wit ?? 0);
-  const wanderer = useGameStore((s) => s.character?.classId === 'wanderer');
+  const haggler = useHaggler();
   const marketState = useGameStore((s) => s.marketState);
   const [, setTick] = useState(0);
   useEffect(() => {
@@ -120,7 +118,7 @@ export default function GuildPanel() {
 
           <div className="creator-section" style={{ marginTop: 16 }}>Guild Store</div>
           {g.vendor.map((o) => {
-            const cost = buyQuote(o, marketPriceMultiplier(marketState[o.item], Date.now()), { wit, silverTongue, honestWeight, wanderer });
+            const cost = buyQuote(o, marketPriceMultiplier(marketState[o.item], Date.now()), haggler);
             const locked = (o.minRank ?? 0) > rankIdx;
             return (
               <div className="recipe-row" key={o.item}>

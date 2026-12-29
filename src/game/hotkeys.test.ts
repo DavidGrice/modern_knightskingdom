@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HOTKEYS, act, actionOf, canDo, dropKeys, isTyping, pressKey, pressed, releaseKey } from './hotkeys';
+import { HOTKEYS, act, actionOf, beforeShutting, canDo, dropKeys, isTyping, pressKey, pressed, releaseKey } from './hotkeys';
 import { closeWheel, commandWheel, steerWheel } from './commandWheel';
 import { DEFAULT_KEYBINDS, KEYBIND_GROUPS, holdRebindListening } from './data/keybinds';
 import { DEFENDER_ORDERS } from './data/defenderOrders';
@@ -43,6 +43,16 @@ describe('whose a key is', () => {
     // and Escape still leaves the panel from inside it
     tap('Escape', { target: search });
     expect(game().panel).toBe('none');
+  });
+
+  it('Escape has the open window let go of what it holds first, and shuts it the next time', () => {
+    useGameStore.setState({ panel: 'skills' });
+    const letGo = vi.fn(), done = beforeShutting(letGo);
+    tap('Escape');
+    expect([letGo.mock.calls.length, game().panel]).toEqual([1, 'skills']);
+    done();
+    tap('Escape');
+    expect([letGo.mock.calls.length, game().panel]).toEqual([1, 'none']);
   });
 
   it('a held key gives its order once', () => {

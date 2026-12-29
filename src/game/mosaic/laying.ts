@@ -8,9 +8,9 @@ import { BESIDE, ROW, SHIELDS, placeAt, type Shield, type ShieldId } from './shi
 
 const spotAt = (place: number, turn: number): Spot => [place % ROW, place >> 4, turn];
 
-/** whether a plate would lie wholly on the shield there */
+/** whether a plate would lie wholly on the shield there. (A place is one number: one too far left reads as one of the row above.) */
 const onShield = (shield: Shield, id: PlateId, [x, y, turn]: Spot): boolean => (
-  plateOf(id)?.turns[turn].every((stone) => x + stone.x < ROW && shield.has[placeAt(x + stone.x, y + stone.y)]) ?? false
+  plateOf(id)?.turns[turn].every((stone) => x + stone.x >= 0 && x + stone.x < ROW && shield.has[placeAt(x + stone.x, y + stone.y)]) ?? false
 );
 
 /** which plates would have to give way for one laid there; null if it would stick out over the rim */
@@ -31,11 +31,17 @@ function withLaid(m: Mosaic, plates: Laid): Mosaic {
   return { ...m, laid: { ...m.laid, [m.shield]: { ...laid, ...plates } } };
 }
 
+/** `next`, or `m` itself where every plate of the shield lies as it did */
+function moved(m: Mosaic, next: Mosaic): Mosaic {
+  const was = m.laid[m.shield] ?? {}, now = next.laid[m.shield] ?? {}, ids = Object.keys(now);
+  return ids.length === Object.keys(was).length && ids.every((id) => was[id]?.join() === now[id].join()) ? m : next;
+}
+
 /** Lays a plate on the shield one wears, or moves it there; what lies in the way goes back into the hand. Nothing changes if
  *  one does not have the plate, or if it would stick out. */
 export function lay(m: Mosaic, levels: Levels, id: PlateId, spot: Spot): Mosaic {
   if (!platesOf(m, levels).includes(id) || !onShield(SHIELDS[m.shield], id, spot)) return m;
-  return withLaid(m, { [id]: spot });
+  return moved(m, withLaid(m, { [id]: spot }));
 }
 
 /** back into the hand */
@@ -120,7 +126,7 @@ export function layForMe(m: Mosaic, levels: Levels, tries = 36): Mosaic {
     const worth = worthOf(readShield(m.shield, laid, levels));
     if (!best || worth > best.worth) best = { laid, worth };
   }
-  return withLaid(m, Object.fromEntries(Object.entries(best!.laid).filter(([id]) => !Object.hasOwn(before, id))));
+  return moved(m, withLaid(m, Object.fromEntries(Object.entries(best!.laid).filter(([id]) => !Object.hasOwn(before, id)))));
 }
 
 /** Takes plates off and lays others, over and over, and keeps what is worth more; at first it also takes a loss now and then,
@@ -159,11 +165,15 @@ export function anneal(
   return best.laid;
 }
 
-/** Lays the whole shield anew, beginning from what lies. The same seed lays the same shield. */
+/** Lays the whole shield anew, beginning from what lies, and fills what is left of it wherever that does no harm. No talent
+ *  that is awake falls asleep by it, whatever else there would be to gain. The same seed lays the same shield. */
 export function layAnew(m: Mosaic, levels: Levels, seed = 1, steps = 6000): Mosaic {
-  const from = layForMe(m, levels);
-  const weigh = (laid: Laid) => worthOf(readShield(m.shield, laid, levels));
+  const from = layForMe(m, levels), { fields: were } = readShield(m.shield, lyingOn(m, levels), levels);
+  const weigh = (laid: Laid) => {
+    const reading = readShield(m.shield, laid, levels);
+    return worthOf(reading) - SKILL_IDS.reduce((lost, skill) => lost + Math.max(0, were[skill].awake - reading.fields[skill].awake), 0) * 1000;
+  };
   const laid = anneal(SHIELDS[m.shield], platesOf(m, levels), lyingOn(from, levels), weigh, { steps, seed });
-  return withLaid(takeBack(from, platesOf(m, levels)), laid);
+  const anew = withLaid(takeBack(from, platesOf(m, levels)), laid), full = layForMe(anew, levels);
+  return moved(m, weigh(lyingOn(full, levels)) >= weigh(laid) ? full : anew);
 }
-

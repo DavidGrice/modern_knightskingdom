@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { menuPads } from './GamepadMenuController';
+import { beforeShutting } from '@/game/hotkeys';
 import * as offers from '@/game/offers';
 import { useAppStore } from '@/game/store/appStore';
 import { useGameStore } from '@/game/store/gameStore';
@@ -28,7 +29,7 @@ beforeEach(() => {
     get activeElement() { return page.focused; },
     querySelector: (sel: string) => {
       const root = sel.split(', ').find((one) => page.roots[one]);
-      return root ? { querySelectorAll: () => page.roots[root] } : null;
+      return root ? { querySelector: () => page.roots[root][0], querySelectorAll: () => page.roots[root], contains: (it: unknown) => it === root || page.roots[root].includes(it as never) } : null;
     },
   });
   vi.stubGlobal('requestAnimationFrame', (cb: () => void) => later.push(cb));
@@ -94,10 +95,10 @@ describe("the controller's menu buttons", () => {
     expect(game().panel).toBe('none');
   });
 
-  it('walks a menu by the d-pad and presses what it stands on: a panel, and the pause menu', () => {
-    for (const [root, open] of [['.game-panel', { panel: 'inventory' }], ['.pause-overlay', { panel: 'none', paused: true }]] as const) {
+  it('walks a menu by the d-pad and presses what it stands on: a panel, a window, and the pause menu', () => {
+    for (const [root, open] of [['.game-panel', { panel: 'inventory' }], ['.game-window', { panel: 'skills' }], ['.pause-overlay', { panel: 'none', paused: true }]] as const) {
       useGameStore.setState({ paused: false, panel: 'none' });
-      page.focused = null;
+      Object.assign(page, { roots: {}, focused: null });
       const [first, second, third] = page.roots[root] = items('first', 'second', 'third');
       const tick = menuPads();
       useGameStore.setState(open as never);
@@ -115,5 +116,52 @@ describe("the controller's menu buttons", () => {
       poll(tick, button().confirm);
       expect([first.clicks, second.clicks, third.clicks], root).toEqual([0, 0, 1]);
     }
+  });
+
+  it('leaves the focus where a window has put it, and begins at its first button from there', () => {
+    const [first] = page.roots['.game-window'] = items('first', 'second');
+    const tick = menuPads();
+    useGameStore.setState({ panel: 'skills' });
+    poll(tick);
+    page.focused = '.game-window' as never; // (the window itself)
+    later.splice(0).forEach((cb) => cb());
+    expect(page.focused).toBe('.game-window');
+    poll(tick, DOWN);
+    expect(page.focused).toBe(first);
+  });
+
+  it('answers a question that is asked over a window, and touches nothing behind it', () => {
+    const [behind] = page.roots['.game-window'] = items('behind'), [no, yes] = page.roots['dialog[open]'] = items('no', 'yes');
+    const tick = menuPads();
+    useGameStore.setState({ panel: 'skills' });
+    poll(tick);
+    page.focused = no; // (where the browser puts it)
+    poll(tick, DOWN);
+    expect(page.focused).toBe(yes);
+    poll(tick);
+    poll(tick, button().confirm);
+    expect([behind.clicks, no.clicks, yes.clicks]).toEqual([0, 0, 1]);
+    poll(tick);
+    poll(tick, button().cancel);
+    poll(tick);
+    poll(tick, button().menuInventory);
+    expect([no.clicks, game().panel]).toEqual([1, 'skills']);
+    // the window can be gone before it is answered: whoever was knocked out meanwhile
+    useGameStore.setState({ panel: 'none' });
+    poll(tick);
+    poll(tick, button().pause);
+    expect([no.clicks, game().paused]).toEqual([2, false]);
+  });
+
+  it('B has a window let go of what it holds before it shuts it', () => {
+    const letGo = vi.fn(), done = beforeShutting(letGo), tick = menuPads();
+    useGameStore.setState({ panel: 'skills' });
+    poll(tick);
+    poll(tick, button().cancel);
+    expect([letGo.mock.calls.length, game().panel]).toEqual([1, 'skills']);
+    done();
+    poll(tick);
+    poll(tick, button().cancel);
+    expect(game().panel).toBe('none');
   });
 });

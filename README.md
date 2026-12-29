@@ -100,6 +100,7 @@ See `.gitignore`.
 - **Iron veins** — dark rust-flecked boulders east of the stone field guarantee iron ore once Mining is learned.
 - **Build menu 2.0** — category tabs (Essentials / Prefabs / Defense / Siege / Walls / Bricks / Windows & Decor / Towers & Roofs, and your own Blueprints) with search across a large, growing catalog of real extracted workshop pieces (bricks, wall sections, arches, towers, roof slopes, tiles, trim) at true LEGO proportions with their original thumbnails. Pieces stack vertically with support rules and 3D collision; bricks snap to a stud-pitch sub-grid; the placement ghost rotates (R) exactly like the real piece will. Click a placed piece to move it or take it down, U to undo.
 - **Skills & ranks** — Woodcutting, Building, Combat, Farming, Mining, Smithing and Fishing with XP levels; the total level drives rank, and the last three ranks ask for a deed too: Peasant → Laborer → Squire → Knight → Paladin → Marshal. Crossing into Knight or Paladin triggers a short scripted ceremony: movement freezes, you're teleported before King Leo in third person, he draws his sword and congratulates you (`anim_r_gesturepullsword` / `anim_r_congratulate`) while you answer with a regal wave, under a gold ceremony banner — then control returns and the rank sticks for good.
+- **Mosaics of the great hall** (K) — every level of a skill brings a plate of its color. Lay plates side by side on your shield and their field wakes that skill's talents; patterns, five shields and three floors add gifts of their own. Lay them by hand, or let the shield lay itself.
 - **Quest chain** — 11 quests from "First Steps" to "Paladin's Keep"; quests unlock abilities (mining, smithing, fishing) and buildables.
 - **Gathering & crafting** — chop trees / mine boulders / fish the pond (hold **E**); craft by hand or at stations you build (workbench, forge, campfire).
 - **Aerial build mode** (**B**) — top-down orthographic camera, grid-snapped placement with green/red validity ghost (region bounds + AABB collision + material costs), rotate with **R**, right-click to demolish (half refund). Structures use the original castle wall / tower / gate / keep models.
@@ -131,7 +132,7 @@ See `.gitignore`.
 | N | homestead roster (assign villager jobs) |
 | L | the Chronicle (collected NPC lore) |
 | G | emote wheel (original minifig animations) |
-| I / C / J / K | inventory / crafting / quests / skills |
+| I / C / J / K | satchel / crafting / quests / abilities |
 | B | aerial build mode |
 | H | How to Play guide |
 | P | photo mode (free-fly camera, HUD hidden) |

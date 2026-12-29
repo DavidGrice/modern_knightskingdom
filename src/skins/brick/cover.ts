@@ -1,5 +1,5 @@
 import { mulberry32 } from '@/lib/rng';
-import { at, disc, polygon, radial, round, TURN } from '../paint';
+import { at, disc, polygon, radial, round, tint, TURN } from '../paint';
 import type { CoverView } from '../skin';
 
 type Pen = CanvasRenderingContext2D;
@@ -33,12 +33,6 @@ function sky(g: Pen, { w, h, cx, cy }: CoverView): void {
 /* ---------- the castle: its nought is the middle of its foot ---------- */
 /** a brick seen from in front: how wide a stud of it is, and how high it is */
 const WIDE = 25, HIGH = 30;
-
-/** `colour` with so much white in it, or black where it is less than nothing */
-function tint(colour: string, much: number): string {
-  const parts = [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16));
-  return `rgb(${parts.map((part) => Math.round(much > 0 ? part + (255 - part) * much : part * (1 + much)))})`;
-}
 
 /** a brick `many` studs wide, its upper left corner at x, y; its studs are to be seen where nothing stands on it */
 function brick(g: Pen, x: number, y: number, many: number, colour: string, bare: boolean): void {

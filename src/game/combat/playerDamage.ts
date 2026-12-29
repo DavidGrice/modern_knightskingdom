@@ -38,7 +38,8 @@ function armorReduction(inv: Partial<Record<ItemId, number>>, perks: string[] = 
   return Math.min(0.45, r);
 }
 
-export function damagePlayer(amount: number, opts?: { melee?: boolean; attacker?: EnemyData }) {
+/** (`arrow`: what struck him is an arrow or a bolt, against which some shields are better) */
+export function damagePlayer(amount: number, opts?: { melee?: boolean; arrow?: boolean; attacker?: EnemyData }) {
   // Wave 40 (A6) · the shared invincibility gate. Both the dodge-roll's own
   // burst and a successful parry (below) write iframeUntil — every damage
   // path in the game funnels through this one function (5 call sites,
@@ -57,6 +58,8 @@ export function damagePlayer(amount: number, opts?: { melee?: boolean; attacker?
   // what you built, and a knight in full harness behind a finished wall should
   // feel both.
   let dmg = amount * (1 - armorReduction(st.inventory, st.perks)) * (1 - fortDamageReduction());
+  // what the shield of the great hall takes off as well (mosaic/gifts.ts)
+  dmg *= st.gifts.hurtTimes * (opts?.arrow ? st.gifts.arrowTimes : 1);
   if (combatState.blocking && (st.inventory.shield ?? 0) > 0 && combatState.stamina > 10) {
     // Wave 40 (A6) · a parry is a MELEE-only skill-reward on top of the
     // existing hold-block (genre-correct scope, and every ranged/caster/
@@ -83,7 +86,7 @@ export function damagePlayer(amount: number, opts?: { melee?: boolean; attacker?
       st.notify('Parry!', true, 'shield');
     } else {
       dmg = Math.max(0, Math.round(dmg * 0.25 * 10) / 10); // unchanged — the existing hold-block reward stays exactly as good
-      combatState.stamina = Math.max(0, combatState.stamina - 14);
+      combatState.stamina = Math.max(0, combatState.stamina - 14 * st.gifts.blockStaminaTimes);
       audio.play('brick_collide', 0.7);
     }
   } else {

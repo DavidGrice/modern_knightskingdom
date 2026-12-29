@@ -5,6 +5,7 @@ import { SETTLEMENTS } from '../../data/settlements';
 import { tripSeconds } from '../../data/trips';
 import { JOBS, homeVillagers, tradesFor, villagerRequirement } from '../../data/villagers';
 import { worldEnv } from '../../env';
+import { NO_GIFTS } from '../../mosaic/gifts';
 import type { CharacterConfig, PlacedBuilding, Villager } from '../../types';
 import { SHELTER, setWorkSignal } from '../../workSignal';
 
@@ -232,7 +233,7 @@ describe('putting a villager to a trade', () => {
 });
 
 describe('the trip that pays them', () => {
-  const NOON = 0.5, trip = tripSeconds({ id: 'wat', name: 'Wat', job: 'lumberjack' }, []);
+  const NOON = 0.5, trip = tripSeconds({ id: 'wat', name: 'Wat', job: 'lumberjack' }, { perks: [], gifts: NO_GIFTS });
   /** what comes in from a woodcutter whose doings the AI tells of as `kind`, in the time of one trip */
   const wood = (kind: string) => {
     game().newGame(HERO);

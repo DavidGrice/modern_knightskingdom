@@ -12,6 +12,7 @@ import { hideoutPressure } from '../../hideouts';
 import { amountOf } from '../../data/items';
 import { missingText } from '../../repair';
 import { audio } from '@/lib/audio';
+import { haggleOf } from '../../data/pricing';
 import { counted, inSentence, listed } from '@/lib/words';
 import { placesIn, WORLD_DESTINATION_BY_ID } from '../../data/worlds';
 import { CLAIM_RADIUS } from '../../data/buildables';
@@ -209,7 +210,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
       const n = Math.min(amount, cap, held);
       if (n <= 0) return;
       const insuranceCost = insured
-        ? Math.ceil(caravanQuoteGold(item, n, st.attrSpent.wit ?? 0, st.perks.includes('silver_tongue'), st.perks.includes('honest_weight')) * CARAVAN_INSURANCE_RATE)
+        ? Math.ceil(caravanQuoteGold(item, n, haggleOf(st)) * CARAVAN_INSURANCE_RATE)
         : 0;
       if (insured && (st.inventory.gold ?? 0) < insuranceCost) {
         st.notify(`You need ${insuranceCost} gold to insure this caravan.`);
@@ -254,7 +255,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
         amount = Math.max(1, Math.round(amount * CARAVAN_LOSS_SURVIVE_FRACTION));
         damaged = true;
       }
-      const payout = caravanQuoteGold(run.item, amount, st.attrSpent.wit ?? 0, st.perks.includes('silver_tongue'), st.perks.includes('honest_weight'));
+      const payout = caravanQuoteGold(run.item, amount, haggleOf(st));
       const caravans = { ...st.caravans };
       delete caravans[key];
       set({ caravans, dirty: true });

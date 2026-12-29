@@ -129,7 +129,7 @@ export function routine(v: Villager, w: Walker, home: Spot, dt: number): string 
   // to the work for the first seven tenths of a trip, home with the load for the rest; a merchant keeps the stall
   const working = isWorkingHours(worldEnv.time), work = working ? worksite(v, home, st) : null;
   if (work) {
-    const hauling = v.job !== 'merchant' && tripDone(v, st.perks, st.villagerProgress[v.id]) >= 0.7;
+    const hauling = v.job !== 'merchant' && tripDone(v, st, st.villagerProgress[v.id]) >= 0.7;
     const to = hauling ? bestStore(st.buildings, (b) => inWorld(b, v.world)) ?? settlementAnchor(v.world, st.claimedWorlds) : work;
     const way = navSteer(w, to.x, to.z, dt);
     if (way.dist >= 1.7) return walk(w, way, hauling ? 0.95 : 1.1, dt); // a full sack slows the stride

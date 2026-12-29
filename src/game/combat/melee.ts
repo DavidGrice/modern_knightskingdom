@@ -108,7 +108,8 @@ export function playerAttack(): boolean {
   const orderBonus = (st.guild === 'knights' ? (atGuildMaxRank(st.guild, st.guildRanks, 'knights') ? 2 : 1) : 0)
     + (st.skillTree.includes('combat3') ? TALENT_FX.combat3.meleePlus : 0)
     + (st.skillTree.includes('combat4') ? TALENT_FX.combat4.meleePlus : 0) // Master-at-Arms mastery talent (Wave 52)
-    + Math.floor((st.attrSpent.might ?? 0) / 2) * ATTR_FX.might.meleePlusPerTwo; // Might attribute
+    + Math.floor((st.attrSpent.might ?? 0) / 2) * ATTR_FX.might.meleePlusPerTwo // Might attribute
+    + st.gifts.meleePlus; // the Cross on a shield (mosaic/gifts.ts)
   // Berserker trade-off: +30% damage with a weapon in hand specifically (its
   // own downside is the −20% max stamina above) — unarmed swings don't benefit
   const berserkerMult = held && st.perks.includes('berserker') ? PERK_FX.berserker.meleeTimes : 1;

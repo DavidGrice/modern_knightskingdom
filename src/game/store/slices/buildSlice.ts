@@ -7,8 +7,7 @@ import { buildingsIn } from '../../byWorld';
 // gameStore.ts still is, so whatever it (or any other slice) imports must never import the store (game/ground.ts's head
 // has what happened when this did).
 import { homeGroundY, visitedGroundAt } from '@/game/ground';
-import { CALLING_FX, TALENT_FX } from '../../data/effects';
-import { callingSignature } from '../../data/classes';
+import { swingTimes } from '../../data/derivedStats';
 import { capOf, labDamagedForm } from '../../data/labCapabilities';
 import {
   activeBuildRegion, BUILDABLE_BY_ID, KEEP_HOME_ONLY, MAX_STACK_HEIGHT, buildableForLabAsset, buildableHere, crossing, footprintsMeet, heightOf,
@@ -26,7 +25,6 @@ import { buildChallengeState, BUILD_CHALLENGE_ID, BUILD_CHALLENGE_TARGET } from 
 import { campaignBuildSite, placingCost } from '../../campaign';
 import { buildUndo, seq } from '../storeCounters';
 import { KEEP_SITE_ID, siteById, siteWrite } from '../../sites/sites';
-import { atGuildMaxRank } from '../storeHelpers';
 import { sharedActions } from './shared';
 import type { SliceCreator } from './types';
 
@@ -529,20 +527,8 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       // G-07 (OD-22) · a ruin is raised again for its whole bill, paid as the work on it starts (shared.ts's
       // payRebuild); with the stores short it waits — and the builders at it with it
       if (b.ruin && !(b.built ?? 0) && !payRebuild(id, def.name, def.cost, crew)) return;
-      // Builders' Guild passive + Sure Hammer/Raised Right talents — every
-      // swing bonus stacks additively (player's and builder villagers' alike).
-      // Wave 22: Warden of the Siege Works (max guild rank) sharpens the
-      // base passive itself, 0.30 -> 0.45. Wave 32: the Artisan calling's own
-      // small Builder's Eye passive stacks in too — every swing on ANY site
-      // counts a little extra, no membership required.
-      const swingBonus = (st.guild === 'builders' ? (atGuildMaxRank(st.guild, st.guildRanks, 'builders') ? 0.45 : 0.3) : 0)
-        + (st.skillTree.includes('building2') ? TALENT_FX.building2.swingPlus : 0)
-        + (st.skillTree.includes('building3') ? TALENT_FX.building3.swingPlus : 0)
-        + (st.skillTree.includes('building4') ? TALENT_FX.building4.swingPlus : 0) // Grand Architect mastery talent
-        + (callingSignature(st.character?.classId, 'building') ? CALLING_FX.building.swingPlus : 0);
-      const swing = amount * (1 + swingBonus);
       const before = b.built ?? 0;
-      const after = Math.min(1, before + swing);
+      const after = Math.min(1, before + amount * swingTimes(st));
       set({
         buildings: st.buildings.map((x) => (x.id === id ? { ...x, built: after } : x)),
         dirty: true,

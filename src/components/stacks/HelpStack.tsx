@@ -55,6 +55,11 @@ export function helpSteps(b: Bindings, device: InputDevice): Step[] {
       body: `${window('Quests', 'quests')} for the Quest Log. One chain of quests leads from “First Steps” to “Paladin’s Keep”, and each of them teaches you a skill or opens a new building. King Leo, Queen Leonora and others of the court come to see you on the way: press ${on('interact')} near them to talk, for they may have an errand for you. What a place offers you, a land to claim or a trial, is told above your weapons: ${touch ? 'tap it' : `hold ${on('accept')}`} to take it up.`,
     },
     {
+      title: 'Lay your shield',
+      mark: 'star',
+      body: `Whatever you do, you get better at it, and each level of a skill, up to its twelfth, brings you a plate in its color. ${window('Abilities', 'skills')} to lay them on your shield. Plates of one color that lie side by side make a field, and the larger it is, the more of that skill's talents it wakes. Nothing is for good: move them whenever you like, or let the shield lay itself.`,
+    },
+    {
       title: 'Build your homestead',
       mark: 'keep',
       body: `${build} for the build view, the land seen from above. Choose a piece on the right, point where it is to stand and hold ${touch ? 'your finger there' : 'left-click'}: what shows green will stand, what shows red will not.${touch ? '' : ' R turns it, and a right-click takes a piece away again for a part of what it cost.'} Begin with a campfire and a workbench; everything else grows from there.`,

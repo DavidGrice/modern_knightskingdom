@@ -173,7 +173,7 @@ function passesWithin(a: Vec, b: Vec, c: Vec, r: number): boolean {
 function strikesPlayer(b: Bolt, to: Vec): boolean {
   const { x, y, z } = playerState;
   if (!passesWithin(b.pos, to, { x, y: y + GROUND_LOS_Y, z }, PLAYER_GIRTH)) return false;
-  damagePlayer(b.damage);
+  damagePlayer(b.damage, { arrow: b.kind !== 'spell' });
   audio.play('thud', 0.6);
   return true;
 }
