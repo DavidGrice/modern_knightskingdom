@@ -69,15 +69,36 @@ it('he goes farther from the player for one of these than he otherwise would, bu
   expect([wants(), goesTo()]).toEqual([0, null]);
 });
 
-it('he does not linger over a marked one who has fallen: the next is his, or nobody', () => {
+it('he does not linger over one who has fallen: the next is his, or nobody', () => {
   const fallen = foe(4, 0), next = foe(14, 0);
   knows(fallen, next);
   mark(fallen, next);
   expect(goesTo()).toEqual({ x: 4, z: 0 });
   fallen.mob.state = 'dying';
   expect(goesTo()).toEqual({ x: 14, z: 0 });
+  clearMarks(); // (nor over one who was not marked)
+  tam.bb.threatLevel = 1;
+  expect(goesTo()).toEqual({ x: 14, z: 0 });
   useEnemyStore.getState().clear(); // (gone from the field, though not from his mind)
-  expect(wants()).toBe(0);
+  expect([wants(), goesTo()]).toEqual([0, null]);
+});
+
+it('one up on a wall is out of his reach, marked or not', () => {
+  const above = foe(6, 0), below = foe(14, 0);
+  above.mob.elevated = true;
+  knows(above, below);
+  tam.bb.threatLevel = 1;
+  expect(goesTo()).toEqual({ x: 14, z: 0 });
+  mark(above);
+  expect(goesTo()).toEqual({ x: 14, z: 0 });
+});
+
+it('he runs to where he hears a fight', () => {
+  const noise = ensureBelief(tam.bb, 'noise:combat', NOW);
+  noise.confidence = 0.35;
+  noise.lastKnownPosition.set(12, 0, 0);
+  tam.bb.threatLevel = 1;
+  expect([wants(), goesTo()]).toEqual([expect.closeTo(3), { x: 12, z: 0 }]);
 });
 
 it('he does not set out for one so far from the player that he would be turned back on the way', () => {
@@ -85,9 +106,12 @@ it('he does not set out for one so far from the player that he would be turned b
   knows(far);
   tam.bb.threatLevel = 1;
   expect([wants(), goesTo()]).toEqual([0, null]);
-  far.mob.x = 21;
+  far.mob.x = 20.5; // (within his reach from the end of his leash; yet from the side of it he would be turned back)
   knows(far);
-  expect([wants(), goesTo()]).toEqual([expect.closeTo(3), { x: 21, z: 0 }]);
+  expect([wants(), goesTo()]).toEqual([0, null]);
+  far.mob.x = 19.5;
+  knows(far);
+  expect([wants(), goesTo()]).toEqual([expect.closeTo(3), { x: 19.5, z: 0 }]);
 });
 
 it('he goes for nobody of whom he does not know', () => {

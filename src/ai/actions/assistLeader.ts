@@ -40,7 +40,7 @@
 //     precedent) — that risk cannot occur for a single dedicated entity, so
 //     omitting these is a reasoned call, not an oversight.
 import { companionStrike, registerCompanionCombat } from '@/game/companion';
-import { foesIn } from '@/game/combat';
+import { foesIn, type EnemyData } from '@/game/combat';
 import { attackClip, loadoutArms } from '@/game/combat/fightClips';
 import { anyMarks, markedFoe } from '@/game/markedFoes';
 import { useGameStore } from '@/game/store/gameStore';
@@ -49,32 +49,35 @@ import { COMBAT } from '../config';
 import type { Agent } from '../core/Agent';
 import type { Belief } from '../core/Blackboard';
 import type { Action } from '../core/Reasoner';
-import { enemyBeliefId } from '../perception/Belief';
+import { enemyBeliefId, mobIdOf, nearestNoticedHostile } from '../perception/Belief';
 import { BOOL_CURVE, type Curve } from '../core/curves';
-import { MeleeEngageActivity, threatOf, type MeleeFighter } from './meleeEngage';
+import { MeleeEngageActivity, type MeleeFighter } from './meleeEngage';
 
-const { reach, leashDistance, markLeashDistance } = COMBAT.engageCompanion;
+const { leashDistance, markLeashDistance } = COMBAT.engageCompanion;
 const fromPlayer = ({ x, z }: { x: number; z: number }) => Math.hypot(playerState.x - x, playerState.z - z);
 
-/** The foe whom the player has marked for him to fight, by what he knows of them (perception/MarkSense.ts): none who is farther
- *  from the player than he goes, and none who has fallen. */
+/** (no blade reaches somebody up on a wall: that is for bows and engines) */
+const inTheFight = ({ mob }: EnemyData): boolean => mob.state !== 'dying' && !mob.elevated;
+const within = (leash: number, { lastKnownPosition }: Belief): boolean => fromPlayer(lastKnownPosition) <= leash;
+
+/** the foe whom the player has marked for him to fight, by what he knows of them (perception/MarkSense.ts) */
 function markedFor(agent: Agent): Belief | null {
   if (!anyMarks()) return null;
-  const known: { id: number; at: Belief }[] = [];
-  for (const { id, mob } of foesIn(agent.region)) {
-    const at = mob.state === 'dying' ? undefined : agent.bb.beliefs.get(enemyBeliefId(id));
-    if (at && fromPlayer(at.lastKnownPosition) < markLeashDistance) known.push({ id, at });
-  }
+  const known = foesIn(agent.region).filter(inTheFight).flatMap(({ id }) => {
+    const at = agent.bb.beliefs.get(enemyBeliefId(id));
+    return at && within(markLeashDistance, at) ? [{ id, at }] : [];
+  });
   const { x, z } = agent.position;
   return markedFoe(known, ({ at }) => Math.hypot(at.lastKnownPosition.x - x, at.lastKnownPosition.z - z))?.at ?? null;
 }
-/** Whom he fights: whoever is marked, or else the nearest he has noticed, if he need not leave the player for them. (To set out
- *  for one whom he may not follow so far is to be turned back on the way, and to set out again.) */
+/** Whom he fights: whoever is marked, or else the nearest he has noticed, or a noise. Nobody farther from the player than he goes,
+ *  for then he would be turned back on the way, and set out again, and be turned back. */
 function tamsFoe(agent: Agent): Belief | null {
-  const marked = markedFor(agent);
-  if (marked) return marked;
-  const threat = threatOf(agent);
-  return threat && fromPlayer(threat.lastKnownPosition) <= leashDistance + reach ? threat : null;
+  const { x, z } = agent.position;
+  return markedFor(agent) ?? nearestNoticedHostile(agent.bb, x, z, (at) => {
+    const id = mobIdOf(at.entityId);
+    return within(leashDistance, at) && (id === null || foesIn(agent.region).some((foe) => foe.id === id && inTheFight(foe)));
+  });
 }
 const tamsLeash = (agent: Agent): number => (markedFor(agent) ? markLeashDistance : leashDistance);
 

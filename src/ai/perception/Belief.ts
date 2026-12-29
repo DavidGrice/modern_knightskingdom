@@ -88,8 +88,10 @@ export function neighborIdOf(beliefId: string): string {
  *  about whether there is anything to react to. Returns the live `Belief`
  *  object rather than a copy — every caller reads it within the same think
  *  tick, and allocating a summary object per agent per tick is the §0.4 waste
- *  this system keeps having to go back and remove. */
-export function nearestNoticedHostile(bb: Blackboard, x: number, z: number): Belief | null {
+ *  this system keeps having to go back and remove.
+ *
+ *  `counts` leaves out whoever is none of this agent's business. */
+export function nearestNoticedHostile(bb: Blackboard, x: number, z: number, counts?: (belief: Belief) => boolean): Belief | null {
   const min = PERCEPTION.belief.noticedAt;
   let best: Belief | null = null;
   let bestD2 = Infinity;
@@ -98,7 +100,7 @@ export function nearestNoticedHostile(bb: Blackboard, x: number, z: number): Bel
     const dx = b.lastKnownPosition.x - x;
     const dz = b.lastKnownPosition.z - z;
     const d2 = dx * dx + dz * dz;
-    if (d2 >= bestD2) continue;
+    if (d2 >= bestD2 || (counts && !counts(b))) continue;
     bestD2 = d2;
     best = b;
   }
