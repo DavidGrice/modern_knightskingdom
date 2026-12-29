@@ -222,6 +222,8 @@ export const PERSISTED_FIELDS = {
   hideouts:            { fresh: () => freshHideouts(0) },                  // legacy load differs
   // whom they have met on the open road, and what is remembered of it there (game/encounters/)
   road:                { fresh: () => ({ met: {}, notes: {}, calm: 0 }), load: 'merge' },
+  // what has happened in the realm of late, and on which day (game/chronicle.ts)
+  chronicle:           { fresh: () => [] },
 } satisfies { [K in PersistedKey]: FieldSpec<K> };
 
 /** Every persisted key, in wire order (derived — never hand-listed). */

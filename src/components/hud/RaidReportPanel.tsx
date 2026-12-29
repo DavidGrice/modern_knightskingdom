@@ -1,7 +1,7 @@
 'use client';
 // G-07 · the raid report: what a raid the player fell out of came to — knocked out mid-raid, or away with his garrison
-// down (game/directors/raidSettle.ts) — read on waking at dawn, or on coming home. One report, the last raid's: there is
-// no chronicle of events (ChroniclePanel is a gallery of lore lines); G-25's dispatches will keep them.
+// down (game/directors/raidSettle.ts) — read on waking at dawn, or on coming home. One report, the last raid's: that
+// there was a raid at all is kept in the Chronicle (game/chronicle.ts).
 import { useGameStore } from '@/game/store/gameStore';
 import { goodsNamed, haulOf } from '@/game/plunder';
 import type { RaidReport } from '@/game/raidResolver';

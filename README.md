@@ -71,7 +71,7 @@ See `.gitignore`.
 - **The Sealed Crypt** — a procedural dungeon, gated behind Knight rank (open the Travel Map for "Descend"): a fresh chain of stone chambers every visit, real corridors with real wall collision, skeletons/bandits to clear and Gilbert the Bad waiting in the boss room, paying out gold and materials on a full clear.
 - **Deeds** — 24 achievements, from "Timber!" to "Knight of Leo's Court", awarded live with notifications and collected in a gallery inside the Abilities panel (K).
 - **A village first, a royal court later** — the game opens as a small farm: two generic villagers (a farmer and a miller) are the only folk around at the start. King Leo, Queen Leonora, Richard the Strong and John of Mayne arrive in person one at a time as you complete their gating quest, so the realm's cast grows with your progress instead of greeting you all on day one. Once revealed, talk to them (E) for a dialogue panel with their original voice greeting and portrait; the queen, quartermaster and master-at-arms offer repeatable errands (gather, build, slay) for XP and supplies. The first time you meet Leo, Leonora or Richard, they open with a short voiced introduction — genuine lines of theirs pulled from the original game's 371-line challenge/tutorial voice-over bank, advanced with Continue or skipped outright — before settling into their regular flavor lines and errands for every visit after.
-- **The Chronicle (L)** — every one-time voiced introduction you unlock (Leo, Leonora, Richard) is preserved verbatim in an in-game record, each line replayable on demand. A small archive of the original game's real voice-over bank, growing as you meet more of the realm's cast.
+- **The Chronicle (L)** — what has happened to your kingdom, day by day: raids, dragons, Cedric, walls that fell, folk who came to live with you, settlements founded. It keeps the last forty things, and travelers on the road tell you of the latest. Below them stands every one-time voiced introduction you have unlocked (Leo, Leonora, Richard), each line replayable on demand.
 - **Villager recruitment** — grow your homestead (beds + total structures) and villagers wander in on their own to settle. Open the roster (N) to assign each one a job — Lumberjack, Miner or Farmer — and they'll periodically deliver wood, stone or wheat to your stores while they wander the grounds.
 - **Castle interior** — once you've raised the Grand Keep, walk up to it and press E to step inside its furnished great hall: a real LEGO throne, crest banners, a banquet table with goblets, and a treasure chest (extracted from the original jousting-set model) that pays out a one-time gold reward and its own Deed. The hall is a permanent, sealed room — no walk-in door, so it can't be stumbled into except through the keep you built.
 - **Walkable structures** — climb onto anything within a step (~0.55m): build brick staircases up your walls, stand on the battlements, and duck under raised pieces. Walk off the edge and you fall.
@@ -130,7 +130,7 @@ See `.gitignore`.
 | F / O | record the foe you look at / the collection book |
 | M | toggle minimap size |
 | N | homestead roster (assign villager jobs) |
-| L | the Chronicle (collected NPC lore) |
+| L | the Chronicle (what has happened, and what the court has told you) |
 | G | emote wheel (original minifig animations) |
 | I / C / J / K | satchel / crafting / quests / abilities |
 | B | aerial build mode |

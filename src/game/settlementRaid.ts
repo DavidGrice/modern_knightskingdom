@@ -136,6 +136,17 @@ export function startSettlementRaid(destId: string, source: RaidSource | null = 
   settlementRaidState.fought = false;
 }
 
+/** Left mid-fight, or knocked out in it: its hostiles go at once, and it counts as a loss at whatever HP the plot was left
+ *  at, same "can retry on the same ground without destination ever changing" reasoning challengeModes.ts's own Defend
+ *  branch documents. */
+export function abandonSettlementRaid(st: Pick<Store, 'resolveSettlementRaid'>, deps: Pick<WaveDeps, 'removeByWorld'>): void {
+  const r = settlementRaidState;
+  if (!r.active || !r.destId) return;
+  r.active = false;
+  deps.removeByWorld(r.destId);
+  st.resolveSettlementRaid(r.destId, false, r.plotHp / SETTLEMENT_RAID_START_HP);
+}
+
 type Store = ReturnType<typeof import('./store/gameStore').useGameStore.getState>;
 /** what a frame of the raid reads of the game store: ONE snapshot, taken by the component at the top of its frame */
 export type SettlementRaidTickStore = Pick<
@@ -199,16 +210,7 @@ export function tickSettlementRaid(
   // Active raid
   const destId = r.destId;
   if (!destId) { r.active = false; return; }
-  if (st.destination !== destId) {
-    // left mid-fight — clean up its hostiles immediately and count it a
-    // loss at whatever HP the plot was left at, same "can retry on the
-    // same ground without destination ever changing" reasoning
-    // challengeModes.ts's own Defend branch documents.
-    r.active = false;
-    deps.removeByWorld(destId);
-    st.resolveSettlementRaid(destId, false, r.plotHp / SETTLEMENT_RAID_START_HP);
-    return;
-  }
+  if (st.destination !== destId) return abandonSettlementRaid(st, deps);
   const claim = st.claimedWorlds[destId];
   if (!claim) { r.active = false; deps.removeByWorld(destId); return; }
 

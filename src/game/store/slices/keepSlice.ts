@@ -11,7 +11,7 @@ import {
 import { BUILDABLE_BY_ID } from '../../data/buildables';
 import { missingText, repairCost } from '../../repair';
 import { audio } from '@/lib/audio';
-import { aName, capital, theName } from '@/lib/words';
+import { aName, capital, spokenName, theName } from '@/lib/words';
 import { builtUnderRaid } from '../../barks';
 import { buildUndo, seq } from '../storeCounters';
 import { sharedActions } from './shared';
@@ -49,8 +49,9 @@ export interface KeepSlice {
   /** G-36 · one hammer swing's worth of work on a site socket's piece — a new one, or a ruin being rebuilt */
   workSitePart: (siteId: string, socketId: string, amount: number, crew?: boolean) => void;
   /** G-36 · a raised piece on a site takes siege damage. Wave 68 (G-05): at 0 HP it lies in ruins — its part kept,
-   *  `ruined` set and its work back to 0, a breach to rebuild — where it was knocked down for half its materials */
-  damageSitePart: (siteId: string, socketId: string, amount: number, cause?: string) => void;
+   *  `ruined` set and its work back to 0, a breach to rebuild — where it was knocked down for half its materials. `byFoes`: it is written down
+   *  then, if it falls at home (docs/rules/chronicle.md); what the player's own engines, charges and ram bring down is not */
+  damageSitePart: (siteId: string, socketId: string, amount: number, cause?: string, byFoes?: boolean) => void;
   /** G-05 · make a damaged, standing piece on a site whole, for repair.ts's repairCost of its HP lost */
   repairSitePart: (siteId: string, socketId: string) => void;
   /** G-02 · open a gate standing on a site's socket (the gatehouse) if it is shut, shut it if it is open */
@@ -59,7 +60,7 @@ export interface KeepSlice {
   /** the same three on the home keep (site 'keep') */
   raiseKeepPart: (socketId: string, partId: string) => void;
   workKeepPart: (socketId: string, amount: number) => void;
-  damageKeepPart: (socketId: string, amount: number, cause?: string) => void;
+  damageKeepPart: (socketId: string, amount: number, cause?: string, byFoes?: boolean) => void;
 
   /** J51 · pick the whole foundation up — every socket's part/progress/HP
    *  travels with it, ready to set down again via the same movingBuilding
@@ -160,7 +161,7 @@ export const createKeepSlice: SliceCreator<KeepSlice> = (set, get) => {
       }
     },
 
-    damageSitePart: (siteId, socketId, amount, cause) => {
+    damageSitePart: (siteId, socketId, amount, cause, byFoes) => {
       const st = get();
       const site = siteById(st, siteId);
       if (!site) return;
@@ -187,6 +188,7 @@ export const createKeepSlice: SliceCreator<KeepSlice> = (set, get) => {
         }),
         dirty: true,
       });
+      if (byFoes && siteId === KEEP_SITE_ID) st.recordEvent('fell', spokenName(part.name));
       audio.play('brick_collide', 0.8);
       // (G-15b · a band's stronghold's is the band's to rebuild, not his)
       st.notify(`The ${part.name} ${cause ?? 'was knocked down'} and is a ruin now.${siteId === KEEP_SITE_ID ? ' You can rebuild it.' : ''}`, true, 'warn');
@@ -228,7 +230,7 @@ export const createKeepSlice: SliceCreator<KeepSlice> = (set, get) => {
 
     raiseKeepPart: (socketId, partId) => get().raiseSitePart(KEEP_SITE_ID, socketId, partId),
     workKeepPart: (socketId, amount) => get().workSitePart(KEEP_SITE_ID, socketId, amount),
-    damageKeepPart: (socketId, amount, cause) => get().damageSitePart(KEEP_SITE_ID, socketId, amount, cause),
+    damageKeepPart: (socketId, amount, cause, byFoes) => get().damageSitePart(KEEP_SITE_ID, socketId, amount, cause, byFoes),
 
     pickupKeep: () => {
       const st = get();

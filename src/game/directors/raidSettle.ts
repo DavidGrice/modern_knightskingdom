@@ -8,7 +8,7 @@
 import { useGameStore, type GameState } from '@/game/store/gameStore';
 import { captainFights } from '@/game/combat/captain';
 import { foesIn, useEnemyStore, type EnemyData } from '@/game/combat/enemyStore';
-import { isHomeBuilding, type CaptainDeed, type ItemId, type Villager } from '@/game/types';
+import { isBuilt, isHomeBuilding, type CaptainDeed, type ItemId, type Villager } from '@/game/types';
 import { BUILDABLE_BY_ID } from '@/game/data/buildables';
 import { ATTACK_CD, ATTACK_DMG, breakPoint } from '@/game/data/enemies';
 import { KEEP_PART_BY_ID } from '@/game/data/keep';
@@ -27,10 +27,11 @@ import { exposeDebug } from '@/lib/debugHooks';
 import { RANGED_ATTACK_CD, RANGED_DMG } from '@/game/enemyAi/engage';
 import { batterable } from '@/game/enemyAi/targeting';
 import { captainInRaid } from '@/game/captainWords';
-import { hideoutOf, raidersNamed } from '@/game/hideouts';
+import { hideoutOf, raidersCalled, raidersNamed } from '@/game/hideouts';
 import { raidSeedFor } from './approach';
-import { raidActive, raidDowned, raidLost, raidPlan } from './state';
+import { raidActive, raidDowned, raidLost, raidPlan, raidTold } from './state';
 import { gameClock } from '../clock';
+import { spokenName } from '@/lib/words';
 
 /** a bandit's pace on foot (enemyAi/movement.ts's speedOf): how soon a thief walking in is at the stores */
 const THIEF_PACE = 2.7;
@@ -94,7 +95,7 @@ function homePieces(st: GameState): RaidPiece[] {
   for (const b of st.buildings) {
     if (!isHomeBuilding(b) || b.type === 'keep') continue;
     const name = BUILDABLE_BY_ID[buildingBase(b, st.buildingHp[b.id])]?.name ?? b.type;
-    out.push({ ref: b.id, name, x: b.x, z: b.z, batters: batterable(st, b), ruin: !!b.ruin });
+    out.push({ ref: b.id, name, x: b.x, z: b.z, batters: batterable(st, b), ruin: !!b.ruin, stands: isBuilt(b) && !b.ruin });
   }
   const site = siteById(st, KEEP_SITE_ID);
   if (site) {
@@ -104,7 +105,7 @@ function homePieces(st: GameState): RaidPiece[] {
       const at = siteSocketWorld(site, sock.id)!;
       out.push({
         ref: `keep:${sock.id}`, name: KEEP_PART_BY_ID[partId]?.name ?? 'Keep piece', x: at.x, z: at.z,
-        batters: siteStands(site, sock.id) && siteGate(site, sock.id) !== 'open', ruin: !!site.ruined?.[sock.id],
+        batters: siteStands(site, sock.id) && siteGate(site, sock.id) !== 'open', ruin: !!site.ruined?.[sock.id], stands: siteStands(site, sock.id),
       });
     }
   }
@@ -128,12 +129,16 @@ export function settleRaid(st: GameState, away = false): RaidSettlement | null {
   if (haulOf(s.taken)) st.addItems(out);
   if (haulOf(s.recovered)) { st.addItems(s.recovered, 'grant'); addGoods(raidHaul.recovered, s.recovered); }
   gotAway(st, s.stolen);
-  if (s.ruined.length || s.razed.length) st.wreckPieces(s.ruined.map((p) => p.ref), s.razed.map((p) => p.ref));
+  const wrecked = [...s.ruined, ...s.razed], fell = wrecked.filter((p) => p.stands);
+  if (wrecked.length) st.wreckPieces(s.ruined.map((p) => p.ref), s.razed.map((p) => p.ref));
+  if (fell.length) st.recordEvent('fell', spokenName(fell[0].name), fell.length);
   for (const id of s.downed) {
     const ds = defenderState[id];
     if (ds) Object.assign(ds, { hp: 0, state: 'downed', downedUntil: gameClock.now() + DOWNED_RECOVER_MS });
   }
   raidLost.current = s.outcome === 'lost';
+  st.recordEvent(raidLost.current ? 'raidLost' : 'raidWon', raidPlan.source ? raidersCalled(raidPlan.source, st.hideouts) : undefined);
+  raidTold.current = true;
   if (raidLost.current && raidPlan.captain && captainFights(null)) raidPlan.captain.deed ??= 'won';
   const gone = new Set(raiders);
   useEnemyStore.setState({ enemies: useEnemyStore.getState().enemies.filter((e) => !gone.has(e)) });

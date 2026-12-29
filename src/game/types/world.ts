@@ -413,6 +413,23 @@ export interface RoadMemory {
   calm: number;
 }
 
+/** what can happen in the realm that is worth keeping: how each is told is in data/happenings.ts */
+export type HappeningKind =
+  | 'raidWon' | 'raidLost' | 'settlementWon' | 'settlementLost' | 'fell'
+  | 'dragonRouted' | 'dragonLeft' | 'blackDragonRouted' | 'blackDragonLeft'
+  | 'cedricRouted' | 'cedricLeft' | 'cedricTaken' | 'cedricFree'
+  | 'campBurned' | 'joined' | 'newcomer' | 'founded';
+
+/** Something that happened (game/chronicle.ts): SaveGame.chronicle */
+export interface Happening {
+  kind: HappeningKind;
+  day: number;
+  /** who did it, what fell, or where it was, as it stands within a sentence */
+  name?: string;
+  /** how many fell; absent: one */
+  count?: number;
+}
+
 /** a claimed template-world building plot: centered wherever the player
  *  stood when they claimed it, leveled to that one sampled ground height */
 export interface ClaimedPlot {

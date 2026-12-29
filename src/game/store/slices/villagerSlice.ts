@@ -242,6 +242,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
         villagers: [...st.villagers, villager],
         dirty: true,
       });
+      st.recordEvent('joined', name); // (they were neighbors all along)
       audio.play('treasure', 0.7);
       st.notify(`${name} joins your homestead! Give them a job in the roster ({roster}).`, true, 'people');
     },
@@ -268,6 +269,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       const entry = roadEntry();
       arriveByRoad(villager.id, entry.x, entry.z);
       set({ villagers: [...st.villagers, villager], dirty: true });
+      st.recordEvent('newcomer', name);
       // G-09 · a newcomer's own (GenG) greeting, where it was King Leo's — beside the voice channel, never cutting a
       // line being spoken
       audio.playOnDemand('greeting_villager', 0.5);
