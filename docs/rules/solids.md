@@ -8,6 +8,7 @@
 - Whoever shoots leans over what is close before him (`LEANS` in `src/game/nav/lineOfSight.ts`), but never sees through the wall he stands on.
 - **Where guards stand** is worked out from the piece's shape: `src/game/data/posts.ts` (`postOf`, `postOn`), and on a castle's foundation `sitePost` in `src/game/sites/sites.ts`, which gives one only on pieces that are `manned` in `src/game/data/keep.ts`. A post has a `gap` (where a climber comes over), a `bow` (the crossbow through the gap) and a `blade` (clear of the stone).
 - **Ladders:** `src/game/interaction/climb.ts`. A ladder reaches 1.4 m over its top, and ladders within 2 m count as one.
+- The camera behind the player stays on their side of whatever is solid, and inside the walls of a room (`clearWay` in `src/components/fps/cameraRig.ts`). It goes past trees and rocks. When it is less than a meter from their head, their figure is not drawn.
 - What stands about outdoors is solid too: `sceneryIn(world)` in `src/game/scenery.ts`, `campParts` in `src/game/hideoutCamp.ts`.
 - The stone of a castle wall is not in the middle of its model, because the walk hangs out to one side. So a placed wall is shifted until its stone stands on the line it was placed on (`standsAt`); a wall on a castle's foundation is not.
 - Tests: `src/testing/solids.ts` (`solidOf`) and `src/testing/ground.ts` (`plate`, `block`, `slope`), laid with `mountGround` from `src/game/ground.ts`. A test that steps an enemy in another world has to lay its ground first, or he walks under the walls. In the running game: `__kksolids(world)`.

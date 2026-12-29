@@ -963,7 +963,7 @@ describe('the Knighthood', () => {
     const pos = { current: new THREE.Vector3(NPC_KING.x, 17, NPC_KING.z - 2.4) };
     /** how far off the line from the camera to the King somebody stands */
     const off = (who: { x: number; z: number }) => {
-      placeCamera(game(), cam, pos, { current: Math.PI }, { current: 0 });
+      placeCamera(game(), cam, pos, { current: Math.PI }, { current: 0 }, 1);
       const [dx, dz] = [NPC_KING.x - cam.position.x, NPC_KING.z - cam.position.z];
       return Math.abs((who.x - cam.position.x) * dz - (who.z - cam.position.z) * dx) / Math.hypot(dx, dz);
     };

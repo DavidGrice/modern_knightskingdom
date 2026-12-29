@@ -175,7 +175,7 @@ export default function PlayerController() {
     publishPlayerState(st, frozen, kb, isDown, pos, yaw, pitch, grounded);
     readAim(st, camera, aimTimer, frozen, dt);
     pinNameplate(camera, gl);
-    placeCamera(st, camera, pos, yaw, pitch);
+    placeCamera(st, camera, pos, yaw, pitch, dt);
   }, THEN_THE_PLAYER);
 
   return null;
