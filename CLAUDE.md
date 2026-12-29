@@ -3,7 +3,7 @@
 ## Mandatory: browser automation for live/Playwright testing
 
 This project is verified live via real, GPU-rendered Chrome (never a stubbed/mocked
-DOM) — see `ROADMAP.md`'s own per-wave verification entries. Every agent that drives a
+DOM) — see `docs/history/ROADMAP.md`'s own per-wave verification entries. Every agent that drives a
 browser against `npm run dev` in this repo (implement/verify/fix passes, ad hoc smoke
 scripts, anything using Playwright or `playwright-core`) MUST launch it so it cannot
 touch the real machine's mouse pointer or make audible sound. This has directly and

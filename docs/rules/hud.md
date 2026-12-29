@@ -1,0 +1,14 @@
+# What one sees while playing
+
+General rules: [interface.md](interface.md).
+
+- `components/hud/HUD.tsx` says **which** parts are there, `hud.css` **where** each stands (its comments explain the layers and the grid), the style how it looks. How it folds on small windows: `hud/folds.ts`.
+- The kit's parts for it are in `ui/kit/readings.tsx`.
+- Read the game with `useReading(read, every)` or `useRafPoll(every, look)`: one shared loop. A picture in the HUD, such as the portrait, is drawn only when it changes. (The minimap, the compass and the wheel of orders are older and do it their own way: no models to copy.)
+- The rules behind it are free of React: `src/game/inPlay.ts` (`awake`, `afoot`, `inPlay`), `offers.ts` (claims and trials, held for 0.6 s), `hotkeys.ts` (`act(action)`, `canDo(action)`), `combat/readied.ts`; `hud/eventWords.ts` (what is cried out) and `hud/taskWords.ts` (what there is to do).
+- **A prompt** is `{words, key, held, aside}`: the verb first, sentence case, "the" before the thing ("Chop the tree"). Names keep their capitals, and possessive names stand without "the" ("Richard's Cannon"). `aside` means it stands there all the while (dismount, leave) and so goes over the belt.
+- What a finger is to press has to lie above `.touch-controls`. `fireEvent.click` does not notice when it doesn't, so `HUD.test.ts` compares the layers.
+- **Sizes of phones** as browsers really show them, with their bars: 390x664 and 360x640 upright; 780x310, 750x340 and 667x331 sideways. Tablets: 1024x768 and 768x1024.
+- Nothing may shine through a number on a bar.
+- Key X is kept free on foot, for marking enemies.
+- Tests: `@/testing/frames` (frames run when the test says so), `@/testing/session` (`HERO`, `game()`, `begin(changes)`), `@/testing/strings` (`stringsIn(file)`: every text in a source file, without its comments and imports).

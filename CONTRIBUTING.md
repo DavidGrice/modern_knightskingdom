@@ -1,5 +1,11 @@
 # Working on this repo
 
+What gets built next, and why, is in [PLAN.md](PLAN.md). **Before you write code,
+read [docs/rules](docs/rules/README.md):** short pages on how things are done
+here, one per subject, so that a thing is solved once and in one place. What is
+known to be wrong is in [docs/known-faults.md](docs/known-faults.md); if you mend
+something on that list, take it off in the same pull request.
+
 `main` is protected. Nothing lands on it except through a pull request that
 passes CI.
 
@@ -25,6 +31,16 @@ the one already open.
 
 If you ever open a PR by hand instead (the web UI, `gh pr create`), that
 still works too — `auto-merge.yml` arms it the same way.
+
+**When several pieces of work run side by side,** their order matters more than
+speed. Then turn the PR into a draft right after it opens: a draft does not
+merge, while turning auto-merge off lasts only until the next push. When its
+turn comes, bring it up to the latest `main` and mark it ready, and it merges
+once its checks are green.
+
+The pull request is the record of what changed, why, and how it was checked.
+With a single commit, its message becomes the title and the text of the PR, so
+write it there. There is no log file to add to.
 
 ## Branch naming — enforced by CI
 
@@ -69,7 +85,7 @@ only on a machine that has them. None of it is written by hand:
 | --- | --- |
 | `src/game/data/places.measured.json`: the ground under everybody's place in the eight worlds | `npx vitest run src/game/data/places.test.ts -u`, after moving a place |
 | `src/game/data/setPlans.measured.json`: the workshop's sets, part by part in the order they are set | `npx vitest run src/game/data/setPlans.test.ts -u` |
-| `src/lib/modelPoses.generated.json`: what puts the parts right that lie wrong in our model files; `src/game/data/bakedParts.generated.json`: what in the original's maps is no ground to stand on, the figures standing about and the raised drawbridges; `src/lib/rig/figures.generated.json`: how the original's minifigures hang together, where their joints are and what each hand holds; `src/lib/modelColours.generated.json`: the colours of the original's that our model files leave out, its gold and silver among them; `src/lib/modelCloths.generated.json`: which parts of the models are flags and banners, and how the original waves each | `tools/model-parts.py`, from the original's own `.lca` files; its head says how |
+| `src/lib/modelPoses.generated.json`: what puts the parts right that lie wrong in our model files; `src/game/data/bakedParts.generated.json`: what in the original's maps is no ground to stand on, the figures standing about and the raised drawbridges; `src/lib/rig/figures.generated.json`: how the original's minifigures hang together, where their joints are and what each hand holds; `src/lib/modelColours.generated.json`: the colours of the original's that our model files leave out, its gold and silver among them; `src/lib/modelCloths.generated.json`: which parts of the models are flags and banners, and how the original waves each; `src/lib/movingParts.generated.json`: what moves on a model, such as an engine's arm or a gate's portcullis, and about which axis | `tools/model-parts.py`, from the original's own `.lca` files; its head says how |
 
 The tests hold the first two against the models wherever those are, and
 everywhere else go by what is written. `tools/` is run by hand: neither the game
@@ -171,7 +187,8 @@ and a full CI re-run each time `main` moves. Off, a PR can merge having been
 tested against a slightly older `main` — the exposure is a *semantic* conflict
 (two branches that pass alone and break together), which git will not flag as
 a text conflict because there isn't one. At one PR in flight that risk is
-negligible. **Turn it on if you start stacking parallel work.**
+negligible. With several, bring each branch up to the latest `main` before it
+merges, as said under "The loop", or turn this setting on.
 
 Note the ruleset's name describes the workflow it supports, not what it does:
 it is the branch protection. The auto-merge behaviour itself lives in

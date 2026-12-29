@@ -1,0 +1,56 @@
+# The rules of this code
+
+Short pages, one per subject. Each says how something is done here, where it lives, and often which test holds it. They exist so that a thing is solved once and in one place. Read this page, then the ones your work touches.
+
+| Read this | before you touch |
+| --- | --- |
+| [scale.md](scale.md) | the size of any model, or placing one somewhere |
+| [drawing.md](drawing.md) | models, colors, light, shadows, fire, flags, sky, grass, shaders |
+| [pieces.md](pieces.md) | building pieces, building sites, gates and doors, the build view's ghosts |
+| [solids.md](solids.md) | what stops people and shots, where guards stand, ladders |
+| [engines.md](engines.md) | siege engines, carts, and which way a piece looks |
+| [figures.md](figures.md) | figures, their looks, hands, weapons and animations |
+| [interface.md](interface.md) | any screen or window, and the styles of the interface |
+| [screens.md](screens.md) | the front door, making a knight, the pause and error cards |
+| [hud.md](hud.md) | what one sees while playing, prompts, keys, phones |
+| [original-files.md](original-files.md) | what the original game's files mean, and what was lost when they were converted |
+
+A page that no longer matches the code is a fault like any other: put it right in the pull request that changed the rule.
+
+## Rules for all of the game's code
+
+**Time.** Fights and countdowns read `gameClock.now()` (`src/game/clock.ts`), which stands still while the game is paused. What goes on without the player, or is written into the save, goes by `Date.now()`: taxes, caravans, the market, crops, felled trees. A moment by the game's clock means nothing in the next session. Whatever acts in the world runs in `useWorldFrame`; `useFrame` is for what only looks (a turning wheel, water) or looks at the pause itself. Every frame runs in the same order: the clock, the player, then everybody else, so whoever follows the player is not a frame behind.
+
+**Worlds.** The homestead is `null`; the eight worlds, the challenge grounds, the Crypt and the arena have an id (`src/game/data/worlds.ts`). They overlap in coordinates, so whoever looks for something near a place asks `foesIn(world)` (`src/game/combat/enemyStore.ts`) or `buildingsIn(list, world)` (`src/game/byWorld.ts`), never the whole list. `template-09` in the list of worlds is the homestead's own land and no place to travel to.
+
+**Places in the worlds** (arrivals, residents, guild halls, plots) stand in `src/game/data/places.ts` and are read through `placeAt` and `placesIn` (`src/game/data/worlds.ts`). After moving one, measure it anew (see the table in [CONTRIBUTING](../../CONTRIBUTING.md)). The outlaws' hideouts are in `data/hideouts.ts`, a settlement's trees and ore in `data/settlements.ts`.
+
+**Heights of the ground** come only from `src/game/ground.ts`. What moves asks it in every frame; for what stands still there is `components/world/useGround.ts`. A ground group holds the ground and nothing else: anything more in it lifts whoever walks into it.
+
+**Which way somebody looks:** `src/game/facing.ts`. 0 is north (-z) and the angle grows to the left. Never add `Math.PI` to somebody's direction by hand. A placed piece keeps a model's turn, where 0 points to +z. An engine that somebody works goes by `facing.ts` like everybody else (`stands` and `yaw` in `src/game/engines.ts`); `lookOf` and `turnToLook` (`src/game/data/fronts.ts`) turn the one into the other.
+
+**Keys.** An action that one press carries out is a row in `HOTKEYS` (`src/game/hotkeys.ts`). Two older ones, the dodge roll and the size of the map, are still read elsewhere (`CombatController.tsx`, `Minimap.tsx`). Every action also has its label and its usual key in `src/game/data/keybinds.ts` (`KEYBIND_GROUPS`, `DEFAULT_KEYBINDS`). A new one goes last there: of two actions on one key the first is obeyed, so a new one higher up would take a key the player has given to something else. Keys that are held, such as walking and `interact`, are read in `components/fps/input/`. Words that name a key use a placeholder such as `{build}`, so they show the player's own key.
+
+**Buildings** leave the game only through `withoutBuildings` (`src/game/buildingRecords.ts`): everything kept about a piece goes with it. Rules for blueprints: `src/game/blueprints.ts`.
+
+**Saves.** `SAVE_VERSION` (`src/lib/saveSchema.ts`) counts up for a change that an older game could not load as it is. A new field with a default needs no step. A migration step knows only the numbers of its own time and never reads today's tables.
+
+**Shots and looks.** `inSight` and `firstInTheWay` (`src/game/nav/lineOfSight.ts`), from the feet given by `feetOf`, `guardAt` or `onGround`. Only the villagers' eyes have a quicker way of their own, over the walkers' grid. A hit asks the figure's own meshes (`hitTestCharacter`); boxes are only the quick first question.
+
+**Landscapes of the worlds.** `src/game/templateBake.ts` gives `{ land, rest }`. They are turned half round, never mirrored, and drawn at 0.075. The toy figures that stand on the original's maps are left out by `LEFT_OUT` in `src/game/data/bakes.ts`.
+
+**What `labCan...` and `labIs...` answer** (`src/game/data/labCapabilities.ts`: whether a model is a ladder, a powder charge and so on) is fetched while the game runs: never work such an answer out when a module loads.
+
+**Imports.** Nothing that the store imports may import `gameStore.ts`, or the game crashes on its first page and the build does not notice. (Two files of `src/ai/core` do, and use it only once everything is loaded.)
+
+**Names of files.** Two files in one folder never differ only in capital letters: on Windows they are the same file, and the game breaks there.
+
+**Dice.** The order in which `spawn` rolls its dice is pinned by golden tests. A new roll goes last.
+
+## Tests
+
+- Tests stand beside what they test and end in `.test.ts`. They read no game files, because those are not in the repository; the few that measure models skip themselves where there are none.
+- Helpers are in `src/testing/`: `scene.ts` (mounts a component in a real scene: `mountScene`), `page.ts` (a real page), `ground.ts` (something to stand on and walk into), `solids.ts` (works out what of a model is solid), `models.ts` (stand-ins for models), `figure.ts`, `siege.ts`, `measure.ts`, `session.ts`, `frames.ts`, `strings.ts`. No new hand-made imitations of React; six old test files still have one.
+- A table compared with itself notices nothing: write the expected values into the test.
+- A test in which somebody walks or dice are rolled needs a margin. Run it some hundred times before you trust it.
+- Without `WorldTicker` the game's clock does not run: move it with `gameClock.advance(dt)`.
