@@ -16,3 +16,10 @@
 - Horses in the stable: `src/game/stalls.ts` (which stall is whose, the way in, and out in the saddle). What a horse does that nobody rides: `leftAlone` in `src/game/herd.ts`.
 - Whoever leaves a building's room comes out before its door: `src/game/wayOut.ts`.
 - Tests: `src/testing/models.ts` stands in for `@/game/models`; what `mountScene` (`scene.ts`) gives has `press` and `release`, a mouse button over a spot of the world; `measure.ts` has `boxOf` and `rowsOf`. The real build view can be mounted (`BuildController.test.ts`).
+
+## Laid bricks: places of the game's own
+
+- A place that is no landscape of the original is laid of its loose bricks by code: `src/game/brickwork/`. `lay` covers a floor or a course, `heap` fills a shape course by course, `things.ts` has what is laid in more places than one (trees, roofs, benches). Everything is told in studs to the side and plates up from the middle of the place, as `at` is in a `Build`. The whole place is one list of bricks, the same every time (seeded chance): `src/game/gardens/plan.ts` is the first.
+- `components/world/Brickwork.tsx` draws such a list, a batch to each kind of brick, with real studs only near the camera. Its list has to keep its identity while nothing changes.
+- What lies no higher than 0.1 m is ground (`floorsOf`, into the ground's group), and all else is solid (`solidsOf`), both in `solid.ts`. Never add solids for single bricks: there are thousands.
+- No brick is inside another, and each is held by one below or above it: `clashes` and `falling` in `src/testing/bricks.ts` say so of a list, and `walkFrom` says where one can walk. Every such place has a test that asks all three.

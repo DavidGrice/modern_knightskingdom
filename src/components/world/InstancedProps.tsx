@@ -76,13 +76,20 @@ function lightUp({ material }: SubMesh): void {
   (material as THREE.MeshStandardMaterial).emissiveIntensity = SELF_LIT_INTENSITY;
 }
 
-function useInstancedSubMeshes(url: string, selfLit: boolean): SubMesh[] {
+/** takes a loose brick's own colour off it, for each copy to have one of its own (as lib/paint.ts gives a single one) */
+function bare({ material }: SubMesh): void {
+  (material as THREE.MeshStandardMaterial).color.set('white');
+  material.vertexColors = false;
+}
+
+function useInstancedSubMeshes(url: string, selfLit: boolean, painted: boolean): SubMesh[] {
   const scene = useModel(url);
   const subMeshes = useMemo(() => {
     const parts = subMeshesOf(standUpright(modelName(url), scene.clone(true))); // (as PropModel.tsx does)
     if (selfLit) parts.forEach(lightUp);
+    if (painted) parts.forEach(bare);
     return parts;
-  }, [scene, url, selfLit]);
+  }, [scene, url, selfLit, painted]);
   useDisposeSubMeshes(subMeshes);
   return subMeshes;
 }
@@ -232,14 +239,16 @@ export function InstancedSubMeshes({ subMeshes, nodes, ...as }: Batch & { subMes
  *  drop-in replacement for mapping many <PropModel url={url} .../> when the
  *  nodes share one url and only their transform (and a per-node scale, e.g.
  *  a tree shrinking as it's chopped) differ. */
-export function InstancedProp({ url, nodes, selfLit = false, frustumCulled = true }: Pick<Batch, 'nodes'> & {
+export function InstancedProp({ url, nodes, selfLit = false, painted = false, frustumCulled = true }: Pick<Batch, 'nodes'> & {
   url: string;
+  /** each copy is of its node's colour, whatever the file's is: for loose bricks, which are all yellow there */
+  painted?: boolean;
   /** O6 · give the instances a low, always-on emissive so they stay visibly
    *  findable at night instead of depending entirely on scene lighting. */
   selfLit?: boolean;
   frustumCulled?: boolean;
 }) {
-  const subMeshes = useInstancedSubMeshes(url, selfLit);
+  const subMeshes = useInstancedSubMeshes(url, selfLit, painted);
   // Reported 2026-07-30: self-lit props (herb patches) stayed at full
   // brightness through dark, rainy weather — the fixed intensity above was
   // tuned to be subtle against FULL daylight ambient, but never dims back
