@@ -121,11 +121,12 @@ export const createSessionSlice: SliceCreator<SessionSlice> = (set, get) => {
       beginSession({
         state: {
           ...freshPersisted(character, difficulty),
-          // the entire point of NG+: skill XP and the talent tree it gates
-          // survive the reset above — see types.ts's SaveGame doc comment for
-          // why exactly this pair (and not perks/attrSpent) is safe to carry.
+          // the entire point of NG+: skill XP and the great hall it laid, with
+          // the talents awake on its shield, survive the reset above — see
+          // types.ts's SaveGame doc comment for why exactly this pair (and not
+          // perks/attrSpent) is safe to carry.
           xp: { ...ZERO_XP, ...carry.xp },
-          skillTree: [...carry.skillTree],
+          mosaic: carry.mosaic,
         },
         dirty: true,
         stabled: [], mounts: {}, waterworks: [], time: 0.3, dayCount: 0,

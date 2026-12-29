@@ -65,7 +65,7 @@ export const STOREHOUSE: Build = { unit: UNIT, of: [
   lay('basic/08_l245400', 2, 0, 4, WOOD[2]), lay('basic/08_l245400', 4, 0, 4, WOOD[2]),
 ] };
 
-/** Where the villagers live: a room six studs square between posts, of daub over stone, under a roof of thatch. */
+/** Where a villager lives: a room six studs square between posts, of daub over stone, under a roof of thatch. */
 export const HUT: Build = { unit: UNIT, of: [
   ...[1, 6].flatMap((x) => [
     ...bricks('z', x, 0, 1, [4, STONE[0]], [2, STONE[1]]), ...bricks('z', x, 3, 1, [2, STONE[2]], [4, STONE[0]]),
@@ -119,12 +119,14 @@ export const STABLE: Build = { unit: UNIT, of: [
   lay('basic/16_l375400', 2, 0, 2, WOOD[2], 1), ...[8, 10].map((z) => lay('basic/08_l245400', 2, 0, z, WOOD[2], 1)), ...bricks('z', 2, 15, 2, [10, WOOD[2]]),
 ] };
 
-/** a spot in the stable by the stud and by the plate, as its bricks are told, in metres from the middle of its foot */
-const inStable = (() => {
-  const [wide, , deep] = layOut(STABLE).size, stud = STUD_UNITS * STABLE.unit;
-  return (x: number, up: number, z: number) => ({ x: x * stud - wide / 2, y: up * PLATE_UNITS * STABLE.unit, z: z * stud - deep / 2 });
-})();
+/** a spot in one of them by the stud and by the plate, as its bricks are told, in metres from the middle of its foot */
+const spotsIn = (build: Build) => {
+  const [wide, , deep] = layOut(build).size, stud = STUD_UNITS * build.unit;
+  return (x: number, up: number, z: number) => ({ x: x * stud - wide / 2, y: up * PLATE_UNITS * build.unit, z: z * stud - deep / 2 });
+};
+const inStable = spotsIn(STABLE), inHut = spotsIn(HUT);
 /** Where a horse stands in each of its stalls, by its saddle, on the straw there: its head looks out under the arch. */
 export const STALLS = [7, 13].map((x) => inStable(x, 1, 8));
-/** where its door is, in the front of its walls: at half a man's height */
-export const STABLE_DOOR = inStable(2.5, 7.5, 13);
+/** Where the doors are, in the front of the walls, at half a man's height. (The hut's own boards stand a stud farther in,
+ *  between two posts that nobody fits between.) */
+export const STABLE_DOOR = inStable(2.5, 7.5, 13), HUT_DOOR = inHut(4, 4.5, 7);

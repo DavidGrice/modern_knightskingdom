@@ -6,6 +6,7 @@
 // (frame.ts's holdBack). And (G-03) how many routes the raiders at home may work out in one frame (newRouteFrame).
 import * as THREE from 'three';
 import { foeName, foesIn, type EnemyData } from '@/game/combat';
+import { wayOf } from '@/game/combat/ways';
 import { useGameStore, type GameState } from '@/game/store/gameStore';
 import { playerState } from '@/game/playerState';
 import { findPath, findPathIn, navOpen, navReachable, navReachableIn, steerRound, HOME_NAV_CELLS } from '@/game/navgrid';
@@ -33,7 +34,7 @@ export function speedOf(data: EnemyData): number {
       // 1.9x a mounted DEFENDER already gets over its own on-foot speed
       // (Defenders.tsx), applied to the plain bandit base this donor's
       // war-party slot would otherwise use
-      : data.kind === 'mountedRaider' ? 2.7 * 1.9
+      : data.mountAsset ? 2.7 * 1.9
       : 2.7;
   // requested 2026-08-03: the active arena environment's own enemySpeedMult
   // (game/arena.ts) — read whenever the figure renders, like baseSpeed
@@ -187,8 +188,9 @@ export function breaksAndRuns(data: EnemyData, path: Route, st: GameState): void
   }
 }
 
-/** how fast a beaten enemy runs */
-const FLEE_SPEED = 3.0;
+/** How fast a beaten enemy runs (m/s): a coward, and whoever has a horse, faster than the player walks (4), and slower than he
+ *  runs (7). */
+export const fleesAt = (data: EnemyData): number => (data.mountAsset ? 6 : wayOf(data) === 'coward' ? 5 : 3);
 /** how far past the player a fleeing enemy with nothing of the player's on him is gone (flee; step.ts) */
 export const FLEE_GONE = 44;
 
@@ -234,8 +236,9 @@ export function flee(data: EnemyData, path: Route, dt: number): boolean {
     return false;
   }
   if (path.out) ({ nx, nz } = makePathStep(path, m, dt, false, world)(path.out.x, path.out.z));
-  m.x += nx * FLEE_SPEED * dt;
-  m.z += nz * FLEE_SPEED * dt;
+  const pace = fleesAt(data);
+  m.x += nx * pace * dt;
+  m.z += nz * pace * dt;
   m.yaw = Math.atan2(-nx, -nz);
   return away > FLEE_GONE;
 }
@@ -264,7 +267,8 @@ export function roadExit(): { x: number; z: number } {
  *  way until his way out is worked out (his route's own target, ROUTES_PER_FRAME spent), and battering on it, he broke
  *  the gate open as he fled. Then `run` takes the step, and says whether he has reached the world's edge, where he is
  *  gone. */
-export function escape(m: Mob, path: Route, dt: number): { out: boolean; run: () => boolean } {
+export function escape(data: EnemyData, path: Route, dt: number): { out: boolean; run: () => boolean } {
+  const m = data.mob, pace = fleesAt(data);
   m.state = 'chase'; // run animation
   const entry = roadEntry();
   if (!m.pastEntry && Math.hypot(m.x - entry.x, m.z - entry.z) < APPROACH_REACHED) m.pastEntry = true;
@@ -273,8 +277,8 @@ export function escape(m: Mob, path: Route, dt: number): { out: boolean; run: ()
   return {
     out: path.tx === to.x && path.tz === to.z,
     run: () => {
-      m.x += nx * FLEE_SPEED * dt;
-      m.z += nz * FLEE_SPEED * dt;
+      m.x += nx * pace * dt;
+      m.z += nz * pace * dt;
       m.yaw = Math.atan2(-nx, -nz);
       return Math.max(Math.abs(m.x), Math.abs(m.z)) >= WORLD_HALF - EDGE_GONE;
     },

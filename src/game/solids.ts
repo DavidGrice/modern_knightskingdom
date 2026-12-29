@@ -156,12 +156,13 @@ export const solidsBy = (region: string | null, x: number, z: number): readonly 
 /** ...and what of it belongs to a castle: the walls the raiders come up against */
 export const siteSolids = (region: string | null): readonly Solid[] => inWorld(region).castles();
 
-const furniture = memoLast(({ type, id }: PlacedBuilding): Solid[] => setDown(INTERIORS[type]?.furniture ?? [], { ...pocketFor(type, id), y: 0 }));
+/** what stands about in the room of a building */
+export const furnitureOf = memoLast(({ type, id }: PlacedBuilding): Solid[] => setDown(INTERIORS[type]?.furniture ?? [], { ...pocketFor(type, id), y: 0 }));
 /** Everything solid where the player is: in a room there is nothing for them but what stands about in it. */
 export function solidsHere({ interior, buildings, destination }: Pick<GameState, 'interior' | 'buildings' | 'destination'>): readonly Solid[] {
   if (!interior) return solidsIn(destination);
   const of = buildings.find((b) => b.id === interior);
-  return of ? furniture(of) : NONE;
+  return of ? furnitureOf(of) : NONE;
 }
 
 /** how thick a tree or a rock is where one walks (metres, to be multiplied by its scale) */

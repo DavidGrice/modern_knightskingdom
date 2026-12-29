@@ -275,7 +275,7 @@ export function walk(st: ReturnType<typeof useGameStore.getState>, kb: Record<st
   // Wave 40 (A6) · a dodge burst is a flat speed override — no road/arena
   // multiplier stacking on top of it, same as it ignores sprint/gallop.
   const speed = dodging ? DODGE_SPEED
-    : (riding ? (galloping ? 11 : 6) : sprint ? 7 : 4) * (onRoadNow ? ROAD_SPEED_MULT : 1) * (arenaEnv?.playerSpeedMult ?? 1) * track.pace;
+    : (riding ? (galloping ? 11 : 6) * st.gifts.rideTimes : sprint ? 7 : 4) * (onRoadNow ? ROAD_SPEED_MULT : 1) * (arenaEnv?.playerSpeedMult ?? 1) * track.pace;
   if (arenaEnv && arenaEnv.ambientDamagePerSec > 0) {
     arenaDamageTimer.current -= dt;
     if (arenaDamageTimer.current <= 0) {

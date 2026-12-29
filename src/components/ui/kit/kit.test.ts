@@ -44,7 +44,7 @@ describe('a screen that is made of the kit', () => {
     /\btitle=["{]/g, // and its label, which neither a finger nor the keyboard gets to see
   ];
   /** (a part that has a title of its own shows it) */
-  const TITLED = COMPONENTS.flatMap(([, code]) => [...code.matchAll(/function (\w+)\(\{[^}]*\btitle\b/g)].map(([, name]) => name));
+  const TITLED = COMPONENTS.flatMap(([, code]) => [...code.matchAll(/function (\w+)(?:<[^(]*>)?\(\{[^}]*\btitle\b/g)].map(([, name]) => name));
   const withoutTitles = (code: string) => code.replace(new RegExp(`<(${TITLED.join('|')})\\b[^>]*`, 'g'), '');
 
   it('leaves the looks to the styles and asks nothing through the browser', () => {

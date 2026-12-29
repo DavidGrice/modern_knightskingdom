@@ -171,7 +171,7 @@ export default function CombatController() {
     }
     // slow health regen
     if (combatState.hp < combatState.maxHp) {
-      combatState.hp = Math.min(combatState.maxHp, combatState.hp + dt * 0.12);
+      combatState.hp = Math.min(combatState.maxHp, combatState.hp + dt * 0.12 * st.gifts.healingTimes);
     }
 
     // Wave 15 touch combat: edge-detect touchState.attack/block against last

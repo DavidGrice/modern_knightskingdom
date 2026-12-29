@@ -40,7 +40,7 @@ export const FRESH_MOSAIC: Mosaic = { floor: 'star', shield: 'knight', made: [],
 export const has = (m: Mosaic, thing: ShieldId | FloorId | PictureId): boolean => GIVEN.has(thing) || m.made.includes(thing);
 
 export type Levels = Readonly<Record<SkillId, number>>;
-export const levelsOf = (xp: Readonly<Record<SkillId, number>>): Levels => (
+export const levelsOf = (xp: Readonly<Partial<Record<SkillId, number>>>): Levels => (
   Object.fromEntries(SKILL_IDS.map((id) => [id, levelFromXp(xp[id] ?? 0)])) as Record<SkillId, number>
 );
 

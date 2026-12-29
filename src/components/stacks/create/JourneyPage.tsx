@@ -31,7 +31,7 @@ export default function JourneyPage({ name, calling, again, difficulty, onPick }
       <Card title={name} className="create-end">
         <p>
           {CLASS_BY_ID[calling].name} by calling, with empty hands and a meadow to build on.
-          {again && ' All they have learned comes with them, their skills and their talents. The realm itself begins anew.'}
+          {again && ' All they have learned comes with them, their skills and their great hall. The realm itself begins anew.'}
         </p>
       </Card>
     </>

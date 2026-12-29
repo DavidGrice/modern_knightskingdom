@@ -8,6 +8,7 @@ import { raidStrength } from '../difficulty';
 import { bossTierScale } from '../bossEncounter';
 import { foeNamed, KIND_HP, KIND_LABEL, type EnemyKind } from '../data/enemies';
 import type { Arms } from './fightClips';
+import type { Way } from './ways';
 import { rollLoot } from './loot';
 import { addGoods, standingHauls } from '../plunder';
 import { byWorld } from '../byWorld';
@@ -171,8 +172,10 @@ export interface EnemyData {
   ranged?: boolean;
   /** Wave 36 (A3): which of Cedric's two chargers this mountedRaider rides —
    *  rolled once at spawn (see spawn() below), same "stable for the mob's
-   *  whole life" shape as `ranged`. Meaningless for any other kind. */
-  mountAsset?: 'l7339231' | 'l7339232';
+   *  whole life" shape as `ranged`. A band's captain who has beaten the player
+   *  rides one of the two saddled horses that are nobody's (game/captains.ts).
+   *  Nobody else has one. */
+  mountAsset?: 'l7339231' | 'l7339232' | 'l7339211' | 'l7339212';
   /** the engine a siege crew's man works (enemyAi/siegeEngine.ts): it stands where he was spawned, and he where its crew
    *  does. Nobody else has one. */
   engine?: FoesEngine;
@@ -183,8 +186,11 @@ export interface EnemyData {
    *  (loot.ts's lootFor), the raid's loss if he gets away */
   carried?: Partial<Record<ItemId, number>>;
   /** somebody of their own, rather than one of a kind: what they are called, how they look and what they fight with. A
-   *  highwaywoman of the open road (game/encounters/) is a bandit in all else. */
-  who?: { name: string; look: FigureLook; arms: Arms };
+   *  highwaywoman of the open road (game/encounters/) is a bandit in all else. `crest`: whose sign is on their shield, if
+   *  not the one that all of their kind have. */
+  who?: { name: string; look: FigureLook; arms: Arms; crest?: 'lion' };
+  /** how they fight, if not as all of their kind do (combat/ways.ts) */
+  way?: Way;
   /** the captain of an outlaw band (combat/captain.ts): the band's, by its hideout's destination (data/hideouts.ts) */
   leads?: string;
   /** set alight by a ruby (combat/bite.ts): the harm it has still to do to him, in so many seconds, and what set him alight */
@@ -200,8 +206,9 @@ export const foeName = (e: EnemyData): string => (e.who ? capital(e.who.name) : 
 /** ...and within one: "a Bandit", "the highwayman" */
 export const foeCalled = (e: EnemyData): string => e.who?.name ?? foeNamed(e.kind);
 
-/** whether he is one of the outlaws at their own camp: neither on a raid nor somebody from the open road */
-export const atTheirCamp = (e: EnemyData): boolean => e.kind === 'bandit' && !e.raid && !e.who;
+/** whether he is one of the outlaws at their own camp, their captain among them: neither on a raid nor somebody from the open
+ *  road */
+export const atTheirCamp = (e: EnemyData): boolean => !e.raid && (e.kind === 'captain' || (e.kind === 'bandit' && !e.who));
 
 let enemySeq = 1;
 

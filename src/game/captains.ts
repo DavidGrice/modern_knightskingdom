@@ -5,8 +5,9 @@
 //
 // Pure, as game/hideouts.ts is: each rule takes the band's saved row and hands one back, and nothing here rolls dice.
 import { CAPTAINS, TITLES, type CaptainOfTheirs } from './data/captains';
-import { HIDEOUT_AT } from './data/hideouts';
-import type { BandCaptain, CaptainDeed, FallenCaptain, Hideout } from './types';
+import { itemOf, type Plan } from './crafting/designs';
+import { HIDEOUT_AT, hideoutSpot } from './data/hideouts';
+import type { BandCaptain, CaptainDeed, FallenCaptain, Hideout, ItemId } from './types';
 
 export const TOP_RANK = TITLES.length;
 /** So many captains a band has before their names come round again. Written down, not counted off the list: a name added
@@ -21,6 +22,10 @@ const MORE_MEN_AT = [3, 5];
 const RISES_AGAIN = 5;
 /** so many of its fallen captains a band remembers */
 const REMEMBERED = 12;
+/** the saddled horses that are no house's: one of them for whoever has beaten the player */
+const HORSES = ['l7339212', 'l7339211'] as const;
+/** by which drawing the weapon is made that a captain of each rank leaves */
+const LEAVES: readonly Plan[] = ['base', 'base', 'forged', 'forged', 'crested'];
 
 const FIRST: BandCaptain = { n: 0, rank: 1 };
 /** who leads a band now, as it is saved: none yet is its first captain */
@@ -36,21 +41,49 @@ export interface Captain extends CaptainOfTheirs {
   called: string;
   title: string;
   rank: number;
+  /** what they ride to a raid: whoever has beaten the player comes on a horse, with the lion of his own shield on their arm */
+  horse?: (typeof HORSES)[number];
 }
 
 /** The captain of the band at `destination` who came after `n` others, at a rank: null where there is no band. */
-export function captainNo(destination: string, { n, rank }: Pick<BandCaptain, 'n' | 'rank'>): Captain | null {
+export function captainNo(destination: string, { n, rank, tookShield }: Pick<BandCaptain, 'n' | 'rank' | 'tookShield'>): Captain | null {
   const theirs = CAPTAINS[HIDEOUT_AT[destination]?.id];
   if (!theirs) return null;
   const who = theirs[n % ROUND], name = numbered(who.name, Math.floor(n / ROUND)), title = TITLES[rank - 1];
-  return { ...who, name, title, rank, called: `${title} ${name}` };
+  const captain = { ...who, name, title, rank, called: `${title} ${name}` };
+  return tookShield ? { ...captain, arms: { ...who.arms, shield: true }, horse: HORSES[n % HORSES.length] } : captain;
 }
 
 /** who leads a band now */
 export const captainOf = (h: Hideout): Captain | null => captainNo(h.destination, leaderOf(h));
 
+/** Who comes to defend a band's own camp: nobody on the day that a captain of theirs has fallen. The next takes over only
+ *  then, or a player who comes and goes would find one after the other there, and a weapon with each. */
+export const captainAtCamp = (h: Hideout, day: number): Captain | null => (h.fallen?.at(-1)?.day === day ? null : captainOf(h));
+
 /** how much tougher a captain of this rank is, and how much harder they hit, than one of the first */
 export const captainStrength = (rank: number) => ({ health: 1 + HEALTH_PER_RANK * (rank - 1), blow: 1 + BLOW_PER_RANK * (rank - 1) });
+
+/** The weapon a captain leaves for the Armory: something to cut with, or something on a long shaft, as they had themselves, and
+ *  the finer the higher they had risen. */
+export function weaponLeft({ arms: { weapon }, rank }: Captain): ItemId {
+  return itemOf({ kind: weapon === 'halberd' || weapon === 'axe' || weapon === 'spear' ? 'halberd' : 'sword', plan: LEAVES[rank - 1] });
+}
+
+/** whether the player has met who leads a band now, and not only heard of them */
+export const hasMet = (h: Hideout): boolean => !!leaderOf(h).deed;
+
+/** a captain the player knows of, by where their camp is; `seen`: has met, and not only heard of */
+export interface KnownCaptain { name: string; at: { x: number; z: number }; seen: boolean }
+/** The captains known to be in `world`, for a map of it: one of each band whose camp there has been found, while it has any
+ *  men. */
+export function captainsKnownIn(world: string, hideouts: readonly Hideout[]): KnownCaptain[] {
+  return hideouts.flatMap((h) => {
+    const site = HIDEOUT_AT[h.destination], captain = captainOf(h);
+    return h.destination === world && h.scouted && h.strength > 0 && site && captain
+      ? [{ name: captain.called, at: hideoutSpot(site), seen: hasMet(h) }] : [];
+  });
+}
 
 /** how many more men follow a captain of this rank */
 export const menAdded = (rank: number): number => MORE_MEN_AT.filter((at) => rank >= at).length;
@@ -58,13 +91,14 @@ export const menAdded = (rank: number): number => MORE_MEN_AT.filter((at) => ran
 const withRow = (hideouts: Hideout[], destination: string, change: (h: Hideout) => Hideout): Hideout[] =>
   hideouts.map((h) => (h.destination === destination ? change(h) : h));
 
-/** The bands after a raid whose captain is still on their feet, `day` being the day it ended: they rise a rank for what
- *  they did. Who only got away does so once in RISES_AGAIN days. */
+/** The bands after a fight whose captain is still on their feet, `day` being the day it ended: they rise a rank for what
+ *  they did. Who only got away does so once in RISES_AGAIN days, and who only came to defend their camp does not. */
 export function captainBack(hideouts: Hideout[], destination: string, deed: CaptainDeed, day: number): Hideout[] {
   return withRow(hideouts, destination, (h) => {
     const was = leaderOf(h);
-    const rises = was.rank < TOP_RANK && (deed !== 'escaped' || was.day === undefined || day - was.day >= RISES_AGAIN);
-    return { ...h, captain: rises ? { ...was, rank: was.rank + 1, deed, day } : { ...was, deed } };
+    const rises = was.rank < TOP_RANK && deed !== 'defended' && (deed !== 'escaped' || was.day === undefined || day - was.day >= RISES_AGAIN);
+    const now: BandCaptain = { ...was, deed, ...(rises && { rank: was.rank + 1, day }), ...((deed === 'felled' || deed === 'won') && { tookShield: true }) };
+    return { ...h, captain: now };
   });
 }
 

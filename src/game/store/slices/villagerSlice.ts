@@ -10,6 +10,7 @@ import { npcMobs } from '../../npcMobs';
 import { SHELTER, workSignals } from '../../workSignal';
 import { tripSeconds } from '../../data/trips';
 import { attrsOf, tradeLevelOf, tradeXpOf, SIDE_GOODS } from '../../data/attributes';
+import { bedsAtHome, isBed, isHut } from '../../beds';
 import { bestStore } from '../../storage';
 import {
   COMPANION_TRAIT_BY_ID, HAUL_TRAIT, SIDE_TRAIT, hasTrait, traitSlots, traitsOwnedInJob,
@@ -132,7 +133,7 @@ export interface VillagerSlice {
   assignJob: (villagerId: string, job: VillagerJob) => void;
   /** where the villager's bed stands: their own, or the first free one where they live, which is theirs from then on
    *  (`PlacedBuilding.owner`); null with none to be had */
-  claimBed: (villagerId: string) => { x: number; z: number } | null;
+  claimBed: (villagerId: string) => PlacedBuilding | null;
   /** G-08 · `tier`: the forge's tier of the loadout's weapon, spent from the Armory's own stock of it (absent: the tier
    *  already carried, for the loadout they hold; else 'base') */
   setDefenderLoadout: (villagerId: string, loadout: DefenderLoadout, tier?: MeleeTier) => void;
@@ -259,8 +260,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       // on. Only a built bed can be claimed (claimBed below), so an early
       // arrival had nowhere to go and slept on the spot. Arrival now uses the same standard the bed claim does.
       const homeBuildings = st.buildings.filter((b) => isHomeBuilding(b) && isBuilt(b));
-      const beds = homeBuildings.filter((b) => b.type === 'bed').length;
-      if (beds < req.beds || homeBuildings.length < req.buildings) return;
+      if (bedsAtHome(homeBuildings) < req.beds || homeBuildings.length < req.buildings) return;
       const taken = new Set(st.villagers.map((v) => v.name));
       const name = VILLAGER_NAMES.find((n) => !taken.has(n)) ?? `Villager ${st.villagers.length + 1}`;
       const villager: Villager = { id: `v${seq.villager++}`, name, job: 'idle' };
@@ -415,7 +415,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       if (job !== 'defender') delete stabledHorses.assigned[villagerId];
       set({
         villagers: st.villagers.map((v) => (v === who ? sworn : v)),
-        villagerProgress: { ...st.villagerProgress, [villagerId]: tripSeconds(sworn, st.perks) },
+        villagerProgress: { ...st.villagerProgress, [villagerId]: tripSeconds(sworn, st) },
         dirty: true,
       });
       const name = who.name;
@@ -426,19 +426,25 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
     // Claimed once and kept: a change of trade or a newcomer moves nobody out of theirs, and the day's sleepers and the
     // guards off watch claim from the same beds. A bed whose owner does not live by it is free: settlers were given the
     // homestead's beds once, and so was a test villager who was never on the roster.
+    //
+    // A hut comes before a bed: whoever has a bed moves into the first free one. The guards do without. They rest by a bed
+    // in the open, from where they see who comes (Defenders.tsx).
     claimBed: (villagerId) => {
       const st = get();
       const who = st.villagers.find((v) => v.id === villagerId);
       if (!who) return null;
       const world = livesIn(who);
-      const livesHere = (id: string) => st.villagers.some((v) => v.id === id && livesIn(v) === world);
-      const beds = st.buildings.filter((b) => b.type === 'bed' && isBuilt(b) && inWorld(b, world));
-      const bed = beds.find((b) => b.owner === villagerId) ?? beds.find((b) => !b.owner || !livesHere(b.owner));
+      const mayHave = (v: Villager, b: PlacedBuilding) => livesIn(v) === world && !(isHut(b) && v.job === 'defender');
+      const beds = st.buildings.filter((b) => isBed(b) && isBuilt(b) && inWorld(b, world) && mayHave(who, b));
+      const isFree = (b: PlacedBuilding) => !st.villagers.some((v) => v.id === b.owner && mayHave(v, b));
+      const own = beds.find((b) => b.owner === villagerId), hut = own && isHut(own) ? own : beds.find((b) => isHut(b) && isFree(b));
+      const bed = hut ?? own ?? beds.find(isFree);
       if (!bed) return null;
-      if (bed.owner !== villagerId) {
-        set({ buildings: st.buildings.map((b) => (b === bed ? { ...b, owner: villagerId } : b)), dirty: true });
-      }
-      return { x: bed.x, z: bed.z };
+      if (bed === own) return own;
+      const theirs = { ...bed, owner: villagerId };
+      set({ buildings: st.buildings.map((b) => (b === bed ? theirs : b.owner === villagerId ? { ...b, owner: null } : b)), dirty: true });
+      if (bed === hut && world === (st.destination ?? null)) st.notify(`${who.name} lives in a hut of their own now.`, true, 'people');
+      return theirs;
     },
 
     // weapons are drawn from the shared Armory (2026-07-20 rework), same as
@@ -718,7 +724,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
           // (It also pays whoever waits for the end of the rain: workSignal.ts's SHELTER.)
           if (workSignals[v.id]?.active && workSignals[v.id].kind !== SHELTER) continue;
           const jobDef = JOB_BY_ID[v.job];
-          const trip = tripSeconds(v, st.perks);
+          const trip = tripSeconds(v, st);
           // L66 · the trip only runs down while they are actually somewhere
           // that counts: at their worksite, or back at the stores hauling. A
           // villager stuck on the far side of the map used to fill their sack

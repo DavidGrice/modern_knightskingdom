@@ -5,10 +5,12 @@ import { BURNS_FOR, SLOWS_FOR } from '../crafting/jewels';
 import type { Numbers } from '../crafting/numbers';
 import { breakPoint } from '../data/enemies';
 import { playerState } from '../playerState';
+import { useGameStore } from '../store/gameStore';
 import type { EnemyData } from './enemyStore';
 import { resolveEnemyKill } from './kill';
 import { SHIELD_REDUCTION, isFrontalHit } from './shield';
 import { combatState } from './state';
+import { wayOf } from './ways';
 
 /** what a weapon takes along to where it lands */
 export type Bite = Pick<Numbers, 'undead' | 'pierce' | 'burn' | 'slow'>;
@@ -17,10 +19,11 @@ export type Bite = Pick<Numbers, 'undead' | 'pierce' | 'burn' | 'slow'>;
  *  end of him is for the caller to see. */
 export function bite(e: EnemyData, harm: number, weapon: Bite | null, by: 'melee' | 'ranged'): void {
   const { x, z, yaw } = e.mob;
-  let dealt = harm;
+  // the Spear on a shield (mosaic/gifts.ts): more for the first one, at a foe who is still whole
+  let dealt = e.hp >= e.maxHp ? harm * useGameStore.getState().gifts.firstBlowTimes : harm;
   if (weapon && e.kind === 'skeleton') dealt *= weapon.undead;
   // a shield held before him blocks a shaft as it does a blade
-  if (e.kind === 'shieldedElite' && isFrontalHit(yaw, x, z, playerState.x, playerState.z)) {
+  if (wayOf(e) === 'shield' && isFrontalHit(yaw, x, z, playerState.x, playerState.z)) {
     dealt *= SHIELD_REDUCTION + (1 - SHIELD_REDUCTION) * (weapon?.pierce ?? 0);
   }
   e.hp -= dealt;

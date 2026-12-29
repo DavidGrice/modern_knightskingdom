@@ -5,6 +5,7 @@
 // ladder and the chase of the player, the closing in alone. The blows themselves are blows.ts's.
 // G-10 · a crossbow's shot and a caster's spell are drawn first: the blow waits for the release of its clip (`draw`).
 import type { EnemyData } from '@/game/combat';
+import { wayOf } from '@/game/combat/ways';
 import { ATTACK_CD } from '@/game/data/enemies';
 import { attackClip, enemyArms, heldSwing, instantSwing, type Swing } from '@/game/combat/fightClips';
 import { RIDERS_REACH } from '@/lib/horses';
@@ -42,7 +43,7 @@ export type RangedProfile = { range: number; cd: number } | null;
  *  against those targets — a real, named scope cut, not an oversight. */
 export function rangedProfileOf(data: EnemyData): RangedProfile {
   return data.ranged ? { range: RANGED_RANGE, cd: RANGED_ATTACK_CD }
-    : data.kind === 'caster' ? { range: CASTER_RANGE, cd: CASTER_ATTACK_CD }
+    : wayOf(data) === 'spell' ? { range: CASTER_RANGE, cd: CASTER_ATTACK_CD }
     : null;
 }
 

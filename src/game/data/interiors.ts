@@ -8,10 +8,10 @@
 // A room is all data: what stands in it is a list of things set down (data/dressing.ts), about its middle, the door on the
 // north side of it (-z).
 import { SOUTH } from '../facing';
-import type { PlacedBuilding } from '../types';
+import type { PlacedBuilding, Villager } from '../types';
 import { sizeFor } from './buildables';
 import { MADE, MODELS, crests, type SetDown } from './dressing';
-import { STABLE_DOOR } from './farmBuilds';
+import { HUT_DOOR, STABLE_DOOR } from './farmBuilds';
 import { KEEP_CHEST_POS, KEEP_ENTER_RANGE, KEEP_INTERIOR, KEEP_THRONE_POS, PLAYER_RADIUS } from './world';
 import { hashId } from '@/lib/rng';
 
@@ -95,6 +95,21 @@ export const INTERIORS: Record<string, InteriorDef> = {
       { what: 'barrel', x: 3, z: 3.5 },
     ],
   },
+  // where one of your people lives (game/beds.ts): they sleep on the straw
+  hut: {
+    buildingType: 'hut', name: 'the hut', doorLabel: 'the Hut',
+    halfX: 1.7, halfZ: 1.8, height: 2.6,
+    enterRange: beforeIt('hut'), door: HUT_DOOR, shelter: true,
+    glow: { color: '#ffdca6', intensity: 0.45 },
+    furniture: [
+      { what: 'pallet', x: 1.6, z: 1.2, yaw: Math.PI },
+      // a chest for what they own, a crate for a table with a cup on it, and a barrel by the door
+      { what: 'chest', x: 0.12, z: 1.82, yaw: QUARTER },
+      { what: 'crate', x: -1.54, z: 1.45 },
+      { what: 'goblet', x: -1.4, z: 1.2, y: ON_A_CRATE },
+      { what: 'barrel', x: -1.72, z: -1.8 },
+    ],
+  },
   // (No room for the forge, whose own "Use the Forge" is offered after the doors in findTarget.ts and would never be again,
   // nor for the market stall, whose trade would tie with its door.)
   storehouse: {
@@ -159,6 +174,12 @@ export const INTERIORS: Record<string, InteriorDef> = {
     ],
   },
 };
+
+/** what the door of a building is called: by whoever lives there, if somebody does */
+export function doorLabelOf({ type, owner }: PlacedBuilding, villagers: readonly Villager[]): string {
+  const theirs = owner && type === 'hut' && villagers.find((v) => v.id === owner);
+  return theirs ? `${theirs.name}'s Hut` : INTERIORS[type].doorLabel;
+}
 
 const POCKET_BASE_X = 85;
 const POCKET_BASE_Z = 140;

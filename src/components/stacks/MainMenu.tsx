@@ -1,9 +1,10 @@
 'use client';
 // The main menu: the saved game to go on with, or a new one to begin. There is one save to an account, and one for a guest
 // in this browser.
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { QUESTS } from '@/game/data/quests';
 import { levelFromXp, RANKS, rankFromTotalLevel, SKILLS } from '@/game/data/ranks';
+import { mosaicIn } from '@/game/mosaic/old';
 import { stageNewGamePlus } from '@/game/ngPlus';
 import { useAppStore } from '@/game/store/appStore';
 import { useGameStore } from '@/game/store/gameStore';
@@ -30,20 +31,31 @@ export default function MainMenu() {
   const { save, trouble, checked, reading, canGoOn, onRecord, fetchNow, tryAgain, recovered, dropRecovered } = useSavedGame();
   useKnightAtTheDoor(useMemo(() => (save ? knightOf(save) : checked ? RICHARD : null), [save, checked]));
 
+  /** Does what can take a second with an older save, whose shield has to be laid first (mosaic/old.ts): the browser gets a
+   *  moment to show that it was asked for, before the page stands still. */
+  const [opening, setOpening] = useState(false), busy = reading || opening;
+  async function open(act: () => void) {
+    setOpening(true);
+    await new Promise((done) => { setTimeout(done, 50); });
+    try { act(); } finally { setOpening(false); }
+  }
+
   async function goOn() {
     const now = await fetchNow();
     if (!now) return; // (it never begins a new game instead: CLN-09)
-    loadFromSave(now);
-    push('game');
+    await open(() => {
+      loadFromSave(now);
+      push('game');
+    });
   }
 
   /** F-08b · what the crash left is the session to save now: marked dirty, so that the autosave writes it over the older save */
-  function restore(session: SaveGame) {
+  const restore = (session: SaveGame) => open(() => {
     loadFromSave(session);
     useGameStore.setState({ dirty: true });
     dropRecovered();
     push('game');
-  }
+  });
 
   const holdfast = save ? `${save.character.name}'s holdfast` : 'The holdfast you have saved';
 
@@ -55,13 +67,15 @@ export default function MainMenu() {
     push('create');
   }
 
-  async function beginNewGamePlus({ xp, skillTree }: SaveGame) {
+  async function beginNewGamePlus(from: SaveGame) {
     if (!(await ask({
-      title: 'Begin New Game+?', words: `Your skills and talents come with you. All else begins anew: ${holdfast} makes room for it, and cannot be brought back.`,
+      title: 'Begin New Game+?', words: `Your skills and your great hall come with you, shields, talents and all. All else begins anew: ${holdfast} makes room for it, and cannot be brought back.`,
       yes: 'Begin anew', no: 'Keep it', danger: true,
     }))) return;
-    stageNewGamePlus({ xp, skillTree: skillTree ?? [] });
-    push('create');
+    await open(() => {
+      stageNewGamePlus({ xp: from.xp, mosaic: mosaicIn(from) });
+      push('create');
+    });
   }
 
   async function signOut() {
@@ -76,20 +90,20 @@ export default function MainMenu() {
         <Masthead>{user ? `Welcome, ${user.username} of the realm` : undefined}</Masthead>
         <nav className="door-menu" aria-label="Main menu">
           {canGoOn && (
-            <Button kind="main" mark="keep" large onClick={goOn} disabled={reading}>
+            <Button kind="main" mark="keep" large onClick={goOn} disabled={busy}>
               <span>
-                {reading ? 'Reading the chronicles…' : 'Return to the realm'}
+                {busy ? 'Reading the chronicles…' : 'Return to the realm'}
                 {save && <small className="under whose">{save.character.name}, day {dayOf(save)}</small>}
               </span>
             </Button>
           )}
           {recovered && (
-            <Button mark="scroll" large onClick={() => restore(recovered)}>
+            <Button mark="scroll" large disabled={busy} onClick={() => restore(recovered)}>
               Restore lost session <small className="last">day {dayOf(recovered)}</small>
             </Button>
           )}
           <Button kind={canGoOn ? undefined : 'main'} mark="sword" large onClick={beginAnew}>Begin a new tale</Button>
-          {save && rankOf(save) === TOP_RANK && <Button mark="crown" large onClick={() => beginNewGamePlus(save)}>Begin New Game+</Button>}
+          {save && rankOf(save) === TOP_RANK && <Button mark="crown" large disabled={busy} onClick={() => beginNewGamePlus(save)}>Begin New Game+</Button>}
           <Button mark="cog" large onClick={() => push('options')}>Options</Button>
           <Button mark="book" large onClick={() => push('help')}>How to play</Button>
           <Button mark="people" large onClick={() => push('credits')}>Credits</Button>

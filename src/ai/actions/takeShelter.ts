@@ -68,7 +68,7 @@ class TakeShelterActivity implements Activity {
       return 'FAILURE';
     }
     const mob = villagerMobs[agent.id];
-    if (this.stepped && mob && agent.bb.movement.status === 'arrived') mob.indoors = true;
+    if (this.stepped && mob && agent.bb.movement.status === 'arrived') mob.indoors = house.id;
     this.stepped = true;
     return 'RUNNING'; // (until the rain is over, or something worse comes: the gates below)
   }
@@ -76,8 +76,7 @@ class TakeShelterActivity implements Activity {
   abort(agent: Agent): void {
     agent.intent = null;
     clearWorkSignal(agent.id);
-    const mob = villagerMobs[agent.id];
-    if (mob) mob.indoors = false;
+    delete villagerMobs[agent.id]?.indoors;
   }
 }
 

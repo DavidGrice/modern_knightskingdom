@@ -11,6 +11,8 @@ import { CREST_UNLOCKS, unlockCrest } from '@/game/data/crestUnlocks';
 import { CREST_OPTIONS, FACE_OPTIONS } from '@/game/data/minifigs';
 import { SKILLS, xpForLevel } from '@/game/data/ranks';
 import { DIFFICULTIES } from '@/game/difficulty';
+import { FRESH_MOSAIC, levelsOf } from '@/game/mosaic/mosaic';
+import { ofOldKnight } from '@/game/mosaic/old';
 import { consumeNewGamePlus, stageNewGamePlus } from '@/game/ngPlus';
 import { currentScreen, useAppStore } from '@/game/store/appStore';
 import { useGameStore } from '@/game/store/gameStore';
@@ -217,19 +219,21 @@ describe('setting out', () => {
 
   it('with a New Game+ they bring along what they have learned, once', () => {
     const xp = { woodcutting: 0, building: 0, combat: xpForLevel(9), farming: 0, mining: 0, smithing: 0, fishing: 0 };
-    stageNewGamePlus({ xp, skillTree: ['a talent'] });
+    const mosaic = ofOldKnight(levelsOf(xp), ['combat1', 'combat2']);
+    stageNewGamePlus({ xp, mosaic });
     open('Journey');
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('A new legend');
     expect(screen.getByText(/All they have learned comes with them/)).toBeTruthy();
     press('Take up the road');
-    expect([game().xp.combat, game().skillTree]).toEqual([xpForLevel(9), ['a talent']]);
+    expect([game().xp.combat, game().mosaic]).toEqual([xpForLevel(9), mosaic]);
+    expect(game().skillTree).toEqual(expect.arrayContaining(['combat1', 'combat2']));
     cleanup();
 
     open('Journey');
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Your knight');
     expect(screen.queryByText(/All they have learned/)).toBeNull();
     setOut();
-    expect([game().xp.combat, game().skillTree]).toEqual([0, []]);
+    expect([game().xp.combat, game().skillTree, game().mosaic]).toEqual([0, [], FRESH_MOSAIC]);
   });
 });
 

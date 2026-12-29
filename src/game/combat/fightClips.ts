@@ -56,7 +56,7 @@ const ATTACK: Record<FightWeapon, readonly [string, string]> = {
   spear: ['anim_g_spearstrike', 'anim_g_spearstrikewithshield'],
   crossbow: ['anim_g_crossbowshot', 'anim_g_crossbowshotwithshield'],
   longbow: ['anim_g_longbowshot', 'anim_g_longbowshot'],
-  spell: ['anim_g_crossbowshot', 'anim_g_crossbowshot'],
+  spell: ['anim_g_crossbowshot', 'anim_g_crossbowshotwithshield'],
   fists: ['anim_g_swordswish', 'anim_g_swordswishwithshield'],
 };
 /** the clip an attack plays */

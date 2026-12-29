@@ -1,4 +1,5 @@
-// What the covers' painters have in common. A fill is told as its stops: `[0, '#000'], [1, '#fff']`.
+// What the painters of covers and of stones have in common. A fill is told as its stops: `[0, '#000'], [1, '#fff']`.
+import { SIDES } from './skin';
 
 type Pen = CanvasRenderingContext2D;
 export type Stop = readonly [at: number, colour: string];
@@ -18,6 +19,17 @@ export const conic = (g: Pen, x: number, y: number, start: number, ...stops: Sto
   stopped(g.createConicGradient(start, x, y), stops);
 
 type Fill = string | CanvasGradient | CanvasPattern;
+
+const parts = (colour: string) => [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16));
+/** a colour with so much of another in it, 0 to 1; all of them `#rrggbb` */
+export function mixed(colour: string, other: string, much: number): string {
+  const to = parts(other);
+  return `#${parts(colour).map((part, i) => Math.round(part + (to[i] - part) * much).toString(16).padStart(2, '0')).join('')}`;
+}
+/** `colour` with so much white in it, or black where it is less than nothing */
+export const tint = (colour: string, much: number): string => mixed(colour, much > 0 ? '#ffffff' : '#000000', Math.abs(much));
+/** how light a colour is, 0 to 1 */
+export const lightness = (colour: string): number => { const [r, g, b] = parts(colour); return (r * .3 + g * .59 + b * .11) / 255; };
 
 export function disc(g: Pen, x: number, y: number, r: number, fill: Fill): void {
   g.beginPath();
@@ -149,3 +161,31 @@ function castleHoles(): Path2D {
   }
   return p;
 }
+
+/* ---------- stones (skin.ts, `Stones`) ---------- */
+/** a number from 0 to 1 that is always the same for the same `n` */
+export function chance(n: number): number {
+  const x = Math.sin(n * 127.1 + 11.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+/** Where a stone `s` wide begins and ends if it keeps `gap` clear at the sides where its plate ends: left, top, how wide, how high. */
+export function within(s: number, on: number, gap: number): [x: number, y: number, wide: number, high: number] {
+  const x = on & SIDES.left ? 0 : gap, y = on & SIDES.above ? 0 : gap;
+  return [x, y, (on & SIDES.right ? s : s - gap) - x, (on & SIDES.below ? s : s - gap) - y];
+}
+
+/** Paints along the sides where a plate ends: `lit` those the light falls on (left and above), `dark` the two others. */
+export function edges(g: Pen, s: number, on: number, wide: number, lit: Fill, dark: Fill): void {
+  g.fillStyle = dark;
+  if (!(on & SIDES.below)) g.fillRect(0, s - wide, s, wide);
+  if (!(on & SIDES.right)) g.fillRect(s - wide, 0, wide, s);
+  g.fillStyle = lit;
+  if (!(on & SIDES.above)) g.fillRect(0, 0, s, wide);
+  if (!(on & SIDES.left)) g.fillRect(0, 0, wide, s);
+}
+
+/** corners rounded only where two such sides meet: for `roundRect` */
+export const corners = (on: number, r: number): number[] => (
+  [SIDES.left | SIDES.above, SIDES.above | SIDES.right, SIDES.right | SIDES.below, SIDES.below | SIDES.left].map((two) => (on & two ? 0 : r))
+);

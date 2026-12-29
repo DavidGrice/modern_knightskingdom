@@ -105,8 +105,10 @@ export interface Buildable {
   onlyAt?: string;
   /** G-13 · stood at its ground by Richard's challenge there (data/campaign.ts's CampaignScript.engines), never
    *  built: no Build Bar offers it and no placement lays one, and its shots cost no stone (siege.ts's fireEngine). Or a
-   *  part of a castle that is no piece by itself, as its gatehouse is (data/keep.ts), or a hut of the village's */
+   *  part of a castle that is no piece by itself, as its gatehouse is (data/keep.ts) */
   fixture?: boolean;
+  /** one of your people sleeps here (game/beds.ts): in a bed of their own, or in a house that has one in it */
+  sleeps?: true;
   /** G-14a · a jail: somewhere a prisoner can be held (read through catalog.ts's `isJail`) */
   jail?: boolean;
 }
@@ -206,9 +208,9 @@ export interface PlacedBuilding extends WorldScoped {
   world?: string | null;
   /** Requested 2026-07-30: "beds... should be exclusively owned by one
    *  villager, no other npc can take their place." Meaningful only for
-   *  `type: 'bed'` — the villager id who has claimed it (see
-   *  `gameStore.claimBed`). Absent/null, or somebody who does not live in
-   *  the bed's world = free to claim. */
+   *  what somebody `sleeps` in, a bed or a hut: the villager id who has
+   *  claimed it (see `gameStore.claimBed`). Absent/null, or somebody who
+   *  does not live in its world = free to claim. */
   owner?: string | null;
 }
 
@@ -382,8 +384,9 @@ export interface Hideout {
   fallen?: FallenCaptain[];
 }
 
-/** what a band's captain last did to the player: struck him down, won a raid, went off with his goods, or only got away */
-export type CaptainDeed = 'felled' | 'won' | 'robbed' | 'escaped';
+/** what a band's captain last did to the player: struck him down, won a raid, went off with his goods, only got away, or came to
+ *  defend their own camp against him */
+export type CaptainDeed = 'felled' | 'won' | 'robbed' | 'escaped' | 'defended';
 
 /** An outlaw band's captain. Who they are follows from the band and `n` (data/captains.ts), what they do from
  *  game/captains.ts. */
@@ -395,6 +398,8 @@ export interface BandCaptain {
   deed?: CaptainDeed;
   /** the day they last rose */
   day?: number;
+  /** they have beaten the player, and ride under his own shield ever since */
+  tookShield?: true;
 }
 export interface FallenCaptain { n: number; rank: number; day: number }
 

@@ -14,7 +14,7 @@
 // What deliberately stays OUT of the table (still hand-written, in slices/sessionSlice.ts and storeCounters.ts):
 // the transient reset literals (their `dirty`/`season` differ between a fresh
 // game and a load), resetSessionModules, the leaf-module writes (stabledHorses,
-// setWaterworks, worldEnv), the id sequence counters, and NG+'s xp/skillTree
+// setWaterworks, worldEnv), the id sequence counters, and NG+'s xp/mosaic
 // overlay — all order-sensitive side effects or session lifecycle, not state
 // that is saved.
 import type { CharacterConfig, DifficultyId, ItemId, LifetimeStats, PlacedBuilding, SaveGame, SkillId, WaterFeature } from '../types';
@@ -24,6 +24,8 @@ import { JAIL_UNPAINTED } from '../data/jailSet';
 import { JOB_BY_ID } from '../data/villagers';
 import { freshHideouts } from '../hideouts';
 import { withoutBuildings, withoutOrphans } from '../buildingRecords';
+import { FRESH_MOSAIC } from '../mosaic/mosaic';
+import { mosaicIn } from '../mosaic/old';
 import { restacked, sizesOf } from '../stacks';
 import { strongholdsInPlace } from '../strongholds';
 import { wholePieces } from '../crafting/pieces';
@@ -100,8 +102,9 @@ interface FieldSpec<K extends PersistedKey> {
    *            required SaveGame fields (a missing one stays undefined, as before).
    *  'merge' = `{ ...fresh(), ...(save[k] ?? {}) }` so a partial record from an
    *            older save still gets every new counter.
-   *  'fresh' = ignore the save; always take the fresh value (destination). */
-  load?: 'raw' | 'merge' | 'fresh';
+   *  'fresh' = ignore the save; always take the fresh value (destination).
+   *  A function reads it out of the whole save by itself (mosaic). */
+  load?: 'raw' | 'merge' | 'fresh' | ((save: SaveGame) => PersistedState[K]);
   /** How toSave serialises it. Omitted = the store's own value. */
   save?: (state: PersistedState, leaves: SaveLeaves) => SaveGame[K];
 }
@@ -170,7 +173,9 @@ export const PERSISTED_FIELDS = {
   betrayedLeo:         { fresh: () => false },
   guild:               { fresh: () => null },
   guildRanks:          { fresh: () => ({}) },
+  // the talents that are awake: worked out anew from the mosaic by the store itself, whatever a save has (mosaic/awake.ts)
   skillTree:           { fresh: () => [] },
+  mosaic:              { fresh: () => ({ ...FRESH_MOSAIC }), load: mosaicIn },
   attrSpent:           { fresh: () => ({}) },
   dyes:                { fresh: () => [] },
   durability:          { fresh: () => ({}) },
@@ -260,6 +265,7 @@ export function freshPersisted(character: CharacterConfig | null, difficulty: Di
 function loadField<K extends PersistedKey>(k: K, s: SaveGame): PersistedState[K] {
   const spec = PERSISTED_FIELDS[k] as FieldSpec<K>;
   const raw = s[k] as PersistedState[K] | null | undefined;
+  if (typeof spec.load === 'function') return spec.load(s);
   switch (spec.load) {
     case 'raw': return raw as PersistedState[K];
     case 'fresh': return spec.fresh();

@@ -5,6 +5,7 @@ import { SETTLEMENTS } from '../../data/settlements';
 import { tripSeconds } from '../../data/trips';
 import { JOBS, homeVillagers, tradesFor, villagerRequirement } from '../../data/villagers';
 import { worldEnv } from '../../env';
+import { NO_GIFTS } from '../../mosaic/gifts';
 import type { CharacterConfig, PlacedBuilding, Villager } from '../../types';
 import { SHELTER, setWorkSignal } from '../../workSignal';
 
@@ -232,7 +233,7 @@ describe('putting a villager to a trade', () => {
 });
 
 describe('the trip that pays them', () => {
-  const NOON = 0.5, trip = tripSeconds({ id: 'wat', name: 'Wat', job: 'lumberjack' }, []);
+  const NOON = 0.5, trip = tripSeconds({ id: 'wat', name: 'Wat', job: 'lumberjack' }, { perks: [], gifts: NO_GIFTS });
   /** what comes in from a woodcutter whose doings the AI tells of as `kind`, in the time of one trip */
   const wood = (kind: string) => {
     game().newGame(HERO);
@@ -255,12 +256,14 @@ describe('a bed of their own', () => {
   const bed = (id: string, x: number, more: Partial<PlacedBuilding> = {}): PlacedBuilding => ({ id, type: 'bed', x, z: 0, rot: 0, ...more });
   const folk = (...villagers: [id: string, job: Villager['job'], world?: string][]) =>
     villagers.map(([id, job, world]) => ({ id, name: id, job, world }) as Villager);
+  /** where the bed is that they get */
+  const claim = (id: string) => { const got = game().claimBed(id); return got && { x: got.x, z: got.z }; };
   const owners = () => Object.fromEntries(game().buildings.map((b) => [b.id, b.owner ?? null]));
 
   it('is claimed once, kept from then on, and nobody else gets it', () => {
     useGameStore.setState({ villagers: folk(['wat', 'miner'], ['osk', 'defender'], ['fen', 'idle']), buildings: [bed('unfinished', 1, { built: 0.5 }), bed('b1', 2), bed('b2', 3)] });
-    expect([game().claimBed('wat'), game().claimBed('osk'), game().claimBed('fen')]).toEqual([{ x: 2, z: 0 }, { x: 3, z: 0 }, null]);
-    expect([game().claimBed('osk'), game().claimBed('wat')]).toEqual([{ x: 3, z: 0 }, { x: 2, z: 0 }]);
+    expect([claim('wat'), claim('osk'), claim('fen')]).toEqual([{ x: 2, z: 0 }, { x: 3, z: 0 }, null]);
+    expect([claim('osk'), claim('wat')]).toEqual([{ x: 3, z: 0 }, { x: 2, z: 0 }]);
     expect(owners()).toEqual({ unfinished: null, b1: 'wat', b2: 'osk' });
   });
 
@@ -275,9 +278,9 @@ describe('a bed of their own', () => {
 
   it("stands where they live: a settler's at the settlement, never at the homestead", () => {
     useGameStore.setState({ villagers: folk(['bram', 'farmer', RUINS], ['wat', 'miner']), buildings: [bed('home', 2), bed('there', 3100, { world: RUINS })] });
-    expect([game().claimBed('bram'), game().claimBed('wat')]).toEqual([{ x: 3100, z: 0 }, { x: 2, z: 0 }]);
+    expect([claim('bram'), claim('wat')]).toEqual([{ x: 3100, z: 0 }, { x: 2, z: 0 }]);
     useGameStore.setState({ buildings: [bed('home', 2)] });
-    expect([game().claimBed('bram'), owners()]).toEqual([null, { home: null }]);
+    expect([claim('bram'), owners()]).toEqual([null, { home: null }]);
   });
 
   it('is free again where its owner does not live: settlers, and somebody never on the roster, were once given the homestead\'s', () => {
@@ -285,17 +288,31 @@ describe('a bed of their own', () => {
       villagers: folk(['bram', 'farmer', RUINS], ['wat', 'miner'], ['osk', 'idle']),
       buildings: [bed('b1', 2, { owner: 'bram' }), bed('b2', 3, { owner: 'probe_01' })],
     });
-    expect([game().claimBed('wat'), game().claimBed('osk')]).toEqual([{ x: 2, z: 0 }, { x: 3, z: 0 }]);
+    expect([claim('wat'), claim('osk')]).toEqual([{ x: 2, z: 0 }, { x: 3, z: 0 }]);
     expect(owners()).toEqual({ b1: 'wat', b2: 'osk' });
   });
 
   it("a settler sworn a defender, in a save from before the watch was the homestead's alone, sleeps where the watch is", () => {
     useGameStore.setState({ villagers: folk(['ida', 'defender', RUINS]), buildings: [bed('there', 3100, { world: RUINS }), bed('home', 2)] });
-    expect(game().claimBed('ida')).toEqual({ x: 2, z: 0 });
+    expect(claim('ida')).toEqual({ x: 2, z: 0 });
+  });
+
+  it('is given up for a hut of their own as soon as there is one, and is free for the next', () => {
+    const said: string[] = [], hut = (id: string, x: number, more: Partial<PlacedBuilding> = {}) => bed(id, x, { type: 'hut', ...more });
+    useGameStore.setState({ villagers: folk(['wat', 'miner'], ['osk', 'idle'], ['fen', 'idle']), buildings: [bed('b1', 2), hut('h1', 5, { built: 0.9 })], notify: (text) => { said.push(text); } });
+    expect([claim('wat'), claim('osk')]).toEqual([{ x: 2, z: 0 }, null]);
+    useGameStore.setState({ buildings: game().buildings.map((b) => ({ ...b, built: 1 })) });
+    expect([claim('wat'), claim('osk'), claim('fen'), claim('wat')]).toEqual([{ x: 5, z: 0 }, { x: 2, z: 0 }, null, { x: 5, z: 0 }]);
+    expect([owners(), said]).toEqual([{ b1: 'osk', h1: 'wat' }, ['wat lives in a hut of their own now.']]);
+  });
+
+  it('is in the open for the guards: whoever is sworn leaves their hut to the others', () => {
+    useGameStore.setState({ villagers: folk(['wat', 'defender'], ['osk', 'idle']), buildings: [bed('h1', 5, { type: 'hut', owner: 'wat' }), bed('b1', 2)] });
+    expect([claim('wat'), owners(), claim('osk'), owners()]).toEqual([{ x: 2, z: 0 }, { b1: 'wat', h1: null }, { x: 5, z: 0 }, { b1: 'wat', h1: 'osk' }]);
   });
 
   it('is not for anybody off the roster', () => {
     useGameStore.setState({ villagers: [], buildings: [bed('b1', 2)] });
-    expect([game().claimBed('probe_01'), owners()]).toEqual([null, { b1: null }]);
+    expect([claim('probe_01'), owners()]).toEqual([null, { b1: null }]);
   });
 });

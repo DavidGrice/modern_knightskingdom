@@ -8,6 +8,7 @@ import { ITEMS } from '@/game/data/items';
 import type { ItemId } from '@/game/types';
 import Ico from '../ui/Ico';
 import PopupFrame from './PopupFrame';
+import { useHaggler } from './shared/useHaggler';
 
 /** Wave 49 (C3) · how a live market swing reads to the player — a colored
  *  ▲/▼ tag next to the gold number rather than a new dashboard.
@@ -36,11 +37,7 @@ export default function ShopPanel() {
   // buyOffer() will really deduct (a player with exactly enough gold for the
   // discounted price would otherwise see it wrongly greyed out). The ticket
   // used to leave the Wanderer's cut out.
-  const silverTongue = useGameStore((s) => s.perks.includes('silver_tongue'));
-  const honestWeight = useGameStore((s) => s.perks.includes('honest_weight'));
-  const wit = useGameStore((s) => s.attrSpent.wit ?? 0);
-  const wanderer = useGameStore((s) => s.character?.classId === 'wanderer');
-  const haggler = { wit, silverTongue, honestWeight, wanderer };
+  const haggler = useHaggler();
   const marketState = useGameStore((s) => s.marketState);
   const gold = inventory.gold ?? 0;
 

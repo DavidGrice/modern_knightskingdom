@@ -8,9 +8,9 @@
 import type { ItemId } from '../types';
 import { MARKET_SENSITIVITY, SELL_PRICES } from './trade';
 
-/** What the player brings to a bargain: his Wit (attribute points spent on it), and whether he has the Silver Tongue
- *  and Honest Weight perks and is a Wanderer. */
-export type Haggler = { wit: number; silverTongue: boolean; honestWeight: boolean; wanderer: boolean };
+/** What the player brings to a bargain: his Wit (attribute points spent on it), whether he has the Silver Tongue and
+ *  Honest Weight perks and is a Wanderer, and what the floor of his great hall adds (mosaic/gifts.ts). */
+export type Haggler = { wit: number; silverTongue: boolean; honestWeight: boolean; wanderer: boolean; floor: number };
 
 /** Each point of Wit haggles this much (Wave 23). */
 export const HAGGLE_PER_WIT = 0.04;
@@ -22,12 +22,13 @@ export const HONEST_WEIGHT_HAGGLE = 0.08;
 export const WANDERER_HAGGLE = 0.02;
 
 /** The player's haggle, as the store holds what it is made of. */
-export function haggleOf(s: { attrSpent: { wit?: number }; perks: readonly string[]; character: { classId?: string } | null }): Haggler {
+export function haggleOf(s: { attrSpent: { wit?: number }; perks: readonly string[]; character: { classId?: string } | null; gifts: { hagglePlus: number } }): Haggler {
   return {
     wit: s.attrSpent.wit ?? 0,
     silverTongue: s.perks.includes('silver_tongue'),
     honestWeight: s.perks.includes('honest_weight'),
     wanderer: s.character?.classId === 'wanderer',
+    floor: s.gifts.hagglePlus,
   };
 }
 
@@ -38,7 +39,7 @@ export function sellQuote(price: number, qty: number, market: number, h: Haggler
   return Math.round(price * qty * (1 + market + h.wit * HAGGLE_PER_WIT
     + (h.silverTongue ? SILVER_TONGUE_HAGGLE : 0)
     + (h.honestWeight ? HONEST_WEIGHT_HAGGLE : 0)
-    + (h.wanderer ? WANDERER_HAGGLE : 0)));
+    + (h.wanderer ? WANDERER_HAGGLE : 0) + h.floor));
 }
 
 /** What an offer of `qty` of an item, priced `price` for the lot, costs to buy: the market's pressure added and the
@@ -58,7 +59,7 @@ export function buyQuote(offer: { item: ItemId; qty: number; price: number }, ma
   const cost = Math.max(1, Math.round(offer.price * (1 + market - h.wit * HAGGLE_PER_WIT
     - (h.silverTongue ? SILVER_TONGUE_HAGGLE : 0)
     - (h.honestWeight ? HONEST_WEIGHT_HAGGLE : 0)
-    - (h.wanderer ? WANDERER_HAGGLE : 0))));
+    - (h.wanderer ? WANDERER_HAGGLE : 0) - h.floor)));
   const resale = SELL_PRICES[offer.item];
   return resale ? Math.max(cost, sellQuote(resale, offer.qty, MARKET_SENSITIVITY, h) + offer.qty) : cost;
 }

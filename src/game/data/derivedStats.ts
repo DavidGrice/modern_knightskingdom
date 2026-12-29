@@ -3,6 +3,8 @@
 // comes out to the last bit as it did (derivedStats.test.ts).
 import { CALLING_FX, PERK_FX, TALENT_FX } from './effects';
 import { callingSignature } from './classes';
+import { atGuildMaxRank } from '../store/storeHelpers';
+import type { Gifts } from '../mosaic/gifts';
 
 type Player = { perks: readonly string[]; skillTree: readonly string[]; character: { classId?: string } | null };
 
@@ -33,4 +35,16 @@ export function wearPerUse(p: Player): number {
   if (p.skillTree.includes('smithing2')) wear *= TALENT_FX.smithing2.wearTimes;
   if (callingSignature(p.character?.classId, 'smithing')) wear *= CALLING_FX.smithing.wearTimes;
   return wear;
+}
+
+/** How much more each swing at a building site counts, at a building and at a castle's piece, the player's and the builders'
+ *  alike: the Builders' Guild (more for its Warden), Sure Hammer, Raised Right and Grand Architect, the Artisan's
+ *  Builder's Eye, and the Builder's shield (mosaic/gifts.ts), all added up. */
+export function swingTimes(p: Player & { guild: string | null; guildRanks: Record<string, number>; gifts: Pick<Gifts, 'swingPlus'> }): number {
+  return 1 + ((p.guild === 'builders' ? (atGuildMaxRank(p.guild, p.guildRanks, 'builders') ? 0.45 : 0.3) : 0)
+    + (p.skillTree.includes('building2') ? TALENT_FX.building2.swingPlus : 0)
+    + (p.skillTree.includes('building3') ? TALENT_FX.building3.swingPlus : 0)
+    + (p.skillTree.includes('building4') ? TALENT_FX.building4.swingPlus : 0)
+    + (callingSignature(p.character?.classId, 'building') ? CALLING_FX.building.swingPlus : 0)
+    + p.gifts.swingPlus);
 }

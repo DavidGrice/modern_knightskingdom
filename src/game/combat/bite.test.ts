@@ -96,6 +96,25 @@ describe('the player fights with the weapon as it was made', () => {
     expect(strike(foe('bandit'))).toBeCloseTo(blunt.dmg, 6);
   });
 
+  it('the Spear on his shield adds to the first blow or shot at somebody who is still whole, and to no other', () => {
+    const sword = wield({ kind: 'sword' }), gifts = { ...game().gifts, firstBlowTimes: 1.5 };
+    useGameStore.setState({ gifts });
+    const e = foe('bandit');
+    const first = strike(e);
+    e.mob.z = -2; // (the blow threw him back)
+    clock += 1000;
+    expect([first, strike(e)]).toEqual([sword.dmg * 1.5, sword.dmg]);
+    useEnemyStore.getState().clear();
+    const plain = (times: number) => {
+      useEnemyStore.getState().clear();
+      wield({ kind: 'crossbow' });
+      useGameStore.setState({ gifts: { ...gifts, firstBlowTimes: times } });
+      const far = foe('bandit', { z: -6 });
+      return shoot(far);
+    };
+    expect(plain(1.5)).toBeCloseTo(plain(1) * 1.5, 6);
+  });
+
   it('and with bare fists it is 1, at the pace of a sword', () => {
     useGameStore.setState({ inventory: {} });
     expect([strike(foe('bandit')), cooldownOf('sword')]).toEqual([1, 0.55]);
@@ -153,6 +172,18 @@ describe('a diamond', () => {
       expect([plain, through], kind).toEqual([expect.closeTo(0.3, 6), expect.closeTo(0.3 + 0.7 * 0.2, 6)]);
       expect(at({ jewels: [jewel('diamond')] }, 0), kind).toBeCloseTo(1, 6);
     }
+  });
+});
+
+describe('a captain of the outlaws', () => {
+  it('who fights behind a shield is hardly hurt from the front, whatever is on it; one who only carries it is', () => {
+    const { dmg } = wield({ kind: 'sword' });
+    const hit = (way: EnemyData['way'], faces: number) => {
+      useEnemyStore.getState().clear();
+      return strike(Object.assign(foe('captain', { faces }), { way })) / dmg;
+    };
+    expect([hit('shield', Math.PI), hit('shield', 0), hit('coward', Math.PI), hit(undefined, Math.PI)])
+      .toEqual([expect.closeTo(0.3, 6), expect.closeTo(1, 6), expect.closeTo(1, 6), expect.closeTo(1, 6)]);
   });
 });
 

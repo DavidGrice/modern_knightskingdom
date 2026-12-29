@@ -38,7 +38,7 @@ import { callOut } from '@/game/subtitles';
 import { hideoutOf, hideoutPressure, knownBand, raidersAdded, raidingBand, siegeSure, type RaidSource } from '@/game/hideouts';
 import { goodsNamed, haulOf, raidHaul, resetRaidHaul } from '@/game/plunder';
 import { raidDowned, raidForce, raidPlan } from './state';
-import { garrisonStands, homeRaiders, settleRaid } from './raidSettle';
+import { garrisonStands, homeRaiders, raidDeed, settleRaid } from './raidSettle';
 import { bark, newRaid, raidWatch } from '@/game/barks';
 import type { Counter, Flag, Spawn } from './types';
 
@@ -106,9 +106,8 @@ export function raidDirector(st: GameState, list: EnemyData[], spawn: Spawn, rai
     raiderRamState.active = false;
     raiderLadderState.active = false; // Wave 58 (H4) · same singleton cleanup as the ram
     raidPlan.sides = []; // G-04 · the raid is over: no sides for the minimap's arrow to point at
-    const { source, captain } = raidPlan;
+    const { source, captain } = raidPlan, deed = raidDeed();
     raidPlan.source = raidPlan.captain = null;
-    const deed = captain?.deed ?? (haulOf(raidHaul.lost) ? 'robbed' : 'escaped');
     // F-17 · no raiders left is not always a raid beaten back: a raid the player fell out of is settled at once
     // (raidSettle.ts), and one lost pays nothing; the cooldown it started with runs on, as a won raid's does. G-07 ·
     // what it cost was settled with it: the report names it all.

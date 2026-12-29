@@ -6,8 +6,9 @@ import { capital, inSentence } from '@/lib/words';
 import { worldEnv } from '../../env';
 import { onDayRollover } from '../../dayRollover';
 import { HIDEOUT_AT } from '../../data/hideouts';
+import { ITEMS } from '../../data/items';
 import { WORLD_DESTINATION_BY_ID } from '../../data/worlds';
-import { captainBack, captainFallen, leaderOf } from '../../captains';
+import { captainBack, captainFallen, captainOf, leaderOf, weaponLeft } from '../../captains';
 import { captainGone, captainLost } from '../../captainWords';
 import { SIEGE_STRENGTH, burntOut, falconFinds, grownHideouts, hideoutOf, weakenedHideouts } from '../../hideouts';
 import { fortifiedSites } from '../../strongholds';
@@ -28,11 +29,13 @@ export interface HideoutSlice {
   scoutHideout: (destination: string, by: ScoutedBy) => void;
   /** a raid of this band's was beaten off, at home or at a settlement: it is a strength weaker */
   hideoutBeaten: (destination: string) => void;
-  /** a band's captain has fallen, whoever did it: it is a strength weaker, and the next captain takes over */
-  captainFalls: (destination: string) => void;
-  /** a raid is over that was led by the captain who came after `n` others: still on their feet, they rise for what they
-   *  did in it */
+  /** a band's captain has fallen, whoever did it: the next takes over, and the weapon they leave goes to the Armory. In a
+   *  raid it is a strength weaker for it as well; not at its own camp, which would be gone at once if that was its last. */
+  captainFalls: (destination: string, inRaid: boolean) => void;
+  /** a fight is over with the captain who came after `n` others: still on their feet, they rise for what they did in it */
   captainReturns: (destination: string, n: number, deed: CaptainDeed) => void;
+  /** a band's captain has come to defend its camp: from now on they and the player have met */
+  captainDefends: (destination: string) => void;
   /** G-16a · the hideout burnt out: its band gone, and nothing grows there for `days` */
   burnHideout: (destination: string, days: number) => void;
 }
@@ -100,13 +103,14 @@ export const createHideoutSlice: SliceCreator<HideoutSlice> = (set, get) => {
       st.notify(h.strength === 1 ? `${who} are beaten, for now.` : `${who} are weaker now. They have lost men.`);
     },
 
-    captainFalls: (destination) => {
-      const st = get(), day = worldEnv.dayCount;
-      const hideouts = captainFallen(weakenedHideouts(st.hideouts, destination, day), destination, day);
-      const h = hideoutOf(hideouts, destination);
-      if (!h) return;
+    captainFalls: (destination, inRaid) => {
+      const st = get(), day = worldEnv.dayCount, h = hideoutOf(st.hideouts, destination), captain = h && captainOf(h);
+      if (!captain) return;
+      const hideouts = captainFallen(inRaid ? weakenedHideouts(st.hideouts, destination, day) : st.hideouts, destination, day);
+      const weapon = weaponLeft(captain), left = hideoutOf(hideouts, destination)!.strength;
       set({ hideouts, dirty: true });
-      st.notify(captainLost(h.scouted ? HIDEOUT_AT[destination]?.band ?? null : null, h.strength), true, 'swords');
+      st.grantArmory(weapon, 1);
+      st.notify(captainLost(h.scouted ? HIDEOUT_AT[destination].band : null, inRaid ? left : null, ITEMS[weapon].name), true, 'swords');
     },
 
     captainReturns: (destination, n, deed) => {
@@ -115,6 +119,10 @@ export const createHideoutSlice: SliceCreator<HideoutSlice> = (set, get) => {
       const hideouts = captainBack(st.hideouts, destination, deed, worldEnv.dayCount);
       set({ hideouts, dirty: true });
       st.notify(captainGone(destination, leaderOf(h), leaderOf(hideoutOf(hideouts, destination)!)), true, 'warn');
+    },
+
+    captainDefends: (destination) => {
+      set({ hideouts: captainBack(get().hideouts, destination, 'defended', worldEnv.dayCount), dirty: true });
     },
 
     burnHideout: (destination, days) => {

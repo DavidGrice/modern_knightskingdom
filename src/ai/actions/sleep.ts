@@ -1,9 +1,15 @@
-// sleep: at bedtime (data/villagers.ts) a villager goes to bed — their own (villagerSlice.ts's claimBed: each bed has one
-// owner, and stands where they live), or with none to be had, to their home spot — and gets up rested.
+// sleep: at bedtime (data/villagers.ts) a villager goes to bed and gets up rested. It is a bed of their own that they lie down
+// in (villagerSlice.ts's claimBed: each has one owner, and stands where they live); or they go home, in at the door of a hut
+// of their own, and are out of sight until morning; or with neither to be had, they stay at their home spot.
 import { useGameStore } from '@/game/store/gameStore';
 import { isBedtime, villagerHomeSpot } from '@/game/data/villagers';
 import { onNightSkipped } from '@/game/dayRollover';
+import { isHut } from '@/game/beds';
 import { worldEnv } from '@/game/env';
+import { solidsIn } from '@/game/solids';
+import { isBuilt } from '@/game/types';
+import { villagerMobs } from '@/game/villagerMobs';
+import { wayIn } from '@/game/wayOut';
 import { setWorkSignal, clearWorkSignal } from '@/game/workSignal';
 import type { Agent } from '../core/Agent';
 import { agentManager } from '../core/AgentManager';
@@ -16,9 +22,15 @@ const STOP_DISTANCE = 0.6;
 const FULL_SLEEP = 0.25;
 
 class SleepActivity implements Activity {
+  /** the bed or the hut they sleep in */
+  private bed: string | null = null;
+  /** `movement` is about the last thing they did until they have made a step of this (workActivity.ts's travelStepped) */
+  private stepped = false;
+
   start(agent: Agent, _ctx: Context): void {
-    const gs = useGameStore.getState();
-    const spot = gs.claimBed(agent.id) ?? villagerHomeSpot(agent.id, agent.region, gs.claimedWorlds);
+    const gs = useGameStore.getState(), bed = gs.claimBed(agent.id);
+    this.bed = bed?.id ?? null;
+    const spot = !bed ? villagerHomeSpot(agent.id, agent.region, gs.claimedWorlds) : isHut(bed) ? wayIn(bed, solidsIn(agent.region)) : { x: bed.x, z: bed.z };
     agent.intent = { type: 'MOVE_TO', position: spot, speed: 'walk', stopDistance: STOP_DISTANCE };
     // Reported 2026-07-30: gameStore.ts's legacy tickVillagers timer kept
     // crediting completed hauls (and firing the "hauled supplies" notify)
@@ -32,6 +44,16 @@ class SleepActivity implements Activity {
   }
 
   update(agent: Agent, dt: number): ActivityStatus {
+    const bed = this.bed && useGameStore.getState().buildings.find((b) => b.id === this.bed), mob = villagerMobs[agent.id];
+    if (this.bed && !(bed && isBuilt(bed))) { // it was taken down under them: they look for another
+      this.abort(agent);
+      return 'FAILURE';
+    }
+    if (bed && mob && this.stepped && agent.bb.movement.status === 'arrived') {
+      mob.abed = bed.id;
+      if (isHut(bed)) mob.indoors = bed.id;
+    }
+    this.stepped = true;
     // Energy comes back here and nowhere else. Gathering and the farm go by it (gather.ts, farm.ts): when nothing gave it
     // back, everybody was worn out some 17 minutes into a session, and nobody thought of their work again until the next.
     agent.addNeed('energy', dt / (worldEnv.dayLength * FULL_SLEEP));
@@ -47,6 +69,8 @@ class SleepActivity implements Activity {
   abort(agent: Agent): void {
     agent.intent = null;
     clearWorkSignal(agent.id);
+    delete villagerMobs[agent.id]?.abed;
+    delete villagerMobs[agent.id]?.indoors;
   }
 }
 

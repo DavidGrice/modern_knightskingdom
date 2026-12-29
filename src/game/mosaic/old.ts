@@ -1,7 +1,8 @@
 // The mosaic of a knight from before there were mosaics. He had bought his talents with points, one a level. Here his plates
 // are laid for him so that every talent he had learned is awake on his shield.
 import { TALENT_BY_ID } from '../data/skillTree';
-import { FRESH_MOSAIC, lyingOn, platesOf, type Laid, type Levels, type Mosaic } from './mosaic';
+import type { SkillId } from '../types';
+import { FRESH_MOSAIC, levelsOf, lyingOn, mended, platesOf, type Laid, type Levels, type Mosaic } from './mosaic';
 import { anneal, layForMe } from './laying';
 import { PICTURE_STONES, pouredFrom, type PictureId } from './pictures';
 import { SKILL_IDS } from './plates';
@@ -45,4 +46,12 @@ export function ofOldKnight(levels: Levels, learned: readonly string[]): Mosaic 
     if (missing(next).length < missing(m).length) m = next;
   }
   return { ...m, old: missing(m).filter((id) => TALENT_BY_ID[id]) };
+}
+
+/** The mosaic that a save holds; or, if it is from before there was one, the one that its talents make, and so too if what is
+ *  in its place is none. */
+export function mosaicIn({ xp, skillTree, mosaic }: { xp?: Partial<Record<SkillId, number>>; skillTree?: unknown; mosaic?: unknown }): Mosaic {
+  const laid = (mosaic as Partial<Mosaic> | null | undefined)?.laid;
+  if (laid && typeof laid === 'object') return mended(mosaic);
+  return ofOldKnight(levelsOf(xp ?? {}), Array.isArray(skillTree) ? skillTree.filter((id): id is string => typeof id === 'string') : []);
 }

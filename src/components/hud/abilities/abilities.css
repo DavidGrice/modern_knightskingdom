@@ -1,0 +1,42 @@
+/* The window of the abilities: a board, and beside it what goes with it, or below it where the screen is higher than wide.
+   Both stand still and only the side scrolls, so that one has the board before one's eyes with a plate in one's hand. */
+@layer screen {
+  .ui-sheet.ab-still > .ui-page { overflow: hidden; }
+  .ab-two {
+    display: grid; grid-template: minmax(0, 11fr) minmax(0, 9fr) / 100%; gap: .75rem 1.5rem; height: 100%;
+    > .ab-side { container: side / inline-size; margin: calc(var(--pad-rim) * -1); padding: var(--pad-rim); overflow: auto; scrollbar-width: thin; }
+  }
+  .game-window:not(.small) .ab-two { grid-template: 100% / minmax(0, 11fr) minmax(0, 14fr); }
+  @container screen (orientation: landscape) {
+    @container sheet (width >= 30rem) { .ab-two { grid-template: 100% / minmax(0, 11fr) minmax(0, 14fr); } }
+  }
+
+  .ab-board { position: relative; min-width: 0; > canvas { display: block; width: 100%; height: 100%; } }
+  .ab-canvas { touch-action: manipulation; outline: none; &:focus-visible { outline: .1875rem solid var(--focus); outline-offset: -.1875rem; border-radius: .5rem; } }
+  .ab-ghost { position: fixed; z-index: 17; pointer-events: none; transform: translate(-50%, -50%); }
+  .ab-said { min-height: 2.8em; margin-bottom: .875rem; line-height: 1.4; }
+  .ab-side .ui-much { max-width: 42cqi; line-height: 1.25; }
+
+  .ab-hand {
+    display: flex; flex-wrap: wrap; align-items: stretch; gap: .5rem;
+    > .ui-tile { min-width: 3.25rem; min-height: 3.25rem; padding: .5rem; cursor: grab; }
+    canvas { pointer-events: none; }
+  }
+  .ab-does { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .75rem; --pad: calc(var(--btn-pad) - .4375rem); > .ui-btn { --btn-pad: var(--pad); } }
+  @container screen ((orientation: portrait) or (height < 32rem)) { /* (one row of plates, so that what one can do with them is in sight below it) */
+    .small .ui-part:has(> .ab-hand) { display: flex; flex-direction: column; > .ab-does { order: 1; margin: .5rem 0 0; } }
+    .small .ab-hand { flex-wrap: nowrap; margin: calc(var(--pad-rim) * -1); padding: var(--pad-rim); overflow-x: auto; scrollbar-width: thin; > .ui-tile { flex: none; } }
+  }
+
+  .ab-skills { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .375rem; > .ui-tile { gap: .25rem; padding: .5rem .125rem; } }
+  .ab-pips { display: flex; justify-content: center; gap: min(.1875rem, .7cqi); > i { width: min(.4375rem, 1.6cqi); aspect-ratio: 1; outline: .09375rem solid currentColor; outline-offset: -.09375rem; border-radius: 50%; &.on { background: currentColor; } } }
+  .ab-head { margin: .875rem 0 .25rem; font: var(--weight-head) 1.1875em / 1.15 var(--face-head); }
+
+  .ab-things { --tile-w: min(11rem, 44cqi); > .ui-tile { justify-content: flex-start; } }
+  .ab-small { display: block; width: 7rem; height: 8rem; max-width: 100%; > canvas { display: block; width: 100%; height: 100%; } &.later { opacity: .5; } }
+  .ab-cost { display: flex !important; align-items: center; gap: .375rem; margin-top: auto; }
+
+  .ab-halves { display: grid; gap: 1.5rem 2.25rem; > * { min-width: 0; } }
+  @container sheet (width >= 44rem) { .ab-halves { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .ab-or { margin: .875rem 0 .5rem; }
+}

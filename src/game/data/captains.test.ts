@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '@/lib/rng';
 import { ROUND } from '../captains';
+import type { Way } from '../combat/ways';
 import { somebody } from '../encounters/people';
 import { CAPTAINS, TITLES } from './captains';
 import { NPCS } from './npcs';
@@ -43,6 +44,16 @@ describe('the bands\' captains', () => {
     }
     const houses = ['minifigkingleo', 'minifiggenericgood', 'minifiggenericbad', 'minifigcedric', 'minifigweezil'];
     expect(everybody.filter((c) => houses.some((h) => c.look.bodyDonor.startsWith(h))).map((c) => c.name)).toEqual([]);
+  });
+
+  it('fight each in their own way: with a shield that is held up, with spells, as cowards, and most of them just so', () => {
+    for (const all of Object.values(CAPTAINS)) {
+      const many = (way?: Way) => all.filter((c) => c.way === way).length;
+      expect([many('shield'), many('spell'), many('coward'), many()].every((n) => n >= 3)).toBe(true);
+      for (const { name, way, arms } of all) {
+        expect([arms.shield, arms.weapon === 'spell'], name).toEqual([way === 'shield', way === 'spell']);
+      }
+    }
   });
 
   it('are men and women, told apart by who they are and how they look alike', () => {

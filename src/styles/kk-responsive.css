@@ -12,7 +12,6 @@
    className instead, so the breakpoint below can reach them the same way
    it already reaches .inv-grid/.build-grid. Base rules here reproduce
    exactly what used to be inline, so desktop is unchanged. */
-.talent-grid { grid-template-columns: repeat(7, 1fr); }
 .inv-grid.emote-grid { grid-template-columns: repeat(3, 110px); }
 
 /* ---------- responsive layout (mobile-friendly pass, 2026-07-20) ----------
@@ -35,13 +34,11 @@
   .build-grid { grid-template-columns: repeat(4, 1fr); }
   .controls-ref, .controls-toggle { display: none; } /* keyboard reference is meaningless on touch */
   .quest-journal { padding: 12px 10px; }
-  /* audit 2026-08-03: the Talent Tree's 7-column grid had no mobile reflow
-     at all; the Emote wheel's inline grid bypassed the .inv-grid reflow
+  /* audit 2026-08-03: the Emote wheel's inline grid bypassed the .inv-grid reflow
      above outright. ShopPanel's Sell/Buy pair had no wrap, so both columns
      would squeeze to near-zero. (TravelPanel's own three inline grids, also
      fixed by this same audit, were superseded by Wave 14's parchment map —
      see that section's own dedicated media query below.) */
-  .talent-grid { grid-template-columns: repeat(4, 1fr); }
   .inv-grid.emote-grid { grid-template-columns: repeat(3, 1fr); }
   .shop-columns { flex-direction: column; }
 }
