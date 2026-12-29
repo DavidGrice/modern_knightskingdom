@@ -53,10 +53,10 @@ describe('the looks of a new knight', () => {
     expect(page()).toBe('Looks');
     expect(look()).toEqual({ name: '', headDonor: 'minifigrichardstrong00', bodyDonor: 'minifigrichardstrong00', armColor: 26, handColor: 18, legColor: 38, hipColor: 34, classId: 'wanderer' });
     expect([chosen('Face'), chosen('Crest')]).toEqual([['Square-Jawed'], ['Iron Breastplate']]);
-    press('Red Moustache');
+    press('Red Mustache');
     press('Chain of Office');
     expect(look()).toMatchObject({ headDonor: 'minifigjohnmayne00', bodyDonor: 'minifigjohnmayne00' });
-    expect([chosen('Face'), chosen('Crest')]).toEqual([['Red Moustache'], ['Chain of Office']]);
+    expect([chosen('Face'), chosen('Crest')]).toEqual([['Red Mustache'], ['Chain of Office']]);
     // the upper half of them is what matters here
     expect(stage.knight).toMatchObject({ near: true, weapon: 'fists', shield: false, walks: false });
     turn('Colors');
@@ -198,7 +198,7 @@ describe('setting out', () => {
       app().push('create');
       open();
       write('Rowan');
-      press('Red Moustache');
+      press('Red Mustache');
       turn('Colors');
       press('Harvest');
       turn('Calling');

@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 import { commandWheel } from '@/game/commandWheel';
 import { DEFENDER_ORDERS } from '@/game/data/defenderOrders';
 import { useGameStore } from '@/game/store/gameStore';
+import { counted } from '@/lib/words';
 import Ico from '../ui/Ico';
 import { useControlNames } from '../ui/useControlNames';
 
@@ -45,8 +46,8 @@ export default function OrderRadial() {
           {state.choice >= 0
             ? DEFENDER_ORDERS[state.choice].desc
             : defenders.length
-              ? `Flick toward an order · ${defenders.length} defender${defenders.length === 1 ? '' : 's'}`
-              : named('No defenders sworn — assign one in the Roster ({roster})')}
+              ? `Point at an order. You have ${counted(defenders.length, 'defender')}.`
+              : named('You have no defenders yet. Give somebody that job in the roster ({roster}).')}
         </div>
       </div>
       {DEFENDER_ORDERS.map((o, i) => {

@@ -155,7 +155,7 @@ describe('the script', () => {
 describe('the runner', () => {
   it('waits on each objective\'s event, says each line in order once the channel is quiet, and saves how far it is', () => {
     const t = setup();
-    expect(campaignObjective(GROUND, game().campaign)).toEqual({ name: 'Challenge I', objective: 'Hear Richard the Strong out' });
+    expect(campaignObjective(GROUND, game().campaign)).toEqual({ name: 'Challenge I', objective: 'Listen to Richard the Strong' });
     t.frame();
     expect(t.said).toEqual(['c1s01t1a']);
     t.frame();
@@ -499,10 +499,10 @@ describe('a later ground needs the one before it (`requires`)', () => {
     const open = (id: string) => destinationOpen(id, game().visitedWorlds, game().campaign);
     expect(['challenge-1', 'challenge-2', 'challenge-3', 'challenge-4', 'challenge-5', 'challenge-6'].map(open))
       .toEqual([true, false, false, false, false, false]);
-    expect(lockReason('challenge-2')).toBe("Opens once you finish Richard's Challenge I at Challenge Ground I.");
-    expect(lockReason('challenge-3')).toBe("Opens once you finish Richard's Challenge II at Challenge Ground II."); // G-12b
-    expect(lockReason('challenge-5')).toBe("Opens once you finish Richard's Challenge IV at Challenge Ground IV."); // G-13
-    expect(lockReason('challenge-6')).toBe("Opens once you finish Richard's Challenge V at Challenge Ground V."); // G-14a
+    expect(lockReason('challenge-2')).toBe("It opens once you finish Richard's Challenge I at Challenge Ground I.");
+    expect(lockReason('challenge-3')).toBe("It opens once you finish Richard's Challenge II at Challenge Ground II."); // G-12b
+    expect(lockReason('challenge-5')).toBe("It opens once you finish Richard's Challenge IV at Challenge Ground IV."); // G-13
+    expect(lockReason('challenge-6')).toBe("It opens once you finish Richard's Challenge V at Challenge Ground V."); // G-14a
     expect(open('template-01')).toBe(true);
     // and travel refuses it, saying why
     const notify = vi.spyOn(game(), 'notify');
@@ -561,10 +561,10 @@ describe('the Trials', () => {
       if ('destId' in state) expect(state.destId).toBe(g);
       state.active = false;
     }
-    expect(TRIALS.build.toast).toBe('The bell rings — raise 6 pieces in 90s!');
-    expect(TRIALS.gather.toast).toBe('Gather 6 markers in 75s!');
-    expect(TRIALS.defend.toast).toBe('Raise the banner — defend the plot for 90s!');
-    expect(TRIALS.joust.toast).toBe('Ready the lance — clear 5 rings in 45s!');
+    expect(TRIALS.build.toast).toBe('The bell rings! Place and build 6 pieces in 90 seconds.');
+    expect(TRIALS.gather.toast).toBe('Go! Reach 6 markers in 75 seconds.');
+    expect(TRIALS.defend.toast).toBe('The banner is up! Keep your foes away from it for 90 seconds.');
+    expect(TRIALS.joust.toast).toBe('Go! Run through the ring that is gold. Each of the 5 rings is gold for only 1.2 seconds.');
   });
 
   it('a Gather Race at one ground is not another\'s', () => {

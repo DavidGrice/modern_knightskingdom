@@ -128,10 +128,10 @@ describe('a thing of its own', () => {
     const [one, other] = game().pieces.map((p) => p.condition);
     expect([one < 100, other, game().durability.sword]).toEqual([true, 100, one]);
     wear(45);
-    expect(notes).toEqual(['Your Knight Sword has gone blunt, so you take up your other one.']);
+    expect(notes).toEqual(['Your Knight Sword is worn out, so you use your other one now.']);
     expect(game().pieces.map((p) => p.condition > 0)).toEqual([false, true]);
     wear(60);
-    expect([notes.length, notes.at(-1)]).toEqual([2, 'Your Knight Sword is worn out — repair it at the workbench.']);
+    expect([notes.length, notes.at(-1)]).toEqual([2, 'Your Knight Sword is worn out. Repair it at the workbench.']);
     expect(game().durability.sword).toBe(0);
     game().addItems({ iron_bar: 9, plank: 9 });
     game().repairTool('sword');

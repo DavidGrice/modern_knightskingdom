@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { aName, capital, counted, inSentence, theName } from './words';
+import { aName, capital, counted, inSentence, listed, noticeTime, theName } from './words';
 import { KIND_LABEL, foeNamed } from '@/game/data/enemies';
 
 it('a thing takes its article, and a foe with a name of his own none', () => {
@@ -9,6 +9,14 @@ it('a thing takes its article, and a foe with a name of his own none', () => {
 
 it('one is told as one, and any other number as many', () => {
   expect([counted(1, 'second'), counted(0, 'second'), counted(24, 'second'), counted(2, 'wolf', 'wolves')]).toEqual(['1 second', '0 seconds', '24 seconds', '2 wolves']);
+});
+
+it('names after one another read as one would say them', () => {
+  expect([[], ['Anna'], ['Anna', 'Bram'], ['Anna', 'Bram', 'Cole']].map(listed)).toEqual(['', 'Anna', 'Anna and Bram', 'Anna, Bram and Cole']);
+});
+
+it('a notice stands for 4.2 seconds, a long one for as long as it takes to read, and none for more than 9', () => {
+  expect([0, 70, 100, 150, 400].map((letters) => noticeTime('a'.repeat(letters)))).toEqual([4200, 4200, 6000, 9000, 9000]);
 });
 
 it('a thing there is one of is "the" thing, unless it belongs to somebody', () => {

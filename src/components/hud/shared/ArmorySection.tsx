@@ -109,8 +109,7 @@ export function ArmorySection() {
       </div>
       <div className="creator-section" style={{ marginTop: 14 }}>Weapons</div>
       <div style={{ fontSize: 11.5, color: 'var(--parchment-dark)', marginBottom: 8 }}>
-        Spent arming defenders in the Roster panel (Homestead Roster → a defender's Loadout row). The
-        Halberd has no craft recipe of its own — it only ever turns up as Sealed Crypt salvage.
+        Your defenders take their weapons from here. Choose what each of them carries in the roster.
       </div>
       <div className="equip-tile-row">
         {WEAPON_ITEMS.map(({ item, icon, label }) => {

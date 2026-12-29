@@ -211,7 +211,7 @@ export default function DialoguePanel() {
           {npc.id === 'king' && mainQuest && (
             <div className="quest-item">
               <div className="q-name">➤ {mainQuest.name}</div>
-              <div className="q-desc">{mainQuest.description}</div>
+              <div className="q-desc">{named(mainQuest.description)}</div>
             </div>
           )}
 

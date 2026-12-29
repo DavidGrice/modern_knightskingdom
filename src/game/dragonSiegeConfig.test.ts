@@ -70,9 +70,9 @@ describe('the two dragons', () => {
     expect(dragonAir).not.toBe(dragonAirBlack);
     expect([GREEN_DRAGON.boss, GREEN_DRAGON.rig, GREEN_DRAGON.debugKey]).toEqual(['dragon', 'green', '__kkSiege']);
     expect([BLACK_DRAGON.boss, BLACK_DRAGON.rig, BLACK_DRAGON.debugKey]).toEqual(['blackDragon', 'black', '__kkBlackSiege']);
-    expect(GREEN_DRAGON.lines.struck('A defender', 2, 5)).toBe('A defender strikes the beast! (2/5)');
-    expect(BLACK_DRAGON.lines.boltStruck(5, 6)).toBe('A bolt strikes the black beast! (5/6)');
-    expect(BLACK_DRAGON.lines.scream('Wat')).toContain('Wat points at the black shape overhead');
+    expect(GREEN_DRAGON.lines.struck('A defender', 2, 5)).toBe('A defender hits the dragon! (2/5)');
+    expect(BLACK_DRAGON.lines.boltStruck(5, 6)).toBe('You hit the black dragon! (5/6)');
+    expect(BLACK_DRAGON.lines.scream('Wat')).toContain('Wat points at the black dragon and screams');
   });
 
   it('the black dragon is the hotter, tougher, faster and rarer of the two', () => {

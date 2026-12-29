@@ -103,14 +103,13 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
       const after = Math.max(ALLEGIANCE_MIN, Math.min(ALLEGIANCE_MAX, before + delta));
       if (after === before) return;
       set({ allegiance: after, dirty: true });
-      const toward = delta > 0 ? 'the crown' : 'the Bull';
-      st.notify(`${reason} — your name carries further with ${toward}.`);
+      st.notify(`${reason}. ${delta > 0 ? 'The crown' : 'Cedric'} trusts you more now.`);
       // crossing into a new band is worth saying out loud; it changes what
       // people will offer you
       const wasTier = allegianceTier(before);
       const nowTier = allegianceTier(after);
       if (wasTier.title !== nowTier.title) {
-        st.notify(`You are now known as: ${nowTier.title}.`, true, 'people');
+        st.notify(`You are now known as ${nowTier.title}.`, true, 'people');
       }
     },
 
@@ -126,25 +125,25 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
       const precision = Math.max(0, 1 - Math.abs(d - 2.2) / 1.4) * (0.75 + Math.random() * 0.25);
       audio.play('thud', 0.8);
       if (precision < 0.25) {
-        st.notify('Your lance goes wide — no hit!');
+        st.notify(`Your lance misses. You are too ${d < 2.2 ? 'close' : 'far away'}.`);
         st.addXp('combat', 8);
         return;
       }
       st.pokeNpc('richard', 'anim_g_fallbackward');
       if (precision < 0.55) {
-        st.notify('A glancing blow!', true, 'spear');
+        st.notify('A weak hit!', true, 'spear');
         st.addItems({ gold: 5 }, 'grant');
         st.addXp('combat', 25);
         st.addReputation('richard', 4);
       } else if (precision < 0.85) {
-        st.notify('A solid hit! Richard salutes the pass.', true, 'spear');
+        st.notify('A solid hit! Richard salutes you.', true, 'spear');
         st.addItems({ gold: 15 }, 'grant');
         st.addXp('combat', 55);
         st.addReputation('richard', 8);
         bumpSideQuest('joust', 'any', 1); // his lists errand counts solid+ passes
       } else {
         audio.play('horn', 0.7);
-        st.notify('A perfect strike! Richard yields the pass.', true, 'spear');
+        st.notify('A perfect hit! Richard yields to you.', true, 'spear');
         st.addItems({ gold: 30 }, 'grant');
         st.addXp('combat', 90);
         st.addReputation('richard', 14);
@@ -169,7 +168,7 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
         if (gives && !st.unlocks.includes(gives)) {
           set({ unlocks: [...st.unlocks, gives] });
           const piece = BUILDABLES.find((b) => b.requiresUnlock === gives);
-          if (piece) st.notify(`${piece.name} is yours: the Build Bar has it ({build}).`, true, 'hammer');
+          if (piece) st.notify(`${piece.name} is yours! You can build it now ({build}).`, true, 'hammer');
         }
         return;
       }
@@ -178,7 +177,7 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
       const { set: built, title } = CAMPAIGN[ground];
       if (built && !st.builtSets.includes(built)) set({ builtSets: [...st.builtSets, built] });
       if (!title) audio.play('horn', 0.7); // (a title's ceremony sounds its own)
-      st.notify(`${CAMPAIGN[ground].name} complete!${built ? ` ${SET_PLANS[built].name} joins your workshop's built sets.` : ''}${next ? ` ${next.name} is open to you.` : ''}`, true);
+      st.notify(`${CAMPAIGN[ground].name} complete!${built ? ` ${SET_PLANS[built].name} stands among the finished sets in your workshop now.` : ''}${next ? ` ${next.name} is open to you.` : ''}`, true);
       // G-14b · the last of them: the deed, and the title from the King's own hand
       if (title) {
         st.checkDeeds();
@@ -227,8 +226,8 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
         st.addItems({ gold: 250, iron_bar: 10, stone: 20 }, 'grant');
         st.grantArmory('halberd', 1);
         st.grantArmory('chestplate', 1);
-        st.shiftAllegiance(35, "You ended Cedric's rebellion at his own camp");
-        st.notify("Cedric's rebellion ends here — the Bull is dragged in chains at last!", true, 'lock');
+        st.notify("Cedric's rebellion is over! He is led away in chains.", true, 'lock');
+        st.shiftAllegiance(35, 'You captured Cedric');
         // Wave 50 (C2): a real chance at his own halberd, now legendary — the
         // roll itself lives in combat.ts (which safely imports
         // bossEncounter.ts) and is passed in as a plain value, since THIS
@@ -238,14 +237,14 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
         // rolled on a rematch, matching this whole branch's own one-shot gate.
         if (legendaryDrop) {
           st.addItems({ [legendaryDrop]: 1 }, 'grant');
-          st.notify(`Among his chained effects: ${aName(ITEMS[legendaryDrop].name)}!`, true);
+          st.notify(`Cedric carried ${aName(ITEMS[legendaryDrop].name)}. It is yours now!`, true);
         }
       } else {
         // a real but smaller stake each time he's recaptured — mirrors
         // bossEncounter.ts's BOSS_VICTORY_REWARD.cedric verbatim
         st.addItems({ gold: 70, iron_bar: 4, plank: 6, stone: 6 }, 'grant');
         st.addXp('combat', 90);
-        st.notify('Cedric the Bull is dragged back to his cell — recaptured, for now.', true, 'lock');
+        st.notify('Cedric the Bull is back in his cell, for now.', true, 'lock');
       }
     },
 
@@ -257,7 +256,7 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
     // Cedric" interact prompt with no further changes.
     freeCedric: () => {
       set({ defeatedCedric: false, dirty: true });
-      get().notify("Word reaches you: Cedric the Bull has broken free of his chains and returned to his camp!", true, 'bull');
+      get().notify('Cedric the Bull has escaped! He is back at his camp.', true, 'bull');
       audio.play('warcry', 0.7);
     },
 
@@ -270,19 +269,19 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
       const def = GUILD_BY_ID[guildId];
       if (!def) return;
       if (!guildEligible(def, st.stats)) {
-        st.notify('The guild door stays shut — prove yourself on their challenge first.');
+        st.notify('This guild does not take you yet. Finish its challenge first.');
         return;
       }
       if (st.guild) {
         if ((st.inventory.gold ?? 0) < SWITCH_TITHE) {
-          st.notify(`Changing banners costs a ${SWITCH_TITHE} gold tithe.`);
+          st.notify(`You need ${SWITCH_TITHE} gold to change to another guild.`);
           return;
         }
         st.addItems({ gold: -SWITCH_TITHE });
       }
       set({ guild: guildId, dirty: true });
       audio.play('horn', 0.8);
-      st.notify(`You now carry the banner of the ${def.name}!`, true, 'flag');
+      st.notify(`You are a member of the ${def.name} now!`, true, 'flag');
     },
 
     // Wave 22 · rank within a guild. Mirrors addReputation's own shape
@@ -301,7 +300,7 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
       const tierAfter = guildRankIndex(guild, after);
       if (tierAfter > tierBefore) {
         audio.play('villager', 0.7);
-        st.notify(`${guild.name} now sees you as: ${guild.rankTitles[tierAfter].title}!`, true, 'people');
+        st.notify(`The ${guild.name} has a new title for you: ${guild.rankTitles[tierAfter].title}!`, true, 'people');
         st.addItems({ gold: 10 }, 'grant');
       }
     },
@@ -322,7 +321,7 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
       if (!offer) return;
       const rank = guildRankIndex(guild, st.guildRanks[guildId] ?? 0);
       if ((offer.minRank ?? 0) > rank) {
-        st.notify('Not trusted with that yet — rise in rank first.');
+        st.notify('You need a higher rank in this guild to buy that.');
         return;
       }
       st.buyOffer(item, qty, price);
@@ -340,14 +339,14 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
       // can never clasp arms with him again — otherwise defecting would be
       // a free way to ping-pong between both pledges' exclusive rewards.
       if (side === 'cedric' && st.betrayedCedric) {
-        st.notify("Cedric's camp wants nothing to do with a known turncoat.");
+        st.notify('Cedric will not take you back. You betrayed him once.');
         return;
       }
       // Wave 56 (F4) · the mirror check: a knight who already turned on the
       // crown once (betrayLeo) can never kneel to Leo again — same
       // ping-pong protection as betrayedCedric above, in the other direction.
       if (side === 'leo' && st.betrayedLeo) {
-        st.notify('The crown does not forgive a knight who turned his blade against it.');
+        st.notify('King Leo will not take you back. You betrayed him once.');
         return;
       }
       set({ alliance: side, panel: 'none', dirty: true });
@@ -356,7 +355,7 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
         st.notify('You kneel before King Leo. Your sword belongs to the crown!', true, 'crown');
       } else {
         audio.playVoice('greeting_cedric', 0.85);
-        st.notify('You clasp arms with Cedric the Bull. The crown will name you traitor!', true, 'bull');
+        st.notify('You clasp arms with Cedric the Bull. The crown will call you a traitor!', true, 'bull');
         // Wave 13 alliance follow-up: pledging Cedric used to cost nothing
         // against the OTHER side — the raid AI flips (a strict benefit) but
         // Richard and the Queen's opinion of you never moved, even though
@@ -365,7 +364,7 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
         // why a negative amount is safe to pass here.
         st.addReputation('richard', -20);
         st.addReputation('queen', -20);
-        st.notify("Word reaches Richard and the Queen — your standing with the crown's household has soured.");
+        st.notify('Richard and Queen Leonora think less of you now.');
       }
     },
 
@@ -384,8 +383,8 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
         sideQuest: st.sideQuest?.npcId === 'cedric' ? null : st.sideQuest,
       });
       audio.play('horn', 0.9);
-      st.notify("You turn on Cedric's rebellion — the Bull will never trust you again, but the crown might.", true, 'sword');
-      st.shiftAllegiance(20, "You turned your blade on the Bull's own camp");
+      st.notify('You turned against Cedric. He will never trust you again.', true, 'sword');
+      st.shiftAllegiance(20, "You left Cedric's side");
     },
 
     // Wave 56 (F4) · the mirror of betrayCedric above — see this action's
@@ -400,7 +399,7 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
       // ends in the exact same alliance:'cedric' state pledgeAlliance('cedric')
       // already guards against for a known turncoat — refuse the same way.
       if (st.betrayedCedric) {
-        st.notify("Cedric's camp wants nothing to do with a known turncoat.");
+        st.notify('Cedric will not take you back. You betrayed him once.');
         return;
       }
       // burn the errand you were carrying too, if it no longer qualifies now
@@ -423,11 +422,11 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
       });
       audio.play('horn', 0.9);
       audio.playVoice('greeting_cedric', 0.85);
-      st.notify('You turn your blade against the crown you swore it to — Cedric grins: "Welcome home."', true, 'sword');
+      st.notify('You turned against the crown. Cedric grins: "Welcome home."', true, 'sword');
       st.addReputation('richard', -30);
       st.addReputation('queen', -30);
-      st.notify('Word of your betrayal reaches Richard and the Queen — the crown will not forget this.');
-      st.shiftAllegiance(-25, 'You turned your blade against the crown you were sworn to');
+      st.notify('Richard and Queen Leonora have heard of it. They think far less of you now.');
+      st.shiftAllegiance(-25, "You left King Leo's side");
     },
 
     addReputation: (npcId, amount) => {
@@ -446,10 +445,10 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
       // alliance reputation fallout (pledgeAlliance) is the first caller to
       // pass a negative one, and without the `.min` comparison a downward
       // dip that still lands on a real (lower) tier boundary would fire the
-      // same "now sees you as" toast and hand out gold for LOSING standing.
+      // same "a new title for you" toast and hand out gold for LOSING standing.
       if (tierAfter && (!tierBefore || tierAfter.min > tierBefore.min)) {
         audio.play('villager', 0.7);
-        st.notify(`${npc.name} now sees you as: ${tierAfter.title}!`, true, 'people');
+        st.notify(`${npc.name} has a new title for you: ${tierAfter.title}!`, true, 'people');
         st.addItems({ gold: 10 }, 'grant');
       }
     },

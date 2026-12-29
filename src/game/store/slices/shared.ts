@@ -4,14 +4,15 @@
 // createGameStore's closure; each slice that calls one takes it from here under the same name, so every action reads
 // as it did.
 import type { ItemId, Quest, SkillId } from '../../types';
-import { NPCS, sideQuestGiverName, sideQuestsOf } from '../../data/npcs';
+import { giverInSentence, NPCS, sideQuestsOf } from '../../data/npcs';
 import { RECIPES } from '../../data/recipes';
 import { BUILDABLE_BY_ID } from '../../data/buildables';
 import { perkSlotsEarned, SKILLS, type RankDef } from '../../data/ranks';
 import { audio } from '@/lib/audio';
+import { inSentence, theName } from '@/lib/words';
 import { WORLD_DESTINATION_BY_ID } from '../../data/worlds';
 import { activeQuestOf } from '../storeHelpers';
-import { billText, rebuildCost } from '../../repair';
+import { missingText, rebuildCost } from '../../repair';
 import { onSessionReset } from '../sessionHooks';
 import type { StoreGet, StoreSet } from './types';
 
@@ -46,8 +47,10 @@ export function sharedActions(set: StoreSet, get: StoreGet) {
     set({ sideQuest: { ...sq, have }, dirty: true });
     if (have >= def.need) {
       const msg = def.kind === 'deliver'
-        ? `Loaded up — now carry it to ${WORLD_DESTINATION_BY_ID[def.deliverTo ?? '']?.name ?? 'its destination'}.`
-        : `Errand ready to turn in: see ${sideQuestGiverName(sq.npcId)}!`;
+        ? `You have all of it. Carry it to ${inSentence(WORLD_DESTINATION_BY_ID[def.deliverTo ?? '']?.name ?? 'its destination')} now.`
+        // (what was gathered is still to be handed over: turnInSideQuest)
+        : def.kind === 'gather' ? `You have all of it. Take it to ${giverInSentence(sq.npcId)}.`
+        : `Errand done! Tell ${giverInSentence(sq.npcId)}.`;
       get().notify(msg, true, 'scroll');
     }
   }
@@ -98,7 +101,7 @@ export function sharedActions(set: StoreSet, get: StoreGet) {
       set({ unlocks: [...new Set([...get().unlocks, ...quest.unlocks])] });
       for (const u of quest.unlocks) {
         const skill = SKILLS.find((s) => s.unlockFlag === u);
-        if (skill) notify(`New ability unlocked: ${skill.name}!`, true);
+        if (skill) notify(`New skill: ${skill.name}!`, true);
       }
     }
     audio.play('horn', 0.7);
@@ -109,8 +112,8 @@ export function sharedActions(set: StoreSet, get: StoreGet) {
     for (const n of NPCS) {
       if (n.revealAfterQuest !== quest.id) continue;
       if (n.world) {
-        const w = WORLD_DESTINATION_BY_ID[n.world];
-        notify(`Word arrives: ${n.name} will receive you at ${w?.name ?? n.world}. Consult the Travel Map.`, true, 'scroll');
+        const at = inSentence(WORLD_DESTINATION_BY_ID[n.world]?.name ?? n.world);
+        notify(`${n.name} will see you at ${at} from now on${n.courtHours ? ', but only by day' : ''}. The travel map at the signpost takes you there.`, true, 'scroll');
       } else {
         notify(`${n.name} has arrived at the homestead.`, true, 'scroll');
       }
@@ -128,7 +131,7 @@ export function sharedActions(set: StoreSet, get: StoreGet) {
     if (rAfter.name === rBefore.name) return;
     const offerPerk = () => {
       if (get().perks.length < perkSlotsEarned(get().xp, get().completedQuests, get().cedricCaptures)) {
-        get().notify('A new strength awaits — check your Abilities ({skills}).', true);
+        get().notify('You can choose a new perk. Open your abilities ({skills}).', true);
       }
     };
     if (rAfter.name === 'Knight' || rAfter.name === 'Paladin' || rAfter.name === 'Marshal') {
@@ -136,7 +139,7 @@ export function sharedActions(set: StoreSet, get: StoreGet) {
       setTimeout(offerPerk, 5300); // after the ceremony's own sequence finishes
     } else {
       audio.play('horn', 0.8);
-      get().notify(`You are now a ${rAfter.name} — ${rAfter.title}!`, true, 'crown');
+      get().notify(`You are now a ${rAfter.name}: ${rAfter.title}!`, true, 'crown');
       offerPerk();
     }
   }
@@ -149,7 +152,7 @@ export function sharedActions(set: StoreSet, get: StoreGet) {
     const st = get();
     const bill = rebuildCost(cost);
     if (!st.canAfford(bill)) {
-      const text = `Not enough materials to rebuild the ${name} — it needs ${billText(bill)}.`;
+      const text = `${crew ? 'Your builders' : 'You'} need ${missingText(bill, st.inventory)} to rebuild ${theName(name)}.`;
       if (crew ? !crewToldShort.has(ref) : !st.notifications.some((n) => n.text === text)) st.notify(text);
       if (crew) crewToldShort.add(ref);
       else audio.play('brick_collide', 0.5);

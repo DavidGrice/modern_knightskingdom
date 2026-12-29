@@ -40,9 +40,9 @@ interface DifficultyDef {
 }
 
 export const DIFFICULTIES: DifficultyDef[] = [
-  { id: 'normal', label: 'Normal', mult: 1.0, blurb: 'Raiders try your walls, and leave you time to build.' },
-  { id: 'hard', label: 'Hard', mult: 1.3, blurb: 'Raiders and their captains hit harder, and take more to bring down.' },
-  { id: 'grueling', label: 'Grueling', mult: 1.7, blurb: 'Everybody hits far harder, and is far harder to bring down.' },
+  { id: 'normal', label: 'Normal', mult: 1.0, blurb: 'Foes have their usual strength. Choose this for your first game.' },
+  { id: 'hard', label: 'Hard', mult: 1.3, blurb: 'All foes hit harder and have more Vigour.' },
+  { id: 'grueling', label: 'Grueling', mult: 1.7, blurb: 'All foes hit much harder and have much more Vigour.' },
 ];
 
 export const DIFFICULTY_BY_ID: Record<DifficultyId, DifficultyDef> =

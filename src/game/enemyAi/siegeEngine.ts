@@ -31,7 +31,7 @@ export function workEngine({ mob: m }: EnemyData, engine: FoesEngine, st: GameSt
   } else if (engine.mark) {
     swingAt(m, dt, null, () => {
       m.attackCd = LOADING + Math.random() * 3;
-      throwAtMark(engine, DMG, 'was battered by a Siege Engineer');
+      throwAtMark(engine, DMG, 'was knocked down by a stone thrower');
     });
     return;
   } else m.state = 'attack'; // (at rest)

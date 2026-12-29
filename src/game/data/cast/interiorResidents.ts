@@ -63,18 +63,18 @@ export const INTERIOR_RESIDENTS: Record<string, InteriorResident> = {
       x: 0, z: 0, yaw: 0,
       greetSound: 'villager', portrait: '/assets/minifigs/minifiggenericgood00.png',
       lines: [
-        'Every crate in here is spoken for, one way or another. Mind the count when you take from it.',
-        'A storehouse this size wants proper shelving, not just stacked barrels.',
+        'Every crate in here belongs to somebody. Please count what you take.',
+        'A storehouse this big needs good shelves, not only a pile of barrels.',
       ],
       sideQuests: [
         {
           id: 'cw_shelves', kind: 'gather', target: 'stone', need: 6,
-          label: 'Bring 6 stone to shore up the shelving',
+          label: 'Mine 6 stone to steady the shelves',
           xpSkill: 'mining', xp: 30, rewardItems: { gold: 12 },
         },
         {
           id: 'cw_crates', kind: 'craft', target: 'plank', need: 5,
-          label: 'Mill 5 planks for new storage crates',
+          label: 'Make 5 planks for new crates',
           xpSkill: 'woodcutting', xp: 35, rewardItems: { gold: 14 },
         },
       ],
@@ -91,18 +91,18 @@ export const INTERIOR_RESIDENTS: Record<string, InteriorResident> = {
       x: 0, z: 0, yaw: 0,
       greetSound: 'villager', portrait: '/assets/minifigs/minifiggenericgood00.png',
       lines: [
-        'Poaching, they called it. I call it not starving. Either way, here I sit.',
-        "You've a kinder look than the last one who locked this door. I can work with that.",
+        'They say I hunted in the wrong woods. I say I was hungry. Now I sit here.',
+        'You look kinder than the one who locked this door. I like that.',
       ],
       sideQuests: [
         {
           id: 'ct_bread', kind: 'craft', target: 'bread', need: 2,
-          label: 'Slip him 2 loaves of bread',
+          label: 'Bake 2 loaves of bread for the prisoner',
           xpSkill: 'farming', xp: 25, rewardItems: { gold: 10 },
         },
         {
           id: 'ct_flowers', kind: 'gather', target: 'flowers', need: 3,
-          label: 'Bring 3 bundles of wildflowers to brighten the cell',
+          label: 'Chop trees to find 3 bundles of wildflowers for the cell',
           xpSkill: 'woodcutting', xp: 20, rewardItems: { gold: 12 },
         },
       ],
@@ -119,18 +119,18 @@ export const INTERIOR_RESIDENTS: Record<string, InteriorResident> = {
       x: 0, z: 0, yaw: 0,
       greetSound: 'villager', portrait: '/assets/minifigs/minifiggenericgood00.png',
       lines: [
-        "Best view of the tree line for a mile. Doesn't mean I like everything I see from up here.",
-        "Rack's got room for a real weapon, if you ever find one worth mounting.",
+        'You can see the whole edge of the woods from up here. I do not like everything I see.',
+        'There is room for a real weapon on the rack, if you ever find a good one.',
       ],
       sideQuests: [
         {
           id: 'pr_watch', kind: 'kill', target: 'any', need: 3,
-          label: 'Clear 3 threats spotted from the tower',
+          label: 'Defeat 3 foes to keep the tower safe',
           xpSkill: 'combat', xp: 50, rewardItems: { gold: 18 },
         },
         {
           id: 'pr_repair', kind: 'gather', target: 'iron_ore', need: 5,
-          label: "Bring 5 iron ore to fix the tower's fittings",
+          label: 'Mine 5 iron ore to repair the tower',
           xpSkill: 'mining', xp: 35, rewardItems: { gold: 14 },
         },
       ],
@@ -147,18 +147,18 @@ export const INTERIOR_RESIDENTS: Record<string, InteriorResident> = {
       x: 0, z: 0, yaw: 0,
       greetSound: 'villager', portrait: '/assets/minifigs/minifiggenericgood00.png',
       lines: [
-        "Every piece in this vault has a story. Most of them are lies, but the gold's real enough.",
-        "Bring me good iron and I'll set it properly, not just piled loose like a magpie's nest.",
+        'Every piece in this vault has a story. Most of the stories are not true, but the gold is real.',
+        'Bring me good iron, and I will give every jewel its own proper place.',
       ],
       sideQuests: [
         {
           id: 'al_settings', kind: 'craft', target: 'iron_bar', need: 3,
-          label: 'Smelt 3 iron bars for new settings',
+          label: 'Smelt 3 iron bars to hold the jewels',
           xpSkill: 'smithing', xp: 40, rewardItems: { gold: 20 },
         },
         {
           id: 'al_guard', kind: 'kill', target: 'any', need: 4,
-          label: 'See off 4 would-be vault raiders',
+          label: 'Defeat 4 foes before they rob the vault',
           xpSkill: 'combat', xp: 70, rewardItems: { gold: 30 },
         },
       ],

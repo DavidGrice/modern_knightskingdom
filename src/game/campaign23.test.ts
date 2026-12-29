@@ -190,7 +190,7 @@ describe('golden: before this wave (and what it changed on purpose)', () => {
     expect(destinationOpen(III, [II], done)).toBe(false); // on the base: true
     expect(destinationOpen(III, [II], { ...done, [II]: CAMPAIGN_BEATS[II].length })).toBe(true);
     expect(destinationOpen(III, [II], { ...done, [II]: CAMPAIGN_BEATS[II].length - 1 })).toBe(false);
-    expect(lockReason(III)).toBe("Opens once you finish Richard's Challenge II at Challenge Ground II."); // base: '… have been to …'
+    expect(lockReason(III)).toBe("It opens once you finish Richard's Challenge II at Challenge Ground II."); // base: '… have been to …'
     // the grandfather rule: been to III, or progress there
     expect(destinationOpen(III, [III], {})).toBe(true);
     expect(destinationOpen(III, [], { [III]: 0 })).toBe(true);
@@ -201,7 +201,7 @@ describe('golden: before this wave (and what it changed on purpose)', () => {
     expect(destinationOpen('challenge-4', [II, III], done)).toBe(false); // on the base: true
     expect(destinationOpen('challenge-4', [III], { [III]: CAMPAIGN_BEATS[III].length })).toBe(true);
     expect(destinationOpen('challenge-4', [II, III, 'challenge-4'], done)).toBe(true); // the grandfather rule
-    expect(lockReason('challenge-4')).toBe("Opens once you finish Richard's Challenge III at Challenge Ground III."); // base: '… have been to …'
+    expect(lockReason('challenge-4')).toBe("It opens once you finish Richard's Challenge III at Challenge Ground III."); // base: '… have been to …'
   });
 });
 
@@ -466,7 +466,7 @@ describe('Challenge III: the cannon pushed up onto the raised platform', () => {
     useGameStore.setState({ destination: III, buildings: [put('c1', 'c3_cannon', o.x + 37, o.z - 6, III, ROAD)] });
     const p = { x: o.x + 37, y: ROAD + EYE_HEIGHT, z: o.z - 3.5 };
     performAction(ACTION_CTX, { id: 'c1', kind: 'push_cart', duration: 0, actionable: true, label: '' }, game());
-    expect([cartState.pushingId, notes.at(-1)]).toEqual(['c1', 'Pushing the Cannon.']);
+    expect([cartState.pushingId, notes.at(-1)]).toEqual(['c1', 'You push the Cannon.']);
     expect(offered(p.x, p.z, ROAD, p.x, ROAD + 1, p.z - 5)).toEqual(['push_cart', 'Let go of the Cannon']);
     // walked on up onto the slab from its castle side: the cannon, 2.7 m ahead, stays below until they are up there
     const heights: number[] = [], up: boolean[] = [];
@@ -482,7 +482,7 @@ describe('Challenge III: the cannon pushed up onto the raised platform', () => {
   it('at home a cart is set down on the ground, turned the way it went, and the rams\' words are their own', () => {
     useGameStore.setState({ buildings: [put('r1', 'warcart', 150, 150, null, 0.25)] });
     performAction(ACTION_CTX, { id: 'r1', kind: 'push_cart', duration: 0, actionable: true, label: '' }, game());
-    expect(notes.at(-1)).toBe('Pushing the battering ram: walk it into a gate!');
+    expect(notes.at(-1)).toBe('You push the battering ram. Walk it into a gate!');
     expect(offered(150, 152.5, 0, 150, 1.2, 150)).toEqual(['push_cart', 'Let go of the Battering Ram']);
     carryCarts(game(), { x: 150, y: EYE_HEIGHT, z: 147 }, 0, false, EYE_HEIGHT);
     const z = 147 - 0.6 - halvesOf('warcart').along;

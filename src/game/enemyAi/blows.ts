@@ -8,7 +8,7 @@ import { playerState } from '@/game/playerState';
 import { inSight } from '@/game/navgrid';
 import { onGround } from '@/game/ground';
 import { feetOf } from '@/game/hitbox';
-import { RAID_SIEGE_DMG, KIND_FIGURE } from '@/game/data/enemies';
+import { foeNamed, RAID_SIEGE_DMG } from '@/game/data/enemies';
 import { PERK_FX } from '@/game/data/effects';
 import { COMPANION_ID } from '@/game/data/companion';
 import { DOWNED_RECOVER_MS, guardAt, type DefenderState } from '@/game/defenders';
@@ -140,7 +140,7 @@ export function fireAtPlayer(data: EnemyData, rangedProfile: RangedProfile) {
 export function batterKeep(data: EnemyData, st: GameState, piece: KeepPiece): void {
   data.mob.attackCd = ATTACK_CD[data.kind];
   const dmg = RAID_SIEGE_DMG[data.kind] ?? 8;
-  const cause = `was battered by ${KIND_FIGURE[data.kind].name}`;
+  const cause = `was knocked down by ${foeNamed(data.kind)}`;
   if (piece.buildingId) st.damageBuilding(piece.buildingId, dmg, cause, true);
   else if (piece.socketId) st.damageKeepPart(piece.socketId, dmg, cause);
 }
@@ -153,7 +153,7 @@ export function takeFromStore(data: EnemyData, st: GameState): void {
   data.mob.attackCd = GRAB_EVERY;
   const id = nextGrab(st.inventory);
   if (id) {
-    if (!haulOf(data.carried)) st.notify('A raider is stripping your stores!', false, 'warn');
+    if (!haulOf(data.carried)) st.notify('A raider is robbing your stores!', false, 'warn');
     st.addItems({ [id]: -1 });
     data.carried = { ...data.carried, [id]: (data.carried?.[id] ?? 0) + 1 };
   }

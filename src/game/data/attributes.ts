@@ -10,11 +10,11 @@ import { isBuilt } from '../types';
 export type AttrId = 'might' | 'diligence' | 'craft' | 'courage' | 'wit';
 
 export const ATTRS: { id: AttrId; label: string; icon: string; blurb: string }[] = [
-  { id: 'might', label: 'Might', icon: '💪', blurb: 'chance to haul a double load' },
-  { id: 'diligence', label: 'Diligence', icon: '⏳', blurb: 'works trips faster' },
-  { id: 'craft', label: 'Craft', icon: '✋', blurb: 'chance of bonus side-goods' },
-  { id: 'courage', label: 'Courage', icon: '🦁', blurb: 'defender strike weight' },
-  { id: 'wit', label: 'Wit', icon: '🧠', blurb: 'merchant haggling, scout eyes' },
+  { id: 'might', label: 'Might', icon: '💪', blurb: 'a better chance to bring home twice as much' },
+  { id: 'diligence', label: 'Diligence', icon: '⏳', blurb: 'finishes each trip faster' },
+  { id: 'craft', label: 'Craft', icon: '✋', blurb: 'a better chance to find extra goods' },
+  { id: 'courage', label: 'Courage', icon: '🦁', blurb: 'hits harder as a defender' },
+  { id: 'wit', label: 'Wit', icon: '🧠', blurb: 'earns more gold as a merchant, and sees farther as a scout' },
 ];
 
 function hash(s: string, salt: number): number {

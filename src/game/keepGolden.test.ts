@@ -74,18 +74,18 @@ describe('the Grand Keep, as main had it (G-36 golden)', () => {
     const before = inv();
     game().raiseKeepPart('nw', 'wall_low');
     expect(game().keep!.parts).toEqual({});
-    expect(notes.at(-1)).toBe('A low wall will not stand on north-west corner.');
+    expect(notes.at(-1)).toBe('A Low Wall does not fit there. Choose another place.');
     game().raiseKeepPart('nw', 'corner_turret');
     expect(game().keep).toEqual({ x: 0, z: 0, y: 0, parts: { nw: 'corner_turret' }, built: { nw: 0 } });
     expect(inv()).toEqual({ ...before, stone: before.stone! - 16, wood: before.wood! - 4 });
-    expect(notes.at(-1)).toBe('Corner Turret staked out on North-West Corner — now build it.');
+    expect(notes.at(-1)).toBe('The place for the Corner Turret is marked. Now build it!');
     expect(sounds).toEqual(['brick_link']);
     game().raiseKeepPart('nw', 'corner_block');
-    expect(notes.at(-1)).toBe('North-West Corner is already taken.');
+    expect(notes.at(-1)).toBe('Something stands there already.');
     useGameStore.setState({ inventory: { ...inv(), iron_bar: 1 } });
     game().raiseKeepPart('e', 'gatehouse');
     expect(game().keep!.parts.e).toBeUndefined();
-    expect(notes.at(-1)).toBe('Not enough Iron Bar for a Gatehouse.');
+    expect(notes.at(-1)).toBe('You need 1 more Iron Bar to build a Gatehouse.');
     expect(game().keep!.parts).toEqual({ nw: 'corner_turret' });
   });
 
@@ -99,7 +99,7 @@ describe('the Grand Keep, as main had it (G-36 golden)', () => {
     game().workKeepPart('nw', 0.7);
     expect(game().keep!.built.nw).toBe(1);
     expect(game().xp.building).toBe(xp + 55);
-    expect(notes.at(-1)).toBe('Corner Turret raised. 8 to go.');
+    expect(notes.at(-1)).toBe('The Corner Turret is finished! 8 more to go.');
     game().workKeepPart('nw', 0.5);
     game().workKeepPart('ne', 0.5); // a bare socket takes no work
     expect(game().keep).toEqual({ x: 0, z: 0, y: 0, parts: { nw: 'corner_turret' }, built: { nw: 1 } });
@@ -111,10 +111,10 @@ describe('the Grand Keep, as main had it (G-36 golden)', () => {
     for (const s of ['nw', 'ne', 'se', 'sw']) stand(s, 'corner_block');
     for (const s of ['n', 'e', 's']) stand(s, 'wall_low');
     stand('w', 'gatehouse');
-    expect(notes).not.toContain('Your castle stands complete.');
+    expect(notes).not.toContain('Your castle is complete!');
     game().raiseKeepPart('hall', 'great_hall');
     game().workKeepPart('hall', 1);
-    expect(notes.slice(-2)).toEqual(['Great Hall raised. 0 to go.', 'Your castle stands complete.']);
+    expect(notes.slice(-2)).toEqual(['The Great Hall is finished!', 'Your castle is complete!']);
     expect(sounds.slice(-2)).toEqual(['brick_link', 'treasure']);
   });
 
@@ -134,7 +134,7 @@ describe('the Grand Keep, as main had it (G-36 golden)', () => {
     const ruin = { x: 0, z: 0, y: 0, parts: { nw: 'corner_turret' }, built: { nw: 0 }, hp: {}, ruined: { nw: true } };
     expect(game().keep).toEqual(ruin);
     expect(inv()).toEqual(before);
-    expect(notes.at(-1)).toBe('Corner Turret was rammed — it lies in ruins. Rebuild it to restore it.');
+    expect(notes.at(-1)).toBe('The Corner Turret was rammed and is a ruin now. You can rebuild it.');
     game().damageKeepPart('nw', 5); // a ruin has nothing standing to knock down
     expect(game().keep).toEqual(ruin);
   });
@@ -148,8 +148,8 @@ describe('the Grand Keep, as main had it (G-36 golden)', () => {
     game().damageKeepPart('e', 36);
     expect(inv()).toEqual(before);
     expect(notes.slice(-2)).toEqual([
-      'Great Hall was battered down — it lies in ruins. Rebuild it to restore it.',
-      'Gatehouse was battered down — it lies in ruins. Rebuild it to restore it.',
+      'The Great Hall was knocked down and is a ruin now. You can rebuild it.',
+      'The Gatehouse was knocked down and is a ruin now. You can rebuild it.',
     ]);
     expect(game().keep!.parts).toEqual({ hall: 'great_hall', e: 'gatehouse' });
     expect(game().keep!.ruined).toEqual({ hall: true, e: true });
@@ -220,7 +220,7 @@ describe('the Grand Keep, as main had it (G-36 golden)', () => {
     expect(game().keep!.ruined).toEqual({ n: true });
     expect(game().keep!.hp).toEqual({ ne: 15 });
     expect(inv()).toEqual(before);
-    expect(notes).toContain('Low Wall was blown apart — it lies in ruins. Rebuild it to restore it.');
+    expect(notes).toContain('The Low Wall was blown up and is a ruin now. You can rebuild it.');
     expect(game().buildings.some((b) => b.id === 'c1')).toBe(false);
     expect(game().buildings.some((b) => b.type === 'keep')).toBe(true);
   });

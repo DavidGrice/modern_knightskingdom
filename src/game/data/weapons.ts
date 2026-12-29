@@ -14,11 +14,11 @@ export type WeaponSlot = (typeof WEAPON_SLOTS)[number];
 /** What each does that the others do not, told to whoever has just taken it in hand: the one thing they cannot see from the
  *  weapon itself ({attack}, {block}: what they press for it, inputMode.ts). */
 export const WEAPON_WAYS: Readonly<Record<WeaponSlot, string>> = {
-  sword: 'The third blow in a row knocks them down',
-  halberd: 'Slow, but one swing sweeps the whole line before you',
-  spear: 'The longest reach. At a gallop it strikes like a lance',
+  sword: 'Your third hit in a row knocks a foe down',
+  halberd: 'Slow, but one swing hits every foe in front of you',
+  spear: 'The longest reach. On a galloping horse it hits twice as hard',
   crossbow: 'Hold {block} to aim',
-  longbow: 'Hold {attack} to draw, let go to loose',
+  longbow: 'Hold {attack} to draw, let go to shoot',
 };
 
 /** which sub-selector a slot writes: `meleeWeapon` or `rangedWeapon` */

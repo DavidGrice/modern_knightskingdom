@@ -46,7 +46,7 @@ export const DELIVERY_QUESTS: Record<string, SideQuestDef[]> = {
   farmer_alric: [
     {
       id: 'al_haul_grain', kind: 'deliver', target: 'wheat', need: 10, deliverTo: OLD_RUINS,
-      label: "Fenwick's settlers need feeding — cart 10 sheaves of wheat out to the Old Ruins",
+      label: 'Harvest 10 wheat and bring it to Fenwick at the Old Ruins',
       xpSkill: 'farming', xp: 55, rewardItems: { gold: 24 },
       requires: ['settle_clear'],
     },
@@ -55,7 +55,7 @@ export const DELIVERY_QUESTS: Record<string, SideQuestDef[]> = {
   miller_beda: [
     {
       id: 'bd_haul_timber', kind: 'deliver', target: 'plank', need: 8, deliverTo: OLD_RUINS,
-      label: 'The Old Ruins could use good timber — cart 8 planks out to Fenwick',
+      label: 'Make 8 planks and bring them to Fenwick at the Old Ruins',
       xpSkill: 'building', xp: 50, rewardItems: { gold: 22 },
       requires: ['settle_clear'],
     },

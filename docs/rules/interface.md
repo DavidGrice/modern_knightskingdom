@@ -12,6 +12,10 @@ Windows that are not made of the kit yet still break the rules below. You can te
 ## Screens
 - No emoji: the marks are in `src/lib/marks.ts` and drawn by `ui/icons/Icon`. No `title=` tooltips. No `confirm` or `alert`: use `ask({...})`.
 - Words the player reads are plain sentences in American English, in sentence case, without long dashes (the credits stay word for word). "Vigour" is the game's own name for the stat and stays. Comments and names in the code may say "colour".
+- The same holds for everything said outside of the windows: notices, prompts, errands, descriptions. Say what happened or what to do, in words a child of ten knows, and only what is true in every case in which it is said. The apostrophe is the straight one. `game/plainWords.test.ts` keeps long dashes and curled apostrophes out of `src/game`, `src/ai` and the parts of `src/components` that are no windows; `hud/words.test.ts` does so for what is made of the kit.
+- An errand's words begin with the deed that counts ("Mine 20 stone", not "Bring 20 stone": what lies in the stores already does not count), and say how many. The same test holds them to it.
+- Names and numbers in a sentence: `src/lib/words.ts` (`aName`, `theName`, `capital`, `counted`, `listed`, `inSentence`), and for goods `amountOf` (`data/items.ts`: "8 Wood Logs", "5 Stone", "60 gold") and `missingText` (`game/repair.ts`).
+- A notice stays for as long as it takes to read it (`noticeTime`), up to 9 seconds.
 - Every setting needs its option; `options.test.ts` fails when one is left out.
 - A window's tabs keep to one row: letters, room, marks and at last the words give way.
 - Measure a new screen in all eight styles and on five sizes of window for words that stick out, before you look at pictures of it.

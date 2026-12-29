@@ -12,7 +12,7 @@ import { TALENT_BY_ID, talentBuyable, talentPointsSpent, talentRespecCost } from
 import { PERKS } from '../../data/perks';
 import { levelFromXp, perkSlotsEarned, rankFromTotalLevel, RANKS, totalSkillLevel } from '../../data/ranks';
 import { audio } from '@/lib/audio';
-import { capital } from '@/lib/words';
+import { capital, counted } from '@/lib/words';
 import { playerState } from '../../playerState';
 import { inFrontOf } from '../../facing';
 import { NPC_KING } from '../../data/world';
@@ -58,7 +58,7 @@ let waiting: (() => void) | null = null;
 onSessionReset(() => { waiting = null; });
 
 export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get) => {
-  const { announceRankChange } = sharedActions(set, get);
+  const { announceRankChange, bumpQuestCounters } = sharedActions(set, get);
 
   /** the ceremony, whatever it is for: `said` is the word as it ends */
   function holdCeremony(ceremony: { rank: string } | { title: string }, said: string) {
@@ -110,7 +110,7 @@ export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get)
 
     beginCeremony: (rank) => {
       const rankDef = RANKS.find((r) => r.name === rank);
-      holdCeremony({ rank }, `You are now a ${rank}${rankDef ? ` — ${rankDef.title}` : ''}!`);
+      holdCeremony({ rank }, `You are now a ${rank}${rankDef ? `: ${rankDef.title}` : ''}!`);
     },
 
     bestowTitle: (title) => holdCeremony({ title }, `You are now a ${title}!`),
@@ -122,7 +122,7 @@ export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get)
       set({ perks: [...st.perks, id], dirty: true });
       audio.play('treasure', 0.8);
       const def = PERKS.find((p) => p.id === id)!;
-      st.notify(`Perk gained: ${def.name} — ${def.desc}`, true);
+      st.notify(`New perk: ${def.name}. ${def.desc}`, true);
     },
 
     // Phase 21 talent tree: spend derived points (one earned per total skill
@@ -139,7 +139,7 @@ export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get)
       }
       set({ skillTree: [...st.skillTree, talentId], dirty: true });
       audio.play('treasure', 0.7);
-      st.notify(`Talent learned: ${def.name} — ${def.desc}`, true);
+      st.notify(`New talent: ${def.name}. ${def.desc}`, true);
     },
 
     // Wave 32 · the talent tree's mirror of respecAttributes (Wave 9) — full
@@ -150,18 +150,18 @@ export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get)
       const st = get();
       const spent = talentPointsSpent(st.skillTree);
       if (spent <= 0) {
-        st.notify('You have learned nothing to take back.');
+        st.notify('You have no talents to take back.');
         return;
       }
       const cost = talentRespecCost(spent);
       if ((st.inventory.gold ?? 0) < cost) {
-        st.notify(`Rethinking your training costs ${cost} gold.`);
+        st.notify(`You need ${cost} gold to take back your talents.`);
         return;
       }
       st.addItems({ gold: -cost });
       set({ skillTree: [], dirty: true });
       audio.play('unlock', 0.7);
-      st.notify(`${spent} talent point${spent > 1 ? 's' : ''} returned to you for ${cost} gold — learn them anew.`, true, 'turn');
+      st.notify(`You take back ${counted(spent, 'talent point')} for ${cost} gold. You can spend ${spent === 1 ? 'it' : 'them'} again.`, true, 'turn');
     },
 
     // player attributes (AI-wave-2 batch): points earned by total skill
@@ -171,14 +171,14 @@ export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get)
       const st = get();
       const earned = attrPointsEarned(totalSkillLevel(st.xp));
       if (attrPointsSpent(st.attrSpent) >= earned) {
-        st.notify('No attribute points to spend — raise your skills further.');
+        st.notify('You have no attribute points left. Raise your skills to earn more.');
         return;
       }
       const attrSpent = { ...st.attrSpent, [id]: (st.attrSpent[id] ?? 0) + 1 };
       set({ attrSpent, dirty: true });
       audio.play('unlock', 0.7);
       const def = PLAYER_ATTRS.find((a) => a.id === id)!;
-      st.notify(`${def.label} rises to ${attrSpent[id]} — ${def.blurb}.`, true);
+      st.notify(`${def.label} is now ${attrSpent[id]}. ${def.blurb}.`, true);
     },
 
     // Wave 9 · the respec ROADMAP has listed as a follow-up since the
@@ -193,21 +193,24 @@ export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get)
       const st = get();
       const spent = attrPointsSpent(st.attrSpent);
       if (spent <= 0) {
-        st.notify('You have invested nothing to take back.');
+        st.notify('You have no attribute points to take back.');
         return;
       }
       const cost = respecCost(spent);
       if ((st.inventory.gold ?? 0) < cost) {
-        st.notify(`Rethinking your nature costs ${cost} gold.`);
+        st.notify(`You need ${cost} gold to take back your attribute points.`);
         return;
       }
       st.addItems({ gold: -cost });
       set({ attrSpent: {}, dirty: true });
       audio.play('unlock', 0.7);
-      st.notify(`${spent} attribute point${spent > 1 ? 's' : ''} returned to you for ${cost} gold — spend them anew.`, true, 'turn');
+      st.notify(`You take back ${counted(spent, 'attribute point')} for ${cost} gold. You can spend ${spent === 1 ? 'it' : 'them'} again.`, true, 'turn');
     },
 
     checkDeeds: () => {
+      // the last quest asks for the keep, which is laid whole (foundKeep) and of which there is only ever one: it is
+      // counted here, so that one founded before that quest began, or in a save from when it was not counted, counts too
+      if (get().keep) bumpQuestCounters('build', 'keep', 1);
       const st = get();
       const snapshot = {
         inventory: st.inventory as Partial<Record<string, number>>,
@@ -231,7 +234,7 @@ export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get)
         if (earned.includes(d.id)) continue;
         if (!d.check(snapshot)) continue;
         earned = [...earned, d.id];
-        st.notify(`Deed accomplished: ${d.name}!`, true);
+        st.notify(`Deed complete: ${d.name}${d.name.endsWith('!') ? '' : '!'}`, true);
         audio.play('treasure', 0.7);
       }
       if (earned !== st.deeds) set({ deeds: earned, dirty: true });
@@ -243,7 +246,7 @@ export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get)
           ? earned.includes(u.deedId)
           : st.stats.dungeonsCleared >= (u.dungeonClears ?? 1);
         if (met && unlockCrest(u.crestId)) {
-          st.notify(`Crest unlocked: ${crestLabel(u.crestId)} — yours in the creator, for every hero to come!`, true, 'shield');
+          st.notify(`New crest: ${crestLabel(u.crestId)}! You can choose it when you make a knight.`, true, 'shield');
           audio.play('treasure', 0.7);
         }
       }
@@ -265,7 +268,7 @@ export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get)
         // the tracks aren't on one comparable difficulty scale.
         for (let i = known + 1; i <= tierIndex; i++) {
           const r = c.skill ? CHALLENGE_TIER_REWARD[i] : { gold: GOLDEN_FORTUNE_GOLD[i], xp: 0 };
-          st.notify(`Challenge: ${c.tiers[i].label}! +${r.gold} gold${c.skill ? `, +${r.xp} ${c.skill} XP` : ''}`, true, c.mark);
+          st.notify(`Challenge complete: ${c.tiers[i].label}! +${r.gold} gold${c.skill ? `, +${r.xp} ${capital(c.skill)} XP` : ''}`, true, c.mark);
           st.addItems({ gold: r.gold }, 'grant');
           if (c.skill) st.addXp(c.skill, r.xp);
         }
@@ -321,7 +324,7 @@ export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get)
       const lvBefore = levelFromXp(before);
       const lvAfter = levelFromXp(before + scaled);
       if (lvAfter > lvBefore) {
-        st.notify(`${capital(skill)}, level\u00a0${lvAfter}!`, true);
+        st.notify(`Your ${skill} skill is level\u00a0${lvAfter} now!`, true);
         const totalAfter = totalSkillLevel(xp);
         // cedricCaptures is unchanged by this action — passed through as-is
         // so a level-driven crossing still respects Marshal's own extra gate

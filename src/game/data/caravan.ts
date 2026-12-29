@@ -61,7 +61,7 @@ export function effectiveCaravanRisk(baseRiskPct: number, allegiance: number, ou
 /** the risk as the dispatch desk quotes it — the same number the run is rolled at (CaravanRun.risk) — and, while the
  *  outlaws raise it, why */
 export function caravanRiskQuote(baseRiskPct: number, allegiance: number, outlaws: number): string {
-  return `${Math.round(effectiveCaravanRisk(baseRiskPct, allegiance, outlaws) * 100)}% risk uninsured${outlaws > 1 ? ': outlaws are about on the roads' : ''}`;
+  return `${Math.round(effectiveCaravanRisk(baseRiskPct, allegiance, outlaws) * 100)}% chance of a robbery if you do not insure it${outlaws > 1 ? ', higher than usual because of outlaws' : ''}`;
 }
 
 interface CaravanRouteDef {

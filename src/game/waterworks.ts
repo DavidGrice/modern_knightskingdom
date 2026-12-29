@@ -29,7 +29,7 @@
 // after every branch that actually moves a defender. The parity gap this
 // paragraph used to document (no water check at all, natural POND included)
 // is closed for both bodies of water. See the ROADMAP entry.
-import { GRID, landHalf, landSouthHalf } from './data/buildables';
+import { GRID, landHalf, landSouthHalf, MAX_LAND_TIER } from './data/buildables';
 import { ROAD_TILE, routeCells } from './data/road';
 import {
   FISHING_DOCK, KEEP_INTERIOR, POND, SIGNPOST, STARTER_VILLAGE_CLEAR, WORLD_HALF,
@@ -256,14 +256,15 @@ export function terrainConflict(r: BuildRect, landTier: number): string | null {
   // 16m more of outskirt on top would reach right back into the gap this
   // whole pass exists to keep clear. See DIG_OUTSKIRT's own note.
   const southBound = landSouthHalf(landTier);
-  if (r.minX < -half || r.maxX > half || r.minZ < -half || r.maxZ > southBound) {
-    return 'Your diggers work your own holding and a short way past its fence — buy more land to cut further out.';
+  if (r.maxZ > southBound) return 'Your diggers cannot dig that far south.'; // (at any tier: no deed moves this bound)
+  if (r.minX < -half || r.maxX > half || r.minZ < -half) {
+    return `Your diggers cannot dig that far out.${landTier < MAX_LAND_TIER ? ' Buy more land first.' : ''}`;
   }
   // belt and braces: the land-tier bound above is always the tighter one, but
   // it is a number that moves and this one is the literal edge of the world
   if (Math.abs(r.minX) > WORLD_HALF - 8 || Math.abs(r.maxX) > WORLD_HALF - 8
     || Math.abs(r.minZ) > WORLD_HALF - 8 || Math.abs(r.maxZ) > WORLD_HALF - 8) {
-    return 'That is off the edge of the map.';
+    return 'That is past the edge of the map.';
   }
 
   // the road. Whole PLATE, not just the printed carriageway: a 12.8m road plate
@@ -276,7 +277,7 @@ export function terrainConflict(r: BuildRect, landTier: number): string | null {
     const px = cx * ROAD_TILE;
     const pz = cz * ROAD_TILE;
     if (aabbOverlapMinMax(r, { minX: px - rt, maxX: px + rt, minZ: pz - rt, maxZ: pz + rt })) {
-      return 'The road runs through there — you have no bridge to put back over it.';
+      return 'The road runs through there, and you have no bridge to put over the water.';
     }
   }
 
@@ -285,7 +286,7 @@ export function terrainConflict(r: BuildRect, landTier: number): string | null {
   const qx = Math.max(r.minX, Math.min(r.maxX, POND.x));
   const qz = Math.max(r.minZ, Math.min(r.maxZ, POND.z));
   if (Math.hypot(qx - POND.x, qz - POND.z) < POND.radius + WATER_BANK) {
-    return 'That is the old pond — it is already water.';
+    return 'That is the pond. It is water already.';
   }
   const dockPad = FISHING_DOCK.halfWidth + 1;
   if (aabbOverlapMinMax(r, {
@@ -309,7 +310,7 @@ export function terrainConflict(r: BuildRect, landTier: number): string | null {
   for (const c of STARTER_VILLAGE_CLEAR) {
     const sx = Math.max(r.minX, Math.min(r.maxX, c.x));
     const sz = Math.max(r.minZ, Math.min(r.maxZ, c.z));
-    if (Math.hypot(sx - c.x, sz - c.z) < c.r) return 'That is your neighbours’ doorstep.';
+    if (Math.hypot(sx - c.x, sz - c.z) < c.r) return 'Your neighbors live there.';
   }
   return null;
 }
@@ -320,13 +321,13 @@ export function shapeConflict(r: BuildRect): string | null {
   const w = r.maxX - r.minX;
   const d = r.maxZ - r.minZ;
   if (w < MIN_DIG_SIDE || d < MIN_DIG_SIDE) {
-    return `A waterway is at least ${MIN_DIG_SIDE}m across — drag a wider patch.`;
+    return `A waterway is at least ${MIN_DIG_SIDE} meters wide. Mark a bigger area.`;
   }
   if (w > MAX_DIG_SIDE || d > MAX_DIG_SIDE) {
-    return `No single cut runs more than ${MAX_DIG_SIDE}m — dig a moat one side at a time.`;
+    return `You can dig ${MAX_DIG_SIDE} meters at a time at most. Dig a long moat in parts.`;
   }
   if (w * d > MAX_DIG_AREA) {
-    return `That is more ground than one cut takes (${MAX_DIG_AREA}m²) — dig it in stretches.`;
+    return `You can dig ${MAX_DIG_AREA} square meters at a time at most. Dig it in parts.`;
   }
   return null;
 }

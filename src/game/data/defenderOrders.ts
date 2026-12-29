@@ -24,12 +24,12 @@ interface OrderDef {
 }
 
 export const DEFENDER_ORDERS: OrderDef[] = [
-  { id: 'patrol', icon: '🛡️', mark: 'shield', label: 'Patrol', desc: 'Walk the rounds; engage hostiles on sight.' },
-  { id: 'attack', icon: '⚔️', mark: 'swords', label: 'Attack!', desc: 'Go for those you have marked, or else for the nearest threat to you.' },
-  { id: 'scout', icon: '👁️', mark: 'eye', label: 'Scout', desc: 'Sweep the homestead wide and call out hostiles.' },
-  { id: 'follow', icon: '🚩', mark: 'flag', label: 'Follow Me', desc: 'Form up behind you and guard your back.' },
+  { id: 'patrol', icon: '🛡️', mark: 'shield', label: 'Patrol', desc: 'They walk around the homestead and fight the foes they see.' },
+  { id: 'attack', icon: '⚔️', mark: 'swords', label: 'Attack', desc: 'They attack the foes you have marked, or else the foe who is nearest to you.' },
+  { id: 'scout', icon: '👁️', mark: 'eye', label: 'Scout', desc: 'They walk far around the homestead and call out when they see foes.' },
+  { id: 'follow', icon: '🚩', mark: 'flag', label: 'Follow me', desc: 'They walk behind you and guard your back.' },
   // G-08
-  { id: 'rally', icon: '📍', mark: 'pin', label: 'Rally Here', desc: 'Hold the ground you are looking at; fight what comes within reach.' },
+  { id: 'rally', icon: '📍', mark: 'pin', label: 'Rally here', desc: 'They hold the place you are looking at and fight the foes who come near it.' },
 ];
 
 /** how far off a solid he stands on (a wall, a tower he is posted up on) a defender is looked for open ground */
@@ -57,14 +57,14 @@ function wayStart(d: { x: number; z: number }, at: { x: number; z: number }): { 
  *  sends to it later); a guard posted up is measured from where he steps down (wayStart). A point beyond a shut wall
  *  that the grid has a way to is theirs: they walk it round. */
 export function plantRally(st: GameState): { x: number; z: number } | string {
-  if (st.destination) return 'Your defenders hold the homestead — rally them there.';
+  if (st.destination) return 'Your defenders are at the homestead. You can rally them only there.';
   const at = lookPoint({ x: playerState.x, y: playerState.y + EYE_HEIGHT, z: playerState.z }, playerState.yaw, playerState.pitch, homeGroundY);
-  if (navBlocked(at.x, at.z)) return 'Nothing to hold there — look at open ground to rally the defenders.';
+  if (navBlocked(at.x, at.z)) return 'Your defenders cannot stand there. Look at open ground to rally them.';
   const sworn = st.villagers.filter((v) => v.job === 'defender');
   const rallying = sworn.filter((v) => (defenderOrders.overrides[v.id] ?? 'rally') === 'rally');
   const from = (rallying.length ? rallying : sworn).map((v) => defenderState[v.id] ?? { x: HOME_X, z: HOME_Z });
   const hasWay = (d: { x: number; z: number }) => { const s = wayStart(d, at); return navReachable(s.x, s.z, at.x, at.z); };
-  if (from.length && !from.some(hasWay)) return 'Your defenders have no way to there.';
+  if (from.length && !from.some(hasWay)) return 'Your defenders cannot get there.';
   return at;
 }
 
@@ -86,8 +86,8 @@ export function giveDefenderOrder(index: number) {
   audio.play('horn', 0.5);
   const n = st.villagers.filter((v) => v.job === 'defender').length;
   if (n) bark('orderHeard'); // G-09 · answered, in the defenders' own voice (GenG)
-  if (n) st.notify(`Order given: ${def.label}`, false, def.mark);
-  else st.notify('You have no defenders to command — assign one in the Roster ({roster}).');
+  if (n) st.notify(`Your defenders have a new order: ${def.label}.`, false, def.mark);
+  else st.notify('You have no defenders yet. Give somebody that job in the roster ({roster}).');
 }
 
 /** Wave 23 — a single defender's own standing order, set from their roster

@@ -275,7 +275,7 @@ describe('melee', () => {
     }
     expect(dealt[1]).toBeCloseTo(dealt[0], 6);
     expect(dealt[2]).toBeCloseTo(dealt[0] * 1.6, 6);
-    expect(notes).toContain('Finishing blow!');
+    expect(notes).toContain('A finishing blow!');
   });
 
   it('a kill pays XP, hands over what the enemy carried, and says so', () => {
@@ -288,7 +288,7 @@ describe('melee', () => {
     expect(e.mob.state).toBe('dying');
     expect(game().xp.combat).toBeGreaterThan(xp);
     expect(game().inventory.gold).toBe(gold + 7);
-    expect(notes.some((n) => n.startsWith(`${KIND_LABEL.bandit} defeated! Looted 7×`))).toBe(true);
+    expect(notes.some((n) => n.startsWith(`A ${KIND_LABEL.bandit} is defeated! You get 7 gold`))).toBe(true);
   });
 
   it('an arena kill is counted, and only an arena kill', () => {
@@ -317,7 +317,7 @@ describe('bolts', () => {
     expect(fireBolt()).toBe(false);
     useGameStore.setState({ inventory: { ...game().inventory, crossbow: 1 } } as never);
     expect(fireBolt()).toBe(false);
-    expect(notes).toContain('Out of bolts! Craft more at the workbench.');
+    expect(notes).toContain('You have no bolts left. Make more at the workbench.');
     useGameStore.setState({ inventory: { ...game().inventory, bolt: 2 } } as never);
     expect(fireBolt()).toBe(true);
     expect(game().inventory.bolt).toBe(1);
@@ -335,7 +335,7 @@ describe('bolts', () => {
     unregisterHitbox(String(e.id));
     expect(e.mob.state).toBe('dying');
     expect(game().xp.combat).toBeGreaterThan(xp);
-    expect(notes.some((n) => n.startsWith(`${KIND_LABEL.skeleton} shot down! Looted 3×`))).toBe(true);
+    expect(notes.some((n) => n.startsWith(`A ${KIND_LABEL.skeleton} is shot down! You get 3 gold`))).toBe(true);
   });
 });
 

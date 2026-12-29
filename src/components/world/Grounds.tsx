@@ -177,8 +177,8 @@ export default function Grounds() {
               </SignText>
               <SignText position={[0, -0.34, 0]} fontSize={0.2} color="#8f9aab" anchorX="center" outlineWidth={0.015} outlineColor="#1a1a1f">
                 {live
-                  ? (live.stage >= MAX_PLOT_STAGE ? 'come in full' : `watered ${live.stage}/${MAX_PLOT_STAGE}`)
-                  : 'unbroken ground'}
+                  ? (live.stage >= MAX_PLOT_STAGE ? 'fully grown' : `watered ${live.stage}/${MAX_PLOT_STAGE}`)
+                  : 'nothing planted yet'}
               </SignText>
             </Billboard>
           </group>

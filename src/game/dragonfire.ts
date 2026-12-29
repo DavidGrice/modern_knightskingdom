@@ -107,7 +107,7 @@ export function breathe(fire: Dragonfire, dragon: Pick<DragonSiegeConfig, 'breat
     fire.burning.push({ id: next.id, x: next.x, z: next.z, fireT: FLARE_SECONDS });
     alight.add(next.id);
     audio.playAt('flame', next.x, next.z, 0.8);
-    st.notify('The fire leaps to a neighboring structure!', true, 'flame');
+    st.notify('The fire spreads to the next building!', true, 'flame');
   }
 }
 

@@ -168,8 +168,7 @@ export const LOOT_TABLES: Record<EnemyKind, LootEntry[]> = {
 };
 
 /** what each kind looks like (a RiggedFigure config): the original's own people as they are there, and the others in one of
- *  their figures and colours of the game's own — drawn by EnemyFigure.tsx, named in the line a battered wall gives
- *  (enemyAi/blows.ts), warmed by preload.ts */
+ *  their figures and colours of the game's own — drawn by EnemyFigure.tsx, warmed by preload.ts */
 export const KIND_FIGURE: Record<EnemyKind, FigureLook> = {
   skeleton: originalLook('Skeleton', 'minifigskeleton00'),
   bandit: originalLook('Bandit', 'minifigweezil00'),

@@ -153,7 +153,7 @@ describe('golden: before this wave (and what it changed on purpose)', () => {
     expect(offered(O.x, O.z - 37.5, ROAD, O.x, ROAD + 1.2, O.z - 40)).toEqual(['man_engine', 'Man the Defense Catapult']);
     // and one that fires where it stands is fired there, by its stone, as at home
     useGameStore.setState({ buildings: [put('w1', 'oc6096b4', O.x, O.z - 40, IV, ROAD)], inventory: { ...game().inventory, stone: 0 } });
-    expect(offered(O.x, O.z - 37.5, ROAD, O.x, ROAD + 1.2, O.z - 40)).toEqual(['cannon', 'The Wall Cannon needs a stone ball']);
+    expect(offered(O.x, O.z - 37.5, ROAD, O.x, ROAD + 1.2, O.z - 40)).toEqual(['cannon', 'The Wall Cannon needs 1 stone to fire']);
     // another world's engine at the spot, or none: the way home, as before
     useGameStore.setState({ buildings: [put('k1', 'oc6032b2', O.x, O.z - 40, null, ROAD)] });
     expect(offered(O.x, O.z - 37.5, ROAD, O.x, ROAD + 1.2, O.z - 40)).toEqual(['travel_return', 'Return home']);
@@ -188,7 +188,7 @@ describe('golden: before this wave (and what it changed on purpose)', () => {
     expect(destinationOpen(V, [IV], done)).toBe(false); // on the base: true
     expect(destinationOpen(V, [IV], { ...done, [IV]: CAMPAIGN_BEATS[IV].length - 1 })).toBe(false);
     expect(destinationOpen(V, [IV], { ...done, [IV]: CAMPAIGN_BEATS[IV].length })).toBe(true);
-    expect(lockReason(V)).toBe("Opens once you finish Richard's Challenge IV at Challenge Ground IV."); // base: '… have been to …'
+    expect(lockReason(V)).toBe("It opens once you finish Richard's Challenge IV at Challenge Ground IV."); // base: '… have been to …'
     // the grandfather rule: been to V, or progress there
     expect(destinationOpen(V, [V], {})).toBe(true);
     expect(destinationOpen(V, [], { [V]: 0 })).toBe(true);
@@ -490,7 +490,7 @@ describe('Cedric\'s attack tower', () => {
         expect(towerState.wrecked, `${type} ${dx === 0 ? 'on' : 'off'} its line`).toBe(hits);
       }
     }
-    expect(notes).toContain('Cedric\'s attack tower comes down — and its bomb goes off!');
+    expect(notes).toContain('Cedric\'s attack tower falls, and its bomb goes off!');
   });
 
   it('a shot that reaches it in flight bursts against it; elsewhere one bursts on the ground under it — at a destination the bake\'s floor, not home\'s 0', () => {
@@ -601,7 +601,7 @@ describe('the ground\'s engines', () => {
     const target = findTarget({ camera, pos: { current: camera.position.clone() } }, game())!;
     performAction({ ...ACTION_CTX, pos: { current: camera.position.clone() } }, target, game());
     expect(crewState).toEqual({ engineId: cannon.id, loosed: 0, from: { x: cannon.x, y: ROAD + 1.6, z: cannon.z + 3, grounded: true } });
-    expect(notes.at(-1)).toBe("You take the crew's place: aim with your look, click to loose.");
+    expect(notes.at(-1)).toBe("You take the crew's place. Look at what you want to hit, then press {attack} to shoot.");
     expect(offered(cannon.x, cannon.z + 3, ROAD, cannon.x, ROAD + 1, cannon.z)).toEqual(['leave_engine', 'Step down from Richard\'s Cannon']);
     mountGround(IV, plate(O.x, ROAD, O.z, 200));
     combatState.lmbDown = true;

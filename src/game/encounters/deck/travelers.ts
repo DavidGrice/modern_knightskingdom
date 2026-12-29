@@ -293,7 +293,7 @@ export const patrol: Meeting = {
         hailed = true;
         s.stand(f); s.stand(mate);
         s.gesture(f, 'anim_r_acknowledge', 1.6);
-        s.say(f, `The King’s peace on you, ${s.now.rank >= 3 ? s.now.title.toLowerCase() : 'friend'}.`);
+        s.say(f, `The King's peace on you, ${s.now.rank >= 3 ? s.now.title.toLowerCase() : 'friend'}.`);
       },
       pages: {
         hail: () => ({

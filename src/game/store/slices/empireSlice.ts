@@ -9,8 +9,10 @@ import {
 } from '../../data/caravan';
 import { SETTLEMENT_RAID_YIELD_PENALTY_MS } from '../../settlementRaid';
 import { hideoutPressure } from '../../hideouts';
-import { ITEMS } from '../../data/items';
+import { amountOf } from '../../data/items';
+import { missingText } from '../../repair';
 import { audio } from '@/lib/audio';
+import { counted, inSentence, listed } from '@/lib/words';
 import { placesIn, WORLD_DESTINATION_BY_ID } from '../../data/worlds';
 import { CLAIM_RADIUS } from '../../data/buildables';
 import { broughtIn, standingIn } from '../../claims';
@@ -69,27 +71,27 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
       const homeBuildings = st.buildings.filter(isHomeBuilding);
       const hasKeep = homeBuildings.some((b) => b.type === 'keep');
       if (!hasKeep || st.villagers.length === 0) {
-        st.notify('Taxation requires a Grand Keep and at least one villager.');
+        st.notify('You need the Grand Keep and at least one villager to collect taxes.');
         return;
       }
       const now = Date.now();
       if (now - st.lastTaxAt < TAX_COOLDOWN_MS) {
         const remainMin = Math.ceil((TAX_COOLDOWN_MS - (now - st.lastTaxAt)) / 60000);
-        st.notify(`The treasury isn't ready yet — check back in ${remainMin}m.`);
+        st.notify(`There are no new taxes yet. Come back in ${counted(remainMin, 'minute')}.`);
         return;
       }
       const amount = 8 + st.villagers.length * 4 + Math.min(20, Math.floor(homeBuildings.length / 3));
       set({ lastTaxAt: now, dirty: true });
       st.addItems({ gold: amount }, 'grant');
       audio.play('treasure', 0.7);
-      st.notify(`Collected ${amount} gold in taxes from your kingdom!`, true, 'coin');
+      st.notify(`You collect ${amount} gold in taxes!`, true, 'coin');
     },
 
     claimWorld: (destId, x, z, groundY) => {
       const st = get();
       if (st.claimedWorlds[destId]) return;
       set({ claimedWorlds: { ...st.claimedWorlds, [destId]: { x, z, groundY } }, dirty: true });
-      st.notify('Land claimed! The aerial build menu ({build}) now works here too.', true, 'flag');
+      st.notify('This land is yours! You can build here now ({build}).', true, 'flag');
     },
 
     bringPlotIn: (destId) => {
@@ -110,7 +112,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
           ? { ...b, x: b.x + dx, z: b.z + dz, ...(b.y !== undefined && { y: b.y + up }) } : b)),
         dirty: true,
       });
-      st.notify(`Your plot at ${WORLD_DESTINATION_BY_ID[destId].name} has moved to level ground in the valley, with everything you built on it.`, true, 'flag');
+      st.notify(`Your plot at ${inSentence(WORLD_DESTINATION_BY_ID[destId].name)} has moved to level ground in the valley, with everything you built on it.`, true, 'flag');
     },
 
     // Empire arc, Wave 4 — see this action's own interface doc comment.
@@ -129,8 +131,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
       // discipline acceptSideQuest already applies to its own blockers
       if (!st.completedSideQuests.includes(founding.requiredQuestId)) return;
       if (!st.canAfford(founding.cost)) {
-        const costText = Object.entries(founding.cost).map(([id, n]) => `${n} ${id}`).join(', ');
-        st.notify(`Not enough to file the deed — ${costText} needed.`);
+        st.notify(`You need ${missingText(founding.cost, st.inventory)} to found a settlement here.`);
         return;
       }
       // claims the plot too if the player never claimed this destination
@@ -150,10 +151,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
       });
       audio.play('treasure', 0.9);
       const names = founding.residents.map((r) => r.name);
-      const nameList = names.length > 1
-        ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
-        : names[0];
-      st.notify(`The deed is filed — ${nameList} take up residence!`, true, 'people');
+      st.notify(`The settlement is yours! ${listed(names)} ${names.length > 1 ? 'live' : 'lives'} here now.`, true, 'people');
     },
 
     collectSettlementYield: (destId) => {
@@ -163,7 +161,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
       const now = Date.now();
       if (now - settlement.lastCollectedAt < TAX_COOLDOWN_MS) {
         const remainMin = Math.ceil((TAX_COOLDOWN_MS - (now - settlement.lastCollectedAt)) / 60000);
-        st.notify(`Nothing new to collect yet — check back in ${remainMin}m.`);
+        st.notify(`There is nothing new to collect yet. Come back in ${counted(remainMin, 'minute')}.`);
         return;
       }
       const residentCount = st.villagers.filter((v) => v.world === destId).length;
@@ -175,7 +173,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
       set({ settlements: { ...st.settlements, [destId]: { ...settlement, lastCollectedAt: now } }, dirty: true });
       st.addItems({ gold: amount }, 'grant');
       audio.play('treasure', 0.7);
-      st.notify(`Collected ${amount} gold from the settlement!`, true, 'coin');
+      st.notify(`You collect ${amount} gold from the settlement!`, true, 'coin');
     },
 
     // Wave 27 · Trade Caravan — see data/caravan.ts's own header for why
@@ -203,7 +201,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
         st.villagers.filter((v) => (v.world ?? null) === from && v.gear?.carrier === 'cart').length,
       );
       if (carts <= 0) {
-        st.notify('No one here is equipped with a Hand Cart.');
+        st.notify('Nobody who lives here has a Hand Cart. Give somebody one first ({roster}).');
         return;
       }
       const cap = carts * CARAVAN_CAP_PER_CART;
@@ -214,7 +212,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
         ? Math.ceil(caravanQuoteGold(item, n, st.attrSpent.wit ?? 0, st.perks.includes('silver_tongue'), st.perks.includes('honest_weight')) * CARAVAN_INSURANCE_RATE)
         : 0;
       if (insured && (st.inventory.gold ?? 0) < insuranceCost) {
-        st.notify(`Not enough gold to insure the run — ${insuranceCost} needed.`);
+        st.notify(`You need ${insuranceCost} gold to insure this caravan.`);
         return;
       }
       const inv = { ...st.inventory };
@@ -226,7 +224,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
       set({ inventory: inv, caravans: { ...st.caravans, [key]: run }, dirty: true });
       audio.play('canter', 0.7);
       const etaMin = Math.round(route.etaMs / 60000);
-      st.notify(`Caravan dispatched with ${n}× ${ITEMS[item]?.name ?? item} — back in about ${etaMin}m.`, true, 'horse');
+      st.notify(`The caravan sets out with ${amountOf(item, n)}. Collect its gold in about ${counted(etaMin, 'minute')}.`, true, 'horse');
     },
 
     collectCaravan: (from, to) => {
@@ -237,7 +235,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
       const now = Date.now();
       if (now - run.departedAt < run.etaMs) {
         const remainMin = Math.ceil((run.etaMs - (now - run.departedAt)) / 60000);
-        st.notify(`Nothing to collect yet — check back in ${remainMin}m.`);
+        st.notify(`The caravan is still on the road. Come back in ${counted(remainMin, 'minute')}.`);
         return;
       }
       // an uninsured run rolls the route's own risk — a bad roll is always a
@@ -262,11 +260,10 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
       set({ caravans, dirty: true });
       st.addItems({ gold: payout }, 'grant');
       audio.play('treasure', 0.8);
-      const itemName = ITEMS[run.item]?.name ?? run.item;
       st.notify(
         damaged
-          ? `Bandits hit the road — the caravan limps in with only ${amount}× ${itemName}: ${payout} gold.`
-          : `Caravan arrived — ${payout} gold for ${amount}× ${itemName}.`,
+          ? `Bandits robbed the caravan. It sold what it had left, ${amountOf(run.item, amount)}, for ${payout} gold.`
+          : `The caravan sold ${amountOf(run.item, amount)} for ${payout} gold.`,
         true,
         'coin',
       );
@@ -299,7 +296,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
         if (bonus > 0) st.addItems({ gold: bonus }, 'grant');
         if (xp > 0) st.addXp('combat', xp);
         audio.play('treasure', 0.8);
-        st.notify(`The raid is repelled — ${destName} holds! +${bonus} gold.`, true, 'shield');
+        st.notify(`The raiders are beaten at ${inSentence(destName)}!${bonus > 0 ? ` +${bonus} gold.` : ''}`, true, 'shield');
         bumpSideQuest('defend', destId, 1);
       } else {
         set({

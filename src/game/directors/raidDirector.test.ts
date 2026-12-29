@@ -72,7 +72,7 @@ describe('the raid director', () => {
     worldEnv.time = 0.3;
     tick();
     expect(spoils()).toEqual([0, 0, 0, 0]);
-    expect(notes.filter((n) => /raid is beaten back|had the field/.test(n))).toEqual([]);
+    expect(notes.filter((n) => /raid is beaten back|raiders have won/.test(n))).toEqual([]);
   });
 
   it('a knock-out mid-raid is a raid lost: no spoils, and it ends as a raid does, its cooldown running on', () => {
@@ -84,7 +84,7 @@ describe('the raid director', () => {
     tick();
     expect(spoils()).toEqual([0, 0, 0, 0]);
     expect(game().armory).toEqual(armory);
-    expect(notes.filter((n) => n.startsWith('The raiders had the field.'))).toHaveLength(1);
+    expect(notes.filter((n) => n.startsWith('The raiders have won.'))).toHaveLength(1);
     expect(notes.filter((n) => n.startsWith('The raid is beaten back!'))).toEqual([]);
     expect([raidActive.current, raidLost.current, raiderRamState.active, raiderLadderState.active]).toEqual([false, false, false, false]);
     expect(raidCooldown.current).toBe(cooldown - 1);

@@ -119,16 +119,16 @@ export interface Poi {
 /** the landmarks a traveller can go straight to, each behind the quest that opens it. The crypt and the arena are
  *  entered, not travelled to: the store's travelTo hands them to their own doors (enterDungeon, enterArena). */
 const PLACES: (Omit<Poi, 'kind'> & { needsQuest?: string })[] = [
-  { id: 'cedric_camp', name: "Cedric's Camp", title: 'where the Bull lies up', icon: '⛺', ...CEDRIC_CAMP, needsQuest: CEDRIC_REVEAL_QUEST },
-  { id: 'sealed_crypt', name: 'The Sealed Crypt', title: 'a fresh layout every descent', icon: '🗝️', world: 'dungeon', ...DUNGEON_ORIGIN, yaw: NORTH, needsQuest: DUNGEON_UNLOCK_QUEST },
-  { id: 'endless_arena', name: 'The Endless Arena', title: 'the first of its rings', icon: '⚔️', world: 'arena', ...ARENA_ORIGIN, yaw: NORTH, needsQuest: DUNGEON_UNLOCK_QUEST },
+  { id: 'cedric_camp', name: "Cedric's Camp", title: 'where Cedric and his men hide', icon: '⛺', ...CEDRIC_CAMP, needsQuest: CEDRIC_REVEAL_QUEST },
+  { id: 'sealed_crypt', name: 'The Sealed Crypt', title: 'different every time you go down', icon: '🗝️', world: 'dungeon', ...DUNGEON_ORIGIN, yaw: NORTH, needsQuest: DUNGEON_UNLOCK_QUEST },
+  { id: 'endless_arena', name: 'The Endless Arena', title: 'where the foes keep coming', icon: '⚔️', world: 'arena', ...ARENA_ORIGIN, yaw: NORTH, needsQuest: DUNGEON_UNLOCK_QUEST },
   // each challenge ground's is where Richard stands while its challenge runs, its dot his face as a resident's is (a
   // flag drawn in the dot's 22 px read as a red triangle, a "play" button)
   ...Object.entries(CAMPAIGN).map(([world, script]) => {
     const { origin } = WORLD_DESTINATION_BY_ID[world];
     const { x, z, yaw } = script.cast.richard;
     const { portrait } = NPCS.find((n) => n.id === 'richard')!;
-    return { id: `${world}_richard`, name: "Richard's post", title: `where his ${script.name} is played`, portrait, world, x: origin.x + x, z: origin.z + z, yaw };
+    return { id: `${world}_richard`, name: "Richard's post", title: `where ${script.name} is played`, portrait, world, x: origin.x + x, z: origin.z + z, yaw };
   }),
 ];
 

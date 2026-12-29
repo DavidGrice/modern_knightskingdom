@@ -164,7 +164,7 @@ describe('the stronghold as the band grows', () => {
     grow(4);
     game().damageSitePart(WOLVES.id, 'e2', 999, 'was battered');
     expect(fort().ruined).toEqual({ e2: true });
-    expect(notes.at(-1)).toBe('Crenellated Wall was battered — it lies in ruins.'); // the band's to rebuild, not his
+    expect(notes.at(-1)).toBe('The Crenellated Wall was battered and is a ruin now.'); // the band's to rebuild, not his
     grow(2);
     expect(partsOf(fort())).toContain('corner_turret'); // its walls stand, a fortress still
     expect(fort().ruined).toEqual({ e2: true }); // and its breach stays open

@@ -309,8 +309,8 @@ export const STATION_TABS: { id: Recipe['station']; label: string; icon: string 
 // waiting on, shared between the full Crafting book and the focused
 // per-station quick-menu (StationMenuPanel.tsx)
 export const UNLOCK_HINTS: Record<string, string> = {
-  mining: 'learn Mining (quest line)',
-  smithing: 'learn Smithing (quest line)',
-  fishing: 'learn Fishing (quest line)',
-  building2: 'progress the quest line',
+  mining: 'finish the quest "Stone Age"',
+  smithing: 'finish the quest "Forge Ahead"',
+  fishing: 'finish the quest "Cozy Beginnings"',
+  building2: 'finish the quest "Cozy Beginnings"',
 };

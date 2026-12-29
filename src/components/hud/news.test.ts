@@ -48,7 +48,7 @@ afterEach(() => {
 const mark = (el: Element) => el.querySelector('.ico')?.getAttribute('data-name');
 
 describe('what there is to do', () => {
-  const FLOWERS = 'Gather 2 bundles of wildflowers for the court';
+  const FLOWERS = 'Chop trees to find 2 bundles of wildflowers for the court';
   const errand = (have: number) => act(() => useGameStore.setState({ sideQuest: { npcId: 'queen', questId: 'q_flowers', have }, trackedQuest: 'side' }));
   const steps = () => screen.getAllByRole('listitem').map((step) => step.textContent);
 
@@ -60,7 +60,7 @@ describe('what there is to do', () => {
     expect([screen.getByRole('heading').textContent, steps()]).toEqual(['An errand for Queen Leonora', [`${FLOWERS} 1/2`]]);
     errand(2);
     later();
-    expect(steps()).toEqual([`${FLOWERS}, done`, 'Tell Queen Leonora that it is done 0/1']);
+    expect(steps()).toEqual([`${FLOWERS}, done`, 'Take it to Queen Leonora 0/1']);
   });
 
   it('is only the next step in a small window, and its title is still read out', () => {
@@ -68,7 +68,7 @@ describe('what there is to do', () => {
     render(h(Task, { short: true, folds: false }));
     expect(screen.queryByRole('heading')).toBeNull();
     expect(document.querySelector('.hud-task .ui-unseen')!.textContent).toBe('An errand for Queen Leonora: ');
-    expect(steps()).toEqual(['Tell Queen Leonora that it is done 0/1']);
+    expect(steps()).toEqual(['Take it to Queen Leonora 0/1']);
   });
 
   it('is folded to its first lines on a small touch screen, until a finger opens it, and folded again when it is another', () => {
@@ -129,7 +129,7 @@ describe('what is cried out', () => {
     startTrial(FIRST);
     buildChallengeState.built = 3;
     render(h(Events));
-    expect(screen.getByRole('status').textContent).toBe('Raise 6 pieces3 of 6 raised, 90 seconds left');
+    expect(screen.getByRole('status').textContent).toBe('Build 6 pieces3 of 6 built, 90 seconds left');
     expect(banner()!.querySelector('[aria-hidden]')!.textContent).toBe(', 90 seconds left');
     expect(banner()!.querySelector<HTMLElement>('.ui-bar')!.style.getPropertyValue('--v')).toBe('0.5');
     buildChallengeState.active = false;
@@ -138,7 +138,7 @@ describe('what is cried out', () => {
   it('is said more calmly where nothing is at stake', () => {
     act(() => useGameStore.setState({ ceremony: { rank: 'Knight' } }));
     render(h(Events));
-    expect(screen.getByRole('status').textContent).toBe('KnightKing Leo bestows the honor upon you');
+    expect(screen.getByRole('status').textContent).toBe('KnightKing Leo gives you a new rank');
     expect([screen.queryByRole('meter'), banner()!.querySelector('[aria-hidden]')]).toEqual([null, null]);
   });
 });
@@ -221,7 +221,7 @@ describe('how matters stand', () => {
     expect(chips()).toEqual([['shield', 'Defenders: Patrol']]);
     Object.assign(defenderOrders, { order: 'follow', overrides: { v2: 'scout' } });
     later();
-    expect(chips()).toEqual([['flag', 'Defenders: Follow Me, 1 on orders of their own']]);
+    expect(chips()).toEqual([['flag', 'Defenders: Follow me, 1 on orders of their own']]);
     act(() => useGameStore.setState({ villagers: [who('v3', 'farmer')] })); // (nobody left to give orders to)
     later();
     expect(chips()).toEqual([]);

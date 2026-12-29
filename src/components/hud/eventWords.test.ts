@@ -35,9 +35,9 @@ describe('an honor', () => {
   it('is told before anything else', () => {
     raidPlan.incoming = 20;
     useGameStore.setState({ ceremony: { rank: 'Knight' } });
-    expect(event()).toEqual({ title: 'Knight', words: 'King Leo bestows the honor upon you' });
+    expect(event()).toEqual({ title: 'Knight', words: 'King Leo gives you a new rank' });
     useGameStore.setState({ ceremony: { title: 'Champion of the Lists' } });
-    expect(event()).toEqual({ title: 'Champion of the Lists', words: 'King Leo knights you, for the last of Richard’s challenges' });
+    expect(event()).toEqual({ title: 'Champion of the Lists', words: "King Leo knights you for the last of Richard's challenges" });
   });
 });
 
@@ -90,27 +90,27 @@ describe('a trial', () => {
     startBuildChallenge();
     buildChallengeState.built = 2;
     gameClock.advance(10.2);
-    expect(event()).toEqual({ title: 'Raise 6 pieces', words: '2 of 6 raised', left: 80, share: 2 / 6 });
+    expect(event()).toEqual({ title: 'Build 6 pieces', words: '2 of 6 built', left: 80, share: 2 / 6 });
   });
 
   it('of gathering', () => {
     at(GROUND[1]);
     startTrial(GROUND[1]);
     for (const point of gatherChallengeState.points.slice(0, 3)) point.collected = true;
-    expect(event()).toEqual({ title: 'Gather the markers', words: '3 of 6 gathered', left: 75, share: 0.5 });
+    expect(event()).toEqual({ title: 'Reach the markers', words: '3 of 6 reached', left: 75, share: 0.5 });
   });
 
   it('of the banner to be held: how much of it there still is', () => {
     at(GROUND[2]);
     startTrial(GROUND[2]);
     defendChallengeState.plotHp = 40;
-    expect(event()).toEqual({ title: 'Hold the banner', words: 'Keep them away from it', left: 90, share: 0.4 });
+    expect(event()).toEqual({ title: 'Hold the banner', words: 'Keep your foes away from it', left: 90, share: 0.4 });
   });
 
   it('of the rings', () => {
     at(GROUND[3]);
     startTrial(GROUND[3]);
-    expect(event()).toEqual({ title: 'Tilt at the rings', words: 'Ring 1 of 5', left: 45, share: 0 });
+    expect(event()).toEqual({ title: 'Run through the rings', words: 'Ring 1 of 5', left: 45, share: 0 });
     Object.assign(joustChallengeState, { ringIndex: 2, hits: 2, precisionSum: 1.64 });
     expect(event()).toMatchObject({ words: 'Ring 3 of 5, 82% precision', share: 0.4 });
     joustChallengeState.ringIndex = 5;

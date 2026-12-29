@@ -128,7 +128,7 @@ describe('golden: the raid on the homestead', () => {
     `);
     expect(raid(1).notes).toMatchInlineSnapshot(`
       [
-        "The horn! Raiders on the road, coming from the south, the west and the south-east — 30 seconds to ready the walls.",
+        "The horn sounds! Raiders are coming from the south, the west and the southeast. You have 30 seconds to get ready.",
         "Gilbert the Bad leads a raid on your homestead!",
       ]
     `);
@@ -164,8 +164,8 @@ describe('golden: the raid on the homestead', () => {
     `);
     expect(raid(1).notes).toMatchInlineSnapshot(`
       [
-        "The horn! Raiders on the road, coming from the south, the west and the south-east — 30 seconds to ready the walls.",
-        "The crown brands you a traitor — royal knights raid your homestead!",
+        "The horn sounds! Raiders are coming from the south, the west and the southeast. You have 30 seconds to get ready.",
+        "The crown calls you a traitor. Royal knights raid your homestead!",
       ]
     `);
   });
@@ -178,7 +178,7 @@ describe('golden: the raid on the homestead', () => {
         "ladder": false,
         "next": 0.11480565904639661,
         "notes": [
-          "The horn! Raiders on the road, coming from the south, the west and the south-east — 30 seconds to ready the walls.",
+          "The horn sounds! Raiders are coming from the south, the west and the southeast. You have 30 seconds to get ready.",
           "Gilbert the Bad leads a raid on your homestead!",
         ],
         "ram": false,
@@ -228,15 +228,15 @@ describe('golden: the raid on a settlement', () => {
     Object.assign(settlementRaidState, { active: false, destId: null });
     expect(out).toMatchInlineSnapshot(`
       [
-        "-100 King Leo's riders test your claim at The Siege Camp!",
+        "-100 King Leo's riders attack your settlement at the Siege Camp!",
         "-100 -",
-        "-60 King Leo's riders test your claim at The Siege Camp!",
+        "-60 King Leo's riders attack your settlement at the Siege Camp!",
         "-60 -",
-        "-26 King Leo's riders test your claim at The Siege Camp!",
+        "-26 King Leo's riders attack your settlement at the Siege Camp!",
         "-26 -",
-        "-25 King Leo's riders test your claim at The Siege Camp!",
+        "-25 King Leo's riders attack your settlement at the Siege Camp!",
         "-25 -",
-        "-11 King Leo's riders test your claim at The Siege Camp!",
+        "-11 King Leo's riders attack your settlement at the Siege Camp!",
         "-11 -",
         "-10 -",
         "-10 -",
@@ -244,13 +244,13 @@ describe('golden: the raid on a settlement', () => {
         "0 -",
         "10 -",
         "10 -",
-        "11 Cedric the Bull's riders test your claim at The Siege Camp!",
+        "11 Cedric the Bull's riders attack your settlement at the Siege Camp!",
         "11 -",
-        "26 Cedric the Bull's riders test your claim at The Siege Camp!",
+        "26 Cedric the Bull's riders attack your settlement at the Siege Camp!",
         "26 -",
-        "61 Cedric the Bull's riders test your claim at The Siege Camp!",
+        "61 Cedric the Bull's riders attack your settlement at the Siege Camp!",
         "61 -",
-        "100 Cedric the Bull's riders test your claim at The Siege Camp!",
+        "100 Cedric the Bull's riders attack your settlement at the Siege Camp!",
         "100 -",
       ]
     `);
@@ -368,25 +368,25 @@ describe("golden: the travel map's points of interest", () => {
       land('template-02', 'richard'), land('template-03', 'john'), land('template-02', 'nobody'), land('template-01', 'king'),
     ]).toMatchInlineSnapshot(`
       [
-        "template-01 - template-01 1107.625 995.5 3.142 You travel to The King's Approach.",
-        "template-02 - template-02 1326.85 1024.75 3.142 You travel to The Tourney Grounds.",
-        "template-03 - template-03 1689.25 955.75 1.795 You travel to The River Landing.",
-        "template-04 - template-04 1915 1267 0 You travel to The Siege Camp.",
-        "template-05 - template-05 2288.5 1022.5 3.142 You travel to The Rival Castle.",
-        "template-06 - template-06 2511.25 1024.75 -2.502 You travel to The Sister Keep.",
-        "template-07 - template-07 2830 977.5 3.142 You travel to The Frozen Pass.",
-        "template-08 - template-08 3172 1003 3.142 You travel to The Old Ruins.",
-        "template-09 - template-09 3400 824 3.142 You travel to The Far Meadow.",
+        "template-01 - template-01 1107.625 995.5 3.142 You travel to the King's Approach.",
+        "template-02 - template-02 1326.85 1024.75 3.142 You travel to the Tourney Grounds.",
+        "template-03 - template-03 1689.25 955.75 1.795 You travel to the River Landing.",
+        "template-04 - template-04 1915 1267 0 You travel to the Siege Camp.",
+        "template-05 - template-05 2288.5 1022.5 3.142 You travel to the Rival Castle.",
+        "template-06 - template-06 2511.25 1024.75 -2.502 You travel to the Sister Keep.",
+        "template-07 - template-07 2830 977.5 3.142 You travel to the Frozen Pass.",
+        "template-08 - template-08 3172 1003 3.142 You travel to the Old Ruins.",
+        "template-09 - template-09 3400 824 3.142 You travel to the Far Meadow.",
         "challenge-1 - challenge-1 -4200 -4287.5 3.142 You travel to Challenge Ground I.",
-        "challenge-2 -   Challenge Ground II is not open to you yet. Opens once you finish Richard's Challenge I at Challenge Ground I.",
-        "challenge-3 -   Challenge Ground III is not open to you yet. Opens once you finish Richard's Challenge II at Challenge Ground II.",
-        "challenge-4 -   Challenge Ground IV is not open to you yet. Opens once you finish Richard's Challenge III at Challenge Ground III.",
-        "challenge-5 -   Challenge Ground V is not open to you yet. Opens once you finish Richard's Challenge IV at Challenge Ground IV.",
-        "challenge-6 -   Challenge Ground VI is not open to you yet. Opens once you finish Richard's Challenge V at Challenge Ground V.",
-        "template-02 richard template-02 1326.85 1053.475 3.142 richard You travel to Richard the Strong at The Tourney Grounds.",
-        "template-03 john template-03 1689.25 955.75 1.795 You travel to The River Landing.",
-        "template-02 nobody template-02 1326.85 1024.75 3.142 You travel to The Tourney Grounds.",
-        "template-01 king template-01 1105.525 1026.85 3.142 king You travel to King Leo at The King's Approach.",
+        "challenge-2 -   Challenge Ground II is not open to you yet. It opens once you finish Richard's Challenge I at Challenge Ground I.",
+        "challenge-3 -   Challenge Ground III is not open to you yet. It opens once you finish Richard's Challenge II at Challenge Ground II.",
+        "challenge-4 -   Challenge Ground IV is not open to you yet. It opens once you finish Richard's Challenge III at Challenge Ground III.",
+        "challenge-5 -   Challenge Ground V is not open to you yet. It opens once you finish Richard's Challenge IV at Challenge Ground IV.",
+        "challenge-6 -   Challenge Ground VI is not open to you yet. It opens once you finish Richard's Challenge V at Challenge Ground V.",
+        "template-02 richard template-02 1326.85 1053.475 3.142 richard You travel to Richard the Strong at the Tourney Grounds.",
+        "template-03 john template-03 1689.25 955.75 1.795 You travel to the River Landing.",
+        "template-02 nobody template-02 1326.85 1024.75 3.142 You travel to the Tourney Grounds.",
+        "template-01 king template-01 1105.525 1026.85 3.142 king You travel to King Leo at the King's Approach.",
       ]
     `);
   });

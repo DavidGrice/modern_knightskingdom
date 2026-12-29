@@ -8,12 +8,13 @@ import {
   MAX_BLUEPRINT_PIECES, blueprintById, blueprintCost, blueprintPieces, piecesToCapture, stampOf, type StampPiece,
 } from '../../blueprints';
 import { audio } from '@/lib/audio';
+import { counted } from '@/lib/words';
 import { builtUnderRaid } from '../../barks';
 import {
   FILL_REFUND, MAX_WATERWORKS, digCost, setWaterworks, shapeConflict, snapDigRect, terrainConflict, waterworksInRect,
 } from '../../waterworks';
 import { buildUndo, seq } from '../storeCounters';
-import { salvageOf } from '../../repair';
+import { missingText, salvageOf } from '../../repair';
 import type { SliceCreator } from './types';
 
 export interface BuildToolsSlice {
@@ -117,18 +118,18 @@ export const createBuildToolsSlice: SliceCreator<BuildToolsSlice> = (set, get) =
       const st = get();
       const nearby = piecesToCapture(buildingsIn(st.buildings, st.destination), x, z);
       if (nearby.length === 0) {
-        st.notify('No buildings found near the build camera to capture.');
+        st.notify('There is nothing close enough to save as a blueprint.');
         return false;
       }
       if (nearby.length > MAX_BLUEPRINT_PIECES) {
-        st.notify(`Too many pieces nearby (${nearby.length}, max ${MAX_BLUEPRINT_PIECES}) — capture a smaller cluster.`);
+        st.notify(`There are ${nearby.length} pieces here, and a blueprint holds ${MAX_BLUEPRINT_PIECES} at most. Move the view to where there are fewer.`);
         return false;
       }
       const bp: Blueprint = {
         id: `bp${seq.blueprint++}`, name: name.trim() || 'Unnamed Blueprint', pieces: blueprintPieces(nearby, st.buildingHp),
       };
       set({ customBlueprints: [...st.customBlueprints, bp], dirty: true });
-      st.notify(`Blueprint "${bp.name}" saved (${bp.pieces.length} pieces)!`, true, 'scroll');
+      st.notify(`The blueprint "${bp.name}" is saved, with ${counted(bp.pieces.length, 'piece')}.`, true, 'scroll');
       return true;
     },
 
@@ -160,7 +161,7 @@ export const createBuildToolsSlice: SliceCreator<BuildToolsSlice> = (set, get) =
       const ev = st.evalBlueprintPlacement(blueprintId, x, z, rot);
       if (!ev.valid) return false;
       if (!st.canAfford(ev.cost)) {
-        st.notify('Not enough materials for this blueprint!');
+        st.notify(`You need ${missingText(ev.cost, st.inventory)} for this blueprint.`);
         audio.play('brick_collide', 0.5);
         return false;
       }
@@ -177,7 +178,7 @@ export const createBuildToolsSlice: SliceCreator<BuildToolsSlice> = (set, get) =
       set({ inventory: inv, buildings: [...st.buildings, ...placed], dirty: true });
       audio.play('brick_link', 0.7);
       if (!st.destination) builtUnderRaid(); // G-09 · Cedric's taunt, if he leads a raid on
-      st.notify(`Blueprint staked out: ${ev.pieces.length} sites marked — now build them!`, true, 'hammer');
+      st.notify(`${counted(ev.pieces.length, 'building site')} ${ev.pieces.length > 1 ? 'are' : 'is'} marked. Now build!`, true, 'hammer');
       return true;
     },
 
@@ -216,7 +217,7 @@ export const createBuildToolsSlice: SliceCreator<BuildToolsSlice> = (set, get) =
       const { ids, refund } = st.demolishPreview();
       if (ids.length === 0) {
         set({ demolishRect: null });
-        st.notify('Nothing inside that patch to pull down.');
+        st.notify('There is nothing to pull down there.');
         return;
       }
       // one piece at a time through the ordinary teardown, so the half-material
@@ -227,7 +228,7 @@ export const createBuildToolsSlice: SliceCreator<BuildToolsSlice> = (set, get) =
       for (const id of ids) get().removeBuilding(id, false, true);
       set({ demolishRect: null });
       audio.play('brick_collide', 0.7);
-      st.notify(`Cleared ${ids.length} ${ids.length === 1 ? 'piece' : 'pieces'} (${Object.keys(refund).length ? 'half materials refunded' : 'nothing to salvage'})`, true, 'hammer');
+      st.notify(`You pulled down ${counted(ids.length, 'piece')}.${Object.keys(refund).length ? ' You got some of the materials back.' : ''}`, true, 'hammer');
     },
 
     // ---- Wave 12 · digging --------------------------------------------
@@ -244,7 +245,7 @@ export const createBuildToolsSlice: SliceCreator<BuildToolsSlice> = (set, get) =
       // rectangle two thousand metres away. Away from home the ground is a
       // template bake's real sloped geometry, and a flat basin cut into it
       // would hang in the air at one end — see WaterFeature's own note.
-      const away = st.destination ? 'Your diggers work your homestead, not this place.' : null;
+      const away = st.destination ? 'Your diggers work only at your homestead.' : null;
       const fills = waterworksInRect(r);
       // FILL, whenever the patch touches water at all. The alternative reading
       // — "dig the dry part of it too" — would have one gesture both cut and
@@ -260,10 +261,10 @@ export const createBuildToolsSlice: SliceCreator<BuildToolsSlice> = (set, get) =
       let problem = shapeConflict(r) ?? away;
       if (!problem) problem = terrainConflict(r, st.landTier);
       if (!problem && st.waterworks.length >= MAX_WATERWORKS) {
-        problem = `You already keep ${MAX_WATERWORKS} waterways — fill one in before cutting another.`;
+        problem = `You have ${MAX_WATERWORKS} waterways already. Fill one in first.`;
       }
       if (!problem && buildingsInRect(st.buildings, null, r).length > 0) {
-        problem = 'Something of yours stands there — pull it down first.';
+        problem = 'Something you built stands there. Pull it down first.';
       }
       if (!problem && st.keep
         && Math.abs(st.keep.x - (r.minX + r.maxX) / 2) < KEEP_SIZE / 2 + (r.maxX - r.minX) / 2
@@ -272,7 +273,7 @@ export const createBuildToolsSlice: SliceCreator<BuildToolsSlice> = (set, get) =
         // keep (it is picked up whole, never area-demolished) — and a moat is
         // exactly the thing a player will try to draw round their castle, so
         // "over the foundation" is the likeliest mistake there is here
-        problem = 'Your keep stands on that ground — draw the moat around it.';
+        problem = 'Your castle stands there. Dig the moat around it.';
       }
       if (!problem) {
         // Resource nodes hold their spot for the life of the world — a felled
@@ -290,10 +291,10 @@ export const createBuildToolsSlice: SliceCreator<BuildToolsSlice> = (set, get) =
         // the bound ever moved out to them.
         const node = st.nodes.find((n) => (n.world ?? null) === null
           && n.x > r.minX - 0.8 && n.x < r.maxX + 0.8 && n.z > r.minZ - 0.8 && n.z < r.maxZ + 0.8);
-        if (node) problem = 'Clear the trees and rocks off that ground first.';
+        if (node) problem = 'There are trees or rocks there. Dig somewhere else.';
       }
       if (!problem && (st.inventory.gold ?? 0) < cost) {
-        problem = `Your diggers want ${cost} gold for that — you have ${st.inventory.gold ?? 0}.`;
+        problem = `You need ${cost} gold to dig there, and you have ${st.inventory.gold ?? 0}.`;
       }
       return { mode: 'dig' as const, cost, refund: 0, fills, area, problem };
     },
@@ -315,8 +316,7 @@ export const createBuildToolsSlice: SliceCreator<BuildToolsSlice> = (set, get) =
         set({ waterworks: list, digRect: null, dirty: true });
         if (pre.refund > 0) st.addItems({ gold: pre.refund });
         st.notify(
-          `Filled in ${pre.fills.length} ${pre.fills.length === 1 ? 'waterway' : 'waterways'}`
-          + (pre.refund > 0 ? ` — ${pre.refund} gold back from the spoil.` : '.'),
+          `You filled in ${counted(pre.fills.length, 'waterway')}.${pre.refund > 0 ? ` You got ${pre.refund} gold back.` : ''}`,
           true,
           'hammer',
         );
@@ -339,7 +339,7 @@ export const createBuildToolsSlice: SliceCreator<BuildToolsSlice> = (set, get) =
       // water is in the grid within the second without this action reaching
       // into the pathfinder.
       audio.play('treasure', 0.55);
-      st.notify(`Dug ${Math.round(pre.area)}m² of waterway for ${pre.cost} gold.`, true, 'hammer');
+      st.notify(`You dug a waterway of ${Math.round(pre.area)} square meters for ${pre.cost} gold.`, true, 'hammer');
     },
   };
 };

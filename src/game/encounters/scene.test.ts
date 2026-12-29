@@ -128,7 +128,7 @@ describe('a hold-up', () => {
     const [boss] = foes();
     boss.hp = 1;
     breaksAndRuns(boss, game());
-    expect(notices()).toContain(`${foeName(boss)} loses heart and flees!`);
+    expect(notices()).toContain(`${foeName(boss)} gives up and runs away!`);
     expect(notices()).not.toContain('bandit');
   });
 

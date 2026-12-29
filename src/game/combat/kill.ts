@@ -4,14 +4,15 @@
 // drifted apart — so what differs between them is now a table (RULES) instead of eight code paths.
 import type { ItemId, Villager } from '../types';
 import { useGameStore } from '../store/gameStore';
-import { ITEMS } from '../data/items';
+import { amountOf } from '../data/items';
 import { rollBossLegendaryDrop } from '../bossEncounter';
 import { arenaState } from '../arena';
 import { KIND_XP, KIND_XP_RANGED, type EnemyKind } from '../data/enemies';
 import { resolveDuel } from './duel';
-import { foeName, type EnemyData } from './enemyStore';
+import { foeCalled, type EnemyData } from './enemyStore';
 import { lootFor } from './loot';
 import { addGoods, raidHaul } from '../plunder';
+import { capital, listed } from '@/lib/words';
 
 /** Who, or what, felled the enemy. */
 export type KillCause =
@@ -40,7 +41,7 @@ interface KillRules {
   xp: ((kind: EnemyKind) => number) | null;
   /** the enemy's purse (what it rolled when it spawned) is handed over */
   loot: boolean;
-  /** the line the player reads, or null to say nothing. `foe` is what he is called (foeName), `haul` lists what was
+  /** the line the player reads, or null to say nothing. `foe` is what he is called (foeCalled), `haul` lists what was
    *  looted and is empty when nothing was, and `who` is the ally's name. */
   line: ((foe: string, haul: string, who: string) => string) | null;
   /** toasted in gold */
@@ -49,19 +50,22 @@ interface KillRules {
   finalStand: boolean;
 }
 
+/** "A Bandit is defeated! You get 2 Planks and 3 gold." */
+const told = (foe: string, how: string, haul: string) => `${capital(foe)} ${how}!${haul && ` You get ${haul}.`}`;
+
 /** the line for a blast kill, of any of the three kinds */
-const blasted = (foe: string, haul: string) => (haul ? `${foe} blasted! Looted ${haul}.` : `${foe} blasted!`);
+const blasted = (foe: string, haul: string) => told(foe, 'is struck down', haul);
 
 const RULES: Record<KillCause['by'], KillRules> = {
   melee: {
     arena: true, xp: (kind) => KIND_XP[kind], loot: true, finalStand: true,
-    line: (foe, haul) => (haul ? `${foe} defeated! Looted ${haul}.` : `${foe} defeated!`),
+    line: (foe, haul) => told(foe, 'is defeated', haul),
   },
   // ranged kills have always paid a small bonus over melee (KIND_XP_RANGED). They dropped NOTHING before
   // 2026-07-20 — only the melee path ever granted loot, so bow/crossbow play quietly paid less.
   ranged: {
     arena: true, xp: (kind) => KIND_XP_RANGED[kind], loot: true, finalStand: true, gold: true,
-    line: (foe, haul) => (haul ? `${foe} shot down! Looted ${haul}.` : `${foe} shot down!`),
+    line: (foe, haul) => told(foe, 'is shot down', haul),
   },
   // Blast kills are paid by who fired (the owner's decision OD-04, wave 64.3). A shot the player looses and every
   // charge (only the player places one) pay as his blade does: the kind's own XP, the purse and Cedric's final
@@ -75,17 +79,17 @@ const RULES: Record<KillCause['by'], KillRules> = {
     line: blasted,
   },
   charge: { arena: false, xp: (kind) => KIND_XP[kind], loot: true, finalStand: true, gold: true, line: blasted },
-  // An ally's kill pays the player nothing but the purse. All three say "a raider" whatever the kind.
-  companion: { arena: false, xp: null, loot: true, finalStand: false, gold: true, line: () => 'Tam defeats a raider!' },
+  // An ally's kill pays the player nothing but the purse.
+  companion: { arena: false, xp: null, loot: true, finalStand: false, gold: true, line: (foe) => `Tam defeats ${foe}!` },
   defender: {
     arena: false, xp: null, loot: true, finalStand: false, gold: true,
-    line: (_foe, _haul, who) => `${who} defeats a raider!`,
+    line: (foe, _haul, who) => `${who} defeats ${foe}!`,
   },
   // deliberately no XP for the villager either: `gainDefenderXp` is a defender-only leveling field on the Villager
   // record, and calling it on a farmer's id would start a stray level/xp on a non-defender for no defined reason
   villager: {
     arena: false, xp: null, loot: true, finalStand: false, gold: true,
-    line: (_foe, _haul, who) => `${who} fights off a raider!`,
+    line: (foe, _haul, who) => `${who} defeats ${foe}!`,
   },
 };
 
@@ -128,12 +132,11 @@ export function resolveEnemyKill(e: EnemyData, cause: KillCause): void {
     const drop = lootFor(e);
     st.addItems(drop, 'grant');
     if (!e.who) addGoods(raidHaul.recovered, e.carried);
-    haul = Object.entries(drop)
+    haul = listed(Object.entries(drop)
       .filter(([, n]) => (n ?? 0) > 0)
-      .map(([id, n]) => `${n}× ${ITEMS[id as ItemId]?.name ?? id}`)
-      .join(', ');
+      .map(([id, n]) => amountOf(id as ItemId, n)));
   }
-  if (rules.line) st.notify(rules.line(foeName(e), haul, 'villager' in cause ? cause.villager.name : ''), rules.gold, 'swords');
+  if (rules.line) st.notify(rules.line(foeCalled(e), haul, 'villager' in cause ? cause.villager.name : ''), rules.gold, 'swords');
   // Cedric's Siege: only the sanctioned final stand ever permanently
   // defeats him — every other spawn of his kind flees well before 0 HP
   // (see game/enemyAi/movement.ts's flee-guard), so reaching this branch with
@@ -149,6 +152,6 @@ export function resolveEnemyKill(e: EnemyData, cause: KillCause): void {
     st.markCedricDefeated(st.cedricCaptures === 0 ? rollBossLegendaryDrop('cedric') : null);
   }
   // Tam's lesson comes after the line, a defender's before the purse. That is the order each site already had:
-  // "Tam defeats a raider!" is read before "Tam has grown stronger!", and a defender's two lines the other way round.
+  // "Tam defeats a raider!" is read before "Tam is level 2 now!", and a defender's two lines the other way round.
   if (cause.by === 'companion') st.gainCompanionXp(ALLY_KILL_XP);
 }

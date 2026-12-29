@@ -57,7 +57,7 @@ describe("the raiders' props as things the player can break", () => {
     expect(sounds).toEqual([['explosion', 0.7]]);
     expect(purse()).toEqual([before[0] + 4, before[1] + 2, before[2] + 1]);
     expect(game().xp.combat).toBe(xp + 60);
-    expect(wreckLines()).toEqual([["The raiders' ram is wrecked! Salvaged 4× Wood Log, 2× Plank, 1× Iron Bar.", true]]);
+    expect(wreckLines()).toEqual([["The raiders' ram is wrecked! You get 4 Wood Logs, 2 Planks and 1 Iron Bar.", true]]);
     // a wreck takes nothing more, and pays nothing more
     hitRaiderProp(RAM, 30);
     expect(sounds.slice(1)).toEqual([['brick_collide', 0.5]]);
@@ -69,7 +69,7 @@ describe("the raiders' props as things the player can break", () => {
     hitRaiderProp(LADDER, 22);
     expect(purse()).toEqual([before[0] + 3, before[1] + 2, before[2]]);
     expect(game().xp.combat).toBe(xp + 40);
-    expect(wreckLines()).toEqual([["The raiders' siege ladder is wrecked! Salvaged 3× Wood Log, 2× Plank.", true]]);
+    expect(wreckLines()).toEqual([["The raiders' siege ladder is wrecked! You get 3 Wood Logs and 2 Planks.", true]]);
     expect([raiderLadderState.wrecked, raiderRamState.wrecked, raiderRamState.hp]).toEqual([true, false, 30]);
   });
 

@@ -28,7 +28,7 @@ function inTheCrypt(): Task | null {
   const led = rooms.some((room) => room.objective === 'escort' && room.captiveFreed && !room.cleared);
   return {
     title: 'The Sealed Crypt',
-    words: led ? 'Lead the captive to the entrance' : undefined,
+    words: led ? 'Lead the prisoner to the entrance' : undefined,
     steps: [{ id: 'rooms', words: 'Clear its chambers', have: rooms.filter((room) => room.cleared).length, need: rooms.length }],
   };
 }
@@ -37,9 +37,9 @@ function inTheArena(): Task | null {
   const { active, env, kills, objective } = arenaState;
   if (!active || !env) return null;
   const next = ARENA_MILESTONES.find((many) => many > kills);
-  const steps: Step[] = next ? [{ id: 'foes', words: 'Strike down your foes', have: kills, need: next }] : [];
+  const steps: Step[] = next ? [{ id: 'foes', words: 'Defeat your foes', have: kills, need: next }] : [];
   if (objective) steps.push({ id: 'bonus', words: `A bonus, if you are quick: ${counted(secondsUntil(objective.deadline), 'second')} left`, have: kills - objective.startKills, need: objective.need });
-  return { title: ARENA_ENV_BY_ID[env].name, words: next ? undefined : `${kills} foes struck down`, steps };
+  return { title: ARENA_ENV_BY_ID[env].name, words: next ? undefined : `${kills} foes defeated`, steps };
 }
 
 function anErrand({ sideQuest }: From): Task | null {
@@ -49,7 +49,7 @@ function anErrand({ sideQuest }: From): Task | null {
   const giver = `${sideQuest.npcId in GUILD_BY_ID ? 'the ' : ''}${sideQuestGiverName(sideQuest.npcId)}`;
   const steps: Step[] = [{ id, words: label, have, need }];
   if (kind === 'deliver') steps.push({ id: 'carry', words: `Carry it to ${inSentence(WORLD_DESTINATION_BY_ID[deliverTo ?? '']?.name ?? giver)}`, have: 0, need: 1 });
-  else if (have >= need) steps.push({ id: 'tell', words: `Tell ${giver} that it is done`, have: 0, need: 1 });
+  else if (have >= need) steps.push({ id: 'tell', words: kind === 'gather' ? `Take it to ${giver}` : `Tell ${giver} that it is done`, have: 0, need: 1 });
   return { title: `An errand for ${giver}`, steps };
 }
 

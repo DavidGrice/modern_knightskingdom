@@ -180,10 +180,10 @@ describe('the days turn', () => {
     for (let day = 1; day <= 20; day++) rollDay();
     expect(strengths()).toEqual([5, 5]);
     expect([...notes].sort()).toEqual([
-      'The outlaws about The River Landing are strong enough now to bring a ram to your gate.',
-      'The outlaws about The Sister Keep are strong enough now to bring a ram to your gate.',
-      'Word on the road: outlaws are gathering somewhere about The River Landing. The longer they are left, the oftener they will raid.',
-      'Word on the road: outlaws are gathering somewhere about The Sister Keep. The longer they are left, the oftener they will raid.',
+      'The outlaws near the River Landing are strong enough now to bring a ram to your gate.',
+      'The outlaws near the Sister Keep are strong enough now to bring a ram to your gate.',
+      'Travelers say that outlaws are gathering near the River Landing. The longer you leave them alone, the more often they will raid you.',
+      'Travelers say that outlaws are gathering near the Sister Keep. The longer you leave them alone, the more often they will raid you.',
     ]);
     begin();
     worldEnv.dayCount = 0;
@@ -352,7 +352,7 @@ describe('a raid on the homestead', () => {
     expect([raiders(), raidPlan.source, raiderRamState.active]).toEqual([['royal', 'royal', 'royal'], { house: 'leo', band: null }, false]);
     beaten();
     expect(strengths()).toEqual([5, 5]); // a house's raid beaten off costs the bands nothing
-    expect(notes).toContain('The raid is beaten back! The knights dropped their spoils.');
+    expect(notes).toContain('The raid is beaten back! The knights left 4 Planks, 4 Stone and 2 Iron Ore behind for you.');
     come(true);
     // CHANGED (own check): under one of its own, not Gilbert, who is Cedric's — no word of him, nor his voice
     expect([raiders()[0], raiders().includes('gilbert'), raiders().length, raidPlan.source!.house]).toEqual(['bandit', false, 5, null]);
@@ -377,7 +377,7 @@ describe('a raid on the homestead', () => {
     useGameStore.setState({ alliance: null });
     arrive();
     expect([raiders()[0], raiders().includes('royal'), raidPlan.source]).toEqual(['gilbert', false, { house: null, band: null }]);
-    expect(notes.filter((n) => /crown brands you/.test(n))).toEqual([]);
+    expect(notes.filter((n) => /crown calls you/.test(n))).toEqual([]);
     // sworn to him in it, with a band about: the band's still, under one of its own
     begin();
     establish({ hideouts: at(3, 0) });
@@ -416,21 +416,21 @@ describe('a raid on the homestead', () => {
     const banner = () => eventOf(game())!.title;
     establish({ hideouts: at(3, 0) });
     horn();
-    expect(notes[0]).toMatch(/^The horn! Raiders on the road, coming from /);
+    expect(notes[0]).toMatch(/^The horn sounds! Raiders are coming from /);
     expect(banner()).toBe('Raiders on the road');
     arrive();
     expect(notes.at(-1)).toBe('Gilbert the Bad leads a raid on your homestead!');
     begin();
     establish({ hideouts: at(3, 0, { scouted: true }) });
     horn();
-    expect(notes[0]).toMatch(/^The horn! Raiders from the Reed Wolves’ hideout on the road, coming from /);
+    expect(notes[0]).toMatch(/^The horn sounds! The Reed Wolves are coming from /);
     expect(banner()).toBe('The Reed Wolves on the road');
     arrive();
     expect(notes.at(-1)).toBe('Gilbert the Bad leads the Reed Wolves against your homestead!');
     begin();
     establish({ hideouts: at(3, 0, { scouted: true }), destination: RUINS });
     horn();
-    expect(notes[0]).toMatch(/^Word from home: raiders from the Reed Wolves’ hideout are on the road to the homestead, /);
+    expect(notes[0]).toMatch(/^Word from home: the Reed Wolves are on the road to the homestead\. /);
   });
 
   it('beaten off costs the band that sent it a strength, and says so; it is some days before it grows again', () => {
@@ -439,8 +439,8 @@ describe('a raid on the homestead', () => {
     horn(); arrive();
     beaten();
     expect(game().hideouts[1]).toMatchObject({ strength: 2, lastGrowthDay: 52 });
-    expect(notes).toContain('The raid is beaten back! The bandits dropped their spoils.');
-    expect(notes).toContain('The Broken Lances are the weaker for the men they lost.');
+    expect(notes).toContain('The raid is beaten back! The bandits left 4 Planks, 4 Stone and 2 Iron Ore behind for you.');
+    expect(notes).toContain('The Broken Lances are weaker now. They have lost men.');
     tick();
     expect(strengths()).toEqual([0, 2]); // once
     expect(raidPlan.source).toBeNull();
@@ -465,7 +465,7 @@ describe('a raid on the homestead', () => {
     tick();
     expect([game().raidReport!.outcome, game().raidReport!.from, strengths()]).toEqual(['lost', 'the Broken Lances', [0, 3]]);
 
-    for (const [o, from] of [[{ alliance: 'cedric' }, 'the crown’s knights'], [{}, 'Gilbert the Bad and his bandits']] as const) {
+    for (const [o, from] of [[{ alliance: 'cedric' }, "the crown's knights"], [{}, 'Gilbert the Bad and his bandits']] as const) {
       begin();
       establish(o);
       horn(); arrive();
@@ -545,10 +545,10 @@ describe('a raid on a settlement', () => {
     expect(settlementRaidState.active).toBe(false);
     settled(0, at(2, 0));
     frame();
-    expect([settlementRaidState.active, settlementRaidState.source, notes]).toEqual([true, { house: null, band: RIVER }, ['Outlaws off the road fall on your claim at The Siege Camp!']]);
+    expect([settlementRaidState.active, settlementRaidState.source, notes]).toEqual([true, { house: null, band: RIVER }, ['Outlaws attack your settlement at the Siege Camp!']]);
     settled(0, at(2, 0, { scouted: true }));
     frame();
-    expect(notes).toEqual(['The Reed Wolves fall on your claim at The Siege Camp!']);
+    expect(notes).toEqual(['The Reed Wolves attack your settlement at the Siege Camp!']);
   });
 
   it("is the outlaws' while they press harder than the standing does, and the house's while they do not — either house's man", () => {
@@ -659,8 +659,8 @@ describe('the caravan roads', () => {
     expect(effectiveCaravanRisk(0.1, 0, top)).toBeCloseTo(0.35, 9);
     expect(effectiveCaravanRisk(0.1, 100, top)).toBeCloseTo(0.5, 9);
     expect(effectiveCaravanRisk(0.85, 100, top)).toBe(0.9);
-    expect(caravanRiskQuote(0.1, 0, 1)).toBe('10% risk uninsured');
-    expect(caravanRiskQuote(0.1, 0, top)).toBe('35% risk uninsured: outlaws are about on the roads');
+    expect(caravanRiskQuote(0.1, 0, 1)).toBe('10% chance of a robbery if you do not insure it');
+    expect(caravanRiskQuote(0.1, 0, top)).toBe('35% chance of a robbery if you do not insure it, higher than usual because of outlaws');
   });
 
   it('a run is rolled at the risk it was quoted, whatever has changed while it was out', () => {
@@ -673,7 +673,7 @@ describe('the caravan roads', () => {
         useGameStore.setState({ caravans: { [key]: { ...run, departedAt: 0 } }, hideouts: home, allegiance: 100 });
         vi.spyOn(Math, 'random').mockReturnValue(roll);
         game().collectCaravan(CAMP, RUINS);
-        expect(notes.some((n) => n.startsWith('Bandits hit the road'))).toBe(robbed);
+        expect(notes.some((n) => n.startsWith('Bandits robbed the caravan'))).toBe(robbed);
       }
     }
   });
@@ -683,7 +683,7 @@ describe('the caravan roads', () => {
     useGameStore.setState({ caravans: { [key]: { ...run, departedAt: 0 } }, hideouts: at(5, 5) });
     vi.spyOn(Math, 'random').mockReturnValue(0.34);
     game().collectCaravan(CAMP, RUINS);
-    expect(notes.some((n) => n.startsWith('Bandits hit the road'))).toBe(true);
+    expect(notes.some((n) => n.startsWith('Bandits robbed the caravan'))).toBe(true);
   });
 });
 
@@ -702,7 +702,7 @@ describe('a hideout found', () => {
     stand(spot.x - HIDEOUT_SIGHT + 1, spot.z);
     stand(spot.x, spot.z);
     expect(game().hideouts.map((h) => h.scouted)).toEqual([true, false]);
-    expect(notes).toEqual(['The tracks of many men: the Reed Wolves lie up hereabouts. They are on your travel map now.']);
+    expect(notes).toEqual(['You see fresh tracks. The Reed Wolves have their hideout here. It is on your travel map now.']);
   });
 
   it('not while there is no one there; and once found it stays found', () => {
@@ -714,7 +714,7 @@ describe('a hideout found', () => {
     stand(spot.x, spot.z);
     game().hideoutBeaten(KEEP);
     expect(game().hideouts[1]).toMatchObject({ strength: 0, scouted: true });
-    expect(notes.at(-1)).toBe('The Broken Lances are scattered, for now.');
+    expect(notes.at(-1)).toBe('The Broken Lances are beaten, for now.');
   });
 
   it('by a tamed falcon, one day in five or so, and by no wild one', () => {
@@ -730,7 +730,7 @@ describe('a hideout found', () => {
       rollDay();
       expect(game().hideouts[0].scouted).toBe(falconTamed);
     }
-    expect(notes).toEqual(['Your falcon has been circling over The River Landing: the Reed Wolves lie up there. They are on your travel map now.']);
+    expect(notes).toEqual(['Your falcon found the hideout of the Reed Wolves at the River Landing. It is on your travel map now.']);
   });
 
   it("by an informant's word (G-19), and G-16a's fire leaves nothing there for its days", () => {
@@ -759,7 +759,7 @@ describe('the travel map', () => {
     for (const [ground, script] of Object.entries(CAMPAIGN)) {
       const [p] = poisForDestination(ground, []);
       const { origin } = WORLD_DESTINATION_BY_ID[ground];
-      expect([p.kind, p.title, p.x, p.z]).toEqual(['place', `where his ${script.name} is played`, origin.x + script.cast.richard.x, origin.z + script.cast.richard.z]);
+      expect([p.kind, p.title, p.x, p.z]).toEqual(['place', `where ${script.name} is played`, origin.x + script.cast.richard.x, origin.z + script.cast.richard.z]);
       // his face on its dot, as on his own at the Tourney Grounds once met — not an icon
       expect([p.portrait, p.icon]).toEqual([NPC_BY_ID.richard.portrait, undefined]);
     }
@@ -845,12 +845,12 @@ describe('the travel map', () => {
     expect(strong).toContain(strengthWords(3).effect);
     expect(strong).not.toMatch(/ a ram/);
     expect(shown(4, true)).toContain('they bring a ram');
-    expect(shown(0, true)).toContain('scattered');
+    expect(shown(0, true)).toContain('beaten');
     // travelTo takes it for no place to go: the pin's own landing
     begin();
     useGameStore.setState({ hideouts: at(3, 0, { scouted: true }) });
     game().travelTo(RIVER, 'reed_wolves');
-    expect([game().discoveredPois, notes.at(-1)]).toEqual([[], 'You travel to The River Landing.']);
+    expect([game().discoveredPois, notes.at(-1)]).toEqual([[], 'You travel to the River Landing.']);
   });
 });
 

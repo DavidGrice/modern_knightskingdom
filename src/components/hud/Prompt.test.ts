@@ -105,7 +105,7 @@ describe('what a place offers', () => {
     later();
   };
   const words = () => document.querySelector('.ui-chip')?.textContent;
-  const CLAIM = "Claim the King's Approach", MORE = 'For your kingdom, here where you stand';
+  const CLAIM = "Claim the King's Approach", MORE = 'You get a plot to build on, right where you stand';
   const key = { code: 'Enter', repeat: false, target: null };
 
   beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] }); });

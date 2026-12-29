@@ -72,7 +72,7 @@ export function tickBuildChallenge(destination: string | null, notify: (text: st
   }
   if (gameClock.now() >= buildChallengeState.deadline) {
     buildChallengeState.active = false;
-    notify(`Time's up! You raised ${buildChallengeState.built}/${BUILD_CHALLENGE_TARGET} — the bell resets whenever you're ready to try again.`);
+    notify(`Time is up! You built ${buildChallengeState.built} of ${BUILD_CHALLENGE_TARGET} pieces. You can try again whenever you like.`);
   }
 }
 

@@ -33,22 +33,22 @@ export interface Cry {
 const TRIAL: Record<TrialKind, () => Cry> = {
   build: () => {
     const { built, deadline } = buildChallengeState;
-    return { title: `Raise ${BUILD_CHALLENGE_TARGET} pieces`, words: `${built} of ${BUILD_CHALLENGE_TARGET} raised`, left: secondsUntil(deadline), share: built / BUILD_CHALLENGE_TARGET };
+    return { title: `Build ${BUILD_CHALLENGE_TARGET} pieces`, words: `${built} of ${BUILD_CHALLENGE_TARGET} built`, left: secondsUntil(deadline), share: built / BUILD_CHALLENGE_TARGET };
   },
   gather: () => {
     const { points, deadline } = gatherChallengeState;
     const got = points.filter((p) => p.collected).length;
-    return { title: 'Gather the markers', words: `${got} of ${GATHER_TARGET_COUNT} gathered`, left: secondsUntil(deadline), share: got / GATHER_TARGET_COUNT };
+    return { title: 'Reach the markers', words: `${got} of ${GATHER_TARGET_COUNT} reached`, left: secondsUntil(deadline), share: got / GATHER_TARGET_COUNT };
   },
   defend: () => {
     const { plotHp, deadline } = defendChallengeState;
-    return { title: 'Hold the banner', words: 'Keep them away from it', left: secondsUntil(deadline), share: plotHp / DEFEND_START_HP };
+    return { title: 'Hold the banner', words: 'Keep your foes away from it', left: secondsUntil(deadline), share: plotHp / DEFEND_START_HP };
   },
   joust: () => {
     const { ringIndex, precisionSum, hits, deadline } = joustChallengeState;
     const ring = `Ring ${Math.min(ringIndex + 1, JOUST_RING_COUNT)} of ${JOUST_RING_COUNT}`;
     return {
-      title: 'Tilt at the rings',
+      title: 'Run through the rings',
       words: hits ? `${ring}, ${percent(precisionSum / Math.max(1, ringIndex))} precision` : ring,
       left: secondsUntil(deadline),
       share: ringIndex / JOUST_RING_COUNT,
@@ -61,8 +61,8 @@ export function eventOf(st: Pick<GameState, 'ceremony' | 'destination' | 'hideou
   const { ceremony, destination } = st;
   if (ceremony) {
     return 'rank' in ceremony
-      ? { title: ceremony.rank, words: 'King Leo bestows the honor upon you' }
-      : { title: ceremony.title, words: 'King Leo knights you, for the last of Richard’s challenges' };
+      ? { title: ceremony.rank, words: 'King Leo gives you a new rank' }
+      : { title: ceremony.title, words: "King Leo knights you for the last of Richard's challenges" };
   }
   if (!destination) {
     if (raidPlan.incoming <= 0) return null;

@@ -102,7 +102,7 @@ describe('golden: before this wave (and what it changed on purpose)', () => {
     }
     expect(spent).toEqual(['4/0', '4/0', '4/0', '4/0', '0/1', '0/1', '2/0']); // stone/plank
     expect([game().workshop, game().builtSets]).toEqual([null, ['1289']]);
-    expect(notes.at(-1)).toBe('Small Catapult complete — the set is yours, and its pieces are unlocked in the build menu.');
+    expect(notes.at(-1)).toBe('You finished the Small Catapult! Its pieces are in the build menu now ({build}).');
     expect(game().placeSetPart()).toBe(false); // nothing on the bench
     game().startSet('1289');
     expect([game().workshop, notes.at(-1)]).toEqual([null, 'You have already built the Small Catapult.']);
@@ -141,7 +141,7 @@ describe('golden: before this wave (and what it changed on purpose)', () => {
     expect(destinationOpen(VI, [V], done)).toBe(false); // on the base: true
     expect(destinationOpen(VI, [V], { ...done, [V]: CAMPAIGN_BEATS[V].length - 1 })).toBe(false);
     expect(destinationOpen(VI, [V], { ...done, [V]: CAMPAIGN_BEATS[V].length })).toBe(true);
-    expect(lockReason(VI)).toBe("Opens once you finish Richard's Challenge V at Challenge Ground V."); // base: '… have been to …'
+    expect(lockReason(VI)).toBe("It opens once you finish Richard's Challenge V at Challenge Ground V."); // base: '… have been to …'
     expect(destinationOpen(VI, [VI], {})).toBe(true);
     expect(destinationOpen(VI, [], { [VI]: 0 })).toBe(true);
   });
@@ -277,7 +277,7 @@ describe('the script', () => {
 describe('the runner on V', () => {
   it('plays it through: every line in order, then it is done, says what it opened, and the jail is one of his built sets', () => {
     expect(play(setup())).toEqual(LINES);
-    expect(notes).toContain("Challenge V complete! Richard's Jail joins your workshop's built sets. Challenge Ground VI is open to you.");
+    expect(notes).toContain("Challenge V complete! Richard's Jail stands among the finished sets in your workshop now. Challenge Ground VI is open to you.");
     expect([game().builtSets, campaignObjective(V, game().campaign)]).toEqual([[JAIL_SET], null]);
   });
 

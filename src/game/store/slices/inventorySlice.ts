@@ -8,11 +8,13 @@ import { ATTR_FX } from '../../data/effects';
 import { wearPerUse } from '../../data/derivedStats';
 import { roomFor } from '../../storage';
 import { RECIPES, repairCostFor } from '../../data/recipes';
-import { ITEMS } from '../../data/items';
+import { amountOf, goodName, ITEMS } from '../../data/items';
+import { missingText } from '../../repair';
 import { DYE_ROW_BY_ID, swatchIndices } from '../../data/dyes';
 import { inUse, newInUse, type WearKey } from '../../data/wear';
 import type { JailPart } from '../../data/jailSet';
 import { audio } from '@/lib/audio';
+import { listed } from '@/lib/words';
 import { sharedActions } from './shared';
 import type { SliceCreator } from './types';
 
@@ -68,19 +70,20 @@ export const createInventorySlice: SliceCreator<InventorySlice> = (set, get) => 
       const { name } = ITEMS[inUse(key, st.inventory) ?? key];
       // (there may be another like it in the satchel, and that one is sharp)
       const another = (get().durability[key] ?? 100) > 0;
-      st.notify(another ? `Your ${name} has gone blunt, so you take up your other one.` : `Your ${name} is worn out — repair it at the workbench.`, false, 'warn');
+      st.notify(another ? `Your ${name} is worn out, so you use your other one now.` : `Your ${name} is worn out. Repair it at the workbench.`, false, 'warn');
     },
 
     repairTool: (key) => {
       const st = get();
       const cost = repairCostFor(key, st.skillTree);
       if (Object.keys(cost).length === 0) return;
-      if (!st.canAfford(cost)) { st.notify('Not enough materials to repair that.'); return; }
+      const { name } = ITEMS[inUse(key, st.inventory) ?? key];
+      if (!st.canAfford(cost)) { st.notify(`You need ${missingText(cost, st.inventory)} to repair your ${name}.`); return; }
       const inv = { ...st.inventory };
       for (const [k, n] of Object.entries(cost)) inv[k as ItemId] = (inv[k as ItemId] ?? 0) - (n as number);
       set({ inventory: inv, durability: { ...st.durability, [key]: 100 }, dirty: true });
       audio.play('brick_connect', 0.7);
-      st.notify(`${ITEMS[inUse(key, st.inventory) ?? key].name} repaired!`, true, 'hammer');
+      st.notify(`Your ${name} is repaired!`, true, 'hammer');
     },
 
     sellItem: (item, qty) => {
@@ -129,7 +132,7 @@ export const createInventorySlice: SliceCreator<InventorySlice> = (set, get) => 
       // would pay straight back for them.
       const cost = buyQuote({ item, qty, price }, marketMul, haggleOf(st));
       if ((st.inventory.gold ?? 0) < cost) {
-        st.notify('Not enough gold!');
+        st.notify(`You need ${cost} gold for that.`);
         return;
       }
       const inv = { ...st.inventory };
@@ -154,13 +157,13 @@ export const createInventorySlice: SliceCreator<InventorySlice> = (set, get) => 
       const row = DYE_ROW_BY_ID[rowId];
       if (!row || st.dyes.includes(rowId)) return;
       if ((st.inventory[row.item] ?? 0) <= 0) {
-        st.notify(`You have no ${ITEMS[row.item]?.name ?? 'dye'} — steep one at a campfire.`);
+        st.notify(`You have no ${ITEMS[row.item].name}. Make some at a campfire.`);
         return;
       }
       st.addItems({ [row.item]: -1 });
       set({ dyes: [...st.dyes, rowId], dirty: true });
       audio.play('brick_connect', 0.6);
-      st.notify(`${row.label} unlocked — the vat takes, and the color is yours for good.`, true, 'palette');
+      st.notify(`New colors: ${row.label}! You can use them from now on.`, true, 'palette');
     },
 
     // G-14b · the part's own saved colour, so it can be painted over as often as he likes. The colour it has already
@@ -252,8 +255,8 @@ export const createInventorySlice: SliceCreator<InventorySlice> = (set, get) => 
         const nowMs = Date.now();
         if (nowMs - lastFullStoreNotifyAt > FULL_STORE_NOTIFY_MS) {
           lastFullStoreNotifyAt = nowMs;
-          const names = refusedIds.map((id) => ITEMS[id]?.name ?? id).join(', ');
-          st.notify(`Your stores are full — ${names} turned away. Build a Stockpile or Storehouse, or spend what you have.`, false, 'sack');
+          // (the cap is each good's own: stores with no room for logs may have plenty for stone)
+          st.notify(`Your stores have no room for more ${listed(refusedIds.map((id) => goodName(id, 2)))}. Build a Stockpile or a Storehouse, or use some up.`, false, 'sack');
         }
       }
       return accepted;
@@ -293,7 +296,7 @@ export const createInventorySlice: SliceCreator<InventorySlice> = (set, get) => 
       });
       if (recipe.skill && recipe.skillXp) st.addXp(recipe.skill, recipe.skillXp);
       audio.play(recipe.station === 'forge' ? 'flame' : 'brick_connect', 0.7);
-      st.notify(doubled ? `Crafted ${recipe.name} — a double batch, masterwork hands!` : `Crafted ${recipe.name}`, false, 'hammer');
+      st.notify(`${doubled ? 'A double batch! ' : ''}You made ${amountOf(recipe.output, made)}.`, false, 'hammer');
       bumpQuestCounters('craft', recipe.id, recipe.outputCount);
       return true;
     },

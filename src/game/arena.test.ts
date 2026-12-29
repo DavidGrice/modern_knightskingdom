@@ -72,7 +72,7 @@ describe('a milestone', () => {
     expect(arenaState.milestonesClaimed).toEqual([50]);
     expect(calls.map((c) => c[0])).toEqual(['addItems', 'notify', 'spawn', 'notify']);
     expect(calls[0]).toEqual(['addItems', { gold: 14 }, 'grant']);
-    expect(calls[1]).toEqual(['notify', '50 kills! The arena rewards you.', true]);
+    expect(calls[1]).toEqual(['notify', 'You have struck down 50 foes! You earn a reward.', true]);
     const [, kind, x, z, ...rest] = calls[2] as [string, string, number, number, ...unknown[]];
     expect(kind).toBe('royal');
     expect(x).toBeCloseTo(ARENA_ORIGIN.x + ARENA_RADIUS * 0.5, 9); // half way out
@@ -92,7 +92,7 @@ describe('a milestone', () => {
     tickArena({ timer: 0 }, st, 0.1, store(calls, inTheRing(8)).deps);
     expect(arenaState.milestonesClaimed).toEqual([50, 100]);
     expect(arenaState.env).not.toBe('earth');
-    expect(calls.at(-1)).toEqual(['notify', `The ring shifts — welcome to ${ARENA_ENV_BY_ID[arenaState.env!].name}!`, true]);
+    expect(calls.at(-1)).toEqual(['notify', `The arena changes: welcome to ${ARENA_ENV_BY_ID[arenaState.env!].name.replace(/^The /, 'the ')}!`, true]);
   });
 
   it('is paid once, and two crossed on one frame are paid in order', () => {
@@ -103,8 +103,8 @@ describe('a milestone', () => {
     tickArena({ timer: 0 }, st, 0.1, deps);
     expect(arenaState.milestonesClaimed).toEqual([50, 100]);
     expect(calls.filter((c) => c[0] === 'notify').map((c) => c[1])).toEqual([
-      '50 kills! The arena rewards you.', 'A champion enters the ring!',
-      '100 kills! The arena rewards you.', 'A champion enters the ring!', expect.stringMatching(/^The ring shifts/),
+      'You have struck down 50 foes! You earn a reward.', 'A champion enters the ring!',
+      'You have struck down 100 foes! You earn a reward.', 'A champion enters the ring!', expect.stringMatching(/^The arena changes: welcome to the /),
     ]);
     calls.length = 0;
     dice();
@@ -121,7 +121,7 @@ describe('the bonus objective', () => {
     dice(...GOLD_ONLY);
     tickArena({ timer: 9 }, st, 0.1, store(calls).deps);
     expect(arenaState.objective).toBeNull();
-    expect(calls).toEqual([['addItems', { gold: 14 }, 'grant'], ['notify', 'Bonus objective complete! The arena rewards you further.', true]]);
+    expect(calls).toEqual([['addItems', { gold: 14 }, 'grant'], ['notify', 'You were quick enough! You earn the bonus.', true]]);
     expect(clock).not.toHaveBeenCalled();
   });
 

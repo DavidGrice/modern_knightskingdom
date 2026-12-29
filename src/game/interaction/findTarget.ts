@@ -37,6 +37,8 @@ import { CULTIVATED_PLOTS, MAX_PLOT_STAGE, plotStakeAt } from '@/game/data/culti
 import { KEEP_PART_BY_ID, maxHpForPart } from '@/game/data/keep';
 import { billText, buildingBase, repairCost } from '@/game/repair';
 import { KEEP_SITE_ID, siteById, siteGate, siteSocketWorld, siteSockets } from '@/game/sites/sites';
+import { GROW_TIME } from '@/game/store/constants';
+import { cropGrowTime } from '@/game/data/derivedStats';
 import { NOSE } from '@/lib/horses';
 import { ownToWorld, percent } from '@/lib/math';
 import { reachesStall, stallOf } from '@/game/stalls';
@@ -110,7 +112,7 @@ function engineTarget(st: ReturnType<typeof useGameStore.getState>, b: PlacedBui
   const hasStone = (st.inventory.stone ?? 0) >= 1;
   return {
     id: b.id, kind: 'cannon', duration: 0, actionable: hasStone,
-    label: hasStone ? `Fire ${it} (1 stone)` : `${capital(it)} needs a stone ball`,
+    label: hasStone ? `Fire ${it} (1 stone)` : `${capital(it)} needs 1 stone to fire`,
   };
 }
 
@@ -227,7 +229,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     if (atJoustPass(st, pos.current.x, pos.current.z)) {
       return {
         id: 'richard', kind: 'joust', duration: 0.8, actionable: combatState.galloping,
-        label: combatState.galloping ? 'Couch your lance!' : 'Gallop at Richard ({sprint})',
+        label: combatState.galloping ? 'Lower your lance and hit Richard!' : 'Gallop at Richard ({sprint})',
       };
     }
     for (const b of buildingsIn(st.buildings, st.destination)) {
@@ -301,7 +303,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     }
     // G-16a · a band's camp being stormed, in its torch phase: each tent and pile of stores not yet alight
     for (const p of torchParts(st.destination)) {
-      consider(p.x, p.z, p.y + 0.9, { id: p.id, kind: 'torch', duration: TORCH_HOLD, actionable: true, label: `Set ${p.name} alight` });
+      consider(p.x, p.z, p.y + 0.9, { id: p.id, kind: 'torch', duration: TORCH_HOLD, actionable: true, label: `Set fire to ${p.name}` });
     }
     // G-16b · a besieged stronghold's siege camp: raised, the train deployed, a crew hired or the camp struck
     for (const s of siegeTargets(st)) consider(s.x, s.z, s.y, s.t, s.range);
@@ -371,7 +373,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
         // alliance itself) rather than a distinct pre-panel label.
         label: st.alliance === 'cedric' ? 'Take your seat at the war council'
           : cedricFinalStandReady(st) ? 'Challenge Cedric to his final stand'
-          : 'Approach Cedric the Bull',
+          : 'Talk to Cedric the Bull',
       };
     }
     // the guild's hall there, if one has its own there
@@ -379,7 +381,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     if (guild && Math.hypot(guild.hall.x - pos.current.x, guild.hall.z - pos.current.z) < INTERACT_RANGE + 1) {
       return {
         id: guild.id, kind: 'guild_hall', duration: 0, actionable: true,
-        label: st.guild === guild.id ? `${guild.name} (your banner)` : `Enter the ${guild.name}`,
+        label: `Enter the ${guild.name}${st.guild === guild.id ? ' (your guild)' : ''}`,
       };
     }
     // Wave 13 fix (2026-08-14) · a 'retrieve' room's Sealed Reliquary
@@ -400,7 +402,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
           && Math.hypot(room.cx - pos.current.x, room.cz - pos.current.z) < INTERACT_RANGE) {
           return {
             id: String(room.index), kind: 'dungeon_relic', duration: 1.0, actionable: true,
-            label: 'Take the Sealed Reliquary',
+            label: 'Open the Sealed Reliquary',
           };
         }
       }
@@ -447,7 +449,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     if (beyondDeed) {
       consider(n.x, n.z, n.kind === 'tree' ? 1.2 : 0.8, {
         id: n.id, kind: n.kind, duration: 1, actionable: false,
-        label: `${gr!.name} needs the ${deedName(gr!.tier)} deed`,
+        label: `You need the ${deedName(gr!.tier)} deed to gather in ${inSentence(gr!.name)}`,
       });
       continue;
     }
@@ -465,7 +467,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
         const mining = st.unlocks.includes('mining');
         consider(n.x, n.z, 0.8, {
           id: n.id, kind: 'rock', duration: 2.2 * wornPenalty('pickaxe'), actionable: hasPick && mining,
-          label: !mining ? 'A strange dark rock: learn Mining first'
+          label: !mining ? 'You cannot mine iron yet: learn Mining first'
             : hasPick ? 'Mine the iron vein' : 'You need a pickaxe',
         });
       } else {
@@ -479,12 +481,12 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
       const unlocked = st.unlocks.includes('fishing');
       const target: Target = !unlocked || !hasRod
         ? { id: n.id, kind: 'fishing', duration: 1, actionable: false,
-            label: !unlocked ? 'The fish take no notice: learn Fishing first' : 'You need a fishing rod' }
+            label: !unlocked ? 'You cannot fish yet: learn Fishing first' : 'You need a fishing rod' }
         : fishingState.nodeId !== n.id
           ? { id: n.id, kind: 'fishing', duration: 0.8 * wornPenalty('fishing_rod'), actionable: true, label: 'Cast your line' }
           : fishingState.phase === 'waiting'
-            ? { id: n.id, kind: 'fishing', duration: 1, actionable: false, label: 'Watching the water…' }
-            : { id: n.id, kind: 'fishing', duration: 0.06, actionable: true, label: 'Bite!' };
+            ? { id: n.id, kind: 'fishing', duration: 1, actionable: false, label: 'Wait until a fish bites' }
+            : { id: n.id, kind: 'fishing', duration: 0.06, actionable: true, label: 'Pull in the fish!' };
       // the dock's own interact point — Wave 17 #2: tightened to
       // FISH_CAST_RANGE (was the general INTERACT_RANGE), which was
       // reaching 2.81m onto the east road tile's own rendered footprint
@@ -547,7 +549,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     if (groundOpen(g, st.landTier)) {
       consider(sx, sz, 2.4, {
         id: g.id, kind: 'buy_ground', duration: 0, actionable: false,
-        label: `${g.name}, yours to work`,
+        label: `${g.name} is yours: you can gather here`,
       });
     } else {
       // the next deed up the ladder is the one that buys this ground
@@ -560,8 +562,8 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
         label: canBuyNow
           ? (gold >= nextCost
             ? `Buy the ${LAND_TIERS[st.landTier + 1].name} deed for ${nextCost} gold: it opens ${inSentence(g.name)}`
-            : `${g.name} needs the ${LAND_TIERS[st.landTier + 1].name} deed: ${nextCost} gold (you have ${gold})`)
-          : `${g.name} needs the ${need.name} deed, ${g.tier - st.landTier} deeds from now`,
+            : `You need the ${LAND_TIERS[st.landTier + 1].name} deed for ${inSentence(g.name)}: ${nextCost} gold (you have ${gold})`)
+          : `You need the ${need.name} deed for ${inSentence(g.name)}: buy ${g.tier - st.landTier} more deeds`,
       });
     }
   }
@@ -585,9 +587,9 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     const pails = st.inventory.water_bucket ?? 0;
     consider(stake.x, stake.z, 1.2, {
       id: def.id, kind: 'water_plot', duration: 1, actionable: !full && pails > 0,
-      label: full ? `${def.name} has come in full`
+      label: full ? `Everything in ${inSentence(def.name)} is fully grown`
         : pails > 0 ? `Water ${inSentence(def.name)} (${live.stage}/${MAX_PLOT_STAGE})`
-        : `${def.name} is thirsty: fill a pail at the brook`,
+        : `You need water for ${inSentence(def.name)}: fill a pail at the brook`,
     });
   }
 
@@ -639,7 +641,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
       if (!partId) {
         consider(sx, sz, 2.6, {
           id: sock.id, site: keepSite.id, kind: 'keep_socket', duration: 0, actionable: true,
-          label: `${sock.name}: choose what to raise`,
+          label: `${sock.name}: choose what to build`,
         });
       } else if (!done) {
         const part = KEEP_PART_BY_ID[partId];
@@ -750,7 +752,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
       const growth = st.plots[b.id];
       const label =
         growth === undefined ? 'Plant wheat'
-          : growth > 0 ? `Wheat growing… ${Math.ceil((growth / 200) * 100)}%`
+          : growth > 0 ? `The wheat is growing (${percent(Math.max(0, 1 - growth / cropGrowTime(GROW_TIME, st)))})`
           : 'Harvest wheat';
       consider(b.x, b.z, 0.5, {
         id: b.id, kind: 'plot', duration: growth === 0 ? 1.0 : 0,

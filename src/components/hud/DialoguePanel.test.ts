@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { useGameStore } from '@/game/store/gameStore';
 import { NPC_BY_ID, sideQuestOffers } from '@/game/data/npcs';
 import { CAMPAIGN } from '@/game/data/campaign';
+import { QUESTS } from '@/game/data/quests';
 import type { CharacterConfig } from '@/game/types';
 import DialoguePanel from './DialoguePanel';
 
@@ -20,13 +21,26 @@ vi.mock('@/game/store/gameStore', async (importOriginal) => {
 const HERO: CharacterConfig = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
 const game = () => useGameStore.getState();
 
-/** the errands his dialogue offers, by their labels (his lore heard: a first meeting's lore comes before them) */
+/** the errands his dialogue offers, by their labels (his lore heard: a first meeting's lore comes before them), with the
+ *  apostrophes as they were written: the markup has them as an entity */
 function offered(npcId: string, completedQuests: string[]): string[] {
   game().newGame(HERO);
   useGameStore.setState({ destination: 'challenge-1', completedQuests, panel: 'dialogue', dialogueNpc: npcId, loreSeen: [npcId] });
   const markup = renderToStaticMarkup(createElement(DialoguePanel));
-  return [...markup.matchAll(/<div class="q-name">❓ ([^<]*)<\/div>/g)].map((m) => m[1]);
+  return [...markup.matchAll(/<div class="q-name">❓ ([^<]*)<\/div>/g)].map((m) => m[1].replaceAll('&#x27;', "'"));
 }
+
+describe('King Leo', () => {
+  it('names the next royal quest, with the player\'s own keys in it', () => {
+    game().newGame(HERO);
+    const last = QUESTS.at(-1)!;
+    useGameStore.setState({ completedQuests: QUESTS.slice(0, -1).map(({ id }) => id), panel: 'dialogue', dialogueNpc: 'king', loreSeen: ['king'] });
+    const markup = renderToStaticMarkup(createElement(DialoguePanel));
+    expect(last.description).toContain('{build}');
+    expect(markup).toContain(last.description.replace('{build}', 'B'));
+    expect(markup).not.toMatch(/\{\w+\}/);
+  });
+});
 
 describe('the court met at a challenge ground before its own reveal', () => {
   it('gives no errand there — once the challenge is done he is gone again until then, and it could not be handed in', () => {

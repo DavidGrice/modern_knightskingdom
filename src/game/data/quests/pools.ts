@@ -13,17 +13,17 @@ export const CEDRIC_WAR_QUESTS: SideQuestDef[] = [
     // craft-only recipe output, never raw-harvested, so a `gather`-kind
     // objective against it could never complete.
     id: 'ced_iron', kind: 'craft', target: 'iron_bar', need: 2,
-    label: 'Smuggle 2 iron bars to the rebellion’s forges',
+    label: 'Smelt 2 iron bars for the forges of the rebellion',
     xpSkill: 'smithing', xp: 45, rewardItems: { gold: 24 },
   },
   {
     id: 'ced_royals', kind: 'kill', target: 'royal', need: 3,
-    label: 'Cull 3 of the King’s hounds when they raid your homestead',
+    label: 'Defeat 3 royal knights when they raid your homestead',
     xpSkill: 'combat', xp: 130, rewardItems: { gold: 30 },
   },
   {
     id: 'ced_stone', kind: 'gather', target: 'stone', need: 8,
-    label: 'Quarry 8 stone for the siege works',
+    label: 'Mine 8 stone for the siege engines',
     xpSkill: 'mining', xp: 40, rewardItems: { iron_ore: 3, gold: 20 },
   },
 ];
@@ -48,18 +48,18 @@ export const GUILD_QUESTS: Record<string, SideQuestDef[]> = {
   woodsmen: [
     {
       id: 'wm_haul', kind: 'gather', target: 'wood', need: 10,
-      label: 'Haul 10 logs down from the high stands',
+      label: 'Chop 10 logs for the Lodge',
       xpSkill: 'woodcutting', xp: 35, rewardItems: { plank: 3, gold: 14 },
     },
     {
       id: 'wm_planks', kind: 'craft', target: 'plank', need: 6,
-      label: 'Mill 6 planks for the Lodge stores',
+      label: 'Make 6 planks for the Lodge',
       xpSkill: 'woodcutting', xp: 45, rewardItems: { flowers: 2, gold: 20 },
       requires: ['wm_haul'],
     },
     {
       id: 'wm_thin', kind: 'kill', target: 'any', need: 3,
-      label: 'Thin what has been stalking the tree line — 3 kills',
+      label: 'Defeat 3 foes to make the woods safe',
       xpSkill: 'combat', xp: 55, rewardItems: { gold: 30 },
       requires: ['wm_planks'],
     },
@@ -69,31 +69,31 @@ export const GUILD_QUESTS: Record<string, SideQuestDef[]> = {
     // quest) grant more than the flat +15 rep every other guild errand does.
     {
       id: 'wm_scout', kind: 'gather', target: 'wood', need: 18,
-      label: 'A blight creeps down from the high stands — log 18 before it spreads further',
+      label: 'Chop 18 logs to stop the sickness of the trees',
       xpSkill: 'woodcutting', xp: 70, rewardItems: { gold: 28 },
       requires: ['wm_thin'],
     },
     {
       id: 'wm_firebreak', kind: 'build', target: 'fence', need: 6,
-      label: 'Cut a firebreak round the sick grove — 6 sections',
+      label: 'Build 6 wooden fences to keep the sickness in',
       xpSkill: 'building', xp: 80, rewardItems: { plank: 4, gold: 34 },
       requires: ['wm_scout'],
     },
     {
       id: 'wm_cull', kind: 'kill', target: 'any', need: 5,
-      label: "Whatever's rotting the grove draws worse — put down 5",
+      label: 'Defeat 5 foes to make the sick woods safe again',
       xpSkill: 'combat', xp: 95, rewardItems: { gold: 42 },
       requires: ['wm_firebreak'],
     },
     {
       id: 'wm_rebuild', kind: 'craft', target: 'plank', need: 14,
-      label: 'Mill 14 planks to rebuild what the blight took',
+      label: 'Make 14 planks to repair what the sickness spoiled',
       xpSkill: 'woodcutting', xp: 110, rewardItems: { gold: 50 },
       requires: ['wm_cull'],
     },
     {
       id: 'wm_warden', kind: 'build', target: 'tower', need: 1,
-      label: "Raise a lookout over the healed grove — stand as the Lodge's own Warden of the Timberline",
+      label: 'Build a watch tower to become Warden of the Timberline',
       xpSkill: 'building', xp: 150, rewardItems: { gold: 80, spear: 1 },
       requires: ['wm_rebuild'],
     },
@@ -101,49 +101,49 @@ export const GUILD_QUESTS: Record<string, SideQuestDef[]> = {
   miners: [
     {
       id: 'mn_haul', kind: 'gather', target: 'stone', need: 10,
-      label: 'Haul 10 stone up from the deep cuts',
+      label: 'Mine 10 stone for the Brotherhood',
       xpSkill: 'mining', xp: 35, rewardItems: { iron_ore: 2, gold: 14 },
     },
     {
       id: 'mn_ore', kind: 'gather', target: 'iron_ore', need: 6,
-      label: 'Bring up 6 iron ore for the Brotherhood',
+      label: 'Mine 6 iron ore for the Brotherhood',
       xpSkill: 'mining', xp: 50, rewardItems: { stone: 3, gold: 22 },
       requires: ['mn_haul'],
     },
     {
       id: 'mn_bars', kind: 'craft', target: 'iron_bar', need: 3,
-      label: 'Smelt 3 bars at the forge for the Brotherhood',
+      label: 'Smelt 3 iron bars for the Brotherhood',
       xpSkill: 'smithing', xp: 60, rewardItems: { gold: 34 },
       requires: ['mn_ore'],
     },
     // Wave 55 (F2) · "Down the Old Shaft" — see wm_scout's comment above.
     {
       id: 'mn_seal', kind: 'gather', target: 'stone', need: 18,
-      label: 'Shore the old sealed shaft before you break it open',
+      label: 'Mine 18 stone to make the old shaft safe',
       xpSkill: 'mining', xp: 70, rewardItems: { gold: 28 },
       requires: ['mn_bars'],
     },
     {
       id: 'mn_break', kind: 'craft', target: 'iron_bar', need: 5,
-      label: 'Forge the tools to break the seal — 5 bars',
+      label: 'Smelt 5 iron bars for the tools that open the old shaft',
       xpSkill: 'smithing', xp: 85, rewardItems: { iron_ore: 3, gold: 35 },
       requires: ['mn_seal'],
     },
     {
       id: 'mn_delve', kind: 'kill', target: 'any', need: 5,
-      label: "Something's nested in the dark below — clear 5",
+      label: 'Defeat 5 foes to keep the miners safe',
       xpSkill: 'combat', xp: 95, rewardItems: { gold: 42 },
       requires: ['mn_break'],
     },
     {
       id: 'mn_vein', kind: 'gather', target: 'iron_ore', need: 16,
-      label: 'The old vein runs deeper than the Brotherhood ever dug',
+      label: 'Mine 16 more iron ore for the Brotherhood',
       xpSkill: 'mining', xp: 115, rewardItems: { gold: 55 },
       requires: ['mn_delve'],
     },
     {
       id: 'mn_warden', kind: 'craft', target: 'iron_bar', need: 8,
-      label: 'Smelt 8 bars from the old vein — claim Warden of the Old Ruins',
+      label: 'Smelt 8 iron bars to become Warden of the Old Ruins',
       xpSkill: 'smithing', xp: 150, rewardItems: { gold: 80, chestplate_forged: 1 },
       requires: ['mn_vein'],
     },
@@ -151,49 +151,49 @@ export const GUILD_QUESTS: Record<string, SideQuestDef[]> = {
   anglers: [
     {
       id: 'an_catch', kind: 'gather', target: 'fish', need: 6,
-      label: "Land 6 fish for the Circle's smokehouse",
+      label: 'Catch 6 fish for the Circle',
       xpSkill: 'fishing', xp: 35, rewardItems: { gold: 14 },
     },
     {
       id: 'an_smoke', kind: 'craft', target: 'cooked_fish', need: 4,
-      label: 'Smoke 4 fish over the Circle fire',
+      label: 'Cook 4 fish for the Circle',
       xpSkill: 'fishing', xp: 45, rewardItems: { gold: 22 },
       requires: ['an_catch'],
     },
     {
       id: 'an_stew', kind: 'craft', target: 'fish_stew', need: 2,
-      label: 'Simmer 2 pots of stew for the riverbank table',
+      label: "Cook 2 pots of Fisherman's Stew for the Circle",
       xpSkill: 'fishing', xp: 55, rewardItems: { gold: 32 },
       requires: ['an_smoke'],
     },
     // Wave 55 (F2) · "The Long Wait" — see wm_scout's comment above.
     {
       id: 'an_mentor', kind: 'gather', target: 'fish', need: 14,
-      label: "Newer hands are showing up — land 14 to prove there's plenty to teach",
+      label: 'Catch 14 fish to show the new members how it is done',
       xpSkill: 'fishing', xp: 70, rewardItems: { gold: 28 },
       requires: ['an_stew'],
     },
     {
       id: 'an_teach', kind: 'craft', target: 'cooked_fish', need: 8,
-      label: "Smoke a proper batch for the Circle's newest hands",
+      label: 'Cook 8 fish for the new members',
       xpSkill: 'fishing', xp: 85, rewardItems: { gold: 35 },
       requires: ['an_mentor'],
     },
     {
       id: 'an_storm', kind: 'kill', target: 'any', need: 4,
-      label: "Something's been spooking the shoals — drive off 4",
+      label: 'Defeat 4 foes before they scare all the fish away',
       xpSkill: 'combat', xp: 90, rewardItems: { gold: 40 },
       requires: ['an_teach'],
     },
     {
       id: 'an_bigcatch', kind: 'gather', target: 'fish', need: 20,
-      label: 'The old-timers swear a legend swims this river — land 20 more first',
+      label: 'Catch 20 more fish for the Circle',
       xpSkill: 'fishing', xp: 110, rewardItems: { gold: 50 },
       requires: ['an_storm'],
     },
     {
       id: 'an_legend', kind: 'craft', target: 'fish_stew', need: 5,
-      label: 'Simmer a stew worthy of the whole Circle — take your place as Master of the Circle',
+      label: "Cook 5 pots of Fisherman's Stew to become Master of the Circle",
       xpSkill: 'fishing', xp: 150, rewardItems: { gold: 80, potion_stamina: 1 },
       requires: ['an_bigcatch'],
     },
@@ -201,49 +201,49 @@ export const GUILD_QUESTS: Record<string, SideQuestDef[]> = {
   builders: [
     {
       id: 'bg_haul', kind: 'gather', target: 'stone', need: 10,
-      label: 'Haul 10 stone to the siege camp',
+      label: 'Mine 10 stone for the Siege Camp',
       xpSkill: 'mining', xp: 35, rewardItems: { plank: 3, gold: 14 },
     },
     {
       id: 'bg_fences', kind: 'build', target: 'fence', need: 4,
-      label: 'Raise 4 fence sections around the camp',
+      label: 'Build 4 wooden fences for the Siege Camp',
       xpSkill: 'building', xp: 45, rewardItems: { stone: 3, gold: 22 },
       requires: ['bg_haul'],
     },
     {
       id: 'bg_tower', kind: 'build', target: 'tower', need: 1,
-      label: 'Raise a watch tower for the Guild',
+      label: 'Build a watch tower for the Guild',
       xpSkill: 'building', xp: 90, rewardItems: { iron_bar: 2, gold: 50 },
       requires: ['bg_fences'],
     },
     // Wave 55 (F2) · "Raise the Works" — see wm_scout's comment above.
     {
       id: 'bg_survey', kind: 'gather', target: 'stone', need: 18,
-      label: 'The siege works want more than one tower — survey and haul 18 stone',
+      label: 'Mine 18 stone for the next towers of the Guild',
       xpSkill: 'mining', xp: 70, rewardItems: { gold: 28 },
       requires: ['bg_tower'],
     },
     {
       id: 'bg_walls', kind: 'build', target: 'fence', need: 8,
-      label: 'Wall off the new works — 8 more sections',
+      label: 'Build 8 wooden fences for the new building site',
       xpSkill: 'building', xp: 85, rewardItems: { stone: 4, gold: 35 },
       requires: ['bg_survey'],
     },
     {
       id: 'bg_clear', kind: 'kill', target: 'any', need: 5,
-      label: "Clear the site of what's moved in since the last siege",
+      label: 'Defeat 5 foes to keep the builders safe',
       xpSkill: 'combat', xp: 90, rewardItems: { gold: 40 },
       requires: ['bg_walls'],
     },
     {
       id: 'bg_second_tower', kind: 'build', target: 'tower', need: 1,
-      label: "Raise a second tower — the Guild's mark should stand twice over",
+      label: 'Build a second watch tower for the Guild',
       xpSkill: 'building', xp: 120, rewardItems: { iron_bar: 2, gold: 55 },
       requires: ['bg_clear'],
     },
     {
       id: 'bg_joiner', kind: 'gather', target: 'stone', need: 30,
-      label: "Finish the Guild's own keep-in-miniature — the final course, and the title Warden of the Siege Works",
+      label: 'Mine 30 stone to become Warden of the Siege Works',
       xpSkill: 'building', xp: 150, rewardItems: { gold: 80, halberd_forged: 1 },
       requires: ['bg_second_tower'],
     },
@@ -251,18 +251,18 @@ export const GUILD_QUESTS: Record<string, SideQuestDef[]> = {
   knights: [
     {
       id: 'kn_patrol', kind: 'kill', target: 'any', need: 3,
-      label: "Ride patrol — put down 3 of the Order's foes",
+      label: 'Defeat 3 foes for the Order',
       xpSkill: 'combat', xp: 50, rewardItems: { gold: 20 },
     },
     {
       id: 'kn_bandits', kind: 'kill', target: 'bandit', need: 4,
-      label: 'Clear 4 bandits off the tourney road',
+      label: 'Defeat 4 bandits to make the tourney road safe',
       xpSkill: 'combat', xp: 80, rewardItems: { iron_bar: 1, gold: 32 },
       requires: ['kn_patrol'],
     },
     {
       id: 'kn_hard', kind: 'kill', target: 'skeleton', need: 5,
-      label: 'Put 5 skeletons back in the ground',
+      label: 'Defeat 5 skeletons for the Order',
       xpSkill: 'combat', xp: 110, rewardItems: { gold: 50 },
       requires: ['kn_bandits'],
     },
@@ -273,31 +273,31 @@ export const GUILD_QUESTS: Record<string, SideQuestDef[]> = {
     // errand is active, same as r_lists/s_firstblood) — no new mechanic.
     {
       id: 'kn_muster', kind: 'kill', target: 'bandit', need: 5,
-      label: 'The Order musters for real trouble — 5 more bandits',
+      label: 'Defeat 5 more bandits for the Order',
       xpSkill: 'combat', xp: 90, rewardItems: { gold: 35 },
       requires: ['kn_hard'],
     },
     {
       id: 'kn_drill', kind: 'joust', target: 'any', need: 3,
-      label: 'Command starts at the lists — land 3 more solid passes',
+      label: 'Land 3 solid hits when you joust at the Tourney Grounds',
       xpSkill: 'combat', xp: 95, rewardItems: { gold: 38 },
       requires: ['kn_muster'],
     },
     {
       id: 'kn_hunt', kind: 'kill', target: 'skeleton', need: 6,
-      label: 'The dead rise heavier this season — 6 more back down',
+      label: 'Defeat 6 more skeletons for the Order',
       xpSkill: 'combat', xp: 105, rewardItems: { gold: 45 },
       requires: ['kn_drill'],
     },
     {
       id: 'kn_command', kind: 'kill', target: 'any', need: 8,
-      label: "Lead a real muster against whatever the King's roads throw at you",
+      label: 'Defeat 8 foes to show that you can lead',
       xpSkill: 'combat', xp: 125, rewardItems: { gold: 60 },
       requires: ['kn_hunt'],
     },
     {
       id: 'kn_champion', kind: 'duel', target: 'any', need: 2,
-      label: "Answer the Order's own challenge in the ring — be named Champion of the Order",
+      label: 'Win 2 duels against Princess Storm to become Champion of the Order',
       xpSkill: 'combat', xp: 150, rewardItems: { gold: 80, sword_crested: 1 },
       requires: ['kn_command'],
     },

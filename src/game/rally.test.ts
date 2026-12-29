@@ -116,7 +116,7 @@ describe('planting it from the order wheel', () => {
     giveDefenderOrder(RALLY);
     expect(defenderOrders.order).toBe('rally');
     near(defenderOrders.rally!, 5, 20);
-    expect(notes).toEqual(['Order given: Rally Here']);
+    expect(notes).toEqual(['Your defenders have a new order: Rally here.']);
   });
 
   it("beyond a shut wall: a way round is theirs, and with the ring shut it is refused, the last order standing", () => {
@@ -135,7 +135,7 @@ describe('planting it from the order wheel', () => {
     rebuildNav();
     notes = [];
     giveDefenderOrder(RALLY);
-    expect(notes).toEqual(['Your defenders have no way to there.']);
+    expect(notes).toEqual(['Your defenders cannot get there.']);
     expect(defenderOrders).toMatchObject({ order: 'patrol', rally: null });
   });
 
@@ -148,7 +148,7 @@ describe('planting it from the order wheel', () => {
     defenderOrders.overrides.d2 = 'patrol';
     lookFrom(2, 22, 20);
     giveDefenderOrder(RALLY);
-    expect(notes.at(-1)).toBe('Your defenders have no way to there.');
+    expect(notes.at(-1)).toBe('Your defenders cannot get there.');
     expect(defenderOrders).toMatchObject({ order: 'patrol', rally: null });
     // given the rally on his own card, he is one who will — and he has a way
     defenderOrders.overrides.d2 = 'rally';
@@ -176,7 +176,7 @@ describe('planting it from the order wheel', () => {
     defenderOrders.overrides.d1 = 'patrol'; // outside the shut ring, on his own order: the only defender
     lookFrom(2, 22, 20);
     giveDefenderOrder(RALLY);
-    expect(notes.at(-1)).toBe('Your defenders have no way to there.');
+    expect(notes.at(-1)).toBe('Your defenders cannot get there.');
     expect(defenderOrders).toMatchObject({ order: 'patrol', rally: null });
     // in the bailey, his way counts though he keeps his own order: the point stands for whoever is sent to it
     Object.assign(defenderState.d1, { x: 2, z: 0 });
@@ -190,11 +190,11 @@ describe('planting it from the order wheel', () => {
     rebuildNav();
     lookFrom(0, 20, 12); // the south run's own footprint, (0, 8)
     giveDefenderOrder(RALLY);
-    expect(notes).toEqual(['Nothing to hold there — look at open ground to rally the defenders.']);
+    expect(notes).toEqual(['Your defenders cannot stand there. Look at open ground to rally them.']);
     useGameStore.setState({ destination: 'kings_approach' } as never);
     lookFrom(5, 30, 10);
     giveDefenderOrder(RALLY);
-    expect(notes.at(-1)).toBe('Your defenders hold the homestead — rally them there.');
+    expect(notes.at(-1)).toBe('Your defenders are at the homestead. You can rally them only there.');
     expect(defenderOrders).toMatchObject({ order: 'patrol', rally: null });
   });
 

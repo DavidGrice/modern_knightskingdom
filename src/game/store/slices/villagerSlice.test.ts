@@ -98,7 +98,7 @@ describe("a defender's weapon tier", () => {
     game().setDefenderLoadout('d1', 'sword_shield', 'forged');
     expect(ada()).toMatchObject({ loadout: 'sword_shield', loadoutTier: 'forged' });
     expect(game().armory).toMatchObject({ sword: 1, shield: 0, sword_forged: 0, sword_crested: 1 });
-    expect(notes.at(-1)).toBe('Ada is armed with Forged Sword from the Armory.');
+    expect(notes.at(-1)).toBe('Ada takes the Forged Sword from the Armory.');
     // up a tier: the Forged Sword back, the Crested out — and her own shield taken back up, with none spare
     game().setDefenderLoadout('d1', 'sword_shield', 'crested');
     expect(ada().loadoutTier).toBe('crested');
@@ -120,7 +120,7 @@ describe("a defender's weapon tier", () => {
     expect(game().armory).toMatchObject({ sword: 0, shield: 0 });
     const before = { ...game().armory };
     game().setDefenderLoadout('d1', 'sword_shield', 'legendary');
-    expect(notes.at(-1)).toBe('Not enough in the Armory to arm Ada that way.');
+    expect(notes.at(-1)).toBe('The Armory has no Legendary Sword for Ada.');
     expect(game().armory).toEqual(before);
     expect(ada().loadoutTier).toBeUndefined();
   });
@@ -178,7 +178,7 @@ describe("a defender's weapon tier", () => {
     expect(game().armory).toEqual(before);
     expect(ada().loadoutTier).toBeUndefined();
     expect(ada().world).toBe('kings_approach');
-    expect(notes.at(-1)).toBe("Ada keeps a settlement — the forge's tiers arm the homestead's own garrison.");
+    expect(notes.at(-1)).toBe('Ada lives in a settlement. Weapons as good as that are only for the defenders at home.');
   });
 
   it('the bow has no tiers: one asked for is the base Crossbow, and a bow already held is not re-armed for it', () => {

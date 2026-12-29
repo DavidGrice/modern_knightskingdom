@@ -90,7 +90,7 @@ export function fireBolt(): boolean {
   const st = useGameStore.getState();
   if ((st.inventory.crossbow ?? 0) < 1) return false;
   if ((st.inventory.bolt ?? 0) < 1) {
-    st.notify('Out of bolts! Craft more at the workbench.');
+    st.notify('You have no bolts left. Make more at the workbench.');
     audio.play('brick_collide', 0.4);
     return false;
   }
@@ -117,7 +117,7 @@ export function fireArrow(power: number): boolean {
   if ((st.inventory.longbow ?? 0) < 1) return false;
   if (power < MIN_DRAW) return false;
   if ((st.inventory.arrow ?? 0) < 1) {
-    st.notify('Out of arrows! Craft more at the workbench.');
+    st.notify('You have no arrows left. Make more at the workbench.');
     audio.play('brick_collide', 0.4);
     return false;
   }
@@ -198,7 +198,7 @@ function strikesFoe(b: Bolt, to: Vec): boolean {
   b.stuckAt = b.age;
   b.stuck = { mobId: e.id, joint: hit.joint, at: hit.at, way: hit.way };
   if (hit.part === 'head' && e.hp > 0) {
-    useGameStore.getState().notify(`${PART_LABEL[hit.part]} shot! ×${PART_DAMAGE[hit.part]}`);
+    useGameStore.getState().notify(`${PART_LABEL[hit.part]} shot! It does ${PART_DAMAGE[hit.part]}× the damage.`);
   }
   if (e.hp <= 0) resolveEnemyKill(e, { by: 'ranged' });
   return true;

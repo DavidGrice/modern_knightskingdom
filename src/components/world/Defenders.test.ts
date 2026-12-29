@@ -213,7 +213,7 @@ describe('the standing orders, as they were before the rally order', () => {
       {
         "hp": 8,
         "notes": [
-          "Ada sights a Bandit!",
+          "Ada sees a Bandit!",
         ],
         "track": [
           "6.14 -0.57",

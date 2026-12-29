@@ -87,7 +87,7 @@ describe('a raid leaves ruins', () => {
     raiderRam(0, 1.5);
     expect(state('w1')).toEqual(['mc010', 0, true, 'stonewall', null]);
     expect(stone()).toBe(before);
-    expect(notes.at(-1)).toBe('Castle Wall (Crenellated) was rammed to a smoking ruin! Rebuild it to restore it.');
+    expect(notes.at(-1)).toBe('The Castle Wall (Crenellated) was rammed down and is a ruin now. You can rebuild it.');
   });
 
   it('prices a breached wall\'s HP by the Castle Wall\'s 30 all the way down, not the breach\'s own 21', () => {
@@ -161,7 +161,7 @@ describe('repair', () => {
     game().repairBuilding('w1');
     expect(state('w1')).toEqual(['stonewall', 1, false, 'stonewall', null]);
     expect(stone()).toBe(400 - 4); // 12 of 30 HP lost: 10 x 0.4
-    expect(notes.at(-1)).toBe('Castle Wall (Crenellated) repaired.');
+    expect(notes.at(-1)).toBe('The Castle Wall (Crenellated) is repaired!');
     game().repairBuilding('w1'); // whole: nothing to do, nothing paid
     expect(stone()).toBe(396);
   });
@@ -173,7 +173,7 @@ describe('repair', () => {
     useGameStore.setState({ inventory: { ...game().inventory, stone: 3 } });
     game().repairBuilding('w1');
     expect(state('w1')).toEqual(['mc009', 1, false, 'stonewall', 18]);
-    expect(notes.at(-1)).toBe('Not enough materials to repair the Castle Wall (Crenellated).');
+    expect(notes.at(-1)).toBe('You need 1 more Stone to repair the Castle Wall (Crenellated).');
     useGameStore.setState({ inventory: { ...game().inventory, stone: 400 } });
     game().repairBuilding('w2');
     expect(state('w2')).toEqual(['mc010', 0, true, 'stonewall', null]);
@@ -189,7 +189,7 @@ describe('repair', () => {
     game().repairSitePart('keep', 'e');
     expect(game().keep!.hp).toEqual({});
     expect([stone(), game().inventory.iron_bar]).toEqual([before.stone! - 3, before.iron_bar! - 1]);
-    expect(notes.at(-1)).toBe('Gatehouse repaired.');
+    expect(notes.at(-1)).toBe('The Gatehouse is repaired!');
   });
 });
 
@@ -221,7 +221,7 @@ describe('rebuilding a ruin', () => {
     game().tickVillagers(15);
     expect(game().keep).toMatchObject({ parts: { n: 'wall_crenel' }, built: { n: 1 }, ruined: {} });
     expect(game().xp.building).toBe(xp);
-    expect(notes.at(-1)).toBe('Crenellated Wall rebuilt.');
+    expect(notes.at(-1)).toBe('The Crenellated Wall is rebuilt!');
     delete villagerMobs.b1;
   });
 });
@@ -240,7 +240,7 @@ describe('a ruin\'s rebuild costs its whole bill (G-07, OD-22)', () => {
     useGameStore.setState({ inventory: { ...game().inventory, stone: 9 } });
     game().constructBuilding('w2', 0.25);
     expect([stone(), state('w2')[1], state('w2')[2]]).toEqual([9, 0, true]);
-    expect(notes.at(-1)).toBe('Not enough materials to rebuild the Castle Wall (Crenellated) — it needs 10 Stone.');
+    expect(notes.at(-1)).toBe('You need 1 more Stone to rebuild the Castle Wall (Crenellated).');
   });
 
   it('a keep piece lying in ruins, the same — and the dragon\'s ruins too', () => {
@@ -251,7 +251,7 @@ describe('a ruin\'s rebuild costs its whole bill (G-07, OD-22)', () => {
     useGameStore.setState({ inventory: { ...game().inventory, stone: 13 } });
     game().workKeepPart('n', 0.5);
     expect([game().keep!.built.n, stone()]).toEqual([0, 13]);
-    expect(notes.at(-1)).toBe('Not enough materials to rebuild the Crenellated Wall — it needs 14 Stone.');
+    expect(notes.at(-1)).toBe('You need 1 more Stone to rebuild the Crenellated Wall.');
     useGameStore.setState({ inventory: { ...game().inventory, stone: 20 } });
     game().workKeepPart('n', 0.5);
     game().workKeepPart('n', 0.5);
@@ -269,7 +269,7 @@ describe('a ruin\'s rebuild costs its whole bill (G-07, OD-22)', () => {
     useGameStore.setState({ villagers: [{ id: 'b1', name: 'Bo', job: 'builder' }], inventory: { ...game().inventory, stone: 3 } });
     worldEnv.time = 0.4;
     villagerMobs.b1 = { x: 0, z: 2 };
-    const short = () => notes.filter((n) => n.startsWith('Not enough materials to rebuild')).length;
+    const short = () => notes.filter((n) => n.endsWith(' need 7 more Stone to rebuild the Castle Wall (Crenellated).')).length;
     sounds = [];
     for (let i = 0; i < 40; i++) game().tickVillagers(0.5); // twenty seconds of their sweeps
     expect([short(), sounds.filter((s) => s === 'brick_collide').length, state('w1')[1]]).toEqual([1, 0, 0]);
@@ -313,9 +313,10 @@ describe('demolish and undo refund what was placed, as it stands (ROADMAP: they 
     const before = stone();
     game().removeBuilding('w1');
     expect(stone()).toBe(before + 2); // was 3, half the breach's own 6
-    expect(notes.at(-1)).toBe('Castle Wall (Plain) removed (half materials refunded)');
+    expect(notes.at(-1)).toBe('You removed the Castle Wall (Plain). You got some of its materials back.');
     game().removeBuilding('w2'); // a whole one, half its 10
     expect(stone()).toBe(before + 7);
+    expect(notes.at(-1)).toBe('You removed the Castle Wall (Plain). You got half its materials back.');
   });
 
   it('a just-placed wall battered, undone, gives back its 10 stone less its repair — undone and placed anew costs the repair', () => {
@@ -324,7 +325,7 @@ describe('demolish and undo refund what was placed, as it stands (ROADMAP: they 
     const before = stone();
     game().undoLast();
     expect([stone(), bld(id)]).toEqual([before + 5, undefined]);
-    expect(notes.at(-1)).toBe('Undid Castle Wall (Plain) (materials returned)');
+    expect(notes.at(-1)).toBe('The Castle Wall (Plain) is gone again. You got some of its materials back.');
   });
 
   it('a ruin not yet paid to raise gives nothing back, pulled down or undone (OD-22: its rebuild is its whole bill)', () => {
@@ -334,12 +335,12 @@ describe('demolish and undo refund what was placed, as it stands (ROADMAP: they 
     const before = stone();
     game().undoLast();
     expect([stone(), bld(id)]).toEqual([before, undefined]); // was 10: placed anew, raised for nothing
-    expect(notes.at(-1)).toBe('Undid Castle Wall (Plain) (nothing to return from a ruin)');
+    expect(notes.at(-1)).toBe('The Castle Wall (Plain) is gone again. A ruin gives nothing back.');
     add(put('w3', 'mc006', 30, 30));
     game().damageBuilding('w3', 999, 'was rammed', true);
     game().removeBuilding('w3');
     expect(stone()).toBe(before); // was 5 by the whole bill: placed anew for half its rebuild
-    expect(notes.at(-1)).toBe('Castle Wall (Plain) removed (nothing to salvage from a ruin)');
+    expect(notes.at(-1)).toBe('You removed the Castle Wall (Plain). A ruin gives nothing back.');
     // one whose rebuild is paid is a site like any other: half its bill
     add(put('w4', 'mc006', 30, 30));
     game().damageBuilding('w4', 999, 'was rammed', true);

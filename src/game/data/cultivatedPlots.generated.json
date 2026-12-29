@@ -8,7 +8,7 @@
   "halfX": 8,
   "halfZ": 9,
   "count": 6,
-  "plantHint": "Break the ground and set herb cuttings",
+  "plantHint": "Dig and plant herbs",
   "stage": 0,
   "plantedAt": 0,
   "lastWateredAt": null
@@ -22,7 +22,7 @@
   "halfX": 8,
   "halfZ": 6,
   "count": 9,
-  "plantHint": "Break the ground and set saplings",
+  "plantHint": "Dig and plant young trees",
   "stage": 0,
   "plantedAt": 0,
   "lastWateredAt": null

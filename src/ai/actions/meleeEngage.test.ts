@@ -117,7 +117,7 @@ describe('the shared melee engage', () => {
     const act = new MeleeEngageActivity(fighter({ blow: () => ({ damage: 2, cause: { by: 'companion' } }) }));
     act.start(s.agent, { target: null, now: 100 });
     act.update(s.agent, 0.1, 100.1);
-    expect([e.mob.state, notes, useGameStore.getState().companion.xp]).toEqual(['dying', ['Tam defeats a raider!'], 15]);
+    expect([e.mob.state, notes, useGameStore.getState().companion.xp]).toEqual(['dying', ['Tam defeats a Bandit!'], 15]);
   });
 
   it("G-10 · a fighter's swing plays his weapon's clip (Tam's loadout's); with none named, the work swing", () => {

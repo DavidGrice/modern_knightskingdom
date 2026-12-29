@@ -13,6 +13,7 @@ import { callingSignature } from '../../data/classes';
 import { ITEMS } from '../../data/items';
 import { BUILD_REGION } from '../../data/buildables';
 import { audio } from '@/lib/audio';
+import { inSentence } from '@/lib/words';
 import { POND, FISHING_DOCK, STARTER_VILLAGE_CLEAR, WORLD_HALF } from '../../data/world';
 import { WORLD_DESTINATION_BY_ID, resolveDestPoint } from '../../data/worlds';
 import { waterAt } from '../../waterworks';
@@ -335,7 +336,7 @@ export const createGatheringSlice: SliceCreator<GatheringSlice> = (set, get) => 
         dirty: true,
       });
       audio.play('graze', 0.5);
-      st.notify(`${def.name} is broken and planted — water it to bring it on.`, true, 'herb');
+      st.notify(`You dig and plant ${inSentence(def.name)}. Bring water to make more grow there.`, true, 'herb');
     },
 
     waterPlot: (plotId) => {
@@ -344,11 +345,11 @@ export const createGatheringSlice: SliceCreator<GatheringSlice> = (set, get) => 
       const plot = st.cultivatedPlots[plotId];
       if (!def || !plot) return;
       if (plot.stage >= MAX_PLOT_STAGE) {
-        st.notify(`${def.name} has come in full — there is nothing more to draw up.`);
+        st.notify(`Everything in ${inSentence(def.name)} is fully grown. It needs no more water.`);
         return;
       }
       if ((st.inventory.water_bucket ?? 0) <= 0) {
-        st.notify('You need a Pail of Water — fill one at the brook.');
+        st.notify('You need a Pail of Water. Fill one at the brook.');
         return;
       }
       const stage = plot.stage + 1;
@@ -384,8 +385,8 @@ export const createGatheringSlice: SliceCreator<GatheringSlice> = (set, get) => 
       audio.play('graze', 0.6);
       st.notify(
         stage >= MAX_PLOT_STAGE
-          ? `${def.name} has come in full.`
-          : `You water ${def.name} — it thickens (${stage}/${MAX_PLOT_STAGE}).`,
+          ? `You water ${inSentence(def.name)}. Everything is fully grown!`
+          : `You water ${inSentence(def.name)}, and more grows there (${stage}/${MAX_PLOT_STAGE}).`,
         stage >= MAX_PLOT_STAGE,
         'herb',
       );
@@ -398,7 +399,7 @@ export const createGatheringSlice: SliceCreator<GatheringSlice> = (set, get) => 
       const growTime = cropGrowTime(GROW_TIME, st);
       set({ plots: { ...st.plots, [buildingId]: growTime }, dirty: true });
       audio.play('graze', 0.5);
-      st.notify('Wheat planted. Give it time and sunshine.', false, 'wheat');
+      st.notify('You planted wheat. Come back when it is ripe.', false, 'wheat');
     },
 
     harvestPlot: (buildingId) => {
@@ -434,7 +435,7 @@ export const createGatheringSlice: SliceCreator<GatheringSlice> = (set, get) => 
       // F-08b · a crop's countdown is a running tally, like the clock (OD-12): it goes with any other save and with the
       // tab-close flush. A crop coming ready marks the save, so it is written within the autosave's 20 s
       if (changed) set(ready ? { plots, dirty: true } : { plots });
-      if (ready) st.notify('A crop is ready to harvest!', true, 'wheat');
+      if (ready) st.notify('Your wheat is ripe! Harvest it.', true, 'wheat');
     },
 
     harvestNode: (nodeId) => {

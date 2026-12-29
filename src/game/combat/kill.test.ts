@@ -75,7 +75,7 @@ describe('resolveEnemyKill', () => {
     expect(game().xp.combat).toBe(40);
     expect([held('plank'), held('gold')]).toEqual([2, 3]);
     expect(arenaState.kills).toBe(1);
-    expect(notes).toEqual([['Royal Knight defeated! Looted 2× Plank, 3× Gold Coin.', undefined]]);
+    expect(notes).toEqual([['A Royal Knight is defeated! You get 2 Planks and 3 gold.', undefined]]);
   });
 
   it("the player's bolt: the ranged bonus, the same purse and tally, and a gold line", () => {
@@ -83,26 +83,25 @@ describe('resolveEnemyKill', () => {
     expect(game().xp.combat).toBe(45);
     expect([held('plank'), held('gold')]).toEqual([2, 3]);
     expect(arenaState.kills).toBe(1);
-    expect(notes).toEqual([['Royal Knight shot down! Looted 2× Plank, 3× Gold Coin.', true]]);
+    expect(notes).toEqual([['A Royal Knight is shot down! You get 2 Planks and 3 gold.', true]]);
   });
 
   it('an empty purse is not announced, and an enemy outside the arena is not tallied', () => {
     resolveEnemyKill(spawn('skeleton'), { by: 'melee' });
     resolveEnemyKill(spawn('skeleton', { gold: 0 }), { by: 'ranged' });
-    expect(lines()).toEqual(['Skeleton defeated!', 'Skeleton shot down!']);
+    expect(lines()).toEqual(['A Skeleton is defeated!', 'A Skeleton is shot down!']);
     expect(arenaState.kills).toBe(0);
   });
 
   it('an ally hands the player the purse and nothing else', () => {
     const allies: [Cause, string][] = [
-      [{ by: 'companion' }, 'Tam defeats a raider!'],
-      [{ by: 'defender', villager: OSRIC }, 'Osric defeats a raider!'],
-      [{ by: 'villager', villager: HOB }, 'Hob fights off a raider!'],
+      [{ by: 'companion' }, 'Tam defeats a Skeleton!'],
+      [{ by: 'defender', villager: OSRIC }, 'Osric defeats a Skeleton!'],
+      [{ by: 'villager', villager: HOB }, 'Hob defeats a Skeleton!'],
     ];
     for (const [cause, line] of allies) {
       const before = held('gold');
       notes = [];
-      // a skeleton is still "a raider" to all three
       resolveEnemyKill(spawn('skeleton', { gold: 4 }, { arena: true }), cause);
       expect(notes).toEqual([[line, true]]);
       expect(held('gold')).toBe(before + 4);
@@ -124,8 +123,8 @@ describe('resolveEnemyKill', () => {
     resolveEnemyKill(spawn('bandit'), { by: 'defender', villager: OSRIC });
     resolveEnemyKill(spawn('bandit'), { by: 'companion' });
     expect(lines()).toEqual([
-      'Osric the Defender has grown stronger! (Lv 2)', 'Osric defeats a raider!',
-      'Tam defeats a raider!', 'Tam has grown stronger! (Lv 2)',
+      'Osric is a level\u00a02 defender now!', 'Osric defeats a Bandit!',
+      'Tam defeats a Bandit!', 'Tam is level\u00a02 now!',
     ]);
   });
 
@@ -141,7 +140,7 @@ describe('resolveEnemyKill', () => {
 
     resolveEnemyKill(spawn('cedric', {}, { finalStand: true }), { by: 'ranged' });
     expect([game().defeatedCedric, game().cedricCaptures]).toEqual([true, 1]);
-    expect(lines()).toContain("Cedric's rebellion ends here — the Bull is dragged in chains at last!");
+    expect(lines()).toContain("Cedric's rebellion is over! He is led away in chains.");
   });
 
   it('his own halberd can turn up among his effects, on the first capture only', () => {
@@ -164,8 +163,8 @@ describe('resolveEnemyKill', () => {
       expect(xpFor(spawn('royal', { plank: 2 }), { by })).toBe(40);
       expect(xpFor(spawn('skeleton', {}, { arena: true }), { by })).toBe(20);
       // (Cedric's 150 also announces a combat level)
-      expect(notes.filter(([text]) => text.includes('blasted'))).toEqual([
-        ['Cedric the Bull blasted! Looted 7× Gold Coin.', true], ['Royal Knight blasted! Looted 2× Plank.', true], ['Skeleton blasted!', true],
+      expect(notes.filter(([text]) => text.includes('struck down'))).toEqual([
+        ['Cedric the Bull is struck down! You get 7 gold.', true], ['A Royal Knight is struck down! You get 2 Planks.', true], ['A Skeleton is struck down!', true],
       ]);
     }
     expect([held('gold'), held('plank'), arenaState.kills]).toEqual([14, 4, 0]);
@@ -176,7 +175,7 @@ describe('resolveEnemyKill', () => {
     expect(xpFor(spawn('royal', { plank: 2 }), { by: 'emplacement' })).toBe(30);
     expect(xpFor(spawn('skeleton', {}, { arena: true }), { by: 'emplacement' })).toBe(20);
     expect(notes).toEqual([
-      ['Cedric the Bull blasted! Looted 7× Gold Coin.', true], ['Royal Knight blasted! Looted 2× Plank.', true], ['Skeleton blasted!', true],
+      ['Cedric the Bull is struck down! You get 7 gold.', true], ['A Royal Knight is struck down! You get 2 Planks.', true], ['A Skeleton is struck down!', true],
     ]);
     expect([held('gold'), held('plank'), arenaState.kills]).toEqual([7, 2, 0]);
   });
@@ -215,7 +214,7 @@ describe('the sites that call it', () => {
       far.hp = 6; far.mob.x = 40;
       burst(shotAt(30, 30, { byPlayer }));
       expect([near.mob.state, far.mob.state, far.hp]).toEqual(['dying', 'wander', 6]);
-      expect(notes).toEqual([['Royal Knight blasted! Looted 3× Gold Coin.', true]]);
+      expect(notes).toEqual([['A Royal Knight is struck down! You get 3 gold.', true]]);
       expect([byPlayer, game().xp.combat]).toEqual([byPlayer, xp + 5]); // the kill, and the 5 any shot that hits something earns
     }
     expect(held('gold')).toBe(6);
@@ -236,7 +235,7 @@ describe('the sites that call it', () => {
     const e = spawn('royal', { gold: 3 });
     detonate(charge);
     expect([e.mob.state, game().stats.kills, game().xp.combat, held('gold')]).toEqual(['dying', 1, 40, 3]);
-    expect(lines()).toEqual(['The charge goes off!', 'Royal Knight blasted! Looted 3× Gold Coin.']);
+    expect(lines()).toEqual(['The charge goes off!', 'A Royal Knight is struck down! You get 3 gold.']);
   });
 
   /** one blow from an ally standing next to `e`, through the reasoner's own activity */
@@ -252,9 +251,9 @@ describe('the sites that call it', () => {
 
   it('Tam, a sworn defender and a villager', () => {
     const allies: [Action, string, string, string][] = [
-      [ASSIST_LEADER, 'tam', 'companion', 'Tam defeats a raider!'],
-      [ENGAGE_THREAT, OSRIC.id, 'guard', 'Osric defeats a raider!'],
-      [ENGAGE_THREAT_VILLAGER, HOB.id, 'villager', 'Hob fights off a raider!'],
+      [ASSIST_LEADER, 'tam', 'companion', 'Tam defeats a Bandit!'],
+      [ENGAGE_THREAT, OSRIC.id, 'guard', 'Osric defeats a Bandit!'],
+      [ENGAGE_THREAT_VILLAGER, HOB.id, 'villager', 'Hob defeats a Bandit!'],
     ];
     for (const [action, id, archetype, line] of allies) {
       notes = [];
@@ -283,7 +282,7 @@ describe('the sites that call it', () => {
       expect(storm()).toBeUndefined();
       expect([game().reputation.storm, game().stats.kills]).toEqual([10, 0]);
       expect(held('gold')).toBeGreaterThanOrEqual(20); // the duel's purse (her regard brings a little more)
-      expect(lines()).toContain('You land the first blow — Storm grins: "Not bad. Care to go again sometime?"');
+      expect(lines()).toContain('You land the first blow! Storm grins: "Not bad. Shall we do this again sometime?"');
     });
 
     it('is ended by nothing else, whatever brings her to zero', () => {

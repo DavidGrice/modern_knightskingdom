@@ -31,7 +31,7 @@ describe("each perk's description says what its numbers do", () => {
     expect(perkDesc('green_thumb')).toContain(`grow ${pct(1 - PERK_FX.green_thumb.growTimeTimes)} faster`);
     expect(perkDesc('steady_hands')).toContain(`wear ${pct(1 - PERK_FX.steady_hands.wearTimes)} slower`);
     expect(perkDesc('quick_study')).toContain(`+${pct(PERK_FX.quick_study.xpTimes - 1)} experience`);
-    expect(perkDesc('ironclad')).toContain(`+${pct(PERK_FX.ironclad.damageReductionPlus)} passive damage reduction`);
+    expect(perkDesc('ironclad')).toContain(`${pct(PERK_FX.ironclad.damageReductionPlus)} less damage`);
     expect(perkDesc('honest_weight')).toContain(`+${pct(PERK_FX.honest_weight.hagglePlus)} better prices`);
     expect(perkDesc('foragers_fortune')).toContain(`${pct(PERK_FX.foragers_fortune.extraYieldChance)} chance`);
   });
@@ -40,7 +40,7 @@ describe("each perk's description says what its numbers do", () => {
     expect(perkDesc('berserker')).toContain(`+${pct(PERK_FX.berserker.meleeTimes - 1)} damage with a melee weapon in hand`);
     expect(perkDesc('berserker')).toContain(`−${pct(1 - PERK_FX.berserker.staminaTimes)} max stamina`);
     expect(PERK_FX.hermit.gatherTimes).toBe(2);
-    expect(perkDesc('hermit')).toContain('double from every node');
+    expect(perkDesc('hermit')).toContain('gather twice as much');
     expect(perkDesc('hermit')).toContain(`villagers work ${pct(PERK_FX.hermit.villagerTripTimes - 1)} slower`);
     expect(perkDesc('silver_tongue')).toContain(`+${pct(PERK_FX.silver_tongue.hagglePlus)} better trade prices`);
     expect(perkDesc('silver_tongue')).toContain('Storm strikes faster');
@@ -75,12 +75,12 @@ describe("each talent's description says what its numbers do", () => {
     expect(talentDesc('smithing3')).toContain('half the materials');
     expect(TALENT_FX.smithing4.repairShare).toBe(1 / 20);
     expect(talentDesc('smithing4')).toContain('a twentieth of the materials');
-    expect(talentDesc('fishing2')).toContain(`${TALENT_FX.fishing2.biteWindowPlusMs}ms longer`);
+    expect(talentDesc('fishing2')).toContain(`${TALENT_FX.fishing2.biteWindowPlusMs / 1000} seconds longer`);
     expect(talentDesc('fishing3')).toContain(`${pct(TALENT_FX.fishing3.twoFishChance)} chance to land two fish`);
     expect(talentDesc('fishing4')).toContain(`${pct(TALENT_FX.fishing4.twoFishChance)} chance to land two fish`);
-    expect(talentDesc('building2')).toContain(`count ${pct(TALENT_FX.building2.swingPlus)} extra`);
-    expect(talentDesc('building3')).toContain(`+${pct(TALENT_FX.building3.swingPlus)}`);
-    expect(talentDesc('building4')).toContain(`+${pct(TALENT_FX.building4.swingPlus)}`);
+    expect(talentDesc('building2')).toContain(`counts ${pct(TALENT_FX.building2.swingPlus)} extra`);
+    expect(talentDesc('building3')).toContain(`another ${pct(TALENT_FX.building3.swingPlus)} extra`);
+    expect(talentDesc('building4')).toContain(`another ${pct(TALENT_FX.building4.swingPlus)} extra`);
   });
 
   it('combat and farming', () => {
@@ -88,7 +88,7 @@ describe("each talent's description says what its numbers do", () => {
     expect(talentDesc('combat3')).toContain(`+${TALENT_FX.combat3.meleePlus} melee damage`);
     expect(talentDesc('combat4')).toContain(`+${TALENT_FX.combat4.meleePlus} more melee damage`);
     expect(talentDesc('farming2')).toContain(`grow ${pct(1 - TALENT_FX.farming2.growTimeTimes)} faster`);
-    expect(talentDesc('farming3')).toContain(`+${TALENT_FX.farming3.sheaves} wheat`);
-    expect(talentDesc('farming4')).toContain(`+${TALENT_FX.farming4.sheaves} wheat instead of +${TALENT_FX.farming3.sheaves}`);
+    expect(talentDesc('farming3')).toContain(`${TALENT_FX.farming3.sheaves} more wheat`);
+    expect(talentDesc('farming4')).toContain(`${TALENT_FX.farming4.sheaves} more wheat from every harvest, not ${TALENT_FX.farming3.sheaves}`);
   });
 });

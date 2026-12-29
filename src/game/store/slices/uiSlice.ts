@@ -1,5 +1,6 @@
 // CLN-07 · the store's UI slice: which panel is up and the pause, the camera, notifications and prompts, what the
 // player is looking at and handling, emotes and greetings, and the dialogue and station a panel is open on.
+import { noticeTime } from '@/lib/words';
 import type { InputDevice } from '../../inputMode';
 import type { RaidReport } from '../../raidResolver';
 import { audio } from '@/lib/audio';
@@ -175,7 +176,7 @@ export const createUiSlice: SliceCreator<UiSlice> = (set, get) => {
       set({ notifications: [...get().notifications, { id, text, gold, mark }].slice(-5) });
       setTimeout(() => {
         set({ notifications: get().notifications.filter((n) => n.id !== id) });
-      }, 4200);
+      }, noticeTime(text));
     },
   };
 };

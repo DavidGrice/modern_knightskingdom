@@ -18,9 +18,9 @@ export const COURT_NPCS: NpcDef[] = [
     collisionSound: 'collision_king',
     portrait: '/assets/minifigs/minifigkingleo00.png',
     lines: [
-      'Serve the realm well and you shall be knighted! Your quest log ({quests}) marks the path.',
-      'A kingdom is built one brick at a time. Yours is coming along nicely.',
-      'The night grows dangerous of late. Walls, torches and a strong arm will see you through.',
+      'Serve the realm well and you shall be a knight! Your quest log ({quests}) shows you the way.',
+      'A kingdom is built one brick at a time. Yours grows well.',
+      'The nights are dangerous now. Walls, torches and a strong arm will keep you safe.',
     ],
     loreLines: [
       { text: 'I am King Leo. Do you like my castle? Richard tells me you want to become a knight.', sound: 'lore_leo_castle' },
@@ -42,12 +42,12 @@ export const COURT_NPCS: NpcDef[] = [
       // relabel, no new wiring.
       {
         id: 'k_iron_levy', kind: 'craft', target: 'iron_bar', need: 3,
-        label: 'The crown levies 3 iron bars for the armory',
+        label: "Smelt 3 iron bars for the King's armory",
         xpSkill: 'smithing', xp: 40, rewardItems: { gold: 22 },
       },
       {
         id: 'k_feast', kind: 'craft', target: 'bread', need: 3,
-        label: 'Provision the royal table with 3 loaves',
+        label: "Bake 3 loaves of bread for the King's table",
         xpSkill: 'farming', xp: 30, rewardItems: { gold: 16 },
       },
     ],
@@ -66,7 +66,7 @@ export const COURT_NPCS: NpcDef[] = [
     collisionSound: 'collision_queen',
     portrait: '/assets/minifigs/minifigqueenleonora00.png',
     lines: [
-      'A homestead should be beautiful as well as strong, don’t you agree?',
+      'A homestead should be beautiful as well as strong, do you not agree?',
       'Fresh flowers brighten even the darkest keep.',
     ],
     loreLines: [
@@ -84,17 +84,17 @@ export const COURT_NPCS: NpcDef[] = [
     sideQuests: [
       {
         id: 'q_flowers', kind: 'gather', target: 'flowers', need: 2,
-        label: 'Gather 2 bundles of wildflowers for the court',
+        label: 'Chop trees to find 2 bundles of wildflowers for the court',
         xpSkill: 'woodcutting', xp: 30, rewardItems: { plank: 4, gold: 8 },
       },
       {
         id: 'q_decor', kind: 'build', target: 'flowerbed', need: 2,
-        label: 'Plant 2 flower beds around the homestead',
+        label: 'Plant 2 flower beds at your homestead',
         xpSkill: 'building', xp: 45, rewardItems: { stone: 4, gold: 16 },
       },
       {
         id: 'q_barrels', kind: 'build', target: 'barrel', need: 2,
-        label: 'Set out 2 storage barrels for the pantry',
+        label: 'Build 2 barrels for the pantry',
         xpSkill: 'building', xp: 40, rewardItems: { flowers: 2, gold: 14 },
       },
     ],
@@ -112,7 +112,7 @@ export const COURT_NPCS: NpcDef[] = [
     portrait: '/assets/minifigs/minifigrichardstrong00.png',
     lines: [
       'A knight trains every day. The quintain never complains!',
-      'Skeletons fear a ready blade. Be that blade.',
+      'Skeletons fear a knight who is ready. Be that knight.',
     ],
     loreLines: [
       { text: "Greetings! I am Richard the Strong, and I welcome you to LEGO Creator Knights' Kingdom.", sound: 'lore_richard_greet' },
@@ -129,26 +129,26 @@ export const COURT_NPCS: NpcDef[] = [
     repTitles: [
       { min: 0, title: 'Master-at-Arms' },
       { min: 30, title: 'Sparring Partner' },
-      { min: 80, title: 'Richard’s Trusted Blade' },
+      { min: 80, title: "Richard's Trusted Blade" },
       { min: 160, title: 'Champion of the Yard' },
     ],
     revealAfterQuest: 'forge_ahead',
     sideQuests: [
       {
         id: 'r_slay2', kind: 'kill', target: 'any', need: 2,
-        label: 'Defeat 2 of the creatures that stalk the night',
+        label: 'Defeat 2 foes to prove your courage',
         xpSkill: 'combat', xp: 60, rewardItems: { iron_bar: 1, gold: 14 },
       },
       {
         id: 'r_slay4', kind: 'kill', target: 'any', need: 4,
-        label: 'Drive back 4 raiders or skeletons',
+        label: 'Defeat 4 foes to keep the realm safe',
         xpSkill: 'combat', xp: 120, rewardItems: { iron_bar: 2, gold: 24 },
       },
       // location-bound (Phase 20 4b): landing a joust pass is only possible
       // here at his own Tourney Grounds
       {
         id: 'r_lists', kind: 'joust', target: 'any', need: 3,
-        label: 'Land 3 solid passes at the lists',
+        label: 'Land 3 solid hits when you joust with Richard',
         xpSkill: 'combat', xp: 90, rewardItems: { gold: 18 },
       },
       // Wave 25 · Tam's recruitment errand — gated on actual knighthood
@@ -160,7 +160,7 @@ export const COURT_NPCS: NpcDef[] = [
       {
         id: 'r_squire', kind: 'kill', target: 'any', need: 2,
         needsQuest: 'knights_arms',
-        label: 'Prove you can lead as well as fight — put down 2 more foes',
+        label: 'Defeat 2 foes to show that you can lead a squire',
         xpSkill: 'combat', xp: 70, rewardItems: { gold: 20 },
       },
     ],
@@ -178,8 +178,8 @@ export const COURT_NPCS: NpcDef[] = [
     collisionSound: 'collision_john',
     portrait: '/assets/minifigs/minifigjohnmayne00.png',
     lines: [
-      'The stores always want for more. Wood, stone, fish — bring what you can.',
-      'An army marches on its stomach, and a kingdom builds on its warehouse.',
+      'We never have enough in the stores. Wood, stone or fish: bring what you can.',
+      'An army needs food, and a kingdom needs full stores.',
     ],
     repTitles: [
       { min: 0, title: 'Quartermaster' },
@@ -191,7 +191,7 @@ export const COURT_NPCS: NpcDef[] = [
     sideQuests: [
       {
         id: 'j_wood', kind: 'gather', target: 'wood', need: 6,
-        label: 'Deliver 6 wood logs to the stores',
+        label: 'Chop 6 logs for the stores',
         xpSkill: 'woodcutting', xp: 40, rewardItems: { stone: 3, gold: 10 },
       },
       {
@@ -201,7 +201,7 @@ export const COURT_NPCS: NpcDef[] = [
       },
       {
         id: 'j_planks', kind: 'craft', target: 'plank', need: 6,
-        label: 'Mill 6 planks for the carpenters',
+        label: 'Make 6 planks for the carpenters',
         xpSkill: 'woodcutting', xp: 40, rewardItems: { flowers: 1, gold: 12 },
       },
     ],
@@ -219,9 +219,9 @@ export const COURT_NPCS: NpcDef[] = [
     collisionSound: 'collision_storm',
     portrait: '/assets/minifigs/minifigprincessstorm00.png',
     lines: [
-      "My mother talks up my swordplay to every traveler who'll listen. Care to see for yourself?",
-      'First blood wins here — no grudges, win or lose.',
-      'Richard trains knights for the battlefield. I train them for the single, decisive moment.',
+      'My mother tells every traveler how well I fight. Would you like to see for yourself?',
+      'The first hit wins here, and we part as friends.',
+      'Richard trains knights for the battlefield. I train them for the one moment that counts.',
     ],
     repTitles: [
       { min: 0, title: 'Blade of the Battle Dome' },
@@ -238,7 +238,7 @@ export const COURT_NPCS: NpcDef[] = [
     sideQuests: [
       {
         id: 's_firstblood', kind: 'duel', target: 'any', need: 2,
-        label: 'Take first blood off her twice in the ring',
+        label: 'Win 2 duels against Princess Storm',
         xpSkill: 'combat', xp: 110, rewardItems: { gold: 20 },
       },
       // Wave 56 (F3): her repTitles tiers were real, tracked standing with
@@ -252,12 +252,12 @@ export const COURT_NPCS: NpcDef[] = [
       // deliberately gets no third quest — an honest stopping point.
       {
         id: 's_ringveteran', kind: 'duel', target: 'any', need: 4, needsRep: 10,
-        label: 'Best her four more times in the ring',
+        label: 'Win 4 more duels against Princess Storm',
         xpSkill: 'combat', xp: 180, rewardItems: { gold: 40, iron_bar: 1 },
       },
       {
         id: 's_stormsrival', kind: 'duel', target: 'any', need: 6, needsRep: 40,
-        label: "Prove you're her equal — six more duels won",
+        label: 'Win 6 more duels to become the equal of Princess Storm',
         xpSkill: 'combat', xp: 280, rewardItems: { gold: 70, iron_bar: 2 },
       },
     ],

@@ -76,7 +76,7 @@ describe('dragonfire', () => {
     }
     expect(hp).toEqual([34, 20, 6, null]);
     expect(flames).toEqual([0, 1, 2, 3].map(() => ['flame', 0, 0, 0.9]));
-    expect([alight(fire), town(), said('to a smoking ruin')]).toEqual([[], [['hall', 'ruin', null]], 1]);
+    expect([alight(fire), town(), said('and is a ruin now')]).toEqual([[], [['hall', 'ruin', null]], 1]);
     expect(game().buildings[0].ruin).toBe(true);
   });
 
@@ -97,7 +97,7 @@ describe('dragonfire', () => {
     // a is lit; it spreads to b, then to c; three alight is the cap; a falls on its fourth breath and d catches
     expect(seen).toEqual([['a'], ['a', 'b'], ['a', 'b', 'c'], ['b', 'c', 'd'], ['b', 'c', 'd']]);
     expect(Math.max(...seen.map((s) => s.length))).toBe(MAX_BURNING);
-    expect(said('The fire leaps')).toBe(3);
+    expect(said('The fire spreads')).toBe(3);
     expect(flames.filter((f) => f[3] === 0.8)).toEqual([['flame', 5, 0, 0.8], ['flame', 0, 5, 0.8], ['flame', 5, 5, 0.8]]);
     const untouched = town().filter(([id]) => id === 'far' || id === 'tower' || id === 'rubble');
     expect(untouched).toEqual([['tower', 'standing', null], ['rubble', 'ruin', null], ['far', 'standing', null]]);
@@ -116,10 +116,10 @@ describe('dragonfire', () => {
     breathe(fire, GREEN_DRAGON);
     roll = 0.18;
     breathe(fire, GREEN_DRAGON);
-    expect([alight(fire), said('The fire leaps')]).toEqual([['a'], 0]);
+    expect([alight(fire), said('The fire spreads')]).toEqual([['a'], 0]);
     roll = 0.1799;
     breathe(fire, GREEN_DRAGON);
-    expect([alight(fire), said('The fire leaps')]).toEqual([['a', 'b'], 1]);
+    expect([alight(fire), said('The fire spreads')]).toEqual([['a', 'b'], 1]);
   });
 
   it('a building the breath that lit it has ruined is not scorched again', () => {
@@ -127,14 +127,14 @@ describe('dragonfire', () => {
     build(piece('pile', 'stockpile', 0, 0), piece('hall', 'storehouse', 30, 0));
     const fire = newDragonfire();
     breathe(fire, BLACK_DRAGON);
-    expect([town(), said('to a smoking ruin')]).toEqual([[['pile', 'ruin', null], ['hall', 'standing', null]], 1]);
+    expect([town(), said('and is a ruin now')]).toEqual([[['pile', 'ruin', null], ['hall', 'standing', null]], 1]);
     // it flares until the next breath...
     expect(alight(fire)).toEqual(['pile']);
     // ...by which time a builder has put a quarter of it back
     useGameStore.setState({ buildings: game().buildings.map((b) => (b.id === 'pile' ? { ...b, built: 0.25 } : b)) });
     breathe(fire, BLACK_DRAGON);
     // the breath goes to a building that is standing: no second ruin line, the rebuilding kept
-    expect([alight(fire), said('to a smoking ruin')]).toEqual([['hall'], 1]);
+    expect([alight(fire), said('and is a ruin now')]).toEqual([['hall'], 1]);
     expect(game().buildings.map((b) => [b.id, b.built ?? 1, game().buildingHp[b.id] ?? null]))
       .toEqual([['pile', 0.25, null], ['hall', 1, 30]]);
   });
@@ -162,7 +162,7 @@ describe('dragonfire', () => {
     game().constructBuilding('hall', 1);
     // rebuilt: the flag and the stale hit points go together; nobody else's are touched
     expect([town(), game().buildings[0].ruin]).toEqual([[['hall', 'standing', null], ['shed', 'standing', 20]], false]);
-    expect(said('rebuilt from the ashes')).toBe(1);
+    expect(said('is rebuilt!')).toBe(1);
   });
 
   it('a building alight that is gone by the next breath is forgotten before it', () => {

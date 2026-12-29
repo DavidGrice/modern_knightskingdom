@@ -30,13 +30,13 @@ interface AllegianceTier {
 }
 
 const ALLEGIANCE_TIERS: AllegianceTier[] = [
-  { min: -100, house: 'cedric', title: "Cedric's Right Hand", blurb: 'The Bull counts you among his own. The crown counts you an outlaw.' },
-  { min: -60, house: 'cedric', title: 'Sworn to the Bull', blurb: "You ride under Cedric's banner and the roads know it." },
-  { min: -25, house: 'cedric', title: 'Bull-Leaning', blurb: 'You have done the Bull favours. Word travels.' },
-  { min: -10, house: null, title: 'Unsworn', blurb: 'Neither house has your word. Both are still asking.' },
-  { min: 11, house: 'leo', title: 'Crown-Leaning', blurb: 'The court has noticed you, and approves.' },
-  { min: 26, house: 'leo', title: "Leo's Vassal", blurb: 'You keep the crown’s peace, and the crown keeps you.' },
-  { min: 61, house: 'leo', title: "Paladin of the Crown", blurb: 'King Leo names you among the realm’s finest.' },
+  { min: -100, house: 'cedric', title: "Cedric's Right Hand", blurb: 'Cedric counts you as one of his own. The King calls you an outlaw.' },
+  { min: -60, house: 'cedric', title: 'Sworn to the Bull', blurb: "You ride under Cedric's banner, and everybody knows it." },
+  { min: -25, house: 'cedric', title: 'Bull-Leaning', blurb: 'You have done the Bull some favors, and people talk about it.' },
+  { min: -10, house: null, title: 'Unsworn', blurb: 'Neither house knows yet where you stand.' },
+  { min: 11, house: 'leo', title: 'Crown-Leaning', blurb: 'The court has seen what you do, and likes it.' },
+  { min: 26, house: 'leo', title: "Leo's Vassal", blurb: "You keep the King's peace, and the King looks after you." },
+  { min: 61, house: 'leo', title: "Paladin of the Crown", blurb: "King Leo counts you among the finest knights of the realm." },
 ];
 
 /** House colours, straight off the two banners — Leo's blue/gold/white, the
@@ -80,8 +80,8 @@ export function meetsAllegiance(value: number, need: number): boolean {
 export function allegianceGateHint(need: number): string {
   const tier = allegianceTier(need);
   return need >= 0
-    ? `Requires standing with the crown (${tier.title})`
-    : `Requires standing with the Bull (${tier.title})`;
+    ? `Help King Leo until you are known as "${tier.title}".`
+    : `Help Cedric until you are known as "${tier.title}".`;
 }
 
 /** Wave 47 (B5) · 0 inside the whole -10..10 "Unsworn" band (matches

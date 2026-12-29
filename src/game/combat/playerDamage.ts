@@ -158,7 +158,7 @@ export function damagePlayer(amount: number, opts?: { melee?: boolean; attacker?
     // before the dawn below, which then mends the band's walls (game/strongholdSiege.ts)
     runKnockOutHooks();
     wakeAtDawn(); // just before sunrise — G-04: the next day's, as a night's sleep is
-    st.notify('You were knocked out and carried back to camp… you wake at dawn.', true, 'sun');
+    st.notify('You were knocked out. You wake at dawn, back at your homestead.', true, 'sun');
     audio.play('horn', 0.5);
   }
 }

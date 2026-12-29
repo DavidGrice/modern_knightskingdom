@@ -14,5 +14,5 @@ export function quintainHit(buildingId: string, mounted: boolean) {
   st.addXp('combat', mounted ? 16 : 8);
   audio.play('sword_swish', 0.8);
   audio.play('thud', 0.5);
-  if (mounted) st.notify('Mounted strike! Double training XP.', false, 'horse');
+  if (mounted) st.notify('A hit from the saddle! You learn twice as much.', false, 'horse');
 }

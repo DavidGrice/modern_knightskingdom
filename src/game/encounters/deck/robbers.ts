@@ -175,7 +175,7 @@ export const cutpurse: Meeting = {
       f.name = 'the cutpurse';
       s.note('robbed');
       s.say(f, 'Oh! Do pardon me, I did not see you there!');
-      s.tell(`${gold} gold gone from your purse! Stop ${p.them}!`, false, 'coin');
+      s.tell(`${gold} gold is gone from your purse! Stop ${p.them}!`, false, 'coin');
       s.fight([f], { strength: 0.6, running: true });
     };
     return {
@@ -312,7 +312,7 @@ export const falseCarter: Meeting = {
           words: 'You look at the pole. It is as whole as a pole can be. You look at the bush beside the road. The bush looks back.',
           choices: [
             { words: 'Come out of there, all of you.', mark: 'sword', does: () => { sprung = true; f.arms = armed(s, 'sword'); live.struck?.(); } },
-            { words: 'What a pity. I hear the King’s patrol is just behind me.', mark: 'horn', does: () => { sprung = true; s.say(f, 'Patrol? What a coincidence, it is mended! Hup! Hup!'); s.leave(f, HURRY); s.runOff(mate); s.end(); } },
+            { words: "What a pity. I hear the King's patrol is just behind me.", mark: 'horn', does: () => { sprung = true; s.say(f, 'Patrol? What a coincidence, it is mended! Hup! Hup!'); s.leave(f, HURRY); s.runOff(mate); s.end(); } },
             { words: 'Walk on, quickly.', mark: 'boot' },
           ],
         }),
@@ -377,7 +377,7 @@ export const escort: Meeting = {
     return {
       pages: {
         ask: () => ({
-          words: `Forgive me, are you going this way? I have my sister’s dowry under this cloak, and I jump at every rabbit. Come along with me for a bit, and there are ${pay} gold in it for you.`,
+          words: `Forgive me, are you going this way? I have my sister's dowry under this cloak, and I jump at every rabbit. Come along with me for a bit, and there are ${pay} gold in it for you.`,
           choices: [
             { words: 'I will walk with you.', mark: 'shield', does: () => { f.offers = undefined; s.say(f, 'Then let us go. If it is a rabbit again, please do not laugh.'); walk(); } },
             { words: 'Not today.', mark: 'close' },

@@ -2,7 +2,7 @@
 // off. What each does to the record is game/hideouts.ts's; this keeps it (SaveGame.hideouts) and tells the player. G-15b ·
 // and, as each day turns, raises a band's stronghold as its strength calls for (game/strongholds.ts's fortifiedSites,
 // kept with the other socket sites in `sites`).
-import { capital } from '@/lib/words';
+import { capital, inSentence } from '@/lib/words';
 import { worldEnv } from '../../env';
 import { onDayRollover } from '../../dayRollover';
 import { HIDEOUT_AT } from '../../data/hideouts';
@@ -47,12 +47,12 @@ export const createHideoutSlice: SliceCreator<HideoutSlice> = (set, get) => {
         // find it — its cause, and where to look — and when it is strong enough to bring a ram
         for (const h of hideouts) {
           const before = hideoutOf(was, h.destination)?.strength ?? 0;
-          const at = WORLD_DESTINATION_BY_ID[h.destination].name;
+          const at = inSentence(WORLD_DESTINATION_BY_ID[h.destination].name);
           const band = h.scouted ? HIDEOUT_AT[h.destination].band : null;
           if (before < 2 && h.strength >= 2 && !band) {
-            get().notify(`Word on the road: outlaws are gathering somewhere about ${at}. The longer they are left, the oftener they will raid.`, false, 'warn');
+            get().notify(`Travelers say that outlaws are gathering near ${at}. The longer you leave them alone, the more often they will raid you.`, false, 'warn');
           } else if (before < SIEGE_STRENGTH && h.strength >= SIEGE_STRENGTH) {
-            get().notify(`${band ? capital(band) : `The outlaws about ${at}`} are strong enough now to bring a ram to your gate.`, true, 'warn');
+            get().notify(`${band ? capital(band) : `The outlaws near ${at}`} are strong enough now to bring a ram to your gate.`, true, 'warn');
           }
         }
       }
@@ -73,13 +73,13 @@ export const createHideoutSlice: SliceCreator<HideoutSlice> = (set, get) => {
       if (!h || h.scouted || h.strength === 0 || !HIDEOUT_AT[destination]) return;
       set({ hideouts: st.hideouts.map((o) => (o === h ? { ...o, scouted: true } : o)), dirty: true });
       const { band } = HIDEOUT_AT[destination];
-      const at = WORLD_DESTINATION_BY_ID[destination].name;
+      const at = inSentence(WORLD_DESTINATION_BY_ID[destination].name);
       const how = {
-        visit: `The tracks of many men: ${band} lie up hereabouts.`,
-        falcon: `Your falcon has been circling over ${at}: ${band} lie up there.`,
-        informant: `You are told where ${band} lie up: at ${at}.`,
+        visit: `You see fresh tracks. ${capital(band)} have their hideout here.`,
+        falcon: `Your falcon found the hideout of ${band} at ${at}.`,
+        informant: `Somebody tells you where ${band} have their hideout: at ${at}.`,
       }[by];
-      st.notify(`${how} They are on your travel map now.`, true, 'pin');
+      st.notify(`${how} It is on your travel map now.`, true, 'pin');
     },
 
     hideoutBeaten: (destination) => {
@@ -89,7 +89,7 @@ export const createHideoutSlice: SliceCreator<HideoutSlice> = (set, get) => {
       set({ hideouts: weakenedHideouts(st.hideouts, destination, worldEnv.dayCount), dirty: true });
       const site = HIDEOUT_AT[destination];
       const who = h.scouted && site ? capital(site.band) : 'The outlaws who came';
-      st.notify(h.strength === 1 ? `${who} are scattered, for now.` : `${who} are the weaker for the men they lost.`);
+      st.notify(h.strength === 1 ? `${who} are beaten, for now.` : `${who} are weaker now. They have lost men.`);
     },
 
     burnHideout: (destination, days) => {

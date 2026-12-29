@@ -221,7 +221,7 @@ export default function DragonOmen() {
       lastNightChecked.current = worldEnv.dayCount;
       if (Math.random() < 0.4) {
         const st = useGameStore.getState();
-        st.notify('A vast shadow crosses the moon…', true, 'moon');
+        st.notify('A huge shadow passes across the moon.', true, 'moon');
         audio.play('horn', 0.35);
         st.markDragonSeen();
         dragonAir.busy = true;

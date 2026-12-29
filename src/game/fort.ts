@@ -238,14 +238,9 @@ export function refreshFort(force = false) {
   // must not toast as though you had just closed it
   if (everChecked && enclosed !== wasEnclosed) {
     if (enclosed) {
-      st.notify(
-        `Your walls close — ${ring} pieces ring ${Math.round(area)}m² of ground. `
-        + `Sound Walls: you take ${Math.round(FORT_DAMAGE_REDUCTION * 100)}% less damage inside them.`,
-        true,
-        'keep',
-      );
+      st.notify(`Your walls are closed all the way around! You take ${Math.round(FORT_DAMAGE_REDUCTION * 100)}% less damage inside them.`, true, 'keep');
     } else {
-      st.notify('Your wall ring is open — Sound Walls is lost until it is sealed again.', false, 'warn');
+      st.notify('There is a gap in your walls now. Close it to be as safe inside them as before.', false, 'warn');
     }
   }
   everChecked = true;

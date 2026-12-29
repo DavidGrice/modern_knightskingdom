@@ -112,7 +112,7 @@ describe("Cedric's siege, as it was gated before the arbiter", () => {
     const s = siege();
     s.frame();
     expect(started()).toBe(true);
-    expect(notes.some((n) => n.includes("CEDRIC'S WAR PARTY"))).toBe(true);
+    expect(notes.some((n) => n.includes('Cedric and his whole war party attack'))).toBe(true);
   });
 
   it('not before deep night, not away from home, and not below his tier', () => {
@@ -256,7 +256,7 @@ describe('the omen, as it was gated before the arbiter', () => {
     night(1, 0.9);
     o.frame();
     expect(dragonAir.busy).toBe(true);
-    expect(notes.some((n) => n.includes('A vast shadow crosses the moon'))).toBe(true);
+    expect(notes.some((n) => n.includes('A huge shadow passes across the moon'))).toBe(true);
   });
 
   it('not before 0.85, not below tier 1, not away, never while the dragon is in the air', () => {

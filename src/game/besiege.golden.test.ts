@@ -94,7 +94,7 @@ describe('golden: a band\'s stronghold under the engines', () => {
     expect(gateRecord()).toEqual(['gatehouse', 1, 18, undefined, false]);
     burst(ball(g.x, g.z));
     expect(gateRecord()).toEqual(['gatehouse', 0, undefined, true, false]);
-    expect(notes.at(-1)).toBe('Gatehouse was blasted — it lies in ruins.');
+    expect(notes.at(-1)).toBe('The Gatehouse was knocked down by a shot and is a ruin now.');
     expect([fort().hp?.s1, fort().hp?.s3, fort().built.s1, fort().built.s3]).toEqual([undefined, undefined, 1, 1]);
     expect(game().keep!.hp).toBeUndefined();
   });
@@ -179,7 +179,7 @@ describe('golden: the dawn and the storm', () => {
     expect(assaultPhase()).toBe('waves');
     // the base: [3, 3, 3, 3], "Storm the Broken Lances' camp!"
     expect((assaultState.on!.phases[1] as unknown as { sizes: number[] }).sizes).toEqual([3, 4, 4]);
-    expect(notes.at(-1)).toBe("Storm the Broken Lances' stronghold!");
+    expect(notes.at(-1)).toBe("Attack the Broken Lances' stronghold!");
     const waveMen = () => (assaultState.on?.phases[1] as unknown as { run: { men: number[] } } | undefined)?.run.men ?? [];
     for (let s = 0; s < 2000 && assaultPhase() === 'waves'; s++) {
       for (const e of useEnemyStore.getState().enemies) if (waveMen().includes(e.id)) e.mob.state = 'dying';
@@ -192,7 +192,7 @@ describe('golden: the dawn and the storm', () => {
     // the base: the crossbowmen on s1 and s3 and the two at the gate still standing (4)
     expect(posted()).toEqual([]);
     expect(standing().length).toBe(0);
-    expect(notes.at(-1)).toBe('The last of them throw down their arms and go.');
+    expect(notes.at(-1)).toBe('The last of them drop their weapons and run.');
   });
 });
 

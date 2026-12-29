@@ -55,8 +55,8 @@ export const FALCON_SPOT_RANGE = 50;
  *  rendering — the same reason data/villagers.ts and not a component owns
  *  JOB_NODE_KIND's own labels. */
 export function falconSpotLabel(n: Pick<ResourceNodeState, 'kind' | 'variant'>): string {
-  if (n.kind === 'rock') return n.variant === 'iron' ? 'an iron vein' : 'a boulder worth quarrying';
-  if (n.kind === 'tree') return 'a stand of good timber';
-  if (n.kind === 'herb') return 'a patch of herbs';
+  if (n.kind === 'rock') return n.variant === 'iron' ? 'a vein of iron' : 'a boulder to mine';
+  if (n.kind === 'tree') return 'a tree to chop';
+  if (n.kind === 'herb') return 'some herbs';
   return 'a good fishing spot';
 }

@@ -67,9 +67,9 @@ describe('golden: the knock-out and the raid director\'s two endings, as they we
     gotAway(game(), { stone: 3 });
     tick();
     // (the 60 experience is the first combat level's: its notice comes between the two)
-    expect(notes.slice(-3).filter((n) => !n.startsWith('Combat, level'))).toEqual([
-      'The raid is beaten back! The bandits dropped their spoils. They got away with 3× Stone.',
-      'A fallen raider\'s iron chestplate is added to the Armory.',
+    expect(notes.slice(-3).filter((n) => !n.startsWith('Your combat skill'))).toEqual([
+      'The raid is beaten back! The bandits left 4 Planks, 4 Stone and 2 Iron Ore behind for you. They got away with 3 Stone.',
+      'A raider left an Iron Chestplate behind. It is in your Armory now.',
     ]);
     expect(spoils()).toEqual([4, 4, 2, 60]);
     expect(game().armory.chestplate).toBe(1);
@@ -80,7 +80,7 @@ describe('golden: the knock-out and the raid director\'s two endings, as they we
 
   // G-07 changed this one on purpose: a raid lost now razes (2 pieces: 3 raiders standing x strength 1 x RAZE_SHARE),
   // the end no longer says "they left nothing behind", and the report opens on waking
-  it('a knock-out at home with no garrison: the raiders cleared, a thief\'s haul into the ledger, dawn — then "had the field"', () => {
+  it('a knock-out at home with no garrison: the raiders cleared, a thief\'s haul into the ledger, dawn — then "have won"', () => {
     startRaid();
     const thief = raiders().find((e) => e.thief)!;
     thief.carried = { wood: 6 };
@@ -89,10 +89,10 @@ describe('golden: the knock-out and the raid director\'s two endings, as they we
     expect(raidLost.current).toBe(true);
     expect(raiders()).toEqual([]);
     expect(worldEnv.time).toBe(0.27);
-    expect(notes.at(-1)).toBe('You were knocked out and carried back to camp… you wake at dawn.');
+    expect(notes.at(-1)).toBe('You were knocked out. You wake at dawn, back at your homestead.');
     expect(game().plunder).toEqual({ wood: 6 });
     tick();
-    expect(notes.at(-1)).toBe('The raiders had the field. They are gone by dawn, and they took and tore down what they could. They got away with 6× Wood Log.');
+    expect(notes.at(-1)).toBe('The raiders have won. They left before dawn, and they took and tore down what they could. They got away with 6 Wood Logs.');
     expect(spoils()).toEqual([0, 0, 0, 0]);
     expect(game().buildings.map((b) => b.id)).toEqual(['h0', 'h1', 'h2']); // was: every piece standing
     expect(game().raidReport).toMatchObject({ outcome: 'lost', lost: { wood: 6 }, razed: ['Stockpile', 'Hut'], ruined: [], downed: [] });
@@ -102,7 +102,7 @@ describe('golden: the knock-out and the raid director\'s two endings, as they we
   });
 
   // G-07 changed this one on purpose: four level-3 defenders hold against Gilbert and two, so the raid is beaten back
-  // and paid as one, the garrison unhurt enough to stay on its feet (it read "had the field", nothing paid)
+  // and paid as one, the garrison unhurt enough to stay on its feet (it was told as won by the raiders, nothing paid)
   it('a knock-out at home with a strong garrison standing: it holds, and the raid is paid as beaten back (was: lost, nothing paid)', () => {
     startRaid();
     garrison(4);
@@ -122,7 +122,7 @@ describe('golden: the knock-out and the raid director\'s two endings, as they we
     damagePlayer(999);
     expect([raidLost.current, raiders().length, game().destination]).toEqual([true, 0, null]);
     tick();
-    expect(notes.at(-1)).toBe('The raiders had the field. They are gone by dawn, and they took and tore down what they could.');
+    expect(notes.at(-1)).toBe('The raiders have won. They left before dawn, and they took and tore down what they could.');
     expect(spoils()).toEqual([0, 0, 0, 0]);
     expect(game().raidReport?.razed).toHaveLength(2);
   });
@@ -175,12 +175,12 @@ describe('a raid the player falls out of, settled (G-07)', () => {
     defenderState.d0.state = 'downed';
     tick();
     expect([raiders().length, raidLost.current]).toEqual([0, true]);
-    expect(notes.at(-1)).toBe('Word from home: the garrison is down, and the raiders have the homestead.');
+    expect(notes.at(-1)).toBe('Word from home: nobody could defend the homestead, and the raiders took what they wanted.');
     expect(game().raidReport).toMatchObject({ outcome: 'lost', away: true, shown: false });
     expect(game().panel).toBe('none');
     tick();
-    // settled at the hour the garrison fell: no "by dawn" (there is no night between, as a knock-out has)
-    expect(notes.at(-1)).toMatch(/^The raiders had the field\. They are gone, and they took and tore down what they could\./);
+    // settled at the hour the garrison fell: no "before dawn" (there is no night between, as a knock-out has)
+    expect(notes.at(-1)).toMatch(/^The raiders have won\. They are gone, and they took and tore down what they could\./);
     useGameStore.setState({ destination: null } as never); // home
     expect([game().panel, game().raidReport?.shown]).toEqual(['raidReport', true]);
   });
@@ -212,7 +212,7 @@ describe('a raid the player falls out of, settled (G-07)', () => {
     expect(game().raidReport).toMatchObject({ outcome: 'lost', ruined: [], razed: [] });
     expect(game().buildings).toHaveLength(5);
     tick();
-    expect(notes.at(-1)).toMatch(/^The raiders had the field\. They are gone by dawn, and they took what they could\./);
+    expect(notes.at(-1)).toMatch(/^The raiders have won\. They left before dawn, and they took what they could\./);
     // the panel says the same
     const r = game().raidReport!;
     expect(reportSaying(r)).toBe('no defender stood against the raiders, and they took what they could before they went.');

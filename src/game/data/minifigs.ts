@@ -34,7 +34,7 @@ const FACE_BASE = '/assets/creator/faces/';
 
 export const FACE_OPTIONS: FaceOption[] = [
   { id: 'minifigrichardstrong00', label: 'Square-Jawed', gender: 'male', thumb: `${FACE_BASE}minifigrichardstrong00.png` },
-  { id: 'minifigjohnmayne00', label: 'Red Moustache', gender: 'male', thumb: `${FACE_BASE}minifigjohnmayne00.png` },
+  { id: 'minifigjohnmayne00', label: 'Red Mustache', gender: 'male', thumb: `${FACE_BASE}minifigjohnmayne00.png` },
   { id: 'minifigkingleo00', label: 'Gray Beard', gender: 'male', thumb: `${FACE_BASE}minifigkingleo00.png` },
   { id: 'minifigcedricbull00', label: 'Black Mane', gender: 'male', thumb: `${FACE_BASE}minifigcedricbull00.png` },
   { id: 'minifiggilbertbad00', label: 'Eyepatch', gender: 'male', thumb: `${FACE_BASE}minifiggilbertbad00.png` },

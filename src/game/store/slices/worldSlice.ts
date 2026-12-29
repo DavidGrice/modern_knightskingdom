@@ -2,8 +2,9 @@
 // the arena, interiors and their chest, and the clock and the seasons.
 import { LAND_TIERS, MAX_LAND_TIER } from '../../data/landTiers';
 import { poisForDestination } from '../../data/npcs';
+import { QUESTS } from '../../data/quests';
 import { audio } from '@/lib/audio';
-import { aName } from '@/lib/words';
+import { aName, inSentence } from '@/lib/words';
 import { worldEnv } from '../../env';
 import { DAWN, wakeAtDawn } from '../../dayRollover';
 import { playerState } from '../../playerState';
@@ -18,6 +19,9 @@ import { dungeonState, generateDungeonLayout, resetDungeon, DUNGEON_UNLOCK_QUEST
 import { ARENA_ENVS, resetArenaRun, endArenaRun, type ArenaEnvId } from '../../arena';
 import { sharedActions } from './shared';
 import type { SliceCreator } from './types';
+
+/** the quest that opens the crypt and the arena, by name */
+const CRYPT_QUEST = QUESTS.find(({ id }) => id === DUNGEON_UNLOCK_QUEST)!.name;
 
 export interface WorldSlice {
   buyLand: () => void;
@@ -60,18 +64,18 @@ export const createWorldSlice: SliceCreator<WorldSlice> = (set, get) => {
     buyLand: () => {
       const st = get();
       if (st.landTier >= MAX_LAND_TIER) {
-        st.notify('Your holding already runs to the horizon.');
+        st.notify('You already own all the land there is.');
         return;
       }
       const next = LAND_TIERS[st.landTier + 1];
       if ((st.inventory.gold ?? 0) < next.cost) {
-        st.notify(`The deed to ${aName(next.name)} costs ${next.cost} gold.`);
+        st.notify(`You need ${next.cost} gold to buy more land.`);
         return;
       }
       st.addItems({ gold: -next.cost });
       set({ landTier: st.landTier + 1, dirty: true });
       audio.play('treasure', 0.8);
-      st.notify(`Land bought — your holding is now ${aName(next.name)}, ${next.walls} walls per N/S side.`, true, 'flag');
+      st.notify(`You bought more land! Your homestead is ${aName(next.name)} now. Its north side has room for ${next.walls} castle walls.`, true, 'flag');
       // whatever was standing on the new ground is now yours to work
       st.seedNodes();
     },
@@ -118,7 +122,7 @@ export const createWorldSlice: SliceCreator<WorldSlice> = (set, get) => {
         st.addItems(dest.loot, 'grant');
         st.notify(dest.lootText ?? 'You find something of value.', true);
       }
-      st.notify(poi ? `You travel to ${poi.name} at ${dest.name}.` : `You travel to ${dest.name}.`);
+      st.notify(poi ? `You travel to ${inSentence(poi.name)} at ${inSentence(dest.name)}.` : `You travel to ${inSentence(dest.name)}.`);
       // main-quest travel beats credit the journey itself
       bumpQuestCounters('visit', id, 1);
     },
@@ -145,7 +149,7 @@ export const createWorldSlice: SliceCreator<WorldSlice> = (set, get) => {
       const st = get();
       if (st.destination) return;
       if (!st.completedQuests.includes(DUNGEON_UNLOCK_QUEST)) {
-        st.notify('The Sealed Crypt only opens to a proven Knight.');
+        st.notify(`The Sealed Crypt is closed to you. Finish the quest "${CRYPT_QUEST}" first.`);
         return;
       }
       const layout = generateDungeonLayout();
@@ -153,7 +157,7 @@ export const createWorldSlice: SliceCreator<WorldSlice> = (set, get) => {
       set({ destination: 'dungeon', panel: 'none', dirty: true });
       playerState.pendingTeleport = { x: layout.entryPos.x, z: layout.entryPos.z, yaw: 0 };
       audio.play('canter', 0.8);
-      st.notify('You descend into the Sealed Crypt…', true, 'key');
+      st.notify('You go down into the Sealed Crypt.', true, 'key');
     },
 
     // requested 2026-08-03: the endless mob arena, entered from the Travel
@@ -165,14 +169,14 @@ export const createWorldSlice: SliceCreator<WorldSlice> = (set, get) => {
       const st = get();
       if (st.destination) return;
       if (!st.completedQuests.includes(DUNGEON_UNLOCK_QUEST)) {
-        st.notify('The Arena only opens to a proven Knight.');
+        st.notify(`The arena is closed to you. Finish the quest "${CRYPT_QUEST}" first.`);
         return;
       }
       resetArenaRun(envId);
       set({ destination: 'arena', panel: 'none', dirty: true });
       playerState.pendingTeleport = { x: ARENA_ORIGIN.x, z: ARENA_ORIGIN.z, yaw: 0 };
       audio.play('canter', 0.8);
-      st.notify('You enter the arena…', true, 'swords');
+      st.notify('You enter the arena.', true, 'swords');
     },
 
     // the voluntary-exit path — banks whatever milestone rewards were
@@ -216,7 +220,7 @@ export const createWorldSlice: SliceCreator<WorldSlice> = (set, get) => {
       const st = get();
       if (st.treasureOpened) {
         audio.play('treasure', 0.6);
-        st.notify('The chest sits empty — you already claimed its prize.');
+        st.notify('The chest is empty. You have taken its gold already.');
         return;
       }
       set({ treasureOpened: true, dirty: true });

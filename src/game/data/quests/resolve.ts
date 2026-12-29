@@ -39,13 +39,13 @@ export function sideQuestBlocker(
 ): string | null {
   if (q.needsQuest && !completedQuests.includes(q.needsQuest)) {
     const name = QUESTS.find((mq) => mq.id === q.needsQuest)?.name ?? q.needsQuest;
-    return `First: ${name}`;
+    return `Finish the quest "${name}" first.`;
   }
   if (q.requires?.length) {
     const missing = q.requires.filter((r) => !completed.includes(r));
     if (missing.length) {
       const names = missing.map((id) => questLabelById(id) ?? id);
-      return `First: ${names.join(', ')}`;
+      return `Do ${names.length > 1 ? 'these' : 'this'} first: ${names.join('; ')}`;
     }
   }
   if (q.needsAllegiance !== undefined && !meetsAllegiance(allegiance, q.needsAllegiance)) {
@@ -53,11 +53,11 @@ export function sideQuestBlocker(
   }
   if (q.needsAlliance && alliance !== q.needsAlliance) {
     return q.needsAlliance === 'leo'
-      ? 'Only for a knight sworn to the crown'
-      : "Only for one sworn to Cedric's rebellion";
+      ? 'Only a knight who has sworn to King Leo can do this.'
+      : 'Only a knight who has sworn to Cedric the Bull can do this.';
   }
   if (q.needsRep !== undefined && rep < q.needsRep) {
-    return `Needs ${q.needsRep}+ standing (have ${rep})`;
+    return `Your standing with this person must be at least ${q.needsRep}. It is ${rep} now.`;
   }
   return null;
 }
@@ -89,7 +89,7 @@ export function questLabelById(id: string): string | null {
   const ced = CEDRIC_WAR_QUESTS.find((q) => q.id === id);
   if (ced) return ced.label;
   // Wave 22 · so a guild errand chain's `requires` names its precursor
-  // ("First: Mill 6 planks...") instead of falling back to the raw id, the
+  // ("Do this first: Make 6 planks...") instead of falling back to the raw id, the
   // same reason CEDRIC_WAR_QUESTS gets its own check just above.
   for (const list of Object.values(GUILD_QUESTS)) {
     const hit = list.find((q) => q.id === id);
@@ -113,3 +113,6 @@ export function sideQuestGiverName(npcId: string): string {
   if (GUILD_BY_ID[npcId]) return GUILD_BY_ID[npcId].name;
   return NPC_BY_ID[npcId]?.name ?? 'someone';
 }
+
+/** whoever gives an errand, within a sentence: "King Leo", "the Woodsmen's Lodge" */
+export const giverInSentence = (npcId: string): string => `${npcId in GUILD_BY_ID ? 'the ' : ''}${sideQuestGiverName(npcId)}`;

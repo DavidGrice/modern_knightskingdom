@@ -183,8 +183,8 @@ export function loadoutNeeds(loadout: DefenderLoadout, tier: MeleeTier = 'base')
 // basket back rather than quietly consuming it. Any job may wear one:
 // carry capacity is a working stat, and a defender who also hauls is fine.
 export const CARRIERS: { id: CarrierTier; label: string; icon: string; blurb: string }[] = [
-  { id: 'basket', label: 'Basket', icon: '🧺', blurb: '+4 carried per trip' },
-  { id: 'cart', label: 'Hand Cart', icon: '🛒', blurb: '+10 carried per trip' },
+  { id: 'basket', label: 'Basket', icon: '🧺', blurb: 'Room for 4 more goods on every trip' },
+  { id: 'cart', label: 'Hand Cart', icon: '🛒', blurb: 'Room for 10 more goods on every trip' },
 ];
 
 /** the Armory item each tier spends — 1:1 with the tier's own name by design

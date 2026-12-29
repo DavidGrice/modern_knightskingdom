@@ -96,7 +96,7 @@ export const magpieHeld: Meeting = {
       busy: 'This one works our road, takes a third and says thank you. A third! People are starting to expect it. We are here to talk to her about the name of the trade.',
       leftThem: () => s.note('magpie'),
       thanks: () => ({
-        words: `${fell ? 'You! Do you know how long it takes to find one’s own left arm? Two days. It was in a tree.' : 'You! Of all the people I have bowed to on this road, you are easily the best.'} I had it all in hand, of course. Both hands, as you saw. Here. That is what I have left of this month. No, take it. I do not like to owe.`,
+        words: `${fell ? "You! Do you know how long it takes to find one's own left arm? Two days. It was in a tree." : 'You! Of all the people I have bowed to on this road, you are easily the best.'} I had it all in hand, of course. Both hands, as you saw. Here. That is what I have left of this month. No, take it. I do not like to owe.`,
         choices: [
           { words: 'Then we are even.', mark: 'coin', does: () => { s.give({ gold: 45 }); s.tell('The Magpie gives you 45 gold, and it is hard for her.', true, 'coin'); part(); } },
           { words: 'Give it back to those you took it from.', mark: 'hand', does: () => { s.note('kind'); return 'back'; } },
@@ -141,7 +141,7 @@ export const magpieLast: Meeting = {
               ...home,
               { words: 'Watch over this road, and let nobody rob my friends.', mark: 'shield', does: () => { friend('A road of my own, to keep safe. Now that is stealing the whole trade at one go. Done!'); s.leave(she); } },
               // (the crown pays nobody who has sworn to the Bull)
-              ...(s.now.outlawed ? [] : [{ words: 'A person gives herself up. The King’s knights are near.', mark: 'gate', does: () => 'sure' } as const]),
+              ...(s.now.outlawed ? [] : [{ words: "A person gives herself up. The King's knights are near.", mark: 'gate', does: () => 'sure' } as const]),
             ],
             leave: later,
           };
@@ -149,7 +149,7 @@ export const magpieLast: Meeting = {
         sure: () => ({
           words: 'Oh. I had hoped you would say something else. But I did ask, and I said a straight answer.',
           choices: [
-            { words: 'Take her to the King’s knights.', mark: 'gate', does: () => {
+            { words: "Take her to the King's knights.", mark: 'gate', does: () => {
               s.note('magpieTaken');
               s.give({ gold: 80 });
               s.tell('The crown pays you 80 gold for the Magpie. She walks ahead of you to the knights by herself.', true, 'crown');

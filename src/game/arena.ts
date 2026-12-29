@@ -16,6 +16,7 @@ import type { ItemId } from './types';
 import type { EnemyKind } from './data/enemies';
 import { ARENA_ORIGIN, ARENA_RADIUS } from './data/worlds';
 import { pick, randInt } from '@/lib/rng';
+import { inSentence } from '@/lib/words';
 import { exposeDebug } from '@/lib/debugHooks';
 import { ringPoint } from './spawnUtil';
 import type { EnemyDeps } from './waveDefense';
@@ -40,22 +41,22 @@ interface ArenaEnv {
 
 export const ARENA_ENVS: ArenaEnv[] = [
   {
-    id: 'earth', name: 'The Earthen Ring', blurb: 'The baseline pit — no gimmicks.',
+    id: 'earth', name: 'The Earthen Ring', blurb: 'Plain, even ground. It does not slow you down or hurt you.',
     floorColor: '#6b5a3d', wallColor: '#6b6b72',
     playerSpeedMult: 1, enemySpeedMult: 1, playerStaminaDrainMult: 1, ambientDamagePerSec: 0, lootMult: 1,
   },
   {
-    id: 'water', name: 'The Flooded Ring', blurb: 'Waterlogged footing slows everyone down.',
+    id: 'water', name: 'The Flooded Ring', blurb: 'You wade through water here. It slows everybody down.',
     floorColor: '#3d6b7a', wallColor: '#4a5a63',
     playerSpeedMult: 0.85, enemySpeedMult: 0.9, playerStaminaDrainMult: 1.15, ambientDamagePerSec: 0, lootMult: 1.05,
   },
   {
-    id: 'snow', name: 'The Frozen Ring', blurb: 'Poor footing, and worse visibility for foes at range.',
+    id: 'snow', name: 'The Frozen Ring', blurb: 'You walk through deep snow here. It slows you down.',
     floorColor: '#dfe6ea', wallColor: '#7a828c',
     playerSpeedMult: 0.9, enemySpeedMult: 1, playerStaminaDrainMult: 1, ambientDamagePerSec: 0, lootMult: 1.1,
   },
   {
-    id: 'lava', name: 'The Burning Ring', blurb: 'The ground itself hurts. The purses are heavier for it.',
+    id: 'lava', name: 'The Burning Ring', blurb: 'The ground is so hot that it hurts you. The rewards are bigger for it.',
     floorColor: '#3a2018', wallColor: '#5c2c1a',
     playerSpeedMult: 1, enemySpeedMult: 1, playerStaminaDrainMult: 1, ambientDamagePerSec: 0.4, lootMult: 1.25,
   },
@@ -221,7 +222,7 @@ export function tickArena(run: ArenaRun, st: ArenaTickStore, dt: number, deps: E
     arenaState.milestonesClaimed.push(m);
     const drop = rollArenaMilestoneLoot();
     st.addItems(drop, 'grant');
-    st.notify(`${m} kills! The arena rewards you.`, true, 'swords');
+    st.notify(`You have struck down ${m} foes! You earn a reward.`, true, 'swords');
 
     // Wave 43 (A5) · mini-boss — one champion-tier spawn per milestone,
     // credited/cleaned up exactly like every other arena mob (`arena: true`,
@@ -249,7 +250,7 @@ export function tickArena(run: ArenaRun, st: ArenaTickStore, dt: number, deps: E
     // arenaState.env itself, so this swap is visible the moment it lands.
     if (m !== ARENA_MILESTONES[0]) {
       arenaState.env = rollNextArenaEnv(arenaState.env ?? 'earth');
-      st.notify(`The ring shifts — welcome to ${ARENA_ENV_BY_ID[arenaState.env].name}!`, true, 'turn');
+      st.notify(`The arena changes: welcome to ${inSentence(ARENA_ENV_BY_ID[arenaState.env].name)}!`, true, 'turn');
     }
   }
 
@@ -261,7 +262,7 @@ export function tickArena(run: ArenaRun, st: ArenaTickStore, dt: number, deps: E
       arenaState.objective = null;
       const drop = rollArenaMilestoneLoot();
       st.addItems(drop, 'grant');
-      st.notify('Bonus objective complete! The arena rewards you further.', true);
+      st.notify('You were quick enough! You earn the bonus.', true);
     } else if (gameClock.now() >= obj.deadline) {
       // a redo, not a punishment — same forgiving tone as a missed
       // milestone: it just quietly stops offering this bonus

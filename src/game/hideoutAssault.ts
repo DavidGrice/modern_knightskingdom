@@ -43,7 +43,7 @@ import { goodsNamed, haulOf } from './plunder';
 import { onSessionReset } from './store/sessionHooks';
 import { audio } from '@/lib/audio';
 import { exposeDebug } from '@/lib/debugHooks';
-import { capital } from '@/lib/words';
+import { capital, counted } from '@/lib/words';
 
 /** metres from the camp's fire at which the player's coming begins the assault */
 export const STORM_REACH = 25;
@@ -177,7 +177,7 @@ export function stormHideout(destination: string, from: 'sentries' | 'waves' = '
   resetCampBurn();
   campBurn.site = destination;
   audio.play('horn', 0.6);
-  st.notify(`Storm ${site.band}' ${placeOf(site)}!`, true, 'swords');
+  st.notify(`Attack ${site.band}' ${placeOf(site)}!`, true, 'swords');
   return true;
 }
 
@@ -191,13 +191,13 @@ function campBurnt(site: HideoutSite, strength: number): void {
   st.addXp('combat', XP_PER_STRENGTH * strength);
   const share = st.payPlunderShare();
   audio.play('treasure', 0.8);
-  st.notify(`${capital(site.band)}' camp is burnt out! They will trouble no one for ${BURNT_DAYS} days. +${bounty} gold bounty.`, true, 'flame');
-  if (haulOf(share)) st.notify(`Taken back from their stores before the fire: ${goodsNamed(share)} of what was stolen from you.`, true, 'sack');
+  st.notify(`The camp of ${site.band} is burned down! They are no danger to anybody for ${BURNT_DAYS} days. +${bounty} gold.`, true, 'flame');
+  if (haulOf(share)) st.notify(`You took back goods that they had stolen from you: ${goodsNamed(share)}.`, true, 'sack');
   // G-16b · and its men still standing there — its gate sentries, its crossbowmen on the walls — give it up
   const enemies = useEnemyStore.getState();
   const left = bandMen(site.destination).filter((e) => e.mob.state !== 'dying');
   for (const e of left) enemies.remove(e.id);
-  if (left.length) st.notify('The last of them throw down their arms and go.');
+  if (left.length) st.notify('The last of them drop their weapons and run.');
 }
 
 /** The loss: the band keeps its camp and its strength; the counter-attack's men go, and what was burnt stands again. */
@@ -206,7 +206,7 @@ function fellBack(site: HideoutSite, why: AssaultLoss, run: WavesRun): void {
   for (const id of run.men) enemies.remove(id);
   resetCampBurn();
   // a knock-out says its own word as it carries him home
-  if (why === 'fled') useGameStore.getState().notify(`You fall back from ${site.band}' ${placeOf(site)}: they hold it still.`, true, 'flag');
+  if (why === 'fled') useGameStore.getState().notify(`You leave the ${placeOf(site)} of ${site.band}. It is still theirs.`, true, 'flag');
 }
 
 /** each of the band's men's health as the last tick saw it: a man whose health has fallen since was struck now. A wound
@@ -277,16 +277,16 @@ export function assaultWords(destination: string | null): AssaultWords | null {
   const phase = assaultPhase();
   const standing = bandMen(a.id).filter(inFight).length;
   // G-16b · the sentries still to fall are its men on the ground, as the phase counts them: not its walls' crossbowmen
-  if (phase === 'sentries') return { title: 'Cut down their sentries', words: `${whose}: ${bandMen(a.id).filter(onGround).length} still standing` };
+  if (phase === 'sentries') return { title: 'Defeat their guards', words: `${whose}: ${counted(bandMen(a.id).filter(onGround).length, 'guard')} left` };
   if (phase === 'waves') {
     const { run, sizes } = a.phases[assaultState.phase] as ReturnType<typeof wavesPhase>;
     const waves = sizes.length;
-    return { title: 'Hold off their counter-attack', words: `${whose}: wave ${Math.min(run.wave + 1, waves)} of ${waves}, ${standing} on the field` };
+    return { title: 'Fight off the rest of them', words: `${whose}: wave ${Math.min(run.wave + 1, waves)} of ${waves}, ${standing ? `${counted(standing, 'foe')} here now` : 'more are coming'}` };
   }
   const alight = CAMP_PARTS.filter((p) => campBurn.parts[p.id] !== undefined).length;
   return {
-    title: 'Put the camp to the torch',
-    words: `${whose}: ${alight} of ${CAMP_PARTS.length} set alight. Hold {interact} at each tent and at the stores`,
+    title: 'Burn down their camp',
+    words: `${whose}: ${alight < CAMP_PARTS.length ? `${alight} of ${CAMP_PARTS.length} set on fire. Hold {interact} at each tent, at the stores and at the barrels` : 'everything is on fire'}`,
     share: alight / CAMP_PARTS.length,
   };
 }

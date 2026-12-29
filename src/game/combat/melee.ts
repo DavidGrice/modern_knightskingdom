@@ -188,7 +188,7 @@ export function playerAttack(): boolean {
   const swingDmg = finisher ? dmg * COMBO_FINISHER_MULT : dmg; // reuses this swing's own `dmg`, already computed above from MELEE[kind]
   // one impact sound per SWING, not per body a sweep passes through
   audio.play('brick_collide', 0.8);
-  if (finisher) { audio.play('thud', 0.9); st.notify('Finishing blow!', true, 'swords'); }
+  if (finisher) { audio.play('thud', 0.9); st.notify('A finishing blow!', true, 'swords'); }
   for (const h of landed) landMeleeHit(h.e, h.d, swingDmg, finisher);
   return true;
 }

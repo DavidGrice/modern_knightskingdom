@@ -5,6 +5,7 @@
 // round home: he walks to it, then closes in from there (enemyAi/step.ts). The sides are kept in the directors' state
 // (state.ts's raidPlan) for G-04's minimap arrow.
 import { mulberry32 } from '@/lib/rng';
+import { listed } from '@/lib/words';
 import { roadEntry } from '@/game/data/road';
 import { HOME_X, HOME_Z } from '@/game/data/villagers';
 import { getNavGrid, navReachable } from '@/game/navgrid';
@@ -24,17 +25,16 @@ export function bearingFromHome(x: number, z: number): number {
   return Math.atan2(z - HOME_Z, x - HOME_X);
 }
 
-const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+const COMPASS = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
 /** G-04 · a side as the watch would call it: the compass point of a bearing from home (north is −z, as on the map) */
 export function sideName(bearing: number): string {
   const fromNorth = Math.atan2(Math.cos(bearing), -Math.sin(bearing)); // clockwise from −z
   return COMPASS[(Math.round(fromNorth / (Math.PI / 4)) + 8) % 8];
 }
 
-/** G-04 · a raid's sides as the watch would call them, each point once: "the south, the west and the south-east" */
+/** G-04 · a raid's sides as the watch would call them, each point once: "the south, the west and the southeast" */
 export function sidesNamed(sides: number[]): string {
-  const names = sides.map((b) => `the ${sideName(b)}`).filter((s, i, all) => all.indexOf(s) === i);
-  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0] ?? '';
+  return listed(sides.map((b) => `the ${sideName(b)}`).filter((s, i, all) => all.indexOf(s) === i));
 }
 
 /** a raid's seed, the day's: the same day draws the same sides */

@@ -1,9 +1,10 @@
 // CLN-07 · the store's companion slice: Tam the squire (recruiting and greeting him, his gear, loadout and
 // experience) and the falcon.
 import type { ChestplateTier, DefenderLoadout, ItemId } from '../../types';
-import { COMPANION_LINES, TAM_TITLE } from '../../data/companion';
+import { COMPANION_LINES } from '../../data/companion';
 import { DEFENDER_LOADOUTS, LOADOUT_REQUIRES } from '../../data/villagers';
 import { CHESTPLATE_BY_TIER, CHESTPLATE_ITEM, chestplateTierOf } from '../../data/armor';
+import { ITEMS } from '../../data/items';
 import { levelFromXp } from '../../data/ranks';
 import { audio } from '@/lib/audio';
 import { pick } from '@/lib/rng';
@@ -59,7 +60,7 @@ export const createCompanionSlice: SliceCreator<CompanionSlice> = (set, get) => 
       const levelBefore = levelFromXp(st.companion.xp ?? 0);
       const levelAfter = levelFromXp(xp);
       set({ companion: { ...st.companion, xp, level: levelAfter }, dirty: true });
-      if (levelAfter > levelBefore) st.notify(`Tam has grown stronger! (Lv ${levelAfter})`, true);
+      if (levelAfter > levelBefore) st.notify(`Tam is level\u00a0${levelAfter} now!`, true);
     },
 
     equipCompanionHelmet: () => {
@@ -77,7 +78,7 @@ export const createCompanionSlice: SliceCreator<CompanionSlice> = (set, get) => 
         dirty: true,
       });
       audio.play('brick_connect', 0.6);
-      st.notify('Tam dons a helmet from the Armory.');
+      st.notify('Tam puts on a helmet from the Armory.');
     },
 
     unequipCompanionHelmet: () => {
@@ -90,7 +91,7 @@ export const createCompanionSlice: SliceCreator<CompanionSlice> = (set, get) => 
         dirty: true,
       });
       audio.play('brick_collide', 0.5);
-      st.notify('Tam returns the helmet to the Armory.');
+      st.notify('Tam puts the helmet back in the Armory.');
     },
 
     equipCompanionChestplate: (tier) => {
@@ -99,7 +100,7 @@ export const createCompanionSlice: SliceCreator<CompanionSlice> = (set, get) => 
       if (worn === tier) return;
       const def = CHESTPLATE_BY_TIER[tier];
       if ((st.armory[def.item] ?? 0) <= 0) {
-        st.notify(`The Armory has no spare ${def.label.toLowerCase()}.`);
+        st.notify(`The Armory has no spare ${def.label}.`);
         return;
       }
       const armory = { ...st.armory };
@@ -110,7 +111,7 @@ export const createCompanionSlice: SliceCreator<CompanionSlice> = (set, get) => 
       armory[def.item] = (armory[def.item] ?? 0) - 1;
       set({ companion: { ...st.companion, gear: { ...st.companion.gear, chestplate: tier } }, armory, dirty: true });
       audio.play('brick_connect', 0.6);
-      st.notify(`Tam buckles on the ${def.label} — ${def.blurb}`);
+      st.notify(`Tam puts on the ${def.label}.`);
     },
 
     unequipCompanionChestplate: () => {
@@ -124,7 +125,7 @@ export const createCompanionSlice: SliceCreator<CompanionSlice> = (set, get) => 
         dirty: true,
       });
       audio.play('brick_collide', 0.5);
-      st.notify(`Tam returns the ${CHESTPLATE_BY_TIER[worn].label.toLowerCase()} to the Armory.`);
+      st.notify(`Tam puts the ${CHESTPLATE_BY_TIER[worn].label} back in the Armory.`);
     },
 
     setCompanionLoadout: (loadout) => {
@@ -133,7 +134,7 @@ export const createCompanionSlice: SliceCreator<CompanionSlice> = (set, get) => 
       const need = LOADOUT_REQUIRES[loadout];
       for (const [id, n] of Object.entries(need)) {
         if ((st.armory[id as ItemId] ?? 0) < (n as number)) {
-          st.notify('Not enough in the Armory to arm Tam that way.');
+          st.notify(`The Armory has no ${ITEMS[id as ItemId].name} for Tam.`);
           return;
         }
       }
@@ -148,7 +149,7 @@ export const createCompanionSlice: SliceCreator<CompanionSlice> = (set, get) => 
       }
       set({ companion: { ...st.companion, loadout }, armory, dirty: true });
       const label = DEFENDER_LOADOUTS.find((d) => d.id === loadout)?.label ?? loadout;
-      st.notify(`Tam is armed with ${label} from the Armory.`);
+      st.notify(`Tam takes the ${label} from the Armory.`);
     },
 
     unequipCompanionLoadout: () => {
@@ -159,7 +160,7 @@ export const createCompanionSlice: SliceCreator<CompanionSlice> = (set, get) => 
         armory[id as ItemId] = (armory[id as ItemId] ?? 0) + (n as number);
       }
       set({ companion: { ...st.companion, loadout: undefined }, armory, dirty: true });
-      st.notify('Tam returns his weapon to the Armory — bare-handed for now.');
+      st.notify('Tam puts his weapon back in the Armory and has none now.');
     },
 
     tameFalcon: () => {
@@ -167,7 +168,7 @@ export const createCompanionSlice: SliceCreator<CompanionSlice> = (set, get) => 
       if (st.falconTamed) return;
       set({ falconTamed: true, dirty: true });
       audio.play('falcon', 0.8);
-      st.notify('The falcon lands and stays — it will watch the land for you now.', true);
+      st.notify('The falcon is yours now! It will tell you when it sees something to gather.', true);
     },
 
     recruitCompanion: () => {
@@ -175,13 +176,13 @@ export const createCompanionSlice: SliceCreator<CompanionSlice> = (set, get) => 
       if (st.companionRecruited) return;
       set({ companionRecruited: true, dirty: true });
       audio.play('villager', 0.7);
-      st.notify(`Tam kneels, then rises at your side — ${TAM_TITLE}, from this day.`, true);
+      st.notify('Tam kneels, then stands up at your side. He is your squire now!', true);
     },
 
     greetCompanion: () => {
       const line = pick(COMPANION_LINES);
       audio.play('villager', 0.7, false);
-      get().notify(line, true);
+      get().notify(`Tam: "${line}"`, true);
     },
   };
 };
