@@ -1,9 +1,9 @@
 'use client';
-// Instanced rendering for repeated props (forest trees, rocks, herb patches) and pieces of the catalogue (fences, a crypt's
-// walls): a copy for each node is fine for a one-off prop, but a few dozen trees each paying that cost (plus a separate
-// draw call per sub-mesh) adds up. Here each sub-mesh's place in the model is baked into its own geometry, once, and every
-// node becomes one row in that sub-mesh's InstancedMesh — same visual result, one draw call per sub-mesh instead of one per
-// node.
+// Instanced rendering for repeated props (forest trees, rocks, herb patches) and pieces of the catalogue (all that the player
+// has placed, Buildings.tsx; a castle's on its sockets, SiteAssembly.tsx; fences, a crypt's walls): a copy for each node is
+// fine for a one-off prop, but a few dozen trees each paying that cost (plus a separate draw call per sub-mesh) adds up. Here
+// every node becomes one row in each sub-mesh's InstancedMesh: same visual result, one draw call per sub-mesh instead of one
+// per node.
 //
 // The rows are written when the nodes change and at no other time (placeInstances). They were drei's <Instances> until
 // 2026-12: a scene object for every part of every node, each worked out again and uploaded again on every frame — half
@@ -11,6 +11,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { isFlame } from '@/lib/flames';
+import { memoEach } from '@/lib/memo';
 import { materialsOf, meshesOf } from '@/lib/meshesOf';
 import { modelName } from '@/lib/modelName';
 import { standUpright } from '@/lib/obj/standUpright';
@@ -26,6 +27,10 @@ const SELF_LIT_INTENSITY = 0.18;
 export interface SubMesh {
   geometry: THREE.BufferGeometry;
   material: THREE.Material;
+  /** how it lies in its model, unless its geometry has that worked in */
+  lies?: THREE.Matrix4;
+  /** what its shadow is drawn with, if that is of a kind of its own: that of a cloth waves as well (lib/cloth.ts) */
+  shadow?: THREE.Material;
   /** when it is drawn, among what can be seen through: the higher the later (0 if nothing is said) */
   renderOrder?: number;
 }
@@ -35,8 +40,8 @@ export interface SubMesh {
  *
  * They reach the batch as ready-made objects, and react-three-fiber only disposes what it created from JSX — so before
  * this, every remount pinned another set of vertex buffers for good (three keeps an undisposed geometry's attributes
- * reachable through its vertex-array cache). A trip away and back re-creates every tree, herb, fence and rock group at
- * home, and every descent re-creates the crypt's walls.
+ * reachable through its vertex-array cache). A trip away and back re-creates every tree, herb and rock group at home.
+ * (Pieces of the catalogue have no need of it: what an InstancedPiece draws is there once, and stays.)
  *
  * Textures are deliberately left alone: a sub-mesh material is a clone, but its maps still belong to the shared GLTF
  * cache, and `material.dispose()` does not touch them. Both objects stay usable after dispose() — three uploads them
@@ -116,10 +121,12 @@ const _instanceSphere = new THREE.Sphere();
 const _instanceTint = new THREE.Color();
 const _UP = new THREE.Vector3(0, 1, 0);
 
-/** where `n` stands, its turn and its scale, as the matrix its row holds (scratch: read it before the next call) */
-function instanceMatrixOf(n: InstancedNode): THREE.Matrix4 {
+/** where `n` stands, its turn and its scale, as the matrix its row holds, for a part that `lies` so in the model (scratch:
+ *  read it before the next call) */
+function instanceMatrixOf(n: InstancedNode, lies?: THREE.Matrix4): THREE.Matrix4 {
   _instanceTurn.setFromAxisAngle(_UP, n.yaw);
-  return _instanceMatrix.compose(_instanceAt.set(n.x, n.y ?? 0, n.z), _instanceTurn, _instanceScale.setScalar(n.scale));
+  _instanceMatrix.compose(_instanceAt.set(n.x, n.y ?? 0, n.z), _instanceTurn, _instanceScale.setScalar(n.scale));
+  return lies ? _instanceMatrix.multiply(lies) : _instanceMatrix;
 }
 
 /** F-21 · the sphere that holds every instance of `geometry` placed as `nodes` (where each stands, its turn and its
@@ -132,51 +139,55 @@ function instanceMatrixOf(n: InstancedNode): THREE.Matrix4 {
  *  its own) as he turned away. And away from home the batch, holding a destination's rocks, kept home's quarry's
  *  sphere, 3 km off, and drew them nowhere. The flowers' fault of 2026-08-04 (#134), put right there by turning their
  *  culling off. */
-export function instancesSphere(geometry: THREE.BufferGeometry, nodes: readonly InstancedNode[], out = new THREE.Sphere()): THREE.Sphere {
+export function instancesSphere(geometry: THREE.BufferGeometry, nodes: readonly InstancedNode[], out = new THREE.Sphere(), lies?: THREE.Matrix4): THREE.Sphere {
   if (!geometry.boundingSphere) geometry.computeBoundingSphere();
   out.makeEmpty();
-  for (const n of nodes) out.union(_instanceSphere.copy(geometry.boundingSphere!).applyMatrix4(instanceMatrixOf(n)));
+  for (const n of nodes) out.union(_instanceSphere.copy(geometry.boundingSphere!).applyMatrix4(instanceMatrixOf(n, lies)));
   return out;
 }
 
 /** Write `nodes` into `mesh`, a row each: where it stands, and its tint. The batch then draws exactly these and is
- *  culled by the sphere that holds them. `mesh` must have been made with room for them.
+ *  culled by the sphere that holds them. `mesh` must have been made with room for them, and is of a part that `lies` so in
+ *  its model.
  *
  *  Every batch carries tints, white where a node has none: the graphics card needs one program for a batch with tints
  *  and another for one without, and each more to make is a stop of tens of milliseconds as the world comes up. */
-export function placeInstances(mesh: THREE.InstancedMesh, nodes: readonly InstancedNode[]): void {
+export function placeInstances(mesh: THREE.InstancedMesh, nodes: readonly InstancedNode[], lies?: THREE.Matrix4): void {
   nodes.forEach((n, i) => {
-    mesh.setMatrixAt(i, instanceMatrixOf(n));
+    mesh.setMatrixAt(i, instanceMatrixOf(n, lies));
     mesh.setColorAt(i, _instanceTint.set(n.color ?? '#ffffff'));
   });
   mesh.count = nodes.length;
   mesh.instanceMatrix.needsUpdate = true;
   if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  mesh.boundingSphere = instancesSphere(mesh.geometry, nodes, mesh.boundingSphere ?? undefined);
+  mesh.boundingSphere = instancesSphere(mesh.geometry, nodes, mesh.boundingSphere ?? undefined, lies);
 }
 
 const noRaycast = () => null;
 
 interface Batch {
   /** where each is: keep its identity while nothing in it changes (memoise it), for a new array is written out again */
-  nodes: InstancedNode[];
+  nodes: readonly InstancedNode[];
   /** see InstancedSubMeshes: off only for a small, compact patch */
   frustumCulled: boolean;
   /** whether it casts shadows and has them cast on it, as what stands in the world does */
   shadows?: boolean;
+  /** whether the mouse finds what is in it (which of its nodes: `instanceId`). three asks each of them in turn, so nobody
+   *  does who has no use for the answer. */
+  hit?: boolean;
 }
 
 /** One sub-mesh of a batch: an InstancedMesh with room for `capacity` rows, written when its nodes change. */
-function InstancedPart({ part, nodes, capacity, frustumCulled, shadows = true }: Batch & { part: SubMesh; capacity: number }) {
+function InstancedPart({ part, nodes, capacity, frustumCulled, shadows = true, hit = false }: Batch & { part: SubMesh; capacity: number }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
   // before the frame that first draws them: a layout effect, not an effect
-  useLayoutEffect(() => { if (mesh.current) placeInstances(mesh.current, nodes); }, [nodes]);
+  useLayoutEffect(() => { if (mesh.current) placeInstances(mesh.current, nodes, part.lies); }, [nodes]);
   return (
     <instancedMesh
       ref={mesh}
       args={[part.geometry, part.material, capacity]}
-      // nothing asks a batch what it hit, and three would test every row of it
-      raycast={noRaycast}
+      raycast={hit ? THREE.InstancedMesh.prototype.raycast : noRaycast}
+      customDepthMaterial={part.shadow}
       castShadow={shadows && !isFlame(part.material)}
       receiveShadow={shadows}
       renderOrder={part.renderOrder ?? 0}
@@ -195,7 +206,7 @@ function InstancedPart({ part, nodes, capacity, frustumCulled, shadows = true }:
  *  draw with one culling sphere round all of its instances (instancesSphere), so culling is right, and worth having,
  *  for a batch that is often out of sight as a whole: a quarry's rocks, a crypt's walls. Turn it off only for a small,
  *  compact patch (trees, herbs), where there is nothing to save. */
-export function InstancedSubMeshes({ subMeshes, nodes, ...as }: Batch & { subMeshes: SubMesh[] }) {
+export function InstancedSubMeshes({ subMeshes, nodes, ...as }: Batch & { subMeshes: readonly SubMesh[] }) {
   // An instanced buffer cannot grow, so a batch that outgrows it is made anew (the capacity is in its key). It never
   // shrinks either: a batch that did, each time a herb was picked, had fewer rows in its buffer than it was asked to
   // draw when the herb came back, which Chrome lets pass and Firefox answers by drawing nothing (2026-07-28).
@@ -248,10 +259,37 @@ export function InstancedProp({ url, nodes, selfLit = false, frustumCulled = tru
   return <InstancedSubMeshes subMeshes={subMeshes} nodes={nodes} frustumCulled={frustumCulled} />;
 }
 
-/** ...and as one of the same piece of the catalogue (Piece.tsx) */
-export function InstancedPiece({ type, ...batch }: Batch & { type: string }) {
-  const piece = usePiece(type);
-  const subMeshes = useMemo(() => subMeshesOf(piece), [piece]);
-  useDisposeSubMeshes(subMeshes);
-  return <InstancedSubMeshes subMeshes={subMeshes} {...batch} />;
+/** The same material for what is drawn in rows. three has one program for a mesh and another for a batch, and works out anew
+ *  which it needs each time a material goes from the one to the other: to share one would cost more than it saves. */
+const forRows = memoEach((material: THREE.Material) => material.clone());
+
+/** The meshes of a piece of the catalogue, which are the same for all that is ever drawn of it: those that are solid, and those
+ *  that are seen through, glass and fire. */
+const partsOf = memoEach((piece: THREE.Object3D) => {
+  piece.updateWorldMatrix(true, true);
+  const solid: SubMesh[] = [], clear: SubMesh[] = [];
+  for (const mesh of meshesOf(piece)) {
+    const { geometry, matrixWorld: lies, customDepthMaterial: shadow } = mesh, [material] = materialsOf(mesh);
+    if (material.transparent) clear.push({ geometry, material, lies });
+    else solid.push({ geometry, material: forRows(material), lies, shadow: shadow && forRows(shadow) });
+  }
+  return { solid, clear };
+});
+
+/** ...and as one of the same piece of the catalogue (Piece.tsx). What is seen through in that is drawn for each by itself: it
+ *  has its turn from the back to the front, among all else that is seen through. (Which of the nodes it is of says its
+ *  `userData.row`, as `instanceId` does of what is drawn in rows.) */
+export function InstancedPiece({ type, nodes, ...as }: Batch & { type: string }) {
+  const { solid, clear } = partsOf(usePiece(type)), { shadows = true, hit } = as;
+  return (
+    <>
+      <InstancedSubMeshes subMeshes={solid} nodes={nodes} {...as} />
+      {clear.flatMap(({ geometry, material, lies }, part) => nodes.map((node, row) => (
+        <mesh
+          key={`${part} ${row}`} geometry={geometry} material={material} matrixAutoUpdate={false} matrix={instanceMatrixOf(node, lies).clone()}
+          userData={{ row }} raycast={hit ? THREE.Mesh.prototype.raycast : noRaycast} castShadow={shadows && !isFlame(material)} receiveShadow={shadows}
+        />
+      )))}
+    </>
+  );
 }

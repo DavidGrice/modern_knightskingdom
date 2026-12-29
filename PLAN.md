@@ -16,6 +16,7 @@ Three things decide what gets built:
 ## What is there today
 
 - **Home:** building from single bricks to whole castles, a keep with a great hall, villagers with trades, farming, cooking, smithing, enchanting, seasons, weather, day and night.
+- **Large castles that stay quick:** pieces of one kind are drawn all at once, so a castle of a thousand pieces costs hardly more than one of three hundred.
 - **Fighting:** sword, halberd, spear, crossbow and longbow, on foot and on horseback; blocking, dodging, knockdowns; siege engines that swing, turn and shoot like the original's.
 - **Raids:** raiders come by the road at any hour after a horn has warned you, with rams and ladders. They steal from your stores, and a lost raid tears buildings down. Guards carry weapons from your forge, stand on your walls and follow orders. Cedric and two dragons come themselves.
 - **The world:** eight landscapes of the original to travel to, with King Leo and Queen Leonora, Richard the Strong, John of Mayne, Princess Storm and Cedric. Five guilds, three settlements to found, a trade caravan, the Sealed Crypt and an endless arena.
@@ -34,7 +35,6 @@ In the order David asked for. The first group is being worked on now. Pieces tha
 - **A new look for the whole interface,** in eight styles that each hold on every screen. Done: the front door, making a knight, the options, and what you see while playing. To do: a round instrument that joins map, compass and time of day; a large map; then every window that still wears the old look, from the satchel and crafting to the guild hall, the chronicle and the build view. The four new styles can be chosen once every screen wears them.
 - **Mark enemies:** press a key and the enemies you see light up, also through walls. Your guards then go for them and know where they are for a while.
 - **A real stable, storehouse, stockpile and palisade,** built of bricks in place of today's stand-ins.
-- **Large castles that do not slow the game down:** pieces of one kind are drawn all at once instead of one by one.
 - **Guards and raiders who keep their feet on the ground,** and the smaller faults around them.
 - **Glass and gems** one can see through, as in the original.
 - **Plain words** in all notices and errands.
