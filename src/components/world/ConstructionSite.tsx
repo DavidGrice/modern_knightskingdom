@@ -8,6 +8,7 @@
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { BUILDABLE_BY_ID } from '@/game/data/buildables';
+import { isGlass } from '@/lib/glass';
 import { materialsOf, meshesOf } from '@/lib/meshesOf';
 import { PASS, seeThrough } from '@/lib/seeThrough';
 import { usePiece, useShell } from './Piece';
@@ -26,13 +27,16 @@ function Plan({ type }: { type: string }) {
 }
 
 /** As much of the piece as is built, which is all of it below `top` (in the world). Its materials are this site's own: a plane
- *  that cut off a shared one would cut off every finished piece of its kind. */
+ *  that cut off a shared one would cut off every finished piece of its kind. And the plan, which is drawn last, is hidden behind
+ *  what is built by how near that is: glass has to say so here, or it would show the plan's yellow. */
 function Work({ type, top }: { type: string; top: number }) {
   const piece = usePiece(type);
   const [instance, plane] = useMemo(() => {
     const copy = piece.clone(true), cut = new THREE.Plane(new THREE.Vector3(0, -1, 0));
     for (const mesh of meshesOf(copy)) {
-      const own = materialsOf(mesh).map((material) => Object.assign(material.clone(), { clippingPlanes: [cut], clipShadows: true }));
+      const own = materialsOf(mesh).map((material) => Object.assign(material.clone(), {
+        clippingPlanes: [cut], clipShadows: true, ...(isGlass(material) && { depthWrite: true }),
+      }));
       mesh.material = Array.isArray(mesh.material) ? own : own[0];
     }
     return [copy, cut] as const;

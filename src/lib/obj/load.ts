@@ -8,8 +8,8 @@ import { colourTops } from '@/lib/brickTops';
 import { cutToShape } from '@/lib/cardCutout';
 import { unfurlObj } from '@/lib/cloth';
 import { lightFlames } from '@/lib/flames';
-import { meshesOf } from '@/lib/meshesOf';
-import { colourObj } from '@/lib/modelColours';
+import { materialsOf, meshesOf } from '@/lib/meshesOf';
+import { colourObj, ownColours } from '@/lib/modelColours';
 import { putObjRight } from '@/lib/modelPoses';
 import { PLASTIC } from '@/lib/plastic';
 import { smooth } from '@/lib/smooth';
@@ -60,6 +60,7 @@ async function readObj(base: string, file: string, materials: Materials | null):
 async function finished(file: string, model: THREE.Group): Promise<THREE.Group> {
   const parts = meshesOf(model);
   await putObjRight(file, parts);
+  await ownColours(file, (_, material) => parts.flatMap(materialsOf).filter(({ name }) => name === material));
   const worn = new Map<THREE.Material, THREE.Material>(); // several parts may wear one material: they still do
   const wear = (material: THREE.Material): THREE.Material => {
     if (!worn.has(material)) worn.set(material, cutToShape(plastic(material as THREE.MeshPhongMaterial)));

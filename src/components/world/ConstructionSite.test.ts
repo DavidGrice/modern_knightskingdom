@@ -4,13 +4,14 @@ import * as THREE from 'three';
 import { create } from 'zustand';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-// a wall as an exported model lies (its heights grow downwards), and a torch that burns on it
+// a wall as an exported model lies (its heights grow downwards), a torch that burns on it, and a window in it
 const H = vi.hoisted(() => ({ wall: null as unknown }));
 vi.mock('@/game/models', () => ({ useModels: (urls: readonly string[]) => urls.map(() => H.wall) }));
 
 import { BUILDABLE_BY_ID } from '@/game/data/buildables';
 import { measured } from '@/game/data/modelSizes';
 import { FlameMaterial, isFlame } from '@/lib/flames';
+import { glassOf, isGlass } from '@/lib/glass';
 import { meshesOf } from '@/lib/meshesOf';
 import { PASS, seeThrough } from '@/lib/seeThrough';
 import { boxOf } from '@/testing/measure';
@@ -23,6 +24,7 @@ const WALL = 'mc006', [w, h, d] = BUILDABLE_BY_ID[WALL].size, GROUND = 5, TIMES 
   H.wall = new THREE.Group().add(
     new THREE.Mesh(new THREE.BoxGeometry(across, high, deep).translate(0, -high / 2, 0), new THREE.MeshStandardMaterial({ color: '#777777' })),
     new THREE.Mesh(new THREE.PlaneGeometry(4, 8).translate(0, -high / 2, 0), new FlameMaterial(new THREE.Texture())),
+    new THREE.Mesh(new THREE.PlaneGeometry(4, 4).translate(8, -high / 2, 0), glassOf(new THREE.MeshStandardMaterial())),
   );
 }
 
@@ -62,9 +64,19 @@ describe('a building site', () => {
   it('has as much of the piece itself stand in it as is built, from the ground up', async () => {
     const { plan, built } = await site(0.25);
     expect(plan).toHaveLength(2);
-    expect(built.map((mesh) => [isFlame(mesh.material as THREE.Material), mesh.castShadow]).sort()).toEqual([[false, true], [true, false]]);
+    expect(built.map((mesh) => [isFlame(mesh.material as THREE.Material), isGlass(mesh.material as THREE.Material), mesh.castShadow]).sort()).toEqual([
+      [false, false, true], [false, true, false], [true, false, false],
+    ]);
     // a quarter of its height, half as large again, from the ground it stands on
     for (const mesh of built) expect(cutAt(mesh)).toEqual([[0, -1, 0, expect.closeTo(GROUND + 0.25 * h * TIMES, 9)]]);
+  });
+
+  it('has the plan hidden behind the panes that are in it, too, as behind all that is built', async () => {
+    const ofGlass = (meshes: THREE.Mesh[]) => meshes.map(({ material }) => material as THREE.Material).filter(isGlass);
+    const panes = ofGlass((await site(0.9)).built);
+    expect(panes.map(({ depthWrite, transparent }) => [depthWrite, transparent])).toEqual([[true, true]]);
+    // (elsewhere a pane says nothing of how near it is: what lies behind it may be drawn after it)
+    expect(ofGlass(meshesOf(H.wall as THREE.Object3D)).map(({ depthWrite }) => depthWrite)).toEqual([false]);
   });
 
   it('goes on in the same place as the work does, and leaves whatever else is drawn of its kind whole', async () => {

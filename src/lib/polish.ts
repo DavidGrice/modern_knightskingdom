@@ -31,14 +31,30 @@ function drawSurroundings(): THREE.DataTexture {
 
 const surroundings: { value: THREE.DataTexture | null } = { value: null };
 
+/** `streak`: how light that is which a spot mirrors, once its `normal` is known. For a shader that `mirrorSurroundings` has had. */
+export const STREAK = /* glsl */`
+	float streak;
+	{
+		vec3 mirrored = inverseTransformDirection( reflect( isOrthographic ? vec3( 0.0, 0.0, - 1.0 ) : - normalize( vViewPosition ), normal ), viewMatrix );
+		// (of these two each jumps where the circle closes, each in another place: the one that does not here is taken)
+		float bearing = atan( mirrored.x, mirrored.z ) * RECIPROCAL_PI2, bearingToo = fract( bearing );
+		if ( fwidth( bearingToo ) < fwidth( bearing ) ) bearing = bearingToo;
+		// the picture goes three times round
+		streak = texture2D( surroundings, vec2( 3.0 * bearing, 0.5 * mirrored.y ) ).r;
+	}
+`;
+
+/** gives `shader` the picture */
+export function mirrorSurroundings(shader: Pick<THREE.WebGLProgramParametersWithUniforms, 'uniforms' | 'fragmentShader'>): void {
+  surroundings.value ??= drawSurroundings();
+  shader.uniforms.surroundings = surroundings;
+  shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'uniform sampler2D surroundings;\nvoid main() {');
+}
+
 const MIRRORED = /* glsl */`
 #include <normal_fragment_maps>
-	vec3 mirrored = inverseTransformDirection( reflect( isOrthographic ? vec3( 0.0, 0.0, - 1.0 ) : - normalize( vViewPosition ), normal ), viewMatrix );
-	// (of these two each jumps where the circle closes, each in another place: the one that does not here is taken)
-	float bearing = atan( mirrored.x, mirrored.z ) * RECIPROCAL_PI2, bearingToo = fract( bearing );
-	if ( fwidth( bearingToo ) < fwidth( bearing ) ) bearing = bearingToo;
-	// the picture goes three times round
-	vec3 shows = diffuseColor.rgb * 0.7 * pow( texture2D( surroundings, vec2( 3.0 * bearing, 0.5 * mirrored.y ) ).r, 2.2 );
+${STREAK}
+	vec3 shows = diffuseColor.rgb * 0.7 * pow( streak, 2.2 );
 	diffuseColor.rgb = vec3( 1.0 );
 `;
 /** It is as bright as the light is that falls there, but gold stays gold in the green light off a meadow. */
@@ -55,10 +71,8 @@ export class PolishedMaterial extends THREE.MeshPhongMaterial {
   }
 
   override onBeforeCompile(shader: Pick<THREE.WebGLProgramParametersWithUniforms, 'uniforms' | 'fragmentShader'>): void {
-    surroundings.value ??= drawSurroundings();
-    shader.uniforms.surroundings = surroundings;
+    mirrorSurroundings(shader);
     shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', 'uniform sampler2D surroundings;\nvoid main() {')
       .replace('#include <normal_fragment_maps>', MIRRORED)
       .replace('#include <lights_fragment_end>', LIT);
   }

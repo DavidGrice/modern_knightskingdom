@@ -51,6 +51,10 @@ const PLAYING = /* glsl */`
 #endif
 `;
 
+/** Haze dims what is made of light. It adds no light of its own to it: that would show the black card again, the paler the
+ *  further off. */
+export const DIMMED_BY_HAZE = THREE.ShaderChunk.fog_fragment.replace('fogColor', 'vec3( 0.0 )');
+
 export class FlameMaterial extends THREE.MeshBasicMaterial {
   /** What `Material.clone` makes it with, and then copies the rest into it. `carried`: for a fire that goes from place to place
    *  (its drawings would follow each other the faster or the slower, or backward, as it went). */
@@ -65,9 +69,7 @@ export class FlameMaterial extends THREE.MeshBasicMaterial {
       .replace('void main() {', 'attribute vec4 flame;\nuniform float flameNow;\nvoid main() {')
       .replace('#include <uv_vertex>', PLAYING)
       .replace('#include <project_vertex>', FACING);
-    // Haze dims a fire. It adds no light of its own to it: that would show the black card again, the paler the further off.
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <fog_fragment>', THREE.ShaderChunk.fog_fragment.replace('fogColor', 'vec3( 0.0 )'));
+    shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', DIMMED_BY_HAZE);
   }
 
   override onBeforeRender(): void {

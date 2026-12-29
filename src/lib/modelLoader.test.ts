@@ -4,7 +4,7 @@ import { hasFile, loadGlb, modelLoader } from '@/testing/assets';
 import { isFlame } from './flames';
 import { isTree } from './landscape';
 import { meshesOf } from './meshesOf';
-import { colourGlb } from './modelColours';
+import { colourGlb, ownColours } from './modelColours';
 import { putGlbRight } from './modelPoses';
 import { loadObjMtl } from './obj/load';
 import { PLASTIC } from './plastic';
@@ -15,7 +15,7 @@ vi.mock('./modelPoses', async (original) => {
 });
 vi.mock('./modelColours', async (original) => {
   const real = await original<typeof import('./modelColours')>();
-  return { ...real, colourGlb: vi.fn(real.colourGlb) };
+  return { ...real, colourGlb: vi.fn(real.colourGlb), ownColours: vi.fn(real.ownColours) };
 });
 
 const CONVERTER = 'knightskingdom gltf_writer.py';
@@ -84,6 +84,20 @@ describe('ModelLoader', () => {
     expect([...stud.geometry.getAttribute('color').array]).toEqual([r, 0, 0, r, 0, 0, r, 0, 0].map((v) => expect.closeTo(v, 6)));
     expect([red, stud, flame, other].map((mesh) => isFlame(mesh.material))).toEqual([false, false, true, false]);
     for (const { material } of [red, other]) expect(material).toMatchObject({ name: '', vertexColors: false });
+  });
+
+  it('has the right colours before the studs take theirs from them', async () => {
+    vi.mocked(ownColours).mockImplementationOnce(async (_, wearing) => {
+      for (const material of wearing(0, '')) (material as THREE.MeshStandardMaterial).color.set('#20a015');
+    });
+    const [, stud] = await loaded(CONVERTER, null, png(0xa6b4caef));
+    // (as they are given, too: the colours of the file itself are turned into the screen's before)
+    expect(new THREE.Color().fromBufferAttribute(stud.geometry.getAttribute('color'), 0).getHexString()).toBe('20a015');
+  });
+
+  it('gives three toy figures their faces back, in place of the pictures that have their old numbers by now', async () => {
+    const heads = await loaded(CONVERTER, png(0xf2c4bda8), png(0xb4736a8c), png(0xf2ca5649), png(0xf6173855));
+    expect(heads.map(({ material }) => (material as THREE.Material).name)).toEqual(['tex116', 'tex116', 'tex115', 'tex111']);
   });
 
   it("cuts the bull's flag along its flames, and the lion's banner to a shield", async () => {

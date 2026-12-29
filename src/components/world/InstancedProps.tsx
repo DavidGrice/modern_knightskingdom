@@ -10,11 +10,11 @@
 // of all the objects in a new game, for things that never move.
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { isFlame } from '@/lib/flames';
 import { memoEach } from '@/lib/memo';
 import { materialsOf, meshesOf } from '@/lib/meshesOf';
 import { modelName } from '@/lib/modelName';
 import { standUpright } from '@/lib/obj/standUpright';
+import { castsShadow } from '@/lib/shadows';
 import { useFrame } from '@react-three/fiber';
 import { worldEnv } from '@/game/env';
 import { useModel } from '@/game/models';
@@ -195,7 +195,7 @@ function InstancedPart({ part, nodes, capacity, frustumCulled, shadows = true, h
       args={[part.geometry, part.material, capacity]}
       raycast={hit ? THREE.InstancedMesh.prototype.raycast : noRaycast}
       customDepthMaterial={part.shadow}
-      castShadow={shadows && !isFlame(part.material)}
+      castShadow={shadows && castsShadow(part.material)}
       receiveShadow={shadows}
       renderOrder={part.renderOrder ?? 0}
       frustumCulled={frustumCulled}
@@ -296,7 +296,7 @@ export function InstancedPiece({ type, nodes, ...as }: Batch & { type: string })
       {clear.flatMap(({ geometry, material, lies }, part) => nodes.map((node, row) => (
         <mesh
           key={`${part} ${row}`} geometry={geometry} material={material} matrixAutoUpdate={false} matrix={instanceMatrixOf(node, lies).clone()}
-          userData={{ row }} raycast={hit ? THREE.Mesh.prototype.raycast : noRaycast} castShadow={shadows && !isFlame(material)} receiveShadow={shadows}
+          userData={{ row }} raycast={hit ? THREE.Mesh.prototype.raycast : noRaycast} castShadow={shadows && castsShadow(material)} receiveShadow={shadows}
         />
       )))}
     </>

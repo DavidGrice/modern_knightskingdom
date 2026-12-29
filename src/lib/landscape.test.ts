@@ -5,6 +5,7 @@ import { dull, isLand, isTree, ROCKS } from './landscape';
 import { meshesOf } from './meshesOf';
 import { pictureName, pictureOn } from './modelPictures';
 import { WORLD_SCALE } from './scale';
+import { castsShadow } from './shadows';
 
 /** as a model file has it, white but for one green dot */
 const wearing = (name: string, more: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial => {
@@ -37,6 +38,14 @@ describe('what a landscape wears', () => {
       const material = wearing(name);
       expect(dull(material), name).toBe(material);
     }
+  });
+
+  it('is light on the rock behind it if it is a waterfall, and haze takes it away and adds none of its own', () => {
+    const fall = dull(wearing('tex203')).clone(), shader = { fragmentShader: THREE.ShaderLib.lambert.fragmentShader };
+    expect(fall).toMatchObject({ isMeshLambertMaterial: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    fall.onBeforeCompile(shader as never, null as never);
+    expect(shader.fragmentShader).toContain('mix( gl_FragColor.rgb, vec3( 0.0 ), fogFactor )');
+    expect(['tex203', 'tex199', 'tex184'].map((name) => castsShadow(dull(wearing(name))))).toEqual([false, true, true]);
   });
 
   it('is cut out of its card if it is a tree, which is drawn from both sides and hides what is behind it', () => {

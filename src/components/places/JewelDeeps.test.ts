@@ -65,3 +65,13 @@ it('leaves no dark behind when somebody goes away from down there', async () => 
   expect(worldEnv.under).toBe(0);
   mounted = await mountScene(createElement(JewelDeeps));
 });
+
+it('has its crystals drawn before all that one sees through, or they would show in front of the jewels heaped before them', () => {
+  const nearlySolid: number[] = [];
+  mounted.scene.traverse((o) => {
+    const { material, renderOrder } = o as THREE.InstancedMesh;
+    if (o instanceof THREE.InstancedMesh && (material as THREE.Material).transparent && (material as THREE.Material).depthWrite) nearlySolid.push(renderOrder);
+  });
+  expect(nearlySolid.length).toBeGreaterThan(0);
+  for (const order of nearlySolid) expect(order).toBeLessThan(0);
+});

@@ -25,6 +25,7 @@ describe('pictureIn', () => {
     ["the bull's flag on a ram", '/assets/props/lab/oc6096-1.glb', [1, 91]],
     ['the lattice of a jail', '/assets/props/buildings/oc6094-2.glb', [1, 161]],
     ['a bush', '/assets/props/scenery/l606400.glb', [264]],
+    ['what the figures at the first challenge ground wear for faces (lib/faces.ts)', '/assets/worlds/challenge-1.glb', [13, 16, 23, 27]],
   ])("knows them in the game's own files, by nothing but their data (this machine only): %s", (_, model, pictures) => {
     if (!hasFile(model)) return;
     const file = readFileSync(`public${model}`), json = JSON.parse(file.toString('utf8', 20, 20 + file.readUInt32LE(12)));
