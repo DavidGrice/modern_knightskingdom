@@ -4,5 +4,5 @@
 // stances.ts (limbs that go their own way) and hitboxes.ts.
 export type { RigJoint } from './rig/joints';
 export { preloadClip } from './rig/clips';
-export { assembleRiggedMinifig, type RiggedMinifig } from './rig/assemble';
+export { assembleRiggedMinifig, lookKey, type RiggedMinifig } from './rig/assemble';
 export { measureHitBoxes, measureHorse } from './rig/hitboxes';

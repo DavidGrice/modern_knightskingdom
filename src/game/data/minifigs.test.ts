@@ -5,9 +5,12 @@ import { TAM_CONFIG } from './companion';
 import { DYE_ROWS } from './dyes';
 import { KIND_FIGURE } from './enemies';
 import { PALETTE_SWATCHES } from './minifigs';
+import { villagerConfig } from './villagerLooks';
 
 const looks = (): FigureLook[] => [...Object.values(NPC_BY_ID).map(({ config }) => config), ...Object.values(KIND_FIGURE), TAM_CONFIG];
-const coloursOf = ({ armColor, handColor, legColor, hipColor }: FigureLook) => [armColor, handColor, legColor, hipColor].filter((n) => n !== undefined);
+const coloursOf = ({ armColor, handColor, legColor, hipColor, shirtColor, headgearColor }: FigureLook) => (
+  [armColor, handColor, legColor, hipColor, shirtColor, headgearColor].filter((n) => n !== undefined)
+);
 
 describe('how people look', () => {
   it("is as the original has it, for those who are the original's own", () => {
@@ -20,7 +23,8 @@ describe('how people look', () => {
 
   it('has no colour in it that the original\'s palette has none for: bright pink is what it says there', () => {
     const none = (n: number) => (n >= 84 && n <= 95) || (n >= 128 && n <= 143) || (n >= 152 && n <= 155) || (n >= 176 && n <= 191) || n >= 240;
-    for (const look of looks()) expect(coloursOf(look).filter(none), look.name).toEqual([]);
+    const folk = Array.from({ length: 840 }, (_, n) => villagerConfig({ id: `v${n}`, name: n % 2 ? 'Osric' : 'Hilda', job: 'idle' }));
+    for (const look of [...looks(), ...folk]) expect(coloursOf(look).filter(none), look.name).toEqual([]);
     expect([...PALETTE_SWATCHES, ...DYE_ROWS.flatMap(({ swatches }) => swatches)].filter(none)).toEqual([]);
   });
 

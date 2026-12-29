@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import type { FigureLook } from '@/game/types';
 import { loadedOnce } from '../loadCache';
+import { materialsOf } from '../meshesOf';
 import { loadPalette, paletteColor } from '../minifig';
 import { loadRest } from './clips';
 import { loadDonor } from './donors';
@@ -21,10 +22,21 @@ export type Hand = 'left' | 'right';
 export const HANDS: readonly Hand[] = ['left', 'right'];
 
 type Look = Omit<FigureLook, 'name'>;
-const COLOURED: Partial<Record<RigBone, 'armColor' | 'handColor' | 'legColor' | 'hipColor'>> = {
+/** what a figure is put together from (TypeScript asks for whatever a look may have) */
+const PUT_TOGETHER_FROM = Object.keys({
+  headDonor: 1, bodyDonor: 1, armColor: 1, handColor: 1, legColor: 1, hipColor: 1, shirtColor: 1, headgearColor: 1, bareHead: 1,
+} satisfies Record<keyof Look, 1>) as (keyof Look)[];
+/** What tells one look from another, for whoever keeps something by it: a figure, a picture. A name is no part of it. */
+export const lookKey = (look: Look): string => PUT_TOGETHER_FROM.map((part) => look[part]).join('|');
+
+const COLOURED: Partial<Record<RigBone, 'armColor' | 'handColor' | 'legColor' | 'hipColor' | 'shirtColor' | 'headgearColor'>> = {
+  head: 'headgearColor', body: 'shirtColor',
   leftarm: 'armColor', rightarm: 'armColor', lefthand: 'handColor', righthand: 'handColor',
   leftleg: 'legColor', rightleg: 'legColor', leftfoot: 'legColor', rightfoot: 'legColor', hips: 'hipColor',
 };
+
+/** the original's people's: a head is of one piece with its hat, and is told from it by this */
+const SKIN = /^glit018/;
 
 /** the names its parts are found by again in a copy */
 const jointName = (bone: RigBone) => `joint_${bone}`;
@@ -51,25 +63,30 @@ export function skeleton(own: Readonly<Partial<Record<RigBone, Joint>>>): Omit<R
 /** One of each look, which nobody plays with: those that are seen are copies of it, and share its shapes and materials. */
 const pattern = loadedOnce(async (look: Look): Promise<THREE.Group> => {
   const [head, body, colours] = await Promise.all([loadDonor(look.headDonor), loadDonor(look.bodyDonor), loadPalette()]);
-  const { group, joints } = skeleton(body.bones);
+  const { group, joints } = skeleton(body.bones), plain = look.shirtColor !== undefined;
+  const printed = (material: THREE.Material) => !!(material as THREE.MeshStandardMaterial).map;
   for (const bone of BONES) {
     const coloured = COLOURED[bone], number = coloured && look[coloured];
     const colour = number === undefined ? null : paletteColor(colours, number);
-    /** what is printed on keeps its picture's colours */
+    /** a face stays as it is, and what is printed on a dress that is not plain keeps its picture's colours */
+    const stays = (material: THREE.Material) => (bone === 'head' ? printed(material) || SKIN.test(material.name) : printed(material) && !plain);
     const dyed = (material: THREE.Material): THREE.Material => {
-      if (!colour || (material as THREE.MeshStandardMaterial).map) return material;
+      if (!colour || stays(material)) return material;
       const own = material.clone() as THREE.MeshStandardMaterial;
+      own.map = null;
       own.color.copy(colour);
       return own;
     };
     for (const mesh of (bone === 'head' ? head : body).bones[bone]?.meshes ?? []) {
+      // (the part of a head that has the face stays on)
+      if (bone === 'head' && look.bareHead && !materialsOf(mesh).some(printed)) continue;
       const own = mesh.clone();
       own.material = Array.isArray(mesh.material) ? mesh.material.map(dyed) : dyed(mesh.material);
       joints[bone].add(own);
     }
   }
   return group;
-}, (look) => [look.headDonor, look.bodyDonor, look.armColor, look.handColor, look.legColor, look.hipColor].join('|'));
+}, lookKey);
 
 /** A figure of this look. All of them are as tall as one another, 1.75 m: the King's crown and the Bull's horns come on top. */
 export async function assembleRiggedMinifig(look: Look): Promise<RiggedMinifig> {

@@ -4,25 +4,29 @@
 // data/npcs.ts) and renders via Npc.tsx, and the ring round her with all that
 // stands in it is in game/scenery.ts's list — this is the sand they fight on,
 // and who looks on.
-import { useMemo, useRef } from 'react';
+import { useRef } from 'react';
 import * as THREE from 'three';
 import { BATTLE_DOME, STORM_WORLD } from '@/game/data/world';
 import { useGameStore } from '@/game/store/gameStore';
 import { useEnemyStore } from '@/game/combat';
 import { playerState } from '@/game/playerState';
 import { figureTurn, yawTo } from '@/game/facing';
-import { defaultLookOf } from '@/game/data/villagerLooks';
 import RiggedFigure from '../character/RiggedFigure';
 import type { FigureLook } from '@/game/types';
 import Grounded from './Grounded';
 import { wrapAngle } from '@/lib/math';
 import { useWorldFrame } from './useWorldFrame';
 
+/** in the red, the green and the gray of the court */
+const COURTIER: FigureLook = {
+  name: 'A courtier', headDonor: 'minifiggenericgood00', bodyDonor: 'minifiggenericgood00',
+  armColor: 23, handColor: 18, hipColor: 34, legColor: 30,
+};
+
 /** Wave 57 (F6) · a courtier at the honour stand, to look at and no more: nobody of the court is to be had for it, and
  *  Storm is the duellist here. `x` and `z` are his place from the ring's middle. He looks at the middle of it, and at the
  *  player while a duel is on (any 'storm' enemy: what DialoguePanel.tsx takes for one, too). */
 function DuelSpectator({ x, z }: { x: number; z: number }) {
-  const config = useMemo<FigureLook>(() => ({ name: 'A courtier', ...defaultLookOf('battledome_spectator') }), []);
   const group = useRef<THREE.Group>(null);
   const yaw = useRef(0);
   useWorldFrame((_, dt) => {
@@ -36,7 +40,7 @@ function DuelSpectator({ x, z }: { x: number; z: number }) {
   });
   return (
     <group ref={group} position={[x, 0, z]}>
-      <RiggedFigure config={config} clip="anim_r_restpose" />
+      <RiggedFigure config={COURTIER} clip="anim_r_restpose" />
     </group>
   );
 }

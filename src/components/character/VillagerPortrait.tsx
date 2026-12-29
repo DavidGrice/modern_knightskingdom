@@ -13,7 +13,7 @@
 // with `toDataURL`, and caches the PNG — every row after that is a plain
 // `<img>`, not a live render.
 //
-// The cache is keyed on what a figure is put together from (useRig.ts), not on
+// The cache is keyed on what a figure is put together from (lookKey), not on
 // the villager's id: two who look alike share a portrait, and whoever is given
 // another look gets another.
 import { useEffect, useRef, useState } from 'react';
@@ -21,12 +21,9 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useHead } from './useHead';
 import { useRig } from './useRig';
 import type { FigureLook } from '@/game/types';
+import { lookKey } from '@/lib/minifigRig';
 
 const PORTRAIT_SIZE = 96;
-
-function keyFor(config: FigureLook): string {
-  return [config.headDonor, config.bodyDonor, config.armColor, config.handColor, config.legColor, config.hipColor].join('|');
-}
 
 const cache = new Map<string, string>();
 const queue: { key: string; config: FigureLook }[] = [];
@@ -38,7 +35,7 @@ function notify() {
 }
 
 function requestPortrait(config: FigureLook) {
-  const key = keyFor(config);
+  const key = lookKey(config);
   if (cache.has(key) || queued.has(key)) return;
   queued.add(key);
   queue.push({ key, config });
@@ -48,7 +45,7 @@ function requestPortrait(config: FigureLook) {
 /** The cached PNG for this look, or null while it's still queued/baking —
  *  callers fall back to something else (the old job icon) until it resolves. */
 export function usePortrait(config: FigureLook): string | null {
-  const key = keyFor(config);
+  const key = lookKey(config);
   const [, bump] = useState(0);
   useEffect(() => {
     const l = () => bump((n) => n + 1);
