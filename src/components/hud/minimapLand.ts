@@ -1,9 +1,10 @@
-// The land on the minimap (Minimap.tsx): one picture of it from above, browner the higher the ground stands and clear where
-// one cannot walk, with the square of the world it shows. It is painted once and kept until other ground is laid, for none
-// of it moves.
-import { getMountedRegion, groundVersion, homeGroundY, visitedGroundAt, visitedGroundBounds, visitedValley } from '@/game/ground';
+// The land on the minimap (Minimap.tsx): one picture of all of it from above, browner the higher the ground stands and clear
+// where there is none, with the square of the world it shows. It is painted once and kept until other ground is laid, for
+// none of it moves.
+import { clamp } from '@/lib/math';
+import { getMountedRegion, groundVersion, homeGroundY, visitedGroundAt, visitedGroundBounds } from '@/game/ground';
 import { WORLD_HALF } from '@/game/data/world';
-import type { WorldDestination } from '@/game/data/worlds';
+import { isOpenWorld, type WorldDestination } from '@/game/data/worlds';
 
 export interface MapLand {
   /** the middle of the map, in the world */
@@ -15,20 +16,20 @@ export interface MapLand {
   picture: HTMLCanvasElement | null;
 }
 
-/** points along each side of the picture: the large map has three pixels to each */
-export const LAND_POINTS = 128;
+/** points along each side of the picture: some two and a half metres apart in the widest of the worlds */
+export const LAND_POINTS = 512;
 const BROWN = [122, 98, 56] as const;
 /** how thickly the lowest ground is painted, and the highest */
 const LOWEST = 0.22, HIGHEST = 0.72;
-/** the line round a valley: the gold of the map's other borders, thin */
-const BORDER = [232, 193, 65, 255 * 0.45] as const;
 /** the map reaches this much further than the ground does */
 const MARGIN = 1.08;
+/** the small map shows no more than this many metres to each side of its middle: as much as all of the homestead */
+const NEAR = WORLD_HALF;
 
 let painted: { place: string | null; version: number; land: MapLand } | null = null;
 
-/** The land where the player is: at `dest`, or at home (null). A visited place's map is its own: of its valley, or where it
- *  has none (a challenge ground, the Crypt, the arena) of all its ground, about its own middle. */
+/** The land where the player is, all of it: at `dest`, or at home (null). A visited place's map is its own, about its own
+ *  middle: an open world's is the middle of its land, any other's (a challenge ground, the Crypt, the arena) its origin. */
 export function mapLand(dest: WorldDestination | null): MapLand {
   const place = dest?.id ?? null, version = groundVersion();
   if (painted?.place !== place || painted.version !== version) painted = { place, version, land: paint(dest) };
@@ -41,17 +42,18 @@ function paint(dest: WorldDestination | null): MapLand {
     const height = (x: number, z: number) => homeGroundY(x, z) || null;
     return { x: 0, z: 0, half: WORLD_HALF, picture: pictureOf(shadeLand(height, 0, 0, WORLD_HALF)) };
   }
-  const valley = visitedValley(dest.id);
-  if (valley) {
-    const { minX, maxX, minZ, maxZ } = valley.bounds, x = (minX + maxX) / 2, z = (minZ + maxZ) / 2;
-    const half = MARGIN * Math.max(maxX - minX, maxZ - minZ) / 2;
-    const height = (px: number, pz: number) => (valley.holds(px, pz) ? visitedGroundAt(px, pz) : null);
-    return { x, z, half, picture: pictureOf(drawBorder(shadeLand(height, x, z, half))) };
-  }
-  const { x, z } = dest.origin, b = getMountedRegion() === dest.id ? visitedGroundBounds() : null;
-  if (!b) return { x, z, half: dest.radius * MARGIN, picture: null };
+  const b = getMountedRegion() === dest.id ? visitedGroundBounds() : null;
+  if (!b) return { ...dest.origin, half: dest.radius * MARGIN, picture: null };
+  const { x, z } = isOpenWorld(dest.id) ? { x: (b.minX + b.maxX) / 2, z: (b.minZ + b.maxZ) / 2 } : dest.origin;
   const half = MARGIN * Math.max(x - b.minX, b.maxX - x, z - b.minZ, b.maxZ - z, 1);
   return { x, z, half, picture: pictureOf(shadeLand(visitedGroundAt, x, z, half)) };
+}
+
+/** The square of `land` that the map shows: all of it on the large one. Where that is too much to be read on the small one,
+ *  it is what lies round the player there, as far as there is land. */
+export function mapView(land: MapLand, { x, z }: { x: number; z: number }, large: boolean): { x: number; z: number; half: number } {
+  const half = large ? land.half : Math.min(land.half, NEAR), room = land.half - half;
+  return { x: clamp(x, land.x - room, land.x + room), z: clamp(z, land.z - room, land.z + room), half };
 }
 
 type Points = Uint8ClampedArray<ArrayBuffer>;
@@ -77,19 +79,6 @@ export function shadeLand(height: (x: number, z: number) => number | null, cx: n
     if (Number.isNaN(y)) return;
     points.set([...BROWN, 255 * (LOWEST + ((y - lowest) / range) * (HIGHEST - LOWEST))], at * 4);
   });
-  return points;
-}
-
-/** `points` with a line along the edge of the land, on the last points outside it */
-export function drawBorder(points: Points): Points {
-  const n = LAND_POINTS, land = (col: number, row: number) => col >= 0 && col < n && row >= 0 && row < n && points[(row * n + col) * 4 + 3] > 0;
-  const edge: number[] = [];
-  for (let row = 0, at = 0; row < n; row++) {
-    for (let col = 0; col < n; col++, at++) {
-      if (!land(col, row) && (land(col - 1, row) || land(col + 1, row) || land(col, row - 1) || land(col, row + 1))) edge.push(at);
-    }
-  }
-  for (const at of edge) points.set(BORDER, at * 4);
   return points;
 }
 

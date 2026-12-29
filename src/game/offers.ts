@@ -6,7 +6,7 @@
 import type { MarkName } from '@/lib/marks';
 import { inSentence } from '@/lib/words';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
-import { getMountedRegion, sampleTemplateGroundY } from './ground';
+import { getMountedRegion, sampleTemplateGroundY, visitedValley } from './ground';
 import { inPlay } from './inPlay';
 import { playerState } from './playerState';
 import { useGameStore, type GameState } from './store/gameStore';
@@ -23,13 +23,18 @@ export interface Offer {
 /** grounds that are nobody's to claim: the Crypt is another at every visit, and the arena is no place to build */
 const NOBODYS: ReadonlySet<string> = new Set(['dungeon', 'arena']);
 
+/** Whether people could live where the player stands: down in the valley. One may walk all over the mountains round it, but
+ *  neither settlers nor those who come to rob them find a way up there, and a plot would not stay there (claims.ts). A
+ *  challenge ground has no valley, and will do anywhere. */
+const inTheValley = (at: string): boolean => visitedValley(at)?.holds(playerState.x, playerState.z) ?? true;
+
 /** what is offered to the player where they are, or null */
 export function offerOf(st: Pick<GameState, 'destination' | 'claimedWorlds' | 'claimWorld' | 'notify'>): Offer | null {
   const at = st.destination;
   if (!at || NOBODYS.has(at)) return null;
   if (!st.claimedWorlds[at]) {
     // (its ground comes some frames after the player does: a plot laid out before that would lie at the wrong height)
-    return getMountedRegion() !== at ? null : {
+    return getMountedRegion() !== at || !inTheValley(at) ? null : {
       mark: 'flag',
       // (the plot is laid out round the player, wherever they are when they claim it)
       words: `Claim ${inSentence(WORLD_DESTINATION_BY_ID[at]?.name ?? 'this land')}`,

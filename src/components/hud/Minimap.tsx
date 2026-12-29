@@ -2,7 +2,8 @@
 // Canvas minimap (top-right): player arrow, resources, buildings, pond, NPC
 // and the build region. A key (M, unless rebound) toggles between compact and large.
 // Phase 23: instance-aware — every destination is its OWN map, about its own
-// middle at its own scale (minimapLand.ts), with its own landmarks. The homestead
+// middle at its own scale (minimapLand.ts), with its own landmarks. Of a wide one the
+// compact map shows what lies round the player, the large one all of it. The homestead
 // frame (pond/build region/nodes/merchant) never bleeds onto another realm.
 import { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '@/game/store/gameStore';
@@ -10,19 +11,18 @@ import { useAppStore } from '@/game/store/appStore';
 import { pressed } from '@/game/hotkeys';
 import { BUILD_REGION } from '@/game/data/buildables';
 import { BATTLE_DOME, CEDRIC_CAMP, CEDRIC_WORLD, KEEP_INTERIOR, POND, STORM_WORLD } from '@/game/data/world';
-import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
+import { isOpenWorld, WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { GUILD_BY_WORLD } from '@/game/data/guilds';
 import { courtHere, isNpcPresent } from '@/game/data/npcs';
 import { MERCHANT_SPOT, merchantPresent } from '@/game/data/trade';
 import { worldEnv } from '@/game/env';
 import { playerState } from '../fps/PlayerController';
-import { visitedValley } from '@/game/ground';
 import { foesIn } from '@/game/combat';
 import { buildingsIn } from '@/game/byWorld';
 import { villagerAt } from '@/game/villagerMobs';
 import { raidPlan } from '@/game/directors/state';
 import { HOME_X, HOME_Z, livesIn } from '@/game/data/villagers';
-import { mapLand } from './minimapLand';
+import { mapLand, mapView } from './minimapLand';
 import { useTouchPlay } from './TouchControls';
 
 export default function Minimap() {
@@ -60,8 +60,9 @@ export default function Minimap() {
       const S = canvas.width;
       const st = useGameStore.getState();
       const dest = st.destination ? WORLD_DESTINATION_BY_ID[st.destination] : null;
-      // the land under everything else, and the square of the world the map must show to hold all of it
-      const { x: cx, z: cz, half, picture } = mapLand(dest);
+      // the land under everything else, and the square of the world the map shows of it
+      const land = mapLand(dest), { picture } = land;
+      const { x: cx, z: cz, half } = mapView(land, playerState, large);
       const k = S / (half * 2); // world meters -> px
       const px = (x: number) => (x - cx + half) * k;
       const pz = (z: number) => (z - cz + half) * k;
@@ -72,7 +73,10 @@ export default function Minimap() {
       ctx.beginPath();
       ctx.roundRect(0, 0, S, S, 10);
       ctx.fill();
-      if (picture) ctx.drawImage(picture, 0, 0, S, S);
+      if (picture) {
+        const to = picture.width / (land.half * 2); // world meters -> its points
+        ctx.drawImage(picture, (cx - half - land.x + land.half) * to, (cz - half - land.z + land.half) * to, half * 2 * to, half * 2 * to, 0, 0, S, S);
+      }
 
       const cb = colorblindRef.current;
       if (!dest) {
@@ -108,8 +112,8 @@ export default function Minimap() {
           ctx.fill();
         }
       } else {
-        // where the player can walk: the land is his valley, or else this circle bounds him
-        if (!visitedValley(dest.id)) {
+        // how far the player can walk: an open world as far as it goes, any other as far as this circle
+        if (!isOpenWorld(dest.id)) {
           ctx.strokeStyle = 'rgba(232, 193, 65, 0.35)';
           ctx.lineWidth = 1;
           ctx.beginPath();
@@ -240,7 +244,7 @@ export default function Minimap() {
     };
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [large]);
 
   // the frame carries the lane treatment (HANDOFF §7.5: one minimap shape
   // per lane); the canvas just fills it

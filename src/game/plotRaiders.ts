@@ -1,7 +1,7 @@
 // F-19 · how a raider comes to a claimed plot: Defend the Plot's and a settlement raid's, whose core (waveDefense.ts)
 // says when one is due and of what kind. He comes up on a ring about the claimed flag — they came up on one about the
-// destination's origin, 95-170 m from it — on the ground the player can walk there, with a way on to the flag where the
-// grid has one, and makes for the flag (enemyAi/step.ts, by his mob's `plot`).
+// destination's origin, 95-170 m from it — down in the valley, with a way on to the flag where the grid has one, and
+// makes for the flag (enemyAi/step.ts, by his mob's `plot`).
 //
 // Apart from waveDefense.ts because it reads the stores, which that cannot (see its head): the two fights' runner
 // components hand it in as their `send`.
@@ -25,8 +25,8 @@ const CLEAR_OF_PLAYER = 12;
 
 type Point = { x: number; z: number };
 
-/** Whether (x, z) is ground the player can walk at `destId` — playerPhysics/collide.ts's own bounds: the valley and the
- *  claim's square, or where there is no valley (a challenge ground) the destination's circle. */
+/** Whether a raider may come up at (x, z): in the valley at `destId` or on the claim itself, or where there is no valley
+ *  (a challenge ground) within the circle the player can walk. */
 function onGround(destId: string, claim: Point, x: number, z: number): boolean {
   const dest = WORLD_DESTINATION_BY_ID[destId];
   if (!dest || getMountedRegion() !== destId) return false;

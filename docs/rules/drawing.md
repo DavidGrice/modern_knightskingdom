@@ -4,7 +4,7 @@
 - Every `.glb` comes through `useModel` (`src/game/models.ts`), never through drei's `useGLTF`. Every OBJ comes through `src/lib/obj/load.ts`.
 - Never "fix" a model file. What the converter got wrong is put right as a file loads, in a fixed order: for a `.glb` in `src/lib/modelLoader.ts`, for an OBJ in `finished` in `src/lib/obj/load.ts`. A new repair goes into both. What was wrong: [original-files.md](original-files.md).
 - A loaded model is shared by everybody who shows it: clone it before you change it.
-- One plastic for all bricks and people (`src/lib/plastic.ts`). Landscapes and trees have no shine (`src/lib/landscape.ts`). Gold and silver are `PolishedMaterial` (`src/lib/polish.ts`).
+- One plastic for all bricks and people (`src/lib/plastic.ts`). Landscapes and trees have no shine (`src/lib/landscape.ts`; the table `ROCKS` there says how much of a hillside one picture of rock or snow covers). Gold and silver are `PolishedMaterial` (`src/lib/polish.ts`).
 - Pictures the game knows by sight: `src/lib/modelPictures.ts`. Pictures cut out to a shape: `src/lib/cardCutout.ts`.
 - The top of a brick takes the color of its sides (`src/lib/brickTops.ts`). Code that recolors a model's material sets `vertexColors = false` if the studs are to follow.
 
@@ -29,6 +29,7 @@
 - `components/world/DayNight.tsx` alone lights the game, in every world. The hours of the day are the table `HOURS` in `src/game/env.ts` (`daylight()`); rooms and the Crypt are `ROOFED`. No scene brings a sun or a sky light of its own. Besides fires there are only a soft `glow` in each room (`src/game/data/interiors.ts`) and small lights on a few things, such as the workshop's table. Portraits have a canvas of their own and light themselves.
 - To check a color: a brick's lit side by clear day should be the palette's color times 0.85 to 1.
 - The sky is `src/game/data/skies.ts`, its light `skyLight()`. How far one sees is `HAZE` and `hazeReach()` in `src/game/env.ts`. The haze belongs to `DayNight.tsx` alone.
+- Hills and meadows are painted on the sky's four sides. Where a real plain goes on to the horizon, whatever is painted below that is hidden, and the painted hills come out of the haze the plain is lost in, the higher the higher one stands. Rain and mist hide all of them. (`Sky.tsx`, tested line by line in `Sky.test.ts`)
 - The grass at home is one material, `GRASS` in `components/world/grass.ts` (seasons, and holes under dug waterways).
 
 ## Looking at it without a graphics card

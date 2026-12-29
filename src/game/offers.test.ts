@@ -3,7 +3,7 @@ import { plate } from '@/testing/ground';
 import { buildChallengeState } from './buildChallenge';
 import { defendChallengeState, gatherChallengeState, joustChallengeState } from './challengeModes';
 import { DEFAULT_KEYBINDS } from './data/keybinds';
-import { WORLD_DESTINATIONS } from './data/worlds';
+import { TEMPLATE_ARRIVAL_SPAWN, WORLD_DESTINATIONS } from './data/worlds';
 import { mountGround, unmountGround } from './ground';
 import { dropKeys, pressKey, releaseKey } from './hotkeys';
 import { HOLD_MS, holdOffer, letOfferGo, offerHeld, offerOf } from './offers';
@@ -54,6 +54,15 @@ describe('what a place offers', () => {
     expect(offerOf(game())).toBeNull();
     mountGround('template-02', plate(0, 1, 0, 50));
     expect(offerOf(game())!.words).toBe('Claim the Tourney Grounds');
+  });
+
+  it('is the ground of a world only where people could live: down in its valley, not on the hills beyond it', () => {
+    const { x, z } = TEMPLATE_ARRIVAL_SPAWN[APPROACH], valley = plate(x, 4, z, 40);
+    valley.add(...plate(x + 60, 30, z, 20).children); // (up a cliff)
+    useGameStore.setState({ destination: APPROACH });
+    mountGround(APPROACH, valley);
+    const offeredAt = (dx: number) => { Object.assign(playerState, { x: x + dx, z }); return offerOf(game())?.words ?? null; };
+    expect([0, 35, 60, 35].map(offeredAt)).toEqual(["Claim the King's Approach", "Claim the King's Approach", null, "Claim the King's Approach"]);
   });
 
   it('is nothing at home, in the Crypt and in the arena, which are nobody\'s to claim', () => {
