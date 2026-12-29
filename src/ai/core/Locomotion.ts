@@ -321,10 +321,10 @@ function stepAgent(agent: Agent, dt: number): void {
   // multiplier (0.55 = "this trip takes 55% as long"), so the speed it implies
   // is its reciprocal.
   //
-  // A RUN is deliberately left alone. RUN_SPEED only ever carries a flee
-  // (flee.ts is the sole 'run' intent in the codebase), and Diligence/trade
-  // mastery are work stats — a diligent villager works faster, they do not
-  // panic faster. The walk is also capped AT the run pace: the theoretical
+  // A RUN is deliberately left alone. RUN_SPEED only ever carries a flight:
+  // from a foe (flee.ts, takeCover.ts) or from the rain (takeShelter.ts). And
+  // Diligence/trade mastery are work stats — a diligent villager works faster,
+  // they do not panic faster. The walk is also capped AT the run pace: the theoretical
   // best multiplier (0.55 × 0.88 = 0.484) would otherwise put a walking
   // villager at 1.86 m/s, above the run, which reads as skating rather than
   // as brisk. The cap only binds for a near-maxed veteran; every ordinary

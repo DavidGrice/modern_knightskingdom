@@ -2,8 +2,12 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { useGameStore } from '../gameStore';
 import { defenderStrike } from '../../defenders';
 import { SETTLEMENTS } from '../../data/settlements';
+import { tripSeconds } from '../../data/trips';
 import { JOBS, homeVillagers, tradesFor, villagerRequirement } from '../../data/villagers';
+import { worldEnv } from '../../env';
+import { NO_GIFTS } from '../../mosaic/gifts';
 import type { CharacterConfig, PlacedBuilding, Villager } from '../../types';
+import { SHELTER, setWorkSignal } from '../../workSignal';
 
 const HERO: CharacterConfig = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
 const game = () => useGameStore.getState();
@@ -225,6 +229,25 @@ describe('putting a villager to a trade', () => {
     expect([game().villagers, game().dirty]).toEqual([FOLK, false]);
     game().assignJob('h', 'miner');
     expect(game().villagerProgress.h).toBeGreaterThan(0);
+  });
+});
+
+describe('the trip that pays them', () => {
+  const NOON = 0.5, trip = tripSeconds({ id: 'wat', name: 'Wat', job: 'lumberjack' }, { perks: [], gifts: NO_GIFTS });
+  /** what comes in from a woodcutter whose doings the AI tells of as `kind`, in the time of one trip */
+  const wood = (kind: string) => {
+    game().newGame(HERO);
+    useGameStore.setState({ villagers: [{ id: 'wat', name: 'Wat', job: 'lumberjack' }], notify: () => undefined });
+    setWorkSignal('wat', { active: true, targetId: null, kind });
+    const before = game().inventory.wood ?? 0;
+    for (let t = 0; t <= trip; t += 0.5) game().tickVillagers(0.5);
+    return (game().inventory.wood ?? 0) - before;
+  };
+  beforeEach(() => { worldEnv.time = NOON; });
+
+  it('waits while they bring in a real load or sleep, and goes on while they are out of the rain', () => {
+    expect([wood('node'), wood('sleep')]).toEqual([0, 0]);
+    expect(wood(SHELTER)).toBeGreaterThan(0);
   });
 });
 

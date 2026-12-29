@@ -24,8 +24,17 @@ export function rollDay(): void {
   for (const fn of [...hooks]) fn(worldEnv.dayCount);
 }
 
+const sleepers: (() => void)[] = [];
+
+/** call `fn` each time the clock goes straight on to the dawn: nobody lives through the night then, and whoever would have
+ *  slept in it wakes as rested as if they had */
+export function onNightSkipped(fn: () => void): void {
+  sleepers.push(fn);
+}
+
 /** the clock on to the next dawn — a new day when it passes midnight to get there (it is not yet dawn after it) */
 export function wakeAtDawn(): void {
   if (worldEnv.time > DAWN) rollDay();
   worldEnv.time = DAWN;
+  for (const fn of sleepers) fn();
 }

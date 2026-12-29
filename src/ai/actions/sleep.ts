@@ -1,15 +1,19 @@
-// sleep: at night a villager goes to bed — their own (villagerSlice.ts's claimBed: each bed has one owner, and stands
-// where they live), or with none to be had, to their home spot.
+// sleep: at bedtime (data/villagers.ts) a villager goes to bed — their own (villagerSlice.ts's claimBed: each bed has one
+// owner, and stands where they live), or with none to be had, to their home spot — and gets up rested.
 import { useGameStore } from '@/game/store/gameStore';
-import { villagerHomeSpot } from '@/game/data/villagers';
+import { isBedtime, villagerHomeSpot } from '@/game/data/villagers';
+import { onNightSkipped } from '@/game/dayRollover';
 import { worldEnv } from '@/game/env';
 import { setWorkSignal, clearWorkSignal } from '@/game/workSignal';
 import type { Agent } from '../core/Agent';
+import { agentManager } from '../core/AgentManager';
 import type { Action, Activity, ActivityStatus, Context } from '../core/Reasoner';
 import { BOOL_CURVE } from '../core/curves';
 
 /** how near is there (metres) */
 const STOP_DISTANCE = 0.6;
+/** how much of a day in bed makes somebody rested who was worn out: a little less than a night, for the way there */
+const FULL_SLEEP = 0.25;
 
 class SleepActivity implements Activity {
   start(agent: Agent, _ctx: Context): void {
@@ -27,10 +31,13 @@ class SleepActivity implements Activity {
     setWorkSignal(agent.id, { active: true, targetId: null, kind: 'sleep' });
   }
 
-  update(_agent: Agent, _dt: number, _now: number): ActivityStatus {
+  update(agent: Agent, dt: number): ActivityStatus {
+    // Energy comes back here and nowhere else. Gathering and the farm go by it (gather.ts, farm.ts): when nothing gave it
+    // back, everybody was worn out some 17 minutes into a session, and nobody thought of their work again until the next.
+    agent.addNeed('energy', dt / (worldEnv.dayLength * FULL_SLEEP));
     // Same reasoning as FleeToSafetyActivity: stays RUNNING for as long as
-    // it keeps winning. `is_night` gates the action's own score to 0 at
-    // dawn, and pickAction's gated-running-action rule (5.6) means
+    // it keeps winning. `bedtime` gates the action's own score to 0 in the
+    // morning, and pickAction's gated-running-action rule (5.6) means
     // minDuration stops protecting it the instant that happens, so
     // something else wins the very next tick — this Activity doesn't
     // decide "morning," the reasoner does.
@@ -43,11 +50,8 @@ class SleepActivity implements Activity {
   }
 }
 
-// tiredness modulates HOW STRONGLY sleep is wanted once it's night — a
-// quadratic curve, not a bool: needs.energy rarely sits at exactly 1.0
-// except right at spawn, so a hard gate here would make sleep score zero
-// almost all the time. is_night is the hard on/off switch; this is not.
-const tirednessCurve = { type: 'quadratic' as const, m: 1, k: 0.5, b: 0, c: 0 };
+// The player's own night's sleep, and a knock-out, skip the villagers' night too.
+onNightSkipped(() => { for (const agent of agentManager.agents) agent.addNeed('energy', 1); });
 
 export const SLEEP: Action = {
   id: 'sleep',
@@ -56,9 +60,9 @@ export const SLEEP: Action = {
   interruptPriority: 3, // §5.6's own explicit override of needs' CATEGORY_INTERRUPT_PRIORITY default (1) — high enough to override casual work, well below flee_to_safety's 10
   minDuration: 2,
   cooldown: 0,
+  // The hour alone. How tired they are does not come into it: whoever has slept would be up again in the middle of the night.
   considerations: [
-    { name: 'is_night', input: () => (worldEnv.night > 0.6 ? 1 : 0), curve: BOOL_CURVE },
-    { name: 'tired', input: (agent) => 1 - agent.bb.needs.energy, curve: tirednessCurve },
+    { name: 'bedtime', input: () => (isBedtime(worldEnv.time) ? 1 : 0), curve: BOOL_CURVE },
   ],
   createActivity: () => new SleepActivity(),
 };

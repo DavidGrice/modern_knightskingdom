@@ -16,7 +16,7 @@ Raiders do not think this way: they are in `src/game/enemyAi/`. Sworn defenders 
 | `core/Locomotion`, `core/intentDrive` | turning a choice into steps and gestures |
 | `core/Memory` | a short diary for each agent; nothing in the game reads it yet |
 | `perception/` | eyes, ears, and what an agent believes about foes it has seen or heard |
-| `actions/` | one file for each thing an agent can do: gather, haul, tend a field, sleep, flee, take cover, fight, follow |
+| `actions/` | one file for each thing an agent can do: gather, haul, tend a field, sleep, get out of the rain, flee, take cover, fight, follow |
 | `sync/` | keeps the agents in step with the game's own lists of people |
 | `config/` | the numbers, as JSON, with notes on each |
 | `debug/` | the panel for watching an agent think |
@@ -25,7 +25,7 @@ Raiders do not think this way: they are in `src/game/enemyAi/`. Sworn defenders 
 
 1. Write it in `actions/`, after one that is like it (`gather.ts` for work, `flee.ts` for something without a target).
 2. Add it to the list in `actions/index.ts`.
-3. Name it for its kind of agent in `config/archetypes.json`. Without this it never runs, and nothing warns you.
+3. Name it for its kind of agent in `config/archetypes.json`. Without this it never runs (`actions/actions.test.ts` tells you).
 
 ## Watching it
 

@@ -66,6 +66,7 @@ function VillagerFigure({ villager }: { villager: Villager }) {
 
     // Downed (game/actorDowned.ts): hidden and frozen where they fell until they are up again, whatever their Agent wants
     if (applyDownedGate(vc, g)) return;
+    g.visible = !mob.indoors;
 
     // an intent of the Agent's that drives a figure takes the frame, the routine every other (ai/core/intentDrive.ts)
     const agent = agentManager.get(villager.id);

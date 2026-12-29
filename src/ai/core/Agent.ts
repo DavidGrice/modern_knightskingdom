@@ -40,6 +40,10 @@ import { agentManager, tierChangeHooks } from './AgentManager';
 import { useGameStore } from '@/game/store/gameStore';
 import { carryCapacityOf } from '@/game/data/attributes';
 import { tripTimes } from '@/game/data/trips';
+import { worldEnv } from '@/game/env';
+
+/** the length of day (seconds) that config/needs.json has its rates for */
+const RATED_DAY = 720;
 
 /** NPC_AI_SPEC §3.1 / PHASE_3_4_5_ACTUATION_AND_REASONER.md §3.1 — the
  *  output crossing the decision→actuation boundary. Written by the
@@ -280,12 +284,14 @@ export class Agent {
     }
   }
 
+  /** Needs go by the day: with the day set longer or shorter than the one the rates are written for, they drain as much
+   *  slower or faster, and nobody is worn out before the evening of a long one. */
   private decayNeeds(dt: number) {
     if (dt <= 0) return;
-    const n = this.bb.needs;
+    const n = this.bb.needs, spent = dt * (RATED_DAY / worldEnv.dayLength);
     for (let i = 0; i < NEED_IDS.length; i++) {
       const id = NEED_IDS[i];
-      const v = n[id] - this.needs[id].decayPerSec * dt;
+      const v = n[id] - this.needs[id].decayPerSec * spent;
       n[id] = v < 0 ? 0 : v;
     }
   }

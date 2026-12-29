@@ -7,7 +7,7 @@ import { inWorld, isBuilt, isHomeBuilding } from '../../types';
 import { roadEntry } from '../../data/road';
 import { arriveByRoad, villagerMobs } from '../../villagerMobs';
 import { npcMobs } from '../../npcMobs';
-import { workSignals } from '../../workSignal';
+import { SHELTER, workSignals } from '../../workSignal';
 import { tripSeconds } from '../../data/trips';
 import { attrsOf, tradeLevelOf, tradeXpOf, SIDE_GOODS } from '../../data/attributes';
 import { bestStore } from '../../storage';
@@ -715,7 +715,8 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
           // exactly where it left off once the AI stops driving this villager
           // (dusk, no reachable node, reassigned) — Phase 24B's own fallback
           // then picks the same villager back up seamlessly, unaffected.
-          if (workSignals[v.id]?.active) continue;
+          // (It also pays whoever waits for the end of the rain: workSignal.ts's SHELTER.)
+          if (workSignals[v.id]?.active && workSignals[v.id].kind !== SHELTER) continue;
           const jobDef = JOB_BY_ID[v.job];
           const trip = tripSeconds(v, st);
           // L66 · the trip only runs down while they are actually somewhere
