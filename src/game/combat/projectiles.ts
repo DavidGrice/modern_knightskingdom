@@ -14,6 +14,7 @@ import { groundYIn } from '../ground';
 import { emitSound, SOUND_LOUDNESS } from '@/ai/perception/sounds';
 import { enemyBeliefId } from '@/ai/perception/Belief';
 import { PERK_FX } from '../data/effects';
+import { RANGED } from '../data/ranged';
 import { combatState, onBattlement } from './state';
 import { foesIn, type EnemyData } from './enemyStore';
 import { damagePlayer } from './playerDamage';
@@ -82,10 +83,9 @@ function loose(kind: 'bolt' | 'arrow', speed: number, damage: number): void {
 
 /** the player's ranged cooldowns: a bolt every 1.1 s, an arrow every 1.3 s (CombatController.tsx's rangedCd) — G-10:
  *  his third-person shot's clip is fitted to them (PlayerAvatar.tsx) */
-export const RANGED_CD = { crossbow: 1.1, longbow: 1.3 } as const;
+export const RANGED_CD = { crossbow: RANGED.crossbow.cd, longbow: RANGED.longbow.cd } as const;
 
-/** Shoot the crossbow, for one bolt. A bolt is made and spent, out of a slow weapon, so that it hits much harder than a
- *  swing of a sword (3): one drops a skeleton, two a bandit. */
+/** Shoot the crossbow, for one bolt. */
 export function fireBolt(): boolean {
   const st = useGameStore.getState();
   if ((st.inventory.crossbow ?? 0) < 1) return false;
@@ -95,7 +95,7 @@ export function fireBolt(): boolean {
     return false;
   }
   st.addItems({ bolt: -1 });
-  loose('bolt', 30, 7);
+  loose('bolt', 30, RANGED.crossbow.dmg);
   audio.play('crossbow', 0.8);
   return true;
 }
@@ -111,8 +111,7 @@ export const bowDrawn = (): number =>
   combatState.drawStart > 0 ? Math.min(1, (gameClock.now() - combatState.drawStart) / (FULL_DRAW_TIME * 1000)) : 0;
 
 /** Loose the longbow, for one arrow: `power`, 0 to 1, is how far it was drawn, and an arrow flies the faster and hits the
- *  harder for it. A snap shot does less than a bolt, a full draw more than anything else in the game, for it takes
- *  standing still. False, and no arrow spent, when it was let go too early. */
+ *  harder for it (data/ranged.ts). False, and no arrow spent, when it was let go too early. */
 export function fireArrow(power: number): boolean {
   const st = useGameStore.getState();
   if ((st.inventory.longbow ?? 0) < 1) return false;
@@ -123,7 +122,8 @@ export function fireArrow(power: number): boolean {
     return false;
   }
   st.addItems({ arrow: -1 });
-  loose('arrow', 26 + power * 20, 6 + power * 10);
+  const { snap, dmg } = RANGED.longbow;
+  loose('arrow', 26 + power * 20, snap + power * (dmg - snap));
   audio.play('longbow', 0.85);
   return true;
 }

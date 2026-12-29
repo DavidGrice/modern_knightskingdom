@@ -5,7 +5,8 @@ import { materialsOf } from '../meshesOf';
 import { PolishedMaterial } from '../polish';
 import { loadDonor } from './donors';
 import { UNIT } from '../scale';
-import { loadMould, MOULDS, type Mould } from './moulds';
+import { gripOn, metalOn } from './finishes';
+import { loadMould, MOULDS, type Made, type Mould } from './moulds';
 
 describe.skipIf(!hasFile('/assets/minifigs/minifigkingleo01.obj'))("the original's things to hold and wear (this machine only)", () => {
   it('are each as large as there, and stand in the hand as there: from the middle of the ring of its fingers', async () => {
@@ -37,27 +38,96 @@ describe.skipIf(!hasFile('/assets/minifigs/minifigkingleo01.obj'))("the original
     `);
   });
 
-  it('are one of each for everybody, and one of each steel', async () => {
+  it('are one of each for everybody, and one of each metal and grip', async () => {
     const plain = await loadMould({ mould: 'halberd' });
     expect(await loadMould({ mould: 'halberd' })).toBe(plain);
-    const blued = await loadMould({ mould: 'halberd', steel: 'blued' });
-    expect(await loadMould({ mould: 'halberd', steel: 'blued' })).toBe(blued);
-    expect(blued).not.toBe(plain);
-    expect(blued.geometry).toBe(plain.geometry);
-    // (it is of two colours, and each goes the same part of the way to blue)
-    const colours = (thing: THREE.Mesh) => materialsOf(thing).map((material) => (material as THREE.MeshPhongMaterial).color);
-    expect(new Set(colours(plain).map((colour) => colour.getHexString())).size).toBe(2);
-    const blue = new THREE.Color('#6f7480');
-    colours(plain).forEach((was, i) => expect(colours(blued)[i].b - was.b).toBeCloseTo((blue.b - was.b) * 0.375, 6));
+    const blued = await loadMould({ mould: 'halberd', metal: 'blued', grip: 'ash' });
+    expect(await loadMould({ mould: 'halberd', metal: 'blued', grip: 'ash' })).toBe(blued);
+    expect(await loadMould({ mould: 'halberd', metal: 'blued' })).not.toBe(blued);
+    // they share their corners, and what is of the same stuff its material
+    expect(blued.geometry).not.toBe(plain.geometry);
+    expect(blued.geometry.getAttribute('position')).toBe(plain.geometry.getAttribute('position'));
+    const [ash, metal] = materialsOf(blued), sword = await loadMould({ mould: 'sword', metal: 'blued', grip: 'ash' });
+    expect(new Set(materialsOf(sword))).toEqual(new Set([ash, metal]));
   });
 
-  it("are polished as the King's own sword and crown are", async () => {
+  it('are of their metal where they are of metal, and of their grip where the hand has hold of them', async () => {
+    /** from where to where up and down each stuff is found, in units (a crossbow: from back to front) */
+    const where = async (made: Made, along: 'y' | 'z' = 'y') => {
+      const thing = await loadMould(made), corners = thing.geometry.getAttribute('position'), index = thing.geometry.index!;
+      expect(index.count).toBe((await loadMould({ mould: made.mould })).geometry.getAttribute('position').count);
+      const materials = materialsOf(thing);
+      return Object.fromEntries(thing.geometry.groups.map(({ start, count, materialIndex }) => {
+        const at = Array.from({ length: count }, (_, i) => (along === 'y' ? corners.getY(index.getX(start + i)) : corners.getZ(index.getX(start + i))) / UNIT);
+        const of = materials[materialIndex!], is = of === metalOn(of, 'steel', 'oak') ? 'steel' : of === gripOn(of, 'steel', 'oak') ? 'oak' : 'own';
+        return [is, `${Math.round(Math.min(...at))} to ${Math.round(Math.max(...at))}`];
+      }));
+    };
+    const metal = 'steel', grip = 'oak';
+    expect(await where({ mould: 'sword', metal, grip })).toMatchInlineSnapshot(`
+      {
+        "oak": "-5 to 3",
+        "steel": "3 to 26",
+      }
+    `);
+    expect(await where({ mould: 'greatsword', metal, grip })).toMatchInlineSnapshot(`
+      {
+        "oak": "-5 to 3",
+        "steel": "-9 to 36",
+      }
+    `);
+    expect(await where({ mould: 'halberd', metal, grip })).toMatchInlineSnapshot(`
+      {
+        "oak": "-17 to 39",
+        "steel": "33 to 55",
+      }
+    `);
+    expect(await where({ mould: 'spear', metal, grip })).toMatchInlineSnapshot(`
+      {
+        "oak": "-14 to 26",
+        "steel": "25 to 44",
+      }
+    `);
+    expect(await where({ mould: 'crossbow', metal, grip }, 'z')).toMatchInlineSnapshot(`
+      {
+        "oak": "-10 to 14",
+        "own": "-1 to 7",
+        "steel": "4 to 16",
+      }
+    `);
+    expect(await where({ mould: 'bow', metal, grip })).toMatchInlineSnapshot(`
+      {
+        "oak": "-17 to 25",
+        "own": "-18 to 26",
+        "steel": "-21 to 29",
+      }
+    `);
+    expect(await where({ mould: 'arrow', metal, grip })).toMatchInlineSnapshot(`
+      {
+        "own": "3 to 5",
+        "steel": "2 to 7",
+      }
+    `);
+    expect(await where({ mould: 'bolt', metal, grip }, 'z')).toMatchInlineSnapshot(`
+      {
+        "own": "-8 to 6",
+        "steel": "5 to 8",
+      }
+    `);
+  });
+
+  it("are polished as the King's own sword and crown are, and all of one metal where the original's is", async () => {
     const [sword, crown] = [await loadMould({ mould: 'greatsword' }), (await loadDonor('minifigkingleo01')).parts.get(27)!];
-    for (const [steel, own] of [['silver', sword], ['gold', crown]] as const) {
-      const { material, geometry } = await loadMould({ mould: 'halberd', steel });
+    for (const [metal, own] of [['silver', sword], ['gold', crown]] as const) {
+      const [material, ...more] = materialsOf(await loadMould({ mould: 'greatsword', metal }));
+      expect(more).toEqual([]);
       expect(material).toBeInstanceOf(PolishedMaterial);
       expect((material as PolishedMaterial).color.getHexString()).toBe((own.material as PolishedMaterial).color.getHexString());
-      expect(geometry).toBe((await loadMould({ mould: 'halberd' })).geometry);
     }
+    // iron is the original's own gray, on a great sword as well; and what is of iron with a plain grip looks as it did
+    const [iron] = materialsOf(await loadMould({ mould: 'greatsword', metal: 'iron' })) as THREE.MeshStandardMaterial[];
+    const [gray] = materialsOf(await loadMould({ mould: 'sword' })) as THREE.MeshStandardMaterial[];
+    expect(iron.color.getHexString()).toBe(gray.color.getHexString());
+    expect(materialsOf(await loadMould({ mould: 'sword', metal: 'iron' }))).toEqual([gray]);
   });
 });

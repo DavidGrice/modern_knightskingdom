@@ -88,10 +88,10 @@ export const figures = {
   useIdleFidget: () => ({ clip: 'anim_r_restpose', loop: true, onClipEnd: () => undefined }),
 };
 
-/** in place of lib/rig/moulds: an empty mesh by the name of the thing, and of the steel it is made of if that is not its own */
+/** in place of lib/rig/moulds: an empty mesh by the name of the thing, and of the metal it is made of if that is not iron */
 export const moulds = {
-  loadMould: async ({ mould, steel }: { mould: string; steel?: string }) => (
-    Object.assign(new THREE.Mesh(), { name: steel ? `${steel} ${mould}` : mould })
+  loadMould: async ({ mould, metal = 'iron' }: { mould: string; metal?: string }) => (
+    Object.assign(new THREE.Mesh(), { name: metal === 'iron' ? mould : `${metal} ${mould}` })
   ),
   preloadMoulds() {},
 };
