@@ -15,7 +15,7 @@ Three things decide what gets built:
 
 ## What is there today
 
-- **Home:** building from single bricks to whole castles, a keep with a great hall, a stable with your horses in its stalls, villagers in straw hats, hoods and plain cloth, each with a trade, who spend their evenings by your fire, run for a roof when it rains, and sleep in huts of their own with lit windows, farming, cooking, smithing, enchanting, seasons, weather, day and night.
+- **Home:** building from single bricks to whole castles, a keep with a great hall, a stable with your horses in its stalls, villagers in straw hats, hoods and plain cloth, each with a trade, who spend their evenings by your fire, run for a roof when it rains, sleep in huts of their own with lit windows, and tell you what happened and what they need, farming, cooking, smithing, enchanting, seasons, weather, day and night.
 - **Large castles that stay quick:** pieces of one kind are drawn all at once, so a castle of a thousand pieces costs hardly more than one of three hundred.
 - **Fighting:** sword, halberd, spear, crossbow and longbow, on foot and on horseback; blocking, dodging, knockdowns; siege engines that swing, turn and shoot like the original's.
 - **Raids:** raiders come by the road at any hour after a horn has warned you, with rams and ladders. They steal from your stores, and a lost raid tears buildings down. Guards carry weapons from your forge, stand on your walls and follow orders. Mark the enemies you see with a key, and they light up, also through walls: for a while your side knows where they are and goes for them first. Cedric and two dragons come themselves.
@@ -23,7 +23,7 @@ Three things decide what gets built:
 - **The open road:** by day somebody is always on the way somewhere, at home and in the eight worlds, and tells you what is really going on in the realm. Every few minutes something happens: a peddler, a pilgrim who has lost his way, a carter with a broken pole, a family looking for a home, a campfire by night. Highwaymen want your purse and ask before they draw: pay, talk, run or fight. Some people remember you days later, and one of them, the Magpie, you meet three times.
 - **Richard's campaign:** six challenges with the original's recorded voices, ending in your knighthood.
 - **Outlaws:** two bands that grow by the day. Each has a captain with a name and a face, who leads its raids. One who gets away or beats you comes back stronger and has not forgotten it; one who falls makes room for the next. Each fights in a way of their own, and to the end in their own camp. You can storm their camp, or besiege their stronghold with your own engines and hired crews.
-- **The Chronicle:** what happened to your kingdom, day by day: raids, dragons, fallen walls, newcomers. Travelers speak of the latest of it.
+- **The Chronicle:** what happened to your kingdom, day by day: raids, dragons, fallen walls, newcomers. Your people and travelers speak of the latest of it.
 - **Getting on:** seven skills, whose 28 talents you wake by laying colored plates on a shield of your own (five shields and three floors, each with its gifts), six ranks from Peasant to Marshal, equipment in several grades, a squire named Tam, three levels of difficulty and New Game+.
 - **Words:** all notices, errands and descriptions are plain, whole sentences, and an errand says what counts for it. (The older windows still wait for their new look.)
 - **On your device:** mouse and keyboard, gamepad or touch, in four styles of the interface, with saves on the server or in the browser.

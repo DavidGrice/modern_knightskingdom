@@ -17,6 +17,8 @@ export interface VillagerMob {
   arriving?: boolean;
   /** the house they are in, out of the rain (ai/actions/takeShelter.ts) or asleep (sleep.ts): nobody outside sees them */
   indoors?: string;
+  /** ...and which of its spots they have there (game/indoors.ts), once somebody has looked */
+  spot?: number;
   /** the bed they lie in (game/beds.ts): out in the open, or that house if it is their hut */
   abed?: string;
   /** Mirrors the renderer's own `clip` state, written every frame — debug/
@@ -39,6 +41,12 @@ export function villagerAt(v: Pick<Villager, 'id' | 'job'>): { x: number; z: num
   if (v.job === 'defender') return defenderState[v.id] ?? null;
   const mob = villagerMobs[v.id];
   return mob && !mob.indoors ? mob : null;
+}
+
+/** They leave the house that they are in, if they are in one, and their spot there. */
+export function comeOut(id: string): void {
+  delete villagerMobs[id]?.indoors;
+  delete villagerMobs[id]?.spot;
 }
 
 /** Put a newcomer on the road, at the far end, and set them walking. */

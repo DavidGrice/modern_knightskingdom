@@ -15,6 +15,7 @@ import { stepFolk, stepThing, useRoad } from './folk';
 import { roadNow } from './now';
 import { weight } from './picker';
 import type { Scene } from './scene';
+import { closeTalk, openTalk } from './talk';
 import type { Berth } from './types';
 import { bearing } from './ways';
 
@@ -36,6 +37,16 @@ function upTo(id: string, seed = 1, spot = at): Scene {
 const say = (scene: Scene) => [...scene.folk].find((f) => f.offers)!.offers!.take();
 
 beforeEach(() => { at = onTheWay({ gold: 100 }); });
+
+it('a meeting is not spoken with while the player talks to somebody else, such as one of their own people', () => {
+  const scene = upTo('highwayman');
+  expect(scene.talking).toBe(true);
+  closeTalk();
+  expect(scene.talking).toBe(false);
+  openTalk({ id: 'v1', name: 'Wat', what: 'a miner', look: [...scene.folk][0].look }, { a: () => ({ words: 'Good day.', choices: [] }) }, 'a');
+  expect([!!talk(), scene.talking]).toEqual([true, false]);
+  closeTalk();
+});
 
 describe('a hold-up', () => {
   it('comes with a question, not a blow, and only once one is near', () => {

@@ -683,7 +683,7 @@ function holder(yaw: number, at: THREE.Vector3) {
   const ctx: HoldCtx = {
     camera: cam, pos: { current: at }, kb, isDown: (code) => eHeld && code === kb.interact,
     pad: { current: {} }, talkCooldown: { current: 0 }, holdTarget: { current: null }, holdTime: { current: 0 },
-    holdJustCompletedId: { current: null }, holdJustCompletedKind: { current: null }, homeArmed: { current: false },
+    holdJustCompletedId: { current: null }, holdJustCompletedKind: { current: null }, pressable: { current: null },
     grounded: { current: true }, vel: { current: new THREE.Vector3() }, yaw: yawRef,
   };
   const crewCooldown = { current: 0 };

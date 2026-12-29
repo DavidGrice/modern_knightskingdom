@@ -51,6 +51,7 @@ import { siegeAt } from '@/game/siegeCamp';
 import { SIEGE_HOLD, siegeTargets } from '@/game/strongholdSiege';
 import type { Target } from './types';
 import { climbTargetFor } from './climb';
+import { neighbor, neighborsWithin } from './neighbors';
 import { wayfarerFrom, wayfarers } from './wayfarers';
 import { postLadders } from '../guardPost';
 
@@ -84,7 +85,7 @@ function reachRangeFor(type: string, rot: number): number {
   return Math.max(INTERACT_RANGE, Math.max(sx, sz) / 2 + PLAYER_RADIUS + 0.5);
 }
 
-/** who is on the road within so many metres may be meant when nobody is in reach */
+/** whoever is within so many metres, on the road or one of the player's own people, may be meant when nobody is in reach */
 const PASSING_BY = 8;
 
 /** how far off the bottom of a ladder is asked about: its climb is offered from INTERACT_RANGE, the way down from its top
@@ -165,9 +166,20 @@ export interface TargetCtx {
 
 export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.getState>): Target | null {
   const { camera, pos } = ctx;
+  camera.getWorldDirection(_forwardV);
+  const p = pos.current;
+  /** how well the player looks at a spot within `range` of him; null if he does not, or it is out of reach */
+  const looksAt = (x: number, z: number, y: number, range = INTERACT_RANGE): number | null => {
+    _considerV.set(x - p.x, y - p.y, z - p.z);
+    const dist = Math.hypot(_considerV.x, _considerV.z);
+    if (dist > range) return null;
+    _considerV.normalize();
+    const dot = _considerV.dot(_forwardV);
+    return dot < 0.45 ? null : dot - dist * 0.05;
+  };
   // inside a building: the Grand Keep's own great hall still has its
   // bespoke chest/throne interactions; every other generalised interior
-  // (data/interiors.ts) just offers a way back out
+  // (data/interiors.ts) offers whoever is in it, and a way back out
   if (st.interior) {
     const insideKeep = st.buildings.find((b) => b.id === st.interior)?.type === 'keep';
     if (insideKeep) {
@@ -204,14 +216,14 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     // the "Leave" fallback right below could never win anywhere inside
     // them — a real, live-verified regression fixed here.
     const resident = building ? INTERIOR_RESIDENTS[building.type] : null;
-    if (building && resident) {
-      const pocket = pocketFor(building.type, building.id);
-      const rx = pocket.x + resident.localX;
-      const rz = pocket.z + resident.localZ;
-      if (Math.hypot(rx - pos.current.x, rz - pos.current.z) < RESIDENT_TALK_RANGE) {
-        return { id: resident.npc.id, kind: 'npc', duration: 0, actionable: true, label: `Talk to ${resident.npc.name}` };
-      }
-    }
+    const pocket = building && resident ? pocketFor(building.type, building.id) : null;
+    const host = pocket && { x: pocket.x + resident!.localX, z: pocket.z + resident!.localZ };
+    const isBeside = !!host && Math.hypot(host.x - p.x, host.z - p.z) < RESIDENT_TALK_RANGE;
+    // whoever has come in out of the rain, unless the player stands beside the resident and looks at them rather
+    const toHost = (isBeside ? looksAt(host.x, host.z, p.y - 0.4) : null) ?? -Infinity;
+    const guest = neighbor(st, p, (x, z, y) => { const score = looksAt(x, z, y); return score !== null && score > toHost ? score : null; });
+    if (guest) return guest;
+    if (isBeside) return { id: resident!.npc.id, kind: 'npc', duration: 0, actionable: true, label: `Talk to ${resident!.npc.name}` };
     return {
       id: 'interior_exit', kind: 'interior_exit', duration: 0, actionable: true,
       label: `Leave ${building ? doorLabelOf(building, st.villagers) : 'the building'}`, aside: true,
@@ -239,7 +251,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
       }
     }
     // (a word with somebody on the road is had from the saddle too)
-    const met = wayfarerFrom(st.destination ?? null, pos.current, camera.getWorldDirection(_forwardV), INTERACT_RANGE + 1.2);
+    const met = wayfarerFrom(st.destination ?? null, pos.current, _forwardV, INTERACT_RANGE + 1.2);
     if (met) return met;
     return { id: 'dismount', kind: 'dismount', label: 'Dismount', duration: 0, actionable: true, aside: true };
   }
@@ -267,21 +279,10 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
   if (cartState.hitchedId) {
     return { id: cartState.hitchedId, kind: 'hitch_cart', duration: 0, actionable: true, label: 'Unhitch the cart', aside: true };
   }
-  camera.getWorldDirection(_forwardV);
-  const p = pos.current;
   let best: { t: Target; score: number } | null = null;
   const within = (at: { x: number; z: number }, range: number) => Math.hypot(at.x - p.x, at.z - p.z) <= range;
   const inReach = (b: PlacedBuilding) => within(b, (OFFERED_FROM.get(b.type) ?? LADDER_REACH) * Math.max(1, b.scale ?? 1));
 
-  /** how well the player looks at a spot within `range` of him; null if he does not, or it is out of reach */
-  const looksAt = (x: number, z: number, y: number, range = INTERACT_RANGE): number | null => {
-    _considerV.set(x - p.x, y - p.y, z - p.z);
-    const dist = Math.hypot(_considerV.x, _considerV.z);
-    if (dist > range) return null;
-    _considerV.normalize();
-    const dot = _considerV.dot(_forwardV);
-    return dot < 0.45 ? null : dot - dist * 0.05;
-  };
   const consider = (x: number, z: number, y: number, t: Target, range = INTERACT_RANGE) => {
     const score = looksAt(x, z, y, range);
     if (score !== null && (!best || score > best.score)) best = { t, score };
@@ -318,7 +319,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     return faced?.actionable ? faced : bench;
   }
   // Wave 25 · Tam, the companion squire, greets both at home and away, so he is looked for before the split. G-14b · a
-  // player who looks at him, and has nothing else in reach — offered at the end of each branch below. He was offered
+  // player who looks at him, and has nothing else in reach — offered at the end of each branch below, after the player's own people. He was offered
   // first, however the player faced; and he follows at 2 m, inside the 3.4 m he is greeted from, so whoever he stood by
   // could not chop, build, open a gate, take the crypt's relic, raise Richard's jail or go home until he was clear of
   // him, for a word of greeting (ROADMAP.md, "with Tam beside the player every E is \"Talk to Tam\""). Looked at level
@@ -419,10 +420,11 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
         }
       }
     }
-    // what the sweep above found of the ground's own pieces; with none in reach E returns home — but by Richard's
-    // workbench, which is named instead
+    // what the sweep above found of the ground's own pieces, then the people of a settlement, and Tam; with none in reach E
+    // returns home — but by Richard's workbench, which is named instead
     if (best) return (best as { t: Target }).t;
-    if (tam) return tam;
+    const lives = neighbor(st, p, looksAt) ?? tam;
+    if (lives) return lives;
     if (bench) return bench;
     // G-16b · mid-siege, home is a held act that gives the siege up: a stray E would have thrown away the siege and its
     // crews' gold
@@ -430,7 +432,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
       return { id: 'travel_return', kind: 'travel_return', duration: SIEGE_HOLD, actionable: true, label: 'Return home and give up the siege', aside: true };
     }
     // (whoever walks by may be a step out of reach as one speaks to them: home is a held act then, not a slip of the key)
-    const passing = wayfarers(st.destination).some((w) => within(w, PASSING_BY));
+    const passing = wayfarers(st.destination).some((w) => within(w, PASSING_BY)) || neighborsWithin(st, p, PASSING_BY);
     return { id: 'travel_return', kind: 'travel_return', duration: passing ? SIEGE_HOLD : 0, actionable: true, label: 'Return home', aside: true };
   }
   const homestead = buildingsIn(st.buildings, null);
@@ -870,5 +872,5 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
   });
   // (Cedric's camp interaction moved into the destination branch above —
   // Phase 20 relocated his camp to The Rival Castle, template-05)
-  return best ? (best as { t: Target }).t : tam;
+  return best ? (best as { t: Target }).t : neighbor(st, p, looksAt) ?? tam;
 }

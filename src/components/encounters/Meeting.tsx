@@ -1,5 +1,5 @@
 'use client';
-// What somebody on the road says, and what one can answer: three things at the most, and leaving. It knows nothing of them:
+// What somebody says, on the road or at home, and what one can answer: three things at the most, and leaving. It knows nothing of them:
 // who speaks, their words and the answers are all it is given (game/encounters/talk.ts puts them there). The world goes on
 // behind it, so it stands low and lets one see them.
 import { useEffect, useId, useRef } from 'react';
@@ -19,9 +19,9 @@ import './meeting.css';
  *  must not answer it (ms) */
 const NOT_AT_ONCE = 350;
 
-/** their face: one picture for each face there is, whatever they wear */
-function Face({ look: { name, headDonor } }: { look: FigureLook }) {
-  const url = usePortrait({ name, headDonor, bodyDonor: headDonor });
+/** their face: one picture for each head there is, whatever else they wear */
+function Face({ look: { name, headDonor, headgearColor, bareHead } }: { look: FigureLook }) {
+  const url = usePortrait({ name, headDonor, bodyDonor: headDonor, headgearColor, bareHead });
   return url ? <img src={url} alt="" /> : <Icon name="people" />;
 }
 
@@ -31,7 +31,7 @@ export default function Meeting() {
 }
 
 function Window({ talk }: { talk: Talk }) {
-  const { who, words, choices, leave } = talk;
+  const { where, who, words, choices, leave } = talk;
   const window_ = useRef<HTMLDivElement>(null), since = useRef(0), id = useId();
   const keys = resolveInputDevice(useAppStore((s) => s.settings.inputMode), useGameStore((s) => s.activeInputDevice)) === 'keyboard';
   const answer = useRef<(n: number) => void>(() => {});
@@ -56,9 +56,9 @@ function Window({ talk }: { talk: Talk }) {
   }, []);
 
   return (
-    <div ref={window_} className="ui-screen meeting" role="dialog" aria-label={who ? capital(who.name) : 'On the road'} aria-describedby={id} tabIndex={-1}>
+    <div ref={window_} className="ui-screen meeting" role="dialog" aria-label={who ? capital(who.name) : where} aria-describedby={id} tabIndex={-1}>
       <PortraitFactory />
-      <Sheet title="On the road" onClose={leave}>
+      <Sheet title={where} onClose={leave}>
         {who && <Person picture={<Face look={who.look} />} name={capital(who.name)} what={who.what} />}
         <p id={id} className="meeting-words" aria-live="polite">{words}</p>
         <div className="meeting-answers">

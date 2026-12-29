@@ -1,5 +1,5 @@
 /** a thing's name with its article: "an Iron Bar", "a Halberd" */
-export const aName = (name: string): string => `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}`;
+export const aName = (name: string): string => `${/^([aeiou]|herb)/i.test(name) ? 'an' : 'a'} ${name}`; // (an herb, in American)
 
 /** a thing's name where there is one of it: "the Defense Catapult", but "Richard's Cannon" */
 export const theName = (name: string): string => (/'s /.test(name) ? name : `the ${name}`);

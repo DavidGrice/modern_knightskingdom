@@ -134,7 +134,10 @@ export class Scene {
   /** nothing is before the player: no other window, no menu, no building, no picture being taken */
   get free(): boolean { const st = useGameStore.getState(); return inPlay(st) && !st.photoMode; }
   /** the player is talking to somebody of it */
-  get talking(): boolean { return !!useRoad.getState().talk; }
+  get talking(): boolean {
+    // (a page may be nobody's words; and one can talk to one's own people while it is on)
+    return !!useRoad.getState().talk && (inTalk.with === null || [...this.folk].some((f) => f.id === inTalk.with));
+  }
   /** they call it out, for whoever is near to read */
   say(f: Folk, words: string): void { callOut(capital(f.name), words); }
   tell(words: string, gold = false, mark?: MarkName): void { useGameStore.getState().notify(words, gold, mark); }
