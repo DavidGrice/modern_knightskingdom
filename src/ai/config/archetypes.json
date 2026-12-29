@@ -127,7 +127,7 @@
     "needProfile": "villager",
     "intrinsic": [
       "wander", "socialize", "idle", "flee_to_safety", "sleep", "gather_resource", "haul_to_deposit",
-      "seek_deposit", "tend_farmplot", "idle_fidget", "notice_player", "take_cover", "take_shelter", "engage_threat_villager"
+      "seek_deposit", "tend_farmplot", "idle_fidget", "notice_player", "take_cover", "take_shelter", "eat_supper", "engage_threat_villager"
     ]
   },
   "court": {

@@ -1,6 +1,12 @@
 'use client';
-// What figures carry of goods: a basket or a hand cart slung behind the hips, and a load in the hand.
+// What figures carry of goods: a basket or a hand cart slung behind the hips, a load in the hand, and their supper.
+import { Suspense } from 'react';
+import { createPortal } from '@react-three/fiber';
+import { MODELS } from '@/game/data/dressing';
 import type { CarrierTier, ItemId } from '@/game/types';
+import type { RiggedMinifig } from '@/lib/minifigRig';
+import { UNIT } from '@/lib/scale';
+import PropModel from '@/components/world/PropModel';
 
 /** A carrier, on the hips bone, behind the back: there it is out of the way of the load in the hand, which is when it is
  *  mostly seen. The original has neither basket nor cart, so they are built here, one shape for both so that they read as
@@ -64,4 +70,10 @@ export function ResourceProp({ resource }: { resource: ItemId }) {
       <meshStandardMaterial color={look.color} roughness={look.roughness} metalness={look.metalness ?? 0} />
     </mesh>
   );
+}
+
+/** Supper: the original's goblet, which its drinking figures lift to the mouth. */
+export function Supper({ rig: { grips } }: { rig: RiggedMinifig }) {
+  // (the fingers go round its stem)
+  return createPortal(<Suspense fallback={null}><PropModel url={MODELS.goblet.model} position={[0, -5 * UNIT, 0]} /></Suspense>, grips.right);
 }

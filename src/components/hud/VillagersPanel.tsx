@@ -21,6 +21,7 @@ import { hasTrait, traitSlots, traitsForJob, traitsOwnedInJob } from '@/game/dat
 import { TAM_TITLE } from '@/game/data/companion';
 import { tripDone, type Lord } from '@/game/data/trips';
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
+import { isFed, supperWords } from '@/game/supper';
 import { aboutNow } from '@/game/workSignal';
 import { ArmorySection } from './shared/ArmorySection';
 import { levelFromXp, xpForLevel } from '@/game/data/ranks';
@@ -104,6 +105,7 @@ export default function VillagersPanel() {
   const keep = useGameStore((s) => s.keep);
 
   const beds = bedsAtHome(buildings);
+  const inventory = useGameStore((s) => s.inventory), supper = supperWords({ villagers, buildings, inventory });
   // the next arrival as checkVillagerArrival judges it: the homestead's own folk, not a settlement's residents
   const home = homeVillagers(villagers).length;
   const next = home < MAX_VILLAGERS ? villagerRequirement(home + 1) : null;
@@ -119,6 +121,7 @@ export default function VillagersPanel() {
         <div style={{ fontSize: 11.5, color: 'var(--parchment-dark)', marginBottom: 10, fontStyle: 'italic' }}>
           Folk keep workaday hours — labor and building pause overnight (8 PM – 5 AM) and pick back up at dawn.
           Defenders stand watch regardless.
+          {supper && <p>{supper}</p>}
         </div>
       )}
       {villagers.length === 0 && (
@@ -161,6 +164,7 @@ export default function VillagersPanel() {
               </div>
               <div className="r-cost">
                 {v.job === 'defender' ? `Defender — Lv ${level}` : workOf(v, { perks, gifts }, villagerProgress[v.id])}
+                {isFed(v) && ' · well fed'}
                 {v.world && ` · lives at ${WORLD_DESTINATION_BY_ID[v.world]?.name ?? 'a settlement'}`}
               </div>
               {/* nature & mastery (Phase 24A): innate attrs derive from the id;

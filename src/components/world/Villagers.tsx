@@ -6,6 +6,7 @@ import { useMemo, useRef, useState } from 'react';
 import { createPortal } from '@react-three/fiber';
 import type * as THREE from 'three';
 import { agentManager } from '@/ai/core/AgentManager';
+import { DRINKS } from '@/ai/actions/eatSupper';
 import { driveIntent, gaitClip } from '@/ai/core/intentDrive';
 import { holdBack } from '@/ai/core/Locomotion';
 import { applyDownedGate } from '@/game/actorDowned';
@@ -26,7 +27,7 @@ import { newWalker, routine } from '@/game/villagerRoutine';
 import type { RiggedMinifig } from '@/lib/minifigRig';
 import { ASLEEP } from '@/lib/rig/stances';
 import { wrapAngle } from '@/lib/math';
-import { ResourceProp } from '../character/gear/carried';
+import { ResourceProp, Supper } from '../character/gear/carried';
 import LoadoutGear from '../character/LoadoutGear';
 import RiggedFigure from '../character/RiggedFigure';
 import { useGroundVersion } from './useGround';
@@ -152,7 +153,8 @@ function VillagerFigure({ villager }: { villager: Villager }) {
       <RiggedFigure config={config} clip={clip} loop={loop} timeScale={0.9} stance={asleep ? ASLEEP : null} onReady={setRig} />
       {/* what they wear, and no weapon; a hauler has the basket on their back and the load in their hand */}
       <LoadoutGear rig={rig} gear={villager.gear} />
-      {rig && carrying && createPortal(<ResourceProp resource={carrying.resource} />, rig.grips.right)}
+      {rig && carrying && clip !== DRINKS && createPortal(<ResourceProp resource={carrying.resource} />, rig.grips.right)}
+      {rig && clip === DRINKS && <Supper rig={rig} />}
     </group>
   );
 }
