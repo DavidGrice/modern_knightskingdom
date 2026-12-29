@@ -32,6 +32,13 @@ the one already open.
 If you ever open a PR by hand instead (the web UI, `gh pr create`), that
 still works too — `auto-merge.yml` arms it the same way.
 
+Once it has merged, the branch is deleted on GitHub: by GitHub itself where
+your own account did the merge, and otherwise by `delete-merged-branches.yml`
+(its head says what was seen of GitHub leaving the bot's merges alone). That
+is usually about a minute after CI went green; a merge that came later than
+that is picked up by the next run of CI or of Auto-merge, or by the nightly
+sweep. The copy on your machine is yours to remove.
+
 **When several pieces of work run side by side,** their order matters more than
 speed. Then turn the PR into a draft right after it opens: a draft does not
 merge, while turning auto-merge off lasts only until the next push. When its
@@ -167,7 +174,8 @@ extra steps.
 **Settings > General > Pull Requests**
 - ✅ Allow auto-merge
 - ✅ Allow squash merging (and, if you like, uncheck merge commits + rebase)
-- ✅ Automatically delete head branches
+- ✅ Automatically delete head branches (this acts only when a person's account
+  does the merge; after a merge by the bot, `delete-merged-branches.yml` does it)
 
 **Settings > Rules > Rulesets** — the ruleset is called
 `auto-merge-with-claude`, targets the default branch (`main`), enforcement

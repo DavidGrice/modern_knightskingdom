@@ -1,0 +1,150 @@
+name: Delete merged branches
+
+# Deletes a branch on GitHub once its pull request has merged, whoever did the
+# merge.
+#
+# Why GitHub's own setting is not enough. "Automatically delete head branches"
+# is ON for this repo (CONTRIBUTING.md), but here it has only ever acted when
+# a person's account did the merge. A PR whose auto-merge was armed with the
+# default GITHUB_TOKEN (auto-pr.yml, auto-merge.yml) is merged by
+# github-actions[bot], and then the branch stays. Seen on 2026-12-29: #362 was
+# merged by the owner and its branch went two seconds later; #363 and #370 were
+# merged by the bot and theirs were left. 234 such branches had gathered since
+# #105.
+#
+# Why it does not simply run "when a pull request closes". An event caused by
+# GITHUB_TOKEN starts no workflow run of that kind: the bot's merge starts
+# nothing on `pull_request: closed`, and nothing on the `push` to main. What
+# does finish around a merge is a run of CI or of Auto-merge: CI going green
+# is what the merge was waiting for, and marking a draft ready runs Auto-merge,
+# which arms the merge. So this runs:
+#
+#   - whenever a run of CI or of Auto-merge has finished, whatever its outcome,
+#     half a minute later: by then a merge it unlocked has usually landed
+#     (within seconds in every case since mid-November 2026; it has taken
+#     minutes before);
+#   - once a day, for whatever those missed;
+#   - by hand (Actions > Delete merged branches > Run workflow), where it can
+#     also only list what it would delete.
+#
+# Each run looks at every branch, so a merge that one run came too early for
+# is picked up by the next.
+#
+# It never guesses. A branch goes only if a pull request from it, in this
+# repository, has merged AND the branch still stands at the very commit that
+# was merged AND no open pull request starts from it or is aimed at it. A
+# branch that was pushed to after its merge, or that has no pull request, is
+# left alone. The commits of a deleted branch stay with its pull request,
+# whose page can restore it. (A restored branch, or a long-lived one that was
+# merged by pull request and left at that commit, goes again at the next run:
+# push to it, or open a pull request from it, to keep it. There is no
+# long-lived branch here besides main.)
+on:
+  workflow_run:
+    workflows: [CI, Auto-merge]
+    types: [completed]
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only list what would be deleted
+        type: boolean
+        default: false
+
+# One sweep at a time. A run that waits may be replaced by a later one, which
+# is as good: every run looks at every branch. (Only a list-only run by hand
+# that arrives while another waits puts that one off until the next.)
+concurrency:
+  group: delete-merged-branches
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  sweep:
+    name: Delete branches whose pull request has merged
+    # This job runs the workflow file on main with main's code, never a pull
+    # request's, and reads nothing but this repository's own branches and pull
+    # requests.
+    runs-on: ubuntu-latest
+    steps:
+      # For `git push`, which can make a delete conditional on the commit the
+      # branch stands at; the REST API's delete cannot.
+      - uses: actions/checkout@v7
+
+      - name: Give the merge a moment to land
+        if: github.event_name == 'workflow_run'
+        run: sleep 30
+
+      - name: Delete them
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+        # set -e: a question GitHub does not answer must show as a red job,
+        # not as a sweep that quietly found nothing.
+        run: |
+          set -euo pipefail
+
+          default=$(gh api "repos/$REPO" --jq .default_branch)
+          # (an empty answer would spare no branch by name)
+          [ -n "$default" ] || { echo "::error::GitHub named no default branch."; exit 1; }
+          # Every branch with the commit it stands at. Fetched before the loop
+          # and not inside its redirection, where a failure would go unseen.
+          branches=$(gh api "repos/$REPO/branches" --paginate --jq '.[] | [.name, .commit.sha] | @tsv')
+          deleted=0
+
+          # Read on its own descriptor, so that nothing inside the loop can
+          # swallow the list.
+          while IFS=$'\t' read -r branch tip <&3; do
+            [ -n "$branch" ] || continue
+            [ "$branch" = "$default" ] && continue
+
+            # Has a pull request from this branch, in this repository, merged
+            # with exactly this commit as its last? (Compared as text: two
+            # commit ids that both read as numbers must not be taken for
+            # equal. awk reads to the end: a reader that left early could
+            # fail the pipe.)
+            merged=$(gh pr list --repo "$REPO" --head "$branch" --state merged --limit 100 \
+              --json number,headRefOid,isCrossRepository \
+              --jq '.[] | select(.isCrossRepository | not) | "\(.headRefOid) \(.number)"' \
+              | awk -v tip="$tip" '($1 "") == (tip "") && !found { print $2; found = 1 }')
+            [ -n "$merged" ] || continue
+
+            # Does anything still need it? A pull request from this branch (a
+            # fork's branch of the same name is another branch), or one aimed
+            # at it (from anywhere).
+            from=$(gh pr list --repo "$REPO" --head "$branch" --state open \
+              --json number,isCrossRepository --jq '[.[] | select(.isCrossRepository | not)] | length')
+            onto=$(gh pr list --repo "$REPO" --base "$branch" --state open --json number --jq length)
+            if [ "$from" != "0" ] || [ "$onto" != "0" ]; then
+              echo "Kept $branch: merged as #$merged, but an open pull request still uses it."
+              continue
+            fi
+
+            if [ -n "$DRY_RUN" ]; then
+              echo "Would delete $branch (merged as #$merged)."
+              continue
+            fi
+
+            # Only if it still stands at that commit: a push made in the
+            # meantime keeps the branch, and is reported instead.
+            if git push origin --force-with-lease="refs/heads/$branch:$tip" ":refs/heads/$branch"; then
+              echo "Deleted $branch (merged as #$merged)."
+              deleted=$((deleted + 1))
+            else
+              rc=$?
+              # 1 is git's answer for a delete that was refused. Anything else
+              # means the push did not get through at all, and so will none.
+              if [ "$rc" -ne 1 ]; then
+                echo "::error::git push failed outright (exit $rc) while deleting $branch: nothing can be deleted this way."
+                exit "$rc"
+              fi
+              echo "::warning::Could not delete $branch (merged as #$merged): it moved, it is already gone, or a rule protects it."
+            fi
+          done 3<<< "$branches"
+
+          echo "Branches deleted: $deleted"
