@@ -5,8 +5,11 @@ import { create } from 'zustand';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // a wall as an exported model lies (its heights grow downwards), a torch that burns on it, and a window in it
-const H = vi.hoisted(() => ({ wall: null as unknown }));
+const H = vi.hoisted(() => ({ wall: null as unknown, pegs: [] as { x: number; z: number }[] }));
 vi.mock('@/game/models', () => ({ useModels: (urls: readonly string[]) => urls.map(() => H.wall) }));
+
+// (the pegs about it are drawn all at once)
+vi.mock('./InstancedProps', () => ({ InstancedLaid: ({ nodes }: { nodes: typeof H.pegs }) => { H.pegs = nodes; return null; } }));
 
 import { BUILDABLE_BY_ID } from '@/game/data/buildables';
 import { layOut } from '@/game/data/builds';
@@ -43,9 +46,9 @@ async function site(progress: number, type = WALL) {
   return looks();
 }
 function looks() {
-  const all = meshesOf(mounted.scene), stakes = all.filter(({ geometry }) => geometry.type === 'CylinderGeometry');
+  const all = meshesOf(mounted.scene);
   const plan = all.filter(({ material }) => material === PLAN.front || material === PLAN.tone);
-  return { plan, stakes, built: all.filter((mesh) => !stakes.includes(mesh) && !plan.includes(mesh)) };
+  return { plan, built: all.filter((mesh) => !plan.includes(mesh)) };
 }
 const cutAt = ({ material }: THREE.Mesh) => (material as THREE.Material).clippingPlanes?.map(({ normal, constant }) => [...normal, constant]);
 afterEach(async () => { await mounted.unmount(); });
@@ -102,9 +105,9 @@ describe('a building site', () => {
     expect(gone).toHaveBeenCalledTimes(built.length);
   });
 
-  it('has a stake at each corner of the ground that the piece takes', async () => {
-    const { stakes } = await site(0);
-    expect(stakes.map(({ position: { x, z } }) => [Math.abs(x), Math.abs(z)])).toEqual(Array(4).fill([w / 2, d / 2]));
-    expect(new Set(stakes.map(({ position: { x, z } }) => `${Math.sign(x)} ${Math.sign(z)}`)).size).toBe(4);
+  it('has a peg at each corner of the ground that the piece takes', async () => {
+    await site(0);
+    expect(H.pegs.map(({ x, z }) => [Math.abs(x), Math.abs(z)])).toEqual(Array(4).fill([w / 2, d / 2]));
+    expect(new Set(H.pegs.map(({ x, z }) => `${Math.sign(x)} ${Math.sign(z)}`)).size).toBe(4);
   });
 });

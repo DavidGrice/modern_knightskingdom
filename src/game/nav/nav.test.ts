@@ -140,7 +140,7 @@ describe("the village's huts and the signpost", () => {
     build([]);
     for (const h of VILLAGE_HUTS) expect(navBlocked(h.x, h.z)).toBe(true);
     expect(navBlocked(SIGNPOST.x, SIGNPOST.z)).toBe(true);
-    // within a walker's radius of a side of the board, and clear of it a cell further on
+    // within a walker's radius of its pole or of its boards, and clear of them a cell further on
     expect(navBlocked(SIGNPOST.x + 0.9, SIGNPOST.z)).toBe(true);
     expect(navBlocked(SIGNPOST.x + 2.2, SIGNPOST.z)).toBe(false);
     const { farmer_alric: alric, miller_beda: beda } = NPC_BY_ID;
@@ -159,7 +159,10 @@ describe("the village's huts and the signpost", () => {
     expect(hasLineOfSight(alric.x - 4, under, alric.z, alric.x + 4, under, alric.z)).toBe(false);
     expect(hasLineOfSight(alric.x - 4, over, alric.z, alric.x + 4, over, alric.z)).toBe(true);
     expect(hasLineOfSight(SIGNPOST.x, 1.55, SIGNPOST.z - 4, SIGNPOST.x, 1.55, SIGNPOST.z + 4)).toBe(false);
-    expect(hasLineOfSight(SIGNPOST.x, 2.2, SIGNPOST.z - 4, SIGNPOST.x, 2.2, SIGNPOST.z + 4)).toBe(true);
+    // (beside its pole, under its boards, and over them)
+    for (const [aside, up] of [[0.6, 1.55], [0, 2.9]]) {
+      expect(hasLineOfSight(SIGNPOST.x + aside, up, SIGNPOST.z - 4, SIGNPOST.x + aside, up, SIGNPOST.z + 4)).toBe(true);
+    }
     // a line 1.77 m off Alric's hut's centre, square to the way north-east of it: across the corner of an unturned
     // square of its size (whose corner is 1.98 m out that way), clear of the hut turned by 0.2 pi (1.60 m out)
     const along = (t: number) => [alric.x + 1.25 + t * Math.SQRT1_2, 1.2, alric.z + 1.25 - t * Math.SQRT1_2] as const;

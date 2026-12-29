@@ -9,11 +9,13 @@ import { standUpright } from '@/lib/obj/standUpright';
 import { UNIT } from '@/lib/scale';
 import { BUILDABLES, BUILDABLE_BY_ID } from './buildables';
 import { MODELS } from './dressing';
+import { laddersTo } from './landBuilds';
 import MEASURED from './modelSizes.measured.json';
 import { fileOf, urlOf } from './modelSizes';
 
 const URLS = [...new Set([
   ...BUILDABLES.flatMap(({ made }) => made?.of.map(({ what }) => urlOf(what)) ?? []), ...Object.values(MODELS).map(({ model }) => model),
+  ...laddersTo(1).build.of.map(({ what }) => urlOf(what)),
 ])].sort();
 
 describe('the models that are built or stand about', () => {

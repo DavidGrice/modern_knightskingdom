@@ -7,6 +7,7 @@ import { buildShape } from './data/shapes';
 import { GUILDS } from './data/guilds';
 import { CAMP_ARMOURY, CAMP_FIRE, CAMP_PARTS, HIDEOUTS, HIDEOUT_AT, type HideoutSite } from './data/hideouts';
 import { NPC_BY_ID, NPCS } from './data/npcs';
+import { TERRAIN_REGIONS } from './data/terrainRegions';
 import { BATTLE_DOME, CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD, NPC_KING, STORM_WORLD } from './data/world';
 import { placeAt, placesIn, TEMPLATE_ARRIVAL_SPAWN, WORLD_DESTINATIONS } from './data/worlds';
 import { inFrontOf, yawTo } from './facing';
@@ -275,6 +276,7 @@ describe('the scenery of a world', () => {
     const lists = () => [null, ...WORLD_DESTINATIONS.map(({ id }) => id)].map(sceneryIn), before = lists();
     useGameStore.setState({ completedQuests: [CEDRIC_REVEAL_QUEST, 'another'], hideouts: [], dayCount: 6 });
     lists().forEach((list, i) => expect(list).toBe(before[i]));
-    expect(before[0]).toEqual([]); // (at home all is the player's own)
+    // (at home all but these is the player's own)
+    expect(before[0].flatMap(({ of }) => of.map(({ what }) => what))).toEqual(['signpost', 'dock', 'spring', ...TERRAIN_REGIONS.map(() => 'cairn')]);
   });
 });

@@ -1,7 +1,7 @@
 'use client';
 // The one way a model file (.glb) comes into the game. Every reader of a file shares what was loaded of it, and so has it
 // as the original game has the model, which the file alone does not (lib/modelLoader.ts). An address may name one part of the
-// model alone, of those that move: "…/oc6098-2.glb#gate" (lib/movingParts.ts).
+// model alone, one that moves ("…/oc6098-2.glb#gate") or one that does not ("…/oc6096-5.glb#ladder"): lib/movingParts.ts.
 import { useLoader, useThree } from '@react-three/fiber';
 import type * as THREE from 'three';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';

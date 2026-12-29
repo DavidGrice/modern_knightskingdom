@@ -53,53 +53,14 @@ function TerrainKnollSurface({ region }: { region: TerrainRegion }) {
   return <mesh position={[region.x, 0, region.z]} geometry={geometry} material={GRASS} receiveShadow castShadow />;
 }
 
-/** A weathered cairn on the crown — the same procedural dodecahedron rocks the
- *  brook's spring is dressed with, so it costs no asset and reads as the same
- *  world. Reused verbatim per region (Wave 31): zero new asset cost, and it
- *  gives West Fell the same "something to walk to" the original Downs prototype
- *  already wanted.
- *
- *  It earns its place twice. It gives the walk north somewhere to be walking
- *  TO, which a bare hill in an empty quadrant does not; and each stone sits on
- *  `regionSurfaceY` rather than on y=0, which is the whole thing a raised
- *  region has to be able to do for anything to ever stand on it. Static
- *  scenery placed once may read the authoring field directly — the mesh is
- *  generated from that same field and never differs from it by more than 2.3cm,
- *  which is less than one of these pebbles. Anything that MOVES must ask the
- *  mesh instead: homeGroundY (game/ground.ts). */
-function Cairn({ region }: { region: TerrainRegion }) {
-  const stones: [number, number, number][] = [
-    [0, 0, 1.5], [1.3, 0.5, 1.0], [-1.1, -0.7, 1.15], [0.4, -1.4, 0.85], [-0.5, 1.2, 0.7],
-  ];
-  return (
-    <group position={[region.x, 0, region.z]}>
-      {stones.map(([lx, lz, s], i) => (
-        <mesh
-          key={i}
-          position={[lx, regionSurfaceY(region, region.x + lx, region.z + lz) + s * 0.34, lz]}
-          rotation={[i * 0.7, i * 1.3, i * 0.4]}
-          castShadow
-          receiveShadow
-        >
-          <dodecahedronGeometry args={[s * 0.6, 0]} />
-          <meshStandardMaterial color="#8b8b90" roughness={1} flatShading />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
 /**
  * Wave 31 · the wrapper that used to be one hand-typed `HomesteadDowns()` —
  * now a data-driven loop over TERRAIN_REGIONS, so a third region is a
  * one-line append in terrainRegions.ts and zero further code here.
  *
- * Owns the registered group, and it matters WHICH group: `surfaceGroup`
- * holds every region's real walkable mesh and nothing else. Everything a
- * probe hits under this root is treated as the ground you are standing on,
- * so a region's Cairn is rendered as a sibling, deliberately OUTSIDE it —
- * walking into a rock heap would otherwise lift the player silently onto its
- * top with no slope to have climbed.
+ * Owns the registered group: it holds every region's real walkable mesh and
+ * nothing else, for everything a probe hits under it is treated as the ground
+ * you are standing on. (The cairn on each crown is scenery: game/scenery.ts.)
  */
 export function TerrainRegions() {
   const surfaceGroup = useRef<THREE.Group>(null);
@@ -108,11 +69,8 @@ export function TerrainRegions() {
     return () => layHomeGround(null);
   }, []);
   return (
-    <>
-      <group ref={surfaceGroup}>
-        {TERRAIN_REGIONS.map((region) => <TerrainKnollSurface key={region.id} region={region} />)}
-      </group>
-      {TERRAIN_REGIONS.map((region) => <Cairn key={region.id} region={region} />)}
-    </>
+    <group ref={surfaceGroup}>
+      {TERRAIN_REGIONS.map((region) => <TerrainKnollSurface key={region.id} region={region} />)}
+    </group>
   );
 }

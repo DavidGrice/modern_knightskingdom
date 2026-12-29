@@ -40,7 +40,6 @@ import DragonSiege from './DragonSiege';
 import BlackDragonSiege from './BlackDragonSiege';
 import CedricSiege from './CedricSiege';
 import BuildingInteriorRoom from './BuildingInteriorRoom';
-import Signpost from './Signpost';
 import TemplateWorld from './TemplateWorld';
 import DestinationScope from './DestinationScope';
 import WorldTicker from './WorldTicker';
@@ -105,7 +104,6 @@ export default function GameWorld() {
       <Companion />
       <WorkshopBench />
       <Buildings />
-      {!destination && <Signpost />}
       <Suspense fallback={null}>
         <BuildingInteriorRoom />
       </Suspense>

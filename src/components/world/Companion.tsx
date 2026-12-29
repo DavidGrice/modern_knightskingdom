@@ -3,8 +3,8 @@
 // recruited (game/store's companionRecruited), following the SAME "renders
 // everywhere, unconditionally" convention MountedHorse.tsx/Wildlife.tsx's
 // tamed falcon already established — checked live, not assumed: GameWorld.tsx
-// mounts both with no `!destination` guard, unlike Terrain/Signpost/Merchant/
-// Road/StarterVillage, which are all explicitly home-only-gated at the same
+// mounts both with no `!destination` guard, unlike Terrain/Merchant/Road/
+// StarterVillage, which are all explicitly home-only-gated at the same
 // call site. See this file's own mount site in GameWorld.tsx.
 //
 // Movement and animation follow his Agent's intent by the rule Npc.tsx's

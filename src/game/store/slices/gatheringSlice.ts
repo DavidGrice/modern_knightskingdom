@@ -262,7 +262,7 @@ export const createGatheringSlice: SliceCreator<GatheringSlice> = (set, get) => 
       }
 
       // fishing spot at the far end of the dock, out over the water (see
-      // FISHING_DOCK / ResourceNodes.tsx's FishingSpot). Open water belongs
+      // FISHING_DOCK, which game/scenery.ts sets down). Open water belongs
       // to no deed.
       nodes.push({ id: 'fishspot', kind: 'fishing', x: FISHING_DOCK.endX, z: FISHING_DOCK.endZ, scale: 1, yaw: 0, hitsLeft: 999, respawnAt: null });
 

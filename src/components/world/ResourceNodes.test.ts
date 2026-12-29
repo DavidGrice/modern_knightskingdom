@@ -1,16 +1,19 @@
-// How large what grows at home is drawn.
+// What grows at home and what one mines there: how large it is drawn, and as which bricks.
 import { createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Build } from '@/game/data/builds';
 import type { InstancedNode } from './InstancedProps';
 
 /** every batch drawn, by the model it is of */
 const batches = vi.hoisted(() => new Map<string, unknown>());
+/** ...or by the build */
+const laid = vi.hoisted(() => new Map<unknown, unknown>());
 vi.mock('./InstancedProps', () => ({
   InstancedProp: ({ url, nodes }: { url: string; nodes: unknown }) => { batches.set(url, nodes); return null; },
-  InstancedSubMeshes: () => null,
-  useDisposeSubMeshes: () => {},
+  InstancedLaid: ({ build, nodes }: { build: Build; nodes: unknown }) => { laid.set(build, nodes); return null; },
 }));
 
+import { rockAt, STUMP } from '@/game/data/landBuilds';
 import { useGameStore } from '@/game/store/gameStore';
 import type { ResourceNodeState } from '@/game/types';
 import { UNIT, WORLD_SCALE } from '@/lib/scale';
@@ -26,7 +29,10 @@ const metresAUnit = (url: string) => (batches.get(url) as InstancedNode[]).map((
 
 let mounted: Mounted | null = null;
 const before = useGameStore.getState().nodes;
-beforeEach(() => batches.clear());
+beforeEach(() => {
+  batches.clear();
+  laid.clear();
+});
 afterEach(async () => {
   await mounted?.unmount();
   mounted = null;
@@ -47,5 +53,21 @@ describe('what grows at home', () => {
     useGameStore.setState({ nodes: [grown('h', { kind: 'herb', hitsLeft: 1 })] });
     mounted = await mountScene(createElement(ResourceNodes));
     expect(metresAUnit(HERB)).toEqual([expect.closeTo(UNIT, 9)]);
+  });
+
+  it('leaves a stump of a tree that was felled, and has rocks lose what was struck off them', async () => {
+    const rock = { kind: 'rock', scale: 1.2, hitsLeft: 4 } as const, iron = { ...rock, variant: 'iron' } as const;
+    useGameStore.setState({ nodes: [
+      grown('felled', { model: PINE, x: 5, respawnAt: 100 }), grown('r1', { ...rock, x: 1 }), grown('r2', { ...rock, x: 2, scale: 1.3 }),
+      grown('r3', { ...rock, x: 3, hitsLeft: 2 }), grown('r4', { ...iron, x: 4 }), grown('gone', { ...rock, hitsLeft: 0, respawnAt: 100 }),
+    ] });
+    mounted = await mountScene(createElement(ResourceNodes));
+    const at = (build: Build) => (laid.get(build) as InstancedNode[]).map(({ x, scale }) => [x, scale]);
+    expect(at(STUMP)).toEqual([[5, 1]]);
+    // (those that look the same are drawn at once)
+    expect(at(rockAt({ ...rock, variant: undefined }))).toEqual([[1, 1], [2, 1]]);
+    expect(at(rockAt({ ...rock, variant: undefined, hitsLeft: 2 }))).toEqual([[3, 1]]);
+    expect(at(rockAt(iron))).toEqual([[4, 1]]);
+    expect(laid.size).toBe(4);
   });
 });

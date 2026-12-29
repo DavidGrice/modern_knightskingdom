@@ -9,7 +9,8 @@
 import * as THREE from 'three';
 import { takeOut, type Run } from './corners';
 import table from './movingParts.generated.json';
-import { originalName } from './modelName';
+import { modelName, originalName } from './modelName';
+import { meshesOf } from './meshesOf';
 
 /** a place in a model's file, or a way to go: in its own units, of which heights grow downwards */
 export type InFile = readonly [x: number, y: number, z: number];
@@ -73,14 +74,31 @@ export function groupOfKind(models: THREE.Object3D, is: MovingPart['is']): THREE
 /** by the model it is of: each of its parts that somebody has drawn by itself */
 const apart = new WeakMap<THREE.Object3D, Map<string, THREE.Group>>();
 
-/** What `url` names of the `model` in its file: all of it, or only one of the parts that move ("…/oc6098-2.glb#gate"), which
- *  is then a model of its own, with what that carries. Whoever asks for the same is given the same. */
+/** What else of a model one can ask for by itself, though nothing on it moves: by its name, the triangles it is made of (found
+ *  by eye). The ladder is the one up the siege stair, without the hooks that it hangs by. */
+const STILL: Readonly<Record<string, readonly Run[]>> = {
+  'oc6096-5#ladder': [[3, 16, 148], [3, 220, 91], [3, 359, 7], [3, 368, 12], [3, 384, 12], [3, 458, 122]],
+};
+
+/** some of what is in a model, once more */
+function copyOf(model: THREE.Object3D, runs: readonly Run[]): THREE.Object3D[] {
+  return [...trianglesOf(meshesOf(model)).take(runs)].map(([mesh, its]) => (
+    Object.assign(mesh.clone(false), { geometry: cut(new THREE.Mesh(mesh.geometry.clone()), its) })
+  ));
+}
+
+/** What `url` names of the `model` in its file: all of it, or only a part, one that moves ("…/oc6098-2.glb#gate") or one that
+ *  does not, which is then a model of its own, with what that carries. Whoever asks for the same is given the same. */
 export function namedBy(url: string, model: THREE.Group): THREE.Group {
   const is = url.split('#')[1];
   if (!is) return model;
   const parts = apart.get(model) ?? new Map<string, THREE.Group>();
   let part = parts.get(is);
-  if (!part) apart.set(model, parts.set(is, part = new THREE.Group().add(groupOfKind(model, is as MovingPart['is']).clone(true))));
+  if (!part) {
+    const still = STILL[modelName(url)];
+    part = new THREE.Group().add(...(still ? copyOf(model, still) : [groupOfKind(model, is as MovingPart['is']).clone(true)]));
+    apart.set(model, parts.set(is, part));
+  }
   return part;
 }
 

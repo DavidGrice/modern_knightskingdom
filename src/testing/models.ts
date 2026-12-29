@@ -45,7 +45,7 @@ function block(url: string): THREE.Mesh {
 }
 
 const files = new Map<string, THREE.Group>();
-/** the file at `url`, as it is once it has been loaded and taken apart */
+/** the file at `url`, as it is once it has been loaded and taken apart (or a part that is cut out of one, and does not move) */
 function load(url: string): THREE.Group {
   let file = files.get(url);
   if (!file) {
@@ -55,7 +55,7 @@ function load(url: string): THREE.Group {
   }
   return file;
 }
-const modelAt = (url: string): THREE.Object3D => namedBy(url, load(fileIn(url)));
+const modelAt = (url: string): THREE.Object3D => (movingPartsOf(modelName(fileIn(url))) ? namedBy(url, load(fileIn(url))) : load(url));
 
 /** in place of game/models */
 export const models = { useModels: (urls: readonly string[]) => urls.map(modelAt), useModel: modelAt, preloadModel() {}, forgetModel() {} };

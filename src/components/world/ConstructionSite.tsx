@@ -8,9 +8,11 @@
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { BUILDABLE_BY_ID, heightOfBricks } from '@/game/data/buildables';
+import { PEG } from '@/game/data/landBuilds';
 import { isGlass } from '@/lib/glass';
 import { materialsOf, meshesOf } from '@/lib/meshesOf';
 import { PASS, seeThrough } from '@/lib/seeThrough';
+import { InstancedLaid } from './InstancedProps';
 import { usePiece, useShell } from './Piece';
 
 const PLAN = seeThrough('planned', true);
@@ -46,14 +48,10 @@ function Work({ type, top }: { type: string; top: number }) {
   return <primitive object={instance} />;
 }
 
-/** a surveyor's stake at each corner of the ground it takes */
-function Stakes({ w, d }: { w: number; d: number }) {
-  return [-1, 1].flatMap((x) => [-1, 1].map((z) => (
-    <mesh key={`${x} ${z}`} position={[(x * w) / 2, 0.3, (z * d) / 2]} castShadow>
-      <cylinderGeometry args={[0.035, 0.05, 0.6, 5]} />
-      <meshStandardMaterial color="#8a6234" roughness={1} />
-    </mesh>
-  )));
+/** a peg at each corner of the ground it takes */
+function Pegs({ w, d }: { w: number; d: number }) {
+  const nodes = useMemo(() => [-1, 1].flatMap((x) => [-1, 1].map((z) => ({ x: (x * w) / 2, z: (z * d) / 2, yaw: 0, scale: 1 }))), [w, d]);
+  return <InstancedLaid build={PEG} nodes={nodes} frustumCulled />;
 }
 
 export default function ConstructionSite({ type, progress, ground, scale = 1 }: {
@@ -70,7 +68,7 @@ export default function ConstructionSite({ type, progress, ground, scale = 1 }: 
     <group>
       <Plan type={type} />
       {progress > 0.005 && <Work type={type} top={ground + heightOfBricks(type) * progress * scale} />}
-      <Stakes w={w} d={d} />
+      <Pegs w={w} d={d} />
     </group>
   );
 }

@@ -8,6 +8,7 @@ import { sitesIn } from './sites/sites';
 import { siteSolids, solidsIn } from './solids';
 import { MERCHANT_CAMP_WALLS } from './data/trade';
 import { CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD, VILLAGE_HUTS } from './data/world';
+import { sceneryIn } from './scenery';
 import { useGameStore } from './store/gameStore';
 import type { CharacterConfig, PlacedBuilding } from './types';
 
@@ -187,7 +188,7 @@ describe('golden: the home keep as a site, and its solids', () => {
     `);
     expect(sitesIn(game(), 'template-03')).toEqual([]);
     expect(siteSolids('template-03')).toEqual([]);
-    expect(solidsIn(null).length).toBe(VILLAGE_HUTS.length + 1 + MERCHANT_CAMP_WALLS.length + siteSolids(null).length);
+    expect(solidsIn(null).length).toBe(sceneryIn(null).length + VILLAGE_HUTS.length + MERCHANT_CAMP_WALLS.length + siteSolids(null).length);
   });
 });
 

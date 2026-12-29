@@ -12,6 +12,7 @@ import { BUILDABLE_BY_ID, heightOf } from './buildables';
 import { just, layOut, type Build } from './builds';
 import { BENCH, BURNT_STORES, BURNT_TENT, HAY_BALE, ridgeTent, ROUND_TENT } from './campBuilds';
 import { DAIS, FLAGPOLE, HALL_FLOOR, railOf, RING_PILLAR, RING_POST, RING_WALL, SILL, STRAW_BED, TABLE } from './hallBuilds';
+import { CAIRN, DOCK, SIGN, SPRING } from './landBuilds';
 import { drawnAt, type ModelFile } from './modelSizes';
 import { COUNTER } from './workBuilds';
 import { BATTLE_DOME } from './world';
@@ -67,7 +68,7 @@ export const MODELS = {
 const PENNANT = just('castle_accessories/06_l449500', UNIT);
 const dyed = memoEach((colour: string): Build => ({ ...PENNANT, of: PENNANT.of.map((brick) => ({ ...brick, colour })) }));
 
-/** ...what is laid of its loose bricks (campBuilds.ts, hallBuilds.ts), some of it in a colour that one can choose */
+/** ...what is laid of its loose bricks (campBuilds.ts, hallBuilds.ts, landBuilds.ts), some of it in a colour that one can choose */
 export const LAID = {
   bench: () => BENCH,
   hay: () => HAY_BALE,
@@ -95,6 +96,11 @@ export const LAID = {
   post: () => RING_POST,
   /** a flat stone that the end of a drawbridge or of a ramp lies against: what a horse sets its feet on first */
   sill: () => SILL,
+  /** what stands on the homestead's land (landBuilds.ts) */
+  signpost: () => SIGN,
+  dock: () => DOCK,
+  spring: () => SPRING,
+  cairn: () => CAIRN,
 } satisfies Record<string, (colour?: string) => Build>;
 export type LaidName = keyof typeof LAID;
 const sizesOf = <K extends string>(of: Readonly<Record<K, () => Build>>) => (

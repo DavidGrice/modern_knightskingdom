@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import * as THREE from 'three';
+import { VILLAGE_HUTS } from '../data/world';
 import { firstInTheWay, inSight } from '../navgrid';
 import { layHomeGround, mountGround, unmountGround } from '../ground';
 import { roomFor } from '../solidGeometry';
@@ -38,7 +39,8 @@ describe('the first thing in the way', () => {
   });
 
   it('is met where it is drawn, if it stands askew', () => {
-    const hut = solidsIn(null).find(({ sin, cos }) => Math.abs(sin * cos) > 0.1)!, eye = { r: 0, low: 1.2, high: 1.2 };
+    const isHut = (x: number, z: number) => VILLAGE_HUTS.some((hut) => hut.x === x && hut.z === z);
+    const hut = solidsIn(null).find(({ x, z, sin, cos }) => isHut(x, z) && Math.abs(sin * cos) > 0.1)!, eye = { r: 0, low: 1.2, high: 1.2 };
     for (let i = 0; i < 10; i++) {
       const at = (i / 10) * Math.PI * 2, x = hut.x + Math.cos(at) * 12, z = hut.z + Math.sin(at) * 12;
       // straight at a spot a little off its middle: a look's length found by feeling along it

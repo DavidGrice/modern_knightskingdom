@@ -172,6 +172,25 @@ describe('a part of a model drawn by itself', () => {
     expect([URL, `${URL}#gate`].map(fileIn)).toEqual([URL, URL]);
   });
 
+  it('may be one that does not move, which the whole keeps as well: the ladder up a siege stair', () => {
+    const URL = '/assets/props/buildings/oc6096-5.glb', model = new THREE.Group();
+    for (const of of [0, 1, 2, 3]) {
+      const corners = Array.from({ length: 700 }, (_, t) => [t, of, 0, t + 0.5, of, 0, t, of, 0.5]).flat();
+      model.add(new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(corners, 3)), new THREE.MeshStandardMaterial()));
+    }
+    const whole = seen(model), ladder = namedBy(`${URL}#ladder`, model), is = seen(ladder);
+    expect(is).toHaveLength(392);
+    expect(is.filter((triangle) => !whole.includes(triangle))).toEqual([]);
+    expect(seen(model)).toEqual(whole);
+    expect(namedBy(`${URL}#ladder`, model)).toBe(ladder);
+  });
+
+  it.skipIf(!hasFile('/assets/props/buildings/oc6096-5.glb'))('is all of that ladder and nothing else (this machine only)', async () => {
+    const stood = standUpright('oc6096-5#ladder', namedBy('/assets/props/buildings/oc6096-5.glb#ladder', await loadGlb('/assets/props/buildings/oc6096-5.glb')), 1);
+    const { min, max } = new THREE.Box3().setFromObject(stood);
+    expect(max.clone().sub(min).toArray()).toEqual([24, 51.1, 3.2].map((v) => expect.closeTo(v, 1)));
+  });
+
   it('is an error to ask for if there is none of its kind', () => {
     expect(() => namedBy(`${URL}#beam`, castle())).toThrow('beam');
     expect(groupOfKind(new THREE.Group().add(castle()), 'portcullis').name).toMatch(/^portcullis /);

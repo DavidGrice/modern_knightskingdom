@@ -203,7 +203,7 @@ rooms should happen before phase 2 starts, not during.
   halls, a destination's own claimed structures) filter themselves to
   `(x.world ?? null) === (destination ?? null)` before rendering a row, and
   whole home-only environment pieces (the homestead terrain bake, the road,
-  the signpost, the starter-village dressing, the merchant) are conditionally
+  the starter-village dressing, the merchant) are conditionally
   mounted at GameWorld.tsx's own call site the same way. Anything with a
   position still must carry which world it belongs to — the failure mode is
   now "renders nowhere," not "renders in the wrong place."

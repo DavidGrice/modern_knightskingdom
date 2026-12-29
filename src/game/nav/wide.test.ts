@@ -3,6 +3,8 @@ import { findPath, navSteer, rebuildNav } from '../navgrid';
 import { WIDE_REACH, type NavAgent } from './steering';
 import { getNavGrid } from './registry';
 import { useGameStore } from '../store/gameStore';
+import { layOut } from '../data/builds';
+import { SIGN } from '../data/landBuilds';
 import { SIGNPOST, VILLAGE_HUT_HALF, VILLAGE_HUTS } from '../data/world';
 import type { PlacedBuilding, ResourceNodeState } from '../types';
 
@@ -145,7 +147,7 @@ describe('a way found for a wide walker', () => {
     const ordinarySign = findPath(signFrom.x, signFrom.z, SIGNPOST.x, SIGNPOST.z + 5)!;
     const sign = findPath(signFrom.x, signFrom.z, SIGNPOST.x, SIGNPOST.z + 5, undefined, true)!;
     expect(sign).not.toEqual(ordinarySign);
-    const offSign = (p: P) => toBox(p, SIGNPOST.x, SIGNPOST.z, 0.45, 0.15);
+    const [w, , d] = layOut(SIGN).size, offSign = (p: P) => toBox(p, SIGNPOST.x, SIGNPOST.z, w / 2, d / 2);
     expect(Math.min(...along([signFrom, ...ordinarySign]).map(offSign))).toBeGreaterThan(0.5);
     expect(Math.min(...along([signFrom, ...sign]).map(offSign))).toBeGreaterThan(1.3);
     // a tree and a rock standing in the way, a tree felled and a tree of another place not

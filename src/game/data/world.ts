@@ -10,8 +10,8 @@ export const EYE_HEIGHT = 1.6;
 export const POND = { x: 52, z: 42, radius: 8 };
 // A short wooden dock from the old shore-side fishing sign running along
 // the pond's edge, so fishing means standing at the water's edge looking
-// out over it rather than interacting with a signpost on dry land (see
-// ResourceNodes.tsx's FishingSpot and the player's pond-collision (game/playerPhysics/collide.ts)
+// out over it rather than interacting with a signpost on dry land (it
+// stands there by game/scenery.ts; see the player's pond-collision (game/playerPhysics/collide.ts)
 // corridor exception). Both ends sit at the same ~8.5m radius from POND's
 // center (right at the bank) — a straight radial dock plunged toward the
 // pond's middle instead (old endpoint sat at radius ~4, well inside the
@@ -36,6 +36,11 @@ export const BROOK = {
   startX: POND.x + 6.5, startZ: POND.z + 3, // pond-edge end
   endX: 140, endZ: 68,                      // spring end
 };
+/** the crag that it springs from, whose foot stands in the end of it, and which looks along it */
+export const SPRING_AT = (() => {
+  const yaw = Math.atan2(BROOK.startX - BROOK.endX, BROOK.startZ - BROOK.endZ), back = 0.6;
+  return { x: BROOK.endX - Math.sin(yaw) * back, z: BROOK.endZ - Math.cos(yaw) * back, yaw };
+})();
 
 /** where the King holds court (his NpcDef stands there too): whoever is to be knighted is put before him */
 export const NPC_KING = placeAt('template-01', 'king');
@@ -89,10 +94,6 @@ export const KEEP_ENTER_RANGE = 6; // the keep footprint is large; allow reachin
 // short walk from SPAWN (0, 26) so it is still the first thing you meet.
 // FIXED_WORLD_PROPS below asserts this stays true.
 export const SIGNPOST = { x: -16, z: 36 };
-/** half the signpost's breadth and depth as drawn (Signpost.tsx: its board, 0.9 m across, on the pole's foot) */
-export const SIGNPOST_HALF = { x: 0.45, z: 0.15 };
-/** the top of the signpost's board as drawn (Signpost.tsx: 0.62 m tall, centred 1.55 m up) */
-export const SIGNPOST_TOP = 1.55 + 0.62 / 2;
 
 // Alric's and Beda's huts, drawn by StarterVillage.tsx and built of bricks (farmBuilds.ts), with their doors to the corner
 // that the two share. Kept here as data, for the same reason as the clear zone below, so that they are solid as the signpost
