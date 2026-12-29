@@ -1,10 +1,12 @@
 // @vitest-environment happy-dom
 import '@/testing/page';
 import { afterEach, describe, expect, it } from 'vitest';
-import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
+import { placeAt, WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { layHomeGround, mountGround, unmountGround } from '@/game/ground';
 import { plate, slope } from '@/testing/ground';
-import { LAND_POINTS, mapLand, mapView, shadeLand } from './minimapLand';
+import { sceneryIn } from '@/game/scenery';
+import { UNIT } from '@/lib/scale';
+import { buildingsOf, LAND_POINTS, mapLand, mapView, shadeLand } from './minimapLand';
 
 // The land on the minimap as numbers: a row of points per line, north first, each four numbers, the last how thick. (The
 // page these tests stand on has canvases to hold a picture, but none that paints one.)
@@ -97,5 +99,22 @@ describe('what the minimap shows of it', () => {
     const room = { x: 10, z: -20, half: 45, picture };
     expect(mapView(room, { x: 30, z: 0 }, false)).toEqual({ x: 10, z: -20, half: 45 });
     expect(mapView({ ...room, half: 200 }, { x: 130, z: 99 }, false)).toEqual({ x: 10, z: -20, half: 200 });
+  });
+});
+
+describe('the buildings on the minimap', () => {
+  const at = (world: string) => buildingsOf(sceneryIn(world)).map(({ x, z, turn, wide, deep }) => [x, z, turn, wide, deep].map((n) => Math.round(n * 10) / 10));
+
+  it('are the castles, their walls and the river bridge, where they stand and as large as they are', () => {
+    // King Leo's looks north: the foot of its bridge is that far to the north of the middle of its hill
+    const castle = placeAt('template-01', 'castle');
+    expect(at('template-01')).toEqual([[castle.x, castle.z + 140.85 * UNIT, Math.PI, 16.8, 12.3].map((n) => expect.closeTo(n, 1))]);
+    expect(at('template-03').map(([, , , wide, deep]) => [wide, deep])).toEqual([[4.6, 8.1], [4.6, 8.1]]);
+    expect(at('template-05')).toHaveLength(6);
+    expect(at('template-06')).toHaveLength(1);
+  });
+
+  it('are nothing smaller, and there is none where the original has none', () => {
+    expect(['template-02', 'template-04', 'template-07', 'template-08', 'challenge-1'].flatMap(at)).toEqual([]);
   });
 });

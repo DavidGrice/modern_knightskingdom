@@ -25,7 +25,6 @@ const things = (world: string | null) => sceneryIn(world).flatMap(({ x, z, y = 0
 type Thing = ReturnType<typeof things>[number];
 const all = (world: string, what: ThingName): Thing[] => things(world).filter((thing) => thing.what === what);
 const apart = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
-const names = (world: string | null) => things(world).map(({ what }) => what).sort();
 
 const NOTHING = { completedQuests: [], defeatedCedric: false, hideouts: [], dayCount: 5, claimedWorlds: {} };
 beforeEach(() => useGameStore.setState(NOTHING));
@@ -134,11 +133,13 @@ describe("Princess Storm's Battle Dome", () => {
 
 describe("Cedric's camp", () => {
   it('is not there before one has earned one’s arms, and has bars before him once he is beaten', () => {
-    expect(names(CEDRIC_WORLD)).toEqual([]);
+    // (his castle is there whatever happens, behind it)
+    const inCamp = () => things(CEDRIC_WORLD).filter((t) => apart(t, CEDRIC_CAMP) < 15).map(({ what }) => what).sort();
+    expect(inCamp()).toEqual([]);
     useGameStore.setState({ completedQuests: [CEDRIC_REVEAL_QUEST] });
-    expect(names(CEDRIC_WORLD)).toEqual(CEDRICS_CAMP.map(({ what }) => what).sort());
+    expect(inCamp()).toEqual(CEDRICS_CAMP.map(({ what }) => what).sort());
     useGameStore.setState({ defeatedCedric: true });
-    expect(names(CEDRIC_WORLD)).toEqual([...CEDRICS_CAMP, ...CEDRICS_BARS].map(({ what }) => what).sort());
+    expect(inCamp()).toEqual([...CEDRICS_CAMP, ...CEDRICS_BARS].map(({ what }) => what).sort());
     // he looks north from (0, 2.5) of his camp
     for (const bar of all(CEDRIC_WORLD, 'lattice')) expect(bar.z).toBeLessThan(CEDRIC_CAMP.z + 2.5);
   });

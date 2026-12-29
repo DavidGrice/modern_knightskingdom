@@ -1,13 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { plate } from '@/testing/ground';
+import { ownToWorld } from '@/lib/math';
 import { buildChallengeState } from './buildChallenge';
 import { defendChallengeState, gatherChallengeState, joustChallengeState } from './challengeModes';
+import { CASTLE_AT } from './data/castles';
 import { DEFAULT_KEYBINDS } from './data/keybinds';
 import { TEMPLATE_ARRIVAL_SPAWN, WORLD_DESTINATIONS } from './data/worlds';
 import { mountGround, unmountGround } from './ground';
 import { dropKeys, pressKey, releaseKey } from './hotkeys';
 import { HOLD_MS, holdOffer, letOfferGo, offerHeld, offerOf } from './offers';
-import { playerState } from './playerState';
+import { playerState, resetPlayerState } from './playerState';
 import { useGameStore } from './store/gameStore';
 import { TRIALS } from './trials';
 
@@ -32,6 +34,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   letOfferGo();
+  resetPlayerState();
   vi.useRealTimers();
   unmountGround();
   for (const s of [buildChallengeState, gatherChallengeState, defendChallengeState, joustChallengeState]) s.active = false;
@@ -63,6 +66,21 @@ describe('what a place offers', () => {
     mountGround(APPROACH, valley);
     const offeredAt = (dx: number) => { Object.assign(playerState, { x: x + dx, z }); return offerOf(game())?.words ?? null; };
     expect([0, 35, 60, 35].map(offeredAt)).toEqual(["Claim the King's Approach", "Claim the King's Approach", null, "Claim the King's Approach"]);
+  });
+
+  it('is not where something stands already: neither the hall of a castle, nor its bridge, nor what is beneath them', () => {
+    const { x, z, turn } = CASTLE_AT[APPROACH];
+    useGameStore.setState({ destination: APPROACH });
+    mountGround(APPROACH, plate(x, 4, z, 60));
+    /** so many metres in from the foot of the bridge, and up from the ground */
+    const offeredAt = (inward: number, up: number) => {
+      Object.assign(playerState, ownToWorld({ x, z, turn }, 0, -inward), { y: 4 + up });
+      return offerOf(game())?.words ?? null;
+    };
+    expect([[2, 0.8], [7, 2.7], [7, 0]].map(([inward, up]) => offeredAt(inward, up))).toEqual([null, null, null]);
+    // before it and behind it, also in the middle of a jump
+    const claim = "Claim the King's Approach";
+    expect([offeredAt(-5, 0), offeredAt(-5, 0.9), offeredAt(20, 0)]).toEqual([claim, claim, claim]);
   });
 
   it('is nothing at home, in the Crypt and in the arena, which are nobody\'s to claim', () => {

@@ -1,9 +1,10 @@
 {
   "template-01": {
     "arrival": {"x":107.625,"z":-4.5,"half":2,"ground":15.538,"low":0,"high":0,"outside":0},
-    "king": {"x":105.525,"z":29.25,"half":6,"ground":15.538,"low":0,"high":0,"outside":0},
+    "king": {"x":105.525,"z":29.25,"half":6,"ground":15.538,"low":-0.2,"high":0,"outside":0},
     "queen": {"x":108.525,"z":29.775,"half":1,"ground":15.538,"low":0,"high":0,"outside":0},
     "john": {"x":120,"z":15.75,"half":4.5,"ground":15.343,"low":0,"high":0,"outside":0},
+    "castle": {"x":105.457,"z":41.186,"half":13,"ground":15.343,"low":0,"high":0.2,"outside":0},
     "plot": {"x":66,"z":50.55,"half":14,"ground":15.343,"low":0,"high":0,"outside":0},
     "before king": {"x":105.525,"z":26.85,"half":1,"ground":15.538,"low":0,"high":0,"outside":0},
     "before queen": {"x":108.525,"z":27.375,"half":1,"ground":15.538,"low":0,"high":0,"outside":0},
@@ -20,11 +21,12 @@
     "before richard": {"x":26.85,"z":53.475,"half":1,"ground":0.979,"low":0,"high":0,"outside":0}
   },
   "template-03": {
-    "arrival": {"x":89.25,"z":-44.25,"half":2,"ground":14.454,"low":-0.12,"high":0,"outside":0},
-    "wyeth": {"x":63.75,"z":-30.375,"half":1,"ground":14.454,"low":0,"high":0,"outside":0},
+    "arrival": {"x":88.875,"z":-36.173,"half":2,"ground":14.454,"low":0,"high":0,"outside":0},
+    "wyeth": {"x":63.75,"z":-28.5,"half":1,"ground":14.334,"low":0,"high":0,"outside":0},
+    "bridge": {"x":61.305,"z":-36.173,"half":1,"ground":14.454,"low":-0.12,"high":0,"outside":0},
     "hall": {"x":72,"z":-17.25,"half":4,"ground":14.332,"low":0,"high":0,"outside":0},
     "plot": {"x":75,"z":22.5,"half":14,"ground":14.334,"low":0,"high":0,"outside":0},
-    "before wyeth": {"x":65.868,"z":-31.504,"half":1,"ground":14.454,"low":0,"high":0,"outside":0},
+    "before wyeth": {"x":65.733,"z":-29.852,"half":1,"ground":14.334,"low":0,"high":0.12,"outside":0},
     "reed_wolves": {"x":-5,"z":25,"half":20,"ground":14.334,"low":0,"high":0,"outside":0}
   },
   "template-04": {
@@ -37,6 +39,8 @@
   "template-05": {
     "arrival": {"x":88.5,"z":22.5,"half":2,"ground":7.358,"low":0,"high":0,"outside":0},
     "cedric": {"x":79.125,"z":60,"half":7,"ground":7.358,"low":0,"high":0,"outside":0},
+    "castle": {"x":78.791,"z":79.187,"half":13,"ground":7.358,"low":0,"high":0,"outside":0},
+    "walls": {"x":29.852,"z":100.689,"half":8,"ground":7.358,"low":0,"high":0,"outside":0},
     "plot": {"x":7.5,"z":57,"half":14,"ground":7.358,"low":0,"high":0,"outside":0},
     "Cedric's siege tower": {"x":87.125,"z":63.5,"half":3.5,"ground":7.358,"low":0,"high":0,"outside":0}
   },
@@ -44,6 +48,7 @@
     "arrival": {"x":11.25,"z":24.75,"half":2,"ground":15.693,"low":0,"high":0,"outside":0},
     "dome": {"x":34.125,"z":55.5,"half":9.6,"ground":15.692,"low":0,"high":0,"outside":0},
     "storm": {"x":34.125,"z":57.35,"half":1,"ground":15.692,"low":0,"high":0,"outside":0},
+    "castle": {"x":34.17,"z":74.867,"half":13,"ground":15.693,"low":0,"high":0,"outside":0},
     "plot": {"x":1.725,"z":100.275,"half":14,"ground":15.693,"low":-0.19,"high":0,"outside":0},
     "before storm": {"x":34.125,"z":54.95,"half":1,"ground":15.692,"low":0,"high":0,"outside":0},
     "broken_lances": {"x":-56,"z":72,"half":20,"ground":15.693,"low":0,"high":0,"outside":2}

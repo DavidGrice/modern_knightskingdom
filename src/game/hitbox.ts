@@ -119,6 +119,10 @@ export function standingY(m: { elevated?: boolean; postY?: number; standY?: numb
   return m.elevated ? (m.postY ?? 0) : (m.standY ?? 0);
 }
 
+/** Whether a blade in the hand of somebody whose feet are at one height reaches one whose feet are at another: along a wall-walk,
+ *  not from the foot of the wall, nor through the floor of a hall. */
+export const bladeReaches = (feet: number, theirs: number): boolean => Math.abs(feet - theirs) <= 2;
+
 type Standing = Parameters<typeof standingY>[0];
 
 /** a foe's feet, where they are drawn */

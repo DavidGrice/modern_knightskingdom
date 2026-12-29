@@ -21,9 +21,9 @@ describe('what is solid of the models that are built or stand about', () => {
   it('has been measured of every one, and is nowhere outside of it', () => {
     expect(Object.keys(SHAPES)).toEqual(FILES);
     const off: string[] = [];
-    for (const [file, { from, solid, opens = [] }] of Object.entries(SHAPES as unknown as Record<ModelFile, Measured>)) {
+    for (const [file, { from, solid, opens = [], spans = [] }] of Object.entries(SHAPES as unknown as Record<ModelFile, Measured>)) {
       const [w, h, d] = measured(file as ModelFile), ends = [w / 2, h, d / 2];
-      for (const box of [...solid, ...opens]) {
+      for (const box of [...solid, ...opens, ...spans]) {
         const low = [from[0] + box[0] * CELL[0], box[1] * CELL[1], from[1] + box[2] * CELL[2]];
         const high = [from[0] + box[3] * CELL[0], box[4] * CELL[1], from[1] + box[5] * CELL[2]];
         // (a cell at its edge may be half outside, and is no larger than a cell)

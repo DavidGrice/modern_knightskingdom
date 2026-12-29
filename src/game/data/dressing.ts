@@ -38,6 +38,28 @@ export const MODELS = {
   /** a bridge for two to fight on, and a stand of flags, shields and halberds for whoever looks on */
   duelBridge: lifeSize('buildings/oc6095b5'),
   honourStand: lifeSize('buildings/oc6095b4'),
+  /** the castles of the worlds, and what is about them (data/castles.ts): the hill that one stands on, whose drawbridge leads
+   *  up to the keep on it, and the keep with the gate... */
+  castleHill: lifeSize('buildings/oc6098-1'),
+  castleKeep: lifeSize('buildings/oc6098-2'),
+  /** ...towers for its corners, */
+  catapultTower: lifeSize('buildings/oc6098-3'),
+  plainTower: lifeSize('buildings/oc6098-4'),
+  crossbowTower: lifeSize('buildings/oc6098-5'),
+  ornateTower: lifeSize('buildings/oc6098-6'),
+  /** walls, their corners, and what stands on those, */
+  lowWall: lifeSize('buildings/mc005'),
+  buttressedWall: lifeSize('buildings/mc007'),
+  windowedWall: lifeSize('buildings/mc008'),
+  smallCorner: lifeSize('buildings/mc001'),
+  bandedCorner: lifeSize('buildings/mc002'),
+  wallTurret: lifeSize('buildings/mc003'),
+  wallCorner: lifeSize('buildings/mc004'),
+  /** and a bridge, a cannon, and powder */
+  riverBridge: lifeSize('buildings/oc6096b5'),
+  cannon: lifeSize('lab/oc6096b4'),
+  powderMine: lifeSize('lab/l4105278'),
+  powderCharge: lifeSize('lab/l394101'),
 } satisfies Record<string, ModelThing>;
 
 /** ...and what the game makes itself, or has as a piece of the catalogue (each has its maker in Dressing.tsx) */
@@ -67,6 +89,8 @@ export const MADE = {
   /** a panel of a wall round a ring, and a round post in it, half as high again as a man (its cap is wider than this) */
   ringWall: [2.3, 1.8, 0.4],
   post: [0.9, 2.58, 0.9],
+  /** a flat stone that the end of a drawbridge or of a ramp lies against: what a horse sets its feet on first */
+  sill: [2.1, 0.15, 0.55],
 } satisfies Record<string, Size>;
 
 export type MadeName = keyof typeof MADE;
@@ -77,7 +101,7 @@ export const sizeOf = (what: ThingName): Size => (isMade(what) ? MADE[what] : MO
 
 /** One thing set down in a place: where its middle is, from the place's own, on its ground or `y` metres above it, and how
  *  far it is turned (a model's turn: at 0 its front is to the south). `mirrored` is for the second of a pair; `colour` is
- *  the cloth's, of a tent or a pennant. */
+ *  the cloth's, of a tent or a pennant; and `open` says of a drawbridge or a castle's gate whether one can go in by it. */
 export interface SetDown {
   what: ThingName;
   x: number;
@@ -86,6 +110,7 @@ export interface SetDown {
   yaw?: number;
   mirrored?: boolean;
   colour?: string;
+  open?: boolean;
 }
 
 /** a pair of the crest, either side of the place's middle */

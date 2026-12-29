@@ -16,9 +16,10 @@
 /** metres between the points it is worked out at */
 const CELL = 1;
 /** the most the ground may rise over one metre and still be walked: a slope of 45 degrees, or a step one brick high
- *  (0.96 m here: the bridge at the River Landing begins with one) */
+ *  (0.96 m at the size the land is drawn at) */
 export const STEEPEST = 1;
-/** what rises higher than this at once is a wall: one steps up a brick, and out of the river there (its bank is 1.02 m) */
+/** what rises higher than this at once is a wall: one steps up a brick, and out of the river at the River Landing, whose bank
+ *  is 1.02 m */
 export const STEP = 1.1;
 /** metres above the ground one arrives on: where the foot of the mountains turns into their flank */
 export const FOOT = 8;
@@ -62,8 +63,7 @@ export function valleyFrom(heightAt: (x: number, z: number) => number | null, re
     const across = before * after > 0 ? Math.min(Math.abs(before), Math.abs(after)) : 0;
     return !(rise * rise + across * across <= (STEEPEST * CELL) ** 2); // (nor is there a way where there is no ground)
   };
-  /** Whether a wall stands between one point and the next, which it can without standing under either: a castle's are
-   *  0.8 m thick. */
+  /** Whether a wall stands between one point and the next, which it can without standing under either, when it is thin. */
   const walled = (at: number, next: number): boolean => {
     const across = Math.abs(next - at) === 1, half = next > at ? 0.5 : -0.5;
     const y = ground(at % cols + (across ? half : 0), Math.floor(at / cols) + (across ? 0 : half));

@@ -16,6 +16,7 @@ export const UNIT = 0.35 / 8;
 export const GRID_UNIT = 0.05;
 
 /** ...and of the eight worlds' landscapes, and of a tree wherever it grows. They were made smaller three times, after playing
- *  them, the last time in August 2026: a castle is 29 m wide now. Nothing else has to be changed with it, for the places there
- *  are written in the landscapes' own units (game/data/places.ts). */
+ *  them, the last time in August 2026. Nothing else has to be changed with it, for the places there are written in the
+ *  landscapes' own units (game/data/places.ts), and the castles and roads there are as large as beside a minifigure whatever
+ *  it is (game/data/castles.ts, bakes.ts). */
 export const WORLD_SCALE = 0.075;

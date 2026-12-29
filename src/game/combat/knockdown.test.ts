@@ -60,6 +60,20 @@ afterEach(() => { vi.restoreAllMocks(); });
 // are as they were, and one it leaves standing is knocked down (cooldown 2.4 s; the base 0); the player's ram run into
 // an enemy knocks him down and shoves him 1.2 m on (the base: passed him by). The raiders' ram passes him by as ever.
 describe('golden: what a hit did to an enemy', () => {
+  it('a blade lands on nobody who is a storey higher or lower than the player', () => {
+    const lands = (up: number, standY: number) => {
+      const e = spawn('cedric', 0, -1.4), before = e.hp;
+      e.mob.standY = standY;
+      Object.assign(playerState, { y: up });
+      combatState.stamina = combatState.maxStamina;
+      playerAttack();
+      useEnemyStore.getState().clear();
+      clock += 1000;
+      return e.hp < before;
+    };
+    expect([lands(15, 15), lands(16, 15), lands(17.66, 15), lands(0, 3.4)]).toEqual([true, true, false, false]);
+  });
+
   it("a sword's chain: each blow's knockback, and the stagger the finisher leaves", () => {
     useGameStore.setState({ inventory: { ...game().inventory, sword: 1 } } as never);
     const e = spawn('cedric', 0, -1.4);

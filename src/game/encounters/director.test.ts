@@ -103,6 +103,11 @@ describe('on the road', () => {
     expect(inTheOpen({ interior: null }, null)).toBe(true);
     expect(inTheOpen({ interior: 'b1' }, null)).toBe(false);
     expect(inTheOpen({ interior: null }, 'dungeon')).toBe(false);
+    // up in a castle of another world, where nobody can come to them, and down before it again
+    playerState.y = playerState.groundY + 2.7;
+    expect(inTheOpen({ interior: null }, 'template-01')).toBe(false);
+    playerState.y = playerState.groundY;
+    expect(inTheOpen({ interior: null }, 'template-01')).toBe(true);
     goTo({ x: 0, z: 10 });
     expect(inTheOpen({ interior: null }, null)).toBe(false);
     goTo(at);

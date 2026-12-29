@@ -12,6 +12,11 @@ import { BUILD_CHALLENGE_ID, buildChallengeState, startBuildChallenge } from './
 import { BUILDABLE_BY_ID } from './data/buildables';
 import { STATION_RANGE } from './data/world';
 import { gameClock } from './clock';
+import { audio } from '@/lib/audio';
+import { castleStandsOpen, tendCastle } from './castleGates';
+import { CASTLE_AT } from './data/castles';
+import { worldEnv } from './env';
+import { playerState } from './playerState';
 
 type FrameStore = Parameters<typeof tickWorldFrame>[0];
 type SweepStore = Parameters<typeof sweepWorld>[0];
@@ -172,5 +177,22 @@ describe('who runs the world\'s ticks (wave 65.1, the owner\'s OD-08)', () => {
     ORDER.length = 0;
     tickWorldHeld(st, 30, 41, 1 / 64);
     expect(ORDER).toEqual([]); // the next sweep is half a second off
+  });
+
+  it('keeps a castle open by where the player stands, not by where the camera is while they take a picture', () => {
+    const world = 'template-01', { x, z } = CASTLE_AT[world], before = worldEnv.time;
+    const st = { ...frameStore({ destination: world }), ...sweepStore([]), destination: world } as SweepStore;
+    vi.spyOn(audio, 'playAt').mockImplementation(() => {});
+    worldEnv.time = 0.5;
+    sweepWorld(st, x, z);
+    worldEnv.time = 0.95; // night falls, and they are on the bridge
+    playerState.photoFrom = { x, y: 0, z, grounded: true };
+    sweepWorld(st, x + 60, z);
+    expect(castleStandsOpen(world)).toBe(true);
+    playerState.photoFrom = null;
+    sweepWorld(st, x + 60, z);
+    expect(castleStandsOpen(world)).toBe(false);
+    tendCastle(null, 0, 0);
+    worldEnv.time = before;
   });
 });

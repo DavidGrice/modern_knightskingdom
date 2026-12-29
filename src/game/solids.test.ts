@@ -164,11 +164,12 @@ describe("Cedric's camp", () => {
   const found = (over = {}) => useGameStore.setState({ completedQuests: [CEDRIC_REVEAL_QUEST], ...over });
 
   it('is solid once there is one, on the ground there, however late that is laid', () => {
-    expect(solidsIn(CEDRIC_WORLD)).toEqual([]);
+    const camp = () => solidsIn(CEDRIC_WORLD).filter((s) => Math.hypot(s.x - CEDRIC_CAMP.x, s.z - CEDRIC_CAMP.z) < 15);
+    expect(camp()).toEqual([]);
     found();
-    expect(solidsIn(CEDRIC_WORLD).map((s) => s.y)).toEqual(CEDRICS_CAMP.map(() => 0));
+    expect(camp().map((s) => s.y)).toEqual(CEDRICS_CAMP.map(() => 0));
     mountGround(CEDRIC_WORLD, plate(CEDRIC_CAMP.x, 7, CEDRIC_CAMP.z, 60));
-    expect(solidsIn(CEDRIC_WORLD).map((s) => s.y)).toEqual(CEDRICS_CAMP.map(() => expect.closeTo(7, 6)));
+    expect(camp().map((s) => s.y)).toEqual(CEDRICS_CAMP.map(() => expect.closeTo(7, 6)));
   });
 
   it('has his siege tower, which stops whoever walks up to it, and leaves him room', () => {

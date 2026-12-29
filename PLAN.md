@@ -19,7 +19,7 @@ Three things decide what gets built:
 - **Large castles that stay quick:** pieces of one kind are drawn all at once, so a castle of a thousand pieces costs hardly more than one of three hundred.
 - **Fighting:** sword, halberd, spear, crossbow and longbow, on foot and on horseback; blocking, dodging, knockdowns; siege engines that swing, turn and shoot like the original's.
 - **Raids:** raiders come by the road at any hour after a horn has warned you, with rams and ladders. They steal from your stores, and a lost raid tears buildings down. Guards carry weapons from your forge, stand on your walls and follow orders. Mark the enemies you see with a key, and they light up, also through walls: for a while your side knows where they are and goes for them first. Cedric and two dragons come themselves.
-- **The world:** eight landscapes of the original to travel to, each open over its mountains to the edge of the land, with King Leo and Queen Leonora, Richard the Strong, John of Mayne, Princess Storm and Cedric. Five guilds, three settlements to found, a trade caravan, the Sealed Crypt and an endless arena.
+- **The world:** eight landscapes of the original to travel to, each open over its mountains to the edge of the land, with King Leo and Queen Leonora, Richard the Strong, John of Mayne, Princess Storm and Cedric. Their castles are as large as the minifigures need them, and open: the drawbridge comes down in the morning, and one can walk in up to the throne. (Cedric's opens only to his own men, or once he is beaten.) Five guilds, three settlements to found, a trade caravan, the Sealed Crypt and an endless arena.
 - **The open road:** by day somebody is always on the way somewhere, at home and in the eight worlds, and tells you what is really going on in the realm. Every few minutes something happens: a peddler, a pilgrim who has lost his way, a carter with a broken pole, a family looking for a home, a campfire by night. Highwaymen want your purse and ask before they draw: pay, talk, run or fight. Some people remember you days later, and one of them, the Magpie, you meet three times.
 - **Richard's campaign:** six challenges with the original's recorded voices, ending in your knighthood.
 - **Outlaws:** two bands that grow by the day. You can storm their camp, or besiege their stronghold with your own engines and hired crews.
@@ -38,9 +38,9 @@ In the order David asked for. The first group is being worked on now. Pieces tha
 - **Guards and raiders who keep their feet on the ground,** and the smaller faults around them.
 
 ### 2. One seamless realm
-All eight worlds will stand around your homestead on one large map with the sea as its edge, and you can walk or ride from one to the next. The maps grow a little, and their castles come down to the size of the minifigures, so that the world feels large and open. At first the merchant's cart takes you along; with a horse of your own you can ride to any place you have been to. Between the worlds comes open country with woods, a river and roads, and eight new places of our own: the Queen's Gardens, the Jewel Deeps, the First Builders' Field, the Barrow Moor, the Lantern Harbor, the Ember Isle, the Hollow Wood and the Amber Coast.
+All eight worlds will stand around your homestead on one large map with the sea as its edge, and you can walk or ride from one to the next. The maps grow a little, so that the world feels large and open. At first the merchant's cart takes you along; with a horse of your own you can ride to any place you have been to. Between the worlds comes open country with woods, a river and roads, and eight new places of our own: the Queen's Gardens, the Jewel Deeps, the First Builders' Field, the Barrow Moor, the Lantern Harbor, the Ember Isle, the Hollow Wood and the Amber Coast.
 
-It is a world where things happen: the travelers and robbers of today's roads walk the new ones, and the small scenes the original's maps show come to life with real people. The castles' drawbridges and portcullises move.
+It is a world where things happen: the travelers and robbers of today's roads walk the new ones, and the small scenes the original's maps show come to life with real people. The castles of Richard's six challenge grounds come down to the size of the minifigures, as those of the eight worlds have, and their drawbridges and portcullises move.
 
 *Why now:* almost everything after it happens out there, and it is easier to put it in the right place once than to move it later.
 
@@ -64,12 +64,12 @@ Weapons made to your own choice: the metal gives their color, and jewels (ruby, 
 
 ### Ideas, not decided
 - **For the interface:** your own coat of arms everywhere, the large map as a table with little figures, a raid played back on the map, a chronicle that draws itself, a steward one can ask, letters by raven, styles that change with the season or have to be earned, your castle as a building booklet.
-- **For the world:** castles one can walk into through the gate, villagers who look like villagers, real studs on bricks close by, an orange sunset, stronger wind in storms.
+- **For the world:** villagers who look like villagers, real studs on bricks close by, an orange sunset, stronger wind in storms.
 - **Set aside in October,** with reasons: [the older plan, "Deferred, and why"](docs/history/FEATURE_PLAN.md#deferred-and-why).
 
 ## Decided, and still holding
 
-- A minifigure is 1.75 m tall, and everything is measured by it, the castles of the eight worlds too. (Those are still drawn 1.7 times as large; they change with the one realm.)
+- A minifigure is 1.75 m tall, and everything is measured by it, the castles of the eight worlds too. (Those of the challenge grounds are still far larger; they come next.)
 - The game's own animations of horses, bats and the dragon stay. The original has none for bats, and its others only repeat one loop.
 - Castle walls are solid for everybody. Raiders come in by the gate, by ladder or through a breach.
 - Raids are harsh: thieves take what they can carry, and a lost raid destroys buildings. A raid on your home is always announced, and comes at most about once in a day of the game.

@@ -6,12 +6,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@/game/models', async () => (await import('@/testing/models')).models);
 
 import { labAssetId } from '@/game/data/buildables';
+import { MODELS } from '@/game/data/dressing';
 import { quintainSpins } from '@/game/quintain';
 import { useGameStore } from '@/game/store/gameStore';
 import type { PlacedBuilding } from '@/game/types';
 import { groupOfKind, movingPartsOf } from '@/lib/movingParts';
+import { UNIT } from '@/lib/scale';
 import { mountScene, type Mounted } from '@/testing/scene';
-import { Gate, Opening, Quintain } from './MovingPieces';
+import { Gate, Opening, OpeningProp, Quintain } from './MovingPieces';
 
 let mounted: Mounted;
 const opening = (type: string): PlacedBuilding => ({ id: 'b901', type, x: 0, z: 0, rot: 0, built: 1 });
@@ -82,6 +84,60 @@ describe("a castle's gate", () => {
     await mounted.change(() => { shut(false); useGameStore.setState({ paused: true }); });
     await mounted.frames(10, 0.05);
     expect(portcullis()).toBe(low);
+  });
+});
+
+describe('the castle of a world', () => {
+  const { castleHill: { model: hill }, castleKeep: { model: keep } } = MODELS;
+  /** where the end of the drawbridge is, told from its hinges: which way is out, and up (metres) */
+  function end(): [out: number, up: number] {
+    const bridge = groupOfKind(mounted.scene.getObjectByName(hill)!, 'drawbridge'), { moves: [{ about: [, y] }] } = movingPartsOf('oc6098-1')!;
+    bridge.updateWorldMatrix(true, false);
+    const at = bridge.localToWorld(new THREE.Vector3(0, -y, -101)).sub(bridge.getWorldPosition(new THREE.Vector3())); // (it lies on the ground)
+    expect(at.x).toBeCloseTo(0, 6);
+    return [at.z / UNIT, at.y / UNIT];
+  }
+
+  it('has its drawbridge down when it stands open, from the gate to the ground, and upright before the gate when it does not', async () => {
+    mounted = await mountScene(createElement(OpeningProp, { url: hill, open: true }));
+    expect(end()).toEqual([expect.closeTo(101, 3), expect.closeTo(-54.29, 3)]);
+    await mounted.unmount();
+    mounted = await mountScene(createElement(OpeningProp, { url: hill, open: false }));
+    const [out, up] = end();
+    expect(Math.abs(out)).toBeLessThan(5);
+    expect(up).toBeGreaterThan(114);
+  });
+
+  it('has it wound up slowly, and come down faster, over the way in', async () => {
+    const Hill = () => createElement(OpeningProp, { url: hill, open: useGameStore(({ gateOpen }) => gateOpen.b901) });
+    shut(false);
+    mounted = await mountScene(createElement(Hill));
+    /** how long it takes, in steps of a tenth of a second, and how far out its end is at the farthest */
+    async function goes(to: boolean) {
+      await mounted.change(() => shut(!to));
+      let steps = 0, last = end(), far = last[0];
+      for (;; steps++) {
+        await mounted.frames(1, 0.1);
+        const now = end();
+        if (Math.hypot(now[0] - last[0], now[1] - last[1]) < 1e-6) return { steps, far };
+        far = Math.max(far, (last = now)[0]);
+      }
+    }
+    const up = await goes(false), down = await goes(true);
+    expect(up.steps).toBeGreaterThan(30);
+    expect(down.steps).toBeGreaterThan(15);
+    expect(down.steps).toBeLessThan(up.steps);
+    for (const { far } of [up, down]) expect(far).toBeGreaterThan(112); // (level, half way)
+  });
+
+  it('has the portcullis up in its gate when it stands open', async () => {
+    const heights: number[] = [];
+    for (const open of [false, true]) {
+      mounted = await mountScene(createElement(OpeningProp, { url: keep, open }));
+      heights.push(height(groupOfKind(mounted.scene.getObjectByName(keep)!, 'portcullis')));
+      if (!open) await mounted.unmount();
+    }
+    expect((heights[1] - heights[0]) / UNIT).toBeCloseTo(19 * 3.2, 3);
   });
 });
 

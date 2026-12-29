@@ -370,7 +370,7 @@ describe("golden: the travel map's points of interest", () => {
       [
         "template-01 - template-01 1107.625 995.5 3.142 You travel to the King's Approach.",
         "template-02 - template-02 1326.85 1024.75 3.142 You travel to the Tourney Grounds.",
-        "template-03 - template-03 1689.25 955.75 1.795 You travel to the River Landing.",
+        "template-03 - template-03 1688.875 963.827 1.571 You travel to the River Landing.",
         "template-04 - template-04 1915 1267 0 You travel to the Siege Camp.",
         "template-05 - template-05 2288.5 1022.5 3.142 You travel to the Rival Castle.",
         "template-06 - template-06 2511.25 1024.75 -2.502 You travel to the Sister Keep.",
@@ -384,7 +384,7 @@ describe("golden: the travel map's points of interest", () => {
         "challenge-5 -   Challenge Ground V is not open to you yet. It opens once you finish Richard's Challenge IV at Challenge Ground IV.",
         "challenge-6 -   Challenge Ground VI is not open to you yet. It opens once you finish Richard's Challenge V at Challenge Ground V.",
         "template-02 richard template-02 1326.85 1053.475 3.142 richard You travel to Richard the Strong at the Tourney Grounds.",
-        "template-03 john template-03 1689.25 955.75 1.795 You travel to the River Landing.",
+        "template-03 john template-03 1688.875 963.827 1.571 You travel to the River Landing.",
         "template-02 nobody template-02 1326.85 1024.75 3.142 You travel to the Tourney Grounds.",
         "template-01 king template-01 1105.525 1026.85 3.142 king You travel to King Leo at the King's Approach.",
       ]

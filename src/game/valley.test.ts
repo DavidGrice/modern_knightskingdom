@@ -43,7 +43,7 @@ describe('a valley', () => {
     expect(ramp.holds(40, 0)).toBe(true);
   });
 
-  it('goes on over a step one brick high, such as the bridge at the River Landing begins and ends with', () => {
+  it('goes on over a step one brick high, such as a bridge may begin and end with', () => {
     const BRICK = 0.96;
     expect(BRICK).toBeLessThan(STEEPEST);
     // a bridge 12 m wide over a chasm 10 m wide, its deck a brick above either bank
@@ -53,7 +53,7 @@ describe('a valley', () => {
     expect([higher.holds(25, 0), higher.holds(60, 0)]).toEqual([false, false]);
   });
 
-  it('is cut by a wall, however thin: a castle has walls that fit between two of the points it is worked out at', () => {
+  it('is cut by a wall, however thin: also one that fits between two of the points it is worked out at', () => {
     /** a wall across the whole land, so high, from 0.8 m to 0.2 m before the 31st metre, with a gate at one end */
     const walled = (high: number, gate = 0) => valley((x, z) => (x > 30.2 && x < 30.8 && z <= 40 - gate ? high : Math.abs(z) > 40 ? null : 0));
     expect([walled(4).holds(20, 0), walled(4).holds(40, 0)]).toEqual([true, false]);

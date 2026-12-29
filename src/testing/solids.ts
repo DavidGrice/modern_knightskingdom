@@ -16,8 +16,8 @@ import { trapsIn } from './traps';
 const SIDE = 0.15;
 /** how many cells high, and how wide, a hollow under a brick can be: shut in all round and roofed over, it is no way in */
 const HOLLOW = { high: 3, wide: 12 };
-/** what of a model is out of its place when it stands open, and what gives way to whoever comes */
-const OPENS = /^(leaf|portcullis) /, GIVES = /^beam /;
+/** what of a model is out of its place when it stands open, what is in its place only then, and what gives way to whoever comes */
+const OPENS = /^(leaf|portcullis) /, SPANS = /^drawbridge /, GIVES = /^beam /;
 const isIn = (mesh: THREE.Object3D, called: RegExp): boolean => {
   for (let o: THREE.Object3D | null = mesh; o; o = o.parent) if (called.test(o.name)) return true;
   return false;
@@ -26,15 +26,16 @@ const isIn = (mesh: THREE.Object3D, called: RegExp): boolean => {
 type Three = readonly [x: number, y: number, z: number];
 const AXES = [0, 1, 2] as const;
 
-/** the triangles of `thing` where it stands, those that open and the others; a fire's and a flag's are neither */
-function trianglesOf(thing: THREE.Object3D): Record<'stays' | 'opens', THREE.Triangle[]> {
+/** the triangles of `thing` where it stands, those that open, those of a drawbridge and the others; a fire's and a flag's are
+ *  none of them */
+function trianglesOf(thing: THREE.Object3D): Record<'stays' | 'opens' | 'spans', THREE.Triangle[]> {
   thing.updateWorldMatrix(true, true);
-  const found: ReturnType<typeof trianglesOf> = { stays: [], opens: [] };
+  const found: ReturnType<typeof trianglesOf> = { stays: [], opens: [], spans: [] };
   for (const mesh of meshesOf(thing)) {
     if (isCloth(mesh) || materialsOf(mesh).some(isFlame) || isIn(mesh, GIVES)) continue;
     const corners = mesh.geometry.getAttribute('position'), order = mesh.geometry.getIndex();
     const corner = (i: number) => new THREE.Vector3().fromBufferAttribute(corners, order ? order.getX(i) : i).applyMatrix4(mesh.matrixWorld);
-    const into = found[isIn(mesh, OPENS) ? 'opens' : 'stays'];
+    const into = found[isIn(mesh, OPENS) ? 'opens' : isIn(mesh, SPANS) ? 'spans' : 'stays'];
     for (let i = 0; i < (order ?? corners).count; i += 3) {
       const triangle = new THREE.Triangle(corner(i), corner(i + 1), corner(i + 2));
       if (triangle.getArea() > 1e-6) into.push(triangle);
@@ -228,7 +229,7 @@ function fillTraps(lattice: Lattice, solid: Uint8Array, { min, max }: THREE.Box3
 /** What is solid of `thing` as it stands (game/data/shapes.ts), one unit of the lattice being one of its own. If it is built,
  *  with so many metres to a unit (`units`), nobody is caught in it. */
 export function solidOf(thing: THREE.Object3D, units: readonly number[] = []): Measured {
-  const { stays, opens } = trianglesOf(thing), all = [...stays, ...opens];
+  const { stays, opens, spans } = trianglesOf(thing), all = [...stays, ...opens, ...spans];
   if (!all.length) return { from: [0, 0], solid: [] };
   const lattice = latticeAbout(all), tenths = (v: number) => Math.round(v * 10) / 10 || 0, solid = solidCells(lattice, stays);
   while (units.some((unit) => fillTraps(lattice, solid, boxAbout(all), unit)));
@@ -237,5 +238,6 @@ export function solidOf(thing: THREE.Object3D, units: readonly number[] = []): M
   return {
     from: [tenths(lattice.from[0] + CELL[0]), tenths(lattice.from[2] + CELL[2])],
     solid: told(solid), ...(opens.length ? { opens: told(solidCells(lattice, opens)) } : {}),
+    ...(spans.length ? { spans: told(solidCells(lattice, spans)) } : {}),
   };
 }

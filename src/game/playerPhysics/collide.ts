@@ -39,12 +39,21 @@ export interface About extends Frame { solids: readonly Solid[]; rounds: readonl
 /** what is under the middle of their feet is no farther than this from it (metres) */
 const MIDDLE = 0.1;
 
+/** a ramp rises by no more than this with every MIDDLE of its way (metres): a little over a plate of the lattice that it is
+ *  told in (data/shapes.ts) */
+const RAMP = 0.17;
+
 /** They step up from what is under the middle of their feet, not from whatever their toes are on already: so the ledges of
  *  a chair's back or of a cart's side are no stair to them, being too narrow to stand on. (At the edge of something high
- *  that is far below them, and it is what holds them up; and so are their feet as long as they are in the air.) */
+ *  that is far below them, and it is what holds them up; and so are their feet as long as they are in the air.)
+ *
+ *  A horse is long, and its step a short one. On a ramp its forelegs are up there already, and it goes on from where they are. */
 function whatIsAbout(st: State, riding: boolean, { x, y, z }: Feet): About {
   const frame = frameOf(riding), solids = solidsHere(st), floor = floorUnder(st, x, z, y, riding);
-  const feet = Math.max(y, floor.y), under = Math.max(floor.ground, topUnder(solids, x, z, MIDDLE, y + frame.step));
+  const feet = Math.max(y, floor.y);
+  let under = Math.max(floor.ground, topUnder(solids, x, z, MIDDLE, y + frame.step));
+  // (not at home: a horse would get up on the trail of a gun there)
+  if (riding && st.destination) for (let far = 2 * MIDDLE; far < frame.r; far += MIDDLE) under = Math.max(under, topUnder(solids, x, z, far, under + RAMP));
   return {
     ...frame, solids, rounds: st.interior ? [] : standingSolids(st.destination),
     feet, from: y > floor.y + HAIR || under < feet - frame.step ? feet : under,
@@ -118,7 +127,7 @@ function inTheWorld(destination: string, feet: Feet, { x, z }: Spot): Spot {
   return d > dest.radius ? { x: dest.origin.x + (dx / d) * dest.radius, z: dest.origin.z + (dz / d) * dest.radius } : { x, z };
 }
 
-/** What stands in a world's landscape — its castles and engines, a fence, a rock, a hill's steepest side — pushes the
+/** What stands in a world's landscape — an engine, a fence, a rock, a hill's steepest side — pushes the
  *  player's step off it: all that is more than a step higher than where they stand. Their floor there is the landscape's
  *  top at that very spot, whatever it is: a step onto a wall was a flight to the top of it.
  *

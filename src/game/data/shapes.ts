@@ -18,11 +18,12 @@ export type CellBox = readonly [x0: number, y0: number, z0: number, x1: number, 
 
 /** What is solid of a model as it stands at a turn of 0: boxes of cells, counted from where its lattice begins on the ground
  *  (in units, from the middle of the model's foot). `opens` is what of a door, a window or a gate is not there when it
- *  stands open. */
+ *  stands open, and `spans` what of a drawbridge is there only while it is down. */
 export interface Measured {
   from: readonly [x: number, z: number];
   solid: readonly CellBox[];
   opens?: readonly CellBox[];
+  spans?: readonly CellBox[];
 }
 
 /** a box of something solid: from where to where it reaches, in metres from the middle of the thing's foot */
@@ -57,17 +58,19 @@ export const tentShape = ([w, h, d]: Size): Shape => shapeFrom(Array.from({ leng
 
 const within = (v: number, half: number): number => Math.max(-half, Math.min(half, v));
 
-/** The boxes of a model with `unit` metres to a unit of its file. The cells at its edges are cut off where it ends. */
-function blocksOf(file: ModelFile, unit: number, open: boolean): Block[] {
-  const { from: [fx, fz], solid, opens = [] } = (MEASURED as unknown as Readonly<Record<ModelFile, Measured>>)[file];
+/** The boxes of a model with `unit` metres to a unit of its file: as it is there, or as it stands open, or shut. The cells at
+ *  its edges are cut off where it ends. */
+function blocksOf(file: ModelFile, unit: number, open?: boolean): Block[] {
+  const { from: [fx, fz], solid, opens = [], spans = [] } = (MEASURED as unknown as Readonly<Record<ModelFile, Measured>>)[file];
   const [w, h, d] = measured(file);
   const x = (cell: number) => within(fx + cell * CELL[0], w / 2) * unit, z = (cell: number) => within(fz + cell * CELL[2], d / 2) * unit;
   const y = (cell: number) => Math.min(cell * CELL[1], h) * unit;
-  return (open ? solid : [...solid, ...opens]).map(([x0, y0, z0, x1, y1, z1]) => [x(x0), y(y0), z(z0), x(x1), y(y1), z(z1)]);
+  return [...solid, ...(open ? [] : opens), ...(open === false ? [] : spans)].map(([x0, y0, z0, x1, y1, z1]) => [x(x0), y(y0), z(z0), x(x1), y(y1), z(z1)]);
 }
 
-/** a model by itself, as solid as it is */
-export const modelShape = (file: ModelFile, unit: number): Shape => shapeFrom(blocksOf(file, unit, false));
+/** A model by itself, as solid as it is. Of a castle's gate and of a drawbridge one says whether they stand open: in their
+ *  files the one is shut, and the other down. */
+export const modelShape = (file: ModelFile, unit: number, open?: boolean): Shape => shapeFrom(blocksOf(file, unit, open));
 
 /** a block turned to the left by so many quarters about the upright through the origin */
 export function turned([x0, y0, z0, x1, y1, z1]: Block, quarters: number): Block {
@@ -97,7 +100,8 @@ export function joined(blocks: readonly Block[]): readonly Block[] {
 /** a build of the original's models (builds.ts), as solid as its bricks are together */
 export function buildShape(build: Build, open = false): Shape {
   const { bricks } = layOut(build);
-  const blocks = bricks.flatMap(({ what, x, y, z, yaw }) => blocksOf(what, build.unit, open).map((block): Block => {
+  // (a drawbridge among what the player builds stays down: `|| undefined`)
+  const blocks = bricks.flatMap(({ what, x, y, z, yaw }) => blocksOf(what, build.unit, open || undefined).map((block): Block => {
     const [x0, y0, z0, x1, y1, z1] = turned(block, Math.round(yaw / (Math.PI / 2)));
     return [x0 + x, y0 + y, z0 + z, x1 + x, y1 + y, z1 + z];
   }));

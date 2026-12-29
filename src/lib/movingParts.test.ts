@@ -12,7 +12,7 @@ const ALL = Object.keys(table);
 /** where the files are (the others are in lab/) */
 const FOLDER: Readonly<Record<string, string>> = {
   '12_l3207401': 'castle_accessories/', '12_l407100': 'windows_doors/', '14_l453201': 'windows_doors/', '16_l453202': 'windows_doors/',
-  ...Object.fromEntries(['oc6032b1', 'oc6095-2', 'oc6098-2', 'oc6098-3', 'oc6098-5', 'oc6098b1', 'oc6098b2'].map((name) => [name, 'buildings/'])),
+  ...Object.fromEntries(['oc6032b1', 'oc6095-2', 'oc6098-1', 'oc6098-2', 'oc6098-3', 'oc6098-5', 'oc6098b1', 'oc6098b2'].map((name) => [name, 'buildings/'])),
 };
 const urlOf = (name: string) => `/assets/props/${FOLDER[name] ?? 'lab/'}${name}.glb`;
 

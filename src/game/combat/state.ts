@@ -1,7 +1,7 @@
 'use client';
 // CLN-11 · split out of game/combat.ts unchanged: the player's own combat state — one always-on mutable object the
 // HUD polls and every combat system reads and writes.
-import { playerState } from '../playerState';
+import { overGround } from '../playerState';
 import { EYE_HEIGHT } from '../data/world';
 import type { MeleeWeaponId } from '../data/weapons';
 
@@ -11,7 +11,7 @@ import type { MeleeWeaponId } from '../data/weapons';
  *  he stood "on a battlement" wherever he was — 1.25 times every bolt's and arrow's damage, and the HUD's "Battlement —
  *  bonus damage" on open grass. */
 export function onBattlement(): boolean {
-  return playerState.y - playerState.groundY > EYE_HEIGHT + 0.15;
+  return overGround() > EYE_HEIGHT + 0.15;
 }
 
 /** `Target.kind` values (game/interaction/types.ts's InteractKind) driven by holding the attack

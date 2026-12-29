@@ -25,7 +25,7 @@ export interface HideoutSite {
 }
 
 export const HIDEOUTS: HideoutSite[] = [
-  // the meadow south of the river, under the wooded hills: 117 m from the road the traveller arrives on
+  // the meadow south of the river, under the wooded hills: 112 m from the road the traveller arrives on
   { id: 'reed_wolves', destination: 'template-03', band: 'the Reed Wolves', x: -66.667, z: 333.333, groundY: 14.334 },
   // the valley's west side, under the trees, behind the bend of the dry river: 82 m from the arrival
   { id: 'broken_lances', destination: 'template-06', band: 'the Broken Lances', x: -746.667, z: 960, groundY: 15.693 },

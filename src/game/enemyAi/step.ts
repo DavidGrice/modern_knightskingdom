@@ -17,7 +17,7 @@ import { audio } from '@/lib/audio';
 import { useGameStore, type GameState } from '@/game/store/gameStore';
 import { playerState } from '@/game/playerState';
 import { inSight, navOpen } from '@/game/navgrid';
-import { feetOf } from '@/game/hitbox';
+import { bladeReaches, feetOf } from '@/game/hitbox';
 import { DEATH_BARK } from '@/game/data/enemies';
 import { bark } from '@/game/barks';
 import { foeName } from '@/game/combat';
@@ -356,7 +356,7 @@ export function stepEnemy(f: EnemyFrame, dt: number): void {
         pace: paceOf(data, speed, fighter.d),
         draw: drawn(`vil:${vt.id}`),
       });
-    } else if (d < (ranged?.range ?? reachOf(data) + 0.1) && !blocked) {
+    } else if (d < (ranged?.range ?? reachOf(data) + 0.1) && !blocked && (ranged || bladeReaches(m.standY ?? playerState.y, playerState.y))) {
       // held at range rather than closing the last few metres (see the
       // chase just below), so — unlike melee, which already arrives
       // facing its target — a ranged attacker needs its own aim-turn here

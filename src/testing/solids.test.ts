@@ -80,6 +80,8 @@ describe('what is solid of a thing', () => {
     expect(told(opens!, from)).toEqual([[-16, 0, 0, 16, 32, 4]]);
     expect(told(solidOf(group('', box(0, 0, 0, 8, 32, 8), group('portcullis 0 0 0', box(8, 0, 0, 16, 32, 8)))).opens!, [0, 0])).toHaveLength(1);
     expect(solidOf(box(0, 0, 0, 8, 32, 8))).not.toHaveProperty('opens');
+    const castle = solidOf(group('', box(0, 0, 0, 8, 32, 8), group('drawbridge 0 0 0', box(8, 0, 0, 16, 3.2, 8))));
+    expect([castle.solid, castle.spans].map((of) => told(of!, [0, 0]).length), 'and a drawbridge is told apart too').toEqual([1, 1]);
   });
 
   it('is nothing of a flag, of a fire, or of what gives way to whoever comes', () => {

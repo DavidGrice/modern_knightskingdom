@@ -72,14 +72,15 @@ const onSockets = (region: string | null) => (keep: KeepState | null, sites: Soc
 
 /** what the game makes itself is a box of its size, but for these */
 const MADE_AS: Partial<Record<MadeName, () => Shape>> = { crest: () => shapeOf('banner'), tent: () => tentShape(MADE.tent) };
-/** what is solid of something that is set down */
-const shapeOfThing = memoEach((what: ThingName): Shape => (
-  isMade(what) ? MADE_AS[what]?.() ?? boxShape(MADE[what]) : modelShape(fileOf(MODELS[what].model), UNIT)
-));
+/** What is solid of something that is set down. (A thing that opens has another shape then: `kept` is by whether it is open.) */
+const kept = new Map<boolean | undefined, (what: ThingName) => Shape>([undefined, true, false].map((open) => [open, memoEach((what) => (
+  isMade(what) ? MADE_AS[what]?.() ?? boxShape(MADE[what]) : modelShape(fileOf(MODELS[what].model), UNIT, open)
+))]));
+const shapeOfThing = ({ what, open }: SetDown): Shape => kept.get(open)!(what);
 
 /** ...and of all that is set down about a spot */
 const setDown = (of: readonly SetDown[], { x, y, z, yaw: turn = 0 }: { x: number; y: number; z: number; yaw?: number }): Solid[] => (
-  of.map((thing) => solidAt(shapeOfThing(thing.what), {
+  of.map((thing) => solidAt(shapeOfThing(thing), {
     ...ownToWorld({ x, z, turn }, thing.x, thing.z), y: y + (thing.y ?? 0), turn: turn + (thing.yaw ?? 0),
   }))
 );
