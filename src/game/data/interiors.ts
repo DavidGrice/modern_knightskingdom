@@ -32,6 +32,8 @@ export interface InteriorDef {
   door?: { x: number; y: number; z: number };
   /** its door is at its back: the front of a tower looks out of the castle that it stands in the wall of */
   behind?: true;
+  /** the village runs in here when it rains (ai/actions/takeShelter.ts) */
+  shelter?: true;
   furniture: SetDown[];
   /** the light there is in it besides its torches' */
   glow: { color: string; intensity: number };
@@ -82,7 +84,7 @@ export const INTERIORS: Record<string, InteriorDef> = {
   stable: {
     buildingType: 'stable', name: 'the stable', doorLabel: 'the Stable',
     halfX: 3, halfZ: 3.6, height: 3,
-    enterRange: beforeIt('stable'), door: STABLE_DOOR,
+    enterRange: beforeIt('stable'), door: STABLE_DOOR, shelter: true,
     glow: { color: '#fff2d8', intensity: 0.4 },
     furniture: [
       { what: 'hay', x: -2.8, z: 3.4 },
@@ -98,7 +100,7 @@ export const INTERIORS: Record<string, InteriorDef> = {
   storehouse: {
     buildingType: 'storehouse', name: 'the storehouse', doorLabel: 'the Storehouse',
     halfX: 2.2, halfZ: 2.8, height: 2.6,
-    enterRange: beforeIt('storehouse'),
+    enterRange: beforeIt('storehouse'), shelter: true,
     glow: { color: '#fff2d8', intensity: 0.4 },
     furniture: [
       // crates along one wall, two high in places
@@ -133,7 +135,7 @@ export const INTERIORS: Record<string, InteriorDef> = {
   tower: {
     buildingType: 'tower', name: "the watch tower's guard room", doorLabel: 'the Watch Tower',
     halfX: 1.6, halfZ: 1.6, height: 3,
-    enterRange: beforeIt('tower'), behind: true,
+    enterRange: beforeIt('tower'), behind: true, shelter: true,
     glow: { color: '#ffe2b0', intensity: 0.38 },
     furniture: [
       { what: 'weaponRail', x: -0.9, z: 1.65, yaw: Math.PI },

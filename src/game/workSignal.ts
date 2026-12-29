@@ -16,7 +16,20 @@ import { exposeDebug } from '@/lib/debugHooks';
 interface WorkSignal {
   active: boolean;
   targetId: string | null;
+  /** the kind of thing they work at (a tree, a farm bed, the stores), or 'sleep', or SHELTER */
   kind: string | null;
+}
+
+/** The signal of whoever runs from the rain or waits for its end under a roof (ai/actions/takeShelter.ts). A shower costs
+ *  nobody their wages: the trip that pays them goes on by its timer meanwhile (villagerSlice.ts's tickVillagers). */
+export const SHELTER = 'shelter';
+
+/** what the Roster says of whoever has a signal of a kind that is no work */
+const NOT_AT_WORK: Record<string, string> = { sleep: 'resting', [SHELTER]: 'out of the rain' };
+/** What somebody is about just now, in the Roster's words, or null if the AI has nothing for them. */
+export function aboutNow(agentId: string): string | null {
+  const signal = workSignals[agentId];
+  return signal?.active ? NOT_AT_WORK[signal.kind ?? ''] ?? 'at work' : null;
 }
 
 export const workSignals: Record<string, WorkSignal> = {};

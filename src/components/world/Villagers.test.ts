@@ -12,6 +12,7 @@ import { mountGround, unmountGround } from '@/game/ground';
 import { playerState } from '@/game/playerState';
 import { useGameStore } from '@/game/store/gameStore';
 import type { CharacterConfig, PlacedBuilding, Villager } from '@/game/types';
+import { villagerAt } from '@/game/villagerMobs';
 import { audio } from '@/lib/audio';
 import { plate } from '@/testing/ground';
 import { mountScene, type Mounted } from '@/testing/scene';
@@ -61,7 +62,7 @@ const homeOf = (v: Villager) => villagerHomeSpot(v.id, v.world, game().claimedWo
 beforeEach(() => {
   vi.spyOn(audio, 'play').mockImplementation(() => undefined as never);
   Object.assign(playerState, { x: 0, z: 26 });
-  Object.assign(worldEnv, { time: NOON, night: 0 });
+  Object.assign(worldEnv, { time: NOON, night: 0, rain: 0 });
 });
 afterEach(async () => {
   await world?.unmount();
@@ -69,8 +70,68 @@ afterEach(async () => {
   useEnemyStore.getState().clear();
   unmountGround();
   agentManager.clear();
-  Object.assign(worldEnv, { time: NOON, night: 0 });
+  Object.assign(worldEnv, { time: NOON, night: 0, rain: 0 });
   vi.restoreAllMocks();
+});
+
+describe('at home', () => {
+  const FOLK: Villager[] = [WAT, { id: 'home2', name: 'Hob', job: 'lumberjack' }, { id: 'home3', name: 'Edda', job: 'farmer' }, { id: 'home4', name: 'Osric', job: 'builder' }];
+  const HOUSE = { x: 14, z: 10 }, FIRE = { x: -10, z: 6 }, SITE = { x: 4, z: -14 };
+  const piece = (id: string, type: string, at: Spot, built = 1): PlacedBuilding => ({ id, type, ...at, rot: 0, built });
+  const seen = (v: Villager) => world!.scene.getObjectByName(v.name)!.parent!.visible;
+  async function atHome(buildings: PlacedBuilding[]) {
+    game().newGame(HERO);
+    useGameStore.setState({ villagers: FOLK, nodes: [], buildings });
+    world = await mountScene([createElement(AiRuntime, { key: 'ai' }), createElement(Villagers, { key: 'folk' })]);
+    await seconds(2);
+  }
+
+  it('they come to the fire after work, and go to bed at ten', async () => {
+    const beds = FOLK.map((_, i) => piece(`b${i}`, 'bed', { x: 6 + 3 * i, z: 20 }));
+    await atHome([piece('f1', 'campfire', FIRE), ...beds]);
+    Object.assign(worldEnv, { time: 21 / 24, night: 1 });
+    await seconds(45);
+    expect(FOLK.map((v) => apart(drawn(v), FIRE) < 2.4)).toEqual(FOLK.map(() => true));
+    for (const v of FOLK) agentManager.get(v.id)!.bb.needs.energy = 1; // (nobody sits up for not being tired)
+    worldEnv.time = 22.1 / 24;
+    await seconds(60);
+    const own = FOLK.map((v) => game().buildings.find((b) => b.owner === v.id)!);
+    expect(new Set(own).size).toBe(FOLK.length);
+    expect(FOLK.map((v, i) => apart(drawn(v), own[i]) < 1)).toEqual(FOLK.map(() => true));
+  });
+
+  it('they run into a house when it rains, all but the builder, and come out when it is over', async () => {
+    await atHome([piece('s1', 'storehouse', HOUSE), piece('w1', 'fence', SITE, 0.2)]);
+    worldEnv.rain = 1;
+    await seconds(30);
+    const builder = FOLK[3], others = FOLK.slice(0, 3);
+    expect(FOLK.map((v) => [v.name, seen(v), !!villagerAt(v)])).toEqual(FOLK.map((v) => [v.name, v === builder, v === builder]));
+    for (const v of others) expect(apart(drawn(v), HOUSE)).toBeLessThan(3.2); // (at its door)
+    expect(apart(drawn(builder), SITE)).toBeLessThan(2);
+
+    worldEnv.rain = 0;
+    await seconds(1);
+    expect(FOLK.map((v) => [v.name, seen(v)])).toEqual(FOLK.map((v) => [v.name, true]));
+
+    // at night they are in bed, and a shower gets nobody up
+    worldEnv.time = 0.98;
+    await seconds(40);
+    worldEnv.rain = 1;
+    await seconds(20);
+    for (const v of FOLK) expect([v.name, seen(v), apart(drawn(v), homeOf(v)) < 1]).toEqual([v.name, true, true]);
+  });
+
+  it('a raid gets them out of the house, and a skeleton at its door does not', async () => {
+    await atHome([piece('s1', 'storehouse', HOUSE)]);
+    worldEnv.rain = 1;
+    await seconds(30);
+    useEnemyStore.getState().spawn('skeleton', HOUSE.x + 2, HOUSE.z + 4);
+    await seconds(5);
+    expect(FOLK.map(seen)).toEqual(FOLK.map(() => false));
+    useEnemyStore.getState().spawn('bandit', 60, 60, true);
+    await seconds(2);
+    expect(FOLK.map(seen)).toEqual(FOLK.map(() => true));
+  });
 });
 
 describe("a settlement's people", () => {
@@ -121,7 +182,6 @@ describe("a settlement's people", () => {
     const people = await loadWithSettlement('template-08', [bed('b901', { x: 9, z: 9 }), bed('b902', { x: 12, z: 9 }), bed('b903', there, 'template-08')]);
     await travel('template-08');
     Object.assign(worldEnv, { time: 0.98, night: 1 });
-    for (const p of people) agentManager.get(p.id)!.bb.needs.energy = 0;
     await seconds(60);
     const asleep = people.filter((p) => apart(drawn(p), there) < 1);
     expect(asleep).toHaveLength(1);

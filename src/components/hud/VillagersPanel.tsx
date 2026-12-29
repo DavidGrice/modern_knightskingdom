@@ -20,7 +20,7 @@ import { hasTrait, traitSlots, traitsForJob, traitsOwnedInJob } from '@/game/dat
 import { TAM_TITLE } from '@/game/data/companion';
 import { tripDone } from '@/game/data/trips';
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
-import { workSignals } from '@/game/workSignal';
+import { aboutNow } from '@/game/workSignal';
 import { ArmorySection } from './shared/ArmorySection';
 import { levelFromXp, xpForLevel } from '@/game/data/ranks';
 import { isBuilt, isHomeBuilding } from '@/game/types';
@@ -55,9 +55,8 @@ function workOf(v: Villager, perks: string[], left: number | undefined): string 
   const { label, produces } = JOB_BY_ID[v.job];
   if (v.job === 'idle') return label;
   if (v.job === 'builder') return `${label} — raises what waits to be built`;
-  // (while the AI has him at work he carries a real load, and the tick's own trip, which the percentage is of, waits)
-  const about = workSignals[v.id]?.active ? (workSignals[v.id].kind === 'sleep' ? 'resting' : 'at work')
-    : `${Math.round(tripDone(v, perks, left) * 100)}% of the way`;
+  // (while the AI has them at work they carry a real load, and the tick's own trip, which the percentage is of, waits)
+  const about = aboutNow(v.id) ?? `${Math.round(tripDone(v, perks, left) * 100)}% of the way`;
   return `${label} — brings home ${ITEMS[produces].name} (${about})`;
 }
 
