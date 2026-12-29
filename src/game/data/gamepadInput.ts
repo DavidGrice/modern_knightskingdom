@@ -39,7 +39,7 @@ export const GAMEPAD_ACTION_GROUPS: { label: string; actions: { id: GamepadActio
     actions: [
       { id: 'jump', label: 'Jump' },
       { id: 'interact', label: 'Interact, hold to gather' },
-      { id: 'accept', label: 'Take up an offer, held' },
+      { id: 'accept', label: 'Accept an offer (hold it down)' },
       { id: 'sprint', label: 'Sprint' },
     ],
   },

@@ -32,19 +32,19 @@ interface ChestplateDef {
 /** worst first — every "best of what I own" scan below walks this backwards */
 export const CHESTPLATES: ChestplateDef[] = [
   {
-    id: 'iron', item: 'chestplate', label: 'Iron Plate', icon: '🦺',
+    id: 'iron', item: 'chestplate', label: 'Iron Chestplate', icon: '🦺',
     hp: 6, reduction: 0.2,
-    blurb: 'Plain beaten iron with a single boss.',
+    blurb: 'A plain plate of iron. It is the first one you can make.',
   },
   {
     id: 'forged', item: 'chestplate_forged', label: 'Forged Plate', icon: '🔗',
     hp: 10, reduction: 0.28,
-    blurb: 'Re-forged over the old plate, banded and riveted.',
+    blurb: 'The iron chestplate, made stronger at the forge.',
   },
   {
     id: 'crested', item: 'chestplate_crested', label: 'Castle-Crested Plate', icon: '🏰',
     hp: 16, reduction: 0.36,
-    blurb: 'Bright steel under gold trim, crowned with the castle crest.',
+    blurb: 'The strongest plate, with gold edges and the crest of the castle.',
   },
 ];
 

@@ -15,10 +15,10 @@ import {
   keepAway, labAssetId, maxHpFor, placedAt, sizeFor,
 } from '../../data/buildables';
 import { wallSnap } from '../../walls';
-import { buildingBase, formAt, pieceWorth, repairCost, salvageOf } from '../../repair';
+import { buildingBase, formAt, missingText, pieceWorth, repairCost, salvageOf } from '../../repair';
 import { withoutBuildings } from '../../buildingRecords';
 import { audio } from '@/lib/audio';
-import { aName } from '@/lib/words';
+import { aName, capital, theName } from '@/lib/words';
 import { builtUnderRaid } from '../../barks';
 import { cartLivePos } from '../../carts';
 import { waterworksInRect } from '../../waterworks';
@@ -36,7 +36,8 @@ type Footing = Pick<PlacedBuilding, 'type' | 'x' | 'z' | 'y' | 'rot'>;
 const topOf = (b: Footing) => (b.y ?? 0) + heightOf(b.type);
 
 /** a piece's name; a placed one can outlive its catalog entry (a save from before a buildable was renamed or removed) */
-const nameOf = (type: string) => BUILDABLE_BY_ID[type]?.name ?? 'The building';
+/** a building's name within a sentence: "the Castle Wall (Plain)", "Richard's Jail" */
+const nameOf = (type: string) => theName(BUILDABLE_BY_ID[type]?.name ?? 'building');
 
 /** G-13 · a piece stood free (standPieces): where, at the ground there, turned — and G-16b, a siege's copy, also how it
  *  faces (its aim), given and the siege's */
@@ -52,7 +53,8 @@ export interface BuildSlice {
 
   setBuildMode: (v: boolean) => void;
   setBuildSelection: (id: string | null) => void;
-  toggleGate: (buildingId: string) => void;
+  /** `forced`: a ram bursts it, and says so itself */
+  toggleGate: (buildingId: string, forced?: boolean) => void;
   /** Wave 57 (F5): trailing `leaveRuin` — a piece brought to 0 HP is left a ruin to rebuild, not deleted for half its
    *  materials. Wave 68 (G-05): every blow struck by a raid passes it — a dragon's breath (game/dragonfire.ts), the
    *  raiders' ram (siege.ts's ramCheck), a siege crew's engine and Cedric's
@@ -130,7 +132,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       ...(buildSelection ? { buildTool: 'build' as BuildTool, demolishRect: null, digRect: null } : {}),
     }),
 
-    toggleGate: (buildingId) => {
+    toggleGate: (buildingId, forced = false) => {
       const st = get();
       const wasOpen = st.gateOpen[buildingId] ?? true;
       set({ gateOpen: { ...st.gateOpen, [buildingId]: !wasOpen }, dirty: true });
@@ -141,12 +143,13 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       const isWindow = type === 'window';
       if (isDoor || isWindow) audio.play('door_open', 0.75);
       else audio.play(wasOpen ? 'portcullis' : 'drawbridge', 0.8);
+      if (forced) return;
       st.notify(
         isWindow
-          ? (wasOpen ? 'You pull the window to.' : 'The window swings open.')
+          ? (wasOpen ? 'You close the window.' : 'You open the window.')
           : isDoor
-          ? (wasOpen ? 'You pull the door to.' : 'The door swings open.')
-          : (wasOpen ? 'The gate grinds shut.' : 'The gate creaks open.'),
+          ? (wasOpen ? 'You close the door.' : 'You open the door.')
+          : (wasOpen ? 'You close the gate.' : 'You open the gate.'),
       );
     },
 
@@ -177,7 +180,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
             buildingHp: { ...st.buildingHp, [id]: hp },
             dirty: true,
           });
-          st.notify(ruined ? 'The breached wall crumbles to a ruin!' : 'The castle wall is breached!', true, 'flame');
+          st.notify(ruined ? 'The castle wall is almost down!' : 'The castle wall is broken open!', true, 'flame');
         } else {
           set({ buildings: stamped, buildingHp: { ...st.buildingHp, [id]: hp }, dirty: true });
         }
@@ -220,7 +223,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
           dirty: true,
         });
         audio.play('brick_collide', 0.8);
-        st.notify(`${nameOf(base)} ${cause ?? 'was razed'} to a smoking ruin! Rebuild it to restore it.`, true, 'warn');
+        st.notify(`${capital(nameOf(base))} ${cause ?? 'was knocked down'} and is a ruin now. You can rebuild it.`, true, 'warn');
         return;
       }
       // destroyed: rubble refund, same half-materials-back rate as demolishing by hand
@@ -234,7 +237,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       set({ ...withoutBuildings(st, [id]), inventory: inv, dirty: true });
       audio.play('brick_collide', 0.8);
       // (G-14b: told only where something did come back — not for a piece he was given, nor a challenge's own)
-      st.notify(`${nameOf(base)} ${cause ?? 'was smashed'} to rubble!${back > 0 ? ' Half materials recovered.' : ''}`, true, 'warn');
+      st.notify(`${capital(nameOf(base))} ${cause ?? 'was knocked down'} and is gone.${back > 0 ? ' You got half its materials back.' : ''}`, true, 'warn');
     },
 
     repairBuilding: (id) => {
@@ -249,7 +252,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       const max = maxHpFor(base);
       const cost = repairCost(def.cost, max - hp, max);
       if (!st.canAfford(cost)) {
-        st.notify(`Not enough materials to repair the ${def.name}.`);
+        st.notify(`You need ${missingText(cost, st.inventory)} to repair ${nameOf(base)}.`);
         audio.play('brick_collide', 0.5);
         return;
       }
@@ -264,7 +267,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
         dirty: true,
       });
       audio.play('brick_connect', 0.85);
-      st.notify(`${def.name} repaired.`, true, 'hammer');
+      st.notify(`${capital(nameOf(base))} is repaired!`, true, 'hammer');
     },
 
     settleCart: (id) => {
@@ -358,7 +361,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       const cost = placingCost(st, type, x, z);
       const gift = cost !== b.cost;
       if (!st.canAfford(cost)) {
-        st.notify('Not enough materials!');
+        st.notify(`You need ${missingText(cost, st.inventory)} to build ${/'s /.test(b.name) ? b.name : aName(b.name)}.`);
         audio.play('brick_collide', 0.5);
         return false;
       }
@@ -377,7 +380,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       // the ordinary placement path here.
       if (type === 'keep') {
         if (st.keep) {
-          st.notify('You have already laid a foundation.');
+          st.notify('Your castle has its foundation already.');
           return false;
         }
         set({ inventory: inv });
@@ -461,7 +464,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
         // hasn't finished construction yet: evalPlacement correctly refuses to
         // stack on an unbuilt piece, but with no words that reads as the tool
         // being broken rather than the rule doing its job.
-        st.notify('Nothing to lay there — out of reach, blocked, or not enough materials.');
+        st.notify('Nothing can be built there. It is out of reach, something is in the way, or you lack the materials.');
         return 0;
       }
       // ONE undo entry for the whole run — a gesture that laid twelve walls in
@@ -471,9 +474,9 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       audio.play('brick_link', 0.7);
       if (!world) builtUnderRaid(); // G-09 · Cedric's taunt, if he leads a raid on
       if (placed.length < cells.length) {
-        st.notify(`Run laid: ${placed.length} of ${cells.length} — the rest would not fit or was not paid for.`);
+        st.notify(`You placed ${placed.length} of ${cells.length} pieces. The rest did not fit, or you ran out of materials.`);
       } else {
-        st.notify(`Run laid: ${placed.length} × ${def.name}`);
+        st.notify(placed.length > 1 ? `You placed ${placed.length} pieces. Now build them!` : `You placed ${theName(def.name)}. Now build it!`);
       }
       return placed.length;
     },
@@ -490,11 +493,11 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       const def = BUILDABLE_BY_ID[chargeType];
       if (!wall || !def) return;
       if (BUILDABLE_BY_ID[wall.type]?.category !== 'walls') {
-        st.notify('A charge needs a wall to sit on.');
+        st.notify('A charge has to go on a wall.');
         return;
       }
       if (!st.canAfford(def.cost)) {
-        st.notify(`Not enough materials for ${aName(def.name)}.`);
+        st.notify(`You need ${missingText(def.cost, st.inventory)} for ${aName(def.name)}.`);
         audio.play('brick_collide', 0.5);
         return;
       }
@@ -513,7 +516,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       set({ inventory: inv, buildings: [...st.buildings, charge], panel: 'none', menuBuilding: null, dirty: true });
       audio.play('brick_link', 0.8);
       if (!st.destination) builtUnderRaid(); // G-09 · Cedric's taunt, if he leads a raid on
-      st.notify(`${def.name} mounted on the wall — it arms itself when a raider comes close.`, true, 'flame');
+      st.notify(`The ${def.name} is on the wall. ${st.destination ? 'Light it when the raiders are near.' : 'It goes off when a raider comes near, or when you light it.'}`, true, 'flame');
     },
 
     constructBuilding: (id, amount, crew = false) => {
@@ -571,7 +574,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
           delete hpRest[id];
           set({ buildings: get().buildings.map((x) => (x.id === id ? { ...x, type: def.id, ruin: false } : x)), buildingHp: hpRest, dirty: true });
           audio.play('brick_connect', 0.85);
-          st.notify(`${def.name} rebuilt from the ashes!`, true, 'hammer');
+          st.notify(`${capital(nameOf(def.id))} is rebuilt!`, true, 'hammer');
         } else {
           // the real "built" moment — everything placement used to award. G-14b · but for a piece he was given: pulled
           // down, its bricks are there for nothing to raise again, and again
@@ -587,7 +590,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
           }
           audio.play('brick_connect', 0.85);
           if (!b.gift) bumpQuestCounters('build', b.type, 1);
-          st.notify(`${def.name} construction complete!`, false, 'hammer');
+          st.notify(`${capital(nameOf(def.id))} is finished!`, false, 'hammer');
           // Wave 13 · Timed Build Challenge (see game/buildChallenge.ts) — a
           // finished piece raised at the challenge ground, while a run is
           // live, counts toward it. `b.world` is the tag placeBuilding stamped
@@ -603,7 +606,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
               const bonus = 40;
               st.addItems({ gold: bonus }, 'grant');
               st.addXp('building', 60);
-              st.notify(`Challenge complete! ${BUILD_CHALLENGE_TARGET} pieces raised before the bell — +${bonus} gold.`, true, 'hammer');
+              st.notify(`You did it! You built ${BUILD_CHALLENGE_TARGET} pieces in time. +${bonus} gold.`, true, 'hammer');
               audio.play('treasure', 0.85);
             }
           }
@@ -713,15 +716,16 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
             back += n as number;
           }
         }
-        const kinds = new Set(gone.map((id) => buildingBase(placed(id), st.buildingHp[id])));
-        const what = kinds.size > 1 ? `${gone.length} pieces` : `${gone.length > 1 ? `${gone.length} × ` : ''}${nameOf([...kinds][0])}`;
-        const said = back > 0 ? 'materials returned' : `nothing to return${gone.some((id) => placed(id).ruin) ? ' from a ruin' : ''}`;
+        const kind = buildingBase(placed(gone[0]), st.buildingHp[gone[0]]);
+        const many = gone.length > 1, harmed = gone.some((id) => st.buildingHp[id] !== undefined || placed(id).ruin);
+        const what = many ? `The last ${gone.length} pieces are` : `${capital(nameOf(kind))} is`;
+        const said = back > 0 ? ` You got ${harmed ? 'some of ' : ''}${many ? 'their' : 'its'} materials back.` : gone.some((id) => placed(id).ruin) ? ' A ruin gives nothing back.' : '';
         set({ ...withoutBuildings(st, gone), inventory: inv, dirty: true });
         audio.play('brick_collide', 0.6);
-        st.notify(`Undid ${what} (${said})`);
+        st.notify(`${what} gone again.${said}`);
         return;
       }
-      st.notify('Nothing to undo.');
+      st.notify('There is nothing to undo.');
     },
 
     wreckPieces: (ruin, raze) => {
@@ -775,7 +779,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       // a consumed piece (a charge that went off) left nothing to salvage —
       // don't claim a refund that didn't happen
       if (!consumed && !quiet) {
-        st.notify(`${name} removed (${Object.keys(salvage).length ? 'half materials refunded' : `nothing to salvage${b.ruin ? ' from a ruin' : ''}`})`);
+        st.notify(`You removed ${name}.${Object.keys(salvage).length ? ` You got ${st.buildingHp[id] === undefined ? 'half' : 'some of'} its materials back.` : b.ruin ? ' A ruin gives nothing back.' : ''}`);
       }
     },
   };

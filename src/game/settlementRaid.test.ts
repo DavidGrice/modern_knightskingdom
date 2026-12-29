@@ -59,13 +59,13 @@ describe('a raid on a settlement begins', () => {
     tickSettlementRaid(fresh(), w.st, 0.1, 50_000, w.deps);
     // (G-15a: whose it is goes with it)
     expect(settlementRaidState).toEqual({ active: true, destId: CAMP, deadline: 50_000 + 100_000, plotHp: 120, source: { house: 'cedric', band: null }, fought: false });
-    expect(w.calls).toEqual([['notify', "Cedric the Bull's riders test your claim at The Siege Camp!", true]]);
+    expect(w.calls).toEqual([['notify', "Cedric the Bull's riders attack your settlement at the Siege Camp!", true]]);
     expect(wall).toHaveBeenCalledTimes(1);
 
     Object.assign(settlementRaidState, { active: false, destId: null });
     const bull = world({ allegiance: -100 });
     tickSettlementRaid(fresh(), bull.st, 0.1, 50_000, bull.deps);
-    expect(bull.calls).toEqual([['notify', "King Leo's riders test your claim at The Siege Camp!", true]]);
+    expect(bull.calls).toEqual([['notify', "King Leo's riders attack your settlement at the Siege Camp!", true]]);
   });
 
   it('not away from a settlement, not by day, not against the unsworn — and the wall clock is read for none of those', () => {
@@ -210,7 +210,7 @@ describe('a raid under way', () => {
     expect(settlementRaidState).toMatchObject({ active: false, plotHp: 0 });
     expect(w.calls).toEqual([
       ['removeByWorld', CAMP], ['resolve', CAMP, false, 0],
-      ['notify', "The raid overwhelms the watch — The Siege Camp's next yield will be late."],
+      ['notify', 'The raiders have won at the Siege Camp. Your settlement there will pay you later than usual.'],
     ]);
   });
 

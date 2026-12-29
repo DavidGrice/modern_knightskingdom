@@ -41,7 +41,7 @@ describe('an errand', () => {
     on('queen', 'q_flowers', 1);
     expect(task()).toEqual({
       title: 'An errand for Queen Leonora',
-      steps: [{ id: 'q_flowers', words: 'Gather 2 bundles of wildflowers for the court', have: 1, need: 2 }],
+      steps: [{ id: 'q_flowers', words: 'Chop trees to find 2 bundles of wildflowers for the court', have: 1, need: 2 }],
     });
     useGameStore.setState({ trackedQuest: 'main' });
     expect(task()!.title).toBe(QUESTS[0].name);
@@ -58,19 +58,24 @@ describe('an errand', () => {
     expect(task()!.title).toBe(QUESTS[0].name);
   });
 
-  it('done, it still has to be told to whoever gave it', () => {
+  it('gathered in full, it still has to be taken to whoever gave it', () => {
     on('woodsmen', 'wm_haul', 99);
     const told = task()!;
     expect(told.title).toBe("An errand for the Woodsmen's Lodge");
     expect(told.steps.map(({ words, have, need }) => [words, have, need])).toEqual([
-      ['Haul 10 logs down from the high stands', 10, 10], ["Tell the Woodsmen's Lodge that it is done", 0, 1], // (more than enough is enough)
+      ['Chop 10 logs for the Lodge', 10, 10], ["Take it to the Woodsmen's Lodge", 0, 1], // (more than enough is enough)
     ]);
+  });
+
+  it('a deed done still has to be told to whoever gave it', () => {
+    on('woodsmen', 'wm_thin', 3);
+    expect(task()!.steps.map(({ words }) => words)).toEqual(['Defeat 3 foes to make the woods safe', "Tell the Woodsmen's Lodge that it is done"]);
   });
 
   it('of goods to be brought somewhere says where to from the first', () => {
     on('farmer_alric', 'al_haul_grain', 3);
     expect(task()!.steps.map(({ id, words }) => [id, words])).toEqual([
-      ['al_haul_grain', expect.stringContaining('10 sheaves of wheat')], ['carry', 'Carry it to the Old Ruins'],
+      ['al_haul_grain', expect.stringContaining('10 wheat')], ['carry', 'Carry it to the Old Ruins'],
     ]);
   });
 });
@@ -80,14 +85,14 @@ describe('where there is something to do there and then, that is told instead', 
     crypt(room({ cleared: true }), room({ objective: 'escort' }), room({}));
     expect(task()).toEqual({ title: 'The Sealed Crypt', words: undefined, steps: [{ id: 'rooms', words: 'Clear its chambers', have: 1, need: 3 }] });
     crypt(room({ objective: 'escort', captiveFreed: true }));
-    expect(task()!.words).toBe('Lead the captive to the entrance');
+    expect(task()!.words).toBe('Lead the prisoner to the entrance');
     crypt(room({ objective: 'escort', captiveFreed: true, cleared: true }));
     expect(task()!.words).toBeUndefined();
   });
 
   it('in the Arena: the foes up to the next reward, and what is to be had for being quick', () => {
     Object.assign(arenaState, { active: true, env: 'snow', kills: 12 });
-    expect(task()).toEqual({ title: 'The Frozen Ring', words: undefined, steps: [{ id: 'foes', words: 'Strike down your foes', have: 12, need: 50 }] });
+    expect(task()).toEqual({ title: 'The Frozen Ring', words: undefined, steps: [{ id: 'foes', words: 'Defeat your foes', have: 12, need: 50 }] });
     arenaState.kills = 50; // (had: on to the one after it)
     expect(task()!.steps[0].need).toBe(100);
     arenaState.kills = 12;
@@ -99,7 +104,7 @@ describe('where there is something to do there and then, that is told instead', 
 
   it('in the Arena past its last reward: how many it has been', () => {
     Object.assign(arenaState, { active: true, env: 'lava', kills: 731 });
-    expect(task()).toEqual({ title: 'The Burning Ring', words: '731 foes struck down', steps: [] });
+    expect(task()).toEqual({ title: 'The Burning Ring', words: '731 foes defeated', steps: [] });
   });
 
   it('at a challenge ground: what Richard asks for; nothing while its trial runs, which is told at the top', () => {

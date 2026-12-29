@@ -53,10 +53,10 @@ export interface RankDef {
 export const RANKS: RankDef[] = [
   { name: 'Peasant', minTotalLevel: 0, title: 'a humble villager' },
   { name: 'Laborer', minTotalLevel: 3, title: 'a hard worker of the realm' },
-  { name: 'Squire', minTotalLevel: 8, title: 'sworn to service' },
+  { name: 'Squire', minTotalLevel: 8, title: 'a knight in training' },
   { name: 'Knight', minTotalLevel: 16, title: 'defender of the kingdom', quest: 'knights_arms' },
   { name: 'Paladin', minTotalLevel: 28, title: 'champion of the realm', quest: 'paladins_keep' },
-  { name: 'Marshal', minTotalLevel: 45, title: "the King's own right hand", captures: 1 },
+  { name: 'Marshal', minTotalLevel: 45, title: "the King's most trusted helper", captures: 1 },
 ];
 
 export function rankFromTotalLevel(total: number, completedQuests: string[], cedricCaptures = 0): RankDef {

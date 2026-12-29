@@ -6,11 +6,11 @@
 import type { AttrId } from './attributes';
 
 export const PLAYER_ATTRS: { id: AttrId; label: string; icon: string; blurb: string }[] = [
-  { id: 'might', label: 'Might', icon: '💪', blurb: '+1 melee damage per 2 points' },
-  { id: 'diligence', label: 'Diligence', icon: '⏳', blurb: '+4%/pt chance of bonus yield from trees and iron veins' },
-  { id: 'craft', label: 'Craft', icon: '✋', blurb: '+4%/pt chance a craft turns out a double batch' },
-  { id: 'courage', label: 'Courage', icon: '🦁', blurb: '+5 max stamina per point' },
-  { id: 'wit', label: 'Wit', icon: '🧠', blurb: '+4%/pt better prices trading with merchants' },
+  { id: 'might', label: 'Might', icon: '💪', blurb: 'Every 2 points add 1 damage to your melee hits' },
+  { id: 'diligence', label: 'Diligence', icon: '⏳', blurb: 'Every point adds 4% to your chance of extra goods from trees and iron veins' },
+  { id: 'craft', label: 'Craft', icon: '✋', blurb: 'Every point adds 4% to your chance to craft twice as much' },
+  { id: 'courage', label: 'Courage', icon: '🦁', blurb: 'Every point adds 5 to your maximum stamina' },
+  { id: 'wit', label: 'Wit', icon: '🧠', blurb: 'Every point makes the prices of merchants 4% better for you' },
 ];
 
 export const ATTR_POINT_EVERY = 4; // total skill levels per point

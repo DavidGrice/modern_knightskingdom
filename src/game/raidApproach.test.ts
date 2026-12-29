@@ -282,13 +282,13 @@ describe('the ram comes by the road', () => {
     resetRaiderRam(at.x, at.z);
     let inside = 0;
     const gate = siteSocketWorld(siteById(game(), KEEP_SITE_ID)!, 'n')!;
-    for (let i = 0; i < 4000 && !notes.includes('The ram bursts the gatehouse open!'); i++) {
+    for (let i = 0; i < 4000 && !notes.includes('The ram breaks the Gatehouse open!'); i++) {
       rollRaiderRam(game(), 0.05);
       now += 50;
       ramCheck('raider_ram', raiderRamState.x, raiderRamState.z);
       if (inKeep(raiderRamState.x, raiderRamState.z, 0.5)) inside++;
     }
-    expect(notes).toContain('The ram bursts the gatehouse open!');
+    expect(notes).toContain('The ram breaks the Gatehouse open!');
     expect(inside).toBe(0);
     expect(raiderRamState.z).toBeLessThan(-8); // at the gatehouse, on the far side of the keep from the road
     // its axes are in the gate as that bursts, and the cart is still outside

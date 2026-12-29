@@ -48,7 +48,7 @@ describe('quintainHit', () => {
     const xp = game().xp.combat;
     quintainHit('q2', true);
     expect(game().xp.combat).toBe(xp + 16);
-    expect(lines).toEqual(['Mounted strike! Double training XP.']);
+    expect(lines).toEqual(['A hit from the saddle! You learn twice as much.']);
   });
 
   it('keeps each quintain its own spin', () => {

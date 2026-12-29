@@ -232,8 +232,8 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
         if (e.mob.state === 'dying' || scoutReported.has(e.id)) continue;
         if (Math.hypot(e.mob.x - ds.x, e.mob.z - ds.z) < eyes) {
           scoutReported.add(e.id);
-          scoutMark(e.id);
-          notify(`${villager.name} sights ${foeCalled(e)}!`, true, 'eye');
+            scoutMark(e.id);
+            notify(`${villager.name} sees ${foeCalled(e)}!`, true, 'eye');
         }
       }
     }

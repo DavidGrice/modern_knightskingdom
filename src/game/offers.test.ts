@@ -41,10 +41,10 @@ describe('what a place offers', () => {
   it('is its ground, until it is claimed: round the player, at the height they stand at', () => {
     come(APPROACH);
     const claim = offerOf(game())!;
-    expect([claim.mark, claim.words, claim.more]).toEqual(['flag', "Claim the King's Approach", 'For your kingdom, here where you stand']);
+    expect([claim.mark, claim.words, claim.more]).toEqual(['flag', "Claim the King's Approach", 'You get a plot to build on, right where you stand']);
     claim.accept();
     expect(game().claimedWorlds).toEqual({ [APPROACH]: { x: 12, z: -7, groundY: 4 } });
-    expect(notes).toEqual([['Land claimed! The aerial build menu ({build}) now works here too.', true]]);
+    expect(notes).toEqual([['This land is yours! You can build here now ({build}).', true]]);
     expect(offerOf(game())).toBeNull();
   });
 
@@ -79,14 +79,14 @@ describe('what a place offers', () => {
     expect(offerOf(game())!.words).toBe('Claim Challenge Ground I');
     offerOf(game())!.accept();
     notes = [];
-    expect(offerOf(game())).toMatchObject({ mark: 'hammer', words: 'Ring the bell', more: 'Raise 6 pieces in 90 seconds' });
+    expect(offerOf(game())).toMatchObject({ mark: 'hammer', words: 'Ring the bell', more: 'Build 6 pieces in 90 seconds' });
     offerOf(game())!.accept();
     expect([buildChallengeState.active, notes]).toEqual([true, [[TRIALS.build.toast, true]]]);
     expect(offerOf(game())).toBeNull();
     buildChallengeState.active = false;
     expect(offerOf(game())).not.toBeNull(); // as often as they like
     expect([TRIALS.gather, TRIALS.defend, TRIALS.joust].map(({ words, more }) => `${words} | ${more}`)).toEqual([
-      'Run the gathering race | Reach 6 markers in 75 seconds', 'Raise the banner | Hold the plot for 90 seconds', 'Ready the lance | Ride through 5 rings in 45 seconds',
+      'Run the gathering race | Reach 6 markers in 75 seconds', 'Raise the banner | Keep your foes away from it for 90 seconds', 'Run the ring race | Run through 5 rings while they are gold',
     ]);
   });
 });

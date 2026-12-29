@@ -333,7 +333,7 @@ describe('the gatehouse opens and shuts', () => {
     ring();
     shut();
     expect(gateOpen()).toBe(false);
-    expect(notes).toEqual(['The gatehouse grinds shut.']);
+    expect(notes).toEqual(['You close the Gatehouse.']);
     expect(sounds).toEqual(['portcullis']);
     shut();
     expect(gateOpen()).toBe(true);
@@ -352,7 +352,7 @@ describe('the gatehouse opens and shuts', () => {
     ramCheck('raider_ram', 0, -8.5);
     expect(gateOpen()).toBe(true);
     expect(game().keep!.hp).toBeUndefined();
-    expect(notes).toContain('The ram bursts the gatehouse open!');
+    expect(notes).toEqual(['The ram breaks the Gatehouse open!']); // (and not that the player opened it)
     expect(sounds).toContain('ram');
     now += 1000;
     sounds = [];

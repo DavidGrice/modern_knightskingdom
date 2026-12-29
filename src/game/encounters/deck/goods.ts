@@ -144,7 +144,7 @@ export const strongbox: Meeting = {
       },
       pages: {
         found: () => ({
-          words: `A strongbox, with a wheel’s mark on its lid: it has fallen off a cart. The lock is sprung. There are ${inside} gold in it, and a slip of paper: “${who.name}. For the roof, before winter.”`,
+          words: `A strongbox, with a wheel's mark on its lid: it has fallen off a cart. The lock is sprung. There are ${inside} gold in it, and a slip of paper: "${who.name}. For the roof, before winter."`,
           choices: [
             { words: `Take the ${inside} gold.`, mark: 'coin', does: () => { has = 'player'; s.give({ gold: inside }); s.clear(chest); s.tell(`You take ${inside} gold.`, false, 'coin'); } },
             { words: `Look for ${who.name}.`, mark: 'people', does: () => { s.tell(`Somebody is searching the roadside to the ${bearing(chest, f)}.`, false, 'people'); } },

@@ -7,6 +7,7 @@ import { useProp } from './PropModel';
 import RiggedProp from './RiggedProp';
 import { worldEnv } from '@/game/env';
 import { audio } from '@/lib/audio';
+import { counted } from '@/lib/words';
 import { playerState } from '../fps/PlayerController';
 import { horseIsHere, riddenByAlly, registerHorse } from '@/game/riding';
 import { leftAlone } from '@/game/herd';
@@ -186,7 +187,7 @@ function Falcon() {
         }
         if (best) {
           lastPinged.current = best.id;
-          st.notify(`Your falcon circles over ${falconSpotLabel(best)}, ${Math.round(bestD)}m off.`, false, 'eye');
+          st.notify(`Your falcon sees ${falconSpotLabel(best)}, ${counted(Math.round(bestD), 'meter')} away.`, false, 'eye');
         }
       }
     }

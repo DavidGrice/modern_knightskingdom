@@ -1,20 +1,21 @@
 import type { Quest } from '../types';
+import { LAND_TIERS } from './landTiers';
 
 // Linear quest chain: each quest becomes active when the previous one completes.
 export const QUESTS: Quest[] = [
   {
     id: 'first_steps',
     name: 'First Steps',
-    description: 'Every legend starts small. Take your axe into the woods and gather timber.',
+    description: 'Every knight starts small. Go into the woods and chop some trees.',
     objectives: [{ id: 'chop', label: 'Chop 5 wood logs', kind: 'gather', target: 'wood', count: 5 }],
-    rewardText: 'Woodcutting XP and a few coins to start your purse',
+    rewardText: 'Woodcutting XP and some gold',
     xp: { woodcutting: 40 },
     grantItems: { gold: 8 },
   },
   {
     id: 'cozy_beginnings',
     name: 'Cozy Beginnings',
-    description: 'Turn logs into planks and raise a campfire and a workbench on your homestead. Press {build} for the aerial build view.',
+    description: 'Make planks from your logs, then build a campfire and a workbench at your homestead. Press {build} to build.',
     objectives: [
       { id: 'planks', label: 'Craft 4 planks', kind: 'craft', target: 'plank', count: 4 },
       { id: 'fire', label: 'Build a Campfire', kind: 'build', target: 'campfire', count: 1 },
@@ -42,19 +43,19 @@ export const QUESTS: Quest[] = [
     // already uses for buildable ids (buildables.ts's `labAssetId`).
     id: 'word_from_river',
     name: 'Word from the Castle',
-    description: 'John of Mayne keeps the realm’s stores at The King’s Approach. Consult the Travel Map at the signpost and present yourself to the Quartermaster.',
+    description: "John of Mayne looks after the stores of the realm at the King's Approach. Open the travel map at the signpost, go there and talk to him.",
     objectives: [
-      { id: 'go', label: 'Travel to The King’s Approach', kind: 'visit', target: 'template-01', count: 1 },
-      { id: 'meet', label: 'Present yourself to John of Mayne', kind: 'talk', target: 'john', count: 1 },
+      { id: 'go', label: "Travel to the King's Approach", kind: 'visit', target: 'template-01', count: 1 },
+      { id: 'meet', label: 'Talk to John of Mayne', kind: 'talk', target: 'john', count: 1 },
     ],
-    rewardText: 'Gold and the Quartermaster’s favor',
+    rewardText: 'Gold and the thanks of the Quartermaster',
     xp: { farming: 30 },
     grantItems: { gold: 10 },
   },
   {
     id: 'stone_age',
     name: 'Stone Age',
-    description: 'Craft a pickaxe at your workbench, then break stone from the boulders east of camp.',
+    description: `Craft a pickaxe at your workbench. Then go to the Old Quarry, east of your camp. Buy the ${LAND_TIERS[1].name} deed there (${LAND_TIERS[1].cost} gold) and mine stone from the boulders.`,
     objectives: [
       { id: 'pick', label: 'Craft a Pickaxe', kind: 'craft', target: 'pickaxe', count: 1 },
       { id: 'mine', label: 'Mine 6 stone', kind: 'gather', target: 'stone', count: 6 },
@@ -67,7 +68,7 @@ export const QUESTS: Quest[] = [
   {
     id: 'forge_ahead',
     name: 'Forge Ahead',
-    description: 'Raise a forge of stone, then mine the dark rust-flecked iron veins east of the boulder field and smelt your first bars.',
+    description: `Build a forge and smelt your first iron bars. You find iron ore in some of the boulders in the Old Quarry. There is much more in the Iron Seam, south of it, but you need the ${LAND_TIERS[2].name} deed to mine there (${LAND_TIERS[2].cost} gold).`,
     objectives: [
       { id: 'forge', label: 'Build a Forge', kind: 'build', target: 'forge', count: 1 },
       { id: 'bars', label: 'Smelt 3 iron bars', kind: 'craft', target: 'iron_bar', count: 3 },
@@ -82,32 +83,32 @@ export const QUESTS: Quest[] = [
     // his own field to see what the new smith is made of.
     id: 'audience_lists',
     name: 'An Audience at the Lists',
-    description: 'Richard the Strong keeps the lists at The Tourney Grounds. Ride out and present yourself to the Master-at-Arms.',
+    description: 'Richard the Strong trains knights at the Tourney Grounds. Go there and talk to him.',
     objectives: [
-      { id: 'go', label: 'Travel to The Tourney Grounds', kind: 'visit', target: 'template-02', count: 1 },
-      { id: 'meet', label: 'Present yourself to Richard the Strong', kind: 'talk', target: 'richard', count: 1 },
+      { id: 'go', label: 'Travel to the Tourney Grounds', kind: 'visit', target: 'template-02', count: 1 },
+      { id: 'meet', label: 'Talk to Richard the Strong', kind: 'talk', target: 'richard', count: 1 },
     ],
-    rewardText: 'Combat XP and the Master-at-Arms’ regard',
+    rewardText: 'Combat XP and the respect of the Master-at-Arms',
     xp: { combat: 50 },
     grantItems: { gold: 12 },
   },
   {
     id: 'gone_fishing',
     name: 'Gone Fishing',
-    description: 'A knight marches on their stomach. Craft a rod and fish the pond, then cook the catch.',
+    description: 'Knights get hungry too. Craft a fishing rod, catch some fish in the pond and cook them.',
     objectives: [
       { id: 'rod', label: 'Craft a Fishing Rod', kind: 'craft', target: 'fishing_rod', count: 1 },
       { id: 'catch', label: 'Catch 3 fish', kind: 'gather', target: 'fish', count: 3 },
       { id: 'cook', label: 'Cook 2 fish', kind: 'craft', target: 'cooked_fish', count: 2 },
     ],
-    rewardText: 'Fishing XP feast',
+    rewardText: 'A lot of Fishing XP',
     xp: { fishing: 80 },
     grantItems: { gold: 22 },
   },
   {
     id: 'squires_errand',
     name: "Squire's Errand",
-    description: 'Prove your worth: fortify the homestead with walls fit for a squire.',
+    description: 'Show what you can do: build walls to protect your homestead.',
     objectives: [
       { id: 'walls', label: 'Build 3 wall sections (palisade or castle wall)', kind: 'build', target: 'anywall', count: 3 },
     ],
@@ -118,12 +119,12 @@ export const QUESTS: Quest[] = [
   {
     id: 'knights_arms',
     name: "Knight's Arms",
-    description: 'Forge a sword and shield worthy of knighthood.',
+    description: 'Make a sword and a shield fit for a knight.',
     objectives: [
-      { id: 'sword', label: 'Smith a Knight Sword', kind: 'craft', target: 'sword', count: 1 },
-      { id: 'shield', label: 'Smith a Kingdom Shield', kind: 'craft', target: 'shield', count: 1 },
+      { id: 'sword', label: 'Make a Knight Sword', kind: 'craft', target: 'sword', count: 1 },
+      { id: 'shield', label: 'Make a Kingdom Shield', kind: 'craft', target: 'shield', count: 1 },
     ],
-    rewardText: 'Knighthood & the right to raise a Keep',
+    rewardText: 'The right to build a keep, and knighthood once you have 16 skill levels in all',
     xp: { smithing: 120 },
     unlocks: ['keep'],
     grantItems: { gold: 34 },
@@ -133,21 +134,21 @@ export const QUESTS: Quest[] = [
     // receive you at his castle before you raise a keep of your own.
     id: 'royal_summons',
     name: 'The Royal Summons',
-    description: 'Word arrives under the lion seal: King Leo will receive you at The King’s Approach. Stand before the throne of the realm.',
+    description: "King Leo wants to see you at the King's Approach. Go there by day and talk to him.",
     objectives: [
-      { id: 'go', label: 'Travel to The King’s Approach', kind: 'visit', target: 'template-01', count: 1 },
-      { id: 'meet', label: 'Stand before King Leo', kind: 'talk', target: 'king', count: 1 },
+      { id: 'go', label: "Travel to the King's Approach", kind: 'visit', target: 'template-01', count: 1 },
+      { id: 'meet', label: 'Talk to King Leo', kind: 'talk', target: 'king', count: 1 },
     ],
-    rewardText: 'Gold and the crown’s blessing',
+    rewardText: "Gold and the King's blessing",
     xp: { combat: 40 },
     grantItems: { gold: 25 },
   },
   {
     id: 'paladins_keep',
     name: "Paladin's Keep",
-    description: 'Raise the Grand Keep and take your place among the paladins of the realm.',
-    objectives: [{ id: 'keep', label: 'Build the Grand Keep', kind: 'build', target: 'keep', count: 1 }],
-    rewardText: 'The rank of Paladin, and the crown’s own purse for it',
+    description: 'Build a Castle Foundation ({build}) and start your own Grand Keep on it.',
+    objectives: [{ id: 'keep', label: 'Build a Castle Foundation for your Grand Keep', kind: 'build', target: 'keep', count: 1 }],
+    rewardText: 'Gold from the King, and the rank of Paladin once you have 28 skill levels in all',
     xp: { building: 200 },
     grantItems: { gold: 60 },
   },

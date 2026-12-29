@@ -120,7 +120,7 @@ export const INTERIORS: Record<string, InteriorDef> = {
     ],
   },
   'oc6094-2': {
-    buildingType: 'oc6094-2', name: 'a cramped cell', doorLabel: 'the Jail Cell',
+    buildingType: 'oc6094-2', name: 'a small, narrow cell', doorLabel: 'the Jail Cell',
     halfX: 1.6, halfZ: 1.8, height: 3,
     enterRange: beforeIt('oc6094-2'),
     glow: { color: '#cfc7b0', intensity: 0.32 },

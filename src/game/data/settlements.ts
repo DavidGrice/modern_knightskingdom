@@ -100,12 +100,12 @@ export const SETTLEMENTS: Record<string, SettlementDef> = {
     quests: [
       {
         id: 'settle_scout', kind: 'gather', target: 'stone', need: 20,
-        label: 'Shore up the old foundations — bring 20 stone',
+        label: 'Mine 20 stone to repair the old foundations',
         xpSkill: 'building', xp: 60, rewardItems: { gold: 15 },
       },
       {
         id: 'settle_clear', kind: 'kill', target: 'any', need: 6,
-        label: "Clear out whatever's been nesting in these ruins — defeat 6 hostiles",
+        label: 'Defeat 6 foes to make the Old Ruins safe',
         xpSkill: 'combat', xp: 80, rewardItems: { gold: 20 },
         requires: ['settle_scout'],
       },
@@ -116,7 +116,7 @@ export const SETTLEMENTS: Record<string, SettlementDef> = {
       // indifferent to which NPC originally owned that id (confirmed live).
       {
         id: 'ruins_want_ore', kind: 'deliver', target: 'iron_ore', need: 8, deliverTo: 'template-08',
-        label: 'The Frozen Pass digs good ore from that mountain — bring 8 iron ore to the Old Ruins',
+        label: 'Mine 8 iron ore and bring it to the Old Ruins for new tools',
         xpSkill: 'mining', xp: 60, rewardItems: { gold: 25 },
         requires: ['settle_clear', 'frostpass_clear'],
       },
@@ -125,7 +125,7 @@ export const SETTLEMENTS: Record<string, SettlementDef> = {
       // (store/slices/empireSlice.ts) calls bumpSideQuest('defend', destId, 1) on a WIN.
       {
         id: 'ruins_hold_the_line', kind: 'defend', target: 'template-08', need: 1,
-        label: "Rival riders test any claim that's picked a side — hold Fenwick when they come for it.",
+        label: 'Wait at your settlement at the Old Ruins at night and beat the raiders',
         xpSkill: 'combat', xp: 70, rewardItems: { gold: 30 },
         requires: ['ruins_want_ore'],
       },
@@ -134,7 +134,7 @@ export const SETTLEMENTS: Record<string, SettlementDef> = {
       // per-growthTier bonus (store/slices/empireSlice.ts).
       {
         id: 'ruins_expand', kind: 'gather', target: 'stone', need: 30,
-        label: "Fenwick's earned room to grow — bring 30 stone to raise a real granary.",
+        label: 'Mine 30 stone for a granary at the Old Ruins',
         xpSkill: 'building', xp: 90, rewardItems: { gold: 35 },
         requires: ['ruins_hold_the_line'],
       },
@@ -158,12 +158,12 @@ export const SETTLEMENTS: Record<string, SettlementDef> = {
     quests: [
       {
         id: 'frostpass_shelter', kind: 'gather', target: 'stone', need: 20,
-        label: 'Shore up a shelter against the mountain wind — bring 20 stone',
+        label: 'Mine 20 stone for a shelter from the wind',
         xpSkill: 'mining', xp: 60, rewardItems: { gold: 15 },
       },
       {
         id: 'frostpass_clear', kind: 'kill', target: 'any', need: 6,
-        label: 'Clear the wildlife off the high trail before the deed is filed — defeat 6 hostiles',
+        label: 'Defeat 6 foes to make the trail at the Frozen Pass safe',
         xpSkill: 'combat', xp: 80, rewardItems: { gold: 20 },
         requires: ['frostpass_shelter'],
       },
@@ -171,7 +171,7 @@ export const SETTLEMENTS: Record<string, SettlementDef> = {
       // other direction.
       {
         id: 'pass_want_grain', kind: 'deliver', target: 'wheat', need: 10, deliverTo: 'template-07',
-        label: 'Nothing grows on this mountain — bring 10 wheat up from the Old Ruins',
+        label: 'Harvest 10 wheat and bring it to Torvald at the Frozen Pass',
         xpSkill: 'farming', xp: 60, rewardItems: { gold: 25 },
         requires: ['frostpass_clear', 'settle_clear'],
       },
@@ -180,7 +180,7 @@ export const SETTLEMENTS: Record<string, SettlementDef> = {
       // 'caravan' SideQuestDef.kind, data/cast/types.ts).
       {
         id: 'first_caravan', kind: 'caravan', target: 'any', need: 1,
-        label: 'Run a trade caravan between your two settlements — the road will pay for itself',
+        label: 'Send a trade caravan safely from one of your settlements to another',
         xpSkill: 'building', xp: 40, rewardItems: { gold: 20 },
         requires: ['settle_clear', 'frostpass_clear'],
       },
@@ -195,7 +195,7 @@ export const SETTLEMENTS: Record<string, SettlementDef> = {
       // masonry to spare.
       {
         id: 'pass_want_stone', kind: 'deliver', target: 'stone', need: 15, deliverTo: 'template-07',
-        label: "Good masonry's rare up this high — haul 15 stone from the Siege Camp's own ruined walls",
+        label: 'Mine 15 stone and bring it to the Frozen Pass for its walls',
         xpSkill: 'mining', xp: 60, rewardItems: { gold: 25 },
         requires: ['frostpass_clear', 'camp_clear'],
       },
@@ -203,13 +203,13 @@ export const SETTLEMENTS: Record<string, SettlementDef> = {
       // above — see that entry's own comment.
       {
         id: 'frostpass_hold_the_line', kind: 'defend', target: 'template-07', need: 1,
-        label: "A claim on a mountain pass draws its own kind of rival — hold Torvald's ground when they come testing it.",
+        label: 'Wait at your settlement at the Frozen Pass at night and beat the raiders',
         xpSkill: 'combat', xp: 70, rewardItems: { gold: 30 },
         requires: ['pass_want_stone'],
       },
       {
         id: 'frostpass_expand', kind: 'gather', target: 'iron_ore', need: 15,
-        label: "The vein runs deeper than first thought — bring 15 iron ore to sink a real shaft.",
+        label: 'Mine 15 iron ore for tools to dig a deeper mine',
         xpSkill: 'mining', xp: 90, rewardItems: { gold: 35 },
         requires: ['frostpass_hold_the_line'],
       },
@@ -251,18 +251,18 @@ export const SETTLEMENTS: Record<string, SettlementDef> = {
     quests: [
       {
         id: 'camp_shore', kind: 'gather', target: 'stone', need: 20,
-        label: "Shore up what's left of the palisade — bring 20 stone",
+        label: 'Mine 20 stone to repair the walls of the camp',
         xpSkill: 'building', xp: 60, rewardItems: { gold: 15 },
       },
       {
         id: 'camp_clear', kind: 'kill', target: 'any', need: 6,
-        label: "Clear out whatever's nesting round the old engine — defeat 6 hostiles",
+        label: 'Defeat 6 foes to make the Siege Camp safe',
         xpSkill: 'combat', xp: 80, rewardItems: { gold: 20 },
         requires: ['camp_shore'],
       },
       {
         id: 'camp_want_lumber', kind: 'deliver', target: 'wood', need: 10, deliverTo: 'template-04',
-        label: 'Timber for the palisade — the Lodge folk have plenty; bring 10 wood to the Siege Camp',
+        label: 'Chop 10 logs and bring them to the Siege Camp for its fence',
         xpSkill: 'woodcutting', xp: 60, rewardItems: { gold: 25 },
         requires: ['camp_clear', 'frostpass_clear'],
       },
@@ -270,13 +270,13 @@ export const SETTLEMENTS: Record<string, SettlementDef> = {
       // above — see that entry's own comment.
       {
         id: 'camp_hold_the_line', kind: 'defend', target: 'template-04', need: 1,
-        label: "An old siege camp draws its own kind of trouble — hold this ground when rivals come testing it.",
+        label: 'Wait at your settlement at the Siege Camp at night and beat the raiders',
         xpSkill: 'combat', xp: 70, rewardItems: { gold: 30 },
         requires: ['camp_want_lumber'],
       },
       {
         id: 'camp_expand', kind: 'gather', target: 'wood', need: 25,
-        label: "The palisade's held — bring 25 wood to raise a proper watchtower over it.",
+        label: 'Chop 25 logs for a watch tower at the Siege Camp',
         xpSkill: 'woodcutting', xp: 90, rewardItems: { gold: 35 },
         requires: ['camp_hold_the_line'],
       },

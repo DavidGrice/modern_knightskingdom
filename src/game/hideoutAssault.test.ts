@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { audio } from '@/lib/audio';
+import { counted } from '@/lib/words';
 import { combatState, damagePlayer, useEnemyStore } from '@/game/combat';
 import { worldEnv } from './env';
 import { playerState } from './playerState';
@@ -150,8 +151,8 @@ describe("storming a band's camp", () => {
     stand(STORM_REACH - 0.5);
     run(0.1);
     expect(assaultPhase()).toBe('sentries');
-    expect(notes).toEqual(["Storm the Reed Wolves' camp!"]);
-    expect(assaultWords(G)).toEqual({ title: 'Cut down their sentries', words: "The Reed Wolves' camp: 0 still standing" });
+    expect(notes).toEqual(["Attack the Reed Wolves' camp!"]);
+    expect(assaultWords(G)).toEqual({ title: 'Defeat their guards', words: "The Reed Wolves' camp: 0 guards left" });
     expect(majorEventOn()).toBe('assault');
     assaultState.on = null;
     // G-16b (wave 78.2) · from 3 its stronghold stands: besieged while its gatehouse is shut and every piece whole —
@@ -206,7 +207,7 @@ describe("storming a band's camp", () => {
     expect(assaultPhase()).toBeNull();
     standing().find((e) => e !== robber)!.hp -= 1;
     run(0.1);
-    expect([assaultPhase(), assaultWords(G)!.words]).toEqual(['sentries', `The Reed Wolves' camp: ${men - 1} still standing`]);
+    expect([assaultPhase(), assaultWords(G)!.words]).toEqual(['sentries', `The Reed Wolves' camp: ${counted(men - 1, 'guard')} left`]);
   });
 
   it('is not begun again by a wound from before: fallen back from it, he comes on to 40 m and nothing begins till he strikes', () => {
@@ -250,7 +251,7 @@ describe("storming a band's camp", () => {
     expect(standing()).toHaveLength(0); // the next wave a gap after
     run(5);
     expect(standing()).toHaveLength(3);
-    expect(assaultWords(G)?.words).toBe("The Reed Wolves' camp: wave 2 of 2, 3 on the field");
+    expect(assaultWords(G)?.words).toBe("The Reed Wolves' camp: wave 2 of 2, 3 foes here now");
     fell();
     run(0.1);
     expect(assaultPhase()).toBe('torch');
@@ -263,7 +264,7 @@ describe("storming a band's camp", () => {
     fell([a]);
     b.mob.fleeing = true;
     run(0.1);
-    expect([assaultPhase(), assaultWords(G)?.words]).toEqual(['waves', "The Reed Wolves' camp: wave 1 of 2, 0 on the field"]);
+    expect([assaultPhase(), assaultWords(G)?.words]).toEqual(['waves', "The Reed Wolves' camp: wave 1 of 2, more are coming"]);
   });
 
   it('sends one wave of two at strength 1', () => {
@@ -344,7 +345,7 @@ describe("storming a band's camp", () => {
     camera.lookAt(tent.x, WOLVES.groundY + 0.9, tent.z);
     camera.updateMatrixWorld();
     const t = findTarget({ camera, pos: { current: pos } }, game())!;
-    expect(t).toEqual({ id: 'tent_n', kind: 'torch', duration: TORCH_HOLD, actionable: true, label: 'Set the tent alight' });
+    expect(t).toEqual({ id: 'tent_n', kind: 'torch', duration: TORCH_HOLD, actionable: true, label: 'Set fire to the tent' });
     const ctx = { grounded: { current: true }, pos: { current: pos }, talkCooldown: { current: 0 }, vel: { current: new THREE.Vector3() }, yaw: { current: 0 } };
     performAction(ctx, t, game());
     expect(campBurn.parts).toEqual({ tent_n: BURN_SECONDS });
@@ -354,8 +355,9 @@ describe("storming a band's camp", () => {
     run(BURN_SECONDS / 2 + 0.1);
     expect(campBurn.parts.tent_n).toBe(0); // charred
     expect(assaultPhase()).toBe('torch');
+    expect(assaultWords(G)?.words).toBe("The Reed Wolves' camp: 1 of 5 set on fire. Hold {interact} at each tent, at the stores and at the barrels");
     for (const p of torchParts(G)) setAlight(p.id);
-    expect(assaultWords(G)).toEqual({ title: 'Put the camp to the torch', words: "The Reed Wolves' camp: 5 of 5 set alight. Hold {interact} at each tent and at the stores", share: 1 });
+    expect(assaultWords(G)).toEqual({ title: 'Burn down their camp', words: "The Reed Wolves' camp: everything is on fire", share: 1 });
     run(BURN_SECONDS - 0.2);
     expect(assaultPhase()).toBe('torch'); // the last still burning
     run(0.4);
@@ -377,8 +379,8 @@ describe("storming a band's camp", () => {
     expect([inv.gold, inv.stone, inv.wood, inv.plank]).toEqual([10 + 2 * BOUNTY_PER_STRENGTH, 5, 2, 1]);
     expect(game().plunder).toEqual({});
     expect(notes.slice(-2)).toEqual([
-      "The Reed Wolves' camp is burnt out! They will trouble no one for 5 days. +80 gold bounty.",
-      'Taken back from their stores before the fire: 5× Stone, 2× Wood Log, 1× Plank of what was stolen from you.',
+      'The camp of the Reed Wolves is burned down! They are no danger to anybody for 5 days. +80 gold.',
+      'You took back goods that they had stolen from you: 5 Stone, 2 Wood Logs and 1 Plank.',
     ]);
     // the camp drawn burnt out: no men there, nobody made up as he comes again
     useGameStore.setState({ destination: null });
@@ -397,7 +399,7 @@ describe("storming a band's camp", () => {
     for (const p of torchParts('template-06')) setAlight(p.id);
     run(BURN_SECONDS + 0.2);
     expect([game().inventory.stone, game().inventory.gold]).toEqual([5, 10 + 3 * BOUNTY_PER_STRENGTH]);
-    expect(notes.at(-1)).toBe("The Broken Lances' camp is burnt out! They will trouble no one for 5 days. +40 gold bounty.");
+    expect(notes.at(-1)).toBe('The camp of the Broken Lances is burned down! They are no danger to anybody for 5 days. +40 gold.');
   });
 
   it('is lost if the player is knocked out, goes beyond its radius, or leaves: the band as strong, its counter-attack gone, the burnt standing again', () => {
@@ -414,7 +416,7 @@ describe("storming a band's camp", () => {
     };
     // walked off past 60 m
     expect(lose(() => { Object.assign(playerState, { x: FIRE.x + STORM_RADIUS + 0.5 }); })).toEqual([null, 2, 0, null]);
-    expect(notes.at(-1)).toBe("You fall back from the Reed Wolves' camp: they hold it still.");
+    expect(notes.at(-1)).toBe('You leave the camp of the Reed Wolves. It is still theirs.');
     // gone home
     expect(lose(() => { useGameStore.setState({ destination: null }); })).toEqual([null, 2, 0, null]);
     // knocked out: carried home
@@ -477,9 +479,9 @@ describe('a band burnt out', () => {
       if (wolf().strength > 0 && !grew.length) grew.push(day);
     }
     expect(grew[0]).toBeGreaterThanOrEqual(10 + BURNT_DAYS + 2); // counted from the day its quiet ends: two days at least
-    expect([quietFor(burnt().find((h) => h.destination === G)!, 12), strengthWords(0, 3).strength]).toEqual([3, 'burnt out — quiet for 3 days']);
-    expect(strengthWords(0, 1).strength).toBe('burnt out — quiet for 1 day');
-    expect(strengthWords(0, 0).strength).toBe('scattered');
+    expect([quietFor(burnt().find((h) => h.destination === G)!, 12), strengthWords(0, 3).strength]).toEqual([3, 'camp burned down, quiet for 3 more days']);
+    expect(strengthWords(0, 1).strength).toBe('camp burned down, quiet for 1 more day');
+    expect(strengthWords(0, 0).strength).toBe('beaten');
   });
 });
 

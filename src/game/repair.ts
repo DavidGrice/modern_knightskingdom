@@ -10,7 +10,8 @@
 // Leaf module: data only (no store import), so the store's slices can use it.
 import type { ItemId, PlacedBuilding } from './types';
 import { BUILDABLE_BY_ID, buildableForLabAsset, labAssetId, maxHpFor } from './data/buildables';
-import { ITEMS } from './data/items';
+import { listed } from '@/lib/words';
+import { amountOf, goodName } from './data/items';
 import { labDamagedForm, labIntactForm } from './data/labCapabilities';
 
 /** what a building stands for — the piece placed — whatever damaged form it shows now. Its own `baseType` where the
@@ -80,7 +81,15 @@ export function salvageOf(b: PlacedBuilding, hp: number | undefined): Partial<Re
   return out;
 }
 
-/** a bill as a prompt reads it: "5 Stone, 1 Iron Bar" */
+/** a bill as a prompt reads it: "5 Stone, 2 Iron Bars" */
 export function billText(cost: Partial<Record<ItemId, number>>): string {
-  return Object.entries(cost).map(([k, n]) => `${n} ${ITEMS[k as ItemId]?.name ?? k}`).join(', ');
+  return Object.entries(cost).map(([k, n]) => amountOf(k as ItemId, n)).join(', ');
+}
+
+/** what the stores (`held`) are short of for a bill: "4 more Stone and 1 more Iron Bar", "48 more gold" */
+export function missingText(cost: Partial<Record<ItemId, number>>, held: Partial<Record<ItemId, number>>): string {
+  return listed(Object.entries(cost).flatMap(([k, n]) => {
+    const short = n - (held[k as ItemId] ?? 0);
+    return short > 0 ? [`${short} more ${goodName(k as ItemId, short)}`] : [];
+  }));
 }

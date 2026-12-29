@@ -21,9 +21,9 @@ export const VILLAGE_NPCS: NpcDef[] = [
     greetSound: 'villager',
     portrait: '/assets/minifigs/minifiggenericgood00.png',
     lines: [
-      "Mornin'! Small farm we've got here, but it's honest work.",
-      "The King and his court? Keep to the castle, mostly. Folk like us tend the land.",
-      'Chop, gather, build — a homestead grows one day at a time.',
+      'Good morning! It is only a small farm, but it is honest work.',
+      'The King and his court stay in their castle, mostly. People like us look after the land.',
+      'Chop, gather and build! A homestead grows one day at a time.',
     ],
     // Wave 13: his one delivery errand, out to Fenwick's new settlement —
     // see deliveryQuests.ts's own header for why it lives in its own file.
@@ -50,8 +50,8 @@ export const VILLAGE_NPCS: NpcDef[] = [
     greetSound: 'villager',
     portrait: '/assets/minifigs/minifiggenericgood00.png',
     lines: [
-      "Bring us wood and stone and I'll not say no.",
-      "Prove yourself and word travels — even to the castle, they say.",
+      'If you have wood and stone for us, we are always glad of it.',
+      'Do good work and people will talk about you, even at the castle.',
     ],
     // Wave 13: her one delivery errand, out to Fenwick's new settlement.
     sideQuests: DELIVERY_QUESTS.miller_beda,

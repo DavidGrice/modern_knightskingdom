@@ -42,9 +42,9 @@ export const TAM_TITLE = 'Your Squire';
  *  fixed x/z/world for DialoguePanel's stationary-NPC/POI/side-quest
  *  machinery to hang off of. */
 export const COMPANION_LINES: string[] = [
-  "Lead on — I'll watch your back.",
-  "Say the word and I'm at your side.",
-  "Quiet homestead today. Suits me fine.",
-  "I swore to Richard I'd keep you standing, and I mean to.",
-  "Wherever you're bound, I'm bound too.",
+  "Lead on. I'll watch your back.",
+  "I'm always at your side.",
+  "I like quiet days best.",
+  "I promised Richard that I would keep you safe, and I will.",
+  "Wherever you go, I go too.",
 ];

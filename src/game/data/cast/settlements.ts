@@ -17,9 +17,9 @@ export const SETTLEMENT_NPCS: NpcDef[] = [
     greetSound: 'villager',
     portrait: '/assets/minifigs/minifiggenericgood00.png',
     lines: [
-      "Been picking through these old foundations for years now. Nobody else wants them.",
-      "You look like you could actually DO something with this place.",
-      "Bring me stone enough to shore the walls, and clear out whatever's nesting in the cellars — the deed's yours after that.",
+      'I have searched these old foundations for years. Nobody else wants them.',
+      'You look like somebody who could make something of this place.',
+      'Bring me enough stone to repair the walls, and clear out what lives in the cellars. After that you can buy this land.',
     ],
     sideQuests: SETTLEMENT_QUESTS.fenwick,
   },
@@ -35,9 +35,9 @@ export const SETTLEMENT_NPCS: NpcDef[] = [
     greetSound: 'villager',
     portrait: '/assets/minifigs/minifiggenericgood00.png',
     lines: [
-      "Wind cuts hard through this pass, but look at what it's cut INTO — timber on one side, good ore-bearing rock on the other.",
-      "The Lodge folk work the trees, and rightly, but nobody's put down real roots here yet.",
-      'Shore up a shelter against this wind and clear the trail of what prowls it, and I\'ll see about a proper deed.',
+      'The wind is hard up here, but look around: trees on one side, and rock full of ore on the other.',
+      'The people of the Lodge work in the woods here, but nobody has made a home in this pass yet.',
+      'Help me build a shelter from the wind, and make the trail safe. Then I will sell you this land.',
     ],
     sideQuests: SETTLEMENT_QUESTS.torvald,
   },
@@ -54,9 +54,9 @@ export const SETTLEMENT_NPCS: NpcDef[] = [
     greetSound: 'villager',
     portrait: '/assets/minifigs/minifiggenericgood00.png',
     lines: [
-      "That old war machine's stood aimed at the same keep since before I was born — still cocked, never loosed. There's good iron left in her bones, if a man's not afraid to pry.",
-      "The Guild keeps a board of real work up at the hall there — mind you take a look. But I've a different kind of work in mind, if you're the sort who finishes what others walked away from.",
-      "Shore up what's left of this camp and clear it of what's moved in since, and I'll see the deed's yours. A siege camp makes a fine start for a keep of your own.",
+      'That old war machine has been aimed at the same keep since before I was born, and it never fired. There is still good iron in it.',
+      "The Builders' Guild has work for its members, up at the hall. I have some for you too, if you like to finish what others gave up.",
+      'Repair what is left of this camp and drive out what has moved in. Then I will sell you the land. It is a fine place for a keep of your own.',
     ],
     sideQuests: SETTLEMENT_QUESTS.garrick,
   },
@@ -73,9 +73,9 @@ export const SETTLEMENT_NPCS: NpcDef[] = [
     greetSound: 'villager',
     portrait: '/assets/minifigs/minifiggenericgood00.png',
     lines: [
-      "Boats and barges used to line this landing three deep. These days it's mostly cart tracks and quiet water — for now.",
-      "The Circle keeps their board up past the hall, if fishing's more your trade. Me, I mind the dock and what crosses it.",
-      "Bring me wood and stone enough and I'll see the old landing holds together a while longer.",
+      'This landing used to be full of boats. Now I see mostly carts and quiet water.',
+      "Do you like to fish? Then ask at the hall of the Anglers' Circle. I look after the dock.",
+      'With enough wood and stone I can keep this old landing in good repair.',
     ],
     repTitles: [
       { min: 0, title: 'River Landing Ferryman' },
@@ -86,17 +86,17 @@ export const SETTLEMENT_NPCS: NpcDef[] = [
     sideQuests: [
       {
         id: 'wy_dockrepair', kind: 'craft', target: 'plank', need: 6,
-        label: 'Mill 6 planks to shore up the loading dock',
+        label: 'Make 6 planks to repair the loading dock',
         xpSkill: 'woodcutting', xp: 40, rewardItems: { stone: 3, gold: 14 },
       },
       {
         id: 'wy_towpath', kind: 'gather', target: 'stone', need: 8,
-        label: 'Haul 8 stone to firm up the towpath',
+        label: 'Mine 8 stone to mend the path by the river',
         xpSkill: 'mining', xp: 45, rewardItems: { plank: 3, gold: 16 },
       },
       {
         id: 'wy_cartgoods', kind: 'gather', target: 'wood', need: 10,
-        label: 'Bring 10 logs down to the landing for the carts',
+        label: 'Chop 10 logs for the carts at the landing',
         xpSkill: 'woodcutting', xp: 40, rewardItems: { gold: 18 },
       },
     ],

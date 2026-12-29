@@ -116,11 +116,11 @@ describe('golden: before this wave (and what it changed on purpose)', () => {
       expect([game().destination, game().ceremony, game().panel, game().cameraMode]).toEqual(['template-01', { rank }, 'none', 'third']);
       expect(playerState.pendingTeleport).toEqual({ x: NPC_KING.x, z: NPC_KING.z - 2.4, yaw: Math.PI });
       expect(sounds).toEqual(['canter', 'horn']);
-      expect(banner()).toEqual({ title: rank, words: 'King Leo bestows the honor upon you' });
+      expect(banner()).toEqual({ title: rank, words: 'King Leo gives you a new rank' });
       expect(staged()).toEqual([
         '0.6 king anim_r_gesturepullsword', '2.6 king anim_r_congratulate', '2.7 player anim_r_regalwave', '5.2 over',
       ]);
-      expect(notes.at(-1)).toBe(`You are now a ${rank} — ${RANKS.find((r) => r.name === rank)!.title}!`);
+      expect(notes.at(-1)).toBe(`You are now a ${rank}: ${RANKS.find((r) => r.name === rank)!.title}!`);
       expect([game().ceremony, banner(), game().destination]).toEqual([null, null, 'template-01']);
       // it gives nothing of its own: the rank is worked out from the skills, and was won before it
       expect({ xp: game().xp, perks: game().perks, unlocks: game().unlocks }).toEqual(before);
@@ -139,14 +139,14 @@ describe('golden: before this wave (and what it changed on purpose)', () => {
       steps.push(...notes.slice(n).filter((x) => /^You are now/.test(x)));
       steps.push(...spy.mock.calls.slice(steps.filter((x) => x.startsWith('ceremony')).length).map(([r]) => `ceremony ${r}`));
       vi.advanceTimersByTime(6000);
-      const late = notes.slice(n).filter((x) => /^A new strength/.test(x));
+      const late = notes.slice(n).filter((x) => /^You can choose a new perk/.test(x));
       if (late.length) steps.push(`${late.length} perk offered`);
     }
     expect(steps).toMatchInlineSnapshot(`
       [
-        "You are now a Laborer — a hard worker of the realm!",
+        "You are now a Laborer: a hard worker of the realm!",
         "1 perk offered",
-        "You are now a Squire — sworn to service!",
+        "You are now a Squire: a knight in training!",
         "1 perk offered",
         "ceremony Knight",
         "1 perk offered",
@@ -165,7 +165,7 @@ describe('golden: before this wave (and what it changed on purpose)', () => {
     useGameStore.setState({ dragonSeen: true });
     game().checkDeeds();
     game().checkDeeds();
-    expect([game().deeds, notes]).toEqual([['dragon_omen'], ['Deed accomplished: The Omen!']]);
+    expect([game().deeds, notes]).toEqual([['dragon_omen'], ['Deed complete: The Omen!']]);
   });
 
   it('the jails: the Jail Cell and the Jail Tower in the Build Bar everywhere, locked by the Guarded Treasury; Challenge V\'s in none', () => {
@@ -207,7 +207,7 @@ describe('golden: before this wave (and what it changed on purpose)', () => {
   it('VI opens once Challenge V is done (unchanged)', () => {
     expect(destinationOpen(VI, [V], { [V]: CAMPAIGN_BEATS[V].length - 1 })).toBe(false);
     expect(destinationOpen(VI, [], { [V]: CAMPAIGN_BEATS[V].length })).toBe(true);
-    expect(lockReason(VI)).toBe("Opens once you finish Richard's Challenge V at Challenge Ground V.");
+    expect(lockReason(VI)).toBe("It opens once you finish Richard's Challenge V at Challenge Ground V.");
   });
 
   it("a save holds the jail's colours", () => {
@@ -316,7 +316,7 @@ describe('the runner on VI', () => {
     expect(play(setup())).toEqual(LINES);
     expect([at(), campaignObjective(VI, game().campaign)]).toEqual([BEATS.length, null]);
     expect(notes.filter((n) => /^(Richard's Jail|Challenge VI|Deed)/.test(n))).toEqual([
-      "Richard's Jail is yours: the Build Bar has it ({build}).", 'Challenge VI complete!', 'Deed accomplished: Knight of Leo’s Court!',
+      "Richard's Jail is yours! You can build it now ({build}).", 'Challenge VI complete!', "Deed complete: Knight of Leo's Court!",
     ]);
     expect([game().ceremony, game().destination]).toEqual([{ title: TITLE }, 'template-01']);
   });
@@ -617,18 +617,18 @@ describe('the jail, the player\'s own', () => {
     expect(game().placeBuilding(PLAYER_JAIL, SITE.x, SITE.z + 3.6, 1)).toBe(false);
     game().removeBuilding(placed.id);
     expect([game().inventory, game().buildings]).toEqual([{}, []]);
-    expect(notes.at(-1)).toBe("Richard's Jail removed (nothing to salvage)"); // whole, no ruin; and nothing said to come back
+    expect(notes.at(-1)).toBe("You removed Richard's Jail."); // whole, no ruin; and nothing said to come back
     expect(campaignGift(VI, game().campaign, PLAYER_JAIL, game().buildings)).not.toBeNull();
     game().placeBuilding(PLAYER_JAIL, SITE.x, SITE.z, 0);
     game().undoLast();
-    expect([game().inventory, game().buildings, notes.at(-1)]).toEqual([{}, [], "Undid Richard's Jail (nothing to return)"]);
+    expect([game().inventory, game().buildings, notes.at(-1)]).toEqual([{}, [], "Richard's Jail is gone again."]);
     game().placeBuilding(PLAYER_JAIL, SITE.x, SITE.z, 0);
     game().damageBuilding(game().buildings[0].id, 1e6);
-    expect([game().inventory, game().buildings, notes.at(-1)]).toEqual([{}, [], "Richard's Jail was smashed to rubble!"]);
+    expect([game().inventory, game().buildings, notes.at(-1)]).toEqual([{}, [], "Richard's Jail was knocked down and is gone."]);
     game().placeBuilding(PLAYER_JAIL, SITE.x, SITE.z, 0);
     useGameStore.setState({ demolishRect: { minX: SITE.x - 5, maxX: SITE.x + 5, minZ: SITE.z - 5, maxZ: SITE.z + 5 } });
     game().demolishArea();
-    expect([game().inventory, game().buildings, notes.at(-1)]).toEqual([{}, [], 'Cleared 1 piece (nothing to salvage)']);
+    expect([game().inventory, game().buildings, notes.at(-1)]).toEqual([{}, [], 'You pulled down 1 piece.']);
   });
 
   it('one gift, wherever he has moved it: the ring asks its price again till the one he was given is gone', () => {
@@ -659,7 +659,7 @@ describe('the jail, the player\'s own', () => {
       game().placeBuilding(PLAYER_JAIL, SITE.x, SITE.z, 0);
       const { id } = game().buildings[0];
       game().constructBuilding(id, 1);
-      expect([game().buildings[0].built, notes.at(-1)]).toEqual([1, "Richard's Jail construction complete!"]);
+      expect([game().buildings[0].built, notes.at(-1)]).toEqual([1, "Richard's Jail is finished!"]);
       expect(worth()).toEqual(before);
       game().removeBuilding(id);
     }
@@ -827,7 +827,7 @@ describe('Cedric marched in', () => {
     expect([campaignMark(VI, game().campaign, game().buildings), told()]).toEqual([null, expect.stringMatching(/^Princess Storm has caught Cedric/)]);
     useGameStore.setState({ buildings: [], unlocks: [JAIL_UNLOCK], inventory: {} });
     run(0.1);
-    expect(told()).toMatch(/^Raise Richard's Jail on the marked site/); // not to stand clear of a door that is gone
+    expect(told()).toMatch(/^Build Richard's Jail on the marked site/); // not to stand clear of a door that is gone
     expect([marchState.ground, campaignMarch(VI, game().campaign, [])]).toEqual([null, null]);
     expect(campaignMark(VI, game().campaign, [])).toMatchObject({ type: PLAYER_JAIL, x: SITE.x, z: SITE.z });
     expect(game().placeBuilding(PLAYER_JAIL, SITE.x, SITE.z, 2)).toBe(true);
@@ -861,11 +861,11 @@ describe('the Knighthood', () => {
     game().bestowTitle(TITLE);
     expect([game().destination, game().ceremony, game().panel, game().cameraMode]).toEqual(['template-01', { title: TITLE }, 'none', 'third']);
     expect(playerState.pendingTeleport).toEqual({ x: NPC_KING.x, z: NPC_KING.z - 2.4, yaw: Math.PI });
-    expect(banner()).toEqual({ title: "Knight of Leo's Court", words: 'King Leo knights you, for the last of Richard’s challenges' });
+    expect(banner()).toEqual({ title: "Knight of Leo's Court", words: "King Leo knights you for the last of Richard's challenges" });
     expect(staged()).toEqual(['0.6 king anim_r_gesturepullsword', '2.6 king anim_r_congratulate', '2.7 player anim_r_regalwave', '5.2 over']);
     expect(notes.at(-1)).toBe("You are now a Knight of Leo's Court!");
     vi.advanceTimersByTime(10_000);
-    expect(notes.some((n) => /^A new strength/.test(n))).toBe(false); // no perk offered, then or later
+    expect(notes.some((n) => /^You can choose a new perk/.test(n))).toBe(false); // no perk offered, then or later
     expect(worth()).toEqual(before);
   });
 

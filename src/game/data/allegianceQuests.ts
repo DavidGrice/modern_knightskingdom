@@ -33,18 +33,18 @@ export const EXTRA_SIDE_QUESTS: Record<string, SideQuestDef[]> = {
   farmer_alric: [
     {
       id: 'al_fence', kind: 'build', target: 'fence', need: 4,
-      label: 'Fence the top field — 4 sections',
+      label: 'Build 4 wooden fences for the top field',
       xpSkill: 'building', xp: 30, rewardItems: { wheat: 4, gold: 8 },
     },
     {
       id: 'al_scarecrow', kind: 'gather', target: 'wheat', need: 6,
-      label: 'Bring in 6 sheaves before the weather turns',
+      label: 'Harvest 6 wheat for Alric',
       xpSkill: 'farming', xp: 35, rewardItems: { bread: 2, gold: 12 },
       requires: ['al_fence'],
     },
     {
       id: 'al_wolves', kind: 'kill', target: 'any', need: 4,
-      label: 'Something is taking the lambs — drive off 4 of them',
+      label: 'Defeat 4 foes to keep the lambs safe',
       xpSkill: 'combat', xp: 55, rewardItems: { gold: 26, bread: 2 },
       requires: ['al_scarecrow'],
     },
@@ -59,18 +59,18 @@ export const EXTRA_SIDE_QUESTS: Record<string, SideQuestDef[]> = {
       // `target: recipe.id` (recipe.id === 'plank' here), so this is a pure
       // relabel, no new wiring.
       id: 'bd_timber', kind: 'craft', target: 'plank', need: 5,
-      label: 'The mill wants 5 planks for a new sluice',
+      label: "Make 5 planks for the mill's new water gate",
       xpSkill: 'building', xp: 28, rewardItems: { gold: 10, bread: 1 },
     },
     {
       id: 'bd_stone', kind: 'gather', target: 'stone', need: 8,
-      label: 'Re-dress the millstone — 8 good stones',
+      label: 'Mine 8 stone to mend the millstone',
       xpSkill: 'mining', xp: 40, rewardItems: { gold: 18 },
       requires: ['bd_timber'],
     },
     {
       id: 'bd_road', kind: 'build', target: 'torch', need: 3,
-      label: 'Light the mill road — 3 torches along the way',
+      label: 'Build 3 torches to light the mill road',
       xpSkill: 'building', xp: 34, rewardItems: { gold: 22, plank: 3 },
       requires: ['bd_stone'],
     },
@@ -80,20 +80,20 @@ export const EXTRA_SIDE_QUESTS: Record<string, SideQuestDef[]> = {
   king: [
     {
       id: 'k_muster', kind: 'craft', target: 'sword', need: 1,
-      label: 'Arm a levy — forge a sword for the crown’s muster',
+      label: "Make a Knight Sword for the King's army",
       xpSkill: 'smithing', xp: 50, rewardItems: { gold: 30 },
       allegiance: 6,
     },
     {
       id: 'k_patrol', kind: 'kill', target: 'bandit', need: 4,
-      label: 'The king’s roads are not safe — clear 4 bandits from them',
+      label: "Defeat 4 bandits to make the King's roads safe",
       xpSkill: 'combat', xp: 70, rewardItems: { gold: 40, iron_bar: 1 },
       allegiance: 10,
       requires: ['k_muster'],
     },
     {
       id: 'k_oath', kind: 'build', target: 'tower', need: 1,
-      label: 'Raise a watchtower and hold this stretch of the realm for Leo',
+      label: 'Build a watch tower to guard this land for King Leo',
       xpSkill: 'building', xp: 110, rewardItems: { gold: 80, chestplate: 1 },
       allegiance: 16,
       requires: ['k_patrol'],
@@ -105,7 +105,7 @@ export const EXTRA_SIDE_QUESTS: Record<string, SideQuestDef[]> = {
     // way, ever hears this offer.
     {
       id: 'k_champion', kind: 'kill', target: 'bandit', need: 6,
-      label: "Break the last of Cedric's raiders for good — 6 bandits, no quarter",
+      label: "Defeat 6 bandits to break the last of Cedric's raiders",
       xpSkill: 'combat', xp: 150, rewardItems: { gold: 120, chestplate_crested: 1 },
       allegiance: 20,
       requires: ['k_oath'],
@@ -120,13 +120,13 @@ export const EXTRA_SIDE_QUESTS: Record<string, SideQuestDef[]> = {
       // against it could never complete. Not one of the 3 ids the original
       // finding named, but the identical bug.
       id: 'q_relief', kind: 'craft', target: 'bread', need: 5,
-      label: 'The winter stores are short — 5 loaves for the almshouse',
+      label: 'Bake 5 loaves of bread for the poor',
       xpSkill: 'farming', xp: 40, rewardItems: { gold: 24 },
       allegiance: 5,
     },
     {
       id: 'q_ledger', kind: 'gather', target: 'gold', need: 60,
-      label: 'Fund the relief properly — 60 gold to the crown’s purse',
+      label: 'Let your merchants earn 60 gold to feed the poor',
       xpSkill: 'building', xp: 60, rewardItems: { helmet: 1 },
       allegiance: 9,
       requires: ['q_relief'],
@@ -135,7 +135,7 @@ export const EXTRA_SIDE_QUESTS: Record<string, SideQuestDef[]> = {
   richard: [
     {
       id: 'r_drill', kind: 'kill', target: 'skeleton', need: 6,
-      label: 'The dead walk the old field — put 6 of them back down',
+      label: 'Defeat 6 skeletons to make the nights safer',
       xpSkill: 'combat', xp: 60, rewardItems: { gold: 28, bolt: 8 },
       allegiance: 7,
     },
@@ -145,21 +145,21 @@ export const EXTRA_SIDE_QUESTS: Record<string, SideQuestDef[]> = {
   cedric: [
     {
       id: 'ced_road', kind: 'kill', target: 'royal', need: 3,
-      label: 'The crown’s knights ride this wood — see that 3 do not ride home',
+      label: 'Defeat 3 royal knights who attack your land',
       xpSkill: 'combat', xp: 90, rewardItems: { gold: 55, iron_bar: 2 },
       allegiance: -14,
       requires: ['ced_iron'],
     },
     {
       id: 'ced_forge', kind: 'craft', target: 'crossbow', need: 1,
-      label: 'The rebellion wants crossbows — build one and hand it over',
+      label: 'Make a crossbow for the rebellion',
       xpSkill: 'smithing', xp: 75, rewardItems: { gold: 45, bolt: 12 },
       allegiance: -10,
       requires: ['ced_iron'],
     },
     {
       id: 'ced_banner', kind: 'build', target: 'banner', need: 2,
-      label: 'Fly the Bull’s colours where the crown will see them — 2 banners',
+      label: 'Build 2 War Banners for the crown to see',
       xpSkill: 'building', xp: 120, rewardItems: { gold: 90, halberd: 1 },
       allegiance: -20,
       requires: ['ced_road', 'ced_forge'],
@@ -173,7 +173,7 @@ export const EXTRA_SIDE_QUESTS: Record<string, SideQuestDef[]> = {
     // errands built the same way.
     {
       id: 'ced_warlord', kind: 'kill', target: 'royal', need: 5,
-      label: "Break the crown's own guard — 5 royal knights, and let Leo hear of it",
+      label: 'Defeat 5 royal knights to show King Leo your strength',
       xpSkill: 'combat', xp: 160, rewardItems: { gold: 130, chestplate_crested: 1 },
       allegiance: -24,
       requires: ['ced_banner'],

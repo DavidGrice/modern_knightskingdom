@@ -11,6 +11,7 @@ import { useGameStore } from '@/game/store/gameStore';
 import { SET_PLANS, setStepCount } from '@/lib/setBuild';
 import { BUILDABLE_BY_ID } from '@/game/data/buildables';
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
+import { useControlNames } from '../ui/useControlNames';
 import PopupFrame from './PopupFrame';
 
 const FACTION_LABEL: Record<string, string> = {
@@ -24,6 +25,7 @@ export default function WorkshopPanel() {
   const builtSets = useGameStore((s) => s.builtSets);
   const startSet = useGameStore((s) => s.startSet);
   const clearBench = useGameStore((s) => s.clearBench);
+  const named = useControlNames();
 
   const entries = Object.entries(SET_PLANS).sort(([, a], [, b]) => Number(!!b.ground) - Number(!!a.ground));
 
@@ -52,7 +54,7 @@ export default function WorkshopPanel() {
             </button>
           </div>
           <div className="loading-note" style={{ marginTop: 6 }}>
-            Go to the workbench and hold <b>E</b> to set the next piece.
+            {named('Go to the workbench and hold {interact} to set the next piece.')}
           </div>
         </div>
       )}

@@ -185,7 +185,7 @@ export function burst(shot: EngineShot) {
   const tower = towerType(world);
   if (tower && strikeTower(tower, x, y, z, world, TOWER_BLAST, TOWER_BLOW) === 'down') {
     audio.play('explosion', 1);
-    st.notify('Cedric\'s attack tower comes down — and its bomb goes off!', true, 'flame');
+    st.notify("Cedric's attack tower falls, and its bomb goes off!", true, 'flame');
     if (shot.byPlayer) st.addXp('combat', 25);
   }
   for (const b of buildingsIn(st.buildings, world)) {
@@ -193,9 +193,9 @@ export function burst(shot: EngineShot) {
     // damaging it directly would delete it at 0 HP and orphan the real
     // assembled castle (st.keep), which damageSitesNear below already covers
     if (b.type === 'keep' || Math.hypot(b.x - x, b.z - z) > 3.2) continue;
-    st.damageBuilding(b.id, 18, 'was blasted');
+    st.damageBuilding(b.id, 18, 'was knocked down by a shot');
   }
-  damageSitesNear(world, x, z, 3.2, 18, 'was blasted');
+  damageSitesNear(world, x, z, 3.2, 18, 'was knocked down by a shot');
 }
 
 exposeDebug('__kkExplode', burst);
@@ -229,9 +229,9 @@ export function detonate(charge: PlacedBuilding) {
     for (const b of buildingsIn(st.buildings, world)) {
       if (b.id === charge.id || b.type === 'keep') continue; // see burst's own note
       if (Math.hypot(b.x - x, b.z - z) > 5) continue;
-      st.damageBuilding(b.id, 45, 'was blown apart');
+      st.damageBuilding(b.id, 45, 'was blown up');
     }
-    damageSitesNear(world, x, z, 5, 45, 'was blown apart');
+    damageSitesNear(world, x, z, 5, 45, 'was blown up');
   }
   // caught in your own blast
   if (world === st.destination && Math.hypot(playerState.x - x, playerState.z - z) < 4.5) damagePlayer(2);
@@ -320,10 +320,10 @@ export function ramCheck(rammerId: string, x: number, z: number) {
       const holds = gate === 'shut' && site.layout === 'stronghold'
         && (site.hp?.[sock.id] ?? siteMaxHp(site, sock.id)) > siteMaxHp(site, sock.id) / 4;
       if (gate === 'shut' && !holds) {
-        st.toggleSiteGate(site.id, sock.id);
-        st.notify('The ram bursts the gatehouse open!', true, 'gate');
+        st.toggleSiteGate(site.id, sock.id, true);
+        st.notify('The ram breaks the Gatehouse open!', true, 'gate');
       } else {
-        st.damageSitePart(site.id, sock.id, 12, 'was rammed');
+        st.damageSitePart(site.id, sock.id, 12, 'was rammed down');
       }
       return;
     }
@@ -339,16 +339,16 @@ export function ramCheck(rammerId: string, x: number, z: number) {
     lastRamHitAt = now;
     audio.play('ram', 0.85);
     if (isDoorLike(b.type)) {
-      st.toggleGate(b.id);
+      st.toggleGate(b.id, true);
       st.notify(
-        b.type === 'door' ? 'The ram bursts the door off its hinges!'
-          : b.type === 'window' ? 'The ram smashes the window!'
-          : 'The ram splinters the gate open!',
+        b.type === 'door' ? 'The ram breaks the door open!'
+          : b.type === 'window' ? 'The ram breaks the window open!'
+          : 'The ram breaks the gate open!',
         true,
         'gate',
       );
     } else {
-      st.damageBuilding(b.id, 12, 'was rammed', !rammer);
+      st.damageBuilding(b.id, 12, 'was rammed down', !rammer);
     }
     return;
   }

@@ -54,22 +54,22 @@ export const DYE_ROWS: DyeRow[] = [
   {
     id: 'woad', label: 'Woad Blues', item: 'dye_woad', icon: '🔵',
     swatches: [116, 117, 118, 119],
-    blurb: 'The pale heraldic sky-blues — lighter than anything the free swatches hold.',
+    blurb: 'Pale sky blues, lighter than any of the free blues.',
   },
   {
     id: 'madder', label: 'Ember Oranges', item: 'dye_madder', icon: '🟠',
     swatches: [76, 77, 78, 79],
-    blurb: 'Rust and flame. The palette has reds and golds but no orange at all until this.',
+    blurb: 'Oranges from rust to fire. The free colors have none.',
   },
   {
     id: 'tyrian', label: 'Royal Purples', item: 'dye_tyrian', icon: '🟣',
     swatches: [80, 81, 82, 83],
-    blurb: 'The dearest dye in the realm, and the only purple in it.',
+    blurb: 'The most costly dye in the realm, and the only one for deep purples.',
   },
   {
     id: 'bark', label: 'Tanned Browns', item: 'dye_bark', icon: '🟤',
     swatches: [226, 72, 73, 75],
-    blurb: 'Leather and loam, from pale tan down to bog-oak.',
+    blurb: 'Browns from pale leather to dark oak.',
   },
 ];
 

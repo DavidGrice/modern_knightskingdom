@@ -117,7 +117,7 @@ describe('a thief at the store', () => {
     expect(data.carried).toEqual({ wood: 8, stone: 2 });
     expect(bulk()).toEqual({ wood: 22, stone: 23, plank: 0 });
     expect(game().inventory.gold).toBe(100);
-    expect(notes).toEqual(['A raider is stripping your stores!']);
+    expect(notes).toEqual(['A raider is robbing your stores!']);
     at(4.5);
     expect([data.mob.fleeing, Object.values(data.carried!).reduce((a, n) => a + n!, 0)]).toEqual([undefined, 19]);
     at(0.5);
@@ -231,7 +231,7 @@ describe('a kill drops exactly what he carried', () => {
     resolveEnemyKill(data, { by: 'melee' });
     expect(game().inventory).toMatchObject({ wood: storageCapacity([]) + 7, stone: 3, gold: 3 });
     expect(raidHaul.recovered).toEqual({ wood: 7, stone: 2 });
-    expect(notes.at(-1)).toBe('Bandit defeated! Looted 3× Gold Coin, 7× Wood Log, 2× Stone.');
+    expect(notes.at(-1)).toBe('A Bandit is defeated! You get 3 gold, 7 Wood Logs and 2 Stone.');
     // a fighter's purse alone, as before
     resolveEnemyKill(raider(5, 5, { id: 12, inventory: { gold: 2 } }), { by: 'defender', villager: { id: 'v1', name: 'Ada' } });
     expect(game().inventory.gold).toBe(5);
@@ -291,8 +291,8 @@ describe('the escape', () => {
     damagePlayer(999);
     expect(game().plunder).toEqual({ stone: 6 });
     tick();
-    expect(notes.find((n) => n.startsWith('The raiders had the field.'))).toBe(
-      'The raiders had the field. They are gone by dawn, and they took and tore down what they could. They got away with 6× Stone.');
+    expect(notes.find((n) => n.startsWith('The raiders have won.'))).toBe(
+      'The raiders have won. They left before dawn, and they took and tore down what they could. They got away with 6 Stone.');
   });
 });
 
@@ -343,7 +343,7 @@ describe('the raid', () => {
     useEnemyStore.getState().remove(thief.id);
     tick();
     expect(notes.find((n) => n.startsWith('The raid is beaten back!'))).toBe(
-      'The raid is beaten back! The bandits dropped their spoils. They got away with 4× Stone, 2× Plank. Taken back from the fallen: 5× Wood Log.');
+      'The raid is beaten back! The bandits left 4 Planks, 4 Stone and 2 Iron Ore behind for you. They got away with 4 Stone and 2 Planks. 5 Wood Logs came back to your stores.');
     expect([raidHaul.lost, raidHaul.recovered]).toEqual([{}, {}]);
     expect(game().plunder).toEqual({ stone: 4, plank: 2 });
     expect(goodsNamed({})).toBe('');

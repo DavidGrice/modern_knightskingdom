@@ -15,10 +15,10 @@ interface CrestUnlockDef {
 
 export const CREST_UNLOCKS: CrestUnlockDef[] = [
   { crestId: 'minifigkingleo00', deedId: 'paladin', hint: 'Complete every royal quest' },
-  { crestId: 'minifigcedricbull00', deedId: 'cedric_jailed', hint: 'Defeat Cedric the Bull at his forest camp' },
-  { crestId: 'minifigprincessstorm00', deedId: 'storm_first_win', hint: 'Best Princess Storm in a duel' },
+  { crestId: 'minifigcedricbull00', deedId: 'cedric_jailed', hint: 'Defeat Cedric the Bull at his camp by the Rival Castle' },
+  { crestId: 'minifigprincessstorm00', deedId: 'storm_first_win', hint: 'Win a duel against Princess Storm' },
   { crestId: 'minifiggilbertbad00', dungeonClears: 1, hint: 'Clear every chamber of the Sealed Crypt' },
-  { crestId: 'minifigweezil00', dungeonClears: 2, hint: 'Clear the Sealed Crypt twice over' },
+  { crestId: 'minifigweezil00', dungeonClears: 2, hint: 'Clear the Sealed Crypt twice' },
 ];
 
 const KEY = 'kk_crests';

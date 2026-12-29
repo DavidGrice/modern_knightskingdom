@@ -21,8 +21,8 @@ export const STRONGHOLD_GATE = 'gate';
 
 /** the corners and the twelve runs, laid out as data/keep.ts lays the keep's: a piece's yaw turns it to face out */
 export const STRONGHOLD_SOCKETS: KeepSocket[] = [
-  { id: 'nw', name: 'North-West Tower', kind: 'corner', x: -H + 2, z: -H + 2, yaw: 0 },
-  { id: 'ne', name: 'North-East Tower', kind: 'corner', x: H - 2, z: -H + 2, yaw: -Math.PI / 2 },
+  { id: 'nw', name: 'Northwest Tower', kind: 'corner', x: -H + 2, z: -H + 2, yaw: 0 },
+  { id: 'ne', name: 'Northeast Tower', kind: 'corner', x: H - 2, z: -H + 2, yaw: -Math.PI / 2 },
   { id: 'se', name: 'Gate-East Tower', kind: 'corner', x: H - 2, z: H - 2, yaw: Math.PI },
   { id: 'sw', name: 'Gate-West Tower', kind: 'corner', x: -H + 2, z: H - 2, yaw: Math.PI / 2 },
   ...[-8, 0, 8].flatMap((a, i): KeepSocket[] => [

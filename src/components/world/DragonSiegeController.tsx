@@ -190,7 +190,7 @@ export default function DragonSiegeController({ config: cfg }: { config: DragonS
     const drop = routed ? rollBossLegendaryDrop(cfg.boss) : null;
     if (drop) st.addItems({ [drop]: 1 }, 'grant');
     st.notify(routed ? cfg.lines.routed : cfg.lines.sated, true, 'flame');
-    if (drop) st.notify(`Among the scorched hoard: ${aName(ITEMS[drop].name)}!`, true);
+    if (drop) st.notify(`The dragon left ${aName(ITEMS[drop].name)} behind. It is yours now!`, true);
     audio.play('horn', 0.8);
   };
   endRef.current = end;

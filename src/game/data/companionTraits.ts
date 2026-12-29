@@ -23,15 +23,15 @@ const COMPANION_TRAITS: CompanionTraitDef[] = [
   { id: 'def_longshot', job: 'defender', name: 'Longshot', icon: '🏹', desc: '+6 bow range' },
   // lumberjack
   { id: 'lum_deepcut', job: 'lumberjack', name: 'Deep Cut', icon: '🪓', desc: '+1 wood every trip' },
-  { id: 'lum_forager', job: 'lumberjack', name: 'Forager', icon: '🌸', desc: 'double side-goods chance' },
+  { id: 'lum_forager', job: 'lumberjack', name: 'Forager', icon: '🌸', desc: 'finds extra goods twice as often' },
   { id: 'lum_swift', job: 'lumberjack', name: 'Swift Return', icon: '💨', desc: 'trips 12% faster' },
   // miner
   { id: 'min_deepvein', job: 'miner', name: 'Deep Vein', icon: '⛏️', desc: '+1 stone every trip' },
-  { id: 'min_orenose', job: 'miner', name: 'Ore Nose', icon: '🧲', desc: 'double side-goods chance' },
+  { id: 'min_orenose', job: 'miner', name: 'Ore Nose', icon: '🧲', desc: 'finds extra goods twice as often' },
   { id: 'min_swift', job: 'miner', name: 'Swift Return', icon: '💨', desc: 'trips 12% faster' },
   // farmer
   { id: 'far_goldwheat', job: 'farmer', name: 'Golden Wheat', icon: '🌾', desc: '+1 wheat every trip' },
-  { id: 'far_herbalist', job: 'farmer', name: 'Herbalist', icon: '🌿', desc: 'double side-goods chance' },
+  { id: 'far_herbalist', job: 'farmer', name: 'Herbalist', icon: '🌿', desc: 'finds extra goods twice as often' },
   { id: 'far_swift', job: 'farmer', name: 'Swift Return', icon: '💨', desc: 'trips 12% faster' },
   // herbalist / fisherman (Wave 10) — same three-slot shape every other
   // gathering trade already has (a +1 haul trait, a side-goods trait, a Swift
@@ -39,10 +39,10 @@ const COMPANION_TRAITS: CompanionTraitDef[] = [
   // in the Roster (VillagersPanel bails on an empty pool), which reads as a
   // half-built job rather than a deliberate one.
   { id: 'her_deeproots', job: 'herbalist', name: 'Deep Roots', icon: '🌿', desc: '+1 herb every trip' },
-  { id: 'her_bloomeye', job: 'herbalist', name: "Bloom Eye", icon: '🌼', desc: 'double side-goods chance' },
+  { id: 'her_bloomeye', job: 'herbalist', name: "Bloom Eye", icon: '🌼', desc: 'finds extra goods twice as often' },
   { id: 'her_swift', job: 'herbalist', name: 'Swift Return', icon: '💨', desc: 'trips 12% faster' },
   { id: 'fis_deepwater', job: 'fisherman', name: 'Deep Water', icon: '🎣', desc: '+1 fish every trip' },
-  { id: 'fis_netcast', job: 'fisherman', name: 'Net Cast', icon: '🕸️', desc: 'double side-goods chance' },
+  { id: 'fis_netcast', job: 'fisherman', name: 'Net Cast', icon: '🕸️', desc: 'finds extra goods twice as often' },
   { id: 'fis_swift', job: 'fisherman', name: 'Swift Return', icon: '💨', desc: 'trips 12% faster' },
   // merchant — Wave 32 adds the missing third (side-goods) slot. A merchant
   // has no separate item to bring home the way a lumberjack brings home
@@ -51,8 +51,8 @@ const COMPANION_TRAITS: CompanionTraitDef[] = [
   // stall trip instead of a second item: same craft-scaled roll every other
   // job's side-goods trait uses, just paid out in the resource merchants
   // actually deal in.
-  { id: 'mer_silver', job: 'merchant', name: 'Silver Tongue', icon: '🪙', desc: '+2 gold every stall trip' },
-  { id: 'mer_windfall', job: 'merchant', name: 'Windfall', icon: '🎁', desc: 'chance of extra coin on a trade run' },
+  { id: 'mer_silver', job: 'merchant', name: 'Silver Tongue', icon: '🪙', desc: '+2 gold every trip' },
+  { id: 'mer_windfall', job: 'merchant', name: 'Windfall', icon: '🎁', desc: 'earns extra gold twice as often' },
   { id: 'mer_swift', job: 'merchant', name: 'Quick Deals', icon: '💨', desc: 'trips 12% faster' },
   // builder — Wave 32 fills the two missing slots. Building has no separate
   // trip-duration/yield-quantity split the way gathering jobs do (one weight
@@ -64,8 +64,8 @@ const COMPANION_TRAITS: CompanionTraitDef[] = [
   // completed piece — the closest builder analog to "once per completed
   // trip" gathering's side-goods roll uses, since building has no trips.
   { id: 'bui_steady', job: 'builder', name: 'Steady Hands', icon: '👷', desc: 'builds 25% faster' },
-  { id: 'bui_hands', job: 'builder', name: 'Extra Hands', icon: '👐', desc: '+0.5 extra builder weight on site' },
-  { id: 'bui_salvage', job: 'builder', name: 'Salvage Eye', icon: '♻️', desc: 'chance to recover scrap material when a piece is finished' },
+  { id: 'bui_hands', job: 'builder', name: 'Extra Hands', icon: '👐', desc: 'builds 50% faster' },
+  { id: 'bui_salvage', job: 'builder', name: 'Salvage Eye', icon: '♻️', desc: 'finds leftover material twice as often' },
 ];
 
 export const COMPANION_TRAIT_BY_ID: Record<string, CompanionTraitDef> =

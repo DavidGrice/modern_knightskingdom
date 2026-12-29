@@ -58,7 +58,7 @@ export function nightSkeletonDirector(st: GameState, list: EnemyData[], spawn: S
         // via the nav grid like a raider does, without being counted as one
         spawn('skeleton', sx, sz, false, undefined, !placed);
         audio.playAt('skeleton', sx, sz, 0.7);
-        st.notify('Bones rattle in the dark…', false, 'skull');
+        st.notify('A skeleton rises in the dark!', false, 'skull');
       }
     } else {
       for (const e of skeletons) {

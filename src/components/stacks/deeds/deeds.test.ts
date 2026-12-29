@@ -108,7 +108,7 @@ describe('what the game has counted', () => {
       ['Woodcutter', 'Trees chopped. 15 more for level I.', '10', '0.4'],
       ['Quarrier I', 'Rocks mined. 45 more for level II.', '55', '0.4'],
       ['Angler III', 'Fish caught. Mastered.', '200', '1'],
-      ['Herbalist I', 'Herbs foraged. 40 more for level II.', '10', '0'],
+      ['Herbalist I', 'Herbs gathered. 40 more for level II.', '10', '0'],
       ['Architect', `${all[4][1]!.split('.')[0]}. 1 more for level I.`, '9', '0.9'],
     ]);
     // each has a mark of its own to be known by

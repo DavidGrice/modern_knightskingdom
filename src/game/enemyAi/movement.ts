@@ -187,7 +187,7 @@ export function breaksAndRuns(data: EnemyData, st: GameState): void {
     // fights it out or dies, it does not flee back down one.
   ) {
     m.fleeing = true;
-    st.notify(data.kind === 'cedric' ? 'Cedric the Bull breaks off, sounding the retreat!' : `${data.who ? foeName(data) : 'A bandit'} loses heart and flees!`, false, 'swords');
+    st.notify(`${data.kind === 'cedric' ? 'Cedric the Bull' : data.who ? foeName(data) : 'A bandit'} gives up and runs away!`, false, 'swords');
   }
 }
 

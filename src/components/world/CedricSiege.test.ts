@@ -86,7 +86,7 @@ describe("the engines of Cedric's war party", () => {
     expect(one).toEqual([expect.closeTo(5, 0), expect.closeTo(5 + 14.4, 0), expect.closeTo(5 + 28.8, 0)]);
     expect(other).toEqual([expect.closeTo(9, 0), expect.closeTo(9 + 14.4, 0), expect.closeTo(9 + 28.8, 0)]);
     await pass(10, () => { if (useSiegeStore.getState().shots.length === 0) useGameStore.setState({ buildings: [] }); });
-    expect(struck).toEqual(Array.from({ length: thrown.length }, () => ['barn', 16, "battered by Cedric's siege engines"]));
+    expect(struck).toEqual(Array.from({ length: thrown.length }, () => ['barn', 16, "was knocked down by Cedric's siege engines"]));
   });
 
   it('throw nothing while there is nothing to strike, and are gone when it is over', async () => {

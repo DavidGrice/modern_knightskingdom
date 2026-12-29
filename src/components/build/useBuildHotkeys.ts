@@ -83,8 +83,8 @@ export function useBuildHotkeys({ rotRef, freeYawRef, setRot, setFreeYaw, setFre
         else setRot(quarterTurnOf(freeYawRef.current));
         st.setFreeformBuild(on);
         st.notify(on
-          ? 'Freeform placement — off the grid. R turns in small steps, [ and ] resize.'
-          : 'Back on the grid.');
+          ? 'Things no longer snap to the grid. R turns them a little at a time, and [ and ] change their size.'
+          : 'Things snap to the grid again.');
       }
       if (e.code === 'KeyX') {
         const st = useGameStore.getState();

@@ -1,6 +1,7 @@
 import type { SkillId } from '../types';
 import { totalSkillLevel, levelFromXp } from './ranks';
 import { RESPEC_BASE_GOLD, RESPEC_GOLD_PER_POINT } from './playerAttributes';
+import { capital, counted } from '@/lib/words';
 
 // The Talent Tree (Phase 21): each of the seven skills carries a three-tier
 // branch of permanent talents. Points are earned by playing — one per total
@@ -55,7 +56,7 @@ function branch(
 export const TALENTS: TalentDef[] = [
   ...branch('woodcutting',
     ['Timber Sense', 'Deep Rings', 'Forest Bounty', 'Ancient Growth'],
-    ['+10% Woodcutting XP.', '15% chance of an extra log per chop.', 'Trees yield flowers twice as often.', 'Trees always yield their flower.']),
+    ['+10% Woodcutting XP.', '15% chance of an extra log per chop.', 'Trees give you flowers twice as often.', 'Trees always give you a flower.']),
   ...branch('mining',
     ['Stone Sense', 'Ore Eye', 'Vein Splitter', 'Deep Vein Mastery'],
     ['+10% Mining XP.', '+15% chance of ore from an ordinary boulder.', 'Iron veins give bonus stone twice as often.', 'Iron veins always give bonus stone.']),
@@ -64,16 +65,16 @@ export const TALENTS: TalentDef[] = [
     ['+10% Smithing XP.', 'Tools and weapons wear 20% slower.', 'Workbench repairs cost half the materials.', 'Workbench repairs cost only a twentieth of the materials.']),
   ...branch('fishing',
     ['Water Sense', 'Steady Line', 'Full Net', 'River Sovereign'],
-    ['+10% Fishing XP.', 'The bite window lasts 300ms longer.', '15% chance to land two fish at once.', '30% chance to land two fish at once.']),
+    ['+10% Fishing XP.', 'You have 0.3 seconds longer to pull in a fish when it bites.', '15% chance to land two fish at once.', '30% chance to land two fish at once.']),
   ...branch('building',
     ['Brick Sense', 'Sure Hammer', 'Raised Right', 'Grand Architect'],
-    ['+10% Building XP.', 'Construction swings count 15% extra.', 'Another +15% on construction swings.', 'Another +20% on construction swings.']),
+    ['+10% Building XP.', 'Every swing of your hammer on a building site counts 15% extra.', 'Every swing counts another 15% extra.', 'Every swing counts another 20% extra.']),
   ...branch('combat',
     ['Battle Sense', 'Second Wind', 'Heavy Hand', 'Master-at-Arms'],
     ['+10% Combat XP.', '+10 maximum stamina.', '+1 melee damage.', '+1 more melee damage.']),
   ...branch('farming',
     ['Field Sense', 'Rich Soil', 'Heavy Sheaves', 'Bountiful Harvest'],
-    ['+10% Farming XP.', 'Crops grow 12% faster.', 'Harvests yield +1 wheat.', 'Harvests yield +2 wheat instead of +1.']),
+    ['+10% Farming XP.', 'Crops grow 12% faster.', 'You get 1 more wheat from every harvest.', 'You get 2 more wheat from every harvest, not 1.']),
 ];
 
 export const TALENT_BY_ID = Object.fromEntries(TALENTS.map((t) => [t.id, t])) as Record<string, TalentDef>;
@@ -95,13 +96,13 @@ export function talentBuyable(
 ): { ok: boolean; why: string } {
   if (tree.includes(t.id)) return { ok: false, why: 'Already learned.' };
   if (t.tier > 1 && !tree.includes(`${t.skill}${t.tier - 1}`)) {
-    return { ok: false, why: 'Learn the previous talent first.' };
+    return { ok: false, why: `Learn ${TALENT_BY_ID[`${t.skill}${t.tier - 1}`].name} first.` };
   }
   if (levelFromXp(xp[t.skill] ?? 0) < t.reqLevel) {
-    return { ok: false, why: `Needs ${t.skill} level ${t.reqLevel}.` };
+    return { ok: false, why: `You need level\u00a0${t.reqLevel} in ${capital(t.skill)} first.` };
   }
   const unspent = talentPointsEarned(xp) - talentPointsSpent(tree);
-  if (unspent < t.cost) return { ok: false, why: `Needs ${t.cost} unspent point${t.cost > 1 ? 's' : ''}.` };
+  if (unspent < t.cost) return { ok: false, why: `You need ${counted(t.cost, 'talent point')} for ${t.name}, and you have ${unspent}.` };
   return { ok: true, why: '' };
 }
 

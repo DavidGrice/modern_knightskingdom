@@ -40,7 +40,7 @@ import { worldEnv } from './env';
 import { hideoutPressure, knownBand, pressureShare, raidingBand, type RaidSource } from './hideouts';
 import type { Hideout } from './types';
 import { exposeDebug } from '@/lib/debugHooks';
-import { capital } from '@/lib/words';
+import { capital, inSentence } from '@/lib/words';
 import { tickWaveDefense, type WaveDeps } from './waveDefense';
 import { majorEventOn, registerMajorEvent } from './majorEvents';
 import { gameClock } from './clock';
@@ -190,9 +190,8 @@ export function tickSettlementRaid(
     // this claim — Cedric's men retaliate against a crown-leaning player,
     // the crown's knights move on a traitor's — or the outlaws, by name once their hideout is found
     const band = knownBand(source, st.hideouts);
-    const who = source.house ? `${HOUSE_NAME[source.house]}'s riders test` : `${band ? capital(band) : 'Outlaws off the road'} fall on`;
-    const destName = WORLD_DESTINATION_BY_ID[destId]?.name ?? 'your settlement';
-    st.notify(`${who} your claim at ${destName}!`, true, 'swords');
+    const who = source.house ? `${HOUSE_NAME[source.house]}'s riders` : band ? capital(band) : 'Outlaws';
+    st.notify(`${who} attack your settlement at ${inSentence(WORLD_DESTINATION_BY_ID[destId].name)}!`, true, 'swords');
     return;
   }
 
@@ -228,7 +227,7 @@ export function tickSettlementRaid(
     r.active = false;
     deps.removeByWorld(destId);
     st.resolveSettlementRaid(destId, false, 0);
-    st.notify(`The raid overwhelms the watch — ${WORLD_DESTINATION_BY_ID[destId]?.name ?? 'the settlement'}'s next yield will be late.`, false, 'warn');
+    st.notify(`The raiders have won at ${inSentence(WORLD_DESTINATION_BY_ID[destId].name)}. Your settlement there will pay you later than usual.`, false, 'warn');
   } else if (outcome === 'won') {
     r.active = false;
     deps.removeByWorld(destId);

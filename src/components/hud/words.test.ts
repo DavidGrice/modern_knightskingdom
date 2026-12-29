@@ -13,11 +13,11 @@ const TOLD = [
   ...['interaction/findTarget.ts', 'interaction/performAction.ts', 'offers.ts'].map((file) => join(GAME, file)),
   ...['eventWords.ts', 'taskWords.ts', ...readdirSync(HERE).filter((file) => file.endsWith('.tsx') && /from '[^']*\/kit'/.test(readFileSync(join(HERE, file), 'utf8')))].map((file) => join(HERE, file)),
 ];
-/** a long dash, and an emoji */
-const SLIP = /[—–]|(?![©®™])\p{Extended_Pictographic}/u;
+/** a long dash, a curled apostrophe or quotation mark, and an emoji */
+const SLIP = /[—–‘’“”]|(?![©®™])\p{Extended_Pictographic}/u;
 
 describe('what is said while one plays', () => {
-  it('has no long dash in it and no emoji', () => {
+  it('has no long dash in it, no curled apostrophe and no emoji', () => {
     expect(TOLD.length).toBeGreaterThan(9);
     const slips = TOLD.flatMap((file) => stringsIn(file).filter(({ text }) => SLIP.test(text)).map(({ text, line }) => `${file.slice(GAME.length - 4)}:${line} ${text}`));
     expect(slips).toEqual([]);

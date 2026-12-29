@@ -91,6 +91,21 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   halberd_rune: { id: 'halberd_rune', name: 'Halberd Enchantment', icon: '🔮' },
 };
 
+/** goods one does not count by the piece: "5 Stone", "3 Fresh Bread" */
+const BY_THE_LOT: ReadonlySet<ItemId> = new Set(['stone', 'iron_ore', 'fish', 'cooked_fish', 'wheat', 'bread', 'pottage', 'fish_stew']);
+
+/** what so many of a good are called within a sentence: "Plank" of one, "Planks", "Stone" and "gold" of any number */
+export function goodName(id: ItemId, many: number): string {
+  if (id === 'gold') return 'gold';
+  if (id === 'flowers') return many === 1 ? 'bundle of Wildflowers' : 'bundles of Wildflowers';
+  if (id === 'water_bucket') return many === 1 ? 'Pail of Water' : 'Pails of Water';
+  const name = ITEMS[id]?.name ?? id;
+  return many === 1 || BY_THE_LOT.has(id) ? name : `${name}s`;
+}
+
+/** so much of a good: "1 Iron Bar", "8 Wood Logs", "5 Stone", "60 gold" */
+export const amountOf = (id: ItemId, many: number): string => `${many} ${goodName(id, many)}`;
+
 /** foods that can be eaten from the satchel, and the vigour they restore.
  *  (one bar with its number: there are no hearts) */
 export const EDIBLES: Partial<Record<ItemId, number>> = {

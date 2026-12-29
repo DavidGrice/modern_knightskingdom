@@ -112,7 +112,7 @@ export function startGatherChallenge(destId: string) {
  *  Two edges are deliberate and must survive any tidying: the deadline is tested BEFORE the pickups (on the
  *  deadline's frame nothing is picked up), and `allCollected` is cleared before a marker's own pickup test — so the
  *  run completes on the frame AFTER the last pickup, and a last marker taken on the final frame before the deadline
- *  is "Time's up! You gathered 6/6" with no reward. */
+ *  is "Time is up! You reached 6 of 6 markers." with no reward. */
 export function tickGather(
   st: Pick<Store, 'destination' | 'notify' | 'addItems'>,
   now: number,
@@ -131,7 +131,7 @@ export function tickGather(
       // the player hears nothing) — walking away above stays truly silent,
       // that's the "active choice to leave" case neither file announces
       const collected = g.points.filter((p) => p.collected).length;
-      st.notify(`Time's up! You gathered ${collected}/${GATHER_TARGET_COUNT} — try again whenever you're ready.`);
+      st.notify(`Time is up! You reached ${collected} of ${GATHER_TARGET_COUNT} markers. You can try again whenever you like.`);
     } else {
       let allCollected = true;
       for (const p of g.points) {
@@ -145,7 +145,7 @@ export function tickGather(
       if (allCollected) {
         g.active = false;
         st.addItems({ gold: 25, herb: 4 }, 'grant');
-        st.notify('Gather race complete! A forager’s haul awaits.', true, 'herb');
+        st.notify('You reached every marker! +25 gold, +4 herbs.', true, 'herb');
       }
     }
   }
@@ -239,7 +239,7 @@ export function tickDefend(
         d.plotHp = 0;
         d.active = false;
         deps.removeByWorld(d.destId);
-        st.notify('The banner falls — the plot could not be held.', false, 'flag');
+        st.notify('The banner has fallen. You can try again whenever you like.', false, 'flag');
       } else if (outcome === 'won') {
         d.active = false;
         deps.removeByWorld(d.destId);
@@ -248,7 +248,7 @@ export function tickDefend(
         const xp = Math.round(50 * frac);
         st.addItems({ gold: bonus }, 'grant');
         st.addXp('combat', xp);
-        st.notify(`The banner holds! +${bonus} gold for your defense.`, true, 'flag');
+        st.notify(`You held the banner!${bonus > 0 ? ` +${bonus} gold.` : ''}`, true, 'flag');
       }
     }
   }
@@ -316,7 +316,7 @@ function finishJoust(st: Pick<Store, 'addItems' | 'addXp' | 'notify'>) {
   const xp = Math.round(70 * avg);
   if (bonus > 0) st.addItems({ gold: bonus }, 'grant');
   if (xp > 0) st.addXp('combat', xp);
-  st.notify(`Gauntlet complete! ${j.hits}/${JOUST_RING_COUNT} rings struck — +${bonus} gold.`, true, 'spear');
+  st.notify(`You ran through ${j.hits} of ${JOUST_RING_COUNT} rings.${bonus > 0 ? ` +${bonus} gold.` : ' You can try again whenever you like.'}`, true, 'spear');
 }
 
 /** CLN-20 · one frame of the Joust Gauntlet's rules (ChallengeRunner colours the rings straight after, from the

@@ -111,7 +111,7 @@ describe('arriving at a world where one has claimed a plot', () => {
     const { x: nx, z: nz } = game().claimedWorlds[RUINS];
     expect(game().buildings).toEqual([...elsewhere, ...built(nx, nz, 2).map((b) => ({ ...b, x: expect.closeTo(b.x, 6), z: expect.closeTo(b.z, 6) }))]);
     expect(game().buildings.slice(0, 3)).toEqual(elsewhere);
-    expect([game().dirty, game().notifications.at(-1)?.text]).toEqual([true, expect.stringContaining('The Old Ruins')]);
+    expect([game().dirty, game().notifications.at(-1)?.text]).toEqual([true, expect.stringContaining('the Old Ruins')]);
 
     const after = game();
     game().bringPlotIn(RUINS);

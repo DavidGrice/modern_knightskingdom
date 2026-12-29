@@ -92,6 +92,6 @@ describe('Tam beside the player', () => {
     between(o.x, o.z);
     const room = { index: 2, cx: o.x, cz: o.z + 2.4, objective: 'retrieve', relicTaken: false };
     dungeonState.layout = { rooms: [room], walls: [] } as never;
-    expect(offered(o.x, o.z, o.x, o.z + 2.4)).toEqual(['dungeon_relic', 'Take the Sealed Reliquary', true]);
+    expect(offered(o.x, o.z, o.x, o.z + 2.4)).toEqual(['dungeon_relic', 'Open the Sealed Reliquary', true]);
   });
 });

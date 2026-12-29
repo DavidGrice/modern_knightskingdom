@@ -41,7 +41,7 @@ export function dungeonDirector(st: GameState): boolean {
           );
           if (!alive) {
             room.cleared = true;
-            st.notify(room.isBoss ? 'The crypt falls silent — the guardian is defeated!' : 'The chamber is cleared.');
+            st.notify(room.isBoss ? 'The guardian is defeated! The crypt falls silent.' : 'The chamber is cleared.');
           }
         }
       }
@@ -55,7 +55,7 @@ export function dungeonDirector(st: GameState): boolean {
         ) < ESCORT_EXTRACTION_RADIUS;
         if (delivered) {
           room.cleared = true;
-          st.notify('You lead the captive to safety — the chamber is cleared.');
+          st.notify('The prisoner is safe! The chamber is cleared.');
         }
       }
       // Wave 48 (B9) · 'survive' — no enemies until the player physically
@@ -72,7 +72,7 @@ export function dungeonDirector(st: GameState): boolean {
           if (Math.abs(playerState.x - room.cx) < room.halfX && Math.abs(playerState.z - room.cz) < room.halfZ) {
             room.surviveDeadline = now + SURVIVE_DURATION_MS;
             room.surviveNextSpawn = now;
-            st.notify('Hold the chamber!', false, 'shield');
+            st.notify(`Hold the chamber for ${SURVIVE_DURATION_MS / 1000} seconds!`, false, 'shield');
           }
         } else if (!room.cleared && now >= room.surviveDeadline) {
           room.cleared = true;
@@ -83,7 +83,7 @@ export function dungeonDirector(st: GameState): boolean {
           for (const e of useEnemyStore.getState().enemies) {
             if (e.dungeonRoom === room.index && e.mob.state !== 'dying') useEnemyStore.getState().remove(e.id);
           }
-          st.notify('You held the chamber! It falls quiet once more.');
+          st.notify('You held the chamber! It is quiet again.');
         } else if (!room.cleared) {
           const aliveCount = useEnemyStore.getState().enemies.filter(
             (e) => e.dungeonRoom === room.index && e.mob.state !== 'dying',
@@ -113,7 +113,7 @@ export function dungeonDirector(st: GameState): boolean {
       st.grantArmory('helmet', 1);
       st.grantArmory('chestplate', 1);
       st.grantArmory('halberd', 1);
-      st.notify(`The Sealed Crypt is cleared! +${gold} gold, salvaged materials, and a helmet + chestplate + halberd for the Armory.`, true, 'key');
+      st.notify(`The Sealed Crypt is cleared! You get ${gold} gold, stone and iron ore, and a helmet, a chestplate and a halberd for the Armory.`, true, 'key');
       audio.play('treasure', 0.85);
     }
     return true; // the tick then skips the homestead-only spawn systems entirely while inside

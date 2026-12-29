@@ -286,7 +286,7 @@ describe('the words over the scene', () => {
     useGameStore.setState({ buildings: [jail()], campaign: { [VI]: waitBeat('jailed') } });
     const clear = told();
     useGameStore.setState({ buildings: [] });
-    expect([raise.slice(0, 20), clear.slice(0, 14), told()]).toEqual(['Raise Richard\'s Jail', 'Princess Storm', raise]);
+    expect([raise.slice(0, 20), clear.slice(0, 14), told()]).toEqual(['Build Richard\'s Jail', 'Princess Storm', raise]);
   });
 });
 

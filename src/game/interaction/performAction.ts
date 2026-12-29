@@ -94,7 +94,7 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
       room.cleared = true;
       const bonus = 10 + layout!.rooms.length * 3;
       st.addItems({ gold: bonus }, 'grant');
-      st.notify(`You lift the Sealed Reliquary from its cradle: ${bonus} gold.`, true, 'coin');
+      st.notify(`You open the Sealed Reliquary and find ${bonus} gold!`, true, 'coin');
       // Bugfix (2026-08-14, found while live-reverifying the reachability
       // fix in findTarget.ts): dungeon_relic is the FIRST duration>0 hold action ever
       // reachable inside findTarget()'s `if (st.destination)` block —
@@ -156,7 +156,7 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
     // this is deliberately a repeatable notify rather than a one-time
     // state flag (loreSeen is documented as NPC voiced-lore ids; a
     // building id doesn't belong in that array).
-    st.notify('A knight’s bones, picked clean and mounted as a warning to raiders.');
+    st.notify('These are the bones of a knight. They hang here to warn raiders.');
   } else if (t.kind === 'launch') {
     // Wave 34 (G6.2) · the springboard (oc6096b5, traits.interaction.
     // canLaunch). The lab itself flags `launchPartUncertain` — which part
@@ -181,7 +181,7 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
     } else {
       cartState.pushingId = t.id;
       cartState.hitchedId = null;
-      st.notify(push && !push.rams ? `Pushing ${push.name}.` : 'Pushing the battering ram: walk it into a gate!');
+      st.notify(push && !push.rams ? `You push ${push.name}.` : 'You push the battering ram. Walk it into a gate!');
     }
   } else if (t.kind === 'hitch_cart') {
     if (cartState.hitchedId === t.id) {
@@ -200,7 +200,7 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
   } else if (t.kind === 'man_engine') {
     const { x, y, z } = pos.current;
     manEngine(t.id, { x, y, z, grounded: grounded.current });
-    st.notify("You take the crew's place: aim with your look, click to loose.");
+    st.notify("You take the crew's place. Look at what you want to hit, then press {attack} to shoot.");
   } else if (t.kind === 'leave_engine') {
     leaveEngine();
     st.notify('You step down.');

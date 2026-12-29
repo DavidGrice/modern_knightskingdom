@@ -93,7 +93,7 @@ describe('the Gather Race', () => {
     expect(g.active).toBe(false);
     expect(w.calls.slice(1)).toEqual([
       ['addItems', { gold: 25, herb: 4 }, 'grant'],
-      ['notify', 'Gather race complete! A forager’s haul awaits.', true],
+      ['notify', 'You reached every marker! +25 gold, +4 herbs.', true],
     ]);
   });
 
@@ -108,7 +108,7 @@ describe('the Gather Race', () => {
     tickGather(w.st, g.deadline, w.deps);
     expect(g.active).toBe(false);
     expect(g.points[4].collected).toBe(false);
-    expect(w.calls).toEqual([['notify', "Time's up! You gathered 2/6 — try again whenever you're ready."]]);
+    expect(w.calls).toEqual([['notify', 'Time is up! You reached 2 of 6 markers. You can try again whenever you like.']]);
   });
 });
 
@@ -196,7 +196,7 @@ describe('Defend the Plot', () => {
       const w = holding(Array.from({ length: men }, () => at(1, 0)));
       const run: DefendRun = { spawnTimer: 1e9, wasActive: true };
       for (let now = 1001; defendChallengeState.active; now += 100) tickDefend(run, w.st, 0.1, now, w.deps);
-      expect(w.calls.at(-1)![1]).toMatch(held ? /The banner holds/ : /The banner falls/);
+      expect(w.calls.at(-1)![1]).toMatch(held ? /You held the banner!/ : /The banner has fallen\./);
     }
   });
 
@@ -206,7 +206,7 @@ describe('Defend the Plot', () => {
     const w = holding([at(0, 0)]);
     tickDefend({ spawnTimer: 9, wasActive: true }, w.st, 0.5, 1001, w.deps);
     expect(defendChallengeState).toMatchObject({ active: false, plotHp: 0 });
-    expect(w.calls).toEqual([['removeByWorld', DEFEND], ['notify', 'The banner falls — the plot could not be held.']]);
+    expect(w.calls).toEqual([['removeByWorld', DEFEND], ['notify', 'The banner has fallen. You can try again whenever you like.']]);
   });
 
   it('is won at the deadline: the ground cleared, gold and experience by what is left of the plot — paid even when that is nothing', () => {
@@ -217,7 +217,7 @@ describe('Defend the Plot', () => {
     expect(defendChallengeState.active).toBe(false);
     expect(w.calls).toEqual([
       ['removeByWorld', DEFEND], ['addItems', { gold: 17 }, 'grant'], ['addXp', 'combat', 28],
-      ['notify', 'The banner holds! +17 gold for your defense.', true],
+      ['notify', 'You held the banner! +17 gold.', true],
     ]);
     startDefendChallenge(DEFEND);
     defendChallengeState.plotHp = 0.5;
@@ -225,7 +225,7 @@ describe('Defend the Plot', () => {
     tickDefend({ spawnTimer: 9, wasActive: true }, w.st, 0.1, defendChallengeState.deadline, w.deps);
     expect(w.calls).toEqual([
       ['removeByWorld', DEFEND], ['addItems', { gold: 0 }, 'grant'], ['addXp', 'combat', 0],
-      ['notify', 'The banner holds! +0 gold for your defense.', true],
+      ['notify', 'You held the banner!', true],
     ]);
   });
 });
@@ -273,7 +273,7 @@ describe('the Joust Gauntlet', () => {
     expect(joustChallengeState.active).toBe(false);
     expect(w.calls).toEqual([
       ['play', 'thud', 0.7], ['addItems', { gold: 24 }, 'grant'], ['addXp', 'combat', 28],
-      ['notify', 'Gauntlet complete! 3/5 rings struck — +24 gold.', true],
+      ['notify', 'You ran through 3 of 5 rings. +24 gold.', true],
     ]);
   });
 
@@ -283,7 +283,7 @@ describe('the Joust Gauntlet', () => {
     onRing(w, 0); // on the hot ring, and too late: the clock is tested first
     tickJoust(w.st, joustChallengeState.deadline, w.deps);
     expect(joustChallengeState).toMatchObject({ active: false, hits: 0 });
-    expect(w.calls).toEqual([['notify', 'Gauntlet complete! 0/5 rings struck — +0 gold.', true]]);
+    expect(w.calls).toEqual([['notify', 'You ran through 0 of 5 rings. You can try again whenever you like.', true]]);
   });
 });
 

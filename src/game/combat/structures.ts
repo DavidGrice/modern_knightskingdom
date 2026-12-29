@@ -34,7 +34,7 @@ export const RAIDER_PROPS: readonly BreakableProp[] = [
     // the wreck is worth stripping — it is a cart full of timber and iron
     salvage: { wood: 4, plank: 2, iron_bar: 1 },
     xp: 60,
-    wreckedLine: "The raiders' ram is wrecked! Salvaged 4× Wood Log, 2× Plank, 1× Iron Bar.",
+    wreckedLine: "The raiders' ram is wrecked! You get 4 Wood Logs, 2 Planks and 1 Iron Bar.",
   },
   {
     // Wave 58 (H4) · the siege ladder. Any raider still mid-climb falls the
@@ -49,7 +49,7 @@ export const RAIDER_PROPS: readonly BreakableProp[] = [
     // smaller salvage: a lighter, cheaper structure than the ram
     salvage: { wood: 3, plank: 2 },
     xp: 40,
-    wreckedLine: "The raiders' siege ladder is wrecked! Salvaged 3× Wood Log, 2× Plank.",
+    wreckedLine: "The raiders' siege ladder is wrecked! You get 3 Wood Logs and 2 Planks.",
   },
 ];
 

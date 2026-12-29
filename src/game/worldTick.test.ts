@@ -58,7 +58,7 @@ describe('the world\'s ticks of every frame', () => {
     tickWorldFrame(frameStore({ nodes: [{ id: 'pond', x: 0, z: 0, respawnAt: null }] as never, destination: BUILD_CHALLENGE_ID }), 1, 1);
     expect(fishingState.phase).toBe('waiting');
     expect(buildChallengeState.active).toBe(false);
-    expect(said).toEqual(['The fish got away!', expect.stringMatching(/^Time's up! You raised 0\//)]);
+    expect(said).toEqual(['The fish got away!', expect.stringMatching(/^Time is up! You built 0 of /)]);
   });
 });
 
@@ -166,7 +166,7 @@ describe('who runs the world\'s ticks (wave 65.1, the owner\'s OD-08)', () => {
     } as Parameters<typeof tickWorldHeld>[0];
     tickWorldHeld(st, 30, 41, 1 / 64);
     expect(buildChallengeState.active).toBe(false);
-    expect(said).toEqual([expect.stringMatching(/^Time's up! You raised 0\//)]);
+    expect(said).toEqual([expect.stringMatching(/^Time is up! You built 0 of /)]);
     expect(fishingState.phase).toBe('biting'); // the line waits for the player's return
     expect(ORDER).toEqual(['setNearStations ["campfire"]', 'refreshFort', 'tickRespawns', 'tickPlots 0.5', 'tickVillagers 0.5', 'checkVillagerArrival']);
     ORDER.length = 0;

@@ -150,10 +150,10 @@ describe('what a blueprint leaves out', () => {
 
   it('nothing near, or more than it can hold: it says so, and captures none', () => {
     expect(game().captureBlueprint('x', 0, 0)).toBe(false);
-    expect(notes().at(-1)).toMatch(/No buildings found/);
+    expect(notes().at(-1)).toMatch(/There is nothing close enough to save as a blueprint/);
     stand(...Array.from({ length: MAX_BLUEPRINT_PIECES + 1 }, (_, i) => at(`b${i}`, 'barrel', (i % 9) - 4, Math.floor(i / 9) - 4)));
     expect(game().captureBlueprint('x', 0, 0)).toBe(false);
-    expect(notes().at(-1)).toContain(`${MAX_BLUEPRINT_PIECES + 1}, max ${MAX_BLUEPRINT_PIECES}`);
+    expect(notes().at(-1)).toContain(`There are ${MAX_BLUEPRINT_PIECES + 1} pieces here, and a blueprint holds ${MAX_BLUEPRINT_PIECES} at most`);
     expect(game().customBlueprints).toEqual([]);
     useGameStore.setState({ buildings: game().buildings.slice(1) });
     expect(game().captureBlueprint('x', 0, 0)).toBe(true);
@@ -184,10 +184,10 @@ describe('a stamp', () => {
     game().undoLast();
     expect(game().buildings.map((b) => b.type)).toEqual(['campfire']);
     expect(game().inventory).toEqual(afterFire);
-    expect(notes().at(-1)).toBe('Undid 5 pieces (materials returned)');
+    expect(notes().at(-1)).toBe('The last 5 pieces are gone again. You got their materials back.');
     game().undoLast();
     expect(game().inventory).toEqual(stores);
-    expect(notes().at(-1)).toBe('Undid Campfire (materials returned)');
+    expect(notes().at(-1)).toBe('The Campfire is gone again. You got its materials back.');
   });
 
   it('deleted while it is chosen, it is let go of', () => {

@@ -137,7 +137,7 @@ describe('what is said over it', () => {
     act(() => { vi.advanceTimersByTime(3000); });
     take('longbow');
     act(() => { vi.advanceTimersByTime(3900); });
-    expect(said()).toEqual(['Longbow', 'Hold LMB to draw, let go to loose']); // (its own while, not the rest of the other's)
+    expect(said()).toEqual(['Longbow', 'Hold LMB to draw, let go to shoot']); // (its own while, not the rest of the other's)
     act(() => { vi.advanceTimersByTime(200); });
     expect(said()).toEqual(['Longbow', '']);
   });
@@ -152,7 +152,7 @@ describe('what is said over it', () => {
     combatState.blocking = false;
     playerState.y = EYE_HEIGHT + 4;
     later();
-    expect(said()![1]).toBe('The longest reach. At a gallop it strikes like a lance'); // (it is no use from up there)
+    expect(said()![1]).toBe('The longest reach. On a galloping horse it hits twice as hard'); // (it is no use from up there)
     take('crossbow');
     expect(said()).toEqual(['Crossbow', 'From the battlement: your shots strike harder']);
     take('longbow');

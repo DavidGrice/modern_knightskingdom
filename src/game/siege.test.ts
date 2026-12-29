@@ -67,11 +67,14 @@ describe('the sound of a siege blow', () => {
   it('lands each ram blow with the battering ram, on a gate and on a wall', () => {
     const gate = { id: 'g1', type: 'gate', x: 10, z: 10, rot: 0, built: 1 } as PlacedBuilding;
     const wall = { id: 'w1', type: 'wall', x: -10, z: -10, rot: 0, built: 1 } as PlacedBuilding;
-    const rammed: string[] = [];
-    useGameStore.setState({ buildings: [gate, wall], gateOpen: { g1: false }, damageBuilding: (id: string) => rammed.push(id) } as never);
+    const rammed: string[] = [], notes: string[] = [];
+    useGameStore.setState({
+      buildings: [gate, wall], gateOpen: { g1: false }, damageBuilding: (id: string) => rammed.push(id), notify: (text: string) => notes.push(text),
+    } as never);
     ramCheck('ram1', 10, 11);
     expect(sounds).toEqual(['ram', 'drawbridge']); // the blow, then the gate swinging open (toggleGate's own)
     expect(game().gateOpen.g1).toBe(true);
+    expect(notes).toEqual(['The ram breaks the gate open!']); // (and not that he opened it)
     now += 1000;
     ramCheck('ram1', -10, -11);
     expect(sounds.slice(2)).toEqual(['ram']);

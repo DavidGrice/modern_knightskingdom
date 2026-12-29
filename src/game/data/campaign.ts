@@ -384,7 +384,7 @@ export const CAMPAIGN: Readonly<Record<string, CampaignScript>> = {
     // before the drawbridge, which is up, and hangs over the road's end from z 58 on
     gates: { x: 0, z: 52, r: 8 },
     steps: [
-      { objective: 'Hear Richard the Strong out', speaker: RICHARD, lines: ['c1s01t1a', 'c1s01t1b', 'c1s01t2a', 'c1s01t2c'] },
+      { objective: 'Listen to Richard the Strong', speaker: RICHARD, lines: ['c1s01t1a', 'c1s01t1b', 'c1s01t2a', 'c1s01t2c'] },
       {
         objective: 'Go up the road to the crossroads, where Richard and the court wait',
         trigger: { reach: { x: 0, z: -30, r: 14 } }, speaker: RICHARD, lines: ['c1s01t4a', 'c1s01t4b'],
@@ -394,20 +394,20 @@ export const CAMPAIGN: Readonly<Record<string, CampaignScript>> = {
         trigger: { reach: { x: -30.3, z: -27, r: 7 } }, speaker: RICHARD, lines: ['c1s02t1b'],
       },
       // G-09's lines, Cedric's introduction at his camp: each left out if already heard this session
-      { objective: 'Hear what Cedric the Bull has to say', speaker: CEDRIC, lines: ['c1s03t1a', 'c1s03t1b', 'c1s03t1c'] },
+      { objective: 'Listen to Cedric the Bull', speaker: CEDRIC, lines: ['c1s03t1a', 'c1s03t1b', 'c1s03t1c'] },
       {
-        objective: 'Step in close: Cedric wants a word in your ear',
+        objective: 'Go closer to Cedric: he wants to tell you something',
         trigger: { reach: { x: -30.3, z: -20.5, r: 2.5 } }, speaker: CEDRIC, lines: ['c1s03t2b', 'c1s03t2c'],
       },
       { objective: 'King Leo calls for you', speaker: LEO, lines: ['c1s04t1a'] },
-      { objective: 'Speak with King Leo', trigger: { talk: 'king' }, speaker: LEO, lines: ['c1s04t2a', 'c1s04t2b', 'c1s04t2c'] },
+      { objective: 'Talk to King Leo', trigger: { talk: 'king' }, speaker: LEO, lines: ['c1s04t2a', 'c1s04t2b', 'c1s04t2c'] },
       { objective: 'Queen Leonora calls for you', speaker: QUEEN, lines: ['c1s04t3a'] },
-      { objective: 'Speak with Queen Leonora', trigger: { talk: 'queen' }, speaker: QUEEN, lines: ['c1s04t4a', 'c1s04t4b', 'c1s04t4c'] },
-      { objective: 'Richard has one more of the court to present', speaker: RICHARD, lines: ['c1s04t5a'] },
-      { objective: 'Speak with John of Mayne', trigger: { talk: 'john' }, speaker: RICHARD, lines: ['c1s04t6a'] },
-      { objective: 'King Leo is off to run the Kingdom, and Cedric is off who knows where', speaker: RICHARD, lines: ['c1s04t7b'] },
+      { objective: 'Talk to Queen Leonora', trigger: { talk: 'queen' }, speaker: QUEEN, lines: ['c1s04t4a', 'c1s04t4b', 'c1s04t4c'] },
+      { objective: 'Richard wants you to meet one more person', speaker: RICHARD, lines: ['c1s04t5a'] },
+      { objective: 'Talk to John of Mayne', trigger: { talk: 'john' }, speaker: RICHARD, lines: ['c1s04t6a'] },
+      { objective: 'King Leo and Cedric have left. Listen to Richard the Strong', speaker: RICHARD, lines: ['c1s04t7b'] },
       {
-        objective: 'Walk up the road to the castle’s drawbridge',
+        objective: 'Walk up the road to the drawbridge of the castle',
         trigger: { reach: { x: 0, z: 46, r: 10 } }, speaker: RICHARD, lines: ['c1s05t2a'],
       },
       { objective: 'Open the drawbridge', trigger: { act: 'drawbridge' }, speaker: RICHARD, lines: ['c1s05t4a', 'c1s05t4b'] },
@@ -419,17 +419,17 @@ export const CAMPAIGN: Readonly<Record<string, CampaignScript>> = {
     // Richard 8 m in front of his statue, toward the arrival, facing the road the player comes up
     cast: { richard: { x: -49.5, z: -36, yaw: NORTH } },
     steps: [
-      { objective: 'Hear Richard the Strong out', speaker: RICHARD, lines: ['c2s01t1a', 'c2s01t1b'] },
+      { objective: 'Listen to Richard the Strong', speaker: RICHARD, lines: ['c2s01t1a', 'c2s01t1b'] },
       // G-09's line, Cedric's taunt as his raid comes: left out if already heard this session
-      { objective: 'Cedric the Bull has turned up after all', speaker: CEDRIC, lines: ['c2s01t2a'] },
-      { objective: 'Cedric has had his say', speaker: RICHARD, lines: ['c2s01t5a'] },
+      { objective: 'Listen to Cedric the Bull, who has come after all', speaker: CEDRIC, lines: ['c2s01t2a'] },
+      { objective: 'Listen to Richard the Strong', speaker: RICHARD, lines: ['c2s01t5a'] },
       // G-09's line, Cedric's jeer as the player builds under his raid
       {
-        objective: 'Go up to Richard, by his statue west of the road, where the new wall is to stand',
+        objective: 'Go to Richard, by his statue west of the road: the new wall will stand there',
         trigger: { reach: { x: -42, z: -46, r: 12 } }, speaker: CEDRIC, lines: ['c2s02t4a'],
       },
       {
-        objective: 'Raise a Challenge Wall on the marked site (claim the ground first, then build: {build})',
+        objective: 'Build a Challenge Wall on the marked site (claim the ground first, then build: {build})',
         trigger: { build: 'c2_wall', site: { x: -40, z: -48, r: 4 } }, speaker: RICHARD, lines: ['c2s03t5a'],
       },
     ],
@@ -439,13 +439,13 @@ export const CAMPAIGN: Readonly<Record<string, CampaignScript>> = {
     // Richard at the foot of the raised platform's open west end, facing the road the player comes up
     cast: { richard: { x: 6, z: -33, yaw: NORTH } },
     steps: [
-      { objective: 'Hear Richard the Strong out', speaker: RICHARD, lines: ['c3s01t1a', 'c3s01t1b', 'c3s01t1c'] },
+      { objective: 'Listen to Richard the Strong', speaker: RICHARD, lines: ['c3s01t1a', 'c3s01t1b', 'c3s01t1c'] },
       {
         objective: 'Build Richard a Field Cannon (claim the ground first, then build: {build})',
         trigger: { build: 'c3_cannon' }, speaker: RICHARD, lines: ['c3s01t9a'],
       },
       {
-        objective: 'The higher a cannon stands, the further it fires: Richard wants it up on the raised platform',
+        objective: 'A cannon shoots farther from high up: Richard wants it on the raised platform',
         speaker: RICHARD, lines: ['c3s02t1a', 'c3s02t1b', 'c3s03t1a'],
       },
       {
@@ -468,13 +468,13 @@ export const CAMPAIGN: Readonly<Record<string, CampaignScript>> = {
     // up the road's east side from the arrival's end of the board to below the wall
     column: { from: { x: 12, z: -112 }, to: { x: 12, z: -40 }, count: 3, spacing: 2.5, speed: 1.3 },
     steps: [
-      { objective: 'Hear Richard the Strong out', speaker: RICHARD, lines: ['c4s01t1a', 'c4s01t1b'] },
+      { objective: 'Listen to Richard the Strong', speaker: RICHARD, lines: ['c4s01t1a', 'c4s01t1b'] },
       {
         objective: 'Man Richard\'s cannon, on the road below the castle wall\'s tower, where he stands ({interact})',
         trigger: { man: 'c4_cannon' }, speaker: RICHARD, lines: ['c4s01t3a'],
       },
       {
-        objective: 'Bring down Cedric\'s attack tower: turn to aim, and fire ({attack}) as it rolls within reach',
+        objective: 'Shoot down Cedric\'s attack tower: turn to aim, and fire ({attack}) when it is near enough',
         trigger: { down: 'tower' }, speaker: RICHARD, lines: ['c4s02t1b', 'c4s02t2a'],
       },
       { objective: 'Richard has another engine to show you', speaker: RICHARD, lines: ['c4s03t6a', 'c4s03t6b'] },
@@ -483,7 +483,7 @@ export const CAMPAIGN: Readonly<Record<string, CampaignScript>> = {
         trigger: { fire: 'c4_catapult' }, march: true, speaker: RICHARD, lines: ['c4s03t9a'],
       },
       {
-        objective: 'At the catapult\'s shot Richard\'s soldiers march up the road together: the fourth challenge is done',
+        objective: 'The catapult has fired, and Richard\'s soldiers march up the road: the fourth challenge is done',
         speaker: RICHARD, lines: ['c4s04t7a', 'c4s04t7d', 'c4s04t7e'],
       },
     ],
@@ -502,13 +502,13 @@ export const CAMPAIGN: Readonly<Record<string, CampaignScript>> = {
     // past the jail's far corner, facing the player before it
     cedric: { x: 15, z: -103.5, yaw: 0.6 },
     steps: [
-      { objective: 'Hear Richard the Strong out', speaker: RICHARD, lines: ['c5s01t1a', 'c5s01t1b', 'c5s01t2a'] },
+      { objective: 'Listen to Richard the Strong', speaker: RICHARD, lines: ['c5s01t1a', 'c5s01t1b', 'c5s01t2a'] },
       {
-        objective: 'Go to Richard\'s workbench, by the walls he has up for his jail',
+        objective: 'Go to Richard\'s workbench, by the first walls of his jail',
         trigger: { reach: { x: 9, z: -112, r: 6 } }, shown: true, speaker: RICHARD, lines: ['c5s01t4a'],
       },
       {
-        objective: 'See where Richard\'s red brick flashes: the jail\'s back wall goes up first',
+        objective: 'Look where Richard\'s red brick flashes: the back wall of the jail comes first',
         speaker: RICHARD, lines: ['c5s02t1a', 'c5s02t1c', 'c5s02t3c', 'c5s02t4b'],
       },
       {
@@ -517,16 +517,16 @@ export const CAMPAIGN: Readonly<Record<string, CampaignScript>> = {
       },
       { objective: 'Lay a second brick on top of it (hold {interact})', trigger: { set: 'c5_2x4' }, speaker: RICHARD, lines: [] },
       {
-        objective: 'And a third on top of that (hold {interact})',
+        objective: 'Lay a third brick on top of that (hold {interact})',
         trigger: { set: 'c5_2x4' }, speaker: RICHARD, lines: ['c5s03t8b', 'c5s03t8c', 'c5s04t1a', 'c5s04t3a'],
       },
       {
         objective: 'Put the barred window on top of the last brick (hold {interact})',
         trigger: { set: 'c5_window' }, heckled: true, speaker: CEDRIC, lines: ['c5s04t3b'],
       },
-      { objective: 'Cedric the Bull has a point: the jail wants a door', speaker: RICHARD, lines: ['c5s04t4a'] },
-      { objective: 'Cedric is sorry he spoke', speaker: CEDRIC, lines: ['c5s04t4b'] },
-      { objective: 'Stand the door\'s frame in the front (hold {interact})', trigger: { set: 'c5_door' }, speaker: RICHARD, lines: [] },
+      { objective: 'Cedric the Bull is right: the jail needs a door', speaker: RICHARD, lines: ['c5s04t4a'] },
+      { objective: 'Cedric is sorry that he said so', speaker: CEDRIC, lines: ['c5s04t4b'] },
+      { objective: 'Put the door\'s frame in the front wall (hold {interact})', trigger: { set: 'c5_door' }, speaker: RICHARD, lines: [] },
       {
         objective: 'Hang the barred door in its frame (hold {interact})',
         trigger: { set: 'c5_door' }, speaker: RICHARD, lines: ['c5s05t1b', 'c5s05t2d'],
@@ -539,7 +539,7 @@ export const CAMPAIGN: Readonly<Record<string, CampaignScript>> = {
       // Cedric's, by its words and its depth (162 Hz, under every other line of the challenge): the jail is finished,
       // and it is meant for him; and, wordless, three short falling notes and a long one
       { objective: 'Cedric has seen the finished jail', speaker: CEDRIC, lines: ['c5s06t2a', 'c5s06t2b'] },
-      { objective: 'Richard\'s jail stands finished', speaker: RICHARD, lines: ['c5s07t1a', 'c5s07t2a', 'c5s07t3a'] },
+      { objective: 'Richard\'s jail is finished', speaker: RICHARD, lines: ['c5s07t1a', 'c5s07t2a', 'c5s07t3a'] },
     ],
   },
   'challenge-6': {
@@ -551,18 +551,18 @@ export const CAMPAIGN: Readonly<Record<string, CampaignScript>> = {
     // all round the bench and the jail to be painted beside it, as far off as he would work a thing from (3.4 m)
     bench: { x: 9, z: -96.5, r: 7.5 },
     steps: [
-      { objective: 'Hear Richard the Strong out', speaker: RICHARD, lines: ['c6s01t1a', 'c6s01t2a'] },
+      { objective: 'Listen to Richard the Strong', speaker: RICHARD, lines: ['c6s01t1a', 'c6s01t2a'] },
       {
         objective: 'Go to Richard\'s workbench, by his finished jail',
         trigger: { reach: { x: 8, z: -101.5, r: 6 } }, speaker: RICHARD, lines: ['c6s01t2c', 'c6s01t3a'],
       },
       {
-        objective: 'Paint the jail\'s door, its window and its battlements at Richard\'s workbench ({interact}): a color, then the brick',
+        objective: 'Paint the jail\'s door, its window and its battlements at Richard\'s workbench ({interact}): pick a color, then the brick',
         trigger: { paint: true }, speaker: RICHARD, lines: ['c6s02t1b'],
       },
-      { objective: 'The painted jail is yours, to build wherever you may', gives: JAIL_UNLOCK, speaker: RICHARD, lines: ['c6s02t3b', 'c6s03t1a'] },
+      { objective: 'The painted jail is yours: you can build it now', gives: JAIL_UNLOCK, speaker: RICHARD, lines: ['c6s02t3b', 'c6s03t1a'] },
       {
-        objective: 'Raise Richard\'s Jail on the marked site, its door (R turns it) to open ground (claim the ground first, then build: {build})',
+        objective: 'Build Richard\'s Jail on the marked site, with its door (R turns it) to open ground (claim the ground first, then build: {build})',
         trigger: { build: PLAYER_JAIL, site: { x: -14, z: -88, r: 4 }, given: true }, speaker: RICHARD, lines: [],
       },
       // the original's scene 4, which has no words: Princess Storm, her sword drawn, marches Cedric to the jail, his empty
@@ -647,5 +647,5 @@ export function lockReason(id: string): string {
   const needs = WORLD_DESTINATION_BY_ID[id]?.requires;
   if (!needs) return '';
   const ground = WORLD_DESTINATION_BY_ID[needs].name;
-  return CAMPAIGN[needs] ? `Opens once you finish Richard's ${CAMPAIGN[needs].name} at ${ground}.` : `Opens once you have been to ${ground}.`;
+  return CAMPAIGN[needs] ? `It opens once you finish Richard's ${CAMPAIGN[needs].name} at ${ground}.` : `It opens once you have been to ${ground}.`;
 }

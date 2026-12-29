@@ -35,10 +35,10 @@ export interface KeepSocket {
 
 /** 4 corners, 4 wall runs, 1 great hall in the middle. */
 export const KEEP_SOCKETS: KeepSocket[] = [
-  { id: 'nw', name: 'North-West Corner', kind: 'corner', x: -H + 2, z: -H + 2, yaw: 0 },
-  { id: 'ne', name: 'North-East Corner', kind: 'corner', x: H - 2, z: -H + 2, yaw: -Math.PI / 2 },
-  { id: 'se', name: 'South-East Corner', kind: 'corner', x: H - 2, z: H - 2, yaw: Math.PI },
-  { id: 'sw', name: 'South-West Corner', kind: 'corner', x: -H + 2, z: H - 2, yaw: Math.PI / 2 },
+  { id: 'nw', name: 'Northwest Corner', kind: 'corner', x: -H + 2, z: -H + 2, yaw: 0 },
+  { id: 'ne', name: 'Northeast Corner', kind: 'corner', x: H - 2, z: -H + 2, yaw: -Math.PI / 2 },
+  { id: 'se', name: 'Southeast Corner', kind: 'corner', x: H - 2, z: H - 2, yaw: Math.PI },
+  { id: 'sw', name: 'Southwest Corner', kind: 'corner', x: -H + 2, z: H - 2, yaw: Math.PI / 2 },
   { id: 'n', name: 'North Wall', kind: 'wall', x: 0, z: -H + 1.2, yaw: 0 },
   { id: 'e', name: 'East Wall', kind: 'wall', x: H - 1.2, z: 0, yaw: -Math.PI / 2 },
   { id: 's', name: 'South Wall', kind: 'wall', x: 0, z: H - 1.2, yaw: Math.PI },
@@ -70,27 +70,27 @@ interface KeepPart {
 /** What can stand where: pieces of the catalogue, all of them. */
 const KEEP_PARTS: KeepPart[] = [
   {
-    id: 'corner_turret', name: 'Corner Turret', blurb: 'A tall watch turret — archers see further from it.',
+    id: 'corner_turret', name: 'Corner Turret', blurb: 'A tall tower. A defender posted on it sees raiders coming sooner.',
     fits: ['corner'], piece: 'mc003', cost: { stone: 16, wood: 4 }, buildXp: 55, manned: true,
   },
   {
-    id: 'corner_block', name: 'Corner Bastion', blurb: 'A squat, thick-walled corner. Cheaper, and it still closes the ring.',
+    id: 'corner_block', name: 'Corner Bastion', blurb: 'A low corner with thick walls. It costs less, and it closes the wall just as well.',
     fits: ['corner'], piece: 'mc004', cost: { stone: 10 }, buildXp: 35, manned: true,
   },
   {
-    id: 'wall_crenel', name: 'Crenellated Wall', blurb: 'A battlemented run with a walk along the top.',
+    id: 'wall_crenel', name: 'Crenellated Wall', blurb: 'A wall with battlements, and a walk along the top.',
     fits: ['wall'], piece: 'stonewall', cost: { stone: 14 }, buildXp: 45, manned: true,
   },
   {
-    id: 'wall_low', name: 'Low Wall', blurb: 'A plain course of stone. It will do until there is more stone.',
+    id: 'wall_low', name: 'Low Wall', blurb: 'A plain stone wall. It will do until you have more stone.',
     fits: ['wall'], piece: 'mc005', cost: { stone: 8 }, buildXp: 25,
   },
   {
-    id: 'gatehouse', name: 'Gatehouse', blurb: 'A way in. A castle with no gate is a wall you live behind.',
+    id: 'gatehouse', name: 'Gatehouse', blurb: 'The way in. Every castle needs a gate.',
     fits: ['wall'], piece: 'gatehouse', cost: { stone: 10, iron_bar: 2 }, buildXp: 40, gate: true,
   },
   {
-    id: 'great_hall', name: 'Great Hall', blurb: 'The hall itself. Nothing else on this foundation is a castle without it.',
+    id: 'great_hall', name: 'Great Hall', blurb: 'The heart of your castle. Nothing is a castle without it.',
     fits: ['centre'], piece: 'mc001', cost: { stone: 20, wood: 12, plank: 8 }, buildXp: 80,
   },
 ];

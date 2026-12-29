@@ -11,6 +11,7 @@
 // Pure: each rule takes the saved record and hands one back; store/slices/hideoutSlice.ts keeps it. Nothing here draws
 // from Math.random — a day is the same however it is passed, and however often a save of it is loaded.
 import { hashId, mulberry32 } from '@/lib/rng';
+import { counted } from '@/lib/words';
 import { HIDEOUTS, HIDEOUT_AT } from './data/hideouts';
 import type { House } from './data/allegiance';
 import type { Hideout } from './types';
@@ -132,7 +133,7 @@ export function knownBand(source: RaidSource | null, hideouts: readonly Hideout[
 
 /** whose men a home raid's were, as its report says it */
 export function raidersNamed(source: RaidSource, hideouts: readonly Hideout[]): string {
-  if (source.house) return source.house === 'leo' ? 'the crown’s knights' : 'Cedric the Bull and his men';
+  if (source.house) return source.house === 'leo' ? "the crown's knights" : 'Cedric the Bull and his men';
   return knownBand(source, hideouts) ?? (source.band ? 'a band of outlaws whose hideout you have not found' : 'Gilbert the Bad and his bandits');
 }
 
@@ -145,10 +146,10 @@ export function quietFor(h: Hideout, today: number): number {
  *  days still to wait (quietFor), says so */
 export function strengthWords(strength: number, quiet = 0): { strength: string; effect: string } {
   if (strength <= 0 && quiet > 0) {
-    return { strength: `burnt out — quiet for ${quiet} ${quiet === 1 ? 'day' : 'days'}`, effect: 'Their camp is ashes: no raid comes on their account until they gather again.' };
+    return { strength: `camp burned down, quiet for ${counted(quiet, 'more day')}`, effect: 'They send no raiders until they gather again.' };
   }
-  if (strength <= 0) return { strength: 'scattered', effect: 'They trouble no one for now, but they will gather again.' };
+  if (strength <= 0) return { strength: 'beaten', effect: 'They are no danger for now, but they will gather again.' };
   const men = ['', 'a few men', 'a small band', 'a strong band', 'a very strong band', 'at full strength'][strength];
-  if (strength < SIEGE_STRENGTH) return { strength: men, effect: 'Raids come oftener on their account, and caravans are robbed on the road.' };
-  return { strength: men, effect: 'Raids come oftener and with more men, caravans are robbed on the road, and when they come for your homestead they bring a ram.' };
+  if (strength < SIEGE_STRENGTH) return { strength: men, effect: 'Raids come more often because of them, and caravans are robbed on the road.' };
+  return { strength: men, effect: 'Raids come more often and with more men because of them, and caravans are robbed on the road. When they attack your homestead, they bring a ram.' };
 }

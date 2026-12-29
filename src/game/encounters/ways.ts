@@ -41,7 +41,7 @@ export function landmarksIn(world: string | null, quests: readonly string[]): La
   if (world === null) {
     return [
       ...GROUNDS.map(({ name, x, z }) => ({ name: inSentence(name), x, z })),
-      { name: 'the merchant’s camp', x: MERCHANT_SPOT.x, z: MERCHANT_SPOT.z },
+      { name: "the merchant's camp", x: MERCHANT_SPOT.x, z: MERCHANT_SPOT.z },
       { name: 'the pond', x: POND.x, z: POND.z },
     ];
   }

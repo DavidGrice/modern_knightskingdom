@@ -18,14 +18,15 @@ import {
   CARRIER_ITEM, CARRIERS, DEFENDER_LOADOUTS, homeVillagers, isWorkingHours, JOB_BY_ID, JOB_NODE_KIND, LOADOUT_WEAPON, livesIn,
   loadoutNeeds, MAX_VILLAGERS, settlementAnchor, tradesFor, VILLAGER_NAMES, villagerRequirement,
 } from '../../data/villagers';
-import { ITEMS } from '../../data/items';
+import { amountOf, ITEMS } from '../../data/items';
+import { missingText } from '../../repair';
 import { meleeTierItem, type MeleeTier } from '../../data/melee';
 import { CHESTPLATE_BY_TIER, CHESTPLATE_ITEM, chestplateTierOf } from '../../data/armor';
 import { BUILDABLE_BY_ID } from '../../data/buildables';
 import { siteRuinIn } from '../../sites/sites';
 import { levelFromXp } from '../../data/ranks';
 import { audio } from '@/lib/audio';
-import { aName } from '@/lib/words';
+import { aName, listed } from '@/lib/words';
 import { worldEnv } from '../../env';
 import { horses, stableHorse, stabledHorses } from '../../riding';
 import { seq } from '../storeCounters';
@@ -175,14 +176,14 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       if (def.job !== v.job) return;
       if (hasTrait(v, traitId)) return;
       if (traitsOwnedInJob(v) >= traitSlots(v)) {
-        st.notify(`${v.name} must master their trade further before learning another trait.`);
+        st.notify(`${v.name} cannot learn another trait yet. They need a higher level in their trade first.`);
         return;
       }
       const villagers = st.villagers.map((x) =>
         x.id === villagerId ? { ...x, traits: [...(x.traits ?? []), traitId] } : x);
       set({ villagers, dirty: true });
       audio.play('treasure', 0.7);
-      st.notify(`${v.name} learns ${def.name} — ${def.desc}!`, true);
+      st.notify(`${v.name} learns ${def.name}: ${def.desc}!`, true);
     },
 
     // Alric & Beda (2026-07-20): the two always-present starter villagers
@@ -209,19 +210,18 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       const st = get();
       if (st.villagers.some((v) => v.id === npcId)) return; // already joined
       if (homeVillagers(st.villagers).length >= MAX_VILLAGERS) {
-        st.notify('Your homestead roster is full — no room to take them on.');
+        st.notify('Your homestead is full. There is no room for anyone else.');
         return;
       }
       const isAlric = npcId === 'farmer_alric';
+      const name = isAlric ? 'Alric' : 'Beda';
       const cost: Partial<Record<ItemId, number>> = isAlric ? { wood: 6 } : { stone: 6 };
       if (!st.canAfford(cost)) {
-        const need = Object.entries(cost).map(([id, n]) => `${n}× ${ITEMS[id as ItemId]?.name ?? id}`).join(', ');
-        st.notify(`Not enough materials — ${need} needed.`);
+        st.notify(`You need ${missingText(cost, st.inventory)} to welcome ${name} home.`);
         return;
       }
       const inv = { ...st.inventory };
       for (const [id, n] of Object.entries(cost)) inv[id as ItemId] = (inv[id as ItemId] ?? 0) - (n as number);
-      const name = isAlric ? 'Alric' : 'Beda';
       const villager: Villager = { id: npcId, name, job: 'idle' };
       // They walk the road in like every other newcomer. This used to read
       // `const m = villagerMobs[npcId]; if (m) m.arriving = true;` on the
@@ -242,7 +242,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
         dirty: true,
       });
       audio.play('treasure', 0.7);
-      st.notify(`${name} joins your homestead! Give them a job in the Roster ({roster}).`, true, 'people');
+      st.notify(`${name} joins your homestead! Give them a job in the roster ({roster}).`, true, 'people');
     },
 
     checkVillagerArrival: () => {
@@ -271,7 +271,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       // G-09 · a newcomer's own (GenG) greeting, where it was King Leo's — beside the voice channel, never cutting a
       // line being spoken
       audio.playOnDemand('greeting_villager', 0.5);
-      st.notify(`${name} has come to join your homestead!`, true, 'people');
+      st.notify(`${name} has come to live at your homestead! Give them a job in the roster ({roster}).`, true, 'people');
     },
 
     // the Armory (equipment system): a shared homestead pool of spare gear,
@@ -301,7 +301,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
         dirty: true,
       });
       audio.play('brick_link', 0.5);
-      st.notify(`${n}× ${ITEMS[item]?.name ?? item} sent to the Armory.`);
+      st.notify(`You put ${amountOf(item, n)} in the Armory.`);
     },
 
     // Wave 9 · the chestplate half of this pair now DELEGATES to the tiered
@@ -325,7 +325,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
         x.id === villagerId ? { ...x, gear: { ...x.gear, [slot]: true } } : x);
       set({ villagers, armory: { ...st.armory, [item]: stock - 1 }, dirty: true });
       audio.play('brick_connect', 0.6);
-      st.notify(`${v.name} dons a helmet from the Armory.`);
+      st.notify(`${v.name} puts on a helmet from the Armory.`);
     },
 
     unequipVillagerGear: (villagerId, slot) => {
@@ -338,7 +338,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
         x.id === villagerId ? { ...x, gear: { ...x.gear, [slot]: false } } : x);
       set({ villagers, armory: { ...st.armory, [item]: (st.armory[item] ?? 0) + 1 }, dirty: true });
       audio.play('brick_collide', 0.5);
-      st.notify(`${v.name} returns the helmet to the Armory.`);
+      st.notify(`${v.name} puts the helmet back in the Armory.`);
     },
 
     // Wave 9 armor tiers — the carrier/loadout shape, for the same reason:
@@ -356,7 +356,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       if (worn === tier) return;
       const def = CHESTPLATE_BY_TIER[tier];
       if ((st.armory[def.item] ?? 0) <= 0) {
-        st.notify(`The Armory has no spare ${def.label.toLowerCase()}.`);
+        st.notify(`The Armory has no spare ${def.label}.`);
         return;
       }
       const armory = { ...st.armory };
@@ -369,7 +369,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
         (x.id === villagerId ? { ...x, gear: { ...x.gear, chestplate: tier } } : x));
       set({ villagers, armory, dirty: true });
       audio.play('brick_connect', 0.6);
-      st.notify(`${v.name} buckles on the ${def.label} — ${def.blurb}`);
+      st.notify(`${v.name} puts on the ${def.label}.`);
     },
 
     unequipVillagerChestplate: (villagerId) => {
@@ -382,7 +382,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
         (x.id === villagerId ? { ...x, gear: { ...x.gear, chestplate: false } } : x));
       set({ villagers, armory: { ...st.armory, [item]: (st.armory[item] ?? 0) + 1 }, dirty: true });
       audio.play('brick_collide', 0.5);
-      st.notify(`${v.name} returns the ${CHESTPLATE_BY_TIER[worn].label.toLowerCase()} to the Armory.`);
+      st.notify(`${v.name} puts the ${CHESTPLATE_BY_TIER[worn].label} back in the Armory.`);
     },
 
     // appearance editing (2026-07-20): only the fields the player actually
@@ -419,7 +419,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
         dirty: true,
       });
       const name = who.name;
-      st.notify(job === 'idle' ? `${name} is now unassigned.` : `${name} is now your ${jobDef.label.toLowerCase()}.`);
+      st.notify(job === 'idle' ? `${name} has no job now.` : `${name} is now your ${jobDef.label.toLowerCase()}.`);
     },
 
     // Requested 2026-07-30: "beds... should be exclusively owned by one villager, no other npc can take their place."
@@ -462,7 +462,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       // resident made a defender stands guard at the homestead", G-24a's): the forge's tiers go to the homestead's
       // own garrison only, so that a tiered weapon never goes with someone who is elsewhere
       if (tier !== 'base' && v.world) {
-        st.notify(`${v.name} keeps a settlement — the forge's tiers arm the homestead's own garrison.`);
+        st.notify(`${v.name} lives in a settlement. Weapons as good as that are only for the defenders at home.`);
         return;
       }
       const need = loadoutNeeds(loadout, tier);
@@ -475,7 +475,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       }
       for (const [id, n] of Object.entries(need)) {
         if ((armory[id as ItemId] ?? 0) < (n as number)) {
-          st.notify(`Not enough in the Armory to arm ${v.name} that way.`);
+          st.notify(`The Armory has no ${ITEMS[id as ItemId].name} for ${v.name}.`);
           return;
         }
       }
@@ -488,7 +488,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       const weapon = LOADOUT_WEAPON[loadout];
       const item = weapon && tier !== 'base' ? meleeTierItem(weapon, tier) : null;
       const label = (item && ITEMS[item]?.name) || (DEFENDER_LOADOUTS.find((d) => d.id === loadout)?.label ?? loadout);
-      st.notify(`${v.name} is armed with ${label} from the Armory.`);
+      st.notify(`${v.name} takes the ${label} from the Armory.`);
     },
 
     unequipDefenderLoadout: (villagerId) => {
@@ -501,7 +501,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       }
       const villagers = st.villagers.map((x) => (x.id === villagerId ? { ...x, loadout: undefined, loadoutTier: undefined } : x));
       set({ villagers, armory, dirty: true });
-      st.notify(`${v.name} returns their weapon to the Armory — bare-handed for now.`);
+      st.notify(`${v.name} puts their weapon back in the Armory and has none now.`);
     },
 
     // Wave 9 carriers — deliberately the loadout pair's shape, not
@@ -516,7 +516,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       if (!v || v.gear?.carrier === tier) return;
       const item = CARRIER_ITEM[tier];
       if ((st.armory[item] ?? 0) <= 0) {
-        st.notify(`The Armory has no spare ${ITEMS[item]?.name.toLowerCase() ?? tier}.`);
+        st.notify(`The Armory has no spare ${ITEMS[item]?.name ?? tier}.`);
         return;
       }
       const armory = { ...st.armory };
@@ -529,8 +529,8 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
         (x.id === villagerId ? { ...x, gear: { ...x.gear, carrier: tier } } : x));
       set({ villagers, armory, dirty: true });
       audio.play('brick_connect', 0.6);
-      const def = CARRIERS.find((c) => c.id === tier);
-      st.notify(`${v.name} takes up ${aName(def?.label ?? tier)} — ${def?.blurb ?? 'they carry more'}.`);
+      const def = CARRIERS.find((c) => c.id === tier)!;
+      st.notify(`${v.name} takes ${aName(ITEMS[item].name)}: ${def.blurb.toLowerCase()}.`);
     },
 
     unequipVillagerCarrier: (villagerId) => {
@@ -542,7 +542,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
         (x.id === villagerId ? { ...x, gear: { ...x.gear, carrier: undefined } } : x));
       set({ villagers, armory: { ...st.armory, [item]: (st.armory[item] ?? 0) + 1 }, dirty: true });
       audio.play('brick_collide', 0.5);
-      st.notify(`${v.name} returns the ${ITEMS[item]?.name.toLowerCase() ?? 'carrier'} to the Armory.`);
+      st.notify(`${v.name} puts the ${ITEMS[item].name} back in the Armory.`);
     },
 
     stationDefender: (villagerId, buildingId) => {
@@ -550,7 +550,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       const villagers = st.villagers.map((v) => (v.id === villagerId ? { ...v, stationId: buildingId } : v));
       set({ villagers, dirty: true });
       const name = st.villagers.find((v) => v.id === villagerId)?.name ?? 'Villager';
-      st.notify(buildingId ? `${name} takes up their post.` : `${name} patrols near the homestead.`);
+      st.notify(buildingId ? `${name} stands guard at their post now.` : `${name} patrols around the homestead now.`);
     },
 
     // N80 · a per-defender day/night watch — see Villager.shift's own doc
@@ -560,7 +560,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       const villagers = st.villagers.map((v) => (v.id === villagerId ? { ...v, shift } : v));
       set({ villagers, dirty: true });
       const name = st.villagers.find((v) => v.id === villagerId)?.name ?? 'Villager';
-      st.notify(`${name} now stands the ${shift === 'day' ? 'day' : 'night'} watch.`);
+      st.notify(`${name} keeps watch by ${shift === 'day' ? 'day' : 'night'} now.`);
     },
 
     // F-08b · the stable and its mounts live in riding.ts's leaf module, not the store, but the save holds them
@@ -596,7 +596,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
         return { ...v, xp, level: levelAfter };
       });
       set({ villagers, dirty: true });
-      if (leveledUp) st.notify(`${name} the Defender has grown stronger! (Lv ${levelFromXp(villagers.find((v) => v.id === villagerId)!.xp!)})`, true);
+      if (leveledUp) st.notify(`${name} is a level\u00a0${levelFromXp(villagers.find((v) => v.id === villagerId)!.xp!)} defender now!`, true);
     },
 
     tickVillagers: (dt) => {
@@ -686,7 +686,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
                   if (Math.random() * 25 < sideChance) {
                     const mat: ItemId = Math.random() < 0.5 ? 'wood' : 'stone';
                     st.addItems({ [mat]: 1 }, 'gather');
-                    st.notify(`${v.name} salvages scrap from the build — +1 ${mat}.`, false, 'hammer');
+                    st.notify(`${v.name} found 1 ${ITEMS[mat].name} left over from the building work.`, false, 'hammer');
                   }
                 }
               }
@@ -770,11 +770,11 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
         // `checkVillagerArrival` staying homestead-only for why a mixed
         // multi-world delivery batch isn't a real case yet.
         // Wave 9: stay quiet when a full store took none of it — addItems
-        // has already said why, and "hauled supplies" over a refused load
+        // has already said why, and "brought supplies" over a refused load
         // would flatly contradict it.
         if (Object.keys(took).length) {
           const store = bestStore(st.buildings, isHomeBuilding);
-          st.notify(`${delivered.join(', ')} hauled supplies to the ${store ? (BUILDABLE_BY_ID[store.type]?.name ?? 'stores').toLowerCase() : 'stores'}.`, false, 'sack');
+          st.notify(`${listed(delivered)} brought supplies to the ${store ? (BUILDABLE_BY_ID[store.type]?.name ?? 'stores').toLowerCase() : 'stores'}.`, false, 'sack');
         }
       }
     },
@@ -788,7 +788,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       set({ villagers: st.villagers.map((x) => (x.id === villagerId ? nv : x)), dirty: true });
       if (tradeLevelOf(nv, v.job) > lvlBefore) {
         const jobDef = JOB_BY_ID[v.job];
-        st.notify(`${v.name} the ${jobDef.label} (Lv ${tradeLevelOf(nv, v.job)}) has mastered more of their trade!`, true);
+        st.notify(`${v.name} is a level\u00a0${tradeLevelOf(nv, v.job)} ${jobDef.label.toLowerCase()} now!`, true);
       }
     },
   };

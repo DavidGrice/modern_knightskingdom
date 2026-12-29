@@ -33,7 +33,7 @@ export const KEYBIND_GROUPS: KeybindGroup[] = [
       { id: 'spear', label: 'Take the spear' },
       { id: 'crossbow', label: 'Take the crossbow' },
       { id: 'longbow', label: 'Take the longbow' },
-      { id: 'accept', label: 'Take up an offer, held' },
+      { id: 'accept', label: 'Accept an offer (hold it down)' },
       { id: 'mark', label: 'Mark enemies' },
     ],
   },

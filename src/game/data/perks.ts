@@ -17,12 +17,12 @@ export const PERKS: PerkDef[] = [
   { id: 'green_thumb', name: 'Green Thumb', icon: '🌱', desc: 'Crops grow 15% faster.' },
   { id: 'steady_hands', name: 'Steady Hands', icon: '🛠️', desc: 'Tools and weapons wear 30% slower.' },
   { id: 'quick_study', name: 'Quick Study', icon: '📖', desc: '+10% experience from every skill.' },
-  { id: 'ironclad', name: 'Ironclad', icon: '🛡️', desc: '+5% passive damage reduction, stacking with armor.' },
+  { id: 'ironclad', name: 'Ironclad', icon: '🛡️', desc: 'You take 5% less damage, on top of what your armor stops.' },
   // Wave 52 (D2): two more plain, no-downside perks for the 5th (Marshal)
   // slot — reusing established vocabulary (trade prices, gather yield)
   // rather than inventing a new mechanic type.
-  { id: 'honest_weight', name: 'Honest Weight', icon: '🪙', desc: '+8% better prices at every merchant and caravan — no strings attached.' },
-  { id: 'foragers_fortune', name: "Forager's Fortune", icon: '🌰', desc: '10% chance any personal harvest yields one extra of its resource.' },
+  { id: 'honest_weight', name: 'Honest Weight', icon: '🪙', desc: '+8% better prices at every merchant and caravan.' },
+  { id: 'foragers_fortune', name: "Forager's Fortune", icon: '🌰', desc: '10% chance to get one more log, stone, herb or fish when you gather.' },
   // Trade-off perks (requested 2026-07-28): the same one pick per rank-up
   // and shared slot budget as the upside perks above — picking one just
   // means picking fewer of those — but each costs something real, so builds
@@ -33,7 +33,7 @@ export const PERKS: PerkDef[] = [
   },
   {
     id: 'hermit', name: 'Hermit', icon: '🏚️', tradeoff: true,
-    desc: 'You gather double from every node, but your villagers work 25% slower.',
+    desc: 'You gather twice as much from trees, stone, herbs and fishing, but your villagers work 25% slower.',
   },
   {
     id: 'silver_tongue', name: 'Silver Tongue', icon: '🗣️', tradeoff: true,

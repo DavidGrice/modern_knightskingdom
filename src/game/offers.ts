@@ -38,7 +38,7 @@ export function offerOf(st: Pick<GameState, 'destination' | 'claimedWorlds' | 'c
       mark: 'flag',
       // (the plot is laid out round the player, wherever they are when they claim it)
       words: `Claim ${inSentence(WORLD_DESTINATION_BY_ID[at]?.name ?? 'this land')}`,
-      more: 'For your kingdom, here where you stand',
+      more: 'You get a plot to build on, right where you stand',
       accept: () => st.claimWorld(at, playerState.x, playerState.z, sampleTemplateGroundY(playerState.x, playerState.z)),
     };
   }

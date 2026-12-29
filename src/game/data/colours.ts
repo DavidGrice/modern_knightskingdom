@@ -6,7 +6,7 @@ import type { FigureLook } from '../types';
 export const COLOUR_NAMES: Readonly<Record<number, string>> = {
   18: 'Brick yellow', 19: 'Old gold',
   20: 'Bright red', 21: 'Banner red', 22: 'Blood red', 23: 'Oxblood',
-  24: 'Bright blue', 25: 'Royal blue', 26: 'King’s blue', 27: 'Midnight blue',
+  24: 'Bright blue', 25: 'Royal blue', 26: "King's blue", 27: 'Midnight blue',
   28: 'Meadow green', 29: 'Leaf green', 30: 'Forest green', 31: 'Fir green',
   32: 'White', 150: 'Chalk', 33: 'Pale gray', 34: 'Silver gray', 35: 'Steel gray', 40: 'Stone gray', 44: 'Old stone',
   36: 'Soot', 37: 'Charcoal', 38: 'Black',

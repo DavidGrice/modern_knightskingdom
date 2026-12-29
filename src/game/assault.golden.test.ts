@@ -86,9 +86,9 @@ describe('golden: a band beaten, and its growth', () => {
     game().hideoutBeaten(G);
     const h = game().hideouts.find((x) => x.destination === G)!;
     expect([h.strength, h.lastGrowthDay, h.burntUntil]).toEqual([1, 12, 0]);
-    expect(notes).toEqual(['The Reed Wolves are the weaker for the men they lost.']);
+    expect(notes).toEqual(['The Reed Wolves are weaker now. They have lost men.']);
     game().hideoutBeaten(G);
-    expect(notes.at(-1)).toBe('The Reed Wolves are scattered, for now.');
+    expect(notes.at(-1)).toBe('The Reed Wolves are beaten, for now.');
   });
 
   it('grows the two bands from nothing on the days it always did', () => {
@@ -153,7 +153,7 @@ describe('golden: the hold-the-plot fights', () => {
     const run = { spawnTimer: 5, wasActive: false };
     dice(0);
     for (let f = 0; f < 5; f++) tickSettlementRaid(run, st, 0.5, 50_000, deps);
-    expect(calls).toEqual([['notify', "Cedric the Bull's riders test your claim at The Siege Camp!"]]);
+    expect(calls).toEqual([['notify', "Cedric the Bull's riders attack your settlement at the Siege Camp!"]]);
     expect(s.calls).toEqual([['send', 'bandit', CAMP, claim]]);
     expect(settlementRaidState.plotHp).toBeCloseTo(120 - 1 * 0.5 * 4, 9);
   });

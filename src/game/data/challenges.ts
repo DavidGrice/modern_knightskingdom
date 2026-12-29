@@ -70,7 +70,7 @@ export const CHALLENGES: ChallengeDef[] = [
     ],
   },
   {
-    id: 'herbalist', name: 'Herbalist', mark: 'herb', unit: 'herbs foraged',
+    id: 'herbalist', name: 'Herbalist', mark: 'herb', unit: 'herbs gathered',
     metric: (s) => s.nodesHarvested.herb ?? 0,
     // matches harvestNode's own existing herb -> farming XP mapping (gameStore.ts)
     skill: 'farming',

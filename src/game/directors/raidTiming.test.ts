@@ -54,8 +54,8 @@ describe("the hour's odds of a raid", () => {
 describe("the watch's call", () => {
   it('names a side by the compass, north up the map (−z), each point once', () => {
     const deg = (d: number) => (d * Math.PI) / 180;
-    expect([0, 90, 180, -90, 45, 135].map((d) => sideName(deg(d)))).toEqual(['east', 'south', 'west', 'north', 'south-east', 'south-west']);
-    expect(sidesNamed([deg(101), deg(176), deg(26)])).toBe('the south, the west and the south-east');
+    expect([0, 90, 180, -90, 45, 135].map((d) => sideName(deg(d)))).toEqual(['east', 'south', 'west', 'north', 'southeast', 'southwest']);
+    expect(sidesNamed([deg(101), deg(176), deg(26)])).toBe('the south, the west and the southeast');
     expect(sidesNamed([deg(90), deg(95)])).toBe('the south');
     expect(sidesNamed([deg(90), deg(180)])).toBe('the south and the west');
   });
@@ -177,7 +177,7 @@ describe('a raid, warned of', () => {
       tick();
       expect(useEnemyStore.getState().enemies.filter((e) => e.raid)).toHaveLength(3);
     }
-    expect(notes.filter((n) => n.startsWith('The horn!'))).toHaveLength(1);
+    expect(notes.filter((n) => n.startsWith('The horn sounds!'))).toHaveLength(1);
     expect(notes.filter((n) => n.startsWith('Word from home: raiders'))).toHaveLength(1);
   });
 

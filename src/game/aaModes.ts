@@ -21,7 +21,7 @@ interface AaModeInfo {
 }
 
 export const AA_MODES: AaModeInfo[] = [
-  { id: 'off', label: 'Off', blurb: 'Edges as they come. It costs nothing.' },
+  { id: 'off', label: 'Off', blurb: 'Edges are not smoothed. The game runs fastest this way.' },
   { id: 'fxaa', label: 'FXAA', blurb: 'The quickest way to smooth edges. It softens small things a little.' },
   { id: 'smaa', label: 'SMAA', blurb: 'Smooth edges, and small things stay sharp, at about the same cost as FXAA. A good one to try first.' },
   { id: 'supersample2x', label: 'SSAA', blurb: 'Draws everything twice as fine: the cleanest edges, for about four times the work. For a strong graphics card.' },

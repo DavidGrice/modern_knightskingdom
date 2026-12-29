@@ -63,7 +63,7 @@ export const GRAPHICS_PROFILES: Record<GraphicsQuality, GraphicsProfile> = {
   performance: {
     id: 'performance',
     label: 'Performance',
-    blurb: 'A coarser picture without shadows, and nobody is drawn who is far off. For laptops, tablets and phones.',
+    blurb: 'A simpler picture without shadows, and most people who are far away are not drawn. For laptops, tablets and phones.',
     dpr: [0.5, 0.75],
     gl: { antialias: false, powerPreference: 'low-power' },
     shadowsDefault: false,

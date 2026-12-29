@@ -1,10 +1,12 @@
 // CLN-07 · the store's side-errand slice: taking up, turning in and dropping an errand, the quest tracker, kills,
 // and the bestiary. (The main quest's counters and a quest's completion are shared actions: slices/shared.ts.)
 import type { ItemId } from '../../types';
-import { GUILD_ARC_REP, sideQuestBlocker, sideQuestGiverName, sideQuestsOf } from '../../data/npcs';
+import { giverInSentence, GUILD_ARC_REP, sideQuestBlocker, sideQuestsOf } from '../../data/npcs';
+import { amountOf } from '../../data/items';
 import { SETTLEMENT_GROWTH_QUEST_DEST } from '../../data/settlements';
 import { GUILD_BY_ID } from '../../data/guilds';
 import { audio } from '@/lib/audio';
+import { capital, inSentence } from '@/lib/words';
 import { aimState } from '../../targeting';
 import { WORLD_DESTINATION_BY_ID } from '../../data/worlds';
 import { sharedActions } from './shared';
@@ -36,7 +38,7 @@ export const createQuestSlice: SliceCreator<QuestSlice> = (set, get) => {
       // guild id into for no reason) so a stale panel can never hand one out
       // to someone who switched banners since it was drawn.
       if (GUILD_BY_ID[npcId] && st.guild !== npcId) {
-        st.notify('Only members of this guild are given its work.');
+        st.notify('Only members of this guild may take its errands.');
         return;
       }
       // Wave 26 bugfix: `sideQuestBlocker` only checks precursor/allegiance/
@@ -57,7 +59,7 @@ export const createQuestSlice: SliceCreator<QuestSlice> = (set, get) => {
       );
       if (blocked) { st.notify(blocked); return; }
       set({ sideQuest: { npcId, questId, have: 0 }, dirty: true });
-      st.notify(`Errand accepted: ${def.label}`, false, 'scroll');
+      st.notify(`New errand: ${def.label}`, false, 'scroll');
     },
 
     turnInSideQuest: () => {
@@ -70,8 +72,7 @@ export const createQuestSlice: SliceCreator<QuestSlice> = (set, get) => {
       // where the goods were asked for — not back with whoever handed it to
       // you (see npcs.ts's own doc comment on `deliverTo`)
       if (def.kind === 'deliver' && st.destination !== def.deliverTo) {
-        const distName = WORLD_DESTINATION_BY_ID[def.deliverTo ?? '']?.name ?? 'its destination';
-        st.notify(`Not delivered yet — carry it to ${distName} first.`);
+        st.notify(`Carry it to ${inSentence(WORLD_DESTINATION_BY_ID[def.deliverTo ?? '']?.name ?? 'its destination')} first.`);
         return;
       }
       // gather AND deliver errands hand the physical goods over
@@ -79,7 +80,7 @@ export const createQuestSlice: SliceCreator<QuestSlice> = (set, get) => {
         const inv = { ...st.inventory };
         const held = inv[def.target as ItemId] ?? 0;
         if (held < def.need) {
-          st.notify(`You no longer carry ${def.need} of those…`);
+          st.notify(`You need ${amountOf(def.target as ItemId, def.need)} for this errand, ${held ? `and you have only ${held}` : 'but you have none'}.`);
           return;
         }
         inv[def.target as ItemId] = held - def.need;
@@ -101,13 +102,14 @@ export const createQuestSlice: SliceCreator<QuestSlice> = (set, get) => {
       if (growthDest && st.settlements[growthDest]) {
         const s = st.settlements[growthDest];
         set({ settlements: { ...st.settlements, [growthDest]: { ...s, growthTier: (s.growthTier ?? 0) + 1 } }, dirty: true });
-        st.notify(`${WORLD_DESTINATION_BY_ID[growthDest]?.name ?? 'The settlement'} grows — yield rises.`, true, 'people');
+        st.notify(`The settlement at ${inSentence(WORLD_DESTINATION_BY_ID[growthDest].name)} has grown! It pays you more gold from now on.`, true, 'people');
       }
       // a delivery hands off to whoever's actually standing here, not the
       // (physically absent) giver back home
+      const giver = giverInSentence(sq.npcId);
       st.notify(def.kind === 'deliver'
-        ? 'The load is handed over — word of it will get back to ' + sideQuestGiverName(sq.npcId) + '.'
-        : `${sideQuestGiverName(sq.npcId)} thanks you for your service!`, true, 'scroll');
+        ? `You hand over the load. ${capital(giver)} will hear of it.`
+        : `${capital(giver)} thanks you for your help!`, true, 'scroll');
       // Wave 22 · a guild errand builds rank within the guild, never the
       // per-NPC reputation record — same +15 constant either way, except
       // Wave 55 (F2)'s 5 new per-guild arc quests (GUILD_ARC_REP), sized to
@@ -122,7 +124,7 @@ export const createQuestSlice: SliceCreator<QuestSlice> = (set, get) => {
       // and let it move where you stand — neutral village work has no delta,
       // which is what keeps 'unsworn' a real stance rather than a gap
       if (def.allegiance) {
-        st.shiftAllegiance(def.allegiance, `You served ${sideQuestGiverName(sq.npcId)}`);
+        st.shiftAllegiance(def.allegiance, `You helped ${giver}`);
       }
     },
 
@@ -139,7 +141,7 @@ export const createQuestSlice: SliceCreator<QuestSlice> = (set, get) => {
       if (st.bestiary.includes(t.kind)) return;
       set({ bestiary: [...st.bestiary, t.kind], dirty: true });
       audio.play('brick_connect', 0.6);
-      st.notify(`${t.name} recorded in your collection book.`, true, 'book');
+      st.notify(`New in your collection book: ${t.name}`, true, 'book');
       st.addXp('combat', 10);
     },
 

@@ -99,10 +99,10 @@ describe('a weapon worn blunt', () => {
   it('is said by its own name, and mended at the workbench for a share of what its kind is made of', () => {
     useGameStore.setState({ inventory: { halberd_forged: 1, iron_bar: 9, plank: 9 } });
     expect(wearOut('halberd')).toBe(0);
-    expect(notes).toEqual(['Your Forged Halberd is worn out — repair it at the workbench.']);
+    expect(notes).toEqual(['Your Forged Halberd is worn out. Repair it at the workbench.']);
     game().repairTool('halberd');
     expect(game().durability.halberd).toBe(100);
-    expect(notes.at(-1)).toBe('Forged Halberd repaired!');
+    expect(notes.at(-1)).toBe('Your Forged Halberd is repaired!');
     const { iron_bar = 0, plank = 0, halberd_forged } = game().inventory;
     expect([iron_bar + plank < 18, halberd_forged]).toEqual([true, 1]);
   });
