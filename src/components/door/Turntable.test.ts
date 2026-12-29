@@ -4,7 +4,7 @@ import '@/testing/page';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createElement as h } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { turntable } from './turntable';
+import { turntable } from './turn';
 import Turntable from './Turntable';
 
 const ROUND = 2 * Math.PI;

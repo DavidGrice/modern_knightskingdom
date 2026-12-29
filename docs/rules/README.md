@@ -46,7 +46,7 @@ A page that no longer matches the code is a fault like any other: put it right i
 
 **Imports.** Nothing that the store imports may import `gameStore.ts`, or the game crashes on its first page and the build does not notice. (Two files of `src/ai/core` do, and use it only once everything is loaded.)
 
-**Names of files.** Two files in one folder never differ only in capital letters: on Windows they are the same file, and the game breaks there.
+**Names of files.** In one folder no two names differ only in capital letters, and no two files of code only in their extension (`Dial.ts` beside `Dial.tsx`). An import names no extension, and each tool takes the first one it tries that is there: on Windows `./turntable` also finds `Turntable.tsx`, and webpack tries `.tsx` before `.ts` while TypeScript and vite try `.ts` first. The game then breaks on Windows, or everywhere, and CI on Linux would not notice by itself: `src/names.test.ts` holds this.
 
 **Dice.** The order in which `spawn` rolls its dice is pinned by golden tests. A new roll goes last.
 

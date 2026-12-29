@@ -161,6 +161,7 @@ None of these is known to be felt; they matter as castles and villages grow.
 - A change made to the store without the slices' own `set` while a save is under way is taken for saved, although it is not in that save. The siege of a stronghold makes such changes. (`store/gameStore.ts`, `strongholdSiege.ts`)
 - The game's rules still borrow the dragon from a component. (`preload.ts`)
 - No linter runs, and in some places a file that fails to load says nothing. (`hud/DyeRack.tsx`, `hud/PaintJailPanel.tsx`)
+- CI does not run on `main` after a merge made by the bot, which is every pull request that nobody merges by hand: the bot's merge starts no workflow. `ci.yml` says it runs "on main itself after a merge". So two pull requests that pass alone and break together go unnoticed until the next one is pushed. (`.github/workflows/ci.yml`, `.github/workflows/auto-pr.yml`, `.github/workflows/auto-merge.yml`)
 - The older windows ask for a font the game does not bring along. (`styles/kk-tokens.css`)
 
 ## Small wishes
