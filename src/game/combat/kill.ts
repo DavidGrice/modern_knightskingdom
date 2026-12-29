@@ -137,6 +137,8 @@ export function resolveEnemyKill(e: EnemyData, cause: KillCause): void {
       .map(([id, n]) => amountOf(id as ItemId, n)));
   }
   if (rules.line) st.notify(rules.line(foeCalled(e), haul, 'villager' in cause ? cause.villager.name : ''), rules.gold, 'swords');
+  // whoever strikes down a band's captain, the player or not, the band has to find another
+  if (e.leads) st.captainFalls(e.leads);
   // Cedric's Siege: only the sanctioned final stand ever permanently
   // defeats him — every other spawn of his kind flees well before 0 HP
   // (see game/enemyAi/movement.ts's flee-guard), so reaching this branch with

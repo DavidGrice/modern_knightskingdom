@@ -11,7 +11,8 @@
 // on the field, which nothing in the world would end. G-09 · the raid's voices are its own: Cedric's war cry and his
 // taunt only when he leads it, the pack's hail in the raiders' own voice, never Weezil's (barks.ts). G-15a · whose raid
 // it is is settled as the horn sounds (raidSource): the two outlaw bands' strength brings raids oftener, and those it
-// adds are the bands' own, with more men and, from a strong one, the ram for certain (game/hideouts.ts).
+// adds are the bands' own, with more men and, from a strong one, the ram for certain (game/hideouts.ts). And a band's own
+// captain leads it (game/captains.ts), whose fall or whose rise is settled here as the raid ends, whichever way it ended.
 import { useEnemyStore, type EnemyData, type EnemyKind } from '@/game/combat';
 import type { GameState } from '@/game/store/gameStore';
 import { isHomeBuilding, type ItemId } from '@/game/types';
@@ -29,8 +30,12 @@ import { KEEP_SOCKETS } from '@/game/data/keep';
 import { KEEP_SITE_ID, siteById, siteSocketWorld } from '@/game/sites/sites';
 import { majorEventOn } from '@/game/majorEvents';
 import { approachPoint, raidSeedFor, raidSides, sidesNamed } from './approach';
-import { raidAdded, raidDue, raidSize, stockpileValue, thiefSlot, warningLeadTime } from './raidTiming';
-import { hideoutPressure, knownBand, raidersAdded, raidingBand, siegeSure, type RaidSource } from '@/game/hideouts';
+import { RAID_QUIET_DAYS, raidAdded, raidDue, raidSize, stockpileValue, thiefSlot, warningLeadTime } from './raidTiming';
+import { captainOf, leaderOf, menAdded } from '@/game/captains';
+import { captainCalls, captainComes } from '@/game/captainWords';
+import { asCaptain } from '@/game/combat/captain';
+import { callOut } from '@/game/subtitles';
+import { hideoutOf, hideoutPressure, knownBand, raidersAdded, raidingBand, siegeSure, type RaidSource } from '@/game/hideouts';
 import { goodsNamed, haulOf, raidHaul, resetRaidHaul } from '@/game/plunder';
 import { raidDowned, raidForce, raidPlan } from './state';
 import { garrisonStands, homeRaiders, settleRaid } from './raidSettle';
@@ -89,9 +94,10 @@ export function raidDirector(st: GameState, list: EnemyData[], spawn: Spawn, rai
   // G-07 · away, the raid goes on live (measured on main: two level-1 defenders beat off Gilbert and three in 36 s with
   // the player at The King's Approach); but with no defender standing, nothing ends it — the thieves strip the stores
   // and run, and the rest stand about the homestead for good. Once raiders have come up to it and the garrison is down
-  // (or there is none), the raid is settled as lost, and the report waits for the player's return.
+  // (or there is none), the raid is settled as lost, and the report waits for the player's return. Not while all who are
+  // left run for the road: they are beaten, and gone by themselves.
   if (raidActive.current && st.destination && !garrisonStands(st)
-    && homeRaiders().some((e) => !e.mob.approaching) && settleRaid(st, true)) {
+    && homeRaiders().some((e) => !e.mob.approaching && !e.mob.fleeing) && settleRaid(st, true)) {
     st.notify('Word from home: nobody could defend the homestead, and the raiders took what they wanted.', true, 'scroll');
   }
   const raiders = list.filter((e) => e.raid);
@@ -100,8 +106,9 @@ export function raidDirector(st: GameState, list: EnemyData[], spawn: Spawn, rai
     raiderRamState.active = false;
     raiderLadderState.active = false; // Wave 58 (H4) · same singleton cleanup as the ram
     raidPlan.sides = []; // G-04 · the raid is over: no sides for the minimap's arrow to point at
-    const source = raidPlan.source;
-    raidPlan.source = null;
+    const { source, captain } = raidPlan;
+    raidPlan.source = raidPlan.captain = null;
+    const deed = captain?.deed ?? (haulOf(raidHaul.lost) ? 'robbed' : 'escaped');
     // F-17 · no raiders left is not always a raid beaten back: a raid the player fell out of is settled at once
     // (raidSettle.ts), and one lost pays nothing; the cooldown it started with runs on, as a won raid's does. G-07 ·
     // what it cost was settled with it: the report names it all.
@@ -131,6 +138,7 @@ export function raidDirector(st: GameState, list: EnemyData[], spawn: Spawn, rai
       if (!st.destination) audio.play('horn', 0.8);
     }
     resetRaidHaul();
+    if (source?.band && captain) st.captainReturns(source.band, captain.n, deed);
   }
   // G-04 · a warning running counts down to the raiders' arrival
   if (raidPlan.incoming > 0) {
@@ -163,7 +171,7 @@ function haulReport(): string {
 
 /** G-15a · whose raid sets out. One the outlaws' pressure `added` is a band's, whoever the player is sworn to (OD-20).
  *  Any other is whoever's it always was: for a player sworn to Cedric the crown's knights, never Cedric's own people;
- *  for anyone else the bandits under Gilbert — a band's, while either has any strength — or, once his camp is known and
+ *  for anyone else a band's, while either has any strength, and else the bandits under Gilbert — or, once his camp is known and
  *  while he is at large, now and then Cedric's, who leads it in person. */
 function raidSource(st: GameState, added: boolean): RaidSource {
   const outlaws: RaidSource = { house: null, band: raidingBand(st.hideouts, worldEnv.dayCount) };
@@ -177,7 +185,7 @@ function raidSource(st: GameState, added: boolean): RaidSource {
  *  and its cooldown runs from now (the warning is the raid's first part). Away, the warning is a word from home: no
  *  horn, no banner — the raid still comes, and resolves, while the player is away (see raidDirector). */
 function raidWarning(st: GameState, raidCooldown: Counter, source: RaidSource): void {
-  raidCooldown.current = Math.max(240, worldEnv.dayLength * 1.5);
+  raidCooldown.current = Math.max(240, worldEnv.dayLength * RAID_QUIET_DAYS);
   // G-03 · the raid's plan: its sides (approach.ts), drawn from the day's seed and kept for the minimap and the
   // informants (state.ts's raidPlan)
   raidPlan.seed = raidSeedFor(worldEnv.dayCount);
@@ -215,7 +223,8 @@ function raidArrives(st: GameState, list: EnemyData[], spawn: Spawn, raidActive:
   raidPlan.source = source;
   // G-06 · how many follow the leader: a richer homestead draws a hungrier raid (it was always two) — G-15a: and a
   // band's brings more, the harder the two of them press
-  const followers = raidSize(stockpileValue(st.inventory)) + (source.band ? raidersAdded(hideoutPressure(st.hideouts)) : 0);
+  const row = hideoutOf(st.hideouts, source.band), captain = row ? captainOf(row) : null;
+  const followers = raidSize(stockpileValue(st.inventory)) + (source.band ? raidersAdded(hideoutPressure(st.hideouts)) : 0) + (captain ? menAdded(captain.rank) : 0);
   // G-09 · the horn for every raid; the war cry (Cedric's own, snd053) only for one he leads, below
   if (!st.destination) audio.play('horn', 0.9);
   // N79 (requested 2026-07-28): raiders arrive by the road instead of
@@ -261,15 +270,19 @@ function raidArrives(st: GameState, list: EnemyData[], spawn: Spawn, raidActive:
       st.notify('Cedric the Bull himself leads the raid on your homestead!', true, 'bull');
       const [sx, sz] = roadSpawnPos(0);
       spawn('cedric', sx, sz, true, undefined, true, false, 1, false, null);
-    } else if (sworn) {
-      // G-15a · a band's raid on a man sworn to Cedric (the outlaws are nobody's men, OD-20, and he faces them too) comes
-      // under one of its own: not Gilbert, who is Cedric's — his camp's guard, which never stands against a man sworn to
-      // him (campGuards.ts). The raiders' own hail, and no word of Gilbert.
-      if (!st.destination) bark('raidersCome');
-      const band = knownBand(source, st.hideouts);
-      st.notify(`${band ? capital(band) : 'Outlaws'} raid your homestead!`, true, 'swords');
+    } else if (row && captain) {
+      // a band's raid comes under its captain, whoever the player is sworn to (the outlaws are nobody's men, OD-20): the
+      // pack hails in the raiders' own voice, and what the captain has to say is read
+      const leader = leaderOf(row);
+      if (!st.destination) {
+        bark('raidersCome');
+        callOut(captain.called, captainCalls(leader));
+      }
+      st.notify(captainComes(captain, leader, knownBand(source, st.hideouts)), true, 'swords');
       const [sx, sz] = roadSpawnPos(0);
-      spawn('bandit', sx, sz, true, undefined, true, false, 1, false, null);
+      spawn('captain', sx, sz, true, undefined, true, false, 1, false, null);
+      asCaptain(useEnemyStore.getState().enemies.at(-1)!, captain, row.destination);
+      raidPlan.captain = { n: leader.n };
     } else {
       // Gilbert the Bad leads the raid, in his own real voice, and his pack
       // hails in theirs (G-09: it was Weezil's, who is not in it; and on the
@@ -278,8 +291,7 @@ function raidArrives(st: GameState, list: EnemyData[], spawn: Spawn, raidActive:
         audio.playVoice('greeting_gilbert', 0.85);
         bark('raidersCome');
       }
-      const band = knownBand(source, st.hideouts);
-      st.notify(band ? `Gilbert the Bad leads ${band} against your homestead!` : 'Gilbert the Bad leads a raid on your homestead!', true, 'swords');
+      st.notify('Gilbert the Bad leads a raid on your homestead!', true, 'swords');
       const [sx, sz] = roadSpawnPos(0);
       spawn('gilbert', sx, sz, true, undefined, true, false, 1, false, null);
     }

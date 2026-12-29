@@ -15,15 +15,18 @@ import { originalLook } from './minifigs';
 // (a ranged spellcaster — see fireSpellBolt, combat/projectiles.ts), 'shieldedElite' (blocks
 // most frontal damage — see isFrontalHit, combat/shield.ts), 'siegeCrew' (mans a real
 // Wave-35 turret asset during Cedric's War Party — see EnemyData.engine).
+// 'captain' = who leads an outlaw band's raid (data/captains.ts): somebody of their own, so what they are called, how they
+// look and what they fight with is EnemyData.who's. Here is what all of them have in common: Gilbert's numbers and purse,
+// to which their rank adds (game/captains.ts).
 export type EnemyKind = 'skeleton' | 'bandit' | 'gilbert' | 'cedric' | 'storm' | 'royal' | 'mountedRaider'
-  | 'caster' | 'shieldedElite' | 'siegeCrew';
+  | 'caster' | 'shieldedElite' | 'siegeCrew' | 'captain';
 
 /** max hp per enemy kind (storm is a duel — the very first landed hit ends it) */
 export const KIND_HP: Record<EnemyKind, number> = {
   skeleton: 5, bandit: 8, gilbert: 14, cedric: 45, storm: 1, royal: 12, mountedRaider: 16,
   // Wave 37 · a glass cannon (dies in ~2 melee hits — closing the gap is the
   // real counter), a real tank, and a durable-enough gunner
-  caster: 6, shieldedElite: 18, siegeCrew: 10,
+  caster: 6, shieldedElite: 18, siegeCrew: 10, captain: 14,
 };
 
 /** a kind's full health, for the aim readout's health bar */
@@ -34,7 +37,7 @@ export function maxHpOf(kind: EnemyKind): number {
 export const KIND_LABEL: Record<EnemyKind, string> = {
   skeleton: 'Skeleton', bandit: 'Bandit', gilbert: 'Gilbert the Bad', cedric: 'Cedric the Bull', storm: 'Princess Storm', royal: 'Royal Knight',
   mountedRaider: 'Mounted Raider',
-  caster: 'Hedge Witch', shieldedElite: 'Shieldbearer', siegeCrew: 'Siege Engineer',
+  caster: 'Hedge Witch', shieldedElite: 'Shieldbearer', siegeCrew: 'Siege Engineer', captain: 'Outlaw Captain',
 };
 
 /** the foes who go by a name of their own */
@@ -45,13 +48,13 @@ export const foeNamed = (kind: EnemyKind): string => (NAMED.has(kind) ? KIND_LAB
 
 export const KIND_XP: Record<EnemyKind, number> = {
   skeleton: 20, bandit: 30, gilbert: 45, cedric: 150, storm: 0, royal: 40, mountedRaider: 55,
-  caster: 35, shieldedElite: 42, siegeCrew: 35,
+  caster: 35, shieldedElite: 42, siegeCrew: 35, captain: 45,
 };
 
 /** ranged kills have always paid a small bonus over melee (see stepBolt) */
 export const KIND_XP_RANGED: Record<EnemyKind, number> = {
   skeleton: 24, bandit: 34, gilbert: 50, cedric: 165, storm: 0, royal: 45, mountedRaider: 60,
-  caster: 40, shieldedElite: 47, siegeCrew: 40,
+  caster: 40, shieldedElite: 47, siegeCrew: 40, captain: 50,
 };
 
 /** melee damage per hit and attack cooldown, by kind — moved here (were
@@ -63,12 +66,12 @@ export const ATTACK_DMG: Record<EnemyKind, number> = {
   // Wave 37 · a caster's melee fallback is deliberately weak (its real
   // threat is fireSpellBolt, combat/projectiles.ts); a shielded elite hits like a veteran;
   // a siege crew's melee-defense is a middling last resort, not its job
-  caster: 0.8, shieldedElite: 1.8, siegeCrew: 1.5,
+  caster: 0.8, shieldedElite: 1.8, siegeCrew: 1.5, captain: 2,
 };
 
 export const ATTACK_CD: Record<EnemyKind, number> = {
   skeleton: 1.6, bandit: 1.6, gilbert: 1.5, cedric: 1.3, storm: 1.1, royal: 1.4, mountedRaider: 1.3,
-  caster: 1.6, shieldedElite: 1.5, siegeCrew: 1.6,
+  caster: 1.6, shieldedElite: 1.5, siegeCrew: 1.6, captain: 1.5,
 };
 
 /** Cedric's Siege: he breaks and flees at ~20% of his unscaled 45 HP in
@@ -76,11 +79,17 @@ export const ATTACK_CD: Record<EnemyKind, number> = {
  *  first, then he bails, same shape as the bandit morale-break (breaksAndRuns) */
 const CEDRIC_FLEE_HP = 9;
 
-/** broken morale (enemyAi/movement.ts's breaksAndRuns): the health at or below which an enemy of this kind loses heart
- *  and runs — a bandit at 2, Cedric at CEDRIC_FLEE_HP but in his final stand; -Infinity for every kind that fights to
- *  the end. Moved here (G-07) so that the lost-raid resolver counts a broken raider out of the fight as the world does. */
-export function breakPoint(kind: EnemyKind, finalStand?: boolean): number {
-  return kind === 'bandit' ? 2 : kind === 'cedric' && !finalStand ? CEDRIC_FLEE_HP : -Infinity;
+/** a captain loses heart at this share of their own full health, however high they have risen */
+const CAPTAIN_FLEES_AT = 0.25;
+
+/** broken morale (enemyAi/movement.ts's breaksAndRuns): the health at or below which an enemy loses heart and runs — a
+ *  bandit at 2, Cedric at CEDRIC_FLEE_HP and a band's captain at a quarter of what they had, but not in a final stand;
+ *  -Infinity for every kind that fights to the end. Moved here (G-07) so that the lost-raid resolver counts a broken
+ *  raider out of the fight as the world does. */
+export function breakPoint({ kind, maxHp, finalStand }: { kind: EnemyKind; maxHp: number; finalStand?: boolean }): number {
+  if (kind === 'bandit') return 2;
+  if (finalStand) return -Infinity;
+  return kind === 'cedric' ? CEDRIC_FLEE_HP : kind === 'captain' ? maxHp * CAPTAIN_FLEES_AT : -Infinity;
 }
 
 /** J51 follow-up: structural damage per hit against a keep piece — a
@@ -89,13 +98,21 @@ export function breakPoint(kind: EnemyKind, finalStand?: boolean): number {
  *  with no entry deals 8 — enemyAi/blows.ts's batterKeep) */
 export const RAID_SIEGE_DMG: Partial<Record<EnemyKind, number>> = {
   bandit: 9, gilbert: 12, cedric: 18, royal: 12, mountedRaider: 11,
-  caster: 6, shieldedElite: 14, siegeCrew: 12,
+  caster: 6, shieldedElite: 14, siegeCrew: 12, captain: 12,
 };
 
 /** One possible item in an enemy's purse. `chance` is rolled independently per
  *  entry, then a quantity is picked in [min, max] — so a kill can turn up
  *  nothing, a scrap, or a genuinely good haul. */
 interface LootEntry { item: ItemId; min: number; max: number; chance: number }
+
+/** what whoever leads a raid of outlaws has on them: better kit, and sometimes a piece of real armor */
+const LEADERS_PURSE: LootEntry[] = [
+  { item: 'iron_bar', min: 1, max: 2, chance: 0.9 },
+  { item: 'plank', min: 2, max: 4, chance: 0.7 },
+  { item: 'gold', min: 5, max: 14, chance: 0.8 },
+  { item: 'helmet', min: 1, max: 1, chance: 0.15 },
+];
 
 /** Per-kind loot tables (2026-07-20). Enemies used to drop a fixed payout —
  *  every skeleton exactly 1 stone, forever — so killing things stopped being
@@ -119,13 +136,8 @@ export const LOOT_TABLES: Record<EnemyKind, LootEntry[]> = {
     { item: 'bread', min: 1, max: 1, chance: 0.25 },
     { item: 'bolt', min: 2, max: 5, chance: 0.2 },
   ],
-  // a raid captain: better kit, and sometimes a piece of real armor
-  gilbert: [
-    { item: 'iron_bar', min: 1, max: 2, chance: 0.9 },
-    { item: 'plank', min: 2, max: 4, chance: 0.7 },
-    { item: 'gold', min: 5, max: 14, chance: 0.8 },
-    { item: 'helmet', min: 1, max: 1, chance: 0.15 },
-  ],
+  gilbert: LEADERS_PURSE,
+  captain: LEADERS_PURSE,
   // Cedric's real reward is the capstone (or, after Wave 38's jailbreak
   // loop, rematch) payout in markCedricDefeated, not this table
   cedric: [],
@@ -172,7 +184,7 @@ export const LOOT_TABLES: Record<EnemyKind, LootEntry[]> = {
 export const KIND_FIGURE: Record<EnemyKind, FigureLook> = {
   skeleton: originalLook('Skeleton', 'minifigskeleton00'),
   bandit: originalLook('Bandit', 'minifigweezil00'),
-  // Gilbert the Bad, who leads the raids and keeps Cedric's camp: with his own axe and bull shield
+  // Gilbert the Bad, who leads the raids of no band and keeps Cedric's camp: with his own axe and bull shield
   gilbert: originalLook('Gilbert the Bad', 'minifiggilbertbad01'),
   cedric: originalLook('Cedric the Bull', 'minifigcedricbull00'),
   storm: originalLook('Princess Storm', 'minifigprincessstorm00'),
@@ -200,6 +212,8 @@ export const KIND_FIGURE: Record<EnemyKind, FigureLook> = {
     name: 'Siege Engineer', headDonor: 'minifiggilbertbad03', bodyDonor: 'minifiggilbertbad03',
     armColor: 74, handColor: 18, legColor: 75, hipColor: 46,
   },
+  // (each has a look of their own: data/captains.ts)
+  captain: originalLook('Outlaw Captain', 'minifiggilbertbad00'),
 };
 
 /** a distinct voice bark on defeat, where the original bank has one. G-09 · Gilbert and Cedric fall with their own;
@@ -207,5 +221,5 @@ export const KIND_FIGURE: Record<EnemyKind, FigureLook> = {
  *  heard through barks.ts's gate (game/enemyAi/step.ts). The crown's knights, skeletons and Storm have none. */
 export const DEATH_BARK: Partial<Record<EnemyKind, BarkLine>> = {
   bandit: 'random_raider', mountedRaider: 'random_raider', caster: 'random_raider', shieldedElite: 'random_raider',
-  siegeCrew: 'random_raider', gilbert: 'random_gilbert', cedric: 'random_cedric',
+  siegeCrew: 'random_raider', captain: 'random_raider', gilbert: 'random_gilbert', cedric: 'random_cedric',
 };

@@ -46,6 +46,8 @@ interface EnemyMob {
   cornered?: boolean;
   /** G-06 · a raider running for the road has come to its entry, and runs on along it off the map */
   pastEntry?: boolean;
+  /** ...and for how many seconds he has run so far */
+  ranFor?: number;
   /** rallied by an ally being struck (AI wave 2): chases regardless of the
    *  normal 26m aggro leash while > 0, ticking down each frame */
   alertT?: number;
@@ -183,6 +185,8 @@ export interface EnemyData {
   /** somebody of their own, rather than one of a kind: what they are called, how they look and what they fight with. A
    *  highwaywoman of the open road (game/encounters/) is a bandit in all else. */
   who?: { name: string; look: FigureLook; arms: Arms };
+  /** the captain of an outlaw band (combat/captain.ts): the band's, by its hideout's destination (data/hideouts.ts) */
+  leads?: string;
   /** set alight by a ruby (combat/bite.ts): the harm it has still to do to him, in so many seconds, and what set him alight */
   afire?: { harm: number; left: number; by: 'melee' | 'ranged' };
   /** the harm that fire has done to him in all: what is not a blow */

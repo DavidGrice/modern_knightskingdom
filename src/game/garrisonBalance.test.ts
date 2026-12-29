@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  BALANCE_GEAR, BALANCE_TIERS, BALANCE_WORTHS, balanceDefender, defenderFighter, garrisonBalance, garrisonOutcome, raidFighters,
+  BALANCE_GEAR, BALANCE_TIERS, BALANCE_WORTHS, balanceDefender, defenderFighter, garrisonBalance, garrisonFight, garrisonOutcome, raidFighters,
   type BalanceGear,
 } from './garrisonBalance';
 import { COURAGE_NEUTRAL, defenderMaxHp, defenderStrike } from './defenders';
@@ -100,6 +100,8 @@ describe('the fight', () => {
     expect(garrisonOutcome([{ hp: 40, dmg: 5, cd: 1 }], [raider, raider])).toBe('pressed'); // 30 of his 40 gone
     expect(garrisonOutcome([{ hp: 4, dmg: 1, cd: 1 }, { hp: 30, dmg: 10, cd: 1 }], [raider])).toBe('pressed'); // one down
     expect(garrisonOutcome([{ hp: 10, dmg: 1, cd: 1 }], [raider])).toBe('lost');
+    // nobody to defend the place: lost to one who fights, but not to one who runs already
+    expect([-Infinity, Infinity].map((breaks) => garrisonFight([], [raider], { breaksAt: [breaks] }).outcome)).toEqual(['lost', 'held']);
   });
 
   it('more defenders, a better weapon or a smaller raid never fares worse', () => {
@@ -169,6 +171,36 @@ describe('the pinned table', () => {
         "legendary x2: HHHH HHHH HHHH HHHH HHPL HPPL",
         "legendary x3: HHHH HHHH HHHH HHHH HHHH HHHP",
         "legendary x4: HHHH HHHH HHHH HHHH HHHH HHHP",
+      ]
+    `);
+  });
+
+  it("and against a band's captain of the first, the third and the fifth rank, who bring none, one and two more men", () => {
+    expect([1, 3, 5].map((rank) => raidFighters(2, { tier: 0, difficultyMult: 1 }, 'captain', rank))).toEqual([
+      raidFighters(2, { tier: 0, difficultyMult: 1 }), // the first is Gilbert's equal
+      [...Array.from({ length: 3 }, () => ({ hp: 8, dmg: 1.5, cd: 1.6 })), { hp: 20, dmg: 2.32, cd: 1.5 }],
+      [...Array.from({ length: 4 }, () => ({ hp: 8, dmg: 1.5, cd: 1.6 })), { hp: 25, dmg: 2.64, cd: 1.5 }],
+    ]);
+    const garrisons: [string, BalanceGear, number, Parameters<typeof balanceDefender>[2]?][] = [['level 1 forged', 'forged', 1], ['level 3 veteran forged', 'forged', 3, 'veteran']];
+    const rows = garrisons.flatMap(([who, gear, level, kit]) => [2, 4].flatMap((n) => [1, 3, 5].map((rank) => {
+      const g = Array.from({ length: n }, () => defenderFighter(balanceDefender(gear, level, kit)));
+      const o = BALANCE_TIERS.map((tier) => BALANCE_WORTHS.map((w) => garrisonOutcome(g, raidFighters(raidSize(w), { tier, difficultyMult: 1 }, 'captain', rank))));
+      return `${who} x${n}, rank ${rank}: ${letters(o)}`;
+    })));
+    expect(rows).toMatchInlineSnapshot(`
+      [
+        "level 1 forged x2, rank 1: HHHP HPLL PLLL LLLL LLLL LLLL",
+        "level 1 forged x2, rank 3: HHPP PLLL LLLL LLLL LLLL LLLL",
+        "level 1 forged x2, rank 5: HPLL LLLL LLLL LLLL LLLL LLLL",
+        "level 1 forged x4, rank 1: HHHH HHPP HHPP HPPP PPLL PPLL",
+        "level 1 forged x4, rank 3: HHPP HPPP PPPP PPPL PLLL PLLL",
+        "level 1 forged x4, rank 5: HPPP PPPP PPLL PLLL LLLL LLLL",
+        "level 3 veteran forged x2, rank 1: HHHH HHHH HHHH HHPP HHPL HPPL",
+        "level 3 veteran forged x2, rank 3: HHHH HHHH HHHH HPPL PPLL PLLL",
+        "level 3 veteran forged x2, rank 5: HHHH HHHP HHHP PLLL PLLL LLLL",
+        "level 3 veteran forged x4, rank 1: HHHH HHHH HHHH HHHH HHHH HHHP",
+        "level 3 veteran forged x4, rank 3: HHHH HHHH HHHH HHHP HHPP HHPP",
+        "level 3 veteran forged x4, rank 5: HHHH HHHH HHHP HHPP HPPP PPPP",
       ]
     `);
   });

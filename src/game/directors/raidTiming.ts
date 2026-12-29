@@ -24,9 +24,11 @@ const RAID_HOUR_WEIGHT = [
   7, 7, 6, 6, // 20-23 the night
 ];
 const WEIGHT_SUM = RAID_HOUR_WEIGHT.reduce((a, w) => a + w, 0);
-/** the raids a day the curve averages, before the cooldown (a day and a half, raidDirector.ts), the homestead's gates
+/** the raids a day the curve averages, before the cooldown (RAID_QUIET_DAYS), the homestead's gates
  *  and the other major events thin it — what the owner's "at most about one a day" (OD-06) is measured against */
 export const RAIDS_PER_DAY = 0.9;
+/** the days after one has set out in which no other does */
+export const RAID_QUIET_DAYS = 1.5;
 
 /** The chance a raid sets out in `hour` (0-23) of a day; `pressure` scales the whole curve (G-15a's hideouts: 1 none). */
 export function raidChance(hour: number, pressure = 1): number {

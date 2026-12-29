@@ -20,7 +20,8 @@
 // defender standing and more than half the garrison's health left; pressed — beaten off at a cost (a defender down, or
 // half its health gone); lost — every defender down. A raid is the leader (Gilbert the Bad) and raidSize(worth)
 // bandits (directors/raidTiming.ts); the casters and shieldbearers a filler slot may roll at tier 1 and 2 are left
-// out, as are Cedric's own raids and the crown's knights.
+// out, as are Cedric's own raids and the crown's knights. A band's raid is led by its captain, who has Gilbert's numbers
+// and more with every rank, and more men (game/captains.ts): the test pins a garrison against three ranks of them.
 //
 // G-07 · the same fight settles a raid the player has fallen out of (game/raidResolver.ts), with two things the live
 // fight has and the table leaves out (garrisonFight's `field`): a defender posted up on a tower or a keep's wall-walk,
@@ -28,6 +29,7 @@
 // struck by none of them and fights on; a thief, who strips the stores rather than fight (G-06), so strikes no one and
 // is struck only once every raider who fights is down; and a raider's broken morale (data/enemies.ts's breakPoint: a
 // bandit at 2 health runs), out of the fight from then on. With none of them, the fight is the table's, step for step.
+import { captainStrength, menAdded } from './captains';
 import { COURAGE_NEUTRAL, defenderMaxHp, defenderStrike } from './defenders';
 import { raidStrengthAt } from './difficulty';
 import { raidSize } from './directors/raidTiming';
@@ -51,11 +53,14 @@ export function defenderFighter(v: Villager, courage = COURAGE_NEUTRAL): Fighter
 }
 
 /** A raid as fighters: the leader and `followers` bandits, at a snapshot of the threat (raidStrength's tier and
- *  difficulty multiplier) — the followers first, as they come at the garrison ahead of him. */
-export function raidFighters(followers: number, threat: { tier: number; difficultyMult: number }, leader: EnemyKind = 'gilbert'): Fighter[] {
-  const s = raidStrengthAt(threat);
-  const one = (kind: EnemyKind): Fighter => ({ hp: Math.round(KIND_HP[kind] * s), dmg: ATTACK_DMG[kind] * s, cd: ATTACK_CD[kind] });
-  return [...Array.from({ length: followers }, () => one('bandit')), one(leader)];
+ *  difficulty multiplier) — the followers first, as they come at the garrison ahead of him. A captain leads so many more
+ *  as their `rank` brings them. */
+export function raidFighters(followers: number, threat: { tier: number; difficultyMult: number }, leader: EnemyKind = 'gilbert', rank = 1): Fighter[] {
+  const s = raidStrengthAt(threat), { health, blow } = captainStrength(rank);
+  const one = (kind: EnemyKind, tougher = 1, harder = 1): Fighter => (
+    { hp: Math.round(KIND_HP[kind] * s * tougher), dmg: ATTACK_DMG[kind] * s * harder, cd: ATTACK_CD[kind] }
+  );
+  return [...Array.from({ length: followers + menAdded(rank) }, () => one('bandit')), one(leader, health, blow)];
 }
 
 /** G-07 · what the live fight has beyond the table's (this file's head): which defenders stand posted up, which
@@ -81,6 +86,8 @@ export function garrisonFight(garrison: readonly Fighter[], raid: readonly Fight
   const full = g.reduce((a, f) => a + f.hp, 0);
   const result = (outcome: GarrisonOutcome, time: number): FightResult =>
     ({ outcome, time, garrison: g.map((f) => f.hp), raid: r.map((f) => f.hp), struck: r.map((f) => f.struck) });
+  // nobody left who fights, only some who run: the raid is beaten, whether there is a garrison or not
+  if (r.length && !r.some(fights)) return result('held', 0);
   for (let time = 0; time < FIGHT_CAP; time += FIGHT_STEP) {
     // both sides' swings land together: whoever stood as the step began swings, at whom he stood against — the
     // garrison at the first raider standing who fights (a thief once none does), the raiders at the first defender

@@ -41,7 +41,7 @@ export function smart(e: EnemyData, dt: number): number {
   const { afire, chilled } = e;
   if (afire) {
     // (Cedric gets away from every fight but his last one, so it goes out where he breaks off)
-    const least = e.kind === 'cedric' ? breakPoint(e.kind, e.finalStand) : -Infinity;
+    const least = e.kind === 'cedric' ? breakPoint(e) : -Infinity;
     const burnt = Math.max(0, Math.min(afire.harm * Math.min(1, dt / afire.left), e.hp - least));
     e.hp -= burnt;
     e.burnt = (e.burnt ?? 0) + burnt;

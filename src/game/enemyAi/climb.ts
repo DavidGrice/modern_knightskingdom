@@ -33,7 +33,7 @@ export function poseOnLadder(climbT: number): ClimbPose {
  *  that can't plausibly scale a ladder (a mount, a manned siege engine) —
  *  "a small number of RAIDERS", not the whole raid roster. */
 function canClimbLadder(data: EnemyData): boolean {
-  return data.raid && data.kind !== 'storm' && data.kind !== 'cedric'
+  return data.raid && data.kind !== 'storm' && data.kind !== 'cedric' && data.kind !== 'captain'
     && data.kind !== 'siegeCrew' && data.kind !== 'caster' && !data.mountAsset
     // G-06 · a thief makes for the stores, not the wall-walk
     && !data.thief;

@@ -2,13 +2,13 @@
 // guard, Tam, a villager who chose to fight — at the player, and at a piece of the keep (G-03: or of the player's walls).
 // Each sets the enemy's next cooldown first, as it always did. G-06 · and a thief's grab at the stores (takeFromStore),
 // on the same cooldown. (A siege crew's shot from its engine is siegeEngine.ts's.)
-import { damagePlayer, resolveDuel, fireSpellBolt, ATTACK_DMG, ATTACK_CD, type EnemyData } from '@/game/combat';
+import { damagePlayer, foeCalled, resolveDuel, fireSpellBolt, ATTACK_DMG, ATTACK_CD, type EnemyData } from '@/game/combat';
 import { useGameStore, type GameState } from '@/game/store/gameStore';
 import { playerState } from '@/game/playerState';
 import { inSight } from '@/game/navgrid';
 import { onGround } from '@/game/ground';
 import { feetOf } from '@/game/hitbox';
-import { foeNamed, RAID_SIEGE_DMG } from '@/game/data/enemies';
+import { RAID_SIEGE_DMG } from '@/game/data/enemies';
 import { PERK_FX } from '@/game/data/effects';
 import { COMPANION_ID } from '@/game/data/companion';
 import { DOWNED_RECOVER_MS, guardAt, type DefenderState } from '@/game/defenders';
@@ -140,7 +140,7 @@ export function fireAtPlayer(data: EnemyData, rangedProfile: RangedProfile) {
 export function batterKeep(data: EnemyData, st: GameState, piece: KeepPiece): void {
   data.mob.attackCd = ATTACK_CD[data.kind];
   const dmg = RAID_SIEGE_DMG[data.kind] ?? 8;
-  const cause = `was knocked down by ${foeNamed(data.kind)}`;
+  const cause = `was knocked down by ${foeCalled(data)}`;
   if (piece.buildingId) st.damageBuilding(piece.buildingId, dmg, cause, true);
   else if (piece.socketId) st.damageKeepPart(piece.socketId, dmg, cause);
 }

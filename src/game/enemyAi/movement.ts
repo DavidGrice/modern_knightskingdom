@@ -172,7 +172,7 @@ export function breaksAndRuns(data: EnemyData, path: Route, st: GameState): void
   const m = data.mob;
   // (G-07 · the health each breaks at is data/enemies.ts's breakPoint, which the lost-raid resolver reads too)
   if (
-    data.hp <= breakPoint(data.kind, data.finalStand)
+    data.hp <= breakPoint(data)
     && !m.fleeing && !m.cornered && !m.elevated
     // Wave 58 (H4): an elevated raider never breaks for the treeline —
     // the flight (step.ts) stands him on the ground under him,
@@ -182,7 +182,8 @@ export function breaksAndRuns(data: EnemyData, path: Route, st: GameState): void
   ) {
     m.fleeing = true;
     path.held = undefined; // (what held him up before is nothing to him now)
-    st.notify(`${data.kind === 'cedric' ? 'Cedric the Bull' : data.who ? foeName(data) : 'A bandit'} gives up and runs away!`, false, 'swords');
+    if (data.leads) st.notify(`${foeName(data)} is badly hurt and runs for the road. Do not let that one get away!`, true, 'warn');
+    else st.notify(`${data.kind === 'cedric' ? 'Cedric the Bull' : data.who ? foeName(data) : 'A bandit'} gives up and runs away!`, false, 'swords');
   }
 }
 

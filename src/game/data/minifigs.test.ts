@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FigureLook } from '../types';
+import { CAPTAINS } from './captains';
 import { NPC_BY_ID } from './cast/roster';
 import { TAM_CONFIG } from './companion';
 import { DYE_ROWS } from './dyes';
@@ -7,7 +8,10 @@ import { KIND_FIGURE } from './enemies';
 import { PALETTE_SWATCHES } from './minifigs';
 import { villagerConfig } from './villagerLooks';
 
-const looks = (): FigureLook[] => [...Object.values(NPC_BY_ID).map(({ config }) => config), ...Object.values(KIND_FIGURE), TAM_CONFIG];
+const looks = (): FigureLook[] => [
+  ...Object.values(NPC_BY_ID).map(({ config }) => config), ...Object.values(KIND_FIGURE), TAM_CONFIG,
+  ...Object.values(CAPTAINS).flatMap((all) => all.map(({ look }) => look)),
+];
 const coloursOf = ({ armColor, handColor, legColor, hipColor, shirtColor, headgearColor }: FigureLook) => (
   [armColor, handColor, legColor, hipColor, shirtColor, headgearColor].filter((n) => n !== undefined)
 );

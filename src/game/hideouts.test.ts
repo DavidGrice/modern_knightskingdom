@@ -330,13 +330,13 @@ describe('a raid on the homestead', () => {
     establish();
   });
 
-  it('with both bands at full strength: Gilbert and four, the ram and the ladder, where the dice would bring neither', () => {
+  it('with both bands at full strength: a captain and four, the ram and the ladder, where the dice would bring neither', () => {
     horn(); arrive();
     expect([raiders(), raiderRamState.active, raiderLadderState.active, raidPlan.source]).toEqual([['gilbert', 'bandit', 'bandit'], false, false, { house: null, band: null }]);
     begin();
     establish({ hideouts: at(5, 5) });
     horn(); arrive();
-    expect([raiders().length, raiders()[0], raiderRamState.active, raiderLadderState.active]).toEqual([5, 'gilbert', true, true]);
+    expect([raiders().length, raiders()[0], raiderRamState.active, raiderLadderState.active]).toEqual([5, 'captain', true, true]);
     expect([RIVER, KEEP]).toContain(raidPlan.source!.band);
   });
 
@@ -354,10 +354,10 @@ describe('a raid on the homestead', () => {
     expect(strengths()).toEqual([5, 5]); // a house's raid beaten off costs the bands nothing
     expect(notes).toContain('The raid is beaten back! The knights left 4 Planks, 4 Stone and 2 Iron Ore behind for you.');
     come(true);
-    // CHANGED (own check): under one of its own, not Gilbert, who is Cedric's — no word of him, nor his voice
-    expect([raiders()[0], raiders().includes('gilbert'), raiders().length, raidPlan.source!.house]).toEqual(['bandit', false, 5, null]);
+    // under one of its own, not Gilbert, who is Cedric's: no word of him, nor his voice
+    expect([raiders()[0], raiders().includes('gilbert'), raiders().length, raidPlan.source!.house]).toEqual(['captain', false, 5, null]);
     expect(raidPlan.source!.band).not.toBeNull();
-    expect(notes).toContain('Outlaws raid your homestead!');
+    expect(notes.at(-1)).toMatch(/^Captain \w+ \w+ leads a band of outlaws against your homestead!$/);
     expect(notes.filter((n) => /Gilbert/.test(n))).toEqual([]);
     expect(vi.mocked(audio.playVoice).mock.calls.map((c) => c[0])).not.toContain('greeting_gilbert');
     beaten();
@@ -366,7 +366,7 @@ describe('a raid on the homestead', () => {
     begin();
     establish({ hideouts: at(5, 5, { scouted: true }), alliance: 'cedric' });
     come(true);
-    expect(notes.at(-1)).toMatch(/^The (Reed Wolves|Broken Lances) raid your homestead!$/);
+    expect(notes.at(-1)).toMatch(/^Captain \w+ \w+ leads the (Reed Wolves|Broken Lances) against your homestead!$/);
   });
 
   it("whose raid it is follows the oath he has as it comes: the crown's knights for none who has left Cedric since the horn, and for one sworn to him since, a band's raid is the band's", () => {
@@ -378,21 +378,21 @@ describe('a raid on the homestead', () => {
     arrive();
     expect([raiders()[0], raiders().includes('royal'), raidPlan.source]).toEqual(['gilbert', false, { house: null, band: null }]);
     expect(notes.filter((n) => /crown calls you/.test(n))).toEqual([]);
-    // sworn to him in it, with a band about: the band's still, under one of its own
+    // sworn to him in it, with a band about: the band's still, under its captain
     begin();
     establish({ hideouts: at(3, 0) });
     horn();
     expect(raidPlan.source).toEqual({ house: null, band: RIVER });
     useGameStore.setState({ alliance: 'cedric' });
     arrive();
-    expect([raiders()[0], raiders().includes('gilbert'), raidPlan.source]).toEqual(['bandit', false, { house: null, band: RIVER }]);
+    expect([raiders()[0], raiders().includes('gilbert'), raidPlan.source]).toEqual(['captain', false, { house: null, band: RIVER }]);
   });
 
   it('with Cedric at large: those the outlaws add are never his', () => {
     vi.mocked(Math.random).mockImplementation(() => 0.1);
     establish({ hideouts: at(5, 5), completedQuests: ['knights_arms'] });
     come(true);
-    expect(raiders()[0]).toBe('gilbert');
+    expect(raiders()[0]).toBe('captain');
     beaten();
     come(false);
     expect([raiders()[0], raidPlan.source]).toEqual(['cedric', { house: 'cedric', band: null }]);
@@ -419,14 +419,14 @@ describe('a raid on the homestead', () => {
     expect(notes[0]).toMatch(/^The horn sounds! Raiders are coming from /);
     expect(banner()).toBe('Raiders on the road');
     arrive();
-    expect(notes.at(-1)).toBe('Gilbert the Bad leads a raid on your homestead!');
+    expect(notes.at(-1)).toBe('Captain Ulf Longtooth leads a band of outlaws against your homestead!');
     begin();
     establish({ hideouts: at(3, 0, { scouted: true }) });
     horn();
     expect(notes[0]).toMatch(/^The horn sounds! The Reed Wolves are coming from /);
     expect(banner()).toBe('The Reed Wolves on the road');
     arrive();
-    expect(notes.at(-1)).toBe('Gilbert the Bad leads the Reed Wolves against your homestead!');
+    expect(notes.at(-1)).toBe('Captain Ulf Longtooth leads the Reed Wolves against your homestead!');
     begin();
     establish({ hideouts: at(3, 0, { scouted: true }), destination: RUINS });
     horn();
