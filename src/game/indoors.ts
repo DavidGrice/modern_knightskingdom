@@ -30,8 +30,15 @@ const spotsOf = memoFor((b: PlacedBuilding): Spot[] => {
   return spots;
 });
 
-/** Where somebody stands in the house `b` that they are in, looking to its door; null if it is too full of others. */
+/** Where somebody stands in the house `b`, looking to its door; null if they are not in there, or it is too full of others.
+ *  They keep the first spot that is free for as long as they stay, whoever comes or goes: the player may be talking to them. */
 export function standingIn(b: PlacedBuilding, id: string): Spot | null {
-  const inside = Object.keys(villagerMobs).filter((one) => villagerMobs[one].indoors === b.id && !villagerMobs[one].abed);
-  return spotsOf(b)[inside.indexOf(id)] ?? null;
+  const mob = villagerMobs[id], spots = spotsOf(b);
+  if (mob?.indoors !== b.id || mob.abed) return null;
+  if (mob.spot === undefined) {
+    const taken = new Set(Object.values(villagerMobs).flatMap((m) => (m.indoors === b.id && !m.abed ? [m.spot] : []))), free = spots.findIndex((_, n) => !taken.has(n));
+    if (free < 0) return null;
+    mob.spot = free;
+  }
+  return spots[mob.spot] ?? null;
 }

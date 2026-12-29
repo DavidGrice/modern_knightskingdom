@@ -31,6 +31,8 @@ export interface DefenderState {
   downedUntil: number; // ms by the game's clock (game/clock.ts)
   attackCd: number;
   hurtCd: number; // separate cooldown for taking retaliation damage
+  /** he has somebody to fight, or is on his way to where the player calls the guard: no time to talk (game/villageTalk.ts) */
+  busy?: boolean;
 }
 
 export const defenderState: Record<string, DefenderState> = {};

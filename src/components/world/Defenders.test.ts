@@ -63,7 +63,9 @@ import { siteSolids } from '@/game/solids';
 import { roomFor } from '@/game/solidGeometry';
 import { useEnemyStore, type EnemyData } from '@/game/combat';
 import { clearMarks, markFoes, markOf } from '@/game/markedFoes';
+import { inTalk } from '@/game/encounters/folk';
 import { useGameStore } from '@/game/store/gameStore';
+import { hasTime, stepVillageTalk, talkTo } from '@/game/villageTalk';
 import { worldEnv } from '@/game/env';
 import { audio } from '@/lib/audio';
 import type { Villager } from '@/game/types';
@@ -264,6 +266,33 @@ describe('the standing orders, as they were before the rally order', () => {
         "6.46 -0.62",
       ]
     `);
+  });
+
+  it('talked to, he stands and looks at the player, and has no time any more when a raider comes', () => {
+    const g = guard();
+    g.run(30);
+    const { x, z } = g.ds();
+    Object.assign(H.player, { x: x + 2, z });
+    talkTo('g1');
+    expect(new Set(g.run(60))).toEqual(new Set([`${x.toFixed(2)} ${z.toFixed(2)}`]));
+    expect(inTalk.with).toBe('g1');
+    bandit(x + 12, z);
+    g.run(1);
+    stepVillageTalk();
+    g.run(30);
+    expect([inTalk.with, useGameStore.getState().panel, g.ds().x > x + 1]).toEqual([null, 'none', true]);
+  });
+
+  it('called to the rally, he has no time until he is there', () => {
+    const g = guard();
+    g.run(1);
+    const has = () => hasTime(useGameStore.getState().villagers.find((v) => v.id === 'g1')!);
+    expect(has()).toBe(true);
+    Object.assign(defenderOrders, { order: 'rally', rally: { x: g.ds().x + 14, z: g.ds().z } });
+    g.run(30);
+    expect(has()).toBe(false);
+    g.run(300);
+    expect(has()).toBe(true);
   });
 
   // (G-10 · changed on purpose: the first shot is loosed on its clip's release, 1.19 s on, so two land in these 4 s, not

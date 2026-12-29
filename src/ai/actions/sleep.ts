@@ -8,7 +8,7 @@ import { isHut } from '@/game/beds';
 import { worldEnv } from '@/game/env';
 import { solidsIn } from '@/game/solids';
 import { isBuilt } from '@/game/types';
-import { villagerMobs } from '@/game/villagerMobs';
+import { comeOut, villagerMobs } from '@/game/villagerMobs';
 import { wayIn } from '@/game/wayOut';
 import { setWorkSignal, clearWorkSignal } from '@/game/workSignal';
 import type { Agent } from '../core/Agent';
@@ -70,7 +70,7 @@ class SleepActivity implements Activity {
     agent.intent = null;
     clearWorkSignal(agent.id);
     delete villagerMobs[agent.id]?.abed;
-    delete villagerMobs[agent.id]?.indoors;
+    comeOut(agent.id);
   }
 }
 

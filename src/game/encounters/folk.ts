@@ -11,7 +11,7 @@ import type { Doing, Folk, Spot, Thing } from './types';
 
 export { useRoad };
 
-/** whom the player is talking to: they stand and look at them, whatever they were at */
+/** whom the player is talking to, here or at home (villageTalk.ts): they stand and look at them, whatever they were at */
 export const inTalk = { with: null as string | null };
 
 type Newcomer = Pick<Folk, 'name' | 'what' | 'look'> & Partial<Pick<Folk, 'arms' | 'held'>>;

@@ -232,6 +232,14 @@ export function stepLocomotion(agent: Agent, dt: number): void {
   stepAgent(agent, dt);
 }
 
+/** One frame in which somebody stays where they are, whatever they have a mind to do, because the player talks to them. A way
+ *  that they would go lies still before them: without this they would be where it leads as soon as their mind turned to it,
+ *  for the last one had an end, and lie in a bed across the yard. */
+export function holdBack(agent: Agent): void {
+  agent.actuatedAt = agentManager.now;
+  if (agent.intent?.type === 'MOVE_TO' || agent.intent?.type === 'MOVE_TO_ANCHOR') setMovement(agent, 'moving', Infinity);
+}
+
 function stepAgent(agent: Agent, dt: number): void {
   const intent = agent.intent;
 
