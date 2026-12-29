@@ -9,6 +9,8 @@ const H = vi.hoisted(() => ({ wall: null as unknown }));
 vi.mock('@/game/models', () => ({ useModels: (urls: readonly string[]) => urls.map(() => H.wall) }));
 
 import { BUILDABLE_BY_ID } from '@/game/data/buildables';
+import { layOut } from '@/game/data/builds';
+import { CAMPFIRE } from '@/game/data/campBuilds';
 import { measured } from '@/game/data/modelSizes';
 import { FlameMaterial, isFlame } from '@/lib/flames';
 import { glassOf, isGlass } from '@/lib/glass';
@@ -29,14 +31,14 @@ const WALL = 'mc006', [w, h, d] = BUILDABLE_BY_ID[WALL].size, GROUND = 5, TIMES 
 }
 
 /** how far it is, for a site that goes on while it is looked at */
-const useWork = create(() => ({ progress: 0 }));
-const Site = () => createElement(ConstructionSite, { type: WALL, progress: useWork(({ progress }) => progress), ground: GROUND, scale: TIMES });
+const useWork = create(() => ({ progress: 0, type: WALL }));
+const Site = () => createElement(ConstructionSite, { ...useWork(), ground: GROUND, scale: TIMES });
 
 let mounted: Mounted;
 const PLAN = seeThrough('planned', true);
 /** what there is to see of it: the plan, what is built, and what is neither */
-async function site(progress: number) {
-  useWork.setState({ progress });
+async function site(progress: number, type = WALL) {
+  useWork.setState({ progress, type });
   mounted = await mountScene(createElement(Site));
   return looks();
 }
@@ -69,6 +71,12 @@ describe('a building site', () => {
     ]);
     // a quarter of its height, half as large again, from the ground it stands on
     for (const mesh of built) expect(cutAt(mesh)).toEqual([[0, -1, 0, expect.closeTo(GROUND + 0.25 * h * TIMES, 9)]]);
+  });
+
+  it('has the last of a campfire laid with the last of the work, though its flames are to be higher than its bricks', async () => {
+    const { built } = await site(0.5, 'campfire'), high = layOut(CAMPFIRE).size[1];
+    expect(high).toBeLessThan(BUILDABLE_BY_ID.campfire.size[1]);
+    for (const mesh of built) expect(cutAt(mesh)).toEqual([[0, -1, 0, expect.closeTo(GROUND + 0.5 * high * TIMES, 9)]]);
   });
 
   it('has the plan hidden behind the panes that are in it, too, as behind all that is built', async () => {

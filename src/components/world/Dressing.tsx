@@ -2,14 +2,13 @@
 // What stands about in a room or a place, drawn from its list (game/data/dressing.ts).
 import { Suspense, type ReactNode } from 'react';
 import { DoubleSide } from 'three';
-import { MADE, MODELS, isMade, type MadeName, type SetDown } from '@/game/data/dressing';
+import { LAID, MADE, MODELS, isLaid, isMade, type LaidName, type MadeName, type SetDown } from '@/game/data/dressing';
 import type { Size } from '@/game/types';
 import { OpeningProp } from './MovingPieces';
-import Piece from './Piece';
+import Piece, { Laid } from './Piece';
 import PropModel from './PropModel';
 import { ToolRail, WeaponRail } from './Rail';
 import ShotPile from './ShotPile';
-import { Tent } from './Tents';
 import Torch from './Torch';
 
 /** a box standing on the ground, as large as the thing it is all or a part of */
@@ -27,8 +26,8 @@ function Block({ size: [w, h, d], x = 0, y = 0, z = 0, color, roughness = 0.9 }:
 const STRAW = '#c9a544', STONE = '#6b6b72';
 
 /** a board on four legs */
-function Board({ size: [w, h, d], thick }: { size: Size; thick: number }) {
-  const [x, z] = [w / 2 - 0.1, d / 2 - 0.12];
+function Board({ size: [w, h, d] }: { size: Size }) {
+  const [x, z] = [w / 2 - 0.1, d / 2 - 0.12], thick = 0.09;
   return (
     <>
       <Block size={[w, thick, d]} y={h - thick} color="#6b4526" />
@@ -72,19 +71,16 @@ function Pennant({ size: [, h], color }: { size: Size; color?: string }) {
   );
 }
 
-const MAKERS: Record<MadeName, (size: Size, colour?: string) => ReactNode> = {
+const MAKERS: Record<Exclude<MadeName, LaidName>, (size: Size, colour?: string) => ReactNode> = {
   crest: () => <Piece type="banner" />,
   torch: () => <Torch />,
   dais: (size) => <Block size={size} color="#8b8b90" roughness={1} />,
-  table: (size) => <Board size={size} thick={0.09} />,
-  bench: (size) => <Board size={size} thick={0.07} />,
-  hay: (size) => <Block size={size} color={STRAW} roughness={1} />,
+  table: (size) => <Board size={size} />,
   pallet: (size) => <Block size={size} color={STRAW} roughness={1} />,
   weaponRail: ([width]) => <WeaponRail width={width} />,
   toolRail: ([width]) => <ToolRail width={width} />,
   plinth: (size) => <Block size={size} color={STONE} roughness={1} />,
   pennant: (size, colour) => <Pennant size={size} color={colour} />,
-  tent: (_, colour) => <Tent color={colour} />,
   shot: () => <ShotPile />,
   ringWall: (size) => <Block size={size} color={STONE} roughness={1} />,
   post: (size) => <Post size={size} />,
@@ -97,7 +93,8 @@ export default function Dressing({ of }: { of: readonly SetDown[] }) {
   return of.map(({ what, x, y = 0, z, yaw = 0, mirrored, colour, open }) => (
     <group key={`${what} ${x} ${y} ${z}`} position={[x, y, z]} rotation-y={yaw} scale-x={mirrored ? -1 : 1}>
       <Suspense fallback={null}>
-        {isMade(what) ? MAKERS[what](MADE[what], colour)
+        {isLaid(what) ? <Laid build={LAID[what](colour)} />
+          : isMade(what) ? MAKERS[what](MADE[what], colour)
           : open === undefined ? <PropModel url={MODELS[what].model} /> : <OpeningProp url={MODELS[what].model} open={open} />}
       </Suspense>
     </group>

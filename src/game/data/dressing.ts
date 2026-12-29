@@ -9,6 +9,8 @@ import { UNIT } from '@/lib/scale';
 import { ringAngles } from '@/lib/geometry';
 import type { Size } from '../types';
 import { BUILDABLE_BY_ID, heightOf } from './buildables';
+import { layOut, type Build } from './builds';
+import { BENCH, BURNT_STORES, BURNT_TENT, HAY_BALE, ridgeTent, ROUND_TENT } from './campBuilds';
 import { drawnAt, type ModelFile } from './modelSizes';
 import { BATTLE_DOME } from './world';
 
@@ -62,8 +64,26 @@ export const MODELS = {
   powderCharge: lifeSize('lab/l394101'),
 } satisfies Record<string, ModelThing>;
 
-/** ...and what the game makes itself, or has as a piece of the catalogue (each has its maker in Dressing.tsx) */
+/** ...what is laid of its loose bricks (campBuilds.ts): a tent in the colour of its cloth */
+export const LAID = {
+  bench: () => BENCH,
+  hay: () => HAY_BALE,
+  /** a ridge tent, open to the south */
+  tent: ridgeTent,
+  /** ...and a knight's round one */
+  roundTent: () => ROUND_TENT,
+  /** what is left of a tent, and of a pile of crates and barrels, once it has burnt */
+  burntTent: () => BURNT_TENT,
+  burntStores: () => BURNT_STORES,
+} satisfies Record<string, (colour?: string) => Build>;
+export type LaidName = keyof typeof LAID;
+const sizesOf = <K extends string>(of: Readonly<Record<K, () => Build>>) => (
+  Object.fromEntries(Object.entries<() => Build>(of).map(([what, build]) => [what, layOut(build()).size])) as Record<K, Size>
+);
+
+/** ...and with that, what the game makes itself or has as a piece of the catalogue (each of these has its maker in Dressing.tsx) */
 export const MADE = {
+  ...sizesOf(LAID),
   /** the lion on blue and white, hung from two pegs */
   crest: BUILDABLE_BY_ID.banner.size,
   /** its pole, a standard one of the original's; the flame stands on it */
@@ -71,8 +91,6 @@ export const MADE = {
   /** what a throne is raised on */
   dais: [7, 0.4, 3.4],
   table: [1.1, 0.7, 2.8],
-  bench: [0.4, 0.4, 2.6],
-  hay: [1.1, 0.6, 1],
   /** straw to sleep on */
   pallet: [0.9, 0.2, 1.9],
   /** rails to lean weapons and tools on (Rail.tsx) */
@@ -82,8 +100,6 @@ export const MADE = {
   plinth: [5.4, 0.24, 4.2],
   /** a strip of cloth on a pole, whose size this is */
   pennant: [0.12, 3, 0.12],
-  /** a ridge of canvas over two poles, open to the south */
-  tent: [2.6, 1.9, 3.2],
   /** round stones for a siege engine, piled up */
   shot: [1.2, 1.1, 1.12],
   /** a panel of a wall round a ring, and a round post in it, half as high again as a man (its cap is wider than this) */
@@ -97,6 +113,7 @@ export type MadeName = keyof typeof MADE;
 export type ThingName = keyof typeof MODELS | MadeName;
 
 export const isMade = (what: ThingName): what is MadeName => what in MADE;
+export const isLaid = (what: ThingName): what is LaidName => what in LAID;
 export const sizeOf = (what: ThingName): Size => (isMade(what) ? MADE[what] : MODELS[what].size);
 
 /** One thing set down in a place: where its middle is, from the place's own, on its ground or `y` metres above it, and how
@@ -181,8 +198,8 @@ export const DOME: SetDown[] = [
 
 /** The camp of whoever lays siege to a stronghold, about its marker, away from the gate that it is before (that is to the
  *  south of it, before it is turned): the tent where crews are hired, and what the engines throw. */
-export const SIEGE_TENT: SetDown = { what: 'tent', x: -1.5, z: 4, yaw: Math.PI, colour: '#c9b48a' };
-export const SIEGE_CAMP: SetDown[] = [SIEGE_TENT, { what: 'shot', x: 2.2, z: 3.2 }];
+export const SIEGE_TENT: SetDown = { what: 'roundTent', x: -1.5, z: 4, yaw: Math.PI };
+export const SIEGE_CAMP: SetDown[] = [SIEGE_TENT, flagOn(SIEGE_TENT.x, SIEGE_TENT.z, MADE.roundTent[1]), { what: 'shot', x: 2.2, z: 3.2 }];
 
 /** what a market stall sells, on the ground behind its counter and on it (Buildings.tsx) */
 export const STALL_GOODS: SetDown[] = [

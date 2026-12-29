@@ -7,103 +7,80 @@
 // leaves only the cold ring of its fire.
 //
 // G-16a · stormed, each tent and pile of stores the player sets alight (game/hideoutCamp.ts's campBurn) burns with the
-// game's own fire and a dragon's blaze (DragonSiegeController.tsx's light and fireball) and is left charred: a tent its
-// blackened poles over scorched ground, the stores a heap of ash. Burnt out, the band at nothing and its days of quiet
-// still to run (hideouts.ts's quietFor), the camp stands charred so, about its cold ring.
-import { Suspense, useRef, useState } from 'react';
+// original's fire under a column of smoke, and what is left of it lies black on scorched ground. Burnt out, the band at
+// nothing and its days of quiet still to run (hideouts.ts's quietFor), the camp stands charred so, about its cold ring.
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
+import { meshesOf } from '@/lib/meshesOf';
 import { useGameStore } from '@/game/store/gameStore';
+import { PUFF, SMOKE } from '@/game/data/campBuilds';
 import { CAMP_FIRE, CAMP_PARTS, HIDEOUT_AT, hideoutSpot } from '@/game/data/hideouts';
 import { hideoutOf } from '@/game/hideouts';
 import { strongholdRot } from '@/game/strongholds';
 import { BURN_SECONDS, campBurn, campParts } from '@/game/hideoutCamp';
 import { useRafPoll } from '@/components/hud/useRafPoll';
+import Campfire from './Campfire';
 import Grounded from './Grounded';
-import { Campfire } from './Handmade';
 import LabFlame from './LabFlame';
-import { CharredTent, ScorchedGround } from './Tents';
+import { useLaid } from './Piece';
 import { gameClock } from '@/game/clock';
 
-/** what is left of a pile of stores burnt: a heap of ash with a charred stave or two */
-function AshHeap() {
+/** ground that something burnt on */
+function ScorchedGround({ radius }: { radius: number }) {
   return (
-    <group>
-      <ScorchedGround radius={1.3} />
-      <mesh position-y={0.14} castShadow>
-        <coneGeometry args={[0.75, 0.3, 9]} />
-        <meshStandardMaterial color="#3a3530" roughness={1} flatShading />
-      </mesh>
-      {[0.4, 2.1].map((a) => (
-        <mesh key={a} position={[Math.cos(a) * 0.45, 0.12, Math.sin(a) * 0.45]} rotation={[0.2, a, Math.PI / 2 - 0.3]} castShadow>
-          <boxGeometry args={[0.08, 0.6, 0.14]} />
-          <meshStandardMaterial color="#1d1611" roughness={1} />
-        </mesh>
-      ))}
-    </group>
+    <mesh rotation-x={-Math.PI / 2} position-y={0.03} receiveShadow>
+      <circleGeometry args={[radius, 18]} />
+      <meshStandardMaterial color="#17120e" roughness={1} polygonOffset polygonOffsetFactor={-2} />
+    </mesh>
   );
 }
 
-/** how many puffs a column of smoke is made of, and the seconds one takes to rise its height */
-const PUFFS = 8;
-const PUFF_RISE = 3.2;
+/** how many bricks a column of smoke is of, and the seconds that one takes to rise as high as that is */
+const PUFFS = 18, PUFF_RISE = 3.6;
 
-/** the smoke of a part alight: dark puffs rising some 8 m and swelling as they thin, so that it is seen burning from
- *  across the camp in daylight — where the flames alone, from 10 m and more, read as faint orange glows (wave 78.1's
- *  evidence pass and its reviews) — thinning out as the burning runs down */
+/** The smoke of a part alight, of round bricks that rise and tumble apart, swelling and then dwindling away some 8 m up: so it
+ *  is seen burning from across the camp in daylight, where the flames alone read as faint orange glows. There is less of it as
+ *  the burning runs down. All of it is drawn at once, and it throws no shadow. */
 function Smoke({ id }: { id: string }) {
-  const column = useRef<THREE.Group>(null);
+  const [{ geometry, material: worn }] = meshesOf(useLaid(PUFF)), batch = useRef<THREE.InstancedMesh>(null);
+  // (a material worn by a mesh and a batch in turn is set up again at every change)
+  const material = useMemo(() => (worn as THREE.Material).clone(), [worn]);
+  useEffect(() => () => material.dispose(), [material]);
+  useLayoutEffect(() => { for (let i = 0; i < PUFFS; i++) batch.current!.setColorAt(i, new THREE.Color(SMOKE[i % SMOKE.length])); }, []);
   useFrame(() => {
-    const g = column.current;
-    if (!g) return;
-    const k = (campBurn.parts[id] ?? 0) / BURN_SECONDS;
-    g.visible = k > 0;
-    if (!g.visible) return;
-    const t = gameClock.now() / 1000;
-    g.children.forEach((c, i) => {
-      const life = (t / PUFF_RISE + i / PUFFS) % 1;
-      c.position.set(Math.sin(i * 2.1 + t * 0.6) * 0.5 * life, 1.6 + life * 7.5, Math.cos(i * 1.7 + t * 0.45) * 0.5 * life);
-      c.scale.setScalar(0.5 + life * 1.8);
-      ((c as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 0.5 * (1 - life) * Math.min(1, k * 4);
-    });
+    const puffs = batch.current;
+    if (!puffs) return;
+    const k = (campBurn.parts[id] ?? 0) / BURN_SECONDS, t = gameClock.now() / 1000;
+    puffs.visible = k > 0;
+    for (let i = 0; puffs.visible && i < PUFFS; i++) {
+      const life = (t / PUFF_RISE + i / PUFFS) % 1, out = 0.3 + 1.3 * life, way = i * 2.4 + t * 0.3;
+      ONE.position.set(Math.sin(way) * out, 1.2 + life * 7, Math.cos(way) * out);
+      ONE.rotation.set(i + t * 0.7, i * 2 + t, 0);
+      ONE.scale.setScalar((0.7 + 0.25 * (i % 4)) * Math.sin(Math.PI * life ** 0.6) * Math.min(1, k * 4));
+      ONE.updateMatrix();
+      puffs.setMatrixAt(i, ONE.matrix);
+    }
+    puffs.instanceMatrix.needsUpdate = true;
   });
-  return (
-    <group ref={column} visible={false}>
-      {Array.from({ length: PUFFS }, (_, i) => (
-        <mesh key={i}>
-          <sphereGeometry args={[1, 10, 8]} />
-          <meshBasicMaterial color="#2f2b28" transparent opacity={0} depthWrite={false} />
-        </mesh>
-      ))}
-    </group>
-  );
+  return <instancedMesh ref={batch} args={[geometry, material, PUFFS]} visible={false} frustumCulled={false} />;
 }
+const ONE = new THREE.Object3D();
 
-/** a part of the camp alight: the game's fire, and a dragon's blaze on it — its light and its fireball
- *  (DragonSiegeController.tsx), swelling as the burning runs down and gone with it — and its smoke */
+/** a part of the camp alight: the game's fire, a dragon's light on it (DragonSiegeController.tsx), dying down with the burning,
+ *  and its smoke */
 function Blaze({ id, flames }: { id: string; flames: readonly (readonly [number, number, number])[] }) {
-  const ball = useRef<THREE.Mesh>(null);
   const light = useRef<THREE.PointLight>(null);
   useFrame(() => {
-    const k = (campBurn.parts[id] ?? 0) / BURN_SECONDS;
-    if (ball.current) {
-      ball.current.visible = k > 0;
-      ball.current.scale.setScalar(0.6 + (1 - k) * 0.7);
-    }
-    if (light.current) light.current.intensity = k * 30;
+    if (light.current) light.current.intensity = 30 * (campBurn.parts[id] ?? 0) / BURN_SECONDS;
   });
   return (
     <group>
       <Suspense fallback={null}>
-        {flames.map(([x, z, h], i) => <LabFlame key={i} height={h} position={[x, 0, z]} light={i === 0} intensity={10} distance={14} />)}
+        {flames.map(([x, z, h], i) => <LabFlame key={i} height={h} position={[x, 0, z]} light={false} />)}
+        <Smoke id={id} />
       </Suspense>
       <pointLight ref={light} position={[0, 2.2, 0]} color="#ff7a2a" intensity={0} distance={26} decay={2} />
-      {/* the fireball's glow, added to what is behind it as the flames are, so that it reads as heat, not an orb */}
-      <mesh ref={ball} position-y={1} visible={false}>
-        <sphereGeometry args={[1, 12, 12]} />
-        <meshBasicMaterial color="#ff8c2e" transparent opacity={0.3} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
-      </mesh>
-      <Smoke id={id} />
     </group>
   );
 }
@@ -132,7 +109,7 @@ export default function HideoutCamp() {
         const { id, at, of: [first] } = CAMP_PARTS[i], tent = first.what === 'tent';
         return state !== 'standing' && (
           <group key={id} position={[at[0], 0, at[1]]} rotation-y={tent ? first.yaw : 0}>
-            {state === 'burning' ? <Blaze id={id} flames={tent ? TENT_FLAMES : STORE_FLAMES} /> : tent ? <CharredTent /> : <AshHeap />}
+            {state === 'burning' ? <Blaze id={id} flames={tent ? TENT_FLAMES : STORE_FLAMES} /> : <ScorchedGround radius={tent ? 2 : 1.3} />}
           </group>
         );
       })}

@@ -111,14 +111,14 @@ export function buildShape(build: Build, open = false): Shape {
 const shapes = new Map<string, Shape>();
 
 /** What is solid of a piece of the catalogue, or with `open` what still is when it stands open; `times` as large. What the
- *  game makes itself (components/world/Handmade.tsx) is as solid as a box of its size. */
+ *  game makes itself (components/world/Handmade.tsx) is as solid as a box of its size, and so is what burns. */
 export function shapeOf(type: string, open = false, times = 1): Shape {
   const key = `${type} ${open} ${times}`;
   let shape = shapes.get(key);
   if (!shape) {
     if (times === 1) {
       const piece = BUILDABLE_BY_ID[type];
-      shape = piece?.made ? buildShape(piece.made, open) : boxShape(piece?.size ?? [1, 1, 1]);
+      shape = piece?.made && !piece.burns ? buildShape(piece.made, open) : boxShape(piece?.size ?? [1, 1, 1]);
     } else shape = shapeFrom(shapeOf(type, open).blocks.map((block) => block.map((v) => v * times) as unknown as Block));
     shapes.set(key, shape);
   }

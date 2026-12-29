@@ -2,6 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ownToWorld, wrapAngle } from '@/lib/math';
 import { CEDRICS_BARS, CEDRICS_CAMP, MADE, MODELS, type ThingName } from './data/dressing';
+import { BURNT_STORES, BURNT_TENT } from './data/campBuilds';
+import { buildShape } from './data/shapes';
 import { GUILDS } from './data/guilds';
 import { CAMP_ARMOURY, CAMP_FIRE, CAMP_PARTS, HIDEOUTS, HIDEOUT_AT, type HideoutSite } from './data/hideouts';
 import { NPC_BY_ID, NPCS } from './data/npcs';
@@ -146,6 +148,8 @@ describe("Cedric's camp", () => {
 });
 
 describe("an outlaw band's camp", () => {
+  /** what is left of its three tents and of its two piles of stores */
+  const ASHES = ['burntTent', 'burntTent', 'burntTent', 'burntStores', 'burntStores'];
   const band = (site: HideoutSite, over: Partial<Hideout> = {}) => useGameStore.setState({
     hideouts: [{ destination: site.destination, strength: 1, scouted: true, burntUntil: 0, lastGrowthDay: 0, ...over }],
   });
@@ -175,7 +179,7 @@ describe("an outlaw band's camp", () => {
     }
   });
 
-  it('loses what burnt down, its canvas black with smoke while it burns; and its weapons with the last of it', () => {
+  it('has the canvas black with smoke while it burns, and after that what is left there; and loses its weapons with the last of it', () => {
     const [site] = HIDEOUTS, tents = () => inCamp(site).filter(({ what }) => what === 'tent');
     band(site);
     const before = inCamp(site), [west] = tents();
@@ -184,16 +188,24 @@ describe("an outlaw band's camp", () => {
     expect(inCamp(site).map(({ colour: _, ...rest }) => rest)).toEqual(before.map(({ colour: _, ...rest }) => rest));
     expect(tents().map(({ colour }, i) => colour === CAMP_PARTS[i].of[0].colour)).toEqual([false, true, true]);
     campBurn.parts = { tent_w: 0, barrels: 0 };
-    expect(inCamp(site)).toEqual(before.filter((t) => t.what !== 'barrel' && apart(t, west) > 0));
+    const now = inCamp(site), burnt = now.filter(({ what }) => ASHES.includes(what));
+    expect(now.filter((t) => !burnt.includes(t))).toEqual(before.filter((t) => t.what !== 'barrel' && apart(t, west) > 0));
+    // (the tent's lies as that stood)
+    expect(burnt.map(({ what, x, z, turn }) => ({ what, x, z, turn }))).toEqual([
+      { what: 'burntTent', x: west.x, z: west.z, turn: west.turn }, { what: 'burntStores', ...campPoint(site, CAMP_PARTS[4].at), turn: expect.any(Number) },
+    ]);
+    // and it is as solid as its bricks
+    const shapes = solidsIn(site.destination).filter((s) => burnt.some((t) => apart(s, t) < 1e-9)).map(({ shape }) => shape);
+    expect(shapes).toEqual([BURNT_TENT, BURNT_STORES].map((build) => buildShape(build)));
     campBurn.parts = Object.fromEntries(CAMP_PARTS.map(({ id }) => [id, 0]));
-    expect(inCamp(site)).toEqual([]);
+    expect(inCamp(site).map(({ what }) => what)).toEqual(ASHES);
   });
 
   it('is gone when the band is, or lies in its ashes', () => {
     const [site] = HIDEOUTS;
-    for (const gone of [{ strength: 0 }, { strength: 0, burntUntil: 9 }]) {
+    for (const [gone, left] of [[{ strength: 0 }, []], [{ strength: 0, burntUntil: 9 }, ASHES]] as const) {
       band(site, gone);
-      expect(inCamp(site), `${gone.burntUntil}`).toEqual([]);
+      expect(inCamp(site).map(({ what }) => what)).toEqual(left);
     }
   });
 });
@@ -203,8 +215,9 @@ describe('the camp of a siege', () => {
     const site = HIDEOUT_AT['template-06'], walls = strongholdSite(site, 4);
     const camp = campSpot(walls, () => site.groundY, () => true)!, places = campPlaces(walls, camp), before = things(site.destination);
     siegeState.on = { destination: site.destination, stage: 'camp', camp, ...places, crews: [], sally: { spawnTimer: 40 } };
-    const [banner, tent, shot, ...more] = things(site.destination).filter((t) => !before.some((b) => apart(b, t) < 1e-9 && b.what === t.what));
-    expect([banner.what, tent.what, shot.what, more]).toEqual(['pennant', 'tent', 'shot', []]);
+    const [banner, tent, flag, shot, ...more] = things(site.destination).filter((t) => !before.some((b) => apart(b, t) < 1e-9 && b.what === t.what));
+    expect([banner.what, tent.what, flag.what, shot.what, more]).toEqual(['pennant', 'roundTent', 'flag', 'shot', []]);
+    expect(flag.y).toBeCloseTo(tent.y + MADE.roundTent[1], 9);
     expect([apart(banner, places.banner), apart(tent, places.tent)]).toEqual([expect.closeTo(0, 9), expect.closeTo(0, 9)]);
     // the tent is open to its front (+z), where the marker is, and behind that the gate
     const look = Math.sin(tent.turn) * (camp.x - tent.x) + Math.cos(tent.turn) * (camp.z - tent.z);

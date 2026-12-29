@@ -25,7 +25,7 @@
 - The waterfall is no glass: its picture is light added to the rock behind it (`FallMaterial` in `src/lib/landscape.ts`).
 
 ## Fire, flags, shadows
-- All flames are one `FlameMaterial` (`src/lib/flames.ts`). Never set `.emissive` on it: that crashes the drawing. A fire that goes from place to place is a carried one (`useFire('carried')`, `components/world/LabFlame.tsx`): the drawings of a standing one begin where its place says, so on somebody who runs they would follow each other too fast, too slowly or backward.
+- All flames are one `FlameMaterial` (`src/lib/flames.ts`). Never set `.emissive` on it: that crashes the drawing. A fire that is no part of a model is made of `LabFlame`s (`components/world/LabFlame.tsx`). The light it throws is there as well, one lamp to a fire: its other flames say `light={false}`, and all of them do where the fire has a stronger lamp of its own (a camp that burns). A campfire, wherever it is, is `<Campfire>`. A fire that goes from place to place is a carried one (`useFire('carried')`, `components/world/LabFlame.tsx`): the drawings of a standing one begin where its place says, so on somebody who runs they would follow each other too fast, too slowly or backward.
 - Flags and banners wave by themselves (`src/lib/cloth.ts`). They are taken out of a model as it loads, once its colors are right, and become `Cloth` meshes with their own material and shadow. No component moves a flag.
 - Shadows of a model: `castAndCatchShadows` (`src/lib/shadows.ts`). Flames and the waterfall cast none, since they are only added to what is behind them, nor does thin glass of any color (`castsShadow`). Jewels do, and so do thicker glass, such as the window with a knight on it, and a mesh that wears something solid as well.
 

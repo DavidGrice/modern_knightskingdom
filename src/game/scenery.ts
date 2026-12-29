@@ -5,9 +5,10 @@
 import { memoEach, memoLast } from '@/lib/memo';
 import { castleStandsOpen } from './castleGates';
 import { CASTLE_AT, CASTLES, RIVAL_WALLS, RIVAL_WALLS_AT, RIVER_BRIDGE, RIVER_BRIDGE_AT, type CastleWorld, type Footing } from './data/castles';
+import { SMOKED } from './data/campBuilds';
 import { CEDRICS_BARS, CEDRICS_CAMP, COURT, DOME, flagOn, guildHall, JOHNS_STORES, SIEGE_CAMP, type SetDown } from './data/dressing';
 import { GUILDS } from './data/guilds';
-import { CAMP_ARMOURY, CAMP_PARTS, HIDEOUT_AT, hideoutSpot, type HideoutSite } from './data/hideouts';
+import { CAMP_ARMOURY, CAMP_PARTS, HIDEOUT_AT, hideoutSpot, type HideoutSite, type CampPart } from './data/hideouts';
 import { NPC_BY_ID } from './data/npcs';
 import { BATTLE_DOME, CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD, NPC_KING, STORM_WORLD } from './data/world';
 import { placeAt } from './data/worlds';
@@ -54,15 +55,17 @@ const cedrics = (found: boolean, beaten: boolean): Setting[] => (
   found ? [about(CEDRIC_CAMP, beaten ? [...CEDRICS_CAMP, ...CEDRICS_BARS] : CEDRICS_CAMP)] : []
 );
 
-/** the canvas of a tent that burns */
-const SMOKED = '#4a3a2a';
-/** A band's camp in the plan of its hideout, on the level ground that was measured there: what of it stands or still burns.
- *  Its men's weapons are gone with the last of it. */
+/** a part of a band's camp as it is now: whole, in the smoke, or what is left of it once it has burnt */
+function partNow({ at: [x, z], of }: CampPart, state: PartState): SetDown[] {
+  if (state === 'charred') return [of[0].what === 'tent' ? { what: 'burntTent', x, z, yaw: of[0].yaw } : { what: 'burntStores', x, z }];
+  return of.map((thing) => ({ ...thing, x: x + thing.x, z: z + thing.z, ...(thing.colour && state === 'burning' ? { colour: SMOKED } : {}) }));
+}
+/** A band's camp in the plan of its hideout, on the level ground that was measured there. Its men's weapons are gone with the
+ *  last of it. */
 function bandsCamp(site: HideoutSite | undefined, ...parts: PartState[]): Setting[] {
-  const of = CAMP_PARTS.flatMap(({ at: [x, z], of: things }, i) => (!parts[i] || parts[i] === 'charred' ? [] : things.map((thing) => ({
-    ...thing, x: x + thing.x, z: z + thing.z, ...(thing.colour && parts[i] === 'burning' ? { colour: SMOKED } : {}),
-  }))));
-  return site && of.length ? [{ ...hideoutSpot(site), y: site.groundY, yaw: strongholdRot(site), of: [...of, ...CAMP_ARMOURY] }] : [];
+  if (!site || !parts[0]) return [];
+  const of = [...CAMP_PARTS.flatMap((part, i) => partNow(part, parts[i])), ...(parts.every((part) => part === 'charred') ? [] : CAMP_ARMOURY)];
+  return [{ ...hideoutSpot(site), y: site.groundY, yaw: strongholdRot(site), of }];
 }
 
 /** The camp of a siege: its banner, where it is struck, and to one side of that its marker with the rest. The way out from

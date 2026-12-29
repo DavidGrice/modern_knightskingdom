@@ -1,62 +1,14 @@
 // What a homestead builds for itself, of the original's loose bricks: a stable, a storehouse, a stockpile and a palisade; and
-// the huts of the village. The original has none of these, so each is laid here brick by brick (builds.ts).
-//
-// A brick is told by its corner: at the left (x), on the ground (up), at the back (z), in studs and in plates. The front is
-// where z is greatest (fronts.ts), and there the doors are.
+// the huts of the village. The original has none of these, so each is laid here brick by brick (laying.ts). The front is where
+// z is greatest (fronts.ts), and there the doors are.
 import { GRID_UNIT, UNIT } from '@/lib/scale';
-import { BROWN, GREY, PLATE_UNITS, STUD_UNITS, layOut, type Brick, type Build } from './builds';
-import { measured, type ModelFile } from './modelSizes';
+import { BROWN, PLATE_UNITS, STUD_UNITS, layOut, type Build } from './builds';
+import { BLUE, board, bricks, HAY, lay, PLATES, plates, post, RED, SACK, steepRoof, STONE, upTo, WOOD } from './laying';
 
-/** stone and timber, in three shades each; the posts and beams that frame a wall, and the daub between those of a hut */
-const STONE = [GREY, '#8f8f8f', '#6f6f6f'], WOOD = ['#7a4d22', '#6b4d2f', '#5c3b1b'], BEAM = BROWN, DAUB = '#e0cd98';
-/** hay, the thatch of a hut, sackcloth, and the roofs: red for the stable, and King Leo's blue for the storehouse */
-const HAY = '#ddc763', THATCH = '#cfa73a', SACK = '#c59567', RED = '#980000', BLUE = '#00169e';
-
-const upTo = (n: number): number[] => Array.from({ length: n }, (_, i) => i);
-const studs = (units: number): number => Math.round(units / STUD_UNITS);
-
-/** a model with its corner at (x, up, z), whichever way it is turned */
-function lay(what: ModelFile, x: number, up: number, z: number, colour?: string, turn = 0): Brick {
-  const [w, , d] = measured(what).map(studs), [across, deep] = turn % 2 ? [d, w] : [w, d];
-  return { what, at: [x + across / 2, up, z + deep / 2], turn, colour };
-}
-
-/** bricks and plates a stud wide, by how many studs they are long */
-const BRICKS = {
-  1: 'basic/00_l300500', 2: 'basic/04_l300400', 3: 'basic/10_l362200', 4: 'basic/12_l301000', 6: 'basic/14_l300900',
-  8: 'basic/18_l300800', 10: 'basic/20_l611100', 12: 'basic/22_l611200',
-} as const satisfies Record<number, ModelFile>;
-const PLATES = {
-  1: 'slim/00_l302400', 2: 'slim/02_l302300', 3: 'slim/06_l362300', 4: 'slim/08_l371000', 6: 'slim/10_l366600', 8: 'slim/12_l346000',
-} as const satisfies Record<number, ModelFile>;
-
-/** End to end from (x, up, z) along x or z: how long each is, and its colour. One without a colour leaves room for something. */
-function row<Long extends number>(kind: Readonly<Record<Long, ModelFile>>, way: 'x' | 'z', x: number, up: number, z: number, of: readonly (readonly [Long, string?])[]): Brick[] {
-  let along = 0;
-  return of.flatMap(([long, colour]) => {
-    const from = along;
-    along += long;
-    if (!colour) return [];
-    return way === 'x' ? lay(kind[long], x + from, up, z, colour, 1) : lay(kind[long], x, up, z + from, colour);
-  });
-}
-const bricks = (way: 'x' | 'z', x: number, up: number, z: number, ...of: (readonly [keyof typeof BRICKS, string?])[]) => row(BRICKS, way, x, up, z, of);
-const plates = (way: 'x' | 'z', x: number, up: number, z: number, ...of: (readonly [keyof typeof PLATES, string?])[]) => row(PLATES, way, x, up, z, of);
-/** a post one stud thick, of so many bricks on one another */
-const post = (x: number, up: number, z: number, high: number, colour: string): Brick[] => upTo(high).map((i) => lay(BRICKS[1], x, up + 3 * i, z, colour));
-/** a steep roof eight studs wide, its ridge along z: how long the slopes are that lie end to end from the back, a few on one
- *  another to either side */
-const SLOPES = { 3: 'wedge/30_l303800', 8: 'wedge/44_l444500' } as const satisfies Record<number, ModelFile>;
-const steepRoof = (up: number, colour: string, ...of: (keyof typeof SLOPES)[]): Brick[] => {
-  const from = of.map((_, i) => of.slice(0, i).reduce((sum, long) => sum + long, 0)), long = of.reduce((sum, n) => sum + n, 0);
-  return [
-    ...upTo(3).flatMap((i) => of.flatMap((n, k) => [lay(SLOPES[n], i, up + 3 * i, from[k], colour), lay(SLOPES[n], 6 - i, up + 3 * i, from[k], colour, 2)])),
-    ...upTo(Math.floor(long / 2)).map((i) => lay('wedge/16_l304300', 3, up + 9, 2 * i, colour)),
-    ...(long % 2 ? [lay('wedge/02_l304800', 3, up + 9, long - 1, colour)] : []),
-  ];
-};
-/** a board that stands on its end, as tall as five bricks */
-const board = (x: number, up: number, z: number, colour: string) => lay('basic/02_l245300', x, up, z, colour);
+/** the posts and beams that frame a wall, and the daub between those of a hut */
+const BEAM = BROWN, DAUB = '#e0cd98';
+/** the thatch of a hut (the stable's roof is red, and the storehouse's blue) */
+const THATCH = '#cfa73a';
 
 /** A wall of stakes, 4 m wide, on a sill of stone: ten of them, a few a little taller than the rest, and each with a point. */
 export const PALISADE: Build = { unit: GRID_UNIT, of: [
@@ -106,7 +58,7 @@ export const STOREHOUSE: Build = { unit: UNIT, of: [
   // the gables, with a hatch to the loft over the door
   ...bricks('x', 2, 16, 1, [4, WOOD[0]]), ...bricks('x', 2, 16, 8, [1, WOOD[0]], [2, WOOD[2]], [1, WOOD[0]]),
   ...[1, 8].flatMap((z) => bricks('x', 3, 19, z, [2, WOOD[1]])),
-  ...steepRoof(16, BLUE, 8, 3),
+  ...steepRoof(16, [8, BLUE], [3, BLUE]),
   // beside the door (no higher than a step on the one side, or whoever is before it as something is built there is shut in)
   lay('scenery/l248900', 0, 0, 9), lay('cylindrical/06_l394100', 6, 0, 9, SACK),
   // (and across the inside, that nobody is caught there when it goes up: testing/traps.ts)
@@ -126,7 +78,7 @@ export const HUT: Build = { unit: UNIT, of: [
   // the front, with a door between two posts of its own
   ...[2, 5].flatMap((x) => post(x, 0, 6, 3, WOOD[2])), lay('arches/04_l618200', 2, 9, 6, WOOD[2], 1), ...[3, 4].map((x) => board(x, 0, 5, WOOD[x % 2])),
   ...[1, 6].flatMap((z) => [...plates('x', 2, 15, z, [4, WOOD[2]]), ...bricks('x', 2, 16, z, [4, DAUB]), ...bricks('x', 3, 19, z, [2, DAUB])]),
-  ...steepRoof(16, THATCH, 8),
+  ...steepRoof(16, [8, THATCH]),
   // (and across the inside, as in the storehouse)
   lay('basic/08_l245400', 2, 0, 3, WOOD[2]), lay('basic/08_l245400', 4, 0, 3, WOOD[2]),
 ] };

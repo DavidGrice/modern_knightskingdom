@@ -22,11 +22,11 @@ import { UNIT } from '@/lib/scale';
 import { buildingsIn } from './byWorld';
 import { cartState } from './carts';
 import { standsAt } from './data/buildables';
-import { isMade, MADE, MODELS, type MadeName, type SetDown, type ThingName } from './data/dressing';
+import { isLaid, isMade, LAID, MADE, MODELS, type MadeName, type SetDown, type ThingName } from './data/dressing';
 import { INTERIORS, pocketFor } from './data/interiors';
 import { KEEP_PART_BY_ID, type KeepState } from './data/keep';
 import { fileOf } from './data/modelSizes';
-import { boxShape, modelShape, shapeOf, tentShape, type Shape } from './data/shapes';
+import { boxShape, buildShape, modelShape, shapeOf, tentShape, type Shape } from './data/shapes';
 import { MERCHANT_CAMP_WALLS } from './data/trade';
 import { SIGNPOST, SIGNPOST_HALF, SIGNPOST_TOP, HUT_PIECE, VILLAGE_HUTS } from './data/world';
 import { dungeonState, type DungeonLayout } from './dungeon';
@@ -70,11 +70,13 @@ const onSockets = (region: string | null) => (keep: KeepState | null, sites: Soc
   }))
 );
 
-/** what the game makes itself is a box of its size, but for these */
+/** What the game makes itself is a box of its size, and what is laid of bricks as solid as those, but for these. (The slopes of a
+ *  tent are no stairs: one would walk over it.) */
 const MADE_AS: Partial<Record<MadeName, () => Shape>> = { crest: () => shapeOf('banner'), tent: () => tentShape(MADE.tent) };
+const madeAs = (what: MadeName): Shape => MADE_AS[what]?.() ?? (isLaid(what) ? buildShape(LAID[what]()) : boxShape(MADE[what]));
 /** What is solid of something that is set down. (A thing that opens has another shape then: `kept` is by whether it is open.) */
 const kept = new Map<boolean | undefined, (what: ThingName) => Shape>([undefined, true, false].map((open) => [open, memoEach((what) => (
-  isMade(what) ? MADE_AS[what]?.() ?? boxShape(MADE[what]) : modelShape(fileOf(MODELS[what].model), UNIT, open)
+  isMade(what) ? madeAs(what) : modelShape(fileOf(MODELS[what].model), UNIT, open)
 ))]));
 const shapeOfThing = ({ what, open }: SetDown): Shape => kept.get(open)!(what);
 

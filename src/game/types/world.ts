@@ -91,6 +91,8 @@ export interface Buildable {
    *  and its battlement, lies to the one side (buildables/footprints.ts's standsAt): so any two of them meet, and one that
    *  is turned about stands on the same line. */
   onItsStone?: true;
+  /** It burns: nobody goes over the flames, however low its stones are, so it is as solid as a box of its size. */
+  burns?: true;
   /** So thin that another such piece may run through it, as two of them do at a corner (buildables/footprints.ts's
    *  crossing). */
   crosses?: true;

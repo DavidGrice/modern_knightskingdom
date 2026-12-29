@@ -4,7 +4,7 @@
 // are drawn at once.
 import { Suspense, useLayoutEffect, useMemo } from 'react';
 import * as THREE from 'three';
-import { BUILDABLE_BY_ID, heightOf, standsAt, type Placing } from '@/game/data/buildables';
+import { BUILDABLE_BY_ID, heightUnlit, standsAt, type Placing } from '@/game/data/buildables';
 import { PASS, seeThrough, TONES, type Tone } from '@/lib/seeThrough';
 import { InstancedSubMeshes, useDisposeSubMeshes, type InstancedNode, type SubMesh } from '../world/InstancedProps';
 import { useShell } from '../world/Piece';
@@ -56,7 +56,7 @@ export default function Ghosts({ of, rising }: { of: readonly Ghost[]; rising?: 
   const kinds = useMemo(() => sorted(of), [of]);
   useLayoutEffect(() => {
     if (rising === undefined || !of.length) return;
-    const foot = Math.min(...of.map(({ y = 0 }) => y)), top = Math.max(...of.map(({ type, y = 0, scale = 1 }) => y + heightOf(type) * scale));
+    const foot = Math.min(...of.map(({ y = 0 }) => y)), top = Math.max(...of.map(({ type, y = 0, scale = 1 }) => y + heightUnlit(type) * scale));
     BELOW.constant = foot + (top - foot) * rising;
     ABOVE.constant = -BELOW.constant;
   }, [of, rising]);
