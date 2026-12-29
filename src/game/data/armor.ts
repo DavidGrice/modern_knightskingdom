@@ -3,8 +3,9 @@
 // ---------------------------------------------------------------------------
 // What the backlog asked for vs. what this pipeline can actually do.
 //
-// A minifig's torso print belongs to its donor's own file, and the original has no plates to wear over it. So the tiers
-// are built here (`Chestplate()`, components/character/gear/armor.tsx): a plate each, with its emblem raised off it.
+// The original has no plates to wear over a chest: its knights have their armor printed on. So whoever wears a tier has the
+// chest of one of them in place of their own, its bare sides in that tier's metal (`PLATES`,
+// components/character/gear/armor.tsx).
 //
 // ---------------------------------------------------------------------------
 // Shape: ONE TIERED SLOT, not three independent ones. `Villager.gear

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createElement } from 'react';
 import * as THREE from 'three';
 import { audio } from '@/lib/audio';
+import { UNIT } from '@/lib/scale';
 import { standFoe } from '@/testing/figure';
 import { mountScene, type Mounted } from '@/testing/scene';
 import { useBoltStore, useEnemyStore, type Bolt } from '@/game/combat';
@@ -9,6 +10,8 @@ import { hitboxes, unregisterHitbox } from '@/game/hitbox';
 import { useGameStore } from '@/game/store/gameStore';
 import type { CharacterConfig, PlacedBuilding } from '@/game/types';
 import Bolts from './Bolts';
+
+vi.mock('@/lib/rig/moulds', async () => (await import('@/testing/scene')).moulds);
 
 const HERO: CharacterConfig = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
 const NORTH = { x: 0, y: 0, z: -30 };
@@ -21,11 +24,13 @@ async function loose(over: Partial<Bolt> = {}): Promise<Bolt> {
   await mounted.frames(30, 1 / 60);
   return bolt;
 }
-/** where a shaft is drawn: its tip and the way it points. (Its middle is what is placed, its tip 0.27 m up the model.) */
-function drawn() {
-  const [shaft] = mounted.scene.children;
-  const way = new THREE.Vector3(0, 1, 0).applyQuaternion(shaft.quaternion);
-  return { tip: shaft.position.clone().addScaledVector(way, 0.27), way };
+/** where a shaft has its tip and its other end, in the frame of the hand that holds it (moulds.test.ts), in units */
+const ENDS = { bolt: [[0, 8.3, 8], [0, 8.3, -8]], arrow: [[12, 4, 0], [-12, 4, 0]] } as const;
+/** where a shaft is drawn: its tip and the way it points */
+function drawn(kind: keyof typeof ENDS = 'bolt') {
+  const shaft = mounted.scene.getObjectByName(kind)!;
+  const [tip, end] = ENDS[kind].map(([x, y, z]) => shaft.localToWorld(new THREE.Vector3(x, y, z).multiplyScalar(UNIT)));
+  return { tip, way: tip.clone().sub(end).normalize() };
 }
 
 beforeEach(async () => {
@@ -46,10 +51,12 @@ afterEach(async () => {
 describe('a shaft, as it is drawn', () => {
   it('sticks in a wall by its tip, straight on the way it came', async () => {
     useGameStore.setState({ buildings: [{ id: 'w', type: 'stonewall', x: 0, z: -10, rot: 0, built: 1 } as PlacedBuilding] });
-    await loose();
-    const { tip, way } = drawn(); // (its stone is 0.4 m thick there)
-    expect([tip.x, tip.z]).toEqual([expect.closeTo(0, 6), expect.closeTo(-9.8 - 0.12, 3)]);
-    expect([way.z, way.y < 0]).toEqual([expect.closeTo(-1, 2), true]); // (and a little down: it has fallen on its way)
+    for (const kind of ['bolt', 'arrow'] as const) {
+      const { id } = await loose({ kind }), { tip, way } = drawn(kind); // (its stone is 0.4 m thick there)
+      expect([tip.x, tip.z], kind).toEqual([expect.closeTo(0, 6), expect.closeTo(-9.8 - 0.12, 3)]);
+      expect([way.z, way.y < 0], kind).toEqual([expect.closeTo(-1, 2), true]); // (and a little down: it has fallen on its way)
+      await mounted.change(() => { useBoltStore.getState().remove(id); });
+    }
   });
 
   it('sticks in somebody where it hit him, and goes with that part of him, turned as he turns', async () => {

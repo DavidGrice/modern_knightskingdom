@@ -3,6 +3,7 @@
 // is worn on, all at the original's size.
 import * as THREE from 'three';
 import { loadedOnce } from '../loadCache';
+import { pictureOn } from '../modelPictures';
 import { UNIT } from '../scale';
 import { loadDonor } from './donors';
 import { gripOn, metalOn, type Grip, type Metal } from './finishes';
@@ -23,6 +24,11 @@ export const MOULDS = {
   bullshield: ['minifigcedricbull01', 44],
   helmet: ['minifiggenericgood00', 25],
   hood: ['minifiggenericgood00', 27], // (with the face that looks out of it)
+  horns: ['minifigcedricbull01', 26], // on Cedric's helmet
+  // chests with armor printed on them: the good knights' plate, Storm's gilded one, and the King's, with his lion
+  knightly: ['minifiggenericgood00', 22],
+  gilded: ['minifigprincessstorm00', 18],
+  royal: ['minifigkingleo01', 22],
 } as const satisfies Record<string, readonly [figure: string, part: number]>;
 
 export type Mould = keyof typeof MOULDS;
@@ -50,6 +56,11 @@ const PIECES: Partial<Record<Mould, Pieces>> = {
   bow: (low, high) => (Math.max(-low.z, high.z) < 0.1 ? 'own' : low.y > 24 || high.y < -16 ? 'metal' : 'grip'),
   arrow: (low) => (low.x > 7.9 ? 'metal' : 'own'),
   bolt: (low) => (low.z > 4.8 ? 'metal' : 'own'),
+  horns: () => 'metal',
+  // (but for the picture)
+  knightly: () => 'metal',
+  gilded: () => 'metal',
+  royal: () => 'metal',
 };
 
 /** `thing` made of other stuff: it shares its shape, and has its triangles in the order of what they are made of */
@@ -69,7 +80,7 @@ function madeOf(thing: THREE.Mesh, pieces: Pieces, metal: Metal, grip: Grip): TH
         low.min(corner);
         high.max(corner);
       }
-      const was = own[materialIndex], piece = pieces(low, high);
+      const was = own[materialIndex], piece = pictureOn(was) ? 'own' : pieces(low, high);
       const is = piece === 'metal' ? metalOn(was, metal, grip) : piece === 'grip' ? gripOn(was, metal, grip) : was;
       if (!triangles.has(is)) triangles.set(is, []);
       triangles.get(is)!.push(...three);
@@ -94,6 +105,31 @@ export const loadMould = loadedOnce(async ({ mould, metal, grip = 'plain' }: Mad
   if (!thing) throw new Error(`"${figure}" has no ${mould}`);
   return pieces && metal ? madeOf(thing, pieces, metal, grip) : thing;
 }, ({ mould, metal = '', grip = 'plain' }) => (metal ? `${mould}|${metal}|${grip}` : mould));
+
+/** a shaft of another length: from `from` to `to`, up and down from the hand, and at its upper end so much as thick as below */
+export interface Sawn { from: number; to: number; tip?: number }
+/** The shaft of the spear alone, sawn and whittled to that. */
+export const loadShaft = loadedOnce(async ({ from, to, tip = 1 }: Sawn): Promise<THREE.Mesh> => {
+  const spear = await loadMould({ mould: 'spear' }), corners = spear.geometry.getAttribute('position');
+  const all = Array.from({ length: corners.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(corners, i).divideScalar(UNIT));
+  const at: THREE.Vector3[] = [], facing: THREE.Vector3[] = [];
+  for (let i = 0; i < all.length; i += 3) {
+    const three = all.slice(i, i + 3), low = three.filter(({ y }) => y < SHAFT.foot).length;
+    if (!low || three.some(({ x, y, z }) => y > SHAFT.top || Math.hypot(x, z) > SHAFT.thick)) continue;
+    // its sides go on to where it is sawn off, and there it has an end as below. (In the file every face looks inward.)
+    at.push(...three.map(({ x, y, z }) => (y < SHAFT.foot ? new THREE.Vector3(x, from, z) : new THREE.Vector3(x * tip, to, z * tip))));
+    facing.push(...three.map(({ x, z }) => (low === 3 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(-x, 0, -z).normalize())));
+    if (low < 3) continue;
+    at.push(...three.map(({ x, z }) => new THREE.Vector3(x * tip, to, z * tip)).reverse());
+    facing.push(...three.map(() => new THREE.Vector3(0, -1, 0)));
+  }
+  const shaft = spear.clone();
+  shaft.geometry = new THREE.BufferGeometry().setFromPoints(at.map((corner) => corner.multiplyScalar(UNIT)));
+  shaft.geometry.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(facing.flatMap((way) => way.toArray())), 3));
+  return shaft;
+}, ({ from, to, tip = 1 }) => [from, to, tip].join(' '));
+/** what of the spear is its shaft: all that starts under `foot`, does not reach over `top` and is no thicker than this */
+const SHAFT = { foot: -13, top: 26.5, thick: 1.65 };
 
 /** Loads them all ahead of the first who takes one in his hand. A failed load is reported by whoever wants the thing. */
 export function preloadMoulds(): void {

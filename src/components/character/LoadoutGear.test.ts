@@ -9,6 +9,7 @@ import { mountScene, type Mounted } from '@/testing/scene';
 import LoadoutGear from './LoadoutGear';
 
 vi.mock('@/lib/rig/moulds', async () => (await import('@/testing/scene')).moulds);
+vi.mock('@/game/models', async () => (await import('@/testing/models')).models);
 
 let world: Mounted | null = null;
 afterEach(async () => { await world?.unmount(); world = null; });
@@ -20,7 +21,7 @@ const mount = async (props: Props, rig = bareRig()) => {
   return rig;
 };
 
-/** the things hung on a joint or in a hand: the original's by their names, those built of blocks as so many blocks */
+/** the things hung on a joint or in a hand: the original's by their names, those laid of bricks as so many meshes */
 const on = (joint: THREE.Object3D): (string | number)[] => {
   const names = joint.children.filter(({ name }) => !/^(joint|grip)_/.test(name)).flatMap(meshesOf).map(({ name }) => name);
   return names.some((name) => !name) ? [names.length] : names;
@@ -30,7 +31,7 @@ const hung = async (props: Props) => {
   return Object.fromEntries(Object.entries({ right, left, head, body, hips }).map(([where, joint]) => [where, on(joint)]).filter(([, things]) => things.length));
 };
 const FULL = { helmet: true, chestplate: 'forged', carrier: 'basket' } as const;
-const WORN = { head: ['helmet', 'hood'], body: [6], hips: [2] };
+const WORN = { head: ['helmet', 'hood'], body: ['blued gilded'], hips: [1] };
 
 describe('LoadoutGear', () => {
   it('hangs nothing until the rig is ready', async () => {
@@ -62,8 +63,8 @@ describe('LoadoutGear', () => {
     expect(await hung({ gear: { helmet: true } })).toEqual({ head: ['helmet', 'hood'] });
     const iron = await hung({ gear: { chestplate: 'iron' } });
     expect(await hung({ gear: { chestplate: true } })).toEqual(iron);
-    expect(await hung({ gear: { chestplate: 'crested' } })).toEqual({ body: [10] });
-    expect(await hung({ gear: { carrier: 'cart' } })).toEqual({ hips: [5] });
+    expect(await hung({ gear: { chestplate: 'crested' } })).toEqual({ body: ['gold royal'] });
+    expect(await hung({ gear: { carrier: 'cart' } })).toEqual({ hips: [3] });
   });
 
   it('Tam: never a crossbow, never a carrier — whatever his record says', async () => {

@@ -3,7 +3,7 @@
 // figures fight with, and the stable's tools.
 import type { ReactNode } from 'react';
 import Moulded from '../character/gear/Moulded';
-import { Hammer, Pickaxe } from '../character/gear/tools';
+import { Hammer, HAMMER_TOP, Pickaxe } from '../character/gear/tools';
 import { layOut } from '@/game/data/builds';
 import { railOf } from '@/game/data/hallBuilds';
 import { UNIT } from '@/lib/scale';
@@ -51,7 +51,7 @@ export function ToolRail() {
   return (
     <Rail long={4}>
       <Leant x={-0.15} foot={10 * UNIT} turn={Math.PI / 2}><Pickaxe /></Leant>
-      <Leant x={0.38} foot={19.6 * UNIT} turn={Math.PI / 2} head><Hammer /></Leant>
+      <Leant x={0.33} foot={HAMMER_TOP} turn={Math.PI / 2} head><Hammer /></Leant>
     </Rail>
   );
 }

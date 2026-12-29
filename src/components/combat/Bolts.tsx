@@ -4,13 +4,20 @@
 import { useRef } from 'react';
 import * as THREE from 'three';
 import { useBoltStore, stepBolt, type Bolt } from '@/game/combat';
+import { UNIT } from '@/lib/scale';
+import Moulded from '../character/gear/Moulded';
 import { useWorldFrame } from '../world/useWorldFrame';
 
-/** a shaft is modelled standing on end, its tip up */
+/** a shaft is drawn standing on end, its tip up */
 const UP = new THREE.Vector3(0, 1, 0);
 /** how far its tip is ahead of its middle, which is the spot that is flown, and how much of it goes into whatever it
  *  sticks in (metres) */
-const TIP: Record<Bolt['kind'], number> = { arrow: 0.355, bolt: 0.27, spell: 0 };
+const TIP: Record<Bolt['kind'], number> = { arrow: 12 * UNIT, bolt: 8 * UNIT, spell: 0 };
+/** how the original's are laid for that: an arrow lies along x, 4 of its units over the hand with the bow, a bolt along z,
+ *  8.3 over that with the crossbow */
+const LIES = {
+  arrow: { position: [4 * UNIT, 0, 0], rotation: [0, 0, Math.PI / 2] }, bolt: { position: [0, 0, 8.3 * UNIT], rotation: [-Math.PI / 2, 0, 0] },
+} as const;
 const DEEP = 0.12;
 
 const way = new THREE.Vector3();
@@ -19,7 +26,6 @@ function BoltMesh({ bolt }: { bolt: Bolt }) {
   const group = useRef<THREE.Group>(null);
   const remove = useBoltStore((s) => s.remove);
   const { kind } = bolt;
-  const arrow = kind === 'arrow';
 
   useWorldFrame((_, dt) => {
     if (stepBolt(bolt, dt)) {
@@ -53,22 +59,8 @@ function BoltMesh({ bolt }: { bolt: Bolt }) {
           </mesh>
         </>
       ) : (
-        <>
-          <mesh>
-            <cylinderGeometry args={[arrow ? 0.014 : 0.02, arrow ? 0.014 : 0.02, arrow ? 0.6 : 0.42, 5]} />
-            <meshStandardMaterial color="#6b4a2a" roughness={0.8} />
-          </mesh>
-          <mesh position-y={arrow ? 0.32 : 0.22}>
-            <coneGeometry args={[arrow ? 0.022 : 0.035, arrow ? 0.07 : 0.1, 5]} />
-            <meshStandardMaterial color="#9a9aa0" metalness={0.5} roughness={0.4} />
-          </mesh>
-          {arrow && [0, 1, 2].map((i) => (
-            <mesh key={i} position-y={-0.24} rotation-y={(i / 3) * Math.PI * 2}>
-              <boxGeometry args={[0.002, 0.09, 0.05]} />
-              <meshStandardMaterial color="#e8d9b0" roughness={0.9} />
-            </mesh>
-          ))}
-        </>
+        // (as the crossbow and the bow have it, its middle here and its tip up)
+        <group {...LIES[kind]}><Moulded mould={kind} /></group>
       )}
     </group>
   );

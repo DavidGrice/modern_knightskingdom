@@ -6,6 +6,7 @@ import { useMemo } from 'react';
 import * as THREE from 'three';
 import { shellOf } from '@/lib/fold';
 import { memoEach } from '@/lib/memo';
+import { meshesOf } from '@/lib/meshesOf';
 import { castAndCatchShadows } from '@/lib/shadows';
 import { BUILDABLE_BY_ID } from '@/game/data/buildables';
 import type { Build } from '@/game/data/builds';
@@ -57,8 +58,12 @@ export default function Piece({ type, position = [0, 0, 0], yaw = 0, scale = 1 }
 
 /** What is laid of bricks and is no piece of the catalogue: given as a piece is, */
 export const useLaid = (build: Build): THREE.Group => useBuild(build)!;
-/** ...and as it stands */
-export function Laid({ build }: { build: Build }) {
-  const laid = useLaid(build), instance = useMemo(() => laid.clone(true), [laid]);
+/** ...and as it stands. `mesh`: how its meshes are drawn, where that is not as those of a piece are. */
+export function Laid({ build, mesh }: { build: Build; mesh?: Partial<Pick<THREE.Mesh, 'castShadow' | 'onBeforeRender' | 'onAfterRender'>> }) {
+  const laid = useLaid(build), instance = useMemo(() => {
+    const own = laid.clone(true);
+    if (mesh) for (const one of meshesOf(own)) Object.assign(one, mesh);
+    return own;
+  }, [laid, mesh]);
   return <primitive object={instance} />;
 }
