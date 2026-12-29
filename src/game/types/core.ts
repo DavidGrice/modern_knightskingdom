@@ -85,10 +85,16 @@ export interface FigureLook {
   handColor?: number;
   legColor?: number;
   hipColor?: number;
+  /** the torso's own colour. Whoever has one wears plain cloth all over: nothing printed is left on them that has a colour here. */
+  shirtColor?: number;
+  /** that of all they have on their heads: a hat, a hood, or the close cap under a visor, which without it is their hair */
+  headgearColor?: number;
+  /** without what comes off that: a visor and its feathers, a crown */
+  bareHead?: boolean;
 }
 
-/** the player's own look, of which every colour was chosen */
-export interface CharacterConfig extends Required<FigureLook> {
+/** the player's own look, of which every colour was chosen: a knight wears what is printed on him */
+export interface CharacterConfig extends Omit<Required<FigureLook>, 'shirtColor' | 'headgearColor' | 'bareHead'> {
   /** calling picked at creation (data/classes.ts); absent on older saves */
   classId?: string;
 }

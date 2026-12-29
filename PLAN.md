@@ -15,7 +15,7 @@ Three things decide what gets built:
 
 ## What is there today
 
-- **Home:** building from single bricks to whole castles, a keep with a great hall, a stable with your horses in its stalls, villagers with trades, farming, cooking, smithing, enchanting, seasons, weather, day and night.
+- **Home:** building from single bricks to whole castles, a keep with a great hall, a stable with your horses in its stalls, villagers in straw hats, hoods and plain cloth, each with a trade, farming, cooking, smithing, enchanting, seasons, weather, day and night.
 - **Large castles that stay quick:** pieces of one kind are drawn all at once, so a castle of a thousand pieces costs hardly more than one of three hundred.
 - **Fighting:** sword, halberd, spear, crossbow and longbow, on foot and on horseback; blocking, dodging, knockdowns; siege engines that swing, turn and shoot like the original's.
 - **Raids:** raiders come by the road at any hour after a horn has warned you, with rams and ladders. They steal from your stores, and a lost raid tears buildings down. Guards carry weapons from your forge, stand on your walls and follow orders. Mark the enemies you see with a key, and they light up, also through walls: for a while your side knows where they are and goes for them first. Cedric and two dragons come themselves.
@@ -64,7 +64,7 @@ Weapons made to your own choice: the metal gives their color, and jewels (ruby, 
 
 ### Ideas, not decided
 - **For the interface:** your own coat of arms everywhere, the large map as a table with little figures, a raid played back on the map, a chronicle that draws itself, a steward one can ask, letters by raven, styles that change with the season or have to be earned, your castle as a building booklet.
-- **For the world:** villagers who look like villagers, real studs on bricks close by, an orange sunset, stronger wind in storms.
+- **For the world:** real studs on bricks close by, an orange sunset, stronger wind in storms.
 - **Set aside in October,** with reasons: [the older plan, "Deferred, and why"](docs/history/FEATURE_PLAN.md#deferred-and-why).
 
 ## Decided, and still holding

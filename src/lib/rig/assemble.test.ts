@@ -4,7 +4,7 @@ import { hasFile } from '@/testing/assets';
 import { materialsOf, meshesOf } from '../meshesOf';
 import { loadObjMtl } from '../obj/load';
 import { UNIT } from '../scale';
-import { assembleRiggedMinifig } from './assemble';
+import { assembleRiggedMinifig, lookKey } from './assemble';
 import { CLIP_FPS } from './clips';
 import { loadDonor } from './donors';
 import type { FigureInFile } from './figures';
@@ -82,6 +82,33 @@ describe.skipIf(!hasFile('/assets/minifigs/minifigkingleo00.obj') || !hasFile('/
     expect(now.map((material, i) => material === was[i])).toEqual(was.map(({ map }) => !!map));
   });
 
+  it('wear plain cloth in the colour of their shirt, where they have one: nothing printed is left but the face', async () => {
+    const own = (joints: Record<RigBone, THREE.Group>, bone: RigBone) => meshesOf(joints[bone]).filter((mesh) => mesh.parent === joints[bone]);
+    const wears = (joints: Record<RigBone, THREE.Group>, bone: RigBone) => own(joints, bone).flatMap(materialsOf) as THREE.MeshStandardMaterial[];
+    const colours = (materials: THREE.MeshStandardMaterial[]) => [...new Set(materials.map(({ color }) => color.getHexString()))];
+    const look = { headDonor: 'minifigjohnmayne00', bodyDonor: 'minifigrichardstrong00', armColor: 24, handColor: 18, legColor: 28, hipColor: 32 };
+    const [knight, folk] = [(await assembleRiggedMinifig(look)).joints, (await assembleRiggedMinifig({ ...look, shirtColor: 20, headgearColor: 36 })).joints];
+    expect((['body', 'hips'] as const).map((bone) => wears(knight, bone).some(({ map }) => map))).toEqual([true, true]); // (Richard's mail and belt)
+    for (const bone of BONES.filter((bone) => bone !== 'head')) expect(wears(folk, bone).filter(({ map }) => map), bone).toEqual([]);
+    expect([colours(wears(folk, 'body')), colours(wears(folk, 'hips')), colours(wears(folk, 'leftleg'))]).toEqual([['f80000'], ['ffffff'], ['20a015']]);
+    // his face and his skin are his own, and all the rest of his head is his hat
+    const [was, now] = [wears(knight, 'head'), wears(folk, 'head')];
+    expect(now.map((material, i) => material === was[i])).toEqual(was.map(({ map, name }) => !!map || name.startsWith('glit018')));
+    expect(colours(now.filter((material, i) => material !== was[i]))).toEqual(['303030']);
+    // ...and nobody else who has that body is dressed with him
+    expect(wears((await assembleRiggedMinifig(look)).joints, 'body').some(({ map }) => map)).toBe(true);
+  });
+
+  it.each([['minifiggenericgood00', 1], ['minifigprincessstorm00', 1], ['minifigkingleo00', 1], ['minifigqueenleonora00', 0]])(
+    'go bareheaded without a visor, feathers or a crown, but never without a face: %s takes off %i',
+    async (name, off) => {
+      const heads = await Promise.all([undefined, true].map(async (bareHead) => (await assembleRiggedMinifig({ headDonor: name, bodyDonor: name, bareHead })).joints.head));
+      const [all, bare] = heads.map((head) => head.children.filter((part): part is THREE.Mesh => part instanceof THREE.Mesh));
+      expect([all.length - bare.length, bare.length]).toEqual([off, 1]);
+      expect(materialsOf(bare[0]).some((material) => (material as THREE.MeshStandardMaterial).map)).toBe(true);
+    },
+  );
+
   it('are 1.75 m tall, one like the other, and what they wear on their heads comes on top', async () => {
     const tall = async (name: string) => {
       const { group } = await assembleRiggedMinifig(lookOf(name));
@@ -141,4 +168,16 @@ describe.skipIf(!hasFile('/assets/minifigs/minifigkingleo00.obj') || !hasFile('/
       expect(turned).toBeGreaterThan(0.05);
     },
   );
+});
+
+describe('two looks', () => {
+  it('are told apart by all that a figure is put together from, and not by a name', () => {
+    const look = { name: 'Edda', headDonor: 'a', bodyDonor: 'a', armColor: 1, handColor: 1, legColor: 1, hipColor: 1 };
+    const others = [
+      { headDonor: 'b' }, { bodyDonor: 'b' }, { armColor: 2 }, { handColor: 2 }, { legColor: 2 }, { hipColor: 2 },
+      { shirtColor: 2 }, { headgearColor: 2 }, { bareHead: true },
+    ].map((other) => lookKey({ ...look, ...other }));
+    expect(new Set([lookKey(look), ...others]).size).toBe(10);
+    expect(lookKey({ ...look, name: 'Hilda' } as typeof look)).toBe(lookKey(look));
+  });
 });

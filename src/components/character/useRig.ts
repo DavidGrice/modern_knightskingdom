@@ -2,7 +2,7 @@
 // A brick figure for a component that draws it, or something of it.
 import { useEffect, useState } from 'react';
 import type { FigureLook } from '@/game/types';
-import { assembleRiggedMinifig, type RiggedMinifig } from '@/lib/minifigRig';
+import { assembleRiggedMinifig, lookKey, type RiggedMinifig } from '@/lib/minifigRig';
 
 /** The figure of a look, and another when that changes (its name is no part of it); null until it has been put together. */
 export function useRig(look: FigureLook | null): RiggedMinifig | null {
@@ -14,6 +14,6 @@ export function useRig(look: FigureLook | null): RiggedMinifig | null {
       .then((made) => { if (wanted) setRig(made); })
       .catch((e) => console.error('rig assembly failed', e));
     return () => { wanted = false; };
-  }, [look?.headDonor, look?.bodyDonor, look?.armColor, look?.handColor, look?.legColor, look?.hipColor]);
+  }, [look && lookKey(look)]);
   return rig;
 }
