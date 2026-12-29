@@ -174,7 +174,7 @@ describe('what a save holds', () => {
     const it = JSON.parse(`{
       "floor": "wheel", "shield": "constructor", "made": ["round", "round", "lion", "x", 4], "won": ["hook", "constructor"], "old": ["combat3", "combat5", "x1", "farming1"],
       "laid": {
-        "knight": { "farming.1": [0, 0, 0], "combat.1": [2, 0, 0], "combat.2": [0, 1, 4], "combat.3": [0, 1.5, 0], "combat.4": [8, 8, 0], "__proto__": [0, 0, 0], "x": [0, 0, 0], "mining.1": "x", "mining.2": [-1, 5, 0], "mining.3": [4, 4, 0] },
+        "knight": { "farming.1": [0, 0, 0], "combat.1": [2, 0, 0], "combat.2": [0, 1, 4], "combat.3": [0, 1.5, 0], "combat.4": [8, 8, 0], "combat.5": "x", "__proto__": [0, 0, 0], "x": [0, 0, 0], "mining.2": [-1, 5, 0], "mining.1": [99, 0, 0], "mining.5": [16, 7, 0], "mining.3": [4, 4, 0] },
         "x": { "farming.1": [0, 0, 0] }, "round": 7
       },
       "poured": { "lion": "8", "keep": "zz", "bull": 5 }, "extra": { "combat": 12, "farming": -3, "mining": 1.5, "x": 9 }

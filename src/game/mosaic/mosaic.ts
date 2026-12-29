@@ -6,7 +6,7 @@ import { levelFromXp } from '../data/ranks';
 import { CLASP_LEVEL, FLOORS, FLOOR_IDS, neighborsOn, type FloorId } from './floors';
 import { PICTURE_IDS, PICTURE_STONES, pouredFrom, pouredIn, type PictureId, type Poured } from './pictures';
 import { LAST_PLATE, SKILL_IDS, claspOf, isWon, plateOf, type PlateId, type Stone } from './plates';
-import { PLACES, SHIELDS, SHIELD_IDS, placeAt, type ShieldId } from './shields';
+import { PLACES, ROW, SHIELDS, SHIELD_IDS, placeAt, type ShieldId } from './shields';
 
 /** where a plate lies: its upper left corner, and how many quarter turns to the right */
 export type Spot = readonly [x: number, y: number, turn: number];
@@ -118,7 +118,8 @@ export function mended(from: unknown): Mosaic {
       for (const [id, spot] of Object.entries(thing(laid))) {
         if (!Array.isArray(spot) || spot.length !== 3 || !spot.every(Number.isInteger) || spot[2] < 0 || spot[2] > 3) continue;
         const stones = stonesAt(id, spot as unknown as Spot);
-        if (!stones || (spot[0] as number) < 0 || (spot[1] as number) < 0) continue;
+        // (a place is one number, so a corner beside the shield could read as one on it)
+        if (!stones || (spot as number[]).some((at) => at < 0 || at >= ROW)) continue;
         if (stones.some(({ place }) => !SHIELDS[shield].has[place] || taken.has(place))) continue;
         for (const { place } of stones) taken.add(place);
         kept[id] = spot as unknown as Spot;
