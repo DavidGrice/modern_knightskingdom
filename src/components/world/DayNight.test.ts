@@ -8,6 +8,7 @@ import { playerState } from '@/game/playerState';
 import { SKIES, skyOver, type SkyId } from '@/game/data/skies';
 import { useAppStore } from '@/game/store/appStore';
 import { useGameStore } from '@/game/store/gameStore';
+import { audio } from '@/lib/audio';
 import { mountScene } from '@/testing/scene';
 import DayNight from './DayNight';
 import { GameSky } from './Sky';
@@ -159,6 +160,16 @@ describe('in a place that has both the open and what lies under it', () => {
     useGameStore.setState({ destination: 'dungeon' });
     await frames(1);
     expect(fogOf(scene).far).toBe(HAZE.crypt.far);
+    await unmount();
+  });
+});
+
+describe('what is heard of the land round one', () => {
+  it('is nothing under the ground, and is there again outside', async () => {
+    useGameStore.setState({ destination: 'jewel-deeps' });
+    const { frames, unmount } = await mountScene(createElement(DayNight));
+    const at = async (under: number) => { worldEnv.under = under; await frames(1); return audio.ambienceBiome; };
+    expect([await at(0), await at(0.4), await at(1), await at(0)]).toEqual(['meadow', 'meadow', 'silent', 'meadow']);
     await unmount();
   });
 });

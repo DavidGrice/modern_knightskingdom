@@ -27,11 +27,12 @@
     0 8px 20px rgba(0, 0, 0, 0.4);
   padding: 16px;
   display: grid; grid-template-columns: 2fr 1fr;
-  grid-template-areas: "roads roads" "frontier landmarks";
+  grid-template-areas: "roads roads" "own own" "frontier landmarks";
   gap: 16px;
 }
 .tm-compass { position: absolute; top: 10px; right: 14px; font-size: 20px; opacity: 0.6; }
 .tm-region-roads { grid-area: roads; }
+.tm-region-own { grid-area: own; }
 .tm-region-frontier { grid-area: frontier; min-width: 0; }
 .tm-region-landmarks { grid-area: landmarks; min-width: 0; }
 .tm-region-title {
@@ -104,7 +105,7 @@
 
 @media (max-width: 720px) {
   .tm-body { flex-direction: column; }
-  .tm-surface { grid-template-columns: 1fr; grid-template-areas: "roads" "frontier" "landmarks"; }
+  .tm-surface { grid-template-columns: 1fr; grid-template-areas: "roads" "own" "frontier" "landmarks"; }
   .tm-detail { width: 100%; }
 }
 }

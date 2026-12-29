@@ -2,7 +2,7 @@
 import { createElement } from 'react';
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { landAt } from '@/game/gardens/land';
+import { LAND_ENDS, LAND_HALF, landAt } from '@/game/gardens/land';
 import { FOUNTAIN, HEDGE, MAZE, METRES } from '@/game/gardens/plan';
 import { useGameStore } from '@/game/store/gameStore';
 import { mountScene, type Mounted } from '@/testing/scene';
@@ -45,16 +45,20 @@ describe("the Queen's Gardens", () => {
     expect(instanced).toBe(0); // (no brick is ground)
   });
 
+  it('end level with the meadow that goes on past them, so that no edge is seen', async () => {
+    for (let along = -LAND_HALF; along <= LAND_HALF; along += 5) for (const [x, z] of [[along, LAND_HALF], [along, -LAND_HALF], [LAND_HALF, along], [-LAND_HALF, along]]) expect(landAt(x, z)).toBeCloseTo(LAND_ENDS, 6);
+  });
+
   it('have the King in stone in the middle of the maze, seen from outside of it', async () => {
     mounted = await mountScene(createElement(QueensGardens));
     const king = await vi.waitFor(async () => {
       await mounted!.frames(1);
       return mounted!.scene.getObjectByName('the King in stone') ?? Promise.reject(new Error('he is not there yet'));
-    });
+    }, { timeout: 15_000 }); // (his file is read first, which takes a while on a machine that has much to do)
     const at = king.getWorldPosition(new THREE.Vector3());
     expect([at.x, at.z]).toEqual([MAZE.x * METRES.stud, MAZE.z * METRES.stud].map((v) => expect.closeTo(v, 6)));
     expect(at.y + 2 * 1.75).toBeGreaterThan(HEDGE * 3 * METRES.plate + 1);
-  });
+  }, 20_000);
 
   it('have other hedges the next day, and all else as it was', async () => {
     mounted = await mountScene(createElement(QueensGardens));

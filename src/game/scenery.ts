@@ -11,7 +11,8 @@ import { GUILDS } from './data/guilds';
 import { CAMP_ARMOURY, CAMP_PARTS, HIDEOUT_AT, hideoutSpot, type HideoutSite, type CampPart } from './data/hideouts';
 import { NPC_BY_ID } from './data/npcs';
 import { BATTLE_DOME, CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD, NPC_KING, STORM_WORLD } from './data/world';
-import { placeAt } from './data/worlds';
+import { placeAt, WORLD_DESTINATION_BY_ID } from './data/worlds';
+import { DRESSING } from './gardens/plan';
 import { campParts, type PartState } from './hideoutCamp';
 import { siegeAt, type Siege } from './siegeCamp';
 import { useGameStore } from './store/gameStore';
@@ -43,6 +44,8 @@ const ALWAYS: readonly (Setting & { world: string })[] = [
   { world: STORM_WORLD, ...about(BATTLE_DOME, DOME) },
   // (its open side is on -z, as whoever looks north has what they look at)
   ...GUILDS.map(({ world, hall, colour }) => ({ world, ...hall, of: guildHall(colour) })),
+  // (its heights are told from the lawn, and the middle of the place is a walk that is laid over that)
+  { world: 'queens-gardens', ...about(WORLD_DESTINATION_BY_ID['queens-gardens'].origin, DRESSING), y: 0 },
 ];
 
 /** the castle of a world, if it has one, with its gate open or shut */

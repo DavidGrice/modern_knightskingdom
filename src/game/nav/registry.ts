@@ -1,7 +1,7 @@
 'use client';
 // CLN-14 · which NavGrid serves which region (home, each destination's window grid, the Crypt), moved verbatim out
 // of game/navgrid.ts.
-import { SCOPED_DESTINATIONS, WORLD_DESTINATION_BY_ID } from '../data/worlds';
+import { isOwnPlace, SCOPED_DESTINATIONS, WORLD_DESTINATION_BY_ID } from '../data/worlds';
 import { dungeonState, type DungeonLayout } from '../dungeon';
 import navgridConfig from '../../ai/config/navgrid.json';
 import { CELL, HOME_HALF, NavGrid } from './grid';
@@ -117,7 +117,7 @@ export function getNavGrid(region: string | null): NavGrid {
     originX: dest.origin.x,
     originZ: dest.origin.z,
     halfExtent: cfg.halfExtent,
-    cellSize: cfg.cellSize,
+    cellSize: isOwnPlace(region) ? cfg.amongBricks : cfg.cellSize,
     mode: 'window',
     recentreAt: cfg.recentreAt,
     maxStep: cfg.maxStep,
@@ -162,7 +162,7 @@ export function navShutAway(x: number, z: number): boolean {
 
 /** A way across the home grid (NavGrid.findPath; `wide`: for a wide walker, the merchant leading his team). */
 export function findPath(
-  sx: number, sz: number, tx: number, tz: number, maxNodes = 4000, wide = false,
+  sx: number, sz: number, tx: number, tz: number, maxNodes?: number, wide = false,
 ): { x: number; z: number }[] | null {
   return homeGrid.findPath(sx, sz, tx, tz, maxNodes, 0, wide);
 }
@@ -177,7 +177,7 @@ function foesGrid(region: string | null): NavGrid | null {
 /** G-15b · a way across a destination's own grid — its window round the player — for an enemy in that world, who went
  *  straight at his mark through all that stands there (home's grid has no cell there). Null where there is no such grid. */
 export function findPathIn(
-  region: string, sx: number, sz: number, tx: number, tz: number, maxNodes = 4000,
+  region: string, sx: number, sz: number, tx: number, tz: number, maxNodes?: number,
 ): { x: number; z: number }[] | null {
   return foesGrid(region)?.findPath(sx, sz, tx, tz, maxNodes) ?? null;
 }

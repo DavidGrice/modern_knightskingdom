@@ -25,8 +25,8 @@ export interface NavAgent {
    *  wave, just without being able to name itself out of the scan. */
   id?: string;
   /** a wide walker — the merchant, leading his team (Merchant.tsx): its way is found for its breadth (NavGrid.findPath's
-   *  `wide`), and it steers on from a corner of that way only once within WIDE_REACH of it, rather than the 1.1 m every
-   *  other walker cuts its corners by, so that it keeps to the room its way was found with. Absent: an ordinary walker. */
+   *  `wide`), and it steers on from a corner of that way only once within WIDE_REACH of it, rather than the 1.1 cells
+   *  every other walker cuts its corners by, so that it keeps to the room its way was found with. Absent: an ordinary walker. */
   wide?: boolean;
   nav?: { pts: { x: number; z: number }[]; i: number; t: number; tx: number; tz: number };
 }
@@ -270,7 +270,8 @@ export function navSteer(
     n.pts = grid.findPath(agent.x, agent.z, tx, tz, undefined, undefined, agent.wide) ?? [];
     n.i = 0;
   }
-  const reach = agent.wide ? WIDE_REACH : 1.1;
+  // (how near a point of the way counts as there: a little over a cell, or whoever goes by smaller ones would cut its corners)
+  const reach = agent.wide ? WIDE_REACH : 1.1 * grid.cellSize;
   // A wide walker steers on for the target itself from the corner before a plan's last point that is only the centre
   // of the target's own cell (findPath's plan to a point ends there): that point can lie to one side of the target or
   // beyond it as he comes to it, and the step to it and back would swing his team round at his shoulder. His timing

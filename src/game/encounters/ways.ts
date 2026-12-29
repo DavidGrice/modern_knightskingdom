@@ -8,11 +8,12 @@ import { isNpcRevealed, NPCS } from '../data/npcs';
 import { roadWays } from '../data/road';
 import { MERCHANT_SPOT } from '../data/trade';
 import { POND } from '../data/world';
-import { TEMPLATE_ARRIVAL_SPAWN, WORLD_DESTINATION_BY_ID } from '../data/worlds';
+import { isOpenWorld, isOwnPlace, TEMPLATE_ARRIVAL_SPAWN, WORLD_DESTINATION_BY_ID } from '../data/worlds';
 import type { Spot } from './types';
 
-/** whether anybody travels there at all: not under the ground, nor in a ring, nor on a challenge ground */
-export const traveled = (world: string | null): boolean => world === null || world in TEMPLATE_ARRIVAL_SPAWN;
+/** whether anybody travels there at all: not under the ground, nor in a ring, nor on a challenge ground, nor (so far) where the
+ *  game has laid a place of its own */
+export const traveled = (world: string | null): boolean => world === null || (isOpenWorld(world) && !isOwnPlace(world));
 
 /** who lives in a world, and where */
 const residentsOf = (world: string) => NPCS.filter((n) => n.world === world);

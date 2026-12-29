@@ -32,6 +32,7 @@ import { SIGNPOST, SIGNPOST_HALF, SIGNPOST_TOP, HUT_PIECE, VILLAGE_HUTS } from '
 import { dungeonState, type DungeonLayout } from './dungeon';
 import { roundsOf, useRoad } from './encounters/onTheRoad';
 import { groundVersion, groundYIn } from './ground';
+import { bricksSolidIn, woodsIn } from './ownPlaces';
 import { sceneryIn, type Setting } from './scenery';
 import { siteGate, siteSockets, siteSocketWorld, siteStands, sitesIn, type SocketSite } from './sites/sites';
 import { solidAt, type Round, type Solid } from './solidGeometry';
@@ -102,8 +103,8 @@ const cryptsWalls = memoLast((layout: DungeonLayout | null): Solid[] => (
   layout?.walls.map((wall) => solidAt(shapeOf(layout.wallStyle), standsAt({ ...wall, type: layout.wallStyle }))) ?? []
 ));
 const NONE: readonly Solid[] = [];
-const itsOwn = (region: string | null): readonly Solid[] => (
-  region === null ? HOMES() : region === 'dungeon' ? cryptsWalls(dungeonState.layout) : NONE
+const itsOwn = (region: string | null, day: number): readonly Solid[] => (
+  region === null ? HOMES() : region === 'dungeon' ? cryptsWalls(dungeonState.layout) : bricksSolidIn(region, day)
 );
 
 /** what makes a world's list, and what makes the part of it that its castles have */
@@ -116,10 +117,10 @@ const inWorld = memoEach((region: string | null) => {
       return castles(keep, sites);
     },
     all() {
-      const { buildings, gateOpen } = useGameStore.getState();
+      const { buildings, gateOpen, dayCount } = useGameStore.getState();
       return all(
         pieces(buildingsIn(buildings, region), gateOpen, cartState.pushingId, cartState.hitchedId),
-        this.castles(), scenery(sceneryIn(region), groundVersion()), itsOwn(region),
+        this.castles(), scenery(sceneryIn(region), groundVersion()), itsOwn(region, dayCount),
       );
     },
   };
@@ -173,14 +174,14 @@ const woods = memoEach((region: string | null) => steady((nodes: readonly Resour
   ))
 )));
 type Things = Parameters<typeof roundsOf>[0];
-const andBesideTheRoad = memoEach((region: string | null) => memoLast((standing: readonly Round[], things: Things): readonly Round[] => {
+const andBesideTheRoad = memoEach((region: string | null) => memoLast((standing: readonly Round[], grown: readonly Round[], things: Things): readonly Round[] => {
   const set = roundsOf(things, region);
-  return set.length ? [...standing, ...set] : standing;
+  return set.length || grown.length ? [...standing, ...grown, ...set] : standing;
 }));
 /** The trees and the rocks that stand in a world, and what stands beside its road just now. The same list as long as they are
  *  the same, whatever is struck at one of them, or picked. */
 export const standingSolids = (region: string | null): readonly Round[] => (
-  andBesideTheRoad(region)(woods(region)(useGameStore.getState().nodes), useRoad.getState().things)
+  andBesideTheRoad(region)(woods(region)(useGameStore.getState().nodes), woodsIn(region), useRoad.getState().things)
 );
 
 exposeDebug('__kksolids', solidsIn);

@@ -83,14 +83,17 @@ function bare({ material }: SubMesh): void {
   material.vertexColors = false;
 }
 
-function useInstancedSubMeshes(url: string, selfLit: boolean, painted: boolean): SubMesh[] {
+/** what all of a thing is made of, in place of what its file says, and when that is drawn (as of SubMesh) */
+export type Look = Required<Pick<SubMesh, 'material' | 'renderOrder'>>;
+
+function useInstancedSubMeshes(url: string, selfLit: boolean, painted: boolean, look?: Look): SubMesh[] {
   const scene = useModel(url);
   const subMeshes = useMemo(() => {
     const parts = subMeshesOf(standUpright(modelName(url), scene.clone(true))); // (as PropModel.tsx does)
     if (selfLit) parts.forEach(lightUp);
     if (painted) parts.forEach(bare);
-    return parts;
-  }, [scene, url, selfLit, painted]);
+    return look ? parts.map((part) => ({ ...part, ...look })) : parts;
+  }, [scene, url, selfLit, painted, look]);
   useDisposeSubMeshes(subMeshes);
   return subMeshes;
 }
@@ -114,6 +117,9 @@ export interface InstancedNode {
    *  crypt's flat floor) */
   y?: number;
   yaw: number;
+  /** how far it is tipped over to its side before it is turned (radians): a quarter for what stands on its edge, as a wheel
+   *  does. (Its foot, where it stands, is then at its side.) */
+  tip?: number;
   scale: number;
   /** multiplied against the sub-mesh's own baked material color — used for
    *  the seasonal tree tint (see ResourceNodes.tsx's TreeGroup); omit for no
@@ -123,16 +129,19 @@ export interface InstancedNode {
 
 const _instanceMatrix = new THREE.Matrix4();
 const _instanceTurn = new THREE.Quaternion();
+const _instanceTip = new THREE.Quaternion();
 const _instanceAt = new THREE.Vector3();
 const _instanceScale = new THREE.Vector3();
 const _instanceSphere = new THREE.Sphere();
 const _instanceTint = new THREE.Color();
 const _UP = new THREE.Vector3(0, 1, 0);
+const _AHEAD = new THREE.Vector3(0, 0, 1);
 
 /** where `n` stands, its turn and its scale, as the matrix its row holds, for a part that `lies` so in the model (scratch:
  *  read it before the next call) */
 function instanceMatrixOf(n: InstancedNode, lies?: THREE.Matrix4): THREE.Matrix4 {
   _instanceTurn.setFromAxisAngle(_UP, n.yaw);
+  if (n.tip) _instanceTurn.multiply(_instanceTip.setFromAxisAngle(_AHEAD, n.tip));
   _instanceMatrix.compose(_instanceAt.set(n.x, n.y ?? 0, n.z), _instanceTurn, _instanceScale.setScalar(n.scale));
   return lies ? _instanceMatrix.multiply(lies) : _instanceMatrix;
 }
@@ -240,16 +249,18 @@ export function InstancedSubMeshes({ subMeshes, nodes, ...as }: Batch & { subMes
  *  drop-in replacement for mapping many <PropModel url={url} .../> when the
  *  nodes share one url and only their transform (and a per-node scale, e.g.
  *  a tree shrinking as it's chopped) differ. */
-export function InstancedProp({ url, nodes, selfLit = false, painted = false, frustumCulled = true }: Pick<Batch, 'nodes'> & {
+export function InstancedProp({ url, nodes, selfLit = false, painted = false, look, frustumCulled = true }: Pick<Batch, 'nodes'> & {
   url: string;
   /** each copy is of its node's colour, whatever the file's is: for loose bricks, which are all yellow there */
   painted?: boolean;
+  /** made of this, each copy in its node's colour */
+  look?: Look;
   /** O6 · give the instances a low, always-on emissive so they stay visibly
    *  findable at night instead of depending entirely on scene lighting. */
   selfLit?: boolean;
   frustumCulled?: boolean;
 }) {
-  const subMeshes = useInstancedSubMeshes(url, selfLit, painted);
+  const subMeshes = useInstancedSubMeshes(url, selfLit, painted, look);
   // Reported 2026-07-30: self-lit props (herb patches) stayed at full
   // brightness through dark, rainy weather — the fixed intensity above was
   // tuned to be subtle against FULL daylight ambient, but never dims back

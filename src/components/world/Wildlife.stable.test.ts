@@ -2,6 +2,7 @@
 import { createElement } from 'react';
 import * as THREE from 'three';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { worldEnv } from '@/game/env';
 import { horses, resetRiding, stabledHorses } from '@/game/riding';
 import { useGameStore } from '@/game/store/gameStore';
 import type { CharacterConfig } from '@/game/types';
@@ -53,4 +54,18 @@ it('one that is stabled stands on the straw of its stall, and grazes on the gras
   horses.horse1.pause = 0;
   await world.frames(40);
   expect(Math.max(...drawn().map(({ gait }) => gait))).toBeGreaterThan(0.5);
+});
+
+it('no wild falcon is heard by whoever is down in a mine, but one that has been tamed is with them there', async () => {
+  const cries = async (under: number, falconTamed: boolean) => {
+    Object.assign(worldEnv, { under, night: 0 });
+    await world.change(() => useGameStore.setState({ falconTamed }));
+    vi.mocked(audio.play).mockClear();
+    await world.frames(1200, 0.1);
+    return vi.mocked(audio.play).mock.calls.filter(([sound]) => sound === 'falcon').length;
+  };
+  expect(await cries(0, false)).toBeGreaterThan(0);
+  expect(await cries(1, false)).toBe(0);
+  expect(await cries(1, true)).toBeGreaterThan(0);
+  worldEnv.under = 0;
 });

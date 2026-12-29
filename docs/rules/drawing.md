@@ -10,6 +10,8 @@
 - The top of a brick takes the color of its sides (`src/lib/brickTops.ts`). Code that recolors a model's material sets `vertexColors = false` if the studs are to follow.
 
 ## Shaders and materials
+- No light may come or go while one plays: three writes the shader of every material anew for another number of them, which is a jolt. Put a light out with its `intensity`, never with `visible`, and keep it out of a group that is hidden.
+- `worldEnv.under` says how far under the ground whoever looks is (0 to 1). Rain, its wet look and the birds of the open go by it.
 - A change to three's shaders goes through `mendShader` (`src/lib/mendShader.ts`), which throws when it finds nothing to mend, so an update of three cannot quietly undo it. Many materials with a shader of their own (sky, grass, cloth, landscape, flames, polish, glass, the metals and grips of weapons in `src/lib/rig/finishes.ts`, the studs of laid bricks in `src/components/world/Brickwork.tsx`, the crystals in `src/components/places/Crystals.tsx`) still use a plain `replace`, which says nothing: look at each of them after an update of three.
 - A material with its own shader is a subclass with `onBeforeCompile` as a method: `Material.clone()` drops one set on an instance. If that method only calls a helper, give the class its own `customProgramCacheKey()`, or two minified programs can be taken for one.
 - three r176: haze is mixed in after tone mapping; `vertexColors` without a `color` attribute draws black; `applyMatrix4` on a geometry does not turn attributes of your own.
@@ -36,7 +38,7 @@
 
 ## Light, sky, haze, grass
 - `components/world/DayNight.tsx` alone lights the game, in every world. The hours of the day are the table `HOURS` in `src/game/env.ts` (`daylight()`); rooms and the Crypt are `ROOFED`. No scene brings a sun or a sky light of its own. Besides fires there are only a soft `glow` in each room (`src/game/data/interiors.ts`) and small lights on a few things, such as the workshop's table. Portraits have a canvas of their own and light themselves.
-- A place that has both the open and what lies under it (a mine, a barrow) says how far under the ground the camera is: `worldEnv.under`, 0 to 1. `DayNight.tsx` lets the light and the haze of the day give way to the Crypt's by it. The place sets it in every frame and sets it back to 0 when it unmounts. `components/places/JewelDeeps.tsx` is the first; it also hides what nobody sees from where they are.
+- A place that has both the open and what lies under it (a mine, a barrow) says how far under the ground the camera is: `worldEnv.under`, 0 to 1. `DayNight.tsx` lets the light and the haze of the day give way to the Crypt's by it, and no bird is heard; `Weather.tsx` lets no rain fall there. The place sets it in every frame and sets it back to 0 when it unmounts. `components/places/JewelDeeps.tsx` is the first; it also hides what nobody sees from where they are.
 - Lamps cost something on every pixel, however far off they are. A place with many (torches, crystals) lets a few go to the nearest spots: `components/places/NearLights.tsx`. What is to look lit from farther off has it in its color.
 - To check a color: a brick's lit side by clear day should be the palette's color times 0.85 to 1.
 - The sky is `src/game/data/skies.ts`, its light `skyLight()`. How far one sees is `HAZE` and `hazeReach()` in `src/game/env.ts`. The haze belongs to `DayNight.tsx` alone.

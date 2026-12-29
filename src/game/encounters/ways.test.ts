@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { onRoad } from '../data/road';
 import { NPCS } from '../data/npcs';
-import { TEMPLATE_ARRIVAL_SPAWN } from '../data/worlds';
+import { OWN_DESTINATIONS, TEMPLATE_ARRIVAL_SPAWN } from '../data/worlds';
 import { alongWay, bearing, fromAnyWay, landmarksIn, lengthOf, nameOfWorld, traveled, turned, waysIn } from './ways';
 
-const WORLDS = [null, ...Object.keys(TEMPLATE_ARRIVAL_SPAWN)];
+const WORLDS = [null, ...Object.keys(TEMPLATE_ARRIVAL_SPAWN).filter(traveled)];
 
 describe('where people walk', () => {
   it('is the road itself at home, from each of its ends to each other', () => {
@@ -23,7 +23,7 @@ describe('where people walk', () => {
       expect(landmarksIn(world, []).length, String(world)).toBeGreaterThan(0);
       expect(nameOfWorld(world)).not.toMatch(/^The /);
     }
-    expect(['arena', 'dungeon', 'nowhere'].map(traveled)).toEqual([false, false, false]);
+    expect(['arena', 'dungeon', 'nowhere', ...OWN_DESTINATIONS.map(({ id }) => id)].filter(traveled)).toEqual([]);
     expect(waysIn('dungeon')).toEqual([]);
   });
 

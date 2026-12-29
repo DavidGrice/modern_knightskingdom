@@ -11,7 +11,7 @@ import { FISHING_DOCK, PLAYER_RADIUS, POND, WORLD_HALF } from '@/game/data/world
 import { isOpenWorld, WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { INTERIORS, KEEP_OFF_WALLS, pocketFor } from '@/game/data/interiors';
 import { pushOutOfWater } from '@/game/waterworks';
-import { destinationGroundY, getMountedRegion, keepOffVisitedGround, roomOnVisitedGround, visitedGroundBounds } from '@/game/ground';
+import { destinationGroundY, getMountedRegion, isInRock, keepOffVisitedGround, roomOnVisitedGround, visitedGroundBounds } from '@/game/ground';
 import { STEP } from '@/game/valley';
 import { nearestRoom, putOutOf, roomFor, topUnder, type Round, type Solid } from '@/game/solidGeometry';
 import { solidsHere, standingSolids } from '@/game/solids';
@@ -72,7 +72,7 @@ const HAIR = 1e-3;
  *  built round them or a gate came down on them, is put out of it first, and can walk on if there is no room anywhere. */
 export function pastWhatIsSolid(about: About, feet: Feet, nx: number, nz: number): Spot {
   const { solids, rounds } = about, body = bodyIn(about);
-  const room = putOutOf(solids, rounds, feet.x, feet.z, body) ?? nearestRoom(solids, rounds, feet.x, feet.z, body);
+  const room = outOf(solids, rounds, feet.x, feet.z, body) ?? nearestRoom(solids, rounds, feet.x, feet.z, body, isInRock);
   if (!room) return { x: nx, z: nz };
   const dx = nx - feet.x, dz = nz - feet.z, parts = Math.ceil(Math.hypot(dx, dz) / PART);
   let at = room;
@@ -84,13 +84,19 @@ export function pastWhatIsSolid(about: About, feet: Feet, nx: number, nz: number
   return at;
 }
 
+/** putOutOf, but never to where there is nothing in the way since it is all rock */
+function outOf(...from: Parameters<typeof putOutOf>): Spot | null {
+  const out = putOutOf(...from);
+  return out && !isInRock(out.x, out.z) ? out : null;
+}
+
 /** Where one part of a step ends that would take them to (x, z): there, or beside what is in the way. Null if it takes them
  *  nowhere. Somebody who had room where they were is put back no farther than they came; whatever would put them farther
  *  has them on the wrong side of it. */
 function onePart({ solids, rounds, r, tall, step, feet, from }: About, was: Spot, x: number, z: number): Spot | null {
   const most = Math.hypot(x - was.x, z - was.z) + HAIR;
   const beside = (low: number, high: number): Spot | null => {
-    const out = putOutOf(solids, rounds, x, z, { r, low, high });
+    const out = outOf(solids, rounds, x, z, { r, low, high });
     return out && Math.hypot(out.x - x, out.z - z) <= most ? out : null;
   };
   // what they would step up on there has to have room for them over it: if it has not, it is a wall to them

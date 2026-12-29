@@ -7,7 +7,7 @@
 // What is walked on in there is ground (groundIn), and what one sees of the rock is solid.
 import { pickWith } from '@/lib/rng';
 import type { Brick } from '../data/builds';
-import { BRICK, lay, PLATES, type Area, type Box } from './lay';
+import { BRICK, BRICKS, lay, PLATES, studsUnder, type Area, type Box } from './lay';
 
 /** a column that has land on it, or rock as high as anybody can see */
 export const COVERED = 999;
@@ -108,6 +108,16 @@ export function layRock(
     )),
   };
 }
+
+/** a brick of one stud */
+const ONE = BRICKS[BRICKS.length - 1].what;
+/** What is solid of `faces`, as layRock has them: all but what lies under a floor. The edge of a step is a brick of the rock,
+ *  but the step is ground (groundIn), and with a body to it as well a flight of stairs is a row of walls to whoever looks for
+ *  a way by the height of the ground (nav/grid.ts). */
+export const overTheFloors = (rock: Rock, faces: readonly Brick[], up: number): Brick[] => faces.flatMap((brick) => {
+  const course = (brick.at[1] - up) / BRICK, studs = studsUnder(brick), over = studs.filter(([x, z]) => (hollowAt(rock, x, z)?.[0] ?? -Infinity) <= course);
+  return over.length === studs.length ? brick : over.map(([x, z]): Brick => ({ what: ONE, at: [x + 0.5, brick.at[1], z + 0.5] }));
+});
 
 /** What one stands on in there: rectangles, and the course each lies at. */
 export function groundIn(rock: Rock): { x0: number; z0: number; x1: number; z1: number; course: number }[] {
