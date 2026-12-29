@@ -5,10 +5,10 @@
 import type { Group } from 'three';
 import type { EnemyData } from '@/game/combat';
 import type { GameState } from '@/game/store/gameStore';
-import { raiderLadderState, MAX_CLIMBERS, CLIMBER_STAGGER, climbPose, ladderFoot, type ClimbPose } from '@/game/raiderLadder';
+import { raiderLadderState, MAX_CLIMBERS, CLIMBER_STAGGER, climbPose, footIsFree, ladderFoot, type ClimbPose } from '@/game/raiderLadder';
 import { KEEP_SITE_ID, siteById, sitePost } from '@/game/sites/sites';
 import { homeGroundY } from '@/game/ground';
-import { groundUnder, play, stand, type EnemyFrame, type Mob } from './frame';
+import { feetOn, play, stand, type EnemyFrame, type Mob } from './frame';
 
 /** Wave 58 (H4): the siege-ladder-assault raid mechanic's own AI tuning —
  *  see game/raiderLadder.ts for the ladder object itself. */
@@ -48,7 +48,7 @@ export function walkwayStands(st: GameState, sockId: string | undefined, siteId 
 }
 
 /** Does this raider have a live reason to make for the siege ladder right now? Gated the same way the keep and the
- *  guards are (raid, at home), plus the ladder's own lifecycle (planted, not wrecked, a free climb slot) and
+ *  guards are (raid, at home), plus the ladder's own lifecycle (planted, not wrecked, a free climb slot, nothing built over its foot) and
  *  canClimbLadder's own kind exclusions. What he makes for is the foot of its rungs, on the face turned away from the
  *  wall (game/raiderLadder.ts) — not the middle of the prop. */
 export function ladderPull(data: EnemyData, enemyAtHome: boolean): { eligible: boolean; d: number; footX: number; footZ: number } {
@@ -61,7 +61,7 @@ export function ladderPull(data: EnemyData, enemyAtHome: boolean): { eligible: b
     // (a climbing raider's frame is climb's, below — it never gets here)
     canClimbLadder(data) && enemyAtHome && !m.elevated
     && raiderLadderState.active && raiderLadderState.planted && !raiderLadderState.wrecked
-    && raiderLadderState.climbers.length < MAX_CLIMBERS
+    && raiderLadderState.climbers.length < MAX_CLIMBERS && footIsFree()
   ) {
     ladderFoot(_ladderFoot);
     ladderFootX = _ladderFoot.x;
@@ -101,7 +101,7 @@ export function climb(f: EnemyFrame, g: Group, st: GameState, dt: number): void 
     m.state = 'dying';
     m.dieT = 0;
     m.elevated = false;
-    stand(g, m, groundUnder(f));
+    stand(g, m, feetOn(f, dt));
     return;
   }
   m.climbT = (m.climbT ?? 0) + dt;

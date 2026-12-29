@@ -81,7 +81,6 @@ export function giveDefenderOrder(index: number) {
     defenderOrders.rally = at;
   }
   defenderOrders.order = def.id;
-  defenderOrders.targetId = null;
   if (def.id === 'scout') scoutReported.clear();
   audio.play('horn', 0.5);
   const n = st.villagers.filter((v) => v.job === 'defender').length;

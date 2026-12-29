@@ -8,13 +8,21 @@ import { hasTrait } from './data/companionTraits';
 import { chestplateHp } from './data/armor';
 import { meleeTierBonus } from './data/melee';
 import { LOADOUT_WEAPON } from './data/villagers';
-import { homeGroundY } from './ground';
 import type { Villager } from './types';
+import type { WayUp } from './wayUp';
 import { exposeDebug } from '@/lib/debugHooks';
 
 export interface DefenderState {
   x: number; z: number;
+  /** the height of his feet, wherever he is */
+  y: number;
+  /** how far over the bare ground he stands, on foot (game/walking.ts) */
+  lift?: number;
   postX: number; postY: number; postZ: number;
+  /** up on a wall or a tower, or on his way there or back: how far along the way up to it he is (game/guardPost.ts). Null on
+   *  the ground, and undefined until his figure is drawn, which has him start out at his post */
+  climb?: { way: WayUp; gone: number } | null;
+  /** too far up for raiders on the ground to reach him */
   elevated: boolean;
   /** both Infinity until his figure is drawn, which holds them to his real full health (defenderMaxHp): whoever reads
    *  them before that takes the least of the two */
@@ -27,10 +35,8 @@ export interface DefenderState {
 
 export const defenderState: Record<string, DefenderState> = {};
 
-/** a guard's feet: up on his post, or on the homestead's ground */
-export function guardAt(d: DefenderState): { x: number; y: number; z: number } {
-  return { x: d.x, y: d.elevated ? d.postY : homeGroundY(d.x, d.z), z: d.z };
-}
+/** a guard's feet: up on his post or on the way there, or on the homestead's ground */
+export const guardAt = ({ x, y, z }: DefenderState): { x: number; y: number; z: number } => ({ x, y, z });
 
 /** How long a fighter knocked out stays down, ms of play: a defender, a villager (game/villagerCombat.ts) or Tam
  *  (game/companion.ts), downed by game/enemyAi/blows.ts. */
@@ -45,12 +51,11 @@ export const DOWNED_RECOVER_MS = 45000;
 // G-08 · 'rally': hold the point the player planted (`rally`, game/rally.ts) and fight what comes within reach of it.
 export type DefenderOrder = 'patrol' | 'follow' | 'attack' | 'scout' | 'rally';
 export const defenderOrders: {
-  order: DefenderOrder; targetId: string | null; overrides: Record<string, DefenderOrder>;
+  order: DefenderOrder; overrides: Record<string, DefenderOrder>;
   /** the rally point, planted at the player's look point with the order (data/defenderOrders.ts); null until then */
   rally: { x: number; z: number } | null;
 } = {
   order: 'patrol',
-  targetId: null,
   overrides: {},
   rally: null,
 };
@@ -109,7 +114,7 @@ export function defenderMaxHp(v: Villager): number {
 export function registerDefender(id: string, postX: number, postY: number, postZ: number): DefenderState {
   if (!defenderState[id]) {
     defenderState[id] = {
-      x: postX, z: postZ, postX, postY, postZ, elevated: false,
+      x: postX, y: postY, z: postZ, postX, postY, postZ, elevated: false,
       hp: Infinity, maxHp: Infinity, state: 'ok', downedUntil: 0, attackCd: 0, hurtCd: 0,
     };
   }
@@ -134,7 +139,8 @@ export function resetDefenders(keepIds: ReadonlySet<string>): void {
   for (const id of Object.keys(defenderState)) {
     if (!keepIds.has(id)) { delete defenderState[id]; continue; }
     const d = defenderState[id];
-    d.x = d.postX; d.z = d.postZ;
+    d.x = d.postX; d.y = d.postY; d.z = d.postZ;
+    d.climb = undefined; d.elevated = false; d.lift = 0;
     // At full health again, whatever that is now: as registerDefender starts him, NOT `d.maxHp`, which is the LAST
     // session's — the save being loaded can give the same id another level or plate. The figure holds it to his real
     // one at its next render, and it does render: a loaded save deserialises to fresh villager objects.
@@ -142,7 +148,6 @@ export function resetDefenders(keepIds: ReadonlySet<string>): void {
     d.attackCd = 0; d.hurtCd = 0;
   }
   defenderOrders.order = 'patrol';
-  defenderOrders.targetId = null;
   defenderOrders.rally = null;
   for (const id of Object.keys(defenderOrders.overrides)) delete defenderOrders.overrides[id];
   scoutReported.clear();

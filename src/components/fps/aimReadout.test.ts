@@ -60,10 +60,9 @@ describe('who there is to look at', () => {
     registerVillagerMob('osric', -30, 30); // where he was when he was sworn
     registerDefender('osric', 7, 6.4, 9);
     useGameStore.setState({ villagers: [somebody('osric', { job: 'defender', world: RUINS })] }); // (a settler sworn stands guard at home)
-    defenderState.osric.elevated = true;
     const guard = () => peopleHere(game()).find((p) => p.key === 'villager:osric')!;
     expect([guard().x, guard().z, guard().feet]).toEqual([7, 9, 6.4]);
-    defenderState.osric.elevated = false;
+    defenderState.osric.y = homeGroundY(7, 9);
     expect(guard().feet).toBe(homeGroundY(7, 9));
   });
 

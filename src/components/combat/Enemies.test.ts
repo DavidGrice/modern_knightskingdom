@@ -49,6 +49,7 @@ vi.mock('../fps/PlayerController', () => ({ default: 'PlayerController', playerS
 vi.mock('@/game/playerState', async (original) => ({ ...(await original<object>()), playerState: H.player }));
 vi.mock('@/game/ground', async (original) => ({
   ...(await original<typeof import('@/game/ground')>()), homeGroundY: H.ground, destinationGroundY: () => 7,
+  groundYIn: (world: string | null, x: number, z: number) => (world === null ? H.ground(x, z) : 7),
 }));
 
 import Enemies from './Enemies';

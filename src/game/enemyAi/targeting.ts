@@ -8,11 +8,18 @@
 import type { EnemyData } from '@/game/combat';
 import type { GameState } from '@/game/store/gameStore';
 import { playerState } from '@/game/playerState';
-import { findPath, getNavGrid, inSight, navBlocked, navReachable, HOME_NAV_CELLS } from '@/game/navgrid';
+import {
+  findPath, getNavGrid, inSight, navBlocked, navReachable, navShutAway, HOME_NAV_CELLS, SLIM, WALK_HIGH, WALK_LOW,
+} from '@/game/navgrid';
+import { memoEach, memoFor } from '@/lib/memo';
+import { ownToWorld, worldToOwn } from '@/lib/math';
 import { KEEP_PART_BY_ID } from '@/game/data/keep';
-import { BUILDABLE_BY_ID, sizeFor } from '@/game/data/buildables';
+import { BUILDABLE_BY_ID, standsAt } from '@/game/data/buildables';
+import { shapeOf } from '@/game/data/shapes';
 import { isBuilt, isDoorLike, isHomeBuilding, standsOpen, type PlacedBuilding } from '@/game/types';
 import { HOME_X, HOME_Z } from '@/game/data/villagers';
+import { barredAt, roomFor, within } from '@/game/solidGeometry';
+import { solidsBy, solidsIn } from '@/game/solids';
 import { nearestStore } from '@/game/storage';
 import { isRampart } from '@/game/walls';
 import {
@@ -29,7 +36,7 @@ import { agentManager } from '@/ai/core/AgentManager';
 import { aimFor } from '@/game/combat/sightline';
 import { feetOf } from '@/game/hitbox';
 import { RANGED_RANGE } from './engage';
-import type { Mob, Route } from './frame';
+import { ROOM, type Mob, type Route } from './frame';
 
 export function distToPlayer(x: number, z: number) {
   return Math.hypot(playerState.x - x, playerState.z - z);
@@ -48,7 +55,7 @@ export type Mark = 'def' | 'companion' | 'villager' | 'player' | 'store';
 export interface StoreFound { x: number; z: number; d: number }
 
 /** G-02 · how near the ground a keep piece covers a raider comes to batter it: up against it — he is put back out 0.5 m
- *  from its face (movement.ts's stopAtKeepWalls), and a siege way brings him to SIEGE_STAND from it — but not walking
+ *  from its face (frame.ts's holdBack), and a siege way brings him to SIEGE_STAND from it — but not walking
  *  past it on a way round, which the grid keeps a metre and more off */
 const KEEP_REACH = 0.8;
 /** G-02 · how far from a keep piece's face a raider with no way in makes for, to batter it */
@@ -67,11 +74,61 @@ export function batterable(st: Pick<GameState, 'gateOpen'>, b: PlacedBuilding): 
   return isHomeBuilding(b) && isBuilt(b) && isRampart(b.type) && !standsOpen(b, st.gateOpen);
 }
 
-/** G-03 · the ground `gap` out from each face of one of the player's pieces (its footprint as sizeFor has it, turned
- *  by quarters only): east, west, south, north */
-function facesOf(b: PlacedBuilding, gap: number): { x: number; z: number }[] {
-  const [sx, sz] = sizeFor(b.type, b.rot);
-  return [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([ux, uz]) => ({ x: b.x + ux * (sx / 2 + gap), z: b.z + uz * (sz / 2 + gap) }));
+/** whether a piece that he batters still stands */
+export function stillStands(st: Pick<GameState, 'buildings' | 'keep' | 'sites'>, { buildingId, socketId }: KeepPiece): boolean {
+  if (buildingId) return st.buildings.some((b) => b.id === buildingId && isBuilt(b));
+  const site = siteById(st, KEEP_SITE_ID);
+  return !!site && !!socketId && siteStands(site, socketId);
+}
+
+/** The ground a piece takes up where people walk (the walkers' grid's own band), along its own sides and as large as it
+ *  is: of a castle wall its stone, not the walk that hangs out over it. Of a piece that has nothing there, a plank bridge
+ *  or an awning, all that it covers, and `isInTheWay` says no. */
+const coverOf = memoEach((key: string) => {
+  const [type, open, times] = key.split(' '), { blocks } = shapeOf(type, open === 'open', Number(times));
+  const low = blocks.filter(([, from, , , top]) => top > WALK_LOW && from < WALK_HIGH), all = low.length ? low : blocks;
+  const least = (k: 0 | 2) => Math.min(...all.map((block) => block[k])), most = (k: 3 | 5) => Math.max(...all.map((block) => block[k]));
+  const x0 = least(0), z0 = least(2), x1 = most(3), z1 = most(5);
+  return { isInTheWay: low.length > 0, u: (x0 + x1) / 2, v: (z0 + z1) / 2, wide: (x1 - x0) / 2, deep: (z1 - z0) / 2 };
+});
+/** ...and where it is: which way it is turned, and its middle. Remembered for each piece, because every raider asks about
+ *  every piece on every frame, and the store never edits a piece: it puts a new one in its place. */
+const groundsOf = (open: 'open' | 'shut') => memoFor((b: PlacedBuilding) => {
+  const at = standsAt(b), cover = coverOf(`${b.type} ${open} ${at.scale}`);
+  return { ...cover, ...ownToWorld(at, cover.u, cover.v), turn: at.turn };
+});
+const groundOpen = groundsOf('open'), groundShut = groundsOf('shut');
+const groundOf = (b: PlacedBuilding, open = false) => (open ? groundOpen : groundShut)(b);
+type Ground = ReturnType<typeof groundOf>;
+/** how far a spot is from the ground that a piece takes up; 0 on it */
+function gapTo(ground: Ground, x: number, z: number): number {
+  const { u, v } = worldToOwn(ground, x, z);
+  return Math.hypot(Math.max(0, Math.abs(u) - ground.wide), Math.max(0, Math.abs(v) - ground.deep));
+}
+/** the spot `gap` out from the middle of each side of it */
+const facesOf = (ground: Ground, gap: number): { x: number; z: number }[] => (
+  [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([u, v]) => ownToWorld(ground, u * (ground.wide + gap), v * (ground.deep + gap)))
+);
+
+/** Whether a piece of the player's is in anybody's way on the ground: a fence, a crate, a house, the posts of an open
+ *  gate. A raider batters that too, if there is no gate and no wall that would let him in. */
+const isInTheWay = (st: Pick<GameState, 'gateOpen'>, b: PlacedBuilding): boolean => (
+  isBuilt(b) && b.type !== 'keep' && groundOf(b, standsOpen(b, st.gateOpen)).isInTheWay
+);
+
+/** the nearest of the player's pieces in his world that `counts` and is less than `reach` from him */
+function nearestPiece(
+  { mob: m, world = null }: EnemyData, st: GameState, reach: number, counts: (b: PlacedBuilding) => boolean,
+): { target: KeepPiece; d: number } | null {
+  let nearest: PlacedBuilding | null = null, d = reach;
+  for (const b of st.buildings) {
+    // how near it is, before what it is: every raider asks on every frame, and nearly every piece is out of reach
+    const away = gapTo(groundOf(b), m.x, m.z);
+    if (away >= d || (b.world ?? null) !== world || !counts(b)) continue;
+    nearest = b;
+    d = away;
+  }
+  return nearest && { target: { buildingId: nearest.id, x: nearest.x, z: nearest.z, name: BUILDABLE_BY_ID[nearest.type]?.name ?? 'the wall' }, d };
 }
 
 export function keepInReach(
@@ -92,8 +149,10 @@ export function keepInReach(
   // walls stopping him, he brushed every one on his way round.
   // A rider batters one from further off, by his horse's neck, but only where his way to it ends (siegeWay): on the way
   // he rides past others nearer to him than that.
-  const end = route?.pts[route.pts.length - 1];
-  const reach = KEEP_REACH + (end && Math.hypot(end.x - m.x, end.z - m.z) < 1 ? route!.ahead ?? 0 : 0);
+  const end = route?.pts[route.pts.length - 1], isThere = !!end && Math.hypot(end.x - m.x, end.z - m.z) < 1;
+  const reach = KEEP_REACH + (isThere ? route!.ahead ?? 0 : 0);
+  // what has barred him from his way he batters whatever it is, and in whatever world he is (frame.ts's turnsOnIt)
+  const isBarred = !!route?.batters, anything = isBarred || (isThere && !!route!.siege);
   let keepTarget: KeepPiece | null = null;
   let keepD = Infinity;
   const site = data.raid && enemyAtHome ? siteById(st, KEEP_SITE_ID) : null;
@@ -109,17 +168,11 @@ export function keepInReach(
     }
   }
   // G-03 · and the player's own walls and gates (siegeWay brings him up against one, behind which his mark stands),
-  // measured to the ground each covers as the keep's pieces are
-  if (data.raid && enemyAtHome) {
-    for (const b of st.buildings) {
-      // how near it is, before what it is: every raider asks on every frame, and nearly every piece is out of reach
-      const [sx, sz] = sizeFor(b.type, b.rot);
-      const dd = Math.hypot(Math.max(0, Math.abs(m.x - b.x) - sx / 2), Math.max(0, Math.abs(m.z - b.z) - sz / 2));
-      if (dd < reach && dd < keepD && batterable(st, b)) {
-        keepD = dd;
-        keepTarget = { buildingId: b.id, x: b.x, z: b.z, name: BUILDABLE_BY_ID[b.type]?.name ?? 'the wall' };
-      }
-    }
+  // measured to the ground each covers as the keep's pieces are; a gate that stands open only if it is all that bars him
+  if ((data.raid && enemyAtHome) || isBarred) {
+    const shut = nearestPiece(data, st, reach, (b) => !standsOpen(b, st.gateOpen) && (anything ? isInTheWay(st, b) : batterable(st, b)));
+    const piece = shut ?? (isBarred && !keepTarget ? nearestPiece(data, st, reach, (b) => isInTheWay(st, b)) : null);
+    if (piece && piece.d < keepD) return piece;
   }
   return { target: keepTarget, d: keepD };
 }
@@ -136,8 +189,7 @@ export function storeFor(data: EnemyData, st: Pick<GameState, 'buildings'>, enem
     const at = hearthFor(m.x, m.z);
     return { x: at.x, z: at.z, d: Math.hypot(m.x - at.x, m.z - at.z) };
   }
-  const [sx, sz] = sizeFor(b.type, b.rot);
-  return { x: b.x, z: b.z, d: Math.hypot(Math.max(0, Math.abs(m.x - b.x) - sx / 2), Math.max(0, Math.abs(m.z - b.z) - sz / 2)) };
+  return { x: b.x, z: b.z, d: gapTo(groundOf(b), m.x, m.z) };
 }
 
 /** the cells about home's middle (in cells, from it), nearest first — hearthFor's search */
@@ -164,13 +216,6 @@ function hearthFor(x: number, z: number): { x: number; z: number } {
   return grid.nearestWalkable(HOME_X, HOME_Z) ?? { x: HOME_X, z: HOME_Z };
 }
 
-/** G-02 · whether (x, z) stands inside the home keep's ring (on its plate), where a raider closes in on his mark by a
- *  way round its walls (makePathStep), never straight at it through them */
-export function insideKeep(st: Pick<GameState, 'keep' | 'sites'>, x: number, z: number): boolean {
-  const site = siteById(st, KEEP_SITE_ID);
-  return !!site && siteCovers(site, x, z);
-}
-
 /** G-06 · a point of open ground on the straight line from (ax, az) to (bx, bz) for each stretch of it between what
  *  stands across it (the grid's cells, every half metre): one in each part of the grid the line runs through */
 function stretchesBetween(ax: number, az: number, bx: number, bz: number): { x: number; z: number }[] {
@@ -187,6 +232,20 @@ function stretchesBetween(ax: number, az: number, bx: number, bz: number): { x: 
   return out;
 }
 
+/** whether there is room for a raider at a spot at home, or something keeps him from it */
+const hasRoom = ({ x, z }: { x: number; z: number }): boolean => (
+  roomFor(solidsBy(null, x, z), [], x, z, { r: ROOM, low: WALK_LOW, high: WALK_HIGH })
+);
+/** a piece that is a wall of the nook somebody is in is no farther from them than this (metres) */
+const NOOK = 10;
+/** Whether a piece is the first thing on the straight way to it from (x, z): one of those that shut in who is in a nook there. */
+function isBefore(b: PlacedBuilding, x: number, z: number): boolean {
+  const ground = groundOf(b), dx = ground.x - x, dz = ground.z - z;
+  if (Math.hypot(dx, dz) > NOOK) return false;
+  const met = barredAt(within(solidsIn(null), x, z, NOOK), x, z, dx, dz, { r: SLIM, low: WALK_LOW, high: WALK_HIGH });
+  return met <= 1 && gapTo(ground, x + dx * met, z + dz * met) <= SLIM + 0.01;
+}
+
 /** G-02 · the way a raider at (x, z) takes when he has none to his mark at (tx, tz) (the grid's word: navReachable):
  *  to the ground beside a piece he can batter through to it — the keep's gatehouse standing shut, if the keep's walls
  *  stand between them; else (G-03) a shut gate of the player's own; else the nearest piece that stands between them
@@ -195,17 +254,18 @@ function stretchesBetween(ax: number, az: number, bx: number, bz: number): { x: 
  *  Between them, for the keep: one of the two inside its ring and the other not — he shut out (on his side of each
  *  piece, outside it), or (G-03) shut in, the gatehouse shut behind him (inside it: siegeWay planned only inward, and
  *  one shut in stood pressed against the stone for good). For one of the player's pieces, the grid's word again: a face
- *  of it he has a way to, and one he has not, which his mark has; and after every such piece, one whose far face only
+ *  of it he has a way to, and one he has not, which his mark has, or if that is in a nook of its own (NavGrid.isShutAway), one
+ *  of those that shut it in; and after every such piece, one whose far face only
  *  he has no way to — the outer of two rings, his mark in the inner (a ring of the player's round the keep): G-06, its
  *  far side on the straight line between them, never a pen off to one side. Null when no piece stands in his way. He stops
  *  short of the piece, and `ahead` further off, a rider (frame.ts's Route). */
 export function siegeWay(
   st: Pick<GameState, 'keep' | 'sites' | 'buildings' | 'gateOpen'>, x: number, z: number, tx: number, tz: number, ahead = 0,
 ): { x: number; z: number }[] | null {
-  const off = SIEGE_STAND + ahead;
+  const off = SIEGE_STAND + ahead, inANook = navShutAway(tx, tz);
   const away = (at: { x: number; z: number }) => Math.hypot(at.x - x, at.z - z);
   // each piece he could batter through: `to`, his mark is on its far side; `rank`, 0 the keep's gatehouse shut, 1 a gate
-  // of the player's shut, 2 the rest; `at`, the ground he batters it from
+  // of the player's shut, 2 a wall of theirs, 3 anything else of theirs; `at`, the ground he batters it from
   const pieces: { to: boolean; rank: number; at: { x: number; z: number } }[] = [];
   const site = siteById(st, KEEP_SITE_ID);
   const shutIn = !!site && siteCovers(site, x, z);
@@ -217,25 +277,24 @@ export function siegeWay(
   }
   // G-06 · the ground between his mark and him, a point for each stretch of it (made when first asked for)
   let between: { x: number; z: number }[] | null = null;
-  for (const b of st.buildings) {
-    if (!batterable(st, b)) continue;
-    const probes = facesOf(b, SIDE_PROBE);
+  const look = (b: PlacedBuilding, rank: number) => {
+    const ground = groundOf(b), probes = facesOf(ground, SIDE_PROBE);
     const mine = probes.map((p) => !navBlocked(p.x, p.z) && navReachable(x, z, p.x, p.z));
+    const stands = facesOf(ground, off).filter((p, k) => mine[k] && hasRoom(p));
+    if (!stands.length) return;
     const far = probes.filter((p, k) => !mine[k] && !navBlocked(p.x, p.z));
-    if (!mine.includes(true) || !far.length) continue;
-    const to = far.some((p) => navReachable(tx, tz, p.x, p.z));
+    const to = inANook ? isBefore(b, tx, tz) : far.some((p) => navReachable(tx, tz, p.x, p.z));
     // G-06 · and its far side his mark's, or on the way from his mark to him (the outer of two rings round it): a pen
     // of the player's off to one side was battered by a raider whose mark was out of reach for another reason
     if (!to) {
       between ??= stretchesBetween(tx, tz, x, z);
-      if (!far.some((p) => between!.some((q) => navReachable(q.x, q.z, p.x, p.z)))) continue;
+      if (!far.some((p) => between!.some((q) => navReachable(q.x, q.z, p.x, p.z)))) return;
     }
-    pieces.push({
-      to,
-      rank: isDoorLike(b.type) ? 1 : 2,
-      at: facesOf(b, off).filter((_, k) => mine[k]).reduce((p, q) => (away(q) < away(p) ? q : p)),
-    });
-  }
+    pieces.push({ to, rank, at: stands.reduce((p, q) => (away(q) < away(p) ? q : p)) });
+  };
+  for (const b of st.buildings) if (batterable(st, b)) look(b, isDoorLike(b.type) ? 1 : 2);
+  // and with no wall and no gate between them, whatever else shuts him out
+  if (!pieces.some((p) => p.to)) for (const b of st.buildings) if (isHomeBuilding(b) && !batterable(st, b) && !standsOpen(b, st.gateOpen) && isInTheWay(st, b)) look(b, 3);
   if (!pieces.length) return null;
   const tried = pieces.filter((p) => navReachable(x, z, p.at.x, p.at.z))
     .sort((a, b) => Number(b.to) - Number(a.to) || a.rank - b.rank || away(a.at) - away(b.at));
@@ -360,29 +419,19 @@ export function markFor(
   return { mark, blocked };
 }
 
-export function guardOnMyWall(m: Mob, st: GameState): GuardFound {
-  // Wave 58 (H4) addendum #2: the elevated-raider targeting carve-out —
-  // resolved fresh every frame from the SAME derivation Defenders.tsx
-  // itself uses for a keep-wall station (`stationId === "keep:<id>"`,
-  // confirmed Defenders.tsx ~line 96), matched to the SAME socket this
-  // raider actually climbed (m.ladderSocketId) — never every
-  // `elevated: true` entry in defenderState, which could be a totally
-  // different, unreachable wall. This is a filter at the point an
-  // elevated raider selects its own target, NOT a change to the
-  // ground-raider guard exclusion (nearestGuard, above), which stays
-  // byte-for-byte unchanged.
-  let wallDefTarget: DefenderState | null = null;
-  let wallDefId = '';
-  let wallDefD = Infinity;
-  if (m.elevated && m.ladderSocketId) {
-    const wantStation = 'keep:' + m.ladderSocketId;
-    for (const v of st.villagers) {
-      if (v.stationId !== wantStation) continue;
-      const dsd = defenderState[v.id];
-      if (!dsd || dsd.state === 'downed') continue;
-      const dd = Math.hypot(dsd.x - m.x, dsd.z - m.z);
-      if (dd < wallDefD) { wallDefD = dd; wallDefTarget = dsd; wallDefId = v.id; }
-    }
+/** the floor of a castle's wall is as high as another's by so much at the most, and nobody up there goes farther along it to a
+ *  guard than this (metres) */
+const SAME_FLOOR = 0.5, ALONG_THE_WALL = 8;
+
+/** The nearest guard whom a raider who has climbed the castle's wall can come to up there: the one posted on it, or any other
+ *  who has gone up to him. (To those on the ground a guard up on a wall is out of reach: nearestGuard.) */
+export function guardOnMyWall(m: Mob, st: Pick<GameState, 'villagers'>): GuardFound {
+  const found: GuardFound = { target: null, id: '', d: ALONG_THE_WALL };
+  for (const { id, job } of m.elevated ? st.villagers : []) {
+    const guard = job === 'defender' ? defenderState[id] : undefined;
+    if (!guard?.elevated || guard.state === 'downed' || Math.abs(guard.y - (m.postY ?? 0)) > SAME_FLOOR) continue;
+    const d = Math.hypot(guard.x - m.x, guard.z - m.z);
+    if (d < found.d) Object.assign(found, { target: guard, id, d });
   }
-  return { target: wallDefTarget, id: wallDefId, d: wallDefD };
+  return found.target ? found : { ...found, d: Infinity };
 }

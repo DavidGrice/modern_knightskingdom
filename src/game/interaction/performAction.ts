@@ -26,6 +26,7 @@ import { leaveEngine, manEngine } from '@/game/crew';
 import type { Target } from './types';
 import { climbTargetFor } from './climb';
 import { takeUp } from './wayfarers';
+import { postLadders } from '../guardPost';
 import { campaignGateWorked, campaignPieceSet } from '@/game/campaign';
 import { setAlight } from '@/game/hideoutAssault';
 import { siegeAct } from '@/game/strongholdSiege';
@@ -239,8 +240,8 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
     // land — climbTargetFor only ever answers with a spot that is floor to
     // you too (playerPhysics/floor.ts), so gravity holds you there afterwards
     // with no pinned movement mode of its own to maintain or exit.
-    const b = st.buildings.find((x) => x.id === t.id);
-    const climb = b ? climbTargetFor(st, b) : null;
+    const b = st.buildings.find((x) => x.id === t.id), ladder = postLadders(st).find(({ id }) => id === t.id);
+    const climb = ladder ? { ...ladder.top, what: ladder.what } : b ? climbTargetFor(st, b) : null;
     if (climb) {
       pos.current.set(climb.x, climb.y + EYE_HEIGHT, climb.z);
       vel.current.y = 0;
@@ -249,8 +250,13 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
       st.notify(`You climb onto the ${climb.what}.`);
     }
   } else if (t.kind === 'climb_down') {
-    const b = st.buildings.find((x) => x.id === t.id);
-    if (b) {
+    const b = st.buildings.find((x) => x.id === t.id), ladder = postLadders(st).find(({ id }) => id === t.id);
+    if (ladder) {
+      pos.current.set(ladder.foot.x, ladder.foot.y + EYE_HEIGHT, ladder.foot.z);
+      vel.current.y = 0;
+      grounded.current = true;
+      audio.play('step', 0.6);
+    } else if (b) {
       // step off on the ladder's OWN side of whatever it leans against,
       // rather than dropping through the wall you were standing on
       const climb = climbTargetFor(st, b);

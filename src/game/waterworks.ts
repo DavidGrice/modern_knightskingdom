@@ -203,6 +203,18 @@ export function pushOutOfWater(x: number, z: number, margin = 0): { x: number; z
   return pushScratch;
 }
 
+/** how far from the water's edge whoever goes about at home on foot keeps: the pond's, and a waterway's (metres) */
+const BANK = { pond: 1, dug: 0.6 };
+/** Where somebody at (x, z) at home is, who does not go into the water: on the bank, if they are in it or as good as. Hands
+ *  back the shared object that pushOutOfWater does. */
+export function onTheBank(x: number, z: number): { readonly x: number; readonly z: number; readonly moved: boolean } {
+  const far = Math.hypot(x - POND.x, z - POND.z), r = POND.radius + BANK.pond;
+  if (far >= r) return pushOutOfWater(x, z, BANK.dug);
+  const out = r / (far || 1), at = pushOutOfWater(POND.x + (x - POND.x) * out, POND.z + (z - POND.z) * out, BANK.dug);
+  at.moved = true;
+  return at;
+}
+
 // ---------------------------------------------------------------------------
 // where a cut is allowed
 // ---------------------------------------------------------------------------

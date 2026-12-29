@@ -35,6 +35,8 @@ import { gameClock } from '../clock';
 import { RIDERS_REACH } from '@/lib/horses';
 import { JOINTS } from '@/lib/rig/joints';
 import { bareRig } from '@/testing/figure';
+import { piece, stood } from '@/testing/foe';
+import type { PlacedBuilding } from '../types';
 
 type Mob = EnemyData['mob'];
 const mob = (o: Partial<Mob> = {}): Mob => ({ x: 0, z: 0, yaw: 0, state: 'wander', attackCd: 1, wanderT: 1, ...o } as Mob);
@@ -42,7 +44,7 @@ const enemy = (o: Partial<EnemyData> = {}, m: Partial<Mob> = {}): EnemyData =>
   ({ id: 7, kind: 'bandit', hp: 8, scale: 1, raid: true, world: null, ...o, mob: mob(m) } as EnemyData);
 const notes: string[] = [];
 const st = { villagers: [{ id: 'g1', name: 'Bert' }, { id: 'v1', name: 'Alma' }], notify: (t: string) => { notes.push(t); } } as unknown as GameState;
-const guard = (hp: number): DefenderState => ({ x: 3, z: 0, postX: 0, postY: 0, postZ: 0, elevated: false, hp, maxHp: 24, state: 'ok', downedUntil: 0, attackCd: 0, hurtCd: 0 });
+const guard = (hp: number): DefenderState => ({ x: 3, y: 0, z: 0, postX: 0, postY: 0, postZ: 0, elevated: false, hp, maxHp: 24, state: 'ok', downedUntil: 0, attackCd: 0, hurtCd: 0 });
 
 beforeEach(() => {
   H.los = true;
@@ -405,7 +407,7 @@ describe('knocked down, in the frame (stepEnemy)', () => {
     expect([data.mob.x, data.mob.z]).toEqual([0, 0]);
     data.mob.x -= 0.9; // a blow's knockback (combat/melee.ts) as he lies
     run(f, 10);
-    expect([data.mob.x, data.mob.z]).toEqual([-0.9, 0]);
+    expect([data.mob.x, data.mob.z]).toEqual([expect.closeTo(-0.9, 9), 0]);
     run(f, 60); // up: he closes in on the guard again
     expect(data.mob.x).toBeGreaterThan(-0.9);
   });
@@ -448,11 +450,22 @@ describe('how an enemy moves', () => {
   });
   it('flanks on its own shoulder at a distance, and comes straight on inside 5 m', () => {
     const way = { nx: 0, nz: 1 };
-    expect(flank(way, 1, 5)).toEqual(way);
-    expect(flank(way, 3, 30)).toEqual(way); // the pack's middle (id % 7 = 3) comes straight on
-    const turned = flank(way, 0, 30);
+    const at = (id: number, d: number) => flank(way, enemy({ id, mob: { ...enemy().mob, x: 0, z: 0 } }), { x: 0, z: d });
+    expect(at(1, 5)).toEqual(way);
+    expect(at(3, 30)).toEqual(way); // the pack's middle (id % 7 = 3) comes straight on
+    const turned = at(0, 30);
     expect(Math.hypot(turned.nx, turned.nz)).toBeCloseTo(1, 12);
     expect(Math.atan2(turned.nx, turned.nz)).toBeCloseTo(0.8, 12); // id 0's flank, (0/6 - 0.5) * 1.6 = -0.8 rad, turns (0, 1) to bearing 0.8
+  });
+  it('flanks only over open ground: not on a way round something, nor into what stands beside his way', () => {
+    const way = { nx: 0, nz: 1 };
+    const isStraight = (...pieces: PlacedBuilding[]) => {
+      stood(pieces);
+      const { nx, nz } = flank(way, enemy({ id: 0 }, { x: 40, z: -60 }), { x: 40, z: -30 });
+      return nx === way.nx && nz === way.nz;
+    };
+    expect([isStraight(), isStraight(piece('w', 'palisade', 40, -40)), isStraight(piece('w', 'palisade', 44, -58))]).toEqual([false, true, true]);
+    stood([]);
   });
   it("its speed: the kind's own, Storm's climbing with her reputation, an arena's multiplier", () => {
     arenaState.env = 'earth';

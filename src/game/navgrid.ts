@@ -19,10 +19,10 @@ import { applyLocalAvoidance, navSteer, setLiveAgents } from './nav/steering';
 // CLN-14 · this file is now a barrel: the grid itself (obstacles, heights, A*) is nav/grid.ts, the per-region grid
 // registry nav/registry.ts, what stands in the way of a shot or a look nav/lineOfSight.ts, and steering + local avoidance
 // nav/steering.ts. Everything this module ever exported is re-exported below, so no importer changed.
-export { NavGrid, WALK_HIGH, WALK_LOW } from './nav/grid';
-export { findPath, findPathIn, getNavGrid, getNavGridOrNull, navBlocked, navReachable, rebuildNav, HOME_NAV_CELLS } from './nav/registry';
+export { NavGrid, SLIM, WALK_HIGH, WALK_LOW } from './nav/grid';
+export { findPath, findPathIn, getNavGrid, getNavGridOrNull, navBlocked, navOpen, navReachable, navReachableIn, navShutAway, rebuildNav, HOME_NAV_CELLS } from './nav/registry';
 export { firstInTheWay, GROUND_LOS_Y, hasLineOfSight, inSight } from './nav/lineOfSight';
-export { navSteer, setLiveAgents, steerRound } from './nav/steering';
+export { headFor, navSteer, setLiveAgents, steerRound, straightTo } from './nav/steering';
 export type { NavAgent } from './nav/steering';
 
 exposeDebug('__kknav', {

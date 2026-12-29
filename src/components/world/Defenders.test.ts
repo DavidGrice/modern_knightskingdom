@@ -88,8 +88,8 @@ function guard(v: Partial<Villager> = {}, others: Villager[] = []) {
     inst.i = 0;
     inst.frames = [];
     try {
-      const out = (element.type as (p: unknown) => El<{ ref: { current: unknown } }>)(element.props);
-      out.props.ref.current = group;
+      const out = (element.type as (p: unknown) => El<{ children: El<{ ref: { current: unknown } }>[] }>)(element.props);
+      out.props.children[0].props.ref.current = group;
     } finally { H.inst = null; }
   };
   return {
@@ -116,6 +116,7 @@ beforeEach(() => {
   vi.spyOn(Math, 'random').mockImplementation(() => 0.5);
   vi.spyOn(audio, 'play').mockImplementation((() => null) as never);
   useGameStore.getState().newGame(HERO as never);
+  rebuildNav();
   notes = [];
   useGameStore.setState({ notify: (text: string) => { notes.push(text); } } as never);
   useEnemyStore.getState().clear();
@@ -465,19 +466,20 @@ describe('the rally order', () => {
     expect(from(g.ds().x, g.ds().z, at)).toBeGreaterThan(0.5);
   });
 
-  it('a guard posted on a tower comes down to it, and is on the ground to the raiders while he holds it', () => {
+  it('a guard posted on a tower climbs down to it, is on the ground to the raiders while he holds it, and climbs up again', () => {
     useGameStore.setState({ buildings: [{ id: 't1', type: 'tower', x: 20, z: 0, rot: 0, built: 1 }] } as never);
     const g = guard({ stationId: 't1' });
     g.run(2);
     expect(g.ds().elevated).toBe(true);
     // (up on its platform, a step behind the parapet, and not on the tip of its roof)
     expect(g.ds()).toMatchObject({ postX: expect.closeTo(20.5, 6), postY: expect.closeTo(2.88, 6), postZ: expect.closeTo(-0.7, 6) });
-    Object.assign(defenderOrders, { order: 'rally', rally: { x: 12, z: 0 } });
-    g.run(1);
-    expect(g.ds().elevated).toBe(false);
+    const P = { x: 12, z: 0 }, post = { x: g.ds().x, y: g.ds().y, z: g.ds().z };
+    Object.assign(defenderOrders, { order: 'rally', rally: P });
+    g.run(300);
+    expect([g.ds().elevated, g.ds().y, from(g.ds().x, g.ds().z, P) <= RALLY_HOLD]).toEqual([false, 0, true]);
     Object.assign(defenderOrders, { order: 'patrol', rally: null });
-    g.run(1);
-    expect(g.ds().elevated).toBe(true);
+    g.run(450);
+    expect(g.ds()).toMatchObject({ elevated: true, ...post });
   });
 
   it('a bow guard rallied down off his tower sights raiders from the ground, not from up there', () => {

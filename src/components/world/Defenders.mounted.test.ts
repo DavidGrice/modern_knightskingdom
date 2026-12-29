@@ -55,6 +55,16 @@ it('is on their feet without one', async () => {
   expect([heightOf('Ada')! - world.scene.children[0].position.y, heightOf('l7339200')]).toEqual([0, undefined]);
 });
 
+it('leaves it at the foot of the ladder, and is up at the post on their own feet', async () => {
+  const tower = { id: 't1', type: 'tower', x: 20, z: 0, rot: 1, built: 1 } as const;
+  useGameStore.setState({ buildings: [tower], villagers: [{ ...ADA, stationId: tower.id }], nodes: [] } as never);
+  const ada = await onGuard();
+  await world.frames(30);
+  const [foot] = ada.climb!.way.corners, herd = world.scene.getObjectByName('l7339200')!.getWorldPosition(new THREE.Vector3());
+  expect(herd).toMatchObject({ x: foot.x, y: 0, z: foot.z });
+  expect(heightOf('Ada')).toBeCloseTo(ada.postY, 9);
+});
+
 it('strikes over its head, a foe whom somebody on foot would have to go up to', async () => {
   const blows: boolean[] = [];
   for (const mounted of [true, false]) {

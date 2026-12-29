@@ -36,7 +36,7 @@ import { companionMaxHp, registerCompanionCombat } from '@/game/companion';
 import { applyDownedGate } from '@/game/actorDowned';
 import { attackClip, instantSwing, loadoutArms } from '@/game/combat/fightClips';
 import { COMBAT } from '@/ai/config';
-import { groundYIn } from '@/game/ground';
+import { footing, type OnFoot } from '@/game/walking';
 import { figureTurn } from '@/game/facing';
 import { useWorldFrame } from './useWorldFrame';
 
@@ -49,6 +49,7 @@ export default function Companion() {
   const [loop, setLoop] = useState(true);
   const [rig, setRig] = useState<RiggedMinifig | null>(null);
   const group = useRef<THREE.Group>(null);
+  const feet = useRef<OnFoot>({ x: 0, z: 0 });
 
   useWorldFrame((_, dt) => {
     const g = group.current;
@@ -85,8 +86,6 @@ export default function Companion() {
     const wantLoop = intent && intent.type === 'PLAY_ANIM' ? intent.loop : MOVE_CLIPS.has(clipRef.current);
     if (loop !== wantLoop) setLoop(wantLoop);
 
-    const gy = groundYIn(agent.region, agent.position.x, agent.position.z);
-
     // The Agent's intent takes the frame (ai/core/intentDrive.ts, the rule
     // Npc.tsx's CourtNpc and Villagers.tsx go by): a move or a turn steps
     // him, a held animation leaves him where he stands. `false`: he does not
@@ -98,9 +97,9 @@ export default function Companion() {
     // companionSync.ts's own spawn call has run — that holds his last
     // position and animation rather than snapping anywhere, the same "no
     // winner leaves a clean, stationary signal" contract Reasoner.ts's own
-    // runReasoner documents. (`gy` was read before the step: on a move his
-    // height follows his footing a frame behind, as it always has.)
-    g.position.set(agent.position.x, gy, agent.position.z);
+    // runReasoner documents.
+    const { x, z } = agent.position;
+    g.position.set(x, footing(agent.region, Object.assign(feet.current, { x, z }), dt), z);
     g.rotation.y = figureTurn(agent.yaw);
     if (driving) {
       const wantClip = strollClip(driving, agent, clipRef.current);

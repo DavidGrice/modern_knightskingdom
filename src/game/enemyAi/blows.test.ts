@@ -74,8 +74,9 @@ describe("a raider's crossbow", () => {
     // he on a hill 6 m high that reaches to his feet's edge, they below it
     layHomeGround(block(0, 14, 6, 2.2, 6));
     expect(hurt(raider(6))).toEqual(EVERYBODY);
-    // and they on one 6 m high, he below: the guard on the ground there, not at the height of his post
+    // and they on one 6 m high, he below
     layHomeGround(block(0, -2, 6, 2.2, 6));
+    guard.y = 6;
     playerState.y = 6;
     expect(hurt(raider())).toEqual(EVERYBODY);
   });

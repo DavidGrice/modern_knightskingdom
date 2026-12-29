@@ -24,9 +24,9 @@ import { CEDRIC_REVEAL_QUEST } from '@/game/data/world';
 import { difficultyState, CASTER_TIER, SHIELDED_ELITE_TIER } from '@/game/difficulty';
 import { roadEntry } from '@/game/data/road';
 import { raiderRamState, ramSpawn, resetRaiderRam } from '@/game/raiderRam';
-import { raiderLadderState, resetRaiderLadder } from '@/game/raiderLadder';
+import { raiderLadderState, resetRaiderLadder, takesLadder } from '@/game/raiderLadder';
 import { KEEP_SOCKETS } from '@/game/data/keep';
-import { KEEP_SITE_ID, siteById, sitePost, siteSocketWorld } from '@/game/sites/sites';
+import { KEEP_SITE_ID, siteById, siteSocketWorld } from '@/game/sites/sites';
 import { majorEventOn } from '@/game/majorEvents';
 import { approachPoint, raidSeedFor, raidSides, sidesNamed } from './approach';
 import { raidAdded, raidDue, raidSize, stockpileValue, thiefSlot, warningLeadTime } from './raidTiming';
@@ -318,11 +318,12 @@ function raidArrives(st: GameState, list: EnemyData[], spawn: Spawn, raidActive:
   // as the ram (game/raiderLadder.ts's own header comment) — gated on
   // the keep actually having a FINISHED wall-walk to put it against; a
   // bare keep, or one of nothing but low walls, a gatehouse and the great
-  // hall, never gets one, since there's nothing worth climbing yet.
+  // hall, never gets one, since there's nothing worth climbing yet, nor
+  // does a wall with something built close before it.
   // Difficulty-scaled, same shape raidStrength() itself uses (game/difficulty.ts).
   if (!raiderLadderState.active) {
     const castle = siteById(st, KEEP_SITE_ID);
-    const walkwaySockets = castle ? KEEP_SOCKETS.filter((s) => sitePost(castle, s.id)) : [];
+    const walkwaySockets = castle ? KEEP_SOCKETS.filter((s) => takesLadder(s.id)) : [];
     if (walkwaySockets.length && (siege || Math.random() < Math.min(0.6, 0.25 + difficultyState.tier * 0.07))) {
       // G-03 · up against the wall-walk nearest where the raiders come: the middle of their approach points (the
       // road's entry with none) — it was any of them, picked at random, often the far side of the keep

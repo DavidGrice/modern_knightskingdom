@@ -42,6 +42,8 @@ interface EnemyMob {
   /** broken morale (advanced AI): running for the world edge, despawns there — G-06: a raider at home, by the road
    *  (game/enemyAi/movement.ts's escape) */
   fleeing?: boolean;
+  /** he lost heart and had nowhere to run (movement.ts's flee): he fights on to the end */
+  cornered?: boolean;
   /** G-06 · a raider running for the road has come to its entry, and runs on along it off the map */
   pastEntry?: boolean;
   /** rallied by an ally being struck (AI wave 2): chases regardless of the
@@ -91,6 +93,8 @@ interface EnemyMob {
    *  destination's, 13-16 m up the bake at the bands' hideouts — or the rung he has climbed to. Where a shot at him, his
    *  health bar and the aim readout take his feet to be (hitbox.ts's standingY); none before his first frame. */
   standY?: number;
+  /** how far over the bare ground he stands: on a step, a slab, a plate (game/walking.ts) */
+  lift?: number;
 }
 
 export interface EnemyData {

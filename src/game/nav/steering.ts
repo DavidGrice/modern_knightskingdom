@@ -4,7 +4,7 @@ import navgridConfig from '../../ai/config/navgrid.json';
 import type { Round } from '../solidGeometry';
 import { standingSolids } from '../solids';
 import { AGENT_RADIUS } from './grid';
-import { getNavGrid } from './registry';
+import { getNavGrid, navOpen } from './registry';
 
 /** per-agent routing state, stashed on the agent object itself so callers
  *  don't need a parallel registry */
@@ -300,3 +300,18 @@ export function navSteer(
   const avoided = applyLocalAvoidance(agent, baseNx, baseNz);
   return { nx: avoided.nx, nz: avoided.nz, dist };
 }
+
+/** Which way somebody goes to (tx, tz), and how far it is: straight there while that is open, round the trees and the rocks,
+ *  and else by the way round what stands in between (navSteer). */
+export function headFor(agent: NavAgent, tx: number, tz: number, dt: number): { nx: number; nz: number; dist: number } {
+  const region = agent.region ?? null, dx = tx - agent.x, dz = tz - agent.z, dist = Math.hypot(dx, dz);
+  if (!navOpen(region, agent.x, agent.z, tx, tz)) return navSteer(agent, tx, tz, dt);
+  const { nx, nz } = steerRound(region, agent.x, agent.z, dx / (dist || 1), dz / (dist || 1), tx, tz);
+  return { nx, nz, dist };
+}
+
+/** straight to (tx, tz), whatever stands in between */
+export const straightTo: (...where: Parameters<typeof headFor>) => ReturnType<typeof headFor> = (agent, tx, tz) => {
+  const dx = tx - agent.x, dz = tz - agent.z, dist = Math.hypot(dx, dz);
+  return { nx: dx / (dist || 1), nz: dz / (dist || 1), dist };
+};

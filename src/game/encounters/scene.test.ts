@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { combatState, foeName, useEnemyStore } from '@/game/combat';
 import { answer, fellThemAll, goesOn, goTo, meet, onTheWay, talk } from '@/testing/road';
 import { game } from '@/testing/session';
+import { newRoute } from '../enemyAi/frame';
 import { breaksAndRuns } from '../enemyAi/movement';
 import { worldEnv } from '../env';
 import { raidHaul } from '../plunder';
@@ -127,7 +128,7 @@ describe('a hold-up', () => {
     answer('Draw');
     const [boss] = foes();
     boss.hp = 1;
-    breaksAndRuns(boss, game());
+    breaksAndRuns(boss, newRoute(boss), game());
     expect(notices()).toContain(`${foeName(boss)} gives up and runs away!`);
     expect(notices()).not.toContain('bandit');
   });

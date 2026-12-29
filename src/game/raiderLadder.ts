@@ -34,6 +34,9 @@
 // share is game/raiderProps.ts.
 import { useGameStore } from './store/gameStore';
 import { KEEP_SITE_ID, siteById, sitePost, siteSocketWorld } from './sites/sites';
+import { WALK_HIGH, WALK_LOW } from './navgrid';
+import { roomFor } from './solidGeometry';
+import { solidsBy } from './solids';
 import { exposeDebug } from '@/lib/debugHooks';
 
 const LADDER_MAX_HP = 22;
@@ -80,30 +83,46 @@ export const raiderLadderState = {
   climbers: [] as string[],
 };
 
-/** A ladder comes for the keep's piece of wall at `socketId`, before the gap of its battlements that a guard would be posted
- *  at (data/posts.ts), and up it one gets in there. Nothing comes for a piece that does not stand or has no wall-walk. */
-export function resetRaiderLadder(socketId: string) {
+/** Where a ladder for the castle's piece of wall at `socketId` stands and comes from: before the gap of its battlements that a
+ *  guard would be posted at (data/posts.ts), and up it one gets in there. Null for a piece that does not stand or has no
+ *  wall-walk. */
+function ladderAt(socketId: string) {
   const site = siteById(useGameStore.getState(), KEEP_SITE_ID), post = site && sitePost(site, socketId);
-  if (!post) return;
+  if (!post) return null;
   const { x: wx, z: wz, yaw, across: half } = siteSocketWorld(site, socketId)!;
   // straight out from the wall
   const nx = -Math.sin(yaw), nz = -Math.cos(yaw), out = half + LADDER_STANDOFF - ((post.x - wx) * nx + (post.z - wz) * nz);
+  return {
+    targetSocketId: socketId,
+    baseX: post.x + nx * out,
+    baseZ: post.z + nz * out,
+    baseYaw: yaw + Math.PI, // faces back into the wall it leans on
+    topX: post.x,
+    topY: post.y,
+    topZ: post.z,
+    x: post.x + nx * (out + LADDER_APPROACH_DIST),
+    z: post.z + nz * (out + LADDER_APPROACH_DIST),
+  };
+}
 
-  raiderLadderState.targetSocketId = socketId;
-  raiderLadderState.baseX = post.x + nx * out;
-  raiderLadderState.baseZ = post.z + nz * out;
-  raiderLadderState.baseYaw = yaw + Math.PI; // faces back into the wall it leans on
-  raiderLadderState.topX = post.x;
-  raiderLadderState.topZ = post.z;
-  raiderLadderState.topY = post.y;
-  raiderLadderState.x = post.x + nx * (out + LADDER_APPROACH_DIST);
-  raiderLadderState.z = post.z + nz * (out + LADDER_APPROACH_DIST);
-  raiderLadderState.active = true;
-  raiderLadderState.hp = LADDER_MAX_HP;
-  raiderLadderState.wrecked = false;
-  raiderLadderState.wreckT = 0;
-  raiderLadderState.planted = false;
-  raiderLadderState.climbers = [];
+/** A ladder comes for the keep's piece of wall at `socketId`, if one can stand there. */
+export function resetRaiderLadder(socketId: string) {
+  const at = ladderAt(socketId);
+  if (at) Object.assign(raiderLadderState, at, { active: true, hp: LADDER_MAX_HP, wrecked: false, wreckT: 0, planted: false, climbers: [] });
+}
+
+/** how much room the ladder takes up on the ground, and whoever is at the foot of its rungs (metres to every side) */
+const LADDER_ROOM = 1, CLIMBER_ROOM = 0.5;
+const isFree = (x: number, z: number, r: number): boolean => roomFor(solidsBy(null, x, z), [], x, z, { r, low: WALK_LOW, high: WALK_HIGH });
+/** Whether nothing the player has built stands where one gets on the ladder. */
+export function footIsFree(ladder: Pick<typeof raiderLadderState, 'baseX' | 'baseZ' | 'baseYaw'> = raiderLadderState): boolean {
+  const { x, z } = ladderFoot(_foot, undefined, ladder);
+  return isFree(x, z, CLIMBER_ROOM);
+}
+/** Whether there is a wall-walk at a socket of the castle, and room before it for a ladder and whoever climbs it. */
+export function takesLadder(socketId: string): boolean {
+  const at = ladderAt(socketId);
+  return !!at && isFree(at.baseX, at.baseZ, LADDER_ROOM) && footIsFree(at);
 }
 
 // ---- the climb: where a raider on the ladder is (game/enemyAi/climb.ts's 'climbing'
@@ -128,9 +147,12 @@ export const LADDER_RUNG_REACH = 1.25;
 /** The foot of the rungs: where a raider waits his turn, and where he goes
  *  up. `baseYaw` faces the wall and yaw 0 looks down -Z, so (sin, cos) of it
  *  points back out from the wall. */
-export function ladderFoot(out: { x: number; z: number }, reach = LADDER_RUNG_REACH): { x: number; z: number } {
-  out.x = raiderLadderState.baseX + Math.sin(raiderLadderState.baseYaw) * reach;
-  out.z = raiderLadderState.baseZ + Math.cos(raiderLadderState.baseYaw) * reach;
+export function ladderFoot(
+  out: { x: number; z: number }, reach = LADDER_RUNG_REACH,
+  { baseX, baseZ, baseYaw }: Pick<typeof raiderLadderState, 'baseX' | 'baseZ' | 'baseYaw'> = raiderLadderState,
+): { x: number; z: number } {
+  out.x = baseX + Math.sin(baseYaw) * reach;
+  out.z = baseZ + Math.cos(baseYaw) * reach;
   return out;
 }
 

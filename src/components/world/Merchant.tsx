@@ -15,6 +15,7 @@ import {
 import { laidBehind, teamBehind, teamOn, teamPose, towTeam, type TeamHooves } from '@/game/data/merchantTeam';
 import { WIDE_REACH } from '@/game/nav/steering';
 import { homeGroundY } from '@/game/ground';
+import { footing } from '@/game/walking';
 import { figureTurn } from '@/game/facing';
 import type { FigureLook } from '@/game/types';
 import { preloadClip, type RiggedMinifig } from '@/lib/minifigRig';
@@ -377,7 +378,7 @@ export default function Merchant() {
         if (gaitSpeed !== 0) setGaitSpeed(0);
       }
     }
-    g.position.set(s.x, homeGroundY(s.x, s.z), s.z);
+    g.position.set(s.x, footing(null, s, dt), s.z);
     g.rotation.y = figureTurn(s.yaw);
 
     // his cart and team: towed after him (data/merchantTeam.ts), on the ground where they stand
