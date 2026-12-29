@@ -87,6 +87,16 @@ describe('the ground that a landscape leaves out', () => {
     expect(bare).toEqual([]);
   });
 
+  it('and to one that is no wider than a step, wherever in its squares it lies', () => {
+    for (const [x, z] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+      const [west, east, north, south] = [x - 0.6, x + 0.6, z - 0.6, z + 0.6];
+      const G = all(land(GRASS, -20, west, -20, 20, 5), land(GRASS, east, 20, -20, 20, 5), land(GRASS, west, east, -20, north, 5), land(GRASS, west, east, south, 20, 5));
+      const made = indexGround(missingGround(G)!.ground);
+      const bare = from(west, east, 0.1).flatMap((at) => from(north, south, 0.1).filter((to) => made.heightAt(at, to) === null));
+      expect(bare, `round ${x}, ${z}`).toEqual([]);
+    }
+  });
+
   it('goes on a little way under the land, and nothing of it shows through that', () => {
     const G = withHole(4, 6), is = indexGround(G), made = indexGround(missingGround(G)!.ground);
     const over = { hole: [] as number[], outside: [] as number[] };
@@ -110,6 +120,7 @@ describe('the ground that a landscape leaves out', () => {
     const G = withHole(5, 5), made = missingGround(G)!;
     expect(materialsOf(made.ground)).toEqual([(G.children[0] as THREE.Mesh).material]); // (one and the same, so it is drawn no differently)
     expect(materialsOf(made.ground)[0]).toBe((G.children[0] as THREE.Mesh).material);
+    expect([made.ground.receiveShadow, made.ground.castShadow]).toEqual([true, false]);
   });
 
   it('is rock in a slit up the side of a mountain, where grass would be a bright stripe', () => {
@@ -135,7 +146,7 @@ describe('the ground that a landscape leaves out', () => {
     const slopes = (up: number) => all(
       land(above, 12, 50, -40, 40, up), land(below, -40, 0, -40, 40, 0), land(GRASS, 0, 12, -40, -30, 0, up), land(GRASS, 0, 12, 30, 40, 0, up),
     );
-    const steep = facets(missingGround(slopes(30))!.ground, [0, 12], [-12, 12]);
+    const steep = facets(missingGround(slopes(30))!.ground, [-0.1, 12.1], [-12, 12]); // (from rim to rim)
     expect(steep.length).toBeGreaterThan(100);
     expect(new Set(steep.map((facet) => facet.wears.name))).toEqual(new Set([wears]));
     // and grass on one that somebody can walk up with ease
