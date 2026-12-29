@@ -8,13 +8,17 @@ import { pocketFor } from '@/game/data/interiors';
 import { NPC_BY_ID } from '@/game/data/npcs';
 import { SETTLEMENTS } from '@/game/data/settlements';
 import { villagerHomeSpot } from '@/game/data/villagers';
+import { inTalk } from '@/game/encounters/folk';
+import { closeTalk } from '@/game/encounters/talk';
 import { worldEnv } from '@/game/env';
 import { mountGround, unmountGround } from '@/game/ground';
 import { playerState } from '@/game/playerState';
 import { useGameStore } from '@/game/store/gameStore';
 import type { CharacterConfig, PlacedBuilding, Villager } from '@/game/types';
-import { villagerAt } from '@/game/villagerMobs';
+import { talkTo } from '@/game/villageTalk';
+import { villagerAt, villagerMobs } from '@/game/villagerMobs';
 import { audio } from '@/lib/audio';
+import { wrapAngle } from '@/lib/math';
 import { plate } from '@/testing/ground';
 import { mountScene, type Mounted } from '@/testing/scene';
 import Villagers from './Villagers';
@@ -172,6 +176,110 @@ describe('at home', () => {
     useEnemyStore.getState().spawn('bandit', 60, 60, true);
     await seconds(2);
     expect(FOLK.map(seen)).toEqual(FOLK.map(() => true));
+  });
+
+  /** how far off from looking at the player somebody is drawn */
+  const offPlayer = (v: Villager) => {
+    const { x, z } = drawn(v), looks = new THREE.Vector3(0, 0, 1).applyQuaternion(world!.scene.getObjectByName(v.name)!.getWorldQuaternion(new THREE.Quaternion()));
+    return Math.abs(wrapAngle(Math.atan2(looks.x, looks.z) - Math.atan2(playerState.x - x, playerState.z - z)));
+  };
+
+  it('whoever is talked to stands and looks at the player, and goes on their way when it is over', async () => {
+    await atHome([piece('f1', 'campfire', FIRE)]);
+    Object.assign(worldEnv, { time: 21 / 24, night: 1 });
+    await seconds(1);
+    const [wat, ...others] = FOLK, from = drawn(wat), were = others.map(drawn);
+    expect(apart(from, FIRE)).toBeGreaterThan(5);
+    Object.assign(playerState, { x: from.x + 2, z: from.z + 1 });
+    talkTo(wat.id);
+    await seconds(10);
+    expect([apart(drawn(wat), from) < 0.1, offPlayer(wat) < 0.05, others.some((v, i) => apart(drawn(v), were[i]) > 1)]).toEqual([true, true, true]);
+    Object.assign(playerState, { x: from.x - 2, z: from.z });
+    await seconds(2);
+    expect(offPlayer(wat)).toBeLessThan(0.05);
+    closeTalk();
+    await seconds(40);
+    expect(apart(drawn(wat), FIRE)).toBeLessThan(2.4);
+  });
+
+  it('whoever is talked to is not already where they would go, when it rains or grows late: they walk there afterwards', async () => {
+    await atHome([piece('s1', 'storehouse', HOUSE), piece('b1', 'bed', { x: HOUSE.x, z: HOUSE.z + 9 })]);
+    await seconds(2);
+    const [wat] = FOLK, from = drawn(wat);
+    expect(apart(from, HOUSE)).toBeGreaterThan(10);
+    Object.assign(playerState, { x: from.x + 2, z: from.z });
+    for (const turns of [{ rain: 1 }, { rain: 0, time: 22.5 / 24, night: 1 }]) {
+      talkTo(wat.id);
+      Object.assign(worldEnv, turns);
+      const at = drawn(wat);
+      await seconds(6);
+      expect([inTalk.with, villagerMobs[wat.id].indoors, villagerMobs[wat.id].abed]).toEqual([wat.id, undefined, undefined]);
+      closeTalk();
+      await seconds(1);
+      expect(apart(drawn(wat), at)).toBeLessThan(3);
+    }
+  });
+
+  it('whoever was at something turns back to it when the talk is over, and not at one stroke', async () => {
+    await atHome([piece('f1', 'campfire', FIRE)]);
+    const [wat] = FOLK, agent = agentManager.get(wat.id)!;
+    await seconds(1);
+    vi.spyOn(agent, 'intent', 'get').mockReturnValue({ type: 'PLAY_ANIM', clip: 'anim_g_swordswish', loop: true } as never);
+    agent.yaw = 0;
+    await seconds(1);
+    const at = drawn(wat);
+    Object.assign(playerState, { x: at.x, z: at.z + 2 }); // behind them
+    const turned = () => { const p = { ...playerState }; Object.assign(playerState, { x: at.x, z: at.z - 9 }); const off = offPlayer(wat); Object.assign(playerState, p); return off; };
+    expect(turned()).toBeLessThan(0.05);
+    talkTo(wat.id);
+    await seconds(3);
+    expect(offPlayer(wat)).toBeLessThan(0.05);
+    closeTalk();
+    await world!.frames(2);
+    expect(turned()).toBeGreaterThan(1.5);
+    await seconds(3);
+    expect(turned()).toBeLessThan(0.05);
+  });
+
+  it('whoever is in a house keeps their spot there, whoever comes in after them, and does not run as a talk ends', async () => {
+    await atHome([piece('s1', 'storehouse', HOUSE)]);
+    const last = FOLK.at(-1)!, inside = () => FOLK.filter((v) => villagerMobs[v.id].indoors === 's1');
+    // the last of them is in there first
+    for (const v of FOLK) if (v !== last) useGameStore.setState({ villagers: game().villagers.filter((one) => one.id !== v.id) });
+    worldEnv.rain = 1;
+    await seconds(30);
+    await world!.change(() => { game().enterInterior('s1'); });
+    await seconds(1);
+    const at = drawn(last);
+    Object.assign(playerState, { x: at.x + 1, z: at.z + 1 });
+    talkTo(last.id);
+    await world!.change(() => { useGameStore.setState({ villagers: FOLK }); });
+    await seconds(30);
+    expect([inside().length > 2, inTalk.with, apart(drawn(last), at) < 0.01]).toEqual([true, last.id, true]);
+    const spots = inside().map(drawn);
+    for (const [i, one] of spots.entries()) for (const other of spots.slice(i + 1)) expect(apart(one, other)).toBeGreaterThan(0.7);
+    closeTalk();
+    for (let i = 0; i < 20; i++) {
+      await world!.frames(1);
+      expect(villagerMobs[last.id].clip).not.toBe('anim_c_run');
+    }
+    expect(apart(drawn(last), at)).toBeLessThan(0.01);
+  });
+
+  it('they talk in a house as well, and a raid ends every talk', async () => {
+    await atHome([piece('s1', 'storehouse', HOUSE)]);
+    worldEnv.rain = 1;
+    await seconds(30);
+    await world!.change(() => { game().enterInterior('s1'); });
+    await seconds(1);
+    const [wat] = FOLK, at = drawn(wat);
+    Object.assign(playerState, { x: at.x + 1, z: at.z + 1 });
+    talkTo(wat.id);
+    await seconds(2);
+    expect([inTalk.with, apart(drawn(wat), at) < 0.01, offPlayer(wat) < 0.05]).toEqual([wat.id, true, true]);
+    useEnemyStore.getState().spawn('bandit', 60, 60, true);
+    await seconds(1);
+    expect([inTalk.with, game().panel]).toEqual([null, 'none']);
   });
 });
 

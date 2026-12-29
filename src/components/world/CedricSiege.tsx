@@ -23,6 +23,7 @@ import { takeAim, throwAtMark, type FoesEngine } from '@/game/foesEngines';
 import { homeGroundY } from '@/game/ground';
 import { resetRaiderRam, raiderRamState } from '@/game/raiderRam';
 import { CEDRIC_CAMP } from '@/game/data/world';
+import { onKnockOut } from '@/game/knockOutHooks';
 import { majorEventOn } from '@/game/majorEvents';
 import { cedricSiegeAllowed, cedricJailbreakAllowed, cedricWarState } from '@/game/cedricSiege';
 import { difficultyState, MOUNTED_RAIDER_TIER } from '@/game/difficulty';
@@ -53,6 +54,11 @@ const ENGINE_DAMAGE = 16;
 /** how long one takes to be loaded again (seconds): this, or up to 4 more */
 const LOADING = 14;
 const ARMORY_DROPS: ItemId[] = ['helmet', 'chestplate', 'sword', 'shield', 'crossbow'];
+
+/** The player is knocked out while his war party is there: it is gone from the field with the fight then (combat/playerDamage.ts),
+ *  and nobody has beaten it. */
+let whenYouFall: () => void = () => {};
+onKnockOut(() => whenYouFall());
 
 function WarParty({ onDone }: { onDone: (routed: boolean) => void }) {
   const [guns] = useState(() => {
@@ -100,11 +106,12 @@ export default function CedricSiege() {
   const [active, setActive] = useState(false);
   const lastNightChecked = useRef(-1);
   const lastJailbreakChecked = useRef(-1);
-  const endRef = useRef<(routed: boolean) => void>(() => {});
+  const endRef = useRef<(routed: boolean, youFell?: boolean) => void>(() => {});
   const finalStandT = useRef(0);
   const finalStandWasActive = useRef(false);
 
-  const end = (routed: boolean) => {
+  const end = (routed: boolean, youFell = false) => {
+    if (!cedricWarState.active) return; // (it has ended already)
     cedricWarState.active = false;
     raiderRamState.active = false;
     setActive(false);
@@ -118,6 +125,7 @@ export default function CedricSiege() {
     st.notify(
       routed
         ? "You beat Cedric's war party! They flee into the night, and your homestead still stands."
+        : youFell ? "Cedric's war party left before dawn. Your homestead still stands."
         : "Your homestead still stands! Cedric's siege engines are gone, but some of his men are still here. Fight them off!",
       true,
       'bull',
@@ -125,6 +133,10 @@ export default function CedricSiege() {
     audio.play('horn', 0.8);
   };
   endRef.current = end;
+  useEffect(() => {
+    whenYouFall = () => endRef.current(false, true);
+    return () => { whenYouFall = () => {}; };
+  }, []);
 
   // test hook, same convention as __kkSiege (DragonSiegeController)
   useEffect(() => {

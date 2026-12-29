@@ -9,7 +9,8 @@
 //   picker.ts    which of them it is to be, and when
 //   scene.ts     one meeting while it is on: its people, its things, and what a deed does
 //   director.ts  all of it, step by step (components/encounters/Roads.tsx draws it)
-//   talk.ts      the words between the player and somebody there (components/encounters/Meeting.tsx is their window)
+//   talk.ts      the words between the player and somebody there, or one of their own people (../villageTalk.ts); their window
+//                is components/encounters/Meeting.tsx
 import type { MarkName } from '@/lib/marks';
 import type { SetDown } from '../data/dressing';
 import type { TeamHooves } from '../data/merchantTeam';
@@ -120,6 +121,8 @@ export interface Page {
 
 /** what the window shows: nothing else goes into it */
 export interface Talk {
+  /** the title of the window */
+  where: string;
   who: { name: string; what: string; look: FigureLook } | null;
   words: string;
   choices: { words: string; mark: MarkName; act: () => void }[];

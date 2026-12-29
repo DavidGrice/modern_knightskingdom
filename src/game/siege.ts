@@ -161,7 +161,7 @@ export function burst(shot: EngineShot) {
   audio.playAt(loadIs(shot.load) === 'bolt' ? 'thud' : 'explosion', x, z, 0.85);
   if (shot.mark) {
     const { id, keep, harm, cause } = shot.mark;
-    if (keep) st.damageKeepPart(id, harm, cause);
+    if (keep) st.damageKeepPart(id, harm, cause, true);
     else st.damageBuilding(id, harm, cause, true); // (it is left a ruin)
     return;
   }
@@ -323,7 +323,7 @@ export function ramCheck(rammerId: string, x: number, z: number) {
         st.toggleSiteGate(site.id, sock.id, true);
         st.notify('The ram breaks the Gatehouse open!', true, 'gate');
       } else {
-        st.damageSitePart(site.id, sock.id, 12, 'was rammed down');
+        st.damageSitePart(site.id, sock.id, 12, 'was rammed down', !rammer);
       }
       return;
     }

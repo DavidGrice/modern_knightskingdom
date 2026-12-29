@@ -35,8 +35,9 @@ export interface RaidDefender { id: string; fighter: Fighter; up: boolean }
  *  he carries already and the seconds until he is at the stores */
 export interface RaidRaider { fighter: Fighter; breaksAt: number; thief: boolean; carried: Goods; atStores: number }
 /** a piece of the homestead the raid can wreck: `ref` (a building's id, or `keep:<socket>`), its name, where it stands,
- *  whether the raiders batter it (a wall, a shut gate, a keep piece standing) and whether it is a ruin already */
-export interface RaidPiece { ref: string; name: string; x: number; z: number; batters: boolean; ruin: boolean }
+ *  whether the raiders batter it (a wall, a shut gate, a keep piece standing), whether it is a ruin already, and whether it
+ *  stands: neither that nor still being built */
+export interface RaidPiece { ref: string; name: string; x: number; z: number; batters: boolean; ruin: boolean; stands: boolean }
 
 export interface RaidField {
   garrison: RaidDefender[];

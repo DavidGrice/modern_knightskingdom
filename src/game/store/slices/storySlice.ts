@@ -207,6 +207,7 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
         cedricCapturedAtDay: st.dayCount,
         dirty: true,
       });
+      st.recordEvent('cedricTaken');
       audio.play('treasure', 0.9);
       audio.play('horn', 1);
       if (first) {
@@ -256,6 +257,7 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
     // Cedric" interact prompt with no further changes.
     freeCedric: () => {
       set({ defeatedCedric: false, dirty: true });
+      get().recordEvent('cedricFree');
       get().notify('Cedric the Bull has escaped! He is back at his camp.', true, 'bull');
       audio.play('warcry', 0.7);
     },
@@ -465,6 +467,7 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
         dragonRouted: st.dragonRouted || routed,
         dirty: true,
       });
+      st.recordEvent(routed ? 'dragonRouted' : 'dragonLeft');
       get().checkDeeds();
     },
 
@@ -475,6 +478,7 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
         blackDragonRouted: st.blackDragonRouted || routed,
         dirty: true,
       });
+      st.recordEvent(routed ? 'blackDragonRouted' : 'blackDragonLeft');
       get().checkDeeds();
     },
 
@@ -485,6 +489,7 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
         cedricRouted: st.cedricRouted || routed,
         dirty: true,
       });
+      st.recordEvent(routed ? 'cedricRouted' : 'cedricLeft');
       get().checkDeeds();
     },
 

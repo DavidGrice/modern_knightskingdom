@@ -45,7 +45,7 @@ beforeEach(() => {
     camera: new THREE.PerspectiveCamera(), pos: ref(new THREE.Vector3()), kb: { interact: 'KeyE' },
     isDown: (code: string) => !!keys[code] || !!pad[code], pad: ref(pad), talkCooldown: ref(0),
     holdTarget: ref<string | null>(null), holdTime: ref(0), holdJustCompletedId: ref<string | null>(null),
-    holdJustCompletedKind: ref<string | null>(null), homeArmed: ref(false), grounded: ref(true), vel: ref(new THREE.Vector3()), yaw: ref(0),
+    holdJustCompletedKind: ref<string | null>(null), pressable: ref<string | null>(null), grounded: ref(true), vel: ref(new THREE.Vector3()), yaw: ref(0),
   };
 });
 
@@ -149,9 +149,24 @@ describe('"Return home" and a control already down', () => {
   it.each(DEVICES)('%s down across a panel, a pause or a ceremony is no press on it either', (_n, held) => {
     frames(HOME, 3); // offered, the control up
     held().KeyE = true;
-    dropHold(st, ctx.holdTarget, ctx.homeArmed); // frozen
+    dropHold(st, ctx.holdTarget, ctx.pressable); // frozen
     frames(HOME, 20);
     expect(acted).toEqual([]);
+  });
+
+  it.each(DEVICES)('%s held down to go home: nobody who comes along is talked to, until it is pressed for them', (_n, held) => {
+    const far = { ...HOME, duration: 0.9 }, tilda: Target = { id: 's1', kind: 'villager', duration: 0, actionable: true, once: true, label: 'Talk to Tilda' };
+    frames(far, 2);
+    held().KeyE = true;
+    frames(far, 20);
+    frames(tilda, 60);
+    frames({ ...tilda, id: 'road1', kind: 'wayfarer' }, 60);
+    expect(acted).toEqual([]);
+    held().KeyE = false;
+    frames(tilda, 2);
+    held().KeyE = true;
+    frames(tilda, 60);
+    expect(acted).toEqual(['villager']);
   });
 
   it.each(DEVICES)('%s already down when a conversation is offered: any other instant act answers as it always did', (_n, held) => {

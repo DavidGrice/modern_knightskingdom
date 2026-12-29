@@ -11,7 +11,7 @@ import { getNavGridOrNull } from '@/game/navgrid';
 import { solidsIn } from '@/game/solids';
 import { useGameStore } from '@/game/store/gameStore';
 import { inWorld, isBuilt, type PlacedBuilding } from '@/game/types';
-import { villagerMobs } from '@/game/villagerMobs';
+import { comeOut, villagerMobs } from '@/game/villagerMobs';
 import { worksInRain } from '@/game/villagerRoutine';
 import { wayIn } from '@/game/wayOut';
 import { clearWorkSignal, setWorkSignal, SHELTER } from '@/game/workSignal';
@@ -76,7 +76,7 @@ class TakeShelterActivity implements Activity {
   abort(agent: Agent): void {
     agent.intent = null;
     clearWorkSignal(agent.id);
-    delete villagerMobs[agent.id]?.indoors;
+    comeOut(agent.id);
   }
 }
 

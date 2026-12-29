@@ -3,14 +3,14 @@
 import type {
   CarrierTier, ChestplateTier, DefenderLoadout, ItemId, PlacedBuilding, ResourceNodeState, Villager, VillagerJob,
 } from '../../types';
-import { inWorld, isBuilt, isHomeBuilding } from '../../types';
+import { isBuilt, isHomeBuilding } from '../../types';
 import { roadEntry } from '../../data/road';
 import { arriveByRoad, villagerMobs } from '../../villagerMobs';
 import { npcMobs } from '../../npcMobs';
 import { SHELTER, workSignals } from '../../workSignal';
 import { tripSeconds } from '../../data/trips';
 import { attrsOf, tradeLevelOf, tradeXpOf, SIDE_GOODS } from '../../data/attributes';
-import { bedsAtHome, isBed, isHut } from '../../beds';
+import { bedFor, bedsAtHome, isHut } from '../../beds';
 import { bestStore } from '../../storage';
 import {
   COMPANION_TRAIT_BY_ID, HAUL_TRAIT, SIDE_TRAIT, hasTrait, traitSlots, traitsOwnedInJob,
@@ -242,6 +242,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
         villagers: [...st.villagers, villager],
         dirty: true,
       });
+      st.recordEvent('joined', name); // (they were neighbors all along)
       audio.play('treasure', 0.7);
       st.notify(`${name} joins your homestead! Give them a job in the roster ({roster}).`, true, 'people');
     },
@@ -268,6 +269,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       const entry = roadEntry();
       arriveByRoad(villager.id, entry.x, entry.z);
       set({ villagers: [...st.villagers, villager], dirty: true });
+      st.recordEvent('newcomer', name);
       // G-09 · a newcomer's own (GenG) greeting, where it was King Leo's — beside the voice channel, never cutting a
       // line being spoken
       audio.playOnDemand('greeting_villager', 0.5);
@@ -424,26 +426,17 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
 
     // Requested 2026-07-30: "beds... should be exclusively owned by one villager, no other npc can take their place."
     // Claimed once and kept: a change of trade or a newcomer moves nobody out of theirs, and the day's sleepers and the
-    // guards off watch claim from the same beds. A bed whose owner does not live by it is free: settlers were given the
-    // homestead's beds once, and so was a test villager who was never on the roster.
-    //
-    // A hut comes before a bed: whoever has a bed moves into the first free one. The guards do without. They rest by a bed
-    // in the open, from where they see who comes (Defenders.tsx).
+    // guards off watch claim from the same beds. Only a hut is better than their own bed: whoever has a bed moves into the
+    // first free one (beds.ts's bedFor).
     claimBed: (villagerId) => {
       const st = get();
       const who = st.villagers.find((v) => v.id === villagerId);
       if (!who) return null;
-      const world = livesIn(who);
-      const mayHave = (v: Villager, b: PlacedBuilding) => livesIn(v) === world && !(isHut(b) && v.job === 'defender');
-      const beds = st.buildings.filter((b) => isBed(b) && isBuilt(b) && inWorld(b, world) && mayHave(who, b));
-      const isFree = (b: PlacedBuilding) => !st.villagers.some((v) => v.id === b.owner && mayHave(v, b));
-      const own = beds.find((b) => b.owner === villagerId), hut = own && isHut(own) ? own : beds.find((b) => isHut(b) && isFree(b));
-      const bed = hut ?? own ?? beds.find(isFree);
-      if (!bed) return null;
-      if (bed === own) return own;
+      const bed = bedFor(who, st);
+      if (!bed || bed.owner === villagerId) return bed;
       const theirs = { ...bed, owner: villagerId };
       set({ buildings: st.buildings.map((b) => (b === bed ? theirs : b.owner === villagerId ? { ...b, owner: null } : b)), dirty: true });
-      if (bed === hut && world === (st.destination ?? null)) st.notify(`${who.name} lives in a hut of their own now.`, true, 'people');
+      if (isHut(bed) && livesIn(who) === (st.destination ?? null)) st.notify(`${who.name} lives in a hut of their own now.`, true, 'people');
       return theirs;
     },
 

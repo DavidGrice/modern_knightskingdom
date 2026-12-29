@@ -1,7 +1,7 @@
 // CLN-07 · the store's build slice: placing, raising, moving, undoing and removing buildings; gates, damage and
 // ruins, carts, explosive charges, and a building's own menu.
 import type { BuildTool, ItemId, PlacedBuilding } from '../../types';
-import { inWorld, isBuilt } from '../../types';
+import { inWorld, isBuilt, isHomeBuilding } from '../../types';
 import { buildingsIn } from '../../byWorld';
 // The ground's heights come from a leaf that imports nothing which leads back to the store: this slice is loaded while
 // gameStore.ts still is, so whatever it (or any other slice) imports must never import the store (game/ground.ts's head
@@ -17,7 +17,7 @@ import { wallSnap } from '../../walls';
 import { buildingBase, formAt, missingText, pieceWorth, repairCost, salvageOf } from '../../repair';
 import { withoutBuildings } from '../../buildingRecords';
 import { audio } from '@/lib/audio';
-import { aName, capital, theName } from '@/lib/words';
+import { aName, capital, spokenName, theName } from '@/lib/words';
 import { builtUnderRaid } from '../../barks';
 import { cartLivePos } from '../../carts';
 import { waterworksInRect } from '../../waterworks';
@@ -220,6 +220,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
           buildingHp: hpRest,
           dirty: true,
         });
+        if (isHomeBuilding(b)) st.recordEvent('fell', spokenName(def?.name ?? 'building'));
         audio.play('brick_collide', 0.8);
         st.notify(`${capital(nameOf(base))} ${cause ?? 'was knocked down'} and is a ruin now. You can rebuild it.`, true, 'warn');
         return;

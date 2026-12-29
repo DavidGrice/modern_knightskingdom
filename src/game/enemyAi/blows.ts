@@ -143,7 +143,7 @@ export function batterKeep(data: EnemyData, st: GameState, piece: KeepPiece): vo
   const dmg = RAID_SIEGE_DMG[data.kind] ?? 8;
   const cause = `was knocked down by ${foeCalled(data)}`;
   if (piece.buildingId) st.damageBuilding(piece.buildingId, dmg, cause, true);
-  else if (piece.socketId) st.damageKeepPart(piece.socketId, dmg, cause);
+  else if (piece.socketId) st.damageKeepPart(piece.socketId, dmg, cause, true);
 }
 
 /** G-06 · A thief's grab at the store: one bulk good out of the stores into his haul (plunder.ts's nextGrab — the

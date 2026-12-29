@@ -21,11 +21,12 @@ import { useRef } from 'react';
 import { useGameStore } from '@/game/store/gameStore';
 import { useEnemyStore } from '@/game/combat';
 import {
-  tickSettlementRaid, SETTLEMENT_RAID_SPAWN_INTERVAL_S, type SettlementRaidRun,
+  abandonSettlementRaid, tickSettlementRaid, SETTLEMENT_RAID_SPAWN_INTERVAL_S, type SettlementRaidRun,
 } from '@/game/settlementRaid';
 import { sendPlotRaider } from '@/game/plotRaiders';
 import type { WaveDeps } from '@/game/waveDefense';
 import { gameClock } from '@/game/clock';
+import { onKnockOut } from '@/game/knockOutHooks';
 import { useWorldFrame } from '../world/useWorldFrame';
 
 /** CLN-20 · the enemy store as tickSettlementRaid uses it. Built once; each
@@ -38,6 +39,10 @@ const DEPS: WaveDeps = {
   send: sendPlotRaider,
   removeByWorld: (world) => useEnemyStore.setState((s) => ({ enemies: s.enemies.filter((e) => e.world !== world || !!e.who) })),
 };
+
+// a raid he is knocked out in is over with the fight, and not on the day after (combat/playerDamage.ts runs this before the
+// dawn he wakes to)
+onKnockOut(() => abandonSettlementRaid(useGameStore.getState(), DEPS));
 
 export default function SettlementRaidRunner() {
   const run = useRef<SettlementRaidRun>({ spawnTimer: SETTLEMENT_RAID_SPAWN_INTERVAL_S, wasActive: false });

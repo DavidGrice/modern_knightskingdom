@@ -1,0 +1,155 @@
+// How each kind of happening is told: in the Chronicle, by those who live where it happened, and by the people one meets on the
+// road. A new kind is a row here, its name in HappeningKind (types/world.ts), and one `recordEvent` where it happens. Only what
+// is so every time may be said: a raid can be beaten back without the player, and who leaves with nothing may have come for
+// nothing.
+import { capital, counted } from '@/lib/words';
+import type { Happening, HappeningKind } from '../types';
+import { saying, type Saying } from './villageTalk';
+
+interface Told {
+  /** its line in the Chronicle */
+  chronicle: (h: Happening) => string;
+  /** what somebody says who lives where it happened (villageTalk.ts): each of them one of these */
+  village: readonly ((h: Happening) => Saying)[];
+  /** ...and the one whom it happened to, if it is one of them */
+  self?: (h: Happening) => Saying;
+  /** what somebody from elsewhere says who has heard of it (encounters/news.ts); nothing: nobody out there has */
+  road?: (h: Happening) => string;
+  /** it happened in the settlement that it is named for, and not at the homestead */
+  settlement?: true;
+}
+
+/** whose raid it was (more than one of them each time), who came, and where it was */
+const raiders = ({ name = 'raiders' }: Happening) => name;
+/** ...and for those who saw them: "outlaws" and "raiders", as they are called whose name nobody knows, are not all there are */
+const theRaiders = (h: Happening) => raiders(h).replace(/^[a-z]+$/, 'the $&');
+const some = ({ name = 'somebody' }: Happening) => name;
+const there = ({ name = 'the edge of the wild' }: Happening) => name;
+
+export const HAPPENINGS: Readonly<Record<HappeningKind, Told>> = {
+  raidWon: {
+    chronicle: (h) => `${capital(raiders(h))} raided your homestead and were beaten back.`,
+    village: [
+      (h) => saying(`So much for ${theRaiders(h)}. I shook the whole time, but it was my fist that I shook.`, 'What matters is that we still stand here.', 'We do. My knees are only now hearing of it.', 'shield'),
+      (h) => saying(`My heart is still going like a drum. But ${theRaiders(h)} are gone, and we are not.`, 'I am glad that you are safe.', 'So am I. I had only just begun to feel at home here.'),
+    ],
+    road: (h) => `So ${raiders(h)} went for your homestead, and it still stands. I have heard it told three ways, and I like all of them.`,
+  },
+  raidLost: {
+    chronicle: (h) => `${capital(raiders(h))} raided your homestead, and nobody could stop them.`,
+    village: [
+      (h) => saying(`Nobody could stop ${theRaiders(h)}. I was very brave about it, right up to the moment when I saw them.`, 'We will be ready next time.', 'I believe you. With a few more guards at the gate I would believe it at night too.', 'shield'),
+      (h) => saying(`I still see ${theRaiders(h)} whenever I close my eyes. So I blink very fast.`, 'They will not find it so easy again.', 'Good. Then I will try a long blink tonight.', 'shield'),
+    ],
+    road: () => 'I heard about the raid on your homestead. Bad news walks faster than I do. Put somebody strong on the gate, if you will hear it from a stranger.',
+  },
+  settlementWon: {
+    chronicle: (h) => `Your settlement at ${there(h)} was raided, and the raiders were beaten.`,
+    village: [
+      () => saying('Raiders came for us, and we are still here. I say it out loud now and then, because I like how it sounds.', 'I am proud of all of you.', 'Say that once more, and a little louder. The others should hear it too.', 'shield'),
+    ],
+    road: (h) => `They were raided at ${there(h)}, and they are still there. I would not have bet on it, and I am glad that nobody asked me to.`,
+    settlement: true,
+  },
+  settlementLost: {
+    chronicle: (h) => `Your settlement at ${there(h)} was raided, and nobody could stop the raiders.`,
+    village: [
+      () => saying('Raiders came, and nobody could stop them. We have swept up, and we begin again.', 'Next time we will stop them.', 'That is good to hear. I will leave the broom by the door all the same.', 'shield'),
+    ],
+    road: (h) => `It went badly at ${there(h)}, they say. Somebody should look in on those people.`,
+    settlement: true,
+  },
+  fell: {
+    chronicle: ({ name = 'something', count = 1 }) => `${capital(name)} ${count > 1 ? `and ${counted(count - 1, 'more piece')} of your homestead ` : ''}fell.`,
+    village: [
+      ({ name = 'something', count = 1 }) => saying(
+        `${capital(name)} came down${count > 1 ? ', and it was not the only one,' : ''} with a noise that I felt in my teeth.`,
+        'What falls can be built again.', 'Yes. But could it fall a little more quietly next time?', 'hammer',
+      ),
+    ],
+  },
+  dragonRouted: {
+    chronicle: () => 'A dragon attacked your homestead and was driven off.',
+    village: [
+      () => saying('Did you see the dragon turn and go? I waved it goodbye with both arms, as soon as it was far enough away.', 'That was brave of you.', 'It was very far away. But my arms were brave.', 'flame'),
+      () => saying('A dragon, over our own roofs! And off it flew, with its tail between its legs. I did not know that dragons can do that.', 'This one learned it here.', 'Then I will tell it like that for the rest of my life.', 'flame'),
+    ],
+  },
+  dragonLeft: {
+    chronicle: () => 'A dragon attacked your homestead and flew off again in its own time.',
+    village: [
+      () => saying('The dragon left when it was tired of us. I was tired of it long before that.', 'Next time we drive it off.', 'Then we should have more bows. I say so for a friend, who is afraid.', 'longbow'),
+    ],
+  },
+  blackDragonRouted: {
+    chronicle: () => 'The black dragon attacked your homestead and was driven off.',
+    village: [
+      () => saying('That was the black dragon, and it was driven off. When I am old I will tell of it so often that everybody hides from me.', 'I will come and listen.', 'You have to. You are in it.', 'flame'),
+    ],
+  },
+  blackDragonLeft: {
+    chronicle: () => 'The black dragon attacked your homestead and flew off again in its own time.',
+    village: [
+      () => saying('The black dragon went away all by itself. I think it only wanted to see whether we are afraid. We are.', 'So was I.', 'Thank you for saying so. Now I am a little less afraid, and you have to be a little more.'),
+    ],
+  },
+  cedricRouted: {
+    chronicle: () => 'Cedric the Bull laid siege to your homestead, and his war party was beaten.',
+    village: [
+      () => saying('The Bull came with his whole war party, and it was beaten. I have to say it again. It was beaten!', 'And I will say it with you.', 'It was beaten! Oh, that feels good.', 'swords'),
+    ],
+    road: () => "I met some of the Bull's men on the road. They walked very fast, and they did not want to say where they had been.",
+  },
+  cedricLeft: {
+    chronicle: () => 'Cedric the Bull laid siege to your homestead. It held until his engines were gone.',
+    village: [
+      () => saying('The Bull shot at us with everything he had, and here we stand. I call that stubborn, and I mean us.', 'Stubborn is what we do best.', 'I will have that sewn on a cushion.', 'keep'),
+    ],
+    road: () => 'They say that the Bull has been at your homestead with his engines, and that it held. I should like to know what you build with.',
+  },
+  cedricTaken: {
+    chronicle: () => 'Cedric the Bull was beaten at his camp and led away in chains.',
+    village: [
+      () => saying('The Bull in chains! I think of it all day long, and then I have to whistle.', 'Whistle as much as you like.', 'You have not heard me whistle. But thank you.', 'swords'),
+    ],
+  },
+  cedricFree: {
+    chronicle: () => 'Cedric the Bull broke out of his cell and went back to his camp.',
+    village: [
+      () => saying('The Bull is out again. I sleep with one eye open now. It is always the same one, and it is getting tired.', 'We have beaten him before.', 'That is true. I will tell the eye.', 'eye'),
+    ],
+    road: () => 'The Bull is out again. I wonder what they make those cells of. Cheese, perhaps.',
+  },
+  campBurned: {
+    chronicle: ({ name = 'the outlaws' }) => `You burned down the camp of ${name}.`,
+    village: [
+      ({ name = 'the outlaws' }) => saying(`So the camp of ${name} is gone. A quiet night is a strange thing. I believe that I could get used to it.`, 'That was the idea.', 'It is a very good idea. Have some more of those.', 'flame'),
+    ],
+    road: ({ name = 'the outlaws' }) => `Somebody has burned down the camp of ${name}. I slept through the night for once. If it was you, sleep well yourself.`,
+  },
+  joined: {
+    chronicle: (h) => `${capital(some(h))} joined your homestead.`,
+    village: [
+      (h) => saying(`${capital(some(h))} is one of us now, and not only a neighbor. I have moved my stool over a little.`, 'There is room for everybody.', 'There is now. It took a good push.', 'people'),
+    ],
+    self: () => saying('I have been your neighbor long enough. It was time that I came over and made myself useful.', 'I am glad that you did.', 'So am I. And it is not far to walk.', 'people'),
+    road: (h) => `${capital(some(h))} has thrown in with you, I hear. It speaks for somebody when the neighbors do that.`,
+  },
+  newcomer: {
+    chronicle: (h) => `${capital(some(h))} came to live at your homestead.`,
+    village: [
+      (h) => saying(`${capital(some(h))} lives with us now, and is already asking where the good spoons are.`, 'Make them feel at home.', 'We do. We have shown them all the spoons. There are two.', 'people'),
+      (h) => saying(`We are one more now. ${capital(some(h))} asked where to sit, and I said anywhere. I hope that it was not my place.`, 'There is room for everybody.', 'That is what I said. I only meant it a little less.', 'people'),
+    ],
+    self: () => saying('I live here now, and nobody has sent me away yet. I take that as a good sign.', 'You are welcome here.', 'I will write that down. Or I would, if I had thought of bringing a pen.', 'people'),
+    road: (h) => `They tell me that ${some(h)} lives at your homestead now. Be good to them. A new roof is a strange thing for the first week.`,
+  },
+  founded: {
+    chronicle: (h) => `You founded a settlement at ${there(h)}.`,
+    village: [
+      () => saying('A place of our own! I have walked around it and counted the corners. They are all there.', 'Make a good home of it.', 'We have begun already. Somebody has hung up a pot.', 'keep'),
+    ],
+    road: (h) => `They tell me that people have settled at ${there(h)}, and that it is your doing. I said that it sounded like you.`,
+    settlement: true,
+  },
+};

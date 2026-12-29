@@ -35,7 +35,8 @@ import { aimFor } from '@/game/combat/sightline';
 import { KEEP_SITE_ID, siteById, siteSocketWorld } from '@/game/sites/sites';
 import { hashId } from '@/lib/rng';
 import { homeGroundY } from '@/game/ground';
-import { figureTurn } from '@/game/facing';
+import { figureTurn, yawTo } from '@/game/facing';
+import { inTalkWith } from '@/game/villageTalk';
 import { CAMP_GUARD_RADIUS, MERCHANT_SPOT, MERCHANT_CAMP_STATION } from '@/game/data/trade';
 import { onTheBank } from '@/game/waterworks';
 import { preloadClip, type RiggedMinifig } from '@/lib/minifigRig';
@@ -279,6 +280,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
       // making his way to it, by the home grid's plan round what stands (a shut wall, a building), fighting nothing on
       // the way: a rally gathers the garrison first
       isAbout('rally');
+      ds.busy = true;
       const speed = RUN * (mounted ? 1.9 : 1);
       const step = (isLetThrough.current ? straightTo : navSteer)(ds, rally.x, rally.z, dt);
       goal = rally;
@@ -302,6 +304,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
       target = enemies.find((e) => e.id === id && e.mob.state !== 'dying' && Math.hypot(e.mob.x - x, e.mob.z - z) < eyes) ?? null;
     }
     if (!target) after.current = null;
+    ds.busy = !!target;
 
     // a scout calls out every hostile they lay eyes on, once each — Wit
     // (Phase 24A) sharpens how far those eyes reach
@@ -336,6 +339,16 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
         setCue((c) => c + 1);
         draw.current = { at: 'dragon', t: swing.hit };
       }
+      stand();
+      return;
+    }
+
+    // whoever talks to him is looked at, as long as there is nobody to fight
+    const talk = inTalkWith(villager.id);
+    if (talk && !target) {
+      isAbout('talk');
+      look(yawTo(ds, playerState), 6);
+      play(talk.clip ?? REST);
       stand();
       return;
     }

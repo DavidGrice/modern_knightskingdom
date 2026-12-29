@@ -7,13 +7,16 @@ import { createPortal } from '@react-three/fiber';
 import type * as THREE from 'three';
 import { agentManager } from '@/ai/core/AgentManager';
 import { driveIntent, gaitClip } from '@/ai/core/intentDrive';
+import { holdBack } from '@/ai/core/Locomotion';
 import { applyDownedGate } from '@/game/actorDowned';
 import { villagerConfig } from '@/game/data/villagerLooks';
 import { villagerHomeSpot } from '@/game/data/villagers';
 import { lyingIn } from '@/game/beds';
-import { figureTurn, NORTH } from '@/game/facing';
+import { figureTurn, NORTH, yawTo } from '@/game/facing';
 import { getMountedRegion } from '@/game/ground';
 import { standingIn } from '@/game/indoors';
+import { playerState } from '@/game/playerState';
+import { inTalkWith, stepVillageTalk } from '@/game/villageTalk';
 import { footing } from '@/game/walking';
 import { useGameStore } from '@/game/store/gameStore';
 import { inWorld, type FigureLook, type ItemId, type Villager } from '@/game/types';
@@ -22,14 +25,20 @@ import { registerVillagerMob, type VillagerMob } from '@/game/villagerMobs';
 import { newWalker, routine } from '@/game/villagerRoutine';
 import type { RiggedMinifig } from '@/lib/minifigRig';
 import { ASLEEP } from '@/lib/rig/stances';
+import { wrapAngle } from '@/lib/math';
 import { ResourceProp } from '../character/gear/carried';
 import LoadoutGear from '../character/LoadoutGear';
 import RiggedFigure from '../character/RiggedFigure';
 import { useGroundVersion } from './useGround';
 import { useWorldFrame } from './useWorldFrame';
 
-/** The figure of somebody who lies in their bed, or is in a house: there one sees them only if one has come in as well. */
-function atRest(g: THREE.Group, id: string, { abed, indoors }: VillagerMob): void {
+const AT_REST = 'anim_r_restpose';
+/** how fast they turn to somebody who talks to them, and back again: so much of what is left of it in a second */
+const TURNS = 6;
+
+/** The figure of somebody who lies in their bed, or is in a house (`askew`: and has not turned back yet from a talk there).
+ *  One sees them there only if one has come in as well. */
+function atRest(g: THREE.Group, id: string, { abed, indoors }: VillagerMob, askew: number): void {
   const { buildings, interior } = useGameStore.getState(), house = indoors && buildings.find((b) => b.id === indoors);
   g.visible = !indoors || interior === indoors;
   if (!g.visible) return;
@@ -42,13 +51,13 @@ function atRest(g: THREE.Group, id: string, { abed, indoors }: VillagerMob): voi
     const spot = standingIn(house, id);
     g.visible = !!spot;
     if (spot) g.position.set(spot.x, 0, spot.z);
-    g.rotation.y = figureTurn(NORTH);
+    g.rotation.y = figureTurn(NORTH) + askew;
   }
 }
 
 function VillagerFigure({ villager }: { villager: Villager }) {
   const group = useRef<THREE.Group>(null);
-  const [clip, setClip] = useState('anim_r_restpose');
+  const [clip, setClip] = useState(AT_REST);
   const [loop, setLoop] = useState(true);
   const [asleep, setAsleep] = useState(false);
   const [rig, setRig] = useState<RiggedMinifig | null>(null);
@@ -64,6 +73,8 @@ function VillagerFigure({ villager }: { villager: Villager }) {
     [villager.id, villager.world, claimedWorlds],
   );
   const [walker] = useState(() => newWalker(villager, home));
+  // how far they are turned from the way they look at whatever they are at, since somebody spoke to them
+  const askew = useRef(0);
   const mob = useMemo(() => registerVillagerMob(villager.id, home.x, home.z), [villager.id, home]);
   // Wave 21 — an ordinary villager's own combat state (HP/downed), the same
   // shape Defenders.tsx's `registerDefender` gives a sworn defender. Idempotent
@@ -91,6 +102,23 @@ function VillagerFigure({ villager }: { villager: Villager }) {
 
     // an intent of the Agent's that drives a figure takes the frame, the routine every other (ai/core/intentDrive.ts)
     const agent = agentManager.get(villager.id);
+    // ...and neither has it while the player talks to them, wherever they stand: they look at the player
+    const talk = inTalkWith(villager.id);
+    if (talk) {
+      if (loop === !!talk.clip) setLoop(!talk.clip);
+      if (clip !== (talk.clip ?? AT_REST)) setClip(talk.clip ?? AT_REST);
+      g.rotation.y += wrapAngle(figureTurn(yawTo(g.position, playerState)) - g.rotation.y) * Math.min(1, dt * TURNS);
+      if (agent && !mob.indoors) holdBack(agent); // (in a house they are where they were to go)
+      // (who sits by the fire, or works at something, turns back to it afterwards; anybody else goes on from here)
+      const stays = mob.indoors ? NORTH : agent?.intent?.type === 'PLAY_ANIM' ? agent.yaw : null;
+      if (stays === null) {
+        walker.yaw = g.rotation.y - figureTurn(0);
+        if (agent) agent.yaw = walker.yaw;
+      }
+      askew.current = stays === null ? 0 : wrapAngle(g.rotation.y - figureTurn(stays));
+      return;
+    }
+    askew.current = Math.abs(askew.current) < 0.01 ? 0 : askew.current * (1 - Math.min(1, dt * TURNS));
     const intent = agent?.intent;
     const wantLoop = intent?.type === 'PLAY_ANIM' ? intent.loop : true; // (the routine's own clips all go round)
     if (loop !== wantLoop) setLoop(wantLoop);
@@ -114,9 +142,9 @@ function VillagerFigure({ villager }: { villager: Villager }) {
     mob.z = walker.z;
     g.visible = true;
     g.position.set(walker.x, footing(villager.world ?? null, walker, dt), walker.z);
-    g.rotation.set(0, figureTurn(walker.yaw), 0, 'YXZ');
+    g.rotation.set(0, figureTurn(walker.yaw) + askew.current, 0, 'YXZ');
     if (asleep !== !!mob.abed) setAsleep(!!mob.abed);
-    if (mob.abed || mob.indoors) atRest(g, villager.id, mob);
+    if (mob.abed || mob.indoors) atRest(g, villager.id, mob, askew.current);
   });
 
   return (
@@ -133,6 +161,7 @@ export default function Villagers() {
   const allVillagers = useGameStore((s) => s.villagers);
   const destination = useGameStore((s) => s.destination);
   useGroundVersion();
+  useWorldFrame(stepVillageTalk);
   // nobody is there before the ground is: with it a plot out of reach is brought in (game/claims.ts), and their homes on it
   if (destination !== null && getMountedRegion() !== destination) return null;
   const villagers = allVillagers.filter((v) => v.job !== 'defender' && inWorld(v, destination));

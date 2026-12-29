@@ -97,7 +97,7 @@ export default function PlayerController() {
   const holdJustCompletedId = useRef<string | null>(null);
   const holdJustCompletedKind = useRef<string | null>(null);
   // G-14b · "Return home" on offer with the control up: only a press made then is one made on it (holdToAct.ts)
-  const homeArmed = useRef(false);
+  const pressable = useRef<string | null>(null);
   const stepTimer = useRef(0);
   const talkCooldown = useRef(0);
 
@@ -158,8 +158,8 @@ export default function PlayerController() {
       // what the player is looking at, its prompt, and acting on it — at once or held (CLN-26:
       // game/interaction/holdToAct.ts). Not from Photo Mode's camera (wave 69): the HUD shows no prompt there, and
       // acting from where it has flown reached through walls — a gate opened, a keep entered and left inside its ring
-      if (st.photoMode) dropHold(st, holdTarget, homeArmed);
-      else holdToAct({ camera, pos, kb, isDown, pad, talkCooldown, holdTarget, holdTime, holdJustCompletedId, holdJustCompletedKind, homeArmed, grounded, vel, yaw }, st, dt);
+      if (st.photoMode) dropHold(st, holdTarget, pressable);
+      else holdToAct({ camera, pos, kb, isDown, pad, talkCooldown, holdTarget, holdTime, holdJustCompletedId, holdJustCompletedKind, pressable, grounded, vel, yaw }, st, dt);
 
       // CLN-20 · the world's half-second sweep (nearby stations, the wall
       // ring, respawns, plots, villagers) — game/worldTick.ts, whose
@@ -167,7 +167,7 @@ export default function PlayerController() {
       if (ticks && sweepDue(dt)) sweepWorld(st, pos.current.x, pos.current.z);
     } else {
       if (st.ceremony) standBeforeKing(st, pos, grounded, vel);
-      dropHold(st, holdTarget, homeArmed);
+      dropHold(st, holdTarget, pressable);
     }
 
     // publish the player, read the aim and pin its nameplate, place the camera (CLN-26: publishPlayerState.ts,

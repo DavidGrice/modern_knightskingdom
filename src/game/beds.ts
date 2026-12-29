@@ -5,7 +5,8 @@ import { BUILDABLE_BY_ID, spotOnPiece, standsAt } from './data/buildables';
 import { PLATE_UNITS, STUD_UNITS } from './data/builds';
 import { sizeOf } from './data/dressing';
 import { INTERIORS, pocketFor } from './data/interiors';
-import { isBuilt, isHomeBuilding, type PlacedBuilding } from './types';
+import { livesIn } from './data/villagers';
+import { inWorld, isBuilt, isHomeBuilding, type PlacedBuilding, type Villager } from './types';
 
 /** whether somebody sleeps in it, once it is built */
 export const isBed = ({ type }: Pick<PlacedBuilding, 'type'>): boolean => !!BUILDABLE_BY_ID[type]?.sleeps;
@@ -16,6 +17,21 @@ export const isHut = (b: Pick<PlacedBuilding, 'type'>): boolean => isBed(b) && !
 export const bedsAtHome = (buildings: readonly PlacedBuilding[]): number => (
   buildings.filter((b) => isBed(b) && isHomeBuilding(b) && isBuilt(b)).length
 );
+
+/** The bed that somebody lies down in tonight: their own hut, or else the first free one, before a bed in the open, their own
+ *  or else the first free one; null if there is none for them. The guards do without a hut. They rest by a bed in the open,
+ *  from where they see who comes (components/world/Defenders.tsx).
+ *
+ *  A bed whose owner does not live by it is free: settlers were given the homestead's beds once, and so was a test villager who
+ *  was never on the roster. */
+export function bedFor(who: Villager, { buildings, villagers }: { buildings: readonly PlacedBuilding[]; villagers: readonly Villager[] }): PlacedBuilding | null {
+  const world = livesIn(who);
+  const mayHave = (v: Villager, b: PlacedBuilding) => livesIn(v) === world && !(isHut(b) && v.job === 'defender');
+  const beds = buildings.filter((b) => isBed(b) && isBuilt(b) && inWorld(b, world) && mayHave(who, b));
+  const own = beds.find((b) => b.owner === who.id);
+  const isFree = (b: PlacedBuilding) => !villagers.some((v) => v.id === b.owner && mayHave(v, b));
+  return (own && isHut(own) ? own : beds.find((b) => isHut(b) && isFree(b))) ?? own ?? beds.find(isFree) ?? null;
+}
 
 /** how high one lies in a bed, on four plates, and how thick the board at its head is (data/hallBuilds.ts's BED); and half of
  *  how thick somebody is who lies there */

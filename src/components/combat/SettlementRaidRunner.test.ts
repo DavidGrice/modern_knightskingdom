@@ -1,8 +1,9 @@
 // A raid on a settlement goes by its own raiders: somebody from the open road who fights there too is none of them.
 import { createElement as h } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { useEnemyStore, type EnemyData } from '@/game/combat';
+import { combatState, damagePlayer, useEnemyStore, type EnemyData } from '@/game/combat';
 import { gameClock } from '@/game/clock';
+import { worldEnv } from '@/game/env';
 import { settlementRaidState, startSettlementRaid } from '@/game/settlementRaid';
 import { useGameStore } from '@/game/store/gameStore';
 import { foe } from '@/testing/foes';
@@ -37,4 +38,16 @@ it('neither harms the plot nor is he sent away with them', async () => {
   await world.frames(2);
   expect(settlementRaidState.active).toBe(false);
   expect(useEnemyStore.getState().enemies).toEqual([robber]);
+});
+
+it('is lost when the player is knocked out in it, on the day of the fight and not on the one he wakes to', async () => {
+  useGameStore.setState({ settlements: { [WORLD]: { since: 0, lastCollectedAt: 0 } } } as never);
+  startSettlementRaid(WORLD);
+  await world.frames(2);
+  Object.assign(worldEnv, { time: 0.9, dayCount: 5 });
+  combatState.iframeUntil = 0;
+  damagePlayer(999);
+  await world.frames(2);
+  expect([worldEnv.dayCount, settlementRaidState.active]).toEqual([6, false]);
+  expect(useGameStore.getState().chronicle).toMatchObject([{ kind: 'settlementLost', day: 5 }]);
 });

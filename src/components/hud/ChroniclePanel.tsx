@@ -1,15 +1,30 @@
 'use client';
-// The Chronicle: a growing record of genuine voice lines from the original
+// The Chronicle: what has happened in the realm of late, a day at a time (game/chronicle.ts), and under it
+// a growing record of genuine voice lines from the original
 // game's challenge/tutorial voice-over bank, collected as you meet each
 // court NPC's one-time lore introduction (see data/npcs.ts's loreLines and
 // gameStore's loreSeen). Not paraphrased — every line here is transcribed
 // verbatim from the real .wav it plays.
 import { useGameStore } from '@/game/store/gameStore';
 import PanelFrame from './PanelFrame';
+import { HAPPENINGS } from '@/game/data/happenings';
 import { NPCS } from '@/game/data/npcs';
+import type { Happening } from '@/game/types';
 import { audio } from '@/lib/audio';
 
+/** What happened, the last day first: its number, and what is told of it. (A save from a newer game may know of things that
+ *  this one has no words for.) */
+export function daysOf(chronicle: readonly Happening[]): [day: number, told: string[]][] {
+  const days = new Map<number, string[]>();
+  for (const h of chronicle.toReversed()) {
+    const told = HAPPENINGS[h.kind]?.chronicle(h);
+    if (told) days.set(h.day, [...(days.get(h.day) ?? []), told]);
+  }
+  return [...days];
+}
+
 export default function ChroniclePanel() {
+  const days = daysOf(useGameStore((s) => s.chronicle));
   const loreSeen = useGameStore((s) => s.loreSeen);
 
   const chroniclers = NPCS.filter((n) => n.loreLines?.length);
@@ -20,6 +35,14 @@ export default function ChroniclePanel() {
 
   return (
     <PanelFrame title="The Chronicle">
+      <div className="creator-section">What has happened of late</div>
+      {days.length ? days.map(([day, told]) => (
+        <div key={day} className="quest-item">
+          <div className="q-name">Day {day + 1}</div>
+          {told.map((line, i) => <div key={i} className="q-desc">{line}</div>)}
+        </div>
+      )) : <div className="quest-item"><div className="q-desc">Nothing yet that anybody would write down.</div></div>}
+      <div className="creator-section" style={{ marginTop: 22 }}>What was said to you</div>
       <div style={{ fontSize: 13, color: 'var(--parchment-dark)', fontStyle: 'italic', marginBottom: 14 }}>
         Genuine words spoken by those you've met, drawn from Knights' Kingdom's own telling — not
         a paraphrase, the record verbatim. Recorded: {recordedLines} / {totalLines} lines.

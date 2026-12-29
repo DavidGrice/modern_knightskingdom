@@ -76,13 +76,14 @@ describe('golden: the knock-out and the raid director\'s two endings, as they we
     expect(vi.mocked(audio.play).mock.calls.at(-1)).toEqual(['horn', 0.8]);
     expect([raidActive.current, raidLost.current, raidPlan.sides, raidHaul.lost]).toEqual([false, false, [], {}]);
     expect(game().plunder).toEqual({ stone: 3 });
+    expect(game().chronicle).toEqual([{ kind: 'raidWon', day: worldEnv.dayCount, name: 'Gilbert the Bad and his bandits' }]);
   });
 
   // G-07 changed this one on purpose: a raid lost now razes (2 pieces: 3 raiders standing x strength 1 x RAZE_SHARE),
   // the end no longer says "they left nothing behind", and the report opens on waking
   it('a knock-out at home with no garrison: the raiders cleared, a thief\'s haul into the ledger, dawn — then "have won"', () => {
     startRaid();
-    const thief = raiders().find((e) => e.thief)!;
+    const thief = raiders().find((e) => e.thief)!, day = worldEnv.dayCount;
     thief.carried = { wood: 6 };
     const inventory = { ...game().inventory };
     damagePlayer(999);
@@ -99,6 +100,17 @@ describe('golden: the knock-out and the raid director\'s two endings, as they we
     expect(game().panel).toBe('raidReport');
     expect(game().inventory).toEqual(inventory);
     expect([raidActive.current, raidLost.current]).toEqual([false, false]);
+    // (all of it on the day he fell, and he wakes on the next)
+    expect(worldEnv.dayCount).toBe(day + 1);
+    expect(game().chronicle).toEqual([{ kind: 'fell', day, name: 'the Stockpile', count: 2 }, { kind: 'raidLost', day, name: 'Gilbert the Bad and his bandits' }]);
+  });
+
+  it('writes down of what the raiders wreck only what stood', () => {
+    startRaid();
+    useGameStore.setState({ buildings: game().buildings.map((b) => (b.id === 's1' ? { ...b, ruin: true, built: 0 } : b)) });
+    damagePlayer(999);
+    expect(game().raidReport?.razed).toEqual(['Stockpile', 'Hut']);
+    expect(game().chronicle).toMatchObject([{ kind: 'fell', name: 'the Hut', count: 1 }, { kind: 'raidLost' }]);
   });
 
   // G-07 changed this one on purpose: four level-3 defenders hold against Gilbert and two, so the raid is beaten back
@@ -113,6 +125,7 @@ describe('golden: the knock-out and the raid director\'s two endings, as they we
     expect(spoils()).toEqual([4, 4, 2, 60]);
     expect(Object.values(defenderState).map((d) => d.state)).toEqual(['ok', 'ok', 'ok', 'ok']);
     expect(game().raidReport).toMatchObject({ outcome: 'held', razed: [], ruined: [], downed: [] });
+    expect(game().chronicle.map(({ kind }) => kind)).toEqual(['raidWon']); // (once, though the director ends it after)
   });
 
   // G-07 changed this one on purpose: settled the same way as at home (the end's words, and its razing)

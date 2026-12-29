@@ -48,6 +48,7 @@ export const createRoadSlice: SliceCreator<RoadSlice> = (set, get) => ({
     const villager: Villager = { id: `v${seq.villager++}`, name, job: 'idle', look };
     arriveByRoad(villager.id, from.x, from.z);
     set({ villagers: [...st.villagers, villager], dirty: true });
+    st.recordEvent('newcomer', name);
     audio.playOnDemand('greeting_villager', 0.5);
     st.notify(`${name} has come to live at your homestead. Give them a job in the roster ({roster}).`, true, 'people');
     return true;

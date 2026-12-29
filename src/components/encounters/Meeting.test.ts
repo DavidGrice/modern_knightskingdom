@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // The window of a talk on the road: who speaks, what they say, and that every hand can answer: a mouse, three keys, a pad.
 import '@/testing/page';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { createElement as h } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { menuPads } from '@/components/fps/GamepadMenuController';
@@ -120,6 +120,14 @@ describe('the window of a talk', () => {
       expect([does.leave.mock.calls.length, game().panel, useRoad.getState().talk]).toEqual([1, 'none', null]);
       unmount();
     }
+  });
+
+  it('is called by where it is, on the road or at home', () => {
+    talk();
+    const { getByRole } = within(screen.getByRole('dialog', { name: 'Hob' }));
+    expect(getByRole('heading', { name: 'On the road' })).toBeTruthy();
+    act(() => { openTalk(HOB, PAGES, 'hail', 'At your homestead'); });
+    expect(getByRole('heading', { name: 'At your homestead' })).toBeTruthy();
   });
 
   it('can be of something that lies there, with nobody to show', () => {

@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
-import { aName, capital, counted, inSentence, listed, noticeTime, theName } from './words';
+import { aName, capital, counted, inSentence, listed, noticeTime, spokenName, theName } from './words';
 import { KIND_LABEL, foeNamed } from '@/game/data/enemies';
 
 it('a thing takes its article, and a foe with a name of his own none', () => {
-  expect(['Iron Bar', 'Halberd', 'axe', 'Oak Plank'].map(aName)).toEqual(['an Iron Bar', 'a Halberd', 'an axe', 'an Oak Plank']);
+  expect(['Iron Bar', 'Halberd', 'axe', 'Oak Plank', 'herbalist'].map(aName)).toEqual(['an Iron Bar', 'a Halberd', 'an axe', 'an Oak Plank', 'an herbalist']);
   expect([foeNamed('bandit'), foeNamed('gilbert'), foeNamed('cedric')]).toEqual([`a ${KIND_LABEL.bandit}`, KIND_LABEL.gilbert, KIND_LABEL.cedric]);
 });
 
@@ -21,6 +21,10 @@ it('a notice stands for 4.2 seconds, a long one for as long as it takes to read,
 
 it('a thing there is one of is "the" thing, unless it belongs to somebody', () => {
   expect(['Defense Catapult', "Richard's Cannon", 'Castle Gate'].map(theName)).toEqual(['the Defense Catapult', "Richard's Cannon", 'the Castle Gate']);
+});
+
+it('a piece is spoken of without saying which of its kind it is', () => {
+  expect(['Castle Wall (Plain)', 'Forge', "Richard's Jail"].map(spokenName)).toEqual(['the Castle Wall', 'the Forge', "Richard's Jail"]);
 });
 
 it('begins a sentence with a capital, and puts a place within one without', () => {
