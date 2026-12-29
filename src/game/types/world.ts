@@ -54,7 +54,7 @@ export interface Buildable {
   name: string;
   icon?: string;      // emoji fallback
   thumb?: string;     // asset thumbnail url
-  /** the original's models it is built of; without them the game makes it itself (components/world/Buildings.tsx) */
+  /** the original's models it is built of; without them it is no build yet (Richard's jail, a castle's foundation) */
   made?: Build;
   /** if it is one single model, the address of that: what the rig lab knows of a piece goes by it (catalog.ts's labAssetId) */
   model?: string;
@@ -93,6 +93,8 @@ export interface Buildable {
   onItsStone?: true;
   /** It burns: nobody goes over the flames, however low its stones are, so it is as solid as a box of its size. */
   burns?: true;
+  /** Something leans on it that is not of its bricks: it is as solid as a box of its size, too. */
+  hung?: true;
   /** So thin that another such piece may run through it, as two of them do at a corner (buildables/footprints.ts's
    *  crossing). */
   crosses?: true;

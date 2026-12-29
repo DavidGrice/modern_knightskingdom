@@ -20,7 +20,6 @@ import { same } from '@/lib/same';
 import Campfire from './Campfire';
 import ConstructionSite from './ConstructionSite';
 import Engine from './Engine';
-import { FarmPlot, Forge, MarketStall } from './Handmade';
 import { InstancedPiece } from './InstancedProps';
 import JailModel from './JailModel';
 import LitWindows, { glowOf, somebodyIn } from './LitWindows';
@@ -29,6 +28,7 @@ import Piece from './Piece';
 import { WeaponRail } from './Rail';
 import Torch from './Torch';
 import { useWorldFrame } from './useWorldFrame';
+import { FarmPlot, MarketStall, Smithy } from './Workplaces';
 
 /** Where a piece is told from: a destination may be drawn in a frame of its own, which is moved to its `origin`
  *  (DestinationScope.tsx), and what is in there is told from that. */
@@ -36,10 +36,10 @@ interface From { origin: { readonly x: number; readonly z: number } }
 interface Placed extends From { b: PlacedBuilding }
 const NOWHERE_ELSE = { x: 0, z: 0 };
 
-/** the pieces that are more than the models they are made of, or of which there are none */
+/** the pieces that are more than the models they are made of */
 const OWN: Readonly<Record<string, (b: PlacedBuilding) => ReactNode>> = {
   campfire: () => <Campfire />,
-  forge: () => <Forge />,
+  forge: () => <Smithy />,
   torch: () => <Torch />,
   market_stall: () => <MarketStall />,
   weapons_rack: () => <WeaponRail />,

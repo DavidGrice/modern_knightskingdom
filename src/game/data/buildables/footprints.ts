@@ -32,10 +32,10 @@ export const crossing = (a: { type: string; rot: number }, b: { type: string; ro
 export function heightOf(type: string): number {
   return BUILDABLE_BY_ID[type]?.size[1] ?? 1;
 }
-/** ...and of what does not burn yet, before it stands: its bricks alone */
-export const heightUnlit = memoEach((type: string): number => {
-  const piece = BUILDABLE_BY_ID[type];
-  return piece?.burns && piece.made ? layOut(piece.made).size[1] : heightOf(type);
+/** ...and how high the bricks go that it is laid of: it counts as higher where it burns, or something hangs on it */
+export const heightOfBricks = memoEach((type: string): number => {
+  const made = BUILDABLE_BY_ID[type]?.made;
+  return made ? layOut(made).size[1] : heightOf(type);
 });
 
 /**

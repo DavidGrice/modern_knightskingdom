@@ -13,6 +13,7 @@ import { just, layOut, type Build } from './builds';
 import { BENCH, BURNT_STORES, BURNT_TENT, HAY_BALE, ridgeTent, ROUND_TENT } from './campBuilds';
 import { DAIS, FLAGPOLE, HALL_FLOOR, railOf, RING_PILLAR, RING_POST, RING_WALL, SILL, STRAW_BED, TABLE } from './hallBuilds';
 import { drawnAt, type ModelFile } from './modelSizes';
+import { COUNTER } from './workBuilds';
 import { BATTLE_DOME } from './world';
 
 /** a model that can be set down */
@@ -214,11 +215,9 @@ export const DOME: SetDown[] = [
 export const SIEGE_TENT: SetDown = { what: 'roundTent', x: -1.5, z: 4, yaw: Math.PI };
 export const SIEGE_CAMP: SetDown[] = [SIEGE_TENT, flagOn(SIEGE_TENT.x, SIEGE_TENT.z, MADE.roundTent[1]), { what: 'shot', x: 2.2, z: 3.2 }];
 
-/** what a market stall sells, on the ground behind its counter and on it (Buildings.tsx) */
+/** what a market stall has on its counter (components/world/Workplaces.tsx) */
 export const STALL_GOODS: SetDown[] = [
-  { what: 'barrel', x: -0.66, z: -0.27 },
-  { what: 'barrel', x: 0.66, z: -0.27 },
-  { what: 'goblet', x: -0.7, z: 0.6, y: 0.9 },
-  { what: 'goblet', x: -0.25, z: 0.65, y: 0.9 },
-  { what: 'gem', x: 0.6, z: 0.6, y: 0.9 },
+  { what: 'goblet', x: -0.6, z: 0.7, y: COUNTER },
+  { what: 'goblet', x: -0.2, z: 0.7, y: COUNTER },
+  { what: 'gem', x: 0.55, z: 0.7, y: COUNTER },
 ];

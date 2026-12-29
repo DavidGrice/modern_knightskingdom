@@ -53,8 +53,8 @@ const near = (block: Block) => block.map((v) => expect.closeTo(v, 6));
 
 describe('what is solid of a piece', () => {
   it('is real volumes, none of them outside of the ground it takes, or higher than it is', () => {
-    for (const { id, size, made, burns } of BUILDABLES) {
-      const shape = shapeOf(id), [mw, , md] = made && !burns ? layOut(made).size : size;
+    for (const { id, size, made, burns, hung } of BUILDABLES) {
+      const shape = shapeOf(id), [mw, , md] = made && !burns && !hung ? layOut(made).size : size;
       expect(shape.blocks.length, id).toBeGreaterThan(0);
       for (const [x0, y0, z0, x1, y1, z1] of shape.blocks) {
         expect(x1 > x0 && y1 > y0 && z1 > z0, id).toBe(true);
@@ -91,9 +91,9 @@ describe('what is solid of a piece', () => {
     expect(shapeOf('barrel')).toBe(once);
   });
 
-  it('is all of what the game makes itself, and a box of a metre for what it knows nothing of', () => {
-    const forge = BUILDABLES.find(({ id }) => id === 'forge')!;
-    expect(shapeOf('forge')).toEqual(boxShape(forge.size));
+  it('is all of what is no build yet, and a box of a metre for what it knows nothing of', () => {
+    const jail = BUILDABLES.find(({ id }) => id === 'c6_jail')!;
+    expect(shapeOf('c6_jail')).toEqual(boxShape(jail.size));
     expect(shapeOf('no-such-piece').blocks).toEqual([[-0.5, 0, -0.5, 0.5, 1, 0.5]]);
   });
 
