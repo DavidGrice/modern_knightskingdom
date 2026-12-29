@@ -1,7 +1,8 @@
 // The mosaic of a knight from before there were mosaics. He had bought his talents with points, one a level. Here his plates
 // are laid for him so that every talent he had learned is awake on his shield.
 import { TALENT_BY_ID } from '../data/skillTree';
-import { FRESH_MOSAIC, lyingOn, platesOf, type Laid, type Levels, type Mosaic } from './mosaic';
+import type { SkillId } from '../types';
+import { FRESH_MOSAIC, levelsOf, lyingOn, mended, platesOf, type Laid, type Levels, type Mosaic } from './mosaic';
 import { anneal, layForMe } from './laying';
 import { PICTURE_STONES, pouredFrom, type PictureId } from './pictures';
 import { SKILL_IDS } from './plates';
@@ -46,3 +47,8 @@ export function ofOldKnight(levels: Levels, learned: readonly string[]): Mosaic 
   }
   return { ...m, old: missing(m).filter((id) => TALENT_BY_ID[id]) };
 }
+
+/** The mosaic that a save holds; or, if it is from before there was one, the one that its talents make. */
+export const mosaicIn = (save: { xp?: Partial<Record<SkillId, number>>; skillTree?: readonly string[]; mosaic?: unknown }): Mosaic => (
+  save.mosaic ? mended(save.mosaic) : ofOldKnight(levelsOf(save.xp ?? {}), save.skillTree ?? [])
+);

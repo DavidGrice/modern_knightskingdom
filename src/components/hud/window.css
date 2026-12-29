@@ -1,0 +1,28 @@
+/* The frame of the windows one opens while one plays (GameWindow.tsx): over the world, which goes on behind it, and in a small
+   window over nearly all of it (folds.ts). Between the words said in the world and the tidings (hud.css), for which it leaves
+   their column free: it stands in the middle where there is the width, else as far to the left as they need, and is narrower. */
+@layer screen {
+  .game-window {
+    z-index: 15; pointer-events: none; outline: none;
+    > .ui-sheet { position: absolute; top: 3.5rem; right: max(50% - 31.25rem, 18.5rem); width: min(62.5rem, 100% - 19.5rem); height: min(35.625rem, 100% - 5rem); pointer-events: auto; }
+    &.small > .ui-sheet {
+      top: max(.5rem, env(safe-area-inset-top, 0px)); right: max(.5rem, env(safe-area-inset-right, 0px)); left: max(.5rem, env(safe-area-inset-left, 0px));
+      width: auto; height: calc(100% - max(.5rem, env(safe-area-inset-top, 0px)) - max(.5rem, env(safe-area-inset-bottom, 0px)));
+    }
+  }
+  /* the other windows, in one row at its foot */
+  .game-windows { --btn-pad: .5rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem; width: 100%; > .ui-btn { flex: 1 1 auto; } }
+  .game-window.small .ui-key { display: none; }
+  @container sheet (width < 56rem) { .game-windows .ui-key { display: none; } }
+  @container sheet (width < 30rem) { .game-windows { flex-wrap: nowrap; > .ui-btn { flex: 1 1 0; min-width: 0; } } }
+  /* In a small window the tabs stand beside its button to shut it, for they say well enough where one is. */
+  .game-window.small .ui-top:has(> .ui-tabs) {
+    margin-bottom: min(var(--gap-top), .75rem);
+    > .ui-title { position: absolute; overflow: hidden; width: 1px; height: 1px; min-height: 0; opacity: 0; }
+    > .ui-tabs { margin-right: 3rem; }
+  }
+  @container screen (height < 32rem) { /* a phone held sideways: the world's own buttons open the others */
+    .game-window .ui-foot { display: none; }
+    .game-window .ui-tabs { --tab-flow: row; --tab-h: 2.5rem; }
+  }
+}

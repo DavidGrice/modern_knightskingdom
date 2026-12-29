@@ -2,11 +2,10 @@
 // every run; `KNIGHTS=500 npx vitest run src/game/mosaic/old.test.ts` asks as many of each kind (some minutes).
 import { expect, it } from 'vitest';
 import { mulberry32, pickWith } from '@/lib/rng';
-import { xpForLevel } from '../data/ranks';
-import { TALENTS, talentBuyable } from '../data/skillTree';
+import { TALENTS } from '../data/skillTree';
 import { mended, stonesAt, type Levels } from './mosaic';
 import { ofOldKnight } from './old';
-import { SKILL_IDS } from './plates';
+import { SKILL_IDS, TALENT_LEVELS } from './plates';
 import { talentsOf } from './read';
 import { SHIELDS } from './shields';
 import { stonesLeft } from './stones';
@@ -16,13 +15,19 @@ const dice = mulberry32(Number(process.env.SEED ?? 5));
 const between = (from: number, to: number) => from + Math.floor(dice() * (to - from + 1));
 const each = (level: () => number): Levels => Object.fromEntries(SKILL_IDS.map((id) => [id, level()])) as Levels;
 
-/** what he buys at random with his points, until nothing more can be had */
+/** What he buys at random with his points, until nothing more can be had. As it was before the mosaics: a point for every
+ *  level, a talent costs as many as its number among the four of its skill, and each asks for the one before it. */
 function learnedBy(levels: Levels): string[] {
-  const xp = Object.fromEntries(SKILL_IDS.map((id) => [id, xpForLevel(levels[id])])) as Levels, tree: string[] = [];
+  const tree: string[] = [];
+  let points = SKILL_IDS.reduce((sum, skill) => sum + levels[skill], 0);
   for (;;) {
-    const open = TALENTS.filter((talent) => talentBuyable(talent, tree, xp).ok);
+    const open = TALENTS.filter(({ id, skill, tier }) => (
+      !tree.includes(id) && (tier === 1 || tree.includes(`${skill}${tier - 1}`)) && levels[skill] >= TALENT_LEVELS[tier - 1] && tier <= points
+    ));
     if (!open.length) return tree;
-    tree.push(pickWith(dice, open).id);
+    const { id, tier } = pickWith(dice, open);
+    tree.push(id);
+    points -= tier;
   }
 }
 

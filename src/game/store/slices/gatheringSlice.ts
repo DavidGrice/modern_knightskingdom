@@ -184,6 +184,12 @@ export interface GatheringSlice {
   tickRespawns: () => void;
 }
 
+/** one more of what one gathers, now and then: the Forager's Fortune perk, and the courses on a shield (mosaic/gifts.ts) */
+function oneMore({ perks, gifts }: GameState): boolean {
+  const chance = (perks.includes('foragers_fortune') ? PERK_FX.foragers_fortune.extraYieldChance : 0) + gifts.extraYieldChance;
+  return chance > 0 && Math.random() < chance;
+}
+
 export const createGatheringSlice: SliceCreator<GatheringSlice> = (set, get) => {
   return {
     nodes: [],
@@ -450,7 +456,7 @@ export const createGatheringSlice: SliceCreator<GatheringSlice> = (set, get) => 
         if (st.perks.includes('hermit')) fish *= PERK_FX.hermit.gatherTimes; // Hermit trade-off perk
         // Forager's Fortune perk (Wave 52, D2): a plain, no-downside chance
         // at one more, independent of Hermit's own always-double
-        if (st.perks.includes('foragers_fortune') && Math.random() < PERK_FX.foragers_fortune.extraYieldChance) fish += 1;
+        if (oneMore(st)) fish += 1;
         // Wave 9 · report what the stores actually took, not what was on the
         // hook — a "You got 2 fish!" over a full store is indistinguishable
         // from a bug. addItems raises its own "stores are full" toast.
@@ -532,7 +538,7 @@ export const createGatheringSlice: SliceCreator<GatheringSlice> = (set, get) => 
         // (not per hit — hits are already batched above), +1 of the node's
         // own primary resource on a hit. A plain sibling to Hermit's
         // always-double trade-off, no downside.
-        if (st.perks.includes('foragers_fortune') && Math.random() < PERK_FX.foragers_fortune.extraYieldChance) {
+        if (oneMore(st)) {
           const primary: ItemId | null = node.kind === 'tree' ? 'wood' : node.kind === 'rock' ? 'stone' : node.kind === 'herb' ? 'herb' : null;
           if (primary) totals[primary] = (totals[primary] ?? 0) + 1;
         }

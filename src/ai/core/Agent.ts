@@ -243,7 +243,7 @@ export class Agent {
       // nothing once that villager went AI-driven (nor did the Hermit's
       // bargain cost anything, until data/trips.ts gave both one answer). See bb.tripSpeedMult's own
       // comment for who reads it.
-      this.bb.tripSpeedMult = tripTimes(villager, gs.perks);
+      this.bb.tripSpeedMult = tripTimes(villager, gs);
     } else {
       this.bb.job = null;
       this.bb.carryCapacity = 0;

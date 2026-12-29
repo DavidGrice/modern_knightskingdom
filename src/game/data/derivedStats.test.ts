@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cropGrowTime, harvestSheaves, wearPerUse } from './derivedStats';
+import { cropGrowTime, harvestSheaves, swingTimes, wearPerUse } from './derivedStats';
 import { CLASSES } from './classes';
 
 // the formulas as the store wrote them out before CLN-23, term for term
@@ -45,5 +45,15 @@ describe('the stats several places worked out for themselves', () => {
       expect(harvestSheaves(p)).toBe(old.sheaves(p));
       expect(wearPerUse(p)).toBe(old.wear(p));
     }
+  });
+
+  it('a swing at a building site counts more by guild, talents, calling and shield, all added up', () => {
+    const none = { perks: [], skillTree: [], character: null, guild: null, guildRanks: {}, gifts: { swingPlus: 0 } };
+    const artisan = { classId: CLASSES.find((c) => c.signature === 'building')!.id };
+    const all = [
+      none, { ...none, guild: 'builders' }, { ...none, guild: 'fishers' }, { ...none, skillTree: ['building2'] }, { ...none, skillTree: ['building2', 'building3', 'building4'] },
+      { ...none, character: artisan }, { ...none, gifts: { swingPlus: .1 } }, { ...none, guild: 'builders', guildRanks: { builders: 1e9 }, skillTree: ['building4'], character: artisan, gifts: { swingPlus: .1 } },
+    ];
+    expect(all.map((p) => Math.round(swingTimes(p) * 100))).toEqual([100, 130, 100, 115, 150, 105, 110, 180]);
   });
 });

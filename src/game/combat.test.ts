@@ -6,6 +6,8 @@ import {
 } from './combat';
 import { lootFor } from './combat/loot';
 import { TALENT_FX } from './data/effects';
+import { xpForLevel } from './data/ranks';
+import { NO_GIFTS, type Gifts } from './mosaic/gifts';
 import { arenaState } from './arena';
 import { cartLivePos, cartState, resetCarts } from './carts';
 import { crewState, leaveEngine } from './crew';
@@ -61,7 +63,8 @@ afterEach(() => { vi.restoreAllMocks(); });
 
 describe('vitals', () => {
   it('start full, and their ceilings follow levels, perks, talents and attributes', () => {
-    expect([combatState.hp, combatState.maxHp, combatState.stamina, combatState.maxStamina]).toEqual([10, 10, 100, 100]);
+    // (10, and the one that the knight's shield adds, which everybody has)
+    expect([combatState.hp, combatState.maxHp, combatState.stamina, combatState.maxStamina]).toEqual([11, 11, 100, 100]);
     useGameStore.setState({ perks: ['iron_grip'], skillTree: ['combat2'], attrSpent: { courage: 2 } } as never);
     expect(combatState.maxStamina).toBe(100 + 15 + 10 + 10);
     // a trade-off perk can lower the ceiling, and stamina above it is trimmed
@@ -80,6 +83,73 @@ describe('vitals', () => {
   });
 });
 
+describe('what shield, patterns and floor give (mosaic/gifts.ts)', () => {
+  const given = (gifts: Partial<Gifts>) => useGameStore.setState({ gifts: { ...NO_GIFTS, ...gifts } });
+
+  it('vigour and stamina: room for more, not more itself, so that changing shields never heals', () => {
+    combatState.hp = 4;
+    given({});
+    expect([combatState.hp, combatState.maxHp]).toEqual([4, 10]);
+    given({ vigourPlus: 3, staminaPlus: 15 });
+    expect([combatState.hp, combatState.maxHp, combatState.maxStamina]).toEqual([4, 13, 115]);
+    combatState.hp = 12;
+    given({});
+    expect([combatState.hp, combatState.maxHp]).toEqual([10, 10]);
+    // but what was in it as it went is there again as it comes back, less what he has lost meanwhile
+    given({ vigourPlus: 3 });
+    expect([combatState.hp, combatState.maxHp]).toEqual([12, 13]);
+    given({});
+    combatState.hp = 7;
+    given({ vigourPlus: 1 });
+    given({ vigourPlus: 3 });
+    given({ vigourPlus: 0 });
+    given({ vigourPlus: 3 });
+    expect([combatState.hp, combatState.maxHp]).toEqual([9, 13]);
+    given({});
+    // what a level gives comes full, as ever
+    combatState.hp = 4;
+    useGameStore.setState({ xp: { ...game().xp, fishing: xpForLevel(3) } });
+    expect([combatState.hp, combatState.maxHp - game().gifts.vigourPlus]).toEqual([5, 11]);
+  });
+
+  it('what hits the player does less: arrows, spells, everything; and a blow that he blocks costs him less stamina', () => {
+    const took = (gifts: Partial<Gifts>, opts?: Parameters<typeof damagePlayer>[1]) => {
+      given(gifts);
+      combatState.hp = 10;
+      damagePlayer(4, opts);
+      return 10 - combatState.hp;
+    };
+    expect([took({}), took({ hurtTimes: 0.5 }), took({ arrowTimes: 0.5 }), took({ arrowTimes: 0.5 }, { arrow: true }), took({ arrowTimes: 0.5, hurtTimes: 0.5 }, { arrow: true })])
+      .toEqual([4, 2, 4, 2, 1]);
+    useGameStore.setState({ inventory: { ...game().inventory, shield: 1 } });
+    combatState.blocking = true;
+    const cost = (gifts: Partial<Gifts>) => {
+      combatState.stamina = 100;
+      took(gifts);
+      return 100 - combatState.stamina;
+    };
+    expect([cost({}), cost({ blockStaminaTimes: 0.75 })]).toEqual([14, 10.5]);
+  });
+
+  it('his own blows do more: every one, and the first at a foe who is still whole', () => {
+    useGameStore.setState({ inventory: { ...game().inventory, sword: 0 } }); // (bare fists: 1)
+    const blows = (gifts: Partial<Gifts>) => {
+      given(gifts);
+      const e = spawn('cedric', 0, -1.4), left = [e.maxHp];
+      for (let n = 0; n < 2; n++) {
+        combatState.stamina = 100;
+        playerAttack();
+        clock += 3000;
+        left.push(e.hp);
+        Object.assign(e.mob, { x: 0, z: -1.4 });
+      }
+      useEnemyStore.getState().clear();
+      return [left[0] - left[1], left[1] - left[2]];
+    };
+    expect([blows({}), blows({ meleePlus: 1 }), blows({ firstBlowTimes: 1.5 })]).toEqual([[1, 1], [2, 2], [1.5, 1]]);
+  });
+});
+
 describe('the enemy store', () => {
   it('spawns at the kind\'s own health and drops a world\'s enemies when the player leaves it', () => {
     const e = spawn('bandit', 1, 1);
@@ -95,10 +165,10 @@ describe('the enemy store', () => {
 describe('damagePlayer', () => {
   it('takes the blow off, less armour', () => {
     damagePlayer(2);
-    expect(combatState.hp).toBe(8);
+    expect(combatState.hp).toBe(9);
     useGameStore.setState({ inventory: { ...game().inventory, helmet: 1 } } as never);
     damagePlayer(2);
-    expect(combatState.hp).toBeCloseTo(8 - 2 * 0.9, 6);
+    expect(combatState.hp).toBeCloseTo(9 - 2 * 0.9, 6);
   });
 
   it('a held block takes a quarter; a parry takes nothing, staggers the attacker and leaves i-frames', () => {
@@ -106,22 +176,22 @@ describe('damagePlayer', () => {
     combatState.blocking = true;
     combatState.blockPressedAt = clock - 5000;
     damagePlayer(4, { melee: true });
-    expect(combatState.hp).toBe(9);
+    expect(combatState.hp).toBe(10);
 
     const attacker = spawn('bandit', 0, -1);
     combatState.blockPressedAt = clock - 50;
     damagePlayer(4, { melee: true, attacker });
-    expect(combatState.hp).toBe(9);
+    expect(combatState.hp).toBe(10);
     expect(notes).toContain('Parry!');
     expect(attacker.mob.attackCd).toBeGreaterThanOrEqual(2.2);
     expect(attacker.mob.z).toBeLessThan(-1); // knocked back, away from the player
 
     combatState.blocking = false;
     damagePlayer(5);
-    expect(combatState.hp).toBe(9); // still inside the parry's i-frames
+    expect(combatState.hp).toBe(10); // still inside the parry's i-frames
     clock += 1000;
     damagePlayer(5);
-    expect(combatState.hp).toBe(4);
+    expect(combatState.hp).toBe(5);
   });
 
   it('a dodge costs stamina, grants i-frames and has a cooldown', () => {
@@ -129,7 +199,7 @@ describe('damagePlayer', () => {
     expect(combatState.stamina).toBe(75);
     expect(tryDodge(1, 0)).toBe(false);
     damagePlayer(5);
-    expect(combatState.hp).toBe(10);
+    expect(combatState.hp).toBe(11);
     clock += 700;
     expect(tryDodge(0, 1)).toBe(true);
   });

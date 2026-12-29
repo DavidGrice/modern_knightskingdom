@@ -1,12 +1,13 @@
 'use client';
 // CLN-07 · the game store's composition root. It is still the one zustand store it always was; what each part of it
-// holds and does lives in a slice under store/slices/, one per domain — the session, the UI, progression, side errands,
+// holds and does lives in a slice under store/slices/, one per domain — the session, the UI, progression, the mosaic, side errands,
 // the story, goods, the world, gathering, building and the build view's tools, the keep, villagers, the companion,
 // the empire, the outlaws' hideouts and the open road — each written against the whole store's own set and get, so that an action in one reads, writes and
 // calls the rest exactly as it did when they were all one closure here. The persisted fields' values on a fresh store
 // come from store/persistence.ts (CLN-03); the helpers more than one slice calls are slices/shared.ts's.
 import { create } from 'zustand';
 import { settled } from '../crafting/pieces';
+import { withAwake } from '../mosaic/awake';
 import { freshPersisted, type PersistedState } from './persistence';
 import { playerState } from '../playerState';
 import { stationsInReach } from '../stations';
@@ -17,6 +18,7 @@ import type { StoreSet } from './slices/types';
 import { createSessionSlice, type SessionSlice } from './slices/sessionSlice';
 import { createUiSlice, type UiSlice } from './slices/uiSlice';
 import { createProgressionSlice, type ProgressionSlice } from './slices/progressionSlice';
+import { createMosaicSlice, type MosaicSlice } from './slices/mosaicSlice';
 import { createQuestSlice, type QuestSlice } from './slices/questSlice';
 import { createStorySlice, type StorySlice } from './slices/storySlice';
 import { createInventorySlice, type InventorySlice } from './slices/inventorySlice';
@@ -38,7 +40,7 @@ export { GROW_TIME, TAX_COOLDOWN_MS } from './constants';
  *  that also drives the initial state, newGame/new-game-plus, loadFromSave and toSave); the transient, runtime-only
  *  fields and the actions are the slices'. */
 export type GameState = PersistedState
-  & SessionSlice & UiSlice & ProgressionSlice & QuestSlice & StorySlice & InventorySlice & WorldSlice & GatheringSlice
+  & SessionSlice & UiSlice & ProgressionSlice & MosaicSlice & QuestSlice & StorySlice & InventorySlice & WorldSlice & GatheringSlice
   & BuildSlice & BuildToolsSlice & KeepSlice & VillagerSlice & CompanionSlice & EmpireSlice & HideoutSlice & RoadSlice;
 
 export const useGameStore = createGameStore();
@@ -68,18 +70,21 @@ function createGameStore() {
     const through = (look: (s: GameState, patch: Partial<GameState>) => Partial<GameState>) => (
       (partial: Partial<GameState> | ((s: GameState) => Partial<GameState>), replace?: boolean) => (
         setState((s) => look(s, typeof partial === 'function' ? partial(s) : partial), replace as false))) as StoreSet;
-    // whatever a change does to the counts, the pieces follow in the same step (crafting/pieces.ts), from whichever side it comes
-    api.setState = through(settled);
+    // whatever a change does to the counts, the pieces follow in the same step (crafting/pieces.ts), and whatever it does to the
+    // mosaic or a level, the talents and what else it gives (mosaic/awake.ts), from whichever side it comes
+    const followed = (s: GameState, patch: Partial<GameState>) => settled(s, withAwake(s, patch));
+    api.setState = through(followed);
     // F-08b · the slices' set, counting each change that marks the save dirty (storeCounters.ts's saveEdits)
     const set = through((s, patch) => {
       if (patch.dirty === true) saveEdits.count++;
-      return settled(s, patch);
+      return followed(s, patch);
     });
     return {
       ...freshPersisted(null, 'normal'),
       ...createSessionSlice(set, get),
       ...createUiSlice(set, get),
       ...createProgressionSlice(set, get),
+      ...createMosaicSlice(set, get),
       ...createQuestSlice(set, get),
       ...createStorySlice(set, get),
       ...createInventorySlice(set, get),

@@ -23,7 +23,7 @@ Three things decide what gets built:
 - **The open road:** by day somebody is always on the way somewhere, at home and in the eight worlds, and tells you what is really going on in the realm. Every few minutes something happens: a peddler, a pilgrim who has lost his way, a carter with a broken pole, a family looking for a home, a campfire by night. Highwaymen want your purse and ask before they draw: pay, talk, run or fight. Some people remember you days later, and one of them, the Magpie, you meet three times.
 - **Richard's campaign:** six challenges with the original's recorded voices, ending in your knighthood.
 - **Outlaws:** two bands that grow by the day. Each has a captain with a name and a face, who leads its raids. One who gets away or beats you comes back stronger and has not forgotten it; one who falls makes room for the next. You can storm their camp, or besiege their stronghold with your own engines and hired crews.
-- **Getting on:** seven skills, 28 talents, six ranks from Peasant to Marshal, equipment in several grades, a squire named Tam, three levels of difficulty and New Game+.
+- **Getting on:** seven skills, whose 28 talents you wake by laying colored plates on a shield of your own (five shields and three floors, each with its gifts), six ranks from Peasant to Marshal, equipment in several grades, a squire named Tam, three levels of difficulty and New Game+.
 - **Words:** all notices, errands and descriptions are plain, whole sentences, and an errand says what counts for it. (The older windows still wait for their new look.)
 - **On your device:** mouse and keyboard, gamepad or touch, in four styles of the interface, with saves on the server or in the browser.
 
@@ -48,7 +48,7 @@ It is a world where things happen: the travelers and robbers of today's roads wa
 Black, red and gray instead of King Leo's colors, the bull on the flags, his real siege engines around him, and a storm with thick fog above. It comes after the one realm, so that you can see the storm from home.
 
 ### 4. Skills as a mosaic
-Three things that work together. A great floor lays itself as you gain levels. On your coat of arms you place the plates you earned, and that is how you choose your talents. With the loose stones you fill pictures that help the whole kingdom. There are several shields, floors and pictures to craft, and quests bring special pieces. David has tried it on a page of its own and likes it. The rules are in the code (`src/game/mosaic/`); next come the save and the abilities window, drawn flat in each style, and after that the great hall itself in 3D.
+Three things that work together. A great floor lays itself as you gain levels. On your coat of arms you place the plates you earned, and that is how you choose your talents. With the loose stones you fill pictures that help the whole kingdom. There are several shields, floors and pictures to craft, and quests bring special pieces. David has tried it on a page of its own and likes it. The shield and the floor are in the game: the abilities window lays them out, drawn flat in each style. Next come the pictures with their quests, and after that the great hall itself in 3D.
 
 ### 5. What is left of the older plan
 Planned in October 2026. David chose the first half in December: the foes (captains, prisoners) and the village are built side by side. The first half gives raids faces and consequences, the second gives the kingdom a story with an end. Each builds on the one before.

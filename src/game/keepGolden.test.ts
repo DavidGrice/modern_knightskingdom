@@ -285,10 +285,12 @@ describe('the Grand Keep, as main had it (G-36 golden)', () => {
     expect(again.buildings).toEqual(fixture.buildings);
     expect(again.inventory).toEqual(fixture.inventory);
     // G-06 · written back at this game's version, with the plunder ledger main's had not: an empty one
-    const { savedAt: _a, version, plunder, ...rest } = again;
-    const { savedAt: _b, version: _v, ...orig } = fixture;
+    // its talents were bought; now his level's plate lies on the shield everybody has, and wakes the first (mosaic/old.ts)
+    const { savedAt: _a, version, plunder, skillTree, ...rest } = again;
+    const { savedAt: _b, version: _v, skillTree: bought, ...orig } = fixture;
     expect(rest).toMatchObject(orig);
     expect([fixture.version, version, plunder]).toEqual([1, SAVE_VERSION, {}]);
+    expect([bought, skillTree]).toEqual([[], ['building1']]);
     // and the castle on it goes on taking damage — to a ruin, since G-05, where it was knocked down for 5 stone back
     useGameStore.setState({ notify: () => {} } as never);
     game().damageKeepPart('e', 29);

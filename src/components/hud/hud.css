@@ -62,7 +62,7 @@
   @keyframes hud-beats { 35% { scale: 1.3; } }
 
   /* ---------- behind a window, and seen from above ---------- */
-  .hud-tidings[data-fold='close'][data-view='window'] { --column: 16rem; }
+  .hud-tidings:not(.small)[data-view='window'] { --column: 16rem; } /* (the window leaves so much free: window.css) */
   .hud-tidings[data-view='above'] .hud-notices { position: fixed; bottom: calc(var(--off-b) + 3.75rem); left: var(--off-l); flex-flow: column-reverse wrap; width: calc(min(22rem, 40cqw) + 5rem); max-height: 19rem; }
 
   /* ---------- under the thumbs of whoever plays with their fingers (TouchControls.tsx): the stick, and six buttons ---------- */

@@ -7,6 +7,7 @@ import type {
 } from './world';
 import type { Alliance, CompanionState, Villager } from './villagers';
 import type { Piece } from '../crafting/pieces';
+import type { Mosaic } from '../mosaic/mosaic';
 import type { KeepState } from '../data/keep';
 import type { JailPaint } from '../data/jailSet';
 import type { SocketSite } from '../sites/sites';
@@ -222,8 +223,12 @@ export interface SaveGame {
    *  (the house axis); deliberately never merged with either — see
    *  data/guilds.ts's GuildDef.rankTitles doc comment. */
   guildRanks?: Record<string, number>;
-  /** Phase 21 talent tree: purchased talent ids (data/skillTree.ts) */
+  /** the talents that are awake, by id (data/skillTree.ts): what `mosaic` says, and in a save from before there was one those
+   *  that had been bought */
   skillTree?: string[];
+  /** the shield, the floor and the pictures of the great hall, as the player laid them (game/mosaic/); absent in a save from
+   *  before there were any: its talents are laid on a shield as it is loaded (game/mosaic/old.ts) */
+  mosaic?: Mosaic;
   /** player attribute points invested (data/playerAttributes.ts) */
   attrSpent?: Partial<Record<'might' | 'diligence' | 'craft' | 'courage' | 'wit', number>>;
   /** Wave 9 · palette rows opened with a brewed dye (data/dyes.ts row ids);

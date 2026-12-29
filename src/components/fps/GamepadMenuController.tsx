@@ -36,6 +36,7 @@
 // draws no frames while the game is paused, and this is what gets a controller's player back out of the pause.
 import { useEffect } from 'react';
 import type { GamepadAction } from '@/game/data/gamepadInput';
+import { leavePanel } from '@/game/hotkeys';
 import { inPlay } from '@/game/inPlay';
 import { holdOffer, letOfferGo } from '@/game/offers';
 import { useAppStore } from '@/game/store/appStore';
@@ -84,12 +85,17 @@ export function menuPads(): () => void {
     const st = useGameStore.getState();
     const gpBtn = useAppStore.getState().settings.gamepadButtons;
 
+    // a question (kit/Asking.tsx) comes before anything else: whatever is behind it is out of reach
+    const card = document.querySelector('dialog[open]');
+    const answerNo = () => card!.querySelector<HTMLElement>('button')!.click(); // (its first button always is the no)
+
     // Start: mirrors Escape's own cascade exactly (GameScreen.tsx) — close
     // whatever panel is open, else exit build mode, else toggle pause — so
     // the one gamepad "menu" button does what a keyboard player already
     // expects Esc to do.
     if (edge(gpBtn.pause)) {
-      if (st.panel !== 'none') st.setPanel('none');
+      if (card) answerNo();
+      else if (st.panel !== 'none') leavePanel();
       else if (st.buildMode) st.setBuildMode(false);
       else st.setPaused(!st.paused);
     }
@@ -99,18 +105,21 @@ export function menuPads(): () => void {
     // cascade) — B mirrors the ubiquitous controller "back" verb for the one
     // thing every panel already has a keyboard (Escape) and mouse
     // equivalent for.
-    if (edge(gpBtn.cancel) && st.panel !== 'none') st.setPanel('none');
+    if (edge(gpBtn.cancel)) {
+      if (card) answerNo();
+      else if (st.panel !== 'none') leavePanel();
+    }
 
     // B as well, but held: takes up what the place offers (game/offers.ts). `st` is from before this poll, so the press that
     // shuts a window is not the one that does it
     if (edge(gpBtn.accept)) {
-      if (inPlay(st)) holdOffer();
+      if (inPlay(st) && !card) holdOffer();
     } else if (was[gpBtn.accept] && !now[gpBtn.accept]) letOfferGo();
 
     // LB / Back-Select / L-stick-click: open/close the three panels above,
     // under the keyboard's own guard for them (GameScreen.tsx): not paused.
     for (const { action, panel } of TOGGLE_PANEL) {
-      if (edge(gpBtn[action]) && !st.paused) st.setPanel(st.panel === panel ? 'none' : panel);
+      if (edge(gpBtn[action]) && !st.paused && !card) st.setPanel(st.panel === panel ? 'none' : panel);
     }
 
     // Wave 61 (H1) · roving focus, in the open panel or the pause menu
@@ -118,8 +127,8 @@ export function menuPads(): () => void {
     const roveDown = edge(13);
     const confirmEdge = edge(gpBtn.confirm);
     const menu = st.paused ? 'pause' : st.panel;
-    const itemsOf = () => Array.from(document.querySelector(menu === 'pause' ? '.pause-overlay' : '.game-panel, .meeting-answers')
-      ?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR) ?? []);
+    const open = () => card ?? document.querySelector(menu === 'pause' ? '.pause-overlay' : '.game-panel, .game-window, .meeting-answers');
+    const itemsOf = () => Array.from(open()?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR) ?? []);
 
     if (menu !== menuWas) {
       // A menu just opened, closed, or swapped for another (MenuTabs'
@@ -133,10 +142,11 @@ export function menuPads(): () => void {
       if (menu !== 'none' && menu !== 'meeting') {
         requestAnimationFrame(() => {
           const s = useGameStore.getState();
-          if ((s.paused ? 'pause' : s.panel) === menu) itemsOf()[0]?.focus();
+          // (a window made of the kit has taken the focus itself: hud/GameWindow.tsx)
+          if ((s.paused ? 'pause' : s.panel) === menu && !open()?.contains(document.activeElement)) itemsOf()[0]?.focus();
         });
       }
-    } else if (menu !== 'none' && (roveUp || roveDown || confirmEdge)) {
+    } else if ((card || menu !== 'none') && (roveUp || roveDown || confirmEdge)) {
       const items = itemsOf();
       if (items.length > 0) {
         if (roveUp || roveDown) {

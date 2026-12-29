@@ -26,6 +26,7 @@ import { campaignClaims } from '@/game/campaign';
 import { useControlNames } from '../ui/useControlNames';
 import PopupFrame from './PopupFrame';
 import { rewardText } from './shared/SideQuestBoard';
+import { useHaggler } from './shared/useHaggler';
 
 export default function DialoguePanel() {
   const named = useControlNames();
@@ -54,8 +55,7 @@ export default function DialoguePanel() {
   const caravans = useGameStore((s) => s.caravans);
   const dispatchCaravan = useGameStore((s) => s.dispatchCaravan);
   const collectCaravan = useGameStore((s) => s.collectCaravan);
-  const attrSpent = useGameStore((s) => s.attrSpent);
-  const perks = useGameStore((s) => s.perks);
+  const haggler = useHaggler();
 
   const npc = npcId ? NPC_BY_ID[npcId] : null;
   const [loreStep, setLoreStep] = useState(0);
@@ -424,12 +424,9 @@ export default function DialoguePanel() {
               const carts = Math.min(CARAVAN_MAX_CARTS, villagers.filter((v) => (v.world ?? null) === world && v.gear?.carrier === 'cart').length);
               const cap = carts * CARAVAN_CAP_PER_CART;
               const tradeable = caravanTradeableItems(inventory);
-              const wit = attrSpent.wit ?? 0;
-              const silverTongue = perks.includes('silver_tongue');
-              const honestWeight = perks.includes('honest_weight');
               const held = caravanItem ? (inventory[caravanItem] ?? 0) : 0;
               const qty = Math.max(1, Math.min(caravanQty, cap, held || 1));
-              const quote = caravanItem ? caravanQuoteGold(caravanItem, qty, wit, silverTongue, honestWeight) : 0;
+              const quote = caravanItem ? caravanQuoteGold(caravanItem, qty, haggler) : 0;
               const insuranceCost = caravanItem ? Math.ceil(quote * CARAVAN_INSURANCE_RATE) : 0;
 
               return (

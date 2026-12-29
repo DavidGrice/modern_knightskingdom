@@ -9,7 +9,7 @@ import SIZES_V4 from './pieceSizes.v4.json';
 
 /** The version toSave() stamps (persistence.ts's buildSave). A save from a newer game is refused rather than loaded by
  *  an older one and written back without whatever it did not know. */
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -26,6 +26,8 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, SaveMigration>> = {
   3: challengeGroundsLowered,
   4: piecesOfTheirModelsSize,
   5: madeThingsOneByOne,
+  // 6: talents are no longer bought, but wake on a shield that the player lays (`mosaic`, game/mosaic/). A save without one gets
+  // it as it is loaded, so there is nothing to rewrite here; but an older game would write it back without it
 };
 
 /** The maps of Richard's six challenge grounds were drawn mirrored, left for right, about the line that runs north and

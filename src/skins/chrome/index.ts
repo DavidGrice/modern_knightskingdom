@@ -5,9 +5,11 @@ import '@fontsource/dotgothic16/latin-400.css';
 import './skin.css';
 import type { Skin } from '../skin';
 import { cover } from './cover';
+import { stones } from './stones';
 
 const skin: Skin = {
   cover,
+  stones,
   faces: ['400 1em Michroma', '600 1em "Exo 2"', '700 1em "Exo 2"', '400 1em DotGothic16'],
   light: { above: '#ffffff', below: '#b9cad3', front: '#ffffff', left: '#d6f4ff', right: '#e4ffc0' },
   reticle: { ring: 'M12.4 4A13 13 0 0 1 4 12.4M-4 12.4A13 13 0 0 1 -12.4 4M-12.4 -4A13 13 0 0 1 -4 -12.4M4 -12.4A13 13 0 0 1 12.4 -4', dot: 'M-2.6 0a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0-5.2 0z' },

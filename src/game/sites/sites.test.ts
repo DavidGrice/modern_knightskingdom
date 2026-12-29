@@ -130,6 +130,17 @@ describe('a second socket site', () => {
     expect(game().keep).toBe(keep);
   });
 
+  it('goes up faster for whoever builds well, as any other building does', () => {
+    useGameStore.setState({ sites: [CAMP] });
+    game().raiseSitePart('camp', 'n', 'wall_low');
+    useGameStore.setState({ gifts: { ...game().gifts, swingPlus: 0.1 } });
+    game().workSitePart('camp', 'n', 0.1);
+    expect(camp().built.n).toBeCloseTo(0.11, 9);
+    useGameStore.setState({ skillTree: ['building2'] });
+    game().workSitePart('camp', 'n', 0.1);
+    expect(camp().built.n).toBeCloseTo(0.11 + 0.125, 9);
+  });
+
   it('saves and loads with the game, beside the keep, and a save from before sites loads with none', () => {
     homeKeep();
     useGameStore.setState({ sites: [CAMP] });

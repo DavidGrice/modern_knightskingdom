@@ -415,7 +415,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       if (job !== 'defender') delete stabledHorses.assigned[villagerId];
       set({
         villagers: st.villagers.map((v) => (v === who ? sworn : v)),
-        villagerProgress: { ...st.villagerProgress, [villagerId]: tripSeconds(sworn, st.perks) },
+        villagerProgress: { ...st.villagerProgress, [villagerId]: tripSeconds(sworn, st) },
         dirty: true,
       });
       const name = who.name;
@@ -717,7 +717,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
           // then picks the same villager back up seamlessly, unaffected.
           if (workSignals[v.id]?.active) continue;
           const jobDef = JOB_BY_ID[v.job];
-          const trip = tripSeconds(v, st.perks);
+          const trip = tripSeconds(v, st);
           // L66 · the trip only runs down while they are actually somewhere
           // that counts: at their worksite, or back at the stores hauling. A
           // villager stuck on the far side of the map used to fill their sack

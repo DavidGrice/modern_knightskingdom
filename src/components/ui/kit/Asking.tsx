@@ -2,7 +2,7 @@
 // A question that has to be answered before anything else, in the game's own window instead of the browser's confirm box.
 // `ask` puts it, from anywhere; `Asking` (mounted once, in App) shows it. A real <dialog>: the browser itself keeps the
 // keyboard inside it and everything behind it out of reach.
-import { useEffect, useId, useRef } from 'react';
+import { useId, useLayoutEffect, useRef } from 'react';
 import { create } from 'zustand';
 import { Button } from './Button';
 
@@ -45,7 +45,12 @@ export function Asking() {
 function AskedWindow({ title, words, yes, no = 'Go back', danger, answer }: Asked) {
   const box = useRef<HTMLDialogElement>(null);
   const id = useId();
-  useEffect(() => box.current!.showModal(), []);
+  // (shut while it is still on the page: only then does the browser give the focus back to what had it)
+  useLayoutEffect(() => {
+    const it = box.current!;
+    it.showModal();
+    return () => it.close();
+  }, []);
   return (
     <dialog
       ref={box}

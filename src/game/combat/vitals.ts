@@ -19,6 +19,11 @@ export function armVitalsRefill(): void {
 // the Iron Grip perk raises the stamina ceiling permanently — react to the
 // store rather than gameStore importing combatState (which would create a
 // cycle, since the combat modules already import useGameStore the other way)
+/** the vigour that the levels gave, without what a shield adds: only this arrives full */
+let earned = combatState.maxHp;
+/** what the shield adds to them; and the vigour that was lost as it last gave less, which comes back with it */
+let added = 0, lost = 0;
+
 useGameStore.subscribe((s) => {
   // I44 · levelling up should be FELT, not just unlock things. Every general
   // level adds a little to both vitals — a point of vigour every three
@@ -31,7 +36,8 @@ useGameStore.subscribe((s) => {
     + (s.perks.includes('iron_grip') ? PERK_FX.iron_grip.staminaPlus : 0)
     + (s.perks.includes('iron_discipline') ? PERK_FX.iron_discipline.staminaPlus : 0) // Iron Discipline trade-off (Wave 52)
     + (s.skillTree.includes('combat2') ? TALENT_FX.combat2.staminaPlus : 0)  // Second Wind talent
-    + (s.attrSpent.courage ?? 0) * ATTR_FX.courage.staminaPlus)              // Courage attribute
+    + (s.attrSpent.courage ?? 0) * ATTR_FX.courage.staminaPlus               // Courage attribute
+    + s.gifts.staminaPlus)                                                   // the shield's patterns (mosaic/gifts.ts)
     * (s.perks.includes('berserker') ? PERK_FX.berserker.staminaTimes : 1)   // Berserker trade-off: −20%
     * (s.perks.includes('quick_draw') ? PERK_FX.quick_draw.staminaTimes : 1)); // Quick Draw trade-off: −15% (Wave 52)
   // the trade-off perks above are the first thing in this subscriber that
@@ -40,14 +46,28 @@ useGameStore.subscribe((s) => {
   // read as a free bonus the perk description didn't promise
   combatState.stamina = Math.min(combatState.stamina, combatState.maxStamina);
 
-  const hpBefore = combatState.maxHp;
-  combatState.maxHp = 10 + Math.floor(total / 3);
+  const before = earned;
+  earned = 10 + Math.floor(total / 3);
+  const more = s.gifts.vigourPlus - added;
+  added = s.gifts.vigourPlus;
+  combatState.maxHp = earned + added;
   // new vigour arrives FULL — earning capacity and finding it empty reads as
-  // a dilution of the health you had, which is the opposite of a reward
-  if (combatState.maxHp > hpBefore) combatState.hp += combatState.maxHp - hpBefore;
+  // a dilution of the health you had, which is the opposite of a reward.
+  // (What a shield adds comes empty, else laying a plate would heal. But what
+  // was in it as one took it off is there again as one takes it back: trying
+  // another on costs nothing.)
+  if (earned > before) combatState.hp += earned - before;
+  if (more > 0) {
+    const back = Math.min(lost, more);
+    combatState.hp += back;
+    lost -= back;
+  }
+  lost += Math.max(0, combatState.hp - combatState.maxHp);
+  combatState.hp = Math.min(combatState.hp, combatState.maxHp);
   if (refillVitals) {
     refillVitals = false;
     combatState.hp = combatState.maxHp;
+    lost = 0;
     combatState.stamina = combatState.maxStamina;
   }
 });

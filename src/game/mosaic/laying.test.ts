@@ -64,6 +64,7 @@ describe('laying by hand', () => {
     expect(lay(FRESH_MOSAIC, at, 'farming.4', [0, 0, 0])).toBe(FRESH_MOSAIC);
     expect(givesWay('knight', {}, 'farming.1', [15, 0, 0])).toBeNull();
     expect(givesWay('knight', {}, 'farming.1', [-1, 0, 0])).toBeNull();
+    expect(givesWay('knight', {}, 'farming.1', [-12, 3, 0])).toBeNull(); // (which, as one number, is a place of the row above)
     expect(givesWay('knight', {}, 'made.up', [0, 0, 0])).toBeNull();
   });
 
@@ -132,6 +133,16 @@ describe('laying by itself', () => {
       expect(layAnew(m, at, 3, 800)).toEqual(anew);
       holds(anew, at);
     }
+  });
+
+  it('nothing changed is the very same mosaic, so that nobody takes it for a step', () => {
+    const at = levels(12), one = lay(FRESH_MOSAIC, at, 'combat.1', [4, 5, 1]), full = layForMe(FRESH_MOSAIC, at);
+    expect(lay(one, at, 'combat.1', [4, 5, 1])).toBe(one);
+    expect(lay(one, at, 'combat.1', [4, 5, 0])).not.toBe(one);
+    expect(inHand(full, at).length).toBeGreaterThan(0);
+    expect(layForMe(full, at)).toBe(full);
+    const few = layForMe(FRESH_MOSAIC, levels(1));
+    expect(layAnew(few, levels(1), 7, 300)).toBe(few);
   });
 });
 
