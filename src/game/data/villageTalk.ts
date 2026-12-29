@@ -25,6 +25,9 @@ export interface Life {
   /** what they have slept in and will again tonight; 'none': there is no bed for them; null: it is another one from tonight on, or they
    *  are a guard */
   sleeps: 'hut' | 'bed' | 'none' | null;
+  /** 'fed': by the supper from the player's stores, last night's or today's; 'wanting': there is a fire, and nothing in the
+   *  stores that is theirs to eat by it; null: neither, or they do not eat there */
+  supper: 'fed' | 'wanting' | null;
   /** whether such a piece stands there, and whether something waits to be built */
   has: (type: string) => boolean;
   toBuild: boolean;
@@ -112,6 +115,12 @@ export const TOPICS: Readonly<Record<string, (l: Life) => Saying[]>> = {
     none: [wish('I have no bed to sleep in. The ground is always free, but it never gets any softer.', 'I will build you one.', 'You are very kind. I will say goodbye to the ground.', 'moon')],
     unsaid: [],
   })[sleeps ?? 'unsaid'],
+
+  supper: ({ supper }) => (supper === 'fed' ? [
+    saying('Thank you for the supper. I said that I was full, and then I found some more room.', 'There will be more of it, I hope.', 'Then I will go and make some more room.', 'bread'),
+  ] : supper === 'wanting' ? [
+    wish('We have a good fire, and there is nothing in your stores for us to eat by it. I have begun to look at the logs in a certain way.', 'I will see to it.', 'Bread would be fine, or cooked fish. We never take the last three of anything, so make a few more.', 'bread'),
+  ] : []),
 
   weather: ({ rain, mist, season, indoors, hour }) => {
     if (rain > 0.4 && indoors) return [saying('I will stay in here until it is over. I have nothing against the weather, but it has something against me.', 'Very wise.', 'Wise and dry. The two go well together.', 'keep')];

@@ -92,6 +92,8 @@ export interface Villager extends WorldScoped {
    *  labour to plug residents into, not because any villager is
    *  settlement-based yet. */
   world?: string | null;
+  /** the day (worldEnv.dayCount) of their last supper from the player's stores (game/supper.ts); absent: they never had one */
+  ateOn?: number;
 }
 
 /** Wave 54 · Tam's own independent progression record — save-persisted,

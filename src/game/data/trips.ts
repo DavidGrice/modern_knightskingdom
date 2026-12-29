@@ -2,6 +2,7 @@
 // pays him for it, his walk in the world, the pace the AI gives him and the Roster's percentage, which each used to
 // reckon it their own way.
 import type { Gifts } from '../mosaic/gifts';
+import { FED_TRIPS, isFed } from '../supper';
 import type { Villager } from '../types';
 import { tripSpeedMult } from './attributes';
 import { tripTraitMult } from './companionTraits';
@@ -11,10 +12,11 @@ import { JOB_BY_ID } from './villagers';
 /** what the player has to do with it: the store, or as much of it */
 export interface Lord { perks: readonly string[]; gifts: Pick<Gifts, 'tripTimes'> }
 
-/** how much longer (or shorter) his trips are than his trade's: his diligence and his hand at it, a Swift trait, the
- *  player's Hermit's bargain, and the floor of the player's great hall */
+/** how much longer (or shorter) his trips are than his trade's: his diligence and his hand at it, a Swift trait, a supper
+ *  from the player's stores, the player's Hermit's bargain, and the floor of the player's great hall */
 export function tripTimes(v: Villager, { perks, gifts }: Lord): number {
-  return tripSpeedMult(v) * tripTraitMult(v) * (perks.includes('hermit') ? PERK_FX.hermit.villagerTripTimes : 1) * gifts.tripTimes;
+  return tripSpeedMult(v) * tripTraitMult(v) * (isFed(v) ? FED_TRIPS : 1)
+    * (perks.includes('hermit') ? PERK_FX.hermit.villagerTripTimes : 1) * gifts.tripTimes;
 }
 
 /** seconds of play a whole trip takes him; 0 in a trade that brings nothing home (a guard's, a builder's) */

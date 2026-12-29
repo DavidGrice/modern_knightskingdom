@@ -16,6 +16,7 @@ import { playerState } from '@/game/playerState';
 import { useGameStore } from '@/game/store/gameStore';
 import type { CharacterConfig, PlacedBuilding, Villager } from '@/game/types';
 import { talkTo } from '@/game/villageTalk';
+import { aboutNow } from '@/game/workSignal';
 import { villagerAt, villagerMobs } from '@/game/villagerMobs';
 import { audio } from '@/lib/audio';
 import { wrapAngle } from '@/lib/math';
@@ -183,6 +184,27 @@ describe('at home', () => {
     const { x, z } = drawn(v), looks = new THREE.Vector3(0, 0, 1).applyQuaternion(world!.scene.getObjectByName(v.name)!.getWorldQuaternion(new THREE.Quaternion()));
     return Math.abs(wrapAngle(Math.atan2(looks.x, looks.z) - Math.atan2(playerState.x - x, playerState.z - z)));
   };
+
+  it('they have supper by the fire in the evening, each in their own time, from what the stores have for them', async () => {
+    await atHome([piece('f1', 'campfire', FIRE)]);
+    useGameStore.setState({ inventory: { bread: 5, pottage: 4 } }); // three for them, and there are four of them
+    Object.assign(worldEnv, { time: 20.8 / 24, night: 1 });
+    await seconds(60);
+    const fed = game().villagers.filter((v) => v.ateOn === worldEnv.dayCount);
+    expect([fed.length, game().inventory.bread, game().inventory.pottage]).toEqual([3, 3, 3]);
+    for (const v of game().villagers) expect(apart(drawn(v), FIRE)).toBeLessThan(2.4);
+  });
+
+  it('rain breaks supper off, and they run for a house', async () => {
+    await atHome([piece('f1', 'campfire', FIRE), piece('s1', 'storehouse', HOUSE)]);
+    useGameStore.setState({ inventory: { bread: 9 } });
+    Object.assign(worldEnv, { time: 21 / 24, night: 1 });
+    await seconds(4);
+    expect(FOLK.map((v) => aboutNow(v.id))).toContain('at supper');
+    worldEnv.rain = 1;
+    await seconds(1);
+    expect(FOLK.map((v) => aboutNow(v.id))).toEqual(FOLK.map(() => 'out of the rain'));
+  });
 
   it('whoever is talked to stands and looks at the player, and goes on their way when it is over', async () => {
     await atHome([piece('f1', 'campfire', FIRE)]);

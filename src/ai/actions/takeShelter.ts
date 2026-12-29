@@ -41,6 +41,10 @@ function mayGoIn(agent: Agent): boolean {
   return !!who && !worksInRain(who, st);
 }
 
+const hasShelter = (agent: Agent): boolean => useGameStore.getState().buildings.some((b) => isShelter(b, agent.region));
+/** whether they would run for a house now, for whatever else is out in the open and can wait */
+export const seeksShelter = (agent: Agent): boolean => wet(agent) && mayGoIn(agent) && hasShelter(agent);
+
 class TakeShelterActivity implements Activity {
   private house: string | null = null;
   /** `movement` is about the last thing they did until they have made a step of this (workActivity.ts's travelStepped) */
@@ -90,7 +94,7 @@ export const TAKE_SHELTER: Action = {
   considerations: [
     { name: 'raining', input: (agent) => (wet(agent) ? 1 : 0), curve: BOOL_CURVE },
     { name: 'may_go_in', input: (agent) => (mayGoIn(agent) ? 1 : 0), curve: BOOL_CURVE },
-    { name: 'has_house', input: (agent) => (useGameStore.getState().buildings.some((b) => isShelter(b, agent.region)) ? 1 : 0), curve: BOOL_CURVE },
+    { name: 'has_house', input: (agent) => (hasShelter(agent) ? 1 : 0), curve: BOOL_CURVE },
     { name: 'not_threatened', input: (agent) => 1 - agent.bb.threatLevel, curve: NOT_THREATENED_CURVE },
   ],
   createActivity: () => new TakeShelterActivity(),

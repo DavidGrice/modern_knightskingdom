@@ -28,6 +28,7 @@ import { majorEventOn, type MajorEvent } from './majorEvents';
 import { buildingBase } from './repair';
 import { siteById, siteRuinIn } from './sites/sites';
 import { useGameStore, type GameState } from './store/gameStore';
+import { eatsHere, hearth, isFed, nextMeal } from './supper';
 import { inWorld, isBuilt, type Villager } from './types';
 import { villagerCombatState } from './villagerCombat';
 import { villagerMobs } from './villagerMobs';
@@ -66,6 +67,7 @@ export function lifeOf(who: Villager, st: GameState = useGameStore.getState()): 
     friend: friendOf(who, st),
     ruin: ruinIn(world, st),
     sleeps: who.job === 'defender' ? null : !bed ? 'none' : bed.owner !== who.id ? null : isHut(bed) ? 'hut' : 'bed',
+    supper: !eatsHere(who) || !hearth(st.buildings) ? null : isFed(who) ? 'fed' : nextMeal(st.inventory) ? null : 'wanting',
     has: (type) => there.some((b) => b.type === type && isBuilt(b)),
     toBuild: there.some((b) => !isBuilt(b)) || !!siteRuinIn(st, world),
     finds: !kind || st.nodes.some((n) => n.kind === kind && inWorld(n, world)),

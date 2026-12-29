@@ -8,6 +8,8 @@ import { roadEntry } from '../../data/road';
 import { arriveByRoad, villagerMobs } from '../../villagerMobs';
 import { npcMobs } from '../../npcMobs';
 import { SHELTER, workSignals } from '../../workSignal';
+import { onDayRollover } from '../../dayRollover';
+import { eatsHere, FED_TRIPS, hasSupped, hearth, isFed, nextMeal, YOURS } from '../../supper';
 import { tripSeconds } from '../../data/trips';
 import { attrsOf, tradeLevelOf, tradeXpOf, SIDE_GOODS } from '../../data/attributes';
 import { bedFor, bedsAtHome, isHut } from '../../beds';
@@ -115,6 +117,9 @@ export interface VillagerSlice {
 
   chooseTrait: (villagerId: string, traitId: string) => void;
   tickVillagers: (dt: number) => void;
+  /** They have their supper from the player's stores (game/supper.ts), that of `day` (absent: of today): nothing comes of
+   *  it if they have had it, if it is not theirs to have, or with nothing left for them. */
+  eatSupper: (villagerId: string, day?: number) => void;
   checkVillagerArrival: () => void;
   recruitVillageFolk: (npcId: 'farmer_alric' | 'miller_beda') => void;
   openVillagerEquip: (villagerId: string) => void;
@@ -162,6 +167,18 @@ export interface VillagerSlice {
 }
 
 export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
+  // The day is over: whoever has not come to the fire for supper (ai/actions/eatSupper.ts) has had it elsewhere. So it makes
+  // no difference whether the player was there, or slept, or how long an evening is.
+  onDayRollover((day) => {
+    const st = get(), folk = st.villagers.filter(eatsHere);
+    if (!st.character || !folk.length || !hearth(st.buildings)) return;
+    for (const v of folk) st.eatSupper(v.id, day - 1);
+    const today = get().villagers.filter(eatsHere);
+    if (folk.some((v) => isFed(v, day - 1)) && !today.some((v) => isFed(v, day))) {
+      st.notify(`There was no supper for your people. Bake bread, cook fish or boil a pottage. They leave you the last ${YOURS} of each.`, false, 'bread');
+    }
+  });
+
   return {
     equippingVillagerId: null,
 
@@ -641,9 +658,10 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
         // one small helper so the "who's assigned" total right below and the
         // "who's actually standing there" total (atSite, further down) can't
         // drift out of step the way two hand-copied ternaries did pre-Wave-32.
-        const builderWeightOf = (v: Villager) => 1
+        // (A builder makes no trips: what a supper does for the others' it does for the weight.)
+        const builderWeightOf = (v: Villager) => (1
           + (hasTrait(v, 'bui_steady') ? 0.25 : 0)
-          + (hasTrait(v, 'bui_hands') ? 0.5 : 0);
+          + (hasTrait(v, 'bui_hands') ? 0.5 : 0)) / (isFed(v) ? FED_TRIPS : 1);
         const builderWeight = !isWorkingHours(worldEnv.time) ? 0 : roster.reduce(
           (t, v) => (v.job === 'builder' ? t + builderWeightOf(v) : t), 0);
         if (builderWeight > 0) {
@@ -777,6 +795,18 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
           st.notify(`${listed(delivered)} brought supplies to the ${store ? (BUILDABLE_BY_ID[store.type]?.name ?? 'stores').toLowerCase() : 'stores'}.`, false, 'sack');
         }
       }
+    },
+
+    eatSupper: (villagerId, day = worldEnv.dayCount) => {
+      const st = get(), v = st.villagers.find((x) => x.id === villagerId), dish = nextMeal(st.inventory);
+      if (!v || !dish || !eatsHere(v) || hasSupped(v, day)) return;
+      const first = st.villagers.every((x) => x.ateOn === undefined);
+      set({
+        inventory: { ...st.inventory, [dish]: (st.inventory[dish] ?? 0) - 1 },
+        villagers: st.villagers.map((x) => (x.id === villagerId ? { ...x, ateOn: day } : x)),
+        dirty: true,
+      });
+      if (first) st.notify('Your people have supper from your stores now, by the fire. Whoever has eaten works a tenth faster the next day.', true, 'bread');
     },
 
     awardTradeXp: (villagerId, amount) => {
