@@ -64,7 +64,11 @@ export const createInventorySlice: SliceCreator<InventorySlice> = (set, get) => 
       const wear = wearPerUse(st);
       const after = Math.max(0, before - wear);
       set({ durability: { ...st.durability, [key]: after }, dirty: true });
-      if (after <= 0) st.notify(`Your ${ITEMS[inUse(key, st.inventory) ?? key].name} is worn out — repair it at the workbench.`, false, 'warn');
+      if (after > 0) return;
+      const { name } = ITEMS[inUse(key, st.inventory) ?? key];
+      // (there may be another like it in the satchel, and that one is sharp)
+      const another = (get().durability[key] ?? 100) > 0;
+      st.notify(another ? `Your ${name} has gone blunt, so you take up your other one.` : `Your ${name} is worn out — repair it at the workbench.`, false, 'warn');
     },
 
     repairTool: (key) => {
@@ -133,7 +137,7 @@ export const createInventorySlice: SliceCreator<InventorySlice> = (set, get) => 
       inv[item] = (inv[item] ?? 0) + qty;
       set({
         inventory: inv,
-        durability: newInUse(st.durability, inv, item),
+        durability: newInUse(st.durability, item),
         // buying drains stock — nudge this item's pressure toward scarcity (+1)
         marketState: { ...st.marketState, [item]: nudgeMarketLevel(st.marketState[item], qty * MARKET_NUDGE_PER_UNIT, now) },
         dirty: true,
@@ -202,7 +206,7 @@ export const createInventorySlice: SliceCreator<InventorySlice> = (set, get) => 
         }
       }
       let durability = st.durability;
-      for (const id of Object.keys(accepted) as ItemId[]) if (accepted[id]! > 0) durability = newInUse(durability, inv, id);
+      for (const id of Object.keys(accepted) as ItemId[]) if (accepted[id]! > 0) durability = newInUse(durability, id);
       const goldGained = accepted.gold ?? 0;
       let gathered = 0;
       if (source === 'gather') {
@@ -283,7 +287,7 @@ export const createInventorySlice: SliceCreator<InventorySlice> = (set, get) => 
       inv[recipe.output] = (inv[recipe.output] ?? 0) + made;
       set({
         inventory: inv,
-        durability: newInUse(st.durability, inv, recipe.output),
+        durability: newInUse(st.durability, recipe.output),
         stats: { ...st.stats, itemsCrafted: st.stats.itemsCrafted + made },
         dirty: true,
       });

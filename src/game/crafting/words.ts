@@ -1,12 +1,10 @@
 // A weapon in words: what it is called, what it is made of, and what each of its numbers means to whoever fights with it;
 // and what a change to it would do. The windows of the forge and the satchel say no number of their own.
 import { ITEMS } from '../data/items';
-import { meleeTierItem } from '../data/melee';
-import { isMeleeSlot, type WeaponSlot } from '../data/weapons';
-import type { ItemId } from '../types';
+import type { WeaponSlot } from '../data/weapons';
 import { aName, capital, counted } from '@/lib/words';
 import { percent } from '@/lib/math';
-import { PLANS, seatsIn, standard, type Design } from './designs';
+import { PLANS, itemOf, seatsIn, standard, type Design } from './designs';
 import { BURNS_FOR, OF_CUT, OF_STONE, SLOWS_FOR, STONES } from './jewels';
 import { OF_GRIP, OF_METAL } from './materials';
 import { numbersOf, type Numbers } from './numbers';
@@ -24,11 +22,6 @@ const KINDS: Readonly<Record<WeaponSlot, {
   crossbow: { name: 'Crossbow', grip: 'stock', blow: 'bolt', metal: ' for its bow and the heads of its bolts' },
   longbow: { name: 'Longbow', grip: 'stave', blow: 'arrow', metal: ' for its tips and the heads of its arrows' },
 };
-
-/** The thing it is counted as, in a satchel or the Armory. */
-export const itemOf = ({ kind, plan }: Pick<Design, 'kind' | 'plan'>): ItemId => (
-  (isMeleeSlot(kind) ? meleeTierItem(kind, plan) : null) ?? kind
-);
 
 const isStandard = ({ kind, plan, metal, grip, jewels }: Design): boolean => (
   metal === standard(kind, plan).metal && grip === 'plain' && !jewels.length

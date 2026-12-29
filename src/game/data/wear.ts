@@ -2,10 +2,11 @@
 // that offer to repair it and the repair itself — so that nothing can wear which nothing mends. A halberd, a spear and
 // every forged, crested or legendary weapon once did: they went blunt for good.
 //
-// A condition (the save's `durability`: 0 to 100, as good as new where there is none) is kept by the tool's own id, and
-// for a weapon by its slot's, whichever of its tiers is in hand: a Forged Sword wears as `sword`.
+// A condition (the save's `durability`: 0 to 100, as good as new where there is none) is kept by the tool's own id. Every
+// weapon has one of its own (crafting/pieces.ts); here is that of the one in hand, by its slot's id, whichever of its tiers it
+// is of: a Forged Sword wears as `sword`.
 import type { ItemId } from '../types';
-import { MELEE, bestMeleeTierOwned, meleeTierItem, weaponSlotOfItem } from './melee';
+import { MELEE, bestMeleeTierOwned, meleeTierItem } from './melee';
 import type { MeleeWeaponId } from './weapons';
 
 type Stock = Partial<Record<ItemId, number>>;
@@ -13,7 +14,7 @@ type Stock = Partial<Record<ItemId, number>>;
 export type WearKey = 'axe' | 'pickaxe' | 'fishing_rod' | MeleeWeaponId;
 
 export const WEAR_KEYS: readonly WearKey[] = ['axe', 'pickaxe', 'fishing_rod', ...(Object.keys(MELEE) as MeleeWeaponId[])];
-const isWearKey = (id: string | null): id is WearKey => WEAR_KEYS.includes(id as WearKey);
+const isWearKey = (id: string): id is WearKey => WEAR_KEYS.includes(id as WearKey);
 
 /** the thing in use under `key`: a weapon's best tier owned, or the tool; null when there is none */
 export function inUse(key: WearKey, stock: Stock): ItemId | null {
@@ -32,10 +33,8 @@ export function wornItems(stock: Stock, durability: Stock): { key: WearKey; item
   });
 }
 
-/** The conditions once `item` has come into `stock` (counted there already): if it is what is now in use, that is as
- *  good as new, however worn what it takes the place of — a sword forged out of a blunt one is sharp. */
-export function newInUse(durability: Stock, stock: Stock, item: ItemId): Stock {
-  const key = weaponSlotOfItem(item) ?? item;
-  if (!isWearKey(key) || (durability[key] ?? 100) >= 100 || inUse(key, stock) !== item) return durability;
-  return { ...durability, [key]: 100 };
+/** The conditions once `item` has come into `stock` (counted there already): a new tool is what is used from then on, and as
+ *  good as new, however worn the last one was. (A weapon that comes is sharp by itself.) */
+export function newInUse(durability: Stock, item: ItemId): Stock {
+  return isWearKey(item) && !(item in MELEE) && (durability[item] ?? 100) < 100 ? { ...durability, [item]: 100 } : durability;
 }

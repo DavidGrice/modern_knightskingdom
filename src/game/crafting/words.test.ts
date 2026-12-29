@@ -1,7 +1,7 @@
 import { describe as about, expect, it } from 'vitest';
 import { WEAPON_SLOTS } from '../data/weapons';
 import { everyDesign, standard, type Design } from './designs';
-import { changes, describe, itemOf, madeOf, nameOf } from './words';
+import { changes, describe, madeOf, nameOf } from './words';
 
 const CROWNED: Design = {
   kind: 'sword', plan: 'legendary', metal: 'gold', grip: 'leather',
@@ -15,12 +15,6 @@ about('a weapon in words', () => {
     expect(nameOf({ ...standard('halberd', 'crested'), metal: 'steel' })).toBe('Crested Steel Halberd');
     expect(nameOf({ ...standard('sword', 'base'), metal: 'star' })).toBe('Star Iron Sword');
     expect(nameOf(CROWNED)).toBe('Legendary Gold Sword of Embers');
-  });
-
-  it('is counted as the thing of its kind and drawing, which a spear has only one of', () => {
-    expect(itemOf({ kind: 'sword', plan: 'legendary' })).toBe('sword_legendary');
-    expect(itemOf({ kind: 'spear', plan: 'crested' })).toBe('spear');
-    expect(itemOf({ kind: 'longbow', plan: 'base' })).toBe('longbow');
   });
 
   it('says what it is made of', () => {

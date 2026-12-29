@@ -1,0 +1,148 @@
+// Every weapon, shield, helmet and chestplate is one of its own: what it was made of, how worn it is and who has it.
+//
+// How many of each there are, and where, is still said by the counts that were there before: the satchel's `inventory`, the
+// `armory`, what a villager or Tam is armed with and wears. Whoever buys, sells, forges or hands out by the count changes only
+// those. Which of them it was is worked out here, in the same step, for the store has one door (gameStore.ts) and every change
+// goes through `settled`. So the two never differ, and what somebody made to their own choice is the last to go.
+import type { CompanionState, ItemId, Villager } from '../types';
+import { CHESTPLATE_ITEM, chestplateTierOf } from '../data/armor';
+import { MELEE, MELEE_TIER_ORDER, type MeleeTier } from '../data/melee';
+import { loadoutNeeds } from '../data/villagers';
+import { COUNTED, PLANS, itemOf, type Design, type Kind, type Plan } from './designs';
+import { CUTS, STONES } from './jewels';
+import { GRIPS, METALS } from './materials';
+
+export interface Piece extends Omit<Design, 'kind'> {
+  /** 'm' and a number, the older the lower */
+  id: string;
+  kind: Kind;
+  /** 100 is as good as new, 0 is blunt */
+  condition: number;
+  /** who has it: SATCHEL (the player), ARMORY, TAM, or the id of the villager */
+  at: string;
+}
+
+export const SATCHEL = 'satchel', ARMORY = 'armory', TAM = 'tam';
+
+/** Of more of the same in one place, the rest are only counted. (Nobody has so many; a broken save may say so.) */
+const MOST = 1000;
+
+type Stock = Partial<Record<ItemId, number>>;
+
+/** all that says who has how many */
+export interface Owned {
+  inventory: Stock;
+  armory: Stock;
+  villagers: readonly Villager[];
+  companion: CompanionState;
+  /** (of a weapon: that of the one in hand, for those who ask by its kind. data/wear.ts) */
+  durability: Stock;
+  pieces: readonly Piece[];
+}
+const OWNED = ['inventory', 'armory', 'villagers', 'companion', 'durability', 'pieces'] as const satisfies readonly (keyof Owned)[];
+
+const rung = (plan: Plan) => MELEE_TIER_ORDER.indexOf(plan);
+const age = ({ id }: Piece) => Number(id.slice(1));
+/** how much of somebody's own choice is in it */
+const choice = ({ plan, metal, grip, jewels }: Piece) => (
+  jewels.reduce((sum, { cut }) => sum + CUTS.indexOf(cut) + 1, 0) + Number(metal !== PLANS[plan].metal) + Number(grip !== 'plain')
+);
+
+/** the finer of two before the other, or the one with more in it */
+const better = (a: Piece, b: Piece): number => rung(b.plan) - rung(a.plan) || choice(b) - choice(a);
+/** Which of two one would rather have in hand: the better; then one that is not blunt; then the older. */
+const rather = (a: Piece, b: Piece): number => better(a, b) || Number(b.condition > 0) - Number(a.condition > 0) || age(a) - age(b);
+/** Which of two is the last to go: the better; then the sharper; then the older. */
+const dearer = (a: Piece, b: Piece): number => better(a, b) || b.condition - a.condition || age(a) - age(b);
+
+/** The one of a kind that the player uses; null if there is none in the satchel. */
+export function inHand(pieces: readonly Piece[], kind: Kind): Piece | null {
+  const [first = null] = pieces.filter((p) => p.kind === kind && p.at === SATCHEL).sort(rather);
+  return first;
+}
+
+/** what somebody has on them, as counts */
+function carriedBy({ loadout, loadoutTier, gear }: Pick<Villager, 'loadout' | 'gear'> & { loadoutTier?: MeleeTier }): Stock {
+  const plate = chestplateTierOf(gear);
+  return { ...(loadout && loadoutNeeds(loadout, loadoutTier)), ...(gear?.helmet && { helmet: 1 }), ...(plate && { [CHESTPLATE_ITEM[plate]]: 1 }) };
+}
+
+/** `pieces`, brought to what the counts say. A thing that is one too many where it was goes to where one is lacking, those with
+ *  the most in them first. A better one that has come of a plainer one in the satchel is that same one, forged anew. Only then
+ *  is anything made, as the forge always makes it, or gone. */
+function fitted({ pieces, inventory, armory, villagers, companion }: Owned): readonly Piece[] {
+  const held = new Map<string, Piece[]>();
+  for (const piece of pieces) {
+    const where = `${piece.at} ${itemOf(piece)}`, there = held.get(where);
+    if (there) there.push(piece);
+    else held.set(where, [piece]);
+  }
+  const spare: Piece[] = [], lacking: { at: string; item: ItemId; kind: Kind; plan: Plan }[] = [];
+  const places: [string, Stock][] = [[SATCHEL, inventory], [ARMORY, armory], ...villagers.map((v): [string, Stock] => [v.id, carriedBy(v)]), [TAM, carriedBy(companion)]];
+  for (const [at, stock] of places) {
+    for (const [item, kind, plan] of COUNTED) {
+      const many = Math.min(MOST, Math.max(0, Math.floor(stock[item] ?? 0))), here = held.get(`${at} ${item}`) ?? [];
+      held.delete(`${at} ${item}`);
+      if (here.length > many) spare.push(...here.sort(dearer).slice(many));
+      for (let n = here.length; n < many; n++) lacking.push({ at, item, kind, plan });
+    }
+  }
+  for (const left of held.values()) spare.push(...left); // whoever had them is not there any more
+  if (!spare.length && !lacking.length) return pieces;
+
+  const all = new Map(pieces.map((piece) => [piece.id, piece]));
+  let last = pieces.reduce((most, piece) => Math.max(most, age(piece)), 0);
+  spare.sort(dearer);
+  const take = (fits: (piece: Piece) => boolean): Piece | undefined => {
+    const i = spare.findIndex(fits);
+    return i < 0 ? undefined : spare.splice(i, 1)[0];
+  };
+  const still = lacking.filter(({ at, item }) => {
+    const moved = take((piece) => itemOf(piece) === item);
+    if (moved) all.set(moved.id, { ...moved, at });
+    return !moved;
+  });
+  for (const { at, kind, plan } of still) {
+    const { metal } = PLANS[plan];
+    const from = at === SATCHEL && take((piece) => piece.at === SATCHEL && piece.kind === kind && rung(piece.plan) < rung(plan));
+    if (from) all.set(from.id, { ...from, plan, metal: from.metal === PLANS[from.plan].metal ? metal : from.metal, condition: 100 });
+    else all.set(`m${++last}`, { id: `m${last}`, kind, plan, metal, grip: 'plain', jewels: [], condition: 100, at });
+  }
+  for (const { id } of spare) all.delete(id);
+  return [...all.values()];
+}
+
+/** `patch`, a change to `was`, with what it means for the pieces. */
+export function settled<S extends Owned>(was: S, patch: Partial<S>): Partial<S> {
+  const is = { ...was, ...patch };
+  if (OWNED.every((field) => is[field] === was[field])) return patch;
+  let { durability } = is, pieces = fitted(is);
+  const told = durability !== was.durability;
+  for (const kind of Object.keys(MELEE) as (keyof typeof MELEE)[]) {
+    const hand = inHand(pieces, kind), said = durability[kind] ?? 100;
+    if (!hand) continue;
+    // whoever wears or mends "the sword" means the one in hand
+    if (told && hand.condition !== said) pieces = pieces.map((piece) => (piece === hand ? { ...piece, condition: said } : piece));
+    const { condition } = inHand(pieces, kind)!;
+    if (condition !== said) durability = { ...durability, [kind]: condition };
+  }
+  return pieces === is.pieces && durability === is.durability ? patch : { ...patch, pieces, durability };
+}
+
+const isOneOf = (all: readonly unknown[], it: unknown): boolean => all.includes(it);
+const ALL_KINDS = [...new Set(COUNTED.map(([, kind]) => kind))];
+
+/** What is whole of the pieces in a save, each once. For whatever is missing `settled` makes others by the counts, so a save
+ *  that is broken here costs what was special about a sword, and never the sword or the game. */
+export function wholePieces(saved: unknown): Piece[] {
+  if (!Array.isArray(saved)) return [];
+  const seen = new Set<string>();
+  return saved.filter((it: Partial<Piece> | null): it is Piece => {
+    const whole = !!it && typeof it.id === 'string' && /^m\d+$/.test(it.id) && !seen.has(it.id) && typeof it.at === 'string'
+      && Number.isFinite(it.condition) && isOneOf(ALL_KINDS, it.kind) && isOneOf(Object.keys(PLANS), it.plan)
+      && isOneOf(METALS, it.metal) && isOneOf(GRIPS, it.grip)
+      && Array.isArray(it.jewels) && it.jewels.every((jewel) => isOneOf(STONES, jewel?.stone) && isOneOf(CUTS, jewel?.cut));
+    if (whole) seen.add(it.id!);
+    return whole;
+  });
+}

@@ -6,6 +6,7 @@
 // calls the rest exactly as it did when they were all one closure here. The persisted fields' values on a fresh store
 // come from store/persistence.ts (CLN-03); the helpers more than one slice calls are slices/shared.ts's.
 import { create } from 'zustand';
+import { settled } from '../crafting/pieces';
 import { freshPersisted, type PersistedState } from './persistence';
 import { playerState } from '../playerState';
 import { stationsInReach } from '../stations';
@@ -61,13 +62,18 @@ useGameStore.subscribe((s, prev) => {
 exposeDebug('__kk', useGameStore);
 
 function createGameStore() {
-  return create<GameState>((setState, get) => {
+  return create<GameState>((setState, get, api) => {
+    /** a set that looks at each change before it is made */
+    const through = (look: (s: GameState, patch: Partial<GameState>) => Partial<GameState>) => (
+      (partial: Partial<GameState> | ((s: GameState) => Partial<GameState>), replace?: boolean) => (
+        setState((s) => look(s, typeof partial === 'function' ? partial(s) : partial), replace as false))) as StoreSet;
+    // whatever a change does to the counts, the pieces follow in the same step (crafting/pieces.ts), from whichever side it comes
+    api.setState = through(settled);
     // F-08b · the slices' set, counting each change that marks the save dirty (storeCounters.ts's saveEdits)
-    const set = ((partial: Partial<GameState> | ((s: GameState) => Partial<GameState>), replace?: boolean) => setState((s) => {
-      const patch = typeof partial === 'function' ? partial(s) : partial;
+    const set = through((s, patch) => {
       if (patch.dirty === true) saveEdits.count++;
-      return patch;
-    }, replace as false)) as StoreSet;
+      return settled(s, patch);
+    });
     return {
       ...freshPersisted(null, 'normal'),
       ...createSessionSlice(set, get),
