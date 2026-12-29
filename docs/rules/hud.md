@@ -10,5 +10,6 @@ General rules: [interface.md](interface.md).
 - What a finger is to press has to lie above `.touch-controls`. `fireEvent.click` does not notice when it doesn't, so `HUD.test.ts` compares the layers.
 - **Sizes of phones** as browsers really show them, with their bars: 390x664 and 360x640 upright; 780x310, 750x340 and 667x331 sideways. Tablets: 1024x768 and 768x1024.
 - Nothing may shine through a number on a bar.
-- Key X is kept free on foot, for marking enemies.
+- Key X marks enemies on foot and is the wrecking tool in the build view. Free on foot: U, Y and Z (`SPARE` in `data/keybinds.ts`: an action newer than a player's saved keys takes one of them if its own is gone).
+- What a finger does in the middle of a fight is a `Slot` with `atOnce`: with the other thumb on the stick a browser makes no click.
 - Tests: `@/testing/frames` (frames run when the test says so), `@/testing/session` (`HERO`, `game()`, `begin(changes)`), `@/testing/strings` (`stringsIn(file)`: every text in a source file, without its comments and imports).

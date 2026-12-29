@@ -67,6 +67,11 @@ export function helpSteps(b: Bindings, device: InputDevice): Step[] {
         : `${on('swapWeapon')} takes the next weapon in hand.`
       } Skeletons rise at night. Raiders may come at any hour, most often after dark: a horn sounds first, and sooner if a defender stands watch on a tower. Bands of outlaws gather strength in the far places of the realm, and the stronger they are the more often they raid; beat them off and they weaken. Armor and a shut gate both help.`,
     },
+    {
+      title: 'Lead your side',
+      mark: 'marked',
+      body: `${touch ? 'While there are enemies about, the button with the chevron marks' : `Press ${on('mark')}${keys ? ' or the middle mouse button' : ' on the keyboard'} to mark`} those you can see. For a while each of them shines through hills and walls, and your side knows where they are: your defenders, your companion and your siege engines go for them first, and before all others for the one you looked at.${keys ? ` How your defenders fight is what you order: hold ${on('tactics')} and point at one of the orders with the mouse.` : ''}`,
+    },
   ];
 }
 

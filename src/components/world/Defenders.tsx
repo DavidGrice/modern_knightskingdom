@@ -12,7 +12,9 @@ import { foeNamed } from '@/game/data/enemies';
 import {
   registerDefender, orderFor, defenderStrike, defenderMaxHp, defenderOrders, guardAt, scoutReported, defenderState, type DefenderState,
 } from '@/game/defenders';
-import { RALLY_HOLD, holdWithin, rallyFoe, rallySpot } from '@/game/rally';
+import { defenderFoe, SCOUT_EYES } from '@/game/defenderTarget';
+import { scoutMark } from '@/game/markedFoes';
+import { RALLY_HOLD, holdWithin, rallySpot } from '@/game/rally';
 import { applyDownedGate } from '@/game/actorDowned';
 import { attrsOf } from '@/game/data/attributes';
 import { hasTrait } from '@/game/data/companionTraits';
@@ -50,8 +52,6 @@ import { useWorldFrame } from './useWorldFrame';
 /** how far an archer can reach a circling dragon — generous, because the
  *  beast is large and the shot is a volley rather than a marksman's */
 const AIR_RANGE = 34;
-const ENGAGE_RADIUS = 22; // how far from themselves a patrolling defender spots a hostile
-const SCOUT_EYES = 30;    // scout order: base sighting range (Wit adds to it)
 const MELEE_RANGE = 1.8;
 const BOW_RANGE = 16;
 /** a swing's cooldown, a blade's and a bow's — and a bow's at a dragon, a hard, high, moving target */
@@ -220,30 +220,10 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
       return;
     }
 
-    // target selection by order: Attack converges on the threat nearest the
-    // PLAYER from any distance; Follow watches the player's back; Scout sees
-    // wider; Patrol spots hostiles from wherever the circuit has them (24C/22)
-    let target: EnemyData | null = null;
-    if (rally) {
-      // holding the rally: what comes within reach of it, nearest the point first (game/rally.ts's rallyFoe)
-      target = rallyFoe(rally, enemies.filter((e) => e.mob.state !== 'dying'), (e) => e.mob, range);
-    } else if (order === 'attack') {
-      let bestD = Infinity;
-      for (const e of enemies) {
-        if (e.mob.state === 'dying') continue;
-        const d = Math.hypot(e.mob.x - playerState.x, e.mob.z - playerState.z);
-        if (d < bestD) { bestD = d; target = e; }
-      }
-    } else {
-      const cx = order === 'follow' ? playerState.x : ds.x;
-      const cz = order === 'follow' ? playerState.z : ds.z;
-      let bestD = order === 'scout' ? SCOUT_EYES : ENGAGE_RADIUS;
-      for (const e of enemies) {
-        if (e.mob.state === 'dying') continue;
-        const d = Math.hypot(e.mob.x - cx, e.mob.z - cz);
-        if (d < bestD) { bestD = d; target = e; }
-      }
-    }
+    // whom he fights, by his order and by whom the player has marked
+    let target = defenderFoe(enemies, {
+      order, rally, me: ds, player: playerState, range, posted: !!up && order === 'patrol', bow: loadout === 'bow',
+    });
 
     // a scout calls out every hostile they lay eyes on, once each — Wit
     // (Phase 24A) sharpens how far those eyes reach
@@ -253,6 +233,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
         if (e.mob.state === 'dying' || scoutReported.has(e.id)) continue;
         if (Math.hypot(e.mob.x - ds.x, e.mob.z - ds.z) < eyes) {
           scoutReported.add(e.id);
+          scoutMark(e.id);
           notify(`${villager.name} sights ${foeNamed(e.kind)}!`, true, 'eye');
         }
       }

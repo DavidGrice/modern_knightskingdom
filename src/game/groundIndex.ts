@@ -15,10 +15,29 @@ export interface GroundIndex {
    *  ground that is higher than `above`. That is (x, z) itself when it is clear of them, and else straight off the nearest
    *  one's side, so that whoever walks into a wall slantwise slides along it. Null when (x, z) lies under one. */
   keepOff(x: number, z: number, r: number, above: number): { x: number; z: number } | null;
+  /** whether a body that stands at (x, z), `r` wide to every side, is clear of all of the ground that is higher than `above` */
+  roomAt(x: number, z: number, r: number, above: number): boolean;
   /** how far along the straight way from `a` to `b`, 0 to 1, it first comes under the ground; null when it never does */
   meets(ax: number, ay: number, az: number, bx: number, by: number, bz: number): number | null;
   /** how far the ground reaches, or null when there is none at all */
   readonly bounds: { minX: number; maxX: number; minZ: number; maxZ: number } | null;
+  /** All of it at once, for whoever would ask for its height everywhere: about a quarter of the time that takes. */
+  survey(): Survey;
+}
+
+/** The heights of a whole piece of ground, read off at every full metre. */
+export interface Survey {
+  /** where the first of the points lies: `cols` of them to a row, each a metre east of the last, and the rows a metre apart
+   *  from north to south */
+  readonly x0: number;
+  readonly z0: number;
+  readonly cols: number;
+  readonly rows: number;
+  /** the highest surface over each point, or NaN where there is none: as over the outermost, all the way round */
+  readonly heights: Float32Array;
+  /** and which of these `meshes` it is a part of */
+  readonly on: Uint16Array;
+  readonly meshes: readonly THREE.Mesh[];
 }
 
 /** what is kept of a triangle: its third corner (x, y, z), how fast each of the first two corners' weights grows along x
@@ -37,7 +56,10 @@ const PUTS = 4;
 /** and this much further than it has to be, so that it is clear of that one and not all but */
 const HAIR = 1e-6;
 
-const NOTHING: GroundIndex = { heightAt: () => null, keepOff: (x, z) => ({ x, z }), meets: () => null, bounds: null };
+const NOTHING: GroundIndex = {
+  heightAt: () => null, keepOff: (x, z) => ({ x, z }), roomAt: () => true, meets: () => null, bounds: null,
+  survey: () => ({ x0: 0, z0: 0, cols: 0, rows: 0, heights: new Float32Array(0), on: new Uint16Array(0), meshes: [] }),
+};
 
 /** Index the ground under `root` as it stands now. Every mesh in it counts, whether shown or not; an instanced one, whose
  *  triangles are drawn somewhere else, does not. */
@@ -56,10 +78,11 @@ export function indexGround(root: THREE.Object3D): GroundIndex {
   const kept = new Float64Array(most * KEPT);
   const tops = new Float64Array(most);
   const boxes = new Float64Array(most * 4);
+  const partOf = new Uint16Array(most);
   const bounds = { minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity };
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
   let count = 0;
-  for (const mesh of meshes) {
+  for (const [part, mesh] of meshes.entries()) {
     const { index, attributes: { position } } = mesh.geometry;
     const corner = (v: THREE.Vector3, i: number) => v.fromBufferAttribute(position, index ? index.getX(i) : i).applyMatrix4(mesh.matrixWorld);
     for (let i = 0, end = cornersOf(mesh.geometry) - 2; i < end; i += 3) {
@@ -72,6 +95,7 @@ export function indexGround(root: THREE.Object3D): GroundIndex {
         ax * (a.y - c.y) + bx * (b.y - c.y), az * (a.y - c.y) + bz * (b.y - c.y),
       ], count * KEPT);
       tops[count] = Math.max(a.y, b.y, c.y);
+      partOf[count] = part;
       const minX = Math.min(a.x, b.x, c.x), maxX = Math.max(a.x, b.x, c.x);
       const minZ = Math.min(a.z, b.z, c.z), maxZ = Math.max(a.z, b.z, c.z);
       boxes.set([minX, maxX, minZ, maxZ], count * 4);
@@ -105,6 +129,21 @@ export function indexGround(root: THREE.Object3D): GroundIndex {
   const highestFirst = Uint32Array.from({ length: count }, (_, t) => t).sort((p, q) => tops[q] - tops[p]);
   for (const t of highestFirst) eachSquareOf(t, (s) => { over[next[s]++] = t; });
 
+  /** the point nearest to (x, z) of all of the ground that is higher than `above`, and how far away; `r` when none is nearer */
+  const nearestAbove = (x: number, z: number, r: number, above: number): Near => {
+    const col = (at: number) => THREE.MathUtils.clamp(Math.floor((at - bounds.minX) / size), 0, cols - 1);
+    const row = (at: number) => THREE.MathUtils.clamp(Math.floor((at - bounds.minZ) / size), 0, rows - 1);
+    const near: Near = { away: r, x: 0, z: 0 };
+    const i1 = col(x + r), j0 = row(z - r), j1 = row(z + r);
+    for (let i = col(x - r); i <= i1; i++) for (let j = j0; j <= j1; j++) {
+      for (let k = from[i * rows + j], end = from[i * rows + j + 1]; k < end; k++) {
+        if (tops[over[k]] <= above) break; // nor does any after it reach higher
+        nearestOf(partAbove(kept, over[k] * KEPT, above), x, z, near);
+      }
+    }
+    return near;
+  };
+
   return {
     bounds,
     heightAt(x, z) {
@@ -115,27 +154,33 @@ export function indexGround(root: THREE.Object3D): GroundIndex {
       for (let k = from[square], end = from[square + 1]; k < end; k++) {
         const t = over[k];
         if (tops[t] <= best) break; // nor does any after it reach higher
-        const o = t * KEPT;
-        const dx = x - kept[o], dz = z - kept[o + 2];
-        const wa = dx * kept[o + 3] + dz * kept[o + 4], wb = dx * kept[o + 5] + dz * kept[o + 6];
-        if (wa < -EDGE || wb < -EDGE || wa + wb > 1 + EDGE) continue;
-        const y = kept[o + 1] + dx * kept[o + 7] + dz * kept[o + 8];
-        if (y > best) best = y;
+        best = Math.max(best, heightOf(kept, t * KEPT, x, z));
       }
       return best === -Infinity ? null : best;
     },
-    keepOff(x, z, r, above) {
-      const col = (at: number) => THREE.MathUtils.clamp(Math.floor((at - bounds.minX) / size), 0, cols - 1);
-      const row = (at: number) => THREE.MathUtils.clamp(Math.floor((at - bounds.minZ) / size), 0, rows - 1);
-      for (let put = 0; ; put++) {
-        const near: Near = { away: r, x: 0, z: 0 };
-        const i1 = col(x + r), j0 = row(z - r), j1 = row(z + r);
-        for (let i = col(x - r); i <= i1; i++) for (let j = j0; j <= j1; j++) {
-          for (let k = from[i * rows + j], end = from[i * rows + j + 1]; k < end; k++) {
-            if (tops[over[k]] <= above) break; // nor does any after it reach higher
-            nearestOf(partAbove(kept, over[k] * KEPT, above), x, z, near);
+    survey() {
+      const x0 = Math.floor(bounds.minX) - 1, z0 = Math.floor(bounds.minZ) - 1;
+      const cols = Math.ceil(bounds.maxX) + 2 - x0, rows = Math.ceil(bounds.maxZ) + 2 - z0;
+      const heights = new Float32Array(cols * rows).fill(-Infinity), on = new Uint16Array(cols * rows);
+      for (let t = 0; t < count; t++) {
+        const [minX, maxX, minZ, maxZ] = [boxes[t * 4], boxes[t * 4 + 1], boxes[t * 4 + 2], boxes[t * 4 + 3]];
+        const last = Math.floor(maxX + EDGE) - x0, lastRow = Math.floor(maxZ + EDGE) - z0;
+        for (let row = Math.ceil(minZ - EDGE) - z0; row <= lastRow; row++) {
+          for (let col = Math.ceil(minX - EDGE) - x0; col <= last; col++) {
+            const at = row * cols + col, y = heightOf(kept, t * KEPT, x0 + col, z0 + row);
+            if (y <= heights[at]) continue;
+            heights[at] = y;
+            on[at] = partOf[t];
           }
         }
+      }
+      for (let at = 0; at < heights.length; at++) if (heights[at] === -Infinity) heights[at] = NaN;
+      return { x0, z0, cols, rows, heights, on, meshes };
+    },
+    roomAt: (x, z, r, above) => nearestAbove(x, z, r, above).away === r,
+    keepOff(x, z, r, above) {
+      for (let put = 0; ; put++) {
+        const near = nearestAbove(x, z, r, above);
         if (near.away === 0) return null;
         if (near.away === r || put === PUTS) return { x, z };
         const by = (r + HAIR) / near.away;
@@ -164,6 +209,13 @@ export function indexGround(root: THREE.Object3D): GroundIndex {
       return first <= 1 ? first : null;
     },
   };
+}
+
+/** how high the kept triangle at `o` is over (x, z), or -Infinity where it does not lie over that */
+function heightOf(kept: Float64Array, o: number, x: number, z: number): number {
+  const dx = x - kept[o], dz = z - kept[o + 2];
+  const wa = dx * kept[o + 3] + dz * kept[o + 4], wb = dx * kept[o + 5] + dz * kept[o + 6];
+  return wa < -EDGE || wb < -EDGE || wa + wb > 1 + EDGE ? -Infinity : kept[o + 1] + dx * kept[o + 7] + dz * kept[o + 8];
 }
 
 /** the part of a way that is left as one bound after another is put to it */

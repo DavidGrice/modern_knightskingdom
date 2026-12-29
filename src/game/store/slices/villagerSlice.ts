@@ -27,7 +27,7 @@ import { levelFromXp } from '../../data/ranks';
 import { audio } from '@/lib/audio';
 import { aName } from '@/lib/words';
 import { worldEnv } from '../../env';
-import { stableHorse, stabledHorses } from '../../riding';
+import { horses, stableHorse, stabledHorses } from '../../riding';
 import { seq } from '../storeCounters';
 import type { GameState } from '../gameStore';
 import type { SliceCreator } from './types';
@@ -411,6 +411,8 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       if (!who || !tradesFor(who).includes(job)) return;
       const sworn = { ...who, job };
       const jobDef = JOB_BY_ID[job];
+      // whoever lays down their arms gives back their horse: nobody would draw it any more, or could ride it
+      if (job !== 'defender') delete stabledHorses.assigned[villagerId];
       set({
         villagers: st.villagers.map((v) => (v === who ? sworn : v)),
         villagerProgress: { ...st.villagerProgress, [villagerId]: tripSeconds(sworn, st.perks) },
@@ -570,8 +572,13 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
     },
 
     setDefenderMount: (villagerId, horseId) => {
-      if (horseId) stabledHorses.assigned[villagerId] = horseId;
-      else delete stabledHorses.assigned[villagerId];
+      if (horseId) {
+        // (not from under the player)
+        if (horses[horseId]?.mounted) return;
+        stabledHorses.assigned[villagerId] = horseId;
+        // (wherever the player left it: it has a rider now who brings it home, to its stall)
+        if (horses[horseId]) horses[horseId].out = false;
+      } else delete stabledHorses.assigned[villagerId];
       set({ dirty: true });
     },
 

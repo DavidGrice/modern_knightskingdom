@@ -9,6 +9,7 @@ import { figureTurn } from '@/game/facing';
 import { playerState } from '@/game/playerState';
 import { eyeHeight, horses, mountHorse, registerHorse, resetRiding } from '@/game/riding';
 import { useGameStore } from '@/game/store/gameStore';
+import { aimState } from '@/game/targeting';
 import type { PlacedBuilding } from '@/game/types';
 import { mountScene, type Mounted } from '@/testing/scene';
 import MountedHorse from '../world/MountedHorse';
@@ -98,6 +99,14 @@ it('stands still at a siege engine, whatever keys are down: nor does the figure 
   leaveEngine();
   await game.frames(1, 1 / 60);
   expect([playerState.speed, playerState.z < 60.1 && playerState.z > 59.8], 'back where they were, and on').toEqual([4, true]);
+});
+
+it('looks at nobody any more once the view from above has taken their place', async () => {
+  game = await mountScene(h(Fragment, null, h(PlayerController)));
+  aimState.target = { key: 'enemy:1' } as typeof aimState.target;
+  await game.unmount();
+  expect(aimState.target).toBeNull();
+  game = await mountScene(null);
 });
 
 it('jumps as high as there is room over their head, and comes down again', async () => {

@@ -8,7 +8,7 @@
 // and toSave are all derived from this table).
 //
 // Leaf module: imports only types, data tables, and rules that import no more themselves (freshHideouts,
-// buildingRecords.ts, stacks.ts, strongholds.ts) — nothing here may ever import gameStore.ts (see the TDZ history in
+// buildingRecords.ts, stacks.ts, strongholds.ts, crafting/pieces.ts) — nothing here may ever import gameStore.ts (see the TDZ history in
 // slices/buildSlice.ts's homeGroundY comment).
 //
 // What deliberately stays OUT of the table (still hand-written, in slices/sessionSlice.ts and storeCounters.ts):
@@ -26,6 +26,7 @@ import { freshHideouts } from '../hideouts';
 import { withoutBuildings, withoutOrphans } from '../buildingRecords';
 import { restacked, sizesOf } from '../stacks';
 import { strongholdsInPlace } from '../strongholds';
+import { wholePieces } from '../crafting/pieces';
 import { SAVE_VERSION } from '@/lib/saveSchema';
 import type { CarriedKeepExtra } from './storeCounters';
 
@@ -186,6 +187,8 @@ export const PERSISTED_FIELDS = {
   lastTaxAt:           { fresh: () => 0 },
   villagers:           { fresh: () => [] },
   armory:              { fresh: () => ({}) },
+  // each thing that is made to last, as one of its own; brought to what the counts say by the store itself
+  pieces:              { fresh: () => [] },
   treasureOpened:      { fresh: () => false },
   dragonSeen:          { fresh: () => false },
   dragonSieges:        { fresh: () => 0 },
@@ -277,7 +280,7 @@ export function applySave(s: SaveGame): PersistedState {
   // (buildingRecords.ts); and a villager in a trade the game does not have, which threw on every tick of the world, idle
   const { villagers, ...records } = withoutOrphans(st);
   return {
-    ...st, ...records, buildings: restacked(st.buildings, s.sizes ?? {}), sites: strongholdsInPlace(st.sites),
+    ...st, ...records, pieces: wholePieces(st.pieces), buildings: restacked(st.buildings, s.sizes ?? {}), sites: strongholdsInPlace(st.sites),
     villagers: villagers.map((v) => (JOB_BY_ID[v.job] ? v : { ...v, job: 'idle' })),
   };
 }

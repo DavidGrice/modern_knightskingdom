@@ -28,7 +28,7 @@ import { KEEP_PART_BY_ID, type KeepState } from './data/keep';
 import { fileOf } from './data/modelSizes';
 import { boxShape, modelShape, shapeOf, tentShape, type Shape } from './data/shapes';
 import { MERCHANT_CAMP_WALLS } from './data/trade';
-import { SIGNPOST, SIGNPOST_HALF, SIGNPOST_TOP, VILLAGE_HUTS } from './data/world';
+import { SIGNPOST, SIGNPOST_HALF, SIGNPOST_TOP, HUT_PIECE, VILLAGE_HUTS } from './data/world';
 import { dungeonState, type DungeonLayout } from './dungeon';
 import { groundVersion, groundYIn } from './ground';
 import { sceneryIn, type Setting } from './scenery';
@@ -85,7 +85,7 @@ const about = (region: string | null) => (scenery: readonly Setting[], _laid: nu
 
 /** at home: the village's huts, the signpost, and the walls of the merchant's camp */
 const HOMES = memoLast((): Solid[] => [
-  ...VILLAGE_HUTS.map(({ x, z, yaw }) => solidAt(modelShape('buildings/mc001', UNIT), { x, z, turn: yaw })),
+  ...VILLAGE_HUTS.map(({ x, z, yaw }) => solidAt(shapeOf(HUT_PIECE), { x, z, turn: yaw })),
   solidAt(boxShape([2 * SIGNPOST_HALF.x, SIGNPOST_TOP, 2 * SIGNPOST_HALF.z]), SIGNPOST),
   ...MERCHANT_CAMP_WALLS.map(({ model, x, z, yaw }) => solidAt(shapeOf(model), { x, z, turn: yaw })),
 ]);

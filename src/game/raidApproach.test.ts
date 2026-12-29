@@ -361,7 +361,7 @@ describe('shut off from his mark, a raider batters a way through: the keep\'s ga
     expect(way.length).toBeGreaterThan(1);
     useGameStore.setState({ buildings: palisadeRing(60, -60, 8, 'palisade') });
     grid();
-    expect(siegeWay(game(), 64, -40, 60, -60)!.at(-1)).toEqual({ x: 62, z: -60 + 8 + 0.25 + 0.6 });
+    expect(siegeWay(game(), 64, -40, 60, -60)!.at(-1)).toEqual({ x: 62, z: expect.closeTo(-60 + 8 + 0.2 + 0.6, 9) });
     useGameStore.setState({ buildings: palisadeRing(60, -60, 8, 'gate'), gateOpen: { gate: true } });
     grid();
     expect(navReachable(60, -40, 60, -60)).toBe(true);

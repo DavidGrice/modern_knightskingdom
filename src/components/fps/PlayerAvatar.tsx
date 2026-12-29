@@ -9,6 +9,7 @@ import { useGameStore } from '@/game/store/gameStore';
 import RiggedFigure from '../character/RiggedFigure';
 import { Armour } from '../character/gear/armor';
 import { Armed } from '../character/gear/held';
+import { useCover } from '../world/silhouettes';
 import { bestChestplateOwned } from '@/game/data/armor';
 import { preloadClip, type RiggedMinifig } from '@/lib/minifigRig';
 import { playerState } from './PlayerController';
@@ -18,6 +19,8 @@ import { attackClip, avatarClip, instantSwing, playerArms, runClip, swingSeconds
 import { gameClock } from '@/game/clock';
 import { crewSits } from '@/game/crew';
 import { figureTurn } from '@/game/facing';
+import { EYE_HEIGHT } from '@/game/data/world';
+import { TOO_NEAR } from './cameraRig';
 import { usePlayerHolds } from './usePlayerHolds';
 
 export default function PlayerAvatar() {
@@ -25,6 +28,7 @@ export default function PlayerAvatar() {
   const cameraMode = useGameStore((s) => s.cameraMode);
   const emote = useGameStore((s) => s.emote);
   const holder = useRef<THREE.Group>(null);
+  useCover(holder);
   const [clip, setClip] = useState('anim_r_restpose');
   // (a run is played faster in a dodge: its pace is taken up as this renders)
   const [dodging, setDodging] = useState(false);
@@ -50,13 +54,14 @@ export default function PlayerAvatar() {
   const readiedAttack = attackClip(readied());
   useEffect(() => { preloadClip(readiedAttack); }, [readiedAttack]);
 
-  useFrame(() => {
+  useFrame(({ camera }) => {
     const g = holder.current;
     const nowDodging = gameClock.now() < combatState.dodgeUntil;
     if (nowDodging !== dodging) setDodging(nowDodging);
     if (crewSits() !== sits) setSits(crewSits());
     if (g) {
-      g.visible = !playerState.riding; // (the saddle is always seen from in first person: cameraRig.ts)
+      const { x, y, z } = camera.position, near = Math.hypot(x - playerState.x, y - playerState.y - EYE_HEIGHT, z - playerState.z) < TOO_NEAR;
+      g.visible = !playerState.riding && !near; // (the saddle is always seen from in first person: cameraRig.ts)
       g.position.set(playerState.x, playerState.y, playerState.z);
       // a dodge is run the way it goes, not the way he looks
       g.rotation.y = figureTurn(nowDodging ? Math.atan2(-combatState.dodgeDir.x, -combatState.dodgeDir.z) : playerState.yaw);

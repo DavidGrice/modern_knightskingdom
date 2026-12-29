@@ -1,8 +1,6 @@
 // Static world layout constants (meters).
-import { UNIT } from '@/lib/scale';
 import { placeAt } from './worlds';
-import { BUILD_REGION } from './buildables';
-import { drawnAt } from './modelSizes';
+import { BUILD_REGION, BUILDABLE_BY_ID } from './buildables';
 import { MERCHANT_SPOT } from './trade';
 
 export const WORLD_HALF = 200;          // world spans ±200 on x/z
@@ -96,12 +94,13 @@ export const SIGNPOST_HALF = { x: 0.45, z: 0.15 };
 /** the top of the signpost's board as drawn (Signpost.tsx: 0.62 m tall, centred 1.55 m up) */
 export const SIGNPOST_TOP = 1.55 + 0.62 / 2;
 
-// Alric's and Beda's huts, drawn by StarterVillage.tsx: the small corner piece of castle wall (mc001), turned to face
-// their corner. Kept here as data, for the same reason as the clear zone below, so that they are solid as the signpost is
-// (game/solids.ts). Each stands on a square.
-const { size: HUT } = drawnAt('buildings/mc001', UNIT);
-export const VILLAGE_HUT_HEIGHT = HUT[1];
-export const VILLAGE_HUT_HALF = HUT[0] / 2;
+// Alric's and Beda's huts, drawn by StarterVillage.tsx and built of bricks (farmBuilds.ts), with their doors to the corner
+// that the two share. Kept here as data, for the same reason as the clear zone below, so that they are solid as the signpost
+// is (game/solids.ts). Each stands on a square.
+export const HUT_PIECE = 'hut';
+export const VILLAGE_HUT_HEIGHT = BUILDABLE_BY_ID[HUT_PIECE].size[1];
+/** (half its roof, which hangs a stud out over its walls) */
+export const VILLAGE_HUT_HALF = BUILDABLE_BY_ID[HUT_PIECE].size[0] / 2;
 export const VILLAGE_HUTS: { x: number; z: number; yaw: number }[] = [
   { x: -41.5, z: 36.5, yaw: Math.PI * 0.2 }, // Alric's
   { x: -34, z: 44, yaw: Math.PI * 1.3 },     // Beda's
@@ -121,9 +120,9 @@ export const VILLAGE_HUTS: { x: number; z: number; yaw: number }[] = [
 // component) for the same reason road.ts keeps its own route data out of the
 // road renderer: the store's seedNodes must not pull React/three.js in.
 export const STARTER_VILLAGE_CLEAR: { x: number; z: number; r: number }[] = [
-  { x: VILLAGE_HUTS[0].x, z: VILLAGE_HUTS[0].z, r: 4.5 }, // Alric's hut (mc001.glb)
+  { x: VILLAGE_HUTS[0].x, z: VILLAGE_HUTS[0].z, r: 4.5 }, // Alric's hut
   { x: -40, z: 38, r: 3 },       // Alric himself (data/npcs.ts)
-  { x: VILLAGE_HUTS[1].x, z: VILLAGE_HUTS[1].z, r: 4.5 }, // Beda's hut (mc001.glb)
+  { x: VILLAGE_HUTS[1].x, z: VILLAGE_HUTS[1].z, r: 4.5 }, // Beda's hut
   // Beda herself (data/cast/village.ts) — she stands half a metre off this on each axis since her hut became solid,
   // well inside it still; it is left where it was, so the trees seeded round it stand where they did
   { x: -35, z: 42, r: 3 },

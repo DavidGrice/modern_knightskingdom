@@ -34,6 +34,7 @@ export const KEYBIND_GROUPS: KeybindGroup[] = [
       { id: 'crossbow', label: 'Take the crossbow' },
       { id: 'longbow', label: 'Take the longbow' },
       { id: 'accept', label: 'Take up an offer, held' },
+      { id: 'mark', label: 'Mark enemies' },
     ],
   },
   {
@@ -97,14 +98,24 @@ export const DEFAULT_KEYBINDS: Record<string, string> = {
   crossbow: 'Digit4',
   longbow: 'Digit5',
   accept: 'Enter',
+  mark: 'KeyX', // (in the build view the wrecking tool is on it: useBuildHotkeys.ts)
 };
+
+/** keys that nothing has while one plays */
+const SPARE = ['KeyZ', 'KeyY', 'KeyU'];
 
 /** A stored map merged over the defaults by action, so a save from before an action existed (or before rebinding
  *  shipped at all) still has every key bound. F-10a · a map that still holds the shipped collision — the Collection
  *  Book on the very key the emote wheel has — takes the Collection Book's new default instead, unless that key is
- *  bound to something else by now; a map where either of the two was rebound apart is the player's and is kept. */
-export function mergeStoredKeybinds(saved: Record<string, string> | undefined): Record<string, string> {
-  const kb = { ...DEFAULT_KEYBINDS, ...(saved ?? {}) };
+ *  bound to something else by now; a map where either of the two was rebound apart is the player's and is kept. And an
+ *  action newer than the map, whose key the player has long given to something else, takes one that is free. */
+export function mergeStoredKeybinds(saved: Record<string, string> = {}): Record<string, string> {
+  const kb = { ...DEFAULT_KEYBINDS, ...saved };
+  const others = (action: string) => Object.keys(kb).filter((other) => other !== action).map((other) => kb[other]);
+  for (const action of Object.keys(DEFAULT_KEYBINDS)) {
+    if (action in saved || !others(action).includes(kb[action])) continue;
+    kb[action] = SPARE.find((code) => !others(action).includes(code)) ?? kb[action];
+  }
   if (kb.bestiary === kb.emotes && !Object.values(kb).includes(DEFAULT_KEYBINDS.bestiary)) kb.bestiary = DEFAULT_KEYBINDS.bestiary;
   return kb;
 }

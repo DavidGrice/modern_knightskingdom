@@ -5,6 +5,7 @@ import type {
   Blueprint, CaravanRun, ClaimedPlot, CultivatedPlot, Hideout, MarketEntry, PlacedBuilding, Settlement, Size, WaterFeature,
 } from './world';
 import type { Alliance, CompanionState, Villager } from './villagers';
+import type { Piece } from '../crafting/pieces';
 import type { KeepState } from '../data/keep';
 import type { JailPaint } from '../data/jailSet';
 import type { SocketSite } from '../sites/sites';
@@ -141,6 +142,9 @@ export interface SaveGame {
   villagers?: Villager[];
   /** the homestead Armory's spare gear, separate from the player's own inventory */
   armory?: Partial<Record<ItemId, number>>;
+  /** every weapon, shield, helmet and chestplate there is, in the satchel, in the Armory and on whoever has one, each as one
+   *  of its own (crafting/pieces.ts) */
+  pieces?: readonly Piece[];
   /** the one-time reward in the keep's chest has already been claimed */
   treasureOpened?: boolean;
   /** the dragon's night flyover has been witnessed (drives its Deed) */
@@ -228,7 +232,8 @@ export interface SaveGame {
    *  flowers, so it belongs to this save, whereas a crest is a deed earned
    *  once by the player themselves. */
   dyes?: string[];
-  /** 0-100 wear per degradable tool (axe/pickaxe/fishing_rod/sword); absent = full (100) */
+  /** 0-100 wear per degradable tool (axe/pickaxe/fishing_rod); absent = full (100). Of a sword, a halberd or a spear it is
+   *  the condition of the one in hand, which is kept with the piece itself */
   durability?: Partial<Record<ItemId, number>>;
   /** ids of skill perks picked at rank-ups (see data/perks.ts) */
   perks?: string[];

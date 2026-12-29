@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { isCloth, unfurlGlb } from '@/lib/cloth';
 import { dull, isTree } from '@/lib/landscape';
 import { meshesOf } from '@/lib/meshesOf';
+import { pictureName } from '@/lib/modelPictures';
 import cloths from '@/lib/modelCloths.generated.json';
 import colours from '@/lib/modelColours.generated.json';
 import { UNIT } from '@/lib/scale';
@@ -38,6 +39,14 @@ function bake(count: number, meshes: Record<number, THREE.Mesh> = {}, trees: rea
     root.add(mesh);
   }
   return root;
+}
+/** one that is nothing but a square of grass, 400 units wide */
+function grassy(): THREE.Group {
+  const scene = bake(1), [square] = meshesOf(scene), { geometry } = square;
+  square.material = new THREE.MeshLambertMaterial({ name: pictureName(184) });
+  geometry.computeVertexNormals();
+  geometry.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(geometry.getAttribute('position').count * 2), 2));
+  return scene;
 }
 const MIDDLE = { worldScale: 0.5, middle: [1000, 50, 2000] } as const;
 const ELSEWHERE = { id: 'some other place', ...MIDDLE }; // which has nothing to take out or apart but trees
@@ -181,6 +190,51 @@ describe('visitedBake', () => {
     expect(indexed).toEqual(plain);
   });
 
+  it('has ground wherever the landscape leaves some out, in the worlds one can walk all over: past its edge, and seen on from there', () => {
+    const [there, elsewhere] = ['template-08', 'challenge-1'].map((id) => {
+      const { land, rest } = visitedBake(grassy(), { ...MIDDLE, id });
+      return [land, rest].map((part) => indexGround(part).bounds);
+    });
+    expect(elsewhere).toEqual([{ minX: -100, maxX: 100, minZ: -100, maxZ: 100 }, null]);
+    const [land, far] = there.map((b) => [-b!.minX, b!.maxX, -b!.minZ, b!.maxZ]);
+    for (const reach of land) expect(Math.abs(reach - 145)).toBeLessThan(6); // 40 m farther, in squares of 8
+    expect(far).toEqual(land.map((reach) => expect.closeTo(reach + 900, 3)));
+  });
+
+  it("has a hem hang from the land's edges there, which is nothing to stand on", () => {
+    const [there, elsewhere] = ['template-08', 'challenge-1'].map((id) => visitedBake(grassy(), { ...MIDDLE, id }));
+    const hems = ({ rest }: { rest: THREE.Object3D }) => meshesOf(rest).map((mesh) => new THREE.Box3().setFromObject(mesh)).filter(({ min, max }) => max.y - min.y === 0.5);
+    expect(hems(elsewhere)).toEqual([]);
+    expect(hems(there).map(({ min, max }) => [min, max].map((v) => v.toArray().map((n) => Math.round(n * 1000) / 1000 + 0)))).toEqual([[[-100.1, -0.5, -100.1], [100.1, 0, 100.1]]]);
+    // (the land keeps its own height right up to its edge, and what is made begins there)
+    const { heightAt } = indexGround(there.land);
+    expect([heightAt(99.99, 0), heightAt(100.05, 0)]).toEqual([0, expect.closeTo(-0.02, 2)]);
+  });
+
+  it('has a wall under land that hovers there, and every tree with its foot in the ground', () => {
+    // a meadow 40 by 40 units, 20 over the other, and two trees that stand as high: one beside it, and one out past the
+    // edge of the land, where there is but what is made (heights go downwards in a file)
+    const scene = grassy(), [level] = meshesOf(scene), hovering = level.clone(), [x, y, z] = [1100, 30, 2000];
+    hovering.geometry = level.geometry.clone().applyMatrix4(new THREE.Matrix4().makeScale(0.1, 1, 0.1).setPosition(x - 100, y - 50, z * 0.9));
+    const trees = [900, 760].map((at) => {
+      const tree = meshOf(panel([at, 30, 2000], [at + 10, 30, 2000], [at + 10, 10, 2000], [at, 10, 2000]));
+      tree.material = dull(new THREE.MeshStandardMaterial({ name: 'tex180', map: new THREE.DataTexture(new Uint8Array(16), 2, 2) }));
+      return tree;
+    });
+    scene.add(hovering, ...trees);
+    const [there, elsewhere] = ['template-08', 'challenge-1'].map((id) => {
+      const { rest } = visitedBake(scene, { ...MIDDLE, id }), [trees, others] = [true, false].map((is) => meshesOf(rest).filter(({ material }) => isTree(material) === is));
+      rest.updateMatrixWorld(true);
+      // what is met half way between the two meadows, from each side
+      const met = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dz]) => (
+        new THREE.Raycaster(new THREE.Vector3(-50 - 30 * dx, 5, -30 * dz), new THREE.Vector3(dx, 0, dz)).intersectObjects(others)[0]?.distance));
+      return { met, feet: trees.map((tree) => new THREE.Box3().setFromObject(tree).min.y) };
+    });
+    expect(elsewhere).toEqual({ met: [undefined, undefined, undefined, undefined], feet: [10, 10] });
+    expect(there.feet).toEqual([expect.closeTo(-0.2, 5), expect.closeTo(-0.22, 5)]); // (what is made begins two centimetres lower)
+    for (const far of there.met) expect(Math.abs(far - 20)).toBeLessThan(0.31);
+  });
+
   it('leaves what was loaded as it was: the next visit draws from it again', () => {
     const there = { ...MIDDLE, id: 'template-07' }, scene = peopled('template-07'), before = meshesOf(scene).map(drawnOf);
     const [first, second] = [visitedBake(scene, there), visitedBake(scene, there)].map(({ land }) => meshesOf(land));
@@ -220,12 +274,7 @@ describe.each(Object.keys(BAKED_OVERHEAD))('%s (this machine only)', (id) => {
 
 const WORLDS = Array.from({ length: 8 }, (_, i) => `template-0${i + 1}`);
 describe.each(WORLDS)('%s (this machine only)', (id) => {
-  const { model, middle } = WORLD_DESTINATION_BY_ID[id];
-  const load = async () => {
-    const scene = await loadGlb(model);
-    // in the file's own units, so that the tables can be read against it; and once with nothing done to it
-    return { ...visitedBake(scene, { id, middle, worldScale: 1 }), asLoaded: visitedBake(scene, { id: 'some other place', middle, worldScale: 1 }).land };
-  };
+  const dest = WORLD_DESTINATION_BY_ID[id], { model } = dest;
   /** the triangles `mesh` is drawn from, each its three corners in the world */
   const trianglesOf = (mesh: THREE.Mesh) => {
     mesh.updateWorldMatrix(true, false);
@@ -235,11 +284,13 @@ describe.each(WORLDS)('%s (this machine only)', (id) => {
       return { at: new THREE.Vector3().fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld), v: uv?.getY(i) ?? 0 };
     }));
   };
-  const place = (p: THREE.Vector3) => p.toArray().map((n) => n.toFixed(2)).join();
+  const place = (p: THREE.Vector3) => p.toArray().map((n) => n.toFixed(3)).join();
 
-  it.skipIf(!hasFile(model))('stands every tree on its foot, where it grows', async () => {
-    const { land, rest } = await load();
-    const ground = indexGround(land);
+  it.skipIf(!hasFile(model))('has ground everywhere, as far as one can walk, and its trees the right way up', async () => {
+    const { land, rest } = visitedBake(await loadGlb(model), dest);
+    const ground = indexGround(land), { cols, rows, heights } = ground.survey();
+    const bare = heights.filter((y, at) => Number.isNaN(y) && at % cols > 0 && at % cols < cols - 1 && at >= cols && at < cols * (rows - 1));
+    expect([bare.length, heights.length > 5e5]).toEqual([0, true]);
     const gaps: number[] = [];
     for (const [a, b, c] of meshesOf(rest).filter(({ material }) => isTree(material)).flatMap(trianglesOf)) {
       // how far down the print one is at a place on the card, and how that changes a step up from there
@@ -257,11 +308,11 @@ describe.each(WORLDS)('%s (this machine only)', (id) => {
     gaps.sort((a, b) => a - b);
     expect(gaps.length).toBeGreaterThan(20);
     // they were set out by eye, and on the steepest slopes some hang over it and as many are dug into it
-    expect(Math.abs(gaps[Math.floor(gaps.length / 2)]), 'of the feet, the middle one: 40 are 3 m').toBeLessThan(40);
+    expect(Math.abs(gaps[Math.floor(gaps.length / 2)]), 'of the feet, the middle one').toBeLessThan(3);
   });
 
   it.skipIf(!hasFile(model) || !SET_OUT[id])('has all that is set out on it whole, as large as beside a minifigure, and on the ground', async () => {
-    const dest = WORLD_DESTINATION_BY_ID[id], scene = await loadGlb(model), { land, rest } = visitedBake(scene, dest), ground = indexGround(land);
+    const scene = await loadGlb(model), { land, rest } = visitedBake(scene, dest), ground = indexGround(land);
     rest.updateMatrixWorld(true);
     // the same meshes in the same order, in two groups
     const laid = { land: meshesOf(land), rest: meshesOf(rest) };
@@ -282,7 +333,7 @@ describe.each(WORLDS)('%s (this machine only)', (id) => {
       expect(triangles, what).toBeGreaterThan(9);
       // (the table has the boxes 0.02 wider, to every side, than what is in them)
       expect(now.getSize(at).toArray().map((v) => v / UNIT), what).toEqual(low.map((v, k) => expect.closeTo(high[k] - v - 0.04, 1)));
-      const { x, z } = now.getCenter(new THREE.Vector3()), [mx, , mz] = middle!, scale = dest.worldScale!;
+      const { x, z } = now.getCenter(new THREE.Vector3()), [mx, , mz] = dest.middle!, scale = dest.worldScale!;
       expect([x, z], what).toEqual([(mx - (low[0] + high[0]) / 2) * scale, ((low[2] + high[2]) / 2 - mz) * scale].map((v) => expect.closeTo(v, 2)));
       for (const px of [now.min.x - 0.3, now.max.x + 0.3]) {
         for (const pz of [now.min.z - 0.3, now.max.z + 0.3]) expect(ground.heightAt(px, pz)! - now.min.y, what).toBeCloseTo(0, 1);
@@ -291,13 +342,13 @@ describe.each(WORLDS)('%s (this machine only)', (id) => {
   });
 
   it.skipIf(!hasFile(model) || !LEFT_OUT[id])('has nobody standing about, and is whole where they were', async () => {
-    const { land, asLoaded } = await load();
+    const scene = await loadGlb(model), [land, asLoaded] = [dest, { ...dest, id: 'some other place' }].map((of) => visitedBake(scene, of).land);
     const were = meshesOf(asLoaded).map(trianglesOf), left = new Set(meshesOf(land).flatMap(trianglesOf).flat().map(({ at }) => place(at)));
     for (const [who, triangles] of Object.entries(LEFT_OUT[id])) {
       const corners = triangles.flatMap(([mesh, first, count]) => were[mesh].slice(first, first + count)).flat().map(({ at }) => at);
       const { x, y, z } = new THREE.Box3().setFromPoints(corners).getSize(new THREE.Vector3());
       expect(corners.length, who).toBeGreaterThan(900);
-      expect([who, y > 40 && y < 80, Math.max(x, z) < 105]).toEqual([who, true, true]); // one figure, or a rider and his lance
+      expect([who, y > 3 && y < 6, Math.max(x, z) < 7.9]).toEqual([who, true, true]); // one figure, or a rider and his lance
       expect(corners.map(place).filter((p) => left.has(p)), `corners of ${who} that something left still has`).toEqual([]);
     }
   });

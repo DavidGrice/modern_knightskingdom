@@ -1,6 +1,6 @@
 'use client';
 // Wildlife from the original animal models: grazing horses that wander the
-// west meadow, a falcon circling high overhead by day, and bats at night.
+// west meadow (or stand in the stable, once they are the homestead's), a falcon circling high overhead by day, and bats at night.
 import { Suspense, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useProp } from './PropModel';
@@ -9,12 +9,12 @@ import { worldEnv } from '@/game/env';
 import { audio } from '@/lib/audio';
 import { playerState } from '../fps/PlayerController';
 import { horseIsHere, riddenByAlly, registerHorse } from '@/game/riding';
+import { leftAlone } from '@/game/herd';
 import { falconPos, falconSpotLabel, FALCON_SPOT_RANGE } from '@/game/falcon';
 import { useGameStore } from '@/game/store/gameStore';
 import { GROUND_BY_ID, groundOpen } from '@/game/data/grounds';
 import { placeAt, WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { groundYIn } from '@/game/ground';
-import { wrapAngle } from '@/lib/math';
 import { modelName } from '@/lib/modelName';
 import { useWorldFrame } from './useWorldFrame';
 
@@ -71,28 +71,10 @@ function Horse({ id, url, home, world }: { id: string; url: string; home: [numbe
       return;
     }
     g.visible = true;
-    if (s.pause > 0) {
-      s.pause -= dt;
-      if (gaitRef.current !== 0) { gaitRef.current = 0; setGaitSpeed(0); }
-    } else {
-      const dx = s.tx - s.x;
-      const dz = s.tz - s.z;
-      const d = Math.hypot(dx, dz);
-      if (d < 0.4) {
-        s.pause = 6 + Math.random() * 10; // graze a while
-        const a = Math.random() * Math.PI * 2;
-        const r = 4 + Math.random() * 9;
-        s.tx = s.homeX + Math.cos(a) * r;
-        s.tz = s.homeZ + Math.sin(a) * r;
-      } else {
-        const speed = 0.9;
-        if (gaitRef.current !== speed) { gaitRef.current = speed; setGaitSpeed(speed); }
-        s.x += (dx / d) * speed * dt;
-        s.z += (dz / d) * speed * dt;
-        const desired = Math.atan2(dx, dz);
-        const diff = wrapAngle(desired - s.yaw);
-        s.yaw += diff * Math.min(1, dt * 3);
-      }
+    const speed = leftAlone(s, useGameStore.getState(), dt);
+    if (gaitRef.current !== speed) {
+      gaitRef.current = speed;
+      setGaitSpeed(speed);
     }
     s.soundIn -= dt;
     if (s.soundIn <= 0) {
@@ -100,7 +82,7 @@ function Horse({ id, url, home, world }: { id: string; url: string; home: [numbe
       const v = distVol(s.x, s.z);
       if (v > 0.05) audio.play(Math.random() < 0.4 ? 'whinny' : 'graze', v * 0.7);
     }
-    g.position.set(s.x, groundYIn(world, s.x, s.z), s.z);
+    g.position.set(s.x, groundYIn(world, s.x, s.z) + s.y, s.z);
     g.rotation.y = s.yaw;
   });
 

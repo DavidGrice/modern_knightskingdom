@@ -9,10 +9,11 @@ import { KEEP_PART_BY_ID } from './data/keep';
 import { NPCS } from './data/npcs';
 import { CAMP_GUARD_RADIUS, MERCHANT_CAMP_WALLS, MERCHANT_SPOT } from './data/trade';
 import {
-  CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD, NPC_KING, SIGNPOST, SIGNPOST_TOP, STORM_WORLD, VILLAGE_HUTS, VILLAGE_HUT_HALF, VILLAGE_HUT_HEIGHT,
+  CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD, NPC_KING, SIGNPOST, SIGNPOST_TOP, STORM_WORLD, HUT_PIECE, VILLAGE_HUTS, VILLAGE_HUT_HALF, VILLAGE_HUT_HEIGHT,
 } from './data/world';
 import { dungeonState, generateDungeonLayout, resetDungeon } from './dungeon';
-import { inFrontOf } from './facing';
+import { lookOf } from './data/fronts';
+import { inFrontOf, yawTo } from './facing';
 import { mountGround, unmountGround } from './ground';
 import { hasLineOfSight, navBlocked, rebuildNav } from './navgrid';
 import { collide } from './playerPhysics/collide';
@@ -22,6 +23,7 @@ import { useGameStore } from './store/gameStore';
 import { campPoint, strongholdSite } from './strongholds';
 import type { PlacedBuilding, ResourceNodeState } from './types';
 import { plate } from '@/testing/ground';
+import { wrapAngle } from '@/lib/math';
 
 const game = () => useGameStore.getState();
 const HOMES = solidsIn(null), WORLDS = ['template-01', 'template-02', CEDRIC_WORLD, STORM_WORLD];
@@ -50,6 +52,12 @@ describe('what is solid at home before anything is built', () => {
     ].map(({ x, z, yaw }) => [x, 0, z, Math.atan2(Math.sin(yaw), Math.cos(yaw))].map((v) => expect.closeTo(v, 6)));
     expect(HOMES.map(({ x, y, z, cos, sin }) => [x, y, z, Math.atan2(sin, cos)])).toEqual(tables);
     for (const world of WORLDS) expect(solidsIn(world).some((s) => HOMES.includes(s))).toBe(false);
+  });
+
+  it("has the villagers' huts with their doors to each other", () => {
+    for (const [hut, other] of [VILLAGE_HUTS, [...VILLAGE_HUTS].reverse()]) {
+      expect(Math.abs(wrapAngle(lookOf(HUT_PIECE, hut.yaw) - yawTo(hut, other)))).toBeLessThan(Math.PI / 4);
+    }
   });
 
   it('is as large as it is drawn', () => {

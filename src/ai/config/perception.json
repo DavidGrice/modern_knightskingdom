@@ -15,8 +15,8 @@
     "  MELEE_RANGE 1.8         components/world/Defenders.tsx",
     "  BOW_RANGE 16            components/world/Defenders.tsx",
     "  RANGED_RANGE 14         game/enemyAi/engage.ts (crossbow bandit)",
-    "  ENGAGE_RADIUS 22        Defenders.tsx — a SWORN defender's watch",
-    "  SCOUT_EYES 30           Defenders.tsx — a scout order, +Wit",
+    "  ENGAGE_RADIUS 22        defenderTarget.ts — a SWORN defender's watch",
+    "  SCOUT_EYES 30           defenderTarget.ts — a scout order, +Wit",
     "  enemy chase leash 26    game/enemyAi/step.ts",
     "  nearDistance 15         ai/config/lod.json — 'close enough to matter'",
     "",
@@ -202,5 +202,16 @@
     "damageMemorySec": 8,
     "damageWeight": 0.6,
     "neighborWeight": 0.5
+  },
+
+  "marks": {
+    "_doc": [
+      "How near a foe whom the player has marked (game/markedFoes.ts) must be for",
+      "somebody to know of them, seen or not. 40 is defenderTarget.ts's own",
+      "MARK_REACH, how far a sworn defender goes for one: past",
+      "threat.falloffDistance it frightens nobody, so a mark across the fields",
+      "stops no one's work."
+    ],
+    "range": 40
   }
 }

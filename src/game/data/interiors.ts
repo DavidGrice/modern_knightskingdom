@@ -8,8 +8,10 @@
 // A room is all data: what stands in it is a list of things set down (data/dressing.ts), about its middle, the door on the
 // north side of it (-z).
 import { SOUTH } from '../facing';
+import type { PlacedBuilding } from '../types';
 import { sizeFor } from './buildables';
 import { MADE, MODELS, crests, type SetDown } from './dressing';
+import { STABLE_DOOR } from './farmBuilds';
 import { KEEP_CHEST_POS, KEEP_ENTER_RANGE, KEEP_INTERIOR, KEEP_THRONE_POS, PLAYER_RADIUS } from './world';
 import { hashId } from '@/lib/rng';
 
@@ -25,6 +27,11 @@ export interface InteriorDef {
   height: number;
   /** how near the middle of the building its door is offered */
   enterRange: number;
+  /** where the door is, from the middle of the building's foot, if something else is to be done there: whoever looks at the
+   *  door means the door */
+  door?: { x: number; y: number; z: number };
+  /** its door is at its back: the front of a tower looks out of the castle that it stands in the wall of */
+  behind?: true;
   furniture: SetDown[];
   /** the light there is in it besides its torches' */
   glow: { color: string; intensity: number };
@@ -75,7 +82,7 @@ export const INTERIORS: Record<string, InteriorDef> = {
   stable: {
     buildingType: 'stable', name: 'the stable', doorLabel: 'the Stable',
     halfX: 3, halfZ: 3.6, height: 3,
-    enterRange: beforeIt('stable'),
+    enterRange: beforeIt('stable'), door: STABLE_DOOR,
     glow: { color: '#fff2d8', intensity: 0.4 },
     furniture: [
       { what: 'hay', x: -2.8, z: 3.4 },
@@ -126,7 +133,7 @@ export const INTERIORS: Record<string, InteriorDef> = {
   tower: {
     buildingType: 'tower', name: "the watch tower's guard room", doorLabel: 'the Watch Tower',
     halfX: 1.6, halfZ: 1.6, height: 3,
-    enterRange: beforeIt('tower'),
+    enterRange: beforeIt('tower'), behind: true,
     glow: { color: '#ffe2b0', intensity: 0.38 },
     furniture: [
       { what: 'weaponRail', x: -0.9, z: 1.65, yaw: Math.PI },
@@ -167,6 +174,14 @@ export function pocketFor(buildingType: string, buildingId: string): { x: number
   if (buildingType === 'keep') return { x: KEEP_INTERIOR.x, z: KEEP_INTERIOR.z };
   const slot = hashId(buildingId) % POCKET_SLOTS;
   return { x: POCKET_BASE_X + (slot + 1) * POCKET_SPACING, z: POCKET_BASE_Z };
+}
+
+/** Whether a spot is between the walls of the room `interior`, the id of the building it is in. */
+export function inRoom(interior: string, buildings: readonly PlacedBuilding[], { x, z }: { x: number; z: number }): boolean {
+  const building = buildings.find((b) => b.id === interior), def = building && INTERIORS[building.type];
+  if (!def) return false;
+  const middle = pocketFor(building.type, building.id);
+  return Math.abs(x - middle.x) <= def.halfX + WALLS_OUT && Math.abs(z - middle.z) <= def.halfZ + WALLS_OUT;
 }
 
 /** how far in from the door whoever comes in finds himself (metres): in a small room, half way to its middle */

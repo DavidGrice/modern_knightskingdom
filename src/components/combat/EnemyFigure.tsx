@@ -22,6 +22,7 @@ import { KIND_FIGURE } from '@/game/data/enemies';
 import { CLIP_TIMING, enemyArms } from '@/game/combat/fightClips';
 import { knockClips, knockPlay } from '@/game/combat/knockdown';
 import { swingOf } from '@/game/enemyAi/engage';
+import { markOf } from '@/game/markedFoes';
 import type { EnemyCue } from '@/game/enemyAi/frame';
 
 /** G-06 · what a thief's load is drawn with, and how it lies against his back (0.175 m behind the body joint): a barrel
@@ -96,6 +97,8 @@ export default function EnemyFigure({ data, clip, cue, ridePace, rig, onReady, o
           cue={knock ? data.mob.knocks : cue.n}
           from={knock ? knock.from : attacking && !cue.held ? CLIP_TIMING[clip].hit : 0}
           onReady={onReady}
+          // (whom the player has marked is seen as far off as his mark is)
+          lodExempt={() => markOf(data.id) !== null}
         />
         {/* the crown's knights fight under the lion; every other foe is Cedric's man, or fights like one */}
         {rig && <Armed rig={rig} arms={arms} crest={data.kind === 'royal' ? 'lion' : 'bull'} />}

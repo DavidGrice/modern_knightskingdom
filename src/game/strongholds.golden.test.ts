@@ -14,7 +14,7 @@ import type { CharacterConfig, PlacedBuilding } from './types';
 // G-15b · goldens, written and run on the unchanged base (wave 77.1's merge) before the camps and strongholds: what the
 // player is stopped by at home and at a destination with nothing placed, Cedric's camp guards, the home keep as a site
 // and its solids, the home grid round the keep, and a save's fields. None changed with the wave: each passes on the change
-// as it did on the base. (The huts have since come to be as large as their model is beside a minifigure, and what stops
+// as it did on the base. (The huts have since been built of bricks, as large as a minifigure needs them, and what stops
 // anybody is the real shape of a thing: the stone of a wall, and not the ground under its walk.)
 
 const HERO: CharacterConfig = { name: 'Golden', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
@@ -102,8 +102,8 @@ describe('golden: the player at home (collide)', () => {
           40.1,
         ],
         "hut": [
-          -40.352495,
-          37.86649,
+          -40.351472,
+          37.548528,
         ],
         "keepGate": [
           0.5,
@@ -236,6 +236,6 @@ describe('golden: the home grid round the keep', () => {
 
 describe('golden: the save', () => {
   it('its fields, in their order', () => {
-    expect(Object.keys(JSON.parse(JSON.stringify(game().toSave()))).join(' ')).toMatchInlineSnapshot(`"version character difficulty inventory xp unlocks completedQuests questProgress buildings timeOfDay dayCount sideQuest trackedQuest deeds bestiary challengeTiers plots gateOpen buildingHp reputation destination visitedWorlds discoveredPois loreSeen defeatedCedric cedricCaptures cedricCapturedAtDay alliance allegiance completedSideQuests landTier keep sites workshop builtSets falconTamed companionRecruited companion betrayedCedric betrayedLeo guild guildRanks skillTree attrSpent dyes durability marketState perks stats claimedWorlds settlements caravans cultivatedPlots waterworks customBlueprints lastTaxAt villagers armory treasureOpened dragonSeen dragonSieges dragonRouted blackDragonSieges blackDragonRouted cedricSieges cedricRouted plunder campaign jailPaint hideouts sizes stabled mounts savedAt"`);
+    expect(Object.keys(JSON.parse(JSON.stringify(game().toSave()))).join(' ')).toMatchInlineSnapshot(`"version character difficulty inventory xp unlocks completedQuests questProgress buildings timeOfDay dayCount sideQuest trackedQuest deeds bestiary challengeTiers plots gateOpen buildingHp reputation destination visitedWorlds discoveredPois loreSeen defeatedCedric cedricCaptures cedricCapturedAtDay alliance allegiance completedSideQuests landTier keep sites workshop builtSets falconTamed companionRecruited companion betrayedCedric betrayedLeo guild guildRanks skillTree attrSpent dyes durability marketState perks stats claimedWorlds settlements caravans cultivatedPlots waterworks customBlueprints lastTaxAt villagers armory pieces treasureOpened dragonSeen dragonSieges dragonRouted blackDragonSieges blackDragonRouted cedricSieges cedricRouted plunder campaign jailPaint hideouts sizes stabled mounts savedAt"`);
   });
 });

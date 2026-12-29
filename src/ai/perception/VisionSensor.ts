@@ -32,7 +32,7 @@ import type { Agent } from '../core/Agent';
 // back, which neither `agentManager` nor `Agent` (type-only below) does.
 import { agentManager } from '../core/AgentManager';
 import { recordSighting } from '../core/Memory';
-import { ensureBelief, enemyBeliefId, neighborBeliefId, PLAYER_BELIEF_ID } from './Belief';
+import { ensureBelief, enemyBeliefId, firstMet, neighborBeliefId, PLAYER_BELIEF_ID } from './Belief';
 import type { PerceptionState } from './state';
 
 // §0.4 — module-level scratch, reused by every agent's every tick. Nothing
@@ -216,11 +216,9 @@ export function updateVision(agent: Agent, st: PerceptionState, now: number, dt:
     const frac = dist / v.range;
     const ramp = v.rampSecondsNear + (v.rampSecondsFar - v.rampSecondsNear) * (frac > 1 ? 1 : frac);
     const b = ensureBelief(agent.bb, id, now);
-    // Wave 42 (E6) — `firstSeenAt === now` is only ever true on the tick
-    // `ensureBelief` just created this exact belief (it stamps that field on
-    // creation and never touches it again), so this fires once per belief's
-    // lifetime, not once per perceive tick a target stays in view.
-    if (b.firstSeenAt === now) recordSighting(agent.bb, id, now, false);
+    // Wave 42 (E6) — once per belief's lifetime, not once per perceive tick a
+    // target stays in view.
+    if (firstMet(b, now)) recordSighting(agent.bb, id, now, false);
     b.confidence = Math.min(1, b.confidence + dt / ramp);
     b.lastKnownPosition.set(candX[i], 0, candZ[i]);
     b.lastSeenAt = now;

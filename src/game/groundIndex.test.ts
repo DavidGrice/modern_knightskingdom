@@ -87,6 +87,45 @@ describe('the height of the ground at a spot', () => {
   it('is nowhere where there is no ground at all', () => {
     const ground = indexGround(new THREE.Group());
     expect([ground.heightAt(0, 0), ground.bounds]).toEqual([null, null]);
+    expect(ground.survey()).toEqual({ x0: 0, z0: 0, cols: 0, rows: 0, heights: new Float32Array(0), on: new Uint16Array(0), meshes: [] });
+  });
+});
+
+describe('a survey of the ground', () => {
+  it('has the height at every full metre that it has there, and none all round its edge', () => {
+    const random = mulberry32(5), within = (lo: number, hi: number) => lo + random() * (hi - lo);
+    let land = 0, none = 0;
+    for (const [count, spread, size] of [[1, 6, 9], [30, 20, 9], [500, 40, 4], [200, 8, 0.6]]) {
+      const corners: number[] = [];
+      for (let t = 0; t < count; t++) {
+        const at = [within(-spread, spread) - 300.4, within(-9, 9), within(-spread, spread) + 77.7];
+        for (let c = 0; c < 3; c++) corners.push(at[0] + within(-size, size), at[1] + within(-3, 3), at[2] + within(-size, size));
+      }
+      const ground = indexGround(mesh(corners)), { x0, z0, cols, rows, heights } = ground.survey(), { minX, maxX, minZ, maxZ } = ground.bounds!;
+      expect([x0 < minX, x0 + cols - 1 > maxX, z0 < minZ, z0 + rows - 1 > maxZ, heights.length]).toEqual([true, true, true, true, cols * rows]);
+      heights.forEach((y, at) => {
+        const want = ground.heightAt(x0 + at % cols, z0 + Math.floor(at / cols));
+        if (want === null) { none++; expect(y).toBeNaN(); } else { land++; expect(y).toBeCloseTo(want, 4); }
+      });
+    }
+    expect(Math.min(land, none)).toBeGreaterThan(1000);
+  });
+
+  it('says of each of those heights which mesh it is on: the one on top there, whichever came first', () => {
+    const [low, high, small] = [plate(0, 1, 0, 10), plate(5, 3, 0, 5), plate(0, 2, 0, 2)];
+    for (const order of [[low, high, small], [small, high, low], [high, low, small]]) {
+      const { x0, z0, cols, heights, on, meshes } = indexGround(new THREE.Group().add(...order)).survey();
+      const at = (x: number, z: number) => meshes[on[(z - z0) * cols + x - x0]];
+      expect([at(-6, 0), at(-1, 1), at(1, -1), at(8, 4), at(8, 7)].map((mesh) => mesh.parent)).toEqual([low, small, high, high, low]);
+      expect(on.length).toBe(heights.length);
+    }
+  });
+
+  it('knows a line of points that lies just on the edge between two pieces', () => {
+    const { x0, z0, cols, heights } = indexGround(new THREE.Group().add(plate(-5, 0, 0, 5), plate(5, 2, 0, 5))).survey();
+    const at = (x: number, z: number) => heights[(z - z0) * cols + x - x0];
+    expect([at(-10, 5), at(-1, 0), at(0, 0), at(0, -5), at(10, 3)]).toEqual([0, 0, 2, 2, 2]);
+    expect([at(-11, 0), at(11, 0), at(0, 6), at(0, -6)]).toEqual([NaN, NaN, NaN, NaN]);
   });
 });
 
@@ -171,6 +210,15 @@ describe('what stands in the way on the ground', () => {
     const ground = yard(block(5, 0, 0.4, 10, 4), block(0, 5, 10, 0.4, 4));
     const at = off(ground, 4.4, 4.5)!;
     expect([at.x, at.z]).toEqual([expect.closeTo(4.6 - R, 4), expect.closeTo(4.6 - R, 4)]);
+    expect(ground.roomAt(at.x, at.z, R, 1)).toBe(true);
+  });
+
+  it('leaves room for it wherever nothing too high is nearer than it is wide', () => {
+    const ground = yard(block(5, 0, 1, 10, 3), block(6 + 2 * R + 1.1, 0, 1, 10, 3)); // (between the two there is 0.1 m to spare)
+    const room = (x: number, z = 0, above = 1) => ground.roomAt(x, z, R, above);
+    expect([room(0), room(3.5), room(3.6), room(5), room(6.05 + R), room(6.15 + R), room(3.6, 10.5)]).toEqual([true, true, false, false, true, false, true]);
+    expect(room(5, 0, 3)).toBe(true); // on top of it
+    expect(indexGround(new THREE.Group()).roomAt(0, 0, R, 0)).toBe(true);
   });
 
   it('keeps it off a slope from where that gets too high, not from its foot', () => {

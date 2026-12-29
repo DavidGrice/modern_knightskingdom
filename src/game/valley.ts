@@ -1,17 +1,15 @@
-// Where one can walk in a visited world: its valley, worked out from the landscape itself.
+// Where people live in a visited world: its valley, worked out from the landscape itself.
 //
 // Each of the original's eight places is a green bowl ringed by mountains, some 300 m across. From where a traveller
-// arrives, everything he can walk to without climbing anything steep is the valley, as far as the mountains' foot; what is
-// steep inside it (a cliff, a pillar of rock, the side of a raised plate) is no part of it. Nothing about it is written down
-// anywhere, so a new world has a valley as soon as it has a landscape and a place to arrive.
+// arrives, everything they can walk to without climbing anything steep is the valley, as far as the mountains' foot; what
+// is steep inside it (a cliff, a pillar of rock, the side of a raised plate) is no part of it. That is where land is
+// claimed and built on, where settlers live and raiders come up. The player goes on from there over the mountains, as far
+// as there is land (playerPhysics/collide.ts). Nothing about it is written down anywhere, so a new world has a valley as
+// soon as it has a landscape and a place to arrive.
 //
 // It is worked out at points a metre apart, which is close enough for where somebody may be set down and for the line of
 // the mountains. What is thinner than that (a post, a fence, a catapult's arm) and just where a wall's side is, it does not
 // know: whoever walks there is stopped by those themselves (playerPhysics/collide.ts's outOfLand).
-//
-// (Before this, a table held each world's walkable ground as rectangles. They were the boxes round whole pieces of the
-// landscape, mountains and all, and they were measured from the map's corner but laid out as if from its middle: at the
-// Siege Camp, the Rival Castle and the Frozen Pass the player walked the empty plain outside the mountains.)
 //
 // A leaf: numbers in, numbers out.
 
@@ -22,25 +20,17 @@ const CELL = 1;
 export const STEEPEST = 1;
 /** what rises higher than this at once is a wall: one steps up a brick, and out of the river there (its bank is 1.02 m) */
 export const STEP = 1.1;
-/** metres above the ground he arrives on: where the foot of the mountains turns into their flank */
+/** metres above the ground one arrives on: where the foot of the mountains turns into their flank */
 export const FOOT = 8;
 /** how far in the border is, from 0 (nothing round it is) to 1: on the last points that are in the valley, not halfway to
  *  the next, for the foot of a cliff may lie anywhere between the two and whoever stood past it would stand on top */
 const BORDER = 0.75;
-/** a step past the border is put back this far in */
-const INSIDE = BORDER + 1e-3;
 
-export interface Bounds { minX: number; maxX: number; minZ: number; maxZ: number }
+interface Bounds { minX: number; maxX: number; minZ: number; maxZ: number }
 
 export interface Valley {
-  readonly bounds: Bounds;
-  /** how high its lowest ground is */
-  readonly lowest: number;
   /** whether (x, z) is in it */
   holds(x: number, z: number): boolean;
-  /** (x, z) itself where that is in it, else the nearest place that is, as good as: a step along the border slides along
-   *  it, for it is put back straight across */
-  keepIn(x: number, z: number): { x: number; z: number };
 }
 
 /** The valley round `from`, on the ground `heightAt` gives (null where there is none) as far as `reach`; null where there
@@ -111,15 +101,18 @@ export function valleyFrom(heightAt: (x: number, z: number) => number | null, re
   const farIn = howFarIn(mark, cols, rows);
   mark[start] = REACHED;
   queue[0] = start;
-  const reached = walk(1, REACHED, (at) => mark[at] === IN && farIn[at] >= BORDER);
+  walk(1, REACHED, (at) => mark[at] === IN && farIn[at] >= BORDER);
   for (let at = 0; at < farIn.length; at++) if (farIn[at] >= BORDER && mark[at] !== REACHED) farIn[at] = 0;
 
-  let lowest = floor;
-  for (let i = 0; i < reached; i++) lowest = Math.min(lowest, height(queue[i]));
-  const { left: west, right: east, top: north, bottom: south } = boxRound(queue, reached, cols);
   return {
-    lowest, bounds: { minX: x0 + west * CELL, maxX: x0 + east * CELL, minZ: z0 + north * CELL, maxZ: z0 + south * CELL },
-    ...borderOf(farIn, cols, rows, x0, z0),
+    // read between the points, so that its border turns as the land does
+    holds(x, z) {
+      const u = (x - x0) / CELL, v = (z - z0) / CELL, col = Math.floor(u), row = Math.floor(v);
+      if (!(col >= 0 && col < cols - 1 && row >= 0 && row < rows - 1)) return false;
+      const at = row * cols + col, fu = u - col, fv = v - row;
+      const north = farIn[at] * (1 - fu) + farIn[at + 1] * fu, south = farIn[at + cols] * (1 - fu) + farIn[at + cols + 1] * fu;
+      return north * (1 - fv) + south * fv >= BORDER;
+    },
   };
 }
 
@@ -163,8 +156,7 @@ function markOutside(mark: Uint8Array, cols: number, { left, right, top, bottom 
   }
 }
 
-/** How far in each point is, 0 to 1: what is marked IN, spread over its neighbours each way. The points themselves have a
- *  border of steps, and whoever walks along it would catch on every one. */
+/** how far in each point is, 0 to 1: what is marked IN, spread over its neighbours each way */
 function howFarIn(mark: Uint8Array, cols: number, rows: number): Float32Array {
   const across = new Float32Array(cols * rows), farIn = new Float32Array(cols * rows);
   const isIn = (at: number): number => (mark[at] === IN ? 1 : 0);
@@ -172,62 +164,4 @@ function howFarIn(mark: Uint8Array, cols: number, rows: number): Float32Array {
   for (let at = 1; at < across.length - 1; at++) across[at] = (isIn(at - 1) + 2 * isIn(at) + isIn(at + 1)) / 4;
   for (let at = cols; at < farIn.length - cols; at++) farIn[at] = (across[at - cols] + 2 * across[at] + across[at + cols]) / 4;
   return farIn;
-}
-
-/** the border itself: read between the points, a line that turns as the land does */
-function borderOf(farIn: Float32Array, cols: number, rows: number, x0: number, z0: number): Pick<Valley, 'holds' | 'keepIn'> {
-  // how far in (x, z) is, and which way is further in (both left in `here`)
-  const here = { far: 0, dx: 0, dz: 0 };
-  const look = (x: number, z: number): typeof here => {
-    const u = (x - x0) / CELL, v = (z - z0) / CELL, col = Math.floor(u), row = Math.floor(v);
-    here.far = here.dx = here.dz = 0;
-    if (!(col >= 0 && col < cols - 1 && row >= 0 && row < rows - 1)) return here;
-    const at = row * cols + col, fu = u - col, fv = v - row;
-    const a = farIn[at], b = farIn[at + 1], c = farIn[at + cols], d = farIn[at + cols + 1];
-    here.far = (a * (1 - fu) + b * fu) * (1 - fv) + (c * (1 - fu) + d * fu) * fv;
-    here.dx = (b - a) * (1 - fv) + (d - c) * fv;
-    here.dz = (c - a) * (1 - fu) + (d - b) * fu;
-    return here;
-  };
-
-  const holds = (x: number, z: number): boolean => look(x, z).far >= BORDER;
-
-  /** the nearest point well inside: looked for in squares round (x, z), each a point wider than the one before */
-  const nearest = (x: number, z: number): { x: number; z: number } => {
-    const col = Math.round((x - x0) / CELL), row = Math.round((z - z0) / CELL);
-    const best = { x, z };
-    let bestD2 = Infinity;
-    const consider = (c: number, r: number) => {
-      if (c < 0 || c >= cols || r < 0 || r >= rows || farIn[r * cols + c] < INSIDE) return;
-      const px = x0 + c * CELL, pz = z0 + r * CELL, d2 = (px - x) ** 2 + (pz - z) ** 2;
-      if (d2 < bestD2) { bestD2 = d2; best.x = px; best.z = pz; }
-    };
-    const from = Math.max(-col, col - cols, -row, row - rows, 0); // there is none nearer than that
-    const to = Math.max(Math.abs(col), Math.abs(col - cols), Math.abs(row), Math.abs(row - rows));
-    for (let away = from; away <= to && ((away - 1) * CELL) ** 2 <= bestD2; away++) {
-      for (let i = -away; i <= away; i++) {
-        consider(col + i, row - away); consider(col + i, row + away);
-        consider(col - away, row + i); consider(col + away, row + i);
-      }
-    }
-    return best;
-  };
-
-  return {
-    holds,
-    keepIn(x, z) {
-      if (holds(x, z)) return { x, z };
-      let nx = x, nz = z;
-      // straight across the border, a step at a time: it bends
-      for (let step = 0; step < 6; step++) {
-        const { far, dx, dz } = look(nx, nz), rise2 = dx * dx + dz * dz;
-        if (far >= INSIDE) return { x: nx, z: nz };
-        if (rise2 < 1e-4) break; // so far out that no way leads in
-        const by = (INSIDE + 1e-3 - far) / rise2, most = 1 / Math.sqrt(rise2);
-        nx += dx * Math.min(by, most) * CELL;
-        nz += dz * Math.min(by, most) * CELL;
-      }
-      return holds(nx, nz) ? { x: nx, z: nz } : nearest(x, z);
-    },
-  };
 }

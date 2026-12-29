@@ -6,11 +6,11 @@ Short pages, one per subject. Each says how something is done here, where it liv
 | --- | --- |
 | [scale.md](scale.md) | the size of any model, or placing one somewhere |
 | [drawing.md](drawing.md) | models, colors, light, shadows, fire, flags, sky, grass, shaders |
-| [pieces.md](pieces.md) | building pieces, building sites, gates and doors, the build view's ghosts |
+| [pieces.md](pieces.md) | building pieces, building sites, gates and doors, the build view's ghosts, places laid of bricks |
 | [solids.md](solids.md) | what stops people and shots, where guards stand, ladders |
 | [engines.md](engines.md) | siege engines, carts, and which way a piece looks |
 | [figures.md](figures.md) | figures, their looks, hands, weapons and animations |
-| [crafting.md](crafting.md) | what weapons are made of, their numbers and their words |
+| [crafting.md](crafting.md) | weapons, shields, helmets and chestplates: who has which, what they are made of, their numbers and their words |
 | [interface.md](interface.md) | any screen or window, and the styles of the interface |
 | [screens.md](screens.md) | the front door, making a knight, the pause and error cards |
 | [hud.md](hud.md) | what one sees while playing, prompts, keys, phones |
@@ -27,7 +27,9 @@ A page that no longer matches the code is a fault like any other: put it right i
 
 **Places in the worlds** (arrivals, residents, guild halls, plots) stand in `src/game/data/places.ts` and are read through `placeAt` and `placesIn` (`src/game/data/worlds.ts`). After moving one, measure it anew (see the table in [CONTRIBUTING](../../CONTRIBUTING.md)). The outlaws' hideouts are in `data/hideouts.ts`, a settlement's trees and ore in `data/settlements.ts`.
 
-**Heights of the ground** come only from `src/game/ground.ts`. What moves asks it in every frame; for what stands still there is `components/world/useGround.ts`. A ground group holds the ground and nothing else: anything more in it lifts whoever walks into it.
+**Marked enemies.** Whether somebody shines, how brightly and whether they are the one the player looked at says `markOf(id)`; whether the player's side goes for them, `pointedOut(id)` and `markedFoe` (`src/game/markedFoes.ts`). Whom a guard fights is `defenderFoe` (`src/game/defenderTarget.ts`), how far the others hear of a mark is `marks` in `src/ai/config/perception.json`.
+
+**Heights of the ground** come only from `src/game/ground.ts`. What moves asks it in every frame; for what stands still there is `components/world/useGround.ts`. A ground group holds the ground and nothing else: anything more in it lifts whoever walks into it. `plainLevel()` is how high the plain lies that goes on to the horizon, and null where there is none.
 
 **Which way somebody looks:** `src/game/facing.ts`. 0 is north (-z) and the angle grows to the left. Never add `Math.PI` to somebody's direction by hand. A placed piece keeps a model's turn, where 0 points to +z. An engine that somebody works goes by `facing.ts` like everybody else (`stands` and `yaw` in `src/game/engines.ts`); `lookOf` and `turnToLook` (`src/game/data/fronts.ts`) turn the one into the other.
 
@@ -39,7 +41,11 @@ A page that no longer matches the code is a fault like any other: put it right i
 
 **Shots and looks.** `inSight` and `firstInTheWay` (`src/game/nav/lineOfSight.ts`), from the feet given by `feetOf`, `guardAt` or `onGround`. Only the villagers' eyes have a quicker way of their own, over the walkers' grid. A hit asks the figure's own meshes (`hitTestCharacter`); boxes are only the quick first question.
 
-**Landscapes of the worlds.** `src/game/templateBake.ts` gives `{ land, rest }`. They are turned half round, never mirrored, and drawn at 0.075. The toy figures that stand on the original's maps are left out by `LEFT_OUT` in `src/game/data/bakes.ts`.
+**Landscapes of the worlds.** `visitedBake` in `src/game/templateBake.ts` gives `{ land, rest }`. They are turned half round, never mirrored, and drawn at 0.075. The toy figures that stand on the original's maps are left out by `LEFT_OUT` in `src/game/data/bakes.ts`.
+
+The eight worlds are open (`isOpenWorld`): one can walk over their mountains to the edge of the land, and 40 m past it. What the original left out there is made each time a landscape is laid, in this order: hems over the cracks between its pieces, and walls under those that hover (`src/game/cracks.ts`); ground in its holes and all round it (`src/game/missingGround.ts`); and then the trees that hung in the air come down to stand on all of that (`src/game/woods.ts`). So whoever adds land to a world, or takes some away, does it in `visitedBake` before those three.
+
+A world's valley is where people can live, and is worked out from the landscape too: `visitedValley` in `src/game/ground.ts`. Land is claimed, camps are pitched and raiders come up only there.
 
 **What `labCan...` and `labIs...` answer** (`src/game/data/labCapabilities.ts`: whether a model is a ladder, a powder charge and so on) is fetched while the game runs: never work such an answer out when a module loads.
 
@@ -52,7 +58,7 @@ A page that no longer matches the code is a fault like any other: put it right i
 ## Tests
 
 - Tests stand beside what they test and end in `.test.ts`. They read no game files, because those are not in the repository; the few that measure models skip themselves where there are none.
-- Helpers are in `src/testing/`: `scene.ts` (mounts a component in a real scene: `mountScene`), `page.ts` (a real page), `ground.ts` (something to stand on and walk into), `solids.ts` (works out what of a model is solid), `models.ts` (stand-ins for models), `figure.ts`, `siege.ts`, `measure.ts`, `session.ts`, `frames.ts`, `strings.ts`. No new hand-made imitations of React; six old test files still have one.
+- Helpers are in `src/testing/`: `scene.ts` (mounts a component in a real scene: `mountScene`), `page.ts` (a real page), `ground.ts` (something to stand on and walk into), `solids.ts` (works out what of a model is solid), `models.ts` (stand-ins for models), `foes.ts` (somebody to fight), `figure.ts`, `siege.ts`, `measure.ts`, `session.ts`, `frames.ts`, `strings.ts`. No new hand-made imitations of React; six old test files still have one.
 - A table compared with itself notices nothing: write the expected values into the test.
 - A test in which somebody walks or dice are rolled needs a margin. Run it some hundred times before you trust it.
 - Without `WorldTicker` the game's clock does not run: move it with `gameClock.advance(dt)`.

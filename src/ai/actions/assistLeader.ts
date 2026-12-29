@@ -40,13 +40,46 @@
 //     precedent) — that risk cannot occur for a single dedicated entity, so
 //     omitting these is a reasoned call, not an oversight.
 import { companionStrike, registerCompanionCombat } from '@/game/companion';
+import { foesIn, type EnemyData } from '@/game/combat';
 import { attackClip, loadoutArms } from '@/game/combat/fightClips';
+import { anyMarks, markedFoe } from '@/game/markedFoes';
 import { useGameStore } from '@/game/store/gameStore';
 import { playerState } from '@/game/playerState';
 import { COMBAT } from '../config';
+import type { Agent } from '../core/Agent';
+import type { Belief } from '../core/Blackboard';
 import type { Action } from '../core/Reasoner';
+import { enemyBeliefId, mobIdOf, nearestNoticedHostile } from '../perception/Belief';
 import { BOOL_CURVE, type Curve } from '../core/curves';
-import { MeleeEngageActivity, threatOf, type MeleeFighter } from './meleeEngage';
+import { MeleeEngageActivity, type MeleeFighter } from './meleeEngage';
+
+const { leashDistance, markLeashDistance } = COMBAT.engageCompanion;
+const fromPlayer = ({ x, z }: { x: number; z: number }) => Math.hypot(playerState.x - x, playerState.z - z);
+
+/** (no blade reaches somebody up on a wall: that is for bows and engines) */
+const inTheFight = ({ mob }: EnemyData): boolean => mob.state !== 'dying' && !mob.elevated;
+const within = (leash: number, { lastKnownPosition }: Belief): boolean => fromPlayer(lastKnownPosition) <= leash;
+
+/** the foe whom the player has marked for him to fight, by what he knows of them (perception/MarkSense.ts) */
+function markedFor(agent: Agent): Belief | null {
+  if (!anyMarks()) return null;
+  const known = foesIn(agent.region).filter(inTheFight).flatMap(({ id }) => {
+    const at = agent.bb.beliefs.get(enemyBeliefId(id));
+    return at && within(markLeashDistance, at) ? [{ id, at }] : [];
+  });
+  const { x, z } = agent.position;
+  return markedFoe(known, ({ at }) => Math.hypot(at.lastKnownPosition.x - x, at.lastKnownPosition.z - z))?.at ?? null;
+}
+/** Whom he fights: whoever is marked, or else the nearest he has noticed, or a noise. Nobody farther from the player than he goes,
+ *  for then he would be turned back on the way, and set out again, and be turned back. */
+function tamsFoe(agent: Agent): Belief | null {
+  const { x, z } = agent.position;
+  return markedFor(agent) ?? nearestNoticedHostile(agent.bb, x, z, (at) => {
+    const id = mobIdOf(at.entityId);
+    return within(leashDistance, at) && (id === null || foesIn(agent.region).some((foe) => foe.id === id && inTheFight(foe)));
+  });
+}
+const tamsLeash = (agent: Agent): number => (markedFor(agent) ? markLeashDistance : leashDistance);
 
 /** Tam's side of the fight: `companionStrike()`'s own flat damage instead of
  *  either defenderStrike() or villagerStrike(). Kill bookkeeping is
@@ -56,13 +89,15 @@ import { MeleeEngageActivity, threatOf, type MeleeFighter } from './meleeEngage'
  *  this file's own header. Same 15/kill `gainDefenderXp` already uses — no
  *  new tuning needed.
  *
- *  `config.leashDistance` (engageCompanion's alone) is what makes the state
+ *  `leash` (Tam's alone) is what makes the state
  *  machine drop a chase that has carried him too far from the player; the
  *  `within_leash` consideration below is the half that stops it being picked
  *  straight back up. Tam's own HP/downed record (game/companion.ts) is owned
  *  by the enemies' blows (game/enemyAi/blows.ts). */
 const TAM: MeleeFighter = {
   config: COMBAT.engageCompanion,
+  foe: tamsFoe,
+  leash: tamsLeash,
   isDowned: (agent) => registerCompanionCombat(agent.id).state === 'downed',
   blow: () => ({ damage: companionStrike(), cause: { by: 'companion' } }),
   // G-10 · his loadout's swing — sword and shield with none, as Companion.tsx draws him; never the bow's crossbow, which
@@ -96,10 +131,11 @@ export const ASSIST_LEADER: Action = {
       input: (agent) => (registerCompanionCombat(agent.id).state === 'downed' ? 0 : 1),
       curve: BOOL_CURVE,
     },
-    { name: 'threat_present', input: (agent) => agent.bb.threatLevel, curve: threatCurve },
+    // (whom the player has marked he goes for, as far off as they are)
+    { name: 'threat_present', input: (agent) => (markedFor(agent) ? 1 : agent.bb.threatLevel), curve: threatCurve },
     {
       name: 'hostile_believed',
-      input: (agent) => (threatOf(agent) ? 1 : 0),
+      input: (agent) => (tamsFoe(agent) ? 1 : 0),
       curve: BOOL_CURVE,
     },
     {
@@ -120,9 +156,7 @@ export const ASSIST_LEADER: Action = {
       // this) wins the very next think tick and stays won — tier A/B/C think
       // at 10/5/2 Hz (lod.json), so the worst case is under half a second.
       name: 'within_leash',
-      input: (agent) => (
-        Math.hypot(playerState.x - agent.position.x, playerState.z - agent.position.z) <= COMBAT.engageCompanion.leashDistance ? 1 : 0
-      ),
+      input: (agent) => (fromPlayer(agent.position) <= tamsLeash(agent) ? 1 : 0),
       curve: BOOL_CURVE,
     },
   ],

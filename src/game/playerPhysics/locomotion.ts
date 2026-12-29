@@ -208,6 +208,15 @@ export function carryCarts(st: ReturnType<typeof useGameStore.getState>, p: { x:
 /** the side of a wall that they brush against is not over their head (metres) */
 const BRUSH = 0.02;
 
+/** the steepest slope that is walked at full pace (rise over run): none of the homestead's hills is steeper */
+const EASY = 0.5;
+/** ...and how much each metre more to the metre holds them up */
+const TOIL = 1.2;
+/** What is left of their pace, on foot or in the saddle, up or down a slope so steep: a mountain is climbed, not run up. */
+export const paceOn = (slope: number): number => 1 / (1 + TOIL * Math.max(0, Math.abs(slope) - EASY));
+/** how fast they come to it, so that no edge between two slopes is a jolt (of the difference, a second) */
+const FALLS_IN = 8;
+
 /** a step on foot or on horseback: where the controls point, a dodge-roll, how fast (sprint and gallop spending
  *  stamina; the road; the arena's own multipliers and chip damage), the stride clamped by every collision, a cart being
  *  pushed or towed, then the floor under it, the jump and the fall, and the footsteps or hoofbeats */
@@ -261,10 +270,12 @@ export function walk(st: ReturnType<typeof useGameStore.getState>, kb: Record<st
   // homestead's own SIGNPOST) and only real out in the open, not inside
   // a building's interior pocket.
   const onRoadNow = !st.destination && !st.interior && onRoad(pos.current.x, pos.current.z);
+  const track = floorTrack.current;
+  track.pace += (paceOn(track.slope) - track.pace) * Math.min(1, dt * FALLS_IN);
   // Wave 40 (A6) · a dodge burst is a flat speed override — no road/arena
   // multiplier stacking on top of it, same as it ignores sprint/gallop.
   const speed = dodging ? DODGE_SPEED
-    : (riding ? (galloping ? 11 : 6) : sprint ? 7 : 4) * (onRoadNow ? ROAD_SPEED_MULT : 1) * (arenaEnv?.playerSpeedMult ?? 1);
+    : (riding ? (galloping ? 11 : 6) : sprint ? 7 : 4) * (onRoadNow ? ROAD_SPEED_MULT : 1) * (arenaEnv?.playerSpeedMult ?? 1) * track.pace;
   if (arenaEnv && arenaEnv.ambientDamagePerSec > 0) {
     arenaDamageTimer.current -= dt;
     if (arenaDamageTimer.current <= 0) {
@@ -293,7 +304,7 @@ export function walk(st: ReturnType<typeof useGameStore.getState>, kb: Record<st
   const groundEye = floorY + eyeOff;
   // Wave 65.2 · the floor's own rise since last frame when it is one surface carried on (a slope), else null —
   // the eye rides it (vertical.ts's fall)
-  const floorRise = floorCarry(floorTrack.current, p.x, p.z, floorY);
+  const floorRise = floorCarry(track, p.x, p.z, floorY);
   // Wave 12 · is the thing holding us up the GROUND, or something standing
   // on it? Only the ledge test below cares. Two frames of it, because the
   // answer alone is not enough: see where it is read. Wave 65.2 · a

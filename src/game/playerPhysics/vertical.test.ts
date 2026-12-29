@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { fall, floorCarry, newFloorTrack, GRADE_TURN, SLOPE_LIMIT, type FloorTrack } from './vertical';
+import { fall, floorCarry, newFloorTrack, GRADE_TURN, SLOPE_LIMIT, STEEPEST_SLOPE, type FloorTrack } from './vertical';
 import { STEP_UP } from './body';
 import { EYE_HEIGHT } from '@/game/data/world';
 
@@ -104,7 +104,8 @@ describe('floorCarry, a slope told from a step by the floor under the player', (
     }
   });
 
-  it('never reads a grade steeper than SLOPE_LIMIT as a slope, however gently it steepens', () => {
+  it('follows a slope that steepens gently as far as anybody could walk up it, and no farther', () => {
+    expect(STEEPEST_SLOPE).toBeCloseTo(2.44, 2);
     const t = newFloorTrack();
     let x = 0, y = 0;
     floorCarry(t, x, 0, y);
@@ -112,9 +113,25 @@ describe('floorCarry, a slope told from a step by the floor under the player', (
       const grade = i / 10;
       x += 0.05;
       y -= grade * 0.05;
-      const rise = floorCarry(t, x, 0, y);
-      if (Math.abs(grade - SLOPE_LIMIT) > 0.01) expect(rise === null, `grade ${grade}`).toBe(grade > SLOPE_LIMIT);
+      expect(floorCarry(t, x, 0, y) === null, `grade ${grade}`).toBe(grade > STEEPEST_SLOPE);
     }
+  });
+
+  it('takes nothing steeper than SLOPE_LIMIT for a slope at first sight, and as steep a flank for one by the second frame', () => {
+    for (const grade of [1.4, 1.6, 2.4, 2.6]) {
+      const t = newFloorTrack(), at = (n: number) => floorCarry(t, n * 0.05, 0, n * 0.05 * grade) !== null;
+      at(0);
+      expect([at(1), at(2), at(3)], `grade ${grade}`).toEqual([grade <= SLOPE_LIMIT, grade <= STEEPEST_SLOPE, grade <= STEEPEST_SLOPE]);
+    }
+  });
+
+  it('says how steep the slope is that they are on, the way they go, and that anything else is none', () => {
+    const t = newFloorTrack();
+    let x = 0, y = 0;
+    const go = (metres: number, rise: number) => { floorCarry(t, x += metres, 0, y += rise); return t.slope; };
+    expect([go(0.05, 0), go(0.05, 0.02), go(0.05, 0.02), go(-0.05, -0.02)]).toEqual([0, 0.4, 0.4, -0.4].map((s) => expect.closeTo(s, 6)));
+    expect([go(0, 0), go(0.05, 0.02), go(0.05, 0.2), go(0.05, 0)].map(Math.abs)).toEqual([0, expect.closeTo(0.4, 6), 0, 0]); // still; on; a step up; and on it
+    expect([go(0.05, 0.02), go(40, 0.02)]).toEqual([expect.closeTo(0.4, 6), 0]); // and put down somewhere else
   });
 
   it('keeps carrying a hillside when the heading turns sharply on it: a reversal, a turn across it', () => {

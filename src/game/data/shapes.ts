@@ -70,7 +70,7 @@ function blocksOf(file: ModelFile, unit: number, open: boolean): Block[] {
 export const modelShape = (file: ModelFile, unit: number): Shape => shapeFrom(blocksOf(file, unit, false));
 
 /** a block turned to the left by so many quarters about the upright through the origin */
-function turned([x0, y0, z0, x1, y1, z1]: Block, quarters: number): Block {
+export function turned([x0, y0, z0, x1, y1, z1]: Block, quarters: number): Block {
   return quarters <= 0 ? [x0, y0, z0, x1, y1, z1] : turned([z0, y0, -x1, z1, y1, -x0], quarters - 1);
 }
 
@@ -107,14 +107,14 @@ export function buildShape(build: Build, open = false): Shape {
 const shapes = new Map<string, Shape>();
 
 /** What is solid of a piece of the catalogue, or with `open` what still is when it stands open; `times` as large. What the
- *  game makes itself (components/world/Handmade.tsx) is as solid as a box of its size, and so is a stand-in. */
+ *  game makes itself (components/world/Handmade.tsx) is as solid as a box of its size. */
 export function shapeOf(type: string, open = false, times = 1): Shape {
   const key = `${type} ${open} ${times}`;
   let shape = shapes.get(key);
   if (!shape) {
     if (times === 1) {
       const piece = BUILDABLE_BY_ID[type];
-      shape = piece?.made && !piece.standsIn ? buildShape(piece.made, open) : boxShape(piece?.size ?? [1, 1, 1]);
+      shape = piece?.made ? buildShape(piece.made, open) : boxShape(piece?.size ?? [1, 1, 1]);
     } else shape = shapeFrom(shapeOf(type, open).blocks.map((block) => block.map((v) => v * times) as unknown as Block));
     shapes.set(key, shape);
   }

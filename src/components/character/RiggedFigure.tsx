@@ -29,8 +29,8 @@ export default function RiggedFigure({
   onClipEnd?: () => void;
   onReady?: (rig: RiggedMinifig) => void;
   /** drawn however far off it is: for whoever the player has business with. The cutoff of the Performance quality
-   *  (`characterLodDistance`) thins out crowds, and must not make somebody unfindable. */
-  lodExempt?: boolean;
+   *  (`characterLodDistance`) thins out crowds, and must not make somebody unfindable. (A question, if that changes.) */
+  lodExempt?: boolean | (() => boolean);
   /** how some of its limbs are held whatever it plays: in the saddle, as a prisoner (lib/rig/stances.ts) */
   stance?: Stance | null;
   /** a change plays the clip again from `from`: a swing, swung again (MinifigAnimator's play) */
@@ -58,17 +58,17 @@ export default function RiggedFigure({
   }, [rig, clip, loop, timeScale, cue, from]);
 
   const lodDistance = useAppStore((s) => GRAPHICS_PROFILES[s.settings.graphicsQuality].characterLodDistance);
-  const reach = lodExempt ? null : lodDistance; // (null: drawn at any distance)
   const wait = useRef(0);
   const near = useRef(true);
   useFrame((_, dt) => {
     if (!rig) return;
-    if (reach === null) near.current = true;
+    // (with no such distance everybody is drawn, however far off)
+    if (lodDistance === null || (typeof lodExempt === 'function' ? lodExempt() : lodExempt)) near.current = true;
     else if ((wait.current -= dt) <= 0) {
       wait.current = LOOK_EVERY;
       // from where the player stands: the camera of third person swings about him as he looks round
       const { x, y, z } = playerState;
-      near.current = rig.group.getWorldPosition(at).distanceTo(player.set(x, y, z)) <= reach;
+      near.current = rig.group.getWorldPosition(at).distanceTo(player.set(x, y, z)) <= lodDistance;
     }
     // with a figure too far off goes all it holds and wears, and its animation stands still
     rig.group.visible = near.current;

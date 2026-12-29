@@ -10,7 +10,7 @@ import { SADDLE_Y } from '@/lib/horses';
 import { EYE_HEIGHT } from './data/world';
 import { figureTurn } from './facing';
 
-interface HorseMob {
+export interface HorseMob {
   id: string;
   url: string; // which catalog model/color this instance renders — carried
   // into ridingState on mount so the mounted view matches (see MountedHorse.tsx)
@@ -18,6 +18,8 @@ interface HorseMob {
    *  Set once, when the record is made — see horseIsHere below */
   world: string | null;
   x: number; z: number;
+  /** how high over the ground it stands (metres): on the straw of its stall */
+  y: number;
   /** how far it is turned, as it is drawn: 0 looks along +z (a model's turn, not a look: facing.ts) */
   yaw: number;
   tx: number; tz: number;
@@ -25,6 +27,9 @@ interface HorseMob {
   soundIn: number;
   homeX: number; homeZ: number;
   mounted: boolean;
+  /** its rider took it out, and has not brought it back to a stable: it grazes wherever they left it, though a stall of its
+   *  own waits for it (stalls.ts) */
+  out: boolean;
 }
 
 export const horses: Record<string, HorseMob> = {};
@@ -32,10 +37,10 @@ export const horses: Record<string, HorseMob> = {};
 export function registerHorse(id: string, url: string, x: number, z: number, world: string | null = null): HorseMob {
   if (!horses[id]) {
     horses[id] = {
-      id, url, world, x, z, yaw: Math.random() * Math.PI * 2,
+      id, url, world, x, y: 0, z, yaw: Math.random() * Math.PI * 2,
       tx: x, tz: z, pause: 3 + Math.random() * 5,
       soundIn: 10 + Math.random() * 20,
-      homeX: x, homeZ: z, mounted: false,
+      homeX: x, homeZ: z, mounted: false, out: false,
     };
   }
   return horses[id];
@@ -55,15 +60,16 @@ export function horseIsHere(h: { world: string | null }, destination: string | n
 }
 
 /** Can the player, in `destination`, get on this horse — leaving aside how
- *  near it is? One that nobody is riding and that lives here. Both of
+ *  near it is? One that nobody is riding, no defender either, and that lives here. Both of
  *  findTarget's "Ride the horse" loops (game/interaction/) ask this and then measure. */
-export function horseOnOffer(h: { mounted: boolean; world: string | null }, destination: string | null | undefined): boolean {
-  return !h.mounted && horseIsHere(h, destination);
+export function horseOnOffer(h: { id: string; mounted: boolean; world: string | null }, destination: string | null | undefined): boolean {
+  return !h.mounted && horseIsHere(h, destination) && !riddenByAlly(h.id);
 }
 
 /** G27 · horses the player has caught and stabled. A stabled horse stops
- *  wandering the meadow and becomes homestead property: it can be assigned to
- *  a defender, who then patrols mounted. Persisted with the save. */
+ *  wandering the meadow, stands in its stall (stalls.ts) and becomes homestead
+ *  property: it can be assigned to a defender, who then patrols mounted.
+ *  Persisted with the save. */
 export const stabledHorses = {
   /** horse mob ids that now belong to the homestead */
   ids: [] as string[],
@@ -111,7 +117,7 @@ export const ridingState = {
 export function mountHorse(id: string) {
   const h = horses[id];
   if (!h || h.mounted) return;
-  h.mounted = true;
+  h.mounted = h.out = true;
   ridingState.active = true;
   ridingState.horseId = id;
   ridingState.horseUrl = h.url;
@@ -150,7 +156,7 @@ export function resetRiding(): void {
   ridingState.active = false;
   ridingState.horseId = null;
   ridingState.horseUrl = null;
-  for (const id in horses) horses[id].mounted = false;
+  for (const id in horses) horses[id].mounted = horses[id].out = false;
 }
 
 exposeDebug('__kkr', ridingState);

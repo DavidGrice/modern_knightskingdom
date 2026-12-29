@@ -12,7 +12,7 @@
 // a change back where that site lives — so the keep's record never takes a site's own fields (id, world, layout).
 //
 // Leaf module: types and data only (no store import), so the store's slices can use it.
-import { ownToWorld } from '@/lib/math';
+import { ownToWorld, worldToOwn } from '@/lib/math';
 import {
   KEEP_PART_BY_ID, KEEP_SIZE, KEEP_SOCKETS, SOCKET_BY_ID, WALK_CORNER_HALF, WALK_DEEP_HALF, WALK_RUN_HALF, maxHpForPart,
   type KeepSocket, type KeepState, type SocketKind,
@@ -186,16 +186,13 @@ export function siteGate(site: Pick<SocketSite, 'parts' | 'built' | 'gateOpen'>,
 }
 
 /** G-02 · (x, z) in a socket piece's own frame: along it, and across it */
-function socketFrame(at: SocketWorld, x: number, z: number): [number, number] {
-  const c = Math.cos(at.yaw), s = Math.sin(at.yaw), dx = x - at.x, dz = z - at.z;
-  return [dx * c - dz * s, dx * s + dz * c];
-}
+const socketFrame = ({ x, z, yaw }: SocketWorld, px: number, pz: number) => worldToOwn({ x, z, turn: yaw }, px, pz);
 
 /** G-02 · how far (x, z) is from the ground a socket's piece covers (0 on it) */
 export function siteSocketGap(site: Pick<SocketSite, 'x' | 'z' | 'rot' | 'layout'>, socketId: string, x: number, z: number): number {
   const at = siteSocketWorld(site, socketId);
   if (!at) return Infinity;
-  const [u, v] = socketFrame(at, x, z);
+  const { u, v } = socketFrame(at, x, z);
   return Math.hypot(Math.max(0, Math.abs(u) - at.along), Math.max(0, Math.abs(v) - at.across));
 }
 
@@ -211,7 +208,7 @@ export function siteSocketOutside(
   if (out < 1e-9) return null; // the bailey's middle has no outside
   const nx = (at.x - site.x) / out, nz = (at.z - site.z) / out;
   // from the piece's middle along that way to its edge, in its own frame
-  const [u, v] = socketFrame(at, at.x + nx, at.z + nz);
+  const { u, v } = socketFrame(at, at.x + nx, at.z + nz);
   const edge = Math.min(Math.abs(u) > 1e-9 ? at.along / Math.abs(u) : Infinity, Math.abs(v) > 1e-9 ? at.across / Math.abs(v) : Infinity);
   const off = (inside ? -1 : 1) * (edge + gap);
   return { x: at.x + nx * off, z: at.z + nz * off };
@@ -219,7 +216,6 @@ export function siteSocketOutside(
 
 /** G-02 · whether (x, z) lies on a site's plate, inside the ring its sockets stand round */
 export function siteCovers(site: Pick<SocketSite, 'x' | 'z' | 'rot' | 'layout'>, x: number, z: number): boolean {
-  const rot = site.rot ?? 0, c = Math.cos(rot), s = Math.sin(rot), dx = x - site.x, dz = z - site.z;
-  const half = SITE_LAYOUTS[site.layout].size / 2;
-  return Math.abs(dx * c - dz * s) < half && Math.abs(dx * s + dz * c) < half;
+  const { u, v } = worldToOwn({ x: site.x, z: site.z, turn: site.rot ?? 0 }, x, z), half = SITE_LAYOUTS[site.layout].size / 2;
+  return Math.abs(u) < half && Math.abs(v) < half;
 }

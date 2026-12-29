@@ -1,13 +1,13 @@
-// A plot that lies where nobody can walk is brought in, with all that stands on it.
+// A plot that lies where nobody can live is brought in, with all that stands on it.
 //
-// A claim is where its owner stood when he made it. Until the worlds' landscapes were put right (data/places.ts) that
-// could be out on the plain behind the mountains, or high up the side of one, and from where a traveller arrives now there
-// is no way to it. On his next visit such a plot moves to level ground in the valley: at a settlement, to the feet of
-// whoever sold him the deed. So does a settlement that hangs on a slope, as the one at the Old Ruins did: its houses all
-// stand at one height, half of them in the air and half in the hill, and its people belong with the man who called them.
+// A claim is where its owner stood when they made it: in the valley (offers.ts). Until the worlds' landscapes were put
+// right (data/places.ts) that could be out on the plain behind the mountains, or high up the side of one, where no settler
+// and no raider finds a way. On the owner's next visit such a plot moves to level ground in the valley: at a settlement, to
+// the feet of whoever sold them the deed. So does a settlement that hangs on a slope, as the one at the Old Ruins did: its
+// houses all stand at one height, half of them in the air and half in the hill, and its people belong with the man who
+// called them.
 //
-// Any other plot he can get to stays where he chose it, even if only its edge is in the valley: he may walk all over his
-// own land, however steep it is (playerPhysics/collide.ts).
+// Any other plot stays where its owner chose it, even if only its edge is in the valley.
 //
 // Pure: the ground, the pieces and whoever stands there already are handed in (slices/empireSlice.ts's bringPlotIn).
 import { CLAIM_RADIUS, sizeFor } from './data/buildables';
@@ -25,7 +25,7 @@ export interface PlotInPlace {
   settled: boolean;
   /** what is built on it */
   pieces: readonly Pick<PlacedBuilding, 'type' | 'rot' | 'x' | 'z'>[];
-  /** the ground there: what of it can be walked to (game/valley.ts), and how high it is, null where there is none */
+  /** the ground there: what of it is the valley (game/valley.ts), and how high it is, null where there is none */
   holds(x: number, z: number): boolean;
   heightAt(x: number, z: number): number | null;
   /** where a plot is to go that is brought in */
@@ -64,8 +64,8 @@ export function broughtIn({ claim, settled, pieces, holds, heightAt, goal, stand
     return standing.every((s) => Math.hypot(Math.max(Math.abs(s.x - x) - wide / 2, 0), Math.max(Math.abs(s.z - z) - deep / 2, 0)) >= s.r);
   });
 
-  const reached = SQUARE.some((p) => holds(claim.x + p.x, claim.z + p.z));
-  if (reached && !(settled && uneven(claim, claim.groundY) > SLOPE)) return null;
+  const inTheValley = SQUARE.some((p) => holds(claim.x + p.x, claim.z + p.z));
+  if (inTheValley && !(settled && uneven(claim, claim.groundY) > SLOPE)) return null;
 
   const steps = (from: number, to: number) => from + Math.round((to - from) / STEP) * STEP;
   const nearest = { x: steps(claim.x, goal.x), z: steps(claim.z, goal.z) };

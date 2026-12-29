@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { clamp, clamp01, ownToWorld, percent, quarterTurnOf, wrapAngle } from './math';
+import { clamp, clamp01, ownToWorld, percent, quarterTurnOf, worldToOwn, wrapAngle } from './math';
 
 describe('clamp / clamp01', () => {
   it('limits to the bounds and passes values inside them through', () => {
@@ -53,6 +53,14 @@ describe('ownToWorld', () => {
       expect(ownToWorld({ x: 4, z: -7, turn }, 1.5, -2.5)).toEqual({ x: expect.closeTo(x, 9), z: expect.closeTo(z, 9) });
     }
     expect(ownToWorld({ x: 1, z: 2 }, 3, 4)).toEqual({ x: 4, z: 6 });
+  });
+
+  it('and worldToOwn finds the spot again', () => {
+    for (const turn of [0, 0.7, Math.PI / 2, 3, -2]) {
+      const thing = { x: 4, z: -7, turn }, { x, z } = ownToWorld(thing, 1.5, -2.5);
+      expect(worldToOwn(thing, x, z)).toEqual({ u: expect.closeTo(1.5, 9), v: expect.closeTo(-2.5, 9) });
+    }
+    expect(worldToOwn({ x: 1, z: 2 }, 4, 6)).toEqual({ u: 3, v: 4 });
   });
 });
 

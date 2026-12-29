@@ -57,7 +57,7 @@ import type { Agent } from '../core/Agent';
 import type { Belief } from '../core/Blackboard';
 import type { Action, Activity, ActivityStatus, Context } from '../core/Reasoner';
 import { BOOL_CURVE, type Curve } from '../core/curves';
-import { nearestNoticedHostile } from '../perception/Belief';
+import { mobIdOf, nearestNoticedHostile } from '../perception/Belief';
 import { emitSound } from '../perception/sounds';
 import { claimAlarm, clearCombatState, combatStateFor, peekCombatState, type CombatState } from './combatState';
 
@@ -194,8 +194,8 @@ function chooseCover(agent: Agent, tx: number, tz: number): CoverPick {
  *  (perception/Belief.ts) is the only thing that knows how to read this, and a `noise:` belief deliberately has no
  *  entity behind it to name. */
 function enemyNamed(beliefId: string): string {
-  if (!beliefId.startsWith('enemy:')) return 'trouble';
-  const id = Number(beliefId.slice(6));
+  const id = mobIdOf(beliefId);
+  if (id === null) return 'trouble';
   // A LABEL lookup, and only a label. §3.3 forbids combat reading a target's
   // live transform, which this does not do — position comes from the belief
   // above and nowhere else. What the thing IS is not something a villager

@@ -9,13 +9,14 @@
 //
 // and one that is built of several is as large as they are together (data/builds.ts). Whatever is drawn at neither scale, or
 // takes more room than its model does, says so and why. A size is written down only for what the game makes itself
-// (components/world/Buildings.tsx), and for a few that wait for a build of their own, with another model in its place.
+// (components/world/Buildings.tsx).
 import { modelName } from '@/lib/modelName';
 import { GRID_UNIT, UNIT, WORLD_SCALE } from '@/lib/scale';
-import type { Buildable, Size } from '../../types';
+import type { Buildable } from '../../types';
 import GENERATED from '../bricks.generated.json';
-import { GATE, GATEHOUSE, just, layOut } from '../builds';
-import { drawnAt, fileOf, measured, pictureOf, urlOf, type ModelFile } from '../modelSizes';
+import { GATE, GATEHOUSE, just, layOut, type Build } from '../builds';
+import { HUT, PALISADE, STABLE, STOCKPILE, STOREHOUSE } from '../farmBuilds';
+import { drawnAt, fileOf, pictureOf, urlOf, type ModelFile } from '../modelSizes';
 import { GRID, STUD } from './region';
 
 /** a piece that is one of the original's models: its picture, the model, and how large that is with `unit` metres to a unit
@@ -27,8 +28,8 @@ const castle = (file: ModelFile) => at(GRID_UNIT, file);
 const wall = (file: ModelFile) => ({ ...castle(file), onItsStone: true as const });
 /** the same, taking up `metres` of ground each way */
 const onSquare = (metres: number, piece: ReturnType<typeof castle>) => ({ ...piece, size: [metres, piece.size[1], metres] as const });
-/** a model in the place of what the game has none of yet: as tall as `size` has it */
-const standIn = (file: ModelFile, size: Size) => ({ ...at(size[1] / measured(file)[1], file), size, standsIn: true as const });
+/** a piece that is built of several of them: a sign stands for it where the others have a picture */
+const built = (icon: string, made: Build) => ({ icon, made, size: layOut(made).size });
 
 // What a homestead is made of. Size = [width, height, depth] in metres, at rotation 0.
 const CRAFTED: Buildable[] = [
@@ -68,16 +69,15 @@ const CRAFTED: Buildable[] = [
     cost: { plank: 2 }, buildXp: 5,
   },
   {
-    // where villagers bring what they have gathered (the middle of the homestead, as long as none is built). The crate stands
-    // in for it, larger than life, until it has a shape of its own
-    id: 'stockpile', name: 'Stockpile', ...standIn('scenery/l301500', [1.4, 1.1, 1.9]),
+    // where villagers bring what they have gathered (the middle of the homestead, as long as none is built)
+    id: 'stockpile', name: 'Stockpile', ...built('🪵', STOCKPILE),
     category: 'essentials', snap: GRID, stackable: false,
     cost: { wood: 6 }, buildXp: 10,
   },
   {
     // It holds far more of everything than a stockpile (game/storage.ts), and all villagers of its settlement carry more at a
-    // time for it (attributes.ts's externalCapacityBonus). The crate stands in for this one too
-    id: 'storehouse', name: 'Storehouse', ...standIn('scenery/l301500', [3, 2.4, 4]),
+    // time for it (attributes.ts's externalCapacityBonus)
+    id: 'storehouse', name: 'Storehouse', ...built('🛢', STOREHOUSE),
     category: 'essentials', snap: GRID, stackable: false,
     cost: { plank: 10, stone: 6 }, buildXp: 35,
     requiresUnlock: 'building2',
@@ -108,8 +108,7 @@ const CRAFTED: Buildable[] = [
     cost: { wood: 2 }, buildXp: 5,
   },
   {
-    // the fence's panel stands in for it, 4 m wide, until it has stakes of its own
-    id: 'palisade', name: 'Palisade Wall', ...standIn('scenery/l607900', [4, 1.6, 0.5]),
+    id: 'palisade', name: 'Palisade Wall', ...built('🚧', PALISADE), crosses: true,
     category: 'walls', snap: GRID, stackable: true,
     cost: { plank: 4, stone: 1 }, buildXp: 12,
     requiresUnlock: 'building2',
@@ -135,7 +134,7 @@ const CRAFTED: Buildable[] = [
   },
   {
     // an arch in a wall, with a portcullis in it that goes up and down (MovingPieces.tsx)
-    id: 'gate', name: 'Castle Gate', icon: '🏰', made: GATE, size: layOut(GATE).size,
+    id: 'gate', name: 'Castle Gate', ...built('🏰', GATE),
     category: 'defense', snap: GRID, stackable: true,
     cost: { stone: 4, iron_bar: 1 }, buildXp: 25,
     requiresUnlock: 'smithing',
@@ -143,7 +142,7 @@ const CRAFTED: Buildable[] = [
   {
     // the same between two towers, as wide as a run of a castle's walls: what the Gatehouse of the Grand Keep and of an
     // outlaws' stronghold is (data/keep.ts), and nobody's to place
-    id: 'gatehouse', name: 'Gatehouse', icon: '🏰', made: GATEHOUSE, size: layOut(GATEHOUSE).size,
+    id: 'gatehouse', name: 'Gatehouse', ...built('🏰', GATEHOUSE),
     category: 'defense', snap: GRID, stackable: false,
     cost: {}, buildXp: 0, fixture: true,
   },
@@ -246,11 +245,14 @@ const GENERATED_BUILDABLES: Buildable[] = (GENERATED as unknown as GeneratedPiec
 // Walls, towers and the larger set pieces. What a wall is to the game (straight, corner or tower, breached or ruined) is in
 // the rig lab's data (data/labCapabilities.ts), as is what stands on what.
 const PREFABS: Buildable[] = [
-  // somewhere to keep a captured horse. The small wall corner stands in for it, as for the village's huts, until it has a
-  // shape of its own
-  { id: 'stable', name: 'Stable', ...standIn('buildings/mc001', [6, 3.4, 6]),
+  // somewhere to keep a captured horse: it stands in a stall (game/stalls.ts)
+  { id: 'stable', name: 'Stable', ...built('🐴', STABLE), seals: true,
     category: 'essentials', snap: GRID, stackable: false,
     cost: { wood: 14, plank: 8 }, buildXp: 45 },
+  // the huts of the village (data/world.ts), and nobody's to place
+  { id: 'hut', name: 'Hut', ...built('🏚️', HUT),
+    category: 'essentials', snap: GRID, stackable: false,
+    cost: {}, buildXp: 0, fixture: true },
   { id: 'mc005', name: 'Castle Wall (Low)', ...wall('buildings/mc005'),
     category: 'walls', snap: GRID, stackable: true,
     cost: { stone: 7 }, buildXp: 28, requiresUnlock: 'mining' },

@@ -32,6 +32,7 @@ const LEEWAY = 1 / 8;
 const OFF_THE_FACE = 2.5;
 
 const tint = new THREE.Color();
+type Three = readonly [number, number, number];
 
 export default function DayNight() {
   const shadows = useAppStore((s) => s.settings.shadows);
@@ -91,25 +92,27 @@ export default function DayNight() {
     worldEnv.flash = Math.max(0, worldEnv.flash - dt * 3.2);
 
     const sky = skyOver(st.destination);
-    const light = sky === null ? ROOFED.crypt : st.interior && !st.destination ? ROOFED.room : daylight();
+    const under = sky === null ? 1 : worldEnv.under;
+    const dim = (open: Three, dark: Three): Three => [open[0] + (dark[0] - open[0]) * under, open[1] + (dark[1] - open[1]) * under, open[2] + (dark[2] - open[2]) * under];
+    const open = st.interior && !st.destination ? ROOFED.room : daylight();
     if (lamp.current && lit.current) {
       const middle = lit.current.position, { x, y, z } = playerState;
       if (Math.max(Math.abs(x - middle.x), Math.abs(z - middle.z)) > profile.shadowFrustumHalf * LEEWAY) middle.set(x, y, z);
-      lamp.current.position.set(...light.from).multiplyScalar(LAMP_OFF).add(middle);
-      lamp.current.color.setRGB(...light.lamp);
+      lamp.current.position.set(...dim(open.from, ROOFED.crypt.from)).setLength(LAMP_OFF).add(middle);
+      lamp.current.color.setRGB(...dim(open.lamp, ROOFED.crypt.lamp));
     }
     if (air.current) {
       const nightVision = worldEnv.nightVisionUntil > gameClock.now() ? 1 : 0;
-      air.current.color.setRGB(...light.air).addScalar(nightVision);
+      air.current.color.setRGB(...dim(open.air, ROOFED.crypt.air)).addScalar(nightVision);
       air.current.groundColor.copy(air.current.color).multiply(THROWN_BACK);
     }
     if (haze.current) {
       // the land fades into the colour of its sky at the horizon, in whatever light there is
-      if (sky) haze.current.color.copy(HORIZON[sky]).multiply(tint.setRGB(...skyLight()));
+      if (sky) haze.current.color.copy(HORIZON[sky]).multiply(tint.setRGB(...skyLight())).lerp(DARK, under);
       else haze.current.color.copy(DARK);
-      const { near, far } = sky ? hazeReach() : HAZE.crypt;
-      haze.current.near = near * viewDistance;
-      haze.current.far = far * viewDistance;
+      const { near, far } = hazeReach();
+      haze.current.near = THREE.MathUtils.lerp(near, HAZE.crypt.near, under) * viewDistance;
+      haze.current.far = THREE.MathUtils.lerp(far, HAZE.crypt.far, under) * viewDistance;
     }
 
     audio.nightMode = worldEnv.night > 0.6;

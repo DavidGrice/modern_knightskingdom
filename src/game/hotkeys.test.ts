@@ -91,7 +91,7 @@ describe('the keys\' table', () => {
       inventory: 'play panel build', craft: 'play panel build', quests: 'play panel build', skills: 'play panel build',
       emotes: 'play panel', roster: 'play panel', lore: 'play panel', bestiary: 'play panel', camera: 'play panel',
       build: 'play build', scan: 'play', tactics: 'play', photoMode: 'play', help: 'play', swapWeapon: 'play',
-      sword: 'play', halberd: 'play', spear: 'play', crossbow: 'play', longbow: 'play', accept: 'play',
+      sword: 'play', halberd: 'play', spear: 'play', crossbow: 'play', longbow: 'play', accept: 'play', mark: 'play',
     });
   });
 

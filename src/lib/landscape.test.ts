@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { hasFile, loadGlb } from '@/testing/assets';
-import { dull, isTree } from './landscape';
+import { dull, isLand, isTree, ROCKS } from './landscape';
 import { meshesOf } from './meshesOf';
-import { pictureOn } from './modelPictures';
+import { pictureName, pictureOn } from './modelPictures';
+import { WORLD_SCALE } from './scale';
 
 /** as a model file has it, white but for one green dot */
 const wearing = (name: string, more: THREE.MeshStandardMaterialParameters = {}): THREE.MeshStandardMaterial => {
@@ -20,6 +21,15 @@ describe('what a landscape wears', () => {
       expect(dull(material)).toMatchObject({ isMeshLambertMaterial: true, name, map, transparent, opacity, depthWrite, side, alphaTest: 0 });
       expect(isTree(dull(material))).toBe(false);
     }
+  });
+
+  it('is the land itself if it is grass, rock, sand or snow, and not a tree, water or a brick', () => {
+    const land = Array.from({ length: 265 }, (_, number) => number).filter((number) => isLand(wearing(pictureName(number))));
+    expect(land).toEqual([176, 177, 182, 184, 185, 186, 187, 188, 189, 190, 192, 193, 194, 195, 196, 198]);
+    expect(isLand(wearing('pal031'))).toBe(false);
+    expect(isLand(dull(wearing('tex187')))).toBe(true);
+    expect([...ROCKS.keys()].filter((rock) => !land.includes(rock))).toEqual([]);
+    expect([177, 184, 189].filter((soft) => ROCKS.has(soft))).toEqual([]); // sand, grass and a river's bank
   });
 
   it('is worn by nothing else: a brick, its studs and what is printed on it stay as they are', () => {
@@ -61,6 +71,26 @@ describe("the original's worlds (this machine only)", () => {
     'template-09': [],
   };
   const url = (world: string) => `/assets/worlds/${world}.glb`;
+
+  it.skipIf(!Object.keys(TREES).every((world) => hasFile(url(world))))("have as much of a hillside under each picture of rock as `ROCKS` says, half of them more and half of them less", async () => {
+    const found = new Map([...ROCKS.keys()].map((rock) => [rock, [] as { wide: number; area: number }[]]));
+    for (const world of Object.keys(TREES)) {
+      for (const mesh of meshesOf(await loadGlb(url(world)))) {
+        const { index, attributes: { position, uv } } = mesh.geometry, those = found.get(pictureOn(mesh.material as THREE.Material) ?? NaN);
+        for (let i = 0; those && i < (index ?? position).count; i += 3) {
+          const of = [0, 1, 2].map((k) => index?.getX(i + k) ?? i + k), triangle = new THREE.Triangle(...of.map((n) => new THREE.Vector3().fromBufferAttribute(position, n)));
+          const [p, q, r] = of.map((n) => new THREE.Vector2(uv.getX(n), uv.getY(n))), area = triangle.getArea() * WORLD_SCALE ** 2, part = Math.abs(q.sub(p).cross(r.sub(p))) / 2;
+          if (part > 1e-9) those.push({ wide: Math.sqrt(area / part), area });
+        }
+      }
+    }
+    for (const [rock, those] of found) {
+      const half = those.reduce((sum, { area }) => sum + area, 0) / 2;
+      let sum = 0;
+      const middle = those.sort((p, q) => p.wide - q.wide).find(({ area }) => (sum += area) >= half)!;
+      expect(middle.wide, `${rock}`).toBeCloseTo(ROCKS.get(rock)!, -0.5);
+    }
+  }, 30_000);
 
   it.skipIf(!Object.keys(TREES).every((world) => hasFile(url(world))))('have their trees known, every one, and all that is large in them is land', async () => {
     for (const [world, trees] of Object.entries(TREES)) {

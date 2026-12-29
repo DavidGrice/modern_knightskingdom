@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { checkSave, MAX_SAVE_LENGTH, migrateSave, parseSave, REQUIRED_SAVE_FIELDS, SAVE_MIGRATIONS, SAVE_VERSION } from './saveSchema';
-import { PERSISTED_FIELDS, PERSISTED_KEYS } from '@/game/store/persistence';
+import { PERSISTED_FIELDS, PERSISTED_KEYS, applySave, freshPersisted } from '@/game/store/persistence';
 import { useGameStore } from '@/game/store/gameStore';
-import type { CharacterConfig, PlacedBuilding, SaveGame } from '@/game/types';
+import type { CharacterConfig, ChestplateTier, DefenderLoadout, PlacedBuilding, SaveGame } from '@/game/types';
+import { COUNTED } from '@/game/crafting/designs';
+import { settled } from '@/game/crafting/pieces';
 import { CAMPAIGN } from '@/game/data/campaign';
 import { BUILDABLE_BY_ID } from '@/game/data/buildables';
+import type { MeleeTier } from '@/game/data/melee';
+import KEEP_SAVE from '@/game/keepGolden.main-save.json';
+import RUINS_SAVE from '@/game/ruins.main-save.json';
+import { mulberry32, pickWith } from './rng';
 import SIZES_V4 from './pieceSizes.v4.json';
 
 const HERO: CharacterConfig = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
@@ -201,6 +207,72 @@ describe('the migrations (F-09)', () => {
       expect(checkSave({ ...old({}), buildings: [null, 3], customBlueprints: [null, { id: 'x' }, { id: 'y', pieces: 'none' }] }).ok).toBe(true);
       const { customBlueprints: _b, ...none } = old({});
       expect('customBlueprints' in migrateSave(none)).toBe(false);
+    });
+  });
+
+  describe('make each weapon, shield, helmet and chestplate one of its own (version 5)', () => {
+    const old = (more: Partial<SaveGame>) => JSON.parse(JSON.stringify({ ...realSave(), pieces: undefined, version: 5, ...more })) as Record<string, unknown>;
+    const brought = (more: Partial<SaveGame>) => migrateSave(old(more)) as unknown as SaveGame;
+    const said = (save: SaveGame) => save.pieces!.map((p) => `${p.at}: ${p.plan} ${p.metal} ${p.kind}${p.condition < 100 ? ` at ${p.condition}` : ''}`);
+
+    it('wherever it is, of what the forge has always made it', () => {
+      expect(said(brought({
+        inventory: { wood: 9, sword_legendary: 1, halberd: 1, longbow: 1, sword: 2, sword_rune: 1 }, armory: { chestplate_crested: 1, sword: 0 },
+        villagers: [
+          { id: 'v3', name: 'Ada', job: 'defender', loadout: 'sword_shield', loadoutTier: 'forged', gear: { helmet: true, chestplate: true } },
+          { id: 'v4', name: 'Bo', job: 'idle', loadout: 'bow', gear: { helmet: false, chestplate: 'forged', carrier: 'cart' } },
+        ],
+        companion: { xp: 0, level: 0, loadout: 'halberd' }, durability: { sword: 40, axe: 3 },
+      }))).toEqual([
+        'satchel: base iron sword', 'satchel: base iron sword', 'satchel: legendary gold sword at 40', 'satchel: base iron halberd', 'satchel: base iron longbow',
+        'armory: crested silver chestplate',
+        'v3: forged blued sword', 'v3: base iron shield', 'v3: base iron helmet', 'v3: base iron chestplate',
+        'v4: base iron crossbow', 'v4: forged blued chestplate', 'tam: base iron halberd',
+      ]);
+    });
+
+    it('and of two that were blunt together only one is: the other is in hand', () => {
+      const { pieces, durability } = brought({ inventory: { sword: 2, spear: 1 }, durability: { sword: 0, spear: 0, axe: 0 } });
+      expect([pieces!.map((p) => p.condition), durability]).toEqual([[0, 100, 0], { sword: 100, spear: 0, axe: 0 }]);
+    });
+
+    it('of thousands of saves loses nothing, and leaves nothing for the game to put right when it loads one', () => {
+      const rnd = mulberry32(6), some = <T>(...of: T[]) => pickWith(rnd, of);
+      const stock = () => Object.fromEntries(COUNTED.filter(() => rnd() < 0.4).map(([item]) => [item, some(0, 1, 1, 2, 5)]));
+      const armed = () => ({
+        loadout: some(undefined, 'sword_shield', 'halberd', 'bow') as DefenderLoadout | undefined, loadoutTier: some(undefined, 'forged', 'crested', 'legendary') as MeleeTier | undefined,
+        gear: some(undefined, { helmet: some(true, false), chestplate: some<boolean | ChestplateTier>(true, false, 'iron', 'forged', 'crested') }),
+      });
+      const base = old({}), start = freshPersisted(null, 'normal');
+      for (let n = 0; n < 4000; n++) {
+        const save = {
+          ...base, inventory: { ...stock(), wood: 3 }, armory: some(undefined, stock()), durability: some(undefined, { sword: some(0, 30, 100), halberd: some(0, 55), axe: 12 }),
+          villagers: some(undefined, [1, 2, 3].map((id) => ({ id: `v${id}`, name: 'x', job: 'idle', ...armed() }))),
+          companion: some(undefined, { xp: 0, level: 0, ...armed(), loadoutTier: undefined, loadout: some(undefined, 'halberd', 'sword_shield') }),
+        };
+        const check = checkSave(save);
+        if (!check.ok) throw new Error(check.problem);
+        const loaded = applySave(check.save), { inventory, armory = {}, villagers = [], companion } = save;
+        expect(loaded).toMatchObject({ inventory, armory, villagers, ...(companion && { companion }) });
+        // (nobody has worn anything since)
+        const { pieces, durability } = { ...loaded, ...settled(start, loaded) };
+        expect(pieces).toBe(loaded.pieces);
+        expect(durability).toBe(loaded.durability);
+        // and a save whose pieces are gone comes to the same, by the counts
+        expect(settled(start, { ...loaded, pieces: [], durability: { ...save.durability } })).toMatchObject({ pieces, durability });
+      }
+    });
+
+    it('nor of the saves there are of old games', () => {
+      for (const real of [KEEP_SAVE, RUINS_SAVE]) {
+        const check = checkSave(JSON.parse(JSON.stringify(real)));
+        expect(check.ok && [check.save.pieces, check.save.inventory]).toEqual([[], real.inventory]);
+      }
+    });
+
+    it('and one that is damaged, or asks for a million swords, holds nobody up', () => {
+      expect(brought({ inventory: { sword: 1e300, spear: -4, shield: 'x' as never, helmet: 1 } }).pieces).toHaveLength(1001);
+      expect(checkSave({ ...old({}), armory: 3, villagers: [null, { id: 'v1', gear: 7 }], companion: 'no', durability: [] }).ok).toBe(true);
     });
   });
 });

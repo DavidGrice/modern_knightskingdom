@@ -255,8 +255,8 @@ const bakeFloor = (destination: string): FloorAt => (x, z) => (
   getMountedRegion() === destination ? visitedGroundAt(x, z) ?? undefined : undefined
 );
 
-/** whether the player can walk (x, z) at `destination`: in its valley (playerPhysics/collide.ts's bounds) and, where the
- *  destination's grid has it, on a walkable cell of it */
+/** whether the player's people can walk (x, z) at `destination`: in its valley and, where the destination's grid has it,
+ *  on a walkable cell of it */
 function bakeWalkable(destination: string): (x: number, z: number) => boolean {
   const valley = visitedValley(destination);
   const grid = getNavGridOrNull(destination);

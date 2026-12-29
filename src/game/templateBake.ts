@@ -12,14 +12,18 @@ import { materialsOf, meshesOf } from '@/lib/meshesOf';
 import { UNIT } from '@/lib/scale';
 import { castAndCatchShadows } from '@/lib/shadows';
 import { BAKED_OVERHEAD, LEFT_OUT, SET_OUT, type SetOut, type Triangles } from './data/bakes';
-import { TEMPLATE_WORLD_SCALE, type WorldDestination } from './data/worlds';
+import { hemOf } from './cracks';
+import { isOpenWorld, TEMPLATE_WORLD_SCALE, type WorldDestination } from './data/worlds';
 import { indexGround } from './groundIndex';
+import { missingGround } from './missingGround';
+import { plantTrees } from './woods';
 
 /** The bake of a place one visits, as loaded (`scene`), made ready: its `middle` at (0, 0, 0), without what is left out of
  *  it, and what is set out on it as large as beside a minifigure, however large the land is drawn. `land` is the ground there,
- *  and `rest` what is no ground to stand on: what hangs overhead, the flags, and the trees. (A tree is a print on an upright
- *  card, and a card that leans a little is, seen from above, a strip ten centimetres wide and ten metres up.) Both are drawn
- *  partly from what is `scene`'s own and partly from what is made here, so whoever draws them disposes of what they drew. */
+ *  in the eight worlds with what is missing from it (missingGround.ts), and `rest` what is no ground to stand on: what hangs
+ *  overhead, the flags, the trees, and the meadow far off. (A tree is a print on an upright card, and a card that leans a
+ *  little is, seen from above, a strip ten centimetres wide and ten metres up.) Both are drawn partly from what is `scene`'s
+ *  own and partly from what is made here, so whoever draws them disposes of what they drew. */
 export function visitedBake(scene: THREE.Object3D, dest: Pick<WorldDestination, 'id' | 'middle' | 'worldScale'>): { land: THREE.Object3D; rest: THREE.Object3D } {
   const land = scene.clone(true), rest = new THREE.Group(), scale = dest.worldScale ?? TEMPLATE_WORLD_SCALE;
   const out = Object.values(LEFT_OUT[dest.id] ?? {}).flat(), overhead = BAKED_OVERHEAD[dest.id] ?? [];
@@ -39,6 +43,15 @@ export function visitedBake(scene: THREE.Object3D, dest: Pick<WorldDestination, 
   });
   const middle = new THREE.Vector3(...dest.middle ?? [0, 0, 0]);
   for (const part of [land, rest]) lay(part, middle, scale);
+  if (isOpenWorld(dest.id)) { // (a challenge ground lies in a field: TemplateWorld.tsx)
+    const ground = indexGround(land), hem = hemOf(land, ground), missing = missingGround(land, ground);
+    if (hem) rest.attach(hem);
+    if (missing) {
+      land.attach(missing.ground);
+      rest.attach(missing.far);
+    }
+    plantTrees(rest, indexGround(land));
+  }
   return { land, rest };
 }
 

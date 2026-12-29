@@ -11,7 +11,10 @@ import { audio } from '@/lib/audio';
 import { worldEnv } from '@/game/env';
 import { fishingState, startFishing } from '@/game/fishing';
 import { ridingState, mountHorse, dismountHorse, canStable } from '@/game/riding';
+import { broughtTo, ledOut } from '@/game/stalls';
 import { detonate, fireEngine } from '@/game/siege';
+import { playerState } from '@/game/playerState';
+import { solidsHere } from '@/game/solids';
 import { quintainHit } from '@/game/quintain';
 import { cartState } from '@/game/carts';
 import { dungeonState } from '@/game/dungeon';
@@ -57,6 +60,9 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
   } else if (t.kind === 'bed') {
     st.sleep();
   } else if (t.kind === 'horse') {
+    // (nobody can ride out under the arch of a stall)
+    const before = ledOut(buildingsIn(st.buildings, st.destination), solidsHere(st), pos.current);
+    if (before) playerState.pendingTeleport = before;
     mountHorse(t.id);
     audio.play('whinny', 0.7);
     // Wave 7 fix · this used to `st.setCameraMode('third')`, a leftover from
@@ -136,6 +142,8 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
       st.stableHorse(ridden);
       st.notify('The horse is stabled. Give it to a defender in the roster ({roster}).', true, 'horse');
     }
+    // one that has a stall goes back to it, now and whenever it is brought home
+    if (ridden && stable) broughtTo(ridden, stable);
     audio.play('graze', 0.5);
   } else if (t.kind === 'quintain') {
     quintainHit(t.id, ridingState.active);

@@ -1,7 +1,13 @@
-import { describe, expect, it } from 'vitest';
-import { drawBorder, LAND_POINTS, shadeLand } from './minimapLand';
+// @vitest-environment happy-dom
+import '@/testing/page';
+import { afterEach, describe, expect, it } from 'vitest';
+import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
+import { layHomeGround, mountGround, unmountGround } from '@/game/ground';
+import { plate, slope } from '@/testing/ground';
+import { LAND_POINTS, mapLand, mapView, shadeLand } from './minimapLand';
 
-// The land on the minimap as numbers: a row of points per line, north first, each four numbers, the last how thick.
+// The land on the minimap as numbers: a row of points per line, north first, each four numbers, the last how thick. (The
+// page these tests stand on has canvases to hold a picture, but none that paints one.)
 
 describe('the land as the minimap paints it', () => {
   const thickness = (points: Uint8ClampedArray, col: number, row: number) => points[(row * LAND_POINTS + col) * 4 + 3];
@@ -23,26 +29,73 @@ describe('the land as the minimap paints it', () => {
     expect(thickness(land, 0, 0)).toBeGreaterThan(0);
     expect([thickness(land, last, 0), thickness(land, 0, last), thickness(land, last, last)]).toEqual([0, 0, 0]);
   });
+});
 
-  it('has a thin line of gold round a valley, and round a pillar of rock in it, just outside what can be walked', () => {
-    // a valley 80 m across, with a pillar of rock in it 12 m across, on a map a metre to the point
-    const at = (col: number, row: number) => ({ x: col - 63.5, z: row - 63.5 });
-    const inIt = (x: number, z: number) => Math.hypot(x, z) < 40 && Math.hypot(x - 20, z) > 6;
-    const land = drawBorder(shadeLand((x, z) => (inIt(x, z) ? 0 : null), 0, 0, LAND_POINTS / 2));
-    const kind = (col: number, row: number) => {
-      const [r, , , thick] = land.subarray((row * LAND_POINTS + col) * 4);
-      return thick === 0 ? 'clear' : r === 122 ? 'land' : 'line';
-    };
-    for (let row = 0; row < LAND_POINTS; row++) {
-      for (let col = 0; col < LAND_POINTS; col++) {
-        const { x, z } = at(col, row), next = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => inIt(x + dx, z + dz));
-        expect(kind(col, row)).toBe(inIt(x, z) ? 'land' : next ? 'line' : 'clear');
-      }
+describe('the land the minimap is of', () => {
+  const RUINS = WORLD_DESTINATION_BY_ID['template-08'], FIRST = WORLD_DESTINATION_BY_ID['challenge-1'];
+  afterEach(() => {
+    unmountGround();
+    layHomeGround(null);
+  });
+
+  it('is the homestead at home, as far as one can walk', () => {
+    const { picture, ...square } = mapLand(null);
+    expect(square).toEqual({ x: 0, z: 0, half: 200 });
+    expect([picture?.width, picture?.height]).toEqual([LAND_POINTS, LAND_POINTS]);
+  });
+
+  it('is all of the land of an open world, about the middle of that, and a little more', () => {
+    // 900 m of it from west to east, 600 from north to south, and its middle nowhere near where the player comes in
+    mountGround(RUINS.id, slope(2900, 3800, 700, 1300, 5));
+    const { picture, ...square } = mapLand(RUINS);
+    expect(square).toEqual({ x: 3350, z: 1000, half: expect.closeTo(450 * 1.08, 6) });
+    expect(picture).not.toBeNull();
+  });
+
+  it('is what lies round the origin of any other place, whichever way it goes farther', () => {
+    const { x, z } = FIRST.origin;
+    for (const [dx, dz] of [[30, 0], [-30, 0], [0, 30], [0, -30]]) {
+      mountGround(FIRST.id, plate(x + dx, 0, z + dz, 100));
+      expect(mapLand(FIRST)).toMatchObject({ x, z, half: expect.closeTo(130 * 1.08, 6) });
     }
   });
 
-  it('has no line past the edge of the map, where the land goes on', () => {
-    const land = drawBorder(shadeLand(() => 0, 0, 0, 64));
-    expect(new Set(land.filter((_, i) => i % 4 === 0))).toEqual(new Set([122]));
+  it('has no picture before the ground there is laid: what is laid then is another place\'s', () => {
+    const empty = { ...RUINS.origin, half: RUINS.radius * 1.08, picture: null };
+    expect(mapLand(RUINS)).toEqual(empty);
+    mountGround(FIRST.id, plate(3100, 0, 1000, 100));
+    expect(mapLand(RUINS)).toEqual(empty);
+    mountGround(RUINS.id, plate(3100, 0, 1000, 100));
+    expect(mapLand(RUINS).picture).not.toBeNull();
+  });
+
+  it('is painted once, and again as soon as other ground is laid', () => {
+    mountGround(RUINS.id, plate(3100, 0, 1000, 100));
+    const first = mapLand(RUINS);
+    expect(mapLand(RUINS)).toBe(first);
+    mountGround(RUINS.id, plate(3100, 0, 1000, 150));
+    expect(mapLand(RUINS).half).toBeCloseTo(150 * 1.08, 6);
+    const there = mapLand(RUINS), home = mapLand(null);
+    expect([home === there, mapLand(null) === home]).toEqual([false, true]);
+  });
+});
+
+describe('what the minimap shows of it', () => {
+  const picture = null, world = { x: 3350, z: 1000, half: 500, picture };
+
+  it('is all of it on the large map, wherever the player is', () => {
+    expect(mapView(world, { x: 2900, z: 1400 }, true)).toEqual({ x: 3350, z: 1000, half: 500 });
+  });
+
+  it('is what lies round the player on the small one: as much as of the homestead, and no farther than there is land', () => {
+    expect(mapView(world, { x: 3300, z: 1100 }, false)).toEqual({ x: 3300, z: 1100, half: 200 });
+    expect(mapView(world, { x: 2900, z: 1450 }, false)).toEqual({ x: 3050, z: 1300, half: 200 });
+    expect(mapView(world, { x: 3840, z: 520 }, false)).toEqual({ x: 3650, z: 700, half: 200 });
+  });
+
+  it('is all of a place that is no larger than that', () => {
+    const room = { x: 10, z: -20, half: 45, picture };
+    expect(mapView(room, { x: 30, z: 0 }, false)).toEqual({ x: 10, z: -20, half: 45 });
+    expect(mapView({ ...room, half: 200 }, { x: 130, z: 99 }, false)).toEqual({ x: 10, z: -20, half: 200 });
   });
 });

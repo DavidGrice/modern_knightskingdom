@@ -11,7 +11,7 @@
 // ("Cannot access 'useGameStore' before initialization").
 import * as THREE from 'three';
 import { BATTLE_DOME, STORM_WORLD } from './data/world';
-import { TEMPLATE_ARRIVAL_SPAWN } from './data/worlds';
+import { isOpenWorld, TEMPLATE_ARRIVAL_SPAWN } from './data/worlds';
 import { indexGround, type GroundIndex } from './groundIndex';
 import { valleyFrom, type Valley } from './valley';
 
@@ -20,7 +20,7 @@ interface Laid { root: THREE.Object3D; index?: GroundIndex }
 const sorted = (laid: Laid | null): GroundIndex | null => (laid ? (laid.index ??= indexGround(laid.root)) : null);
 
 let home: Laid | null = null;
-let visited: { region: string; ground: Laid | null; valley?: Valley | null } | null = null;
+let visited: { region: string; ground: Laid | null; valley?: Valley | null; plain?: number | null } | null = null;
 
 // ---- what changed ----
 
@@ -88,12 +88,16 @@ export function keepOffVisitedGround(x: number, z: number, r: number, above: num
   return ground ? ground.keepOff(x, z, r, above) : { x, z };
 }
 
+/** whether a body `r` wide to every side that stands at (x, z) is clear of what is higher than `above` in it */
+export const roomOnVisitedGround = (x: number, z: number, r: number, above: number): boolean => (
+  sorted(visited?.ground ?? null)?.roomAt(x, z, r, above) ?? true);
+
 /** how far the visited ground reaches, or null when there is none */
 export const visitedGroundBounds = (): GroundIndex['bounds'] => sorted(visited?.ground ?? null)?.bounds ?? null;
 
-/** Where one can walk at `destination`: its valley, round the spot where a traveller arrives (game/valley.ts). Null while
- *  its ground is not laid, and at a place that names no such spot (the challenge grounds, the Crypt, the arena: a circle
- *  bounds those). Worked out when it is first asked for. */
+/** Where people can live at `destination`: its valley, round the spot where a traveller arrives (game/valley.ts). Null
+ *  while its ground is not laid, and at a place that names no such spot (the challenge grounds, the Crypt, the arena).
+ *  Worked out when it is first asked for. */
 export function visitedValley(destination: string | null): Valley | null {
   if (destination === null || visited?.region !== destination) return null;
   if (visited.valley === undefined) {
@@ -101,6 +105,18 @@ export function visitedValley(destination: string | null): Valley | null {
     visited.valley = reach ? valleyFrom(visitedGroundAt, reach, arrival) : null;
   }
   return visited.valley;
+}
+
+/** How high the plain lies that goes on all round as far as one can see, for whoever looks out over it from a hill
+ *  (components/world/Sky.tsx): the homestead's meadow, or the one round an open world's mountains (missingGround.ts). Null
+ *  where there is none: past a challenge ground there is but the land that is painted on the sky. */
+export function plainLevel(): number | null {
+  if (!visited) return 0;
+  if (visited.plain === undefined) {
+    const reach = isOpenWorld(visited.region) ? visitedGroundBounds() : null;
+    visited.plain = reach && visitedGroundAt(reach.minX + 1, reach.minZ + 1);
+  }
+  return visited.plain;
 }
 
 /** Where two pieces of a landscape meet they may leave a hair's breadth of nothing between them. This far to either side

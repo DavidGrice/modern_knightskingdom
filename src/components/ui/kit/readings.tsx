@@ -2,7 +2,7 @@
 // What one reads over the world while one plays (readings.css): somebody and how they are, what is at hand, what there is to
 // do, what has happened. Parts of a single element have no component: `.ui-plate`, `.ui-goods`, `.ui-belt`, `.ui-chip`,
 // `.ui-tag`, `.ui-said`, `.ui-over`, `.ui-hurt`.
-import type { ComponentProps, CSSProperties, ReactNode } from 'react';
+import { useRef, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
 import type { MarkName } from '@/lib/marks';
 import { useSkin } from '@/skins/Dressed';
 import Icon from '../icons/Icon';
@@ -24,7 +24,7 @@ export function Person({ picture, name, what, children, ...rest }: { picture: Re
 
 /** One thing that is at hand, in a place of its own on the belt (`.ui-belt`). A finger can press it if there is something to
  *  be done with that; otherwise it says with which key it is taken. */
-export function Slot({ mark, name, many, cap, small, on, onPress }: {
+export function Slot({ mark, name, many, cap, small, on, atOnce, onPress }: {
   mark: MarkName;
   name: string;
   /** how many there are of it, or of what it needs */
@@ -33,14 +33,27 @@ export function Slot({ mark, name, many, cap, small, on, onPress }: {
   small?: boolean;
   /** in use just now */
   on?: boolean;
+  /** done as the finger comes down, and not as it is lifted: for the middle of a fight, when the other thumb is on the stick.
+   *  (Of two fingers at once a browser makes no click.) */
+  atOnce?: boolean;
   onPress?: () => void;
 }) {
+  const fingered = useRef(false);
   const className = cls('ui-slot', small && 'small', on && 'on');
   // (of what is pressed the browser says itself whether it is on)
   const called = [name, many, ...(onPress ? [] : [cap && `key ${cap}`, on && 'in hand'])].filter((word) => word || word === 0).join(', ');
   const inside = <><Icon name={mark} />{many !== undefined && <b className="n">{many}</b>}{cap && <kbd className="ui-key">{cap}</kbd>}</>;
   return onPress
-    ? <button type="button" className={className} aria-label={called} aria-pressed={!!on} onClick={onPress}>{inside}</button>
+    ? (
+      <button
+        type="button" className={className} aria-label={called} aria-pressed={!!on}
+        onPointerDown={({ pointerType }) => { if ((fingered.current = !!atOnce && pointerType === 'touch')) onPress(); }}
+        // (the click that comes of such a touch is no second one; one that comes of a key has no `detail`)
+        onClick={({ detail }) => { if (!fingered.current || !detail) onPress(); fingered.current = false; }}
+      >
+        {inside}
+      </button>
+    )
     : <div role="img" className={className} aria-label={called}>{inside}</div>;
 }
 

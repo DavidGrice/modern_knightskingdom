@@ -118,14 +118,12 @@ function describeEntity(beliefId: string): string {
 }
 
 /** Called from `VisionSensor.ts`/`HearingSensor.ts` right after
- *  `ensureBelief(...)`, guarded on `b.firstSeenAt === now` — a reliable
- *  "this belief was created THIS EXACT TICK" test, since `ensureBelief` only
- *  ever stamps `firstSeenAt` on creation and never touches it on a refresh
- *  (confirmed by reading it). That guard is what keeps this from writing a
- *  memory record every single perceive tick a hostile stays in view — it
- *  fires exactly once per belief's lifetime, on the tick it is first formed
- *  (and again if it later decays out and is re-noticed, which is a real,
- *  separate re-sighting worth its own record). */
+ *  `ensureBelief(...)`, guarded on `firstMet(...)` (perception/Belief.ts).
+ *  That guard is what keeps this from writing a memory record every single
+ *  perceive tick a hostile stays in view — it fires exactly once per belief's
+ *  lifetime, on the tick the agent first sees or hears what it is about (and
+ *  again if it later decays out and is re-noticed, which is a real, separate
+ *  re-sighting worth its own record). */
 export function recordSighting(bb: Blackboard, beliefId: string, now: number, heard: boolean): void {
   pushMemory(
     bb.memoryStream,

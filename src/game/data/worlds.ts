@@ -5,8 +5,8 @@
 // the same space: `origin` is where the middle of a place comes to lie, so going there is no more than being put down
 // there. A journey is offered on the travel map (TravelPanel.tsx) from the homestead's signpost.
 //
-// How far one can walk is a matter of the landscape itself in the eight worlds with a place to arrive (game/valley.ts);
-// everywhere else, and in those until their ground is laid, it is `radius` round the origin.
+// The eight worlds with a place to arrive are open: one can walk as far as their land goes (playerPhysics/collide.ts).
+// Everywhere else it is `radius` round the origin.
 import { WORLD_SCALE } from '@/lib/scale';
 import type { ItemId } from '../types';
 import { DUNGEON_ORIGIN, REACH_LIMIT } from '../dungeon';
@@ -137,6 +137,9 @@ export function placesIn(world: string): Record<string, Place> {
 export const TEMPLATE_ARRIVAL_SPAWN: Record<string, Place> = Object.fromEntries(
   (Object.keys(WORLD_PLACES) as PlacedWorld[]).map((world) => [world, placeAt(world, 'arrival')]),
 );
+
+/** whether `destination` is one of those: a landscape one can walk all over, as far as it goes */
+export const isOpenWorld = (destination: string): boolean => destination in TEMPLATE_ARRIVAL_SPAWN;
 
 // The Crypt is a place like the others to walk in, but dug anew at each descent (enterDungeon) and drawn by
 // DungeonScene.tsx: it has no landscape, and the travel map does not offer a journey to it.

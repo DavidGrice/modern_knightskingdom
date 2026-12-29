@@ -62,6 +62,7 @@ import { GROUND_LOS_Y, rebuildNav } from '@/game/navgrid';
 import { siteSolids } from '@/game/solids';
 import { roomFor } from '@/game/solidGeometry';
 import { useEnemyStore, type EnemyData } from '@/game/combat';
+import { clearMarks, markFoes, markOf } from '@/game/markedFoes';
 import { useGameStore } from '@/game/store/gameStore';
 import { worldEnv } from '@/game/env';
 import { audio } from '@/lib/audio';
@@ -518,5 +519,34 @@ describe('the rally order', () => {
     }
     expect(from(g.ds().x, g.ds().z, P)).toBeLessThanOrEqual(RALLY_HOLD);
     expect(through).toBe(0);
+  });
+});
+
+describe('whom the player has marked', () => {
+  beforeEach(clearMarks);
+  afterEach(clearMarks);
+  const far = (g: ReturnType<typeof guard>, { mob }: EnemyData) => Math.hypot(mob.x - g.ds().x, mob.z - g.ds().z);
+
+  it('a guard on patrol goes for before anybody nearer, farther off than he would have noticed them', () => {
+    const g = guard();
+    g.run(1);
+    const near = bandit(g.ds().x, g.ds().z - 12), marked = bandit(g.ds().x + 30, g.ds().z);
+    markFoes([{ id: marked.id, far: 0 }], marked.id);
+    gameClock.advance(1);
+    g.run(90);
+    expect([far(g, marked) < 25, far(g, near) > 12]).toEqual([true, true]);
+    marked.mob.state = 'dying'; // (and then for whoever is nearest again)
+    const before = far(g, near);
+    g.run(60);
+    expect(far(g, near)).toBeLessThan(before - 3);
+  });
+
+  it('is the only one who is: a scout marks for the player alone whom he calls out', () => {
+    defenderOrders.order = 'scout';
+    const g = guard();
+    g.run(1);
+    const seen = bandit(g.ds().x + 27, g.ds().z), unseen = bandit(g.ds().x + 60, g.ds().z);
+    g.run(6);
+    expect([markOf(seen.id)?.by, markOf(unseen.id)]).toEqual(['scout', null]);
   });
 });

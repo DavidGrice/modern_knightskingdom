@@ -25,7 +25,7 @@ import { usePlayerInput } from './input/usePlayerInput';
 import { pollPads } from './input/pads';
 import { keyboardLook } from './input/look';
 import { publishPlayerState } from './publishPlayerState';
-import { readAim, pinNameplate } from './aimReadout';
+import { dropAim, pinNameplate, readAim } from './aimReadout';
 import { useFovEase, placeCamera } from './cameraRig';
 import { relocate, standBeforeKing, standStill, stepDown, flyPhoto, crewEngine, walk, photoReturn, keepFloorTrack } from '@/game/playerPhysics/locomotion';
 import { newFloorTrack } from '@/game/playerPhysics/vertical';
@@ -106,6 +106,9 @@ export default function PlayerController() {
   usePointerLock(gl, yaw, pitch);
   const { keys, pad } = usePlayerInput();
 
+  // (the view from above has no player in it: this goes, and with it the aim)
+  useEffect(() => dropAim, []);
+
   // fov: settings value, squeezed while aiming a ranged weapon (CLN-26: cameraRig.ts)
   useFovEase(camera, settings);
 
@@ -172,7 +175,7 @@ export default function PlayerController() {
     publishPlayerState(st, frozen, kb, isDown, pos, yaw, pitch, grounded);
     readAim(st, camera, aimTimer, frozen, dt);
     pinNameplate(camera, gl);
-    placeCamera(st, camera, pos, yaw, pitch);
+    placeCamera(st, camera, pos, yaw, pitch, dt);
   }, THEN_THE_PLAYER);
 
   return null;

@@ -1,19 +1,18 @@
 // CLN-26 · where the player's step may take them this frame. What is solid stops them (game/solids.ts), as it is drawn: they
 // slide along a wall, go through an arch and under what is over their head, step up on what is low, and squeeze past
 // nothing that is narrower than they are. In a room that is what stands about in it, and its walls. In the open there are
-// the trees and the rocks as well, and the edge of the world they are in: a valley's, whatever stands in its landscape,
-// the pond and every waterway that was cut.
+// the trees and the rocks as well, whatever stands in the landscape, the edge of the world they are in, the pond and every
+// waterway that was cut.
 //
 // It takes the step (nx, nz) from where their feet are, and hands it back.
 import { clamp } from '@/lib/math';
 import type { useGameStore } from '@/game/store/gameStore';
-import { CLAIM_RADIUS } from '@/game/data/buildables';
 import { FISHING_DOCK, PLAYER_RADIUS, POND, WORLD_HALF } from '@/game/data/world';
-import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
+import { isOpenWorld, WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { INTERIORS, KEEP_OFF_WALLS, pocketFor } from '@/game/data/interiors';
 import { pushOutOfWater } from '@/game/waterworks';
-import { destinationGroundY, getMountedRegion, keepOffVisitedGround, visitedValley } from '@/game/ground';
-import { STEP, type Valley } from '@/game/valley';
+import { destinationGroundY, getMountedRegion, keepOffVisitedGround, roomOnVisitedGround, visitedGroundBounds } from '@/game/ground';
+import { STEP } from '@/game/valley';
 import { nearestRoom, putOutOf, roomFor, topUnder, type Round, type Solid } from '@/game/solidGeometry';
 import { solidsHere, standingSolids } from '@/game/solids';
 import { frameOf, type Frame } from './body';
@@ -26,7 +25,7 @@ interface Feet extends Spot { y: number }
 export function collide(st: State, riding: boolean, feet: Feet, nx: number, nz: number): { nx: number; nz: number } {
   const about = whatIsAbout(st, riding, feet);
   const gone = pastWhatIsSolid(about, feet, nx, nz);
-  const within = (to: Spot) => (st.interior ? inTheRoom(st, to) : st.destination ? inTheWorld(st, st.destination, feet, to) : atHome(to));
+  const within = (to: Spot) => (st.interior ? inTheRoom(st, to) : st.destination ? inTheWorld(st.destination, feet, to) : atHome(to));
   const kept = within(gone);
   // (where the edge of the world would put them into something solid they stay where they were)
   const there = (kept.x === gone.x && kept.z === gone.z) || roomFor(about.solids, about.rounds, kept.x, kept.z, bodyIn(about)) ? kept : within(feet);
@@ -98,49 +97,50 @@ function inTheRoom(st: State, { x, z }: Spot): Spot {
   return { x: clamp(x, pocket.x - ix, pocket.x + ix), z: clamp(z, pocket.z - iz, pocket.z + iz) };
 }
 
-/** Within the edge of where one can walk in a visited world: the valley's, whose border a hill too steep to climb and a
- *  castle's wall are part of (game/valley.ts), or where nothing has one (a challenge ground, the Crypt, the arena) the
- *  circle about its origin.
+/** how close they come to the edge of the land (metres) */
+const EDGE = 1;
+
+/** In a visited world: in the eight that are open as far as their land goes, over hill and mountain and some way past
+ *  them (missingGround.ts), wherever nothing in it stops them; everywhere else (a challenge ground, the Crypt, the arena)
+ *  within the circle about its origin.
  *
  *  Not before the place's ground is laid. `destination` is another the moment they travel, its bake loads for some frames
- *  after, and until then nothing says where its valley is. They stand where the travel put them until then (relocate, at
+ *  after, and until then nothing says how far its land goes. They stand where the travel put them until then (relocate, at
  *  the top of PlayerController.tsx's frame). */
-function inTheWorld(st: State, destination: string, feet: Feet, { x, z }: Spot): Spot {
-  const dest = WORLD_DESTINATION_BY_ID[destination], valley = visitedValley(destination);
+function inTheWorld(destination: string, feet: Feet, { x, z }: Spot): Spot {
+  const dest = WORLD_DESTINATION_BY_ID[destination];
   if (!dest || getMountedRegion() !== destination) return { x, z };
-  if (!valley) {
-    const dx = x - dest.origin.x, dz = z - dest.origin.z, d = Math.hypot(dx, dz);
-    return d > dest.radius ? { x: dest.origin.x + (dx / d) * dest.radius, z: dest.origin.z + (dz / d) * dest.radius } : { x, z };
+  const land = isOpenWorld(destination) ? visitedGroundBounds() : null;
+  if (land) {
+    return outOfLand(feet, { x: clamp(x, land.minX + EDGE, land.maxX - EDGE), z: clamp(z, land.minZ + EDGE, land.maxZ - EDGE) });
   }
-  let kept: Spot = valley.keepIn(x, z);
-  // their own claimed plot is theirs to walk on too, wherever they claimed it: they could not reach what they built there else
-  const claim = st.claimedWorlds[destination];
-  if (claim) {
-    const onIt = { x: clamp(x, claim.x - CLAIM_RADIUS, claim.x + CLAIM_RADIUS), z: clamp(z, claim.z - CLAIM_RADIUS, claim.z + CLAIM_RADIUS) };
-    if (Math.hypot(onIt.x - x, onIt.z - z) < Math.hypot(kept.x - x, kept.z - z)) kept = onIt;
-  }
-  return outOfLand(valley, feet, kept);
+  const dx = x - dest.origin.x, dz = z - dest.origin.z, d = Math.hypot(dx, dz);
+  return d > dest.radius ? { x: dest.origin.x + (dx / d) * dest.radius, z: dest.origin.z + (dz / d) * dest.radius } : { x, z };
 }
 
-/** What stands in a world's landscape — its castles and engines, a fence, a rock — pushes the player's step off it: all
- *  that is more than a step higher than where they stand, which the valley's own border follows only as closely as its
- *  points lie. Their floor there is the landscape's top at that very spot, whatever it is: a step onto a wall was a flight
- *  to the top of it.
+/** What stands in a world's landscape — its castles and engines, a fence, a rock, a hill's steepest side — pushes the
+ *  player's step off it: all that is more than a step higher than where they stand. Their floor there is the landscape's
+ *  top at that very spot, whatever it is: a step onto a wall was a flight to the top of it.
+ *
+ *  (So how steep a slope they get up follows from how wide they are: where it rises by a step within that, some 2.4 metres
+ *  to one. It takes them a while, too: locomotion.ts's paceOn.)
  *
  *  Not at the challenge grounds, whose landscapes are drawn four times as large: a kerb there is as high as a house, and
  *  Richard's third challenge is played on top of a slab 25 m up that one gets onto by walking at it (data/campaign.ts). */
-function outOfLand(valley: Valley, feet: Feet, to: Spot): Spot {
+function outOfLand(feet: Feet, to: Spot): Spot {
   // the ground there, and not only their feet, which come up to it a little later: from far below it on the way in
   const stands = Math.max(feet.y, destinationGroundY(feet.x, feet.z));
   const at = keepOffVisitedGround(to.x, to.z, PLAYER_RADIUS, stands + STEP) ?? feet;
+  // down over an edge, but only where there is room for them at its foot
   const lands = destinationGroundY(at.x, at.z);
-  if (lands < stands - STEP) {
-    // Over an edge, and only where there is room for them at its foot: here and there the valley's border runs along just
-    // past one, and between the two they would be caught, too far down to climb back.
-    const foot = keepOffVisitedGround(at.x, at.z, PLAYER_RADIUS, lands + STEP);
-    if (!foot || !valley.holds(foot.x, foot.z)) return feet;
-  }
-  return at;
+  return lands < stands - STEP && !roomBelow(at, lands) ? feet : at;
+}
+
+/** whether they could stand at the foot of an edge they step over at `at`: put off the wall they come down along, clear of
+ *  every other one there */
+function roomBelow(at: Spot, lands: number): boolean {
+  const foot = keepOffVisitedGround(at.x, at.z, PLAYER_RADIUS, lands + STEP);
+  return foot !== null && roomOnVisitedGround(foot.x, foot.z, PLAYER_RADIUS, lands + STEP);
 }
 
 const DOCK = { x: FISHING_DOCK.endX - FISHING_DOCK.startX, z: FISHING_DOCK.endZ - FISHING_DOCK.startZ };

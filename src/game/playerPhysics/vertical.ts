@@ -3,15 +3,21 @@
 // fall; otherwise follow the floor's height. `groundEye` is where their eye stands on the floor this frame.
 // Wave 65.2 · and floorCarry, which tells a slope from a step by how the floor under them changed since last frame.
 import type * as THREE from 'three';
+import { PLAYER_RADIUS } from '@/game/data/world';
+import { STEP } from '@/game/valley';
 import { STEP_UP } from './body';
 
-/** Wave 65.2 · the floor under the player last frame, for floorCarry. One per player (PlayerController's ref). */
-export interface FloorTrack { x: number; z: number; y: number; grade: number | null; hx: number; hz: number }
+/** Wave 65.2 · the floor under the player last frame, for floorCarry. One per player (PlayerController's ref). And what
+ *  the walk goes by: how steep the slope is that they are on, up (above 0) or down the way they go, and how much of their
+ *  pace they have on it (paceOn). */
+export interface FloorTrack { x: number; z: number; y: number; grade: number | null; hx: number; hz: number; slope: number; pace: number }
 
-export const newFloorTrack = (): FloorTrack => ({ x: 0, z: 0, y: 0, grade: null, hx: 0, hz: 0 });
+export const newFloorTrack = (): FloorTrack => ({ x: 0, z: 0, y: 0, grade: null, hx: 0, hz: 0, slope: 0, pace: 1 });
 
-/** the steepest grade (rise over run) floorCarry reads as a slope */
+/** the steepest grade (rise over run) floorCarry reads as a slope at first sight */
 export const SLOPE_LIMIT = 1.5;
+/** ...and the steepest it follows one to that goes on: as steep as anybody can walk up (collide.ts's outOfLand) */
+export const STEEPEST_SLOPE = STEP / PLAYER_RADIUS;
 /** how far a slope's grade may turn from one frame to the next — a hillside's facets meet at a few tenths; a stair's
  *  riser is a grade of 1.4 or more out of a level tread, even at a sprint */
 export const GRADE_TURN = 0.5;
@@ -30,7 +36,8 @@ const STILL = 0.005;
  *  a frame scale together), where a stair is level treads and sudden risers and a ledge a drop. Anything more than
  *  STEP_UP in one frame is never a slope, so no misread can carry the player off a ledge; a misread smaller drop is
  *  one they could step back up. The first move from a standstill (or after a relocation, or a drop) has no grade to
- *  keep, and is a slope if it is no steeper than SLOPE_LIMIT; so has a sharp turn of heading. Updates `t` to this frame. */
+ *  keep, and is a slope if it is no steeper than SLOPE_LIMIT; so has a sharp turn of heading. (A mountain's flank is
+ *  steeper than that here and there, and known for one by the second frame on it.) Updates `t` to this frame. */
 export function floorCarry(t: FloorTrack, x: number, z: number, floorY: number): number | null {
   const run = Math.hypot(x - t.x, z - t.z);
   const rise = floorY - t.y;
@@ -47,11 +54,13 @@ export function floorCarry(t: FloorTrack, x: number, z: number, floorY: number):
     // is a turn of twice its grade. The grade kept was along the old heading; the new one may set off any way.
     if (hx * t.hx + hz * t.hz < HEADING_KEEP) t.grade = null;
     const grade = rise / run;
-    carried = Math.abs(grade) <= SLOPE_LIMIT && (t.grade === null || Math.abs(grade - t.grade) <= GRADE_TURN);
+    carried = t.grade === null ? Math.abs(grade) <= SLOPE_LIMIT
+      : Math.abs(grade) <= STEEPEST_SLOPE && Math.abs(grade - t.grade) <= GRADE_TURN;
     t.grade = grade;
     t.hx = hx;
     t.hz = hz;
   }
+  t.slope = carried ? t.grade ?? 0 : 0;
   t.x = x;
   t.z = z;
   t.y = floorY;
