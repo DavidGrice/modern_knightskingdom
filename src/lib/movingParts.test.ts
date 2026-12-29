@@ -12,7 +12,7 @@ const ALL = Object.keys(table);
 /** where the files are (the others are in lab/) */
 const FOLDER: Readonly<Record<string, string>> = {
   '12_l3207401': 'castle_accessories/', '12_l407100': 'windows_doors/', '14_l453201': 'windows_doors/', '16_l453202': 'windows_doors/',
-  ...Object.fromEntries(['oc6032b1', 'oc6095-2', 'oc6098-1', 'oc6098-2', 'oc6098-3', 'oc6098-5', 'oc6098b1', 'oc6098b2'].map((name) => [name, 'buildings/'])),
+  ...Object.fromEntries(['oc6032b1', 'oc6094-2', 'oc6094b5', 'oc6095-2', 'oc6098-1', 'oc6098-2', 'oc6098-3', 'oc6098-5', 'oc6098b1', 'oc6098b2'].map((name) => [name, 'buildings/'])),
 };
 const urlOf = (name: string) => `/assets/props/${FOLDER[name] ?? 'lab/'}${name}.glb`;
 
@@ -116,7 +116,7 @@ describe('a model taken apart', () => {
   });
 
   it.skipIf(!hasFile(urlOf('12_l407100')))('has a leaf that opens away from its frame, if it is a door or a window (this machine only)', async () => {
-    const leaves = ALL.filter((name) => movingPartsOf(name)!.moves[0].is === 'leaf');
+    const leaves = ALL.filter((name) => movingPartsOf(name)!.moves[0].is === 'leaf' && urlOf(name).includes('windows_doors'));
     expect(leaves).toEqual(['12_l407100', '14_l453201', '16_l453202']);
     for (const name of leaves) {
       const model = await loadGlb(urlOf(name)), [{ about, axle }] = movingPartsOf(name)!.moves, leaf = groupOfKind(model, 'leaf');

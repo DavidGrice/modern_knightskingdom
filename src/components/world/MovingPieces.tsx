@@ -8,18 +8,21 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { BUILDABLE_BY_ID, labAssetId } from '@/game/data/buildables';
+import { JAILS } from '@/game/data/jails';
+import { doorOf } from '@/game/prisoners/inmates';
 import { quintainSpins } from '@/game/quintain';
 import { useGameStore } from '@/game/store/gameStore';
 import type { PlacedBuilding } from '@/game/types';
 import { modelName } from '@/lib/modelName';
 import { groupOf, groupOfKind, movingPartsOf } from '@/lib/movingParts';
 import { UNIT } from '@/lib/scale';
+import Ladder from './Ladder';
 import { usePiece } from './Piece';
 import { useProp } from './PropModel';
 import { useWorldFrame } from './useWorldFrame';
 
 /** Has something go where `goal` says, up to it by `up` a second and down by `down`: `put` puts it where it is by now. */
-function useGoes(goal: () => number, put: (at: number) => void, up: number, down = up): void {
+export function useGoes(goal: () => number, put: (at: number) => void, up: number, down = up): void {
   const at = useRef(NaN);
   const go = (dt: number) => {
     const to = goal(), from = Number.isNaN(at.current) ? to : at.current;
@@ -82,15 +85,34 @@ export function OpeningProp({ url, open }: { url: string; open: boolean }) {
  *  (radians, and a second) */
 const OPENED = THREE.MathUtils.degToRad(100), SWUNG = 4;
 
-/** a door, or a window: its leaf turns on its hinges, away from its frame */
-function Leaf({ type, open }: Opens) {
+/** what has a leaf that turns on its hinges, away from its frame: as far as `turn` says, by `speed` */
+function Swings({ type, turn, speed }: { type: string; turn: () => number; speed: number }) {
   const piece = usePiece(type);
   const [instance, leaf, hinges] = useMemo(() => {
     const copy = piece.clone(true), [part] = movingPartsOf(labAssetId(type))!.moves;
     return [copy, groupOf(copy, part)!, new THREE.Vector3().fromArray(part.axle!)] as const;
   }, [piece, type]);
-  useGoes(() => (open ? OPENED : 0), (turn) => { leaf.quaternion.setFromAxisAngle(hinges, turn); }, SWUNG);
+  useGoes(turn, (by) => { leaf.quaternion.setFromAxisAngle(hinges, by); }, speed);
   return <primitive object={instance} name={type} />;
+}
+
+/** a door, or a window */
+const Leaf = ({ type, open }: Opens) => <Swings type={type} turn={() => (open ? OPENED : 0)} speed={SWUNG} />;
+
+/** the door of a jail is heavy (radians a second) */
+const HEAVY = 2;
+
+/** A jail of the original's, whose door of bars stands open while somebody is led in (game/prisoners/inmates.ts); if that is
+ *  upstairs, there is a ladder to it as long. */
+export function Jail(b: PlacedBuilding) {
+  const ladder = useRef<THREE.Group>(null), { ladder: up } = JAILS[b.type];
+  useWorldFrame(() => { if (ladder.current) ladder.current.visible = doorOf(b) > 0; });
+  return (
+    <>
+      <Swings type={b.type} turn={() => doorOf(b) * OPENED} speed={HEAVY} />
+      {up && <group ref={ladder} name="ladder" position={[up.x, up.y, up.z]} visible={false}><Ladder height={up.height} /></group>}
+    </>
+  );
 }
 
 const OPENING = { gate: Gate, door: Leaf, window: Leaf };

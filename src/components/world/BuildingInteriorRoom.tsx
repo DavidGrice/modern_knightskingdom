@@ -11,8 +11,16 @@ import * as THREE from 'three';
 import { INTERIORS, WALLS_OUT, pocketFor, type InteriorDef } from '@/game/data/interiors';
 import { INTERIOR_RESIDENTS, type InteriorResident } from '@/game/data/npcs';
 import { useGameStore } from '@/game/store/gameStore';
-import { atPost, figureTurn, keepWatch } from '@/game/facing';
+import { NORTH, atPost, figureTurn, keepWatch } from '@/game/facing';
+import { isJail } from '@/game/data/buildables';
+import { cellSpots } from '@/game/indoors';
+import { FOOTING } from '@/game/playerPhysics/floor';
+import { STEP_UP } from '@/game/playerPhysics/body';
 import { playerState } from '@/game/playerState';
+import { lookOf } from '@/game/prisoners/rules';
+import { topUnder } from '@/game/solidGeometry';
+import { furnitureOf } from '@/game/solids';
+import type { FigureLook, PlacedBuilding } from '@/game/types';
 import Dressing from './Dressing';
 import RiggedFigure from '../character/RiggedFigure';
 import { useWorldFrame } from './useWorldFrame';
@@ -46,21 +54,34 @@ function Walls({ def }: { def: InteriorDef }) {
 // (see that table's own header comment for why). `localX`/`localZ`/`yaw`
 // are the SAME numbers findTarget's own interact-range check (game/interaction/) uses, so
 // the rendered figure and the "Talk to X" prompt can never drift apart.
-function ResidentFigure({ resident, pocket }: { resident: InteriorResident; pocket: { x: number; z: number } }) {
-  const { npc, localX, localZ, yaw } = resident;
+const ResidentFigure = ({ resident: { npc, localX, localZ, yaw }, pocket }: { resident: InteriorResident; pocket: Spot }) => (
+  <Occupant look={npc.config} at={{ x: pocket.x + localX, z: pocket.z + localZ }} pocket={pocket} yaw={yaw} />
+);
+
+interface Spot { x: number; z: number }
+
+/** somebody who stands in the room, `up` on what is under them there, and looks the way they look, or at the player */
+function Occupant({ look, at, up = 0, pocket, yaw }: { look: FigureLook; at: Spot; up?: number; pocket: Spot; yaw: number }) {
   const group = useRef<THREE.Group>(null);
   const watch = useRef(atPost(yaw));
   useWorldFrame((_, dt) => {
-    keepWatch(watch.current, { x: pocket.x + localX, z: pocket.z + localZ, yaw }, playerState, dt);
+    keepWatch(watch.current, { ...at, yaw }, playerState, dt);
     if (group.current) group.current.rotation.y = figureTurn(watch.current.yaw);
   });
   return (
     <Suspense fallback={null}>
-      <group ref={group} position={[localX, 0, localZ]} rotation-y={figureTurn(yaw)}>
-        <RiggedFigure config={npc.config} clip="anim_r_restpose" lodExempt />
+      <group ref={group} position={[at.x - pocket.x, up, at.z - pocket.z]} rotation-y={figureTurn(yaw)}>
+        <RiggedFigure config={look} clip="anim_r_restpose" lodExempt />
       </group>
     </Suspense>
   );
+}
+
+/** whoever is locked up in here */
+function Prisoners({ jail, pocket }: { jail: PlacedBuilding; pocket: Spot }) {
+  const prisoners = useGameStore((s) => s.prisoners).filter((p) => p.jail === jail.id), spots = cellSpots(jail);
+  const under = ({ x, z }: Spot) => Math.max(0, topUnder(furnitureOf(jail), x, z, FOOTING, STEP_UP));
+  return prisoners.slice(0, spots.length).map((p, i) => <Occupant key={p.id} look={lookOf(p)} at={spots[i]} up={under(spots[i])} pocket={pocket} yaw={NORTH} />);
 }
 
 export default function BuildingInteriorRoom() {
@@ -81,6 +102,7 @@ export default function BuildingInteriorRoom() {
       <ambientLight {...def.glow} />
       <group position-y={FLOOR}>
         <Dressing of={def.furniture} />
+        {isJail(building.type) && <Prisoners jail={building} pocket={pocket} />}
         {resident && <ResidentFigure key={building.id} resident={resident} pocket={pocket} />}
       </group>
     </group>

@@ -192,7 +192,7 @@ class AudioManager {
    *  so this also serves as the cross-instance mute). G-09 · a voice of the bank that is not preloaded (a raider's,
    *  a defender's) is loaded first; an ambient bark is silent under 'mute barks'. G-13 · and the bank's snd067, the
    *  bomb ticking on Cedric's attack tower as it rolls (on demand too). */
-  playAt(name: SoundName | BarkLine | 'ticking_bomb', x: number, z: number, volume = 1) {
+  playAt(name: SoundName | BarkLine | 'ticking_bomb' | 'prison_door', x: number, z: number, volume = 1) {
     if (this.barksMuted && isBark(name)) return;
     const d = Math.hypot(x - playerState.x, z - playerState.z);
     const FULL = 14;

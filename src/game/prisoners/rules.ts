@@ -1,5 +1,6 @@
 // Prisoners (types/world.ts's Prisoner): whom one can bind, what they are called and look like, and how many a jail holds. Whom
 // the player leads is the one of them who is in no jail yet.
+import { memoLast } from '@/lib/memo';
 import { captainNo } from '../captains';
 import { buildingsIn } from '../byWorld';
 import { BUILDABLE_BY_ID, isJail } from '../data/buildables';
@@ -15,7 +16,7 @@ export const BINDABLE: ReadonlySet<EnemyKind> = new Set(['bandit', 'caster', 'sh
 export const placesIn = (type: string): number => BUILDABLE_BY_ID[type]?.jail ?? 0;
 
 /** the homestead's finished jails */
-export const jailsOf = (buildings: PlacedBuilding[]): PlacedBuilding[] => buildingsIn(buildings, null).filter((b) => isJail(b.type) && isBuilt(b));
+export const jailsOf = memoLast((buildings: PlacedBuilding[]): PlacedBuilding[] => buildingsIn(buildings, null).filter((b) => isJail(b.type) && isBuilt(b)));
 
 export const ledOne = (prisoners: readonly Prisoner[]): Prisoner | null => prisoners.find(({ jail }) => jail === null) ?? null;
 

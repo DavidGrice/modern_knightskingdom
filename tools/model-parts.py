@@ -215,6 +215,9 @@ MOVES = {
     '12_l407100': [('leaf', 2, [5])],
     '14_l453201': [('leaf', 2, [5])],
     '16_l453202': [('leaf', 2, [5])],
+    # and the same door of bars in the two jails, the tower's a degree ajar: its hinges are where they are on the door by itself
+    'oc6094-2': [('leaf', (51800, 43200, 33600), [30])],
+    'oc6094b5': [('leaf', (59794, 104000, 50203), [68])],
 }
 
 # A part without a shape of its own, that only holds others together
@@ -618,7 +621,8 @@ def moves_of(name, path, pictures):
             if to[2] * axle[0] - to[0] * axle[2] < 0:
                 axle = [-v for v in axle]
         elif what == 'leaf':
-            # its frame is on one side of it, and it opens to the other
+            # its frame is on one side of it, and it opens to the other (and hinges that are only a point stand upright)
+            axle = axle or [0, 1, 0]
             leaf, frame = ([at - about[i] for i, at in enumerate(middle(*box(of)))] for of in (parts, set(corners) - set(parts)))
             if axle[1] * (leaf[2] * frame[0] - leaf[0] * frame[2]) > 0:
                 axle = [-v for v in axle]

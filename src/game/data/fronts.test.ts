@@ -21,7 +21,7 @@ describe('the front of a placed piece', () => {
     look(EAST, ['warcart', 'oc6096-1']);
     // the shafts of the Blade Cart; what leans on the rack; doors, weapons, bars and shields of the original's own buildings,
     // and the doors of the homestead's
-    look(SOUTH, ['bladecart', 'weapons_rack', 'bed', 'stable', 'storehouse', 'stockpile', 'hut', 'forge', 'market_stall', 'oc6094-1', 'oc6094-2', 'oc6094b5', 'oc6095-1', 'oc6098-6']);
+    look(SOUTH, ['bladecart', 'weapons_rack', 'bed', 'stable', 'storehouse', 'stockpile', 'hut', 'forge', 'market_stall', 'c5_jail', 'c6_jail', 'oc6094-1', 'oc6094-2', 'oc6094b5', 'oc6095-1', 'oc6098-6']);
     // battlements, and the end of the Mobile Mangonel that has no wheels
     look(NORTH, ['stonewall', 'mc005', 'mc006', 'mc009', 'oc6032b3']);
   });

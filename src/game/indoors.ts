@@ -9,7 +9,7 @@ import { furnitureOf } from './solids';
 import type { PlacedBuilding } from './types';
 import { villagerMobs } from './villagerMobs';
 
-type Spot = { x: number; z: number };
+interface Spot { x: number; z: number }
 
 /** how far apart they stand, and how far from whoever lives there and from where the player comes in (metres) */
 const APART = 0.75, CLEAR_OF = 0.9;
@@ -28,6 +28,14 @@ const spotsOf = memoFor((b: PlacedBuilding): Spot[] => {
     }
   }
   return spots;
+});
+
+/** Where the prisoners of a jail stand in its room: at the back of it, behind the bars if it has any, and the first of them where
+ *  one sees them through the door in those. */
+export const cellSpots = memoFor((b: PlacedBuilding): Spot[] => {
+  const middle = pocketFor(b.type, b.id), { bars = -Infinity, furniture } = INTERIORS[b.type];
+  const seenAt = middle.x + (furniture.find(({ what }) => what === 'barredDoor')?.x ?? 0), aside = ({ x, z }: Spot) => Math.abs(x - seenAt) - z;
+  return spotsOf(b).filter(({ z }) => z - middle.z > bars).sort((a, c) => aside(a) - aside(c));
 });
 
 /** Where somebody stands in the house `b`, looking to its door; null if they are not in there, or it is too full of others.
