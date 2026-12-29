@@ -21,7 +21,11 @@
     "radius (213-352m across the nine templates — see PHASE_STATUS.md's",
     "corrected gap #1). recentreAt is the hysteresis distance: rebuild only",
     "once the player has moved this far from the window's current centre,",
-    "not every frame.",
+    "not every frame. amongBricks is the cell size in the places the game",
+    "has laid itself: the ways of the Queen's maze and the galleries of the",
+    "Jewel Deeps are 2.8m wide between hedges and timbers, which with 0.55m",
+    "kept off either side leaves room for a 1m cell only where it happens to",
+    "lie just so, and always for one of half a metre.",
     "crypt: fixed, but sized per-descent from the generated room layout, not",
     "from a static number here — see iteration 2.6.",
     "maxStep is read by iteration 2.5's height rasterization, not yet by",
@@ -29,7 +33,7 @@
     "the same number rather than each hardcoding their own."
   ],
   "home": { "mode": "fixed", "halfExtent": 200, "cellSize": 1.0 },
-  "destination": { "mode": "window", "halfExtent": 48, "cellSize": 1.0, "recentreAt": 24, "maxStep": 0.6 },
+  "destination": { "mode": "window", "halfExtent": 48, "cellSize": 1.0, "amongBricks": 0.5, "recentreAt": 24, "maxStep": 0.6 },
   "crypt": { "mode": "fixed", "cellSize": 1.0 },
   "avoidance": {
     "_doc": [

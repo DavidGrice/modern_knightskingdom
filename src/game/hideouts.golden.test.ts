@@ -377,6 +377,8 @@ describe("golden: the travel map's points of interest", () => {
         "template-07 - template-07 2830 977.5 3.142 You travel to the Frozen Pass.",
         "template-08 - template-08 3172 1003 3.142 You travel to the Old Ruins.",
         "template-09 - template-09 3400 824 3.142 You travel to the Far Meadow.",
+        "queens-gardens - queens-gardens 7008.5 1078 0.316 You travel to the Queen's Gardens.",
+        "jewel-deeps - jewel-deeps 8503.5 1052.5 0.216 You travel to the Jewel Deeps.",
         "challenge-1 - challenge-1 -4200 -4287.5 3.142 You travel to Challenge Ground I.",
         "challenge-2 -   Challenge Ground II is not open to you yet. It opens once you finish Richard's Challenge I at Challenge Ground I.",
         "challenge-3 -   Challenge Ground III is not open to you yet. It opens once you finish Richard's Challenge II at Challenge Ground II.",
@@ -393,8 +395,8 @@ describe("golden: the travel map's points of interest", () => {
 });
 
 describe('golden: the save', () => {
-  // changed: `hideouts`, and after it `road` and `chronicle`, last of the table (base: jailPaint, then the stable's two)
+  // changed: `hideouts`, and after it `road`, `chronicle` and `prisoners`, last of the table (base: jailPaint, then the stable's two)
   it("its fields, in their order", () => {
-    expect(Object.keys(JSON.parse(JSON.stringify(game().toSave()))).join(' ')).toMatchInlineSnapshot(`"version character difficulty inventory xp unlocks completedQuests questProgress buildings timeOfDay dayCount sideQuest trackedQuest deeds bestiary challengeTiers plots gateOpen buildingHp reputation destination visitedWorlds discoveredPois loreSeen defeatedCedric cedricCaptures cedricCapturedAtDay alliance allegiance completedSideQuests landTier keep sites workshop builtSets falconTamed companionRecruited companion betrayedCedric betrayedLeo guild guildRanks skillTree mosaic attrSpent dyes durability marketState perks stats claimedWorlds settlements caravans cultivatedPlots waterworks customBlueprints lastTaxAt villagers armory pieces treasureOpened dragonSeen dragonSieges dragonRouted blackDragonSieges blackDragonRouted cedricSieges cedricRouted plunder campaign jailPaint hideouts road chronicle sizes stabled mounts savedAt"`);
+    expect(Object.keys(JSON.parse(JSON.stringify(game().toSave()))).join(' ')).toMatchInlineSnapshot(`"version character difficulty inventory xp unlocks completedQuests questProgress buildings timeOfDay dayCount sideQuest trackedQuest deeds bestiary challengeTiers plots gateOpen buildingHp reputation destination visitedWorlds discoveredPois loreSeen defeatedCedric cedricCaptures cedricCapturedAtDay alliance allegiance completedSideQuests landTier keep sites workshop builtSets falconTamed companionRecruited companion betrayedCedric betrayedLeo guild guildRanks skillTree mosaic attrSpent dyes durability marketState perks stats claimedWorlds settlements caravans cultivatedPlots waterworks customBlueprints lastTaxAt villagers armory pieces treasureOpened dragonSeen dragonSieges dragonRouted blackDragonSieges blackDragonRouted cedricSieges cedricRouted plunder campaign jailPaint hideouts road chronicle prisoners sizes stabled mounts savedAt"`);
   });
 });

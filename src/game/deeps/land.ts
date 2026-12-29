@@ -14,7 +14,7 @@ const STUD = 8 * UNIT, COURSE = 9.6 * UNIT;
 export const LAND = { half: 544, cell: 8 } as const;
 /** the floor of the quarry */
 export const YARD: Area = { x: -48, z: 0, w: 96, d: 72 };
-/** what of the land has the mine under it: no ground, but a roof (whoever is down there stands on another floor) */
+/** what of the land has the mine under it: it is a ground of its own, that lies over the mine's (ground.ts) */
 export const OVER: Area = { x: -104, z: -240, w: 216, d: 240 };
 /** the shaft that lets the daylight fall onto the lake, as wide as a cell of the mesh, and the course the hill ends at there */
 export const SHAFT = { x: 8, z: -144, w: 8, d: 8, top: 30 } as const;
@@ -42,19 +42,24 @@ const slope = (z: number): [from: number, to: number] => {
 export const hilltop = (x: number, z: number): number => 12.6 + 2.2 * rolling(x, z) + 2.5 * smoothstep(-z, 60, 260);
 
 export function landAt(x: number, z: number): number {
-  // (it falls away again far off, out of anybody's sight)
-  const ends = 1 - smoothstep(Math.hypot(x, z + 20), LAND.half - 170, LAND.half + 20);
+  // (it falls away again far off, to the plain that is all round, as low as the quarry's floor)
+  const ends = 1 - smoothstep(Math.hypot(x, z + 20), LAND.half - 180, LAND.half - 28);
   const hill = hilltop(x, z) * smoothstep(intoTheHill(x, z), ...slope(z)) * ends;
   // round the shaft it is level, for a winding tower to stand on
   const near = 1 - smoothstep(Math.max(Math.abs(x - SHAFT.x - SHAFT.w / 2), Math.abs(z - SHAFT.z - SHAFT.d / 2)), 20, 60);
   return hill + (SHAFT.top * COURSE + LAID * 3.2 * UNIT - hill) * near;
 }
 
-/** the same, as the mesh has it: between the corners of its cells it is even */
+/** the same, as the mesh has it: each of its cells is two even triangles, which meet from its south-west to its north-east */
 export function onMesh(x: number, z: number): number {
   const { cell } = LAND, x0 = Math.floor(x / cell) * cell, z0 = Math.floor(z / cell) * cell, u = (x - x0) / cell, v = (z - z0) / cell;
-  const west = landAt(x0, z0) * (1 - v) + landAt(x0, z0 + cell) * v, east = landAt(x0 + cell, z0) * (1 - v) + landAt(x0 + cell, z0 + cell) * v;
-  return west * (1 - u) + east * u;
+  const southWest = landAt(x0, z0 + cell), northEast = landAt(x0 + cell, z0);
+  if (u + v < 1) {
+    const corner = landAt(x0, z0);
+    return corner + u * (northEast - corner) + v * (southWest - corner);
+  }
+  const corner = landAt(x0 + cell, z0 + cell);
+  return corner + (1 - u) * (southWest - corner) + (1 - v) * (northEast - corner);
 }
 
 /** the middle of the way in, so far to the south: from the quarry it goes round the foot of the hill */

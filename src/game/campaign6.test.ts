@@ -584,7 +584,7 @@ describe('the jail, the player\'s own', () => {
   const at6 = (key: string, over = {}) => useGameStore.setState({ destination: VI, campaign: { [VI]: waitBeat(key) }, unlocks: [JAIL_UNLOCK], buildings: [], inventory: {}, ...over });
 
   it('offered by the Build Bar at home and at any ground, a jail as the Jail Cell is and at its price — locked till Richard gives it', () => {
-    expect([jail().fixture, jail().onlyAt, jail().jail, jail().cost, setOwning(PLAYER_JAIL)]).toEqual([undefined, undefined, true, BUILDABLE_BY_ID['oc6094-2'].cost, null]);
+    expect([jail().fixture, jail().onlyAt, jail().jail, jail().cost, setOwning(PLAYER_JAIL)]).toEqual([undefined, undefined, 3, BUILDABLE_BY_ID['oc6094-2'].cost, null]);
     for (const d of [null, V, VI, 'template-02']) expect(buildableHere(jail(), d)).toBe(true);
     // Challenge V done (the set his, in the workshop) does not give it: it is not painted yet
     expect(pieceLock(jail(), [], [JAIL_SET])).toBe('Richard the Strong gives it to you in his Challenge VI, at Challenge Ground VI');

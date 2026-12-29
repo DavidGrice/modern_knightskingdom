@@ -5,6 +5,9 @@ import { audio } from '@/lib/audio';
 import { COMPANION_ID } from '../data/companion';
 import { WORLD_DESTINATION_BY_ID } from '../data/worlds';
 import { dungeonState } from '../dungeon';
+import { useRoad } from '../encounters/folk';
+import { playerState } from '../playerState';
+import { ledFolk, stepLed } from '../prisoners/led';
 import { useGameStore } from '../store/gameStore';
 import type { CharacterConfig, PlacedBuilding, ResourceNodeState } from '../types';
 import { findTarget } from './findTarget';
@@ -73,6 +76,18 @@ describe('Tam beside the player', () => {
     Object.assign(tam, { x, z: z + 1.2 });
     useGameStore.setState({ companionRecruited: false });
     expect(offered(x, z, x, z + 2.4)).toBeNull();
+  });
+
+  it('and a prisoner behind him: whichever of the two he looks at', () => {
+    const { x, z } = AT;
+    Object.assign(playerState, { x, z, y: 0, yaw: Math.PI });
+    useGameStore.setState({ prisoners: [{ id: 1, kind: 'bandit', name: 'Wymond', band: null, day: 0, jail: null }] });
+    stepLed();
+    Object.assign(ledFolk()!, { x, z: z + 2 });
+    Object.assign(tam, { x: x + 1.2, z: z + 1.8 });
+    expect(offered(x, z, x, z + 2)?.[1]).toBe('Let him go');
+    expect(offered(x, z, tam.x, tam.z)).toEqual(TALK);
+    useRoad.setState({ folk: [] });
   });
 
   it('at a destination: the player\'s own site, the way home to one turned from him, the greeting to one who looks at him', () => {

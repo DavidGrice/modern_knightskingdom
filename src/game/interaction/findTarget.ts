@@ -4,7 +4,7 @@
 // cart) first; otherwise everything in reach scored by distance and facing, the best one taken.
 import * as THREE from 'three';
 import { useGameStore, TAX_COOLDOWN_MS } from '@/game/store/gameStore';
-import { LAND_TIERS, BUILDABLES, BUILDABLE_BY_ID, heightOf, labAssetId, maxHpFor, sizeFor, spotOnPiece, standsAt } from '@/game/data/buildables';
+import { LAND_TIERS, BUILDABLES, BUILDABLE_BY_ID, heightOf, isJail, labAssetId, maxHpFor, sizeFor, spotOnPiece, standsAt } from '@/game/data/buildables';
 import {
   CEDRIC_CAMP, CEDRIC_INTERACT_RANGE, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD,
   BROOK, EYE_HEIGHT, FISH_CAST_RANGE, INTERACT_RANGE, KEEP_CHEST_POS, KEEP_THRONE_POS, PLAYER_RADIUS,
@@ -53,6 +53,8 @@ import type { Target } from './types';
 import { climbTargetFor } from './climb';
 import { neighbor, neighborsWithin } from './neighbors';
 import { wayfarerFrom, wayfarers } from './wayfarers';
+import { captives, letGo } from './prisoners';
+import { ledOne } from '@/game/prisoners/rules';
 import { postLadders } from '../guardPost';
 
 // scratch for the facing score — requested 2026-07-31: consider() runs once per interact candidate (every
@@ -290,6 +292,8 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
 
   // the people of the open road, at home and in the other worlds, and what stands beside it
   for (const { x, y, z, t } of wayfarers(st.destination ?? null)) consider(x, z, y, t);
+  // whoever lies beaten, and with somebody bound to lead, the jails
+  for (const { x, y, z, t, range } of captives(st)) consider(x, z, y, t, range);
 
   // G-12b · the ground's own pieces: a site to raise, a piece to push or to hitch — what Richard's challenges ask of
   // the player there, and the Build Race's pieces — and G-13: an engine to man or fire, Challenge IV's. None could
@@ -325,8 +329,10 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
   // him, for a word of greeting (ROADMAP.md, "with Tam beside the player every E is \"Talk to Tam\""). Looked at level
   // with the player's own chest: an Agent's height is not the ground's under it.
   const squire = st.companionRecruited ? agentManager.get(COMPANION_ID) : undefined;
-  const tam: Target | null = squire && looksAt(squire.position.x, squire.position.z, p.y - 0.4) !== null
-    ? { id: COMPANION_ID, kind: 'talk_companion', duration: 0, actionable: true, label: 'Talk to Tam' } : null;
+  const atTam = squire ? looksAt(squire.position.x, squire.position.z, p.y - 0.4) : null, captive = letGo(st, looksAt);
+  // (and whom the player leads is there as much as he is: whichever of the two he looks at)
+  const along: Target | null = atTam !== null && atTam >= (captive?.score ?? -Infinity)
+    ? { id: COMPANION_ID, kind: 'talk_companion', duration: 0, actionable: true, label: 'Talk to Tam' } : captive?.t ?? null;
   // away visiting a template world: residents (Phase 20 — the court, their
   // horses, Cedric's camp all live out here now) take priority when within
   // reach; anywhere else in the instance, E returns home exactly as before
@@ -423,7 +429,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     // what the sweep above found of the ground's own pieces, then the people of a settlement, and Tam; with none in reach E
     // returns home — but by Richard's workbench, which is named instead
     if (best) return (best as { t: Target }).t;
-    const lives = neighbor(st, p, looksAt) ?? tam;
+    const lives = neighbor(st, p, looksAt) ?? along;
     if (lives) return lives;
     if (bench) return bench;
     // G-16b · mid-siege, home is a held act that gives the siege up: a stray E would have thrown away the siege and its
@@ -820,6 +826,8 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
       // a door prompt once finished — the Keep is just the first of these
       const def = INTERIORS[b.type];
       if (def && isBuilt(b)) {
+        // (with a prisoner at one's back the jail is for them)
+        if (isJail(b.type) && ledOne(st.prisoners)) continue;
         const enter: Target = { id: b.id, kind: 'interior_enter', duration: 0, actionable: true, label: `Enter ${doorLabelOf(b, st.villagers)}` };
         consider(b.x, b.z, 2.0, enter, def.enterRange);
         if (def.door) {
@@ -872,5 +880,5 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
   });
   // (Cedric's camp interaction moved into the destination branch above —
   // Phase 20 relocated his camp to The Rival Castle, template-05)
-  return best ? (best as { t: Target }).t : neighbor(st, p, looksAt) ?? tam;
+  return best ? (best as { t: Target }).t : neighbor(st, p, looksAt) ?? along;
 }

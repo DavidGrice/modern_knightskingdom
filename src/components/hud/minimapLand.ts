@@ -4,10 +4,11 @@
 import { clamp, ownToWorld } from '@/lib/math';
 import { memoLast } from '@/lib/memo';
 import { sizeOf, type ThingName } from '@/game/data/dressing';
-import { getMountedRegion, groundVersion, homeGroundY, visitedGroundAt, visitedGroundBounds } from '@/game/ground';
+import { getMountedRegion, groundVersion, homeGroundY, isBeneath, isTwofold, visitedGroundAt, visitedGroundBounds } from '@/game/ground';
 import { WORLD_HALF } from '@/game/data/world';
-import { isOpenWorld, type WorldDestination } from '@/game/data/worlds';
+import { isOpenWorld, isOwnPlace, type WorldDestination } from '@/game/data/worlds';
 import type { Setting } from '@/game/scenery';
+import { bricksOnMap } from './placePicture';
 
 export interface MapLand {
   /** the middle of the map, in the world */
@@ -15,6 +16,8 @@ export interface MapLand {
   z: number;
   /** metres from there to its edge */
   half: number;
+  /** metres to each side of the player on the small map, where that is less than NEAR */
+  near?: number;
   /** the picture, or null while the ground there is not laid */
   picture: HTMLCanvasElement | null;
 }
@@ -28,18 +31,26 @@ const LOWEST = 0.22, HIGHEST = 0.72;
 const MARGIN = 1.08;
 /** the small map shows no more than this many metres to each side of its middle: as much as all of the homestead */
 const NEAR = WORLD_HALF;
+/** and of a place the game has laid itself, whose walks and tunnels are a few steps wide, this many */
+const NEAR_BRICKS = 80;
 
-let painted: { place: string | null; version: number; land: MapLand } | null = null;
+let painted: { place: string | null; version: number; lands: Map<boolean, MapLand> } | null = null;
 
 /** The land where the player is, all of it: at `dest`, or at home (null). A visited place's map is its own, about its own
  *  middle: an open world's is the middle of its land, any other's (a challenge ground, the Crypt, the arena) its origin. */
 export function mapLand(dest: WorldDestination | null): MapLand {
   const place = dest?.id ?? null, version = groundVersion();
-  if (painted?.place !== place || painted.version !== version) painted = { place, version, land: paint(dest) };
-  return painted.land;
+  if (painted?.place !== place || painted.version !== version) painted = { place, version, lands: new Map() };
+  const { lands } = painted, down = isBeneath(), known = lands.get(down), other = !down;
+  // Of a mine under a hill there are two. The one that is not wanted yet is painted when the map is asked for the next time:
+  // it takes a moment, and whoever walks into the mine is not to be stopped by that.
+  if (known && isTwofold() && !lands.has(other)) lands.set(other, paint(dest, other));
+  const land = known ?? paint(dest, down);
+  lands.set(down, land);
+  return land;
 }
 
-function paint(dest: WorldDestination | null): MapLand {
+function paint(dest: WorldDestination | null, down: boolean): MapLand {
   if (!dest) {
     // only the raised land: the meadow round it is the map's own green
     const height = (x: number, z: number) => homeGroundY(x, z) || null;
@@ -49,13 +60,19 @@ function paint(dest: WorldDestination | null): MapLand {
   if (!b) return { ...dest.origin, half: dest.radius * MARGIN, picture: null };
   const { x, z } = isOpenWorld(dest.id) ? { x: (b.minX + b.maxX) / 2, z: (b.minZ + b.maxZ) / 2 } : dest.origin;
   const half = MARGIN * Math.max(x - b.minX, b.maxX - x, z - b.minZ, b.maxZ - z, 1);
-  return { x, z, half, picture: pictureOf(shadeLand(visitedGroundAt, x, z, half)) };
+  const picture = pictureOf(shadeLand((a, b) => visitedGroundAt(a, b, down), x, z, half)), own = isOwnPlace(dest.id), pen = own && picture.getContext('2d');
+  // (such a place is all that is laid there, and nothing of that is land)
+  if (pen) {
+    const scale = LAND_POINTS / (half * 2);
+    bricksOnMap(pen, dest.id, down, scale, (dest.origin.x - x + half) * scale, (dest.origin.z - z + half) * scale);
+  }
+  return { x, z, half, picture, ...(own && { near: NEAR_BRICKS }) };
 }
 
 /** The square of `land` that the map shows: all of it on the large one. Where that is too much to be read on the small one,
  *  it is what lies round the player there, as far as there is land. */
 export function mapView(land: MapLand, { x, z }: { x: number; z: number }, large: boolean): { x: number; z: number; half: number } {
-  const half = large ? land.half : Math.min(land.half, NEAR), room = land.half - half;
+  const half = large ? land.half : Math.min(land.half, land.near ?? NEAR), room = land.half - half;
   return { x: clamp(x, land.x - room, land.x + room), z: clamp(z, land.z - room, land.z + room), half };
 }
 

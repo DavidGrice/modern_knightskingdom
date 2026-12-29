@@ -27,6 +27,9 @@ export const AT_THE_READY: Stance = { rightarm: [-4, -3, -16], righthand: [0, 0,
 /** a prisoner's: both arms up before him, his hands empty */
 export const HANDS_UP: Stance = { leftarm: [-10, 70, 15], rightarm: [10, 70, -15] };
 
+/** ...and of one whose hands are bound: they are held together before them, and the rope goes round both (components/encounters/Roads.tsx) */
+export const BOUND: Stance = { leftarm: [30, -5, 0], rightarm: [-30, -5, 0] };
+
 /** What the left arm carries, and how: out before him, as the original's own men stand who have a shield. The ring of the
  *  hand is turned to what is to go through it: the grip of a bow and of the King's shield stands upright, that of the Bull's
  *  shield lies level. */

@@ -1,14 +1,15 @@
 // The light round the marked foes goes over the finished picture.
 import { createElement as h } from 'react';
 import { expect, it, vi } from 'vitest';
+import { worldEnv } from '@/game/env';
 import { useAppStore } from '@/game/store/appStore';
 import { mountScene } from '@/testing/scene';
 import { MarkOverlay } from './markOverlay';
 import PostProcessing from './PostProcessing';
 
-const done: unknown[] = [];
+const done: unknown[] = [], passes: unknown[] = [];
 vi.mock('three/examples/jsm/postprocessing/EffectComposer.js', () => ({
-  EffectComposer: class { addPass() {} setPixelRatio() {} setSize() {} dispose() {} render() { done.push('composed'); } },
+  EffectComposer: class { addPass(pass: unknown) { passes.push(pass); } setPixelRatio() {} setSize() {} dispose() {} render() { done.push('composed'); } },
 }));
 
 it.each(['performance', 'balanced'] as const)('draws the marks in every frame, after the world, with its camera: %s', async (graphicsQuality) => {
@@ -21,6 +22,18 @@ it.each(['performance', 'balanced'] as const)('draws the marks in every frame, a
   await world.frames(2);
   const drawn = graphicsQuality === 'balanced' ? 'composed' : world.scene;
   expect(done).toEqual([drawn, world.camera, drawn, world.camera]);
+  await world.unmount();
+  draws.mockRestore();
+});
+
+it('is wet in the rain, but not down in a mine', async () => {
+  passes.length = 0;
+  const draws = vi.spyOn(MarkOverlay.prototype, 'draw').mockImplementation(() => {});
+  useAppStore.setState(({ settings }) => ({ settings: { ...settings, graphicsQuality: 'balanced', aaMode: 'off' } }));
+  const world = await mountScene(h(PostProcessing)), wet = passes.map((pass) => (pass as { uniforms?: Record<string, { value: number }> }).uniforms?.rainAmount).find((amount) => amount)!;
+  const look = async (under: number) => { Object.assign(worldEnv, { rain: 0.8, under }); await world.frames(1); return wet.value; };
+  expect([await look(0), await look(0.5), await look(1), await look(0)]).toEqual([0.8, 0.4, 0, 0.8]);
+  Object.assign(worldEnv, { rain: 0, under: 0 });
   await world.unmount();
   draws.mockRestore();
 });

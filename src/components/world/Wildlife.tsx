@@ -127,7 +127,8 @@ function Falcon() {
     // hide. A tamed companion stays with you regardless of the hour — beyond
     // the flight path itself, the one other visible sign this is no longer
     // the ambient bird.
-    g.visible = tamed || (worldEnv.night < 0.6 && isMeadow(destination));
+    // (And nobody hears the wild one who is down in a mine.)
+    g.visible = tamed || (worldEnv.night < 0.6 && worldEnv.under <= 0.5 && isMeadow(destination));
     if (!g.visible) return;
     if (tamed) {
       // a tight, quick orbit a couple of metres over your head, distinct

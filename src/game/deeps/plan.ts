@@ -9,7 +9,7 @@ import { Color } from 'three';
 import { clamp01 } from '@/lib/math';
 import { mulberry32, pickWith } from '@/lib/rng';
 import { UNIT } from '@/lib/scale';
-import { BRICK, BRICKS, heap, lay, moved, pile, PLATES, small, turnedBy, type Area } from '../brickwork/lay';
+import { BRICK, BRICKS, heap, lay, moved, pile, PLATES, small, studsUnder, turnedBy, type Area } from '../brickwork/lay';
 import { COVERED, hollowAt, layRock, rockOf, rough, type Rock, type Seam } from '../brickwork/rock';
 import { bench, hipHigh, hipRoof } from '../brickwork/things';
 import type { Stone } from '../crafting/jewels';
@@ -245,6 +245,7 @@ function dripstones(rock: Rock, rnd: () => number): Brick[] {
       const way = rnd() * Math.PI * 2, far = 0.25 + rnd() * 0.62, x = Math.round(room.x + Math.cos(way) * room.rx * far), z = Math.round(room.z + Math.sin(way) * room.rz * far);
       const over = [[-1, -1], [0, -1], [-1, 0], [0, 0]].map(([i, k]) => hollowAt(rock, x + i, z + k));
       if (over.some((one) => !one || one[1] !== over[0]![1]) || taken.some(([a, b]) => Math.hypot(a - x, b - z) < 5)) continue;
+      if (GALLERIES.some(({ area }) => x > area.x - 2 && x < area.x + area.w + 2 && z > area.z - 2 && z < area.z + area.d + 2)) continue; // (its timbers are there)
       const [, ceil] = over[0]!, colours = name === 'lake' ? WET : name === 'hall' ? DEEP : NEAR[name], colour = pickWith(rnd, colours);
       if (ceil >= SHAFT.top || ceil - room.floor < 9) continue;
       const thick = 1 + Math.floor(rnd() * 2), thin = 1 + Math.floor(rnd() * 3), foot = upOf(ceil);
@@ -260,14 +261,15 @@ function dripstones(rock: Rock, rnd: () => number): Brick[] {
 export interface Cart { x: number; z: number; course: number; turn: number; jewels: readonly Stone[] }
 export const CARTS: readonly Cart[] = [
   { x: TURN.x, z: 34, course: 0, turn: 0, jewels: ['ruby', 'sapphire', 'emerald', 'diamond'] },
-  { x: TURN.x, z: TURN.z, course: 0, turn: 1, jewels: ['sapphire', 'diamond'] },
   { x: -72, z: TURN.z, course: 0, turn: 1, jewels: ['ruby'] },
+  // (two of them, one behind the other: on the turntable, one would be in the way of all who come in)
+  { x: 21, z: TURN.z, course: 0, turn: 1, jewels: ['sapphire', 'diamond'] },
   { x: 30, z: TURN.z, course: 0, turn: 1, jewels: ['emerald', 'ruby'] },
 ];
 /** how high the box of a cart stands over the floor, in plates: over the rail and the wheels */
 export const CART_UP = 3;
 const cart = ({ x, z, course, turn }: Cart): Brick[] => moved(turnedBy([
-  ...[-1.5, 1.5].flatMap((off) => [-1, 1].flatMap((side) => pile('cylindrical/04_l614100', side * GAUGE, off, 1, 2, DARK))),
+  ...[-1, 1].flatMap((side) => pile('cylindrical/04_l614100', side * GAUGE, 0, 1, 2, DARK)),
   { what: 'scenery/l301500', at: [0, CART_UP, 0] },
 ], turn), x, upOf(course), z);
 
@@ -282,18 +284,20 @@ const GOODS: readonly [what: Brick['what'], x: number, z: number, course: number
   ['scenery/l473800', 88, -45.5, 3, 2], ['scenery/l248900', -84, -34, 0, 0], ['scenery/l301500', -67.5, -146, -12, 0], ['scenery/l473800', 26, -205.5, -18, 1], ['scenery/l473800', -2, -206.5, -18, 3],
 ];
 
-/** the winding tower over the shaft: a wall round it, four posts, and a roof over the wheel */
-export const TOWER = { x: SHAFT.x + SHAFT.w / 2, z: SHAFT.z + SHAFT.d / 2, high: 13 } as const;
+/** the winding tower over the shaft: a wall round it, four posts, and a roof over the wheel, whose axle is so many plates up */
+const TOWER_HIGH = 13, BEAMS = Math.ceil(TOWER_HIGH / 3) * 9;
+export const TOWER = { x: SHAFT.x + SHAFT.w / 2, z: SHAFT.z + SHAFT.d / 2, high: TOWER_HIGH, axle: upOf(SHAFT.top) + BEAMS - 4.5 } as const;
 function tower(rnd: () => number): Brick[] {
   const up = upOf(SHAFT.top), { x, z, high } = TOWER, out = SHAFT.w / 2, wall = { x: -out - 2, z: -out - 2, w: 2 * out + 4, d: 2 * out + 4 };
   const posts = [[-1, -1], [1, -1], [-1, 1], [1, 1]].flatMap(([i, k]) => (
     Array.from({ length: Math.ceil(high / 3) }, (_, n): Brick => ({ what: 'basic/28_l3014500', at: [i * (out + 3), n * 9, k * (out + 3)], colour: WOOD[(n + i + 1) % 3] }))
   ));
-  const top = Math.ceil(high / 3) * 9, over: Area = { x: -out - 4, z: -out - 4, w: 2 * out + 8, d: 2 * out + 8 };
+  const top = BEAMS, over: Area = { x: -out - 4, z: -out - 4, w: 2 * out + 8, d: 2 * out + 8 };
   return moved([
     ...heap(small(BRICKS, 16, 2), wall, 0, 3, STONE, rnd, (sx, _, sz) => Math.max(Math.abs(sx + 0.5), Math.abs(sz + 0.5)) > out),
     ...posts, ...lay(small(BRICKS, 20, 2), over, top, WOOD, rnd, (sx, sz) => Math.max(Math.abs(sx + 0.5), Math.abs(sz + 0.5)) > out + 2),
-    // two beams that the wheel hangs in
+    // two beams, and what hangs from them to hold the wheel's axle
+    ...[-2, 2].flatMap((off) => pile('basic/00_l300500', off + (off < 0 ? 0.5 : -0.5), 0, top - 2 * BRICK, 2, DARK)),
     ...[-2, 2].map((off): Brick => ({ what: 'basic/22_l611200', at: [off + (off < 0 ? 0.5 : -0.5), top, 0], colour: DARK })),
     ...lay(PLATES, over, top + BRICK, [DARK], rnd), ...moved(hipRoof(over.w, over.d, '#8a3a24'), 0, top + BRICK + 1, 0),
   ], x, up, z);
@@ -337,7 +341,8 @@ const spoil = (r: number, colours: readonly string[], rnd: () => number): Brick[
   small(BRICKS, 8, 2), { x: -r, z: -r, w: 2 * r, d: 2 * r }, 0, r, colours, rnd, (x, y, z) => Math.hypot(x + 0.5, z + 0.5) < (r - y) * (0.85 + 0.25 * rough(x, z, 2, r)),
 );
 
-/** a mushroom of the emerald's chamber */
+/** the mushrooms of the emerald's chamber: where they stand, and how high */
+const MUSHROOMS = [[76, -46, 2], [74, -61, 3], [92, -64, 2], [90, -40, 1], [78, -66, 1], [98, -56, 1]] as const;
 const mushroom = (high: number, colour: string): Brick[] => [
   ...pile('cylindrical/02_l458900', 0, 0, 0, high, '#d9d2bd'), { what: 'cylindrical/08_l474000', at: [0, high * BRICK, 0], colour }, { what: 'cylindrical/04_l614100', at: [0, high * BRICK + 1, 0], colour },
 ];
@@ -348,8 +353,8 @@ const table = (): Brick[] => [
   ...lay(small(PLATES, 16, 4), { x: -4, z: -2, w: 8, d: 4 }, BRICK, WOOD, mulberry32(2)),
 ];
 
-/** All of the Jewel Deeps: the rock, the floors in it, and what has been built there. */
-export function deeps(): { rock: Rock; faces: Brick[]; floors: Brick[]; works: Brick[] } {
+/** All of the Jewel Deeps: the rock, the floors in it, what has been built there, and the crystals. */
+export function deeps(): { rock: Rock; faces: Brick[]; floors: Brick[]; works: Brick[]; crystals: Brick[] } {
   const rnd = mulberry32(29), rock = deepRock(), { sleepers, rails } = tracks();
   const inFloor = new Set(sleepers.flatMap(({ at: [x, , z], turn }) => Array.from({ length: 6 }, (_, i) => (
     turn ? `${Math.floor(x)} ${z - 3 + i}` : `${x - 3 + i} ${Math.floor(z)}`
@@ -365,57 +370,101 @@ export function deeps(): { rock: Rock; faces: Brick[]; floors: Brick[]; works: B
     ...lay(small(PLATES, 24), { x: TURN.x - BOARDS, z: TURN.z - BOARDS, w: 2 * BOARDS, d: 2 * BOARDS }, LAID - 1, WOOD, rnd, onTurntable), ...sleepers,
   ];
   const put = (bricks: readonly Brick[], x: number, course: number, z: number): Brick[] => moved(bricks, x, upOf(course), z);
+  // (each work by a chance of its own: or a stone more in the rock, and all of them are laid anew)
+  const by = (work: number) => mulberry32(290 + work);
   return {
     rock,
     faces: inTorchlight(faces),
     floors: inTorchlight(under),
+    crystals: CRYSTALS.flatMap(({ bricks }) => bricks),
     works: [
-      ...rails, ...frames(), ...bridge(rnd), ...dripstones(rock, rnd), ...CARTS.flatMap(cart), ...tower(rnd),
+      ...rails, ...frames(), ...bridge(by(1)), ...dripstones(rock, by(2)), ...CARTS.flatMap(cart), ...tower(by(3)),
       ...GOODS.map(([what, x, z, course, turn]): Brick => ({ what, at: [x, upOf(course), z], turn })),
       // the rails on the turntable
       ...[-GAUGE, GAUGE].map((side): Brick => ({ what: 'tiles/08_l416200', at: [TURN.x, upOf(0), TURN.z + side], colour: IRON })),
-      ...put(hut(rnd), HUT.x, 0, HUT.z), ...put(spoil(6, OCHRE, rnd), -36, 0, 46), ...put(sorting(rnd), SORTING.x, 0, SORTING.z), ...put(timber(), 8, 0, 14), ...put(timber(), -40, 0, 8), ...put(spoil(4, RUST, rnd), 38, 0, 12), ...put(spoil(4, DEEP, rnd), 44, 0, -58),
+      ...put(hut(by(4)), HUT.x, 0, HUT.z), ...put(spoil(6, OCHRE, by(5)), -36, 0, 46), ...put(sorting(by(6)), SORTING.x, 0, SORTING.z), ...put(timber(), 8, 0, 14), ...put(timber(), -40, 0, 8), ...put(spoil(4, RUST, by(7)), 38, 0, 12), ...put(spoil(4, DEEP, by(8)), 44, 0, -58),
       ...put(table(), 27, 0, -56), ...put(bench(WOOD[0], DARK), 27, 0, -60), ...put(turnedBy(bench(WOOD[2], DARK), 2), 27, 0, -52),
-      ...([[76, -46, 2], [74, -61, 3], [92, -64, 2], [90, -40, 1], [78, -66, 1], [98, -56, 1]] as const).flatMap(([x, z, high]) => put(mushroom(high, high > 1 ? '#3fae5c' : '#8fd06a'), x + 0.5, 3, z + 0.5)),
+      ...MUSHROOMS.flatMap(([x, z, high]) => put(mushroom(high, high > 1 ? '#3fae5c' : '#8fd06a'), x + 0.5, CHAMBERS.emerald.floor, z + 0.5)),
     ],
   };
 }
 
-/** A crystal in the rock: which jewel it is of, where its foot is (metres), how high and how thick it is, and which way it
- *  leans (0 to 1 of a quarter turn, towards `way`). */
-export interface Crystal { jewel: Stone; x: number; y: number; z: number; high: number; r: number; lean: number; way: number }
+/** the colour of each jewel, as light shines through it */
+export const COLOURS: Readonly<Record<Stone, string>> = { ruby: '#f01030', sapphire: '#1c58ff', emerald: '#0fb850', diamond: '#b4d0ea' };
 
-/** The crystals of all four chambers: by the wall in clusters, the largest of its kind in the middle of the diamonds', and
- *  small ones here and there along the galleries, for whoever looks about. */
-export const CRYSTALS: readonly Crystal[] = (() => {
-  const rnd = mulberry32(41), found: Crystal[] = [];
-  const cluster = (jewel: Stone, x: number, z: number, course: number, size: number, many: number, from?: number) => {
-    for (let i = 0; i < many; i++) {
-      const way = from === undefined ? (i / many + rnd() * 0.1) * Math.PI * 2 : from + (rnd() - 0.5) * 2.2, far = i ? 0.35 + rnd() * 0.5 : 0, high = size * (i ? 0.35 + rnd() * 0.4 : 1);
-      const one: Crystal = {
-        jewel, x: x * STUD + Math.cos(way) * far * size * 0.5, y: heightOf(course) - 0.05, z: z * STUD + Math.sin(way) * far * size * 0.5,
-        high, r: high * (0.13 + rnd() * 0.05), lean: i ? 0.12 + rnd() * 0.32 : from === undefined ? 0 : 0.12 + rnd() * 0.12, way,
-      };
-      if (hollow(Math.floor(one.x / STUD), Math.floor(one.z / STUD))?.[0] === course) found.push(one);
-    }
+/** A brick 2 by 2 studs wide that runs out into one stud, and one that is upright at one of its corners and runs up to that.
+ *  Which corner that is, by its turns: north-east, north-west, south-west, south-east. */
+const POINT = 'wedge/22_l368800', LEANS = 'wedge/28_l368500', BLOCK = 'basic/26_l300300', BUD = 'castle_accessories/00_l3015300';
+const CORNERS: readonly (readonly [x: number, z: number])[] = [[1, -1], [-1, -1], [-1, 1], [1, 1]];
+/** ...and such a one at (x, z) that leans towards (toX, toZ) */
+const leaning = (x: number, up: number, z: number, toX: number, toZ: number): Brick => (
+  { what: LEANS, at: [x, up, z], turn: CORNERS.findIndex(([i, k]) => i === (toX < x ? -1 : 1) && k === (toZ < z ? -1 : 1)), colour: '' }
+);
+
+/** A cluster of crystals in the rock: which jewel they are of, the middle of the highest of them (studs), and the course they
+ *  stand on. They are laid of the original's steep slopes, and its jewels grow round their feet. */
+export interface Cluster { jewel: Stone; x: number; z: number; course: number; bricks: readonly Brick[] }
+
+/** The crystals of all four chambers: by the wall in clusters, and in each chamber a great one with others round it, the largest in
+ *  the diamonds'. */
+export const CRYSTALS: readonly Cluster[] = (() => {
+  const rnd = mulberry32(41), found: Cluster[] = [], tint = new Color();
+  // none grow where something else stands
+  const taken = new Set([
+    ...GOODS.flatMap(([what, x, z, , turn]) => studsUnder({ what, at: [x, 0, z], turn })).flatMap(([x, z]) => [0, 0.5].flatMap((i) => [0, 0.5].map((k) => `${Math.floor(x + i)} ${Math.floor(z + k)}`))),
+    ...MUSHROOMS.flatMap(([x, z]) => Array.from({ length: 9 }, (_, i) => `${x - 1 + (i % 3)} ${z - 1 + Math.floor(i / 3)}`)),
+  ]);
+  /** whether there is room for one so many studs wide (their north-west corner: x, z), and so many courses high; if so, it is taken */
+  const take = (x: number, z: number, wide: number, course: number, high: number): boolean => {
+    const on = Array.from({ length: wide * wide }, (_, i) => [x + (i % wide), z + Math.floor(i / wide)] as const);
+    if (on.some(([i, k]) => { const space = hollow(i, k); return !space || space[0] !== course || space[1] <= course + high || taken.has(`${i} ${k}`); })) return false;
+    for (const [i, k] of on) taken.add(`${i} ${k}`);
+    return true;
   };
+  /** `high`: of the highest, which reaches `broad` studs to each side of its middle, and `many` stand round it */
+  const cluster = (jewel: Stone, x: number, z: number, course: number, high: number, many: number, broad: 1 | 2 = 2) => {
+    const bricks: Brick[] = [], up = upOf(course);
+    /** (no two are as bright, and each is the brighter the nearer to its point) */
+    const grown = (some: readonly Brick[], courses: number) => {
+      const bright = 0.62 + rnd() * 0.38;
+      bricks.push(...some.map((one): Brick => ({ ...one, colour: `#${tint.set(COLOURS[jewel]).multiplyScalar(bright * Math.min(1, 0.55 + 0.45 * (one.at[1] - up + BRICK) / (courses * BRICK))).getHexString()}` })));
+    };
+    if (!take(x - broad, z - broad, 2 * broad, course, high)) return;
+    grown(broad === 1 ? [...pile(BLOCK, x, z, up, high - 2, ''), ...pile(POINT, x, z, up + (high - 2) * BRICK, 1, '')] : [
+      ...CORNERS.flatMap(([i, k]) => [...pile(BLOCK, x + i, z + k, up, high - 5, ''), leaning(x + i, up + (high - 5) * BRICK, z + k, x, z)]), ...pile(POINT, x, z, up + (high - 2) * BRICK, 1, ''),
+    ], high);
+    for (let i = 0; i < many; i++) {
+      // those that lean on it first, and the jewels last
+      const share = i / many, what = share < 0.4 ? 'leaning' : share < 0.6 ? 'point' : 'bud', wide = what === 'bud' ? 1 : 2, on = what === 'bud' ? 0 : Math.floor(rnd() * Math.max(1, high - 3) * 0.6);
+      for (let tries = 0; tries < 12; tries++) {
+        const way = rnd() * Math.PI * 2, far = broad + (what === 'bud' ? 0.5 + rnd() * (1.5 + broad) : 1 + rnd() * tries * 0.25);
+        const [mx, mz] = [x + Math.cos(way) * far, z + Math.sin(way) * far].map((v) => (wide === 1 ? Math.floor(v) + 0.5 : Math.round(v)));
+        const courses = on + (what === 'leaning' ? 3 : what === 'point' ? 2 : 1);
+        if (!take(mx - wide / 2, mz - wide / 2, wide, course, courses)) continue;
+        const top = up + on * BRICK, foot = pile(BLOCK, mx, mz, up, on, '');
+        grown(what === 'bud' ? pile(BUD, mx, mz, up, 1, '', i % 4) : [...foot, what === 'point' ? { what: POINT, at: [mx, top, mz], colour: '' } : leaning(mx, top, mz, x, z)], courses);
+        break;
+      }
+    }
+    found.push({ jewel, x, z, course, bricks });
+  };
+  const { ruby, sapphire, emerald, diamond } = CHAMBERS;
+  cluster('diamond', diamond.x, diamond.z - 3, diamond.floor, 12, 26);
+  cluster('sapphire', sapphire.x - 4, sapphire.z - 2, sapphire.floor, 8, 16);
+  cluster('ruby', ruby.x - 6, ruby.z - 7, ruby.floor, 8, 16);
+  cluster('emerald', emerald.x + 6, emerald.z - 5, emerald.floor, 8, 16);
   for (const jewel of JEWELLED) {
-    const room = CHAMBERS[jewel], { x, z, rx, rz, floor } = room, many = jewel === 'diamond' ? 7 : 8;
+    const room = CHAMBERS[jewel], { x, z, rx, rz, floor } = room, many = jewel === 'diamond' ? 8 : 9;
     for (let i = 0; i < many; i++) {
       const way = (i + 0.5 + (rnd() - 0.5) * 0.5) / many * Math.PI * 2;
       // outwards from the middle to the wall
       let far = 0.5;
-      while (outOf(room, x + Math.cos(way) * rx * far, z + Math.sin(way) * rz * far) < 0.93) far += 0.02;
-      const at = [x + Math.cos(way) * rx * far, z + Math.sin(way) * rz * far] as const;
+      while (outOf(room, x + Math.cos(way) * rx * far, z + Math.sin(way) * rz * far) < 0.87) far += 0.02;
+      const at = [Math.round(x + Math.cos(way) * rx * far), Math.round(z + Math.sin(way) * rz * far)] as const;
       if (GALLERIES.some(({ area }) => at[0] > area.x - 4 && at[0] < area.x + area.w + 4 && at[1] > area.z - 3 && at[1] < area.z + area.d + 3)) continue;
-      cluster(jewel, at[0], at[1], floor, 0.9 + rnd() * 1.1, 4 + Math.floor(rnd() * 3), way + Math.PI);
+      cluster(jewel, at[0], at[1], floor, 3 + Math.floor(rnd() * 5), 4 + Math.floor(rnd() * 5), 1);
     }
   }
-  const { x, z, floor } = CHAMBERS.diamond;
-  cluster('diamond', x, z - 3, floor, 4.6, 9);
-  cluster('sapphire', CHAMBERS.sapphire.x - 4, CHAMBERS.sapphire.z - 2, CHAMBERS.sapphire.floor, 2.4, 7);
-  cluster('ruby', CHAMBERS.ruby.x - 6, CHAMBERS.ruby.z - 7, 0, 2.1, 6);
-  cluster('emerald', CHAMBERS.emerald.x + 6, CHAMBERS.emerald.z - 5, CHAMBERS.emerald.floor, 2.2, 6);
   return found;
 })();
 
@@ -437,3 +486,10 @@ export function underAt(x: number, y: number, z: number): number {
 export const openLand = (x: number, z: number): boolean => (
   (x === SHAFT.x && z === SHAFT.z) || (x >= -32 && x < -16 && z >= -3 * LAND.cell && z < 0)
 );
+
+/** Which part of the place a brick is seen in: the open, the mine, or the mouth of the mine, which is seen from both. */
+export function partOf({ at: [x, up, z] }: Brick): 'open' | 'mouth' | 'deep' {
+  const { x: tx, z: tz } = CHAMBERS.turning;
+  if (z < 4 && z > tz - 14 && Math.abs(x - tx) < 16 && up < upOf(14)) return 'mouth';
+  return z > -20 || up > upOf(SHAFT.top) - 1 || (z > -46 && up > upOf(22)) ? 'open' : 'deep';
+}

@@ -9,7 +9,8 @@ import { rollBossLegendaryDrop } from '../bossEncounter';
 import { arenaState } from '../arena';
 import { KIND_XP, KIND_XP_RANGED, type EnemyKind } from '../data/enemies';
 import { resolveDuel } from './duel';
-import { foeCalled, type EnemyData } from './enemyStore';
+import { livesOn } from './beaten';
+import { foeCalled, useEnemyStore, type EnemyData } from './enemyStore';
 import { lootFor } from './loot';
 import { addGoods, raidHaul } from '../plunder';
 import { capital, listed } from '@/lib/words';
@@ -31,7 +32,10 @@ export type KillCause =
   /** a sworn defender — Defenders.tsx's own cascade, or the reasoner's engage_threat */
   | { by: 'defender'; villager: Pick<Villager, 'id' | 'name'> }
   /** an ordinary villager fighting back (the reasoner's engage_threat_villager) */
-  | { by: 'villager'; villager: Pick<Villager, 'name'> };
+  | { by: 'villager'; villager: Pick<Villager, 'name'> }
+  /** nobody: the player has beaten and bound him (prisoners/bind.ts). It is worth what striking him down is, but his purse
+   *  stays his; what he had taken from the stores does not. */
+  | { by: 'captured' };
 
 /** What a kill is worth and how it is announced. One row per cause. */
 interface KillRules {
@@ -91,6 +95,10 @@ const RULES: Record<KillCause['by'], KillRules> = {
     arena: false, xp: null, loot: true, finalStand: false, gold: true,
     line: (foe, _haul, who) => `${who} defeats ${foe}!`,
   },
+  captured: {
+    arena: false, xp: (kind) => KIND_XP[kind], loot: false, finalStand: false, gold: true,
+    line: (_foe, haul) => haul && `You take back what was stolen: ${haul}.`,
+  },
 };
 
 /** what a kill teaches the ally who made it: a defender's own level (`gainDefenderXp`), or Tam's
@@ -102,7 +110,8 @@ const ALLY_KILL_XP = 15;
  * that happens here, in one order for every cause: the enemy starts to fall, the kill is recorded, then the arena
  * tally, the experience, the purse, the line the player reads, and last whatever the kill sets in motion.
  *
- * Princess Storm is the one enemy this never kills: see the first lines of the body. And it is not for an enemy that
+ * Princess Storm is the one enemy this never kills: see the first lines of the body. Whoever is beaten and no worse lives on
+ * (beaten.ts), and nothing of this happens yet. And it is not for an enemy that
  * simply falls with nobody to credit (a raider whose wall comes down under it, skeletons at dawn: game/enemyAi/ and
  * game/directors/nightSkeletons.ts set `state = 'dying'` themselves for those).
  */
@@ -118,27 +127,31 @@ export function resolveEnemyKill(e: EnemyData, cause: KillCause): void {
     return;
   }
   const st = useGameStore.getState();
-  const rules = RULES[cause.by];
-  e.mob.state = 'dying';
-  e.mob.dieT = 0;
+  if (livesOn(e, cause.by, st)) return;
+  const rules = RULES[cause.by], captured = cause.by === 'captured';
+  if (!captured) {
+    e.mob.state = 'dying';
+    e.mob.dieT = 0;
+  }
   st.recordKill(e.kind);
   if (rules.arena && e.arena) arenaState.kills++;
   if (rules.xp) st.addXp('combat', rules.xp(e.kind));
   if (cause.by === 'defender') st.gainDefenderXp(cause.villager.id, ALLY_KILL_XP);
   let haul = '';
-  if (rules.loot) {
+  if (rules.loot || captured) {
     // hand over what this individual was actually carrying (rolled at spawn) — G-06: and a thief's haul from the
     // stores, every piece of it, taken back from this raid
-    const drop = lootFor(e);
+    const drop = captured ? { ...e.carried } : lootFor(e);
     st.addItems(drop, 'grant');
     if (!e.who) addGoods(raidHaul.recovered, e.carried);
     haul = listed(Object.entries(drop)
       .filter(([, n]) => (n ?? 0) > 0)
       .map(([id, n]) => amountOf(id as ItemId, n)));
   }
-  if (rules.line) st.notify(rules.line(foeCalled(e), haul, 'villager' in cause ? cause.villager.name : ''), rules.gold, 'swords');
+  const line = rules.line?.(foeCalled(e), haul, 'villager' in cause ? cause.villager.name : '');
+  if (line) st.notify(line, rules.gold, 'swords');
   // whoever strikes down a band's captain, the player or not, the band has to find another
-  if (e.leads) st.captainFalls(e.leads, e.raid);
+  if (e.leads) st.captainFalls(e.leads, e.raid, captured);
   // Cedric's Siege: only the sanctioned final stand ever permanently
   // defeats him — every other spawn of his kind flees well before 0 HP
   // (see game/enemyAi/movement.ts's flee-guard), so reaching this branch with
@@ -156,4 +169,5 @@ export function resolveEnemyKill(e: EnemyData, cause: KillCause): void {
   // Tam's lesson comes after the line, a defender's before the purse. That is the order each site already had:
   // "Tam defeats a raider!" is read before "Tam is level 2 now!", and a defender's two lines the other way round.
   if (cause.by === 'companion') st.gainCompanionXp(ALLY_KILL_XP);
+  if (captured) useEnemyStore.getState().remove(e.id);
 }

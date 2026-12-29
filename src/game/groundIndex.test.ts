@@ -177,6 +177,16 @@ describe('a straight way over the ground', () => {
   });
 });
 
+describe('a straight way through the ground from above', () => {
+  it('is stopped where it goes down through it, and not where it is beneath it from the edge on', () => {
+    const roof = indexGround(plate(0, 5, 0, 10, 0.1)); // between 4 m high in the west and 6 in the east
+    const met = (ay: number, by: number, from = -20, to = 20) => roof.meets(from, ay, 0, to, by, 0, true);
+    expect([met(1, 1), met(1, 1, -5, 5), met(1, 9, -5, 5)]).toEqual([null, null, null]); // under it, or up through it
+    expect(roof.meets(-20, 1, 0, 20, 1, 0)).toBeCloseTo(0.25, 5); // (which is under the ground, for whoever asks for that)
+    expect([met(9, 1), met(5, 5), met(20, -20, 0, 0)]).toEqual([0.5, 0.5, 15 / 40].map((t) => expect.closeTo(t, 5)));
+  });
+});
+
 describe('what stands in the way on the ground', () => {
   /** how wide the body is that walks about here */
   const R = 0.45;

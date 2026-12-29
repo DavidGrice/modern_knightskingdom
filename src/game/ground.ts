@@ -3,15 +3,16 @@
 //
 // There are two pieces of it. The homestead is flat, at 0, but for its raised land (components/world/TerrainRegions.tsx).
 // The place the player is visiting brings its own (TemplateWorld.tsx): a world's bake, the Crypt's floors, the arena's
-// sand. Whoever draws a piece lays it here once it stands, as the group that holds the ground AND NOTHING ELSE: anything
-// else in that group lifts whoever walks into it onto its top.
+// sand. It may bring two, one over the other, as a hill with a mine under it does. Whoever draws a piece lays it here once
+// it stands, as the group that holds the ground AND NOTHING ELSE: anything else in that group lifts whoever walks into it
+// onto its top.
 //
 // A leaf: three, data tables and the index. The store reads it (slices/buildSlice.ts), so nothing here may lead back to
 // the store. These functions lived in TemplateWorld.tsx once, whose imports do, and the game crashed on its first page
 // ("Cannot access 'useGameStore' before initialization").
 import * as THREE from 'three';
 import { BATTLE_DOME, STORM_WORLD } from './data/world';
-import { isOpenWorld, TEMPLATE_ARRIVAL_SPAWN } from './data/worlds';
+import { isOpenWorld, isOwnPlace, TEMPLATE_ARRIVAL_SPAWN } from './data/worlds';
 import { indexGround, type GroundIndex } from './groundIndex';
 import { valleyFrom, type Valley } from './valley';
 
@@ -20,7 +21,9 @@ interface Laid { root: THREE.Object3D; index?: GroundIndex }
 const sorted = (laid: Laid | null): GroundIndex | null => (laid ? (laid.index ??= indexGround(laid.root)) : null);
 
 let home: Laid | null = null;
-let visited: { region: string; ground: Laid | null; valley?: Valley | null; plain?: number | null } | null = null;
+/** the place being visited. `over`: a second piece of ground that lies over the first, the hill over a mine */
+interface Place { region: string; ground: Laid | null; over: Laid | null; valley?: Valley | null; plain?: number | null }
+let visited: Place | null = null;
 
 // ---- what changed ----
 
@@ -59,15 +62,51 @@ export function homeGroundY(x: number, z: number): number {
  *  up a hillside, and 0 is a fall through the bottom of the map */
 let lastY = 0;
 
-/** Lay the ground of the place the player has come to. `root` is null where there is none to stand on (0 is, then). */
-export function mountGround(region: string, root: THREE.Object3D | null): void {
-  visited = { region, ground: root && { root } };
+/** Where one floor lies over another, everybody in the place goes by the one the player is on: whoever is with them is there
+ *  too, and nobody else is about. Said by their walk (goByFloorOf). */
+let beneath = false;
+/** whether the player is under ground that lies over other ground: down in the mine, and not on the hill over it */
+export const isBeneath = (): boolean => beneath;
+/** feet that are no deeper than this under the upper ground are on it, or on their way up to it (metres): less than anybody
+ *  has over them who stands beneath it */
+const SUNK = 1.5;
+const ringOf = (far: number) => Array.from({ length: 8 }, (_, i) => [Math.sin(i * Math.PI / 4) * far, Math.cos(i * Math.PI / 4) * far] as const);
+/** it is told in time that somebody comes to it: from so far off (metres) */
+const COMING = [[0, 0], ...ringOf(1)] as const;
+/** and where there is an opening in it, a shaft or the mouth of a mine, it is no wider than twice this */
+const OPENING = ringOf(4.5);
+
+/** The player's feet are at (x, y, z). Before they are asked where they can go. */
+export function goByFloorOf(x: number, y: number, z: number): void {
+  const over = sorted(visited?.over ?? null);
+  if (!over) return;
+  const lies = ([dx, dz]: readonly [number, number]): boolean | null => {
+    const top = over.heightAt(x + dx, z + dz);
+    return top === null ? null : y < top - SUNK;
+  };
+  for (const near of COMING) {
+    const under = lies(near);
+    if (under !== null) { beneath = under; return; }
+  }
+  // It is open over them. If it goes on higher up on two sides, that is a shaft, and if nowhere, the open country. On their way
+  // through the mouth of a mine they are where they come from.
+  const round = OPENING.map(lies);
+  if (!round.includes(true)) beneath = false;
+  else if (round.some((under, i) => under && round[(i + 4) % 8])) beneath = true;
+}
+
+/** Lay the ground of the place the player has come to. `root` is null where there is none to stand on (0 is, then); `over` is
+ *  what lies over it, if anything does. */
+export function mountGround(region: string, root: THREE.Object3D | null, over: THREE.Object3D | null = null): void {
+  visited = { region, ground: root && { root }, over: over && { root: over } };
+  beneath = false;
   lastY = 0;
   changed();
 }
 
 export function unmountGround(): void {
   visited = null;
+  beneath = false;
   lastY = 0;
   changed();
 }
@@ -76,30 +115,46 @@ export function unmountGround(): void {
  *  load), and until then what is here belongs to the place he left: ask this first wherever that matters. */
 export const getMountedRegion = (): string | null => visited?.region ?? null;
 
-/** the visited ground's height at (x, z), or null where there is none */
-export function visitedGroundAt(x: number, z: number): number | null {
-  return sorted(visited?.ground ?? null)?.heightAt(x, z) ?? null;
-}
+/** the upper ground, for whoever is not beneath it */
+const upper = (): GroundIndex | null => (beneath ? null : sorted(visited?.over ?? null));
+
+const floorAt = (x: number, z: number): number | null => sorted(visited?.ground ?? null)?.heightAt(x, z) ?? null;
+
+/** The visited ground's height at (x, z), or null where there is none. Of two floors it is the one that is gone by. On the
+ *  upper one that is the lower wherever it has an opening or an end; but `down` there nothing is ground that the lower has
+ *  not, for that is rock (isInRock). */
+export const visitedGroundAt = (x: number, z: number, down = beneath): number | null => (
+  (down ? null : sorted(visited?.over ?? null)?.heightAt(x, z)) ?? floorAt(x, z)
+);
+/** whether there are two floors there, one over the other */
+export const isTwofold = (): boolean => !!visited?.over;
+
+/** Whether a spot is in the rock that the player is in the hollows of: under the upper ground, and with no floor. No box says
+ *  so, for what is solid of the rock is what one sees of it, its faces: whoever is put past them has all the room they want. */
+export const isInRock = (x: number, z: number): boolean => (
+  beneath && floorAt(x, z) === null && (sorted(visited?.over ?? null)?.heightAt(x, z) ?? null) !== null
+);
 
 /** where a body `r` wide to every side that goes to (x, z) stops for what is higher than `above` in the visited ground:
  *  groundIndex.ts's keepOff */
 export function keepOffVisitedGround(x: number, z: number, r: number, above: number): { x: number; z: number } | null {
-  const ground = sorted(visited?.ground ?? null);
-  return ground ? ground.keepOff(x, z, r, above) : { x, z };
+  const ground = sorted(visited?.ground ?? null), at = ground ? ground.keepOff(x, z, r, above) : { x, z }, over = upper();
+  return at && over ? over.keepOff(at.x, at.z, r, above) : at;
 }
 
 /** whether a body `r` wide to every side that stands at (x, z) is clear of what is higher than `above` in it */
 export const roomOnVisitedGround = (x: number, z: number, r: number, above: number): boolean => (
-  sorted(visited?.ground ?? null)?.roomAt(x, z, r, above) ?? true);
+  (sorted(visited?.ground ?? null)?.roomAt(x, z, r, above) ?? true) && (upper()?.roomAt(x, z, r, above) ?? true));
 
 /** how far the visited ground reaches, or null when there is none */
 export const visitedGroundBounds = (): GroundIndex['bounds'] => sorted(visited?.ground ?? null)?.bounds ?? null;
 
 /** Where people can live at `destination`: its valley, round the spot where a traveller arrives (game/valley.ts). Null
- *  while its ground is not laid, and at a place that names no such spot (the challenge grounds, the Crypt, the arena).
+ *  while its ground is not laid, and at a place that names no such spot (the challenge grounds, the Crypt, the arena) or is
+ *  nobody's to live in (the places the game has laid itself).
  *  Worked out when it is first asked for. */
 export function visitedValley(destination: string | null): Valley | null {
-  if (destination === null || visited?.region !== destination) return null;
+  if (destination === null || visited?.region !== destination || isOwnPlace(destination)) return null;
   if (visited.valley === undefined) {
     const arrival = TEMPLATE_ARRIVAL_SPAWN[destination], reach = arrival && visitedGroundBounds();
     visited.valley = reach ? valleyFrom(visitedGroundAt, reach, arrival) : null;
@@ -161,7 +216,12 @@ export function groundOnTheWay(
   world: string | null, ax: number, ay: number, az: number, bx: number, by: number, bz: number,
 ): number | null {
   if (world !== null) {
-    return visited?.region === world ? sorted(visited.ground)?.meets(ax, ay, az, bx, by, bz) ?? null : null;
+    if (visited?.region !== world) return null;
+    // (what flies into the mouth of a mine goes beneath the upper ground without ever having been over it)
+    const met = Math.min(
+      sorted(visited.ground)?.meets(ax, ay, az, bx, by, bz) ?? Infinity, upper()?.meets(ax, ay, az, bx, by, bz, true) ?? Infinity,
+    );
+    return met <= 1 ? met : null;
   }
   const hill = sorted(home)?.meets(ax, ay, az, bx, by, bz) ?? Infinity;
   const meadow = ay <= 0 ? 0 : by <= 0 ? ay / (ay - by) : Infinity;

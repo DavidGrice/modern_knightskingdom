@@ -5,7 +5,8 @@ import { wrapAngle } from '@/lib/math';
 import { teamPose, towTeam } from '../data/merchantTeam';
 import { keepWatch, yawTo } from '../facing';
 import { getNavGridOrNull, navBlocked, navSteer } from '../navgrid';
-import { playerState } from '../playerState';
+import { STEP_UP } from '../playerPhysics/body';
+import { overGround, playerState } from '../playerState';
 import { useRoad } from './onTheRoad';
 import type { Doing, Folk, Spot, Thing } from './types';
 
@@ -52,9 +53,14 @@ export function comeUp(f: Folk, pace: number, reach: number, patience: number, t
   f.nav = undefined;
   f.doing = { do: 'come', pace, reach, left: patience, then, tired };
 }
+/** they run, straight away from the player, for as long as they are there */
+export function flee(f: Folk, pace: number): void {
+  const dx = f.x - playerState.x, dz = f.z - playerState.z, off = Math.hypot(dx, dz) || 1;
+  go(f, [{ x: f.x + (dx / off) * AWAY, z: f.z + (dz / off) * AWAY }], pace, () => flee(f, pace));
+}
 /** a gesture, made once: whoever is walking stops for it */
-export function gesture(f: Folk, clip: string, seconds: number): void {
-  f.gesture = { clip, left: seconds, n: (f.gesture?.n ?? 0) + 1 };
+export function gesture(f: Folk, clip: string, seconds: number, how: { from?: number; timeScale?: number } = {}): void {
+  f.gesture = { ...how, clip, left: seconds, n: (f.gesture?.n ?? 0) + 1 };
 }
 
 /** near enough to a spot to make for the next (metres) */
@@ -62,21 +68,42 @@ const THERE = 0.9;
 /** the time they give themselves for a stretch: so many times what it takes in a straight line, and some seconds */
 const DETOURS = 2.5, GRACE = 8;
 const TURN_RATE = 5;
+/** whoever would get no more than this part of the way they are to go stands still */
+const EDGES = 0.25;
+/** so far they run before they look where the player is by now */
+const AWAY = 80;
 
 /** whether somebody could be at (x, z): inside a wall nobody walks on */
-const open = (region: string | null, x: number, z: number): boolean => {
+export const isOpen = (region: string | null, x: number, z: number): boolean => {
   if (region === null) return !navBlocked(x, z);
   const grid = getNavGridOrNull(region);
   return !grid?.inBounds(x, z) || grid.isWalkable(x, z);
 };
 
+/** Whether the player is up in a castle of another world, or on its bridge. Nobody of the road can come to him there: they know but
+ *  one floor, the ground, and would end up under his feet. */
+export const isAbove = (region: string | null): boolean => region !== null && overGround() > STEP_UP;
+
 /** one step towards a spot; how far off it is */
 function step(f: Folk, to: Spot, pace: number, dt: number): number {
   const { nx, nz, dist } = navSteer(f, to.x, to.z, dt);
-  const far = Math.min(pace * dt, dist), x = f.x + nx * far, z = f.z + nz * far;
-  if (open(f.region, x, z) || !open(f.region, f.x, f.z)) { f.x = x; f.z = z; f.going = pace; }
+  const far = Math.min(pace * dt, dist), ahead = { x: f.x + nx * far, z: f.z + nz * far };
+  // (at the corner of a house they go along its wall, or would stand there for good: until they are abreast of where they want to
+  // be, and no farther)
+  const along = (n: number) => Math.sign(n) * Math.min(far, Math.abs(n) * dist);
+  const goes = isOpen(f.region, f.x, f.z)
+    ? [ahead, { x: f.x + along(nx), z: f.z }, { x: f.x, z: f.z + along(nz) }].find((at) => isOpen(f.region, at.x, at.z)) : ahead;
+  if (goes && Math.hypot(goes.x - f.x, goes.z - f.z) > far * EDGES) { f.x = goes.x; f.z = goes.z; f.going = pace; }
   if (nx || nz) f.yaw += wrapAngle(Math.atan2(-nx, -nz) - f.yaw) * Math.min(1, dt * TURN_RATE);
   return dist;
+}
+
+/** How fast somebody goes who has to follow the player, `far` behind him and at `pace` until now: they let him get a little
+ *  ahead before they set out, and do not stop before they have caught up, or they would do both on every other step. */
+function followPace(far: number, pace: number): number {
+  if (far < 2.2) return 0;
+  if (far > 7) return 6;
+  return pace > 0 ? Math.min(pace, far > 4 ? 6 : 4.2) : far > 3.2 ? 4.2 : 0;
 }
 
 const watchPlayer = (f: Folk, dt: number) => keepWatch(f, { x: f.x, z: f.z, yaw: f.post }, playerState, dt);
@@ -85,11 +112,12 @@ const watchPlayer = (f: Folk, dt: number) => keepWatch(f, { x: f.x, z: f.z, yaw:
 export function stepFolk(f: Folk, dt: number): void {
   f.going = 0;
   if (f.gesture && (f.gesture.left -= dt) <= 0) f.gesture = undefined;
+  const d = f.doing;
   if (f.gesture || inTalk.with === f.id) {
-    if (inTalk.with === f.id || !(f.doing.do === 'stand' && f.doing.heedless)) watchPlayer(f, dt);
+    // (whoever is getting up to follow does it the way they lie)
+    if (inTalk.with === f.id || !(d.do === 'follow' || (d.do === 'stand' && d.heedless))) watchPlayer(f, dt);
     return;
   }
-  const d = f.doing;
   if (d.do === 'stand') {
     if (!d.heedless) watchPlayer(f, dt);
     return;
@@ -99,6 +127,13 @@ export function stepFolk(f: Folk, dt: number): void {
     if (Math.hypot(playerState.x - f.x, playerState.z - f.z) <= d.reach) { stand(f); d.then(); }
     else if (d.left <= 0) { stand(f); d.tired(); }
     else step(f, playerState, d.pace, dt);
+    return;
+  }
+  if (d.do === 'follow') {
+    if (!isAbove(f.region)) d.to = { x: playerState.x, z: playerState.z };
+    if (!d.to) return;
+    d.pace = followPace(Math.hypot(d.to.x - f.x, d.to.z - f.z), d.pace);
+    if (d.pace) step(f, d.to, d.pace, dt);
     return;
   }
   const next = d.to[0];

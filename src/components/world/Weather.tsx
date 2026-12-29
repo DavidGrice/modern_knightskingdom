@@ -126,14 +126,15 @@ export default function Weather() {
       worldEnv.mist += (mistTarget - worldEnv.mist) * Math.min(1, dt * 0.25);
       if (Math.abs(worldEnv.mist - mistTarget) < 0.01) worldEnv.mist = mistTarget;
 
-      audio.setLoop('rain', snowing ? 0 : worldEnv.rain * 0.45); // snowfall is silent
+      // snowfall is silent, and so is rain for whoever is under the ground
+      audio.setLoop('rain', snowing ? 0 : worldEnv.rain * 0.45 * (1 - worldEnv.under));
 
       // lightning during heavy rain only — not a snowstorm
       if (!snowing && worldEnv.rain > 0.65) {
         boltTimer.current -= dt;
         if (boltTimer.current <= 0) {
           worldEnv.flash = 1;
-          audio.play('lightning', 0.85);
+          audio.play('lightning', 0.85 * (1 - 0.8 * worldEnv.under));
           boltTimer.current = 7 + Math.random() * 16;
         }
       }
@@ -148,10 +149,11 @@ export default function Weather() {
       m.map = snowing ? snowTexture : rainTexture;
       m.needsUpdate = true;
     }
-    m.opacity = worldEnv.rain * (snowing ? 0.85 : 0.55);
+    const falling = worldEnv.rain * (1 - worldEnv.under); // (none falls into a mine)
+    m.opacity = falling * (snowing ? 0.85 : 0.55);
     m.color.set(snowing ? '#f4f8ff' : '#a8c0d8');
     m.size = snowing ? 0.16 : 0.22;
-    p.visible = worldEnv.rain > 0.02;
+    p.visible = falling > 0.02;
     if (!p.visible) return;
     // Requested 2026-08-04 ("streamline for all devices"): this system ran
     // the same fixed 900-particle field at every quality tier, the one

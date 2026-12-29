@@ -21,11 +21,12 @@ export function useGroundY(): typeof groundYIn {
   }, [version]);
 }
 
-/** Lays what `ground` holds as the ground of `region` for as long as the component that draws it stands. A layout effect:
- *  whatever stands on it is in its place in the first frame that shows either. */
-export function useVisitedGround(region: string, ground: RefObject<Group | null>): void {
+/** Lays what `ground` holds as the ground of `region` for as long as the component that draws it stands, with what `over`
+ *  holds over it, if anything does. A layout effect: whatever stands on it is in its place in the first frame that shows
+ *  either. */
+export function useVisitedGround(region: string, ground: RefObject<Group | null>, over?: RefObject<Group | null>): void {
   useLayoutEffect(() => {
-    mountGround(region, ground.current);
+    mountGround(region, ground.current, over?.current);
     return unmountGround;
-  }, [region, ground]);
+  }, [region, ground, over]);
 }

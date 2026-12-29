@@ -18,7 +18,7 @@ import { eyeHeight, ridingState, dismountHorse } from '@/game/riding';
 import { fireEngine, ramCheck } from '@/game/siege';
 import { buildingsIn } from '@/game/byWorld';
 import { bring, crewSpot, engineAt, spotAhead } from '@/game/engines';
-import { groundYIn } from '@/game/ground';
+import { goByFloorOf, groundYIn } from '@/game/ground';
 import { undersideOver } from '@/game/solidGeometry';
 import { solidsHere } from '@/game/solids';
 import { isBuilt } from '@/game/types';
@@ -291,6 +291,7 @@ export function walk(st: ReturnType<typeof useGameStore.getState>, kb: Record<st
   let nz = p.z + _dirV.z * speed * dt;
 
   const eyeOff = eyeHeight(), feet = p.y - eyeOff;
+  goByFloorOf(p.x, feet, p.z);
   ({ nx, nz } = collide(st, riding, { x: p.x, y: feet, z: p.z }, nx, nz));
   p.x = nx;
   p.z = nz;

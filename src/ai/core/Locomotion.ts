@@ -166,7 +166,7 @@ function setMovement(agent: Agent, status: 'moving' | 'arrived' | 'blocked', dis
  *
  *  Following the polyline matters at this cadence and only at this cadence. A
  *  2 s jump is 1.8-3.2 m, and navSteer's own corner logic advances its
- *  waypoint index once the agent is within 1.1 m of one — so integrating a
+ *  waypoint index once the agent is within 1.1 cells of one — so integrating a
  *  direction vector for that long would sail straight past the corner the path
  *  existed to route around and cut through the wall. At tier A/B the same
  *  integration covers 1.5-2.7 CENTIMETRES per frame and the question never
@@ -278,7 +278,58 @@ function stepAgent(agent: Agent, dt: number): void {
     step = steer.banked;
     steer.banked = 0;
   }
+  // A quick one's hop, Tam's behind a player who runs, is longer than a corner of his way is near when he steers on from it
+  // (navSteer): he would come down beyond it, turn round and hop back. So such a hop is made in shorter ones.
+  const cell = getNavGridOrNull(agent.region)?.cellSize ?? Infinity;
+  const hops = agent.steering === 'simplified' ? Math.max(1, Math.ceil((paceOf(agent, intent) * step) / cell)) : 1;
+  for (let i = 0; i < hops; i++) goOn(agent, intent, steer, step / hops);
+}
 
+type Going = Extract<NonNullable<Agent['intent']>, { type: 'MOVE_TO' | 'MOVE_TO_ANCHOR' }>;
+
+/** how fast somebody goes the way that `intent` says (metres a second) */
+function paceOf(agent: Agent, intent: Going): number {
+  // Wave 10 · a WALK is a work trip's travel leg, so it scales with the same
+  // trip-duration multiplier the pre-AI flat timer already used (bb.
+  // tripSpeedMult, live-read in Agent.think from tripSpeedMult()/
+  // tripTraitMult()). Divided, not multiplied: that value is a DURATION
+  // multiplier (0.55 = "this trip takes 55% as long"), so the speed it implies
+  // is its reciprocal.
+  //
+  // A RUN is deliberately left alone. RUN_SPEED only ever carries a flight:
+  // from a foe (flee.ts, takeCover.ts) or from the rain (takeShelter.ts). And
+  // Diligence/trade mastery are work stats — a diligent villager works faster,
+  // they do not panic faster. The walk is also capped AT the run pace: the theoretical
+  // best multiplier (0.55 × 0.88 = 0.484) would otherwise put a walking
+  // villager at 1.86 m/s, above the run, which reads as skating rather than
+  // as brisk. The cap only binds for a near-maxed veteran; every ordinary
+  // villager lands well under it.
+  const mult = agent.bb.tripSpeedMult > 0 ? agent.bb.tripSpeedMult : 1;
+  // Wave 25 verification fix — the companion archetype gets its own, much
+  // higher cap (see this file's own comment on COMPANION_RUN_SPEED above)
+  // instead of the villager-tuned WALK_SPEED/RUN_SPEED pair. tripSpeedMult is
+  // a villager work-trip mechanic (Agent.think's own live read) that never
+  // applies to a companion, so it's simply skipped on this branch rather than
+  // folded in for a value that can never be anything but 1.
+  // Wave 34 (G6.6) · road.ts's own module doc flagged this exact gap: a
+  // villager Agent got the A* PATHING preference for the road (navgrid.ts's
+  // ROAD_STEP_MULT) but never moved any FASTER while standing on it, unlike
+  // the player. Gated on `agent.region === null` (home) — road.ts's road
+  // network is fixed homestead-coordinate geometry, and an agent can be
+  // ticked from any world (a settlement resident, a companion who followed
+  // the player through a portal), so calling it against an unrelated
+  // world's coordinates would be a false read. Left off the companion
+  // branch on purpose: COMPANION_WALK_SPEED/RUN_SPEED are already tuned
+  // with real margin specifically to keep pace with the player, not tied to
+  // road preference.
+  return agent.archetype === 'companion'
+    ? (intent.speed === 'run' ? COMPANION_RUN_SPEED : COMPANION_WALK_SPEED)
+    : (intent.speed === 'run' ? RUN_SPEED : Math.min(WALK_SPEED / mult, RUN_SPEED))
+      * (agent.region === null ? roadSpeedMult(agent.position.x, agent.position.z) : 1);
+}
+
+/** one step of `step` seconds on the way that `intent` says */
+function goOn(agent: Agent, intent: Going, steer: SteerState, step: number): void {
   let tx: number, tz: number, stopDistance: number;
   if (intent.type === 'MOVE_TO') {
     tx = intent.position.x; tz = intent.position.z; stopDistance = intent.stopDistance;
@@ -322,44 +373,7 @@ function stepAgent(agent: Agent, dt: number): void {
     return;
   }
 
-  // Wave 10 · a WALK is a work trip's travel leg, so it scales with the same
-  // trip-duration multiplier the pre-AI flat timer already used (bb.
-  // tripSpeedMult, live-read in Agent.think from tripSpeedMult()/
-  // tripTraitMult()). Divided, not multiplied: that value is a DURATION
-  // multiplier (0.55 = "this trip takes 55% as long"), so the speed it implies
-  // is its reciprocal.
-  //
-  // A RUN is deliberately left alone. RUN_SPEED only ever carries a flight:
-  // from a foe (flee.ts, takeCover.ts) or from the rain (takeShelter.ts). And
-  // Diligence/trade mastery are work stats — a diligent villager works faster,
-  // they do not panic faster. The walk is also capped AT the run pace: the theoretical
-  // best multiplier (0.55 × 0.88 = 0.484) would otherwise put a walking
-  // villager at 1.86 m/s, above the run, which reads as skating rather than
-  // as brisk. The cap only binds for a near-maxed veteran; every ordinary
-  // villager lands well under it.
-  const mult = agent.bb.tripSpeedMult > 0 ? agent.bb.tripSpeedMult : 1;
-  // Wave 25 verification fix — the companion archetype gets its own, much
-  // higher cap (see this file's own comment on COMPANION_RUN_SPEED above)
-  // instead of the villager-tuned WALK_SPEED/RUN_SPEED pair. tripSpeedMult is
-  // a villager work-trip mechanic (Agent.think's own live read) that never
-  // applies to a companion, so it's simply skipped on this branch rather than
-  // folded in for a value that can never be anything but 1.
-  // Wave 34 (G6.6) · road.ts's own module doc flagged this exact gap: a
-  // villager Agent got the A* PATHING preference for the road (navgrid.ts's
-  // ROAD_STEP_MULT) but never moved any FASTER while standing on it, unlike
-  // the player. Gated on `agent.region === null` (home) — road.ts's road
-  // network is fixed homestead-coordinate geometry, and an agent can be
-  // ticked from any world (a settlement resident, a companion who followed
-  // the player through a portal), so calling it against an unrelated
-  // world's coordinates would be a false read. Left off the companion
-  // branch on purpose: COMPANION_WALK_SPEED/RUN_SPEED are already tuned
-  // with real margin specifically to keep pace with the player, not tied to
-  // road preference.
-  const speed = agent.archetype === 'companion'
-    ? (intent.speed === 'run' ? COMPANION_RUN_SPEED : COMPANION_WALK_SPEED)
-    : (intent.speed === 'run' ? RUN_SPEED : Math.min(WALK_SPEED / mult, RUN_SPEED))
-      * (agent.region === null ? roadSpeedMult(agent.position.x, agent.position.z) : 1);
-
+  const speed = paceOf(agent, intent);
   if (agent.steering === 'teleport') {
     // §8, verbatim: "jump along their path in coarse steps". Capped so a long
     // banked dt — a backgrounded tab, a tier flip, a paused game — can never

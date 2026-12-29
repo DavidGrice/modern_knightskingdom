@@ -51,8 +51,8 @@
     "    stepUnrenderedAgents() in core/Locomotion.ts for why that guard is a",
     "    timestamp and not an invariant.",
     "  reentrySnapCells — §8's 'snap it to the nearest valid navmesh point'",
-    "    when a tier-D agent comes back into view, in NavGrid cells (cellSize",
-    "    1.0 m today, config/navgrid.json). Matches NavGrid.nearestWalkable's",
+    "    when a tier-D agent comes back into view, in NavGrid cells (1.0 m, and",
+    "    half that among bricks: nav/registry.ts). Matches NavGrid.nearestWalkable's",
     "    own default radius, which findPath has used since before this system."
   ],
   "thinkBudgetPerFrame": 3,

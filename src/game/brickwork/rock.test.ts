@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { clashes } from '@/testing/bricks';
 import { mulberry32 } from '@/lib/rng';
 import { BRICK, BRICKS, small, studsUnder } from './lay';
-import { columnAt, COVERED, groundIn, hollowAt, layRock, rockOf, rough } from './rock';
+import { columnAt, COVERED, groundIn, hollowAt, layRock, overTheFloors, rockOf, rough } from './rock';
 
 // a cliff six courses high to the south of 12, land north of it, and a passage into a room that lies a step lower
 const area = { x: -10, z: -10, w: 20, d: 30 };
@@ -44,6 +44,18 @@ describe('rock that is hollow inside', () => {
     }
     expect(clashes([...faces, ...floors])).toEqual([]);
     expect(new Set(floors.map(({ at }) => at[1]))).toEqual(new Set([-1, -BRICK - 1]));
+  });
+
+  it('is solid wherever it is laid but under a floor: the edge of a step is no wall', () => {
+    const solid = new Set(overTheFloors(rock, faces, 0).flatMap((brick) => studsUnder(brick).map(([x, z]) => `${x} ${brick.at[1] / BRICK} ${z}`)));
+    let steps = 0;
+    for (const spot of laid) {
+      const [x, course, z] = spot.split(' ').map(Number), space = hollowAt(rock, x, z), isUnder = !!space && course < space[0];
+      if (isUnder) steps++;
+      expect(solid.has(spot), spot).toBe(!isUnder);
+    }
+    expect(steps).toBeGreaterThan(0);
+    expect([...solid].filter((spot) => !laid.has(spot))).toEqual([]);
   });
 
   it('has ground where it is hollow, and each spot of it once', () => {

@@ -119,7 +119,8 @@ export default function DayNight() {
     // Wave 29 · per-destination ambience (see audio.ts's own `ambienceBiome`
     // doc) — this useFrame block already reads `st.destination` fresh every
     // frame, so this is a one-line addition, not new wiring.
-    audio.ambienceBiome = WORLD_DESTINATION_BY_ID[st.destination ?? '']?.ambience ?? 'meadow';
+    // (no bird is heard under the ground)
+    audio.ambienceBiome = worldEnv.under > 0.5 ? 'silent' : WORLD_DESTINATION_BY_ID[st.destination ?? '']?.ambience ?? 'meadow';
 
     // low-frequency sync of the clock + season into the store (HUD + saves)
     syncTimer.current -= dt;

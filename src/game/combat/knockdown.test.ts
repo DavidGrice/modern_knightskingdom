@@ -13,7 +13,7 @@ import { burst, detonate, ramCheck } from '../siege';
 import { useGameStore } from '../store/gameStore';
 import type { CharacterConfig, PlacedBuilding } from '../types';
 import {
-  isKnocked, knockClip, knockClips, knockDown, knockLift, knockPlay, stillDown, BLAST_ARC, BLAST_THROW, KNOCK_FALL_S,
+  isKnocked, knockClip, knockClips, knockDown, knockLift, knockPlay, standUp, stillDown, BLAST_ARC, BLAST_THROW, KNOCK_FALL_S,
   KNOCK_GUARD_S, KNOCK_HOLD_S, KNOCK_S,
 } from './knockdown';
 import { gameClock } from '../clock';
@@ -386,6 +386,12 @@ describe('the clips', () => {
     expect(knockPlay('anim_g_standfromfallbackwardwithshield')).toEqual({ from: 60, timeScale: 33 / CLIP_FPS / stand });
     expect(knockPlay('anim_g_standfromfallforward')).toEqual({ from: 0, timeScale: 78 / CLIP_FPS / stand });
     expect([knockPlay('anim_g_halberdswipe'), knockPlay('anim_r_restpose')]).toEqual([undefined, undefined]);
+  });
+
+  it('who gets up to be led away does all of it, bare-handed, in as many seconds as it takes', () => {
+    expect(standUp('backward', 2.2)).toEqual({ clip: 'anim_g_standfromfallbackward', from: 60, timeScale: 33 / CLIP_FPS / 2.2 });
+    expect(standUp('flyingforward', 2.6)).toEqual({ clip: 'anim_g_standfromfallforward', from: 0, timeScale: 78 / CLIP_FPS / 2.6 });
+    for (const how of ['backward', 'forward'] as const) expect(knockClips(true), 'fetched before he needs it').toContain(standUp(how, 1).clip);
   });
 });
 

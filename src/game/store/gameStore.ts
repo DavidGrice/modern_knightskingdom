@@ -33,6 +33,7 @@ import { createEmpireSlice, type EmpireSlice } from './slices/empireSlice';
 import { createHideoutSlice, type HideoutSlice } from './slices/hideoutSlice';
 import { createRoadSlice, type RoadSlice } from './slices/roadSlice';
 import { createChronicleSlice, type ChronicleSlice } from './slices/chronicleSlice';
+import { createPrisonerSlice, type PrisonerSlice } from './slices/prisonerSlice';
 export type { PanelId } from './slices/uiSlice';
 export { activeQuestOf, atGuildMaxRank } from './storeHelpers';
 export { GROW_TIME, TAX_COOLDOWN_MS } from './constants';
@@ -43,7 +44,7 @@ export { GROW_TIME, TAX_COOLDOWN_MS } from './constants';
 export type GameState = PersistedState
   & SessionSlice & UiSlice & ProgressionSlice & MosaicSlice & QuestSlice & StorySlice & InventorySlice & WorldSlice & GatheringSlice
   & BuildSlice & BuildToolsSlice & KeepSlice & VillagerSlice & CompanionSlice & EmpireSlice & HideoutSlice & RoadSlice
-  & ChronicleSlice;
+  & ChronicleSlice & PrisonerSlice;
 
 export const useGameStore = createGameStore();
 
@@ -101,6 +102,7 @@ function createGameStore() {
       ...createHideoutSlice(set, get),
       ...createRoadSlice(set, get),
       ...createChronicleSlice(set, get),
+      ...createPrisonerSlice(set, get),
     };
   });
 }
