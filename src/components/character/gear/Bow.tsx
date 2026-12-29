@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type * as THREE from 'three';
+import type { Made } from '@/lib/rig/moulds';
 import { UNIT } from '@/lib/scale';
 import { NOCK, nockAt } from './bowString';
 import Moulded, { useMould, type MeshProps } from './Moulded';
@@ -20,13 +21,13 @@ function ownString(bow: THREE.Mesh): (back: number) => void {
   };
 }
 
-export default function Bow({ loaded = true, drawn, mesh }: {
+export default function Bow({ loaded = true, drawn, mesh, metal, grip }: Omit<Made, 'mould'> & {
   loaded?: boolean;
   /** how far it is drawn now, 0 to 1; asked every frame */
   drawn?: () => number;
   mesh?: MeshProps;
 }) {
-  const bow = useMould({ mould: 'bow' });
+  const bow = useMould({ mould: 'bow', metal, grip });
   const arrow = useRef<THREE.Group>(null);
   const draws = !!drawn;
   const pull = useMemo(() => bow && draws ? ownString(bow) : null, [bow, draws]);
@@ -40,7 +41,7 @@ export default function Bow({ loaded = true, drawn, mesh }: {
   return (
     <>
       {bow && <primitive object={bow} {...mesh} />}
-      <group ref={arrow}>{loaded && <Moulded mould="arrow" mesh={mesh} />}</group>
+      <group ref={arrow}>{loaded && <Moulded mould="arrow" metal={metal} grip={grip} mesh={mesh} />}</group>
     </>
   );
 }

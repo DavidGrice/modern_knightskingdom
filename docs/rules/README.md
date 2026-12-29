@@ -10,6 +10,7 @@ Short pages, one per subject. Each says how something is done here, where it liv
 | [solids.md](solids.md) | what stops people and shots, where guards stand, ladders |
 | [engines.md](engines.md) | siege engines, carts, and which way a piece looks |
 | [figures.md](figures.md) | figures, their looks, hands, weapons and animations |
+| [crafting.md](crafting.md) | what weapons are made of, their numbers and their words |
 | [interface.md](interface.md) | any screen or window, and the styles of the interface |
 | [screens.md](screens.md) | the front door, making a knight, the pause and error cards |
 | [hud.md](hud.md) | what one sees while playing, prompts, keys, phones |

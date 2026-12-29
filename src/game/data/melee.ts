@@ -4,7 +4,7 @@
 import type { ItemId } from '../types';
 import { WEAPON_SLOTS, type MeleeWeaponId, type WeaponSlot } from './weapons';
 
-interface MeleeStats {
+export interface MeleeStats {
   /** damage at full condition, and once fully worn */
   dmg: number;
   wornDmg: number;
