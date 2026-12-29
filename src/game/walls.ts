@@ -36,15 +36,15 @@ function isWallRun(type: string): boolean {
 const RAMPART_MIN_HEIGHT = 1.2;
 
 /** A piece that SEALS ground: any wall-run mesh, anything the catalog files
- *  under `walls` (the wooden Palisade has no lab entry of its own — it is a
- *  fence mold doing a wall's job), and a gate or door — provided it is tall
- *  enough to actually stop someone. Whether a door is CURRENTLY sealing is a
+ *  under `walls` (the Palisade, built of loose bricks, has no lab entry), one
+ *  that says it closes a gap (`seals`: the stable), and a gate or door —
+ *  provided it is tall enough to actually stop someone. Whether a door is CURRENTLY sealing is a
  *  separate question, asked against `gateOpen` at each call site, so this stays
  *  a fact about the piece rather than about the moment. */
 export function isRampart(type: string): boolean {
   const def = BUILDABLE_BY_ID[type];
   if (!def || def.size[1] < RAMPART_MIN_HEIGHT) return false;
-  return isWallRun(type) || def.category === 'walls' || isDoorLike(type);
+  return isWallRun(type) || def.category === 'walls' || !!def.seals || isDoorLike(type);
 }
 
 /** …and of those, the ones that snap: structure-scale pieces only. The

@@ -166,7 +166,7 @@ describe('a thief at the store', () => {
     useGameStore.setState({ buildings: [piece('sp', 'stockpile', -10, 0), ruin, { ...piece('far', 'storehouse', 31, 0), world: 'template-01' }] });
     expect(storeFor(data, game(), true)).toMatchObject({ x: -10, z: 0 });
     useGameStore.setState({ buildings: [...game().buildings, piece('sh2', 'storehouse', 40, 0)] });
-    expect(storeFor(data, game(), true)).toMatchObject({ x: 40, z: 0, d: 10 - 1.5 });
+    expect(storeFor(data, game(), true)).toMatchObject({ x: 40, z: 0, d: 10 - 1.4 });
     // his mark whoever stands nearer; none for a fighter, one at a destination or one running
     expect(markFor(data, 2, { target: null, id: '', d: Infinity }, { target: null, d: Infinity }, { target: null, d: Infinity }, storeFor(data, game(), true)).mark).toBe('store');
     expect(storeFor(raider(30, 0), game(), true)).toBeNull();

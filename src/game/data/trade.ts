@@ -16,9 +16,8 @@ import { activeWindow } from './schedule';
 // south guard posts" the roadmap actually asked for, since the props those
 // referred to hadn't been identified yet.
 //
-// L68 (resolved, superseded) · the two guard posts WERE the mc001 ("Wall
-// Corner (Small)") huts in StarterVillage.tsx — the same props already
-// carrying Alric's and Beda's houses. The merchant used to stand between
+// L68 (resolved, superseded) · the two guard posts WERE Alric's and Beda's
+// huts in StarterVillage.tsx, two wall corners in those days. The merchant used to stand between
 // them, sharing their corner rather than having a camp of his own — the
 // "shares a corner" gap this wave's own item closed.
 //

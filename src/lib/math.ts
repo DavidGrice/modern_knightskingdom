@@ -37,6 +37,11 @@ export function ownToWorld({ x, z, turn = 0 }: { x: number; z: number; turn?: nu
   const cos = Math.cos(turn), sin = Math.sin(turn);
   return { x: x + u * cos + v * sin, z: z - u * sin + v * cos };
 }
+/** ...and the other way about: how far (px, pz) is from its middle along its own x and z */
+export function worldToOwn({ x, z, turn = 0 }: { x: number; z: number; turn?: number }, px: number, pz: number): { u: number; v: number } {
+  const cos = Math.cos(turn), sin = Math.sin(turn);
+  return { u: (px - x) * cos - (pz - z) * sin, v: (px - x) * sin + (pz - z) * cos };
+}
 
 /** the quarter turn next to a turn, as a placed piece has it: `rot` r is a turn of r·π/2 */
 export function quarterTurnOf(turn: number): 0 | 1 | 2 | 3 {

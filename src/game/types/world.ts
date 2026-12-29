@@ -91,15 +91,19 @@ export interface Buildable {
    *  and its battlement, lies to the one side (buildables/footprints.ts's standsAt): so any two of them meet, and one that
    *  is turned about stands on the same line. */
   onItsStone?: true;
-  /** It is stretched to its size, for it stands in for what the game has no model of yet: as solid as a box, then. */
-  standsIn?: true;
+  /** So thin that another such piece may run through it, as two of them do at a corner (buildables/footprints.ts's
+   *  crossing). */
+  crosses?: true;
+  /** It closes a gap in a ring of walls though it is none itself: walls meet it, and raiders who are shut out batter it
+   *  (walls.ts's isRampart). */
+  seals?: true;
   /** G-12b · the one destination this piece may be placed at (a challenge ground's id): the piece Richard's challenge
    *  there has the player raise or push, offered by the Build Bar and placeable there only (catalog.ts's
    *  `buildableHere`) — so it is no unlocked, cheaper copy of the Castle Wall or the Cannon at home */
   onlyAt?: string;
   /** G-13 · stood at its ground by Richard's challenge there (data/campaign.ts's CampaignScript.engines), never
    *  built: no Build Bar offers it and no placement lays one, and its shots cost no stone (siege.ts's fireEngine). Or a
-   *  part of a castle that is no piece by itself, as its gatehouse is (data/keep.ts) */
+   *  part of a castle that is no piece by itself, as its gatehouse is (data/keep.ts), or a hut of the village's */
   fixture?: boolean;
   /** G-14a · a jail: somewhere a prisoner can be held (read through catalog.ts's `isJail`) */
   jail?: boolean;

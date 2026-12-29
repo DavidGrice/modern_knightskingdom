@@ -7,7 +7,9 @@ import { aName } from '@/lib/words';
 import { worldEnv } from '../../env';
 import { DAWN, wakeAtDawn } from '../../dayRollover';
 import { playerState } from '../../playerState';
-import { inFrontOf, SOUTH } from '../../facing';
+import { inFrontOf, NORTH, SOUTH } from '../../facing';
+import { solidsIn } from '../../solids';
+import { wayOut } from '../../wayOut';
 import { SIGNPOST } from '../../data/world';
 import { WORLD_DESTINATION_BY_ID, ARENA_ORIGIN, TEMPLATE_ARRIVAL_SPAWN } from '../../data/worlds';
 import { destinationOpen, lockReason } from '../../data/campaign';
@@ -24,7 +26,7 @@ export interface WorldSlice {
    *  inside, null while outdoors — generalised 2026-07-30 from a plain
    *  boolean that only ever meant "in the Grand Keep" (see data/interiors.ts) */
   interior: string | null;
-  enteredInteriorPos: [number, number] | null; // outdoor position to return to on exit
+  enteredInteriorPos: [number, number] | null; // where that building stands: one comes out by it (wayOut.ts)
   season: number;                 // low-frequency mirror of seasonOf(dayCount) (HUD/saves)
 
   /** Wave 14 · `poiId` optionally waypoints straight to a resident or a place,
@@ -203,9 +205,10 @@ export const createWorldSlice: SliceCreator<WorldSlice> = (set, get) => {
     exitInterior: () => {
       const st = get();
       if (!st.interior) return;
-      const pos = st.enteredInteriorPos ?? [0, 20];
+      const from = st.buildings.find((b) => b.id === st.interior), [x, z] = st.enteredInteriorPos ?? [0, 20];
       set({ interior: null, enteredInteriorPos: null });
-      playerState.pendingTeleport = { x: pos[0], z: pos[1] + 6, yaw: 0 };
+      // (it may have been torn down with them in it)
+      playerState.pendingTeleport = from ? wayOut(from, solidsIn(st.destination)) : { x, z: z + 6, yaw: NORTH };
       audio.play('door_open', 0.7);
     },
 

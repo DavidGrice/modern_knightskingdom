@@ -17,6 +17,11 @@ const FRONTS: Readonly<Record<string, number>> = {
   '16_l453202': -Math.PI / 2,
   '10_l407900': 0,
   weapons_rack: 0, // (the game's own: its rail is at the back)
+  // what a homestead builds of bricks has its doors in front, and what is stored is reached for from there (farmBuilds.ts)
+  stable: 0,
+  storehouse: 0,
+  stockpile: 0,
+  hut: 0,
 };
 
 /** The front of a piece of `type`: how far it is turned from the +z of its model. The original's own buildings (oc...)

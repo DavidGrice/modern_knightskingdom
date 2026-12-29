@@ -5,7 +5,7 @@
 // station — since their "production" is fighting off raids instead.
 import { useState } from 'react';
 import { useGameStore } from '@/game/store/gameStore';
-import { mountOf, stabledHorses } from '@/game/riding';
+import { horses, mountOf, stabledHorses } from '@/game/riding';
 import { defenderOrders, orderFor } from '@/game/defenders';
 import { DEFENDER_ORDERS, setDefenderOrder } from '@/game/data/defenderOrders';
 import {
@@ -355,12 +355,13 @@ export default function VillagersPanel() {
                     {stabledHorses.ids.map((hid, i) => {
                       const takenBy = Object.entries(stabledHorses.assigned)
                         .find(([who, h]) => h === hid && who !== v.id);
+                      const yours = horses[hid]?.mounted;
                       return (
                         <ChoiceChip
                           key={hid}
-                          disabled={!!takenBy}
-                          title={takenBy ? 'Already ridden by another defender' : 'Assign this horse'}
-                          opacity={mountOf(v.id) === hid ? 1 : takenBy ? 0.4 : 0.65}
+                          disabled={!!takenBy || yours}
+                          title={takenBy ? 'Already ridden by another defender' : yours ? 'You are riding it' : 'Assign this horse'}
+                          opacity={mountOf(v.id) === hid ? 1 : takenBy || yours ? 0.4 : 0.65}
                           selected={mountOf(v.id) === hid}
                           onClick={() => { setDefenderMount(v.id, hid); bumpMounts(); }}
                         >

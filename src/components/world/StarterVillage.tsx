@@ -3,14 +3,14 @@
 // starter-village corner (data/npcs.ts) reads as lived-in rather than two
 // minifigs standing in an empty field. Where they stand is data
 // (data/world.ts's VILLAGE_HUTS), which the merchant's way reads too.
-import PropModel from './PropModel';
-import { VILLAGE_HUTS } from '@/game/data/world';
+import Piece from './Piece';
+import { HUT_PIECE, VILLAGE_HUTS } from '@/game/data/world';
 
 export default function StarterVillage() {
   return (
     <>
       {VILLAGE_HUTS.map((h, i) => (
-        <PropModel key={i} url="/assets/props/buildings/mc001.glb" position={[h.x, 0, h.z]} yaw={h.yaw} />
+        <Piece key={i} type={HUT_PIECE} position={[h.x, 0, h.z]} yaw={h.yaw} />
       ))}
     </>
   );

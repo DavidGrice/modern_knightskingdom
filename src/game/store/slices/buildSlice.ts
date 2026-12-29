@@ -11,7 +11,7 @@ import { CALLING_FX, TALENT_FX } from '../../data/effects';
 import { callingSignature } from '../../data/classes';
 import { capOf, labDamagedForm } from '../../data/labCapabilities';
 import {
-  activeBuildRegion, BUILDABLE_BY_ID, KEEP_HOME_ONLY, MAX_STACK_HEIGHT, buildableForLabAsset, buildableHere, footprintsMeet, heightOf,
+  activeBuildRegion, BUILDABLE_BY_ID, KEEP_HOME_ONLY, MAX_STACK_HEIGHT, buildableForLabAsset, buildableHere, crossing, footprintsMeet, heightOf,
   keepAway, labAssetId, maxHpFor, placedAt, sizeFor,
 } from '../../data/buildables';
 import { wallSnap } from '../../walls';
@@ -294,7 +294,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
 
       // what stands about: in this world, for the next one's castle may lie across the same spot
       const about = buildingsIn(st.buildings, st.destination);
-      const overlapsXZ = (b: Footing) => footprintsMeet(b, sizeFor(b.type, b.rot), { x, z }, [sx, sz]);
+      const overlapsXZ = (b: Footing) => footprintsMeet(b, sizeFor(b.type, b.rot), { x, z }, [sx, sz]) && !crossing({ type, rot }, b);
       // stacking: rest on the tallest overlapped piece (stackable pieces only)
       let y = baseY;
       if (def.stackable) {

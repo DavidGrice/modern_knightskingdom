@@ -38,7 +38,7 @@ describe('what is solid of the models that are built or stand about', () => {
   it.skipIf(!FILES.every((file) => hasFile(urlOf(file))))('is as it was measured (this machine only)', async () => {
     const lines: string[] = [];
     for (const file of FILES) {
-      const units = BUILDABLES.flatMap(({ made, standsIn }) => (!standsIn && made?.of.length === 1 && made.of[0].what === file ? [made.unit] : []));
+      const units = BUILDABLES.flatMap(({ made }) => (made?.of.length === 1 && made.of[0].what === file ? [made.unit] : []));
       const shape = solidOf(standUpright(modelName(urlOf(file)), await loadGlb(urlOf(file)), 1), [...new Set(units)]);
       lines.push(`  ${JSON.stringify(file)}: ${JSON.stringify(shape)}`);
     }
@@ -53,8 +53,8 @@ const near = (block: Block) => block.map((v) => expect.closeTo(v, 6));
 
 describe('what is solid of a piece', () => {
   it('is real volumes, none of them outside of the ground it takes, or higher than it is', () => {
-    for (const { id, size, made, standsIn } of BUILDABLES) {
-      const shape = shapeOf(id), [mw, , md] = made && !standsIn ? layOut(made).size : size;
+    for (const { id, size, made } of BUILDABLES) {
+      const shape = shapeOf(id), [mw, , md] = made ? layOut(made).size : size;
       expect(shape.blocks.length, id).toBeGreaterThan(0);
       for (const [x0, y0, z0, x1, y1, z1] of shape.blocks) {
         expect(x1 > x0 && y1 > y0 && z1 > z0, id).toBe(true);
