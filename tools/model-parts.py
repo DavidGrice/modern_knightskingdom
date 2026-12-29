@@ -49,14 +49,33 @@ original's animations name them), all of it where our file has it once its parts
     grip    of a hand: the middle of the ring its fingers make. What it holds goes through there, along the hand's height
     holds   the numbers of what it holds, or a back carries
 
-`colours`: what the original does with the colours of a model that the converter leaves out. By model:
-    under   (of the minifigures only, so far) the colour of the facets that have a picture printed on them, which the picture
-            is tinted with there. By that colour: which triangles of the .obj file they are, as [part, the first of its
-            triangles, how many]
+`colours`: what the original does with the colours of a model that the converter leaves out, or gets wrong. By model:
+    own     the colours that our files have wrong. Where nothing says how a facet is lit, the converter looks its colour up in the
+            palette that comes with the model, two bytes too far on: green grass comes out navy blue. By the number of the
+            mesh in the .glb file that wears it: [the name of the material in the .obj file, its true colour]
+    under   the colour of the facets that have a picture printed on them, which the picture is tinted with there (left out
+            where that is white, which changes nothing, and of the tops of bricks, which take the colour of their sides: the
+            game knows of those by itself). By that colour, which triangles they are:
+        parts   in the .obj file: [part, the first of its triangles, how many] (left out for a map)
+        runs    in the .glb file (left out for a minifigure)
     metal   the parts that mirror a picture of what is round about, in place of a colour of their own (and all they carry),
             by the colour the mirrored picture is tinted with:
         parts   their numbers (left out for a map)
         runs    the same parts in the .glb file (left out for a minifigure)
+    glass   what one sees through: the names its materials have in the .obj file, by the number of their mesh in the .glb file
+    gems    the jewels among that, which mirror the picture on top of a colour of their own. One to a kind:
+        tint    the colour the picture is tinted with
+        cut     whether it is cut, every facet flat, and no polished round
+        parts   the numbers of its parts (left out for a map)
+        meshes  those meshes in the .glb file, which have nothing else in them (left out for a minifigure)
+    bare    the facets that have no picture where all round them have one, and a colour that means nothing. Of each lot:
+        mesh    the number of their mesh in the .glb file, if there is nothing else in it ...
+        runs    ... or where they are in the .glb file, if there is
+        like    the number of the mesh whose material they are to wear
+        uv      where the corners of their triangles lie on the picture of that, one after the other (left out if it has none)
+        names   the same two materials in the .obj file (left out for a map)
+        parts   and the numbers of the only parts in which the one stands for the other there (left out for a map, and where
+                that is so in all of them)
 
 `cloths`: the flags and banners. The original has drawn each as it waves, in a round of 10 or of 30 drawings, of which our
 files have the first. All of them are waves of the simplest kind: every spot goes from one side to the other and back like
@@ -91,6 +110,7 @@ import argparse
 import json
 import math
 import os
+import re
 import shutil
 import struct
 import sys
@@ -129,6 +149,16 @@ SET_OUT = {
     'template-05': {2: 'a powder mine', 7: 'a charge', 12: 'a barrel', 556: 'a chest'},
     'template-06': {2: 'a trebuchet', 485: 'a cannon on wheels', 830: 'a cannon', 887: 'a siege tower'},
     'template-07': {78: 'a jail tower', 180: 'a jail', 238: 'a tower'},
+}
+
+# What is bare on a model: its material, and the one of those round it that it is to wear, and the one part of the model where
+# that is so, if other parts wear the first for good. (On the hills of the maps they shine out, a very pale pink; the one at the
+# second is a dark green. The horses have one on one side of the neck, as light as the rest of the head is under its picture.)
+BARE = {
+    'template-01': [('glit056', 'tex185'), ('glit034_s50t0', 'glit038_s50t0', 210)], 'template-02': [('pal031', 'tex184')],
+    'template-04': [('glit056', 'tex184')], 'template-08': [('glit056', 'tex186')],
+    'l7339200': [('glit034_s50t0', 'glit074_s50t0')], 'l7339212': [('glit034_s50t0', 'glit038_s50t0')],
+    'oc6095b3': [('glit034_s50t0', 'glit038_s50t0', 53)],
 }
 
 # What moves on a model, a siege engine's most of all. Each thing: what it is, where its axis is, its parts, and what it carries.
@@ -171,6 +201,14 @@ GROUP = 0xFFFF
 # the part's own colours
 PROJECTOR = 0x24
 MIRRORED, ON_THESE_ONLY, HIDES_COLOURS = 0x4, 0x10, 0x20
+# and the kind of the one that says how it is lit, and which of its flags say so: that this is so of all the part carries as
+# well, and that a picture on it is tinted with the colour under it
+MATERIAL = 0x23
+FOR_ALL_IT_CARRIES, TINTS_PICTURES = 0x1, 0x4
+# The pictures that are tinted, or lit, in a way of their own: the tops of the bricks and what is under them, the flames, and
+# all that the landscapes wear but their water
+TOPS, FLAME, WATER = range(1, 6), 10, 199
+NOT_PRINTED = {*TOPS, FLAME, *range(171, 204)} - {WATER}
 # The parts of a minifigure are known by their sizes, in thousandths, give or take two: first a man's, then a skeleton's
 TORSOS = [16000, 12800, 8000], [12800, 12800, 4800]
 ARMS = [3900, 7900, 10400], [6400, 6400, 13000]
@@ -263,7 +301,7 @@ def set_out_of(name, path, pictures):
                   and any(all(low[i] <= at[i] <= high[i] for i in range(3)) for at in theirs)}
         assert not others, (name, what, others)
         middle = [(low[0] + high[0]) / 2, (low[2] + high[2]) / 2]
-        below = [y for number, _, face in drawn if number not in own for y in heights_at(middle, face) if y > high[1] - 1]
+        below = [y for number, _, face, _ in drawn if number not in own for y in heights_at(middle, face) if y > high[1] - 1]
         return {'box': [low, high], 'ground': tidy(min(below), 2)}
 
     return {what: thing(what, numbers_in(find(number, root))) for number, what in SET_OUT[name].items()}
@@ -328,43 +366,138 @@ def figure_of(name, path, pictures):
 
 def colours_of(name, path, pictures):
     """What the original does with the colours of the model at `path` that our file of it does not say; None if that is nothing."""
-    under = colours_under(path, pictures) if figure_of(name, path, pictures) else {}
-    metal = metals_of(name, path, pictures)
-    return {**({'under': under} if under else {}), **({'metal': metal} if metal else {})}
+    found, written = faces(path, pictures)
+    drawn = Drawn(found, has_parts=not tree(path)[1], has_meshes=not name.startswith('minifig'))
+    return {what: found for what, found in (
+        ('own', own_colours(drawn, written, pictures)), ('under', colours_under(name, path, pictures, drawn)), ('metal', metals_of(name, path, drawn)),
+        ('glass', glass_in(drawn)), ('gems', gems_of(path, drawn)), ('bare', bare_on(name, drawn)),
+    ) if found}
 
 
-def colours_under(path, pictures):
-    """The triangles of the .obj file of the model at `path` that have a picture on them, by the colour under it."""
+def own_colours(drawn, written, pictures):
+    """The colours that are `written` wrong in our files, by the numbers of the meshes that wear them."""
+    return {mesh: [name, true_colour(name, written, pictures)] for name, mesh in drawn.meshes.items()
+            if true_colour(name, written, pictures) != written[name]}
+
+
+def true_colour(material, written, pictures):
+    """The colour that a material of this name has in the original, which draws all its models with one palette. (Those called
+    palNNN the converter has looked up in the one that comes with the model.)"""
+    if not material.startswith('pal'):
+        return written[material]
+    with open(os.path.join(pictures, 'creator2000.pal'), 'rb') as file:
+        palette = file.read()
+    at = palette.find(b'PALT') + 16 + 3 * int(material[3:6])
+    return palette[at:at + 3].hex()
+
+
+def colours_under(name, path, pictures, drawn):
+    """The facets of the model at `path` that have a picture on them, by the colour under it."""
+    is_figure = name.startswith('minifig')
+    tinted = tinted_in(path)
     with tempfile.TemporaryDirectory() as folder:
         # without the pictures, the converter gives every facet its own colour
         shutil.copy(os.path.join(pictures, 'creator2000.pal'), folder)
-        plain, colours = faces(path, folder)
-    under, counted = {}, {}
-    for (number, material, corners), (_, own, _) in zip(faces(path, pictures)[0], plain):
-        first, count = counted.get(number, 0), len(corners) - 2
-        counted[number] = first + count
-        if material.startswith('tex'):
-            add_run(under.setdefault(colours[own], []), number, first, count)
-    return under
+        plain, written = faces(path, folder)
+    colours, under = {own: true_colour(own, written, pictures) for own in written}, {}
+    for i, ((number, material, *_), (_, own, *_)) in enumerate(zip(drawn.faces, plain)):
+        picture = picture_on(material)
+        # (a figure's are all that it wears, and there are no bricks on it)
+        if picture and (is_figure or number in tinted and picture not in NOT_PRINTED and colours[own] != 'ffffff'):
+            under.setdefault(colours[own], []).append(i)
+    return {colour: drawn.told(those) for colour, those in under.items()}
 
 
-def metals_of(name, path, pictures):
+def metals_of(name, path, drawn):
     """The parts of the model at `path` that are of polished metal, by the colour of it: all that the game has of them."""
-    root, is_map = tree(path)
+    root, _ = tree(path)
     wrld = world_of(path)
     gone = [number for left_out in LEFT_OUT.get(name, []) for number in numbers_in(find(left_out, root))]
     metals = {}
     for part, on in with_parents(root):
         flags, tint = projector_of(part, wrld) or (0, None)
         if flags & MIRRORED and flags & ON_THESE_ONLY and flags & HIDES_COLOURS:
-            metals.setdefault(tint, []).extend(number for number in numbers_in(on) if number not in gone)
-    if not any(metals.values()):
-        return {}
-    _, runs = triangles(path, pictures)
-    drawn = {tint: [number for number in numbers if number in runs] for tint, numbers in metals.items()}
+            metals.setdefault(tint, []).extend(number for number in numbers_in(on) if number not in gone and number in drawn.numbers)
+    # (part after part: one that another carries may come before that in the file)
+    runs = {tint: joined(drawn.in_mesh[i] for number in numbers for i in drawn.of([number])) for tint, numbers in metals.items()}
     return {tint: {
-        **({} if is_map else {'parts': numbers}), **({} if name.startswith('minifig') else {'runs': runs_of(numbers, runs)}),
-    } for tint, numbers in drawn.items() if numbers}
+        **({'parts': numbers} if drawn.has_parts else {}),
+        **({'runs': runs[tint]} if drawn.has_meshes else {}),
+    } for tint, numbers in metals.items() if numbers}
+
+
+def glass_in(drawn):
+    """The names of the materials that one sees through, by the numbers of their meshes. (The palette's colours from 96 to 123
+    are the original's for that; another may be thinned, as that of the window with a knight on it, but a flame is no glass, and
+    the water of the landscapes, which does not shine, is none either.)"""
+    names = {}
+    for name, mesh in drawn.meshes.items():
+        colour, shine, thinned = re.fullmatch(r'[a-z]+(\d+)(?:_s(\d+)t(\d+))?', name).groups(default='0')
+        if name.startswith('glit') and 96 <= int(colour) <= 123 or int(shine) and int(thinned) and picture_on(name) != FLAME:
+            names[mesh] = name
+    return names
+
+
+def gems_of(path, drawn):
+    """The jewels of the model at `path`."""
+    root, _ = tree(path)
+    wrld, shapes, glass = world_of(path), shapes_of(path), glass_in(drawn)
+    kinds = {}
+    for part, on in with_parents(root):
+        flags, tint = projector_of(part, wrld) or (0, None)
+        if not (flags & MIRRORED and flags & ON_THESE_ONLY) or flags & HIDES_COLOURS:
+            continue
+        for number in numbers_in(on):
+            if number in drawn.numbers:
+                # a shape that is lit as if it were round says for each of its corners how
+                shape = shapes[find(number, on)['type'] + 1]
+                is_cut = not any(chunk['type'] == 'NORMALS' for chunk in shape.get('other', []))
+                kinds.setdefault((tint, is_cut), []).append(number)
+    gems = []
+    for (tint, is_cut), numbers in kinds.items():
+        meshes = sorted({drawn.in_mesh[i][0] for i in drawn.of(numbers)} & glass.keys())  # (the stud on one has a picture on it)
+        assert {drawn.faces[i][0] for i in drawn.wearing(meshes)} == set(numbers), f'{path}: a jewel shares its mesh with something else'
+        gems.append({'tint': tint, 'cut': is_cut, **({'parts': numbers} if drawn.has_parts else {}), **({'meshes': meshes} if drawn.has_meshes else {})})
+    return gems
+
+
+def bare_on(name, drawn):
+    """The facets of the model of this name that have lost their picture, or have a colour that means nothing."""
+    lots = []
+    for own, others, *part in BARE.get(name, []):
+        lot = {'mesh': drawn.meshes[own]} if drawn.has_meshes else {}
+        if part:
+            lot = drawn.told([i for i in drawn.of(part) if drawn.faces[i][1] == own])
+        lot['like'] = drawn.meshes[others]
+        if picture_on(others):
+            lot['uv'] = [tidy(v, 4) for at in laid_on(drawn, own, others) for v in at]
+        if drawn.has_parts:
+            lot.update({'names': [own, others], **({'parts': part} if part else {})})
+        lots.append(lot)
+    return lots
+
+
+def laid_on(drawn, own, others):
+    """Where on the picture of the material `others` the corners lie of the triangles that wear the material `own`, if it goes on
+    over these as it lies on what is round them, seen from above."""
+    def triangles_of(material):
+        return [([tuple(face[i]) for i in (0, k, k + 1)], uv and [uv[i] for i in (0, k, k + 1)])
+                for _, wears, face, uv in drawn.faces if wears == material for k in range(1, len(face) - 1)]
+
+    left, beside, known = [face for face, _ in triangles_of(own)], triangles_of(others), {}
+    lies = [None] * len(left)
+    while None in lies:
+        k, (face, uv) = next((k, other) for k, corners in enumerate(left) if not lies[k] for other in beside if len({*corners} & {*other[0]}) == 2)
+        (ax, _, az), (bx, _, bz), (cx, _, cz) = face
+        area = (bx - ax) * (cz - az) - (cx - ax) * (bz - az)
+        for x, y, z in left[k]:
+            b = ((x - ax) * (cz - az) - (cx - ax) * (z - az)) / area
+            c = ((bx - ax) * (z - az) - (x - ax) * (bz - az)) / area
+            # (a corner that two of them share lies in one place)
+            known.setdefault((x, y, z), [uv[0][i] + b * (uv[1][i] - uv[0][i]) + c * (uv[2][i] - uv[0][i]) for i in (0, 1)])
+        lies[k] = [known[at] for at in left[k]]
+        beside.append((left[k], lies[k]))
+    return [at for corners in lies for at in corners]
 
 
 def cloths_of(name, path, pictures):
@@ -573,14 +706,42 @@ def with_parents(part, on=None):
         yield from with_parents(child, part)
 
 
+def chunk_of(part, kind, wrld):
+    """Where in `wrld` the chunk of this `kind` is that says something of `part`, if there is one."""
+    at, found = part['offset'], None
+    while found != kind:
+        at += struct.unpack_from('<H', wrld, at + 2)[0]
+        found, = struct.unpack_from('<H', wrld, at)
+        if found in (0, 0xFFFF):  # the next part, or the end
+            return None
+    return at
+
+
 def projector_of(part, wrld):
     """The flags of the picture that is thrown, or mirrored, from `part`, and the colour it is tinted with, if there is one."""
-    if not any(kind == PROJECTOR for kind, _ in part['chunks'].get('other', [])):
-        return None
-    at = part['offset']
-    while struct.unpack_from('<H', wrld, at)[0] != PROJECTOR:
-        at += struct.unpack_from('<H', wrld, at + 2)[0]
-    return struct.unpack_from('<I', wrld, at + 8)[0], wrld[at + 64:at + 67].hex()
+    at = chunk_of(part, PROJECTOR, wrld)
+    return at and (struct.unpack_from('<I', wrld, at + 8)[0], wrld[at + 64:at + 67].hex())
+
+
+def tinted_in(path):
+    """The numbers of the parts of the model at `path` whose pictures are tinted with the colour under them."""
+    wrld, tinted = world_of(path), set()
+
+    def follow(part, passed_on):
+        at = chunk_of(part, MATERIAL, wrld)
+        flags = passed_on if at is None else struct.unpack_from('<I', wrld, at + 8)[0]
+        if flags & TINTS_PICTURES:
+            tinted.add(part['number'])
+        for child in part['children']:
+            follow(child, flags if flags & FOR_ALL_IT_CARRIES else passed_on)
+
+    follow(tree(path)[0], 0)
+    return tinted
+
+
+def picture_on(material):
+    """The number of the picture that a material of this name wears, 0 if it wears none."""
+    return int(material[3:6]) if material.startswith('tex') else 0
 
 
 def is_shown(part):
@@ -625,23 +786,28 @@ def turns_in(root, in_the_air):
 
 def faces(path, pictures):
     """The faces of our .obj file of the model at `path`, in its order: (the number of the part, the name of the material, the
-    corners). (The .glb file has a triangle for each corner but two.) And the materials' colours."""
+    corners, where on its picture they are). (The .glb file has a triangle for each corner but two.) And the materials' colours."""
     import export_textured
+    # (in the end it sorts the pictures it has not found by their numbers, and stumbles over those that have none)
+    export_textured.sorted = lambda those, **how: sorted((one for one in those if one is not None), **how)
     with tempfile.TemporaryDirectory() as folder:
         written, _ = export_textured.export_textured(path, folder, tex_dir=pictures)
         shape, materials = (open(written.replace('.obj', kind)).read().splitlines() for kind in ('.obj', '.mtl'))
-    corners, found, colours = [], [], {}
+    corners, spots, found, colours = [], [], [], {}
     number = material = None
     for line in shape:
         word, *rest = line.split() or ['']
         if word == 'v':
             corners.append([float(v) for v in rest])
+        elif word == 'vt':
+            spots.append([float(v) for v in rest])
         elif word == 'o':
             number = int(rest[0].split('_')[0])
         elif word == 'usemtl':
             material = rest[0]
         elif word == 'f':
-            found.append((number, material, [corners[int(one.split('/')[0]) - 1] for one in rest]))
+            at, on = zip(*((*one.split('/'), '')[:2] for one in rest))
+            found.append((number, material, [corners[int(i) - 1] for i in at], [spots[int(i) - 1] for i in on] if on[0] else None))
     for line in materials:
         word, *rest = line.split() or ['']
         if word == 'newmtl':
@@ -651,17 +817,46 @@ def faces(path, pictures):
     return found, colours
 
 
+class Drawn:
+    """The faces of a model (as `faces` finds them), and how the tables tell them: in the .obj file, if that names the parts, and
+    in the .glb file, if there is one."""
+
+    def __init__(self, found, has_parts=True, has_meshes=True):
+        self.faces, self.has_parts, self.has_meshes = found, has_parts, has_meshes
+        self.numbers = {number for number, *_ in found}  # of the parts that have any
+        self.meshes = {}  # by the names of their materials: one to each, in the order in which the parts first use them
+        self.in_part, self.in_mesh, counted = [], [], {}
+        for number, material, corners, _ in found:
+            for runs, of in (self.in_part, ('part', number)), (self.in_mesh, ('mesh', self.meshes.setdefault(material, len(self.meshes)))):
+                start, count = counted.get(of, 0), len(corners) - 2
+                counted[of] = start + count
+                runs.append([of[1], start, count])
+
+    def of(self, numbers):
+        """Which faces those parts have."""
+        wanted = set(numbers)
+        return [i for i, (number, *_) in enumerate(self.faces) if number in wanted]
+
+    def wearing(self, meshes):
+        """Which faces are in those meshes."""
+        return [i for i, (mesh, *_) in enumerate(self.in_mesh) if mesh in meshes]
+
+    def told(self, which):
+        """Where those faces are."""
+        return {
+            **({'parts': joined(self.in_part[i] for i in which)} if self.has_parts else {}),
+            **({'runs': joined(self.in_mesh[i] for i in which)} if self.has_meshes else {}),
+        }
+
+
 def triangles(path, pictures):
     """By the number of a part: the first corner our files have of it, and its runs in the .glb file: that has one primitive
     to a material, in the order in which the parts first use them."""
+    drawn = Drawn(faces(path, pictures)[0])
     first, runs = {}, {}
-    materials, counted = {}, {}
-    for number, name, corners in faces(path, pictures)[0]:
-        material = materials.setdefault(name, len(materials))
-        start, count = counted.get(material, 0), len(corners) - 2
-        counted[material] = start + count
+    for (number, _, corners, _), run in zip(drawn.faces, drawn.in_mesh):
         first.setdefault(number, corners[0])
-        runs.setdefault(number, []).append([material, start, count])
+        runs.setdefault(number, []).append(run)
     return first, runs
 
 
@@ -670,7 +865,7 @@ def corners_of(drawn, turns):
     units and axes."""
     from export_obj import mat_vec
     corners = {}
-    for number, _, face in drawn:
+    for number, _, face, _ in drawn:
         corners.setdefault(number, set()).update((x, -y, z) for x, y, z in face)
     for point, put_right, shift, numbers in turns:
         about = [v / 1000 for v in point]
@@ -695,19 +890,19 @@ def heights_at(spot, face):
 
 def runs_of(numbers, runs):
     """The runs of all these parts, those that follow one another made one, in the order their materials come up."""
-    by_material = {}
-    for number in numbers:
-        for material, start, count in runs.get(number, []):
-            add_run(by_material.setdefault(material, []), material, start, count)
-    return [run for of in by_material.values() for run in of]
+    return joined(run for number in numbers for run in runs.get(number, []))
 
 
-def add_run(runs, of, start, count):
-    """Adds these triangles to `runs`: to the last of them, if they follow it."""
-    if runs and runs[-1][0] == of and runs[-1][1] + runs[-1][2] == start:
-        runs[-1][2] += count
-    else:
-        runs.append([of, start, count])
+def joined(runs):
+    """`runs`, those that follow one another made one, all that are of one part or mesh together."""
+    whole = {}
+    for of, start, count in runs:
+        its = whole.setdefault(of, [])
+        if its and its[-1][1] + its[-1][2] == start:
+            its[-1][2] += count
+        else:
+            its.append([of, start, count])
+    return [run for its in whole.values() for run in its]
 
 
 # ---- sums ----

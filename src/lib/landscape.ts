@@ -4,6 +4,7 @@
 // plastic's (lib/plastic.ts).
 import * as THREE from 'three';
 import { cutOut } from './cardCutout';
+import { DIMMED_BY_HAZE } from './flames';
 import { pictureOn } from './modelPictures';
 
 /** which pictures theirs are, as the original numbers them */
@@ -24,6 +25,20 @@ class TreeMaterial extends THREE.MeshLambertMaterial {
   }
 }
 
+/** the picture of a waterfall */
+const FALL = 203;
+
+/** Falling water is all glints and spray: its picture, which is mostly black, is added to the rock behind it. */
+class FallMaterial extends THREE.MeshLambertMaterial {
+  constructor(map: THREE.Texture | null = null) {
+    super({ map, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  }
+
+  override onBeforeCompile(shader: Pick<THREE.WebGLProgramParametersWithUniforms, 'fragmentShader'>): void {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <fog_fragment>', DIMMED_BY_HAZE);
+  }
+}
+
 export const isTree = (material: THREE.Material | THREE.Material[]): boolean => material instanceof TreeMaterial;
 
 /** the pictures of its rock and its snow, and how much of a hillside one of them covers from side to side (metres) */
@@ -41,5 +56,6 @@ export function dull(material: THREE.MeshStandardMaterial): THREE.Material {
   if (picture === null || picture < FIRST || picture > LAST) return material;
   const { name, map, transparent, opacity, depthWrite, side } = material;
   if (CARDS.has(picture)) return Object.assign(new TreeMaterial(map), { name });
+  if (picture === FALL) return Object.assign(new FallMaterial(map), { name });
   return new THREE.MeshLambertMaterial({ name, map, transparent, opacity, depthWrite, side });
 }

@@ -13,7 +13,7 @@ describe('PolishedMaterial', () => {
   it("mirrors the picture in its own colour, whatever light three's shader finds to fall on it", () => {
     const { fragmentShader, uniforms } = compiled(new PolishedMaterial());
     const order = [
-      'uniform sampler2D surroundings;', '#include <normal_fragment_maps>', 'vec3 shows = diffuseColor.rgb * 0.7 * pow( texture2D( surroundings',
+      'uniform sampler2D surroundings;', '#include <normal_fragment_maps>', 'streak = texture2D( surroundings', 'vec3 shows = diffuseColor.rgb * 0.7 * pow( streak',
       '#include <lights_phong_fragment>', '#include <lights_fragment_end>', 'reflectedLight.indirectDiffuse = shows * luminance( reflectedLight.indirectDiffuse )', 'vec3 outgoingLight =',
     ].map((line) => fragmentShader.indexOf(line));
     expect(order).not.toContain(-1);

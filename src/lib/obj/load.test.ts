@@ -139,6 +139,13 @@ describe('loadObjMtl', () => {
     expect(colour.getHexString()).toBe('803300');
   });
 
+  it('and that is the colour the part has in the original, not the one its file has', async () => {
+    FILES.set('/props/l243500.mtl', MTL.replace('pal021', 'pal026')).set('/props/l243500.obj', BRICKS.replaceAll('pal021', 'pal026'));
+    const lower = named(await loadObjMtl('/props/', 'l243500'), 'lower'), studs = lower.geometry.groups.find((g) => g.materialIndex === 1)!;
+    const colour = new THREE.Color().fromBufferAttribute(lower.geometry.getAttribute('color'), studs.start);
+    expect([colour, (lower.material as THREE.MeshStandardMaterial[])[0].color].map((one) => one.getHexString())).toEqual(['00169e', '00169e']);
+  });
+
   it('has a flame burn, each at a drawing of its own', async () => {
     const model = await loadObjMtl('/props/', 'fire');
     const flames = ['flame', 'another'].map((name) => named(model, name));

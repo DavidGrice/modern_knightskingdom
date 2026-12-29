@@ -1,6 +1,7 @@
 // A model of the original's in another colour than its file has it in: what the player paints, and the loose bricks, which
 // are all yellow there and are of any colour once something is built of them.
 import type * as THREE from 'three';
+import { isGlass } from './glass';
 import { materialsOf, meshesOf } from './meshesOf';
 
 /** each material in the colours it has been painted: whatever is painted the same wears the same */
@@ -18,10 +19,12 @@ function coatOf(material: THREE.Material, colour: THREE.Color): THREE.Material {
   return coat;
 }
 
-/** `object`, a copy of a model, painted all over. Whoever else has a copy keeps theirs as it was. */
+/** `object`, a copy of a model, painted all over, but for the panes of a window. (A jewel is all glass, and takes the colour.)
+ *  Whoever else has a copy keeps theirs as it was. */
 export function painted<T extends THREE.Object3D>(object: T, colour: THREE.Color): T {
-  for (const mesh of meshesOf(object)) {
-    const wears = materialsOf(mesh).map((material) => coatOf(material, colour));
+  const meshes = meshesOf(object), isAllGlass = meshes.flatMap(materialsOf).every(isGlass);
+  for (const mesh of meshes) {
+    const wears = materialsOf(mesh).map((material) => (isGlass(material) && !isAllGlass ? material : coatOf(material, colour)));
     mesh.material = Array.isArray(mesh.material) ? wears : wears[0];
   }
   return object;

@@ -4,9 +4,9 @@
 // `generator`. It gets a few things wrong, and is not to be touched. So a file of its making is finished here as it is
 // loaded, before anybody has it: its parts are put right, what is round is made to look it, its colours are made as strong as
 // they are meant, its pictures turned upright, what the original does with some of those pictures is done, its gold and
-// silver are polished, its flags wave, and what has something that moves, as siege engines do, is taken apart into that and
-// the rest. The land and the trees of the original's landscapes do not shine as its bricks do. A file made in any other way is
-// left as it is.
+// silver are polished and its glass is thinned, its flags wave, and what has something that moves, as siege engines do, is
+// taken apart into that and the rest. The land and the trees of the original's landscapes do not shine as its bricks do. A
+// file made in any other way is left as it is.
 //
 // (The same models are read as OBJ files too: lib/obj/load.ts.)
 import type * as THREE from 'three';
@@ -14,11 +14,12 @@ import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { colourTops } from './brickTops';
 import { cutToShape } from './cardCutout';
 import { unfurlGlb } from './cloth';
+import { putFacesRight } from './faces';
 import { takeApart } from './movingParts';
 import { lightFlames } from './flames';
 import { materialsOf, meshesOf } from './meshesOf';
 import { dull } from './landscape';
-import { colourGlb } from './modelColours';
+import { colourGlb, ownColours } from './modelColours';
 import { modelName } from './modelName';
 import { pictureIn, pictureName } from './modelPictures';
 import { putGlbRight } from './modelPoses';
@@ -42,7 +43,9 @@ export async function finishModel(name: string, { asset, scenes, parser }: GLTF)
   smooth(meshes.map(({ geometry }) => geometry));
   turnUpright(meshes);
   await namePictures(meshes, parser);
+  await putFacesRight(meshes);
   finishMaterials(meshes);
+  await ownColours(name, (mesh) => materialsOf(meshes[mesh]));
   // with some of them the original does more than print them on a face
   colourTops(meshes);
   lightFlames(meshes);

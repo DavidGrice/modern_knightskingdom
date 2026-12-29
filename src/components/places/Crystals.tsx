@@ -49,7 +49,9 @@ function OfOneKind({ jewel, of }: { jewel: Stone; of: readonly Crystal[] }) {
     m.instanceMatrix.needsUpdate = true;
     m.computeBoundingSphere();
   }, [of]);
-  return <instancedMesh ref={mesh} args={[SHAPE, MADE_OF[jewel], of.length]} castShadow receiveShadow dispose={null} />;
+  // (nearly solid as they are, they come before all that is seen through and says nothing of how near it is, as heaps of jewels do:
+  // or they were drawn over what lies before them)
+  return <instancedMesh ref={mesh} args={[SHAPE, MADE_OF[jewel], of.length]} renderOrder={-1} castShadow receiveShadow dispose={null} />;
 }
 
 export default function Crystals({ of }: { of: readonly Crystal[] }) {

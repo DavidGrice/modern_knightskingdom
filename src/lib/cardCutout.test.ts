@@ -81,12 +81,11 @@ describe('cutToShape', () => {
     for (const material of [wearing('tex085_s50t0'), wearing('tex091')]) {
       expect(seen(material)).toEqual([0, 255, 0]);
       expect(material).toMatchObject({ alphaTest: 0.5, transparent: false });
-      expect(material.color.getHexString()).toBe('ffffff');
     }
   });
 
-  it('cuts bushes, lattices and bats to theirs, in the colour of the bricks they are printed on', () => {
-    expect(['tex264', 'tex161', 'tex009_s50t0'].map((name) => wearing(name).color.getHexString())).toEqual(['006c13', '101010', '101010']);
+  it('cuts bushes, lattices and bats to theirs', () => {
+    for (const name of ['tex264', 'tex161', 'tex009_s50t0']) expect(seen(wearing(name)), name).toEqual([0, 255, 0]);
     // whatever is in the corner: a lattice has a bar there
     expect(seen(wearing('tex161', 0))).toEqual([255, 0, 0]);
   });

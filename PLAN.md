@@ -27,7 +27,7 @@ Three things decide what gets built:
 - **Words:** all notices, errands and descriptions are plain, whole sentences, and an errand says what counts for it. (The older windows still wait for their new look.)
 - **On your device:** mouse and keyboard, gamepad or touch, in four styles of the interface, with saves on the server or in the browser.
 
-In December 2026 all of the code was read once and cleaned up, and every piece and map was compared with the original: colors, sizes, figures, moving parts and what is solid are now measured from the original's files instead of guessed, and the light is set so that those colors look right.
+In December 2026 all of the code was read once and cleaned up, and every piece and map was compared with the original: colors, sizes, figures, moving parts and what is solid are now measured from the original's files instead of guessed, and the light is set so that those colors look right. Windows, jewels and the waterfall are see-through as in the original, and the King, the Queen and Cedric have their faces back at the first challenges.
 
 ## What comes next
 
@@ -36,7 +36,6 @@ In the order David asked for. The first group is being worked on now. Pieces tha
 ### 1. Finish what is begun
 - **A new look for the whole interface,** in eight styles that each hold on every screen. Done: the front door, making a knight, the options, and what you see while playing. To do: a round instrument that joins map, compass and time of day; a large map; then every window that still wears the old look, from the satchel and crafting to the guild hall, the chronicle and the build view. The four new styles can be chosen once every screen wears them.
 - **Guards and raiders who keep their feet on the ground,** and the smaller faults around them.
-- **Glass and gems** one can see through, as in the original.
 
 ### 2. One seamless realm
 All eight worlds will stand around your homestead on one large map with the sea as its edge, and you can walk or ride from one to the next. The maps grow a little, and their castles come down to the size of the minifigures, so that the world feels large and open. At first the merchant's cart takes you along; with a horse of your own you can ride to any place you have been to. Between the worlds comes open country with woods, a river and roads, and eight new places of our own: the Queen's Gardens, the Jewel Deeps, the First Builders' Field, the Barrow Moor, the Lantern Harbor, the Ember Isle, the Hollow Wood and the Amber Coast.
@@ -61,7 +60,7 @@ Planned in October 2026 and not begun. The first half gives raids faces and cons
 The details worked out in October are in [the older plan](docs/history/FEATURE_PLAN.md#g-17a--nemesis-captains), from "Nemesis captains" on. They were written before the one realm and Cedric's own castle, so check each against today's game first.
 
 ### 6. Crafting in depth
-Weapons made to your own choice: the metal gives their color, and jewels (ruby, sapphire, emerald, diamond) can be seen on them and change how you fight. The better the drawing you work from, the better the piece. The same for settlements: what a place is built of shows, and its buildings come in grades. This comes near the end because it needs glass and gems, the Jewel Deeps and the new crafting window.
+Weapons made to your own choice: the metal gives their color, and jewels (ruby, sapphire, emerald, diamond) can be seen on them and change how you fight. The better the drawing you work from, the better the piece. The same for settlements: what a place is built of shows, and its buildings come in grades. This comes near the end because it needs the Jewel Deeps and the new crafting window.
 
 ### Ideas, not decided
 - **For the interface:** your own coat of arms everywhere, the large map as a table with little figures, a raid played back on the map, a chronicle that draws itself, a steward one can ask, letters by raven, styles that change with the season or have to be earned, your castle as a building booklet.

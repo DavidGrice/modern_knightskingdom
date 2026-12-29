@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { GRID_UNIT, UNIT } from '@/lib/scale';
 import { mountScene, type Mounted } from '@/testing/scene';
 import { FlameMaterial } from '@/lib/flames';
+import { glassOf } from '@/lib/glass';
 import { meshesOf } from '@/lib/meshesOf';
 import { capacityFor, InstancedPiece, InstancedProp, InstancedSubMeshes, instancesSphere, placeInstances, type InstancedNode } from './InstancedProps';
 import Piece from './Piece';
@@ -14,10 +15,11 @@ import Piece from './Piece';
  *  is a cloth as well, which has a shadow of its own kind, and a pane of glass. */
 vi.mock('@/game/models', async () => {
   const { BoxGeometry, Group, Mesh, MeshDepthMaterial, MeshPhongMaterial, MeshStandardMaterial } = await import('three');
+  const { glassOf: glass } = await import('@/lib/glass');
   const box = (material = new MeshStandardMaterial()) => new Mesh(new BoxGeometry(16, 12, 24).translate(100, -6, 40), material);
   class Cloth extends Mesh { override customDepthMaterial = new MeshDepthMaterial({ name: 'waving' }); }
   const crate = new Group().add(box()), cloth = new Cloth(box().geometry, new MeshPhongMaterial({ name: 'cloth' }));
-  const banner = new Group().add(box(), cloth, box(new MeshStandardMaterial({ name: 'glass', transparent: true })));
+  const banner = new Group().add(box(), cloth, box(glass(new MeshStandardMaterial({ name: 'glass' }))));
   return { useModel: () => crate, useModels: (urls: readonly string[]) => urls.map((url) => (url.includes('18_l7196300') ? banner : crate)) };
 });
 
@@ -174,8 +176,9 @@ describe('many of a piece on which there is more than plastic', () => {
     await drawn.unmount();
   });
 
-  it('have the shadow that belongs to each part, a cloth its own', async () => {
+  it('have the shadow that belongs to each part, a cloth its own and a pane none', async () => {
     const drawn = await world();
+    expect(drawn.scene.children.map((one) => [named(one), one.castShadow])).toEqual([['cloth', true], ['', true], ['glass', false], ['glass', false]]);
     expect(batches(drawn).map((batch) => batch.customDepthMaterial?.name)).toEqual(['waving', undefined]);
     await drawn.unmount();
   });
@@ -216,10 +219,10 @@ describe('a batch of parts', () => {
     await world.unmount();
   });
 
-  it('has no shadow of its fire', async () => {
-    const subMeshes = [new THREE.MeshBasicMaterial(), new FlameMaterial()].map((material) => ({ geometry, material }));
+  it('has no shadow of its fire, nor of its panes', async () => {
+    const subMeshes = [new THREE.MeshBasicMaterial(), new FlameMaterial(), glassOf(new THREE.MeshStandardMaterial())].map((material) => ({ geometry, material }));
     const world = await mountScene(createElement(InstancedSubMeshes, { subMeshes, nodes, frustumCulled: false }));
-    expect(world.scene.children.map(({ castShadow }) => castShadow)).toEqual([true, false]);
+    expect(world.scene.children.map(({ castShadow }) => castShadow)).toEqual([true, false, false]);
     await world.unmount();
   });
 });

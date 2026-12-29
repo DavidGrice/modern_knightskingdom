@@ -73,20 +73,12 @@ export function cutOut(card: THREE.Texture, key?: Colour): THREE.DataTexture {
 
 const BLACK: Colour = [0, 0, 0];
 
-/** The original's pictures that have a shape, and the colour of the bricks below them. That shows in what is printed, for
- *  the original multiplies the two: a bush is a white print on green, and a lattice a grey one on black. */
-const SHAPES: ReadonlyMap<number, string> = new Map([
-  [9, '#101010'], // a swarm of bats
-  [85, '#ffffff'], // the lion's banner
-  [91, '#ffffff'], // the bull's flag
-  [161, '#101010'], // a lattice window
-  [264, '#006c13'], // the leaves of a bush
-]);
+/** The original's pictures that have a shape: a swarm of bats, the lion's banner, the bull's flag, a lattice window and the
+ *  leaves of a bush. */
+const SHAPES: ReadonlySet<number | null> = new Set([9, 85, 91, 161, 264]);
 
 /** Cuts what wears `material` to the shape of the picture on that, if it is one of those that have one. */
 export function cutToShape(material: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
-  const below = SHAPES.get(pictureOn(material) ?? 0);
-  if (!material.map || !below) return material;
-  material.color.set(below);
+  if (!material.map || !SHAPES.has(pictureOn(material))) return material;
   return Object.assign(material, { map: cutOut(material.map, BLACK), alphaTest: 0.5 });
 }
