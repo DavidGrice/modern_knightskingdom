@@ -165,11 +165,14 @@ export function anneal(
   return best.laid;
 }
 
-/** Lays the whole shield anew, beginning from what lies, and fills what is left of it wherever that does no harm. The same
- *  seed lays the same shield. */
+/** Lays the whole shield anew, beginning from what lies, and fills what is left of it wherever that does no harm. No talent
+ *  that is awake falls asleep by it, whatever else there would be to gain. The same seed lays the same shield. */
 export function layAnew(m: Mosaic, levels: Levels, seed = 1, steps = 6000): Mosaic {
-  const from = layForMe(m, levels);
-  const weigh = (laid: Laid) => worthOf(readShield(m.shield, laid, levels));
+  const from = layForMe(m, levels), { fields: were } = readShield(m.shield, lyingOn(m, levels), levels);
+  const weigh = (laid: Laid) => {
+    const reading = readShield(m.shield, laid, levels);
+    return worthOf(reading) - SKILL_IDS.reduce((lost, skill) => lost + Math.max(0, were[skill].awake - reading.fields[skill].awake), 0) * 1000;
+  };
   const laid = anneal(SHIELDS[m.shield], platesOf(m, levels), lyingOn(from, levels), weigh, { steps, seed });
   const anew = withLaid(takeBack(from, platesOf(m, levels)), laid), full = layForMe(anew, levels);
   return moved(m, weigh(lyingOn(full, levels)) >= weigh(laid) ? full : anew);

@@ -19,7 +19,7 @@ export interface Woken {
 export function withAwake<T extends Partial<Woken>>(s: Woken, patch: T): T {
   if (!patch.mosaic && !patch.xp) return patch;
   const mosaic = patch.mosaic ?? s.mosaic, levels = levelsOf(patch.xp ?? s.xp);
-  if (mosaic === s.mosaic) {
+  if (mosaic === s.mosaic && !patch.skillTree) { // (a new game begins with none, on the same shield too: New Game+)
     const before = levelsOf(s.xp);
     if (SKILL_IDS.every((skill) => levels[skill] === before[skill])) return patch;
   }

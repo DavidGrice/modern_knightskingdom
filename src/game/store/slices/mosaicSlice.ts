@@ -22,7 +22,7 @@ export interface MosaicSlice {
   takePlates: (ids: readonly PlateId[]) => void;
   /** lays by itself whatever waits in the hand, as far as there is room */
   layHand: () => void;
-  /** lays the whole shield anew by itself, never worse than it lies; `seed` picks one of many ways to go about it */
+  /** lays the whole shield anew by itself, never worse than it lies and with every talent still awake; `seed` picks one of many ways to go about it */
   layShieldAnew: (seed: number) => void;
   /** undoes: plates, shield and floor lie again as they did. What has been made or won since stays */
   layAsBefore: (was: Mosaic) => void;

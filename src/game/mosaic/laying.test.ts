@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { SKILL_IDS } from './plates';
+import { TALENTS } from '../data/skillTree';
+import { SKILL_IDS, TALENT_LEVELS } from './plates';
 import { FRESH_MOSAIC, has, inHand, levelsOf, lyingOn, mended, platesOf, stonesAt, type Levels, type Mosaic } from './mosaic';
 import { bestSpot, givesWay, lay, layAnew, layForMe, takeBack } from './laying';
+import { ofOldKnight } from './old';
 import { readWorn, talentsOf } from './read';
 import { SHIELDS, SHIELD_IDS } from './shields';
 import { partOf, pour, pourable, stonesLeft } from './stones';
@@ -132,6 +134,18 @@ describe('laying by itself', () => {
       expect(worth(anew), shield).toBeGreaterThanOrEqual(worth(m) - 5);
       expect(layAnew(m, at, 3, 800)).toEqual(anew);
       holds(anew, at);
+    }
+  });
+
+  it('anew: every talent that was awake still is, whatever there would be to gain', () => {
+    // (of these the third way to lay it once gave a talent of Combat away for two patterns)
+    const at = { ...levels(0), combat: 11, farming: 11, smithing: 10, fishing: 6, woodcutting: 6 };
+    const learned = TALENTS.filter(({ skill, tier }) => at[skill] >= TALENT_LEVELS[tier - 1]).map(({ id }) => id), m = ofOldKnight(at, learned);
+    let laid = m;
+    for (const seed of [1, 2, 3]) {
+      const next = layAnew(laid, at, seed);
+      expect(talentsOf(next, at), `seed ${seed}`).toEqual(expect.arrayContaining(talentsOf(laid, at)));
+      laid = next;
     }
   });
 

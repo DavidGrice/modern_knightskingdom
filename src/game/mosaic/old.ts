@@ -48,7 +48,10 @@ export function ofOldKnight(levels: Levels, learned: readonly string[]): Mosaic 
   return { ...m, old: missing(m).filter((id) => TALENT_BY_ID[id]) };
 }
 
-/** The mosaic that a save holds; or, if it is from before there was one, the one that its talents make. */
-export const mosaicIn = (save: { xp?: Partial<Record<SkillId, number>>; skillTree?: readonly string[]; mosaic?: unknown }): Mosaic => (
-  save.mosaic ? mended(save.mosaic) : ofOldKnight(levelsOf(save.xp ?? {}), save.skillTree ?? [])
-);
+/** The mosaic that a save holds; or, if it is from before there was one, the one that its talents make, and so too if what is
+ *  in its place is none. */
+export function mosaicIn({ xp, skillTree, mosaic }: { xp?: Partial<Record<SkillId, number>>; skillTree?: unknown; mosaic?: unknown }): Mosaic {
+  const laid = (mosaic as Partial<Mosaic> | null | undefined)?.laid;
+  if (laid && typeof laid === 'object') return mended(mosaic);
+  return ofOldKnight(levelsOf(xp ?? {}), Array.isArray(skillTree) ? skillTree.filter((id): id is string => typeof id === 'string') : []);
+}

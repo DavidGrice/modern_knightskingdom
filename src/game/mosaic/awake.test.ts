@@ -16,4 +16,6 @@ it('works out the talents and gifts anew only for another mosaic or a level more
   expect(withAwake(s, { xp: { ...xp, combat: xpForLevel(3) } })).toMatchObject({ skillTree: [], gifts: { vigourPlus: 1 } });
   const laid = { ...FRESH_MOSAIC, laid: { knight: { 'combat.1': [0, 0, 0], 'combat.2': [0, 1, 0] } } } as const;
   expect(withAwake(s, { mosaic: laid })).toMatchObject({ mosaic: laid, skillTree: ['combat1'] });
+  // a New Game+ on the shield that one wears already
+  expect(withAwake({ ...s, mosaic: laid, skillTree: ['combat1'] }, { mosaic: laid, xp, skillTree: [] })).toMatchObject({ skillTree: ['combat1'] });
 });
