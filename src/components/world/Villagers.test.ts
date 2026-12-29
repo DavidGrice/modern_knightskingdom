@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AiRuntime from '@/ai/AiRuntime';
 import { agentManager } from '@/ai/core/AgentManager';
 import { useEnemyStore } from '@/game/combat';
+import { pocketFor } from '@/game/data/interiors';
 import { NPC_BY_ID } from '@/game/data/npcs';
 import { SETTLEMENTS } from '@/game/data/settlements';
 import { villagerHomeSpot } from '@/game/data/villagers';
@@ -119,6 +120,46 @@ describe('at home', () => {
     worldEnv.rain = 1;
     await seconds(20);
     for (const v of FOLK) expect([v.name, seen(v), apart(drawn(v), homeOf(v)) < 1]).toEqual([v.name, true, true]);
+  });
+
+  it('they lie in their beds, and in a hut only whoever goes in sees them', async () => {
+    const [wat, hob] = FOLK, bed = piece('b1', 'bed', { x: 8, z: 20 }), hut = piece('h1', 'hut', { x: -8, z: 20 });
+    await atHome([piece('b2', 'bed', { x: 14, z: 20 }), bed, hut]);
+    Object.assign(worldEnv, { time: 0.98, night: 1 });
+    await seconds(50);
+    const own = (id: string) => FOLK.find((v) => v.id === game().buildings.find((b) => b.id === id)!.owner)!;
+    /** which way their head is from their feet */
+    const head = (v: Villager) => new THREE.Vector3(0, 1, 0).applyQuaternion(world!.scene.getObjectByName(v.name)!.getWorldQuaternion(new THREE.Quaternion()));
+    const inBed = own('b1'), inHut = own('h1');
+    expect([seen(inBed), seen(inHut)]).toEqual([true, false]);
+    // on their back, the head at the back of the bed and all of them on it
+    expect(head(inBed).z).toBeCloseTo(-1, 6);
+    expect([drawn(inBed).x, drawn(inBed).y > 0.6, drawn(inBed).z - bed.z < 1.5, drawn(inBed).z - bed.z > 0]).toEqual([bed.x, true, true, true]);
+
+    await world!.change(() => { game().enterInterior('h1'); });
+    await seconds(1);
+    const room = pocketFor('hut', 'h1');
+    expect([seen(inHut), seen(inBed), apart(drawn(inHut), room) < 2.6, head(inHut).y.toFixed(3)]).toEqual([true, true, true, '0.000']);
+
+    // up in the morning, on their feet
+    await world!.change(() => { game().exitInterior(); });
+    worldEnv.time = 0.3;
+    await seconds(3);
+    expect([wat, hob, inBed, inHut].map((v) => [seen(v), head(v).y > 0.99])).toEqual([1, 2, 3, 4].map(() => [true, true]));
+  });
+
+  it('whoever comes into a house out of the rain finds them there, each on a spot of their own', async () => {
+    await atHome([piece('s1', 'storehouse', HOUSE)]);
+    worldEnv.rain = 1;
+    await seconds(30);
+    await world!.change(() => { game().enterInterior('s1'); });
+    await seconds(1);
+    const room = pocketFor('storehouse', 's1'), at = FOLK.map(drawn);
+    expect(FOLK.map(seen)).toEqual(FOLK.map(() => true));
+    for (const [i, one] of at.entries()) {
+      expect([Math.abs(one.x - room.x) < 2, Math.abs(one.z - room.z) < 2.5]).toEqual([true, true]);
+      for (const other of at.slice(i + 1)) expect(apart(one, other)).toBeGreaterThan(0.7);
+    }
   });
 
   it('a raid gets them out of the house, and a skeleton at its door does not', async () => {

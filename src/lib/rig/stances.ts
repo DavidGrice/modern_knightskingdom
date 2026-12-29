@@ -11,6 +11,9 @@ const STRAIGHT: Turn = [0, 0, 0];
 /** In the saddle the original's riders sit with their legs straight down: a brick horse has room for them. */
 export const SEATED: Stance = { leftleg: STRAIGHT, rightleg: STRAIGHT, leftfoot: STRAIGHT, rightfoot: STRAIGHT };
 
+/** On their back in bed, their arms down beside them: at rest they are held out ahead, and would stick up in the air. */
+export const ASLEEP: Stance = { ...SEATED, hips: STRAIGHT, body: STRAIGHT, head: STRAIGHT, leftarm: [-10, -66, 15], rightarm: [10, -66, -15] };
+
 /** On a seat they stick out ahead, as every brick figure's do... */
 const OUT_AHEAD: Turn = [0, 90, 0];
 export const ON_A_SEAT: Stance = { leftleg: OUT_AHEAD, rightleg: OUT_AHEAD, leftfoot: STRAIGHT, rightfoot: STRAIGHT };

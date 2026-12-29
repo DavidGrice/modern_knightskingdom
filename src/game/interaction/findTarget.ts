@@ -13,7 +13,7 @@ import {
 import { courtHere, isNpcPresent, INTERIOR_RESIDENTS } from '@/game/data/npcs';
 import { BENCH_LABEL, PAINT_LABEL, campaignBenchTarget, campaignGateTarget, campaignPaints } from '@/game/campaign';
 import { trialRunning } from '@/game/trials';
-import { INTERIORS, pocketFor } from '@/game/data/interiors';
+import { INTERIORS, doorLabelOf, pocketFor } from '@/game/data/interiors';
 import { cedricFinalStandReady } from '@/game/cedricSiege';
 import { worldEnv } from '@/game/env';
 import { combatState, useEnemyStore } from '@/game/combat';
@@ -188,7 +188,6 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
       return { id: 'keep_exit', kind: 'interior_exit', duration: 0, actionable: true, label: 'Leave the Keep', aside: true };
     }
     const building = st.buildings.find((b) => b.id === st.interior);
-    const def = building ? INTERIORS[building.type] : null;
     // Wave 45 (B3): a resident quest-giver stands at a fixed local spot
     // inside their own building type's pocket room (INTERIOR_RESIDENTS,
     // data/npcs.ts) — checked here, ahead of the plain exit fallback, the
@@ -215,7 +214,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     }
     return {
       id: 'interior_exit', kind: 'interior_exit', duration: 0, actionable: true,
-      label: `Leave ${def?.doorLabel ?? 'the building'}`, aside: true,
+      label: `Leave ${building ? doorLabelOf(building, st.villagers) : 'the building'}`, aside: true,
     };
   }
   // mounted: E trains at a nearby quintain, jousts Richard at a gallop,
@@ -819,7 +818,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
       // a door prompt once finished — the Keep is just the first of these
       const def = INTERIORS[b.type];
       if (def && isBuilt(b)) {
-        const enter: Target = { id: b.id, kind: 'interior_enter', duration: 0, actionable: true, label: `Enter ${def.doorLabel}` };
+        const enter: Target = { id: b.id, kind: 'interior_enter', duration: 0, actionable: true, label: `Enter ${doorLabelOf(b, st.villagers)}` };
         consider(b.x, b.z, 2.0, enter, def.enterRange);
         if (def.door) {
           const door = spotOnPiece(standsAt(b), def.door);

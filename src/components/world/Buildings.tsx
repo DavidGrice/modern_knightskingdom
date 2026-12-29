@@ -22,6 +22,7 @@ import Engine from './Engine';
 import { Bed, Campfire, FarmPlot, Forge, MarketStall } from './Handmade';
 import { InstancedPiece } from './InstancedProps';
 import JailModel from './JailModel';
+import LitWindows, { glowOf, somebodyIn } from './LitWindows';
 import { Opening, Quintain } from './MovingPieces';
 import Piece from './Piece';
 import { WeaponRail } from './Rail';
@@ -143,20 +144,29 @@ function takeDown(e: ThreeEvent<MouseEvent>): void {
   useGameStore.getState().removeBuilding(id);
 }
 
+/** the light in the windows of a house that somebody is in */
+function Lit({ b, origin }: Placed) {
+  const { x, y, z, turn, scale } = standsAt(b);
+  return <group position={[x - origin.x, y, z - origin.z]} rotation-y={turn} scale={scale}><LitWindows type={b.type} isIn={() => somebodyIn(b.id)} /></group>;
+}
+
 /** Every piece of one world, but for the keep's own: that is there only for the player to act on, and what there is to see
  *  of the keep is SiteAssembly.tsx's. (To ask what the mouse is on costs time, with every press of a button: they listen to
  *  it only while the player builds.) */
 function PiecesOf({ world, origin }: { world: string | null } & From) {
   const buildings = useGameStore((s) => s.buildings), building = useGameStore((s) => s.buildMode);
-  const [kinds, others] = useMemo(() => {
+  const [kinds, others, windows] = useMemo(() => {
     const pieces = buildingsIn(buildings, world).filter(({ type }) => type !== 'keep' && BUILDABLE_BY_ID[type]);
-    return [groupBy(pieces.filter(onlyStands), (b) => b.type), pieces.filter((b) => !onlyStands(b))] as const;
+    return [groupBy(pieces.filter(onlyStands), (b) => b.type), pieces.filter((b) => !onlyStands(b)), pieces.filter((b) => isBuilt(b) && glowOf(b.type))] as const;
   }, [buildings, world]);
   return (
-    <group {...(building && { onPointerDown: press, onClick: askAbout, onContextMenu: takeDown })}>
-      {[...kinds].map(([type, of]) => <Alike key={type} type={type} of={of} origin={origin} />)}
-      {others.map((b) => <PlacedPiece key={b.id} b={b} origin={origin} />)}
-    </group>
+    <>
+      <group {...(building && { onPointerDown: press, onClick: askAbout, onContextMenu: takeDown })}>
+        {[...kinds].map(([type, of]) => <Alike key={type} type={type} of={of} origin={origin} />)}
+        {others.map((b) => <PlacedPiece key={b.id} b={b} origin={origin} />)}
+      </group>
+      {windows.map((b) => <Lit key={b.id} b={b} origin={origin} />)}
+    </>
   );
 }
 

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { layOut, type Build, type Laid } from './builds';
 import { BUILDABLE_BY_ID, sizeFor } from './buildables';
-import { HUT, PALISADE, STABLE, STABLE_DOOR, STALLS, STOCKPILE, STOREHOUSE } from './farmBuilds';
+import { HUT, HUT_DOOR, PALISADE, STABLE, STABLE_DOOR, STALLS, STOCKPILE, STOREHOUSE } from './farmBuilds';
 import { drawnAt } from './modelSizes';
 import { shapeFrom, shapeOf, type Block } from './shapes';
 import { trapsIn } from '@/testing/traps';
@@ -56,9 +56,16 @@ describe('what a homestead builds of bricks', () => {
     expect(STALLS.map(({ x }) => x)).toEqual(arches.map(({ x }) => expect.closeTo(x, 6)));
   });
 
+  it('tells where the hut\'s door is as it is laid', () => {
+    const { bricks } = layOut(HUT), boards = bricks.filter(({ what }) => what === 'basic/02_l245300');
+    expect(boards).toHaveLength(2);
+    expect(HUT_DOOR.x).toBeCloseTo((boards[0].x + boards[1].x) / 2, 6);
+    for (const b of boards) expect(HUT_DOOR.z - 8 * HUT.unit).toBeCloseTo(room(b, HUT.unit)[2][1], 6);
+  });
+
   it('catches nobody between it and what is built next to it', () => {
     // each of them with another of the pieces a homestead is made of on the next square of the grid before its front
-    const NEXT = { storehouse: ['palisade', 'stonewall', 'storehouse'], stable: ['palisade', 'stonewall'] }, ASIDE = [-1, 0];
+    const NEXT = { storehouse: ['palisade', 'stonewall', 'storehouse'], stable: ['palisade', 'stonewall'], hut: ['palisade', 'stonewall', 'hut'] }, ASIDE = [-1, 0];
     const beside = (id: string, other: string, turn: number, aside: number): Block[] => {
       // (a piece stands with its left and its back on lines of the grid, two metres apart)
       const [wide, , deep] = BUILDABLE_BY_ID[id].size, [w, d] = sizeFor(other, turn), next = Math.ceil(deep / 2) * 2;
