@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import {
   destinationGroundY, getMountedRegion, groundOnTheWay, groundVersion, groundYIn, homeGroundY, layHomeGround, mountGround,
-  onGround, sampleTemplateGroundY, unmountGround, visitedGroundAt, visitedGroundBounds, visitedValley, watchGround,
+  onGround, plainLevel, roomOnVisitedGround, sampleTemplateGroundY, unmountGround, visitedGroundAt, visitedGroundBounds,
+  visitedValley, watchGround,
 } from './ground';
 import { BATTLE_DOME, STORM_WORLD } from './data/world';
 import { TEMPLATE_ARRIVAL_SPAWN } from './data/worlds';
@@ -101,22 +102,21 @@ describe('the ground on the way from one spot to another', () => {
   });
 });
 
-describe('where one can walk', () => {
+describe('where people can live', () => {
   const RUINS = 'template-08', arrival = TEMPLATE_ARRIVAL_SPAWN[RUINS];
 
   it('is the valley round the spot where a traveller arrives, once the ground there is laid', () => {
     expect(visitedValley(RUINS)).toBeNull();
     mountGround(RUINS, plate(arrival.x, 5, arrival.z, 30));
     const valley = visitedValley(RUINS)!;
-    expect(valley.lowest).toBe(5);
     expect([valley.holds(arrival.x + 20, arrival.z), valley.holds(arrival.x + 40, arrival.z)]).toEqual([true, false]);
-    expect(visitedValley(RUINS)).toBe(valley); // asked on every step a player or a raider takes: worked out once
+    expect(visitedValley(RUINS)).toBe(valley); // it is no small matter: worked out once
     expect([visitedValley('template-02'), visitedValley(null)]).toEqual([null, null]);
     unmountGround();
     expect(visitedValley(RUINS)).toBeNull();
   });
 
-  it('is told of no place that names no such spot, for a circle bounds those, nor where there is no ground at it', () => {
+  it('is told of no place that names no such spot, nor where there is no ground at it', () => {
     for (const id of ['challenge-3', 'dungeon', 'arena']) {
       mountGround(id, plate(0, 5, 0, 30));
       expect(visitedValley(id)).toBeNull();
@@ -125,6 +125,41 @@ describe('where one can walk', () => {
     expect(visitedValley(RUINS)).toBeNull();
     mountGround(RUINS, null);
     expect(visitedValley(RUINS)).toBeNull();
+  });
+});
+
+describe('the plain that goes on to the horizon', () => {
+  /** a mountain 90 m high in the middle of a meadow at `level`, as an open world's is (game/missingGround.ts) */
+  const world = (level: number) => new THREE.Group().add(plate(0, level, 0, 200), plate(0, 90, 0, 20), plate(-150, level - 30, 150, 10));
+
+  it("is the homestead's meadow at home, and in an open world the one round its mountains", () => {
+    expect(plainLevel()).toBe(0);
+    layHomeGround(plate(0, 6, 0, 10));
+    expect(plainLevel()).toBe(0); // (whatever land is raised there)
+    mountGround('template-03', world(14.5));
+    expect(plainLevel()).toBeCloseTo(14.5, 6);
+    mountGround('template-08', world(-2));
+    expect(plainLevel()).toBeCloseTo(-2, 6); // (another place, another plain)
+    unmountGround();
+    expect(plainLevel()).toBe(0);
+  });
+
+  it('is not there where the land ends: at a challenge ground, in the arena, in the Crypt, nor before the ground is laid', () => {
+    for (const place of ['challenge-1', 'arena', 'dungeon']) {
+      mountGround(place, world(0));
+      expect([place, plainLevel()]).toEqual([place, null]);
+    }
+    mountGround('template-03', null);
+    expect(plainLevel()).toBeNull();
+  });
+});
+
+describe('room for somebody on the ground there', () => {
+  it('is wherever nothing of it that is higher reaches them, and anywhere while none is laid', () => {
+    expect(roomOnVisitedGround(0, 0, 0.45, 0)).toBe(true);
+    mountGround('template-03', new THREE.Group().add(plate(0, 5, 0, 50), block(10, 0, 1, 1, 9, 5)));
+    expect([8, 8.5, 8.6, 10, 11.4, 11.5].map((x) => roomOnVisitedGround(x, 0, 0.45, 5.5))).toEqual([true, true, false, false, false, true]);
+    expect(roomOnVisitedGround(10, 0, 0.45, 9)).toBe(true); // (up on it)
   });
 });
 

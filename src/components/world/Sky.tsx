@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { SKIES, type SkyId } from '@/game/data/skies';
 import { WORLD_HALF } from '@/game/data/world';
 import { skyLight, worldEnv } from '@/game/env';
+import { plainLevel } from '@/game/ground';
 
 /** The sky is behind everything, however far off that is: drawn at the very back, and never in the way. (It was as far off
  *  as its box is large, 260 m, and hid whatever lies beyond: the mountains round the other worlds ended there, cut off.) */
@@ -23,15 +24,27 @@ export const HORIZON: Record<SkyId, THREE.Color> = {
   grass: new THREE.Color(SKIES.grass.horizon), mountains: new THREE.Color(SKIES.mountains.horizon),
 };
 
-/** Rain and mist (`veil`, 0 to 1) hide the land painted on the sky, for it is farther off than any real land they hide: up
- *  to its peaks there is nothing but the haze's own colour then, and that thins out above them. */
-const foot = { veil: { value: 0 }, veilPeaks: { value: 0 }, veilHorizon: { value: HORIZON.grass } };
+/** What the haze hides of the land that is painted on the sky, for it is farther off than any real land:
+ *  - in rain and mist (`veil`, 0 to 1) all of it: up to its peaks (`veilPeaks`) there is nothing but the haze's own colour
+ *    then, and that thins out above them;
+ *  - over a real plain that goes on to the horizon (`plain`, 0 or 1), whatever lies below that (`horizon`, both as heights on
+ *    the picture): one saw it from a hill, past where the plain is lost in the haze, bright green and with a hard edge. The
+ *    painted hills come out of the haze as far over the horizon as one looks down to where the plain is lost in it (`deep`,
+ *    metres for one ahead): from a mountain up to their shoulders, and from the ground no less than `LEAST`, or the plain's
+ *    last metres were a pale line between its green and theirs. */
+const LEAST = 0.03;
+const foot = {
+  veil: { value: 0 }, veilPeaks: { value: 0 }, plain: { value: 0 }, deep: { value: 0 }, horizon: { value: 0 }, haze: { value: HORIZON.grass },
+};
 export function veiled(shader: { vertexShader: string; fragmentShader: string; uniforms: Record<string, THREE.IUniform> }): void {
   atTheBack(shader);
   Object.assign(shader.uniforms, foot);
-  shader.fragmentShader = `uniform float veil;\nuniform float veilPeaks;\nuniform vec3 veilHorizon;\n${shader.fragmentShader}`
+  shader.fragmentShader = `uniform float veil, veilPeaks, plain, deep, horizon;\nuniform vec3 haze;\n${shader.fragmentShader}`
     .replace('#include <map_fragment>', `#include <map_fragment>
-\tdiffuseColor.rgb = mix(diffuseColor.rgb, diffuse * veilHorizon, veil * (1.0 - smoothstep(veilPeaks, veilPeaks + 0.3, vMapUv.y)));`);
+\tfloat aside = vMapUv.x * 2.0 - 1.0;
+\tfloat up = (vMapUv.y - horizon) * 2.0 / sqrt(1.0 + aside * aside);
+\tfloat hidden = max(veil * (1.0 - smoothstep(veilPeaks, veilPeaks + 0.3, vMapUv.y)), plain * (1.0 - smoothstep(0.0, deep, up)));
+\tdiffuseColor.rgb = mix(diffuseColor.rgb, diffuse * haze, hidden);`);
 }
 const SIDE = { ...BEHIND, onBeforeCompile: veiled } as const;
 
@@ -97,7 +110,7 @@ export function GameSky({ variant = 'grass' }: { variant?: SkyId }) {
   useEffect(() => () => { for (const t of Object.values(textures)) t.dispose(); }, [textures]);
   const size = WORLD_HALF * 2.6;
 
-  useFrame(() => {
+  useFrame(({ scene }) => {
     const mesh = meshRef.current;
     if (!mesh) return;
     // re-center on the camera's x/z each frame so the sky reads as infinitely
@@ -114,7 +127,11 @@ export function GameSky({ variant = 'grass' }: { variant?: SkyId }) {
     for (const m of mesh.material as THREE.MeshBasicMaterial[]) m.color.setRGB(...light);
     foot.veil.value = 1 - (1 - worldEnv.rain) * (1 - worldEnv.mist);
     foot.veilPeaks.value = peaksV;
-    foot.veilHorizon.value = HORIZON[variant];
+    const plain = plainLevel(), far = (scene.fog as THREE.Fog | null)?.far ?? Infinity;
+    foot.plain.value = plain === null ? 0 : 1;
+    foot.deep.value = Math.max(LEAST, (camera.position.y - (plain ?? 0)) / far);
+    foot.horizon.value = horizonV;
+    foot.haze.value = HORIZON[variant];
   });
 
   return (

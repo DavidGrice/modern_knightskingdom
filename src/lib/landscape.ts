@@ -8,8 +8,8 @@ import { pictureOn } from './modelPictures';
 
 /** which pictures theirs are, as the original numbers them */
 const FIRST = 171, LAST = 203;
-/** and which of those are a tree's, a row of trees' or a tuft of grass's, each on a card */
-const CARDS: ReadonlySet<number> = new Set([171, 172, 173, 174, 175, 178, 179, 180, 181, 183, 191, 197]);
+/** which of those are a tree's, a row of trees' or a tuft of grass's, each on a card, and from which on they are water */
+const CARDS: ReadonlySet<number> = new Set([171, 172, 173, 174, 175, 178, 179, 180, 181, 183, 191, 197]), WATER = 199;
 
 /** A tree is a print on an upright card, or on two that cross. It is as light as the ground it stands on: were its cards lit
  *  as what they are, one would be bright and the one across it black, and by the evening the other way about. */
@@ -25,6 +25,15 @@ class TreeMaterial extends THREE.MeshLambertMaterial {
 }
 
 export const isTree = (material: THREE.Material | THREE.Material[]): boolean => material instanceof TreeMaterial;
+
+/** the pictures of its rock and its snow, and how much of a hillside one of them covers from side to side (metres) */
+export const ROCKS: ReadonlyMap<number, number> = new Map([[185, 163], [186, 178], [187, 26], [188, 106], [190, 122], [198, 113]]);
+
+/** whether this is what the land itself wears there: grass, rock, sand or snow */
+export function isLand(material: THREE.Material): boolean {
+  const picture = pictureOn(material);
+  return picture !== null && picture >= FIRST && picture < WATER && !CARDS.has(picture);
+}
 
 /** What is worn in place of `material`, if the picture on that is one of a landscape's. Any other is worn as it is. */
 export function dull(material: THREE.MeshStandardMaterial): THREE.Material {

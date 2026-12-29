@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SKIES, type SkyId } from '@/game/data/skies';
 import { worldEnv } from '@/game/env';
+import { mountGround, unmountGround } from '@/game/ground';
+import { plate } from '@/testing/ground';
 import { mountScene } from '@/testing/scene';
 import { atTheBack, GameSky, HORIZON, veiled } from './Sky';
 
@@ -15,13 +17,34 @@ function Eye() {
 }
 
 beforeEach(() => { vi.spyOn(THREE.TextureLoader.prototype, 'load').mockImplementation(() => new THREE.Texture()); });
-afterEach(() => { vi.restoreAllMocks(); Object.assign(worldEnv, { rain: 0, mist: 0 }); });
+afterEach(() => { vi.restoreAllMocks(); unmountGround(); Object.assign(worldEnv, { rain: 0, mist: 0 }); });
 
 async function sky(variant?: SkyId) {
   const mounted = await mountScene(createElement(Fragment, {}, createElement(GameSky, { variant }), createElement(Eye)));
   const box = mounted.scene.children.find((o) => (o as THREE.Mesh).isMesh) as THREE.Mesh<THREE.BufferGeometry, THREE.Material[]>;
   const stars = mounted.scene.children.find((o) => (o as THREE.Points).isPoints) as THREE.Points<THREE.BufferGeometry, THREE.Material>;
   return { ...mounted, box, stars };
+}
+
+/** What the sky's sides have three's shader do once the picture's colour is known, worked out here line by line: how much of
+ *  what is painted on them the haze hides at a spot of the picture. (Its few words mean the same in both languages.) */
+function hiding() {
+  const shader = { ...THREE.ShaderLib.basic, uniforms: {} as Record<string, THREE.IUniform> };
+  veiled(shader);
+  const [, lines] = /#include <map_fragment>\n((?:\tfloat .*\n)+)\tdiffuseColor\.rgb = mix\(diffuseColor\.rgb, diffuse \* haze, hidden\);/.exec(shader.fragmentShader)!;
+  const smoothstep = (from: number, to: number, x: number) => {
+    const t = THREE.MathUtils.clamp((x - from) / (to - from), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+  const work = new Function('vMapUv', 'smoothstep', 'max', 'sqrt', ...Object.keys(shader.uniforms), `${lines.replaceAll('float ', 'const ')} return hidden;`);
+  return {
+    uniforms: shader.uniforms,
+    /** at the spot of a side that one sees `aside` of its middle (-1 to 1, from edge to edge), going `up` for one ahead */
+    hidden: (up: number, aside = 0): number => {
+      const { horizon } = shader.uniforms, y = horizon.value + (up * Math.hypot(1, aside)) / 2;
+      return work({ x: (aside + 1) / 2, y }, smoothstep, Math.max, Math.sqrt, ...Object.values(shader.uniforms).map(({ value }) => value));
+    },
+  };
 }
 
 describe('the sky', () => {
@@ -49,16 +72,67 @@ describe('the sky', () => {
     for (const variant of ['grass', 'mountains'] as const) {
       const { box, frames, unmount } = await sky(variant);
       expect(box.material.map((m) => m.onBeforeCompile === veiled)).toEqual([true, true, false, false, true, true]);
-      const shader = { ...THREE.ShaderLib.basic, uniforms: {} as Record<string, THREE.IUniform> };
-      veiled(shader);
-      // after the picture's colour is known, in the light that is on the sky, by how high on the picture one looks
-      expect(shader.fragmentShader).toMatch(/#include <map_fragment>\s+diffuseColor\.rgb = mix\(diffuseColor\.rgb, diffuse \* veilHorizon, veil \* \(1\.0 - smoothstep\(veilPeaks, .* vMapUv\.y\)\)\);/);
-      const { veil, veilPeaks, veilHorizon } = shader.uniforms;
-      const hidden = async (rain: number, mist: number) => { Object.assign(worldEnv, { rain, mist }); await frames(1); return veil.value; };
-      expect([await hidden(0, 0), await hidden(1, 0), await hidden(0, 1), await hidden(0.5, 0), await hidden(0.5, 0.5)]).toEqual([0, 1, 1, 0.5, 0.75]);
-      expect([veilPeaks.value, veilHorizon.value]).toEqual([SKIES[variant].peaksV, HORIZON[variant]]);
+      const { hidden, uniforms } = hiding(), { horizonV, peaksV } = SKIES[variant], peaks = (peaksV - horizonV) * 2;
+      // (the lowest of them just over the haze that the homestead's own meadow is lost in)
+      const inWeather = async (rain: number, mist: number) => { Object.assign(worldEnv, { rain, mist }); await frames(1); return [0.03, peaks / 2, peaks].map((up) => hidden(up)); };
+      expect(await inWeather(0, 0)).toEqual([0, 0, 0]);
+      expect(await inWeather(1, 0)).toEqual([1, 1, 1]);
+      expect(await inWeather(0, 1)).toEqual([1, 1, 1]);
+      expect(await inWeather(0.5, 0)).toEqual([0.5, 0.5, 0.5]);
+      expect(await inWeather(0.5, 0.5)).toEqual([0.75, 0.75, 0.75]);
+      // and thins out above them
+      const above = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6].map((more) => hidden(peaks + more));
+      expect(above).toEqual([...above].sort((a, b) => b - a));
+      expect([above[0] < 0.75, above[2] > 0, above[5]]).toEqual([true, true, 0]);
+      expect(uniforms.haze.value).toBe(HORIZON[variant]);
       await unmount();
     }
+  });
+
+  it('has the painted hills come out of the haze that a plain is lost in, the higher over it one stands, and nothing of its own below the horizon', async () => {
+    const { frames, scene, unmount } = await sky();
+    scene.fog = new THREE.Fog('white', 150, 640);
+    const { hidden } = hiding();
+    const from = async (y: number) => { camera.position.set(1400, y, 1000); await frames(1); };
+    // at home, on the ground: the land painted under the horizon is gone, and the hills over it come softly out of the haze,
+    // three metres up for a hundred ahead. (With no such band the plain's last metres were a pale line under them.)
+    const onTheGround = () => {
+      expect([-0.4, -0.05, -0.001, 0].map((up) => hidden(up))).toEqual([1, 1, 1, 1]);
+      expect([0.0075, 0.015, 0.0225].map((up) => hidden(up))).toEqual([expect.closeTo(0.84375, 6), expect.closeTo(0.5, 6), expect.closeTo(0.15625, 6)]);
+      expect([0.03, 0.05, 0.2].map((up) => hidden(up))).toEqual([expect.closeTo(0, 6), 0, 0]);
+    };
+    await from(1.6);
+    onTheGround();
+    // from a hill 128 m over it the plain is lost in the haze where one looks down by one in five: up to as far over the
+    // horizon the hills come out of it, on the corners of the box as in the middle of its sides
+    await from(128);
+    for (const aside of [0, 0.5, -1, 1]) {
+      expect(hidden(-0.1, aside)).toBe(1);
+      expect([0.05, 0.1, 0.15].map((up) => hidden(up, aside))).toEqual([expect.closeTo(0.84375, 6), expect.closeTo(0.5, 6), expect.closeTo(0.15625, 6)]);
+      expect([hidden(0.2, aside), hidden(0.4, aside)]).toEqual([expect.closeTo(0, 6), 0]);
+    }
+    // as high over an open world's meadow as over the homestead's, and the farther one sees the less of it
+    mountGround('template-03', plate(1600, 28, 1000, 400));
+    await from(156);
+    expect(hidden(0.1)).toBeCloseTo(0.5, 6);
+    scene.fog = new THREE.Fog('white', 150, 1280);
+    await from(156);
+    expect([hidden(0.05), hidden(0.1)]).toEqual([expect.closeTo(0.5, 6), expect.closeTo(0, 6)]);
+    // deep in a valley, lower than the meadow outside: as on the ground
+    await from(3);
+    onTheGround();
+    // at a challenge ground the land painted there is all there is past its edge
+    mountGround('challenge-1', plate(-4200, 0, -4200, 175));
+    await from(128);
+    expect([-0.4, -0.05, 0, 0.05].map((up) => hidden(up))).toEqual([0, 0, 0, 0]);
+    // and in rain the more of the two hides them
+    Object.assign(worldEnv, { rain: 0.6 });
+    await from(128);
+    expect(hidden(0.05)).toBeCloseTo(0.6, 6);
+    unmountGround();
+    await from(128);
+    expect(hidden(-0.05)).toBe(1);
+    await unmount();
   });
 
   it('has no star before the hills painted on it', async () => {

@@ -23,7 +23,6 @@ describe('a valley', () => {
   it('ends on a gentle flank too, so many metres above where one arrives', () => {
     const v = valley(bowl(50, 0.4, 12));
     expect(Math.abs(reachOf(v) - (50 + FOOT / 0.4))).toBeLessThan(1.5);
-    expect(v.lowest).toBe(12);
   });
 
   it("takes in the hills it goes round, to the top, and not those past its border", () => {
@@ -67,9 +66,8 @@ describe('a valley', () => {
     const fields = (path: number) => valley((x, z) => (Math.abs(z) > 40 || (x > 20 && x < 36 && Math.abs(z) > path / 2) ? null : 0));
     const narrow = fields(1);
     expect([narrow.holds(0, 0), narrow.holds(28, 0), narrow.holds(60, 0)]).toEqual([true, false, false]);
-    expect(narrow.bounds.maxX).toBeLessThan(22); // nor is what lies past it counted
     const wide = fields(5);
-    expect([wide.holds(28, 0), wide.holds(60, 0), wide.bounds.maxX > 110]).toEqual([true, true, true]);
+    expect([wide.holds(28, 0), wide.holds(60, 0)]).toEqual([true, true]);
   });
 
   it('has no ground where the landscape has none, and is not where there is none at all', () => {
@@ -77,42 +75,5 @@ describe('a valley', () => {
     expect([holed.holds(-20, 0), holed.holds(-29, 0), holed.holds(-11, 0)]).toEqual([false, true, true]);
     expect(valleyFrom(() => null, REACH, from(0, 0))).toBeNull();
     expect(valleyFrom(() => 0, REACH, from(500, 0))).toBeNull();
-  });
-
-  it('knows how far it goes and how deep it lies', () => {
-    const v = valley((x, z) => (Math.hypot(x, z - 20) < 5 ? -0.5 : bowl(40, 1.2)(x, z)));
-    expect(v.lowest).toBe(-0.5);
-    for (const side of [v.bounds.maxX, -v.bounds.minX, v.bounds.maxZ, -v.bounds.minZ]) expect(Math.abs(side - 40)).toBeLessThanOrEqual(1);
-  });
-});
-
-describe('keeping somebody in it', () => {
-  const round = valley(bowl(50, 1.2));
-
-  it('leaves whoever is in it where he is', () => {
-    expect(round.keepIn(12.34, -5.67)).toEqual({ x: 12.34, z: -5.67 });
-  });
-
-  it('puts a step over the border back straight across it, so that he slides along', () => {
-    // a border that runs slantwise, a rise of one metre to the east with every three to the south
-    const slant = valley((x, z) => (x * 3 - z > 60 ? 9 : 0));
-    let x = 18, z = 0, stopped = 0;
-    for (let i = 0; i < 400; i++) { // pressed against it, walking east
-      const next = slant.keepIn(x + 0.06, z);
-      expect(slant.holds(next.x, next.z)).toBe(true);
-      if (Math.hypot(next.x - x, next.z - z) < 0.004) stopped++;
-      x = next.x; z = next.z;
-    }
-    expect(stopped).toBeLessThan(8); // never caught on a corner of it
-    expect(z).toBeGreaterThan(4); // the way along the border, to the south
-    expect(Math.abs(x * 3 - z - 60)).toBeLessThan(6);
-  });
-
-  it('brings whoever is far outside to the nearest place in it', () => {
-    for (const [x, z] of [[90, 0], [0, -75], [-400, 300], [2000, 2000]]) {
-      const at = round.keepIn(x, z), away = Math.hypot(x, z);
-      expect(round.holds(at.x, at.z)).toBe(true);
-      expect([Math.hypot(at.x, at.z) > 47, Math.abs(at.x * z - at.z * x) / away < 2.5, at.x * x + at.z * z > 0]).toEqual([true, true, true]);
-    }
   });
 });

@@ -8,22 +8,23 @@ import { useGameStore } from '@/game/store/gameStore';
 import { collide } from './collide';
 import { floorUnder } from './floor';
 
-// The player afoot in a visited world: what stands in its landscape stops him, and he steps over what is low.
+// The player afoot in a visited world: they go as far as its land does, and what stands in it stops them, but for what is
+// low enough to step over.
 
 const WORLD = 'template-02', FLOOR = 12;
 const { x: X, z: Z } = TEMPLATE_ARRIVAL_SPAWN[WORLD];
 const st = () => useGameStore.getState();
 const near = (value: number, digits = 3) => expect.closeTo(value, digits);
 
-/** a world made of these pieces, everything in it given from where he arrives */
+/** a world made of these pieces, everything in it given from where they arrive */
 function land(...pieces: THREE.Object3D[]): void {
   const root = new THREE.Group().add(...pieces);
   root.position.set(X, FLOOR, Z);
   mountGround(WORLD, root);
 }
 const field = () => plate(0, 0, 0, 40);
-/** `metres` on foot from (x, z) along (dx, dz), his feet `up` off the ground wherever he is: where he ends, and how high
- *  the ground is there */
+/** `metres` on foot from (x, z) along (dx, dz), their feet `up` off the ground wherever they are: where they end, and how
+ *  high the ground is there */
 function walk(x: number, z: number, dx: number, dz: number, metres: number, up = 0): { x: number; z: number; y: number } {
   const step = 0.07 / Math.hypot(dx, dz);
   let nx = X + x, nz = Z + z;
@@ -33,17 +34,52 @@ function walk(x: number, z: number, dx: number, dz: number, metres: number, up =
   return { x: nx - X, z: nz - Z, y: destinationGroundY(nx, nz) - FLOOR };
 }
 
-beforeEach(() => useGameStore.setState({ destination: WORLD, buildings: [], nodes: [] }));
+beforeEach(() => useGameStore.setState({ destination: WORLD, buildings: [], nodes: [], claimedWorlds: {} }));
 afterEach(() => {
   unmountGround();
   useGameStore.setState({ destination: null });
 });
 
+describe('how far one can walk in a visited world', () => {
+  it('is as far as its land goes: out of the valley, over a mountain and down behind it', () => {
+    land(slope(-60, 20, -30, 30, 0), slope(20, 60, -30, 30, 0, 60), slope(60, 90, -30, 30, 60, 0));
+    expect(visitedValley(WORLD)!.holds(X + 45, Z)).toBe(false);
+    expect(walk(0, 0, 1, 0, 44).y).toBeCloseTo(36, 0); // (a slope of three metres to two)
+    expect(walk(0, 0, 1, 0, 200)).toEqual({ x: near(89), z: near(0), y: near(2) });
+    for (const [dx, dz, x, z] of [[-1, 0, -59, 0], [0, 1, -9, 29], [0, -1, -9, -29], [-1, -1, -59, -29]]) {
+      const end = walk(-9, 0, dx, dz, 200);
+      expect([end.x, end.z]).toEqual([near(x), near(z)]);
+    }
+  });
+
+  it('is up a slope as steep as nine metres to four, and no steeper', () => {
+    for (const [grade, high] of [[1, 10], [2, 20], [2.25, 22.5], [2.6, 0], [6, 0]]) {
+      land(slope(-40, 10, -10, 10, 0), slope(10, 20, -10, 10, 0, grade * 10), slope(20, 40, -10, 10, grade * 10));
+      expect(walk(0, 0, 1, 0, 60).y, `${grade} to one`).toBeCloseTo(high, 0);
+      // and down any
+      expect(walk(30, 0, -1, 0, 30).y, `${grade} to one, down`).toBeCloseTo(0, 5);
+    }
+  });
+
+  it('is no matter of its land where that is no open one: a circle round its middle, whatever lies outside it', () => {
+    const { id, origin, radius } = WORLD_DESTINATION_BY_ID['challenge-1'];
+    mountGround(id, plate(origin.x, 0, origin.z, radius * 2));
+    useGameStore.setState({ destination: id });
+    const to = collide(st(), false, { x: origin.x + radius - 0.05, y: 0, z: origin.z }, origin.x + radius + 0.05, origin.z);
+    expect(to).toEqual({ nx: near(origin.x + radius, 9), nz: origin.z });
+  });
+
+  it('is told by nothing before its land is there: they stand where the journey put them', () => {
+    const stay = () => expect(collide(st(), false, { x: X, y: 0, z: Z }, X + 9, Z)).toEqual({ nx: near(X + 9, 9), nz: Z });
+    stay();
+    mountGround('template-03', plate(X, 0, Z, 5)); // (the one before it, say)
+    stay();
+  });
+});
+
 describe('what stands in the landscape of a visited world', () => {
-  it('stops whoever walks into it, and lets him slide along: he was lifted up onto the top of it', () => {
-    // a wall 0.6 m thick, and so between two of the points the valley is worked out at: that does not end at it
+  it('stops whoever walks into it, and lets them slide along: they were lifted up onto the top of it', () => {
     land(field(), block(9.6, 0, 0.3, 12, 5));
-    expect(visitedValley(WORLD)!.holds(X + 9.6, Z)).toBe(true);
     expect(walk(0, 0, 1, 0, 14)).toEqual({ x: near(9.3 - PLAYER_RADIUS), z: near(0), y: near(0) });
     const along = walk(0, 0, 1, 0.5, 20);
     expect([along.x, along.y]).toEqual([near(9.3 - PLAYER_RADIUS), near(0)]);
@@ -61,19 +97,19 @@ describe('what stands in the landscape of a visited world', () => {
     }
   });
 
-  it('lets him down off an edge, but not where there is no room for him at its foot', () => {
-    /** Level land to the east as far as `edge`, and 3 m below it a ledge that ends at 12 m. A slope leads down to that in
-     *  the south, so that it is part of the valley, whose border runs along at 11.15 m. */
-    const terrace = (edge: number) => land(
-      slope(-40, edge, -40, 10, 0), slope(-40, 4, 10, 40, 0), slope(4, 12, 10, 20, 0, -3), slope(edge, 12, -10, 10, -3),
-    );
-    terrace(10.5);
-    expect(walk(0, 0, 1, 0, 14)).toEqual({ x: near(11.15, 1), z: near(0), y: near(-3) });
-    terrace(10.8);
-    expect(walk(0, 0, 1, 0, 14)).toEqual({ x: near(10.8, 0), z: near(0), y: near(0) });
+  it('lets them down off an edge, but not where there is no room for them at its foot', () => {
+    /** level land as far as 10 m to the east, 3 m below it a ditch so wide, and past that a wall */
+    const ditch = (wide: number) => land(slope(-40, 10, -30, 30, 0), slope(10, 40, -30, 30, -3), block(10 + wide + 5, 0, 5, 30, 2, -3));
+    ditch(PLAYER_RADIUS * 2 + 0.1);
+    expect(walk(0, 0, 1, 0, 14)).toEqual({ x: near(10.5, 1), z: near(0), y: near(-3) });
+    for (const wide of [PLAYER_RADIUS * 2 - 0.1, PLAYER_RADIUS]) {
+      ditch(wide);
+      const end = walk(0, 0, 1, 0, 14);
+      expect([end.x <= 10, end.x > 9.9, end.y], `${wide} m`).toEqual([true, true, near(0)]);
+    }
   });
 
-  it('holds nobody whose feet are still far below: he comes up to the ground some frames after it is laid', () => {
+  it('holds nobody whose feet are still far below: they come up to the ground some frames after it is laid', () => {
     land(field());
     expect(collide(st(), false, { x: X, y: 0, z: Z }, X + 0.1, Z)).toEqual({ nx: X + 0.1, nz: Z });
   });
@@ -86,10 +122,10 @@ describe('what stands in the landscape of a visited world', () => {
   });
 });
 
-describe('the ground under his feet there', () => {
+describe('the ground under their feet there', () => {
   const floorAt = (x: number, z: number) => floorUnder(st(), X + x, Z + z, FLOOR, false).y - FLOOR;
 
-  it('goes over a crack no wider than his shoulders reach, and down into anything wider', () => {
+  it('goes over a crack no wider than their shoulders reach, and down into anything wider', () => {
     /** two pieces of land with so much between them, and the depths under it */
     const cracked = (wide: number) => land(slope(-20, -wide / 2, -20, 20, 0), slope(wide / 2, 20, -20, 20, 0.2), slope(-20, 20, -20, 20, -2.3));
     cracked(PLAYER_RADIUS);
@@ -98,7 +134,7 @@ describe('the ground under his feet there', () => {
     expect(floorAt(0, 3)).toBeCloseTo(-2.3, 5);
   });
 
-  it('is not the top of the walls to either side of him', () => {
+  it('is not the top of the walls to either side of them', () => {
     land(field(), block(-0.6, 0, 0.2, 5, 3), block(0.6, 0, 0.2, 5, 3));
     expect(floorAt(0, 0)).toBeCloseTo(0, 5);
   });

@@ -1,5 +1,5 @@
-// How the player gets about with something in hand: a cart they push or draw along, and the siege engine they crew. (Their
-// own steps are vertical.test.ts's and collide.test.ts's.)
+// How fast the player gets about on a slope, and how with something in hand: a cart they push or draw along, and the siege
+// engine they crew. (Their own steps are vertical.test.ts's and collide.test.ts's.)
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { audio } from '@/lib/audio';
@@ -12,9 +12,11 @@ import { hasFile, loadGlb } from '@/testing/assets';
 import { block, plate, slope } from '@/testing/ground';
 import { cartLivePos, cartState, resetCarts } from '../carts';
 import { gameClock } from '../clock';
+import { combatState, DODGE_SPEED } from '../combat';
 import { crewSits, crewState, manEngine } from '../crew';
 import { BUILDABLES, BUILDABLE_BY_ID } from '../data/buildables';
 import { halvesOf, lookOf, turnToLook } from '../data/fronts';
+import { DEFAULT_KEYBINDS } from '../data/keybinds';
 import { EYE_HEIGHT } from '../data/world';
 import { crewSpot, engineAt } from '../engines';
 import { EAST, NORTH, SOUTH } from '../facing';
@@ -24,7 +26,8 @@ import { useGameStore } from '../store/gameStore';
 import { runSessionResetHooks } from '../store/sessionHooks';
 import type { PlacedBuilding } from '../types';
 import { floorUnder } from './floor';
-import { carryCarts, crewEngine, stepDown } from './locomotion';
+import { carryCarts, crewEngine, paceOn, stepDown, walk } from './locomotion';
+import { newFloorTrack } from './vertical';
 
 const PUSHED = BUILDABLES.filter(({ pushable }) => pushable).map(({ id }) => id);
 const DRAWN = BUILDABLES.filter(({ hitches }) => hitches).map(({ id }) => id);
@@ -45,6 +48,57 @@ afterEach(() => {
   layHomeGround(null);
   unmountGround();
   useGameStore.setState({ buildings: [], destination: null });
+});
+
+describe('the player on a slope', () => {
+  /** They go east at (-40, 0) in another world, on land that rises so many metres with each to the east. A frame of it, and
+   *  how far they are and how much of their pace they have. */
+  function onSlope(grade: number, { from = -40, held = [] as string[], level = false } = {}) {
+    const keys = [DEFAULT_KEYBINDS.moveForward, ...held], height = (x: number) => (level ? Math.max(0, x) : x) * grade;
+    const land = new THREE.Group().add(slope(level ? 0 : -100, 100, -10, 10, height(level ? 0 : -100), height(100)));
+    if (level) land.add(slope(-100, 0, -10, 10, 0));
+    mountGround(RUINS, land);
+    useGameStore.setState({ destination: RUINS });
+    const pos = { current: new THREE.Vector3(from, height(from) + EYE_HEIGHT, 0) }, track = { current: newFloorTrack() };
+    const [yaw, vel, grounded, open, burnt, stepped] = [EAST, new THREE.Vector3(), true, true, 1, 0].map((current) => ({ current }));
+    const frame = () => walk(game(), DEFAULT_KEYBINDS, (code) => keys.includes(code), pos, yaw as { current: number }, vel as { current: THREE.Vector3 },
+      grounded as { current: boolean }, open as { current: boolean }, track, burnt as { current: number }, stepped as { current: number }, 1 / 60);
+    return { frame, pos: pos.current, track: track.current, grounded: grounded as { current: boolean } };
+  }
+  /** metres a second to the east, once they are in their stride */
+  function speedOn(grade: number, held?: string[]): number {
+    const { frame, pos } = onSlope(grade, { held });
+    for (let i = 0; i < 90; i++) frame();
+    const from = pos.x;
+    for (let i = 0; i < 60; i++) frame();
+    return pos.x - from;
+  }
+
+  it('has all of their pace on a gentle one, and less and less of it the steeper it is, up or down', () => {
+    expect([0, 0.3, -0.5, 1, -1, 2].map(paceOn)).toEqual([1, 1, 1, 0.625, 0.625, 1 / 2.8].map((pace) => expect.closeTo(pace, 9)));
+    for (const grade of [0, 0.5, 1, -1, 2, -2]) expect(speedOn(grade), `${grade}`).toBeCloseTo(4 * paceOn(grade), 2);
+    combatState.stamina = combatState.maxStamina;
+    expect(speedOn(1, [DEFAULT_KEYBINDS.sprint])).toBeCloseTo(7 * paceOn(1), 2);
+  });
+
+  it('comes to that pace by and by where one slope goes over into another, their feet on the ground all the while', () => {
+    const { frame, pos, track, grounded } = onSlope(1.4, { from: -4, level: true });
+    const paces: number[] = [];
+    for (let i = 0; i < 180; i++) { frame(); paces.push(track.pace); expect(grounded.current).toBe(true); }
+    expect(pos.x).toBeGreaterThan(2);
+    expect([paces[30], paces[179]]).toEqual([1, expect.closeTo(paceOn(1.4), 3)]);
+    for (let i = 1; i < paces.length; i++) expect(Math.abs(paces[i] - paces[i - 1])).toBeLessThan(0.08);
+  });
+
+  it('is not slowed in a roll', () => {
+    const { frame, pos } = onSlope(1);
+    for (let i = 0; i < 60; i++) frame();
+    const from = pos.x;
+    Object.assign(combatState, { dodgeUntil: gameClock.now() + 1000, dodgeDir: { x: 1, z: 0 } });
+    for (let i = 0; i < 6; i++) frame();
+    combatState.dodgeUntil = 0;
+    expect(pos.x - from).toBeCloseTo(DODGE_SPEED / 10, 2);
+  });
 });
 
 describe('a cart the player has along', () => {
