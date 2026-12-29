@@ -42,7 +42,7 @@ A page that no longer matches the code is a fault like any other: put it right i
 
 **Shots and looks.** `inSight` and `firstInTheWay` (`src/game/nav/lineOfSight.ts`), from the feet given by `feetOf`, `guardAt` or `onGround`. Only the villagers' eyes have a quicker way of their own, over the walkers' grid. A hit asks the figure's own meshes (`hitTestCharacter`); boxes are only the quick first question.
 
-**Landscapes of the worlds.** `visitedBake` in `src/game/templateBake.ts` gives `{ land, rest }`. They are turned half round, never mirrored, and drawn at 0.075. The toy figures that stand on the original's maps are left out by `LEFT_OUT` in `src/game/data/bakes.ts`.
+**Landscapes of the worlds.** `visitedBake` in `src/game/templateBake.ts` gives `{ land, rest }`. They are turned half round, never mirrored, and drawn at 0.075. The toy figures that stand on the original's maps are left out by `LEFT_OUT` in `src/game/data/bakes.ts`, and so are the castles, walls, bridge and roads (`SET_ANEW`, `ROADS`), which stand there anew at life size: [scale.md](scale.md).
 
 The eight worlds are open (`isOpenWorld`): one can walk over their mountains to the edge of the land, and 40 m past it. What the original left out there is made each time a landscape is laid, in this order: hems over the cracks between its pieces, and walls under those that hover (`src/game/cracks.ts`); ground in its holes and all round it (`src/game/missingGround.ts`); and then the trees that hung in the air come down to stand on all of that (`src/game/woods.ts`). So whoever adds land to a world, or takes some away, does it in `visitedBake` before those three.
 

@@ -10,7 +10,8 @@ import { insideWalls } from '../fort';
 import { afoot } from '../inPlay';
 import { onKnockOut } from '../knockOutHooks';
 import { majorEventOn } from '../majorEvents';
-import { playerState } from '../playerState';
+import { STEP_UP } from '../playerPhysics/body';
+import { overGround, playerState } from '../playerState';
 import { standingHauls } from '../plunder';
 import { onSessionReset } from '../store/sessionHooks';
 import { useGameStore, type GameState } from '../store/gameStore';
@@ -50,9 +51,9 @@ function clear(forgotten = false): void {
   if (useRoad.getState().talk) closeTalk();
 }
 
-/** whether the player is out where people come by */
+/** whether the player is out where people come by: not up in a castle, nor on its bridge, where nobody can come to them */
 export function inTheOpen(st: Pick<GameState, 'interior'>, where: string | null): boolean {
-  if (st.interior || !traveled(where)) return false;
+  if (st.interior || !traveled(where) || (where !== null && overGround() > STEP_UP)) return false;
   const { x, z } = playerState;
   return where !== null || (Math.hypot(x, z) > AT_HOME && !insideWalls(x, z) && fromAnyWay(null, x, z) < BY_THE_ROAD);
 }

@@ -22,7 +22,8 @@
 // than a lookup into a leader registry that doesn't exist yet. See
 // game/falcon.ts's own header for the "how tightly should a v1 companion
 // scope" precedent this mirrors.
-import { playerState } from '@/game/playerState';
+import { STEP_UP } from '@/game/playerPhysics/body';
+import { overGround, playerState } from '@/game/playerState';
 import { COMPANION } from '../config';
 import type { Agent } from '../core/Agent';
 import type { Action, Activity, ActivityStatus, Context } from '../core/Reasoner';
@@ -45,7 +46,12 @@ class FollowLeaderActivity implements Activity {
     agent.bb.leaderId = 'player';
     const dist = Math.hypot(playerState.x - agent.position.x, playerState.z - agent.position.z);
     const cfg = COMPANION.follow;
-    if (dist <= cfg.stopDistance) {
+    // Up into a castle he does not come along, nor onto a bridge: he goes as far as the player was last on the ground, and
+    // waits. He knows but one floor, the ground (nav/grid.ts), and would run all round the castle and in under its hall, or
+    // stand in the river. (At home he keeps to the foot of the wall they walk on.)
+    const up = agent.region !== null && overGround() > STEP_UP;
+    const asFarAsHeGoes = up && (!this.hasAim || Math.hypot(this.aimedX - agent.position.x, this.aimedZ - agent.position.z) <= cfg.stopDistance);
+    if (dist <= cfg.stopDistance || asFarAsHeGoes) {
       // Close enough: stand and face the player, same "hold position, keep
       // eyes on it" shape take_cover/engage_threat use once arrived — a
       // companion who keeps closing the last half-metre every tick reads as
@@ -59,7 +65,7 @@ class FollowLeaderActivity implements Activity {
     // Agent.intentSetAt (Agent.ts's own setter) and hide the intent's real
     // age from the debug overlay, the same reasoning engage_threat's own
     // `approach()` re-aim guard documents.
-    if (!this.hasAim || Math.hypot(playerState.x - this.aimedX, playerState.z - this.aimedZ) > cfg.repathDistance) {
+    if (!up && (!this.hasAim || Math.hypot(playerState.x - this.aimedX, playerState.z - this.aimedZ) > cfg.repathDistance)) {
       this.aimedX = playerState.x;
       this.aimedZ = playerState.z;
       this.hasAim = true;

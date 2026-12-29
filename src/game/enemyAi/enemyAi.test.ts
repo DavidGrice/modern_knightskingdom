@@ -192,6 +192,23 @@ describe('arriving within reach (stepEnemy)', () => {
     expect([halts(), halts('l7339231')]).toEqual([expect.closeTo(1.7, 1), expect.closeTo(RIDERS_REACH, 1)]);
     resetDefenders(new Set());
   });
+
+  it('with a blade he does not strike at a player who is up on a wall over his head, or in a hall over it', () => {
+    resetDefenders(new Set());
+    /** whether he ever strikes at the player, who is so high above him */
+    const strikes = (up: number, ranged = false) => {
+      Object.assign(playerState, { x: 0, y: up, z: 0 });
+      const f = frameOf(enemy({ raid: false, ranged }, { x: 0, z: 4, state: 'chase' }));
+      for (let i = 0; i < 300; i++) {
+        stepEnemy(f, 1 / 60);
+        if (f.data.mob.state === 'attack') return true;
+      }
+      return false;
+    };
+    expect([0, 0.9, 2.14, 2.66].map((up) => strikes(up))).toEqual([true, true, false, false]);
+    expect(strikes(2.66, true)).toBe(true); // (a crossbow is another matter)
+    playerState.y = 0;
+  });
 });
 
 describe("a crossbow's shot at a guard, frame by frame (stepEnemy)", () => {

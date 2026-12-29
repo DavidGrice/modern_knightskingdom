@@ -3,6 +3,8 @@
 // more in anybody's way. This is the one place that says so, for what draws it (components/world/Scenery.tsx) and for all
 // who are stopped by it (solids.ts). What each place has is in data/dressing.ts and data/hideouts.ts.
 import { memoEach, memoLast } from '@/lib/memo';
+import { castleStandsOpen } from './castleGates';
+import { CASTLE_AT, CASTLES, RIVAL_WALLS, RIVAL_WALLS_AT, RIVER_BRIDGE, RIVER_BRIDGE_AT, type CastleWorld, type Footing } from './data/castles';
 import { CEDRICS_BARS, CEDRICS_CAMP, COURT, DOME, flagOn, guildHall, JOHNS_STORES, SIEGE_CAMP, type SetDown } from './data/dressing';
 import { GUILDS } from './data/guilds';
 import { CAMP_ARMOURY, CAMP_PARTS, HIDEOUT_AT, hideoutSpot, type HideoutSite } from './data/hideouts';
@@ -25,6 +27,7 @@ export interface Setting {
 }
 
 const about = ({ x, z }: { x: number; z: number }, of: readonly SetDown[]): Setting => ({ x, z, of });
+const footed = ({ x, z, turn }: Footing, of: readonly SetDown[]): Setting => ({ x, z, yaw: turn, of });
 const pennant = (colour: string): SetDown[] => [{ what: 'pennant', x: 0, z: 0, colour }];
 
 /** what is there whatever happens */
@@ -34,10 +37,17 @@ const ALWAYS: readonly (Setting & { world: string })[] = [
   // at either end of the tilt: the red one where the riders come from, the blue one on Richard's side
   { world: 'template-02', ...about(placeAt('template-02', 'redPennant'), pennant('#b03a2e')) },
   { world: 'template-02', ...about(placeAt('template-02', 'bluePennant'), pennant('#2e5fb0')) },
+  { world: RIVER_BRIDGE_AT.world, ...footed(RIVER_BRIDGE_AT, RIVER_BRIDGE) },
+  { world: RIVAL_WALLS_AT.world, ...footed(RIVAL_WALLS_AT, RIVAL_WALLS) },
   { world: STORM_WORLD, ...about(BATTLE_DOME, DOME) },
   // (its open side is on -z, as whoever looks north has what they look at)
   ...GUILDS.map(({ world, hall, colour }) => ({ world, ...hall, of: guildHall(colour) })),
 ];
+
+/** the castle of a world, if it has one, with its gate open or shut */
+const castleOf = (world: string) => (open: boolean): Setting[] => (
+  world in CASTLES ? [footed(CASTLE_AT[world as CastleWorld], CASTLES[world as CastleWorld](open))] : []
+);
 
 /** Cedric's camp, and the bars he sits behind there once he is beaten */
 const cedrics = (found: boolean, beaten: boolean): Setting[] => (
@@ -69,12 +79,13 @@ const claimed = (plot: ClaimedPlot | undefined): Setting[] => (plot ? [about({ x
 /** what asks how much there is of a world's scenery now */
 const inWorld = memoEach((world: string) => {
   const always = ALWAYS.filter((setting) => setting.world === world), hideout = HIDEOUT_AT[world];
-  const flag = memoLast(claimed), camp = memoLast(cedrics), bands = memoLast(bandsCamp), siege = memoLast(besiegers);
+  const castle = memoLast(castleOf(world)), flag = memoLast(claimed), camp = memoLast(cedrics), bands = memoLast(bandsCamp), siege = memoLast(besiegers);
   const all = memoLast((...settings: (readonly Setting[])[]): readonly Setting[] => settings.flat());
   return () => {
     const st = useGameStore.getState();
     return all(
       always,
+      castle(castleStandsOpen(world)),
       flag(st.claimedWorlds[world]),
       camp(world === CEDRIC_WORLD && st.completedQuests.includes(CEDRIC_REVEAL_QUEST), st.defeatedCedric),
       bands(hideout, ...(hideout ? campParts(hideout, st) : [])),

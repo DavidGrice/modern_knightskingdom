@@ -4,6 +4,7 @@ import { Suspense, type ReactNode } from 'react';
 import { DoubleSide } from 'three';
 import { MADE, MODELS, isMade, type MadeName, type SetDown } from '@/game/data/dressing';
 import type { Size } from '@/game/types';
+import { OpeningProp } from './MovingPieces';
 import Piece from './Piece';
 import PropModel from './PropModel';
 import { ToolRail, WeaponRail } from './Rail';
@@ -87,14 +88,18 @@ const MAKERS: Record<MadeName, (size: Size, colour?: string) => ReactNode> = {
   shot: () => <ShotPile />,
   ringWall: (size) => <Block size={size} color={STONE} roughness={1} />,
   post: (size) => <Post size={size} />,
+  sill: (size) => <Block size={size} color={STONE} roughness={1} />,
 };
 
 /** all of a list, each where it was set down */
 export default function Dressing({ of }: { of: readonly SetDown[] }) {
   // (each goes by what it is and where: what is left of a list as something of it is taken away stays the same)
-  return of.map(({ what, x, y = 0, z, yaw = 0, mirrored, colour }) => (
+  return of.map(({ what, x, y = 0, z, yaw = 0, mirrored, colour, open }) => (
     <group key={`${what} ${x} ${y} ${z}`} position={[x, y, z]} rotation-y={yaw} scale-x={mirrored ? -1 : 1}>
-      <Suspense fallback={null}>{isMade(what) ? MAKERS[what](MADE[what], colour) : <PropModel url={MODELS[what].model} />}</Suspense>
+      <Suspense fallback={null}>
+        {isMade(what) ? MAKERS[what](MADE[what], colour)
+          : open === undefined ? <PropModel url={MODELS[what].model} /> : <OpeningProp url={MODELS[what].model} open={open} />}
+      </Suspense>
     </group>
   ));
 }

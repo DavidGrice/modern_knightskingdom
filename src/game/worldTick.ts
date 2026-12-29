@@ -20,6 +20,8 @@
 import { onSessionReset } from './store/sessionHooks';
 import { fishingState, tickFishing } from './fishing';
 import { tickBuildChallenge } from './buildChallenge';
+import { tendCastle } from './castleGates';
+import { playerState } from './playerState';
 import { refreshFort } from './fort';
 import { stationsInReach } from './stations';
 
@@ -113,6 +115,9 @@ export function sweepWorld(
   // tier actually changed identity since the last look (game/fort.ts),
   // so this rides the existing half-second sweep for free.
   refreshFort();
+  // (while a picture is taken, by where the player stands, and not by the camera, which flies off)
+  const { x, z } = playerState.photoFrom ?? { x: px, z: pz };
+  tendCastle(st.destination, x, z);
   st.tickRespawns();
   st.tickPlots(WORLD_SWEEP_S);
   st.tickVillagers(WORLD_SWEEP_S);

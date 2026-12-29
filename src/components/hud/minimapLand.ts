@@ -1,10 +1,13 @@
 // The land on the minimap (Minimap.tsx): one picture of all of it from above, browner the higher the ground stands and clear
 // where there is none, with the square of the world it shows. It is painted once and kept until other ground is laid, for
-// none of it moves.
-import { clamp } from '@/lib/math';
+// none of it moves. And what is built on it that one would look for on a map: a castle, its walls, a bridge.
+import { clamp, ownToWorld } from '@/lib/math';
+import { memoLast } from '@/lib/memo';
+import { sizeOf, type ThingName } from '@/game/data/dressing';
 import { getMountedRegion, groundVersion, homeGroundY, visitedGroundAt, visitedGroundBounds } from '@/game/ground';
 import { WORLD_HALF } from '@/game/data/world';
 import { isOpenWorld, type WorldDestination } from '@/game/data/worlds';
+import type { Setting } from '@/game/scenery';
 
 export interface MapLand {
   /** the middle of the map, in the world */
@@ -55,6 +58,19 @@ export function mapView(land: MapLand, { x, z }: { x: number; z: number }, large
   const half = large ? land.half : Math.min(land.half, NEAR), room = land.half - half;
   return { x: clamp(x, land.x - room, land.x + room), z: clamp(z, land.z - room, land.z + room), half };
 }
+
+/** a building as it is seen from above: how wide and deep it is, and how far it is turned about its middle (x, z) */
+export interface Footprint { x: number; z: number; turn: number; wide: number; deep: number }
+/** what of the scenery is on the map: the hill with all that stands on it, the walls with their corners, and the bridge */
+const ON_THE_MAP: ReadonlySet<ThingName> = new Set<ThingName>(['castleHill', 'lowWall', 'buttressedWall', 'windowedWall', 'smallCorner', 'bandedCorner', 'riverBridge']);
+
+/** the castles, walls and bridges among what stands about in a world (game/scenery.ts) */
+export const buildingsOf = memoLast((settings: readonly Setting[]): Footprint[] => settings.flatMap(({ x, z, yaw: turn = 0, of }) => (
+  of.filter(({ what }) => ON_THE_MAP.has(what)).map(({ what, x: right, z: toFront, yaw = 0 }) => {
+    const [wide, , deep] = sizeOf(what);
+    return { ...ownToWorld({ x, z, turn }, right, toFront), turn: turn + yaw, wide, deep };
+  })
+)));
 
 type Points = Uint8ClampedArray<ArrayBuffer>;
 

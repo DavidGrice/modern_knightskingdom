@@ -22,7 +22,8 @@ import { buildingsIn } from '@/game/byWorld';
 import { villagerAt } from '@/game/villagerMobs';
 import { raidPlan } from '@/game/directors/state';
 import { HOME_X, HOME_Z, livesIn } from '@/game/data/villagers';
-import { mapLand, mapView } from './minimapLand';
+import { sceneryIn } from '@/game/scenery';
+import { buildingsOf, mapLand, mapView } from './minimapLand';
 import { useTouchPlay } from './TouchControls';
 
 export default function Minimap() {
@@ -120,7 +121,15 @@ export default function Minimap() {
           ctx.arc(px(dest.origin.x), pz(dest.origin.z), dest.radius * k, 0, Math.PI * 2);
           ctx.stroke();
         }
-        // …plus its own landmarks
+        // …plus its own landmarks: its castle, with the walls and bridges there are
+        ctx.fillStyle = '#a3a49c';
+        for (const { x, z, turn, wide, deep } of buildingsOf(sceneryIn(dest.id))) {
+          ctx.save();
+          ctx.translate(px(x), pz(z));
+          ctx.rotate(-turn);
+          ctx.fillRect((-wide / 2) * k, (-deep / 2) * k, wide * k, deep * k);
+          ctx.restore();
+        }
         if (st.destination === STORM_WORLD) {
           ctx.strokeStyle = '#dfe4f0';
           ctx.lineWidth = 1.5;

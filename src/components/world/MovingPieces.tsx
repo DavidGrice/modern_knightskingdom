@@ -1,6 +1,7 @@
 'use client';
 // Pieces of the catalogue on which something moves as they stand there: what opens and shuts (types/world.ts's isDoorLike),
-// and the quintain, which goes round when somebody strikes it. (The siege engines have a file of their own, Engine.tsx.)
+// and the quintain, which goes round when somebody strikes it; and the drawbridge and the gate of a world's castle, which is no
+// piece of anybody's (data/castles.ts). (The siege engines have a file of their own, Engine.tsx.)
 //
 // Each is there at first as it was left, and moves only from then on: a gate does not open once more whenever its world is
 // drawn again.
@@ -10,8 +11,11 @@ import { BUILDABLE_BY_ID, labAssetId } from '@/game/data/buildables';
 import { quintainSpins } from '@/game/quintain';
 import { useGameStore } from '@/game/store/gameStore';
 import type { PlacedBuilding } from '@/game/types';
+import { modelName } from '@/lib/modelName';
 import { groupOf, groupOfKind, movingPartsOf } from '@/lib/movingParts';
+import { UNIT } from '@/lib/scale';
 import { usePiece } from './Piece';
+import { useProp } from './PropModel';
 import { useWorldFrame } from './useWorldFrame';
 
 /** Has something go where `goal` says, up to it by `up` a second and down by `down`: `put` puts it where it is by now. */
@@ -32,21 +36,46 @@ function useGoes(goal: () => number, put: (at: number) => void, up: number, down
 const HAULED = 2, LET_DOWN = 5;
 
 interface Opens { type: string; open: boolean }
+/** a thing to draw a copy of, by its name in the scene, with `unit` metres to a unit of its file */
+interface Drawn { of: THREE.Object3D; name: string; unit: number; open: boolean }
 
 /** How far the portcullis of a castle's gate goes up into the wall over it, in units of its file: as high as it has to for
  *  somebody on horseback. A good part of it is to be seen over the battlement then, as it is on the original's. */
 const RAISED = 19 * 3.2;
 
-/** a castle's gate, by itself or between its two towers */
-export function Gate({ type, open }: Opens) {
-  const piece = usePiece(type), { unit } = BUILDABLE_BY_ID[type].made!;
+function Barred({ of, name, unit, open }: Drawn) {
   const [instance, portcullis, shut] = useMemo(() => {
-    const copy = piece.clone(true), bars = groupOfKind(copy, 'portcullis');
+    const copy = of.clone(true), bars = groupOfKind(copy, 'portcullis');
     return [copy, bars, bars.position.y] as const;
-  }, [piece]);
+  }, [of]);
   // (its file is upside down: what goes up there goes down)
   useGoes(() => (open ? RAISED : 0), (up) => { portcullis.position.y = shut - up; }, HAULED / unit, LET_DOWN / unit);
-  return <primitive object={instance} name={type} />;
+  return <primitive object={instance} name={name} />;
+}
+
+/** a castle's gate, by itself or between its two towers */
+export function Gate({ type, open }: Opens) {
+  return <Barred of={usePiece(type)} name={type} unit={BUILDABLE_BY_ID[type].made!.unit} open={open} />;
+}
+
+/** how fast a drawbridge is wound up, and how fast it comes down (radians a second) */
+const WOUND = 0.6, DROPPED = 1.1;
+
+/** what leads up to a castle: its drawbridge lies there, or stands before the gate, upright on its hinges */
+function Drawbridge({ of, name, open }: Drawn) {
+  const [instance, bridge, hinges, upright] = useMemo(() => {
+    const copy = of.clone(true), part = movingPartsOf(modelName(name))!.moves.find(({ is }) => is === 'drawbridge')!;
+    return [copy, groupOf(copy, part)!, new THREE.Vector3().fromArray(part.axle!), THREE.MathUtils.degToRad(part.upright!)] as const;
+  }, [of, name]);
+  useGoes(() => (open ? 0 : upright), (turn) => { bridge.quaternion.setFromAxisAngle(hinges, turn); }, WOUND, DROPPED);
+  return <primitive object={instance} name={name} />;
+}
+
+/** One of the original's models with a drawbridge or a portcullis, drawn on its own (as PropModel.tsx does), that stands open
+ *  or is shut. */
+export function OpeningProp({ url, open }: { url: string; open: boolean }) {
+  const model = useProp(url), Kind = movingPartsOf(modelName(url))?.moves.some(({ is }) => is === 'drawbridge') ? Drawbridge : Barred;
+  return <Kind of={model} name={url} unit={UNIT} open={open} />;
 }
 
 /** how far a door or a window stands open, which is a little more than square to its wall, and how fast it goes there

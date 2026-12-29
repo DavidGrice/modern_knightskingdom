@@ -29,6 +29,9 @@ export const playerState = {
   groundY: 0,
 };
 
+/** how high the player is over the ground beneath them: up on a wall or a bridge, in the hall of a castle, or in a jump */
+export const overGround = (): number => playerState.y - playerState.groundY;
+
 /** Put the player back at the spawn point. PlayerController resumes from
  *  this module on mount (it is unmounted and remounted every time build mode
  *  opens), so starting or loading a game must clear it explicitly — nothing

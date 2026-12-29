@@ -34,11 +34,19 @@ were being played, and have somebody hanging in the air: those are put where the
 
 `bakes`: what of the original's maps is not drawn as it lies in the file, by map.
     leftOut   what the game leaves out, by what it is: the toy figures that stand about, most of them. Their runs
+    setAnew   the castles and the bridge, which the game sets down there itself, of the models that they are of
+              (src/game/data/castles.ts). Their runs
     overhead  what hangs over the road before a castle's gate, and is no ground to stand on. Its runs
     setOut    what is set out on the land, by what it is: carts, engines, goods. Of each, in the file's units and axes:
         box     two corners of the box it fills once its parts are put right. Nothing else has a corner in there
         ground  how high the land is under the middle of it. Most were set out a little over it, some on the studs of a road's
                 plates, which are only printed on these here
+    roads     the plates that the roads are laid of, by which they are: `straight` ones and those at a `corner`. The game
+              lays them anew. Of each:
+        at      the middle of the under side of one that is not turned, in the file's units and axes: a straight one goes
+                from the north to the south there (along the third axis), and a corner from the west (the first) to the north
+        runs    its triangles
+        all     and those of all of them
 
 `figures`: how a minifigure hangs together, of each model that is one (or has one on a horse). By model, by bone (named as the
 original's animations name them), all of it where our file has it once its parts are put right:
@@ -98,10 +106,11 @@ it in the file's own units and axes once the parts are put right:
         is      a `turret`, a `crossbow` or a `beam` turns about an upright axis, and so does the `leaf` of a door or a window;
                 an `arm` swings about a level one, and the `stone`, `barrel`, `bolt` or `missile` is what is thrown or shot. A
                 `portcullis` is raised and lowered in its `gate`, which does not move itself: it is cut out of a castle to
-                stand alone
+                stand alone. A `drawbridge` is down in the file, and is pulled up about its hinges
         about   a point of that axis; of what has none, the middle of it
-        axle    the way the axis of an arm goes, or that of a leaf: turned about this by a positive angle, an arm throws what
-                lies on it up and over, and a leaf opens, away from its frame
+        axle    the way the axis of an arm goes, or that of a leaf or a drawbridge: turned about this by a positive angle, an
+                arm throws what lies on it up and over, a leaf opens, away from its frame, and a drawbridge goes up
+        upright how far a drawbridge is turned until it stands upright, in degrees
         nose    the way a bolt or a missile points, and flies
         runs    its triangles in the .glb file, without those of what it carries
         carries what moves or flies off with it, each as these are (left out where there is nothing)
@@ -130,6 +139,16 @@ LEFT_OUT = {
     'template-07': {2: 'Richard', 45: 'Gilbert'},
     'challenge-4': {869: 'the shot of a cannon, which the original keeps 500 m off until it is fired'},
 }
+# and what it sets down itself, of its own files of the same models: the castles, with what stands against their walls (the
+# second at the fifth is a corner of walls and towers, with powder laid to either end), and the bridge
+SET_ANEW = {
+    'template-01': {'the castle': [258, 344]},
+    'template-03': {'the bridge': [88]},
+    'template-05': {
+        'the castle': [19, 105, 266, 333, 385, 440, 12, 556], 'the walls': [485, 497, 509, 516, 526, 542, 549, 2, 7],
+    },
+    'template-06': {'the castle': [583, 669, 830]},
+}
 # and which parts hang over the road before the gate of a castle: its drawbridge, which is up (the one part of the map that the
 # original turns by a pitch of -45 degrees and nothing else), and a banner on its pole
 OVERHEAD = {
@@ -140,15 +159,18 @@ OVERHEAD = {
 IN_THE_AIR = {'challenge-2': [226, 246], 'challenge-6': [369]}
 
 # and what is set out on their land: models by themselves, on open ground. (Theirs is the measure of a minifigure, but the
-# land is drawn larger than that. A castle, a road and the bridge at the third are of the land. The dragon at the fourth is
-# left as it is drawn there: it is to frighten people)
+# land is drawn larger than that. The dragon at the fourth is left as it is drawn there: it is to frighten people)
 SET_OUT = {
     'template-01': {158: "the King's cart"},
     'template-02': {161: 'the quintain', 198: 'the stand'},
     'template-04': {129: 'an axe cart', 226: 'a trebuchet', 409: 'a siege tower', 591: 'a catapult', 638: 'a throne'},
-    'template-05': {2: 'a powder mine', 7: 'a charge', 12: 'a barrel', 556: 'a chest'},
-    'template-06': {2: 'a trebuchet', 485: 'a cannon on wheels', 830: 'a cannon', 887: 'a siege tower'},
+    'template-06': {2: 'a trebuchet', 485: 'a cannon on wheels', 887: 'a siege tower'},
     'template-07': {78: 'a jail tower', 180: 'a jail', 238: 'a tower'},
+}
+# and the plates of their roads: the first of each kind is one that is not turned
+ROADS = {
+    'template-01': {'straight': [505, 513, 521]},
+    'template-03': {'straight': [181, 189, 173, 197], 'corner': [205, 215, 225]},
 }
 
 # What is bare on a model: its material, and the one of those round it that it is to wear, and the one part of the model where
@@ -185,8 +207,9 @@ MOVES = {
     # (these two point sideways, each from a pin that sticks out of the front of its brick. To shoot ahead, a crossbow swings
     # round the edge of the brick that it is nearest to there: that is a point of ours)
     'oc4806b2': [('crossbow', (88000, 28000, 16000), [62], ('bolt', 58)), ('crossbow', (24000, 28000, 16000), [69], ('bolt', 65))],
-    # no engines: the quintain, the gate in the front of King Leo's castle, a door of bars, and two windows (one opens to the
-    # left, one to the right)
+    # no engines: the drawbridge of King Leo's castle and the gate behind it, the quintain, a door of bars, and two windows (one
+    # opens to the left, one to the right)
+    'oc6098-1': [('drawbridge', 2, [4, 8, 12])],
     'oc6095-2': [('beam', 26, [10, 14, 20, 22, 24, 26, 31, 33])],
     'oc6098-2': [('gate', 71, [73], ('portcullis', 66))],
     '12_l407100': [('leaf', 2, [5])],
@@ -253,7 +276,8 @@ def main():
         print(table(moves_of))
     else:
         print('{\n' + ',\n'.join(f'"{what}":{table(of)}' for what, of in (
-            ('leftOut', left_out_of), ('overhead', overhead_of), ('setOut', set_out_of))) + '\n}')
+            ('leftOut', left_out_of), ('setAnew', set_anew_of), ('overhead', overhead_of), ('setOut', set_out_of),
+            ('roads', roads_of))) + '\n}')
 
 
 # ---- what is wanted of a model ----
@@ -282,6 +306,16 @@ def left_out_of(name, path, pictures):
     return name in LEFT_OUT and dict(zip(LEFT_OUT[name].values(), parts_of([[number] for number in LEFT_OUT[name]], path, pictures)))
 
 
+def set_anew_of(name, path, pictures):
+    return name in SET_ANEW and dict(zip(SET_ANEW[name], parts_of(SET_ANEW[name].values(), path, pictures)))
+
+
+def gone_from(name, root):
+    """The numbers of the parts of a map that are not drawn as they lie there: left out, or set down anew."""
+    return {number for part in [*LEFT_OUT.get(name, []), *(part for parts in SET_ANEW.get(name, {}).values() for part in parts)]
+            for number in numbers_in(find(part, root))}
+
+
 def overhead_of(name, path, pictures):
     return name in OVERHEAD and parts_of([OVERHEAD[name]], path, pictures)[0]
 
@@ -305,6 +339,21 @@ def set_out_of(name, path, pictures):
         return {'box': [low, high], 'ground': tidy(min(below), 2)}
 
     return {what: thing(what, numbers_in(find(number, root))) for number, what in SET_OUT[name].items()}
+
+
+def roads_of(name, path, pictures):
+    if name not in ROADS:
+        return None
+    root, _ = tree(path)
+    corners = corners_of(faces(path, pictures)[0], turns_in(root, []))
+
+    def plates(numbers):
+        own = [at for part in numbers_in(find(numbers[0], root)) for at in corners.get(part, [])]
+        low, high = ([end(at[i] for at in own) for i in range(3)] for end in (min, max))
+        one, every = parts_of([numbers[:1], numbers], path, pictures)
+        return {'at': [tidy(v, 2) for v in ((low[0] + high[0]) / 2, high[1], (low[2] + high[2]) / 2)], 'runs': one, 'all': every}
+
+    return {which: plates(numbers) for which, numbers in ROADS[name].items()}
 
 
 def parts_of(lists, path, pictures):
@@ -412,7 +461,7 @@ def metals_of(name, path, drawn):
     """The parts of the model at `path` that are of polished metal, by the colour of it: all that the game has of them."""
     root, _ = tree(path)
     wrld = world_of(path)
-    gone = [number for left_out in LEFT_OUT.get(name, []) for number in numbers_in(find(left_out, root))]
+    gone = gone_from(name, root)
     metals = {}
     for part, on in with_parents(root):
         flags, tint = projector_of(part, wrld) or (0, None)
@@ -504,9 +553,9 @@ def cloths_of(name, path, pictures):
     """The flags and banners of the model at `path`, and how each waves."""
     from export_obj import mat_vec
     root, is_map = tree(path)
-    shapes = shapes_of(path)
+    shapes, gone = shapes_of(path), gone_from(name, root)
     waving = [(part, point, turned, wave) for part, point, turned in places_in(root).values()
-              if part['type'] != GROUP and (wave := wave_of(shapes[part['type'] + 1], part['size']))]
+              if part['type'] != GROUP and part['number'] not in gone and (wave := wave_of(shapes[part['type'] + 1], part['size']))]
     if not waving:
         return None
     _, runs = triangles(path, pictures)
@@ -573,8 +622,17 @@ def moves_of(name, path, pictures):
             leaf, frame = ([at - about[i] for i, at in enumerate(middle(*box(of)))] for of in (parts, set(corners) - set(parts)))
             if axle[1] * (leaf[2] * frame[0] - leaf[0] * frame[2]) > 0:
                 axle = [-v for v in axle]
+        elif what == 'drawbridge':
+            # (it lies along the third axis. Its hinges are where it is the nearest to the gate, that is where it is the highest)
+            own = [at for number in parts for at in corners[number]]
+            foot, hinge = max(own, key=lambda at: at[1])[2], min(own, key=lambda at: at[1])[2]
+            hinge = (max if hinge > foot else min)(own, key=lambda at: at[2])
+            about = [tidy(v, 3) for v in (middle(*box(parts))[0], hinge[1], hinge[2])]
+            axle = [1 if foot > hinge[2] else -1, 0, 0]
+            upright = {'upright': tidy(90 + abs(placed[of[0]][0]['rot']['brees'][0]) * 180 / 0x8000, 1)}
         return {
-            'is': what, 'about': about, **({'axle': [tidy(v, 4) for v in axle]} if what in ('arm', 'leaf') else {}),
+            'is': what, 'about': about, **({'axle': [tidy(v, 4) for v in axle]} if what in ('arm', 'leaf', 'drawbridge') else {}),
+            **(upright if what == 'drawbridge' else {}),
             'runs': runs_of(parts, runs), **({'carries': [moving(*more) for more in carried]} if carried else {}),
         }
 

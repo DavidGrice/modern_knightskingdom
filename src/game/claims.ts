@@ -84,7 +84,7 @@ export function broughtIn({ claim, settled, pieces, holds, heightAt, goal, stand
 }
 
 /** how much room the places of a world take (data/places.ts), where that is more than somebody standing there does */
-const ROOM: Record<string, number> = { arrival: 2, hall: 3.6, dome: 10 };
+const ROOM: Record<string, number> = { arrival: 2, hall: 3.6, dome: 10, castle: 16, walls: 9, bridge: 16 };
 
 /** everybody and everything that stands in `world` whatever its owner builds: its people, its guild's hall, the band that
  *  lies up there, its trees and rocks */

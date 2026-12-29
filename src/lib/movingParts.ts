@@ -20,9 +20,11 @@ export type Load = (typeof LOADS)[number];
 
 /** One thing on a model that moves (tools/model-parts.py, `moves`) */
 export interface MovingPart {
-  readonly is: 'turret' | 'crossbow' | 'arm' | 'beam' | 'leaf' | 'gate' | 'portcullis' | Load;
+  readonly is: 'turret' | 'crossbow' | 'arm' | 'beam' | 'leaf' | 'gate' | 'portcullis' | 'drawbridge' | Load;
   readonly about: InFile;
   readonly axle?: InFile;
+  /** how far a drawbridge is turned about its axle until it stands upright (degrees) */
+  readonly upright?: number;
   readonly nose?: InFile;
   readonly runs: readonly Run[];
   readonly carries?: readonly MovingPart[];

@@ -20,12 +20,16 @@ import { CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD } from '@/game/data/worl
 import { WORLD_DESTINATIONS, WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { groundYIn, mountGround, unmountGround } from '@/game/ground';
 import { BURN_SECONDS, campBurn, resetCampBurn } from '@/game/hideoutCamp';
+import { tendCastle } from '@/game/castleGates';
+import { CASTLE_AT } from '@/game/data/castles';
+import { worldEnv } from '@/game/env';
 import { sceneryIn } from '@/game/scenery';
 import { siegeState } from '@/game/siegeCamp';
 import { useGameStore } from '@/game/store/gameStore';
 import { campPlaces, campSpot } from '@/game/strongholdSiege';
 import { strongholdSite } from '@/game/strongholds';
 import { ownToWorld } from '@/lib/math';
+import { groupOfKind } from '@/lib/movingParts';
 import { plate } from '@/testing/ground';
 import { boxOf } from '@/testing/measure';
 import { mountScene, type Mounted } from '@/testing/scene';
@@ -61,7 +65,7 @@ const what = (group: THREE.Object3D) => group.children[0]?.name;
 
 describe('what stands about in a world', () => {
   it('is all there, each thing where it was set down and turned as it was, on the ground there', async () => {
-    for (const world of ['template-01', 'template-02', 'template-06', 'template-07']) {
+    for (const world of ['template-01', 'template-02', 'template-03', 'template-05', 'template-06', 'template-07']) {
       await visit(world);
       const list = sceneryIn(world);
       expect(drawn().map((things) => things.length), world).toEqual(list.map(({ of }) => of.length));
@@ -92,17 +96,39 @@ describe('what stands about in a world', () => {
 
   it('comes and goes as the game does', async () => {
     await visit(CEDRIC_WORLD);
-    expect(count()).toBe(0);
+    const before = count(), first = drawn().length; // (his castle, and the walls)
     await mounted!.change(() => useGameStore.setState({ completedQuests: [CEDRIC_REVEAL_QUEST] }));
     await mounted!.frames(1);
-    expect(count()).toBe(CEDRICS_CAMP.length);
-    const [camp] = mounted!.scene.children, [tower] = drawn()[0];
+    expect(count()).toBe(before + CEDRICS_CAMP.length);
+    const camp = mounted!.scene.children[first], [tower] = drawn()[first];
     expect([camp.position.x, camp.position.z]).toEqual([CEDRIC_CAMP.x, CEDRIC_CAMP.z]);
     // what was there stays as it is while something is added
     await mounted!.change(() => useGameStore.setState({ defeatedCedric: true }));
     await mounted!.frames(1);
-    expect(count()).toBeGreaterThan(CEDRICS_CAMP.length);
-    expect(drawn()[0][0]).toBe(tower);
+    expect(count()).toBeGreaterThan(before + CEDRICS_CAMP.length);
+    expect(drawn()[first][0]).toBe(tower);
+  });
+});
+
+describe("a world's castle", () => {
+  it('has its drawbridge wound up before the eyes of whoever is there, and is the same castle after', async () => {
+    const { x, z } = CASTLE_AT['template-01'], bridge = () => groupOfKind(mounted!.scene, 'drawbridge');
+    const turned = () => 2 * Math.acos(Math.min(1, Math.abs(bridge().quaternion.w))), before = worldEnv.time;
+    worldEnv.time = 0.5;
+    tendCastle('template-01', x, z - 30);
+    await visit('template-01');
+    const as = bridge();
+    expect(turned()).toBe(0);
+    worldEnv.time = 0.95;
+    tendCastle('template-01', x, z - 30);
+    await mounted!.frames(10, 0.05);
+    expect(bridge()).toBe(as);
+    expect(turned()).toBeGreaterThan(0.1);
+    expect(turned()).toBeLessThan(1);
+    await mounted!.frames(100, 0.05);
+    expect(turned()).toBeCloseTo(2 * Math.PI / 3, 5);
+    worldEnv.time = before;
+    tendCastle(null, 0, 0);
   });
 });
 

@@ -8,7 +8,7 @@ import cloths from '@/lib/modelCloths.generated.json';
 import colours from '@/lib/modelColours.generated.json';
 import { UNIT } from '@/lib/scale';
 import { hasFile, loadGlb } from '@/testing/assets';
-import { BAKED_OVERHEAD, LEFT_OUT, SET_OUT, type Triangles } from './data/bakes';
+import { BAKED_OVERHEAD, LEFT_OUT, PLATE_THICK, PLATES, ROADS, SET_ANEW, SET_OUT, type Triangles } from './data/bakes';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { indexGround } from './groundIndex';
 import { meadowBake, visitedBake } from './templateBake';
@@ -152,6 +152,72 @@ describe('visitedBake', () => {
     meshesOf(land).forEach((mesh, i) => {
       const theirs = inMesh(i, figuresOf('template-07'));
       expect(drawnOf(mesh), mesh.name).toEqual(drawnOf(whole[i]).filter((t) => !theirs.includes(t)));
+    });
+  });
+
+  it.each(Object.keys(SET_ANEW))('takes the castles, the walls and the bridge out that are set down anew, and the road that is laid anew: %s', (id) => {
+    const those = [LEFT_OUT, SET_ANEW].flatMap((of) => Object.values(of[id] ?? {}).flat()).concat(Object.values(PLATES[id] ?? {}).flatMap(({ all }) => all));
+    const whole = meshesOf(bakeWith(those)), land = new Map(meshesOf(visitedBake(bakeWith(those), { ...MIDDLE, id }).land).map((mesh) => [mesh.name, mesh]));
+    whole.forEach((mesh, i) => {
+      const theirs = new Set(inMesh(i, those));
+      expect(drawnOf(land.get(mesh.name)!), mesh.name).toEqual(drawnOf(mesh).filter((t) => !theirs.has(t)));
+    });
+  });
+
+  it('does without a mesh that has nothing left in it', () => {
+    const those = Object.values(SET_ANEW['template-05']).flat(), scene = bake(80); // (a triangle or two to a mesh)
+    const names = meshesOf(visitedBake(scene, { ...MIDDLE, id: 'template-05' }).land).map(({ name }) => name);
+    expect(names).toEqual(meshesOf(scene).flatMap(({ name }, i) => inMesh(i, those).includes(0) ? [] : [name]));
+    expect([names.length > 0, names.length < 80]).toEqual([true, true]);
+  });
+
+  describe('a road', () => {
+    /** a bake that has the plate each kind is laid from where it lies in the file: its underside in the first of its meshes, and its top,
+     *  which points north and west there, in the second */
+    function paved(id: string): THREE.Group {
+      const corners: Point[][] = [];
+      for (const { at: [x, under, z], runs: [[below, from], [above, on]] } of Object.values(PLATES[id])) {
+        const top = under - PLATE_THICK, fill = (mesh: number, first: number, those: Point[]) => {
+          const all = corners[mesh] ??= [];
+          while (all.length < 3 * first) all.push([x, under, z]);
+          all.splice(3 * first, those.length, ...those);
+        };
+        fill(below, from, [...panel([x - 128, under, z - 128], [x + 128, under, z - 128], [x + 128, under, z + 128], [x - 128, under, z + 128]),
+          ...Array<Point>(24).fill([x, under, z])]);
+        fill(above, on, [[x, top, z - 128], [x, top, z], [x - 128, top, z], [x, top, z], [x, top, z], [x, top, z]]);
+      }
+      return bake(corners.length, Object.fromEntries(corners.flatMap((those, mesh) => [[mesh, meshOf(those)]])));
+    }
+    /** the middle of each plate of the road and which ways the arrow on it points, as it is drawn (metres) */
+    function plates(id: string) {
+      const { land } = visitedBake(paved(id), WORLD_DESTINATION_BY_ID[id]);
+      const drawnUp: Record<number, Point[]> = {}; // (the plates of one kind come after those of another in it)
+      return Object.entries(PLATES[id]).flatMap(([kind, { runs: [[below], [above]] }]) => {
+        const under = drawn(land, `mesh_0_${below} road`), top = drawnUp[above] ??= drawn(land, `mesh_0_${above} road`);
+        return Array.from({ length: under.length / 30 }, () => top.splice(0, 6)).map((top, i) => {
+          const box = new THREE.Box3().setFromPoints(under.slice(30 * i, 30 * i + 30).map((p) => new THREE.Vector3(...p))), [north, middle, west] = top;
+          return { kind, box, top: middle[1], x: middle[0], z: middle[2], points: [north, west].map((p) => [Math.sign(Math.round(p[0] - middle[0])), Math.sign(Math.round(p[2] - middle[2]))]) };
+        });
+      });
+    }
+
+    it.each(Object.keys(ROADS))('has its plates where they are to be, as large as beside a minifigure, their feet on the ground and their tops as high as ever: %s', (id) => {
+      const { middle: [, my] = [0, 0, 0], worldScale = 1 } = WORLD_DESTINATION_BY_ID[id], laid = plates(id);
+      expect(laid.map(({ kind, x, z }) => [kind, x, z])).toEqual(Object.keys(PLATES[id]).flatMap((kind) => ROADS[id].laid.filter((plate) => plate.kind === kind)
+        .map(({ x, z }) => [kind, expect.closeTo(x * worldScale, 3), expect.closeTo(z * worldScale, 3)])));
+      for (const { kind, box, top } of laid) {
+        const size = box.getSize(new THREE.Vector3());
+        expect([size.x, size.z]).toEqual([expect.closeTo(256 * UNIT, 3), expect.closeTo(256 * UNIT, 3)]);
+        expect(box.min.y).toBeCloseTo((my - ROADS[id].ground) * worldScale, 3);
+        expect(top).toBeCloseTo((my - PLATES[id][kind].at[1] + PLATE_THICK) * worldScale, 3);
+      }
+    });
+
+    it('is turned to the left by as many quarters as is written', () => {
+      // (a plate that is not turned has its arrow to the north and, for the file is seen from below, to the east)
+      const [NORTH, EAST, SOUTH, WEST] = [[0, -1], [1, 0], [0, 1], [-1, 0]], ways = [[NORTH, EAST], [WEST, NORTH], [SOUTH, WEST], [EAST, SOUTH]];
+      expect(plates('template-03').map(({ points }) => points)).toEqual(Object.keys(PLATES['template-03'])
+        .flatMap((kind) => ROADS['template-03'].laid.filter((plate) => plate.kind === kind).map(({ quarters }) => ways[quarters])));
     });
   });
 
@@ -314,9 +380,12 @@ describe.each(WORLDS)('%s (this machine only)', (id) => {
   it.skipIf(!hasFile(model) || !SET_OUT[id])('has all that is set out on it whole, as large as beside a minifigure, and on the ground', async () => {
     const scene = await loadGlb(model), { land, rest } = visitedBake(scene, dest), ground = indexGround(land);
     rest.updateMatrixWorld(true);
-    // the same meshes in the same order, in two groups
+    // the same meshes in the same order, in two groups, but those that have nothing left in them
     const laid = { land: meshesOf(land), rest: meshesOf(rest) };
-    const meshes = meshesOf(scene).map((loaded) => ({ loaded, laid: laid[isTree(loaded.material) || isCloth(loaded) ? 'rest' : 'land'].shift()! }));
+    const meshes = meshesOf(scene).flatMap((loaded) => {
+      const theirs = laid[isTree(loaded.material) || isCloth(loaded) ? 'rest' : 'land'];
+      return theirs[0]?.name === loaded.name ? [{ loaded, laid: theirs.shift()! }] : [];
+    });
     for (const [what, { box: [low, high] }] of Object.entries(SET_OUT[id])) {
       const box = new THREE.Box3(new THREE.Vector3().fromArray(low), new THREE.Vector3().fromArray(high)), now = new THREE.Box3(), at = new THREE.Vector3();
       let triangles = 0;

@@ -217,6 +217,16 @@ describe('the player on horseback', () => {
     expect(walk({ x: X - 4, z: Z, dx: 1, dz: 0, metres: 8, riding: true })).toMatchObject({ x: expect.closeTo(X - 1.4 - frameOf(true).r, 6), high: 0 });
   });
 
+  it('does not get up on a gun by its trail, from whichever side', () => {
+    lay(piece('cannon'));
+    for (let i = 0; i < 16; i++) {
+      const dx = Math.sin(i * Math.PI / 8), dz = Math.cos(i * Math.PI / 8);
+      for (const off of [-0.8, 0, 0.8]) {
+        expect(walk({ x: X - 5 * dx + off * dz, z: Z - 5 * dz - off * dx, dx, dz, metres: 10, riding: true }).high, `${i}, ${off}`).toBeLessThan(0.36);
+      }
+    }
+  });
+
   it('does not fit under the head of a door, but through a gate', () => {
     lay(piece('door'), piece('gate', { x: X + 10 }));
     useGameStore.setState({ gateOpen: { door: true, gate: true } });

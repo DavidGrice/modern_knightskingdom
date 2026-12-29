@@ -31,6 +31,7 @@ interface Measured extends Area { ground: number; low: number; high: number; out
 /** what more than a person's own metre some places take: the court's dais, John's stockade, Cedric's camp... */
 const HALF: Record<string, number> = {
   arrival: 2, king: 6, john: 4.5, cedric: 7, dome: 9.6, hall: 4, steed: 14, plot: CLAIM_RADIUS, redPennant: 0.3, bluePennant: 0.3,
+  castle: 13, walls: 8,
 };
 /** a rise nobody sees in what stands on it */
 const LEVEL = 0.2;

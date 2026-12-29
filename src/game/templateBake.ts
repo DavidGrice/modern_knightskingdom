@@ -6,12 +6,13 @@
 // stands those up). It is turned half round about the line that runs north and south through its middle, never mirrored:
 // a mirrored one has all it was built of left for right, and the writing on it backwards.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { isCloth, scaleWaves } from '@/lib/cloth';
 import { isTree } from '@/lib/landscape';
 import { materialsOf, meshesOf } from '@/lib/meshesOf';
 import { UNIT } from '@/lib/scale';
 import { castAndCatchShadows } from '@/lib/shadows';
-import { BAKED_OVERHEAD, LEFT_OUT, SET_OUT, type SetOut, type Triangles } from './data/bakes';
+import { BAKED_OVERHEAD, LEFT_OUT, PLATE_THICK, PLATES, ROADS, SET_ANEW, SET_OUT, type SetOut, type Triangles } from './data/bakes';
 import { hemOf } from './cracks';
 import { isOpenWorld, TEMPLATE_WORLD_SCALE, type WorldDestination } from './data/worlds';
 import { indexGround } from './groundIndex';
@@ -19,14 +20,15 @@ import { missingGround } from './missingGround';
 import { plantTrees } from './woods';
 
 /** The bake of a place one visits, as loaded (`scene`), made ready: its `middle` at (0, 0, 0), without what is left out of
- *  it, and what is set out on it as large as beside a minifigure, however large the land is drawn. `land` is the ground there,
+ *  it, and what is set out on it, and its roads, as large as beside a minifigure, however large the land is drawn. `land` is the ground there,
  *  in the eight worlds with what is missing from it (missingGround.ts), and `rest` what is no ground to stand on: what hangs
  *  overhead, the flags, the trees, and the meadow far off. (A tree is a print on an upright card, and a card that leans a
  *  little is, seen from above, a strip ten centimetres wide and ten metres up.) Both are drawn partly from what is `scene`'s
  *  own and partly from what is made here, so whoever draws them disposes of what they drew. */
 export function visitedBake(scene: THREE.Object3D, dest: Pick<WorldDestination, 'id' | 'middle' | 'worldScale'>): { land: THREE.Object3D; rest: THREE.Object3D } {
   const land = scene.clone(true), rest = new THREE.Group(), scale = dest.worldScale ?? TEMPLATE_WORLD_SCALE;
-  const out = Object.values(LEFT_OUT[dest.id] ?? {}).flat(), overhead = BAKED_OVERHEAD[dest.id] ?? [];
+  const roads = plates(dest), overhead = BAKED_OVERHEAD[dest.id] ?? [];
+  const out = [LEFT_OUT, SET_ANEW].flatMap((those) => Object.values(those[dest.id] ?? {}).flat()).concat(roads.flatMap(({ all }) => all));
   const times = UNIT / scale, things = Object.values(SET_OUT[dest.id] ?? {}).map((thing) => onTheGround(thing, times));
   meshesOf(land).forEach((mesh, i) => {
     resize(mesh, things, times);
@@ -35,7 +37,17 @@ export function visitedBake(scene: THREE.Object3D, dest: Pick<WorldDestination, 
       return;
     }
     const whole = mesh.geometry, up = overhead.filter(([of]) => of === i), gone = [...out.filter(([of]) => of === i), ...up];
+    const laid = roads.flatMap(({ runs, lie }) => {
+      const theirs = runs.filter(([of]) => of === i);
+      return theirs.length ? lie.map((at) => only((t) => isIn(theirs, t), whole).toNonIndexed().applyMatrix4(at)) : [];
+    });
+    if (laid.length) {
+      const road = new THREE.Mesh(mergeGeometries(laid), mesh.material);
+      road.name = `${mesh.name} road`;
+      mesh.parent!.add(road);
+    }
     if (gone.length) mesh.geometry = only((t) => !isIn(gone, t), whole);
+    if (!mesh.geometry.index?.count && gone.length) mesh.removeFromParent(); // (nothing else is of that colour)
     if (!up.length) return;
     const hung = mesh.clone();
     hung.geometry = only((t) => isIn(up, t), whole).toNonIndexed(); // with no corners but its own, for its size's sake
@@ -53,6 +65,19 @@ export function visitedBake(scene: THREE.Object3D, dest: Pick<WorldDestination, 
     plantTrees(rest, indexGround(land));
   }
   return { land, rest };
+}
+
+/** The kinds of plates that the roads of `dest` are laid with, each with where in the file the first of them is to `lie`. */
+function plates({ id, middle: [mx, , mz] = [0, 0, 0], worldScale = TEMPLATE_WORLD_SCALE }: Pick<WorldDestination, 'id' | 'middle' | 'worldScale'>) {
+  const road = ROADS[id], times = UNIT / worldScale;
+  return Object.entries(PLATES[id] ?? {}).map(([kind, { at: [x, under, z], runs, all }]) => {
+    const top = under - PLATE_THICK, size = new THREE.Vector3(times, (road.ground - top) / PLATE_THICK, times);
+    const lie = road.laid.filter((plate) => plate.kind === kind).map((plate) => (
+      new THREE.Matrix4().makeTranslation(mx - plate.x, road.ground, mz + plate.z).scale(size)
+        .multiply(new THREE.Matrix4().makeRotationY(-plate.quarters * Math.PI / 2)) // (which is seen from below there: lay)
+        .multiply(new THREE.Matrix4().makeTranslation(-x, -under, -z))));
+    return { runs, all, lie };
+  });
 }
 
 /** Where a thing lies in the file that is set out there, and what stands it on the ground so many `times` as large. */
