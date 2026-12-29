@@ -4,6 +4,7 @@ import { audio } from '@/lib/audio';
 import { SADDLE_Y } from '@/lib/horses';
 import { block, plate } from '@/testing/ground';
 import { useEnemyStore } from '@/game/combat';
+import { pocketFor } from '@/game/data/interiors';
 import { NPC_BY_ID } from '@/game/data/npcs';
 import { defenderState, registerDefender } from '@/game/defenders';
 import { worldEnv } from '@/game/env';
@@ -13,7 +14,7 @@ import { useGameStore } from '@/game/store/gameStore';
 import { aimState } from '@/game/targeting';
 import type { CharacterConfig, PlacedBuilding, Villager } from '@/game/types';
 import { registerVillagerMob, resetVillagerMobs, villagerMobs } from '@/game/villagerMobs';
-import { peopleHere, pinNameplate, readAim } from './aimReadout';
+import { dropAim, peopleHere, pinNameplate, readAim } from './aimReadout';
 
 const HERO: CharacterConfig = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
 const CASTLE = 'template-01', RUINS = 'template-08';
@@ -174,6 +175,28 @@ describe('the readout', () => {
       expect(named(behind, 0, 1.2, -8)).toBe('bandit');
       useGameStore.setState({ buildings: [wall(-4)] });
       expect(named(behind, 0, 1.2, -8)).toBeNull();
+    });
+
+    it('is not given out of a room, whose walls the land outside knows nothing of, but is within it; nor kept once nobody looks any more', () => {
+      spawn(0, -20);
+      const eye: [number, number, number] = [0, 1.6, 0];
+      expect(named(eye, 0, 1.2, -20)).toBe('bandit');
+      useGameStore.setState({ interior: 'hall' });
+      expect(named(eye, 0, 1.2, -20)).toBeNull();
+      // …but one who has come into it is
+      const { x, z } = pocketFor('keep', 'hall');
+      useGameStore.setState({ buildings: [wall(0, { id: 'hall', type: 'keep' })] });
+      Object.assign(playerState, { x, z: z - 2 });
+      const there = spawn(x, z + 1);
+      expect(named([x, 1.6, z - 2], x, 1.2, z + 1)).toBe('bandit');
+      there.mob.z = z + 14;
+      expect(named([x, 1.6, z - 2], x, 1.2, z + 14)).toBeNull();
+      Object.assign(playerState, { x: 0, z: 0 });
+      useGameStore.setState({ interior: null, buildings: [] });
+      named(eye, 0, 1.2, -20);
+      aimState.screen.vis = true;
+      dropAim();
+      expect([aimState.target, aimState.screen.vis]).toEqual([null, false]);
     });
 
     it('goes by the ground and the walls of the world he is in', () => {

@@ -20,6 +20,11 @@
 - Flags and banners wave by themselves (`src/lib/cloth.ts`). They are taken out of a model as it loads, once its colors are right, and become `Cloth` meshes with their own material and shadow. No component moves a flag.
 - Shadows of a model: `castAndCatchShadows` (`src/lib/shadows.ts`). Flames cast none.
 
+## The light round marked enemies
+- `components/world/markOverlay.ts` draws it over the finished picture, after everything `PostProcessing.tsx` makes of that: first the marked figures flat into a mask, then the edge of the mask and a chevron over each head straight to the screen. It is no part of the scene, so walls, haze and night take nothing from it.
+- It draws the figures the world shows, and builds none of its own. A foe's component hands its group in with `useFoeFigure`; what is held before the player's eyes, or stands before the camera, with `useCover` (`components/world/silhouettes.ts`), or the light shows through it.
+- The colors are `markColours()` in `src/game/markedFoes.ts`, for the color-blind too. Whatever else shows a mark, such as a map, asks there.
+
 ## Light, sky, haze, grass
 - `components/world/DayNight.tsx` alone lights the game, in every world. The hours of the day are the table `HOURS` in `src/game/env.ts` (`daylight()`); rooms and the Crypt are `ROOFED`. No scene brings a sun or a sky light of its own. Besides fires there are only a soft `glow` in each room (`src/game/data/interiors.ts`) and small lights on a few things, such as the workshop's table. Portraits have a canvas of their own and light themselves.
 - To check a color: a brick's lit side by clear day should be the palette's color times 0.85 to 1.

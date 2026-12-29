@@ -154,6 +154,7 @@
         'notes  notes  notes' minmax(0, 1fr) / auto minmax(0, 1fr) var(--band);
     }
     .ui-goods { justify-content: space-between; gap: .25rem; width: 100%; max-width: 24rem; .ico { width: 1.125rem; height: 1.125rem; } b { font-size: var(--size-num); } }
+    .hud-doors { display: grid; grid-template-columns: auto auto; } /* (by twos: four in a row leave no room for what there is to do) */
     .hud-task { justify-self: end; width: 100%; max-width: 18rem; }
     .hud-notices { width: calc(min(24rem, 100cqw - 2 * var(--off)) + 5rem); }
     &[data-touch] {

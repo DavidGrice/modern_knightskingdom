@@ -20,6 +20,7 @@ export interface Belief {
   /** 1.0 on sight, decays exponentially when unseen; pruned below 0.05 */
   confidence: number;
   isVisibleNow: boolean;
+  /** Infinity while the agent has only been told of it (perception/MarkSense.ts) */
   firstSeenAt: number;
 }
 

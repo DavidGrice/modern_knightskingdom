@@ -83,6 +83,7 @@ See `.gitignore`.
 - **Travel to the original worlds** — a signpost near spawn opens a map of eight landscapes of the original game (village dock, tourney grounds, a rival castle, a snowy pass and more), each a merged bake of the real placed geometry. Travel teleports you there for a one-time thematic reward (a mining bonus in the ruins, coin along a procession road…) and back home again.
 - **Combat** — vigour and stamina, melee swings (craft the sword for real damage), shield blocking, skeletons rising at night that crumble at dawn, bandit raids at any hour, announced by a horn, once your homestead is established, and defeated minifigs popping apart into their bricks. Combat is its own XP skill. Gilbert the Bad leads most raids himself (halberd in hand, his own voice), with Weezil among the ranks — and once Cedric's forest camp is known, there's a real chance he leads the raid in person instead, a boss-strength fight right at your gate.
 - **Raiders bring a ram** — some raids arrive with their own battering ram, trundling straight for your nearest shut gate (or the heart of your homestead if you haven't built one) and smashing through whatever it reaches, the same way your own pushable cart can.
+- **Marking enemies** — press X (or the middle mouse button) and the enemies in sight light up, through hills and walls too. For fifteen seconds your defenders, your squire and your siege engines know where they are and go for them first, before all others for the one you looked at.
 - **Battlements matter** — fire a crossbow or longbow from on top of a wall or tower and it hits harder, with a HUD readout confirming the bonus. Height is a real combat choice during a raid, not just a better view of one.
 - **Villagers duck for cover** — the moment a raid begins, every recruited villager drops what they're doing and runs for home instead of wandering through the fight obliviously.
 - **Cedric the Bull's Forest Camp** — a discoverable, gated location deep in the woods once you've earned your knighthood: Gilbert and Weezil stand guard, and Cedric himself is the game's capstone boss fight (grounded in the original game's own lore — "we'll soon have Cedric safely behind bars"). Beat him — whether at his camp or leading a raid on your homestead — and he's left jailed for good, plus a one-time reward and Deed.
@@ -124,6 +125,7 @@ See `.gitignore`.
 | R | dodge roll |
 | Enter (hold) | take up what a place offers: claim its land, begin its trial |
 | T (hold) | give your defenders an order |
+| X or the middle mouse button | mark the enemies in sight, for your side to go for |
 | F / O | record the foe you look at / the collection book |
 | M | toggle minimap size |
 | N | homestead roster (assign villager jobs) |

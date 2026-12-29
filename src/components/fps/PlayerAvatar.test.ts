@@ -12,6 +12,7 @@ import { runSessionResetHooks } from '@/game/store/sessionHooks';
 import type { CharacterConfig, PlacedBuilding } from '@/game/types';
 import { ON_A_SEAT } from '@/lib/rig/stances';
 import { mountScene, type Mounted } from '@/testing/scene';
+import { covers } from '../world/silhouettes';
 import PlayerAvatar from './PlayerAvatar';
 
 vi.mock('../character/RiggedFigure', async () => (await import('@/testing/scene')).figures);
@@ -35,8 +36,10 @@ it('is where they are and looks their way, and is not there for their own eyes',
   await world.frames(1);
   const { position, rotation } = figure()!.parent!;
   expect([position.toArray(), rotation.y]).toEqual([[3, 1, -4], figureTurn(0.7)]);
+  // (and hides the light round whoever stands behind it)
+  expect([...covers].map(({ current }) => current)).toEqual([figure()!.parent]);
   await world.change(() => useGameStore.setState({ cameraMode: 'fps' }));
-  expect(figure()).toBeUndefined();
+  expect([figure(), [...covers].map(({ current }) => current)]).toEqual([undefined, [null]]);
 });
 
 it('sits at an engine that has a seat, for as long as they are at it, and stands at any other', async () => {

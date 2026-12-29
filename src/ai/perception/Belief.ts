@@ -37,6 +37,10 @@ import type { Belief, Blackboard } from '../core/Blackboard';
 export function enemyBeliefId(mobId: number): string {
   return `enemy:${mobId}`;
 }
+/** `enemy:17` -> 17, the foe's own id; null for a belief about anything else. */
+export function mobIdOf(beliefId: string): number | null {
+  return beliefId.startsWith('enemy:') ? Number(beliefId.slice(6)) : null;
+}
 export const PLAYER_BELIEF_ID = 'player';
 export function noiseBeliefId(what: string): string {
   return `noise:${what}`;
@@ -66,8 +70,7 @@ export function isNeighborBeliefId(id: string): boolean {
 /** `neighbor:tam` -> `tam` — the inverse of `neighborBeliefId` above.
  *  `slice(9)` is `'neighbor:'.length`, not a magic number independent of it:
  *  if the prefix ever changes, this has to change with it, same as
- *  `enemyNamed`'s own `slice(6)` (`actions/takeCover.ts`) already does
- *  for `'enemy:'`. */
+ *  `mobIdOf`'s own `slice(6)` above already does for `'enemy:'`. */
 export function neighborIdOf(beliefId: string): string {
   return beliefId.slice(9);
 }
@@ -85,8 +88,10 @@ export function neighborIdOf(beliefId: string): string {
  *  about whether there is anything to react to. Returns the live `Belief`
  *  object rather than a copy — every caller reads it within the same think
  *  tick, and allocating a summary object per agent per tick is the §0.4 waste
- *  this system keeps having to go back and remove. */
-export function nearestNoticedHostile(bb: Blackboard, x: number, z: number): Belief | null {
+ *  this system keeps having to go back and remove.
+ *
+ *  `counts` leaves out whoever is none of this agent's business. */
+export function nearestNoticedHostile(bb: Blackboard, x: number, z: number, counts?: (belief: Belief) => boolean): Belief | null {
   const min = PERCEPTION.belief.noticedAt;
   let best: Belief | null = null;
   let bestD2 = Infinity;
@@ -95,7 +100,7 @@ export function nearestNoticedHostile(bb: Blackboard, x: number, z: number): Bel
     const dx = b.lastKnownPosition.x - x;
     const dz = b.lastKnownPosition.z - z;
     const d2 = dx * dx + dz * dz;
-    if (d2 >= bestD2) continue;
+    if (d2 >= bestD2 || (counts && !counts(b))) continue;
     bestD2 = d2;
     best = b;
   }
@@ -121,6 +126,14 @@ export function ensureBelief(bb: Blackboard, entityId: string, now: number): Bel
     bb.beliefs.set(entityId, b);
   }
   return b;
+}
+
+/** Whether this is the first that an agent sees or hears of what a belief is about: what goes into their memory (core/Memory.ts).
+ *  It need not be the belief's first moment, for they may have been told before (MarkSense.ts). */
+export function firstMet(belief: Belief, now: number): boolean {
+  if (belief.firstSeenAt < now) return false;
+  belief.firstSeenAt = now;
+  return true;
 }
 
 /** §3.3's decay, run once per THINK tick (not per perceive tick) against the

@@ -15,7 +15,7 @@ import type { EngageConfig } from '../config/types';
 import type { Agent } from '../core/Agent';
 import type { Belief } from '../core/Blackboard';
 import type { Activity, ActivityStatus, Context } from '../core/Reasoner';
-import { nearestNoticedHostile } from '../perception/Belief';
+import { mobIdOf, nearestNoticedHostile } from '../perception/Belief';
 import { clearCombatState, combatStateFor } from './combatState';
 
 /** Reaction clips deliberately reserved OUT of `idle_fidget`'s pool (see
@@ -42,8 +42,8 @@ export function threatOf(agent: Agent): Belief | null {
  *  answered from a memory: the world adjudicates that, exactly as
  *  `Defenders.tsx`'s own `inRange` test does. */
 function liveTargetFor(beliefId: string): EnemyData | null {
-  if (!beliefId.startsWith('enemy:')) return null;
-  const id = Number(beliefId.slice(6));
+  const id = mobIdOf(beliefId);
+  if (id === null) return null;
   const e = useEnemyStore.getState().enemies.find((x) => x.id === id);
   return e && e.mob.state !== 'dying' ? e : null;
 }
@@ -51,9 +51,13 @@ function liveTargetFor(beliefId: string): EnemyData | null {
 /** What differs between the three fighters. */
 export interface MeleeFighter {
   /** This fighter's own block of config/combat.json — reach, approach stop,
-   *  swing rhythm, how long a lost target is remembered. `leashDistance` is
-   *  Tam's alone (`engageCompanion`): how far from the PLAYER he may fight. */
-  config: EngageConfig & { leashDistance?: number };
+   *  swing rhythm, how long a lost target is remembered. */
+  config: EngageConfig;
+  /** Whom the fighter answers, where that is not simply the nearest hostile it
+   *  has noticed (`threatOf`): Tam goes for whom the player has marked. */
+  foe?: (agent: Agent) => Belief | null;
+  /** How far from the PLAYER the fighter may fight just now: Tam's alone. */
+  leash?: (agent: Agent) => number;
   /** Whether the fighter has been struck down, for the two whose HP this layer
    *  can see (a villager's villagerCombat record, Tam's companion one). Left
    *  out for a sworn defender: `defenderState` is Defenders.tsx's own. */
@@ -78,9 +82,13 @@ export class MeleeEngageActivity implements Activity {
 
   constructor(private readonly fighter: MeleeFighter) {}
 
+  private foeOf(agent: Agent): Belief | null {
+    return (this.fighter.foe ?? threatOf)(agent);
+  }
+
   start(agent: Agent, _ctx: Context): void {
     this.swingCd = 0;
-    const t = threatOf(agent);
+    const t = this.foeOf(agent);
     if (!t) return; // update() fails cleanly on the next tick
     const cs = combatStateFor(agent.id);
     cs.mode = 'engage';
@@ -100,7 +108,7 @@ export class MeleeEngageActivity implements Activity {
     if (this.fighter.isDowned?.(agent)) { clearCombatState(agent.id); return 'SUCCESS'; }
     if (this.swingCd > 0) this.swingCd -= dt;
     combatStateFor(agent.id).swingCd = this.swingCd; // §9's readout, see combatState.ts
-    const t = threatOf(agent);
+    const t = this.foeOf(agent);
     // Nothing believed hostile is left above the noticed threshold — the fight
     // is over or the memory has faded. SUCCESS, not FAILURE: giving up on a
     // target that stopped existing is the action working, not failing.
@@ -108,7 +116,7 @@ export class MeleeEngageActivity implements Activity {
 
     // Tam's leash, the per-frame half. `assist_leader`'s own `within_leash`
     // consideration is what stops the action being RE-SELECTED past
-    // leashDistance — confirmed live to be the part that actually matters (see
+    // the leash — confirmed live to be the part that actually matters (see
     // that consideration's own comment for why a bare update()-time
     // `return 'SUCCESS'` alone did nothing: the very next think tick just won
     // the same Action fresh and picked the chase back up, measured running Tam
@@ -119,8 +127,8 @@ export class MeleeEngageActivity implements Activity {
     // MOVE_TO for up to another 0.5s (tier C) after crossing the line, same as
     // the downed check above stops one more strike from landing in the gap
     // before its gate bites.
-    if (cfg.leashDistance !== undefined
-      && Math.hypot(playerState.x - agent.position.x, playerState.z - agent.position.z) > cfg.leashDistance) {
+    if (this.fighter.leash
+      && Math.hypot(playerState.x - agent.position.x, playerState.z - agent.position.z) > this.fighter.leash(agent)) {
       agent.intent = null;
       clearCombatState(agent.id);
       return 'SUCCESS';

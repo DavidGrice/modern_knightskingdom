@@ -28,7 +28,7 @@
 // settings), a poor fit for a continuously-moving FPS camera. Supersampling
 // via an oversized composer buffer instead costs a single, predictable,
 // bounded ~4x pixel-shading pass — no extra scene traversal, no jitter.
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -42,6 +42,7 @@ import { useAppStore } from '@/game/store/appStore';
 import { GRAPHICS_PROFILES } from '@/game/graphicsProfiles';
 import { worldEnv } from '@/game/env';
 import { exposeDebug } from '@/lib/debugHooks';
+import { MarkOverlay } from './markOverlay';
 
 // Requested 2026-08-04: a cheap screen-space "wet look" for rain — the
 // scoped-down option (see ROADMAP.md's own note on this) of the three
@@ -242,6 +243,11 @@ export default function PostProcessing() {
     }
   }, [size.width, size.height, aaMode, gl]);
 
+  // The light round the marked foes, over the finished picture whatever has been made of that: it is no part of the world,
+  // and neither rain nor the hour takes anything from it.
+  const marks = useMemo(() => new MarkOverlay(), []);
+  useEffect(() => () => marks.dispose(), [marks]);
+
   // Always subscribed at the same priority for this component's whole
   // mounted lifetime (mounted unconditionally in GameWorld.tsx) — see the
   // header comment for why priority must never flap between 0 and >0.
@@ -250,6 +256,7 @@ export default function PostProcessing() {
     const composer = composerRef.current;
     if (composer) composer.render(delta);
     else gl.render(scene, camera);
+    marks.draw(gl, camera);
   }, 1);
 
   return null;

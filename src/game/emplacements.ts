@@ -1,6 +1,6 @@
 // The homestead's defences that work by themselves. Each siege engine that stands there takes on the nearest raider in its
-// range: it comes round to him and looses at him, again and again, for as long as there is stone. A charge lies in wait,
-// and goes off under the first who comes near.
+// range, before him one whom the player has marked: it comes round to him and looses at him, again and again, for as long as
+// there is stone. A charge lies in wait, and goes off under the first who comes near.
 //
 // What the player builds would be furniture otherwise, unless they stood at it all the time. They go on while the player
 // is away, too. One that the player crews is the player's: it does nothing by itself.
@@ -13,6 +13,7 @@ import { engineOf } from './data/engines';
 import { labIsExplosive } from './data/labCapabilities';
 import { bring, engineAt, restEngines, spotAhead } from './engines';
 import { yawTo } from './facing';
+import { markedFoe } from './markedFoes';
 import { detonate, fireEngine } from './siege';
 import { useGameStore } from './store/gameStore';
 import { onSessionReset } from './store/sessionHooks';
@@ -42,8 +43,8 @@ onSessionReset(() => {
 
 const far = (b: PlacedBuilding, { mob }: EnemyData): number => Math.hypot(mob.x - b.x, mob.z - b.z);
 
-/** Every charge that a raider has come near to goes off, and every engine takes the raider nearest to it. (A duel with
- *  Storm is settled sword to sword: nothing here is turned on her.) */
+/** Every charge that a raider has come near to goes off, and every engine takes a raider whom the player has marked, or else
+ *  the one nearest to it. (A duel with Storm is settled sword to sword: nothing here is turned on her.) */
 function lookRound(pieces: readonly PlacedBuilding[], foes: readonly EnemyData[]): void {
   taken = [];
   const up = foes.filter((e) => e.mob.state !== 'dying' && e.kind !== 'storm');
@@ -54,7 +55,7 @@ function lookRound(pieces: readonly PlacedBuilding[], foes: readonly EnemyData[]
   if (tripped.length) return; // (who knows what they took with them: the engines look round on the next frame)
   for (const b of stand) {
     if (!engineOf(b.type)) continue;
-    const foe = up.reduce((near, other) => (far(b, other) < far(b, near) ? other : near));
+    const foe = markedFoe(up, (e) => far(b, e), RANGE) ?? up.reduce((near, other) => (far(b, other) < far(b, near) ? other : near));
     if (far(b, foe) < RANGE) taken.push({ b, foe });
   }
 }

@@ -40,6 +40,13 @@ describe('mergeStoredKeybinds', () => {
     expect(mergeStoredKeybinds({ ...SHIPPED, bestiary: 'KeyM' })).toEqual({ ...SHIPPED, bestiary: 'KeyM' });
   });
 
+  it('gives an action newer than the map a key that is free, if the player has long given its own to something else', () => {
+    const { mark: _, ...older } = DEFAULT_KEYBINDS;
+    expect(mergeStoredKeybinds(older)).toEqual(DEFAULT_KEYBINDS);
+    expect(mergeStoredKeybinds({ ...older, emotes: DEFAULT_KEYBINDS.mark })).toEqual({ ...older, emotes: DEFAULT_KEYBINDS.mark, mark: 'KeyZ' });
+    expect(mergeStoredKeybinds({ ...older, emotes: DEFAULT_KEYBINDS.mark, interact: 'KeyZ' })).toMatchObject({ interact: 'KeyZ', mark: 'KeyY' });
+  });
+
   it('leaves the collision alone when the new default is already some other action\'s key', () => {
     const taken = { ...SHIPPED, lore: DEFAULT_KEYBINDS.bestiary };
     expect(mergeStoredKeybinds(taken)).toEqual(taken);

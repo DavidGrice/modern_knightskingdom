@@ -27,6 +27,10 @@ extend(THREE as unknown as Parameters<typeof extend>[0]);
 export interface Mounted {
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
+  /** what it is drawn on: hears what is dispatched to it */
+  canvas: HTMLCanvasElement;
+  /** what would draw it */
+  gl: THREE.WebGLRenderer;
   /** runs `n` frames of `dt` seconds each */
   frames(n: number, dt?: number): Promise<void>;
   /** a change made between two frames (to a store, say), and what it renders */
@@ -43,10 +47,10 @@ export interface Mounted {
 export async function mountScene(element: ReactNode, { width, height } = { width: 1280, height: 720 }): Promise<Mounted> {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const size = { width, height, top: 0, left: 0 };
-  const canvas = { ...size, style: {}, addEventListener() {}, removeEventListener() {} } as unknown as HTMLCanvasElement;
+  const canvas = Object.assign(new EventTarget(), { ...size, style: {} }) as unknown as HTMLCanvasElement;
   const gl = {
     domElement: canvas, shadowMap: {}, renderLists: { dispose() {} }, xr: { addEventListener() {}, removeEventListener() {} },
-    capabilities: { getMaxAnisotropy: () => 1 }, render() {}, setPixelRatio() {}, setSize() {}, dispose() {}, forceContextLoss() {},
+    capabilities: { getMaxAnisotropy: () => 1 }, render() {}, getPixelRatio: () => 1, setPixelRatio() {}, setSize() {}, dispose() {}, forceContextLoss() {},
   } as unknown as THREE.WebGLRenderer;
   const root = createRoot(canvas);
   await root.configure({ gl, size, events, frameloop: 'never' });
@@ -66,6 +70,8 @@ export async function mountScene(element: ReactNode, { width, height } = { width
   return {
     scene,
     camera: camera as THREE.PerspectiveCamera,
+    canvas,
+    gl,
     async frames(n, dt = 1 / 30) {
       for (let i = 0; i < n; i++) {
         clock += dt;
@@ -80,10 +86,10 @@ export async function mountScene(element: ReactNode, { width, height } = { width
 }
 
 /** in place of character/RiggedFigure: an empty object by the figure's name, its front (+z) where the model's is, that
- *  notes which way they hold themselves (`userData.stance`) */
+ *  notes which way they hold themselves (`userData.stance`), and whether they are to be found however far off */
 export const figures = {
-  default: ({ config, stance = null }: { config: FigureLook; stance?: Stance | null }) => (
-    createElement('object3D', { name: config.name, userData: { stance } })
+  default: ({ config, stance = null, lodExempt = false }: { config: FigureLook; stance?: Stance | null; lodExempt?: boolean | (() => boolean) }) => (
+    createElement('object3D', { name: config.name, userData: { stance, lodExempt } })
   ),
   useIdleFidget: () => ({ clip: 'anim_r_restpose', loop: true, onClipEnd: () => undefined }),
 };

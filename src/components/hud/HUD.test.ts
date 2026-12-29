@@ -7,12 +7,15 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createElement as h } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { combatState, useEnemyStore } from '@/game/combat';
 import { raidPlan, resetDirectors } from '@/game/directors/state';
+import { marking } from '@/game/marking';
 import { useAppStore } from '@/game/store/appStore';
 import { useGameStore } from '@/game/store/gameStore';
 import { mountGround, unmountGround } from '@/game/ground';
 import { useSubtitle } from '@/game/subtitles';
 import { readCss } from '@/testing/css';
+import { foe } from '@/testing/foes';
 import { framesByHand } from '@/testing/frames';
 import { plate } from '@/testing/ground';
 import { begin, game } from '@/testing/session';
@@ -153,12 +156,34 @@ describe('whoever plays with their fingers', () => {
     expect(game().paused).toBe(true);
   });
 
+  it('has one more to mark enemies with, as long as there are any to be marked where they are', () => {
+    render(h(HUD));
+    const button = () => screen.queryByRole('button', { name: 'Mark enemies' });
+    expect(button()).toBeNull();
+    act(() => { foe(0, -300, 'bandit', 'template-01'); foe(0, -300, 'storm'); });
+    expect(button()).toBeNull();
+    act(() => { foe(0, -300); });
+    // (it does not wait for the finger to be lifted)
+    fireEvent.pointerDown(button()!, { pointerType: 'touch' });
+    expect(marking.asked).toBe(true);
+    marking.asked = false;
+    for (const [changes, there] of [[{ buildMode: true }, false], [{ buildMode: false, interior: 'keep' }, false], [{ interior: null }, true]] as const) {
+      act(() => useGameStore.setState(changes));
+      expect([changes, !!button()]).toEqual([changes, there]);
+    }
+    act(() => useEnemyStore.getState().clear());
+  });
+
   it('has them on a large tablet too, all of it as in a small window, and takes in hand what they touch', () => {
     act(() => useGameStore.setState({ inventory: { sword: 1, crossbow: 1 } }));
     render(h(HUD));
     expect([...document.querySelectorAll<HTMLElement>('.hud-layer')].map(({ dataset: { fold, touch } }) => [fold, touch])).toEqual(Array(3).fill(['low', 'true']));
     const belt = () => [...document.querySelectorAll('.ui-belt .ui-slot')].map((slot) => slot.tagName);
     expect(belt()).toEqual(['BUTTON', 'BUTTON']);
+    // (in a fight the other thumb is on the stick, and of two fingers a browser makes no click)
+    expect(combatState.weapon).toBe('melee');
+    fireEvent.pointerDown(screen.getByRole('button', { name: /^Crossbow/ }), { pointerType: 'touch' });
+    expect(combatState.weapon).toBe('ranged');
     act(() => useAppStore.setState({ settings: { ...settings, inputMode: 'keyboard' } }));
     expect(belt()).toEqual(['DIV', 'DIV']);
     expect(there()).not.toContain('doors');

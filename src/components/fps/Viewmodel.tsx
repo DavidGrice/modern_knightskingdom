@@ -12,6 +12,7 @@ import { ridingState } from '@/game/riding';
 import { meshesOf } from '@/lib/meshesOf';
 import { useRig } from '../character/useRig';
 import { InLeftHand, InRightHand } from '../character/gear/held';
+import { useCover } from '../world/silhouettes';
 import type { MeshProps } from '../character/gear/Moulded';
 import { HandsInView } from './handsInView';
 import { usePlayerHolds } from './usePlayerHolds';
@@ -39,6 +40,7 @@ export default function Viewmodel() {
   const rig = useRig(useGameStore((s) => s.character));
   const holds = usePlayerHolds();
   const eyes = useRef<THREE.Group>(null);
+  useCover(eyes);
   const hands = useMemo(() => {
     if (!rig) return null;
     for (const mesh of [...meshesOf(rig.joints.rightarm), ...meshesOf(rig.joints.leftarm)]) Object.assign(mesh, IN_HAND);
