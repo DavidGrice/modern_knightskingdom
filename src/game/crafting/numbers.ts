@@ -1,13 +1,14 @@
-// The numbers a fight uses, out of what a weapon is: by which drawing it was made, of what, which jewels are in it and how
-// worn it is.
+// The numbers a fight uses, out of what a weapon is: by which drawing it was made, of what, which jewels are in it, what it was
+// quenched in and how worn it is.
 import { meleeStatsOf, meleeTierItem, type MeleeStats } from '../data/melee';
 import { RANGED } from '../data/ranged';
 import { isMeleeSlot } from '../data/weapons';
 import { PLANS, seatsIn, type Design } from './designs';
+import { OF_ELEMENT, powerOf, takesElement, type Power } from './elements';
 import { bothOf, glowOf, type Glow } from './jewels';
 import { OF_GRIP, OF_METAL } from './materials';
 
-export interface Numbers extends Omit<MeleeStats, 'wornDmg'>, Glow {
+export interface Numbers extends Omit<MeleeStats, 'wornDmg'>, Glow, Power {
   /** (the harm of an arrow let go at once; for all else the same as `dmg`) */
   snap: number;
   /** how fast it goes blunt: so many times what the plain one does */
@@ -36,8 +37,9 @@ function plainly({ kind, plan }: Design, worn: boolean): MeleeStats & { snap: nu
 /** What `design` does in a fight. `condition` is 0 to 100: at 0 it is blunt, and does half of what it did. */
 export function numbersOf(design: Design, { condition = 100, rune = false }: { condition?: number; rune?: boolean } = {}): Numbers {
   const { dmg, snap, cd, stamina, reach, cone, sweep, charge } = plainly(design, condition <= 0);
-  const metal = OF_METAL[design.metal].lean, grip = OF_GRIP[design.grip].lean;
-  const times = (what: 'dmg' | 'cd' | 'stamina' | 'wear' | 'undead') => (metal[what] ?? 1) * (grip[what] ?? 1);
+  const element = takesElement(design.kind) ? design.element : undefined, power = powerOf(element);
+  const metal = OF_METAL[design.metal].lean, leans = [metal, OF_GRIP[design.grip].lean, element && OF_ELEMENT[element].lean];
+  const times = (what: 'dmg' | 'cd' | 'stamina' | 'wear' | 'undead') => leans.reduce((product, lean) => product * (lean?.[what] ?? 1), 1);
   const glow = glowOf(design.jewels.slice(0, seatsIn(design)), metal.jewels);
   const harm = times('dmg') * (rune ? RUNE : 1);
   return {
@@ -46,5 +48,6 @@ export function numbersOf(design: Design, { condition = 100, rune = false }: { c
     reach, cone, sweep, charge,
     wear: times('wear'), undead: times('undead'),
     ...glow, pierce: bothOf(metal.pierce ?? 0, glow.pierce),
+    ...power, burn: glow.burn + power.burn, slow: bothOf(glow.slow, power.slow),
   };
 }

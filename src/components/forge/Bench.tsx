@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Color, type Group } from 'three';
+import { ELEMENTS, OF_ELEMENT, takesElement, type Element } from '@/game/crafting/elements';
 import { seatsIn, PLANS, standard, type Design } from '@/game/crafting/designs';
 import { CUTS, jewelItem, JEWELS, OF_CUT, OF_STONE, STONES, type Jewel } from '@/game/crafting/jewels';
 import { GRIPS, METALS, OF_GRIP, OF_METAL } from '@/game/crafting/materials';
@@ -16,6 +17,7 @@ import { capital } from '@/lib/words';
 import { UNIT } from '@/lib/scale';
 import Dressed from '@/skins/Dressed';
 import Wrought from '../character/gear/Wrought';
+import Lights from '../world/Lights';
 import { Bar, Line, Part, Seg, Setting, Sheet, Slider } from '../ui/kit';
 
 /** how high the middle of each kind is over the hand that holds it, how far off one sees all of it (metres), and how far it
@@ -56,8 +58,10 @@ function Stage({ designs, turn, hour, height }: { designs: readonly Design[]; tu
   return (
     <div style={{ height }}>
       <Canvas dpr={[1, 2]} key={`${far} ${designs.length}`} camera={{ fov: 30, position: [0, 0, far], near: 0.1, far: 30 }}>
+        <color attach="background" args={[new Color(...air).multiplyScalar(0.12)]} />
         <hemisphereLight color={new Color(...air)} groundColor={new Color(...air).multiplyScalar(0.8)} intensity={1} />
         <directionalLight color={new Color(...lamp)} intensity={1} position={from} />
+        {designs.length === 1 && <Lights />}
         <Turning designs={designs} turn={turn} apart={designs.length > 1 ? 0.27 * far : 0} />
       </Canvas>
     </div>
@@ -67,13 +71,13 @@ function Stage({ designs, turn, hour, height }: { designs: readonly Design[]; tu
 const named = <T extends string>(ids: readonly T[], name: (id: T) => string) => ids.map((id) => ({ id, name: name(id) }));
 const Row = ({ children }: { children: ReactNode }) => <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2.5rem', alignItems: 'start', padding: '2.5rem' }}>{children}</div>;
 
-/** the page's address may say what to begin with: /bench?kind=halberd&plan=crested&metal=star&grip=oak&jewels=ruby_clear,emerald_perfect&turn=0.8 */
+/** the page's address may say what to begin with: /bench?kind=halberd&plan=crested&metal=star&grip=oak&jewels=ruby_clear,emerald_perfect&element=flame&turn=0.8 */
 function asked(): { design: Design; turn: number | null } {
   const of = new URLSearchParams(window.location.search);
   const one = <T extends string>(name: string, among: readonly T[], or: T) => among.find((id) => id === of.get(name)) ?? or;
   const kind = one('kind', WEAPON_SLOTS, 'sword'), plan = one('plan', MELEE_TIER_ORDER, 'base');
   return {
-    design: { ...standard(kind, plan), metal: one('metal', METALS, PLANS[plan].metal), grip: one('grip', GRIPS, 'plain'), jewels: (of.get('jewels') ?? '').split(',').flatMap((id) => JEWELS.filter((jewel) => jewelItem(jewel) === id)) },
+    design: { ...standard(kind, plan), element: takesElement(kind) ? ELEMENTS.find((id) => id === of.get('element')) : undefined, metal: one('metal', METALS, PLANS[plan].metal), grip: one('grip', GRIPS, 'plain'), jewels: (of.get('jewels') ?? '').split(',').flatMap((id) => JEWELS.filter((jewel) => jewelItem(jewel) === id)) },
     turn: of.has('turn') ? Number(of.get('turn')) : null,
   };
 }
@@ -84,7 +88,7 @@ export default function Bench() {
   const [seats, setSeats] = useState<readonly (Jewel | null)[]>(() => [...first.design.jewels, null, null, null].slice(0, 3));
   const [turn, setTurn] = useState(first.turn);
   const [hour, setHour] = useState(0.42);
-  const design: Design = { ...chosen, jewels: seats.slice(0, seatsIn(chosen)).filter((jewel) => jewel !== null) };
+  const design: Design = { ...chosen, element: takesElement(chosen.kind) ? chosen.element : undefined, jewels: seats.slice(0, seatsIn(chosen)).filter((jewel) => jewel !== null) };
   const plain = standard(design.kind, 'base');
   const set = (one: Partial<Design>) => setChosen({ ...chosen, ...one });
   const { name, made, does } = describe(design);
@@ -114,6 +118,8 @@ export default function Bench() {
                   </Setting>
                 );
               })}
+              {takesElement(design.kind) && <Seg label="Element" options={named([NONE, ...ELEMENTS], (id) => (id === NONE ? 'None' : OF_ELEMENT[id as Element].name))} value={design.element ?? NONE} onPick={(id) => set({ element: id === NONE ? undefined : id as Element })} />}
+              {design.element && <p>{OF_ELEMENT[design.element].says}</p>}
             </Part>
           </Sheet>
           <Sheet title={name}>

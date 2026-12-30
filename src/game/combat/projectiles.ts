@@ -19,7 +19,7 @@ import { combatState, onBattlement } from './state';
 import { foesIn, type EnemyData } from './enemyStore';
 import { damagePlayer } from './playerDamage';
 import { resolveEnemyKill } from './kill';
-import { bite, refresh, type Bite } from './bite';
+import { bite, leapOn, refresh, type Bite } from './bite';
 import { numbersInHand } from './readied';
 import { hitRaiderProp, RAIDER_PROPS } from './structures';
 import { gameClock } from '../clock';
@@ -190,7 +190,7 @@ function strikesFoe(b: Bolt, to: Vec): boolean {
   }
   if (!e || !hit) return false;
   const { x, z } = e.mob;
-  bite(e, b.damage * PART_DAMAGE[hit.part], b.weapon ?? null, 'ranged');
+  const leap = bite(e, b.damage * PART_DAMAGE[hit.part], b.weapon ?? null, 'ranged');
   if (b.weapon) refresh(b.weapon);
   audio.play('thud', 0.7);
   // whoever is near hears him struck: less far off than a fight, but it gives him away
@@ -201,6 +201,7 @@ function strikesFoe(b: Bolt, to: Vec): boolean {
     useGameStore.getState().notify(`${PART_LABEL[hit.part]} shot! It does ${PART_DAMAGE[hit.part]}× the damage.`);
   }
   if (e.hp <= 0) resolveEnemyKill(e, { by: 'ranged' });
+  if (leap) leapOn(leap);
   return true;
 }
 

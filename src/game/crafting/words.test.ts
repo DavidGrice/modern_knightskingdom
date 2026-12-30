@@ -1,6 +1,7 @@
 import { describe as about, expect, it } from 'vitest';
 import { WEAPON_SLOTS } from '../data/weapons';
 import { everyDesign, standard, type Design } from './designs';
+import { ELEMENTS } from './elements';
 import { changes, describe, edgeOf, madeOf, nameOf } from './words';
 
 const CROWNED: Design = {
@@ -17,6 +18,48 @@ about('a weapon in words', () => {
     expect(nameOf(CROWNED)).toBe('Legendary Gold Sword of Embers');
     // (a satchel counts every spear as a spear, and yet one tells the King's from a plain one)
     expect((['base', 'forged', 'legendary'] as const).map((plan) => nameOf(standard('spear', plan)))).toEqual(['Spear', 'Forged Spear', 'Legendary Spear']);
+  });
+
+  it('has its element in its name, right before what it is, and in what it is made of', () => {
+    const called = ELEMENTS.map((element) => nameOf({ ...standard('sword', 'base'), element }));
+    expect(called).toEqual(['Flame Sword', 'Frost Sword', 'Lightning Sword', 'Venom Sword', 'Radiant Sword', 'Dark Sword']);
+    expect(nameOf({ ...standard('halberd', 'crested'), element: 'dark' })).toBe('Crested Dark Halberd');
+    expect(nameOf({ ...CROWNED, element: 'light' })).toBe('Legendary Gold Radiant Sword of Embers');
+    // (what the element says already is not said again)
+    const cold = { ...standard('sword', 'base'), element: 'frost', jewels: [{ stone: 'sapphire', cut: 'clear' }] } as const;
+    expect([nameOf(cold), nameOf({ ...cold, element: 'flame' })]).toEqual(['Iron Frost Sword', 'Iron Flame Sword of Frost']);
+    expect(madeOf({ ...standard('spear', 'forged'), element: 'light' })).toBe("Blued steel, with light in its blade, made by a smith's drawing.");
+  });
+
+  it('says what its element does, and nothing about the others', () => {
+    const does = Object.fromEntries(ELEMENTS.map((element) => {
+      const plain = describe(standard('spear', 'base')).does;
+      return [element, describe({ ...standard('spear', 'base'), element }).does.filter((line) => !plain.includes(line))];
+    }));
+    expect(does).toMatchInlineSnapshot(`
+      {
+        "dark": [
+          "Each thrust takes 11.2 stamina.",
+          "It stays sharp for about 35 thrusts.",
+          "It does 35% more harm to whoever has less than 40% of their health left.",
+        ],
+        "flame": [
+          "It sets them alight: 12% of each thrust over again, in 3 seconds.",
+        ],
+        "frost": [
+          "It slows them by 18% for 2 seconds, their feet and their next blow.",
+        ],
+        "light": [
+          "It does 25% more harm to the dead.",
+        ],
+        "lightning": [
+          "Its lightning leaps on to the next foe within 4 meters, with 35% of the thrust.",
+        ],
+        "venom": [
+          "Its venom does 35% of each thrust over again, in 6 seconds. Another thrust only has it begin anew, and the dead do not mind it.",
+        ],
+      }
+    `);
   });
 
   it('says what it is made of', () => {

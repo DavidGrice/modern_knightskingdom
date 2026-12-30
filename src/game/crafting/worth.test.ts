@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { WEAPON_SLOTS, isMeleeSlot } from '../data/weapons';
 import { everyDesign, standard, type Design } from './designs';
+import { ELEMENTS, takesElement, type Element } from './elements';
 import { STONES } from './jewels';
 import { GRIPS, METALS } from './materials';
 import { FIGHTS, worthOf, type Fight } from './worth';
@@ -20,12 +21,13 @@ function weighed(kind: Design['kind']): Weighed[] {
 }
 
 describe.each(WEAPON_SLOTS)('of all the ways to make a %s', (kind) => {
-  const all = weighed(kind);
+  const all = weighed(kind), without = all.filter(({ element }) => !element);
   const best = (of: Fight | 'allround', among = all) => among.reduce((a, b) => (b.worth[of] > a.worth[of] ? b : a));
 
-  it('there are as many as one can count: each drawing in each metal and grip, with each setting of its jewels', () => {
+  it('there are as many as one can count: each drawing in each metal and grip, with each setting of its jewels, and of a blade as many with each element', () => {
     // seats 1, 1, 2, 3 (star iron: 0, 0, 1, 2) for 12 jewels: 13, 91 and 455 settings, and 1 without a seat
-    expect(all).toHaveLength(4 * (6 * (13 + 13 + 91 + 455) + (1 + 1 + 13 + 91)));
+    const many = 4 * (6 * (13 + 13 + 91 + 455) + (1 + 1 + 13 + 91));
+    expect([without.length, all.length]).toEqual([many, many * (isMeleeSlot(kind) ? 7 : 1)]);
   });
 
   it('none is the best in every fight, whatever goes into it', () => {
@@ -36,9 +38,24 @@ describe.each(WEAPON_SLOTS)('of all the ways to make a %s', (kind) => {
   });
 
   it('the best is worth about twice the plain one, and no more than two and a half times in what it is made for', () => {
-    expect(best('allround').worth.allround).toBeGreaterThan(1.8);
-    expect(best('allround').worth.allround).toBeLessThan(2);
-    for (const fight of FIGHTS) expect(best(fight).worth[fight], fight).toBeLessThan(2.55);
+    expect(best('allround', without).worth.allround).toBeGreaterThan(1.8);
+    expect(best('allround', without).worth.allround).toBeLessThan(2);
+    for (const fight of FIGHTS) expect(best(fight, without).worth[fight], fight).toBeLessThan(2.55);
+  });
+
+  it('an element is worth about a tenth more at the most, and no more than a third in what it is made for', () => {
+    expect(best('allround').worth.allround / best('allround', without).worth.allround).toBeLessThan(1.125);
+    expect(best('allround').worth.allround).toBeLessThan(2.25);
+    for (const fight of FIGHTS) {
+      expect(best(fight).worth[fight] / best(fight, without).worth[fight], fight).toBeLessThan(1.36);
+      expect(best(fight).worth[fight], fight).toBeLessThan(2.9);
+    }
+  });
+
+  it.runIf(takesElement(kind))('every element is the one to have for something, and each of them for something of its own', () => {
+    const made: Record<Element, readonly Fight[]> = { flame: ['pressed', 'campaign'], frost: ['unhurt'], lightning: ['pack'], venom: ['first'], light: ['undead'], dark: ['duel', 'shield'] };
+    const won = Object.fromEntries(ELEMENTS.map((element) => [element, FIGHTS.filter((fight) => best(fight).element === element)]));
+    for (const element of ELEMENTS) expect([element, won[element]]).toEqual([element, expect.arrayContaining([...made[element]])]);
   });
 
   it('every metal is the one to have for something, but iron, which is cheap', () => {

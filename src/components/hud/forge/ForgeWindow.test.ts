@@ -10,6 +10,7 @@ import { readyWeapon, weaponInHand } from '@/game/combat';
 import { itemOf, standard, type Design } from '@/game/crafting/designs';
 import type { Jewel } from '@/game/crafting/jewels';
 import { ARMORY, SATCHEL, inHand, type Piece } from '@/game/crafting/pieces';
+import { ZERO_XP } from '@/game/store/persistence';
 import { useGameStore } from '@/game/store/gameStore';
 import type { ItemId } from '@/game/types';
 import { audio } from '@/lib/audio';
@@ -215,9 +216,12 @@ describe('deciding on a weapon', () => {
   it('calls what the hand has hold of by its name', () => {
     open();
     const named = () => screen.getAllByRole('radio').map((it) => it.parentElement!.textContent);
-    expect(named()).toEqual(['Weapon', 'Drawing', 'Metal', 'Grip', 'Jewels']);
+    expect(named()).toEqual(['Weapon', 'Drawing', 'Metal', 'Grip', 'Jewels', 'Element']);
     press('Halberd');
     expect([shown.kind, named()[3]]).toEqual(['halberd', 'Shaft']);
+    // (there is no quenching a bow)
+    press('Longbow');
+    expect(named()).toEqual(['Weapon', 'Drawing', 'Metal', 'Stave', 'Jewels']);
   });
 });
 
@@ -272,6 +276,72 @@ describe('jewels', () => {
     press(/^Star Iron/);
     turnTo('Jewels');
     expect(screen.getByText("There is no room in it for a jewel. By a master's drawing there would be.")).toBeTruthy();
+  });
+});
+
+describe('an element', () => {
+  const tiles = () => within(screen.getByRole('tabpanel')).getAllByRole('button').slice(1).map((tile) => tile.textContent); // (the first one makes it)
+  const good = { xp: { ...ZERO_XP, smithing: 500 } };
+
+  it('is chosen among the six, each with what it takes, and is seen in the blade at once', () => {
+    open([sword()], { ruby_clear: 2 }, good);
+    turnTo('Element');
+    expect(tiles()).toEqual([
+      'NoneQuenched in water', 'Flame2 Clear Rubies', 'FrostYou need 1 more Clear Sapphire and 1 more Clear Diamond.', 'LightningYou need 2 more Clear Sapphires.',
+      'VenomYou need 2 more Clear Emeralds.', 'LightYou need 2 more Clear Diamonds.', 'DarkYou need 1 more Flawed Ruby, 1 more Flawed Sapphire, 1 more Flawed Emerald and 1 more Flawed Diamond.',
+    ]);
+    expect(screen.getByText(/^A blade that is quenched in ground jewels/)).toBeTruthy();
+    press(/^Flame/);
+    expect([shown.element, screen.getByRole('heading', { name: 'Flame Sword' })]).toEqual(['flame', expect.anything()]);
+    expect(screen.getByText(/^Quenched in ground rubies\./)).toBeTruthy();
+    expect(under('It takes')).toEqual(['2 Clear Rubies, done']);
+    expect(under('Beside your Knight Sword')).toEqual(['Fire 0% to 12%, better']);
+    // one may look at what one has no jewels for, too
+    press(/^Venom/);
+    expect([shown.element, said(), button('Make it over').disabled]).toEqual(['venom', 'You need 2 more Clear Emeralds.', true]);
+    press(/^Flame/);
+    press('Make it over');
+    expect([own()[0].element, has('ruby_clear')]).toEqual(['flame', 0]);
+    expect(tiles()[1]).toBe('FlameIt has that already');
+  });
+
+  it('is gone again for nothing, and nothing of it comes back', () => {
+    open([sword({ element: 'light', grip: 'oak' })]);
+    expect(shown.element).toBe('light');
+    turnTo('Element');
+    press(/^None/);
+    expect([shown.element, said()]).toEqual([undefined, 'It costs you nothing. The light in its blade is lost.']);
+    press('Make it over');
+    expect([own()[0].element, has('diamond_clear')]).toEqual([undefined, 0]);
+  });
+
+  it('is lost, too, when another takes its place', () => {
+    open([sword({ element: 'dark' })], { ruby_clear: 2 }, good);
+    turnTo('Element');
+    press(/^Flame/);
+    expect(said()).toBe('The dark in its blade is lost.');
+  });
+
+  it('is told by its colour', () => {
+    open([sword()]);
+    turnTo('Element');
+    const colour = (name: RegExp) => button(name).querySelector<HTMLElement>('.ui-swatch')?.style.getPropertyValue('--c');
+    expect([/^None/, /^Flame/, /^Frost/, /^Lightning/, /^Venom/, /^Light[^n]/, /^Dark/].map(colour)).toEqual([undefined, '#ff3a1a', '#9fdcff', '#4aa8ff', '#4dff3a', '#fff3c8', '#4b1a8c']);
+  });
+
+  it('is not carried over to another kind of weapon, and there is none for a bow', () => {
+    open();
+    turnTo('Element');
+    expect(tiles()[1]).toBe('FlameThat is work for a smith of level 3, and you are at level 0.');
+    press(/^Dark/);
+    turnTo('Weapon');
+    press('Halberd');
+    turnTo('Element');
+    expect(shown).toEqual(standard('halberd', 'base'));
+    turnTo('Weapon');
+    press('Crossbow');
+    expect(screen.queryByRole('radio', { name: 'Element' })).toBeNull();
+    expect(screen.getByRole('radio', { name: 'Weapon' })).toHaveProperty('checked', true);
   });
 });
 
@@ -340,6 +410,25 @@ describe('melting one down', () => {
   });
 });
 
+describe('beside the button', () => {
+  const stops = () => screen.queryAllByRole('group').map((it) => [it.getAttribute('aria-label'), it.tabIndex]);
+
+  it('what is different and what it takes is a stop for the keyboard, for there may be more of it than one sees at once', () => {
+    open([STEEL]);
+    expect(stops()).toEqual([]);
+    turnTo('Metal');
+    press(/^Silver/);
+    expect(stops()).toEqual([['What is different, and what it takes', 0]]);
+  });
+
+  it('is said how many things are wanting, where they are many: which they are stands above', () => {
+    open([sword()], {}, { xp: { ...ZERO_XP, smithing: 500 } });
+    turnTo('Element');
+    press(/^Dark/);
+    expect([said(), under('It takes')]).toEqual(['You still need 4 of the things that it takes.', ['Flawed Ruby', 'Flawed Sapphire', 'Flawed Emerald', 'Flawed Diamond'].map((name) => expect.stringContaining(name))]);
+  });
+});
+
 describe('in a small window', () => {
   it('what it takes is said beside the button, and stands after what there is to choose', () => {
     vi.stubGlobal('innerWidth', 390);
@@ -350,6 +439,11 @@ describe('in a small window', () => {
     expect(said()).toBe('It takes 6 Silver Bars. You get 3 Steel Bars back.');
     const order = screen.getByRole('button', { name: /^Star Iron/ }).compareDocumentPosition(screen.getByRole('heading', { name: 'It takes' }));
     expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // (where that is many things there is no room for all of them beside it)
+    act(() => useGameStore.setState((s) => ({ xp: { ...ZERO_XP, smithing: 500 }, inventory: { ...s.inventory, ruby_flawed: 1, sapphire_flawed: 1, emerald_flawed: 1, diamond_flawed: 1 } })));
+    turnTo('Element');
+    press(/^Dark/);
+    expect(said()).toBe('You have all that it takes. You get 3 Steel Bars back.');
   });
 });
 

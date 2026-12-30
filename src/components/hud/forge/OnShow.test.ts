@@ -141,7 +141,7 @@ describe('it turns', () => {
     expect(turned() - at).toBeCloseTo(1.2, 5);
   });
 
-  it('and asks for the next picture whenever there is something new to see: nothing is drawn unasked', async () => {
+  it('and asks for the next picture whenever there is something new to see: nothing is drawn unasked, but for an element, which is never still', async () => {
     const asked = vi.fn();
     /** the scene as it is in the window, where a picture is drawn only when somebody asks for it */
     function Unasked({ children }: { children?: ReactNode }) {
@@ -150,16 +150,27 @@ describe('it turns', () => {
       if (!there) { set({ invalidate: asked }); setThere(true); }
       return there && children;
     }
-    shown = await mountScene(h(Unasked, null, h(Shown, { design: standard('sword', 'base') })));
-    asked.mockClear();
-    await shown.frames(3, 1 / 30);
+    const show = async (more: Partial<Design> = {}) => { shown = await mountScene(h(Unasked, null, h(Shown, { design: { ...standard('sword', 'base'), ...more } }))); asked.mockClear(); };
+    await show();
+    await shown!.frames(3, 1 / 30);
     expect(asked).toHaveBeenCalledTimes(3);
     hand.onPointerDown({ pointerId: 1, currentTarget: { setPointerCapture() {} } });
     asked.mockClear();
-    await shown.frames(3, 1 / 30);
+    await shown!.frames(3, 1 / 30);
     expect(asked).not.toHaveBeenCalled(); // (it is held still)
     hand.onPointerMove({ movementX: 10 });
     expect(asked).toHaveBeenCalledTimes(1);
+    // (and all of an element is, for whoever wants little movement: quenched.ts)
+    for (const [still, times] of [[false, 3], [true, 0]] as const) {
+      await shown!.unmount();
+      calm = still;
+      await show({ element: 'flame' });
+      hand.onPointerDown({ pointerId: 1, currentTarget: { setPointerCapture() {} } });
+      await shown!.frames(1, 1 / 30);
+      asked.mockClear();
+      await shown!.frames(3, 1 / 30);
+      expect(asked).toHaveBeenCalledTimes(times);
+    }
   });
 });
 

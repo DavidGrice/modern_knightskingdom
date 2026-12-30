@@ -22,7 +22,8 @@
     > .ui-tabs { margin-right: 3rem; }
   }
   /* A window with something to look at all the while, and beside it what goes with it, or below it where the screen is higher
-     than wide: both stand still (`game-still`) and only the side scrolls. */
+     than wide: both stand still (`game-still`) and only the side scrolls, and what is said beneath the thing, if there is too
+     much of it. */
   .ui-sheet.game-still > .ui-page { overflow: hidden; }
   .game-two {
     display: grid; grid-template: minmax(0, 11fr) minmax(0, 9fr) / 100%; gap: .75rem 1.5rem; height: 100%;

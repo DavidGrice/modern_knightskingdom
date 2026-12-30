@@ -10,8 +10,10 @@ import { gameClock } from '../clock';
 import { hitboxes, registerHitbox } from '../hitbox';
 import { rebuildNav } from '../navgrid';
 import { playerState } from '../playerState';
+import { useGameStore } from '../store/gameStore';
 import type { Prisoner } from '../types';
 import { BEATEN_FOR } from './beaten';
+import { bite, leapOn } from './bite';
 import { useEnemyStore, type EnemyData } from './enemyStore';
 import { resolveEnemyKill, type KillCause } from './kill';
 import { isBeaten, KNOCK_S, stillDown } from './knockdown';
@@ -103,6 +105,28 @@ describe('whoever lies beaten', () => {
     lieFor(e, 2);
     expect([fells(e, 'defender'), fells(e, 'emplacement'), e.hp]).toEqual([false, false, 1]);
     expect(fells(e)).toBe(true);
+  });
+
+  it('neither burns nor has venom in them any more, and lightning passes them by', () => {
+    const e = raider();
+    Object.assign(e, { afire: { harm: 9, left: 3, by: 'melee' }, envenomed: { harm: 9, left: 6, by: 'melee' } });
+    fells(e);
+    expect([e.afire, e.envenomed, e.hp]).toEqual([undefined, undefined, 1]);
+    const next = Object.assign(anywhere(0, 5), { hp: 100, maxHp: 100 }), struck = Object.assign(anywhere(0, 3), { hp: 100, maxHp: 100 });
+    leapOn(bite(struck, 10, { undead: 1, pierce: 0, burn: 0, slow: 0, leap: 0.5, venom: 0, grim: 0 }, 'melee')!);
+    expect([e.hp, struck.hp, next.hp]).toEqual([1, 90, 95]);
+  });
+
+  it('a captain is beaten by the blow that strikes them, though the lightning of it ends one of their band: one at a time', () => {
+    const captain = raider({ kind: 'captain', leads: 'template-03', who: { name: 'Captain Ulf Longtooth' }, hp: 0.5, maxHp: 100 } as Partial<EnemyData>), weak = raider({ hp: 0.1 });
+    Object.assign(captain.mob, { x: 0, z: -1.6 });
+    Object.assign(weak.mob, { x: 0, z: -4 });
+    useGameStore.setState({ inventory: { sword: 1 } });
+    useGameStore.setState({ pieces: game().pieces.map((piece) => ({ ...piece, element: 'lightning' })) });
+    Object.assign(combatState, { stamina: 100, weapon: 'melee', meleeWeapon: 'sword', comboCount: 0 });
+    playerState.yaw = 0;
+    playerAttack();
+    expect([isBeaten(captain), captain.mob.state === 'dying', isBeaten(weak), weak.mob.state === 'dying']).toEqual([true, false, false, true]);
   });
 
   it('gets up after a while and runs', () => {

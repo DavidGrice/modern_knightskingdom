@@ -196,11 +196,15 @@ export interface EnemyData {
   leads?: string;
   /** broken out of the player's jail, and on the run (prisoners/breakout.ts): the prisoner they were, and are again if caught */
   escaped?: Prisoner;
-  /** set alight by a ruby (combat/bite.ts): the harm it has still to do to him, in so many seconds, and what set him alight */
+  /** set alight by a ruby or a blade of flame (combat/bite.ts): the harm it has still to do to him, in so many seconds, and what set him alight */
   afire?: { harm: number; left: number; by: 'melee' | 'ranged' };
-  /** the harm that fire has done to him in all: what is not a blow */
+  /** venom in him, from a blade that has it: the same */
+  envenomed?: { harm: number; left: number; by: 'melee' | 'ranged' };
+  /** the harm that fire and venom have done to him in all: what is not a blow */
   burnt?: number;
-  /** slowed by a sapphire: by so much, for so many seconds */
+  /** when lightning leaped on to him last (gameClock), and from where: the feet of whoever it was in */
+  leapt?: { at: number; from: { x: number; y: number; z: number } };
+  /** slowed by a sapphire or a blade of frost: by so much, for so many seconds */
   chilled?: { by: number; left: number };
 }
 

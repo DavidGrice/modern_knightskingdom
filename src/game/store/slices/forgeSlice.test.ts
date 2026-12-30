@@ -85,6 +85,35 @@ describe('a weapon', () => {
     expect([game().xp.smithing, game().stats.itemsCrafted]).toEqual([80, 2]);
   });
 
+  it('is quenched for an element, and sharp then; for another in its place, and in water again for none', () => {
+    useGameStore.setState({ xp: { ...game().xp, smithing: 500 } });
+    game().forge(sword({ grip: 'oak' }));
+    for (let i = 0; i < 10; i++) game().useTool('sword');
+    const { smithing } = game().xp;
+    game().forge(sword({ grip: 'oak', element: 'lightning' }), 'm1');
+    expect(own('sword')).toEqual([{ ...sword({ grip: 'oak', element: 'lightning' }), id: 'm1', condition: 100, at: SATCHEL }]);
+    // (it teaches 40, and whoever is of the third level gets more out of everything)
+    expect([has('sapphire_clear'), said.at(-1), game().xp.smithing - smithing]).toEqual([997, 'Your Iron Sword is an Iron Lightning Sword now.', 54]);
+    game().forge(sword({ grip: 'oak', element: 'dark' }), 'm1');
+    expect([own('sword')[0].element, has('sapphire_clear'), has('sapphire_flawed')]).toEqual(['dark', 997, 998]);
+    game().useTool('sword');
+    const { condition } = own('sword')[0];
+    game().forge(sword({ grip: 'oak' }), 'm1');
+    expect(own('sword')).toEqual([{ ...sword({ grip: 'oak' }), id: 'm1', condition, at: SATCHEL }]);
+    expect([Object.hasOwn(own('sword')[0], 'element'), condition < 100, has('sapphire_flawed'), said.at(-1)]).toEqual([false, true, 998, 'Your Iron Dark Sword is an Iron Sword now.']);
+  });
+
+  it('keeps its element when something else about it is changed, and when it is saved', () => {
+    useGameStore.setState({ xp: { ...game().xp, smithing: 500 } });
+    game().forge(sword({ element: 'venom' }));
+    game().forge(sword({ element: 'venom', plan: 'crested', metal: 'silver' }), 'm1');
+    const { pieces } = game(), saved = JSON.parse(JSON.stringify(game().toSave()));
+    expect([pieces[0].element, has('emerald_clear')]).toEqual(['venom', 997]);
+    begin();
+    game().loadFromSave(saved);
+    expect(game().pieces).toEqual(pieces);
+  });
+
   it('is melted down for half of its metal and all of its jewels', () => {
     const id = game().forge(sword({ metal: 'star', plan: 'crested', jewels: [ruby] }))!;
     expect([has('star_bar'), has('ruby_clear')]).toEqual([988, 998]);

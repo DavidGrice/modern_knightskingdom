@@ -159,8 +159,8 @@ export function stepEnemy(f: EnemyFrame, dt: number): void {
     return;
   }
 
-  // fire and frost, from a weapon with jewels in it: the one may be the end of him, and with the other in his limbs all he
-  // does takes him longer
+  // fire, venom and frost, from a jewel or an element in the weapon that struck him: the first two may be the end of him, and
+  // with frost in his limbs all he does takes him longer
   const pace = smart(data, dt);
   if (!pace) return; // (he falls apart from the next frame on)
   dt *= pace;

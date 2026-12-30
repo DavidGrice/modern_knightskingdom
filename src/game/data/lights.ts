@@ -1,6 +1,7 @@
 // How everything in the game shines: its color, how bright it is, how far its light goes (lib/shining.ts says in what measures).
 // Whatever is to light its surroundings has a row here, and a `Shine` where it burns (components/world/Shine.tsx).
 import type { Stone } from '@/game/crafting/jewels';
+import { ELEMENT_COLOURS, type Element } from '@/lib/rig/tempers';
 import type { Light } from '@/lib/shining';
 
 /** the color of a fire */
@@ -15,7 +16,7 @@ export const LIGHTS = {
   /** a tent or a heap of stores that burns, a house in a dragon's fire: that is in the middle of it, and its walls are to hide
    *  nothing of it */
   blaze: { colour: FIERCE, bright: 80, reach: 28, wavers: 1, shadows: false, halo: 5 },
-  /** somebody whom a ruby has set alight */
+  /** somebody whom a weapon has set alight */
   burning: { colour: FIRE, bright: 9, reach: 8, wavers: 1, shadows: false, halo: 1.2 },
   /** a pool of lava, which swells more than it wavers */
   lava: { colour: '#ff5a1f', bright: 60, reach: 18, wavers: 0.3, shadows: false },
@@ -37,6 +38,20 @@ const ofStones = (how: Omit<Light, 'colour'>) => Object.fromEntries(Object.entri
 export const CRYSTAL_LIGHTS = ofStones({ bright: 14, reach: 14, shadows: false });
 /** a jewel that has come loose from them, whenever it flashes up */
 export const GLINTS = ofStones({ bright: 6, reach: 4, shadows: false });
+
+/** a blade with an element in it: it lights whoever carries it, and what they come close to */
+const BLADE = { bright: 7, reach: 6, halo: 0.7, shadows: false } as const;
+export const BLADE_LIGHTS: Readonly<Record<Element, Light>> = {
+  flame: { ...BLADE, colour: ELEMENT_COLOURS.flame, wavers: 0.6 },
+  frost: { ...BLADE, colour: ELEMENT_COLOURS.frost, bright: 5 },
+  lightning: { ...BLADE, colour: ELEMENT_COLOURS.lightning, bright: 9 },
+  venom: { ...BLADE, colour: ELEMENT_COLOURS.venom },
+  light: { ...BLADE, colour: ELEMENT_COLOURS.light, bright: 11, reach: 8 },
+  dark: { colour: '#000', bright: 0.01, reach: 3.2, dark: 0.85, shadows: false },
+};
+
+/** whoever lightning leaps on to, for as long as that takes */
+export const LEAP_LIGHT: Light = { colour: ELEMENT_COLOURS.lightning, bright: 22, reach: 9, halo: 1, shadows: false, sudden: true };
 
 /** A flame that is part of one of the original's models, by how tall it is (metres): 0.42 is our own torch's, those on a castle are
  *  three times as tall, and those on the toys of the workshop's table a tenth. */

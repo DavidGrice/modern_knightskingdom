@@ -9,6 +9,7 @@ import { WEAPON_SLOTS } from '../data/weapons';
 import { HERO, game } from '@/testing/session';
 import { useGameStore } from '../store/gameStore';
 import { COUNTED, itemOf } from './designs';
+import { ELEMENTS } from './elements';
 import { ARMORY, SATCHEL, TAM, inHand, settled, wholePieces, type Piece } from './pieces';
 
 const villager = (id: string): Villager => ({ id, name: id, job: 'defender' });
@@ -89,6 +90,13 @@ describe('a thing of its own', () => {
     expect([at('m1'), at('m3')]).toEqual([ARMORY, SATCHEL]);
   });
 
+  it('goes the later for an element that is in it: that is dearer than any one jewel', () => {
+    holding(own({ id: 'm1', jewels: [{ stone: 'ruby', cut: 'perfect' }] }), own({ id: 'm2', element: 'frost' }), own({ id: 'm3' }));
+    expect(inHand(game().pieces, 'sword')?.id).toBe('m2');
+    game().donateToArmory('sword', 2);
+    expect([at('m1'), at('m2'), at('m3')]).toEqual([ARMORY, SATCHEL, ARMORY]);
+  });
+
   it('goes the bluntest first, of those that are alike: the sharp one is not given away', () => {
     const plain = { metal: 'iron', grip: 'plain' } as const;
     holding(own({ ...plain, id: 'm1', condition: 2 }), own({ ...plain, id: 'm2', condition: 100 }));
@@ -148,9 +156,11 @@ describe('a save that is broken where the pieces are', () => {
 
   it('keeps what is whole of them', () => {
     expect(wholePieces([good])).toEqual([good]);
+    for (const element of ELEMENTS) expect(wholePieces([{ ...good, element }])).toEqual([{ ...good, element }]);
     for (const nothing of [undefined, null, {}, 'm1', 7]) expect(wholePieces(nothing)).toEqual([]);
     const broken = [
       null, 7, 'm1', [], {}, { ...good, id: undefined }, { ...good, id: 'x1' }, { ...good, id: 1 }, { ...good, kind: 'spoon' }, { ...good, plan: 'best' },
+      { ...good, element: 'water' }, { ...good, element: null }, { ...good, kind: 'longbow', element: 'flame' }, { ...good, kind: 'helmet', element: 'flame' },
       { ...good, metal: 'tin' }, { ...good, grip: null }, { ...good, jewels: undefined }, { ...good, jewels: {} }, { ...good, jewels: [null] },
       { ...good, jewels: [{ stone: 'ruby', cut: 'round' }] }, { ...good, condition: null }, { ...good, condition: '60' }, { ...good, at: undefined }, { ...good, chosen: 'yes' },
     ];

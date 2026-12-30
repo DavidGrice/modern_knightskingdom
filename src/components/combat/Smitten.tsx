@@ -1,13 +1,17 @@
 'use client';
-// What a jewelled weapon has done to a foe, to be seen on him while it lasts (game/combat/bite.ts): the fire of a ruby about
-// his body, and the frost of a sapphire grown up round his feet.
+// What the player's weapon has done to a foe, to be seen on him while it lasts (game/combat/bite.ts): fire about his body, frost
+// grown up round his feet, the reek of venom, and lightning that has leaped on to him from somebody else.
 import { Suspense, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { EnemyData } from '@/game/combat';
-import { LIGHTS } from '@/game/data/lights';
+import { gameClock } from '@/game/clock';
+import { BLADE_LIGHTS, LEAP_LIGHT, LIGHTS } from '@/game/data/lights';
 import type { RiggedMinifig } from '@/lib/minifigRig';
+import { roundIt } from '@/lib/rig/blades';
+import { LEAPING, SICKENING } from '@/lib/rig/quenched';
+import { UNIT } from '@/lib/scale';
 import { fireOf, useFire } from '../world/LabFlame';
 import Shine from '../world/Shine';
 
@@ -33,15 +37,18 @@ const GROWS = 0.1, THAWS = 0.5;
 /** (round a horse it is so many times as wide) */
 const HORSE = 2.6;
 
-const middle = new THREE.Vector3();
+/** the air round him, from the middle of his body, and the piece that lightning leaps along (in the original's units) */
+const ROUND_HIM = roundIt({ from: -15, to: 17, wide: 7, thick: 5 }), WAY = 40, ALONG = roundIt({ from: 0, to: WAY, wide: 0.6, thick: 0.6 });
+/** it is there for so long (ms), and goes so high over the feet of whom it comes from (metres) */
+const LEAPS_FOR = 280, CHEST = 1.1;
+
+const middle = new THREE.Vector3(), other = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+/** puts `it` in the middle of his body, wherever that is: in the saddle, or on his back */
+const toBody = (it: THREE.Object3D, { joints: { body } }: RiggedMinifig) => it.position.copy(it.parent!.worldToLocal(body.getWorldPosition(middle)));
 
 function Fire({ rig }: { rig: RiggedMinifig }) {
   const flames = useRef<THREE.Mesh>(null), fire = useFire('carried');
-  // about his body wherever that is, in the saddle or on his back, and upright, as fire is
-  useFrame(() => {
-    const { parent, position } = flames.current!;
-    position.copy(parent!.worldToLocal(rig.joints.body.getWorldPosition(middle)));
-  });
+  useFrame(() => { toBody(flames.current!, rig); }); // (upright, as fire is)
   return <mesh ref={flames} geometry={FLAMES} material={fire}><Shine light={LIGHTS.burning} position={[0, 0.3, 0]} /></mesh>;
 }
 
@@ -55,18 +62,48 @@ function Frost({ data }: { data: EnemyData }) {
   return <mesh ref={ice} geometry={ICE} material={FROZEN} />;
 }
 
+const ailing = () => 0.5;
+function Venom({ rig }: { rig: RiggedMinifig }) {
+  const reek = useRef<THREE.Group>(null);
+  useFrame(() => { toBody(reek.current!, rig); });
+  return <group ref={reek}><mesh geometry={ROUND_HIM.air} material={SICKENING.air} /><mesh geometry={ROUND_HIM.motes} material={SICKENING.motes} /><Shine light={BLADE_LIGHTS.venom} share={ailing} /></group>;
+}
+
+function Lightning({ data, rig }: { data: EnemyData; rig: RiggedMinifig }) {
+  const on = useRef<THREE.Group>(null), way = useRef<THREE.Mesh>(null);
+  useFrame(() => {
+    const { from } = data.leapt!;
+    toBody(on.current!, rig);
+    on.current!.updateWorldMatrix(true, false);
+    on.current!.worldToLocal(other.set(from.x, from.y + CHEST, from.z));
+    way.current!.scale.y = other.length() / (WAY * UNIT);
+    way.current!.quaternion.setFromUnitVectors(UP, other.normalize());
+  });
+  return (
+    <group ref={on}>
+      <mesh geometry={ROUND_HIM.air} material={LEAPING} />
+      <mesh ref={way} geometry={ALONG.air} material={LEAPING} />
+      <Shine light={LEAP_LIGHT} />
+    </group>
+  );
+}
+
 /** To be put where he stands. Of one whose figure is too far off to be drawn there is none of it to be seen either. */
 export default function Smitten({ data, rig }: { data: EnemyData; rig: RiggedMinifig | null }) {
-  const [burns, setBurns] = useState(false), [freezes, setFreezes] = useState(false);
+  const [burns, setBurns] = useState(false), [freezes, setFreezes] = useState(false), [ails, setAils] = useState(false), [struck, setStruck] = useState(false);
   useFrame(() => {
-    const seen = data.mob.state !== 'dying' && !!rig?.group.visible;
+    const near = !!rig?.group.visible, seen = near && data.mob.state !== 'dying', leapt = data.leapt ? gameClock.now() - data.leapt.at < LEAPS_FOR : false;
     if (burns !== (seen && !!data.afire)) setBurns(!burns);
     if (freezes !== (seen && !!data.chilled)) setFreezes(!freezes);
+    if (ails !== (seen && !!data.envenomed)) setAils(!ails);
+    if (struck !== (near && leapt)) setStruck(!struck); // (on one whom it has felled, too)
   });
   return (
     <>
       {burns && rig && <Suspense fallback={null}><Fire rig={rig} /></Suspense>}
       {freezes && <Frost data={data} />}
+      {ails && rig && <Venom rig={rig} />}
+      {struck && rig && <Lightning data={data} rig={rig} />}
     </>
   );
 }

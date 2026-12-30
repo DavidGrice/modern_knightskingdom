@@ -5,6 +5,7 @@ import { isMeleeSlot, type WeaponSlot } from '../data/weapons';
 import { aName, capital, counted, listed, several } from '@/lib/words';
 import { percent } from '@/lib/math';
 import { PLANS, seatsIn, standard, type Design } from './designs';
+import { LEAPS, OF_ELEMENT, VENOM_FOR, WOUNDED } from './elements';
 import { BURNS_FOR, CUTS, OF_STONE, SLOWS_FOR, STONES, jewelName, type Stone } from './jewels';
 import { OF_GRIP, OF_METAL } from './materials';
 import { numbersOf, RUNE, type Numbers } from './numbers';
@@ -27,18 +28,22 @@ const KINDS: Readonly<Record<WeaponSlot, {
 /** what the hand has hold of: a "grip", or a "shaft" */
 export const gripOf = (kind: WeaponSlot): string => KINDS[kind].grip;
 
+/** but for its element */
 const isStandard = ({ kind, plan, metal, grip, jewels }: Design): boolean => (
   metal === standard(kind, plan).metal && grip === 'plain' && !jewels.length
 );
 
 /** What it is called, until somebody gives it a name of its own: what the forge has always made keeps the name it has. */
 export function nameOf(design: Design): string {
-  const usual = isStandard(design);
-  if (usual && design.plan === 'base') return ITEMS[design.kind].name;
+  const usual = isStandard(design), { element } = design;
+  if (usual && design.plan === 'base' && !element) return ITEMS[design.kind].name;
   const many = (stone: (typeof STONES)[number]) => design.jewels.filter((jewel) => jewel.stone === stone).length;
   // (of as many of each, the first that was set)
   const most = design.jewels.length ? design.jewels.reduce((best, jewel) => (many(jewel.stone) > many(best.stone) ? jewel : best)).stone : null;
-  return [PLANS[design.plan].name, !usual && OF_METAL[design.metal].name, KINDS[design.kind].name, most && OF_STONE[most].epithet].filter(Boolean).join(' ');
+  const called = element && OF_ELEMENT[element].called, epithet = most && OF_STONE[most].epithet;
+  return [PLANS[design.plan].name, !usual && OF_METAL[design.metal].name, called, KINDS[design.kind].name,
+    epithet !== `of ${called}` && epithet, // (no Frost Sword of Frost)
+  ].filter(Boolean).join(' ');
 }
 
 /** "two clear rubies and a perfect diamond" */
@@ -53,11 +58,12 @@ function jewelsIn({ jewels }: Design): string {
 
 /** What it is made of, in a sentence. */
 export function madeOf(design: Design): string {
-  const { metal, grip, plan, kind } = design, words = KINDS[kind];
+  const { metal, grip, plan, kind, element } = design, words = KINDS[kind];
   return [
     `${capital(OF_METAL[metal].name.toLowerCase())}${words.metal}`,
     grip !== 'plain' && `with ${aName(`${OF_GRIP[grip].name.toLowerCase()} ${words.grip}`)}`,
     design.jewels.length > 0 && `set with ${jewelsIn(design)}`,
+    element && `with ${OF_ELEMENT[element].name.toLowerCase()} in its blade`,
     plan !== 'base' && `made by a ${PLANS[plan].drawing.toLowerCase()}`,
   ].filter(Boolean).join(', ') + '.';
 }
@@ -83,7 +89,7 @@ interface Reading {
   says: (n: Numbers, blow: string, condition: number) => string | null;
 }
 
-/** every number of a weapon that a metal, a grip or a jewel can change */
+/** every number of a weapon that a metal, a grip, a jewel or an element can change */
 const READINGS: readonly Reading[] = [
   {
     name: 'Harm', of: (n) => n.dmg, shown: (v) => String(tenth(v)),
@@ -103,6 +109,9 @@ const READINGS: readonly Reading[] = [
   { name: 'Through a shield', of: (n) => n.pierce, shown: percent, says: (n) => (n.pierce ? `A shield keeps off ${percent(n.pierce)} less of it.` : null) },
   { name: 'Fire', of: (n) => n.burn, shown: percent, says: (n, blow) => (n.burn ? `It sets them alight: ${percent(n.burn)} of each ${blow} over again, in ${BURNS_FOR} seconds.` : null) },
   { name: 'Frost', of: (n) => n.slow, shown: percent, says: (n) => (n.slow ? `It slows them by ${percent(n.slow)} for ${SLOWS_FOR} seconds, their feet and their next blow.` : null) },
+  { name: 'Venom', of: (n) => n.venom, shown: percent, says: (n, blow) => (n.venom ? `Its venom does ${percent(n.venom)} of each ${blow} over again, in ${VENOM_FOR} seconds. Another ${blow} only has it begin anew, and the dead do not mind it.` : null) },
+  { name: 'To the next foe', of: (n) => n.leap, shown: percent, says: (n, blow) => (n.leap ? `Its lightning leaps on to the next foe within ${LEAPS} meters, with ${percent(n.leap)} of the ${blow}.` : null) },
+  { name: 'To the wounded', of: (n) => n.grim, shown: percent, unit: ' more', says: (n) => (n.grim ? `It does ${percent(n.grim)} more harm to whoever has less than ${percent(WOUNDED)} of their health left.` : null) },
   { name: 'Health back', of: (n) => n.heal, shown: (v) => String(hundredth(v)), says: (n, blow) => (n.heal ? `You get a point of health back for every ${Math.round(1 / n.heal)} ${blow}s that land.` : null) },
 ];
 
