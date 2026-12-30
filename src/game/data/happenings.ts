@@ -17,6 +17,9 @@ interface Told {
   road?: (h: Happening) => string;
   /** it happened in the settlement that it is named for, and not at the homestead */
   settlement?: true;
+  /** for so many days after it nobody there calls the days quiet (contentment.ts): the next one after an attack that did no harm, or
+   *  a night in which the jail broke open, and three after a loss */
+  unrest?: 1 | 3;
 }
 
 /** whose raid it was (more than one of them each time), who came, and where it was */
@@ -29,6 +32,7 @@ const there = ({ name = 'the edge of the wild' }: Happening) => name;
 
 export const HAPPENINGS: Readonly<Record<HappeningKind, Told>> = {
   raidWon: {
+    unrest: 1,
     chronicle: (h) => `${capital(raiders(h))} raided your homestead and were beaten back.`,
     village: [
       (h) => saying(`So much for ${theRaiders(h)}. I shook the whole time, but it was my fist that I shook.`, 'What matters is that we still stand here.', 'We do. My knees are only now hearing of it.', 'shield'),
@@ -37,6 +41,7 @@ export const HAPPENINGS: Readonly<Record<HappeningKind, Told>> = {
     road: (h) => `So ${raiders(h)} went for your homestead, and it still stands. I have heard it told three ways, and I like all of them.`,
   },
   raidLost: {
+    unrest: 3,
     chronicle: (h) => `${capital(raiders(h))} raided your homestead, and nobody could stop them.`,
     village: [
       (h) => saying(`Nobody could stop ${theRaiders(h)}. I was very brave about it, right up to the moment when I saw them.`, 'We will be ready next time.', 'I believe you. With a few more guards at the gate I would believe it at night too.', 'shield'),
@@ -45,6 +50,7 @@ export const HAPPENINGS: Readonly<Record<HappeningKind, Told>> = {
     road: () => 'I heard about the raid on your homestead. Bad news walks faster than I do. Put somebody strong on the gate, if you will hear it from a stranger.',
   },
   settlementWon: {
+    unrest: 1,
     chronicle: (h) => `Your settlement at ${there(h)} was raided, and the raiders were beaten.`,
     village: [
       () => saying('Raiders came for us, and we are still here. I say it out loud now and then, because I like how it sounds.', 'I am proud of all of you.', 'Say that once more, and a little louder. The others should hear it too.', 'shield'),
@@ -53,6 +59,7 @@ export const HAPPENINGS: Readonly<Record<HappeningKind, Told>> = {
     settlement: true,
   },
   settlementLost: {
+    unrest: 3,
     chronicle: (h) => `Your settlement at ${there(h)} was raided, and nobody could stop the raiders.`,
     village: [
       () => saying('Raiders came, and nobody could stop them. We have swept up, and we begin again.', 'Next time we will stop them.', 'That is good to hear. I will leave the broom by the door all the same.', 'shield'),
@@ -61,6 +68,7 @@ export const HAPPENINGS: Readonly<Record<HappeningKind, Told>> = {
     settlement: true,
   },
   fell: {
+    unrest: 3,
     chronicle: ({ name = 'something', count = 1 }) => `${capital(name)} ${count > 1 ? `and ${counted(count - 1, 'more piece')} of your homestead ` : ''}fell.`,
     village: [
       ({ name = 'something', count = 1 }) => saying(
@@ -70,6 +78,7 @@ export const HAPPENINGS: Readonly<Record<HappeningKind, Told>> = {
     ],
   },
   dragonRouted: {
+    unrest: 1,
     chronicle: () => 'A dragon attacked your homestead and was driven off.',
     village: [
       () => saying('Did you see the dragon turn and go? I waved it goodbye with both arms, as soon as it was far enough away.', 'That was brave of you.', 'It was very far away. But my arms were brave.', 'flame'),
@@ -77,24 +86,28 @@ export const HAPPENINGS: Readonly<Record<HappeningKind, Told>> = {
     ],
   },
   dragonLeft: {
+    unrest: 1,
     chronicle: () => 'A dragon attacked your homestead and flew off again in its own time.',
     village: [
       () => saying('The dragon left when it was tired of us. I was tired of it long before that.', 'Next time we drive it off.', 'Then we should have more bows. I say so for a friend, who is afraid.', 'longbow'),
     ],
   },
   blackDragonRouted: {
+    unrest: 1,
     chronicle: () => 'The black dragon attacked your homestead and was driven off.',
     village: [
       () => saying('That was the black dragon, and it was driven off. When I am old I will tell of it so often that everybody hides from me.', 'I will come and listen.', 'You have to. You are in it.', 'flame'),
     ],
   },
   blackDragonLeft: {
+    unrest: 1,
     chronicle: () => 'The black dragon attacked your homestead and flew off again in its own time.',
     village: [
       () => saying('The black dragon went away all by itself. I think it only wanted to see whether we are afraid. We are.', 'So was I.', 'Thank you for saying so. Now I am a little less afraid, and you have to be a little more.'),
     ],
   },
   cedricRouted: {
+    unrest: 1,
     chronicle: () => 'Cedric the Bull laid siege to your homestead, and his war party was beaten.',
     village: [
       () => saying('The Bull came with his whole war party, and it was beaten. I have to say it again. It was beaten!', 'And I will say it with you.', 'It was beaten! Oh, that feels good.', 'swords'),
@@ -102,6 +115,7 @@ export const HAPPENINGS: Readonly<Record<HappeningKind, Told>> = {
     road: () => "I met some of the Bull's men on the road. They walked very fast, and they did not want to say where they had been.",
   },
   cedricLeft: {
+    unrest: 1,
     chronicle: () => 'Cedric the Bull laid siege to your homestead. It held until his engines were gone.',
     village: [
       () => saying('The Bull shot at us with everything he had, and here we stand. I call that stubborn, and I mean us.', 'Stubborn is what we do best.', 'I will have that sewn on a cushion.', 'keep'),
@@ -187,6 +201,7 @@ export const HAPPENINGS: Readonly<Record<HappeningKind, Told>> = {
     road: (h) => `You let ${some(h)} out of the jail and into your homestead, I hear. That is very wise or very brave, and I am glad that I do not have to say which.`,
   },
   brokeOut: {
+    unrest: 1,
     chronicle: (h) => `${capital(some(h))} broke out of your jail.`,
     village: [
       () => saying('They broke out of the jail in the night! I got up at once and held the door shut. My own door, I mean.', 'It will not happen again.', 'If it does, tell them to be quieter. Some of us have to get up early.', 'lock'),

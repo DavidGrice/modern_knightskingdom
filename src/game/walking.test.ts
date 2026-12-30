@@ -2,6 +2,7 @@
 // other worlds.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { plate } from '@/testing/ground';
+import { BUILDABLE_BY_ID } from './data/buildables';
 import { frameOf } from './playerPhysics/body';
 import { layHomeGround, mountGround, unmountGround } from './ground';
 import { roomFor } from './solidGeometry';
@@ -42,6 +43,12 @@ describe('what somebody stands on', () => {
     const heights = walk({ x: 20, z: 15 }, { x: 0, z: 0.05 }, 220);
     expect([heights[0], Math.max(...heights), heights.at(-1)]).toEqual([0, expect.closeTo(LOW, 6), 0]);
     heights.forEach((y, i) => { if (i) expect(Math.abs(y - heights[i - 1])).toBeLessThan(0.2); });
+  });
+
+  it('is not the end of a bench that they only brush by', () => {
+    build(piece('t', 'long_table', 20, 20));
+    const [wide, , deep] = BUILDABLE_BY_ID.long_table.size, [x, z] = [20 + wide / 2, 20 + deep / 2];
+    expect([feetAt(null, x + 0.05, 20), feetAt(null, x - 0.2, z + 0.05), feetAt(null, x - 0.2, 20)]).toEqual([0, 0, expect.closeTo(0.42, 2)]);
   });
 
   it('is never what is higher than a step: they stay on the ground beside it', () => {

@@ -18,6 +18,19 @@ const offLine = (x: number, z: number, nx: number, nz: number, cx: number, cz: n
 
 beforeEach(() => stand([]));
 
+it('a tree by the end of a bench keeps nobody there: they need not come to the very corner of their way then', () => {
+  useGameStore.setState({ buildings: [{ id: 't1', type: 'long_table', x: 11, z: 11, rot: 1, built: 1 }], nodes: [tree('a', 8.41, 8.17, { scale: 1.22 })] });
+  rebuildNav();
+  const to = { x: 16.83, z: 11.23 }, walker: NavAgent = { x: 5.3, z: 9.2 };
+  let seconds = 0;
+  for (; seconds < 60 && Math.hypot(to.x - walker.x, to.z - walker.z) > 0.4; seconds += 1 / 30) {
+    const { nx, nz } = navSteer(walker, to.x, to.z, 1 / 30);
+    walker.x += nx * 1.5 / 30;
+    walker.z += nz * 1.5 / 30;
+  }
+  expect(seconds).toBeLessThan(15);
+});
+
 describe('a walker steering round the trees and rocks (steerRound)', () => {
   it('turns from a tree ahead to the line that grazes its room — its circle and a walker\'s radius — on the side it leans to', () => {
     stand([tree('t', 0, 0)]); // r 0.55: room 1.1

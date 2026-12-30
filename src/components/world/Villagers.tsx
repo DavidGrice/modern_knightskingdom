@@ -4,7 +4,7 @@
 // Defenders.tsx, which fights for them too.
 import { useMemo, useRef, useState } from 'react';
 import { createPortal } from '@react-three/fiber';
-import type * as THREE from 'three';
+import * as THREE from 'three';
 import { agentManager } from '@/ai/core/AgentManager';
 import { DRINKS } from '@/ai/actions/eatSupper';
 import { driveIntent, gaitClip } from '@/ai/core/intentDrive';
@@ -22,10 +22,11 @@ import { footing } from '@/game/walking';
 import { useGameStore } from '@/game/store/gameStore';
 import { inWorld, type FigureLook, type ItemId, type Villager } from '@/game/types';
 import { registerVillagerCombat, VILLAGER_MAX_HP, villagerGearHpBonus } from '@/game/villagerCombat';
+import type { Seat } from '@/game/seats';
 import { registerVillagerMob, type VillagerMob } from '@/game/villagerMobs';
 import { newWalker, routine } from '@/game/villagerRoutine';
 import type { RiggedMinifig } from '@/lib/minifigRig';
-import { ASLEEP } from '@/lib/rig/stances';
+import { ASLEEP, type Stance, ON_A_SEAT, UNDER_THE_SEAT } from '@/lib/rig/stances';
 import { wrapAngle } from '@/lib/math';
 import { ResourceProp, Supper } from '../character/gear/carried';
 import LoadoutGear from '../character/LoadoutGear';
@@ -36,6 +37,16 @@ import { useWorldFrame } from './useWorldFrame';
 const AT_REST = 'anim_r_restpose';
 /** how fast they turn to somebody who talks to them, and back again: so much of what is left of it in a second */
 const TURNS = 6;
+/** how fast they sit down and get up: so much of the way in a second */
+const SITS_DOWN = 2;
+
+const to = new THREE.Vector3();
+/** The figure of somebody who sits down on a seat, or gets up from it: so much (`down`) of the way to it from where they stand. */
+function onSeat(g: THREE.Group, { x, y, z, yaw }: Seat, down: number): void {
+  const part = down * down * (3 - 2 * down);
+  g.position.lerp(to.set(x, y - UNDER_THE_SEAT, z), part);
+  g.rotation.y += wrapAngle(figureTurn(yaw) - g.rotation.y) * part;
+}
 
 /** The figure of somebody who lies in their bed, or is in a house (`askew`: and has not turned back yet from a talk there).
  *  One sees them there only if one has come in as well. */
@@ -60,7 +71,7 @@ function VillagerFigure({ villager }: { villager: Villager }) {
   const group = useRef<THREE.Group>(null);
   const [clip, setClip] = useState(AT_REST);
   const [loop, setLoop] = useState(true);
-  const [asleep, setAsleep] = useState(false);
+  const [stance, setStance] = useState<Stance | null>(null);
   const [rig, setRig] = useState<RiggedMinifig | null>(null);
   // what the Agent carries, as the figure last drew it: the frame below keeps it up to date
   const [carrying, setCarrying] = useState<{ resource: ItemId; amount: number } | null>(null);
@@ -76,6 +87,8 @@ function VillagerFigure({ villager }: { villager: Villager }) {
   const [walker] = useState(() => newWalker(villager, home));
   // how far they are turned from the way they look at whatever they are at, since somebody spoke to them
   const askew = useRef(0);
+  // the seat they are on, and how far they have sat down on it, from 0 to 1
+  const seated = useRef<{ on: Seat; down: number } | null>(null);
   const mob = useMemo(() => registerVillagerMob(villager.id, home.x, home.z), [villager.id, home]);
   // Wave 21 — an ordinary villager's own combat state (HP/downed), the same
   // shape Defenders.tsx's `registerDefender` gives a sworn defender. Idempotent
@@ -93,6 +106,16 @@ function VillagerFigure({ villager }: { villager: Villager }) {
   vc.maxHp = VILLAGER_MAX_HP + villagerGearHpBonus(villager.gear);
   if (vc.hp > vc.maxHp) vc.hp = vc.maxHp;
 
+  /** puts them on the seat that is theirs just now, or some way down on it or up from it; whether there is one */
+  const sit = (g: THREE.Group, dt: number): boolean => {
+    const down = Math.max(0, Math.min(1, (seated.current?.down ?? 0) + (mob.sits ? dt : -dt) * SITS_DOWN)), on = mob.sits ?? seated.current?.on;
+    seated.current = on && down > 0 ? { on, down } : null;
+    if (seated.current) onSeat(g, seated.current.on, down);
+    const wantStance = mob.abed ? ASLEEP : down > 0.5 ? ON_A_SEAT : null;
+    if (stance !== wantStance) setStance(wantStance);
+    return !!seated.current;
+  };
+
   useWorldFrame((_, dt) => {
     const g = group.current;
     if (!g) return;
@@ -108,8 +131,13 @@ function VillagerFigure({ villager }: { villager: Villager }) {
     if (talk) {
       if (loop === !!talk.clip) setLoop(!talk.clip);
       if (clip !== (talk.clip ?? AT_REST)) setClip(talk.clip ?? AT_REST);
-      g.rotation.y += wrapAngle(figureTurn(yawTo(g.position, playerState)) - g.rotation.y) * Math.min(1, dt * TURNS);
       if (agent && !mob.indoors) holdBack(agent); // (in a house they are where they were to go)
+      if (seated.current || mob.sits) { // at table they stay as they sit, once they have sat down
+        g.position.set(walker.x, footing(villager.world ?? null, walker, dt), walker.z);
+        g.rotation.set(0, figureTurn(walker.yaw), 0, 'YXZ');
+        if (sit(g, dt)) return;
+      }
+      g.rotation.y += wrapAngle(figureTurn(yawTo(g.position, playerState)) - g.rotation.y) * Math.min(1, dt * TURNS);
       // (who sits by the fire, or works at something, turns back to it afterwards; anybody else goes on from here)
       const stays = mob.indoors ? NORTH : agent?.intent?.type === 'PLAY_ANIM' ? agent.yaw : null;
       if (stays === null) {
@@ -133,6 +161,7 @@ function VillagerFigure({ villager }: { villager: Villager }) {
       walker.x = agent.position.x;
       walker.z = agent.position.z;
       walker.yaw = agent.yaw;
+      walker.nav = undefined; // (what way it had was from another place)
       wantClip = gaitClip(driving, agent);
     } else {
       wantClip = routine(villager, walker, home, dt);
@@ -144,17 +173,17 @@ function VillagerFigure({ villager }: { villager: Villager }) {
     g.visible = true;
     g.position.set(walker.x, footing(villager.world ?? null, walker, dt), walker.z);
     g.rotation.set(0, figureTurn(walker.yaw) + askew.current, 0, 'YXZ');
-    if (asleep !== !!mob.abed) setAsleep(!!mob.abed);
     if (mob.abed || mob.indoors) atRest(g, villager.id, mob, askew.current);
+    sit(g, dt);
   });
 
   return (
     <group ref={group}>
-      <RiggedFigure config={config} clip={clip} loop={loop} timeScale={0.9} stance={asleep ? ASLEEP : null} onReady={setRig} />
+      <RiggedFigure config={config} clip={clip} loop={loop} timeScale={0.9} stance={stance} onReady={setRig} />
       {/* what they wear, and no weapon; a hauler has the basket on their back and the load in their hand */}
       <LoadoutGear rig={rig} gear={villager.gear} />
-      {rig && carrying && clip !== DRINKS && createPortal(<ResourceProp resource={carrying.resource} />, rig.grips.right)}
-      {rig && clip === DRINKS && <Supper rig={rig} />}
+      {rig && carrying && clip !== DRINKS && stance !== ON_A_SEAT && createPortal(<ResourceProp resource={carrying.resource} />, rig.grips.right)}
+      {rig && (clip === DRINKS || stance === ON_A_SEAT) && <Supper rig={rig} />}
     </group>
   );
 }

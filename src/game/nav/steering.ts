@@ -33,6 +33,8 @@ export interface NavAgent {
 
 /** how near a wide walker comes to a corner of its way before it steers on for the next (NavAgent's `wide`) */
 export const WIDE_REACH = 0.5;
+/** ...and anybody else, where they would step onto a bench otherwise */
+const AT_THE_CORNER = 0.25;
 
 // ---------------------------------------------------------------------------
 // Wave 42 (A7) — NPC_AI_SPEC §7.5's local-avoidance separation steering.
@@ -196,6 +198,11 @@ const STEER_AHEAD = 1.5;
  *  round it (a gatherer's anchor is 1.3 m from a tree's centre, 1.2 m from a rock's: ai/core/AnchorResolution.ts) */
 const WALKING_UP = 1;
 
+/** whether a tree or a rock stands so near to a spot that a walker is turned off it (steerRound) before they are AT_THE_CORNER */
+const isByRound = (region: string | null, { x, z }: { x: number; z: number }): boolean => (
+  standingSolids(region).some((c) => Math.hypot(c.x - x, c.z - z) < c.r + AGENT_RADIUS + AT_THE_CORNER)
+);
+
 const _round = { nx: 0, nz: 0 };
 
 /**
@@ -279,8 +286,12 @@ export function navSteer(
   let walked = n.pts.length;
   if (agent.wide && walked > 0
     && Math.hypot(n.pts[walked - 1].x - tx, n.pts[walked - 1].z - tz) <= (grid.cellSize * Math.SQRT2) / 2 + 1e-9) walked--;
-  while (n.i < walked
-    && Math.hypot(n.pts[n.i].x - agent.x, n.pts[n.i].z - agent.z) < reach) n.i++;
+  while (n.i < walked) {
+    const d = Math.hypot(n.pts[n.i].x - agent.x, n.pts[n.i].z - agent.z), next = n.i + 1 < walked ? n.pts[n.i + 1] : { x: tx, z: tz };
+    // (round the end of a bench nobody cuts the corner, or they would step onto it; but a tree by it would keep them off it for good)
+    if (d >= reach || (d >= AT_THE_CORNER && grid.overBenches(agent.x, agent.z, next.x, next.z) && !isByRound(agent.region ?? null, n.pts[n.i]))) break;
+    n.i++;
+  }
 
   let baseNx: number, baseNz: number;
   if (n.i >= walked) {

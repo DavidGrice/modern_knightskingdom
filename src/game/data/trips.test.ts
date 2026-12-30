@@ -4,7 +4,8 @@ import { PERK_FX } from './effects';
 import { tripDone, tripSeconds, tripTimes } from './trips';
 import { JOB_BY_ID, JOBS } from './villagers';
 
-const HERMIT = { perks: ['hermit'], gifts: { tripTimes: 1 } }, PLAIN = { perks: [], gifts: { tripTimes: 1 } };
+// (nobody lives there, so nothing makes anybody content: contentment.test.ts)
+const PLAIN = { perks: [] as string[], gifts: { tripTimes: 1 }, villagers: [], buildings: [], chronicle: [] }, HERMIT = { ...PLAIN, perks: ['hermit'] };
 const folk = (over: Partial<Villager> = {}): Villager => ({ id: 'v1', name: 'Aldric', job: 'lumberjack', ...over } as Villager);
 
 describe('a villager\'s trip', () => {
@@ -13,7 +14,7 @@ describe('a villager\'s trip', () => {
     expect(plain / JOB_BY_ID.lumberjack.tripSeconds).toBeCloseTo(tripTimes(folk(), PLAIN));
     expect(tripSeconds(folk({ traits: ['lum_swift'] }), PLAIN) / plain).toBeCloseTo(0.88);
     expect(tripSeconds(folk(), HERMIT) / plain).toBeCloseTo(PERK_FX.hermit.villagerTripTimes);
-    expect(tripSeconds(folk(), { perks: [], gifts: { tripTimes: 0.95 } }) / plain).toBeCloseTo(0.95);
+    expect(tripSeconds(folk(), { ...PLAIN, gifts: { tripTimes: 0.95 } }) / plain).toBeCloseTo(0.95);
     expect(tripSeconds(folk({ tradeXp: { lumberjack: 2500 } }), PLAIN)).toBeLessThan(plain);
   });
 

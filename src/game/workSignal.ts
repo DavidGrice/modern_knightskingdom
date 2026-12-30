@@ -24,7 +24,8 @@ interface WorkSignal {
  *  nobody their wages: the trip that pays them goes on by its timer meanwhile (villagerSlice.ts's tickVillagers). */
 export const SHELTER = 'shelter';
 
-/** ...and of whoever comes to the fire for supper (ai/actions/eatSupper.ts), after the hours they are paid for */
+/** ...and of whoever comes to supper (ai/actions/eatSupper.ts), after the hours they are paid for; its `targetId` is the place
+ *  they have there, the seat at a table or the fire (game/tables.ts) */
 export const SUPPER = 'supper';
 
 /** what the Roster says of whoever has a signal of a kind that is no work */

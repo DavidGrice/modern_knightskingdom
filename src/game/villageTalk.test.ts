@@ -14,7 +14,8 @@ import { settlementRaidState } from './settlementRaid';
 import { useGameStore } from './store/gameStore';
 import type { Happening, HappeningKind, PlacedBuilding, Villager } from './types';
 import { hasTime, lifeOf, stepVillageTalk, talkTo, whatIs, wordsOf } from './villageTalk';
-import { villagerMobs } from './villagerMobs';
+import { seatOf } from './seats';
+import { registerVillagerMob, villagerMobs } from './villagerMobs';
 
 const WAT: Villager = { id: 'v1', name: 'Wat', job: 'lumberjack' }, EDDA: Villager = { id: 'v2', name: 'Edda', job: 'farmer' };
 const SETTLEMENT = 'template-04', TILDA: Villager = { id: 's1', name: 'Tilda', job: 'miner', world: SETTLEMENT };
@@ -40,11 +41,11 @@ beforeEach(() => {
 });
 
 describe('every word of it', () => {
-  const LIFE: Life = { who: WAT, friend: EDDA, ruin: 'the Castle Wall', sleeps: null, supper: null, has: () => true, toBuild: true, finds: true, season: 0, rain: 0, mist: 0, indoors: false, hour: 'day' };
+  const LIFE: Life = { who: WAT, friend: EDDA, ruin: 'the Castle Wall', sleeps: null, supper: null, seat: false, has: () => true, toBuild: true, finds: true, season: 0, rain: 0, mist: 0, indoors: false, hour: 'day' };
   const trades = JOBS.flatMap(({ id: job }) => [{ job }, { job, loadout: 'bow' as const }]);
   const lives: Life[] = trades.flatMap((trade) => [true, false].flatMap((has) => [0, 1, 2, 3].flatMap((season) => [0, 1].flatMap((rain) => (
     (['hut', 'bed', 'none', null] as const).flatMap((sleeps) => (['day', 'evening', 'night'] as const).map((hour): Life => (
-      { ...LIFE, who: { ...WAT, ...trade }, has: () => has, supper: has ? 'fed' : 'wanting', toBuild: has, finds: has, season, rain, mist: 1 - rain, indoors: !has, sleeps, hour }
+      { ...LIFE, who: { ...WAT, ...trade }, has: () => has, supper: has ? 'fed' : 'wanting', seat: season > 1, toBuild: has, finds: has, season, rain, mist: 1 - rain, indoors: !has, sleeps, hour }
     )))
   )))));
   const h: Happening = { kind: 'fell', day: 1, name: 'the Reed Wolves', count: 3 };
@@ -69,7 +70,7 @@ describe('every word of it', () => {
 });
 
 describe('only what is so is said', () => {
-  const LIFE: Life = { who: WAT, friend: null, ruin: null, sleeps: null, supper: null, has: () => false, toBuild: false, finds: true, season: 1, rain: 0, mist: 0, indoors: false, hour: 'day' };
+  const LIFE: Life = { who: WAT, friend: null, ruin: null, sleeps: null, supper: null, seat: false, has: () => false, toBuild: false, finds: true, season: 1, rain: 0, mist: 0, indoors: false, hour: 'day' };
   const of = (topic: string, life: Partial<Life>) => TOPICS[topic]({ ...LIFE, ...life }).map((s) => s.says).join(' ');
   const builder = { ...WAT, job: 'builder' as const }, guard = { ...WAT, job: 'defender' as const }, fire = (type: string) => type === 'campfire';
   it.each<[string, string, Partial<Life>, RegExp]>([
@@ -90,6 +91,9 @@ describe('only what is so is said', () => {
     ['...and none', 'ruin', {}, /^$/],
     ['nobody else about', 'friend', {}, /^$/],
     ['a bed that is not theirs yet', 'sleep', {}, /^$/],
+    ['a supper, and no seat for them', 'table', { supper: 'fed' }, /^Supper is good here. It would be better/],
+    ['...with one', 'table', { supper: 'fed', seat: true }, /^There is a seat for me/],
+    ['...and no supper', 'table', { seat: true }, /^$/],
   ])('%s', (_, topic, life, words) => { expect(of(topic, life)).toMatch(words); });
 });
 
@@ -176,6 +180,15 @@ describe('what somebody speaks of', () => {
     const wat = as('miner', [piece('h1', 'hut', { owner: 'v2' })]);
     useGameStore.setState({ villagers: [wat, { ...EDDA, job: 'defender' }] }); // (a guard sleeps in the open)
     expect(sleeps(wat)).toBeNull();
+  });
+
+  it('is a seat at a table that is theirs, or that they are on', () => {
+    const table = piece('t1', 'long_table'), folk = Array.from({ length: 5 }, (_, i): Villager => ({ ...WAT, id: `f${i}`, ateOn: 8 }));
+    const lives = (buildings: PlacedBuilding[]) => { useGameStore.setState({ villagers: [...folk, TILDA], buildings }); return [...folk, TILDA].map((v) => lifeOf(v)); };
+    expect(lives([]).map(({ seat, supper }) => [seat, supper])).toEqual([...folk, TILDA].map(() => [false, null]));
+    expect(lives([table]).map(({ seat, supper }) => [seat, supper])).toEqual([[true, 'fed'], [true, 'fed'], [true, 'fed'], [true, 'fed'], [false, 'fed'], [false, null]]);
+    registerVillagerMob('f4', 0, 0).sits = seatOf(table, 0);
+    expect(lifeOf(folk[4]).seat).toBe(true);
   });
 
   it('is their supper: their thanks for it, or that there is nothing to eat by the fire', () => {

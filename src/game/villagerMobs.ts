@@ -5,6 +5,7 @@
 
 import { exposeDebug } from '@/lib/debugHooks';
 import { defenderState } from './defenders';
+import type { Seat } from './seats';
 import type { Villager } from './types';
 
 export interface VillagerMob {
@@ -19,6 +20,8 @@ export interface VillagerMob {
   indoors?: string;
   /** ...and which of its spots they have there (game/indoors.ts), once somebody has looked */
   spot?: number;
+  /** the seat they are on (game/tables.ts): their record stays where they stood before they sat down */
+  sits?: Seat;
   /** the bed they lie in (game/beds.ts): out in the open, or that house if it is their hut */
   abed?: string;
   /** Mirrors the renderer's own `clip` state, written every frame — debug/
@@ -40,7 +43,7 @@ export function registerVillagerMob(id: string, x: number, z: number): VillagerM
 export function villagerAt(v: Pick<Villager, 'id' | 'job'>): { x: number; z: number } | null {
   if (v.job === 'defender') return defenderState[v.id] ?? null;
   const mob = villagerMobs[v.id];
-  return mob && !mob.indoors ? mob : null;
+  return mob && !mob.indoors ? mob.sits ?? mob : null;
 }
 
 /** They leave the house that they are in, if they are in one, and their spot there. */

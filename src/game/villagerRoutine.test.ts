@@ -5,6 +5,7 @@ import { POND } from './data/world';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { worldEnv } from './env';
 import { yawTo } from './facing';
+import { navBlocked, rebuildNav } from './navgrid';
 import { useGameStore } from './store/gameStore';
 import type { CharacterConfig, PlacedBuilding, ResourceNodeState, Villager, VillagerJob } from './types';
 import { arriveByRoad, registerVillagerMob, villagerMobs } from './villagerMobs';
@@ -39,6 +40,7 @@ const trip = (done: number) => useGameStore.setState({ villagerProgress: { v1: d
 beforeEach(() => {
   useGameStore.getState().newGame(HERO);
   useGameStore.setState({ claimedWorlds: CLAIMS, nodes: [], buildings: [] });
+  rebuildNav();
   worldEnv.time = NOON;
 });
 
@@ -181,6 +183,24 @@ describe('the evening', () => {
 });
 
 describe('with nothing else to do', () => {
+  it('nobody strolls onto a table or into a house, where no way leads', () => {
+    const v = somebody('lumberjack'), home = homeOf(v), goals = new Set<string>();
+    worldEnv.time = 0.6;
+    useGameStore.setState({ buildings: [-9, -3, 3, 9].flatMap((x) => [-9, -3, 3, 9].map((z) => piece(`t${x} ${z}`, z > 0 ? 'long_table' : 'storehouse', home.x + x, home.z + z, undefined, 1))) });
+    rebuildNav();
+    const w = newWalker(v, home), first = `${w.tx} ${w.tz}`;
+    for (let i = 0; i < 400; i++) { // (there already, and rested)
+      Object.assign(w, { x: w.tx, z: w.tz, pause: 0 });
+      routine(v, w, home, 1 / 30);
+      if (`${w.tx} ${w.tz}` !== first) goals.add(`${w.tx} ${w.tz}`);
+    }
+    expect(goals.size).toBeGreaterThan(50);
+    for (const goal of goals) {
+      const [x, z] = goal.split(' ').map(Number);
+      expect(navBlocked(x, z), goal).toBe(false);
+    }
+  });
+
   it('everybody strolls about their home, and stays on the land they live on', () => {
     for (const world of [undefined, RUINS]) {
       const land = world ? plotSquare(CLAIMS[RUINS]) : BUILD_REGION;

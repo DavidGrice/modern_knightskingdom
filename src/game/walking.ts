@@ -6,7 +6,7 @@ import { WALK_HIGH, WALK_LOW } from './navgrid';
 import { frameOf } from './playerPhysics/body';
 import { pastWhatIsSolid } from './playerPhysics/collide';
 import { FOOTING } from './playerPhysics/floor';
-import { barredAt, topUnder, within } from './solidGeometry';
+import { barredAt, topUnder, within, type Solid } from './solidGeometry';
 import { solidsBy, solidsIn, standingSolids } from './solids';
 
 /** somebody on their feet: where they are, and how far over the bare ground there (metres; absent: on it) */
@@ -24,9 +24,11 @@ const HAIR = 1e-3;
  *  are is all there is on a way that is no longer than that */
 const SET_DOWN = 4, CLOSE = 1;
 
-/** What is under somebody's feet, if they could step up on it from where they stand: how far over the bare ground it is. */
+/** What is under somebody's feet, if they could step up on it from where they stand: how far over the bare ground it is. (Past
+ *  the end of a bench they go with their feet on the ground, however close: types/world.ts's goneRound.) */
 function under(world: string | null, { x, z, lift = 0 }: OnFoot, ground: number): number {
-  return Math.max(0, topUnder(solidsBy(world, x, z), x, z, FOOTING, ground + lift + STEP) - ground);
+  const top = (one: Solid) => topUnder([one], x, z, one.goneRound ? 0 : FOOTING, ground + lift + STEP) - ground;
+  return solidsBy(world, x, z).reduce((highest, one) => Math.max(highest, top(one)), 0);
 }
 
 /** The height of somebody's feet after another `dt` seconds where they are now: up a step, or down from one, not all at

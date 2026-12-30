@@ -34,6 +34,8 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 - A thief shut in by water you dug runs against it forever, and the raid never ends. (`enemyAi/step.ts`)
 - A thief who cannot reach your stores first breaks a pen that happens to stand in line with them. (`enemyAi/targeting.ts`)
 - Where trees or rocks touch one another, a raider who runs in between them stays there, and the raid with him. In the woods at home none do. (`nav/steering.ts`)
+- A rock that stands close to a table or a wall can hold somebody who walks up in between the two: their way leads through there, for the walkers' grid knows no rocks. (`nav/steering.ts`)
+- A seat at a long table counts as somebody's although a yard is so narrow that no way leads to it. They eat by the fire then, but they say that they have a seat, the Roster says so too, and they work a hundredth faster for it. (`seats.ts`)
 - When you stand in a stall of the stable, raiders mostly break the stable down to get at you, although the stall is open to the front. (`nav/grid.ts`)
 - At home, swords reach a raider up on the wall from its foot: those of villagers who fight. (`ai/actions/meleeEngage.ts`, `bladeReaches` in `game/hitbox.ts`)
 - Villagers who fight stay some seconds beside an enemy who has fallen before they turn to the next. (`ai/actions/meleeEngage.ts`)
@@ -172,8 +174,8 @@ None of these is known to be felt; they matter as castles and villages grow.
 ## Small wishes
 
 Noted over the months, neither promised nor refused.
-- **For what one builds:** a second arm on the Catapult Turret, better grades of the spear, road plates that quicken the step, plain names for the pieces called "Castle Piece", a market square, a well, a table, benches.
-- **For people:** Tam with a bow, weapons for ordinary villagers, villagers who sleep lying down, sit and eat, a fright when the dragon comes, guards who turn toward a raid, a court that walks, errands at the challenge grounds afterwards.
+- **For what one builds:** a second arm on the Catapult Turret, better grades of the spear, road plates that quicken the step, plain names for the pieces called "Castle Piece", a market square, a well.
+- **For people:** Tam with a bow, weapons for ordinary villagers, a fright when the dragon comes, guards who turn toward a raid, a court that walks, errands at the challenge grounds afterwards.
 - **For your knight:** a key to eat or drink quickly in a fight, a search through all recipes at once, a pause when you switch to another window, people who speak of your calling, perks and errands that depend on it, several saves for one account, deeds among the windows one opens in play.
 - **For places:** more than one dungeon, more settlements than the three, newcomers who settle there, more than six villagers with more names, broken walls at the Old Ruins.
 - **Waiting for something we do not have:** the order of the original's building booklets, four further sets, deer and rabbits, a saddle for the dragon.

@@ -29,6 +29,9 @@ export const AGENT_RADIUS = 0.55;
 /** a box only blocks if it actually intersects the band a walker occupies: what is lower is a kerb to them as it is to the
  *  player, and what is higher they pass beneath */
 export const WALK_LOW = STEP_UP, WALK_HIGH = 1.7;
+/** ...and how far off the benches of a table a way keeps, which one could step over (types/world.ts's goneRound): so little that
+ *  there is a way past a table in the middle of a yard (metres) */
+const BY_A_BENCH = 0.2;
 
 /** Requested 2026-07-30: A* prefers a road cell over open ground by this
  *  fraction of its ordinary step cost — real enough to route someone onto
@@ -115,6 +118,8 @@ export class NavGrid {
   // what the obstacle grid was last made of (rebuild): all that is solid in its world, the water that has been cut there
   // (waterworks.rev), and the ground they stand on
   private builtFrom: { solids: readonly Solid[]; water: number; ground: Float32Array | null } | null = null;
+  // the tables with benches among it (overBenches)
+  private benches: readonly Solid[] = [];
   // the mask a wide walker plans on (wideMask), with the obstacle mask and the trees and rocks it was made from
   private wide: { from: Uint8Array; standing: readonly Round[]; mask: Uint8Array } | null = null;
   // which cells a walker can get between at all (regionOf): the grid's regions, with the obstacle mask and the height
@@ -358,6 +363,15 @@ export class NavGrid {
     }
   }
 
+  /** Whether the straight way from one point to another leads over the benches of a table: they are so low that one could step
+   *  over them, but nobody does (types/world.ts's goneRound). */
+  overBenches(ax: number, az: number, bx: number, bz: number): boolean {
+    const near = within(this.benches, ax, az, Math.hypot(bx - ax, bz - az));
+    if (!near.length) return false;
+    const low = this.mode === 'window' ? groundYIn(this.region, ax, az) : 0;
+    return barredAt(near, ax, az, bx - ax, bz - az, { r: SLIM, low, high: low + WALK_HIGH }) !== Infinity;
+  }
+
   /**
    * Rebuild the obstacle grid, from all that is solid in this grid's world (solids.ts). Cheap to call as often as one
    * likes: it does nothing as long as nothing solid is any different, no waterway has been dug or filled in, and the
@@ -368,6 +382,7 @@ export class NavGrid {
     const solids = solidsIn(this.region), water = waterworks.rev, ground = this.heightsStale ? null : this.heights;
     if (this.builtFrom?.solids === solids && this.builtFrom.water === water && this.builtFrom.ground === ground) return;
     this.builtFrom = { solids, water, ground };
+    this.benches = solids.filter(({ goneRound }) => goneRound);
     this.besides.clear();
     this.blocked = this.rock && ground ? this.rock.slice() : new Uint8Array(this.dim * this.dim);
     // (a door is too narrow for a cell: one that stands open is no obstacle at all, or it would be shut to everybody)
@@ -444,16 +459,17 @@ export class NavGrid {
    *  two and the box's own two), the largest of them. The walkers' band stands on the ground of the cell: at home, and in
    *  the Crypt, that is 0; at a destination it lies metres up, and while its ground is not laid yet it is taken to be where
    *  the thing itself stands. */
-  private stampSolid({ x, y, z, cos, sin, shape }: Solid, ground: Float32Array | null): void {
-    const h = this.cellSize / 2, ax = Math.abs(cos), az = Math.abs(sin), level = this.mode === 'window' ? y : 0;
+  private stampSolid({ x, y, z, cos, sin, shape, goneRound }: Solid, ground: Float32Array | null): void {
+    const low = goneRound ? 0 : WALK_LOW, h = this.cellSize / 2, ax = Math.abs(cos), az = Math.abs(sin), level = this.mode === 'window' ? y : 0;
     for (const [x0, y0, z0, x1, y1, z1] of shape.blocks) {
-      if (!ground && (y + y1 - level <= WALK_LOW || y + y0 - level >= WALK_HIGH)) continue;
+      if (!ground && (y + y1 - level <= low || y + y0 - level >= WALK_HIGH)) continue;
       const u = (x0 + x1) / 2, v = (z0 + z1) / 2, hx = (x1 - x0) / 2, hz = (z1 - z0) / 2;
       const ex = hx * ax + hz * az, ez = hx * az + hz * ax;
       this.forCellsBy(x + u * cos + v * sin, z - u * sin + v * cos, ex, ez, (cell, dx, dz) => {
-        if (ground && (y + y1 - ground[cell] <= WALK_LOW || y + y0 - ground[cell] >= WALK_HIGH)) return;
+        if (ground && (y + y1 - ground[cell] <= low || y + y0 - ground[cell] >= WALK_HIGH)) return;
         const gapU = Math.abs(dx * cos - dz * sin) - h * (ax + az) - hx, gapV = Math.abs(dx * sin + dz * cos) - h * (ax + az) - hz;
-        if (Math.max(Math.abs(dx) - h - ex, Math.abs(dz) - h - ez, gapU, gapV) <= AGENT_RADIUS) this.blocked[cell] = 1;
+        const off = y + y1 - (ground ? ground[cell] : level) <= WALK_LOW ? BY_A_BENCH : AGENT_RADIUS;
+        if (Math.max(Math.abs(dx) - h - ex, Math.abs(dz) - h - ez, gapU, gapV) <= off) this.blocked[cell] = 1;
       });
     }
   }
@@ -499,9 +515,10 @@ export class NavGrid {
     if (known !== undefined) return known;
     const ground = this.mode === 'window' ? groundYIn(this.region, x, z) : 0, body = { r: SLIM, low: ground + WALK_LOW, high: ground + WALK_HIGH };
     const near = within(this.builtFrom?.solids ?? [], x, z, (NEAR_BY + 1) * Math.SQRT2 * this.cellSize);
-    const cell = this.nearestOpenCell(i, j, NEAR_BY, blocked, (a, b) => (
-      barredAt(near, x, z, this.toWorldX(a) - x, this.toWorldZ(b) - z, body) === Infinity
-    ));
+    const cell = this.nearestOpenCell(i, j, NEAR_BY, blocked, (a, b) => {
+      const ax = this.toWorldX(a), bz = this.toWorldZ(b);
+      return barredAt(near, x, z, ax - x, bz - z, body) === Infinity && !this.overBenches(x, z, ax, bz);
+    });
     if (blocked === this.blocked) {
       if (this.besides.size >= SPOTS_KEPT) this.besides.clear();
       this.besides.set(key, cell);

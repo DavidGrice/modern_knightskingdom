@@ -55,7 +55,7 @@ A world's valley is where people can live, and is worked out from the landscape 
 
 **What `labCan...` and `labIs...` answer** (`src/game/data/labCapabilities.ts`: whether a model is a ladder, a powder charge and so on) is fetched while the game runs: never work such an answer out when a module loads.
 
-**Imports.** Nothing that the store imports may import `gameStore.ts`, or the game crashes on its first page and the build does not notice. (Two files of `src/ai/core` do, and use it only once everything is loaded.)
+**Imports.** Nothing that the store imports may import `gameStore.ts`, or the game crashes on its first page and the build does not notice. (Two files of `src/ai/core` do, and `src/game/solids.ts`, and use it only once everything is loaded.)
 
 **Names of files.** In one folder no two names differ only in capital letters, and no two files of code only in their extension (`Dial.ts` beside `Dial.tsx`). An import names no extension, and each tool takes the first one it tries that is there: on Windows `./turntable` also finds `Turntable.tsx`, and webpack tries `.tsx` before `.ts` while TypeScript and vite try `.ts` first. The game then breaks on Windows, or everywhere, and CI on Linux would not notice by itself: `src/names.test.ts` holds this.
 
