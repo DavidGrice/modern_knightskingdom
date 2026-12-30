@@ -36,9 +36,9 @@ export default function ShieldTab({ steps }: { steps: Steps }) {
     return () => window.removeEventListener('keydown', key);
   }, [held]);
   return (
-    <div ref={root} className="ab-two">
+    <div ref={root} className="game-two">
       <div className="ab-board">{board}</div>
-      <div className="ab-side">
+      <div className="game-side">
         <p className="ab-said" role="status">{laying.said}</p>
         <Hand {...{ laying, grab, take }} />
         <Wakes {...laying} />

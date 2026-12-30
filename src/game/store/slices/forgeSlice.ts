@@ -2,20 +2,18 @@
 // them they use; and jewels cut finer. What may be made, and what it takes, is all in crafting/forge.ts.
 import { audio } from '@/lib/audio';
 import { aName } from '@/lib/words';
+import type { BossId } from '../../bossEncounter';
 import { itemOf, type Design } from '../../crafting/designs';
-import { INTO_ONE, countsAs, finerThan, isForged, learnedBy, plus, sparedOf, whyNot, workOn } from '../../crafting/forge';
+import { drawingOf } from '../../crafting/drawings';
+import { INTO_ONE, countsAs, finerThan, isForged, learnedBy, plus, sharpAfter, sparedOf, whyNot, workOn } from '../../crafting/forge';
 import { jewelItem, type Jewel } from '../../crafting/jewels';
-import { SATCHEL, newId, type Piece } from '../../crafting/pieces';
+import { SATCHEL, isWeaponPiece, newId, type Weapon } from '../../crafting/pieces';
 import { nameOf } from '../../crafting/words';
 import { ATTR_FX } from '../../data/effects';
 import { ITEMS } from '../../data/items';
-import { isWeapon, type WeaponSlot } from '../../data/weapons';
 import { goodsNamed } from '../../plunder';
 import { sharedActions } from './shared';
 import type { SliceCreator } from './types';
-
-/** one that can be worked on */
-type Weapon = Piece & { kind: WeaponSlot };
 
 export interface ForgeSlice {
   /** makes `to`, out of the weapon in the satchel that has the id `from`, or from nothing. Its id once it is made, or null */
@@ -24,15 +22,15 @@ export interface ForgeSlice {
   meltDown: (id: string) => boolean;
   /** the one of its kind that they use from now on */
   takeInHand: (id: string) => void;
+  /** the drawing one wins of a boss, if they have one that one lacks */
+  winDrawing: (boss: BossId) => void;
   /** a finer jewel out of two alike */
   recut: (jewel: Jewel) => boolean;
 }
 
 export const createForgeSlice: SliceCreator<ForgeSlice> = (set, get) => {
   const { bumpQuestCounters } = sharedActions(set, get);
-  const inSatchel = (id: string): Weapon | undefined => (
-    get().pieces.find((piece): piece is Weapon => piece.id === id && piece.at === SATCHEL && isWeapon(piece.kind))
-  );
+  const inSatchel = (id: string): Weapon | undefined => get().pieces.filter(isWeaponPiece).find((piece) => piece.id === id && piece.at === SATCHEL);
 
   return {
     forge: ({ kind, plan, metal, grip, jewels }, id) => {
@@ -45,7 +43,7 @@ export const createForgeSlice: SliceCreator<ForgeSlice> = (set, get) => {
       if (from) inventory = plus(inventory, { [itemOf(from)]: -1 });
       set({
         inventory: plus(inventory, { [itemOf(to)]: 1 }),
-        pieces: from ? st.pieces.map((piece) => (piece.id === made ? { ...piece, ...to, condition: hot ? 100 : piece.condition } : piece))
+        pieces: from ? st.pieces.map((piece) => (piece.id === made ? { ...piece, ...to, condition: sharpAfter(from, to) } : piece))
           : [...st.pieces, { ...to, id: made, condition: 100, at: SATCHEL }],
         ...(hot && { stats: { ...st.stats, itemsCrafted: st.stats.itemsCrafted + 1 } }),
         dirty: true,
@@ -86,6 +84,13 @@ export const createForgeSlice: SliceCreator<ForgeSlice> = (set, get) => {
         }),
         dirty: true,
       }));
+    },
+
+    winDrawing: (boss) => {
+      const st = get(), drawing = drawingOf(boss, st.inventory);
+      if (!drawing) return;
+      st.addItems({ [drawing]: 1 }, 'grant');
+      st.notify(`You found ${aName(ITEMS[drawing].name)} among the spoils. A good smith can work by it at the forge.`, true, 'scroll');
     },
 
     recut: ({ stone, cut }) => {

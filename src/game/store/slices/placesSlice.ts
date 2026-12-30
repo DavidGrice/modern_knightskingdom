@@ -2,9 +2,9 @@
 // found the middle of the Queen's maze (gardens/today.ts), the gardener has thanked them for it (encounters/keepers/gardens.ts),
 // and they have dug a jewel out of the Jewel Deeps (deeps/loose.ts).
 import { audio } from '@/lib/audio';
-import { aName, listed } from '@/lib/words';
+import { aName } from '@/lib/words';
 import { jewelItem, type Stone } from '../../crafting/jewels';
-import { amountOf, ITEMS } from '../../data/items';
+import { goodsWords, ITEMS } from '../../data/items';
 import { isLoose, looseIn } from '../../deeps/loose';
 import { worldEnv } from '../../env';
 import type { ItemId } from '../../types';
@@ -39,7 +39,7 @@ export const createPlacesSlice: SliceCreator<PlacesSlice> = (set, get) => ({
     set({ places: { ...places, thanked: places.maze }, dirty: true });
     addItems(THANKS, 'grant');
     audio.play('treasure', 0.7);
-    notify(`The gardener gives you ${listed((Object.entries(THANKS) as [ItemId, number][]).map(([id, many]) => amountOf(id, many)))}.`, true, 'coin');
+    notify(`The gardener gives you ${goodsWords(THANKS)}.`, true, 'coin');
     return true;
   },
 

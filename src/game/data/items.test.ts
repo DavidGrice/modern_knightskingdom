@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { ItemId } from '../types';
 import { billText, missingText } from '../repair';
 import { BUILDABLES } from './buildables';
-import { amountOf, goodName, ITEMS } from './items';
+import { amountOf, goodName, goodsWords, ITEMS } from './items';
 
 describe('so much of a good', () => {
   it.each<[ItemId, number, string]>([
@@ -13,6 +13,11 @@ describe('so much of a good', () => {
     ['flowers', 1, '1 bundle of Wildflowers'], ['flowers', 3, '3 bundles of Wildflowers'],
     ['water_bucket', 1, '1 Pail of Water'], ['water_bucket', 2, '2 Pails of Water'],
   ])('%s: %i', (id, many, said) => { expect(amountOf(id, many)).toBe(said); });
+
+  it('several of them, in a sentence', () => {
+    expect(goodsWords({ wood: 12, iron_bar: 4 })).toBe('12 Wood Logs and 4 Iron Bars');
+    expect(goodsWords({ stone: 20, gold: 30 })).toBe('20 Stone and 30 gold');
+  });
 
   it('never ends on two s, whatever it is', () => {
     expect((Object.keys(ITEMS) as ItemId[]).map((id) => goodName(id, 2)).filter((name) => /ss$/.test(name))).toEqual([]);

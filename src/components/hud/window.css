@@ -21,6 +21,21 @@
     > .ui-title { position: absolute; overflow: hidden; width: 1px; height: 1px; min-height: 0; opacity: 0; }
     > .ui-tabs { margin-right: 3rem; }
   }
+  /* A window with something to look at all the while, and beside it what goes with it, or below it where the screen is higher
+     than wide: both stand still (`game-still`) and only the side scrolls. */
+  .ui-sheet.game-still > .ui-page { overflow: hidden; }
+  .game-two {
+    display: grid; grid-template: minmax(0, 11fr) minmax(0, 9fr) / 100%; gap: .75rem 1.5rem; height: 100%;
+    > .game-side { /* (with a little room round it at the least: what scrolls is cut off at its edge, and a thing's rim lies outside of it) */
+      --spare: max(var(--pad-rim), .25rem);
+      container: side / inline-size; margin: calc(var(--spare) * -1); padding: var(--spare); overflow: auto; scrollbar-width: thin;
+    }
+  }
+  .game-window:not(.small) .game-two { grid-template: 100% / minmax(0, 11fr) minmax(0, 14fr); }
+  @container screen (orientation: landscape) {
+    @container sheet (width >= 30rem) { .game-two { grid-template: 100% / minmax(0, 11fr) minmax(0, 14fr); } }
+  }
+
   @container screen (height < 32rem) { /* a phone held sideways: the world's own buttons open the others */
     .game-window .ui-foot { display: none; }
     .game-window .ui-tabs { --tab-flow: row; --tab-h: 2.5rem; }

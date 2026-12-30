@@ -46,7 +46,8 @@ export const RAISED: Partial<Record<InHand, Stance>> = {
   pickaxe: TOOL, hammer: TOOL, rod: TOOL,
 };
 
-/** The knight of a saved game, in the best of what they own. */
+/** The knight of a saved game, in the best armor they own, with a sword, or else a halberd or a spear: the one of its kind that
+ *  they use. */
 export function knightOf({ character, inventory, pieces = [] }: Pick<SaveGame, 'character' | 'inventory' | 'pieces'>): Knight {
   const weapon = PROUDEST.find((kind) => bestMeleeTierOwned(kind, inventory));
   return {

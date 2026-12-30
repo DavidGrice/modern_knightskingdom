@@ -94,7 +94,9 @@ const wits = [...Array.from({ length: 61 }, (_, i) => i), 75, 100, 250, 1000, 1e
 const anyHaggler: Haggler[] = wits.flatMap((wit) => Array.from({ length: 16 }, (_, k) => (
   { wit, silverTongue: !!(k & 1), honestWeight: !!(k & 2), wanderer: !!(k & 4), floor: k & 8 ? 0.05 : 0 })));
 /** ...and what the market buys of a weapon that is melted down: so many bars */
-const MELTED: Partial<Record<ItemId, [ItemId, number]>> = { halberd: ['iron_bar', 2], spear: ['iron_bar', 1] };
+const MELTED: Partial<Record<ItemId, [ItemId, number]>> = {
+  halberd: ['iron_bar', 2], spear: ['iron_bar', 1], halberd_forged: ['steel_bar', 4], sword_crested: ['silver_bar', 5],
+};
 const anyMarket = Array.from({ length: 11 }, (_, i) => -0.25 + i * 0.05);
 
 describe('the same-market floor', () => {
@@ -105,6 +107,10 @@ describe('the same-market floor', () => {
     for (const o of resold) for (const h of anyHaggler) for (const m of anyMarket) {
       expect(buyQuote(o, m, h) / o.qty).toBeGreaterThan(sellQuote(SELL_PRICES[o.item]!, 1, MARKET_SENSITIVITY, h));
     }
+  });
+
+  it('lies below what a guild asks for a weapon, of whoever cannot haggle', () => {
+    for (const o of GUILDS.flatMap((g) => g.vendor).filter(({ item }) => MELTED[item])) expect([o.item, buyQuote(o, 0, hagglers[0])]).toEqual([o.item, o.price]);
   });
 
   it('is the floor and no more: an offer whose haggled price clears it, or that the market never buys back, costs what it did', () => {
@@ -118,6 +124,6 @@ describe('the same-market floor', () => {
     expect(kept).toBeGreaterThan(0);
     expect(raised).toBeGreaterThan(0);
     // the merchant's own stock at no Wit, on a market at rest: as before
-    expect(BUY_OFFERS.map((o) => buyQuote(o, 0, hagglers[0]))).toEqual([7, 7, 14, 6, 4, 60]);
+    expect(BUY_OFFERS.map((o) => buyQuote(o, 0, hagglers[0]))).toEqual([7, 7, 14, 26, 12, 6, 4, 60]);
   });
 });

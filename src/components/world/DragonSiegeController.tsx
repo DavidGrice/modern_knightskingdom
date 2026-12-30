@@ -185,6 +185,7 @@ export default function DragonSiegeController({ config: cfg }: { config: DragonS
     if (drop) st.addItems({ [drop]: 1 }, 'grant');
     st.notify(routed ? cfg.lines.routed : cfg.lines.sated, true, 'flame');
     if (drop) st.notify(`The dragon left ${aName(ITEMS[drop].name)} behind. It is yours now!`, true);
+    if (routed) st.winDrawing(cfg.boss);
     audio.play('horn', 0.8);
   };
   endRef.current = end;

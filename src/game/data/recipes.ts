@@ -68,6 +68,13 @@ export const RECIPES: Recipe[] = [
     requiresUnlock: 'mining',
   },
   {
+    // (iron with the bad burned out of it; the other metals are bought, found or won)
+    id: 'steel_bar', name: 'Steel Bar', icon: '🔩', output: 'steel_bar', outputCount: 1,
+    cost: { iron_bar: 2, wood: 1 }, station: 'forge', skill: 'smithing', skillXp: 24,
+    requiresUnlock: 'smithing',
+  },
+  // The plain weapons only: the finer ones, and all of another metal, are made to one's own choice (crafting/forge.ts).
+  {
     id: 'sword', name: 'Knight Sword', icon: '⚔️', output: 'sword', outputCount: 1,
     cost: { iron_bar: 3, plank: 1 }, station: 'forge', skill: 'smithing', skillXp: 40,
     requiresUnlock: 'smithing',
@@ -119,49 +126,15 @@ export const RECIPES: Recipe[] = [
     cost: { chestplate_forged: 1, iron_bar: 6, plank: 2 }, station: 'forge', skill: 'smithing', skillXp: 100,
     requiresUnlock: 'smithing',
   },
-  // Wave 49 (C1) · the sword and halberd get the exact same "re-forge the
-  // tier below" chain the chestplate above pioneered: each tier consumes ONE
-  // of the tier under it plus more bar and plank, so the ladder reads as one
-  // weapon you keep improving, never three independent recipes off bare bars
-  // (see combat.ts's MELEE_TIERS header for why the stats stay a fair
-  // tradeoff at every rung). Costs track the chestplate chain's own ratio —
-  // roughly 2x/3.75x raw all-in, 1.5x/2.5x skillXp — rounded to clean
-  // numbers the same way 70/100 aren't exact multiples of chestplate's own
-  // base cost either. Same forge station and `smithing` gate as every other
-  // weapon recipe, so neither jumps the quest line. Spear stays untiered —
-  // a clean future item rather than an invented curve under time pressure.
-  {
-    id: 'sword_forged', name: 'Forge the Sword', icon: '🔗', output: 'sword_forged', outputCount: 1,
-    cost: { sword: 1, iron_bar: 3, plank: 1 }, station: 'forge', skill: 'smithing', skillXp: 60,
-    requiresUnlock: 'smithing',
-  },
-  {
-    id: 'sword_crested', name: 'Crest the Sword', icon: '👑', output: 'sword_crested', outputCount: 1,
-    cost: { sword_forged: 1, iron_bar: 5, plank: 2 }, station: 'forge', skill: 'smithing', skillXp: 100,
-    requiresUnlock: 'smithing',
-  },
-  {
-    id: 'halberd_forged', name: 'Forge the Halberd', icon: '🔗', output: 'halberd_forged', outputCount: 1,
-    cost: { halberd: 1, iron_bar: 4, plank: 3 }, station: 'forge', skill: 'smithing', skillXp: 85,
-    requiresUnlock: 'smithing',
-  },
-  {
-    id: 'halberd_crested', name: 'Crest the Halberd', icon: '👑', output: 'halberd_crested', outputCount: 1,
-    cost: { halberd_forged: 1, iron_bar: 6, plank: 5 }, station: 'forge', skill: 'smithing', skillXp: 140,
-    requiresUnlock: 'smithing',
-  },
   // Wave 50 (C4) · enchanting. NOT another rung on the tier chain above (no
   // `sword`/`halberd` in its own cost, consumes nothing) — a permanent,
   // orthogonal +10% to every blow of that kind of weapon, however it was made
   // (crafting/numbers.ts's RUNE). Priced by dyes.ts's own "how hard to get hold
   // of, not how it looks" logic, using the SAME two ordinary gatherables
   // Tyrian purple (the dearest dye in the realm) spends — herb and flowers —
-  // at higher quantities (8/8 vs. Tyrian's 5/3), plus an iron_bar cost that
-  // deliberately exceeds even the Crested tier's own re-forge cost (6->8
-  // sword, 6->9 halberd) and the highest skillXp of any recipe in the game.
-  // No gold cost: a full read of every recipe above confirms gold is never
-  // spent anywhere in this economy, only earned — inventing that mechanic
-  // here would be new, unproven plumbing this feature doesn't need.
+  // at higher quantities (8/8 vs. Tyrian's 5/3), plus more iron than anything
+  // else on this list asks for, and the highest skillXp of any recipe in it.
+  // No gold: no recipe asks for any (the forge does, for what is made of gold: crafting/forge.ts).
   {
     id: 'sword_rune', name: 'Enchant the Sword', icon: '🔮', output: 'sword_rune', outputCount: 1,
     cost: { iron_bar: 8, herb: 8, flowers: 8 }, station: 'forge', skill: 'smithing', skillXp: 150,

@@ -56,13 +56,10 @@ export type ItemId =
   // are one vocabulary (see CARRIER_ITEM in data/villagers.ts) — a third tier
   // would be added in both places or in neither, never half.
   | 'basket' | 'cart'
-  // Wave 49 (C1) · the sword and halberd tiers above the plain base item,
-  // the same "each tier RE-FORGES the one below" shape the chestplate chain
-  // pioneered (data/recipes.ts's own header comment on that chain explains
-  // why: a countable ItemId per tier is what lets the Forge consume tier N
-  // to make tier N+1). Spear is deliberately NOT tiered this wave — see
-  // combat.ts's own MELEE_TIERS header comment for why scoping it out keeps
-  // the type-vs-type tradeoff table honest under time pressure.
+  // The sword and halberd tiers above the plain one, by which they are counted
+  // and handed out; which metal and jewels are in one, its piece knows
+  // (crafting/pieces.ts). A spear, a crossbow and a longbow are counted as the
+  // one item they are, by whatever drawing they were made.
   | 'sword_forged' | 'sword_crested' | 'halberd_forged' | 'halberd_crested'
   // The 4th rung, above 'crested': bossEncounter.ts's BOSS_LEGENDARY_DROP
   // rolls for one where a boss is beaten (both dragons and Cedric), and a good

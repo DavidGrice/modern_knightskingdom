@@ -44,10 +44,6 @@ void main() {`;
 
 /** Star iron: polished as the great swords are, and etched, so that its crystals show. */
 export class StarIronMaterial extends PolishedMaterial {
-  constructor() {
-    super('#dfe6f5');
-  }
-
   override onBeforeCompile(shader: THREE.WebGLProgramParametersWithUniforms): void {
     super.onBeforeCompile(shader);
     shader.vertexShader = shader.vertexShader
@@ -63,21 +59,19 @@ const plain = (color: string, roughness: number = PLASTIC.roughness) => (
   new THREE.MeshStandardMaterial({ color, metalness: 0, roughness, side: THREE.DoubleSide })
 );
 
-const OF_METAL: Record<Metal, THREE.Material> = {
-  iron: plain('#474134'), // (the original's own gray for blades and shafts)
-  steel: new PolishedMaterial('#a9b0b8'),
-  blued: new PolishedMaterial('#6f8fcf'),
-  silver: new PolishedMaterial(SILVER),
-  gold: new PolishedMaterial(GOLD),
-  black: plain('#0b0b0d', 0.3),
-  star: new StarIronMaterial(),
+/** the colour of each, as one sees it */
+export const METAL_COLOURS: Readonly<Record<Metal, string>> = {
+  iron: '#474134', // (the original's own gray for blades and shafts)
+  steel: '#a9b0b8', blued: '#6f8fcf', silver: '#d3d9df', gold: '#e0b45a', black: '#0b0b0d', star: '#dfe6f5',
 };
+export const GRIP_COLOURS: Readonly<Record<Exclude<Grip, 'plain'>, string>> = { leather: '#4a1c12', ash: '#b08d57', oak: '#5c3b1b' };
 
-const OF_GRIP: Record<Exclude<Grip, 'plain'>, THREE.Material> = {
-  leather: plain('#4a1c12', 0.7),
-  ash: plain('#b08d57'),
-  oak: plain('#5c3b1b'),
+const polished = (metal: Metal) => new PolishedMaterial(METAL_COLOURS[metal]);
+const OF_METAL: Record<Metal, THREE.Material> = {
+  iron: plain(METAL_COLOURS.iron), steel: polished('steel'), blued: polished('blued'), silver: new PolishedMaterial(SILVER), gold: new PolishedMaterial(GOLD),
+  black: plain(METAL_COLOURS.black, 0.3), star: new StarIronMaterial(METAL_COLOURS.star),
 };
+const OF_GRIP: Record<Exclude<Grip, 'plain'>, THREE.Material> = { leather: plain(GRIP_COLOURS.leather, 0.7), ash: plain(GRIP_COLOURS.ash), oak: plain(GRIP_COLOURS.oak) };
 
 const isPolished = (material: THREE.Material) => material instanceof PolishedMaterial;
 

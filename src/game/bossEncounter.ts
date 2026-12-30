@@ -15,7 +15,7 @@
 import { DRAGON_TIER, BLACK_DRAGON_TIER, CEDRIC_SIEGE_TIER, difficultyState } from './difficulty';
 import type { ItemId } from './types';
 
-type BossId = 'dragon' | 'blackDragon' | 'cedric';
+export type BossId = 'dragon' | 'blackDragon' | 'cedric';
 
 interface BossEncounter {
   unlockTier: number;
@@ -54,9 +54,9 @@ interface BossReward { items: Partial<Record<ItemId, number>>; xp: number }
 /** A real reward for winning outright — separate from each siege's own
  *  "weathered it" consolation (left inline, unchanged, per fight). */
 export const BOSS_VICTORY_REWARD: Record<BossId, BossReward> = {
-  dragon: { items: { gold: 25, iron_bar: 1, plank: 3 }, xp: 30 },       // NEW — was nothing
-  blackDragon: { items: { gold: 50, iron_bar: 3, plank: 4 }, xp: 60 }, // moved verbatim, unchanged
-  cedric: { items: { gold: 70, iron_bar: 4, plank: 6, stone: 6 }, xp: 90 }, // NEW: rematch-only reward
+  dragon: { items: { gold: 25, iron_bar: 1, plank: 3, star_bar: 1 }, xp: 30 },
+  blackDragon: { items: { gold: 50, iron_bar: 3, plank: 4, black_bar: 2, star_bar: 2 }, xp: 60 },
+  cedric: { items: { gold: 70, iron_bar: 4, plank: 6, stone: 6, black_bar: 4 }, xp: 90 }, // (each time after the first)
 };
 
 /**

@@ -174,7 +174,7 @@ None of these is known to be felt; they matter as castles and villages grow.
 ## Small wishes
 
 Noted over the months, neither promised nor refused.
-- **For what one builds:** a second arm on the Catapult Turret, better grades of the spear, road plates that quicken the step, plain names for the pieces called "Castle Piece", a market square, a well.
+- **For what one builds:** a second arm on the Catapult Turret, road plates that quicken the step, plain names for the pieces called "Castle Piece", a market square, a well.
 - **For people:** Tam with a bow, weapons for ordinary villagers, a fright when the dragon comes, guards who turn toward a raid, a court that walks, errands at the challenge grounds afterwards.
 - **For your knight:** a key to eat or drink quickly in a fight, a search through all recipes at once, a pause when you switch to another window, people who speak of your calling, perks and errands that depend on it, several saves for one account, deeds among the windows one opens in play.
 - **For places:** more than one dungeon, more settlements than the three, newcomers who settle there, more than six villagers with more names, broken walls at the Old Ruins.

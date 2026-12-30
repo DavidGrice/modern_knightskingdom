@@ -57,9 +57,9 @@ export const MELEE: Record<MeleeWeaponId, MeleeStats> = {
  * What follows holds for a weapon of iron, and for whoever fights by kind and tier alone, as guards do. The player's own also
  * leans by its metal, grip and jewels, in pace and stamina too (crafting/numbers.ts).
  *
- * Wave 49 (C1) · multi-tier sword and halberd, reusing data/armor.ts's own
- * "one tiered slot, re-forge the tier below" shape (a Forged Sword's recipe
- * consumes a base Sword, exactly like a Forged Plate consumes an Iron one).
+ * Wave 49 (C1) · multi-tier sword and halberd, in the shape of data/armor.ts's
+ * own tiers. A better one is made over out of a plainer one, or of nothing
+ * (crafting/forge.ts).
  *
  * The one real difference from armor: MELEE above is a deliberate TYPE-vs-
  * TYPE tradeoff table (this table's own header comment — halberd trades
@@ -72,9 +72,9 @@ export const MELEE: Record<MeleeWeaponId, MeleeStats> = {
  * the ratio between them stays 0.870/0.860/0.854, a near-invariant, not a
  * strictly-better weapon making the sword-vs-halberd choice moot.
  *
- * Spear is deliberately NOT in this table — it stays untiered this wave (see
- * data/recipes.ts's own header comment on the new recipes) — so
- * `meleeStatsOf('spear', ...)` is always the flat MELEE.spear row above.
+ * Spear is deliberately NOT in this table: whoever fights by kind and tier
+ * alone has only the plain one, so `meleeStatsOf('spear', ...)` is always the
+ * flat MELEE.spear row above. (A player's spear has all four drawings.)
  *
  * Wave 50 (C2) · a 4th rung, 'legendary', continues the exact same arithmetic
  * sequence one step further: Wave 49's own three tiers are base/forged/

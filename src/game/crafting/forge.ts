@@ -5,12 +5,14 @@ import type { ItemId, SkillId } from '../types';
 import { goodName, ITEMS } from '../data/items';
 import { levelFromXp } from '../data/ranks';
 import { MELEE_TIER_ORDER } from '../data/melee';
-import type { WeaponSlot } from '../data/weapons';
+import { isMeleeSlot, type WeaponSlot } from '../data/weapons';
 import { missingText } from '../repair';
 import { aName, counted } from '@/lib/words';
-import { itemOf, rung, sameMake, seatsIn, type Design, type Plan } from './designs';
-import { CUTS, JEWELS, jewelItem, type Cut } from './jewels';
-import type { Grip, Metal } from './materials';
+import { PLANS, itemOf, rung, sameMake, seatsIn, type Design, type Plan } from './designs';
+import { royalFor } from './drawings';
+import { CUTS, JEWELS, jewelItem, jewelName, type Cut, type Jewel } from './jewels';
+import type { Weapon } from './pieces';
+import { GRIPS, METALS, OF_GRIP, OF_METAL, type Grip, type Metal } from './materials';
 
 export type Stock = Partial<Record<ItemId, number>>;
 
@@ -105,6 +107,9 @@ const barsWorked = (from: Design | null, to: Design): number => (
 /** Whether it goes through the fire, and so comes out sharp. (Bluing, a new grip and a jewel leave the edge as it was.) */
 export const isForged = (from: Design | null, to: Design): boolean => !from || from.plan !== to.plan || barsWorked(from, to) > 0;
 
+/** How sharp it is when it is done, from 0 to 100. */
+export const sharpAfter = (from: Weapon | null, to: Design): number => (!from || isForged(from, to) ? 100 : from.condition);
+
 /** What a smith learns by it: by all that is new, and by what a finer drawing adds. (Not by another metal: whoever changed it to
  *  and fro would be a master in a day.) */
 export function learnedBy(from: Design | null, to: Design): number {
@@ -126,9 +131,6 @@ export interface Smith {
   xp: Record<SkillId, number>;
 }
 
-/** the drawing that a royal one of its kind is made by */
-export const royalFor = (kind: WeaponSlot) => `royal_${kind}` as const;
-
 /** Why they cannot work by that drawing; null if they can. */
 function whyNotBy({ kind, plan }: Pick<Design, 'kind' | 'plan'>, { inventory, unlocks, xp }: Smith): string | null {
   if (!unlocks.includes('smithing')) return 'You have yet to learn smithing.';
@@ -149,4 +151,42 @@ export function whyNot(from: Design | null, to: Design, smith: Smith): string | 
   if (to.jewels.length > seats) return seats ? `There is only room in it for ${counted(seats, 'jewel')}.` : 'There is no room in it for a jewel.';
   const missing = missingText(workOn(from, to).takes, smith.inventory);
   return missing ? `You need ${missing}.` : null;
+}
+
+/** All that a window of the forge has to say of a weapon that somebody is deciding on. */
+export interface Offer {
+  /** `not`: why they cannot work by it, if they cannot; `less`: it is plainer than the one they would make over */
+  plans: { it: Plan; name: string; seats: number; says: string; not: string | null; less: boolean }[];
+  /** ...each with what they have of the stuff it is made of */
+  metals: { it: Metal; name: string; has: Stock }[];
+  grips: { it: Grip; name: string; has: Stock }[];
+  /** every jewel there is, and how many of it they have besides those that are in the weapon already */
+  jewels: { it: Jewel; name: string; have: number }[];
+  /** how many jewels there is room for in it */
+  seats: number;
+  /** what it takes, and what is left over for them to keep */
+  work: Work;
+  /** why it cannot be made as it is now, if it cannot */
+  not: string | null;
+}
+
+/** ...of `to`, made of `from` or from nothing. */
+export function offerFor(from: Design | null, to: Design, smith: Smith): Offer {
+  const work = workOn(from, to), have = (item: ItemId) => smith.inventory[item] ?? 0;
+  return {
+    plans: MELEE_TIER_ORDER.map((plan) => {
+      const less = !!from && rung(plan) < rung(from.plan), seats = seatsIn({ plan, metal: to.metal });
+      return { it: plan, name: PLANS[plan].drawing, seats, says: seats ? `Room for ${counted(seats, 'jewel')}` : 'No room for a jewel', not: less ? FINER : whyNotBy({ kind: to.kind, plan }, smith), less };
+    }),
+    metals: METALS.map((metal) => ({ it: metal, name: OF_METAL[metal].name, has: { [BAR[metal].item]: have(BAR[metal].item) } })),
+    // (leather saves the arm that strikes, and a shot takes nothing out of anybody)
+    grips: GRIPS.filter((grip) => grip !== 'leather' || isMeleeSlot(to.kind)).map((grip) => ({ it: grip, name: OF_GRIP[grip].name, has: Object.fromEntries(entries(WRAP[grip]).map(([item]) => [item, have(item)])) })),
+    jewels: JEWELS.map((jewel) => {
+      const item = jewelItem(jewel);
+      return { it: jewel, name: jewelName(jewel), have: Math.max(0, have(item) - (work.takes[item] ?? 0) + (work.leaves[item] ?? 0)) };
+    }),
+    seats: seatsIn(to),
+    work,
+    not: whyNot(from, to, smith),
+  };
 }

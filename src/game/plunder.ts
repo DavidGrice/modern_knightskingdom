@@ -9,9 +9,8 @@ import type { EnemyData } from './combat';
 import type { ItemId } from './types';
 import type { GameState } from './store/gameStore';
 import { BULK_GOODS } from './storage';
-import { amountOf } from './data/items';
+import { goodsWords } from './data/items';
 import { onSessionReset } from './store/sessionHooks';
-import { listed } from '@/lib/words';
 
 /** goods by kind and count */
 export type Goods = Partial<Record<ItemId, number>>;
@@ -44,10 +43,7 @@ export function addGoods(into: Goods, goods: Goods | undefined): Goods {
 
 /** "12 Wood Logs and 8 Stone" — the most first, as a kill's haul reads (combat/kill.ts) */
 export function goodsNamed(goods: Goods): string {
-  return listed((Object.entries(goods) as [ItemId, number][])
-    .filter(([, n]) => n > 0)
-    .sort((a, b) => b[1] - a[1])
-    .map(([id, n]) => amountOf(id, n)));
+  return goodsWords(Object.fromEntries(Object.entries(goods).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1])));
 }
 
 /** this raid's goods so far: what got away with its thieves, and what was taken back from the fallen — emptied when

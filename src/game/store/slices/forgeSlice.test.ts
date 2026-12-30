@@ -176,6 +176,25 @@ describe('a jewel', () => {
   });
 });
 
+describe('a royal drawing', () => {
+  it('is won of whoever has one that the player lacks, and is said', () => {
+    begin({ notify: (text: string) => { said.push(text); } });
+    for (let i = 0; i < 6; i++) game().winDrawing('cedric');
+    expect([has('royal_halberd'), has('royal_sword'), has('royal_spear'), has('royal_crossbow'), has('royal_longbow')]).toEqual([1, 1, 1, 1, 1]);
+    expect(said).toHaveLength(5); // (the sixth time there was none left to win)
+    expect(said[0]).toBe('You found a Royal Halberd Drawing among the spoils. A good smith can work by it at the forge.');
+  });
+
+  it("is Cedric's to lose each time he is taken, and black iron with it: more the first time", () => {
+    begin();
+    game().markCedricDefeated(null);
+    expect([has('royal_halberd'), has('royal_sword'), has('black_bar')]).toEqual([1, 0, 8]);
+    game().freeCedric();
+    game().markCedricDefeated(null);
+    expect([has('royal_halberd'), has('royal_sword'), has('black_bar')]).toEqual([1, 1, 12]);
+  });
+});
+
 describe('whatever one does at the forge', () => {
   it('nothing comes of nothing, and the counts say the same as the pieces', () => {
     const rnd = mulberry32(12), all = WEAPON_SLOTS.flatMap((kind) => [...everyDesign(kind)].filter((_, i) => i % 97 === 0));

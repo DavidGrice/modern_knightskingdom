@@ -9,9 +9,10 @@ import RotatablePreview from '../character/RotatablePreview';
 import AllegianceMeter from './AllegianceMeter';
 import { Armour } from '../character/gear/armor';
 import { Armed } from '../character/gear/held';
+import { inHand } from '@/game/crafting/pieces';
 import { EDIBLES, ITEMS, UTILITY_POTIONS, consumeVerb } from '@/game/data/items';
 import { CHESTPLATES, bestChestplateOwned } from '@/game/data/armor';
-import { bestMeleeTierOwned, combatState, ownsMeleeSlot, readyWeapon, weaponInHand, weaponSlotOfItem, type WeaponSlot } from '@/game/combat';
+import { combatState, ownsMeleeSlot, readyWeapon, weaponInHand, weaponSlotOfItem, type WeaponSlot } from '@/game/combat';
 import { worldEnv } from '@/game/env';
 import { audio } from '@/lib/audio';
 import { aName } from '@/lib/words';
@@ -32,7 +33,7 @@ import { gameClock } from '@/game/clock';
 function EquipmentSection() {
   const named = useControlNames();
   const character = useGameStore((s) => s.character);
-  const inventory = useGameStore((s) => s.inventory);
+  const inventory = useGameStore((s) => s.inventory), pieces = useGameStore((s) => s.pieces);
   const [active, setActive] = useState(weaponInHand);
 
   useEffect(() => {
@@ -51,10 +52,6 @@ function EquipmentSection() {
   const hasLongbow = (inventory.longbow ?? 0) > 0;
   const hasHalberd = ownsMeleeSlot('halberd', inventory);
   const hasSpear = (inventory.spear ?? 0) > 0;
-  // the best tier of each currently owned, for the paperdoll's own held
-  // model — mirrors how `plate` (below) already reads the best chestplate
-  const swordTier = bestMeleeTierOwned('sword', inventory) ?? 'base';
-  const halberdTier = bestMeleeTierOwned('halberd', inventory) ?? 'base';
   const hasHelmet = (inventory.helmet ?? 0) > 0;
   // Wave 9 · armor is tiered now (data/armor.ts). There is no armor equip
   // slot — owning a plate IS wearing it, the same rule armorReduction uses —
@@ -97,7 +94,7 @@ function EquipmentSection() {
                 tile below is visibly answered by the figure, not just by a
                 highlight — falls back to the sword the way it always did */}
             <Armed
-              rig={rig} tier={active === 'halberd' ? halberdTier : swordTier}
+              rig={rig} design={inHand(pieces, active)}
               arms={{ weapon: active === 'sword' && !hasSword ? 'fists' : active, shield: hasShield && active !== 'longbow' }}
             />
             <Armour rig={rig} helmet={hasHelmet} plate={plate?.id ?? null} />

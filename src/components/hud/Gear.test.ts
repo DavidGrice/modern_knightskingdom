@@ -14,7 +14,7 @@ import { useAppStore } from '@/game/store/appStore';
 import { useGameStore } from '@/game/store/gameStore';
 import { audio } from '@/lib/audio';
 import { framesByHand } from '@/testing/frames';
-import { begin } from '@/testing/session';
+import { begin, game } from '@/testing/session';
 import Gear from './Gear';
 
 const { later } = framesByHand();
@@ -125,6 +125,12 @@ describe('what is said over it', () => {
     act(() => useGameStore.setState({ targetKind: 'fishing' }));
     later();
     expect(said()![0]).toBe('Fishing Rod');
+    act(() => {
+      useGameStore.setState({ targetKind: null, unlocks: ['smithing'], inventory: { steel_bar: 3, plank: 1, ruby_clear: 1 } });
+      game().forge({ kind: 'sword', plan: 'base', metal: 'steel', grip: 'plain', jewels: [{ stone: 'ruby', cut: 'clear' }] });
+    });
+    take('sword');
+    expect([said()![0], hangs()]).toEqual(['Steel Sword of Embers', ['Steel Sword of Embers, key 1, in hand']]);
   });
 
   it('is told for a while when they have taken another in hand, with the control it takes', () => {

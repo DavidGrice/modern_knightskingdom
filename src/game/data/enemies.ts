@@ -136,6 +136,7 @@ export const LOOT_TABLES: Record<EnemyKind, LootEntry[]> = {
     { item: 'gold', min: 2, max: 6, chance: 0.5 },
     { item: 'bread', min: 1, max: 1, chance: 0.25 },
     { item: 'bolt', min: 2, max: 5, chance: 0.2 },
+    { item: 'leather', min: 1, max: 1, chance: 0.2 },
   ],
   gilbert: LEADERS_PURSE,
   captain: LEADERS_PURSE,
@@ -149,6 +150,7 @@ export const LOOT_TABLES: Record<EnemyKind, LootEntry[]> = {
     { item: 'iron_ore', min: 1, max: 2, chance: 0.6 },
     { item: 'iron_bar', min: 1, max: 1, chance: 0.3 },
     { item: 'chestplate', min: 1, max: 1, chance: 0.1 },
+    { item: 'silver_bar', min: 1, max: 1, chance: 0.25 },
   ],
   // Wave 36 (A3): one of Cedric's own war party, riding his own tethered
   // chargers — a better kit than the men who walk, mirroring gilbert's table
@@ -157,6 +159,7 @@ export const LOOT_TABLES: Record<EnemyKind, LootEntry[]> = {
     { item: 'plank', min: 2, max: 4, chance: 0.7 },
     { item: 'gold', min: 5, max: 14, chance: 0.8 },
     { item: 'helmet', min: 1, max: 1, chance: 0.15 },
+    { item: 'black_bar', min: 1, max: 1, chance: 0.35 }, // (as his smiths forge it)
   ],
   // Wave 37 · a hedge witch travels light — herbs and a little coin, the
   // occasional stray bolt off a raider she rode with
@@ -171,12 +174,14 @@ export const LOOT_TABLES: Record<EnemyKind, LootEntry[]> = {
     { item: 'gold', min: 4, max: 10, chance: 0.75 },
     { item: 'shield', min: 1, max: 1, chance: 0.12 },
     { item: 'chestplate', min: 1, max: 1, chance: 0.08 },
+    { item: 'black_bar', min: 1, max: 1, chance: 0.35 },
   ],
   // an engineer's tools and pay, mirroring gilbert/mountedRaider's own shape
   siegeCrew: [
     { item: 'iron_bar', min: 1, max: 2, chance: 0.8 },
     { item: 'plank', min: 2, max: 4, chance: 0.7 },
     { item: 'gold', min: 3, max: 8, chance: 0.6 },
+    { item: 'black_bar', min: 1, max: 2, chance: 0.35 },
   ],
 };
 

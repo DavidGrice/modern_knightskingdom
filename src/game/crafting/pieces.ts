@@ -9,6 +9,7 @@ import type { CompanionState, ItemId, Villager } from '../types';
 import { CHESTPLATE_ITEM, chestplateTierOf } from '../data/armor';
 import { MELEE, type MeleeTier } from '../data/melee';
 import { loadoutNeeds } from '../data/villagers';
+import { isWeapon, type WeaponSlot } from '../data/weapons';
 import { COUNTED, PLANS, itemOf, rung, type Design, type Kind, type Plan } from './designs';
 import { CUTS, STONES } from './jewels';
 import { GRIPS, METALS } from './materials';
@@ -24,6 +25,12 @@ export interface Piece extends Omit<Design, 'kind'> {
   /** the player has chosen this one of its kind to use, whatever else they have, and until it is somebody else's */
   chosen?: true;
 }
+
+/** a weapon among them */
+export type Weapon = Piece & { kind: WeaponSlot };
+export const isWeaponPiece = (piece: Piece): piece is Weapon => isWeapon(piece.kind);
+/** how it was made, without which of them it is */
+export const designOf = ({ kind, plan, metal, grip, jewels }: Weapon): Design => ({ kind, plan, metal, grip, jewels });
 
 export const SATCHEL = 'satchel', ARMORY = 'armory', TAM = 'tam';
 

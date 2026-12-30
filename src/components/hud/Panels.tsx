@@ -20,6 +20,7 @@ import BestiaryPanel from './BestiaryPanel';
 import InventoryPanel from './InventoryPanel';
 import CraftingPanel from './CraftingPanel';
 import AbilitiesWindow from './abilities/AbilitiesWindow';
+import ForgeWindow from './forge/ForgeWindow';
 import ParleyPanel from './ParleyPanel';
 import GuildPanel from './GuildPanel';
 import RaidReportPanel from './RaidReportPanel';
@@ -46,6 +47,10 @@ function closeBrokenPanel() {
   st.notify('That panel broke and was closed. The game goes on.');
 }
 
+function Station() {
+  return useGameStore((s) => s.activeStation === 'forge') ? <ForgeWindow /> : <StationMenuPanel />;
+}
+
 function Panel({ panel }: { panel: PanelId }) {
   if (panel !== 'none') crashIfArmed('panel');
   switch (panel) {
@@ -62,7 +67,7 @@ function Panel({ panel }: { panel: PanelId }) {
     case 'parley': return <ParleyPanel />;
     case 'guild': return <GuildPanel />;
     case 'npcEquip': return <NpcEquipPanel />;
-    case 'stationMenu': return <StationMenuPanel />;
+    case 'stationMenu': return <Station />;
     case 'keepSocket': return <KeepSocketPanel />;
     case 'buildingMenu': return <BuildingMenuPanel />;
     case 'workshop': return <WorkshopPanel />;

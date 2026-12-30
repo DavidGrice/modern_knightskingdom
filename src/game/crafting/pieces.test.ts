@@ -89,27 +89,21 @@ describe('a thing of its own', () => {
     expect([at('m1'), at('m3')]).toEqual([ARMORY, SATCHEL]);
   });
 
-  it('goes the bluntest first, of those that are alike: the sharp one is not given away, nor forged into another', () => {
+  it('goes the bluntest first, of those that are alike: the sharp one is not given away', () => {
     const plain = { metal: 'iron', grip: 'plain' } as const;
     holding(own({ ...plain, id: 'm1', condition: 2 }), own({ ...plain, id: 'm2', condition: 100 }));
     expect(game().durability.sword).toBe(2);
     game().donateToArmory('sword', 1);
     expect([at('m1'), at('m2'), game().durability.sword]).toEqual([ARMORY, SATCHEL, 100]);
-    holding(own({ ...plain, id: 'm1', condition: 2 }), own({ ...plain, id: 'm2', condition: 100 }));
-    useGameStore.setState((s) => ({ inventory: { ...s.inventory, iron_bar: 9, plank: 9 }, armory: {}, unlocks: ['smithing'] }));
-    game().craft('sword_forged');
-    expect(game().pieces.map((p) => [p.id, p.plan, p.condition])).toEqual([['m1', 'forged', 100], ['m2', 'base', 100]]);
   });
 
   it('stays what it is when a better one is forged of it: of its own metal, with what is set in it, and sharp again', () => {
-    const forging = RECIPES.find((r) => r.output === 'sword_forged')!;
     const ruby = { stone: 'ruby', cut: 'perfect' } as const;
-    for (const [piece, metal] of [[own({ jewels: [ruby], condition: 0 }), 'star'], [own({ metal: 'iron', grip: 'plain', jewels: [], condition: 0 }), 'blued']] as const) {
+    for (const [piece, metal] of [[own({ kind: 'chestplate', jewels: [ruby], condition: 0 }), 'star'], [own({ kind: 'chestplate', metal: 'iron', grip: 'plain', condition: 0 }), 'blued']] as const) {
       holding(piece);
-      useGameStore.setState((s) => ({ inventory: { ...s.inventory, iron_bar: 9, plank: 9 }, unlocks: [forging.requiresUnlock!] }));
-      expect(game().craft('sword_forged')).toBe(true);
+      useGameStore.setState((s) => ({ inventory: { ...s.inventory, iron_bar: 9, plank: 9 }, unlocks: ['smithing'] }));
+      expect(game().craft('chestplate_forged')).toBe(true);
       expect(game().pieces).toEqual([{ ...piece, plan: 'forged', metal, condition: 100 }]);
-      expect(game().durability.sword).toBe(100);
     }
   });
 

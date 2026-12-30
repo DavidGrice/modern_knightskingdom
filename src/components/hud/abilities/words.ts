@@ -1,20 +1,15 @@
 // What the window of the abilities says: plain sentences, made from the rules' own numbers.
 import { TALENTS, TALENT_BY_ID, type TalentDef } from '@/game/data/skillTree';
-import { amountOf } from '@/game/data/items';
 import { SKILLS } from '@/game/data/ranks';
 import { PATTERN_GIFTS, giftWords, type Gifts } from '@/game/mosaic/gifts';
-import type { Goods } from '@/game/mosaic/makings';
 import { TALENT_LEVELS, plateOf, skillsIn, type PlateId } from '@/game/mosaic/plates';
 import { FIELD, type Field, type Reading } from '@/game/mosaic/read';
 import type { PatternId } from '@/game/mosaic/shields';
-import type { ItemId, SkillId } from '@/game/types';
+import type { SkillId } from '@/game/types';
 import { counted, listed } from '@/lib/words';
 
 export const skillName = (id: SkillId): string => SKILLS.find((skill) => skill.id === id)!.name;
 export const talentsOfSkill = (id: SkillId): TalentDef[] => TALENTS.filter((talent) => talent.skill === id);
-
-/** "12 Wood Logs and 4 Iron Bars" */
-export const goodsWords = (goods: Goods): string => listed(Object.entries(goods).map(([id, many]) => amountOf(id as ItemId, many)));
 
 /** what something gives, where it stands beside a name and not in a sentence */
 export const giftInShort = (gift: Partial<Gifts>): string => giftWords(gift).slice(0, -1);

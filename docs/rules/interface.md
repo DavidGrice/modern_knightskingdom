@@ -10,10 +10,12 @@
 Windows that are not made of the kit yet still break the rules below. You can tell them by their code: they stand in a `PanelFrame` or a `PopupFrame`, or take nothing from `ui/kit` (the travel map, the build view's bar, the minimap). Bring such a window into the kit rather than copy from it.
 
 ## Windows over the world
-- A window that one opens while playing stands in a `GameWindow` (`components/hud/GameWindow.tsx`): a title, its tabs, its page, and at its foot the row of windows that belong together (`WINDOWS`: a new one is a row there). The frame knows nothing of what is in it. So far only the abilities window uses it; the others follow.
+- A window that one opens while playing stands in a `GameWindow` (`components/hud/GameWindow.tsx`): a title, its tabs, its page, and at its foot the row of windows that belong together (`WINDOWS`: a new one is a row there). The frame knows nothing of what is in it. So far the abilities and the forge use it; the others follow.
 - There is no veil: the world goes on behind it. It takes the keyboard's focus as it opens and gives it back as it closes, and it is shut by its button, its own key or Escape. A window that has something to let go of first, such as a plate in the hand, says so with `useLetGo`: then Escape and a gamepad's B do that, and close the window the next time.
-- Its place is in `window.css`. On a computer it leaves the notices their column at the right; in a small window (`small`, by `hud/folds.ts`) it covers nearly everything. Measure what is inside it by the containers `sheet` and `screen`, not by the browser's window.
-- A gamepad finds its buttons by the class `game-window`. Do not give a new window the class `game-panel`: the older stylesheets paint that one.
+- Its place is in `window.css`. On a computer it leaves the notices their column at the right; in a small window (`small`, by `hud/folds.ts`) it covers nearly everything. Measure what is inside it by the containers `sheet` and `screen`, not by the browser's window. Only where something is to stand in quite another place in a small window does its code ask `useSmall()`.
+- A window that shows a thing all the while, and beside it what one can choose or read about it, takes the class `game-still` and lays its page out as `game-two` with a `game-side`: the thing stands still and the side scrolls. Where the window is higher than wide, the side is below.
+- A thing of the game that is to be seen in a window (a weapon, a face) stands in a `View` (`components/hud/shared/View.tsx`): a small canvas of its own with the light of the style that is worn, which draws only when what is in it asks for it. Whatever turns by itself in it stands still for whoever wants less motion (`calm()`).
+- A gamepad finds its buttons, and each choice of a `Seg`, by the class `game-window`. Do not give a new window the class `game-panel`: the older stylesheets paint that one.
 
 ## Screens
 - No emoji: the marks are in `src/lib/marks.ts` and drawn by `ui/icons/Icon`. No `title=` tooltips. No `confirm` or `alert`: use `ask({...})`.

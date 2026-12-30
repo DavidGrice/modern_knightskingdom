@@ -20,7 +20,7 @@ const TABS: readonly Tab<PageId>[] = [
 export default function AbilitiesWindow() {
   const [page, setPage] = useState<PageId>('shield'), Page = PAGES[page], steps = useSteps();
   return (
-    <GameWindow title="Abilities" page={TABS.find(({ id }) => id === page)!.name} className={page === 'strengths' ? undefined : 'ab-still'} tabs={<Tabs label="Abilities" tabs={TABS} on={page} onPick={setPage} />}>
+    <GameWindow title="Abilities" page={TABS.find(({ id }) => id === page)!.name} className={page === 'strengths' ? undefined : 'game-still'} tabs={<Tabs label="Abilities" tabs={TABS} on={page} onPick={setPage} />}>
       <Page steps={steps} />
     </GameWindow>
   );

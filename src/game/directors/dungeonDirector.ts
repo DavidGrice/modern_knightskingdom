@@ -7,6 +7,10 @@ import { playerState } from '@/game/playerState';
 import { audio } from '@/lib/audio';
 import { dungeonState, SURVIVE_DURATION_MS, SURVIVE_CADENCE_MS, ESCORT_EXTRACTION_RADIUS } from '@/game/dungeon';
 import { gameClock } from '../clock';
+import { amountOf } from '../data/items';
+
+/** of the iron that fell out of the sky, for whoever has cleared all of it: it lay there since */
+const STAR_BARS = 2;
 
 export function dungeonDirector(st: GameState): boolean {
   // the Sealed Crypt (Phase 17) is its own curated encounter space — spawn
@@ -103,7 +107,7 @@ export function dungeonDirector(st: GameState): boolean {
       layout.rewarded = true;
       const rooms = layout.rooms.length;
       const gold = 20 + rooms * 8;
-      st.addItems({ gold, iron_ore: 2 + rooms, stone: 4 + rooms * 2 }, 'grant');
+      st.addItems({ gold, iron_ore: 2 + rooms, stone: 4 + rooms * 2, star_bar: STAR_BARS }, 'grant');
       st.addXp('combat', 30 + rooms * 10);
       st.recordDungeonClear();
       // a full clear salvages real gear off the fallen for the garrison
@@ -113,7 +117,7 @@ export function dungeonDirector(st: GameState): boolean {
       st.grantArmory('helmet', 1);
       st.grantArmory('chestplate', 1);
       st.grantArmory('halberd', 1);
-      st.notify(`The Sealed Crypt is cleared! You get ${gold} gold, stone and iron ore, and a helmet, a chestplate and a halberd for the Armory.`, true, 'key');
+      st.notify(`The Sealed Crypt is cleared! You get ${gold} gold, stone, iron ore and ${amountOf('star_bar', STAR_BARS)}, and a helmet, a chestplate and a halberd for the Armory.`, true, 'key');
       audio.play('treasure', 0.85);
     }
     return true; // the tick then skips the homestead-only spawn systems entirely while inside

@@ -80,6 +80,7 @@ export default function CraftingPanel() {
         <div className="loading-note">Stand near a {STATION_LABELS[tab]} to craft these — browsing only for now.</div>
       )}
       {tab === 'workbench' && <RepairSection here={atWorkbench} where />}
+      {tab === 'forge' && <div className="loading-note">Finer weapons, of other metals and with jewels in them, are made at the forge itself.</div>}
       {visible.length === 0 && <div className="loading-note">No recipes match.</div>}
       {visible.map((r) => {
         const lockedByQuest = !!r.requiresUnlock && !unlocks.includes(r.requiresUnlock);

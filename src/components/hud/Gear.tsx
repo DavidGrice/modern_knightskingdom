@@ -5,9 +5,10 @@ import { useEffect, useRef, useState } from 'react';
 import { Slot } from '@/components/ui/kit';
 import { useControlNames } from '@/components/ui/useControlNames';
 import { bowDrawn, combatState, activeRanged, nextWeapon, onBattlement, ownsWeapon, readyWeapon, weaponInHand } from '@/game/combat';
+import { inHand } from '@/game/crafting/pieces';
+import { nameOf } from '@/game/crafting/words';
 import { crewState } from '@/game/crew';
 import { ITEMS } from '@/game/data/items';
-import { meleeTierItem } from '@/game/data/melee';
 import { WEAPON_SLOTS, WEAPON_WAYS, type WeaponSlot } from '@/game/data/weapons';
 import { controlLabel, resolveInputDevice } from '@/game/inputMode';
 import { playerHolds, type PlayerHolds } from '@/game/inHand';
@@ -25,10 +26,10 @@ const TOOLS = [['axe', 'axe'], ['pickaxe', 'pickaxe'], ['fishing_rod', 'rod']] a
 const TOLD = 4000;
 
 /** the name of what is in their hands */
-function called({ has, tier }: PlayerHolds): string {
+function called({ has, design }: PlayerHolds): string {
   if (has === 'fists') return 'Bare fists';
   if (has === 'lance') return 'Tourney Lance';
-  return ITEMS[has === 'rod' ? 'fishing_rod' : has === 'sword' || has === 'halberd' ? meleeTierItem(has, tier) ?? has : has].name;
+  return design ? nameOf(design) : ITEMS[has === 'rod' ? 'fishing_rod' : has].name;
 }
 
 /** what they are doing with it */
@@ -60,7 +61,7 @@ function InHand({ holds }: { holds: PlayerHolds }) {
 
 /** `touch`: a finger takes the weapons, not a key. `short`: only they are there, and nothing is said about them. */
 export default function Gear({ touch, short }: { touch: boolean; short: boolean }) {
-  const stock = useGameStore((s) => s.inventory), active = useGameStore((s) => s.activeInputDevice);
+  const stock = useGameStore((s) => s.inventory), pieces = useGameStore((s) => s.pieces), active = useGameStore((s) => s.activeInputDevice);
   const settings = useAppStore((s) => s.settings), device = resolveInputDevice(settings.inputMode, active);
   // (whoever stands at an engine has both hands on it)
   const holds = useReading(() => (crewState.engineId ? null : playerHolds())), next = useReading(nextWeapon);
@@ -75,11 +76,11 @@ export default function Gear({ touch, short }: { touch: boolean; short: boolean 
       {holds && !short && <InHand holds={holds} />}
       <div className="ui-belt" role="group" aria-label="Weapons and tools">
         {WEAPON_SLOTS.filter((slot) => ownsWeapon(slot, stock)).map((slot) => {
-          const fists = slot === 'sword' && !!holds && holds.has === 'fists', needs = SHOOTS[slot];
+          const fists = slot === 'sword' && !!holds && holds.has === 'fists', needs = SHOOTS[slot], own = inHand(pieces, slot);
           return (
             <Slot
               atOnce
-              key={slot} mark={fists ? 'hand' : ITEMS[slot].mark ?? 'sword'} name={fists ? 'Bare fists' : ITEMS[slot].name}
+              key={slot} mark={fists ? 'hand' : ITEMS[slot].mark ?? 'sword'} name={fists ? 'Bare fists' : own ? nameOf(own) : ITEMS[slot].name}
               many={needs && (stock[needs] ?? 0)} cap={cap(slot)} on={fists || holds?.has === slot} onPress={touch ? () => readyWeapon(slot) : undefined}
             />
           );

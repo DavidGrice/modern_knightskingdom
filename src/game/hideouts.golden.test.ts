@@ -118,11 +118,11 @@ describe('golden: the raid on the homestead', () => {
     homestead();
     expect(count()).toMatchInlineSnapshot(`
       {
-        "last": 0.6059174337424338,
+        "last": 0.9291347877588123,
         "tally": {
           "gilbert+bandit$+bandit": 300,
-          "ladder": 72,
-          "ram": 102,
+          "ladder": 100,
+          "ram": 122,
         },
       }
     `);
@@ -138,12 +138,12 @@ describe('golden: the raid on the homestead', () => {
     homestead({ completedQuests: ['knights_arms'] });
     expect(count()).toMatchInlineSnapshot(`
       {
-        "last": 0.6059174337424338,
+        "last": 0.9291347877588123,
         "tally": {
           "cedric+bandit$+bandit": 112,
           "gilbert+bandit$+bandit": 188,
-          "ladder": 71,
-          "ram": 106,
+          "ladder": 92,
+          "ram": 122,
         },
       }
     `);
@@ -154,10 +154,10 @@ describe('golden: the raid on the homestead', () => {
     homestead({ alliance: 'cedric', completedQuests: ['knights_arms'] });
     expect(count()).toMatchInlineSnapshot(`
       {
-        "last": 0.5226315942127258,
+        "last": 0.07437685877084732,
         "tally": {
-          "ladder": 59,
-          "ram": 117,
+          "ladder": 87,
+          "ram": 126,
           "royal+royal$+royal": 300,
         },
       }
@@ -175,8 +175,8 @@ describe('golden: the raid on the homestead', () => {
     expect(raid(1)).toMatchInlineSnapshot(`
       {
         "kinds": "gilbert+bandit$+bandit+bandit$+bandit+bandit$",
-        "ladder": false,
-        "next": 0.11480565904639661,
+        "ladder": true,
+        "next": 0.039448006078600883,
         "notes": [
           "The horn sounds! Raiders are coming from the south, the west and the southeast. You have 30 seconds to get ready.",
           "Gilbert the Bad leads a raid on your homestead!",
