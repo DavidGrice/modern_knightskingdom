@@ -19,7 +19,7 @@ export default function MenuTabs() {
     <div className="menu-tabs">
       {WINDOWS.map((t) => (
         <button key={t.id} className={panel === t.id ? 'active' : ''} onClick={() => setPanel(t.id)}>
-          <span className="mt-icon"><Icon name={t.mark} size="18px" /></span> {t.name} <span className="mt-key">{codeLabel(keybinds[t.action])}</span>
+          <span className="mt-icon"><Icon name={t.mark} size="16px" /></span> {t.name} <span className="mt-key">{codeLabel(keybinds[t.action])}</span>
         </button>
       ))}
     </div>
