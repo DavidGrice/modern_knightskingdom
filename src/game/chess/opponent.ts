@@ -3,11 +3,11 @@
 //
 // It is told how strong it is to play. A page sees what he can take and little more, overlooks a good part even of that, and
 // is easily pleased; a squire looks a few moves ahead; a knight thinks for a second or two and plays the best he has found.
-// It holds up whatever it runs in for as long as it thinks, so it is to run beside the game, in a worker.
+// It holds up whatever it runs in for as long as it thinks, so it runs beside the game, in a worker (thinker.ts).
 import { pickWith } from '@/lib/rng';
-import { keyOf } from './match';
+import { keyOf, matchFrom } from './match';
 import {
-  BISHOP, KING, KNIGHT, PAWN, QUEEN, ROOK, becomesOf, copyOf, fromOf, inCheck, make, movesOf, toOf, unmake, waysOf, type Move, type Position,
+  BISHOP, KING, KNIGHT, PAWN, QUEEN, ROOK, becomesOf, copyOf, fromOf, inCheck, make, movesOf, toOf, unmake, waysOf, written, type Move, type Position,
 } from './position';
 
 export type Strength = 'page' | 'squire' | 'knight';
@@ -164,4 +164,10 @@ export function think(from: Position, seen: readonly string[], strength: Strengt
     }
   } catch (up) { if (up !== TIME_UP) throw up; } // (what has been looked at as far as the others counts)
   return pickWith(rnd, moves.filter(({ score }) => score >= moves[0].score - careless)).move;
+}
+
+/** What somebody so strong plays after these moves, as it is written down (match.ts's `kept`); null if there is nothing to play. */
+export function answerTo(moves: string, strength: Strength): string | null {
+  const { position, seen, end } = matchFrom(moves), move = end ? null : think(position, seen, strength, { now: () => performance.now(), rnd: Math.random });
+  return move === null ? null : written(move);
 }

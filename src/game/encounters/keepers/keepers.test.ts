@@ -7,6 +7,8 @@ import { answer, goTo, roadGoesOn, talk } from '@/testing/road';
 import { mountScene, type Mounted } from '@/testing/scene';
 import { begin, game } from '@/testing/session';
 import { hollowAt } from '../../brickwork/rock';
+import { living } from '../../chess/board';
+import { matchFrom } from '../../chess/match';
 import { STONES } from '../../crafting/jewels';
 import { CHAMBERS, heightOf, STUD } from '../../deeps/plan';
 import { worldEnv } from '../../env';
@@ -199,6 +201,31 @@ describe("in the Queen's Gardens", () => {
     expect(talk()!.words).toContain('the hedges have made way');
     talk()!.leave();
     expect(gold()).toBe(before + 40);
+  });
+
+  it('Old Wystan says how the game stands that is being played there, by who has lost what', () => {
+    roadGoesOn(0.5);
+    const board = living.board!, ask = (moves: string, over: typeof board.over = null) => {
+      Object.assign(board, { match: matchFrom(moves), over });
+      called('Old Wystan').offers!.take();
+      answer('Who is winning');
+      const { words } = talk()!;
+      talk()!.leave();
+      return words;
+    };
+    expect(ask('')).toContain('Nobody yet');
+    expect(ask('e2e4 d7d5 e4d5 d8d5')).toBe('Nobody. White has lost one and black one. Both of me are quite pleased with it.');
+    expect(ask('e2e4 d7d5 e4d5 d8d5 b1c3 a7a6 c3d5')).toMatch(/^White, and by a good deal\. White has lost one and black two\./);
+    expect(ask('e2e4 e7e5 d1h5 g7g6 a2a3 g6h5')).toMatch(/^Black, and by a good deal\. White has lost one and black nobody\./);
+    expect(ask('f2f3 e7e5 g2g4 d8h4', { winner: 'black' })).toBe('That one is over. Black has won, and I had it coming.');
+    expect(ask('e2e4', { winner: null })).toContain('nobody has won it');
+    called('Old Wystan').offers!.take();
+    answer('Does nobody');
+    expect(talk()!.words).toContain('bows');
+    answer('Do they stand');
+    expect(talk()!.words).toContain('By night they sit down');
+    answer('Good day');
+    expect(talk()).toBeNull();
   });
 
   it('everybody else has something to say, and another thing first on the next day', () => {
