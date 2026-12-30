@@ -1,6 +1,6 @@
 // Who and what is marked on the map of the place the player is at, over its land (atlas.ts): the places one knows, what can be
 // gathered, people, foes, and where to go now. A style draws them, each told from the others by its shape (skins/skin.ts, `MapStyle`).
-import { ON_THE_MAP, type MapMark } from '@/lib/mapMarks';
+import { ON_THE_MAP, type MapMark, type MapName } from '@/lib/mapMarks';
 import type { MarkName } from '@/lib/marks';
 import { memoLast } from '@/lib/memo';
 import { captainsKnownIn } from '../captains';
@@ -30,7 +30,10 @@ interface Spot { readonly x: number; readonly z: number }
 /** the middle of the map, which is where the player is but in a place that is shown whole, and how far it shows from there (metres) */
 export interface MapEye extends Spot { readonly reach: number }
 
-const pin = ({ x, z }: Spot, mark: MarkName, hostile = false): MapMark => ({ x, z, as: { pin: mark, hostile } });
+/** (a pin without a name stands where something is that has one: names.ts) */
+const pin = ({ x, z }: Spot, mark: MarkName, name?: string, of: MapName['of'] = 'place', hostile = false): MapMark => (
+  { x, z, as: { pin: mark, hostile }, ...(name && { called: { name, of } }) }
+);
 const sign = ({ x, z }: Spot, as: 'folk' | 'ally'): MapMark => ({ x, z, as });
 
 // ---- places ----
@@ -42,14 +45,15 @@ function places(st: GameState): MapMark[] {
   const world = st.destination;
   if (world === null) {
     return [
-      pin(SIGNPOST, 'pin'), ...(merchantPresent(worldEnv.time) ? [pin(MERCHANT_SPOT, 'coin')] : []),
-      ...buildingsIn(st.buildings, null).filter((b) => b.type === 'keep' && isBuilt(b)).map((b) => pin(b, 'keep')),
+      pin(SIGNPOST, 'pin', 'The signpost'), ...(merchantPresent(worldEnv.time) ? [pin(MERCHANT_SPOT, 'coin')] : []),
+      ...buildingsIn(st.buildings, null).filter((b) => b.type === 'keep' && isBuilt(b)).map((b) => pin(b, 'keep', 'Your keep', 'castle')),
     ];
   }
   const guild = GUILD_BY_WORLD[world], claim = st.claimedWorlds[world], entrance = world === 'dungeon' && dungeonState.layout?.entryPos;
   return [
-    ...(claim ? [pin(claim, 'flag')] : []), ...(guild ? [pin(guild.hall, guild.mark)] : []), ...(entrance ? [pin(entrance, 'gate')] : []),
-    ...(world === STORM_WORLD ? [pin(BATTLE_DOME, 'swords')] : []), ...(world === CEDRIC_WORLD && st.completedQuests.includes(CEDRIC_REVEAL_QUEST) ? [pin(CEDRIC_CAMP, 'bull', !st.defeatedCedric && st.alliance !== 'cedric')] : []),
+    ...(claim ? [pin(claim, 'flag', world in st.settlements ? 'Your settlement' : 'Your land')] : []), ...(guild ? [pin(guild.hall, guild.mark, guild.name)] : []),
+    ...(entrance ? [pin(entrance, 'gate', 'The way out')] : []), ...(world === STORM_WORLD ? [pin(BATTLE_DOME, 'swords', 'The Battle Dome')] : []),
+    ...(world === CEDRIC_WORLD && st.completedQuests.includes(CEDRIC_REVEAL_QUEST) ? [pin(CEDRIC_CAMP, 'bull', "Cedric's camp", 'place', !st.defeatedCedric && st.alliance !== 'cedric')] : []),
   ];
 }
 
@@ -85,9 +89,9 @@ function people(st: GameState): MapMark[] {
       const at = livesIn(v) === world ? villagerAt(v) : null;
       return at ? [sign(at, v.job === 'defender' ? 'ally' : 'folk')] : [];
     }),
-    ...courtHere(st).filter((n) => isNpcPresent(n, st.completedQuests, worldEnv.time)).map((n) => pin(npcMobs[n.id] ?? n, KNOWN_BY[n.id] ?? 'people')),
+    ...courtHere(st).filter((n) => isNpcPresent(n, st.completedQuests, worldEnv.time)).map((n) => pin(npcMobs[n.id] ?? n, KNOWN_BY[n.id] ?? 'people', n.name, 'person')),
     // (the player's horse where they have left it)
-    ...Object.values(horses).filter((h) => h.out && !h.mounted && h.world === world).map((h) => pin(h, 'horse')),
+    ...Object.values(horses).filter((h) => h.out && !h.mounted && h.world === world).map((h) => pin(h, 'horse', 'Your horse', 'person')),
   ];
 }
 
@@ -105,7 +109,7 @@ function foes(st: GameState, { x, z, reach }: MapEye): MapMark[] {
     .map(({ id, mob }) => ({ x: mob.x, z: mob.z, far: Math.hypot(mob.x - x, mob.z - z), marked: markOf(id)?.strength ?? 0 }));
   const heard = all.filter(({ far }) => far > ON_THE_MAP * reach && far < HEARD * reach).sort((a, b) => a.far - b.far).slice(0, MOST);
   return [
-    ...(st.destination === null ? [] : captainsKnownIn(st.destination, st.hideouts).map(({ at, seen }) => ({ ...pin(at, 'skull', true), plain: seen ? 1 : RUMORED }))),
+    ...(st.destination === null ? [] : captainsKnownIn(st.destination, st.hideouts).map(({ name, at, seen }) => ({ ...pin(at, 'skull', name, 'person', true), plain: seen ? 1 : RUMORED }))),
     ...all.map((foe): MapMark => ({ x: foe.x, z: foe.z, as: 'foe', marked: foe.marked, bead: foe.marked || heard.includes(foe) ? 'foe' : undefined })),
   ];
 }

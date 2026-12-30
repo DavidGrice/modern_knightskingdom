@@ -2,7 +2,7 @@
 // stands on it and who is there; and round that the compass, the hour, and what lies past the map's edge.
 //
 // All but the land is told in points, of which the map's edge is a hundred from its middle (skins/skin.ts, `MapStyle`).
-import type { Box, Land } from '@/lib/land';
+import { boxRound, type Land } from '@/lib/land';
 import { ON_THE_MAP, type Bead, type MapMark } from '@/lib/mapMarks';
 import { TURN } from '@/skins/paint';
 import type { HourOnRing, MapStyle } from '@/skins/skin';
@@ -49,8 +49,6 @@ export interface RoundView {
   readonly marks: readonly MapMark[];
   readonly hour: HourOnRing;
 }
-
-const boxRound = (x: number, z: number, half: number): Box => ({ minX: x - half, maxX: x + half, minZ: z - half, maxZ: z + half });
 
 /** Whether the light in the sky has gone so far that one can see it, or there is none any more. */
 export const hasMoved = (from: HourOnRing, to: HourOnRing): boolean =>

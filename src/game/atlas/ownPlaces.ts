@@ -37,7 +37,8 @@ function asItLooks(colour: string, up: number): LandKind | null {
   return s > 0.25 ? 'path' : l < 0.25 ? 'rock' : 'floor'; // (a black square of the chessboard is as dark as rock)
 }
 
-interface Area { x: number; z: number; w: number; d: number }
+/** a rectangle from its north-west corner, in studs from the middle of a place */
+export interface Area { x: number; z: number; w: number; d: number }
 /** a grid of an area's studs: each of its points is in the middle of one */
 const gridOf = ({ x, z, w, d }: Area, origin: { x: number; z: number }, kinds: Uint8Array): KindGrid => (
   { x0: origin.x + (x + 0.5) * STUD, z0: origin.z + (z + 0.5) * STUD, step: STUD, cols: w, rows: d, kinds }
@@ -81,7 +82,7 @@ const wayIn = (from: number, to: number, middle: (z: number) => number): Point[]
   Array.from({ length: Math.floor((to - from) / 4) + 1 }, (_, i) => { const z = from + ((to - from) * i) / Math.floor((to - from) / 4); return [middle(z), z]; })
 );
 /** the middle of a rectangle of studs, and half its sides, in the world */
-const inWorld = ({ x, z, w, d }: Area, origin: { x: number; z: number }) => (
+export const inWorld = ({ x, z, w, d }: Area, origin: { x: number; z: number }) => (
   { x: origin.x + (x + w / 2) * STUD, z: origin.z + (z + d / 2) * STUD, turn: 0, halfX: (w / 2) * STUD, halfZ: (d / 2) * STUD }
 );
 
