@@ -16,7 +16,7 @@ import { deadEnds, hedgeAt, middleOf, SIDE, wayOut, type Maze } from './maze';
 /** a way in studs and a height in plates, as metres */
 export const METRES = { stud: 8 * UNIT, plate: 3.2 * UNIT };
 /** the walks lie half a plate over the lawn, and whatever stands on them so much higher */
-const WALK = 0.5;
+export const WALK = 0.5;
 
 /** the middle of the maze, and of the chessboard */
 export const MAZE = { x: -112, z: -22 }, BOARD = { x: 112, z: -22 };
