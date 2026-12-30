@@ -6,6 +6,8 @@ import { worldEnv } from '@/game/env';
 import { defenderMaxHp, registerDefender } from '@/game/defenders';
 import { difficultyState } from '@/game/difficulty';
 import { balanceDefender } from '@/game/garrisonBalance';
+import { captainOf } from '@/game/captains';
+import { asCaptain } from '@/game/combat/captain';
 import { isBeaten } from '@/game/combat/knockdown';
 import { bind } from '@/game/prisoners/bind';
 import { batterKeep } from '@/game/enemyAi/blows';
@@ -114,6 +116,25 @@ describe('a raid of a band', () => {
     expect([raiders()[0].kind, raidPlan.captain]).toEqual(['gilbert', null]);
     over();
     expect(band().captain).toBeUndefined();
+  });
+});
+
+describe('a captain who has just broken out of the player\'s jail', () => {
+  it('runs for the road, and is not at the head of the raid that comes meanwhile: his men come under Gilbert', () => {
+    useGameStore.setState({ hideouts: bandOf(3) });
+    const { spawn } = useEnemyStore.getState();
+    spawn('captain', 0, 40, true, undefined, false, false, 1, false, null);
+    const out = asCaptain(useEnemyStore.getState().enemies[0], captainOf(band())!, RIVER);
+    Object.assign(out, { escaped: { id: 1 } }).mob.fleeing = true;
+    raid();
+    expect([raiders().map((e) => e.kind), raidPlan.captain]).toEqual([['captain', 'gilbert', 'bandit', 'bandit'], null]);
+    // (and the raid is over with its own men, wherever he is by then)
+    for (const e of raiders()) if (e !== out) useEnemyStore.getState().remove(e.id);
+    tick();
+    expect([raidActive.current, useEnemyStore.getState().enemies]).toEqual([false, [out]]);
+    useEnemyStore.getState().clear();
+    raid(bandOf(3));
+    expect(captain().leads).toBe(RIVER);
   });
 });
 
@@ -309,6 +330,13 @@ describe('the captain, badly hurt', () => {
     expect(farthest.z).toBeGreaterThan(WORLD_HALF - 4.2);
     expect(seconds).toBeGreaterThan(50);
     expect(seconds).toBeLessThan(90);
+  });
+
+  it('...and so it is with somebody out of the player\'s jail, of whatever kind', () => {
+    const c = hurt({ hp: 5, leads: undefined, escaped: {} as never }, { fleeing: true });
+    let far = 0;
+    c.until(60, () => { far = Math.max(far, c.mob.z); return false; });
+    expect(far).toBeGreaterThan(WORLD_HALF - 30);
   });
 
   it('runs sooner if a coward, and a coward or a rider runs faster: than the player walks, but not than he runs', () => {

@@ -7,7 +7,7 @@
 // but with no defender standing nothing would ever end it.
 import { useGameStore, type GameState } from '@/game/store/gameStore';
 import { captainFights } from '@/game/combat/captain';
-import { foesIn, useEnemyStore, type EnemyData } from '@/game/combat/enemyStore';
+import { foesIn, ofRaid, useEnemyStore, type EnemyData } from '@/game/combat/enemyStore';
 import { isBeaten } from '@/game/combat/knockdown';
 import { isBuilt, isHomeBuilding, type CaptainDeed, type ItemId, type Villager } from '@/game/types';
 import { BUILDABLE_BY_ID } from '@/game/data/buildables';
@@ -39,7 +39,7 @@ const THIEF_PACE = 2.7;
 
 /** the home raid's raiders still on their feet */
 export function homeRaiders(): EnemyData[] {
-  return foesIn(null).filter((e) => e.raid && e.mob.state !== 'dying');
+  return foesIn(null).filter((e) => ofRaid(e) && e.mob.state !== 'dying');
 }
 
 /** a sworn defender of the homestead: every one but the guard posted at the merchant's camp, 78 m off, who walks his

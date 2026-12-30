@@ -106,16 +106,16 @@ function batter({ data, path }: EnemyFrame, st: GameState, piece: KeepPiece, dt:
   swingAt(data.mob, dt, piece, () => batterKeep(data, st, piece));
 }
 
-/** a captain who runs, and is not caught, is gone after so many seconds: from the middle of home to the map's edge it is
- *  200 m by the road, 66 s of them */
-const CAPTAIN_RUNS_FOR = 90;
+/** a captain who runs, or somebody out of the player's jail, and is not caught, is gone after so many seconds: from the middle of
+ *  home to the map's edge it is 200 m by the road, 66 s of them */
+const RUNS_FOR = 90;
 
 /** The flight, which stands its own figure: a raider at home by the road (escape), battering his way out of the
  *  keep's walls or the player's only when his way OUT is a siege way (keepInReach, as the chain batters; never on the
  *  siege way in he held when he broke) or something bars it (`isBarred`), and gone at the world's edge — a thief's haul with him (plunder.ts's gotAway)
  *  — or, with nothing of the player's on him, as soon as he is FLEE_GONE from the player, as every fleeing enemy is
- *  gone elsewhere (flee). A band's captain has to come all the way to the edge, so that whoever goes after one can catch
- *  up, but is gone after CAPTAIN_RUNS_FOR in any case: a raid lasts no longer than its captain. Returns whether he is gone. */
+ *  gone elsewhere (flee). A band's captain, or whoever has broken out of jail, has to come all the way to the edge, so that whoever
+ *  goes after one can catch up, but is gone after RUNS_FOR in any case: a raid lasts no longer than its captain. Returns whether he is gone. */
 function runAway(f: EnemyFrame, st: GameState, isBarred: boolean, dt: number): boolean {
   const { data, path, enemyAtHome } = f;
   const m = data.mob;
@@ -130,13 +130,14 @@ function runAway(f: EnemyFrame, st: GameState, isBarred: boolean, dt: number): b
       if (was === 'attack') m.state = 'attack';
       batter(f, st, piece, dt);
     } else if (way.run()) { gotAway(st, data.carried); f.remove(data.id); return true; }
-    const isAway = data.leads ? m.ranFor > CAPTAIN_RUNS_FOR : !haulOf(data.carried) && distToPlayer(m.x, m.z) > FLEE_GONE;
+    const isAway = data.leads || data.escaped ? m.ranFor > RUNS_FOR : !haulOf(data.carried) && distToPlayer(m.x, m.z) > FLEE_GONE;
     if (isAway) { f.remove(data.id); return true; }
   } else if (flee(data, path.current, dt)) {
     f.remove(data.id);
     return true;
   }
-  holdBack(f, dt);
+  // (those of one jail set out at the same moment and by the same way)
+  holdBack(f, dt, !!data.escaped && shoulderApart(data));
   stand(f.group.current!, m, feetOn(f, dt));
   const arms = enemyArms(data);
   play(f, m.state === 'attack' ? stanceClip('attack', arms, swungInStance(m)) : isHeld(f) ? REST : runClip(arms));

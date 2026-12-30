@@ -44,7 +44,7 @@ const AT_HOME: ReadonlySet<MajorEvent> = new Set<MajorEvent>(['raid', 'cedricSie
 
 /** somebody of the same place they get on with best; whoever has only just come knows nobody yet, and nobody them */
 function friendOf(who: Villager, { villagers, chronicle }: GameState): Villager | null {
-  const came = new Set(newsIn(chronicle, worldEnv.dayCount).flatMap((h) => (h.kind === 'newcomer' ? [h.name] : [])));
+  const came = new Set(newsIn(chronicle, worldEnv.dayCount).flatMap((h) => (h.kind === 'newcomer' || h.kind === 'wonOver' ? [h.name] : [])));
   const known = came.has(who.name) ? [] : villagers.filter((v) => v.id !== who.id && livesIn(v) === livesIn(who) && !came.has(v.name));
   // (whoever comes after makes no old friend a stranger, unless they get on better still)
   const liking = (v: Villager) => mulberry32(hashId(`${who.id}+${v.id}`))();
@@ -87,7 +87,7 @@ function newsBy(who: Villager, { chronicle }: GameState): Saying | null {
     const told = HAPPENINGS[h.kind];
     if (!told) continue; // (written by a newer game than this one)
     const { village, self, road, settlement } = told;
-    if (self && h.name === who.name) return self(h);
+    if (self && world === null && h.name === who.name) return self(h);
     if (settlement ? h.name === place : world === null) return village[hashId(`${who.id}:${h.day}`) % village.length](h);
     if (settlement && road) return { says: road(h) };
   }

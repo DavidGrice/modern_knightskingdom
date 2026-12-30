@@ -49,6 +49,7 @@ beforeEach(() => {
   notes = [];
   begin({ buildings: [CELL, OTHER], nodes: [], hideouts: freshHideouts(0), notify: ((text: string) => { notes.push(text); }) as never });
   useRoad.setState({ folk: [], things: [], talk: null });
+  useEnemyStore.getState().clear();
   rebuildNav();
   stands(60, 90);
   playerState.yaw = 0;
@@ -223,18 +224,17 @@ describe('the prisoners', () => {
 });
 
 describe('a jail that does not stand any more', () => {
-  it('holds nobody: they run off, and are gone once nobody sees them', () => {
+  it('holds nobody: they run for the road, as foes who can be caught again', () => {
     has([prisoner(1, 'cell'), prisoner(2, 'cell'), prisoner(3, 'tower')]);
     goesOn(0.1);
-    const [one, two] = [named(1)!, named(2)!];
     useGameStore.setState({ buildings: [OTHER] });
     expect(game().prisoners.map(({ id }) => id)).toEqual([3]);
     expect(notes).toEqual(['The jail that held Man 1 and Man 2 does not stand any more. They are free.']);
-    goesOn(3);
-    for (const f of [one, two]) expect(Math.hypot(f.x - playerState.x, f.z - playerState.z)).toBeGreaterThan(15);
-    expect(feetOfFolk(one)).toBeLessThan(0.3); // (on the ground again)
-    playerState.yaw += Math.PI;
-    goesOn(12);
+    const out = useEnemyStore.getState().enemies;
+    expect(out.map(({ who, escaped, raid, world, mob }) => [who!.name, escaped!.id, raid, world, mob.fleeing])).toEqual([['Man 1', 1, true, null, true], ['Man 2', 2, true, null, true]]);
+    for (const { mob } of out) expect(Math.hypot(mob.x - CELL.x, mob.z - CELL.z)).toBeLessThan(5);
+    expect(out[0].mob.x).not.toBe(out[1].mob.x);
+    goesOn(0.1);
     expect(seen().map(({ name }) => name)).toEqual(['Man 3']);
   });
 

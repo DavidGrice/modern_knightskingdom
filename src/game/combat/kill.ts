@@ -10,7 +10,7 @@ import { arenaState } from '../arena';
 import { KIND_XP, KIND_XP_RANGED, type EnemyKind } from '../data/enemies';
 import { resolveDuel } from './duel';
 import { livesOn } from './beaten';
-import { foeCalled, useEnemyStore, type EnemyData } from './enemyStore';
+import { foeCalled, ofRaid, useEnemyStore, type EnemyData } from './enemyStore';
 import { lootFor } from './loot';
 import { addGoods, raidHaul } from '../plunder';
 import { capital, listed } from '@/lib/words';
@@ -151,7 +151,7 @@ export function resolveEnemyKill(e: EnemyData, cause: KillCause): void {
   const line = rules.line?.(foeCalled(e), haul, 'villager' in cause ? cause.villager.name : '');
   if (line) st.notify(line, rules.gold, 'swords');
   // whoever strikes down a band's captain, the player or not, the band has to find another
-  if (e.leads) st.captainFalls(e.leads, e.raid, captured);
+  if (e.leads) st.captainFalls(e.leads, ofRaid(e), captured, !!e.escaped);
   // Cedric's Siege: only the sanctioned final stand ever permanently
   // defeats him — every other spawn of his kind flees well before 0 HP
   // (see game/enemyAi/movement.ts's flee-guard), so reaching this branch with

@@ -4,7 +4,7 @@
 // They lie as anybody lies who is knocked flat (knockdown.ts), only longer, and nobody else touches them meanwhile.
 import { playerState } from '../playerState';
 import { unregisterHorse } from '../hitbox';
-import { BINDABLE, hasRoom, jailsOf, ledOne } from '../prisoners/rules';
+import { BINDABLE, jailsOf, ledOne, takesOneMore } from '../prisoners/rules';
 import type { GameState } from '../store/gameStore';
 import { useEnemyStore, type EnemyData } from './enemyStore';
 import type { KillCause } from './kill';
@@ -19,14 +19,14 @@ const SPARED_FOR = 0.6;
 /** whose hand it was: the player's own, by blade or shot, or his engine's or a charge of his */
 const BY_HAND: ReadonlySet<KillCause['by']> = new Set(['melee', 'ranged']), HIS: ReadonlySet<KillCause['by']> = new Set([...BY_HAND, 'cannonball', 'charge']);
 
-/** Whether this blow of the player's leaves `e` beaten and no worse. Only a raider at home, with a jail for them: a captain
- *  always, and the others while there is a place free, for a jail that is full wants nobody else. One at a time, so that a
- *  fight does not come to a stop. */
-function givesUp({ kind, raid, world, who, leads, mob }: EnemyData, by: KillCause['by'], st: GameState): boolean {
-  if (!BY_HAND.has(by) || !raid || (world ?? null) !== null || !BINDABLE.has(kind) || (who && !leads)) return false;
+/** Whether this blow of the player's leaves `e` beaten and no worse. Only a raider at home, or a prisoner who has broken out, with
+ *  a jail for them: a captain always, and the others while there is one that takes one more. One at a time, so that a fight does
+ *  not come to a stop. */
+function givesUp({ kind, raid, world, who, leads, escaped, mob }: EnemyData, by: KillCause['by'], st: GameState): boolean {
+  if (!BY_HAND.has(by) || !raid || (world ?? null) !== null || !BINDABLE.has(kind) || (who && !leads && !escaped)) return false;
   if (mob.elevated || mob.state === 'climbing' || ledOne(st.prisoners) || useEnemyStore.getState().enemies.some(isBeaten)) return false;
   const jails = jailsOf(st.buildings);
-  return jails.length > 0 && (!!leads || hasRoom(jails, st.prisoners));
+  return jails.length > 0 && (!!leads || jails.some((jail) => takesOneMore(jail, st.prisoners)));
 }
 
 function spare(e: EnemyData): void {

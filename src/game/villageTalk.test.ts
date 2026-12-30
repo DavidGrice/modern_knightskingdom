@@ -214,9 +214,11 @@ describe('what somebody speaks of', () => {
     const friends = () => many.map((v) => lifeOf(v).friend?.id);
     const before = friends(), liked = before[0]!;
     expect(new Set(before).size).toBeGreaterThanOrEqual(4);
-    useGameStore.setState({ chronicle: [happened('newcomer', 8, many.find((v) => v.id === liked)!.name)] });
-    expect(friends()).not.toContain(liked);
-    expect(lifeOf(many.find((v) => v.id === liked)!).friend).toBeNull();
+    for (const came of ['newcomer', 'wonOver'] as const) {
+      useGameStore.setState({ chronicle: [happened(came, 8, many.find((v) => v.id === liked)!.name)] });
+      expect(friends()).not.toContain(liked);
+      expect(lifeOf(many.find((v) => v.id === liked)!).friend).toBeNull();
+    }
     worldEnv.dayCount = 12;
     expect(friends()).toEqual(before);
   });

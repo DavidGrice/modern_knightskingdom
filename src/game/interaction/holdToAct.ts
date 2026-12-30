@@ -37,7 +37,7 @@ export interface HoldCtx {
 
 /** What answers only a press that began while it was offered: "Return home", and whoever can be talked to. They come up
  *  wherever nothing else is in reach, and somebody may walk by, so a control held down for something else would run into them. */
-const FRESH: ReadonlySet<string> = new Set<Target['kind']>(['travel_return', 'villager', 'wayfarer']);
+const FRESH: ReadonlySet<string> = new Set<Target['kind']>(['travel_return', 'villager', 'wayfarer', 'prisoner']);
 
 /** interaction targeting + hold-E (construction sites AND gathering — 'tree'/'rock'/'fishing'/'herb', requested
  *  2026-07-30 "for mechanical consistency" — are held via LMB/combatState.lmbDown instead, so building and gathering

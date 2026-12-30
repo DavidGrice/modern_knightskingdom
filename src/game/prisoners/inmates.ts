@@ -1,6 +1,7 @@
 // The prisoners in the homestead's jails, as one sees them from outside: behind the bars, as many as there is room for there
 // (data/jails.ts). They are people of the road (encounters/folk.ts) who go nowhere. Whoever has just been locked up walks in, and
-// the door stands open until they are inside. (In the room of a jail they are drawn by components/world/BuildingInteriorRoom.tsx.)
+// the door stands open until they are inside; and so it does for whoever breaks out. (In the room of a jail they are drawn by
+// components/world/BuildingInteriorRoom.tsx.)
 import { audio } from '@/lib/audio';
 import { jailDoor } from '../campaignMarch';
 import { spotOnPiece, standsAt } from '../data/buildables';
@@ -12,12 +13,13 @@ import { playerState } from '../playerState';
 import { useGameStore } from '../store/gameStore';
 import { onSessionReset } from '../store/sessionHooks';
 import type { PlacedBuilding, Prisoner } from '../types';
-import { runsOff } from './freed';
 import { jailsOf, lookOf } from './rules';
 
 interface Inmate { folk: Folk; jail: PlacedBuilding; spot: number; goesIn?: true }
 /** whom one sees, by their number (Prisoner.id) */
 const inmates = new Map<number, Inmate>();
+/** ...and who is on the way out, and no prisoner any more */
+const comingOut = new Set<Inmate>();
 
 /** the player sees them from as near as this, and until he is as far off as that (metres) */
 const FROM = 70, UNTIL = 80;
@@ -38,12 +40,12 @@ const isStill = (now: PlacedBuilding | undefined, was: PlacedBuilding): boolean 
 const freeSpot = (jail: PlacedBuilding): number => JAILS[jail.type].seen.findIndex((_, i) => (
   ![...inmates.values()].some((one) => one.jail.id === jail.id && one.spot === i)));
 
-/** Where somebody goes to who is led in, before the door of the jail; undefined if there is no getting there: a wall stands close
- *  before it, or shuts it off. */
-function doorstep(b: PlacedBuilding, from: Spot): Spot | undefined {
+/** Where somebody goes to who is led in, before the door of the jail, or comes from there; undefined if there is no getting there `from`
+ *  somewhere: a wall stands close before it, or shuts it off. */
+export function doorstep(b: PlacedBuilding, from?: Spot): Spot | undefined {
   const { before, way: [{ x, z }] } = JAILS[b.type], at = standsAt(b), door = spotOnPiece(at, { x, z: z + CLEAR_TO });
   return before.map((spot) => spotOnPiece(at, spot))
-    .find((spot) => isOpen(null, spot.x, spot.z) && inSight(spot, door) && navReachable(from.x, from.z, spot.x, spot.z));
+    .find((spot) => isOpen(null, spot.x, spot.z) && inSight(spot, door) && (!from || navReachable(from.x, from.z, spot.x, spot.z)));
 }
 
 const clang = ({ x, z }: PlacedBuilding): void => audio.playAt('prison_door', x, z, 0.8);
@@ -67,12 +69,33 @@ export function goesIn({ id, jail }: Prisoner, folk: Folk): void {
   }));
 }
 
+/** Somebody breaks out of a jail, at `pace`: out by the door, and once they stand before it at `at`, `then` goes on. At once, if
+ *  nobody sees them, or if the jail has fallen (`falls`). */
+export function comesOut(id: number, jail: PlacedBuilding, at: Spot, pace: number, falls: boolean, then: () => void): void {
+  const inmate = inmates.get(id);
+  inmates.delete(id);
+  if (!inmate || inmate.goesIn || falls || useGameStore.getState().interior) {
+    if (inmate) removeFolk([inmate.folk]);
+    then();
+    return;
+  }
+  if (!doorOf(jail)) clang(jail);
+  comingOut.add(inmate);
+  const way = JAILS[jail.type].way.map((to) => spotOnPiece(standsAt(jail), to)).reverse();
+  go(inmate.folk, [...way, { x: at.x, z: at.z }], pace, () => {
+    comingOut.delete(inmate);
+    removeFolk([inmate.folk]);
+    then();
+  });
+}
+
 /** which way one looks who looks out by its door */
 const outOf = (jail: PlacedBuilding): number => standsAt(jail).turn + Math.PI;
 
 /** One look at who is in the jails about the player. */
 export function stepInmates(): void {
   const { prisoners, buildings, destination, interior } = useGameStore.getState(), isHome = !destination;
+  if (!isHome && comingOut.size) forget(comingOut); // (they are over the hills by the time he is back)
   if (!prisoners.length && !inmates.size) return;
   const jails = isHome ? jailsOf(buildings) : [];
   for (const [id, { folk, jail, goesIn: walks }] of inmates) {
@@ -80,8 +103,7 @@ export function stepInmates(): void {
     // (nobody walks on while the player is in a room: whoever was on the way in is in when he comes out)
     if (isThere && isStill(jails.find((b) => b.id === jail.id), jail) && (interior ? !walks : farFrom(jail) < UNTIL)) continue;
     inmates.delete(id);
-    if (isHome && !isThere) runsOff(folk);
-    else removeFolk([folk]);
+    removeFolk([folk]);
   }
   if (interior) return;
   for (const p of prisoners) {
@@ -96,6 +118,10 @@ export function stepInmates(): void {
 
 /** how far open the door of a jail stands: 0 shut, 1 open (for Cedric too, whom Richard has marched in: game/campaignMarch.ts) */
 export const doorOf = (jail: PlacedBuilding): number => (
-  [...inmates.values()].some((one) => one.goesIn && one.jail.id === jail.id) ? 1 : jailDoor(jail));
+  [...[...inmates.values()].filter((one) => one.goesIn), ...comingOut].some((one) => one.jail.id === jail.id) ? 1 : jailDoor(jail));
 
-onSessionReset(() => { removeFolk([...inmates.values()].map(({ folk }) => folk)); inmates.clear(); });
+function forget(those: Map<number, Inmate> | Set<Inmate>): void {
+  removeFolk([...those.values()].map(({ folk }) => folk));
+  those.clear();
+}
+onSessionReset(() => { forget(inmates); forget(comingOut); });

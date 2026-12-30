@@ -12,7 +12,8 @@ export interface JailPlan {
   way: Within[];
   /** a ladder that stands there while somebody is led in: its foot, and how high it goes */
   ladder?: Within & { height: number };
-  /** where one sees them stand afterwards: one for each that it holds, the ones at the back first, and room for some more */
+  /** where one sees them stand afterwards, the ones at the back first: one for each that it holds, and one or two more, for whom
+   *  the player crams in. More than that do not go in. */
   seen: Within[];
 }
 
@@ -31,13 +32,16 @@ export const JAILS: Readonly<Record<string, JailPlan>> = {
     // (as far out as its door reaches when it swings, and then some, or they would walk through it who come from the west)
     before: [{ x: 0, z: 5 }, { x: 0, z: 3 }],
     way: [{ x: 0, y: 0, z: 1.2 }],
-    seen: [{ x: 0, y: 0, z: -0.3 }, { x: -0.78, y: 0, z: -0.3 }, { x: 0.78, y: 0, z: -0.3 }, { x: -0.4, y: 0, z: 0.4 }, { x: 0.4, y: 0, z: 0.4 }],
+    seen: [{ x: 0, y: 0, z: -0.3 }, { x: -0.78, y: 0, z: -0.3 }, { x: 0.78, y: 0, z: -0.3 }, { x: -0.4, y: 0, z: 0.4 }],
   },
   // (its door is over the arch)
   oc6094b5: {
     before: [{ x: 0, z: 3.2 }],
     way: [{ x: 0, y: CELL, z: 1.6 }, { x: 0, y: CELL, z: UP_BY + 0.35 }, { x: 0, y: UPSTAIRS, z: UP_BY + 0.35 }, { x: 0, y: UPSTAIRS, z: 0 }],
     ladder: { x: 0, y: CELL, z: UP_BY, height: UPSTAIRS - CELL + 0.1 },
-    seen: [{ x: -0.6, y: UPSTAIRS, z: -0.75 }, { x: 0.2, y: UPSTAIRS, z: -0.75 }, { x: -0.2, y: UPSTAIRS, z: -0.2 }, { x: 0.6, y: UPSTAIRS, z: -0.2 }],
+    seen: [
+      { x: -0.65, y: UPSTAIRS, z: -0.77 }, { x: 0.65, y: UPSTAIRS, z: -0.77 }, { x: -0.33, y: UPSTAIRS, z: -0.2 }, { x: 0.33, y: UPSTAIRS, z: -0.2 },
+      { x: 0, y: UPSTAIRS, z: -0.77 },
+    ],
   },
 };

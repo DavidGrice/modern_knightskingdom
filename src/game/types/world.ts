@@ -389,7 +389,7 @@ export interface Hideout {
 
 /** what a band's captain last did to the player: struck him down, won a raid, went off with his goods, only got away, or came to
  *  defend their own camp against him */
-export type CaptainDeed = 'felled' | 'won' | 'robbed' | 'escaped' | 'defended';
+export type CaptainDeed = 'felled' | 'won' | 'robbed' | 'escaped' | 'defended' | 'ransomed';
 
 /** An outlaw band's captain. Who they are follows from the band and `n` (data/captains.ts), what they do from
  *  game/captains.ts. */
@@ -421,6 +421,8 @@ export interface Prisoner {
   day: number;
   /** the building they are locked up in; null: the player leads them */
   jail: string | null;
+  /** they have told the player what they know: nobody does so twice */
+  told?: true;
 }
 
 /** What the road remembers of the player (game/encounters/): SaveGame.road */
@@ -438,7 +440,8 @@ export type HappeningKind =
   | 'raidWon' | 'raidLost' | 'settlementWon' | 'settlementLost' | 'fell'
   | 'dragonRouted' | 'dragonLeft' | 'blackDragonRouted' | 'blackDragonLeft'
   | 'cedricRouted' | 'cedricLeft' | 'cedricTaken' | 'cedricFree'
-  | 'campBurned' | 'captainFell' | 'captainTaken' | 'captainFree' | 'lockedUp' | 'joined' | 'newcomer' | 'founded';
+  | 'campBurned' | 'captainFell' | 'captainTaken' | 'captainFree' | 'lockedUp'
+  | 'ransomed' | 'toLeo' | 'toCedric' | 'wonOver' | 'brokeOut' | 'joined' | 'newcomer' | 'founded';
 
 /** Something that happened (game/chronicle.ts): SaveGame.chronicle */
 export interface Happening {

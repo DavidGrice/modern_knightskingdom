@@ -37,6 +37,8 @@ export interface InteriorDef {
   furniture: SetDown[];
   /** so far in, bars go from wall to wall (z), and whoever is locked up here is behind them */
   bars?: number;
+  /** where they stand, in a room so small that they would hide one another else (indoors.ts's cellSpots) */
+  cell?: { x: number; z: number }[];
   /** the light there is in it besides its torches' */
   glow: { color: string; intensity: number };
 }
@@ -159,6 +161,7 @@ export const INTERIORS: Record<string, InteriorDef> = {
       { what: 'barredDoor', x: 0, z: -2.1 },
       { what: 'pallet', x: 1.45, z: 1.15 },
     ],
+    cell: [{ x: 0.3, z: 1.25 }, { x: 0.95, z: 0.3 }, { x: -1.05, z: 0.1 }, { x: 1.05, z: -0.6 }],
   },
   // the player's own of Richard's making, and the tower: whoever comes in stands before the bars, and the prisoners behind them
   c6_jail: {

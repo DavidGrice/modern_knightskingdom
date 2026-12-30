@@ -113,11 +113,11 @@ export function captainFallen(hideouts: Hideout[], destination: string, day: num
 
 /** The bands after a captain who was a prisoner is free again: they lead their band as they did before, and whoever had taken
  *  over follows them once more. Not if that one has been brought down since, or has led the band against the player, or stands
- *  before him now (`isOut`). Then the band is somebody else's for good. */
-export function captainFree(hideouts: Hideout[], destination: string, captain: BandCaptain, isOut = false): Hideout[] {
+ *  before him now (`isOut`). Then the band is somebody else's for good. `deed`: how they got free. */
+export function captainFree(hideouts: Hideout[], destination: string, captain: BandCaptain, isOut = false, deed: CaptainDeed = 'escaped'): Hideout[] {
   return withRow(hideouts, destination, (h) => {
-    const { n, deed } = leaderOf(h);
-    return n !== captain.n + 1 || deed || isOut ? h
-      : { ...h, captain: { ...captain, deed: 'escaped' }, fallen: h.fallen?.filter((one) => one.n !== captain.n) };
+    const next = leaderOf(h);
+    return next.n !== captain.n + 1 || next.deed || isOut ? h
+      : { ...h, captain: { ...captain, deed }, fallen: h.fallen?.filter((one) => one.n !== captain.n) };
   });
 }

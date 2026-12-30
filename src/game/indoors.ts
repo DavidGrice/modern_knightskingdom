@@ -6,7 +6,7 @@ import { INTERIORS, KEEP_OFF_WALLS, enterSpawnFor, pocketFor } from './data/inte
 import { frameOf } from './playerPhysics/body';
 import { roomFor } from './solidGeometry';
 import { furnitureOf } from './solids';
-import type { PlacedBuilding } from './types';
+import type { PlacedBuilding, Prisoner } from './types';
 import { villagerMobs } from './villagerMobs';
 
 interface Spot { x: number; z: number }
@@ -33,10 +33,17 @@ const spotsOf = memoFor((b: PlacedBuilding): Spot[] => {
 /** Where the prisoners of a jail stand in its room: at the back of it, behind the bars if it has any, and the first of them where
  *  one sees them through the door in those. */
 export const cellSpots = memoFor((b: PlacedBuilding): Spot[] => {
-  const middle = pocketFor(b.type, b.id), { bars = -Infinity, furniture } = INTERIORS[b.type];
+  const middle = pocketFor(b.type, b.id), { bars = -Infinity, furniture, cell } = INTERIORS[b.type];
+  if (cell) return cell.map(({ x, z }) => ({ x: middle.x + x, z: middle.z + z }));
   const seenAt = middle.x + (furniture.find(({ what }) => what === 'barredDoor')?.x ?? 0), aside = ({ x, z }: Spot) => Math.abs(x - seenAt) - z;
   return spotsOf(b).filter(({ z }) => z - middle.z > bars).sort((a, c) => aside(a) - aside(c));
 });
+
+/** ...and which of them stands where */
+export const inTheCell = (jail: PlacedBuilding, prisoners: readonly Prisoner[]): { p: Prisoner; at: Spot }[] => {
+  const spots = cellSpots(jail);
+  return prisoners.filter((p) => p.jail === jail.id).slice(0, spots.length).map((p, i) => ({ p, at: spots[i] }));
+};
 
 /** Where somebody stands in the house `b`, looking to its door; null if they are not in there, or it is too full of others.
  *  They keep the first spot that is free for as long as they stay, whoever comes or goes: the player may be talking to them. */

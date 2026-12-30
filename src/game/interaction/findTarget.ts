@@ -53,8 +53,8 @@ import type { Target } from './types';
 import { climbTargetFor } from './climb';
 import { neighbor, neighborsWithin } from './neighbors';
 import { wayfarerFrom, wayfarers } from './wayfarers';
-import { captives, letGo } from './prisoners';
-import { ledOne } from '@/game/prisoners/rules';
+import { captives, cellmate, letGo } from './prisoners';
+import { ledOne, takesOneMore } from '@/game/prisoners/rules';
 import { postLadders } from '../guardPost';
 
 // scratch for the facing score — requested 2026-07-31: consider() runs once per interact candidate (every
@@ -221,9 +221,11 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     const pocket = building && resident ? pocketFor(building.type, building.id) : null;
     const host = pocket && { x: pocket.x + resident!.localX, z: pocket.z + resident!.localZ };
     const isBeside = !!host && Math.hypot(host.x - p.x, host.z - p.z) < RESIDENT_TALK_RANGE;
-    // whoever has come in out of the rain, unless the player stands beside the resident and looks at them rather
-    const toHost = (isBeside ? looksAt(host.x, host.z, p.y - 0.4) : null) ?? -Infinity;
-    const guest = neighbor(st, p, (x, z, y) => { const score = looksAt(x, z, y); return score !== null && score > toHost ? score : null; });
+    // whoever has come in out of the rain, or sits behind the bars, unless the player stands beside the resident and looks at them rather
+    // (and nobody behind the bars answers for the resident at whom the player looks from afar)
+    const toHost = (host && looksAt(host.x, host.z, p.y - 0.4)) ?? -Infinity;
+    const rather = (than: number) => (x: number, z: number, y: number) => { const score = looksAt(x, z, y); return score !== null && score > than ? score : null; };
+    const guest = neighbor(st, p, rather(isBeside ? toHost : -Infinity)) ?? (building && cellmate(st, building, p.y - 0.4, rather(toHost)));
     if (guest) return guest;
     if (isBeside) return { id: resident!.npc.id, kind: 'npc', duration: 0, actionable: true, label: `Talk to ${resident!.npc.name}` };
     return {
@@ -287,7 +289,8 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
 
   const consider = (x: number, z: number, y: number, t: Target, range = INTERACT_RANGE) => {
     const score = looksAt(x, z, y, range);
-    if (score !== null && (!best || score > best.score)) best = { t, score };
+    // (and of two at one spot, what can be done: a jail that takes nobody more can still be entered)
+    if (score !== null && (!best || score > best.score || (score === best.score && t.actionable && !best.t.actionable))) best = { t, score };
   };
 
   // the people of the open road, at home and in the other worlds, and what stands beside it
@@ -826,8 +829,8 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
       // a door prompt once finished — the Keep is just the first of these
       const def = INTERIORS[b.type];
       if (def && isBuilt(b)) {
-        // (with a prisoner at one's back the jail is for them)
-        if (isJail(b.type) && ledOne(st.prisoners)) continue;
+        // (with a prisoner at one's back the jail is for them, unless one has to go in and make room first)
+        if (isJail(b.type) && ledOne(st.prisoners) && takesOneMore(b, st.prisoners)) continue;
         const enter: Target = { id: b.id, kind: 'interior_enter', duration: 0, actionable: true, label: `Enter ${doorLabelOf(b, st.villagers)}` };
         consider(b.x, b.z, 2.0, enter, def.enterRange);
         if (def.door) {
