@@ -11,7 +11,8 @@ import type { Size } from '../types';
 import { BUILDABLE_BY_ID, heightOf } from './buildables';
 import { BROWN, just, layOut, type Build } from './builds';
 import { BENCH, BURNT_STORES, BURNT_TENT, HAY_BALE, ridgeTent, ROUND_TENT } from './campBuilds';
-import { DAIS, FLAGPOLE, HALL_FLOOR, railOf, RING_PILLAR, RING_POST, RING_WALL, SILL, STRAW_BED, TABLE } from './hallBuilds';
+import { LONG_TABLE } from './farmBuilds';
+import { BAR, DAIS, FIREPLACE, FLAGPOLE, HALL_FLOOR, railOf, RING_PILLAR, RING_POST, RING_WALL, SILL, STRAW_BED, TABLE } from './hallBuilds';
 import { CAIRN, DOCK, SIGN, SPRING } from './landBuilds';
 import { drawnAt, type ModelFile } from './modelSizes';
 import { COUNTER } from './workBuilds';
@@ -79,6 +80,9 @@ export const LAID = {
   /** what a throne is raised on */
   dais: () => DAIS,
   table: () => TABLE,
+  /** ...and with a bench on either side, laid for four (tables.ts has the seats) */
+  longTable: () => LONG_TABLE,
+  bar: () => BAR,
   /** straw to sleep on */
   pallet: () => STRAW_BED,
   /** the floor of an open hall */
@@ -114,6 +118,8 @@ export const MADE = {
   crest: BUILDABLE_BY_ID.banner.size,
   /** its pole, a standard one of the original's; the flame stands on it */
   torch: [6.4 * UNIT, heightOf('torch'), 6.4 * UNIT],
+  /** a fireplace with a fire in it (Fireplace.tsx) */
+  fireplace: layOut(FIREPLACE).size,
   /** rails to lean weapons and tools on (Rail.tsx) */
   weaponRail: BUILDABLE_BY_ID.weapons_rack.size,
   toolRail: [layOut(railOf(4)).size[0], 1.7, 0.6],

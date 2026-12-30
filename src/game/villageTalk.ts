@@ -28,7 +28,7 @@ import { majorEventOn, type MajorEvent } from './majorEvents';
 import { buildingBase } from './repair';
 import { siteById, siteRuinIn } from './sites/sites';
 import { useGameStore, type GameState } from './store/gameStore';
-import { eatsHere, seatFor, isFed, isServed, nextMeal } from './supper';
+import { eatsHere, hasSeat, isFed, isServed, nextMeal, tavernAt } from './supper';
 import { inWorld, isBuilt, type Villager } from './types';
 import { villagerCombatState } from './villagerCombat';
 import { villagerMobs } from './villagerMobs';
@@ -62,20 +62,22 @@ function ruinIn(world: string | null, st: GameState): string | null {
 /** how somebody lives at this moment: all that they may speak of */
 export function lifeOf(who: Villager, st: GameState = useGameStore.getState()): Life {
   const world = livesIn(who), there = st.buildings.filter((b) => inWorld(b, world)), bed = bedFor(who, st), { time } = worldEnv, kind = JOB_NODE_KIND[who.job];
+  const house = villagerMobs[who.id]?.indoors, tavern = eatsHere(who) ? tavernAt(st.buildings) : null;
   return {
     who,
     friend: friendOf(who, st),
     ruin: ruinIn(world, st),
     sleeps: who.job === 'defender' ? null : !bed ? 'none' : bed.owner !== who.id ? null : isHut(bed) ? 'hut' : 'bed',
     supper: !eatsHere(who) || !isServed(st.buildings) ? null : isFed(who) ? 'fed' : nextMeal(st.inventory) ? null : 'wanting',
-    seat: !!seatFor(who, st) || !!villagerMobs[who.id]?.sits,
+    seat: hasSeat(who, st) || !!villagerMobs[who.id]?.sits,
     has: (type) => there.some((b) => b.type === type && isBuilt(b)),
     toBuild: there.some((b) => !isBuilt(b)) || !!siteRuinIn(st, world),
     finds: !kind || st.nodes.some((n) => n.kind === kind && inWorld(n, world)),
     season: seasonOf(worldEnv.dayCount),
     rain: worldEnv.rain,
     mist: worldEnv.mist,
-    indoors: !!villagerMobs[who.id]?.indoors,
+    indoors: !!house,
+    tavern: !tavern ? null : house === tavern.id ? 'in' : 'there',
     hour: isWorkingHours(time) ? 'day' : isBedtime(time) ? 'night' : 'evening',
   };
 }

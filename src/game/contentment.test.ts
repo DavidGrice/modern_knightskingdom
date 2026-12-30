@@ -51,6 +51,17 @@ describe('somebody is content', () => {
     expect(seated()).toEqual([true, true, false, false, false]);
   });
 
+  it('with a tavern: it has a fire of its own, and seats for eight more', () => {
+    const folk = Array.from({ length: 13 }, (_, i): Villager => ({ ...WAT, id: `f${i}` }));
+    live({ villagers: [ADA, TILDA, ...folk], buildings: [piece('tavern')] });
+    const seated = () => folk.filter((v) => has(v)!.includes(SEAT)).length;
+    expect([has(folk[0]), has(folk[12]), has(TILDA), seated()]).toEqual([[SEAT, FIRE, QUIET], [FIRE, QUIET], [QUIET], 8]);
+    live({ buildings: [piece('tavern'), piece('long_table', { x: 60 })] });
+    expect(seated()).toBe(12);
+    live({ buildings: [piece('tavern', { built: 0.5 })] });
+    expect(has(folk[0])).toEqual([QUIET]);
+  });
+
   it('with quiet days: none on the day of an attack on the place where they live or on the next, and none for three days after a loss', () => {
     /** for how many days after it the days are not quiet for Wat at home, and for Tilda in the settlement */
     const shakes = (kind: Happening['kind'], name?: string) => {

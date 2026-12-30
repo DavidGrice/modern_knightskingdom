@@ -41,6 +41,8 @@ export interface Life {
   mist: number;
   /** in a house just now */
   indoors: boolean;
+  /** 'in': in the tavern just now; 'there': it is where they go in the evening; null: there is none, or they do not go to it */
+  tavern: 'in' | 'there' | null;
   hour: 'day' | 'evening' | 'night';
 }
 
@@ -130,7 +132,8 @@ export const TOPICS: Readonly<Record<string, (l: Life) => Saying[]>> = {
     wish('Supper is good here. It would be better still with a seat at a table. My knees have begun to talk to me about it.', 'I will build you a long table.', 'With a bench on both sides, please. My knees have friends.', 'bread'),
   ]),
 
-  weather: ({ rain, mist, season, indoors, hour }) => {
+  weather: ({ rain, mist, season, indoors, hour, tavern }) => {
+    if (rain > 0.4 && tavern === 'in' && hour !== 'day') return [saying('Let it rain. In here the only wet thing is what is in my cup.', 'And the way home?', 'I am not thinking of that yet. That is what the cup is for.', 'keep')];
     if (rain > 0.4 && indoors) return [saying('I will stay in here until it is over. I have nothing against the weather, but it has something against me.', 'Very wise.', 'Wise and dry. The two go well together.', 'keep')];
     if (rain > 0.4 && season === 3) return [saying('It snows on the busy and on the lazy alike. I have tried both, and it is true.', 'Stay warm.', 'I am wearing everything I own.')];
     if (rain > 0.4) return [saying('The rain tells the same story all day. Drip, drip, drip. I still listen, in case the end is a new one.', 'Does it have an end?', 'It always stops in the end. But it never says why.')];
@@ -144,7 +147,10 @@ export const TOPICS: Readonly<Record<string, (l: Life) => Saying[]>> = {
     ][season]];
   },
 
-  evening: ({ hour, rain, indoors, has, who }) => (hour === 'evening' && rain <= 0.4 && !indoors && has('campfire') && who.job !== 'defender' ? [
+  evening: ({ hour, rain, indoors, has, who, tavern }) => (hour !== 'evening' ? [] : tavern === 'in' ? [
+    saying('This is the best hour of the day. The door is shut, the fire is lit, and nobody can find a reason to get up.', 'Is there room for one more?', 'Here there always is. We only have to breathe in.', 'flame'),
+    saying('I came in for one cup. That was some time ago, and I am still looking for the bottom of it.', 'Do not stay too long.', 'Only until somebody carries me out. That has never happened yet, but I like to be ready.', 'bread'),
+  ] : rain <= 0.4 && !indoors && !tavern && has('campfire') && who.job !== 'defender' ? [
     saying('This is the best hour of the day. The day\'s work is over, the fire is warm, and even the hammers are quiet.', 'Is there room for one more?', 'At our fire there always is. Mind the smoke, it likes new people.', 'flame'),
   ] : []),
 
@@ -152,5 +158,10 @@ export const TOPICS: Readonly<Record<string, (l: Life) => Saying[]>> = {
     saying(`${friend.name} and I get on very well. ${friend.name} talks, and I say that it is so. The next day it is the other way around.`, 'Everybody needs a friend like that.', `That is just what I keep telling ${friend.name}.`, 'people'),
     saying(`If you are looking for ${friend.name}, listen for the laughing. But please do not ask about the goose.`, 'What about the goose?', `Oh no. I promised ${friend.name} that I would never tell it.`, 'people'),
     saying(`${friend.name} snores. I say that as a friend, and in a low voice.`, 'I will not say a word.', 'Thank you. There is more than enough noise already.', 'people'),
+  ]),
+
+  tavern: ({ tavern, hour }) => (tavern !== 'there' || hour !== 'day' ? [] : [
+    saying('In the evening we all go to the tavern. My nose is there already. It never waits for the rest of me.', 'It is still early.', 'Tell that to my nose. It does not know what time it is.', 'bread'),
+    saying('Bess has two rules in her tavern: nobody goes home hungry, and nobody sings before the second cup.', 'Which one do you like better?', 'The first. But if I ever begin to sing, everybody else will be glad of the second.', 'bread'),
   ]),
 };

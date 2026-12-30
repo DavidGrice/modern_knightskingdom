@@ -11,7 +11,7 @@ import { SOUTH } from '../facing';
 import type { PlacedBuilding, Villager } from '../types';
 import { sizeFor } from './buildables';
 import { MADE, MODELS, crests, type SetDown } from './dressing';
-import { HUT_DOOR, STABLE_DOOR } from './farmBuilds';
+import { HUT_DOOR, STABLE_DOOR, TAVERN_DOOR } from './farmBuilds';
 import { KEEP_CHEST_POS, KEEP_ENTER_RANGE, KEEP_INTERIOR, KEEP_THRONE_POS, PLAYER_RADIUS } from './world';
 import { hashId } from '@/lib/rng';
 
@@ -123,6 +123,31 @@ export const INTERIORS: Record<string, InteriorDef> = {
       { what: 'crate', x: -1.54, z: 1.45 },
       { what: 'goblet', x: -1.4, z: 1.2, y: ON_A_CRATE },
       { what: 'barrel', x: -1.72, z: -1.8 },
+    ],
+  },
+  // where the village has its supper and spends the evening (game/tavern.ts), at two long tables. The hearth is on the side that
+  // the chimney is on
+  tavern: {
+    buildingType: 'tavern', name: 'the tavern', doorLabel: 'the Tavern',
+    halfX: 4.1, halfZ: 4.2, height: 3.3,
+    enterRange: beforeIt('tavern'), door: TAVERN_DOOR, shelter: true,
+    glow: { color: '#ffd9a0', intensity: 0.5 },
+    furniture: [
+      { what: 'longTable', x: -2.3, z: -0.9 },
+      { what: 'longTable', x: 2.3, z: -0.9 },
+      { what: 'bar', x: 0.9, z: 2.45, yaw: Math.PI },
+      { what: 'goblet', x: 0.1, z: 2.5, y: MADE.bar[1] },
+      { what: 'goblet', x: 0.5, z: 2.35, y: MADE.bar[1] },
+      { what: 'goblet', x: 1.9, z: 2.45, y: MADE.bar[1] },
+      { what: 'fireplace', x: -4.5 + MADE.fireplace[2] / 2, z: 2.7, yaw: QUARTER },
+      { what: 'barrel', x: 0.5, z: 4.15 },
+      { what: 'barrel', x: 1.22, z: 4.15 },
+      { what: 'barrel', x: 1.94, z: 4.15 },
+      { what: 'barrel', x: 0.86, z: 4.15, y: ON_A_BARREL },
+      { what: 'barrel', x: 1.58, z: 4.15, y: ON_A_BARREL },
+      { what: 'crate', x: 3.85, z: 3.75 },
+      { what: 'torch', x: 4.25, z: 2.4 },
+      { what: 'torch', x: 4.25, z: -4.35 },
     ],
   },
   // (No room for the forge, whose own "Use the Forge" is offered after the doors in findTarget.ts and would never be again,

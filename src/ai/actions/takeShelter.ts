@@ -10,6 +10,7 @@ import { worldEnv } from '@/game/env';
 import { getNavGridOrNull } from '@/game/navgrid';
 import { solidsIn } from '@/game/solids';
 import { useGameStore } from '@/game/store/gameStore';
+import { eveningAt } from '@/game/tavern';
 import { inWorld, isBuilt, type PlacedBuilding } from '@/game/types';
 import { comeOut, villagerMobs } from '@/game/villagerMobs';
 import { worksInRain } from '@/game/villagerRoutine';
@@ -34,11 +35,12 @@ const wet = (agent: Agent): boolean => (
   worldEnv.rain > minds(agent.id) && agent.region === (useGameStore.getState().destination ?? null)
 );
 
-/** Whether they are free to go in: not in bed, nor still on the road to their new home, nor at work that goes on in the rain. */
+/** Whether they are free to go in: not in bed, nor still on the road to their new home, nor at work that goes on in the rain, nor
+ *  bound for the tavern, which has a roof as well (goToTavern.ts). */
 function mayGoIn(agent: Agent): boolean {
   if (isBedtime(worldEnv.time) || villagerMobs[agent.id]?.arriving) return false;
   const st = useGameStore.getState(), who = st.villagers.find((v) => v.id === agent.id);
-  return !!who && !worksInRain(who, st);
+  return !!who && !worksInRain(who, st) && !eveningAt(agent.id, agent.position, st);
 }
 
 const hasShelter = (agent: Agent): boolean => useGameStore.getState().buildings.some((b) => isShelter(b, agent.region));

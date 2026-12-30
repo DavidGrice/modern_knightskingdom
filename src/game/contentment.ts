@@ -13,7 +13,7 @@ import { worldEnv } from './env';
 import { majorEventOn, type MajorEvent } from './majorEvents';
 import { seatsAt } from './seats';
 import type { GameState } from './store/gameStore';
-import { isFed, seatFor } from './supper';
+import { hasSeat, isFed, tavernAt } from './supper';
 import { isBuilt, type Villager } from './types';
 
 /** what it goes by: the store, or as much of it */
@@ -43,8 +43,8 @@ const contentments = memoLast((villagers: Realm['villagers'], buildings: Realm['
     const all: [string, boolean][] = [
       ['a hut of their own', !!bed && isHut(bed) && bed.owner === v.id],
       // (a settlement feeds itself)
-      ...(world === null ? [['supper', isFed(v, day)], ['a seat at a long table', !!seatFor(v, { villagers, buildings })]] as [string, boolean][] : []),
-      ['a fire in the evening', fires.has(world)],
+      ...(world === null ? [['supper', isFed(v, day)], ['a seat at a long table', hasSeat(v, { villagers, buildings })]] as [string, boolean][] : []),
+      ['a fire in the evening', fires.has(world) || (world === null && !!tavernAt(buildings))],
       ['quiet days', isQuiet(world)],
     ];
     const those = (had: boolean) => all.flatMap(([what, is]) => (is === had ? [what] : []));

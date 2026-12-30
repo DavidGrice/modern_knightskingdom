@@ -18,7 +18,7 @@ import { useGameStore } from '@/game/store/gameStore';
 import type { CharacterConfig, PlacedBuilding, Villager } from '@/game/types';
 import { talkTo } from '@/game/villageTalk';
 import { aboutNow } from '@/game/workSignal';
-import type { Seat } from '@/game/seats';
+import { seatsIn, type Seat } from '@/game/seats';
 import { villagerAt, villagerMobs } from '@/game/villagerMobs';
 import { audio } from '@/lib/audio';
 import { figureTurn } from '@/game/facing';
@@ -220,6 +220,53 @@ describe('at home', () => {
     expect(game().inventory.bread).toBe(5);
     await seconds(25);
     for (const v of FOLK) expect([figure(v).userData.stance, apart(drawn(v), FIRE) < 2.4], v.name).toEqual([null, true]);
+  });
+
+  it('they spend the evening in the tavern, out of sight, and whoever goes in finds each on a seat of their own; at ten they go to bed', async () => {
+    await atHome([piece('f1', 'campfire', FIRE), piece('p1', 'tavern', HOUSE)]);
+    useGameStore.setState({ inventory: { bread: 9 } });
+    Object.assign(worldEnv, { time: 20.8 / 24, night: 1 });
+    await seconds(40);
+    expect(FOLK.map(seen)).toEqual(FOLK.map(() => false));
+    expect([game().inventory.bread, FOLK.map((v) => aboutNow(v.id))]).toEqual([5, FOLK.map(() => 'at the tavern')]);
+
+    const { x, z } = pocketFor('tavern', 'p1');
+    await world!.change(() => { game().enterInterior('p1'); Object.assign(playerState, { x, z: z - 3 }); });
+    await seconds(1);
+    const figure = (v: Villager) => world!.scene.getObjectByName(v.name)!;
+    const { yaw, ...seat } = seatsIn(game().buildings[1])[0], far = (v: Villager) => drawn(v).distanceTo(new THREE.Vector3(seat.x, seat.y - UNDER_THE_SEAT, seat.z));
+    expect(FOLK.map((v) => [seen(v), figure(v).userData.stance])).toEqual(FOLK.map(() => [true, ON_A_SEAT]));
+    expect(FOLK.map(far)[0]).toBeCloseTo(0, 3);
+    expect(Math.abs(wrapAngle(figureTurn(yaw) - new THREE.Euler().setFromQuaternion(figure(WAT).getWorldQuaternion(new THREE.Quaternion()), 'YXZ').y))).toBeLessThan(0.001);
+    expect(Math.min(...FOLK.flatMap((v, i) => FOLK.slice(i + 1).map((other) => apart(drawn(v), drawn(other)))))).toBeGreaterThan(1);
+    // (and whoever is spoken to stays as they sit)
+    const before = drawn(WAT);
+    await world!.change(() => { talkTo(WAT.id); });
+    await seconds(2);
+    expect([inTalk.with, drawn(WAT).distanceTo(before) < 0.001, figure(WAT).userData.stance]).toEqual([WAT.id, true, ON_A_SEAT]);
+    await world!.change(() => { closeTalk(); game().exitInterior(); });
+
+    // ...and come out one by one: nobody steps on anybody's toes at the door
+    let nearest = Infinity;
+    for (let t = 0; t < 10; t++) {
+      worldEnv.time = 22 / 24 + t / worldEnv.dayLength;
+      await seconds(1);
+      const out = FOLK.filter(seen).map(drawn);
+      nearest = Math.min(nearest, ...out.flatMap((a, i) => out.slice(i + 1).map((b) => apart(a, b))));
+    }
+    expect(FOLK.map((v) => [seen(v), figure(v).userData.stance])).toEqual(FOLK.map(() => [true, null]));
+    expect(nearest).toBeGreaterThan(0.7);
+  });
+
+  it('they are in the tavern when the player comes home in the evening, though nobody saw them go', async () => {
+    await atHome([piece('f1', 'campfire', FIRE), piece('p1', 'tavern', HOUSE)]);
+    Object.assign(worldEnv, { time: 20.5 / 24, night: 1 });
+    const { x, z } = NPC_BY_ID[SETTLEMENTS['template-08'].giver];
+    await world!.change(() => { useGameStore.setState({ destination: 'template-08' }); mountGround('template-08', plate(x, GROUND_Y, z, 60)); Object.assign(playerState, { x, z }); });
+    await seconds(60);
+    await world!.change(() => { useGameStore.setState({ destination: null }); unmountGround(); Object.assign(playerState, { x: 0, z: 26 }); });
+    await seconds(2);
+    expect(FOLK.map((v) => villagerMobs[v.id].indoors)).toEqual(FOLK.map(() => 'p1'));
   });
 
   it('nobody climbs over a bench or a table or sits down where somebody sits, however close together two of them stand and however many come', async () => {

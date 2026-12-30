@@ -16,7 +16,7 @@ import { exposeDebug } from '@/lib/debugHooks';
 interface WorkSignal {
   active: boolean;
   targetId: string | null;
-  /** the kind of thing they work at (a tree, a farm bed, the stores), or 'sleep', or SHELTER, or SUPPER */
+  /** the kind of thing they work at (a tree, a farm bed, the stores), or 'sleep', or SHELTER, SUPPER or TAVERN */
   kind: string | null;
 }
 
@@ -27,9 +27,11 @@ export const SHELTER = 'shelter';
 /** ...and of whoever comes to supper (ai/actions/eatSupper.ts), after the hours they are paid for; its `targetId` is the place
  *  they have there, the seat at a table or the fire (game/tables.ts) */
 export const SUPPER = 'supper';
+/** ...and of whoever spends the evening in the tavern (ai/actions/goToTavern.ts), which is its `targetId` */
+export const TAVERN = 'tavern';
 
 /** what the Roster says of whoever has a signal of a kind that is no work */
-const NOT_AT_WORK: Record<string, string> = { sleep: 'resting', [SHELTER]: 'out of the rain', [SUPPER]: 'at supper' };
+const NOT_AT_WORK: Record<string, string> = { sleep: 'resting', [SHELTER]: 'out of the rain', [SUPPER]: 'at supper', [TAVERN]: 'at the tavern' };
 /** What somebody is about just now, in the Roster's words, or null if the AI has nothing for them. */
 export function aboutNow(agentId: string): string | null {
   const signal = workSignals[agentId];

@@ -4,17 +4,15 @@
 //
 // Only what there is to see of it is here. Whoever is kept from it, by the rain, a raid or an evening that is too short,
 // or because the player is away or asleep, has eaten by the end of the day all the same (villagerSlice.ts).
-import { isEvening } from '@/game/data/villagers';
-import { worldEnv } from '@/game/env';
 import { useGameStore } from '@/game/store/gameStore';
 import { seatOf } from '@/game/seats';
-import { eatsHere, hasSupped, isServed, mealsIn } from '@/game/supper';
+import { eatsHere, hasSupped, isServed, isSupperTime, mealsIn } from '@/game/supper';
 import { placeAtSupper, type Place } from '@/game/tables';
+import { eveningAt } from '@/game/tavern';
 import { isBuilt } from '@/game/types';
 import { villagerMobs } from '@/game/villagerMobs';
 import { inTalkWith } from '@/game/villageTalk';
 import { clearWorkSignal, setWorkSignal, SUPPER, workSignals } from '@/game/workSignal';
-import { hashId } from '@/lib/rng';
 import type { Agent } from '../core/Agent';
 import type { Action, Activity, ActivityStatus } from '../core/Reasoner';
 import { BOOL_CURVE, NOT_THREATENED_CURVE } from '../core/curves';
@@ -27,24 +25,22 @@ const STOP_DISTANCE = 0.45, BY_THE_BENCH = 0.2;
 const MOVED = 0.3;
 /** how long the meal takes by the fire and at table (seconds), and one draught from the cup, after which whoever sits rests as
  *  long */
-const MEAL = 6, SEATED_MEAL = 15, DRAUGHT = 3;
+const MEAL = 6, SEATED_MEAL = 15;
+export const DRAUGHT = 3;
 /** the draught, which is also what puts the cup in their hand (Villagers.tsx) */
-export const DRINKS = 'anim_g_drinkgoblet';
-const RESTS = 'anim_r_restpose';
-
-/** They do not all begin in the same moment: some a little after the others, up to a third of an hour. */
-const comesLater = (id: string): number => (hashId(id) % 10) / 9 / 72;
+export const DRINKS = 'anim_g_drinkgoblet', RESTS = 'anim_r_restpose';
 
 /** Whether there is a dish for them, besides those for whoever has come to supper already. */
 const isLeft = (id: string, stores: Parameters<typeof mealsIn>[0]): boolean => (
   mealsIn(stores) > Object.entries(workSignals).filter(([one, { kind }]) => one !== id && kind === SUPPER).length
 );
 
-/** Whether there is supper for them now. The player is there to see it, or it need not be acted; and nobody eats out in the rain
- *  who has a house to run to (asked again and again, or they would stay out in it once they had begun). */
+/** Whether there is supper for them now, and not in a tavern (goToTavern.ts). The player is there to see it, or it need not be
+ *  acted; and nobody eats out in the rain who has a house to run to (asked again and again, or they would stay out in it once they
+ *  had begun). */
 function isCalled(agent: Agent): boolean {
   const st = useGameStore.getState(), who = st.villagers.find((v) => v.id === agent.id);
-  return isEvening(worldEnv.time) && isEvening(worldEnv.time - comesLater(agent.id)) && !st.destination
+  return isSupperTime(agent.id) && !st.destination && !eveningAt(agent.id, agent.position, st)
     && !!who && eatsHere(who) && !hasSupped(who) && isServed(st.buildings) && isLeft(agent.id, st.inventory) && !seeksShelter(agent);
 }
 
