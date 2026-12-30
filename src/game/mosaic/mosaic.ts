@@ -99,7 +99,8 @@ export function mended(from: unknown): Mosaic {
   );
   const it = thing(from);
   const made = names(it.made, (name) => [...SHIELD_IDS, ...FLOOR_IDS, ...PICTURE_IDS].some((id) => id === name) && !GIVEN.has(name));
-  const one = <Id extends string>(ids: readonly Id[], name: unknown, or: Id): Id => ids.find((id) => id === name && (GIVEN.has(id) || made.includes(id))) ?? or;
+  const isThere = (id: string) => GIVEN.has(id) || made.includes(id);
+  const one = <Id extends string>(ids: readonly Id[], name: unknown, or: Id): Id => ids.find((id) => id === name && isThere(id)) ?? or;
   const some = <Id extends string, T>(ids: readonly Id[], values: unknown, read: (value: unknown, id: Id) => T | undefined): Partial<Record<Id, T>> => {
     const all = thing(values), out: Partial<Record<Id, T>> = {};
     for (const id of ids) {
@@ -126,7 +127,7 @@ export function mended(from: unknown): Mosaic {
       }
       return Object.keys(kept).length ? kept : undefined;
     }),
-    poured: some(PICTURE_IDS, it.poured, (poured) => (typeof poured === 'string' && pouredFrom(pouredIn(poured))) || undefined),
+    poured: some(PICTURE_IDS, it.poured, (poured, id) => (isThere(id) && typeof poured === 'string' && pouredFrom(pouredIn(poured))) || undefined),
     extra: some(SKILL_IDS, it.extra, (many) => (Number.isInteger(many) && (many as number) > 0 ? many as number : undefined)),
     old: names(it.old, (id) => /^[a-z]+[1-4]$/.test(id) && SKILL_IDS.some((skill) => id.slice(0, -1) === skill)),
   };

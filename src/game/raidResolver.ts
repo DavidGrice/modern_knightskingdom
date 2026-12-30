@@ -15,6 +15,7 @@
 //     standing at the garrison's fall (one who ran is gone).
 //   razed — lost only: raidStrength() x the raiders standing x RAZE_SHARE pieces, one at the least, removed outright —
 //     a keep piece down to its bare socket; never the keep's foundation, which is not offered.
+//   (Of both, only so much as `harm` leaves of them: the Keep in the great hall, mosaic/gifts.ts's harmTimes.)
 //   Neither, in a raid lost once every raider who came to fight is down or has run: the thieves left strip the stores
 //     and go, and none stays to tear the homestead down. (One shut out of the stores batters his way to them in the
 //     world; the resolver leaves that out, as it does every raider's siege time — kinder, never harsher.)
@@ -46,6 +47,8 @@ export interface RaidField {
   runHaul?: number;
   /** raidStrength() as the raid is settled */
   strength: number;
+  /** how much of the harm it would do to the homestead it does, where that is not all of it (mosaic/gifts.ts's harmTimes) */
+  harm?: number;
   /** the raid's sides, bearings from home (raidPlan.sides) */
   sides: number[];
   seed: number;
@@ -131,15 +134,16 @@ export function resolveRaid(field: RaidField): RaidSettlement {
   const standing = fight.raid.filter((hp, i) => hp > 0 && !ran[i]).length;
   /** of them, the raiders who came to fight — with none, nothing is wrecked (this file's head) */
   const fighting = fight.raid.filter((hp, i) => hp > 0 && !ran[i] && !field.raiders[i].thief).length;
+  const { harm = 1 } = field;
   let razeCount = 0, ruinCount = 0;
   if (lost && fighting) {
-    razeCount = Math.max(1, Math.round(standing * field.strength * RAZE_SHARE));
-    ruinCount = standing;
+    razeCount = Math.max(1, Math.round(standing * field.strength * RAZE_SHARE * harm));
+    ruinCount = Math.round(standing * harm);
   } else if (fight.outcome === 'pressed') {
     const full = field.garrison.reduce((a, d) => a + d.fighter.hp, 0);
     const left = fight.garrison.reduce((a, hp) => a + Math.max(0, hp), 0);
     const fighters = field.raiders.filter((r) => !r.thief).length;
-    ruinCount = Math.min(fighters, Math.round((1 - left / full) * fighters));
+    ruinCount = Math.min(fighters, Math.round((1 - left / full) * fighters * harm));
   }
   const razed = order.slice(0, razeCount);
   const ruined = order.filter((p) => p.batters && !p.ruin && !razed.includes(p)).slice(0, ruinCount);

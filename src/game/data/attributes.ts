@@ -133,9 +133,9 @@ function externalCapacityBonus(v: Villager, buildings?: PlacedBuilding[]): numbe
   return Math.min(STOREHOUSE_BONUS_CAP, n * STOREHOUSE_CARRY_BONUS);
 }
 
-/** what the pictures of the great hall have somebody bring home from each trip beyond the rest (mosaic/gifts.ts) */
-type TripGifts = Pick<Gifts, 'minersPlus' | 'fishersPlus'>;
-export const broughtMore = (job: VillagerJob, { minersPlus, fishersPlus }: TripGifts): number => (
+/** What the pictures of the great hall have somebody bring home from each trip beyond the rest (mosaic/gifts.ts). It is
+ *  added as the load is handed in, never to the sack: a miner often turns for home before his is full. */
+export const broughtMore = (job: VillagerJob | undefined, { minersPlus, fishersPlus }: Pick<Gifts, 'minersPlus' | 'fishersPlus'>): number => (
   job === 'miner' ? minersPlus : job === 'fisherman' ? fishersPlus : 0
 );
 
@@ -147,11 +147,10 @@ export const broughtMore = (job: VillagerJob, { minersPlus, fishersPlus }: TripG
  *  reason `externalCapacityBonus` takes it optionally: the one hot caller
  *  (Agent.ts's think tick) already holds the live store state, everything
  *  else is a roster readout that can honestly answer without it. */
-export function carryCapacityOf(v: Villager, job: VillagerJob, buildings?: PlacedBuilding[], gifts?: TripGifts): number {
+export function carryCapacityOf(v: Villager, job: VillagerJob, buildings?: PlacedBuilding[]): number {
   const level = Math.min(tradeLevelOf(v, job), CARRY_LEVEL_CAP);
   return CARRY_BASE_CAPACITY
     + CARRY_LEVEL_BONUS_PER_LEVEL * level
     + carrierBonus(v.gear?.carrier)
-    + externalCapacityBonus(v, buildings)
-    + (gifts ? broughtMore(job, gifts) : 0);
+    + externalCapacityBonus(v, buildings);
 }
