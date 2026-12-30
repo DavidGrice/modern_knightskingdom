@@ -1,43 +1,105 @@
+import type { Box, LandPiece } from '@/lib/land';
 import { ownToWorld } from '@/lib/math';
-import { builtOf, eachCell, flood, lightOn, type Cell } from '../land';
-import { BEAD_MARKS, disc, emblem, letters, radial, rays } from '../paint';
-import type { MapStyle } from '../skin';
+import { builtOf, eachCell, flood, lightOn, strewn, type Cell } from '../land';
+import { BEAD_MARKS, chance, disc, emblem, letters, radial, rays } from '../paint';
+import type { MapScale, MapStyle, Stand } from '../skin';
 
 type Pen = CanvasRenderingContext2D;
 
-/** the four greys of its screen, from what is lit to what is dark, and what shows between two spots */
-const INKS = ['#d3e8ee', '#a9cbd6', '#5f8b9b', '#10212a'] as const, BETWEEN = '#c7dfe7';
+/** the four greys of its screen, from what is lit to what is dark */
+const INKS = ['#d3e8ee', '#a9cbd6', '#5f8b9b', '#10212a'] as const;
 const LIT = '#eef8fa', DARK = INKS[3], ORANGE = '#e85a00', BLUE = '#0f6fae';
-/** a spot is so many times as wide as the finest line */
-const SPOT = 6;
+/** a spot is so many times as wide as the finest line; and where it is narrower than this (metres), trees and mountains are seen from the side */
+const SPOT = 6, NEAR = 2;
+
+/** How wide a spot is at this scale and how wide the gap between two, which is a whole dot at the least (metres): where that is a large part of
+ *  a spot, only so much is seen in it of the glass beneath. */
+function spotsAt({ dots, thin }: MapScale) {
+  const spot = Math.max(3, Math.round(SPOT * thin * dots)), wide = spot / dots;
+  return { wide, near: wide < NEAR, gap: Math.max(1, Math.round(spot / 9)) / dots, between: `rgba(199,223,231,${Math.min(1, spot / 8)})` };
+}
+const every = (n: number, many: number): boolean => ((n % many) + many) % many === 0;
+/** whether a spot is one of a dash `long` spots long, of which there is one somewhere in every block of so many columns and rows */
+function isDash(col: number, row: number, cols: number, rows: number, long: number): boolean {
+  const c = Math.floor(col / cols), r = Math.floor(row / rows), n = c * 31.17 + r * 57.43, past = col - c * cols - Math.floor(chance(n) * (cols - long));
+  return row - r * rows === Math.floor(chance(n + .37) * (rows - 1)) && past >= 0 && past < long;
+}
+/** and one of the waves on what flows: three spots long, in rows that are shifted by half */
+const isWave = (col: number, row: number): boolean => every(row, 3) && [0, 1, 2].some((past) => every(col - past + (row / 3) * 4, 8));
 
 /** which of the greys a spot is: whatever is not plain has a pattern of its own */
-function grey(cell: Cell, col: number, row: number): number {
-  const every = (n: number, shift = 0) => (((col + row * shift) % n) + n) % n === 0;
+function grey(cell: Cell, col: number, row: number, near: boolean): number {
   switch (cell) {
     case 'wall': case 'tower': case 'keep': case 'brick': return 3;
-    case 'none': return 2;
-    case 'bridge': case 'dock': return every(3) ? 3 : 2;
-    case 'house': return 2;
+    case 'none': case 'house': return 2;
+    case 'bridge': case 'dock': return every(col, 3) ? 3 : 2;
     case 'tent': return (col + row) & 1 ? 2 : 1;
     case 'engine': return (col + row) & 1 ? 3 : 2;
-    case 'hedge': return (col + row) & 1 ? 2 : 3;
-    case 'water': return row % 3 === 0 && every(5, 2) ? 1 : 2;
-    case 'lava': return row % 3 === 0 && every(5, 2) ? 0 : 3;
-    case 'field': return col & 1 ? 1 : 0;
-    case 'rock': case 'ochre': return col & 1 || row & 1 ? 1 : 2;
-    case 'earth': return every(4, 2) && row % 2 === 0 ? 1 : 0;
-    case 'sand': case 'moss': return every(6, 3) && row % 2 === 0 ? 1 : 0;
+    case 'hedge': return every(row, 3) && every(col + row, 6) ? 3 : 2;
+    case 'water': return isWave(col, row) ? 1 : 2;
+    case 'lava': return isWave(col, row) ? 0 : 3;
+    case 'field': return col & 1;
+    case 'rock': case 'ochre': return !near && isDash(col, row, 8, 6, 2) ? 2 : 1;
+    case 'earth': return every(row, 2) && every(col + row, 4) ? 1 : 0;
+    case 'sand': case 'moss': return isDash(col, row, 6, 5, 1) ? 1 : 0;
     case 'floor': return col & 1 || row & 1 ? 0 : 1;
-    case 'snow': return every(11, 4) ? 1 : 0;
+    case 'snow': return every(col + row * 4, 11) ? 1 : 0;
     default: return 0;
   }
+}
+/** what a road has no edge against */
+const SOLID: readonly Cell[] = ['road', 'wall', 'tower', 'keep', 'house', 'water', 'bridge', 'gate', 'none', 'dock', 'engine', 'tent', 'hedge', 'brick', 'lava'];
+/** open ground, on which one sees how it rises: the less light falls on it (`lightOn`), the darker it is, and the last of these is bare rock */
+const OPEN: readonly Cell[] = ['grass', 'earth', 'sand', 'path', 'floor', 'moss', 'snow', 'bank'], SLOPES = [.965, .9, .72] as const;
+function steepAt(piece: LandPiece, x: number, z: number, ground: Cell = piece.kindAt(x, z)): number {
+  if (piece.level || !OPEN.includes(ground)) return 0;
+  const light = lightOn(piece.slopeAt(x, z));
+  return SLOPES.filter((least) => light < least).length;
 }
 /** How the spots along the outline of what is only that are set: a fence without a gap, a building's site and the edge of a plot
  *  with one after each. */
 const LINES = { fence: [3, 3], site: [3, 0], pen: [1, 0] } as const;
-/** what a road has no edge against */
-const SOLID: readonly Cell[] = ['road', 'wall', 'tower', 'keep', 'house', 'water', 'bridge', 'gate', 'none', 'dock', 'engine', 'tent', 'hedge', 'brick', 'lava'];
+
+/** What stands up: `#` is dark, a digit one of the greys, and nothing at a dot. Trees have a light edge that parts one from the next, and
+ *  mountains hide what is behind them. */
+const PICTURES: Readonly<Record<string, readonly string[]>> = {
+  sapling: ['...0...', '..0#0..', '.0###0.', '0#####0', '000#000'],
+  tree: ['...0...', '..0#0..', '.0###0.', '0#####0', '.0###0.', '0#####0', '#######', '000#000'],
+  pine: ['....0....', '...0#0...', '..0###0..', '.0#####0.', '..0###0..', '.0#####0.', '0#######0', '.0#####0.', '0#######0', '#########', '0000#0000'],
+  rock: ['.2.', '212'],
+  crag: ['..2..', '.212.', '21122'],
+  peak: ['...2...', '..212..', '.21122.', '2111222'],
+};
+/** `each` for the spots of a picture, from its foot: which column, which row, and which of the greys */
+function eachSpot(picture: string, each: (col: number, row: number, ink: number) => void): void {
+  const rows = PICTURES[picture];
+  rows.forEach((spotsOf, row) => [...spotsOf].forEach((spot, col) => { if (spot !== '.') each(col - (spotsOf.length >> 1), row - rows.length, spot === '#' ? 3 : Number(spot)); }));
+}
+
+/** All the spots of a piece, each in one of the greys: first they are set, the later over the earlier, and then they are painted. */
+function screenOf({ minX, maxX, minZ, maxZ }: Box, wide: number) {
+  const west = Math.floor(minX / wide), north = Math.floor(minZ / wide), cols = Math.ceil(maxX / wide) - west, rows = Math.ceil(maxZ / wide) - north, inks = new Uint8Array(cols * rows);
+  return {
+    set(col: number, row: number, ink: number): void { if (col >= west && row >= north && col < west + cols && row < north + rows) inks[(row - north) * cols + col - west] = ink; },
+    paint(g: Pen, gap: number, between: string): void {
+      INKS.forEach((colour, ink) => {
+        g.fillStyle = colour;
+        for (let row = 0; row < rows; row++) {
+          for (let col = 0, from = -1; col <= cols; col++) { // (spots of one grey side by side are painted at once)
+            const isIt = col < cols && inks[row * cols + col] === ink;
+            if (isIt && from < 0) from = col;
+            if (isIt || from < 0) continue;
+            g.fillRect((west + from) * wide, (north + row) * wide, (col - from) * wide, wide);
+            from = -1;
+          }
+        }
+      });
+      g.fillStyle = between;
+      for (let col = west + 1; col <= west + cols; col++) g.fillRect(col * wide - gap, minZ - 1, gap, maxZ - minZ + 2);
+      for (let row = north + 1; row <= north + rows; row++) g.fillRect(minX - 1, row * wide - gap, maxX - minX + 2, gap);
+    },
+  };
+}
 
 /** Spots in rows, each by its letter: `#` in the sign's own colour, `o` lit, and nothing at a dot. Their middle is at nought. */
 function spots(g: Pen, rows: readonly string[], colour: string, wide = 3): void {
@@ -71,20 +133,17 @@ function key(g: Pen, mark: Parameters<typeof emblem>[1], ground: string, colour:
 
 /** Millennium Chrome: four greys on the small screen of a handheld, one square a spot. */
 export const map: MapStyle = {
-  land(g, piece, { dots, thin }) {
-    const spot = Math.max(3, Math.round(SPOT * thin * dots)), wide = spot / dots, full = (spot - Math.max(1, Math.round(spot / 6))) / dots;
-    flood(g, piece.box, BETWEEN);
-    const paint = (col: number, row: number, ink: number) => { g.fillStyle = INKS[ink]; g.fillRect(col * wide, row * wide, full, full); };
+  land(g, piece, scale) {
+    const { wide, near, gap, between } = spotsAt(scale), { set, paint } = screenOf(piece.box, wide);
+    flood(g, piece.box, INKS[0]);
     eachCell(piece, wide, (col, row, cell, at) => {
-      let ink = grey(cell, col, row);
-      if (!SOLID.includes(cell) && [at(col - 1, row), at(col + 1, row), at(col, row - 1), at(col, row + 1)].includes('road')) ink = 2;
-      else if (ink === 0 && cell !== 'road' && !piece.level) {
-        const light = lightOn(piece.slopeAt((col + .5) * wide, (row + .5) * wide));
-        if (light < .72) ink = (col + row) & 1 ? 1 : 2;
-        else if (light < .9) ink = (col + row) & 1;
-        else if (light < .965) ink = Number((col + row * 2) % 4 === 0);
-      }
-      paint(col, row, ink);
+      const beside = [at(col - 1, row), at(col + 1, row), at(col, row - 1), at(col, row + 1)], steep = steepAt(piece, (col + .5) * wide, (row + .5) * wide, cell);
+      let ink = grey(steep === SLOPES.length ? 'rock' : cell, col, row, near);
+      if (beside.includes('road') && !SOLID.includes(cell)) ink = 2;
+      else if (cell === 'hedge' && beside.some((one) => one !== cell)) ink = 3;
+      else if (steep === 1) ink = Number(every(col + row, 4));
+      else if (steep === 2) ink = (col + row) & 1;
+      set(col, row, ink);
     });
     for (const kind of ['pen', 'site', 'fence'] as const) {
       for (const b of builtOf(piece, kind)) {
@@ -93,17 +152,48 @@ export const map: MapStyle = {
           const [[fromU, fromV], [toU, toV]] = [corners[i - 1], corners[i]], many = Math.max(1, Math.ceil(Math.hypot(toU - fromU, toV - fromV) / wide));
           for (let k = 0; k <= many; k++) {
             const at = ownToWorld(b, fromU + ((toU - fromU) * k) / many, fromV + ((toV - fromV) * k) / many), col = Math.floor(at.x / wide), row = Math.floor(at.z / wide);
-            paint(col, row, LINES[kind][(col + row) & 1]);
+            set(col, row, LINES[kind][(col + row) & 1]);
           }
         }
       }
     }
-    for (const { x, z, r } of piece.fewerTrees(4 * wide)) {
+    if (!near) for (const { x, z, r } of piece.fewerTrees(4 * wide)) {
       const col = Math.floor(x / wide), row = Math.floor(z / wide), large = r > 1.6 * wide;
       for (const [u, v] of large ? [[0, -2], [-1, -1], [0, -1], [1, -1], [-2, 0], [-1, 0], [0, 0], [1, 0], [2, 0], [-1, 1], [0, 1], [1, 1], [0, 2]] : [[0, -1], [-1, 0], [0, 0], [1, 0], [0, 1]]) {
-        paint(col + u, row + v, large && u + v === -1 && u <= 0 && v < 0 ? 1 : 2);
+        set(col + u, row + v, large && u + v === -1 && u <= 0 && v < 0 ? 1 : 2);
       }
     }
+    paint(g, gap, between);
+  },
+  stands(piece, scale) {
+    const { wide, near } = spotsAt(scale), stands: Stand[] = [];
+    if (!near) return stands;
+    const set = (picture: string, x: number, z: number) => {
+      const rows = PICTURES[picture];
+      stands.push({ picture, x: Math.floor(x / wide) * wide, z: Math.ceil(z / wide) * wide, size: Math.ceil(Math.max(rows[0].length / 2, rows.length / 1.7)) * wide });
+    };
+    const isRock = (x: number, z: number) => ['rock', 'ochre'].includes(piece.kindAt(x, z)) || steepAt(piece, x, z) === SLOPES.length;
+    strewn(piece.box, 10 * wide, wide, (x, z, n) => {
+      const by = chance(n + 5);
+      for (const picture of by < .2 ? [] : by < .35 ? ['peak', 'crag', 'rock'] : by < .7 ? ['crag', 'rock'] : ['rock']) {
+        const half = (PICTURES[picture][0].length / 2 + 1) * wide, high = (PICTURES[picture].length + 1) * wide;
+        if (![[-half, wide], [half, wide], [0, -high / 2], [-half, -high], [half, -high]].every(([u, v]) => isRock(x + u, z + v))) continue;
+        set(picture, x, z);
+        return;
+      }
+    });
+    for (const { x, z, r } of piece.fewerTrees(6 * wide)) set(r < 2.4 * wide ? 'sapling' : r < 4 * wide ? 'tree' : 'pine', x, z);
+    return stands;
+  },
+  stand(g, picture, size, scale) {
+    const { wide, gap, between } = spotsAt(scale), foot = 1.7 * size * scale.dots, down = (Math.ceil(foot - .5) - foot) / scale.dots; // (so that its spots are whole dots)
+    eachSpot(picture, (col, row, ink) => {
+      g.fillStyle = INKS[ink];
+      g.fillRect(col * wide, row * wide + down, wide, wide);
+      g.fillStyle = between;
+      g.fillRect((col + 1) * wide - gap, row * wide + down, gap, wide);
+      g.fillRect(col * wide, (row + 1) * wide + down - gap, wide, gap);
+    });
   },
 
   signs: {

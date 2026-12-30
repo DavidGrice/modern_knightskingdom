@@ -19,6 +19,7 @@
     --pad-page: 1rem 1.25rem .875rem;
     --pad-rim: 0rem;
     --pad-card: 1.375rem 1.625rem;
+    --pad-frame: 1.625rem 2.125rem;
     --gap-top: 1rem;
     --tab-h: 2.625rem;
     --track-h: .625rem;
@@ -37,6 +38,8 @@
     --slot-h: 4rem;
     --n-side: .5rem;
     --n-end: .375rem;
+    --pad-cartouche: 1.125rem 2.75rem 1.25rem;
+    --pad-legend: 1.3125rem 1.75rem 1.25rem 1.4375rem;
     --pad-notice: 1.0625rem 1.5rem;
     --pad-banner: 1.25em 3.5em 1.25em;
 
@@ -63,6 +66,7 @@
     scrollbar-color: #8a5a28 transparent;
 
     @media (width < 36rem) { --pad-sheet: 1.5rem 1.125rem 1.25rem; --pad-ends: 0 .875rem; --pad-page: .875rem; }
+    @media (width < 36rem), (height < 32rem) { --pad-frame: 1.3125rem; --pad-cartouche: .875rem 1.375rem 1rem; .ui-cartouche { --size-title: 2.25rem; } }
 
     /* ---------- the window: a stitched case, and the parchment laid into it ---------- */
     .ui-sheet, .ui-card {
@@ -87,9 +91,9 @@
       box-shadow: inset 0 0 1.75rem rgb(110 64 20 / .6), 0 0 0 1px #5e3a17, 0 0 0 .25rem rgb(30 12 2 / .45), 0 1px 0 .3125rem rgb(255 220 170 / .25);
     }
     .ui-top, .ui-foot { --focus: var(--gilt); } /* (they stand on the leather, not on the page) */
-    .ui-title { color: #efc978; text-shadow: 0 -1px 0 #2a1206, 0 1px 0 rgb(255 235 190 / .35), 0 .125rem .3125rem rgb(20 8 0 / .7); }
+    .ui-title, .ui-cartouche > b { color: #efc978; text-shadow: 0 -1px 0 #2a1206, 0 1px 0 rgb(255 235 190 / .35), 0 .125rem .3125rem rgb(20 8 0 / .7); }
     .ui-head { color: #5a1c10; padding-bottom: .3125rem; border-bottom: 1px solid #7a4a1e; box-shadow: 0 .1875rem 0 -1px #efdfb8, 0 .1875rem 0 0 #7a4a1e; }
-    .ui-card, .ui-plate, .ui-belt, .ui-notice, .ui-chip, .ui-banner, .ui-tag, .ui-said { --ink: var(--card-ink); --ink-2: #f0d3a0; --bad: #ffc2a0; text-shadow: 0 1px 2px rgb(20 8 0 / .9); }
+    .ui-card, .ui-plate, .ui-belt, .ui-notice, .ui-chip, .ui-banner, .ui-tag, .ui-said, .ui-cartouche, .ui-legend { --ink: var(--card-ink); --ink-2: #f0d3a0; --bad: #ffc2a0; text-shadow: 0 1px 2px rgb(20 8 0 / .9); }
     .ui-card {
       border-radius: .875rem;
       h3 { color: var(--gilt); -webkit-text-stroke: .35px currentColor; }
@@ -208,11 +212,11 @@
     }
 
     /* ---------- over the world: smaller pieces of the same hide ---------- */
-    .ui-plate, .ui-belt, .ui-notice, .ui-chip, .ui-banner, .ui-tag, .ui-said {
+    .ui-plate, .ui-belt, .ui-notice, .ui-chip, .ui-banner, .ui-tag, .ui-said, .ui-cartouche, .ui-legend {
       color: var(--card-ink); background: radial-gradient(120% 120% at 50% 30%, transparent 50%, rgb(20 8 0 / .5)), var(--saddle); border-radius: .75rem;
       box-shadow: inset 0 1px 1px rgb(255 220 170 / .6), inset 0 -.125rem .1875rem rgb(20 8 0 / .7), 0 1px 0 #3a200d, 0 .1875rem 0 #24120a, 0 .75rem 1.375rem rgb(20 8 0 / .5);
     }
-    .ui-plate, .ui-belt, .ui-notice, .ui-banner {
+    .ui-plate, .ui-belt, .ui-notice, .ui-banner, .ui-cartouche, .ui-legend {
       &::before { content: ''; position: absolute; inset: .125rem; pointer-events: none; border: 1px solid transparent; border-image: url(./stitch.svg) 16 / .8125rem round; }
     }
     .ui-person { border-radius: .875rem; }
@@ -244,6 +248,23 @@
       .full { stroke: #ffd25a; }
     }
     .ui-hurt { box-shadow: inset 0 0 9rem 1.5rem #8c0f06; }
+
+    /* ---------- the large map: a sheet laid into the case, and two pieces of hide on it ---------- */
+    .ui-sheet.filled::after { border-image-width: min(4.5rem, 14vw); } /* (as far as the corners of the map: the row of buttons is at the foot) */
+    .ui-chart {
+      background: #eddbb1; border-radius: .25rem;
+      &::after { border-radius: inherit; box-shadow: inset 0 .1875rem .5rem rgb(30 12 2 / .6), inset 0 0 2.25rem rgb(110 64 20 / .45); }
+    }
+    .ui-name { /* (in ink, and the parchment shows bare round it) */
+      color: #3f200c; font-family: var(--face-title); letter-spacing: .02em; paint-order: stroke fill; -webkit-text-stroke: .25rem #f1e2bb; text-shadow: 0 0 .375rem #f1e2bb, 0 0 .625rem #f1e2bb;
+      &.castle { color: #8a1f12; }
+      &.land, &.house { color: #4f2c10; }
+    }
+    .ui-cartouche, .ui-legend { --size-num: 1.0625rem; > :is(span, p) { font-family: var(--face-text); font-weight: 400; } }
+    .ui-legend {
+      li { -webkit-text-stroke: .25px currentColor; }
+      canvas { border-radius: 50%; box-shadow: 0 0 0 1px #24120a, 0 1px 0 1px rgb(255 220 170 / .4); }
+    }
 
     .ico {
       path { stroke-width: 1.7; }

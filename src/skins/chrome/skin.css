@@ -38,6 +38,10 @@
     --n-end: .375rem;
     --pad-n: 0 .125rem;
     --pad-over: .375rem 1rem;
+    --pad-frame: 1.375rem;
+    --pad-name: .0625rem .375rem .125rem;
+    --pad-cartouche: .75rem 3.25rem .875rem;
+    --pad-legend: .875rem 1.25rem .875rem .875rem;
 
     --page: #cde3ea;    --ink: #10212a;
     --ink-2: #2f4854;   --card: #cde3ea;    --card-ink: #10212a;
@@ -55,7 +59,7 @@
     --lime: #b6f02c;
     --orange: #ff7a12;
     --shell: linear-gradient(168deg, #fff, #e9eef2 9%, #b9c2cc 26%, #f6f9fb 41%, #d5dce3 52%, #98a3af 74%, #dfe5ea 92%, #8d98a5);
-    --screen: radial-gradient(circle, rgb(16 33 42 / .1) .8px, transparent 1.1px) 0 0 / 4px 4px, linear-gradient(180deg, #d9ecf1, #c3dde6);
+    --screen: radial-gradient(circle, rgb(16 33 42 / .1) .8px, transparent 1.1px) 0 0 / 4px 4px padding-box, linear-gradient(180deg, #d9ecf1, #c3dde6) padding-box;
     --ball: radial-gradient(circle at 35% 28%, #fff, #d3dae1 38%, #8d98a5 88%);
     --under: #cde3ea; /* (what a mark is cut out of) */
     scrollbar-color: #5b7683 transparent;
@@ -210,14 +214,17 @@
     }
     .ui-notice.gold .ico { color: #a34300; }
     .ui-hold { .run { stroke: rgb(16 33 42 / .25); } .full { stroke: var(--orange); } }
-    .ui-banner {
-      color: var(--banner-ink); background: radial-gradient(circle, rgb(201 245 106 / .1) .8px, transparent 1.1px) 0 0 / 4px 4px, var(--banner); border-radius: 2.75rem;
-      box-shadow: 0 0 0 .125rem #44525e, 0 0 0 .5625rem #e6ebef, 0 0 0 .625rem #7b8794, 0 .875rem 1.625rem rgb(0 10 20 / .45);
+    .ui-banner, .ui-cartouche {
+      color: var(--banner-ink); border-radius: 2.75rem;
+      background: radial-gradient(circle, rgb(201 245 106 / .1) .8px, transparent 1.1px) 0 0 / 4px 4px padding-box, linear-gradient(var(--banner), var(--banner)) padding-box, var(--shell) border-box;
       &::before, &::after {
         content: ''; position: absolute; top: calc(50% - .5em); left: 1.25em; width: 1em; height: 1em; border-radius: 50%;
         background: radial-gradient(circle at 35% 30%, #fff, var(--orange) 45%); box-shadow: 0 0 1em var(--orange);
       }
       &::after { left: auto; right: 1.25em; }
+    }
+    .ui-banner {
+      box-shadow: 0 0 0 .125rem #44525e, 0 0 0 .5625rem #e6ebef, 0 0 0 .625rem #7b8794, 0 .875rem 1.625rem rgb(0 10 20 / .45);
       .ui-bar { background: repeating-linear-gradient(90deg, rgb(201 245 106 / .2) 0 8px, transparent 8px 11px); > i { background: var(--banner-ink); } }
     }
     .ui-reticle {
@@ -228,6 +235,25 @@
       .full { stroke: var(--lime); }
     }
     .ui-hurt { box-shadow: inset 0 0 9rem 1.5rem #ff5a12; }
+
+    /* ---------- the large map: it is the screen itself, with small displays on it that say what it shows ---------- */
+    .ui-sheet.filled > .ui-page { background: none; box-shadow: none; .ui-btn:disabled { background: var(--page); } }
+    .ui-chart {
+      background: #d0e6ec; border-radius: 2.125rem;
+      &::after { box-sizing: border-box; border-radius: inherit; border-bottom: 1px solid #fff; box-shadow: inset 0 0 0 .125rem rgb(16 33 42 / .8), inset 0 .1875rem .5625rem rgb(16 40 55 / .6); }
+    }
+    .ui-cartouche, .ui-legend { border: .5625rem solid transparent; box-shadow: inset 0 0 0 .125rem #22323c, 0 0 0 1px #5f6d7a, 0 .75rem 1.375rem rgb(0 10 20 / .4); }
+    .ui-legend { background: var(--screen), var(--shell) border-box; border-radius: 1.9375rem; canvas { border-radius: 50%; } }
+    .ui-name, .ui-cartouche > span, .ui-legend > p { -webkit-text-stroke: .4px; } /* (one dot of these letters is less than one of the screen) */
+    .ui-name {
+      color: #d9f58f; background: #10212a; box-shadow: 0 0 0 1px #d3e8ee; font-family: var(--face-num); font-weight: 400;
+      &.castle { color: var(--banner-ink); }
+      &.castle::before { /* (its battlements) */
+        content: ''; position: absolute; bottom: 100%; left: 0; right: -.25rem; height: .25rem; background: linear-gradient(90deg, #10212a 50%, transparent 50%) 0 0 / .5rem 100% round;
+      }
+      &.person { color: #e3f2f6; }
+      &.land { color: #d3e8ee; background: #2f4854; }
+    }
 
     .ico {
       .body { fill: currentColor; stroke-width: 1.2; }
