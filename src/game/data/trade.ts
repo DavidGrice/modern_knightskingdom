@@ -93,6 +93,11 @@ export const SELL_PRICES: Partial<Record<ItemId, number>> = {
   cooked_fish: 5,
   iron_ore: 4,
   iron_bar: 8,
+  steel_bar: 8, // (no more than an iron one: a lucky smith gets two out of two, and iron is to be had in the shops)
+  silver_bar: 14,
+  black_bar: 16,
+  star_bar: 40,
+  leather: 3,
   wheat: 2,
   bread: 6,
   // Wave 9 · the cooked dishes. Priced a little above what their ingredients
@@ -116,6 +121,8 @@ export const BUY_OFFERS: BuyOffer[] = [
   { item: 'plank', qty: 2, price: 7 },
   { item: 'stone', qty: 2, price: 7 },
   { item: 'iron_bar', qty: 1, price: 14 },
+  { item: 'silver_bar', qty: 1, price: 26 },
+  { item: 'leather', qty: 2, price: 12 },
   { item: 'bolt', qty: 4, price: 6 },
   { item: 'flowers', qty: 1, price: 4 },
   { item: 'crossbow', qty: 1, price: 60 },

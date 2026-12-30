@@ -4,11 +4,11 @@
 // with it.
 import { Suspense, useEffect, useMemo } from 'react';
 import * as THREE from 'three';
-import { STONES } from '@/game/crafting/jewels';
+import { OF_STONE, STONES } from '@/game/crafting/jewels';
 import { drawnAt } from '@/game/data/modelSizes';
 import { GLINTS } from '@/game/data/lights';
 import { looseToday, rubbleAt } from '@/game/deeps/loose';
-import { COLOURS, PLATE } from '@/game/deeps/plan';
+import { PLATE } from '@/game/deeps/plan';
 import { useGameStore } from '@/game/store/gameStore';
 import { DIMMED_BY_HAZE } from '@/lib/flames';
 import { UNIT } from '@/lib/scale';
@@ -65,7 +65,7 @@ function Glints({ of }: { of: Loose }) {
     return new THREE.BufferGeometry()
       .setAttribute('position', each(3, ({ x, y, z }) => [x, y + GEM.size[1] * LARGE * 0.6, z]))
       .setAttribute('corner', each(2, (_, corner) => corner))
-      .setAttribute('tint', each(3, ({ stone }) => new THREE.Color(COLOURS[stone]).toArray()))
+      .setAttribute('tint', each(3, ({ stone }) => new THREE.Color(OF_STONE[stone].colour).toArray()))
       .setAttribute('late', each(1, (_, __, i) => [i * LATER]));
   }, [of]);
   useEffect(() => () => stars.dispose(), [stars]);
@@ -77,7 +77,7 @@ export default function LooseJewels() {
   const places = useGameStore((s) => s.places), today = useGameStore((s) => s.dayCount), loose = looseToday(places, today);
   const gems = useMemo(() => loose.map(({ stone, x, y, z }): InstancedNode => {
     const yaw = STONES.indexOf(stone) * 1.7;
-    return { x: x + Math.cos(yaw) * ASIDE, y: y + PLATE + GEM.size[1] * LARGE * 0.45, z: z - Math.sin(yaw) * ASIDE, yaw, tip: TIPPED, scale: LARGE, color: COLOURS[stone] };
+    return { x: x + Math.cos(yaw) * ASIDE, y: y + PLATE + GEM.size[1] * LARGE * 0.45, z: z - Math.sin(yaw) * ASIDE, yaw, tip: TIPPED, scale: LARGE, color: OF_STONE[stone].colour };
   }), [loose]);
   const rubble = useMemo(() => loose.flatMap(rubbleAt), [loose]);
   return (

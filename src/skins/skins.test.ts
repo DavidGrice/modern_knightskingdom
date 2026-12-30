@@ -9,7 +9,7 @@ import { DEFAULT_SKIN, isSkin, SKINS, type SkinId } from './rows';
 
 const HERE = new URL('./', import.meta.url), SRC = new URL('../', HERE);
 const KIT = ['kit', 'readings'].flatMap((sheet) => readCss(new URL(`components/ui/kit/${sheet}.css`, SRC)));
-const SCREENS = ['door/door', 'hud/hud'].flatMap((sheet) => readCss(new URL(`components/${sheet}.css`, SRC)));
+const SCREENS = ['door/door', 'hud/hud', 'hud/window', 'hud/forge/forge'].flatMap((sheet) => readCss(new URL(`components/${sheet}.css`, SRC)));
 
 const names = (rules: CssRule[]) => new Set(rules.flatMap(({ says }) => says.map(([what]) => what)).filter((what) => what.startsWith('--')));
 const asked = (value: string) => [...value.matchAll(/var\((--[\w-]+)/g)].map(([, name]) => name);
@@ -19,7 +19,7 @@ const MEASURES = new Map(KIT.filter(({ selectors, within }) => selectors[0] === 
 /** what components and whole screens say of themselves, in the element (`style={{ '--v': … }}`) or in their own sheet */
 const SAID_ELSEWHERE = new Set([
   ...names(SCREENS),
-  ...['components/ui', 'components/ui/kit', 'components/door', 'components/hud', 'components/character/looks'].flatMap((folder) => readdirSync(new URL(folder, SRC)).filter((file) => file.endsWith('.tsx'))
+  ...['components/ui', 'components/ui/kit', 'components/door', 'components/hud', 'components/hud/forge', 'components/character/looks'].flatMap((folder) => readdirSync(new URL(folder, SRC)).filter((file) => file.endsWith('.tsx'))
     .flatMap((file) => [...readFileSync(new URL(`${folder}/${file}`, SRC), 'utf8').matchAll(/'(--[\w-]+)':/g)].map(([, name]) => name))),
 ]);
 
@@ -115,7 +115,7 @@ describe.each(SKINS.map(({ id }) => id))('the style %s', (id: SkinId) => {
       && !SAID_ELSEWHERE.has(name) && !['--ground', '--on-ground'].includes(name)).map((name) => `${line}: ${name}`)));
     expect(unknown).toEqual([]);
     // `--c` is the colour a thing is told, for a swatch and for whatever a style tells the same way
-    expect([...own].filter((name) => SAID_ELSEWHERE.has(name) && name !== '--c')).toEqual([]);
+    expect([...own].filter((name) => SAID_ELSEWHERE.has(name) && !MEASURES.has(name) && name !== '--c')).toEqual([]); // (a window may set a measure of the kit)
     const old = readdirSync(new URL('styles/', SRC)).filter((file) => file.startsWith('kk-')).flatMap((file) => [...readFileSync(new URL(`styles/${file}`, SRC), 'utf8').matchAll(/--[\w-]+/g)].map(([name]) => name));
     expect([...own].filter((name) => old.includes(name))).toEqual([]);
   });

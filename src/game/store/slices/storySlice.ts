@@ -224,7 +224,7 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
         );
         // the capstone payout for finishing the whole arc (a weathered
         // homestead siege first, then this) — bigger than any rematch
-        st.addItems({ gold: 250, iron_bar: 10, stone: 20 }, 'grant');
+        st.addItems({ gold: 250, iron_bar: 10, stone: 20, black_bar: 8 }, 'grant');
         st.grantArmory('halberd', 1);
         st.grantArmory('chestplate', 1);
         st.notify("Cedric's rebellion is over! He is led away in chains.", true, 'lock');
@@ -243,10 +243,11 @@ export const createStorySlice: SliceCreator<StorySlice> = (set, get) => {
       } else {
         // a real but smaller stake each time he's recaptured — mirrors
         // bossEncounter.ts's BOSS_VICTORY_REWARD.cedric verbatim
-        st.addItems({ gold: 70, iron_bar: 4, plank: 6, stone: 6 }, 'grant');
+        st.addItems({ gold: 70, iron_bar: 4, plank: 6, stone: 6, black_bar: 4 }, 'grant');
         st.addXp('combat', 90);
         st.notify('Cedric the Bull is back in his cell, for now.', true, 'lock');
       }
+      st.winDrawing('cedric');
     },
 
     // Wave 38 (A1): the other half of the jailbreak loop — CedricSiege.tsx

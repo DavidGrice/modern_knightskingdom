@@ -3,8 +3,8 @@ import { audio } from '@/lib/audio';
 import { useGameStore } from '../gameStore';
 import { BUY_OFFERS, SELL_PRICES, marketPriceMultiplier } from '../../data/trade';
 import { GUILDS } from '../../data/guilds';
-import { buyQuote, haggleOf } from '../../data/pricing';
 import { RECIPES } from '../../data/recipes';
+import { buyQuote, haggleOf } from '../../data/pricing';
 import type { CharacterConfig, ItemId } from '../../types';
 
 const HERO: CharacterConfig = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
@@ -102,6 +102,79 @@ describe('buy then sell at one market', () => {
   });
 });
 
+// (the wood for it is there for the taking)
+describe('buying what something is made of, making it and selling that', () => {
+  const sold = new Set<ItemId>([...BUY_OFFERS, ...GUILDS.flatMap((g) => g.vendor)].map(({ item }) => item));
+  const made = RECIPES.filter(({ cost, output }) => SELL_PRICES[output] && (Object.keys(cost) as ItemId[]).every((item) => item === 'wood' || sold.has(item)) && Object.keys(cost).some((item) => item !== 'wood'));
+
+  it('never pays, however good one is at both and however lucky', () => {
+    expect(made.map(({ id }) => id)).toEqual(['steel_bar']);
+    vi.spyOn(Math, 'random').mockReturnValue(0); // (every batch a double one)
+    let loops = 0;
+    for (const { id, cost, output, outputCount } of made) for (const wit of [0, 5, 25, 100, 1000]) for (const perks of [[], ['silver_tongue', 'honest_weight']]) for (const craft of [15, 100]) {
+      for (const level of [-1, 0, 1]) for (const oneByOne of [false, true]) {
+        const goods = Object.entries(cost).filter(([item]) => item !== 'wood') as [ItemId, number][];
+        for (const [item, each] of goods) for (const offer of [...BUY_OFFERS, ...GUILDS.flatMap((g) => g.vendor)].filter((o) => o.item === item)) {
+          stage(wit, perks, true, item, level);
+          useGameStore.setState(({ attrSpent, inventory }) => ({ attrSpent: { ...attrSpent, craft }, inventory: { ...inventory, wood: 30 }, unlocks: ['smithing'] }));
+          for (let have = 0; have < each * 30; have += offer.qty) game().buyOffer(item, offer.qty, offer.price);
+          expect(game().craft(id, 30)).toBe(true);
+          expect(game().inventory[output]).toBe(60 * outputCount);
+          if (oneByOne) for (let i = 0; i < 60 * outputCount; i++) game().sellItem(output, 1);
+          else game().sellItem(output, 60 * outputCount);
+          expect(game().inventory.gold).toBeLessThan(PURSE);
+          loops++;
+        }
+      }
+    }
+    expect(loops).toBeGreaterThan(100);
+  });
+});
+
+describe('making something several times over', () => {
+  const STEEL = { iron_bar: 7, wood: 9 };
+  let notes: string[] = [];
+  beforeEach(() => {
+    game().newGame(HERO);
+    notes = [];
+    useGameStore.setState({ unlocks: ['smithing'], inventory: { ...STEEL }, notify: (text: string) => { notes.push(text); } });
+  });
+
+  it('takes, gives and teaches as much as doing it so many times', () => {
+    expect(game().craft('steel_bar', 3)).toBe(true);
+    expect([game().inventory, notes.at(-1), game().stats.itemsCrafted]).toEqual([{ iron_bar: 1, wood: 6, steel_bar: 3 }, 'You made 3 Steel Bars.', 3]);
+    const { smithing } = game().xp;
+    game().newGame(HERO);
+    useGameStore.setState({ unlocks: ['smithing'], inventory: { ...STEEL } });
+    for (let i = 0; i < 3; i++) game().craft('steel_bar');
+    expect([game().inventory, game().xp.smithing]).toEqual([{ iron_bar: 1, wood: 6, steel_bar: 3 }, smithing]);
+  });
+
+  it('teaches more by the last of many than by the first, as one gets better at it on the way', () => {
+    useGameStore.setState({ inventory: { iron_bar: 160, wood: 80 } });
+    game().craft('steel_bar', 80);
+    expect(game().xp.smithing).toBe(2903);
+  });
+
+  it('is done a whole number of times, and once at the least', () => {
+    for (const times of [0, -3, 1.5, NaN]) expect(game().craft('steel_bar', times)).toBe(false);
+    expect([game().inventory, notes]).toEqual([STEEL, []]);
+  });
+
+  it('is not done at all where there is not enough for all of it', () => {
+    expect(game().craft('steel_bar', 4)).toBe(false);
+    expect([game().inventory, notes]).toEqual([STEEL, []]);
+  });
+
+  it('may turn out a double batch each time', () => {
+    useGameStore.setState({ attrSpent: { craft: 10 } });
+    const dice = [0.39, 0.41, 0];
+    vi.spyOn(Math, 'random').mockImplementation(() => dice.shift()!);
+    game().craft('steel_bar', 3);
+    expect([game().inventory.steel_bar, notes.at(-1)]).toEqual([5, '2 double batches! You made 5 Steel Bars.']);
+  });
+});
+
 describe('a weapon worn blunt', () => {
   let notes: string[] = [];
   /** used until it gives out, and its condition then */
@@ -124,10 +197,9 @@ describe('a weapon worn blunt', () => {
   });
 
   it('comes off the forge as good as new when a better one is made of it, and so does one bought or won', () => {
-    const forging = RECIPES.find((r) => r.output === 'sword_forged')!;
-    useGameStore.setState({ inventory: { sword: 1, iron_bar: 9, plank: 9, gold: 999 }, unlocks: [forging.requiresUnlock!] });
+    useGameStore.setState({ inventory: { sword: 1, iron_bar: 9, plank: 9, gold: 999 }, unlocks: ['smithing'] });
     wearOut('sword');
-    expect(game().craft(forging.id)).toBe(true);
+    expect(game().forge({ kind: 'sword', plan: 'forged', metal: 'iron', grip: 'plain', jewels: [] }, 'm1')).toBe('m1');
     expect([game().inventory.sword, game().inventory.sword_forged, game().durability.sword]).toEqual([0, 1, 100]);
     wearOut('sword');
     game().addItems({ sword: 1 }); // a plainer one than the one in hand: that is still blunt

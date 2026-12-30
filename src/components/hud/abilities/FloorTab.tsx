@@ -57,9 +57,9 @@ export default function FloorTab({ steps }: { steps: Steps }) {
   const picture = useCallback((id: FloorId) => <FloorPicture id={id} levels={levels} />, [levels]);
 
   return (
-    <div className="ab-two">
+    <div className="game-two">
       <div ref={board} className="ab-board" onClick={press}><FloorPicture id={floor} levels={levels} marks /></div>
-      <div className="ab-side">
+      <div className="game-side">
         <p className="ab-said" role="status">{said}</p>
         <Skills levels={levels} />
         <Part title="Clasps">

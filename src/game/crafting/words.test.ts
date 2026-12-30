@@ -1,7 +1,7 @@
 import { describe as about, expect, it } from 'vitest';
 import { WEAPON_SLOTS } from '../data/weapons';
 import { everyDesign, standard, type Design } from './designs';
-import { changes, describe, madeOf, nameOf } from './words';
+import { changes, describe, edgeOf, madeOf, nameOf } from './words';
 
 const CROWNED: Design = {
   kind: 'sword', plan: 'legendary', metal: 'gold', grip: 'leather',
@@ -49,11 +49,28 @@ about('a weapon in words', () => {
         "A blow does 1.5 harm.",
         "You are ready for the next after 0.55 seconds.",
         "Each blow takes 8 stamina.",
-        "It stays sharp for about 50 blows.",
         "It is blunt, and does half of what it could.",
         "There is room in it for 1 jewel.",
       ]
     `);
+  });
+
+  it('says how much longer a worn one is sharp for, and nothing of the kind of one that never goes blunt', () => {
+    const line = (design: Design, condition: number) => describe(design, { condition }).does.find((one) => one.includes('sharp'));
+    expect([100, 80, 40, 12, 3, 1].map((condition) => line(standard('sword', 'base'), condition))).toEqual([
+      'It stays sharp for about 50 blows.', 'It stays sharp for about 40 more blows.', 'It stays sharp for about 20 more blows.',
+      'It stays sharp for about 6 more blows.', 'It stays sharp for about 2 more blows.', 'It stays sharp for about 1 more blow.',
+    ]);
+    expect(line(standard('longbow', 'base'), 40)).toBeUndefined();
+    expect([100, 39.6, 0].map((condition) => edgeOf({ ...standard('spear', 'base'), id: 'm1', at: 'satchel', condition }))).toEqual(['sharp', '40% sharp', 'blunt']);
+    expect(edgeOf({ ...standard('crossbow', 'base'), id: 'm1', at: 'satchel', condition: 100 })).toBeNull();
+  });
+
+  it('says what a change would do to a worn one that comes out of the fire sharp', () => {
+    expect(changes(standard('sword', 'base'), { ...standard('sword', 'base'), metal: 'steel' }, { condition: 0 }, { condition: 100 })).toEqual([
+      { name: 'Harm', from: '1.5', to: '3.1', better: true }, { name: 'Stays sharp for', from: '0', to: '100 blows', better: true },
+    ]);
+    expect(changes(standard('longbow', 'base'), { ...standard('longbow', 'base'), metal: 'steel' }).map(({ name }) => name)).toEqual(['Harm']);
   });
 
   it('says what a change would do, and which way is better', () => {
@@ -67,7 +84,7 @@ about('a weapon in words', () => {
         },
         {
           "better": false,
-          "from": "0.55 s",
+          "from": "0.55",
           "name": "Time between",
           "to": "0.59 s",
         },
@@ -79,7 +96,7 @@ about('a weapon in words', () => {
         },
         {
           "better": false,
-          "from": "50 blows",
+          "from": "50",
           "name": "Stays sharp for",
           "to": "35 blows",
         },

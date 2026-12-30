@@ -39,6 +39,7 @@ vi.mock('zustand', async () => {
 vi.mock('@react-three/fiber', () => ({ useFrame: (cb: Frame) => { H.inst!.frames.push(cb); }, useThree: () => ({}) }));
 vi.mock('./RiggedProp', () => ({ default: 'RiggedProp' }));
 
+import type { ReactElement } from 'react';
 import CedricSiege from './CedricSiege';
 import DragonOmen from './DragonOmen';
 import DragonSiegeController from './DragonSiegeController';
@@ -64,8 +65,10 @@ function instance<P>(component: (props: P) => unknown, props: P) {
       H.inst = inst;
       inst.i = 0;
       inst.frames = [];
-      try { component(props); } finally { H.inst = null; }
+      let shows: unknown;
+      try { shows = component(props); } finally { H.inst = null; }
       inst.frames[0]({}, dt);
+      return shows;
     },
   };
 }
@@ -191,7 +194,7 @@ describe("Cedric's siege, as it was gated before the arbiter", () => {
 describe('the dragon sieges, as they were gated before the arbiter', () => {
   const siege = (cfg: DragonSiegeConfig) => {
     const c = instance(DragonSiegeController as (p: { config: DragonSiegeConfig }) => unknown, { config: cfg });
-    return { frame: (tier = BLACK_DRAGON_TIER) => { threat(tier); c.frame(); } };
+    return { frame: (tier = BLACK_DRAGON_TIER) => { threat(tier); return c.frame(); } };
   };
 
   for (const [cfg, other] of [[GREEN_DRAGON, BLACK_DRAGON], [BLACK_DRAGON, GREEN_DRAGON]] as const) {
@@ -240,6 +243,21 @@ describe('the dragon sieges, as they were gated before the arbiter', () => {
         night(2);
         s.frame();
         expect(cfg.air.busy).toBe(true);
+      });
+
+      it('leaves a royal drawing and star iron behind when it is driven off, and neither when it has had its fill', () => {
+        const drawings = () => Object.keys(game().inventory).filter((item) => item.startsWith('royal_'));
+        /** it comes down, and it is over */
+        const over = (routed: boolean) => {
+          const s = siege(cfg);
+          s.frame();
+          (s.frame() as ReactElement<{ children: ReactElement<{ onDone: (routed: boolean) => void }> }>).props.children.props.onDone(routed);
+        };
+        over(false);
+        expect([drawings(), game().inventory.star_bar]).toEqual([[], undefined]);
+        over(true);
+        expect([drawings(), game().inventory.star_bar]).toEqual(cfg.boss === 'dragon' ? [['royal_spear'], 1] : [['royal_sword'], 2]);
+        expect(notes.at(-1)).toMatch(/^You found a Royal (Spear|Sword) Drawing among the spoils\./);
       });
     });
   }

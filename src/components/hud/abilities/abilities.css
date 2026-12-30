@@ -1,21 +1,10 @@
-/* The window of the abilities: a board, and beside it what goes with it, or below it where the screen is higher than wide.
-   Both stand still and only the side scrolls, so that one has the board before one's eyes with a plate in one's hand. */
+/* The window of the abilities: the board of a shield or a floor, and at its side (`game-side`, window.css) what goes with it. */
 @layer screen {
-  .ui-sheet.ab-still > .ui-page { overflow: hidden; }
-  .ab-two {
-    display: grid; grid-template: minmax(0, 11fr) minmax(0, 9fr) / 100%; gap: .75rem 1.5rem; height: 100%;
-    > .ab-side { container: side / inline-size; margin: calc(var(--pad-rim) * -1); padding: var(--pad-rim); overflow: auto; scrollbar-width: thin; }
-  }
-  .game-window:not(.small) .ab-two { grid-template: 100% / minmax(0, 11fr) minmax(0, 14fr); }
-  @container screen (orientation: landscape) {
-    @container sheet (width >= 30rem) { .ab-two { grid-template: 100% / minmax(0, 11fr) minmax(0, 14fr); } }
-  }
-
   .ab-board { position: relative; min-width: 0; > canvas { display: block; width: 100%; height: 100%; } }
   .ab-canvas { touch-action: manipulation; outline: none; &:focus-visible { outline: .1875rem solid var(--focus); outline-offset: -.1875rem; border-radius: .5rem; } }
   .ab-ghost { position: fixed; z-index: 17; pointer-events: none; transform: translate(-50%, -50%); }
   .ab-said { min-height: 2.8em; margin-bottom: .875rem; line-height: 1.4; }
-  .ab-side .ui-much { max-width: 42cqi; line-height: 1.25; }
+  .ab-board + .game-side .ui-much { max-width: 42cqi; line-height: 1.25; }
 
   .ab-hand {
     display: flex; flex-wrap: wrap; align-items: stretch; gap: .5rem;

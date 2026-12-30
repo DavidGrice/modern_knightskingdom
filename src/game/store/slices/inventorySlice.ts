@@ -9,12 +9,12 @@ import { wearPerUse } from '../../data/derivedStats';
 import { roomFor } from '../../storage';
 import { RECIPES, repairCostFor } from '../../data/recipes';
 import { amountOf, goodName, ITEMS } from '../../data/items';
-import { missingText } from '../../repair';
+import { missingText, timesOver } from '../../repair';
 import { DYE_ROW_BY_ID, swatchIndices } from '../../data/dyes';
 import { inUse, newInUse, type WearKey } from '../../data/wear';
 import type { JailPart } from '../../data/jailSet';
 import { audio } from '@/lib/audio';
-import { listed } from '@/lib/words';
+import { counted, listed } from '@/lib/words';
 import { sharedActions } from './shared';
 import type { SliceCreator } from './types';
 
@@ -43,7 +43,8 @@ export interface InventorySlice {
    *  — identical to `items` whenever there is room, which is the normal case */
   addItems: (items: Partial<Record<ItemId, number>>, source?: 'gather' | 'craft' | 'grant') => Partial<Record<ItemId, number>>;
 
-  craft: (recipeId: string) => boolean;
+  /** makes it, or so many `times` over, if there is enough for all of them. Whether it did */
+  craft: (recipeId: string, times?: number) => boolean;
   canAfford: (cost: Partial<Record<ItemId, number>>) => boolean;
 }
 
@@ -268,19 +269,20 @@ export const createInventorySlice: SliceCreator<InventorySlice> = (set, get) => 
       return Object.entries(cost).every(([id, n]) => (inv[id as ItemId] ?? 0) >= (n as number));
     },
 
-    craft: (recipeId) => {
+    craft: (recipeId, times = 1) => {
       const st = get();
       const recipe = RECIPES.find((r) => r.id === recipeId);
       if (!recipe) return false;
       if (recipe.requiresUnlock && !st.unlocks.includes(recipe.requiresUnlock)) return false;
-      if (!st.canAfford(recipe.cost)) return false;
+      if (!Number.isInteger(times) || times < 1 || timesOver(recipe.cost, st.inventory) < times) return false;
       const inv = { ...st.inventory };
       for (const [id, n] of Object.entries(recipe.cost)) {
-        inv[id as ItemId] = (inv[id as ItemId] ?? 0) - (n as number);
+        inv[id as ItemId] = (inv[id as ItemId] ?? 0) - (n as number) * times;
       }
-      // Craft attribute: +4% per point that the work turns out a double batch
-      const doubled = Math.random() < (st.attrSpent.craft ?? 0) * ATTR_FX.craft.doubleBatchChance;
-      const made = recipe.outputCount * (doubled ? 2 : 1);
+      // Craft attribute: +4% per point, for each time, that the work turns out a double batch
+      const lucky = (st.attrSpent.craft ?? 0) * ATTR_FX.craft.doubleBatchChance;
+      const doubled = Array.from({ length: times }, () => Math.random() < lucky).filter(Boolean).length;
+      const made = recipe.outputCount * (times + doubled);
       // Wave 9 · this writes `inv` directly rather than through addItems, so
       // it deliberately bypasses the storage cap — do NOT "fix" that. The
       // ingredients are already spent two lines above, so a refused output
@@ -295,10 +297,11 @@ export const createInventorySlice: SliceCreator<InventorySlice> = (set, get) => 
         stats: { ...st.stats, itemsCrafted: st.stats.itemsCrafted + made },
         dirty: true,
       });
-      if (recipe.skill && recipe.skillXp) st.addXp(recipe.skill, recipe.skillXp);
+      // (one after the other: each teaches more, the better one is by then)
+      if (recipe.skill && recipe.skillXp) for (let i = 0; i < times; i++) st.addXp(recipe.skill, recipe.skillXp);
       audio.play(recipe.station === 'forge' ? 'flame' : 'brick_connect', 0.7);
-      st.notify(`${doubled ? 'A double batch! ' : ''}You made ${amountOf(recipe.output, made)}.`, false, 'hammer');
-      bumpQuestCounters('craft', recipe.id, recipe.outputCount);
+      st.notify(`${!doubled ? '' : times === 1 ? 'A double batch! ' : `${counted(doubled, 'double batch', 'double batches')}! `}You made ${amountOf(recipe.output, made)}.`, false, 'hammer');
+      bumpQuestCounters('craft', recipe.id, recipe.outputCount * times);
       return true;
     },
   };

@@ -8,8 +8,8 @@ import { RECIPES } from '../data/recipes';
 import { WEAPON_SLOTS } from '../data/weapons';
 import { ZERO_XP } from '../store/persistence';
 import { everyDesign, standard, type Design } from './designs';
-import { barsIn, countsAs, finerThan, isForged, learnedBy, plus, sparedOf, stuffOf, whyNot, workOn, type Smith } from './forge';
-import { METALS } from './materials';
+import { barsIn, countsAs, finerThan, isForged, learnedBy, offerFor, plus, sparedOf, stuffOf, whyNot, workOn, type Smith } from './forge';
+import { GRIPS, METALS } from './materials';
 
 const ruby = { stone: 'ruby', cut: 'clear' } as const, diamond = { stone: 'diamond', cut: 'perfect' } as const;
 const sword = (more: Partial<Design> = {}): Design => ({ ...standard('sword', 'base'), ...more });
@@ -170,5 +170,38 @@ describe('a smith cannot', () => {
 
   it('but can make every weapon there is once they have it all', () => {
     for (const to of SOME) expect([to, not(null, to)]).toEqual([to, null]);
+  });
+});
+
+describe('what there is to choose from', () => {
+  it('is all there is, each with what they have of its stuff', () => {
+    const { plans, metals, grips, jewels, seats, not } = offerFor(null, sword({ metal: 'silver' }), smith({ iron_bar: 3, steel_bar: 2, plank: 3, ruby_clear: 1 }));
+    expect([plans.map(({ it }) => it), grips.map(({ it }) => it), jewels.length, seats]).toEqual([MELEE_TIER_ORDER, GRIPS, 12, 1]);
+    expect(metals.map(({ it, has }) => [it, has])).toEqual([
+      ['iron', { iron_bar: 3 }], ['steel', { steel_bar: 2 }], ['blued', { steel_bar: 2 }], ['silver', { silver_bar: 0 }], ['gold', { gold: 0 }],
+      ['black', { black_bar: 0 }], ['star', { star_bar: 0 }],
+    ]);
+    expect(grips.map(({ has }) => has)).toEqual([{}, { leather: 0 }, { wood: 0 }, { plank: 3 }]);
+    expect(jewels.filter(({ have }) => have).map(({ name, have }) => [name, have])).toEqual([['Clear Ruby', 1]]);
+    expect(not).toBe('You need 3 more Silver Bars.');
+  });
+
+  it('says why a drawing is not for them, and which are plainer than the weapon they have', () => {
+    const { plans } = offerFor(sword({ plan: 'forged' }), sword({ plan: 'forged' }), smith(RICH, { xp: { ...ZERO_XP, smithing: 0 } }));
+    expect(plans.map(({ not, less }) => [not, less])).toEqual([
+      ['It is finer than that already.', true], [null, false], [null, false], ['That is work for a smith of level 5, and you are at level 0.', false],
+    ]);
+  });
+
+  it('counts a jewel that is set already as gone, and one that would be taken out as there', () => {
+    const left = (from: Design | null, to: Design) => offerFor(from, to, smith({ ruby_clear: 2 })).jewels.find(({ name }) => name === 'Clear Ruby')!.have;
+    const crested = sword({ plan: 'crested' });
+    expect([left(null, crested), left(null, { ...crested, jewels: [ruby] }), left(null, { ...crested, jewels: [ruby, ruby] })]).toEqual([2, 1, 0]);
+    expect(left({ ...crested, jewels: [ruby] }, crested)).toBe(3);
+  });
+
+  it('comes with what it takes, and with what is left over', () => {
+    const { work } = offerFor(sword({ metal: 'steel', jewels: [ruby] }), sword({ metal: 'silver', plan: 'forged' }), smith({ silver_bar: 2 }));
+    expect(work).toEqual({ takes: { silver_bar: 6, plank: 1 }, leaves: { steel_bar: 1, ruby_clear: 1 } });
   });
 });

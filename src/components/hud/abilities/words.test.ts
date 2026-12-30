@@ -4,7 +4,7 @@ import { FRESH_MOSAIC, type Laid, type Levels } from '@/game/mosaic/mosaic';
 import { SKILL_IDS, claspOf } from '@/game/mosaic/plates';
 import { readShield, talentsOf } from '@/game/mosaic/read';
 import { SHIELDS } from '@/game/mosaic/shields';
-import { PATTERNS, changeWords, fieldWords, gaveWay, giftInShort, goodsWords, plateWords, talentWords, talentsOfSkill } from './words';
+import { PATTERNS, changeWords, fieldWords, gaveWay, giftInShort, plateWords, talentWords, talentsOfSkill } from './words';
 
 const levels = (each: number): Levels => Object.fromEntries(SKILL_IDS.map((id) => [id, each])) as Levels;
 /** a shield as it reads, and what is awake for it */
@@ -56,9 +56,7 @@ describe('what the shield says', () => {
 });
 
 describe('the small words', () => {
-  it('name goods and gifts as they stand in a sentence', () => {
-    expect(goodsWords({ wood: 12, iron_bar: 4 })).toBe('12 Wood Logs and 4 Iron Bars');
-    expect(goodsWords({ stone: 20, gold: 30 })).toBe('20 Stone and 30 gold');
+  it('name gifts as they stand in a sentence', () => {
     expect(giftInShort({ vigourPlus: 2 })).toBe('2 more vigour');
     expect(Object.values(FLOORS).every(({ name }) => name === name.trim())).toBe(true);
   });

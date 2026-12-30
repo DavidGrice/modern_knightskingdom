@@ -27,6 +27,7 @@
 @import '../components/hud/hud.css';
 @import '../components/hud/window.css';
 @import '../components/hud/abilities/abilities.css';
+@import '../components/hud/forge/forge.css';
 @import '../components/door/door.css';
 @import '../components/stacks/options/options.css';
 @import '../components/character/looks/looks.css';

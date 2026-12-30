@@ -86,6 +86,11 @@ export function billText(cost: Partial<Record<ItemId, number>>): string {
   return Object.entries(cost).map(([k, n]) => amountOf(k as ItemId, n)).join(', ');
 }
 
+/** how many times over the stores (`held`) can pay a bill */
+export function timesOver(cost: Partial<Record<ItemId, number>>, held: Partial<Record<ItemId, number>>): number {
+  return Math.min(...Object.entries(cost).map(([k, n]) => Math.floor((held[k as ItemId] ?? 0) / n)));
+}
+
 /** what the stores (`held`) are short of for a bill: "4 more Stone and 1 more Iron Bar", "48 more gold" */
 export function missingText(cost: Partial<Record<ItemId, number>>, held: Partial<Record<ItemId, number>>): string {
   return listed(Object.entries(cost).flatMap(([k, n]) => {

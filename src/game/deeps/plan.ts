@@ -12,7 +12,7 @@ import { UNIT } from '@/lib/scale';
 import { BRICK, BRICKS, heap, lay, moved, pile, PLATES, small, studsUnder, turnedBy, type Area } from '../brickwork/lay';
 import { COVERED, hollowAt, layRock, rockOf, rough, type Rock, type Seam } from '../brickwork/rock';
 import { bench, hipHigh, hipRoof } from '../brickwork/things';
-import type { Stone } from '../crafting/jewels';
+import { OF_STONE, type Stone } from '../crafting/jewels';
 import type { Brick } from '../data/builds';
 import { hilltop, intoTheHill, LAID, LAND, landAt, onMesh, OVER, SHAFT, YARD } from './land';
 
@@ -377,9 +377,6 @@ export function deeps(): { rock: Rock; faces: Brick[]; floors: Brick[]; works: B
   };
 }
 
-/** the colour of each jewel, as light shines through it */
-export const COLOURS: Readonly<Record<Stone, string>> = { ruby: '#f01030', sapphire: '#1c58ff', emerald: '#0fb850', diamond: '#b4d0ea' };
-
 /** A brick 2 by 2 studs wide that runs out into one stud, and one that is upright at one of its corners and runs up to that.
  *  Which corner that is, by its turns: north-east, north-west, south-west, south-east. */
 const POINT = 'wedge/22_l368800', LEANS = 'wedge/28_l368500', BLOCK = 'basic/26_l300300', BUD = 'castle_accessories/00_l3015300';
@@ -415,7 +412,7 @@ export const CRYSTALS: readonly Cluster[] = (() => {
     /** (no two are as bright, and each is the brighter the nearer to its point) */
     const grown = (some: readonly Brick[], courses: number) => {
       const bright = 0.62 + rnd() * 0.38;
-      bricks.push(...some.map((one): Brick => ({ ...one, colour: `#${tint.set(COLOURS[jewel]).multiplyScalar(bright * Math.min(1, 0.55 + 0.45 * (one.at[1] - up + BRICK) / (courses * BRICK))).getHexString()}` })));
+      bricks.push(...some.map((one): Brick => ({ ...one, colour: `#${tint.set(OF_STONE[jewel].colour).multiplyScalar(bright * Math.min(1, 0.55 + 0.45 * (one.at[1] - up + BRICK) / (courses * BRICK))).getHexString()}` })));
     };
     if (!take(x - broad, z - broad, 2 * broad, course, high)) return;
     grown(broad === 1 ? [...pile(BLOCK, x, z, up, high - 2, ''), ...pile(POINT, x, z, up + (high - 2) * BRICK, 1, '')] : [

@@ -2,7 +2,7 @@
 // The frame of the windows one opens while one plays: a sheet over the world, which goes on behind it. It knows nothing of
 // what is in it. The windows that belong together stand in a row at its foot, so that one goes from one to the next without
 // closing any. How the HUD makes room for it: folds.ts, hud.css.
-import { useEffect, useRef, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
 import { codeLabel } from '@/game/data/keybinds';
 import { useAppStore } from '@/game/store/appStore';
 import { useGameStore, type PanelId } from '@/game/store/gameStore';
@@ -31,6 +31,11 @@ export function useLetGo(letGo: (() => void) | null): void {
   useEffect(() => (any ? beforeShutting(() => latest.current?.()) : undefined), [any]);
 }
 
+const Small = createContext(false);
+/** Whether the window that this stands in is a small one (folds.ts), for what stands elsewhere in that: how large things are is
+ *  for the stylesheets to say. */
+export const useSmall = (): boolean => useContext(Small);
+
 /** A window over the world. `tabs` and `page` are the sheet's (ui/kit/Sheet.tsx); `className` is for what the window has to say
  *  about its own inside. It takes the keyboard's focus as it opens, and gives it back. */
 export default function GameWindow({ title, tabs, page, className, children }: {
@@ -58,7 +63,7 @@ export default function GameWindow({ title, tabs, page, className, children }: {
   return (
     <div ref={layer} tabIndex={-1} className={cls('ui-screen', 'game-window', small && 'small')} role="dialog" aria-label={title}>
       <i ref={rem} className="ui-rem" />
-      <Sheet title={title} tabs={tabs} page={page} className={className} onClose={() => setPanel('none')} foot={<Others />}>{children}</Sheet>
+      <Sheet title={title} tabs={tabs} page={page} className={className} onClose={() => setPanel('none')} foot={<Others />}><Small value={small}>{children}</Small></Sheet>
     </div>
   );
 }

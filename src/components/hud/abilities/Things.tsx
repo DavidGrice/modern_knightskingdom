@@ -4,11 +4,11 @@
 import { useMemo, type ReactNode } from 'react';
 import Icon from '@/components/ui/icons/Icon';
 import { ask, cls, Part, Tile } from '@/components/ui/kit';
+import { goodsWords } from '@/game/data/items';
 import { standingOf, theThing, type Thing } from '@/game/mosaic/makings';
 import { levelsOf, lyingOn, type Laid } from '@/game/mosaic/mosaic';
 import { SHIELD_IDS, type ShieldId } from '@/game/mosaic/shields';
 import { useGameStore } from '@/game/store/gameStore';
-import { goodsWords } from './words';
 
 export default function Things<T extends Thing>({ title, ids, inUse, name, gives, picture, use, make, say }: {
   title: string;

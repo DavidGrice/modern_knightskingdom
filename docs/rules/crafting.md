@@ -9,7 +9,7 @@ The rules of crafting are pure tables and functions in `src/game/crafting/`, wit
 - `numbersOf(design, { condition, rune })` (`numbers.ts`) turns all of it into the numbers a fight uses. Iron gives exactly what `data/melee.ts` always gave, rung by rung, because the raids are balanced against that.
 - A loose jewel in the satchel is an item: `jewelItem(jewel)` is its id, for each of the four stones in each of the three cuts. The first of them come out of the Jewel Deeps ([own-places.md](own-places.md)).
 - After any change to a table run `worth.test.ts`. It makes every weapon there can be, some 70,000, weighs each in seven kinds of fight (`worth.ts`), and holds that none is the best in all of them, that every metal, grip and jewel is the best for something, and that the best is worth about twice the plain one.
-- Words come only from `words.ts`: `nameOf`, `describe` (every number in a sentence) and `changes` (what another choice would do). No window writes a number of its own.
+- Words come only from `words.ts`: `nameOf`, `describe` (every number in a sentence), `changes` (what another choice would do) and `edgeOf` (how sharp it is). No window writes a number of its own. Tell `describe` and `changes` how worn the weapon is and whether it is enchanted, or they speak of a sharp one without: `sharpAfter(from, to)` (`forge.ts`) is how sharp it will be when it is done.
 - How it looks: `mouldOf(design)` gives the shape, and `loadMould({ mould, metal, grip })` (`src/lib/rig/moulds.ts`) makes the original's own part of other stuff, triangle by triangle: blade and guard of the metal, what the hand has hold of of the grip. There is one material of each for everybody (`src/lib/rig/finishes.ts`), never one per weapon. Iron with a plain grip is the original's own thing, untouched. In a hand it is `components/character/gear/Wrought.tsx`.
 - `/bench` shows every mix, with its words and its worth (only while developing). `/bench?kind=halberd&plan=crested&metal=star&grip=oak&turn=0.8` opens it on one of them.
 
@@ -25,11 +25,21 @@ The rules of crafting are pure tables and functions in `src/game/crafting/`, wit
 
 - `forge.ts` says what is in a weapon (`stuffOf`), what it takes to make one out of another or of nothing and what is left over (`workOn`), and why a smith cannot do it (`whyNot`). `store/slices/forgeSlice.ts` does it: `forge(design, idOfOneToMakeOver)`, `meltDown(id)`, `takeInHand(id)` and `recut(jewel)`.
 - Iron and wood for each drawing of a sword and a halberd, up to the crested ones, are what the forge has always asked for, all the rungs up to it together. Another metal costs as many bars of its own. A weapon that is made over takes only what is not in it yet; half of the metal that comes out of it is kept, every jewel is, and nothing of the grip is.
-- Whoever has learned smithing knows the first three drawings. A royal one has to be found (`royal_sword` and so on), is not used up, and takes a smith of level 5.
+- Whoever has learned smithing knows the first three drawings. A royal one has to be won (`royal_sword` and so on), is not used up, and takes a smith of level 5.
 - A new weapon and a finer drawing teach something. Another metal does not, or whoever changed it to and fro would soon be a master. Metal in the fire makes the edge sharp again; bluing, a new grip and a jewel do not.
 - The craft attribute, which gives a double batch of other things, leaves a quarter of the new metal over here: with the half that comes back when a weapon is melted down, there is always some lost.
 - After a change to any of these numbers `forge.test.ts` and `forgeSlice.test.ts` hold that nobody gets anything out of nothing: not by making weapons over, and not by melting them down again. What a shop asks for a weapon is never less than the merchant pays for the metal in it (`buyQuote`).
-- The crafting list still makes the finer swords and halberds out of iron. That has to go before a window lets anybody melt one down.
+- **What a window has to say** of a weapon somebody is deciding on is all in `offerFor(from, to, smith)` (`forge.ts`): the drawings, metals, grips and jewels there are, how much of each they have, what it takes, what is left over, and why it cannot be made. The words about what it does come from `words.ts`.
+- **The window** is `components/hud/forge/`: `ForgeWindow` with its three tabs, `useForging` (which weapon they have in mind, and what it is to be made of: `ForgeWindow` keeps it, so that it is still there after a look at another tab), `OnShow` (the weapon to be looked at from all sides) and `forge.css`. It opens where one uses a forge (`openStationMenu('forge')`). Somebody may look at any choice there, whether they have what it takes or not; only the button at the end asks for it.
+- The crafting list (`data/recipes.ts`) has only the plain weapons, beside bars, armor and enchantments. Do not add a finer weapon there: whatever a recipe makes cheaper than the forge does could be melted down for a gain. `craft(id, times)` makes a thing several times over, and each time it may turn out a double batch.
+- What a recipe makes of things from the shops alone must not sell for more than they cost, not even when every batch is a double one: so steel fetches no more than iron (`inventorySlice.test.ts` buys, makes and sells).
+
+## Where the stuff comes from
+
+- Iron is smelted from ore, and steel out of iron with a log for the fire; blued steel is steel with more logs. Gold is the gold in the purse.
+- The merchant has silver and leather, and buys every bar. Outlaws carry leather at times, and the King's own knights, who come after whoever betrayed him, silver. Black iron is what Cedric's men and he himself have, and the black dragon has some of it. Star iron lies at the end of the Sealed Crypt and with the dragons. (`LOOT_TABLES`, `BOSS_VICTORY_REWARD`, `dungeonDirector.ts`, `markCedricDefeated`.)
+- The royal drawings are won: one each time Cedric or a dragon is beaten, the first on that one's list (`drawings.ts`) that the player lacks (`winDrawing(boss)`). Whoever has all five gets none.
+- Loot is rolled as an enemy comes into being. A new row in a table therefore moves every later roll of the same dice: `hideouts.golden.test.ts` then shows other numbers with the same odds.
 
 ## In a fight
 

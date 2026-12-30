@@ -44,8 +44,9 @@ import { useGameStore, type PanelId } from '@/game/store/gameStore';
 
 /** every element the rove/Tab should stop on inside an open panel — mirrors
  *  what a keyboard's own Tab order already reaches natively, so the two
- *  input methods land on exactly the same set. */
-const FOCUSABLE_SELECTOR = 'button:not(:disabled), [tabindex]:not([tabindex="-1"])';
+ *  input methods land on exactly the same set. (Of a row of switches, `Seg`, it stops
+ *  at each: a keyboard goes along them by its arrows.) */
+const FOCUSABLE_SELECTOR = 'button:not(:disabled), input[type="radio"]:not(:disabled), [tabindex]:not([tabindex="-1"])';
 
 /** LB / Back-Select / Left-stick-click — matches KEYBIND_GROUPS' own
  *  "Panels" ordering (Inventory, Crafting, Quests are its first three). Only

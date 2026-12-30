@@ -134,7 +134,7 @@ export const GUILDS: GuildDef[] = [
       { item: 'stone', qty: 8, price: 14, minRank: 1 },
       { item: 'cart', qty: 1, price: 50, minRank: 2 },
       // Wave 52 (D4): max-rank-only — siege-works engineers arm the wall.
-      { item: 'halberd_forged', qty: 1, price: 68, minRank: 3 },
+      { item: 'halberd_forged', qty: 1, price: 96, minRank: 3 },
     ],
   },
   {

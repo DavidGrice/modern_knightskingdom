@@ -5,13 +5,13 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { groundIn, hollowAt } from '@/game/brickwork/rock';
 import { floorsOf } from '@/game/brickwork/solid';
-import { STONES, type Stone } from '@/game/crafting/jewels';
+import { OF_STONE, STONES, type Stone } from '@/game/crafting/jewels';
 import type { Brick } from '@/game/data/builds';
 import { CRYSTAL_LIGHTS } from '@/game/data/lights';
 import { drawnAt, urlOf, type ModelFile } from '@/game/data/modelSizes';
 import { LAND, landAt, onMesh, OVER, PATH_LONG, pathAt, SHAFT, wayInX, WOODS, YARD } from '@/game/deeps/land';
 import {
-  CART_UP, CARTS, CHAMBERS, COLOURS, heightOf, LAKE, openLand, partOf, PLATE, SORTING, STUD, TORCHES, TOWER, underAt, upOf,
+  CART_UP, CARTS, CHAMBERS, heightOf, LAKE, openLand, partOf, PLATE, SORTING, STUD, TORCHES, TOWER, underAt, upOf,
 } from '@/game/deeps/plan';
 import { skyLight, worldEnv } from '@/game/env';
 import { theDeeps } from '@/game/ownPlaces';
@@ -63,7 +63,7 @@ function heaped(jewels: readonly Stone[], [x, up, z]: readonly [number, number, 
   const rnd = mulberry32(seed);
   return Array.from({ length: 26 }, (_, i): InstancedNode => {
     const layer = Math.floor(i / 10), a = (rnd() - 0.5) * (2.1 - layer * 0.5), b = (rnd() - 0.5) * (3 - layer * 0.7), [u, v] = turn % 2 ? [b, a] : [a, b];
-    return { x: (x + u) * STUD, y: (up + 3.2 + layer * 1.5) * PLATE, z: (z + v) * STUD, yaw: rnd() * 6, scale: 0.8 + rnd() * 0.5, color: COLOURS[jewels[i % jewels.length]] };
+    return { x: (x + u) * STUD, y: (up + 3.2 + layer * 1.5) * PLATE, z: (z + v) * STUD, yaw: rnd() * 6, scale: 0.8 + rnd() * 0.5, color: OF_STONE[jewels[i % jewels.length]].colour };
   });
 }
 /** those in the carts, and those that have been sorted */

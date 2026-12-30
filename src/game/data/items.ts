@@ -1,7 +1,7 @@
 import type { MarkName } from '@/lib/marks';
 import type { ItemId } from '../types';
 import { JEWELS, jewelItem, jewelName, type JewelItem, type Stone } from '../crafting/jewels';
-import { several } from '@/lib/words';
+import { listed, several } from '@/lib/words';
 
 interface ItemDef {
   id: ItemId;
@@ -73,8 +73,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   dye_madder: { id: 'dye_madder', name: 'Madder Dye', icon: '🟠' },
   dye_tyrian: { id: 'dye_tyrian', name: 'Tyrian Dye', icon: '🟣' },
   dye_bark: { id: 'dye_bark', name: 'Bark Dye', icon: '🟤' },
-  // Wave 49 (C1) · the sword/halberd tiers above the base weapon, the same
-  // re-forge-the-tier-below chain the chestplate above already established.
+  // Wave 49 (C1) · the sword/halberd tiers above the base weapon.
   // Icons reused across both lines (🔗 for "forged", 👑 for "crested") the
   // same way 🏹 is already shared by crossbow/longbow — the weapon-select row
   // and the Satchel both show the item's NAME alongside the icon, so context
@@ -119,6 +118,9 @@ export function goodName(id: ItemId, many: number): string {
 
 /** so much of a good: "1 Iron Bar", "8 Wood Logs", "5 Stone", "60 gold" */
 export const amountOf = (id: ItemId, many: number): string => `${many} ${goodName(id, many)}`;
+
+/** several goods in a sentence: "12 Wood Logs and 4 Iron Bars" */
+export const goodsWords = (goods: Partial<Record<ItemId, number>>): string => listed(Object.entries(goods).map(([id, many]) => amountOf(id as ItemId, many)));
 
 /** foods that can be eaten from the satchel, and the vigour they restore.
  *  (one bar with its number: there are no hearts) */

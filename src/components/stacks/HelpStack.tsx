@@ -47,7 +47,7 @@ export function helpSteps(b: Bindings, device: InputDevice): Step[] {
     {
       title: 'Craft',
       mark: 'hammer',
-      body: `${window('Crafting', 'craft')} to see everything that can be made. What is still locked says what opens it, which is usually a quest. Planks and the like are made by hand, tools and weapons at a workbench, a forge or a campfire that stands near you.`,
+      body: `${window('Crafting', 'craft')} to see everything that can be made. What is still locked says what opens it, which is usually a quest. Planks and the like are made by hand, tools and weapons at a workbench, a forge or a campfire that stands near you. Use a forge itself, and you choose the metal of a weapon, its grip and the jewels in it.`,
     },
     {
       title: 'Quests and the realm',
