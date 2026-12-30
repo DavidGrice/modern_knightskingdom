@@ -20,14 +20,15 @@ import { rebuildNav } from '../navgrid';
 import { playerState } from '../playerState';
 import { useGameStore } from '../store/gameStore';
 import type { SaveGame } from '../types';
-import { ledFolk, stepLed } from './led';
+import { ledFolk } from './led';
+import { stepPrisoners } from './step';
 
 const RIVER = 'template-03', CELL = piece('cell', 'oc6094-2', 60, 100);
 let notes: string[] = [];
 const river = () => hideoutOf(game().hideouts, RIVER)!;
 const apart = () => Math.hypot(ledFolk()!.x - playerState.x, ledFolk()!.z - playerState.z);
 /** so many seconds of the road and of whom the player leads */
-const goesOn = (seconds: number) => { for (let t = 0; t < seconds; t += 0.05) { stepRoads(0.05); stepLed(); } };
+const goesOn = (seconds: number) => { for (let t = 0; t < seconds; t += 0.05) { stepRoads(0.05); stepPrisoners(); } };
 /** he is elsewhere: in the middle of the river's meadow, say */
 const travels = (destination: string | null) => { useGameStore.setState({ destination }); goesOn(0.1); };
 const stands = (x: number, z: number, y = 0) => Object.assign(playerState, { x, z, y });
@@ -202,9 +203,8 @@ describe('whom the player leads', () => {
     does(offered(60, 100)!);
     goesOn(0.1);
     expect(game().prisoners[0].jail).toBe('cell');
-    expect([ledFolk(), useRoad.getState().folk.some((f) => f.name === name)]).toEqual([null, false]);
+    expect(ledFolk()).toBeNull(); // (they walk in by themselves: inmates.test.ts)
     expect(notes.at(-1)).toBe(`${name} is locked up in the Jail Cell.`);
-    expect(audio.playOnDemand).toHaveBeenCalledWith('prison_door', expect.any(Number));
     expect(offered(60, 100)?.kind).not.toBe('lock_up');
   });
 
@@ -238,7 +238,7 @@ describe('whom the player leads', () => {
     useGameStore.setState({ buildings: ring('stonewall', 60, 80, 28) });
     rebuildNav();
     game().loseLed('let go', isCaptainOut);
-    stepLed();
+    stepPrisoners();
     const f = useRoad.getState().folk.find(({ what }) => what === 'your prisoner')!;
     for (let t = 0; t < 60; t++) { looksTo(f); goesOn(1); }
     expect(useRoad.getState().folk).toContain(f);

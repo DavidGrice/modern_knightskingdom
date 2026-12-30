@@ -9,7 +9,7 @@ import { modelName } from '@/lib/modelName';
 import { standUpright } from '@/lib/obj/standUpright';
 import { BUILDABLE_BY_ID } from './buildables';
 import {
-  CEDRICS_BARS, CEDRICS_CAMP, CEDRICS_TOWER, COURT, DOME, JOHNS_STORES, MADE, MODELS, SIEGE_CAMP, STALL_GOODS, guildHall, sizeOf,
+  CEDRICS_BARS, CEDRICS_CAMP, CEDRICS_TOWER, COURT, DOME, JOHNS_STORES, LAID, MADE, MODELS, SIEGE_CAMP, STALL_GOODS, guildHall, sizeOf,
   type ModelThing, type SetDown,
 } from './dressing';
 import { CAMP_ARMOURY, CAMP_FIRE, CAMP_PARTS } from './hideouts';
@@ -70,6 +70,11 @@ const PLACES: Record<string, { list: readonly SetDown[]; under?: number }> = {
 };
 
 describe('what stands about', () => {
+  it('has a colour for every loose brick, which is yellow in its file: only the pennant has its own', () => {
+    const yellow = Object.entries(LAID).filter(([, build]) => build().of.some(({ colour }) => !colour));
+    expect(yellow.map(([what]) => what)).toEqual(['flag']);
+  });
+
   it('has the room it takes to itself, and stands on something', () => {
     expect(Object.fromEntries(Object.entries(PLACES).map(([name, { list, under }]) => [name, [clashes(list), floating(list, under)]])))
       .toEqual(Object.fromEntries(Object.keys(PLACES).map((name) => [name, [[], []]])));

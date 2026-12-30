@@ -50,8 +50,8 @@ export function layOut({ unit, of }: Build): { size: Size; bricks: Laid[] } {
   };
 }
 
-/** a build that is one model, as that is */
-export const just = (what: ModelFile, unit: number): Build => ({ unit, of: [{ what, at: [0, 0, 0] }] });
+/** a build that is one model, as that is or in a colour */
+export const just = (what: ModelFile, unit: number, colour?: string): Build => ({ unit, of: [{ what, at: [0, 0, 0], colour }] });
 
 /** The gate in the front of King Leo's castle, cut out of that: an arch 4 m wide between two posts, with a battlement on it,
  *  and a portcullis that goes up and down (components/world/MovingPieces.tsx). It is turned half round, so that its

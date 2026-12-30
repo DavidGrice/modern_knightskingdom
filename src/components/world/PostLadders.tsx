@@ -1,18 +1,12 @@
 'use client';
 // The ladders by which the guards get up to their posts on a tower or a castle's wall, and the player after them
-// (game/guardPost.ts): the original's own, as many on top of each other as it takes. What is too much stands in the ground.
+// (game/guardPost.ts).
 import { Suspense, useMemo } from 'react';
-import { laddersTo } from '@/game/data/landBuilds';
 import { useGameStore } from '@/game/store/gameStore';
 import { postLadders } from '@/game/guardPost';
 import { figureTurn } from '@/game/facing';
-import { Laid } from './Piece';
+import Ladder from './Ladder';
 import { useGroundVersion } from './useGround';
-
-function Ladder({ height }: { height: number }) {
-  const { build, high } = laddersTo(height);
-  return <group position-y={height - high}><Laid build={build} /></group>;
-}
 
 export default function PostLadders() {
   const villagers = useGameStore((s) => s.villagers), buildings = useGameStore((s) => s.buildings), keep = useGameStore((s) => s.keep);

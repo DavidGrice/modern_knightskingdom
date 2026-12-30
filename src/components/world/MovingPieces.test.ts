@@ -13,7 +13,11 @@ import type { PlacedBuilding } from '@/game/types';
 import { groupOfKind, movingPartsOf } from '@/lib/movingParts';
 import { UNIT } from '@/lib/scale';
 import { mountScene, type Mounted } from '@/testing/scene';
-import { Gate, Opening, OpeningProp, Quintain } from './MovingPieces';
+import { Gate, Jail, Opening, OpeningProp, Quintain } from './MovingPieces';
+
+/** how far open the door of the jail is to be */
+const jail = vi.hoisted(() => ({ door: 0 }));
+vi.mock('@/game/prisoners/inmates', () => ({ doorOf: () => jail.door }));
 
 let mounted: Mounted;
 const opening = (type: string): PlacedBuilding => ({ id: 'b901', type, x: 0, z: 0, rot: 0, built: 1 });
@@ -169,6 +173,38 @@ describe.each(['door', 'window'])('a %s', (type) => {
   it('is there at once as it was left', async () => {
     mounted = await mountScene(createElement(Opening, opening(type)));
     expect(opened()).toBeCloseTo(100 * Math.PI / 180, 6);
+  });
+});
+
+describe.each(['oc6094-2', 'oc6094b5'])('the jail %s', (type) => {
+  const door = () => groupOfKind(mounted.scene.getObjectByName(type)!, 'leaf');
+  const turned = () => 2 * Math.acos(Math.min(1, Math.abs(door().quaternion.w)));
+
+  it('has its door of bars swing open on its hinges for somebody who is led in, and to behind them', async () => {
+    jail.door = 0;
+    mounted = await mountScene(createElement(Jail, opening(type)));
+    const hinges = door().position.clone();
+    await mounted.frames(5, 0.05);
+    expect(turned()).toBe(0);
+    jail.door = 1;
+    await mounted.frames(5, 0.05);
+    expect(turned()).toBeCloseTo(0.5, 6); // (two radians a second)
+    await mounted.frames(20, 0.05);
+    expect([turned(), ...door().position]).toEqual([expect.closeTo(100 * Math.PI / 180, 6), ...hinges]);
+    jail.door = 0;
+    await mounted.frames(20, 0.05);
+    expect(turned()).toBeCloseTo(0, 6);
+  });
+
+  it('has a ladder to its door, if that is upstairs, for as long as somebody is led in', async () => {
+    jail.door = 0;
+    mounted = await mountScene(createElement(Jail, opening(type)));
+    const ladder = mounted.scene.getObjectByName('ladder');
+    expect(!!ladder).toBe(type === 'oc6094b5');
+    if (!ladder) return;
+    const seen = [];
+    for (const door of [0, 1, 0]) { jail.door = door; await mounted.frames(1); seen.push(ladder.visible); }
+    expect(seen).toEqual([false, true, false]);
   });
 });
 
