@@ -25,7 +25,7 @@ import { ITEMS } from '@/game/data/items';
 import { LIGHTS } from '@/game/data/lights';
 import { majorEventOn } from '@/game/majorEvents';
 import type { DragonSiegeConfig } from '@/game/dragonSiegeConfig';
-import { breathe, FLARE_SECONDS, MAX_BURNING, newDragonfire, type Blaze } from '@/game/dragonfire';
+import { breathe, burns, FLARE_SECONDS, MAX_BURNING, newDragonfire, type Blaze } from '@/game/dragonfire';
 import { loadDragonRig, type DragonRig } from './DragonOmen';
 import { fireOf, useFire } from './LabFlame';
 import Shine from './Shine';
@@ -99,16 +99,17 @@ function SiegeFlight({ cfg, hitsToRout, onDone }: { cfg: DragonSiegeConfig; hits
       breathCd.current = cfg.breathEvery;
       breathe(fire.current, cfg);
     }
-    // what is alight burns for as long as it is, and flares with every breath
+    // what is alight burns for as long as it stands, and flares with every breath
     for (let i = 0; i < MAX_BURNING; i++) {
       const entry = fire.current.burning[i];
       const blaze = blazes.current[i];
       if (entry) entry.fireT = Math.max(0, entry.fireT - dt);
       if (!blaze) continue;
-      blaze.visible = !!entry;
-      if (!entry) continue;
-      blaze.position.set(entry.x, 0, entry.z);
-      blaze.scale.setScalar(1.25 + 1.15 * flaring(entry));
+      blaze.visible = !!entry && burns(entry, st.buildings);
+      if (!blaze.visible) continue;
+      blaze.position.set(entry.x, entry.y, entry.z);
+      const up = flaring(entry), wide = 1.25 + 0.45 * up; // (much wider, and it would burn in the air beside the roof)
+      blaze.scale.set(wide, 1.25 + 1.15 * up, wide);
     }
 
     // anything on the ground that can reach it lands a hit through here —
@@ -144,7 +145,7 @@ function SiegeFlight({ cfg, hitsToRout, onDone }: { cfg: DragonSiegeConfig; hits
       </group>
       {[0, 1, 2].map((i) => (
         <mesh key={i} ref={(el) => { blazes.current[i] = el; }} geometry={BLAZE} material={flames} visible={false}>
-          <Shine light={LIGHTS.blaze} position={[0, 1, 0]} share={() => { const entry = fire.current.burning[i]; return entry ? 0.35 + 0.65 * flaring(entry) : 0; }} />
+          <Shine light={LIGHTS.blaze} position={[0, 1, 0]} share={() => (blazes.current[i]?.visible ? 0.35 + 0.65 * flaring(fire.current.burning[i]) : 0)} />
         </mesh>
       ))}
     </>

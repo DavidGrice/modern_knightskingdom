@@ -5,15 +5,16 @@
 // Unlike BattleDome (which rides a host Template's own terrain height), this is a standalone destination —
 // TemplateWorld.tsx mounts it in place of a baked scene, as it does DungeonScene.tsx for the other non-baked destination,
 // the Sealed Crypt.
-import { Suspense, useRef, useState } from 'react';
+import { Suspense, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { arenaState, type ArenaEnvId } from '@/game/arena';
-import { buildsOf, EDGE, floorOf, GATE_AT, LAVA, ONTO_THE_WALL, POOLS, TOWERS, WALLS } from '@/game/brickwork/arena';
+import { ARENA_ENVS, arenaState, type ArenaEnvId } from '@/game/arena';
+import { buildsOf, EDGE, FACE, floorOf, GATE_AT, LAVA, ONTO_THE_WALL, POOLS, TOWERS, WALLS } from '@/game/brickwork/arena';
+import { STUD } from '@/game/brickwork/floors';
 import { LIGHTS } from '@/game/data/lights';
 import { Levels, type Level } from '../places/Land';
 import Water from '../places/Water';
-import Brickwork from './Brickwork';
+import Brickwork, { makeReady } from './Brickwork';
 import Dressing from './Dressing';
 import { InstancedLaid, type Look } from './InstancedProps';
 import { Gate } from './MovingPieces';
@@ -34,7 +35,7 @@ const LavaPools = () => (
   </>
 );
 
-/** where the water stands, knee deep: its middle is not where one starts, as what lies right under one's eyes is drawn without its ripples */
+/** where the water stands, knee deep, all the way to the wall: its middle is not where one starts, as what lies right under one's eyes is drawn without its ripples */
 const FLOOD: [x: number, y: number, z: number] = [0.1, 0.3, 0.1];
 
 export default function ArenaScene({ envId: initialEnvId }: { envId: ArenaEnvId | null }) {
@@ -56,6 +57,7 @@ export default function ArenaScene({ envId: initialEnvId }: { envId: ArenaEnvId 
   useVisitedGround('arena', ground);
   const [envId, setEnvId] = useState(initialEnvId);
   const pollT = useRef(0);
+  useMemo(() => { for (const { id } of ARENA_ENVS) makeReady(floorOf(id)); }, []);
   useFrame((_, dt) => {
     pollT.current += dt;
     if (pollT.current < 0.5) return;
@@ -69,7 +71,7 @@ export default function ArenaScene({ envId: initialEnvId }: { envId: ArenaEnvId 
       <group ref={ground}><Levels of={GROUND} /></group>
       <Brickwork of={floorOf(ring)} />
       {ring === 'lava' && <LavaPools />}
-      {ring === 'water' && <Water at={FLOOD} w={2 * EDGE + 1.2} />}
+      {ring === 'water' && <Water at={FLOOD} w={2 * (FACE + STUD)} />}
       <Suspense fallback={null}>
         {walls.map((build, way) => <InstancedLaid key={way} build={build} nodes={WALLS[way]} frustumCulled />)}
         <InstancedLaid build={tower} nodes={TOWERS} frustumCulled />

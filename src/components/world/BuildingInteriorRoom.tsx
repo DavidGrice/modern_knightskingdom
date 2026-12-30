@@ -30,8 +30,9 @@ import { useWorldFrame } from './useWorldFrame';
 /** how far the top of the floor is over the meadow that the room stands in (metres) */
 const FLOOR = 0.02;
 
-/** the room itself, a sealed box of bricks (game/brickwork/rooms.ts) */
-const Walls = ({ type }: { type: string }) => <group position-y={FLOOR}><Brickwork of={roomOf(type)} /></group>;
+/** The room itself, a sealed box of bricks (game/brickwork/rooms.ts). It has shadows cast on it and casts none: its lamp is
+ *  far over it, and would not reach a thing within. */
+const Walls = ({ type }: { type: string }) => <group position-y={FLOOR}><Brickwork of={roomOf(type)} casts={false} /></group>;
 
 // Wave 45 (B3): the resident quest-giver standing inside whichever instance
 // of this building type is currently entered — INTERIOR_RESIDENTS

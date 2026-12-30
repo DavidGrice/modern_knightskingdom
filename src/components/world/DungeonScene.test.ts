@@ -24,7 +24,13 @@ it('has ground at 0 in every room and corridor, and none beyond them', async () 
     for (const [a, b] of [[0, 0], [0.98, 0.98], [-0.98, 0.98], [0.98, -0.98]]) expect(visitedGroundAt(cx + a * halfX, cz + b * halfZ)).toBeCloseTo(0, 6);
   }
   for (const { x0, x1, z0, z1 } of corridors) expect(visitedGroundAt((x0 + x1) / 2, (z0 + z1) / 2)).toBeCloseTo(0, 6);
-  expect(visitedGroundAt(origin.x + 120, origin.z + 120)).toBeNull();
+  // half a metre out of each side of each room, but for where another room is or the way to it
+  const within = (x: number, z: number) => rooms.some(({ cx, cz, halfX, halfZ }) => Math.abs(x - cx) <= halfX && Math.abs(z - cz) <= halfZ)
+    || corridors.some(({ x0, x1, z0, z1 }) => x >= x0 && x <= x1 && z >= z0 && z <= z1);
+  const beyond = rooms.flatMap(({ cx, cz, halfX, halfZ }) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [cx + a * (halfX + 0.5), cz + b * (halfZ + 0.5)]))
+    .filter(([x, z]) => !within(x, z));
+  expect(beyond.length).toBeGreaterThan(rooms.length);
+  for (const [x, z] of beyond) expect([x, z, visitedGroundAt(x, z)]).toEqual([x, z, null]);
   // (and what one sees there are flags)
   expect(cryptFloor(layout).length).toBeGreaterThan(300);
 });

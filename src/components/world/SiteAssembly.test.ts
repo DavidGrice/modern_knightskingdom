@@ -81,7 +81,15 @@ describe('a castle laid out on sockets', () => {
     )).map(({ id }) => id);
     expect(plans()).toHaveLength(1);
     expect(marked).toEqual(Object.keys(SOCKET_BY_ID)); // (the wall begun is seen there as well)
-    expect(boxOf(mounted.scene.children[0].children.find(({ position: { x, z } }) => x === SOCKET_BY_ID.nw.x && z === SOCKET_BY_ID.nw.z)!).max.y).toBeCloseTo(0.05 + 3.2 * GRID_UNIT, 6);
+    /** how many courses of stone are on the ground there */
+    const courses = ({ x, z }: { x: number; z: number }) => {
+      let n = 0;
+      for (const stands of mounted.scene.children[0].children.filter(({ position: at }) => at.x === x && at.z === z)) {
+        stands.traverse((thing) => { if (thing instanceof THREE.Mesh && Math.abs(boxOf(thing).max.y - 0.05 - 3.2 * GRID_UNIT) < 1e-6) n++; });
+      }
+      return n;
+    };
+    expect(Object.entries(SOCKET_BY_ID).filter(([, at]) => courses(at) !== 1).map(([id, at]) => [id, courses(at)])).toEqual([['n', 0]]);
   });
 
   it('is left as it is when something happens elsewhere', async () => {

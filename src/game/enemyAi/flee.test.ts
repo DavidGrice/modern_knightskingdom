@@ -3,6 +3,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { audio } from '@/lib/audio';
 import { mulberry32 } from '@/lib/rng';
+import { EDGE, FACE } from '../brickwork/arena';
+import { ARENA_ORIGIN } from '../data/worlds';
 import { DT, foe, piece, ring, stood } from '@/testing/foe';
 import { plate } from '@/testing/ground';
 import { useEnemyStore } from '../combat';
@@ -82,6 +84,20 @@ describe('a beaten foe', () => {
     him.data.hp = 0.5;
     him.frames(10 / DT);
     expect([him.mob.fleeing, him.mob.state]).toEqual([false, 'attack']);
+  });
+
+  it('and so does one in the arena, through whose wall nobody gets', () => {
+    const { x, z } = ARENA_ORIGIN, far = (at: { x: number; z: number }) => Math.hypot(at.x - x, at.z - z);
+    useGameStore.setState({ destination: 'arena' });
+    mountGround('arena', plate(x, 0, z, 90));
+    stood([]);
+    for (const [dx, dz] of [[0, 1], [0.6, -0.8], [-1, 0], [0.97, 0.243]]) { // the gate, and the wall round it
+      Object.assign(playerState, { x: x + dx * (EDGE - 3), z: z + dz * (EDGE - 3) });
+      const him = foe(x + dx * (EDGE - 1), z + dz * (EDGE - 1), { world: 'arena', hp: 1 });
+      let most = 0;
+      const turned = him.until(30, () => { most = Math.max(most, far(him.mob)); return !!him.mob.cornered; });
+      expect([dx, dz, turned < 30, most < FACE]).toEqual([dx, dz, true, true]);
+    }
   });
 
   it('and so does one who gets no farther where no way is known of', () => {

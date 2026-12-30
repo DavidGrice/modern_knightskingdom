@@ -8,7 +8,8 @@ vi.mock('./useRippleTexture', () => ({ useRippleTexture: () => new THREE.Texture
 vi.mock('./LabFlame', () => ({ default: () => null }));
 
 import { arenaState, ARENA_ENVS, type ArenaEnvId } from '@/game/arena';
-import { EDGE, POOLS } from '@/game/brickwork/arena';
+import { EDGE, FACE, POOLS } from '@/game/brickwork/arena';
+import { STUD } from '@/game/brickwork/floors';
 import { ARENA_ORIGIN, ARENA_RADIUS } from '@/game/data/worlds';
 import { groundYIn } from '@/game/ground';
 import { mountScene, type Mounted } from '@/testing/scene';
@@ -48,6 +49,16 @@ describe('the arena', () => {
     }
     mounted = null;
     expect(seen).toEqual({ earth: [false, false], water: [true, false], snow: [false, false], lava: [false, true] });
+  });
+
+  it('has its water go under the wall on every side, and not out behind it', async () => {
+    const scene = await enter('water');
+    let sheet!: THREE.Mesh;
+    scene.traverse((o) => { if (o instanceof THREE.Mesh && o.geometry instanceof THREE.CircleGeometry) sheet = o; });
+    const { x, z } = sheet.getWorldPosition(new THREE.Vector3()), { radius, segments } = (sheet.geometry as THREE.CircleGeometry).parameters;
+    const off = Math.hypot(x - ARENA_ORIGIN.x, z - ARENA_ORIGIN.z);
+    expect(radius * Math.cos(Math.PI / segments) - off).toBeGreaterThan(FACE);
+    expect(radius + off).toBeLessThan(FACE + 2 * STUD);
   });
 
   it('is laid anew when the ring changes while one is in it', async () => {

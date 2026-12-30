@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGameStore } from './store/gameStore';
-import { breathe, flammable, FLARE_SECONDS, MAX_BURNING, newDragonfire } from './dragonfire';
+import { breathe, burns, flammable, FLARE_SECONDS, MAX_BURNING, newDragonfire } from './dragonfire';
 import { BLACK_DRAGON, GREEN_DRAGON } from './dragonSiegeConfig';
-import { maxHpFor } from './data/buildables';
+import { BUILDABLES, maxHpFor } from './data/buildables';
+import { shapeOf } from './data/shapes';
 import { isBuilt, type PlacedBuilding } from './types';
 import { audio } from '@/lib/audio';
 
@@ -120,6 +121,32 @@ describe('dragonfire', () => {
     roll = 0.1799;
     breathe(fire, GREEN_DRAGON);
     expect([alight(fire), said('The fire spreads')]).toEqual([['a', 'b'], 1]);
+  });
+
+  it('burns in the roof of a building, not inside of it, and as high as that stands', () => {
+    for (const { id } of BUILDABLES.filter(({ id }) => flammable(id))) {
+      for (const y of [0, 2.5]) {
+        build({ ...piece('one', id, 4, 6), y });
+        const fire = newDragonfire();
+        breathe(fire, GREEN_DRAGON);
+        const [blaze] = fire.burning, under = y + shapeOf(id).top - blaze.y;
+        expect([id, blaze.x, blaze.z, under >= 0 && under < 0.7, blaze.y >= y]).toEqual([id, 4, 6, true, true]);
+      }
+    }
+  });
+
+  it('is out as soon as the building is taken down, but for the flare of a breath that ruined it', () => {
+    build(piece('hut', 'storehouse', 0, 0));
+    const fire = newDragonfire();
+    breathe(fire, GREEN_DRAGON);
+    const [blaze] = fire.burning, seen = () => burns(blaze, game().buildings);
+    expect(seen()).toBe(true);
+    blaze.fireT = 0;
+    expect(seen()).toBe(true); // it burns on between two breaths
+    build();
+    expect(seen()).toBe(false);
+    blaze.fireT = 0.5;
+    expect(seen()).toBe(true);
   });
 
   it('a building the breath that lit it has ruined is not scorched again', () => {

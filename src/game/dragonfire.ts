@@ -15,6 +15,7 @@
 // "build densely at your own risk" read, not "never build wood."
 import { useGameStore } from './store/gameStore';
 import { BUILDABLE_BY_ID } from './data/buildables';
+import { shapeOf } from './data/shapes';
 import { buildingsIn } from './byWorld';
 import { isBuilt, type PlacedBuilding } from './types';
 import type { DragonSiegeConfig } from './dragonSiegeConfig';
@@ -33,6 +34,8 @@ export interface Blaze {
   id: string;
   x: number;
   z: number;
+  /** where the foot of its flames is: under the top of the building, so that they come out of its roof */
+  y: number;
   /** seconds of flare left; the siege counts it down every frame */
   fireT: number;
 }
@@ -48,6 +51,12 @@ export interface Dragonfire {
 export function newDragonfire(): Dragonfire {
   return { burning: [], stoneNoted: false };
 }
+
+/** how far under a building's top the foot of its flames is (metres): within the roof, with nearly all of the fire over it */
+const IN_THE_ROOF = 0.6;
+const alight = ({ id, type, x, y = 0, z, scale = 1 }: PlacedBuilding): Blaze => (
+  { id, x, z, y: y + Math.max(0, shapeOf(type).top * scale - IN_THE_ROOF), fireT: FLARE_SECONDS }
+);
 
 /** wood burns, stone holds — judged by what the piece is mostly built from */
 export function flammable(type: string): boolean {
@@ -81,7 +90,7 @@ export function breathe(fire: Dragonfire, dragon: Pick<DragonSiegeConfig, 'breat
       const b = pick(targets);
       st.damageBuilding(b.id, dragon.breathDamage, dragon.lines.scorched, true);
       audio.playAt('flame', b.x, b.z, 0.9);
-      fire.burning.push({ id: b.id, x: b.x, z: b.z, fireT: FLARE_SECONDS });
+      fire.burning.push(alight(b));
     } else if (!fire.stoneNoted) {
       fire.stoneNoted = true;
       st.notify(dragon.lines.stoneHolds, false, 'keep');
@@ -96,16 +105,16 @@ export function breathe(fire: Dragonfire, dragon: Pick<DragonSiegeConfig, 'breat
   }
   const live = homestead(useGameStore.getState());
   fire.burning = fire.burning.filter((blaze) => standing(live, blaze.id));
-  const alight = new Set(fire.burning.map((blaze) => blaze.id));
+  const caught = new Set(fire.burning.map((blaze) => blaze.id));
   for (const blaze of [...fire.burning]) {
     if (fire.burning.length >= MAX_BURNING) break;
     if (Math.random() >= SPREAD_CHANCE) continue;
-    const candidates = live.filter((o) => !alight.has(o.id) && isBuilt(o) && flammable(o.type)
+    const candidates = live.filter((o) => !caught.has(o.id) && isBuilt(o) && flammable(o.type)
       && Math.hypot(o.x - blaze.x, o.z - blaze.z) <= SPREAD_RADIUS);
     if (!candidates.length) continue;
     const next = pick(candidates);
-    fire.burning.push({ id: next.id, x: next.x, z: next.z, fireT: FLARE_SECONDS });
-    alight.add(next.id);
+    fire.burning.push(alight(next));
+    caught.add(next.id);
     audio.playAt('flame', next.x, next.z, 0.8);
     st.notify('The fire spreads to the next building!', true, 'flame');
   }
@@ -113,6 +122,9 @@ export function breathe(fire: Dragonfire, dragon: Pick<DragonSiegeConfig, 'breat
 
 /** the dragons come to the homestead, and what stands on a claim elsewhere is out of their fire's way */
 const homestead = (st: { buildings: readonly PlacedBuilding[] }) => buildingsIn(st.buildings, null);
+
+/** whether there is fire to be seen on it: for as long as it stands, and one that is gone while its last flare plays out */
+export const burns = ({ id, fireT }: Blaze, buildings: readonly PlacedBuilding[]): boolean => fireT > 0 || standing(buildings, id);
 
 function standing(buildings: readonly PlacedBuilding[], id: string): boolean {
   const b = buildings.find((x) => x.id === id);

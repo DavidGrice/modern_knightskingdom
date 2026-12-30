@@ -28,9 +28,11 @@ export const EDGE = ARENA_RADIUS + PLAYER_RADIUS;
 /* ---------- the wall ---------- */
 /** a piece of it: so many studs long and thick, and so many courses high */
 const [LONG, THICK, HIGH] = [8, 2, 9];
-/** a tower, so many studs from its middle to its side: it looks out of the wall by one of them on either side */
+/** a tower, so many studs from its middle to its side: it looks out of the wall by three of them on either side */
 const [ROUND, UP] = [4, 12];
-const FACE = EDGE + (2 * ROUND - THICK) / 2 * STUD, GATE = BUILDABLE_BY_ID.gatehouse.size;
+/** how far from the middle the inner side of the wall is (metres), where two pieces of it meet */
+export const FACE = EDGE + (2 * ROUND - THICK) / 2 * STUD;
+const GATE = BUILDABLE_BY_ID.gatehouse.size;
 
 /** the angle on either side of the south that the gate takes, how many pieces of wall go round from there, each at an angle of
  *  its own, and a tower after so many of them */
