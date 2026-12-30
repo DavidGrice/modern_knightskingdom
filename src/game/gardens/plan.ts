@@ -218,12 +218,14 @@ function fountain(rnd: () => number): Brick[] {
 function terrace(rnd: () => number): Brick[] {
   const { x, z, w, d, high } = TERRACE, foot = z + d;
   const isWall = (sx: number, sz: number) => Math.min(sx - x, x + w - 1 - sx, sz - z, foot - 1 - sz) < 2; // (it is filled with earth)
-  // the steps come down to the south, two studs to a step, between two cheeks
+  // the steps come down to the south, two studs to a step, between two cheeks; they lie on plates, which are the lowest of them, so
+  // that the last one is no higher than the others (the floor up there is a plate thick, and nobody steps up so much at once)
   const steps: Area = { x: -10, z: foot, w: 20, d: 2 * high };
   return [
     ...heap(small(BRICKS, 16, 2), TERRACE, 0, high, (y) => (y === high - 1 ? [WHITE] : y < 2 ? DARK : STONE), rnd, (sx, _, sz) => isWall(sx, sz)),
     ...lay(PLATES, TERRACE, high * BRICK, SAND, rnd),
-    ...Array.from({ length: high }, (_, y) => lay(small(BRICKS, 16, 2), steps, y * BRICK, STONE, rnd, (sx, sz) => (
+    ...lay(PLATES, steps, 0, STONE, mulberry32(3)),
+    ...Array.from({ length: high }, (_, y) => lay(small(BRICKS, 16, 2), steps, y * BRICK + 1, STONE, rnd, (sx, sz) => (
       Math.floor((sz - foot) / 2) < high - y + (Math.abs(sx + 0.5) > 8 ? 1 : -1)
     ))).flat(),
     ...moved(pavilion(rnd), 0, high * BRICK + 1, z + 15),

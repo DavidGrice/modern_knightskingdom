@@ -11,6 +11,7 @@
 // keeps importing it from '@/game/data/grounds' / '@/game/data/trade' —
 // those files now `import type` from here and re-export, so zero call sites
 // outside this split had to change.
+import type { Stone } from '../crafting/jewels';
 import type { Build } from '../data/builds';
 import type { EnemyKind } from '../data/enemies';
 import type { Size } from '../data/modelSizes';
@@ -435,13 +436,22 @@ export interface RoadMemory {
   calm: number;
 }
 
+/** What the places that the game has laid itself remember of the player (gardens/today.ts, deeps/loose.ts): SaveGame.places */
+export interface PlacesMemory {
+  /** the day of the last maze whose middle they found, and that of the last they were thanked for; -1: none yet */
+  maze: number;
+  thanked: number;
+  /** the day they last dug out each jewel */
+  dug: Partial<Record<Stone, number>>;
+}
+
 /** what can happen in the realm that is worth keeping: how each is told is in data/happenings.ts */
 export type HappeningKind =
   | 'raidWon' | 'raidLost' | 'settlementWon' | 'settlementLost' | 'fell'
   | 'dragonRouted' | 'dragonLeft' | 'blackDragonRouted' | 'blackDragonLeft'
   | 'cedricRouted' | 'cedricLeft' | 'cedricTaken' | 'cedricFree'
   | 'campBurned' | 'captainFell' | 'captainTaken' | 'captainFree' | 'lockedUp'
-  | 'ransomed' | 'toLeo' | 'toCedric' | 'wonOver' | 'brokeOut' | 'joined' | 'newcomer' | 'founded';
+  | 'ransomed' | 'toLeo' | 'toCedric' | 'wonOver' | 'brokeOut' | 'joined' | 'newcomer' | 'founded' | 'kingFound';
 
 /** Something that happened (game/chronicle.ts): SaveGame.chronicle */
 export interface Happening {

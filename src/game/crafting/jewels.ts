@@ -9,6 +9,12 @@ export type Cut = (typeof CUTS)[number];
 
 export interface Jewel { stone: Stone; cut: Cut }
 
+/** what a loose one is counted as */
+export type JewelItem = `${Stone}_${Cut}`;
+export const jewelItem = ({ stone, cut }: Jewel): JewelItem => `${stone}_${cut}`;
+/** every jewel there is */
+export const JEWELS: readonly Jewel[] = STONES.flatMap((stone) => CUTS.map((cut) => ({ stone, cut })));
+
 /** what jewels do, all of them in a weapon together */
 export interface Glow {
   /** a blow sets them alight: this much of it over again, over BURNS_FOR seconds */
@@ -38,6 +44,9 @@ export const OF_STONE: Readonly<Record<Stone, {
 };
 
 export const OF_CUT: Readonly<Record<Cut, string>> = { flawed: 'Flawed', clear: 'Clear', perfect: 'Perfect' };
+
+/** "Flawed Ruby" */
+export const jewelName = ({ stone, cut }: Jewel): string => `${OF_CUT[cut]} ${OF_STONE[stone].name}`;
 
 /** of the same jewel the second does half of what it would alone, and the third a quarter: two kinds are worth more */
 const AGAIN = [1, 0.5, 0.25];

@@ -28,6 +28,7 @@ import { useWorldFrame } from '../world/useWorldFrame';
 import Bats, { type Flight } from './Bats';
 import { CRYSTAL, glowing } from './Crystals';
 import { Land, Levels, Plain, type Level } from './Land';
+import LooseJewels from './LooseJewels';
 import Track from './Track';
 import Water from './Water';
 
@@ -266,6 +267,7 @@ export default function JewelDeeps({ ground, over }: { ground?: Ref<THREE.Group>
             <Brickwork of={parts.get('deep') ?? NOTHING} />
             <Brickwork of={crystals} look={CRYSTAL} />
             {CRYSTALS_SHINE.map(({ light, at }) => <Shine key={at.join()} light={light} position={at} />)}
+            <LooseJewels />
             <Water at={[LAKE.x * STUD, heightOf(LAKE.floor) - 1.2 * PLATE, LAKE.z * STUD]} w={2 * (LAKE.rx + 3) * STUD} d={2 * (LAKE.rz + 3) * STUD} colour="#2f7f92" opacity={0.72} />
             <Beam />
             <Bats flying={FLIGHTS} asleep={asleep} />

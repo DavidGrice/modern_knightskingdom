@@ -1,3 +1,4 @@
+import { jewelItem, JEWELS, type Cut } from '../crafting/jewels';
 import type { ItemId } from '../types';
 import type { MarketEntry } from '../types/world';
 import { activeWindow } from './schedule';
@@ -80,6 +81,9 @@ export const MERCHANT_CAMP_WALLS: CampWallPiece[] = [
   { model: 'mc005', x: -70.8, z: 18, yaw: Math.PI / 2 },
 ];
 
+/** what he gives for a jewel, by how it is cut: for two alike a little less than for the finer one they could be cut into */
+const FOR_A_JEWEL: Readonly<Record<Cut, number>> = { flawed: 30, clear: 70, perfect: 160 };
+
 export const SELL_PRICES: Partial<Record<ItemId, number>> = {
   wood: 1,
   plank: 2,
@@ -98,6 +102,8 @@ export const SELL_PRICES: Partial<Record<ItemId, number>> = {
   pottage: 6,
   fish_stew: 11,
   blossom_tart: 14,
+  // (each of the four stones comes loose once in three days: deeps/loose.ts)
+  ...Object.fromEntries(JEWELS.map((jewel) => [jewelItem(jewel), FOR_A_JEWEL[jewel.cut]])),
 };
 
 interface BuyOffer {

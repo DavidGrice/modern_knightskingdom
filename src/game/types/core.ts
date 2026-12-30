@@ -4,6 +4,8 @@
 // types/*.ts file (and most of the rest of the codebase) builds on; nothing
 // in here imports from a sibling types/*.ts file, by design.
 
+import type { JewelItem } from '../crafting/jewels';
+
 export type ScreenName = 'auth' | 'menu' | 'options' | 'credits' | 'create' | 'game' | 'stats' | 'help';
 
 export type SkillId = 'woodcutting' | 'mining' | 'smithing' | 'fishing' | 'building' | 'combat' | 'farming';
@@ -73,7 +75,9 @@ export type ItemId =
   // a plain flat ItemId sitting in inventory forever (dyes.ts's "spend once,
   // opens a row for the rest of the save" shape). It adds 10% to every blow of
   // that kind of weapon, however it was made (crafting/numbers.ts's RUNE).
-  | 'sword_rune' | 'halberd_rune';
+  | 'sword_rune' | 'halberd_rune'
+  // jewels as they come out of the rock (deeps/loose.ts), for the forge
+  | JewelItem;
 
 /** How somebody looks: the head of one of the original's minifigures and the body of another, and what colours its limbs
  *  have in place of that body's own, by their numbers in the game's palette (data/minifigs.ts). */

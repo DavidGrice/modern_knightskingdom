@@ -2,11 +2,25 @@
 // a page; an answer does something, and leads to the next page or ends the talk. The world goes on meanwhile: whoever waits,
 // waits only so long.
 // The window itself (components/encounters/Meeting.tsx) knows nothing of this: it draws what it is given (`Talk`).
+import type { Saying } from '../data/villageTalk';
 import { useGameStore } from '../store/gameStore';
 import { inTalk, useRoad } from './folk';
-import type { Folk, Page, Talk } from './types';
+import type { Choice, Folk, Page, Talk } from './types';
 
 export type Pages = Record<string, () => Page>;
+
+/** What somebody has to say, one after the other from page '0' on, and what the player can say to each. `leave`: how he goes;
+ *  `heard`: he has said it to them */
+export function sayings(words: readonly Saying[], hello: string, leave: Choice, heard: () => void): Pages {
+  const more = (n: number): Choice[] => (n + 1 < words.length ? [{ words: n ? 'And what else?' : 'What else is there?', mark: 'horn', does: () => `${n + 1}` }] : []);
+  return Object.fromEntries(words.flatMap(({ says, answer }, n): [string, () => Page][] => [
+    [`${n}`, () => ({
+      words: n ? says : `${hello} ${says}`,
+      choices: [...(answer ? [{ words: answer.words, mark: answer.mark, does: () => { heard(); return `back${n}`; } }] : []), ...more(n), leave],
+    })],
+    ...(answer ? [[`back${n}`, () => ({ words: answer.back, choices: [...more(n), leave] })] as [string, () => Page]] : []),
+  ]));
+}
 
 const on = (): Talk | null => useRoad.getState().talk;
 

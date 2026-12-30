@@ -21,7 +21,7 @@ export function onBattlement(): boolean {
  *  works. The single source both `CombatController`'s mousedown guard (don't
  *  ALSO swing/fire when the hold is meant for the tool in hand) and
  *  holdToAct's own prompt/held-input logic (game/interaction/holdToAct.ts) read from. */
-export const CLICK_HELD_TARGET_KINDS = new Set(['construct', 'tree', 'rock', 'fishing', 'herb']);
+export const CLICK_HELD_TARGET_KINDS = new Set(['construct', 'tree', 'rock', 'fishing', 'herb', 'dig']);
 
 export const combatState = {
   hp: 10,

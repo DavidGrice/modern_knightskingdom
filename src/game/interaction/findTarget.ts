@@ -53,6 +53,7 @@ import type { Target } from './types';
 import { climbTargetFor } from './climb';
 import { neighbor, neighborsWithin } from './neighbors';
 import { wayfarerFrom, wayfarers } from './wayfarers';
+import { looseJewels } from './jewels';
 import { captives, cellmate, letGo } from './prisoners';
 import { ledOne, takesOneMore } from '@/game/prisoners/rules';
 import { postLadders } from '../guardPost';
@@ -315,6 +316,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     }
     // G-16b · a besieged stronghold's siege camp: raised, the train deployed, a crew hired or the camp struck
     for (const s of siegeTargets(st)) consider(s.x, s.z, s.y, s.t, s.range);
+    for (const { x, y, z, t } of looseJewels(st)) consider(x, z, y, t);
   }
   // G-14a · Richard's workbench, while his challenge waits on the next piece of the jail: before Richard himself — and
   // before it a piece of the player's own he faces and can work: the bench answers from 9.5 m about, and a site or an

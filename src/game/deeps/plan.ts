@@ -391,7 +391,7 @@ const leaning = (x: number, up: number, z: number, toX: number, toZ: number): Br
 
 /** A cluster of crystals in the rock: which jewel they are of, the middle of the highest of them (studs), and the course they
  *  stand on. They are laid of the original's steep slopes, and its jewels grow round their feet. */
-export interface Cluster { jewel: Stone; x: number; z: number; course: number; bricks: readonly Brick[] }
+export interface Cluster { jewel: Stone; x: number; z: number; course: number; bricks: readonly Brick[]; great: boolean }
 
 /** The crystals of all four chambers: by the wall in clusters, and in each chamber a great one with others round it, the largest in
  *  the diamonds'. */
@@ -434,7 +434,7 @@ export const CRYSTALS: readonly Cluster[] = (() => {
         break;
       }
     }
-    found.push({ jewel, x, z, course, bricks });
+    found.push({ jewel, x, z, course, bricks, great: broad === 2 });
   };
   const { ruby, sapphire, emerald, diamond } = CHAMBERS;
   cluster('diamond', diamond.x, diamond.z - 3, diamond.floor, 12, 26);

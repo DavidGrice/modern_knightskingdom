@@ -16,6 +16,7 @@ export type InHand = FightWeapon | 'lance' | 'pickaxe' | 'hammer' | 'rod';
 /** the tool for each kind of work, and the item it is */
 const TOOL_FOR: Readonly<Record<string, { tool: PlayerHolds['has']; item: ItemId }>> = {
   rock: { tool: 'pickaxe', item: 'pickaxe' },
+  dig: { tool: 'pickaxe', item: 'pickaxe' },
   fishing: { tool: 'rod', item: 'fishing_rod' },
   tree: { tool: 'axe', item: 'axe' },
   construct: { tool: 'hammer', item: 'hammer' },

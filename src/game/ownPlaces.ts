@@ -13,8 +13,10 @@ import { rockAndWorks } from './deeps/solids';
 import { WOODS as QUEENS_WOODS } from './gardens/land';
 import { mazeOf } from './gardens/maze';
 import { gardens, hedges } from './gardens/plan';
+import { mazeDay, sunk } from './gardens/today';
 import { isBeneath } from './ground';
 import { solidAt, type Round, type Solid } from './solidGeometry';
+import type { PlacesMemory } from './types';
 
 const NONE: readonly never[] = [];
 const at = (id: string) => WORLD_DESTINATION_BY_ID[id].origin;
@@ -24,7 +26,10 @@ export const theGardens = memoLast(gardens), theDeeps = memoLast(deeps);
 
 /** (each is laid when somebody comes there for the first time) */
 const walls = memoLast(() => solidsOf(theGardens(), at('queens-gardens')));
-const maze = memoLast((day: number) => { const { stand, sink } = hedges(mazeOf(day)); return solidsOf([...stand, ...sink], at('queens-gardens')); });
+const maze = memoLast((day: number) => {
+  const [stand, sink] = Object.values(hedges(mazeOf(day))).map((bricks) => solidsOf(bricks, at('queens-gardens')));
+  return { stand, sink };
+});
 const inTheGardens = memoLast((...parts: (readonly Solid[])[]): readonly Solid[] => parts.flat());
 const inTheDeeps = memoLast(() => rockAndWorks(theDeeps(), at('jewel-deeps')));
 /** (what goes round the arena is the same in each of its rings but for the colours) */
@@ -36,10 +41,14 @@ const roundTheArena = memoLast((): readonly Solid[] => {
   return [...ways.flatMap((build, way) => set(buildShape(build), WALLS[way])), ...set(buildShape(tower), TOWERS), ...set(shapeOf('gatehouse', false), [GATE_AT])];
 });
 
-/** what is laid of bricks in `place`, on a day of the game */
-export const bricksSolidIn = (place: string | null, day: number): readonly Solid[] => (
-  place === 'queens-gardens' ? inTheGardens(walls(), maze(day)) : place === 'jewel-deeps' ? inTheDeeps() : place === 'arena' ? roundTheArena() : NONE
-);
+/** what is laid of bricks in `place`, on a day of the game, for whoever has done so much there */
+export function bricksSolidIn(place: string | null, day: number, done: PlacesMemory): readonly Solid[] {
+  if (place === 'jewel-deeps') return inTheDeeps();
+  if (place === 'arena') return roundTheArena();
+  if (place !== 'queens-gardens') return NONE;
+  const { stand, sink } = maze(mazeDay(day));
+  return inTheGardens(walls(), stand, sunk(done, day) < 1 ? sink : NONE);
+}
 
 /** how thick a tree is, for one as large as the homestead's are (metres: solids.ts's) */
 const TRUNK = 0.55;

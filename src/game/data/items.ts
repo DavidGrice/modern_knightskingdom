@@ -1,5 +1,7 @@
 import type { MarkName } from '@/lib/marks';
 import type { ItemId } from '../types';
+import { JEWELS, jewelItem, jewelName, type JewelItem, type Stone } from '../crafting/jewels';
+import { several } from '@/lib/words';
 
 interface ItemDef {
   id: ItemId;
@@ -7,6 +9,8 @@ interface ItemDef {
   icon: string; // the emoji that the windows of the old interface show
   mark?: MarkName; // the mark drawn for it, where there is one yet
 }
+
+const JEWEL_ICONS: Record<Stone, string> = { ruby: '🔴', sapphire: '🔵', emerald: '🟢', diamond: '💎' };
 
 export const ITEMS: Record<ItemId, ItemDef> = {
   wood: { id: 'wood', name: 'Wood Log', icon: '🪵', mark: 'wood' },
@@ -89,6 +93,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   // Satchel tells "which tier" apart from "is it enchanted".
   sword_rune: { id: 'sword_rune', name: 'Sword Enchantment', icon: '🔮' },
   halberd_rune: { id: 'halberd_rune', name: 'Halberd Enchantment', icon: '🔮' },
+  ...Object.fromEntries(JEWELS.map((jewel) => [jewelItem(jewel), { id: jewelItem(jewel), name: jewelName(jewel), icon: JEWEL_ICONS[jewel.stone], mark: 'jewel' }])) as Record<JewelItem, ItemDef>,
 };
 
 /** goods one does not count by the piece: "5 Stone", "3 Fresh Bread" */
@@ -100,7 +105,7 @@ export function goodName(id: ItemId, many: number): string {
   if (id === 'flowers') return many === 1 ? 'bundle of Wildflowers' : 'bundles of Wildflowers';
   if (id === 'water_bucket') return many === 1 ? 'Pail of Water' : 'Pails of Water';
   const name = ITEMS[id]?.name ?? id;
-  return many === 1 || BY_THE_LOT.has(id) ? name : `${name}s`;
+  return many === 1 || BY_THE_LOT.has(id) ? name : several(name);
 }
 
 /** so much of a good: "1 Iron Bar", "8 Wood Logs", "5 Stone", "60 gold" */

@@ -1,7 +1,7 @@
 // Whoever is on the road now, and how they walk, stand and wave. Each keeps their own place, which changes on every frame;
 // that they are there at all is in a small store of its own (onTheRoad.ts), as the foes are. Nobody here is an
 // Agent: they are strangers passing through, and none of them is saved.
-import { wrapAngle } from '@/lib/math';
+import { clamp, wrapAngle } from '@/lib/math';
 import { teamPose, towTeam } from '../data/merchantTeam';
 import { keepWatch, yawTo } from '../facing';
 import { getNavGridOrNull, navBlocked, navSteer } from '../navgrid';
@@ -16,7 +16,7 @@ export { useRoad };
 /** whom the player is talking to, here or at home (villageTalk.ts): they stand and look at them, whatever they were at */
 export const inTalk = { with: null as string | null };
 
-type Newcomer = Pick<Folk, 'name' | 'what' | 'look'> & Partial<Pick<Folk, 'arms' | 'held'>>;
+type Newcomer = Pick<Folk, 'name' | 'what' | 'look'> & Partial<Pick<Folk, 'arms' | 'tool' | 'held' | 'seat'>>;
 
 let seq = 0;
 
@@ -126,7 +126,12 @@ function followPace(far: number, pace: number): number {
   return pace > 0 ? Math.min(pace, far > 4 ? 6 : 4.2) : far > 3.2 ? 4.2 : 0;
 }
 
-const watchPlayer = (f: Folk, dt: number) => keepWatch(f, { x: f.x, z: f.z, yaw: f.post }, playerState, dt);
+/** so far to a side somebody turns who sits, with their legs before them (radians) */
+const ON_A_SEAT = 0.9;
+function watchPlayer(f: Folk, dt: number): void {
+  keepWatch(f, { x: f.x, z: f.z, yaw: f.post }, playerState, dt);
+  if (f.held === 'seated') f.yaw = f.post + clamp(wrapAngle(f.yaw - f.post), -ON_A_SEAT, ON_A_SEAT);
+}
 
 /** whether somebody who walks somewhere has not come there yet, and has not given it up either */
 function goesOn(f: Folk, d: Extract<Doing, { do: 'go' }>, to: Spot | undefined, dt: number): boolean {

@@ -1,6 +1,6 @@
 // Who they are: how strangers on the road look and what they are called. A face and a dress of the original's plain people,
 // never one of those whom everybody knows by them, the King's or the Bull's, in colours that suit whoever it is.
-import { pickWith } from '@/lib/rng';
+import { hashId, mulberry32, pickWith } from '@/lib/rng';
 import type { FigureLook } from '../types';
 
 type Rnd = () => number;
@@ -53,6 +53,9 @@ export function somebody(rnd: Rnd, garb: Garb = 'plain', woman: Woman = rnd() < 
   const bodyDonor = headDonor === HEAD.pointed && rnd() < 0.6 ? BODY.gown : pickWith(rnd, bodies);
   return { name, woman, look: { name, headDonor, bodyDonor, armColor, handColor: 18, hipColor, legColor } };
 }
+
+/** how somebody looks who is called so and always there: the same on every day (keepers/) */
+export const lookOf = (name: string, garb: Garb, woman: Woman): FigureLook => ({ ...somebody(mulberry32(hashId(name)), garb, woman).look, name });
 
 /** An outlaw: an eyepatch, a stubbled chin or a fierce look, over dark leather. */
 export const outlaw = (rnd: Rnd, woman: Woman = rnd() < 0.4): Somebody => somebody(rnd, 'dark', woman);

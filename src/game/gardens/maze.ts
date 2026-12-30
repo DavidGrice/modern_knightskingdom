@@ -105,6 +105,11 @@ export const deadEnds = ({ ways, steps }: Maze): number[] => (
     .sort((a, b) => steps[a] - steps[b] || a - b)
 );
 
+/** on which side the room in the middle has its door: an index of north, east, south, west */
+export const doorOf = ({ ways }: Maze): number => (
+  [0, 1, 2, 3].find((way) => ways.some((out, cell) => inRoom(cell) && out & (1 << way) && !inRoom(beside(cell, way)!)))!
+);
+
 /** which way out a dead end has: an index of north, east, south, west */
 export const wayOut = ({ ways }: Maze, cell: number): number => Math.log2(ways[cell]);
 

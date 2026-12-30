@@ -1,12 +1,15 @@
 'use client';
 // The Queen's Gardens (game/gardens/): their lawn and hills, all that is laid of bricks there, and the maze of the day. (Their
 // flags and torches are with whatever else stands about in a world: game/scenery.ts.)
-import { Suspense, useMemo, type Ref } from 'react';
+import { Suspense, useMemo, useRef, type Ref } from 'react';
 import * as THREE from 'three';
+import { BRICK } from '@/game/brickwork/lay';
 import { floorsOf } from '@/game/brickwork/solid';
+import type { Brick } from '@/game/data/builds';
 import { LAND_ENDS, LAND_HALF, landAt, wayInX, WOODS } from '@/game/gardens/land';
 import { mazeOf } from '@/game/gardens/maze';
-import { FOUNTAIN, GROUNDS, hedges, MAZE, METRES, POOL } from '@/game/gardens/plan';
+import { FOUNTAIN, GROUNDS, HEDGE, hedges, MAZE, METRES, POOL } from '@/game/gardens/plan';
+import { mazeDay, sunk } from '@/game/gardens/today';
 import { originalLook } from '@/game/data/minifigs';
 import { meshesOf } from '@/lib/meshesOf';
 import { theGardens } from '@/game/ownPlaces';
@@ -55,12 +58,28 @@ function Statue() {
   return king && <primitive object={king} name="the King in stone" position={[MAZE.x * STUD, 10.5 * PLATE, MAZE.z * STUD]} scale={2} />;
 }
 
+/** how far down the hedges go until nothing looks out (metres), and how they tremble on the way there: so far to a side, and so
+ *  many times a second */
+const DEEP = (HEDGE * BRICK + 1) * PLATE, TREMBLE = 0.012, SHAKES = 11;
+
+/** The hedges on the straight way out of the maze, which sink into the ground for whoever has found the King. */
+function Sinking({ of }: { of: readonly Brick[] }) {
+  const hedge = useRef<THREE.Group>(null), t = useRef(0);
+  useWorldFrame((_, dt) => {
+    const { places, dayCount } = useGameStore.getState(), down = sunk(places, dayCount), going = down > 0 && down < 1;
+    t.current += dt;
+    hedge.current?.position.set(going ? Math.sin(t.current * SHAKES * 2 * Math.PI) * TREMBLE : 0, -DEEP * down, 0);
+    if (hedge.current) hedge.current.visible = down < 1;
+  });
+  return <group ref={hedge} name="the hedges that sink"><Brickwork of={of} /></group>;
+}
+
 /** where the way in begins, and the way it goes over the hills */
 const GATE = (GROUNDS.z + GROUNDS.d) * STUD, wayIn = (along: number): [number, number] => [wayInX(GATE + along), GATE + along];
 
 /** `ground`: is given what holds the ground there (useVisitedGround) */
 export default function QueensGardens({ ground }: { ground?: Ref<THREE.Group> }) {
-  const day = useGameStore((s) => s.dayCount);
+  const day = useGameStore((s) => mazeDay(s.dayCount));
   const laid = theGardens(), walks = useMemo(() => floorsOf(laid), [laid]), maze = useMemo(() => hedges(mazeOf(day)), [day]);
   return (
     <>
@@ -74,7 +93,7 @@ export default function QueensGardens({ ground }: { ground?: Ref<THREE.Group> })
       <group name="the maze">
         <Suspense fallback={null}>
           <Brickwork of={maze.stand} />
-          <Brickwork of={maze.sink} />
+          <Sinking of={maze.sink} />
         </Suspense>
       </group>
       <Water at={[FOUNTAIN.x * STUD, 4 * PLATE, FOUNTAIN.z * STUD]} w={26 * STUD} />

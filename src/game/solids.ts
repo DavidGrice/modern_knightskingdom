@@ -102,8 +102,8 @@ const cryptsWalls = memoLast((layout: DungeonLayout | null): Solid[] => (
   layout?.walls.map((wall) => solidAt(shapeOf(layout.wallStyle), standsAt({ ...wall, type: layout.wallStyle }))) ?? []
 ));
 const NONE: readonly Solid[] = [];
-const itsOwn = (region: string | null, day: number): readonly Solid[] => (
-  region === null ? HOMES() : region === 'dungeon' ? cryptsWalls(dungeonState.layout) : bricksSolidIn(region, day)
+const itsOwn = (region: string | null, { dayCount, places }: Pick<GameState, 'dayCount' | 'places'>): readonly Solid[] => (
+  region === null ? HOMES() : region === 'dungeon' ? cryptsWalls(dungeonState.layout) : bricksSolidIn(region, dayCount, places)
 );
 
 /** what makes a world's list, and what makes the part of it that its castles have */
@@ -116,10 +116,10 @@ const inWorld = memoEach((region: string | null) => {
       return castles(keep, sites);
     },
     all() {
-      const { buildings, gateOpen, dayCount } = useGameStore.getState();
+      const st = useGameStore.getState(), { buildings, gateOpen } = st;
       return all(
         pieces(buildingsIn(buildings, region), gateOpen, cartState.pushingId, cartState.hitchedId),
-        this.castles(), scenery(sceneryIn(region), groundVersion()), itsOwn(region, dayCount),
+        this.castles(), scenery(sceneryIn(region), groundVersion()), itsOwn(region, st),
       );
     },
   };

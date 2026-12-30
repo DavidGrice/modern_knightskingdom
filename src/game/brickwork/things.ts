@@ -69,7 +69,8 @@ export const dish = (colour: string): Brick[] => [0, 1, 2].flatMap((up) => turne
   ...[-1, 1].flatMap((side): Brick[] => [{ what: 'slim/22_l303400', at: [side * 3, up, 0], colour }, { what: 'slim/08_l371000', at: [side * 4.5, up, 0], colour }]),
 ], up % 2));
 
-/** a bench to sit on, whose back is to the north */
+/** a bench to sit on, whose back is to the north; and how many plates high its seat is */
+export const SEAT = BRICK + 1;
 export const bench = (wood: string, foot: string): Brick[] => [
   ...[-2.5, 2.5].map((x): Brick => ({ what: 'basic/04_l300400', at: [x, 0, 0], colour: foot })),
   ...[-0.5, 0.5].map((z): Brick => ({ what: 'tiles/06_l663600', at: [0, BRICK, z], colour: wood })),

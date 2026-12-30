@@ -13,6 +13,9 @@ export const capital = (words: string): string => words.charAt(0).toUpperCase() 
 /** so many of something: "1 second", "24 seconds", "3 other wolves" (`more`, where that is no plain s) */
 export const counted = (many: number, one: string, more = `${one}s`): string => `${many} ${many === 1 ? one : more}`;
 
+/** more of the same: "Flawed Rubies", "Iron Bars" */
+export const several = (one: string): string => `${one.replace(/y$/, 'ie')}s`;
+
 /** names after one another: "Anna", "Anna and Bram", "Anna, Bram and Cole" */
 export const listed = (names: string[]): string => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0] ?? '');
 
