@@ -4,6 +4,7 @@
 import { useCallback, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { Line, Part } from '@/components/ui/kit';
 import { SKILLS, xpForLevel } from '@/game/data/ranks';
+import { floorMap } from '@/game/mosaic/floorPlan';
 import { CLASP_LEVEL, FLOORS, FLOOR_IDS, neighborsOn, type FloorId } from '@/game/mosaic/floors';
 import { FLOOR_GIFTS, giftWords } from '@/game/mosaic/gifts';
 import { levelsOf, type Levels } from '@/game/mosaic/mosaic';
@@ -14,7 +15,7 @@ import { useGameStore } from '@/game/store/gameStore';
 import type { SkillId } from '@/game/types';
 import { capital, counted, listed } from '@/lib/words';
 import Drawn, { type Paint } from './Drawn';
-import { floorFit, floorMap, paintFloor } from './floors';
+import { floorFit, paintFloor } from './floors';
 import { SKILL_MARKS } from './plates';
 import Side from './Side';
 import Things from './Things';

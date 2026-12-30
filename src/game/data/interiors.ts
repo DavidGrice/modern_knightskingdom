@@ -75,25 +75,29 @@ const [KEEP_THRONE, KEEP_CHEST] = [KEEP_THRONE_POS, KEEP_CHEST_POS].map(({ x, z 
 export const INTERIORS: Record<string, InteriorDef> = {
   keep: {
     buildingType: 'keep', name: 'the great hall of your keep', doorLabel: 'the Keep',
-    halfX: KEEP_INTERIOR.halfX, halfZ: KEEP_INTERIOR.halfZ, height: 5,
+    halfX: KEEP_INTERIOR.halfX, halfZ: KEEP_INTERIOR.halfZ, height: 8.4,
     enterRange: KEEP_ENTER_RANGE,
     glow: { color: '#ffd9a8', intensity: 0.55 },
     furniture: [
-      // the throne on its dais across from the door, the lion to either side of it on the wall
-      { what: 'dais', x: 0, z: KEEP_INTERIOR.halfZ + WALLS_OUT - MADE.dais[2] / 2 },
-      { what: 'throne', ...KEEP_THRONE, y: MADE.dais[1], yaw: Math.PI },
-      ...crests(4.8, KEEP_INTERIOR.halfZ + WALLS_OUT - 0.25, 1.4),
-      { what: 'torch', x: -5.2, z: 3.8 },
-      { what: 'torch', x: 5.2, z: 3.8 },
-      // the treasure on one side, a table laid for four on the other
-      { what: 'chest', ...KEEP_CHEST },
-      { what: 'table', x: -4.2, z: -0.4 },
-      { what: 'bench', x: -5.1, z: -0.4 },
-      { what: 'bench', x: -3.3, z: -0.4 },
-      { what: 'goblet', x: -4.45, z: -1.2, y: LID },
-      { what: 'goblet', x: -3.95, z: -0.8, y: LID },
-      { what: 'goblet', x: -4.45, z: 0.1, y: LID },
-      { what: 'goblet', x: -3.95, z: 0.5, y: LID },
+      // the pillars, and between them the floor (components/world/GreatHall.tsx)
+      ...[-10.5, -3.5, 3.5, 10.5].flatMap((z) => [-1, 1].map((side): SetDown => ({ what: 'pillar', x: side * 9.8, z, yaw: -side * QUARTER }))),
+      // the throne on its steps across from the door, the lion to either side of it on the wall
+      { what: 'greatDais', x: 0, z: KEEP_INTERIOR.halfZ + WALLS_OUT - MADE.greatDais[2] / 2, yaw: Math.PI },
+      { what: 'throne', ...KEEP_THRONE, y: MADE.greatDais[1], yaw: Math.PI },
+      ...crests(7.6, KEEP_INTERIOR.halfZ + WALLS_OUT - 0.25, 2.6),
+      ...[-10.5, -3.5, 3.5].flatMap((z) => [-1, 1].map((side): SetDown => ({ what: 'torch', x: side * 8.75, z }))),
+      { what: 'torch', x: -4.4, z: 11.9, y: MADE.greatDais[1] / 3 },
+      { what: 'torch', x: 4.4, z: 11.9, y: MADE.greatDais[1] / 3 },
+      // the treasure beside them, and in the corner across a table laid for four
+      { what: 'chest', ...KEEP_CHEST, yaw: QUARTER },
+      { what: 'table', x: -7.6, z: 7.4 },
+      { what: 'bench', x: -8.5, z: 7.4 },
+      { what: 'bench', x: -6.7, z: 7.4 },
+      { what: 'goblet', x: -7.85, z: 6.6, y: LID },
+      { what: 'goblet', x: -7.35, z: 7, y: LID },
+      { what: 'goblet', x: -7.85, z: 7.9, y: LID },
+      { what: 'goblet', x: -7.35, z: 8.3, y: LID },
+      { what: 'weaponRail', x: 9.9, z: 7.4, yaw: -QUARTER },
     ],
   },
   stable: {
