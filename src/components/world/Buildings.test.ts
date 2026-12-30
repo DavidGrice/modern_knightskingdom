@@ -4,11 +4,11 @@ import { createElement } from 'react';
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-/** (the jail cell is all of glass here) */
+/** (the weapons tower is all of glass here) */
 vi.mock('@/game/models', async () => {
   const { models } = await import('@/testing/models'), { meshesOf } = await import('@/lib/meshesOf'), { MeshStandardMaterial } = await import('three');
   const glass = <T extends THREE.Object3D>(model: T): T => { for (const mesh of meshesOf(model)) mesh.material = new MeshStandardMaterial({ transparent: true }); return model; };
-  return { ...models, useModels: (urls: readonly string[]) => models.useModels(urls).map((model, i) => (urls[i].includes('oc6094-2') ? glass(model) : model)) };
+  return { ...models, useModels: (urls: readonly string[]) => models.useModels(urls).map((model, i) => (urls[i].includes('oc6094-1') ? glass(model) : model)) };
 });
 vi.mock('@/lib/rig/moulds', async () => (await import('@/testing/scene')).moulds);
 /** how often each kind of piece has been drawn */
@@ -141,6 +141,16 @@ describe('a cart', () => {
   });
 });
 
+describe('a jail', () => {
+  it.each([['oc6094-2', 0], ['oc6094b5', 1]] as const)('of the kind %s is drawn with a door that moves (and with %i ladder)', async (type, ladders) => {
+    useGameStore.setState({ buildings: [placed({ type })] });
+    mounted = await mountScene(createElement(Buildings));
+    await frame();
+    expect(groupOfKind(mounted.scene.getObjectByName(type)!, 'leaf').parent).toBeTruthy();
+    expect(mounted.scene.getObjectsByProperty('name', 'ladder')).toHaveLength(ladders);
+  });
+});
+
 describe('the pieces of a world', () => {
   const wall = (id: string, over: Partial<PlacedBuilding> = {}) => placed({ id, type: 'mc006', ...over });
 
@@ -233,7 +243,7 @@ describe('a click on a placed piece', () => {
   const says = (state: object) => useGameStore.setState(state as never);
   const pieces = [
     placed({ type: 'mc006' }), placed({ id: 'b902', type: 'mc006', x: 18 }), placed({ id: 'b903', type: 'warcart', x: 30 }),
-    placed({ id: 'b904', type: 'oc6094-2', x: 40 }), placed({ id: 'b905', type: 'oc6094-2', x: 50 }),
+    placed({ id: 'b904', type: 'oc6094-1', x: 40 }), placed({ id: 'b905', type: 'oc6094-1', x: 50 }),
   ];
   /** the middle of each, on top, and the seam between the first two */
   const [first, second, cart, , pane] = pieces.map((b) => ({ ...standsAt(b), y: heightOf(b.type) })), SEAM = 14;

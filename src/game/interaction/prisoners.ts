@@ -7,7 +7,7 @@ import { KIND_LABEL } from '@/game/data/enemies';
 import { BUILDABLE_BY_ID } from '@/game/data/buildables';
 import { beforeIt } from '@/game/data/interiors';
 import { INTERACT_RANGE } from '@/game/data/world';
-import { groundYIn } from '@/game/ground';
+import { feetOfFolk } from '@/game/encounters/folk';
 import { bladeReaches, feetOf, standingY } from '@/game/hitbox';
 import { inSight } from '@/game/navgrid';
 import { playerState } from '@/game/playerState';
@@ -52,7 +52,7 @@ export function captives(st: Pick<GameState, 'destination' | 'prisoners' | 'buil
 
 /** whom the player leads, if he looks at them: they are always near, so they are offered only where nothing else is */
 export function letGo(st: Pick<GameState, 'prisoners'>, looksAt: (x: number, z: number, y: number) => number | null): { t: Target; score: number } | null {
-  const led = ledOne(st.prisoners), f = ledFolk(), score = f && looksAt(f.x, f.z, groundYIn(f.region, f.x, f.z) + (f.lift ?? 0) + 1.3);
+  const led = ledOne(st.prisoners), f = ledFolk(), score = f && looksAt(f.x, f.z, feetOfFolk(f) + 1.3);
   if (!led || score === null) return null;
   return { score, t: { id: CAPTIVE, kind: 'let_go', duration: 1.5, actionable: true, label: `Let ${wordsFor(led).them} go` } };
 }

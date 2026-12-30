@@ -14,6 +14,7 @@ import { wayOut } from '../../wayOut';
 import { SIGNPOST } from '../../data/world';
 import { WORLD_DESTINATION_BY_ID, ARENA_ORIGIN, TEMPLATE_ARRIVAL_SPAWN } from '../../data/worlds';
 import { destinationOpen, lockReason } from '../../data/campaign';
+import { isJail } from '../../data/buildables';
 import { INTERIORS, enterSpawnFor, pocketFor } from '../../data/interiors';
 import { dungeonState, generateDungeonLayout, resetDungeon, DUNGEON_UNLOCK_QUEST } from '../../dungeon';
 import { ARENA_ENVS, resetArenaRun, endArenaRun, type ArenaEnvId } from '../../arena';
@@ -202,7 +203,8 @@ export const createWorldSlice: SliceCreator<WorldSlice> = (set, get) => {
       if (!b || !def) return;
       set({ interior: buildingId, enteredInteriorPos: [b.x, b.z], panel: 'none' });
       playerState.pendingTeleport = enterSpawnFor(def, pocketFor(b.type, b.id));
-      audio.play('door_open', 0.7);
+      if (isJail(b.type)) audio.playOnDemand('prison_door', 0.7);
+      else audio.play('door_open', 0.7);
       st.notify(`You step into ${def.name}.`, true, 'gate');
     },
 

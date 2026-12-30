@@ -7,8 +7,9 @@ import { keepWatch, yawTo } from '../facing';
 import { getNavGridOrNull, navBlocked, navSteer } from '../navgrid';
 import { STEP_UP } from '../playerPhysics/body';
 import { overGround, playerState } from '../playerState';
+import { groundYIn } from '../ground';
 import { useRoad } from './onTheRoad';
-import type { Doing, Folk, Spot, Thing } from './types';
+import type { Doing, Folk, Spot, Step, Thing } from './types';
 
 export { useRoad };
 
@@ -44,7 +45,7 @@ export function stand(f: Folk, how: { clip?: string; heedless?: boolean; post?: 
   f.doing = { do: 'stand', clip: how.clip, heedless: how.heedless };
 }
 /** they go from spot to spot */
-export function go(f: Folk, to: readonly Spot[], pace: number, then?: () => void): void {
+export function go(f: Folk, to: readonly Step[], pace: number, then?: () => void): void {
   f.nav = undefined;
   f.doing = { do: 'go', to: [...to], pace, left: Infinity, then };
 }
@@ -84,8 +85,27 @@ export const isOpen = (region: string | null, x: number, z: number): boolean => 
  *  one floor, the ground, and would end up under his feet. */
 export const isAbove = (region: string | null): boolean => region !== null && overGround() > STEP_UP;
 
+/** how high their feet are */
+export const feetOfFolk = (f: Folk): number => f.y ?? groundYIn(f.region, f.x, f.z) + (f.lift ?? 0);
+
+const turnTo = (f: Folk, nx: number, nz: number, dt: number) => {
+  if (nx || nz) f.yaw += wrapAngle(Math.atan2(-nx, -nz) - f.yaw) * Math.min(1, dt * TURN_RATE);
+};
+
+/** one step into a building, or out of it; how far off the spot is then */
+function stepInto(f: Folk, to: Required<Step>, pace: number, dt: number): number {
+  const y = feetOfFolk(f), way = [to.x - f.x, to.y - y, to.z - f.z] as const, dist = Math.hypot(...way), part = dist ? Math.min(1, (pace * dt) / dist) : 1;
+  f.x += way[0] * part;
+  f.y = y + way[1] * part;
+  f.z += way[2] * part;
+  f.going = pace;
+  turnTo(f, way[0], way[2], dt);
+  return dist * (1 - part);
+}
+
 /** one step towards a spot; how far off it is */
 function step(f: Folk, to: Spot, pace: number, dt: number): number {
+  f.y = undefined;
   const { nx, nz, dist } = navSteer(f, to.x, to.z, dt);
   const far = Math.min(pace * dt, dist), ahead = { x: f.x + nx * far, z: f.z + nz * far };
   // (at the corner of a house they go along its wall, or would stand there for good: until they are abreast of where they want to
@@ -94,7 +114,7 @@ function step(f: Folk, to: Spot, pace: number, dt: number): number {
   const goes = isOpen(f.region, f.x, f.z)
     ? [ahead, { x: f.x + along(nx), z: f.z }, { x: f.x, z: f.z + along(nz) }].find((at) => isOpen(f.region, at.x, at.z)) : ahead;
   if (goes && Math.hypot(goes.x - f.x, goes.z - f.z) > far * EDGES) { f.x = goes.x; f.z = goes.z; f.going = pace; }
-  if (nx || nz) f.yaw += wrapAngle(Math.atan2(-nx, -nz) - f.yaw) * Math.min(1, dt * TURN_RATE);
+  turnTo(f, nx, nz, dt);
   return dist;
 }
 
@@ -107,6 +127,13 @@ function followPace(far: number, pace: number): number {
 }
 
 const watchPlayer = (f: Folk, dt: number) => keepWatch(f, { x: f.x, z: f.z, yaw: f.post }, playerState, dt);
+
+/** whether somebody who walks somewhere has not come there yet, and has not given it up either */
+function goesOn(f: Folk, d: Extract<Doing, { do: 'go' }>, to: Spot | undefined, dt: number): boolean {
+  if (!to) return false;
+  if (d.left === Infinity) d.left = (Math.hypot(to.x - f.x, to.z - f.z) / d.pace) * DETOURS + GRACE;
+  return step(f, to, d.pace, dt) > THERE && (d.left -= dt) > 0;
+}
 
 /** One frame of somebody on the road. */
 export function stepFolk(f: Folk, dt: number): void {
@@ -137,8 +164,8 @@ export function stepFolk(f: Folk, dt: number): void {
     return;
   }
   const next = d.to[0];
-  if (d.left === Infinity && next) d.left = (Math.hypot(next.x - f.x, next.z - f.z) / d.pace) * DETOURS + GRACE;
-  if (next && step(f, next, d.pace, dt) > THERE && (d.left -= dt) > 0) return;
+  if (next?.y !== undefined) { if (stepInto(f, next as Required<Step>, d.pace, dt) > 0) return; }
+  else if (goesOn(f, d, next, dt)) return;
   // there, or no way there: on to the next
   d.to.shift();
   d.left = Infinity;
