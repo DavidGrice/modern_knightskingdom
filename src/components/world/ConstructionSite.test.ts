@@ -79,6 +79,11 @@ describe('a building site', () => {
     for (const mesh of built) expect(cutAt(mesh)).toEqual([[0, -1, 0, expect.closeTo(GROUND + 0.5 * high * TIMES, 9)]]);
   });
 
+  it('has its torches lit once it stands, and no sooner', async () => {
+    const { built } = await site(0.9);
+    for (const { material } of built) expect((material as THREE.Material).visible).toBe(!isFlame(material));
+  });
+
   it('has the plan hidden behind the panes that are in it, too, as behind all that is built', async () => {
     const ofGlass = (meshes: THREE.Mesh[]) => meshes.map(({ material }) => material as THREE.Material).filter(isGlass);
     const panes = ofGlass((await site(0.9)).built);

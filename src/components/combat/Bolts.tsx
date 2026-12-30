@@ -4,6 +4,8 @@
 import { useRef } from 'react';
 import * as THREE from 'three';
 import { useBoltStore, stepBolt, type Bolt } from '@/game/combat';
+import { LIGHTS } from '@/game/data/lights';
+import Shine from '../world/Shine';
 import { useWorldFrame } from '../world/useWorldFrame';
 
 /** a shaft is modelled standing on end, its tip up */
@@ -46,7 +48,7 @@ function BoltMesh({ bolt }: { bolt: Bolt }) {
     <group ref={group}>
       {kind === 'spell' ? (
         <>
-          <pointLight color="#a855f7" intensity={2} distance={4.5} decay={2} />
+          <Shine light={LIGHTS.spell} />
           <mesh>
             <sphereGeometry args={[0.09, 10, 10]} />
             <meshStandardMaterial color="#a855f7" emissive="#a855f7" emissiveIntensity={2.4} />

@@ -75,6 +75,7 @@ describe('the options', () => {
     ['Graphics', 'Field of view', 90, '90°', { fov: 90 }],
     ['Graphics', 'View distance', 1.2, '120%', { viewDistance: 1.2 }],
     ['Graphics', 'Shadows', false, 'false', { shadows: false }],
+    ['Graphics', 'Firelight', 'Low', 'Low', { firelight: 'low' }],
     ['Graphics', 'Smooth edges', 'SMAA', 'SMAA', { aaMode: 'smaa' }],
     ['Graphics', 'Sharp at a slant', '16×', '16×', { anisotropy: 16 }],
     ['Graphics', 'Count the frames', true, 'true', { showFps: true }],
@@ -113,6 +114,7 @@ describe('the options', () => {
     ['Graphics', 'Quality', 'graphicsQuality', { Performance: 'performance', Balanced: 'balanced', Ultra: 'ultra' }],
     ['Graphics', 'Field of view', 'fov', [60, 100]],
     ['Graphics', 'View distance', 'viewDistance', [VIEW_DISTANCE.min, VIEW_DISTANCE.max]],
+    ['Graphics', 'Firelight', 'firelight', { Low: 'low', 'No shadows': 'plain', Full: 'full' }],
     ['Graphics', 'Smooth edges', 'aaMode', { Off: 'off', FXAA: 'fxaa', SMAA: 'smaa', SSAA: 'supersample2x' }],
     ['Graphics', 'Sharp at a slant', 'anisotropy', { Off: 1, '2×': 2, '4×': 4, '8×': 8, '16×': 16 }],
     ['Interface', 'Size', 'wordSize', { '85%': .85, '100%': 1, '125%': 1.25, '150%': 1.5 }],
@@ -142,6 +144,16 @@ describe('the options', () => {
     expect(settings()).toMatchObject({ graphicsQuality: 'performance', shadows: true });
     pick('Quality', 'Ultra');
     expect(settings()).toMatchObject({ shadows: true, viewDistance: GRAPHICS_PROFILES.ultra.viewDistanceDefault });
+  });
+
+  it('say that fires throw shadows only while there are any', () => {
+    open('Graphics');
+    const said = () => !!screen.queryByText(/only while Shadows are on/);
+    expect(said()).toBe(false);
+    fireEvent.click(one('Shadows'));
+    expect(said()).toBe(true);
+    pick('Firelight', 'No shadows');
+    expect(said()).toBe(false);
   });
 
   it('warn of the finest edges beside the quickest picture, and only then', () => {

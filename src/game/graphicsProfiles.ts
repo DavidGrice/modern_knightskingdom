@@ -14,6 +14,7 @@
 // `low-power` GPU hint, a hard character render-distance cutoff); `ultra` is
 // a genuine new ceiling above the old `high` (shadows twice as sharp, a higher
 // dpr ceiling) — not just a relabel of what already existed.
+import type { Means } from '@/lib/shining';
 import type { GraphicsQuality } from './store/appStore';
 
 interface GraphicsProfile {
@@ -54,6 +55,9 @@ interface GraphicsProfile {
    *  entirely on Performance rather than made cheaper, since "skip it" is
    *  strictly cheaper than any version of "do it more cheaply." */
   wetPostProcess: boolean;
+  /** what fires, torches and whatever else shines may cost: how many light one spot, how many throw shadows, and how many of
+   *  those shadows are drawn anew in one frame (lib/shining.ts) */
+  lamps: Means;
 }
 
 /** how far the View Distance slider goes: so many times as far as usual */
@@ -74,6 +78,7 @@ export const GRAPHICS_PROFILES: Record<GraphicsQuality, GraphicsProfile> = {
     particleDensity: 0.3,
     viewDistanceDefault: 0.75,
     wetPostProcess: false,
+    lamps: { mostAtOnce: 8, shadows: 2, shadowsAFrame: 1 },
   },
   balanced: {
     id: 'balanced',
@@ -89,6 +94,7 @@ export const GRAPHICS_PROFILES: Record<GraphicsQuality, GraphicsProfile> = {
     particleDensity: 1,
     viewDistanceDefault: 1,
     wetPostProcess: true,
+    lamps: { mostAtOnce: 12, shadows: 5, shadowsAFrame: 1 },
   },
   ultra: {
     id: 'ultra',
@@ -104,6 +110,7 @@ export const GRAPHICS_PROFILES: Record<GraphicsQuality, GraphicsProfile> = {
     particleDensity: 1.3,
     viewDistanceDefault: 1.15,
     wetPostProcess: true,
+    lamps: { mostAtOnce: 16, shadows: 8, shadowsAFrame: 2 },
   },
 };
 

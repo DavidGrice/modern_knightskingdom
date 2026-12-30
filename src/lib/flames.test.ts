@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FlameMaterial, isFlame, lightFlames } from './flames';
+import { FlameMaterial, flamesOf, isFlame, lightFlames } from './flames';
 import { pictureName } from './modelPictures';
 
 const picture = (number: number) => new THREE.MeshStandardMaterial({ name: pictureName(number), map: new THREE.Texture(), opacity: 0.8, transparent: true });
@@ -52,6 +52,15 @@ describe('lightFlames', () => {
     expect(flag.material).toBe(banner);
     expect(flag.geometry.getAttribute('flame')).toBeUndefined();
   });
+});
+
+it('says where the flames of a shape are and how tall, two crossed cards being one of them, and none where nothing burns', () => {
+  const pole = new THREE.MeshStandardMaterial(), torch = flames([pole, picture(10)], 0, 40, 41);
+  torch.geometry.addGroup(0, 6, 0);
+  torch.geometry.addGroup(6, 12, 1);
+  lightFlames([torch]);
+  expect(flamesOf(torch.geometry)).toEqual([{ at: new THREE.Vector3(44, -12.5, 0), tall: 25 }]);
+  expect(flamesOf(new THREE.BoxGeometry())).toEqual([]);
 });
 
 describe('FlameMaterial', () => {
