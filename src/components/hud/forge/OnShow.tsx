@@ -1,14 +1,15 @@
 'use client';
 // The weapon one is deciding on, to be seen from all sides: it lies slanting across as much room as there is and turns about its
-// own length, or goes round by hand.
+// own length, or goes round by hand. Where one sets jewels into it, one sees it from close by.
 import { useLayoutEffect, useMemo, useRef, type PointerEvent } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Box3, Vector3, type Group, type PerspectiveCamera } from 'three';
 import { useMould } from '@/components/character/gear/Moulded';
 import Wrought from '@/components/character/gear/Wrought';
-import { mouldOf, type Design } from '@/game/crafting/designs';
+import { mouldOf, seatsIn, type Design } from '@/game/crafting/designs';
 import { calm } from '@/lib/calm';
 import { clamp } from '@/lib/math';
+import { roundSeats } from '@/lib/rig/seats';
 import View, { STEP } from '../shared/View';
 
 /** the camera's field of view (degrees), and how much of it the weapon fills */
@@ -18,6 +19,8 @@ const VIEW = 24, FILLS = 0.88;
 const LIES = [0.35, 1.25] as const, LEANS = 0.62;
 /** how fast it goes round by itself (radians a second), how far for a pixel by hand, and how it stands at first */
 const TURNS = 0.55, BY_HAND = 0.012, AT_FIRST = 0.9;
+/** how much of the way to where one looks from next is left after a second */
+const LEFT = 0.002;
 
 /** what moves it: how far round it is (radians), and whether somebody has hold of it */
 interface Turned { by: number; held: boolean; anew: () => void }
@@ -33,19 +36,36 @@ export function laid({ min, max }: Box3, flat: boolean, wide: number): { middle:
   return { middle, lies, far: round + Math.max(across / wide, up) / seen };
 }
 
-function Lying({ design, turned }: { design: Design; turned: Turned }) {
-  const { kind, metal, grip } = design, flat = kind === 'crossbow', turning = useRef<Group>(null);
-  const thing = useMould({ mould: mouldOf(design), metal, grip }), box = useMemo(() => thing && new Box3().setFromObject(thing), [thing]);
+function Lying({ design, close, turned }: { design: Design; close: boolean; turned: Turned }) {
+  const { kind, metal, grip } = design, mould = mouldOf(design), seats = seatsIn(design), flat = kind === 'crossbow', turning = useRef<Group>(null), lying = useRef<Group>(null);
+  const thing = useMould({ mould, metal, grip }), whole = useMemo(() => thing && new Box3().setFromObject(thing), [thing]);
+  const box = useMemo(() => (close && whole ? roundSeats(mould, seats).intersect(whole) : whole), [close, mould, seats, whole]);
   const { invalidate, size } = useThree(), camera = useThree((s) => s.camera) as PerspectiveCamera, wide = size.width / size.height;
   const at = useMemo(() => box && laid(box, flat, wide), [box, flat, wide]);
   turned.anew = invalidate;
+  /** (another weapon is there at once, and so it is in a window of another size: only the way to its jewels and back is a way) */
+  const seen = useRef<unknown[]>([]);
   useLayoutEffect(() => {
-    if (!at) return;
-    camera.position.set(0, 0, at.far);
+    if (!at || !lying.current) {
+      seen.current = [];
+      return;
+    }
+    const now = [mould, wide], same = now.every((one, i) => one === seen.current[i]);
+    seen.current = now;
+    if (!same || calm()) {
+      camera.position.set(0, 0, at.far);
+      lying.current.position.copy(at.middle).negate();
+    }
     camera.lookAt(0, 0, 0);
     invalidate();
-  }, [camera, at, invalidate]);
+  }, [camera, at, mould, wide, invalidate]);
   useFrame((_, dt) => {
+    if (at && lying.current) {
+      const left = LEFT ** Math.min(dt, STEP), { position } = lying.current;
+      camera.position.z = at.far + (camera.position.z - at.far) * left;
+      position.addScaledVector(at.middle, 1).multiplyScalar(left).addScaledVector(at.middle, -1);
+      if (Math.abs(camera.position.z - at.far) > 1e-3) invalidate();
+    }
     if (!turned.held && !calm()) {
       turned.by += Math.min(dt, STEP) * TURNS;
       invalidate();
@@ -54,12 +74,13 @@ function Lying({ design, turned }: { design: Design; turned: Turned }) {
   });
   return at && (
     <group rotation={flat ? [LEANS, 0, 0] : [0, 0, at.lies - Math.PI / 2]}>
-      <group ref={turning}><group position={at.middle.clone().negate()}><Wrought design={design} loaded={flat} /></group></group>
+      <group ref={turning}><group ref={lying}><Wrought design={design} loaded={flat} /></group></group>
     </group>
   );
 }
 
-export default function OnShow({ design }: { design: Design }) {
+/** `close`: only as much of it as has its jewels */
+export default function OnShow({ design, close = false }: { design: Design; close?: boolean }) {
   const turned = useRef<Turned>({ by: AT_FIRST, held: false, anew: () => {} }).current;
   const hold = (held: boolean) => (e: PointerEvent<HTMLElement>) => {
     turned.held = held;
@@ -73,7 +94,7 @@ export default function OnShow({ design }: { design: Design }) {
   };
   return (
     <div className="fo-show" onPointerDown={hold(true)} onPointerMove={move} onPointerUp={hold(false)} onPointerCancel={hold(false)}>
-      <View camera={{ fov: VIEW, near: 0.1, far: 40 }}><Lying design={design} turned={turned} /></View>
+      <View camera={{ fov: VIEW, near: 0.1, far: 40 }}><Lying design={design} close={close} turned={turned} /></View>
     </div>
   );
 }

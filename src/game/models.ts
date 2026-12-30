@@ -1,5 +1,5 @@
 'use client';
-// The one way a model file (.glb) comes into the game. Every reader of a file shares what was loaded of it, and so has it
+// The one way a model file (.glb) comes into the game (but for the stone that is set into weapons: lib/rig/seats.ts). Every reader of a file shares what was loaded of it, and so has it
 // as the original game has the model, which the file alone does not (lib/modelLoader.ts). An address may name one part of the
 // model alone, one that moves ("…/oc6098-2.glb#gate") or one that does not ("…/oc6096-5.glb#ladder"): lib/movingParts.ts.
 import { useLoader, useThree } from '@react-three/fiber';

@@ -1,10 +1,12 @@
 // The weapon that lies in the forge's window: all of it is seen whatever its shape and the window's, and it turns, unless
 // somebody has hold of it or wants as little movement as can be.
-import { createElement as h, type ReactElement, type ReactNode } from 'react';
+import { createElement as h, useState, type ReactElement, type ReactNode } from 'react';
+import { useThree } from '@react-three/fiber';
 import { Box3, BoxGeometry, Euler, Mesh, PerspectiveCamera, Vector3, type Object3D } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { standard, type Design } from '@/game/crafting/designs';
 import { WEAPON_SLOTS } from '@/game/data/weapons';
+import { UNIT } from '@/lib/scale';
 import { mountScene, type Mounted } from '@/testing/scene';
 import OnShow, { laid } from './OnShow';
 
@@ -15,10 +17,10 @@ vi.mock('@/components/character/gear/Moulded', () => ({ useMould: () => thing })
 vi.mock('@/components/character/gear/Wrought', () => ({ default: ({ design }: { design: Design }) => h('group', { name: `the ${design.kind}` }) }));
 
 /** what the player's hand does on it */
-const hand = {} as Record<'onPointerDown' | 'onPointerMove' | 'onPointerUp', (e: object) => void>;
+const hand = {} as Record<'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerCancel', (e: object) => void>;
 /** the same without the piece of the page that it lies on, which hears the hand: a scene has no place for it */
-function Shown({ design }: { design: Design }) {
-  const { children, ...hears } = (OnShow({ design }) as ReactElement<{ children: ReactNode }>).props;
+function Shown({ design, close }: { design: Design; close?: boolean }) {
+  const { children, ...hears } = (OnShow({ design, close }) as ReactElement<{ children: ReactNode }>).props;
   Object.assign(hand, hears);
   return children;
 }
@@ -57,8 +59,30 @@ describe('where it lies', () => {
 
   it('is steeper the narrower the window', () => {
     const lies = [0.4, 1, 1.8, 3.5].map((wide) => laid(new Box3(new Vector3(), new Vector3(0.4, 2, 0.1)), false, wide).lies);
-    expect(lies).toEqual([...lies].sort((a, b) => b - a));
-    expect([lies[0] < Math.PI / 2, lies[3] > 0]).toEqual([true, true]);
+    expect(lies).toEqual([expect.closeTo(1.19, 2), expect.closeTo(0.785, 2), expect.closeTo(0.507, 2), 0.35]);
+  });
+
+  it('is so in the window, too, whatever its shape', async () => {
+    for (const [width, height] of [[800, 300], [300, 300], [300, 500]]) {
+      shown = await mountScene(h(Shown, { design: standard('sword', 'base') }), { width, height });
+      const { camera, scene } = shown, corner = new Vector3();
+      let most = 0;
+      for (let i = 0; i < 360; i += 10) {
+        await shown.frames(10, 1 / 30);
+        scene.updateMatrixWorld(true);
+        camera.updateMatrixWorld();
+        const { matrixWorld } = scene.getObjectByName('the sword')!, { min, max } = new Box3().setFromObject(thing);
+        for (let c = 0; c < 8; c++) {
+          corner.set(c & 1 ? min.x : max.x, c & 2 ? min.y : max.y, c & 4 ? min.z : max.z).applyMatrix4(matrixWorld);
+          corner.applyMatrix4(camera.matrixWorldInverse);
+          const half = Math.tan((24 * Math.PI) / 360) * -corner.z;
+          most = Math.max(most, Math.abs(corner.y) / half, Math.abs(corner.x) / half / (width / height));
+        }
+      }
+      expect([width, height, most <= 1, most > 0.6]).toEqual([width, height, true, true]);
+      await shown.unmount();
+      shown = null;
+    }
   });
 });
 
@@ -95,12 +119,82 @@ describe('it turns', () => {
     expect(turned() - at).toBeCloseTo(1.2 + 0.55 / 30, 5);
   });
 
+  it('by itself again once a touch has become a scroll of the page', async () => {
+    await lay();
+    const at = turned(), held = { pointerId: 1, currentTarget: { setPointerCapture() {} } };
+    hand.onPointerDown(held);
+    hand.onPointerCancel(held);
+    hand.onPointerMove({ movementX: 100 });
+    await shown!.frames(1, 1 / 30);
+    expect(turned() - at).toBeCloseTo(0.55 / 30, 5);
+  });
+
   it('only by hand for whoever wants little movement', async () => {
     calm = true;
     await lay();
     const at = turned();
     await shown!.frames(20, 1 / 30);
     expect(turned()).toBe(at);
+    hand.onPointerDown({ pointerId: 1, currentTarget: { setPointerCapture() {} } });
+    hand.onPointerMove({ movementX: 100 });
+    await shown!.frames(1, 1 / 30);
+    expect(turned() - at).toBeCloseTo(1.2, 5);
+  });
+
+  it('and asks for the next picture whenever there is something new to see: nothing is drawn unasked', async () => {
+    const asked = vi.fn();
+    /** the scene as it is in the window, where a picture is drawn only when somebody asks for it */
+    function Unasked({ children }: { children?: ReactNode }) {
+      const set = useThree((s) => s.set);
+      const [there, setThere] = useState(false);
+      if (!there) { set({ invalidate: asked }); setThere(true); }
+      return there && children;
+    }
+    shown = await mountScene(h(Unasked, null, h(Shown, { design: standard('sword', 'base') })));
+    asked.mockClear();
+    await shown.frames(3, 1 / 30);
+    expect(asked).toHaveBeenCalledTimes(3);
+    hand.onPointerDown({ pointerId: 1, currentTarget: { setPointerCapture() {} } });
+    asked.mockClear();
+    await shown.frames(3, 1 / 30);
+    expect(asked).not.toHaveBeenCalled(); // (it is held still)
+    hand.onPointerMove({ movementX: 10 });
+    expect(asked).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('where one sets jewels into it', () => {
+  let look: (close: boolean) => void;
+  function Looking() {
+    const [close, setClose] = useState(false);
+    look = setClose;
+    return h(Shown, { design: standard('sword', 'base'), close });
+  }
+  /** how far off one is, and how far up it one looks */
+  const at = () => [shown!.camera.position.z, -shown!.scene.getObjectByName('the sword')!.parent!.position.y];
+
+  it('one sees it from close by: one goes there, and back again', async () => {
+    shown = await mountScene(h(Looking));
+    await shown.frames(1);
+    const [far, middle] = at();
+    await shown.change(async () => look(true));
+    expect(at()).toEqual([far, middle]);
+    await shown.frames(6, 1 / 30);
+    const [half] = at();
+    await shown.frames(60, 1 / 30);
+    const [near, there] = at();
+    expect([near < half, half < far, near < far * 0.7]).toEqual([true, true, true]);
+    expect(there / UNIT).toBeCloseTo(4, 1); // (the middle of its guard)
+    await shown.change(async () => look(false));
+    await shown.frames(60, 1 / 30);
+    expect(at()).toEqual([expect.closeTo(far, 2), expect.closeTo(middle, 2)]);
+  });
+
+  it('at once for whoever wants little movement', async () => {
+    calm = true;
+    shown = await mountScene(h(Looking));
+    await shown.change(async () => look(true));
+    expect(at()[1] / UNIT).toBeCloseTo(4, 5);
   });
 });
 
@@ -108,7 +202,6 @@ it('is each kind of weapon as it was made', async () => {
   for (const kind of WEAPON_SLOTS) {
     const mounted = await mountScene(h(Shown, { design: standard(kind, 'base') }));
     expect(mounted.scene.getObjectByName(`the ${kind}`)).toBeTruthy();
-    expect(mounted.camera.position.z).toBeGreaterThan(1);
     await mounted.unmount();
   }
 });

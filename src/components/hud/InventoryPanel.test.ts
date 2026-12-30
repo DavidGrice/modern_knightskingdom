@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // The satchel: its figure has in hand what the player has.
 import '@/testing/page';
-import { act, render } from '@testing-library/react';
+import { act, cleanup, render } from '@testing-library/react';
 import { createElement as h, type ReactNode } from 'react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { readyWeapon } from '@/game/combat';
@@ -35,4 +35,8 @@ it('the figure holds the weapon that the player has chosen, as it was made, and 
   });
   expect(holds.design).toBe(inHand(game().pieces, 'sword'));
   expect(holds.design).toMatchObject({ plan: 'base', metal: 'gold' });
+  cleanup();
+  readyWeapon('halberd');
+  render(h(InventoryPanel));
+  expect(holds).toMatchObject({ arms: { weapon: 'halberd' }, design: { kind: 'halberd', plan: 'forged' } });
 });

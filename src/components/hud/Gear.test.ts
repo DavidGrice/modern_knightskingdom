@@ -131,6 +131,9 @@ describe('what is said over it', () => {
     });
     take('sword');
     expect([said()![0], hangs()]).toEqual(['Steel Sword of Embers', ['Steel Sword of Embers, key 1, in hand']]);
+    // (of two, the one that is used, whichever they had first)
+    act(() => { game().addItems({ sword: 1 }); game().takeInHand(game().pieces.find(({ metal }) => metal === 'iron')!.id); });
+    expect(hangs()).toEqual(['Knight Sword, key 1, in hand']);
   });
 
   it('is told for a while when they have taken another in hand, with the control it takes', () => {

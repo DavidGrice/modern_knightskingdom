@@ -28,7 +28,7 @@ export default function WeaponsTab(it: Forging) {
   return (
     <div className="game-two">
       <section className="fo-made" aria-label="What you are making">
-        <OnShow design={it.to} />
+        <OnShow design={it.to} close={it.choosing === 'jewels' && it.offer.seats > 0} />
         <h2 className="fo-name">{nameOf(it.to)}</h2>
         {!small && sums}
         <Making {...it} />
