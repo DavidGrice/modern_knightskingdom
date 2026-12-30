@@ -35,6 +35,8 @@ export interface InteriorDef {
   /** the village runs in here when it rains (ai/actions/takeShelter.ts) */
   shelter?: true;
   furniture: SetDown[];
+  /** so far in, bars go from wall to wall (z), and whoever is locked up here is behind them */
+  bars?: number;
   /** the light there is in it besides its torches' */
   glow: { color: string; intensity: number };
 }
@@ -49,6 +51,17 @@ export const KEEP_OFF_WALLS = 0.6;
 export const beforeIt = (type: string): number => Math.max(...sizeFor(type, 0)) / 2 + PLAYER_RADIUS + 0.35;
 
 const QUARTER = Math.PI / 2;
+const [BARS_WIDE, BARS_HIGH] = MADE.lattice, DOOR_WIDE = MADE.barredDoor[0];
+/** A wall of bars across a room at `z` with a door in it: so many panels to the west of the door, and so many to the east. The
+ *  room has to be as wide (`roomBehind`) and as high (BEHIND_BARS). */
+function wallOfBars(z: number, west: number, east: number): SetDown[] {
+  const left = -((west + east) * BARS_WIDE + DOOR_WIDE) / 2, door = left + west * BARS_WIDE + DOOR_WIDE / 2;
+  const panels = Array.from({ length: west + east }, (_, i) => left + (i + 0.5) * BARS_WIDE + (i < west ? 0 : DOOR_WIDE));
+  return [{ what: 'barredDoor', x: door, z }, ...panels.flatMap((x) => Array.from({ length: PANELS_UP }, (_, i): SetDown => ({ what: 'lattice', x, z, y: i * BARS_HIGH })))];
+}
+const PANELS_UP = 4, BEHIND_BARS = PANELS_UP * BARS_HIGH + 0.02;
+/** half the width of a room that such a wall closes */
+const roomBehind = (panels: number): number => (panels * BARS_WIDE + DOOR_WIDE) / 2 - WALLS_OUT;
 const LID = MADE.table[1];
 const ON_A_CRATE = MODELS.crate.size[1];
 const ON_A_BARREL = MODELS.barrel.size[1];
@@ -145,6 +158,36 @@ export const INTERIORS: Record<string, InteriorDef> = {
     furniture: [
       { what: 'barredDoor', x: 0, z: -2.1 },
       { what: 'pallet', x: 1.45, z: 1.15 },
+    ],
+  },
+  // the player's own of Richard's making, and the tower: whoever comes in stands before the bars, and the prisoners behind them
+  c6_jail: {
+    buildingType: 'c6_jail', name: "Richard's Jail", doorLabel: "Richard's Jail",
+    halfX: roomBehind(2), halfZ: 2.6, height: BEHIND_BARS,
+    enterRange: beforeIt('c6_jail'),
+    glow: { color: '#d8cdb0', intensity: 0.36 },
+    bars: 1.1,
+    furniture: [
+      ...wallOfBars(1.1, 1, 1),
+      { what: 'pallet', x: -1.35, z: 2.4, yaw: QUARTER },
+      { what: 'torch', x: 1.85, z: -2.35 },
+      { what: 'barrel', x: -2, z: -2.5 },
+    ],
+  },
+  oc6094b5: {
+    buildingType: 'oc6094b5', name: 'the guard room of the Jail Tower', doorLabel: 'the Jail Tower',
+    halfX: roomBehind(3), halfZ: 2.8, height: BEHIND_BARS,
+    enterRange: beforeIt('oc6094b5'),
+    glow: { color: '#d8cdb0', intensity: 0.4 },
+    bars: 1.3,
+    furniture: [
+      ...wallOfBars(1.3, 1, 2),
+      { what: 'pallet', x: -2.1, z: 2.5, yaw: QUARTER },
+      { what: 'pallet', x: 2.1, z: 2.5, yaw: QUARTER },
+      { what: 'torch', x: -2.55, z: -2.55 },
+      { what: 'weaponRail', x: 2.1, z: -2.75 },
+      { what: 'barrel', x: 2.8, z: 0.7 },
+      { what: 'crate', x: 2.55, z: -0.5, yaw: 0.05 },
     ],
   },
   tower: {

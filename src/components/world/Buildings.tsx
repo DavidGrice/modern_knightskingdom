@@ -23,7 +23,7 @@ import Engine from './Engine';
 import { InstancedPiece } from './InstancedProps';
 import JailModel from './JailModel';
 import LitWindows, { glowOf, somebodyIn } from './LitWindows';
-import { Opening, Quintain } from './MovingPieces';
+import { Jail, Opening, Quintain } from './MovingPieces';
 import Piece from './Piece';
 import { WeaponRail } from './Rail';
 import Torch from './Torch';
@@ -47,6 +47,8 @@ const OWN: Readonly<Record<string, (b: PlacedBuilding) => ReactNode>> = {
   quintain: ({ id }) => <Quintain id={id} />,
   c5_jail: ({ world = null }) => <JailModel world={world} />,
   c6_jail: (b) => <JailModel world={b.world ?? null} piece={b} />,
+  'oc6094-2': (b) => <Jail {...b} />,
+  oc6094b5: (b) => <Jail {...b} />,
 };
 
 /** whether the player can take it along */

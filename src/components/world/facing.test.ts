@@ -17,6 +17,7 @@ import { CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD, RESIDENT_TALK_RANGE } f
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { worldEnv } from '@/game/env';
 import { NORTH, inFrontOf, yawTo } from '@/game/facing';
+import { cellSpots } from '@/game/indoors';
 import { playerState } from '@/game/playerState';
 import { useGameStore } from '@/game/store/gameStore';
 import type { PlacedBuilding } from '@/game/types';
@@ -148,6 +149,27 @@ describe('who looks where, as drawn', () => {
       await mounted.unmount();
       mounted = null;
     }
+  });
+
+  it('the prisoners of a jail look to the door of their room, and after whoever goes about in there', async () => {
+    const cell = { id: 'b901', type: 'c6_jail', x: 0, z: 0, rot: 0, built: 1 } as PlacedBuilding, pocket = pocketFor(cell.type, cell.id);
+    const prisoner = (id: number, jail: string) => ({ id, kind: 'bandit' as const, name: `Man ${id}`, band: null, day: 1, jail });
+    useGameStore.setState({ buildings: [cell], interior: cell.id, prisoners: [prisoner(1, 'b901'), prisoner(2, 'elsewhere'), prisoner(3, 'b901')] });
+    playerAt(pocket.x, pocket.z - 40);
+    mounted = await mountScene(createElement(BuildingInteriorRoom));
+    expect(mounted.scene.getObjectByName('Man 2')).toBeUndefined();
+    const spots = cellSpots(cell);
+    for (const [name, spot] of [['Man 1', spots[0]], ['Man 3', spots[1]]] as const) {
+      const at = mounted.scene.getObjectByName(name)!.getWorldPosition(new THREE.Vector3());
+      expect([at.x, at.z]).toEqual([expect.closeTo(spot.x, 6), expect.closeTo(spot.z, 6)]);
+      expect(off(drawnYaw(name), NORTH)).toBeLessThan(1);
+    }
+    // (the second of them stands on the straw, not in it)
+    const feet = (name: string) => mounted!.scene.getObjectByName(name)!.getWorldPosition(new THREE.Vector3()).y;
+    expect(feet('Man 3') - feet('Man 1')).toBeGreaterThan(0.1);
+    playerAt(spots[0].x + 1.5, spots[0].z);
+    await mounted.frames(60);
+    expect(off(drawnYaw('Man 1'), yawTo(spots[0], playerState))).toBeLessThan(2);
   });
 
   it('Cedric looks out of his camp, and later through his bars', async () => {

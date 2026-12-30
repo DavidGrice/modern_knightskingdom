@@ -9,7 +9,7 @@ import { memoEach } from '@/lib/memo';
 import { UNIT } from '@/lib/scale';
 import type { Size } from '../types';
 import { BUILDABLE_BY_ID, heightOf } from './buildables';
-import { just, layOut, type Build } from './builds';
+import { BROWN, just, layOut, type Build } from './builds';
 import { BENCH, BURNT_STORES, BURNT_TENT, HAY_BALE, ridgeTent, ROUND_TENT } from './campBuilds';
 import { DAIS, FLAGPOLE, HALL_FLOOR, railOf, RING_PILLAR, RING_POST, RING_WALL, SILL, STRAW_BED, TABLE } from './hallBuilds';
 import { CAIRN, DOCK, SIGN, SPRING } from './landBuilds';
@@ -31,10 +31,6 @@ export const MODELS = {
   /** the throne: gold, and no larger than any chair */
   throne: lifeSize('castle_accessories/10_l407900'),
   bush: lifeSize('scenery/l606400'),
-  /** a man-high door of bars in its frame */
-  barredDoor: lifeSize('windows_doors/12_l407100'),
-  /** a panel of bars, to be stacked */
-  lattice: lifeSize('windows_doors/06_l318500'),
   /** the Bull's red cloak, mask and weapons on a stand */
   armoury: lifeSize('buildings/oc6032b4'),
   siegeTower: lifeSize('lab/oc6096b3'),
@@ -66,6 +62,7 @@ export const MODELS = {
 } satisfies Record<string, ModelThing>;
 
 const PENNANT = just('castle_accessories/06_l449500', UNIT);
+const BARRED_DOOR = just('windows_doors/12_l407100', UNIT, BROWN), LATTICE = just('windows_doors/06_l318500', UNIT, BROWN);
 const dyed = memoEach((colour: string): Build => ({ ...PENNANT, of: PENNANT.of.map((brick) => ({ ...brick, colour })) }));
 
 /** ...what is laid of its loose bricks (campBuilds.ts, hallBuilds.ts, landBuilds.ts), some of it in a colour that one can choose */
@@ -94,6 +91,9 @@ export const LAID = {
   ringWall: () => RING_WALL,
   ringPillar: () => RING_PILLAR,
   post: () => RING_POST,
+  /** a man-high door of bars in its frame, and a panel of bars to be stacked, as dark as each other */
+  barredDoor: () => BARRED_DOOR,
+  lattice: () => LATTICE,
   /** a flat stone that the end of a drawbridge or of a ramp lies against: what a horse sets its feet on first */
   sill: () => SILL,
   /** what stands on the homestead's land (landBuilds.ts) */
@@ -177,7 +177,7 @@ export const CEDRICS_CAMP: SetDown[] = [
 ];
 /** the bars he looks through once he is beaten: panels of lattice, three high, 0.4 m before him */
 export const CEDRICS_BARS: SetDown[] = [0, 1, 2].flatMap((row) => [-0.5, 0.5].map((side): SetDown => (
-  { what: 'lattice', x: side * MODELS.lattice.size[0], z: 2.1, y: row * MODELS.lattice.size[1] }
+  { what: 'lattice', x: side * MADE.lattice[0], z: 2.1, y: row * MADE.lattice[1] }
 )));
 
 /** the original's pennant with its pole on a spot, at a height */

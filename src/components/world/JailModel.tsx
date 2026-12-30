@@ -11,11 +11,12 @@ import { useFrame } from '@react-three/fiber';
 import type { Color, Group } from 'three';
 import { useGameStore } from '@/game/store/gameStore';
 import { campaignJail } from '@/game/campaign';
-import { jailDoor } from '@/game/campaignMarch';
+import { doorOf } from '@/game/prisoners/inmates';
 import { JAIL_PAINTED, JAIL_PARTS, JAIL_PLAN } from '@/game/data/jailSet';
 import type { PlacedBuilding } from '@/game/types';
 import type { ModulePlan } from '@/lib/setBuild';
 import { loadPalette, paletteColor, type Colours } from '@/lib/minifig';
+import { useGoes } from './MovingPieces';
 import { ModuleView } from './WorkshopBench';
 
 /** Richard's battlements: the first as he says he will add a few (c5s06t1a, 5.3 s), the rest in turn */
@@ -45,13 +46,13 @@ export default function JailModel({ world, piece }: { world: string | null; piec
   const crown = useRef<(Group | null)[]>([]);
   const risen = useRef(0);
   useFrame((_, dt) => {
-    if (door.current && piece) door.current.rotation.y = -jailDoor(piece) * DOOR_SWING;
     if (jail.crown !== 'rising') risen.current = 0;
     else if (!useGameStore.getState().paused) risen.current += dt;
     crown.current.forEach((g, i) => {
       if (g) g.visible = jail.crown === 'up' || (jail.crown === 'rising' && risen.current > CROWN_DELAY + i * CROWN_EACH);
     });
   });
+  useGoes(() => (piece ? doorOf(piece) : 0), (open) => { if (door.current) door.current.rotation.y = -open * DOOR_SWING; }, DOOR_SPEED);
   let first = 0; // the set's step each module begins at
   return (
     <group>
@@ -95,6 +96,8 @@ const LEAF: ModulePlan = { ...DOOR, steps: [DOOR.steps[1]] };
 const HINGE: [number, number, number] = [at(DOOR)[0] + 0.4 * DOOR.stud!, 0, at(DOOR)[2] - 0.4 * DOOR.stud!];
 /** how far it swings open, outward: a little past square */
 const DOOR_SWING = 1.75;
+/** ...and how much of that in a second (Cedric's march has a time of its own for it, which is longer: game/campaignMarch.ts) */
+const DOOR_SPEED = 1.2;
 
 /** his battlements as modules of one part each, to go up one at a time */
 const CROWN: ModulePlan[] = JAIL_PLAN.after!.steps.map((s) => ({ ...JAIL_PLAN.after!, steps: [s] }));

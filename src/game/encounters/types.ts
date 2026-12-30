@@ -23,6 +23,8 @@ import type { OnFoot } from '../walking';
 import type { Scene } from './scene';
 
 export interface Spot { x: number; z: number }
+/** ...to walk to; or, if it has a height, to go straight to through whatever is there: the way into a building */
+export interface Step extends Spot { y?: number }
 
 /** where something may happen: a spot on or beside a way, the direction the way has there, and how it goes on both ways */
 export interface Berth extends Spot {
@@ -39,7 +41,7 @@ export type Doing =
   /** stands, and does `clip` all the while; turns to the player when they come near, unless `heedless` */
   | { do: 'stand'; clip?: string; heedless?: boolean }
   /** goes from spot to spot at so many metres a second, and then `then`; `left`: seconds they give this stretch yet */
-  | { do: 'go'; to: Spot[]; pace: number; left: number; then?: () => void }
+  | { do: 'go'; to: Step[]; pace: number; left: number; then?: () => void }
   /** goes up to the player until they are `reach` apart, and then `then`; with no seconds `left`, `tired` */
   | { do: 'come'; pace: number; reach: number; left: number; then: () => void; tired: () => void }
   /** keeps behind the player, whom they have to follow: `pace`, how fast they go just now, and `to`, where they saw him last */
@@ -60,6 +62,8 @@ export interface Folk extends NavAgent, Watch, OnFoot {
   region: string | null;
   /** the way they look when nobody is by */
   post: number;
+  /** how high they stand in a building, where nobody walks (absent: on what is under them) */
+  y?: number;
   doing: Doing;
   /** a gesture made once, and how many seconds are left of it */
   gesture?: { clip: string; left: number; n: number; from?: number; timeScale?: number };
