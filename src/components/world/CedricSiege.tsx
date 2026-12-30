@@ -11,7 +11,7 @@
 // this same rotation for a tier-scaled rematch.
 import { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '@/game/store/gameStore';
-import { useEnemyStore, type EnemyKind } from '@/game/combat';
+import { ofRaid, useEnemyStore, type EnemyKind } from '@/game/combat';
 import { worldEnv } from '@/game/env';
 import { audio } from '@/lib/audio';
 import { bark, newRaid } from '@/game/barks';
@@ -87,7 +87,7 @@ function WarParty({ onDone }: { onDone: (routed: boolean) => void }) {
     // repel check: the whole war party is gone — he broke and fled (see the
     // finalStand-gated flee guard in game/enemyAi/movement.ts), same as "all raiders gone"
     // already means for an ordinary raid
-    const raiders = useEnemyStore.getState().enemies.filter((e) => e.raid);
+    const raiders = useEnemyStore.getState().enemies.filter(ofRaid);
     if (raiders.length === 0) { finish(true); return; }
 
     for (const gun of guns) {
@@ -202,7 +202,7 @@ export default function CedricSiege() {
     // ordinary raid's own stragglers
     if (worldEnv.night > 0.8 && worldEnv.dayCount !== lastNightChecked.current && !majorEventOn()) {
       if (!cedricSiegeAllowed(st)) return;
-      if (useEnemyStore.getState().enemies.some((e) => e.raid)) return;
+      if (useEnemyStore.getState().enemies.some(ofRaid)) return;
       lastNightChecked.current = worldEnv.dayCount;
       if (Math.random() < ROLL_CHANCE) {
         cedricWarState.active = true;

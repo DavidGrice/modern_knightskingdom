@@ -196,9 +196,9 @@ describe('what is said of them', () => {
 
   it('and what they call out themselves is about the last time, and not always the same', () => {
     const calls = (deed?: CaptainDeed) => new Set([0, 1, 2].map((n) => captainCalls({ n, rank: 1, deed })));
-    const all = [undefined, 'escaped', 'robbed', 'won', 'felled'] as const;
-    expect(all.map((deed) => calls(deed).size)).toEqual([3, 3, 3, 3, 3]);
-    expect(new Set(all.flatMap((deed) => [...calls(deed)])).size).toBe(15);
+    const all = [undefined, 'escaped', 'robbed', 'won', 'felled', 'defended', 'ransomed'] as const;
+    expect(all.map((deed) => calls(deed).size)).toEqual(all.map(() => 3));
+    expect(new Set(all.flatMap((deed) => [...calls(deed)])).size).toBe(3 * all.length);
   });
 });
 

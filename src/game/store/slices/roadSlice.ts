@@ -16,8 +16,8 @@ export interface RoadSlice {
   /** something they did is remembered, with a day: today's, if no other is said; null: it is forgotten */
   roadNote: (note: string, day?: number | null) => void;
   /** a traveler comes to live at the homestead, walking in from (x, z). Whether there was room: a bed of their own, and a
-   *  place on the roster */
-  takeInTraveler: (name: string, look: Villager['look'], from: { x: number; z: number }) => boolean;
+   *  place on the roster. `as`: what the Chronicle has of it */
+  takeInTraveler: (name: string, look: Villager['look'], from: { x: number; z: number }, as?: 'newcomer' | 'wonOver') => boolean;
 }
 
 /** whether the homestead has a bed for one more, and room for them */
@@ -42,13 +42,13 @@ export const createRoadSlice: SliceCreator<RoadSlice> = (set, get) => ({
     set({ road: { ...road, notes: day === null ? others : { ...others, [note]: day } }, dirty: true });
   },
 
-  takeInTraveler: (name, look, from) => {
+  takeInTraveler: (name, look, from, as = 'newcomer') => {
     const st = get();
     if (!roomForOneMore(st)) return false;
     const villager: Villager = { id: `v${seq.villager++}`, name, job: 'idle', look };
     arriveByRoad(villager.id, from.x, from.z);
     set({ villagers: [...st.villagers, villager], dirty: true });
-    st.recordEvent('newcomer', name);
+    st.recordEvent(as, name);
     audio.playOnDemand('greeting_villager', 0.5);
     st.notify(`${name} has come to live at your homestead. Give them a job in the roster ({roster}).`, true, 'people');
     return true;

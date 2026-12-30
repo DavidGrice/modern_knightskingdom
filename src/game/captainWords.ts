@@ -45,6 +45,11 @@ const CALLS: Record<CaptainDeed | 'first', readonly string[]> = {
     'You found your way to my camp. I found the way to your gate.',
     'You left my camp in such a hurry. We were not done.',
   ],
+  ransomed: [
+    'I paid you good gold. I have come to fetch it.',
+    'Your soup was thin and your straw was damp. I want my money back.',
+    'You counted my gold twice. This time I count yours.',
+  ],
 };
 export function captainCalls({ n, rank, deed }: BandCaptain): string {
   const calls = CALLS[deed ?? 'first'];
@@ -61,7 +66,7 @@ export const captainAtBay = ({ rank, name }: Captain): string => AT_BAY[(rank + 
 
 const DID: Record<CaptainDeed, string> = {
   escaped: 'got away', robbed: 'got away with your goods', won: 'has won this time', felled: 'struck you down',
-  defended: 'came to defend the camp',
+  defended: 'came to defend the camp', ransomed: 'paid to be free',
 };
 /** as the fight has ended and its captain is still on their feet: who they were in it, and who they are now */
 export function captainGone(destination: string, was: BandCaptain, now: BandCaptain): string {
@@ -74,10 +79,10 @@ export function captainGone(destination: string, was: BandCaptain, now: BandCapt
 }
 
 /** As one has fallen: `band` is what the player knows them by, `left` how strong they still are after a raid (null: it was at
- *  their camp, where it cost them nothing but the captain), `weapon` what is in the Armory now. */
-export function captainLost(band: string | null, left: number | null, weapon: string): string {
+ *  their camp, where it cost them nothing but the captain), `weapon` what is in the Armory now, if they had any. */
+export function captainLost(band: string | null, left: number | null, weapon: string | null): string {
   const so = left === null ? 'Somebody else will lead them.' : left > 0 ? 'They are weaker now, and somebody else will lead them.' : 'They are beaten, for now.';
-  return `${capital(band ?? 'the outlaws')} have lost their captain. ${so} ${capital(aName(weapon))} was left behind, and is in your Armory now.`;
+  return `${capital(band ?? 'the outlaws')} have lost their captain. ${so}${weapon ? ` ${capital(aName(weapon))} was left behind, and is in your Armory now.` : ''}`;
 }
 
 /** What a raid's report says of the captain who came with it, `n` in the band's row `h` as the raid is settled: what they did,
@@ -91,7 +96,7 @@ export function captainInRaid(h: Hideout, n: number, deed: CaptainDeed): string 
 /** what one did last time, said to the player */
 const LAST_TIME: Record<CaptainDeed, string> = {
   escaped: 'got away from you', robbed: 'got away with your goods', won: 'beat you', felled: 'struck you down',
-  defended: 'fought you at the camp',
+  defended: 'fought you at the camp', ransomed: 'paid you to go free',
 };
 
 /** who leads a band whose camp the player has found, for the travel map; '' where nobody does */

@@ -32,6 +32,7 @@ import { campaignGateWorked, campaignPieceSet } from '@/game/campaign';
 import { setAlight } from '@/game/hideoutAssault';
 import { siegeAct } from '@/game/strongholdSiege';
 import { bind } from '@/game/prisoners/bind';
+import { talkToPrisoner } from '@/game/prisoners/fate';
 import { isCaptainOut } from '@/game/combat/captain';
 import { gameClock } from '../clock';
 
@@ -67,6 +68,8 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
     st.lockUp(t.id);
   } else if (t.kind === 'let_go') {
     st.loseLed('let go', isCaptainOut);
+  } else if (t.kind === 'prisoner') {
+    talkToPrisoner(Number(t.id));
   } else if (t.kind === 'merchant') {
     audio.play('villager', 0.8, false);
     st.setPanel('shop');

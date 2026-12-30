@@ -14,7 +14,7 @@ import { INTERIOR_RESIDENTS, type InteriorResident } from '@/game/data/npcs';
 import { useGameStore } from '@/game/store/gameStore';
 import { NORTH, atPost, figureTurn, keepWatch } from '@/game/facing';
 import { isJail } from '@/game/data/buildables';
-import { cellSpots } from '@/game/indoors';
+import { inTheCell } from '@/game/indoors';
 import { FOOTING } from '@/game/playerPhysics/floor';
 import { STEP_UP } from '@/game/playerPhysics/body';
 import { playerState } from '@/game/playerState';
@@ -67,9 +67,9 @@ function Occupant({ look, at, up = 0, pocket, yaw }: { look: FigureLook; at: Spo
 
 /** whoever is locked up in here */
 function Prisoners({ jail, pocket }: { jail: PlacedBuilding; pocket: Spot }) {
-  const prisoners = useGameStore((s) => s.prisoners).filter((p) => p.jail === jail.id), spots = cellSpots(jail);
+  const prisoners = useGameStore((s) => s.prisoners);
   const under = ({ x, z }: Spot) => Math.max(0, topUnder(furnitureOf(jail), x, z, FOOTING, STEP_UP));
-  return prisoners.slice(0, spots.length).map((p, i) => <Occupant key={p.id} look={lookOf(p)} at={spots[i]} up={under(spots[i])} pocket={pocket} yaw={NORTH} />);
+  return inTheCell(jail, prisoners).map(({ p, at }) => <Occupant key={p.id} look={lookOf(p)} at={at} up={under(at)} pocket={pocket} yaw={NORTH} />);
 }
 
 export default function BuildingInteriorRoom() {

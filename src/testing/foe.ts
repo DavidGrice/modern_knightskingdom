@@ -12,11 +12,12 @@ import type { PlacedBuilding } from '@/game/types';
 export const DT = 1 / 32;
 
 /** a bandit at (x, z), who is no raider unless he is said to be, and goes for the player when he sees them */
-export function foe(x: number, z: number, o: Partial<EnemyData> = {}, m: Partial<EnemyData['mob']> = {}) {
-  const data = {
-    id: 3, kind: 'bandit', hp: 8, maxHp: 8, scale: 1, raid: false, world: null, inventory: {}, ...o,
-    mob: { x, z, yaw: 0, state: 'chase', attackCd: 1, wanderT: 9, homeX: x, homeZ: z, dieT: 0, ...m },
-  } as EnemyData;
+export const foe = (x: number, z: number, o: Partial<EnemyData> = {}, m: Partial<EnemyData['mob']> = {}) => goes({
+  id: 3, kind: 'bandit', hp: 8, maxHp: 8, scale: 1, raid: false, world: null, inventory: {}, ...o,
+  mob: { x, z, yaw: 0, state: 'chase', attackCd: 1, wanderT: 9, homeX: x, homeZ: z, dieT: 0, ...m },
+} as EnemyData);
+/** ...and one who is there already */
+export function goes(data: EnemyData) {
   const clips: string[] = [];
   let isGone = false;
   const f: EnemyFrame = {

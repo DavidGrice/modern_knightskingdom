@@ -208,6 +208,26 @@ describe('whom the player leads', () => {
     expect(offered(60, 100)?.kind).not.toBe('lock_up');
   });
 
+  it('goes into a jail that is full as well, though they may all break out of it then, but not into one that is crammed', () => {
+    const [led] = game().prisoners, others = (many: number) => Array.from({ length: many }, (_, i) => ({ ...led, id: 50 + i, name: `Man ${i}`, jail: 'cell' }));
+    stands(60, 97);
+    goesOn(5);
+    const label = (many: number) => { useGameStore.setState({ prisoners: [...others(many), led] }); const t = offered(60, 100)!; return [t.label, t.actionable]; };
+    expect([1, 2, 3, 4].map(label)).toEqual([
+      ['Lock him in the Jail Cell', true], ['Lock him in the Jail Cell. It is full: they may break out.', true], ['Lock him in the Jail Cell. It is full: they may break out.', true],
+      ['The Jail Cell cannot hold one more', false],
+    ]);
+    game().lockUp('cell');
+    expect(game().prisoners.at(-1)!.jail).toBeNull();
+    // (from near by he can go in and make room, with the one he leads left at the door)
+    stands(60, 97.6);
+    expect(offered(60, 100)).toMatchObject({ kind: 'interior_enter', label: 'Enter the Jail Cell', actionable: true });
+    stands(60, 97);
+    label(2);
+    does(offered(60, 100)!);
+    expect(notes.at(-1)).toBe(`${led.name} is locked up in the Jail Cell. It holds two. One night they may break out.`);
+  });
+
   it('comes round the corner of a house, however he goes about it', () => {
     for (const [x, z] of [[66, 100], [60, 106], [54, 100], [60, 94], [60, 107]]) {
       stands(x, z);

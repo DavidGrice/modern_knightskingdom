@@ -1,5 +1,5 @@
 // What there is to do with prisoners (game/prisoners/): whoever lies beaten can be bound, and whom the player leads can be locked
-// up in any finished jail of his, or let go.
+// up in any finished jail of his, or let go. In the room of a jail he can talk to whoever sits there (prisoners/fate.ts).
 import type { GameState } from '@/game/store/gameStore';
 import { foesIn, type EnemyData } from '@/game/combat';
 import { isBeaten } from '@/game/combat/knockdown';
@@ -9,11 +9,13 @@ import { beforeIt } from '@/game/data/interiors';
 import { INTERACT_RANGE } from '@/game/data/world';
 import { feetOfFolk } from '@/game/encounters/folk';
 import { bladeReaches, feetOf, standingY } from '@/game/hitbox';
+import { inTheCell } from '@/game/indoors';
 import { inSight } from '@/game/navgrid';
 import { playerState } from '@/game/playerState';
 import { ledFolk } from '@/game/prisoners/led';
-import { jailsOf, ledOne, wordsFor } from '@/game/prisoners/rules';
-import { inSentence, theName } from '@/lib/words';
+import { heldIn, jailsOf, ledOne, placesIn, takesOneMore, wordsFor } from '@/game/prisoners/rules';
+import type { PlacedBuilding } from '@/game/types';
+import { capital, inSentence, theName } from '@/lib/words';
 import type { Target } from './types';
 
 /** the length of the rope, and a little: farther behind, whoever he leads is not at the jail yet */
@@ -41,13 +43,29 @@ export function captives(st: Pick<GameState, 'destination' | 'prisoners' | 'buil
   }
   if (world !== null) return [];
   const f = ledFolk(), isHere = !!f && Math.hypot(f.x - playerState.x, f.z - playerState.z) < AT_HIS_BACK;
-  return jailsOf(st.buildings).map((b) => ({
-    x: b.x, y: 2, z: b.z, range: Math.max(INTERACT_RANGE, beforeIt(b.type) + 1),
-    t: {
-      id: b.id, kind: 'lock_up', duration: 1, actionable: isHere,
-      label: isHere ? `Lock ${wordsFor(led).them} in ${theName(BUILDABLE_BY_ID[b.type].name)}` : `Wait for ${inSentence(led.name)}`,
-    },
-  }));
+  return jailsOf(st.buildings).map((b) => {
+    const name = theName(BUILDABLE_BY_ID[b.type].name), goesIn = takesOneMore(b, st.prisoners), isFull = heldIn(b, st.prisoners).length >= placesIn(b.type);
+    return {
+      x: b.x, y: 2, z: b.z, range: Math.max(INTERACT_RANGE, beforeIt(b.type) + 1),
+      t: {
+        id: b.id, kind: 'lock_up', duration: 1, actionable: isHere && goesIn,
+        label: !goesIn ? `${capital(name)} cannot hold one more` : !isHere ? `Wait for ${inSentence(led.name)}`
+          : `Lock ${wordsFor(led).them} in ${name}${isFull ? '. It is full: they may break out.' : ''}`,
+      },
+    };
+  });
+}
+
+/** Whom the player looks at in the room of the jail he is in, through the bars. */
+export function cellmate(st: Pick<GameState, 'prisoners'>, jail: PlacedBuilding, y: number, looksAt: (x: number, z: number, y: number) => number | null): Target | null {
+  let best: { t: Target; score: number } | null = null;
+  for (const { p, at } of inTheCell(jail, st.prisoners)) {
+    const score = looksAt(at.x, at.z, y);
+    if (score !== null && score > (best?.score ?? -Infinity)) {
+      best = { score, t: { id: `${p.id}`, kind: 'prisoner', duration: 0, actionable: true, once: true, label: `Talk to ${p.name}` } };
+    }
+  }
+  return best?.t ?? null;
 }
 
 /** whom the player leads, if he looks at them: they are always near, so they are offered only where nothing else is */

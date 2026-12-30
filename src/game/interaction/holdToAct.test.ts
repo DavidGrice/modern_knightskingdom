@@ -161,6 +161,7 @@ describe('"Return home" and a control already down', () => {
     frames(far, 20);
     frames(tilda, 60);
     frames({ ...tilda, id: 'road1', kind: 'wayfarer' }, 60);
+    frames({ ...tilda, id: '4', kind: 'prisoner' }, 60); // (he has just come in to him by the same press)
     expect(acted).toEqual([]);
     held().KeyE = false;
     frames(tilda, 2);

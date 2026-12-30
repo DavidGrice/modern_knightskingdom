@@ -157,6 +157,43 @@ export const HAPPENINGS: Readonly<Record<HappeningKind, Told>> = {
     ],
     road: (h) => `So you have locked up ${some(h)}. Behind bars is where I like to meet a raider best.`,
   },
+  ransomed: {
+    chronicle: (h) => `${capital(some(h))} paid to be free, and left your jail.`,
+    village: [
+      (h) => saying(`So ${some(h)} has paid and is gone. I saw you count the gold. You did it twice.`, 'One has to be sure.', 'I count my turnips twice. The second time there is always one fewer.', 'coin'),
+    ],
+    road: (h) => `So ${some(h)} paid you to get out of jail. They do say that robbing people costs you dear in the end.`,
+  },
+  toLeo: {
+    chronicle: (h) => `You handed ${some(h)} over to King Leo.`,
+    village: [
+      (h) => saying(`They say that ${some(h)} is with the king now. In all my life nobody has ever handed me to a king.`, 'Would you like that?', 'No. But one likes to be asked.', 'crown'),
+    ],
+    road: (h) => `You handed ${some(h)} to King Leo, I hear. The king has everything, so it is hard to find something for him.`,
+  },
+  toCedric: {
+    chronicle: (h) => `You handed ${some(h)} over to Cedric the Bull.`,
+    village: [
+      (h) => saying(`So you gave ${some(h)} to the Bull. I only ask because I would like to know whom you give away, and when.`, 'Never one of you.', 'Good. Then I will unpack again.', 'bull'),
+    ],
+    road: (h) => `You handed ${some(h)} to the Bull, I hear. Did he say thank you? I have a bet on it.`,
+  },
+  wonOver: {
+    chronicle: (h) => `${capital(some(h))}, who was your prisoner, came to live at your homestead.`,
+    village: [
+      (h) => saying(`${capital(some(h))} sat in our jail, and now sits at our table. I have counted the spoons, and they are all there.`, 'Everybody should have a second chance.', 'And a spoon. I will stop counting tomorrow.', 'people'),
+    ],
+    self: () => saying('I came here with a rope around my hands, and now I have a bed of my own. I still look for the rope now and then.', 'It is not coming back.', 'I know. I hung my washing on it.', 'people'),
+    road: (h) => `You let ${some(h)} out of the jail and into your homestead, I hear. That is very wise or very brave, and I am glad that I do not have to say which.`,
+  },
+  brokeOut: {
+    chronicle: (h) => `${capital(some(h))} broke out of your jail.`,
+    village: [
+      () => saying('They broke out of the jail in the night! I got up at once and held the door shut. My own door, I mean.', 'It will not happen again.', 'If it does, tell them to be quieter. Some of us have to get up early.', 'lock'),
+      () => saying('There were more people in that jail than there is room for. One more, and the walls would have broken out too.', 'We should build a bigger one.', 'Yes. And with a thicker door. The door is where they came out.', 'lock'),
+    ],
+    road: () => 'Your jail had more guests than room, I hear, and now it has plenty of room. That is one way to do it.',
+  },
   joined: {
     chronicle: (h) => `${capital(some(h))} joined your homestead.`,
     village: [

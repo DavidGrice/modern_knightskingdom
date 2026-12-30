@@ -18,7 +18,7 @@ import type { CaptainDeed } from '../../types';
 import type { SliceCreator } from './types';
 
 /** how a hideout is found: the player came near it, his falcon saw it, or (G-19) a prisoner told of it */
-export type ScoutedBy = 'visit' | 'falcon' | 'informant';
+export type ScoutedBy = 'visit' | 'falcon' | 'informant' | 'prisoner';
 
 export interface HideoutSlice {
   /** a day has turned (dayRollover.ts): the bands grow — and G-15b, raise their strongholds — and a tamed falcon may
@@ -31,8 +31,9 @@ export interface HideoutSlice {
   hideoutBeaten: (destination: string) => void;
   /** a band's captain has fallen, whoever did it: the next takes over, and the weapon they leave goes to the Armory. In a
    *  raid it is a strength weaker for it as well; not at its own camp, which would be gone at once if that was its last.
-   *  `taken`: they did not fall, but the player has bound them. */
-  captainFalls: (destination: string, inRaid: boolean, taken?: boolean) => void;
+   *  `taken`: they did not fall, but the player has bound them. `unarmed`: they had only just got out of his jail, and left
+   *  their weapon as they were caught the first time. */
+  captainFalls: (destination: string, inRaid: boolean, taken?: boolean, unarmed?: boolean) => void;
   /** a fight is over with the captain who came after `n` others: still on their feet, they rise for what they did in it */
   captainReturns: (destination: string, n: number, deed: CaptainDeed) => void;
   /** a band's captain has come to defend its camp: from now on they and the player have met */
@@ -84,6 +85,7 @@ export const createHideoutSlice: SliceCreator<HideoutSlice> = (set, get) => {
       // (and none of a row for a site there is not: a save's, until its first dawn here — grownHideouts)
       if (!h || h.scouted || h.strength === 0 || !HIDEOUT_AT[destination]) return;
       set({ hideouts: st.hideouts.map((o) => (o === h ? { ...o, scouted: true } : o)), dirty: true });
+      if (by === 'prisoner') return; // (who has said it to the player's face)
       const { band } = HIDEOUT_AT[destination];
       const at = inSentence(WORLD_DESTINATION_BY_ID[destination].name);
       const how = {
@@ -104,15 +106,15 @@ export const createHideoutSlice: SliceCreator<HideoutSlice> = (set, get) => {
       st.notify(h.strength === 1 ? `${who} are beaten, for now.` : `${who} are weaker now. They have lost men.`);
     },
 
-    captainFalls: (destination, inRaid, taken) => {
+    captainFalls: (destination, inRaid, taken, unarmed) => {
       const st = get(), day = worldEnv.dayCount, h = hideoutOf(st.hideouts, destination), captain = h && captainOf(h);
       if (!captain) return;
       const hideouts = captainFallen(inRaid ? weakenedHideouts(st.hideouts, destination, day) : st.hideouts, destination, day, taken);
-      const weapon = weaponLeft(captain), left = hideoutOf(hideouts, destination)!.strength;
+      const weapon = unarmed ? null : weaponLeft(captain), left = hideoutOf(hideouts, destination)!.strength;
       set({ hideouts, dirty: true });
       st.recordEvent(taken ? 'captainTaken' : 'captainFell', captain.called);
-      st.grantArmory(weapon, 1);
-      st.notify(captainLost(h.scouted ? HIDEOUT_AT[destination].band : null, inRaid ? left : null, ITEMS[weapon].name), true, 'swords');
+      if (weapon) st.grantArmory(weapon, 1);
+      st.notify(captainLost(h.scouted ? HIDEOUT_AT[destination].band : null, inRaid ? left : null, weapon && ITEMS[weapon].name), true, 'swords');
     },
 
     captainReturns: (destination, n, deed) => {

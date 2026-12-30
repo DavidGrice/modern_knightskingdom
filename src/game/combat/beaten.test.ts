@@ -55,18 +55,19 @@ describe('the last blow at a raider', () => {
     expect([isBeaten(e), e.hp, e.mob.knock!.how, game().xp]).toEqual([true, 1, 'backward', xp]);
   });
 
-  it('is the end of them without a jail, with no room in it, or with somebody led already; of a captain only without a jail', () => {
+  it('is the end of them without a jail, with one that takes nobody more, or with somebody led already; of a captain only without a jail', () => {
     const ends = (o: object, who: Partial<EnemyData> = {}) => {
       useEnemyStore.getState().clear();
       begin({ buildings: [CELL], notify: () => {}, ...o });
       return fells(raider(who));
     };
-    const captain = { kind: 'captain', leads: 'template-03', who: { name: 'Captain Ulf Longtooth' } } as Partial<EnemyData>, full = [locked(1), locked(2)];
+    const captain = { kind: 'captain', leads: 'template-03', who: { name: 'Captain Ulf Longtooth' } } as Partial<EnemyData>, crammed = [1, 2, 3, 4].map((id) => locked(id));
     expect(ends({ buildings: [] })).toBe(true);
     expect(ends({ buildings: [{ ...CELL, built: 0.5 }] })).toBe(true);
-    expect(ends({ prisoners: full })).toBe(true);
+    expect(ends({ prisoners: crammed })).toBe(true);
+    expect(ends({ prisoners: crammed.slice(1) })).toBe(false); // (one too many there already, but it takes one more)
     expect(ends({ prisoners: [locked(1), locked(2, null)] })).toBe(true);
-    expect(ends({ prisoners: full }, captain)).toBe(false);
+    expect(ends({ prisoners: crammed }, captain)).toBe(false);
     expect(ends({ buildings: [] }, captain)).toBe(true);
     expect(ends({})).toBe(false);
   });

@@ -18,7 +18,7 @@ export function bind(): void {
   const captain = e.leads && row ? leaderOf(row) : undefined;
   const { x, z, yaw } = e.mob, { how } = e.mob.knock!;
   resolveEnemyKill(e, { by: 'captured' });
-  st.takePrisoner({ kind: e.kind, band, ...(captain && { captain, name: captainNo(band!, captain)?.called }) });
+  st.takePrisoner({ ...(e.escaped ?? { kind: e.kind, band }), ...(captain && { captain, name: captainNo(band!, captain)?.called }) });
   leadFrom({ x, z, yaw }, how);
   audio.play('brick_link', 0.8);
 }

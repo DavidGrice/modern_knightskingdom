@@ -13,7 +13,7 @@
 // it is is settled as the horn sounds (raidSource): the two outlaw bands' strength brings raids oftener, and those it
 // adds are the bands' own, with more men and, from a strong one, the ram for certain (game/hideouts.ts). And a band's own
 // captain leads it (game/captains.ts), whose fall or whose rise is settled here as the raid ends, whichever way it ended.
-import { useEnemyStore, type EnemyData, type EnemyKind } from '@/game/combat';
+import { ofRaid, useEnemyStore, type EnemyData, type EnemyKind } from '@/game/combat';
 import type { GameState } from '@/game/store/gameStore';
 import { isHomeBuilding, type ItemId } from '@/game/types';
 import { worldEnv } from '@/game/env';
@@ -33,7 +33,7 @@ import { approachPoint, raidSeedFor, raidSides, sidesNamed } from './approach';
 import { RAID_QUIET_DAYS, raidAdded, raidDue, raidSize, stockpileValue, thiefSlot, warningLeadTime } from './raidTiming';
 import { captainOf, leaderOf, menAdded } from '@/game/captains';
 import { captainCalls, captainComes } from '@/game/captainWords';
-import { asCaptain } from '@/game/combat/captain';
+import { asCaptain, isCaptainOut } from '@/game/combat/captain';
 import { isBeaten } from '@/game/combat/knockdown';
 import { callOut } from '@/game/subtitles';
 import { hideoutOf, hideoutPressure, knownBand, raidersAdded, raidersCalled, raidingBand, siegeSure, type RaidSource } from '@/game/hideouts';
@@ -101,7 +101,7 @@ export function raidDirector(st: GameState, list: EnemyData[], spawn: Spawn, rai
     && homeRaiders().some((e) => !e.mob.approaching && !e.mob.fleeing && !isBeaten(e)) && settleRaid(st, true)) {
     st.notify('Word from home: nobody could defend the homestead, and the raiders took what they wanted.', true, 'scroll');
   }
-  const raiders = list.filter((e) => e.raid);
+  const raiders = list.filter(ofRaid);
   if (raidActive.current && raiders.length === 0) {
     raidActive.current = false;
     raiderRamState.active = false;
@@ -226,7 +226,8 @@ function raidArrives(st: GameState, list: EnemyData[], spawn: Spawn, raidActive:
   raidPlan.source = source;
   // G-06 · how many follow the leader: a richer homestead draws a hungrier raid (it was always two) — G-15a: and a
   // band's brings more, the harder the two of them press
-  const row = hideoutOf(st.hideouts, source.band), captain = row ? captainOf(row) : null;
+  // (a captain who has only just got out of the player's jail is still on the run, and his men come without him)
+  const row = hideoutOf(st.hideouts, source.band), captain = row && !isCaptainOut(row.destination) ? captainOf(row) : null;
   const followers = raidSize(stockpileValue(st.inventory)) + (source.band ? raidersAdded(hideoutPressure(st.hideouts)) : 0) + (captain ? menAdded(captain.rank) : 0);
   // G-09 · the horn for every raid; the war cry (Cedric's own, snd053) only for one he leads, below
   if (!st.destination) audio.play('horn', 0.9);

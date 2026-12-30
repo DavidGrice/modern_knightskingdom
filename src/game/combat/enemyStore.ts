@@ -2,7 +2,7 @@
 // CLN-11 · split out of game/combat.ts unchanged: the enemies themselves — one small zustand store (list changes
 // re-render; each enemy's position is mutated in place by its own frame loop).
 import { create } from 'zustand';
-import type { FigureLook, ItemId } from '../types';
+import type { FigureLook, ItemId, Prisoner } from '../types';
 import { useGameStore } from '../store/gameStore';
 import { raidStrength } from '../difficulty';
 import { bossTierScale } from '../bossEncounter';
@@ -194,6 +194,8 @@ export interface EnemyData {
   way?: Way;
   /** the captain of an outlaw band (combat/captain.ts): the band's, by its hideout's destination (data/hideouts.ts) */
   leads?: string;
+  /** broken out of the player's jail, and on the run (prisoners/breakout.ts): the prisoner they were, and are again if caught */
+  escaped?: Prisoner;
   /** set alight by a ruby (combat/bite.ts): the harm it has still to do to him, in so many seconds, and what set him alight */
   afire?: { harm: number; left: number; by: 'melee' | 'ranged' };
   /** the harm that fire has done to him in all: what is not a blow */
@@ -210,6 +212,10 @@ export const foeCalled = (e: EnemyData): string => e.who?.name ?? foeNamed(e.kin
 /** whether he is one of the outlaws at their own camp, their captain among them: neither on a raid nor somebody from the open
  *  road */
 export const atTheirCamp = (e: EnemyData): boolean => !e.raid && (e.kind === 'captain' || (e.kind === 'bandit' && !e.who));
+
+/** whether he came with a raid or a siege of the homestead, which goes on as long as one of these is left: whoever has broken out of
+ *  the player's jail does all that a raider does there, but belongs to none */
+export const ofRaid = (e: EnemyData): boolean => e.raid && !e.escaped;
 
 let enemySeq = 1;
 
