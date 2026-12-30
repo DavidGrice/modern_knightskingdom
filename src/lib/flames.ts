@@ -7,6 +7,7 @@
 // follow each other, and it turns about its own length to face the camera. The game's own fires, on its torches and in
 // its hearths, are made of the same (components/world/LabFlame.tsx).
 import * as THREE from 'three';
+import { memoFor } from './memo';
 import { pictureOn } from './modelPictures';
 
 /** the strip, as the original numbers its pictures */
@@ -124,3 +125,20 @@ export function setTurning(geometry: THREE.BufferGeometry, from: number, to: num
   }
   return (to - from) / 6;
 }
+
+/** The flames of `geometry`: where the middle of each is, and how tall it is, in the geometry's own frame. */
+export const flamesOf = memoFor((geometry: THREE.BufferGeometry): { at: THREE.Vector3; tall: number }[] => {
+  const { position, flame } = geometry.attributes, corner = new THREE.Vector3(), aside = new THREE.Vector3(), rooms = new Map<number, THREE.Box3>();
+  for (let i = 0; i < (flame?.count ?? 0); i++) {
+    if (aside.fromBufferAttribute(flame, i).lengthSq() === 0) continue; // (this is no flame's)
+    const which = flame.getW(i), room = rooms.get(which) ?? new THREE.Box3();
+    rooms.set(which, room.expandByPoint(corner.fromBufferAttribute(position, i).sub(aside)));
+  }
+  // (what is drawn as two crossed cards is one flame)
+  const flames: { at: THREE.Vector3; tall: number }[] = [];
+  for (const room of rooms.values()) {
+    const at = room.getCenter(new THREE.Vector3()), tall = room.getSize(aside).length();
+    if (!flames.some((one) => one.at.distanceTo(at) < Math.max(tall, one.tall) / 4)) flames.push({ at, tall });
+  }
+  return flames;
+});

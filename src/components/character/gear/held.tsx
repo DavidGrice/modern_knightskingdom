@@ -5,10 +5,12 @@
 import { useEffect } from 'react';
 import { createPortal } from '@react-three/fiber';
 import { standard, type Design } from '@/game/crafting/designs';
+import { LIGHTS } from '@/game/data/lights';
 import type { MeleeTier } from '@/game/data/melee';
 import type { InHand } from '@/game/inHand';
 import type { RiggedMinifig } from '@/lib/minifigRig';
 import { BURDENS } from '@/lib/rig/stances';
+import Shine from '@/components/world/Shine';
 import Moulded, { type MeshProps } from './Moulded';
 import { Hammer, Pickaxe, Rod } from './tools';
 import Wrought from './Wrought';
@@ -53,7 +55,7 @@ export function InLeftHand({ has, design, shield, loaded, drawn, mesh }: Omit<Ho
 function SpellGlow() {
   return (
     <>
-      <pointLight color="#a855f7" intensity={1.2} distance={2.5} decay={2} />
+      <Shine light={LIGHTS.spellInHand} />
       <mesh>
         <sphereGeometry args={[0.07, 10, 10]} />
         <meshStandardMaterial color="#a855f7" emissive="#a855f7" emissiveIntensity={2.2} />

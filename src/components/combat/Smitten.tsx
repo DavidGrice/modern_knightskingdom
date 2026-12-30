@@ -6,8 +6,10 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { EnemyData } from '@/game/combat';
+import { LIGHTS } from '@/game/data/lights';
 import type { RiggedMinifig } from '@/lib/minifigRig';
 import { fireOf, useFire } from '../world/LabFlame';
+import Shine from '../world/Shine';
 
 /** the flames about him, from the middle of his body */
 const FLAMES = fireOf([
@@ -40,7 +42,7 @@ function Fire({ rig }: { rig: RiggedMinifig }) {
     const { parent, position } = flames.current!;
     position.copy(parent!.worldToLocal(rig.joints.body.getWorldPosition(middle)));
   });
-  return <mesh ref={flames} geometry={FLAMES} material={fire} />;
+  return <mesh ref={flames} geometry={FLAMES} material={fire}><Shine light={LIGHTS.burning} position={[0, 0.3, 0]} /></mesh>;
 }
 
 function Frost({ data }: { data: EnemyData }) {

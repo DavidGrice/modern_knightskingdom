@@ -16,6 +16,7 @@ import { meshesOf } from '@/lib/meshesOf';
 import { useGameStore } from '@/game/store/gameStore';
 import { PUFF, SMOKE } from '@/game/data/campBuilds';
 import { CAMP_FIRE, CAMP_PARTS, HIDEOUT_AT, hideoutSpot } from '@/game/data/hideouts';
+import { LIGHTS } from '@/game/data/lights';
 import { hideoutOf } from '@/game/hideouts';
 import { strongholdRot } from '@/game/strongholds';
 import { BURN_SECONDS, campBurn, campParts } from '@/game/hideoutCamp';
@@ -24,6 +25,7 @@ import Campfire from './Campfire';
 import Grounded from './Grounded';
 import LabFlame from './LabFlame';
 import { useLaid } from './Piece';
+import Shine from './Shine';
 import { gameClock } from '@/game/clock';
 
 /** ground that something burnt on */
@@ -67,20 +69,15 @@ function Smoke({ id }: { id: string }) {
 }
 const ONE = new THREE.Object3D();
 
-/** a part of the camp alight: the game's fire, a dragon's light on it (DragonSiegeController.tsx), dying down with the burning,
- *  and its smoke */
+/** a part of the camp alight: the game's fire, whose light dies down with the burning, and its smoke */
 function Blaze({ id, flames }: { id: string; flames: readonly (readonly [number, number, number])[] }) {
-  const light = useRef<THREE.PointLight>(null);
-  useFrame(() => {
-    if (light.current) light.current.intensity = 30 * (campBurn.parts[id] ?? 0) / BURN_SECONDS;
-  });
   return (
     <group>
       <Suspense fallback={null}>
         {flames.map(([x, z, h], i) => <LabFlame key={i} height={h} position={[x, 0, z]} light={false} />)}
         <Smoke id={id} />
       </Suspense>
-      <pointLight ref={light} position={[0, 2.2, 0]} color="#ff7a2a" intensity={0} distance={26} decay={2} />
+      <Shine light={LIGHTS.blaze} position={[0, 2.2, 0]} share={() => (campBurn.parts[id] ?? 0) / BURN_SECONDS} />
     </group>
   );
 }

@@ -46,6 +46,22 @@ it('is lit by night, as long as somebody is in', async () => {
   expect(await lit()).toEqual([]);
 });
 
+it('falls out of each window on what is before the house, and not into it', async () => {
+  villagerMobs.v1 = { x: 20, z: 12, indoors: 'h2' };
+  worldEnv.night = 1;
+  await world.frames(1);
+  world.scene.updateMatrixWorld(true);
+  const spills: THREE.Object3D[] = [];
+  world.scene.traverseVisible((thing) => { if (thing.name === 'shine') spills.push(thing); });
+  expect(spills).toHaveLength(2);
+  const panes = new THREE.Box3().setFromObject(spills[0].parent!), at = spills.map((spill) => spill.getWorldPosition(new THREE.Vector3()));
+  for (const spot of at) {
+    expect(panes.distanceToPoint(spot)).toBeGreaterThan(0.3);
+    expect(panes.distanceToPoint(spot)).toBeLessThan(0.7);
+  }
+  expect(at[0].distanceTo(at[1])).toBeGreaterThan(panes.getSize(new THREE.Vector3()).length() * 0.9);
+});
+
 it('is in the frames of its windows, on both sides of the house, and in nothing that has none', () => {
   const box = new THREE.Box3().setFromBufferAttribute(glowOf('hut')!.getAttribute('position') as THREE.BufferAttribute);
   const windows = layOut(HUT).bricks.filter(({ what }) => what.startsWith('windows_doors/')), half = 4 * HUT.unit;
