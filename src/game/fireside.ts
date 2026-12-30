@@ -15,18 +15,22 @@ const OFF_IT = 0.8, BEHIND = 1.3;
  *  sit all round the fire. */
 const EIGHTHS = [0, 4, 2, 6, 1, 5, 3, 7];
 
+/** whether there is room for somebody to stand at a spot, on dry ground */
+export function isRoomAt(world: string | null, x: number, z: number): boolean {
+  const { r, step, tall } = frameOf(false), foot = groundYIn(world, x, z);
+  return !waterAt(x, z, 0.6) && roomFor(solidsBy(world, x, z), standingSolids(world), x, z, { r, low: foot + step, high: foot + tall });
+}
+
 /** Somebody's own place by a fire where they live: always the same as long as nothing is put in it and nobody moves in or
  *  away. Null if there is no room for them. */
 export function seatByFire(v: Pick<Villager, 'id' | 'world'>, fire: PlacedBuilding, { villagers }: Pick<GameState, 'villagers'>): { x: number; z: number } | null {
-  const world = v.world ?? null, { r, step, tall } = frameOf(false);
+  const world = v.world ?? null;
   let before = Math.max(0, villagers.filter((o) => o.job !== 'defender' && inWorld(o, world)).findIndex((o) => o.id === v.id));
   const near = Math.max(...sizeFor(fire.type, fire.rot)) / 2 + OFF_IT;
   for (const ring of [near, near + BEHIND]) {
     for (const eighth of EIGHTHS) {
       const x = fire.x + Math.cos(eighth * Math.PI / 4) * ring, z = fire.z + Math.sin(eighth * Math.PI / 4) * ring;
-      const foot = groundYIn(world, x, z);
-      const free = !waterAt(x, z, 0.6) && roomFor(solidsBy(world, x, z), standingSolids(world), x, z, { r, low: foot + step, high: foot + tall });
-      if (free && before-- === 0) return { x, z };
+      if (isRoomAt(world, x, z) && before-- === 0) return { x, z };
     }
   }
   return null;

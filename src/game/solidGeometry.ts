@@ -19,6 +19,8 @@ export interface Solid {
   /** The way through it is too narrow for the cells of the walkers' grid (nav/grid.ts): it is left out of them, or a door
    *  that stands open would be shut to everybody but the player. */
   readonly narrow?: true;
+  /** they go round all of it, and step over none that is low enough for that */
+  readonly goneRound?: true;
 }
 
 export const solidAt = (shape: Shape, { x, y = 0, z, turn = 0 }: { x: number; y?: number; z: number; turn?: number }): Solid => (

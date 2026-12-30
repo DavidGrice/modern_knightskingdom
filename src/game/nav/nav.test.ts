@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { findPath, getNavGrid, getNavGridOrNull, hasLineOfSight, headFor, navBlocked, navOpen, navReachable, navShutAway, rebuildNav } from '../navgrid';
+import { findPath, getNavGrid, getNavGridOrNull, hasLineOfSight, headFor, navBlocked, navOpen, navReachable, navShutAway, navSteer, rebuildNav, WALK_LOW } from '../navgrid';
+import { shapeOf } from '../data/shapes';
 import { useGameStore } from '../store/gameStore';
 import { SIGNPOST, VILLAGE_HUT_HEIGHT, VILLAGE_HUTS } from '../data/world';
 import { NPC_BY_ID } from '../data/npcs';
 import type { PlacedBuilding } from '../types';
 import { roomFor } from '../solidGeometry';
+import { seatOf } from '../seats';
 import { solidsIn } from '../solids';
+import { feetAt } from '../walking';
 
 let n = 0;
 const piece = (type: string, x: number, z: number, extra: Partial<PlacedBuilding> = {}): PlacedBuilding =>
@@ -60,6 +63,41 @@ describe('home nav grid', () => {
     };
     // a plate of road 0.42 m high, on the ground and 2 m up; a barrel
     expect([blocked('gen_50_l420400'), blocked('gen_50_l420400', 2), blocked('gen_50_l420400', 1), blocked('barrel')]).toEqual([false, false, true, true]);
+  });
+
+  it('goes round a table with its benches, though it could step over those', () => {
+    const [low] = shapeOf('long_table').blocks.filter(([x0]) => x0 < -1).map(([, , , , top]) => top).sort((a, b) => b - a);
+    expect(low).toBeLessThan(WALK_LOW);
+    // (by the end of the bench, too far from the table itself for that to be in the way)
+    build([piece('long_table', 4.5, 4.5)]);
+    expect([2.5, 6.5].map((x) => navBlocked(x, 4.5))).toEqual([true, true]);
+    for (const at of [[{ x: 4, z: 4 }], [{ x: 4.5, z: 4.5 }], [{ x: 4, z: 4, yaw: 0.8 }], [{ x: 4, z: 4 }, { x: 4, z: 7 }], [{ x: 4, z: 4 }, { x: 9, z: 4 }]]) {
+      const tables = at.map((one) => piece('long_table', one.x, one.z, one));
+      build(tables);
+      const seats = tables.flatMap((table) => [0, 1, 2, 3].map((nth) => seatOf(table, nth).from));
+      const about = Array.from({ length: 16 }, (_, i) => ({ x: 4 + 9 * Math.cos(i * Math.PI / 8), z: 4 + 9 * Math.sin(i * Math.PI / 8) }));
+      for (const from of [...seats, ...about]) for (const to of seats) {
+        if (from === to) continue;
+        expect(navReachable(from.x, from.z, to.x, to.z)).toBe(true);
+        const walker = { ...from }, feet: number[] = [];
+        for (let t = 0; t < 20 && Math.hypot(to.x - walker.x, to.z - walker.z) > 0.2; t += 1 / 30) {
+          const { nx, nz } = navSteer(walker, to.x, to.z, 1 / 30);
+          walker.x += nx * 1.5 / 30;
+          walker.z += nz * 1.5 / 30;
+          feet.push(feetAt(null, walker.x, walker.z));
+        }
+        expect(Math.hypot(to.x - walker.x, to.z - walker.z)).toBeLessThan(0.21);
+        expect(Math.max(...feet)).toBe(0);
+      }
+    }
+  });
+
+  it('leads past a table in the middle of a yard, on either side of it', () => {
+    const side = [-3, -1, 1, 3], yard = side.flatMap((at) => [piece('palisade', 4 + at, 0), piece('palisade', 0, 4 + at, { rot: 1 }), piece('palisade', 8, 4 + at, { rot: 1 })]);
+    for (const rot of [0, 1] as const) {
+      build([...yard, piece('long_table', 4, 4, { rot })]);
+      expect([[1.3, 1.3], [4, 1.3], [6.7, 1.3]].map(([x, z]) => [navShutAway(x, z), navReachable(4, 16, x, z)]), `turned ${rot}`).toEqual([1, 2, 3].map(() => [false, true]));
+    }
   });
 
   it('goes by a door that stands by itself as if it were not there, until it is shut', () => {

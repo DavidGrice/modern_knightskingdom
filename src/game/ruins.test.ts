@@ -216,7 +216,7 @@ describe('rebuilding a ruin', () => {
     expect(game().keep!.built.n).toBe(0); // the site comes first, and he is not standing at it
     useGameStore.setState({ buildings: game().buildings.filter((b) => b.id !== 'hut') });
     game().tickVillagers(10);
-    expect(game().keep!.built.n).toBeCloseTo(0.4, 9);
+    expect(game().keep!.built.n).toBeCloseTo(0.4 / 0.99, 9); // (a hundredth faster for the quiet days: contentment.ts)
     const xp = game().xp.building;
     game().tickVillagers(15);
     expect(game().keep).toMatchObject({ parts: { n: 'wall_crenel' }, built: { n: 1 }, ruined: {} });

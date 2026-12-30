@@ -21,7 +21,7 @@ import { memoEach, memoLast } from '@/lib/memo';
 import { UNIT } from '@/lib/scale';
 import { buildingsIn } from './byWorld';
 import { cartState } from './carts';
-import { standsAt } from './data/buildables';
+import { BUILDABLE_BY_ID, standsAt } from './data/buildables';
 import { isLaid, isMade, LAID, MADE, MODELS, type MadeName, type SetDown, type ThingName } from './data/dressing';
 import { INTERIORS, pocketFor } from './data/interiors';
 import { KEEP_PART_BY_ID, type KeepState } from './data/keep';
@@ -57,7 +57,8 @@ const placed = (pieces: readonly PlacedBuilding[], gateOpen: GameState['gateOpen
   pieces.flatMap((b) => {
     if (!isBuilt(b) || b.type === 'keep' || along.includes(b.id)) return [];
     const at = standsAt(b), open = standsOpen(b, gateOpen), solid = solidAt(shapeOf(b.type, open, at.scale), at);
-    return open && b.type === 'door' ? { ...solid, narrow: true as const } : solid;
+    if (open && b.type === 'door') return { ...solid, narrow: true as const };
+    return BUILDABLE_BY_ID[b.type]?.goneRound ? { ...solid, goneRound: true as const } : solid;
   })
 );
 

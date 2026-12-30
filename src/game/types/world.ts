@@ -111,6 +111,9 @@ export interface Buildable {
    *  built: no Build Bar offers it and no placement lays one, and its shots cost no stone (siege.ts's fireEngine). Or a
    *  part of a castle that is no piece by itself, as its gatehouse is (data/keep.ts) */
   fixture?: boolean;
+  /** Whoever walks goes round it, low as some of it is: they would climb over a bench with somebody on it (nav/grid.ts). The
+   *  player steps up on it as on anything else. */
+  goneRound?: true;
   /** one of your people sleeps here (game/beds.ts): in a bed of their own, or in a house that has one in it */
   sleeps?: true;
   /** G-14a · a jail: how many prisoners there is room for in it (whether it is one: catalog.ts's `isJail`) */

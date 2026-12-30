@@ -233,7 +233,7 @@ describe('putting a villager to a trade', () => {
 });
 
 describe('the trip that pays them', () => {
-  const NOON = 0.5, trip = tripSeconds({ id: 'wat', name: 'Wat', job: 'lumberjack' }, { perks: [], gifts: NO_GIFTS });
+  const NOON = 0.5, trip = tripSeconds({ id: 'wat', name: 'Wat', job: 'lumberjack' }, { perks: [], gifts: NO_GIFTS, villagers: [], buildings: [], chronicle: [] });
   /** what comes in from a woodcutter whose doings the AI tells of as `kind`, in the time of one trip */
   const wood = (kind: string) => {
     game().newGame(HERO);

@@ -13,7 +13,7 @@ import { isWorkingHours, JOB_NODE_KIND, settlementAnchor, strollPoint } from './
 import { POND } from './data/world';
 import { worldEnv } from './env';
 import { seatByFire } from './fireside';
-import { navSteer, type NavAgent } from './navgrid';
+import { navOpen, navSteer, type NavAgent } from './navgrid';
 import { siteRuinIn } from './sites/sites';
 import { bestStore } from './storage';
 import { useGameStore } from './store/gameStore';
@@ -161,7 +161,8 @@ export function routine(v: Villager, w: Walker, home: Spot, dt: number): string 
   if (way.dist >= 0.4) return walk(w, way, 0.85, dt);
   w.pause = 5 + Math.random() * 9;
   const to = strollPoint(v, st.claimedWorlds);
-  // not into the water, which has no way to it: navSteer would walk them straight in. They stay for another pause instead
-  if (!waterAt(to.x, to.z, 0.6)) { w.tx = to.x; w.tz = to.z; }
+  // not into the water, nor onto a table or into a house, which have no way to them: navSteer would walk them straight in. They stay
+  // for another pause instead
+  if (!waterAt(to.x, to.z, 0.6) && navOpen(v.world ?? null, to.x, to.z, to.x, to.z)) { w.tx = to.x; w.tz = to.z; }
   return null;
 }

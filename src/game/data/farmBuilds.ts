@@ -1,9 +1,11 @@
 // What a homestead builds for itself, of the original's loose bricks: a stable, a storehouse, a stockpile and a palisade; and
-// the huts of the village. The original has none of these, so each is laid here brick by brick (laying.ts). The front is where
+// the huts of the village, and the table that it has supper at. The original has none of these, so each is laid here brick by brick (laying.ts). The front is where
 // z is greatest (fronts.ts), and there the doors are.
 import { GRID_UNIT, UNIT } from '@/lib/scale';
-import { BROWN, PLATE_UNITS, STUD_UNITS, layOut, type Build } from './builds';
-import { BLUE, board, bricks, HAY, lay, PLATES, plates, post, RED, SACK, steepRoof, STONE, upTo, WOOD } from './laying';
+import { BROWN, PLATE_UNITS, STUD_UNITS, layOut, type Brick, type Build } from './builds';
+import { BENCH } from './campBuilds';
+import { TABLE } from './hallBuilds';
+import { BLUE, board, bricks, HAY, lay, PLATES, plates, post, RED, SACK, steepRoof, STONE, upTo, WHITE, WOOD } from './laying';
 
 /** the posts and beams that frame a wall, and the daub between those of a hut */
 const BEAM = BROWN, DAUB = '#e0cd98';
@@ -119,14 +121,31 @@ export const STABLE: Build = { unit: UNIT, of: [
   lay('basic/16_l375400', 2, 0, 2, WOOD[2], 1), ...[8, 10].map((z) => lay('basic/08_l245400', 2, 0, z, WOOD[2], 1)), ...bricks('z', 2, 15, 2, [10, WOOD[2]]),
 ] };
 
+/** something that is laid already, as a part of a larger thing: with its corner at (x, up, z) */
+const within = ({ of }: Build, x: number, up: number, z: number): Brick[] => (
+  of.map((brick) => ({ ...brick, at: [brick.at[0] + x, brick.at[1] + up, brick.at[2] + z] }))
+);
+
+/** A table with a bench on either side, so far off it that two can put their legs under it on each, and laid for the four of
+ *  them: a dish for everybody, a loaf on a board, and a jug. */
+export const LONG_TABLE: Build = { unit: UNIT, of: [
+  ...within(BENCH, 0, 0, 0), ...within(TABLE, 3, 0, 0), ...within(BENCH, 7, 0, 0),
+  ...[3, 5].flatMap((x) => [1.5, 5.5].map((z) => lay('cylindrical/04_l614100', x, 5, z, WHITE))),
+  lay('tiles/10_l306800', 3.5, 5, 3, WOOD[2]), lay('wedge/16_l304300', 3.5, 6, 3, '#b8813f'),
+  lay('cylindrical/00_l306200', 4, 5, 6, '#8a5a3a'),
+] };
+
 /** a spot in one of them by the stud and by the plate, as its bricks are told, in metres from the middle of its foot */
 const spotsIn = (build: Build) => {
   const [wide, , deep] = layOut(build).size, stud = STUD_UNITS * build.unit;
   return (x: number, up: number, z: number) => ({ x: x * stud - wide / 2, y: up * PLATE_UNITS * build.unit, z: z * stud - deep / 2 });
 };
-const inStable = spotsIn(STABLE), inHut = spotsIn(HUT);
+const inStable = spotsIn(STABLE), inHut = spotsIn(HUT), atTable = spotsIn(LONG_TABLE);
 /** Where a horse stands in each of its stalls, by its saddle, on the straw there: its head looks out under the arch. */
 export const STALLS = [7, 13].map((x) => inStable(x, 1, 8));
 /** Where the doors are, in the front of the walls, at half a man's height. (The hut's own boards stand a stud farther in,
  *  between two posts that nobody fits between.) */
 export const STABLE_DOOR = inStable(2.5, 7.5, 13), HUT_DOOR = inHut(4, 4.5, 7);
+/** Where one sits at the table, on the planks of the benches, in the order in which the places are taken: whoever comes second
+ *  sits across from the first. */
+export const TABLE_SEATS = [[1, 2], [8, 2], [1, 6], [8, 6]].map(([x, z]) => atTable(x, 3, z));

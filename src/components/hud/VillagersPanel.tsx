@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import { useGameStore } from '@/game/store/gameStore';
 import { bedsAtHome } from '@/game/beds';
+import { contentmentOf, type Realm } from '@/game/contentment';
 import { horses, mountOf, stabledHorses } from '@/game/riding';
 import { defenderOrders, orderFor } from '@/game/defenders';
 import { DEFENDER_ORDERS, setDefenderOrder } from '@/game/data/defenderOrders';
@@ -19,8 +20,9 @@ import { ATTRS, attrsOf, carryCapacityOf, tradeLevelOf } from '@/game/data/attri
 import { CHESTPLATES, CHESTPLATE_BY_TIER, chestplateTierOf } from '@/game/data/armor';
 import { hasTrait, traitSlots, traitsForJob, traitsOwnedInJob } from '@/game/data/companionTraits';
 import { TAM_TITLE } from '@/game/data/companion';
-import { tripDone, type Lord } from '@/game/data/trips';
+import { tripDone, wellKept, type Lord } from '@/game/data/trips';
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
+import { listed } from '@/lib/words';
 import { isFed, supperWords } from '@/game/supper';
 import { aboutNow } from '@/game/workSignal';
 import { ArmorySection } from './shared/ArmorySection';
@@ -62,6 +64,20 @@ function workOf(v: Villager, lord: Lord, left: number | undefined): string {
   return `${label} — brings home ${ITEMS[produces].name} (${about})`;
 }
 
+/** what makes somebody content, what that does for their work, and what they would like */
+export function Content({ who, realm }: { who: Villager; realm: Realm }) {
+  const is = contentmentOf(who, realm);
+  if (!is) return null;
+  // (whoever has no trade has nothing to be faster at)
+  const faster = who.job === 'idle' ? '' : `: works ${Math.round((1 - wellKept(who, realm)) * 100)}% faster for it`;
+  return (
+    <div style={{ fontSize: 11, color: 'var(--parchment-dark)', marginTop: 3 }}>
+      {!!is.has.length && `Content with ${listed(is.has)}${faster}. `}
+      {!!is.lacks.length && `Would like ${listed(is.lacks)}.`}
+    </div>
+  );
+}
+
 export default function VillagersPanel() {
   // stabledHorses is a mutable leaf module (no store churn for a per-frame
   // ride), so the panel needs a nudge to repaint after an assignment
@@ -101,6 +117,7 @@ export default function VillagersPanel() {
   // toward villager arrivals or read as a stationable tower here
   const allBuildings = useGameStore((s) => s.buildings);
   const buildings = allBuildings.filter(isHomeBuilding);
+  const chronicle = useGameStore((s) => s.chronicle), lord = { perks, gifts, villagers, chronicle, buildings: allBuildings };
 
   const keep = useGameStore((s) => s.keep);
 
@@ -163,10 +180,11 @@ export default function VillagersPanel() {
                 </button>
               </div>
               <div className="r-cost">
-                {v.job === 'defender' ? `Defender — Lv ${level}` : workOf(v, { perks, gifts }, villagerProgress[v.id])}
+                {v.job === 'defender' ? `Defender — Lv ${level}` : workOf(v, lord, villagerProgress[v.id])}
                 {isFed(v) && ' · well fed'}
                 {v.world && ` · lives at ${WORLD_DESTINATION_BY_ID[v.world]?.name ?? 'a settlement'}`}
               </div>
+              <Content who={v} realm={lord} />
               {/* nature & mastery (Phase 24A): innate attrs derive from the id;
                   trade levels are earned per job and survive re-assignment */}
               <div className="attr-row">

@@ -2,12 +2,12 @@
 import { describe, expect, it } from 'vitest';
 import { layOut, type Build, type Laid } from './builds';
 import { BUILDABLE_BY_ID, sizeFor } from './buildables';
-import { HUT, HUT_DOOR, PALISADE, STABLE, STABLE_DOOR, STALLS, STOCKPILE, STOREHOUSE } from './farmBuilds';
+import { HUT, HUT_DOOR, LONG_TABLE, PALISADE, STABLE, STABLE_DOOR, STALLS, STOCKPILE, STOREHOUSE, TABLE_SEATS } from './farmBuilds';
 import { drawnAt } from './modelSizes';
 import { shapeFrom, shapeOf, type Block } from './shapes';
 import { trapsIn } from '@/testing/traps';
 
-const ALL: Record<string, Build> = { palisade: PALISADE, stockpile: STOCKPILE, storehouse: STOREHOUSE, stable: STABLE, hut: HUT };
+const ALL: Record<string, Build> = { palisade: PALISADE, stockpile: STOCKPILE, storehouse: STOREHOUSE, stable: STABLE, hut: HUT, long_table: LONG_TABLE };
 
 /** the room that a brick takes, from and to along x, up and z (its studs apart) */
 const room = ({ what, x, y, z, yaw }: Laid, unit: number): [number, number][] => {
@@ -63,9 +63,23 @@ describe('what a homestead builds of bricks', () => {
     for (const b of boards) expect(HUT_DOOR.z - 8 * HUT.unit).toBeCloseTo(room(b, HUT.unit)[2][1], 6);
   });
 
+  it('has seats at the table as its benches are laid: a stud off it, on the planks, two across from two', () => {
+    const { bricks } = layOut(LONG_TABLE), [wide, , deep] = BUILDABLE_BY_ID.long_table.size, stud = 8 * LONG_TABLE.unit;
+    const planks = bricks.filter(({ what }) => what === 'tiles/08_l416200').map((b) => room(b, LONG_TABLE.unit));
+    const top = Math.max(...planks.map(([, [, high]]) => high)), benches = planks.filter(([, [, high]]) => high < top - TINY), table = planks.filter((p) => !benches.includes(p));
+    expect([benches.length, table.length]).toEqual([4, 3]);
+    for (const { x, y, z } of TABLE_SEATS) {
+      const under = benches.filter(([across, , along]) => Math.abs(shared(across, [x - stud / 2, x + stud / 2]) - stud / 2) < TINY && shared(along, [z - stud, z + stud]) > 2 * stud - TINY);
+      expect(under.map(([, [, high]]) => high), `${x} ${z}`).toEqual([expect.closeTo(y, 6), expect.closeTo(y, 6)]);
+      expect(Math.min(...table.map(([[from, to]]) => (x < 0 ? from - x : x - to)))).toBeCloseTo(2 * stud, 6); // (their legs: a stud of bench, a stud of air)
+    }
+    expect(TABLE_SEATS.map(({ x, z }) => [Math.sign(x), Math.sign(z)])).toEqual([[-1, -1], [1, -1], [-1, 1], [1, 1]]);
+    expect([wide, deep]).toEqual([expect.closeTo(9 * stud, 6), expect.closeTo(8 * stud, 2)]);
+  });
+
   it('catches nobody between it and what is built next to it', () => {
     // each of them with another of the pieces a homestead is made of on the next square of the grid before its front
-    const NEXT = { storehouse: ['palisade', 'stonewall', 'storehouse'], stable: ['palisade', 'stonewall'], hut: ['palisade', 'stonewall', 'hut'] }, ASIDE = [-1, 0];
+    const NEXT = { storehouse: ['palisade', 'stonewall', 'storehouse'], stable: ['palisade', 'stonewall'], hut: ['palisade', 'stonewall', 'hut'], long_table: ['palisade', 'stonewall', 'long_table'] }, ASIDE = [-1, 0];
     const beside = (id: string, other: string, turn: number, aside: number): Block[] => {
       // (a piece stands with its left and its back on lines of the grid, two metres apart)
       const [wide, , deep] = BUILDABLE_BY_ID[id].size, [w, d] = sizeFor(other, turn), next = Math.ceil(deep / 2) * 2;
