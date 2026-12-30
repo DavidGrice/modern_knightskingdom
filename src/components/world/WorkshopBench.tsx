@@ -10,20 +10,26 @@
 //
 // Modules already finished stay standing beside the one in hand, so a
 // ten-module castle accumulates in front of you rather than replacing itself.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
+import { layOut, type Build } from '@/game/data/builds';
 import { LIGHTS } from '@/game/data/lights';
 import { useGameStore } from '@/game/store/gameStore';
 import { isBuilt, isHomeBuilding } from '@/game/types';
 import { painted } from '@/lib/paint';
+import { UNIT } from '@/lib/scale';
 import { MODULE_HEIGHT, SET_PLANS, loadModuleParts, locateStep, type BuildPart, type ModulePlan } from '@/lib/setBuild';
+import { Laid } from './Piece';
 import Shine from './Shine';
 
 /** how far in front of the workbench the assembly stands */
 const BENCH_OFFSET = 1.9;
 /** modules already finished line up beside the one being worked */
 const MODULE_SPACING = 2.4;
+/** the plate that each of them is built on, rather than on the grass */
+const BASE: Build = { unit: UNIT, of: [{ what: 'slim/36_l303200', at: [0, 0, 0], turn: 1, colour: '#6a4a2a' }] };
+const BASE_HIGH = layOut(BASE).size[1];
 const GHOST_COLOR = '#e8c141';
 /** G-14a · Richard's help brick: red and solid, flashing where the next piece goes */
 const HELP_COLOR = '#ff2a1a';
@@ -125,20 +131,17 @@ export default function WorkshopBench() {
         const x = done ? -(at.module - i) * MODULE_SPACING : 0;
         return (
           <group key={i} position={[x, 0, 0]} scale={done ? 0.75 : 1}>
-            <ModuleView
-              module={m}
-              upto={done ? m.steps.length : at.step}
-              ghost={!done}
-            />
+            <Suspense fallback={null}><Laid build={BASE} /></Suspense>
+            <group position-y={BASE_HIGH}>
+              <ModuleView
+                module={m}
+                upto={done ? m.steps.length : at.step}
+                ghost={!done}
+              />
+            </group>
           </group>
         );
       })}
-      {/* the trestle the work stands on, so the model is at working height
-          rather than lying on the grass */}
-      <mesh position={[0, -0.06, 0]} receiveShadow>
-        <boxGeometry args={[2.2, 0.12, 1.6]} />
-        <meshStandardMaterial color="#6a4a2a" roughness={0.95} />
-      </mesh>
       <Shine light={LIGHTS.workbench} position={[0, MODULE_HEIGHT + 0.6, 0.8]} />
     </group>
   );

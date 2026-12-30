@@ -28,8 +28,6 @@ interface ArenaEnv {
   id: ArenaEnvId;
   name: string;
   blurb: string;
-  floorColor: string;
-  wallColor: string;
   playerSpeedMult: number;
   enemySpeedMult: number;
   playerStaminaDrainMult: number;
@@ -42,22 +40,18 @@ interface ArenaEnv {
 export const ARENA_ENVS: ArenaEnv[] = [
   {
     id: 'earth', name: 'The Earthen Ring', blurb: 'Plain, even ground. It does not slow you down or hurt you.',
-    floorColor: '#6b5a3d', wallColor: '#6b6b72',
     playerSpeedMult: 1, enemySpeedMult: 1, playerStaminaDrainMult: 1, ambientDamagePerSec: 0, lootMult: 1,
   },
   {
     id: 'water', name: 'The Flooded Ring', blurb: 'You wade through water here. It slows everybody down.',
-    floorColor: '#3d6b7a', wallColor: '#4a5a63',
     playerSpeedMult: 0.85, enemySpeedMult: 0.9, playerStaminaDrainMult: 1.15, ambientDamagePerSec: 0, lootMult: 1.05,
   },
   {
     id: 'snow', name: 'The Frozen Ring', blurb: 'You walk through deep snow here. It slows you down.',
-    floorColor: '#dfe6ea', wallColor: '#7a828c',
     playerSpeedMult: 0.9, enemySpeedMult: 1, playerStaminaDrainMult: 1, ambientDamagePerSec: 0, lootMult: 1.1,
   },
   {
     id: 'lava', name: 'The Burning Ring', blurb: 'The ground is so hot that it hurts you. The rewards are bigger for it.',
-    floorColor: '#3a2018', wallColor: '#5c2c1a',
     playerSpeedMult: 1, enemySpeedMult: 1, playerStaminaDrainMult: 1, ambientDamagePerSec: 0.4, lootMult: 1.25,
   },
 ];

@@ -15,6 +15,7 @@ import { STRONGHOLD_SOCKET_BY_ID } from '@/game/data/stronghold';
 import { KEEP_SITE_ID, type SocketSite } from '@/game/sites/sites';
 import { useGameStore } from '@/game/store/gameStore';
 import { groupOfKind } from '@/lib/movingParts';
+import { GRID_UNIT } from '@/lib/scale';
 import { seeThrough } from '@/lib/seeThrough';
 import { boxOf, rowsOf } from '@/testing/measure';
 import { mountScene, type Mounted } from '@/testing/scene';
@@ -69,6 +70,18 @@ describe('a castle laid out on sockets', () => {
     const { x, z, yaw } = STRONGHOLD_SOCKET_BY_ID.e1;
     expect(standing('stonewall')).toContainEqual([1000 + z, 14, 900 - x, expect.closeTo(yaw + FORT.rot!, 3), 1]);
     expect([standing('stonewall').length, plans().length]).toEqual([3, 0]);
+  });
+
+  it('marks out with a low course of stone what could stand on each socket of the keep, and no more once something is begun there', async () => {
+    useGameStore.setState({ keep: { x: 40, z: -30, parts: { n: 'wall_crenel' }, built: { n: 0.5 } } });
+    mounted = await mountScene(createElement(SiteAssembly, { siteId: KEEP_SITE_ID }));
+    mounted.scene.updateMatrixWorld(true);
+    const marked = Object.values(SOCKET_BY_ID).filter(({ x, z }) => (
+      new THREE.Raycaster(new THREE.Vector3(40 + x + 0.3, 20, z - 30 + 0.3), new THREE.Vector3(0, -1, 0)).intersectObject(mounted.scene, true)[0]?.point.y > 0.2
+    )).map(({ id }) => id);
+    expect(plans()).toHaveLength(1);
+    expect(marked).toEqual(Object.keys(SOCKET_BY_ID)); // (the wall begun is seen there as well)
+    expect(boxOf(mounted.scene.children[0].children.find(({ position: { x, z } }) => x === SOCKET_BY_ID.nw.x && z === SOCKET_BY_ID.nw.z)!).max.y).toBeCloseTo(0.05 + 3.2 * GRID_UNIT, 6);
   });
 
   it('is left as it is when something happens elsewhere', async () => {

@@ -1,7 +1,8 @@
 // Builds of the original's bricks: where each of them is, and how much room they take together.
 import { describe, expect, it } from 'vitest';
 import { GRID_UNIT, UNIT } from '@/lib/scale';
-import { GATE, GATEHOUSE, GATEWAY, just, layOut, type Build, type Laid } from './builds';
+import { studsUnder } from '../brickwork/lay';
+import { GATE, GATEHOUSE, GATEWAY, just, layOut, MARKED_OUT, type Build, type Laid } from './builds';
 import { heightOf, sizeFor } from './buildables';
 import { drawnAt, measured } from './modelSizes';
 
@@ -65,6 +66,17 @@ describe("the castle's gate", () => {
       rooms.forEach((other, k) => {
         if (k > i && isPanel(i) === isPanel(k)) expect([x, y, z].every((side, way) => meet(side, other[way])), `${towers[i].what} in ${towers[k].what}`).toBe(false);
       });
+    }
+  });
+});
+
+describe('what marks out a castle on its foundation', () => {
+  it('is one low course for each kind of socket, laid without a gap, and no larger than what goes there', () => {
+    const most = { corner: [4, 4], wall: [8, 2.4], centre: [6, 6] };
+    for (const [kind, build] of Object.entries(MARKED_OUT)) {
+      const [w, h, d] = layOut(build).size, [wide, deep] = most[kind as keyof typeof most], studs = build.of.flatMap(studsUnder);
+      expect([w <= wide + 1e-6, d <= deep + 1e-6, h], kind).toEqual([true, true, expect.closeTo(3.2 * GRID_UNIT, 6)]);
+      expect([new Set(studs.map((at) => at.join(' '))).size, studs.length], kind).toEqual(Array(2).fill(Math.round((w * d) / (8 * GRID_UNIT) ** 2)));
     }
   });
 });

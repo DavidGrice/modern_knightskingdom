@@ -25,8 +25,9 @@ import { ITEMS } from '@/game/data/items';
 import { LIGHTS } from '@/game/data/lights';
 import { majorEventOn } from '@/game/majorEvents';
 import type { DragonSiegeConfig } from '@/game/dragonSiegeConfig';
-import { breathe, FLARE_SECONDS, MAX_BURNING, newDragonfire } from '@/game/dragonfire';
+import { breathe, FLARE_SECONDS, MAX_BURNING, newDragonfire, type Blaze } from '@/game/dragonfire';
 import { loadDragonRig, type DragonRig } from './DragonOmen';
+import { fireOf, useFire } from './LabFlame';
 import Shine from './Shine';
 import { pick } from '@/lib/rng';
 import { aName } from '@/lib/words';
@@ -35,6 +36,14 @@ import { useWorldFrame } from './useWorldFrame';
 
 const SIEGE_SECONDS = 55;
 
+/** dragonfire on a building: a tall flame, and lower ones all round it */
+const BLAZE = fireOf([
+  { at: [0, 0, 0.1], tall: 2.6 }, { at: [-0.7, 0, 0.55], tall: 1.7 }, { at: [0.75, 0, 0.5], tall: 1.9 },
+  { at: [-0.6, 0, -0.6], tall: 2 }, { at: [0.65, 0, -0.65], tall: 1.6 },
+]);
+/** how far a blaze flares up from its breath (0 to 1): up and down again, after which it burns on until the next */
+const flaring = ({ fireT }: Blaze) => Math.sin(Math.PI * fireT / FLARE_SECONDS);
+
 function SiegeFlight({ cfg, hitsToRout, onDone }: { cfg: DragonSiegeConfig; hitsToRout: number; onDone: (routed: boolean) => void }) {
   const [rig, setRig] = useState<DragonRig | null>(null);
   useEffect(() => {
@@ -42,11 +51,9 @@ function SiegeFlight({ cfg, hitsToRout, onDone }: { cfg: DragonSiegeConfig; hits
     loadDragonRig(cfg.rig).then((r) => { if (live) setRig(r); });
     return () => { live = false; };
   }, [cfg.rig]);
-  const group = useRef<THREE.Group>(null);
-  // Wave 57 (F5): up to MAX_BURNING buildings on fire at once now, each with
-  // its own fireball slot, and the light of that (fixed-size — MAX_BURNING is a constant, not
-  // a dynamic list of hooks) and its own decaying fireT for the visual pulse.
-  const fireBalls = useRef<(THREE.Mesh | null)[]>([null, null, null]);
+  const group = useRef<THREE.Group>(null), flames = useFire();
+  // up to MAX_BURNING buildings are on fire at once, each with a blaze and its light
+  const blazes = useRef<(THREE.Mesh | null)[]>([null, null, null]);
   const fire = useRef(newDragonfire());
   const t = useRef(0);
   const breathCd = useRef(cfg.firstBreath);
@@ -92,22 +99,16 @@ function SiegeFlight({ cfg, hitsToRout, onDone }: { cfg: DragonSiegeConfig; hits
       breathCd.current = cfg.breathEvery;
       breathe(fire.current, cfg);
     }
-    // per-slot fire visuals — decays every frame regardless of the tick
-    // above, same k-curve the old single-fire version used
+    // what is alight burns for as long as it is, and flares with every breath
     for (let i = 0; i < MAX_BURNING; i++) {
       const entry = fire.current.burning[i];
-      const ball = fireBalls.current[i];
-      if (entry) {
-        entry.fireT = Math.max(0, entry.fireT - dt);
-        const k = entry.fireT / FLARE_SECONDS;
-        if (ball) {
-          ball.position.set(entry.x, 1.2, entry.z);
-          ball.visible = k > 0;
-          ball.scale.setScalar(0.6 + (1 - k) * 1.8);
-        }
-      } else {
-        if (ball) ball.visible = false;
-      }
+      const blaze = blazes.current[i];
+      if (entry) entry.fireT = Math.max(0, entry.fireT - dt);
+      if (!blaze) continue;
+      blaze.visible = !!entry;
+      if (!entry) continue;
+      blaze.position.set(entry.x, 0, entry.z);
+      blaze.scale.setScalar(1.25 + 1.15 * flaring(entry));
     }
 
     // anything on the ground that can reach it lands a hit through here —
@@ -141,13 +142,9 @@ function SiegeFlight({ cfg, hitsToRout, onDone }: { cfg: DragonSiegeConfig; hits
       <group ref={group} position={[cfg.circleR, cfg.altitude, 0]}>
         <primitive object={rig.root} />
       </group>
-      {/* fixed MAX_BURNING slots — one fireball, with its light, reused per
-          currently-burning building, positioned/hidden every frame above */}
       {[0, 1, 2].map((i) => (
-        <mesh key={i} ref={(el) => { fireBalls.current[i] = el; }} visible={false}>
-          <sphereGeometry args={[1, 10, 10]} />
-          <meshBasicMaterial color="#ff8c2e" transparent opacity={0.75} />
-          <Shine light={LIGHTS.blaze} position={[0, 1, 0]} share={() => (fire.current.burning[i]?.fireT ?? 0) / FLARE_SECONDS} />
+        <mesh key={i} ref={(el) => { blazes.current[i] = el; }} geometry={BLAZE} material={flames} visible={false}>
+          <Shine light={LIGHTS.blaze} position={[0, 1, 0]} share={() => { const entry = fire.current.burning[i]; return entry ? 0.35 + 0.65 * flaring(entry) : 0; }} />
         </mesh>
       ))}
     </>

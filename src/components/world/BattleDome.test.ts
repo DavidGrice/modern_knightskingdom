@@ -2,8 +2,10 @@ import { createElement } from 'react';
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('@/game/models', async () => (await import('@/testing/models')).models);
 vi.mock('../character/RiggedFigure', async () => (await import('@/testing/scene')).figures);
 
+import { PLATE } from '@/game/brickwork/floors';
 import { useEnemyStore } from '@/game/combat';
 import { NPC_BY_ID } from '@/game/data/npcs';
 import { BATTLE_DOME, STORM_WORLD } from '@/game/data/world';
@@ -13,6 +15,7 @@ import { playerState } from '@/game/playerState';
 import { useGameStore } from '@/game/store/gameStore';
 import { wrapAngle } from '@/lib/math';
 import { plate } from '@/testing/ground';
+import { rowsOf } from '@/testing/measure';
 import { mountScene, type Mounted } from '@/testing/scene';
 import BattleDome from './BattleDome';
 
@@ -32,10 +35,15 @@ afterEach(async () => {
 
 describe("Storm's Battle Dome", () => {
   it('has its sand a hair under the floor they fight on, and over the ground', () => {
-    const sand = mounted!.scene.getObjectByProperty('type', 'Mesh')!, { x, y, z } = sand.getWorldPosition(new THREE.Vector3());
-    expect([x, z]).toEqual([BATTLE_DOME.x, BATTLE_DOME.z]);
-    expect(y).toBeLessThan(destinationGroundY(x, z));
-    expect(y).toBeGreaterThan(15);
+    const batches: THREE.InstancedMesh[] = [];
+    mounted!.scene.traverse((o) => { if (o instanceof THREE.InstancedMesh) batches.push(o); });
+    const plates = batches.flatMap((batch) => rowsOf(batch).map(([x, y, z]) => new THREE.Vector3(x, y, z).applyMatrix4(batch.matrixWorld)));
+    expect(plates.length).toBeGreaterThan(40);
+    for (const { x, y, z } of plates) {
+      expect(Math.hypot(x - BATTLE_DOME.x, z - BATTLE_DOME.z)).toBeLessThan(BATTLE_DOME.radius + 0.4);
+      expect(y + PLATE).toBeLessThan(destinationGroundY(x, z));
+      expect(y + PLATE).toBeGreaterThan(15);
+    }
   });
 
   it('has a courtier at the stand who looks at the middle of the ring, and after the player while there is a duel', async () => {

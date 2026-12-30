@@ -22,11 +22,11 @@ import { audio } from '@/lib/audio';
 import { pick } from '@/lib/rng';
 
 /** how many buildings can be alight at once — the siege keeps one light and
- *  one fireball for each */
+ *  one blaze for each */
 export const MAX_BURNING = 3;
 const SPREAD_RADIUS = 8;
 const SPREAD_CHANCE = 0.18;
-/** how long a blaze flares after each breath on it, in seconds */
+/** how long a blaze flares up after each breath on it, in seconds */
 export const FLARE_SECONDS = 1.4;
 
 export interface Blaze {

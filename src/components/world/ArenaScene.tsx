@@ -1,53 +1,41 @@
 'use client';
-// The Endless Arena's own shell (requested 2026-08-03) — a sealed ring with
-// a gap left open as the entrance, reskinned per ArenaEnv (game/arena.ts).
-// Built from primitives (a floor circle + a gapped ring of colored box
-// "wall" segments + a few corner towers) rather than a baked Template
-// world — the 9 template dioramas are fixed outdoor scenes (castle/field/
-// river) that can't be cheaply recolored into "lava"/"snow"/"water", and
-// none of the flat-recolor work below needs a bake in the first place.
+// The Endless Arena: its floor, its wall and its gate, laid of bricks in the colours of the ring that is fought in
+// (game/brickwork/arena.ts), and what is in that one alone, water or lava.
 //
 // Unlike BattleDome (which rides a host Template's own terrain height), this is a standalone destination —
 // TemplateWorld.tsx mounts it in place of a baked scene, as it does DungeonScene.tsx for the other non-baked destination,
 // the Sealed Crypt.
-import { useMemo, useRef, useState } from 'react';
+import { Suspense, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
-import type { Group } from 'three';
-import { arenaState, ARENA_ENV_BY_ID, type ArenaEnvId } from '@/game/arena';
+import * as THREE from 'three';
+import { arenaState, type ArenaEnvId } from '@/game/arena';
+import { buildsOf, EDGE, floorOf, GATE_AT, LAVA, ONTO_THE_WALL, POOLS, TOWERS, WALLS } from '@/game/brickwork/arena';
 import { LIGHTS } from '@/game/data/lights';
-import { ARENA_RADIUS } from '@/game/data/worlds';
-import { ringAngles } from '@/lib/geometry';
+import { Levels, type Level } from '../places/Land';
+import Water from '../places/Water';
+import Brickwork from './Brickwork';
+import Dressing from './Dressing';
+import { InstancedLaid, type Look } from './InstancedProps';
+import { Gate } from './MovingPieces';
 import Shine from './Shine';
 import { useVisitedGround } from './useGround';
 
-const SEG_COUNT = 28;
-const GAP_HALF = 0.4; // radians left open to either side of its south as the entrance
+/** everybody stands on the bricks of the floor */
+const GROUND: Level[] = [{ x0: -EDGE, z0: -EDGE, x1: EDGE, z1: EDGE, y: 0 }];
 
-/** a few pools of lava at fixed spots inside the ring: bright themselves, and their glow is on whoever fights beside them */
-function LavaPools() {
-  const spots = useMemo(() => {
-    const out: { x: number; z: number; r: number }[] = [];
-    for (let i = 0; i < 4; i++) {
-      const a = (i / 4) * Math.PI * 2 + 0.6;
-      const d = ARENA_RADIUS * 0.5;
-      out.push({ x: Math.sin(a) * d, z: Math.cos(a) * d, r: 3 + (i % 2) });
-    }
-    return out;
-  }, []);
-  return (
-    <>
-      {spots.map((s, i) => (
-        <group key={i} position={[s.x, 0.03, s.z]}>
-          <mesh rotation-x={-Math.PI / 2}>
-            <circleGeometry args={[s.r, 16]} />
-            <meshBasicMaterial color={LIGHTS.lava.colour} toneMapped={false} />
-          </mesh>
-          <Shine light={LIGHTS.lava} position={[0, 1.2, 0]} />
-        </group>
-      ))}
-    </>
-  );
-}
+/** what lava is of: it is bright by itself */
+const MOLTEN: Look = { material: new THREE.MeshBasicMaterial({ toneMapped: false }), renderOrder: 0 };
+
+/** a few pools of it inside the ring: their glow is on whoever fights beside them */
+const LavaPools = () => (
+  <>
+    <Brickwork of={LAVA} look={MOLTEN} />
+    {POOLS.map(({ x, z }, i) => <Shine key={i} light={LIGHTS.lava} position={[x, 1.2, z]} />)}
+  </>
+);
+
+/** where the water stands, knee deep: its middle is not where one starts, as what lies right under one's eyes is drawn without its ripples */
+const FLOOD: [x: number, y: number, z: number] = [0.1, 0.3, 0.1];
 
 export default function ArenaScene({ envId: initialEnvId }: { envId: ArenaEnvId | null }) {
   // Wave 43 (A5) — TemplateWorld.tsx passes `envId` as a plain prop, read
@@ -64,7 +52,7 @@ export default function ArenaScene({ envId: initialEnvId }: { envId: ArenaEnvId 
   // `initialEnvId` prop still supplies the correct value at mount (and stays
   // the single source of truth for every OTHER destination, since this
   // component only ever renders for the arena).
-  const ground = useRef<Group>(null);
+  const ground = useRef<THREE.Group>(null);
   useVisitedGround('arena', ground);
   const [envId, setEnvId] = useState(initialEnvId);
   const pollT = useRef(0);
@@ -74,40 +62,20 @@ export default function ArenaScene({ envId: initialEnvId }: { envId: ArenaEnvId 
     pollT.current = 0;
     if (arenaState.env !== envId) setEnvId(arenaState.env);
   });
-  const env = ARENA_ENV_BY_ID[envId ?? 'earth'];
-  const angles = useMemo(() => ringAngles(SEG_COUNT, GAP_HALF), []);
-  const R = ARENA_RADIUS;
+  const ring = envId ?? 'earth', { walls, tower } = buildsOf(ring);
 
   return (
     <group>
-      <group ref={ground}>
-        <mesh rotation-x={-Math.PI / 2} receiveShadow>
-          <circleGeometry args={[R, 40]} />
-          <meshStandardMaterial color={env.floorColor} roughness={1} />
-        </mesh>
-      </group>
-      {env.id === 'lava' && <LavaPools />}
-
-      {angles.map((angle, i) => (
-        <mesh
-          key={i}
-          position={[Math.sin(angle) * R, 1.4, Math.cos(angle) * R]}
-          rotation-y={angle}
-          castShadow
-          receiveShadow
-        >
-          <boxGeometry args={[2.6, 2.8, 0.5]} />
-          <meshStandardMaterial color={env.wallColor} roughness={1} />
-        </mesh>
-      ))}
-
-      {/* corner towers — plain cylinders */}
-      {[0.5, Math.PI / 2, Math.PI, Math.PI * 1.5 - 0.5].map((angle, i) => (
-        <mesh key={`tower${i}`} position={[Math.sin(angle) * R, 2, Math.cos(angle) * R]} castShadow receiveShadow>
-          <cylinderGeometry args={[1.6, 1.9, 4, 10]} />
-          <meshStandardMaterial color={env.wallColor} roughness={1} />
-        </mesh>
-      ))}
+      <group ref={ground}><Levels of={GROUND} /></group>
+      <Brickwork of={floorOf(ring)} />
+      {ring === 'lava' && <LavaPools />}
+      {ring === 'water' && <Water at={FLOOD} w={2 * EDGE + 1.2} />}
+      <Suspense fallback={null}>
+        {walls.map((build, way) => <InstancedLaid key={way} build={build} nodes={WALLS[way]} frustumCulled />)}
+        <InstancedLaid build={tower} nodes={TOWERS} frustumCulled />
+        <group position={[GATE_AT.x, 0, GATE_AT.z]}><Gate type="gatehouse" open={false} /></group>
+      </Suspense>
+      <Dressing of={ONTO_THE_WALL(ring)} />
     </group>
   );
 }

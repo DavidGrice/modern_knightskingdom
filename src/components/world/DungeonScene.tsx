@@ -2,8 +2,8 @@
 // Renders the currently-generated dungeon layout (Phase 17, see game/dungeon.ts):
 // stone walls (the same real stonewall model the build menu uses, just placed
 // directly rather than through the player's build economy — this is
-// environment generation, not a player-owned structure) plus a floor tile
-// and a torch or two per room. Enemies aren't rendered here at all — they're
+// environment generation, not a player-owned structure) plus a floor of
+// flags (game/brickwork/floors.ts) and a torch or two per room. Enemies aren't rendered here at all — they're
 // just ordinary entries in useEnemyStore, already rendered by Enemies.tsx
 // regardless of where in the world they are, exactly like every other
 // location-agnostic list (buildings, blueprints) this project already relies on.
@@ -11,9 +11,12 @@ import { useMemo, useRef, useState, Suspense } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { dungeonState, type DungeonRoom } from '@/game/dungeon';
+import { cryptFloor, plotsOf } from '@/game/brickwork/floors';
 import { standsAt } from '@/game/data/buildables';
 import { MODELS } from '@/game/data/dressing';
 import { LIGHTS } from '@/game/data/lights';
+import { Levels, type Level } from '../places/Land';
+import Brickwork from './Brickwork';
 import { InstancedPiece, type InstancedNode } from './InstancedProps';
 import PropModel from './PropModel';
 import Shine from './Shine';
@@ -133,15 +136,6 @@ function RelicMarker({ room, ox, oz }: { room: DungeonRoom; ox: number; oz: numb
   );
 }
 
-function FloorTile({ x, z, w, d, color }: { x: number; z: number; w: number; d: number; color: string }) {
-  return (
-    <mesh position={[x, 0, z]} rotation-x={-Math.PI / 2} receiveShadow>
-      <planeGeometry args={[w, d]} />
-      <meshStandardMaterial color={color} roughness={1} />
-    </mesh>
-  );
-}
-
 export default function DungeonScene() {
   const ground = useRef<THREE.Group>(null);
   useVisitedGround('dungeon', ground);
@@ -158,41 +152,18 @@ export default function DungeonScene() {
     const { x, z, turn, scale } = standsAt({ ...wall, type: layout.wallStyle });
     return { x: x - ox, z: z - oz, yaw: turn, scale };
   }) ?? [], [layout, ox, oz]);
+  const levels = useMemo(() => {
+    const { rooms, corridors } = layout ? plotsOf(layout) : { rooms: [], corridors: [] };
+    return [...rooms, ...corridors].map((plot): Level => ({ ...plot, y: 0 }));
+  }, [layout]);
   if (!layout) return null;
 
   return (
     <group>
-      <group ref={ground}>
-        {layout.rooms.map((room) => {
-          // Wave 13 · a retrieve room reads warmer (a hint of gold) than a
-          // plain combat chamber — a small, cheap "something's here" tell
-          // that doesn't depend on the relic prop having streamed in yet.
-          // Wave 48 (B9) · escort reads cool (a cell-like tone) and survive
-          // reads a dusky, tense red — same cheap-tell doctrine, extended.
-          const color = room.isBoss ? '#5a2e2e' : room.isEntry ? '#6b5a3a'
-            : room.objective === 'retrieve' ? '#4a4530'
-            : room.objective === 'escort' ? '#3a4550'
-            : room.objective === 'survive' ? '#4a3030' : '#3f3f45';
-          return <FloorTile key={room.index} x={room.cx - ox} z={room.cz - oz} w={room.halfX * 2} d={room.halfZ * 2} color={color} />;
-        })}
-        {/* corridor floor strips — explicit connection data (Phase 2's
-            iteration 2.6 nav-grid work is what caught the branching topology
-            needing this: array adjacency stopped meaning "connected" the
-            moment rooms could have more than one child) rather than inferred
-            from array position */}
-        {layout.corridors.map((c, i) => (
-          <FloorTile
-            key={`c${i}`}
-            x={(c.x0 + c.x1) / 2 - ox}
-            z={(c.z0 + c.z1) / 2 - oz}
-            w={c.x1 - c.x0}
-            d={c.z1 - c.z0}
-            color="#3f3f45"
-          />
-        ))}
-      </group>
+      <group ref={ground}><Levels of={levels} /></group>
+      <Brickwork of={cryptFloor(layout)} />
 
-      {/* what stands on them: outside the ground's own group, or it lifts whoever walks into it onto its top */}
+      {/* (what stands in the rooms is outside the ground's own group, or it lifts whoever walks into it onto its top) */}
       {layout.rooms.map((room) => (
         <group key={room.index}>
           <Suspense fallback={null}>
