@@ -1,5 +1,6 @@
 'use client';
 import { AA_MODES } from '@/game/aaModes';
+import { FIRELIGHTS } from '@/game/firelight';
 import { GRAPHICS_PROFILES, GRAPHICS_QUALITY_LIST, VIEW_DISTANCE } from '@/game/graphicsProfiles';
 import { useAppStore, type GraphicsQuality } from '@/game/store/appStore';
 import { percent } from '@/lib/math';
@@ -7,10 +8,11 @@ import { Seg, Setting, Slider, Switch } from '../../ui/kit';
 
 const QUALITIES = GRAPHICS_QUALITY_LIST.map(({ id, label }) => ({ id, name: label }));
 const SMOOTHINGS = AA_MODES.map(({ id, label }) => ({ id, name: label }));
+const FIRES = FIRELIGHTS.map(({ id, label }) => ({ id, name: label }));
 const SHARPNESS = [{ id: 1, name: 'Off' }, ...[2, 4, 8, 16].map((times) => ({ id: times, name: `${times}×` }))];
 
 export default function GraphicsPage() {
-  const { graphicsQuality, fov, viewDistance, shadows, aaMode, anisotropy, showFps } = useAppStore((s) => s.settings);
+  const { graphicsQuality, fov, viewDistance, shadows, firelight, aaMode, anisotropy, showFps } = useAppStore((s) => s.settings);
   const set = useAppStore((s) => s.updateSettings);
   const smoothing = AA_MODES.find(({ id }) => id === aaMode)!;
   /** a quality brings its own shadows and view with it; they can be changed again after */
@@ -31,6 +33,9 @@ export default function GraphicsPage() {
       </Setting>
       <Setting name="Shadows">
         <Switch on={shadows} onChange={(on) => set({ shadows: on })} />
+      </Setting>
+      <Setting name="Firelight" hint={firelight === 'full' && !shadows ? 'Fires throw shadows only while Shadows are on.' : FIRELIGHTS.find(({ id }) => id === firelight)!.blurb}>
+        <Seg options={FIRES} value={firelight} onPick={(much) => set({ firelight: much })} />
       </Setting>
       <Setting
         name="Smooth edges"

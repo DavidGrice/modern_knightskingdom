@@ -7,6 +7,7 @@ import { groundIn, hollowAt } from '@/game/brickwork/rock';
 import { floorsOf } from '@/game/brickwork/solid';
 import { STONES, type Stone } from '@/game/crafting/jewels';
 import type { Brick } from '@/game/data/builds';
+import { CRYSTAL_LIGHTS } from '@/game/data/lights';
 import { drawnAt, urlOf, type ModelFile } from '@/game/data/modelSizes';
 import { LAND, landAt, onMesh, OVER, PATH_LONG, pathAt, SHAFT, wayInX, WOODS, YARD } from '@/game/deeps/land';
 import {
@@ -22,11 +23,11 @@ import Brickwork from '../world/Brickwork';
 import { InstancedProp, type InstancedNode } from '../world/InstancedProps';
 import LabFlame from '../world/LabFlame';
 import { useProp } from '../world/PropModel';
+import Shine from '../world/Shine';
 import { useWorldFrame } from '../world/useWorldFrame';
 import Bats, { type Flight } from './Bats';
 import { CRYSTAL, glowing } from './Crystals';
 import { Land, Levels, Plain, type Level } from './Land';
-import NearLights, { type Light } from './NearLights';
 import Track from './Track';
 import Water from './Water';
 
@@ -50,19 +51,11 @@ const liesOver = (x: number, z: number): number => lies(x, z) + 0.02;
 const POLE = drawnAt('castle_accessories/04_l395700', UNIT), GEM = urlOf('castle_accessories/00_l3015300');
 const POLES: InstancedNode[] = TORCHES.map(([x, z, course]) => ({ x: x * STUD, y: heightOf(course), z: z * STUD, yaw: 0, scale: 1, color: '#4a3626' }));
 
-/** the light of each jewel: its colour, but no wall is to be lost in it */
-const PALER = { ruby: '#ff8a80', sapphire: '#7fa8ff', emerald: '#7fe8a4', diamond: '#d8eaff' } as const;
-
-/** All that shines down there, and the torches at the mouth: every torch, and two of the crystals' clusters in each chamber. */
-const LIGHTS: Light[] = [
-  ...POLES.map(({ x, y, z }): Light => ({ x, y: y! + POLE.size[1] + 0.35, z, colour: '#ff9a3c', bright: 14, reach: 14, fire: true })),
-  ...STONES.flatMap((stone) => {
-    const { x, z, floor, rx } = CHAMBERS[stone];
-    return [-0.35, 0.4].map((off): Light => ({
-      x: (x + rx * off) * STUD, y: heightOf(floor) + 1.9, z: (z - 4) * STUD, colour: PALER[stone], bright: 12, reach: 14,
-    }));
-  }),
-];
+/** the light of the crystals: of two of their clusters in each chamber */
+const CRYSTALS_SHINE = STONES.flatMap((stone) => {
+  const { x, z, floor, rx } = CHAMBERS[stone];
+  return [-0.35, 0.4].map((off) => ({ light: CRYSTAL_LIGHTS[stone], at: [(x + rx * off) * STUD, heightOf(floor) + 1.9, (z - 4) * STUD] as const }));
+});
 
 /** What lies in a box of the crates' size, whose middle and foot are given (studs, and plates up): jewels, heaped up. */
 function heaped(jewels: readonly Stone[], [x, up, z]: readonly [number, number, number], turn: number, seed: number): InstancedNode[] {
@@ -144,7 +137,7 @@ void main() { float through = abs( dot( normalize( out_ ), normalize( at ) ) ); 
 
 const SHINES = { x: TOWER.x * STUD, z: TOWER.z * STUD, top: heightOf(SHAFT.top), foot: heightOf(LAKE.floor) };
 /** The daylight that falls through the shaft onto the island in the lake: as much of it as there is in the sky. This is the
- *  lamp, which is always there: one light more or less, and three writes the shader of every material anew (NearLights.tsx).
+ *  lamp, a light of three's own and always there: one of those more or less, and the shader of every material is made anew.
  *  It shines on nothing but the lake. */
 function DayOnTheLake() {
   const lamp = useRef<THREE.SpotLight>(null), island = useMemo(() => new THREE.Object3D(), []);
@@ -243,13 +236,12 @@ export default function JewelDeeps({ ground, over }: { ground?: Ref<THREE.Group>
       </group>
       <Brickwork of={parts.get('mouth') ?? NOTHING} />
       <mesh geometry={ROUND_THE_MOUTH} material={DARK} position={[CHAMBERS.turning.x * STUD, heightOf(11) / 2, (INNER - 1) / 2 * STUD]} />
-      <NearLights of={LIGHTS} />
       <DayOnTheLake />
       <Suspense fallback={null}>
         <InstancedProp url={POLE.model} painted nodes={POLES} />
         <InstancedProp url={urlOf(WHEEL)} painted nodes={WHEELS} />
         <InstancedProp url={GEM} look={CRYSTAL} nodes={LOADS} />
-        {POLES.map(({ x, y, z }) => <LabFlame key={`${x} ${z}`} height={0.42} position={[x, y! + POLE.size[1], z]} light={false} />)}
+        {POLES.map(({ x, y, z }) => <LabFlame key={`${x} ${z}`} height={0.42} position={[x, y! + POLE.size[1], z]} />)}
         <Winding />
       </Suspense>
       <Parted
@@ -273,6 +265,7 @@ export default function JewelDeeps({ ground, over }: { ground?: Ref<THREE.Group>
             <Darkness />
             <Brickwork of={parts.get('deep') ?? NOTHING} />
             <Brickwork of={crystals} look={CRYSTAL} />
+            {CRYSTALS_SHINE.map(({ light, at }) => <Shine key={at.join()} light={light} position={at} />)}
             <Water at={[LAKE.x * STUD, heightOf(LAKE.floor) - 1.2 * PLATE, LAKE.z * STUD]} w={2 * (LAKE.rx + 3) * STUD} d={2 * (LAKE.rz + 3) * STUD} colour="#2f7f92" opacity={0.72} />
             <Beam />
             <Bats flying={FLIGHTS} asleep={asleep} />
