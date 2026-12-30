@@ -49,7 +49,9 @@ describe('the two hands in view', () => {
       const [left, right] = [seen.ring('left'), seen.ring('right')];
       // (one's own right hand is at -x; a bowman's is at the string, behind the other)
       expect([left.x > 0.15, has === 'longbow' ? right.z < left.z - 0.2 : right.x < -0.3]).toEqual([true, true]);
-      expect([left.y < -0.2, right.y < -0.2, inView(left)]).toEqual([true, true, true]);
+      // (a shield beside a lance is held low and far out, out of the way of whoever comes along the rail: only its top is seen)
+      const leftIs = has === 'lance' && shield ? seen.held('left', new THREE.Vector3(0.3, 0.3, 0.4)) : left;
+      expect([left.y < -0.2, right.y < -0.2, inView(leftIs)]).toEqual([true, true, true]);
       // (a crossbow and a lance are held from under them, with the hand at the edge of the view: they are in it. So is a
       // bow, whose string is nearer to the eye than its edge)
       if (has === 'crossbow' || has === 'lance') expect(inView(seen.held('right', new THREE.Vector3(0, 0.25, 0.5)))).toBe(true);
@@ -145,6 +147,20 @@ describe('the two hands in view', () => {
     seen.run(FRAME);
     expect(seen.ring('left').y).toBeLessThan(left.y - 0.3);
     seen.run(1, () => expect(seen.ring('right').distanceTo(crossbow)).toBeLessThan(1e-3));
+  });
+
+  it('a shield that is up beside a lance leaves the view free of whoever is to be hit with it, and stands higher than one that is not', () => {
+    // (the upper corners of the King's shield, and how wide it is under them: measured from the ring it is held by)
+    const EDGES = [[-0.35, 0.455, 0.14], [0.35, 0.455, 0.175], [-0.35, 0.342, 0.175], [-0.344, 0.239, 0.175]].map((edge) => new THREE.Vector3(...edge));
+    const [up, down, before] = [new Seen({ has: 'lance', shield: true }, { blocks: true }), new Seen({ has: 'lance', shield: true }), new Seen({ has: 'sword', shield: true }, { blocks: true })];
+    // (degrees from the middle: up, and to the left)
+    const reaches = (seen: Seen) => {
+      const at = EDGES.map((edge) => seen.held('left', edge));
+      return { up: Math.max(...at.map(({ y, z }) => THREE.MathUtils.radToDeg(Math.atan2(y, z)))), left: Math.min(...at.map(({ x, z }) => THREE.MathUtils.radToDeg(Math.atan2(x, z)))) };
+    };
+    expect([reaches(up).up < -3, reaches(up).left > 7, reaches(up).up > reaches(down).up + 4]).toEqual([true, true, true]);
+    // (against a blow of any other kind it is held right before one)
+    expect(reaches(before).up).toBeGreaterThan(10);
   });
 
   it('takes aim, blocks and lowers the lance without a jump', () => {

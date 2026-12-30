@@ -36,6 +36,8 @@ import { siegeAct } from '@/game/strongholdSiege';
 import { bind } from '@/game/prisoners/bind';
 import { talkToPrisoner } from '@/game/prisoners/fate';
 import { isCaptainOut } from '@/game/combat/captain';
+import { LEFT } from '../data/tilt';
+import { endTilt, tiltOffer } from '../tilt/lists';
 import { gameClock } from '../clock';
 
 /** J49 · the most hammer swings any one piece can ask for. At the construct
@@ -187,7 +189,10 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
     grounded.current = false;
     st.notify('You spring into the air!');
   } else if (t.kind === 'joust') {
-    st.joustRichard();
+    const offer = tiltOffer(st);
+    if (t.id === 'leave') endTilt(LEFT); // (what he says to it)
+    else if (offer?.accept) offer.accept();
+    else if (offer) st.notify(offer.words);
   } else if (t.kind === 'push_cart') {
     // G-12b · a ram, or another piece that pushes (Challenge III's cannon), said as what it is
     const b = st.buildings.find((x) => x.id === t.id);

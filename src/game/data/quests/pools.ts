@@ -268,8 +268,8 @@ export const GUILD_QUESTS: Record<string, SideQuestDef[]> = {
     },
     // Wave 55 (F2) · "The Muster" — see wm_scout's comment above.
     // kn_drill/kn_champion reuse 'joust'/'duel', already proven decoupled
-    // from a specific giver (Richard's joustRichard() and Storm's
-    // resolveDuel() both call bumpErrand/bumpSideQuest against whatever
+    // from a specific giver (the joust with Richard, tilt/lists.ts, and Storm's
+    // resolveDuel() both call bumpErrand against whatever
     // errand is active, same as r_lists/s_firstblood) — no new mechanic.
     {
       id: 'kn_muster', kind: 'kill', target: 'bandit', need: 5,
@@ -279,7 +279,7 @@ export const GUILD_QUESTS: Record<string, SideQuestDef[]> = {
     },
     {
       id: 'kn_drill', kind: 'joust', target: 'any', need: 3,
-      label: 'Land 3 solid hits when you joust at the Tourney Grounds',
+      label: 'Land 3 hits with the lance when you joust at the Tourney Grounds',
       xpSkill: 'combat', xp: 95, rewardItems: { gold: 38 },
       requires: ['kn_muster'],
     },

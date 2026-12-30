@@ -10,19 +10,21 @@ import {
   BROOK, EYE_HEIGHT, FISH_CAST_RANGE, INTERACT_RANGE, KEEP_CHEST_POS, KEEP_THRONE_POS, PLAYER_RADIUS,
   POND, RESIDENT_TALK_RANGE, SIGNPOST,
 } from '@/game/data/world';
-import { courtHere, isNpcPresent, INTERIOR_RESIDENTS } from '@/game/data/npcs';
+import { NPC_BY_ID, courtHere, isNpcPresent, INTERIOR_RESIDENTS } from '@/game/data/npcs';
 import { BENCH_LABEL, PAINT_LABEL, campaignBenchTarget, campaignGateTarget, campaignPaints } from '@/game/campaign';
 import { trialRunning } from '@/game/trials';
 import { INTERIORS, doorLabelOf, pocketFor } from '@/game/data/interiors';
 import { cedricFinalStandReady } from '@/game/cedricSiege';
 import { worldEnv } from '@/game/env';
-import { combatState, useEnemyStore } from '@/game/combat';
+import { useEnemyStore } from '@/game/combat';
 import { fishingState } from '@/game/fishing';
 import { ridingState, horses, horseOnOffer } from '@/game/riding';
 import { falconPos, FALCON_CALL_RANGE } from '@/game/falcon';
 import { agentManager } from '@/ai/core/AgentManager';
 import { COMPANION_ID } from '@/game/data/companion';
-import { atJoustPass } from '@/game/joust';
+import { joustNow } from '@/game/tilt/now';
+import { tiltOffer } from '@/game/tilt/lists';
+import { isDecided } from '@/game/tilt/rules';
 import { cartState } from '@/game/carts';
 import { dungeonState } from '@/game/dungeon';
 import { npcMobs } from '@/game/npcMobs';
@@ -235,20 +237,17 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
       label: `Leave ${building ? doorLabelOf(building, st.villagers) : 'the building'}`, aside: true,
     };
   }
-  // mounted: E trains at a nearby quintain, jousts Richard at a gallop,
+  if (ridingState.thrown !== null) return null; // (first back on one's feet)
+  // mounted: E trains at a nearby quintain, asks Richard for a joust or leaves one,
   // otherwise dismounts. Checked BEFORE the destination branch (Phase 20:
   // Richard's jousting field IS a destination now — the Tourney Grounds)
   if (ridingState.active) {
-    // Wave 7 · the residency/reveal/range test moved to game/joust.ts so the
-    // viewmodel can couch the lance off the SAME condition this prompt offers
-    // it on. `st` carries both halves of the gate (completedQuests +
-    // destination); the live `pos.current` goes in separately because
-    // playerState is not written until the end of this frame.
-    if (atJoustPass(st, pos.current.x, pos.current.z)) {
-      return {
-        id: 'richard', kind: 'joust', duration: 0.8, actionable: combatState.galloping,
-        label: combatState.galloping ? 'Lower your lance and hit Richard!' : 'Gallop at Richard ({sprint})',
-      };
+    const joust = joustNow();
+    // (nobody leaves one that is decided: it is over in a moment)
+    if (joust) return isDecided(joust.tilt) ? null : { id: 'leave', kind: 'joust', duration: 0.8, actionable: true, label: 'Leave the joust', aside: true };
+    const richard = NPC_BY_ID.richard;
+    if (Math.hypot(richard.x - pos.current.x, richard.z - pos.current.z) < INTERACT_RANGE + 1.2 && tiltOffer(st)) {
+      return { id: 'richard', kind: 'joust', duration: 0, actionable: true, label: 'Joust with Richard', once: true };
     }
     for (const b of buildingsIn(st.buildings, st.destination)) {
       if (b.type !== 'quintain' || !isBuilt(b)) continue;

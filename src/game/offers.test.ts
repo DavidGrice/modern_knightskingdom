@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { plate } from '@/testing/ground';
+import { jousting } from '@/testing/joust';
 import { ownToWorld } from '@/lib/math';
 import { buildChallengeState } from './buildChallenge';
 import { defendChallengeState, gatherChallengeState, joustChallengeState } from './challengeModes';
@@ -13,6 +14,7 @@ import { dropKeys, pressKey, releaseKey } from './hotkeys';
 import { HOLD_MS, holdOffer, letOfferGo, offerHeld, offerOf } from './offers';
 import { playerState, resetPlayerState } from './playerState';
 import { useGameStore } from './store/gameStore';
+import { useLists } from './tilt/now';
 import type { FigureLook } from './types';
 import { TRIALS } from './trials';
 
@@ -36,6 +38,7 @@ beforeEach(() => {
   vi.useFakeTimers();
 });
 afterEach(() => {
+  useLists.setState({ joust: null });
   letOfferGo();
   resetPlayerState();
   vi.useRealTimers();
@@ -112,6 +115,15 @@ describe('what a place offers', () => {
     useGameStore.setState({ inventory: { bread: 9 } });
     playerState.z = 4;
     expect(offerOf(game())).toBeNull();
+  });
+
+  it('is nothing while there is a joust on: a key pressed in the lists is to claim no land', () => {
+    come('template-02');
+    expect(offerOf(game())!.words).toBe('Claim the Tourney Grounds');
+    jousting();
+    expect(offerOf(game())).toBeNull();
+    useLists.setState({ joust: null });
+    expect(offerOf(game())).not.toBeNull();
   });
 
   it('is its trial at a challenge ground that is claimed, but not while that runs', () => {

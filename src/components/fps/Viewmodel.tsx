@@ -8,7 +8,7 @@ import { useGameStore } from '@/game/store/gameStore';
 import { bowDrawn, combatState } from '@/game/combat';
 import { gameClock, MAX_STEP_S } from '@/game/clock';
 import { playerState } from '@/game/playerState';
-import { ridingState } from '@/game/riding';
+import { ridingState, seesFromWithin } from '@/game/riding';
 import { meshesOf } from '@/lib/meshesOf';
 import { useRig } from '../character/useRig';
 import { InLeftHand, InRightHand } from '../character/gear/held';
@@ -51,7 +51,7 @@ export default function Viewmodel() {
     if (!hands || !eyes.current) return;
     const { cameraMode, photoMode, paused } = useGameStore.getState();
     // (from the saddle one always sees with one's own eyes: cameraRig.ts)
-    eyes.current.visible = !photoMode && (cameraMode === 'fps' || ridingState.active);
+    eyes.current.visible = !photoMode && (cameraMode === 'fps' || seesFromWithin());
     eyes.current.position.copy(camera.position);
     eyes.current.quaternion.copy(camera.quaternion).multiply(TURNED);
     const wide = spread(camera as THREE.PerspectiveCamera);

@@ -11,6 +11,7 @@ import { broughtIn } from '../claims';
 import { inFrontOf } from '../facing';
 import { indexGround } from '../groundIndex';
 import { visitedBake } from '../templateBake';
+import { LISTS, LISTS_WORLD } from '../tilt/grounds';
 import { valleyFrom } from '../valley';
 import { CLAIM_RADIUS } from './buildables';
 import { CEDRICS_TOWER, MODELS } from './dressing';
@@ -61,6 +62,8 @@ function areasOf(world: PlacedWorld): Record<string, Area> {
     ...(world === CEDRIC_WORLD ? [["Cedric's siege tower", area(
       { x: CEDRIC_CAMP.x + CEDRICS_TOWER.x, z: CEDRIC_CAMP.z + CEDRICS_TOWER.z }, Math.ceil(Math.max(MODELS.siegeTower.size[0], MODELS.siegeTower.size[2])) / 2,
     )] as const] : []),
+    // (the way of the two horses there: 36 m long, and six wide with the riders' arms)
+    ...(world === LISTS_WORLD ? [-15, -9, -3, 3, 9, 15].map((along) => [`the lists, ${along} m along`, area({ x: LISTS.x, z: LISTS.z + along }, 3)] as const) : []),
   ]);
 }
 

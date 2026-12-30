@@ -1,7 +1,7 @@
 // When something happens on the open road. Travelers are always about (passers.ts); now and then, once the player has been
 // out there for a while, there is a meeting (deck/): first after a few minutes, then every now and again, sooner for one
 // who is on the move than for one who stands and chops wood. Never two at once, never beside something larger (a raid, a
-// siege, a dragon), never within the player's own walls, and never before their eyes.
+// siege, a dragon) nor in a joust, never within the player's own walls, and never before their eyes.
 //
 // components/encounters/Roads.tsx steps this in the world's own frame, and draws whoever is there.
 import { exposeDebug } from '@/lib/debugHooks';
@@ -14,6 +14,7 @@ import { playerState } from '../playerState';
 import { standingHauls } from '../plunder';
 import { onSessionReset } from '../store/sessionHooks';
 import { useGameStore, type GameState } from '../store/gameStore';
+import { joustNow } from '../tilt/now';
 import { DECK } from './deck';
 import { isAbove, stepFolk, stepThing, useRoad } from './folk';
 import { forgetKeepers, isKept, stepKeepers } from './keepers';
@@ -59,7 +60,7 @@ export function inTheOpen(st: Pick<GameState, 'interior'>, where: string | null)
   return where !== null || (Math.hypot(x, z) > AT_HOME && !insideWalls(x, z) && fromAnyWay(null, x, z) < BY_THE_ROAD);
 }
 
-const quiet = (where: string | null): boolean => !majorEventOn() && !foesIn(where).some((e) => Math.hypot(e.mob.x - playerState.x, e.mob.z - playerState.z) < FOES_NEAR);
+const quiet = (where: string | null): boolean => !majorEventOn() && !joustNow() && !foesIn(where).some((e) => Math.hypot(e.mob.x - playerState.x, e.mob.z - playerState.z) < FOES_NEAR);
 
 /** sets a meeting up, if there is room for it here and now */
 export function begin(meeting: Meeting | null): boolean {

@@ -5,7 +5,8 @@ import { UNIT } from '@/lib/scale';
 import { EYE_HEIGHT } from './data/world';
 import { EAST, NORTH, SOUTH, WEST } from './facing';
 import {
-  canStable, dismountHorse, eyeHeight, horseIsHere, horseOnOffer, horses, mountHorse, registerHorse, resetRiding, stableHorse, stabledHorses,
+  canStable, dismountHorse, eyeHeight, horseIsHere, horseOnOffer, horses, mountHorse, registerHorse, resetRiding, ridingState, seesFromWithin,
+  stableHorse, stabledHorses,
 } from './riding';
 
 afterEach(() => {
@@ -76,6 +77,18 @@ describe("a rider's eyes", () => {
     expect(THREE.MathUtils.radToDeg(Math.atan2(ears.up - eyeHeight(), ears.ahead)), 'so far below what they look at').toBeLessThan(-5);
     dismountHorse(0, 0, 0);
     expect(eyeHeight()).toBe(EYE_HEIGHT);
+  });
+
+  it('are as low as they lie who have been thrown off, and they see with them there, whichever view they have chosen', () => {
+    registerHorse('herd', 'a.glb', -50, 8);
+    expect(seesFromWithin()).toBe(false);
+    mountHorse('herd');
+    expect(seesFromWithin()).toBe(true);
+    dismountHorse(0, 0, 0);
+    ridingState.thrown = 0.45;
+    expect([eyeHeight(), seesFromWithin()]).toEqual([0.45, true]);
+    resetRiding();
+    expect([eyeHeight(), seesFromWithin()]).toEqual([EYE_HEIGHT, false]);
   });
 });
 

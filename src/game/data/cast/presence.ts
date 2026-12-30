@@ -10,6 +10,7 @@ import { CEDRIC_CAMP, CEDRIC_REVEAL_QUEST } from '../world';
 import { HIDEOUT_AT, hideoutSpot } from '../hideouts';
 import { DUNGEON_ORIGIN, DUNGEON_UNLOCK_QUEST } from '../../dungeon';
 import { hideoutOf, quietFor, strengthWords } from '../../hideouts';
+import { isInTheLists } from '../../tilt/now';
 import type { Hideout } from '../../types';
 
 /** whether an NPC has appeared yet — see NpcDef.revealAfterQuest (./types). */
@@ -61,7 +62,8 @@ export function castIn(
   return NPCS.flatMap((n) => {
     if (stands?.[n.id]) return [standAt(n, destination!, stands[n.id])];
     if (audience && n.id === 'king' && n.world === destination) return [RECEIVING];
-    return isNpcRevealed(n, completedQuests) && (n.world ?? null) === (destination ?? null) ? [n] : [];
+    // (whoever is in the saddle is not at his post: components/world/Lists.tsx draws him)
+    return isNpcRevealed(n, completedQuests) && (n.world ?? null) === (destination ?? null) && !isInTheLists(n.id) ? [n] : [];
   });
 }
 

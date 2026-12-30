@@ -20,6 +20,7 @@ import { gameClock } from '@/game/clock';
 import { crewSits } from '@/game/crew';
 import { figureTurn } from '@/game/facing';
 import { EYE_HEIGHT } from '@/game/data/world';
+import { seesFromWithin } from '@/game/riding';
 import { TOO_NEAR } from './cameraRig';
 import { usePlayerHolds } from './usePlayerHolds';
 
@@ -61,7 +62,7 @@ export default function PlayerAvatar() {
     if (crewSits() !== sits) setSits(crewSits());
     if (g) {
       const { x, y, z } = camera.position, near = Math.hypot(x - playerState.x, y - playerState.y - EYE_HEIGHT, z - playerState.z) < TOO_NEAR;
-      g.visible = !playerState.riding && !near; // (the saddle is always seen from in first person: cameraRig.ts)
+      g.visible = !seesFromWithin() && !near; // (the saddle is always seen from in first person: cameraRig.ts)
       g.position.set(playerState.x, playerState.y, playerState.z);
       // a dodge is run the way it goes, not the way he looks
       g.rotation.y = figureTurn(nowDodging ? Math.atan2(-combatState.dodgeDir.x, -combatState.dodgeDir.z) : playerState.yaw);

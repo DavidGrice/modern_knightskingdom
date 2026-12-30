@@ -3,12 +3,12 @@ import { activeRanged, bowDrawn, combatState } from './combat';
 import { gameClock } from './clock';
 import { crewState, leaveEngine } from './crew';
 import { standard } from './crafting/designs';
-import { NPC_BY_ID } from './data/npcs';
 import type { WeaponSlot } from './data/weapons';
 import { playerHolds } from './inHand';
-import { playerState } from './playerState';
 import { ridingState } from './riding';
 import { useGameStore } from './store/gameStore';
+import { useLists } from './tilt/now';
+import { jousting } from '@/testing/joust';
 import type { CharacterConfig, ItemId } from './types';
 
 const HERO: CharacterConfig = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
@@ -94,18 +94,14 @@ describe('what the player has in hand', () => {
     expect(playerHolds().has).toBe('crossbow');
   });
 
-  it('the lance, on a pass at Richard; whatever else they have readied', () => {
-    const { x, z, world, revealAfterQuest } = NPC_BY_ID.richard;
-    give('sword', 'crossbow');
-    combatState.weapon = 'ranged';
-    useGameStore.setState({ destination: world!, completedQuests: [revealAfterQuest!] });
-    Object.assign(playerState, { x, z: z + 8 });
-    expect(playerHolds().has).toBe('crossbow');
-    ridingState.active = true;
-    combatState.galloping = true;
-    expect(playerHolds()).toMatchObject({ has: 'lance', tier: 'base' });
-    playerState.z = z + 40;
-    expect(playerHolds().has).toBe('crossbow');
+  it('the lance and a shield in a joust, whatever else they have readied, or own', () => {
+    give('sword', 'longbow');
+    Object.assign(combatState, { weapon: 'ranged', rangedWeapon: 'longbow' });
+    expect(playerHolds()).toMatchObject({ has: 'longbow', shield: false });
+    jousting();
+    expect(playerHolds()).toMatchObject({ has: 'lance', tier: 'base', design: null, shield: true });
+    useLists.setState({ joust: null });
+    expect(playerHolds()).toMatchObject({ has: 'longbow', shield: false });
   });
 });
 

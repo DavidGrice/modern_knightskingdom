@@ -11,8 +11,7 @@
 // gameStore.ts's constructBuilding credits a finished piece toward it, and
 // the HUD's banner tells how it stands (components/hud/eventWords.ts). Never
 // persisted — an attempt does not survive a reload, the same as a fishing
-// cast or a joust pass (neither of those persist either; see joustRichard's
-// module-private `lastJoustAt`).
+// cast or a joust (tilt/lists.ts).
 //
 // Building itself needed NO new plumbing at all: a challenge ground is an
 // ordinary WorldDestination (worlds.ts), so its land can be claimed like any

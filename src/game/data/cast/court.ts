@@ -148,7 +148,7 @@ export const COURT_NPCS: NpcDef[] = [
       // here at his own Tourney Grounds
       {
         id: 'r_lists', kind: 'joust', target: 'any', need: 3,
-        label: 'Land 3 solid hits when you joust with Richard',
+        label: 'Land 3 hits with the lance when you joust with Richard',
         xpSkill: 'combat', xp: 90, rewardItems: { gold: 18 },
       },
       // Wave 25 · Tam's recruitment errand — gated on actual knighthood

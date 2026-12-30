@@ -10,7 +10,7 @@ import { loadDonor } from './donors';
 import type { FigureInFile } from './figures';
 import table from './figures.generated.json';
 import { BONES, HANGS_FROM, type RigBone } from './joints';
-import { BURDENS, SEATED } from './stances';
+import { BURDENS, COUCHED, SEATED } from './stances';
 
 const FIGURES = Object.entries(table) as unknown as [name: string, figure: FigureInFile][];
 const LOOK = { armColor: 26, handColor: 18, legColor: 150, hipColor: 26 };
@@ -32,11 +32,11 @@ describe.skipIf(!hasFile('/assets/minifigs/minifigkingleo00.obj') || !hasFile('/
 
   /** the figure of a file put together, standing as it does there: all of it, with what it has in its hands, and how far off
    *  each corner is from where the file has it, by part */
-  async function against(name: string, figure: FigureInFile) {
+  async function against(name: string, figure: FigureInFile, asRider = SEATED) {
     const file = new Map(meshesOf(await loadObjMtl('/assets/minifigs/', name)).map((part) => [parseInt(part.name, 10), corners(part)]));
     const { group, joints, grips, animator } = await assembleRiggedMinifig(lookOf(name));
     animator.carry(burdenOf(name, figure));
-    if (RIDERS.includes(name)) animator.stand(SEATED);
+    if (RIDERS.includes(name)) animator.stand(asRider);
     animator.update(0);
     const { parts } = await loadDonor(name);
     for (const bone of BONES) {
@@ -69,6 +69,15 @@ describe.skipIf(!hasFile('/assets/minifigs/minifigkingleo00.obj') || !hasFile('/
       }
     }
     expect(held.size).toBe(16); // (so many have something in their hands)
+  });
+
+  it("in a joust have the lance under the arm where the original's two riders have it, and its point only a little way in from there", async () => {
+    for (const name of RIDERS) {
+      const figure = Object.fromEntries(FIGURES)[name], off = await against(name, figure, COUCHED), by = (parts: readonly number[]) => Math.max(...parts.map((number) => off.get(number)!));
+      expect([by(figure.rightarm!.parts) < 0.08, by(figure.righthand!.parts) < 0.14], name).toEqual([true, true]);
+      // (the lance is 3 m long: this is some fifteen degrees)
+      expect(by(figure.righthand!.holds!), name).toBeLessThan(0.75);
+    }
   });
 
   it("have their own colours where the look has none for them, and what is printed on them stays", async () => {

@@ -32,6 +32,8 @@ export const MODELS = {
   /** the throne: gold, and no larger than any chair */
   throne: lifeSize('castle_accessories/10_l407900'),
   bush: lifeSize('scenery/l606400'),
+  /** a length of wooden rail */
+  rail: lifeSize('scenery/l607900'),
   /** the Bull's red cloak, mask and weapons on a stand */
   armoury: lifeSize('buildings/oc6032b4'),
   siegeTower: lifeSize('lab/oc6096b3'),
