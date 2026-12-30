@@ -2,12 +2,12 @@
 import { describe, expect, it } from 'vitest';
 import { layOut, type Build, type Laid } from './builds';
 import { BUILDABLE_BY_ID, sizeFor } from './buildables';
-import { HUT, HUT_DOOR, LONG_TABLE, PALISADE, STABLE, STABLE_DOOR, STALLS, STOCKPILE, STOREHOUSE, TABLE_SEATS } from './farmBuilds';
+import { HUT, HUT_DOOR, LONG_TABLE, PALISADE, STABLE, STABLE_DOOR, STALLS, STOCKPILE, STOREHOUSE, TABLE_SEATS, TAVERN, TAVERN_DOOR } from './farmBuilds';
 import { drawnAt } from './modelSizes';
 import { shapeFrom, shapeOf, type Block } from './shapes';
 import { trapsIn } from '@/testing/traps';
 
-const ALL: Record<string, Build> = { palisade: PALISADE, stockpile: STOCKPILE, storehouse: STOREHOUSE, stable: STABLE, hut: HUT, long_table: LONG_TABLE };
+const ALL: Record<string, Build> = { palisade: PALISADE, stockpile: STOCKPILE, storehouse: STOREHOUSE, stable: STABLE, hut: HUT, long_table: LONG_TABLE, tavern: TAVERN };
 
 /** the room that a brick takes, from and to along x, up and z (its studs apart) */
 const room = ({ what, x, y, z, yaw }: Laid, unit: number): [number, number][] => {
@@ -63,6 +63,14 @@ describe('what a homestead builds of bricks', () => {
     for (const b of boards) expect(HUT_DOOR.z - 8 * HUT.unit).toBeCloseTo(room(b, HUT.unit)[2][1], 6);
   });
 
+  it('tells where the tavern\'s door is as it is laid: under the arch in its front', () => {
+    const { bricks } = layOut(TAVERN), arches = bricks.filter(({ what }) => what === 'arches/10_l330700');
+    const boards = bricks.filter(({ what, x }) => what === 'basic/02_l245300' && Math.abs(x - arches[0].x) < 16 * TAVERN.unit);
+    expect([arches.length, boards.length]).toEqual([1, 4]);
+    expect(TAVERN_DOOR.x).toBeCloseTo(arches[0].x, 6);
+    for (const b of boards) expect(TAVERN_DOOR.z - 8 * TAVERN.unit).toBeCloseTo(room(b, TAVERN.unit)[2][1], 6);
+  });
+
   it('has seats at the table as its benches are laid: a stud off it, on the planks, two across from two', () => {
     const { bricks } = layOut(LONG_TABLE), [wide, , deep] = BUILDABLE_BY_ID.long_table.size, stud = 8 * LONG_TABLE.unit;
     const planks = bricks.filter(({ what }) => what === 'tiles/08_l416200').map((b) => room(b, LONG_TABLE.unit));
@@ -79,7 +87,7 @@ describe('what a homestead builds of bricks', () => {
 
   it('catches nobody between it and what is built next to it', () => {
     // each of them with another of the pieces a homestead is made of on the next square of the grid before its front
-    const NEXT = { storehouse: ['palisade', 'stonewall', 'storehouse'], stable: ['palisade', 'stonewall'], hut: ['palisade', 'stonewall', 'hut'], long_table: ['palisade', 'stonewall', 'long_table'] }, ASIDE = [-1, 0];
+    const NEXT = { storehouse: ['palisade', 'stonewall', 'storehouse'], stable: ['palisade', 'stonewall'], hut: ['palisade', 'stonewall', 'hut'], long_table: ['palisade', 'stonewall', 'long_table'], tavern: ['palisade', 'stonewall', 'hut'] }, ASIDE = [-1, 0];
     const beside = (id: string, other: string, turn: number, aside: number): Block[] => {
       // (a piece stands with its left and its back on lines of the grid, two metres apart)
       const [wide, , deep] = BUILDABLE_BY_ID[id].size, [w, d] = sizeFor(other, turn), next = Math.ceil(deep / 2) * 2;

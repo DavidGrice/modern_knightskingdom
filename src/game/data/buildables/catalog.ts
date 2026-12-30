@@ -15,7 +15,7 @@ import type { Buildable } from '../../types';
 import GENERATED from '../bricks.generated.json';
 import { GATE, GATEHOUSE, just, layOut, type Build } from '../builds';
 import { CAMPFIRE } from '../campBuilds';
-import { HUT, LONG_TABLE, PALISADE, STABLE, STOCKPILE, STOREHOUSE } from '../farmBuilds';
+import { HUT, LONG_TABLE, PALISADE, STABLE, STOCKPILE, STOREHOUSE, TAVERN } from '../farmBuilds';
 import { BED, railOf } from '../hallBuilds';
 import { fieldAt, MARKET_STALL, SMITHY } from '../workBuilds';
 import { drawnAt, fileOf, pictureOf, urlOf, type ModelFile } from '../modelSizes';
@@ -79,6 +79,13 @@ const CRAFTED: Buildable[] = [
     id: 'long_table', name: 'Long Table', ...built('🍞', LONG_TABLE), goneRound: true,
     category: 'essentials', snap: 1, stackable: false,
     cost: { plank: 8, wood: 2 }, buildXp: 15,
+  },
+  {
+    // where the village has its supper and spends the evening, out of the wind and the rain (game/tavern.ts)
+    id: 'tavern', name: 'Tavern', ...built('🍺', TAVERN),
+    category: 'essentials', snap: GRID, stackable: false,
+    cost: { wood: 10, plank: 16, stone: 14 }, buildXp: 70,
+    requiresUnlock: 'building2',
   },
   {
     // where villagers bring what they have gathered (the middle of the homestead, as long as none is built)

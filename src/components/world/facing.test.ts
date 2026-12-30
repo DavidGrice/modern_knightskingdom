@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../character/RiggedFigure', async () => (await import('@/testing/scene')).figures);
 vi.mock('@/game/models', async () => (await import('@/testing/models')).models);
-vi.mock('./Torch', () => ({ default: () => null }));
+vi.mock('./LabFlame', () => ({ default: () => null }));
 vi.mock('./Rail', () => ({ ToolRail: () => null, WeaponRail: () => null }));
 
 import { agentManager } from '@/ai/core/AgentManager';
@@ -131,7 +131,7 @@ describe('who looks where, as drawn', () => {
   });
 
   it('whoever keeps a room looks at who comes in by its door, from the back of it, and after him as he goes about', async () => {
-    for (const [type, { npc, localX, localZ }] of Object.entries(INTERIOR_RESIDENTS)) {
+    for (const [type, { npc, localX, localZ, reach = RESIDENT_TALK_RANGE }] of Object.entries(INTERIOR_RESIDENTS)) {
       const room = { id: 'b901', type, x: 0, z: 0, rot: 0 } as PlacedBuilding;
       useGameStore.setState({ buildings: [room], interior: room.id });
       const pocket = pocketFor(type, room.id);
@@ -141,9 +141,9 @@ describe('who looks where, as drawn', () => {
       expect(off(drawnYaw(npc.name), yawTo(keeper, player)), npc.name).toBeLessThan(30);
       expect(off(player.yaw, yawTo(player, keeper)), npc.name).toBeLessThan(30);
       // whoever comes in is offered the way out first (findTarget.ts), and does not come in on top of him
-      expect(Math.hypot(player.x - keeper.x, player.z - keeper.z), npc.name).toBeGreaterThan(RESIDENT_TALK_RANGE);
+      expect(Math.hypot(player.x - keeper.x, player.z - keeper.z), npc.name).toBeGreaterThan(reach);
 
-      playerAt(pocket.x + 1, pocket.z + localZ);
+      playerAt(keeper.x + 1, keeper.z);
       await mounted.frames(45);
       expect(off(drawnYaw(npc.name), yawTo(keeper, playerState)), npc.name).toBeLessThan(2);
       await mounted.unmount();

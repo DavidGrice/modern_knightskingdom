@@ -50,9 +50,40 @@ export interface InteriorResident {
    *  his room, out of talking distance (RESIDENT_TALK_RANGE) of whoever has just come in (interiors.ts's enterSpawnFor):
    *  the first thing on offer there is the way out again */
   yaw: number;
+  /** from how far off he is offered to talk (metres), if there is something between him and whoever wants to: RESIDENT_TALK_RANGE */
+  reach?: number;
 }
 
 export const INTERIOR_RESIDENTS: Record<string, InteriorResident> = {
+  // (she stands behind her bar, and one talks to her over it)
+  tavern: {
+    npc: {
+      id: 'bess', name: 'Bess', title: 'Keeper of the Tavern',
+      config: {
+        name: 'Bess', headDonor: 'minifigqueenleonora00', bodyDonor: 'minifigqueenleonora01', headgearColor: 150,
+        shirtColor: 73, armColor: 230, handColor: 18, legColor: 73, hipColor: 73,
+      },
+      x: 0, z: 0, yaw: 0,
+      greetSound: 'villager', portrait: '/assets/minifigs/minifigqueenleonora00.png',
+      lines: [
+        'Sit wherever there is a seat. The bread is from your own stores, and the good company comes by itself.',
+        'I have two rules here. Nobody goes home hungry, and nobody sings before the second cup.',
+      ],
+      sideQuests: [
+        {
+          id: 'bs_bread', kind: 'craft', target: 'bread', need: 4,
+          label: 'Bake 4 loaves of bread for the tavern',
+          xpSkill: 'farming', xp: 40, rewardItems: { gold: 16 },
+        },
+        {
+          id: 'bs_firewood', kind: 'gather', target: 'wood', need: 10,
+          label: 'Chop 10 logs for the fire in the tavern',
+          xpSkill: 'woodcutting', xp: 35, rewardItems: { gold: 14 },
+        },
+      ],
+    },
+    localX: 0.9, localZ: 3.3, yaw: NORTH, reach: 2.2,
+  },
   storehouse: {
     npc: {
       id: 'corwin', name: 'Corwin', title: 'Storehouse Quartermaster',

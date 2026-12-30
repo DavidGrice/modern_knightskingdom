@@ -14,7 +14,7 @@ import { arriveByRoad, registerVillagerMob, resetVillagerMobs, villagerMobs } fr
 const WAT: Villager = { id: 'v1', name: 'Wat', job: 'miner' }, EDDA: Villager = { id: 'v2', name: 'Edda', job: 'builder' };
 const ADA: Villager = { id: 'g1', name: 'Ada', job: 'defender' }, TILDA: Villager = { id: 's1', name: 'Tilda', job: 'miner', world: 'template-04' };
 const FIRE: PlacedBuilding = { id: 'f1', type: 'campfire', x: 5, z: 5, rot: 0, built: 1 };
-const TABLE: PlacedBuilding = { ...FIRE, id: 't1', type: 'long_table' };
+const TABLE: PlacedBuilding = { ...FIRE, id: 't1', type: 'long_table' }, TAVERN: PlacedBuilding = { ...FIRE, id: 'p1', type: 'tavern', x: 60 };
 const stores = (inventory: ReturnType<typeof game>['inventory']) => useGameStore.setState({ inventory });
 const ate = () => game().villagers.map((v) => v.ateOn);
 const notices = () => game().notifications.map((n) => n.text).filter((words) => /supper/.test(words));
@@ -64,7 +64,7 @@ describe('a supper', () => {
     expect([ate(), game().inventory.bread]).toEqual([[10, 10, undefined, undefined], 5]);
   });
 
-  it('is not had without a fire or a table at home', () => {
+  it('is not had without a fire, a table or a tavern at home', () => {
     stores({ bread: 9 });
     useGameStore.setState({ buildings: [{ ...FIRE, world: 'template-04' }, { ...FIRE, id: 'f2', built: 0.5 }] });
     rollDay();
@@ -72,10 +72,12 @@ describe('a supper', () => {
     const wall = (id: string, x: number): PlacedBuilding => ({ ...TABLE, id, type: 'palisade', x, rot: 1 });
     useGameStore.setState({ buildings: [TABLE, wall('w1', TABLE.x - 2.1), wall('w2', TABLE.x + 2.1)] }); // (nobody gets to its benches)
     rollDay();
-    expect([game().inventory.bread, supperWords(game())]).toEqual([9, expect.stringMatching(/^Build a Campfire at home/)]);
-    useGameStore.setState({ buildings: [TABLE] });
-    rollDay();
-    expect(game().inventory.bread).toBe(7);
+    expect([game().inventory.bread, supperWords(game())]).toEqual([9, expect.stringMatching(/^Build a Campfire or a Tavern at home/)]);
+    for (const [there, left] of [[TABLE, 7], [TAVERN, 5]] as const) {
+      useGameStore.setState({ buildings: [there] });
+      rollDay();
+      expect(game().inventory.bread).toBe(left);
+    }
   });
 
   it('goes to as many as there is food for; the first evening without any is told, and only the first', () => {
@@ -119,12 +121,16 @@ describe('whoever has eaten', () => {
 it('the Roster says how it stands', () => {
   const words = (villagers: Villager[], buildings: PlacedBuilding[], inventory = {}) => supperWords({ villagers, buildings, inventory });
   expect(words([ADA, TILDA], [FIRE])).toBeNull();
-  expect(words([WAT], [])).toMatch(/^Build a Campfire at home, or a Long Table with room behind its benches,/);
+  expect(words([WAT], [])).toMatch(/^Build a Campfire or a Tavern at home, or a Long Table with room behind its benches,/);
   expect(words([WAT], [FIRE], { bread: 3 })).toContain('There is nothing for them now, and 1 person comes to eat.');
   expect(words([WAT, EDDA], [FIRE], { bread: 4 })).toContain('There is enough for 1 supper now, and 2 people come to eat.');
   const folk = Array.from({ length: 5 }, (_, i) => ({ ...WAT, id: `v${i}` }));
   expect([[], [FIRE], [TABLE, { ...FIRE, x: 30 }], [TABLE], [TABLE, { ...TABLE, id: 't2', x: 30 }]].map((pieces) => /has supper(.*?)[:.]/.exec(words(folk, pieces)!)![1]))
-    .toEqual([' by it every evening, from your stores', ' by the fire', ', 4 of them at your table and one by the fire', ' at your table, 4 at a time', ' at your tables']);
-  expect(words([...folk, { ...WAT, id: 'v5' }], [TABLE, { ...FIRE, x: 30 }])).toContain(' has supper, 4 of them at your table and the others by the fire: ');
-  expect(words([WAT, EDDA], [TABLE, { ...TABLE, id: 't2', x: 30 }])).toContain(' has supper at your table: '); // (they all sit at the first)
+    .toEqual([' there every evening, from your stores', ' by the fire', ', 4 of them at your table and one by the fire', ' at your table, 4 at a time', ' at your tables']);
+  expect(words([...folk, { ...WAT, id: 'v5' }], [TABLE, { ...FIRE, x: 30 }])).toContain(' has supper, 4 of them at your table and the others by the fire. ');
+  expect(words([WAT, EDDA], [TABLE, { ...TABLE, id: 't2', x: 30 }])).toContain(' has supper at your table. '); // (they all sit at the first)
+  const more = [...folk, ...folk.map((v) => ({ ...v, id: `${v.id}b` })), ...folk.map((v) => ({ ...v, id: `${v.id}c` }))];
+  expect([[folk, [TAVERN, FIRE]], [more, [TAVERN]], [more, [TAVERN, TABLE]], [more.slice(0, 12), [TAVERN, TABLE]]].map(([who, pieces]) => /has supper(.*?)\./.exec(words(who as Villager[], pieces as PlacedBuilding[])!)![1])).toEqual([
+    ' in your tavern', ' in your tavern: 8 at its tables and 7 on their feet', ' in your tavern: 8 at its tables, 4 at your table outside and 3 on their feet', ' in your tavern: 8 at its tables and 4 at your table outside',
+  ]);
 });

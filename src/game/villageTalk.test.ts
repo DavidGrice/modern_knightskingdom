@@ -41,11 +41,11 @@ beforeEach(() => {
 });
 
 describe('every word of it', () => {
-  const LIFE: Life = { who: WAT, friend: EDDA, ruin: 'the Castle Wall', sleeps: null, supper: null, seat: false, has: () => true, toBuild: true, finds: true, season: 0, rain: 0, mist: 0, indoors: false, hour: 'day' };
+  const LIFE: Life = { who: WAT, friend: EDDA, ruin: 'the Castle Wall', sleeps: null, supper: null, seat: false, has: () => true, toBuild: true, finds: true, season: 0, rain: 0, mist: 0, indoors: false, tavern: null, hour: 'day' };
   const trades = JOBS.flatMap(({ id: job }) => [{ job }, { job, loadout: 'bow' as const }]);
   const lives: Life[] = trades.flatMap((trade) => [true, false].flatMap((has) => [0, 1, 2, 3].flatMap((season) => [0, 1].flatMap((rain) => (
     (['hut', 'bed', 'none', null] as const).flatMap((sleeps) => (['day', 'evening', 'night'] as const).map((hour): Life => (
-      { ...LIFE, who: { ...WAT, ...trade }, has: () => has, supper: has ? 'fed' : 'wanting', seat: season > 1, toBuild: has, finds: has, season, rain, mist: 1 - rain, indoors: !has, sleeps, hour }
+      { ...LIFE, who: { ...WAT, ...trade }, has: () => has, supper: has ? 'fed' : 'wanting', seat: season > 1, toBuild: has, finds: has, season, rain, mist: 1 - rain, indoors: !has, tavern: has ? 'there' : 'in', sleeps, hour }
     )))
   )))));
   const h: Happening = { kind: 'fell', day: 1, name: 'the Reed Wolves', count: 3 };
@@ -70,7 +70,7 @@ describe('every word of it', () => {
 });
 
 describe('only what is so is said', () => {
-  const LIFE: Life = { who: WAT, friend: null, ruin: null, sleeps: null, supper: null, seat: false, has: () => false, toBuild: false, finds: true, season: 1, rain: 0, mist: 0, indoors: false, hour: 'day' };
+  const LIFE: Life = { who: WAT, friend: null, ruin: null, sleeps: null, supper: null, seat: false, has: () => false, toBuild: false, finds: true, season: 1, rain: 0, mist: 0, indoors: false, tavern: null, hour: 'day' };
   const of = (topic: string, life: Partial<Life>) => TOPICS[topic]({ ...LIFE, ...life }).map((s) => s.says).join(' ');
   const builder = { ...WAT, job: 'builder' as const }, guard = { ...WAT, job: 'defender' as const }, fire = (type: string) => type === 'campfire';
   it.each<[string, string, Partial<Life>, RegExp]>([
@@ -84,6 +84,11 @@ describe('only what is so is said', () => {
     ['...without one', 'evening', { hour: 'evening' }, /^$/],
     ['...in the rain', 'evening', { hour: 'evening', has: fire, rain: 1 }, /^$/],
     ['...for a guard, who is on watch', 'evening', { hour: 'evening', has: fire, who: guard }, /^$/],
+    ['...or with a tavern, which is where they go', 'evening', { hour: 'evening', has: fire, tavern: 'there' }, /^$/],
+    ['...and in there, whatever the weather', 'evening', { hour: 'evening', tavern: 'in', indoors: true, rain: 1 }, /The door is shut, the fire is lit/],
+    ['...but not out of the rain by day', 'evening', { tavern: 'in', indoors: true, rain: 1 }, /^$/],
+    ['the tavern, by day', 'tavern', { tavern: 'there' }, /^In the evening we all go to the tavern/],
+    ['...and by night, or without one', 'tavern', { hour: 'night' }, /^$/],
     ['a trade that finds nothing to work at', 'trade', { finds: false }, /^I am a lumberjack, and there is no tree/],
     ['work for a builder', 'trade', { who: builder, toBuild: true }, /^There is something to build/],
     ['...and none', 'trade', { who: builder }, /^I have no work/],
@@ -189,6 +194,17 @@ describe('what somebody speaks of', () => {
     expect(lives([table]).map(({ seat, supper }) => [seat, supper])).toEqual([[true, 'fed'], [true, 'fed'], [true, 'fed'], [true, 'fed'], [false, 'fed'], [false, null]]);
     registerVillagerMob('f4', 0, 0).sits = seatOf(table, 0);
     expect(lifeOf(folk[4]).seat).toBe(true);
+  });
+
+  it('is the tavern at home: where they go in the evening, or are; nobody else speaks of it', () => {
+    const tavern = piece('p1', 'tavern'), hut = piece('h1', 'hut');
+    const says = (who: Villager, buildings: PlacedBuilding[], indoors?: string) => {
+      useGameStore.setState({ buildings });
+      registerVillagerMob(who.id, 0, 0).indoors = indoors;
+      return lifeOf(who).tavern;
+    };
+    expect([says(WAT, [tavern]), says(WAT, [tavern, hut], 'h1'), says(WAT, [tavern], 'p1')]).toEqual(['there', 'there', 'in']);
+    expect([says(WAT, []), says(WAT, [{ ...tavern, built: 0.5 }]), says({ ...WAT, job: 'defender' }, [tavern], 'p1'), says(TILDA, [tavern]), says(TILDA, [{ ...tavern, world: TILDA.world }], 'p1')]).toEqual(Array(5).fill(null));
   });
 
   it('is their supper: their thanks for it, or that there is nothing to eat by the fire', () => {

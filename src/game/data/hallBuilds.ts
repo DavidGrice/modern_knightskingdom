@@ -27,6 +27,26 @@ export const BED: Build = { unit: UNIT, of: [
   lay('tiles/04_l243100', 0, 3, 3, WHITE), lay('tiles/04_l243100', 0, 3, 8, RED),
 ] };
 
+/** A bar to stand at, eight studs long: whoever keeps it is behind it, which is at the back. */
+export const BAR: Build = { unit: UNIT, of: [
+  ...upTo(2).flatMap((i) => bricks('x', 0, 3 * i, 1, ...(i ? [[4, WOOD[1]], [4, WOOD[0]]] as const : [[2, WOOD[0]], [4, WOOD[1]], [2, WOOD[0]]] as const))),
+  ...[0, 7].flatMap((x) => post(x, 0, 0, 2, WOOD[2])), lay('slim/22_l303400', 0, 6, 0, WOOD[2], 1), ...upTo(2).map((z) => lay('tiles/08_l416200', 0, 7, z, WOOD[z])),
+] };
+
+/** A fireplace against a wall, eight studs wide: logs on the coals under an arch of stone, a shelf over it, and a hood that goes
+ *  up under the ceiling. (Its flames: components/world/Fireplace.tsx.) */
+export const FIREPLACE: Build = { unit: UNIT, of: [
+  ...upTo(2).map((x) => lay('slim/16_l302100', 6 * x, 0, 0, STONE[1])), lay('slim/16_l302100', 2, 0, 0, STONE[2]), lay('slim/16_l302100', 4, 0, 0, STONE[2]),
+  ...upTo(4).flatMap((i) => [
+    ...bricks('x', 0, 1 + 3 * i, 0, ...(i % 2 ? [[8, STONE[0]]] as const : [[4, STONE[1]], [4, STONE[2]]] as const)),
+    ...[0, 7].flatMap((x) => bricks('z', x, 1 + 3 * i, 1, [2, STONE[(i + x) % 3]])),
+  ]),
+  ...[1, 6].flatMap((x) => upTo(3).flatMap((i) => bricks('z', x, 1 + 3 * i, 1, [2, STONE[(i + x + 1) % 3]]))), lay('arches/08_l345500', 1, 10, 2, STONE[0], 1),
+  lay('slim/22_l303400', 0, 13, 1, WOOD[2], 1), ...plates('x', 0, 13, 0, [8, WOOD[2]]),
+  ...[0, 6].map((x) => lay('wedge/14_l303900', x, 14, 0, STONE[x / 6], x / 3)), lay('basic/34_l300100', 2, 14, 0, STONE[2], 1), lay('basic/34_l300100', 2, 17, 0, STONE[0], 1),
+  lay('slim/18_l302000', 2, 1, 1, '#26211e', 1), lay('tiles/02_l306900', 2.5, 2, 1, WOOD[2]), lay('tiles/02_l306900', 3.5, 2, 2, WOOD[0]),
+] };
+
 /** what a throne is raised on: two courses of stone, and a red cloth down the middle */
 export const DAIS: Build = { unit: UNIT, of: [
   ...[0, 16].map((x) => lay('slim/40_l303000', x, 0, 0, STONE[0])), ...[4, 10].map((x, i) => lay('slim/48_l303300', x, 0, 0, STONE[i + 1])),

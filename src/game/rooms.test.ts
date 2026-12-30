@@ -70,6 +70,14 @@ describe('the rooms', () => {
     }
   });
 
+  it('let one talk to her who keeps the tavern over her bar', () => {
+    const { door, pocket } = goIn('tavern'), { localX, localZ, npc } = INTERIOR_RESIDENTS.tavern;
+    const before = walkFrom(door).filter(([x, z]) => Math.abs(x - pocket.x - localX) < 0.6 && z < pocket.z + 2.45);
+    const [x, z] = before.reduce((a, b) => (b[1] > a[1] ? b : a)); // (as near as the bar lets one come, on the side of the door)
+    expect(pocket.z + localZ - z).toBeGreaterThan(1.5);
+    expect(offered(x, z)).toMatchObject({ kind: 'npc', id: npc.id });
+  });
+
   it('have what is solid where it stands, and only while one is in there', () => {
     const { pocket } = goIn('storehouse'), solids = solidsHere(st());
     expect(solids).toHaveLength(INTERIORS.storehouse.furniture.length);

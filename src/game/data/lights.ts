@@ -9,6 +9,8 @@ const FIRE = '#ff9a3c', FIERCE = '#ff7a2a';
 export const LIGHTS = {
   torch: { colour: FIRE, bright: 14, reach: 12, wavers: 1, halo: 1 },
   campfire: { colour: FIRE, bright: 34, reach: 18, wavers: 1, halo: 1.9 },
+  /** a fireplace in a room */
+  hearth: { colour: FIRE, bright: 20, reach: 12, wavers: 1, halo: 1.4 },
   forge: { colour: FIERCE, bright: 16, reach: 10, wavers: 0.7, halo: 1.1 },
   /** a tent or a heap of stores that burns, a house in a dragon's fire: that is in the middle of it, and its walls are to hide
    *  nothing of it */

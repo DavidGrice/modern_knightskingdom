@@ -4,6 +4,7 @@ import { Suspense, useMemo, type ReactNode } from 'react';
 import type { Build } from '@/game/data/builds';
 import { LAID, MODELS, isLaid, isMade, type LaidName, type MadeName, type SetDown } from '@/game/data/dressing';
 import { groupBy } from '@/lib/groupBy';
+import Fireplace from './Fireplace';
 import { InstancedLaid, type InstancedNode } from './InstancedProps';
 import { OpeningProp } from './MovingPieces';
 import Piece, { Laid } from './Piece';
@@ -16,6 +17,7 @@ import Torch from './Torch';
 const MAKERS: Record<Exclude<MadeName, LaidName>, () => ReactNode> = {
   crest: () => <Piece type="banner" />,
   torch: () => <Torch />,
+  fireplace: () => <Fireplace />,
   weaponRail: () => <WeaponRail />,
   toolRail: () => <ToolRail />,
   shot: () => <ShotPile />,

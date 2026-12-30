@@ -14,7 +14,7 @@ import { villagerMobs } from '@/game/villagerMobs';
 import Shine from './Shine';
 import { useWorldFrame } from './useWorldFrame';
 
-/** the window of the huts and the storehouse */
+/** the window of the huts, the tavern and the storehouse */
 const WINDOW: ModelFile = 'windows_doors/02_l3004500';
 /** Its pane, in units of its file: how far that is from the middle of the frame's thickness, half of how wide it is, and how
  *  high up it begins, is as wide as that, and ends in a round arch. */

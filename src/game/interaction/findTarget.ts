@@ -221,7 +221,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     const resident = building ? INTERIOR_RESIDENTS[building.type] : null;
     const pocket = building && resident ? pocketFor(building.type, building.id) : null;
     const host = pocket && { x: pocket.x + resident!.localX, z: pocket.z + resident!.localZ };
-    const isBeside = !!host && Math.hypot(host.x - p.x, host.z - p.z) < RESIDENT_TALK_RANGE;
+    const isBeside = !!host && Math.hypot(host.x - p.x, host.z - p.z) < (resident!.reach ?? RESIDENT_TALK_RANGE);
     // whoever has come in out of the rain, or sits behind the bars, unless the player stands beside the resident and looks at them rather
     // (and nobody behind the bars answers for the resident at whom the player looks from afar)
     const toHost = (host && looksAt(host.x, host.z, p.y - 0.4)) ?? -Infinity;

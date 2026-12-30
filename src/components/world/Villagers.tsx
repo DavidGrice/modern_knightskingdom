@@ -49,22 +49,26 @@ function onSeat(g: THREE.Group, { x, y, z, yaw }: Seat, down: number): void {
 }
 
 /** The figure of somebody who lies in their bed, or is in a house (`askew`: and has not turned back yet from a talk there).
- *  One sees them there only if one has come in as well. */
-function atRest(g: THREE.Group, id: string, { abed, indoors }: VillagerMob, askew: number): void {
+ *  One sees them there only if one has come in as well. Returns the seat they have in that room, if it is one. */
+function atRest(g: THREE.Group, id: string, { abed, indoors }: VillagerMob, askew: number): Seat | null {
   const { buildings, interior } = useGameStore.getState(), house = indoors && buildings.find((b) => b.id === indoors);
   g.visible = !indoors || interior === indoors;
-  if (!g.visible) return;
+  if (!g.visible) return null;
   const bed = abed && buildings.find((b) => b.id === abed);
   if (bed) {
     const { x, y, z, turn } = lyingIn(bed);
     g.position.set(x, y, z);
     g.rotation.set(-Math.PI / 2, turn, 0);
-  } else if (house) {
+    return null;
+  }
+  if (house) {
     const spot = standingIn(house, id);
     g.visible = !!spot;
     if (spot) g.position.set(spot.x, 0, spot.z);
     g.rotation.y = figureTurn(NORTH) + askew;
+    if (spot?.seat) return spot.seat;
   }
+  return null;
 }
 
 function VillagerFigure({ villager }: { villager: Villager }) {
@@ -87,8 +91,8 @@ function VillagerFigure({ villager }: { villager: Villager }) {
   const [walker] = useState(() => newWalker(villager, home));
   // how far they are turned from the way they look at whatever they are at, since somebody spoke to them
   const askew = useRef(0);
-  // the seat they are on, and how far they have sat down on it, from 0 to 1
-  const seated = useRef<{ on: Seat; down: number } | null>(null);
+  // the seat they are on, and how far they have sat down on it, from 0 to 1; in a room (`within`) they are there or they are not
+  const seated = useRef<{ on: Seat; down: number; within: boolean } | null>(null);
   const mob = useMemo(() => registerVillagerMob(villager.id, home.x, home.z), [villager.id, home]);
   // Wave 21 — an ordinary villager's own combat state (HP/downed), the same
   // shape Defenders.tsx's `registerDefender` gives a sworn defender. Idempotent
@@ -106,10 +110,12 @@ function VillagerFigure({ villager }: { villager: Villager }) {
   vc.maxHp = VILLAGER_MAX_HP + villagerGearHpBonus(villager.gear);
   if (vc.hp > vc.maxHp) vc.hp = vc.maxHp;
 
-  /** puts them on the seat that is theirs just now, or some way down on it or up from it; whether there is one */
-  const sit = (g: THREE.Group, dt: number): boolean => {
-    const down = Math.max(0, Math.min(1, (seated.current?.down ?? 0) + (mob.sits ? dt : -dt) * SITS_DOWN)), on = mob.sits ?? seated.current?.on;
-    seated.current = on && down > 0 ? { on, down } : null;
+  /** puts them on the seat that is theirs just now, or some way down on it or up from it, or on the one `inside` a room; whether
+   *  there is one */
+  const sit = (g: THREE.Group, dt: number, inside: Seat | null = null): boolean => {
+    const before = seated.current?.within ? null : seated.current, on = inside ?? mob.sits ?? before?.on;
+    const down = inside ? 1 : Math.max(0, Math.min(1, (before?.down ?? 0) + (mob.sits ? dt : -dt) * SITS_DOWN));
+    seated.current = on && down > 0 ? { on, down, within: !!inside } : null;
     if (seated.current) onSeat(g, seated.current.on, down);
     const wantStance = mob.abed ? ASLEEP : down > 0.5 ? ON_A_SEAT : null;
     if (stance !== wantStance) setStance(wantStance);
@@ -132,6 +138,7 @@ function VillagerFigure({ villager }: { villager: Villager }) {
       if (loop === !!talk.clip) setLoop(!talk.clip);
       if (clip !== (talk.clip ?? AT_REST)) setClip(talk.clip ?? AT_REST);
       if (agent && !mob.indoors) holdBack(agent); // (in a house they are where they were to go)
+      if (seated.current?.within) return;
       if (seated.current || mob.sits) { // at table they stay as they sit, once they have sat down
         g.position.set(walker.x, footing(villager.world ?? null, walker, dt), walker.z);
         g.rotation.set(0, figureTurn(walker.yaw), 0, 'YXZ');
@@ -173,8 +180,7 @@ function VillagerFigure({ villager }: { villager: Villager }) {
     g.visible = true;
     g.position.set(walker.x, footing(villager.world ?? null, walker, dt), walker.z);
     g.rotation.set(0, figureTurn(walker.yaw) + askew.current, 0, 'YXZ');
-    if (mob.abed || mob.indoors) atRest(g, villager.id, mob, askew.current);
-    sit(g, dt);
+    sit(g, dt, mob.abed || mob.indoors ? atRest(g, villager.id, mob, askew.current) : null);
   });
 
   return (

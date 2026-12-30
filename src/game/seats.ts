@@ -1,8 +1,10 @@
 // The seats at the long tables at home, as the tables stand: where each is, from where one gets to it, and which of them somebody
-// can sit down on at all. Whose they are: supper.ts. Who is on one just now: tables.ts.
+// can sit down on at all. And those in the room of a house, the tavern's. Whose they are: supper.ts. Who is on one just now:
+// tables.ts, and indoors.ts for those in a room.
 import { memoLast } from '@/lib/memo';
 import { BUILDABLE_BY_ID, spotOnPiece, standsAt } from './data/buildables';
 import { TABLE_SEATS } from './data/farmBuilds';
+import { INTERIORS, pocketFor } from './data/interiors';
 import { yawTo } from './facing';
 import { isRoomAt } from './fireside';
 import { frameOf } from './playerPhysics/body';
@@ -23,10 +25,20 @@ const OFF_IT = 0.1;
 /** ...and how far the bench is from the middle of the table, across it */
 const BENCH = BUILDABLE_BY_ID.long_table.size[0] / 2;
 
-export function seatOf(table: PlacedBuilding, nth: number): Seat {
-  const at = standsAt(table), own = TABLE_SEATS[nth], seat = spotOnPiece(at, own);
+function seatAt(at: ReturnType<typeof standsAt>, nth: number): Seat {
+  const own = TABLE_SEATS[nth], seat = spotOnPiece(at, own);
   return { ...seat, yaw: yawTo(seat, spotOnPiece(at, { ...own, x: 0 })), from: spotOnPiece(at, { x: Math.sign(own.x) * (BENCH + (AROUND + OFF_IT) / at.scale), z: own.z }) };
 }
+export const seatOf = (table: PlacedBuilding, nth: number): Seat => seatAt(standsAt(table), nth);
+
+const tablesIn = (type: string) => (INTERIORS[type]?.furniture ?? []).filter(({ what }) => what === 'longTable');
+/** the seats in the room of a house, one table after the other */
+export function seatsIn({ type, id }: PlacedBuilding): Seat[] {
+  const room = pocketFor(type, id);
+  return tablesIn(type).flatMap(({ x, z, yaw = 0 }) => TABLE_SEATS.map((_, nth) => seatAt({ x: room.x + x, y: 0, z: room.z + z, turn: yaw, scale: 1 }, nth)));
+}
+/** how many there are in a tavern */
+export const SEATS_INSIDE = tablesIn('tavern').length * TABLE_SEATS.length;
 
 /** the tables at home */
 export const tablesAt = (buildings: readonly PlacedBuilding[]): PlacedBuilding[] => (
