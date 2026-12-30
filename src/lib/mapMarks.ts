@@ -23,7 +23,7 @@ export interface MapName {
   readonly x: number;
   readonly z: number;
   /** What it names reaches so far from there, to the east and west and to the north and south (metres): the name stands beside that.
-   *  Left out for a wide stretch of land, in the midst of which it stands. */
+   *  Nought for what is on a pin; left out for a wide stretch of land, in the midst of which the name stands. */
   readonly half?: readonly [number, number];
 }
 

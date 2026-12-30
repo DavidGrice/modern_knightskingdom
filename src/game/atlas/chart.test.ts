@@ -93,7 +93,7 @@ describe('the names on it', () => {
     const { names } = chart(), of = names.map((one) => NAMED.indexOf(one.of));
     expect(of).toEqual([...of].sort());
     expect(new Set(names.map((one) => one.of))).toEqual(new Set(NAMED));
-    expect(names[0]).toEqual({ id: 'Your keep 1', name: 'Your keep', of: 'castle', x: 40, z: -30, half: undefined });
+    expect(names[0]).toEqual({ id: 'Your keep 1', name: 'Your keep', of: 'castle', x: 40, z: -30, half: [0, 0] });
     for (const name of ['The signpost', "The merchant's camp", 'Alric', 'Beda', 'The Old Quarry', 'West Fell', 'The pond', 'The Tavern', "Alric's Hut"]) expect(names.map((one) => one.name)).toContain(name);
   });
 
@@ -121,7 +121,7 @@ describe('the names on it', () => {
   it('are those of the guilds at their halls, and of a settlement that has been founded on claimed land', () => {
     for (const { world, name, hall } of GUILDS) {
       useGameStore.setState({ destination: world, claimedWorlds: {}, settlements: {} });
-      expect(chart().names).toContainEqual({ id: `${name} 1`, name, of: 'place', x: hall.x, z: hall.z, half: undefined });
+      expect(chart().names).toContainEqual({ id: `${name} 1`, name, of: 'place', x: hall.x, z: hall.z, half: [0, 0] });
     }
     const mine = () => chart().names.filter(({ name }) => name.startsWith('Your')).map(({ name }) => name);
     useGameStore.setState({ destination: 'template-08', claimedWorlds: { 'template-08': { x: 3100, z: 1000, groundY: 0 } } });

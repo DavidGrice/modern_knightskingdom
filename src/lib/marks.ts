@@ -162,6 +162,7 @@ export const MARKS = {
     fill: 'M4 4.5C7 3 10 3.5 12 5.2 14 3.5 17 3 20 4.5v14.7c-3-1.2-6-.8-8 1-2-1.8-5-2.2-8-1z',
     cut: 'M12 5.2v15M6.5 8.3c1.4-.4 2.5-.2 3.3.3M14.2 8.6c.8-.5 1.9-.7 3.3-.3',
   },
+  map: { of: 'or', fill: 'M2.5 6l6-2.8 7 2.8 6-2.8V18l-6 2.8-7-2.8-6 2.8z', cut: 'M8.5 3.2V18M15.5 6v14.8' },
   scroll: {
     of: 'or',
     fill: 'M6 3.5h12.5a2 2 0 0 1 0 4H17v11a2.5 2.5 0 0 1-2.5 2.5H4.5a2.3 2.3 0 0 0 1.8-2.5z',
@@ -219,6 +220,8 @@ export const MARKS = {
   back: { of: 'stone', line: 'M20 12H4.5M10.5 6l-6 6 6 6' },
   turn: { of: 'stone', line: 'M19.5 12a7.5 7.5 0 1 1-2.5-5.6M17.8 2.4v4.4h-4.4' },
   plus: { of: 'stone', line: 'M12 5v14M5 12h14' },
+  minus: { of: 'stone', line: 'M5 12h14' },
+  here: { of: 'stone', fill: 'M12 9.6a2.4 2.4 0 1 0 .1 0', line: 'M12 5a7 7 0 1 0 .1 0M12 1.8v5M12 17.2v5M1.8 12h5M17.2 12h5' },
   check: { of: 'vert', line: 'M4.5 12.5l5 5.5L19.5 6' },
   close: { of: 'stone', line: 'M6 6l12 12M18 6L6 18' },
 } satisfies Record<string, Mark>;

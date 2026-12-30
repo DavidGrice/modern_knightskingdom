@@ -28,7 +28,7 @@ function pinned(marks: readonly MapMark[]): MapName[] {
     if (!called) return [];
     const nth = (known.get(called.name) ?? 0) + 1;
     known.set(called.name, nth);
-    return [{ id: `${called.name} ${nth}`, ...called, x, z, half: undefined }];
+    return [{ id: `${called.name} ${nth}`, ...called, x, z, half: [0, 0] as const }];
   });
 }
 

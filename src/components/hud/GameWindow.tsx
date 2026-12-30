@@ -21,6 +21,7 @@ export const WINDOWS: readonly { id: PanelId; name: string; mark: MarkName; acti
   { id: 'skills', name: 'Abilities', mark: 'star', action: 'skills' },
   { id: 'villagers', name: 'Roster', mark: 'people', action: 'roster' },
   { id: 'chronicle', name: 'Lore', mark: 'book', action: 'lore' },
+  { id: 'map', name: 'Map', mark: 'map', action: 'minimap' },
 ];
 
 /** For a window that has something to let go of first, such as a thing one holds: as long as there is a `letGo`, Escape and a

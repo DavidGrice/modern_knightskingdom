@@ -39,6 +39,7 @@
   .hud-field[data-fold='close'] .hud-quiet { max-width: min(34rem, 100cqw - 51rem); } /* (short of what they have, and as far off the map) */
   :is(.hud-field[data-fold='close'], .hud-layer.small) .ui-goods { gap: .5rem; .ico { width: 1.25rem; height: 1.25rem; } b { font-size: calc(var(--size-num) * 1.05); } }
   .hud-map { position: absolute; right: var(--off-r); bottom: var(--off-b); &.gone { visibility: hidden; } }
+  .hud-map-large { position: absolute; inset: 0; appearance: none; border: 0; border-radius: 50%; background: none; cursor: pointer; } /* (over the map: a finger on it opens the large one) */
 
   /* ---------- the right side, and the top ---------- */
   .hud-side {

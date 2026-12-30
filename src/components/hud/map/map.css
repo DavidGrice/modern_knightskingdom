@@ -1,0 +1,26 @@
+/* The window of the large map (MapWindow.tsx): the map is as large as the window, all the way to the edge that the style gives it, and
+   what else there is lies over it: what it is called in its upper left corner and what its signs mean in the lower one, the button to
+   shut the window in the upper right corner and those to look from nearer or farther in the lower one. */
+@layer screen {
+  .map-sheet {
+    --pad-sheet: var(--frame);
+    > .ui-top { --pad-ends: .875rem; z-index: 1; height: 0; margin: 0; padding: 0; > .ui-title { position: absolute; overflow: hidden; width: 1px; height: 1px; min-height: 0; opacity: 0; } }
+    > .ui-page { margin: 0; padding: 0; overflow: hidden; }
+    > .ui-foot { margin-top: .5rem; padding: 0; }
+  }
+  .game-window:not(.small) > .map-sheet { top: 1rem; right: max(50% - 44rem, 18.5rem); width: min(88rem, 100% - 19.5rem); height: calc(100% - 2rem); }
+
+  .map-sheet .ui-chart { cursor: grab; touch-action: none; user-select: none; &:active { cursor: grabbing; } }
+  .map-sheet .names { position: absolute; top: 0; left: 0; width: 0; height: 0; list-style: none; pointer-events: none; }
+  .map-sheet .ui-name { transition: opacity .15s, visibility .15s; &.gone { visibility: hidden; opacity: 0; } }
+  .map-sheet .ui-cartouche { position: absolute; top: 1.25rem; left: 1.25rem; max-width: calc(100% - 6.5rem); pointer-events: none; }
+  .map-told { position: absolute; bottom: 1.25rem; left: 1.25rem; display: grid; justify-items: start; gap: .5rem; }
+  .map-looks { position: absolute; right: 1.25rem; bottom: 1.25rem; display: grid; gap: .375rem; > .ui-btn { --btn-pad: 0; width: var(--btn-h); } }
+  .ui-legend path { fill: none; stroke: currentColor; stroke-width: 2; vector-effect: non-scaling-stroke; }
+
+  .game-window.small .map-sheet {
+    .ui-cartouche { top: .625rem; left: .625rem; }
+    .map-told { bottom: .625rem; left: .625rem; }
+    .map-looks { right: .625rem; bottom: .625rem; }
+  }
+}

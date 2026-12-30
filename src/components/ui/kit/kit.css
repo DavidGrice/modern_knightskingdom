@@ -43,6 +43,7 @@
     --pad-part: 0;
     --pad-card: 1.125rem 1.375rem;
     --gap-top: 1.25rem; /* between a window's head and its page */
+    --frame: 1rem; /* so wide is a window's edge that has to be seen all round whatever fills it to there: the large map */
     --btn-h: 2.625rem;
     --btn-rise: 0; /* how far what is on top of a button stands out over it */
     --btn-pad: 1.25rem;

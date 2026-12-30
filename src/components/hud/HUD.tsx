@@ -8,6 +8,7 @@ import { useRef, type CSSProperties } from 'react';
 import { cls } from '@/components/ui/kit';
 import { useMeasures } from '@/components/ui/useMeasures';
 import { codeLabel } from '@/game/data/keybinds';
+import { act } from '@/game/hotkeys';
 import { inPlay } from '@/game/inPlay';
 import { useAppStore } from '@/game/store/appStore';
 import { useGameStore } from '@/game/store/gameStore';
@@ -40,8 +41,9 @@ export default function HUD({ saveProblem = null }: { saveProblem?: string | nul
   const { fold, small, shrink } = hudShape(measures.width / measures.rem, measures.height / measures.rem, touch);
   const photo = useGameStore((s) => s.photoMode), away = useGameStore((s) => s.paused || s.photoMode);
   const building = useGameStore((s) => s.buildMode), open = useGameStore((s) => s.panel !== 'none'), field = useGameStore(inPlay);
-  // an open window has the room of what stands behind it: all but the news in a small one, and the player in a close one
-  const you = !building && (!open || fold === 'wide'), rest = !open || !small;
+  // an open window has the room of what stands behind it: all but the news in a small one, and the player in a close one; and
+  // behind the large map, which takes all the room there is, there is no need of the small one
+  const large = useGameStore((s) => s.panel === 'map'), you = !building && (!open || (fold === 'wide' && !large)), rest = !large && (!open || !small);
   const layer = (name: string) => ({
     className: cls(name, small && 'small'), style: { '--shrink': shrink } as CSSProperties,
     'data-fold': fold, 'data-touch': touch || undefined, 'data-view': building ? 'above' : open ? 'window' : 'field',
@@ -62,7 +64,10 @@ export default function HUD({ saveProblem = null }: { saveProblem?: string | nul
           <Hurt />
           {field && <><Aim /><div className="hud-prompt"><Prompt /></div></>}
           {!small && them}
-          <div className={cls('hud-map', !you && 'gone')}><RoundMap rests={away || !you} /></div>
+          <div className={cls('hud-map', !you && 'gone')}>
+            <RoundMap rests={away || !you} />
+            {touch && field && <button type="button" className="hud-map-large" aria-label="Map" onClick={() => act('minimap')} />}
+          </div>
           {field && (
             <div className="hud-gear">
               <div className="hud-quiet"><Prompt aside /><Offer touch={touch} /></div>
