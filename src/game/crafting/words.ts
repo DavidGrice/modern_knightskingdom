@@ -2,10 +2,10 @@
 // and what a change to it would do. The windows of the forge and the satchel say no number of their own.
 import { ITEMS } from '../data/items';
 import type { WeaponSlot } from '../data/weapons';
-import { aName, capital, counted } from '@/lib/words';
+import { aName, capital, counted, listed, several } from '@/lib/words';
 import { percent } from '@/lib/math';
-import { PLANS, itemOf, seatsIn, standard, type Design } from './designs';
-import { BURNS_FOR, OF_CUT, OF_STONE, SLOWS_FOR, STONES } from './jewels';
+import { PLANS, seatsIn, standard, type Design } from './designs';
+import { BURNS_FOR, OF_STONE, SLOWS_FOR, STONES, jewelName } from './jewels';
 import { OF_GRIP, OF_METAL } from './materials';
 import { numbersOf, type Numbers } from './numbers';
 
@@ -29,22 +29,22 @@ const isStandard = ({ kind, plan, metal, grip, jewels }: Design): boolean => (
 
 /** What it is called, until somebody gives it a name of its own: what the forge has always made keeps the name it has. */
 export function nameOf(design: Design): string {
-  if (isStandard(design)) return ITEMS[itemOf(design)].name;
+  const usual = isStandard(design);
+  if (usual && design.plan === 'base') return ITEMS[design.kind].name;
   const many = (stone: (typeof STONES)[number]) => design.jewels.filter((jewel) => jewel.stone === stone).length;
   // (of as many of each, the first that was set)
   const most = design.jewels.length ? design.jewels.reduce((best, jewel) => (many(jewel.stone) > many(best.stone) ? jewel : best)).stone : null;
-  return [PLANS[design.plan].name, OF_METAL[design.metal].name, KINDS[design.kind].name, most && OF_STONE[most].epithet].filter(Boolean).join(' ');
+  return [PLANS[design.plan].name, !usual && OF_METAL[design.metal].name, KINDS[design.kind].name, most && OF_STONE[most].epithet].filter(Boolean).join(' ');
 }
 
 /** "two clear rubies and a perfect diamond" */
 function jewelsIn({ jewels }: Design): string {
   const kinds = new Map<string, number>();
-  for (const { stone, cut } of jewels) kinds.set(`${OF_CUT[cut]} ${OF_STONE[stone].name}`, (kinds.get(`${OF_CUT[cut]} ${OF_STONE[stone].name}`) ?? 0) + 1);
-  const each = [...kinds].map(([kind, many]) => {
+  for (const jewel of jewels) kinds.set(jewelName(jewel), (kinds.get(jewelName(jewel)) ?? 0) + 1);
+  return listed([...kinds].map(([kind, many]) => {
     const one = kind.toLowerCase();
-    return many === 1 ? aName(one) : `${many === 2 ? 'two' : 'three'} ${one.replace(/y$/, 'ie')}s`;
-  });
-  return each.length < 2 ? each.join('') : `${each.slice(0, -1).join(', ')} and ${each.at(-1)}`;
+    return many === 1 ? aName(one) : `${many === 2 ? 'two' : 'three'} ${several(one)}`;
+  }));
 }
 
 /** What it is made of, in a sentence. */

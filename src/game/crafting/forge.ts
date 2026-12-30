@@ -1,0 +1,152 @@
+// What the forge can make: what goes into a weapon, what it takes to make one over into another, what comes back when it is
+// melted down, and why a smith cannot make it if they cannot. It is all worked out here from what they have and know; it is
+// done in store/slices/forgeSlice.ts.
+import type { ItemId, SkillId } from '../types';
+import { goodName, ITEMS } from '../data/items';
+import { levelFromXp } from '../data/ranks';
+import { MELEE_TIER_ORDER } from '../data/melee';
+import type { WeaponSlot } from '../data/weapons';
+import { missingText } from '../repair';
+import { aName, counted } from '@/lib/words';
+import { itemOf, rung, sameMake, seatsIn, type Design, type Plan } from './designs';
+import { CUTS, JEWELS, jewelItem, type Cut } from './jewels';
+import type { Grip, Metal } from './materials';
+
+export type Stock = Partial<Record<ItemId, number>>;
+
+/** Bars of metal, planks and logs for each, by its drawing. For a sword and a halberd up to the crested ones it is what the
+ *  forge has always asked for, all the rungs up to it together (forge.test.ts); the rest goes on from there. */
+const PARTS: Readonly<Record<WeaponSlot, Readonly<Record<Plan, readonly [bars: number, planks: number, logs?: number]>>>> = {
+  sword: { base: [3, 1], forged: [6, 2], crested: [11, 4], legendary: [16, 6] },
+  halberd: { base: [4, 3], forged: [8, 6], crested: [14, 11], legendary: [20, 16] },
+  spear: { base: [2, 3], forged: [4, 5], crested: [7, 8], legendary: [10, 11] },
+  crossbow: { base: [1, 3], forged: [2, 5], crested: [4, 8], legendary: [6, 11] },
+  longbow: { base: [0, 4, 2], forged: [1, 6, 2], crested: [2, 8, 2], legendary: [3, 10, 2] },
+};
+
+/** what a bar of each metal is, and how much of it (gold comes as coins, and steel is blued over a second fire) */
+const BAR: Readonly<Record<Metal, { item: ItemId; each: number; logs?: number }>> = {
+  iron: { item: 'iron_bar', each: 1 },
+  steel: { item: 'steel_bar', each: 1 },
+  blued: { item: 'steel_bar', each: 1, logs: 1 },
+  silver: { item: 'silver_bar', each: 1 },
+  gold: { item: 'gold', each: 15 },
+  black: { item: 'black_bar', each: 1 },
+  star: { item: 'star_bar', each: 1 },
+};
+const WRAP: Readonly<Record<Grip, Stock>> = { plain: {}, leather: { leather: 1 }, ash: { wood: 2 }, oak: { plank: 2 } };
+
+/** the share of each thing in a weapon that can be got out of it again: half the metal, every jewel, and nothing of the rest */
+const COMES_BACK: ReadonlyMap<string, number> = new Map([
+  ...Object.values(BAR).map(({ item }) => [item, 0.5] as const), ...JEWELS.map((jewel) => [jewelItem(jewel), 1] as const),
+]);
+
+/** how good a smith has to be for each drawing, and how much one learns by it */
+const TAKES_LEVEL: Readonly<Record<Plan, number>> = { base: 0, forged: 0, crested: 0, legendary: 5 };
+const TEACHES: Readonly<Record<Plan, number>> = { base: 1, forged: 1.5, crested: 1.5, legendary: 2 };
+/** ...for each bar of metal that is worked, and each plank */
+const BY_BAR = 12, BY_PLANK = 4;
+
+/** of two alike a finer one is cut */
+export const INTO_ONE = 2;
+/** the cut that two of `cut` make one of; null for the finest */
+export const finerThan = (cut: Cut): Cut | null => CUTS[CUTS.indexOf(cut) + 1] ?? null;
+
+const entries = (stock: Stock) => Object.entries(stock) as [ItemId, number][];
+
+/** `stock` with so much more of each thing (or less) */
+export function plus(stock: Stock, more: Stock, times = 1): Stock {
+  const sum = { ...stock };
+  for (const [item, many] of entries(more)) sum[item] = (sum[item] ?? 0) + many * times;
+  return sum;
+}
+
+/** the bars in it: at least one of any metal that somebody chose */
+export const barsIn = ({ kind, plan, metal }: Design): number => Math.max(metal === 'iron' ? 0 : 1, PARTS[kind][plan][0]);
+
+/** All that is in it. */
+export function stuffOf(design: Design): Stock {
+  const [, planks, logs = 0] = PARTS[design.kind][design.plan], bars = barsIn(design), bar = BAR[design.metal];
+  const stuff = [WRAP[design.grip], ...design.jewels.map((jewel) => ({ [jewelItem(jewel)]: 1 }))]
+    .reduce<Stock>((sum, more) => plus(sum, more), plus({ [bar.item]: bars * bar.each, plank: planks }, { wood: logs + bars * (bar.logs ?? 0) }));
+  return Object.fromEntries(entries(stuff).filter(([, many]) => many > 0));
+}
+
+export interface Work {
+  /** what it takes, besides the weapon that it is made of */
+  takes: Stock;
+  /** what is left over for the smith to keep */
+  leaves: Stock;
+}
+
+/** What it takes to make `to` out of `from` (null: from nothing), and what is left over (`to` null: `from` is melted down). */
+export function workOn(from: Design | null, to: Design | null): Work {
+  const takes: Stock = {}, leaves: Stock = {};
+  for (const [item, many] of entries(plus(to ? stuffOf(to) : {}, from ? stuffOf(from) : {}, -1))) {
+    const back = Math.floor(-many * (COMES_BACK.get(item) ?? 0));
+    if (many > 0) takes[item] = many;
+    else if (back > 0) leaves[item] = back;
+  }
+  return { takes, leaves };
+}
+
+/** What a lucky hand has left over of the metal that some work takes: a quarter of it. (Half comes back when a weapon is melted
+ *  down. If a sure hand kept the other half, it would work for nothing.) */
+export function sparedOf({ takes }: Work): Stock {
+  const metals = new Set(Object.values(BAR).map(({ item }) => item));
+  return Object.fromEntries(entries(takes).map(([item, many]) => [item, metals.has(item) ? Math.floor(many / 4) : 0] as const).filter(([, many]) => many > 0));
+}
+
+/** the bars that go into the fire for it: those that are in it already do not count, if they are of that metal */
+const barsWorked = (from: Design | null, to: Design): number => (
+  Math.max(0, barsIn(to) - (from && BAR[from.metal].item === BAR[to.metal].item ? barsIn(from) : 0))
+);
+
+/** Whether it goes through the fire, and so comes out sharp. (Bluing, a new grip and a jewel leave the edge as it was.) */
+export const isForged = (from: Design | null, to: Design): boolean => !from || from.plan !== to.plan || barsWorked(from, to) > 0;
+
+/** What a smith learns by it: by all that is new, and by what a finer drawing adds. (Not by another metal: whoever changed it to
+ *  and fro would be a master in a day.) */
+export function learnedBy(from: Design | null, to: Design): number {
+  const [bars, planks] = [0, 1].map((i) => PARTS[to.kind][to.plan][i]! - (from ? PARTS[from.kind][from.plan][i]! : 0));
+  return Math.round((BY_BAR * bars + BY_PLANK * planks) * TEACHES[to.plan]);
+}
+
+/** What it counts as for a quest that asks for something to be made: whoever strikes a crested sword from nothing has made a
+ *  plain one and a forged one on the way. */
+export function countsAs(from: Design | null, to: Design): ItemId[] {
+  const rungs = MELEE_TIER_ORDER.slice(from ? rung(from.plan) + 1 : 0, rung(to.plan) + 1).map((plan) => itemOf({ kind: to.kind, plan }));
+  return [...new Set(rungs)].filter((item) => !from || item !== itemOf(from));
+}
+
+/** whoever works at the forge: what they have, have learned, and how good they are */
+export interface Smith {
+  inventory: Stock;
+  unlocks: readonly string[];
+  xp: Record<SkillId, number>;
+}
+
+/** the drawing that a royal one of its kind is made by */
+export const royalFor = (kind: WeaponSlot) => `royal_${kind}` as const;
+
+/** Why they cannot work by that drawing; null if they can. */
+function whyNotBy({ kind, plan }: Pick<Design, 'kind' | 'plan'>, { inventory, unlocks, xp }: Smith): string | null {
+  if (!unlocks.includes('smithing')) return 'You have yet to learn smithing.';
+  if (plan === 'legendary' && !inventory[royalFor(kind)]) return `You need ${aName(ITEMS[royalFor(kind)].name)} for that.`;
+  const level = levelFromXp(xp.smithing), takes = TAKES_LEVEL[plan];
+  return level < takes ? `That is work for a smith of level ${takes}, and you are at level ${level}.` : null;
+}
+
+const FINER = 'It is finer than that already.';
+
+/** Why they cannot make `to`, or make `from` over into it; null if they can. */
+export function whyNot(from: Design | null, to: Design, smith: Smith): string | null {
+  if (from && from.kind !== to.kind) return `No smith makes ${goodName(to.kind, 2)} out of ${goodName(from.kind, 2)}.`;
+  if (from && rung(to.plan) < rung(from.plan)) return FINER;
+  if (sameMake(from, to)) return 'It is made like that already.';
+  const by = whyNotBy(to, smith), seats = seatsIn(to);
+  if (by) return by;
+  if (to.jewels.length > seats) return seats ? `There is only room in it for ${counted(seats, 'jewel')}.` : 'There is no room in it for a jewel.';
+  const missing = missingText(workOn(from, to).takes, smith.inventory);
+  return missing ? `You need ${missing}.` : null;
+}

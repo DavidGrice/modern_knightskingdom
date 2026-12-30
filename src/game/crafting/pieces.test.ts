@@ -158,7 +158,7 @@ describe('a save that is broken where the pieces are', () => {
     const broken = [
       null, 7, 'm1', [], {}, { ...good, id: undefined }, { ...good, id: 'x1' }, { ...good, id: 1 }, { ...good, kind: 'spoon' }, { ...good, plan: 'best' },
       { ...good, metal: 'tin' }, { ...good, grip: null }, { ...good, jewels: undefined }, { ...good, jewels: {} }, { ...good, jewels: [null] },
-      { ...good, jewels: [{ stone: 'ruby', cut: 'round' }] }, { ...good, condition: null }, { ...good, condition: '60' }, { ...good, at: undefined },
+      { ...good, jewels: [{ stone: 'ruby', cut: 'round' }] }, { ...good, condition: null }, { ...good, condition: '60' }, { ...good, at: undefined }, { ...good, chosen: 'yes' },
     ];
     for (const one of broken) expect([one, wholePieces([one, good])]).toEqual([one, [good]]);
     expect(wholePieces([good, { ...good, kind: 'helmet' }])).toEqual([good]); // (no two are the same one)
@@ -178,7 +178,7 @@ describe('a save that is broken where the pieces are', () => {
 });
 
 describe('whatever one does', () => {
-  it('the counts and the pieces say the same, and nothing of one\'s own is lost while a plain one like it is left', () => {
+  it('the counts and the pieces say the same, and nothing of one\'s own is lost while a plain one like it is left, or one that the player chose to use', () => {
     const rnd = mulberry32(50), some = <T>(of: readonly T[]) => pickWith(rnd, of);
     const items = COUNTED.map(([item]) => item), ids = ['v1', 'v2', 'v3'];
     const deeds: (() => void)[] = [
@@ -199,6 +199,7 @@ describe('whatever one does', () => {
       () => game().equipCompanionChestplate(some(['iron', 'forged', 'crested'])),
       () => game().useTool(some(['sword', 'halberd', 'spear', 'axe'])),
       () => game().repairTool(some(['sword', 'halberd', 'spear', 'axe'])),
+      () => game().takeInHand(some([...game().pieces, own()]).id),
       // one of the player's things is given something of its own
       () => {
         const piece = some(game().pieces.filter((p) => p.at === SATCHEL));
@@ -206,11 +207,11 @@ describe('whatever one does', () => {
       },
     ];
     useGameStore.setState({ villagers: ids.map(villager), unlocks: RECIPES.flatMap((r) => r.requiresUnlock ?? []) });
-    const own = () => game().pieces.filter((p) => p.metal === 'star');
+    const stars = () => game().pieces.filter((p) => p.metal === 'star');
     const counted = (stock: Partial<Record<ItemId, number>>) => items.map((item) => `${item} ${stock[item] ?? 0}`).join();
     for (let n = 0; n < 5000; n++) {
       if (n % 50 === 0) useGameStore.setState((s) => ({ inventory: { ...s.inventory, gold: 9999, iron_bar: 99, plank: 99, wood: 99, stone: 99 } }));
-      const before = own();
+      const before = stars();
       some(deeds)();
       const { inventory, armory, pieces, durability } = game();
       const has = (where: string) => {
@@ -225,10 +226,10 @@ describe('whatever one does', () => {
       }
       const all = new Set(pieces.map((p) => p.id));
       expect(all.size).toBe(pieces.length);
-      const gone = before.filter((p) => !all.has(p.id) && pieces.some((q) => q.at === p.at && itemOf(q) === itemOf(p) && q.metal !== 'star'));
+      const gone = before.filter((p) => !all.has(p.id) && pieces.some((q) => q.at === p.at && itemOf(q) === itemOf(p) && q.metal !== 'star' && !q.chosen));
       expect(gone).toEqual([]);
     }
     // (and there was something to lose)
-    expect(own().length).toBeGreaterThan(5);
+    expect(stars().length).toBeGreaterThan(5);
   });
 });

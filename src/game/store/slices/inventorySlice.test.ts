@@ -84,6 +84,22 @@ describe('buy then sell at one market', () => {
     game().sellItem('iron_bar', 1);
     expect(game().inventory.gold).toBe(PURSE - 3);
   });
+
+  it('never pays to buy a weapon, melt it down and sell the metal', () => {
+    for (const [kind, melts] of [['halberd', 2], ['spear', 1]] as const) {
+      const offer = GUILDS.flatMap((g) => g.vendor).find(({ item }) => item === kind)!;
+      for (const wit of [0, 8, 15, 25, 100]) for (const level of [-1, 0, 1]) {
+        stage(wit, ['silver_tongue', 'honest_weight'], true, 'iron_bar', level);
+        for (let i = 0; i < 10; i++) {
+          game().buyOffer(kind, 1, offer.price);
+          expect(game().meltDown(game().pieces.at(-1)!.id)).toBe(true);
+        }
+        expect(game().inventory.iron_bar).toBe(10 * melts);
+        for (let i = 0; i < 10 * melts; i++) game().sellItem('iron_bar', 1);
+        expect(game().inventory.gold).toBeLessThan(PURSE);
+      }
+    }
+  });
 });
 
 describe('a weapon worn blunt', () => {

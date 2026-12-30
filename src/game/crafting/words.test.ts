@@ -15,6 +15,8 @@ about('a weapon in words', () => {
     expect(nameOf({ ...standard('halberd', 'crested'), metal: 'steel' })).toBe('Crested Steel Halberd');
     expect(nameOf({ ...standard('sword', 'base'), metal: 'star' })).toBe('Star Iron Sword');
     expect(nameOf(CROWNED)).toBe('Legendary Gold Sword of Embers');
+    // (a satchel counts every spear as a spear, and yet one tells the King's from a plain one)
+    expect((['base', 'forged', 'legendary'] as const).map((plan) => nameOf(standard('spear', plan)))).toEqual(['Spear', 'Forged Spear', 'Legendary Spear']);
   });
 
   it('says what it is made of', () => {

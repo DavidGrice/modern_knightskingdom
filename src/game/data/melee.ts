@@ -82,9 +82,9 @@ export const MELEE: Record<MeleeWeaponId, MeleeStats> = {
  * 1.5. Single-target DPS across all four tiers: sword 5.45/6.36/7.27/8.18,
  * halberd 4.74/5.47/6.21/7.11 — ratio 0.870/0.860/0.854/0.869, still the same
  * near-invariant Wave 49 established, so the sword-vs-halberd tradeoff
- * survives at the new top rung too. UNLIKE the forged/crested tiers,
- * legendary has NO recipe (see data/recipes.ts) — it drops only, from
- * bossEncounter.ts's BOSS_LEGENDARY_DROP.
+ * survives at the new top rung too. A boss drops it (bossEncounter.ts's
+ * BOSS_LEGENDARY_DROP), or a good smith makes it by a royal drawing
+ * (crafting/forge.ts).
  */
 export type MeleeTier = 'base' | 'forged' | 'crested' | 'legendary';
 /** G-08 · the tiers, worst first (the Roster's tier row) */

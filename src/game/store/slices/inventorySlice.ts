@@ -68,17 +68,17 @@ export const createInventorySlice: SliceCreator<InventorySlice> = (set, get) => 
       const after = Math.max(0, before - wear);
       set({ durability: { ...st.durability, [key]: after }, dirty: true });
       if (after > 0) return;
-      const { name } = ITEMS[inUse(key, st.inventory) ?? key];
-      // (there may be another like it in the satchel, and that one is sharp)
-      const another = (get().durability[key] ?? 100) > 0;
-      st.notify(another ? `Your ${name} is worn out, so you use your other one now.` : `Your ${name} is worn out. Repair it at the workbench.`, false, 'warn');
+      const { name } = inUse(key, st) ?? ITEMS[key];
+      // (there may be another in the satchel that is no plainer, and that one is sharp)
+      const another = (get().durability[key] ?? 100) > 0, next = inUse(key, get())?.name;
+      st.notify(another ? `Your ${name} is worn out, so you use your ${!next || next === name ? 'other one' : next} now.` : `Your ${name} is worn out. Repair it at the workbench.`, false, 'warn');
     },
 
     repairTool: (key) => {
       const st = get();
       const cost = repairCostFor(key, st.skillTree);
       if (Object.keys(cost).length === 0) return;
-      const { name } = ITEMS[inUse(key, st.inventory) ?? key];
+      const { name } = inUse(key, st) ?? ITEMS[key];
       if (!st.canAfford(cost)) { st.notify(`You need ${missingText(cost, st.inventory)} to repair your ${name}.`); return; }
       const inv = { ...st.inventory };
       for (const [k, n] of Object.entries(cost)) inv[k as ItemId] = (inv[k as ItemId] ?? 0) - (n as number);

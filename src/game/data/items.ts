@@ -83,9 +83,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   sword_crested: { id: 'sword_crested', name: 'Crested Sword', icon: '👑' },
   halberd_forged: { id: 'halberd_forged', name: 'Forged Halberd', icon: '🔗' },
   halberd_crested: { id: 'halberd_crested', name: 'Crested Halberd', icon: '👑' },
-  // Wave 50 (C2) · the drop-only rung above Crested — never forged, so no
-  // icon collision with the re-forge chain above matters; ✨ marks "this came
-  // from a boss, not the workbench" at a glance in the Satchel.
+  // The rung above Crested: a boss drops it, or a good smith makes it by a royal drawing (crafting/forge.ts).
   sword_legendary: { id: 'sword_legendary', name: 'Legendary Sword', icon: '✨' },
   halberd_legendary: { id: 'halberd_legendary', name: 'Legendary Halberd', icon: '✨' },
   // Wave 50 (C4) · the permanent enchantment marker for each weapon line —
@@ -93,6 +91,17 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   // Satchel tells "which tier" apart from "is it enchanted".
   sword_rune: { id: 'sword_rune', name: 'Sword Enchantment', icon: '🔮' },
   halberd_rune: { id: 'halberd_rune', name: 'Halberd Enchantment', icon: '🔮' },
+  // for the forge
+  steel_bar: { id: 'steel_bar', name: 'Steel Bar', icon: '🔩', mark: 'iron' },
+  silver_bar: { id: 'silver_bar', name: 'Silver Bar', icon: '🔩', mark: 'iron' },
+  black_bar: { id: 'black_bar', name: 'Black Iron Bar', icon: '🔩', mark: 'iron' },
+  star_bar: { id: 'star_bar', name: 'Star Iron Bar', icon: '🌠', mark: 'iron' },
+  leather: { id: 'leather', name: 'Leather Strip', icon: '🟤' },
+  royal_sword: { id: 'royal_sword', name: 'Royal Sword Drawing', icon: '📜', mark: 'scroll' },
+  royal_halberd: { id: 'royal_halberd', name: 'Royal Halberd Drawing', icon: '📜', mark: 'scroll' },
+  royal_spear: { id: 'royal_spear', name: 'Royal Spear Drawing', icon: '📜', mark: 'scroll' },
+  royal_crossbow: { id: 'royal_crossbow', name: 'Royal Crossbow Drawing', icon: '📜', mark: 'scroll' },
+  royal_longbow: { id: 'royal_longbow', name: 'Royal Longbow Drawing', icon: '📜', mark: 'scroll' },
   ...Object.fromEntries(JEWELS.map((jewel) => [jewelItem(jewel), { id: jewelItem(jewel), name: jewelName(jewel), icon: JEWEL_ICONS[jewel.stone], mark: 'jewel' }])) as Record<JewelItem, ItemDef>,
 };
 
