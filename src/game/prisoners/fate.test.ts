@@ -19,6 +19,7 @@ import { freshHideouts, hideoutOf } from '../hideouts';
 import { cellSpots, inTheCell } from '../indoors';
 import { findTarget } from '../interaction/findTarget';
 import { performAction } from '../interaction/performAction';
+import { NO_GIFTS } from '../mosaic/gifts';
 import { rebuildNav } from '../navgrid';
 import { frameOf } from '../playerPhysics/body';
 import { playerState } from '../playerState';
@@ -79,7 +80,7 @@ describe('the words', () => {
         expect(words, kind).toMatch(/^[A-Z][^]*[.?!]$/);
         expect(words.length, words).toBeLessThan(150);
       }
-      expect(ransomOf({ kind }), kind).toBeGreaterThanOrEqual(15);
+      expect(ransomOf({ kind }, NO_GIFTS), kind).toBeGreaterThanOrEqual(15);
     }
   });
 });
@@ -160,8 +161,8 @@ describe('what they know', () => {
 
 describe('the ransom', () => {
   it('is the dearer the more somebody is worth', () => {
-    expect((['bandit', 'caster', 'siegeCrew', 'shieldedElite', 'royal'] as const).map((kind) => ransomOf({ kind }))).toEqual([15, 25, 25, 30, 40]);
-    expect([...[1, 2, 5].map((rank) => ransomOf({ kind: 'captain', captain: { n: 0, rank } }))]).toEqual([60, 80, 140]);
+    expect((['bandit', 'caster', 'siegeCrew', 'shieldedElite', 'royal'] as const).map((kind) => ransomOf({ kind }, NO_GIFTS))).toEqual([15, 25, 25, 30, 40]);
+    expect([...[1, 2, 5].map((rank) => ransomOf({ kind: 'captain', captain: { n: 0, rank } }, NO_GIFTS))]).toEqual([60, 80, 140]);
   });
 
   it('is paid at once, and whoever has paid it walks off to the road from before the player, who has come out with them', () => {
@@ -200,6 +201,13 @@ describe('the ransom', () => {
       const [man] = folk(), out = playerState.pendingTeleport!;
       expect(Math.hypot(man.x - out.x, man.z - out.z), `${KINDS[i]}, ${gap} m`).toBeGreaterThan(1);
     }
+  });
+
+  it('is a fifth more with a picture of the great hall', () => {
+    useGameStore.setState({ gifts: { ...NO_GIFTS, ransomTimes: 1.2 }, inventory: {} });
+    comesTo(captain());
+    says('Pay me 96 gold');
+    expect(game().inventory.gold).toBe(96);
   });
 
   it('gives a band its captain back', () => {

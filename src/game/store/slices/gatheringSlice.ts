@@ -625,7 +625,7 @@ export const createGatheringSlice: SliceCreator<GatheringSlice> = (set, get) => 
       set({
         nodes: st.nodes.map((n) =>
           n.respawnAt && n.respawnAt < now
-            ? { ...n, respawnAt: null, hitsLeft: n.kind === 'tree' ? 3 : n.kind === 'herb' ? randInt(1, 10) : 4 }
+            ? { ...n, respawnAt: null, hitsLeft: n.kind === 'tree' ? 3 : n.kind === 'herb' ? randInt(1, 10) + st.gifts.herbsPlus : 4 }
             : n,
         ),
       });

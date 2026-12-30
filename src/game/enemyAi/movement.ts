@@ -173,7 +173,7 @@ export function breaksAndRuns(data: EnemyData, path: Route, st: GameState): void
   const m = data.mob;
   // (G-07 · the health each breaks at is data/enemies.ts's breakPoint, which the lost-raid resolver reads too)
   if (
-    data.hp <= breakPoint(data)
+    data.hp <= breakPoint(data, st.gifts.heartPlus)
     && !m.fleeing && !m.cornered && !m.elevated
     // Wave 58 (H4): an elevated raider never breaks for the treeline —
     // the flight (step.ts) stands him on the ground under him,

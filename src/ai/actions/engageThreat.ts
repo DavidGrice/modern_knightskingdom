@@ -85,8 +85,8 @@ import { MeleeEngageActivity, threatOf, type MeleeFighter } from './meleeEngage'
 const DEFENDER: MeleeFighter = {
   config: COMBAT.engage,
   blow: (agent) => {
-    const villager = useGameStore.getState().villagers.find((v) => v.id === agent.id);
-    return villager ? { damage: defenderStrike(villager), cause: { by: 'defender', villager } } : null;
+    const { villagers, gifts } = useGameStore.getState(), villager = villagers.find((v) => v.id === agent.id);
+    return villager ? { damage: defenderStrike(villager, gifts.guardTimes, gifts.guardMeleePlus), cause: { by: 'defender', villager } } : null;
   },
 };
 

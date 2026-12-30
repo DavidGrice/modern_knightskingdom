@@ -1,13 +1,14 @@
 // What can become of somebody who sits in one of the player's jails (game/prisoners/fate.ts): what their freedom costs, what
 // each house makes of having them, and what they say to it. Only whom one can bind has a row (prisoners/rules.ts's BINDABLE).
+import type { Gifts } from '../mosaic/gifts';
 import type { EnemyKind } from './enemies';
 import type { Prisoner } from '../types';
 
 /** gold for the freedom of one of a kind, and what each rank above the first adds to a captain's */
 const RANSOM: Partial<Record<EnemyKind, number>> = { bandit: 15, caster: 25, siegeCrew: 25, shieldedElite: 30, royal: 40, captain: 60 };
 const PER_RANK = 20;
-export const ransomOf = ({ kind, captain }: Pick<Prisoner, 'kind' | 'captain'>): number => (
-  (RANSOM[kind] ?? RANSOM.bandit!) + PER_RANK * ((captain?.rank ?? 1) - 1));
+export const ransomOf = ({ kind, captain }: Pick<Prisoner, 'kind' | 'captain'>, { ransomTimes }: Pick<Gifts, 'ransomTimes'>): number => (
+  Math.round(((RANSOM[kind] ?? RANSOM.bandit!) + PER_RANK * ((captain?.rank ?? 1) - 1)) * ransomTimes));
 
 /** how much more the house trusts the player that somebody is handed to (storySlice.ts's shiftAllegiance) */
 export const thanksFor = ({ captain }: Pick<Prisoner, 'captain'>): number => (captain ? 8 : 3);

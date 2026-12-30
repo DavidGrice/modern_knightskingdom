@@ -55,19 +55,20 @@ export function markOf(foeId: number): FoeMark | null {
 /** whether anybody may be marked at all: whoever would look through all the foes for it need not, as a rule */
 export const anyMarks = (): boolean => gameClock.now() < allOver;
 
-/** marks a foe, `after` so many seconds */
-function mark(foeId: number, by: FoeMark['by'], focus: boolean, after = 0): void {
+/** marks a foe, `after` so many seconds, for as long as such a mark lasts and `longer` */
+function mark(foeId: number, by: FoeMark['by'], focus: boolean, after = 0, longer = 0): void {
   const now = gameClock.now(), strength = markOf(foeId)?.strength ?? 0, had = kept(foeId);
   // (one who shines already goes on doing so, from however bright they are; and one who is about to does not wait any longer)
   const from = strength ? now - strength * RISES * 1000 : Math.min(now + after * 1000, had?.from ?? Infinity);
-  const until = now + (after + LASTS[by]) * 1000;
+  const until = now + (after + LASTS[by] + longer) * 1000;
   marks.set(foeId, { by, focus, strength, from, until });
   allOver = Math.max(allOver, until);
 }
 
 /** The player marks these foes, each so far from them (metres); one of them may be the one they look at, who is the focus from
- *  now on. Whoever else is marked stays so for as long as they would have. Gives back whom the player had not marked yet. */
-export function markFoes(found: readonly { id: number; far: number }[], focus: number | null): number[] {
+ *  now on. Whoever else is marked stays so for as long as they would have. `longer`: seconds beyond what LASTS says
+ *  (mosaic/gifts.ts's markPlus). Gives back whom the player had not marked yet. */
+export function markFoes(found: readonly { id: number; far: number }[], focus: number | null, longer = 0): number[] {
   // (a mark whose time is over goes when it is asked about: of a foe who is gone, nobody asks any more)
   for (const id of [...marks.keys()]) {
     const had = kept(id);
@@ -75,7 +76,7 @@ export function markFoes(found: readonly { id: number; far: number }[], focus: n
   }
   return found.filter(({ id, far }) => {
     const had = kept(id);
-    mark(id, 'player', id === focus || !!had?.focus, far / RUNS);
+    mark(id, 'player', id === focus || !!had?.focus, far / RUNS, longer);
     return had?.by !== 'player';
   }).map(({ id }) => id);
 }

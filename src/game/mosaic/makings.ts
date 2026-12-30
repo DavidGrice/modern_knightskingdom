@@ -1,17 +1,21 @@
-// How one comes by the shields and floors that nobody has from the start: the plan comes with so many levels in all, and
-// then one makes the thing of goods, once.
+// How one comes by the shields, floors and pictures that nobody has from the start: the plan comes with so many levels in
+// all, and then one makes the thing of goods, once. (Of a picture that is the frame: what fills it are one's stones.)
+import { inSentence } from '@/lib/words';
 import type { ItemId } from '../types';
 import { SKILL_IDS } from './plates';
 import { has, type Levels, type Mosaic } from './mosaic';
 import { FLOORS, type FloorId } from './floors';
+import { PICTURES, type PictureId } from './pictures';
 import { SHIELDS, type ShieldId } from './shields';
 
-export type Thing = ShieldId | FloorId;
+export type Thing = ShieldId | FloorId | PictureId;
 export type Goods = Partial<Record<ItemId, number>>;
 
 export const isShield = (thing: Thing): thing is ShieldId => Object.hasOwn(SHIELDS, thing);
-/** as it stands in a sentence: "the kite shield", "the king's great shield", "the Floor of the Wheel" */
+export const isPicture = (thing: Thing): thing is PictureId => Object.hasOwn(PICTURES, thing);
+/** as it stands in a sentence: "the kite shield", "the king's great shield", "the Floor of the Wheel", "the picture of the Dragon" */
 export function theThing(thing: Thing): string {
+  if (isPicture(thing)) return `the picture of ${inSentence(PICTURES[thing].name)}`;
   if (!isShield(thing)) return `the ${FLOORS[thing].name}`;
   const name = SHIELDS[thing].name.replace(/^The /, '');
   return `the ${name[0].toLowerCase()}${name.slice(1)}`;
@@ -24,6 +28,9 @@ export const MAKINGS: Readonly<Partial<Record<Thing, { levels: number; cost: Goo
   great: { levels: 45, cost: { iron_bar: 20, gold: 150 } },
   wheel: { levels: 20, cost: { stone: 20, gold: 30 } },
   rose: { levels: 30, cost: { stone: 24, wood: 10 } },
+  dragon: { levels: 10, cost: { wood: 6, gold: 20 } },
+  salmon: { levels: 25, cost: { wood: 6, gold: 10 } },
+  bull: { levels: 40, cost: { wood: 6, iron_bar: 4 } },
 };
 
 export const levelsInAll = (levels: Levels): number => SKILL_IDS.reduce((sum, skill) => sum + levels[skill], 0);

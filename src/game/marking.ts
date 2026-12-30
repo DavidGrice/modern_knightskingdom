@@ -34,7 +34,7 @@ export function markSeen(seen: readonly { foe: EnemyData; far: number }[], focus
     if (!st.notifications.some(({ text }) => text === NOBODY)) st.notify(NOBODY);
     return;
   }
-  const fresh = new Set(markFoes(seen.map(({ foe, far }) => ({ id: foe.id, far })), focus?.id ?? null));
+  const fresh = new Set(markFoes(seen.map(({ foe, far }) => ({ id: foe.id, far })), focus?.id ?? null, st.gifts.markPlus));
   audio.play('brick_link', 0.6);
   // the defenders hear it at home, where they fight
   if (!st.destination && st.villagers.some((v) => v.job === 'defender')) bark('orderHeard');

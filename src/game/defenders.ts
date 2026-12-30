@@ -24,9 +24,11 @@ export interface DefenderState {
   climb?: { way: WayUp; gone: number } | null;
   /** too far up for raiders on the ground to reach him */
   elevated: boolean;
-  /** both Infinity until his figure is drawn, which holds them to his real full health (defenderMaxHp): whoever reads
+  /** both Infinity until his figure is drawn, which holds them to his real full health (healthOf): whoever reads
    *  them before that takes the least of the two */
   hp: number; maxHp: number;
+  /** how much of it the great hall's pictures give him (`healthOf`) */
+  given?: number;
   state: 'ok' | 'downed';
   downedUntil: number; // ms by the game's clock (game/clock.ts)
   attackCd: number;
@@ -93,24 +95,38 @@ export const COURAGE_NEUTRAL = 1;
  *  either importing a React component.
  *
  *  G-08 · a forged, crested or legendary weapon adds what that tier adds to a blow with an iron one (data/melee.ts's
- *  meleeTierBonus: a Forged Sword +0.5, a Legendary Halberd +2.25), and the garrison's `courage` (COURAGE_NEUTRAL
- *  until G-21) scales the whole blow. How every term stacks is said once, at garrisonBalance.ts's head. */
-export function defenderStrike(v: Villager, courage = COURAGE_NEUTRAL): number {
+ *  meleeTierBonus: a Forged Sword +0.5, a Legendary Halberd +2.25), and the garrison's `courage` scales the whole blow:
+ *  that, and `plus`, are what King Leo's Lion in the great hall gives them (mosaic/gifts.ts's guardTimes and
+ *  guardMeleePlus). How every term stacks is said once, at garrisonBalance.ts's head. */
+export function defenderStrike(v: Villager, courage = COURAGE_NEUTRAL, plus = 0): number {
   const level = v.level ?? 1;
   const meleeBase = v.loadout ? 3 : 1;
   const weapon = v.loadout ? LOADOUT_WEAPON[v.loadout] : undefined;
   return ((v.loadout === 'bow' ? 2 : meleeBase) + level
     + Math.floor((attrsOf(v.id).courage - 5) / 3)
     + (hasTrait(v, 'def_riposte') ? 1 : 0)
-    + (weapon ? meleeTierBonus(weapon, v.loadoutTier ?? 'base') : 0)) * courage;
+    + (weapon ? meleeTierBonus(weapon, v.loadoutTier ?? 'base') : 0) + plus) * courage;
 }
 
 /** G-08 · a defender's full health (moved from Defenders.tsx unchanged, for garrisonBalance.ts to read the same
  *  number): 18, 6 a level, and flat on top of it the Shieldwall trait's 8, the plate's tier (data/armor.ts: iron 6,
- *  forged 10, castle-crested 16; a legacy `true` is iron) and a helmet's 3. */
-export function defenderMaxHp(v: Villager): number {
+ *  forged 10, castle-crested 16; a legacy `true` is iron) and a helmet's 3; and `plus`, from the Lion in the great hall
+ *  (mosaic/gifts.ts's guardHealthPlus). */
+export function defenderMaxHp(v: Villager, plus = 0): number {
   return 18 + (v.level ?? 1) * 6 + (hasTrait(v, 'def_shieldwall') ? 8 : 0)
-    + chestplateHp(v.gear) + (v.gear?.helmet ? 3 : 0);
+    + chestplateHp(v.gear) + (v.gear?.helmet ? 3 : 0) + plus;
+}
+
+/** The health he has now, once his full health is what it is to be. What the pictures give he has at once, and it goes
+ *  with them, though never the last of it: nobody heals a guard who stands, so a higher full health alone would be worth
+ *  nothing to him. (Whatever else raises it, a plate put on or a level, is not filled: a plate off and on would heal him.) */
+export function healthOf(ds: DefenderState, v: Villager, plus: number): number {
+  const more = plus - (ds.given ?? plus);
+  ds.given = plus;
+  if (ds.state === 'ok') ds.hp = Math.max(Math.min(ds.hp, 1), ds.hp + more);
+  ds.maxHp = defenderMaxHp(v, plus);
+  ds.hp = Math.min(ds.hp, ds.maxHp); // (while he is not drawn, Infinity: in full health)
+  return ds.hp;
 }
 
 export function registerDefender(id: string, postX: number, postY: number, postZ: number): DefenderState {

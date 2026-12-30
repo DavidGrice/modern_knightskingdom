@@ -76,7 +76,7 @@ export function flammable(type: string): boolean {
  *  and each survivor rolls a chance to leap to a fresh flammable neighbor,
  *  capped at MAX_BURNING alight. */
 export function breathe(fire: Dragonfire, dragon: Pick<DragonSiegeConfig, 'breathDamage' | 'lines'>): void {
-  const st = useGameStore.getState();
+  const st = useGameStore.getState(), harm = dragon.breathDamage * st.gifts.dragonFireTimes;
   // What has fallen since the last breath is no longer alight — above all the
   // building that breath set alight and ruined in one go. It stays in the set
   // until now so that its flare plays out; without this line the breath
@@ -88,7 +88,7 @@ export function breathe(fire: Dragonfire, dragon: Pick<DragonSiegeConfig, 'breat
     const targets = homestead(st).filter((b) => isBuilt(b) && flammable(b.type));
     if (targets.length) {
       const b = pick(targets);
-      st.damageBuilding(b.id, dragon.breathDamage, dragon.lines.scorched, true);
+      st.damageBuilding(b.id, harm, dragon.lines.scorched, true);
       audio.playAt('flame', b.x, b.z, 0.9);
       fire.burning.push(alight(b));
     } else if (!fire.stoneNoted) {
@@ -99,7 +99,7 @@ export function breathe(fire: Dragonfire, dragon: Pick<DragonSiegeConfig, 'breat
   }
 
   for (const blaze of fire.burning) {
-    st.damageBuilding(blaze.id, dragon.breathDamage, dragon.lines.scorched, true);
+    st.damageBuilding(blaze.id, harm, dragon.lines.scorched, true);
     audio.playAt('flame', blaze.x, blaze.z, 0.9);
     blaze.fireT = FLARE_SECONDS;
   }

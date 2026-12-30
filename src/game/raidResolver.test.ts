@@ -121,6 +121,17 @@ describe('the lost-raid resolver', () => {
     expect(resolveRaid(field({ pieces: ruins, strength: 1 })).ruined).toEqual([]);
   });
 
+  it('one that does less harm wrecks less, whether it is lost or only pressed, and as much as ever otherwise', () => {
+    const wrecks = (o: Partial<RaidField>) => [undefined, 1, 0.9].map((harm) => {
+      const { outcome, ruined, razed } = resolveRaid(field({ ...o, harm }));
+      return [outcome, ruined.length, razed.length];
+    });
+    // (3 standing x strength 2.4 x RAZE_SHARE is 3.6, and nine tenths of it 3.2)
+    expect(wrecks({ strength: 2.4, pieces: huts })).toEqual([['lost', 0, 4], ['lost', 0, 4], ['lost', 0, 3]]);
+    const vs = Array.from({ length: 3 }, () => fighter({ hp: 20, dmg: 4, cd: 1 }));
+    expect(wrecks({ garrison: [guard('a', 3), guard('b', 3)], raiders: vs })).toEqual([['pressed', 3, 0], ['pressed', 3, 0], ['pressed', 2, 0]]);
+  });
+
   it('a raider who loses heart runs, out of the fight: a lone guard holds what he would lose against men who fight on', () => {
     const bandits = (breaksAt: number) => [0, 1, 2].map(() => fighter({ hp: 8, dmg: 1.5, cd: 1.6 }, breaksAt));
     const lone = { id: 'd', fighter: { hp: 14, dmg: 3, cd: 1.1 }, up: false };

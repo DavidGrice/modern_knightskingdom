@@ -9,7 +9,7 @@
 //     attribute's floor((courage - 5) / 3) (-1 to +1), the Riposte trait 1 and the forge's tier (data/melee.ts's
 //     meleeTierBonus, as for an iron one: a sword +0.5 / +1 / +1.5 forged / crested / legendary, a halberd +0.7 / +1.4 /
 //     +2.25), all flat; then the garrison's courage multiplies the whole — the ONE multiplier, COURAGE_NEUTRAL (1.0)
-//     until G-21's morale drives it. A swing every 1.1 s (a bow 1.6: Defenders.tsx).
+//     without King Leo's Lion in the great hall (mosaic/gifts.ts), whose gifts this table leaves out. A swing every 1.1 s (a bow 1.6: Defenders.tsx).
 //   a raider — his kind's health and blow (data/enemies.ts's KIND_HP, ATTACK_DMG, ATTACK_CD), both times
 //     raidStrength() (difficulty.ts: 1 + 0.35 a threat tier, times the run's difficulty), his health rounded as
 //     enemyStore's spawn rounds it.

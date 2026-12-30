@@ -12,7 +12,7 @@ import { onDayRollover } from '../../dayRollover';
 import { eatsHere, hasSupped, isFed, isServed, nextMeal, YOURS } from '../../supper';
 import { feastFare } from '../../data/feast';
 import { tripSeconds, wellKept } from '../../data/trips';
-import { attrsOf, tradeLevelOf, tradeXpOf, SIDE_GOODS } from '../../data/attributes';
+import { attrsOf, broughtMore, tradeLevelOf, tradeXpOf, SIDE_GOODS } from '../../data/attributes';
 import { bedFor, bedsAtHome, isHut } from '../../beds';
 import { bestStore } from '../../storage';
 import {
@@ -665,7 +665,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
         // (A builder makes no trips: what a supper and being content do for the others' they do for the weight.)
         const builderWeightOf = (v: Villager) => (1
           + (hasTrait(v, 'bui_steady') ? 0.25 : 0)
-          + (hasTrait(v, 'bui_hands') ? 0.5 : 0)) / wellKept(v, st);
+          + (hasTrait(v, 'bui_hands') ? 0.5 : 0)) / wellKept(v, st) * st.gifts.buildersTimes;
         const builderWeight = !isWorkingHours(worldEnv.time) ? 0 : roster.reduce(
           (t, v) => (v.job === 'builder' ? t + builderWeightOf(v) : t), 0);
         if (builderWeight > 0) {
@@ -759,6 +759,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
           const attrs = attrsOf(v.id);
           let haul = jobDef.perTrip;
           if (Math.random() * 20 < attrs.might) haul *= 2;
+          haul += broughtMore(v.job, st.gifts);
           if (v.job === 'merchant') {
             haul += Math.round(attrs.wit / 3) + (hasTrait(v, 'mer_silver') ? 2 : 0);
             // Windfall (Wave 32): the merchant's side-goods analog — same
@@ -804,9 +805,10 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
     eatSupper: (villagerId, day = worldEnv.dayCount) => {
       const st = get(), v = st.villagers.find((x) => x.id === villagerId), dish = nextMeal(st.inventory);
       if (!v || !dish || !eatsHere(v) || hasSupped(v, day)) return;
-      const first = st.villagers.every((x) => x.ateOn === undefined);
+      const first = st.villagers.every((x) => x.ateOn === undefined), { freeSupperChance } = st.gifts;
+      const isFree = freeSupperChance > 0 && Math.random() < freeSupperChance;
       set({
-        inventory: { ...st.inventory, [dish]: (st.inventory[dish] ?? 0) - 1 },
+        inventory: isFree ? st.inventory : { ...st.inventory, [dish]: (st.inventory[dish] ?? 0) - 1 },
         villagers: st.villagers.map((x) => (x.id === villagerId ? { ...x, ateOn: day } : x)),
         dirty: true,
       });

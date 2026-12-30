@@ -6,6 +6,7 @@
 // to mining starts that trade green but keeps their axe mastery.
 import type { CarrierTier, ItemId, PlacedBuilding, Villager, VillagerJob } from '../types';
 import { isBuilt } from '../types';
+import type { Gifts } from '../mosaic/gifts';
 
 export type AttrId = 'might' | 'diligence' | 'craft' | 'courage' | 'wit';
 
@@ -131,6 +132,12 @@ function externalCapacityBonus(v: Villager, buildings?: PlacedBuilding[]): numbe
   }
   return Math.min(STOREHOUSE_BONUS_CAP, n * STOREHOUSE_CARRY_BONUS);
 }
+
+/** What the pictures of the great hall have somebody bring home from each trip beyond the rest (mosaic/gifts.ts). It is
+ *  added as the load is handed in, never to the sack: a miner often turns for home before his is full. */
+export const broughtMore = (job: VillagerJob | undefined, { minersPlus, fishersPlus }: Pick<Gifts, 'minersPlus' | 'fishersPlus'>): number => (
+  job === 'miner' ? minersPlus : job === 'fisherman' ? fishersPlus : 0
+);
 
 /** How much `job` can carry before a haul trip is forced (phase 5's
  *  GatherAtNode/HaulToDeposit). Same job/villager split as `tradeLevelOf` —

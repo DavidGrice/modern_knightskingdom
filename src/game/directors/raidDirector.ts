@@ -123,7 +123,7 @@ export function raidDirector(st: GameState, list: EnemyData[], spawn: Spawn, rai
       const tore = !!r && r.ruined.length + r.razed.length > 0;
       st.notify(`The raiders have won. They ${r?.away ? 'are gone' : 'left before dawn'}, and they took${tore ? ' and tore down' : ''} what they could.` + haulReport(), true, 'warn');
     } else {
-      const left = { plank: 4, stone: 4, iron_ore: 2 };
+      const left = { plank: 4, stone: 4, iron_ore: 2 + st.gifts.oreLeftPlus };
       st.notify(`The raid is beaten back! The ${source?.house === 'leo' ? 'knights' : 'bandits'} left ${goodsNamed(left)} behind for you.` + haulReport(), true, 'shield');
       if (source?.band) st.hideoutBeaten(source.band); // G-15a · and the band that sent it is the weaker for it
       st.addItems(left, 'grant');
@@ -150,7 +150,7 @@ export function raidDirector(st: GameState, list: EnemyData[], spawn: Spawn, rai
     return;
   }
   const day = worldEnv.dayCount, hour = Math.floor(worldEnv.time * 24);
-  const pressure = hideoutPressure(st.hideouts); // G-15a
+  const pressure = hideoutPressure(st.hideouts) * st.gifts.raidTimes; // G-15a (and the Dragon in the great hall)
   if (
     !raidActive.current &&
     raidCooldown.current <= 0 &&
@@ -193,7 +193,7 @@ function raidWarning(st: GameState, raidCooldown: Counter, source: RaidSource): 
   // informants (state.ts's raidPlan)
   raidPlan.seed = raidSeedFor(worldEnv.dayCount);
   raidPlan.sides = raidSides(raidPlan.seed);
-  raidPlan.incoming = warningLeadTime(st, null);
+  raidPlan.incoming = warningLeadTime(st, null) + st.gifts.warningPlus;
   raidPlan.source = source;
   const from = sidesNamed(raidPlan.sides);
   // G-15a · the watch knows a band whose hideout the player has found
@@ -228,7 +228,8 @@ function raidArrives(st: GameState, list: EnemyData[], spawn: Spawn, raidActive:
   // band's brings more, the harder the two of them press
   // (a captain who has only just got out of the player's jail is still on the run, and his men come without him)
   const row = hideoutOf(st.hideouts, source.band), captain = row && !isCaptainOut(row.destination) ? captainOf(row) : null;
-  const followers = raidSize(stockpileValue(st.inventory)) + (source.band ? raidersAdded(hideoutPressure(st.hideouts)) : 0) + (captain ? menAdded(captain.rank) : 0);
+  // (and Cedric's Bull in the great hall has one of them think better of it: there are two at the least without it)
+  const followers = raidSize(stockpileValue(st.inventory)) + (source.band ? raidersAdded(hideoutPressure(st.hideouts)) : 0) + (captain ? menAdded(captain.rank) : 0) + st.gifts.raidersPlus;
   // G-09 · the horn for every raid; the war cry (Cedric's own, snd053) only for one he leads, below
   if (!st.destination) audio.play('horn', 0.9);
   // N79 (requested 2026-07-28): raiders arrive by the road instead of

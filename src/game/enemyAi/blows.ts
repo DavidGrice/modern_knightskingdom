@@ -43,7 +43,7 @@ export function blowAtGuard(data: EnemyData, st: GameState, guard: DefenderState
   blowAtAlly(data,
     () => guardAt(guard),
     (dmg) => {
-      guard.hp -= dmg;
+      guard.hp -= dmg * st.gifts.guardHurtTimes;
       // Wave 41 · §6.3's damage-memory term (Senses.ts), same AI-clock
       // call the Tam and villager blows below already make — a sworn
       // defender finally has a real Agent (archetype defenderObserver,
@@ -140,7 +140,7 @@ export function fireAtPlayer(data: EnemyData, rangedProfile: RangedProfile) {
  *  what a raid batters down), not to rubble. */
 export function batterKeep(data: EnemyData, st: GameState, piece: KeepPiece): void {
   data.mob.attackCd = ATTACK_CD[data.kind];
-  const dmg = RAID_SIEGE_DMG[data.kind] ?? 8;
+  const dmg = (RAID_SIEGE_DMG[data.kind] ?? 8) * st.gifts.harmTimes;
   const cause = `was knocked down by ${foeCalled(data)}`;
   if (piece.buildingId) st.damageBuilding(piece.buildingId, dmg, cause, true);
   else if (piece.socketId) st.damageKeepPart(piece.socketId, dmg, cause, true);
@@ -158,7 +158,7 @@ export function takeFromStore(data: EnemyData, st: GameState): void {
     st.addItems({ [id]: -1 });
     data.carried = { ...data.carried, [id]: (data.carried?.[id] ?? 0) + 1 };
   }
-  if (id && haulOf(data.carried) < RUN_HAUL) return;
+  if (id && haulOf(data.carried) < RUN_HAUL + st.gifts.thiefLoadPlus) return;
   leaveTheStore(data, st);
 }
 

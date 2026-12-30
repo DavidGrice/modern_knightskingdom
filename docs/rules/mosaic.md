@@ -1,10 +1,10 @@
 # The mosaics of the great hall
 
-Skills, talents and what one builds for the kingdom are three mosaics that work together. Their rules are pure tables and functions in `src/game/mosaic/`, without a window and without the store. The store keeps the mosaic (`mosaicSlice.ts`), and the abilities window (key K) shows it. The pictures have rules and are saved, but no window yet: nobody can pour a stone, and what a finished picture gives the kingdom is not in the game.
+Skills, talents and what one builds for the kingdom are three mosaics that work together. Their rules are pure tables and functions in `src/game/mosaic/`, without a window and without the store. The store keeps the mosaic (`mosaicSlice.ts`), and the abilities window (key K) shows it. The pictures work and are saved, but no window shows them yet: nobody can pour a stone. Knights from before there were mosaics have some poured already, and have what those give.
 
 - **The floor is what one earns.** It lays itself as the skills grow. Two skills that lie side by side on it, both at level 6, give a *clasp*: a plate that belongs to both.
 - **The shield is what one chooses.** Each level up to the twelfth gives a *plate*, and plates laid side by side make a field, which wakes that skill's talents.
-- **The pictures are what one builds.** Each level gives ten loose stones too. They fill the pictures, color by color, and a finished one gives its *emblem*: a plate that goes with every skill.
+- **The pictures are what one builds.** Each level gives ten loose stones too. They fill the pictures, color by color. Each part that is laid to its last stone gives the kingdom something, and a finished picture gives something more, and its *emblem*: a plate that goes with every skill.
 
 ## Where things are
 
@@ -16,8 +16,8 @@ Skills, talents and what one builds for the kingdom are three mosaics that work 
 | `read.ts` | what a shield says: fields, talents awake, patterns |
 | `laying.ts` | laying by hand and by itself |
 | `stones.ts` | loose stones, and pouring them into a picture |
-| `makings.ts` | with how many levels in all the plan of a shield or a floor comes, and what it is made of |
-| `gifts.ts` | what shields, patterns and floors give, as numbers, and the words for each of them |
+| `makings.ts` | with how many levels in all the plan of a shield, a floor or a picture comes, and what it is made of |
+| `gifts.ts` | what shields, patterns, floors and pictures give, as numbers, and the words for each of them |
 | `awake.ts` | keeps the talents that are awake and the gifts in step with the mosaic |
 | `old.ts` | the mosaic of a knight from before there were any |
 | `components/hud/abilities/` | the window: `AbilitiesWindow` and its three tabs; `useLaying` (what is held and said, and undoing); `plates.ts` and `floors.ts`, which paint; `words.ts` |
@@ -34,7 +34,7 @@ Skills, talents and what one builds for the kingdom are three mosaics that work 
 
 - **Only what the player decided is kept:** where plates lie, which shield, which floor, what is made, what is poured. Which plates one has, which talents are awake and how many stones are left is always worked out from that and the levels. So nothing has to be brought into step after a level, a new floor or a quest.
 - The store's `skillTree` (the talents that are awake) and `gifts` are such answers, kept because they are read many times a second. The store's own door works them out at every change of the mosaic or of a level (`withAwake`). Never set either by hand; a test that needs a talent sets `skillTree` after everything else.
-- What the talents do is in `TALENT_FX` (`data/effects.ts`), what the shield and the floor do in `gifts.ts`. The code that acts on a number reads it from there, and the words are made from the number itself, so the two cannot differ.
+- What the talents do is in `TALENT_FX` (`data/effects.ts`), what the shield, the floor and the pictures do in `gifts.ts`. The code that acts on a number reads it from there, and the words are made from the number itself, so the two cannot differ. What a gift does to the guards, to a raid or to the goods at home has to hold in a raid that nobody watches too (`raidField` in `directors/raidSettle.ts`), and every gift is tried where it acts: most of those of the pictures in `gifts.pictures.test.ts`, the others beside the code of the guards, the trips, the prices, the prisoners and `derivedStats.ts`.
 - The mosaic came with save version 7. A save without one is given it as it is loaded (`mosaicIn` in `old.ts`), and a damaged one is made whole (`mended`). A talent falls asleep only when the player takes its plates away, carries another shield or lays another floor: never by loading, by a level, or by a button that lays plates for them. New Game+ keeps the mosaic, as it keeps the skills.
 - Every function answers with a new `Mosaic` and leaves the one it was given alone. One that changes nothing gives back the very same one.
 - All shields are lent the same plates, and each remembers how it was laid. A plate that one does not have at the moment, such as the clasp of another floor, keeps its place until something is laid over it. Read a shield through `lyingOn`, never straight from `laid`.

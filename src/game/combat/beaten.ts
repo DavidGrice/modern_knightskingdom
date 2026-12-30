@@ -39,7 +39,7 @@ export function livesOn(e: EnemyData, by: KillCause['by'], st: GameState): boole
   if (by === 'captured') return false;
   const lies = e.mob.knock?.lies;
   if (lies !== undefined) {
-    if (HIS.has(by) && lies < BEATEN_FOR - SPARED_FOR) return false;
+    if (HIS.has(by) && lies < BEATEN_FOR + st.gifts.liePlus - SPARED_FOR) return false;
     spare(e);
     return true;
   }
@@ -56,6 +56,6 @@ export function livesOn(e: EnemyData, by: KillCause['by'], st: GameState): boole
     e.mob.knock = undefined;
     knockDown(e, playerState.x, playerState.z);
   }
-  e.mob.knock!.lies = BEATEN_FOR;
+  e.mob.knock!.lies = BEATEN_FOR + st.gifts.liePlus;
   return true;
 }

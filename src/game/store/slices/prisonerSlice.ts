@@ -104,7 +104,7 @@ export const createPrisonerSlice: SliceCreator<PrisonerSlice> = (set, get) => {
       if (!p?.jail) return false;
       const captain = p.band && p.captain ? captainNo(p.band, p.captain) : null;
       if (fate === 'ransom') {
-        const gold = ransomOf(p), back = release([p], isOut, 'ransomed');
+        const gold = ransomOf(p, st.gifts), back = release([p], isOut, 'ransomed');
         st.addItems({ gold }, 'grant');
         st.recordEvent('ransomed', toldOf(p));
         st.notify(`${p.name} pays ${gold} gold and is free.${back}`, true, 'coin');

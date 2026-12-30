@@ -17,6 +17,7 @@ import { playerState } from '@/game/playerState';
 import { KEEP_SITE_ID, siteById, siteCovers, sitePost } from '@/game/sites/sites';
 import { roomFor, topUnder } from '@/game/solidGeometry';
 import { solidsIn } from '@/game/solids';
+import { NO_GIFTS } from '@/game/mosaic/gifts';
 import { useGameStore } from '@/game/store/gameStore';
 import type { Villager } from '@/game/types';
 import { setWaterworks } from '@/game/waterworks';
@@ -230,6 +231,25 @@ describe('with a foe before the tower', () => {
       expect(lookOf('Ada')).toEqual(near({ x: (5 - from.x) / far, z: (6 - from.z) / far }, 1));
       expect(from).toEqual(at(POST('bow')));
     }
+  });
+
+  it('and shoots faster at it with the Dragon in the great hall', async () => {
+    const shots = async (dragonShotTimes: number) => {
+      resetDefenders(new Set());
+      useGameStore.setState({ gifts: { ...NO_GIFTS, dragonShotTimes } });
+      await onGuard(guard('g1', 'Ada', { loadout: 'bow' }));
+      let hits = 0;
+      Object.assign(dragonAir, { hostile: true, x: 5, y: 16, z: 6, hit: () => { hits++; } });
+      await world!.frames(1200);
+      resetDragonAir();
+      await world!.unmount();
+      world = null;
+      return hits;
+    };
+    const plain = await shots(1);
+    expect(plain).toBeGreaterThan(8);
+    // (15 and 19 of them)
+    expect((await shots(1.25)) / plain).toBeGreaterThan(1.2);
   });
 
   it('of those the player has marked a crossbow up there takes only one whom it reaches', async () => {

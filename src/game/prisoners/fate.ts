@@ -65,7 +65,7 @@ export function talkToPrisoner(id: number): void {
 
   const leave: Choice = { words: 'That is all for now.', mark: 'hand' };
   let news = '';
-  const free = becomes(`Pay me ${ransomOf(p)} gold, and you are free.`, 'coin', 'ransom');
+  const free = becomes(`Pay me ${ransomOf(p, useGameStore.getState().gifts)} gold, and you are free.`, 'coin', 'ransom');
   const ask = answer('Tell me what you know.', 'eye', () => {
     news = `${says.tells} ${whatTheyKnow(p, useGameStore.getState())}`;
     useGameStore.getState().hearPrisoner(id);

@@ -15,14 +15,14 @@ import { ATTACK_CD, ATTACK_DMG, breakPoint } from '@/game/data/enemies';
 import { KEEP_PART_BY_ID } from '@/game/data/keep';
 import { HOME_X, HOME_Z } from '@/game/data/villagers';
 import { MERCHANT_CAMP_STATION } from '@/game/data/trade';
-import { DOWNED_RECOVER_MS, defenderMaxHp, defenderState } from '@/game/defenders';
+import { DOWNED_RECOVER_MS, defenderMaxHp, defenderState, defenderStrike, healthOf } from '@/game/defenders';
 import { defenderFighter } from '@/game/garrisonBalance';
 import { raidStrength } from '@/game/difficulty';
 import { worldEnv } from '@/game/env';
 import { buildingBase } from '@/game/repair';
 import { nearestStore } from '@/game/storage';
 import { KEEP_SITE_ID, siteById, siteGate, siteSocketWorld, siteSockets, siteStands } from '@/game/sites/sites';
-import { addGoods, gotAway, haulOf, raidHaul, type Goods } from '@/game/plunder';
+import { RUN_HAUL, addGoods, gotAway, haulOf, raidHaul, type Goods } from '@/game/plunder';
 import { resolveRaid, type RaidField, type RaidPiece, type RaidReport, type RaidSettlement } from '@/game/raidResolver';
 import { exposeDebug } from '@/lib/debugHooks';
 import { RANGED_ATTACK_CD, RANGED_DMG } from '@/game/enemyAi/engage';
@@ -59,9 +59,13 @@ export function garrisonStands(st: Pick<GameState, 'villagers'>): boolean {
  *  and one already running for the road taking no more; the homestead's pieces (never the keep's foundation) and its
  *  stores. */
 export function raidField(st: GameState, raiders: EnemyData[]): RaidField {
+  // (what the pictures in the great hall give helps here as in the world: who is hurt less lasts longer, and what is
+  // harmed less stands longer)
+  const { guardTimes, guardMeleePlus, guardHealthPlus, guardHurtTimes, heartPlus, thiefLoadPlus, harmTimes } = st.gifts;
   const garrison = st.villagers.filter((v) => homeGuard(v) && defenderState[v.id]?.state !== 'downed').map((v) => {
     const ds = defenderState[v.id];
-    return { id: v.id, fighter: { ...defenderFighter(v), hp: Math.min(ds?.hp ?? Infinity, defenderMaxHp(v)) }, up: !!ds?.elevated };
+    const hp = (ds ? healthOf(ds, v, guardHealthPlus) : defenderMaxHp(v, guardHealthPlus)) / guardHurtTimes;
+    return { id: v.id, fighter: { ...defenderFighter(v), dmg: defenderStrike(v, guardTimes, guardMeleePlus), hp }, up: !!ds?.elevated };
   }).filter((d) => d.fighter.hp > 0);
   const homeStore = (x: number, z: number) => nearestStore(st.buildings, x, z, isHomeBuilding) ?? { x: HOME_X, z: HOME_Z };
   const field: RaidField['raiders'] = raiders.map((e) => {
@@ -72,7 +76,7 @@ export function raidField(st: GameState, raiders: EnemyData[]): RaidField {
       fighter: {
         hp: e.hp, dmg: (e.ranged ? RANGED_DMG : ATTACK_DMG[e.kind]) * e.scale, cd: e.ranged ? RANGED_ATTACK_CD : ATTACK_CD[e.kind],
       },
-      breaksAt: isOut ? Infinity : breakPoint(e),
+      breaksAt: isOut ? Infinity : breakPoint(e, heartPlus),
       thief, carried: { ...e.carried },
       atStores: isOut ? Infinity : Math.hypot(at.x - e.mob.x, at.z - e.mob.z) / THIEF_PACE,
     };
@@ -82,7 +86,9 @@ export function raidField(st: GameState, raiders: EnemyData[]): RaidField {
   return {
     garrison,
     raiders: order.map((i) => field[i]),
+    runHaul: RUN_HAUL + thiefLoadPlus,
     strength: raidStrength(),
+    harm: harmTimes,
     sides: raidPlan.sides,
     seed: raidPlan.seed || raidSeedFor(worldEnv.dayCount),
     stores: { ...st.inventory },
