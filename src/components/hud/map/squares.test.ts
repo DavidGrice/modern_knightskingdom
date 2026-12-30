@@ -2,8 +2,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Built, Box, Land } from '@/lib/land';
 import type { MapStyle, Stand } from '@/skins/skin';
-import { browserToPaintIn } from '@/testing/pen';
-import { cut, squares } from './squares';
+import { browserToPaintIn, pen } from '@/testing/pen';
+import { cut, squares, wholeDots } from './squares';
+import type { Onto } from './stamps';
 
 const meadow = (changes: Partial<Land> = {}): Land => ({ beyond: 'grass', patches: [], trees: [], ways: [], built: [], ...changes });
 const house = (x: number, z: number): Built => ({ kind: 'house', x, z, turn: 0, halfX: 3, halfZ: 2 });
@@ -33,7 +34,7 @@ function map(land: Land, all: Box, { dots = 2, spare = 100 } = {}) {
 }
 const seen = (on: ReturnType<typeof squares>, all: Box): string[] => { const names: string[] = []; on.each(all, (_, left, top) => names.push(`${left} ${top}`)); return names; };
 /** the pictures there are of them, by where each begins (metres) */
-const pictures = (on: ReturnType<typeof squares>, all: Box) => { const by: Record<string, unknown> = {}; on.each(all, ({ picture }, left, top) => { by[`${left / on.dots} ${top / on.dots}`] = picture; }); return by; };
+const pictures = (on: ReturnType<typeof squares>, all: Box) => { const by: Record<string, unknown> = {}; on.each(all, (picture, left, top) => { by[`${left / on.dots} ${top / on.dots}`] = picture; }); return by; };
 
 describe('how large they are', () => {
   // (on a map of much land each is smaller than it could be: what there is to paint goes by the metre as well)
@@ -45,6 +46,14 @@ describe('how large they are', () => {
     expect(Math.abs(on.dots / dots - 1)).toBeLessThan(0.02);
     expect(on.side).toBeLessThan(270);
     if (metres < 64) expect(on.side).toBeGreaterThan(120);
+  });
+
+  it('can be said before: so many dots a metre has then, and no other number of them', () => {
+    for (let dots = 0.05; dots < 60; dots *= 1.003) {
+      const whole = wholeDots(dots);
+      expect([wholeDots(whole), squares(style, whole, 0.5, 10).dots]).toEqual([whole, whole]);
+      expect(Math.abs(whole / dots - 1)).toBeLessThan(dots < 0.3 ? 0.2 : 0.03);
+    }
   });
 
   it('is at least a dot wide, however small the map', () => expect(squares(style, 0.0001, 0.5, 10).side).toBeGreaterThanOrEqual(1));
@@ -212,10 +221,56 @@ describe('what is there to be set down', () => {
     expect(seen(on, all)).toHaveLength(2);
   });
 
-  it('sets what stands near an edge on one square and no more, that which has its foot', () => {
+});
+
+describe('what stands up on them', () => {
+  /** what is set down of it, each by its name, where its upper left corner is and how wide it is (dots); the first is at the bottom */
+  function setUp(on: ReturnType<typeof squares>, all: Box, onto: Onto = (x, z) => [x * on.dots, z * on.dots], times?: number) {
+    const down: [name: string, left: number, top: number, wide: number][] = [], { g } = pen((what, ...args) => {
+      if (what !== 'drawImage') return;
+      const [one, left, top, wide] = args as [HTMLCanvasElement, number, number, number?];
+      down.push([names.get(one) ?? '?', left, top, wide ?? one.width]);
+    }, wrong);
+    on.standUp(g, all, onto, times);
+    return down;
+  }
+  /** the pictures by the name of what is on them, and how often one was painted */
+  const names = new Map<unknown, string>();
+  let made: string[] = [];
+  beforeEach(() => { names.clear(); made = []; });
+  const upright = { ...style, stand: (g, picture) => { names.set(g.canvas, picture); made.push(picture); } } as MapStyle;
+  const wood = (all: Box, on = squares(upright, 2, 0.5, 100)) => { on.show(meadow()); on.paint(all, Infinity); return on; };
+
+  it('stands on one square and no more where it is near an edge: on that which has its foot', () => {
     stands = [{ x: 63.9, z: 5, picture: 'oak', size: 4 }, { x: 64, z: 5, picture: 'fir', size: 4 }, { x: -2, z: 5, picture: 'house', size: 4 }];
-    const on = map(meadow(), box(0, 0, 128, 64)), told: string[][] = [];
-    on.each(box(0, 0, 128, 64), ({ stands: on }) => told.push(on.map(({ picture }) => picture)));
-    expect(told).toEqual([['oak'], ['fir']]);
+    const all = box(0, 0, 128, 64);
+    expect(setUp(wood(all), all).map(([name]) => name)).toEqual(['oak', 'fir']);
+  });
+
+  it('has its foot where it is told, the nearer over the farther, and each picture is painted once', () => {
+    stands = [{ x: 30, z: 40, picture: 'oak', size: 5 }, { x: 50, z: 20, picture: 'oak', size: 5 }, { x: 10, z: 30.3, picture: 'fir', size: 4 }];
+    const all = box(0, 0, 64), on = wood(all);
+    // (a picture is twice as wide as it is large, and its foot is 1.7 times that below its upper edge: whole dots, or it would be smeared)
+    expect(setUp(on, all)).toEqual([['oak', 90, 23, 20], ['fir', 12, 47, 16], ['oak', 50, 63, 20]]);
+    expect(setUp(on, all, (x, z) => [-x, -z]).map(([, , top]) => top)).toEqual([-57, -44, -37]); // (seen from the other side)
+    expect(made.sort()).toEqual(['fir', 'oak']);
+  });
+
+  it('is as many times as large as the land under it is, while one comes nearer', () => {
+    stands = [{ x: 30, z: 40, picture: 'oak', size: 5 }];
+    const all = box(0, 0, 64);
+    expect(setUp(wood(all), all, (x, z) => [x * 3, z * 3], 1.5)).toEqual([['oak', 75, 94.5, 30]]);
+  });
+
+  it('is asked whether it can be seen, with how far it reaches, and left out if not', () => {
+    stands = [{ x: 30, z: 40, picture: 'oak', size: 5 }, { x: 50, z: 20, picture: 'fir', size: 10 }];
+    const all = box(0, 0, 64), asked: number[] = [];
+    expect(setUp(wood(all), all, (x, z, reaches = 0) => { asked.push(reaches); return x > 40 ? [x, z] : null; }).map(([name]) => name)).toEqual(['fir']);
+    expect(asked).toEqual([8.5, 17]);
+  });
+
+  it('is nothing in a style that draws all of it on the land', () => {
+    stands = [{ x: 30, z: 40, picture: 'oak', size: 5 }];
+    expect(setUp(map(meadow(), box(0, 0, 64)), box(0, 0, 64))).toEqual([]);
   });
 });
