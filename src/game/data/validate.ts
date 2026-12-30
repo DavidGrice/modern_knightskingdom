@@ -27,6 +27,7 @@ import { BESTIARY_LORE } from './bestiary';
 import { BUILDABLE_BY_ID } from './buildables';
 import { GUILD_BY_ID, GUILD_BY_WORLD } from './guilds';
 import { ITEMS } from './items';
+import { FINDS } from './finds';
 import { QUESTS } from './quests';
 import { RANKS } from './ranks';
 import { RECIPES } from './recipes';
@@ -135,6 +136,9 @@ export function validateGameData(): string[] {
         case 'duel':
         case 'caravan': // every bump for these passes the literal 'any'
           if (target !== 'any') out.push(`${where}: ${q.kind} errands are only ever bumped with 'any', so target '${target}' can never match`);
+          break;
+        case 'find': // bumped with the id of the thing that is found (interaction/finds.ts)
+          if (!has(FINDS, target)) out.push(`${where}: find target '${target}' is nothing in the world`);
           break;
         case 'hall': // read off the mosaic, by a rule of that name
           if (!has(ASKS, target)) out.push(`${where}: hall target '${target}' is nothing that can be read off the mosaic`);

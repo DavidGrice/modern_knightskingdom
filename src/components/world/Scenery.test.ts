@@ -216,3 +216,11 @@ describe('what the game makes itself', () => {
     }
   });
 });
+
+it('no two settings of a world are at one spot, by which they are told apart', () => {
+  useGameStore.setState({ completedQuests: [CEDRIC_REVEAL_QUEST], defeatedCedric: true });
+  for (const { id } of [{ id: null }, ...Object.values(WORLD_DESTINATION_BY_ID)]) {
+    const spots = sceneryIn(id).map(({ x, z }) => `${x} ${z}`);
+    expect(new Set(spots).size, `${id}`).toBe(spots.length);
+  }
+});

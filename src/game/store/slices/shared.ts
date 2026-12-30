@@ -23,7 +23,7 @@ const crewToldShort = new Set<string>();
 onSessionReset(() => crewToldShort.clear()); // a save loaded brings its pieces' ids back (seq.build is recomputed from it)
 
 export function sharedActions(set: StoreSet, get: StoreGet) {
-  function bumpSideQuest(kind: 'gather' | 'craft' | 'build' | 'kill' | 'joust' | 'duel' | 'caravan' | 'defend', target: string, amount: number) {
+  function bumpSideQuest(kind: 'gather' | 'craft' | 'build' | 'kill' | 'joust' | 'duel' | 'caravan' | 'defend' | 'find', target: string, amount: number) {
     const sq = get().sideQuest;
     if (!sq) return;
     const def = sideQuestsOf(sq.npcId).find((q) => q.id === sq.questId);

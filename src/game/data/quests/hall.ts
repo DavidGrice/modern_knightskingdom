@@ -1,7 +1,8 @@
 // The errands of the great hall. Whoever gives one asks to see something on the shield, on the floor or in the pictures
-// (mosaic/asks.ts), and gives for it what no level gives: a plate of its own (`won`), or the plan of a thing sooner than the
-// levels bring it (mosaic/makings.ts, where each such thing names its errand). They are people one can always go back to: Alric
-// and Beda offer no more errands once they live at the homestead.
+// (mosaic/asks.ts), or sends somebody out for something in the world (data/finds.ts), and gives for it what no level gives: a
+// plate of its own (`won`), loose stones, or the plan of a thing sooner than the levels bring it (mosaic/makings.ts, where each
+// such thing names its errand). They are people one can always go back to: Alric and Beda offer no more errands once they
+// live at the homestead.
 import type { SideQuestDef } from '../cast/types';
 
 /** merged into each giver's own errands by `sideQuestsOf`, after those that come before them */
@@ -29,6 +30,18 @@ export const HALL_QUESTS: Readonly<Record<string, SideQuestDef[]>> = {
     says: 'A shield without order makes me laugh. Bring one with three patterns on it, and you shall wear my ribbon.',
     label: 'Wear a shield with 3 patterns on it',
     xpSkill: 'combat', xp: 90, rewardItems: { gold: 20 }, gives: { plate: 'ribbon' },
+  }],
+  king: [{
+    id: 'k_banner', kind: 'find', target: 'cedricsBanner', need: 1, requires: ['k_iron_levy'], needsQuest: 'knights_arms', needsAllegiance: 11, allegiance: 8,
+    says: "Cedric's red banner flies over the new walls to the west of his castle, for all the realm to see. Take it down, and hang it as a picture in your own hall.",
+    label: "Take down Cedric's banner from his new walls at the Rival Castle",
+    xpSkill: 'combat', xp: 110, gives: { plan: 'bull', stones: { smithing: 40, combat: 40 } },
+  }],
+  queen: [{
+    id: 'q_rose', kind: 'find', target: 'sunkenRose', need: 1, requires: ['q_flowers'], needsQuest: 'knights_arms',
+    says: 'An old song tells of a rose in the floor of the Sealed Crypt, down in its last chamber. Would you draw me what is left of it?',
+    label: 'Draw the rose in the floor of the last chamber of the Sealed Crypt',
+    xpSkill: 'building', xp: 110, rewardItems: { stone: 14 }, gives: { plan: 'rose' },
   }],
 };
 

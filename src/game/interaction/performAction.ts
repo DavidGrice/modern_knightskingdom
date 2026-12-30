@@ -24,6 +24,7 @@ import { KEEP_PART_BY_ID } from '@/game/data/keep';
 import { KEEP_SITE_ID, siteById } from '@/game/sites/sites';
 import { leaveEngine, manEngine } from '@/game/crew';
 import type { Stone } from '@/game/crafting/jewels';
+import { FINDS, type FindId } from '@/game/data/finds';
 import type { Target } from './types';
 import { climbTargetFor } from './climb';
 import { takeUp } from './wayfarers';
@@ -365,6 +366,10 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
   } else if (t.kind === 'dig') {
     st.digJewel(t.id as Stone);
     talkCooldown.current = 0.6;
+  } else if (t.kind === 'find') {
+    st.bumpErrand('find', t.id, 1);
+    audio.play(FINDS[t.id as FindId].sound, 0.7);
+    talkCooldown.current = 0.6; // (or the key, still down, would send whoever holds it home: see 'dungeon_relic')
   } else {
     st.harvestNode(t.id);
     if (t.kind === 'tree') audio.play('sword_swish', 0.5);

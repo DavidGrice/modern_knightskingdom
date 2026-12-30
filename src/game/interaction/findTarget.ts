@@ -53,6 +53,7 @@ import type { Target } from './types';
 import { climbTargetFor } from './climb';
 import { neighbor, neighborsWithin } from './neighbors';
 import { wayfarerFrom, wayfarers } from './wayfarers';
+import { bannerToTake, roseToDraw } from './finds';
 import { looseJewels } from './jewels';
 import { captives, cellmate, letGo } from './prisoners';
 import { ledOne, takesOneMore } from '@/game/prisoners/rules';
@@ -316,7 +317,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     }
     // G-16b · a besieged stronghold's siege camp: raised, the train deployed, a crew hired or the camp struck
     for (const s of siegeTargets(st)) consider(s.x, s.z, s.y, s.t, s.range);
-    for (const { x, y, z, t } of looseJewels(st)) consider(x, z, y, t);
+    for (const { x, y, z, t } of [...looseJewels(st), ...bannerToTake(st)]) consider(x, z, y, t);
   }
   // G-14a · Richard's workbench, while his challenge waits on the next piece of the jail: before Richard himself — and
   // before it a piece of the player's own he faces and can work: the bench answers from 9.5 m about, and a site or an
@@ -408,6 +409,8 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     // G-12a · a challenge ground's gate its challenge waits on, worked from where its script says
     const gate = campaignGateTarget(st.destination, st.campaign, pos.current.x, pos.current.z);
     if (gate) return gate;
+    const rose = roseToDraw(st, p.x, p.z);
+    if (rose) return rose;
     if (st.destination === 'dungeon' && dungeonState.layout) {
       for (const room of dungeonState.layout.rooms) {
         if (room.objective === 'retrieve' && !room.relicTaken

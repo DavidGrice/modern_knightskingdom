@@ -3,6 +3,7 @@ import type { Alliance, FigureLook, ItemId, SkillId } from '../../types';
 import type { BarkLine, SoundName, VoiceName } from '@/lib/audio';
 import type { EnemyKind } from '../../combat';
 import type { AskId, HallGift } from '../../mosaic/asks';
+import type { FindId } from '../finds';
 
 /** Everything about an errand except what it asks for — see `SideQuestGoal`. */
 interface SideQuestBase {
@@ -85,6 +86,7 @@ type SideQuestGoal =
   | { kind: 'kill'; target: EnemyKind | 'any' }
   | { kind: 'defend'; target: string }                      // a settlement's destination id
   | { kind: 'joust' | 'duel' | 'caravan'; target: 'any' }   // only ever bumped with 'any'
+  | { kind: 'find'; target: FindId }                        // something in the world (data/finds.ts)
   | { kind: 'hall'; target: AskId };                        // never bumped: read off the mosaic (mosaic/asks.ts)
 
 export type SideQuestDef = SideQuestBase & SideQuestGoal;

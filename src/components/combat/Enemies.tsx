@@ -13,11 +13,11 @@ import Smitten from './Smitten';
 import type { RiggedMinifig } from '@/lib/minifigRig';
 import { maintainNav } from '@/game/directors/navMaintenance';
 import { dungeonDirector } from '@/game/directors/dungeonDirector';
-import { campGuardDirector, hideoutGuardDirector } from '@/game/directors/campGuards';
+import { bannerWatchDirector, campGuardDirector, hideoutGuardDirector } from '@/game/directors/campGuards';
 import { hideoutScoutDirector } from '@/game/directors/hideoutScout';
 import { nightSkeletonDirector } from '@/game/directors/nightSkeletons';
 import { pruneLadderClimbers, raidDirector } from '@/game/directors/raidDirector';
-import { campGuardTimer, directorTick, hideoutGuardAt, hideoutGuardTimer, raidActive, raidCooldown, raidLost, skelTimer } from '@/game/directors/state';
+import { bannerWatchTimer, campGuardTimer, directorTick, hideoutGuardAt, hideoutGuardTimer, raidActive, raidCooldown, raidLost, skelTimer } from '@/game/directors/state';
 import { stepEnemy } from '@/game/enemyAi/step';
 import { newRoute, type EnemyCue, type EnemyFrame } from '@/game/enemyAi/frame';
 import { newRouteFrame, speedOf } from '@/game/enemyAi/movement';
@@ -144,6 +144,7 @@ export default function Enemies() {
     pruneLadderClimbers(list);
     if (dungeonDirector(st)) return; // skip the homestead-only spawn systems below entirely while inside
     campGuardDirector(st, list, spawn, campGuardTimer);
+    bannerWatchDirector(st, list, spawn, bannerWatchTimer);
     hideoutGuardDirector(st, list, spawn, hideoutGuardTimer, hideoutGuardAt);
     hideoutScoutDirector(st);
     nightSkeletonDirector(st, list, spawn, skelTimer);

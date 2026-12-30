@@ -19,6 +19,7 @@ import { PLATE_THICK, PLATES, ROADS, SET_ANEW } from './bakes';
 import { CLAIM_RADIUS } from './buildables';
 import { CASTLE_AT, CASTLES, RIVAL_WALLS, RIVAL_WALLS_AT, RIVER_BRIDGE, RIVER_BRIDGE_AT, type CastleWorld, type Footing } from './castles';
 import { isMade, MODELS, sizeOf, type SetDown } from './dressing';
+import { BANNER_WATCH, CEDRICS_BANNER } from './finds';
 import { placesIn, WORLD_DESTINATION_BY_ID } from './worlds';
 
 const st = () => useGameStore.getState();
@@ -133,10 +134,15 @@ describe("Cedric's castle", () => {
   it('has walls that stand apart from it, joined at their corners, and nobody within', () => {
     visit(RIVAL_WALLS_AT);
     const mine = solidsIn('template-05').filter((s) => Math.hypot(s.x - RIVAL_WALLS_AT.x, s.z - RIVAL_WALLS_AT.z) < 12);
-    expect(mine).toHaveLength(RIVAL_WALLS.length);
-    // one can walk in from the open side, and is stopped by the wall opposite
-    const { v, high } = walk(RIVAL_WALLS_AT, 0, -250, 250);
-    expect([v > 40 && v < 90, high < GRASS + 1]).toEqual([true, true]);
+    expect(mine).toHaveLength(RIVAL_WALLS.length + CEDRICS_BANNER.length);
+    // one can walk in from the open side, and is stopped by the wall opposite, or by the pole of Cedric's banner
+    const { v, high } = walk(RIVAL_WALLS_AT, 40, -250, 250), pole = walk(RIVAL_WALLS_AT, 0, -250, 250);
+    expect([v > 40 && v < 90, high < GRASS + 1, pole.v > -40 && pole.v < -16]).toEqual([true, true, true]);
+    // the two who stand by it come to their places from outside
+    for (const { x, z } of BANNER_WATCH) {
+      const { u, v: ahead } = worldToOwn(RIVAL_WALLS_AT, x, z), there = walk(RIVAL_WALLS_AT, u / UNIT, -250, ahead / UNIT);
+      expect([Math.abs(there.u * UNIT - u) < 0.1, Math.abs(there.v * UNIT - ahead) < 0.1, there.high < GRASS + 1]).toEqual([true, true, true]);
+    }
     for (const [name, spot] of Object.entries(placesIn('template-05'))) {
       if (name !== 'walls') expect(within(mine, spot.x, spot.z, name === 'plot' ? CLAIM_RADIUS : 2), name).toEqual([]);
     }

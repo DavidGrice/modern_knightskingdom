@@ -13,6 +13,8 @@ import type { Counter, Flag } from './types';
 
 export const directorTick: Counter = { current: 0 };
 export const campGuardTimer: Counter = { current: 6 };
+/** the men by Cedric's banner (campGuards.ts's bannerWatchDirector) */
+export const bannerWatchTimer: Counter = { current: 0 };
 /** G-15b · an outlaw band's men at its hideout (campGuards.ts's hideoutGuardDirector): out at a session's start and as
  *  the player comes there, then made up on its cooldown counted from a loss */
 export const hideoutGuardTimer: Counter = { current: 0 };
@@ -49,6 +51,7 @@ export const raidForce: Flag = { current: false };
 export function resetDirectors(): void {
   directorTick.current = 0;
   campGuardTimer.current = 6;
+  bannerWatchTimer.current = 0;
   hideoutGuardTimer.current = 0;
   hideoutGuardAt.current = null;
   skelTimer.current = 6;

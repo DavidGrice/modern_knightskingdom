@@ -41,7 +41,7 @@ describe('Two masters side by side', () => {
     game().addXp('mining', 1);
     expect([errand().have, told.at(-1)]).toEqual([1, 'Errand done! Tell Garrick.']);
     game().turnInSideQuest();
-    expect([game().sideQuest, game().inventory, told.at(-1)]).toEqual([null, { stone: 10 }, 'You have the plan of the Floor of the Wheel now ({skills}).']);
+    expect([game().sideQuest, game().inventory, told.at(-1)]).toEqual([null, { stone: 10 }, 'You got the plan of the Floor of the Wheel ({skills}).']);
   });
 
   it('goes back when another floor is laid, and says so again when it is done again', () => {
@@ -77,7 +77,7 @@ describe("Wyeth's wager", () => {
     const levels = levelsOf(game().xp), stands = () => standingOf(game().mosaic, levels, game().inventory, game().completedSideQuests, 'salmon').is;
     expect(stands()).toBe('later');
     game().turnInSideQuest();
-    expect(told.at(-1)).toBe("You have the anglers' hook for your shield and the plan of the picture of the Great Salmon now ({skills}).");
+    expect(told.at(-1)).toBe("You got the anglers' hook for your shield and the plan of the picture of the Great Salmon ({skills}).");
     expect([game().mosaic.won, inHand(game().mosaic, levels).includes('won.hook'), stands(), game().inventory.gold]).toEqual([['hook'], true, 'short', 12]);
   });
 });
@@ -95,7 +95,7 @@ describe('A gate for the king', () => {
     game().pourStones('keep', 'smithing');
     expect([errand().have, told.at(-1)]).toEqual([24, 'Errand done! Tell John of Mayne.']);
     game().turnInSideQuest();
-    expect([game().inventory, told.at(-1)]).toEqual([{ wood: 6, iron_ore: 8 }, "You have the plan of the builder's shield now ({skills})."]);
+    expect([game().inventory, told.at(-1)]).toEqual([{ wood: 6, iron_ore: 8 }, "You got the plan of the builder's shield ({skills})."]);
   });
 });
 
@@ -107,14 +107,14 @@ describe("Storm's dare", () => {
     expect(told.at(-1)).toBe('Errand done! Tell Princess Storm.');
     game().turnInSideQuest();
     expect(game().mosaic.won).toEqual(['ribbon']);
-    expect(told).toContain("You have Storm's ribbon for your shield now ({skills}).");
+    expect(told).toContain("You got Storm's ribbon for your shield ({skills}).");
   });
 });
 
 describe('all of them', () => {
   it('are offered once whoever gives them has been helped before, and by nobody else', () => {
-    for (const [npc, [{ id, requires }]] of Object.entries(HALL_QUESTS)) {
-      const offers = (done: string[]) => sideQuestOffers(npc, done, [], 0).some((q) => q.id === id);
+    for (const [npc, [{ id, requires, needsQuest, needsAllegiance }]] of Object.entries(HALL_QUESTS)) {
+      const offers = (done: string[]) => sideQuestOffers(npc, done, needsQuest ? [needsQuest] : [], needsAllegiance ?? 0).some((q) => q.id === id);
       expect([offers([]), offers(requires!), giverOfHall(id)], id).toEqual([false, true, npc]);
     }
   });

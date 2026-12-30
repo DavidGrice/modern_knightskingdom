@@ -1,9 +1,10 @@
 // CLN-13 · Cedric's camp guards at The Rival Castle: Gilbert and a bandit, kept at two on a cooldown while his camp
-// is known, he is free, and the player is not sworn to him. G-15b · and an outlaw band's at its hideout: its sentries
-// and its crossbowmen (hideoutGuardDirector).
+// is known, he is free, and the player is not sworn to him; and two by his banner (bannerWatchDirector). G-15b · and an outlaw
+// band's at its hideout: its sentries and its crossbowmen (hideoutGuardDirector).
 import { atTheirCamp, useEnemyStore, type EnemyData } from '@/game/combat';
 import type { GameState } from '@/game/store/gameStore';
 import { CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD } from '@/game/data/world';
+import { BANNER_AT, BANNER_WATCH, looksFor } from '@/game/data/finds';
 import { HIDEOUT_AT } from '@/game/data/hideouts';
 import { hideoutOf } from '@/game/hideouts';
 import { siteById } from '@/game/sites/sites';
@@ -27,6 +28,18 @@ export function campGuardDirector(st: GameState, list: EnemyData[], spawn: Spawn
       spawn('bandit', CEDRIC_CAMP.x - 3, CEDRIC_CAMP.z - 2, false);
     }
   }
+}
+
+/** Two of Cedric's men by the banner on his new walls, while somebody has come to take it down for the King (data/finds.ts): there
+ *  as the player arrives, and made up a minute after both are beaten. Once he is behind bars himself nobody stands by it any
+ *  more. */
+export function bannerWatchDirector(st: GameState, list: EnemyData[], spawn: Spawn, timer: Counter): void {
+  if (st.destination !== BANNER_AT.world) { timer.current = 0; return; }
+  if (st.defeatedCedric || st.alliance === 'cedric' || !looksFor('cedricsBanner', st)) return;
+  if (list.some(({ mob }) => mob.state !== 'dying' && BANNER_WATCH.some((at) => Math.hypot(mob.homeX - at.x, mob.homeZ - at.z) < 1))) { timer.current = 60; return; }
+  timer.current -= 1;
+  if (timer.current > 0) return;
+  for (const { x, z } of BANNER_WATCH) spawn('bandit', x, z, false);
 }
 
 /** G-15b · the band's men's cooldown, in the director's ticks (1 Hz): its losses are made up GUARD_COOLDOWN and up to
