@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cropGrowTime, harvestSheaves, swingTimes, wearPerUse } from './derivedStats';
+import { NO_GIFTS } from '../mosaic/gifts';
 import { CLASSES } from './classes';
 
 // the formulas as the store wrote them out before CLN-23, term for term
@@ -40,11 +41,17 @@ describe('the stats several places worked out for themselves', () => {
   it('come out to the last bit as the store worked them out, for every combination', () => {
     const all = players();
     expect(all.length).toBe(8 * 16 * (CLASSES.length + 1));
-    for (const p of all) {
+    for (const one of all) {
+      const p = { ...one, gifts: NO_GIFTS };
       for (const base of [200, 137.5]) expect(cropGrowTime(base, p)).toBe(old.growTime(base, p));
       expect(harvestSheaves(p)).toBe(old.sheaves(p));
       expect(wearPerUse(p)).toBe(old.wear(p));
     }
+  });
+
+  it('and what the pictures of the great hall give beside that', () => {
+    const p = { perks: ['green_thumb', 'steady_hands'], skillTree: ['farming3'], character: null, gifts: { ...NO_GIFTS, growTimes: .95, sheavesPlus: 1, wearTimes: .9 } };
+    expect([cropGrowTime(200, p), harvestSheaves(p), wearPerUse(p)].map((n) => Math.round(n * 1000) / 1000)).toEqual([161.5, 2, 1.26]);
   });
 
   it('a swing at a building site counts more by guild, talents, calling and shield, all added up', () => {

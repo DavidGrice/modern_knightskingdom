@@ -88,6 +88,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
   // the map on the Attack order, being the nearest to a player at its coordinates)
   const enemies = useEnemyStore(() => foesIn(null));
   const notify = useGameStore((s) => s.notify);
+  const guardHealthPlus = useGameStore((s) => s.gifts.guardHealthPlus);
 
   const h = hashId(villager.id);
   // bare-handed by default (2026-07-20 Armory rework) — a defender only
@@ -136,7 +137,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
   // iron 6, forged 10, castle-crested 16) rather than a flat 6 for any plate.
   // A legacy `true` reads as iron, so no existing defender lost a point.
   // (G-08 · the sum is game/defenders.ts's defenderMaxHp, which the garrison's balance table reads too.)
-  ds.maxHp = defenderMaxHp(villager);
+  ds.maxHp = defenderMaxHp(villager, guardHealthPlus);
   ds.hp = Math.min(ds.hp, ds.maxHp); // (at his first render, Infinity: in full health)
 
   const group = useRef<THREE.Group>(null);
@@ -190,6 +191,8 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
 
     // where he was, and what he stands on there: at first, up on his post
     const st = useGameStore.getState(), post = up && wayTo(st, up), from = { x: ds.x, z: ds.z };
+    // what the pictures in the great hall give him (game/mosaic/gifts.ts)
+    const { guardPaceTimes, guardEyesPlus, dragonShotTimes, guardTimes, guardMeleePlus } = st.gifts, runs = RUN * guardPaceTimes;
     findHisFeet(ds, post);
 
     ds.attackCd = Math.max(0, ds.attackCd - dt);
@@ -276,13 +279,13 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
     // Longshot companion trait: +6 bow range
     const range = loadout === 'bow' ? BOW_RANGE + (hasTrait(villager, 'def_longshot') ? 6 : 0)
       : mounted && !ds.climb ? RIDERS_REACH : MELEE_RANGE;
-    if (rally && passes(null, RUN)) return; // down from his post first
+    if (rally && passes(null, runs)) return; // down from his post first
     if (rally && Math.hypot(rally.x - ds.x, rally.z - ds.z) > RALLY_HOLD) {
       // making his way to it, by the home grid's plan round what stands (a shut wall, a building), fighting nothing on
       // the way: a rally gathers the garrison first
       isAbout('rally');
       ds.busy = true;
-      const speed = RUN * (mounted ? 1.9 : 1);
+      const speed = runs * (mounted ? 1.9 : 1);
       const step = (isLetThrough.current ? straightTo : navSteer)(ds, rally.x, rally.z, dt);
       goal = rally;
       ds.x += step.nx * speed * dt;
@@ -295,13 +298,13 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
 
     // whom he fights, by his order and by whom the player has marked
     let target = defenderFoe(enemies, {
-      order, rally, me: ds, player: playerState, range, posted: !!up && order === 'patrol', bow: loadout === 'bow',
+      order, rally, me: ds, player: playerState, range, posted: !!up && order === 'patrol', bow: loadout === 'bow', farther: guardEyesPlus,
     });
 
     // the way round to the one he goes for may lead him far off, to a gate on the other side: he does not forget him for that
     if (target) after.current = { id: target.id, x: ds.x, z: ds.z };
     else if (after.current && (order === 'patrol' || order === 'scout')) {
-      const { id, x, z } = after.current, eyes = (order === 'scout' ? SCOUT_EYES : ENGAGE_RADIUS) + KEEPS_IN_SIGHT;
+      const { id, x, z } = after.current, eyes = (order === 'scout' ? SCOUT_EYES : ENGAGE_RADIUS) + guardEyesPlus + KEEPS_IN_SIGHT;
       target = enemies.find((e) => e.id === id && stillStands(e) && Math.hypot(e.mob.x - x, e.mob.z - z) < eyes) ?? null;
     }
     if (!target) after.current = null;
@@ -310,7 +313,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
     // a scout calls out every hostile they lay eyes on, once each — Wit
     // (Phase 24A) sharpens how far those eyes reach
     if (order === 'scout') {
-      const eyes = SCOUT_EYES + attrsOf(villager.id).wit;
+      const eyes = SCOUT_EYES + attrsOf(villager.id).wit + guardEyesPlus;
       for (const e of enemies) {
         if (e.mob.state === 'dying' || scoutReported.has(e.id)) continue;
         if (Math.hypot(e.mob.x - ds.x, e.mob.z - ds.z) < eyes) {
@@ -336,7 +339,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
         else dragon.hit?.(`${villager.name}'s arrow`);
       } else if (ds.attackCd <= 0) {
         // slower than a ground shot: it is a hard, high, moving target
-        ds.attackCd = AIR_CD;
+        ds.attackCd = AIR_CD / dragonShotTimes;
         setCue((c) => c + 1);
         draw.current = { at: 'dragon', t: swing.hit };
       }
@@ -415,7 +418,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
           look(up!.at.yaw);
         } else if (held.current.here < GIVES_UP && (isLetThrough.current
           // through a wall right to the middle of it: from there one comes out on whichever side of it there is room
-          ? dR > RUN * dt
+          ? dR > runs * dt
           // and else no farther than to where he is up against it
           : dR > 0.7 && !(dR <= AS_GOOD_AS_THERE && held.current.met >= STANDS_STILL && isAtIt()))) {
           walksTo(rx, rz, WALK, dR <= AS_GOOD_AS_THERE && isAtIt() ? straightTo : heads);
@@ -427,7 +430,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
       if (order === 'follow') {
         isAbout('follow');
         // form up behind the player, spread by each defender's own hash
-        if (passes(null, RUN)) return;
+        if (passes(null, runs)) return;
         const fx = playerState.x + Math.cos(h) * 2.6;
         const fz = playerState.z + Math.sin(h) * 2.6;
         const dF = Math.hypot(fx - ds.x, fz - ds.z);
@@ -492,20 +495,20 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
     // in sight from there. Everybody else goes down to a raider on the ground, and up to one who has come over the castle's
     // wall; so does a crossbowman who cannot see that one from where he is.
     const isOnHisWay = !!post && !!ds.climb && leadsHere(post, ds);
-    const fromPost = Math.hypot(target.mob.x - ds.postX, target.mob.z - ds.postZ) < ENGAGE_RADIUS + (isOnHisWay ? KEEPS_IN_SIGHT : 0);
+    const fromPost = Math.hypot(target.mob.x - ds.postX, target.mob.z - ds.postZ) < ENGAGE_RADIUS + guardEyesPlus + (isOnHisWay ? KEEPS_IN_SIGHT : 0);
     const belongs = rally ? null
       : loadout !== 'bow' ? wayToRaider(st, target.mob)
       : isUpThere(ds) && inRange ? ds.climb!.way
       : post && order === 'patrol' && fromPost && (isOnHisWay || !inRange) ? post
       : blocked || ds.climb ? wayToRaider(st, target.mob) : null;
-    if (passes(belongs, RUN)) return;
+    if (passes(belongs, runs)) return;
 
     if (!inRange && ds.climb && loadout === 'bow') {
       look(Math.atan2(-dxT, -dzT));
     } else if (!inRange && ds.climb) {
       // along the wall to him, and not off it
-      ds.x += (dxT / dT) * RUN * dt;
-      ds.z += (dzT / dT) * RUN * dt;
+      ds.x += (dxT / dT) * runs * dt;
+      ds.z += (dzT / dT) * runs * dt;
       stopAtEdge(null, ds, from, ds.y, GUARD.r);
       look(Math.atan2(-dxT, -dzT));
       play(run);
@@ -516,7 +519,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
       // G27 · a defender with a stabled horse assigned rides it, which is
       // what makes catching one worth the trouble: mounted patrols cover the
       // ground far faster and reach a raid before it reaches the walls
-      walksTo(target.mob.x, target.mob.z, (order === 'attack' ? RUN : 2.3) * (mounted ? 1.9 : 1));
+      walksTo(target.mob.x, target.mob.z, (order === 'attack' ? RUN : 2.3) * guardPaceTimes * (mounted ? 1.9 : 1));
       play(run);
       going = order === 'attack';
     } else {
@@ -531,7 +534,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
       // `engage_threat` action swings for exactly this and cannot drift
       // from it — see that function's comment.
       const strike = (e: EnemyData) => {
-        e.hp -= defenderStrike(villager);
+        e.hp -= defenderStrike(villager, guardTimes, guardMeleePlus);
         if (e.hp <= 0 && e.mob.state !== 'dying') resolveEnemyKill(e, { by: 'defender', villager });
       };
       if (loadout === 'bow') {

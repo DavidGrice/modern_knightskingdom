@@ -6,6 +6,7 @@
 // to mining starts that trade green but keeps their axe mastery.
 import type { CarrierTier, ItemId, PlacedBuilding, Villager, VillagerJob } from '../types';
 import { isBuilt } from '../types';
+import type { Gifts } from '../mosaic/gifts';
 
 export type AttrId = 'might' | 'diligence' | 'craft' | 'courage' | 'wit';
 
@@ -132,6 +133,12 @@ function externalCapacityBonus(v: Villager, buildings?: PlacedBuilding[]): numbe
   return Math.min(STOREHOUSE_BONUS_CAP, n * STOREHOUSE_CARRY_BONUS);
 }
 
+/** what the pictures of the great hall have somebody bring home from each trip beyond the rest (mosaic/gifts.ts) */
+type TripGifts = Pick<Gifts, 'minersPlus' | 'fishersPlus'>;
+export const broughtMore = (job: VillagerJob, { minersPlus, fishersPlus }: TripGifts): number => (
+  job === 'miner' ? minersPlus : job === 'fisherman' ? fishersPlus : 0
+);
+
 /** How much `job` can carry before a haul trip is forced (phase 5's
  *  GatherAtNode/HaulToDeposit). Same job/villager split as `tradeLevelOf` —
  *  job passed separately rather than always reading `v.job`, so a
@@ -140,10 +147,11 @@ function externalCapacityBonus(v: Villager, buildings?: PlacedBuilding[]): numbe
  *  reason `externalCapacityBonus` takes it optionally: the one hot caller
  *  (Agent.ts's think tick) already holds the live store state, everything
  *  else is a roster readout that can honestly answer without it. */
-export function carryCapacityOf(v: Villager, job: VillagerJob, buildings?: PlacedBuilding[]): number {
+export function carryCapacityOf(v: Villager, job: VillagerJob, buildings?: PlacedBuilding[], gifts?: TripGifts): number {
   const level = Math.min(tradeLevelOf(v, job), CARRY_LEVEL_CAP);
   return CARRY_BASE_CAPACITY
     + CARRY_LEVEL_BONUS_PER_LEVEL * level
     + carrierBonus(v.gear?.carrier)
-    + externalCapacityBonus(v, buildings);
+    + externalCapacityBonus(v, buildings)
+    + (gifts ? broughtMore(job, gifts) : 0);
 }

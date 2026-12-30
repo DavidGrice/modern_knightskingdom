@@ -16,12 +16,12 @@ const BITE_WINDOW = 900; // base ms to react once a fish bites
 /** the live reaction window — the Steady Line talent stretches it 300ms, the
  *  Angler calling's small River Instinct passive (Wave 32) another 100ms —
  *  a third of the talent's own bonus, matching the "smaller than the real
- *  investment" rule every calling passive follows. */
+ *  investment" rule every calling passive follows — and the Great Salmon in the great hall (mosaic/gifts.ts) 200. */
 export function biteWindowMs(): number {
   const gs = useGameStore.getState();
   const talent = gs.skillTree.includes('fishing2') ? TALENT_FX.fishing2.biteWindowPlusMs : 0;
   const calling = callingSignature(gs.character?.classId, 'fishing') ? CALLING_FX.fishing.biteWindowPlusMs : 0;
-  return BITE_WINDOW + talent + calling;
+  return BITE_WINDOW + talent + calling + gs.gifts.bitePlusMs;
 }
 const MAX_RANGE = 6; // wander this far from the cast spot and the line resets
 

@@ -30,6 +30,7 @@ import { stepEnemy, type EnemyFrame } from './step';
 import { knockDown } from '@/game/combat/knockdown';
 import { useEnemyStore } from '@/game/combat';
 import { registerDefender, resetDefenders } from '@/game/defenders';
+import { NO_GIFTS } from '@/game/mosaic/gifts';
 import { playerState } from '@/game/playerState';
 import { gameClock } from '../clock';
 import { RIDERS_REACH } from '@/lib/horses';
@@ -43,7 +44,7 @@ const mob = (o: Partial<Mob> = {}): Mob => ({ x: 0, z: 0, yaw: 0, state: 'wander
 const enemy = (o: Partial<EnemyData> = {}, m: Partial<Mob> = {}): EnemyData =>
   ({ id: 7, kind: 'bandit', hp: 8, scale: 1, raid: true, world: null, ...o, mob: mob(m) } as EnemyData);
 const notes: string[] = [];
-const st = { villagers: [{ id: 'g1', name: 'Bert' }, { id: 'v1', name: 'Alma' }], notify: (t: string) => { notes.push(t); } } as unknown as GameState;
+const st = { villagers: [{ id: 'g1', name: 'Bert' }, { id: 'v1', name: 'Alma' }], gifts: NO_GIFTS, notify: (t: string) => { notes.push(t); } } as unknown as GameState;
 const guard = (hp: number): DefenderState => ({ x: 3, y: 0, z: 0, postX: 0, postY: 0, postZ: 0, elevated: false, hp, maxHp: 24, state: 'ok', downedUntil: 0, attackCd: 0, hurtCd: 0 });
 
 beforeEach(() => {

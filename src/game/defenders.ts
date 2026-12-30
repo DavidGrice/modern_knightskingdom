@@ -93,24 +93,26 @@ export const COURAGE_NEUTRAL = 1;
  *  either importing a React component.
  *
  *  G-08 · a forged, crested or legendary weapon adds what that tier adds to a blow with an iron one (data/melee.ts's
- *  meleeTierBonus: a Forged Sword +0.5, a Legendary Halberd +2.25), and the garrison's `courage` (COURAGE_NEUTRAL
- *  until G-21) scales the whole blow. How every term stacks is said once, at garrisonBalance.ts's head. */
-export function defenderStrike(v: Villager, courage = COURAGE_NEUTRAL): number {
+ *  meleeTierBonus: a Forged Sword +0.5, a Legendary Halberd +2.25), and the garrison's `courage` scales the whole blow:
+ *  that, and `plus`, are what King Leo's Lion in the great hall gives them (mosaic/gifts.ts's guardTimes and
+ *  guardMeleePlus). How every term stacks is said once, at garrisonBalance.ts's head. */
+export function defenderStrike(v: Villager, courage = COURAGE_NEUTRAL, plus = 0): number {
   const level = v.level ?? 1;
   const meleeBase = v.loadout ? 3 : 1;
   const weapon = v.loadout ? LOADOUT_WEAPON[v.loadout] : undefined;
   return ((v.loadout === 'bow' ? 2 : meleeBase) + level
     + Math.floor((attrsOf(v.id).courage - 5) / 3)
     + (hasTrait(v, 'def_riposte') ? 1 : 0)
-    + (weapon ? meleeTierBonus(weapon, v.loadoutTier ?? 'base') : 0)) * courage;
+    + (weapon ? meleeTierBonus(weapon, v.loadoutTier ?? 'base') : 0) + plus) * courage;
 }
 
 /** G-08 · a defender's full health (moved from Defenders.tsx unchanged, for garrisonBalance.ts to read the same
  *  number): 18, 6 a level, and flat on top of it the Shieldwall trait's 8, the plate's tier (data/armor.ts: iron 6,
- *  forged 10, castle-crested 16; a legacy `true` is iron) and a helmet's 3. */
-export function defenderMaxHp(v: Villager): number {
+ *  forged 10, castle-crested 16; a legacy `true` is iron) and a helmet's 3; and `plus`, from the Lion in the great hall
+ *  (mosaic/gifts.ts's guardHealthPlus). */
+export function defenderMaxHp(v: Villager, plus = 0): number {
   return 18 + (v.level ?? 1) * 6 + (hasTrait(v, 'def_shieldwall') ? 8 : 0)
-    + chestplateHp(v.gear) + (v.gear?.helmet ? 3 : 0);
+    + chestplateHp(v.gear) + (v.gear?.helmet ? 3 : 0) + plus;
 }
 
 export function registerDefender(id: string, postX: number, postY: number, postZ: number): DefenderState {

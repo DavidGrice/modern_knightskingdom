@@ -42,6 +42,8 @@ export interface RaidPiece { ref: string; name: string; x: number; z: number; ba
 export interface RaidField {
   garrison: RaidDefender[];
   raiders: RaidRaider[];
+  /** with so many goods a thief runs, where it is not RUN_HAUL (mosaic/gifts.ts's thiefLoadPlus) */
+  runHaul?: number;
   /** raidStrength() as the raid is settled */
   strength: number;
   /** the raid's sides, bearings from home (raidPlan.sides) */
@@ -92,7 +94,7 @@ export function resolveRaid(field: RaidField): RaidSettlement {
 
   // the theft: each thief's grabs, in the order they fall, out of the one store
   const stores: Goods = { ...field.stores };
-  const taken: Goods = {}, stolen: Goods = {}, recovered: Goods = {};
+  const taken: Goods = {}, stolen: Goods = {}, recovered: Goods = {}, { runHaul = RUN_HAUL } = field;
   const hauls = field.raiders.map((r) => ({ ...r.carried }));
   // a thief stops taking when he is struck — once the garrison has fallen, one still standing never is; one who ran
   // without a blow (running already) takes nothing more
@@ -101,7 +103,7 @@ export function resolveRaid(field: RaidField): RaidSettlement {
   const grabs: { t: number; i: number }[] = [];
   field.raiders.forEach((r, i) => {
     if (!r.thief) return;
-    for (let k = 1; k <= RUN_HAUL - haulOf(r.carried); k++) {
+    for (let k = 1; k <= runHaul - haulOf(r.carried); k++) {
       const t = r.atStores + k * GRAB_EVERY;
       if (t >= stopsAt[i]) break;
       grabs.push({ t, i });
@@ -110,7 +112,7 @@ export function resolveRaid(field: RaidField): RaidSettlement {
   grabs.sort((a, b) => a.t - b.t || a.i - b.i);
   for (const { i } of grabs) {
     const id = nextGrab(stores);
-    if (!id || haulOf(hauls[i]) >= RUN_HAUL) continue;
+    if (!id || haulOf(hauls[i]) >= runHaul) continue;
     stores[id] = (stores[id] ?? 0) - 1;
     taken[id] = (taken[id] ?? 0) + 1;
     hauls[i][id] = (hauls[i][id] ?? 0) + 1;
@@ -118,7 +120,7 @@ export function resolveRaid(field: RaidField): RaidSettlement {
   field.raiders.forEach((r, i) => {
     if (!r.thief) return;
     // gone with his haul: full before he was struck, run, or standing when the garrison fell; else cut down with it
-    if (haulOf(hauls[i]) >= RUN_HAUL || ran[i] || (lost && fight.raid[i] > 0)) addGoods(stolen, hauls[i]);
+    if (haulOf(hauls[i]) >= runHaul || ran[i] || (lost && fight.raid[i] > 0)) addGoods(stolen, hauls[i]);
     else addGoods(recovered, hauls[i]);
   });
 

@@ -81,7 +81,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
         st.notify(`There are no new taxes yet. Come back in ${counted(remainMin, 'minute')}.`);
         return;
       }
-      const amount = 8 + st.villagers.length * 4 + Math.min(20, Math.floor(homeBuildings.length / 3));
+      const amount = Math.round((8 + st.villagers.length * 4 + Math.min(20, Math.floor(homeBuildings.length / 3))) * st.gifts.taxTimes);
       set({ lastTaxAt: now, dirty: true });
       st.addItems({ gold: amount }, 'grant');
       audio.play('treasure', 0.7);
@@ -171,7 +171,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
       // has had — each tier earned by closing that settlement's own
       // defend->expand quest link (SETTLEMENT_GROWTH_QUEST_DEST, in
       // questSlice.ts's turnInSideQuest), a permanent yield bump paid off every collection.
-      const amount = 6 + residentCount * 5 + (settlement.growthTier ?? 0) * 10;
+      const amount = Math.round((6 + residentCount * 5 + (settlement.growthTier ?? 0) * 10) * st.gifts.settlementTimes);
       set({ settlements: { ...st.settlements, [destId]: { ...settlement, lastCollectedAt: now } }, dirty: true });
       st.addItems({ gold: amount }, 'grant');
       audio.play('treasure', 0.7);
@@ -221,11 +221,11 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
       inv[item] = held - n;
       if (insured) inv.gold = (inv.gold ?? 0) - insuranceCost;
       // G-15a · the risk it was quoted at goes with it: the outlaws, or the player's standing, may change while it is out
-      const risk = effectiveCaravanRisk(route.riskPct, st.allegiance, hideoutPressure(st.hideouts));
-      const run: CaravanRun = { from, to, item, amount: n, insured, departedAt: Date.now(), etaMs: route.etaMs, risk };
+      const risk = effectiveCaravanRisk(route.riskPct, st.allegiance, hideoutPressure(st.hideouts)), etaMs = route.etaMs * st.gifts.caravanTimes;
+      const run: CaravanRun = { from, to, item, amount: n, insured, departedAt: Date.now(), etaMs, risk };
       set({ inventory: inv, caravans: { ...st.caravans, [key]: run }, dirty: true });
       audio.play('canter', 0.7);
-      const etaMin = Math.round(route.etaMs / 60000);
+      const etaMin = Math.round(etaMs / 60000);
       st.notify(`The caravan sets out with ${amountOf(item, n)}. Collect its gold in about ${counted(etaMin, 'minute')}.`, true, 'horse');
     },
 

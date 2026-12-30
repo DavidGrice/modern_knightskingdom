@@ -64,6 +64,7 @@ import { roomFor } from '@/game/solidGeometry';
 import { useEnemyStore, type EnemyData } from '@/game/combat';
 import { clearMarks, markFoes, markOf } from '@/game/markedFoes';
 import { inTalk } from '@/game/encounters/folk';
+import { NO_GIFTS, type Gifts } from '@/game/mosaic/gifts';
 import { useGameStore } from '@/game/store/gameStore';
 import { hasTime, stepVillageTalk, talkTo } from '@/game/villageTalk';
 import { worldEnv } from '@/game/env';
@@ -344,6 +345,44 @@ describe('his health', () => {
     resetDefenders(new Set(['g1']));
     g.run(1);
     expect(g.ds().hp).toBe(24);
+  });
+});
+
+describe('what the pictures in the great hall give him', () => {
+  const given = (gifts: Partial<Gifts>) => { useGameStore.setState({ gifts: { ...NO_GIFTS, ...gifts } }); };
+  /** how much health of the raider is gone, and where he stands himself, after `n` frames against one `far` metres off */
+  const after = (gifts: Partial<Gifts>, far: number, n: number) => {
+    useEnemyStore.getState().clear();
+    resetDefenders(new Set());
+    given(gifts);
+    const g = guard();
+    g.run(1);
+    const from = g.ds().x, e = bandit(from + far, g.ds().z), had = e.hp;
+    g.run(n);
+    return { hurt: had - e.hp, went: g.ds().x - from };
+  };
+
+  it('is more health', () => {
+    given({ guardHealthPlus: 5 });
+    const g = guard();
+    g.run(1);
+    expect([g.ds().hp, g.ds().maxHp]).toEqual([29, 29]);
+  });
+
+  it('is a harder blow: so much more, and the whole of it so many times', () => {
+    const plain = after({}, 1, 10).hurt;
+    expect(plain).toBeGreaterThan(0);
+    expect(after({ guardMeleePlus: 1, guardTimes: 1.1 }, 1, 10).hurt).toBeCloseTo((plain + 1) * 1.1);
+  });
+
+  it('is a quicker pace, and eyes that see farther', () => {
+    const plain = after({}, 12, 60).went;
+    expect(plain).toBeGreaterThan(2);
+    expect(after({ guardPaceTimes: 1.1 }, 12, 60).went / plain).toBeCloseTo(1.1);
+    // (one 24 m off he goes for only with them)
+    const [there, here] = [{ guardEyesPlus: 4 }, {}].map((gifts) => after(gifts, 24, 60).went);
+    expect(there).toBeCloseTo(plain);
+    expect(here).toBeLessThan(2);
   });
 });
 

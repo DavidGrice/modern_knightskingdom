@@ -160,7 +160,7 @@ export function burst(shot: EngineShot) {
   const { x, y, z } = shot.pos, st = useGameStore.getState();
   audio.playAt(loadIs(shot.load) === 'bolt' ? 'thud' : 'explosion', x, z, 0.85);
   if (shot.mark) {
-    const { id, keep, harm, cause } = shot.mark;
+    const { id, keep, cause } = shot.mark, harm = shot.mark.harm * st.gifts.harmTimes;
     if (keep) st.damageKeepPart(id, harm, cause, true);
     else st.damageBuilding(id, harm, cause, true); // (it is left a ruin)
     return;
@@ -175,7 +175,7 @@ export function burst(shot: EngineShot) {
     // the same as a bolt does (see stepBolt)
     if (e.kind === 'storm') continue;
     if (Math.hypot(e.mob.x - x, e.mob.z - z) > 4.5) continue;
-    e.hp -= 6;
+    e.hp -= 6 * st.gifts.engineTimes;
     hits++;
     if (e.hp <= 0) resolveEnemyKill(e, { by: shot.byPlayer ? 'cannonball' : 'emplacement' });
     else knockDown(e, x, z, true);
@@ -296,6 +296,7 @@ export function ramCheck(rammerId: string, x: number, z: number) {
   // and only ever rolls at home — on, while the player is away)
   const rammer = st.buildings.find((b) => b.id === rammerId);
   const world = rammer?.world ?? null;
+  const harm = 12 * (rammer ? 1 : st.gifts.harmTimes);
   // G-11 · the player's ram (a placed one; the raiders' never knocks down its own raiders) runs into the enemies too —
   // moving: one parked knocks nobody down
   const was = ramHeadAt.get(rammerId);
@@ -323,7 +324,7 @@ export function ramCheck(rammerId: string, x: number, z: number) {
         st.toggleSiteGate(site.id, sock.id, true);
         st.notify('The ram breaks the Gatehouse open!', true, 'gate');
       } else {
-        st.damageSitePart(site.id, sock.id, 12, 'was rammed down', !rammer);
+        st.damageSitePart(site.id, sock.id, harm, 'was rammed down', !rammer);
       }
       return;
     }
@@ -348,7 +349,7 @@ export function ramCheck(rammerId: string, x: number, z: number) {
         'gate',
       );
     } else {
-      st.damageBuilding(b.id, 12, 'was rammed down', !rammer);
+      st.damageBuilding(b.id, harm, 'was rammed down', !rammer);
     }
     return;
   }

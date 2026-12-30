@@ -86,9 +86,10 @@ const CAPTAIN_FLEES_AT = 0.25, COWARD_FLEES_AT = 0.5;
 /** broken morale (enemyAi/movement.ts's breaksAndRuns): the health at or below which an enemy loses heart and runs — a
  *  bandit at 2, Cedric at CEDRIC_FLEE_HP and a band's captain at a quarter of what they had, or at half of it, but not in a final stand;
  *  -Infinity for every kind that fights to the end. Moved here (G-07) so that the lost-raid resolver counts a broken
- *  raider out of the fight as the world does. */
-export function breakPoint({ kind, maxHp, finalStand, way }: { kind: EnemyKind; maxHp: number; finalStand?: boolean; way?: Way }): number {
-  if (kind === 'bandit') return 2;
+ *  raider out of the fight as the world does. `sooner`: a bandit at so much more, for the bull on the player's wall
+ *  (mosaic/gifts.ts's heartPlus). */
+export function breakPoint({ kind, maxHp, finalStand, way }: { kind: EnemyKind; maxHp: number; finalStand?: boolean; way?: Way }, sooner = 0): number {
+  if (kind === 'bandit') return 2 + sooner;
   if (finalStand) return -Infinity;
   return kind === 'cedric' ? CEDRIC_FLEE_HP : kind === 'captain' ? maxHp * (way === 'coward' ? COWARD_FLEES_AT : CAPTAIN_FLEES_AT) : -Infinity;
 }

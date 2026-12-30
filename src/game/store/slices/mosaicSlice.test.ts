@@ -6,6 +6,7 @@ import { giftsOf } from '../../mosaic/gifts';
 import { FRESH_MOSAIC, inHand, levelsOf, lyingOn, type Spot } from '../../mosaic/mosaic';
 import { SKILL_IDS } from '../../mosaic/plates';
 import { talentsOf } from '../../mosaic/read';
+import { partOf } from '../../mosaic/stones';
 import type { SaveGame, SkillId } from '../../types';
 import { useGameStore } from '../gameStore';
 
@@ -86,6 +87,36 @@ describe('shields and floors', () => {
     expect([game().mosaic.floor, game().mosaic.shield, game().gifts.rideTimes, game().gifts.tripTimes]).toEqual(['wheel', 'knight', 1.1, 1]);
     game().layFloor('star');
     expect([game().mosaic.floor, game().gifts.rideTimes]).toEqual(['star', 1]);
+  });
+});
+
+describe('pictures', () => {
+  it('are poured from the stones of one\'s levels, as far as they reach; a part that is full gives its gift, and all of it can be taken back', () => {
+    useGameStore.setState({ xp: xpOf({ farming: 2, fishing: 9 }) });
+    const was = game().mosaic, [, eyes] = partOf(was, 'lion', 'farming'), [, blue] = partOf(was, 'lion', 'fishing');
+    const laid = () => [partOf(game().mosaic, 'lion', 'farming')[0], partOf(game().mosaic, 'lion', 'fishing')[0]];
+    game().pourStones('lion', 'farming');
+    expect([laid(), game().gifts.guardEyesPlus, game().dirty]).toEqual([[Math.min(eyes, 20), 0], eyes <= 20 ? 4 : 0, true]);
+    game().pourStones('lion', 'fishing', 0);
+    expect(laid()[1]).toBe(Math.min(blue, 90));
+    // (nothing of another skill, and nothing more of these)
+    const now = game().mosaic;
+    game().pourStones('lion', 'combat');
+    expect(game().mosaic).toBe(now);
+    game().layAsBefore(was);
+    expect(laid()).toEqual([0, 0]);
+  });
+
+  it('hang only once they are made, which puts no other shield on and no other floor down', () => {
+    useGameStore.setState({ xp: xpOf({ woodcutting: 10 }), inventory: { wood: 6, gold: 20 } });
+    game().pourStones('dragon', 'woodcutting');
+    expect(game().mosaic.poured.dragon).toBeUndefined();
+    game().makeThing('dragon');
+    expect(told).toEqual(['The picture of the Dragon hangs in your hall now, and waits for your stones.']);
+    expect(game().mosaic).toEqual({ ...FRESH_MOSAIC, made: ['dragon'] });
+    expect([game().inventory.wood, game().inventory.gold]).toEqual([0, 0]);
+    game().pourStones('dragon', 'woodcutting');
+    expect(partOf(game().mosaic, 'dragon', 'woodcutting')[0]).toBeGreaterThan(0);
   });
 });
 

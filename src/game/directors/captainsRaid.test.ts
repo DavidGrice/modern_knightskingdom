@@ -14,6 +14,7 @@ import { batterKeep } from '@/game/enemyAi/blows';
 import { fleesAt, speedOf } from '@/game/enemyAi/movement';
 import { ladderPull } from '@/game/enemyAi/climb';
 import { gotAway } from '@/game/plunder';
+import { NO_GIFTS } from '@/game/mosaic/gifts';
 import { playerState } from '@/game/playerState';
 import { useGameStore } from '@/game/store/gameStore';
 import { raiderLadderState } from '@/game/raiderLadder';
@@ -356,7 +357,7 @@ describe('the captain, badly hurt', () => {
 
   it('knocks down a wall under a name of their own', () => {
     const told = vi.fn();
-    batterKeep(hurt().data, { damageBuilding: told } as never, { buildingId: 'w0' } as never);
+    batterKeep(hurt().data, { damageBuilding: told, gifts: NO_GIFTS } as never, { buildingId: 'w0' } as never);
     expect(told).toHaveBeenCalledWith('w0', 12, 'was knocked down by Chieftain Ulf Longtooth', true);
   });
 

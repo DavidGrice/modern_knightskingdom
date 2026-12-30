@@ -22,6 +22,12 @@ export function partOf(m: Mosaic, id: PictureId, skill: SkillId): [laid: number,
   return [places.filter((place) => laid.has(place)).length, places.length];
 }
 
+/** whether a part of a picture is laid to its last stone */
+export function isLaid(m: Mosaic, id: PictureId, skill: SkillId): boolean {
+  const [laid, of] = partOf(m, id, skill);
+  return of > 0 && laid === of;
+}
+
 /** The places that a pour into a part of a picture would fill, as far as the stones reach: those nearest to `from` (a place
  *  of the picture; the middle one of those still open if nobody points anywhere), raggedly, as stones roll. */
 export function pourable(m: Mosaic, levels: Levels, id: PictureId, skill: SkillId, from?: number): number[] {

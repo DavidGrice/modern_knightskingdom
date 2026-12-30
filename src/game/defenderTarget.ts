@@ -28,6 +28,8 @@ export interface Watch {
   posted: boolean;
   /** he shoots, and holds his post for that: a blade goes down from it */
   bow: boolean;
+  /** so much farther he sees than others (metres), for the Lion in the great hall (mosaic/gifts.ts's guardEyesPlus) */
+  farther?: number;
 }
 
 const farFrom = ({ x, z }: Spot) => ({ mob }: EnemyData): number => Math.hypot(mob.x - x, mob.z - z);
@@ -44,7 +46,7 @@ function nearestFoe(foes: readonly EnemyData[], spot: Spot, within = Infinity): 
 }
 
 /** Whom of `foes` he fights; null: nobody. */
-export function defenderFoe(foes: readonly EnemyData[], { order, rally, me, player, range, posted, bow }: Watch): EnemyData | null {
+export function defenderFoe(foes: readonly EnemyData[], { order, rally, me, player, range, posted, bow, farther = 0 }: Watch): EnemyData | null {
   /** one the player has marked, the nearest to `spot` */
   const marked = (spot: Spot, reach: number) => (anyMarks() ? markedFoe(foes.filter(stillStands), farFrom(spot), reach) : null);
   // Rally: whoever comes within reach of the point he holds, the nearest to it first
@@ -53,6 +55,6 @@ export function defenderFoe(foes: readonly EnemyData[], { order, rally, me, play
   if (order === 'attack') return marked(me, Infinity) ?? nearestFoe(foes, player);
   // Follow watches the player's back; Scout sees farther; Patrol spots foes from wherever his rounds have him. For a mark he
   // goes some way, but with a post to hold he takes only whom he would fight anyway
-  return marked(me, !posted ? MARK_REACH : bow ? range : ENGAGE_RADIUS)
-    ?? nearestFoe(foes, order === 'follow' ? player : me, order === 'scout' ? SCOUT_EYES : ENGAGE_RADIUS);
+  return marked(me, !posted ? MARK_REACH : bow ? range : ENGAGE_RADIUS + farther)
+    ?? nearestFoe(foes, order === 'follow' ? player : me, (order === 'scout' ? SCOUT_EYES : ENGAGE_RADIUS) + farther);
 }

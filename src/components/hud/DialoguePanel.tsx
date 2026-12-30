@@ -55,6 +55,7 @@ export default function DialoguePanel() {
   const caravans = useGameStore((s) => s.caravans);
   const dispatchCaravan = useGameStore((s) => s.dispatchCaravan);
   const collectCaravan = useGameStore((s) => s.collectCaravan);
+  const caravanTimes = useGameStore((s) => s.gifts.caravanTimes);
   const haggler = useHaggler();
 
   const npc = npcId ? NPC_BY_ID[npcId] : null;
@@ -434,7 +435,7 @@ export default function DialoguePanel() {
                   <div className="q-name">🐎 Trade Caravan</div>
                   <div className="q-desc">
                     Load cargo and dispatch a caravan to {partnerName} — {Math.round(CARAVAN_MARKUP * 100 - 100)}%
-                    over the merchant&apos;s rate, back in about {Math.round((route?.etaMs ?? 0) / 60000)}m.
+                    over the merchant&apos;s rate, back in about {Math.round(((route?.etaMs ?? 0) * caravanTimes) / 60000)}m.
                   </div>
                   {carts <= 0 ? (
                     <div className="q-desc" style={{ fontStyle: 'italic' }}>
