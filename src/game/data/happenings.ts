@@ -245,6 +245,14 @@ export const HAPPENINGS: Readonly<Record<HappeningKind, Told>> = {
     guard: () => saying('I have heard your horn. Friends hear a horn, and so do others, so I would rather keep watch.', 'I will send you a cup.', 'Put it where I can see it. I keep watch over cups as well.', 'horn'),
     road: () => 'They say that you have called people to a feast. I must have been standing downwind of the wrong hill.',
   },
+  joust: {
+    chronicle: (h) => `You won ${(h.count ?? 1) > 1 ? `${h.count} jousts` : 'a joust'} against ${some(h)} at the Tourney Grounds.`,
+    village: [
+      (h) => saying(`You have won a joust against ${some(h)}! I tried it on a barrel this morning. The barrel won.`, 'A barrel sits very well.', 'That is what I told it. It did not even smile.', 'spear'),
+      (h) => saying(`They tell it all over the yard, how you beat ${some(h)} in the lists. In my story the horse can talk.`, 'What does it say?', 'It says "faster." It is not a clever horse, but it knows what it wants.', 'horse'),
+    ],
+    road: (h) => `So it was you who won against ${some(h)} in the lists! I would shake your hand, but I hear what it can do with a lance.`,
+  },
   founded: {
     chronicle: (h) => `You founded a settlement at ${there(h)}.`,
     village: [

@@ -14,6 +14,8 @@ import { inFrontOf, yawTo } from './facing';
 import { BURN_SECONDS, campBurn, resetCampBurn } from './hideoutCamp';
 import { sceneryIn } from './scenery';
 import { siegeState } from './siegeCamp';
+import { ASIDE, HALF, onCourse, PASS, REACH } from './tilt/course';
+import { LISTS, LISTS_WORLD } from './tilt/grounds';
 import { roomFor, within } from './solidGeometry';
 import { solidsIn } from './solids';
 import { useGameStore } from './store/gameStore';
@@ -76,6 +78,37 @@ describe('the Tourney Grounds', () => {
       expect([flag.x, flag.y, flag.z], place).toEqual([expect.closeTo(pole.x + 0.54, 9), expect.closeTo(pole.y + MADE.flagpole[1], 9), pole.z]);
     }
     expect(Math.abs(blue.z - richard.z)).toBeLessThan(Math.abs(red.z - richard.z));
+  });
+
+  /** what stands by the lists: the rail and its two pennants */
+  const lists = () => things(LISTS_WORLD).filter((t) => Math.abs(t.x - LISTS.x) < 2 && Math.abs(t.z - LISTS.z) < HALF);
+
+  it('have a rail along which one jousts, in one piece, with the horses\' way free on both sides of it and round its ends', () => {
+    const rails = lists().filter((t) => t.what === 'rail').sort((a, b) => a.z - b.z), [long, , deep] = MODELS.rail.size;
+    expect(rails.length).toBeGreaterThan(3);
+    for (const [i, rail] of rails.entries()) {
+      expect([rail.x, Math.abs(Math.sin(rail.turn))]).toEqual([LISTS.x, expect.closeTo(1, 9)]);
+      if (i) expect(rail.z - rails[i - 1].z).toBeCloseTo(long, 6);
+    }
+    const ends = [rails[0].z - long / 2, rails.at(-1)!.z + long / 2];
+    expect((ends[0] + ends[1]) / 2).toBeCloseTo(LISTS.z, 6);
+    // (it is between the two all the while they are as near to each other as a lance is long, and does not reach the ends of the course)
+    expect([ends[1] - LISTS.z > REACH, ends[1] - LISTS.z < HALF - 1]).toEqual([true, true]);
+    expect(deep / 2).toBeLessThan(ASIDE - 0.5);
+    expect(lists().filter((t) => t.what === 'flag').map((t) => [t.colour, t.z < LISTS.z])).toEqual([['#b03a2e', true], ['#2e5fb0', false]]);
+    for (const end of ['north', 'south'] as const) for (let far = 0; far < PASS; far += 0.25) {
+      const at = onCourse(end, far), rider = { x: LISTS.x + at.x, z: LISTS.z + at.z };
+      for (const pole of all(LISTS_WORLD, 'flagpole')) expect(apart(pole, rider), `${end}, ${far} m on`).toBeGreaterThan(0.6);
+    }
+  });
+
+  it('have no rail where the player has built on the horses\' way', () => {
+    const there = lists().length, built = (dx: number, dz: number) => {
+      useGameStore.setState({ buildings: [{ id: 'b', type: 'mc001', x: LISTS.x + dx, z: LISTS.z + dz, rot: 0, world: LISTS_WORLD }] });
+      return lists().length;
+    };
+    expect([built(0, 3), built(0, 40), built(12, 0), built(2, -16)]).toEqual([0, there, there, 0]);
+    useGameStore.setState({ buildings: [] });
   });
 });
 
@@ -265,8 +298,9 @@ describe('a plot that is claimed', () => {
     const before = ['template-01', 'template-02', 'template-03'].map(flags);
     useGameStore.setState({ claimedWorlds: plots });
     expect(['template-01', 'template-02', 'template-03'].map(flags)).toEqual([
-      [...before[0], [1010 + 1.8 + 0.54, 1020 + 2.4]], [...before[1], [1310 + 1.8 + 0.54, 990 + 2.4]], before[2],
+      [...before[0], [1010 + 1.8 + 0.54, 1020 + 2.4]], expect.arrayContaining([...before[1], [1310 + 1.8 + 0.54, 990 + 2.4]]), before[2],
     ]);
+    expect(flags('template-02')).toHaveLength(before[1].length + 1);
   });
 });
 

@@ -35,6 +35,7 @@ import CedricCamp from './CedricCamp';
 import HideoutCamp from './HideoutCamp';
 import SiegeCamp, { SiegeRunner } from './SiegeCamp';
 import BattleDome from './BattleDome';
+import Lists from './Lists';
 import Scenery from './Scenery';
 import DragonOmen from './DragonOmen';
 import DragonSiege from './DragonSiege';
@@ -133,6 +134,7 @@ export default function GameWorld() {
         <HideoutCamp />
         <SiegeCamp />
         <BattleDome />
+        <Lists />
         <DestinationScope />
         <DragonOmen />
         <DragonSiege />

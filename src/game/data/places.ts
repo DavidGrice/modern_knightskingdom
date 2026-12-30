@@ -40,6 +40,8 @@ export const WORLD_PLACES = {
     richard: at(358, 745, NORTH),
     redPennant: at(360, 505, NORTH),
     bluePennant: at(360, 695, NORTH),
+    /** the middle of the rail along which one jousts, on free sand west of the stand and the quintain */
+    lists: at(213, 600, NORTH),
     /** Richard's horse grazes up to 13 m from it */
     steed: at(640, 580, NORTH),
     hall: at(640, 830, NORTH),

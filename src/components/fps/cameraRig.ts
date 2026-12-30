@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import type { useAppStore } from '@/game/store/appStore';
 import type { useGameStore } from '@/game/store/gameStore';
 import { combatState } from '@/game/combat';
-import { ridingState } from '@/game/riding';
+import { seesFromWithin } from '@/game/riding';
 import { groundOnTheWay, homeGroundY, isBeneath } from '@/game/ground';
 import { destinationFloorAt } from '@/game/playerPhysics/floor';
 import { gameClock } from '@/game/clock';
@@ -92,7 +92,7 @@ function clearWay(st: ReturnType<typeof useGameStore.getState>, { x, y, z }: THR
  *  of the general on-foot preference — MountedHorse.tsx stands the horse under the camera so that a first-person view
  *  looks out over its mane; a third-person chase cam here would just show the rider from behind, defeating that entirely. */
 export function placeCamera(st: ReturnType<typeof useGameStore.getState>, camera: THREE.Camera, pos: { current: THREE.Vector3 }, yaw: { current: number }, pitch: { current: number }, dt: number): void {
-  if (st.cameraMode === 'third' && !ridingState.active) {
+  if (st.cameraMode === 'third' && !seesFromWithin()) {
     _eyeV.set(pos.current.x, pos.current.y - 0.2, pos.current.z);
     // G-14b · a ceremony is seen from one side: from right behind, the player stood between the camera and the King
     _camEuler.set(pitch.current, yaw.current + (st.ceremony ? CEREMONY_ASIDE : 0), 0, 'YXZ');

@@ -15,10 +15,17 @@
     "richard": {"x":26.85,"z":55.875,"half":1,"ground":0.979,"low":0,"high":0,"outside":0},
     "redPennant": {"x":27,"z":37.875,"half":0.3,"ground":0.979,"low":0,"high":0,"outside":0},
     "bluePennant": {"x":27,"z":52.125,"half":0.3,"ground":0.979,"low":0,"high":0,"outside":0},
+    "lists": {"x":15.975,"z":45,"half":1,"ground":0.979,"low":0,"high":0,"outside":0},
     "steed": {"x":48,"z":43.5,"half":14,"ground":0.979,"low":0,"high":0,"outside":0},
     "hall": {"x":48,"z":62.25,"half":4,"ground":0.979,"low":0,"high":0,"outside":0},
     "plot": {"x":57,"z":98.175,"half":14,"ground":0.979,"low":0,"high":0,"outside":0},
-    "before richard": {"x":26.85,"z":53.475,"half":1,"ground":0.979,"low":0,"high":0,"outside":0}
+    "before richard": {"x":26.85,"z":53.475,"half":1,"ground":0.979,"low":0,"high":0,"outside":0},
+    "the lists, -15 m along": {"x":15.975,"z":30,"half":3,"ground":0.979,"low":0,"high":0,"outside":0},
+    "the lists, -9 m along": {"x":15.975,"z":36,"half":3,"ground":0.979,"low":0,"high":0,"outside":0},
+    "the lists, -3 m along": {"x":15.975,"z":42,"half":3,"ground":0.979,"low":0,"high":0,"outside":0},
+    "the lists, 3 m along": {"x":15.975,"z":48,"half":3,"ground":0.979,"low":0,"high":0,"outside":0},
+    "the lists, 9 m along": {"x":15.975,"z":54,"half":3,"ground":0.979,"low":0,"high":0,"outside":0},
+    "the lists, 15 m along": {"x":15.975,"z":60,"half":3,"ground":0.979,"low":0,"high":0,"outside":0}
   },
   "template-03": {
     "arrival": {"x":88.875,"z":-36.173,"half":2,"ground":14.454,"low":0,"high":0,"outside":0},

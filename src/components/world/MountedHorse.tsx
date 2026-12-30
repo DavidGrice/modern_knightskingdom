@@ -43,7 +43,7 @@ export default function MountedHorse() {
     if (!g || !ridingState.active) return;
     // on the ground the player is on: their eye alone is higher in the saddle (riding.ts's eyeHeight)
     g.position.set(playerState.x, playerState.y, playerState.z);
-    g.rotation.y = figureTurn(playerState.yaw);
+    g.rotation.y = figureTurn(ridingState.heading ?? playerState.yaw);
 
     // gait from real displacement, so it never disagrees with how fast the
     // ground is actually going by

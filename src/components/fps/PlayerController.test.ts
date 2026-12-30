@@ -5,19 +5,28 @@ import { createElement as h, Fragment, useState } from 'react';
 import * as THREE from 'three';
 import { gameClock } from '@/game/clock';
 import { leaveEngine, manEngine } from '@/game/crew';
+import { NPC_BY_ID } from '@/game/data/npcs';
+import { EYE_HEIGHT } from '@/game/data/world';
 import { figureTurn } from '@/game/facing';
+import { mountGround, unmountGround } from '@/game/ground';
 import { playerState } from '@/game/playerState';
-import { eyeHeight, horses, mountHorse, registerHorse, resetRiding } from '@/game/riding';
+import { eyeHeight, horses, mountHorse, registerHorse, resetRiding, ridingState } from '@/game/riding';
 import { useGameStore } from '@/game/store/gameStore';
 import { aimState } from '@/game/targeting';
+import { LISTS, LISTS_WORLD } from '@/game/tilt/grounds';
+import { rider, tiltOffer } from '@/game/tilt/lists';
+import { joustNow, useLists } from '@/game/tilt/now';
 import type { PlacedBuilding } from '@/game/types';
+import { SADDLE_Y } from '@/lib/horses';
+import { plate } from '@/testing/ground';
 import { mountScene, type Mounted } from '@/testing/scene';
+import { begin } from '@/testing/session';
 import MountedHorse from '../world/MountedHorse';
 import WorldTicker from '../world/WorldTicker';
 import { useWorldFrame } from '../world/useWorldFrame';
 import PlayerController from './PlayerController';
 
-vi.mock('@/lib/audio', () => ({ audio: { play() {}, playAt() {}, setLoop() {}, panOf: () => 0 } }));
+vi.mock('@/lib/audio', () => ({ audio: { play() {}, playAt() {}, setLoop() {}, stopVoice() {}, panOf: () => 0 } }));
 vi.mock('../world/RiggedProp', () => ({ default: ({ assetId }: { assetId: string }) => h('object3D', { name: assetId }) }));
 
 /** the browser's window, as far as the controller looks at it: who listens to what */
@@ -26,7 +35,7 @@ const browser = {
   addEventListener: (type: string, hear: (e: unknown) => void) => void (ears.get(type) ?? ears.set(type, new Set()).get(type)!).add(hear),
   removeEventListener: (type: string, hear: (e: unknown) => void) => void ears.get(type)?.delete(hear),
 };
-const press = (code: string) => ears.get('keydown')!.forEach((hear) => hear({ code }));
+const press = (code: string) => ears.get('keydown')!.forEach((hear) => hear({ code })), letGo = (code: string) => ears.get('keyup')!.forEach((hear) => hear({ code }));
 
 beforeAll(() => { vi.stubGlobal('window', browser); vi.stubGlobal('document', { ...browser, hasFocus: () => false }); });
 afterAll(() => { vi.unstubAllGlobals(); });
@@ -41,6 +50,9 @@ afterEach(async () => {
   vi.restoreAllMocks();
   await game.unmount();
   resetRiding();
+  useLists.setState({ joust: null });
+  useGameStore.setState({ cameraMode: 'fps', destination: null });
+  unmountGround();
   for (const id of Object.keys(horses)) delete horses[id];
   vi.useRealTimers();
 });
@@ -99,6 +111,53 @@ it('stands still at a siege engine, whatever keys are down: nor does the figure 
   leaveEngine();
   await game.frames(1, 1 / 60);
   expect([playerState.speed, playerState.z < 60.1 && playerState.z > 59.8], 'back where they were, and on').toEqual([4, true]);
+});
+
+it('is taken along by the horse in a joust, whatever keys are down, and it goes its own way; thrown off, they see the sky from the sand in either view', async () => {
+  registerHorse('horse2', '/assets/props/creatures/l7339200.glb', 1300, 1000, LISTS_WORLD);
+  begin({ destination: LISTS_WORLD, completedQuests: [NPC_BY_ID.richard.revealAfterQuest!], cameraMode: 'third' });
+  mountGround(LISTS_WORLD, plate(LISTS.x, 3, LISTS.z, 60));
+  vi.spyOn(Math, 'random').mockReturnValue(0.01); // (so good a blow of his unseats them)
+  tiltOffer(useGameStore.getState())!.accept!();
+  game = await mountScene(h(Fragment, null, h(MountedHorse), h(PlayerController), h(WorldTicker)));
+  await game.change(() => { vi.advanceTimersByTime(130); });
+  press('KeyS');
+  const { tilt } = joustNow()!, eyes = (up: number) => expect.closeTo(3 + up, 6);
+  for (let i = 0; i < 400; i++) {
+    await game.frames(1, 1 / 60);
+    if (tilt.met) break;
+    const horse = game.scene.getObjectByName('l7339200')!.parent!, { x, z, yaw } = rider(tilt, 'mine');
+    expect([playerState.x, playerState.z, horse.position.x, horse.position.z]).toEqual([x, z, x, z]);
+    expect(horse.rotation.y).toBeCloseTo(figureTurn(yaw), 9);
+    expect(game.camera.position.y).toEqual(eyes(SADDLE_Y + EYE_HEIGHT));
+  }
+  await game.frames(20, 1 / 60);
+  expect([ridingState.active, game.camera.position.y, playerState.y]).toEqual([false, eyes(0.45), eyes(0)]);
+  expect(game.camera.rotation.x).toBeGreaterThan(0.4);
+  await game.frames(400, 1 / 60);
+  expect([joustNow(), ridingState.thrown]).toEqual([null, null]);
+  // (on their feet again, and seen from behind, as they have it)
+  expect(Math.hypot(game.camera.position.x - playerState.x, game.camera.position.z - playerState.z)).toBeGreaterThan(1);
+});
+
+it('begins a joust from the saddle with a press that does not run on into leaving it, however long the key is held', async () => {
+  registerHorse('horse2', '/assets/props/creatures/l7339200.glb', 1300, 1000, LISTS_WORLD);
+  begin({ destination: LISTS_WORLD, completedQuests: [NPC_BY_ID.richard.revealAfterQuest!] });
+  mountGround(LISTS_WORLD, plate(LISTS.x, 3, LISTS.z, 60));
+  mountHorse('horse2');
+  Object.assign(playerState, { x: NPC_BY_ID.richard.x, z: NPC_BY_ID.richard.z + 3 });
+  game = await mountScene(h(Fragment, null, h(PlayerController), h(WorldTicker)));
+  await game.change(() => { vi.advanceTimersByTime(130); });
+  await game.frames(3, 1 / 60);
+  expect(useGameStore.getState().prompt?.words).toBe('Joust with Richard');
+  press('KeyE');
+  await game.frames(120, 1 / 60);
+  expect([!!joustNow(), ridingState.active, useGameStore.getState().prompt?.words]).toEqual([true, true, 'Leave the joust']);
+  letGo('KeyE');
+  await game.frames(3, 1 / 60);
+  press('KeyE');
+  await game.frames(60, 1 / 60);
+  expect([joustNow(), ridingState.active]).toEqual([null, false]);
 });
 
 it('looks at nobody any more once the view from above has taken their place', async () => {

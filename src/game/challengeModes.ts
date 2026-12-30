@@ -254,15 +254,10 @@ export function tickDefend(
 }
 
 // ---------------------------------------------------------------------------
-// Joust Gauntlet — the one genuinely novel mechanic (no existing joust logic
-// generalizes: gameStore.ts's joustRichard() is entirely bespoke to the
-// scripted Richard duel — a mount, a gallop flag, and a one-shot distance
-// roll, none of which exist as a reusable system). Ride/run through
+// Joust Gauntlet — nothing of the joust with Richard (tilt/), who rides at the player with a lance. Ride/run through
 // JOUST_RING_COUNT rings in sequence, each with its own short active window;
 // hitting a ring while it's "hot" scores precision by how early the hit
-// landed, generalizing joustRichard's own distance-based precision idea into
-// a timing one (no lance/mount mechanic exists to reuse for the distance
-// version). Only challenge-4 gets this — the most novel of the three, not
+// landed. Only challenge-4 gets this — the most novel of the three, not
 // worth duplicating onto a second ground per this wave's own scope call.
 export const JOUST_RING_COUNT = 5;
 export const JOUST_TIME_MS = 45_000;

@@ -29,6 +29,8 @@ import { dropAim, pinNameplate, readAim } from './aimReadout';
 import { useFovEase, placeCamera } from './cameraRig';
 import { relocate, standBeforeKing, standStill, stepDown, flyPhoto, crewEngine, walk, photoReturn, keepFloorTrack } from '@/game/playerPhysics/locomotion';
 import { newFloorTrack } from '@/game/playerPhysics/vertical';
+import { joustNow } from '@/game/tilt/now';
+import { rideTheLists } from '@/game/tilt/lists';
 import { holdToAct, dropHold } from '@/game/interaction/holdToAct';
 import { courtBarks } from '@/game/courtBarks';
 import { MAX_STEP_S } from '@/game/clock';
@@ -135,11 +137,14 @@ export default function PlayerController() {
     if (!frozen) {
       keyboardLook(keys, kb, yaw, pitch, dt);
       camera.rotation.set(pitch.current, yaw.current, 0);
-      keepFloorTrack(!st.photoMode && !crewState.engineId, walked, floorTrack);
+      keepFloorTrack(!st.photoMode && !crewState.engineId && !joustNow(), walked, floorTrack);
       if (st.photoMode) {
         flyPhoto(camera, pos, kb, keys, isDown, dt);
       } else if (crewState.engineId) {
         crewEngine(st, pos, yaw, grounded, vel, crewCooldown, dt);
+      } else if (joustNow()) {
+        rideTheLists(pos, yaw, pitch, dt);
+        camera.rotation.set(pitch.current, yaw.current, 0);
       } else {
         walk(st, kb, isDown, pos, yaw, vel, grounded, wasOnOpenGround, floorTrack, arenaDamageTimer, stepTimer, dt);
         // G-09 · the court protests a walk into them and mutters at a player idle beside them (game/courtBarks.ts)

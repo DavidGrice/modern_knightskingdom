@@ -30,6 +30,14 @@ describe('the list of what happened', () => {
     expect(remember([wall, dragon], shed)).toHaveLength(3);
   });
 
+  it('counts the jousts of a day against the same man as one entry', () => {
+    const won: Happening = { kind: 'joust', day: 4, name: 'Richard' };
+    const list = remember(remember([], won), won);
+    expect(list).toEqual([{ ...won, count: 2 }]);
+    expect([won, ...list].map((h) => HAPPENINGS.joust.chronicle(h))).toEqual(['You won a joust against Richard at the Tourney Grounds.', 'You won 2 jousts against Richard at the Tourney Grounds.']);
+    expect([remember(list, { ...won, day: 5 }), remember(list, { ...won, name: 'Somebody else' }), remember(list, { kind: 'fell', day: 4, name: 'Richard' })].map((l) => l.length)).toEqual([2, 2, 2]);
+  });
+
   it('has news for three days', () => {
     const list: Happening[] = [{ kind: 'raidLost', day: 3 }, { kind: 'raidWon', day: 5 }];
     const news = (today: number) => newsIn(list, today).map(({ kind }) => kind);

@@ -14,6 +14,7 @@ import { playerState } from './playerState';
 import { topUnder } from './solidGeometry';
 import { solidsIn } from './solids';
 import { useGameStore, type GameState } from './store/gameStore';
+import { joustNow } from './tilt/now';
 import { TRIALS, startTrial, trialOf, trialRunning } from './trials';
 
 export interface Offer {
@@ -40,6 +41,7 @@ const couldLiveHere = (at: string): boolean => {
 /** what is offered to the player where they are, or null */
 export function offerOf(st: Pick<GameState, 'destination' | 'claimedWorlds' | 'claimWorld' | 'notify' | 'buildings' | 'chronicle' | 'inventory' | 'interior'>): Offer | null {
   const at = st.destination;
+  if (joustNow()) return null; // (nothing else may come of a key pressed in the lists)
   if (!at) return feastOffer(st);
   if (isNobodys(at)) return null;
   if (!st.claimedWorlds[at]) {

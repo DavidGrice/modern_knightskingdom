@@ -80,7 +80,7 @@ describe('an errand', () => {
     clasps: /^Close a clasp on the floor of your great hall$/, patterns: /^Wear a shield with .*\bpatterns on it$/,
   };
   const DONE: Partial<Record<SideQuestDef['kind'], RegExp>> = {
-    joust: /^Land .*\bsolid hits when you joust\b/, duel: /^Win .*\bduels\b.*\bPrincess Storm\b/,
+    joust: /^Land .*\bhits with the lance when you joust\b/, duel: /^Win .*\bduels\b.*\bPrincess Storm\b/,
     caravan: /^Send a trade caravan safely from one of your settlements to another$/, defend: /^Wait at your settlement .* at night and beat the raiders$/,
   };
 

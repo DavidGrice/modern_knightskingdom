@@ -31,6 +31,7 @@ import { useAppStore } from '@/game/store/appStore';
 import { noteInputDevice } from '@/game/inputMode';
 import { act, pressed } from '@/game/hotkeys';
 import { inPlay } from '@/game/inPlay';
+import { joustNow } from '@/game/tilt/now';
 import { pointerLockActive } from '@/game/pointerLock';
 import { gameClock } from '@/game/clock';
 import { useWorldFrame } from '../world/useWorldFrame';
@@ -60,6 +61,8 @@ function startAttack(st: GameState) {
   // crewing a siege engine: the attack button looses the ENGINE, not
   // your sword (crewEngine, game/playerPhysics/locomotion.ts, reads lmbDown)
   if (crewState.engineId) return;
+  // (nor is a sword drawn with a lance in the hand: that strikes of itself, tilt/lists.ts)
+  if (joustNow()) return;
   if (ranged === 'longbow') {
     combatState.drawStart = gameClock.now();
   } else if (ranged) {
@@ -91,7 +94,7 @@ function letGo() {
 
 /** RMB-down / touch-block-down. */
 function startBlock() {
-  if (activeRanged()) combatState.aiming = true;
+  if (activeRanged() && !joustNow()) combatState.aiming = true;
   else {
     combatState.blocking = true;
     // Wave 40 (A6) · the rising edge of a real held block — damagePlayer's
