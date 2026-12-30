@@ -6,7 +6,7 @@ import { foe } from '@/testing/foes';
 import { plate } from '@/testing/ground';
 import { begin, game } from '@/testing/session';
 import { gameClock } from '../clock';
-import { useEnemyStore } from '../combat';
+import { combatState, useEnemyStore } from '../combat';
 import { GUILDS } from '../data/guilds';
 import { CEDRIC_REVEAL_QUEST, SPAWN } from '../data/world';
 import { CHALLENGE_DESTINATIONS, OWN_DESTINATIONS, WORLD_DESTINATION_BY_ID, WORLD_DESTINATIONS } from '../data/worlds';
@@ -30,7 +30,8 @@ const forget = () => {
   for (const id of Object.keys(horses)) delete horses[id];
   dungeonState.layout = null;
   worldEnv.time = DAY;
-  Object.assign(playerState, { x: SPAWN[0], z: SPAWN[2], yaw: 0 });
+  Object.assign(playerState, { x: SPAWN[0], z: SPAWN[2], yaw: 0, pendingTeleport: null });
+  combatState.teleportTo = null;
 };
 beforeEach(() => { forget(); begin({ nodes: [], buildings: [] }); worldEnv.time = DAY; });
 afterEach(forget);
@@ -68,6 +69,21 @@ describe('what it shows', () => {
     expect((['land', 'whole', 'marks', 'names', 'you'] as const).filter((part) => chart(later)[part] !== later[part])).toEqual(['land', 'names']);
   });
 
+  it('stays all of it as it was while the player is on their way to another place, for they are at neither of the two then', () => {
+    const home = chart();
+    useGameStore.setState({ destination: 'template-02' });
+    playerState.pendingTeleport = { x: 1300, z: 1000 };
+    expect(chart(home)).toBe(home);
+    expect(chart().land).not.toBe(home.land); // (whoever has no map yet gets one)
+    playerState.pendingTeleport = null;
+    combatState.teleportTo = [1300, 1000];
+    expect(chart(home)).toBe(home);
+    combatState.teleportTo = null;
+    Object.assign(playerState, { x: 1300, z: 1000 });
+    expect(chart(home)).not.toBe(home);
+    expect(chart(home).you).toMatchObject({ x: 1300, z: 1000 });
+  });
+
   it('has the foes who are about, as far off as one sees on the round map at the most, and whoever is marked wherever he is', () => {
     playerState.x = 0; playerState.z = 0;
     foe(150, 0);
@@ -93,7 +109,7 @@ describe('the names on it', () => {
     const { names } = chart(), of = names.map((one) => NAMED.indexOf(one.of));
     expect(of).toEqual([...of].sort());
     expect(new Set(names.map((one) => one.of))).toEqual(new Set(NAMED));
-    expect(names[0]).toEqual({ id: 'Your keep 1', name: 'Your keep', of: 'castle', x: 40, z: -30, half: [0, 0] });
+    expect(names[0]).toEqual({ id: 'Your keep 1', name: 'Your keep', of: 'castle', x: 40, z: -30, half: [8, 8] }); // (as far as its foundation reaches)
     for (const name of ['The signpost', "The merchant's camp", 'Alric', 'Beda', 'The Old Quarry', 'West Fell', 'The pond', 'The Tavern', "Alric's Hut"]) expect(names.map((one) => one.name)).toContain(name);
   });
 

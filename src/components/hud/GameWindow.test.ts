@@ -39,7 +39,7 @@ describe('a window over the world', () => {
     useAppStore.setState({ settings: { ...settings, keybinds: { ...settings.keybinds, quests: 'KeyQ' } } });
     show();
     const row = within(screen.getByRole('navigation', { name: 'Windows' })), buttons = row.getAllByRole('button');
-    expect(buttons.map((it) => it.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['Satchel I', 'Crafting C', 'Quests Q', 'Abilities K', 'Roster N', 'Lore L']);
+    expect(buttons.map((it) => it.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['Satchel I', 'Crafting C', 'Quests Q', 'Abilities K', 'Roster N', 'Lore L', 'Map M']);
     expect(buttons.filter((it) => it.getAttribute('aria-current') === 'page').map((it) => it.textContent)).toEqual(['Abilities K']);
     WINDOWS.forEach(({ id }, i) => {
       fireEvent.click(buttons[i]);

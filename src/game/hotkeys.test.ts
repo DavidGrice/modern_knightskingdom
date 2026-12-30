@@ -100,7 +100,7 @@ describe('the keys\' table', () => {
     expect(acts).toEqual({
       inventory: 'play panel build', craft: 'play panel build', quests: 'play panel build', skills: 'play panel build',
       emotes: 'play panel', roster: 'play panel', lore: 'play panel', bestiary: 'play panel', camera: 'play panel',
-      build: 'play build', minimap: 'play', scan: 'play', tactics: 'play', photoMode: 'play', help: 'play', swapWeapon: 'play',
+      minimap: 'play panel build', build: 'play build', scan: 'play', tactics: 'play', photoMode: 'play', help: 'play', swapWeapon: 'play',
       sword: 'play', halberd: 'play', spear: 'play', crossbow: 'play', longbow: 'play', accept: 'play', mark: 'play',
     });
   });
@@ -117,22 +117,14 @@ describe('the keys\' table', () => {
     expect(canDo('dance')).toBe(false);
   });
 
-  it('the map shows more of the land at one press of its key and less at the next, but not behind a window', () => {
-    const reach = () => useAppStore.getState().settings.mapReach;
-    expect(reach()).toBe('near');
-    tap('KeyM');
-    expect(reach()).toBe('far');
-    useGameStore.setState({ panel: 'crafting' });
-    tap('KeyM');
-    expect(reach()).toBe('far');
-    useGameStore.setState({ panel: 'none' });
-    tap('KeyM');
-    expect(reach()).toBe('near');
-  });
-
-  it('and not where one is shown all of a place, however far the map is set to show', () => {
-    const at = (st: Partial<GameState>) => HOTKEYS.minimap.when({ ...game(), ...st });
-    expect([at({ interior: 'h1' }), at({ destination: 'arena' }), at({ destination: 'dungeon' }), at({ destination: 'template-02' })]).toEqual([false, false, true, true]);
+  it('the large map is a window like the others: M opens it wherever one is, and shuts it', () => {
+    for (const at of [{}, { destination: 'template-02' }, { interior: 'h1' }, { destination: 'arena' }, { buildMode: true }] as Partial<GameState>[]) {
+      useGameStore.setState({ interior: null, destination: null, buildMode: false, ...at });
+      tap('KeyM');
+      expect(game().panel).toBe('map');
+      tap('KeyM');
+      expect(game().panel).toBe('none');
+    }
   });
 
   it('the build view opens at home and on land the player holds, never in a room', () => {

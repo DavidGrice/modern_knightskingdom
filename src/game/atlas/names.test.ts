@@ -86,13 +86,13 @@ describe('what has a name on the large map', () => {
     expect(names().filter(({ name }) => [...GROUNDS, ...CULTIVATED_PLOTS, ...TERRAIN_REGIONS].some((one) => one.name === name))).toHaveLength(GROUNDS.length + CULTIVATED_PLOTS.length + TERRAIN_REGIONS.length);
   });
 
-  it('are houses that stand, by who lives there, but no keep, for that has a pin, and nothing without a door', () => {
+  it('are houses that stand, by who lives there: no keep, for that has a pin, no tower, no hut that nobody lives in, and nothing without a door', () => {
     const buildings = [
-      built('tavern', 0, 0), built('stable', 20, 0, { rot: 1 }), built('hut', 40, 0, { owner: 'v1' }), built('hut', 50, 0), built('hut', 60, 0, { built: 0.5 }), built('keep', 80, 0), built('stonewall', 90, 0),
+      built('tavern', 0, 0), built('stable', 20, 0, { rot: 1 }), built('hut', 40, 0, { owner: 'v1' }), built('hut', 50, 0), built('hut', 55, 0, { owner: 'gone' }), built('hut', 60, 0, { owner: 'v1', built: 0.5 }), built('keep', 80, 0), built('tower', 85, 0), built('stonewall', 90, 0),
       built('tavern', 3100, 1000, { world: 'template-08' }),
     ];
     const houses = names({ buildings, villagers: [{ id: 'v1', name: 'Anna', job: 'idle' }] }).filter(({ of, id }) => of === 'house' && buildings.some((b) => b.id === id));
-    expect(houses.map(({ name }) => name)).toEqual(['The Tavern', 'The Stable', "Anna's Hut", 'The Hut']);
+    expect(houses.map(({ name }) => name)).toEqual(['The Tavern', 'The Stable', "Anna's Hut"]);
     const [, stable] = houses, upright = namesIn({ ...game(), buildings: [built('stable', 0, 0)] }).at(-1)!;
     expect([...stable.half!].reverse()).toEqual(upright.half);
     expect(names({ destination: 'template-08' }).filter(({ of }) => of === 'house').map(({ name, x }) => [name, x])).toEqual([['The Tavern', 3100]]);

@@ -64,7 +64,7 @@ function Legend({ chart, look }: { chart: RefObject<Chart>; look: Gaze }) {
 function Looking({ look }: { look: Gaze }) {
   const [nearer, farther] = useReading(() => [look.canStep(1), look.canStep(-1)]), box = useRef<HTMLDivElement>(null);
   // (whoever has come to the last step with the keyboard is on the button that leads back, for one that does nothing any more loses it)
-  useLayoutEffect(() => { if (box.current!.querySelector(':focus:disabled')) box.current!.querySelector<HTMLElement>(':enabled')!.focus(); }, [nearer, farther]);
+  useLayoutEffect(() => { if (box.current!.querySelector(':focus:disabled')) box.current!.querySelector<HTMLElement>('button:not(:disabled)')!.focus(); }, [nearer, farther]);
   return (
     <div ref={box} className="map-looks" role="group" aria-label="Look at it">
       <Button mark="plus" aria-label="From nearer" disabled={!nearer} onClick={() => look.step(1, performance.now())} />
