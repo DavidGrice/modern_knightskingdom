@@ -64,6 +64,8 @@ export interface Folk extends NavAgent, Watch, OnFoot {
   held?: 'handsUp' | 'bound' | 'seated';
   /** how high what they sit on is over the ground (metres), if it is not a bench of the road's */
   seat?: number;
+  /** a cup in their right hand */
+  cup?: boolean;
   region: string | null;
   /** the way they look when nobody is by */
   post: number;

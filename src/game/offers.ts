@@ -1,4 +1,5 @@
-// What a place offers whoever comes to it: its ground, to claim it for the kingdom, and then, at a challenge ground, its trial.
+// What a place offers whoever comes to it: its ground, to claim it for the kingdom, and then, at a challenge ground, its trial; and
+// the fire at home a feast (feast/feast.ts).
 // One offer at a time. The HUD names it beside its key (components/hud/Offer.tsx); held for a moment, that key takes it up
 // (hotkeys.ts, and for a pad components/fps/GamepadMenuController.tsx), or on a touch screen a tap on the words.
 //
@@ -6,6 +7,7 @@
 import type { MarkName } from '@/lib/marks';
 import { inSentence } from '@/lib/words';
 import { isOwnPlace, WORLD_DESTINATION_BY_ID } from './data/worlds';
+import { feastOffer } from './feast/feast';
 import { getMountedRegion, sampleTemplateGroundY, visitedValley } from './ground';
 import { inPlay } from './inPlay';
 import { playerState } from './playerState';
@@ -36,9 +38,10 @@ const couldLiveHere = (at: string): boolean => {
 };
 
 /** what is offered to the player where they are, or null */
-export function offerOf(st: Pick<GameState, 'destination' | 'claimedWorlds' | 'claimWorld' | 'notify'>): Offer | null {
+export function offerOf(st: Pick<GameState, 'destination' | 'claimedWorlds' | 'claimWorld' | 'notify' | 'buildings' | 'chronicle' | 'inventory' | 'interior'>): Offer | null {
   const at = st.destination;
-  if (!at || isNobodys(at)) return null;
+  if (!at) return feastOffer(st);
+  if (isNobodys(at)) return null;
   if (!st.claimedWorlds[at]) {
     // (its ground comes some frames after the player does: a plot laid out before that would lie at the wrong height)
     return getMountedRegion() !== at || !couldLiveHere(at) ? null : {

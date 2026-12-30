@@ -43,6 +43,8 @@ export interface Life {
   indoors: boolean;
   /** 'in': in the tavern just now; 'there': it is where they go in the evening; null: there is none, or they do not go to it */
   tavern: 'in' | 'there' | null;
+  /** 'on': they are at one; 'missed': there could be one at their fire, and there has been none these last days; null: neither */
+  feast: 'on' | 'missed' | null;
   hour: 'day' | 'evening' | 'night';
 }
 
@@ -164,4 +166,11 @@ export const TOPICS: Readonly<Record<string, (l: Life) => Saying[]>> = {
     saying('In the evening we all go to the tavern. My nose is there already. It never waits for the rest of me.', 'It is still early.', 'Tell that to my nose. It does not know what time it is.', 'bread'),
     saying('Bess has two rules in her tavern: nobody goes home hungry, and nobody sings before the second cup.', 'Which one do you like better?', 'The first. But if I ever begin to sing, everybody else will be glad of the second.', 'bread'),
   ]),
+
+  feast: ({ feast, supper }) => (feast === 'on' ? [
+    saying('This is what I call a good day. I came for the food, and I am staying for the song.', 'Do you like the songs?', 'All that I know the words of. And of the others I like the end.', 'horn'),
+    saying('One of the guests asked me who lives here. I said that I do. I felt very tall as I said it.', 'You do live here.', 'I know. But now somebody else knows it too.', 'people'),
+  ] : feast === 'missed' && supper === 'fed' ? [
+    wish('Do you know what this place needs? A feast. With guests and flags and somebody who sings too loudly.', 'What would it take?', 'Ten dishes from your stores and a dry day. Stand by the fire before the evening comes, and blow your horn.', 'horn'),
+  ] : []),
 };

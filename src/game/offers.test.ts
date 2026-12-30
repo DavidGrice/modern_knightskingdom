@@ -6,11 +6,14 @@ import { defendChallengeState, gatherChallengeState, joustChallengeState } from 
 import { CASTLE_AT } from './data/castles';
 import { DEFAULT_KEYBINDS } from './data/keybinds';
 import { OWN_DESTINATIONS, TEMPLATE_ARRIVAL_SPAWN, WORLD_DESTINATIONS } from './data/worlds';
+import { addFolk, removeFolk } from './encounters/folk';
+import { worldEnv } from './env';
 import { mountGround, unmountGround } from './ground';
 import { dropKeys, pressKey, releaseKey } from './hotkeys';
 import { HOLD_MS, holdOffer, letOfferGo, offerHeld, offerOf } from './offers';
 import { playerState, resetPlayerState } from './playerState';
 import { useGameStore } from './store/gameStore';
+import type { FigureLook } from './types';
 import { TRIALS } from './trials';
 
 const HERO = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
@@ -90,6 +93,25 @@ describe('what a place offers', () => {
     }
     const claimable = WORLD_DESTINATIONS.filter((d) => { come(d.id); return offerOf(game()) !== null; });
     expect(claimable).toHaveLength(WORLD_DESTINATIONS.length);
+  });
+
+  it('is a feast by the fire at home, unless somebody of the road stands so near that he may offer something himself', () => {
+    game().newGame(HERO);
+    useGameStore.setState({ inventory: { bread: 10 }, buildings: [{ id: 'f', type: 'campfire', x: 2, z: 2, rot: 0, built: 1 }] });
+    Object.assign(playerState, { x: 2, z: 4 });
+    worldEnv.time = 0.5;
+    expect(offerOf(game())).toMatchObject({ mark: 'horn', words: 'Call a feast' });
+    const near = addFolk({ name: 'Bram', what: 'a peddler', look: {} as FigureLook }, { x: 4, z: 6 }, null, 0, { do: 'stand' });
+    near.offers = { label: 'Talk to Bram', take: () => {} };
+    expect(offerOf(game())).toBeNull();
+    near.z = 14;
+    expect(offerOf(game())?.words).toBe('Call a feast');
+    playerState.z = 12;
+    expect(offerOf(game())).toBeNull(); // (away from the fire)
+    removeFolk([near]);
+    useGameStore.setState({ inventory: { bread: 9 } });
+    playerState.z = 4;
+    expect(offerOf(game())).toBeNull();
   });
 
   it('is its trial at a challenge ground that is claimed, but not while that runs', () => {

@@ -25,7 +25,7 @@ beforeEach(() => {
 });
 
 it('names what they have, what that does for their work with their supper in it, and what they would like', () => {
-  expect(says(WAT)).toBe('Content with a fire in the evening and quiet days: works 2% faster for it. Would like a hut of their own, supper and a seat at a long table.');
+  expect(says(WAT)).toBe('Content with a fire in the evening and quiet days: works 2% faster for it. Would like a hut of their own, supper, a seat at a long table and a feast.');
   // (a tenth less time for the supper, and a hundredth for each of the three)
   expect(says({ ...WAT, ateOn: 9 })).toContain('Content with supper, a fire in the evening and quiet days: works 13% faster for it.');
 });

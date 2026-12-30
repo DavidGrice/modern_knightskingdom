@@ -12,6 +12,7 @@ import { bedFor, isHut } from './beds';
 import { newsIn } from './chronicle';
 import { gameClock } from './clock';
 import { BUILDABLE_BY_ID } from './data/buildables';
+import { isMerry } from './data/feast';
 import { HAPPENINGS } from './data/happenings';
 import { KEEP_PART_BY_ID } from './data/keep';
 import { villagerConfig } from './data/villagerLooks';
@@ -23,15 +24,17 @@ import { closeTalk, openTalk, sayings } from './encounters/talk';
 import type { Choice } from './encounters/types';
 import { nameOfWorld } from './encounters/ways';
 import { seasonOf, worldEnv } from './env';
+import { feastNow } from './feast/now';
 import { isBetween } from './guardPost';
 import { majorEventOn, type MajorEvent } from './majorEvents';
 import { buildingBase } from './repair';
 import { siteById, siteRuinIn } from './sites/sites';
 import { useGameStore, type GameState } from './store/gameStore';
-import { eatsHere, hasSeat, isFed, isServed, nextMeal, tavernAt } from './supper';
+import { eatsHere, hasSeat, hearth, isFed, isServed, nextMeal, tavernAt } from './supper';
 import { inWorld, isBuilt, type Villager } from './types';
 import { villagerCombatState } from './villagerCombat';
 import { villagerMobs } from './villagerMobs';
+import { FEAST, workSignals } from './workSignal';
 
 /** so many things somebody has to say at one time */
 const AT_A_TIME = 4;
@@ -63,12 +66,14 @@ function ruinIn(world: string | null, st: GameState): string | null {
 export function lifeOf(who: Villager, st: GameState = useGameStore.getState()): Life {
   const world = livesIn(who), there = st.buildings.filter((b) => inWorld(b, world)), bed = bedFor(who, st), { time } = worldEnv, kind = JOB_NODE_KIND[who.job];
   const house = villagerMobs[who.id]?.indoors, tavern = eatsHere(who) ? tavernAt(st.buildings) : null;
+  // (they have had their supper of the day as the horn is blown, but nobody gives thanks for it on the way to the table)
+  const feast = eatsHere(who) ? feastNow()?.part : undefined;
   return {
     who,
     friend: friendOf(who, st),
     ruin: ruinIn(world, st),
     sleeps: who.job === 'defender' ? null : !bed ? 'none' : bed.owner !== who.id ? null : isHut(bed) ? 'hut' : 'bed',
-    supper: !eatsHere(who) || !isServed(st.buildings) ? null : isFed(who) ? 'fed' : nextMeal(st.inventory) ? null : 'wanting',
+    supper: !eatsHere(who) || feast === 'comes' || !isServed(st.buildings) ? null : isFed(who) ? 'fed' : nextMeal(st.inventory) ? null : 'wanting',
     seat: hasSeat(who, st) || !!villagerMobs[who.id]?.sits,
     has: (type) => there.some((b) => b.type === type && isBuilt(b)),
     toBuild: there.some((b) => !isBuilt(b)) || !!siteRuinIn(st, world),
@@ -78,6 +83,7 @@ export function lifeOf(who: Villager, st: GameState = useGameStore.getState()): 
     mist: worldEnv.mist,
     indoors: !!house,
     tavern: !tavern ? null : house === tavern.id ? 'in' : 'there',
+    feast: feast === 'eats' && workSignals[who.id]?.kind === FEAST ? 'on' : eatsHere(who) && hearth(st.buildings) && !isMerry(st.chronicle, worldEnv.dayCount) ? 'missed' : null,
     hour: isWorkingHours(time) ? 'day' : isBedtime(time) ? 'night' : 'evening',
   };
 }
@@ -89,8 +95,9 @@ function newsBy(who: Villager, { chronicle }: GameState): Saying | null {
   for (const h of newsIn(chronicle, worldEnv.dayCount)) {
     const told = HAPPENINGS[h.kind];
     if (!told) continue; // (written by a newer game than this one)
-    const { village, self, road, settlement } = told;
+    const { village, guard, self, road, settlement } = told;
     if (self && world === null && h.name === who.name) return self(h);
+    if (guard && world === null && who.job === 'defender') return guard(h);
     if (settlement ? h.name === place : world === null) return village[hashId(`${who.id}:${h.day}`) % village.length](h);
     if (settlement && road) return { says: road(h) };
   }

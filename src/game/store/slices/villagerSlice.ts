@@ -7,9 +7,10 @@ import { isBuilt, isHomeBuilding } from '../../types';
 import { roadEntry } from '../../data/road';
 import { arriveByRoad, villagerMobs } from '../../villagerMobs';
 import { npcMobs } from '../../npcMobs';
-import { SHELTER, workSignals } from '../../workSignal';
+import { isPaidMeanwhile, workSignals } from '../../workSignal';
 import { onDayRollover } from '../../dayRollover';
 import { eatsHere, hasSupped, isFed, isServed, nextMeal, YOURS } from '../../supper';
+import { feastFare } from '../../data/feast';
 import { tripSeconds, wellKept } from '../../data/trips';
 import { attrsOf, tradeLevelOf, tradeXpOf, SIDE_GOODS } from '../../data/attributes';
 import { bedFor, bedsAtHome, isHut } from '../../beds';
@@ -120,6 +121,9 @@ export interface VillagerSlice {
   /** They have their supper from the player's stores (game/supper.ts), that of `day` (absent: of today): nothing comes of
    *  it if they have had it, if it is not theirs to have, or with nothing left for them. */
   eatSupper: (villagerId: string, day?: number) => void;
+  /** The player calls everybody at home to a feast (game/feast/): what is eaten there leaves the stores, it is their supper of the
+   *  day, and the Chronicle has it. False, and nothing comes of it, with too little in the stores. */
+  layFeast: () => boolean;
   checkVillagerArrival: () => void;
   recruitVillageFolk: (npcId: 'farmer_alric' | 'miller_beda') => void;
   openVillagerEquip: (villagerId: string) => void;
@@ -732,8 +736,8 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
           // exactly where it left off once the AI stops driving this villager
           // (dusk, no reachable node, reassigned) — Phase 24B's own fallback
           // then picks the same villager back up seamlessly, unaffected.
-          // (It also pays whoever waits for the end of the rain: workSignal.ts's SHELTER.)
-          if (workSignals[v.id]?.active && workSignals[v.id].kind !== SHELTER) continue;
+          // (It also pays whoever waits for the end of the rain or is at a feast: workSignal.ts.)
+          if (workSignals[v.id]?.active && !isPaidMeanwhile(v.id)) continue;
           const jobDef = JOB_BY_ID[v.job];
           const trip = tripSeconds(v, st);
           // L66 · the trip only runs down while they are actually somewhere
@@ -807,6 +811,16 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
         dirty: true,
       });
       if (first) st.notify('Your people have supper from your stores now. Whoever has eaten works a tenth faster the next day.', true, 'bread');
+    },
+
+    layFeast: () => {
+      const st = get(), fare = feastFare(st.inventory);
+      if (!fare) return false;
+      const inventory = { ...st.inventory };
+      for (const [dish, many] of Object.entries(fare)) inventory[dish as ItemId] = (inventory[dish as ItemId] ?? 0) - many;
+      set({ inventory, villagers: st.villagers.map((v) => (eatsHere(v) ? { ...v, ateOn: worldEnv.dayCount } : v)), dirty: true });
+      st.recordEvent('feast');
+      return true;
     },
 
     awardTradeXp: (villagerId, amount) => {

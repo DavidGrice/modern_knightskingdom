@@ -37,7 +37,7 @@ export function isWorkingHours(time: number): boolean {
 
 /** The villagers' night: from ten in the evening until the first light. What lies between the end of their work and this is
  *  the evening, which they spend by the fire (villagerRoutine.ts), with their supper (supper.ts). */
-const BED_FROM = 22 / 24;
+export const BED_FROM = 22 / 24;
 const BED_TO = 5.5 / 24;
 export const isBedtime = (time: number): boolean => activeWindow(time, BED_FROM, BED_TO);
 export const isEvening = (time: number): boolean => time > WORK_END && time < BED_FROM;
