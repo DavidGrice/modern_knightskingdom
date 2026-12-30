@@ -7,6 +7,7 @@ import { castleStandsOpen } from './castleGates';
 import { CASTLE_AT, CASTLES, RIVAL_WALLS, RIVAL_WALLS_AT, RIVER_BRIDGE, RIVER_BRIDGE_AT, type CastleWorld, type Footing } from './data/castles';
 import { SMOKED } from './data/campBuilds';
 import { CEDRICS_BARS, CEDRICS_CAMP, COURT, DOME, flagOn, guildHall, JOHNS_STORES, pennantOn, SIEGE_CAMP, type SetDown } from './data/dressing';
+import { BANNER_AT, CEDRICS_BANNER, doesBannerFly } from './data/finds';
 import { GUILDS } from './data/guilds';
 import { CAMP_ARMOURY, CAMP_PARTS, HIDEOUT_AT, hideoutSpot, type HideoutSite, type CampPart } from './data/hideouts';
 import { NPC_BY_ID } from './data/npcs';
@@ -60,6 +61,9 @@ const cedrics = (found: boolean, beaten: boolean): Setting[] => (
   found ? [about(CEDRIC_CAMP, beaten ? [...CEDRICS_CAMP, ...CEDRICS_BARS] : CEDRICS_CAMP)] : []
 );
 
+/** Cedric's banner on the walls he is having built, as long as nobody has taken it down */
+const banner = (flies: boolean): Setting[] => (flies ? [about(BANNER_AT, CEDRICS_BANNER)] : []);
+
 /** a part of a band's camp as it is now: whole, in the smoke, or what is left of it once it has burnt */
 function partNow({ at: [x, z], of }: CampPart, state: PartState): SetDown[] {
   if (state === 'charred') return [of[0].what === 'tent' ? { what: 'burntTent', x, z, yaw: of[0].yaw } : { what: 'burntStores', x, z }];
@@ -87,7 +91,7 @@ const claimed = (plot: ClaimedPlot | undefined): Setting[] => (plot ? [about({ x
 /** what asks how much there is of a world's scenery now */
 const inWorld = memoEach((world: string) => {
   const always = ALWAYS.filter((setting) => setting.world === world), hideout = HIDEOUT_AT[world];
-  const castle = memoLast(castleOf(world)), flag = memoLast(claimed), camp = memoLast(cedrics), bands = memoLast(bandsCamp), siege = memoLast(besiegers);
+  const castle = memoLast(castleOf(world)), flag = memoLast(claimed), camp = memoLast(cedrics), colours = memoLast(banner), bands = memoLast(bandsCamp), siege = memoLast(besiegers);
   const all = memoLast((...settings: (readonly Setting[])[]): readonly Setting[] => settings.flat());
   return () => {
     const st = useGameStore.getState();
@@ -95,6 +99,7 @@ const inWorld = memoEach((world: string) => {
       always,
       castle(castleStandsOpen(world)),
       flag(st.claimedWorlds[world]),
+      colours(world === BANNER_AT.world && doesBannerFly(st)),
       camp(world === CEDRIC_WORLD && st.completedQuests.includes(CEDRIC_REVEAL_QUEST), st.defeatedCedric),
       bands(hideout, ...(hideout ? campParts(hideout, st) : [])),
       siege(siegeAt(world)),

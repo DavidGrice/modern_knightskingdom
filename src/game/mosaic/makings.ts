@@ -28,10 +28,10 @@ export const MAKINGS: Readonly<Partial<Record<Thing, { levels: number; errand?: 
   builder: { levels: 16, errand: 'j_gate', cost: { wood: 8, iron_bar: 10 } },
   great: { levels: 45, cost: { iron_bar: 20, gold: 150 } },
   wheel: { levels: 20, errand: 'ga_masters', cost: { stone: 20, gold: 30 } },
-  rose: { levels: 30, cost: { stone: 24, wood: 10 } },
+  rose: { levels: 30, errand: 'q_rose', cost: { stone: 24, wood: 10 } },
   dragon: { levels: 10, cost: { wood: 6, gold: 20 } },
   salmon: { levels: 25, errand: 'wy_wager', cost: { wood: 6, gold: 10 } },
-  bull: { levels: 40, cost: { wood: 6, iron_bar: 4 } },
+  bull: { levels: 40, errand: 'k_banner', cost: { wood: 6, iron_bar: 4 } },
 };
 
 export const levelsInAll = (levels: Levels): number => SKILL_IDS.reduce((sum, skill) => sum + levels[skill], 0);

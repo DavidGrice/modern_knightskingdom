@@ -40,15 +40,46 @@ const FLAGS: Readonly<Record<DungeonRoom['objective'] | 'boss', Colours>> = {
   boss: ['#5a2e2e', '#673636', '#4e2727'],
 };
 
-/** All of the Crypt's floor: flags two studs wide, and smaller ones where those do not fit. */
+/** A rose lies in the middle of the last chamber: how far it reaches from there, in metres. Queen Leonora sends people down to
+ *  draw what is left of it (data/quests/hall.ts). */
+export const roseIn = ({ halfX, halfZ }: Pick<DungeonRoom, 'halfX' | 'halfZ'>): number => Math.min(4.6, 0.8 * Math.min(halfX, halfZ));
+const ROSE = { gold: '#b8922e', red: '#a3262a', wine: '#6e1a22', blush: '#b98084', leaf: '#33503a' };
+/** its colour at a spot, `far` from its middle and at most 1 from there to its rim: a round of leaves, five petals and three
+ *  more within them, each a little turned, about a heart of gold */
+function roseAt(x: number, z: number, radius: number): keyof typeof ROSE | null {
+  const far = Math.hypot(x, z) / radius, inner = far < 0.55;
+  if (far >= 1) return null;
+  if (far < 0.2 || far > 0.9) return far < 0.2 ? 'gold' : 'leaf';
+  if (Math.cos(Math.atan2(z, x) * (inner ? 3 : 5) + far * 8.4) > 0) return 'red';
+  return inner ? 'wine' : 'blush';
+}
+/** of so many of its stones there is only the flag that somebody has laid in their place */
+const LOST = 0.07;
+
+/** All of the Crypt's floor: flags two studs wide, and smaller ones where those do not fit; and the rose, stone by stone. */
 export const cryptFloor = memoFor((layout: DungeonLayout): Brick[] => {
   const flags = small(TILES, 4).filter(({ w, d }) => Math.max(w, d) <= 2), rnd = mulberry32(layout.seed), { rooms, corridors } = plotsOf(layout);
-  const pave = (plot: Plot, colours: Colours) => {
-    const isIn = (at: number, from: number, to: number) => (at + 0.5) * STUD >= from && (at + 0.5) * STUD < to;
-    return lay(flags, areaOf(plot), -1, colours, rnd, (x, z) => isIn(x, plot.x0, plot.x1) && isIn(z, plot.z0, plot.z1));
+  const isIn = (at: number, from: number, to: number) => (at + 0.5) * STUD >= from && (at + 0.5) * STUD < to;
+  const pave = (plot: Plot, colours: Colours, but: (x: number, z: number) => boolean = () => false, of: Box = flags) => (
+    lay(of, areaOf(plot), -1, colours, rnd, (x, z) => isIn(x, plot.x0, plot.x1) && isIn(z, plot.z0, plot.z1) && !but(x, z))
+  );
+  /** the last chamber, with the rose in it */
+  const rosy = (plot: Plot, room: DungeonRoom): Brick[] => {
+    const lost = mulberry32(layout.seed + 1), radius = roseIn(room), [mx, mz] = [(plot.x0 + plot.x1) / 2, (plot.z0 + plot.z1) / 2], rose = new Map<string, keyof typeof ROSE>();
+    const { x: x0, z: z0, w, d } = areaOf(plot);
+    for (let z = z0; z < z0 + d; z++) {
+      for (let x = x0; x < x0 + w; x++) {
+        const is = roseAt((x + 0.5) * STUD - mx, (z + 0.5) * STUD - mz, radius);
+        if (is && lost() >= LOST) rose.set(`${x} ${z}`, is);
+      }
+    }
+    return [
+      ...pave(plot, FLAGS.boss, (x, z) => rose.has(`${x} ${z}`)),
+      ...Object.entries(ROSE).flatMap(([name, colour]) => pave(plot, [colour], (x, z) => rose.get(`${x} ${z}`) !== name, small(TILES, 2))),
+    ];
   };
   return [
-    ...rooms.flatMap((plot, i) => pave(plot, FLAGS[layout.rooms[i].isBoss ? 'boss' : layout.rooms[i].objective])),
+    ...rooms.flatMap((plot, i) => (layout.rooms[i].isBoss ? rosy(plot, layout.rooms[i]) : pave(plot, FLAGS[layout.rooms[i].objective]))),
     ...corridors.flatMap((plot) => pave(plot, FLAGS.combat)),
   ];
 });

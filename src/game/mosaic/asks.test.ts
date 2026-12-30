@@ -113,8 +113,8 @@ describe("Storm's dare", () => {
 
 describe('all of them', () => {
   it('are offered once whoever gives them has been helped before, and by nobody else', () => {
-    for (const [npc, [{ id, requires }]] of Object.entries(HALL_QUESTS)) {
-      const offers = (done: string[]) => sideQuestOffers(npc, done, [], 0).some((q) => q.id === id);
+    for (const [npc, [{ id, requires, needsQuest, needsAllegiance }]] of Object.entries(HALL_QUESTS)) {
+      const offers = (done: string[]) => sideQuestOffers(npc, done, needsQuest ? [needsQuest] : [], needsAllegiance ?? 0).some((q) => q.id === id);
       expect([offers([]), offers(requires!), giverOfHall(id)], id).toEqual([false, true, npc]);
     }
   });

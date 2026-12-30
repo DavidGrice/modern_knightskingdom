@@ -23,7 +23,7 @@ export interface QuestSlice {
   scanTarget: () => void;
   /** external systems (combat.ts's duel resolution) credit errand progress
    *  through this rather than importing the module-private counter */
-  bumpErrand: (kind: 'joust' | 'duel', target: string, amount: number) => void;
+  bumpErrand: (kind: 'joust' | 'duel' | 'find', target: string, amount: number) => void;
 }
 
 export const createQuestSlice: SliceCreator<QuestSlice> = (set, get) => {
