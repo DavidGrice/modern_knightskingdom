@@ -11,8 +11,9 @@ import { mixed, tint } from '@/skins/paint';
 import type { Brick } from '../data/builds';
 import { WALLS_OUT } from '../data/interiors';
 import { RED, STONE } from '../data/laying';
+import { SKILL_GLOWS } from '../data/lights';
 import { KEEP_INTERIOR } from '../data/world';
-import { ACROSS, coloursOf, floorMap, laidOf, lies, MID, type Dyes, type Placed } from '../mosaic/floorPlan';
+import { coloursOf, floorMap, laidOf, lies, MID, type Dyes, type Placed } from '../mosaic/floorPlan';
 import { CLASP_LEVEL, FLOORS, type FloorId } from '../mosaic/floors';
 import type { Levels } from '../mosaic/mosaic';
 import { TALENT_LEVELS } from '../mosaic/plates';
@@ -36,7 +37,9 @@ export const DYES: Dyes = {
 };
 
 export type Way = 'laid' | 'bare';
-const TILE = 'tiles/00_l307000', colourOf = coloursOf(DYES);
+/** what a stone is */
+export const TILE = 'tiles/00_l307000';
+const colourOf = coloursOf(DYES);
 /** what is seen of a stone that is still to come: the grey of the bed, with a hint of its colour (and none in the paving) */
 const hint = (it: Placed): string => (it.of === 'paving' ? '#4b4f54' : mixed('#4b4f54', colourOf(it), 0.16));
 
@@ -68,7 +71,7 @@ export const flagsRound = memoEach((_hall: 'keep'): Brick[] => {
   ];
 });
 
-/** Where a skill's gems lie, and whether the talent of each is open; */
+/** Where the skills' gems lie, and whether the talent of each is open; */
 export const gemsOf = (id: FloorId, levels: Levels) => floorMap(id).gems.map(({ skill, tier, ...at }) => ({ skill, tier, at: onFloor(at), open: levels[skill] >= TALENT_LEVELS[tier] }));
 /** ...and the clasps between the homes. One that is shut holds the two together: each of its hands is a stud from its middle, on
  *  the side of its own skill's home. */
@@ -103,11 +106,8 @@ export const isOpen = ({ at, low }: Window, spot: number, course: number): boole
   course >= low && Math.abs(spot + 0.5 - at) < PANE.half + (course < low + PANE.high ? 0 : 1) && course < low + PANE.high + 2
 );
 
-/** the colours of the light that comes through them. (Coal is black: a smith's window shows its glow.) */
-export const GLASS: Dyes = {
-  woodcutting: '#35b257', building: '#cfe2ff', combat: '#ee3a30', farming: '#ffd047', mining: '#a45fe6', smithing: '#ff8b2e', fishing: '#3a8ff0',
-};
-const CLEAR = '#8b98a6';
+/** glass that no skill has coloured yet */
+export const CLEAR = '#8b98a6';
 
 /** The glass of all the windows, brick by brick, a stud behind the face of the wall. What a skill has learned stands in it from
  *  the foot up, in its colour; the rest is clear. */
@@ -117,8 +117,8 @@ export function glassOf(id: FloorId, levels: Levels): Brick[] {
     for (let k = -1; k < PANE.high + 3; k++) {
       for (let j = -PANE.half - 1; j < PANE.half + 1; j++) {
         // (panes in lozenges, some lighter and some darker)
-        const own = k < full && full > 0 ? GLASS[skill] : CLEAR, lozenge = Math.abs(((j + 8) % 4) - 1.5) + Math.abs(((k + 8) % 4) - 1.5);
-        const colour = tint(own, lozenge < 1.5 ? 0.3 : lozenge > 2.5 ? -0.3 : 0), along = at + j + 0.5, up = (low + k) * BRICK;
+        const own = k < full && full > 0 ? SKILL_GLOWS[skill] : CLEAR, lozenge = Math.abs(((j + 8) % 4) - 1.5) + Math.abs(((k + 8) % 4) - 1.5);
+        const colour = tint(own, lozenge < 1.5 ? 0.1 : lozenge > 2.5 ? -0.45 : -0.15), along = at + j + 0.5, up = (low + k) * BRICK;
         bricks.push({ what: 'basic/00_l300500', at: side === 'north' ? [along, up, -HALF.z - 1.5] : [(HALF.x + 1.5) * (side === 'west' ? -1 : 1), up, along], colour });
       }
     }
@@ -128,6 +128,5 @@ export function glassOf(id: FloorId, levels: Levels): Brick[] {
 /** a window's skill, how much of it is lit, and the spot before it from which its light falls into the hall */
 export const lightsOf = (id: FloorId, levels: Levels) => WINDOWS.map(({ side, at, low }, i) => {
   const skill = FLOORS[id].order[i], up = (low + PANE.high / 2) * BRICK;
-  return { skill, lit: Math.min(1, laidOf(skill, levels)), at: (side === 'north' ? [at, up, -HALF.z + 1] : [(HALF.x - 1) * (side === 'west' ? -1 : 1), up, at]) as [x: number, up: number, z: number] };
+  return { skill, lit: Math.min(1, laidOf(skill, levels)), at: (side === 'north' ? [at, up, -HALF.z + 5] : [(HALF.x - 5) * (side === 'west' ? -1 : 1), up, at]) as [x: number, up: number, z: number] };
 });
-export { ACROSS };

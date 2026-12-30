@@ -4,9 +4,9 @@
 // rendered at its own pocket position (data/interiors.ts's pocketFor) while
 // `st.interior` names it — same shape the Grand Keep's great hall always
 // used: teleport in/out, no walk-in door, invisible from anywhere but
-// inside. Its walls, its furniture and its light are that entry's: there is
-// nothing here for any one room.
-import { Suspense, useRef } from 'react';
+// inside. Its walls, its furniture and its light are that entry's. What else
+// a room has of its own is a row in OWN.
+import { Suspense, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { roomOf } from '@/game/brickwork/rooms';
 import { INTERIORS, pocketFor } from '@/game/data/interiors';
@@ -24,6 +24,7 @@ import { furnitureOf } from '@/game/solids';
 import type { FigureLook, PlacedBuilding } from '@/game/types';
 import Brickwork from './Brickwork';
 import Dressing from './Dressing';
+import GreatHall from './GreatHall';
 import RiggedFigure from '../character/RiggedFigure';
 import { useWorldFrame } from './useWorldFrame';
 
@@ -33,6 +34,9 @@ const FLOOR = 0.02;
 /** The room itself, a sealed box of bricks (game/brickwork/rooms.ts). It has shadows cast on it and casts none: its lamp is
  *  far over it, and would not reach a thing within. */
 const Walls = ({ type }: { type: string }) => <group position-y={FLOOR}><Brickwork of={roomOf(type)} casts={false} /></group>;
+
+/** what is in a room besides, by the type of its building */
+const OWN: Readonly<Record<string, () => ReactNode>> = { keep: GreatHall };
 
 // Wave 45 (B3): the resident quest-giver standing inside whichever instance
 // of this building type is currently entered — INTERIOR_RESIDENTS
@@ -83,13 +87,14 @@ export default function BuildingInteriorRoom() {
   // that's a safe simplification of the Keep's old "walls always on" rule)
   if (!building || !def) return null;
   const pocket = pocketFor(building.type, building.id);
-  const resident = INTERIOR_RESIDENTS[building.type];
+  const resident = INTERIOR_RESIDENTS[building.type], Own = OWN[building.type];
   return (
     <group position={[pocket.x, 0, pocket.z]}>
       <Walls type={building.type} />
       <ambientLight {...def.glow} />
       <group position-y={FLOOR}>
         <Dressing of={def.furniture} />
+        {Own && <Own />}
         {isJail(building.type) && <Prisoners jail={building} pocket={pocket} />}
         {resident && <ResidentFigure key={building.id} resident={resident} pocket={pocket} />}
       </group>

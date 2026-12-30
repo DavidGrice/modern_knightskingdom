@@ -24,6 +24,14 @@ const stand = ({ what, x, y = 0, z, yaw = 0 }: SetDown): Stood => {
   const [w, h, d] = sizeOf(what);
   return { what, x, z, hx: w / 2, hz: d / 2, yaw, from: y, to: y + h };
 };
+/** ...and the steps of the great throne one by one, for the lower ones have room for something too: three plates each, and each
+ *  three studs narrower to either side and before it than the one it lies on */
+const stands = (it: SetDown): Stood[] => {
+  const s = stand(it);
+  if (it.what !== 'greatDais') return [s];
+  const step = 3 * 8 * UNIT, riser = (s.to - s.from) / 3;
+  return [0, 1, 2].map((i) => ({ ...s, hx: s.hx - i * step, hz: s.hz - (i * step) / 2, z: s.z + (i * step) / 2, from: s.from + i * riser, to: s.from + (i + 1) * riser }));
+};
 /** somebody standing at a spot of the place, as wide as they are at the shoulders */
 const somebody = (x: number, z: number, wide = 0.9): Stood => ({ what: 'bench', x, z, hx: wide / 2, hz: wide / 2, yaw: 0, from: 0, to: 1.75 });
 
@@ -42,12 +50,12 @@ const NEAR = 0.011;
 const clash = (a: Stood, b: Stood) => a.from < b.to - NEAR && b.from < a.to - NEAR && deep(a, b) > NEAR;
 /** what of a list stands in something else of it */
 const clashes = (list: readonly SetDown[]) => {
-  const all = list.map(stand);
+  const all = list.flatMap(stands);
   return all.flatMap((a, i) => all.slice(i + 1).filter((b) => clash(a, b)).map((b) => `${a.what} at ${a.x}, ${a.z} in ${b.what} at ${b.x}, ${b.z}`));
 };
 /** what of it hangs in the air: it stands neither on the ground (or on what is `under` all of it) nor on anything there */
 const floating = (list: readonly SetDown[], under = 0) => {
-  const all = list.map(stand);
+  const all = list.flatMap(stands);
   return all.filter((a) => a.what !== 'crest' && a.from > 0 && a.from !== under && !all.some((b) => (
     Math.abs(b.to - a.from) < NEAR && deep(a, b) > 0.1
   ))).map(({ what, x, z }) => `${what} at ${x}, ${z}`);
@@ -98,7 +106,8 @@ describe('the rooms', () => {
         const [x, z] = [0, 1].map((k) => Math.max(...corners(s).map((c) => Math.abs(c[k]))));
         expect(x, `${s.what} in ${def.name}`).toBeLessThan(def.halfX + WALLS_OUT + NEAR);
         expect(z, `${s.what} in ${def.name}`).toBeLessThan(def.halfZ + WALLS_OUT + NEAR);
-        expect(s.to, `${s.what} in ${def.name}`).toBeLessThan(def.height);
+        // (a pillar goes up to it)
+        expect(s.to, `${s.what} in ${def.name}`).toBeLessThan(def.height + (s.what === 'pillar' ? NEAR : 0));
         // what hangs, hangs on the wall
         if (s.what === 'crest') expect(def.halfZ + WALLS_OUT - z).toBeLessThan(0.05);
       }
