@@ -80,10 +80,13 @@ export const RESIDENT_TALK_RANGE = 1.5;
 // pond and homestead). Entering/exiting is a teleport (see worldSlice's
 // enterInterior/exitInterior), not a walk-through door, so the room stays fully
 // sealed and can't be stumbled into from outside.
-export const KEEP_INTERIOR = { x: 85, z: 85, halfX: 6, halfZ: 5 };
-/** in it the treasure, by its east wall, and the throne, across from the door (data/interiors.ts sets them down) */
-export const KEEP_CHEST_POS = { x: KEEP_INTERIOR.x + 5.95, z: KEEP_INTERIOR.z + 2.4 };
-export const KEEP_THRONE_POS = { x: KEEP_INTERIOR.x, z: KEEP_INTERIOR.z + 4.3 };
+//
+// It is as great as the floor in it needs, the one that the player's skills lay (brickwork/hall.ts): from wall to wall sixty
+// studs by seventy-four.
+export const KEEP_INTERIOR = { x: 85, z: 85, halfX: 10.1, halfZ: 12.55 };
+/** in it the throne, across from the door, and the treasure beside its steps (data/interiors.ts sets them down) */
+export const KEEP_THRONE_POS = { x: KEEP_INTERIOR.x, z: KEEP_INTERIOR.z + 11.8 };
+export const KEEP_CHEST_POS = { x: KEEP_INTERIOR.x + 6.2, z: KEEP_INTERIOR.z + 12.2 };
 export const KEEP_ENTER_RANGE = 6; // the keep footprint is large; allow reaching it from its base
 
 // A travel signpost near spawn opens the map of the nine original template

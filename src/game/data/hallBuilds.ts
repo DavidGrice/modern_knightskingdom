@@ -54,6 +54,24 @@ export const DAIS: Build = { unit: UNIT, of: [
   lay('slim/40_l303000', 8, 1, 0, RED),
 ] };
 
+/** What the throne of the great hall is raised on: three broad steps, from which one sees all of its floor. A red cloth runs
+ *  down the middle of them. */
+export const GREAT_DAIS: Build = { unit: UNIT, of: [
+  { up: 0, x: 0, deep: 13, row: [8, 3, 6, 3, 8] }, { up: 3, x: 3, deep: 10, row: [8, 6, 8] }, { up: 6, x: 6, deep: 7, row: [4, 1, 6, 1, 4] },
+].flatMap(({ up, x, deep, row }) => upTo(deep).flatMap((z) => (
+  bricks('x', x, up, z, ...row.map((long, i) => [long, i === (row.length - 1) / 2 ? RED : STONE[(z + i + up / 3) % 3]] as [2 | 3 | 4 | 6 | 8, string]))
+))) };
+
+/** A pillar of the great hall, against the wall behind it, twenty courses high: a round shaft on a square foot, and a square
+ *  head that a beam rests on. */
+export const PILLAR: Build = { unit: UNIT, of: [
+  ...[0, 18, 19].flatMap((i) => [0, 2].map((z) => lay('basic/34_l300100', 0, 3 * i, z, i ? STONE[0] : STONE[2], 1))),
+  ...upTo(17).flatMap((i) => [
+    ...bricks('x', 0, 3 * (i + 1), 0, ...(i % 2 ? [[1, STONE[1]], [3, STONE[i % 3]]] as const : [[3, STONE[i % 3]], [1, STONE[1]]] as const)),
+    lay('cylindrical/06_l394100', 1, 3 * (i + 1), 1, STONE[i % 2]),
+  ]),
+] };
+
 /** the floor of a hall under the open sky: square flags of two colours on a course of stone */
 export const HALL_FLOOR: Build = { unit: UNIT, of: [
   ...upTo(3).flatMap((i) => [lay('slim/40_l303000', 0, 0, 4 * i, STONE[i], 1), lay('slim/36_l303200', 10, 0, 4 * i, STONE[(i + 1) % 3], 1)]),

@@ -44,6 +44,9 @@ export function seasonOf(dayCount: number): number {
 
 exposeDebug('__kkenv', worldEnv);
 
+/** How far whoever looks is out of the rain and the snow, 0 to 1: under the ground, or in the room of a building, where it is dry. */
+export const shelter = ({ interior, destination }: { interior: string | null; destination: string | null }): number => (interior && !destination ? 1 : worldEnv.under);
+
 export function nightFactor(time: number, winterBias = 0): number {
   // sun elevation: sin curve peaking at noon; night when below horizon
   const elev = Math.sin((time - 0.25) * Math.PI * 2);

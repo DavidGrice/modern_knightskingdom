@@ -1,6 +1,7 @@
 // A walk through every room one can go into, among what stands there.
 import * as THREE from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
+import { STUD } from './brickwork/floors';
 import { MADE, MODELS } from './data/dressing';
 import { INTERIORS, KEEP_OFF_WALLS, WALLS_OUT, enterSpawnFor, pocketFor } from './data/interiors';
 import { INTERIOR_RESIDENTS } from './data/npcs';
@@ -126,16 +127,19 @@ describe('the way in', () => {
 describe('the great hall', () => {
   const middle = { x: KEEP_INTERIOR.x, z: KEEP_INTERIOR.z };
 
-  it('has a dais one goes up without a jump, and up to the back of the throne', () => {
+  it('has three steps one goes up without a jump, and up to the back of the throne', () => {
     goIn('keep');
-    const { x, z } = KEEP_THRONE_POS, edge = middle.z + KEEP_INTERIOR.halfZ + WALLS_OUT - MADE.dais[2];
-    expect(floor(x, edge - 0.5, 0)).toBe(0);
-    expect(step(x, edge + 0.2)).toEqual([x, edge + 0.2]);
-    expect(floor(x, edge + 0.2, 0)).toBeCloseTo(MADE.dais[1], 9);
+    const { x, z } = KEEP_THRONE_POS, edge = middle.z + KEEP_INTERIOR.halfZ + WALLS_OUT - MADE.greatDais[2], [tread, riser] = [3 * STUD, MADE.greatDais[1] / 3];
+    expect([floor(x, edge - 0.5, 0), riser]).toEqual([0, expect.closeTo(0.42, 9)]);
+    for (const i of [0, 1, 2]) {
+      const on = edge + i * tread + 0.2;
+      expect(step(x, on, i * riser)).toEqual([x, on]);
+      expect(floor(x, on, i * riser)).toBeCloseTo((i + 1) * riser, 9);
+    }
     // its seat is two hands high, and behind that it stops them
     const half = MODELS.throne.size[2] / 2;
-    expect(floor(x, z - half + 0.1, MADE.dais[1])).toBeCloseTo(MADE.dais[1] + 0.14, 6);
-    expect([free(x, z + half - 0.1 - frameOf(false).r, MADE.dais[1]), free(x, z + half - frameOf(false).r, MADE.dais[1])]).toEqual([true, false]);
+    expect(floor(x, z - half + 0.1, MADE.greatDais[1])).toBeCloseTo(MADE.greatDais[1] + 0.14, 6);
+    expect([free(x, z + half - 0.1 - frameOf(false).r, MADE.greatDais[1]), free(x, z + half - frameOf(false).r, MADE.greatDais[1])]).toEqual([true, false]);
   });
 
   it('has a table nobody walks through, and a bench beside it that one can step onto', () => {
@@ -163,11 +167,12 @@ describe('the great hall', () => {
 
   it('lets one jump onto a chest, and stand on it', () => {
     goIn('keep');
-    const { x, z } = KEEP_CHEST_POS, top = MODELS.chest.size[1];
-    expect(free(x - 0.6, z)).toBe(false);
-    expect(step(x - 0.6, z, top - 0.5)).toEqual([x - 0.6, z]);
-    expect(floor(x - 0.6, z, top - 0.5)).toBe(top);
+    // (as near the wall behind it as one comes)
+    const x = KEEP_CHEST_POS.x - 0.6, z = middle.z + KEEP_INTERIOR.halfZ - KEEP_OFF_WALLS, top = MODELS.chest.size[1];
+    expect(free(x, z)).toBe(false);
+    expect(step(x, z, top - 0.5)).toEqual([x, z]);
+    expect(floor(x, z, top - 0.5)).toBe(top);
     // (not by walking up to it)
-    expect(floor(x - 0.6, z, 0)).toBe(0);
+    expect(floor(x, z, 0)).toBe(0);
   });
 });

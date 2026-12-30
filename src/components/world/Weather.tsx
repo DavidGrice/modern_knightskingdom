@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { worldEnv, seasonOf } from '@/game/env';
+import { worldEnv, seasonOf, shelter } from '@/game/env';
 import { audio } from '@/lib/audio';
 import { useGameStore } from '@/game/store/gameStore';
 import { useAppStore } from '@/game/store/appStore';
@@ -93,7 +93,7 @@ export default function Weather() {
   }, []);
 
   useFrame((_, dt) => {
-    const paused = useGameStore.getState().paused;
+    const st = useGameStore.getState(), { paused } = st, out = shelter(st);
     const snowing = seasonOf(worldEnv.dayCount) === 3; // winter reskins the same precip spell as snow
     if (!paused) {
       // weather spell state machine: clear, precip (rain/snow), or mist —
@@ -126,15 +126,15 @@ export default function Weather() {
       worldEnv.mist += (mistTarget - worldEnv.mist) * Math.min(1, dt * 0.25);
       if (Math.abs(worldEnv.mist - mistTarget) < 0.01) worldEnv.mist = mistTarget;
 
-      // snowfall is silent, and so is rain for whoever is under the ground
-      audio.setLoop('rain', snowing ? 0 : worldEnv.rain * 0.45 * (1 - worldEnv.under));
+      // snowfall is silent, and so is rain for whoever is out of it
+      audio.setLoop('rain', snowing ? 0 : worldEnv.rain * 0.45 * (1 - out));
 
       // lightning during heavy rain only — not a snowstorm
       if (!snowing && worldEnv.rain > 0.65) {
         boltTimer.current -= dt;
         if (boltTimer.current <= 0) {
           worldEnv.flash = 1;
-          audio.play('lightning', 0.85 * (1 - 0.8 * worldEnv.under));
+          audio.play('lightning', 0.85 * (1 - 0.8 * out));
           boltTimer.current = 7 + Math.random() * 16;
         }
       }
@@ -149,7 +149,7 @@ export default function Weather() {
       m.map = snowing ? snowTexture : rainTexture;
       m.needsUpdate = true;
     }
-    const falling = worldEnv.rain * (1 - worldEnv.under); // (none falls into a mine)
+    const falling = worldEnv.rain * (1 - out); // (none falls into a mine, or a room)
     m.opacity = falling * (snowing ? 0.85 : 0.55);
     m.color.set(snowing ? '#f4f8ff' : '#a8c0d8');
     m.size = snowing ? 0.16 : 0.22;

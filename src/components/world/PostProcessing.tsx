@@ -39,8 +39,9 @@ import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import { FXAAShader } from 'three/examples/jsm/shaders/FXAAShader.js';
 import type { Pass } from 'three/examples/jsm/postprocessing/Pass.js';
 import { useAppStore } from '@/game/store/appStore';
+import { useGameStore } from '@/game/store/gameStore';
 import { GRAPHICS_PROFILES } from '@/game/graphicsProfiles';
-import { worldEnv } from '@/game/env';
+import { shelter, worldEnv } from '@/game/env';
 import { exposeDebug } from '@/lib/debugHooks';
 import { MarkOverlay } from './markOverlay';
 
@@ -252,7 +253,7 @@ export default function PostProcessing() {
   // mounted lifetime (mounted unconditionally in GameWorld.tsx) — see the
   // header comment for why priority must never flap between 0 and >0.
   useFrame((_, delta) => {
-    if (wetPassRef.current) wetPassRef.current.uniforms.rainAmount.value = worldEnv.rain * (1 - worldEnv.under); // (it is dry under the ground)
+    if (wetPassRef.current) wetPassRef.current.uniforms.rainAmount.value = worldEnv.rain * (1 - shelter(useGameStore.getState()));
     const composer = composerRef.current;
     if (composer) composer.render(delta);
     else gl.render(scene, camera);

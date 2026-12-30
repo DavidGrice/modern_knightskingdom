@@ -24,6 +24,8 @@ Skills, talents and what one builds for the kingdom are three mosaics that work 
 | `awake.ts` | keeps the talents that are awake and the gifts in step with the mosaic |
 | `old.ts` | the mosaic of a knight from before there were any |
 | `components/hud/abilities/` | the window: `AbilitiesWindow` and its four tabs; `useLaying` (what is held and said on the shield) and `useSteps` (undoing); `plates.ts`, `floors.ts` and `pictures.ts`, which paint; `words.ts` |
+| `floorPlan.ts` | the plan of each floor: every stone, what it belongs to, and at which level it lies there. The window paints it, and the hall lays it |
+| `brickwork/hall.ts`, `components/world/GreatHall.tsx` | the great hall in the keep, see below |
 | `skins/<style>/stones.ts` | the seven colors of a style, and how it paints one stone (see [interface.md](interface.md)) |
 
 ## The rules of a shield
@@ -52,3 +54,11 @@ Skills, talents and what one builds for the kingdom are three mosaics that work 
 - A picture is filled by pressing a spot of it, or without a pointer by the button of each of its parts. What would be poured shows before one presses, and poured stones fly to their places (`PictureBoard.tsx`), but lie there at once for whoever asked for less movement.
 - What a press did is said in the line at the top beside the board (`role="status"`), for eyes and screen readers alike. So it never scrolls away: a page puts what stands beside its board into `Side.tsx`. A button that goes dark by its own press hands the keyboard and the gamepad on to something near it. Words that are said in more than one place go into `words.ts`, with a test.
 - A board is one picture on a canvas. A stone is painted once in each color and size and copied from there, so a style's `stone` may take its time. The colors of the stones, the bed and the rim come from the style, or with stronger contrast from `twoColours`, where every plate also bears its skills' marks, and the stones of a picture are hatched as heralds print a coat of arms in black and white. Only light, shade, the jewels and the lines round what is chosen have fixed ones.
+
+## The hall in the keep
+- The floor that lies in the window lies in the keep too, stone by stone: one of the original's smooth tiles for each stone of the plan. `brickwork/hall.ts` says where everything lies, in studs, and `GreatHall.tsx` draws it. Where a stone lies, at which level, and whose color it has comes from the plan alone, so a change to the plan shows in both places. The colors themselves are the hall's own: `DYES` in `brickwork/hall.ts` for the stones, `SKILL_GLOWS` in `data/lights.ts` for the windows and the gems.
+- The way that is up on the plan is the way ahead for whoever comes in. Each skill has a window, and they go round the hall in the order of the homes; the one over the door belongs to the home before the throne. A window fills with color from its foot as the skill grows, and lights the hall as much as it is filled (`PANE_LIGHTS` in `data/lights.ts`).
+- The stones are of a material of their own (`lib/hallStone.ts`). It works out by itself how a stone lies, how it falls into place and how the windows are mirrored in it, from where it lies in the hall. So the hall must not be turned, and a window that is moved in `WINDOWS` moves in the mirror as well.
+- Stones that nobody has seen lie yet fall into place in front of whoever comes in: all of them on the first visit, later only the new ones. For whoever asked for less movement they lie there at once. That is only shown and never kept: what lies is always worked out from the levels.
+- The bed on which the stones lie is a little lower than the meadow, so the ground of home is not drawn while one is in a room (`Terrain.tsx`).
+- One walks over all of it, so nothing on the floor may stand higher than the edge of a stone.
