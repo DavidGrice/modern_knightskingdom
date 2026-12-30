@@ -8,12 +8,14 @@
 import { useGameStore } from '@/game/store/gameStore';
 import { ITEMS } from '@/game/data/items';
 import { sideQuestOffers, sideQuestsOf, type SideQuestDef } from '@/game/data/npcs';
+import { giftsNamed } from '@/game/mosaic/asks';
 import type { ItemId } from '@/game/types';
 
 export function rewardText(def: SideQuestDef) {
   return [
     `${def.xp} ${def.xpSkill} XP`,
     ...Object.entries(def.rewardItems ?? {}).map(([id, n]) => `${n}× ${ITEMS[id as ItemId]?.name ?? id}`),
+    ...giftsNamed(def.gives ?? {}),
   ].join(' · ');
 }
 

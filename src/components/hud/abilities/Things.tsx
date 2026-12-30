@@ -5,10 +5,14 @@ import { useMemo, type ReactNode } from 'react';
 import Icon from '@/components/ui/icons/Icon';
 import { ask, cls, Part, Tile } from '@/components/ui/kit';
 import { goodsWords } from '@/game/data/items';
+import { sideQuestGiverName } from '@/game/data/npcs';
+import { giverOfHall } from '@/game/data/quests/hall';
 import { standingOf, theThing, type Thing } from '@/game/mosaic/makings';
 import { levelsOf, lyingOn, type Laid } from '@/game/mosaic/mosaic';
 import { SHIELD_IDS, type ShieldId } from '@/game/mosaic/shields';
 import { useGameStore } from '@/game/store/gameStore';
+
+const giverOfPlan = (errand: string): string => sideQuestGiverName(giverOfHall(errand));
 
 export default function Things<T extends Thing>({ title, ids, inUse, name, gives, stands, picture, use, make, say }: {
   title: string;
@@ -25,12 +29,13 @@ export default function Things<T extends Thing>({ title, ids, inUse, name, gives
   say: (words: string) => void;
 }) {
   const mosaic = useGameStore((s) => s.mosaic), xp = useGameStore((s) => s.xp), inventory = useGameStore((s) => s.inventory);
+  const done = useGameStore((s) => s.completedSideQuests);
   const levels = useMemo(() => levelsOf(xp), [xp]);
   // (the pictures are painted anew only as something on them changes)
   const laid = useMemo(() => Object.fromEntries(SHIELD_IDS.map((id) => [id, lyingOn(mosaic, levels, id)])) as Record<ShieldId, Laid>, [mosaic, levels]);
   const standingNow = (id: T) => {
     const it = useGameStore.getState();
-    return standingOf(it.mosaic, levelsOf(it.xp), it.inventory, id);
+    return standingOf(it.mosaic, levelsOf(it.xp), it.inventory, it.completedSideQuests, id);
   };
   const pick = async (id: T) => {
     let standing = standingNow(id);
@@ -42,7 +47,7 @@ export default function Things<T extends Thing>({ title, ids, inUse, name, gives
     switch (standing.is) {
       case 'has': if (id !== inUse) use(id); return;
       case 'ready': make(id); return;
-      case 'later': say(`The plan of ${theThing(id)} comes to a knight of ${standing.levels} levels in all.`); return;
+      case 'later': say(`The plan of ${theThing(id)} comes to a knight of ${standing.levels} levels in all.${standing.errand ? ` ${giverOfPlan(standing.errand)} gives it sooner, for an errand.` : ''}`); return;
       case 'short': say(`To make ${theThing(id)} takes ${goodsWords(standing.cost)}. You still need ${goodsWords(standing.lacks)}.`);
     }
   };
@@ -50,7 +55,7 @@ export default function Things<T extends Thing>({ title, ids, inUse, name, gives
     <Part title={title}>
       <div className="ui-tiles ab-things">
         {ids.map((id) => {
-          const standing = standingOf(mosaic, levels, inventory, id), has = standing.is === 'has';
+          const standing = standingOf(mosaic, levels, inventory, done, id), has = standing.is === 'has';
           return (
             <Tile key={id} on={id === inUse} onClick={() => pick(id)}>
               <span className={cls('ab-small', !has && 'later')}>{picture(id, has ? laid[id as ShieldId] ?? null : null)}</span>
@@ -60,7 +65,7 @@ export default function Things<T extends Thing>({ title, ids, inUse, name, gives
               {!has && (
                 <small className="ab-cost">
                   <Icon name={standing.is === 'later' ? 'lock' : standing.is === 'ready' ? 'hammer' : 'sack'} />
-                  {standing.is === 'later' ? `At ${standing.levels} levels in all` : goodsWords(standing.cost)}
+                  {standing.is === 'later' ? `At ${standing.levels} levels in all${standing.errand ? `, or from ${giverOfPlan(standing.errand)}` : ''}` : goodsWords(standing.cost)}
                 </small>
               )}
             </Tile>

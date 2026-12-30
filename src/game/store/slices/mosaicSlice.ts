@@ -13,6 +13,7 @@ import type { PlateId } from '../../mosaic/plates';
 import type { ShieldId } from '../../mosaic/shields';
 import { pour } from '../../mosaic/stones';
 import type { ItemId, SkillId } from '../../types';
+import { sharedActions } from './shared';
 import type { SliceCreator } from './types';
 
 export interface MosaicSlice {
@@ -42,10 +43,13 @@ export interface MosaicSlice {
 const inUse = (m: Mosaic, thing: Thing): Mosaic => (isPicture(thing) ? m : isShield(thing) ? { ...m, shield: thing } : { ...m, floor: thing });
 
 export const createMosaicSlice: SliceCreator<MosaicSlice> = (set, get) => {
+  const { tellErrandDone } = sharedActions(set, get);
   /** what a rule makes of the mosaic, if it changes anything */
   const change = (rule: (m: Mosaic, levels: Levels) => Mosaic) => {
-    const { mosaic, xp } = get(), next = rule(mosaic, levelsOf(xp));
-    if (next !== mosaic) set({ mosaic: next, dirty: true });
+    const { mosaic, xp, sideQuest } = get(), next = rule(mosaic, levelsOf(xp));
+    if (next === mosaic) return;
+    set({ mosaic: next, dirty: true });
+    tellErrandDone(sideQuest);
   };
   const use = (thing: ShieldId | FloorId) => change((m) => (has(m, thing) && m.shield !== thing && m.floor !== thing ? inUse(m, thing) : m));
 
@@ -63,7 +67,8 @@ export const createMosaicSlice: SliceCreator<MosaicSlice> = (set, get) => {
     wearShield: use,
     layFloor: use,
     makeThing: (thing) => {
-      const { mosaic, xp, inventory, addItems, notify } = get(), standing = standingOf(mosaic, levelsOf(xp), inventory, thing);
+      const { mosaic, xp, inventory, completedSideQuests, addItems, notify } = get();
+      const standing = standingOf(mosaic, levelsOf(xp), inventory, completedSideQuests, thing);
       if (standing.is !== 'ready') return;
       addItems(Object.fromEntries(Object.entries(standing.cost).map(([id, many]) => [id as ItemId, -many])) as Goods);
       set({ mosaic: inUse({ ...mosaic, made: [...mosaic.made, thing] }, thing), dirty: true });

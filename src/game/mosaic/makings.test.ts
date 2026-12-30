@@ -30,13 +30,13 @@ describe('making shields, floors and pictures', () => {
   });
 
   it('a plan comes with the levels, then goods are lacking, then it can be made, and then one has it', () => {
-    const at = (sum: number, goods: object, m = FRESH_MOSAIC) => standingOf(m, levels(sum), goods, 'kite');
+    const at = (sum: number, goods: object, m = FRESH_MOSAIC) => standingOf(m, levels(sum), goods, [], 'kite');
     const cost = { wood: 12, iron_bar: 4 };
     expect(levelsInAll(levels(8))).toBe(8);
     expect(at(7, { wood: 99, iron_bar: 99 })).toEqual({ is: 'later', levels: 8 });
     expect(at(8, { wood: 9 })).toEqual({ is: 'short', cost, lacks: { wood: 3, iron_bar: 4 } });
     expect(at(8, cost)).toEqual({ is: 'ready', cost });
     expect(at(0, {}, { ...FRESH_MOSAIC, made: ['kite'] })).toEqual({ is: 'has' });
-    expect(standingOf(FRESH_MOSAIC, levels(0), {}, 'knight')).toEqual({ is: 'has' });
+    expect(standingOf(FRESH_MOSAIC, levels(0), {}, [], 'knight')).toEqual({ is: 'has' });
   });
 });

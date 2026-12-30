@@ -7,6 +7,7 @@
 // come from store/persistence.ts (CLN-03); the helpers more than one slice calls are slices/shared.ts's.
 import { create } from 'zustand';
 import { settled } from '../crafting/pieces';
+import { withAsked } from '../mosaic/asks';
 import { withAwake } from '../mosaic/awake';
 import { freshPersisted, type PersistedState } from './persistence';
 import { playerState } from '../playerState';
@@ -76,8 +77,9 @@ function createGameStore() {
       (partial: Partial<GameState> | ((s: GameState) => Partial<GameState>), replace?: boolean) => (
         setState((s) => look(s, typeof partial === 'function' ? partial(s) : partial), replace as false))) as StoreSet;
     // whatever a change does to the counts, the pieces follow in the same step (crafting/pieces.ts), and whatever it does to the
-    // mosaic or a level, the talents and what else it gives (mosaic/awake.ts), from whichever side it comes
-    const followed = (s: GameState, patch: Partial<GameState>) => settled(s, withAwake(s, patch));
+    // mosaic or a level, the talents and what else it gives (mosaic/awake.ts) and an errand that asks for it (mosaic/asks.ts),
+    // from whichever side it comes
+    const followed = (s: GameState, patch: Partial<GameState>) => settled(s, withAsked(s, withAwake(s, patch)));
     api.setState = through(followed);
     // F-08b · the slices' set, counting each change that marks the save dirty (storeCounters.ts's saveEdits)
     const set = through((s, patch) => {

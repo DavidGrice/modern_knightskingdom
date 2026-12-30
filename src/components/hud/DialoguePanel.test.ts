@@ -62,3 +62,13 @@ describe('the court met at a challenge ground before its own reveal', () => {
     expect(checked).toBeGreaterThan(0);
   });
 });
+
+describe('an errand of the great hall', () => {
+  it('is offered with its giver\'s own words, and tells what it gives beside experience and goods', () => {
+    game().newGame(HERO);
+    useGameStore.setState({ panel: 'dialogue', dialogueNpc: 'miller_beda', loreSeen: ['miller_beda'], completedSideQuests: ['bd_stone'] });
+    const markup = renderToStaticMarkup(createElement(DialoguePanel));
+    expect(markup).toContain('My table has room for two masters. Show me that your crafts get along as well.');
+    expect(markup).toContain('Reward: 60 farming XP · 10× Stone · the plan of the Floor of the Wheel');
+  });
+});
