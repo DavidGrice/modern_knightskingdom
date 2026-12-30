@@ -1,5 +1,5 @@
-// What is laid by hand of the original's loose bricks (farmBuilds.ts, campBuilds.ts, hallBuilds.ts, workBuilds.ts) is told in the
-// words of this file.
+// What is laid by hand of the original's loose bricks (farmBuilds.ts, campBuilds.ts, hallBuilds.ts, workBuilds.ts, landBuilds.ts) is
+// told in the words of this file.
 //
 // A brick is told by its corner: at the left (x), on the ground (up), at the back (z), in studs and in plates.
 import { GREY, STUD_UNITS, type Brick } from './builds';
@@ -7,8 +7,8 @@ import { measured, type ModelFile } from './modelSizes';
 
 /** King Leo's blue and red, and the white of linen */
 export const BLUE = '#00169e', RED = '#980000', WHITE = '#e8e4d8';
-/** stone and timber, in three shades each, hay, and sackcloth */
-export const STONE = [GREY, '#8f8f8f', '#6f6f6f'], WOOD = ['#7a4d22', '#6b4d2f', '#5c3b1b'], HAY = '#ddc763', SACK = '#c59567';
+/** stone and timber, in three shades each, hay, sackcloth, and water */
+export const STONE = [GREY, '#8f8f8f', '#6f6f6f'], WOOD = ['#7a4d22', '#6b4d2f', '#5c3b1b'], HAY = '#ddc763', SACK = '#c59567', WATER = '#4f93c4';
 
 export const upTo = (n: number): number[] => Array.from({ length: n }, (_, i) => i);
 const studs = (units: number): number => Math.round(units / STUD_UNITS);

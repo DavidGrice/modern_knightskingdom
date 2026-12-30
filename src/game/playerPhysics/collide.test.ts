@@ -2,11 +2,13 @@
 // keep are game/keepWalls.test.ts's, the rooms game/rooms.test.ts's, and a visited landscape landscape.test.ts's.)
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cartState } from '@/game/carts';
-import { SIGNPOST, SIGNPOST_HALF, VILLAGE_HUT_HALF, VILLAGE_HUTS, WORLD_HALF } from '@/game/data/world';
+import { STUD_UNITS } from '@/game/data/builds';
+import { FISHING_DOCK, SIGNPOST, VILLAGE_HUT_HALF, VILLAGE_HUTS, WORLD_HALF } from '@/game/data/world';
 import { roomFor } from '@/game/solidGeometry';
 import { solidsIn } from '@/game/solids';
 import { useGameStore } from '@/game/store/gameStore';
 import type { PlacedBuilding, ResourceNodeState } from '@/game/types';
+import { UNIT } from '@/lib/scale';
 import { frameOf } from './body';
 import { collide } from './collide';
 import { floorUnder } from './floor';
@@ -53,10 +55,19 @@ describe("the player among the village's huts, by the signpost and among trees",
     }
   });
 
-  it("is put back out of the signpost's board, and not when they are above it", () => {
-    const { nx, nz } = step(SIGNPOST.x + 0.1, SIGNPOST.z - 0.05);
-    expect([nx, nz]).toEqual([SIGNPOST.x + 0.1, expect.closeTo(SIGNPOST.z - SIGNPOST_HALF.z - R, 9)]);
-    expect(step(SIGNPOST.x + 0.1, SIGNPOST.z - 0.05, 1.9)).toEqual({ nx: SIGNPOST.x + 0.1, nz: SIGNPOST.z - 0.05 });
+  it("is put back out of the signpost's pole, and not when they stand under its boards or are above it", () => {
+    const { nx, nz } = step(SIGNPOST.x + 0.1, SIGNPOST.z - 0.12);
+    expect([nx, nz]).toEqual([SIGNPOST.x + 0.1, expect.closeTo(SIGNPOST.z - (STUD_UNITS * UNIT) / 2 - R, 6)]);
+    expect(step(SIGNPOST.x + 0.7, SIGNPOST.z)).toEqual({ nx: SIGNPOST.x + 0.7, nz: SIGNPOST.z });
+    expect(step(SIGNPOST.x + 0.1, SIGNPOST.z - 0.12, 2.9)).toEqual({ nx: SIGNPOST.x + 0.1, nz: SIGNPOST.z - 0.12 });
+  });
+
+  it('walks out on the dock to its end, and does not fall into the pond', () => {
+    const { startX: x, startZ: z, endX, endZ } = FISHING_DOCK, dx = endX - x, dz = endZ - z, long = Math.hypot(dx, dz);
+    const end = walk({ x: x - (dx / long) * 1.5, z: z - (dz / long) * 1.5, dx, dz, metres: 1.5 + long - 0.5 });
+    // (to within a stride)
+    expect(Math.hypot(end.x - endX + (dx / long) * 0.5, end.z - endZ + (dz / long) * 0.5)).toBeLessThan(0.1);
+    expect(end.high).toBeCloseTo(0.28, 2);
   });
 
   it('goes round a tree that stands, and over the stump of one that was felled', () => {

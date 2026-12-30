@@ -77,8 +77,9 @@ describe("the walk publishes the ground under him (playerState.groundY)", () => 
     layHomeGround(hill);
     try {
       expect(homeGroundY(downs.x, downs.z)).toBeCloseTo(3, 6);
-      frame(downs.x, downs.z, 3);
-      expect([playerState.x, playerState.z]).toEqual([downs.x, downs.z]);
+      // (a few steps from the cairn on it)
+      frame(downs.x + 6, downs.z, 3);
+      expect([playerState.x, playerState.z]).toEqual([downs.x + 6, downs.z]);
       expect(playerState.y).toBeCloseTo(3, 2);
       expect(playerState.groundY).toBeCloseTo(3, 6);
       expect(onBattlement()).toBe(false); // on main: true, and every shot 1.25 times its damage

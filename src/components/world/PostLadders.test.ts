@@ -1,6 +1,9 @@
 // The ladders by which guards get up to their posts, and the player after them: drawn where these climb.
 import { createElement } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+
+vi.mock('@/game/models', async () => (await import('@/testing/models')).models);
+
 import { postLadders } from '@/game/guardPost';
 import { layHomeGround } from '@/game/ground';
 import { useGameStore } from '@/game/store/gameStore';

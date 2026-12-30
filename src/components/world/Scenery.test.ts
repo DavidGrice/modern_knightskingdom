@@ -69,31 +69,31 @@ const what = (group: THREE.Object3D) => group.children[0]?.name;
 
 describe('what stands about in a world', () => {
   it('is all there, each thing where it was set down and turned as it was, on the ground there', async () => {
-    for (const world of ['template-01', 'template-02', 'template-03', 'template-05', 'template-06', 'template-07']) {
+    for (const world of [null, 'template-01', 'template-02', 'template-03', 'template-05', 'template-06', 'template-07']) {
       await visit(world);
-      const list = sceneryIn(world);
-      expect(drawn().map((things) => things.length), world).toEqual(list.map(({ of }) => kindsOf(of).alone.length + kindsOf(of).many.length));
+      const list = sceneryIn(world), where = world ?? 'home';
+      expect(drawn().map((things) => things.length), where).toEqual(list.map(({ of }) => kindsOf(of).alone.length + kindsOf(of).many.length));
       expect(list.map(({ of }) => kindsOf(of).many.reduce((sum, [, nodes]) => sum + nodes.length, kindsOf(of).alone.length))).toEqual(list.map(({ of }) => of.length));
       list.forEach(({ x, z, y, yaw: turn = 0, of }, i) => kindsOf(of).alone.forEach((thing: SetDown, k) => {
         const group = drawn()[i][k], at = ownToWorld({ x, z, turn }, thing.x, thing.z);
         const front = new THREE.Vector3(0, 0, 1).transformDirection(group.matrixWorld), looks = turn + (thing.yaw ?? 0);
         const { x: gx, y: gy, z: gz } = group.getWorldPosition(new THREE.Vector3()), foot = y ?? groundYIn(world, x, z);
-        expect([gx, gy, gz], `${thing.what} at ${world}`).toEqual([expect.closeTo(at.x, 6), expect.closeTo(foot + (thing.y ?? 0), 6), expect.closeTo(at.z, 6)]);
-        expect([front.x, front.z], `${thing.what} at ${world}`).toEqual([expect.closeTo(Math.sin(looks), 6), expect.closeTo(Math.cos(looks), 6)]);
+        expect([gx, gy, gz], `${thing.what} at ${where}`).toEqual([expect.closeTo(at.x, 6), expect.closeTo(foot + (thing.y ?? 0), 6), expect.closeTo(at.z, 6)]);
+        expect([front.x, front.z], `${thing.what} at ${where}`).toEqual([expect.closeTo(Math.sin(looks), 6), expect.closeTo(Math.cos(looks), 6)]);
         expect(group.matrixWorld.determinant() < 0).toBe(!!thing.mirrored);
         if (!isMade(thing.what)) expect(what(group)).toBe(MODELS[thing.what].model);
       }));
       // those that are drawn all at once: a row for each
       list.forEach(({ x, z, y, yaw: turn = 0, of }, i) => kindsOf(of).many.forEach(([build, nodes], k) => {
         const batch = drawn()[i][kindsOf(of).alone.length + k] as THREE.InstancedMesh, [, high] = layOut(build).size, row = new THREE.Matrix4();
-        expect([batch.isInstancedMesh, batch.count], world).toEqual([true, nodes.length]);
+        expect([batch.isInstancedMesh, batch.count], where).toEqual([true, nodes.length]);
         nodes.forEach((node, n) => {
           batch.getMatrixAt(n, row);
           const to = row.premultiply(batch.matrixWorld), at = ownToWorld({ x, z, turn }, node.x, node.z), foot = (y ?? groundYIn(world, x, z)) + (node.y ?? 0);
           const { min, max } = new THREE.Box3().setFromBufferAttribute(batch.geometry.attributes.position as THREE.BufferAttribute).applyMatrix4(to);
-          expect([(min.x + max.x) / 2, min.y, max.y, (min.z + max.z) / 2], `${n} at ${world}`).toEqual([at.x, foot, foot + high, at.z].map((v) => expect.closeTo(v, 3)));
+          expect([(min.x + max.x) / 2, min.y, max.y, (min.z + max.z) / 2], `${n} at ${where}`).toEqual([at.x, foot, foot + high, at.z].map((v) => expect.closeTo(v, 3)));
           const front = new THREE.Vector3(0, 0, 1).transformDirection(to), looks = turn + node.yaw;
-          expect([front.x, front.z], `${n} at ${world}`).toEqual([expect.closeTo(Math.sin(looks), 6), expect.closeTo(Math.cos(looks), 6)]);
+          expect([front.x, front.z], `${n} at ${where}`).toEqual([expect.closeTo(Math.sin(looks), 6), expect.closeTo(Math.cos(looks), 6)]);
         });
       }));
       await mounted!.unmount();
@@ -102,7 +102,7 @@ describe('what stands about in a world', () => {
     }
   });
 
-  it('is nothing at home, and in every other world no more than its list has', async () => {
+  it('is no more than its list has, at home and in every other world', async () => {
     for (const world of [null, ...WORLD_DESTINATIONS.map(({ id }) => id)]) {
       useGameStore.setState({ destination: world });
       mounted = await mountScene(createElement(Scenery));

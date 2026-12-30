@@ -10,7 +10,8 @@ import { CEDRICS_BARS, CEDRICS_CAMP, COURT, DOME, flagOn, guildHall, JOHNS_STORE
 import { GUILDS } from './data/guilds';
 import { CAMP_ARMOURY, CAMP_PARTS, HIDEOUT_AT, hideoutSpot, type HideoutSite, type CampPart } from './data/hideouts';
 import { NPC_BY_ID } from './data/npcs';
-import { BATTLE_DOME, CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD, NPC_KING, STORM_WORLD } from './data/world';
+import { TERRAIN_REGIONS } from './data/terrainRegions';
+import { BATTLE_DOME, CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD, FISHING_DOCK, NPC_KING, SIGNPOST, SPRING_AT, STORM_WORLD } from './data/world';
 import { placeAt, WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { DRESSING } from './gardens/plan';
 import { campParts, type PartState } from './hideoutCamp';
@@ -100,7 +101,15 @@ const inWorld = memoEach((world: string) => {
   };
 });
 
-const NONE: readonly Setting[] = [];
-/** What stands about in a world now (at home, null, it is all the player's own, or the people's who live there). The same
- *  list as long as it is the same. */
-export const sceneryIn = (world: string | null): readonly Setting[] => (world ? inWorld(world)() : NONE);
+/** At home, but for what is the player's own or the people's who live there: the signpost at the road, the dock along the bank
+ *  of the pond, the spring that the brook runs from, and stones heaped up on every hill. */
+const HOME: readonly Setting[] = [
+  about(SIGNPOST, [{ what: 'signpost', x: 0, z: 0 }]),
+  { x: (FISHING_DOCK.startX + FISHING_DOCK.endX) / 2, z: (FISHING_DOCK.startZ + FISHING_DOCK.endZ) / 2, yaw: FISHING_DOCK.yaw, of: [{ what: 'dock', x: 0, z: 0 }] },
+  { ...SPRING_AT, of: [{ what: 'spring', x: 0, z: 0 }] },
+  // (a little sunk, for a hilltop is round)
+  ...TERRAIN_REGIONS.map((hill) => about(hill, [{ what: 'cairn', x: 0, z: 0, y: -0.05 }])),
+];
+
+/** What stands about in a world now (null: at home). The same list as long as it is the same. */
+export const sceneryIn = (world: string | null): readonly Setting[] => (world ? inWorld(world)() : HOME);

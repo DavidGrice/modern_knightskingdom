@@ -41,8 +41,8 @@ export interface SubMesh {
  *
  * They reach the batch as ready-made objects, and react-three-fiber only disposes what it created from JSX — so before
  * this, every remount pinned another set of vertex buffers for good (three keeps an undisposed geometry's attributes
- * reachable through its vertex-array cache). A trip away and back re-creates every tree, herb and rock group at home.
- * (Pieces of the catalogue have no need of it: what an InstancedPiece draws is there once, and stays.)
+ * reachable through its vertex-array cache). A trip away and back re-creates every group of trees and herbs at home.
+ * (What is laid of bricks has no need of it: what an InstancedPiece or an InstancedLaid draws is there once, and stays.)
  *
  * Textures are deliberately left alone: a sub-mesh material is a clone, but its maps still belong to the shared GLTF
  * cache, and `material.dispose()` does not touch them. Both objects stay usable after dispose() — three uploads them
@@ -150,7 +150,7 @@ function instanceMatrixOf(n: InstancedNode, lies?: THREE.Matrix4): THREE.Matrix4
  *  scale), in the batch's own frame — what three culls an instanced batch against. three works that sphere out for
  *  itself only once, the first time it culls the batch, from wherever its instances stood then, and never again, so a
  *  batch whose instances come to stand somewhere else is culled against where they were. So it was with the rocks
- *  (ResourceNodes.tsx's RockGroup). A batch with no live rock is taken down, and the first boulder back of a quarry mined
+ *  (ResourceNodes.tsx). A batch with no live rock is taken down, and the first boulder back of a quarry mined
  *  out mounted it again: its sphere held that one boulder, and each one back after it was drawn only while that one's
  *  spot was in view — gone as the player looked straight at it to mine it, a part of it there (each part is a batch of
  *  its own) as he turned away. And away from home the batch, holding a destination's rocks, kept home's quarry's
@@ -214,10 +214,8 @@ function InstancedPart({ part, nodes, capacity, frustumCulled, shadows = true, h
 }
 
 /** Renders `nodes` as instances of an already-computed `subMeshes` list —
- *  the shared plumbing behind InstancedProp (GLB-sourced sub-meshes) and any
- *  procedurally-built prop that wants the same instancing treatment (see
- *  ResourceNodes.tsx's rock groups: dodecahedron primitives baked into
- *  SubMesh geometries the same way a GLB's are, then handed here).
+ *  the shared plumbing behind InstancedProp (GLB-sourced sub-meshes), what
+ *  is laid of bricks (Rows), and the ghosts of the build view.
  *
  *  `frustumCulled` has no default here because the right answer depends on how the nodes are spread. A batch is one
  *  draw with one culling sphere round all of its instances (instancesSphere), so culling is right, and worth having,

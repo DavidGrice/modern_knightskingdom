@@ -5,14 +5,16 @@
 // for is an abstraction. Each one draws a marker ring in its own colour —
 // warm where the deed already covers it, cold and faint where it does not —
 // and a boundary stone at the near edge carrying its name.
-import { useMemo } from 'react';
+import { Suspense, useMemo } from 'react';
 import { Billboard } from '@react-three/drei';
 import { BUILDABLE_BY_ID } from '@/game/data/buildables';
 import { deedName, GROUNDS, groundOpen, type RectSection } from '@/game/data/grounds';
 import { CULTIVATED_PLOTS, MAX_PLOT_STAGE, plotStakeAt } from '@/game/data/cultivatedPlots';
+import { boundaryStone, stake } from '@/game/data/landBuilds';
 import { distanceToRoad, ROAD_REACH, ROAD_TILE, roadGateFor, routeCells } from '@/game/data/road';
 import { useGameStore } from '@/game/store/gameStore';
 import { InstancedPiece, type InstancedNode } from './InstancedProps';
+import { Laid } from './Piece';
 import SignText from './SignText';
 import { useGroundY } from './useGround';
 
@@ -144,10 +146,7 @@ export default function Grounds() {
         // a boundary stone at the ground's gate, with the ground's name
         // and — while it is beyond your deed — what buys it
         <group key={g.id} position={[gate.x, groundY(null, gate.x, gate.z), gate.z]}>
-          <mesh position-y={0.6} castShadow>
-            <boxGeometry args={[0.55, 1.2, 0.4]} />
-            <meshStandardMaterial color={open ? '#9a9287' : '#6f747c'} roughness={0.95} />
-          </mesh>
+          <Suspense fallback={null}><Laid build={boundaryStone(open)} /></Suspense>
           <Billboard position={[0, 1.85, 0]}>
             <SignText fontSize={0.34} color={open ? '#f4e6c0' : '#b9c2d0'} anchorX="center" outlineWidth={0.02} outlineColor="#1a1a1f">
               {g.name}
@@ -164,13 +163,10 @@ export default function Grounds() {
           at the same spot its plant/water interaction sits (plotStakeAt) */}
       {CULTIVATED_PLOTS.filter((def) => (def.world ?? null) === null).map((def) => {
         const live = cultivatedPlots[def.id];
-        const stake = plotStakeAt(def);
+        const at = plotStakeAt(def);
         return (
-          <group key={def.id} position={[stake.x, groundY(null, stake.x, stake.z), stake.z]}>
-            <mesh position-y={0.5} castShadow>
-              <cylinderGeometry args={[0.07, 0.09, 1, 6]} />
-              <meshStandardMaterial color={live ? '#8a6234' : '#6f747c'} roughness={1} />
-            </mesh>
+          <group key={def.id} position={[at.x, groundY(null, at.x, at.z), at.z]}>
+            <Suspense fallback={null}><Laid build={stake(!!live)} /></Suspense>
             <Billboard position={[0, 1.6, 0]}>
               <SignText fontSize={0.3} color={live ? '#d9f0c0' : '#b9c2d0'} anchorX="center" outlineWidth={0.02} outlineColor="#1a1a1f">
                 {def.name}

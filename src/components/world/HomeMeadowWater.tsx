@@ -5,7 +5,8 @@ import { useEffect, useMemo } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useModel } from '@/game/models';
-import { BROOK } from '@/game/data/world';
+import { FALL } from '@/game/data/landBuilds';
+import { BROOK, SPRING_AT } from '@/game/data/world';
 import { BANK_Y, PIT_DEPTH, WATER_BANK, WATER_Y } from '@/game/waterworks';
 import { useGameStore } from '@/game/store/gameStore';
 import { useAppStore } from '@/game/store/appStore';
@@ -43,9 +44,9 @@ export function HomeMeadow() {
 // A brook running from a rocky spring northeast of the pond down into it.
 // The brook surface reuses the pond's spr199 ripple (it reads as flat water);
 // spr203 — the cascade strip copied for exactly this in the water-texture
-// pass — dresses the spring itself as a small waterfall face pouring out of
-// the rocks, which is what that sprite actually depicts. Purely cosmetic:
-// shallow enough to splash through, no collision. Routed pond-edge →
+// pass — dresses the spring itself as a small waterfall face pouring down
+// its crag, which is what that sprite actually depicts. The water is purely
+// cosmetic: shallow enough to splash through. Routed pond-edge →
 // (140, 68), clear of the Keep's footprint, the fishing dock (southwest
 // bank) and the build region.
 export function Stream() {
@@ -78,16 +79,10 @@ export function Stream() {
           />
         </mesh>
       </group>
-      {/* the spring: a rock cluster with a small spr203 cascade face */}
-      <group position={[bx, 0, bz]} rotation-y={yawAngle}>
-        {[[0, 0.45, -0.6], [0.9, 0.3, 0.1], [-0.85, 0.32, 0], [0.15, 0.28, 0.7]].map(([px, s, pz], i) => (
-          <mesh key={i} position={[px as number, (s as number) * 0.7, pz as number]} castShadow>
-            <dodecahedronGeometry args={[(s as number) * 2, 0]} />
-            <meshStandardMaterial color="#8b8b90" roughness={1} flatShading />
-          </mesh>
-        ))}
-        <mesh position={[0, 0.42, 0.55]} rotation-x={-0.35}>
-          <planeGeometry args={[1.3, 0.9]} />
+      {/* the water that falls from the spring, down the front of its crag (game/scenery.ts) */}
+      <group position={[SPRING_AT.x, 0, SPRING_AT.z]} rotation-y={SPRING_AT.yaw}>
+        <mesh position={[0, FALL.y, FALL.z + 0.02]} rotation-x={-FALL.lean}>
+          <planeGeometry args={[FALL.wide, FALL.long]} />
           <meshStandardMaterial
             map={fallTexture} color="#9fdce8" roughness={0.3} transparent opacity={0.9} side={THREE.DoubleSide}
           />

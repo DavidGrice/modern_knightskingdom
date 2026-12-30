@@ -3,10 +3,10 @@
 import { memoEach } from '@/lib/memo';
 import { UNIT } from '@/lib/scale';
 import { BROWN, type Brick, type Build } from './builds';
-import { bricks, lay, plates, post, RED, STONE, upTo, WHITE, WOOD } from './laying';
+import { bricks, lay, plates, post, RED, STONE, upTo, WATER, WHITE, WOOD } from './laying';
 
-/** iron, coal that is out and coal that glows, leather, and water */
-const IRON = '#3a3a40', COAL = '#26211e', GLOWING = '#ff6a1e', LEATHER = '#8a4f2f', WATER = '#4f93c4';
+/** iron, coal that is out and coal that glows, and leather */
+const IRON = '#3a3a40', COAL = '#26211e', GLOWING = '#ff6a1e', LEATHER = '#8a4f2f';
 
 /** A hearth under a hood with a chimney, bellows beside it, and before it an anvil and a trough of water to cool the iron in. */
 export const SMITHY: Build = { unit: UNIT, of: [

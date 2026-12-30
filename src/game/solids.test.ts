@@ -2,14 +2,17 @@
 // until something in it is different.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cartState, resetCarts } from './carts';
+import { PLATE_UNITS } from './data/builds';
 import { CEDRICS_CAMP, CEDRICS_TOWER, MADE, sizeOf } from './data/dressing';
 import { CAMP_PARTS, HIDEOUTS } from './data/hideouts';
 import { INTERIORS, pocketFor } from './data/interiors';
 import { KEEP_PART_BY_ID } from './data/keep';
 import { NPCS } from './data/npcs';
+import { TERRAIN_REGIONS } from './data/terrainRegions';
 import { CAMP_GUARD_RADIUS, MERCHANT_CAMP_WALLS, MERCHANT_SPOT } from './data/trade';
 import {
-  CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD, NPC_KING, SIGNPOST, SIGNPOST_TOP, STORM_WORLD, HUT_PIECE, VILLAGE_HUTS, VILLAGE_HUT_HALF, VILLAGE_HUT_HEIGHT,
+  CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD, FISHING_DOCK, HUT_PIECE, NPC_KING, SIGNPOST, SPRING_AT, STORM_WORLD, VILLAGE_HUTS, VILLAGE_HUT_HALF,
+  VILLAGE_HUT_HEIGHT,
 } from './data/world';
 import { dungeonState, generateDungeonLayout, resetDungeon } from './dungeon';
 import { useRoad } from './encounters/onTheRoad';
@@ -26,6 +29,7 @@ import { campPoint, strongholdSite } from './strongholds';
 import type { PlacedBuilding, ResourceNodeState } from './types';
 import { plate } from '@/testing/ground';
 import { wrapAngle } from '@/lib/math';
+import { UNIT } from '@/lib/scale';
 
 const game = () => useGameStore.getState();
 const HOMES = solidsIn(null), WORLDS = ['template-01', 'template-02', CEDRIC_WORLD, STORM_WORLD];
@@ -48,11 +52,9 @@ afterEach(() => {
 });
 
 describe('what is solid at home before anything is built', () => {
-  it("is the village's huts, the signpost, and the walls of the merchant's camp, each where its table has it", () => {
-    const tables = [
-      ...VILLAGE_HUTS, { ...SIGNPOST, yaw: 0 }, ...MERCHANT_CAMP_WALLS,
-    ].map(({ x, z, yaw }) => [x, 0, z, Math.atan2(Math.sin(yaw), Math.cos(yaw))].map((v) => expect.closeTo(v, 6)));
-    expect(HOMES.map(({ x, y, z, cos, sin }) => [x, y, z, Math.atan2(sin, cos)])).toEqual(tables);
+  it("is the village's huts, and the walls of the merchant's camp, each where its table has it", () => {
+    const tables = [...VILLAGE_HUTS, ...MERCHANT_CAMP_WALLS].map(({ x, z, yaw }) => [x, 0, z, Math.atan2(Math.sin(yaw), Math.cos(yaw))].map((v) => expect.closeTo(v, 6)));
+    expect(HOMES.slice(-tables.length).map(({ x, y, z, cos, sin }) => [x, y, z, Math.atan2(sin, cos)])).toEqual(tables);
     for (const world of WORLDS) expect(solidsIn(world).some((s) => HOMES.includes(s))).toBe(false);
   });
 
@@ -68,7 +70,14 @@ describe('what is solid at home before anything is built', () => {
     const over = (x: number, z: number) => metres(HOMES, [x, 20, z], [x, 0, z]);
     expect(over(alric.x, alric.z)).toBeCloseTo(20 - VILLAGE_HUT_HEIGHT, 1);
     expect(over(alric.x + VILLAGE_HUT_HALF * 1.45, alric.z)).toBe(Infinity);
-    expect(over(SIGNPOST.x, SIGNPOST.z)).toBeCloseTo(20 - SIGNPOST_TOP, 6);
+  });
+
+  it('is what stands on the land as well: the signpost, the dock, the spring, and a cairn on every hill', () => {
+    const under = (x: number, z: number) => 20 - metres(solidsIn(null), [x, 20, z], [x, 0, z]);
+    expect(under(SIGNPOST.x, SIGNPOST.z)).toBeCloseTo(20 * PLATE_UNITS * UNIT, 3);
+    expect(under((FISHING_DOCK.startX + FISHING_DOCK.endX) / 2, (FISHING_DOCK.startZ + FISHING_DOCK.endZ) / 2)).toBeCloseTo(2 * PLATE_UNITS * UNIT, 3);
+    expect(under(SPRING_AT.x, SPRING_AT.z)).toBeGreaterThan(1);
+    for (const hill of TERRAIN_REGIONS) expect(under(hill.x, hill.z)).toBeGreaterThan(1.5);
   });
 });
 

@@ -2,6 +2,7 @@ import { createElement } from 'react';
 import * as THREE from 'three';
 import { afterEach, describe, expect, it } from 'vitest';
 import { mountGround, unmountGround } from '@/game/ground';
+import { useGameStore } from '@/game/store/gameStore';
 import { plate } from '@/testing/ground';
 import { mountScene, type Mounted } from '@/testing/scene';
 import Grounded from './Grounded';
@@ -11,8 +12,10 @@ afterEach(async () => {
   await mounted?.unmount();
   mounted = null;
   unmountGround();
+  useGameStore.setState({ destination: null });
 });
 const stand = async (at: { x: number; y?: number; z: number; yaw?: number }) => {
+  useGameStore.setState({ destination: 'template-02' });
   mounted = await mountScene(createElement(Grounded, { ...at, children: createElement('object3D', { name: 'piece' }) }));
   return mounted.scene.getObjectByName('piece')!;
 };

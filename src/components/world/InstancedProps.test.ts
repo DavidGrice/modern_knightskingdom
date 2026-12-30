@@ -23,7 +23,7 @@ vi.mock('@/game/models', async () => {
   return { useModel: () => crate, useModels: (urls: readonly string[]) => urls.map((url) => (url.includes('18_l7196300') ? banner : crate)) };
 });
 
-/** a rock's body, as ResourceNodes.tsx bakes it: a dodecahedron stood half a metre up */
+/** something round, stood half a metre up */
 const rock = () => new THREE.DodecahedronGeometry(0.9).translate(0, 0.55, 0);
 /** three of the Old Quarry's boulders at home (its ground stands at 150, 35); the first is the first back of a quarry
  *  mined out */
