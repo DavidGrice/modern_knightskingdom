@@ -32,13 +32,13 @@ const MERCHANT_CONFIG: FigureLook = {
 // toggle keyed off merchantPresent(time) — present one frame, gone the next.
 // He now walks in from down the road and back out, same as any other actor
 // using navSteer. The trading window (merchantPresent, read by
-// findTarget's interact check, game/interaction/, and Minimap's icon — see both files) is
+// findTarget's interact check, game/interaction/, and the map's mark, game/atlas/marks.ts) is
 // UNCHANGED and stays keyed to the fixed MERCHANT_SPOT constant, so nothing
 // there needs to know this file changed: the walk happens entirely in a
 // buffer just outside that window, and position is pinned to MERCHANT_SPOT
 // for the whole time he is actually interactable — but its first half second,
 // in which he steps up the last of the half metre his walk in stops him short
-// of it (data/merchantDay.ts's settleOnSpot): findTarget and the Minimap read
+// of it (data/merchantDay.ts's settleOnSpot): findTarget and the map read
 // the constant, not him, so that half metre is nothing to either.
 // Wave 46 (B4) · MERCHANT_SPOT moved from the old shared starter-village
 // corner (34.4m from OFF_STAGE, entirely along the printed road at the
@@ -299,7 +299,7 @@ export default function Merchant() {
 
     if (stage === 'present') {
       // he steps up the rest of the way onto MERCHANT_SPOT, turning to face its way (data/merchantDay.ts's settleOnSpot),
-      // and stands exactly on it from then on — the contract findTarget (game/interaction/) and Minimap rely on (see the
+      // and stands exactly on it from then on — the contract findTarget (game/interaction/) and the map rely on (see the
       // note above)
       const pace = paceAt(s.x, s.z);
       const stepping = settleOnSpot(s, MERCHANT_SPOT, pace, dt);

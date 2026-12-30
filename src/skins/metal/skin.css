@@ -10,6 +10,7 @@
     --portrait-rim: .25rem;
     --pad-about: .1875rem .5rem .1875rem .375rem;
     --gap-bars: .625rem;
+    --dial-rim: .625rem;
     --pad-chip: .5rem 1rem;
     --pad-notice: .6875rem 1rem .6875rem 1.5rem;
     --hold-round: .25rem;
@@ -158,6 +159,14 @@
     /* ---------- over the world: words in their own shadow; what calls for something has a blade under it ---------- */
     .ui-plate, .ui-over { color: #fff; text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 .625rem rgb(0 0 0 / .8); }
     :is(.ui-plate, .ui-over) .ico { filter: drop-shadow(0 1px 1px #000); }
+    .ui-dial {
+      &::before {
+        background: radial-gradient(closest-side, transparent 83.5%, #12151c 84% 95.5%, transparent 96%), linear-gradient(180deg, #f6f8fb, #9aa3b1 35%, #2a2f3a 55%, #8b94a3);
+        box-shadow: 0 0 0 1px #05060a, 0 .75rem 1.75rem rgb(0 0 0 / .6);
+      }
+      > .map { box-shadow: 0 0 0 .1875rem #05060a; }
+      &::after { background: radial-gradient(closest-side, transparent 55%, rgb(4 5 10 / .6)); }
+    }
     .ui-portrait {
       background: linear-gradient(135deg, #dfe4ec, #545c6a 45%, #14171d 55%, #8a93a3); clip-path: polygon(16% 0, 100% 0, 100% 72%, 72% 100%, 0 100%, 0 16%);
       > .picture { background: radial-gradient(circle at 50% 100%, #8b3a2c, #3a1f4a 50%, #0c0e13); clip-path: polygon(15% 0, 100% 0, 100% 73%, 73% 100%, 0 100%, 0 15%); }

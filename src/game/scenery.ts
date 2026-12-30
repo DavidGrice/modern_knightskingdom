@@ -31,6 +31,8 @@ export interface Setting {
   y?: number;
   yaw?: number;
   of: readonly SetDown[];
+  /** whose camp it is lies hidden until it is found (hideouts.ts, isHidden) */
+  hides?: true;
 }
 
 const about = ({ x, z }: { x: number; z: number }, of: readonly SetDown[]): Setting => ({ x, z, of });
@@ -86,7 +88,7 @@ function partNow({ at: [x, z], of }: CampPart, state: PartState): SetDown[] {
 function bandsCamp(site: HideoutSite | undefined, ...parts: PartState[]): Setting[] {
   if (!site || !parts[0]) return [];
   const of = [...CAMP_PARTS.flatMap((part, i) => partNow(part, parts[i])), ...(parts.every((part) => part === 'charred') ? [] : CAMP_ARMOURY)];
-  return [{ ...hideoutSpot(site), y: site.groundY, yaw: strongholdRot(site), of }];
+  return [{ ...hideoutSpot(site), y: site.groundY, yaw: strongholdRot(site), of, hides: true }];
 }
 
 /** The camp of a siege: its banner, where it is struck, and to one side of that its marker with the rest. The way out from

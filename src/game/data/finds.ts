@@ -17,9 +17,10 @@ export type FindId = keyof typeof FINDS;
 
 /** (asked for every frame, so without going through the errands) */
 interface Errands { sideQuest: ActiveSideQuest | null; completedSideQuests: readonly string[] }
-const isOut = (id: FindId, { sideQuest }: Errands): boolean => sideQuest?.questId === FINDS[id].errand;
+type Errand = Pick<Errands, 'sideQuest'>;
+const isOut = (id: FindId, { sideQuest }: Errand): boolean => sideQuest?.questId === FINDS[id].errand;
 /** whether somebody is out for it, and has not found it yet */
-export const looksFor = (id: FindId, st: Errands): boolean => isOut(id, st) && !st.sideQuest!.have;
+export const looksFor = (id: FindId, st: Errand): boolean => isOut(id, st) && !st.sideQuest!.have;
 /** Whether Cedric's banner flies: until it is taken down for the King. (Whoever gives the errand up after that finds a new one.) */
 export const doesBannerFly = (st: Errands): boolean => (isOut('cedricsBanner', st) ? !st.sideQuest!.have : !st.completedSideQuests.includes('k_banner'));
 

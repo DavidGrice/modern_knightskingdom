@@ -49,7 +49,8 @@ const mark = (el: Element) => el.querySelector('.ico')?.getAttribute('data-name'
 
 describe('what there is to do', () => {
   const FLOWERS = 'Chop trees to find 2 bundles of wildflowers for the court';
-  const errand = (have: number) => act(() => useGameStore.setState({ sideQuest: { npcId: 'queen', questId: 'q_flowers', have }, trackedQuest: 'side' }));
+  /** (only what is in the satchel still counts: goal.ts) */
+  const errand = (have: number) => act(() => useGameStore.setState((st) => ({ sideQuest: { npcId: 'queen', questId: 'q_flowers', have }, trackedQuest: 'side', inventory: { ...st.inventory, flowers: have } })));
   const steps = () => screen.getAllByRole('listitem').map((step) => step.textContent);
 
   it('is told step by step, with a tick at what is done', () => {
@@ -200,7 +201,7 @@ describe('how matters stand', () => {
     show({ today: true });
     expect(chips()).toEqual([['sun', 'Day 12, 12:00']]);
     act(() => useGameStore.setState({ timeOfDay: 0.9 }));
-    expect(chips()).toEqual([['moon', 'Day 12, 21:36']]);
+    expect(chips()).toEqual([['moon', 'Day 12, 21:30']]);
   });
 
   it('tells at home that the walls are sound, from when they close until one opens', () => {

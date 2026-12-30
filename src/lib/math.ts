@@ -43,6 +43,16 @@ export function worldToOwn({ x, z, turn = 0 }: { x: number; z: number; turn?: nu
   return { u: (px - x) * cos - (pz - z) * sin, v: (px - x) * sin + (pz - z) * cos };
 }
 
+/** the one of these that is nearest to a spot, or null if there is none */
+export function nearestTo<T extends { readonly x: number; readonly z: number }>({ x, z }: { x: number; z: number }, all: readonly T[]): T | null {
+  let nearest: T | null = null, least = Infinity;
+  for (const one of all) {
+    const far = Math.hypot(one.x - x, one.z - z);
+    if (far < least) [nearest, least] = [one, far];
+  }
+  return nearest;
+}
+
 /** the quarter turn next to a turn, as a placed piece has it: `rot` r is a turn of r·π/2 */
 export function quarterTurnOf(turn: number): 0 | 1 | 2 | 3 {
   return (((Math.round(turn / (Math.PI / 2)) % 4) + 4) % 4) as 0 | 1 | 2 | 3;

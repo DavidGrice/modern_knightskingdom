@@ -8,10 +8,10 @@
 import { Suspense, useMemo } from 'react';
 import { Billboard } from '@react-three/drei';
 import { BUILDABLE_BY_ID } from '@/game/data/buildables';
-import { deedName, GROUNDS, groundOpen, type RectSection } from '@/game/data/grounds';
+import { deedName, GROUNDS, groundOpen, stoneOf, type RectSection } from '@/game/data/grounds';
 import { CULTIVATED_PLOTS, MAX_PLOT_STAGE, plotStakeAt } from '@/game/data/cultivatedPlots';
 import { boundaryStone, stake } from '@/game/data/landBuilds';
-import { distanceToRoad, ROAD_REACH, ROAD_TILE, roadGateFor, routeCells } from '@/game/data/road';
+import { distanceToRoad, ROAD_REACH, ROAD_TILE, routeCells } from '@/game/data/road';
 import { useGameStore } from '@/game/store/gameStore';
 import { InstancedPiece, type InstancedNode } from './InstancedProps';
 import { Laid } from './Piece';
@@ -53,7 +53,7 @@ if (process.env.NODE_ENV !== 'production') {
   // a cultivated plot is ground you broke yourself, not somewhere the
   // kingdom built a road to.
   for (const g of GROUNDS) {
-    const gate = roadGateFor(g);
+    const gate = stoneOf(g);
     const d = distanceToRoad(gate.x, gate.z);
     if (d > ROAD_REACH) {
       console.warn(
@@ -96,7 +96,7 @@ export default function Grounds() {
   const cultivatedPlots = useGameStore((s) => s.cultivatedPlots);
   // grounds belong to the homestead map; a template world has its own country
   // Wave 12 · the boundary stone stands at the ground's GATE — the point on
-  // its fence nearest the road (road.ts's roadGateFor) — rather than at the
+  // its fence nearest the road (grounds.ts's stoneOf) — rather than at the
   // middle of whichever edge happens to face the homestead. The two agreed
   // while the road was one lane running south of everything; once a leg
   // reaches the Old Quarry's west fence, a stone still planted on the
@@ -104,7 +104,7 @@ export default function Grounds() {
   // goes there. Derived, not hand-placed, so a ground moved in the world
   // editor takes its stone with it.
   const rings = useMemo(
-    () => GROUNDS.map((g) => ({ g, open: groundOpen(g, landTier), gate: roadGateFor(g) })),
+    () => GROUNDS.map((g) => ({ g, open: groundOpen(g, landTier), gate: stoneOf(g) })),
     [landTier],
   );
 

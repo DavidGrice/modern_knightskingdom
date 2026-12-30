@@ -48,6 +48,13 @@ export function hideoutOf(hideouts: readonly Hideout[], destination: string | nu
   return hideouts.find((h) => h.destination === destination);
 }
 
+/** Whether a band lies hidden at `destination`: the player has not found its camp yet. No map has it, or who is in it. (Where one
+ *  was beaten down before it was ever found, nobody hides any more: its walls are there for all to see.) */
+export function isHidden(hideouts: readonly Hideout[], destination: string | null): boolean {
+  const h = hideoutOf(hideouts, destination);
+  return !!h && !h.scouted && h.strength > 0;
+}
+
 /** How hard the outlaws press, from 1 (no band of any strength): what every raid and every road reads. */
 export function hideoutPressure(hideouts: readonly Hideout[]): number {
   return 1 + hideouts.reduce((a, h) => a + h.strength, 0) * PRESSURE_PER_STRENGTH;

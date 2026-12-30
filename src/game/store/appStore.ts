@@ -19,6 +19,8 @@ interface SessionUser {
 // graphicsProfiles.ts for what each tier actually controls), replacing the
 // old low/medium/high tiers that only ever scaled Canvas `dpr`.
 export type GraphicsQuality = 'performance' | 'balanced' | 'ultra';
+/** how far the round map shows (atlas/atlas.ts) */
+export type MapReach = 'near' | 'far';
 
 interface Settings {
   masterVolume: number;
@@ -46,9 +48,9 @@ interface Settings {
   /** how many times as far as usual the player sees: the haze (env.ts) and the shadows (DayNight.tsx) reach that far */
   viewDistance: number;
   colorblindMode: boolean;
-  /** which size the minimap STARTS at each session — the in-game M-key
-   *  toggle (Minimap.tsx) still switches live within a session, unchanged */
-  minimapDefaultSize: 'small' | 'large';
+  /** whether the round map is turned as the player looks, or has north at the top */
+  mapTurns: boolean;
+  mapReach: MapReach;
   /** the style of the interface (src/skins/) */
   uiTheme: SkinId;
   /** how large its words are, and all that is measured by them: 1 is as usual */
@@ -94,7 +96,8 @@ const DEFAULT_SETTINGS: Settings = {
   anisotropy: 8,
   viewDistance: 1,
   colorblindMode: false,
-  minimapDefaultSize: 'small',
+  mapTurns: true,
+  mapReach: 'near',
   uiTheme: DEFAULT_SKIN,
   wordSize: 1,
   strongContrast: false,
@@ -137,7 +140,8 @@ function loadSettings(): Settings {
     strongContrast: window.matchMedia?.('(prefers-contrast: more)').matches === true, // (as in skins/early.ts)
   };
   try {
-    const saved = JSON.parse(raw || '{}');
+    // (what was a setting once, and is none any more, is left behind)
+    const saved: Partial<Settings> = Object.fromEntries(Object.entries(JSON.parse(raw || '{}')).filter(([name]) => name in DEFAULT_SETTINGS));
     const migrated = migrateGraphicsQuality(saved.graphicsQuality);
     // merge keybinds by action so a save from before a new action existed
     // (or before rebinding shipped at all) still has every key bound — and

@@ -63,7 +63,7 @@ See `.gitignore`.
 - **Torch & bed** — torches light the homestead at night; sleep in a bed after dusk to skip to dawn.
 - **Wildlife** — horses wander and graze the west meadow, a falcon circles by day, bats swarm at night (all original models and sounds).
 - **Farming & food** — build farm plots, plant wheat, watch it sprout and ripen gold, harvest for Farming XP, and bake bread at the campfire. Click green-edged food in your satchel (I) to eat it and restore your vigour — crucial the night the raiders come.
-- **Economy** — a traveling merchant parks his cart east of the homestead by day (green diamond on the minimap): sell your surplus wood, stone, fish and iron for gold, and buy planks, bolts, iron bars — or a whole crossbow. He's gone after dusk.
+- **Economy** — a traveling merchant parks his cart east of the homestead by day (the coin on the map): sell your surplus wood, stone, fish and iron for gold, and buy planks, bolts, iron bars — or a whole crossbow. He's gone after dusk.
 - **Market Stall** — build a permanent stall and assign a recruited villager as your Merchant: it opens the same buy/sell ledger as the traveling merchant, any hour of the day, and quietly turns a small passive gold trickle while staffed.
 - **Blueprints** — pan the aerial build camera over a structure you've built and capture it as a named, re-stampable template (Build menu's Blueprints tab); stamp it elsewhere with a live per-piece placement ghost. Two starter blueprints (a gatehouse, a watch corner) ship built in.
 - **Claim a template world** — while visiting one of the eight original worlds, hold Enter to claim land for your kingdom where you stand: a small building plot right there, leveled to the ground and usable with the full aerial build menu.
@@ -98,7 +98,7 @@ See `.gitignore`.
 - **Tool wear & repair** — the axe, pickaxe, fishing rod and sword wear slowly with use; once worn they just work slower or hit softer, never breaking outright, and the Crafting panel (C) shows a Repair option at the workbench for a fraction of the original cost.
 - **Rank-up perks** — each new rank, from Laborer to Marshal, offers a real choice among twelve permanent perks (extra stamina, faster crops, slower tool wear, bonus XP, more damage reduction and others). There are only five rank-ups, so no single playthrough can take them all.
 - **Crossbow & longbow** — craft either at the workbench once you know Smithing. Keys 1 to 5 take a weapon in hand, Q the next one you own. The crossbow (+ bolts) looses instantly on LMB with RMB zoom; the longbow (+ arrows, wood alone — no forge needed) is a hold-and-release draw, weak or rejected if released too early, full power and damage at a ~1.1s full draw. Each weapon's slot tells how many bolts or arrows are left, and the reticle closes as the bow is drawn.
-- **Minimap** — top-right HUD map with player arrow, resources (iron veins in rust), buildings, enemies in red, King Leo, pond and the build region; M enlarges it.
+- **The map** — a round instrument at the lower right that is map, compass and clock in one: the land around you with its woods, roads, water, hills and everything you have built, who is there, what can be gathered and where your quest leads, and on its ring the four winds, the sun or the moon where it stands in the sky, and what comes from past the map's edge. It is drawn anew for each style of the interface, turns with you or keeps north at the top, and shows more of the land with M.
 - **Iron veins** — dark rust-flecked boulders east of the stone field guarantee iron ore once Mining is learned.
 - **Build menu 2.0** — category tabs (Essentials / Prefabs / Defense / Siege / Walls / Bricks / Windows & Decor / Towers & Roofs, and your own Blueprints) with search across a large, growing catalog of real extracted workshop pieces (bricks, wall sections, arches, towers, roof slopes, tiles, trim) at true LEGO proportions with their original thumbnails. Pieces stack vertically with support rules and 3D collision; bricks snap to a stud-pitch sub-grid; the placement ghost rotates (R) exactly like the real piece will. Click a placed piece to move it or take it down, U to undo.
 - **Skills & ranks** — Woodcutting, Building, Combat, Farming, Mining, Smithing and Fishing with XP levels; the total level drives rank, and the last three ranks ask for a deed too: Peasant → Laborer → Squire → Knight → Paladin → Marshal. Crossing into Knight or Paladin triggers a short scripted ceremony: movement freezes, you're teleported before King Leo in third person, he draws his sword and congratulates you (`anim_r_gesturepullsword` / `anim_r_congratulate`) while you answer with a regal wave, under a gold ceremony banner — then control returns and the rank sticks for good.
@@ -111,7 +111,7 @@ See `.gitignore`.
 - **Keybind remapping** — every gameplay key is rebindable in Options (press-to-set), with a one-click reset to defaults.
 - **Stats page** — lifetime playtime, distance traveled, resources gathered, enemies defeated and buildings placed, from the pause menu.
 - **Photo mode** — P frees the camera to fly anywhere, collision-free, with the HUD tucked away for a clean shot.
-- **Accessibility & graphics settings** — Low/Medium/High quality presets and a colorblind-friendly minimap palette, alongside the existing volume/sensitivity/FOV/shadow options.
+- **Accessibility & graphics settings** — Low/Medium/High quality presets, stronger contrast, larger words, and colors for marked enemies that color-blind players can tell apart, alongside the existing volume/sensitivity/FOV/shadow options.
 - **Gamepad support** — a standard-mapping controller's sticks and face buttons drive movement, look, jump, interact and sprint alongside the keyboard.
 
 ## Controls
@@ -130,7 +130,7 @@ See `.gitignore`.
 | T (hold) | give your defenders an order |
 | X or the middle mouse button | mark the enemies in sight, for your side to go for |
 | F / O | record the foe you look at / the collection book |
-| M | toggle minimap size |
+| M | the map shows more of the land, or less |
 | N | homestead roster (assign villager jobs) |
 | L | the Chronicle (what has happened, and what the court has told you) |
 | G | emote wheel (original minifig animations) |

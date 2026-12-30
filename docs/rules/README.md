@@ -15,6 +15,7 @@ Short pages, one per subject. Each says how something is done here, where it liv
 | [interface.md](interface.md) | any screen or window, and the styles of the interface |
 | [screens.md](screens.md) | the front door, making a knight, the pause and error cards |
 | [hud.md](hud.md) | what one sees while playing, prompts, keys, phones |
+| [map.md](map.md) | the map with its compass and the hour, and whatever is to be seen on it: a new piece, place, person or goal |
 | [village.md](village.md) | the villagers' day: work, evening, feasts, bed, rain, what they say when one talks to them, and what they are paid |
 | [jousting.md](jousting.md) | the joust at the Tourney Grounds, and the lists there on a feast day |
 | [chronicle.md](chronicle.md) | what happened in the realm: how it is written down, and who tells of it |
@@ -40,7 +41,7 @@ A page that no longer matches the code is a fault like any other: put it right i
 
 **Which way somebody looks:** `src/game/facing.ts`. 0 is north (-z) and the angle grows to the left. Never add `Math.PI` to somebody's direction by hand. A placed piece keeps a model's turn, where 0 points to +z. An engine that somebody works goes by `facing.ts` like everybody else (`stands` and `yaw` in `src/game/engines.ts`); `lookOf` and `turnToLook` (`src/game/data/fronts.ts`) turn the one into the other.
 
-**Keys.** An action that one press carries out is a row in `HOTKEYS` (`src/game/hotkeys.ts`). Two older ones, the dodge roll and the size of the map, are still read elsewhere (`CombatController.tsx`, `Minimap.tsx`). Every action also has its label and its usual key in `src/game/data/keybinds.ts` (`KEYBIND_GROUPS`, `DEFAULT_KEYBINDS`). A new one goes last there: of two actions on one key the first is obeyed, so a new one higher up would take a key the player has given to something else. Keys that are held, such as walking and `interact`, are read in `components/fps/input/`. Words that name a key use a placeholder such as `{build}`, so they show the player's own key.
+**Keys.** An action that one press carries out is a row in `HOTKEYS` (`src/game/hotkeys.ts`). An older one, the dodge roll, is still read elsewhere (`CombatController.tsx`). Every action also has its label and its usual key in `src/game/data/keybinds.ts` (`KEYBIND_GROUPS`, `DEFAULT_KEYBINDS`). A new one goes last there: of two actions on one key the first is obeyed, so a new one higher up would take a key the player has given to something else. Keys that are held, such as walking and `interact`, are read in `components/fps/input/`. Words that name a key use a placeholder such as `{build}`, so they show the player's own key.
 
 **Buildings** leave the game only through `withoutBuildings` (`src/game/buildingRecords.ts`): everything kept about a piece goes with it. Rules for blueprints: `src/game/blueprints.ts`.
 

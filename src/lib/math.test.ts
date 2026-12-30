@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { clamp, clamp01, ownToWorld, percent, quarterTurnOf, worldToOwn, wrapAngle } from './math';
+import { clamp, clamp01, nearestTo, ownToWorld, percent, quarterTurnOf, worldToOwn, wrapAngle } from './math';
 
 describe('clamp / clamp01', () => {
   it('limits to the bounds and passes values inside them through', () => {
@@ -61,6 +61,15 @@ describe('ownToWorld', () => {
       expect(worldToOwn(thing, x, z)).toEqual({ u: expect.closeTo(1.5, 9), v: expect.closeTo(-2.5, 9) });
     }
     expect(worldToOwn({ x: 1, z: 2 }, 4, 6)).toEqual({ u: 3, v: 4 });
+  });
+});
+
+describe('nearestTo', () => {
+  it('is the nearest of them as the crow flies, the first of two that are as near, and nobody where there is none', () => {
+    const [a, b, c] = [{ x: 0, z: 5 }, { x: 3, z: 3 }, { x: -3, z: 3 }];
+    expect(nearestTo({ x: 0, z: 0 }, [a, b, c])).toBe(b);
+    expect(nearestTo({ x: -1, z: 4 }, [a, b, c])).toBe(a);
+    expect(nearestTo({ x: 0, z: 0 }, [])).toBeNull();
   });
 });
 

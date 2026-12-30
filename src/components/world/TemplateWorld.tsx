@@ -8,6 +8,7 @@ import { forgetModel, useModel } from '@/game/models';
 import { useGameStore } from '@/game/store/gameStore';
 import { isOpenWorld, isOwnPlace, WORLD_DESTINATION_BY_ID, type WorldDestination } from '@/game/data/worlds';
 import { arenaState } from '@/game/arena';
+import { layWoods } from '@/game/atlas/atlas';
 import { visitedBake } from '@/game/templateBake';
 import { destinationGroundY, getMountedRegion, homeGroundY, sampleTemplateGroundY, visitedValley } from '@/game/ground';
 import JewelDeeps from '../places/JewelDeeps';
@@ -20,10 +21,11 @@ import { disposeObject3D } from '@/lib/disposeObject3D';
 
 function Bake({ dest }: { dest: WorldDestination }) {
   const scene = useModel(dest.model);
-  const { land, rest } = useMemo(() => visitedBake(scene, dest), [scene, dest]);
+  const { land, rest, trees } = useMemo(() => visitedBake(scene, dest), [scene, dest]);
   const ground = useRef<THREE.Group>(null);
   useVisitedGround(dest.id, ground);
   useLayoutEffect(() => { useGameStore.getState().bringPlotIn(dest.id); }, [dest.id]);
+  useLayoutEffect(() => { layWoods(dest.id, trees); }, [dest.id, trees]);
   // A place they leave lets go of all it had on the graphics card (some 1.7 MB of it stayed there after every visit once:
   // lib/disposeObject3D.ts), and of its file: a journey round the realm would keep every one of them.
   useEffect(() => () => {

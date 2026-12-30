@@ -106,7 +106,7 @@ export function raidDirector(st: GameState, list: EnemyData[], spawn: Spawn, rai
     raidActive.current = false;
     raiderRamState.active = false;
     raiderLadderState.active = false; // Wave 58 (H4) · same singleton cleanup as the ram
-    raidPlan.sides = []; // G-04 · the raid is over: no sides for the minimap's arrow to point at
+    raidPlan.sides = []; // G-04 · the raid is over: no sides for the ring round the map to tell
     const { source, captain } = raidPlan, deed = raidDeed();
     raidPlan.source = raidPlan.captain = null;
     // (one that was settled is written down already, and only one beaten back is not)
@@ -184,12 +184,12 @@ function raidSource(st: GameState, added: boolean): RaidSource {
   return cedricEligible && Math.random() < 0.35 ? { house: 'cedric', band: null } : outlaws;
 }
 
-/** G-04 · the horn: the raid is coming. Its plan is drawn now, so that the banner and the minimap can say from where,
+/** G-04 · the horn: the raid is coming. Its plan is drawn now, so that the banner and the map can say from where,
  *  and its cooldown runs from now (the warning is the raid's first part). Away, the warning is a word from home: no
  *  horn, no banner — the raid still comes, and resolves, while the player is away (see raidDirector). */
 function raidWarning(st: GameState, raidCooldown: Counter, source: RaidSource): void {
   raidCooldown.current = Math.max(240, worldEnv.dayLength * RAID_QUIET_DAYS);
-  // G-03 · the raid's plan: its sides (approach.ts), drawn from the day's seed and kept for the minimap and the
+  // G-03 · the raid's plan: its sides (approach.ts), drawn from the day's seed and kept for the map and the
   // informants (state.ts's raidPlan)
   raidPlan.seed = raidSeedFor(worldEnv.dayCount);
   raidPlan.sides = raidSides(raidPlan.seed);

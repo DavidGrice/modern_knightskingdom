@@ -5,6 +5,7 @@ import { gameClock } from '@/game/clock';
 import { CHALLENGE_DESTINATIONS } from '@/game/data/worlds';
 import { QUESTS } from '@/game/data/quests';
 import { dungeonState, type DungeonRoom } from '@/game/dungeon';
+import { worldEnv } from '@/game/env';
 import { useGameStore } from '@/game/store/gameStore';
 import { shortOf, taskOf } from './taskWords';
 
@@ -35,7 +36,9 @@ describe('the quest', () => {
 });
 
 describe('an errand', () => {
-  const on = (npcId: string, questId: string, have: number) => useGameStore.setState({ sideQuest: { npcId, questId, have }, trackedQuest: 'side' });
+  const on = (npcId: string, questId: string, have: number) => (
+    useGameStore.setState({ sideQuest: { npcId, questId, have }, trackedQuest: 'side', inventory: { wood: have, flowers: have, wheat: have } })
+  );
 
   it('is told while it is the one they track, and by whom it was given', () => {
     on('queen', 'q_flowers', 1);
@@ -72,11 +75,33 @@ describe('an errand', () => {
     expect(task()!.steps.map(({ words }) => words)).toEqual(['Defeat 3 foes to make the woods safe', "Tell the Woodsmen's Lodge that it is done"]);
   });
 
+  it('is as far as there is enough of it left to hand over', () => {
+    on('woodsmen', 'wm_haul', 10);
+    useGameStore.setState({ inventory: { wood: 4 } });
+    expect(task()!.steps.map(({ have, need }) => [have, need])).toEqual([[4, 10]]);
+  });
+
   it('of goods to be brought somewhere says where to from the first', () => {
     on('farmer_alric', 'al_haul_grain', 3);
     expect(task()!.steps.map(({ id, words }) => [id, words])).toEqual([
       ['al_haul_grain', expect.stringContaining('10 wheat')], ['carry', 'Carry it to the Old Ruins'],
     ]);
+  });
+});
+
+describe('by night, whoever holds court by day', () => {
+  const last = () => task()!.steps.at(-1)!.words, { time } = worldEnv;
+  afterEach(() => { worldEnv.time = time; });
+
+  it('is said to be there by day, and nobody else is', () => {
+    const before = QUESTS.slice(0, QUESTS.findIndex(({ id }) => id === 'royal_summons')).map(({ id }) => id);
+    const words = (changes: Partial<ReturnType<typeof game>>) => [0.45, 0.95].map((hour) => { worldEnv.time = hour; useGameStore.setState(changes); return last(); });
+    expect(words({ completedQuests: before })).toEqual(['Talk to King Leo', 'Talk to King Leo, by day']);
+    expect(words({ completedQuests: ['first_steps', 'cozy_beginnings'] })).toEqual(['Talk to John of Mayne', 'Talk to John of Mayne']);
+    const errand = (npcId: string, questId: string, inventory = {}) => words({ sideQuest: { npcId, questId, have: 99 }, trackedQuest: 'side', inventory });
+    expect(errand('queen', 'q_flowers', { flowers: 99 })).toEqual(['Take it to Queen Leonora', 'Take it to Queen Leonora, by day']);
+    expect(errand('king', 'k_patrol')).toEqual(['Tell King Leo that it is done', 'Tell King Leo that it is done, by day']);
+    expect(errand('woodsmen', 'wm_haul', { wood: 99 })).toEqual(["Take it to the Woodsmen's Lodge", "Take it to the Woodsmen's Lodge"]);
   });
 });
 
@@ -88,6 +113,13 @@ describe('where there is something to do there and then, that is told instead', 
     expect(task()!.words).toBe('Lead the prisoner to the entrance');
     crypt(room({ objective: 'escort', captiveFreed: true, cleared: true }));
     expect(task()!.words).toBeUndefined();
+  });
+
+  it('in the Crypt also the rose in its floor, until whoever is to draw it for the Queen has done so', () => {
+    const rose = (have: number) => { useGameStore.setState({ sideQuest: { npcId: 'queen', questId: 'q_rose', have } }); return task()!.steps.slice(1); };
+    crypt(room({}), room({ isBoss: true }));
+    expect(rose(0)).toEqual([{ id: 'rose', words: 'Draw the rose in the floor of the last one', have: 0, need: 1 }]);
+    expect(rose(1)).toEqual([]);
   });
 
   it('in the Arena: the foes up to the next reward, and what is to be had for being quick', () => {

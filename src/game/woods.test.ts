@@ -145,6 +145,35 @@ describe('a wood', () => {
   });
 });
 
+describe('where the trees are, for a map', () => {
+  const meadow = () => indexGround(new THREE.Group().add(slope(-100, 100, -100, 100, 1)));
+  const told = (...meshes: THREE.Object3D[]) => plantTrees(new THREE.Group().add(...meshes), meadow());
+
+  it('is in the middle of a card, as wide as it is; two that cross are one tree, and what is no tree is none', () => {
+    expect(told(row([[-5, 9, 2], [5, 9, 2]]))).toEqual([{ x: 0, z: 2, r: 5 }]);
+    expect(told(row([[-3, 4, 0], [3, 4, 0], [0, 5, 3], [0, 5, -3]], 8))).toEqual([{ x: 0, z: 0, r: 3 }]);
+    expect(told(row([[-5, 9, 0], [5, 9, 0]], 10, new THREE.MeshLambertMaterial({ name: pictureName(184) })))).toEqual([]);
+    // (whether it had to come down, stood already, or has no ground under it)
+    expect(told(row([[-5, 0.5, 0], [5, 0.5, 0]]), row([[300, 9, 0], [306, 9, 0]]))).toEqual([{ x: 0, z: 0, r: 5 }, { x: 303, z: 0, r: 3 }]);
+  });
+
+  it('is one beside the other all along a wood, whichever way that goes', () => {
+    const wood = told(row([[-23, 1, 0], [0, 1, 0], [23, 1, 0], [23, 1, 23]]));
+    expect(wood).toHaveLength(15);
+    expect(wood.slice(0, 10).map(({ x, z }) => [x, z])).toEqual(Array.from({ length: 10 }, (_, k) => [expect.closeTo(-20.7 + 4.6 * k, 6), 0]));
+    expect(wood.slice(10).map(({ x, z }) => [x, z])).toEqual(Array.from({ length: 5 }, (_, k) => [23, expect.closeTo(2.3 + 4.6 * k, 6)]));
+    // (their branches meet)
+    for (const { r } of wood) expect(r).toBeGreaterThan(2.3);
+  });
+
+  it('is told in the world, however the landscape they are in is laid', () => {
+    const rest = new THREE.Group().add(row([[-50, 90, 0], [50, 90, 0]], 100));
+    rest.scale.setScalar(0.1);
+    rest.position.set(3, 2, 4);
+    expect(plantTrees(rest, meadow())).toEqual([{ x: expect.closeTo(3, 6), z: expect.closeTo(4, 6), r: expect.closeTo(5, 6) }]);
+  });
+});
+
 describe('the trees of the eight worlds (this machine only)', () => {
   const WORLDS = Array.from({ length: 8 }, (_, i) => WORLD_DESTINATION_BY_ID[`template-0${i + 1}`]);
 

@@ -32,7 +32,7 @@ export const raidLost: Flag = { current: false };
 export const raidTold: Flag = { current: false };
 /** G-03 · the raid's own plan, made as its warning sounds (directors/approach.ts): the seed its approach was drawn from
  *  (the day's: approach.ts's raidSeedFor) and the sides it comes at the homestead from, each a bearing in radians from
- *  home (atan2 of z over x) — what the minimap's arrow (G-04) and G-19's informants read; and, G-04, the seconds until
+ *  home (atan2 of z over x) — what the ring round the map (G-04) and G-19's informants read; and, G-04, the seconds until
  *  its raiders come (the director's 1 Hz ticks: above 0 while the warning runs, 0 once they have come). No sides: no
  *  raid is coming or on — the sides go when the raid ends, won or lost, and at a session start. G-15a · and whose raid it
  *  is (game/hideouts.ts's RaidSource), from its warning to its end. And, from its coming, which of the band's captains

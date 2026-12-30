@@ -27,7 +27,7 @@
     --tab-mark: block;
     --tab-w: 5.375rem;
     --tab-h: 5.625rem;
-    --tab-pad: .75rem;
+    --tab-pad: 1.125rem; /* (a lancet is stretched to its tab, and the lead at its sides with it: past that even round a long word) */
     --tab-gap: .3125rem;
     --track-h: .75rem;
     --bar-h: 1.25rem;
@@ -35,6 +35,9 @@
     --pad-person: .6875rem 1.625rem .6875rem .75rem;
     --gap-bars: .6875rem;
     --pad-goods: .5625rem 1.125rem .5625rem 1.75rem;
+    --pad-place: .5625rem 2.5rem .6875rem 1.75rem;
+    --place-up: 1rem;
+    --place-under: .75rem;
     --slot-w: 4.375rem;
     --slot-h: 5rem;
     --small-w: 3.125rem;
@@ -213,7 +216,12 @@
       > .picture { border-radius: 50%; }
       &::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 1.125rem rgb(0 0 20 / .65); }
     }
-    :is(.ui-person .who, .ui-tag > .who) > b, .ui-said b, .ui-steps b { color: var(--lit); }
+    .ui-dial {
+      &::before { background: var(--lead); box-shadow: 0 0 0 .1875rem var(--lead), 0 .875rem 1.875rem rgb(0 0 10 / .6); }
+      > .map { box-shadow: 0 0 0 .25rem var(--lead); }
+      &::after { box-shadow: inset 0 0 1.125rem rgb(0 0 20 / .4); }
+    }
+    :is(.ui-person .who, .ui-tag > .who, .ui-place) > b, .ui-said b, .ui-steps b { color: var(--lit); }
     .ui-slot { > .ico { filter: drop-shadow(0 0 3px #05060c); } &.on > .ico { filter: none; } }
     .ui-over { color: #ffe49a; text-shadow: 0 0 3px #05060c, 0 0 4px #05060c, 0 1px 3px #05060c, 0 0 .625rem #05060c; }
     .ui-notice.gold { --strip: #fff0a8, #f2a81d .375rem, #8a4a04 .6875rem; color: #ffe49a; }

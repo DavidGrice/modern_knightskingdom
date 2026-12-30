@@ -34,7 +34,7 @@ import { GUILD_BY_WORLD } from '@/game/data/guilds';
 import { MERCHANT_SPOT, merchantPresent } from '@/game/data/trade';
 import { engineOf } from '@/game/data/engines';
 import { labCanLaunch, labIsExplosive, labIsLadder } from '@/game/data/labCapabilities';
-import { GROUNDS, GROUND_BY_ID, deedName, groundOpen } from '@/game/data/grounds';
+import { GROUNDS, GROUND_BY_ID, deedName, groundOpen, stoneOf } from '@/game/data/grounds';
 import { CULTIVATED_PLOTS, MAX_PLOT_STAGE, plotStakeAt } from '@/game/data/cultivatedPlots';
 import { KEEP_PART_BY_ID, maxHpForPart } from '@/game/data/keep';
 import { billText, buildingBase, repairCost } from '@/game/repair';
@@ -559,8 +559,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
   // button. Every ground's boundary stone is now an interaction: walk up to
   // it and it either tells you what the deed costs or takes your gold.
   for (const g of GROUNDS) {
-    const sx = g.x;
-    const sz = g.z + (g.z > 0 ? -g.halfZ : g.halfZ);
+    const { x: sx, z: sz } = stoneOf(g);
     if (groundOpen(g, st.landTier)) {
       consider(sx, sz, 2.4, {
         id: g.id, kind: 'buy_ground', duration: 0, actionable: false,

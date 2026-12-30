@@ -35,7 +35,7 @@ const PARTS = [
   '.ui-switch.on | .ui-switch.on i', '.ui-switch i', '.ui-key', '.ui-key.on', '.ui-tile', '.ui-tile.on', '.ui-tile:disabled', '.ui-swatch', '.ui-swatch.on', '.ui-bar', '.ui-bar > i',
   '.ui-bar.stamina | .ui-bar.stamina > i', '.ui-bar.renown | .ui-bar.renown > i', 'small', '.ui-note',
   '.ui-plate', '.ui-portrait', '.ui-portrait > .picture', '.ui-slot', '.ui-slot.on', '.ui-chip', '.ui-hold .run', '.ui-hold .full', '.ui-notice', '.ui-notice.gold | .ui-notice.gold .ico', '.ui-banner',
-  '.ui-tag', '.ui-said', '.ui-over', '.ui-reticle .ring', '.ui-reticle .dot', '.ui-reticle .foe', '.ui-reticle .full', '.ui-hurt',
+  '.ui-tag', '.ui-said', '.ui-over', '.ui-reticle .ring', '.ui-reticle .dot', '.ui-reticle .foe', '.ui-reticle .full', '.ui-hurt', '.ui-dial | .ui-dial::before',
 ];
 /** what a style may do beside painting, and why */
 const LEAVE: readonly (readonly [part: RegExp, what: RegExp, why: string])[] = [
@@ -137,6 +137,13 @@ describe.each(SKINS.map(({ id }) => id))('the style %s', (id: SkinId) => {
     const bare = ['.ui-sheet', '.ui-page', '.ui-card', '.door'].flatMap((part) => of(part).filter(([what]) => what === 'background')
       .map(([, value]) => list.comma(filled(value)).at(-1)!).filter((lowest) => lowest.includes('url(') && !/#[0-9a-f]{6}$/.test(lowest)).map((lowest) => `${part}: ${lowest}`));
     expect(bare).toEqual([]);
+  });
+
+  it('blurs nothing that is behind it where every picture has to be cheap', () => {
+    const low = new Map(rules.filter(({ selectors }) => selectors[0] === `${root}[data-kk-quality='low']`).flatMap(({ says }) => says));
+    const there = (value: string): string => value.replace(/var\((--[\w-]+)\)/g, (all, name) => { const said = low.get(name) ?? base.get(name); return said === undefined ? all : there(said); });
+    const dear = rules.flatMap(({ selectors, says, line }) => says.filter(([what, value]) => what === 'backdrop-filter' && there(value) !== 'none').map(([, value]) => `${line}: ${selectors[0]} ${value}`));
+    expect(dear).toEqual([]);
   });
 
   it('lights up only what can be pressed, and leaves what is chosen as it is', () => {

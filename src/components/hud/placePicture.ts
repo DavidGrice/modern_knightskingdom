@@ -1,35 +1,22 @@
-// The places the game has laid itself (OWN_DESTINATIONS), drawn for its maps out of what they are laid of: there is no file
-// with a picture of one. The travel map shows a place as one sees it from a hilltop (pictureOf), and the map in play has its
-// bricks from straight above on the land (bricksOnMap).
+// The places the game has laid itself (OWN_DESTINATIONS), drawn for the travel map out of what they are laid of: there is no file
+// with a picture of one. The travel map shows a place as one sees it from a hilltop.
 //
-// Both are drawn on a canvas, brick by brick from the lowest to the highest, and those of one height from the back to the
+// It is drawn on a canvas, brick by brick from the lowest to the highest, and those of one height from the back to the
 // front: so each hides what it would hide. A picture is a hundred thousand strokes, which nobody is kept waiting for: it is
 // painted a little at a time, and one sees the place being built. Only where every brick of the place lies is worked out in one
 // go (deeps/plan.ts, gardens/plan.ts), once in a game: the frame in which the card first comes to that takes a few tenths of a second.
-import { memoLast } from '@/lib/memo';
 import { UNIT } from '@/lib/scale';
+import { blocksOf, PLATE, STUD, type Block } from '@/game/brickwork/blocks';
 import type { Brick } from '@/game/data/builds';
 import { measured, type ModelFile } from '@/game/data/modelSizes';
-import { modelShape, turned } from '@/game/data/shapes';
 import { LAND as HILLS, landAt as hillAt, PATH_LONG, pathAt, wayInX as wayToDeeps, WOODS as HILL_WOODS, YARD } from '@/game/deeps/land';
 import { CHAMBERS, partOf } from '@/game/deeps/plan';
 import { LAND_HALF, landAt as lawnAt, wayInX as wayToGardens, WOODS } from '@/game/gardens/land';
-import { mazeOf, SIDE } from '@/game/gardens/maze';
-import { GROUNDS, HEDGE, hedges, MAZE } from '@/game/gardens/plan';
+import { mazeOf } from '@/game/gardens/maze';
+import { GROUNDS, hedges } from '@/game/gardens/plan';
 import { theDeeps, theGardens } from '@/game/ownPlaces';
 
-const STUD = 8 * UNIT, PLATE = 3.2 * UNIT;
-
-/** a block of one colour (metres from the middle of its place), and that colour */
-interface Box { x0: number; y0: number; z0: number; x1: number; y1: number; z1: number; colour: string }
-
-export function boxesOf(bricks: readonly Brick[]): Box[] {
-  return bricks.flatMap(({ what, at: [x, up, z], turn = 0, colour = '#9b9b9b' }) => modelShape(what, UNIT).blocks.map((block): Box => {
-    const [a, b, c, d, e, f] = turned(block, turn);
-    return { x0: a + x * STUD, y0: b + up * PLATE, z0: c + z * STUD, x1: d + x * STUD, y1: e + up * PLATE, z1: f + z * STUD, colour };
-  })).sort(asOneSees);
-}
-const asOneSees = (a: Box, b: Box): number => a.y0 - b.y0 || a.z0 - b.z0;
+const asOneSees = (a: Block, b: Block): number => a.y0 - b.y0 || a.z0 - b.z0;
 
 /** where whoever looks is, and at what: turned so far to the east from straight north and looking down so steeply (radians), with
  *  so many pixels to a metre and the spot (x, y, z) in the middle of the picture */
@@ -64,36 +51,34 @@ function side(pen: Pen, to: (at: Corner) => [number, number], corners: readonly 
 /** work that can be broken off after every step, and gone on with */
 type Steps = Generator<void, void>;
 
-/** `boxes`, in the order boxesOf has them: their tops, and the two sides that are seen where one does not look straight down */
-function* draw(pen: Pen, view: View, boxes: readonly Box[]): Steps {
+/** `blocks`, from the lowest to the highest and from the back to the front: their tops, and the two sides that are seen */
+function* draw(pen: Pen, view: View, blocks: readonly Block[]): Steps {
   const to = lookingFrom(view), east = view.turn > 0;
   pen.lineWidth = 0.4;
-  for (const { x0, y0, z0, x1, y1, z1, colour } of boxes) {
-    if (view.down < Math.PI / 2) {
-      const x = east ? x1 : x0;
-      side(pen, to, [[x, y0, z0], [x, y1, z0], [x, y1, z1], [x, y0, z1]], lit(colour, 0.62));
-      side(pen, to, [[x0, y0, z1], [x0, y1, z1], [x1, y1, z1], [x1, y0, z1]], lit(colour, 0.84));
-    }
+  for (const { x0, y0, z0, x1, y1, z1, colour } of blocks) {
+    const x = east ? x1 : x0;
+    side(pen, to, [[x, y0, z0], [x, y1, z0], [x, y1, z1], [x, y0, z1]], lit(colour, 0.62));
+    side(pen, to, [[x0, y0, z1], [x0, y1, z1], [x1, y1, z1], [x1, y0, z1]], lit(colour, 0.84));
     side(pen, to, [[x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0]], lit(colour, 1.1));
     yield;
   }
 }
 
-/** what `bricks` and `besides` are drawn as, in the order of boxesOf: some of the bricks in every step */
-function* boxesOfAll(bricks: readonly Brick[], besides: readonly Box[] = []): Laying {
+/** what `bricks` and `besides` are drawn as, in the order that they are to be drawn in: some of the bricks in every step */
+export function* laidOut(bricks: readonly Brick[], besides: readonly Block[] = []): Laying {
   const all = [...besides];
   for (let i = 0; i < bricks.length; i += SOME) {
-    all.push(...boxesOf(bricks.slice(i, i + SOME)));
+    all.push(...blocksOf(bricks.slice(i, i + SOME)));
     yield;
   }
   return all.sort(asOneSees);
 }
-type Laying = Generator<void, Box[]>;
+type Laying = Generator<void, Block[]>;
 const SOME = 1500;
 
 /** what a place is drawn of */
 interface Drawn {
-  boxes: () => Laying;
+  blocks: () => Laying;
   /** what lies under its land, and is seen through that */
   under?: () => Laying;
   half: number;
@@ -109,7 +94,7 @@ interface Tree { x: number; y: number; z: number; scale: number }
 /** how far the earth is seen to be dug away round the mine (metres) */
 const RIM = 1.1;
 /** the dark in the mouth of the mine */
-const MOUTH: Box = { x0: (CHAMBERS.turning.x - 9) * STUD, x1: (CHAMBERS.turning.x + 9) * STUD, z0: -9 * STUD, z1: -3 * STUD, y0: 0.05, y1: 9 * 3 * PLATE, colour: '#14100c' };
+const MOUTH: Block = { x0: (CHAMBERS.turning.x - 9) * STUD, x1: (CHAMBERS.turning.x + 9) * STUD, z0: -9 * STUD, z1: -3 * STUD, y0: 0.05, y1: 9 * 3 * PLATE, colour: '#14100c' };
 
 /** the way in to a place, from the south, whose middle is at `at(z)`: from so far south of the middle on, to so far */
 const wayIn = (from: number, to: number, at: (z: number) => number): Spot[] => Array.from({ length: Math.floor((to - from) / 2) }, (_, i) => [at(from + i * 2), from + i * 2]);
@@ -117,22 +102,26 @@ const wayIn = (from: number, to: number, at: (z: number) => number): Spot[] => A
 const PLACES: Record<string, Drawn> = {
   'queens-gardens': {
     // (with the maze of a day that never comes, for the first of a game is 0: the picture gives none away)
-    *boxes() {
+    *blocks() {
       const walks = theGardens();
       yield;
       const { stand, sink } = hedges(mazeOf(-1));
       yield;
-      return yield* boxesOfAll([...walks, ...stand, ...sink]);
+      return yield* laidOut([...walks, ...stand, ...sink]);
     },
     half: LAND_HALF, heightAt: lawnAt, ways: [wayIn((GROUNDS.z + GROUNDS.d) * STUD, LAND_HALF, wayToGardens)], woods: WOODS,
     view: { turn: -0.42, down: 0.62, x: 0, y: 0, z: 8, wide: 158 },
   },
   'jewel-deeps': {
-    boxes: () => boxesOfAll(bricksOfDeeps(false), [MOUTH]),
-    *under() {
-      const { floors } = theDeeps();
+    *blocks() {
+      const { faces, floors, works } = theDeeps();
       yield;
-      return yield* boxesOfAll(bricksOfDeeps(true), boxesOf(floors.filter((brick) => partOf(brick) !== 'open')).map((box): Box => (
+      return yield* laidOut([...faces, ...floors, ...works].filter((brick) => partOf(brick) !== 'deep'), [MOUTH]);
+    },
+    *under() {
+      const { floors, works, crystals } = theDeeps(), deep = (brick: Brick): boolean => partOf(brick) !== 'open';
+      yield;
+      return yield* laidOut([...floors, ...works, ...crystals].filter(deep), blocksOf(floors.filter(deep)).map((box): Block => (
         { x0: box.x0 - RIM, x1: box.x1 + RIM, z0: box.z0 - RIM, z1: box.z1 + RIM, y0: box.y0 - 0.2, y1: box.y1 - 0.2, colour: '#4d3a26' }
       )));
     },
@@ -199,7 +188,7 @@ function* drawPlace(pen: Pen, drawn: Drawn): Steps {
   pen.fillStyle = lit(GRASS, 0.9);
   pen.fillRect(0, 0, ...PICTURE);
   yield* drawLand(pen, view, drawn);
-  for (const part of [drawn.under, drawn.boxes]) {
+  for (const part of [drawn.under, drawn.blocks]) {
     if (!part) continue;
     yield* draw(pen, view, yield* part());
   }
@@ -220,23 +209,4 @@ export function pictureOf(place: string, ms = Infinity): { picture: HTMLCanvasEl
   }
   for (const until = performance.now() + ms; known.rest && performance.now() < until;) if (known.rest.next().done) known.rest = null;
   return { picture: known.picture, isDone: !known.rest };
-}
-
-/** what of a place its map in play shows: the Gardens, but no way through their maze; and of the Deeps the mine for whoever is
- *  down there, and else what is in the open */
-const gardensFromAbove = memoLast(() => boxesOf([...theGardens()]).concat({
-  x0: (MAZE.x - SIDE / 2) * STUD, x1: (MAZE.x + SIDE / 2) * STUD, z0: (MAZE.z - SIDE / 2) * STUD, z1: (MAZE.z + SIDE / 2) * STUD, y0: 0, y1: HEDGE * 3 * PLATE, colour: '#1f7a34',
-}));
-function bricksOfDeeps(beneath: boolean): Brick[] {
-  const { faces, floors, works, crystals } = theDeeps();
-  return beneath ? [...floors, ...works, ...crystals].filter((brick) => partOf(brick) !== 'open') : [...faces, ...floors, ...works].filter((brick) => partOf(brick) !== 'deep');
-}
-
-/** Draws the bricks of `place`, and the ways that lead to them, from straight above, `scale` pixels to a metre, its middle at
- *  (x, y). */
-export function bricksOnMap(pen: Pen, place: string, beneath: boolean, scale: number, x: number, y: number): void {
-  const drawn = PLACES[place], view: View = { turn: 0, down: Math.PI / 2, scale, x: 0, y: 0, z: 0, middle: [x, y] };
-  if (!drawn) return;
-  if (!beneath) drawWays(pen, view, drawn);
-  for (const _ of draw(pen, view, place === 'queens-gardens' ? gardensFromAbove() : boxesOf(bricksOfDeeps(beneath))));
 }

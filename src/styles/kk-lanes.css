@@ -136,48 +136,8 @@
 :root[data-kk-quality='low'] .game-panel,
 :root[data-kk-quality='low'] .build-menu { backdrop-filter: none !important; }
 
-/* ============================================================
-   The compass, the clock and the small map (kk-hud-field.css) wear
-   `.kk-glass`, which is the Aero Glass recipe hardcoded: each of the other
-   lanes re-skins it here, and leaves its metrics (radii, insets) alone.
-   ============================================================ */
-
-/* --- A · METALHEART: clipped steel plate, accent hairline --- */
-:root[data-kk-lane='metal'] .kk-glass {
-  background: var(--kk-lane-metal-bg);
-  backdrop-filter: none;
-  border: 0;
-  box-shadow: inset 0 0 0 1px #3f424d, var(--kk-sh-panel);
-  color: var(--kk-text);
-}
-:root[data-kk-lane='metal'] .kk-minimap-frame {
-  border-radius: 0;
-  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
-}
-
-/* --- B · MILLENNIUM CHROME: translucent plastic, hard bevel, gloss --- */
-:root[data-kk-lane='chrome'] .kk-glass {
-  background: var(--kk-lane-chrome-bg);
-  backdrop-filter: none;
-  border: 1px solid #4f7191;
-  box-shadow: inset 0 1px 0 #fff, 0 3px 0 #2c4256, 0 18px 44px rgba(0, 0, 0, .45);
-  color: #12293d;
-}
-/* chrome is the one lane that inverts text polarity: what is light on dark by itself has to be told */
-:root[data-kk-lane='chrome'] .kk-glass .kk-bar-num,
-:root[data-kk-lane='chrome'] .kk-compass-ticks { color: #12293d; text-shadow: none; }
-:root[data-kk-lane='chrome'] .kk-compass-ticks > span.n { color: #12293d; }
-:root[data-kk-lane='chrome'] .kk-clock { color: #12293d; }
+/* chrome is the one lane that inverts text polarity: what is dark round light by itself has to be told */
 :root[data-kk-lane='chrome'] .kk-bar { background: rgba(40, 70, 100, .22); box-shadow: inset 0 0 0 1px #5d7f9c; }
-
-/* --- D · GUILD LEATHER: tooled hide, brass, parchment --- */
-:root[data-kk-lane='leather'] .kk-glass {
-  background: var(--kk-lane-leather-bg);
-  backdrop-filter: none;
-  border: 1px solid #150d06;
-  box-shadow: inset 0 1px 0 rgba(224, 196, 138, .16), var(--kk-sh-panel);
-  color: #f0dcb0;
-}
 
 /* What the mirror's window (kk-appearance.css) makes its colours, faces and crests of, in each of the four styles. */
 :root {

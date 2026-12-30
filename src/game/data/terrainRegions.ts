@@ -60,7 +60,7 @@
 // GROUNDS entry/road/village, all of which sit at z >= 18) transfers
 // automatically because it's the same z-range and box size, not new
 // arithmetic. It sits 32m clear of the Downs box itself, reading as two
-// distinct hills on the minimap rather than one blob. Its crown (r=28,
+// distinct hills on the map rather than one blob. Its crown (r=28,
 // h=5.6, peak slope 0.314) sits just under DOWNS_MAX_GRADIENT=0.34 with a
 // margin comparable to Downs' own crown (0.335 — Downs runs closer to the
 // ceiling than West Fell does); two off-center spurs at different radii from
@@ -73,7 +73,7 @@
 // WHAT GAMEPLAY ACTUALLY READS. Not this file. The heights below are the
 // AUTHORING field: they build the mesh (TerrainRegions.tsx's TerrainRegions/
 // TerrainKnollSurface) and nothing else. The player's floor, the camera, the
-// raiders and the minimap all read the mesh's own triangles (game/ground.ts),
+// raiders and the map all read the mesh's own triangles (game/ground.ts),
 // as they do every destination's bake. One source of truth, the geometry you
 // can see; a second analytic copy consulted at runtime is how the visible
 // ground and the ground you stand on drift apart.

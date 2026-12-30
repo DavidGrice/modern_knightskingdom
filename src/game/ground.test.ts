@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import {
   destinationGroundY, getMountedRegion, goByFloorOf, groundOnTheWay, groundVersion, groundYIn, homeGroundY, isBeneath, isInRock, keepOffVisitedGround,
-  layHomeGround, mountGround, onGround, plainLevel, roomOnVisitedGround, sampleTemplateGroundY, unmountGround, visitedGroundAt, visitedGroundBounds,
-  visitedValley, watchGround,
+  layHomeGround, mountGround, onGround, plainLevel, roomOnVisitedGround, sampleTemplateGroundY, surveyHome, surveyVisited, unmountGround, visitedGroundAt,
+  visitedGroundBounds, visitedValley, watchGround,
 } from './ground';
 import { BATTLE_DOME, STORM_WORLD } from './data/world';
 import { TEMPLATE_ARRIVAL_SPAWN } from './data/worlds';
@@ -142,6 +142,35 @@ describe('a place with one floor over another', () => {
     at(-4);
     unmountGround();
     expect([isBeneath(), visitedGroundAt(5, 0)]).toEqual([false, null]);
+  });
+});
+
+describe('the ground from straight above, for a map', () => {
+  /** how high it is there, at one of its spots a metre apart */
+  const at = (survey: ReturnType<typeof surveyHome>, x: number, z: number) => survey!.heights[(z - survey!.z0) * survey!.cols + x - survey!.x0];
+
+  it('is that of the homestead, and that of the place being visited, once they are laid', () => {
+    expect([surveyHome(), surveyVisited()]).toEqual([null, null]);
+    layHomeGround(plate(0, 4, 0, 10));
+    mountGround('arena', plate(100, 12, 0, 10));
+    expect([at(surveyHome(), 3, 4), at(surveyVisited(), 103, 4)]).toEqual([4, 12]);
+    unmountGround();
+    expect(surveyVisited()).toBeNull();
+  });
+
+  it('is the upper of two floors or the lower, by where the player is, or as one asks', () => {
+    mountGround('jewel-deeps', plate(0, -4, 0, 30), plate(0, 10, 0, 20));
+    expect([surveyVisited(), surveyVisited(true), surveyVisited(false)].map((survey) => at(survey, 5, 5))).toEqual([10, -4, 10]);
+    goByFloorOf(5, -4, 0);
+    expect([surveyVisited(), surveyVisited(true), surveyVisited(false)].map((survey) => at(survey, 5, 5))).toEqual([-4, -4, 10]);
+  });
+
+  it('goes on past the end of the upper one on the lower, as whoever is up there does', () => {
+    mountGround('jewel-deeps', plate(0, -4, 0, 30), plate(0, 10, 0, 20));
+    for (const [x, z] of [[5, 5], [25, 5], [-29, -29], [19, 21]]) expect(at(surveyVisited(), x, z)).toBe(visitedGroundAt(x, z));
+    expect([at(surveyVisited(), 25, 5), at(surveyVisited(true), 25, 5)]).toEqual([-4, -4]);
+    mountGround('jewel-deeps', null, plate(0, 10, 0, 20));
+    expect([at(surveyVisited(), 5, 5), surveyVisited(true)]).toEqual([10, null]);
   });
 });
 

@@ -22,5 +22,15 @@ export const listed = (names: string[]): string => (names.length > 1 ? `${names.
 /** a place's name within a sentence: "Claim the King's Approach" */
 export const inSentence = (name: string): string => name.replace(/^The /, 'the ');
 
+/** A line of a plate over the world holds so many letters of a name: more would not fit beside what else stands there in a small
+ *  window. */
+export const ONE_LINE = 11;
+/** A long name in two lines, cut where they come out as nearly alike as its words allow: "The King's" and "Approach". */
+export function inLines(name: string): string[] {
+  const words = name.split(' '), longer = (lines: string[]) => Math.max(...lines.map((line) => line.length));
+  if (name.length <= ONE_LINE || words.length < 2) return [name];
+  return words.slice(1).map((_, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')]).reduce((best, cut) => (longer(cut) < longer(best) ? cut : best));
+}
+
 /** how long a notice stands, in milliseconds: long enough to be read, about 60 ms a letter */
 export const noticeTime = (text: string): number => Math.min(9000, Math.max(4200, text.length * 60));

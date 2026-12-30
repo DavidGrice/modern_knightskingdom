@@ -3,7 +3,7 @@
 // one, by a chance per hour weighted to dusk and the night (raidChance: the one curve a balance pass tunes, and G-15a's
 // hideouts feed through `pressure`), drawn per day from its count (raidDue), so a day's raids are the same however it
 // is played — still behind the cooldown, the homestead's own gates and any other major event (raidDirector.ts). And
-// none comes unannounced: a horn, a banner and the minimap's arrow toward its sides give at least
+// none comes unannounced: a horn, a banner and its sides told on the map's ring give at least
 // RAID_WARNING_SECONDS, longer for each watch post a defender keeps (warningLeadTime, which G-25's dispatches and
 // G-26's watchtowers read too). G-06 · and how many come: a richer homestead draws a hungrier raid (raidSize, by what
 // its stores are worth), and every other raider behind the leader comes to strip them (thiefSlot).

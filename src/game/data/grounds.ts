@@ -11,8 +11,10 @@
 // it. Buying the Freehold hands you the quarry; the Manor, the iron seam.
 import { LAND_TIERS, landHalf, landSouthHalf, MAX_LAND_TIER } from './landTiers';
 import GROUNDS_DATA from './grounds.generated.json';
+import { roadGateFor } from './road';
 import type { RectSection } from '../types/world';
 import { aabbOverlapCenterHalf } from '@/lib/geometry';
+import { memoFor } from '@/lib/memo';
 
 /**
  * Empire arc, Wave 5 · the rectangle a resource cluster seeds inside, split
@@ -41,7 +43,7 @@ interface Ground extends RectSection {
 
 // Requested 2026-07-30: four of the original six sat on the north side
 // (-Z), confirmed two independent ways (`keep.ts`'s wall sockets,
-// `Compass.tsx`'s own bearing math) — leaving the whole south half, where
+// the compass's own bearing math) — leaving the whole south half, where
 // there was room for it, without a single ground and no clear sense of
 // "which way the kingdom actually grows." South/southwest isn't empty
 // ground, though: SPAWN, SIGNPOST, the starter village, the road's western
@@ -133,6 +135,10 @@ export function groundAt(x: number, z: number): Ground | null {
 export function groundOpen(g: Ground, landTier: number): boolean {
   return landTier >= g.tier;
 }
+
+/** Where a ground's boundary stone stands, which names it, and sells its deed to whoever has none: at its gate, where the road comes to
+ *  its fence. Whoever draws the stone, uses it or leads to it asks here. */
+export const stoneOf = memoFor((ground: Ground): { readonly x: number; readonly z: number } => roadGateFor(ground));
 
 /** the deed a ground waits on, for the prompt that explains the refusal */
 export function deedName(tier: number): string {

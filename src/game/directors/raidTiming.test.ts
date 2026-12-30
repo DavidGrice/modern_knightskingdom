@@ -134,7 +134,7 @@ describe('ten days of raids, seeded from the days', () => {
       expect(t - warned[i].t).toBeGreaterThanOrEqual(RAID_WARNING_SECONDS);
       expect(t - warned[i].t).toBe(warned[i].lead);
     });
-    // a raid that is over leaves no sides for the minimap's arrow
+    // a raid that is over leaves no sides for the ring round the map
     expect(sidesAfterEnd).toHaveLength(warned.length);
     for (const s of sidesAfterEnd) expect(s).toEqual([]);
     if (process.env.KK_SWEEP) console.log(JSON.stringify(warned.map((w) => ({ day: w.day, hour: w.hour, time: Math.round(w.time * 1000) / 1000 }))));

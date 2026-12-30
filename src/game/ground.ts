@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { BATTLE_DOME, STORM_WORLD } from './data/world';
 import { isOpenWorld, isOwnPlace, TEMPLATE_ARRIVAL_SPAWN } from './data/worlds';
-import { indexGround, type GroundIndex } from './groundIndex';
+import { indexGround, overlaid, type GroundIndex, type Survey } from './groundIndex';
 import { valleyFrom, type Valley } from './valley';
 
 /** a piece of ground, sorted when it is first asked about */
@@ -55,6 +55,9 @@ export function layHomeGround(root: THREE.Object3D | null): void {
 export function homeGroundY(x: number, z: number): number {
   return Math.max(0, sorted(home)?.heightAt(x, z) ?? 0);
 }
+
+/** ...and all of that land from straight above, for its map (atlas/) */
+export const surveyHome = (): Survey | null => sorted(home)?.survey() ?? null;
 
 // ---- the place being visited ----
 
@@ -129,11 +132,12 @@ export const visitedGroundAt = (x: number, z: number, down = beneath): number | 
 /** whether there are two floors there, one over the other */
 export const isTwofold = (): boolean => !!visited?.over;
 
+/** whether the upper of two floors lies over a spot: to whoever is beneath it, out of the open and down there with them */
+export const isCovered = (x: number, z: number): boolean => (sorted(visited?.over ?? null)?.heightAt(x, z) ?? null) !== null;
+
 /** Whether a spot is in the rock that the player is in the hollows of: under the upper ground, and with no floor. No box says
  *  so, for what is solid of the rock is what one sees of it, its faces: whoever is put past them has all the room they want. */
-export const isInRock = (x: number, z: number): boolean => (
-  beneath && floorAt(x, z) === null && (sorted(visited?.over ?? null)?.heightAt(x, z) ?? null) !== null
-);
+export const isInRock = (x: number, z: number): boolean => beneath && floorAt(x, z) === null && isCovered(x, z);
 
 /** where a body `r` wide to every side that goes to (x, z) stops for what is higher than `above` in the visited ground:
  *  groundIndex.ts's keepOff */
@@ -145,6 +149,14 @@ export function keepOffVisitedGround(x: number, z: number, r: number, above: num
 /** whether a body `r` wide to every side that stands at (x, z) is clear of what is higher than `above` in it */
 export const roomOnVisitedGround = (x: number, z: number, r: number, above: number): boolean => (
   (sorted(visited?.ground ?? null)?.roomAt(x, z, r, above) ?? true) && (upper()?.roomAt(x, z, r, above) ?? true));
+
+/** The visited ground from straight above, for its map (atlas/); null when there is none. Of two floors it is the lower one
+ *  alone for whoever is `down` there, and for whoever is not the upper one, and the lower wherever that has an opening or an
+ *  end: as they go by them (visitedGroundAt). */
+export function surveyVisited(down = beneath): Survey | null {
+  const ground = sorted(visited?.ground ?? null)?.survey() ?? null, over = down ? null : sorted(visited?.over ?? null)?.survey();
+  return ground && over ? overlaid(over, ground) : over ?? ground;
+}
 
 /** how far the visited ground reaches, or null when there is none */
 export const visitedGroundBounds = (): GroundIndex['bounds'] => sorted(visited?.ground ?? null)?.bounds ?? null;

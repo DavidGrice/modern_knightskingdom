@@ -38,6 +38,10 @@
     --gap-bars: .5625rem;
     --size-life: 1.5rem;
     --pad-goods: .5rem .875rem;
+    --pad-place: .5625rem 2.5rem .5625rem 1.125rem;
+    --place-up: 1rem;
+    --place-under: 1.125rem;
+    --dial-rim: .125rem;
     --pad-good: .125rem .5rem .125rem .3125rem;
     --pad-belt: .6875rem .8125rem 1.1875rem;
     --slot-drop: .3125rem;
@@ -193,6 +197,13 @@
     .ui-portrait { --c: #4fb55f; border-radius: .5625rem; box-shadow: var(--line); > .picture { border-radius: .5625rem; } }
     .ui-person .ui-bar > b { -webkit-text-stroke: 0; }
     .ui-goods > li { background: #cfe5f4; border-radius: .4375rem; }
+    .ui-dial {
+      &::before {
+        background: radial-gradient(closest-side, transparent 76%, #a4aab0 76.5% 78%, #c3c9ce 79% 93%, #8d949a 97%);
+        box-shadow: 0 0 0 .1875rem #16202a, 0 .375rem 0 .1875rem #6f767c, 0 .875rem 1.5rem rgb(5 20 35 / .45);
+      }
+      > .map { box-shadow: 0 0 0 .1875rem #16202a; }
+    }
     .ui-slot.on > .ico { filter: drop-shadow(.09375rem 0 0 #fff) drop-shadow(-.09375rem 0 0 #fff) drop-shadow(0 .09375rem 0 #fff) drop-shadow(0 -.09375rem 0 #fff); }
     .ui-over { color: #fff; -webkit-text-stroke: .3125rem var(--ink); paint-order: stroke fill; }
     .ui-notice.gold { background: linear-gradient(#fff3bd, #f9d94e); }
