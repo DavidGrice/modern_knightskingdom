@@ -6,8 +6,8 @@ import type { SkillId } from '../types';
 import type { ActiveSideQuest } from '../types/save';
 import { sideQuestsOf } from '../data/quests/resolve';
 import { SKILLS } from '../data/ranks';
-import { theThing, type Thing } from './makings';
-import { closedOn, levelsOf, type Levels, type Mosaic } from './mosaic';
+import { isDueByLevels, theThing, type Thing } from './makings';
+import { closedOn, has, levelsOf, type Levels, type Mosaic } from './mosaic';
 import { plateOf } from './plates';
 import { readWorn } from './read';
 import { partOf } from './stones';
@@ -45,6 +45,16 @@ export interface HallGift {
   plan?: Thing;
   /** loose stones beyond those of the levels */
   stones?: Partial<Record<SkillId, number>>;
+}
+
+/** What of it is new to somebody: not a plate they were given on an earlier way through the game, nor a plan that their levels
+ *  have brought, or of a thing they have made. */
+export function newOf({ plate, plan, stones }: HallGift, m: Mosaic, levels: Levels): HallGift {
+  return {
+    ...(plate && !m.won.includes(plate) && { plate }),
+    ...(plan && !has(m, plan) && !isDueByLevels(levels, plan) && { plan }),
+    ...(stones && { stones }),
+  };
 }
 
 /** The mosaic with what an errand gave. (A plan is kept by the errand itself, as one that is done: makings.ts.) */

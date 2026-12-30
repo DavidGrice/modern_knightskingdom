@@ -1,11 +1,14 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { Vector3 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { useGameStore } from '@/game/store/gameStore';
 import { NPC_BY_ID, sideQuestOffers } from '@/game/data/npcs';
 import { CAMPAIGN } from '@/game/data/campaign';
 import { QUESTS } from '@/game/data/quests';
+import { xpForLevel } from '@/game/data/ranks';
 import type { CharacterConfig } from '@/game/types';
+import { performAction } from '@/game/interaction/performAction';
 import DialoguePanel from './DialoguePanel';
 
 // G-12a · the court Richard's Challenge I stands at its ground is there whatever its reveal (presence.ts's castIn), so a
@@ -64,11 +67,38 @@ describe('the court met at a challenge ground before its own reveal', () => {
 });
 
 describe('an errand of the great hall', () => {
+  const garrick = () => {
+    useGameStore.setState({ panel: 'dialogue', dialogueNpc: 'garrick', loreSeen: ['garrick'], completedSideQuests: ['camp_shore'] });
+    return renderToStaticMarkup(createElement(DialoguePanel));
+  };
+
   it('is offered with its giver\'s own words, and tells what it gives beside experience and goods', () => {
     game().newGame(HERO);
-    useGameStore.setState({ panel: 'dialogue', dialogueNpc: 'miller_beda', loreSeen: ['miller_beda'], completedSideQuests: ['bd_stone'] });
+    const markup = garrick();
+    expect(markup).toContain('Show me two crafts of yours that get along as well.');
+    expect(markup).toContain('Reward: 60 smithing XP · 10× Stone · the plan of the Floor of the Wheel');
+  });
+
+  it('does not promise what one has already', () => {
+    game().newGame(HERO);
+    useGameStore.setState({ xp: { ...game().xp, combat: xpForLevel(20) } }); // (the plan comes with 20 levels in all)
+    const markup = garrick();
+    expect(markup).toContain('Reward: 60 smithing XP · 10× Stone');
+    expect(markup).not.toContain('the plan of');
+  });
+});
+
+describe('Beda', () => {
+  it('can be told of her errand when she has come to live at the homestead meanwhile', () => {
+    game().newGame(HERO);
+    useGameStore.setState({ inventory: { stone: 6 }, completedSideQuests: ['bd_timber'], loreSeen: ['miller_beda'] });
+    game().acceptSideQuest('miller_beda', 'bd_stone');
+    game().recruitVillageFolk('miller_beda');
+    expect(game().villagers.map(({ id }) => id)).toContain('miller_beda');
+    performAction({ pos: { current: new Vector3() }, talkCooldown: { current: 0 } } as never, { id: 'miller_beda', kind: 'villager', duration: 0, actionable: true, label: 'Talk to Beda' }, game());
+    expect([game().panel, game().dialogueNpc]).toEqual(['dialogue', 'miller_beda']);
     const markup = renderToStaticMarkup(createElement(DialoguePanel));
-    expect(markup).toContain('My table has room for two masters. Show me that your crafts get along as well.');
-    expect(markup).toContain('Reward: 60 farming XP · 10× Stone · the plan of the Floor of the Wheel');
+    expect(markup).toContain('Abandon');
+    expect(markup).not.toContain('Join the Homestead');
   });
 });

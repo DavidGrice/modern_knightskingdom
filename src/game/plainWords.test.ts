@@ -76,7 +76,7 @@ describe('an errand', () => {
     flowerbed: /^Plant .*\bflower beds?\b/, barrel: /^Build .*\bbarrels?\b/,
     any: /^Defeat .*\bfoes\b/, bandit: /^Defeat .*\bbandits\b/, skeleton: /^Defeat .*\bskeletons\b/, royal: /^Defeat .*\broyal knights\b/,
     fishingField: /^Wear a shield whose field of fishing counts\b/, keepGate: /^Lay .*\bstones of the gate in your picture of the Keep on the Hill$/,
-    clasps: /^Close .*\bclasps on the floor of your great hall$/, patterns: /^Wear a shield with .*\bpatterns on it$/,
+    clasps: /^Close a clasp on the floor of your great hall$/, patterns: /^Wear a shield with .*\bpatterns on it$/,
   };
   const DONE: Partial<Record<SideQuestDef['kind'], RegExp>> = {
     joust: /^Land .*\bsolid hits when you joust\b/, duel: /^Win .*\bduels\b.*\bPrincess Storm\b/,

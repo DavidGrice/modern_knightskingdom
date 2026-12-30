@@ -67,13 +67,14 @@ export const createMosaicSlice: SliceCreator<MosaicSlice> = (set, get) => {
     wearShield: use,
     layFloor: use,
     makeThing: (thing) => {
-      const { mosaic, xp, inventory, completedSideQuests, addItems, notify } = get();
+      const { mosaic, xp, sideQuest, inventory, completedSideQuests, addItems, notify } = get();
       const standing = standingOf(mosaic, levelsOf(xp), inventory, completedSideQuests, thing);
       if (standing.is !== 'ready') return;
       addItems(Object.fromEntries(Object.entries(standing.cost).map(([id, many]) => [id as ItemId, -many])) as Goods);
       set({ mosaic: inUse({ ...mosaic, made: [...mosaic.made, thing] }, thing), dirty: true });
       audio.play('treasure', 0.7);
       notify(`${capital(theThing(thing))} ${isPicture(thing) ? 'hangs in your hall now, and waits for your stones' : 'is made'}.`, true, isShield(thing) ? 'shield' : 'star');
+      tellErrandDone(sideQuest);
     },
   };
 };

@@ -27,7 +27,7 @@ export const MAKINGS: Readonly<Partial<Record<Thing, { levels: number; errand?: 
   round: { levels: 8, cost: { wood: 16, gold: 40 } },
   builder: { levels: 16, errand: 'j_gate', cost: { wood: 8, iron_bar: 10 } },
   great: { levels: 45, cost: { iron_bar: 20, gold: 150 } },
-  wheel: { levels: 20, errand: 'bd_table', cost: { stone: 20, gold: 30 } },
+  wheel: { levels: 20, errand: 'ga_masters', cost: { stone: 20, gold: 30 } },
   rose: { levels: 30, cost: { stone: 24, wood: 10 } },
   dragon: { levels: 10, cost: { wood: 6, gold: 20 } },
   salmon: { levels: 25, errand: 'wy_wager', cost: { wood: 6, gold: 10 } },
@@ -36,6 +36,9 @@ export const MAKINGS: Readonly<Partial<Record<Thing, { levels: number; errand?: 
 
 export const levelsInAll = (levels: Levels): number => SKILL_IDS.reduce((sum, skill) => sum + levels[skill], 0);
 
+/** whether the levels alone have brought its plan */
+export const isDueByLevels = (levels: Levels, thing: Thing): boolean => levelsInAll(levels) >= (MAKINGS[thing]?.levels ?? 0);
+
 /** Where one stands with a thing: one `has` it; its plan is still to come (`later`, with so many levels in all, or for an
  *  errand that is not among those one has `done`); one has the plan and is `short` of these goods; or it can be made. */
 export type Standing = { is: 'has' } | { is: 'later'; levels: number; errand?: string } | { is: 'short'; cost: Goods; lacks: Goods } | { is: 'ready'; cost: Goods };
@@ -43,7 +46,7 @@ export function standingOf(m: Mosaic, levels: Levels, inventory: Goods, done: re
   const making = MAKINGS[thing];
   if (has(m, thing) || !making) return { is: 'has' };
   const { errand } = making;
-  if (levelsInAll(levels) < making.levels && !(errand && done.includes(errand))) return { is: 'later', levels: making.levels, ...(errand && { errand }) };
+  if (!isDueByLevels(levels, thing) && !(errand && done.includes(errand))) return { is: 'later', levels: making.levels, ...(errand && { errand }) };
   const lacks = Object.fromEntries(Object.entries(making.cost).flatMap(([id, many]) => {
     const lack = many - (inventory[id as ItemId] ?? 0);
     return lack > 0 ? [[id, lack]] : [];

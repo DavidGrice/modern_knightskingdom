@@ -7,7 +7,7 @@ import { sideQuestOffers } from '../data/quests/resolve';
 import { xpForLevel } from '../data/ranks';
 import { useGameStore } from '../store/gameStore';
 import type { SkillId } from '../types';
-import { giftsNamed, withGift } from './asks';
+import { giftsNamed, newOf, withGift } from './asks';
 import { standingOf } from './makings';
 import { FRESH_MOSAIC, inHand, levelsOf } from './mosaic';
 import { SKILL_IDS } from './plates';
@@ -30,27 +30,37 @@ beforeEach(() => {
   return () => { vi.restoreAllMocks(); };
 });
 
-describe('Two masters at one table', () => {
-  it('is done as the second clasp closes, by a level of whatever skill', () => {
-    // (on the Floor of the Star building lies between woodcutting and mining)
-    takes('miller_beda', 'bd_table', { woodcutting: 6, building: 6, mining: 5 });
-    expect(errand().have).toBe(1);
+describe('Two masters side by side', () => {
+  it('is done as a clasp closes, by a level of whatever skill', () => {
+    // (on the Floor of the Star building lies beside mining)
+    takes('garrick', 'ga_masters', { building: 6, mining: 5 });
+    expect(errand().have).toBe(0);
     game().turnInSideQuest();
     expect(game().sideQuest).not.toBeNull();
     useGameStore.setState({ xp: { ...game().xp, mining: xpForLevel(6) - 1 } });
     game().addXp('mining', 1);
-    expect([errand().have, told.at(-1)]).toEqual([2, 'Errand done! Tell Beda.']);
+    expect([errand().have, told.at(-1)]).toEqual([1, 'Errand done! Tell Garrick.']);
     game().turnInSideQuest();
     expect([game().sideQuest, game().inventory, told.at(-1)]).toEqual([null, { stone: 10 }, 'You have the plan of the Floor of the Wheel now ({skills}).']);
   });
 
   it('goes back when another floor is laid, and says so again when it is done again', () => {
-    takes('miller_beda', 'bd_table', { woodcutting: 6, building: 6, mining: 6 }, { mosaic: { ...FRESH_MOSAIC, made: ['wheel'] } });
-    expect(errand().have).toBe(2); // (whoever has done it long ago can say so at once)
+    takes('garrick', 'ga_masters', { woodcutting: 6, building: 6 }, { mosaic: { ...FRESH_MOSAIC, made: ['wheel'] } });
+    expect(errand().have).toBe(1); // (whoever has done it long ago can say so at once)
     game().layFloor('wheel');
-    expect([errand().have, told]).toEqual([1, []]);
+    expect([errand().have, told]).toEqual([0, []]);
     game().layFloor('star');
-    expect([errand().have, told]).toEqual([2, ['Errand done! Tell Beda.']]);
+    expect([errand().have, told]).toEqual([1, ['Errand done! Tell Garrick.']]);
+  });
+
+  it('is done as well by a floor that is made, and lies in the hall at once', () => {
+    takes('garrick', 'ga_masters', { woodcutting: 6, mining: 6, farming: 8 }, { inventory: { stone: 20, gold: 30 } });
+    expect(errand().have).toBe(0);
+    game().makeThing('wheel');
+    expect([game().mosaic.floor, errand().have, told]).toEqual(['wheel', 1, ['The Floor of the Wheel is made.', 'Errand done! Tell Garrick.']]);
+    // the plan of it is nothing new by then
+    game().turnInSideQuest();
+    expect([game().completedSideQuests.includes('ga_masters'), told.filter((words) => words.startsWith('You have'))]).toEqual([true, []]);
   });
 });
 
@@ -81,7 +91,7 @@ describe('A gate for the king', () => {
     game().layAsBefore({ ...game().mosaic, poured: {} });
     game().pourStones('keep', 'smithing');
     expect([errand().have, told]).toEqual([20, []]);
-    game().addXp('smithing', 9999);
+    game().addXp('smithing', xpForLevel(3) - xpForLevel(2));
     game().pourStones('keep', 'smithing');
     expect([errand().have, told.at(-1)]).toEqual([24, 'Errand done! Tell John of Mayne.']);
     game().turnInSideQuest();
@@ -110,7 +120,7 @@ describe('all of them', () => {
   });
 
   it('a change that has nothing to do with them leaves the errand as it is, and so does a mosaic any other errand', () => {
-    takes('miller_beda', 'bd_table', { woodcutting: 6, building: 6 });
+    takes('garrick', 'ga_masters', { woodcutting: 6, building: 6 });
     const before = errand();
     game().addItems({ wood: 1 });
     game().layHand();
@@ -120,6 +130,14 @@ describe('all of them', () => {
     const wood = errand();
     game().layShieldAnew(2);
     expect(errand()).toBe(wood);
+  });
+
+  it('only what is new to somebody is told as given', () => {
+    const levels = levelsOf(xpOf({ combat: 16 })), gift = { plate: 'hook', plan: 'salmon', stones: { combat: 40 } } as const;
+    expect(newOf(gift, FRESH_MOSAIC, levels)).toEqual(gift);
+    expect(newOf(gift, { ...FRESH_MOSAIC, won: ['hook'], made: ['salmon'] }, levels)).toEqual({ stones: { combat: 40 } });
+    expect(newOf({ plan: 'builder' }, FRESH_MOSAIC, levels)).toEqual({});
+    expect(newOf({ plan: 'builder' }, FRESH_MOSAIC, levelsOf(xpOf({ combat: 15 })))).toEqual({ plan: 'builder' });
   });
 
   it('what they give comes on top of what one has, a plate only once', () => {

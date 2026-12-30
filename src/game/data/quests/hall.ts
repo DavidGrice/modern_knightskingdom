@@ -1,6 +1,7 @@
 // The errands of the great hall. Whoever gives one asks to see something on the shield, on the floor or in the pictures
 // (mosaic/asks.ts), and gives for it what no level gives: a plate of its own (`won`), or the plan of a thing sooner than the
-// levels bring it (mosaic/makings.ts, where each such thing names its errand).
+// levels bring it (mosaic/makings.ts, where each such thing names its errand). They are people one can always go back to: Alric
+// and Beda offer no more errands once they live at the homestead.
 import type { SideQuestDef } from '../cast/types';
 
 /** merged into each giver's own errands by `sideQuestsOf`, after those that come before them */
@@ -17,11 +18,11 @@ export const HALL_QUESTS: Readonly<Record<string, SideQuestDef[]>> = {
     label: 'Lay the 24 stones of the gate in your picture of the Keep on the Hill',
     xpSkill: 'building', xp: 60, rewardItems: { wood: 6, iron_ore: 8 }, gives: { plan: 'builder' },
   }],
-  miller_beda: [{
-    id: 'bd_table', kind: 'hall', target: 'clasps', need: 2, requires: ['bd_stone'],
-    says: 'My table has room for two masters. Show me that your crafts get along as well.',
-    label: 'Close 2 clasps on the floor of your great hall',
-    xpSkill: 'farming', xp: 60, rewardItems: { stone: 10 }, gives: { plan: 'wheel' },
+  garrick: [{
+    id: 'ga_masters', kind: 'hall', target: 'clasps', need: 1, requires: ['camp_shore'],
+    says: 'Two masters built that old war machine side by side, and it still stands. Show me two crafts of yours that get along as well.',
+    label: 'Close a clasp on the floor of your great hall',
+    xpSkill: 'smithing', xp: 60, rewardItems: { stone: 10 }, gives: { plan: 'wheel' },
   }],
   storm: [{
     id: 's_dare', kind: 'hall', target: 'patterns', need: 3, requires: ['s_firstblood'], allegiance: 2,

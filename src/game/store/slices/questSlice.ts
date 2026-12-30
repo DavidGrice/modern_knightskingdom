@@ -7,7 +7,8 @@ import { SETTLEMENT_GROWTH_QUEST_DEST } from '../../data/settlements';
 import { GUILD_BY_ID } from '../../data/guilds';
 import { audio } from '@/lib/audio';
 import { capital, inSentence, listed } from '@/lib/words';
-import { giftsNamed, withGift } from '../../mosaic/asks';
+import { giftsNamed, newOf, withGift } from '../../mosaic/asks';
+import { levelsOf } from '../../mosaic/mosaic';
 import { aimState } from '../../targeting';
 import { WORLD_DESTINATION_BY_ID } from '../../data/worlds';
 import { sharedActions } from './shared';
@@ -123,8 +124,9 @@ export const createQuestSlice: SliceCreator<QuestSlice> = (set, get) => {
         set({ completedSideQuests: [...st.completedSideQuests, def.id] });
       }
       if (def.gives) {
-        set({ mosaic: withGift(get().mosaic, def.gives) });
-        st.notify(`You have ${listed(giftsNamed(def.gives))} now ({skills}).`, true, 'star');
+        const { mosaic, xp } = get(), fresh = giftsNamed(newOf(def.gives, mosaic, levelsOf(xp)));
+        set({ mosaic: withGift(mosaic, def.gives) });
+        if (fresh.length) st.notify(`You have ${listed(fresh)} now ({skills}).`, true, 'star');
       }
       // and let it move where you stand — neutral village work has no delta,
       // which is what keeps 'unsworn' a real stance rather than a gap

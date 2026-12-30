@@ -166,7 +166,7 @@ function GiverBlock({ npcId }: { npcId: string }) {
                 <span className="quest-entry-tag" title="Neither house has an opinion">neutral</span>
               )}
             </div>
-            <div className="quest-entry-meta">Reward: {rewardText(q)}</div>
+            <div className="quest-entry-meta">Reward: {rewardText(q, done)}</div>
             <div className="quest-entry-hint">
               {blocked ?? (done ? 'Already done for them.'
                 : sideQuest ? 'You already carry an errand — finish it first.'
