@@ -6,6 +6,7 @@
 import { memoLast } from '@/lib/memo';
 import { isEvening } from './data/villagers';
 import { worldEnv } from './env';
+import { feastCalls } from './feast/now';
 import { getNavGridOrNull } from './navgrid';
 import type { Solid } from './solidGeometry';
 import { solidsIn } from './solids';
@@ -29,10 +30,10 @@ const waits = (who: Villager, tavern: PlacedBuilding, villagers: readonly Villag
 );
 
 /** The tavern that somebody goes to now, or stays in, and where its door is, for whoever is at `from`; null if it is not the hour,
- *  or there is none, or no way to it. */
+ *  or there is none, or no way to it, or they are called to a feast (feast/). */
 export function eveningAt(id: string, from: Spot, { villagers, buildings, inventory }: Pick<GameState, 'villagers' | 'buildings' | 'inventory'>): { tavern: PlacedBuilding; door: Spot } | null {
   const tavern = tavernAt(buildings), who = tavern && villagers.find((v) => v.id === id);
-  if (!who || !eatsHere(who) || !(isSupperTime(id) || waits(who, tavern, villagers))) return null;
+  if (!who || feastCalls() || !eatsHere(who) || !(isSupperTime(id) || waits(who, tavern, villagers))) return null;
   if (seatFor(who, { villagers, buildings }) && !hasSupped(who) && mealsIn(inventory) && worldEnv.rain <= DRY) return null;
   const door = doorOf(tavern, solidsIn(null));
   return getNavGridOrNull(null)?.reachable(from.x, from.z, door.x, door.z) === false ? null : { tavern, door };

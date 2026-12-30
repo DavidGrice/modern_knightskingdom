@@ -8,13 +8,18 @@ import { pocketFor } from '@/game/data/interiors';
 import { NPC_BY_ID } from '@/game/data/npcs';
 import { SETTLEMENTS } from '@/game/data/settlements';
 import { villagerHomeSpot } from '@/game/data/villagers';
-import { inTalk } from '@/game/encounters/folk';
+import { inTalk, useRoad } from '@/game/encounters/folk';
 import { closeTalk } from '@/game/encounters/talk';
 import { worldEnv } from '@/game/env';
+import { callFeast } from '@/game/feast/feast';
+import { feastNow } from '@/game/feast/now';
 import { mountGround, unmountGround } from '@/game/ground';
 import { rebuildNav } from '@/game/navgrid';
 import { playerState } from '@/game/playerState';
+import { roomFor } from '@/game/solidGeometry';
+import { solidsIn } from '@/game/solids';
 import { useGameStore } from '@/game/store/gameStore';
+import { runSessionResetHooks } from '@/game/store/sessionHooks';
 import type { CharacterConfig, PlacedBuilding, Villager } from '@/game/types';
 import { talkTo } from '@/game/villageTalk';
 import { aboutNow } from '@/game/workSignal';
@@ -26,6 +31,7 @@ import { wrapAngle } from '@/lib/math';
 import { ON_A_SEAT, UNDER_THE_SEAT } from '@/lib/rig/stances';
 import { plate } from '@/testing/ground';
 import { mountScene, type Mounted } from '@/testing/scene';
+import Roads from '../encounters/Roads';
 import Villagers from './Villagers';
 
 vi.mock('../character/RiggedFigure', async () => (await import('@/testing/scene')).figures);
@@ -89,11 +95,11 @@ describe('at home', () => {
   const HOUSE = { x: 14, z: 10 }, FIRE = { x: -10, z: 6 }, SITE = { x: 4, z: -14 };
   const piece = (id: string, type: string, at: Spot, built = 1): PlacedBuilding => ({ id, type, ...at, rot: 0, built });
   const seen = (v: Villager) => world!.scene.getObjectByName(v.name)!.parent!.visible;
-  async function atHome(buildings: PlacedBuilding[]) {
+  async function atHome(buildings: PlacedBuilding[], ...more: React.ReactNode[]) {
     game().newGame(HERO);
     useGameStore.setState({ villagers: FOLK, nodes: [], buildings });
     rebuildNav();
-    world = await mountScene([createElement(AiRuntime, { key: 'ai' }), createElement(Villagers, { key: 'folk' })]);
+    world = await mountScene([createElement(AiRuntime, { key: 'ai' }), createElement(Villagers, { key: 'folk' }), ...more]);
     await seconds(2);
   }
 
@@ -267,6 +273,56 @@ describe('at home', () => {
     await world!.change(() => { useGameStore.setState({ destination: null }); unmountGround(); Object.assign(playerState, { x: 0, z: 26 }); });
     await seconds(2);
     expect(FOLK.map((v) => villagerMobs[v.id].indoors)).toEqual(FOLK.map(() => 'p1'));
+  });
+
+  it('they leave their work for a feast, sit down to it with the guests, and go back to it when it is over', async () => {
+    await atHome([piece('f1', 'campfire', FIRE), piece('s1', 'storehouse', SITE, 0.2)], createElement(Roads, { key: 'roads' }));
+    useGameStore.setState({ inventory: { bread: 12, wood: 99, stone: 99, plank: 99 }, chronicle: [] });
+    Object.assign(playerState, { x: FIRE.x, z: FIRE.z + 3, yaw: 0 });
+    worldEnv.time = NOON;
+    await world!.change(callFeast);
+    for (let t = 0; t < 60 && feastNow()?.part === 'comes'; t++) await seconds(1);
+    await seconds(8);
+    const figure = (name: string) => world!.scene.getObjectByName(name)!, at = (name: string) => figure(name).getWorldPosition(new THREE.Vector3());
+    const guests = useRoad.getState().folk.filter((f) => f.what === 'a guest at your feast'), all = [...FOLK, ...guests].map(({ name }) => name);
+    expect([feastNow()?.part, guests.length, new Set(all).size]).toEqual(['eats', 4, 8]);
+    // (eight seats: one for each of them, and nobody on anybody else)
+    for (const name of all) {
+      const on = feastNow()!.places.filter(({ seat }) => seat && at(name).distanceTo(new THREE.Vector3(seat.x, seat.y - UNDER_THE_SEAT, seat.z)) < 0.02);
+      expect([name, figure(name).userData.stance, on.length]).toEqual([name, ON_A_SEAT, 1]);
+    }
+    expect(Math.min(...all.flatMap((a, i) => all.slice(i + 1).map((b) => apart(at(a), at(b)))))).toBeGreaterThan(1);
+    for (let t = 0; t < 90 && feastNow()?.part === 'eats'; t++) await seconds(1);
+    await seconds(12);
+    expect(FOLK.map((v) => [figure(v.name).userData.stance, agentManager.get(v.id)?.bb.currentActionId === 'go_to_feast'])).toEqual(FOLK.map(() => [null, false]));
+  });
+
+  it('and on the way there and back nobody climbs over a bench or walks through what is set out, whichever side the player calls from', async () => {
+    const folk = Array.from({ length: 8 }, (_, i): Villager => ({ ...FOLK[0], id: `f${i}`, name: `Hand ${i}` }));
+    for (const turn of [0.5, 2.6, 4.1]) {
+      await atHome([piece('f1', 'campfire', FIRE)], createElement(Roads, { key: 'roads' }));
+      Object.assign(playerState, { x: FIRE.x + 3 * Math.sin(turn), z: FIRE.z + 3 * Math.cos(turn), yaw: 0 });
+      worldEnv.time = NOON;
+      await world!.change(() => { useGameStore.setState({ villagers: folk, inventory: { bread: 12 }, chronicle: [] }); callFeast(); });
+      const climbed = new Set<string>(), through = new Set<string>();
+      for (let t = 0; t < 850 && feastNow(); t++) {
+        await world!.frames(6);
+        const came = useRoad.getState().folk.filter((f) => /feast|minstrel/.test(f.what));
+        for (const { id, name } of [...folk, ...came]) {
+          const figure = world!.scene.getObjectByName(name), own = feastNow()?.taken.get(id)?.seat;
+          if (!figure || figure.userData.stance) continue;
+          const { x, y, z } = figure.getWorldPosition(new THREE.Vector3()), by = solidsIn(null).filter((s) => Math.hypot(s.x - x, s.z - z) < s.shape.reach + 1);
+          if (own && apart({ x, z }, own) < 1) continue; // (they sit down, or get up)
+          if (y > 0.05) climbed.add(`${name} at ${t / 5} s`);
+          if (!roomFor(by, [], x, z, { r: 0.05, low: 0.6, high: 1.5 })) through.add(`${name} at ${t / 5} s`);
+        }
+      }
+      expect([[...climbed], [...through], game().villagers.length], `${turn}`).toEqual([[], [], 8]);
+      await world!.unmount();
+      world = null;
+      agentManager.clear();
+      runSessionResetHooks();
+    }
   });
 
   it('nobody climbs over a bench or a table or sits down where somebody sits, however close together two of them stand and however many come', async () => {

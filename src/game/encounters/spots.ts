@@ -40,10 +40,11 @@ export function standable(world: string | null, { x, z }: Spot): boolean {
   return (visitedValley(world)?.holds(x, z) ?? true) && grid.reachable(playerState.x, playerState.z, x, z);
 }
 
-/** whether the ground about a spot is as good as level: for whatever stands there on more than two legs */
-export function level(world: string | null, { x, z }: Spot, about = 2.5): boolean {
+/** whether the ground about a spot is as good as level (no more than `even` metres of a slope): for whatever stands there on more
+ *  than two legs */
+export function level(world: string | null, { x, z }: Spot, about = 2.5, even = 0.5): boolean {
   const heights = [[0, 0], [about, 0], [-about, 0], [0, about], [0, -about]].map(([a, b]) => onGround(world, { x: x + a, z: z + b }).y);
-  return Math.max(...heights) - Math.min(...heights) < 0.5;
+  return Math.max(...heights) - Math.min(...heights) < even;
 }
 
 /** whether the player would not see somebody turn up there: it is behind them, too far off, or something is in the way */
@@ -103,7 +104,7 @@ export function beside(world: string | null, at: Berth, ahead: number, right: nu
 const FENCED = [...GROUNDS, ...CULTIVATED_PLOTS.filter((plot) => (plot.world ?? null) === null)];
 
 /** whether what reaches `about` metres around a spot at home would stand across a fence or in the brook */
-function across({ x, z }: Spot, about: number): boolean {
+export function acrossAny({ x, z }: Spot, about: number): boolean {
   const dx = BROOK.endX - BROOK.startX, dz = BROOK.endZ - BROOK.startZ;
   const s = Math.min(Math.max(((x - BROOK.startX) * dx + (z - BROOK.startZ) * dz) / (dx * dx + dz * dz), 0), 1);
   return away({ x, z }, { x: BROOK.startX + s * dx, z: BROOK.startZ + s * dz }) < about + BANK
@@ -116,7 +117,7 @@ export function wayside(world: string | null, at: Berth, about: number): Spot | 
   const right = about + ROAD_HALF_WIDTH + 1;
   return [right, -right].map((far) => offWay(at, 0, far)).find((spot) => (
     unseen(world, spot) && level(world, spot, about) && fromAnyWay(world, spot.x, spot.z) > about + ROAD_HALF_WIDTH
-    && standingSolids(world).every((tree) => away(tree, spot) > about + tree.r) && !(world === null && across(spot, about))
+    && standingSolids(world).every((tree) => away(tree, spot) > about + tree.r) && !(world === null && acrossAny(spot, about))
     && [0, 1, 2, 3, 4, 5, 6, 7, 8].every((i) => standable(world, i ? { x: spot.x + about * Math.sin(i * Math.PI / 4), z: spot.z + about * Math.cos(i * Math.PI / 4) } : spot))
   )) ?? null;
 }

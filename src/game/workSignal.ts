@@ -16,7 +16,7 @@ import { exposeDebug } from '@/lib/debugHooks';
 interface WorkSignal {
   active: boolean;
   targetId: string | null;
-  /** the kind of thing they work at (a tree, a farm bed, the stores), or 'sleep', or SHELTER, SUPPER or TAVERN */
+  /** the kind of thing they work at (a tree, a farm bed, the stores), or 'sleep', or SHELTER, SUPPER, TAVERN or FEAST */
   kind: string | null;
 }
 
@@ -29,9 +29,13 @@ export const SHELTER = 'shelter';
 export const SUPPER = 'supper';
 /** ...and of whoever spends the evening in the tavern (ai/actions/goToTavern.ts), which is its `targetId` */
 export const TAVERN = 'tavern';
+/** ...and of whoever is at a feast (ai/actions/goToFeast.ts), which costs them no wages either */
+export const FEAST = 'feast';
+/** whether somebody is about something for which nobody takes their wages from them */
+export const isPaidMeanwhile = (id: string): boolean => [SHELTER, FEAST].includes(workSignals[id]?.kind ?? '');
 
 /** what the Roster says of whoever has a signal of a kind that is no work */
-const NOT_AT_WORK: Record<string, string> = { sleep: 'resting', [SHELTER]: 'out of the rain', [SUPPER]: 'at supper', [TAVERN]: 'at the tavern' };
+const NOT_AT_WORK: Record<string, string> = { sleep: 'resting', [SHELTER]: 'out of the rain', [SUPPER]: 'at supper', [TAVERN]: 'at the tavern', [FEAST]: 'at the feast' };
 /** What somebody is about just now, in the Roster's words, or null if the AI has nothing for them. */
 export function aboutNow(agentId: string): string | null {
   const signal = workSignals[agentId];

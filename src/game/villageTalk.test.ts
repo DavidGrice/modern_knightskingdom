@@ -9,6 +9,7 @@ import { inTalk, useRoad } from './encounters/folk';
 import { nameOfWorld } from './encounters/ways';
 import { registerDefender, resetDefenders } from './defenders';
 import { worldEnv } from './env';
+import { setFeast, type Feast } from './feast/now';
 import { registerMajorEvent } from './majorEvents';
 import { settlementRaidState } from './settlementRaid';
 import { useGameStore } from './store/gameStore';
@@ -16,6 +17,7 @@ import type { Happening, HappeningKind, PlacedBuilding, Villager } from './types
 import { hasTime, lifeOf, stepVillageTalk, talkTo, whatIs, wordsOf } from './villageTalk';
 import { seatOf } from './seats';
 import { registerVillagerMob, villagerMobs } from './villagerMobs';
+import { clearWorkSignal, FEAST, setWorkSignal } from './workSignal';
 
 const WAT: Villager = { id: 'v1', name: 'Wat', job: 'lumberjack' }, EDDA: Villager = { id: 'v2', name: 'Edda', job: 'farmer' };
 const SETTLEMENT = 'template-04', TILDA: Villager = { id: 's1', name: 'Tilda', job: 'miner', world: SETTLEMENT };
@@ -41,15 +43,15 @@ beforeEach(() => {
 });
 
 describe('every word of it', () => {
-  const LIFE: Life = { who: WAT, friend: EDDA, ruin: 'the Castle Wall', sleeps: null, supper: null, seat: false, has: () => true, toBuild: true, finds: true, season: 0, rain: 0, mist: 0, indoors: false, tavern: null, hour: 'day' };
+  const LIFE: Life = { who: WAT, friend: EDDA, ruin: 'the Castle Wall', sleeps: null, supper: null, seat: false, has: () => true, toBuild: true, finds: true, season: 0, rain: 0, mist: 0, indoors: false, tavern: null, feast: null, hour: 'day' };
   const trades = JOBS.flatMap(({ id: job }) => [{ job }, { job, loadout: 'bow' as const }]);
   const lives: Life[] = trades.flatMap((trade) => [true, false].flatMap((has) => [0, 1, 2, 3].flatMap((season) => [0, 1].flatMap((rain) => (
     (['hut', 'bed', 'none', null] as const).flatMap((sleeps) => (['day', 'evening', 'night'] as const).map((hour): Life => (
-      { ...LIFE, who: { ...WAT, ...trade }, has: () => has, supper: has ? 'fed' : 'wanting', seat: season > 1, toBuild: has, finds: has, season, rain, mist: 1 - rain, indoors: !has, tavern: has ? 'there' : 'in', sleeps, hour }
+      { ...LIFE, who: { ...WAT, ...trade }, has: () => has, supper: has ? 'fed' : 'wanting', seat: season > 1, toBuild: has, finds: has, season, rain, mist: 1 - rain, indoors: !has, tavern: has ? 'there' : 'in', feast: has ? 'missed' : 'on', sleeps, hour }
     )))
   )))));
   const h: Happening = { kind: 'fell', day: 1, name: 'the Reed Wolves', count: 3 };
-  const news = Object.values(HAPPENINGS).flatMap(({ village, self }) => [...village, ...(self ? [self] : [])]).flatMap((tell) => [tell(h), tell({ ...h, name: undefined, count: undefined })]);
+  const news = Object.values(HAPPENINGS).flatMap(({ village, self, guard }) => [...village, ...(self ? [self] : []), ...(guard ? [guard] : [])]).flatMap((tell) => [tell(h), tell({ ...h, name: undefined, count: undefined })]);
   const all = new Map([...lives.flatMap((l) => Object.values(TOPICS).flatMap((tell) => tell(l))), ...news].map((s) => [s.says, s]));
 
   it('is whole sentences, short enough for the window, with an answer to it and something said to that', () => {
@@ -70,7 +72,7 @@ describe('every word of it', () => {
 });
 
 describe('only what is so is said', () => {
-  const LIFE: Life = { who: WAT, friend: null, ruin: null, sleeps: null, supper: null, seat: false, has: () => false, toBuild: false, finds: true, season: 1, rain: 0, mist: 0, indoors: false, tavern: null, hour: 'day' };
+  const LIFE: Life = { who: WAT, friend: null, ruin: null, sleeps: null, supper: null, seat: false, has: () => false, toBuild: false, finds: true, season: 1, rain: 0, mist: 0, indoors: false, tavern: null, feast: null, hour: 'day' };
   const of = (topic: string, life: Partial<Life>) => TOPICS[topic]({ ...LIFE, ...life }).map((s) => s.says).join(' ');
   const builder = { ...WAT, job: 'builder' as const }, guard = { ...WAT, job: 'defender' as const }, fire = (type: string) => type === 'campfire';
   it.each<[string, string, Partial<Life>, RegExp]>([
@@ -99,6 +101,10 @@ describe('only what is so is said', () => {
     ['a supper, and no seat for them', 'table', { supper: 'fed' }, /^Supper is good here. It would be better/],
     ['...with one', 'table', { supper: 'fed', seat: true }, /^There is a seat for me/],
     ['...and no supper', 'table', { seat: true }, /^$/],
+    ['a feast that is on', 'feast', { feast: 'on' }, /I am staying for the song/],
+    ['...one that is long ago', 'feast', { feast: 'missed', supper: 'fed' }, /^Do you know what this place needs\? A feast/],
+    ['...but not by whoever has no supper either', 'feast', { feast: 'missed', supper: 'wanting' }, /^$/],
+    ['...and none', 'feast', {}, /^$/],
   ])('%s', (_, topic, life, words) => { expect(of(topic, life)).toMatch(words); });
 });
 
@@ -205,6 +211,24 @@ describe('what somebody speaks of', () => {
     };
     expect([says(WAT, [tavern]), says(WAT, [tavern, hut], 'h1'), says(WAT, [tavern], 'p1')]).toEqual(['there', 'there', 'in']);
     expect([says(WAT, []), says(WAT, [{ ...tavern, built: 0.5 }]), says({ ...WAT, job: 'defender' }, [tavern], 'p1'), says(TILDA, [tavern]), says(TILDA, [{ ...tavern, world: TILDA.world }], 'p1')]).toEqual(Array(5).fill(null));
+  });
+
+  it('is a feast once everybody eats, and that there could be one when there was none for days; a guard has only heard the horn', () => {
+    const wat = as('miner', [piece('f1', 'campfire')], { ateOn: 9 }), ada: Villager = { ...EDDA, id: 'g1', name: 'Ada', job: 'defender' };
+    const feast = (part: Feast['part'] | null) => {
+      setFeast(part && { fire: { id: 'f1', x: 30, z: 30 }, set: [], places: [], taken: new Map(), part, since: 0 });
+      return [lifeOf(wat).feast, lifeOf(wat).supper, lifeOf(ada).feast];
+    };
+    expect(feast(null)).toEqual(['missed', 'fed', null]);
+    useGameStore.setState({ chronicle: [happened('feast', 9)] });
+    expect(feast(null)).toEqual([null, 'fed', null]);
+    setWorkSignal('v1', { active: true, targetId: 'feast', kind: FEAST });
+    expect([feast('comes'), feast('eats'), feast('goes')]).toEqual([[null, null, null], ['on', 'fed', null], [null, 'fed', null]]);
+    feast(null);
+    clearWorkSignal('v1');
+    const [first] = says(wat), [hers] = says(ada);
+    expect(HAPPENINGS.feast.village.map((tell) => tell(happened('feast', 9)).says)).toContain(first);
+    expect(hers).toMatch(/I would rather keep watch/);
   });
 
   it('is their supper: their thanks for it, or that there is nothing to eat by the fire', () => {

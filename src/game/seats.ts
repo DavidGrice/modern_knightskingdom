@@ -30,12 +30,14 @@ function seatAt(at: ReturnType<typeof standsAt>, nth: number): Seat {
   return { ...seat, yaw: yawTo(seat, spotOnPiece(at, { ...own, x: 0 })), from: spotOnPiece(at, { x: Math.sign(own.x) * (BENCH + (AROUND + OFF_IT) / at.scale), z: own.z }) };
 }
 export const seatOf = (table: PlacedBuilding, nth: number): Seat => seatAt(standsAt(table), nth);
+/** ...and all of a table that is set down somewhere for a while */
+export const seatsRound = (at: { x: number; y: number; z: number; turn: number }): Seat[] => TABLE_SEATS.map((_, nth) => seatAt({ ...at, scale: 1 }, nth));
 
 const tablesIn = (type: string) => (INTERIORS[type]?.furniture ?? []).filter(({ what }) => what === 'longTable');
 /** the seats in the room of a house, one table after the other */
 export function seatsIn({ type, id }: PlacedBuilding): Seat[] {
   const room = pocketFor(type, id);
-  return tablesIn(type).flatMap(({ x, z, yaw = 0 }) => TABLE_SEATS.map((_, nth) => seatAt({ x: room.x + x, y: 0, z: room.z + z, turn: yaw, scale: 1 }, nth)));
+  return tablesIn(type).flatMap(({ x, z, yaw = 0 }) => seatsRound({ x: room.x + x, y: 0, z: room.z + z, turn: yaw }));
 }
 /** how many there are in a tavern */
 export const SEATS_INSIDE = tablesIn('tavern').length * TABLE_SEATS.length;

@@ -84,9 +84,11 @@ const shapeOfThing = ({ what, open }: SetDown): Shape => kept.get(open)!(what);
 
 /** ...and of all that is set down about a spot */
 const setDown = (of: readonly SetDown[], { x, y, z, yaw: turn = 0 }: { x: number; y: number; z: number; yaw?: number }): Solid[] => (
-  of.map((thing) => solidAt(shapeOfThing(thing), {
-    ...ownToWorld({ x, z, turn }, thing.x, thing.z), y: y + (thing.y ?? 0), turn: turn + (thing.yaw ?? 0),
-  }))
+  of.map((thing) => {
+    const solid = solidAt(shapeOfThing(thing), { ...ownToWorld({ x, z, turn }, thing.x, thing.z), y: y + (thing.y ?? 0), turn: turn + (thing.yaw ?? 0) });
+    // (a table with benches, like the player's own in the catalog)
+    return thing.what === 'longTable' ? { ...solid, goneRound: true as const } : solid;
+  })
 );
 /** what stands about in a world, on its ground (which `_laid` is another number for) */
 const about = (region: string | null) => (scenery: readonly Setting[], _laid: number): Solid[] => (

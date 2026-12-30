@@ -15,7 +15,7 @@ Short pages, one per subject. Each says how something is done here, where it liv
 | [interface.md](interface.md) | any screen or window, and the styles of the interface |
 | [screens.md](screens.md) | the front door, making a knight, the pause and error cards |
 | [hud.md](hud.md) | what one sees while playing, prompts, keys, phones |
-| [village.md](village.md) | the villagers' day: work, evening, bed, rain, what they say when one talks to them, and what they are paid |
+| [village.md](village.md) | the villagers' day: work, evening, feasts, bed, rain, what they say when one talks to them, and what they are paid |
 | [chronicle.md](chronicle.md) | what happened in the realm: how it is written down, and who tells of it |
 | [roads.md](roads.md) | travelers, robbers and whatever happens on the open road |
 | [captains.md](captains.md) | the outlaw bands' captains, and how a raid of theirs begins and ends |

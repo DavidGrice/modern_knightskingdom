@@ -8,6 +8,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { runClip, walkClip } from '@/game/combat/fightClips';
 import { MADE } from '@/game/data/dressing';
 import { stepRoads } from '@/game/encounters/director';
+import { stepFeast } from '@/game/feast/feast';
 import { inTalk, isAbove, useRoad } from '@/game/encounters/folk';
 import type { Folk, Thing } from '@/game/encounters/types';
 import { figureTurn } from '@/game/facing';
@@ -20,6 +21,7 @@ import { SADDLE_Y } from '@/lib/horses';
 import { clamp } from '@/lib/math';
 import type { RiggedMinifig } from '@/lib/minifigRig';
 import { BOUND, HANDS_UP, ON_A_SEAT, UNDER_THE_SEAT } from '@/lib/rig/stances';
+import { Supper } from '../character/gear/carried';
 import { Armed } from '../character/gear/held';
 import RiggedFigure from '../character/RiggedFigure';
 import Campfire from '../world/Campfire';
@@ -70,7 +72,7 @@ function Bonds({ of: f, rig }: { of: Folk; rig: RiggedMinifig }) {
 function Somebody({ of: f }: { of: Folk }) {
   const group = useRef<Group>(null), [rig, setRig] = useState<RiggedMinifig | null>(null);
   const gait = useRef({ pace: 0, still: 0 });
-  const [play, setPlay] = useState(() => playOf(f, 0)), [held, setHeld] = useState(f.held), [arms, setArms] = useState(f.arms), seen = useRef(play);
+  const [play, setPlay] = useState(() => playOf(f, 0)), [held, setHeld] = useState(f.held), [arms, setArms] = useState(f.arms), [cup, setCup] = useState(!!f.cup), seen = useRef(play);
   const holds = f.tool ? { weapon: f.tool, shield: false } : arms;
   const place = (dt = 1) => {
     // (what they sit on is nothing to stand on)
@@ -88,12 +90,14 @@ function Somebody({ of: f }: { of: Folk }) {
     if (now.clip !== was.clip || now.cue !== was.cue || now.timeScale !== was.timeScale) setPlay(seen.current = now);
     if (f.held !== held) setHeld(f.held);
     if (f.arms !== arms) setArms(f.arms);
+    if (!!f.cup !== cup) setCup(!!f.cup);
   });
   return (
     <>
       <group ref={group}>
         <RiggedFigure config={f.look} stance={held ? STANCES[held] : null} onReady={setRig} {...play} />
         {rig && holds && <Armed rig={rig} arms={holds} crest="lion" />}
+        {rig && cup && <Supper rig={rig} />}
       </group>
       {rig && held === 'bound' && <Bonds of={f} rig={rig} />}
     </>
@@ -122,7 +126,7 @@ function Something({ of: t }: { of: Thing }) {
 
 export default function Roads() {
   const folk = useRoad((s) => s.folk), things = useRoad((s) => s.things);
-  useWorldFrame((_, dt) => { stepRoads(dt); stepPrisoners(); });
+  useWorldFrame((_, dt) => { stepRoads(dt); stepFeast(dt); stepPrisoners(); });
   return (
     <>
       {folk.map((f) => <Suspense key={f.id} fallback={null}><Somebody of={f} /></Suspense>)}

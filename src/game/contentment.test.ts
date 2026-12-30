@@ -16,7 +16,7 @@ const SETTLEMENT = 'template-04', TILDA: Villager = { id: 's1', name: 'Tilda', j
 const ADA: Villager = { id: 'g1', name: 'Ada', job: 'defender' };
 const piece = (type: string, more: Partial<PlacedBuilding> = {}): PlacedBuilding => ({ id: type, type, x: type === 'long_table' ? 40 : 30, z: 30, rot: 0, built: 1, ...more });
 const live = (what: { buildings?: PlacedBuilding[]; villagers?: Villager[]; chronicle?: Happening[] }) => useGameStore.setState(what);
-const HUT = 'a hut of their own', SUPPER = 'supper', SEAT = 'a seat at a long table', FIRE = 'a fire in the evening', QUIET = 'quiet days';
+const HUT = 'a hut of their own', SUPPER = 'supper', SEAT = 'a seat at a long table', FIRE = 'a fire in the evening', QUIET = 'quiet days', FEAST = 'a feast';
 const has = (who: Villager) => contentmentOf(who, game())?.has;
 
 beforeEach(() => {
@@ -28,10 +28,10 @@ beforeEach(() => {
 
 describe('somebody is content', () => {
   it('with what they have, and would like the rest; nobody asks a guard', () => {
-    expect(contentmentOf(WAT, game())).toEqual({ has: [QUIET], lacks: [HUT, SUPPER, SEAT, FIRE] });
+    expect(contentmentOf(WAT, game())).toMatchObject({ has: [QUIET], lacks: [HUT, SUPPER, SEAT, FIRE, FEAST] });
     live({ buildings: [piece('hut', { owner: 'v1' }), piece('long_table'), piece('campfire')], villagers: [{ ...WAT, ateOn: 8 }, EDDA, ADA] });
-    expect(contentmentOf(WAT, game())).toEqual({ has: [HUT, SUPPER, SEAT, FIRE, QUIET], lacks: [] });
-    expect(contentmentOf(EDDA, game())).toEqual({ has: [SEAT, FIRE, QUIET], lacks: [HUT, SUPPER] });
+    expect(contentmentOf(WAT, game())).toMatchObject({ has: [HUT, SUPPER, SEAT, FIRE, QUIET], lacks: [FEAST] });
+    expect(contentmentOf(EDDA, game())).toMatchObject({ has: [SEAT, FIRE, QUIET], lacks: [HUT, SUPPER, FEAST] });
     expect(contentmentOf(ADA, game())).toBeNull();
   });
 
@@ -89,9 +89,16 @@ describe('somebody is content', () => {
     expect(has(WAT)).toContain(QUIET);
   });
 
+  it('with the last feast, on its day and the next two', () => {
+    live({ chronicle: [{ kind: 'feast', day: 7 }] });
+    const merry = (day: number) => { worldEnv.dayCount = day; return [has(WAT), contentTimes(WAT, game())]; };
+    expect([7, 9, 10].map(merry)).toEqual([[[QUIET, 'the last feast'], 0.94], [[QUIET, 'the last feast'], 0.94], [[QUIET], 0.99]]);
+    expect([has(TILDA), contentmentOf(ADA, game())]).toEqual([[QUIET], null]); // (it was not theirs)
+  });
+
   it('in a settlement without the player\'s supper and tables, which are not theirs', () => {
     live({ buildings: [piece('campfire', { world: SETTLEMENT }), piece('hut', { world: SETTLEMENT, owner: 's1' }), piece('long_table')] });
-    expect(contentmentOf(TILDA, game())).toEqual({ has: [HUT, FIRE, QUIET], lacks: [] });
+    expect(contentmentOf(TILDA, game())).toMatchObject({ has: [HUT, FIRE, QUIET], lacks: [] });
   });
 });
 

@@ -13,6 +13,7 @@ import { NPC_BY_ID } from './data/npcs';
 import { TERRAIN_REGIONS } from './data/terrainRegions';
 import { BATTLE_DOME, CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD, FISHING_DOCK, NPC_KING, SIGNPOST, SPRING_AT, STORM_WORLD } from './data/world';
 import { placeAt, WORLD_DESTINATION_BY_ID } from './data/worlds';
+import { feastSet } from './feast/now';
 import { DRESSING } from './gardens/plan';
 import { campParts, type PartState } from './hideoutCamp';
 import { siegeAt, type Siege } from './siegeCamp';
@@ -111,5 +112,8 @@ const HOME: readonly Setting[] = [
   ...TERRAIN_REGIONS.map((hill) => about(hill, [{ what: 'cairn', x: 0, z: 0, y: -0.05 }])),
 ];
 
-/** What stands about in a world now (null: at home). The same list as long as it is the same. */
-export const sceneryIn = (world: string | null): readonly Setting[] => (world ? inWorld(world)() : HOME);
+const atHome = memoLast((feast: readonly Setting[]): readonly Setting[] => (feast.length ? [...HOME, ...feast] : HOME));
+
+/** What stands about in a world now (null: at home, with what is set out there for a feast). The same list as long as it is the
+ *  same. */
+export const sceneryIn = (world: string | null): readonly Setting[] => (world ? inWorld(world)() : atHome(feastSet()));

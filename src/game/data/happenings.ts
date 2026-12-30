@@ -11,6 +11,8 @@ interface Told {
   chronicle: (h: Happening) => string;
   /** what somebody says who lives where it happened (villageTalk.ts): each of them one of these */
   village: readonly ((h: Happening) => Saying)[];
+  /** ...and a guard, if it was something else to those on watch */
+  guard?: (h: Happening) => Saying;
   /** ...and the one whom it happened to, if it is one of them */
   self?: (h: Happening) => Saying;
   /** what somebody from elsewhere says who has heard of it (encounters/news.ts); nothing: nobody out there has */
@@ -232,6 +234,16 @@ export const HAPPENINGS: Readonly<Record<HappeningKind, Told>> = {
       () => saying("They say that you got to the middle of the Queen's maze. My cousin went in on a Tuesday and came out on a Friday.", 'Did your cousin find the King?', 'My cousin found a bench, and was very glad of it.', 'crown'),
     ],
     road: () => "I hear that you found the King in the Queen's maze. I once found the way out of it, but that was the way in.",
+  },
+  feast: {
+    chronicle: () => 'You called everybody at your homestead to a feast.',
+    village: [
+      () => saying('You called us to a feast! I had my spoon in my hand before the horn was silent.', 'You are quick.', 'Only with a spoon. Ask anybody who has seen me with a shovel.', 'horn'),
+      () => saying('A feast, and with guests! I have washed behind my ears, and nobody has looked there yet.', 'I am sure that they shine.', 'They do. I would lend you a candle, but you will not need one.', 'bread'),
+      () => saying('I have hung up the horn again, where I can see it. In case it wants to be blown once more.', 'We will have another feast.', 'I was only going to dust it. But since you say so.', 'horn'),
+    ],
+    guard: () => saying('I have heard your horn. Friends hear a horn, and so do others, so I would rather keep watch.', 'I will send you a cup.', 'Put it where I can see it. I keep watch over cups as well.', 'horn'),
+    road: () => 'They say that you have called people to a feast. I must have been standing downwind of the wrong hill.',
   },
   founded: {
     chronicle: (h) => `You founded a settlement at ${there(h)}.`,
