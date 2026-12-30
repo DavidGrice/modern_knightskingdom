@@ -1,9 +1,13 @@
-/* The window of the abilities: the board of a shield or a floor, and at its side (`game-side`, window.css) what goes with it. */
+/* The window of the abilities: the board of a shield, a floor or a picture, and at its side (`game-side`, window.css) what goes with it. */
 @layer screen {
   .ab-board { position: relative; min-width: 0; > canvas { display: block; width: 100%; height: 100%; } }
   .ab-canvas { touch-action: manipulation; outline: none; &:focus-visible { outline: .1875rem solid var(--focus); outline-offset: -.1875rem; border-radius: .5rem; } }
+  .ab-press { cursor: pointer; touch-action: manipulation; }
   .ab-ghost { position: fixed; z-index: 17; pointer-events: none; transform: translate(-50%, -50%); }
-  .ab-said { min-height: 2.8em; margin-bottom: .875rem; line-height: 1.4; }
+  /* what a press did stays in sight, and what is below it scrolls */
+  .game-two > .ab-side { display: flex; flex-direction: column; overflow: hidden; }
+  .ab-said { flex: none; min-height: 2.8em; max-height: 40%; margin-bottom: .875rem; overflow: auto; scrollbar-width: thin; line-height: 1.4; }
+  .ab-rest { flex: 1; min-height: 0; margin: calc(var(--spare) * -1); padding: var(--spare); overflow: auto; scrollbar-width: thin; }
   .ab-board + .game-side .ui-much { max-width: 42cqi; line-height: 1.25; }
 
   .ab-hand {
@@ -20,6 +24,17 @@
   .ab-skills { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .375rem; > .ui-tile { gap: .25rem; padding: .5rem .125rem; } }
   .ab-pips { display: flex; justify-content: center; gap: min(.1875rem, .7cqi); > i { width: min(.4375rem, 1.6cqi); aspect-ratio: 1; outline: .09375rem solid currentColor; outline-offset: -.09375rem; border-radius: 50%; &.on { background: currentColor; } } }
   .ab-head { margin: .875rem 0 .25rem; font: var(--weight-head) 1.1875em / 1.15 var(--face-head); }
+
+  .ab-parts {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: .625rem; margin-top: .75rem;
+    > .ui-tile {
+      display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; align-items: center; justify-items: start; gap: .25rem .625rem; text-align: left;
+      > :not(.ico) { grid-column: 2; }
+      > .ico { grid-row: 1 / 5; align-self: start; }
+      > .ui-bar { width: 100%; }
+    }
+  }
+  .ab-loose { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .375rem; margin: 0; padding: 0; list-style: none; > li { position: relative; display: grid; justify-items: center; gap: .25rem; } b { font: var(--weight-num) 1.0625em / 1.1 var(--face-num); } }
 
   .ab-things { --tile-w: min(11rem, 44cqi); > .ui-tile { justify-content: flex-start; } }
   .ab-small { display: block; width: 7rem; height: 8rem; max-width: 100%; > canvas { display: block; width: 100%; height: 100%; } &.later { opacity: .5; } }

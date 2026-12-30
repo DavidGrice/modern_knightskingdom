@@ -1,10 +1,13 @@
 // What the window of the abilities says: plain sentences, made from the rules' own numbers.
 import { TALENTS, TALENT_BY_ID, type TalentDef } from '@/game/data/skillTree';
 import { SKILLS } from '@/game/data/ranks';
-import { PATTERN_GIFTS, giftWords, type Gifts } from '@/game/mosaic/gifts';
+import { PATTERN_GIFTS, PICTURE_GIFTS, giftWords, type Gifts } from '@/game/mosaic/gifts';
+import { isWhole, type Mosaic } from '@/game/mosaic/mosaic';
+import { PICTURES, pouredIn, type PictureId } from '@/game/mosaic/pictures';
 import { TALENT_LEVELS, plateOf, skillsIn, type PlateId } from '@/game/mosaic/plates';
 import { FIELD, type Field, type Reading } from '@/game/mosaic/read';
 import type { PatternId } from '@/game/mosaic/shields';
+import { isLaid, partOf } from '@/game/mosaic/stones';
 import type { SkillId } from '@/game/types';
 import { counted, listed } from '@/lib/words';
 
@@ -65,6 +68,27 @@ export function changeWords(before: { talents: readonly string[]; reading: Readi
     ...lost.map((id) => `${PATTERNS[id].name} is gone.`),
   ];
   return { better: woke.length + laid.length > 0, words: words.join(' ') };
+}
+
+/** a part of a picture as it stands in a sentence: "the mane", "roofs and flags" */
+export const partName = (id: PictureId, skill: SkillId): string => {
+  const name = PICTURES[id].parts[skill]!;
+  return `${name[0].toLowerCase()}${name.slice(1)}`;
+};
+export const partsOf = (id: PictureId): SkillId[] => Object.keys(PICTURES[id].parts) as SkillId[];
+
+/** what has come of pouring stones into a picture: how many lie now, or which parts have their last stone and what they give */
+export function pouredWords(id: PictureId, was: Mosaic, now: Mosaic): string {
+  const { name } = PICTURES[id], done = partsOf(id).filter((skill) => isLaid(now, id, skill) && !isLaid(was, id, skill));
+  const more = pouredIn(now.poured[id]).size - pouredIn(was.poured[id]).size, into = partsOf(id).filter((skill) => partOf(now, id, skill)[0] > partOf(was, id, skill)[0]);
+  const whole = isWhole(now, id) ? `${name} is whole! ${giftWords(PICTURE_GIFTS[id].whole)} Its emblem waits in your hand for your shield.` : '';
+  if (done.length) {
+    const gifts = done.length < 3 ? done.map((skill) => giftWords(PICTURE_GIFTS[id].parts[skill]!)) : [];
+    return [`That was the last stone for ${listed(done.map((skill) => partName(id, skill)))}.`, ...gifts, whole].filter(Boolean).join(' ');
+  }
+  if (into.length > 1) return `${counted(more, 'stone')} poured. ${pouredIn(now.poured[id]).size} of ${PICTURES[id].places.length} lie now.`;
+  const [laid, of] = partOf(now, id, into[0]);
+  return `${counted(more, 'stone')} for ${partName(id, into[0])}. ${of - laid} to go.`;
 }
 
 export const gaveWay = (many: number): string => (many ? `${many > 1 ? `${many} plates gave way and are` : 'A plate gave way and is'} back in your hand.` : '');

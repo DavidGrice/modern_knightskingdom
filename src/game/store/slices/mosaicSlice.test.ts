@@ -121,18 +121,25 @@ describe('pictures', () => {
 });
 
 describe('a level more', () => {
-  it('says that a plate waits, while there are plates to come, and which talent woke by itself', () => {
+  it('says that a plate waits, while there are plates to come, and loose stones, and which talent woke by itself', () => {
     useGameStore.setState({ xp: { ...xpOf({ smithing: 1 }), smithing: xpForLevel(2) - 1 } });
     // (one plate of smithing, and the knight's shield adds two to its field: enough for the first talent, but for its level)
     game().layHand();
     expect(game().skillTree).toEqual([]);
     game().addXp('smithing', 5);
-    expect(told).toEqual(['Your smithing skill is level\u00a02 now! A new plate waits for your shield ({skills}).', 'Forge Sense is awake. +10% Smithing XP.']);
+    expect(told).toEqual(['Your smithing skill is level\u00a02 now! A new plate for your shield and 10 loose stones for your pictures wait for you ({skills}).', 'Forge Sense is awake. +10% Smithing XP.']);
     expect(game().skillTree).toEqual(['smithing1']);
     told = [];
     useGameStore.setState({ xp: { ...xpOf({ smithing: 12 }), smithing: xpForLevel(13) - 1 } });
     game().addXp('smithing', 5);
-    expect(told[0]).toBe('Your smithing skill is level\u00a013 now!');
+    expect(told[0]).toBe('Your smithing skill is level\u00a013 now! 10 loose stones for your pictures wait for you ({skills}).');
+    // (all the pictures together have 167 places for farming: the stones of seventeen levels)
+    for (const [level, says] of [[17, ' 10 loose stones for your pictures wait for you ({skills}).'], [18, '']] as const) {
+      told = [];
+      useGameStore.setState({ xp: { ...xpOf({}), farming: xpForLevel(level) - 1 } });
+      game().addXp('farming', 5);
+      expect(told[0]).toBe(`Your farming skill is level\u00a0${level} now!${says}`);
+    }
   });
 
   it('brings a little more experience with the Seven', () => {

@@ -3,7 +3,7 @@
 // on helps oneself, a picture mostly the realm: each of its parts gives something, and the whole of it something more. The
 // places that act on them read `gifts` from the store, which keeps what `giftsOf` says in step with the mosaic (awake.ts).
 // Names as in data/effects.ts: `…Times` multiplies, `…Plus` adds, `…Chance` is a probability.
-import { counted } from '@/lib/words';
+import { capital, counted } from '@/lib/words';
 import type { SkillId } from '../types';
 import type { FloorId } from './floors';
 import { isWhole, lyingOn, type Levels, type Mosaic } from './mosaic';
@@ -218,10 +218,10 @@ const WORDS: { readonly [K in keyof Gifts]: (n: number) => string } = {
   caravanTimes: (n) => `your caravans are back ${percent(1 - n)} sooner`,
 };
 
-/** a gift in words, as a sentence */
-export function giftWords(gift: Gift): string {
+/** a gift in words, as a sentence, which may begin with something else: `when` it is given */
+export function giftWords(gift: Gift, when = ''): string {
   const words = (Object.keys(gift) as (keyof Gifts)[]).map((what) => WORDS[what](gift[what]!)).join(', and ');
-  return `${words[0].toUpperCase()}${words.slice(1)}.`;
+  return when ? `${when} ${words}.` : `${capital(words)}.`;
 }
 
 /** Several gifts at once: what adds is added up, what multiplies is multiplied. */

@@ -4,7 +4,10 @@ import { FRESH_MOSAIC, type Laid, type Levels } from '@/game/mosaic/mosaic';
 import { SKILL_IDS, claspOf } from '@/game/mosaic/plates';
 import { readShield, talentsOf } from '@/game/mosaic/read';
 import { SHIELDS } from '@/game/mosaic/shields';
-import { PATTERNS, changeWords, fieldWords, gaveWay, giftInShort, plateWords, talentWords, talentsOfSkill } from './words';
+import { PICTURES } from '@/game/mosaic/pictures';
+import { partOf, pour } from '@/game/mosaic/stones';
+import type { SkillId } from '@/game/types';
+import { PATTERNS, changeWords, fieldWords, gaveWay, giftInShort, partsOf, plateWords, pouredWords, talentWords, talentsOfSkill } from './words';
 
 const levels = (each: number): Levels => Object.fromEntries(SKILL_IDS.map((id) => [id, each])) as Levels;
 /** a shield as it reads, and what is awake for it */
@@ -18,6 +21,28 @@ describe('a plate in words', () => {
     expect(plateWords(claspOf('mining', 'smithing'))).toMatch(/^Good ore: \d stones?, which count for Mining and Smithing/);
     expect(plateWords('emblem.lion')).toBe("The emblem of King Leo's Lion. It joins every field that touches it.");
     expect(plateWords('nothing')).toBe('');
+  });
+});
+
+describe('stones that were poured', () => {
+  const rich = levels(99), into = (skills: readonly SkillId[], m = FRESH_MOSAIC) => skills.reduce((it, skill) => pour(it, rich, 'lion', skill), m);
+
+  it('says for which part they are and how many are to come', () => {
+    const [, of] = partOf(FRESH_MOSAIC, 'lion', 'smithing');
+    expect(pouredWords('lion', FRESH_MOSAIC, pour(FRESH_MOSAIC, levels(1), 'lion', 'smithing'))).toBe(`10 stones for the mane. ${of - 10} to go.`);
+    expect(pouredWords('lion', FRESH_MOSAIC, pour(FRESH_MOSAIC, rich, 'lion', 'smithing', undefined, 1))).toBe(`1 stone for the mane. ${of - 1} to go.`);
+    const two = pour(pour(FRESH_MOSAIC, levels(1), 'lion', 'smithing'), levels(1), 'lion', 'farming');
+    expect(pouredWords('lion', FRESH_MOSAIC, two)).toBe('20 stones poured. 20 of 400 lie now.');
+  });
+
+  it('says what a part gives that has its last stone, as long as there are few of them, and what the whole gives', () => {
+    expect(pouredWords('lion', FRESH_MOSAIC, into(['smithing']))).toBe('That was the last stone for the mane. Foes hurt your guards 10% less.');
+    expect(pouredWords('lion', FRESH_MOSAIC, into(['smithing', 'farming', 'combat']))).toBe('That was the last stone for the face, the mane and the red half.');
+    const [last, ...rest] = partsOf('lion'), most = into(rest);
+    expect(pouredWords('lion', most, into([last], most))).toBe(
+      `That was the last stone for the face. Your guards see a raider from 4 meters farther away. King Leo's Lion is whole! Your guards do 10% more damage. Its emblem waits in your hand for your shield.`,
+    );
+    expect(Object.keys(PICTURES.lion.parts)).toEqual(partsOf('lion'));
   });
 });
 

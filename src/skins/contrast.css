@@ -70,6 +70,7 @@
     .ui-bar { background: var(--plain); box-shadow: var(--ringed); }
     .ui-bar > i { background: var(--plain-ink); }
     .ui-bar > b { color: var(--plain-ink); background: var(--plain); }
+    .ui-tile.on .ui-bar { background: var(--plain-ink); box-shadow: inset 0 0 0 .125rem var(--plain); > i { background: var(--plain); } } /* (the other way round, as all that is on it) */
     .ui-slot > .n { color: var(--plain-ink); background: var(--plain); }
     .ui-hold { .run { stroke: none; } .full { stroke: var(--plain-ink); } }
 

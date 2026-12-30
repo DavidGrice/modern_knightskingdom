@@ -8,7 +8,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Asking } from '@/components/ui/kit';
 import { pressKey } from '@/game/hotkeys';
 import { FRESH_MOSAIC, lyingOn, levelsOf, stonesAt, type Mosaic } from '@/game/mosaic/mosaic';
+import { PICTURES, pouredFrom, type PictureId } from '@/game/mosaic/pictures';
 import { ROW } from '@/game/mosaic/shields';
+import { partOf, pour } from '@/game/mosaic/stones';
 import { claspOf, SKILL_IDS } from '@/game/mosaic/plates';
 import type { SkillId } from '@/game/types';
 import { audio } from '@/lib/audio';
@@ -16,7 +18,9 @@ import { stones } from '@/skins/brick/stones';
 import { begin, game } from '@/testing/session';
 import AbilitiesWindow from './AbilitiesWindow';
 import { floorFit, floorMap } from './floors';
+import { pictureFit } from './pictures';
 import { shieldFit } from './plates';
+import { partsOf } from './words';
 
 vi.mock('@/skins/Dressed', () => ({ default: ({ children }: { children: ReactNode }) => children, useSkin: () => ({ stones }) }));
 
@@ -237,10 +241,11 @@ describe('the buttons beside the shield', () => {
     expect(lying()).toEqual({});
     press('Undo');
     expect(lying()).toEqual(laid);
-    expect(said()).toBe('Taken back.');
+    expect(said()).toMatch(/^Taken back\. .* awake/); // (the talents that slept without the plates)
     button('Undo').focus();
     press('Undo');
     expect(lying()).toEqual({});
+    expect(said()).toMatch(/^Taken back\. .* fall asleep\.$/);
     expect(button('Undo')).toHaveProperty('disabled', true);
     expect(document.activeElement).toBe(board()); // (and not on a button that cannot be pressed)
   });
@@ -360,6 +365,124 @@ describe('the floor', () => {
     expect(rows('Your skills').filter((it) => it!.includes('A quest on your way'))).toHaveLength(3);
     expect(rows('Clasps')).toHaveLength(7);
     expect(rows('Clasps')).toContain('Field rationsCombat and Farming0 and 6 of 6');
+  });
+});
+
+describe('the pictures', () => {
+  const show = () => { fireEvent.click(screen.getByRole('tab', { name: 'Pictures' })); const sheet = document.querySelector<HTMLCanvasElement>('.ab-press')!; Object.assign(sheet, SHEET); return sheet; };
+  const at = (x: number, y: number) => { const fit = pictureFit(SHEET.width, SHEET.height); return { clientX: fit.x + (x + .5) * fit.s, clientY: fit.y + (y + .5) * fit.s }; };
+  const laid = (skill: SkillId, id: PictureId = 'lion') => partOf(game().mosaic, id, skill)[0];
+  /** the button of a part, by its name at its head */
+  const partButton = (name: string) => screen.getAllByRole('button').find((it) => it.querySelector('b')?.textContent === name)!;
+
+  it('are filled by pressing them: the color of that spot runs out from there', () => {
+    open({ smithing: 2, combat: 1 });
+    const sheet = show();
+    fireEvent.click(sheet, at(1, 9)); // (the mane)
+    expect([laid('smithing'), laid('combat')]).toEqual([20, 0]);
+    expect(said()).toBe('20 stones for the mane. 124 to go.');
+    fireEvent.click(sheet, at(1, 9));
+    expect(said()).toBe('You have no loose stones of Smithing. Its next level brings you 10.');
+    fireEvent.click(sheet, { clientX: 1, clientY: 1 }); // (beside the picture)
+    expect(said()).toMatch(/^You have no/);
+    press('Undo');
+    expect([laid('smithing'), said()]).toEqual([0, 'Taken back. The stones are loose again.']);
+    expect(button('Undo')).toHaveProperty('disabled', true);
+  });
+
+  it('are filled by the buttons beside them too, one color or all at once, and tell what comes of it', () => {
+    open({ building: 12, combat: 9, fishing: 1 });
+    show();
+    const crown = partButton('The crown');
+    expect(crown.textContent).toBe('The crownTaxes bring you 10% more gold.0 of 54 stones, 120 loose');
+    fireEvent.click(crown);
+    expect(said()).toBe('That was the last stone for the crown. Taxes bring you 10% more gold.');
+    expect(game().gifts.taxTimes).toBe(1.1);
+    expect(partButton('The crown').textContent).toBe('The crownTaxes bring you 10% more gold.All 54 stones lie');
+    fireEvent.click(partButton('The crown'));
+    expect(said()).toBe('The crown: every stone lies.');
+    press('Pour them for me');
+    expect([laid('combat') > 0, laid('fishing')]).toEqual([true, 10]);
+    expect(button('Pour them for me')).toHaveProperty('disabled', true);
+    press('Undo'); // (all of it is one step)
+    expect([laid('combat'), laid('fishing'), laid('building')]).toEqual([0, 0, 54]);
+    expect(within(part('Your loose stones')).getAllByRole('listitem').map((it) => it.textContent)).toContain('66 of Building');
+  });
+
+  it('take back what was poured, and nothing of what was done with the shield, nor the other way round', () => {
+    open({ farming: 6, smithing: 2 });
+    press('Lay them for me');
+    const lies = lying(), awake = game().skillTree;
+    expect(awake).not.toEqual([]);
+    show();
+    expect(button('Undo')).toHaveProperty('disabled', true);
+    press('Pour them for me');
+    expect(laid('smithing')).toBe(20);
+    fireEvent.click(screen.getByRole('tab', { name: 'Shield' }));
+    press('Undo');
+    expect([lying(), laid('smithing'), button('Undo')]).toEqual([{}, 20, expect.objectContaining({ disabled: true })]);
+    press('Lay them for me');
+    show();
+    press('Undo');
+    expect([laid('smithing'), lying(), game().skillTree, said()]).toEqual([0, lies, awake, 'Taken back. The stones are loose again.']);
+    expect(button('Undo')).toHaveProperty('disabled', true);
+  });
+
+  it('tell which talent falls asleep, when a picture is no longer whole and its emblem is gone from the shield', () => {
+    const lies = new Set(PICTURES.lion.places.keys());
+    lies.delete(PICTURES.lion.places.indexOf('building'));
+    open({ farming: 5, building: 6 }, { poured: { lion: pouredFrom(lies) } });
+    show();
+    press('Pour them for me');
+    expect(said()).toMatch(/^That was the last stone for the crown\. .* King Leo's Lion is whole! /);
+    // (the emblem, which counts four, and beside it so few plates of farming that they need it)
+    act(() => { game().layHand(); game().takePlates(['farming.2', 'farming.3']); });
+    expect(game().skillTree).toContain('farming2');
+    press('Undo');
+    expect(game().skillTree).not.toContain('farming2');
+    expect(said()).toBe('Taken back. The stones are loose again. Rich Soil falls asleep.');
+  });
+
+  it('keep the keyboard close by, when a button has nothing left to do', () => {
+    open({ smithing: 2 });
+    show();
+    const first = partsOf('lion')[0];
+    button('Pour them for me').focus();
+    press('Pour them for me');
+    expect(document.activeElement).toBe(partButton(PICTURES.lion.parts[first]!));
+    button('Undo').focus();
+    press('Undo');
+    expect(document.activeElement).toBe(partButton(PICTURES.lion.parts[first]!));
+  });
+
+  it('say of a whole one that it is whole, and not that stones run out from where one presses', () => {
+    const whole = pouredFrom(new Set(PICTURES.lion.places.keys()));
+    open({ smithing: 20 }, { poured: { lion: whole, keep: whole } });
+    show();
+    expect(said()).toMatch(/^King Leo's Lion is whole\. /);
+  });
+
+  it('are looked at one by one, and those that one has not are made, which nobody can take back', async () => {
+    open({ woodcutting: 10 }, {}, { inventory: { wood: 6, gold: 20 } });
+    show();
+    fireEvent.click(partButton('The Great Salmon'));
+    expect(said()).toBe('The plan of the picture of the Great Salmon comes to a knight of 25 levels in all.');
+    fireEvent.click(partButton('The Keep on the Hill'));
+    expect([said(), screen.getByRole('heading', { name: 'The Keep on the Hill (0 of 400)' })]).toEqual(['The Keep on the Hill. Not a stone of it lies yet.', expect.anything()]);
+    fireEvent.click(partButton('The Dragon'));
+    await act(async () => { fireEvent.click(await screen.findByRole('button', { name: 'Make it' })); });
+    expect(said()).toBe('The picture of the Dragon hangs in your hall now. It waits for your stones.');
+    expect([game().mosaic.made, game().inventory.wood, button('Undo')]).toEqual([['dragon'], 0, expect.objectContaining({ disabled: true })]);
+    fireEvent.click(partButton('The dragon'));
+    expect(laid('woodcutting', 'dragon')).toBe(100);
+  });
+
+  it('open at the one that is furthest on, but not whole', () => {
+    const m = [['keep', 30], ['lion', 50]] as const, poured = Object.fromEntries(m.map(([id, many]) => [id, pour(FRESH_MOSAIC, levelsOf(xpOf({ building: 50 })), id, 'building', undefined, many).poured[id]]));
+    open({ building: 9 }, { poured });
+    show();
+    expect(screen.getByRole('heading', { name: "King Leo's Lion (50 of 400)" })).toBeTruthy();
+    expect(laid('building', 'keep')).toBe(30);
   });
 });
 

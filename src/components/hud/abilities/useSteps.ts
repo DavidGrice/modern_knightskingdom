@@ -1,6 +1,7 @@
 'use client';
-// What was done with the shield and the floor since the window was opened, one step after the other, so that each can be taken
-// back. The window itself keeps it, for its pages come and go.
+// What was done with the shield, the floor and the pictures since the window was opened, one step after the other, so that each can be taken
+// back. The window itself keeps it, for its pages come and go. A page takes back only what it shows: on the pictures' own one the
+// stones that were poured, and on the shield's one all the rest, whichever of the two was done last.
 import { useState } from 'react';
 import { theThing } from '@/game/mosaic/makings';
 import { levelsOf, type Mosaic } from '@/game/mosaic/mosaic';
@@ -18,37 +19,46 @@ export const now = () => {
   return { mosaic, talents: skillTree, reading: readWorn(mosaic, levelsOf(xp)) };
 };
 
+interface Step { was: Mosaic; pours: boolean }
+/** which steps are meant: those of pouring stones, or the others */
+type Which = Pick<Step, 'pours'>;
+
 export interface Steps {
   /** Does something, and tells what has come of it: `first`, then what woke or fell asleep, or else `otherwise`, and `last`.
-   *  Null if nothing has changed. */
-  change: (act: () => void, words: { first?: string; otherwise?: () => string; last?: () => string }) => string | null;
-  canUndo: boolean;
-  /** takes the last step back, and tells which */
-  undo: () => string | null;
+   *  Null if nothing has changed. `isGreat`: whether it sounds like something great, where nothing has woken by it. */
+  change: (act: () => void, words: { first?: string; otherwise?: () => string; last?: () => string; isGreat?: () => boolean }) => string | null;
+  canUndo: (which: Which) => boolean;
+  /** takes back the last of these steps, and tells which it was and what has come of it */
+  undo: (which: Which) => string | null;
 }
 
 export function useSteps(): Steps {
-  const [back, setBack] = useState<readonly Mosaic[]>([]);
+  const [back, setBack] = useState<readonly Step[]>([]);
+  const lastOf = ({ pours }: Which) => back.findLast((step) => step.pours === pours);
   return {
-    change: (act, { first, otherwise, last }) => {
+    change: (act, { first, otherwise, last, isGreat }) => {
       const before = now();
       act();
       const after = now();
       if (after.mosaic === before.mosaic) return null;
-      setBack((all) => [...all, before.mosaic].slice(-REMEMBERED));
-      const { better, words } = changeWords(before, after);
+      setBack((all) => [...all, { was: before.mosaic, pours: after.mosaic.poured !== before.mosaic.poured }].slice(-REMEMBERED));
+      const { better: wakes, words } = changeWords(before, after), better = wakes || !!isGreat?.();
       audio.play(better ? 'unlock' : 'brick_connect', better ? .5 : .7);
       return [first, words || otherwise?.(), last?.()].filter(Boolean).join(' ');
     },
-    canUndo: back.length > 0,
-    undo: () => {
-      const was = back.at(-1);
-      if (!was) return null;
-      const { mosaic } = now();
-      useGameStore.getState().layAsBefore(was);
-      setBack((all) => all.slice(0, -1));
+    canUndo: (which) => !!lastOf(which),
+    undo: (which) => {
+      const step = lastOf(which);
+      if (!step) return null;
+      const before = now(), { mosaic } = before, { was, pours } = step;
+      useGameStore.getState().layAsBefore(pours ? { ...mosaic, poured: was.poured } : { ...was, poured: mosaic.poured });
+      setBack((all) => all.filter((it) => it !== step));
       audio.play('brick_link', .5);
-      return ['Taken back.', was.shield !== mosaic.shield && `You carry ${theThing(was.shield)} again.`, was.floor !== mosaic.floor && `In your hall lies ${theThing(was.floor)} again.`].filter(Boolean).join(' ');
+      return [
+        'Taken back.', pours && 'The stones are loose again.',
+        !pours && was.shield !== mosaic.shield && `You carry ${theThing(was.shield)} again.`, !pours && was.floor !== mosaic.floor && `In your hall lies ${theThing(was.floor)} again.`,
+        changeWords(before, now()).words,
+      ].filter(Boolean).join(' ');
     },
   };
 }

@@ -1,6 +1,6 @@
 # The mosaics of the great hall
 
-Skills, talents and what one builds for the kingdom are three mosaics that work together. Their rules are pure tables and functions in `src/game/mosaic/`, without a window and without the store. The store keeps the mosaic (`mosaicSlice.ts`), and the abilities window (key K) shows it. The pictures work and are saved, but no window shows them yet: nobody can pour a stone. Knights from before there were mosaics have some poured already, and have what those give.
+Skills, talents and what one builds for the kingdom are three mosaics that work together. Their rules are pure tables and functions in `src/game/mosaic/`, without a window and without the store. The store keeps the mosaic (`mosaicSlice.ts`), and the abilities window (key K) shows it. Knights from before there were mosaics have some pictures poured already, and have what those give.
 
 - **The floor is what one earns.** It lays itself as the skills grow. Two skills that lie side by side on it, both at level 6, give a *clasp*: a plate that belongs to both.
 - **The shield is what one chooses.** Each level up to the twelfth gives a *plate*, and plates laid side by side make a field, which wakes that skill's talents.
@@ -20,7 +20,7 @@ Skills, talents and what one builds for the kingdom are three mosaics that work 
 | `gifts.ts` | what shields, patterns, floors and pictures give, as numbers, and the words for each of them |
 | `awake.ts` | keeps the talents that are awake and the gifts in step with the mosaic |
 | `old.ts` | the mosaic of a knight from before there were any |
-| `components/hud/abilities/` | the window: `AbilitiesWindow` and its three tabs; `useLaying` (what is held and said, and undoing); `plates.ts` and `floors.ts`, which paint; `words.ts` |
+| `components/hud/abilities/` | the window: `AbilitiesWindow` and its four tabs; `useLaying` (what is held and said on the shield) and `useSteps` (undoing); `plates.ts`, `floors.ts` and `pictures.ts`, which paint; `words.ts` |
 | `skins/<style>/stones.ts` | the seven colors of a style, and how it paints one stone (see [interface.md](interface.md)) |
 
 ## The rules of a shield
@@ -43,6 +43,7 @@ Skills, talents and what one builds for the kingdom are three mosaics that work 
 
 ## The window
 - A plate can be laid in three ways, and each must go on working: press it and then the spot (mouse or finger), drag it (mouse only: a finger that drags scrolls), or the keyboard (Enter takes it, the arrows move it, R turns it, Enter lays it, Escape lets go of it).
-- Nothing on the shield is lost by a wrong press, so nothing asks first; every step can be undone until the window is closed. Making a thing costs goods and asks first. Whatever changes the shield or the floor goes through `useSteps.ts`, which the window keeps for all its pages: it remembers the step and finds the words for what woke or fell asleep.
-- What a press did is said in the line at the top beside the shield (`role="status"`), for eyes and screen readers alike. Words that are said in more than one place go into `words.ts`, with a test.
-- A board is one picture on a canvas. A stone is painted once in each color and size and copied from there, so a style's `stone` may take its time. The colors of the stones, the bed and the rim come from the style, or with stronger contrast from `twoColours`, where every plate also bears its skills' marks. Only light, shade, the jewels and the lines round what is chosen have fixed ones.
+- Nothing on the shield is lost by a wrong press, so nothing asks first; every step can be undone until the window is closed. Making a thing costs goods and asks first, and cannot be taken back. Whatever changes the shield, the floor or what is poured goes through `useSteps.ts`, which the window keeps for all its pages: it remembers the step and finds the words for what woke or fell asleep. A page takes back only what one sees on it: the pictures' page what was poured, the shield's page the rest.
+- A picture is filled by pressing a spot of it, or without a pointer by the button of each of its parts. What would be poured shows before one presses, and poured stones fly to their places (`PictureBoard.tsx`), but lie there at once for whoever asked for less movement.
+- What a press did is said in the line at the top beside the board (`role="status"`), for eyes and screen readers alike. So it never scrolls away: a page puts what stands beside its board into `Side.tsx`. A button that goes dark by its own press hands the keyboard and the gamepad on to something near it. Words that are said in more than one place go into `words.ts`, with a test.
+- A board is one picture on a canvas. A stone is painted once in each color and size and copied from there, so a style's `stone` may take its time. The colors of the stones, the bed and the rim come from the style, or with stronger contrast from `twoColours`, where every plate also bears its skills' marks, and the stones of a picture are hatched as heralds print a coat of arms in black and white. Only light, shade, the jewels and the lines round what is chosen have fixed ones.
