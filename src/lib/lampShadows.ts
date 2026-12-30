@@ -61,27 +61,53 @@ export function standsIn(mesh: THREE.Mesh, at: Readonly<THREE.Vector3>, reach: n
   return center.distanceTo(at) < reach + radius && !isLand(mesh, radius) && !waves(mesh);
 }
 
-/** As many of a batch as stand in a lamp's light, in a batch of their own: a mine has bricks by the ten thousand, and a torch in
- *  it lights a few hundred. */
-export class Few {
-  /** what is drawn for all of the batch, or null where none of it is in the light */
-  mesh: THREE.InstancedMesh | null = null;
-  /** how all of it, and the lamp, were as they were last picked out */
-  private readonly was = { shape: null as THREE.BufferGeometry | null, version: -1, count: -1, reach: 0, at: new THREE.Vector3(), world: new THREE.Matrix4() };
+/** What of something large stands in a lamp's light, in a mesh of its own. */
+abstract class Picked<M extends THREE.Mesh> {
+  /** what is drawn for all of it, or null where none of it is in the light */
+  mesh: M | null = null;
+  /** how all of it, and the lamp, were as this was last picked out */
+  private readonly was = { shape: null as THREE.BufferGeometry | null, state: '', reach: 0, at: new THREE.Vector3(), world: new THREE.Matrix4() };
 
-  constructor(private readonly all: THREE.InstancedMesh) {}
+  /** `step`: how far the lamp goes before it is picked out anew (metres) */
+  constructor(protected readonly all: M, private readonly step: number) {}
 
-  /** ...picked out anew if the batch or its shape has changed since, or the lamp has gone a step */
-  pick(at: Readonly<THREE.Vector3>, reach: number): THREE.InstancedMesh | null {
-    const { all, was } = this, { geometry, instanceMatrix: { array, version }, count, matrixWorld } = all;
+  /** ...picked out anew if all of it has changed since, or the lamp has gone a step */
+  pick(at: Readonly<THREE.Vector3>, reach: number): M | null {
+    const { all, was, step } = this, { geometry, matrixWorld } = all, state = this.state();
     if (was.shape !== geometry) this.dispose();
-    else if (was.version === version && was.count === count && was.reach === reach && was.at.distanceTo(at) < A_STEP && was.world.equals(matrixWorld)) return this.mesh;
-    Object.assign(was, { shape: geometry, version, count, reach });
+    else if (was.state === state && was.reach === reach && was.at.distanceTo(at) < step && was.world.equals(matrixWorld)) return this.mesh;
+    Object.assign(was, { shape: geometry, state, reach });
     was.at.copy(at);
     was.world.copy(matrixWorld);
+    // (in its own measure, along whichever of its sides that is the most)
+    const [a, b, c] = [0, 1, 2].map((side) => _side.setFromMatrixColumn(matrixWorld, side).length());
+    this.choose(_spot.copy(at).applyMatrix4(_seen.copy(matrixWorld).invert()), (reach + step) / Math.min(a, b, c));
+    if (this.mesh) {
+      this.mesh.material = all.material;
+      this.mesh.customDepthMaterial = all.customDepthMaterial;
+      this.mesh.matrixWorld.copy(matrixWorld);
+    }
+    return this.mesh;
+  }
+
+  /** another whenever something in it is */
+  protected abstract state(): string;
+  /** makes `mesh` of what is `within` so much of the lamp, all in its own measure */
+  protected abstract choose(lamp: Readonly<THREE.Vector3>, within: number): void;
+  abstract dispose(): void;
+}
+const _spot = new THREE.Vector3(), _side = new THREE.Vector3();
+
+/** As many of a batch as that is: a mine has bricks by the ten thousand, and a torch in it lights a few hundred. */
+export class Few extends Picked<THREE.InstancedMesh> {
+  constructor(all: THREE.InstancedMesh) { super(all, 0.5); }
+
+  protected state(): string { return `${this.all.instanceMatrix.version} ${this.all.count}`; }
+
+  protected choose(lamp: Readonly<THREE.Vector3>, within: number): void {
+    const { all } = this, { geometry, instanceMatrix: { array }, count } = all, picked: number[] = [];
     if (!geometry.boundingSphere) geometry.computeBoundingSphere();
-    const { center: { x, y, z }, radius } = geometry.boundingSphere!, size = matrixWorld.getMaxScaleOnAxis();
-    const lamp = _spot.copy(at).applyMatrix4(_seen.copy(matrixWorld).invert()), within = (reach + A_STEP) / size, picked: number[] = [];
+    const { center: { x, y, z }, radius } = geometry.boundingSphere!;
     for (let i = 0, k = 0; i < count; i++, k += 16) {
       const dx = array[k] * x + array[k + 4] * y + array[k + 8] * z + array[k + 12] - lamp.x;
       const dy = array[k + 1] * x + array[k + 5] * y + array[k + 9] * z + array[k + 13] - lamp.y;
@@ -90,21 +116,17 @@ export class Few {
       if (dx * dx + dy * dy + dz * dz < (within + radius * wide) ** 2) picked.push(k);
     }
     if (!picked.length || (this.mesh && this.mesh.instanceMatrix.count < picked.length)) this.dispose();
-    if (!picked.length) return null;
+    if (!picked.length) return;
     const room = Math.ceil(picked.length * 1.25), few = this.mesh ??= Object.assign(new THREE.InstancedMesh(geometry, all.material, room), {
       castShadow: true,
       // (A shadow has no color. But batches with colors and those without are drawn by different programs, and to make the
       // other one stops the game for a moment.)
       instanceColor: all.instanceColor && new THREE.InstancedBufferAttribute(new Float32Array(3 * room), 3),
     });
-    few.material = all.material;
-    few.customDepthMaterial = all.customDepthMaterial;
-    few.matrixWorld.copy(matrixWorld);
     few.count = picked.length;
     picked.forEach((from, i) => few.instanceMatrix.array.set(array.subarray(from, from + 16), 16 * i));
     few.instanceMatrix.needsUpdate = true;
     few.computeBoundingSphere();
-    return few;
   }
 
   dispose(): void {
@@ -112,24 +134,56 @@ export class Few {
     this.mesh = null;
   }
 }
-/** how far a lamp goes before that is looked at again (metres) */
-const A_STEP = 0.5;
-/** a batch of fewer than this is drawn as it is */
-const MANY = 24;
-const _spot = new THREE.Vector3();
-/** whether some of a batch can be drawn without the rest: not where its shape, too, says something about each */
-const canBePicked = (mesh: THREE.Mesh): mesh is THREE.InstancedMesh => (
-  !!(mesh as THREE.InstancedMesh).isInstancedMesh && (mesh as THREE.InstancedMesh).count >= MANY
-  && !Object.values(mesh.geometry.attributes).some((attribute) => (attribute as THREE.InstancedBufferAttribute).isInstancedBufferAttribute)
-);
+
+/** The faces near the lamp of something as large as a castle, of which all that is of one color is one mesh. */
+export class Faces extends Picked<THREE.Mesh> {
+  constructor(all: THREE.Mesh) { super(all, 3); }
+
+  protected state(): string { return `${this.all.geometry.index?.version} ${(this.all.geometry.attributes.position as THREE.BufferAttribute).version}`; }
+
+  protected choose(lamp: Readonly<THREE.Vector3>, within: number): void {
+    this.dispose();
+    const { index, attributes } = this.all.geometry, { position } = attributes, picked: number[] = [];
+    const corner = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], middle = new THREE.Vector3();
+    for (let i = 0; i < (index ?? position).count; i += 3) {
+      const those = [0, 1, 2].map((k) => (index ? index.getX(i + k) : i + k));
+      corner.forEach((at, k) => at.fromBufferAttribute(position, those[k]));
+      middle.copy(corner[0]).add(corner[1]).add(corner[2]).divideScalar(3);
+      const wide = Math.sqrt(Math.max(...corner.map((at) => at.distanceToSquared(middle))));
+      if (middle.distanceToSquared(lamp) < (within + wide) ** 2) picked.push(...those);
+    }
+    if (!picked.length) return;
+    const shape = new THREE.BufferGeometry().setIndex(picked);
+    shape.attributes = { ...attributes }; // (the same corners, so nothing but the list of faces goes to the card)
+    this.mesh = Object.assign(new THREE.Mesh(shape, this.all.material), { castShadow: true, frustumCulled: false });
+  }
+
+  dispose(): void {
+    if (!this.mesh) return;
+    this.mesh.geometry.attributes = {}; // (these are not its own, and still needed)
+    this.mesh.geometry.dispose();
+    this.mesh = null;
+  }
+}
+
+/** a batch of fewer than this, and what is smaller from its middle to its edge (metres), is drawn as it is */
+const MANY = 24, LARGE = 20;
+/** what picks out of `mesh` what stands near a lamp, or null if it is drawn as it is */
+function pickerOf(mesh: THREE.Mesh): Few | Faces | null {
+  const batch = mesh as THREE.InstancedMesh;
+  if (!batch.isInstancedMesh) return roomOf(mesh).radius < LARGE || Array.isArray(mesh.material) ? null : new Faces(mesh);
+  // (not where its shape, too, says something about each of the batch)
+  const told = Object.values(mesh.geometry.attributes).some((attribute) => (attribute as THREE.InstancedBufferAttribute).isInstancedBufferAttribute);
+  return batch.count < MANY || told ? null : new Few(batch);
+}
 
 export class LampShadows {
   private readonly map = new THREE.WebGLRenderTarget(LOOKS.length * SHADOW_DOTS, SHADOW_ROWS * SHADOW_DOTS, {
     minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, stencilBuffer: false, depthTexture: shadowDepths,
   });
   private readonly rows = Array.from({ length: SHADOW_ROWS }, (_, row) => new Row(this.map, row));
-  /** by its row, what of each batch stands near its lamp */
-  private readonly few = this.rows.map(() => new Map<THREE.Mesh, Few>());
+  /** by its row, what of each large thing stands near its lamp (null: it is drawn as it is) */
+  private readonly picked = this.rows.map(() => new Map<THREE.Mesh, Few | Faces | null>());
   /** what three is to draw the shadows of */
   private readonly light = Object.assign(new THREE.Object3D(), { shadow: this.rows[0] });
   /** ...and a world with nothing in it but what stands near that */
@@ -156,23 +210,23 @@ export class LampShadows {
     // (each is wiped before it is drawn, and the others are to stay as they are)
     this.map.scissorTest = true;
     this.map.scissor.set(0, row * SHADOW_DOTS, this.map.width, SHADOW_DOTS);
-    this.about.children = this.pickedOf(near, this.few[row], at, reach);
+    this.about.children = this.pickedOf(near, this.picked[row], at, reach);
     draw([this.light as unknown as THREE.Light], this.about, camera);
     this.about.children = [];
   }
 
-  private pickedOf(near: readonly THREE.Mesh[], few: Map<THREE.Mesh, Few>, at: Readonly<THREE.Vector3>, reach: number): THREE.Mesh[] {
+  private pickedOf(near: readonly THREE.Mesh[], picked: Map<THREE.Mesh, Few | Faces | null>, at: Readonly<THREE.Vector3>, reach: number): THREE.Mesh[] {
     const still = new Set(near);
-    for (const [mesh, some] of few) if (!still.has(mesh)) { some.dispose(); few.delete(mesh); }
+    for (const [mesh, some] of picked) if (!still.has(mesh)) { some?.dispose(); picked.delete(mesh); }
     return near.flatMap((mesh) => {
-      if (!canBePicked(mesh)) return mesh;
-      if (!few.has(mesh)) few.set(mesh, new Few(mesh));
-      return few.get(mesh)!.pick(at, reach) ?? [];
+      if (!picked.has(mesh)) picked.set(mesh, pickerOf(mesh));
+      const some = picked.get(mesh);
+      return some ? some.pick(at, reach) ?? [] : mesh;
     });
   }
 
   dispose(): void {
     this.map.dispose();
-    for (const row of this.few) for (const some of row.values()) some.dispose();
+    for (const row of this.picked) for (const some of row.values()) some?.dispose();
   }
 }

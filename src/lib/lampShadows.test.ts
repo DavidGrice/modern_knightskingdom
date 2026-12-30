@@ -1,7 +1,7 @@
 // What of the world is drawn for the shadows of a lamp: what stands in its light, and no more.
 import * as THREE from 'three';
 import { expect, it } from 'vitest';
-import { Few, standsIn } from './lampShadows';
+import { Faces, Few, standsIn } from './lampShadows';
 
 const AT = new THREE.Vector3(10, 2, 0), BRICK = new THREE.BoxGeometry(1, 1, 1);
 /** a row of bricks along x, one a metre */
@@ -56,6 +56,23 @@ it('looks again only when the lamp has gone a step, or the batch is another', ()
   for (let i = 0; i < 400; i++) wall.setMatrixAt(i, new THREE.Matrix4().makeTranslation(0, 0, 300));
   wall.instanceMatrix.needsUpdate = true;
   expect(few.pick(AT.clone().setX(13), 4)).toBeNull();
+});
+
+it('picks the faces near the lamp out of something as large as a castle, and leaves its corners alone', () => {
+  const plain = new THREE.PlaneGeometry(200, 200, 100, 100).rotateX(-Math.PI / 2), whole = new THREE.Mesh(plain), faces = new Faces(whole);
+  whole.scale.setScalar(0.5);
+  whole.position.x = 40;
+  whole.updateMatrixWorld();
+  const near = faces.pick(AT, 4)!, { index, attributes: { position } } = near.geometry, seen = Array.from(index!.array, (i) => new THREE.Vector3().fromBufferAttribute(position, i).applyMatrix4(near.matrixWorld));
+  expect(position).toBe(plain.attributes.position);
+  // (the lamp is 2 m up and may go 3 on before this is done anew, so the faces reach that much farther)
+  expect(Math.max(...seen.map((at) => Math.hypot(at.x - 10, at.z)))).toBeLessThan(9);
+  expect(seen.length).toBeGreaterThan(3 * 2 * Math.PI * 6 ** 2);
+  expect(faces.pick(AT.clone().setX(12), 4)).toBe(near);
+  expect(faces.pick(new THREE.Vector3(-30, 2, 0), 4)).toBeNull(); // (it ends at -10)
+  expect(plain.attributes.position).toBe(position);
+  const loose = new Faces(new THREE.Mesh(plain.toNonIndexed()));
+  expect(loose.pick(AT, 4)!.geometry.index!.count).toBeLessThan(1000);
 });
 
 it('has colors if the batch has, though nobody sees them, so that both are drawn by one program', () => {

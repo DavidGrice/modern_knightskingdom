@@ -91,9 +91,9 @@ interface Lit {
 /** as it is with nothing drawn of its shadows */
 const UNDRAWN = () => ({ row: -1, shade: 0, drawn: Infinity, throws: [], near: [] });
 
-/** What catches shadows as well as it throws them: where it was as it last moved, how long it has stood still since then
- *  (seconds), and whether it is as large as a horse. */
-interface Mover { was: THREE.Matrix4; still: number; large: boolean }
+/** What catches shadows as well as it throws them: where it was as that was last noted down and how long ago that is, how long it
+ *  has stood still (seconds), and whether it is as large as a horse. */
+interface Mover { was: THREE.Matrix4; since: number; still: number; large: boolean }
 
 /** in how many seconds a light comes up, and dies down, and in how many its shadows do */
 const COMES = 0.35, GOES = 0.25, SHADES = 0.4;
@@ -103,9 +103,12 @@ const LOOKS_ROUND = 0.4;
 const SHADED_TO = 45;
 /** how much of a light there is to be seen by day */
 const BY_DAY = 0.4;
-/** how far anything of a thing goes before it has moved (metres), for how long it has to stand still then before it is one that
- *  stands (seconds), and from what size on it is large (metres from its middle to its edge) */
-const MOVED = 0.02, STILL = 2, LARGE = 0.6;
+/** how far anything of a thing goes, and in what time, before it has moved: more slowly, as a horse at rest sways its head, it
+ *  never gets out of the shadow it threw (metres, seconds) */
+const MOVED = 0.02, MOVES_IN = 0.25;
+/** for how long it has to stand still then before it is one that stands (seconds), and from what size on it is large (metres
+ *  from its middle to its edge) */
+const STILL = 2, LARGE = 0.6;
 /** how far a flame leans to one side and the other: that has its shadows dance (metres) */
 const LEANS = 0.045;
 
@@ -185,19 +188,22 @@ export class Shining {
    *  What moves and catches shadows, a horse or a cart, must not be drawn in a row that is not drawn anew in every frame: it
    *  would go dark in its own shadow of a moment ago, again and again. So that is done for one lamp, the nearest that something
    *  large moves near of, and in the light of all others whatever moves throws no shadow until it has stood still for a
-   *  while. (People do not catch any.) */
+   *  while. (People do not catch any, so they throw theirs wherever they go. But a rider's would fall on the horse.) */
   private takeTurns(dt: number): void {
     this.turn = [];
     const shaded = this.rows.filter((lit) => lit !== null);
     if (!shaded.length) return;
     for (const [mesh, mover] of this.movers) {
-      if (!hasMoved(mesh, mover.was)) mover.still += dt;
-      else {
-        mover.still = 0;
-        mover.was.copy(mesh.matrixWorld);
-      }
+      const moved = hasMoved(mesh, mover.was);
+      mover.still = moved ? 0 : mover.still + dt;
+      mover.since += dt;
+      if (!moved && mover.since < MOVES_IN) continue;
+      mover.was.copy(mesh.matrixWorld);
+      mover.since = 0;
     }
     const moves = (mesh: THREE.Mesh) => (this.movers.get(mesh)?.still ?? STILL) < STILL, movesNow = (mesh: THREE.Mesh) => this.movers.get(mesh)?.still === 0;
+    const horses = [...this.movers].filter(([mesh, { large }]) => large && moves(mesh)).map(([mesh]) => roomOf(mesh).clone());
+    const rides = (mesh: THREE.Mesh) => horses.length > 0 && !mesh.receiveShadow && !(mesh as THREE.InstancedMesh).isInstancedMesh && horses.some((room) => room.intersectsSphere(roomOf(mesh)));
     const followed = shaded.filter((lit) => lit.near.some((mesh) => moves(mesh) && this.movers.get(mesh)!.large && isShown(mesh, this.scene))).sort((a, b) => a.far - b.far)[0];
     const now = shaded.filter((lit) => lit.throws.some(movesNow) || (lit === followed && lit.near.some(movesNow)));
     // (of the others, whoever moves is first, and then whoever has waited longest for how near he is)
@@ -208,7 +214,7 @@ export class Shining {
       lit.drawnAt.set(x + lean * Math.sin(time * 6.1) * Math.sin(time * 2.3), y + 0.6 * lean * Math.sin(time * 7.7), z + lean * Math.cos(time * 5.3) * Math.sin(time * 1.9 + 1));
       lit.drawn = 0;
       // (some of what stood near it as it was last looked round may be gone since)
-      lit.throws = lit.near.filter((mesh) => (lit === followed || !moves(mesh)) && isShown(mesh, this.scene));
+      lit.throws = lit.near.filter((mesh) => (lit === followed || !(moves(mesh) || rides(mesh))) && isShown(mesh, this.scene));
       this.turn.push(lit);
     }
   }
@@ -305,7 +311,7 @@ export class Shining {
       for (const lit of those) lit.near.push(mesh);
       // (of a batch nothing goes anywhere)
       if (!those.length || !mesh.receiveShadow || (mesh as THREE.InstancedMesh).isInstancedMesh) return;
-      this.movers.set(mesh, known.get(mesh) ?? { was: mesh.matrixWorld.clone(), still: STILL, large: roomOf(mesh).radius >= LARGE });
+      this.movers.set(mesh, known.get(mesh) ?? { was: mesh.matrixWorld.clone(), since: 0, still: STILL, large: roomOf(mesh).radius >= LARGE });
     });
   }
 

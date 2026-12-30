@@ -164,24 +164,37 @@ describe('whose shadows are drawn', () => {
   });
 
   it('never leaves what moves, and catches shadows, in the dark of where it was: only one lamp follows it', () => {
-    const wall = box(5.5), horse = box(4.5, 1.5), man = box(4);
-    man.receiveShadow = false;
+    const wall = box(5.5), horse = box(4.5, 1.5), rider = box(4.5), man = box(4);
+    rider.position.y = 2;
+    man.position.z = 5;
+    man.receiveShadow = rider.receiveShadow = false;
     for (const x of [3, 7]) shine(scene, { light: STEADY, at: at(x) });
-    const throwing = () => Object.fromEntries(shining.lit.map(({ x, throws }) => [x, [wall, horse, man].map((mesh) => throws.includes(mesh))]));
+    const throwing = () => Object.fromEntries(shining.lit.map(({ x, throws }) => [x, [wall, horse, rider, man].map((mesh) => throws.includes(mesh))]));
     for (let i = 0; i < 30; i++) frame();
-    expect(throwing()).toEqual({ 3: [true, true, true], 7: [true, true, true] });
+    expect(throwing()).toEqual({ 3: [true, true, true, true], 7: [true, true, true, true] });
     for (let i = 0; i < 60; i++) {
       horse.position.x += i < 30 ? 0.05 : -0.05;
+      rider.position.x = horse.position.x;
       man.position.z += 0.05;
       frame();
-      expect(throwing()).toEqual({ 3: [true, true, true], 7: [true, false, true] });
+      expect(throwing()).toEqual({ 3: [true, true, true, true], 7: [true, false, false, true] }); // (nor in his who sits on it)
       expect(drawn.map(({ of }) => of)).toContain(3);
     }
     // a while after it has come to a halt, it throws one everywhere again
     for (let i = 0; i < 30; i++) frame();
-    expect(throwing()[7]).toEqual([true, false, true]);
+    expect(throwing()[7]).toEqual([true, false, false, true]);
     for (let i = 0; i < 60; i++) frame();
-    expect(throwing()[7]).toEqual([true, true, true]);
+    expect(throwing()[7]).toEqual([true, true, true, true]);
+  });
+
+  it('lets what only sways, as the head of a horse at rest, throw its shadow', () => {
+    const head = box(4, 1);
+    shine(scene, { light: STEADY, at: at(3) });
+    for (let i = 0; i < 300; i++) {
+      head.rotation.x = 0.2 * Math.sin(i / 30 * 0.6);
+      frame();
+      expect(shining.lit[0].throws, `${i}`).toEqual([head]);
+    }
   });
 
   it('follows nothing small, which throws no shadow while it moves', () => {
