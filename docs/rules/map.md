@@ -2,7 +2,7 @@
 
 General rules: [interface.md](interface.md) and [hud.md](hud.md).
 
-There is one land and there are nine painters, and neither knows the other. `src/game/atlas/` says what a place is like from above. `src/lib/land.ts` is the form in which that is told. Each style paints it in its own way (`src/skins/<style>/map.ts`), and `components/hud/map/` sets it on the screen. So the atlas has no colors, a style knows nothing of the game, and only components ask the atlas.
+There is one land and there are nine painters, and neither knows the other. `src/game/atlas/` says what a place is like from above. `src/lib/land.ts` is the form in which that is told. Each style paints it in its own way (`src/skins/<style>/map.ts`), and `components/hud/map/` sets it on the screen: in a round instrument while one plays, and in a window of its own that shows all of it (key M). So the atlas has no colors, a style knows nothing of the game, and only components ask the atlas.
 
 ## What the land is
 
@@ -12,7 +12,7 @@ There is one land and there are nine painters, and neither knows the other. `src
 - Nothing is drawn for the map by hand. The ground of a landscape is read off its own model once, on arrival (`surveyHome`, `surveyVisited` in `ground.ts`), a road off its plates, a place laid of bricks off its bricks, a room off `INTERIORS`. What is built comes from the store, what is set out from `sceneryIn`. So a new world, place or room is on the map by itself. Past the end of a landscape the map goes on with what lies at the corners of it.
 - Where one floor lies over another, the map has the one the player is on: the hill with its quarry, or the mine under it (`isBeneath`, `isTwofold`).
 - **A new piece of the catalog** gets a row in `PIECE_SEEN` (`atlas/pieces.ts`): what one takes it for from above, or null if it is too small to be seen. A test names the piece that has none.
-- **A new name of a place** has to fit on the plate beside the map, in two lines of at most eleven letters (`inLines`). `atlas/names.test.ts` asks all of them.
+- **A new name of a place** has to fit on the plate beside the round map, in two lines of at most eleven letters (`inLines`). `atlas/names.test.ts` asks all of them.
 - **A new kind of land or of building** (`LAND_KINDS`, `BUILT_KINDS`) has to be painted by all eight styles and by the plain map. `skins/maps.test.ts` names every style in which it looks like something else. What looks alike on purpose stands there in the table `ALIKE`.
 - `pieceOf(land, box, near)` lays out a grid as large as its box, and what is there `near` that box. Never ask it for many kilometers.
 
@@ -25,7 +25,7 @@ There is one land and there are nine painters, and neither knows the other. `src
 
 ## How it is painted
 
-- The land is painted in squares of 64 m at the most (`hud/map/squares.ts`), each once and off the screen, and again only where something has changed. A few milliseconds of each picture go into it until all of it is there. A square that has changed stays as it was until it is painted anew, so the map never has a gap. The last three maps are kept for whoever comes back.
+- Both maps paint the land in squares of 64 m at the most (`hud/map/squares.ts`), each once and off the screen, and again only where something has changed. A few milliseconds of each picture go into it until all of it is there. A square that has changed stays as it was until it is painted anew, so the map never has a gap. The last three maps are kept for whoever comes back. A sign is painted once, too, and then copied to where it belongs (`stamps.ts`).
 - Every square is painted by itself. Whatever is there by chance has to come from the place it is at (`strewn`, `chance`), or it ends at a square's edge. For the same reason nothing a painter draws may reach farther past where it stands than eight fine lines or four meters, whichever is more (`cut`): the next square is told of nothing that is farther off. No light falls from one side only, for the land turns with the player. What is to stand upright goes into `stands`.
 - `laid(piece, scale)` hands a painter one layer after the other, with the shape to fill and the edge to draw. The edge of a kind is that of all its patches together, so there is none across a doorway or where two pieces of a moat meet. Lines that belong to the ground alone (height lines, the chart's grid, the rim of rock) are drawn before the first patch: `over` says when that comes.
 - A painter that lays cells (panes, studs, tiles) takes them from `eachCell`, which never loses a hedge, a wall or a brook that is narrower than a cell.
@@ -35,8 +35,18 @@ There is one land and there are nine painters, and neither knows the other. `src
 - With stronger contrast every style has the same plain map in its own two colors and letters (`skins/plainMap.ts`).
 - To look at a painter: `/kit?style=brick` shows the instrument over a valley that has one of everything (`ui/kit/valley.ts`).
 
-## The instrument
+## The round instrument
 
 - `Dial` paints whatever its `view` says, and only when a part of that is another one. It has just as many dots as the screen has under it, which only the browser can tell (`device-pixel-content-box`): one more or less, and every line is smeared. `RoundMap` looks up what is marked ten times a second, and where the player is and which way they look at every picture.
 - The sun or the moon on the ring stands where it stands in the sky (`hourInTheSky` in `env.ts`). Under a roof there is none.
 - On a phone the marks and letters are larger than the rest (`LEAST` in `Dial.tsx`).
+
+## The large map
+
+- What is on it comes from `chartHere` (`atlas/chart.ts`): all of the land, the marks, the names, and where the player is. Each part stays the very same object while it says the same, so one can ask ten times a second and only what is another is painted anew. In a room it is the land that the house stands on. While the player is on the way to another place it stays as it was.
+- **What has a name** is said by `atlas/names.ts`, what matters most first (`NAMED`): castles, places, people of note, stretches of land, and at last the houses, which are named only from close by. Whoever or whatever is on a pin has the name on its mark (`called`). A name is only worth its room if it tells something: no tower of a wall has one, and no hut that nobody lives in (`isWorthNaming`). What nobody has found yet has none either.
+- Where one looks is told by two files without React: `look.ts` has the rules (the steps, the edges of the land, what stays where it is when one steps nearer), `gaze.ts` what becomes of them from one picture to the next. **At rest it is always at one of its steps**, which are scales in which the squares are whole: then each square is copied dot for dot. In between it is drawn larger or smaller for a moment.
+- Names are words on the page, not in the picture, so that a style's own letters are sharp and a screen reader finds them. `tags.ts` finds each its place: beside what it names, on no pin and on no other name, or else nowhere until one looks from nearer. One that has a place keeps it as long as it can.
+- What a hand does is in `hud/shared/useGrasp.ts`, what keys and a gamepad do in `useSteering.ts`. Neither knows of maps: they are for anything flat that goes on past its edges.
+- Over the map lie the kit's `.ui-cartouche` (what the place is called, and the date), `.ui-legend` (the signs that are on it just now, each painted as on the map, and a line of so many meters) and the buttons (`map.css`). In a small window the legend is behind a button.
+- To look at it in a style: the gallery (`/kit?style=brick`) has it with everything there is over the same valley.
