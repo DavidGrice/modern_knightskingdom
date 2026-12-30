@@ -1,7 +1,7 @@
 // CLN-21 · a pure integrity check over the authored quest and cast data.
 //
-// ~105 side quests are assembled from seven tables (the cast's own pools, EXTRA_SIDE_QUESTS, Cedric's war council,
-// the guild pools, the interior residents, SETTLEMENT_QUESTS, DELIVERY_QUESTS). Nothing used to check that an
+// ~105 side quests are assembled from eight tables (the cast's own pools, EXTRA_SIDE_QUESTS, HALL_QUESTS, Cedric's
+// war council, the guild pools, the interior residents, SETTLEMENT_QUESTS, DELIVERY_QUESTS). Nothing used to check that an
 // errand could actually be finished, and that bug shipped once: Wave 34 found five `gather` errands aimed at
 // craft-only items (plank, bread, iron_bar), which the gather counter can never advance. Every rule below names the
 // runtime behaviour that makes it a real requirement (see gameStore's bumpSideQuest), not a style preference.
@@ -30,6 +30,8 @@ import { ITEMS } from './items';
 import { QUESTS } from './quests';
 import { RANKS } from './ranks';
 import { RECIPES } from './recipes';
+import { ASKS } from '../mosaic/asks';
+import { MAKINGS } from '../mosaic/makings';
 import { exposeDebug } from '@/lib/debugHooks';
 
 /** Everyone a side quest can be accepted from: every NpcDef (interior residents included), Cedric, each guild. */
@@ -134,9 +136,16 @@ export function validateGameData(): string[] {
         case 'caravan': // every bump for these passes the literal 'any'
           if (target !== 'any') out.push(`${where}: ${q.kind} errands are only ever bumped with 'any', so target '${target}' can never match`);
           break;
+        case 'hall': // read off the mosaic, by a rule of that name
+          if (!has(ASKS, target)) out.push(`${where}: hall target '${target}' is nothing that can be read off the mosaic`);
+          break;
       }
     }
   }
+
+  // ---- plans that errands bring ----
+  for (const [id, q] of byId) if (q.gives?.plan && MAKINGS[q.gives.plan]?.errand !== id) out.push(`quest '${id}': gives the plan of '${q.gives.plan}', which does not name it`);
+  for (const [thing, { errand }] of Object.entries(MAKINGS)) if (errand && byId.get(errand)?.gives?.plan !== thing) out.push(`MAKINGS: '${thing}' names the errand '${errand}', which does not give its plan`);
 
   // ---- references between errands ----
   for (const [id, q] of byId) {

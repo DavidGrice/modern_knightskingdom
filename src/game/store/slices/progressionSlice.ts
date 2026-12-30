@@ -57,7 +57,7 @@ let waiting: (() => void) | null = null;
 onSessionReset(() => { waiting = null; });
 
 export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get) => {
-  const { announceRankChange, bumpQuestCounters } = sharedActions(set, get);
+  const { announceRankChange, bumpQuestCounters, tellErrandDone } = sharedActions(set, get);
 
   /** the ceremony, whatever it is for: `said` is the word as it ends */
   function holdCeremony(ceremony: { rank: string } | { title: string }, said: string) {
@@ -290,6 +290,7 @@ export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get)
         st.notify([`Your ${skill} skill is level\u00a0${lvAfter} now!`, ...(brings.length ? [`${listed(brings)} wait for you ({skills}).`] : [])].join(' '), true);
         // (a field that was strong enough already wakes its next talent as the level allows it)
         for (const id of get().skillTree) if (!st.skillTree.includes(id)) st.notify(`${TALENT_BY_ID[id].name} is awake. ${TALENT_BY_ID[id].desc}`, true);
+        tellErrandDone(st.sideQuest);
         const totalAfter = totalSkillLevel(xp);
         // cedricCaptures is unchanged by this action — passed through as-is
         // so a level-driven crossing still respects Marshal's own extra gate

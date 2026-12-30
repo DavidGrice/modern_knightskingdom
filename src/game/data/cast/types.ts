@@ -2,6 +2,7 @@
 import type { Alliance, FigureLook, ItemId, SkillId } from '../../types';
 import type { BarkLine, SoundName, VoiceName } from '@/lib/audio';
 import type { EnemyKind } from '../../combat';
+import type { AskId, HallGift } from '../../mosaic/asks';
 
 /** Everything about an errand except what it asks for — see `SideQuestGoal`. */
 interface SideQuestBase {
@@ -39,9 +40,13 @@ interface SideQuestBase {
   needsQuest?: string;
   need: number;
   label: string;
+  /** what whoever gives it has to say about it */
+  says?: string;
   xpSkill: SkillId;
   xp: number;
   rewardItems?: Partial<Record<ItemId, number>>;
+  /** what it gives for the great hall: a plate, a plan, stones (data/quests/hall.ts) */
+  gives?: HallGift;
   /** 'deliver' errands only: the destination id (data/worlds.ts) you must
    *  be physically standing in — not the giver's own location — before
    *  `turnInSideQuest` will accept it. The whole point is hauling goods
@@ -79,7 +84,8 @@ type SideQuestGoal =
   | { kind: 'build'; target: string }                       // a buildable id
   | { kind: 'kill'; target: EnemyKind | 'any' }
   | { kind: 'defend'; target: string }                      // a settlement's destination id
-  | { kind: 'joust' | 'duel' | 'caravan'; target: 'any' };  // only ever bumped with 'any'
+  | { kind: 'joust' | 'duel' | 'caravan'; target: 'any' }   // only ever bumped with 'any'
+  | { kind: 'hall'; target: AskId };                        // never bumped: read off the mosaic (mosaic/asks.ts)
 
 export type SideQuestDef = SideQuestBase & SideQuestGoal;
 

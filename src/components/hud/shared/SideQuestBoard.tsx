@@ -8,12 +8,17 @@
 import { useGameStore } from '@/game/store/gameStore';
 import { ITEMS } from '@/game/data/items';
 import { sideQuestOffers, sideQuestsOf, type SideQuestDef } from '@/game/data/npcs';
+import { giftsNamed, newOf } from '@/game/mosaic/asks';
+import { levelsOf } from '@/game/mosaic/mosaic';
 import type { ItemId } from '@/game/types';
 
-export function rewardText(def: SideQuestDef) {
+/** what an errand gives, or gave: of the great hall's things only what one does not have already */
+export function rewardText(def: SideQuestDef, isDone = false) {
+  const { mosaic, xp } = useGameStore.getState();
   return [
     `${def.xp} ${def.xpSkill} XP`,
     ...Object.entries(def.rewardItems ?? {}).map(([id, n]) => `${n}× ${ITEMS[id as ItemId]?.name ?? id}`),
+    ...giftsNamed(isDone ? def.gives ?? {} : newOf(def.gives ?? {}, mosaic, levelsOf(xp))),
   ].join(' · ');
 }
 

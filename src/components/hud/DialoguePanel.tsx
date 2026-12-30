@@ -550,6 +550,7 @@ export default function DialoguePanel() {
               {offers.map((offer) => (
                 <div className="quest-item" key={offer.id}>
                   <div className="q-name">❓ {offer.label}</div>
+                  {offer.says && <div className="q-desc" style={{ fontStyle: 'italic' }}>{offer.says}</div>}
                   <div className="q-desc">Reward: {rewardText(offer)}</div>
                   {offer.kind === 'deliver' && (
                     <div className="q-desc" style={{ fontStyle: 'italic' }}>

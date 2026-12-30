@@ -4,6 +4,7 @@
 // createGameStore's closure; each slice that calls one takes it from here under the same name, so every action reads
 // as it did.
 import type { ItemId, Quest, SkillId } from '../../types';
+import type { ActiveSideQuest } from '../../types/save';
 import { giverInSentence, NPCS, sideQuestsOf } from '../../data/npcs';
 import { RECIPES } from '../../data/recipes';
 import { BUILDABLE_BY_ID } from '../../data/buildables';
@@ -52,6 +53,15 @@ export function sharedActions(set: StoreSet, get: StoreGet) {
         : def.kind === 'gather' ? `You have all of it. Take it to ${giverInSentence(sq.npcId)}.`
         : `Errand done! Tell ${giverInSentence(sq.npcId)}.`;
       get().notify(msg, true, 'scroll');
+    }
+  }
+
+  /** The errand that asks something of the great hall (mosaic/asks.ts) is done by a plate or by a level: whoever changed
+   *  either has it said here, `was` being the errand as it stood before. */
+  function tellErrandDone(was: ActiveSideQuest | null) {
+    const is = get().sideQuest, need = is && sideQuestsOf(is.npcId).find((q) => q.id === is.questId)?.need;
+    if (is && was && need && was.questId === is.questId && was.have < need && is.have >= need) {
+      get().notify(`Errand done! Tell ${giverInSentence(is.npcId)}.`, true, 'scroll');
     }
   }
 
@@ -165,5 +175,5 @@ export function sharedActions(set: StoreSet, get: StoreGet) {
     return true;
   }
 
-  return { bumpSideQuest, bumpQuestCounters, completeQuest, announceRankChange, payRebuild };
+  return { bumpSideQuest, tellErrandDone, bumpQuestCounters, completeQuest, announceRankChange, payRebuild };
 }

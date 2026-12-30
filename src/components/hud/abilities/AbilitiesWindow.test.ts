@@ -466,7 +466,8 @@ describe('the pictures', () => {
     open({ woodcutting: 10 }, {}, { inventory: { wood: 6, gold: 20 } });
     show();
     fireEvent.click(partButton('The Great Salmon'));
-    expect(said()).toBe('The plan of the picture of the Great Salmon comes to a knight of 25 levels in all.');
+    expect(said()).toBe('The plan of the picture of the Great Salmon comes to a knight of 25 levels in all. Wyeth gives it sooner, for an errand.');
+    expect(partButton('The Great Salmon').textContent).toMatch(/At 25 levels in all, or from Wyeth$/);
     fireEvent.click(partButton('The Keep on the Hill'));
     expect([said(), screen.getByRole('heading', { name: 'The Keep on the Hill (0 of 400)' })]).toEqual(['The Keep on the Hill. Not a stone of it lies yet.', expect.anything()]);
     fireEvent.click(partButton('The Dragon'));

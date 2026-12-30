@@ -7,6 +7,7 @@ import { QUESTS } from '../quests';
 import { INTERIOR_RESIDENTS } from '../cast/interiorResidents';
 import { NPCS, NPC_BY_ID } from '../cast/roster';
 import type { SideQuestDef } from '../cast/types';
+import { HALL_QUESTS } from './hall';
 import { CEDRIC_WAR_QUESTS, GUILD_QUESTS } from './pools';
 
 export function sideQuestsOf(npcId: string): SideQuestDef[] {
@@ -16,7 +17,7 @@ export function sideQuestsOf(npcId: string): SideQuestDef[] {
   // so the whole "which way does this pull me?" picture reads in one place;
   // the pre-existing ones get their delta stamped on here for the same reason
   const extra = EXTRA_SIDE_QUESTS[npcId] ?? [];
-  return [...base, ...extra].map((q) => (
+  return [...base, ...extra, ...(HALL_QUESTS[npcId] ?? [])].map((q) => (
     q.allegiance === undefined && EXISTING_QUEST_ALLEGIANCE[q.id] !== undefined
       ? { ...q, allegiance: EXISTING_QUEST_ALLEGIANCE[q.id] }
       : q
@@ -95,7 +96,7 @@ export function questLabelById(id: string): string | null {
     const hit = list.find((q) => q.id === id);
     if (hit) return hit.label;
   }
-  for (const list of Object.values(EXTRA_SIDE_QUESTS)) {
+  for (const list of [...Object.values(EXTRA_SIDE_QUESTS), ...Object.values(HALL_QUESTS)]) {
     const hit = list.find((q) => q.id === id);
     if (hit) return hit.label;
   }

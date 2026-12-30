@@ -62,7 +62,8 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
   } else if (t.kind === 'wayfarer') {
     takeUp(t.id);
   } else if (t.kind === 'villager') {
-    talkTo(t.id);
+    // (Alric and Beda have errands until they come to live at the homestead: one that is under way then is theirs to hear of still)
+    if (st.sideQuest?.npcId === t.id) st.openDialogue(t.id); else talkTo(t.id);
   } else if (t.kind === 'bind') {
     bind();
   } else if (t.kind === 'lock_up') {
