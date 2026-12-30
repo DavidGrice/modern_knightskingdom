@@ -6,14 +6,16 @@ vi.mock('../character/RiggedFigure', async () => (await import('@/testing/scene'
 vi.mock('./RiggedProp', () => ({ default: ({ assetId, gaitSpeed }: { assetId: string; gaitSpeed: number }) => h('object3D', { name: assetId, userData: { gaitSpeed } }) }));
 vi.mock('@/lib/rig/clips', async (original) => ({ ...(await original<object>()), preloadClip() {} }));
 
-import { RICHARD } from '@/game/data/tilt';
-import { figureTurn } from '@/game/facing';
+import { LISTS_WAITING } from '@/game/data/dressing';
+import { RICHARD, RIVALS } from '@/game/data/tilt';
+import { EAST, figureTurn } from '@/game/facing';
 import { mountGround, unmountGround } from '@/game/ground';
 import { SADDLE_Y } from '@/lib/horses';
 import { COUCHED } from '@/lib/rig/stances';
 import { LISTS, LISTS_WORLD } from '@/game/tilt/grounds';
 import { rider } from '@/game/tilt/lists';
 import { useLists } from '@/game/tilt/now';
+import { useGameStore } from '@/game/store/gameStore';
 import { meetAt } from '@/game/tilt/course';
 import { plate } from '@/testing/ground';
 import { jousting } from '@/testing/joust';
@@ -70,4 +72,20 @@ it('falls off over the tail of his horse when he is hit squarely, and lies there
   // (the horse goes on, and he is behind where he sat, and on his own side of the rail)
   const { x, z } = man().parent!.position, ahead = -Math.cos(from.yaw);
   expect([(z - from.z) * ahead < -1, Math.abs(x - from.x) < 1e-6, (horse().parent!.position.z - from.z) * ahead > 8]).toEqual([true, true, true]);
+});
+
+it('has the horses of those who wait to ride beside them, on the ground, though that comes later than they do', async () => {
+  useGameStore.setState({ destination: LISTS_WORLD });
+  unmountGround();
+  await world.change(() => { useLists.setState({ waiting: RIVALS }); });
+  await world.change(() => { mountGround(LISTS_WORLD, plate(LISTS.x, 3, LISTS.z, 60)); });
+  await world.frames(2);
+  RIVALS.forEach(({ horse: name }, i) => {
+    const { x, z } = LISTS_WAITING[i].horse, stand = world.scene.getObjectByName(name)!.parent!;
+    expect([stand.position.toArray(), stand.rotation.y]).toEqual([at({ x: LISTS.x + x, z: LISTS.z + z }), figureTurn(EAST)]);
+  });
+  await world.change(() => { useLists.setState({ waiting: [RIVALS[1]] }); });
+  expect(RIVALS.map(({ horse: name }) => !!world.scene.getObjectByName(name))).toEqual([false, true]);
+  await world.change(() => { useLists.setState({ waiting: [] }); });
+  useGameStore.setState({ destination: null });
 });

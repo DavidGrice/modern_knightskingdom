@@ -1,7 +1,7 @@
-// A joust at the Tourney Grounds. Richard asks for it where one talks to him, or from the saddle (tiltOffer); then the two
-// of them sit on their horses at either end of the rail, a horn is blown, and they ride at each other, three times. The horse
-// knows the way. The player aims, by looking where the lance is to land, and may keep a shield up; the rules are in rules.ts
-// and the way they ride in course.ts.
+// A joust at the Tourney Grounds. Richard asks for it where one talks to him, or from the saddle (tiltOffer), and on a feast day
+// others do as well (feastDay.ts); then the two of them sit on their horses at either end of the rail, a horn is blown, and they
+// ride at each other, three times. The horse knows the way. The player aims, by looking where the lance is to land, and may keep
+// a shield up; the rules are in rules.ts and the way they ride in course.ts.
 //
 // Nobody comes to harm: a fall costs the joust and nothing else. Nothing of it is saved but what one wins, and a line in the
 // Chronicle. It stands still while a window is open, since the player's own frame moves it on
@@ -17,7 +17,8 @@ import { combatState, foesIn } from '../combat';
 import { EYE_HEIGHT } from '../data/world';
 import { isNpcRevealed, NPC_BY_ID } from '../data/npcs';
 import { placeAt } from '../data/worlds';
-import { AFTER, BEFORE, BUILT, LEFT, outcomeWords, passWords, PRIZES, RICHARD, STEEDS_TOP, type Opponent } from '../data/tilt';
+import { GILBERT, OPPONENTS, outcomeWords, passWords, prizeFor, RICHARD, STEEDS_TOP, type Opponent } from '../data/tilt';
+import { raidPlan } from '../directors/state';
 import { yawTo } from '../facing';
 import { groundYIn } from '../ground';
 import { onKnockOut } from '../knockOutHooks';
@@ -54,24 +55,36 @@ export type TiltOffer = { title: string; words: string } & ({ button: string; ac
 
 type Here = Pick<GameState, 'destination' | 'completedQuests' | 'buildings'>;
 
-/** what keeps the two from riding now, as he would say it */
-function whyNot(st: Here): string | null {
-  if (!isListsClear(st.buildings)) return 'You have built where the horses have to run. Clear the sand west of my two pennants, and we can ride.';
+/** Whether he has something else to do: Gilbert does not ride in the lists while he leads a raid on the player's home. He leads
+ *  those of no band and of neither house, from their warning on, and now and then one of a band without its captain
+ *  (directors/raidDirector.ts). */
+export function isCalledAway(foe: Opponent): boolean {
+  const { source } = raidPlan;
+  return foe === GILBERT && ((!!source && !source.house && !source.band) || foesIn(null).some(({ kind, raid }) => raid && kind === 'gilbert'));
+}
+
+/** what keeps the player from riding against him now, as he would say it */
+function whyNot(st: Here, foe: Opponent): string | null {
+  const isRichard = foe === RICHARD;
+  if (isCalledAway(foe)) return 'I have to go. Somebody is waiting for me, and they do not know it yet.';
+  if (!isListsClear(st.buildings)) return `You have built where the horses have to run. Clear the sand west of ${isRichard ? 'my' : "Richard's"} two pennants, and we can ride.`;
   if (foesIn(st.destination).some((e) => e.mob.state !== 'dying' && Math.hypot(e.mob.x - LISTS.x, e.mob.z - LISTS.z) < FOES_NEAR)) return 'There are foes about. Let us see to them first, and joust afterwards.';
-  if (!horses[STEED]) return 'My horse is not here yet. Give it a moment.';
+  if (!horses[STEED]) return `${isRichard ? 'My' : "Richard's"} horse is not here yet. Give it a moment.`;
   return null;
 }
 
-/** What `who` asks of the player there and then, or null where there is no such thing to ask: Richard does at the Tourney
- *  Grounds, and nobody else anywhere. */
+/** whether he is there to be ridden against: Richard at his post, others where they wait on a feast day (feastDay.ts) */
+const isThere = (foe: Opponent, { completedQuests }: Here): boolean => (
+  foe === RICHARD ? isNpcRevealed(NPC_BY_ID[RICHARD.id], completedQuests) : useLists.getState().waiting.includes(foe)
+);
+
+/** What `who` asks of the player there and then, or null where there is no such thing to ask: those do whom one can ride against, at
+ *  the Tourney Grounds, and nobody else anywhere. */
 export function tiltOffer(st: Here, who = RICHARD.id): TiltOffer | null {
-  if (who !== RICHARD.id || st.destination !== LISTS_WORLD || !isNpcRevealed(NPC_BY_ID[RICHARD.id], st.completedQuests) || joustNow()) return null;
-  const title = 'Ride against Richard', not = whyNot(st);
-  if (not) return { title, words: not };
-  return {
-    title, button: 'Joust', accept: () => startTilt(RICHARD),
-    words: 'You ride three passes against him, with a rail between the two of you. His shield is worth one point and his chest two. Hit him squarely, and he falls. Whoever falls has lost.',
-  };
+  const foe = OPPONENTS.find(({ id }) => id === who);
+  if (!foe || st.destination !== LISTS_WORLD || joustNow() || !isThere(foe, st)) return null;
+  const title = `Ride against ${foe.name}`, not = whyNot(st, foe);
+  return not ? { title, words: not } : { title, words: foe.says.asks, button: 'Joust', accept: () => startTilt(foe) };
 }
 
 // ---- the joust --------------------------------------------------------------
@@ -113,7 +126,7 @@ let before: Look | null = null;
 /** The two mount, at either end of the rail. */
 export function startTilt(foe: Opponent): void {
   const st = useGameStore.getState();
-  if (joustNow() || whyNot(st)) return;
+  if (joustNow() || whyNot(st, foe)) return;
   if (ridingState.horseId !== STEED) mountHorse(STEED);
   if (ridingState.horseId !== STEED) return;
   const tilt = newTilt([STEEDS_TOP, foe.top], foe.skill, Math.random() * 100), { x, z } = rider(tilt, 'mine');
@@ -122,7 +135,7 @@ export function startTilt(foe: Opponent): void {
   useLists.setState({ joust: { foe, tilt } });
   st.setPanel('none');
   st.notify('Look at where your lance is to land. {block} holds your shield up, but then the lance is less steady.');
-  callOut(foe.name, BEFORE[0]);
+  callOut(foe.name, foe.says.before[0]);
 }
 
 /** Whoever has lent the player a horse has it back, and is where he was. (The horse goes home once it has stood a while: not at once,
@@ -140,8 +153,8 @@ function clearLists(): void {
   Object.assign(steed, { out: false, homeX: STEEDS_HOME.x, homeZ: STEEDS_HOME.z, tx, tz, pause: STANDS });
 }
 
-/** It is over; or it is broken off before that, and this is what he says to it. */
-export function endTilt(brokenOff?: string): void {
+/** It is over; or it is broken off before that, because the player has left it, or has built there. */
+export function endTilt(brokenOff?: 'left' | 'built'): void {
   const joust = joustNow();
   if (!joust) return;
   const { foe, tilt } = joust, st = useGameStore.getState(), how = outcome(tilt), { mine, his } = fallen(tilt);
@@ -152,17 +165,17 @@ export function endTilt(brokenOff?: string): void {
   }
   clearLists();
   if (brokenOff) {
-    callOut(foe.name, brokenOff);
+    callOut(foe.name, foe.says[brokenOff]);
     return;
   }
-  const { gold, xp, standing } = PRIZES[how];
+  const { gold, xp, standing } = prizeFor(how, foe);
   st.notify(outcomeWords(how, foe, gold), how !== 'lost', 'spear');
   if (gold) st.addItems({ gold }, 'grant');
   st.addXp('combat', xp);
   if (NPC_BY_ID[foe.id]) st.addReputation(foe.id, standing);
   if (how === 'won') st.recordEvent('joust', foe.name);
   audio.play(how === 'lost' ? 'thud' : 'horn', 0.6);
-  callOut(foe.name, pick(AFTER[how][mine || his ? 'down' : 'up']));
+  callOut(foe.name, pick(foe.says.after[how][mine || his ? 'down' : 'up']));
 }
 
 /** the two have met */
@@ -186,7 +199,7 @@ export function rideTheLists(pos: { current: Vector3 }, yaw: { current: number }
   const { tilt } = joust, was = tilt.at, isMeeting = tilt.part === 'rides' && !tilt.met, unsteady = combatState.blocking ? UNSTEADY : 1;
   const { destination, buildings } = useGameStore.getState();
   if (destination !== LISTS_WORLD || (!ridingState.active && !tilt.met)) { clearLists(); return; }
-  if (!isDecided(tilt) && !isListsClear(buildings)) { endTilt(BUILT); return; }
+  if (!isDecided(tilt) && !isListsClear(buildings)) { endTilt('built'); return; }
   // (what walking would see to. A dodge pressed on the sand is none once they are up again)
   combatState.galloping = combatState.sprinting = combatState.dodgeQueued = false;
   const look = before ?? { yaw: yaw.current, pitch: pitch.current }, turned = { yaw: wrapAngle(yaw.current - look.yaw), pitch: pitch.current - look.pitch };
@@ -203,7 +216,7 @@ export function rideTheLists(pos: { current: Vector3 }, yaw: { current: number }
   if (signal === 'over') { endTilt(); return; }
   if (signal === 'rides') audio.play('horn', 0.7);
   if (signal === 'met') struck(joust);
-  if (signal === 'again') callOut(joust.foe.name, BEFORE[tilt.pass - 1]);
+  if (signal === 'again') callOut(joust.foe.name, joust.foe.says.before[tilt.pass - 1]);
 
   audio.setLoop('canter', tilt.part === 'rides' && ridingState.active ? CANTERS * (paceAt(tilt.at, tilt.tops[0]) / tilt.tops[0]) : 0);
 
@@ -231,4 +244,4 @@ export function rideTheLists(pos: { current: Vector3 }, yaw: { current: number }
 onSessionReset(clearLists);
 onKnockOut(clearLists);
 
-exposeDebug('__kktilt', { now: joustNow, start: () => startTilt(RICHARD), end: () => endTilt(LEFT), LISTS });
+exposeDebug('__kktilt', { now: joustNow, start: (who = RICHARD.id) => startTilt(OPPONENTS.find(({ id }) => id === who) ?? RICHARD), end: () => endTilt('left'), LISTS });

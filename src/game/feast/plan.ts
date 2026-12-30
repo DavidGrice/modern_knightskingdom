@@ -2,7 +2,7 @@
 // it, flags before them. Each thing goes where there is room for it and for somebody to walk all round it, so that nothing is ever
 // shut away by it; and what finds no such spot is left out. There is a feast even in a yard where nothing fits.
 import { UNIT } from '@/lib/scale';
-import { MADE, MODELS, pennantOn, type SetDown } from '../data/dressing';
+import { FESTIVE, MADE, MODELS, pennantOn, type SetDown } from '../data/dressing';
 import { sizeFor } from '../data/buildables';
 import { ROAD_HALF_WIDTH } from '../data/road';
 import { POND } from '../data/world';
@@ -35,7 +35,7 @@ type Home = Pick<GameState, 'buildings' | 'nodes' | 'villagers'>;
 interface Wanted { of: readonly SetDown[]; reach: number; round: number; far: readonly [number, number]; strays: number; turn: number }
 
 const half = ([wide, , deep]: readonly [number, number, number]): number => Math.hypot(wide, deep) / 2;
-const QUARTER = Math.PI / 2, BLUE = '#2e5fb0', RED = '#b03a2e';
+const QUARTER = Math.PI / 2, { red: RED, blue: BLUE } = FESTIVE;
 const table = (round: number): Wanted => ({ of: [{ what: 'longTable', x: 0, z: 0 }], reach: half(MADE.longTable), round, far: [4.6, 9.5], strays: Math.PI, turn: 1 });
 const flag = (round: number, colour: string): Wanted => ({ of: pennantOn(0, 0, 0, colour), reach: MADE.flag[0], round, far: [5, 13], strays: Math.abs(round) - 0.7, turn: 0 }); // (not before the player's eyes)
 const BARREL = MODELS.barrel.size[0] + 2 * UNIT;

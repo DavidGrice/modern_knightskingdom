@@ -13,12 +13,14 @@ import { sizeFor } from '../data/buildables';
 import { sizeOf } from '../data/dressing';
 import { DISHES, feastFare } from '../data/feast';
 import { FAREWELLS } from '../data/feastWords';
+import { OF_THE_LISTS, TO_THE_LISTS } from '../data/listsWords';
 import { ROAD_HALF_WIDTH, roadEntry } from '../data/road';
 import { rollDay, wakeAtDawn } from '../dayRollover';
 import { stepRoads } from '../encounters/director';
 import { useRoad } from '../encounters/folk';
 import { away, unseen } from '../encounters/spots';
 import { fromAnyWay } from '../encounters/ways';
+import type { Folk } from '../encounters/types';
 import { worldEnv } from '../env';
 import { yawTo } from '../facing';
 import { groundYIn, layHomeGround } from '../ground';
@@ -401,6 +403,31 @@ describe('the guests', () => {
     useSubtitle.setState({ line: null });
     goesOn(11);
     expect([talk(), FAREWELLS.includes(useSubtitle.getState().line!.text)]).toEqual([null, true]);
+  });
+
+  it('know of the lists that are dressed at the Tourney Grounds, once Richard is there: one tells of it, and it is the last thing they say', () => {
+    /** all that somebody has to say */
+    const all = (f: Folk) => {
+      f.offers!.take();
+      const words = [talk()!.words];
+      for (let next; (next = talk()!.choices.find((c) => /else/.test(c.words))); words.push(talk()!.words)) next.act();
+      talk()!.leave();
+      return words;
+    };
+    useGameStore.setState({ completedQuests: ['forge_ahead'] });
+    callFeast();
+    untilAllEat();
+    expect(folk().map((f) => all(f).includes(OF_THE_LISTS.says))).toEqual([true, false, false, false, false]);
+    goesOn(70);
+    useSubtitle.setState({ line: null });
+    goesOn(11);
+    expect(useSubtitle.getState().line!.text).toBe(TO_THE_LISTS);
+    // (before that none of them speaks of it)
+    runSessionResetHooks();
+    useGameStore.setState({ completedQuests: [], chronicle: [], inventory: { bread: 10 } });
+    callFeast();
+    untilAllEat();
+    expect(folk().map((f) => all(f).includes(OF_THE_LISTS.says))).toEqual([false, false, false, false, false]);
   });
 
   it('go home when it is over, and when nobody looks any more, nothing is left of it', () => {

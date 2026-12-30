@@ -6,7 +6,7 @@ import { memoEach, memoLast } from '@/lib/memo';
 import { castleStandsOpen } from './castleGates';
 import { CASTLE_AT, CASTLES, RIVAL_WALLS, RIVAL_WALLS_AT, RIVER_BRIDGE, RIVER_BRIDGE_AT, type CastleWorld, type Footing } from './data/castles';
 import { SMOKED } from './data/campBuilds';
-import { CEDRICS_BARS, CEDRICS_CAMP, COURT, DOME, flagOn, guildHall, JOHNS_STORES, pennantOn, SIEGE_CAMP, sizeOf, type SetDown } from './data/dressing';
+import { CEDRICS_BARS, CEDRICS_CAMP, COURT, DOME, FESTIVE, flagOn, guildHall, JOHNS_STORES, LISTS_ON_A_FEAST_DAY, pennantOn, SIEGE_CAMP, sizeOf, type SetDown } from './data/dressing';
 import { BANNER_AT, CEDRICS_BANNER, doesBannerFly } from './data/finds';
 import { GUILDS } from './data/guilds';
 import { CAMP_ARMOURY, CAMP_PARTS, HIDEOUT_AT, hideoutSpot, type HideoutSite, type CampPart } from './data/hideouts';
@@ -19,6 +19,7 @@ import { DRESSING } from './gardens/plan';
 import { campParts, type PartState } from './hideoutCamp';
 import { siegeAt, type Siege } from './siegeCamp';
 import { isListsClear, LISTS, LISTS_WORLD } from './tilt/grounds';
+import { areListsDressed } from './tilt/now';
 import { useGameStore } from './store/gameStore';
 import { strongholdRot } from './strongholds';
 import type { ClaimedPlot } from './types';
@@ -35,12 +36,13 @@ export interface Setting {
 const about = ({ x, z }: { x: number; z: number }, of: readonly SetDown[]): Setting => ({ x, z, of });
 const footed = ({ x, z, turn }: Footing, of: readonly SetDown[]): Setting => ({ x, z, yaw: turn, of });
 /** The rail that keeps two jousters apart, with a red pennant at its north end, where the player sets out, and a blue one at the
- *  other. Where the player has built on their course there is none of it (tilt/grounds.ts). */
-const RAILS = 5, LENGTH = sizeOf('rail')[0], RAILS_END = (RAILS * LENGTH) / 2 + 0.3, RED = '#b03a2e', BLUE = '#2e5fb0';
-const tiltRail = (isClear: boolean): Setting[] => (
+ *  other. Where the player has built on their course there is none of it (tilt/grounds.ts). On a feast day there is a good deal more
+ *  (tilt/feastDay.ts). */
+const RAILS = 5, LENGTH = sizeOf('rail')[0], RAILS_END = (RAILS * LENGTH) / 2 + 0.3, { red: RED, blue: BLUE } = FESTIVE;
+const tiltRail = (isClear: boolean, isDressed: boolean): Setting[] => (
   isClear ? [about(LISTS, [
     ...Array.from({ length: RAILS }, (_, i) => ({ what: 'rail' as const, x: 0, z: (i - (RAILS - 1) / 2) * LENGTH, yaw: Math.PI / 2 })),
-    ...pennantOn(0, -RAILS_END, 0, RED), ...pennantOn(0, RAILS_END, 0, BLUE),
+    ...pennantOn(0, -RAILS_END, 0, RED), ...pennantOn(0, RAILS_END, 0, BLUE), ...(isDressed ? LISTS_ON_A_FEAST_DAY : []),
   ])] : []
 );
 const pennant = (colour: string): SetDown[] => pennantOn(0, 0, 0, colour);
@@ -113,7 +115,7 @@ const inWorld = memoEach((world: string) => {
       camp(world === CEDRIC_WORLD && st.completedQuests.includes(CEDRIC_REVEAL_QUEST), st.defeatedCedric),
       bands(hideout, ...(hideout ? campParts(hideout, st) : [])),
       siege(siegeAt(world)),
-      rail(world === LISTS_WORLD && isListsClear(st.buildings)),
+      rail(world === LISTS_WORLD && isListsClear(st.buildings), world === LISTS_WORLD && areListsDressed()),
     );
   };
 });

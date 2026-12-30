@@ -58,6 +58,8 @@ export interface Folk extends NavAgent, Watch, OnFoot {
   what: string;
   look: FigureLook;
   arms?: Arms;
+  /** whose arms are on their shield, if they are not the lion's */
+  crest?: 'bull';
   /** what they work with, in their right hand */
   tool?: 'pickaxe';
   /** both arms up before them, both hands bound, or sitting on a bench */

@@ -12,7 +12,7 @@ import { begin } from '@/testing/session';
 import { mountScene, type Mounted } from '@/testing/scene';
 import Roads from './Roads';
 
-const drawn = vi.hoisted(() => ({ figures: {} as Record<string, { clip: string; cue: number; loop: boolean; from?: number; timeScale?: number }>, gait: 0, arms: undefined as string | undefined }));
+const drawn = vi.hoisted(() => ({ figures: {} as Record<string, { clip: string; cue: number; loop: boolean; from?: number; timeScale?: number }>, gait: 0, arms: undefined as string | undefined, crests: {} as Record<string, string> }));
 vi.mock('../character/RiggedFigure', async () => {
   const { figures } = await import('@/testing/scene');
   return { default: (props: { config: FigureLook; clip: string; cue: number; loop: boolean; from?: number; timeScale?: number; onReady: (rig: object) => void }) => {
@@ -23,7 +23,7 @@ vi.mock('../character/RiggedFigure', async () => {
   } };
 });
 vi.mock('../world/RiggedProp', () => ({ default: ({ gaitSpeed }: { gaitSpeed: number }) => { drawn.gait = gaitSpeed; return h('object3D', { name: 'team' }); } }));
-vi.mock('../character/gear/held', () => ({ Armed: ({ arms }: { arms: { weapon: string } }) => { drawn.arms = arms.weapon; return null; } }));
+vi.mock('../character/gear/held', () => ({ Armed: ({ arms, crest }: { arms: { weapon: string }; crest: string }) => { drawn.arms = arms.weapon; drawn.crests[arms.weapon] = crest; return null; } }));
 vi.mock('../world/PropModel', () => ({ default: ({ url }: { url: string }) => h('object3D', { name: url }) }));
 
 const look = (name: string): FigureLook => ({ name, headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 });
@@ -137,6 +137,9 @@ describe('the people of the road', () => {
     inTalk.with = null;
     expect([drawn.figures.Fenn.clip, drawn.arms]).toEqual(['anim_r_restpose', 'sword']);
     expect(Math.abs(f.yaw)).toBeGreaterThan(0.5);
+    await stage.change(() => { addFolk({ ...who('Gilbert'), arms: { weapon: 'axe', shield: true }, crest: 'bull' }, { x: 64, z: 80 }, null); });
+    await stage.frames(2);
+    expect(drawn.crests).toMatchObject({ sword: 'lion', axe: 'bull' });
   });
 
   it('draw a cart after them, whose horses walk as they do', async () => {

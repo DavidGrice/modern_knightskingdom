@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Hit } from '../tilt/rules';
-import { AFTER, outcomeWords, passWords, RICHARD } from './tilt';
+import { GILBERT, OPPONENTS, outcomeWords, passWords, prizeFor, RICHARD, WEEZIL } from './tilt';
 
 const HITS: Hit[] = ['miss', 'shield', 'chest', 'square'];
 
@@ -37,7 +37,13 @@ describe('what the player reads of a joust', () => {
       .toEqual(['You win the joust against Richard! You earn 40 gold.', 'Your joust against Richard ends even. You earn 20 gold.', 'Richard wins the joust.']);
   });
 
-  it('Richard speaks of sand only where somebody has been in it', () => {
-    for (const { up } of Object.values(AFTER)) expect(up.filter((text) => /\bsand\b/.test(text))).toEqual([]);
+  it('is worth less against whoever is easily beaten, and more against whoever is not', () => {
+    const gold = OPPONENTS.map((foe) => [foe, ...(['won', 'even', 'lost'] as const).map((how) => prizeFor(how, foe).gold)]);
+    expect(gold).toEqual([[RICHARD, 40, 20, 0], [WEEZIL, 20, 10, 0], [GILBERT, 60, 30, 0]]);
+    expect(OPPONENTS.map((foe) => prizeFor('won', foe).xp)).toEqual([90, 45, 135]);
+  });
+
+  it('whoever rides speaks of sand afterwards only where somebody has been in it', () => {
+    for (const { says } of OPPONENTS) for (const { up } of Object.values(says.after)) expect(up.filter((text) => /\bsand\b/.test(text))).toEqual([]);
   });
 });

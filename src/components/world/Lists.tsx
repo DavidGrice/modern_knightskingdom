@@ -1,12 +1,15 @@
 'use client';
-// Whoever the player jousts against at the Tourney Grounds, on his horse: game/tilt/ says where he is, and this draws him there. He
+// Whoever the player jousts against at the Tourney Grounds, on his horse: game/tilt/ says where he is, and this draws him there, and
+// the horses of those who wait to ride on a feast day. He
 // is no enemy, and nothing of the fighting knows of him. The player's own horse is MountedHorse.tsx's, the lance in their
 // hand fps/Viewmodel.tsx's, and the rail between the two part of the scenery (game/scenery.ts).
 import { Suspense, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { figureTurn } from '@/game/facing';
+import { LISTS_WAITING } from '@/game/data/dressing';
+import { RIVALS, type Opponent } from '@/game/data/tilt';
+import { EAST, figureTurn } from '@/game/facing';
 import { groundYIn } from '@/game/ground';
-import { LISTS_WORLD } from '@/game/tilt/grounds';
+import { LISTS, LISTS_WORLD } from '@/game/tilt/grounds';
 import { fell, hisPace, rider } from '@/game/tilt/lists';
 import { useLists, type Joust } from '@/game/tilt/now';
 import { SADDLE_Y } from '@/lib/horses';
@@ -15,6 +18,7 @@ import { preloadClip } from '@/lib/rig/clips';
 import { COUCHED } from '@/lib/rig/stances';
 import { Armed } from '../character/gear/held';
 import RiggedFigure from '../character/RiggedFigure';
+import Grounded from './Grounded';
 import RiggedProp from './RiggedProp';
 import { useWorldFrame } from './useWorldFrame';
 
@@ -49,13 +53,23 @@ function Rider({ joust: { foe, tilt } }: { joust: Joust }) {
       <group ref={horse}><RiggedProp assetId={foe.horse} gaitSpeed={gait} /></group>
       <group ref={man}>
         <RiggedFigure config={foe.look} stance={isDown ? null : COUCHED} clip={isDown ? FALLS : 'anim_r_restpose'} loop={!isDown} onReady={setRig} lodExempt />
-        {rig && <Armed rig={rig} arms={LANCE} crest={foe.crest} />}
+        {rig && <Armed rig={rig} arms={LANCE} crest={foe.crest ?? 'lion'} />}
       </group>
     </>
   );
 }
 
+/** the horse of somebody who waits there on a feast day for the player to ride against him, beside his place */
+function Waiting({ foe, at }: { foe: Opponent; at: { x: number; z: number } }) {
+  return <Grounded x={LISTS.x + at.x} z={LISTS.z + at.z} yaw={figureTurn(EAST)}><RiggedProp assetId={foe.horse} gaitSpeed={0} /></Grounded>;
+}
+
 export default function Lists() {
-  const joust = useLists((s) => s.joust);
-  return joust && <Suspense fallback={null}><Rider joust={joust} /></Suspense>;
+  const joust = useLists((s) => s.joust), waiting = useLists((s) => s.waiting);
+  return (
+    <>
+      {joust && <Suspense fallback={null}><Rider joust={joust} /></Suspense>}
+      {waiting.map((foe) => <Suspense key={foe.id} fallback={null}><Waiting foe={foe} at={LISTS_WAITING[RIVALS.indexOf(foe)].horse} /></Suspense>)}
+    </>
+  );
 }

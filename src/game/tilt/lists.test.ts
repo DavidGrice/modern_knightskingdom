@@ -12,7 +12,7 @@ import { plate } from '@/testing/ground';
 import { begin, game } from '@/testing/session';
 import { combatState, useEnemyStore } from '../combat';
 import { castIn } from '../data/npcs';
-import { LEFT, PRIZES } from '../data/tilt';
+import { prizeFor, RICHARD as HIM, RIVALS } from '../data/tilt';
 import { EYE_HEIGHT } from '../data/world';
 import { placeAt } from '../data/worlds';
 import { yawTo } from '../facing';
@@ -28,7 +28,7 @@ import { eyeHeight, horses, mountHorse, registerHorse, resetRiding, ridingState,
 import { useGameStore } from '../store/gameStore';
 import { meetAt } from './course';
 import { LISTS, LISTS_WORLD } from './grounds';
-import { endTilt, rider, rideTheLists, tiltOffer } from './lists';
+import { endTilt, rider, rideTheLists, startTilt, tiltOffer } from './lists';
 import { joustNow } from './now';
 import { UNSTEADY, wander } from './rules';
 
@@ -56,7 +56,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.restoreAllMocks();
-  endTilt(LEFT);
+  endTilt('left');
   resetRiding();
   delete horses[STEED];
   unmountGround();
@@ -125,7 +125,7 @@ describe("Richard's offer", () => {
     performAction(ctx, offered()!, game());
     expect(joustNow()).not.toBeNull();
     pos.current.z = RICHARD.z - 30;
-    endTilt(LEFT);
+    endTilt('left');
     mountHorse(STEED);
     expect(offered()).toMatchObject({ kind: 'dismount' });
   });
@@ -144,7 +144,7 @@ describe('a joust', () => {
     // (they look at each other, and hold what they need though they own neither)
     expect([wrapAngle(yaw.current - yawTo(me, he)), wrapAngle(he.yaw - me.yaw - Math.PI)]).toEqual([expect.closeTo(0, 1), expect.closeTo(0, 6)]);
     expect(playerHolds()).toMatchObject({ has: 'lance', shield: true });
-    endTilt(LEFT);
+    endTilt('left');
     expect([post(), playerHolds().shield]).toEqual([true, false]);
   });
 
@@ -155,7 +155,7 @@ describe('a joust', () => {
     // (one pass, as he fell in it)
     expect(said.filter((text) => text.startsWith('You hit him squarely'))).toHaveLength(1);
     expect(said).toContain('You win the joust against Richard! You earn 40 gold.');
-    expect([game().inventory.gold, game().reputation.richard]).toEqual([PRIZES.won.gold, PRIZES.won.standing]);
+    expect([game().inventory.gold, game().reputation.richard]).toEqual([40, 12]);
     expect(game().chronicle).toEqual([expect.objectContaining({ kind: 'joust', name: 'Richard' })]);
     expect([...heights]).toEqual([+(GROUND + SADDLE_Y + EYE_HEIGHT).toFixed(3)]);
     // all is as it was
@@ -185,9 +185,9 @@ describe('a joust', () => {
   it('is no place for a player who does nothing, though their look stays on him of itself: the lance wanders off, and whoever brings it back wins', () => {
     vi.mocked(Math.random).mockImplementation(mulberry32(7));
     /** of 200 jousts, how many are won */
-    const won = (hand?: () => void) => {
+    const won = (hand?: () => void, foe = HIM) => {
       said = [];
-      for (let i = 0; i < 200; i++) { start(); ride({ fps: 20, hand }); }
+      for (let i = 0; i < 200; i++) { startTilt(foe); ride({ fps: 20, hand }); }
       return said.filter((text) => text.startsWith('You win the joust')).length / 200;
     };
     /** a hand that is so many seconds behind the lance, as anybody's is */
@@ -200,6 +200,10 @@ describe('a joust', () => {
     const [idle, slow, quick] = [won(), won(behind(0.4)), won(behind(0.2))];
     expect(idle).toBeLessThan(0.3);
     expect([slow > idle + 0.2, quick > slow + 0.1, quick > 0.7]).toEqual([true, true, true]);
+    // (and of Cedric's men the one is easier to beat than Richard, and the other harder)
+    for (const foe of RIVALS) expect(won(undefined, foe), foe.name).toBeLessThan(0.3);
+    const [weezil, gilbert] = RIVALS.map((foe) => won(behind(0.4), foe));
+    expect([weezil > slow + 0.08, gilbert < slow - 0.05]).toEqual([true, true]);
   });
 
   it('is more of a task behind a shield: the lance wanders farther', () => {
@@ -213,7 +217,7 @@ describe('a joust', () => {
         if (tilt.part === 'rides' && !Number.isNaN(last)) way += Math.abs(off - last);
         if (tilt.part === 'rides') last = off;
       } });
-      endTilt(LEFT);
+      endTilt('left');
       return way;
     };
     expect(wandered(true) / wandered(false)).toBeGreaterThan(UNSTEADY - 0.2);
@@ -227,7 +231,7 @@ describe('a joust', () => {
       // (a hand that turns steadily to the right, by 5 degrees in all)
       ride({ fps, hand: () => { if (tilt.part === 'rides' && !tilt.met) { yaw.current -= 0.03 / fps; at++; } }, seconds: 6 });
       const { mine } = tilt.points;
-      endTilt(LEFT);
+      endTilt('left');
       return [mine, at > 0];
     });
     expect(new Set(lands.map(String)).size).toBe(1);
@@ -314,10 +318,25 @@ describe('a joust', () => {
     start();
     untilMet({ hand: aim });
     expect(game().sideQuest!.have).toBe(1);
-    endTilt(LEFT);
+    endTilt('left');
     start();
     untilMet({ hand: () => aim(1) });
     expect(game().sideQuest!.have).toBe(1);
+  });
+
+  it('is won and lost against the others as against Richard, with a prize, a name and words of their own', async () => {
+    const { useSubtitle } = await import('../subtitles');
+    for (const foe of RIVALS) {
+      begin({ destination: LISTS_WORLD, completedQuests: DONE, notify: (text) => { said.push(text); } });
+      startTilt(foe);
+      expect(useSubtitle.getState().line).toEqual({ speaker: foe.name, text: foe.says.before[0] });
+      ride({ hand: aim });
+      const gold = prizeFor('won', foe).gold;
+      expect(said).toContain(`You win the joust against ${foe.name}! You earn ${gold} gold.`);
+      expect([game().inventory.gold, game().reputation, game().chronicle]).toEqual([gold, {}, [expect.objectContaining({ kind: 'joust', name: foe.name })]]);
+      const { line } = useSubtitle.getState();
+      expect([line!.speaker, foe.says.after.won.down.includes(line!.text)]).toEqual([foe.name, true]);
+    }
   });
 
   it('may be left from the saddle, for no prize and no blame', () => {
