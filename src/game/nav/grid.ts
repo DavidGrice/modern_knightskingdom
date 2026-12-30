@@ -2,7 +2,7 @@
 // CLN-14 · one region's navigation grid — obstacle rasterization, the height field, and A* — moved verbatim out of
 // game/navgrid.ts (which re-exports NavGrid; its header explains what the grid is derived from).
 import { activeTerrainExclusions, terrainBlocks } from '../navTerrain';
-import { STEP_UP } from '../playerPhysics/body';
+import { frameOf, STEP_UP } from '../playerPhysics/body';
 import { waterworks } from '../waterworks';
 import { getMountedRegion, groundYIn, isBeneath, visitedGroundAt } from '../ground';
 import { barredAt, within, type Round, type Solid } from '../solidGeometry';
@@ -42,6 +42,8 @@ const ROAD_STEP_MULT = 0.6;
 /** Straight through a gap is no way for whoever is no slimmer than this: less than any of them is, who may be up against a wall
  *  where they are (metres to every side). */
 export const SLIM = 0.3;
+/** ...and so wide is whoever is stopped by what is solid (walking.ts) */
+const AS_WIDE = frameOf(false).r;
 /** how many cells from a spot an open one is looked for, and for how many spots the one that was found is kept */
 const NEAR_BY = 6, SPOTS_KEPT = 64;
 /** how much ground a way is looked for on, before it is given up (square metres): more cells of a finer grid */
@@ -505,6 +507,31 @@ export class NavGrid {
     return null;
   }
 
+  /** Whether somebody is on the last bit of their way, which goes over no open cell any more: from the cell that it led to
+   *  (cellToGoBy) straight in to a spot by a bed or a store. A way planned from there would lead them out again first. */
+  private isOnLastBit(sx: number, sz: number, gx: number, gz: number): boolean {
+    const si = this.toCellX(sx), sj = this.toCellZ(sz), gi = this.toCellX(gx), gj = this.toCellZ(gz), cells = Math.max(Math.abs(si - gi), Math.abs(sj - gj));
+    if (cells > NEAR_BY || !this.blocked[this.idx(si, sj)] || !this.blocked[this.idx(gi, gj)]) return false;
+    // (nobody wades to it, nor climbs)
+    let height = this.heights?.[this.idx(si, sj)] ?? 0, lowest = height, highest = height;
+    for (let k = 0; k <= 2 * cells; k++) {
+      const part = cells && k / (2 * cells), x = sx + (gx - sx) * part, z = sz + (gz - sz) * part, cell = this.idx(this.toCellX(x), this.toCellZ(z));
+      const was = height;
+      height = this.heights?.[cell] ?? 0;
+      if (this.rock?.[cell] || terrainBlocks(x, z, this.region) || Math.abs(height - was) > this.maxStep) return false;
+      lowest = Math.min(lowest, height);
+      highest = Math.max(highest, height);
+    }
+    // on a slope a fence may stand lower than the spot, and a wall higher: neither is a step there, or a bridge to go under
+    const body = { r: AS_WIDE, low: lowest + WALK_LOW, high: highest + WALK_HIGH };
+    return barredAt(this.solidsNear(gx, gz), gx, gz, sx - gx, sz - gz, body) === Infinity && !this.overBenches(gx, gz, sx, sz);
+  }
+
+  /** what is solid within the few cells round a spot */
+  private solidsNear(x: number, z: number): Solid[] {
+    return within(this.builtFrom?.solids ?? [], x, z, (NEAR_BY + 1) * Math.SQRT2 * this.cellSize);
+  }
+
   /** The cell that a way from a spot, or to it, begins or ends in: its own if that is open, and else the nearest open one that
    *  is on the same side of whatever stands there: one comes from it straight to the spot, through nothing but what the spot
    *  itself is in (a store, a bed). Null if there is none: the spot is in a nook of its own, shut off on all sides. */
@@ -514,7 +541,7 @@ export class NavGrid {
     const key = `${x} ${z}`, known = blocked === this.blocked ? this.besides.get(key) : undefined;
     if (known !== undefined) return known;
     const ground = this.mode === 'window' ? groundYIn(this.region, x, z) : 0, body = { r: SLIM, low: ground + WALK_LOW, high: ground + WALK_HIGH };
-    const near = within(this.builtFrom?.solids ?? [], x, z, (NEAR_BY + 1) * Math.SQRT2 * this.cellSize);
+    const near = this.solidsNear(x, z);
     const cell = this.nearestOpenCell(i, j, NEAR_BY, blocked, (a, b) => {
       const ax = this.toWorldX(a), bz = this.toWorldZ(b);
       return barredAt(near, x, z, ax - x, bz - z, body) === Infinity && !this.overBenches(x, z, ax, bz);
@@ -717,7 +744,7 @@ export class NavGrid {
     if (!start || !goal) return null;
     const [si, sj] = start;
     const [gi, gj] = goal;
-    if (si === gi && sj === gj) return [];
+    if ((si === gi && sj === gj) || (blocked === this.blocked && this.isOnLastBit(sx, sz, gx, gz))) return [];
 
     this.searchId++;
     let heapSize = 0;
