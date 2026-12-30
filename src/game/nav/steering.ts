@@ -35,6 +35,8 @@ export interface NavAgent {
 export const WIDE_REACH = 0.5;
 /** ...and anybody else, where they would step onto a bench otherwise */
 const AT_THE_CORNER = 0.25;
+/** how far to the side of their way somebody looks who gives way to another (metres) */
+const GIVES_WAY = 0.3;
 
 // ---------------------------------------------------------------------------
 // Wave 42 (A7) — NPC_AI_SPEC §7.5's local-avoidance separation steering.
@@ -310,6 +312,9 @@ export function navSteer(
   // actual goal, computed before this runs, so every caller's own "am I
   // there yet?" check is exactly as accurate as it was before this wave.
   const avoided = applyLocalAvoidance(agent, baseNx, baseNz);
+  // (nobody gives way into a wall, or up onto the end of a bench: there they keep to their way, which leads clear of both)
+  const ax = agent.x + avoided.nx * GIVES_WAY, az = agent.z + avoided.nz * GIVES_WAY;
+  if (grid.inBounds(ax, az) && !grid.isWalkable(ax, az, 0, agent.wide)) return { nx: baseNx, nz: baseNz, dist };
   return { nx: avoided.nx, nz: avoided.nz, dist };
 }
 

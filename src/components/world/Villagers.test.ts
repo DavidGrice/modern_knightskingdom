@@ -28,6 +28,7 @@ import { villagerAt, villagerMobs } from '@/game/villagerMobs';
 import { audio } from '@/lib/audio';
 import { figureTurn } from '@/game/facing';
 import { wrapAngle } from '@/lib/math';
+import { mulberry32 } from '@/lib/rng';
 import { ON_A_SEAT, UNDER_THE_SEAT } from '@/lib/rig/stances';
 import { plate } from '@/testing/ground';
 import { mountScene, type Mounted } from '@/testing/scene';
@@ -76,6 +77,7 @@ const drawn = (v: Villager) => world!.scene.getObjectByName(v.name)!.getWorldPos
 const homeOf = (v: Villager) => villagerHomeSpot(v.id, v.world, game().claimedWorlds);
 
 beforeEach(() => {
+  vi.spyOn(Math, 'random').mockImplementation(mulberry32(23)); // (so that whatever goes wrong once does so again)
   vi.spyOn(audio, 'play').mockImplementation(() => undefined as never);
   Object.assign(playerState, { x: 0, z: 26 });
   Object.assign(worldEnv, { time: NOON, night: 0, rain: 0 });
