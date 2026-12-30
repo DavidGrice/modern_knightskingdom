@@ -193,6 +193,13 @@ describe('what there is to choose from', () => {
     ]);
   });
 
+  it('says for each drawing how many jewels there is room for in the metal it is to be, and which drawing it lacks', () => {
+    const { plans } = offerFor(null, { ...standard('halberd', 'base'), metal: 'star' }, smith(RICH, { inventory: { ...RICH, royal_halberd: 0 } }));
+    expect(plans.map(({ says, not }) => [says, not])).toEqual([
+      ['No room for a jewel', null], ['No room for a jewel', null], ['Room for 1 jewel', null], ['Room for 2 jewels', 'You need a Royal Halberd Drawing for that.'],
+    ]);
+  });
+
   it('counts a jewel that is set already as gone, and one that would be taken out as there', () => {
     const left = (from: Design | null, to: Design) => offerFor(from, to, smith({ ruby_clear: 2 })).jewels.find(({ name }) => name === 'Clear Ruby')!.have;
     const crested = sword({ plan: 'crested' });

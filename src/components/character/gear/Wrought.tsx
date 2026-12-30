@@ -1,7 +1,8 @@
 'use client';
-// A weapon as it was made (game/crafting/designs.ts): in the shape of its drawing, of its metal and with its grip.
+// A weapon as it was made (game/crafting/designs.ts): in the shape of its drawing, of its metal, with its grip and its jewels.
 import { mouldOf, type Design } from '@/game/crafting/designs';
 import Bow from './Bow';
+import Jewels from './Jewels';
 import Moulded, { type MeshProps } from './Moulded';
 
 export default function Wrought({ design, loaded = true, drawn, mesh }: {
@@ -12,11 +13,11 @@ export default function Wrought({ design, loaded = true, drawn, mesh }: {
   drawn?: () => number;
   mesh?: MeshProps;
 }) {
-  const { kind, metal, grip } = design;
-  if (kind === 'longbow') return <Bow {...{ metal, grip, loaded, drawn, mesh }} />;
+  const { kind, metal, grip, jewels } = design, mould = mouldOf(design);
   return (
     <>
-      <Moulded mould={mouldOf(design)} metal={metal} grip={grip} mesh={mesh} />
+      {kind === 'longbow' ? <Bow {...{ metal, grip, loaded, drawn, mesh }} /> : <Moulded {...{ mould, metal, grip, mesh }} />}
+      <Jewels {...{ mould, jewels, mesh }} />
       {kind === 'crossbow' && loaded && <Moulded mould="bolt" metal={metal} grip={grip} mesh={mesh} />}
     </>
   );

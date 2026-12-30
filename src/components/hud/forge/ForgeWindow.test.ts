@@ -2,36 +2,43 @@
 // The window of the forge as one uses it: a weapon chosen piece by piece, made, made over, taken in hand and melted down; jewels
 // cut finer; and bars, one or as many as there is iron for.
 import '@/testing/page';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { createElement as h, Fragment } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Asking } from '@/components/ui/kit';
 import { readyWeapon, weaponInHand } from '@/game/combat';
 import { itemOf, standard, type Design } from '@/game/crafting/designs';
 import type { Jewel } from '@/game/crafting/jewels';
-import { SATCHEL, inHand, type Piece } from '@/game/crafting/pieces';
+import { ARMORY, SATCHEL, inHand, type Piece } from '@/game/crafting/pieces';
 import { useGameStore } from '@/game/store/gameStore';
 import type { ItemId } from '@/game/types';
 import { audio } from '@/lib/audio';
+import { MARKS } from '@/lib/marks';
 import { begin, game } from '@/testing/session';
 import { menuPads } from '../../fps/GamepadMenuController';
+import Panels from '../Panels';
 import ForgeWindow from './ForgeWindow';
 
-/** the weapon that lies there to be looked at */
-let shown: Design;
-vi.mock('./OnShow', () => ({ default: ({ design }: { design: Design }) => { shown = design; return null; } }));
+/** the weapon that lies there to be looked at, and whether one sees it from close by */
+let shown: Design, near: boolean;
+vi.mock('./OnShow', () => ({ default: ({ design, close }: { design: Design; close?: boolean }) => { [shown, near] = [design, !!close]; return null; } }));
 
 type Stock = Partial<Record<ItemId, number>>;
 const RUBY: Jewel = { stone: 'ruby', cut: 'clear' }, DIAMOND: Jewel = { stone: 'diamond', cut: 'perfect' };
 const sword = (more: Partial<Design> = {}): Design => ({ ...standard('sword', 'base'), ...more });
 const STEEL = sword({ plan: 'forged', metal: 'steel', jewels: [RUBY] });
 
+/** those of them that are in one place, as it counts them */
+const counted = (weapons: (Design & Partial<Piece>)[], place: string) => {
+  const stock: Stock = {};
+  for (const { at = SATCHEL, ...design } of weapons) if (at === place) stock[itemOf(design)] = (stock[itemOf(design)] ?? 0) + 1;
+  return stock;
+};
 /** opens the window at a forge, with these weapons (`m1` and on) and this much else in the satchel */
 function open(weapons: (Design & Partial<Piece>)[] = [], stock: Stock = {}, more: Parameters<typeof begin>[0] = {}) {
-  const inventory: Stock = { ...stock };
-  for (const design of weapons) inventory[itemOf(design)] = (inventory[itemOf(design)] ?? 0) + 1;
   begin({
-    panel: 'stationMenu', activeStation: 'forge', nearStations: ['forge'], unlocks: ['mining', 'smithing'], inventory,
+    panel: 'stationMenu', activeStation: 'forge', nearStations: ['forge'], unlocks: ['mining', 'smithing'],
+    inventory: { ...stock, ...counted(weapons, SATCHEL) }, armory: counted(weapons, ARMORY),
     pieces: weapons.map((design, i) => ({ id: `m${i + 1}`, condition: 100, at: SATCHEL, ...design })), ...more,
   });
   return render(h(Fragment, null, h(ForgeWindow), h(Asking)));
@@ -57,6 +64,28 @@ const has = (item: ItemId) => game().inventory[item] ?? 0;
 const under = (heading: string | RegExp) => within(screen.getByRole('heading', { name: heading }).parentElement!).queryAllByRole('listitem').map((line) => line.textContent);
 
 describe('what the window opens on', () => {
+  it('is there for whoever uses a forge, and for no other station', () => {
+    begin({ panel: 'stationMenu', activeStation: 'forge', nearStations: ['forge', 'campfire'] });
+    render(h(Panels));
+    expect(screen.getByRole('dialog', { name: 'Forge' })).toBeTruthy();
+    act(() => useGameStore.setState({ activeStation: 'campfire' }));
+    expect(screen.queryByRole('dialog', { name: 'Forge' })).toBeNull();
+  });
+
+  it('is the one in use of whatever kind they have in hand, and of any other kind that they turn to', () => {
+    const halberd = standard('halberd', 'forged');
+    open([STEEL, standard('halberd', 'base'), halberd, { ...sword({ metal: 'gold' }), at: ARMORY }]);
+    press('Halberd');
+    expect([shown, screen.getAllByText('Make it over')]).toMatchObject([halberd, [expect.anything()]]);
+    press('Sword');
+    // (what lies in the Armory is not at hand)
+    expect([...document.querySelectorAll('.fo-own b')].map((it) => it.textContent)).toEqual(['A new one', 'Forged Steel Sword of Embers']);
+    cleanup();
+    readyWeapon('halberd');
+    render(h(ForgeWindow));
+    expect(shown).toMatchObject(halberd);
+  });
+
   it('is the weapon in hand, just as it was made, with nothing to do about it yet', () => {
     open([STEEL, standard('halberd', 'base')]);
     expect(shown).toMatchObject(STEEL);
@@ -137,6 +166,16 @@ describe('deciding on a weapon', () => {
     expect(under('Beside your Knight Sword').slice(0, 3)).toEqual(['Harm 1.7 to 3.4, better', 'Stamina 8 to 6.9, better', 'Stays sharp for 0 to 40 blows, better']);
   });
 
+  it('is set beside the one it is made of, not beside the one in use, and what is better or worse has a mark', () => {
+    open([STEEL, sword({ grip: 'oak' })]);
+    press(/^Iron Sword/);
+    turnTo('Metal');
+    press(/^Gold/);
+    expect(under('Beside your Iron Sword').slice(0, 2)).toEqual(['Harm 3.1 to 3.4, better', 'Time between 0.55 to 0.59 s, worse']);
+    const marked = (line: number, by: string) => !!document.querySelector(`.fo-differs li:nth-child(${line}) [d="${by}"]`);
+    expect([marked(1, MARKS.check.line), marked(2, MARKS.warn.fill)]).toEqual([true, true]);
+  });
+
   it('says it when it costs nothing, and what is lost', () => {
     open([standard('sword', 'forged'), sword({ grip: 'leather' })]);
     turnTo('Metal');
@@ -202,6 +241,22 @@ describe('jewels', () => {
     expect([own()[0].jewels, has('ruby_clear'), has('diamond_perfect')]).toEqual([[DIAMOND], 2, 0]);
   });
 
+  it('are chosen from close by, where there is room for any', () => {
+    open([MASTERS]);
+    const seen = [near];
+    turnTo('Jewels');
+    seen.push(near);
+    turnTo('Metal');
+    seen.push(near);
+    turnTo('Weapon');
+    press(/^A new one/);
+    turnTo('Metal');
+    press(/^Star Iron/);
+    turnTo('Jewels');
+    seen.push(near);
+    expect(seen).toEqual([false, true, false, false]);
+  });
+
   it('go when there is no more room for them, the last first, and are there again when one has only looked', () => {
     open([{ ...MASTERS, jewels: [RUBY, DIAMOND] }]);
     turnTo('Metal');
@@ -231,14 +286,14 @@ describe('making it', () => {
   });
 
   it('makes a new one beside those there are, which can be taken in hand then', () => {
-    open([STEEL], { iron_bar: 3, plank: 1 });
+    open([STEEL, standard('halberd', 'base')], { iron_bar: 3, plank: 1 });
     readyWeapon('halberd');
     press(/^A new one/);
     expect([shown, under(/^Beside your/).length > 0]).toEqual([sword(), true]);
     press('Make it');
-    expect([own().map(({ id }) => id), said()]).toEqual([['m1', 'm2'], 'You have another of its kind in use.']);
+    expect([own().map(({ id }) => id), weaponInHand(), said()]).toEqual([['m1', 'm3'], 'halberd', 'You have another of its kind in use.']);
     press('Use this one');
-    expect([inHand(game().pieces, 'sword')!.id, weaponInHand(), said()]).toEqual(['m2', 'sword', 'Choose what should be different about it.']);
+    expect([inHand(game().pieces, 'sword')!.id, weaponInHand(), said()]).toEqual(['m3', 'sword', 'Choose what should be different about it.']);
     expect(screen.getAllByRole('button', { name: /sharp$/i }).map((it) => it.textContent)).toEqual(['Knight SwordIn use, sharp', 'Forged Steel Sword of EmbersSharp']);
   });
 
@@ -298,6 +353,17 @@ describe('in a small window', () => {
   });
 });
 
+describe('the pages beside the weapons', () => {
+  it('make nothing away from the forge', () => {
+    open([], { iron_ore: 9, wood: 9, iron_bar: 9, plank: 9, ruby_flawed: 2 }, { nearStations: [] });
+    for (const name of ['Jewels', 'Bars and armor']) {
+      page(name);
+      const makes = within(screen.getByRole('tabpanel')).getAllByRole('button') as HTMLButtonElement[];
+      expect([name, makes.length > 5, makes.filter((it) => !it.disabled)]).toEqual([name, true, []]);
+    }
+  });
+});
+
 describe('the page of the jewels', () => {
   it('says what each does, and cuts two into one', () => {
     open([], { ruby_flawed: 3 });
@@ -331,6 +397,7 @@ describe('the page of bars and armor', () => {
     expect([...document.querySelectorAll('.ui-set .fo-named')].map((it) => it.textContent)).toEqual([
       'Iron Bar', 'Steel Bar', 'Kingdom Shield', 'Iron Helm', 'Iron Chestplate', 'Forged Plate', 'Castle-Crested Plate', 'Sword Enchantment', 'Halberd Enchantment',
     ]);
+    expect(screen.getByText(/does 10% more harm/)).toBeTruthy();
     fireEvent.click(line('Sword Enchantment').getByRole('button'));
     expect([has('sword_rune'), (line('Sword Enchantment').getByRole('button') as HTMLButtonElement).disabled]).toEqual([1, true]);
     expect(line('Sword Enchantment').getByText('You have it already.')).toBeTruthy();

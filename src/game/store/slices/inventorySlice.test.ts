@@ -3,6 +3,7 @@ import { audio } from '@/lib/audio';
 import { useGameStore } from '../gameStore';
 import { BUY_OFFERS, SELL_PRICES, marketPriceMultiplier } from '../../data/trade';
 import { GUILDS } from '../../data/guilds';
+import { QUESTS } from '../../data/quests';
 import { RECIPES } from '../../data/recipes';
 import { buyQuote, haggleOf } from '../../data/pricing';
 import type { CharacterConfig, ItemId } from '../../types';
@@ -148,6 +149,12 @@ describe('making something several times over', () => {
     useGameStore.setState({ unlocks: ['smithing'], inventory: { ...STEEL } });
     for (let i = 0; i < 3; i++) game().craft('steel_bar');
     expect([game().inventory, game().xp.smithing]).toEqual([{ iron_bar: 1, wood: 6, steel_bar: 3 }, smithing]);
+  });
+
+  it('counts for a quest as many times as it is done', () => {
+    useGameStore.setState({ unlocks: ['mining', 'smithing'], completedQuests: QUESTS.slice(0, QUESTS.findIndex(({ id }) => id === 'forge_ahead')).map(({ id }) => id), inventory: { iron_ore: 9, wood: 9 } });
+    game().craft('iron_bar', 2);
+    expect(game().questProgress.forge_ahead.bars).toBe(2);
   });
 
   it('teaches more by the last of many than by the first, as one gets better at it on the way', () => {

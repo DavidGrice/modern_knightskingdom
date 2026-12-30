@@ -160,6 +160,7 @@ None of these is known to be felt; they matter as castles and villages grow.
 - Three files among the lists of facts make things happen. (`data/defenderOrders.ts`, `data/merchantDay.ts`, `data/merchantTeam.ts`)
 - The conversation window and the roster are each nearly 600 lines with special cases for single people. (`hud/DialoguePanel.tsx`, `hud/VillagersPanel.tsx`)
 - The slices for Tam, the story, gathering and leveling have no tests of their own, nor has the file in which villagers decide (`ai/core/Reasoner.ts`). Some 80 test files each write out the same made-up hero instead of using `src/testing/session.ts`.
+- One test fails once in a long while and passes on the next run: the prisoner who goes round the open door of Richard's Jail keeps 0.2932 m from it on the way from (55, 94), and 0.3 is asked for. Something on that way is left to chance; the test should fix it, or he should keep a little further off. (`prisoners/inmates.test.ts`, "from wherever they come")
 - The version on the front page is typed by hand and does not match the real one. (`stacks/AuthStack.tsx`)
 - `spawn` takes ten loose values and does not hand back the enemy it made. (`combat/enemyStore.ts`)
 - How guards fight and move lives in a component. Keeping one's distance from others is worked out in three ways, for villagers, guards and raiders. (`world/Defenders.tsx`, `nav/steering.ts`)

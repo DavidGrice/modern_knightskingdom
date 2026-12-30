@@ -4,7 +4,7 @@ import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Color, type Group } from 'three';
 import { seatsIn, PLANS, standard, type Design } from '@/game/crafting/designs';
-import { CUTS, OF_CUT, OF_STONE, STONES, type Jewel } from '@/game/crafting/jewels';
+import { CUTS, jewelItem, JEWELS, OF_CUT, OF_STONE, STONES, type Jewel } from '@/game/crafting/jewels';
 import { GRIPS, METALS, OF_GRIP, OF_METAL } from '@/game/crafting/materials';
 import { changes, describe } from '@/game/crafting/words';
 import { FIGHTS, worthOf } from '@/game/crafting/worth';
@@ -67,13 +67,13 @@ function Stage({ designs, turn, hour, height }: { designs: readonly Design[]; tu
 const named = <T extends string>(ids: readonly T[], name: (id: T) => string) => ids.map((id) => ({ id, name: name(id) }));
 const Row = ({ children }: { children: ReactNode }) => <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2.5rem', alignItems: 'start', padding: '2.5rem' }}>{children}</div>;
 
-/** the page's address may say what to begin with: /bench?kind=halberd&plan=crested&metal=star&grip=oak&turn=0.8 */
+/** the page's address may say what to begin with: /bench?kind=halberd&plan=crested&metal=star&grip=oak&jewels=ruby_clear,emerald_perfect&turn=0.8 */
 function asked(): { design: Design; turn: number | null } {
   const of = new URLSearchParams(window.location.search);
   const one = <T extends string>(name: string, among: readonly T[], or: T) => among.find((id) => id === of.get(name)) ?? or;
   const kind = one('kind', WEAPON_SLOTS, 'sword'), plan = one('plan', MELEE_TIER_ORDER, 'base');
   return {
-    design: { ...standard(kind, plan), metal: one('metal', METALS, PLANS[plan].metal), grip: one('grip', GRIPS, 'plain') },
+    design: { ...standard(kind, plan), metal: one('metal', METALS, PLANS[plan].metal), grip: one('grip', GRIPS, 'plain'), jewels: (of.get('jewels') ?? '').split(',').flatMap((id) => JEWELS.filter((jewel) => jewelItem(jewel) === id)) },
     turn: of.has('turn') ? Number(of.get('turn')) : null,
   };
 }
@@ -81,7 +81,7 @@ function asked(): { design: Design; turn: number | null } {
 export default function Bench() {
   const first = useMemo(asked, []);
   const [chosen, setChosen] = useState<Omit<Design, 'jewels'>>(first.design);
-  const [seats, setSeats] = useState<readonly (Jewel | null)[]>([null, null, null]);
+  const [seats, setSeats] = useState<readonly (Jewel | null)[]>(() => [...first.design.jewels, null, null, null].slice(0, 3));
   const [turn, setTurn] = useState(first.turn);
   const [hour, setHour] = useState(0.42);
   const design: Design = { ...chosen, jewels: seats.slice(0, seatsIn(chosen)).filter((jewel) => jewel !== null) };
