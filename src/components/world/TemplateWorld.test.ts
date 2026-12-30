@@ -8,18 +8,25 @@ import { FOLLOW_LEADER } from '@/ai/actions/followLeader';
 import { Agent } from '@/ai/core/Agent';
 import { stepLocomotion } from '@/ai/core/Locomotion';
 import { placeCamera } from '@/components/fps/cameraRig';
+import { BRICK } from '@/game/brickwork/lay';
 import { hollowAt } from '@/game/brickwork/rock';
+import { gameClock } from '@/game/clock';
 import { stepBolt, type Bolt } from '@/game/combat/projectiles';
+import { STONES, type Stone } from '@/game/crafting/jewels';
 import { DEFAULT_KEYBINDS } from '@/game/data/keybinds';
-import { EYE_HEIGHT } from '@/game/data/world';
+import { EYE_HEIGHT, PLAYER_RADIUS } from '@/game/data/world';
 import { OWN_DESTINATIONS, TEMPLATE_ARRIVAL_SPAWN } from '@/game/data/worlds';
 import { LAND, landAt, WOODS as HILL_WOODS } from '@/game/deeps/land';
-import { CHAMBERS, heightOf, LAKE, STUD, TOWER } from '@/game/deeps/plan';
-import { EAST, NORTH, WEST } from '@/game/facing';
+import { looseIn, spotBy } from '@/game/deeps/loose';
+import { CHAMBERS, CRYSTALS, heightOf, LAKE, STUD, TOWER } from '@/game/deeps/plan';
+import { EAST, NORTH, SOUTH, WEST } from '@/game/facing';
 import { LAND_HALF, WOODS as GARDEN_WOODS } from '@/game/gardens/land';
 import { CELLS, ENTRANCE, mazeOf, MIDDLE, middleOf } from '@/game/gardens/maze';
-import { DRESSING, FOUNTAIN, GROUNDS, HEDGE, MAZE, METRES } from '@/game/gardens/plan';
+import { DRESSING, FOUNTAIN, GROUNDS, HEDGE, MAZE, METRES, TERRACE } from '@/game/gardens/plan';
+import { SINKING, tendMaze } from '@/game/gardens/today';
 import { getMountedRegion, goByFloorOf, groundOnTheWay, groundYIn, isBeneath, visitedGroundAt } from '@/game/ground';
+import { findTarget } from '@/game/interaction/findTarget';
+import { looseJewels } from '@/game/interaction/jewels';
 import { getNavGrid } from '@/game/nav/registry';
 import { theDeeps } from '@/game/ownPlaces';
 import { walk } from '@/game/playerPhysics/locomotion';
@@ -144,6 +151,15 @@ describe("the Queen's Gardens, for whoever comes there", () => {
     expect(after.y).toBeCloseTo(METRES.plate / 2, 2); // on the stones of the walk
   });
 
+  it('go up the stairs of the terrace, one step after the other, to whoever stands up there for the view', () => {
+    stand(0, METRES.plate / 2, -8);
+    const { y, z } = go(NORTH, 5), top = (TERRACE.high * BRICK + 1) * METRES.plate;
+    expect(y).toBeCloseTo(top, 2);
+    expect(z).toBeLessThan((TERRACE.z + TERRACE.d) * METRES.stud - 1);
+    const { x } = go(WEST, 3);
+    expect(x).toBeLessThan((TERRACE.x + 8) * METRES.stud);
+  });
+
   it('have hedges that nobody gets through: of another maze every day', () => {
     const [x, z] = [MAZE.x * METRES.stud, MAZE.z * METRES.stud], y = HEDGE * 3 * METRES.plate / 2, high = { r: 0.05, low: y, high: y + 0.1 };
     const room = (dx: number, dz: number) => roomFor(within(solidsIn('queens-gardens'), origin.x + x + dx, origin.z + z + dz, 1), [], origin.x + x + dx, origin.z + z + dz, high);
@@ -200,6 +216,28 @@ describe("what stands in the Queen's Gardens, and who walks in them", () => {
         }
       }
     }
+  });
+
+  it('come straight out of the maze once the hedges have sunk for whoever found the King, and so does the player', async () => {
+    const grid = getNavGrid('queens-gardens'), hedges = mounted.scene.getObjectByName('the hedges that sink')!, day = game().dayCount;
+    const [king, out] = [{ x: middle(MIDDLE).x, z: middle(MIDDLE).z + 3 }, { x: middle(ENTRANCE).x, z: middle(ENTRANCE).z + 6 }], far = Math.hypot(king.x - out.x, king.z - out.z);
+    const long = () => { grid.recentre(king.x, king.z); grid.rebuild(); const way = [king, ...grid.findPath(king.x, king.z, out.x, out.z) ?? []]; return way.slice(1).reduce((sum, { x, z }, i) => sum + Math.hypot(x - way[i].x, z - way[i].z), 0); };
+    await mounted.frames(2);
+    expect([hedges.position.y, hedges.visible]).toEqual([expect.closeTo(0, 6), true]);
+    stand(king.x - origin.x, METRES.plate, king.z - origin.z);
+    expect(go(SOUTH, 6).z).toBeLessThan(middleOf(ENTRANCE).z + MAZE.z * METRES.stud - 12);
+    tendMaze(game(), king.x, king.z);
+    expect(game().places.maze).toBe(day);
+    gameClock.advance(SINKING / 2000);
+    await mounted.frames(2);
+    expect(hedges.position.y).toBeLessThan(-1);
+    gameClock.advance(SINKING / 1000);
+    await mounted.frames(2);
+    expect(hedges.visible).toBe(false);
+    expect(new THREE.Box3().setFromObject(hedges).max.y).toBeLessThan(METRES.plate);
+    expect(long()).toBeLessThan(far * 1.3);
+    stand(king.x - origin.x, METRES.plate, king.z - origin.z);
+    expect(go(SOUTH, 8).z).toBeGreaterThan(out.z - origin.z);
   });
 
   it.each(['full', 'simplified'] as const)('keep up with the player who runs through the maze, whether he sees them or not (%s steering)', async (steering) => {
@@ -376,6 +414,55 @@ describe('the Jewel Deeps, for whoever comes there', () => {
     expect(trees(...yard)).toBeGreaterThan(200);
     expect(trees(...mouth)).toBeGreaterThan(200);
     expect(trees((LAKE.x + 2) * STUD, heightOf(LAKE.floor) + 0.5, TOWER.z * STUD)).toBe(0); // (where the daylight falls in)
+  });
+
+  it('have a loose jewel that one gets to and can dig out, by whichever cluster it lies', async () => {
+    const at = ({ x, z }: { x: number; z: number }) => ({ x: origin.x + x, z: origin.z + z }), solids = () => solidsIn('jewel-deeps');
+    const offered = (from: { x: number; z: number }, to: THREE.Vector3Like) => {
+      const camera = new THREE.PerspectiveCamera();
+      camera.position.set(from.x, groundYIn('jewel-deeps', from.x, from.z) + EYE_HEIGHT, from.z);
+      camera.lookAt(to.x, to.y, to.z);
+      camera.updateMatrixWorld();
+      return findTarget({ camera, pos: { current: camera.position.clone() } }, game());
+    };
+    const change = (dug: Partial<Record<Stone, number>>, inventory = {}) => mounted.change(() => useGameStore.setState({ dayCount: 1000, places: { maze: -1, thanked: -1, dug }, inventory }));
+    for (const jewel of STONES) {
+      const room = CHAMBERS[jewel], floor = visitedFloor(room.x + (jewel === 'emerald' ? -15 : jewel === 'diamond' ? 0 : 15), room.z + (jewel === 'diamond' ? 13 : 0));
+      // all of the chamber that somebody as broad as the player gets to from the way in
+      const CELL = 0.2, start = { x: playersCell(jewel === 'emerald' ? room.x - 15 : jewel === 'diamond' ? room.x : room.x + 15), z: playersCell(jewel === 'diamond' ? room.z + 13 : room.z) };
+      function playersCell(studs: number): number { return Math.round(studs * STUD / CELL); }
+      const been = new Map([[`${start.x} ${start.z}`, start]]);
+      for (const cell of been.values()) {
+        for (const [i, k] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const next = { x: cell.x + i, z: cell.z + k }, { x, z } = at({ x: next.x * CELL, z: next.z * CELL });
+          if (been.has(`${next.x} ${next.z}`) || Math.abs(next.x * CELL / STUD - room.x) > room.rx + 3 || Math.abs(next.z * CELL / STUD - room.z) > room.rz + 3) continue;
+          if (groundAt(next.x * CELL, next.z * CELL) !== null && roomFor(within(solids(), x, z, 1), [], x, z, { r: PLAYER_RADIUS, low: floor + 0.5, high: floor + 1.7 })) been.set(`${next.x} ${next.z}`, next);
+        }
+      }
+      const stands = [...been.values()].map((cell) => at({ x: cell.x * CELL, z: cell.z * CELL }));
+      expect(stands.length, jewel).toBeGreaterThan(800);
+      for (const cluster of CRYSTALS.filter((one) => one.jewel === jewel && spotBy(one))) {
+        const spot = spotBy(cluster)!, { x, z } = at(spot), y = spot.y + 0.4, name = `${jewel} ${cluster.x} ${cluster.z}`;
+        const day = Array.from({ length: 400 }, (_, i) => i).find((dug) => looseIn(jewel, { dug: { [jewel]: dug } }).by === cluster)!;
+        expect(day, name).toBeDefined(); // (each has its turn)
+        await change({ [jewel]: day }, { pickaxe: 1 });
+        // nothing solid is between it and the eyes of whoever stands before it
+        const isSeen = (from: { x: number; z: number }) => [0.3, 0.45, 0.6, 0.75].every((part) => {
+          const [mx, mz] = [from.x + (x - from.x) * part, from.z + (z - from.z) * part];
+          return roomFor(within(solids(), mx, mz, 1), [], mx, mz, { r: 0.05, low: spot.y + 0.4, high: spot.y + 1.6 * (1 - part) + 0.4 });
+        });
+        const before = stands.filter((from) => { const far = Math.hypot(from.x - x, from.z - z); return far > 0.8 && far < 2.4 && isSeen(from); });
+        expect(before.length, name).toBeGreaterThan(8);
+        for (const from of before) expect(offered(from, { x, y, z }), name).toMatchObject({ id: jewel, kind: 'dig', actionable: true });
+      }
+    }
+    await change({});
+    const [{ x, z }] = [at(spotBy(looseIn('ruby', game().places).by)!)];
+    expect(offered({ x: x + 1, z }, { x, y: heightOf(CHAMBERS.ruby.floor) + 0.4, z })).toMatchObject({ actionable: false, label: 'You need a pickaxe' });
+    stand(x - origin.x, landAt(CHAMBERS.ruby.x, CHAMBERS.ruby.z) + 1, z - origin.z);
+    go(NORTH, 0.05);
+    expect(isBeneath()).toBe(false);
+    expect(looseJewels(game())).toEqual([]); // (nobody digs for it from up on the hill)
   });
 
   it('are walked by others on the floor that the player is on', () => {

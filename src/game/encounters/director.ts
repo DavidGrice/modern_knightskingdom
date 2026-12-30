@@ -16,6 +16,7 @@ import { onSessionReset } from '../store/sessionHooks';
 import { useGameStore, type GameState } from '../store/gameStore';
 import { DECK } from './deck';
 import { isAbove, stepFolk, stepThing, useRoad } from './folk';
+import { forgetKeepers, isKept, stepKeepers } from './keepers';
 import { roadNow } from './now';
 import { forgetPassers, stepPassers } from './passers';
 import { pickMeeting } from './picker';
@@ -47,6 +48,7 @@ function clear(forgotten = false): void {
   scene?.drop(forgotten);
   scene = null;
   forgetPassers();
+  forgetKeepers();
   if (useRoad.getState().talk) closeTalk();
 }
 
@@ -73,10 +75,12 @@ export function begin(meeting: Meeting | null): boolean {
 export function stepRoads(dt: number): void {
   const st = useGameStore.getState(), where = st.destination ?? null;
   if (where !== world) { if (scene) wait = untilNext(); clear(); world = where; }
-  if (!traveled(where) || st.interior) return;
+  if (st.interior || !(traveled(where) || isKept(where))) return;
   const { folk, things } = useRoad.getState();
   for (const f of folk) stepFolk(f, dt);
   for (const t of things) stepThing(t);
+  // (where there are people of its own, nobody else comes by)
+  if (isKept(where)) { stepKeepers(where, dt); return; }
   if ((since += dt) < STEP) return;
   const passed = since;
   since = 0;

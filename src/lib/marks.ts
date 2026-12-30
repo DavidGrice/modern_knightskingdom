@@ -78,6 +78,7 @@ export const MARKS = {
   },
   iron: { of: 'steel', fill: 'M2.5 18l3-6.5h13l3 6.5zM7 11l2-4.5h6L17 11z', cut: 'M5 15h14' },
   gold: { of: 'or', fill: 'M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19z', cut: 'M8 15.5V9l4 3 4-3v6.5zM8 17.3h8' },
+  jewel: { of: 'gules', fill: 'M6.5 4h11L22 9.5 12 21 2 9.5z', cut: 'M2.6 9.5h18.8M7 4.4l1.6 5.1L12 20l3.4-10.5L17 4.4' },
   coin: { of: 'or', fill: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z', cut: 'M12 7.5v9M9 9.5h4.5a1.8 1.8 0 0 1 0 3.6H10' },
   herb: {
     of: 'vert',

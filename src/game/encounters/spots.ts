@@ -47,9 +47,9 @@ export function level(world: string | null, { x, z }: Spot, about = 2.5): boolea
 }
 
 /** whether the player would not see somebody turn up there: it is behind them, too far off, or something is in the way */
-export function unseen(world: string | null, spot: Spot): boolean {
+export function unseen(world: string | null, spot: Spot & { lift?: number }): boolean {
   const { x, y, z, yaw } = playerState, dx = spot.x - x, dz = spot.z - z, far = Math.hypot(dx, dz);
-  return far > FAR || (-dx * Math.sin(yaw) - dz * Math.cos(yaw)) / (far || 1) < 0.25 || !inSight({ x, y, z }, onGround(world, spot), world);
+  return far > FAR || (-dx * Math.sin(yaw) - dz * Math.cos(yaw)) / (far || 1) < 0.25 || !inSight({ x, y, z }, { x: spot.x, y: onGround(world, spot).y + (spot.lift ?? 0), z: spot.z }, world);
 }
 
 /** A berth between `min` and `max` metres from the player that nobody sees, in reach and `fit`: on one of the ways of the

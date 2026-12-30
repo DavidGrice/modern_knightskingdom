@@ -43,6 +43,13 @@ const TRADES: readonly { what: string; garb: Garb; bound: readonly string[] }[] 
 
 let about: Passer[] = [], next = 3;
 
+/** whether the player is so near to somebody, on his feet and before their eyes, that they greet him */
+export const isMet = (world: string | null, f: Folk): boolean => away(f) <= GREETS && !playerState.riding && !unseen(world, f);
+export function greet(f: Folk, words: string, rnd: () => number = Math.random): void {
+  gesture(f, rnd() < 0.5 ? 'anim_r_greet1' : 'anim_r_greet2', 1.8);
+  callOut(f.name, words);
+}
+
 export function forgetPassers(): void {
   removeFolk(about.map((p) => p.folk));
   about = [];
@@ -96,10 +103,9 @@ export function stepPassers(world: string | null, passed: number, rnd: () => num
     about = about.filter((p) => !gone.includes(p));
   }
   for (const p of about) {
-    if (p.greeted || away(p.folk) > GREETS || playerState.riding || unseen(world, p.folk)) continue;
+    if (p.greeted || !isMet(world, p.folk)) continue;
     p.greeted = true;
-    gesture(p.folk, rnd() < 0.5 ? 'anim_r_greet1' : 'anim_r_greet2', 1.8);
-    callOut(p.folk.name, `${hail()}, ${rnd() < 0.5 ? 'traveler' : 'friend'}.`);
+    greet(p.folk, `${hail()}, ${rnd() < 0.5 ? 'traveler' : 'friend'}.`, rnd);
   }
   if ((next -= passed) > 0 || majorEventOn() || about.length >= most) return;
   next = NEXT_IN[0] + rnd() * (NEXT_IN[1] - NEXT_IN[0]);

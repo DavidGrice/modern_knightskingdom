@@ -211,6 +211,13 @@ export const HAPPENINGS: Readonly<Record<HappeningKind, Told>> = {
     self: () => saying('I live here now, and nobody has sent me away yet. I take that as a good sign.', 'You are welcome here.', 'I will write that down. Or I would, if I had thought of bringing a pen.', 'people'),
     road: (h) => `They tell me that ${some(h)} lives at your homestead now. Be good to them. A new roof is a strange thing for the first week.`,
   },
+  kingFound: {
+    chronicle: () => "You found King Leo in the middle of the maze in the Queen's Gardens.",
+    village: [
+      () => saying("They say that you got to the middle of the Queen's maze. My cousin went in on a Tuesday and came out on a Friday.", 'Did your cousin find the King?', 'My cousin found a bench, and was very glad of it.', 'crown'),
+    ],
+    road: () => "I hear that you found the King in the Queen's maze. I once found the way out of it, but that was the way in.",
+  },
   founded: {
     chronicle: (h) => `You founded a settlement at ${there(h)}.`,
     village: [

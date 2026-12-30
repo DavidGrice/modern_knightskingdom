@@ -21,6 +21,7 @@ import { onSessionReset } from './store/sessionHooks';
 import { fishingState, tickFishing } from './fishing';
 import { tickBuildChallenge } from './buildChallenge';
 import { tendCastle } from './castleGates';
+import { tendMaze } from './gardens/today';
 import { playerState } from './playerState';
 import { refreshFort } from './fort';
 import { stationsInReach } from './stations';
@@ -105,7 +106,7 @@ export function tickWorldHeld(
  *  finishes on this very frame is named at the next sweep — while the store actions read the store as it stands.
  *  (No panel waits for that: the store looks for the stations in reach again whenever a crafting panel opens.) */
 export function sweepWorld(
-  st: Pick<Store, 'buildings' | 'destination' | 'setNearStations' | 'tickRespawns' | 'tickPlots' | 'tickVillagers' | 'checkVillagerArrival'>,
+  st: Pick<Store, 'buildings' | 'destination' | 'dayCount' | 'places' | 'findKing' | 'setNearStations' | 'tickRespawns' | 'tickPlots' | 'tickVillagers' | 'checkVillagerArrival'>,
   px: number,
   pz: number,
 ) {
@@ -118,6 +119,7 @@ export function sweepWorld(
   // (while a picture is taken, by where the player stands, and not by the camera, which flies off)
   const { x, z } = playerState.photoFrom ?? { x: px, z: pz };
   tendCastle(st.destination, x, z);
+  tendMaze(st, x, z);
   st.tickRespawns();
   st.tickPlots(WORLD_SWEEP_S);
   st.tickVillagers(WORLD_SWEEP_S);

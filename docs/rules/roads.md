@@ -2,7 +2,7 @@
 
 Travelers, robbers and what one finds by the wayside: `src/game/encounters/`, drawn by `components/encounters/`. `types.ts` lists what each file is for.
 
-- **Two kinds.** Passers-by (`passers.ts`) are always about by day: they greet you, tell you what is really so in this realm (`news.ts`), and want nothing. A meeting (`deck/`) comes now and then, one at a time, and something is decided in it.
+- **Two kinds.** Passers-by (`passers.ts`) are always about by day: they greet you, tell you what is really so in this realm (`news.ts`), and want nothing. A meeting (`deck/`) comes now and then, one at a time, and something is decided in it. In the places the game has laid itself there are neither, but people who are always there: [own-places.md](own-places.md).
 - **A new meeting** is one `Meeting` in a file of `deck/` and a row in `deck/index.ts`. It says how likely it is (`chance`), how many days it rests, whether it is `calm` or `tense`, and sets itself up in `begin(s)`. Everything it does goes through the scene `s`: put somebody there, let them walk, wave and speak, offer a talk, give and take, fight. `deck.test.ts` then tries every answer of it, with a full satchel and an empty one.
 - **What is said has to be so** where and when it is said, for this is what makes the road seem alive. Greet with `hail()`, which knows the hour, ask `whereIs` where a band lies up, `landmarksIn` whom the player can know of already, and count the people who say "we".
 - **The window** (`components/encounters/Meeting.tsx`) knows nothing of the road: `openTalk` gives it who speaks, the pages, and its title. The player's own people speak in it too ([village.md](village.md)).

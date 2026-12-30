@@ -4,6 +4,7 @@
 //   spots.ts     where there is room for something, out of the player's sight
 //   onTheRoad.ts whoever is there now, and what stands beside the road
 //   folk.ts      how they walk, stand and wave
+//   keepers/     who is always there, in the places the game has laid itself
 //   passers.ts   the ordinary travelers, who are always about, and what they have to tell (news.ts)
 //   deck/        the meetings: what each is, who is in it, all that is said
 //   picker.ts    which of them it is to be, and when
@@ -57,8 +58,12 @@ export interface Folk extends NavAgent, Watch, OnFoot {
   what: string;
   look: FigureLook;
   arms?: Arms;
+  /** what they work with, in their right hand */
+  tool?: 'pickaxe';
   /** both arms up before them, both hands bound, or sitting on a bench */
   held?: 'handsUp' | 'bound' | 'seated';
+  /** how high what they sit on is over the ground (metres), if it is not a bench of the road's */
+  seat?: number;
   region: string | null;
   /** the way they look when nobody is by */
   post: number;

@@ -71,9 +71,10 @@ function Somebody({ of: f }: { of: Folk }) {
   const group = useRef<Group>(null), [rig, setRig] = useState<RiggedMinifig | null>(null);
   const gait = useRef({ pace: 0, still: 0 });
   const [play, setPlay] = useState(() => playOf(f, 0)), [held, setHeld] = useState(f.held), [arms, setArms] = useState(f.arms), seen = useRef(play);
+  const holds = f.tool ? { weapon: f.tool, shield: false } : arms;
   const place = (dt = 1) => {
     // (what they sit on is nothing to stand on)
-    const y = f.held === 'seated' ? groundYIn(f.region, f.x, f.z) + MADE.bench[1] - UNDER_THE_SEAT : f.y ?? footing(f.region, f, dt);
+    const y = f.held === 'seated' ? groundYIn(f.region, f.x, f.z) + (f.seat ?? MADE.bench[1]) - UNDER_THE_SEAT : f.y ?? footing(f.region, f, dt);
     group.current?.position.set(f.x, y, f.z);
     group.current?.rotation.set(0, figureTurn(f.yaw), 0);
   };
@@ -92,7 +93,7 @@ function Somebody({ of: f }: { of: Folk }) {
     <>
       <group ref={group}>
         <RiggedFigure config={f.look} stance={held ? STANCES[held] : null} onReady={setRig} {...play} />
-        {rig && arms && <Armed rig={rig} arms={arms} crest="lion" />}
+        {rig && holds && <Armed rig={rig} arms={holds} crest="lion" />}
       </group>
       {rig && held === 'bound' && <Bonds of={f} rig={rig} />}
     </>

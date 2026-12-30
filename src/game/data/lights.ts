@@ -28,9 +28,13 @@ export const LIGHTS = {
   workbench: { colour: '#ffe6b0', bright: 7, reach: 6, shadows: false },
 } as const satisfies Record<string, Light>;
 
-/** Crystals in the rock, by their jewel: in its color, but no wall is to be lost in it. */
-export const CRYSTAL_LIGHTS = Object.fromEntries(Object.entries({ ruby: '#ff8a80', sapphire: '#7fa8ff', emerald: '#7fe8a4', diamond: '#d8eaff' })
-  .map(([stone, colour]): [string, Light] => [stone, { colour, bright: 14, reach: 14, shadows: false }])) as Readonly<Record<Stone, Light>>;
+/** by their jewel: in its color, but no wall is to be lost in it */
+const ofStones = (how: Omit<Light, 'colour'>) => Object.fromEntries(Object.entries({ ruby: '#ff8a80', sapphire: '#7fa8ff', emerald: '#7fe8a4', diamond: '#d8eaff' })
+  .map(([stone, colour]): [string, Light] => [stone, { ...how, colour }])) as Readonly<Record<Stone, Light>>;
+/** crystals in the rock */
+export const CRYSTAL_LIGHTS = ofStones({ bright: 14, reach: 14, shadows: false });
+/** a jewel that has come loose from them, whenever it flashes up */
+export const GLINTS = ofStones({ bright: 6, reach: 4, shadows: false });
 
 /** A flame that is part of one of the original's models, by how tall it is (metres): 0.42 is our own torch's, those on a castle are
  *  three times as tall, and those on the toys of the workshop's table a tenth. */

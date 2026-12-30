@@ -19,7 +19,7 @@ import { isBedtime, isWorkingHours, JOB_BY_ID, JOB_NODE_KIND, livesIn } from './
 import { TOPICS, type Life, type Saying } from './data/villageTalk';
 import { defenderState } from './defenders';
 import { inTalk } from './encounters/folk';
-import { closeTalk, openTalk, type Pages } from './encounters/talk';
+import { closeTalk, openTalk, sayings } from './encounters/talk';
 import type { Choice } from './encounters/types';
 import { nameOfWorld } from './encounters/ways';
 import { seasonOf, worldEnv } from './env';
@@ -130,19 +130,10 @@ export function talkTo(id: string): void {
   if (!who || !hasTime(who)) return;
   const words = wordsOf(who, st), { hour } = lifeOf(who, st), { time } = worldEnv, name = st.character?.name;
   const hello = `${hour === 'night' ? 'A late hour to be out' : time < 0.5 ? 'Good morning' : time < 0.75 ? 'Good day' : 'Good evening'}${name ? `, ${name}` : ''}.`;
-  const more = (n: number): Choice[] => (n + 1 < words.length ? [{ words: n ? 'And what else?' : 'What else is there?', mark: 'horn', does: () => `${n + 1}` }] : []);
-  const pages: Pages = {};
-  words.forEach(({ says, answer }, n) => {
-    pages[n] = () => ({
-      words: n ? says : `${hello} ${says}`,
-      choices: [...(answer ? [{ words: answer.words, mark: answer.mark, does: () => { gestures(who, PLEASED); return `back${n}`; } }] : []), ...more(n), LEAVE],
-    });
-    if (answer) pages[`back${n}`] = () => ({ words: answer.back, choices: [...more(n), LEAVE] });
-  });
   talking = id;
   gestures(who, HELLO);
   audio.play('villager', 0.8, false);
-  openTalk({ id: who.id, name: who.name, what: whatIs(who), look: villagerConfig(who) }, pages, '0', `At ${nameOfWorld(livesIn(who))}`);
+  openTalk({ id: who.id, name: who.name, what: whatIs(who), look: villagerConfig(who) }, sayings(words, hello, LEAVE, () => gestures(who, PLEASED)), '0', `At ${nameOfWorld(livesIn(who))}`);
 }
 
 /** Somebody whom the player is talking to, and the gesture that they make, if they make one just now; null for everybody else. */

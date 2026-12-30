@@ -7,6 +7,7 @@ Short pages, one per subject. Each says how something is done here, where it liv
 | [scale.md](scale.md) | the size of any model, or placing one somewhere |
 | [drawing.md](drawing.md) | models, colors, light, shadows, fire, flags, sky, grass, shaders |
 | [pieces.md](pieces.md) | building pieces, building sites, gates and doors, the build view's ghosts, places laid of bricks |
+| [own-places.md](own-places.md) | the Queen's Gardens and the Jewel Deeps: what one can do there, and who is there |
 | [solids.md](solids.md) | what stops people and shots, where guards stand, ladders |
 | [engines.md](engines.md) | siege engines, carts, and which way a piece looks |
 | [figures.md](figures.md) | figures, their looks, hands, weapons and animations |

@@ -29,8 +29,11 @@ const batchesOf = memoFor((bricks: readonly Brick[]): { key: string; url: string
 /** How far off studs still are in the round (metres), and to where they are as high as they are; how far the camera goes before
  *  they are looked for again, the side of the squares they are kept in, and how many there can be. */
 const NEAR = 15, WHOLE = 7, STEP = 1.5, SQUARE = 4, MOST = 6000;
-/** the studs of all of it, by the squares they are in */
-const squaresOf = memoFor((bricks: readonly Brick[]) => groupBy(studsOn(bricks), ({ x, z }) => `${Math.floor(x / SQUARE)} ${Math.floor(z / SQUARE)}`));
+/** the studs of all of it, by the squares they are in, and how many of them there is to be room for */
+const squaresOf = memoFor((bricks: readonly Brick[]) => {
+  const studs = studsOn(bricks);
+  return { squares: groupBy(studs, ({ x, z }) => `${Math.floor(x / SQUARE)} ${Math.floor(z / SQUARE)}`), many: Math.min(MOST, studs.length) };
+});
 const SHAPE = new THREE.CylinderGeometry(STUD.r, STUD.r, STUD.h, 12).translate(0, STUD.h / 2, 0);
 
 /** Their plastic, in which they are the flatter the farther off they are, so that nobody sees them come or go. */
@@ -45,7 +48,7 @@ const PLAIN = new StudMaterial(PLASTIC);
 const _eye = new THREE.Vector3(), _row = new THREE.Matrix4(), _tint = new THREE.Color();
 
 function Studs({ of }: { of: readonly Brick[] }) {
-  const mesh = useRef<THREE.InstancedMesh>(null), last = useRef<{ of: unknown; eye: THREE.Vector3 } | null>(null), squares = squaresOf(of);
+  const mesh = useRef<THREE.InstancedMesh>(null), last = useRef<{ of: unknown; eye: THREE.Vector3 } | null>(null), { squares, many } = squaresOf(of);
   useFrame(({ camera }) => {
     const m = mesh.current;
     if (!m) return;
@@ -68,7 +71,7 @@ function Studs({ of }: { of: readonly Brick[] }) {
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
   });
   return (
-    <instancedMesh ref={mesh} args={[SHAPE, PLAIN, MOST]} count={0} raycast={() => null} receiveShadow frustumCulled={false} dispose={null} />
+    <instancedMesh ref={mesh} args={[SHAPE, PLAIN, many]} count={0} raycast={() => null} receiveShadow frustumCulled={false} dispose={null} />
   );
 }
 
@@ -84,7 +87,7 @@ export default function Brickwork({ of, look, casts }: { of: readonly Brick[]; l
       {batchesOf(of).map(({ key, url, painted, nodes }) => (
         <Suspense key={key} fallback={null}><InstancedProp url={url} painted={painted} look={look} casts={casts} nodes={nodes} /></Suspense>
       ))}
-      {!look && <Studs of={of} />}
+      {!look && squaresOf(of).many > 0 && <Studs of={of} />}
     </>
   );
 }
