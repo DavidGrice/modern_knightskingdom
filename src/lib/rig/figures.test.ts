@@ -75,11 +75,12 @@ describe("a figure's file taken into the frame of a bone", () => {
 });
 
 describe('what the figures hold and wear', () => {
-  it('is in the hand that has it in the original: a bow, its arrow and a shield in the left, all else in the right; what is worn is on the head', () => {
-    const LEFT: Mould[] = ['bow', 'arrow', 'lionshield', 'bullshield'], WORN: Mould[] = ['helmet', 'hood'];
+  it('is in the hand that has it in the original: a bow, its arrow and a shield in the left, all else in the right; what is worn is on the head or the body', () => {
+    const LEFT: Mould[] = ['bow', 'arrow', 'lionshield', 'bullshield'];
+    const WORN: Partial<Record<Mould, RigBone>> = { helmet: 'head', hood: 'head', horns: 'head', knightly: 'body', gilded: 'body', royal: 'body' };
     for (const [mould, [name, part]] of Object.entries(MOULDS) as [Mould, readonly [keyof typeof table, number]][]) {
-      const figure = table[name] as unknown as FigureInFile;
-      if (WORN.includes(mould)) expect(figure.head!.parts, mould).toContain(part);
+      const figure = table[name] as unknown as FigureInFile, on = WORN[mould];
+      if (on) expect(figure[on]!.parts, mould).toContain(part);
       else expect(figure[LEFT.includes(mould) ? 'lefthand' : 'righthand']!.holds, mould).toContain(part);
     }
   });

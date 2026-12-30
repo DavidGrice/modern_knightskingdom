@@ -1,8 +1,10 @@
 import { createElement } from 'react';
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { meshesOf } from '@/lib/meshesOf';
 import { bareRig } from '@/testing/figure';
 import { mountScene, type Mounted } from '@/testing/scene';
+import type { ChestplateTier } from '@/game/types';
 import { Armour } from './armor';
 
 const named = (name: string) => Object.assign(new THREE.MeshPhongMaterial(), { name });
@@ -21,6 +23,9 @@ const king = () => {
   rig.joints.head.add(face, crown);
   return { rig, face, crown };
 };
+
+/** what somebody has on his body bone that is to be seen, by name */
+const seenOn = (bone: THREE.Object3D) => meshesOf(bone).filter(({ visible }) => visible).map(({ name }) => name);
 
 const helmeted = (rig: ReturnType<typeof bareRig>) => mountScene(createElement(Armour, { rig, helmet: true, plate: null }));
 
@@ -44,5 +49,20 @@ describe('a helmet', () => {
     world = null;
     expect([face.visible, crown.visible]).toEqual([true, true]);
     expect(rig.joints.head.children).toHaveLength(at);
+  });
+});
+
+describe('a plate', () => {
+  it("is another chest in place of his own, of its tier's; and taken off, his own is there again", async () => {
+    const rig = bareRig(), { body } = rig.joints;
+    body.add(Object.assign(new THREE.Mesh(), { name: 'his own' }));
+    const worn = (plate: ChestplateTier | null) => createElement(Armour, { rig, helmet: false, plate });
+    for (const [plate, chest] of [['iron', 'knightly'], ['forged', 'gilded'], ['crested', 'royal']] as const) {
+      world = await mountScene(worn(plate));
+      expect(seenOn(body)).toEqual([chest]);
+      await world.unmount();
+      world = null;
+      expect(seenOn(body)).toEqual(['his own']);
+    }
   });
 });
