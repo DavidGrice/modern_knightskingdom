@@ -18,6 +18,7 @@ class TreeMaterial extends THREE.MeshLambertMaterial {
   /** (what `Material.clone` makes it with is nothing: it copies the rest into it) */
   constructor(card: THREE.Texture | null = null) {
     super({ map: card && cutOut(card), alphaTest: 0.5, side: THREE.DoubleSide });
+    this.defines = { LIT_ALL_ROUND: '' }; // (by a fire at its foot too, which does not shine down on it: lib/lamps.ts)
   }
 
   override onBeforeCompile(shader: Pick<THREE.WebGLProgramParametersWithUniforms, 'fragmentShader'>): void {

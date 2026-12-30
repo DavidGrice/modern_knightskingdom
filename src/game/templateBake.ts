@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { isCloth, scaleWaves } from '@/lib/cloth';
+import { isFlame } from '@/lib/flames';
 import { isTree } from '@/lib/landscape';
 import { materialsOf, meshesOf } from '@/lib/meshesOf';
 import { UNIT } from '@/lib/scale';
@@ -104,6 +105,9 @@ function resize(mesh: THREE.Mesh, things: readonly ReturnType<typeof onTheGround
   mesh.geometry = resized;
   resized.boundingBox = resized.boundingSphere = null;
   if (isCloth(mesh)) scaleWaves(resized, theirs, times);
+  // (a flame knows of each of its corners how far that is from its middle)
+  const flame = resized.getAttribute('flame');
+  if (flame && materialsOf(mesh).some(isFlame)) for (const i of theirs) flame.setXYZ(i, flame.getX(i) * times, flame.getY(i) * times, flame.getZ(i) * times);
 }
 
 /** The homestead's meadow (template-09): one level field. What lies at height 0 is its middle, where the homestead is, and

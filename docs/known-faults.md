@@ -133,7 +133,6 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 
 None of these is known to be felt; they matter as castles and villages grow.
 - Every road tile and part of a person is drawn by itself, and once more for its shadow. People far away or behind you are moved as often as those in front of you. (`world/Road.tsx`, `character/RiggedFigure.tsx`)
-- Every torch, flame and spell brings a light of its own, without a limit. The first spell can make the game hitch. (`world/LabFlame.tsx`, `combat/Bolts.tsx`)
 - The whole game with all its windows is one download, fetched already on the login page. Figures come as large text files. (`App.tsx`, `hud/Panels.tsx`, `lib/obj/load.ts`)
 - The glass style blurs what is behind every plate in every frame, and the look of wet ground is worked out in dry weather too. (`skins/glass/skin.css`, `world/PostProcessing.tsx`)
 - Every villager who follows the daily routine looks through all trees and rocks, or the buildings, in every frame, and everybody who walks measures the way to every road tile. (`villagerRoutine.ts`, `data/road.ts`)

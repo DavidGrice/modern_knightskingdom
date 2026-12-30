@@ -5,6 +5,7 @@ import { DEFAULT_KEYBINDS, mergeStoredKeybinds } from '../data/keybinds';
 import { DEFAULT_GAMEPAD_BUTTONS, type GamepadAction } from '../data/gamepadInput';
 import { suggestGraphicsQuality } from '../deviceProfile';
 import type { AaMode } from '../aaModes';
+import type { Firelight } from '../firelight';
 import type { InputDevice } from '../inputMode';
 import { exposeDebug } from '@/lib/debugHooks';
 import { DEFAULT_SKIN, isSkin, type SkinId } from '@/skins/rows';
@@ -30,6 +31,8 @@ interface Settings {
   invertY: boolean;
   fov: number;
   shadows: boolean;
+  /** how much light fires, torches and whatever else shines may throw (game/firelight.ts) */
+  firelight: Firelight;
   showFps: boolean;
   dayLengthMin: number;
   graphicsQuality: GraphicsQuality;
@@ -74,6 +77,7 @@ const DEFAULT_SETTINGS: Settings = {
   invertY: false,
   fov: 75,
   shadows: true,
+  firelight: 'full',
   showFps: false,
   dayLengthMin: 12,
   // 'balanced' is deliberately calibrated to match the game's live behavior

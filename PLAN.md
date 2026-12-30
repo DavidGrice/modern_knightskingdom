@@ -29,7 +29,7 @@ Three things decide what gets built:
 - **Words:** all notices, errands and descriptions are plain, whole sentences, and an errand says what counts for it. (The older windows still wait for their new look.)
 - **On your device:** mouse and keyboard, gamepad or touch, in four styles of the interface, with saves on the server or in the browser.
 
-In December 2026 all of the code was read once and cleaned up, and every piece and map was compared with the original: colors, sizes, figures, moving parts and what is solid are now measured from the original's files instead of guessed, and the light is set so that those colors look right. Windows, jewels and the waterfall are see-through as in the original, and the King, the Queen and Cedric have their faces back at the first challenges.
+In December 2026 all of the code was read once and cleaned up, and every piece and map was compared with the original: colors, sizes, figures, moving parts and what is solid are now measured from the original's files instead of guessed, and the light is set so that those colors look right. Fires, torches, lit windows, crystals and spells throw their light and moving shadows on whatever is near, most of all at night. Windows, jewels and the waterfall are see-through as in the original, and the King, the Queen and Cedric have their faces back at the first challenges.
 
 ## What comes next
 

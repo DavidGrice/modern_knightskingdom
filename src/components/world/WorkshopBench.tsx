@@ -13,10 +13,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
+import { LIGHTS } from '@/game/data/lights';
 import { useGameStore } from '@/game/store/gameStore';
 import { isBuilt, isHomeBuilding } from '@/game/types';
 import { painted } from '@/lib/paint';
 import { MODULE_HEIGHT, SET_PLANS, loadModuleParts, locateStep, type BuildPart, type ModulePlan } from '@/lib/setBuild';
+import Shine from './Shine';
 
 /** how far in front of the workbench the assembly stands */
 const BENCH_OFFSET = 1.9;
@@ -137,7 +139,7 @@ export default function WorkshopBench() {
         <boxGeometry args={[2.2, 0.12, 1.6]} />
         <meshStandardMaterial color="#6a4a2a" roughness={0.95} />
       </mesh>
-      <pointLight position={[0, MODULE_HEIGHT + 0.6, 0.8]} intensity={4} distance={5} color="#ffe6b0" />
+      <Shine light={LIGHTS.workbench} position={[0, MODULE_HEIGHT + 0.6, 0.8]} />
     </group>
   );
 }
