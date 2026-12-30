@@ -1,17 +1,20 @@
 'use client';
 // Every part of the kit in every state it can be in, to look a style over (app/kit/page.tsx, only while developing). A part
 // that is added to the kit is added here too.
-import { useState, type CSSProperties } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
+import type { Chart } from '@/game/atlas/chart';
 import { MARKS, type MarkName } from '@/lib/marks';
 import { percent } from '@/lib/math';
 import Dressed from '@/skins/Dressed';
 import Dial from '../../hud/map/Dial';
+import { gaze } from '../../hud/map/gaze';
+import MapSheet from '../../hud/map/MapSheet';
 import type { RoundView } from '../../hud/map/round';
 import Icon from '../icons/Icon';
 import {
   ask, Asking, Banner, Bar, Button, Card, Field, Hold, KeyCap, Line, Notice, Part, Person, Reticle, Seg, Setting, Sheet, Slider, Slot, Steps, Swatch, Switch, Tabs, Tile,
 } from '.';
-import { VALLEY, VALLEY_MARKS } from './valley';
+import { VALLEY, VALLEY_MARKS, VALLEY_NAMES } from './valley';
 
 const KINDS = [undefined, 'main', 'quiet', 'danger'] as const;
 const TABS = [
@@ -29,6 +32,7 @@ const WEAPONS = [['sword', 'Sword'], ['halberd', 'Halberd'], ['spear', 'Spear'],
 const ROW = { display: 'flex', flexWrap: 'wrap', gap: '.875rem' } as const;
 const STACK = { display: 'grid', justifyItems: 'start', gap: '1.125rem' } as const;
 const THERE: RoundView = { land: VALLEY, reach: 80, x: 0, z: 26, youX: 0, youZ: 26, turn: -.3, looks: 0, marks: VALLEY_MARKS, hour: { bearing: 130, night: false } };
+const ALL_OF_IT: Chart = { land: VALLEY, whole: { minX: -120, maxX: 120, minZ: -120, maxZ: 120 }, marks: VALLEY_MARKS, names: VALLEY_NAMES, you: { x: 0, z: 26, looks: .3 } };
 
 /** What one sees over the world while one plays, over something like a world. */
 function Playing() {
@@ -86,6 +90,18 @@ function Playing() {
         </div>
       </div>
       <div className="ui-hurt" style={{ '--hurt': .35 } as CSSProperties} />
+    </div>
+  );
+}
+
+/** A window that one thing fills: the large map, with all that lies over it. */
+function Filled() {
+  const [look] = useState(() => gaze(null)), chart = useRef(ALL_OF_IT);
+  return (
+    <div style={{ gridColumn: '1 / -1', display: 'grid', height: '44rem' }}>
+      <Sheet title="Map" filled className="map-sheet" onClose={() => {}} foot={TABS.map(({ id, name, mark }) => <Button key={id} brief mark={mark}>{name}</Button>)}>
+        <MapSheet chart={chart} look={look} name="The King’s Approach" date="Day 12, 10:20" />
+      </Sheet>
     </div>
   );
 }
@@ -178,6 +194,7 @@ export default function Gallery() {
             </div>
           </Card>
           <Playing />
+          <Filled />
         </div>
       </div>
       <Asking />

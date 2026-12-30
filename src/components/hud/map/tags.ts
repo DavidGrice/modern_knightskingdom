@@ -11,6 +11,8 @@ export interface Tag {
   /** What it names reaches so far from there, sideways and up and down: the name stands beside that. Left out for a wide stretch of
    *  land, in the midst of which it stands. */
   readonly reach?: readonly [across: number, down: number];
+  /** the way it stands in if there is room for it there, if that is not the first */
+  readonly first?: number;
 }
 interface Room { readonly left: number; readonly top: number; readonly wide: number; readonly high: number }
 
@@ -20,6 +22,8 @@ const WAYS = {
   on: [[0, 0, 0, 0], [0, -1, 0, 0], [0, 1, 0, 0]],
   beside: [[0, 0.5, 0, 1], [0, -0.5, 0, -1], [0.5, 0, 1, 0], [-0.5, 0, -1, 0]],
 } as const;
+/** the way of a name that stands above what it names */
+export const ABOVE = 1;
 /** so far they keep apart, sideways and up and down (pixels) */
 const APART = [5, 1] as const;
 
@@ -35,7 +39,7 @@ const meet = (a: Room, b: Room): boolean => Math.abs(a.left - b.left) * 2 < a.wi
 export function stand(tags: readonly Tag[], pins: readonly { left: number; top: number }[], pin: number, before?: ReadonlyMap<string, number>): Map<string, number> {
   const taken: Room[] = pins.map(({ left, top }) => ({ left, top, wide: pin * 1.5, high: pin * 1.5 })), stood = new Map<string, number>();
   for (const tag of tags) {
-    const was = before?.get(tag.id) ?? 0, ways = (tag.reach ? WAYS.beside : WAYS.on).keys();
+    const was = before?.get(tag.id) ?? tag.first ?? 0, ways = (tag.reach ? WAYS.beside : WAYS.on).keys();
     for (const way of [was, ...ways]) {
       const room = roomOf(tag, way);
       if (taken.some((other) => meet(room, other))) continue;

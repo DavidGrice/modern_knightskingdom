@@ -2,10 +2,10 @@
 // those there is no room for are out of sight.
 import type { MapName } from '@/lib/mapMarks';
 import type { Look, Table } from './look';
-import { roomOf, stand, type Tag } from './tags';
+import { ABOVE, roomOf, stand, type Tag } from './tags';
 
 /** a house has its name from so near on (pixels to a metre) */
-const HOUSES = 3;
+const HOUSES = 4.5;
 
 interface Spot { readonly x: number; readonly z: number }
 
@@ -28,8 +28,9 @@ export function labels(box: HTMLElement) {
       const whole = (pixels: number): string => `${Math.round(pixels * pixel) / pixel}px`;
       const spotOf = ({ x, z }: Spot, by: number) => ({ left: (x - middle.x) * by, top: (z - middle.z) * by });
       const tagOf = (one: MapName, by: number): Tag => {
-        const [across, down] = sizeOf(one);
-        return { id: one.id, ...spotOf(one, by), wide: across, high: down, reach: one.half && [Math.max(one.half[0] * by, pin), Math.max(one.half[1] * by, pin)] };
+        const [across, down] = sizeOf(one), { id, half } = one;
+        // (a castle's stands over it: before its gate are its road, its guards, and mostly whoever looks at the map)
+        return { id, ...spotOf(one, by), wide: across, high: down, reach: half && [Math.max(half[0] * by, pin), Math.max(half[1] * by, pin)], ...(one.of === 'castle' && half && { first: ABOVE }) };
       };
       let { ways } = set ?? {}, isSet = set?.near === near;
       if (!ways || set!.names !== names || set!.pins !== pins || set!.rests !== rests || set!.table !== table) {

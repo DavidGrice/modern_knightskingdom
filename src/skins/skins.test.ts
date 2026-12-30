@@ -9,7 +9,7 @@ import { DEFAULT_SKIN, isSkin, SKINS, type SkinId } from './rows';
 
 const HERE = new URL('./', import.meta.url), SRC = new URL('../', HERE);
 const KIT = ['kit', 'readings'].flatMap((sheet) => readCss(new URL(`components/ui/kit/${sheet}.css`, SRC)));
-const SCREENS = ['door/door', 'hud/hud', 'hud/window', 'hud/forge/forge'].flatMap((sheet) => readCss(new URL(`components/${sheet}.css`, SRC)));
+const SCREENS = ['door/door', 'hud/hud', 'hud/window', 'hud/forge/forge', 'hud/map/map'].flatMap((sheet) => readCss(new URL(`components/${sheet}.css`, SRC)));
 
 const names = (rules: CssRule[]) => new Set(rules.flatMap(({ says }) => says.map(([what]) => what)).filter((what) => what.startsWith('--')));
 const asked = (value: string) => [...value.matchAll(/var\((--[\w-]+)/g)].map(([, name]) => name);
@@ -19,7 +19,7 @@ const MEASURES = new Map(KIT.filter(({ selectors, within }) => selectors[0] === 
 /** what components and whole screens say of themselves, in the element (`style={{ '--v': … }}`) or in their own sheet */
 const SAID_ELSEWHERE = new Set([
   ...names(SCREENS),
-  ...['components/ui', 'components/ui/kit', 'components/door', 'components/hud', 'components/hud/forge', 'components/character/looks'].flatMap((folder) => readdirSync(new URL(folder, SRC)).filter((file) => file.endsWith('.tsx'))
+  ...['components/ui', 'components/ui/kit', 'components/door', 'components/hud', 'components/hud/forge', 'components/hud/map', 'components/character/looks'].flatMap((folder) => readdirSync(new URL(folder, SRC)).filter((file) => file.endsWith('.tsx'))
     .flatMap((file) => [...readFileSync(new URL(`${folder}/${file}`, SRC), 'utf8').matchAll(/'(--[\w-]+)':/g)].map(([, name]) => name))),
 ]);
 
@@ -36,6 +36,7 @@ const PARTS = [
   '.ui-bar.stamina | .ui-bar.stamina > i', '.ui-bar.renown | .ui-bar.renown > i', 'small', '.ui-note',
   '.ui-plate', '.ui-portrait', '.ui-portrait > .picture', '.ui-slot', '.ui-slot.on', '.ui-chip', '.ui-hold .run', '.ui-hold .full', '.ui-notice', '.ui-notice.gold | .ui-notice.gold .ico', '.ui-banner',
   '.ui-tag', '.ui-said', '.ui-over', '.ui-reticle .ring', '.ui-reticle .dot', '.ui-reticle .foe', '.ui-reticle .full', '.ui-hurt', '.ui-dial | .ui-dial::before',
+  '.ui-chart', '.ui-name', '.ui-name.castle', '.ui-cartouche', '.ui-legend',
 ];
 /** what a style may do beside painting, and why */
 const LEAVE: readonly (readonly [part: RegExp, what: RegExp, why: string])[] = [

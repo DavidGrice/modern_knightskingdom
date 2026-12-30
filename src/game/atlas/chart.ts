@@ -3,6 +3,7 @@
 import type { Box, Land } from '@/lib/land';
 import { NAMED, type MapMark, type MapName } from '@/lib/mapMarks';
 import { same } from '@/lib/same';
+import { isOnTheWay } from '../combat';
 import { playerState } from '../playerState';
 import type { GameState } from '../store/gameStore';
 import { mapHere, wholeOf } from './atlas';
@@ -28,13 +29,14 @@ function pinned(marks: readonly MapMark[]): MapName[] {
     if (!called) return [];
     const nth = (known.get(called.name) ?? 0) + 1;
     known.set(called.name, nth);
-    return [{ id: `${called.name} ${nth}`, ...called, x, z, half: [0, 0] as const }];
+    return [{ id: `${called.name} ${nth}`, half: [0, 0] as const, ...called, x, z }];
   });
 }
 
 /** The map as it is now. What says the same on it as it `was` stays the very same thing: so one can ask as often as one likes, and
- *  only what is another is painted anew. */
+ *  only what is another is painted anew. On the way from one place to another it stays as it was. */
 export function chartHere(state: GameState, was?: Chart): Chart {
+  if (was && isOnTheWay()) return was;
   const house = state.interior === null ? undefined : state.buildings.find(({ id }) => id === state.interior);
   const st = state.interior === null ? state : { ...state, interior: null }, at = house ?? playerState;
   const map = mapHere(st, 'far'), { x, z } = map.middle ?? at;

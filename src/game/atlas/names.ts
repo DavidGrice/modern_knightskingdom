@@ -24,7 +24,7 @@ import { hideoutOf } from '../hideouts';
 import type { GameState } from '../store/gameStore';
 import { HALF as LISTS_HALF } from '../tilt/course';
 import { isListsClear, LISTS, LISTS_WORLD } from '../tilt/grounds';
-import { isBuilt } from '../types';
+import { isBuilt, type PlacedBuilding, type Villager } from '../types';
 import { inWorld, type Area } from './ownPlaces';
 
 interface Spot { readonly x: number; readonly z: number }
@@ -106,11 +106,17 @@ const LAID: Readonly<Record<string, (beneath: boolean) => readonly (readonly [na
   ]),
 };
 
+/** Of the houses one can go into only those have a name that is worth reading: the keep is on a pin, a wall has a tower at each of its
+ *  corners, and a hut is one of many until somebody lives in it. */
+const isWorthNaming = ({ type, owner }: PlacedBuilding, villagers: readonly Villager[]): boolean => (
+  !!INTERIORS[type] && type !== 'keep' && type !== 'tower' && (type !== 'hut' || villagers.some(({ id }) => id === owner))
+);
+
 /** All that has a name on the large map of the place the player is at and no pin there, for one sees what it is: castles, stretches of
  *  land, houses. (What is on a pin says itself what it is called: marks.ts.) */
 export function namesIn(st: Pick<GameState, 'destination' | 'buildings' | 'villagers' | 'hideouts'>): MapName[] {
   const world = st.destination, beneath = isBeneath(), arrival = world !== null && !beneath && TEMPLATE_ARRIVAL_SPAWN[world], camp = world !== null && HIDEOUT_AT[world];
-  const houses = buildingsIn(st.buildings, world).filter((b) => INTERIORS[b.type] && b.type !== 'keep' && isBuilt(b)).map((b) => {
+  const houses = buildingsIn(st.buildings, world).filter((b) => isWorthNaming(b, st.villagers) && isBuilt(b)).map((b) => {
     const [wide, deep] = sizeFor(b.type, b.rot);
     return named(capital(doorLabelOf(b, st.villagers)), 'house', b, [wide / 2, deep / 2], b.id);
   });

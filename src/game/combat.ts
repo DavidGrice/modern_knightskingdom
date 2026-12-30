@@ -29,7 +29,7 @@ import './combat/vitals';
 import './combat/session';
 import './combat/debugHooks';
 
-export { CLICK_HELD_TARGET_KINDS, combatState, onBattlement } from './combat/state';
+export { CLICK_HELD_TARGET_KINDS, combatState, isOnTheWay, onBattlement } from './combat/state';
 export { isMeleeSlot } from './data/weapons';
 export type { MeleeWeaponId, WeaponSlot } from './data/weapons';
 export { ATTACK_CD, ATTACK_DMG, KIND_LABEL, LOOT_TABLES, maxHpOf } from './data/enemies';

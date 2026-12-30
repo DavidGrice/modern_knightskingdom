@@ -4,19 +4,21 @@ import { cls } from './cls';
 
 /** A window of the game: its title, its tabs if it has any (`<Tabs>`), the page one reads and scrolls, and a foot for what
  *  is done with the whole. */
-export function Sheet({ title, tabs, page, onClose, foot, className, children }: {
+export function Sheet({ title, tabs, page, onClose, foot, filled, className, children }: {
   title: ReactNode;
   tabs?: ReactNode;
   /** which of the tabs' pages is open, by its name: each one begins at its top */
   page?: string;
   onClose?: () => void;
   foot?: ReactNode;
+  /** by one thing, to its frame: the title is read out only */
+  filled?: boolean;
   className?: string;
   children: ReactNode;
 }) {
   const id = useId();
   return (
-    <section className={cls('ui-sheet', className)} aria-labelledby={id}>
+    <section className={cls('ui-sheet', filled && 'filled', className)} aria-labelledby={id}>
       <header className="ui-top">
         <h1 className="ui-title" id={id}>{title}</h1>
         {tabs}

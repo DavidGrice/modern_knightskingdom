@@ -6,15 +6,16 @@ import { between, firstOf, nearer, stepBy, stepsOn, within, type Look, type Spot
 /** so long it takes from one step to another (milliseconds) */
 const GLIDE = 180;
 
-/** `near`: how many pixels of the page are a metre, as it was looked at the last time, if it was. All that is done to it is done at a
- *  time of its own, `now` (milliseconds); a `spot` is a place on the sheet, which keeps under it whatever of the land is there. */
-export function gaze(near: number | null, glide = GLIDE) {
+/** `near`: how many pixels of the page are a metre, as it was looked at the last time, if it was; `glides`: whether one sees it come
+ *  nearer. All that is done to it is done at a time of its own, `now` (milliseconds); a `spot` is a place on the sheet, which keeps
+ *  under it whatever of the land is there. */
+export function gaze(near: number | null, glides = true) {
   let table: Table | null = null, steps: readonly number[] = [];
   let from: Look = { x: 0, z: 0, dots: 1 }, to = from, since = 0;
   /** whoever looks at the map stands in its middle until somebody has moved it; and where on the sheet two fingers were last */
   let you = { x: 0, z: 0 }, isMoved = false, pinched: Spot | undefined;
 
-  const look = (now: number): Look => between(from, to, glide ? 1 - (1 - clamp01((now - since) / glide)) ** 3 : 1);
+  const look = (now: number): Look => between(from, to, glides ? 1 - (1 - clamp01((now - since) / GLIDE)) ** 3 : 1);
   const goTo = (next: Look, now: number): void => { [from, to, since] = [look(now), within(next, table!), now]; };
   /** the step it comes to rest at, or so many from that */
   const step = (by = 0): number | undefined => steps[stepBy(steps, to.dots) + by];

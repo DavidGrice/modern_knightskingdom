@@ -37,12 +37,13 @@ const Small = createContext(false);
  *  for the stylesheets to say. */
 export const useSmall = (): boolean => useContext(Small);
 
-/** A window over the world. `tabs` and `page` are the sheet's (ui/kit/Sheet.tsx); `className` is for what the window has to say
+/** A window over the world. `tabs`, `page` and `filled` are the sheet's (ui/kit/Sheet.tsx); `className` is for what the window has to say
  *  about its own inside. It takes the keyboard's focus as it opens, and gives it back. */
-export default function GameWindow({ title, tabs, page, className, children }: {
+export default function GameWindow({ title, tabs, page, filled, className, children }: {
   title: string;
   tabs?: ReactNode;
   page?: string;
+  filled?: boolean;
   className?: string;
   children: ReactNode;
 }) {
@@ -64,7 +65,7 @@ export default function GameWindow({ title, tabs, page, className, children }: {
   return (
     <div ref={layer} tabIndex={-1} className={cls('ui-screen', 'game-window', small && 'small')} role="dialog" aria-label={title}>
       <i ref={rem} className="ui-rem" />
-      <Sheet title={title} tabs={tabs} page={page} className={className} onClose={() => setPanel('none')} foot={<Others />}><Small value={small}>{children}</Small></Sheet>
+      <Sheet title={title} tabs={tabs} page={page} filled={filled} className={className} onClose={() => setPanel('none')} foot={<Others />}><Small value={small}>{children}</Small></Sheet>
     </div>
   );
 }

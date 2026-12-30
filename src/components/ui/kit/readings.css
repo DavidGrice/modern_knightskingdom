@@ -33,6 +33,7 @@
     --pad-tag: .4375rem .875rem;
     --pad-banner: .875em 3.5em 1em; /* (in em, as whatever hangs on it: it shrinks as a whole) */
     --pad-over: 0;
+    --pad-name: 0; /* (round a name on the map, for a style that sets it on a ground of its own) */
     --pad-cartouche: .625rem 1.5rem .75rem;
     --pad-legend: .875rem 1.125rem .875rem .875rem;
     --hold-round: 1.0625rem; /* the corners of the ring round a key that is held: half its height at the most */
@@ -75,7 +76,9 @@
      kind of thing in a hand of its own, the castles' the largest. Over it lie what all of it is called, and what its signs mean. */
   .ui-chart { position: absolute; inset: 0; overflow: hidden; }
   .ui-chart > canvas, .ui-chart::after { content: ''; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  .ui-name { position: absolute; top: 0; left: 0; width: max-content; font: var(--weight-head) 1.0625rem / 1.1 var(--face-head); white-space: pre; }
+  .ui-chart > ul { position: absolute; top: 0; left: 0; width: 0; height: 0; list-style: none; pointer-events: none; } /* (it is moved as a whole: map/labels.ts) */
+  .ui-name { position: absolute; top: 0; left: 0; width: max-content; padding: var(--pad-name); font: var(--weight-head) 1.0625rem / 1.1 var(--face-head); white-space: pre; transition: opacity .15s, visibility .15s; }
+  .ui-name.gone { visibility: hidden; opacity: 0; } /* (there is no room for it) */
   .ui-name.castle { font-size: 1.4375rem; }
   .ui-name.place { font-size: 1.1875rem; }
   .ui-name.land { font-size: 1rem; }
@@ -88,7 +91,8 @@
   .ui-legend li { display: flex; align-items: center; gap: .75rem; }
   .ui-legend canvas { flex: none; width: 1.875rem; height: 1.875rem; }
   .ui-legend > p { margin-top: .75rem; font: var(--weight-num) var(--size-num) / 1.25 var(--face-num); }
-  .ui-legend svg { display: block; width: var(--line); height: .5rem; margin-bottom: .25rem; overflow: visible; }
+  .ui-legend svg { display: block; width: var(--long); height: .5rem; margin-bottom: .25rem; overflow: visible; }
+  .ui-legend path { fill: none; stroke: currentColor; stroke-width: 2; vector-effect: non-scaling-stroke; }
 
   /* and what is at hand: a row of slots, each with its key on the lower edge and how many there are in a corner */
   .ui-belt { position: relative; display: flex; align-items: flex-end; gap: var(--slot-gap); width: fit-content; padding: var(--pad-belt); }

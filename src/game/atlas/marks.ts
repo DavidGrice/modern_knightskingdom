@@ -8,6 +8,7 @@ import { buildingsIn, byWorld } from '../byWorld';
 import { atTheirCamp, foesIn } from '../combat';
 import { GROUND_BY_ID, groundOpen } from '../data/grounds';
 import { GUILD_BY_WORLD } from '../data/guilds';
+import { KEEP_SIZE } from '../data/keep';
 import { courtHere, isNpcPresent } from '../data/npcs';
 import { MERCHANT_SPOT, merchantPresent } from '../data/trade';
 import { livesIn } from '../data/villagers';
@@ -34,6 +35,8 @@ export interface MapEye extends Spot { readonly reach: number }
 const pin = ({ x, z }: Spot, mark: MarkName, name?: string, of: MapName['of'] = 'place', hostile = false): MapMark => (
   { x, z, as: { pin: mark, hostile }, ...(name && { called: { name, of } }) }
 );
+/** the player's keep, whose name stands beside all of its foundation */
+const keep = (at: Spot): MapMark => ({ ...pin(at, 'keep'), called: { name: 'Your keep', of: 'castle', half: [KEEP_SIZE / 2, KEEP_SIZE / 2] } });
 const sign = ({ x, z }: Spot, as: 'folk' | 'ally'): MapMark => ({ x, z, as });
 
 // ---- places ----
@@ -46,7 +49,7 @@ function places(st: GameState): MapMark[] {
   if (world === null) {
     return [
       pin(SIGNPOST, 'pin', 'The signpost'), ...(merchantPresent(worldEnv.time) ? [pin(MERCHANT_SPOT, 'coin')] : []),
-      ...buildingsIn(st.buildings, null).filter((b) => b.type === 'keep' && isBuilt(b)).map((b) => pin(b, 'keep', 'Your keep', 'castle')),
+      ...buildingsIn(st.buildings, null).filter((b) => b.type === 'keep' && isBuilt(b)).map(keep),
     ];
   }
   const guild = GUILD_BY_WORLD[world], claim = st.claimedWorlds[world], entrance = world === 'dungeon' && dungeonState.layout?.entryPos;
