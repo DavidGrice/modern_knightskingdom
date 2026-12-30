@@ -36,7 +36,6 @@ import { siegeAct } from '@/game/strongholdSiege';
 import { bind } from '@/game/prisoners/bind';
 import { talkToPrisoner } from '@/game/prisoners/fate';
 import { isCaptainOut } from '@/game/combat/captain';
-import { LEFT } from '../data/tilt';
 import { endTilt, tiltOffer } from '../tilt/lists';
 import { gameClock } from '../clock';
 
@@ -190,7 +189,7 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
     st.notify('You spring into the air!');
   } else if (t.kind === 'joust') {
     const offer = tiltOffer(st);
-    if (t.id === 'leave') endTilt(LEFT); // (what he says to it)
+    if (t.id === 'leave') endTilt('left');
     else if (offer?.accept) offer.accept();
     else if (offer) st.notify(offer.words);
   } else if (t.kind === 'push_cart') {

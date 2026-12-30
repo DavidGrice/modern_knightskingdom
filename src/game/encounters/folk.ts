@@ -16,7 +16,7 @@ export { useRoad };
 /** whom the player is talking to, here or at home (villageTalk.ts): they stand and look at them, whatever they were at */
 export const inTalk = { with: null as string | null };
 
-type Newcomer = Pick<Folk, 'name' | 'what' | 'look'> & Partial<Pick<Folk, 'arms' | 'tool' | 'held' | 'seat'>>;
+type Newcomer = Pick<Folk, 'name' | 'what' | 'look'> & Partial<Pick<Folk, 'arms' | 'crest' | 'tool' | 'held' | 'seat'>>;
 
 let seq = 0;
 

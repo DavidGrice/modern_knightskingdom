@@ -35,6 +35,9 @@ describe('the list of what happened', () => {
     const list = remember(remember([], won), won);
     expect(list).toEqual([{ ...won, count: 2 }]);
     expect([won, ...list].map((h) => HAPPENINGS.joust.chronicle(h))).toEqual(['You won a joust against Richard at the Tourney Grounds.', 'You won 2 jousts against Richard at the Tourney Grounds.']);
+    // (whomever else they rode against in between)
+    const weezil: Happening = { ...won, name: 'Weezil' };
+    expect([won, weezil, won, weezil, won].reduce(remember, [{ kind: 'feast', day: 4 }] as Happening[])).toEqual([{ kind: 'feast', day: 4 }, { ...won, count: 3 }, { ...weezil, count: 2 }]);
     expect([remember(list, { ...won, day: 5 }), remember(list, { ...won, name: 'Somebody else' }), remember(list, { kind: 'fell', day: 4, name: 'Richard' })].map((l) => l.length)).toEqual([2, 2, 2]);
   });
 

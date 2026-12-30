@@ -30,7 +30,7 @@ beforeEach(() => {
   vi.spyOn(Math, 'random').mockImplementation(rnd);
   at = onTheWay({ gold: 100, bread: 3 });
 });
-afterEach(() => { vi.restoreAllMocks(); useLists.setState({ joust: null }); });
+afterEach(() => { vi.restoreAllMocks(); useLists.setState({ joust: null, isDressed: false }); });
 
 /** a meeting begins here and now, and the player goes up to whoever speaks first, until they speak, or strike */
 function upTo(id: string): Folk {
@@ -65,7 +65,11 @@ describe('on the road', () => {
     jousting();
     walks(900, () => { expect(game().panel).toBe('none'); });
     expect(met()).toBe(0);
-    useLists.setState({ joust: null });
+    // ...nor where the lists are dressed for a feast day
+    useLists.setState({ joust: null, isDressed: true });
+    walks(600);
+    expect(met()).toBe(0);
+    useLists.setState({ isDressed: false });
     walks(600);
     expect(met()).toBeGreaterThan(0);
   });

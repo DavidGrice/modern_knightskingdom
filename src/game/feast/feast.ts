@@ -17,6 +17,7 @@ import { sizeFor } from '../data/buildables';
 import { sizeOf } from '../data/dressing';
 import { feastFare, isMerry, MERRY_FOR } from '../data/feast';
 import { FAREWELLS, GUESTS_SAY, MINSTREL_SAYS, SONGS, TOASTS } from '../data/feastWords';
+import { OF_THE_LISTS, TO_THE_LISTS } from '../data/listsWords';
 import { amountOf } from '../data/items';
 import { roadEntry } from '../data/road';
 import type { Saying } from '../data/villageTalk';
@@ -42,6 +43,7 @@ import { eatsHere } from '../supper';
 import { onSessionReset } from '../store/sessionHooks';
 import { useGameStore, type GameState } from '../store/gameStore';
 import { callOut } from '../subtitles';
+import { isFeastDayThere } from '../tilt/feastDay';
 import { isBuilt, isHome, type ItemId, type PlacedBuilding, type Villager } from '../types';
 import { feastCalls, feastNow, placeFor, setFeast, type Feast, type Place } from './now';
 import { placesAt, setOut } from './plan';
@@ -150,14 +152,14 @@ const forGuests = (places: readonly Place[], sings: boolean): Place[] => {
 /** Who comes: no more than find room beside everybody who lives there. */
 function invite({ places }: Feast, by: Spot, villagers: readonly Villager[]): void {
   const known = villagers.map((v) => v.name), many = clamp(places.length - villagers.filter(eatsHere).length, FEWEST, GUESTS);
-  const from = berthNear(null, COME_FROM, Math.random, (spot) => navReachable(spot.x, spot.z, by.x, by.z)), at: Spot = from ?? roadEntry(), words = [...GUESTS_SAY].sort(() => Math.random() - 0.5);
+  const from = berthNear(null, COME_FROM, Math.random, (spot) => navReachable(spot.x, spot.z, by.x, by.z)), at: Spot = from ?? roadEntry(), words = [...GUESTS_SAY].sort(() => Math.random() - 0.5), of = isFeastDayThere(useGameStore.getState()) ? [OF_THE_LISTS] : [];
   for (let i = 0; i < many; i++) {
     const sings = i === many - 1, garb: Garb = sings || i === 1 ? 'bright' : 'plain', who = somebody(Math.random, garb, undefined, known);
     known.push(who.name);
     const folk = addFolk({ name: who.name, what: sings ? 'a minstrel' : 'a guest at your feast', look: who.look }, at, null, yawTo(at, playerState), { do: 'stand', heedless: true });
     const place = placeFor(folk.id, forGuests(places, sings));
     if (!place) { removeFolk([folk]); continue; }
-    guests.push({ folk, sings, says: sings ? MINSTREL_SAYS : [words[i % words.length]], place, home: [at, ...(from?.back ?? [])], waits: i * APART, there: -1 });
+    guests.push({ folk, sings, says: sings ? MINSTREL_SAYS : [words[i % words.length], ...(i ? [] : of)], place, home: [at, ...(from?.back ?? [])], waits: i * APART, there: -1 });
   }
 }
 
@@ -253,7 +255,7 @@ function end(feast: Feast, spoiled: boolean): void {
   begin(feast, 'goes');
   if (inTalk.with && guests.some((g) => g.folk.id === inTalk.with)) closeTalk();
   const last = guests.find((g) => !g.leaves && !g.sings && g.there >= 0);
-  if (last && !spoiled) says(last, pick(FAREWELLS));
+  if (last && !spoiled) says(last, isFeastDayThere(useGameStore.getState()) ? TO_THE_LISTS : pick(FAREWELLS));
   for (const g of guests) if (!g.leaves || spoiled) goHome(g, spoiled ? HURRY : PACE * 0.7);
 }
 
