@@ -3,8 +3,7 @@
 // while one looks at them.
 import { changedIn, isSameGround, meet, pieceOf, type Box, type Land } from '@/lib/land';
 import type { MapScale, MapStyle, Stand } from '@/skins/skin';
-
-export interface Square { readonly picture: HTMLCanvasElement; readonly stands: readonly Stand[] }
+import { stamps, type Onto } from './stamps';
 
 export interface Squares {
   /** dots of the screen to a metre */
@@ -21,7 +20,10 @@ export interface Squares {
    *  that is. */
   paint: (box: Box, ms: number) => boolean;
   /** `each` for the squares in this box that are painted, with where they begin (dots, counted from the middle of the world) */
-  each: (box: Box, each: (square: Square, left: number, top: number) => void) => void;
+  each: (box: Box, each: (picture: HTMLCanvasElement, left: number, top: number) => void) => void;
+  /** Sets down what stands up on these squares, from the farthest to the nearest. `onto`: where on the sheet its foot is, or null
+   *  for what is not to be seen; `times`: how many times as large it is there. */
+  standUp: (g: CanvasRenderingContext2D, box: Box, onto: Onto, times?: number) => void;
 }
 
 /** so many dots wide a square is, or nearly, but never more metres than this: small enough that one is painted between two pictures of
@@ -39,12 +41,14 @@ export function cut(dots: number, thin: number): { metres: number; side: number;
   const metres = Math.min(WIDEST, 2 ** Math.round(Math.log2(WIDE / dots))), side = Math.max(1, Math.round(metres * dots)), scale = { dots: side / metres, thin: (thin * metres) / side };
   return { metres, side, scale, near: Math.max(NEAR, REACH * scale.thin) };
 }
+/** as nearly so many dots to a metre as makes the squares whole. (Twice, for it may be just so many that the squares are of another size.) */
+export const wholeDots = (dots: number): number => cut(cut(dots, 0).scale.dots, 0).scale.dots;
 
 /** `spare`: how many squares are remembered beside those that are wanted */
 export function squares(style: MapStyle, dots: number, thin: number, spare: number): Squares {
-  const { metres, side, scale, near } = cut(dots, thin);
+  const { metres, side, scale, near } = cut(dots, thin), stamp = stamps(scale.dots);
   /** the one wanted last is the last; `old`: something on it is another by now */
-  const painted = new Map<string, Square & { box: Box; old: boolean }>();
+  const painted = new Map<string, { picture: HTMLCanvasElement; stands: readonly Stand[]; box: Box; old: boolean }>();
   let shown: Land | null = null;
 
   const inBox = ({ minX, maxX, minZ, maxZ }: Box): [col: number, row: number][] => {
@@ -64,6 +68,7 @@ export function squares(style: MapStyle, dots: number, thin: number, spare: numb
     const stands = style.stands?.(piece, scale).filter(({ x, z }) => x >= box.minX && x < box.maxX && z >= box.minZ && z < box.maxZ) ?? [];
     painted.set(`${col},${row}`, { picture, stands, box, old: false });
   };
+  const inIt = (box: Box) => inBox(box).flatMap(([col, row]) => { const square = painted.get(`${col},${row}`); return square ? [{ ...square, col, row }] : []; });
 
   return {
     dots: scale.dots, metres, side,
@@ -92,10 +97,21 @@ export function squares(style: MapStyle, dots: number, thin: number, spare: numb
       for (const oldest of painted.keys()) { if (painted.size <= wanted.length + spare) break; painted.delete(oldest); }
       return missing.length > 0;
     },
-    each(box, each) {
-      for (const [col, row] of inBox(box)) {
-        const square = painted.get(`${col},${row}`);
-        if (square) each(square, col * side, row * side);
+    each: (box, each) => inIt(box).forEach(({ picture, col, row }) => each(picture, col * side, row * side)),
+    standUp(g, box, onto, times = 1) {
+      const { stand } = style, seen: { picture: string; size: number; at: readonly [left: number, top: number] }[] = [];
+      if (!stand) return;
+      for (const { stands } of inIt(box)) {
+        for (const { x, z, picture, size } of stands) {
+          const at = onto(x, z, size * 1.7);
+          if (at) seen.push({ picture, size, at });
+        }
+      }
+      seen.sort((a, b) => a.at[1] - b.at[1]);
+      for (const { picture, size, at: [left, top] } of seen) {
+        const one = stamp(`${picture} ${size}`, size, 1.7 * size, (pen) => stand(pen, picture, size, scale)), by = size * scale.dots * times;
+        if (times === 1) g.drawImage(one, Math.round(left - by), Math.round(top - 1.7 * by));
+        else g.drawImage(one, left - by, top - 1.7 * by, one.width * times, one.height * times);
       }
     },
   };
