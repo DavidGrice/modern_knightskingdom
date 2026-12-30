@@ -31,6 +31,9 @@
     --pad-person: .6875rem 1.75rem .6875rem .75rem;
     --gap-bars: .75rem;
     --pad-goods: .375rem 1.125rem;
+    --pad-place: .5rem 2.875rem .625rem 1.5rem;
+    --place-up: 1rem;
+    --place-under: 1.125rem;
     --slot-w: 4.375rem;
     --slot-h: 5.5625rem;
     --small-w: 2.875rem;
@@ -188,13 +191,22 @@
     /* ---------- over the world: the same night in its gold lines, and whoever plays in the sun ---------- */
     .ui-person { border-radius: 4.4375rem .875rem .875rem 4.4375rem; }
     .ui-goods, .ui-chip { border-radius: 1.5rem; }
+    .ui-place { border-radius: 1.75rem 0 0 1.75rem; }
+    .ui-dial { /* a ring of brass, and the night all round the edge of the map */
+      &::before {
+        background: conic-gradient(from 40deg, #fff0c0, #b98a34 14%, #f8df9c 27%, #a87a2a 41%, #fff0c0 55%, #b98a34 68%, #f8df9c 82%, #a87a2a 92%, #fff0c0);
+        box-shadow: 0 0 0 1.5px #3a2406, 0 .3125rem 0 #5c4110, 0 1rem 1.875rem rgb(5 2 30 / .7);
+      }
+      > .map { box-shadow: 0 0 0 .125rem #3a2406; }
+      &::after { background: radial-gradient(circle, transparent 52%, rgb(10 6 40 / .66)); }
+    }
     .ui-goods .ico { color: #f8df9c; }
     .ui-portrait {
       border-radius: 50%; background: url(./rays.svg) center / 13.75rem, radial-gradient(circle, #7a2a5a, #2a1a5e 60%, #120e36);
       box-shadow: 0 0 0 .09375rem #fff0c0, 0 0 0 .3125rem var(--night), 0 0 0 .40625rem #dcb257;
       > .picture { border-radius: 50%; }
     }
-    :is(.ui-person .who, .ui-tag > .who) > b, .ui-said b, .ui-steps b { color: #ffe49a; }
+    :is(.ui-person .who, .ui-tag > .who, .ui-place) > b, .ui-said b, .ui-steps b { color: #ffe49a; }
     .ui-slot { > .n { color: #fff6dc; text-shadow: 0 0 3px #0a0620, 0 0 3px #0a0620, 0 0 5px #0a0620; } &.on > .n { color: inherit; text-shadow: none; } }
     .ui-over { color: #ffe49a; text-shadow: 0 0 3px #0a0620, 0 0 4px #0a0620, 0 1px 3px #0a0620, 0 0 .625rem #0a0620; }
     .ui-notice.gold { color: #ffe49a; }

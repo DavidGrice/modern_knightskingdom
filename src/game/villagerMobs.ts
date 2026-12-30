@@ -1,7 +1,7 @@
 'use client';
 
 // Live villager world positions, mutated in place by the Villagers renderer
-// and read by the minimap (mirrors the pattern in riding.ts for horses).
+// and read by the map (mirrors the pattern in riding.ts for horses).
 
 import { exposeDebug } from '@/lib/debugHooks';
 import { defenderState } from './defenders';

@@ -1,3 +1,4 @@
+import type { MarkName } from '@/lib/marks';
 import type { ItemId, LifetimeStats } from '../types';
 import { CHALLENGES, challengeProgress } from './challenges';
 import type { Place } from './places';
@@ -28,6 +29,7 @@ interface GuildDef {
   id: string;
   name: string;
   icon: string;
+  mark: MarkName;
   colour: string;         // of its pennants
   world: string;          // the destination its hall is in
   hall: Place;            // where in it, and the way its open side faces
@@ -50,7 +52,7 @@ export const SWITCH_TITHE = 25; // gold to change banners after first joining
 
 export const GUILDS: GuildDef[] = [
   {
-    id: 'woodsmen', name: "Woodsmen's Lodge", icon: '🪓', colour: '#3f8f4a',
+    id: 'woodsmen', name: "Woodsmen's Lodge", icon: '🪓', mark: 'axe', colour: '#3f8f4a',
     world: 'template-07', hall: placeAt('template-07', 'hall'),
     challengeId: 'woodcutter',
     blurb: 'We work in the woods high in the mountains. Show us that you know the forest.',
@@ -75,7 +77,7 @@ export const GUILDS: GuildDef[] = [
     ],
   },
   {
-    id: 'miners', name: "Miners' Brotherhood", icon: '⛏️', colour: '#8d939c',
+    id: 'miners', name: "Miners' Brotherhood", icon: '⛏️', mark: 'pick', colour: '#8d939c',
     world: 'template-08', hall: placeAt('template-08', 'hall'),
     challengeId: 'quarrier',
     blurb: 'We dig in the Old Ruins, and we treat the stone with respect.',
@@ -96,7 +98,7 @@ export const GUILDS: GuildDef[] = [
     ],
   },
   {
-    id: 'anglers', name: "Anglers' Circle", icon: '🎣', colour: '#2e8fb0',
+    id: 'anglers', name: "Anglers' Circle", icon: '🎣', mark: 'rod', colour: '#2e8fb0',
     world: 'template-03', hall: placeAt('template-03', 'hall'),
     challengeId: 'angler',
     blurb: 'We sit quietly on the river bank and wait for the right moment.',
@@ -117,7 +119,7 @@ export const GUILDS: GuildDef[] = [
     ],
   },
   {
-    id: 'builders', name: "Builders' Guild", icon: '🔨', colour: '#c98a2e',
+    id: 'builders', name: "Builders' Guild", icon: '🔨', mark: 'hammer', colour: '#c98a2e',
     world: 'template-04', hall: placeAt('template-04', 'hall'),
     challengeId: 'architect',
     blurb: 'We build siege engines and strong walls, all over the realm.',
@@ -138,7 +140,7 @@ export const GUILDS: GuildDef[] = [
     ],
   },
   {
-    id: 'knights', name: "Knights' Order", icon: '⚔️', colour: '#b03a2e',
+    id: 'knights', name: "Knights' Order", icon: '⚔️', mark: 'shield', colour: '#b03a2e',
     world: 'template-02', hall: placeAt('template-02', 'hall'),
     challengeId: 'monster_hunter',
     blurb: 'We are the knights of the tourney field, and we fight for each other.',

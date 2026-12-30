@@ -12,11 +12,9 @@ import { inPlay } from '@/game/inPlay';
 import { useAppStore } from '@/game/store/appStore';
 import { useGameStore } from '@/game/store/gameStore';
 import Aim from './Aim';
-import Compass from './Compass';
 import Events from './Events';
 import Gear from './Gear';
 import Goods from './Goods';
-import Minimap from './Minimap';
 import Notices from './Notices';
 import Offer from './Offer';
 import OrderRadial from './OrderRadial';
@@ -26,9 +24,9 @@ import Subtitles from './Subtitles';
 import Task from './Task';
 import { useTouchPlay } from './TouchControls';
 import TouchMenu from './TouchMenu';
-import WorldClock from './WorldClock';
 import You, { Hurt } from './You';
 import { hudShape } from './folds';
+import RoundMap from './map/RoundMap';
 
 /** how the picture that is being taken is left again: the one thing in it */
 function PhotoHint() {
@@ -48,7 +46,7 @@ export default function HUD({ saveProblem = null }: { saveProblem?: string | nul
     className: cls(name, small && 'small'), style: { '--shrink': shrink } as CSSProperties,
     'data-fold': fold, 'data-touch': touch || undefined, 'data-view': building ? 'above' : open ? 'window' : 'field',
   });
-  // (the picture in it is a view of its own, which nobody makes anew at every window: hidden, it rests)
+  // (the picture in it is a view of its own, which nobody makes anew at every window: hidden, it rests. So does the map)
   const them = (
     <div className={cls('hud-you', !you && 'gone')}>
       <You rests={away || !you} short={small} />
@@ -64,6 +62,7 @@ export default function HUD({ saveProblem = null }: { saveProblem?: string | nul
           <Hurt />
           {field && <><Aim /><div className="hud-prompt"><Prompt /></div></>}
           {!small && them}
+          <div className={cls('hud-map', !you && 'gone')}><RoundMap rests={away || !you} /></div>
           {field && (
             <div className="hud-gear">
               <div className="hud-quiet"><Prompt aside /><Offer touch={touch} /></div>
@@ -71,10 +70,7 @@ export default function HUD({ saveProblem = null }: { saveProblem?: string | nul
             </div>
           )}
         </div>
-        <div {...layer('hud hud-old')}>
-          {you && <div className="hud-map"><Compass /><WorldClock /><Minimap /></div>}
-          <OrderRadial />
-        </div>
+        <div {...layer('hud hud-old')}><OrderRadial /></div>
         <div {...layer('ui-screen hud-layer hud-said')}><Subtitles /></div>
         <div {...layer('ui-screen hud-layer hud-tidings')}>
           <div className="hud-news">

@@ -51,3 +51,6 @@ export function landHalf(tier: number): number {
 export function landSouthHalf(tier: number): number {
   return LAND_TIERS[Math.max(0, Math.min(MAX_LAND_TIER, tier))].southHalf;
 }
+
+/** how far the trodden earth in the middle of the homestead reaches from there */
+export const troddenR = (tier: number): number => 0.2 * Math.min(landHalf(tier) * 2, landHalf(tier) + landSouthHalf(tier));

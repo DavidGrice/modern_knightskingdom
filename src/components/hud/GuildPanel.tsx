@@ -32,6 +32,7 @@ export default function GuildPanel() {
   const destination = useGameStore((s) => s.destination);
   const stats = useGameStore((s) => s.stats);
   const myGuild = useGameStore((s) => s.guild);
+  const errandOf = useGameStore((s) => s.sideQuest?.npcId);
   const joinGuild = useGameStore((s) => s.joinGuild);
   const guildRanks = useGameStore((s) => s.guildRanks);
   const inventory = useGameStore((s) => s.inventory);
@@ -138,10 +139,10 @@ export default function GuildPanel() {
               </div>
             );
           })}
-
-          <GuildErrands guildId={g.id} />
         </>
       )}
+      {/* (work once begun can be handed in, or given up, by somebody who has changed their banner since) */}
+      {(isMine || errandOf === g.id) && <GuildErrands guildId={g.id} />}
 
       <button className="menu-btn closing" onClick={() => setPanel('none')}>
         Leave the hall

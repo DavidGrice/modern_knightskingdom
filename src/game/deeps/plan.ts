@@ -139,9 +139,12 @@ const seam: Seam = (x, course, z) => {
   for (const jewel of JEWELLED) if (outOf(CHAMBERS[jewel], x, z) < 1.12 + 0.25 * rough(x, z, 3, 21)) return rough(x, z, 2, 22 + course) < 0.72 ? NEAR[jewel] : DEEP;
   return course < -3 + 4 * rough(x, z, 6, 23) ? WET : DEEP;
 };
+/** Whether the lake is over a stud whose floor lies at that course: it is where its bed is lower than its shore. (So is the way
+ *  down to the diamonds, but that begins north of it.) */
+export const isWet = (x: number, course: number, z: number): boolean => course < LAKE.floor && outOf(CHAMBERS.lake, x, z) < 1 && z > -168;
 const ground: Seam = (x, course, z) => {
   if (z > -4) return ['#8f7446', '#86693c', '#997d4e', '#7c6137'];
-  if (course < LAKE.floor && outOf(CHAMBERS.lake, x, z) < 1 && z > -168) return ['#2f5964', '#2a505a', '#365f66'];
+  if (isWet(x, course, z)) return ['#2f5964', '#2a505a', '#365f66'];
   return course < 0 ? ['#55554f', '#4c4d47', '#5e5d56'] : ['#665d4c', '#6f6553', '#5e5646'];
 };
 
@@ -274,13 +277,13 @@ const GOODS: readonly [what: Brick['what'], x: number, z: number, course: number
 
 /** the winding tower over the shaft: a wall round it, four posts, and a roof over the wheel, whose axle is so many plates up */
 const TOWER_HIGH = 13, BEAMS = Math.ceil(TOWER_HIGH / 3) * 9;
-export const TOWER = { x: SHAFT.x + SHAFT.w / 2, z: SHAFT.z + SHAFT.d / 2, high: TOWER_HIGH, axle: upOf(SHAFT.top) + BEAMS - 4.5 } as const;
+export const TOWER = { x: SHAFT.x + SHAFT.w / 2, z: SHAFT.z + SHAFT.d / 2, wide: SHAFT.w + 8, high: TOWER_HIGH, axle: upOf(SHAFT.top) + BEAMS - 4.5 } as const;
 function tower(rnd: () => number): Brick[] {
-  const up = upOf(SHAFT.top), { x, z, high } = TOWER, out = SHAFT.w / 2, wall = { x: -out - 2, z: -out - 2, w: 2 * out + 4, d: 2 * out + 4 };
+  const up = upOf(SHAFT.top), { x, z, high, wide } = TOWER, out = SHAFT.w / 2, wall = { x: -out - 2, z: -out - 2, w: 2 * out + 4, d: 2 * out + 4 };
   const posts = [[-1, -1], [1, -1], [-1, 1], [1, 1]].flatMap(([i, k]) => (
     Array.from({ length: Math.ceil(high / 3) }, (_, n): Brick => ({ what: 'basic/28_l3014500', at: [i * (out + 3), n * 9, k * (out + 3)], colour: WOOD[(n + i + 1) % 3] }))
   ));
-  const top = BEAMS, over: Area = { x: -out - 4, z: -out - 4, w: 2 * out + 8, d: 2 * out + 8 };
+  const top = BEAMS, over: Area = { x: -wide / 2, z: -wide / 2, w: wide, d: wide };
   return moved([
     ...heap(small(BRICKS, 16, 2), wall, 0, 3, STONE, rnd, (sx, _, sz) => Math.max(Math.abs(sx + 0.5), Math.abs(sz + 0.5)) > out),
     ...posts, ...lay(small(BRICKS, 20, 2), over, top, WOOD, rnd, (sx, sz) => Math.max(Math.abs(sx + 0.5), Math.abs(sz + 0.5)) > out + 2),

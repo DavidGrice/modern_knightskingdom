@@ -24,7 +24,7 @@
     .ui-plate { box-shadow: 0 0 0 .25rem var(--plain), 0 0 0 .375rem var(--plain-ink), 0 0 0 .4375rem var(--plain); } /* (its line lies outside: not every style leaves room within) */
     .ui-over { color: var(--plain-ink); background: var(--plain); box-shadow: 0 0 0 .25rem var(--plain); }
     .ui-belt, .ui-person > .about { color: inherit; background: none; }
-    :is(.who, .ui-banner, .ui-said, .ui-tag, .ui-steps) b, .ui-goods > li { color: inherit; background: none; }
+    :is(.who, .ui-place, .ui-banner, .ui-said, .ui-tag, .ui-steps) b, .ui-goods > li { color: inherit; background: none; }
     .ui-top, .ui-title, .ui-page, .ui-foot, .ui-part, .ui-head, .ui-set, .ui-card h3 { color: inherit; background: none; }
     .ui-title::first-letter { all: unset; } /* (a painted one is a letter like the others again) */
     .ui-card h3 { padding: 0; } /* (nor is there a lamp before it) */
@@ -76,6 +76,7 @@
 
     /* ---------- over the world ---------- */
     .ui-portrait { background: var(--plain); box-shadow: var(--ringed); > .picture { background: none; } }
+    .ui-dial::before { background: var(--plain); } /* (its lines and the land in it: plainMap.ts) */
     .ui-reticle {
       :is(.under, .run) { stroke: var(--plain); }
       :is(.ring, .foe, .full) { fill: none; stroke: var(--plain-ink); }

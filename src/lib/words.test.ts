@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { aName, capital, counted, inSentence, listed, noticeTime, spokenName, theName } from './words';
+import { aName, capital, counted, inLines, inSentence, listed, noticeTime, spokenName, theName } from './words';
 import { KIND_LABEL, foeNamed } from '@/game/data/enemies';
 
 it('a thing takes its article, and a foe with a name of his own none', () => {
@@ -13,6 +13,13 @@ it('one is told as one, and any other number as many', () => {
 
 it('names after one another read as one would say them', () => {
   expect([[], ['Anna'], ['Anna', 'Bram'], ['Anna', 'Bram', 'Cole']].map(listed)).toEqual(['', 'Anna', 'Anna and Bram', 'Anna, Bram and Cole']);
+});
+
+it('a long name stands in two lines, cut where the longer of them is shortest', () => {
+  expect(["Anna's Hut", 'West Fell', 'Northwoodstand'].map(inLines)).toEqual([["Anna's Hut"], ['West Fell'], ['Northwoodstand']]);
+  expect(["The King's Approach", 'Challenge Ground VI', 'The Tourney Grounds', 'The Homestead', "First Builders' Field"].map(inLines))
+    .toEqual([["The King's", 'Approach'], ['Challenge', 'Ground VI'], ['The Tourney', 'Grounds'], ['The', 'Homestead'], ['First', "Builders' Field"]]);
+  expect(inLines('Honorificabilitudinitatibus')).toEqual(['Honorificabilitudinitatibus']);
 });
 
 it('a notice stands for 4.2 seconds, a long one for as long as it takes to read, and none for more than 9', () => {

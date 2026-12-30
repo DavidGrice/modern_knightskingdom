@@ -23,9 +23,7 @@ import { stringsIn } from '@/testing/strings';
 import HUD from './HUD';
 
 vi.mock('./Portrait', () => ({ default: ({ rests }: { rests: boolean }) => h('i', { className: rests ? 'rests' : 'moves' }) }));
-vi.mock('./Compass', () => ({ default: () => null }));
-vi.mock('./WorldClock', () => ({ default: () => null }));
-vi.mock('./Minimap', () => ({ default: () => null }));
+vi.mock('./map/RoundMap', () => ({ default: ({ rests }: { rests: boolean }) => h('i', { className: rests ? 'rests' : 'moves' }) }));
 vi.mock('@/skins/Dressed', () => ({ useSkin: () => ({ reticle: { ring: 'M0-9v18', dot: 'M-1 0h2' } }) }));
 
 /** a window of each fold, in pixels (a rem has 16 on the page of a test) */
@@ -38,11 +36,13 @@ const sized = ([innerWidth, innerHeight]: readonly [number, number]) => act(() =
 
 /** the parts, each by where one finds it on the page */
 const PARTS = {
-  you: '.hud-you:not(.gone) .ui-person', goods: '.ui-goods', doors: '.hud-doors', map: '.hud-map', aim: '.ui-reticle', prompt: '.hud-prompt > .ui-chip',
+  you: '.hud-you:not(.gone) .ui-person', goods: '.ui-goods', doors: '.hud-doors', map: '.hud-map:not(.gone)', aim: '.ui-reticle', prompt: '.hud-prompt > .ui-chip',
   aside: '.hud-quiet > .ui-chip', gear: '.ui-belt', said: '.ui-said', event: '.ui-banner', task: '.hud-task', status: '.hud-status > .ui-chip', notices: '.ui-notice',
 };
 const there = () => Object.entries(PARTS).filter(([, at]) => document.querySelector(at)).map(([name]) => name).join(' ');
 const status = () => document.querySelector('.hud-status')!.textContent;
+/** whether the pictures in it rest, the player's and the map: all of them, or none (null: some) */
+const rest = () => { const all = [...document.querySelectorAll('.ui-portrait .rests, .ui-portrait .moves, .hud-map > i')].map((it) => it.className); return new Set(all).size === 1 && all.length === 2 ? all[0] === 'rests' : null; };
 
 framesByHand();
 const settings = useAppStore.getState().settings;
@@ -102,10 +102,9 @@ describe('what gives way', () => {
     sized(WINDOWS[fold]);
     render(h(HUD));
     act(() => game().setPanel('inventory'));
-    expect(there()).toBe(parts);
-    expect(!!document.querySelector('.ui-portrait .rests')).toBe(!parts.includes('you')); // (a picture that nobody sees)
+    expect([there(), rest()]).toEqual([parts, !parts.includes('you')]); // (pictures that nobody sees)
     act(() => game().setPanel('none'));
-    expect(there()).toBe(PLAYING);
+    expect([there(), rest()]).toEqual([PLAYING, false]);
   });
 
   it.each<[Fold, boolean]>([['wide', true], ['close', true], ['low', false], ['tall', false]])('to the land seen from above: %s', (fold, day) => {
@@ -114,13 +113,13 @@ describe('what gives way', () => {
     act(() => useGameStore.setState({ buildMode: true }));
     expect(there()).toBe(BUILDING);
     expect(document.querySelector<HTMLElement>('.hud-tidings')!.dataset.view).toBe('above');
-    expect(!!document.querySelector('.ui-portrait .rests')).toBe(true);
+    expect(rest()).toBe(true);
     expect(status()!.includes('Day 1, ')).toBe(day); // (the map that says it is not there; in a small window there is no room)
   });
 
   it('to a pause and to a picture that is taken: all of it, and what is left tells how one leaves it', () => {
     render(h(HUD));
-    const gone = () => [document.querySelector('.hud-all')!.classList.contains('away'), !!document.querySelector('.ui-portrait .rests')];
+    const gone = () => [document.querySelector('.hud-all')!.classList.contains('away'), rest()];
     expect(gone()).toEqual([false, false]);
     act(() => game().setPaused(true));
     expect(gone()).toEqual([true, true]);

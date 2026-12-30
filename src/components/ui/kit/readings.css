@@ -14,6 +14,10 @@
     --bars-end: 0rem; /* or, with less than none there, beside it: then the bars leave so much room */
     --pad-goods: 0;
     --pad-good: 0; /* each of them */
+    --pad-place: 0;
+    --place-up: .75rem; /* the plate with the place's name stands so far above the foot of the map beside it, */
+    --place-under: -.5rem; /* and reaches so far under its ring */
+    --dial-rim: 0rem; /* the ring's own edge is so far within the round it stands in */
     --pad-belt: 0;
     --slot-w: 4.125rem;
     --slot-h: 4.125rem;
@@ -51,6 +55,19 @@
   .ui-goods > li { display: flex; align-items: center; gap: .375rem; padding: var(--pad-good); }
   .ui-goods .ico { width: 1.5rem; height: 1.5rem; }
   .ui-goods b { font: var(--weight-num) calc(var(--size-num) * 1.2) / 1 var(--face-num); }
+
+  /* ---------- where they are: the place and the hour in words, and beside it the map in its ring ---------- */
+  .ui-where { display: flex; align-items: flex-end; width: fit-content; }
+  .ui-place { margin: 0 calc(-1 * var(--place-under)) var(--place-up) 0; padding: var(--pad-place); text-align: right; white-space: pre; } /* (a long name comes in two lines) */
+  .ui-place > b { display: block; font: var(--weight-head) calc(var(--size-head) * .95) / 1.15 var(--face-head); }
+  .ui-place > span { font: var(--weight-num) calc(var(--size-num) * 1.07) / 1.25 var(--face-num); }
+  /* The ring is what lies under it (`::before`) and what is painted on it; the map lies within, under a glass (`::after`). How
+     large they are in one another: skins/skin.ts, `MapStyle`. */
+  .ui-dial { position: relative; flex: none; width: calc(16.75rem * var(--shrink, 1)); aspect-ratio: 1; }
+  .ui-dial::before, .ui-dial::after { content: ''; position: absolute; border-radius: 50%; }
+  .ui-dial::before { inset: var(--dial-rim); }
+  .ui-dial > .map, .ui-dial::after { position: absolute; inset: 12.687%; width: 74.627%; height: 74.627%; border-radius: 50%; }
+  .ui-dial > .ring { position: absolute; inset: -7.463%; width: 114.925%; height: 114.925%; pointer-events: none; }
 
   /* and what is at hand: a row of slots, each with its key on the lower edge and how many there are in a corner */
   .ui-belt { position: relative; display: flex; align-items: flex-end; gap: var(--slot-gap); width: fit-content; padding: var(--pad-belt); }

@@ -28,6 +28,10 @@
     --pad-person: .8125rem 1.625rem .8125rem .875rem;
     --gap-bars: .75rem;
     --pad-goods: .625rem 1.125rem;
+    --pad-place: .6875rem 2.375rem .75rem 1.25rem;
+    --place-up: 1.25rem;
+    --place-under: 1rem;
+    --dial-rim: .125rem;
     --slot-gap: .875rem;
     --n-side: -.125rem;
     --n-end: -.125rem;
@@ -194,7 +198,11 @@
 
     /* ---------- over the world: slips of the same page, and what is at hand painted like letters ---------- */
     .ui-portrait { background: var(--leaf); box-shadow: 0 0 0 .09375rem var(--ink); > .picture { background: var(--lapis); box-shadow: 0 0 0 .09375rem var(--ink); } }
-    :is(.ui-person .who, .ui-tag > .who) > b, .ui-said b, .ui-steps b { color: var(--red); }
+    .ui-dial {
+      &::before { background: var(--leaf); box-shadow: 0 0 0 1.5px #2b1709, inset 0 0 0 .3125rem #e3b437, inset 0 0 0 .40625rem #2b1709, 0 .75rem 1.5rem rgb(30 14 0 / .5); }
+      > .map { box-shadow: 0 0 0 1.5px #2b1709, 0 0 0 .3125rem #e3b437, 0 0 0 .40625rem #2b1709; }
+    }
+    :is(.ui-person .who, .ui-tag > .who, .ui-place) > b, .ui-said b, .ui-steps b { color: var(--red); }
     .ui-slot {
       --ground: var(--rubric);
       &:nth-child(even) { --ground: var(--lapis); }

@@ -299,14 +299,15 @@ describe('visitedBake', () => {
     });
     scene.add(hovering, ...trees);
     const [there, elsewhere] = ['template-08', 'challenge-1'].map((id) => {
-      const { rest } = visitedBake(scene, { ...MIDDLE, id }), [trees, others] = [true, false].map((is) => meshesOf(rest).filter(({ material }) => isTree(material) === is));
+      const { rest, trees: told } = visitedBake(scene, { ...MIDDLE, id }), [trees, others] = [true, false].map((is) => meshesOf(rest).filter(({ material }) => isTree(material) === is));
       rest.updateMatrixWorld(true);
       // what is met half way between the two meadows, from each side
       const met = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dz]) => (
         new THREE.Raycaster(new THREE.Vector3(-50 - 30 * dx, 5, -30 * dz), new THREE.Vector3(dx, 0, dz)).intersectObjects(others)[0]?.distance));
-      return { met, feet: trees.map((tree) => new THREE.Box3().setFromObject(tree).min.y) };
+      return { met, feet: trees.map((tree) => new THREE.Box3().setFromObject(tree).min.y), told };
     });
-    expect(elsewhere).toEqual({ met: [undefined, undefined, undefined, undefined], feet: [10, 10] });
+    expect(elsewhere).toEqual({ met: [undefined, undefined, undefined, undefined], feet: [10, 10], told: [] });
+    expect(there.told).toEqual([905, 765].map((at) => ({ x: expect.closeTo((1000 - at) / 2, 3), z: expect.closeTo(0, 3), r: 2.5 }))); // (for the map)
     expect(there.feet).toEqual([expect.closeTo(-0.2, 5), expect.closeTo(-0.22, 5)]); // (what is made begins two centimetres lower)
     for (const far of there.met) expect(Math.abs(far - 20)).toBeLessThan(0.31);
   });

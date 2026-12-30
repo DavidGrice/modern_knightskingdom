@@ -81,7 +81,7 @@ export const ON_SPOT = 0.01;
 
 /** One frame (`dt`) of his stepping up to his spot (`spot`: data/trade.ts's MERCHANT_SPOT) as his trading window
  *  opens, after a walk in that ends him anywhere within WALK_STOP of it: he walks the rest of the way at his own pace
- *  (`pace`), and is set on it once within ON_SPOT — findTarget and the Minimap take him to stand there — and turns to
+ *  (`pace`), and is set on it once within ON_SPOT — findTarget and the map take him to stand there — and turns to
  *  face the way it faces as his walk turns him (each second, three times the angle he still has to turn). He was set
  *  on it, facing its way, in the window's first frame: a turn of about 100 degrees from one frame to the next, and a
  *  hop of half a metre with his team towed after him (ROADMAP.md, "the merchant turned on the spot in one frame").

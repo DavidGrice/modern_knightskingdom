@@ -1,4 +1,7 @@
-// What the painters of covers and of stones have in common. A fill is told as its stops: `[0, '#000'], [1, '#fff']`.
+// What the painters of covers, of stones and of maps have in common. A fill is told as its stops: `[0, '#000'], [1, '#fff']`.
+import type { Bead } from '@/lib/mapMarks';
+import { MARKS, type Mark, type MarkName } from '@/lib/marks';
+import { memoEach } from '@/lib/memo';
 import { SIDES } from './skin';
 
 type Pen = CanvasRenderingContext2D;
@@ -66,6 +69,106 @@ export function at(g: Pen, x: number, y: number, draw: () => void, { angle = 0, 
   g.rotate(angle);
   g.scale(times, times);
   draw();
+  g.restore();
+}
+
+/** `draw` with a shadow under it, or a halo round it: `soft` is how far that reaches, in the units the pen draws in. (The canvas
+ *  itself tells shadows in dots of its own, whatever its pen is set to.) */
+export function shaded(g: Pen, colour: string, soft: number, draw: () => void, x = 0, y = 0): void {
+  const { a, b } = g.getTransform(), dots = Math.hypot(a, b);
+  g.save();
+  g.shadowColor = colour;
+  g.shadowBlur = soft * dots;
+  g.shadowOffsetX = x * dots;
+  g.shadowOffsetY = y * dots;
+  draw();
+  g.restore();
+}
+
+/** lines from the ring `from` to the ring `to`, so many of them all the way round, the first of them up, but for those to be left out */
+export function rays(g: Pen, many: number, from: number, to: number, leaves: (i: number) => boolean = () => false): void {
+  g.beginPath();
+  round(many, (angle, i) => {
+    if (leaves(i)) return;
+    g.moveTo(Math.cos(angle) * from, Math.sin(angle) * from);
+    g.lineTo(Math.cos(angle) * to, Math.sin(angle) * to);
+  }, -Math.PI / 2);
+}
+/** a word or a letter with its middle at x, y, and a line round it if there is a second colour */
+export function letters(g: Pen, words: string, x: number, y: number, font: string, colour: string, around?: string, wide = 4): void {
+  g.font = font;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.lineJoin = 'round';
+  if (around) {
+    g.lineWidth = wide;
+    g.strokeStyle = around;
+    g.strokeText(words, x, y);
+  }
+  g.fillStyle = colour;
+  g.fillText(words, x, y);
+}
+
+/** a crescent that opens to the right, its outer edge `r` from nought */
+export function crescent(g: Pen, r: number): void {
+  const aside = r * .42, inner = r * .82, meet = (r * r - inner * inner + aside * aside) / (2 * aside), high = Math.sqrt(r * r - meet * meet);
+  const from = Math.atan2(high, meet), to = Math.atan2(high, meet - aside);
+  g.beginPath();
+  g.arc(0, 0, r, from, -from);
+  g.arc(aside, 0, inner, -to, to, true);
+  g.closePath();
+}
+/** Words along a ring, their feet toward the middle, that begin and end as far from `angle` (0 is up, as a clock goes), and a line
+ *  round them if there is a second colour. */
+export function lettersRound(g: Pen, words: string, r: number, angle: number, font: string, colour: string, around?: string, wide = 4): void {
+  g.font = font;
+  g.textAlign = 'center';
+  g.textBaseline = 'alphabetic';
+  g.lineJoin = 'round';
+  const long = (part: string) => g.measureText(part).width, all = long(words);
+  const each = (set: (letter: string) => void) => [...words].forEach((letter, i) => {
+    const far = long(words.slice(0, i)) + long(letter) / 2 - all / 2;
+    at(g, 0, 0, () => set(letter), { angle: angle + far / r });
+  });
+  if (around) { // (round all of them first, or it would lie over the letter before)
+    g.lineWidth = wide;
+    g.strokeStyle = around;
+    each((letter) => g.strokeText(letter, 0, -r));
+  }
+  g.fillStyle = colour;
+  each((letter) => g.fillText(letter, 0, -r));
+}
+
+/** the marks on the ring round a map: what is told there of foes says so by its colour and its shape alone */
+export const BEAD_MARKS: Readonly<Record<Bead, MarkName | null>> = { foe: null, raid: 'swords', goal: 'flag', home: 'keep' };
+
+/** a star of `many` points, or whatever has as many corners as that and as many hollows between them; the first points up */
+export function star(g: Pen, x: number, y: number, many: number, outer: number, inner: number): void {
+  g.beginPath();
+  for (let i = 0; i < many * 2; i++) {
+    const angle = (i * Math.PI) / many - Math.PI / 2, r = i % 2 ? inner : outer;
+    g.lineTo(x + Math.cos(angle) * r, y + Math.sin(angle) * r);
+  }
+  g.closePath();
+}
+
+/** a mark (lib/marks.ts) as shapes to paint: its body, and all of its lines */
+export const markShapes = memoEach((name: MarkName) => {
+  const { fill, cut, line }: Mark = MARKS[name];
+  return { body: new Path2D(fill ?? ''), lines: new Path2D([cut, line].filter(Boolean).join('')) };
+});
+/** A mark in one colour, its middle at x, y: its body filled, or only outlined if it has lines that are cut into it. */
+export function emblem(g: Pen, name: MarkName, x: number, y: number, wide: number, colour: string, line = 2.4): void {
+  const { body, lines } = markShapes(name);
+  g.save();
+  g.translate(x - wide / 2, y - wide / 2);
+  g.scale(wide / 24, wide / 24);
+  g.lineJoin = g.lineCap = 'round';
+  g.lineWidth = line;
+  g.fillStyle = g.strokeStyle = colour;
+  if (!(MARKS[name] as Mark).cut) g.fill(body);
+  g.stroke(body);
+  g.stroke(lines);
   g.restore();
 }
 

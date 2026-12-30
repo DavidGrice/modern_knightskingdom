@@ -25,6 +25,10 @@
     --pad-about: .625rem 1rem .75rem;
     --gap-bars: .3125rem;
     --pad-goods: .4375rem 1.125rem;
+    --pad-place: .5rem 2.125rem .5625rem 1.125rem;
+    --place-up: 1rem;
+    --place-under: .75rem;
+    --dial-rim: .25rem;
     --pad-belt: .75rem 1.125rem;
     --slot-w: 3.875rem;
     --slot-h: 3.875rem;
@@ -183,6 +187,18 @@
     }
     .ui-person > .about { background: var(--screen); border-radius: 1.25rem; box-shadow: inset 0 .125rem .4375rem rgb(16 40 55 / .6), inset 0 0 0 .125rem rgb(16 33 42 / .7), 0 1px 0 #fff; }
     .ui-belt { color: var(--card-ink); border-radius: 2.75rem; }
+    .ui-place { border-radius: 1.25rem 0 0 1.25rem; }
+    .ui-dial {
+      &::before {
+        background: conic-gradient(from 20deg, #fff, #aeb8c3 9%, #f4f7f9 17%, #8d98a5 30%, #eef2f5 41%, #a4afba 52%, #fff 60%, #8d98a5 73%, #e6ebef 84%, #b4bdc7 93%, #fff);
+        box-shadow: inset 0 0 0 1px #45535f, inset 0 .125rem .1875rem .125rem #fff, 0 .1875rem 0 #6d7885, 0 .75rem 1.625rem rgb(0 10 20 / .5);
+      }
+      > .map { box-shadow: 0 0 0 .1875rem #22323c, 0 0 0 .375rem #f4f7f9; }
+      &::after {
+        background: radial-gradient(70% 40% at 42% 9%, rgb(255 255 255 / .6), rgb(255 255 255 / .02) 75%, transparent 76%);
+        box-shadow: inset 0 .25rem .875rem rgb(16 40 55 / .7);
+      }
+    }
     .ui-slot > .n { background: var(--under, var(--card)); border-radius: .25rem; }
     .ui-portrait {
       border-radius: 50%; box-shadow: 0 0 0 .1875rem #44525e, 0 0 0 .4375rem #eef2f5, 0 0 0 .5rem #7b8794;

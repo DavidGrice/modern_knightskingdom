@@ -7,7 +7,7 @@
 
 `skins.test.ts` and `kit.test.ts` hold all three to this. (Of a screen they look only at the `.tsx`, not at its stylesheet.)
 
-Windows that are not made of the kit yet still break the rules below. You can tell them by their code: they stand in a `PanelFrame` or a `PopupFrame`, or take nothing from `ui/kit` (the travel map, the build view's bar, the minimap). Bring such a window into the kit rather than copy from it.
+Windows that are not made of the kit yet still break the rules below. You can tell them by their code: they stand in a `PanelFrame` or a `PopupFrame`, or take nothing from `ui/kit` (the travel map, the build view's bar). Bring such a window into the kit rather than copy from it.
 
 ## Windows over the world
 - A window that one opens while playing stands in a `GameWindow` (`components/hud/GameWindow.tsx`): a title, its tabs, its page, and at its foot the row of windows that belong together (`WINDOWS`: a new one is a row there). The frame knows nothing of what is in it. So far the abilities and the forge use it; the others follow.

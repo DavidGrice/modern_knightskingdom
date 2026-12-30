@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { mulberry32 } from '@/lib/rng';
 import { block, plate } from '@/testing/ground';
-import { indexGround } from './groundIndex';
+import { indexGround, overlaid, type Survey } from './groundIndex';
 
 // The index gives the height a ray from the sky finds: three's own raycaster is asked the same questions.
 
@@ -87,7 +87,7 @@ describe('the height of the ground at a spot', () => {
   it('is nowhere where there is no ground at all', () => {
     const ground = indexGround(new THREE.Group());
     expect([ground.heightAt(0, 0), ground.bounds]).toEqual([null, null]);
-    expect(ground.survey()).toEqual({ x0: 0, z0: 0, cols: 0, rows: 0, heights: new Float32Array(0), on: new Uint16Array(0), meshes: [] });
+    expect(ground.survey()).toEqual({ x0: 0, z0: 0, cols: 0, rows: 0, heights: new Float32Array(0), on: new Uint16Array(0), wears: [] });
   });
 });
 
@@ -111,14 +111,42 @@ describe('a survey of the ground', () => {
     expect(Math.min(land, none)).toBeGreaterThan(1000);
   });
 
-  it('says of each of those heights which mesh it is on: the one on top there, whichever came first', () => {
-    const [low, high, small] = [plate(0, 1, 0, 10), plate(5, 3, 0, 5), plate(0, 2, 0, 2)];
+  /** what the ground wears at a full metre */
+  const wornAt = ({ x0, z0, cols, on, wears }: Survey, x: number, z: number) => wears[on[(z - z0) * cols + x - x0]].name;
+  /** a level square of it that wears that */
+  const clad = (name: string, ...of: Parameters<typeof plate>) => {
+    const group = plate(...of);
+    (group.children[0] as THREE.Mesh).material = new THREE.MeshBasicMaterial({ name });
+    return group;
+  };
+
+  it('says of each of those heights what the ground wears there: what is on top, whichever came first', () => {
+    const [low, high, small] = [clad('low', 0, 1, 0, 10), clad('high', 5, 3, 0, 5), clad('small', 0, 2, 0, 2)];
     for (const order of [[low, high, small], [small, high, low], [high, low, small]]) {
-      const { x0, z0, cols, heights, on, meshes } = indexGround(new THREE.Group().add(...order)).survey();
-      const at = (x: number, z: number) => meshes[on[(z - z0) * cols + x - x0]];
-      expect([at(-6, 0), at(-1, 1), at(1, -1), at(8, 4), at(8, 7)].map((mesh) => mesh.parent)).toEqual([low, small, high, high, low]);
-      expect(on.length).toBe(heights.length);
+      const survey = indexGround(new THREE.Group().add(...order)).survey();
+      expect([[-6, 0], [-1, 1], [1, -1], [8, 4], [8, 7]].map(([x, z]) => wornAt(survey, x, z))).toEqual(['low', 'small', 'high', 'high', 'low']);
+      expect(survey.on.length).toBe(survey.heights.length);
     }
+  });
+
+  it('tells the parts of one mesh apart that wear different things', () => {
+    const [grass, rock, snow] = ['grass', 'rock', 'snow'].map((name) => new THREE.MeshBasicMaterial({ name }));
+    // three squares side by side, ten metres each; the first and the last wear the same
+    const corners = [0, 10, 20].flatMap((x) => [[x, 0], [x, 10], [x + 10, 10], [x, 0], [x + 10, 10], [x + 10, 0]].flatMap(([a, b]) => [a, 1, b]));
+    const geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(corners, 3));
+    for (const [n, which] of [1, 2, 1].entries()) geometry.addGroup(n * 6, 6, which);
+    const survey = indexGround(new THREE.Group().add(clad('before', 50, 0, 0, 5), new THREE.Mesh(geometry, [grass, rock, snow]))).survey();
+    expect([[5, 5], [15, 5], [25, 5], [50, 0]].map(([x, z]) => wornAt(survey, x, z))).toEqual(['rock', 'snow', 'rock', 'before']);
+    // (three draws a mesh with one material whole, whatever its groups say)
+    const plain = indexGround(new THREE.Mesh(geometry, rock)).survey();
+    expect([5, 15, 25].map((x) => wornAt(plain, x, 5))).toEqual(['rock', 'rock', 'rock']);
+  });
+
+  it('is one with another laid over it: that where it has any ground, and this all round it', () => {
+    const survey = (...of: Parameters<typeof clad>) => indexGround(clad(...of)).survey(), low = survey('low', 0, -4, 0, 10), high = survey('high', 8, 6, -3, 5);
+    const both = overlaid(high, low), { x0, z0, cols, rows, heights } = both, at = (x: number, z: number) => [heights[(z - z0) * cols + x - x0], wornAt(both, x, z)];
+    expect([at(-9, 9), at(9, 9), at(9, 1), at(12, -3), at(4, -7)]).toEqual([[-4, 'low'], [-4, 'low'], [6, 'high'], [6, 'high'], [6, 'high']]);
+    expect([at(12, 9)[0], heights.length, x0, z0, x0 + cols, z0 + rows]).toEqual([NaN, cols * rows, -11, -11, 15, 12]);
   });
 
   it('knows a line of points that lies just on the edge between two pieces', () => {

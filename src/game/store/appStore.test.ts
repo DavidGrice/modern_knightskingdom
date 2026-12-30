@@ -43,6 +43,12 @@ describe('the settings of a visit', () => {
     expect(then).toMatchObject({ uiTheme: 'leather', fov: 90, wordSize: 1, keybinds: { ...DEFAULT_KEYBINDS, jump: 'KeyZ' }, gamepadButtons: { ...DEFAULT_GAMEPAD_BUTTONS, jump: 6 } });
   });
 
+  it('have nothing left of what was once a setting and is none any more', async () => {
+    const then = await settings({ fov: 90, minimapDefaultSize: 'large' });
+    expect(then.fov).toBe(90);
+    expect(Object.keys(then).sort()).toEqual(Object.keys(await settings()).sort());
+  });
+
   it('are the usual ones if what was kept cannot be read, or names a style that is no more', async () => {
     expect((await settings('{"uiTheme":"leath')).uiTheme).toBe('glass');
     expect(await settings({ uiTheme: 'heraldic', fov: 90 })).toMatchObject({ uiTheme: 'glass', fov: 90 });

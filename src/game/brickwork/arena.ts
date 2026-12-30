@@ -30,6 +30,8 @@ export const EDGE = ARENA_RADIUS + PLAYER_RADIUS;
 const [LONG, THICK, HIGH] = [8, 2, 9];
 /** a tower, so many studs from its middle to its side: it looks out of the wall by three of them on either side */
 const [ROUND, UP] = [4, 12];
+/** ...and both from above, for whoever draws a map: how long and thick a piece is, and how broad a tower */
+export const WALL_STUDS = { long: LONG, thick: THICK, tower: 2 * ROUND } as const;
 /** how far from the middle the inner side of the wall is (metres), where two pieces of it meet */
 export const FACE = EDGE + (2 * ROUND - THICK) / 2 * STUD;
 const GATE = BUILDABLE_BY_ID.gatehouse.size;

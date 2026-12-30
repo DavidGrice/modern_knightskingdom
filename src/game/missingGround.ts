@@ -47,7 +47,7 @@ export function missingGround(land: THREE.Object3D, index: GroundIndex = indexGr
   const material = all.find((m) => pictureOn(m) === GRASS) ?? all.find((m) => pictureOn(m) === SNOW);
   if (!material) return null;
   const survey = index.survey(), what = whatIsWhere(survey), worn: Worn[] = [{ material, picture: PICTURE }];
-  const rocks = rocksOf(survey.meshes, worn), ground: Made = { corners: [], rock: [], triangles: [] };
+  const rocks = rocksOf(survey.wears, worn), ground: Made = { corners: [], rock: [], triangles: [] };
   stretch(ground, index, survey, what, rocks, HOLE, SQUARE_IN, 0);
   const level = stretch(ground, index, survey, what, rocks, ROUND, SQUARE_ROUND, MEADOW);
   return { ground: meshOf(ground, worn), far: meshOf(farOff(survey, level), worn) };
@@ -56,12 +56,12 @@ export function missingGround(land: THREE.Object3D, index: GroundIndex = indexGr
 /** what is made can wear, and how much ground a picture of it covers from side to side (metres) */
 interface Worn { material: THREE.Material; picture: number }
 
-/** Puts the rock and the snow that `land` wears with what can be `worn`, and says for each of its meshes which of those it
- *  wears itself: 0, the first of them, for all that is neither. */
-function rocksOf(land: readonly THREE.Mesh[], worn: Worn[]): number[] {
+/** Puts the rock and the snow of what a land `wears` with what can be `worn`, and says for each thing that it wears which of
+ *  those it is: 0, the first of them, for all that is neither. */
+function rocksOf(wears: readonly THREE.Material[], worn: Worn[]): number[] {
   const known = new Map<THREE.Material, number>();
-  return land.map((mesh) => {
-    const [material] = materialsOf(mesh), picture = ROCKS.get(pictureOn(material) ?? NaN);
+  return wears.map((material) => {
+    const picture = ROCKS.get(pictureOn(material) ?? NaN);
     if (!picture) return 0;
     if (!known.has(material)) {
       // (what is made lies so close under a hill's side that the two would show in stripes: this has the land's before it)

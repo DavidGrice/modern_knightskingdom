@@ -7,6 +7,7 @@
 //
 // Three only: a leaf.
 import * as THREE from 'three';
+import type { Tree } from '@/lib/land';
 import { isTree } from '@/lib/landscape';
 import { meshesOf } from '@/lib/meshesOf';
 import type { GroundIndex } from './groundIndex';
@@ -14,13 +15,17 @@ import type { GroundIndex } from './groundIndex';
 /** A card or a row of them that is wider than this is a wood, and any other has one tree on it (metres), whose trunk takes up
  *  so much of its width, in the middle. */
 const WOOD = 16, TRUNK = 0.25;
+/** how far apart the trees of a wood are on a map, and how far the branches of each reach (metres) */
+const BESIDE = 4.6, BRANCHES = 2.8;
 /** how deep in the ground they stand, and how far apart the spots are at which a wood's foot is looked at (metres) */
 const DEEP = 0.2, APART = 1;
 /** corners as close together as this are one (metres) */
 const ONE = 1e-3;
 
-/** Has the trees in `rest` that hover over the `ground` come down to it. (What was loaded stays as it is.) */
-export function plantTrees(rest: THREE.Object3D, ground: GroundIndex): void {
+/** Has the trees in `rest` that hover over the `ground` come down to it, and says where all of them are, for the map. (What was
+ *  loaded stays as it is.) */
+export function plantTrees(rest: THREE.Object3D, ground: GroundIndex): Tree[] {
+  const trees: Tree[] = [];
   rest.updateWorldMatrix(true, true);
   for (const mesh of meshesOf(rest)) {
     if (!isTree(mesh.material)) continue;
@@ -29,7 +34,9 @@ export function plantTrees(rest: THREE.Object3D, ground: GroundIndex): void {
     const one = firstThere(corners), triangles = Array.from({ length: index?.count ?? corners.length }, (_, i) => one[index?.getX(i) ?? i]);
     const drops = new Map<number, number>();
     for (const card of cardsOf(triangles)) {
-      for (const { of, drop } of comingDown(card, corners, ground)) for (const n of of) drops.set(n, drop);
+      const columnOf = columnsOf(card, corners);
+      trees.push(...treesOn(card, corners, columnOf));
+      for (const { of, drop } of comingDown(card, corners, columnOf, ground)) for (const n of of) drops.set(n, drop);
     }
     if (![...drops.values()].some((drop) => drop > 0)) continue;
     const geometry = mesh.geometry.clone(), back = mesh.matrixWorld.clone().invert();
@@ -38,6 +45,7 @@ export function plantTrees(rest: THREE.Object3D, ground: GroundIndex): void {
     geometry.boundingBox = geometry.boundingSphere = null;
     mesh.geometry = geometry;
   }
+  return trees;
 }
 
 /** each of these corners by the first of them that is on the same spot */
@@ -95,13 +103,38 @@ function columnsOf(triangles: readonly number[], corners: readonly THREE.Vector3
   return columnOf;
 }
 
-function comingDown(triangles: readonly number[], corners: readonly THREE.Vector3[], { heightAt }: GroundIndex): Column[] {
-  const columnOf = columnsOf(triangles, corners), columns = [...new Set(columnOf.values())];
+/** the ground that a card, or all the cards of a row, take up from above: its box, and how wide that is from corner to corner */
+function reachOf(triangles: readonly number[], corners: readonly THREE.Vector3[]) {
+  const box = new THREE.Box3().setFromPoints(triangles.map((n) => corners[n])), { x, z } = box.getSize(new THREE.Vector3());
+  return { box, wideX: x, wideZ: z, wide: Math.hypot(x, z) };
+}
+/** the sides of these triangles that a row of cards stands on: from the foot of a column to that of the next */
+const feetOf = (triangles: readonly number[], corners: readonly THREE.Vector3[], columnOf: ReadonlyMap<number, Column>): [Column, Column][] => (
+  sidesOf(triangles).map(([from, to]) => [from, to, columnOf.get(from)!, columnOf.get(to)!] as const)
+    .filter(([from, to, p, q]) => p !== q && corners[from] === p.foot && corners[to] === q.foot).map(([, , p, q]) => [p, q])
+);
+
+/** The trees of a card as a map has them: the one that is on it, or along a wood one beside the other. */
+function treesOn(triangles: readonly number[], corners: readonly THREE.Vector3[], columnOf: ReadonlyMap<number, Column>): Tree[] {
+  const { box, wideX, wideZ, wide } = reachOf(triangles, corners);
+  if (wide <= WOOD) return [{ x: (box.min.x + box.max.x) / 2, z: (box.min.z + box.max.z) / 2, r: Math.max(wideX, wideZ) / 2 }];
+  return feetOf(triangles, corners, columnOf).flatMap(([{ foot: p }, { foot: q }]) => {
+    const many = Math.max(1, Math.round(Math.hypot(q.x - p.x, q.z - p.z) / BESIDE));
+    return Array.from({ length: many }, (_, k) => {
+      const share = (k + 0.5) / many;
+      return { x: p.x + (q.x - p.x) * share, z: p.z + (q.z - p.z) * share, r: BRANCHES };
+    });
+  });
+}
+
+function comingDown(
+  triangles: readonly number[], corners: readonly THREE.Vector3[], columnOf: ReadonlyMap<number, Column>, { heightAt }: GroundIndex,
+): Column[] {
+  const columns = [...new Set(columnOf.values())];
   /** how far what stands there has to come down to have its foot in the ground */
   const need = ({ x, y, z }: THREE.Vector3): number => y + DEEP - (heightAt(x, z) ?? Infinity);
 
-  const box = new THREE.Box3().setFromPoints(triangles.map((n) => corners[n])), { x: wideX, z: wideZ } = box.getSize(new THREE.Vector3());
-  const wide = Math.hypot(wideX, wideZ);
+  const { box, wide } = reachOf(triangles, corners);
   if (wide <= WOOD) {
     const [p, q, more] = columns, middle = box.getCenter(new THREE.Vector3()).setY(box.min.y), aside = (wide * TRUNK) / 2;
     const trunk = q && !more ? [-TRUNK / 2, 0, TRUNK / 2].map((t) => p.foot.clone().lerp(q.foot, 0.5 + t))
@@ -113,9 +146,7 @@ function comingDown(triangles: readonly number[], corners: readonly THREE.Vector
   }
   // first each column by itself, and then what hovers still in between two of them, which has both come down
   for (const column of columns) column.drop = Math.max(0, need(column.foot));
-  for (const [from, to] of sidesOf(triangles)) {
-    const p = columnOf.get(from)!, q = columnOf.get(to)!;
-    if (p === q || corners[from] !== p.foot || corners[to] !== q.foot) continue; // (not what it stands on)
+  for (const [p, q] of feetOf(triangles, corners, columnOf)) {
     const many = Math.ceil(Math.hypot(q.foot.x - p.foot.x, q.foot.z - p.foot.z) / APART);
     const needs = Array.from({ length: many + 1 }, (_, k) => need(p.foot.clone().lerp(q.foot, k / many)));
     for (let time = 0; time < many; time++) { // (where it hovers most first, and each spot no more than once)

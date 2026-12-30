@@ -2,7 +2,7 @@
 // Live player transform, shared across systems without store churn.
 // Written by PlayerController's frame (components/fps/publishPlayerState.ts)
 // every frame; read by the avatar, viewmodel,
-// combat, wildlife, minimap and riding systems.
+// combat, wildlife, map and riding systems.
 
 import { SPAWN } from './data/world';
 import { exposeDebug } from '@/lib/debugHooks';

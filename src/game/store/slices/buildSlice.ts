@@ -193,7 +193,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       // a new entity, confirmed safe live: placeBuilding already sets
       // `built: 0` on every FRESH placement too (see its own call sites),
       // so a ruin is byte-identical to an ordinary just-placed construction
-      // site in every field except the new `ruin` flag — nav grid, minimap,
+      // site in every field except the new `ruin` flag — nav grid, map,
       // wall-connection queries and the builder auto-build pass already
       // handle a `built:0` entry correctly today because that state already
       // exists. Also confirmed live that dragon fire can never hit a piece

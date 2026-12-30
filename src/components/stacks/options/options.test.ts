@@ -81,7 +81,8 @@ describe('the options', () => {
     ['Graphics', 'Count the frames', true, 'true', { showFps: true }],
     ['Interface', 'Size', '125%', '125%', { wordSize: 1.25 }],
     ['Interface', 'Stronger contrast', true, 'true', { strongContrast: true }],
-    ['Interface', 'Size at the start', 'Large', 'Large', { minimapDefaultSize: 'large' }],
+    ['Interface', 'Turns with you', false, 'false', { mapTurns: false }],
+    ['Interface', 'How far it shows', 'Far', 'Far', { mapReach: 'far' }],
     ['Interface', 'Color-blind friendly', true, 'true', { colorblindMode: true }],
   ];
 
@@ -118,7 +119,7 @@ describe('the options', () => {
     ['Graphics', 'Smooth edges', 'aaMode', { Off: 'off', FXAA: 'fxaa', SMAA: 'smaa', SSAA: 'supersample2x' }],
     ['Graphics', 'Sharp at a slant', 'anisotropy', { Off: 1, '2×': 2, '4×': 4, '8×': 8, '16×': 16 }],
     ['Interface', 'Size', 'wordSize', { '85%': .85, '100%': 1, '125%': 1.25, '150%': 1.5 }],
-    ['Interface', 'Size at the start', 'minimapDefaultSize', { Small: 'small', Large: 'large' }],
+    ['Interface', 'How far it shows', 'mapReach', { Near: 'near', Far: 'far' }],
   ])('%s: "%s" goes as far as it should and no further', (page, name, keeps, reach) => {
     open(page);
     if (Array.isArray(reach)) {

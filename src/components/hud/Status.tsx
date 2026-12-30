@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import Icon from '@/components/ui/icons/Icon';
 import { DEFENDER_ORDERS } from '@/game/data/defenderOrders';
 import { defenderOrders, orderFor } from '@/game/defenders';
-import { clockLabel, nightFactor } from '@/game/env';
+import { dateLabel, nightFactor } from '@/game/env';
 import { FORT_DAMAGE_REDUCTION, fortState, refreshFort } from '@/game/fort';
 import { fpsMeter } from '@/game/fpsMeter';
 import { useAppStore } from '@/game/store/appStore';
@@ -19,8 +19,8 @@ function Chip({ mark, role, children }: { mark: MarkName; role?: 'status'; child
 
 /** the day and the hour, where the map that tells them is not to be seen */
 function Today() {
-  const time = useGameStore((s) => s.timeOfDay), day = useGameStore((s) => s.dayCount);
-  return <Chip mark={nightFactor(time) > 0.5 ? 'moon' : 'sun'}>Day {day + 1}, {clockLabel(time)}</Chip>;
+  const mark = useGameStore((s) => (nightFactor(s.timeOfDay) > 0.5 ? 'moon' : 'sun')), date = useGameStore((s) => dateLabel(s.dayCount, s.timeOfDay));
+  return <Chip mark={mark}>{date}</Chip>;
 }
 
 /** Home's walls have closed: whoever stands within takes less harm. It is there from the moment the last gap is filled until one

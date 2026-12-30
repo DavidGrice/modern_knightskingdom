@@ -2,7 +2,7 @@
 import { Suspense, useLayoutEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { WORLD_HALF, POND } from '@/game/data/world';
-import { landHalf, landSouthHalf } from '@/game/data/landTiers';
+import { landHalf, landSouthHalf, troddenR } from '@/game/data/landTiers';
 import { useGameStore } from '@/game/store/gameStore';
 import { GRASS, growGrass } from './grass';
 import { DugWater, HomeMeadow, Stream } from './HomeMeadowWater';
@@ -74,7 +74,7 @@ export default function Terrain() {
           three sides, but this decorative mesh has no reason to drift north
           as the player buys land, so it does not read regionCz/regionCx. */}
       <mesh rotation-x={-Math.PI / 2} position={[0, 0.01, 0]} receiveShadow>
-        <circleGeometry args={[Math.min(regionW, regionD) * 0.2, 40]} />
+        <circleGeometry args={[troddenR(landTier), 40]} />
         <meshStandardMaterial color="#7a6238" roughness={1} />
       </mesh>
       {/* pond: sand ring + water */}
