@@ -10,22 +10,23 @@ import Ico from '../ui/Ico';
  *  button to do it. `here`: whether the player stands at one; `where`: whether to say so. Nothing when nothing is worn. */
 export default function RepairSection({ here, where = false }: { here: boolean; where?: boolean }) {
   const inventory = useGameStore((s) => s.inventory);
+  const pieces = useGameStore((s) => s.pieces);
   const durability = useGameStore((s) => s.durability);
   const skillTree = useGameStore((s) => s.skillTree);
   const canAfford = useGameStore((s) => s.canAfford);
   const repairTool = useGameStore((s) => s.repairTool);
-  const worn = wornItems(inventory, durability);
+  const worn = wornItems({ inventory, pieces }, durability);
   if (!worn.length) return null;
   return (
     <div style={{ marginBottom: 14 }}>
       <div className="creator-section" style={{ marginBottom: 8 }}>Repair</div>
-      {worn.map(({ key, item, condition }) => {
+      {worn.map(({ key, item, name, condition }) => {
         const cost = repairCostFor(key, skillTree);
         return (
           <div className="recipe-row" key={key}>
             <div className="icon"><Ico e={ITEMS[item].icon} /></div>
             <div className="r-main">
-              <div className="r-name">{ITEMS[item].name} {condition <= 0 ? '(worn out)' : `— ${Math.round(condition)}% condition`}</div>
+              <div className="r-name">{name} {condition <= 0 ? '(worn out)' : `— ${Math.round(condition)}% condition`}</div>
               <div className="r-cost">{Object.entries(cost).map(([k, n]) => `${n}× ${ITEMS[k as ItemId]?.name ?? k}`).join(' · ')}</div>
               {where && <div className="r-station">{here ? 'Workbench' : 'Workbench — stand near one'}</div>}
             </div>

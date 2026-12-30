@@ -10,6 +10,7 @@ export type MeleeWeaponId = 'sword' | 'halberd' | 'spear';
 export const WEAPON_SLOTS = ['sword', 'halberd', 'spear', 'crossbow', 'longbow'] as const;
 
 export type WeaponSlot = (typeof WEAPON_SLOTS)[number];
+export const isWeapon = (kind: string): kind is WeaponSlot => WEAPON_SLOTS.includes(kind as WeaponSlot);
 
 /** What each does that the others do not, told to whoever has just taken it in hand: the one thing they cannot see from the
  *  weapon itself ({attack}, {block}: what they press for it, inputMode.ts). */

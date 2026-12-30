@@ -6,7 +6,11 @@
 // weapon has one of its own (crafting/pieces.ts); here is that of the one in hand, by its slot's id, whichever of its tiers it
 // is of: a Forged Sword wears as `sword`.
 import type { ItemId } from '../types';
-import { MELEE, bestMeleeTierOwned, meleeTierItem } from './melee';
+import { itemOf } from '../crafting/designs';
+import { inHand, type Piece } from '../crafting/pieces';
+import { nameOf } from '../crafting/words';
+import { ITEMS } from './items';
+import { MELEE } from './melee';
 import type { MeleeWeaponId } from './weapons';
 
 type Stock = Partial<Record<ItemId, number>>;
@@ -16,20 +20,21 @@ export type WearKey = 'axe' | 'pickaxe' | 'fishing_rod' | MeleeWeaponId;
 export const WEAR_KEYS: readonly WearKey[] = ['axe', 'pickaxe', 'fishing_rod', ...(Object.keys(MELEE) as MeleeWeaponId[])];
 const isWearKey = (id: string): id is WearKey => WEAR_KEYS.includes(id as WearKey);
 
-/** the thing in use under `key`: a weapon's best tier owned, or the tool; null when there is none */
-export function inUse(key: WearKey, stock: Stock): ItemId | null {
-  if (!(key in MELEE)) return (stock[key] ?? 0) > 0 ? key : null;
-  const kind = key as MeleeWeaponId;
-  const tier = bestMeleeTierOwned(kind, stock);
-  return tier && (meleeTierItem(kind, tier) ?? kind);
+/** what the player has, and which of it is what */
+interface Has { inventory: Stock; pieces: readonly Piece[] }
+
+/** The thing in use under `key`, and what it is called: the weapon in hand, or the tool; null when there is none. */
+export function inUse(key: WearKey, { inventory, pieces }: Has): { item: ItemId; name: string } | null {
+  if (!(key in MELEE)) return (inventory[key] ?? 0) > 0 ? { item: key, name: ITEMS[key].name } : null;
+  const hand = inHand(pieces, key as MeleeWeaponId);
+  return hand && { item: itemOf(hand), name: nameOf(hand) };
 }
 
 /** whatever is in use and no longer as good as new, for the workbench to mend */
-export function wornItems(stock: Stock, durability: Stock): { key: WearKey; item: ItemId; condition: number }[] {
+export function wornItems(has: Has, durability: Stock): { key: WearKey; item: ItemId; name: string; condition: number }[] {
   return WEAR_KEYS.flatMap((key) => {
-    const item = inUse(key, stock);
-    const condition = durability[key] ?? 100;
-    return item && condition < 100 ? [{ key, item, condition }] : [];
+    const it = inUse(key, has), condition = durability[key] ?? 100;
+    return it && condition < 100 ? [{ key, ...it, condition }] : [];
   });
 }
 

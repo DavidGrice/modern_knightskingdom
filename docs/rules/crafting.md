@@ -18,8 +18,18 @@ The rules of crafting are pure tables and functions in `src/game/crafting/`, wit
 - Every weapon, shield, helmet and chestplate there is, is a `Piece` (`pieces.ts`): a design with an id, how worn it is and who has it (`at`: the satchel, the Armory, Tam, or a villager's id). They are the store's `pieces`, and are saved. Tools, runes and goods are only counted.
 - The counts are still there and are always right: `inventory`, `armory`, and what a villager or Tam is armed with and wears. Code that takes, gives, forges or hands out **by the count changes only the counts**, as ever. The store has one door, and `settled` stands in it: it brings the pieces to the counts in the same step, from a slice or from outside. A thing that leaves one place goes to where one is lacking; a better one forged of a plainer one stays the same piece; the plainest goes first, and of those alike the bluntest; and only then is one made, as the forge always makes it, or gone.
 - Code that means **one certain piece** changes `pieces`, and the counts that go with it, in the same `set`. If it forgets the counts, they win.
-- `inHand(pieces, kind)` is the one the player uses: the finest, then the one with more of one's own choice in it, then a sharp one before a blunt one, then the oldest. The store's `durability` of a sword, a halberd or a spear is the condition of that one, so `useTool('sword')` and `repairTool('sword')` mean it too.
+- `inHand(pieces, kind)` is the one the player uses: the one they chose (`takeInHand(id)`, which marks it as `chosen` until somebody else has it), else the finest, then the one with more of one's own choice in it, then a sharp one before a blunt one, then the oldest. The chosen one is also the last to go of those that are counted as the same item. Whoever speaks of it says `inUse(key, state).name` (`data/wear.ts`), never the name of the item it is counted as. The store's `durability` of a sword, a halberd or a spear is the condition of that one, so `useTool('sword')` and `repairTool('sword')` mean it too.
 - `pieces.test.ts` does thousands of things at random and holds after each that counts and pieces agree. `saveSchema.test.ts` brings thousands of old saves to the pieces and holds that nothing is lost.
+
+## At the forge
+
+- `forge.ts` says what is in a weapon (`stuffOf`), what it takes to make one out of another or of nothing and what is left over (`workOn`), and why a smith cannot do it (`whyNot`). `store/slices/forgeSlice.ts` does it: `forge(design, idOfOneToMakeOver)`, `meltDown(id)`, `takeInHand(id)` and `recut(jewel)`.
+- Iron and wood for each drawing of a sword and a halberd, up to the crested ones, are what the forge has always asked for, all the rungs up to it together. Another metal costs as many bars of its own. A weapon that is made over takes only what is not in it yet; half of the metal that comes out of it is kept, every jewel is, and nothing of the grip is.
+- Whoever has learned smithing knows the first three drawings. A royal one has to be found (`royal_sword` and so on), is not used up, and takes a smith of level 5.
+- A new weapon and a finer drawing teach something. Another metal does not, or whoever changed it to and fro would soon be a master. Metal in the fire makes the edge sharp again; bluing, a new grip and a jewel do not.
+- The craft attribute, which gives a double batch of other things, leaves a quarter of the new metal over here: with the half that comes back when a weapon is melted down, there is always some lost.
+- After a change to any of these numbers `forge.test.ts` and `forgeSlice.test.ts` hold that nobody gets anything out of nothing: not by making weapons over, and not by melting them down again. What a shop asks for a weapon is never less than the merchant pays for the metal in it (`buyQuote`).
+- The crafting list still makes the finer swords and halberds out of iron. That has to go before a window lets anybody melt one down.
 
 ## In a fight
 

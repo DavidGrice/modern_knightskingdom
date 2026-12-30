@@ -3,12 +3,13 @@
 // How many of each there are, and where, is still said by the counts that were there before: the satchel's `inventory`, the
 // `armory`, what a villager or Tam is armed with and wears. Whoever buys, sells, forges or hands out by the count changes only
 // those. Which of them it was is worked out here, in the same step, for the store has one door (gameStore.ts) and every change
-// goes through `settled`. So the two never differ, and what somebody made to their own choice is the last to go.
+// goes through `settled`. So the two never differ. Of those that are counted as the same, the one the player has chosen to use is
+// the last to go, and before it what somebody made to their own choice.
 import type { CompanionState, ItemId, Villager } from '../types';
 import { CHESTPLATE_ITEM, chestplateTierOf } from '../data/armor';
-import { MELEE, MELEE_TIER_ORDER, type MeleeTier } from '../data/melee';
+import { MELEE, type MeleeTier } from '../data/melee';
 import { loadoutNeeds } from '../data/villagers';
-import { COUNTED, PLANS, itemOf, type Design, type Kind, type Plan } from './designs';
+import { COUNTED, PLANS, itemOf, rung, type Design, type Kind, type Plan } from './designs';
 import { CUTS, STONES } from './jewels';
 import { GRIPS, METALS } from './materials';
 
@@ -20,6 +21,8 @@ export interface Piece extends Omit<Design, 'kind'> {
   condition: number;
   /** who has it: SATCHEL (the player), ARMORY, TAM, or the id of the villager */
   at: string;
+  /** the player has chosen this one of its kind to use, whatever else they have, and until it is somebody else's */
+  chosen?: true;
 }
 
 export const SATCHEL = 'satchel', ARMORY = 'armory', TAM = 'tam';
@@ -41,15 +44,14 @@ export interface Owned {
 }
 const OWNED = ['inventory', 'armory', 'villagers', 'companion', 'durability', 'pieces'] as const satisfies readonly (keyof Owned)[];
 
-const rung = (plan: Plan) => MELEE_TIER_ORDER.indexOf(plan);
 const age = ({ id }: Piece) => Number(id.slice(1));
 /** how much of somebody's own choice is in it */
 const choice = ({ plan, metal, grip, jewels }: Piece) => (
   jewels.reduce((sum, { cut }) => sum + CUTS.indexOf(cut) + 1, 0) + Number(metal !== PLANS[plan].metal) + Number(grip !== 'plain')
 );
 
-/** the finer of two before the other, or the one with more in it */
-const better = (a: Piece, b: Piece): number => rung(b.plan) - rung(a.plan) || choice(b) - choice(a);
+/** the chosen one of two before the other, or the finer, or the one with more in it */
+const better = (a: Piece, b: Piece): number => Number(!!b.chosen) - Number(!!a.chosen) || rung(b.plan) - rung(a.plan) || choice(b) - choice(a);
 /** Which of two one would rather have in hand: the better; then one that is not blunt; then the older. */
 const rather = (a: Piece, b: Piece): number => better(a, b) || Number(b.condition > 0) - Number(a.condition > 0) || age(a) - age(b);
 /** Which of two is the last to go: the better; then the sharper; then the older. */
@@ -60,6 +62,10 @@ export function inHand<K extends Kind>(pieces: readonly Piece[], kind: K): (Piec
   const own = pieces.filter((piece): piece is Piece & { kind: K } => piece.kind === kind && piece.at === SATCHEL);
   return own.length < 2 ? own[0] ?? null : own.sort(rather)[0];
 }
+
+const youngest = (pieces: readonly Piece[]): number => pieces.reduce((most, piece) => Math.max(most, age(piece)), 0);
+/** the id of the next one */
+export const newId = (pieces: readonly Piece[]): string => `m${youngest(pieces) + 1}`;
 
 /** what somebody has on them, as counts */
 function carriedBy({ loadout, loadoutTier, gear }: Pick<Villager, 'loadout' | 'gear'> & { loadoutTier?: MeleeTier }): Stock {
@@ -91,7 +97,7 @@ function fitted({ pieces, inventory, armory, villagers, companion }: Owned): rea
   if (!spare.length && !lacking.length) return pieces;
 
   const all = new Map(pieces.map((piece) => [piece.id, piece]));
-  let last = pieces.reduce((most, piece) => Math.max(most, age(piece)), 0);
+  let last = youngest(pieces);
   spare.sort(dearer);
   const take = (fits: (piece: Piece) => boolean): Piece | undefined => {
     const i = spare.findIndex(fits);
@@ -99,7 +105,10 @@ function fitted({ pieces, inventory, armory, villagers, companion }: Owned): rea
   };
   const still = lacking.filter(({ at, item }) => {
     const moved = take((piece) => itemOf(piece) === item);
-    if (moved) all.set(moved.id, { ...moved, at });
+    if (moved) {
+      const { chosen: _, ...it } = moved; // (chosen by the player, for the player)
+      all.set(moved.id, { ...it, at });
+    }
     return !moved;
   });
   for (const { at, kind, plan } of still) {
@@ -141,7 +150,8 @@ export function wholePieces(saved: unknown): Piece[] {
     const whole = !!it && typeof it.id === 'string' && /^m\d+$/.test(it.id) && !seen.has(it.id) && typeof it.at === 'string'
       && Number.isFinite(it.condition) && isOneOf(ALL_KINDS, it.kind) && isOneOf(Object.keys(PLANS), it.plan)
       && isOneOf(METALS, it.metal) && isOneOf(GRIPS, it.grip)
-      && Array.isArray(it.jewels) && it.jewels.every((jewel) => isOneOf(STONES, jewel?.stone) && isOneOf(CUTS, jewel?.cut));
+      && Array.isArray(it.jewels) && it.jewels.every((jewel) => isOneOf(STONES, jewel?.stone) && isOneOf(CUTS, jewel?.cut))
+      && (it.chosen === undefined || it.chosen === true);
     if (whole) seen.add(it.id!);
     return whole;
   });

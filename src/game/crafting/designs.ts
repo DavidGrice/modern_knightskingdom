@@ -4,10 +4,13 @@ import type { ItemId } from '../types';
 import type { WeaponSlot } from '../data/weapons';
 import { MELEE_TIER_ORDER, type MeleeTier } from '../data/melee';
 import { GRIPS, METALS, OF_METAL, type Grip, type Metal } from './materials';
-import { CUTS, STONES, type Jewel } from './jewels';
+import { JEWELS, type Jewel } from './jewels';
 
 /** the drawing a smith works by: the rungs of the ladder that there has always been */
 export type Plan = MeleeTier;
+
+/** how high a drawing is on it, from 0 */
+export const rung = (plan: Plan): number => MELEE_TIER_ORDER.indexOf(plan);
 
 export interface Design {
   kind: WeaponSlot;
@@ -71,7 +74,7 @@ export function mouldOf({ kind, plan }: Pick<Design, 'kind' | 'plan'>): Mould {
 }
 
 /** every way to fill up to `seats` seats, each once whatever the order (none of them, too) */
-function settings(seats: number, from: readonly Jewel[] = STONES.flatMap((stone) => CUTS.map((cut) => ({ stone, cut })))): Jewel[][] {
+function settings(seats: number, from: readonly Jewel[] = JEWELS): Jewel[][] {
   if (!seats) return [[]];
   return [[], ...from.flatMap((jewel, i) => settings(seats - 1, from.slice(i)).map((rest) => [jewel, ...rest]))];
 }

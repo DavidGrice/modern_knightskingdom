@@ -93,6 +93,8 @@ const resold = [...BUY_OFFERS, ...GUILDS.flatMap((g) => g.vendor)].filter((o) =>
 const wits = [...Array.from({ length: 61 }, (_, i) => i), 75, 100, 250, 1000, 1e4, 1e6];
 const anyHaggler: Haggler[] = wits.flatMap((wit) => Array.from({ length: 16 }, (_, k) => (
   { wit, silverTongue: !!(k & 1), honestWeight: !!(k & 2), wanderer: !!(k & 4), floor: k & 8 ? 0.05 : 0 })));
+/** ...and what the market buys of a weapon that is melted down: so many bars */
+const MELTED: Partial<Record<ItemId, [ItemId, number]>> = { halberd: ['iron_bar', 2], spear: ['iron_bar', 1] };
 const anyMarket = Array.from({ length: 11 }, (_, i) => -0.25 + i * 0.05);
 
 describe('the same-market floor', () => {
@@ -108,8 +110,8 @@ describe('the same-market floor', () => {
   it('is the floor and no more: an offer whose haggled price clears it, or that the market never buys back, costs what it did', () => {
     let kept = 0, raised = 0;
     for (const o of [...BUY_OFFERS, ...GUILDS.flatMap((g) => g.vendor)]) for (const h of anyHaggler.filter((it) => !it.floor)) for (const m of anyMarket) {
-      const was = old.buyOffer(o.price, m, h), resale = SELL_PRICES[o.item];
-      const floor = resale ? sellQuote(resale, o.qty, MARKET_SENSITIVITY, h) + o.qty : 0;
+      const was = old.buyOffer(o.price, m, h), [item, each] = MELTED[o.item] ?? [o.item, 1], resale = SELL_PRICES[item];
+      const floor = resale ? sellQuote(resale, o.qty * each, MARKET_SENSITIVITY, h) + o.qty * each : 0;
       expect(buyQuote(o, m, h)).toBe(Math.max(was, floor));
       if (was >= floor) kept++; else raised++;
     }

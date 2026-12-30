@@ -5,6 +5,7 @@
 // in here imports from a sibling types/*.ts file, by design.
 
 import type { JewelItem } from '../crafting/jewels';
+import type { WeaponSlot } from '../data/weapons';
 
 export type ScreenName = 'auth' | 'menu' | 'options' | 'credits' | 'create' | 'game' | 'stats' | 'help';
 
@@ -63,21 +64,19 @@ export type ItemId =
   // combat.ts's own MELEE_TIERS header comment for why scoping it out keeps
   // the type-vs-type tradeoff table honest under time pressure.
   | 'sword_forged' | 'sword_crested' | 'halberd_forged' | 'halberd_crested'
-  // Wave 50 (C2) · a 4th, drop-only rung above 'crested' — no recipe, ever
-  // (see data/recipes.ts's own header note by the tier chain above): these
-  // are rolled by bossEncounter.ts's BOSS_LEGENDARY_DROP off the three real
-  // Satchel-bound boss-victory moments (both dragon routs, Cedric's one-shot
-  // capstone), never crafted. Still just another rung on combat.ts's own
-  // MELEE_TIER_ITEMS ladder, so nothing about how a tiered ItemId is worn/
-  // read/displayed had to change to add it.
+  // The 4th rung, above 'crested': bossEncounter.ts's BOSS_LEGENDARY_DROP
+  // rolls for one where a boss is beaten (both dragons and Cedric), and a good
+  // smith makes one by a royal drawing (crafting/forge.ts). It is one more rung
+  // on MELEE_TIER_ITEMS' ladder, so it is worn, read and shown as the others.
   | 'sword_legendary' | 'halberd_legendary'
   // Wave 50 (C4) · a one-way, permanent enchantment marker per weapon line —
   // a plain flat ItemId sitting in inventory forever (dyes.ts's "spend once,
   // opens a row for the rest of the save" shape). It adds 10% to every blow of
   // that kind of weapon, however it was made (crafting/numbers.ts's RUNE).
   | 'sword_rune' | 'halberd_rune'
-  // jewels as they come out of the rock (deeps/loose.ts), for the forge
-  | JewelItem;
+  // what a weapon of one's own choice is made of (crafting/forge.ts): jewels as they come out of the rock (deeps/loose.ts),
+  // the metals besides iron, leather for a grip, and the royal drawings, which a smith needs to have but does not use up
+  | JewelItem | 'steel_bar' | 'silver_bar' | 'black_bar' | 'star_bar' | 'leather' | `royal_${WeaponSlot}`;
 
 /** How somebody looks: the head of one of the original's minifigures and the body of another, and what colours its limbs
  *  have in place of that body's own, by their numbers in the game's palette (data/minifigs.ts). */

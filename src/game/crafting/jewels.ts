@@ -33,14 +33,16 @@ export const OF_STONE: Readonly<Record<Stone, {
   name: string;
   /** what a weapon is called that has more of it than of any other */
   epithet: string;
+  /** what it does, in a sentence */
+  says: string;
   does: keyof Glow;
   /** how much of that, by how it is cut */
   by: Readonly<Record<Cut, number>>;
 }>> = {
-  ruby: { name: 'Ruby', epithet: 'of Embers', does: 'burn', by: { flawed: 0.04, clear: 0.06, perfect: 0.08 } },
-  sapphire: { name: 'Sapphire', epithet: 'of Frost', does: 'slow', by: { flawed: 0.08, clear: 0.12, perfect: 0.16 } },
-  emerald: { name: 'Emerald', epithet: 'of Spring', does: 'heal', by: { flawed: 0.02, clear: 0.03, perfect: 0.04 } },
-  diamond: { name: 'Diamond', epithet: 'of Dawn', does: 'pierce', by: { flawed: 0.1, clear: 0.15, perfect: 0.2 } },
+  ruby: { name: 'Ruby', epithet: 'of Embers', says: 'It sets whoever it strikes alight.', does: 'burn', by: { flawed: 0.04, clear: 0.06, perfect: 0.08 } },
+  sapphire: { name: 'Sapphire', epithet: 'of Frost', says: 'It slows whoever it strikes.', does: 'slow', by: { flawed: 0.08, clear: 0.12, perfect: 0.16 } },
+  emerald: { name: 'Emerald', epithet: 'of Spring', says: 'Every blow that lands gives you a little health back.', does: 'heal', by: { flawed: 0.02, clear: 0.03, perfect: 0.04 } },
+  diamond: { name: 'Diamond', epithet: 'of Dawn', says: 'Part of each blow goes straight through a shield.', does: 'pierce', by: { flawed: 0.1, clear: 0.15, perfect: 0.2 } },
 };
 
 export const OF_CUT: Readonly<Record<Cut, string>> = { flawed: 'Flawed', clear: 'Clear', perfect: 'Perfect' };
