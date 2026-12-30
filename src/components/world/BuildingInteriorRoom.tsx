@@ -8,7 +8,8 @@
 // nothing here for any one room.
 import { Suspense, useRef } from 'react';
 import * as THREE from 'three';
-import { INTERIORS, WALLS_OUT, pocketFor, type InteriorDef } from '@/game/data/interiors';
+import { roomOf } from '@/game/brickwork/rooms';
+import { INTERIORS, pocketFor } from '@/game/data/interiors';
 import { INTERIOR_RESIDENTS, type InteriorResident } from '@/game/data/npcs';
 import { useGameStore } from '@/game/store/gameStore';
 import { NORTH, atPost, figureTurn, keepWatch } from '@/game/facing';
@@ -21,30 +22,17 @@ import { lookOf } from '@/game/prisoners/rules';
 import { topUnder } from '@/game/solidGeometry';
 import { furnitureOf } from '@/game/solids';
 import type { FigureLook, PlacedBuilding } from '@/game/types';
+import Brickwork from './Brickwork';
 import Dressing from './Dressing';
 import RiggedFigure from '../character/RiggedFigure';
 import { useWorldFrame } from './useWorldFrame';
 
-/** how thick the floor is that lies on the meadow the room stands in, and what is in the room on it (metres) */
+/** how far the top of the floor is over the meadow that the room stands in (metres) */
 const FLOOR = 0.02;
 
-function Walls({ def }: { def: InteriorDef }) {
-  const [width, height, depth] = [(def.halfX + WALLS_OUT) * 2, def.height, (def.halfZ + WALLS_OUT) * 2];
-  return (
-    <group>
-      {/* one sealed shell: double-sided so it reads as stone walls/ceiling
-          from inside and a solid annex from outside */}
-      <mesh position={[0, height / 2, 0]} receiveShadow>
-        <boxGeometry args={[width, height, depth]} />
-        <meshStandardMaterial color="#6b6b72" roughness={1} side={THREE.DoubleSide} />
-      </mesh>
-      <mesh position={[0, FLOOR / 2, 0]} receiveShadow>
-        <boxGeometry args={[width, FLOOR, depth]} />
-        <meshStandardMaterial color="#9a8a68" roughness={0.9} />
-      </mesh>
-    </group>
-  );
-}
+/** The room itself, a sealed box of bricks (game/brickwork/rooms.ts). It has shadows cast on it and casts none: its lamp is
+ *  far over it, and would not reach a thing within. */
+const Walls = ({ type }: { type: string }) => <group position-y={FLOOR}><Brickwork of={roomOf(type)} casts={false} /></group>;
 
 // Wave 45 (B3): the resident quest-giver standing inside whichever instance
 // of this building type is currently entered — INTERIOR_RESIDENTS
@@ -98,7 +86,7 @@ export default function BuildingInteriorRoom() {
   const resident = INTERIOR_RESIDENTS[building.type];
   return (
     <group position={[pocket.x, 0, pocket.z]}>
-      <Walls def={def} />
+      <Walls type={building.type} />
       <ambientLight {...def.glow} />
       <group position-y={FLOOR}>
         <Dressing of={def.furniture} />

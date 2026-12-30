@@ -9,7 +9,7 @@ import { UNIT } from '@/lib/scale';
 
 /** the room a brick takes: studs, plates, studs */
 export interface Room { x0: number; x1: number; y0: number; y1: number; z0: number; z1: number }
-const roomOf = ({ what, at: [x, up, z], turn = 0 }: Brick): Room => {
+export const takes = ({ what, at: [x, up, z], turn = 0 }: Brick): Room => {
   const [a, h, b] = measured(what), [w, d] = turn % 2 ? [b, a] : [a, b];
   return { x0: x - w / 16, x1: x + w / 16, y0: up, y1: up + h / 3.2, z0: z - d / 16, z1: z + d / 16 };
 };
@@ -36,7 +36,7 @@ function pairs(rooms: readonly Room[], each: (a: number, b: number) => void): vo
 
 /** the bricks that are in one another */
 export function clashes(bricks: readonly Brick[]): string[] {
-  const rooms = bricks.map(roomOf), found: string[] = [];
+  const rooms = bricks.map(takes), found: string[] = [];
   pairs(rooms, (a, b) => {
     if (rooms[a].y0 < rooms[b].y1 - HAIR && rooms[b].y0 < rooms[a].y1 - HAIR) found.push(`${say(bricks[a])} / ${say(bricks[b])}`);
   });
@@ -46,7 +46,7 @@ export function clashes(bricks: readonly Brick[]): string[] {
 /** The bricks that nothing holds: they neither stand on the ground (what lies no higher than half a plate does, and whatever
  *  `rests` says) nor are they over or under one that is held. */
 export function falling(bricks: readonly Brick[], rests: (brick: Brick, room: Room) => boolean = () => false): string[] {
-  const rooms = bricks.map(roomOf), touch = rooms.map((): number[] => []);
+  const rooms = bricks.map(takes), touch = rooms.map((): number[] => []);
   pairs(rooms, (a, b) => {
     if (Math.min(Math.abs(rooms[a].y1 - rooms[b].y0), Math.abs(rooms[b].y1 - rooms[a].y0)) < 0.1) { touch[a].push(b); touch[b].push(a); }
   });

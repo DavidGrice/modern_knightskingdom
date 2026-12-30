@@ -6,6 +6,8 @@
 // and who looks on.
 import { useRef } from 'react';
 import * as THREE from 'three';
+import { roundFloor } from '@/game/brickwork/floors';
+import { PLATES } from '@/game/brickwork/lay';
 import { BATTLE_DOME, STORM_WORLD } from '@/game/data/world';
 import { useGameStore } from '@/game/store/gameStore';
 import { useEnemyStore } from '@/game/combat';
@@ -13,9 +15,12 @@ import { playerState } from '@/game/playerState';
 import { figureTurn, yawTo } from '@/game/facing';
 import RiggedFigure from '../character/RiggedFigure';
 import type { FigureLook } from '@/game/types';
+import Brickwork from './Brickwork';
 import Grounded from './Grounded';
 import { wrapAngle } from '@/lib/math';
 import { useWorldFrame } from './useWorldFrame';
+
+const SAND = roundFloor(PLATES, BATTLE_DOME.radius + 0.4, ['#c9b878', '#d2c283', '#beac6c']);
 
 /** in the red, the green and the gray of the court */
 const COURTIER: FigureLook = {
@@ -53,10 +58,7 @@ export default function BattleDome() {
   return (
     <Grounded x={BATTLE_DOME.x} z={BATTLE_DOME.z}>
       {/* (a hair under the floor that everybody stands on, and over the grass) */}
-      <mesh rotation-x={-Math.PI / 2} position-y={-0.015}>
-        <circleGeometry args={[BATTLE_DOME.radius + 0.4, 40]} />
-        <meshStandardMaterial color="#c9b878" roughness={1} />
-      </mesh>
+      <group position-y={-0.015}><Brickwork of={SAND} /></group>
       <DuelSpectator x={-3.3} z={-0.9} />
     </Grounded>
   );

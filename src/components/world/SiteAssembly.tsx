@@ -28,6 +28,7 @@ import { useTexture } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
 import { useGameStore } from '@/game/store/gameStore';
 import { useAppStore } from '@/game/store/appStore';
+import { MARKED_OUT } from '@/game/data/builds';
 import { KEEP_PART_BY_ID } from '@/game/data/keep';
 import { KEEP_SITE_ID, SITE_LAYOUTS, siteById, siteGate, siteSockets, sitesIn, type SocketSite } from '@/game/sites/sites';
 import { groupBy } from '@/lib/groupBy';
@@ -36,9 +37,12 @@ import { labDamagedForm } from '@/game/data/labCapabilities';
 import ConstructionSite from './ConstructionSite';
 import { InstancedPiece } from './InstancedProps';
 import { Gate } from './MovingPieces';
+import { Laid } from './Piece';
 
 /** the same trodden stone the road uses — this is a courtyard, not a lawn */
 const PLATE_TEX = '/assets/textures/ground/spr177_128x128.png';
+/** how high it lies on the ground (metres) */
+const PLATE_AT = 0.05;
 
 function Foundation({ size }: { size: number }) {
   const tex = useTexture(PLATE_TEX);
@@ -54,7 +58,7 @@ function Foundation({ size }: { size: number }) {
     tex.anisotropy = anisotropy;
   }, [tex, anisotropy, size]);
   return (
-    <mesh rotation-x={-Math.PI / 2} position-y={0.05} receiveShadow>
+    <mesh rotation-x={-Math.PI / 2} position-y={PLATE_AT} receiveShadow>
       <planeGeometry args={[size, size]} />
       <meshStandardMaterial map={tex} roughness={0.98} metalness={0} side={THREE.DoubleSide} />
     </mesh>
@@ -130,14 +134,9 @@ export default function SiteAssembly({ siteId }: { siteId: string }) {
           if (SITE_LAYOUTS[site.layout].bare) return null;
           // an empty socket: a low course of stone marking out the place, so
           // the shape of the castle-to-be is legible from the first day
-          const wide = sock.kind === 'wall' ? 8 : sock.kind === 'corner' ? 4 : 6;
-          const deep = sock.kind === 'wall' ? 2.4 : sock.kind === 'corner' ? 4 : 6;
           return (
-            <group key={sock.id} position={[sock.x, 0, sock.z]} rotation-y={sock.yaw}>
-              <mesh position-y={0.16} receiveShadow>
-                <boxGeometry args={[wide, 0.22, deep]} />
-                <meshStandardMaterial color="#8d8a80" roughness={0.98} />
-              </mesh>
+            <group key={sock.id} position={[sock.x, PLATE_AT, sock.z]} rotation-y={sock.yaw}>
+              <Suspense fallback={null}><Laid build={MARKED_OUT[sock.kind]} /></Suspense>
             </group>
           );
         }

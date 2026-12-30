@@ -3,6 +3,7 @@
 // piece takes follows from that, and so does all that is drawn of it: the piece, its building site, and what is seen of it
 // before it is set down (components/world/Piece.tsx).
 import { GRID_UNIT } from '@/lib/scale';
+import type { SocketKind } from './keep';
 import { drawnTo, measured, type ModelFile, type Size } from './modelSizes';
 
 /** one model in a build */
@@ -80,3 +81,14 @@ const tower = (side: -1 | 1): Brick[] => [
 
 /** ...and between two towers, as wide as a run of a castle's walls: 8 m */
 export const GATEHOUSE: Build = { unit: GRID_UNIT, of: [FRAME, ...tower(-1), ...tower(1)] };
+
+/** The low course that marks out on a castle's foundation what could stand there: a corner tower, a run of its walls, or what is
+ *  in the middle of it. */
+export const MARKED_OUT: Readonly<Record<SocketKind, Build>> = {
+  corner: { unit: GRID_UNIT, of: [{ what: 'slim/48_l303300', at: [-2, 0, 0], colour: GREY }, { what: 'slim/40_l303000', at: [3, 0, 0], colour: '#8f8f8f' }] },
+  wall: { unit: GRID_UNIT, of: [{ what: 'slim/48_l303300', at: [-5, 0, 0], turn: 1, colour: GREY }, { what: 'slim/48_l303300', at: [5, 0, 0], turn: 1, colour: '#8f8f8f' }] },
+  centre: { unit: GRID_UNIT, of: [
+    { what: 'slim/52_l345600', at: [-4, 0, 0], colour: GREY }, { what: 'slim/52_l345600', at: [2, 0, 0], colour: '#8f8f8f' },
+    { what: 'slim/22_l303400', at: [6, 0, -3], colour: GREY }, { what: 'slim/20_l379500', at: [6, 0, 4], colour: '#8f8f8f' },
+  ] },
+};

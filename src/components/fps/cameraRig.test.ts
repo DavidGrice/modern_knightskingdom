@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { layHomeGround, mountGround, unmountGround } from '@/game/ground';
+import { EDGE, FACE } from '@/game/brickwork/arena';
 import { INTERIORS, pocketFor, WALLS_OUT } from '@/game/data/interiors';
+import { ARENA_ORIGIN } from '@/game/data/worlds';
 import { leaveEngine, manEngine } from '@/game/crew';
 import { engineAt } from '@/game/engines';
 import { firstMet, roomFor } from '@/game/solidGeometry';
@@ -52,6 +54,18 @@ describe('what is behind the player', () => {
   };
   beforeEach(() => { useGameStore.setState({ cameraMode: 'third', destination: null, interior: null, buildings: [], keep: null }); });
   afterEach(() => { useGameStore.setState({ interior: null, buildings: [] }); });
+
+  it('keeps it within the arena, whichever part of its wall is behind them', () => {
+    useGameStore.setState({ destination: 'arena' });
+    const { x, z } = ARENA_ORIGIN, wall = solidsIn('arena');
+    for (let i = 0; i < 90; i++) {
+      const round = i / 90 * 2 * Math.PI, [px, pz] = [x + Math.sin(round) * (EDGE - 1), z + Math.cos(round) * (EDGE - 1)];
+      const { x: cx, y: cy, z: cz } = look(px, pz, round);
+      expect([i, firstMet(wall, px, 1.6, pz, cx - px, cy - 1.6, cz - pz)]).toEqual([i, Infinity]);
+      const far = Math.hypot(cx - x, cz - z);
+      expect([i, far > EDGE - 1, far < FACE]).toEqual([i, true, true]); // (they look inwards, so it is behind them)
+    }
+  });
 
   it('keeps the camera on their side of a wall, and lets it go back by and by when the wall is gone', () => {
     const free = look(0, 0, Math.PI / 2).x;

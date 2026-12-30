@@ -189,13 +189,15 @@ interface Batch {
   frustumCulled: boolean;
   /** whether it casts shadows and has them cast on it, as what stands in the world does */
   shadows?: boolean;
+  /** false for what only has them cast on it: a room, that would keep the light of its own lamp out */
+  casts?: boolean;
   /** whether the mouse finds what is in it (which of its nodes: `instanceId`). three asks each of them in turn, so nobody
    *  does who has no use for the answer. */
   hit?: boolean;
 }
 
 /** One sub-mesh of a batch: an InstancedMesh with room for `capacity` rows, written when its nodes change. */
-function InstancedPart({ part, nodes, capacity, frustumCulled, shadows = true, hit = false }: Batch & { part: SubMesh; capacity: number }) {
+function InstancedPart({ part, nodes, capacity, frustumCulled, shadows = true, casts = shadows, hit = false }: Batch & { part: SubMesh; capacity: number }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
   // before the frame that first draws them: a layout effect, not an effect
   useLayoutEffect(() => { if (mesh.current) placeInstances(mesh.current, nodes, part.lies); }, [nodes]);
@@ -205,7 +207,7 @@ function InstancedPart({ part, nodes, capacity, frustumCulled, shadows = true, h
       args={[part.geometry, part.material, capacity]}
       raycast={hit ? THREE.InstancedMesh.prototype.raycast : noRaycast}
       customDepthMaterial={part.shadow}
-      castShadow={shadows && castsShadow(part.material)}
+      castShadow={casts && castsShadow(part.material)}
       receiveShadow={shadows}
       renderOrder={part.renderOrder ?? 0}
       frustumCulled={frustumCulled}
@@ -247,7 +249,7 @@ export function InstancedSubMeshes({ subMeshes, nodes, ...as }: Batch & { subMes
  *  drop-in replacement for mapping many <PropModel url={url} .../> when the
  *  nodes share one url and only their transform (and a per-node scale, e.g.
  *  a tree shrinking as it's chopped) differ. */
-export function InstancedProp({ url, nodes, selfLit = false, painted = false, look, frustumCulled = true }: Pick<Batch, 'nodes'> & {
+export function InstancedProp({ url, nodes, selfLit = false, painted = false, look, casts, frustumCulled = true }: Pick<Batch, 'nodes' | 'casts'> & {
   url: string;
   /** each copy is of its node's colour, whatever the file's is: for loose bricks, which are all yellow there */
   painted?: boolean;
@@ -275,7 +277,7 @@ export function InstancedProp({ url, nodes, selfLit = false, painted = false, lo
       if (mat.emissive) mat.emissiveIntensity = SELF_LIT_INTENSITY * rainDim;
     }
   });
-  return <InstancedSubMeshes subMeshes={subMeshes} nodes={nodes} frustumCulled={frustumCulled} />;
+  return <InstancedSubMeshes subMeshes={subMeshes} nodes={nodes} casts={casts} frustumCulled={frustumCulled} />;
 }
 
 /** The same material for what is drawn in rows. three has one program for a mesh and another for a batch, and works out anew

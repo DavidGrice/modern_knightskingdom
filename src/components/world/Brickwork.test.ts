@@ -19,8 +19,8 @@ const STUD = 8 * UNIT;
 let mounted: Mounted | null = null;
 afterEach(async () => { await mounted?.unmount(); mounted = null; });
 
-async function laid() {
-  mounted = await mountScene(createElement(Brickwork, { of: BRICKS }));
+async function laid(as: { casts?: boolean } = {}) {
+  mounted = await mountScene(createElement(Brickwork, { of: BRICKS, ...as }));
   await mounted.frames(1);
   const batches: THREE.InstancedMesh[] = [];
   mounted.scene.traverse((o) => { if (o instanceof THREE.InstancedMesh) batches.push(o); });
@@ -43,6 +43,15 @@ describe('laid bricks', () => {
       expect(tint.getHexString()).toBe(i ? '0000ff' : 'ff0000');
     });
     expect((wide.material as THREE.MeshStandardMaterial).color.getHexString()).toBe('ffffff'); // (else it would dye them all)
+  });
+
+  it('cast no shadow if they are a room, and have them cast on them for all that', async () => {
+    for (const casts of [undefined, false]) {
+      const { bricks } = await laid({ casts });
+      expect(bricks.map(({ castShadow, receiveShadow }) => [castShadow, receiveShadow])).toEqual(bricks.map(() => [casts !== false, true]));
+      await mounted!.unmount();
+    }
+    mounted = null;
   });
 
   it('have their studs in the round only near whoever looks', async () => {

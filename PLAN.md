@@ -9,7 +9,7 @@ This is the only plan. It stays short: when something on it is done, it moves to
 A remake of LEGO Creator: Knights' Kingdom from the year 2000, in the browser and in 3D, made of the original's own bricks, figures, voices and landscapes. You begin as a peasant with empty hands on a meadow, and a campfire is one of the first things you build. You chop, mine, fish, farm and craft, build a castle brick by brick, and defend it. Around you is a kingdom with King Leo's court, Cedric the Bull's rebels, and people who settle with you.
 
 Three things decide what gets built:
-- **It feels like the original.** Its models, colors, animations and voices come first. Something of our own is made only where the original has nothing.
+- **It feels like the original.** Its models, colors, animations and voices come first. Something of our own is made only where the original has nothing. Every thing you can see is one of its models or is laid of its bricks, down to the walls of a room and the pickaxe in a miner's hand; only a rope may stay a rope.
 - **What you build matters.** A wall stops people because it stands there, a gate is a way in, a guard sees what can be seen from his tower.
 - **It stays quick,** also with a large castle, many people and a raid at the same time.
 
@@ -38,7 +38,6 @@ In the order David asked for. The first group is being worked on now. Pieces tha
 ### 1. Finish what is begun
 - **A new look for the whole interface,** in eight styles that each hold on every screen. Done: the front door, making a knight, the options, and what you see while playing. To do: a round instrument that joins map, compass and time of day; a large map; then every window that still wears the old look, from the satchel and crafting to the guild hall, the chronicle and the build view. The four new styles can be chosen once every screen wears them.
 - **Guards and raiders who keep their feet on the ground,** and the smaller faults around them.
-- **Everything you can see is one of the original's models or is laid of its bricks.** Camps, furniture, halls, flags, the smithy, the market stall, the fields, rocks, stumps, signposts, docks, tools, armor, and what people carry are now. To do: the floors and walls of rooms, and the arena. A rope may stay a rope.
 
 ### 2. One seamless realm
 All eight worlds will stand around your homestead on one large map with the sea as its edge, and you can walk or ride from one to the next. The maps grow a little, so that the world feels large and open. At first the merchant's cart takes you along; with a horse of your own you can ride to any place you have been to. Between the worlds comes open country with woods, a river and roads, and eight new places of our own. Two of them can be visited already, the Queen's Gardens and the Jewel Deeps. Next come people and things to do there: hedges that sink for whoever has found the middle of the maze, digging for jewels, chess with living figures. Then the other six: the First Builders' Field, the Barrow Moor, the Hollow Wood, the Amber Coast, the Lantern Harbor and the Ember Isle.
