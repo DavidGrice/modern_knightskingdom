@@ -133,6 +133,13 @@ describe('a level more', () => {
     useGameStore.setState({ xp: { ...xpOf({ smithing: 12 }), smithing: xpForLevel(13) - 1 } });
     game().addXp('smithing', 5);
     expect(told[0]).toBe('Your smithing skill is level\u00a013 now! 10 loose stones for your pictures wait for you ({skills}).');
+    // (all the pictures together have 167 places for farming: the stones of seventeen levels)
+    for (const [level, says] of [[17, ' 10 loose stones for your pictures wait for you ({skills}).'], [18, '']] as const) {
+      told = [];
+      useGameStore.setState({ xp: { ...xpOf({}), farming: xpForLevel(level) - 1 } });
+      game().addXp('farming', 5);
+      expect(told[0]).toBe(`Your farming skill is level\u00a0${level} now!${says}`);
+    }
   });
 
   it('brings a little more experience with the Seven', () => {

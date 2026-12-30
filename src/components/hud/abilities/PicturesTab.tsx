@@ -1,7 +1,7 @@
 'use client';
 // The pictures on the walls of the great hall: what one builds for the kingdom, of the loose stones that every level brings.
 // One presses a spot of the picture, or one of its parts beside it, and the stones of that color run out from there.
-import { useCallback, useMemo, useState, type MouseEvent, type PointerEvent } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import Icon from '@/components/ui/icons/Icon';
 import { Bar, Button, Part, Tile } from '@/components/ui/kit';
 import { PICTURE_GIFTS, giftWords } from '@/game/mosaic/gifts';
@@ -17,11 +17,12 @@ import Drawn, { type Paint } from './Drawn';
 import PictureBoard from './PictureBoard';
 import { paintPicture, pictureAt, pictureFit } from './pictures';
 import { SKILL_MARKS } from './plates';
+import Side from './Side';
 import Things from './Things';
 import type { Steps } from './useSteps';
 import { partName, partsOf, pouredWords, skillName } from './words';
 
-const NONE: readonly number[] = [];
+const NONE: readonly number[] = [], POURING = { pours: true };
 /** every place of a picture, for one that is still to be made */
 const ALL: ReadonlySet<number> = new Set(Array.from({ length: PICTURE_STONES }, (_, place) => place));
 
@@ -43,7 +44,10 @@ export default function PicturesTab({ steps }: { steps: Steps }) {
   const [id, show] = useState(() => begun(mosaic)), { name, places } = PICTURES[id];
   /** what the pointer or the keyboard is at: a color, and the place it would be poured at */
   const [aim, setAim] = useState<{ skill: SkillId; from?: number } | null>(null), [from, setFrom] = useState<number | null>(null);
-  const [said, say] = useState('Every level gives you ten loose stones in the color of its skill. Press a spot of the picture, and they run out from there.');
+  const [said, say] = useState(() => (isWhole(mosaic, id) ? lookWords(id, mosaic) : 'Every level gives you ten loose stones in the color of its skill. Press a spot of the picture, and they run out from there.'));
+  const parts = useRef<HTMLDivElement>(null);
+  // (a button that has nothing left to do goes dark under whoever pressed it: the keyboard goes on at the parts just below it)
+  useLayoutEffect(() => { if (document.activeElement?.matches(':disabled')) parts.current!.querySelector('button')!.focus({ preventScroll: true }); }, [mosaic]);
   const left = useMemo(() => Object.fromEntries(SKILL_IDS.map((skill) => [skill, stonesLeft(mosaic, levels, skill)])) as Record<SkillId, number>, [mosaic, levels]);
   const next = useMemo(() => (aim ? pourable(mosaic, levels, id, aim.skill, aim.from) : NONE), [aim, mosaic, levels, id]);
   const fits = partsOf(id).filter((skill) => left[skill] > 0 && !isLaid(mosaic, id, skill));
@@ -87,15 +91,14 @@ export default function PicturesTab({ steps }: { steps: Steps }) {
           onClick={(e) => { const at = placeOf(e); if (at !== null) pour([places[at]], at); }}
         />
       </div>
-      <div className="game-side">
-        <p className="ab-said" role="status">{said}</p>
+      <Side said={said}>
         <Part title={`${name} (${stonesIn(mosaic, id)} of ${PICTURE_STONES})`}>
           <div className="ab-does">
             <Button kind="main" mark="hand" disabled={!fits.length} onClick={() => pour(fits)}>Pour them for me</Button>
-            <Button kind="quiet" mark="back" disabled={!steps.canUndo} onClick={() => { const told = steps.undo(); if (told) say(told); }}>Undo</Button>
+            <Button kind="quiet" mark="back" disabled={!steps.canUndo(POURING)} onClick={() => { const told = steps.undo(POURING); if (told) say(told); }}>Undo</Button>
           </div>
-          <p className="ui-note">{giftWords(PICTURE_GIFTS[id].whole, isWhole(mosaic, id) ? 'It is whole:' : 'When it is whole,')} Each of its parts gives something too.</p>
-          <div className="ab-parts">
+          <p className="ui-note">{giftWords(PICTURE_GIFTS[id].whole, isWhole(mosaic, id) ? 'It is whole:' : 'When it is whole,')} Each of its parts gives something too. What you pour can be undone until you close this window.</p>
+          <div ref={parts} className="ab-parts">
             {partsOf(id).map((skill) => {
               const [laid, of] = partOf(mosaic, id, skill), done = laid === of, aimed = () => setAim({ skill });
               return (
@@ -124,7 +127,7 @@ export default function PicturesTab({ steps }: { steps: Steps }) {
           stands={(one) => (isWhole(mosaic, one) ? 'It is whole' : `${stonesIn(mosaic, one)} of ${counted(PICTURE_STONES, 'stone')}`)}
           picture={(one) => <Small id={one} laid={small[one]} />}
         />
-      </div>
+      </Side>
     </div>
   );
 }

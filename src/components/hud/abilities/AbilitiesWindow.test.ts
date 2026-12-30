@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Asking } from '@/components/ui/kit';
 import { pressKey } from '@/game/hotkeys';
 import { FRESH_MOSAIC, lyingOn, levelsOf, stonesAt, type Mosaic } from '@/game/mosaic/mosaic';
-import type { PictureId } from '@/game/mosaic/pictures';
+import { PICTURES, pouredFrom, type PictureId } from '@/game/mosaic/pictures';
 import { ROW } from '@/game/mosaic/shields';
 import { partOf, pour } from '@/game/mosaic/stones';
 import { claspOf, SKILL_IDS } from '@/game/mosaic/plates';
@@ -20,6 +20,7 @@ import AbilitiesWindow from './AbilitiesWindow';
 import { floorFit, floorMap } from './floors';
 import { pictureFit } from './pictures';
 import { shieldFit } from './plates';
+import { partsOf } from './words';
 
 vi.mock('@/skins/Dressed', () => ({ default: ({ children }: { children: ReactNode }) => children, useSkin: () => ({ stones }) }));
 
@@ -240,10 +241,11 @@ describe('the buttons beside the shield', () => {
     expect(lying()).toEqual({});
     press('Undo');
     expect(lying()).toEqual(laid);
-    expect(said()).toBe('Taken back.');
+    expect(said()).toMatch(/^Taken back\. .* awake/); // (the talents that slept without the plates)
     button('Undo').focus();
     press('Undo');
     expect(lying()).toEqual({});
+    expect(said()).toMatch(/^Taken back\. .* fall asleep\.$/);
     expect(button('Undo')).toHaveProperty('disabled', true);
     expect(document.activeElement).toBe(board()); // (and not on a button that cannot be pressed)
   });
@@ -405,6 +407,59 @@ describe('the pictures', () => {
     press('Undo'); // (all of it is one step)
     expect([laid('combat'), laid('fishing'), laid('building')]).toEqual([0, 0, 54]);
     expect(within(part('Your loose stones')).getAllByRole('listitem').map((it) => it.textContent)).toContain('66 of Building');
+  });
+
+  it('take back what was poured, and nothing of what was done with the shield, nor the other way round', () => {
+    open({ farming: 6, smithing: 2 });
+    press('Lay them for me');
+    const lies = lying(), awake = game().skillTree;
+    expect(awake).not.toEqual([]);
+    show();
+    expect(button('Undo')).toHaveProperty('disabled', true);
+    press('Pour them for me');
+    expect(laid('smithing')).toBe(20);
+    fireEvent.click(screen.getByRole('tab', { name: 'Shield' }));
+    press('Undo');
+    expect([lying(), laid('smithing'), button('Undo')]).toEqual([{}, 20, expect.objectContaining({ disabled: true })]);
+    press('Lay them for me');
+    show();
+    press('Undo');
+    expect([laid('smithing'), lying(), game().skillTree, said()]).toEqual([0, lies, awake, 'Taken back. The stones are loose again.']);
+    expect(button('Undo')).toHaveProperty('disabled', true);
+  });
+
+  it('tell which talent falls asleep, when a picture is no longer whole and its emblem is gone from the shield', () => {
+    const lies = new Set(PICTURES.lion.places.keys());
+    lies.delete(PICTURES.lion.places.indexOf('building'));
+    open({ farming: 5, building: 6 }, { poured: { lion: pouredFrom(lies) } });
+    show();
+    press('Pour them for me');
+    expect(said()).toMatch(/^That was the last stone for the crown\. .* King Leo's Lion is whole! /);
+    // (the emblem, which counts four, and beside it so few plates of farming that they need it)
+    act(() => { game().layHand(); game().takePlates(['farming.2', 'farming.3']); });
+    expect(game().skillTree).toContain('farming2');
+    press('Undo');
+    expect(game().skillTree).not.toContain('farming2');
+    expect(said()).toBe('Taken back. The stones are loose again. Rich Soil falls asleep.');
+  });
+
+  it('keep the keyboard close by, when a button has nothing left to do', () => {
+    open({ smithing: 2 });
+    show();
+    const first = partsOf('lion')[0];
+    button('Pour them for me').focus();
+    press('Pour them for me');
+    expect(document.activeElement).toBe(partButton(PICTURES.lion.parts[first]!));
+    button('Undo').focus();
+    press('Undo');
+    expect(document.activeElement).toBe(partButton(PICTURES.lion.parts[first]!));
+  });
+
+  it('say of a whole one that it is whole, and not that stones run out from where one presses', () => {
+    const whole = pouredFrom(new Set(PICTURES.lion.places.keys()));
+    open({ smithing: 20 }, { poured: { lion: whole, keep: whole } });
+    show();
+    expect(said()).toMatch(/^King Leo's Lion is whole\. /);
   });
 
   it('are looked at one by one, and those that one has not are made, which nobody can take back', async () => {

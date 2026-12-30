@@ -2,6 +2,7 @@
 import type { SkillId } from '../types';
 import type { Levels, Mosaic } from './mosaic';
 import { PICTURES, PICTURE_IDS, PICTURE_SIZE, placesFor, pouredFrom, pouredIn, type PictureId } from './pictures';
+import { SKILL_IDS } from './plates';
 
 export const STONES_PER_LEVEL = 10;
 
@@ -15,6 +16,12 @@ export const stonesLaid = (m: Mosaic, skill: SkillId): number => PICTURE_IDS.red
 export const stonesLeft = (m: Mosaic, levels: Levels, skill: SkillId): number => (
   Math.max(0, levels[skill] * STONES_PER_LEVEL + (m.extra[skill] ?? 0) - stonesLaid(m, skill))
 );
+
+/** the places that all the pictures together have for a skill */
+const PLACES = Object.fromEntries(SKILL_IDS.map((skill) => [skill, PICTURE_IDS.reduce((sum, id) => sum + placesFor(PICTURES[id], skill).length, 0)])) as Record<SkillId, number>;
+
+/** whether the stones of a skill's next level have a place in any picture, for in the end all of its places are taken */
+export const hasPlaceForMore = (m: Mosaic, level: number, skill: SkillId): boolean => level * STONES_PER_LEVEL + (m.extra[skill] ?? 0) < PLACES[skill];
 
 /** how much of a part of a picture is laid: `[laid, of]` */
 export function partOf(m: Mosaic, id: PictureId, skill: SkillId): [laid: number, of: number] {

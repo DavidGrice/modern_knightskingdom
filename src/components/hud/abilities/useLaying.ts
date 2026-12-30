@@ -108,7 +108,7 @@ export function useLaying(steps: Steps): Laying {
 
   return {
     levels, laid, hand, reading, said, say, skill, look, hold, lay,
-    held, over: held && over, shield: SHIELDS[mosaic.shield], canUndo: steps.canUndo,
+    held, over: held && over, shield: SHIELDS[mosaic.shield], canUndo: steps.canUndo({ pours: false }),
     aim: (next) => setOver((was) => (was && next && was.spot.join() === next.spot.join() ? was : next)),
     turn: () => {
       if (!held) return;
@@ -135,7 +135,7 @@ export function useLaying(steps: Steps): Laying {
     },
     takeAllOff: () => { change(() => store().takePlates(Object.keys(laid)), { otherwise: () => 'Your shield is bare.' }); },
     undo: () => {
-      const told = steps.undo();
+      const told = steps.undo({ pours: false });
       letGo();
       if (told) say(told);
     },

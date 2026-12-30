@@ -4,7 +4,10 @@
   .ab-canvas { touch-action: manipulation; outline: none; &:focus-visible { outline: .1875rem solid var(--focus); outline-offset: -.1875rem; border-radius: .5rem; } }
   .ab-press { cursor: pointer; touch-action: manipulation; }
   .ab-ghost { position: fixed; z-index: 17; pointer-events: none; transform: translate(-50%, -50%); }
-  .ab-said { min-height: 2.8em; margin-bottom: .875rem; line-height: 1.4; }
+  /* what a press did stays in sight, and what is below it scrolls */
+  .game-two > .ab-side { display: flex; flex-direction: column; overflow: hidden; }
+  .ab-said { flex: none; min-height: 2.8em; max-height: 40%; margin-bottom: .875rem; overflow: auto; scrollbar-width: thin; line-height: 1.4; }
+  .ab-rest { flex: 1; min-height: 0; margin: calc(var(--spare) * -1); padding: var(--spare); overflow: auto; scrollbar-width: thin; }
   .ab-board + .game-side .ui-much { max-width: 42cqi; line-height: 1.25; }
 
   .ab-hand {

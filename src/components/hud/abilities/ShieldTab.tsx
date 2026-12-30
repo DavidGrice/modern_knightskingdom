@@ -14,6 +14,7 @@ import Drawn, { type Paint } from './Drawn';
 import { canTurn, sizeOf, type Held } from './holding';
 import { SKILL_MARKS, paintShield, shieldFit } from './plates';
 import { PlatePicture, useBoard, type Boarded } from './ShieldBoard';
+import Side from './Side';
 import Things from './Things';
 import { useLaying, type Laying } from './useLaying';
 import type { Steps } from './useSteps';
@@ -38,14 +39,13 @@ export default function ShieldTab({ steps }: { steps: Steps }) {
   return (
     <div ref={root} className="game-two">
       <div className="ab-board">{board}</div>
-      <div className="game-side">
-        <p className="ab-said" role="status">{laying.said}</p>
+      <Side said={laying.said}>
         <Hand {...{ laying, grab, take }} />
         <Wakes {...laying} />
         <Patterns {...laying} />
         <Shields {...{ laying }} />
         <Lying {...{ laying, grab, take }} />
-      </div>
+      </Side>
     </div>
   );
 }

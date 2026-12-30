@@ -16,6 +16,7 @@ import { capital, counted, listed } from '@/lib/words';
 import Drawn, { type Paint } from './Drawn';
 import { floorFit, floorMap, paintFloor } from './floors';
 import { SKILL_MARKS } from './plates';
+import Side from './Side';
 import Things from './Things';
 import type { Steps } from './useSteps';
 import { skillName, talentsOfSkill } from './words';
@@ -59,8 +60,7 @@ export default function FloorTab({ steps }: { steps: Steps }) {
   return (
     <div className="game-two">
       <div ref={board} className="ab-board" onClick={press}><FloorPicture id={floor} levels={levels} marks /></div>
-      <div className="game-side">
-        <p className="ab-said" role="status">{said}</p>
+      <Side said={said}>
         <Skills levels={levels} />
         <Part title="Clasps">
           <ul className="ui-list">
@@ -75,7 +75,7 @@ export default function FloorTab({ steps }: { steps: Steps }) {
           use={(id) => lay(id, layFloor)} make={(id) => lay(id, makeThing)}
           name={(id) => FLOORS[id].name} gives={(id) => giftWords(FLOOR_GIFTS[id])}
         />
-      </div>
+      </Side>
     </div>
   );
 }
