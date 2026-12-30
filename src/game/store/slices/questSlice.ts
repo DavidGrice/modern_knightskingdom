@@ -126,7 +126,7 @@ export const createQuestSlice: SliceCreator<QuestSlice> = (set, get) => {
       if (def.gives) {
         const { mosaic, xp } = get(), fresh = giftsNamed(newOf(def.gives, mosaic, levelsOf(xp)));
         set({ mosaic: withGift(mosaic, def.gives) });
-        if (fresh.length) st.notify(`You have ${listed(fresh)} now ({skills}).`, true, 'star');
+        if (fresh.length) st.notify(`You got ${listed(fresh)} ({skills}).`, true, 'star');
       }
       // and let it move where you stand — neutral village work has no delta,
       // which is what keeps 'unsworn' a real stance rather than a gap

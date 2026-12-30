@@ -75,7 +75,7 @@ describe("Cedric's banner", () => {
     const before = stonesLeft(game().mosaic, levelsOf(game().xp), 'smithing');
     expect(planOf('bull')).toBe('later');
     game().turnInSideQuest();
-    expect(told).toContain("You have the plan of the picture of Cedric's Bull, 40 loose stones for combat and 40 loose stones for smithing now ({skills}).");
+    expect(told).toContain("You got the plan of the picture of Cedric's Bull, 40 loose stones for combat and 40 loose stones for smithing ({skills}).");
     expect([planOf('bull'), stonesLeft(game().mosaic, levelsOf(game().xp), 'smithing') - before, flies()]).toEqual(['short', 40, false]);
   });
 
@@ -93,7 +93,7 @@ describe("Cedric's banner", () => {
     expect([asked(-20), asked(0), asked(20)]).toEqual([false, false, true]);
   });
 
-  it('has two of his men by it while somebody is out for it, and others a minute later', () => {
+  it('has two of his men by it while somebody is out for it, and others a minute after both are beaten', () => {
     const list: { mob: { state: string; homeX: number; homeZ: number } }[] = [], timer = { current: 0 };
     const tick = (many = 1) => { for (let i = 0; i < many; i++) bannerWatchDirector(game(), list as never, (_, homeX, homeZ) => { list.push({ mob: { state: 'idle', homeX, homeZ } }); return undefined as never; }, timer); };
     tick(90);
@@ -105,9 +105,6 @@ describe("Cedric's banner", () => {
     list.pop();
     tick(90);
     expect(list).toHaveLength(1); // (one of them is still there)
-    list.length = 0;
-    tick();
-    expect(list).toHaveLength(2);
     list.length = 0;
     tick(59);
     expect(list).toEqual([]);

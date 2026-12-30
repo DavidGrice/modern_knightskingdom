@@ -31,14 +31,14 @@ export function campGuardDirector(st: GameState, list: EnemyData[], spawn: Spawn
 }
 
 /** Two of Cedric's men by the banner on his new walls, while somebody has come to take it down for the King (data/finds.ts): there
- *  as the player arrives, and made up when both are beaten, at the soonest a minute after they came. Once he is behind bars
- *  himself nobody stands by it any more. */
+ *  as the player arrives, and made up a minute after both are beaten. Once he is behind bars himself nobody stands by it any
+ *  more. */
 export function bannerWatchDirector(st: GameState, list: EnemyData[], spawn: Spawn, timer: Counter): void {
   if (st.destination !== BANNER_AT.world) { timer.current = 0; return; }
   if (st.defeatedCedric || st.alliance === 'cedric' || !looksFor('cedricsBanner', st)) return;
+  if (list.some(({ mob }) => mob.state !== 'dying' && BANNER_WATCH.some((at) => Math.hypot(mob.homeX - at.x, mob.homeZ - at.z) < 1))) { timer.current = 60; return; }
   timer.current -= 1;
-  if (timer.current > 0 || list.some(({ mob }) => mob.state !== 'dying' && BANNER_WATCH.some((at) => Math.hypot(mob.homeX - at.x, mob.homeZ - at.z) < 1))) return;
-  timer.current = 60;
+  if (timer.current > 0) return;
   for (const { x, z } of BANNER_WATCH) spawn('bandit', x, z, false);
 }
 
