@@ -6,7 +6,8 @@ import { bareRig, foeFrame, standFoe } from '@/testing/figure';
 import { begin, game } from '@/testing/session';
 import { gameClock } from '../clock';
 import { combatState, cooldownOf, fireArrow, fireBolt, playerAttack, stepBolt, useBoltStore, useEnemyStore, type EnemyData, type EnemyKind } from '../combat';
-import { standard, type Design } from '../crafting/designs';
+import { itemOf, standard, type Design } from '../crafting/designs';
+import { LEAPS, VENOM_FOR } from '../crafting/elements';
 import { BURNS_FOR, SLOWS_FOR, type Jewel } from '../crafting/jewels';
 import { numbersOf } from '../crafting/numbers';
 import { KIND_XP, KIND_XP_RANGED } from '../data/enemies';
@@ -24,14 +25,15 @@ const jewel = (stone: Jewel['stone'], cut: Jewel['cut'] = 'perfect'): Jewel => (
 /** the player with this one weapon of its kind, in hand; what it does */
 function wield(of: Partial<Design> & { kind: WeaponSlot }, condition = 100) {
   const design = { ...standard(of.kind, 'base'), ...of };
-  useGameStore.setState({ inventory: { [of.kind]: 1, bolt: 50, arrow: 50 }, pieces: [] });
+  useGameStore.setState({ inventory: { [itemOf(design)]: 1, bolt: 50, arrow: 50 }, pieces: [] });
   useGameStore.setState({ pieces: game().pieces.map((p) => ({ ...p, ...design, condition })) });
+  expect(game().pieces).toMatchObject([design]); // (the store makes a plain one of whatever its counts do not know)
   Object.assign(combatState, of.kind === 'crossbow' || of.kind === 'longbow' ? { weapon: 'ranged', rangedWeapon: of.kind } : { weapon: 'melee', meleeWeapon: of.kind });
   return numbersOf(design, { condition });
 }
 /** somebody two metres before the player, who looks away from him unless told otherwise, and so strong that a blow does not end him */
-function foe(kind: EnemyKind, { hp = 100, z = -2, faces = 0 }: { hp?: number; z?: number; faces?: number } = {}): EnemyData {
-  useEnemyStore.getState().spawn(kind, 0, z);
+function foe(kind: EnemyKind, { hp = 100, x = 0, z = -2, faces = 0 }: { hp?: number; x?: number; z?: number; faces?: number } = {}): EnemyData {
+  useEnemyStore.getState().spawn(kind, x, z);
   const e = useEnemyStore.getState().enemies.at(-1)!;
   Object.assign(e, { hp, maxHp: hp });
   Object.assign(e.mob, { yaw: faces, attackCd: 99 });
@@ -320,9 +322,178 @@ describe('a sapphire', () => {
   });
 });
 
-it('Storm neither burns nor freezes: her duel is over at the first blood', () => {
-  wield({ kind: 'sword', plan: 'legendary', jewels: [jewel('ruby'), jewel('sapphire')] });
-  const storm = foe('storm', { hp: 50 });
-  strike(storm);
-  expect([storm.afire, storm.chilled]).toEqual([undefined, undefined]);
+it('Storm neither burns nor freezes, nor is she poisoned: her duel is over at the first blood', () => {
+  for (const element of [undefined, 'venom', 'lightning'] as const) {
+    useEnemyStore.getState().clear();
+    wield({ kind: 'sword', plan: 'legendary', jewels: [jewel('ruby'), jewel('sapphire')], element });
+    const other = foe('bandit', { z: -5 }), storm = foe('storm', { hp: 50 });
+    strike(storm);
+    expect([storm.afire, storm.chilled, storm.envenomed, other.hp]).toEqual([undefined, undefined, undefined, 100]);
+  }
+});
+
+describe('a blade of flame or of frost', () => {
+  it('does what a ruby and a sapphire do, and more of it with them', () => {
+    const { dmg, burn } = wield({ kind: 'sword', element: 'flame' }), e = foe('bandit');
+    strike(e);
+    expect([burn, e.afire?.harm]).toEqual([0.12, expect.closeTo(dmg * 0.12, 6)]);
+    useEnemyStore.getState().clear();
+    const both = wield({ kind: 'sword', element: 'frost', jewels: [jewel('sapphire')] }), other = foe('bandit');
+    strike(other);
+    expect(both.slow).toBeGreaterThan(0.18);
+    expect([other.chilled, other.afire]).toEqual([{ by: both.slow, left: SLOWS_FOR }, undefined]);
+  });
+});
+
+describe('a blade of venom', () => {
+  const venom = (more: Partial<Design> = {}) => wield({ kind: 'sword', element: 'venom', ...more });
+
+  it('works in him for as much of the blow over again, evenly, in six seconds and no longer', () => {
+    const { dmg, venom: share } = venom(), e = foe('bandit');
+    strike(e);
+    expect(e.envenomed).toEqual({ harm: expect.closeTo(dmg * share, 6), left: VENOM_FOR, by: 'melee' });
+    const from = e.hp;
+    live(e, VENOM_FOR / 3);
+    expect(from - e.hp).toBeCloseTo(dmg * share / 3, 4);
+    live(e, VENOM_FOR);
+    expect([from - e.hp, e.envenomed]).toEqual([expect.closeTo(dmg * share, 6), undefined]);
+  });
+
+  it('begins anew with another blow, and no two are in him at once: he who waits gets more out of it', () => {
+    const { dmg, venom: share } = venom(), e = foe('bandit'), f = foeFrame(e);
+    strike(e);
+    live(e, VENOM_FOR / 2, f);
+    Object.assign(e.mob, { x: 0, z: -2 });
+    strike(e);
+    expect(e.envenomed).toMatchObject({ harm: expect.closeTo(dmg * share, 6), left: VENOM_FOR });
+    live(e, VENOM_FOR + 0.1, f);
+    expect(100 - e.hp).toBeCloseTo(dmg * (2 + 1.5 * share), 4);
+    // a weaker blow does not make the venom weaker that is in him
+    e.envenomed = { harm: 50, left: 1, by: 'melee' };
+    Object.assign(e.mob, { x: 0, z: -2 });
+    strike(e);
+    expect(e.envenomed).toMatchObject({ harm: 50, left: VENOM_FOR });
+  });
+
+  it('does nothing to the dead, and as much less as a shield keeps off', () => {
+    const { dmg, venom: share } = venom(), dead = foe('skeleton');
+    strike(dead);
+    expect(dead.envenomed).toBeUndefined();
+    useEnemyStore.getState().clear();
+    const e = foe('shieldedElite', { faces: Math.PI });
+    strike(e);
+    expect(e.envenomed?.harm).toBeCloseTo(dmg * 0.3 * share, 6);
+  });
+
+  it('is at work beside fire, and one whom either ends is the kill of whoever struck him, once', () => {
+    const { dmg, burn, venom: share } = venom({ jewels: [jewel('ruby')] }), e = foe('bandit');
+    strike(e);
+    live(e, VENOM_FOR + 0.1);
+    expect([100 - e.hp, e.burnt]).toEqual([expect.closeTo(dmg * (1 + burn + share), 4), expect.closeTo(dmg * (burn + share), 4)]);
+    useEnemyStore.getState().clear();
+    const weak = foe('bandit', { hp: dmg + 0.05 }), { combat } = game().xp;
+    strike(weak);
+    expect(weak.mob.state).not.toBe('dying');
+    live(weak, VENOM_FOR);
+    expect([weak.mob.state, game().xp.combat - combat, notes.filter((n) => n.startsWith('A Bandit')).length]).toEqual(['dying', KIND_XP.bandit, 1]);
+  });
+
+  it('does not end Cedric while he may still get away', () => {
+    const cedric = foe('cedric', { hp: 9.5 });
+    cedric.envenomed = { harm: 20, left: VENOM_FOR, by: 'melee' };
+    live(cedric, VENOM_FOR / 2);
+    expect([cedric.hp, cedric.envenomed]).toEqual([9, undefined]);
+  });
+});
+
+describe('a blade of lightning', () => {
+  const lightning = (more: Partial<Design> = {}) => wield({ kind: 'sword', element: 'lightning', ...more });
+
+  it('goes on to whoever is nearest to the one it strikes, and to nobody further off than four metres', () => {
+    const { dmg, leap } = lightning(), far = foe('bandit', { z: -5.6 }), near = foe('bandit', { z: -4.5 }), e = foe('bandit');
+    strike(e);
+    expect([e, near, far].map(({ hp }) => 100 - hp)).toEqual([expect.closeTo(dmg, 6), expect.closeTo(dmg * leap, 6), 0]);
+    expect([near.leapt, e.leapt, far.leapt]).toEqual([{ at: clock, from: { x: 0, y: expect.any(Number), z: -2 } }, undefined, undefined]);
+    useEnemyStore.getState().clear();
+    const [out, alone] = [foe('bandit', { z: -2 - LEAPS - 0.1 }), foe('bandit')];
+    strike(alone);
+    expect(out.hp).toBe(100);
+    // (as far as that upwards, too)
+    useEnemyStore.getState().clear();
+    const [over, high, under] = [foe('bandit', { z: -2.5 }), foe('bandit', { z: -3 }), foe('bandit')];
+    [over.mob.standY, high.mob.standY] = [LEAPS + 0.1, LEAPS - 0.5];
+    strike(under);
+    expect([over.leapt, high.leapt?.at]).toEqual([undefined, clock]);
+  });
+
+  it('goes round a shield; and the dead are struck by it as anybody is', () => {
+    const { dmg, leap } = lightning({ metal: 'silver' });
+    const shield = foe('shieldedElite', { z: -4, faces: Math.PI }), e = foe('bandit');
+    strike(e);
+    expect(100 - shield.hp).toBeCloseTo(dmg * leap, 6);
+    useEnemyStore.getState().clear();
+    const dead = foe('skeleton', { z: -4 }), other = foe('bandit');
+    strike(other);
+    expect(100 - dead.hp).toBeCloseTo(dmg * leap, 6);
+  });
+
+  it('does not touch who has fallen, or who has given up, or Storm, and stops where Cedric breaks off', () => {
+    lightning();
+    const fallen = foe('bandit', { z: -3 }), storm = foe('storm', { hp: 50, z: -3 }), next = foe('bandit', { z: -5 }), e = foe('bandit');
+    fallen.mob.state = 'dying';
+    strike(e);
+    expect([fallen.leapt, storm.leapt, next.leapt?.from.z]).toEqual([undefined, undefined, -2]);
+    useEnemyStore.getState().clear();
+    const cedric = foe('cedric', { hp: 9.2, z: -4 }), other = foe('bandit');
+    strike(other);
+    expect([cedric.hp, cedric.mob.state === 'dying']).toEqual([9, false]);
+  });
+
+  it('goes on from each whom one sweep strikes, when all of them have been struck', () => {
+    const { dmg, leap } = lightning({ kind: 'halberd' });
+    const [left, right, behind] = [foe('bandit', { x: -1.5, z: -2 }), foe('bandit', { x: 1.5, z: -2 }), foe('bandit', { z: -4 })];
+    strike(left);
+    expect([left, right, behind].map(({ hp }) => 100 - hp)).toEqual([dmg, dmg, 2 * dmg * leap].map((n) => expect.closeTo(n, 6)));
+    // so the other one is whole still as the blow comes to him, which the Spear on the shield asks for
+    useEnemyStore.getState().clear();
+    useGameStore.setState({ gifts: { ...game().gifts, firstBlowTimes: 1.5 } });
+    const pair = [foe('bandit', { x: -1.5 }), foe('bandit', { x: 1.5 })];
+    strike(pair[0]);
+    expect(pair.map(({ hp }) => 100 - hp)).toEqual([1, 1].map(() => expect.closeTo(1.5 * dmg * (1 + leap), 6)));
+  });
+
+  it('carries on only what came through a shield, and stays in the world it is in', () => {
+    const { dmg, leap } = lightning(), next = foe('bandit', { z: -4 });
+    strike(foe('shieldedElite', { faces: Math.PI }));
+    expect(100 - next.hp).toBeCloseTo(0.3 * dmg * leap, 6);
+    useEnemyStore.getState().clear();
+    const elsewhere = Object.assign(foe('bandit', { z: -3 }), { world: 'template-05' });
+    useEnemyStore.setState((s) => ({ enemies: [...s.enemies] }));
+    strike(foe('bandit'));
+    expect([elsewhere.hp, elsewhere.leapt]).toEqual([100, undefined]);
+  });
+
+  it('one whom it ends is a kill as any other', () => {
+    const { dmg, leap } = lightning({ kind: 'halberd' });
+    const weak = foe('bandit', { hp: dmg * leap - 0.01, z: -5.5 }), e = foe('bandit', { z: -2.4 }), { combat } = game().xp;
+    weak.inventory = { gold: 7 };
+    const { gold = 0 } = game().inventory;
+    strike(e);
+    expect([weak.mob.state, game().xp.combat - combat, (game().inventory.gold ?? 0) - gold]).toEqual(['dying', KIND_XP.bandit, 7]);
+  });
+});
+
+describe('a blade of light, and one of the dark', () => {
+  it('the one is worse for the dead, and nobody else', () => {
+    const { dmg } = wield({ kind: 'sword', element: 'light' });
+    expect([strike(foe('skeleton')), (useEnemyStore.getState().clear(), strike(foe('bandit')))]).toEqual([expect.closeTo(dmg * 1.25, 6), expect.closeTo(dmg, 6)]);
+  });
+
+  it('the other is worse for whoever has less than two fifths of his health left', () => {
+    const { dmg, grim } = wield({ kind: 'sword', element: 'dark' }), dealt = (left: number) => {
+      useEnemyStore.getState().clear();
+      return strike(Object.assign(foe('bandit'), { hp: left })) / dmg;
+    };
+    expect([100, 60, 40, 39.9, 10].map(dealt)).toEqual([1, 1, 1, 1 + grim, 1 + grim].map((n) => expect.closeTo(n, 6)));
+  });
 });

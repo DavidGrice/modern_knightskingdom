@@ -31,7 +31,7 @@ function givesUp({ kind, raid, world, who, leads, escaped, mob }: EnemyData, by:
 
 function spare(e: EnemyData): void {
   e.hp = 1;
-  e.afire = undefined;
+  e.afire = e.envenomed = undefined;
 }
 
 /** Whether `e`, whose health is at its end, is not at an end for all that: beaten by this blow, or beaten before and spared. */

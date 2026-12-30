@@ -28,6 +28,14 @@ describe('the knight of a saved game', () => {
     expect(knightOf({ character: LOOK, inventory: { sword: 2 }, pieces }).design).toMatchObject(made);
   });
 
+  it('holds a plain one if the save says what no smith can make, so that the door opens all the same', () => {
+    const piece = { ...standard('sword', 'base'), id: 'm1', condition: 40, at: SATCHEL };
+    for (const broken of [{ element: 'water' }, { jewels: [{ stone: 'glass', cut: 'clear' }] }, { metal: 'tin' }]) {
+      const pieces = [{ ...piece, ...broken }] as unknown as SaveGame['pieces'];
+      expect(knightOf({ character: LOOK, inventory: { sword: 1 }, pieces }).design).toEqual(standard('sword', 'base'));
+    }
+  });
+
   it('holds each of them up in a way of its own', () => {
     for (const weapon of ['sword', 'halberd', 'spear'] as const) expect(RAISED[weapon]?.rightarm, weapon).toBeDefined();
   });

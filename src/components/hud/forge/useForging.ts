@@ -12,7 +12,7 @@ import type { WeaponSlot } from '@/game/data/weapons';
 import { useGameStore } from '@/game/store/gameStore';
 
 /** what one decides on, one after the other */
-export type Choice = 'weapon' | 'drawing' | 'metal' | 'grip' | 'jewels';
+export type Choice = 'weapon' | 'drawing' | 'metal' | 'grip' | 'jewels' | 'element';
 /** `from`: the id of the weapon it is made of. `to` may have more jewels than there is room for just now: whoever only looks at
  *  another metal has them all again when they go back. */
 interface Mind { to: Design; from?: string }
@@ -39,7 +39,7 @@ export interface Forging {
   /** begins anew, with one of theirs or (null) with nothing */
   begin: (from: Weapon | null) => void;
   /** (a drawing or a metal with room for fewer jewels: the last ones are left out) */
-  change: (what: Partial<Pick<Design, 'plan' | 'metal' | 'grip'>>) => void;
+  change: (what: Partial<Pick<Design, 'plan' | 'metal' | 'grip' | 'element'>>) => void;
   /** (where there is no more room, in place of the last) */
   set: (jewel: Jewel) => void;
   takeOut: (place: number) => void;

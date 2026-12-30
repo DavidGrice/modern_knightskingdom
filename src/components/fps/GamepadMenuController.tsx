@@ -61,6 +61,14 @@ const TOGGLE_PANEL: { action: GamepadAction; panel: PanelId }[] = [
   { action: 'menuQuests', panel: 'quests' },
 ];
 
+/** A box of words that has more in it than it shows is read to its end before one goes on from it: whether there was more. */
+function readOn(box: Element | null, way: number): boolean {
+  if (!box?.matches('[role="group"]')) return false;
+  const { scrollTop } = box;
+  box.scrollTop += way * box.clientHeight * 0.75;
+  return box.scrollTop !== scrollTop;
+}
+
 /** The controller's menu buttons, read once per call. What it keeps between calls is its own: which buttons were down
  *  (a press is told from a hold), and which menu it last saw open. */
 export function menuPads(): () => void {
@@ -151,8 +159,8 @@ export function menuPads(): () => void {
       const items = itemsOf();
       if (items.length > 0) {
         if (roveUp || roveDown) {
-          const at = items.indexOf(document.activeElement as HTMLElement);
-          items[at === -1 ? 0 : (at + (roveDown ? 1 : -1) + items.length) % items.length].focus();
+          const at = items.indexOf(document.activeElement as HTMLElement), way = roveDown ? 1 : -1;
+          if (at === -1 || !readOn(items[at], way)) items[at === -1 ? 0 : (at + way + items.length) % items.length].focus();
         }
         // `confirm` (default A) activates whatever's currently focused — a
         // real DOM `.click()`, so it fires the exact same onClick a mouse

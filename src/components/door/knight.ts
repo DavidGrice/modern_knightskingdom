@@ -2,7 +2,7 @@
 import type { InHand } from '@/game/inHand';
 import { bestChestplateOwned } from '@/game/data/armor';
 import { standard, type Design } from '@/game/crafting/designs';
-import { inHand } from '@/game/crafting/pieces';
+import { inHand, wholePieces } from '@/game/crafting/pieces';
 import { bestMeleeTierOwned } from '@/game/data/melee';
 import { originalLook } from '@/game/data/minifigs';
 import type { MeleeWeaponId } from '@/game/data/weapons';
@@ -47,13 +47,13 @@ export const RAISED: Partial<Record<InHand, Stance>> = {
 };
 
 /** The knight of a saved game, in the best armor they own, with a sword, or else a halberd or a spear: the one of its kind that
- *  they use. */
-export function knightOf({ character, inventory, pieces = [] }: Pick<SaveGame, 'character' | 'inventory' | 'pieces'>): Knight {
+ *  they use. (Nobody has looked yet at what is in the save.) */
+export function knightOf({ character, inventory, pieces }: Pick<SaveGame, 'character' | 'inventory' | 'pieces'>): Knight {
   const weapon = PROUDEST.find((kind) => bestMeleeTierOwned(kind, inventory));
   return {
     look: character,
     weapon: weapon ?? 'fists',
-    design: weapon ? inHand(pieces, weapon) ?? standard(weapon, bestMeleeTierOwned(weapon, inventory)!) : null,
+    design: weapon ? inHand(wholePieces(pieces), weapon) ?? standard(weapon, bestMeleeTierOwned(weapon, inventory)!) : null,
     shield: (inventory.shield ?? 0) > 0,
     helmet: (inventory.helmet ?? 0) > 0,
     plate: bestChestplateOwned(inventory)?.id ?? null,

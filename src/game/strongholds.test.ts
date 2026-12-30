@@ -11,7 +11,9 @@ import { makePathStep } from './enemyAi/movement';
 import { stopAtEdge, stopAtSolids } from './walking';
 import { stepEnemy } from './enemyAi/step';
 import { walkwayStands } from './enemyAi/climb';
+import { leapOn } from './combat/bite';
 import { knockDown } from './combat/knockdown';
+import { LEAPS } from './crafting/elements';
 import { campGuardDirector, hideoutGuardDirector } from './directors/campGuards';
 import { hideoutGuardAt } from './directors/state';
 import { HIDEOUTS, HIDEOUT_AT, SITE_HALF, hideoutSpot } from './data/hideouts';
@@ -23,7 +25,7 @@ import { BUILDABLE_BY_ID } from './data/buildables';
 import { pieceLock } from '@/components/hud/BuildBar';
 import { crossbowmenPosts, fortifiedSites, sentrySpots, strongholdSite } from './strongholds';
 import { siteById, siteCovers, siteSocketGap, siteSocketOutside, siteSocketWorld, siteSockets, sitesIn, type SocketSite } from './sites/sites';
-import { standingY, unregisterHitbox } from './hitbox';
+import { feetOf, standingY, unregisterHitbox } from './hitbox';
 import { frameOf } from './playerPhysics/body';
 import { roomFor } from './solidGeometry';
 import { siteSolids, solidsIn } from './solids';
@@ -532,6 +534,23 @@ describe('a crossbowman on his post', () => {
     const w = siteSocketWorld(fort(), 's1')!;
     swing({ x: w.x + Math.cos(w.yaw) * 1.2, z: w.z - Math.sin(w.yaw) * 1.2 }, man.mob.postY!);
     expect(man.hp).toBeLessThan(hp0);
+  });
+
+  it('is not reached by lightning either that leaps on from whoever is struck under his wall, nor is anybody behind stone', () => {
+    const man = posted(), foot = spotAt('s1', 0, FACE + 0.6), inside = spotAt('s1', BARE, -FACE - 0.6), before = spotAt('s1', BARE, FACE + 0.6);
+    const leapsTo = (from: { x: number; z: number }, others: EnemyData[]) => {
+      const struck = { ...man, id: 'struck', mob: { ...from, standY: Y } } as unknown as EnemyData;
+      useEnemyStore.setState({ enemies: [struck, ...others] });
+      leapOn({ struck, from: feetOf(struck.mob), harm: 0.01, by: 'melee' });
+      return others.filter((e) => e.leapt).length;
+    };
+    const stands = (at: { x: number; z: number }) => ({ ...man, id: 'other', mob: { ...at, standY: Y } }) as unknown as EnemyData;
+    expect(Math.hypot(man.mob.x - foot.x, man.mob.z - foot.z)).toBeLessThan(LEAPS);
+    expect(leapsTo(foot, [man])).toBe(0);
+    expect(Math.hypot(inside.x - before.x, inside.z - before.z)).toBeLessThan(LEAPS);
+    expect(leapsTo(before, [stands(inside)])).toBe(0);
+    // (and to somebody on the same side of it)
+    expect(leapsTo(before, [stands(foot)])).toBe(1);
   });
 
   it('is held to his post: knocked off it by a blow, or knocked flat and off it, the next frame has him back on it', () => {

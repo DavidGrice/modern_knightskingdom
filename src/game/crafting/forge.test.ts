@@ -8,6 +8,7 @@ import { RECIPES } from '../data/recipes';
 import { WEAPON_SLOTS } from '../data/weapons';
 import { ZERO_XP } from '../store/persistence';
 import { everyDesign, standard, type Design } from './designs';
+import { ELEMENTS, OF_ELEMENT, takesElement } from './elements';
 import { barsIn, countsAs, finerThan, isForged, learnedBy, offerFor, plus, sparedOf, stuffOf, whyNot, workOn, type Smith } from './forge';
 import { GRIPS, METALS } from './materials';
 
@@ -107,6 +108,27 @@ describe('work at the forge', () => {
     }
   });
 
+  it('takes ground jewels to quench a blade in, besides those that are set into it, and they are gone for good', () => {
+    expect(workOn(null, sword({ element: 'venom' }))).toEqual({ takes: { iron_bar: 3, plank: 1, emerald_clear: 2 }, leaves: {} });
+    expect(workOn(sword(), sword({ element: 'flame' }))).toEqual({ takes: { ruby_clear: 2 }, leaves: {} });
+    expect(workOn(sword(), sword({ element: 'flame', jewels: [ruby] }))).toEqual({ takes: { ruby_clear: 3 }, leaves: {} });
+    // (one that is taken out of it for that is as good as any)
+    expect(workOn(sword({ jewels: [ruby] }), sword({ element: 'flame' }))).toEqual({ takes: { ruby_clear: 1 }, leaves: {} });
+    // nothing for one that it has already, and nothing to be rid of it: but nothing of it comes back
+    expect(workOn(sword({ element: 'flame' }), sword({ element: 'flame', grip: 'leather' }))).toEqual({ takes: { leather: 1 }, leaves: {} });
+    expect(workOn(sword({ element: 'flame' }), sword())).toEqual({ takes: {}, leaves: {} });
+    expect(workOn(sword({ element: 'flame' }), sword({ element: 'dark' }))).toEqual({ takes: { ruby_flawed: 1, sapphire_flawed: 1, emerald_flawed: 1, diamond_flawed: 1 }, leaves: {} });
+    expect(workOn(sword({ element: 'light', jewels: [ruby] }), null)).toEqual({ takes: {}, leaves: { iron_bar: 1, ruby_clear: 1 } });
+  });
+
+  it('takes as much in jewels for every element: two clear ones, or four that are flawed', () => {
+    const worth = { flawed: 1, clear: 2, perfect: 4 } as Record<string, number>;
+    for (const element of ELEMENTS) {
+      const dust = Object.entries(OF_ELEMENT[element].takes).map(([item, many]) => worth[item.split('_')[1]] * many!);
+      expect([element, dust.reduce((sum, much) => sum + much, 0)]).toEqual([element, 4]);
+    }
+  });
+
   it('leaves a lucky hand a quarter of the metal it takes, and none of the rest', () => {
     expect(sparedOf(workOn(null, sword({ plan: 'crested', metal: 'steel', grip: 'oak', jewels: [ruby] })))).toEqual({ steel_bar: 2 });
     expect(sparedOf(workOn(null, standard('crossbow', 'base')))).toEqual({});
@@ -124,7 +146,14 @@ describe('work at the forge', () => {
     expect(learnedBy(sword(), sword({ grip: 'oak', jewels: [ruby] }))).toBe(0);
   });
 
+  it('teaches something by quenching, whatever it is and however often, and nothing by leaving the blade as it is', () => {
+    for (const element of ELEMENTS) expect(learnedBy(sword(), sword({ element }))).toBe(40);
+    expect(learnedBy(null, sword({ element: 'frost' }))).toBe(learnedBy(null, sword()) + 40);
+    expect([learnedBy(sword({ element: 'frost' }), sword({ element: 'frost', grip: 'oak' })), learnedBy(sword({ element: 'frost' }), sword())]).toEqual([0, 0]);
+  });
+
   it('makes the edge sharp again where metal was in the fire, and only there', () => {
+    expect([isForged(sword(), sword({ element: 'light' })), isForged(sword({ element: 'light' }), sword({ element: 'dark' })), isForged(sword({ element: 'light' }), sword())]).toEqual([true, true, false]);
     expect([isForged(null, sword()), isForged(sword(), sword({ metal: 'star' })), isForged(sword(), sword({ plan: 'forged' }))]).toEqual([true, true, true]);
     expect([isForged(sword(), sword({ grip: 'oak' })), isForged(sword(), sword({ jewels: [ruby] })), isForged(sword({ metal: 'steel' }), sword({ metal: 'blued' }))]).toEqual([false, false, false]);
   });
@@ -163,8 +192,23 @@ describe('a smith cannot', () => {
     expect(not(null, sword({ metal: 'star', jewels: [ruby] }))).toBe('There is no room in it for a jewel.');
   });
 
+  it('quench a blade before they are good enough, or quench what has no blade; to be rid of an element takes no skill', () => {
+    const at = (level: number) => smith(RICH, { xp: { ...ZERO_XP, smithing: level } }), flame = sword({ element: 'flame' });
+    expect([not(sword(), flame, at(449)), not(sword(), flame, at(450)), not(null, flame, at(449))]).toEqual([
+      'That is work for a smith of level 3, and you are at level 2.', null, 'That is work for a smith of level 3, and you are at level 2.',
+    ]);
+    expect([not(flame, sword(), at(0)), not(flame, sword({ element: 'flame', grip: 'oak' }), at(0))]).toEqual([null, null]);
+    expect(not(sword(), flame, smith(RICH, { unlocks: [] }))).toBe('You have yet to learn smithing.');
+    expect((['crossbow', 'longbow'] as const).map((kind) => not(null, { ...standard(kind, 'base'), element: 'flame' })))
+      .toEqual(['Only a blade can be quenched for that, and a crossbow has none.', 'Only a blade can be quenched for that, and a longbow has none.']);
+    expect(not(sword(), flame, smith({ ruby_clear: 1 }))).toBe('You need 1 more Clear Ruby.');
+    expect(not(flame, flame)).toBe('It is made like that already.');
+  });
+
   it('do it with less than it takes', () => {
     expect(not(null, sword({ metal: 'steel', jewels: [ruby] }), smith({ steel_bar: 1 }))).toBe('You need 2 more Steel Bars, 1 more Plank and 1 more Clear Ruby.');
+    // (of more things than that it says only how many)
+    expect(not(null, sword({ metal: 'steel', jewels: [ruby], grip: 'leather' }), smith({ steel_bar: 1 }))).toBe('You still need 4 of the things that it takes.');
     expect(not(sword({ metal: 'steel' }), sword({ metal: 'steel', plan: 'forged' }), smith({ steel_bar: 3, plank: 1 }))).toBeNull();
   });
 
@@ -205,6 +249,21 @@ describe('what there is to choose from', () => {
     const crested = sword({ plan: 'crested' });
     expect([left(null, crested), left(null, { ...crested, jewels: [ruby] }), left(null, { ...crested, jewels: [ruby, ruby] })]).toEqual([2, 1, 0]);
     expect(left({ ...crested, jewels: [ruby] }, crested)).toBe(3);
+  });
+
+  it('is, for a blade, every element, and why one cannot be had: for want of skill or of jewels, but not of metal', () => {
+    const offered = (from: Design | null, to: Design, who: Smith) => Object.fromEntries(offerFor(from, to, who).elements.map(({ it, not }) => [it, not]));
+    const all = { ruby_clear: 2, sapphire_clear: 1, diamond_clear: 1, emerald_clear: 1 };
+    const NONE = 'You need 1 Flawed Ruby, 1 Flawed Sapphire, 1 Flawed Emerald and 1 Flawed Diamond.';
+    expect(offered(null, sword(), smith(all))).toEqual({
+      flame: null, frost: null, lightning: 'You need 1 more Clear Sapphire.', venom: 'You need 1 more Clear Emerald.', light: 'You need 1 more Clear Diamond.', dark: NONE.replaceAll('You need 1', 'You need 1 more').replaceAll(', 1', ', 1 more').replace('and 1', 'and 1 more'),
+    });
+    // one that is to be set into it cannot be ground as well; and one that it has takes nothing
+    expect(offered(null, sword({ jewels: [ruby] }), smith(all)).flame).toBe('You need 1 more Clear Ruby.');
+    expect(offered(sword({ element: 'venom' }), sword({ element: 'flame' }), smith({}, { xp: ZERO_XP }))).toEqual({
+      ...Object.fromEntries(ELEMENTS.map((element) => [element, 'That is work for a smith of level 3, and you are at level 0.'])), venom: null,
+    });
+    for (const kind of WEAPON_SLOTS) expect([kind, offerFor(null, standard(kind, 'base'), smith()).elements.length]).toEqual([kind, takesElement(kind) ? 6 : 0]);
   });
 
   it('comes with what it takes, and with what is left over', () => {

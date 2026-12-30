@@ -18,7 +18,7 @@ import { combatState } from './state';
 import { foesIn, type EnemyData } from './enemyStore';
 import { resolveEnemyKill } from './kill';
 import { knockDown, stillStands } from './knockdown';
-import { bite, refresh, type Bite } from './bite';
+import { bite, leapOn, refresh, type Bite, type Leap } from './bite';
 import { activeMelee, numbersInHand } from './readied';
 import { hitRaiderProp, RAIDER_PROPS } from './structures';
 import { gameClock } from '../clock';
@@ -54,9 +54,10 @@ export function tryDodge(dirX: number, dirZ: number): boolean {
  *  out of playerAttack when the halberd's sweep made "the single best
  *  target" no longer the only shape a swing can have — a swept kill has to
  *  loot, rally and credit the arena exactly like a thrust one, and that is
- *  not a rule worth keeping two copies of. */
-function landMeleeHit(e: EnemyData, d: number, dmg: number, weapon: Bite | null, finisher = false) {
-  bite(e, dmg, weapon, 'melee');
+ *  not a rule worth keeping two copies of. Gives back the lightning that has
+ *  still to leap on from him. */
+function landMeleeHit(e: EnemyData, d: number, dmg: number, weapon: Bite | null, finisher = false): Leap | null {
+  const leap = bite(e, dmg, weapon, 'melee');
   // NPC_AI_SPEC §6.2 — steel on a raider gives that raider away by sound.
   // Keyed to `enemy:<id>` (not `noise:`) on purpose: this sound identifies a
   // specific mob, so it refreshes the SAME belief the vision sensor uses for
@@ -82,6 +83,7 @@ function landMeleeHit(e: EnemyData, d: number, dmg: number, weapon: Bite | null,
     knockDown(e, playerState.x, playerState.z);
   }
   if (e.hp <= 0 && e.mob.state !== 'dying') resolveEnemyKill(e, { by: 'melee' }); // or, for Storm, the duel won
+  return leap;
 }
 
 /** player melee swing: the readied weapon's own reach/arc, resolved against
@@ -173,6 +175,7 @@ export function playerAttack(): boolean {
   audio.play('brick_collide', 0.8);
   if (finisher) { audio.play('thud', 0.9); st.notify('A finishing blow!', true, 'swords'); }
   if (weapon) refresh(weapon);
-  for (const h of landed) landMeleeHit(h.e, h.d, swingDmg, weapon, finisher);
+  const leaps = landed.map((h) => landMeleeHit(h.e, h.d, swingDmg, weapon, finisher));
+  for (const leap of leaps) if (leap) leapOn(leap);
   return true;
 }

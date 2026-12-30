@@ -66,10 +66,8 @@ function Lying({ design, close, turned }: { design: Design; close: boolean; turn
       position.addScaledVector(at.middle, 1).multiplyScalar(left).addScaledVector(at.middle, -1);
       if (Math.abs(camera.position.z - at.far) > 1e-3) invalidate();
     }
-    if (!turned.held && !calm()) {
-      turned.by += Math.min(dt, STEP) * TURNS;
-      invalidate();
-    }
+    if (!turned.held && !calm()) turned.by += Math.min(dt, STEP) * TURNS;
+    if (!calm() && (!turned.held || design.element)) invalidate(); // (an element is never still)
     if (turning.current) turning.current.rotation.y = turned.by;
   });
   return at && (

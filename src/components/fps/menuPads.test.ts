@@ -16,7 +16,7 @@ const game = () => useGameStore.getState();
 /** a poll with these buttons held */
 const poll = (tick: () => void, ...held: number[]) => { pad.down = new Set(held); tick(); };
 const items = (...ids: string[]) => ids.map((id) => {
-  const el = { id, clicks: 0, focus: () => { page.focused = el; }, click: () => { el.clicks++; } };
+  const el = { id, clicks: 0, focus: () => { page.focused = el; }, click: () => { el.clicks++; }, matches: () => false };
   return el;
 });
 
@@ -116,6 +116,22 @@ describe("the controller's menu buttons", () => {
       poll(tick, button().confirm);
       expect([first.clicks, second.clicks, third.clicks], root).toEqual([0, 0, 1]);
     }
+  });
+
+  it('reads a box of words to its end, and back to its beginning, before it goes on from it', () => {
+    let top = 0;
+    const [before, box, after] = page.roots['.game-window'] = items('before', 'box', 'after'), tick = menuPads();
+    Object.defineProperties(box, {
+      matches: { value: (of: string) => of === '[role="group"]' }, clientHeight: { value: 100 },
+      scrollTop: { get: () => top, set: (to: number) => { top = Math.min(130, Math.max(0, to)); } },
+    });
+    useGameStore.setState({ panel: 'skills' });
+    poll(tick);
+    page.focused = box;
+    const goes = (way: number) => { poll(tick, way); poll(tick); return [top, page.focused]; };
+    expect([goes(DOWN), goes(DOWN), goes(DOWN)]).toEqual([[75, box], [130, box], [130, after]]);
+    page.focused = box;
+    expect([goes(UP), goes(UP), goes(UP)]).toEqual([[55, box], [0, box], [0, before]]);
   });
 
   it('leaves the focus where a window has put it, and begins at its first button from there', () => {

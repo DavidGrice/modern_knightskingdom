@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MELEE_TIER_ORDER } from '../data/melee';
 import { mouldOf, seatsIn, standard, type Design } from './designs';
+import { ELEMENTS, type Element } from './elements';
 import { glowOf, type Jewel } from './jewels';
 import { numbersOf } from './numbers';
 
@@ -10,7 +11,7 @@ const made = (of: Partial<Design>): Design => ({ ...standard('sword', 'base'), .
 describe('the numbers of a weapon', () => {
   it('of iron are what the forge has always made, rung by rung, sharp and blunt: what raids are balanced against', () => {
     // (written out, so that a change to data/melee.ts is seen here)
-    const plain = { wear: 1, undead: 1, burn: 0, slow: 0, heal: 0, pierce: 0 };
+    const plain = { wear: 1, undead: 1, burn: 0, slow: 0, heal: 0, pierce: 0, leap: 0, venom: 0, grim: 0 };
     const sword = { reach: 2.5, cone: 0.3, cd: 0.55, stamina: 8, sweep: false, charge: 1 };
     const halberd = { reach: 3.3, cone: 0, cd: 0.95, stamina: 14, sweep: true, charge: 1 };
     const rungs = [
@@ -52,6 +53,28 @@ describe('the numbers of a weapon', () => {
   it('jewels burn brighter in gold, and a diamond goes through what black iron leaves of a shield', () => {
     expect(numbersOf(made({ metal: 'gold', jewels: [jewel('ruby')] })).burn).toBeCloseTo(0.06 * 1.4, 6);
     expect(numbersOf(made({ metal: 'black', jewels: [jewel('diamond', 'perfect')] })).pierce).toBeCloseTo(1 - 0.6 * 0.8, 6);
+  });
+
+  it('an element does what it says, and nothing else', () => {
+    const plain = numbersOf(made({})), differs = (kind: Design['kind'], element: Element) => {
+      const was = numbersOf(standard(kind, 'base')), is = numbersOf({ ...standard(kind, 'base'), element });
+      return Object.fromEntries(Object.entries(is).filter(([what, much]) => much !== was[what as keyof typeof was]).map(([what, much]) => [what, +Number(much).toFixed(3)]));
+    };
+    const does = {
+      flame: { burn: 0.12 }, frost: { slow: 0.18 }, lightning: { leap: 0.35 }, venom: { venom: 0.35 }, light: { undead: 1.25 }, dark: { grim: 0.35, wear: 1.4 },
+    };
+    expect(ELEMENTS.map((element) => [element, differs('sword', element)])).toEqual(Object.entries({ ...does, dark: { ...does.dark, stamina: +(plain.stamina * 1.12).toFixed(3) } }));
+    for (const kind of ['halberd', 'spear'] as const) for (const element of ELEMENTS) expect([kind, differs(kind, element)]).toMatchObject([kind, does[element]]);
+    // (a bow has no blade, whatever a save says)
+    for (const kind of ['crossbow', 'longbow'] as const) for (const element of ELEMENTS) expect(differs(kind, element)).toEqual({});
+  });
+
+  it('an element adds to what the jewels do: fires feed one another, and of the cold no more than all there is', () => {
+    expect(numbersOf(made({ element: 'flame', jewels: [jewel('ruby')] })).burn).toBeCloseTo(0.12 + 0.06, 6);
+    expect(numbersOf(made({ element: 'frost', jewels: [jewel('sapphire')] })).slow).toBeCloseTo(1 - (1 - 0.18) * (1 - 0.12), 6);
+    expect(numbersOf(made({ element: 'light', metal: 'silver' })).undead).toBeCloseTo(1.25 * numbersOf(made({ metal: 'silver' })).undead, 6);
+    // (what gold does for a jewel it does not do for what is in the blade itself)
+    expect(numbersOf(made({ element: 'flame', metal: 'gold' })).burn).toBeCloseTo(0.12, 6);
   });
 
   it('a jewel there is no seat for does nothing', () => {

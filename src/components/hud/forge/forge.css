@@ -8,7 +8,8 @@
   .fo-bill { display: flex; gap: .625rem; > h3 { flex: none; } > .ui-steps { display: flex; flex-wrap: wrap; gap: 0 .875rem; margin: 0; > li { display: flex; gap: .375rem; } } }
   .fo-making { display: flex; align-items: center; justify-content: space-between; gap: .5rem 1rem; > p { flex: 1 1 0; min-width: 0; } > .ui-btn { flex: none; } }
 
-  .fo-choices { margin-bottom: 1rem; > .ui-seg { display: flex; > label { flex: 1 1 auto; padding: 0 .25rem; } } }
+  .fo-choices { margin-bottom: 1rem; > .ui-seg { display: flex; flex-wrap: wrap; > label { flex: 1 1 auto; padding: 0 .25rem; } } }
+  @container side (width < 24rem) { .fo-choices > .ui-seg > label { flex-basis: 30%; } } /* (in two rows of three) */
   .fo-side > .ui-part { > h3 { margin: .875rem 0 .375rem; } > p { line-height: 1.35; } > p:first-child { margin-bottom: .625rem; } > .ui-tiles + p { margin-top: .625rem; } }
   .fo-kinds { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .375rem; > .ui-tile { gap: .25rem; padding: .5rem .125rem; font-size: .875em; } }
   .fo-own { --tile-w: min(11rem, 44cqi); > .ui-tile { padding: .5rem; } }
@@ -21,6 +22,8 @@
   .fo-free { display: flex; align-items: center; justify-content: center; padding: .5rem; border-radius: .5rem; outline: .125rem dashed currentColor; outline-offset: -.125rem; font-size: .875em; text-align: center; }
 
   .fo-sums { display: grid; gap: .625rem; }
+  .fo-told { flex: 0 1 auto; min-height: 0; overflow: auto; scrollbar-width: thin; &:focus-visible { outline: .1875rem solid var(--focus); } } /* (however much there is to say, the weapon and the button stay in sight) */
+  .game-window:not(.small) .fo-show { min-height: 5.5rem; }
   .fo-says { line-height: 1.35; &:has(+ .ui-part) { margin-bottom: .875rem; } }
   .fo-stones { display: grid; gap: 1.5rem 2.25rem; margin-top: 1rem; > * { min-width: 0; margin: 0; } }
   @container sheet (width >= 44rem) { .fo-stones { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -29,7 +32,7 @@
   @container sheet (width < 30rem) { .ui-set:has(> .fo-makes > :nth-child(2)) { grid-template-columns: 100%; gap: .5rem; } } /* (two of them stand below what they are for) */
   @container screen (height < 32rem) { /* a phone held sideways: what is said of it is smaller, so that there is something to see of it */
     .fo-made { gap: .25rem; }
-    .fo-show { min-height: 2rem; }
+    .fo-show { min-height: 1rem; }
     .fo-name { font-size: 1.125rem; }
     .fo-making { font-size: .875em; }
   }

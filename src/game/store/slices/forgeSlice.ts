@@ -33,8 +33,8 @@ export const createForgeSlice: SliceCreator<ForgeSlice> = (set, get) => {
   const inSatchel = (id: string): Weapon | undefined => get().pieces.filter(isWeaponPiece).find((piece) => piece.id === id && piece.at === SATCHEL);
 
   return {
-    forge: ({ kind, plan, metal, grip, jewels }, id) => {
-      const st = get(), to: Design = { kind, plan, metal, grip, jewels }, from = id === undefined ? null : inSatchel(id);
+    forge: ({ kind, plan, metal, grip, jewels, element }, id) => {
+      const st = get(), to: Design = { kind, plan, metal, grip, jewels, ...(element && { element }) }, from = id === undefined ? null : inSatchel(id);
       if (from === undefined || whyNot(from, to, st)) return null;
       const made = from ? from.id : newId(st.pieces), work = workOn(from, to), hot = isForged(from, to), learned = learnedBy(from, to);
       // (as a double batch of anything else that is made)
@@ -43,7 +43,11 @@ export const createForgeSlice: SliceCreator<ForgeSlice> = (set, get) => {
       if (from) inventory = plus(inventory, { [itemOf(from)]: -1 });
       set({
         inventory: plus(inventory, { [itemOf(to)]: 1 }),
-        pieces: from ? st.pieces.map((piece) => (piece.id === made ? { ...piece, ...to, condition: sharpAfter(from, to) } : piece))
+        pieces: from ? st.pieces.map((piece) => {
+          if (piece !== from) return piece;
+          const { element: _, ...rest } = piece; // (it may have none any more)
+          return { ...rest, ...to, condition: sharpAfter(from, to) };
+        })
           : [...st.pieces, { ...to, id: made, condition: 100, at: SATCHEL }],
         ...(hot && { stats: { ...st.stats, itemsCrafted: st.stats.itemsCrafted + 1 } }),
         dirty: true,

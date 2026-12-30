@@ -10,6 +10,7 @@ import { missingText } from '../repair';
 import { aName, counted } from '@/lib/words';
 import { PLANS, itemOf, rung, sameMake, seatsIn, type Design, type Plan } from './designs';
 import { royalFor } from './drawings';
+import { ELEMENTS, OF_ELEMENT, takesElement, type Element } from './elements';
 import { CUTS, JEWELS, jewelItem, jewelName, type Cut, type Jewel } from './jewels';
 import type { Weapon } from './pieces';
 import { GRIPS, METALS, OF_GRIP, OF_METAL, type Grip, type Metal } from './materials';
@@ -44,10 +45,10 @@ const COMES_BACK: ReadonlyMap<string, number> = new Map([
 ]);
 
 /** how good a smith has to be for each drawing, and how much one learns by it */
-const TAKES_LEVEL: Readonly<Record<Plan, number>> = { base: 0, forged: 0, crested: 0, legendary: 5 };
+const TAKES_LEVEL: Readonly<Record<Plan, number>> = { base: 0, forged: 0, crested: 0, legendary: 5 }, QUENCHES_FROM = 3;
 const TEACHES: Readonly<Record<Plan, number>> = { base: 1, forged: 1.5, crested: 1.5, legendary: 2 };
-/** ...for each bar of metal that is worked, and each plank */
-const BY_BAR = 12, BY_PLANK = 4;
+/** ...for each bar of metal that is worked, and each plank; and by quenching a blade */
+const BY_BAR = 12, BY_PLANK = 4, BY_ELEMENT = 40;
 
 /** of two alike a finer one is cut */
 export const INTO_ONE = 2;
@@ -66,7 +67,7 @@ export function plus(stock: Stock, more: Stock, times = 1): Stock {
 /** the bars in it: at least one of any metal that somebody chose */
 export const barsIn = ({ kind, plan, metal }: Design): number => Math.max(metal === 'iron' ? 0 : 1, PARTS[kind][plan][0]);
 
-/** All that is in it. */
+/** All that is in it. (But not what its element took: that is ground to dust, and nobody gets it out again.) */
 export function stuffOf(design: Design): Stock {
   const [, planks, logs = 0] = PARTS[design.kind][design.plan], bars = barsIn(design), bar = BAR[design.metal];
   const stuff = [WRAP[design.grip], ...design.jewels.map((jewel) => ({ [jewelItem(jewel)]: 1 }))]
@@ -81,10 +82,13 @@ export interface Work {
   leaves: Stock;
 }
 
+/** Whether it is quenched for its element. (One that has it already is not, and to be rid of one takes nothing.) */
+const isQuenched = (from: Design | null, to: Design): to is Design & { element: Element } => !!to.element && to.element !== from?.element;
+
 /** What it takes to make `to` out of `from` (null: from nothing), and what is left over (`to` null: `from` is melted down). */
 export function workOn(from: Design | null, to: Design | null): Work {
-  const takes: Stock = {}, leaves: Stock = {};
-  for (const [item, many] of entries(plus(to ? stuffOf(to) : {}, from ? stuffOf(from) : {}, -1))) {
+  const takes: Stock = {}, leaves: Stock = {}, dust = to && isQuenched(from, to) ? OF_ELEMENT[to.element].takes : {};
+  for (const [item, many] of entries(plus(plus(to ? stuffOf(to) : {}, dust), from ? stuffOf(from) : {}, -1))) {
     const back = Math.floor(-many * (COMES_BACK.get(item) ?? 0));
     if (many > 0) takes[item] = many;
     else if (back > 0) leaves[item] = back;
@@ -105,7 +109,7 @@ const barsWorked = (from: Design | null, to: Design): number => (
 );
 
 /** Whether it goes through the fire, and so comes out sharp. (Bluing, a new grip and a jewel leave the edge as it was.) */
-export const isForged = (from: Design | null, to: Design): boolean => !from || from.plan !== to.plan || barsWorked(from, to) > 0;
+export const isForged = (from: Design | null, to: Design): boolean => !from || from.plan !== to.plan || barsWorked(from, to) > 0 || isQuenched(from, to);
 
 /** How sharp it is when it is done, from 0 to 100. */
 export const sharpAfter = (from: Weapon | null, to: Design): number => (!from || isForged(from, to) ? 100 : from.condition);
@@ -114,7 +118,7 @@ export const sharpAfter = (from: Weapon | null, to: Design): number => (!from ||
  *  and fro would be a master in a day.) */
 export function learnedBy(from: Design | null, to: Design): number {
   const [bars, planks] = [0, 1].map((i) => PARTS[to.kind][to.plan][i]! - (from ? PARTS[from.kind][from.plan][i]! : 0));
-  return Math.round((BY_BAR * bars + BY_PLANK * planks) * TEACHES[to.plan]);
+  return Math.round((BY_BAR * bars + BY_PLANK * planks) * TEACHES[to.plan]) + (isQuenched(from, to) ? BY_ELEMENT : 0);
 }
 
 /** What it counts as for a quest that asks for something to be made: whoever strikes a crested sword from nothing has made a
@@ -131,13 +135,21 @@ export interface Smith {
   xp: Record<SkillId, number>;
 }
 
-/** Why they cannot work by that drawing; null if they can. */
-function whyNotBy({ kind, plan }: Pick<Design, 'kind' | 'plan'>, { inventory, unlocks, xp }: Smith): string | null {
-  if (!unlocks.includes('smithing')) return 'You have yet to learn smithing.';
-  if (plan === 'legendary' && !inventory[royalFor(kind)]) return `You need ${aName(ITEMS[royalFor(kind)].name)} for that.`;
-  const level = levelFromXp(xp.smithing), takes = TAKES_LEVEL[plan];
+const NO_SMITH = 'You have yet to learn smithing.';
+function tooHard(takes: number, { xp }: Smith): string | null {
+  const level = levelFromXp(xp.smithing);
   return level < takes ? `That is work for a smith of level ${takes}, and you are at level ${level}.` : null;
 }
+
+/** Why they cannot work by that drawing; null if they can. */
+function whyNotBy({ kind, plan }: Pick<Design, 'kind' | 'plan'>, smith: Smith): string | null {
+  if (!smith.unlocks.includes('smithing')) return NO_SMITH;
+  if (plan === 'legendary' && !smith.inventory[royalFor(kind)]) return `You need ${aName(ITEMS[royalFor(kind)].name)} for that.`;
+  return tooHard(TAKES_LEVEL[plan], smith);
+}
+
+/** ...and why they cannot give a blade an element */
+const whyNotQuench = (smith: Smith): string | null => (smith.unlocks.includes('smithing') ? tooHard(QUENCHES_FROM, smith) : NO_SMITH);
 
 const FINER = 'It is finer than that already.';
 
@@ -146,10 +158,13 @@ export function whyNot(from: Design | null, to: Design, smith: Smith): string | 
   if (from && from.kind !== to.kind) return `No smith makes ${goodName(to.kind, 2)} out of ${goodName(from.kind, 2)}.`;
   if (from && rung(to.plan) < rung(from.plan)) return FINER;
   if (sameMake(from, to)) return 'It is made like that already.';
-  const by = whyNotBy(to, smith), seats = seatsIn(to);
+  const by = whyNotBy(to, smith) ?? (isQuenched(from, to) ? whyNotQuench(smith) : null), seats = seatsIn(to);
   if (by) return by;
+  if (to.element && !takesElement(to.kind)) return `Only a blade can be quenched for that, and ${aName(to.kind)} has none.`;
   if (to.jewels.length > seats) return seats ? `There is only room in it for ${counted(seats, 'jewel')}.` : 'There is no room in it for a jewel.';
-  const missing = missingText(workOn(from, to).takes, smith.inventory);
+  const { takes } = workOn(from, to), missing = missingText(takes, smith.inventory);
+  const kinds = entries(takes).filter(([item, many]) => many > (smith.inventory[item] ?? 0)).length;
+  if (kinds > 3) return `You still need ${kinds} of the things that it takes.`; // (which they are the window shows)
   return missing ? `You need ${missing}.` : null;
 }
 
@@ -162,6 +177,8 @@ export interface Offer {
   grips: { it: Grip; name: string; has: Stock }[];
   /** every jewel there is, and how many of it they have besides those that are in the weapon already */
   jewels: { it: Jewel; name: string; have: number }[];
+  /** (none for what has no blade) */
+  elements: { it: Element; name: string; not: string | null }[];
   /** how many jewels there is room for in it */
   seats: number;
   /** what it takes, and what is left over for them to keep */
@@ -185,6 +202,12 @@ export function offerFor(from: Design | null, to: Design, smith: Smith): Offer {
       const item = jewelItem(jewel);
       return { it: jewel, name: jewelName(jewel), have: Math.max(0, have(item) - (work.takes[item] ?? 0) + (work.leaves[item] ?? 0)) };
     }),
+    elements: takesElement(to.kind) ? ELEMENTS.map((element) => {
+      const { name, takes: dust } = OF_ELEMENT[element], like = { ...to, element }, { takes } = workOn(from, like);
+      // (a jewel that is to be set into it cannot be ground as well)
+      const lacks = isQuenched(from, like) && missingText(Object.fromEntries(entries(takes).filter(([item]) => item in dust)), smith.inventory);
+      return { it: element, name, not: isQuenched(from, like) ? whyNotQuench(smith) ?? (lacks ? `You need ${lacks}.` : null) : null };
+    }) : [],
     seats: seatsIn(to),
     work,
     not: whyNot(from, to, smith),
