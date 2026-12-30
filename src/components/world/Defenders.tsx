@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { useGameStore, type GameState } from '@/game/store/gameStore';
 import { foeCalled, foesIn, useEnemyStore, resolveEnemyKill, type EnemyData } from '@/game/combat';
 import {
-  registerDefender, orderFor, defenderStrike, defenderMaxHp, defenderOrders, guardAt, scoutReported, defenderState,
+  registerDefender, orderFor, defenderStrike, healthOf, defenderOrders, guardAt, scoutReported, defenderState,
 } from '@/game/defenders';
 import { defenderFoe, ENGAGE_RADIUS, SCOUT_EYES } from '@/game/defenderTarget';
 import { scoutMark } from '@/game/markedFoes';
@@ -137,8 +137,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
   // iron 6, forged 10, castle-crested 16) rather than a flat 6 for any plate.
   // A legacy `true` reads as iron, so no existing defender lost a point.
   // (G-08 · the sum is game/defenders.ts's defenderMaxHp, which the garrison's balance table reads too.)
-  ds.maxHp = defenderMaxHp(villager, guardHealthPlus);
-  ds.hp = Math.min(ds.hp, ds.maxHp); // (at his first render, Infinity: in full health)
+  healthOf(ds, villager, guardHealthPlus);
 
   const group = useRef<THREE.Group>(null);
   const [clip, setClip] = useState(REST);
@@ -435,7 +434,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
         const fz = playerState.z + Math.sin(h) * 2.6;
         const dF = Math.hypot(fx - ds.x, fz - ds.z);
         if (dF > 1.2) {
-          walksTo(fx, fz, 3.4); // hustle to keep pace
+          walksTo(fx, fz, 3.4 * guardPaceTimes); // hustle to keep pace
           play(run);
         }
         stand(dF > AS_GOOD_AS_THERE + 1);
@@ -458,7 +457,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
       // (the merchant's camp has walls now that stop a walker: its guard's
       // rounds stay inside the yard — CAMP_GUARD_RADIUS, data/trade.ts)
       const radius = order === 'scout' ? 30 : atMerchantCamp ? CAMP_GUARD_RADIUS : station ? 6 : 15;
-      const pace = order === 'scout' ? 2.1 : 1.3;
+      const pace = order === 'scout' ? 2.1 * guardPaceTimes : 1.3;
       patrolA.current += (pace / radius) * dt;
       walksTo(ds.postX + Math.cos(patrolA.current) * radius, ds.postZ + Math.sin(patrolA.current) * radius, pace + 0.3);
       play(order === 'scout' ? run : walk);

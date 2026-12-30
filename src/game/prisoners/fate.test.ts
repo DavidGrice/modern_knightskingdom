@@ -203,6 +203,13 @@ describe('the ransom', () => {
     }
   });
 
+  it('is a fifth more with a picture of the great hall', () => {
+    useGameStore.setState({ gifts: { ...NO_GIFTS, ransomTimes: 1.2 }, inventory: {} });
+    comesTo(captain());
+    says('Pay me 96 gold');
+    expect(game().inventory.gold).toBe(96);
+  });
+
   it('gives a band its captain back', () => {
     useGameStore.setState({ hideouts: captainFallen(game().hideouts, RIVER, 1, true) });
     comesTo(captain());

@@ -8,8 +8,8 @@ import { shotAt } from '@/testing/siege';
 import { useEnemyStore, type EnemyData } from '../combat';
 import { resolveEnemyKill } from '../combat/kill';
 import { caravanRouteKey } from '../data/caravan';
-import { carryCapacityOf } from '../data/attributes';
 import { homeRaiders, raidField } from '../directors/raidSettle';
+import { resolveRaid } from '../raidResolver';
 import { raidDirector } from '../directors/raidDirector';
 import { raidActive, raidCooldown, raidForce, raidLost, raidPlan } from '../directors/state';
 import { breathe, newDragonfire } from '../dragonfire';
@@ -100,6 +100,8 @@ describe('the Keep on the Hill', () => {
       buildings: [...hut(), piece('mine', 'oc6096-1', 9, 9)], buildingHp: {},
     });
     expect([plain > 0, same]).toEqual([true, plain]);
+    // (nor in a raid that nobody watches: see raidResolver.test.ts for what comes of it)
+    expect(withAndWithout(KEEP.whole, () => raidField(game(), []).harm)).toEqual([1, 0.9]);
   });
 
   it('has a thief run with less, whether anybody watches or not', () => {
@@ -107,7 +109,8 @@ describe('the Keep on the Hill', () => {
       const thief = Object.assign(foe(0, 2), { raid: true, thief: true });
       let n = 0;
       while (!thief.mob.fleeing) { takeFromStore(thief, game()); n++; }
-      return [n, raidField(game(), []).runHaul];
+      // (and one whom nobody holds up, in a raid that is settled)
+      return [n, resolveRaid({ ...raidField(game(), [Object.assign(foe(0, 2), { raid: true, thief: true })]), stores: { wood: 50 } }).stolen.wood];
     }, { inventory: { wood: 50 } });
     expect([plain, less]).toEqual([[20, 20], [15, 15]]);
   });
@@ -121,12 +124,10 @@ describe('the Keep on the Hill', () => {
       return game().buildings[0].built!;
     }, { villagers: [EDDA], buildings: [piece('w', 'stonewall', 0, 0, { built: 0 })] });
     expect(plain).toBeGreaterThan(0);
-    expect(faster).toBeCloseTo(plain * 1.1);
+    expect(faster / plain).toBeCloseTo(1.1);
 
-    const carries = (job: Villager['job'], gifts: Partial<Gifts>) => carryCapacityOf({ ...EDDA, job }, job, [], { ...NO_GIFTS, ...gifts }) - carryCapacityOf({ ...EDDA, job }, job, []);
+    // (those paid by the clock; for those who carry it home, see ai/actions/workActivity.test.ts)
     const both = { ...KEEP.parts.mining, ...SALMON.parts.fishing };
-    expect((['miner', 'fisherman', 'lumberjack', 'farmer'] as const).map((job) => carries(job, both))).toEqual([1, 1, 0, 0]);
-    // and so does whoever is paid by the clock
     const paid = (job: Villager['job'], what: 'stone' | 'fish') => withAndWithout(both, () => {
       worldEnv.time = 0.5;
       setWorkSignal('e', { active: true, targetId: null, kind: SHELTER });
@@ -197,11 +198,13 @@ describe('a raid', () => {
 
 describe('the Dragon', () => {
   it('has its fire do less harm', () => {
+    // (the first breath, and the next one, at what is alight already)
     const [plain, less] = withAndWithout(DRAGON.whole, () => {
-      breathe(newDragonfire(), GREEN_DRAGON);
-      return hurtOf('h');
+      const fire = newDragonfire();
+      return [1, 2].map(() => { breathe(fire, GREEN_DRAGON); return hurtOf('h'); });
     }, { buildings: [piece('h', 'storehouse', 0, 0)], buildingHp: {} });
-    expect([plain, less]).toEqual([GREEN_DRAGON.breathDamage, GREEN_DRAGON.breathDamage * 0.75]);
+    const harm = GREEN_DRAGON.breathDamage;
+    expect([plain, less]).toEqual([[harm, harm * 2], [harm * 0.75, harm * 1.5]]);
   });
 
   it('has the player\'s own engines hit foes harder', () => {
@@ -241,8 +244,14 @@ describe("Cedric's Bull", () => {
     expect(withAndWithout(BULL.parts.building!, () => {
       const e = Object.assign(foe(0, 2), { raid: true, hp: 0 });
       resolveEnemyKill(e, { by: 'melee' });
-      return e.mob.knock!.lies;
-    }, { buildings: [piece('cell', 'oc6094-2', 40, 40)] })).toEqual([6, 9]);
+      const { lies } = e.mob.knock!;
+      // (only for the first moment does nothing harm them, however long they are to lie there)
+      return [lies, ...[0.5, 1].map((after) => {
+        Object.assign(e, { hp: 0 }).mob.knock!.lies = lies! - after;
+        resolveEnemyKill(e, { by: 'melee' });
+        return e.mob.state === 'dying';
+      })];
+    }, { buildings: [piece('cell', 'oc6094-2', 40, 40)] })).toEqual([[6, false, true], [9, false, true]]);
   });
 });
 

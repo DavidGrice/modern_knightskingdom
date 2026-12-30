@@ -248,7 +248,8 @@ describe('with a foe before the tower', () => {
     };
     const plain = await shots(1);
     expect(plain).toBeGreaterThan(8);
-    expect(Math.round(((await shots(1.25)) / plain) * 10) / 10).toBeCloseTo(1.25, 0);
+    // (15 and 19 of them)
+    expect((await shots(1.25)) / plain).toBeGreaterThan(1.2);
   });
 
   it('of those the player has marked a crossbow up there takes only one whom it reaches', async () => {

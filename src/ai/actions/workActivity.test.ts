@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { audio } from '@/lib/audio';
 import { useGameStore } from '@/game/store/gameStore';
-import type { CharacterConfig } from '@/game/types';
+import { NO_GIFTS } from '@/game/mosaic/gifts';
+import type { CharacterConfig, VillagerJob } from '@/game/types';
 import { workSignals } from '@/game/workSignal';
 import type { Agent, Intent } from '../core/Agent';
 import { createBlackboard } from '../core/Blackboard';
@@ -190,6 +191,20 @@ describe('the three jobs on it', () => {
     let status: ActivityStatus = 'RUNNING';
     for (let i = 0; i < 20 && status === 'RUNNING'; i++) status = work.update(s.agent, 0.25, 101 + i);
     expect([status, s.agent.bb.carrying, (useGameStore.getState().inventory.wood ?? 0) - before, held(STOCKPILE)]).toEqual(['SUCCESS', null, 3, 0]);
+  });
+
+  it('a miner and a fisherman hand in one more than their load with the pictures of the great hall, and nobody else', () => {
+    useGameStore.setState({ gifts: { ...NO_GIFTS, minersPlus: 1, fishersPlus: 1 } });
+    const handsIn = (job: VillagerJob, resource: 'stone' | 'fish' | 'wood') => {
+      useGameStore.setState({ villagers: [{ id: 'w1', name: 'Wat', job }], inventory: {} });
+      const s = standIn('w1');
+      s.agent.bb.carrying = { resource, amount: 2 };
+      const work = HAUL_TO_DEPOSIT.createActivity!() as WorkActivity;
+      setTo(work, s.agent, STOCKPILE);
+      for (let i = 0; i < 20 && s.agent.bb.carrying; i++) work.update(s.agent, 0.25, 101 + i);
+      return useGameStore.getState().inventory[resource];
+    };
+    expect([handsIn('miner', 'stone'), handsIn('fisherman', 'fish'), handsIn('lumberjack', 'wood')]).toEqual([3, 3, 2]);
   });
 
   it('farming sows an untilled bed', () => {

@@ -25,7 +25,7 @@
 import { useGameStore } from '@/game/store/gameStore';
 import { roomFor } from '@/game/storage';
 import { spawnDepositFloaty } from '@/game/depositFloaties';
-import { attrsOf, SIDE_GOODS } from '@/game/data/attributes';
+import { attrsOf, broughtMore, SIDE_GOODS } from '@/game/data/attributes';
 import { hasTrait, HAUL_TRAIT, SIDE_TRAIT } from '@/game/data/companionTraits';
 import type { ItemId } from '@/game/types';
 import type { Target } from '../core/TargetRegistry';
@@ -82,12 +82,14 @@ const CARRYING_ENABLED = true;
  *  when a full store only takes part of it. */
 function rollTripBonus(agent: Agent, resource: ItemId, amount: number): { extra: number; side: ItemId | null } {
   const attrs = attrsOf(agent.id);
-  const villager = useGameStore.getState().villagers.find((v) => v.id === agent.id);
+  const { villagers, gifts } = useGameStore.getState();
+  const villager = villagers.find((v) => v.id === agent.id);
   const job = villager?.job;
   let haul = amount;
   if (Math.random() * 20 < attrs.might) haul *= 2;
   const haulTrait = job ? HAUL_TRAIT[job] : undefined;
   if (villager && haulTrait && hasTrait(villager, haulTrait)) haul += 1;
+  haul += broughtMore(job, gifts);
   const sideGood = SIDE_GOODS[resource];
   const sideTrait = job ? SIDE_TRAIT[job] : undefined;
   const sideChance = attrs.craft * (villager && sideTrait && hasTrait(villager, sideTrait) ? 2 : 1);

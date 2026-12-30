@@ -56,7 +56,7 @@ vi.mock('@/game/navgrid', async (original) => {
 });
 
 import Defenders from './Defenders';
-import { defenderOrders, defenderState, registerDefender, resetDefenders } from '@/game/defenders';
+import { defenderOrders, defenderState, registerDefender, resetDefenders, type DefenderOrder } from '@/game/defenders';
 import { RALLY_HOLD } from '@/game/rally';
 import { GROUND_LOS_Y, rebuildNav } from '@/game/navgrid';
 import { siteSolids } from '@/game/solids';
@@ -369,6 +369,18 @@ describe('what the pictures in the great hall give him', () => {
     expect([g.ds().hp, g.ds().maxHp]).toEqual([29, 29]);
   });
 
+  it('which he has as soon as it is given, wounded or not, and loses with it, but never his last', () => {
+    const g = guard();
+    const health = (plus: number) => { given({ guardHealthPlus: plus }); g.run(1); return [g.ds().hp, g.ds().maxHp]; };
+    expect([health(0), health(5), health(5), health(0)]).toEqual([[24, 24], [29, 29], [29, 29], [24, 24]]);
+    g.ds().hp = 10;
+    expect([health(5), health(0)]).toEqual([[15, 29], [10, 24]]);
+    g.ds().hp = 3;
+    expect(health(5)).toEqual([8, 29]);
+    g.ds().hp = 2;
+    expect(health(0)).toEqual([1, 24]);
+  });
+
   it('is a harder blow: so much more, and the whole of it so many times', () => {
     const plain = after({}, 1, 10).hurt;
     expect(plain).toBeGreaterThan(0);
@@ -379,6 +391,19 @@ describe('what the pictures in the great hall give him', () => {
     const plain = after({}, 12, 60).went;
     expect(plain).toBeGreaterThan(2);
     expect(after({ guardPaceTimes: 1.1 }, 12, 60).went / plain).toBeCloseTo(1.1);
+    // (and wherever else he runs: after the player, and on his rounds as a scout)
+    const runs = (order: DefenderOrder, gifts: Partial<Gifts>) => {
+      resetDefenders(new Set());
+      given(gifts);
+      worldEnv.time = 0.5;
+      const g = guard();
+      g.run(1);
+      defenderOrders.order = order;
+      const { x, z } = g.ds();
+      g.run(30);
+      return Math.hypot(g.ds().x - x, g.ds().z - z);
+    };
+    for (const order of ['follow', 'scout'] as const) expect(runs(order, { guardPaceTimes: 1.1 }) / runs(order, {})).toBeCloseTo(1.1);
     // (one 24 m off he goes for only with them)
     const [there, here] = [{ guardEyesPlus: 4 }, {}].map((gifts) => after(gifts, 24, 60).went);
     expect(there).toBeCloseTo(plain);

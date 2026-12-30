@@ -238,7 +238,7 @@ export class Agent {
       // roster above, so it is exactly as fresh — a Storehouse that finished
       // construction this second is felt within one think tick, same as a
       // job reassignment or a newly equipped carrier.
-      this.bb.carryCapacity = carryCapacityOf(villager, villager.job, gs.buildings, gs.gifts);
+      this.bb.carryCapacity = carryCapacityOf(villager, villager.job, gs.buildings);
       // Wave 10 · the same live-read rule, for the speed half of a trip. Both
       // formulas were already written, tuned and shipped for the pre-AI flat
       // timer (which still uses them, gameStore's tickVillagers) — the AI path
