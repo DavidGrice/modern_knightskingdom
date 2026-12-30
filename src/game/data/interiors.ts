@@ -51,7 +51,7 @@ export const KEEP_OFF_WALLS = 0.6;
 export const beforeIt = (type: string): number => Math.max(...sizeFor(type, 0)) / 2 + PLAYER_RADIUS + 0.35;
 
 const QUARTER = Math.PI / 2;
-const [BARS_WIDE, BARS_HIGH] = MODELS.lattice.size, DOOR_WIDE = MODELS.barredDoor.size[0];
+const [BARS_WIDE, BARS_HIGH] = MADE.lattice, DOOR_WIDE = MADE.barredDoor[0];
 /** A wall of bars across a room at `z` with a door in it: so many panels to the west of the door, and so many to the east. The
  *  room has to be as wide (`roomBehind`) and as high (BEHIND_BARS). */
 function wallOfBars(z: number, west: number, east: number): SetDown[] {
