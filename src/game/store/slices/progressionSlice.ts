@@ -12,6 +12,7 @@ import { TALENT_BY_ID } from '../../data/skillTree';
 import { PERKS } from '../../data/perks';
 import { raised } from '../../mosaic/gifts';
 import { LAST_PLATE } from '../../mosaic/plates';
+import { STONES_PER_LEVEL } from '../../mosaic/stones';
 import { levelFromXp, perkSlotsEarned, rankFromTotalLevel, RANKS, totalSkillLevel } from '../../data/ranks';
 import { audio } from '@/lib/audio';
 import { capital, counted } from '@/lib/words';
@@ -285,8 +286,8 @@ export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get)
       const lvBefore = levelFromXp(before);
       const lvAfter = levelFromXp(before + scaled);
       if (lvAfter > lvBefore) {
-        const plate = lvAfter <= LAST_PLATE ? ' A new plate waits for your shield ({skills}).' : '';
-        st.notify(`Your ${skill} skill is level\u00a0${lvAfter} now!${plate}`, true);
+        const brings = `${lvAfter <= LAST_PLATE ? 'A new plate for your shield and ' : ''}${STONES_PER_LEVEL} loose stones for your pictures`;
+        st.notify(`Your ${skill} skill is level\u00a0${lvAfter} now! ${brings} wait for you ({skills}).`, true);
         // (a field that was strong enough already wakes its next talent as the level allows it)
         for (const id of get().skillTree) if (!st.skillTree.includes(id)) st.notify(`${TALENT_BY_ID[id].name} is awake. ${TALENT_BY_ID[id].desc}`, true);
         const totalAfter = totalSkillLevel(xp);

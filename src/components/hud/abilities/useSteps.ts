@@ -1,5 +1,5 @@
 'use client';
-// What was done with the shield and the floor since the window was opened, one step after the other, so that each can be taken
+// What was done with the shield, the floor and the pictures since the window was opened, one step after the other, so that each can be taken
 // back. The window itself keeps it, for its pages come and go.
 import { useState } from 'react';
 import { theThing } from '@/game/mosaic/makings';
@@ -20,8 +20,8 @@ export const now = () => {
 
 export interface Steps {
   /** Does something, and tells what has come of it: `first`, then what woke or fell asleep, or else `otherwise`, and `last`.
-   *  Null if nothing has changed. */
-  change: (act: () => void, words: { first?: string; otherwise?: () => string; last?: () => string }) => string | null;
+   *  Null if nothing has changed. `isGreat`: whether it sounds like something great, where nothing has woken by it. */
+  change: (act: () => void, words: { first?: string; otherwise?: () => string; last?: () => string; isGreat?: () => boolean }) => string | null;
   canUndo: boolean;
   /** takes the last step back, and tells which */
   undo: () => string | null;
@@ -30,13 +30,13 @@ export interface Steps {
 export function useSteps(): Steps {
   const [back, setBack] = useState<readonly Mosaic[]>([]);
   return {
-    change: (act, { first, otherwise, last }) => {
+    change: (act, { first, otherwise, last, isGreat }) => {
       const before = now();
       act();
       const after = now();
       if (after.mosaic === before.mosaic) return null;
       setBack((all) => [...all, before.mosaic].slice(-REMEMBERED));
-      const { better, words } = changeWords(before, after);
+      const { better: wakes, words } = changeWords(before, after), better = wakes || !!isGreat?.();
       audio.play(better ? 'unlock' : 'brick_connect', better ? .5 : .7);
       return [first, words || otherwise?.(), last?.()].filter(Boolean).join(' ');
     },
@@ -48,7 +48,7 @@ export function useSteps(): Steps {
       useGameStore.getState().layAsBefore(was);
       setBack((all) => all.slice(0, -1));
       audio.play('brick_link', .5);
-      return ['Taken back.', was.shield !== mosaic.shield && `You carry ${theThing(was.shield)} again.`, was.floor !== mosaic.floor && `In your hall lies ${theThing(was.floor)} again.`].filter(Boolean).join(' ');
+      return ['Taken back.', was.shield !== mosaic.shield && `You carry ${theThing(was.shield)} again.`, was.floor !== mosaic.floor && `In your hall lies ${theThing(was.floor)} again.`, was.poured !== mosaic.poured && 'The stones are loose again.'].filter(Boolean).join(' ');
     },
   };
 }

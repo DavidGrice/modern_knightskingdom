@@ -6,11 +6,13 @@ import { layForMe } from '@/game/mosaic/laying';
 import { FRESH_MOSAIC, lyingOn, type Levels, type Mosaic } from '@/game/mosaic/mosaic';
 import { claspOf, plateOf, SKILL_IDS } from '@/game/mosaic/plates';
 import { readWorn } from '@/game/mosaic/read';
+import { PICTURES, PICTURE_IDS, PICTURE_SIZE, PICTURE_STONES, pouredFrom } from '@/game/mosaic/pictures';
 import { SHIELDS, SHIELD_IDS, placeAt } from '@/game/mosaic/shields';
 import { stones } from '@/skins/brick/stones';
 import { twoColours } from '@/skins/twoColours';
 import { browserToPaintIn, pen } from '@/testing/pen';
 import { floorFit, floorMap, laidOf, paintFloor } from './floors';
+import { flyingAt, newlyLaid, paintPicture, pictureAt, pictureFit, POUR } from './pictures';
 import { paintPlate, paintRound, paintShield, shieldFit, type Look } from './plates';
 
 const LOOKS: Record<string, Look> = {
@@ -79,8 +81,62 @@ describe.each(Object.entries(LOOKS))('painted in %s', (_, look) => {
     expect(floor(2)).not.toEqual(floor(12));
   });
 
+  it('every picture: bare, begun with stones in the air and others to come, and whole', () => {
+    const all = Array.from({ length: PICTURE_STONES }, (_, place) => place);
+    for (const id of PICTURE_IDS) for (const [w, h] of SHEETS) {
+      const some = all.filter((place) => PICTURES[id].places[place] !== 'smithing'), at = pictureFit(w, h), of = (lying: Parameters<typeof paintPicture>[3]) => clean((g) => paintPicture(g, look, id, lying, at));
+      expect(of({ laid: new Set() }).get('drawImage')).toBe(PICTURE_STONES);
+      expect(of({ laid: new Set(all) }).get('drawImage')).toBe(PICTURE_STONES);
+      const flying = new Map([[some[0], 0], [some[1], .4]]);
+      expect(of({ laid: new Set(some), flying, next: all.filter((place) => !some.includes(place)) }).get('drawImage')).toBe(PICTURE_STONES + (PICTURE_STONES - some.length) + 1);
+    }
+  });
+
+  it('each color of a picture can be told from the others', () => {
+    const dyes = look.plain ? null : new Set(Object.values(look.stones.dyes));
+    if (dyes) { expect(dyes.size).toBe(7); return; }
+    // (in two colors by how it is hatched)
+    const hatched = SKILL_IDS.map((skill) => {
+      const id = PICTURE_IDS.find((one) => PICTURES[one].parts[skill])!, one = PICTURES[id].places.indexOf(skill), paint = (laid: number[]) => clean((g) => paintPicture(g, look, id, { laid: new Set(laid) }, pictureFit(800, 760)));
+      const [bare, laid] = [paint([]), paint([one])];
+      return ['moveTo', 'arc'].map((what) => (laid.get(what) ?? 0) - (bare.get(what) ?? 0)).join();
+    });
+    expect(Object.fromEntries(SKILL_IDS.map((skill, i) => [skill, hatched[i]]))).toEqual({
+      woodcutting: '3,0', mining: '3,0', building: '0,0', farming: '0,4', combat: '2,0', fishing: '2,0', smithing: '4,0',
+    });
+  });
+
   it('every floor, from the first level to the last', () => {
     for (const floor of FLOOR_IDS) for (const each of [0, 1, 6, 12, 40]) for (const [w, h] of SHEETS) clean((g) => paintFloor(g, look, floor, levels(each), floorFit(w, h)));
+  });
+});
+
+describe('a picture on its sheet', () => {
+  it('is all there with its frame, as large as it can be, and each of its places is found where it is painted', () => {
+    for (const [w, h] of SHEETS) {
+      const fit = pictureFit(w, h), { s, x, y } = fit, what = `${w} x ${h}`;
+      expect(Number.isInteger(s) && Number.isInteger(x) && Number.isInteger(y), what).toBe(true);
+      if (s > 1) {
+        expect(Math.min(x, y), what).toBeGreaterThanOrEqual(Math.floor(s * .9));
+        expect(PICTURE_SIZE * (s + 1), what).toBeGreaterThan(Math.min(w, h) * .85);
+      }
+      for (const place of [0, 19, 210, 399]) expect(pictureAt(fit, x + ((place % 20) + .5) * s, y + (Math.floor(place / 20) + .5) * s), what).toBe(place);
+      for (const [u, v] of [[-.5, 3], [20.5, 3], [3, -.5], [3, 20.5]]) expect(pictureAt(fit, x + u * s, y + v * s), what).toBeNull();
+    }
+  });
+});
+
+describe('stones that are poured', () => {
+  it('come one after another from where they were poured, to the places that had none, and all have landed in the end', () => {
+    const before = pouredFrom(new Set([0, 21])), now = pouredFrom(new Set([0, 21, 399, 22, 45, 20]));
+    expect(newlyLaid(before, now, 21)).toEqual([20, 22, 45, 399].sort((a, b) => a - b));
+    expect(newlyLaid(before, now, 399)[0]).toBe(399);
+    expect(newlyLaid(now, before, null)).toEqual([]);
+    const all = Array.from({ length: 144 }, (_, i) => i), left = [0, .4, .6, .8, 1].map((share) => flyingAt(all, share * POUR).size);
+    expect(left[0]).toBe(144);
+    for (let i = 1; i < left.length; i++) expect(left[i]).toBeLessThan(left[i - 1]);
+    expect(left.at(-1)).toBe(0);
+    expect([...flyingAt(all, 0).values()].every((share) => share === 0)).toBe(true);
   });
 });
 

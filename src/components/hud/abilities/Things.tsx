@@ -1,5 +1,5 @@
 'use client';
-// The shields one can wear, or the floors one can lay: those that one has, those whose plan is still to come, and those that
+// The shields one can wear, the floors one can lay, or the pictures one can fill: those that one has, those whose plan is still to come, and those that
 // can be made, with what they cost.
 import { useMemo, type ReactNode } from 'react';
 import Icon from '@/components/ui/icons/Icon';
@@ -10,12 +10,14 @@ import { levelsOf, lyingOn, type Laid } from '@/game/mosaic/mosaic';
 import { SHIELD_IDS, type ShieldId } from '@/game/mosaic/shields';
 import { useGameStore } from '@/game/store/gameStore';
 
-export default function Things<T extends Thing>({ title, ids, inUse, name, gives, picture, use, make, say }: {
+export default function Things<T extends Thing>({ title, ids, inUse, name, gives, stands, picture, use, make, say }: {
   title: string;
   ids: readonly T[];
   inUse: T;
   name: (id: T) => string;
   gives: (id: T) => string;
+  /** how far one has come with one that one has */
+  stands?: (id: T) => string;
   /** `laid`: what lies on a shield that one has */
   picture: (id: T, laid: Laid | null) => ReactNode;
   use: (id: T) => void;
@@ -54,6 +56,7 @@ export default function Things<T extends Thing>({ title, ids, inUse, name, gives
               <span className={cls('ab-small', !has && 'later')}>{picture(id, has ? laid[id as ShieldId] ?? null : null)}</span>
               <b>{name(id)}</b>
               <small>{gives(id)}</small>
+              {has && stands && <small className="ab-stands">{stands(id)}</small>}
               {!has && (
                 <small className="ab-cost">
                   <Icon name={standing.is === 'later' ? 'lock' : standing.is === 'ready' ? 'hammer' : 'sack'} />

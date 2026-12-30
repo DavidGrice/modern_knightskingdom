@@ -57,7 +57,7 @@ export function helpSteps(b: Bindings, device: InputDevice): Step[] {
     {
       title: 'Lay your shield',
       mark: 'star',
-      body: `Whatever you do, you get better at it, and each level of a skill, up to its twelfth, brings you a plate in its color. ${window('Abilities', 'skills')} to lay them on your shield. Plates of one color that lie side by side make a field, and the larger it is, the more of that skill's talents it wakes. Nothing is for good: move them whenever you like, or let the shield lay itself.`,
+      body: `Whatever you do, you get better at it, and each level of a skill, up to its twelfth, brings you a plate in its color. ${window('Abilities', 'skills')} to lay them on your shield. Plates of one color that lie side by side make a field, and the larger it is, the more of that skill's talents it wakes. Nothing is for good: move them whenever you like, or let the shield lay itself. Every level also brings ten loose stones, and with them you fill the pictures of your great hall. Each part of a picture that has its last stone helps your guards, your people or your trade.`,
     },
     {
       title: 'Build your homestead',
