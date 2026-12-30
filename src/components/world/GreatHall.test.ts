@@ -13,6 +13,7 @@ import { GEM_LIGHTS, PANE_LIGHTS } from '@/game/data/lights';
 import type { FloorId } from '@/game/mosaic/floors';
 import { levelsOf } from '@/game/mosaic/mosaic';
 import { useGameStore } from '@/game/store/gameStore';
+import { runSessionResetHooks } from '@/game/store/sessionHooks';
 import type { SkillId } from '@/game/types';
 import { HallStone } from '@/lib/hallStone';
 import type { Light } from '@/lib/shining';
@@ -72,6 +73,27 @@ it('lets fall what one has not seen lie there yet: all of it at first, then what
   know(more, 'rose');
   await enter();
   expect(stones()).toMatchObject({ lying: 0, coming: laidAt(more, 'rose') });
+});
+
+it('lets the first visit of another knight be a first one, and none fall unseen behind an open window', async () => {
+  know(XP, 'rose');
+  await enter();
+  await leave();
+  runSessionResetHooks();
+  await enter();
+  expect(stones()).toMatchObject({ lying: 0, coming: laidAt(XP, 'rose') });
+  // another floor is chosen in the window: it comes down once that is closed
+  await mounted!.change(() => { know(XP, 'star'); useGameStore.setState({ panel: 'skills' }); });
+  await mounted!.frames(60, 1 / 20);
+  expect(since()).toBeLessThan(0);
+  await mounted!.change(() => useGameStore.setState({ panel: 'none' }));
+  await mounted!.frames(20, 1 / 20);
+  const begun = since();
+  expect(begun).toBeGreaterThan(0);
+  // (what falls already goes on, whatever is opened)
+  await mounted!.change(() => useGameStore.setState({ panel: 'skills' }));
+  await mounted!.frames(20, 1 / 20);
+  expect(since()).toBeGreaterThan(begun + 0.5);
 });
 
 it('has them lie there at once for whoever asked for less movement', async () => {

@@ -26,6 +26,10 @@ describe('HallStone', () => {
     ]);
   });
 
+  it('shows the outside of the original\'s tile, whose triangles are wound the other way round, and mirrors on flat sides', () => {
+    for (const bare of [true, false]) expect(new HallStone(ABOUT, [0, 0], bare)).toMatchObject({ side: THREE.DoubleSide, flatShading: true });
+  });
+
   it('looks for each window in the wall that it is in', () => {
     const { fragmentShader } = compiled(new HallStone(ABOUT, [0, 0]));
     expect(fragmentShader).toContain('if ( way.x < 0.0 ) light += panes[ 1 ] * seen( met.zy, vec4( 7.0000, 2.0000, 6.0000, 1.0000 ), soft );');

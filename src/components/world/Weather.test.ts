@@ -1,4 +1,4 @@
-// The weather, for whoever is under the ground: they neither see the rain nor hear it.
+// The weather, for whoever is under the ground or in a room: they neither see the rain nor hear it.
 import { createElement } from 'react';
 import * as THREE from 'three';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -44,6 +44,11 @@ it('is as it is anywhere in the open, half of it at the mouth of a mine, and non
   expect(mouth).toEqual({ seen: expect.closeTo(open.seen / 2, 6), heard: expect.closeTo(open.heard / 2, 6) });
   expect(deep).toEqual({ seen: 0, heard: 0 });
   expect(await rainAt(0)).toEqual(open);
+});
+
+it('is dry in the room of a building at home', async () => {
+  await mounted.change(() => begin({ destination: null, interior: 'keep', paused: false }));
+  expect(await rainAt(0)).toEqual({ seen: 0, heard: 0 });
 });
 
 it('thunders from far off down there', async () => {

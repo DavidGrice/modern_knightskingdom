@@ -1,6 +1,7 @@
 // The floor and the windows of the great hall: that they lie where the walls leave room for them, and show what the skills are.
 import { describe, expect, it } from 'vitest';
 import { clashes, falling, takes } from '@/testing/bricks';
+import type { Brick } from '../data/builds';
 import { floorMap } from '../mosaic/floorPlan';
 import { FLOORS, type FloorId } from '../mosaic/floors';
 import type { Levels } from '../mosaic/mosaic';
@@ -18,8 +19,9 @@ describe.each(IDS)('the floor "%s"', (id) => {
       expect(stones).toHaveLength(floorMap(id).stones.length);
       expect(stones.every(({ at }) => at.every(Number.isInteger) && Math.abs(at[0]) < HALF.x - 4 && Math.abs(at[2]) < HALF.z - 4)).toBe(true);
       expect(clashes(all)).toEqual([]);
-      // (the plates under it lie on the ground, and it on them)
-      expect(falling(all, (_, { y0 }) => y0 <= -1.9 || y0 === -1)).toEqual([]);
+      // each lies on one of the plates that are under all of it (raised here, so that only those lie on the ground)
+      const raised = [...stones, ...flagsRound('keep').filter(({ at }) => at[1] === -2)].map((it): Brick => ({ ...it, at: [it.at[0], it.at[1] + 2, it.at[2]] }));
+      expect(falling(raised)).toEqual([]);
     }
   });
 

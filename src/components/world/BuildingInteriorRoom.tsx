@@ -81,8 +81,8 @@ export default function BuildingInteriorRoom() {
   const buildings = useGameStore((s) => s.buildings);
   const building = interior ? buildings.find((b) => b.id === interior) ?? null : null;
   const def = building ? INTERIORS[building.type] : null;
-  // manual occlusion: a sealed, windowless pocket room is invisible from
-  // anywhere but inside it, so the whole thing — shell included — only
+  // manual occlusion: a sealed pocket room (nobody looks through the glass of
+  // the great hall either) is invisible from anywhere but inside it, so the whole thing — shell included — only
   // mounts while the player actually is (see this file's own header for why
   // that's a safe simplification of the Keep's old "walls always on" rule)
   if (!building || !def) return null;

@@ -16,10 +16,10 @@ import type { FloorId } from '@/game/mosaic/floors';
 import { levelsOf, type Levels } from '@/game/mosaic/mosaic';
 import { SKILL_IDS } from '@/game/mosaic/plates';
 import { useGameStore } from '@/game/store/gameStore';
+import { onSessionReset } from '@/game/store/sessionHooks';
 import { calm } from '@/lib/calm';
 import { CrystalMaterial } from '@/lib/crystal';
 import { HallStone, type About } from '@/lib/hallStone';
-import { GOLD, PolishedMaterial } from '@/lib/polish';
 import { same } from '@/lib/same';
 import { tint } from '@/skins/paint';
 import Brickwork from './Brickwork';
@@ -38,11 +38,12 @@ const madeOf = <M extends THREE.Material>(material: M) => ({ material, renderOrd
 const stone = (bare = false) => madeOf(new HallStone(ABOUT, [FLOOR_AT.x * STUD, FLOOR_AT.z * STUD], bare));
 /** the stones that lie there, those that come down just now, and those still to come */
 const LYING = stone(), COMING = stone(), BARE = stone(true);
-const PANES = madeOf(new CrystalMaterial({ emissiveIntensity: 0.85, roughness: 0.7 })), GEMS = madeOf(new CrystalMaterial({ emissiveIntensity: 0.6 })), GILT = madeOf(new PolishedMaterial(GOLD));
+const PANES = madeOf(new CrystalMaterial({ emissiveIntensity: 0.85, roughness: 0.7 })), GEMS = madeOf(new CrystalMaterial({ emissiveIntensity: 0.6 }));
 
 interface Floor { id: FloorId; levels: Levels }
 /** the floor as it lay when it was last looked at, for as long as the game runs */
 let seen: Floor | null = null;
+onSessionReset(() => { seen = null; });
 /** whoever comes in has a moment to look up before the first stone falls (seconds) */
 const A_MOMENT = 0.5;
 
@@ -60,7 +61,11 @@ function Stones({ id, levels }: Floor) {
     return { bare: now.bare, lying: now.laid.filter((it) => !isNew(it)), coming: now.laid.filter(isNew) };
   }, [id, levels, was]);
   useLayoutEffect(() => { COMING.material.since.value = -A_MOMENT; }, [coming]);
-  useWorldFrame((_, dt) => { COMING.material.since.value += dt; });
+  // (none begins to fall behind an open window, such as the one in which another floor is chosen)
+  useWorldFrame((_, dt) => {
+    const { since } = COMING.material;
+    if (since.value >= 0 || useGameStore.getState().panel === 'none') since.value += dt;
+  });
   return (
     <>
       <Brickwork of={bare} look={BARE} casts={false} />
@@ -70,7 +75,7 @@ function Stones({ id, levels }: Floor) {
   );
 }
 
-const ROUND = 'cylindrical/04_l614100', DARK = '#25282d';
+const ROUND = 'cylindrical/04_l614100', DARK = '#25282d', GILT = '#e3a81c';
 /** how deep a jewel is set (plates): it is let in as far as to its widest, and one walks over it */
 const SET = -2.1;
 /** the gems, each in the floor round the home of its skill: a dark knob until its talent is open */
@@ -98,22 +103,11 @@ function Gems({ id, levels }: Floor) {
 /** The clasps: a bowl between two homes with a hand to either side. Once it is shut the bowl is gold, and its hands have the colours
  *  of the two. */
 function Clasps({ id, levels }: Floor) {
-  const { open, shut } = useMemo(() => {
-    const all = claspsOf(id, levels), bowl = ({ at: [x, z] }: (typeof all)[number], colour?: string): Brick => ({ what: 'cylindrical/08_l474000', at: [x, -0.5, z], colour });
-    return {
-      shut: all.filter((it) => it.shut).map((it) => bowl(it)),
-      open: all.flatMap((it) => [
-        ...(it.shut ? [] : [bowl(it, DARK)]),
-        ...it.hands.map(([x, z], i): Brick => ({ what: ROUND, at: [x, -0.7, z], colour: it.shut ? DYES[it.pair[i]] : tint(DYES[it.pair[i]], -0.6) })),
-      ]),
-    };
-  }, [id, levels]);
-  return (
-    <>
-      <Brickwork of={open} casts={false} />
-      <Brickwork of={shut} look={GILT} casts={false} />
-    </>
-  );
+  const clasps = useMemo(() => claspsOf(id, levels).flatMap(({ pair, at: [x, z], shut, hands }): Brick[] => [
+    { what: 'cylindrical/08_l474000', at: [x, -0.5, z], colour: shut ? GILT : DARK },
+    ...hands.map(([hx, hz], i): Brick => ({ what: ROUND, at: [hx, -0.7, hz], colour: shut ? DYES[pair[i]] : tint(DYES[pair[i]], -0.6) })),
+  ]), [id, levels]);
+  return <Brickwork of={clasps} casts={false} />;
 }
 
 const _clear = new THREE.Color(CLEAR);

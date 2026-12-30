@@ -30,7 +30,8 @@ export class HallStone extends THREE.MeshStandardMaterial {
   private readonly key: string;
 
   constructor(readonly about: About, readonly middle: readonly [x: number, z: number], readonly bare = false) {
-    super({ ...PLASTIC, roughness: bare ? 0.85 : 0.24 });
+    // (the top of such a tile is shaded round into its edges: each of its sides has to be flat, or every stone mirrors like a cushion)
+    super({ ...PLASTIC, roughness: bare ? 0.85 : 0.24, flatShading: true, side: THREE.DoubleSide });
     this.panes = { value: about.windows.map(() => new THREE.Color(0, 0, 0)) };
     this.key = `hall stone ${JSON.stringify([about, middle, bare])}`;
   }

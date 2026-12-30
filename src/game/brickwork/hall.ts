@@ -73,8 +73,8 @@ export const flagsRound = memoEach((_hall: 'keep'): Brick[] => {
 
 /** Where the skills' gems lie, and whether the talent of each is open; */
 export const gemsOf = (id: FloorId, levels: Levels) => floorMap(id).gems.map(({ skill, tier, ...at }) => ({ skill, tier, at: onFloor(at), open: levels[skill] >= TALENT_LEVELS[tier] }));
-/** ...and the clasps between the homes. One that is shut holds the two together: each of its hands is a stud from its middle, on
- *  the side of its own skill's home. */
+/** ...and the clasps between the homes. One that is shut holds the two together: its hands lie beside it, each on the side of its
+ *  own skill's home. */
 export const claspsOf = (id: FloorId, levels: Levels) => {
   const { clasps, homes } = floorMap(id);
   return clasps.map(({ pair, ...on }) => {
