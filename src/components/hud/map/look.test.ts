@@ -43,11 +43,11 @@ describe('the steps by which one gets nearer', () => {
 });
 
 describe('a look', () => {
-  it('does not go past an edge of the land', () => {
+  it('goes past an edge of the land by a quarter of the sheet at the most', () => {
     const on = table({ land: { minX: -400, maxX: 400, minZ: -300, maxZ: 300 } });
     expect(within({ x: 0, z: 0, dots: 2 }, on)).toEqual({ x: 0, z: 0, dots: 2 });
-    expect(within({ x: 390, z: -290, dots: 2 }, on)).toEqual({ x: 200, z: -150, dots: 2 });
-    expect(within({ x: -390, z: 290, dots: 2 }, on)).toEqual({ x: -200, z: 150, dots: 2 });
+    expect(within({ x: 390, z: -290, dots: 2 }, on)).toEqual({ x: 300, z: -225, dots: 2 });
+    expect(within({ x: -390, z: 290, dots: 2 }, on)).toEqual({ x: -300, z: 225, dots: 2 });
   });
 
   it('has a land in its middle that there is more than enough room for, each way by itself', () => {

@@ -15,7 +15,7 @@ import LargeMap from './LargeMap';
 import type { Look } from './look';
 
 const worn = vi.hoisted(() => ({ map: 'glass' as unknown }));
-type Made = { style: unknown; thin: number; point: number; lands: { land: unknown; look: Look; scale: number }[]; marks: { look: Look; marks: unknown; you: unknown }[] };
+type Made = { style: unknown; thin: number; point: number; lands: { land: unknown; look: Look; scale: number }[]; marks: { look: Look; marks: unknown; you: unknown }[]; tidied: number };
 /** what paints: each of them, by what it was made for, and what it was given to paint */
 const made = vi.hoisted((): Made[] => []);
 /** how many more goes the land needs until all of it is there */
@@ -24,11 +24,12 @@ vi.mock('@/skins/Dressed', () => ({ useSkin: () => worn }));
 vi.mock('@/skins/plainMap', () => ({ plainMap: (...of: string[]) => of }));
 vi.mock('./large', () => ({
   largeMap: (style: unknown, thin: number, point: number) => {
-    const one: Made = { style, thin, point, lands: [], marks: [] };
+    const one: Made = { style, thin, point, lands: [], marks: [], tidied: 0 };
     made.push(one);
     return {
       paintLand: (_: unknown, of: unknown, look: Look, scale: number) => { one.lands.push({ land: of, look, scale }); return land.goes-- > 0; },
       paintMarks: (_: unknown, look: Look, marks: unknown, you: unknown) => { one.marks.push({ look, marks, you }); },
+      tidy: () => { one.tidied++; },
     };
   },
 }));
@@ -207,9 +208,12 @@ describe('what is painted, and when', () => {
 });
 
 describe('the names on it', () => {
-  it('are a list, each by its kind, and are there from the first moment on', () => {
+  it('are a list, each by its kind, and are there from the first moment on, but out of sight until each has its place', () => {
     show();
-    expect(screen.getByRole('list', { name: 'What there is on the map' }).children[0].className).toBe('ui-name place');
+    const { classList } = screen.getByRole('list', { name: 'What there is on the map' }).children[0];
+    expect([...classList]).toEqual(['ui-name', 'place', 'gone']);
+    next();
+    expect([...classList]).toEqual(['ui-name', 'place']);
     expect(names()).toEqual(['The Mill']);
   });
 
@@ -234,6 +238,14 @@ describe('the names on it', () => {
     expect(Math.abs(top(1))).toBeGreaterThanOrEqual(10 + 8);
     expect(top(2)).toBe(0); // (a foe is no pin: it does not push a name about)
   });
+});
+
+it('throws away what nobody looks at any more when it is closed', () => {
+  const { unmount } = show();
+  next();
+  expect(now().tidied).toBe(0);
+  unmount();
+  expect(now().tidied).toBe(1);
 });
 
 describe('whoever has it in hand', () => {

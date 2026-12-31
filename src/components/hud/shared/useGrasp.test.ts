@@ -29,19 +29,19 @@ describe('a wheel', () => {
     expect(sum(turns(12, Array(6).fill(120)))).toBeLessThanOrEqual(-6);
   });
 
-  it('of a pad, which comes in many small pieces, is a step for as much as a notch is', () => {
-    expect(sum(turns(16, Array(50).fill(-4)))).toBe(2);
-    expect(turns(16, Array(24).fill(-4)).every((n) => n === 0)).toBe(true);
-    expect(sum(turns(16, Array(12).fill(33)))).toBe(-3);
+  it('of a pad, which comes in many small pieces and rolls on by itself, is a step for two and a half times as much as a notch is', () => {
+    expect(sum(turns(16, Array(126).fill(-4)))).toBe(2);
+    expect(turns(16, Array(62).fill(-4)).every((n) => n === 0)).toBe(true);
+    expect(sum(turns(16, Array(16).fill(33)))).toBe(-2);
   });
 
   it('forgets a small piece when the fingers rest, or turn round', () => {
-    expect(sum(turns(400, Array(50).fill(-4)))).toBe(0);
+    expect(sum(turns(400, Array(126).fill(-4)))).toBe(0);
     const steps = wheelSteps(), go = (by: number, at: number) => steps({ deltaY: by, deltaMode: 0, ctrlKey: false }, at);
-    for (let i = 0; i < 9; i++) go(10, 1000 + i * 16);
-    expect(go(-10, 1160) + 0).toBe(0);
-    for (let i = 0; i < 8; i++) expect(go(-10, 1176 + i * 16) + 0).toBe(0);
-    expect(go(-10, 1310)).toBe(1); // (and not after two more, as if what went the other way counted for this one)
+    for (let i = 0; i < 9; i++) go(25, 1000 + i * 16);
+    expect(go(-25, 1160) + 0).toBe(0);
+    for (let i = 0; i < 8; i++) expect(go(-25, 1176 + i * 16) + 0).toBe(0);
+    expect(go(-25, 1310)).toBe(1); // (and not after two more, as if what went the other way counted for this one)
   });
 
   it('with Ctrl held is two fingers drawn apart, in much smaller pieces', () => {
@@ -75,6 +75,20 @@ describe('a hand on it', () => {
     finger('up', 1, 900, 95);
     finger('move', 1, 0, 0);
     expect(did).toEqual([['drag', 10, -5], ['drag', 690, 0], ['rest']]);
+  });
+
+  it('lets go of it when the mouse comes back with no button held, or when the browser has taken it away', () => {
+    render(h(Flat, { on: hands }));
+    finger('down', 1, 200, 100, { pointerType: 'mouse', buttons: 1 });
+    finger('move', 1, 210, 95, { pointerType: 'mouse', buttons: 1 });
+    finger('move', 1, 300, 95, { pointerType: 'mouse', buttons: 0 });
+    finger('move', 1, 400, 95, { pointerType: 'mouse', buttons: 0 });
+    expect(did).toEqual([['drag', 10, -5], ['rest']]);
+    did = [];
+    finger('down', 1, 200, 100);
+    fireEvent(flat(), new PointerEvent('lostpointercapture', { pointerId: 1 }));
+    finger('move', 1, 210, 95);
+    expect(did).toEqual([['rest']]);
   });
 
   it('does so with the first button of a mouse only', () => {

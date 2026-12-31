@@ -163,5 +163,6 @@
   /* beside an open window there is only the news, and that at the lower edge; seen from above the player is not in it */
   .hud-tidings.small:not([data-view='field']) { --band: 0rem; }
   .hud-tidings.small[data-view='window'] .hud-notices, .hud-tidings[data-fold='low'][data-view='above'] .hud-notices { position: fixed; bottom: var(--off-b); left: var(--off-l); flex-flow: column-reverse wrap; width: calc(min(22rem, 100cqw - 2 * var(--off)) + 5rem); max-height: 13rem; }
+  .hud-tidings.small[data-map] .hud-notices { top: calc(var(--off-t) + 5rem); bottom: auto; flex-flow: column nowrap; } /* (below the name of the large map: at the lower edge are its legend and its buttons) */
   .hud-tidings[data-fold='low'][data-view='above'] .hud-notices { max-width: calc(45cqw + 5rem); } /* (beside the list) */
 }

@@ -5,7 +5,7 @@ import type { MapMark } from '@/lib/mapMarks';
 import type { MapStyle } from '@/skins/skin';
 import type { Look } from './look';
 import { squares, type Squares } from './squares';
-import { marksIn, type Onto } from './stamps';
+import { MARK_ROOM, marksIn, type Onto } from './stamps';
 
 type Pen = CanvasRenderingContext2D;
 
@@ -65,9 +65,13 @@ export function largeMap(style: MapStyle, thin: number, point: number) {
       const { width: wide, height: high } = g.canvas, { onto } = ontoOf(look, wide, high);
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.clearRect(0, 0, wide, high);
-      marks.all(g, all, onto);
-      const at = onto(you.x, you.z);
+      const reaches = (MARK_ROOM * point) / look.dots; // (one is to be seen as long as anything of it is)
+      marks.all(g, all, (mx, mz) => onto(mx, mz, reaches));
+      const at = onto(you.x, you.z, reaches);
       if (at) marks.you(g, at, you.looks);
     },
+
+    /** Nobody looks at it any more: only the scale it was looked at in last is kept, for whoever opens it again. */
+    tidy(): void { for (const scale of [...known.keys()].slice(0, -1)) known.delete(scale); },
   };
 }

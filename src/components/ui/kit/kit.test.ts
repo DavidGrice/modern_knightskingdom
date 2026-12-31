@@ -64,7 +64,7 @@ describe('the parts of the kit', () => {
     render(h(Gallery));
     fireEvent.click(screen.getByRole('button', { name: 'Forget' }));
     const seen = new Set([...document.querySelectorAll('[class]')].flatMap((e) => [...e.classList]));
-    expect([...KIT].filter((name) => !seen.has(name))).toEqual(['ui-rem', 'gone']); // (nobody is to see those)
+    expect([...KIT].filter((name) => !seen.has(name))).toEqual(['ui-rem']); // (nobody is to see that)
   });
 
   it('a window is known by its title, and its page by its headings', () => {

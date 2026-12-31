@@ -67,7 +67,7 @@ export default function LargeMap({ chart, gaze }: { chart: RefObject<Chart>; gaz
     fit.current();
     const others = () => written.current!.measureAnew(); // (a typeface may come later than the first words in it)
     document.fonts?.addEventListener('loadingdone', others);
-    return () => { watch.rest(); document.fonts?.removeEventListener('loadingdone', others); };
+    return () => { watch.rest(); on.current?.paint.tidy(); document.fonts?.removeEventListener('loadingdone', others); };
   }, [style, strong, sparing]);
 
   const dotsOf = ({ left, top }: Place): Place => { const { pixel } = on.current?.size ?? { pixel: 1 }; return { left: left * pixel, top: top * pixel }; };
@@ -100,7 +100,7 @@ export default function LargeMap({ chart, gaze }: { chart: RefObject<Chart>; gaz
   return (
     <div ref={own} className="ui-chart">
       <canvas ref={ground} aria-hidden="true" />
-      <ul ref={list} aria-label="What there is on the map">{names.map(({ id, name, of }) => <li key={id} className={`ui-name ${of}`}>{name}</li>)}</ul>
+      <ul ref={list} aria-label="What there is on the map">{/* (each out of sight until labels.ts has a place for it) */names.map(({ id, name, of }) => <li key={id} className={`ui-name ${of} gone`}>{name}</li>)}</ul>
       <canvas ref={above} aria-hidden="true" />
     </div>
   );

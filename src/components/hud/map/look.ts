@@ -38,12 +38,16 @@ export const stepBy = (steps: readonly number[], dots: number): number => {
   return off.indexOf(Math.min(...off));
 };
 
-/** the middle of a sheet that shows `long` metres of a land that goes from `from` to `to`: it does not go past an end of that, and all
- *  of it stands in the middle if there is room for it */
+/** One can look past the edge of the land by so much of the sheet: what lies in a corner of it would never come out from under the
+ *  legend otherwise. */
+const PAST = 0.25;
+
+/** the middle of a sheet that shows `long` metres of a land that goes from `from` to `to`: it goes past an end of that by no more than
+ *  `PAST`, and all of it stands in the middle if there is room for it */
 const held = (at: number, long: number, from: number, to: number): number => (
-  to - from <= long ? (from + to) / 2 : clamp(at, from + long / 2, to - long / 2)
+  to - from <= long ? (from + to) / 2 : clamp(at, from + long * (0.5 - PAST), to - long * (0.5 - PAST))
 );
-/** ...and so a look that does not go past the edges of the land */
+/** ...and so a look that goes no farther than that past the edges of the land */
 export function within({ x, z, dots }: Look, { wide, high, land }: Table): Look {
   return { x: held(x, wide / dots, land.minX, land.maxX), z: held(z, high / dots, land.minZ, land.maxZ), dots };
 }

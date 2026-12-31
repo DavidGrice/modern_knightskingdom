@@ -41,10 +41,19 @@ describe('when it is opened', () => {
     expect(lay({ x: 0, z: 0 }, { wide: 1600, high: 1200, pixel: 2 }, gaze(4)).near()).toBeCloseTo(STEPS[3], 9); // (on a finer screen it looks as large)
   });
 
-  it('shows nothing past the edge of the land to whoever stands there', () => {
+  it('shows no more than a quarter of the sheet past the edge of the land to whoever stands there', () => {
     lay({ x: 390, z: 290 });
     const { x, z, dots } = on.look(0);
-    expect([x + 400 / dots, z + 300 / dots]).toEqual([close(400), close(300)]);
+    expect([x + 200 / dots, z + 150 / dots]).toEqual([close(400), close(300)]);
+  });
+
+  it('is not laid out yet when somebody holds a stick or two fingers on it already: nothing comes of that', () => {
+    on.drag({ left: 5, top: 5 }, 0);
+    on.spread(2, { left: 5, top: 5 }, 0);
+    on.rest(0);
+    on.back(0);
+    lay({ x: 50, z: -60 });
+    expect(on.look(0)).toEqual({ x: 50, z: -60, dots: close(OPENED) });
   });
 });
 
@@ -118,12 +127,12 @@ describe('a step nearer or farther', () => {
 });
 
 describe('in a hand', () => {
-  it('goes along with it, dot by dot, and not past the edge of the land', () => {
+  it('goes along with it, dot by dot, and not far past the edge of the land', () => {
     lay();
     on.drag({ left: 64, top: -32 }, 0);
     expect(on.look(0)).toEqual({ x: close(-64 / OPENED), z: close(32 / OPENED), dots: close(OPENED) });
     on.drag({ left: 9999, top: 0 }, 0);
-    expect(on.look(0).x).toBeCloseTo(-400 + 400 / OPENED, 9);
+    expect(on.look(0).x).toBeCloseTo(-400 + 200 / OPENED, 9);
   });
 
   it('does so too while it is still coming nearer', () => {

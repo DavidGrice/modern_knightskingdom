@@ -51,11 +51,13 @@ export function gaze(near: number | null, glides = true) {
     },
     /** moved along with whoever has hold of it, by so many dots */
     drag({ left, top }: Spot, now: number): void {
+      if (!table) return; // (a stick is held already as it is opened)
       const { dots } = look(now), along = (one: Look): Look => within({ ...one, x: one.x - left / dots, z: one.z - top / dots }, table!);
       [from, to, isMoved] = [along(from), along(to), true];
     },
     /** drawn out by two fingers to so many times its size, about what is between them */
     spread(times: number, spot: Spot, now: number): void {
+      if (!table) return;
       const at = look(now);
       from = to = within(nearer(at, clamp(at.dots * times, steps[0], steps[steps.length - 1]), spot), table!);
       [isMoved, pinched] = [true, spot];
@@ -68,7 +70,8 @@ export function gaze(near: number | null, glides = true) {
     /** back to whoever looks at it, and no farther off than it is opened the first time */
     back(now: number): void {
       isMoved = false;
-      goTo({ ...you, dots: Math.max(step()!, steps[firstOf(steps, table!)]) }, now);
+      if (!table) return;
+      goTo({ ...you, dots: Math.max(step()!, steps[firstOf(steps, table)]) }, now);
     },
   };
 }

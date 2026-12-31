@@ -5,6 +5,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import type { Chart } from '@/game/atlas/chart';
 import { useAppStore } from '@/game/store/appStore';
 import { pieceOf, type Land } from '@/lib/land';
+import type { MapSign } from '@/lib/mapMarks';
+import type { MarkName } from '@/lib/marks';
 import { useSkin } from '@/skins/Dressed';
 import { Button } from '../../ui/kit';
 import { useSmall } from '../GameWindow';
@@ -23,6 +25,7 @@ const ACROSS = 24, NEAR = 3;
 function Sign({ as }: { as: Row['as'] }) {
   const { map: style } = useSkin(), strong = useAppStore((s) => s.settings.strongContrast), own = useRef<HTMLCanvasElement>(null);
   const paint = useRef(() => {});
+  const isFound = typeof as === 'object', what: string = isFound ? as.find : as; // (its name: the row it is told by is another each time)
   useEffect(() => {
     const sheet = own.current!, watch = watchSheets([sheet], () => paint.current());
     paint.current = () => {
@@ -34,12 +37,12 @@ function Sign({ as }: { as: Row['as'] }) {
       worn.land(g, pieceOf(MEADOW, { minX: -half, maxX: half, minZ: -half, maxZ: half }), scale);
       g.setTransform(1, 0, 0, 1, 0, 0);
       const marks = marksIn(worn, point);
-      if (as === 'you') marks.you(g, [wide / 2, wide / 2], 0);
-      else marks.sign(g, wide / 2, wide / 2, as);
+      if (what === 'you') marks.you(g, [wide / 2, wide / 2], 0);
+      else marks.sign(g, wide / 2, wide / 2, isFound ? { find: what as MarkName } : (what as Exclude<MapSign, 'you'>));
     };
     paint.current();
     return watch.rest;
-  }, [style, strong, as]);
+  }, [style, strong, what, isFound]);
   return <canvas ref={own} aria-hidden="true" />;
 }
 
@@ -51,7 +54,7 @@ function Legend({ chart, look }: { chart: RefObject<Chart>; look: Gaze }) {
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, metres = lineOf(near / rem, LONGEST);
   return (
     <div className="ui-legend">
-      <ul aria-label="What the signs mean">{rows.map(({ as, name }) => <li key={name}><Sign as={as} />{name}</li>)}</ul>
+      <ul aria-label="What the signs mean" tabIndex={0}>{rows.map(({ as, name }) => <li key={name}><Sign as={as} />{name}</li>)}</ul>
       {near > 0 && (
         <p style={{ '--long': `${(metres * near) / rem}rem` } as CSSProperties}>
           <svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0V8H100V0" /></svg>{metres} meters
@@ -80,10 +83,12 @@ export default function MapSheet({ chart, look, name, date }: { chart: RefObject
   return (
     <>
       <LargeMap chart={chart} gaze={look} />
-      <p className="ui-cartouche"><b>{name}</b><span>{date}</span></p>
       <div className="map-told">
-        {(!small || isTold) && <Legend chart={chart} look={look} />}
-        {small && <Button mark="scroll" aria-expanded={isTold} onClick={() => tell(!isTold)}>Legend</Button>}
+        <p className="ui-cartouche"><b>{name}</b><span>{date}</span></p>
+        <div className="map-key">
+          {(!small || isTold) && <Legend chart={chart} look={look} />}
+          {small && <Button mark="scroll" aria-expanded={isTold} onClick={() => tell(!isTold)}>Legend</Button>}
+        </div>
       </div>
       <Looking look={look} />
     </>

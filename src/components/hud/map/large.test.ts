@@ -98,6 +98,14 @@ describe('the land on it', () => {
     expect([paint(a), paint(b), paint(c) > 0]).toEqual([0, 0, true]);
   });
 
+  it('is remembered in the last one alone once the map is closed', () => {
+    const map = largeMap(style, 0.5, 1), { g } = sheet(200, 200), land = meadow(), scales = [1, 2, 4].map(wholeDots);
+    const seen = (dots: number) => { painted = []; while (map.paintLand(g, land, look({ dots }), dots)); return painted.length; };
+    scales.forEach(seen);
+    map.tidy();
+    expect([seen(scales[2]), seen(scales[1]) > 0]).toEqual([0, true]);
+  });
+
   it('is painted again only where something on it is another, also in the scales it is not looked at in just now', () => {
     const map = largeMap(style, 0.5, 1), { g } = sheet(300, 200), house = { kind: 'house' as const, x: 20, z: 20, turn: 0, halfX: 3, halfZ: 3 }, patches: never[] = [], [far, near] = [2, 4].map(wholeDots);
     const before = meadow({ patches }), after = { ...before, built: [house] };
@@ -138,10 +146,13 @@ describe('the marks on it', () => {
     expect(signs).toHaveLength(3); // (each is painted once)
   });
 
-  it('are not painted past the edge of the sheet, nor whoever looks at it', () => {
-    const map = largeMap(style, 0.5, 1), { g, laid } = sheet(200, 100);
-    map.paintMarks(g, look({ x: 0, z: 0, dots: 2 }), [mark(51, 0, 'foe'), mark(49, 24, 'folk'), mark(0, -26, 'foe')], { x: 60, z: 0, looks: 0 });
-    expect(middles(laid)).toEqual([[198, 98]]);
+  it('are painted as long as anything of them can be on the sheet, and so is whoever looks at it', () => {
+    const map = largeMap(style, 0.5, 1), { g, laid, clean } = sheet(200, 100), half = MARK_ROOM / 2; // (metres, at two dots to each)
+    map.paintMarks(g, look({ x: 0, z: 0, dots: 2 }), [mark(49, 24, 'folk'), mark(50 + half - 1, 0, 'foe'), mark(50 + half + 1, 0, 'foe'), mark(0, -26 - half, 'foe')], { x: 52 + half, z: 0, looks: 0 });
+    expect(middles(laid)).toEqual([[198, 98], [198 + MARK_ROOM, 50]]);
+    clean();
+    map.paintMarks(g, look({ x: 0, z: 0, dots: 2 }), [], { x: 49 + half, z: 0, looks: 0 });
+    expect(laid).toHaveLength(1);
   });
 
   it('begin at the same whole dot as the land beneath them', () => {

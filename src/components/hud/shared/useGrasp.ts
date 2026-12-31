@@ -26,6 +26,8 @@ const REST = 300;
 const UNITS = [1, NOTCH / 3, NOTCH] as const;
 /** two fingers drawn apart on such a pad come as a wheel with Ctrl held, in much smaller pieces */
 const DRAWN = 10;
+/** What two fingers swipe over a pad goes a long way, and rolls on by itself: its small pieces count for so much. */
+const SWIPED = 0.4;
 
 /** Says how many steps nearer (or farther, below nought) a wheel goes with this event at this time (milliseconds). */
 export function wheelSteps(): (e: Pick<WheelEvent, 'deltaY' | 'deltaMode' | 'ctrlKey'>, now: number) => number {
@@ -35,7 +37,7 @@ export function wheelSteps(): (e: Pick<WheelEvent, 'deltaY' | 'deltaMode' | 'ctr
     last = now;
     if (since > REST || by * sum < 0) sum = 0;
     if (since > ALONE && Math.abs(by) >= LEAST) sum = Math.sign(by) * NOTCH;
-    else sum += by * (ctrlKey && Math.abs(by) < LEAST ? DRAWN : 1);
+    else sum += by * (Math.abs(by) >= LEAST ? 1 : ctrlKey ? DRAWN : SWIPED);
     const steps = Math.trunc(sum / NOTCH);
     sum -= steps * NOTCH;
     return -steps;
@@ -64,6 +66,7 @@ export function useGrasp(on: RefObject<HTMLElement | null>, hands: Hands): void 
     const move = (e: PointerEvent) => {
       const one = down.get(e.pointerId);
       if (!one) return;
+      if (e.pointerType === 'mouse' && !e.buttons) { lift(e); return; } // (it was let go of where nobody told us, such as over the browser's own menu)
       const was = held();
       [one.x, one.y] = [e.clientX, e.clientY];
       const now = held();
@@ -80,12 +83,14 @@ export function useGrasp(on: RefObject<HTMLElement | null>, hands: Hands): void 
     own.addEventListener('pointermove', move);
     own.addEventListener('pointerup', lift);
     own.addEventListener('pointercancel', lift);
+    own.addEventListener('lostpointercapture', lift);
     own.addEventListener('wheel', turn, { passive: false }); // (or the browser would make all of the page larger)
     return () => {
       own.removeEventListener('pointerdown', press);
       own.removeEventListener('pointermove', move);
       own.removeEventListener('pointerup', lift);
       own.removeEventListener('pointercancel', lift);
+      own.removeEventListener('lostpointercapture', lift);
       own.removeEventListener('wheel', turn);
     };
   }, [on]);

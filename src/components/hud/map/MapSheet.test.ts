@@ -94,6 +94,23 @@ describe('the legend', () => {
     expect(painted.filter((one) => one === 'plain: the land')).toHaveLength(3);
   });
 
+  it('paints none of them anew because one steps nearer', () => {
+    chart.current = { ...chart.current, marks: [mark({ find: 'iron' }), mark('foe')] };
+    lay();
+    show();
+    painted.length = 0;
+    fireEvent.click(button('From nearer'));
+    next();
+    expect(painted).toEqual([]);
+  });
+
+  it('stands below the name and not over it, and can be scrolled with the keyboard where there is no room for all of it', () => {
+    show();
+    const told = document.querySelector('.map-told')!;
+    expect([...told.children].map((one) => one.className)).toEqual(['ui-cartouche', 'map-key']);
+    expect(screen.getByRole('list', { name: 'What the signs mean' }).tabIndex).toBe(0);
+  });
+
   it('paints a sign anew that is laid out larger, and none that is out of sight', () => {
     show();
     painted.length = 0;

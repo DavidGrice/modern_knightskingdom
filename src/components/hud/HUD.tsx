@@ -46,7 +46,7 @@ export default function HUD({ saveProblem = null }: { saveProblem?: string | nul
   const large = useGameStore((s) => s.panel === 'map'), you = !building && (!open || (fold === 'wide' && !large)), rest = !large && (!open || !small);
   const layer = (name: string) => ({
     className: cls(name, small && 'small'), style: { '--shrink': shrink } as CSSProperties,
-    'data-fold': fold, 'data-touch': touch || undefined, 'data-view': building ? 'above' : open ? 'window' : 'field',
+    'data-fold': fold, 'data-touch': touch || undefined, 'data-view': building ? 'above' : open ? 'window' : 'field', 'data-map': large || undefined,
   });
   // (the picture in it is a view of its own, which nobody makes anew at every window: hidden, it rests. So does the map)
   const them = (
