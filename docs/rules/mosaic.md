@@ -67,3 +67,4 @@ Skills, talents and what one builds for the kingdom are three mosaics that work 
 - A stone is a stone of the original's in the hall too. So what is of two skills has their colors in turns, and an emblem is of gold. A jewel shines if a talent of its field is awake. The banners on the pillars have the two colors that the shield has most of.
 - Each thing that hangs there has a clock of its own (`Looks`), or a stone poured into one picture would let those of all the others fall again. What changes behind an open window falls once that is closed, all of it together.
 - Whoever looks at one of them from near is offered its page of the window (`interaction/hung.ts`, `openAbilities`). The throne, the chest and whoever looks elsewhere come first, and the way out is there as ever.
+- A level says how many stones it lays (`newlyLaid` in `mosaic/floorPlan.ts`), but only to a player who has a keep to see them fall in. They shine up as they land, and one hears them.

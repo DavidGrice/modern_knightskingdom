@@ -182,3 +182,5 @@ export function coloursOf(dyes: Dyes): (it: Pick<Placed, 'of' | 'colour' | 'tone
 }
 /** whether it lies by now */
 export const lies = (it: Pick<Placed, 'of' | 'share'>, levels: Levels): boolean => it.share <= laidOf(it.of, levels) + 1e-9;
+/** how many stones a floor has more once the skills have come from `before` to `now` */
+export const newlyLaid = (id: FloorId, before: Levels, now: Levels): number => floorMap(id).stones.filter((it) => lies(it, now) && !lies(it, before)).length;

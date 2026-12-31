@@ -8,7 +8,8 @@ vi.mock('./Shine', () => ({ default: ({ light, position, share }: { light: Light
   createElement('object3D', { name: 'shine', position, userData: { light, share } })
 ) }));
 
-import { stonesOf } from '@/game/brickwork/hall';
+import { STUD } from '@/game/brickwork/floors';
+import { HALF, stonesOf } from '@/game/brickwork/hall';
 import { HUNG, type HungId } from '@/game/brickwork/hallWalls';
 import { GEM_LIGHTS, LIGHTS, PANE_LIGHTS } from '@/game/data/lights';
 import type { FloorId } from '@/game/mosaic/floors';
@@ -151,6 +152,29 @@ describe('what hangs on the walls', () => {
     expect(shares).toHaveLength(4);
     expect(Math.min(...shares)).toBeGreaterThan(0.3);
     expect(new Set(shares).size).toBeGreaterThan(2);
+  });
+
+  it('hang flat on their walls, the right way up, and look into the hall', async () => {
+    hang({ made: ['dragon', 'bull', 'salmon'] });
+    await enter();
+    const at = new THREE.Vector3(), row = new THREE.Matrix4(), WALL = HALF.z * STUD;
+    /** where the stone of a place is in the hall, and which way its top looks */
+    const stoneAt = (id: PictureId, place: number) => {
+      const [bed] = batches(id).filter(({ material }) => material.bare);
+      bed.getMatrixAt(place, row);
+      return { ...at.setFromMatrixPosition(row).applyMatrix4(bed.matrixWorld), top: new THREE.Vector3(0, 1, 0).transformDirection(bed.matrixWorld).toArray().map((way) => Math.round(way) + 0) };
+    };
+    // (none is poured, so the beds are in the order of the places: the first is the upper left one, the last the lower right)
+    for (const [id, wall, left] of [['lion', 1, 1], ['keep', 1, 1], ['bull', -1, -1], ['salmon', -1, -1]] as const) {
+      const [first, last] = [stoneAt(id, 0), stoneAt(id, PICTURE_STONES - 1)];
+      for (const { z, top } of [first, last]) { expect(Math.abs(z - wall * WALL)).toBeLessThan(0.3); expect(top).toEqual([0, 0, -wall]); }
+      expect(first.y - last.y).toBeCloseTo(19 * STUD, 6);
+      expect((first.x - last.x) * left).toBeCloseTo(19 * STUD, 6);
+    }
+    const [first, last] = [stoneAt('dragon', 0), stoneAt('dragon', PICTURE_STONES - 1)];
+    expect(first.top).toEqual([0, -1, 0]);
+    expect([first.x - last.x, last.z - first.z]).toEqual([expect.closeTo(19 * STUD, 6), expect.closeTo(19 * STUD, 6)]);
+    expect(first.y).toBeCloseTo(last.y, 6);
   });
 
   it('what is poured in the window comes flying once that is closed, all of it together, and nothing else does', async () => {
