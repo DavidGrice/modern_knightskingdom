@@ -19,7 +19,7 @@ import { emitSound, SOUND_LOUDNESS } from '@/ai/perception/sounds';
 import { noiseBeliefId } from '@/ai/perception/Belief';
 import { PARRY_IFRAME_MS, PARRY_KNOCKBACK, PARRY_STAGGER_S, PARRY_STAMINA_COST, PARRY_WINDOW_MS } from '../data/melee';
 import { combatState } from './state';
-import { useEnemyStore, type EnemyData } from './enemyStore';
+import { foesIn, useEnemyStore, type EnemyData } from './enemyStore';
 import { runKnockOutHooks } from '../knockOutHooks';
 import { gameClock } from '../clock';
 
@@ -157,12 +157,10 @@ export function damagePlayer(amount: number, opts?: { melee?: boolean; arrow?: b
     // A real 0-HP state (requested 2026-07-28): explicitly not a game-over —
     // a forced recovery. Jumps to just-before-sunrise, the same dawn value
     // gameStore's own sleep() uses for a bed, and clears whatever was
-    // pressuring the player. useEnemyStore holds both raid AND dungeon-room
-    // enemies (spawn()'s own dungeonRoom param) in one flat array, so one
-    // clear() here despawns both: the raid that knocked the player out is
-    // called off, and any dungeon-room fight is abandoned along with the
-    // layout reset above (an orphaned dungeon-room enemy surviving a
-    // discarded layout was already a latent gap this incidentally closes).
+    // pressuring the player: whoever is where they fell (a dungeon-room fight
+    // is abandoned along with the layout reset above), and, since they wake at
+    // home at dawn, whoever is there. A band in any other world has nothing to
+    // do with it and stays as it is.
     // G-07 · a home raid with raiders still standing is not simply called off: the garrison fights on without him, and
     // the raid is settled as that fight goes — held, pressed or lost, with what it cost (directors/raidSettle.ts; the
     // raid director's next tick then pays a raid beaten back, or none for one lost) — whether he fell at home or away
@@ -170,9 +168,10 @@ export function damagePlayer(amount: number, opts?: { melee?: boolean; arrow?: b
     settleRaid(useGameStore.getState());
     // G-06 · and a thief still on his feet anywhere else gets away with what he carried, as one off the map's edge does
     // (one falling has dropped it already: kill.ts)
-    const enemies = useEnemyStore.getState();
-    for (const e of enemies.enemies) if (e.mob.state !== 'dying') gotAway(st, e.carried, e.who);
-    enemies.clear();
+    for (const world of new Set([st.destination ?? null, null])) {
+      for (const e of foesIn(world)) if (e.mob.state !== 'dying') gotAway(st, e.carried, e.who);
+      useEnemyStore.getState().removeByWorld(world);
+    }
     // G-16b · and what else a knock-out ends (knockOutHooks.ts): a siege he falls in is lost with the fight — ended
     // before the dawn below, which then mends the band's walls (game/strongholdSiege.ts)
     runKnockOutHooks();
