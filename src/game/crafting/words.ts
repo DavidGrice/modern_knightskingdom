@@ -13,20 +13,23 @@ import type { Weapon } from './pieces';
 
 const KINDS: Readonly<Record<WeaponSlot, {
   name: string;
-  /** what the hand has hold of; how one says what does the harm, and what of it is made of metal */
+  /** what the hand has hold of; how one says what does the harm, what of it is made of metal, and what of it has its element */
   grip: string;
   blow: string;
   metal: string;
+  quenched: string;
 }>> = {
-  sword: { name: 'Sword', grip: 'grip', blow: 'blow', metal: '' },
-  halberd: { name: 'Halberd', grip: 'shaft', blow: 'blow', metal: '' },
-  spear: { name: 'Spear', grip: 'shaft', blow: 'thrust', metal: '' },
-  crossbow: { name: 'Crossbow', grip: 'stock', blow: 'bolt', metal: ' for its bow and the heads of its bolts' },
-  longbow: { name: 'Longbow', grip: 'stave', blow: 'arrow', metal: ' for its tips and the heads of its arrows' },
+  sword: { name: 'Sword', grip: 'grip', blow: 'blow', metal: '', quenched: 'its blade' },
+  halberd: { name: 'Halberd', grip: 'shaft', blow: 'blow', metal: '', quenched: 'its blade' },
+  spear: { name: 'Spear', grip: 'shaft', blow: 'thrust', metal: '', quenched: 'its blade' },
+  crossbow: { name: 'Crossbow', grip: 'stock', blow: 'bolt', metal: ' for its bow and the heads of its bolts', quenched: 'the heads of its bolts' },
+  longbow: { name: 'Longbow', grip: 'stave', blow: 'arrow', metal: ' for its tips and the heads of its arrows', quenched: 'the heads of its arrows' },
 };
 
 /** what the hand has hold of: a "grip", or a "shaft" */
 export const gripOf = (kind: WeaponSlot): string => KINDS[kind].grip;
+/** where its element is: "its blade", or "the heads of its bolts" */
+export const quenchedIn = (kind: WeaponSlot): string => KINDS[kind].quenched;
 
 /** but for its element */
 const isStandard = ({ kind, plan, metal, grip, jewels }: Design): boolean => (
@@ -63,7 +66,7 @@ export function madeOf(design: Design): string {
     `${capital(OF_METAL[metal].name.toLowerCase())}${words.metal}`,
     grip !== 'plain' && `with ${aName(`${OF_GRIP[grip].name.toLowerCase()} ${words.grip}`)}`,
     design.jewels.length > 0 && `set with ${jewelsIn(design)}`,
-    element && `with ${OF_ELEMENT[element].name.toLowerCase()} in its blade`,
+    element && `with ${OF_ELEMENT[element].name.toLowerCase()} in ${words.quenched}`,
     plan !== 'base' && `made by a ${PLANS[plan].drawing.toLowerCase()}`,
   ].filter(Boolean).join(', ') + '.';
 }

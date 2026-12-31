@@ -65,6 +65,18 @@ export const BLADE_LIGHTS: Readonly<Record<Element, Light>> = {
   dark: { colour: '#000', bright: 0.01, reach: 3.2, dark: 0.85, shadows: false },
 };
 
+/** The same in the head of a bolt or an arrow. There may be some of them in the air at once, and each goes over a lot of land: so it
+ *  lights less of it than a blade does. */
+const SHOT = { bright: 6, reach: 4.5, halo: 0.5, shadows: false } as const;
+export const SHOT_LIGHTS: Readonly<Record<Element, Light>> = {
+  flame: { ...SHOT, colour: ELEMENT_COLOURS.flame, wavers: 0.6 },
+  frost: { ...SHOT, colour: ELEMENT_COLOURS.frost, bright: 4.5 },
+  lightning: { ...SHOT, colour: ELEMENT_COLOURS.lightning, bright: 8 },
+  venom: { ...SHOT, colour: ELEMENT_COLOURS.venom },
+  light: { ...SHOT, colour: ELEMENT_COLOURS.light, bright: 10, reach: 6 },
+  dark: { colour: '#000', bright: 0.01, reach: 2.4, dark: 0.85, shadows: false },
+};
+
 /** whoever lightning leaps on to, for as long as that takes */
 export const LEAP_LIGHT: Light = { colour: ELEMENT_COLOURS.lightning, bright: 22, reach: 9, halo: 1, shadows: false, sudden: true };
 

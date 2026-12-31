@@ -165,7 +165,24 @@ From `claude/castle-talk`. The rules they follow are in `docs/rules/interface.md
 - [ ] With only a gamepad, and with only the keyboard: every button can be reached, long words can be scrolled, and Escape or B closes the window.
 - [ ] Open and close the travel map and the looks ten times each: it does not get slower.
 
-## 9. The build view, the wheel of orders and the travel map's places
+## 9. Bolts and arrows with an element
+
+From `claude/forge-next`. The rules it follows are in `docs/rules/crafting.md`.
+
+**How to see it:** at a forge, as a smith of level 3 with the jewels it takes, choose a crossbow or a longbow and then "Element". Without any of that, `/bench?kind=longbow&element=flame` shows every mix (only with `npm run dev`). Try it at night, and against several foes at once.
+
+**What to check**
+
+- [ ] In the forge's window a longbow has an arrow on its string as soon as it has an element, and none otherwise. All of it is in the picture.
+- [ ] Each of the six glows at the head of the bolt or the arrow, not beside it or along the whole shaft: on the bench, in your hand (first and third person), and as it flies. **Nobody has measured the heads against the models:** if the glow sits off the metal, the numbers are the rows `bolt` and `arrow` of `BLADES` in `src/lib/rig/blades.ts`.
+- [ ] As you draw the longbow the glow goes back with the arrow.
+- [ ] A shot at night lights the ground and the walls it flies over in its color. The dark one takes light away.
+- [ ] It goes out a second and a half after the shaft has struck a wall, the ground or somebody, and the shaft stays as it is.
+- [ ] Bolts and arrows are of the metal of the weapon that shot them, in the air and where they stick.
+- [ ] They do to a foe what a blade does: fire, ice at the feet, venom, lightning that leaps to the next one.
+- [ ] The frame rate while you shoot as fast as you can, on "Balanced" and on "Performance".
+
+## 10. The build view, the wheel of orders and the travel map's places
 
 From `claude/castle-build`. The rules they follow are in `docs/rules/interface.md`. With them the last of the old stylesheets are gone, but for the buttons of a touch screen, which come next. The frames no longer take on the colors of the house you have sworn to: only the old look did that.
 

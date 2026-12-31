@@ -9,9 +9,16 @@ import { useBoltStore, useEnemyStore, type Bolt } from '@/game/combat';
 import { hitboxes, unregisterHitbox } from '@/game/hitbox';
 import { useGameStore } from '@/game/store/gameStore';
 import type { CharacterConfig, PlacedBuilding } from '@/game/types';
+import { SHOT_LIGHTS } from '@/game/data/lights';
+import { temperOf } from '@/lib/rig/quenched';
 import Bolts from './Bolts';
 
 vi.mock('@/lib/rig/moulds', async () => (await import('@/testing/scene')).moulds);
+vi.mock('@/lib/rig/blades', async (original) => ({
+  ...(await original<object>()),
+  loadBlade: async () => Object.fromEntries(['face', 'air', 'motes'].map((part) => [part, Object.assign(new THREE.BufferGeometry(), { name: part })])),
+}));
+vi.mock('@/components/world/Shine', () => ({ default: (userData: object) => createElement('object3D', { name: 'shine', userData }) }));
 
 const HERO: CharacterConfig = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
 const NORTH = { x: 0, y: 0, z: -30 };
@@ -79,5 +86,47 @@ describe('a shaft, as it is drawn', () => {
     await mounted.change(() => { useEnemyStore.getState().remove(e.id); });
     await mounted.frames(1);
     expect([mounted.scene.children.length, useBoltStore.getState().bolts]).toEqual([0, []]);
+  });
+});
+
+describe('a shaft with an element in its head', () => {
+  const parts = () => {
+    const all: THREE.Mesh[] = [];
+    mounted.scene.traverse((o) => { if (o instanceof THREE.Mesh && ['face', 'air', 'motes'].includes(o.geometry.name)) all.push(o); });
+    return all;
+  };
+  const light = () => mounted.scene.getObjectByName('shine');
+
+  it('is of the metal of what shot it, burns at its tip as it flies, and lights what it flies over', async () => {
+    for (const kind of ['bolt', 'arrow'] as const) {
+      const { id } = await loose({ kind, pos: { x: 0, y: 9, z: 0 }, made: { metal: 'gold', grip: 'oak', element: 'venom' } });
+      const shaft = mounted.scene.getObjectByName(`gold ${kind}`)!, { face, air, motes } = temperOf('venom');
+      expect(shaft, kind).toBeTruthy();
+      expect(parts().map(({ material }) => material)).toEqual([face, air, motes]);
+      expect(light()!.userData.light).toBe(SHOT_LIGHTS.venom);
+      // right behind the tip, on the way it flies
+      const [tip, end] = ENDS[kind].map(([x, y, z]) => shaft.localToWorld(new THREE.Vector3(x, y, z).multiplyScalar(UNIT))), at = light()!.getWorldPosition(new THREE.Vector3());
+      expect([at.distanceTo(tip) / UNIT < 2.1, at.distanceTo(end) / UNIT > 14]).toEqual([true, true]);
+      await mounted.change(() => { useBoltStore.getState().remove(id); });
+    }
+  });
+
+  it('goes out soon after it has struck, and the shaft stays', async () => {
+    useGameStore.setState({ buildings: [{ id: 'w', type: 'stonewall', x: 0, z: -10, rot: 0, built: 1 } as PlacedBuilding] });
+    const bolt = await loose({ made: { metal: 'iron', grip: 'plain', element: 'flame' } });
+    const share = () => (light()?.userData.share as () => number)?.();
+    expect(bolt.stuckAt).toBeDefined();
+    const at = [share()];
+    await mounted.frames(60, 1 / 60);
+    at.push(share());
+    expect([at[0] < 1, at[1] < at[0], at[1] > 0]).toEqual([true, true, true]);
+    expect(parts()[1].parent!.scale.x).toBeCloseTo(at[1], 1);
+    await mounted.frames(60, 1 / 60);
+    expect([parts(), light(), mounted.scene.children.length]).toEqual([[], undefined, 1]);
+  });
+
+  it('has none if it was not quenched', async () => {
+    await loose({ made: { metal: 'iron', grip: 'plain' } });
+    expect([parts(), light()]).toEqual([[], undefined]);
   });
 });

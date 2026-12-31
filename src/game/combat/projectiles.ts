@@ -14,7 +14,9 @@ import { groundYIn } from '../ground';
 import { emitSound, SOUND_LOUDNESS } from '@/ai/perception/sounds';
 import { enemyBeliefId } from '@/ai/perception/Belief';
 import { PERK_FX } from '../data/effects';
+import type { Design } from '../crafting/designs';
 import type { Numbers } from '../crafting/numbers';
+import { inHand } from '../crafting/pieces';
 import { combatState, onBattlement } from './state';
 import { foesIn, type EnemyData } from './enemyStore';
 import { damagePlayer } from './playerDamage';
@@ -37,6 +39,8 @@ export interface Bolt {
   damage: number;
   /** what of the player's own weapon goes with it */
   weapon?: Bite & Pick<Numbers, 'heal'>;
+  /** what that has its head made of, for those who draw it */
+  made?: Pick<Design, 'metal' | 'grip' | 'element'>;
   /** loosed at the player: it hits him and nobody else */
   hostile?: boolean;
   /** the age at which it stuck fast: in a wall, in the ground, or in somebody */
@@ -80,6 +84,7 @@ function loose(kind: 'bolt' | 'arrow', speed: number, damage: number, weapon: Nu
     vel: { x: way.x * speed, y: way.y * speed, z: way.z * speed },
     age: 0,
     weapon,
+    made: inHand(st.pieces, kind === 'bolt' ? 'crossbow' : 'longbow') ?? undefined,
     damage: damage * (onBattlement() ? 1.25 : 1) * (st.perks.includes('quick_draw') ? PERK_FX.quick_draw.rangedTimes : 1),
   });
   combatState.attackAt = gameClock.now();

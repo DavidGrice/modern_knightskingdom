@@ -11,6 +11,7 @@ const END = -7 * UNIT;
 const shape = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([
   END, 27.6 * UNIT, 0, NOCK, ARROW_OVER, 0, END, -17.4 * UNIT, 0,
 ], 3));
+vi.mock('./Quenched', () => ({ default: ({ mould, element }: { mould: string; element: string }) => createElement('object3D', { name: `${element} in the ${mould}` }) }));
 vi.mock('@/lib/rig/moulds', () => ({
   loadMould: async ({ mould }: { mould: string }) => Object.assign(new THREE.Mesh(mould === 'bow' ? shape : undefined), { name: mould }),
 }));
@@ -49,6 +50,15 @@ describe('a longbow', () => {
     world = await mountScene(createElement(Bow, { loaded: false, drawn: () => 0.3 }));
     await world.frames(1);
     expect([named('bow') !== undefined, named('arrow')]).toEqual([true, undefined]);
+  });
+
+  it('has what the heads of its arrows were quenched in on the arrow, which takes it along as it is drawn', async () => {
+    world = await mountScene(createElement(Bow, { element: 'flame', drawn: () => 1 }));
+    await world.frames(1);
+    expect(named('flame in the arrow').parent).toBe(named('arrow').parent);
+    await world.unmount();
+    world = await mountScene(createElement(Bow, { element: 'flame', loaded: false }));
+    expect(named('flame in the arrow')).toBeUndefined();
   });
 
   it('gives its own string back as it is put away', async () => {

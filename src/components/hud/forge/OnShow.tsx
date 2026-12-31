@@ -4,6 +4,7 @@
 import { useLayoutEffect, useMemo, useRef, type PointerEvent } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Box3, Vector3, type Group, type PerspectiveCamera } from 'three';
+import { ARROW_OVER, ARROW_TIP } from '@/components/character/gear/bowString';
 import { useMould } from '@/components/character/gear/Moulded';
 import Wrought from '@/components/character/gear/Wrought';
 import { mouldOf, seatsIn, type Design } from '@/game/crafting/designs';
@@ -21,6 +22,8 @@ const LIES = [0.35, 1.25] as const, LEANS = 0.62;
 const TURNS = 0.55, BY_HAND = 0.012, AT_FIRST = 0.9;
 /** how much of the way to where one looks from next is left after a second */
 const LEFT = 0.002;
+/** the tip of a longbow's arrow */
+const TIP = new Vector3(ARROW_TIP, ARROW_OVER, 0);
 
 /** what moves it: how far round it is (radians), and whether somebody has hold of it */
 interface Turned { by: number; held: boolean; anew: () => void }
@@ -37,8 +40,10 @@ export function laid({ min, max }: Box3, flat: boolean, wide: number): { middle:
 }
 
 function Lying({ design, close, turned }: { design: Design; close: boolean; turned: Turned }) {
-  const { kind, metal, grip } = design, mould = mouldOf(design), seats = seatsIn(design), flat = kind === 'crossbow', turning = useRef<Group>(null), lying = useRef<Group>(null);
-  const thing = useMould({ mould, metal, grip }), whole = useMemo(() => thing && new Box3().setFromObject(thing), [thing]);
+  const { kind, metal, grip, element } = design, mould = mouldOf(design), seats = seatsIn(design), flat = kind === 'crossbow', turning = useRef<Group>(null), lying = useRef<Group>(null);
+  // (a bow lies there by itself, unless there is something to be seen in its arrow)
+  const loaded = flat || !!element, arrow = loaded && kind === 'longbow', thing = useMould({ mould, metal, grip });
+  const whole = useMemo(() => thing && (arrow ? new Box3().setFromObject(thing).expandByPoint(TIP) : new Box3().setFromObject(thing)), [thing, arrow]);
   const box = useMemo(() => (close && whole ? roundSeats(mould, seats).intersect(whole) : whole), [close, mould, seats, whole]);
   const { invalidate, size } = useThree(), camera = useThree((s) => s.camera) as PerspectiveCamera, wide = size.width / size.height;
   const at = useMemo(() => box && laid(box, flat, wide), [box, flat, wide]);
@@ -67,12 +72,12 @@ function Lying({ design, close, turned }: { design: Design; close: boolean; turn
       if (Math.abs(camera.position.z - at.far) > 1e-3) invalidate();
     }
     if (!turned.held && !calm()) turned.by += Math.min(dt, STEP) * TURNS;
-    if (!calm() && (!turned.held || design.element)) invalidate(); // (an element is never still)
+    if (!calm() && (!turned.held || element)) invalidate(); // (an element is never still)
     if (turning.current) turning.current.rotation.y = turned.by;
   });
   return at && (
     <group rotation={flat ? [LEANS, 0, 0] : [0, 0, at.lies - Math.PI / 2]}>
-      <group ref={turning}><group ref={lying}><Wrought design={design} loaded={flat} /></group></group>
+      <group ref={turning}><group ref={lying}><Wrought design={design} loaded={loaded} /></group></group>
     </group>
   );
 }

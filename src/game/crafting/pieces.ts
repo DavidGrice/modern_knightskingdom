@@ -11,7 +11,7 @@ import { MELEE, type MeleeTier } from '../data/melee';
 import { loadoutNeeds } from '../data/villagers';
 import { isWeapon, type WeaponSlot } from '../data/weapons';
 import { COUNTED, PLANS, itemOf, rung, type Design, type Kind, type Plan } from './designs';
-import { ELEMENTS, takesElement } from './elements';
+import { ELEMENTS } from './elements';
 import { CUTS, STONES } from './jewels';
 import { GRIPS, METALS } from './materials';
 
@@ -159,7 +159,7 @@ export function wholePieces(saved: unknown): Piece[] {
       && Number.isFinite(it.condition) && isOneOf(ALL_KINDS, it.kind) && isOneOf(Object.keys(PLANS), it.plan)
       && isOneOf(METALS, it.metal) && isOneOf(GRIPS, it.grip)
       && Array.isArray(it.jewels) && it.jewels.every((jewel) => isOneOf(STONES, jewel?.stone) && isOneOf(CUTS, jewel?.cut))
-      && (it.element === undefined || (isOneOf(ELEMENTS, it.element) && isWeapon(it.kind!) && takesElement(it.kind)))
+      && (it.element === undefined || (isOneOf(ELEMENTS, it.element) && isWeapon(it.kind!)))
       && (it.chosen === undefined || it.chosen === true);
     if (whole) seen.add(it.id!);
     return whole;

@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Color, type Group } from 'three';
-import { ELEMENTS, OF_ELEMENT, takesElement, type Element } from '@/game/crafting/elements';
+import { elementIn, ELEMENTS, OF_ELEMENT, type Element } from '@/game/crafting/elements';
 import { seatsIn, PLANS, standard, type Design } from '@/game/crafting/designs';
 import { CUTS, jewelItem, JEWELS, OF_CUT, OF_STONE, STONES, type Jewel } from '@/game/crafting/jewels';
 import { GRIPS, METALS, OF_GRIP, OF_METAL } from '@/game/crafting/materials';
@@ -77,7 +77,7 @@ function asked(): { design: Design; turn: number | null } {
   const one = <T extends string>(name: string, among: readonly T[], or: T) => among.find((id) => id === of.get(name)) ?? or;
   const kind = one('kind', WEAPON_SLOTS, 'sword'), plan = one('plan', MELEE_TIER_ORDER, 'base');
   return {
-    design: { ...standard(kind, plan), element: takesElement(kind) ? ELEMENTS.find((id) => id === of.get('element')) : undefined, metal: one('metal', METALS, PLANS[plan].metal), grip: one('grip', GRIPS, 'plain'), jewels: (of.get('jewels') ?? '').split(',').flatMap((id) => JEWELS.filter((jewel) => jewelItem(jewel) === id)) },
+    design: { ...standard(kind, plan), element: ELEMENTS.find((id) => id === of.get('element')), metal: one('metal', METALS, PLANS[plan].metal), grip: one('grip', GRIPS, 'plain'), jewels: (of.get('jewels') ?? '').split(',').flatMap((id) => JEWELS.filter((jewel) => jewelItem(jewel) === id)) },
     turn: of.has('turn') ? Number(of.get('turn')) : null,
   };
 }
@@ -88,7 +88,7 @@ export default function Bench() {
   const [seats, setSeats] = useState<readonly (Jewel | null)[]>(() => [...first.design.jewels, null, null, null].slice(0, 3));
   const [turn, setTurn] = useState(first.turn);
   const [hour, setHour] = useState(0.42);
-  const design: Design = { ...chosen, element: takesElement(chosen.kind) ? chosen.element : undefined, jewels: seats.slice(0, seatsIn(chosen)).filter((jewel) => jewel !== null) };
+  const design: Design = { ...chosen, jewels: seats.slice(0, seatsIn(chosen)).filter((jewel) => jewel !== null) };
   const plain = standard(design.kind, 'base');
   const set = (one: Partial<Design>) => setChosen({ ...chosen, ...one });
   const { name, made, does } = describe(design);
@@ -118,8 +118,8 @@ export default function Bench() {
                   </Setting>
                 );
               })}
-              {takesElement(design.kind) && <Seg label="Element" options={named([NONE, ...ELEMENTS], (id) => (id === NONE ? 'None' : OF_ELEMENT[id as Element].name))} value={design.element ?? NONE} onPick={(id) => set({ element: id === NONE ? undefined : id as Element })} />}
-              {design.element && <p>{OF_ELEMENT[design.element].says}</p>}
+              <Seg label="Element" options={named([NONE, ...ELEMENTS], (id) => (id === NONE ? 'None' : OF_ELEMENT[id as Element].name))} value={design.element ?? NONE} onPick={(id) => set({ element: id === NONE ? undefined : id as Element })} />
+              {design.element && <p>{elementIn(design.element, design.kind).says}</p>}
             </Part>
           </Sheet>
           <Sheet title={name}>

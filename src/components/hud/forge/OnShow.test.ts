@@ -14,7 +14,7 @@ vi.mock('../shared/View', () => ({ STEP: 1 / 30, default: ({ children }: { child
 /** a sword's measures, near enough: long, flat, and not lying about its own middle */
 const thing = new Mesh(new BoxGeometry(0.4, 2, 0.1).translate(0, 0.7, 0));
 vi.mock('@/components/character/gear/Moulded', () => ({ useMould: () => thing }));
-vi.mock('@/components/character/gear/Wrought', () => ({ default: ({ design }: { design: Design }) => h('group', { name: `the ${design.kind}` }) }));
+vi.mock('@/components/character/gear/Wrought', () => ({ default: ({ design, loaded }: { design: Design; loaded: boolean }) => h('group', { name: `the ${design.kind}`, userData: { loaded } }) }));
 
 /** what the player's hand does on it */
 const hand = {} as Record<'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerCancel', (e: object) => void>;
@@ -215,4 +215,17 @@ it('is each kind of weapon as it was made', async () => {
     expect(mounted.scene.getObjectByName(`the ${kind}`)).toBeTruthy();
     await mounted.unmount();
   }
+});
+
+it('a bow has no arrow on it, unless there is something to be seen in its head: then there is room for that, too', async () => {
+  const seen = async (element?: Design['element']) => {
+    const mounted = await mountScene(h(Shown, { design: { ...standard('longbow', 'base'), element } })), bow = mounted.scene.getObjectByName('the longbow')!;
+    const is = [bow.userData.loaded, bow.parent!.position.x, mounted.camera.position.z];
+    await mounted.unmount();
+    return is;
+  };
+  const [bare, burning] = [await seen(), await seen('flame')];
+  expect([bare[0], burning[0], burning[2] > bare[2]]).toEqual([false, true, true]);
+  // (its tip is 12 units before the hand, which is further than anything of the stand-in: 0.2 m)
+  expect([bare[1], burning[1]]).toEqual([expect.closeTo(0, 6), expect.closeTo(-(12 * UNIT - 0.2) / 2, 6)]);
 });
