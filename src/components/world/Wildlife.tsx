@@ -16,6 +16,7 @@ import { useGameStore } from '@/game/store/gameStore';
 import { GROUND_BY_ID, groundOpen } from '@/game/data/grounds';
 import { placeAt, WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { groundYIn } from '@/game/ground';
+import { LOTS } from '@/game/realm/plan';
 import { modelName } from '@/lib/modelName';
 import { useWorldFrame } from './useWorldFrame';
 
@@ -23,7 +24,11 @@ const C = '/assets/props/creatures';
 const L = '/assets/props/lab';
 
 const STEED = placeAt('template-02', 'steed');
-/** (one array, made once: a horse is made anew when its home is another) */
+/** the wild ones on the Amber Coast, of the same models as the herd at home (one array to each, made once: a horse is made anew when its
+ *  home is another) */
+const DUNE_HORSES: readonly { id: string; url: string; home: [number, number] }[] = ([[`${C}/l7339211.glb`, -28, -30], [`${L}/l7339212.glb`, -40, -34], [`${L}/l7339221.glb`, 34, -34]] as const).map(([url, x, z], i) => (
+  { id: `dune${i}`, url, home: [LOTS['amber-coast'].x + x, LOTS['amber-coast'].z + z] }
+));
 const STEED_HOME: [number, number] = [STEED.x, STEED.z];
 
 /** Wave 29 · per-realm ambience/wildlife audit. `<Horse>` below already
@@ -254,6 +259,8 @@ export default function Wildlife() {
       <Horse id="horse4" url={`${L}/l7339221.glb`} home={[-46, -4]} />
       {/* Richard's jousting steed, beside his lists */}
       <Horse id="horse2" url={`${C}/l7339200.glb`} home={STEED_HOME} world="template-02" />
+      {/* the wild ones on the dunes of the Amber Coast: whoever likes may ride one, but no stable keeps them */}
+      {DUNE_HORSES.map(({ id, url, home }) => <Horse key={id} id={id} url={url} home={home} world="amber-coast" />)}
       <Falcon />
       <Bat seed={0} />
       <Bat seed={1} />

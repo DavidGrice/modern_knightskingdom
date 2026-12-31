@@ -43,7 +43,7 @@ In the order David asked for. The first group is being worked on now. Pieces tha
 - **Guards and raiders who keep their feet on the ground,** and the smaller faults around them.
 
 ### 2. One seamless realm
-The map is there, one can walk and ride all over it, and one gets about quickly by horse or cart. What is still to come: there will be eight new places of our own. Five of them can be visited already: the Queen's Gardens, the Jewel Deeps, the First Builders' Field with its giants' bricks and riddles, the Barrow Moor with its ruined abbey, its lights by night and the door of the Crypt, and the Hollow Wood with a village up in its trees and an archers' contest under them. Next come the other three: the Amber Coast, the Lantern Harbor and the Ember Isle.
+The map is there, one can walk and ride all over it, and one gets about quickly by horse or cart. What is still to come: there will be eight new places of our own. Six of them can be visited already: the Queen's Gardens, the Jewel Deeps, the First Builders' Field with its giants' bricks and riddles, the Barrow Moor with its ruined abbey, its lights by night and the door of the Crypt, the Hollow Wood with a village up in its trees and an archers' contest under them, and the Amber Coast with a wreck, amber after every tide, wild horses and a race along the water. Next come the other two: the Lantern Harbor and the Ember Isle.
 
 It is a world where things happen: the travelers and robbers of today's roads walk the new ones, and the small scenes the original's maps show come to life with real people.
 

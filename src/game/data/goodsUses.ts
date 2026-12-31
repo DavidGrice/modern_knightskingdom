@@ -35,6 +35,7 @@ const FOR: Partial<Record<ItemId, string>> = {
   water_bucket: 'Pour it over a plot that you have planted, and more grows there.',
   basket: 'Lay it into the Armory for one of your people: with it they carry more at once.',
   cart: 'Lay it into the Armory for one of your people: with it they carry far more at once.',
+  amber: 'The merchant pays well for it, and Marit on the Amber Coast better.',
   leather: 'At the forge it makes a grip that is sure in the hand.',
   steel_bar: 'At the forge you make weapons of it that stay sharp for long.',
   silver_bar: 'At the forge you make weapons of it.',

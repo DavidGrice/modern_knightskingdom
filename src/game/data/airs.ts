@@ -57,4 +57,6 @@ export const AIRS: Readonly<Record<RealmPlace, Air>> = {
   'barrow-moor': { ...FAIR, wash: [0.36, 0.42, 0.42], washed: 0.78, lamp: [0.88, 0.92, 0.94], reach: 0.5, wet: 1.6, mist: 0.3, dawnMist: 0.35 },
   // green light, as under leaves
   'hollow-wood': { ...FAIR, wash: [0.36, 0.55, 0.26], washed: 0.55, lamp: [0.93, 1, 0.88], air: [0.96, 1.02, 0.94], reach: 0.7, wet: 1.1, dawnMist: 0.3 },
+  // the light over warm water
+  'amber-coast': { ...FAIR, wash: [0.98, 0.8, 0.5], washed: 0.28, lamp: [1.08, 1.02, 0.92], reach: 1.15, wet: 0.5 },
 };

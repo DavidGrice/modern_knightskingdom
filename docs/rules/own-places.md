@@ -17,6 +17,8 @@ The First Builders' Field, the Barrow Moor, the Hollow Wood and whatever comes a
 - **A contest** (`contest.ts`) is a list of spots, a time and two prizes: marks to be shot at (`shoot`, by way of `combat/marks.ts`) or poles to be ridden by (`ride`), one after the other. One is on at a time; whoever holds it begins it (`beginContest`), `ContestMarks` draws and steps it, and the banner at the top tells of it. The first win is kept in `places.won`, and the smaller prize is there once a day.
 - **The lights on the moor** (`moor/lights.ts`) come after dark and go on ahead of whoever follows. Four of the six lead to something, the other two over deep water. **The door in the barrow** is the Crypt's own: `enterDungeon(true)` remembers that one came by it, and one comes out there again.
 - **A platform in the trees** hangs on two beams through the trunk. With most throws of the dice some plank of it would hang on nothing, so each tree has a `seed` with which nothing does (`platform` in `wood/plan.ts`); whoever changes its size has to look for another.
+- **Ships** are laid by `wilds/ship.ts` (`layHull`, `layDeck`, `rig`), from the keel up and in studs. A wreck is a hull with something `gone`.
+- **The amber** on the coast lies at five of the spots in `TIDE`, other ones each day (`left` in `coast/tide.ts`). The horses on the dunes are `from` there, so no stable keeps them, as none keeps Richard's.
 - Leaves of a giant tree are giants' bricks with `leaves`: nobody is stopped by them, and on a map they are no wall.
 
 ## The Queen's maze

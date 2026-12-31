@@ -45,7 +45,7 @@ describe('the lands of the realm', () => {
     expect([laid(), fields()]).toEqual([[], Object.keys(LOTS).length]);
     await pass(1300);
     expect(laid()).toEqual([nextLand([], 0, 0)]);
-    for (let i = 0; i < 12; i++) await pass(400);
+    for (const _ of Object.keys(LOTS)) await pass(400);
     expect(laid()).toEqual(Object.keys(LOTS).filter((place) => place !== 'template-03'));
     expect(fields()).toBe(1); // (that one's)
     expect(trailOf('template-02')!.length).toBeGreaterThan(5);

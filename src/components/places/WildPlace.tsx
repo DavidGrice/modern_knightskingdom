@@ -26,10 +26,11 @@ import { useWorldFrame } from '../world/useWorldFrame';
 import ArchersMarks from './ArchersMarks';
 import MoorLights from './MoorLights';
 import SolvedTables from './SolvedTables';
+import Strand from './Strand';
 import Water from './Water';
 
 /** what else there is in one of them that no other has */
-const BESIDES: Partial<Record<RealmPlace, ComponentType>> = { 'builders-field': SolvedTables, 'barrow-moor': MoorLights, 'hollow-wood': ArchersMarks };
+const BESIDES: Partial<Record<RealmPlace, ComponentType>> = { 'builders-field': SolvedTables, 'barrow-moor': MoorLights, 'hollow-wood': ArchersMarks, 'amber-coast': Strand };
 
 function Ground({ place, to }: { place: RealmPlace; to?: Ref<THREE.Group> }) {
   const ground = useMemo(() => geometryOf(wildGround(place)), [place]);
