@@ -12,7 +12,7 @@ import { audio } from '@/lib/audio';
 import { TAIL } from '@/lib/horses';
 import { UNDER_THE_SEAT } from '@/lib/rig/stances';
 import { playerState, type Stood } from '@/game/playerState';
-import { combatState, damagePlayer, tryDodge, DODGE_SPEED } from '@/game/combat';
+import { combatState, damagePlayer, isOnTheWay, tryDodge, DODGE_SPEED } from '@/game/combat';
 import { arenaState, ARENA_ENV_BY_ID } from '@/game/arena';
 import { eyeHeight, ridingState, dismountHorse } from '@/game/riding';
 import { fireEngine, ramCheck } from '@/game/siege';
@@ -45,7 +45,7 @@ const _upV = new THREE.Vector3(0, 1, 0);
 /** knocked out -> carried back to camp (set by the combat system); a relocation asked for (keep enter/exit, etc.).
  *  Whether either put the player anywhere. */
 export function relocate(pos: { current: THREE.Vector3 }, yaw: { current: number }): boolean {
-  const moved = !!combatState.teleportTo || !!playerState.pendingTeleport;
+  const moved = isOnTheWay();
   // knocked out -> carried back to camp (set by the combat system)
   if (combatState.teleportTo) {
     pos.current.set(combatState.teleportTo[0], EYE_HEIGHT, combatState.teleportTo[1]);

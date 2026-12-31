@@ -3,7 +3,7 @@
 //
 // The ground of a place comes from ground.ts, once it is laid, and from the data of the place; what the player and the realm put on
 // it from the store. Who and what moves about is on no land: those are the marks of the map (marks.ts).
-import type { Land, Tree } from '@/lib/land';
+import { boxOfPoints, boxRound, wider, type Box, type Land, type Tree } from '@/lib/land';
 import { memoEach, memoLast } from '@/lib/memo';
 import { UNIT, WORLD_SCALE } from '@/lib/scale';
 import { arenaState } from '../arena';
@@ -109,4 +109,17 @@ export function mapHere(st: Known, reach: MapReach = 'near'): PlaceMap {
     ),
     reach: REACH[world === null ? 'home' : isOwnPlace(world) ? 'own' : isOpenWorld(world) ? 'open' : 'ground'][reach],
   };
+}
+
+/** what is shown of a place whose ground is not laid yet, and how much there is to be round the rooms of the Crypt (metres) */
+const NOT_YET = 100, ROUND_ROOMS = 8;
+/** All of a place, from one edge of it to the other: so much of it the large map can show. */
+export function wholeOf({ land, reach, middle }: PlaceMap, world: string | null): Box {
+  if (world === null) return boxRound(0, 0, WORLD_HALF); // (its `relief` is no more than the hills)
+  if (middle) return boxRound(middle.x, middle.z, reach);
+  const on = land.relief ?? land.grid, corners = land.patches.flatMap((patch) => patch.corners);
+  if (on) return { minX: on.x0, maxX: on.x0 + (on.cols - 1) * on.step, minZ: on.z0, maxZ: on.z0 + (on.rows - 1) * on.step };
+  if (corners.length) return wider(boxOfPoints(corners), ROUND_ROOMS);
+  const { x, z } = WORLD_DESTINATION_BY_ID[world].origin;
+  return boxRound(x, z, NOT_YET);
 }

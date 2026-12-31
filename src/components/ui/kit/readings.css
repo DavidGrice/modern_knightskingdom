@@ -33,6 +33,11 @@
     --pad-tag: .4375rem .875rem;
     --pad-banner: .875em 3.5em 1em; /* (in em, as whatever hangs on it: it shrinks as a whole) */
     --pad-over: 0;
+    --pad-name: 0; /* (round a name on the map, for a style that sets it on a ground of its own) */
+    --pad-cartouche: .625rem 1.5rem .75rem;
+    --pad-cartouche-small: .5rem 1.25rem .625rem; /* (in a small window, where a style has no room for ornaments at its ends) */
+    --pad-legend: .875rem 1.125rem .875rem .875rem;
+    --pad-legend-small: .75rem 1rem .75rem .875rem;
     --hold-round: 1.0625rem; /* the corners of the ring round a key that is held: half its height at the most */
   }
 
@@ -68,6 +73,30 @@
   .ui-dial::before { inset: var(--dial-rim); }
   .ui-dial > .map, .ui-dial::after { position: absolute; inset: 12.687%; width: 74.627%; height: 74.627%; border-radius: 50%; }
   .ui-dial > .ring { position: absolute; inset: -7.463%; width: 114.925%; height: 114.925%; pointer-events: none; }
+
+  /* The large map: its land and its marks are painted, one over the other, and between them stand the names of what there is, each
+     kind of thing in a hand of its own, the castles' the largest. Over it lie what all of it is called, and what its signs mean. */
+  .ui-chart { position: absolute; inset: 0; overflow: hidden; }
+  .ui-chart > canvas, .ui-chart::after { content: ''; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .ui-chart > ul { position: absolute; top: 0; left: 0; width: 0; height: 0; list-style: none; pointer-events: none; } /* (it is moved as a whole: map/labels.ts) */
+  .ui-name { position: absolute; top: 0; left: 0; width: max-content; padding: var(--pad-name); font: var(--weight-head) 1.0625rem / 1.1 var(--face-head); white-space: pre; transition: opacity .15s, visibility .15s; }
+  .ui-name.gone { visibility: hidden; opacity: 0; } /* (there is no room for it) */
+  .ui-name.castle { font-size: 1.4375rem; }
+  .ui-name.place { font-size: 1.1875rem; }
+  .ui-name.land { font-size: 1rem; }
+  .ui-name.house { font-size: .875rem; }
+  .ui-cartouche { position: relative; width: max-content; max-width: 100%; padding: var(--pad-cartouche); text-align: center; color: var(--card-ink); }
+  .ui-cartouche > b { display: block; font: var(--weight-title) calc(var(--size-title) * .72) / 1.15 var(--face-title); }
+  .ui-cartouche > span { font: var(--weight-num) calc(var(--size-num) * 1.07) / 1.25 var(--face-num); }
+  .ui-legend { position: relative; width: max-content; max-width: 100%; padding: var(--pad-legend); color: var(--card-ink); }
+  .ui-legend > ul { display: grid; gap: .5rem; list-style: none; }
+  .ui-legend li { display: flex; align-items: center; gap: .75rem; }
+  .ui-legend canvas { flex: none; width: 1.875rem; height: 1.875rem; }
+  .ui-legend > p { margin-top: .75rem; font: var(--weight-num) var(--size-num) / 1.25 var(--face-num); }
+  .ui-legend svg { display: block; width: var(--long); height: .5rem; margin-bottom: .25rem; overflow: visible; }
+  .ui-legend path { fill: none; stroke: currentColor; stroke-width: 2; vector-effect: non-scaling-stroke; }
+  @container sheet (width < 40rem) { .ui-cartouche { padding: var(--pad-cartouche-small); > b { font-size: min(var(--size-title) * .72, 1.5rem); } } .ui-legend { padding: var(--pad-legend-small); } }
+  @container screen (height < 32rem) { .ui-cartouche { padding: var(--pad-cartouche-small); > b { font-size: min(var(--size-title) * .72, 1.5rem); } } .ui-legend { padding: var(--pad-legend-small); > ul { grid-template-columns: repeat(3, auto); gap: .25rem 1rem; } } }
 
   /* and what is at hand: a row of slots, each with its key on the lower edge and how many there are in a corner */
   .ui-belt { position: relative; display: flex; align-items: flex-end; gap: var(--slot-gap); width: fit-content; padding: var(--pad-belt); }

@@ -168,10 +168,10 @@ describe('the options', () => {
     expect(warned()).toBe(false);
   });
 
-  it('name the key that the map has now', () => {
+  it('name the key that the large map has now', () => {
     app().setKeybind('minimap', 'KeyZ');
     open('Interface');
-    expect(screen.getByText(/^You change it any time in the game with/).textContent).toBe('You change it any time in the game with Z.');
+    expect(screen.getByText(/^All of the land is on the large map/).textContent).toBe('All of the land is on the large map: press Z in the game.');
   });
 });
 

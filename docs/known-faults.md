@@ -86,7 +86,7 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 
 ## Windows, words and controls
 
-- With a gamepad or on a touch screen there is no way to give guards orders, record a foe, change the camera or have the map show more of the land; on a gamepad none to mark enemies or to build either. (`data/gamepadInput.ts`, `hud/TouchMenu.tsx`)
+- With a gamepad or on a touch screen there is no way to give guards orders, record a foe or change the camera; on a gamepad none to mark enemies or to build either. (`data/gamepadInput.ts`, `hud/TouchMenu.tsx`)
 - A controller that the browser does not list first does nothing. (`combat/CombatController.tsx`)
 - Windows in the game are not announced to screen readers and do not hold the keyboard's focus, and the villagers' color squares cannot be reached with the keyboard. (`hud/PanelFrame.tsx`, `hud/NpcEquipPanel.tsx`)
 - The travel map shows no picture of the six challenge grounds. (`data/worlds.ts`)

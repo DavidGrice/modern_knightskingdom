@@ -28,7 +28,7 @@ Three things decide what gets built:
 - **Outlaws:** two bands that grow by the day. Each has a captain with a name and a face, who leads its raids. One who gets away or beats you comes back stronger and has not forgotten it; one who falls makes room for the next. Each fights in a way of their own, and to the end in their own camp. Once a jail stands at home, a raider you beat can be bound and led there, and so can a captain, and you see them behind the bars. You can storm their camp, or besiege their stronghold with your own engines and hired crews.
 - **The Chronicle:** what happened to your kingdom, day by day: raids, dragons, fallen walls, newcomers. Your people and travelers speak of the latest of it.
 - **Getting on:** seven skills, whose 28 talents you wake by laying colored plates on a shield of your own (five shields and three floors, each with its gifts), six ranks from Peasant to Marshal, equipment in several grades, a squire named Tam, three levels of difficulty and New Game+.
-- **The map:** one round instrument that is map, compass and clock in one, and looks different in every style. It shows the land around you as it really is, with its woods, roads, water and hills, all that you have built, who is there, what can be gathered, and where your errand leads. Its ring says where north is, how high the sun stands, and from which side a raid is coming.
+- **The map:** one round instrument that is map, compass and clock in one, and looks different in every style. It shows the land around you as it really is, with its woods, roads, water and hills, all that you have built, who is there, what can be gathered, and where your errand leads. Its ring says where north is, how high the sun stands, and from which side a raid is coming. The large map shows all of the land at once, with the names of its places, and from as near as you like.
 - **Words:** all notices, errands and descriptions are plain, whole sentences, and an errand says what counts for it. (The older windows still wait for their new look.)
 - **On your device:** mouse and keyboard, gamepad or touch, in four styles of the interface, with saves on the server or in the browser.
 
@@ -39,7 +39,7 @@ In December 2026 all of the code was read once and cleaned up, and every piece a
 In the order David asked for. The first group is being worked on now. Pieces that do not get in each other's way are done side by side, so a later one may begin early.
 
 ### 1. Finish what is begun
-- **A new look for the whole interface,** in eight styles that each hold on every screen. Done: the front door, making a knight, the options, and what you see while playing, with the round map. To do: a large map; then every window that still wears the old look, from the satchel and crafting to the guild hall, the chronicle and the build view. The four new styles can be chosen once every screen wears them.
+- **A new look for the whole interface,** in eight styles that each hold on every screen. Done: the front door, making a knight, the options, and what you see while playing, with the round map and the large one. To do: every window that still wears the old look, from the satchel and crafting to the guild hall, the chronicle and the build view. The four new styles can be chosen once every screen wears them.
 - **Guards and raiders who keep their feet on the ground,** and the smaller faults around them.
 
 ### 2. One seamless realm

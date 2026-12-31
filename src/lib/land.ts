@@ -117,7 +117,10 @@ export const boxOfPoints = (points: readonly Point[]): Box => ({
   minX: Math.min(...points.map(([x]) => x)), maxX: Math.max(...points.map(([x]) => x)),
   minZ: Math.min(...points.map(([, z]) => z)), maxZ: Math.max(...points.map(([, z]) => z)),
 });
-const wider = ({ minX, maxX, minZ, maxZ }: Box, by: number): Box => ({ minX: minX - by, maxX: maxX + by, minZ: minZ - by, maxZ: maxZ + by });
+/** a box with so much more to every side */
+export const wider = ({ minX, maxX, minZ, maxZ }: Box, by: number): Box => ({ minX: minX - by, maxX: maxX + by, minZ: minZ - by, maxZ: maxZ + by });
+/** the square round a spot that is so far from it to every side */
+export const boxRound = (x: number, z: number, half: number): Box => ({ minX: x - half, maxX: x + half, minZ: z - half, maxZ: z + half });
 /** whether some of one box is in the other, or comes nearer to it than `by` */
 export const meet = (a: Box, b: Box, by = 0): boolean => a.minX - by < b.maxX && b.minX - by < a.maxX && a.minZ - by < b.maxZ && b.minZ - by < a.maxZ;
 

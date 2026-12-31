@@ -1,56 +1,152 @@
-import type { LandKind } from '@/lib/land';
-import { along, builtOf, edged, filled, flood, hatched, hills, laid, plan, roads, stepped, strewn, upon, within } from '../land';
+import { groupBy } from '@/lib/groupBy';
+import { cornersOf, type Built, type LandKind, type LandPiece } from '@/lib/land';
+import { clamp } from '@/lib/math';
+import type { Point } from '@/lib/outlines';
+import { along, builtOf, edged, filled, flood, hatched, laid, partWith, plan, roads, stepped, strewn, upon, within } from '../land';
 import { BEAD_MARKS, chance, crescent, disc, emblem, letters, linear, polygon, rays, ring, round, shaded, star, TURN } from '../paint';
-import type { MapStyle, Stand } from '../skin';
+import type { MapScale, MapStyle, Stand } from '../skin';
 
 type Pen = CanvasRenderingContext2D;
+type Line = (wide: number, colour: string) => void;
 
-const NIGHT = '#1a1650', INK = '#120e36', GOLD = '#e9c46a', PALE = '#fff0c0', FAINT = 'rgba(233,196,106,.55)', BROWN = '#3a2406';
+const NIGHT = '#1a1650', INK = '#120e36', GOLD = '#e9c46a', PALE = '#fff0c0', FAINT = 'rgba(233,196,106,.55)', PLUM = '#54204a', BROWN = '#3a2406';
 /** the land as a sky: every kind of it another part of the night */
 const GROUND: Readonly<Record<LandKind, string>> = {
-  none: '#0b0828', grass: '#231d66', earth: '#3a2562', sand: '#4b3a78', path: '#37307a', floor: '#322b7c', moss: '#1d2f6b', rock: '#2f2a58',
-  ochre: '#4d2a5e', snow: '#4d5398', bank: '#23407a', water: '#174a66', lava: '#8a2c3c', hedge: '#0f5552', wall: '#3b3486',
+  none: '#0b0828', grass: '#231d66', earth: '#3a2562', sand: '#4b3a78', path: '#37307a', floor: '#4a2060', moss: '#1f2869', rock: '#2f2a58',
+  ochre: '#543250', snow: '#4d5398', bank: '#23407a', water: '#174a66', lava: '#8a2c3c', hedge: '#0f5552', wall: '#3b3486',
 };
 /** what is drawn round a kind, where it has a line of its own */
-const EDGE: Partial<Record<LandKind, string>> = {
-  water: '#a9dbe6', lava: '#ff9a6a', floor: FAINT, hedge: '#9fd8c0', wall: GOLD, none: FAINT, rock: FAINT, ochre: FAINT, snow: 'rgba(200,215,255,.5)',
-};
-const STEEP = .2;
+const EDGE: Partial<Record<LandKind, string>> = { water: '#a9dbe6', lava: '#ff9a6a', earth: FAINT, floor: FAINT, hedge: '#9fd8c0', wall: GOLD, none: FAINT };
+/** where stars are seen: over open country, and where nobody knows what is there */
+const STARRY: readonly LandKind[] = ['none', 'grass', 'sand', 'moss', 'rock', 'ochre', 'snow'];
 
-const PICTURES: Readonly<Record<string, (g: Pen, s: number, line: (wide: number, colour: string) => void) => void>> = {
-  hill: (g, s, line) => scallops(g, s, '#2a226e', GOLD, FAINT, line),
-  crag: (g, s, line) => scallops(g, s, '#38306a', '#d8c8a0', 'rgba(216,200,160,.5)', line),
-  peak: (g, s, line) => scallops(g, s, '#565ca6', '#ffffff', 'rgba(255,255,255,.55)', line),
-  tree: (g, s, line) => flame(g, s, '#0f5552', line),
-  sapling: (g, s, line) => flame(g, s, '#17706a', line),
+/** How many times as large as from afar a pattern is drawn from near by, where there is room for it. (The lines stay as fine as they are.) */
+const grown = (thin: number): number => clamp(1 / (3 * thin), 1, 2.2);
+
+/* ---------- what stands up ---------- */
+
+/** the hills by the ground they are of: whatever is not named here is no open ground */
+const HILLS: Partial<Record<LandKind, string>> = { grass: 'hill', earth: 'hill', moss: 'fell', rock: 'crag', ochre: 'crag', snow: 'peak' };
+/** a hill is where the land rises by more than so much for each metre */
+const STEEP = .2;
+/** how a hill looks: its ground, its outer bow, and those within */
+const BOWS: Readonly<Record<string, readonly [ground: string, edge: string, faint: string]>> = {
+  hill: ['#2a226e', '233,196,106', '233,196,106'], fell: ['#223272', '233,196,106', '233,196,106'], crag: ['#38306a', '216,200,160', '216,200,160'], peak: ['#565ca6', '255,255,255', '255,255,255'],
 };
-/** a hill as the clouds of old charts are drawn: bows within bows */
-function scallops(g: Pen, s: number, ground: string, edge: string, faint: string, line: (wide: number, colour: string) => void): void {
-  const foot = s * .28, high = 1.25;
-  const bow = (r: number) => { g.beginPath(); g.ellipse(0, foot, r, r * high, 0, Math.PI, 0); };
+/** The hills as old charts have them: bows in rows that stand between one another, like the scales of a fish, wherever the land rises
+ *  under all of a bow and round it is open ground. The deeper among others one is, the fainter: a range has a bright edge, and its midst is calm. */
+function hills(piece: LandPiece, scale: MapScale): Stand[] {
+  const { minX, maxX, minZ, maxZ } = piece.box, size = stepped(17 * Math.sqrt(scale.thin), scale), wide = 1.45 * size, high = .95 * size, stands: Stand[] = [];
+  const xAt = (row: number, col: number) => (col + (row & 1 ? .5 : 0)) * wide, known = new Map<number, string | undefined>();
+  const openAt = (x: number, z: number, far: number) => Array.from({ length: 8 }, (_, i) => (i * TURN) / 8).every((a) => HILLS[piece.kindAt(x + Math.cos(a) * far, z + Math.sin(a) * far)]);
+  const hillAt = (row: number, col: number): string | undefined => {
+    const key = row * 65536 + col, x = xAt(row, col), z = row * high;
+    if (!known.has(key)) known.set(key, HILLS[piece.kindAt(x, z)] && Math.hypot(...piece.slopeAt(x, z, size / 2)) > STEEP && openAt(x, z, size / 2) && openAt(x, z, size) ? HILLS[piece.kindAt(x, z)] : undefined);
+    return known.get(key);
+  };
+  const isAmong = (row: number, col: number, rings: number): boolean => {
+    const left = row & 1 ? 0 : -1, round = [[0, -1], [0, 1], [-1, left], [-1, left + 1], [1, left], [1, left + 1]];
+    return round.every(([down, on]) => hillAt(row + down, col + on) && (rings < 2 || isAmong(row + down, col + on, rings - 1)));
+  };
+  if (piece.level) return stands;
+  for (let row = Math.ceil(minZ / high); row * high < maxZ; row++) {
+    for (let col = Math.ceil(minX / wide - (row & 1 ? .5 : 0)); xAt(row, col) < maxX; col++) {
+      const picture = hillAt(row, col);
+      if (picture) stands.push({ picture: `${picture} ${isAmong(row, col, 2) ? 2 : isAmong(row, col, 1) ? 1 : 0}`, x: xAt(row, col), z: row * high, size });
+    }
+  }
+  return stands;
+}
+/** one of them: bows within bows */
+function scallop(g: Pen, s: number, [ground, edge, faint]: readonly string[], deep: number, line: Line): void {
+  const foot = s * .28, bow = (r: number) => { g.beginPath(); g.arc(0, foot, r, Math.PI, 0); };
   bow(s);
   g.closePath();
   g.fillStyle = ground;
   g.fill();
   bow(s);
-  line(1.5, edge);
-  for (const part of [.68, .38]) { bow(s * part); line(.9, faint); }
+  line(1.7, `rgba(${edge},${[1, .66, .4][deep]})`);
+  for (const part of [.72, .44]) { bow(s * part); line(.9, `rgba(${faint},${[.55, .36, .24][deep]})`); }
 }
-/** a tree as a flame that stands still */
-function flame(g: Pen, s: number, colour: string, line: (wide: number, colour: string) => void): void {
-  const foot = s * .2, top = -s * 1.6;
+/** a tree as a flame that stands still, on a short stem */
+function flame(g: Pen, s: number, colour: string, line: Line): void {
+  const top = -s * 1.6;
   g.beginPath();
   g.moveTo(0, top);
-  g.bezierCurveTo(s * .95, -s * .55, s * .7, foot, 0, foot);
-  g.bezierCurveTo(-s * .7, foot, -s * .95, -s * .55, 0, top);
+  g.bezierCurveTo(s * .82, -s * .75, s * .62, 0, 0, 0);
+  g.bezierCurveTo(-s * .62, 0, -s * .82, -s * .75, 0, top);
   g.closePath();
   g.fillStyle = colour;
   g.fill();
-  line(1, '#9fd8c0');
+  line(1.1, '#9fd8c0');
   g.beginPath();
-  g.moveTo(0, -s * .85);
-  g.lineTo(0, foot);
-  line(.8, FAINT);
+  g.moveTo(0, -s * .95);
+  g.lineTo(0, s * .28);
+  line(.9, FAINT);
+}
+
+/* ---------- what lies on it, and what is built ---------- */
+
+/** water as scales, in rows that stand between one another: `wide` is one of them */
+function scales(g: Pen, { minX, maxX, minZ, maxZ }: LandPiece['box'], wide: number): void {
+  const high = .42 * wide, r = .36 * wide;
+  g.beginPath();
+  for (let row = Math.floor(minZ / high) - 1; row * high < maxZ + high; row++) {
+    for (let x = (Math.floor(minX / wide) - (row & 1 ? .5 : 1)) * wide; x < maxX + wide; x += wide) { g.moveTo(x - r, row * high); g.arc(x, row * high, r, Math.PI, 0); }
+  }
+}
+/** A wall as a line: which way it goes, how far to the side of the middle of the world it lies, how wide it is, and from where to where. */
+interface Run { readonly turn: number; readonly aside: number; readonly half: number; from: number; to: number }
+/** Walls are built of pieces, and those that go on in one another are one run. */
+function runsOf(walls: readonly Built[]): Run[] {
+  const pieces = walls.map(({ x, z, turn, halfX, halfZ }): Run => {
+    const way = (halfX < halfZ ? TURN / 4 : 0) - turn, own = way - (TURN / 2) * Math.floor((2 * way) / TURN + .001), cos = Math.cos(own), sin = Math.sin(own);
+    const at = x * cos + z * sin, long = Math.max(halfX, halfZ);
+    return { turn: own, aside: z * cos - x * sin, half: Math.min(halfX, halfZ), from: at - long, to: at + long };
+  });
+  // (to a tenth of a metre, and a little beside the round numbers that things are built at)
+  return [...groupBy(pieces, ({ turn, aside, half }) => [turn, aside, half].map((n) => Math.round(n * 10 + .1)).join()).values()].flatMap((row) => {
+    const runs: Run[] = [];
+    for (const piece of row.sort((a, b) => a.from - b.from)) {
+      const last = runs[runs.length - 1];
+      if (last && piece.from < last.to + .1) last.to = Math.max(last.to, piece.to);
+      else runs.push(piece);
+    }
+    return runs;
+  });
+}
+/** Walls: a band of the night between two rails of gold, with a row of pearls along its middle. Where one ends on another they are one band. */
+function walls(g: Pen, all: readonly Built[], thin: number): void {
+  const runs = runsOf(all), halfOf = ({ half }: Run) => Math.max(2.2 * thin, half), railOf = (run: Run) => clamp(.36 * halfOf(run), 1.2 * thin, 2.6 * thin);
+  const spot = ({ turn, aside }: Run, at: number): Point => [at * Math.cos(turn) - aside * Math.sin(turn), at * Math.sin(turn) + aside * Math.cos(turn)];
+  /** how far a run goes on past one of its ends (`way` is -1 or 1): if it ends on another, to the far side of that */
+  const pastEnd = (run: Run, at: number, way: number): number => Math.max(0, ...runs.map((other) => {
+    const [x, z] = spot(run, at), along = x * Math.cos(other.turn) + z * Math.sin(other.turn), off = z * Math.cos(other.turn) - x * Math.sin(other.turn) - other.aside;
+    const across = way * Math.sin(run.turn - other.turn), isOn = Math.abs(off) < other.half + .1 && along > other.from - .1 && along < other.to + .1;
+    return isOn && Math.abs(across) > .5 ? (Math.sign(across) * halfOf(other) - off) / across : 0;
+  }));
+  const ends = runs.map((run) => [pastEnd(run, run.from, -1), pastEnd(run, run.to, 1)]);
+  const band = (colour: string, by: (run: Run) => number) => {
+    g.strokeStyle = colour;
+    runs.forEach((run, i) => {
+      const past = by(run);
+      along(g, [spot(run, run.from - ends[i][0] - past), spot(run, run.to + ends[i][1] + past)]);
+      g.lineWidth = 2 * (halfOf(run) + past);
+      g.stroke();
+    });
+  };
+  g.lineCap = 'butt';
+  band(GOLD, () => .4 * thin);
+  band(NIGHT, (run) => .4 * thin - railOf(run));
+  g.strokeStyle = PALE;
+  for (const run of runs) {
+    const pearl = .58 * halfOf(run), step = 2.3 * pearl;
+    g.beginPath();
+    for (let n = Math.ceil((run.from + pearl) / step); n * step < run.to - pearl; n++) { g.moveTo(...spot(run, n * step - pearl / 2)); g.lineTo(...spot(run, n * step + pearl / 2)); }
+    g.lineWidth = pearl;
+    g.stroke();
+  }
+  g.lineCap = 'round';
 }
 
 /** a comet: a star, and its tail behind it to the upper right */
@@ -82,7 +178,7 @@ function globe(g: Pen, mark: Parameters<typeof emblem>[1], ground: string, edge:
 /** The Almanac of Hours: the land drawn as the heavens are, in lines of gold on the blue of the night. */
 export const map: MapStyle = {
   land(g, piece, scale) {
-    const { box } = piece, { thin } = scale;
+    const { box } = piece, { thin } = scale, large = grown(thin);
     g.lineCap = g.lineJoin = 'round';
     flood(g, box, GROUND[piece.kinds[0]]);
     const edges: [edge: Path2D, colour: string][] = [];
@@ -93,45 +189,50 @@ export const map: MapStyle = {
       const colour = EDGE[kind];
       if (colour) edges.push([edge, colour]);
       filled(g, shape, GROUND[kind], thin / 2);
-      if (kind === 'water' || kind === 'lava') { // (water as scales, in rows that stand between one another)
+      if (kind === 'water' || kind === 'lava') {
         within(g, shape, () => {
-          const wide = 5 * thin, high = 4.2 * thin, colour = kind === 'water' ? 'rgba(200,240,248,.62)' : 'rgba(255,210,150,.7)';
-          g.beginPath();
-          for (let row = Math.floor(box.minZ / high) - 1; row * high < box.maxZ + high; row++) {
-            const off = row & 1 ? wide : 0;
-            for (let x = Math.floor(box.minX / (2 * wide)) * 2 * wide - 2 * wide + off; x < box.maxX + 2 * wide; x += 2 * wide) { g.moveTo(x - wide * .72, row * high); g.arc(x, row * high, wide * .72, Math.PI, 0); }
-          }
-          g.lineWidth = .8 * thin;
-          g.strokeStyle = colour;
+          scales(g, box, 10 * thin * large);
+          g.lineWidth = .9 * thin;
+          g.strokeStyle = kind === 'water' ? 'rgba(200,240,248,.6)' : 'rgba(255,210,150,.7)';
           g.stroke();
+        });
+      }
+      if (kind === 'hedge') { // (a trellis)
+        within(g, shape, () => {
+          g.lineWidth = .9 * thin;
+          g.strokeStyle = 'rgba(159,216,192,.28)';
+          for (const angle of [TURN / 8, -TURN / 8]) { hatched(g, box, 9 * thin * large, angle); g.stroke(); }
         });
       }
     }
     drawEdges();
-    // the lines of the chart, and stars over all of it, more where nobody knows what is there
-    g.setLineDash([.1, 4 * thin]);
-    for (const angle of [0, Math.PI / 2]) { hatched(g, box, 44 * thin, angle, 4.1 * thin); g.lineWidth = 1.1 * thin; g.strokeStyle = 'rgba(233,196,106,.42)'; g.stroke(); }
-    g.setLineDash([]);
-    strewn(box, 13 * thin, 2 * thin, (x, z, n) => {
+    // stars over all of it, and many more where nobody knows what is there
+    strewn(box, 20 * thin, 3.4 * thin, (x, z, n) => {
       const kind = piece.kindAt(x, z), dark = kind === 'none';
-      if (!dark && (chance(n + 1) > .6 || kind === 'water' || kind === 'floor')) return;
-      if (dark && chance(n + 3) > .8) { star(g, x, z, 4, 3.4 * thin, .8 * thin); g.fillStyle = PALE; g.fill(); return; }
-      disc(g, x, z, (.5 + chance(n + 2) * .9) * thin, `rgba(255,244,205,${(.25 + chance(n + 4) * .6).toFixed(2)})`);
+      if (!STARRY.includes(kind) || chance(n + 1) > (dark ? .8 : .16)) return;
+      if (chance(n + 3) > .88) { star(g, x, z, 4, 3.4 * thin, .7 * thin); g.fillStyle = PALE; g.fill(); return; }
+      disc(g, x, z, (.6 + chance(n + 2) * 1.1) * thin, `rgba(255,244,205,${(.25 + chance(n + 4) * .6).toFixed(2)})`);
     });
 
-    const fields = plan(builtOf(piece, 'field'));
-    filled(g, fields, 'rgba(233,196,106,.16)');
-    within(g, fields, () => { hatched(g, box, 4.4 * thin, -Math.PI / 4); g.lineWidth = .8 * thin; g.strokeStyle = FAINT; g.stroke(); });
-    edged(g, fields, GOLD, 1.2 * thin);
-    edged(g, plan(builtOf(piece, 'pen')), FAINT, 1.1 * thin);
+    const fields = builtOf(piece, 'field'), sown = partWith(box, fields), shape = plan(fields);
+    filled(g, shape, 'rgba(233,196,106,.14)');
+    if (sown) within(g, shape, () => { hatched(g, sown, 4.4 * thin * large, -Math.PI / 4); g.lineWidth = .8 * thin; g.strokeStyle = FAINT; g.stroke(); });
+    edged(g, shape, GOLD, 1.2 * thin);
+    // (a piece of land with a fence round it is a figure of the sky: four stars, and lines from one to the next)
+    const pens = builtOf(piece, 'pen');
+    edged(g, plan(pens), 'rgba(233,196,106,.42)', thin);
+    g.fillStyle = GOLD;
+    for (const [x, z] of pens.flatMap(cornersOf)) { star(g, x, z, 4, 3 * thin * large, .8 * thin * large); g.fill(); }
     // (a road is a row of stars)
-    roads(g, piece, 'rgba(14,10,48,.72)');
-    g.setLineDash([.1, 6.4 * thin]);
-    for (const { line } of piece.ways) { along(g, line); g.lineWidth = 2.7 * thin; g.strokeStyle = PALE; g.stroke(); }
+    roads(g, piece, 'rgba(233,196,106,.34)', 2 * thin);
+    roads(g, piece, '#140f3f');
+    const pearl = 4 * thin * large;
+    g.setLineDash([.1, 2.2 * pearl]);
+    for (const { line } of piece.ways) { along(g, line); g.lineWidth = pearl; g.strokeStyle = PALE; g.stroke(); }
     g.setLineDash([]);
     for (const b of builtOf(piece, 'bridge', 'dock')) {
       const shape = plan([b]);
-      filled(g, shape, '#54204a');
+      filled(g, shape, PLUM);
       upon(g, b, (long, wide) => { g.beginPath(); for (let at = -long + 2.4 * thin; at < long; at += 3.4 * thin) { g.moveTo(at, -wide); g.lineTo(at, wide); } g.lineWidth = .8 * thin; g.strokeStyle = GOLD; g.stroke(); });
       edged(g, shape, GOLD, 1.4 * thin);
     }
@@ -141,30 +242,34 @@ export const map: MapStyle = {
     for (const b of builtOf(piece, 'brick')) { const shape = plan([b]); filled(g, shape, '#7a2a5a', .4 * thin); edged(g, shape, GOLD, .7 * thin); }
     for (const b of builtOf(piece, 'fence')) edged(g, plan([b]), GOLD, 1.3 * thin);
 
-    g.lineCap = 'butt';
-    for (const b of builtOf(piece, 'wall')) { // (a gold line on either side, and a pale one of dashes between)
-      const more = Math.max(0, 2.2 * thin - Math.min(b.halfX, b.halfZ));
-      const [x, z] = b.halfX < b.halfZ ? [more, 0] : [0, more], shape = plan([{ ...b, halfX: b.halfX + x, halfZ: b.halfZ + z }]);
-      edged(g, shape, GOLD, 2.4 * thin);
-      filled(g, shape, NIGHT);
-      upon(g, b, (long) => { g.beginPath(); g.moveTo(-long, 0); g.lineTo(long, 0); g.setLineDash([1.6 * thin, 2.4 * thin]); g.lineWidth = 1.8 * thin; g.strokeStyle = PALE; g.stroke(); g.setLineDash([]); });
-    }
-    g.lineCap = 'round';
+    walls(g, builtOf(piece, 'wall'), thin);
     for (const b of builtOf(piece, 'house')) {
-      const shape = plan([b], .3 * thin);
-      filled(g, shape, '#54204a');
+      const half = Math.min(b.halfX, b.halfZ), shape = plan([b], .3 * thin);
+      filled(g, shape, PLUM);
+      if (half > 5 * thin) edged(g, plan([b], -2.4 * thin), FAINT, .8 * thin); // (one as large as that has a frame within its frame)
       edged(g, shape, GOLD, 1.5 * thin);
-      disc(g, b.x, b.z, Math.max(1.1 * thin, Math.min(b.halfX, b.halfZ) * .36), GOLD);
+      disc(g, b.x, b.z, Math.max(1.1 * thin, half * .3), GOLD);
     }
     for (const b of builtOf(piece, 'tent', 'engine', 'gate')) {
       const r = Math.max(b.halfX, b.halfZ, 3.8 * thin);
       if (b.kind === 'tent') polygon(g, [[b.x, b.z - r * 1.15], [b.x + r, b.z + r * .8], [b.x - r, b.z + r * .8]]);
       else { g.beginPath(); g.arc(b.x, b.z, r, 0, TURN); }
-      g.fillStyle = b.kind === 'gate' ? '#7a2a5a' : NIGHT;
+      g.fillStyle = b.kind === 'gate' ? PLUM : NIGHT;
       g.fill();
       g.lineWidth = 1.5 * thin;
       g.strokeStyle = b.kind === 'gate' ? PALE : GOLD;
       g.stroke();
+      if (b.kind === 'gate' && r > 9 * thin) { // (an arch on it, once there is room for one)
+        g.beginPath();
+        g.moveTo(b.x - .34 * r, b.z + .5 * r);
+        g.arc(b.x, b.z - .12 * r, .34 * r, Math.PI, 0);
+        g.lineTo(b.x + .34 * r, b.z + .5 * r);
+        g.closePath();
+        g.fillStyle = NIGHT;
+        g.fill();
+        g.strokeStyle = GOLD;
+        g.stroke();
+      }
       if (b.kind !== 'engine') continue; // (an engine is a planet: a ring and a cross)
       g.beginPath();
       g.moveTo(b.x - r, b.z);
@@ -174,7 +279,7 @@ export const map: MapStyle = {
       g.stroke();
     }
     for (const b of builtOf(piece, 'tower')) {
-      const r = Math.max(b.halfX, b.halfZ, 4.4 * thin);
+      const r = Math.max(1.42 * Math.max(b.halfX, b.halfZ), 4.4 * thin);
       disc(g, b.x, b.z, r, NIGHT);
       ring(g, b.x, b.z, r, 1.7 * thin, PALE);
       star(g, b.x, b.z, 4, r * .8, r * .28);
@@ -192,13 +297,18 @@ export const map: MapStyle = {
   },
 
   stands(piece, scale) {
-    const { thin } = scale, stands: Stand[] = hills(piece, 24 * thin, STEEP, (steep, by) => stepped(16 * thin * (.56 + .22 * Math.min(1, steep) + .2 * by), scale));
-    for (const { x, z, r } of piece.fewerTrees(11 * thin)) stands.push({ picture: chance(x * 1.7 + z) > .4 ? 'tree' : 'sapling', x, z, size: stepped(Math.min(9 * thin, Math.max(r, 4 * thin)), scale) });
+    const { thin } = scale, large = grown(thin), every = 16 * thin * large, stands = hills(piece, scale);
+    for (const { x, z, r } of piece.fewerTrees(every)) {
+      const n = x * 1.7 + z;
+      stands.push({ picture: chance(n) > .4 ? 'tree' : 'sapling', x: x + (chance(n + 1) - .5) * .6 * every, z: z + (chance(n + 2) - .5) * .6 * every, size: stepped(clamp(2.2 * r, 7 * thin * large, 10.5 * thin * large) * (.8 + .3 * chance(n + 3)), scale) });
+    }
     return stands;
   },
   stand(g, picture, size, { thin }) {
     g.lineCap = g.lineJoin = 'round';
-    PICTURES[picture](g, size, (wide, colour) => { g.lineWidth = wide * thin; g.strokeStyle = colour; g.stroke(); });
+    const [what, deep] = picture.split(' '), line: Line = (wide, colour) => { g.lineWidth = wide * thin; g.strokeStyle = colour; g.stroke(); };
+    if (BOWS[what]) scallop(g, size, BOWS[what], Number(deep), line);
+    else flame(g, size, what === 'tree' ? '#0f5552' : '#17706a', line);
   },
 
   signs: {

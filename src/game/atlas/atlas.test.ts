@@ -18,7 +18,7 @@ import { MAZE } from '../gardens/plan';
 import { goByFloorOf, mountGround, unmountGround } from '../ground';
 import { useGameStore } from '../store/gameStore';
 import type { PlacedBuilding, ResourceNodeState } from '../types';
-import { layWoods, mapHere } from './atlas';
+import { layWoods, mapHere, wholeOf } from './atlas';
 
 const built = (type: string, x: number, z: number, more: Partial<PlacedBuilding> = {}) => (
   { id: `${type} ${x} ${z}`, type, x, z, rot: 0, hp: 100, maxHp: 100, ...more } as unknown as PlacedBuilding
@@ -185,6 +185,39 @@ describe('a world', () => {
     expect(trees()).toEqual([]);
     layWoods(WORLD, [{ x: 10, z: -20, r: 1.25 }]);
     expect(trees()).toEqual([{ x: origin.x + 10, z: origin.z - 20, r: 1.25 }]);
+  });
+});
+
+describe('all of a place', () => {
+  const whole = (destination: string | null) => { useGameStore.setState({ destination }); return wholeOf(mapHere(game(), 'far'), destination); };
+  const round = (x: number, z: number, half: number) => ({ minX: x - half, maxX: x + half, minZ: z - half, maxZ: z + half });
+
+  it('is at home as far as one can go, and the ring with its walls in the arena', () => {
+    expect([whole(null), whole('arena')]).toEqual([round(0, 0, 200), round(ARENA_ORIGIN.x, ARENA_ORIGIN.z, ARENA_RADIUS + 8)]);
+  });
+
+  it('is the land that has been laid, to its edges, and before that a piece round its middle', () => {
+    for (const world of ['template-01', 'challenge-2', 'queens-gardens']) {
+      const { x, z } = WORLD_DESTINATION_BY_ID[world].origin;
+      expect(whole(world)).toEqual(round(x, z, 100));
+      ground(world); // (a plate that reaches 30 m from its middle)
+      const { minX, maxX, minZ, maxZ } = whole(world);
+      for (const far of [x - minX, maxX - x, z - minZ, maxZ - z]) expect([world, Math.abs(far - 30) <= 2]).toEqual([world, true]);
+      unmountGround();
+    }
+  });
+
+  it('is the mine for whoever is down in it, and the hill for whoever is on it', () => {
+    const { x, z } = WORLD_DESTINATION_BY_ID['jewel-deeps'].origin, wide = (y: number) => { goByFloorOf(x + 5, y, z); const { minX, maxX } = whole('jewel-deeps'); return Math.round(maxX - minX); };
+    mountGround('jewel-deeps', new THREE.Group().add(plate(x, -4, z, 60)), new THREE.Group().add(slope(x - 60, x + 60, z - 60, z + 60, 10)));
+    expect([wide(10), wide(-4)]).toEqual([122, Math.round(215 * STUD)]); // (what has been surveyed has a hem of a meter)
+  });
+
+  it('is all rooms of the Crypt, and a little more', () => {
+    dungeonState.layout = { rooms: [{ cx: 4200, cz: 4200, halfX: 8, halfZ: 6 }, { cx: 4240, cz: 4190, halfX: 5, halfZ: 5 }], corridors: [], walls: [], wallStyle: 'mc005' } as never;
+    expect(whole('dungeon')).toEqual({ minX: 4184, maxX: 4253, minZ: 4177, maxZ: 4214 });
+    dungeonState.layout = null;
+    expect(whole('dungeon')).toEqual(round(4200, 4200, 100));
   });
 });
 

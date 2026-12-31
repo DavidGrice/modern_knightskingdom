@@ -78,6 +78,12 @@ describe('the parts of the kit', () => {
     expect(close).toHaveBeenCalledOnce();
   });
 
+  it('...and so is one that is filled to its frame by a single thing, though nobody sees its title', () => {
+    render(h(Sheet, { title: 'Map', filled: true, className: 'wide', onClose: () => {}, children: 'the land' }));
+    const map = screen.getByRole('region', { name: 'Map' });
+    expect([map.className, within(map).getByRole('heading', { level: 1 }).textContent]).toEqual(['ui-sheet filled wide', 'Map']);
+  });
+
   it('what one sets is called by the words beside it, and says how far it is set', () => {
     render(h(Gallery));
     const music = screen.getByRole<HTMLInputElement>('slider', { name: 'Music' }), drawn = music.closest<HTMLElement>('.ui-slider')!;

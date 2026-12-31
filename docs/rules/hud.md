@@ -10,6 +10,7 @@ General rules: [interface.md](interface.md). The map has a page of its own: [map
 - **A prompt** is `{words, key, held, aside}`: the verb first, sentence case, "the" before the thing ("Chop the tree"). Names keep their capitals, and possessive names stand without "the" ("Richard's Cannon"). `aside` means it stands there all the while (dismount, leave) and so goes over the belt.
 - What a finger is to press has to lie above `.touch-controls`. `fireEvent.click` does not notice when it doesn't, so `HUD.test.ts` compares the layers.
 - **Sizes of phones** as browsers really show them, with their bars: 390x664 and 360x640 upright; 780x310, 750x340 and 667x331 sideways. Tablets: 1024x768 and 768x1024.
+- Behind the large map all of it gives way but the news, in every size of window. With fingers it is opened by the round one.
 - Nothing may shine through a number on a bar.
 - Key X marks enemies on foot and is the wrecking tool in the build view. Free on foot: U, Y and Z (`SPARE` in `data/keybinds.ts`: an action newer than a player's saved keys takes one of them if its own is gone).
 - What a finger does in the middle of a fight is a `Slot` with `atOnce`: with the other thumb on the stick a browser makes no click.

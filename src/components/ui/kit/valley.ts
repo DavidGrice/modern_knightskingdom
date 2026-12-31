@@ -1,7 +1,7 @@
 // A made-up valley with one of everything that a map can show, to look a style's map over in the gallery, and to try it in a test
 // (skins/maps.test.ts).
 import { kindNumber, oblongPatch, roundPatch, type Built, type BuiltKind, type Land, type LandKind, type Tree } from '@/lib/land';
-import type { MapMark } from '@/lib/mapMarks';
+import type { MapMark, MapName } from '@/lib/mapMarks';
 import type { Point } from '@/lib/outlines';
 
 /** 240 m each way, a point every 2 m; the middle of it is at nought */
@@ -61,4 +61,11 @@ export const VALLEY_MARKS: readonly MapMark[] = [
   { x: 12, z: 66, as: { find: 'stone' } }, { x: -34, z: 60, as: { find: 'herb' } }, { x: 36, z: 60, as: { find: 'fish' }, plain: 0.5 },
   { x: -10, z: 34, as: 'folk' }, { x: 8, z: 32, as: 'folk' }, { x: 4, z: 8, as: 'ally' }, { x: -4, z: 8, as: 'ally' }, { x: 58, z: 14, as: 'foe', marked: 1, bead: 'foe' }, { x: 62, z: 24, as: 'foe' }, { x: 90, z: -60, as: 'foe', bead: 'foe' },
   { x: -46, z: -4, as: 'goal', bead: 'goal' }, { x: -100, z: 60, bead: 'goal' },
+];
+
+/** and what has a name there, one of every kind */
+export const VALLEY_NAMES: readonly MapName[] = [
+  { id: 'castle', name: "Leo's Castle", of: 'castle', x: 0, z: -10, half: [16, 13] }, { id: 'market', name: 'The market', of: 'place', x: 58, z: 36, half: [0, 0] },
+  { id: 'camp', name: 'The Reed Wolves', of: 'person', x: 66, z: 12, half: [0, 0] }, { id: 'fells', name: 'The White Fells', of: 'land', x: -46, z: -52 }, { id: 'river', name: 'The river', of: 'land', x: 41, z: -64 },
+  { id: 'mill', name: 'The mill', of: 'house', x: -14, z: 40, half: [3.4, 2.6] }, { id: 'smithy', name: 'The smithy', of: 'house', x: 12, z: 38, half: [3, 2.6] },
 ];

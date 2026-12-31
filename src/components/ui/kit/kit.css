@@ -43,6 +43,7 @@
     --pad-part: 0;
     --pad-card: 1.125rem 1.375rem;
     --gap-top: 1.25rem; /* between a window's head and its page */
+    --pad-frame: 1rem; /* so much of a window's edge has to be seen all round what fills it to there */
     --btn-h: 2.625rem;
     --btn-rise: 0; /* how far what is on top of a button stands out over it */
     --btn-pad: 1.25rem;
@@ -79,6 +80,14 @@
   .ui-page { position: relative; flex: 1; min-height: 0; margin: calc(var(--pad-rim) * -1); padding: var(--pad-page); overflow: auto; scrollbar-width: thin; }
   .ui-foot { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: .875rem; margin-top: 1.125rem; padding: var(--pad-ends); }
   .ui-foot > .last { margin-left: auto; }
+  /* one that a single thing fills to its frame, such as a map: what that is called stands on it, so the title is there to be read out
+     only, and the button to shut the window lies over it in its corner */
+  .ui-sheet.filled {
+    --pad-sheet: var(--pad-frame);
+    > .ui-top { --pad-ends: .875rem; z-index: 1; height: 0; margin: 0; padding: 0; > .ui-title { position: absolute; overflow: hidden; width: 1px; height: 1px; min-height: 0; opacity: 0; } }
+    > .ui-page { margin: 0; padding: 0; overflow: hidden; }
+    > .ui-foot { margin-top: .5rem; padding: 0; }
+  }
 
   .ui-tabs { display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: var(--tab-gap); } /* (beside the title, or in a row of their own where they do not all fit there) */
   .ui-tab {

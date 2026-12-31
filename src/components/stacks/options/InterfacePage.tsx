@@ -32,11 +32,11 @@ export default function InterfacePage() {
         </Setting>
         <p className="ui-note">Both show at the front door for now. The windows of the game follow, one after another.</p>
       </Part>
-      <Part title="Map">
+      <Part title="Round map">
         <Setting name="Turns with you" hint="Off, it has north at the top.">
           <Switch on={mapTurns} onChange={(on) => set({ mapTurns: on })} />
         </Setting>
-        <Setting name="How far it shows" hint={<>You change it any time in the game with <kbd className="ui-key">{codeLabel(keybinds.minimap)}</kbd>.</>}>
+        <Setting name="How far it shows" hint={<>All of the land is on the large map: press <kbd className="ui-key">{codeLabel(keybinds.minimap)}</kbd> in the game.</>}>
           <Seg options={REACHES} value={mapReach} onPick={(reach) => set({ mapReach: reach })} />
         </Setting>
       </Part>

@@ -1,36 +1,131 @@
-import type { Built, LandKind } from '@/lib/land';
-import { blot, builtOf, dashed, edged, filled, flood, hatched, laid, plan, roads, strewn, upon, within } from '../land';
-import { BEAD_MARKS, chance, crescent, disc, emblem, letters, linear, polygon, radial, rays, ring, round, shaded, TURN } from '../paint';
+import type { Built, LandKind, LandPiece } from '@/lib/land';
+import { clamp, clamp01 } from '@/lib/math';
+import { builtOf, dashed, edged, filled, flood, hatched, laid, plan, roads, strewn, upon, veil, within } from '../land';
+import { BEAD_MARKS, chance, crescent, disc, emblem, letters, linear, polygon, radial, rays, ring, shaded, TURN, type Stop } from '../paint';
 import type { MapStyle } from '../skin';
 
 type Pen = CanvasRenderingContext2D;
 
 const GROUND: Readonly<Record<LandKind, string>> = {
-  none: '#cdb27d', grass: '#efdfb6', earth: '#dfc38a', sand: '#f5e9c6', path: '#f3e4bb', floor: '#e4cb95', moss: '#dcd5a0', rock: '#cdbb93',
-  ochre: '#dcae72', snow: '#fbf5e3', bank: '#e6dfb8', water: '#cbd3b4', lava: '#dd7a3c', hedge: '#b7b774', wall: '#4a2810',
+  none: '#d6bd8a', grass: '#f3e8c8', earth: '#dfc38a', sand: '#f8eed0', path: '#f3e4bb', floor: '#e4cb95', moss: '#dcd5a0', rock: '#cdbb93',
+  ochre: '#e2ba82', snow: '#fcf7e8', bank: '#e6dfb8', water: '#cbd3b4', lava: '#dd7a3c', hedge: '#c3c284', wall: '#b98a4a',
 };
 const INK = '#4a2810', FAINT = 'rgba(74,40,16,.5)', PAPER = '#f7ebc9', RED = '#a5281a';
-/** a slope steeper than this has strokes down it (metres for each metre) */
-const STEEP = .16;
-/** the sheet has been folded, so many times the finest line apart */
-const FOLD = 132;
+/** The surveyor's pen is so broad on the land (metres): but no finer than one still sees, and no broader than so many times that. */
+const PEN = .385, BROADEST = 2.4;
+/** the sheet has been folded, so many metres apart, and half of that from the middle of the world */
+const FOLD = 128;
+/** A slope steeper than this has strokes down it (metres for each metre). They stand in rows, each along a line of one height: so far
+ *  apart in a row, and from one row to the next where it is as steep as this (pens). */
+const STEEP = .16, APART = 5, ROW = 12;
+/** and these strokes are no finer than so many times the finest line: far off they would be too many */
+const HILLS = 1.7;
+/** what of the land is open ground, that can rise: nobody draws a hill where something is built */
+const OPEN: readonly LandKind[] = ['grass', 'earth', 'sand', 'moss', 'rock', 'ochre', 'snow'];
 
-/** a house from above, hatched, and the shadow at its foot */
-function house(g: Pen, b: Built, colour: string, thin: number): void {
-  const shape = plan([b]);
+/** The parchment is not of one colour: how much browner it is there, 0 to 1. Three layers of soft spots, each a net of its own that
+ *  is turned another way: so wide, so much of it, so far turned. */
+const SPOTS = [[130, .5, .5], [46, .32, 1.9], [17, .18, 2.7]] as const;
+function stain(x: number, z: number): number {
+  let much = 0;
+  for (const [wide, share, angle] of SPOTS) {
+    const u = (x * Math.cos(angle) + z * Math.sin(angle)) / wide, v = (z * Math.cos(angle) - x * Math.sin(angle)) / wide, col = Math.floor(u), row = Math.floor(v);
+    const at = (dx: number, dz: number) => chance((col + dx) * 31.17 + (row + dz) * 57.43 + wide), ease = (part: number) => part * part * (3 - 2 * part), p = ease(u - col), q = ease(v - row);
+    much += share * ((at(0, 0) * (1 - p) + at(1, 0) * p) * (1 - q) + (at(0, 1) * (1 - p) + at(1, 1) * p) * q);
+  }
+  return clamp01((much - .22) * 1.8);
+}
+
+/** Strokes down the slopes, as a surveyor draws them: each begins where a line of one height crosses one of a net, and ends before the next
+ *  row. They are the heavier the steeper it is, and on the side away from the light. */
+function slopes(g: Pen, piece: LandPiece, pen: number, longest: number): void {
+  const { box } = piece, every = APART * pen, rise = STEEP * ROW * pen, strokes: number[][] = [[], [], [], []];
+  const col0 = Math.floor((box.minX - longest) / every) - 1, row0 = Math.floor((box.minZ - longest) / every) - 1;
+  const cols = Math.ceil((box.maxX + longest) / every) + 2 - col0, rows = Math.ceil((box.maxZ + longest) / every) + 2 - row0, heights: number[] = [];
+  for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) heights.push(piece.heightAt((col0 + col) * every, (row0 + row) * every));
+  /** along one side of the net's meshes: from the corner `n` to the one so many on, and `beside` are those to the left and right of it */
+  const along = (n: number, next: number, beside: number, x0: number, z0: number) => {
+    const from = heights[n], to = heights[n + next], ahead = (to - from) / every, down = next > 1;
+    const aside = (heights[n + beside] + heights[n + next + beside] - heights[n - beside] - heights[n + next - beside]) / (4 * every), steep = Math.hypot(ahead, aside);
+    if (steep < STEEP || Math.abs(aside) > Math.abs(ahead) || (down && Math.abs(aside) === Math.abs(ahead))) return; // (it crosses the other lines of the net more squarely)
+    const apart = 2 ** Math.max(0, Math.round(Math.log2(steep / STEEP))) * rise, east = (down ? aside : ahead) / steep, south = (down ? ahead : aside) / steep;
+    for (let height = Math.floor(Math.min(from, to) / apart + 1) * apart; height <= Math.max(from, to); height += apart) { // (the steeper, the fewer rows)
+      const gone = (height - from) / ahead, x = down ? x0 : x0 + gone, z = down ? z0 + gone : z0;
+      if (!OPEN.includes(piece.kindAt(x, z))) continue;
+      const long = Math.min(longest, (apart / steep) * (.6 + .2 * chance(x * 3.1 + z * 7.7))), heavy = .55 * Math.min(1, steep / 1.6) - .4 * Math.min(0, east + south);
+      strokes[Math.min(3, Math.floor(heavy * 4))].push(x, z, x - east * long, z - south * long);
+    }
+  };
+  for (let row = 1; row < rows - 2; row++) {
+    for (let col = 1; col < cols - 2; col++) {
+      const n = row * cols + col, x = (col0 + col) * every, z = (row0 + row) * every;
+      along(n, 1, cols, x, z);
+      along(n, cols, 1, x, z);
+    }
+  }
+  g.strokeStyle = 'rgba(74,40,16,.55)';
+  strokes.forEach((some, i) => {
+    g.beginPath();
+    for (let n = 0; n < some.length; n += 4) { g.moveTo(some[n], some[n + 1]); g.lineTo(some[n + 2], some[n + 3]); }
+    g.lineWidth = (.75 + .4 * i) * pen;
+    g.stroke();
+  });
+}
+
+/** a thing that stands up, and the shadow at its foot */
+function raised(g: Pen, shape: Path2D, colour: string, high: number): void {
   g.save();
-  g.translate(1.6 * thin, 1.8 * thin);
+  g.translate(.9 * high, high);
   filled(g, shape, 'rgba(74,40,16,.35)');
   g.restore();
   filled(g, shape, colour);
-  within(g, shape, () => upon(g, b, (long, wide) => {
+}
+/** strokes across something that is built, from one of its long sides to the other */
+function strokes(g: Pen, b: Built, colour: string, pen: number): void {
+  upon(g, b, (long, wide) => {
     g.beginPath();
-    for (let at = -long - wide; at < long; at += 3 * thin) { g.moveTo(at, wide); g.lineTo(at + 2 * wide, -wide); }
-    g.lineWidth = .8 * thin;
-    g.strokeStyle = INK;
+    for (let at = -long - 2 * wide; at < long; at += 3 * pen) { g.moveTo(at, wide); g.lineTo(at + 2 * wide, -wide); }
+    g.lineWidth = .8 * pen;
+    g.strokeStyle = colour;
     g.stroke();
-  }));
-  edged(g, shape, INK, 1.3 * thin);
+  });
+}
+/** a house from above, hatched */
+function house(g: Pen, b: Built, colour: string, pen: number): void {
+  const shape = plan([b]);
+  raised(g, shape, colour, 1.8 * pen);
+  within(g, shape, () => strokes(g, b, INK, pen));
+  edged(g, shape, INK, 1.3 * pen);
+}
+/** A tree from above, for the chart is turned about: the curls of its leaves all the way round, no two alike, and some within, on the side
+ *  away from the light. */
+function tree(g: Pen, x: number, z: number, r: number, pen: number): void {
+  const curl = clamp(.46 * r, 1.6 * pen, 4.4 * pen), many = Math.max(5, Math.round((TURN * (r - .8 * curl)) / (1.55 * curl))), n = chance(x * 1.7 + z) * 99, shape = new Path2D();
+  /** where two of its curls meet */
+  const meeting = (i: number): readonly [number, number] => {
+    const k = i % many, angle = ((i + .5 * chance(n + 3.7 * k)) * TURN) / many + n, far = r * (.66 + .17 * chance(n + 5.3 * k));
+    return [x + Math.cos(angle) * far, z + Math.sin(angle) * far];
+  };
+  shape.moveTo(...meeting(0));
+  for (let i = 0; i < many; i++) {
+    const [ax, az] = meeting(i), [bx, bz] = meeting(i + 1), u = bx - ax, v = bz - az; // (each swells out past both its ends)
+    shape.bezierCurveTo(ax + .65 * v - .16 * u, az - .65 * u - .16 * v, bx + .65 * v + .16 * u, bz - .65 * u + .16 * v, bx, bz);
+  }
+  shape.closePath();
+  raised(g, shape, '#d9cf9c', 1.2 * pen);
+  edged(g, shape, INK, 1.1 * pen);
+  g.beginPath();
+  for (let far = r > 2.4 * curl ? r - 2.2 * curl : 0; far > -.5 * curl; far -= 1.7 * curl) {
+    const some = Math.max(1, Math.round((1.5 * far) / curl));
+    for (let i = 0; i < some; i++) {
+      const angle = .78 + (some > 1 ? (i / (some - 1) - .5) * 2.6 : 0) + .3 * chance(n + far + i), out = Math.max(.1 * r, far), cx = x + Math.cos(angle) * out, cz = z + Math.sin(angle) * out;
+      g.moveTo(cx + Math.cos(angle - 1.1) * .7 * curl, cz + Math.sin(angle - 1.1) * .7 * curl);
+      g.arc(cx, cz, .7 * curl, angle - 1.1, angle + 1.1);
+    }
+  }
+  g.lineWidth = .9 * pen;
+  g.strokeStyle = INK;
+  g.stroke();
 }
 /** the head of a pin that is stuck in the sheet */
 function pinhead(g: Pen, r: number, colour: string, lit: string): void {
@@ -53,97 +148,95 @@ function badge(g: Pen, mark: Parameters<typeof emblem>[1], ground: string, colou
 /** Saddle & Brass: a surveyor's chart, sepia on parchment, that has been folded to go into a pocket. */
 export const map: MapStyle = {
   land(g, piece, scale) {
-    const { box, trees } = piece, { thin } = scale;
-    const inked = (wide: number, colour = INK) => { g.strokeStyle = colour; g.lineWidth = wide * thin; g.stroke(); };
+    const { box } = piece, fine = scale.thin, pen = clamp(PEN, fine, BROADEST * fine);
+    const inked = (wide: number, colour = INK) => { g.strokeStyle = colour; g.lineWidth = wide * pen; g.stroke(); };
     g.lineCap = g.lineJoin = 'round';
     flood(g, box, GROUND[piece.kinds[0]]);
     for (const [kind, shape, edge] of laid(piece, scale)) {
-      filled(g, shape, GROUND[kind], thin / 2);
-      if (kind === 'none') within(g, shape, () => { for (const angle of [.8, -.8]) { hatched(g, box, 5 * thin, angle); inked(.8, FAINT); } });
+      filled(g, shape, GROUND[kind], fine / 2);
+      if (kind === 'none') within(g, shape, () => { hatched(g, box, 8 * pen, .8); inked(.8, 'rgba(74,40,16,.32)'); });
+      if (kind === 'wall') { within(g, shape, () => { hatched(g, box, 3 * pen, -.8); inked(1.1); }); edged(g, edge, INK, 2.4 * pen); }
+      if (kind === 'earth') dashed(g, edge, FAINT, 1.1 * pen, 1.1 * pen, 2.6 * pen);
       if (kind === 'water' || kind === 'lava') {
         within(g, shape, () => { // (lines along the shore, the fainter the farther out)
           for (const [far, wide] of [[6.6, .7], [4.4, .8], [2.4, 1]]) {
-            edged(g, edge, kind === 'water' ? 'rgba(52,84,92,.75)' : 'rgba(140,40,10,.8)', 2 * (far + wide) * thin);
-            edged(g, edge, GROUND[kind], 2 * far * thin);
+            edged(g, edge, kind === 'water' ? 'rgba(52,84,92,.75)' : 'rgba(140,40,10,.8)', 2 * (far + wide) * pen);
+            edged(g, edge, GROUND[kind], 2 * far * pen);
           }
         });
-        edged(g, edge, INK, 1.8 * thin);
+        edged(g, edge, INK, 1.8 * pen);
       }
-      if (kind === 'hedge' || kind === 'path' || kind === 'floor' || kind === 'rock' || kind === 'ochre') edged(g, edge, kind === 'path' || kind === 'floor' ? FAINT : INK, thin);
+      if (kind === 'hedge') within(g, shape, () => { // (leaves)
+        g.beginPath();
+        strewn(box, 5 * pen, 3 * pen, (x, z, n) => { const from = .3 + chance(n + 7) - .5; g.moveTo(x + 1.6 * pen * Math.cos(from), z + 1.6 * pen * Math.sin(from)); g.arc(x, z, 1.6 * pen, from, from + 2.1); });
+        inked(.8, FAINT);
+      });
+      if (kind === 'hedge' || kind === 'path' || kind === 'floor' || kind === 'rock' || kind === 'ochre') edged(g, edge, kind === 'path' || kind === 'floor' ? FAINT : INK, pen);
       if (kind === 'sand' || kind === 'rock') {
         g.fillStyle = FAINT;
-        within(g, shape, () => strewn(box, 5 * thin, 0, (x, z) => g.fillRect(x, z, 1.1 * thin, 1.1 * thin)));
+        within(g, shape, () => strewn(box, 5 * pen, 0, (x, z) => g.fillRect(x, z, 1.1 * pen, 1.1 * pen)));
       }
     }
-    strewn(box, 18, 12, (x, z, n) => { // (the parchment itself is not of one colour)
-      blot(g, x, z, 5 + chance(n + 2) * 14, n, .3);
-      g.fillStyle = chance(n + 3) > .5 ? 'rgba(168,112,44,.07)' : 'rgba(255,248,220,.16)';
-      g.fill();
-    });
-    if (!piece.level) {
-      g.strokeStyle = 'rgba(74,40,16,.62)';
-      strewn(box, 4.2 * thin, 6 * thin, (x, z, n) => { // (down the slope, the heavier the steeper it is, and on the side away from the light)
-        const [east, south] = piece.slopeAt(x, z), steep = Math.hypot(east, south);
-        if (steep < STEEP) return;
-        const away = Math.max(0, -(east + south) / steep) * .5, long = (3.4 + 2.6 * chance(n + 5)) * thin;
-        g.lineWidth = (.45 + Math.min(1, steep) * (.7 + away)) * thin;
-        g.beginPath();
-        g.moveTo(x, z);
-        g.lineTo(x - (east / steep) * long, z - (south / steep) * long);
-        g.stroke();
-      });
-    }
+    g.globalCompositeOperation = 'multiply';
+    veil(g, box, 5, (x, z) => { const much = stain(x, z); return [255 - 10 * much, 255 - 22 * much, 255 - 42 * much, 1]; });
+    g.globalCompositeOperation = 'source-over';
+    if (!piece.level) slopes(g, piece, Math.max(pen, HILLS * fine), Math.max(4, 8 * fine));
 
-    dashed(g, plan(builtOf(piece, 'pen')), FAINT, 1.2 * thin, 4 * thin, 3 * thin);
+    dashed(g, plan(builtOf(piece, 'pen')), FAINT, 1.2 * pen, 4 * pen, 3 * pen);
     const fields = plan(builtOf(piece, 'field'));
-    within(g, fields, () => { hatched(g, box, 5 * thin, 0, 5 * thin); g.setLineDash([1.5 * thin, 3.5 * thin]); inked(1.2, FAINT); g.setLineDash([]); });
-    dashed(g, fields, INK, 1.2 * thin, 4 * thin, 3 * thin);
-    roads(g, piece, INK, 1.3 * thin);
-    roads(g, piece, PAPER, -1.3 * thin);
+    within(g, fields, () => { hatched(g, box, 5 * pen, 0, 5 * pen); g.setLineDash([1.5 * pen, 3.5 * pen]); inked(1.2, FAINT); g.setLineDash([]); });
+    dashed(g, fields, INK, 1.2 * pen, 4 * pen, 3 * pen);
+    roads(g, piece, INK, 1.3 * pen);
+    roads(g, piece, PAPER, -1.3 * pen);
     for (const b of builtOf(piece, 'bridge', 'dock')) {
       filled(g, plan([b]), PAPER);
       upon(g, b, (long, wide) => { g.beginPath(); for (const side of [-wide, wide]) { g.moveTo(-long * 1.06, side); g.lineTo(long * 1.06, side); } inked(2.4); });
     }
 
-    for (const { x, z, r } of trees) { // (from above, for the chart is turned about: a curled edge all the way round)
-      const far = Math.max(r, 2.6 * thin);
-      g.beginPath();
-      round(6, (angle) => g.arc(x + Math.cos(angle) * far * .62, z + Math.sin(angle) * far * .62, far * .42, angle - 1.25, angle + 1.25), (x + z) % 1);
-      g.closePath();
-      g.fillStyle = '#d5cb95';
-      g.fill();
-      inked(1);
-    }
+    for (const { x, z, r } of piece.fewerTrees(18 * pen)) tree(g, x, z, Math.max(3.4 * pen, r * (.62 + .3 * chance(x * 5.3 + z * 2.9))), pen);
 
-    filled(g, plan(builtOf(piece, 'fence'), .4 * thin), INK);
-    for (const b of builtOf(piece, 'house')) house(g, b, '#e3c78e', thin);
+    filled(g, plan(builtOf(piece, 'fence'), .4 * pen), INK);
+    for (const b of builtOf(piece, 'house')) house(g, b, '#e3c78e', pen);
     for (const b of builtOf(piece, 'tent')) {
-      house(g, b, PAPER, thin);
+      house(g, b, PAPER, pen);
       upon(g, b, (long, wide) => { g.beginPath(); g.moveTo(-long, 0); g.lineTo(long, 0); g.moveTo(0, -wide); g.lineTo(0, wide); inked(1.4); });
     }
-    for (const b of builtOf(piece, 'engine')) house(g, b, '#b98a4a', thin);
-    filled(g, plan(builtOf(piece, 'wall', 'gate', 'brick'), .7 * thin), INK);
-    g.setLineDash([2, 1.2]);
-    for (const b of builtOf(piece, 'wall')) upon(g, b, (long, wide) => { g.beginPath(); g.moveTo(-long, 0); g.lineTo(long, 0); g.lineCap = 'butt'; g.lineWidth = Math.max(.7 * thin, wide * .7); g.strokeStyle = GROUND.grass; g.stroke(); });
+    for (const b of builtOf(piece, 'engine')) house(g, b, '#b98a4a', pen);
+    filled(g, plan(builtOf(piece, 'gate', 'brick'), .7 * pen), INK);
+    const walls = builtOf(piece, 'wall');
+    filled(g, plan(walls, -.7), INK, .7 + .7 * pen); // (so their corners are a little round)
+    g.lineCap = 'butt';
+    for (const b of walls) upon(g, b, (long, wide) => { // (the walk on top, and what throws its shadow over that)
+      const step = fine > .25 ? 4 : 2, every = (2 * long) / Math.max(1, Math.round((2 * long) / step));
+      g.beginPath();
+      g.moveTo(-long, 0);
+      g.lineTo(long, 0);
+      g.setLineDash([.62 * every, .38 * every]);
+      g.lineDashOffset = -.19 * every;
+      inked(Math.max(.7, (.7 * wide) / pen), GROUND.grass);
+    });
     g.setLineDash([]);
-    for (const b of builtOf(piece, 'gate')) upon(g, b, (long, wide) => { g.fillStyle = PAPER; g.fillRect(-long * .5, -wide - thin, long, 2 * wide + 2 * thin); });
+    g.lineDashOffset = 0;
+    g.lineCap = 'round';
+    for (const b of builtOf(piece, 'gate')) upon(g, b, (long, wide) => { g.fillStyle = PAPER; g.fillRect(-long * .5, -wide - pen, long, 2 * wide + 2 * pen); });
     for (const { x, z, halfX, halfZ } of builtOf(piece, 'tower')) {
-      const r = Math.max(halfX, halfZ) + thin;
+      const r = 1.3 * Math.max(halfX, halfZ) + pen;
       disc(g, x, z, r, INK);
       disc(g, x, z, r * .55, GROUND.grass);
     }
-    for (const b of builtOf(piece, 'keep')) house(g, b, '#c98f3f', 1.3 * thin);
-    dashed(g, plan(builtOf(piece, 'site')), RED, 1.6 * thin, 3 * thin, 2.4 * thin);
+    for (const b of builtOf(piece, 'keep')) house(g, b, '#c98f3f', 1.3 * pen);
+    dashed(g, plan(builtOf(piece, 'site')), RED, 1.6 * pen, 3 * pen, 2.4 * pen);
 
-    const apart = FOLD * thin, wide = 9 * thin, crease = [[0, 'rgba(90,50,14,0)'], [.48, 'rgba(90,50,14,.28)'], [.52, 'rgba(255,250,225,.6)'], [1, 'rgba(255,250,225,0)']] as const;
-    for (let x = Math.floor(box.minX / apart) * apart; x < box.maxX + wide; x += apart) {
-      g.fillStyle = linear(g, x - wide, 0, x + wide, 0, ...crease);
-      g.fillRect(x - wide, box.minZ - 1, 2 * wide, box.maxZ - box.minZ + 2);
-    }
-    for (let z = Math.floor(box.minZ / apart) * apart; z < box.maxZ + wide; z += apart) {
-      g.fillStyle = linear(g, 0, z - wide, 0, z + wide, ...crease);
-      g.fillRect(box.minX - 1, z - wide, box.maxX - box.minX + 2, 2 * wide);
-    }
+    const wide = 9 * fine;
+    /** the folds across one side of the piece, from `least` to `most`: seen from far off, only every other one is as deep as it is near by */
+    const folds = (least: number, most: number, each: (at: number, ...crease: Stop[]) => void) => {
+      for (let n = Math.floor(least / FOLD - .5); (n + .5) * FOLD < most + wide; n++) {
+        const deep = n % 2 ? clamp(1.5 - 2 * fine, .3, 1) : 1;
+        each((n + .5) * FOLD - wide, [0, 'rgba(90,50,14,0)'], [.48, `rgba(90,50,14,${.28 * deep})`], [.52, `rgba(255,250,225,${.6 * deep})`], [1, 'rgba(255,250,225,0)']);
+      }
+    };
+    folds(box.minX, box.maxX, (x, ...crease) => { g.fillStyle = linear(g, x, 0, x + 2 * wide, 0, ...crease); g.fillRect(x, box.minZ - 1, 2 * wide, box.maxZ - box.minZ + 2); });
+    folds(box.minZ, box.maxZ, (z, ...crease) => { g.fillStyle = linear(g, 0, z, 0, z + 2 * wide, ...crease); g.fillRect(box.minX - 1, z, box.maxX - box.minX + 2, 2 * wide); });
   },
 
   signs: {
