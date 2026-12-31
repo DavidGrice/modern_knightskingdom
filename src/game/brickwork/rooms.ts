@@ -41,6 +41,7 @@ const STYLES: Readonly<Record<string, Style>> = {
   stable: { floor: { boards: WOOD }, walls: onStone(WOOD), ceiling: WOOD, beams: WOOD[2] },
   hut: { floor: { boards: WOOD }, walls: onStone(DAUB), ceiling: ['#cfa73a', '#c59b30'], beams: WOOD[2] },
   tavern: { floor: { boards: WOOD }, walls: onStone(DAUB, 3), ceiling: WOOD, beams: WOOD[2] },
+  infirmary: { floor: { boards: WOOD }, walls: onStone(['#e8e4d8', '#dfdacb']), ceiling: WOOD, beams: WOOD[2] },
   storehouse: { floor: { boards: WOOD }, walls: onStone(WOOD), ceiling: WOOD, beams: WOOD[2] },
   'oc6094-2': { floor: { flags: ['#5f5b55', '#6a655e'] }, walls: () => OLD, ceiling: OLD, beams: OLD[2], door: null },
   c6_jail: { floor: { flags: ['#5f5b55', '#6a655e'] }, walls: () => OLD, ceiling: WOOD, beams: WOOD[2] },

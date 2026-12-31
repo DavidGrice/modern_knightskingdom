@@ -152,7 +152,8 @@ describe('what somebody speaks of', () => {
     expect(wishes(as('merchant', [hut, piece('m1', 'market_stall', { built: 0.4 })]))).toContain('Market Stall');
     expect(wishes(as('merchant', [hut, piece('m1', 'market_stall')]))).toBe('');
     expect(wishes(as('defender'))).toContain('Armory');
-    expect(wishes(as('defender', [], { loadout: 'bow' }))).toBe('');
+    expect(wishes(as('defender', [], { loadout: 'bow' }))).toMatch(/^When one of us is knocked down/);
+    expect(wishes(as('defender', [piece('i1', 'infirmary')], { loadout: 'bow' }))).toBe('');
     expect(wishes(as('miner'))).toContain('no bed');
     expect(wishes(as('miner', [bed]))).toContain('My bed');
     expect(wishes(as('miner', [hut]))).toBe('');

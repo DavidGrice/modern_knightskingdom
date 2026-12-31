@@ -6,7 +6,7 @@ import { levelFromXp, xpForLevel } from '@/game/data/ranks';
 import { tripDone, wellKept, type Lord } from '@/game/data/trips';
 import { JOB_BY_ID, JOBS } from '@/game/data/villagers';
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
-import { contentmentOf, type Realm } from '@/game/contentment';
+import { contentmentOf, courageOf, type Realm } from '@/game/contentment';
 import { orderFor } from '@/game/defenders';
 import { isFed } from '@/game/supper';
 import type { PlacedBuilding, Villager, VillagerJob } from '@/game/types';
@@ -35,7 +35,7 @@ export function contentWords(who: Villager, realm: Realm): string[] {
   const is = contentmentOf(who, realm);
   if (!is) return [];
   // (whoever has no trade has nothing to be faster at)
-  const faster = who.job === 'idle' ? '' : `: works ${percent(1 - wellKept(who, realm))} faster for it`;
+  const faster = who.job === 'idle' ? '' : who.job === 'defender' ? `: strikes ${percent(courageOf(who, realm) - 1)} harder for it` : `: works ${percent(1 - wellKept(who, realm))} faster for it`;
   return [is.has.length > 0 && `Content with ${listed(is.has)}${faster}.`, is.lacks.length > 0 && `Would like ${listed(is.lacks)}.`].filter((words): words is string => !!words);
 }
 

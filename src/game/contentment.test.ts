@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { audio } from '@/lib/audio';
 import { begin, game } from '@/testing/session';
-import { contentmentOf, contentTimes } from './contentment';
+import { contentmentOf, contentTimes, courageOf } from './contentment';
 import { HAPPENINGS } from './data/happenings';
 import { tripSeconds } from './data/trips';
 import { raidActive } from './directors/state';
@@ -27,12 +27,12 @@ beforeEach(() => {
 });
 
 describe('somebody is content', () => {
-  it('with what they have, and would like the rest; nobody asks a guard', () => {
+  it('with what they have, and would like the rest', () => {
     expect(contentmentOf(WAT, game())).toMatchObject({ has: [QUIET], lacks: [HUT, SUPPER, SEAT, FIRE, FEAST] });
     live({ buildings: [piece('hut', { owner: 'v1' }), piece('long_table'), piece('campfire')], villagers: [{ ...WAT, ateOn: 8 }, EDDA, ADA] });
     expect(contentmentOf(WAT, game())).toMatchObject({ has: [HUT, SUPPER, SEAT, FIRE, QUIET], lacks: [FEAST] });
     expect(contentmentOf(EDDA, game())).toMatchObject({ has: [SEAT, FIRE, QUIET], lacks: [HUT, SUPPER, FEAST] });
-    expect(contentmentOf(ADA, game())).toBeNull();
+    expect(contentmentOf({ id: 'nobody' }, game())).toBeNull();
   });
 
   it('with a hut only if it is theirs, and with nothing that is not built or stands elsewhere', () => {
@@ -93,7 +93,8 @@ describe('somebody is content', () => {
     live({ chronicle: [{ kind: 'feast', day: 7 }] });
     const merry = (day: number) => { worldEnv.dayCount = day; return [has(WAT), contentTimes(WAT, game())]; };
     expect([7, 9, 10].map(merry)).toEqual([[[QUIET, 'the last feast'], 0.94], [[QUIET, 'the last feast'], 0.94], [[QUIET], 0.99]]);
-    expect([has(TILDA), contentmentOf(ADA, game())]).toEqual([[QUIET], null]); // (it was not theirs)
+    worldEnv.dayCount = 7;
+    expect([has(TILDA), has(ADA)]).toEqual([[QUIET], ['the last feast']]); // (it was not Tilda's)
   });
 
   it('in a settlement without the player\'s supper and tables, which are not theirs', () => {
@@ -111,4 +112,19 @@ it('each of these things makes them a hundredth faster, a twentieth in all, and 
   live({ buildings: [piece('campfire'), piece('long_table'), piece('hut', { owner: 'v1' })], villagers: [{ ...WAT, ateOn: 9 }], chronicle: [] });
   expect(contentTimes(WAT, game())).toBeCloseTo(0.95, 6);
   expect(contentTimes(ADA, game())).toBe(1);
+});
+
+describe('a guard', () => {
+  const BED = 'a bed of their own', WARM = 'a fire to warm their hands at', HEALER = 'an infirmary';
+  it('asks for other things than the others, and strikes harder for each that is there', () => {
+    expect(contentmentOf(ADA, game())).toMatchObject({ has: [], lacks: [BED, 'a fire at night', HEALER, FEAST] });
+    expect(courageOf(ADA, game())).toBe(1);
+    live({ buildings: [piece('bed', { owner: 'g1' }), piece('campfire'), piece('infirmary', { x: 60 })], chronicle: [{ kind: 'feast', day: 8 }] });
+    expect(contentmentOf(ADA, game())).toMatchObject({ has: [BED, WARM, HEALER, 'the last feast'], lacks: [] });
+    expect(courageOf(ADA, game())).toBeCloseTo(1.11, 6);
+    // (one that is not finished helps nobody; a hut is not for guards)
+    live({ buildings: [piece('hut', { owner: 'g1' }), piece('infirmary', { built: 0.9 })], chronicle: [{ kind: 'raidLost', day: 9 }] });
+    expect(contentmentOf(ADA, game())!.has).toEqual([]);
+    expect(courageOf(ADA, game())).toBe(1);
+  });
 });

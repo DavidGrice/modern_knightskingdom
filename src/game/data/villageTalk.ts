@@ -173,4 +173,11 @@ export const TOPICS: Readonly<Record<string, (l: Life) => Saying[]>> = {
   ] : feast === 'missed' && supper === 'fed' ? [
     wish('Do you know what this place needs? A feast. With guests and flags and somebody who sings too loudly.', 'What would it take?', 'Ten dishes from your stores and a dry day. Stand by the fire before the evening comes, and blow your horn.', 'horn'),
   ] : []),
+
+  infirmary: ({ has, who }) => (has('infirmary') ? [
+    saying('Ottilie looked at my thumb. She said that I will keep it. I have been very fond of it ever since.', 'What was wrong with it?', 'A splinter. But it was a proud and terrible splinter.', 'herb'),
+    saying('The infirmary smells of herbs and clean linen. I walk by slowly, and I feel better before I am past it.', 'Then it works from the outside too.', 'I told Ottilie that. She wants me to pay for it.', 'herb'),
+  ] : who.job === 'defender' ? [
+    wish('When one of us is knocked down, there is nobody here who knows what to do. We put a hat over their face and wait.', 'I will build you an infirmary.', 'Then we will be on our feet again in half the time. And we can have our hats back.', 'herb'),
+  ] : []),
 };
