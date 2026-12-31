@@ -1,6 +1,7 @@
 // A guard's way up to a post on a tower or a castle's wall and down again: through no stone, never on the side of the foe,
 // and at no point through the air.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mulberry32 } from '@/lib/rng';
 import * as THREE from 'three';
 import { EYE_HEIGHT } from './data/world';
 import { BUILDABLE_BY_ID } from './data/buildables';
@@ -17,7 +18,7 @@ import { solidsIn } from './solids';
 import { useGameStore } from './store/gameStore';
 import type { CharacterConfig, PlacedBuilding, Villager } from './types';
 import { ladderOf, onTheWay, stillStands, type WayUp } from './wayUp';
-import { footing } from './walking';
+import { footing, notHeld, stopAtSolids, tellHeld } from './walking';
 import { onTheBank, setWaterworks } from './waterworks';
 import { plate } from '@/testing/ground';
 
@@ -33,6 +34,7 @@ beforeEach(() => {
   useGameStore.setState({ nodes: [], buildings: [] });
 });
 afterEach(() => {
+  vi.restoreAllMocks();
   layHomeGround(null);
   resetDefenders(new Set());
 });
@@ -57,6 +59,31 @@ const hasRoom = ({ x, y, z }: { x: number; y: number; z: number }) => (
 );
 /** how far before the post, as he looks out there, a spot is */
 const before = (post: Posted, { x, z }: { x: number; z: number }) => -(x - post.x) * Math.sin(post.yaw) - (z - post.z) * Math.cos(post.yaw);
+
+describe('the way to its foot', () => {
+  it('leads through the narrow yard round a Great Hall, to every wall and corner of the castle, and nothing stops him on it', () => {
+    for (const [x, z] of [[0, 0], [1, 0], [0, 1], [1, 1], [0.5, 0.5]]) {
+      useGameStore.setState({ keep: null, buildings: [] });
+      game().foundKeep(x, z, 0);
+      const parts = { ...Object.fromEntries(SIDES.map((s) => [s, s === 'n' ? 'gatehouse' : 'wall_crenel'])), ...Object.fromEntries(CORNERS.map((s) => [s, 'corner_turret'])), hall: 'great_hall' };
+      useGameStore.setState({ keep: { ...game().keep!, parts, built: Object.fromEntries(Object.keys(parts).map((s) => [s, 1])) } });
+      rebuildNav();
+      for (const socket of ['e', 's', 'w', ...CORNERS]) {
+        vi.spyOn(Math, 'random').mockImplementation(mulberry32(socket.length * 100 + x * 10 + z));
+        resetDefenders(new Set());
+        const { way } = manned(`keep:${socket}`), ds = registerDefender('g', x, 0, z - 20), held = notHeld();
+        ds.climb = null;
+        let seconds = 0;
+        for (; seconds < 40 && !ds.climb; seconds += DT) {
+          const from = { x: ds.x, z: ds.z };
+          pass(ds, way, 2, DT);
+          if (!ds.climb) tellHeld(held, ds, stopAtSolids(null, ds, from, GUARD.r), true, DT);
+        }
+        expect([x, z, socket, seconds < 40, held.met < 0.5]).toEqual([x, z, socket, true, true]);
+      }
+    }
+  });
+});
 
 describe('the way up', () => {
   it('to a tower goes from the ground to the post, through no stone, by its back or its side, whichever way it is turned', () => {
