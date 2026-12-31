@@ -1,11 +1,12 @@
 'use client';
 // A parley at Cedric's camp: what he offers a knight who has sworn to nobody, or to King Leo, and for his own man the errands of the
 // rebellion. He is none of the court, but a foe one can also fight there.
+import { CASTLE_QUEST } from '@/game/castleState';
 import { cedricFinalStandReady, startCedricDuel } from '@/game/cedricSiege';
 import { CEDRIC_WORLD } from '@/game/data/world';
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { KIND_FIGURE } from '@/game/data/enemies';
-import { useGameStore, type GameState } from '@/game/store/gameStore';
+import { activeQuestOf, useGameStore, type GameState } from '@/game/store/gameStore';
 import { audio } from '@/lib/audio';
 import Talk from './Talk';
 import { busyWith, errandTopics, type Topic } from './topics';
@@ -62,6 +63,7 @@ export default function Parley() {
       where={sworn ? 'War council' : WORLD_DESTINATION_BY_ID[CEDRIC_WORLD]?.name ?? "Cedric's camp"}
       who={{ name: 'Cedric the Bull', look: KIND_FIGURE.cedric }}
       words={sworn && st.war.ending ? 'There is my right hand. This crown is heavy, and it itches. What do you have for me?'
+        : sworn && activeQuestOf(st.completedQuests)?.id === CASTLE_QUEST ? "King Leo's knights climbed into my castle while I was out here. My own castle! I cannot even get at my other boots. Break that gate for me, and beat them out of there."
         : sworn ? 'There you are. The crown bleeds a little more every day, and you are going to help it along. What do you have for me?'
         : st.alliance === 'leo' ? "Still wearing that gilded fool's colors? Cast them off and swear to me, and every raider between here and the keep answers to you. Or draw your sword, and we settle it that way."
           : "Well, well. Leo's newest little knight, alone in my woods. You have iron in you, I will grant you that. So here is my offer: kneel to that gilded fool in his keep, or ride with me."}
