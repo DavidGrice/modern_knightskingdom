@@ -35,3 +35,20 @@ Pull request 419, from `claude/castle-interface`. The rules it follows are in `d
 - [ ] Open and close it ten times, also in a large world: it does not get slower.
 - [ ] With "stronger contrast" and with "less motion" switched on it can still be read and used.
 
+
+## 2. The great hall and its floor
+
+From `claude/great-hall`; it was draft 417 before. The rules it follows are in `docs/rules/mosaic.md`, "The hall in the keep".
+
+**How to see it:** load a game that has a Grand Keep, walk up to it and press E ("Enter the Keep"). The more levels your skills have, the more of the floor lies.
+
+**What to check**
+
+- [ ] Half a second after you come in for the first time, the stones of the floor fall into place from the middle outward. When you go out and in again they lie there at once.
+- [ ] Each stone is a real tile with its right side up: none is hollow, dark, or seen from the inside.
+- [ ] The floor is the one that the abilities window (K, "Floor") shows, the same way up as you look from the door to the throne. Another floor chosen there, while you stand in the hall, falls once the window is closed.
+- [ ] Seven tall windows fill with color from the foot up, as far as each skill has come, and are mirrored in the polished stones where they stand. The mirror goes along as you walk.
+- [ ] The gems of open talents shine and the others are dark knobs. You can walk over all of it, up the three steps to the throne, and nothing holds you.
+- [ ] The meadow does not show through the floor, and it does not rain or snow in the hall.
+- [ ] Watch the frame rate as you come in and as you turn round, on "Balanced" and on "Performance".
+- [ ] With "reduce motion" switched on in your system the stones lie there at once.
