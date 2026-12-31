@@ -52,7 +52,7 @@ export default function HUD({ saveProblem = null }: { saveProblem?: string | nul
   const them = (
     <div className={cls('hud-you', !you && 'gone')}>
       <You rests={away || !you} short={small} />
-      {rest && <Goods />}
+      {rest && !(small && building) && <Goods />}
       {touch && !open && <TouchMenu />}
     </div>
   );
@@ -83,7 +83,7 @@ export default function HUD({ saveProblem = null }: { saveProblem?: string | nul
             <div className="hud-event"><Events /></div>
             <div className="hud-side">
               {field && <Task short={small} folds={touch} />}
-              {rest && <Status problem={saveProblem} today={building && !small} short={small && !building} />}
+              {rest && <Status problem={saveProblem} today={building && !small} short={small} />}
               <Notices />
             </div>
           </div>

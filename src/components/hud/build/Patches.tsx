@@ -8,7 +8,10 @@ import { counted } from '@/lib/words';
 
 export function TakeDown() {
   // (the patch stays while one goes on: what is taken down by hand meanwhile, or battered, is no longer counted in it)
-  const { demolishRect: patch, demolishPreview } = useGameStore(), { demolishArea, setDemolishRect } = useGameStore.getState();
+  const patch = useGameStore((s) => s.demolishRect);
+  useGameStore((s) => s.buildings);
+  useGameStore((s) => s.buildingHp);
+  const { demolishPreview, demolishArea, setDemolishRect } = useGameStore.getState();
   if (!patch) return <p>Nothing is marked yet. Draw a patch over all that is to go, and here you see what you get back for it.</p>;
   const { ids, refund } = demolishPreview(), back = goodsWords(refund);
   return (
@@ -23,7 +26,11 @@ export function TakeDown() {
 }
 
 export function Water() {
-  const { digRect: patch, digPreview } = useGameStore(), { digArea, setDigRect } = useGameStore.getState();
+  const patch = useGameStore((s) => s.digRect);
+  useGameStore((s) => s.buildings);
+  useGameStore((s) => s.inventory);
+  useGameStore((s) => s.landTier);
+  const { digPreview, digArea, setDigRect } = useGameStore.getState();
   if (!patch) return <p>Nothing is marked yet. Draw a patch over the ground, and here you see what your diggers want for it.</p>;
   const { mode, cost, refund, fills, problem } = digPreview(), fill = mode === 'fill', across = `${Math.round(patch.maxX - patch.minX)} by ${Math.round(patch.maxZ - patch.minZ)} meters`;
   return (

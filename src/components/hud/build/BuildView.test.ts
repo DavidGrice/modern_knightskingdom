@@ -26,7 +26,7 @@ beforeEach(() => {
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
   useAppStore.setState({ settings: { ...settings, inputMode: 'keyboard' } });
   did.mockClear();
-  buildActs.now = Object.fromEntries(['turn', 'size', 'undo', 'look', 'near', 'snap'].map((name) => [name, (...how: unknown[]) => did(name, ...how)])) as never;
+  buildActs.now = Object.fromEntries(['turn', 'size', 'undo', 'look', 'near', 'snap', 'place'].map((name) => [name, (...how: unknown[]) => did(name, ...how)])) as never;
 });
 afterEach(() => { buildActs.now = null; vi.unstubAllGlobals(); useAppStore.setState({ settings }); });
 
@@ -81,9 +81,9 @@ describe('the list', () => {
     open({ unlocks: [], inventory: { stone: 99, iron_bar: 9 } });
     search('Jail Cell');
     press(/^Jail Cell/);
-    expect([game().buildSelection, held()]).toEqual([null, expect.stringContaining('You get it further on in the story.')]);
+    expect([game().buildSelection, pieces()[0].textContent]).toEqual([null, expect.stringContaining('You get it further on in the story.')]);
     act(() => { useGameStore.setState({ unlocks: ['smithing'] }); });
-    expect(held()).toContain('Build Guarded Treasury in the workshop first.');
+    expect(pieces()[0].textContent).toContain('Build Guarded Treasury in the workshop first.');
   });
 
   it("asks nothing for Richard's gift on the place he has marked, and its price once it stands", () => {
@@ -157,6 +157,52 @@ describe('the tools that draw a patch', () => {
     unmount();
     open({ destination: 'template-03' });
     expect(screen.getAllByRole('tab').map((it) => it.textContent)).toEqual(['Pieces', 'Blueprints', 'Take down']);
+  });
+});
+
+describe('on a phone', () => {
+  const phone = (more: Partial<GameState> = {}) => {
+    vi.stubGlobal('innerWidth', 390);
+    vi.stubGlobal('innerHeight', 664);
+    useAppStore.setState({ settings: { ...settings, inputMode: 'touch' } });
+    return open(more);
+  };
+  const listed = () => !!document.querySelector('.build-list');
+
+  it('has the list or what is in hand, so that the ground is to be seen', () => {
+    phone({ inventory: { wood: 40, stone: 40 } });
+    expect([listed(), !!document.querySelector('.build-held')]).toEqual([true, false]);
+    press(/^Campfire/);
+    expect([listed(), held()]).toEqual([false, expect.stringMatching(/^CampfireTap where it is to stand\./)]);
+    press('Put it away');
+    expect(listed()).toBe(true);
+    page('Take down');
+    expect([listed(), held()]).toEqual([false, expect.stringContaining('Draw your finger over all that is to go.')]);
+    act(() => game().setDemolishRect({ minX: -3, maxX: 3, minZ: -3, maxZ: 3 }));
+    expect(listed()).toBe(true);
+    press('Leave it');
+    press('Back to the list');
+    expect([listed(), game().buildTool]).toEqual([true, 'build']);
+  });
+
+  it('puts down by a button what a finger has laid', () => {
+    buildActs.ready = { many: 4, can: true };
+    phone({ buildSelection: 'stonewall', inventory: { stone: 99 } });
+    press('Build 4');
+    expect(did.mock.calls).toEqual([['place']]);
+    buildActs.ready = { many: 0, can: false };
+  });
+});
+
+describe('the list, whatever one does meanwhile', () => {
+  it('is as one has left it', () => {
+    open({ inventory: {} });
+    press('Walls');
+    fireEvent.click(screen.getByRole('switch', { name: 'Only what I have enough for' }));
+    act(() => game().setBuildTool('demolish'));
+    act(() => game().setBuildTool('build'));
+    expect([button('Walls').getAttribute('aria-pressed'), screen.getByRole('switch', { name: 'Only what I have enough for' }).getAttribute('aria-checked')]).toEqual(['true', 'true']);
+    expect(list().textContent).toContain('You can build none of these just now.');
   });
 });
 

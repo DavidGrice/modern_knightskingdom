@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import * as THREE from 'three';
 import { WORLD_HALF } from '@/game/data/world';
 import { buildCamState } from '@/game/buildCam';
+import { useGameStore } from '@/game/store/gameStore';
 import { playerState } from '@/game/playerState';
 import { groundYIn } from '@/game/ground';
 import { useWorldFrame } from '../world/useWorldFrame';
@@ -58,6 +59,13 @@ export function within(area: BuildArea, margin: number, x: number, z: number): {
 /** how near the view is after a press of a button: a step is a fourth nearer, or as much farther away */
 const NEAREST = 60, FARTHEST = 5;
 export const nearer = (zoom: number, way: 1 | -1): number => THREE.MathUtils.clamp(zoom * 1.25 ** way, FARTHEST, NEAREST);
+
+/** the fingers on the ground: two of them move the view, so nothing is laid by either as long as both have not been lifted */
+export const fingers = { many: false };
+/** so far two fingers have to turn about each other for the view to go a quarter round (radians) */
+const TWIST = 0.6;
+/** whether a finger on the ground lays something or draws there; with nothing in hand it moves the view */
+const isWanted = () => { const { buildSelection, blueprintSelection, movingBuilding, buildTool } = useGameStore.getState(); return !!(buildSelection || blueprintSelection || movingBuilding) || buildTool !== 'build'; };
 
 export function useBuildCamera({ gl, area, destination, keys }: {
   gl: THREE.WebGLRenderer;
@@ -112,7 +120,44 @@ export function useBuildCamera({ gl, area, destination, keys }: {
     let panning = false;
     let lastX = 0;
     let lastY = 0;
+    const down = new Map<number, { x: number; y: number }>();
+    let twist = 0;
+    const touchAction = el.style?.touchAction;
+    if (el.style) el.style.touchAction = 'none'; // (or the browser takes a finger's way over the ground for one of its own)
+    const between = () => { const [a, b] = [...down.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, far: Math.hypot(b.x - a.x, b.y - a.y), turned: Math.atan2(b.y - a.y, b.x - a.x) }; };
+    /** the ground goes with the finger, or the mouse, that has hold of it */
+    const pan = (dx: number, dy: number) => {
+      const az = azRef.current;
+      const perPx = 1 / zoomRef.current;
+      // screen-right and screen-up, expressed on the ground plane
+      const rx = Math.cos(az); const rz = -Math.sin(az);
+      const fx = -Math.sin(az); const fz = -Math.cos(az);
+      const c = center.current;
+      c.x -= rx * dx * perPx + fx * (-dy) * perPx / GROUND_FORESHORTEN;
+      c.z -= rz * dx * perPx + fz * (-dy) * perPx / GROUND_FORESHORTEN;
+    };
+    const byFinger = (e: PointerEvent) => {
+      const was = down.get(e.pointerId)!;
+      if (down.size === 1) {
+        if (!fingers.many && !isWanted()) pan(e.clientX - was.x, e.clientY - was.y);
+        down.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      } else if (down.size === 2) {
+        const before = between();
+        down.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        const now = between(), turned = now.turned - before.turned;
+        pan(now.x - before.x, now.y - before.y);
+        if (before.far > 0) setZoom((z) => THREE.MathUtils.clamp((z * now.far) / before.far, FARTHEST, NEAREST));
+        twist += Math.atan2(Math.sin(turned), Math.cos(turned));
+        if (Math.abs(twist) > TWIST) { const way = Math.sign(twist); setAzQuarter((q) => q + way); twist = 0; }
+      }
+    };
+    const lift = (e: PointerEvent) => { down.delete(e.pointerId); if (!down.size) fingers.many = false; };
     const onDown = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') {
+        down.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (down.size > 1) { fingers.many = true; twist = 0; }
+        return;
+      }
       if (e.button !== 1) return;
       e.preventDefault();           // middle click is a browser autoscroll otherwise
       panning = true;
@@ -121,23 +166,16 @@ export function useBuildCamera({ gl, area, destination, keys }: {
       el.setPointerCapture?.(e.pointerId);
     };
     const onMove = (e: PointerEvent) => {
+      if (down.has(e.pointerId)) { byFinger(e); return; }
       if (!panning) return;
       const dx = e.clientX - lastX;
       const dy = e.clientY - lastY;
       lastX = e.clientX;
       lastY = e.clientY;
-      const az = azRef.current;
-      const perPx = 1 / zoomRef.current;
-      // screen-right and screen-up, expressed on the ground plane
-      const rx = Math.cos(az); const rz = -Math.sin(az);
-      const fx = -Math.sin(az); const fz = -Math.cos(az);
-      const c = center.current;
-      // grab-the-ground: the camera moves AGAINST the drag, so the point under
-      // the cursor stays under the cursor
-      c.x -= rx * dx * perPx + fx * (-dy) * perPx / GROUND_FORESHORTEN;
-      c.z -= rz * dx * perPx + fz * (-dy) * perPx / GROUND_FORESHORTEN;
+      pan(dx, dy);
     };
     const onUp = (e: PointerEvent) => {
+      if (down.has(e.pointerId)) { lift(e); return; }
       if (e.button !== 1 || !panning) return;
       panning = false;
       el.releasePointerCapture?.(e.pointerId);
@@ -146,11 +184,15 @@ export function useBuildCamera({ gl, area, destination, keys }: {
     el.addEventListener('pointerdown', onDown);
     el.addEventListener('pointermove', onMove);
     el.addEventListener('pointerup', onUp);
+    el.addEventListener('pointercancel', lift);
     el.addEventListener('auxclick', onAux);
     return () => {
       el.removeEventListener('pointerdown', onDown);
       el.removeEventListener('pointermove', onMove);
       el.removeEventListener('pointerup', onUp);
+      el.removeEventListener('pointercancel', lift);
+      fingers.many = false;
+      if (el.style) el.style.touchAction = touchAction;
       el.removeEventListener('auxclick', onAux);
     };
   }, [gl]);
@@ -167,10 +209,12 @@ export function useBuildCamera({ gl, area, destination, keys }: {
     // picture disagree about which way is forward.
     const fx = -Math.sin(az); const fz = -Math.cos(az);
     const rx = Math.cos(az); const rz = -Math.sin(az);
-    if (keys.current['KeyW'] || keys.current['ArrowUp']) { c.x += fx * pan; c.z += fz * pan; }
-    if (keys.current['KeyS'] || keys.current['ArrowDown']) { c.x -= fx * pan; c.z -= fz * pan; }
-    if (keys.current['KeyA'] || keys.current['ArrowLeft']) { c.x -= rx * pan; c.z -= rz * pan; }
-    if (keys.current['KeyD'] || keys.current['ArrowRight']) { c.x += rx * pan; c.z += rz * pan; }
+    // (in the list the arrows go from one thing to the next)
+    const arrow = (code: string) => keys.current[code] && !document.activeElement?.closest('.build-list');
+    if (keys.current['KeyW'] || arrow('ArrowUp')) { c.x += fx * pan; c.z += fz * pan; }
+    if (keys.current['KeyS'] || arrow('ArrowDown')) { c.x -= fx * pan; c.z -= fz * pan; }
+    if (keys.current['KeyA'] || arrow('ArrowLeft')) { c.x -= rx * pan; c.z -= rz * pan; }
+    if (keys.current['KeyD'] || arrow('ArrowRight')) { c.x += rx * pan; c.z += rz * pan; }
     // pan is clamped around the active region (home, or a claimed template
     // plot far from world origin) rather than a fixed world-origin box, or
     // panning away from home would immediately snap back toward (0,0)

@@ -85,7 +85,7 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 
 ## Windows, words and controls
 
-- With a gamepad there is no way to give guards orders, record a foe, change the camera, mark enemies or build; on a touch screen none to record a foe or to change the camera. The view from above cannot be moved with a finger. (`data/gamepadInput.ts`, `hud/TouchMenu.tsx`, `build/useBuildCamera.ts`)
+- With a gamepad there is no way to give guards orders, record a foe, change the camera, mark enemies or build; on a touch screen none to record a foe or to change the camera. (`data/gamepadInput.ts`, `hud/TouchMenu.tsx`)
 - A controller that the browser does not list first does nothing. (`combat/CombatController.tsx`)
 - The travel map shows no picture of the six challenge grounds. (`data/worlds.ts`)
 - The names of friends show through walls and hills. (`fps/aimReadout.ts`)

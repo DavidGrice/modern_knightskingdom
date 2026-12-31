@@ -4,11 +4,11 @@ import { Button, Line, Part } from '@/components/ui/kit';
 import { LAND_TIERS, MAX_LAND_TIER } from '@/game/data/buildables';
 import { homeVillagers, MAX_VILLAGERS, villagerRequirement } from '@/game/data/villagers';
 import { useGameStore } from '@/game/store/gameStore';
-import { isHomeBuilding } from '@/game/types';
+import { isBuilt, isHomeBuilding } from '@/game/types';
 import { counted } from '@/lib/words';
 
 export default function Land() {
-  const tier = useGameStore((s) => s.landTier), gold = useGameStore((s) => s.inventory.gold ?? 0), built = useGameStore((s) => s.buildings.filter(isHomeBuilding).length), people = useGameStore((s) => homeVillagers(s.villagers).length), { buyLand } = useGameStore.getState();
+  const tier = useGameStore((s) => s.landTier), gold = useGameStore((s) => s.inventory.gold ?? 0), built = useGameStore((s) => s.buildings.filter((b) => isHomeBuilding(b) && isBuilt(b)).length), people = useGameStore((s) => homeVillagers(s.villagers).length), { buyLand } = useGameStore.getState();
   const land = LAND_TIERS[tier], next = tier < MAX_LAND_TIER ? LAND_TIERS[tier + 1] : null, wants = people < MAX_VILLAGERS ? villagerRequirement(people + 1).buildings : null;
   return (
     <>

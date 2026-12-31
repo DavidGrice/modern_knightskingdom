@@ -65,7 +65,7 @@ export function helpSteps(b: Bindings, device: InputDevice): Step[] {
     {
       title: 'Build your homestead',
       mark: 'keep',
-      body: `${build} for the build view, the land seen from above. Choose a piece on the right, point where it is to stand and hold ${touch ? 'your finger there' : 'left-click'}: what shows green will stand, what shows red will not.${touch ? '' : ' R turns it, and a right-click takes a piece away again for a part of what it cost.'} Begin with a campfire and a workbench; everything else grows from there.`,
+      body: `${build} for the build view, the land seen from above. Choose a piece on the right, ${touch ? 'tap where it is to stand and press the button that builds it' : 'point where it is to stand and hold left-click'}: what shows green will stand, what shows red will not.${touch ? ' Two fingers move, turn and zoom the view.' : ' R turns it, and a right-click takes a piece away again for a part of what it cost.'} Begin with a campfire and a workbench; everything else grows from there.`,
     },
     {
       title: 'Gear up for combat',
@@ -78,7 +78,7 @@ export function helpSteps(b: Bindings, device: InputDevice): Step[] {
     {
       title: 'Lead your side',
       mark: 'marked',
-      body: `${touch ? 'While there are enemies about, the button with the chevron marks' : `Press ${on('mark')}${keys ? ' or the middle mouse button' : ' on the keyboard'} to mark`} those you can see. For a while each of them shines through hills and walls, and your side knows where they are: your defenders, your companion and your siege engines go for them first, and before all others for the one you looked at.${keys ? ` How your defenders fight is what you order: hold ${on('tactics')} and point at one of the orders with the mouse.` : ''}`,
+      body: `${touch ? 'While there are enemies about, the button with the chevron marks' : `Press ${on('mark')}${keys ? ' or the middle mouse button' : ' on the keyboard'} to mark`} those you can see. For a while each of them shines through hills and walls, and your side knows where they are: your defenders, your companion and your siege engines go for them first, and before all others for the one you looked at.${keys ? ` How your defenders fight is what you order: hold ${on('tactics')} and point at one of the orders with the mouse.` : touch ? ' How your defenders fight is what you order, with the button that has a flag.' : ''}`,
     },
   ];
 }

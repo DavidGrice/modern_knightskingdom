@@ -30,7 +30,7 @@ const SCALE_MAX = 2.0;
 
 type Quarter = 0 | 1 | 2 | 3;
 
-export function useBuildHotkeys({ rotRef, freeYawRef, setRot, setFreeYaw, setFreeScale, setAzQuarter, setZoom, undoLast }: {
+export function useBuildHotkeys({ rotRef, freeYawRef, setRot, setFreeYaw, setFreeScale, setAzQuarter, setZoom, undoLast, place }: {
   rotRef: MutableRefObject<Quarter>;
   freeYawRef: MutableRefObject<number>;
   setRot: Dispatch<SetStateAction<Quarter>>;
@@ -39,12 +39,15 @@ export function useBuildHotkeys({ rotRef, freeYawRef, setRot, setFreeYaw, setFre
   setAzQuarter: Dispatch<SetStateAction<number>>;
   setZoom: Dispatch<SetStateAction<number>>;
   undoLast: () => void;
+  place: () => void;
 }) {
   const acts: BuildActs = {
     // where nothing snaps to the grid it turns a little at a time. (Wrapped at a full turn, so that a piece spun right round is told
     // from no other.)
+    // (a blueprint only ever goes by quarters)
     turn: (far) => {
-      if (useGameStore.getState().freeformBuild) setFreeYaw((y) => (y + (far ? Math.PI / 2 : FINE_YAW_STEP)) % (Math.PI * 2));
+      const { freeformBuild, blueprintSelection } = useGameStore.getState();
+      if (freeformBuild) setFreeYaw((y) => (y + (far || blueprintSelection ? Math.PI / 2 : FINE_YAW_STEP)) % (Math.PI * 2));
       else setRot((r) => (((r + 1) % 4) as Quarter));
     },
     size: (way, far) => {
@@ -52,6 +55,7 @@ export function useBuildHotkeys({ rotRef, freeYawRef, setRot, setFreeYaw, setFre
       setFreeScale((s) => THREE.MathUtils.clamp(Math.round((s + way * (far ? SCALE_SHIFT_STEP : SCALE_STEP)) * 100) / 100, SCALE_MIN, SCALE_MAX));
     },
     undo: undoLast,
+    place,
     look: (way) => setAzQuarter((q) => q + way),
     near: (way) => setZoom((z) => nearer(z, way)),
     snap: () => {
@@ -69,7 +73,7 @@ export function useBuildHotkeys({ rotRef, freeYawRef, setRot, setFreeYaw, setFre
   latest.current = acts;
   useEffect(() => {
     const own: BuildActs = {
-      turn: (far) => latest.current.turn(far), size: (way, far) => latest.current.size(way, far), undo: () => latest.current.undo(),
+      turn: (far) => latest.current.turn(far), size: (way, far) => latest.current.size(way, far), undo: () => latest.current.undo(), place: () => latest.current.place(),
       look: (way) => latest.current.look(way), near: (way) => latest.current.near(way), snap: () => latest.current.snap(),
     };
     buildActs.now = own;

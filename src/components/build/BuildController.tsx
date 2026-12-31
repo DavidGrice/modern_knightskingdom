@@ -26,7 +26,8 @@ import { snapsAsWall, wallSnap } from '@/game/walls';
 import { snapDigRect } from '@/game/waterworks';
 import { WORLD_HALF } from '@/game/data/world';
 import type { ItemId } from '@/game/types';
-import { CAM_BACK, CAM_H, buildArea, useBuildCamera } from './useBuildCamera';
+import { CAM_BACK, CAM_H, buildArea, fingers, useBuildCamera } from './useBuildCamera';
+import { buildActs } from '@/game/buildActs';
 import { useBuildHotkeys } from './useBuildHotkeys';
 import { useHeldKeys } from '../fps/input/useHeldKeys';
 import BuildGhost, { type InHand, type Proposed } from './BuildGhost';
@@ -165,7 +166,7 @@ export default function BuildController() {
   // the camera rig and the keyboard (CLN-27: useBuildCamera.ts, useBuildHotkeys.ts) — the camera first, so that its
   // frame loop still runs before hold-to-place below, as the two halves of one loop did
   const { camRef, center, zoom, setZoom, setAzQuarter } = useBuildCamera({ gl, area, destination, keys });
-  useBuildHotkeys({ rotRef, freeYawRef, setRot, setFreeYaw, setFreeScale, setAzQuarter, setZoom, undoLast });
+  useBuildHotkeys({ rotRef, freeYawRef, setRot, setFreeYaw, setFreeScale, setAzQuarter, setZoom, undoLast, place: () => place() });
 
   // adopt the rotation of a picked-up piece — including a freeform one's true
   // facing, so a piece you angled by hand comes back at exactly that angle the
@@ -188,6 +189,8 @@ export default function BuildController() {
     const up = (e: PointerEvent) => {
       if (e.button !== 0) return;
       mouseDown.current = false;
+      // (what a finger has laid stays, until it is put down by a button)
+      if (e.pointerType === 'touch') { dragRaw.current = null; rowAnchor.current = null; setDragRect(null); return; }
       dragRaw.current = null;
       rowAnchor.current = null;
       setRowCells([]);
@@ -205,6 +208,7 @@ export default function BuildController() {
     holdTime.current = 0;
     setPlaceFrac(0);
   }, [selection, blueprintSelection, moving]);
+  useEffect(() => { setRowCells([]); }, [selection, blueprintSelection, moving, buildTool, useRot]);
   useEffect(() => { setLaid(null); }, [selection, blueprintSelection, moving, useYaw, useScale]);
 
   useWorldFrame((_, dt) => {
@@ -393,6 +397,19 @@ export default function BuildController() {
   const blueprintAffordable = blueprintEval ? canAfford(blueprintEval.cost) : false;
   const blueprintValid = !!blueprintEval?.valid && blueprintAffordable;
 
+  /** all that is shown is put down, for a finger that has laid it there */
+  function place() {
+    if (!ghost) return;
+    if (moving) { if (valid) finishMove(ghost.x, ghost.z, useRot, useYaw, useScale); return; }
+    const stands = blueprintSelection ? placeBlueprintAt(blueprintSelection, ghost.x, ghost.z, useRot)
+      : rowCells.length > 1 ? !!activeType && placeRow(activeType, rowCells, useRot) > 0
+        : !!activeType && placeBuilding(activeType, ghost.x, ghost.z, useRot, useYaw, useScale);
+    if (stands) setLaid(ghost);
+    setRowCells([]);
+  }
+  const stand = rowPreview.length > 1 ? rowPreview.filter(({ ok }) => ok).length : (blueprint ? blueprintValid : valid) ? 1 : 0;
+  useEffect(() => { buildActs.ready = { many: stand, can: stand > 0 }; }, [stand]);
+
   /** nothing is shown where something has just been set down, for as long as nothing else may stand there */
   const rests = same(ghost, laid) && !(blueprint ? blueprintValid : valid);
   // the piece in hand, where it would stand now. (The run's own pieces have the one it begins with among them.)
@@ -431,6 +448,13 @@ export default function BuildController() {
         visible={false}
         onPointerMove={(e) => {
           const raw = { x: e.point.x, z: e.point.z };
+          if (fingers.many) { // (a second one has come down: they move the view, and lay nothing)
+            rowAnchor.current = null;
+            dragRaw.current = null;
+            setRowCells([]);
+            setDragRect(null);
+            return;
+          }
           if (rowAnchor.current) {
             // the ghost stays parked on the anchor while a run is being drawn;
             // the drag is now steering the LENGTH, not the position
@@ -468,6 +492,16 @@ export default function BuildController() {
             setDigRect(null);
             return;
           }
+          // A finger is over nothing before it comes down, and hides what is under it: it lays the piece there, or a row of them, and
+          // a button puts them down (`place`).
+          if (e.pointerType === 'touch') {
+            const spot = fingers.many ? null : snapPoint(e.point);
+            if (!spot) return;
+            moveGhost(spot);
+            setRowCells([]);
+            if (rowCapable) rowAnchor.current = spot;
+            return;
+          }
           // relocating an already-built piece has no "pop into being" moment
           // to soften, so the move tool stays an instant click, not a hold
           if (moving) {
@@ -493,6 +527,7 @@ export default function BuildController() {
         onPointerUp={(e) => {
           if (e.button !== 0) return;
           mouseDown.current = false;
+          if (e.pointerType === 'touch' && !marqueeTool) { rowAnchor.current = null; return; }
           if (rowAnchor.current) {
             const cells = rowCells;
             rowAnchor.current = null;

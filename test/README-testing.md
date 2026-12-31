@@ -165,6 +165,24 @@ From `claude/castle-talk`. The rules they follow are in `docs/rules/interface.md
 - [ ] With only a gamepad, and with only the keyboard: every button can be reached, long words can be scrolled, and Escape or B closes the window.
 - [ ] Open and close the travel map and the looks ten times each: it does not get slower.
 
+## 9. The build view, the wheel of orders and the travel map's places
+
+From `claude/castle-build`. The rules they follow are in `docs/rules/interface.md`. With them the last of the old stylesheets are gone, but for the buttons of a touch screen, which come next. The frames no longer take on the colors of the house you have sworn to: only the old look did that.
+
+**How to see them:** press B at home, or the hammer on a touch screen. Hold T while you have a defender, or press the flag on a touch screen. The travel map opens at the signpost.
+
+**What to check**
+
+- [ ] The list at the right and what is in hand at the upper left, in all eight styles, at 1600 x 900 and 1024 x 768: nothing lies on anything else, two pieces stand beside each other at least, and the chips for the day and the walls stay clear of the list.
+- [ ] Each piece shows its picture, what it takes, or what it waits for. The search finds pieces of every kind, and "Only what I have enough for" is right.
+- [ ] Hold the left button to lay a piece, Shift and drag to lay a row of walls, R turns, F leaves the grid, [ and ] make it smaller and larger, U takes the last one back, Q and E go round the view. Each has a button as well, but Q.
+- [ ] The arrow keys move the view, but not while the list has the keyboard: there they go from tab to tab.
+- [ ] Take down (X) and Dig (G): draw a patch, and nothing happens until you press the button in the list, which says what you get or pay.
+- [ ] Blueprints can be saved, laid, turned and thrown away. The page "Land" sells the next deed.
+- [ ] On a phone, upright and sideways: either the list or what is in hand is there, and the ground can be seen. A tap lays a piece, a finger drawn along lays a row of walls, and "Build it" puts it down. Two fingers move, turn and zoom the view, and one finger does it with nothing in hand. A tap on a piece that stands opens its window. **This way of building is new, and nobody has tried it on a real phone.**
+- [ ] The wheel: held open, the mouse points at one of the five orders and the middle tells what it does. On a touch screen a tap gives the order. It fits on a phone held sideways, and goes away when you pause, open a window or leave.
+- [ ] The travel map has the places where the plan of the one realm has them, with the sea all round: the homestead in the middle, the Frozen Pass in the north, the Sister Keep in the south, the Old Ruins in the west and the Tourney Grounds in the east.
+
 ## Mended while testing
 
 Nothing yet.

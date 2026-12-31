@@ -117,7 +117,7 @@ describe('what gives way', () => {
     sized(WINDOWS[fold]);
     render(h(HUD));
     act(() => useGameStore.setState({ buildMode: true }));
-    expect(there()).toBe(BUILDING);
+    expect(there()).toBe(day ? BUILDING : BUILDING.replace('goods ', '')); // (the list tells what one has enough for)
     expect(document.querySelector<HTMLElement>('.hud-tidings')!.dataset.view).toBe('above');
     expect(rest()).toBe(true);
     expect(status()!.includes('Day 1, ')).toBe(day); // (the map that says it is not there; in a small window there is no room)

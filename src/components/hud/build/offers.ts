@@ -12,7 +12,7 @@ export const KINDS: readonly { id: Kind; name: string; mark: MarkName }[] = [
   { id: 'walls', name: 'Walls', mark: 'gate' }, { id: 'bricks', name: 'Bricks', mark: 'stone' },
   { id: 'decor', name: 'Windows, decor', mark: 'flower' }, { id: 'castle', name: 'Towers, roofs', mark: 'flag' },
 ];
-export const markOf = ({ category }: Buildable): MarkName => KINDS.find(({ id }) => id === category)!.mark;
+export const markOf = ({ category, mark }: Buildable): MarkName => mark ?? KINDS.find(({ id }) => id === category)!.mark;
 
 /** Why a piece cannot be had yet, or null if it can. One that belongs to a real set is there once that set has been built in the
  *  workshop, one that a challenge of Richard's gives once it has, and the castle's foundation at home alone. */

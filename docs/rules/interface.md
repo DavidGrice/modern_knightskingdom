@@ -20,7 +20,7 @@ Only the buttons of a touch screen are not made of the kit yet (`TouchControls`,
 - Every good has a mark (`mark` in `src/game/data/items.ts`), and what it is for is said in one place (`src/game/data/goodsUses.ts`).
 - A thing of the game that is to be seen in a window (a weapon, a face) stands in a `View` (`components/hud/shared/View.tsx`): a small canvas of its own with the light of the style that is worn, which draws only when what is in it asks for it. Whatever turns by itself in it stands still for whoever wants less motion (`calm()`).
 - A window that shows one thing and nothing else, such as the large map, is `filled`: the thing goes right up to the frame, the title is only read out, and the button to close it lies over the thing. How far a style's frame reaches in is its measure `--pad-frame`.
-- A gamepad finds its buttons, and each choice of a `Seg`, by the class `game-window`. Do not give a new window the class `game-panel`: the older stylesheets paint that one.
+- A gamepad finds its buttons, and each choice of a `Seg`, by the class `game-window`.
 
 ## Screens
 - No emoji: the marks are in `src/lib/marks.ts` and drawn by `ui/icons/Icon`. No `title=` tooltips. No `confirm` or `alert`: use `ask({...})`.
@@ -35,7 +35,7 @@ Only the buttons of a touch screen are not made of the kit yet (`TouchControls`,
 
 ## Parts and styles
 - A new part of the kit goes into the gallery too (`Gallery.tsx`). On the development server: `/kit?style=brick`.
-- A new style is a row in `skins/rows.ts`, a line in `skins/load.ts`, and a folder with `index.ts`, `cover.ts`, `skin.css` and its ornaments as `.svg`. Its CSS and typefaces load only when it is worn, or shown on the shelf of styles in the options. Any style can be looked at with `?style=<id>`; a player can choose only the rows with `open: true`. As long as there are old windows, an open style must also be in `LANES` (`components/ui/UiTheme.tsx`) and in `styles/kk-lanes.css`.
+- A new style is a row in `skins/rows.ts`, a line in `skins/load.ts`, and a folder with `index.ts`, `cover.ts`, `skin.css` and its ornaments as `.svg`. Its CSS and typefaces load only when it is worn, or shown on the shelf of styles in the options. Any style can be looked at with `?style=<id>`; a player can choose only the rows with `open: true`.
 - A style also paints with a brush, on canvases: `cover` (the front door) and `stones` (the mosaics; `stones.ts` in its folder: seven colors, the bed, a rim, one stone and an empty place). `skins/paint.ts` has the strokes they share. `skins/stones.test.ts` holds that the seven can be told apart and that a stone looks the same every time.
 - What is worn: `skins/worn.ts` (`useWorn`, `wear`). A style is loaded in an effect, never while something renders.
 

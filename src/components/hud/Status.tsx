@@ -41,7 +41,8 @@ function Orders() {
 
 const Fps = () => <Chip mark="cog">{useReading(() => Math.round(fpsMeter.value), 250)} FPS</Chip>;
 
-/** `problem`: why the game is not saved, if it is not. `today`: whether the day and the hour are told here. `short`: how the
+/** `problem`: why the game is not saved, if it is not. `today`: whether the day and the hour are told here, in the view from above: how the defenders
+ *  stand is of no use there, and the list has the room. `short`: how the
  *  walls and the defenders stand is left out. */
 export default function Status({ problem, today, short }: { problem: string | null; today: boolean; short: boolean }) {
   const home = useGameStore((s) => !s.destination) && !short, fps = useAppStore((s) => s.settings.showFps);
@@ -50,7 +51,7 @@ export default function Status({ problem, today, short }: { problem: string | nu
       {today && <Today />}
       {problem && <Chip mark="warn" role="status">Not saved: {problem}. Trying again</Chip>}
       {home && <SoundWalls />}
-      {home && <Orders />}
+      {home && !today && <Orders />}
       {fps && <Fps />}
     </div>
   );

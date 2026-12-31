@@ -11,7 +11,9 @@ export interface BuildActs {
   look: (way: 1 | -1) => void;
   /** nearer (1), or farther away (-1) */
   near: (way: 1 | -1) => void;
+  /** puts down what is in hand where it is shown, for whoever has no button to hold there: a finger. (All of a row, if one is laid.) */
+  place: () => void;
   /** whether things snap to the grid, changed over */
   snap: () => void;
 }
-export const buildActs: { now: BuildActs | null } = { now: null };
+export const buildActs: { now: BuildActs | null; /** how many pieces `place` would put down, and whether it can */ ready: { many: number; can: boolean } } = { now: null, ready: { many: 0, can: false } };
