@@ -1,19 +1,23 @@
 'use client';
 // The ground everyone in the world stands on, and the one place that says how high it is.
 //
-// There are two pieces of it. The homestead is flat, at 0, but for its raised land (components/world/TerrainRegions.tsx).
-// The place the player is visiting brings its own (TemplateWorld.tsx): a world's bake, the Crypt's floors, the arena's
-// sand. It may bring two, one over the other, as a hill with a mine under it does. Whoever draws a piece lays it here once
-// it stands, as the group that holds the ground AND NOTHING ELSE: anything else in that group lifts whoever walks into it
-// onto its top.
+// The homestead is flat, at 0, but for its raised land (components/world/TerrainRegions.tsx). Round it lies the open country,
+// which is worked out (realm/country.ts), and in that the places of the realm, each in a square of its own (realm/plan.ts) and
+// with a land of its own: all of these are laid at the same time, and whoever goes from one to the next goes from one ground onto
+// the other. The places behind a door (the Crypt's floors, the arena's sand, a challenge ground) bring theirs when the player
+// comes in. A place may bring two pieces, one over the other, as a hill with a mine under it does. Whoever draws a piece lays it
+// here once it stands, as the group that holds the ground AND NOTHING ELSE: anything else in that group lifts whoever walks into
+// it onto its top.
 //
 // A leaf: three, data tables and the index. The store reads it (slices/buildSlice.ts), so nothing here may lead back to
 // the store. These functions lived in TemplateWorld.tsx once, whose imports do, and the game crashed on its first page
 // ("Cannot access 'useGameStore' before initialization").
 import * as THREE from 'three';
 import { BATTLE_DOME, STORM_WORLD } from './data/world';
-import { isOpenWorld, isOwnPlace, TEMPLATE_ARRIVAL_SPAWN } from './data/worlds';
+import { isOwnPlace, TEMPLATE_ARRIVAL_SPAWN } from './data/worlds';
 import { indexGround, overlaid, type GroundIndex, type Survey } from './groundIndex';
+import { countryMeets, countryY } from './realm/country';
+import { boxOf, HOME_REACH, inRealm, LOTS, lotOf, placeOn } from './realm/plan';
 import { valleyFrom, type Valley } from './valley';
 
 /** a piece of ground, sorted when it is first asked about */
@@ -21,9 +25,16 @@ interface Laid { root: THREE.Object3D; index?: GroundIndex }
 const sorted = (laid: Laid | null): GroundIndex | null => (laid ? (laid.index ??= indexGround(laid.root)) : null);
 
 let home: Laid | null = null;
-/** the place being visited. `over`: a second piece of ground that lies over the first, the hill over a mine */
-interface Place { region: string; ground: Laid | null; over: Laid | null; valley?: Valley | null; plain?: number | null }
+/** The land of a place. `over`: a second piece of ground that lies over the first, the hill over a mine. `lastY`: the last height
+ *  found there: what stands past the edge of the ground is held at it, for the ground there is metres up a hillside, and 0 is a
+ *  fall through the bottom of the map */
+interface Place { region: string; ground: Laid | null; over: Laid | null; lastY: number; valley?: Valley | null }
+/** those of the realm's places whose land is laid */
+const lands = new Map<string, Place>();
+/** the one the player is in, once its land is laid; none while they are at home or out in the open country */
 let visited: Place | null = null;
+/** the place they are in, laid or not (standIn) */
+let here: string | null = null;
 
 // ---- what changed ----
 
@@ -53,17 +64,23 @@ export function layHomeGround(root: THREE.Object3D | null): void {
 /** The ground's height on the homestead: 0, but on its raised land. That land is sunk into the meadow all round its foot
  *  (data/terrainRegions.ts's DOWNS_SINK), and where it lies below 0 it is the meadow one stands on. */
 export function homeGroundY(x: number, z: number): number {
-  return Math.max(0, sorted(home)?.heightAt(x, z) ?? 0);
+  return atHome(x, z) ? Math.max(0, sorted(home)?.heightAt(x, z) ?? 0) : outsideY(x, z);
+}
+const atHome = (x: number, z: number): boolean => Math.abs(x) <= HOME_REACH && Math.abs(z) <= HOME_REACH;
+
+/** ...and past the edge of it: the open country, or the land of the place whose square that spot is in. Where that is not laid
+ *  yet there is what the country is level with there. */
+function outsideY(x: number, z: number): number {
+  const place = placeOn(x, z);
+  if (!place) return countryY(x, z);
+  const land = lands.get(place);
+  return land ? heightIn(land, x, z) : 0;
 }
 
 /** ...and all of that land from straight above, for its map (atlas/) */
 export const surveyHome = (): Survey | null => sorted(home)?.survey() ?? null;
 
 // ---- the place being visited ----
-
-/** the last height found here: what stands past the edge of the ground is held at it, for the ground there is metres
- *  up a hillside, and 0 is a fall through the bottom of the map */
-let lastY = 0;
 
 /** Where one floor lies over another, everybody in the place goes by the one the player is on: whoever is with them is there
  *  too, and nobody else is about. Said by their walk (goByFloorOf). */
@@ -101,21 +118,48 @@ export function goByFloorOf(x: number, y: number, z: number): void {
 /** Lay the ground of the place the player has come to. `root` is null where there is none to stand on (0 is, then); `over` is
  *  what lies over it, if anything does. */
 export function mountGround(region: string, root: THREE.Object3D | null, over: THREE.Object3D | null = null): void {
-  visited = { region, ground: root && { root }, over: over && { root: over } };
-  beneath = false;
-  lastY = 0;
-  changed();
+  const land = landOf(region, root, over);
+  if (lotOf(region)) lands.set(region, land);
+  come(region, land);
 }
+const landOf = (region: string, root: THREE.Object3D | null, over: THREE.Object3D | null): Place => (
+  { region, ground: root && { root }, over: over && { root: over }, lastY: 0 }
+);
 
 export function unmountGround(): void {
-  visited = null;
+  if (visited) lands.delete(visited.region);
+  come(null, null);
+}
+
+function come(place: string | null, land: Place | null): void {
+  here = place;
+  visited = land;
   beneath = false;
-  lastY = 0;
   changed();
 }
 
-/** The place whose ground is laid, or null. A place's ground comes some frames after the player does (its bake has to
- *  load), and until then what is here belongs to the place he left: ask this first wherever that matters. */
+/** Lay the land of a place of the realm, whether the player is there or not; it stays until it is taken up. */
+export function layLand(region: string, root: THREE.Object3D | null, over: THREE.Object3D | null = null): void {
+  if (!lotOf(region)) return;
+  const land = landOf(region, root, over);
+  lands.set(region, land);
+  if (here === region) come(region, land); else changed();
+}
+export function takeUpLand(region: string): void {
+  if (!lands.delete(region)) return;
+  if (visited?.region === region) come(region, null); else changed();
+}
+/** whether the land of a place of the realm is laid: nobody walks into its square before that */
+export const isLaid = (region: string): boolean => lands.has(region);
+
+/** The player is in another place now (null: at home, or out in the open country). A place behind a door lays its own ground when
+ *  it comes to that (mountGround), and until then there is none. */
+export function standIn(place: string | null): void {
+  if (place !== here || (place && visited?.region !== place && lands.has(place))) come(place, (place && lands.get(place)) || null);
+}
+
+/** The place the player is in, if its ground is laid, or null. The ground of a place may come some frames after they do (its bake
+ *  has to load): ask this first wherever that matters. */
 export const getMountedRegion = (): string | null => visited?.region ?? null;
 
 /** the upper ground, for whoever is not beneath it */
@@ -166,55 +210,62 @@ export const visitedGroundBounds = (): GroundIndex['bounds'] => sorted(visited?.
  *  nobody's to live in (the places the game has laid itself).
  *  Worked out when it is first asked for. */
 export function visitedValley(destination: string | null): Valley | null {
-  if (destination === null || visited?.region !== destination || isOwnPlace(destination)) return null;
-  if (visited.valley === undefined) {
-    const arrival = TEMPLATE_ARRIVAL_SPAWN[destination], reach = arrival && visitedGroundBounds();
-    visited.valley = reach ? valleyFrom(visitedGroundAt, reach, arrival) : null;
+  if (destination === null || isOwnPlace(destination)) return null;
+  const place = visited?.region === destination ? visited : lands.get(destination);
+  if (!place) return null;
+  if (place.valley === undefined) {
+    const arrival = TEMPLATE_ARRIVAL_SPAWN[destination], ground = arrival && sorted(place.ground);
+    place.valley = ground?.bounds ? valleyFrom((x, z) => ground.heightAt(x, z), ground.bounds, arrival) : null;
   }
-  return visited.valley;
+  return place.valley;
 }
 
 /** How high the plain lies that goes on all round as far as one can see, for whoever looks out over it from a hill
- *  (components/world/Sky.tsx): the homestead's meadow, or the one round an open world's mountains (missingGround.ts). Null
- *  where there is none: past a challenge ground there is but the land that is painted on the sky. */
-export function plainLevel(): number | null {
-  if (!visited) return 0;
-  if (visited.plain === undefined) {
-    const reach = isOpenWorld(visited.region) ? visitedGroundBounds() : null;
-    visited.plain = reach && visitedGroundAt(reach.minX + 1, reach.minZ + 1);
-  }
-  return visited.plain;
-}
+ *  (components/world/Sky.tsx): the open country, and the sea round that. Null where there is none: past a challenge ground there is
+ *  but the land that is painted on the sky. */
+export const plainLevel = (): number | null => (inRealm(here) ? 0 : null);
 
 /** Where two pieces of a landscape meet they may leave a hair's breadth of nothing between them. This far to either side
  *  of it is ground again. */
 const GAP = 0.25;
 
-/** the visited ground's height at (x, z), and past its edge the last one found */
+/** the height of the land of a place at (x, z), and past its edge the last one found */
+function heightIn(place: Place, x: number, z: number): number {
+  const at = place === visited ? visitedGroundAt : (px: number, pz: number) => sorted(place.over)?.heightAt(px, pz) ?? sorted(place.ground)?.heightAt(px, pz) ?? null;
+  const y = at(x, z) ?? at(x - GAP, z) ?? at(x + GAP, z) ?? at(x, z - GAP) ?? at(x, z + GAP);
+  if (y !== null) place.lastY = y;
+  return place.lastY;
+}
+
+/** The visited ground's height at (x, z), and past its edge the last one found. (In a place of the realm that edge is not the end
+ *  of the world: past its square lies the country.) */
 export function sampleTemplateGroundY(x: number, z: number): number {
-  const y = visitedGroundAt(x, z)
-    ?? visitedGroundAt(x - GAP, z) ?? visitedGroundAt(x + GAP, z) ?? visitedGroundAt(x, z - GAP) ?? visitedGroundAt(x, z + GAP);
-  if (y !== null) lastY = y;
-  return lastY;
+  if (!visited) return 0;
+  return lotOf(visited.region) && placeOn(x, z) !== visited.region && visitedGroundAt(x, z) === null ? homeGroundY(x, z) : heightIn(visited, x, z);
 }
 
 /** The floor there for whoever walks on it, player, people and duellists alike: the ground, and inside the Battle Dome
  *  its flat floor. That lies level with the ground at the dome's middle, so on a sloped bake whoever stood in the ring
  *  sank beneath it (Storm to her neck).
  *
- *  Only at Storm's own world: the worlds lie side by side, closer than they are wide, and only one is there at a time. The
- *  dome's spot is on the eastern edge of Cedric's as well, where its floor was a step up into the air. */
+ *  Only at Storm's own world. */
 export function destinationGroundY(x: number, z: number): number {
   const y = sampleTemplateGroundY(x, z);
-  if (visited?.region !== STORM_WORLD) return y;
+  return visited?.region === STORM_WORLD ? domeFloorOver(visited, x, z, y) : y;
+}
+function domeFloorOver(storms: Place, x: number, z: number, y: number): number {
   const dx = x - BATTLE_DOME.x, dz = z - BATTLE_DOME.z;
-  if (dx * dx + dz * dz > (BATTLE_DOME.radius + 1) ** 2) return y;
-  return Math.max(y, sampleTemplateGroundY(BATTLE_DOME.x, BATTLE_DOME.z) + 0.03);
+  return dx * dx + dz * dz > (BATTLE_DOME.radius + 1) ** 2 ? y : Math.max(y, heightIn(storms, BATTLE_DOME.x, BATTLE_DOME.z) + 0.03);
 }
 
 /** the floor at (x, z) in `world`: a building's, a person's or an animal's own, null or nothing at home */
 export function groundYIn(world: string | null | undefined, x: number, z: number): number {
-  return (world ?? null) === null ? homeGroundY(x, z) : destinationGroundY(x, z);
+  if ((world ?? null) === null) return homeGroundY(x, z);
+  // (what is drawn of a place that the player only looks at from outside stands on its own land)
+  const land = world === visited?.region ? undefined : lands.get(world!);
+  if (!land) return destinationGroundY(x, z);
+  const y = heightIn(land, x, z);
+  return world === STORM_WORLD ? domeFloorOver(land, x, z, y) : y;
 }
 
 /** the feet of somebody who stands on the ground there */
@@ -227,16 +278,25 @@ export function onGround(world: string | null | undefined, { x, z }: { x: number
 export function groundOnTheWay(
   world: string | null, ax: number, ay: number, az: number, bx: number, by: number, bz: number,
 ): number | null {
-  if (world !== null) {
-    if (visited?.region !== world) return null;
+  if (world !== null && visited?.region !== world) return null;
+  const meetsAny = ({ ground, over }: Place): number => Math.min(
     // (what flies into the mouth of a mine goes beneath the upper ground without ever having been over it)
-    const met = Math.min(
-      sorted(visited.ground)?.meets(ax, ay, az, bx, by, bz) ?? Infinity, upper()?.meets(ax, ay, az, bx, by, bz, true) ?? Infinity,
-    );
-    return met <= 1 ? met : null;
+    sorted(ground)?.meets(ax, ay, az, bx, by, bz) ?? Infinity, (beneath ? null : sorted(over))?.meets(ax, ay, az, bx, by, bz, true) ?? Infinity,
+  );
+  const its = world === null ? null : visited;
+  let first = its ? meetsAny(its) : Infinity;
+  // whatever is all within the square of the place they are in, or behind its door, is over no other ground
+  const inside = !!world && (!inRealm(world) || (placeOn(ax, az) === world && placeOn(bx, bz) === world));
+  if (!inside) {
+    if (atHome(ax, az) && atHome(bx, bz)) first = Math.min(first, ay <= 0 ? 0 : by <= 0 ? ay / (ay - by) : Infinity);
+    else {
+      first = Math.min(first, countryMeets(ax, ay, az, bx, by, bz));
+      for (const [place, land] of lands) {
+        const { x0, x1, z0, z1 } = boxOf(LOTS[place as keyof typeof LOTS]);
+        if (land !== its && Math.min(ax, bx) <= x1 && Math.max(ax, bx) >= x0 && Math.min(az, bz) <= z1 && Math.max(az, bz) >= z0) first = Math.min(first, meetsAny(land));
+      }
+    }
+    first = Math.min(first, sorted(home)?.meets(ax, ay, az, bx, by, bz) ?? Infinity);
   }
-  const hill = sorted(home)?.meets(ax, ay, az, bx, by, bz) ?? Infinity;
-  const meadow = ay <= 0 ? 0 : by <= 0 ? ay / (ay - by) : Infinity;
-  const first = Math.min(hill, meadow);
   return first <= 1 ? first : null;
 }

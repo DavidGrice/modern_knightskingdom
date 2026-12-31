@@ -1,12 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import {
-  destinationGroundY, getMountedRegion, goByFloorOf, groundOnTheWay, groundVersion, groundYIn, homeGroundY, isBeneath, isInRock, keepOffVisitedGround,
-  layHomeGround, mountGround, onGround, plainLevel, roomOnVisitedGround, sampleTemplateGroundY, surveyHome, surveyVisited, unmountGround, visitedGroundAt,
-  visitedGroundBounds, visitedValley, watchGround,
+  destinationGroundY, getMountedRegion, goByFloorOf, groundOnTheWay, groundVersion, groundYIn, homeGroundY, isBeneath, isInRock, isLaid,
+  keepOffVisitedGround, layHomeGround, layLand, mountGround, onGround, plainLevel, roomOnVisitedGround, sampleTemplateGroundY, standIn, surveyHome, surveyVisited, takeUpLand,
+  unmountGround, visitedGroundAt, visitedGroundBounds, visitedValley, watchGround,
 } from './ground';
 import { BATTLE_DOME, STORM_WORLD } from './data/world';
 import { TEMPLATE_ARRIVAL_SPAWN } from './data/worlds';
+import { countryY } from './realm/country';
+import { LOTS } from './realm/plan';
 import { block, plate, slope } from '@/testing/ground';
 
 afterEach(() => {
@@ -81,7 +83,7 @@ describe('a place with one floor over another', () => {
   const under = () => plate(0, -4, 0, 30), hill = () => slope(-10, 30, -30, 30, 10), at = (y: number, x = 5) => { goByFloorOf(x, y, 0); return isBeneath(); };
 
   it('has the height of the floor that the player is on, wherever one asks, and up on the hill of the other where that has none', () => {
-    mountGround('jewel-deeps', under(), hill());
+    mountGround('dungeon', under(), hill());
     expect([visitedGroundAt(5, 0), visitedGroundAt(-20, 0), visitedGroundAt(40, 0)]).toEqual([10, -4, null]);
     expect(at(-4)).toBe(true);
     expect([visitedGroundAt(5, 0), visitedGroundAt(25, 9), sampleTemplateGroundY(5, 0), destinationGroundY(5, 0)]).toEqual([-4, -4, -4, -4]);
@@ -90,18 +92,18 @@ describe('a place with one floor over another', () => {
   });
 
   it('takes whoever sinks a step into the hill for one on it, and whoever is lower for one beneath it, and lets nobody jump up through it', () => {
-    mountGround('jewel-deeps', under(), hill());
+    mountGround('dungeon', under(), hill());
     expect([9.4, 12, 8.6, 8.4, 3, 8.4].map((y) => at(y))).toEqual([false, false, false, true, true, true]);
   });
 
   it('knows it a step before they come under the hill or onto it, and a few steps after they left that they are in the open', () => {
-    mountGround('jewel-deeps', under(), hill());
+    mountGround('dungeon', under(), hill());
     expect([at(-4, -20), at(-4, -13), at(-4, -10.5), at(-4, -13), at(-4, -20), at(-4, -13), at(10, -10.5)]).toEqual([false, false, true, true, false, false, false]);
   });
 
   it('takes whoever stands at the bottom of a shaft for one beneath the hill, though it is open over them', () => {
     // (three metres to each side)
-    mountGround('jewel-deeps', under(), new THREE.Group().add(slope(-10, 2, -30, 30, 10), slope(8, 30, -30, 30, 10), slope(2, 8, -30, -3, 10), slope(2, 8, 3, 30, 10)));
+    mountGround('dungeon', under(), new THREE.Group().add(slope(-10, 2, -30, 30, 10), slope(8, 30, -30, 30, 10), slope(2, 8, -30, -3, 10), slope(2, 8, 3, 30, 10)));
     expect([at(-4, 5), at(-4, 4), visitedGroundAt(5, 0), visitedGroundAt(20, 0)]).toEqual([true, true, -4, -4]);
     // and whoever looks down it from its edge, or from over it, for one on top
     expect([at(10, 1), at(10, 5), visitedGroundAt(20, 0)]).toEqual([false, false, 10]);
@@ -109,8 +111,8 @@ describe('a place with one floor over another', () => {
 
   it('has the hill in the way of nobody who is beneath it: neither of a body nor of a shot', () => {
     const steep = () => new THREE.Group().add(hill(), block(20, 0, 1, 30, 16, 10));
-    mountGround('jewel-deeps', under(), steep());
-    const shot = () => groundOnTheWay('jewel-deeps', 5, 12, 0, 5, 2, 0), wall = () => [keepOffVisitedGround(18.8, 0, 0.4, 11)?.x, roomOnVisitedGround(18.8, 0, 0.4, 11)];
+    mountGround('dungeon', under(), steep());
+    const shot = () => groundOnTheWay('dungeon', 5, 12, 0, 5, 2, 0), wall = () => [keepOffVisitedGround(18.8, 0, 0.4, 11)?.x, roomOnVisitedGround(18.8, 0, 0.4, 11)];
     expect([shot(), ...wall()]).toEqual([expect.closeTo(0.2, 6), expect.closeTo(18.6, 5), false]);
     at(-4);
     expect([shot(), ...wall()]).toEqual([null, 18.8, true]);
@@ -118,7 +120,7 @@ describe('a place with one floor over another', () => {
 
   it('is rock down there wherever the mine has no floor, and that is no ground, however high the hill is over it', () => {
     // (a gallery 10 m wide, and the hill over all of it)
-    mountGround('jewel-deeps', plate(0, -4, 0, 5), slope(-30, 30, -30, 30, 10));
+    mountGround('dungeon', plate(0, -4, 0, 5), slope(-30, 30, -30, 30, 10));
     expect([isInRock(9, 0), visitedGroundAt(9, 0)]).toEqual([false, 10]); // from up there it is the hill
     at(-4, 0);
     expect([isInRock(9, 0), isInRock(3, 0), isInRock(40, 0)]).toEqual([true, false, false]);
@@ -126,19 +128,19 @@ describe('a place with one floor over another', () => {
   });
 
   it('lets a shot from the open fly in under the hill, and stops one that comes down on it', () => {
-    mountGround('jewel-deeps', under(), hill());
-    const shot = (y: number, to: number) => groundOnTheWay('jewel-deeps', -20, y, 0, 20, to, 0);
+    mountGround('dungeon', under(), hill());
+    const shot = (y: number, to: number) => groundOnTheWay('dungeon', -20, y, 0, 20, to, 0);
     at(-4, -20);
     expect([shot(-2, -2), shot(9, 9), shot(16, 4)]).toEqual([null, null, expect.closeTo(0.5, 6)]);
     expect(shot(-2, -6)).toBeCloseTo(0.5, 6); // (down on the floor of the mine)
   });
 
   it('is gone with the place: the next one has a single floor', () => {
-    mountGround('jewel-deeps', under(), hill());
+    mountGround('dungeon', under(), hill());
     at(-4);
     mountGround('arena', plate(0, 12, 0, 10));
     expect([isBeneath(), visitedGroundAt(5, 0), at(-4)]).toEqual([false, 12, false]);
-    mountGround('jewel-deeps', under(), hill());
+    mountGround('dungeon', under(), hill());
     at(-4);
     unmountGround();
     expect([isBeneath(), visitedGroundAt(5, 0)]).toEqual([false, null]);
@@ -230,25 +232,21 @@ describe('the plain that goes on to the horizon', () => {
   /** a mountain 90 m high in the middle of a meadow at `level`, as an open world's is (game/missingGround.ts) */
   const world = (level: number) => new THREE.Group().add(plate(0, level, 0, 200), plate(0, 90, 0, 20), plate(-150, level - 30, 150, 10));
 
-  it("is the homestead's meadow at home, and in an open world the one round its mountains", () => {
+  it("is the homestead's meadow at home and all over the realm, whatever land one is in", () => {
     expect(plainLevel()).toBe(0);
     layHomeGround(plate(0, 6, 0, 10));
     expect(plainLevel()).toBe(0); // (whatever land is raised there)
     mountGround('template-03', world(14.5));
-    expect(plainLevel()).toBeCloseTo(14.5, 6);
-    mountGround('template-08', world(-2));
-    expect(plainLevel()).toBeCloseTo(-2, 6); // (another place, another plain)
+    expect(plainLevel()).toBe(0); // (past its square lies the open country)
     unmountGround();
     expect(plainLevel()).toBe(0);
   });
 
-  it('is not there where the land ends: at a challenge ground, in the arena, in the Crypt, nor before the ground is laid', () => {
+  it('is not there where the land ends: at a challenge ground, in the arena, in the Crypt', () => {
     for (const place of ['challenge-1', 'arena', 'dungeon']) {
       mountGround(place, world(0));
       expect([place, plainLevel()]).toEqual([place, null]);
     }
-    mountGround('template-03', null);
-    expect(plainLevel()).toBeNull();
   });
 });
 
@@ -276,5 +274,60 @@ describe('what stands on the ground and never moves', () => {
     stop();
     mountGround('arena', null);
     expect(told).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('the lands of the realm', () => {
+  afterEach(() => {
+    standIn(null);
+    Object.keys(LOTS).forEach(takeUpLand);
+  });
+  const [A, B] = [LOTS['template-01'], LOTS['template-02']];
+
+  it('lie there all at once, each in its own square, with the open country between them', () => {
+    layLand('template-01', plate(A.x, 12, A.z, 100));
+    layLand('template-02', plate(B.x, 30, B.z, 100));
+    expect([homeGroundY(A.x, A.z), homeGroundY(B.x, B.z), homeGroundY(3, 4), homeGroundY(560, -300)]).toEqual([12, 30, 0, countryY(560, -300)]);
+    expect([groundYIn('template-01', A.x, A.z), groundYIn('template-02', B.x, B.z)]).toEqual([12, 30]);
+    expect([getMountedRegion(), isLaid('template-01'), isLaid('template-03')]).toEqual([null, true, false]);
+    // (as level as the country beside it where one is not laid yet)
+    expect(homeGroundY(LOTS['template-03'].x, LOTS['template-03'].z)).toBe(0);
+    takeUpLand('template-02');
+    expect(homeGroundY(B.x, B.z)).toBe(0);
+  });
+
+  it('are one ground to whoever goes from one place to the next: no spot is higher or lower for the place they are in', () => {
+    layLand('template-01', plate(A.x, 12, A.z, 460));
+    layLand('template-02', plate(B.x, 30, B.z, 100));
+    const spots = [[A.x, A.z], [A.x - 300, A.z + 200], [560, -300], [B.x, B.z], [3, 4], [1900, 700]], from = (place: string | null) => {
+      standIn(place);
+      return spots.map(([x, z]) => groundYIn(place, x, z));
+    };
+    const there = from(null);
+    expect([from('template-01'), from('template-02')]).toEqual([there, there]);
+  });
+
+  it('are taken up by whoever comes to them, laid before that or after', () => {
+    standIn('template-01');
+    expect(getMountedRegion()).toBeNull();
+    layLand('template-01', plate(A.x, 12, A.z, 100));
+    expect([getMountedRegion(), visitedGroundAt(A.x, A.z)]).toEqual(['template-01', 12]);
+    layLand('template-02', plate(B.x, 30, B.z, 100));
+    standIn('template-02');
+    expect([getMountedRegion(), visitedGroundAt(B.x, B.z), visitedGroundAt(A.x, A.z)]).toEqual(['template-02', 30, null]);
+    standIn(null);
+    expect([getMountedRegion(), isLaid('template-02')]).toEqual([null, true]);
+  });
+
+  it('stop a shot from one of them into the country, and from there into the next', () => {
+    layLand('template-01', plate(A.x, 12, A.z, 460));
+    const west = A.x - A.halfX, out = west - 60, y = countryY(out, A.z);
+    expect(groundOnTheWay(null, out, y + 4, A.z, out, y - 4, A.z)).toBeCloseTo(0.5, 2);
+    // over the edge, and down on the land there
+    expect(groundOnTheWay(null, out, 30, A.z, A.x - 440, 10, A.z)).toBeGreaterThan(0.85);
+    expect(groundOnTheWay(null, out, 30, A.z, A.x - 440, 14, A.z)).toBeNull();
+    standIn('template-01');
+    expect(groundOnTheWay('template-01', A.x - 440, 14, A.z, out, 30, A.z)).toBeNull();
+    expect(groundOnTheWay('template-01', A.x, 14, A.z, A.x, 10, A.z)).toBeCloseTo(0.5, 6);
   });
 });

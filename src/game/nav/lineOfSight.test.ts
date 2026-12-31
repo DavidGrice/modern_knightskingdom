@@ -9,7 +9,7 @@ import { useGameStore } from '../store/gameStore';
 import type { PlacedBuilding } from '../types';
 import { block, plate } from '@/testing/ground';
 
-const RUINS = 'template-08';
+const RUINS = 'arena';
 /** a castle wall across the way north: 8 m wide, 5.28 m high, and in its middle 0.4 m thick */
 const wall = (id: string, z: number, over: Partial<PlacedBuilding> = {}): PlacedBuilding => ({ id, type: 'stonewall', x: 0, z, rot: 0, built: 1, ...over });
 const build = (...buildings: PlacedBuilding[]) => useGameStore.setState({ buildings });

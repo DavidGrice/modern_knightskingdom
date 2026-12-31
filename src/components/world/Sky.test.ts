@@ -111,12 +111,12 @@ describe('the sky', () => {
       expect([0.05, 0.1, 0.15].map((up) => hidden(up, aside))).toEqual([expect.closeTo(0.84375, 6), expect.closeTo(0.5, 6), expect.closeTo(0.15625, 6)]);
       expect([hidden(0.2, aside), hidden(0.4, aside)]).toEqual([expect.closeTo(0, 6), 0]);
     }
-    // as high over an open world's meadow as over the homestead's, and the farther one sees the less of it
-    mountGround('template-03', plate(1600, 28, 1000, 400));
-    await from(156);
+    // as high over the plain from another land's mountains, and the farther one sees the less of it
+    mountGround('template-03', plate(1400, 28, 1000, 400));
+    await from(128);
     expect(hidden(0.1)).toBeCloseTo(0.5, 6);
     scene.fog = new THREE.Fog('white', 150, 1280);
-    await from(156);
+    await from(128);
     expect([hidden(0.05), hidden(0.1)]).toEqual([expect.closeTo(0.5, 6), expect.closeTo(0, 6)]);
     // deep in a valley, lower than the meadow outside: as on the ground
     await from(3);
