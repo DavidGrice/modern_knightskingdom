@@ -42,8 +42,10 @@ describe.each(WILD_PLACES)('%s', (place) => {
   });
 
   it('has a way in from the road, and ways that nothing stands on, and none of them is too steep', () => {
-    const [gx, gz] = GATES[place];
-    expect([plan.wayIn[0][0] + ox, plan.wayIn[0][1] + oz]).toEqual([expect.closeTo(gx, 0), expect.closeTo(gz, 0)]);
+    const gate = GATES[place];
+    // (no road goes to the Ember Isle: there one comes in from the landing stage)
+    if (gate) expect([plan.wayIn[0][0] + ox, plan.wayIn[0][1] + oz]).toEqual([expect.closeTo(gate[0], 0), expect.closeTo(gate[1], 0)]);
+    else expect(place).toBe('ember-isle');
     expect(plan.wayIn.at(-1)).toEqual([plan.arrival.x, plan.arrival.z]);
     const solids = solidsIn(place), rounds = woodsIn(place), blocked: string[] = [];
     for (const line of [plan.wayIn, ...plan.ways]) {

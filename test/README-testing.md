@@ -508,7 +508,33 @@ From `claude/one-realm`. The rules are the same as in section 20.
 - [ ] Speak to Joscelin from the saddle and ride the race: the next pole is golden with a light about it, the one after it white. A trot alone is too slow. The first win pays 90 gold and 3 leather, and after that 18 gold once a day. Leaving the coast, or running out of time, ends it.
 - [ ] Little Oda and Old Harl are there and talk.
 
-## 24. The war: who holds what, errands, markets, the siege of the Rival Castle, the last battle and three endings
+## 24. The Lantern Harbor
+
+From `claude/one-realm`. The rules are the same as in section 20.
+
+**How to see it:** the travel map's "Show me the way" leads there from home. It is best in the evening, when the lanterns are lit.
+
+- [ ] The quay, the long pier, seven houses, the inn and the lighthouse. One walks up from the road on to the quay and out along the pier, and falls through nothing. Two ships lie at the pier.
+- [ ] After dark seventeen lanterns and the lighthouse shine, and all go out in the morning. The frame rate stays as it was by day.
+- [ ] Three nets hang from the pier: E hauls each in once a day.
+- [ ] Captain Yrsa by her ship sells three things a day, each once, for less than the merchant, and buys one thing for more than he does. The next day both are others.
+- [ ] Widow Tansy at the inn has a supper (5 gold, one is well again) and a bed until the morning (12 gold).
+- [ ] Old Corvin, Bosun Wat and Merle are there and talk.
+
+## 25. The Ember Isle and its ferry
+
+From `claude/one-realm`. **How to see it:** speak to Ferryman Joss at the end of the harbor's pier, with 12 gold and without a cart.
+
+- [ ] The travel map shows the isle out in the sea with no road to it, and says that only the ferry goes there. "Show me the way" leads to the ferryman.
+- [ ] The crossing goes dark, some hours go by, and one stands on black ground by a landing stage. Joss is there too and takes one back. With less than 12 gold he does it for nothing.
+- [ ] A mountain with fire and smoke in its top, and two glowing streams of it that flow down to the sea. Whoever steps into the fire is hurt again and again, and nobody is hurt on the path.
+- [ ] By night a low red light stands over the sea in the north-east, seen from the coast and from high ground at home. It does not flicker, no hill in front of it glows, and it is gone by day.
+- [ ] Follow the path past the smith Brand to the far side. In a ring of black rocks lies the dragon: it is on the ground (neither sunk in nor above it), its wings lie flat to both sides and its head is down, and it breathes slowly. (If not, `LIES` and `UP` in `src/components/places/IsleDragon.tsx` are the numbers to change. Nobody has seen it lie yet.)
+- [ ] Walk up to it, and stand still whenever it stirs: it stays asleep. E takes something from its bed (gold and a jewel, again after eight days), and that nearly wakes it.
+- [ ] Run up to it: it wakes, rises, turns to you and breathes fire at where you stand. Whoever keeps moving is not burned. Go far away and it lies down again. It cannot be killed.
+- [ ] The frame rate on the isle, on "Performance" too.
+
+## 26. The war: who holds what, errands, markets, the siege of the Rival Castle, the last battle and three endings
 
 From `claude/leo-cedric-war`. The rules are in `docs/rules/war.md`. Nobody has seen any of it drawn. All numbers are first guesses.
 

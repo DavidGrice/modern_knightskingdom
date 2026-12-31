@@ -171,6 +171,18 @@ export const OWN_DESTINATIONS: readonly (WorldDestination & { arrival: Place })[
     thumb: '', model: '', ...lotted('amber-coast'), radius: 190, arrival: wildPlace('amber-coast')!.arrival,
     loot: { fish: 3 }, lootText: 'You catch a few fish in the shallows on the way (+3 fish).',
   },
+  {
+    id: 'lantern-harbor', name: 'The Lantern Harbor',
+    blurb: 'A town at the mouth of the river, with ships at its pier and lanterns all along the water at night. Its traders pay well.',
+    thumb: '', model: '', ...lotted('lantern-harbor'), radius: 190, arrival: wildPlace('lantern-harbor')!.arrival,
+    loot: { plank: 4 }, lootText: 'You are given some good planks for a hand with the ropes (+4 planks).',
+  },
+  {
+    id: 'ember-isle', name: 'The Ember Isle',
+    blurb: 'Black rock in the sea, and a mountain full of fire. No road goes there, only the ferry from the Lantern Harbor. A dragon sleeps there.',
+    thumb: '', model: '', ...lotted('ember-isle'), radius: 220, arrival: wildPlace('ember-isle')!.arrival,
+    loot: { iron_ore: 4 }, lootText: 'You pick up some heavy black stones with iron in them (+4 iron ore).',
+  },
 ];
 const OWN = new Set(OWN_DESTINATIONS.map(({ id }) => id));
 /** whether `destination` is one of those */

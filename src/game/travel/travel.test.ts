@@ -18,11 +18,12 @@ import * as ground from '../ground';
 import { boundFor, nextOnTheWay, showTheWay } from './bound';
 import { beginJourney, journeyNow, longWay, passTime, stepJourney, veil } from './journey';
 import { fareFor, offerTo, setOut, stoppedAt } from './setOut';
-import { HOME, wayTo } from './ways';
+import { BY_SEA, HOME, wayTo } from './ways';
 
 vi.mock('@/lib/audio', () => ({ audio: { play() {}, playVoice() {}, stopVoice() {}, setLoop() {} } }));
 
-const PLACES = Object.keys(LOTS) as RealmPlace[];
+/** (all that a road goes to) */
+const PLACES = (Object.keys(LOTS) as RealmPlace[]).filter((place) => place !== BY_SEA);
 const at = (x: number, z: number) => Object.assign(playerState, { x, z, pendingTeleport: null });
 const at_ = (place: RealmPlace) => { const { x, z } = TEMPLATE_ARRIVAL_SPAWN[place]; at(x, z); };
 /** a journey to its end, or for so many seconds */
