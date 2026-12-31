@@ -589,6 +589,25 @@ While it was built, the colors, the bull, the cloud with its bolts, the fog and 
 - [ ] Beat Cedric: within half a minute the cloud thins out and a plain gray day is left. When he escapes, it comes back.
 - [ ] The frame rate in the valley and at home, on "Performance" too, is as it was.
 
+## 28. New buildings: the windmill
+
+From `claude/new-buildings`. You chose all six from the catalog's page. None of them has been seen in a browser yet: how they look is known only from drawings made of the same bricks.
+
+**How to see them:** in the console this gives a guest's game all that they cost, and lets it build them; then set them down in the build view as anything else, and finish them with the hammer:
+
+```js
+const s = __kk.getState(); __kk.setState({ unlocks: [...new Set([...s.unlocks, 'building2', 'mining', 'smithing', 'keep'])], inventory: { ...s.inventory, wood: 100, plank: 100, stone: 200, iron_bar: 20, gold: 300, wheat: 20 } });
+```
+
+**The windmill** (Essentials; 12 wood, 24 planks, 24 stone; learned with "Cozy Beginnings", like the tavern).
+
+- [ ] It stands on a foot of stone with a gallery round it and a red cap, and nothing in it hangs in the air or sticks through something else.
+- [ ] Its four white sails turn slowly in front of it, clear of the gallery and of your head. When it rains they turn faster, and in a storm they race. While the game is paused they stand still.
+- [ ] The sails are there only once it is finished. (The see-through picture of it before you build has none.)
+- [ ] One goes in by its green door: two millstones on a shaft, crates and barrels. Villagers run in there from the rain as into other houses.
+- [ ] Bake bread at a campfire: one baking of 2 wheat gives 2 loaves, where it gave 1. The crafting window says so and shows 2. Other dishes are as they were.
+- [ ] The people of the homestead have two new things to say about it.
+
 ## Mended while testing
 
 On December 31, 2026 commit `d809f63` was played through in Chrome on David's PC (RTX 2070, 1360 by 599, quality "Ultra" unless it says otherwise), as a guest. Sections 2 to 7, 9 and 11 to 13 were gone through, and of 15 to 19 what is told below; sound was off, and none of it was seen on a real phone.

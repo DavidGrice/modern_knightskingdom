@@ -12,6 +12,7 @@ import type { PlacedBuilding, Villager } from '../types';
 import { sizeFor } from './buildables';
 import { MADE, MODELS, type SetDown } from './dressing';
 import { HUT_DOOR, INFIRMARY_DOOR, STABLE_DOOR, TAVERN_DOOR } from './farmBuilds';
+import { MILL_DOOR } from './landmarkBuilds';
 import { KEEP_CHEST_POS, KEEP_ENTER_RANGE, KEEP_INTERIOR, KEEP_THRONE_POS, PLAYER_RADIUS } from './world';
 import { hashId } from '@/lib/rng';
 
@@ -168,6 +169,22 @@ export const INTERIORS: Record<string, InteriorDef> = {
       { what: 'barrel', x: 2.62, z: 2.85 },
       { what: 'crate', x: 2.4, z: -1.9, yaw: 0.05 },
       { what: 'torch', x: 0.3, z: 2.95 },
+    ],
+  },
+  // the millstones under their shaft, and what is to be ground and what has been
+  windmill: {
+    buildingType: 'windmill', name: 'the mill', doorLabel: 'the Windmill',
+    halfX: 2.3, halfZ: 2.4, height: 2.6,
+    enterRange: beforeIt('windmill'), door: MILL_DOOR, shelter: true,
+    glow: { color: '#fff2d8', intensity: 0.45 },
+    furniture: [
+      { what: 'millstones', x: 0.4, z: 1.2 },
+      { what: 'crate', x: -2.1, z: 1.9, yaw: 0.04 },
+      { what: 'crate', x: -2.12, z: 1.95, y: ON_A_CRATE, yaw: -0.05 },
+      { what: 'barrel', x: -2.3, z: 0.5 },
+      { what: 'barrel', x: 2.3, z: 2.4 },
+      { what: 'barrel', x: 2.32, z: -2.3 },
+      { what: 'torch', x: -2.45, z: -2.55 },
     ],
   },
   // (No room for the forge, whose own "Use the Forge" is offered after the doors in findTarget.ts and would never be again,

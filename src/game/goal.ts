@@ -15,6 +15,7 @@ import { livesIn } from './data/villagers';
 import { CEDRIC_CAMP, CEDRIC_WORLD, SIGNPOST } from './data/world';
 import { dungeonState, type DungeonRoom } from './dungeon';
 import { worldEnv } from './env';
+import { yieldOf } from './mill';
 import { npcMobs } from './npcMobs';
 import { GATES } from './realm/lines.data';
 import { HOME_REACH, inRealm } from './realm/plan';
@@ -78,15 +79,15 @@ const LEARNED: Partial<Record<ItemId, string>> = { iron_ore: 'mining', fish: 'fi
 type First = { gather: ItemId } | { make: Recipe };
 /** What somebody who has `left` in their satchel does first to get so many of a thing more: before a thing is made, whatever is
  *  lacking for it, and before one gathers the tool for that. (`left` is used up on the way.) */
-function firstToGet(item: ItemId, many: number, left: GameState['inventory']): First {
+function firstToGet(item: ItemId, many: number, left: GameState['inventory'], built: GameState['buildings']): First {
   const recipe = RECIPES.find(({ output }) => output === item), tool = TOOL[item];
-  if (recipe) return firstToMake(recipe, many, left);
-  return tool && !left[tool] ? firstToGet(tool, 1, left) : { gather: item };
+  if (recipe) return firstToMake(recipe, many, left, built);
+  return tool && !left[tool] ? firstToGet(tool, 1, left, built) : { gather: item };
 }
-function firstToMake(recipe: Recipe, many: number, left: GameState['inventory']): First {
-  const times = Math.ceil(many / recipe.outputCount);
+function firstToMake(recipe: Recipe, many: number, left: GameState['inventory'], built: GameState['buildings']): First {
+  const times = Math.ceil(many / yieldOf(recipe, built));
   for (const [item, each] of Object.entries(recipe.cost) as [ItemId, number][]) {
-    const own = Math.min(each * times, left[item] ?? 0), first = own < each * times ? firstToGet(item, each * times - own, left) : null;
+    const own = Math.min(each * times, left[item] ?? 0), first = own < each * times ? firstToGet(item, each * times - own, left, built) : null;
     left[item] = (left[item] ?? 0) - own;
     if (first && !('make' in first && first.make.station === 'hand')) return first; // (what is made by hand is made wherever one is)
   }
@@ -124,10 +125,10 @@ function toDo(first: First, st: Known, from: Spot): Spot | null {
   if (skill && !st.unlocks.includes(skill)) return null;
   return nearestTo(from, buildingsIn(st.buildings, st.destination).filter((b) => isBuilt(b) && BUILDABLE_BY_ID[b.type]?.station === station));
 }
-const toGet = (item: ItemId, many: number, st: Known, from: Spot): Spot | null => toDo(firstToGet(item, many, { ...st.inventory }), st, from);
+const toGet = (item: ItemId, many: number, st: Known, from: Spot): Spot | null => toDo(firstToGet(item, many, { ...st.inventory }, st.buildings), st, from);
 function toMake(recipe: string, many: number, st: Known, from: Spot): Spot | null {
   const how = RECIPES.find(({ id }) => id === recipe);
-  return how ? toDo(firstToMake(how, many, { ...st.inventory }), st, from) : null;
+  return how ? toDo(firstToMake(how, many, { ...st.inventory }, st.buildings), st, from) : null;
 }
 
 // ---- where somebody is ----

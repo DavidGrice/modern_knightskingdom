@@ -29,6 +29,7 @@ import Piece from './Piece';
 import { WeaponRail } from './Rail';
 import Torch from './Torch';
 import { useWorldFrame } from './useWorldFrame';
+import Windmill from './Windmill';
 import { FarmPlot, MarketStall, Smithy } from './Workplaces';
 
 /** Where a piece is told from: a destination may be drawn in a frame of its own, which is moved to its `origin`
@@ -41,6 +42,7 @@ const NOWHERE_ELSE = { x: 0, z: 0 };
 const OWN: Readonly<Record<string, (b: PlacedBuilding) => ReactNode>> = {
   campfire: () => <Campfire />,
   forge: () => <Smithy />,
+  windmill: ({ id }) => <Windmill id={id} />,
   torch: () => <Torch />,
   market_stall: () => <MarketStall />,
   weapons_rack: () => <WeaponRail />,

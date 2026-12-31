@@ -180,4 +180,9 @@ export const TOPICS: Readonly<Record<string, (l: Life) => Saying[]>> = {
   ] : who.job === 'defender' ? [
     wish('When one of us is knocked down, there is nobody here who knows what to do. We put a hat over their face and wait.', 'I will build you an infirmary.', 'Then we will be on our feet again in half the time. And we can have our hats back.', 'herb'),
   ] : []),
+
+  windmill: ({ has }) => (has('windmill') ? [
+    saying('I watched the sails of the mill until I was giddy. Now I know how the wheat feels.', 'Sit down for a while.', 'I did. The ground went on turning, but slowly, out of politeness.', 'wheat'),
+    saying('Since we have the mill there are two loaves where there was one. I have checked it. I ate both.', 'Leave some for the others.', 'There are always more. That is the wonderful thing about two.', 'bread'),
+  ] : []),
 };

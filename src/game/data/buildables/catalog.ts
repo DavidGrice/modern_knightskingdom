@@ -17,6 +17,7 @@ import { GATE, GATEHOUSE, just, layOut, type Build } from '../builds';
 import { CAMPFIRE } from '../campBuilds';
 import { HUT, INFIRMARY, LONG_TABLE, PALISADE, STABLE, STOCKPILE, STOREHOUSE, TAVERN } from '../farmBuilds';
 import { BED, railOf } from '../hallBuilds';
+import { WINDMILL } from '../landmarkBuilds';
 import { fieldAt, MARKET_STALL, SMITHY } from '../workBuilds';
 import { drawnAt, fileOf, pictureOf, urlOf, type ModelFile } from '../modelSizes';
 import { GRID, STUD } from './region';
@@ -92,6 +93,13 @@ const CRAFTED: Buildable[] = [
     id: 'infirmary', name: 'Infirmary', mark: 'herb', ...built(INFIRMARY),
     category: 'essentials', snap: GRID, stackable: false,
     cost: { wood: 6, plank: 12, stone: 10, herb: 4 }, buildXp: 55,
+    requiresUnlock: 'building2',
+  },
+  {
+    // bread is baked of what it grinds, and there is more of it (game/mill.ts); its sails turn (components/world/Windmill.tsx)
+    id: 'windmill', name: 'Windmill', mark: 'wheat', ...built(WINDMILL),
+    category: 'essentials', snap: GRID, stackable: false,
+    cost: { wood: 12, plank: 24, stone: 24 }, buildXp: 90,
     requiresUnlock: 'building2',
   },
   {

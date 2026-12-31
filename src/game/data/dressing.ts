@@ -14,6 +14,7 @@ import { BROWN, just, layOut, type Build } from './builds';
 import { BENCH, BURNT_STORES, BURNT_TENT, CAMPFIRE, HAY_BALE, ridgeTent, ROUND_TENT } from './campBuilds';
 import { LONG_TABLE } from './farmBuilds';
 import { BAR, DAIS, FIREPLACE, FLAGPOLE, GREAT_DAIS, HALL_FLOOR, PILLAR, railOf, RING_PILLAR, RING_POST, RING_WALL, SILL, STRAW_BED, TABLE } from './hallBuilds';
+import { MILLSTONES } from './landmarkBuilds';
 import { CAIRN, DOCK, SIGN, SPRING } from './landBuilds';
 import { drawnAt, type ModelFile } from './modelSizes';
 import { COUNTER } from './workBuilds';
@@ -118,6 +119,8 @@ export const LAID = {
   dock: () => DOCK,
   spring: () => SPRING,
   cairn: () => CAIRN,
+  /** what the mill grinds with */
+  millstones: () => MILLSTONES,
 } satisfies Record<string, (colour?: string) => Build>;
 export type LaidName = keyof typeof LAID;
 const sizesOf = <K extends string>(of: Readonly<Record<K, () => Build>>) => (
