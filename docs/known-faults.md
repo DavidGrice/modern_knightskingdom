@@ -34,7 +34,6 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 - Villagers who fight stay some seconds beside an enemy who has fallen before they turn to the next. (`ai/actions/meleeEngage.ts`)
 - Shots fly through an enemy crew's engine, and it vanishes the moment its man falls. They do not know the raised floor of the Battle Dome either. (`game/solids.ts`, `game/ground.ts`)
 - A rally point called while you look at a house lands behind it. (`data/defenderOrders.ts`)
-- A guard who is given another trade keeps his weapon, and you cannot get it back until he is a guard again. (`slices/villagerSlice.ts`)
 - While you travel, a raid at home can go on without end if your only guards stand on walls and the raiders keep out of their reach. (`directors/raidDirector.ts`)
 - A raid that is settled without you leaves out the raiders' ladders, the time they need to break a wall, your powder charges and your siege engines. (`directors/raidSettle.ts`, `garrisonBalance.ts`)
 - When a dragon swoops down on your home you hear Cedric's war cry, and the villager said to scream may live in a settlement far away. (`world/DragonSiegeController.tsx`)

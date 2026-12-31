@@ -21,7 +21,7 @@ import type { CharacterConfig, DifficultyId, ItemId, LifetimeStats, PlacedBuildi
 import type { KeepState } from '../data/keep';
 import { MAX_LAND_TIER } from '../data/landTiers';
 import { JAIL_UNPAINTED } from '../data/jailSet';
-import { JOB_BY_ID } from '../data/villagers';
+import { JOB_BY_ID, unarmed, withArmsOf } from '../data/villagers';
 import { freshHideouts } from '../hideouts';
 import { withoutBuildings, withoutOrphans } from '../buildingRecords';
 import { FRESH_MOSAIC } from '../mosaic/mosaic';
@@ -293,9 +293,11 @@ export function applySave(s: SaveGame): PersistedState {
   // what buildings long gone left behind them, before the ids they were filed under are handed out again
   // (buildingRecords.ts); and a villager in a trade the game does not have, which threw on every tick of the world, idle
   const { villagers, ...records } = withoutOrphans(st);
+  // (and whoever had been a guard once took the weapon along into their next trade, where nobody could get it back)
+  const strayArms = villagers.filter((v) => v.loadout && v.job !== 'defender');
   return {
-    ...st, ...records, pieces: wholePieces(st.pieces), buildings: restacked(st.buildings, s.sizes ?? {}), sites: strongholdsInPlace(st.sites),
-    villagers: villagers.map((v) => (JOB_BY_ID[v.job] ? v : { ...v, job: 'idle' })),
+    ...st, ...records, armory: strayArms.reduce<PersistedState['armory']>(withArmsOf, st.armory), pieces: wholePieces(st.pieces), buildings: restacked(st.buildings, s.sizes ?? {}), sites: strongholdsInPlace(st.sites),
+    villagers: villagers.map((v) => (strayArms.includes(v) ? unarmed(v) : v)).map((v) => (JOB_BY_ID[v.job] ? v : { ...v, job: 'idle' })),
   };
 }
 

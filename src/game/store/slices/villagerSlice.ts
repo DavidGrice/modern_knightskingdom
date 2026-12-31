@@ -20,7 +20,7 @@ import {
 } from '../../data/companionTraits';
 import {
   CARRIER_ITEM, CARRIERS, DEFENDER_LOADOUTS, homeVillagers, isWorkingHours, JOB_BY_ID, JOB_NODE_KIND, LOADOUT_KIND, LOADOUT_WEAPON, livesIn,
-  loadoutNeeds, MAX_VILLAGERS, settlementAnchor, tradesFor, VILLAGER_NAMES, villagerRequirement,
+  loadoutNeeds, MAX_VILLAGERS, settlementAnchor, tradesFor, unarmed, VILLAGER_NAMES, villagerRequirement, withArmsOf,
 } from '../../data/villagers';
 import { amountOf, ITEMS } from '../../data/items';
 import { missingText } from '../../repair';
@@ -442,17 +442,19 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       const st = get();
       const who = st.villagers.find((v) => v.id === villagerId);
       if (!who || !tradesFor(who).includes(job)) return;
-      const sworn = { ...who, job };
-      const jobDef = JOB_BY_ID[job];
-      // whoever lays down their arms gives back their horse: nobody would draw it any more, or could ride it
-      if (job !== 'defender') delete stabledHorses.assigned[villagerId];
+      const jobDef = JOB_BY_ID[job], stays = job === 'defender', gives = !stays && !!who.loadout;
+      // whoever is no guard any more gives back their weapon, for the next one, and their horse: nobody would draw it any more, or
+      // could ride it
+      const sworn = stays ? { ...who, job } : { ...unarmed(who), job };
+      if (!stays) delete stabledHorses.assigned[villagerId];
       set({
+        ...(gives && { armory: withArmsOf(st.armory, who) }),
         villagers: st.villagers.map((v) => (v === who ? sworn : v)),
         villagerProgress: { ...st.villagerProgress, [villagerId]: tripSeconds(sworn, st) },
         dirty: true,
       });
       const name = who.name;
-      st.notify(job === 'idle' ? `${name} has no job now.` : `${name} is now your ${jobDef.label.toLowerCase()}.`);
+      st.notify((job === 'idle' ? `${name} has no job now.` : `${name} is now your ${jobDef.label.toLowerCase()}.`) + (gives ? ' Their weapon is back in the Armory.' : ''));
     },
 
     // Requested 2026-07-30: "beds... should be exclusively owned by one villager, no other npc can take their place."
@@ -497,12 +499,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       }
       const need = loadoutNeeds(loadout, tier);
       // what they carry goes back first, so that a new tier of the same loadout takes their own shield back up
-      const armory = { ...st.armory };
-      if (v.loadout) {
-        for (const [id, n] of Object.entries(loadoutNeeds(v.loadout, v.loadoutTier))) {
-          armory[id as ItemId] = (armory[id as ItemId] ?? 0) + (n as number);
-        }
-      }
+      const armory = withArmsOf(st.armory, v);
       for (const [id, n] of Object.entries(need)) {
         if ((armory[id as ItemId] ?? 0) < (n as number)) {
           st.notify(`The Armory has no ${ITEMS[id as ItemId].name} for ${v.name}.`);
@@ -534,11 +531,8 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       const st = get();
       const v = st.villagers.find((x) => x.id === villagerId);
       if (!v || !v.loadout) return;
-      const armory = { ...st.armory };
-      for (const [id, n] of Object.entries(loadoutNeeds(v.loadout, v.loadoutTier))) {
-        armory[id as ItemId] = (armory[id as ItemId] ?? 0) + (n as number);
-      }
-      const villagers = st.villagers.map((x) => (x.id === villagerId ? { ...x, loadout: undefined, loadoutTier: undefined } : x));
+      const armory = withArmsOf(st.armory, v);
+      const villagers = st.villagers.map((x) => (x.id === villagerId ? unarmed(x) : x));
       set({ villagers, armory, dirty: true });
       st.notify(`${v.name} puts their weapon back in the Armory and has none now.`);
     },
