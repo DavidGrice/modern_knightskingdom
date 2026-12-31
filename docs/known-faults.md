@@ -52,7 +52,6 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 - The bridge of the Drawbridge Front stays half raised and cannot be let down, so nobody can walk in, though there is an opening behind it. (`lib/movingParts.ts`, `types/world.ts`)
 - A roof or a wall that was laid low over an older forge or market stall is now pierced by it: both are higher since they are laid of bricks. (`data/workBuilds.ts`)
 - Prompts for a site, a cart, a horse, a door or a window that stands high up appear only when you look down. (`interaction/findTarget.ts`)
-- Looking from "Repair" to "Open" on the same gate while you hold the key carries the progress over. (`interaction/holdToAct.ts`)
 
 ## The siege of an outlaw stronghold
 

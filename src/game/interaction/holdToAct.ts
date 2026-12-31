@@ -113,8 +113,10 @@ export function holdToAct(ctx: HoldCtx, st: ReturnType<typeof useGameStore.getSt
         }
       }
     } else {
-      if (holdTarget.current !== target.id) {
-        holdTarget.current = target.id;
+      // (one thing may offer more than one act, and each is held for from its beginning: a gate is mended, or shut)
+      const act = `${target.kind} ${target.id}`;
+      if (holdTarget.current !== act) {
+        holdTarget.current = act;
         holdTime.current = 0;
       }
       holdTime.current += dt;
