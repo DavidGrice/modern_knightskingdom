@@ -36,6 +36,7 @@ export const SPOTS: Readonly<Record<string, Spot>> = {
   'barrow-moor': { at: lot('barrow-moor'), mark: 'moon' },
   'hollow-wood': { at: onChart(1704, -734), mark: 'longbow' },
   'amber-coast': { at: [37.5, 63.5], mark: 'waves' },
+  'lantern-harbor': { at: [96, 31], mark: 'flame' },
   dungeon: { at: [-84.5, 48.5], mark: 'key' }, arena: { at: [-35.5, -58], mark: 'skull' },
   'challenge-1': { at: [21, 12], mark: 'flag', no: 1 }, 'challenge-2': { at: [22, -14], mark: 'flag', no: 2 }, 'challenge-3': { at: [42, 13], mark: 'flag', no: 3 },
   'challenge-4': { at: [43, -11], mark: 'flag', no: 4 }, 'challenge-5': { at: [68.5, 22], mark: 'flag', no: 5 }, 'challenge-6': { at: [64.5, -8], mark: 'flag', no: 6 },

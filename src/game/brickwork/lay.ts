@@ -113,6 +113,21 @@ export function held(courses: readonly (readonly Brick[])[], stem: (x: number, z
   return courses.flatMap((bricks) => bricks.filter((brick) => course.has(brick)));
 }
 
+/** ...and the same of bricks that lie at any height, as whatever is built of more than one kind of them: those that hang together with
+ *  what `stands` by itself */
+export function hanging(bricks: readonly Brick[], stands: (brick: Brick) => boolean): Brick[] {
+  const high = ({ what }: Brick): number => Math.round(measured(what)[1] / 3.2), key = (up: number, x: number, z: number): string => `${up} ${Math.floor(x)} ${Math.floor(z)}`;
+  const feet = new Map<string, Brick>(), tops = new Map<string, Brick>();
+  for (const brick of bricks) for (const [x, z] of studsUnder(brick)) { feet.set(key(brick.at[1], x, z), brick); tops.set(key(brick.at[1] + high(brick), x, z), brick); }
+  const those = new Set(bricks.filter(stands));
+  for (const brick of those) for (const [x, z] of studsUnder(brick)) {
+    const over = feet.get(key(brick.at[1] + high(brick), x, z)), under = tops.get(key(brick.at[1], x, z));
+    if (over) those.add(over);
+    if (under) those.add(under);
+  }
+  return bricks.filter((brick) => those.has(brick));
+}
+
 /** the studs a brick covers, each by its north-west corner */
 export function studsUnder({ what, at: [x, , z], turn = 0 }: Brick): [x: number, z: number][] {
   const [a, , b] = measured(what).map((v) => Math.round(v / STUD)), [w, d] = turn % 2 ? [b, a] : [a, b];
