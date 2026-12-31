@@ -5,6 +5,7 @@ import { playerState } from '@/game/playerState';
 import { pick } from '@/lib/rng';
 import { exposeDebug } from '@/lib/debugHooks';
 import { SOUNDS, isBark, soundUrl, type BarkLine, type ChallengeLine, type SoundName, type VoiceName } from './audioCatalog';
+import { BELL_LASTS, bellWave } from './bell';
 import { ambiencePool, type AmbienceBiome } from './ambience';
 export type { BarkLine, SoundName, VoiceName } from './audioCatalog';
 
@@ -16,6 +17,8 @@ const PLAY_LOG = 100;
 const EAGER: ReadonlySet<string> = new Set(SOUNDS);
 /** metres from the player at which a sound played where it happens (playAt) has faded to nothing */
 const AT_SILENT = 70;
+/** ...and the bell of a chapel; how many samples a second its sound has */
+const BELL_CARRIES = 260, BELL_RATE = 22050;
 /** how far to one side a sound beside the player is put: never wholly in one ear */
 const PAN = 0.7;
 /** the loops that are the world's own, and follow the Ambience slider (the others, hoofbeats, follow Effects) */
@@ -200,6 +203,18 @@ class AudioManager {
     const fade = d <= FULL ? 1 : 1 - (d - FULL) / (AT_SILENT - FULL);
     if (EAGER.has(name)) this.play(name as SoundName, volume * fade, true, this.panOf(x, z));
     else this.playOnDemand(name, volume * fade, this.panOf(x, z));
+  }
+
+  private bell: AudioBuffer | null = null;
+  /** The bell of a chapel that stands at (x, z), which is heard much farther off than anything else: over the whole homestead. */
+  ringBell(x: number, z: number) {
+    const ctx = this.ensureCtx(), fade = 1 - Math.hypot(x - playerState.x, z - playerState.z) / BELL_CARRIES;
+    if (!ctx || this.held || fade <= 0) return;
+    if (!this.bell) {
+      this.bell = ctx.createBuffer(1, Math.ceil(BELL_LASTS * BELL_RATE), BELL_RATE);
+      this.bell.copyToChannel(bellWave(BELL_RATE), 0);
+    }
+    this.start(ctx, 'bell', this.bell, 0.45 * Math.min(1, 1.2 * fade) * this.sfxVolume, false, this.panOf(x, z));
   }
 
   /** G-09 · whether a sound played at (x, z) would be heard at all (playAt's reach): a bark out of hearing spends

@@ -589,7 +589,7 @@ While it was built, the colors, the bull, the cloud with its bolts, the fog and 
 - [ ] Beat Cedric: within half a minute the cloud thins out and a plain gray day is left. When he escapes, it comes back.
 - [ ] The frame rate in the valley and at home, on "Performance" too, is as it was.
 
-## 28. New buildings: the windmill
+## 28. New buildings: the windmill and the chapel
 
 From `claude/new-buildings`. You chose all six from the catalog's page. None of them has been seen in a browser yet: how they look is known only from drawings made of the same bricks.
 
@@ -607,6 +607,14 @@ const s = __kk.getState(); __kk.setState({ unlocks: [...new Set([...s.unlocks, '
 - [ ] One goes in by its green door: two millstones on a shaft, crates and barrels. Villagers run in there from the rain as into other houses.
 - [ ] Bake bread at a campfire: one baking of 2 wheat gives 2 loaves, where it gave 1. The crafting window says so and shows 2. Other dishes are as they were.
 - [ ] The people of the homestead have two new things to say about it.
+
+**The chapel** (Essentials; 6 wood, 18 planks, 36 stone; learned with "Stone Age").
+
+- [ ] Pale stone on a gray foot, a steep blue-gray roof, three tall windows to either side, and before it a tower with a golden bell under a spire. The door is in the foot of the tower.
+- [ ] At eight in the evening (`__kkenv.time = 0.832` and wait a moment) the bell swings and rings five times. **Listen to it:** the sound is reckoned by the game and nobody has heard it. It is louder nearby, comes from the side the chapel is on, and is still to be heard at the edge of the homestead. It follows the slider for effects.
+- [ ] In the Roster everybody who lives there, the guards too, has "the evening bell" among what makes them content. Without a chapel nobody asks for one.
+- [ ] Inside there are benches, and a table between two torches. Before the table, by day, it says that one keeps watch there by night. By night hold E: it is dawn, and a notice says that whatever strikes you does 15% less harm until midnight. The next day it does as much as ever.
+- [ ] Villagers run in there from the rain, and speak of the bell.
 
 ## Mended while testing
 

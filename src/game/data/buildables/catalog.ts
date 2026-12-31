@@ -17,7 +17,7 @@ import { GATE, GATEHOUSE, just, layOut, type Build } from '../builds';
 import { CAMPFIRE } from '../campBuilds';
 import { HUT, INFIRMARY, LONG_TABLE, PALISADE, STABLE, STOCKPILE, STOREHOUSE, TAVERN } from '../farmBuilds';
 import { BED, railOf } from '../hallBuilds';
-import { WINDMILL } from '../landmarkBuilds';
+import { CHAPEL, WINDMILL } from '../landmarkBuilds';
 import { fieldAt, MARKET_STALL, SMITHY } from '../workBuilds';
 import { drawnAt, fileOf, pictureOf, urlOf, type ModelFile } from '../modelSizes';
 import { GRID, STUD } from './region';
@@ -101,6 +101,13 @@ const CRAFTED: Buildable[] = [
     category: 'essentials', snap: GRID, stackable: false,
     cost: { wood: 12, plank: 24, stone: 24 }, buildXp: 90,
     requiresUnlock: 'building2',
+  },
+  {
+    // its bell calls the village in the evening, and people are more content for it; and one can keep watch there (game/chapel.ts)
+    id: 'chapel', name: 'Chapel', mark: 'star', ...built(CHAPEL),
+    category: 'essentials', snap: GRID, stackable: false,
+    cost: { wood: 6, plank: 18, stone: 36 }, buildXp: 100,
+    requiresUnlock: 'mining',
   },
   {
     // where villagers bring what they have gathered (the middle of the homestead, as long as none is built)

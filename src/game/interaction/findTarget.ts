@@ -13,7 +13,7 @@ import {
 import { NPC_BY_ID, courtHere, isNpcPresent, INTERIOR_RESIDENTS } from '@/game/data/npcs';
 import { BENCH_LABEL, PAINT_LABEL, campaignBenchTarget, campaignGateTarget, campaignPaints } from '@/game/campaign';
 import { trialRunning } from '@/game/trials';
-import { INTERIORS, doorLabelOf, pocketFor } from '@/game/data/interiors';
+import { ALTAR, INTERIORS, doorLabelOf, pocketFor } from '@/game/data/interiors';
 import { cedricFinalStandReady } from '@/game/cedricSiege';
 import { worldEnv } from '@/game/env';
 import { useEnemyStore } from '@/game/combat';
@@ -232,6 +232,14 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     // every wall of 3 of the 4 rooms from a centrally-placed resident, so
     // the "Leave" fallback right below could never win anywhere inside
     // them — a real, live-verified regression fixed here.
+    // the place in a chapel where one keeps watch for a night (game/chapel.ts)
+    if (building?.type === 'chapel') {
+      const { x, z } = pocketFor(building.type, building.id);
+      if (Math.hypot(x + ALTAR.x - p.x, z + ALTAR.z - p.z) < RESIDENT_TALK_RANGE) {
+        const night = worldEnv.night > 0.45;
+        return { id: 'vigil', kind: 'vigil', duration: 1.2, actionable: night, label: night ? 'Keep watch until dawn' : 'One keeps watch here by night' };
+      }
+    }
     const resident = building ? INTERIOR_RESIDENTS[building.type] : null;
     const pocket = building && resident ? pocketFor(building.type, building.id) : null;
     const host = pocket && { x: pocket.x + resident!.localX, z: pocket.z + resident!.localZ };

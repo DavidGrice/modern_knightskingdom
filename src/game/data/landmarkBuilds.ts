@@ -4,9 +4,9 @@ import { UNIT } from '@/lib/scale';
 import { layOut, PLATE_UNITS, STUD_UNITS, type Brick, type Build } from './builds';
 import { board, bricks, lay, plates, post, STONE, steepRoof, upTo, WHITE, WOOD } from './laying';
 
-/** a window, a log four studs long, and a corbel: a brick that slopes outward from below */
-const WINDOW = 'windows_doors/02_l3004500', LOG = 'castle/06_l3013700', CORBEL = 'wedge/18_l366000';
-const [, , BEAM] = WOOD, DAUB = '#e0cd98', GOLD = '#d9a92e';
+/** a window, a log four studs long, a corbel (a brick that slopes outward from below), and a window twice as tall */
+const WINDOW = 'windows_doors/02_l3004500', LOG = 'castle/06_l3013700', CORBEL = 'wedge/18_l366000', TALL = 'windows_doors/00_l3004400';
+const [, , BEAM] = WOOD, DAUB = '#e0cd98', GOLD = '#d9a92e', SLATE = '#3f5670';
 /** one of the three shades of stone, and of wood */
 const s = (i: number): string => STONE[i % 3], w = (i: number): string => WOOD[i % 3];
 /** something that is laid already, moved */
@@ -45,7 +45,41 @@ export const WINDMILL: Build = { unit: UNIT, of: [
   // sacks before the door
   lay('cylindrical/06_l394100', 10, 0, 10, '#c59567'), lay('cylindrical/06_l394100', 9.5, 3, 10, '#d0a374'), lay('scenery/l248900', 0, 0, 10),
 ] };
-/** Its four sails, as they lie on the ground about their hub: a spar of plates and a lath beside it, and slats of white cloth on both. */
+
+/** four corner pieces that make a steep roof of 4 x 4, and a point on it */
+const spire = (x: number, up: number, z: number, colour: string): Brick[] => [
+  ...([[0, 2], [2, 2], [2, 0], [0, 0]] as const).map(([a, b], t) => lay('wedge/28_l368500', x + a, up, z + b, colour, t)),
+  lay('cylindrical/12_l603700', x + 1, up + 9, z + 1, colour), lay('cylindrical/04_l614100', x + 1.5, up + 19, z + 1.5, GOLD), lay('cylindrical/02_l458900', x + 1.5, up + 20, z + 1.5, GOLD),
+];
+/** the pale stone of a chapel, above its foot */
+const c = (i: number): string => ['#b9b4a6', '#c4bfb1', '#aea99b'][i % 3];
+/** A chapel: a nave with three tall windows to either side and buttresses between them, and before it a tower with a bell, whose foot
+ *  is the porch. */
+export const CHAPEL: Build = { unit: UNIT, of: [
+  ...[2, 7].flatMap((x) => [
+    ...bricks('z', x, 0, 1, [4, s(0)], [6, s(1)]), ...bricks('z', x, 3, 1, [6, s(2)], [4, s(0)]),
+    ...[1, 4, 7, 10].flatMap((z) => post(x, 6, z, 3, c(z))), ...[2, 5, 8].flatMap((z) => [lay(TALL, x, 6, z, WHITE), ...plates('z', x, 14, z, [2, WHITE])]),
+    ...bricks('z', x, 15, 1, [6, c(0)], [4, c(1)]), ...bricks('z', x, 18, 1, [4, c(2)], [6, c(0)]), ...plates('z', x, 21, 1, [4, BEAM], [6, BEAM]),
+  ]),
+  ...[1, 4, 7, 10].flatMap((z) => [lay('wedge/08_l446000', 0, 0, z, s(z)), lay('wedge/08_l446000', 8, 0, z, s(z + 1), 2)]),
+  // behind the altar: two windows side by side
+  ...upTo(2).flatMap((i) => bricks('x', 3, 3 * i, 1, [4, s(i)])), ...[3, 5].flatMap((x) => [lay(TALL, x, 6, 1, WHITE, 1), ...plates('x', x, 14, 1, [2, WHITE])]), ...upTo(2).flatMap((i) => bricks('x', 3, 15 + 3 * i, 1, [4, c(i)])),
+  ...[1, 10].flatMap((z) => [...plates('x', 3, 21, z, [4, BEAM]), ...bricks('x', 3, 22, z, [4, c(z)]), ...bricks('x', 4, 25, z, [2, c(z + 1)])]),
+  ...shift(steepRoof(22, [8, SLATE], [2, SLATE]).filter((b) => b.at[2] < 11), 1, 1),
+  // the tower
+  ...upTo(6).flatMap((i) => (i < 3 ? [...[3, 6].flatMap((x) => bricks('z', x, 3 * i, 11, i % 2 ? [3, s(i)] : [1, s(i)], i % 2 ? [1, s(i + 1)] : [3, s(i + 1)]))] : i === 3 || i === 4 ? [3, 6].flatMap((x) => bricks('z', x, 3 * i, 11, [3, c(i)])) : [...[3, 6].flatMap((x) => bricks('z', x, 15, 11, [4, c(1)])), ...bricks('x', 4, 15, 14, [2, c(2)])])),
+  lay('arches/04_l618200', 3, 9, 14, c(1), 1),
+  ...[4, 5].map((x) => board(x, 0, 12, x % 2 ? '#7d2020' : '#8c2a26')), ...bricks('x', 4, 15, 11, [2, c(0)]),
+  ...upTo(6).flatMap((i) => [...[3, 6].flatMap((x) => bricks('z', x, 18 + 3 * i, 11, i % 2 ? [4, c(i)] : [2, c(i)], ...(i % 2 ? [] : [[2, c(i + 1)] as const]))), ...[11, 14].flatMap((z) => bricks('x', 4, 18 + 3 * i, z, [2, c(i + 2)]))]),
+  // (across the inside, that nobody is caught there when it goes up: testing/traps.ts)
+  lay('basic/16_l375400', 4.5, 0, 2, WOOD[2], 1), ...[8, 10].map((z) => lay('basic/08_l245400', 4.5, 0, z, WOOD[2], 1)), ...[18, 27].map((up) => lay('basic/28_l3014500', 4, up, 12, BEAM)),
+  // where the bell hangs
+  lay('slim/34_l303100', 3, 36, 11, BEAM), ...[3, 6].flatMap((x) => [11, 14].flatMap((z) => post(x, 37, z, 3, WHITE))),
+  lay('slim/34_l303100', 3, 46, 11, BEAM), ...spire(3, 47, 11, SLATE),
+  lay('scenery/l374100', 0, 0, 12), lay('scenery/l374100', 7.3, 0, 12),
+] };
+
+/** The mill's four sails, as they lie on the ground about their hub: a spar of plates and a lath beside it, and slats of white cloth on both. */
 const sail: readonly Brick[] = [
   ...plates('z', -0.5, 0, 1, [8, BEAM], [1, BEAM]), ...plates('z', 2.5, 0, 2, [8, BEAM]),
   ...upTo(4).flatMap((i) => [
@@ -73,8 +107,10 @@ const spotsIn = (build: Build) => {
   const { bricks: [first] } = layOut(build), [{ at: [x0, , z0] }] = build.of, stud = STUD_UNITS * build.unit;
   return (x: number, up: number, z: number) => ({ x: (x - x0) * stud + first.x, y: up * PLATE_UNITS * build.unit, z: (z - z0) * stud + first.z });
 };
-const inMill = spotsIn(WINDMILL);
+const inMill = spotsIn(WINDMILL), inChapel = spotsIn(CHAPEL);
 /** where the door of each is, in its front, at half a man's height */
-export const MILL_DOOR = inMill(6, 4.5, 10);
+export const MILL_DOOR = inMill(6, 4.5, 10), CHAPEL_DOOR = inChapel(5, 4.5, 14);
 /** ...and the end of the mill's axle, which the hub of its sails is on */
 export const MILL_AXLE = inMill(6, 42.5, 13);
+/** ...and what the bell of the chapel hangs from, under the floor of its spire. The bell itself swings (components/world/Chapel.tsx) */
+export const CHAPEL_BELL = inChapel(5, 46, 13);

@@ -12,7 +12,7 @@ import type { PlacedBuilding, Villager } from '../types';
 import { sizeFor } from './buildables';
 import { MADE, MODELS, type SetDown } from './dressing';
 import { HUT_DOOR, INFIRMARY_DOOR, STABLE_DOOR, TAVERN_DOOR } from './farmBuilds';
-import { MILL_DOOR } from './landmarkBuilds';
+import { CHAPEL_DOOR, MILL_DOOR } from './landmarkBuilds';
 import { KEEP_CHEST_POS, KEEP_ENTER_RANGE, KEEP_INTERIOR, KEEP_THRONE_POS, PLAYER_RADIUS } from './world';
 import { hashId } from '@/lib/rng';
 
@@ -72,6 +72,9 @@ const ON_A_BARREL = MODELS.barrel.size[1];
 /** where the throne and the treasure stand in the great hall, from its middle: what is to be done at them is offered there
  *  (interaction/findTarget.ts) */
 const [KEEP_THRONE, KEEP_CHEST] = [KEEP_THRONE_POS, KEEP_CHEST_POS].map(({ x, z }) => ({ x: x - KEEP_INTERIOR.x, z: z - KEEP_INTERIOR.z }));
+
+/** where one keeps watch in a chapel, from the middle of its room */
+export const ALTAR = { x: 0, z: 2.1 };
 
 export const INTERIORS: Record<string, InteriorDef> = {
   keep: {
@@ -169,6 +172,20 @@ export const INTERIORS: Record<string, InteriorDef> = {
       { what: 'barrel', x: 2.62, z: 2.85 },
       { what: 'crate', x: 2.4, z: -1.9, yaw: 0.05 },
       { what: 'torch', x: 0.3, z: 2.95 },
+    ],
+  },
+  // benches to either side, and before them the place where one kneels to keep watch, between two lights (game/chapel.ts)
+  chapel: {
+    buildingType: 'chapel', name: 'the chapel', doorLabel: 'the Chapel',
+    halfX: 2.8, halfZ: 4, height: 4.2,
+    enterRange: beforeIt('chapel'), door: CHAPEL_DOOR, shelter: true,
+    glow: { color: '#e9ecff', intensity: 0.5 },
+    furniture: [
+      ...[-1.6, 0.1].flatMap((z) => [-1, 1].map((side): SetDown => ({ what: 'bench', x: side * 1.75, z, yaw: QUARTER }))),
+      { what: 'table', x: 0, z: ALTAR.z + 1.3, yaw: QUARTER },
+      { what: 'goblet', x: 0, z: ALTAR.z + 1.3, y: LID },
+      { what: 'torch', x: -1.6, z: ALTAR.z + 1.3 },
+      { what: 'torch', x: 1.6, z: ALTAR.z + 1.3 },
     ],
   },
   // the millstones under their shaft, and what is to be ground and what has been

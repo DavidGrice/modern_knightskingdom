@@ -3,7 +3,9 @@
 import { LAND_TIERS, MAX_LAND_TIER } from '../../data/landTiers';
 import { poisForDestination } from '../../data/npcs';
 import { audio } from '@/lib/audio';
+import { percent } from '@/lib/math';
 import { aName, inSentence } from '@/lib/words';
+import { VIGIL } from '../../chapel';
 import { worldEnv } from '../../env';
 import { DAWN, wakeAtDawn } from '../../dayRollover';
 import { playerState } from '../../playerState';
@@ -59,6 +61,8 @@ export interface WorldSlice {
   setDayCount: (n: number) => void;
   setSeason: (n: number) => void;
   sleep: () => void;
+  /** a night on one's knees in a chapel (game/chapel.ts) */
+  keepVigil: () => void;
 }
 
 export const createWorldSlice: SliceCreator<WorldSlice> = (set, get) => {
@@ -281,6 +285,14 @@ export const createWorldSlice: SliceCreator<WorldSlice> = (set, get) => {
       set({ timeOfDay: DAWN, dayCount: worldEnv.dayCount, dirty: true });
       audio.play('bird1', 0.5);
       get().notify('You sleep soundly and wake at dawn.', true, 'sun');
+    },
+
+    keepVigil: () => {
+      wakeAtDawn();
+      const day = worldEnv.dayCount;
+      set({ timeOfDay: DAWN, dayCount: day, landmarks: { ...get().landmarks, vigil: day }, dirty: true });
+      audio.play('bird1', 0.5);
+      get().notify(`You keep watch until the sun comes up. Until midnight whatever strikes you does ${percent(1 - VIGIL)} less harm.`, true, 'star');
     },
   };
 };

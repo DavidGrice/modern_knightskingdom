@@ -27,6 +27,7 @@ const FRONTS: Readonly<Record<string, number>> = {
   tavern: 0,
   infirmary: 0,
   windmill: 0,
+  chapel: 0,
   forge: 0,
   market_stall: 0,
   // Richard's Jail has its door there too, his own and the player's

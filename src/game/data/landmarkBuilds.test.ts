@@ -5,11 +5,11 @@ import { falling } from '@/testing/bricks';
 import { trapsIn } from '@/testing/traps';
 import { STUD_UNITS, layOut, type Build } from './builds';
 import { BUILDABLE_BY_ID } from './buildables';
-import { MILL_AXLE, MILL_DOOR, MILLSTONES, SAILS, WINDMILL } from './landmarkBuilds';
+import { CHAPEL, CHAPEL_BELL, CHAPEL_DOOR, MILL_AXLE, MILL_DOOR, MILLSTONES, SAILS, WINDMILL } from './landmarkBuilds';
 import { drawnAt } from './modelSizes';
 import { modelShape, shapeOf, turned, type Block } from './shapes';
 
-const PIECES: Record<string, Build> = { windmill: WINDMILL };
+const PIECES: Record<string, Build> = { windmill: WINDMILL, chapel: CHAPEL };
 const ALL: Record<string, Build> = { ...PIECES, sails: SAILS, millstones: MILLSTONES };
 
 /** The bricks that are in one another, by what is solid of each: a corner of a tower goes round what fills it, and a battlement
@@ -47,13 +47,25 @@ function doorOf({ unit, of }: Build) {
   return { boards: boards.length, x: boards.reduce((sum, { x }) => sum + x, 0) / boards.length, z: Math.max(...boards.map(({ z }) => z)) + deep / 2 };
 }
 
-describe('the windmill', () => {
-  it('has its door where that is offered: in the face of the wall, a stud before the boards', () => {
-    const { boards, x, z } = doorOf(WINDMILL);
+it('has the door of each where that is offered: a stud before its boards, under the arch', () => {
+  for (const [build, door] of [[WINDMILL, MILL_DOOR], [CHAPEL, CHAPEL_DOOR]] as const) {
+    const { boards, x, z } = doorOf(build);
     expect(boards).toBe(2);
-    expect(MILL_DOOR.x).toBeCloseTo(x, 4);
-    expect(MILL_DOOR.z).toBeCloseTo(z + STUD_UNITS * WINDMILL.unit, 4);
-  });
+    expect(door.x).toBeCloseTo(x, 4);
+    expect(door.z).toBeCloseTo(z + STUD_UNITS * build.unit, 4);
+  }
+});
+
+it('has the bell of the chapel hang in the open under its spire, with room to swing', () => {
+  const { bricks } = layOut(CHAPEL), floor = bricks.filter(({ what, z }) => what === 'slim/34_l303100' && z > 0).at(-1)!;
+  expect([CHAPEL_BELL.x, CHAPEL_BELL.y, CHAPEL_BELL.z]).toEqual([floor.x, floor.y, floor.z].map((v) => expect.closeTo(v, 4)));
+  const round = shapeOf('chapel').blocks.filter(([x0, y0, z0, x1, y1, z1]) => (
+    y0 < CHAPEL_BELL.y - 0.02 && y1 > CHAPEL_BELL.y - 1.2 && x1 > CHAPEL_BELL.x - 0.3 && x0 < CHAPEL_BELL.x + 0.3 && z1 > CHAPEL_BELL.z - 0.2 && z0 < CHAPEL_BELL.z + 0.2
+  ));
+  expect(round).toEqual([]);
+});
+
+describe('the windmill', () => {
 
   it('has sails that turn clear of it, and of whoever stands under them', () => {
     const { size: [wide] } = layOut(SAILS), far = wide / 2;

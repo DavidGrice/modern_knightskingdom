@@ -18,6 +18,7 @@ import { isBuilt, isDoorLike, type PlacedBuilding } from '@/game/types';
 import { groupBy } from '@/lib/groupBy';
 import { same } from '@/lib/same';
 import Campfire from './Campfire';
+import Chapel from './Chapel';
 import ConstructionSite from './ConstructionSite';
 import Engine from './Engine';
 import { InstancedPiece } from './InstancedProps';
@@ -42,6 +43,7 @@ const NOWHERE_ELSE = { x: 0, z: 0 };
 const OWN: Readonly<Record<string, (b: PlacedBuilding) => ReactNode>> = {
   campfire: () => <Campfire />,
   forge: () => <Smithy />,
+  chapel: (b) => <Chapel {...b} />,
   windmill: ({ id }) => <Windmill id={id} />,
   torch: () => <Torch />,
   market_stall: () => <MarketStall />,

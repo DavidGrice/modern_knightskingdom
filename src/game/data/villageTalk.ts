@@ -181,6 +181,13 @@ export const TOPICS: Readonly<Record<string, (l: Life) => Saying[]>> = {
     wish('When one of us is knocked down, there is nobody here who knows what to do. We put a hat over their face and wait.', 'I will build you an infirmary.', 'Then we will be on our feet again in half the time. And we can have our hats back.', 'herb'),
   ] : []),
 
+  chapel: ({ has, hour }) => (has('chapel') ? [
+    saying('When the bell rings I put down whatever is in my hands. Yesterday that was a hen.', 'Was she hurt?', 'She was very much surprised. We have not spoken since.', 'star'),
+    hour === 'day'
+      ? saying('The bell will ring when the work is done. I have never listened for anything so hard in my life.', 'It is a while yet.', 'I know. I am practicing.', 'hours')
+      : saying('It is quiet in the chapel at night. A knight can keep watch there until the sun comes up.', 'What for?', 'They say that blows do you less harm on the day after. And you get to sit down.', 'moon'),
+  ] : []),
+
   windmill: ({ has }) => (has('windmill') ? [
     saying('I watched the sails of the mill until I was giddy. Now I know how the wheat feels.', 'Sit down for a while.', 'I did. The ground went on turning, but slowly, out of politeness.', 'wheat'),
     saying('Since we have the mill there are two loaves where there was one. I have checked it. I ate both.', 'Leave some for the others.', 'There are always more. That is the wonderful thing about two.', 'bread'),

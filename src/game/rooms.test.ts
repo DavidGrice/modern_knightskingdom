@@ -63,7 +63,7 @@ describe('the rooms', () => {
       expect(offered(door.x, door.z).kind, type).toBe('interior_exit');
       const spots = walkFrom(door), kinds = new Set(spots.map(([x, z]) => offered(x, z).kind));
       expect([...kinds].sort(), type).toEqual(
-        type === 'keep' ? ['chest', 'collect_taxes', 'interior_exit'] : INTERIOR_RESIDENTS[type] ? ['interior_exit', 'npc'] : ['interior_exit'],
+        type === 'keep' ? ['chest', 'collect_taxes', 'interior_exit'] : type === 'chapel' ? ['interior_exit', 'vigil'] : INTERIOR_RESIDENTS[type] ? ['interior_exit', 'npc'] : ['interior_exit'],
       );
       // most of the floor is left to them
       const room = 4 * (def.halfX - KEEP_OFF_WALLS) * (def.halfZ - KEEP_OFF_WALLS);

@@ -246,6 +246,8 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
     st.enterInterior(t.id);
   } else if (t.kind === 'interior_exit') {
     st.exitInterior();
+  } else if (t.kind === 'vigil') {
+    st.keepVigil();
   } else if (t.kind === 'chest') {
     st.openTreasureChest();
   } else if (t.kind === 'collect_taxes') {

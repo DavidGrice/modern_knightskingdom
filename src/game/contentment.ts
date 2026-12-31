@@ -15,6 +15,7 @@ import { worldEnv } from './env';
 import { infirmaryIn } from './infirmary';
 import { majorEventOn, type MajorEvent } from './majorEvents';
 import { seatsAt } from './seats';
+import { standsIn } from './standing';
 import type { GameState } from './store/gameStore';
 import { hasSeat, isFed, tavernAt } from './supper';
 import { isBuilt, type Villager } from './types';
@@ -47,11 +48,14 @@ const contentments = memoLast((villagers: Realm['villagers'], buildings: Realm['
   return new Map(villagers.map((v): [string, Contentment] => {
     const world = livesIn(v), bed = bedFor(v, { buildings: beds, villagers }), guards = v.job === 'defender', each = guards ? EACH_BLOW : EACH;
     const isMerryHere = world === null && isMerry(chronicle, day);
+    // (nobody misses a chapel who has none, and so nothing gets worse for want of one)
+    const rings: [string, boolean][] = standsIn(buildings, 'chapel', world) ? [['the evening bell', true]] : [];
     const all: [what: string, is: boolean, saves?: number, lacking?: string][] = guards ? [
       ['a bed of their own', bed?.owner === v.id],
       ['a fire to warm their hands at', fires.has(world) || (world === null && !!tavernAt(buildings)), each, 'a fire at night'],
       ['an infirmary', infirmaryIn(buildings, world)],
       ...(world === null ? [['the last feast', isMerryHere, FEAST, 'a feast']] as typeof all : []),
+      ...rings,
     ] : [
       ['a hut of their own', !!bed && isHut(bed) && bed.owner === v.id],
       // (a settlement feeds itself)
@@ -59,6 +63,7 @@ const contentments = memoLast((villagers: Realm['villagers'], buildings: Realm['
       ['a fire in the evening', fires.has(world) || (world === null && !!tavernAt(buildings))],
       ['quiet days', isQuiet(world)],
       ...(world === null ? [['the last feast', isMerryHere, FEAST, 'a feast']] as typeof all : []),
+      ...rings,
     ];
     const had = all.filter(([, is]) => is), lacks = all.filter(([, is]) => !is);
     return [v.id, { has: had.map(([what]) => what), lacks: lacks.map(([what, , , lacking = what]) => lacking), saves: had.reduce((sum, [, , saves = each]) => sum + saves, 0) }];
