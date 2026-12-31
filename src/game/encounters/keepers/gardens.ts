@@ -8,7 +8,10 @@ import { BOARD, FOUNTAIN, GROUNDS, MAZE, METRES, TERRACE } from '../../gardens/p
 import { mazeDay } from '../../gardens/today';
 import { BRICK } from '../../brickwork/lay';
 import { SEAT } from '../../brickwork/things';
+import { living } from '../../chess/board';
+import { worthOf } from '../../chess/opponent';
 import { useGameStore } from '../../store/gameStore';
+import { capital } from '@/lib/words';
 import { hail } from '../now';
 import { lookOf } from '../people';
 import type { Pages } from '../talk';
@@ -32,7 +35,7 @@ const warden = (): Pages => ({
     choices: [{ words: 'What is there to see?', mark: 'eye', does: () => 'see' }, leave],
   }),
   see: () => ({
-    words: 'To the left is the maze, with King Leo in the middle of it. To the right is the Queen\'s chessboard. Straight on is the terrace. From up there one sees both, and nobody up there is lost.',
+    words: 'To the left is the maze, with King Leo in the middle of it. To the right is the Queen\'s chessboard, and its pieces are people. Straight on is the terrace. From up there one sees both, and nobody up there is lost.',
     choices: [leave],
   }),
 });
@@ -73,6 +76,49 @@ function callOfTheGardener(): string | null {
   const { places, dayCount } = useGameStore.getState();
   if (places.maze > places.thanked) return 'There you are! I have something for you.';
   return places.maze === mazeDay(dayCount) ? null : 'Come and find the King!';
+}
+
+/** so many of a side, in a chess player's mouth */
+const MANY = ['nobody', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen'];
+/** as good as even; and where it is as good as over (hundredths of a pawn) */
+const EVEN = 120, OVER = 700;
+
+/** How the game stands that is being played just now (chess/board.ts), as whoever plays both sides of it tells it. */
+function howItStands(): string {
+  const { board } = living;
+  if (!board) return 'Ask me again when they stand on their squares.';
+  const { over, match: { deeds, position, turn } } = board, ahead = worthOf(position) * (turn === 'white' ? 1 : -1);
+  if (over) return over.winner ? `That one is over. ${capital(over.winner)} has won, and I had it coming.` : 'That one is over, and nobody has won it. I shook my own hand.';
+  if (!deeds.length) return 'Nobody yet. They have only just taken their places, and both of me are full of hope.';
+  const [white, black] = (['white', 'black'] as const).map((side) => MANY[board.lost(side)]), taken = `White has lost ${white} and black ${black}.`;
+  if (Math.abs(ahead) < EVEN) return `Nobody. ${taken} Both of me are quite pleased with it.`;
+  const [better, worse] = ahead > 0 ? ['White', 'Black'] : ['Black', 'White'];
+  return Math.abs(ahead) > OVER ? `${better}, and by a good deal. ${taken} I am sorry for the other one of me.` : `${better}, I think. ${taken} ${worse} has not noticed yet, and I am not going to tell him.`;
+}
+
+/** Old Wystan, on his bench at the head of the living chessboard. */
+function chessPlayer(): Pages {
+  const ask: Choice[] = [
+    { words: 'Who is winning?', mark: 'crown', does: () => 'who' },
+    { words: 'Does nobody get hurt?', mark: 'swords', does: () => 'fight' },
+    { words: 'Do they stand here all day?', mark: 'moon', does: () => 'night' },
+  ];
+  const but = (one: number): Choice[] => [...ask.filter((_, i) => i !== one), leave];
+  return {
+    hail: () => ({
+      words: `${hail()}. The Queen looked for thirty-two people who will stand where they are told, and she has found them. I play this game against myself, and they are good enough to walk it for me.`,
+      choices: ask,
+    }),
+    who: () => ({ words: howItStands(), choices: but(0) }),
+    fight: () => ({
+      words: 'Not one of them. Whoever is struck down gets up again, and sees the rest of it from beside the board. And nobody lifts a hand against a queen. One bows to her, and she goes.',
+      choices: but(1),
+    }),
+    night: () => ({
+      words: 'All day, and in the rain too, when I have long gone home. By night they sit down on their squares and sleep there, so that nobody forgets in the morning where he was.',
+      choices: but(2),
+    }),
+  };
 }
 
 /** the two lanes between the three rows of the orchard */
@@ -118,16 +164,14 @@ export const IN_THE_GARDENS: readonly Keeper[] = [
   {
     name: 'Old Wystan', what: 'a chess player', look: lookOf('Old Wystan', 'pilgrim', false), when: inFairWeather, seat: SEAT * METRES.plate, habit: { clip: 'anim_r_think', lasts: 4, rests: [3, 9] },
     at: [{ x: BOARD.x, z: BOARD.z - 43, yaw: SOUTH }],
-    says: [
-      saying('The Queen has had the largest chessboard in the land laid here. Now she is looking for thirty-two people who will stand where they are told.', 'That may take a while.', 'I know. I have brought a cushion.', 'crown'),
-      saying('I am playing a game in my head against myself.', 'Who is winning?', 'I am. But I do not trust him.'),
-    ],
+    calls: 'Sit down and watch! It is about to become clever.', pages: chessPlayer,
   },
   {
     name: 'Elinor', what: 'here for the view', look: lookOf('Elinor', 'bright', true), when: inFairWeather,
     at: [{ x: TERRACE.x + 3, z: TERRACE.z + 24, yaw: WEST, high: (TERRACE.high * BRICK + 1) * METRES.plate }],
     says: [
       saying('From up here one sees the King over all the hedges. It looks quite easy to get to him.', 'Have you tried it?', 'Twice. The hedges are a good deal taller when one stands beside them.', 'eye'),
+      saying('One sees the whole chessboard from here. I am always for the pawns.', 'Do they ever win?', 'They think so every time they get to the other side. Then they are a queen, and have forgotten all about us.', 'crown'),
       saying('My brother went into the maze in his best hat and came out without it.', 'Can you see it from up here?', 'No. I have looked at the King very closely, but he is not wearing it.', 'crown'),
     ],
   },

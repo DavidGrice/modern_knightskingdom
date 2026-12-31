@@ -11,7 +11,7 @@ import Shine from '../world/Shine';
 import { useWorldFrame } from '../world/useWorldFrame';
 
 /** a shaft is drawn standing on end, its tip up */
-const UP = new THREE.Vector3(0, 1, 0);
+export const UP = new THREE.Vector3(0, 1, 0);
 /** how far its tip is ahead of its middle, which is the spot that is flown, and how much of it goes into whatever it
  *  sticks in (metres) */
 const TIP: Record<Bolt['kind'], number> = { arrow: 12 * UNIT, bolt: 8 * UNIT, spell: 0 };
@@ -21,6 +21,9 @@ const LIES = {
   arrow: { position: [4 * UNIT, 0, 0], rotation: [0, 0, Math.PI / 2] }, bolt: { position: [0, 0, 8.3 * UNIT], rotation: [-Math.PI / 2, 0, 0] },
 } as const;
 const DEEP = 0.12;
+
+/** a bolt or an arrow, as the crossbow and the bow have it, its middle here and its tip up */
+export const Shaft = ({ kind }: { kind: 'bolt' | 'arrow' }) => <group {...LIES[kind]}><Moulded mould={kind} /></group>;
 
 const way = new THREE.Vector3();
 
@@ -60,10 +63,7 @@ function BoltMesh({ bolt }: { bolt: Bolt }) {
             <meshStandardMaterial color="#a855f7" emissive="#a855f7" emissiveIntensity={2.4} />
           </mesh>
         </>
-      ) : (
-        // (as the crossbow and the bow have it, its middle here and its tip up)
-        <group {...LIES[kind]}><Moulded mould={kind} /></group>
-      )}
+      ) : <Shaft kind={kind} />}
     </group>
   );
 }
