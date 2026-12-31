@@ -2,6 +2,7 @@
 // repair, buying and selling, spending a brewed dye to open its palette row for the whole save (unlockDye), and (G-14b)
 // painting Richard's Jail (paintJail).
 import type { ItemId } from '../../types';
+import { worthHere } from '../../war';
 import { SELL_PRICES, marketPriceMultiplier, nudgeMarketLevel, MARKET_NUDGE_PER_UNIT } from '../../data/trade';
 import { buyQuote, haggleOf, sellQuote } from '../../data/pricing';
 import { ATTR_FX } from '../../data/effects';
@@ -107,7 +108,7 @@ export const createInventorySlice: SliceCreator<InventorySlice> = (set, get) => 
       // ...and the player's haggle on top: Wit, Silver Tongue, Honest Weight
       // and the Wanderer's Fair Dealer (data/pricing.ts, the one formula the
       // tickets and the caravan's quote share)
-      const take = sellQuote(price, n, marketMul, haggleOf(st));
+      const take = sellQuote(price * worthHere(st, item), n, marketMul, haggleOf(st));
       inv.gold = (inv.gold ?? 0) + take;
       set({
         inventory: inv,
@@ -132,7 +133,7 @@ export const createInventorySlice: SliceCreator<InventorySlice> = (set, get) => 
       // other way here (data/pricing.ts) — clamped to 1g so a maxed haggler
       // is never handed goods for free, and (F-16) never to what sellItem()
       // would pay straight back for them.
-      const cost = buyQuote({ item, qty, price }, marketMul, haggleOf(st));
+      const cost = buyQuote({ item, qty, price }, marketMul, haggleOf(st), (good) => worthHere(st, good));
       if ((st.inventory.gold ?? 0) < cost) {
         st.notify(`You need ${cost} gold for that.`);
         return;

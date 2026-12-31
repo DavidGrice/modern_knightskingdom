@@ -4,7 +4,7 @@
 import { counted, inSentence } from '@/lib/words';
 import type { SkillId } from '../types';
 import type { ActiveSideQuest } from '../types/save';
-import { sideQuestsOf } from '../data/quests/resolve';
+import { errandById } from '../data/quests/resolve';
 import { SKILLS } from '../data/ranks';
 import { isDueByLevels, theThing, type Thing } from './makings';
 import { closedOn, has, levelsOf, type Levels, type Mosaic } from './mosaic';
@@ -31,7 +31,7 @@ interface Asked { mosaic: Mosaic; xp: Readonly<Record<SkillId, number>>; sideQue
 export function withAsked<T extends Partial<Asked>>(s: Asked, patch: T): T {
   if (!patch.mosaic && !patch.xp && !patch.sideQuest) return patch;
   const errand = patch.sideQuest === undefined ? s.sideQuest : patch.sideQuest;
-  const def = errand && sideQuestsOf(errand.npcId).find(({ id }) => id === errand.questId);
+  const def = errand && errandById(errand.npcId, errand.questId);
   if (def?.kind !== 'hall') return patch;
   const have = Math.min(def.need, ASKS[def.target](patch.mosaic ?? s.mosaic, levelsOf(patch.xp ?? s.xp)));
   return have === errand!.have ? patch : { ...patch, sideQuest: { ...errand!, have } };

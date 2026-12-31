@@ -18,6 +18,7 @@ import type { Design } from '../crafting/designs';
 import type { Numbers } from '../crafting/numbers';
 import { inHand } from '../crafting/pieces';
 import { combatState, onBattlement } from './state';
+import { marks } from './marks';
 import { foesIn, type EnemyData } from './enemyStore';
 import { damagePlayer } from './playerDamage';
 import { resolveEnemyKill } from './kill';
@@ -224,6 +225,15 @@ function strikesRaiderProp(b: Bolt, to: Vec): boolean {
   return false;
 }
 
+/** whether it hits a mark that is set up for it (marks.ts) */
+function strikesMark(b: Bolt, to: Vec): boolean {
+  const mark = [...marks].find(({ world, r, ...at }) => world === b.world && passesWithin(b.pos, to, at, r));
+  if (!mark) return false;
+  audio.play('thud', 0.7);
+  mark.hit();
+  return true;
+}
+
 /** fly one shot on by `dt` seconds; true when there is no more of it */
 export function stepBolt(b: Bolt, dt: number): boolean {
   // left behind with the world it was loosed in, still in the air or in the man it struck: he stands on there out of
@@ -252,6 +262,7 @@ export function stepBolt(b: Bolt, dt: number): boolean {
     if (strikesPlayer(b, to)) return true;
   } else {
     if (strikesFoe(b, to)) return false;
+    if (strikesMark(b, to)) return true;
     if (strikesRaiderProp(b, to)) return true; // (no shaft stays in those: they roll on, and fall to pieces)
   }
   Object.assign(pos, to);

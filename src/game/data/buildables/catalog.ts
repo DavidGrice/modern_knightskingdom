@@ -15,7 +15,7 @@ import type { Buildable } from '../../types';
 import GENERATED from '../bricks.generated.json';
 import { GATE, GATEHOUSE, just, layOut, type Build } from '../builds';
 import { CAMPFIRE } from '../campBuilds';
-import { HUT, LONG_TABLE, PALISADE, STABLE, STOCKPILE, STOREHOUSE, TAVERN } from '../farmBuilds';
+import { HUT, INFIRMARY, LONG_TABLE, PALISADE, STABLE, STOCKPILE, STOREHOUSE, TAVERN } from '../farmBuilds';
 import { BED, railOf } from '../hallBuilds';
 import { fieldAt, MARKET_STALL, SMITHY } from '../workBuilds';
 import { drawnAt, fileOf, pictureOf, urlOf, type ModelFile } from '../modelSizes';
@@ -85,6 +85,13 @@ const CRAFTED: Buildable[] = [
     id: 'tavern', name: 'Tavern', mark: 'pot', ...built(TAVERN),
     category: 'essentials', snap: GRID, stackable: false,
     cost: { wood: 10, plank: 16, stone: 14 }, buildXp: 70,
+    requiresUnlock: 'building2',
+  },
+  {
+    // with one, whoever is knocked down is soon up again, and the guards' wounds heal (game/infirmary.ts)
+    id: 'infirmary', name: 'Infirmary', mark: 'herb', ...built(INFIRMARY),
+    category: 'essentials', snap: GRID, stackable: false,
+    cost: { wood: 6, plank: 12, stone: 10, herb: 4 }, buildXp: 55,
     requiresUnlock: 'building2',
   },
   {

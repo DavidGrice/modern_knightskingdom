@@ -93,6 +93,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   silver_bar: { id: 'silver_bar', name: 'Silver Bar', mark: 'iron' },
   black_bar: { id: 'black_bar', name: 'Black Iron Bar', mark: 'iron' },
   star_bar: { id: 'star_bar', name: 'Star Iron Bar', mark: 'iron' },
+  amber: { id: 'amber', name: 'Piece of Amber', mark: 'jewel' },
   leather: { id: 'leather', name: 'Leather Strip', mark: 'hide' },
   royal_sword: { id: 'royal_sword', name: 'Royal Sword Drawing', mark: 'scroll' },
   royal_halberd: { id: 'royal_halberd', name: 'Royal Halberd Drawing', mark: 'scroll' },

@@ -18,7 +18,7 @@ import Follow from './Follow';
 
 /** what an errand is about, by its kind; one about goods has their mark */
 const ABOUT: Readonly<Record<Exclude<SideQuestDef['kind'], 'gather' | 'deliver'>, MarkName>> = {
-  craft: 'hammer', build: 'keep', kill: 'swords', defend: 'shield', joust: 'horse', duel: 'sword', caravan: 'cart', find: 'eye', hall: 'palette',
+  craft: 'hammer', build: 'keep', kill: 'swords', defend: 'shield', joust: 'horse', duel: 'sword', caravan: 'cart', find: 'eye', event: 'flame', letter: 'scroll', escort: 'people', hall: 'palette',
 };
 const markOf = ({ kind, target }: SideQuestDef): MarkName => (kind === 'gather' || kind === 'deliver' ? ITEMS[target as ItemId].mark : ABOUT[kind]);
 const SAID: Readonly<Record<Errand['stage'], string>> = { yours: 'In hand', open: 'To be had', locked: 'Not yet', done: 'Done' };

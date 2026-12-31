@@ -10,7 +10,7 @@ import { homeGroundY } from '../ground';
 import { lookPoint } from '../rally';
 import { navBlocked, navReachable } from '../navgrid';
 import { EYE_HEIGHT } from './world';
-import { HOME_X, HOME_Z } from './villagers';
+import { guardsHome, HOME_X, HOME_Z } from './villagers';
 import { audio } from '@/lib/audio';
 import type { MarkName } from '@/lib/marks';
 import { bark } from '../barks';
@@ -59,7 +59,7 @@ export function plantRally(st: GameState): { x: number; z: number } | string {
   if (st.destination) return 'Your defenders are at the homestead. You can rally them only there.';
   const at = lookPoint({ x: playerState.x, y: playerState.y + EYE_HEIGHT, z: playerState.z }, playerState.yaw, playerState.pitch, homeGroundY);
   if (navBlocked(at.x, at.z)) return 'Your defenders cannot stand there. Look at open ground to rally them.';
-  const sworn = st.villagers.filter((v) => v.job === 'defender');
+  const sworn = st.villagers.filter(guardsHome);
   const rallying = sworn.filter((v) => (defenderOrders.overrides[v.id] ?? 'rally') === 'rally');
   const from = (rallying.length ? rallying : sworn).map((v) => defenderState[v.id] ?? { x: HOME_X, z: HOME_Z });
   const hasWay = (d: { x: number; z: number }) => { const s = wayStart(d, at); return navReachable(s.x, s.z, at.x, at.z); };
@@ -82,7 +82,7 @@ export function giveDefenderOrder(index: number) {
   defenderOrders.order = def.id;
   if (def.id === 'scout') scoutReported.clear();
   audio.play('horn', 0.5);
-  const n = st.villagers.filter((v) => v.job === 'defender').length;
+  const n = st.villagers.filter(guardsHome).length;
   if (n) bark('orderHeard'); // G-09 · answered, in the defenders' own voice (GenG)
   if (n) st.notify(`Your defenders have a new order: ${def.label}.`, false, def.mark);
   else st.notify('You have no defenders yet. Give somebody that job in the roster ({roster}).');

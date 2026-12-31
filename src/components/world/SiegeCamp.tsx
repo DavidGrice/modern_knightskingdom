@@ -11,9 +11,11 @@
 // hired, a pile of shot) is in game/scenery.ts's list, and the copies are placed pieces, drawn by DestinationScope.
 import { Suspense, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Group } from 'three';
+import { tickCastleSiege } from '@/game/castleSiege';
 import { engineAt } from '@/game/engines';
 import { figureTurn } from '@/game/facing';
 import { useGameStore } from '@/game/store/gameStore';
+import { tellTheEnd, tickLastBattle } from '@/game/lastBattle';
 import { manAt, mannedCopies, tickSiege } from '@/game/strongholdSiege';
 import { useRafPoll } from '@/components/hud/useRafPoll';
 import type { FigureLook, PlacedBuilding } from '@/game/types';
@@ -28,7 +30,12 @@ const CREW: FigureLook = {
 };
 
 export function SiegeRunner() {
-  useWorldFrame((_, dt) => tickSiege(dt));
+  useWorldFrame((_, dt) => {
+    tickSiege(dt);
+    tickCastleSiege(dt);
+    tickLastBattle(dt);
+    tellTheEnd(useGameStore.getState());
+  });
   return null;
 }
 

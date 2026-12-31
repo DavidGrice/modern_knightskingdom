@@ -4,7 +4,7 @@
 // and read by the map (mirrors the pattern in riding.ts for horses).
 
 import { exposeDebug } from '@/lib/debugHooks';
-import { defenderState } from './defenders';
+import { guardState } from './allies';
 import type { Seat } from './seats';
 import type { Villager } from './types';
 
@@ -40,8 +40,8 @@ export function registerVillagerMob(id: string, x: number, z: number): VillagerM
 /** Where one of your people is to be seen just now, or null: before their figure has stood anywhere, and as long as they are
  *  in a house. A defender's place is kept with his guard (defenders.ts), and what is here of him is where he was when he was
  *  sworn. */
-export function villagerAt(v: Pick<Villager, 'id' | 'job'>): { x: number; z: number } | null {
-  if (v.job === 'defender') return defenderState[v.id] ?? null;
+export function villagerAt(v: Pick<Villager, 'id' | 'job' | 'garrison'>): { x: number; z: number } | null {
+  if (v.job === 'defender') return guardState(v);
   const mob = villagerMobs[v.id];
   return mob && !mob.indoors ? mob.sits ?? mob : null;
 }

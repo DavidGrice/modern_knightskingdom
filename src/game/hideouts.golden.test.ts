@@ -379,6 +379,12 @@ describe("golden: the travel map's points of interest", () => {
         "template-09 - template-09 3400 824 3.142 You travel to the Far Meadow.",
         "queens-gardens - queens-gardens 48.5 758 0.316 You travel to the Queen's Gardens.",
         "jewel-deeps - jewel-deeps -500.5 -659.5 0.216 You travel to the Jewel Deeps.",
+        "builders-field - builders-field -955 -257 1.571 You travel to Builders' Field.",
+        "barrow-moor - barrow-moor -1688 812 1.571 You travel to the Barrow Moor.",
+        "hollow-wood - hollow-wood 1688 -776 -1.09 You travel to the Hollow Wood.",
+        "amber-coast - amber-coast 652 1856 3.142 You travel to the Amber Coast.",
+        "lantern-harbor - lantern-harbor 1962 902 -1.571 You travel to the Lantern Harbor.",
+        "ember-isle - ember-isle 1602 -1848 0 You travel to the Ember Isle.",
         "challenge-1 - challenge-1 -4200 -4287.5 3.142 You travel to Challenge Ground I.",
         "challenge-2 -   Challenge Ground II is not open to you yet. It opens once you finish Richard's Challenge I at Challenge Ground I.",
         "challenge-3 -   Challenge Ground III is not open to you yet. It opens once you finish Richard's Challenge II at Challenge Ground II.",
@@ -397,6 +403,6 @@ describe("golden: the travel map's points of interest", () => {
 describe('golden: the save', () => {
   // changed: `hideouts`, and after it `road`, `chronicle` and `prisoners`, last of the table (base: jailPaint, then the stable's two)
   it("its fields, in their order", () => {
-    expect(Object.keys(JSON.parse(JSON.stringify(game().toSave()))).join(' ')).toMatchInlineSnapshot(`"version character difficulty inventory xp unlocks completedQuests questProgress buildings timeOfDay dayCount sideQuest trackedQuest deeds bestiary challengeTiers plots gateOpen buildingHp reputation destination visitedWorlds discoveredPois loreSeen defeatedCedric cedricCaptures cedricCapturedAtDay alliance allegiance completedSideQuests landTier keep sites workshop builtSets falconTamed companionRecruited companion betrayedCedric betrayedLeo guild guildRanks skillTree mosaic attrSpent dyes durability marketState perks stats claimedWorlds settlements caravans cultivatedPlots waterworks customBlueprints lastTaxAt villagers armory pieces treasureOpened dragonSeen dragonSieges dragonRouted blackDragonSieges blackDragonRouted cedricSieges cedricRouted plunder campaign jailPaint hideouts road places chronicle prisoners sizes stabled mounts savedAt"`);
+    expect(Object.keys(JSON.parse(JSON.stringify(game().toSave()))).join(' ')).toMatchInlineSnapshot(`"version character difficulty inventory xp unlocks completedQuests questProgress buildings timeOfDay dayCount sideQuest trackedQuest deeds bestiary challengeTiers plots gateOpen buildingHp reputation destination visitedWorlds discoveredPois loreSeen defeatedCedric cedricCaptures cedricCapturedAtDay alliance allegiance completedSideQuests landTier keep sites workshop builtSets falconTamed companionRecruited companion betrayedCedric betrayedLeo guild guildRanks skillTree mosaic attrSpent dyes durability marketState perks stats claimedWorlds settlements caravans cultivatedPlots waterworks customBlueprints lastTaxAt villagers armory pieces treasureOpened dragonSeen dragonSieges dragonRouted blackDragonSieges blackDragonRouted cedricSieges cedricRouted plunder campaign jailPaint hideouts road places chronicle prisoners ravens war sizes stabled mounts savedAt"`);
   });
 });

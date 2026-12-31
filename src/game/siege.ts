@@ -1,6 +1,7 @@
 'use client';
 // Siege: what the engines throw and what it does where it comes down, placed charges, and the battering ram. (How an
 // engine is worked is game/engines.ts; the quintain, which is training and no siege, is game/quintain.ts.)
+import { strikeGates } from './gateBlows';
 import { create } from 'zustand';
 import { audio, type SoundName } from '@/lib/audio';
 import type { Load } from '@/lib/movingParts';
@@ -203,6 +204,7 @@ export function burst(shot: EngineShot) {
     st.damageBuilding(b.id, 18, 'was knocked down by a shot');
   }
   damageSitesNear(world, x, z, 3.2, 18, 'was knocked down by a shot');
+  strikeGates(world, x, z, 18);
 }
 
 exposeDebug('__kkExplode', burst);
@@ -240,6 +242,7 @@ export function detonate(charge: PlacedBuilding) {
       st.damageBuilding(b.id, 45, 'was blown up');
     }
     damageSitesNear(world, x, z, 5, 45, 'was blown up');
+    strikeGates(world, x, z, 45);
   }
   // caught in your own blast
   if (world === st.destination && Math.hypot(playerState.x - x, playerState.z - z) < 4.5) damagePlayer(2);
@@ -313,6 +316,11 @@ export function ramCheck(rammerId: string, x: number, z: number) {
   const moving = since > 0 && since <= RAM_HEAD_STALE_MS && (Math.hypot(x - was!.x, z - was!.z) * 1000) / since > RAM_MOVE_SPEED;
   if (rammer && moving && now - lastRamKnockAt >= RAM_KNOCK_MS) ramIntoEnemies(world, x, z, x - was!.x, z - was!.z, now);
   if (now - lastRamHitAt < 900) return;
+  if (rammer && strikeGates(world, x, z, harm)) {
+    lastRamHitAt = now;
+    audio.play('ram', 0.85);
+    return;
+  }
   for (const site of sitesIn(st, world)) {
     for (const sock of siteSockets(site)) {
       if (!siteStands(site, sock.id)) continue; // nothing standing (a ruin is built 0)

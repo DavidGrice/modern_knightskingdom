@@ -11,6 +11,7 @@ const BEFORE = 14, BESIDE = 4.6;
 
 export interface Post { /** the place it stands before */ place: string; x: number; z: number; /** turned to whoever goes there */ yaw: number }
 export const SIGNPOSTS: readonly Post[] = Object.keys(LOTS).flatMap((place) => {
+  if (!GATES[place]) return []; // (no road goes to the Ember Isle)
   const [gx, gz] = GATES[place];
   const road = ROADS.map((line) => (line[0][0] === gx && line[0][1] === gz ? line : [...line].reverse())).find(([[x, z]]) => x === gx && z === gz);
   if (!road) return [];

@@ -2,13 +2,14 @@
 // map that marks the place for it (atlas/marks.ts) both ask here, so that they are never at two different things.
 import { nearestTo } from '@/lib/math';
 import { arenaState, type ArenaEnvId } from './arena';
+import { battle, type BattleGoal } from './battleGoal';
 import { buildingsIn, byWorld } from './byWorld';
 import { campaignObjective, campaignWhere } from './campaign';
 import { BUILDABLE_BY_ID } from './data/buildables';
 import { BANNER_AT, looksFor, type FindId } from './data/finds';
 import { groundOpen, GROUND_BY_ID, GROUNDS, stoneOf } from './data/grounds';
 import { GUILD_BY_ID } from './data/guilds';
-import { courtHere, INTERIOR_RESIDENTS, isNpcPresent, NPC_BY_ID, NPCS, sideQuestsOf, type SideQuestDef } from './data/npcs';
+import { courtHere, INTERIOR_RESIDENTS, isNpcPresent, NPC_BY_ID, NPCS, errandById, type SideQuestDef } from './data/npcs';
 import { RECIPES } from './data/recipes';
 import { livesIn } from './data/villagers';
 import { CEDRIC_CAMP, CEDRIC_WORLD, SIGNPOST } from './data/world';
@@ -28,11 +29,12 @@ type Known = Asked & Pick<GameState, 'villagers' | 'nodes' | 'plots' | 'landTier
 interface Spot { readonly x: number; readonly z: number }
 
 /** what somebody is at: the Crypt's chambers, and the `rose` in the last of them for whoever is to draw that; the Arena's foes, a
- *  challenge of Richard's, a quest, an errand (`giver` is whose) */
+ *  challenge of Richard's, a battle, a quest, an errand (`giver` is whose) */
 export type Pursuit =
   | { of: 'crypt'; rooms: readonly DungeonRoom[]; rose?: DungeonRoom }
   | { of: 'arena'; env: ArenaEnvId }
   | { of: 'challenge'; name: string; objective: string }
+  | { of: 'battle'; battle: BattleGoal }
   | { of: 'quest'; quest: Quest; done: Readonly<Record<string, number>> }
   | { of: 'errand'; errand: SideQuestDef; giver: string; have: number };
 
@@ -49,10 +51,11 @@ export function pursuit(st: Asked): Pursuit | null {
   const { destination, sideQuest } = st, rooms = dungeonState.layout?.rooms, { active, env } = arenaState;
   if (rooms) return { of: 'crypt', rooms, rose: looksFor('sunkenRose', st) ? rooms.find(({ isBoss }) => isBoss) : undefined };
   if (active && env) return { of: 'arena', env };
+  if (battle.now) return { of: 'battle', battle: battle.now };
   if (destination && trialRunning(destination)) return null;
   const asked = campaignObjective(destination, st.campaign, st.buildings);
   if (asked) return { of: 'challenge', ...asked };
-  const quest = activeQuestOf(st.completedQuests), errand = sideQuest && sideQuestsOf(sideQuest.npcId).find(({ id }) => id === sideQuest.questId);
+  const quest = activeQuestOf(st.completedQuests), errand = sideQuest && errandById(sideQuest.npcId, sideQuest.questId);
   if (errand && (st.trackedQuest === 'side' || !quest)) return { of: 'errand', errand, giver: sideQuest.npcId, have: gotFor(errand, sideQuest.have, st) };
   return quest && { of: 'quest', quest, done: st.questProgress[quest.id] ?? {} };
 }
@@ -159,13 +162,17 @@ const FOUND_AT: Record<FindId, Whereabouts> = { cedricsBanner: { world: BANNER_A
 
 function forAnErrand({ errand, giver, have }: Extract<Pursuit, { of: 'errand' }>, st: Known, from: Spot): Spot | null {
   const { kind, target, need } = errand;
-  if (have >= need) return wayTo(st, whereIs((kind === 'deliver' && NPCS.find(({ world }) => world === errand.deliverTo)?.id) || giver, st, from), from);
+  if (have >= need) return wayTo(st, whereIs((errand.deliverTo && NPCS.find(({ world }) => world === errand.deliverTo)?.id) || giver, st, from), from);
   switch (kind) {
     case 'gather': case 'deliver': return toGet(target, need - have, st, from);
     case 'craft': return toMake(target, need - have, st, from);
     case 'joust': return wayTo(st, whereIs('richard', st, from), from);
     case 'duel': return wayTo(st, whereIs('storm', st, from), from);
     case 'find': return wayTo(st, FOUND_AT[target], from);
+    case 'event': case 'escort': case 'defend': {
+      const goes = errand.takesTo ?? errand.deliverTo;
+      return goes ? wayTo(st, { world: goes, at: null }, from) : null;
+    }
     default: return null; // (one builds wherever one likes, lays stones in a window, and foes are on the map themselves)
   }
 }
@@ -176,6 +183,7 @@ function forAQuest({ quest, done }: Extract<Pursuit, { of: 'quest' }>, st: Known
     case 'craft': return toMake(next.target, lacking, st, from);
     case 'talk': return wayTo(st, whereIs(next.target, st, from), from);
     case 'visit': return wayTo(st, { world: next.target, at: null }, from);
+    case 'held': return next.target === 'castle' ? wayTo(st, { world: CEDRIC_WORLD, at: CEDRIC_CAMP }, from) : next.target === 'ending' ? wayTo(st, { world: 'template-02', at: null }, from) : null;
     default: return null;
   }
 }

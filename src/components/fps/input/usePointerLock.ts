@@ -28,7 +28,7 @@ export function usePointerLock(gl: THREE.WebGLRenderer, yaw: { current: number }
   // silence afterwards.
   //
   // The rule now is intent-based: whenever the game is in PLAY (not paused, no
-  // panel, not in build view) the controller WANTS the lock — a click on the
+  // panel, not in build view) the controller MARKETS the lock — a click on the
   // world takes it, and the end of a pause or a panel asks for it once (the
   // panel watcher below). Two things can refuse that ask, and neither is
   // retried:

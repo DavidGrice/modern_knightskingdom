@@ -50,6 +50,10 @@ import { crewState } from '@/game/crew';
 import { TORCH_HOLD, torchParts } from '@/game/hideoutAssault';
 import { reloading } from '@/game/siege';
 import { siegeAt } from '@/game/siegeCamp';
+import { castleSiege } from '@/game/castleState';
+import { isGathering } from '@/game/war';
+import { castleTargets } from '@/game/castleSiege';
+import { battleTargets } from '@/game/lastBattle';
 import { SIEGE_HOLD, siegeTargets } from '@/game/strongholdSiege';
 import { WORLD_DESTINATION_BY_ID } from '../data/worlds';
 import { CHALLENGE_GATES } from '../realm/challengeGates';
@@ -66,6 +70,7 @@ import { looseJewels } from './jewels';
 import { captives, cellmate, letGo } from './prisoners';
 import { ledOne, takesOneMore } from '@/game/prisoners/rules';
 import { postLadders } from '../guardPost';
+import { deedsHere } from '../wilds/deeds';
 
 // scratch for the facing score — requested 2026-07-31: consider() runs once per interact candidate (every
 // resource node, NPC and horse in range) and used to allocate a fresh Vector3 each call. Never stored past the
@@ -321,8 +326,9 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
       consider(p.x, p.z, p.y + 0.9, { id: p.id, kind: 'torch', duration: TORCH_HOLD, actionable: true, label: `Set fire to ${p.name}` });
     }
     // G-16b · a besieged stronghold's siege camp: raised, the train deployed, a crew hired or the camp struck
-    for (const s of siegeTargets(st)) consider(s.x, s.z, s.y, s.t, s.range);
+    for (const s of [...siegeTargets(st), ...castleTargets(st), ...battleTargets(st)]) consider(s.x, s.z, s.y, s.t, s.range);
     for (const { x, y, z, t } of [...looseJewels(st), ...bannerToTake(st)]) consider(x, z, y, t);
+    for (const { x, y, z, t, range } of deedsHere(st)) consider(x, z, y, t, range);
   }
   // G-14a · Richard's workbench, while his challenge waits on the next piece of the jail: before Richard himself — and
   // before it a piece of the player's own he faces and can work: the bench answers from 9.5 m about, and a site or an
@@ -381,6 +387,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     if (
       st.destination === CEDRIC_WORLD
       && st.completedQuests.includes(CEDRIC_REVEAL_QUEST) && !st.defeatedCedric
+      && !isGathering(st) && !castleSiege.on
       && !useEnemyStore.getState().enemies.some((e) => e.kind === 'cedric')
       && Math.hypot(CEDRIC_CAMP.x - pos.current.x, CEDRIC_CAMP.z - pos.current.z) < CEDRIC_INTERACT_RANGE
     ) {

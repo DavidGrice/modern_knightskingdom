@@ -3,6 +3,7 @@
 import { Button, Line, Part } from '@/components/ui/kit';
 import { LAND_TIERS, MAX_LAND_TIER } from '@/game/data/buildables';
 import { homeVillagers, MAX_VILLAGERS, villagerRequirement } from '@/game/data/villagers';
+import { FIRST_FOLK } from '@/game/newcomers';
 import { useGameStore } from '@/game/store/gameStore';
 import { isBuilt, isHomeBuilding } from '@/game/types';
 import { counted } from '@/lib/words';
@@ -24,7 +25,7 @@ export default function Land() {
       <Part title="Your homestead">
         <ul className="ui-list">
           <Line mark="hammer" name="What you have built" much={built} />
-          <Line mark="people" name="Who lives here" words={wants ? `The next one comes once ${counted(wants, 'building')} stand and there is a bed to spare.` : 'There is no room for more.'} much={people} />
+          <Line mark="people" name="Who lives here" words={wants ? `The next one comes once ${counted(wants, 'building')} stand and there is a bed to spare${people >= FIRST_FOLK ? ', if life is good here' : ''}.` : 'There is no room for more.'} much={people} />
         </ul>
       </Part>
     </>

@@ -1,6 +1,7 @@
 // What there is to talk about with somebody: each a line of its own among the answers. One either does something there and then, or
 // leads to a page of words with what one can say to that. No window is known here (Talk.tsx shows them).
 import { sampleTemplateGroundY } from '@/game/ground';
+import { isFree } from '@/game/garrisons';
 import { hideoutPressure } from '@/game/hideouts';
 import { playerState } from '@/game/playerState';
 import { audio } from '@/lib/audio';
@@ -10,10 +11,14 @@ import { canChallengeStorm, useEnemyStore } from '@/game/combat';
 import { CARAVAN_MARKUP, CARAVAN_ROUTES, caravanPartnersOf, caravanRiskQuote, caravanRouteKey } from '@/game/data/caravan';
 import { HOUSE_NAME } from '@/game/data/allegiance';
 import { amountOf } from '@/game/data/items';
-import { giverInSentence, isNpcRevealed, NPC_BY_ID, sideQuestOffers, sideQuestsOf, type NpcDef, type SideQuestDef } from '@/game/data/npcs';
+import { giverInSentence, isNpcRevealed, NPC_BY_ID, sideQuestOffers, errandById, isCarried, type NpcDef, type SideQuestDef } from '@/game/data/npcs';
+import { hasMarket } from '@/game/data/markets';
+import { realmErrandOf, timeLeft } from '@/game/data/realmErrands';
 import { SETTLEMENT_FOUNDING } from '@/game/data/settlements';
+import { CEDRIC_WORLD } from '@/game/data/world';
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { settlementRaidSource } from '@/game/settlementRaid';
+import { pressedFor } from '@/game/war';
 import { tiltOffer } from '@/game/tilt/lists';
 import { useGameStore, type GameState } from '@/game/store/gameStore';
 import type { ItemId } from '@/game/types';
@@ -53,16 +58,17 @@ const goodsSteps = (cost: Partial<Record<ItemId, number>>, { inventory }: Pick<G
 const aboutErrand = (def: SideQuestDef, st: GameState): string[] => [
   `You get ${givesFor(def, false, st)} for it.`,
   ...(def.allegiance ? [`It brings you ${Math.abs(def.allegiance)} nearer to ${def.allegiance > 0 ? 'King Leo' : 'Cedric the Bull'}.`] : []),
+  ...(timeLeft(def, st.dayCount) ? [timeLeft(def, st.dayCount)!] : []),
   ...(def.kind === 'deliver' ? [`It is to be carried to ${placeName(def.deliverTo ?? '')}.`] : []),
 ];
 
 /** The errands of somebody: the one in hand, if it is theirs or is to be brought to where they are (`world`), or those they have to give. */
 export function errandTopics(giver: string, st: GameState, world?: string): Topic[] {
-  const { sideQuest } = st, def = sideQuest && sideQuestsOf(sideQuest.npcId).find(({ id }) => id === sideQuest.questId);
+  const { sideQuest } = st, def = sideQuest && errandById(sideQuest.npcId, sideQuest.questId);
   if (sideQuest) {
-    const brought = def?.kind === 'deliver' && !!world && def.deliverTo === world;
+    const brought = !!def && isCarried(def) && !!world && def.deliverTo === world;
     if (!def || (sideQuest.npcId !== giver && !brought)) return [];
-    const ready = sideQuest.have >= def.need && (def.kind !== 'deliver' || brought);
+    const ready = sideQuest.have >= def.need && (!isCarried(def) || brought);
     const handIn: Reply = { words: 'Hand it in.', mark: 'check', act: () => game().turnInSideQuest() };
     return [{
       id: 'yours', mark: ready ? 'check' : 'scroll', words: `${ready ? 'It is done' : 'My errand'}: ${def.label}`,
@@ -80,7 +86,11 @@ export function errandTopics(giver: string, st: GameState, world?: string): Topi
 
 /** (none from one of the court whom one meets at a challenge ground before they come to court: they are gone again afterwards, and
  *  could not take it back) */
-const offersOf = (giver: string, st: GameState) => (
+const offersOf = (giver: string, st: GameState): SideQuestDef[] => {
+  const ofTheRealm = realmErrandOf(giver, giver === 'cedric' ? CEDRIC_WORLD : NPC_BY_ID[giver]?.world, st, st.dayCount);
+  return [...(ofTheRealm ? [ofTheRealm] : []), ...theirOwn(giver, st)];
+};
+const theirOwn = (giver: string, st: GameState) => (
   !NPC_BY_ID[giver] || isNpcRevealed(NPC_BY_ID[giver], st.completedQuests) ? sideQuestOffers(giver, st.completedSideQuests, st.completedQuests, st.allegiance, st.alliance, st.reputation[giver] ?? 0) : []
 );
 
@@ -131,6 +141,7 @@ function welcome(id: string, name: string, st: GameState): Topic[] {
 function settlement(world: string, st: GameState): Topic[] {
   const { cost, residents, requiredQuestId } = SETTLEMENT_FOUNDING[world], who = listed(residents.map(({ name }) => name));
   if (st.settlements[world]) {
+    if (!isFree(st.settlements[world])) return [{ id: 'yield', mark: 'warn', words: 'What has happened here?', said: { words: st.settlements[world].lost ? 'They have taken the settlement. Beat them, and it is yours again.' : 'Raiders are all around us. Drive them off, or they take the settlement.', replies: [] } }];
     return [{ id: 'yield', mark: 'coin', words: 'What has the settlement earned?', act: () => game().collectSettlementYield(world) }, ...caravans(world, st)];
   }
   if (!st.completedSideQuests.includes(requiredQuestId)) return [{ id: 'deed', mark: 'flag', words: 'May I start a settlement here?', said: { words: 'There is more to be done before I can see about that. Ask me for errands first.', replies: [] } }];
@@ -143,7 +154,7 @@ function settlement(world: string, st: GameState): Topic[] {
 
 const minutes = (ms: number) => counted(Math.max(1, Math.round(ms / 60_000)), 'minute');
 /** where a caravan can go from here: only between two settlements of one's own */
-const roadsFrom = (world: string, { settlements }: GameState) => (settlements[world] ? caravanPartnersOf(world).filter((to) => settlements[to]) : []);
+const roadsFrom = (world: string, { settlements }: GameState) => (isFree(settlements[world]) ? caravanPartnersOf(world).filter((to) => isFree(settlements[to])) : []);
 const isBack = ({ etaMs, departedAt }: GameState['caravans'][string]) => Date.now() - departedAt >= etaMs;
 
 const caravans = (world: string, st: GameState): Topic[] => roadsFrom(world, st).flatMap((to): Topic[] => {
@@ -170,7 +181,7 @@ export function courtTopics(npc: NpcDef, st: GameState): Topic[] {
   const { id, name } = npc, world = atHome(npc, st), joust = tiltOffer(st, id);
   return [
     ...errandTopics(id, st, world),
-    ...(id === 'king' && st.completedQuests.includes('knights_arms') && !st.alliance ? [swearToLeo(st)] : []),
+    ...(id === 'king' && st.completedQuests.includes('knights_arms') && !st.alliance && !st.war.ending ? [swearToLeo(st)] : []),
     ...(id === 'storm' ? [{
       id: 'duel', mark: 'swords' as const, words: 'I challenge you to a duel.',
       said: { words: 'First blood wins. Land a blow before I do, or try again another time.', replies: [{ words: 'Draw your sword.', mark: 'swords' as const, act: () => duelWithStorm(npc) }] },
@@ -181,17 +192,27 @@ export function courtTopics(npc: NpcDef, st: GameState): Topic[] {
     }] : []),
     ...welcome(id, name, st),
     ...(world && SETTLEMENT_FOUNDING[world] ? settlement(world, st) : []),
+    // (nobody trades with raiders all around, and a king leaves it to his men)
+    ...(hasMarket(world) && id !== 'king' && (!st.settlements[world] || isFree(st.settlements[world])) ? [{ id: 'market', mark: 'coin' as const, words: 'What do you buy and sell here?', act: () => game().setPanel('shop') }] : []),
   ];
 }
+
+/** how the King takes it, once the war is over */
+const AFTER_THE_WAR = {
+  crown: 'The King gets up when you come in. He does that for nobody else.',
+  bull: 'The King has lost his crown to the Bull. He looks rested.',
+  own: 'The King greets you as he would greet a neighbor: warmly, and from a little further away.',
+} as const;
 
 /** What is to be known at once, before one asks: how one stands with the King, who watches the road, and what is under way. */
 export function courtNews(npc: NpcDef, st: GameState): string[] {
   const { id } = npc, world = atHome(npc, st);
-  const rival = world && st.settlements[world] ? settlementRaidSource(st.allegiance, st.hideouts, 0) : null;
+  const rival = world && st.settlements[world] ? settlementRaidSource(pressedFor(st), st.hideouts, 0) : null;
   const busy = busyWith(id, st, world);
   return [
-    ...(id === 'king' && st.alliance === 'leo' ? ['You have sworn to serve King Leo.'] : []),
-    ...(id === 'king' && st.alliance === 'cedric' ? ['The King looks at you coldly. He has heard that you have sworn to Cedric.'] : []),
+    ...(id === 'king' && st.war.ending ? [AFTER_THE_WAR[st.war.ending.as]]
+      : id === 'king' && st.alliance === 'leo' ? ['You have sworn to serve King Leo.']
+        : id === 'king' && st.alliance === 'cedric' ? ['The King looks at you coldly. He has heard that you have sworn to Cedric.'] : []),
     ...(rival ? [`${capital(rival.house ? `riders who are loyal to ${HOUSE_NAME[rival.house]}` : 'outlaws')} have been seen on the road to this settlement.`] : []),
     ...(world ? roadsFrom(world, st) : []).flatMap((to) => {
       const run = st.caravans[caravanRouteKey(world!, to)];

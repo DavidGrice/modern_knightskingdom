@@ -440,6 +440,135 @@ From `claude/one-realm`. The rules it follows are in `docs/rules/drawing.md` ("L
 - [ ] Mist lies on the River Landing about dawn and dusk, a little at any hour in the Old Ruins.
 - [ ] A shower goes on as you ride from one place into the next, and lightning still comes from one side.
 
+## 20. Three new places: the First Builders' Field, the Barrow Moor and the Hollow Wood
+
+From `claude/one-realm`. The rules they follow are in `docs/rules/own-places.md` ("The wild places"). Nobody has seen them drawn with the game's real bricks.
+
+**How to see them:** follow the road from home (the travel map's "Show me the way" leads there): the Field lies to the west, the Moor to the southwest behind it, the Wood far to the northeast. In the console `__kkenv.time = 0` is midnight. An old game has to load as before.
+
+- [ ] Walk into each from the road and out over its edge on another side: the ground goes on without a step or a line, and no tree stands on a brick or a way.
+- [ ] Each is on the large map, the round map and the travel map, with its name, and its card has a picture. Its sky is its own: clear over the Field, gray over the Moor, green in the Wood.
+- [ ] Watch the frame rate in the middle of each, on "Balanced" and on "Performance", above all in the hollow of the Wood.
+
+**The First Builders' Field**
+
+- [ ] Giants' bricks as large as houses stand half sunk in the grass. One can climb the ones with steps, and is stopped by the others.
+- [ ] Three stone tables: E opens a riddle, to be laid with a handful of bricks. Try it in all eight styles, with the mouse and with a finger. A wrong try says what is wrong, and a solved one pays: 40 gold, then 60 gold and a jewel, then a royal drawing (or 150 gold for whoever has them all).
+- [ ] Mistress Hawise, Piers and Young Tibb are there and talk.
+
+**The Barrow Moor**
+
+- [ ] The abbey has no roof, but its bell tower stands. One can walk through it, over the planks, and round the black pools, which are deep.
+- [ ] After dark lights go about. Follow one: it goes on ahead and waits. Four of them come to rest over an old grave, where E digs something up (again after five days). Two of them go out over the water.
+- [ ] By night up to five skeletons get up there, and are gone in the morning.
+- [ ] The door in the barrow is the Crypt's: shut until its quest is done, and then one goes down by it and comes out at it again.
+
+**The Hollow Wood**
+
+- [ ] Six very large trees with a village on platforms round their trunks. One gets up by the stairs from the west, over every bridge, and into both houses, and nobody falls through a floor.
+- [ ] Talk to Master Fulk by the round floor in the hollow, with a longbow or a crossbow. Ten marks come up one after the other, each with a light about it. All can be seen and hit from the floor, and 80 seconds are hard but enough. The first win pays 80 gold and 24 arrows, and after that 15 gold and 8 arrows once a day.
+- [ ] Dame Isolde gives a falcon for a raw fish to whoever has none.
+- [ ] Three old yews out in the wood (west, south and north of the hollow) give wood and a plank, again after three days.
+
+## 21. The road at home and at the challenge grounds, with the real grass up to its edge
+
+From `claude/one-realm`. It is `src/components/world/RoadPlates.tsx`: whatever is green on a road plate is not drawn, and the ground shows there. It was made without seeing the plates' own pictures.
+
+- [ ] At home, from above in the build view and at the start of a new game: no dark green square beside the road, only grass, in one piece with the field. The road itself is as it was, with no holes in it and no green dots left along its edge. (If there are, `GREENER` in that file is the number to change.)
+- [ ] The same at Richard's six challenge grounds, where the road also lies a little lower than before.
+- [ ] The edge does not flicker, near by or from far above, and in autumn and winter the grass by the road goes over with the rest.
+- [ ] The frame rate at home is what it was, on "Performance" too.
+
+## 22. A living village: the infirmary, newcomers, ravens and guards for the settlements
+
+From `claude/leo-cedric-war`. The rules are in `docs/rules/village.md` (from "Who comes to live with the player" on) and `docs/rules/chronicle.md` ("Ravens"). Nobody has seen any of it drawn. The numbers in it are first guesses: say what is too hard or too easy.
+
+**How to see it:** a save with some villagers, a defender or two and at least one settlement. In the console `__kksettlements.nextDay()` turns a day over, and `__kksettlements.besiege('template-08')` puts raiders around the settlement at the Old Ruins (`template-07` is the Frozen Pass, `template-04` the Siege Camp).
+
+- [ ] The infirmary can be built once Building 2 is learned: white walls and a green roof. Inside are three beds, a table and Ottilie, who has two errands. You can walk in, around the beds and out again.
+- [ ] With an infirmary at home, a guard who is knocked down is up again in half the time, and the wounds of a guard who still stands heal while he has nobody to fight.
+- [ ] The roster says what a guard is content with, and how much harder he strikes for it.
+- [ ] With six people at home and life not good, nobody else comes, and the window of the land says why. With beds, fires, supper and huts for them more come, one a day, up to twelve.
+- [ ] Roster, a defender, the page Watch: under Post stand the settlements. Send one: he is gone from the homestead, and when you ride there he stands near its flag, with his own weapon and armor. Talk to him. Call him home again.
+- [ ] The lore (key L) has two new pages, Ravens and The realm. A raven's word appears at once at the edge of the screen and stands on its page as new until you have looked. In all eight styles, and on a phone.
+- [ ] Besiege a settlement by the console: the realm's page and its people say so, it pays nothing, and no caravan can be sent there. Ride there: near its flag the fight begins, the card says how many are to be beaten, and your guards there fight beside you. When enough are down it is free.
+- [ ] Besiege it and turn two days over: it is lost, a raven says so, and its guards are at home. Ride there and take it back.
+- [ ] A save from before has all of this too, and nobody attacks its settlements in the first three days.
+
+## 23. The Amber Coast
+
+From `claude/one-realm`. The rules are the same as in section 20.
+
+**How to see it:** follow the road from home to the south (the travel map's "Show me the way"). It is a beach with palms, in a light a little warmer than at home.
+
+- [ ] The beach goes down into the sea without a step, and the sand goes over into the grass of the dunes. The palms look like palms from near by and from afar.
+- [ ] The wreck: walk in through the hole in its side to the hold, where E finds something, again after a week.
+- [ ] Five pieces of amber lie at the edge of the water each morning and glint. E picks them up. Marit by the hut buys them for more than the merchant pays.
+- [ ] Three wild horses graze on the dunes. Ride one: it cannot be put into a stable.
+- [ ] Speak to Joscelin from the saddle and ride the race: the next pole is golden with a light about it, the one after it white. A trot alone is too slow. The first win pays 90 gold and 3 leather, and after that 18 gold once a day. Leaving the coast, or running out of time, ends it.
+- [ ] Little Oda and Old Harl are there and talk.
+
+## 24. The Lantern Harbor
+
+From `claude/one-realm`. The rules are the same as in section 20.
+
+**How to see it:** the travel map's "Show me the way" leads there from home. It is best in the evening, when the lanterns are lit.
+
+- [ ] The quay, the long pier, seven houses, the inn and the lighthouse. One walks up from the road on to the quay and out along the pier, and falls through nothing. Two ships lie at the pier.
+- [ ] After dark seventeen lanterns and the lighthouse shine, and all go out in the morning. The frame rate stays as it was by day.
+- [ ] Three nets hang from the pier: E hauls each in once a day.
+- [ ] Captain Yrsa by her ship sells three things a day, each once, for less than the merchant, and buys one thing for more than he does. The next day both are others.
+- [ ] Widow Tansy at the inn has a supper (5 gold, one is well again) and a bed until the morning (12 gold).
+- [ ] Old Corvin, Bosun Wat and Merle are there and talk.
+
+## 25. The Ember Isle and its ferry
+
+From `claude/one-realm`. **How to see it:** speak to Ferryman Joss at the end of the harbor's pier, with 12 gold and without a cart.
+
+- [ ] The travel map shows the isle out in the sea with no road to it, and says that only the ferry goes there. "Show me the way" leads to the ferryman.
+- [ ] The crossing goes dark, some hours go by, and one stands on black ground by a landing stage. Joss is there too and takes one back. With less than 12 gold he does it for nothing.
+- [ ] A mountain with fire and smoke in its top, and two glowing streams of it that flow down to the sea. Whoever steps into the fire is hurt again and again, and nobody is hurt on the path.
+- [ ] By night a low red light stands over the sea in the north-east, seen from the coast and from high ground at home. It does not flicker, no hill in front of it glows, and it is gone by day.
+- [ ] Follow the path past the smith Brand to the far side. In a ring of black rocks lies the dragon: it is on the ground (neither sunk in nor above it), its wings lie flat to both sides and its head is down, and it breathes slowly. (If not, `LIES` and `UP` in `src/components/places/IsleDragon.tsx` are the numbers to change. Nobody has seen it lie yet.)
+- [ ] Walk up to it, and stand still whenever it stirs: it stays asleep. E takes something from its bed (gold and a jewel, again after eight days), and that nearly wakes it.
+- [ ] Run up to it: it wakes, rises, turns to you and breathes fire at where you stand. Whoever keeps moving is not burned. Go far away and it lies down again. It cannot be killed.
+- [ ] The frame rate on the isle, on "Performance" too.
+
+## 26. The war: who holds what, errands, markets, the siege of the Rival Castle, the last battle and three endings
+
+From `claude/leo-cedric-war`. The rules are in `docs/rules/war.md`. Nobody has seen any of it drawn. All numbers are first guesses.
+
+**How to see it:** in the console `__kkwar.begin()` finishes the story up to the founding of the keep, and the war is on. `__kkwar.sway('template-07', 'leo')` moves the Frozen Pass toward King Leo (`'cedric'`, or `'own'` for away from both). `__kkwar.errand('goods')` gives you such an errand of John's: `letter`, `escort`, `goods`, `camp`, `foes` or `relief`.
+
+- [ ] The travel map says on each of the eight places whom its people hold with, and what moved them last. The pins have a sign for it: a crown, a bull, or a flag for a settlement of yours.
+- [ ] The lore (key L), page The realm, begins with all eight and whose they are.
+- [ ] Burn down a camp of outlaws, or do an errand for somebody away from home: the place moves toward your side, and a raven comes when it is won. If you have sworn to nobody, it moves away from both houses.
+- [ ] Four new quests follow after the keep: The Drums of War, Those in Between, Guards on the Border and Five Banners. An old save in which all quests were done has the first of them.
+- [ ] Everybody who lives at one of the eight places has an errand of the realm once the war is on, beside their own, and another one two days later.
+- [ ] A letter: carry it there and hand it in with whoever lives there. After its last day it is forgotten, and you are told so.
+- [ ] A traveler: somebody walks behind you, through every world, and is beside you again when you have ridden ahead. Where they want to go three robbers wait. Beat them, then talk to somebody there to be paid. If the traveler is knocked down, the errand is lost.
+- [ ] The King's Approach (John), the River Landing, the Siege Camp, the Frozen Pass and the Old Ruins each have a market: ask "What do you buy and sell here?" The window names the place, and says of a good how much more or less than at home they give for it.
+- [ ] A caravan's desk names what the goods bring where it goes: wheat brings more at the Frozen Pass than at the Old Ruins.
+
+**The siege of the Rival Castle.** `__kkwar.begin('bulls_castle')` brings the story to it. Ride to the Rival Castle.
+
+- [ ] The castle is shut, also for a knight sworn to Cedric: King Leo's knights hold it then.
+- [ ] Beside the way to the gate, some twelve meters before the bridge, E held sets up a siege camp. **Look where it stands,** and whether the ram stands before the bridge with room to push it: both places were chosen by numbers alone. If either is in something, say where it should be.
+- [ ] Push the ram against the raised bridge. At the top it says how much of the gate is left. Two at a time the defenders come from the sides.
+- [ ] Engines that stand finished at home can be set up at the camp, and hit the gate.
+- [ ] When the gate is down (or `__kkcastle.gate()`), the bridge comes down and twelve come out, and then the one who keeps the castle: Gilbert the Bad, or Sir Baldwin the Tall.
+- [ ] Afterwards the castle is yours: the realm's page has it among your settlements, guards can be sent there, and at the spot of the camp one collects its gold. Cedric is not at his camp any more, unless you have sworn to him.
+- [ ] Get knocked out in the middle: the siege is over, and on the same day the gate is as far down as it was.
+
+**The last battle.** `__kkwar.begin('last_battle')`, then the Tourney Grounds.
+
+- [ ] A golden banner stands on the field between the two pennants. E held sounds the horn, and the words say for whom you fight.
+- [ ] Your soldiers and up to four of your guards stand behind the banner and fight. Watch how smoothly it runs with about sixteen fighters.
+- [ ] After 24 foes (30 for your own house) comes Cedric, or Sir Roland, or first the one and then the other.
+- [ ] Try it sworn to King Leo, sworn to Cedric, and sworn to nobody. For King Leo there is a ceremony at the King's Approach. Then a window tells how the war has ended and what has become of the realm, in all eight styles and on a phone.
+- [ ] Play on: errands and outlaws are still there, neither house attacks you any more, taxes and settlements pay a quarter more, and the lore has the ending again on the page The realm. The main menu offers New Game+.
+- [ ] Lose it, or ride away: it can be begun again.
+
 ## Mended while testing
 
 Nothing yet.

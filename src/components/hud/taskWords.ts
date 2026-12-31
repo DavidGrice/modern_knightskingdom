@@ -42,7 +42,9 @@ const byDay = (who: string): string => (NPC_BY_ID[who]?.courtHours && !isCourtHo
 export function anErrand({ errand, giver, have: got }: Omit<Of<'errand'>, 'of'>): Task {
   const { id, label, need, kind, deliverTo } = errand, have = Math.min(need, got), whose = giverInSentence(giver);
   const steps: Step[] = [{ id, words: label, have, need }];
-  if (kind === 'deliver') steps.push({ id: 'carry', words: `Carry it to ${inSentence(WORLD_DESTINATION_BY_ID[deliverTo ?? '']?.name ?? whose)}`, have: 0, need: 1 });
+  if (kind === 'letter') steps[0] = { id, words: label, have: 0, need: 1 }; // (it is in hand, and that is all)
+  else if (kind === 'escort') { if (have >= need) steps.push({ id: 'tell', words: 'Talk to somebody who lives there', have: 0, need: 1 }); }
+  else if (kind === 'deliver') steps.push({ id: 'carry', words: `Carry it to ${inSentence(WORLD_DESTINATION_BY_ID[deliverTo ?? '']?.name ?? whose)}`, have: 0, need: 1 });
   else if (have >= need) steps.push({ id: 'tell', words: `${kind === 'gather' ? `Take it to ${whose}` : `Tell ${whose} that it is done`}${byDay(giver)}`, have: 0, need: 1 });
   return { title: `An errand for ${whose}`, steps };
 }
@@ -62,6 +64,7 @@ export function taskOf(st: Parameters<typeof pursuit>[0]): Task | null {
     case 'crypt': return inTheCrypt(at);
     case 'arena': return inTheArena(at);
     case 'challenge': return { title: at.name, words: at.objective, steps: [] };
+    case 'battle': return { title: at.battle.title, steps: [{ id: 'foes', words: at.battle.words, have: at.battle.have, need: at.battle.need }] };
     case 'errand': return anErrand(at);
     case 'quest': return aQuest(at);
     default: return null;

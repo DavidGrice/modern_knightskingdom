@@ -30,12 +30,12 @@ import type { SliceCreator } from './types';
 
 export interface ProgressionSlice {
   /** the ceremony in progress before King Leo: a promotion to a rank, or (G-14b) a title bestowed */
-  ceremony: { rank: string } | { title: string } | null;
+  ceremony: { rank: string } | { title: string; /** what it is for, if not Richard's challenges */ words?: string } | null;
 
   beginCeremony: (rank: 'Knight' | 'Paladin' | 'Marshal') => void;
   /** G-14b · a title bestowed with a rank's own ceremony — Richard's challenges done: "Knight of Leo's Court" — and
    *  nothing else: no rank, no experience, no perk, no unlock. The same for every player, whoever he is sworn to. */
-  bestowTitle: (title: string) => void;
+  bestowTitle: (title: string, words?: string) => void;
 
   checkDeeds: () => void;
   checkChallenges: () => void;
@@ -62,7 +62,7 @@ export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get)
   const { announceRankChange, bumpQuestCounters, tellErrandDone } = sharedActions(set, get);
 
   /** the ceremony, whatever it is for: `said` is the word as it ends */
-  function holdCeremony(ceremony: { rank: string } | { title: string }, said: string) {
+  function holdCeremony(ceremony: { rank: string } | { title: string; words?: string }, said: string) {
     const st = get();
     if (st.ceremony) {
       if ('title' in st.ceremony !== 'title' in ceremony) waiting ??= () => holdCeremony(ceremony, said);
@@ -114,7 +114,7 @@ export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get)
       holdCeremony({ rank }, `You are now a ${rank}${rankDef ? `: ${rankDef.title}` : ''}!`);
     },
 
-    bestowTitle: (title) => holdCeremony({ title }, `You are now a ${title}!`),
+    bestowTitle: (title, words) => holdCeremony({ title, words }, `You are now ${words ? 'the' : 'a'} ${title}!`),
 
     choosePerk: (id) => {
       const st = get();

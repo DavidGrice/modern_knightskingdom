@@ -9,6 +9,7 @@ import { foeCalled, type EnemyData } from './combat';
 import { markFoes } from './markedFoes';
 import { useGameStore } from './store/gameStore';
 import { onSessionReset } from './store/sessionHooks';
+import { guardsHome } from './data/villagers';
 
 export const marking = {
   /** the key was pressed, and nobody has looked yet */
@@ -37,7 +38,7 @@ export function markSeen(seen: readonly { foe: EnemyData; far: number }[], focus
   const fresh = new Set(markFoes(seen.map(({ foe, far }) => ({ id: foe.id, far })), focus?.id ?? null, st.gifts.markPlus));
   audio.play('brick_link', 0.6);
   // the defenders hear it at home, where they fight
-  if (!st.destination && st.villagers.some((v) => v.job === 'defender')) bark('orderHeard');
+  if (!st.destination && st.villagers.some(guardsHome)) bark('orderHeard');
   const news = seen.filter(({ foe }) => fresh.has(foe.id));
   if (news.length) st.notify(`Marked ${news.length === 1 ? foeCalled(news[0].foe) : counted(news.length, 'enemy', 'enemies')}.`, false, 'marked');
 }

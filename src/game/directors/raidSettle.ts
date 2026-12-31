@@ -13,11 +13,11 @@ import { isBuilt, isHomeBuilding, type CaptainDeed, type ItemId, type Villager }
 import { BUILDABLE_BY_ID } from '@/game/data/buildables';
 import { ATTACK_CD, ATTACK_DMG, breakPoint } from '@/game/data/enemies';
 import { KEEP_PART_BY_ID } from '@/game/data/keep';
-import { HOME_X, HOME_Z } from '@/game/data/villagers';
+import { guardsHome, HOME_X, HOME_Z } from '@/game/data/villagers';
 import { MERCHANT_CAMP_STATION } from '@/game/data/trade';
-import { DOWNED_RECOVER_MS, defenderMaxHp, defenderState, defenderStrike, healthOf } from '@/game/defenders';
-import { comesThrough, guardWields } from '@/game/crafting/allies';
-import { defenderFighter } from '@/game/garrisonBalance';
+import { defenderMaxHp, defenderState, healthOf } from '@/game/defenders';
+import { guardFighter } from '@/game/garrisonDays';
+import { downedFor } from '@/game/infirmary';
 import { raidStrength } from '@/game/difficulty';
 import { worldEnv } from '@/game/env';
 import { buildingBase } from '@/game/repair';
@@ -46,7 +46,7 @@ export function homeRaiders(): EnemyData[] {
 /** a sworn defender of the homestead: every one but the guard posted at the merchant's camp, 78 m off, who walks his
  *  rounds in its yard and fights only what comes within 22 m of him (Defenders.tsx) — the homestead's raiders never */
 export function homeGuard(v: Villager): boolean {
-  return v.job === 'defender' && v.stationId !== MERCHANT_CAMP_STATION;
+  return guardsHome(v) && v.stationId !== MERCHANT_CAMP_STATION;
 }
 
 /** whether a home defender stands — none downed (game/actorDowned.ts) and none registered count as fallen */
@@ -62,14 +62,11 @@ export function garrisonStands(st: Pick<GameState, 'villagers'>): boolean {
 export function raidField(st: GameState, raiders: EnemyData[]): RaidField {
   // (what the pictures in the great hall give helps here as in the world: who is hurt less lasts longer, and what is
   // harmed less stands longer)
-  const { guardTimes, guardMeleePlus, guardHealthPlus, guardHurtTimes, heartPlus, thiefLoadPlus, harmTimes } = st.gifts;
+  const { guardHealthPlus, guardHurtTimes, heartPlus, thiefLoadPlus, harmTimes } = st.gifts;
   const garrison = st.villagers.filter((v) => homeGuard(v) && defenderState[v.id]?.state !== 'downed').map((v) => {
     const ds = defenderState[v.id];
     const hp = (ds ? healthOf(ds, v, guardHealthPlus) : defenderMaxHp(v, guardHealthPlus)) / guardHurtTimes;
-    // (and what his weapon and his armor are of: there, too, a fire that he lights burns down to its end)
-    const arms = guardWields(st.pieces, v), plain = defenderFighter(v), hurt = comesThrough(st.pieces, v.id, { by: 'blows' });
-    const dmg = defenderStrike(v, guardTimes, guardMeleePlus) * (arms ? arms.times * (1 + arms.weapon.burn) : 1);
-    return { id: v.id, fighter: { hp, dmg, cd: plain.cd * (arms?.pace ?? 1), hurt }, up: !!ds?.elevated };
+    return { id: v.id, fighter: { ...guardFighter(v, st, worldEnv.dayCount), hp }, up: !!ds?.elevated };
   }).filter((d) => d.fighter.hp > 0);
   const homeStore = (x: number, z: number) => nearestStore(st.buildings, x, z, isHomeBuilding) ?? { x: HOME_X, z: HOME_Z };
   const field: RaidField['raiders'] = raiders.map((e) => {
@@ -146,7 +143,7 @@ export function settleRaid(st: GameState, away = false): RaidSettlement | null {
   if (fell.length) st.recordEvent('fell', spokenName(fell[0].name), fell.length);
   for (const id of s.downed) {
     const ds = defenderState[id];
-    if (ds) Object.assign(ds, { hp: 0, state: 'downed', downedUntil: gameClock.now() + DOWNED_RECOVER_MS });
+    if (ds) Object.assign(ds, { hp: 0, state: 'downed', downedUntil: gameClock.now() + downedFor(useGameStore.getState().buildings) });
   }
   raidLost.current = s.outcome === 'lost';
   st.recordEvent(raidLost.current ? 'raidLost' : 'raidWon', raidPlan.source ? raidersCalled(raidPlan.source, st.hideouts) : undefined);

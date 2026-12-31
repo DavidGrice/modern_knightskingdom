@@ -8,6 +8,7 @@ import { INTERIOR_RESIDENTS } from '../cast/interiorResidents';
 import { NPCS, NPC_BY_ID } from '../cast/roster';
 import type { SideQuestDef } from '../cast/types';
 import { HALL_QUESTS } from './hall';
+import { realmErrand } from '../realmErrands';
 import { CEDRIC_WAR_QUESTS, GUILD_QUESTS } from './pools';
 
 export function sideQuestsOf(npcId: string): SideQuestDef[] {
@@ -23,6 +24,11 @@ export function sideQuestsOf(npcId: string): SideQuestDef[] {
       : q
   ));
 }
+
+/** One errand of somebody, by its id: one of their own, or one that has come of how the realm stands. */
+export const errandById = (npcId: string, id: string): SideQuestDef | undefined => realmErrand(id) ?? sideQuestsOf(npcId).find((q) => q.id === id);
+/** whether it is to be handed in somewhere else than with whoever gave it */
+export const isCarried = ({ deliverTo }: Pick<SideQuestDef, 'deliverTo'>): boolean => deliverTo !== undefined;
 
 /** Why this errand is not on offer yet, or null when it is available.
  *  Never disable without naming the blocker (UI handoff pack §2).

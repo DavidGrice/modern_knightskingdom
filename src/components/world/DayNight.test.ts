@@ -65,7 +65,7 @@ describe('the light', () => {
 
   it('is the same under a fair sky anywhere, from the same side: at home, by the river, at a challenge ground, in the arena', async () => {
     const sky = HOURS.map((time) => { worldEnv.time = time; return about(daylight()); });
-    for (const [destination, x, z] of [[null, 0, 0], ['template-03', 1654, 960], ['challenge-6', -950, -4270], ['arena', -4200, 4200]] as const) {
+    for (const [destination, x, z] of [[null, 0, 0], ['template-03', 1152, 960], ['challenge-6', -950, -4270], ['arena', -4200, 4200]] as const) {
       expect(await hours({ destination }, x, z), String(destination)).toEqual(sky);
     }
   });

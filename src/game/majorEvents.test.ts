@@ -190,7 +190,7 @@ describe('the major-event arbiter', () => {
     const CAMP = 'template-04';
     const dest = WORLD_DESTINATION_BY_ID[CAMP];
     const st = {
-      destination: CAMP, allegiance: 100,
+      destination: CAMP, allegiance: 100, war: { leans: {}, moved: [], helped: {} },
       settlements: { [CAMP]: { since: 0, lastCollectedAt: 0 } },
       claimedWorlds: { [CAMP]: { x: dest.origin.x, z: dest.origin.z, groundY: 0 } },
       hideouts: [], notify: () => {}, resolveSettlementRaid: () => {},

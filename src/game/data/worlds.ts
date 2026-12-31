@@ -9,6 +9,7 @@
 //
 // The worlds with a place to arrive are open: one can walk as far as their land goes (playerPhysics/collide.ts).
 // Everywhere else it is `radius` round the origin.
+import { wildPlace } from '../wilds';
 import { WORLD_SCALE } from '@/lib/scale';
 import { yawTo } from '../facing';
 import type { ItemId } from '../types';
@@ -145,6 +146,42 @@ export const OWN_DESTINATIONS: readonly (WorldDestination & { arrival: Place })[
     blurb: 'An old quarry in the hills. The mine behind it goes down to a lake, and to crystals as tall as a house.',
     thumb: '', model: '', ...lotted('jewel-deeps'), radius: 190, arrival: { x: 3.5, z: 52.5, yaw: yawTo({ x: 3.5, z: 52.5 }, { x: -8, z: 0 }) },
     loot: { iron_ore: 6 }, lootText: 'You find some ore in an empty cart (+6 iron ore).',
+  },
+  {
+    id: 'builders-field', name: "Builders' Field",
+    blurb: 'The First Builders were giants, they say, and left their bricks lying in this meadow. Three stone tables hold their riddles.',
+    thumb: '', model: '', ...lotted('builders-field'), radius: 160, arrival: wildPlace('builders-field')!.arrival,
+    loot: { stone: 8 }, lootText: 'You pick up a few good stones among the giant bricks (+8 stone).',
+  },
+  {
+    id: 'barrow-moor', name: 'The Barrow Moor',
+    blurb: 'Mist, black pools, and an abbey that has lost its roof. Behind it is the door of the Crypt. By night there are lights out there.',
+    thumb: '', model: '', ...lotted('barrow-moor'), radius: 190, arrival: wildPlace('barrow-moor')!.arrival, ambience: 'ruins',
+    loot: { herb: 6 }, lootText: 'You find herbs that only grow on a moor (+6 herbs).',
+  },
+  {
+    id: 'hollow-wood', name: 'The Hollow Wood',
+    blurb: 'A village up in the trees, with bridges from one to the next. In the hollow below, archers find out who is the best of them.',
+    thumb: '', model: '', ...lotted('hollow-wood'), radius: 160, arrival: wildPlace('hollow-wood')!.arrival,
+    loot: { wood: 8 }, lootText: 'You pick up good branches on the way (+8 wood).',
+  },
+  {
+    id: 'amber-coast', name: 'The Amber Coast',
+    blurb: 'A long beach with palms and warm water. A ship lies aground there, and every morning there is amber at the edge of the sea.',
+    thumb: '', model: '', ...lotted('amber-coast'), radius: 190, arrival: wildPlace('amber-coast')!.arrival,
+    loot: { fish: 3 }, lootText: 'You catch a few fish in the shallows on the way (+3 fish).',
+  },
+  {
+    id: 'lantern-harbor', name: 'The Lantern Harbor',
+    blurb: 'A town at the mouth of the river, with ships at its pier and lanterns all along the water at night. Its traders pay well.',
+    thumb: '', model: '', ...lotted('lantern-harbor'), radius: 190, arrival: wildPlace('lantern-harbor')!.arrival,
+    loot: { plank: 4 }, lootText: 'You are given some good planks for a hand with the ropes (+4 planks).',
+  },
+  {
+    id: 'ember-isle', name: 'The Ember Isle',
+    blurb: 'Black rock in the sea, and a mountain full of fire. No road goes there, only the ferry from the Lantern Harbor. A dragon sleeps there.',
+    thumb: '', model: '', ...lotted('ember-isle'), radius: 220, arrival: wildPlace('ember-isle')!.arrival,
+    loot: { iron_ore: 4 }, lootText: 'You pick up some heavy black stones with iron in them (+4 iron ore).',
   },
 ];
 const OWN = new Set(OWN_DESTINATIONS.map(({ id }) => id));

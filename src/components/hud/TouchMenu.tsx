@@ -12,11 +12,12 @@ import { markable } from '@/game/marking';
 import { useGameStore } from '@/game/store/gameStore';
 import { aimState } from '@/game/targeting';
 import { useReading } from './useReading';
+import { guardsHome } from '@/game/data/villagers';
 
 export default function TouchMenu() {
   const building = useGameStore((s) => s.buildMode), mayBuild = useGameStore((s) => canDo('build', s)), rest = useGameStore((s) => s.setPaused);
   const world = useGameStore((s) => s.destination), foes = useEnemyStore(() => foesIn(world).some(markable));
-  const mayOrder = useGameStore((s) => inPlay(s) && !s.destination && s.villagers.some(({ job }) => job === 'defender'));
+  const mayOrder = useGameStore((s) => inPlay(s) && !s.destination && s.villagers.some(guardsHome));
   // (they look at a foe who is not in their book yet)
   const book = useGameStore((s) => s.bestiary), fresh = useReading(() => aimState.target?.standing === 'hostile' && !book.includes(aimState.target.kind));
   const mayMark = useGameStore((s) => canDo('mark', s));

@@ -115,6 +115,10 @@ export function gateLine(walls: SocketSite): { gate: { x: number; z: number }; o
   return { gate: { x: g.x, z: g.z }, out: { x: (g.x - walls.x) / d, z: (g.z - walls.z) / d } };
 }
 
+/** what an engine is set up against: the middle of the gate, the way out from it (a unit step), and what is behind it already */
+export interface Front { gate: { x: number; z: number }; out: { x: number; z: number }; within: (x: number, z: number) => boolean }
+export const frontOf = (walls: SocketSite): Front => ({ ...gateLine(walls), within: (x, z) => inSquare(walls, x, z, 1) });
+
 /** the ground under (x, z) as a search reads it: undefined where none is known */
 export type FloorAt = (x: number, z: number) => number | undefined;
 
@@ -197,8 +201,10 @@ export function campSpot(walls: SocketSite, floorAt: FloorAt, walkable: (x: numb
 
 /** The banner's place beside the camp's marker, to the side of the gate's axis, and the tent's (where crews are hired)
  *  behind it the other way: far enough apart that what is asked at each is never the other's. */
-export function campPlaces(walls: SocketSite, camp: { x: number; z: number; y: number }) {
-  const { out } = gateLine(walls), marker = { ...camp, turn: Math.atan2(out.x, out.z) };
+export const campPlaces = (walls: SocketSite, camp: { x: number; z: number; y: number }) => placesAbout(gateLine(walls).out, camp);
+/** ...or before any gate, by the way out from it */
+export function placesAbout(out: { x: number; z: number }, camp: { x: number; z: number; y: number }) {
+  const marker = { ...camp, turn: Math.atan2(out.x, out.z) };
   return {
     banner: { ...ownToWorld(marker, BANNER_SIDE, 0), y: camp.y },
     tent: { ...ownToWorld(marker, SIEGE_TENT.x, SIEGE_TENT.z), y: camp.y },
@@ -211,10 +217,10 @@ export function campPlaces(walls: SocketSite, camp: { x: number; z: number; y: n
  *  square, off the way up to the gate and the camp, and clear of the pieces `standing` by twice CLEARANCE. Its place,
  *  the ground there and the way its front looks, at the gate, or null with no bearing that stands. */
 export function siegeSpot(p: {
-  walls: SocketSite; type: string; standing: readonly Footprint[]; camp: { x: number; z: number };
+  walls?: SocketSite; front?: Front; type: string; standing: readonly Footprint[]; camp: { x: number; z: number };
   floorAt: FloorAt; walkable: (x: number, z: number) => boolean;
 }): { x: number; z: number; y: number; look: number; bearing: number } | null {
-  const { gate, out } = gateLine(p.walls);
+  const { gate, out, within } = p.front ?? frontOf(p.walls!);
   // the way up and the camp, kept clear: a strip on the axis from the gate's face out past the camp
   const campOut = Math.hypot(p.camp.x - gate.x, p.camp.z - gate.z), look = yawTo(gate, p.camp), aside = BANNER_SIDE + 1.5;
   const lane: Footprint = { x: gate.x, z: gate.z, look, left: LANE_HALF, right: LANE_HALF, ahead: campOut + 4, behind: -1 };
@@ -240,7 +246,7 @@ export function siegeSpot(p: {
     const quad = corners(f);
     const ground = [[best.x, best.z] as [number, number], ...quad];
     if (!ground.every(([x, z]) => p.floorAt(x, z) !== undefined && p.walkable(x, z))) continue;
-    if (quad.some(([x, z]) => inSquare(p.walls, x, z, 1))) continue;
+    if (quad.some(([x, z]) => within(x, z))) continue;
     const mine = corners(f, CLEARANCE);
     if (kept.some((q) => quadsOverlap(mine, q))) continue;
     return { x: best.x, z: best.z, y: best.y, look: at, bearing: deg };
@@ -251,13 +257,13 @@ export function siegeSpot(p: {
 // ---- the bake under it all, as the search reads it ----
 
 /** the bake's ground at the player's destination: undefined until it is laid there, and where there is none */
-const bakeFloor = (destination: string): FloorAt => (x, z) => (
+export const bakeFloor = (destination: string): FloorAt => (x, z) => (
   getMountedRegion() === destination ? visitedGroundAt(x, z) ?? undefined : undefined
 );
 
 /** whether the player's people can walk (x, z) at `destination`: in its valley and, where the destination's grid has it,
  *  on a walkable cell of it */
-function bakeWalkable(destination: string): (x: number, z: number) => boolean {
+export function bakeWalkable(destination: string): (x: number, z: number) => boolean {
   const valley = visitedValley(destination);
   const grid = getNavGridOrNull(destination);
   return (x, z) => !!valley?.holds(x, z) && (!grid?.inBounds(x, z) || grid.isWalkable(x, z));
@@ -279,10 +285,10 @@ function markerOf(destination: string, walls: SocketSite): { x: number; z: numbe
 // ---- the siege ----
 
 /** what a siege cannot be raised over, said */
-const BUSY: Record<MajorEvent, string> = {
+export const BUSY: Record<MajorEvent, string> = {
   raid: 'raiders are after your homestead', cedricSiege: 'Cedric besieges your homestead',
   cedricFinalStand: 'Cedric makes his final stand', dragon: 'a dragon is near your homestead', blackDragon: 'the black dragon is near your homestead',
-  settlementRaid: 'one of your settlements is being raided', assault: 'you are attacking a camp', siege: 'a siege is under way',
+  settlementRaid: 'one of your settlements is being raided', assault: 'you are attacking a camp', siege: 'a siege is under way', castleSiege: 'the Rival Castle is under siege', lastBattle: 'the last battle is being fought',
 };
 
 /** the copies deployed at the siege at `destination`, in the order they were */
@@ -319,38 +325,49 @@ export function deployNext(): boolean {
   const s = siegeAt(st.destination);
   const walls = s && bandAt(st)?.walls;
   if (!s || s.stage !== 'camp' || !walls) return false;
-  const train = siegeTrain(st.buildings, s.destination).filter((r) => r.home > r.out);
+  return deployFrom(st, s.destination, frontOf(walls), s.camp);
+}
+
+/** The next of the train set up against a gate at `destination`, from the camp before it: whether there was one, and a place. */
+export function deployFrom(st: GameState, destination: string, front: Front, camp: { x: number; z: number }): boolean {
+  const train = siegeTrain(st.buildings, destination).filter((r) => r.home > r.out);
   if (!train.length) return false;
-  const { gate, out } = gateLine(walls);
-  const floorAt = bakeFloor(s.destination);
-  const walkable = bakeWalkable(s.destination);
-  const copies = siegeCopies(st, s.destination);
+  const floorAt = bakeFloor(destination);
+  const walkable = bakeWalkable(destination);
+  const copies = siegeCopies(st, destination);
   const standing = copies.filter(firesCopy).map((b) => {
     const { x, z, turn } = standsAt(b);
     return footprintOf(b.type, x, z, lookOf(b.type, turn));
   });
   const spotFor = (type: string): { x: number; z: number; y: number; look: number } | null => {
-    if (firesCopy({ type })) return siegeSpot({ walls, type, camp: s.camp, floorAt, walkable, standing });
-    // a ram before the gate, on its axis — a second to the side of the first
-    const rams = copies.filter((b) => !firesCopy(b)).length;
-    const side = rams === 0 ? 0 : (rams % 2 ? 1 : -1) * 4 * Math.ceil(rams / 2);
-    const x = gate.x + out.x * RAM_OUT + out.z * side, z = gate.z + out.z * RAM_OUT - out.x * side;
-    const y = floorAt(x, z);
-    return y === undefined ? null : { x, z, y, look: Math.atan2(out.x, out.z) }; // (back along the way out)
+    if (firesCopy({ type })) return siegeSpot({ front, type, camp, floorAt, walkable, standing });
+    return ramSpot(front, copies, floorAt);
   };
   for (const row of train) {
     const spot = spotFor(row.type);
     if (!spot) continue;
     const at = placedAt(row.type, { ...spot, turn: turnToLook(row.type, spot.look) });
-    st.standPieces(s.destination, [{ type: row.type, ...at, gift: true, siegeOf: s.destination }]);
+    st.standPieces(destination, [{ type: row.type, ...at, gift: true, siegeOf: destination }]);
     audio.playAt('brick_link', spot.x, spot.z, 0.8);
     st.notify(firesCopy(row)
-      ? `The ${row.name} is aimed at the gate. Man it yourself, or hire a crew for it at the tent.`
+      ? `The ${row.name} is aimed at the gate. Man it yourself${destination in HIDEOUT_AT ? ', or hire a crew for it at the tent' : ''}.`
       : `The ${row.name} stands in front of the gate. Push it to the gatehouse!`);
     return true;
   }
   st.notify(`There is no place left from which the ${train[0].name} could reach the gate.`);
   return false;
+}
+
+/** where the next ram stands: before the gate, on its axis, and a second to the side of the first */
+function ramSpot({ gate, out }: Front, copies: readonly PlacedBuilding[], floorAt: FloorAt) {
+  const rams = copies.filter((b) => !firesCopy(b)).length, side = rams === 0 ? 0 : (rams % 2 ? 1 : -1) * 4 * Math.ceil(rams / 2);
+  const x = gate.x + out.x * RAM_OUT + out.z * side, z = gate.z + out.z * RAM_OUT - out.x * side, y = floorAt(x, z);
+  return y === undefined ? null : { x, z, y, look: Math.atan2(out.x, out.z) }; // (back along the way out)
+}
+/** A ram that is lent to the player for a siege, before the gate. */
+export function standRam(st: GameState, destination: string, front: Front, type: string): void {
+  const spot = ramSpot(front, siegeCopies(st, destination), bakeFloor(destination));
+  if (spot) st.standPieces(destination, [{ type, ...placedAt(type, { ...spot, turn: turnToLook(type, spot.look) }), gift: true, siegeOf: destination }]);
 }
 
 /** a crew's price at the siege of a band of `strength` */
@@ -386,6 +403,17 @@ export function hireCrew(): boolean {
 /** how a siege ended */
 export type SiegeEnd = 'won' | 'lost' | 'abandoned' | 'left' | 'knocked';
 
+/** What was set up for the siege at `destination` is packed away again: how much that was. */
+export function packUp(st: GameState, destination: string): number {
+  const packed = new Set(siegeCopies(st, destination).map((b) => b.id));
+  if (crewState.engineId && packed.has(crewState.engineId)) leaveEngine();
+  if (cartState.pushingId && packed.has(cartState.pushingId)) cartState.pushingId = null;
+  if (cartState.hitchedId && packed.has(cartState.hitchedId)) cartState.hitchedId = null;
+  // (and with them the record of any blow one took: a crew's shot bursts within 3.2 m of a ram let go at the gate)
+  if (packed.size) useGameStore.setState({ ...withoutBuildings(st, packed), dirty: true });
+  return packed.size;
+}
+
 /** The siege ended: its copies packed away (the player stepped down from one, a ram let go), its crews dismissed with
  *  their gold, its sallies over. What the band's walls took stands until its next dawn. */
 export function endSiege(why: SiegeEnd): void {
@@ -393,12 +421,7 @@ export function endSiege(why: SiegeEnd): void {
   if (!s) return;
   siegeState.on = null;
   const st = useGameStore.getState();
-  const packed = new Set(siegeCopies(st, s.destination).map((b) => b.id));
-  if (crewState.engineId && packed.has(crewState.engineId)) leaveEngine();
-  if (cartState.pushingId && packed.has(cartState.pushingId)) cartState.pushingId = null;
-  if (cartState.hitchedId && packed.has(cartState.hitchedId)) cartState.hitchedId = null;
-  // (and with them the record of any blow one took: a crew's shot bursts within 3.2 m of a ram let go at the gate)
-  if (packed.size) useGameStore.setState({ ...withoutBuildings(st, packed), dirty: true });
+  const packed = packUp(st, s.destination);
   const band = HIDEOUT_AT[s.destination].band;
   // a band of 3 or more mends its walls at its next dawn (strongholds.ts's fortifiedSites); one beaten back below 3 keeps
   // them as they stand, battered or not, until it is 3 again
@@ -406,7 +429,7 @@ export function endSiege(why: SiegeEnd): void {
   const { hp = {}, ruined = {} } = siteById(st, HIDEOUT_AT[s.destination].id) ?? {};
   const hurt = Object.keys(hp).length + Object.keys(ruined).length > 0; // (whole walls want no word)
   const walls = !hurt ? '' : mends ? ` ${capital(band)} will repair their walls at dawn.` : ` ${capital(band)} are too few now to repair their walls.`;
-  const engines = packed.size ? ` Your engines are packed away${s.crews.length ? ', and your crews go home' : ''}.` : '';
+  const engines = packed ? ` Your engines are packed away${s.crews.length ? ', and your crews go home' : ''}.` : '';
   const said: Partial<Record<SiegeEnd, string>> = {
     won: `The siege is over.${engines}`,
     lost: `The siege is over.${engines}`,

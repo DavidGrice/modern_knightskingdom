@@ -17,16 +17,19 @@ import { GATES } from '@/game/realm/lines.data';
 import { roadOf } from '@/game/realm/mesh';
 import { boxOf, depthIn, farFrom, inRealm, LOTS, lotOf, type RealmPlace } from '@/game/realm/plan';
 import { easiest, layTrail } from '@/game/realm/trails';
+import { wildPlace } from '@/game/wilds';
 import { useGameStore } from '@/game/store/gameStore';
 import { visitedBake } from '@/game/templateBake';
 import { disposeObject3D } from '@/lib/disposeObject3D';
 import { logError } from '@/lib/errorLog';
 import JewelDeeps, { DayOnTheLake, DeepsFromAfar } from '../places/JewelDeeps';
 import QueensGardens, { GardensFromAfar } from '../places/QueensGardens';
+import WildPlace from '../places/WildPlace';
 import { COUNTRY } from '../world/grass';
 import { EARTH, geometryOf } from './Country';
 import { useGroundVersion, useLand } from '../world/useGround';
 import { useWorldFrame } from '../world/useWorldFrame';
+import IsleAfar from './IsleAfar';
 
 function World({ place }: { place: RealmPlace }) {
   const dest = WORLD_DESTINATION_BY_ID[place], scene = useModel(dest.model);
@@ -49,12 +52,12 @@ function World({ place }: { place: RealmPlace }) {
   );
 }
 
-/** The trail that goes from the road of the open country over the pass and down into the valley. (The land is told from the middle of the
+/** The trail that goes from the road of the open country over the pass and down into the valley, or as the plan of a wild place has it. (The land is told from the middle of the
  *  map, as the trail is, and this is drawn within the square.) */
 function Trail({ place }: { place: RealmPlace }) {
   const { x, z } = LOTS[place];
   const road = useMemo(() => {
-    const line = easiest(place, GATES[place], [TEMPLATE_ARRIVAL_SPAWN[place].x, TEMPLATE_ARRIVAL_SPAWN[place].z], homeGroundY);
+    const line = wildPlace(place)?.wayIn.map(([ox, oz]) => [LOTS[place].x + ox, LOTS[place].z + oz] as const) ?? easiest(place, GATES[place], [TEMPLATE_ARRIVAL_SPAWN[place].x, TEMPLATE_ARRIVAL_SPAWN[place].z], homeGroundY);
     return line && { line, drawn: geometryOf(roadOf(line, ROAD_HALF, homeGroundY)) };
   }, [place]);
   useEffect(() => {
@@ -74,6 +77,11 @@ function Laid({ place, of: Of }: { place: RealmPlace; of: Own }) {
   useLand(place, ground, over);
   return <Of ground={ground} over={over} />;
 }
+function Wild({ place, isWhole }: { place: RealmPlace; isWhole: boolean }) {
+  const ground = useRef<THREE.Group>(null);
+  useLand(place, ground);
+  return <WildPlace place={place} ground={ground} isWhole={isWhole} />;
+}
 /** how near one has to come to such a place for all of it to be there, and how much farther off one is again before it goes (metres) */
 const COMING = 260, GOING = 380;
 function OwnPlace({ place }: { place: RealmPlace }) {
@@ -82,7 +90,9 @@ function OwnPlace({ place }: { place: RealmPlace }) {
     const { x, z } = playerState, isNow = inRealm(useGameStore.getState().destination) && farFrom(place, x, z) < (isNear ? GOING : COMING);
     if (isNow !== isNear) setNear(isNow);
   });
-  const { all, afar } = OWN[place]!, isWhole = isIn || isNear;
+  const isWhole = isIn || isNear, own = OWN[place];
+  if (!own) return <Wild place={place} isWhole={isWhole} />;
+  const { all, afar } = own;
   return <Laid key={String(isWhole)} place={place} of={isWhole ? all : afar} />;
 }
 
@@ -143,13 +153,14 @@ export default function Lands() {
             {isThere && (
               <OnItsOwn place={place} onFail={() => setFailed((was) => [...was, place])}>
                 {!OWN[place] && isLaid(place) && <Trail place={place} />}
-                <Suspense fallback={null}>{OWN[place] ? <OwnPlace place={place} /> : <World place={place} />}</Suspense>
+                <Suspense fallback={null}>{OWN[place] || wildPlace(place) ? <OwnPlace place={place} /> : <World place={place} />}</Suspense>
               </OnItsOwn>
             )}
           </group>
         );
       })}
       <group position={[LOTS['jewel-deeps'].x, 0, LOTS['jewel-deeps'].z]}><DayOnTheLake /></group>
+      <IsleAfar />
     </group>
   );
 }

@@ -64,8 +64,10 @@ export const createHideoutSlice: SliceCreator<HideoutSlice> = (set, get) => {
           const band = h.scouted ? HIDEOUT_AT[h.destination].band : null;
           if (before < 2 && h.strength >= 2 && !band) {
             get().notify(`Travelers say that outlaws are gathering near ${at}. The longer you leave them alone, the more often they will raid you.`, false, 'warn');
+            get().sendRaven({ kind: 'outlawsGrow', world: h.destination }, true);
           } else if (before < SIEGE_STRENGTH && h.strength >= SIEGE_STRENGTH) {
             get().notify(`${band ? capital(band) : `The outlaws near ${at}`} are strong enough now to bring a ram to your gate.`, true, 'warn');
+            get().sendRaven({ kind: 'outlawsRam', world: h.destination, name: band ?? 'the outlaws' }, true);
           }
         }
       }
@@ -113,6 +115,7 @@ export const createHideoutSlice: SliceCreator<HideoutSlice> = (set, get) => {
       const weapon = unarmed ? null : weaponLeft(captain), left = hideoutOf(hideouts, destination)!.strength;
       set({ hideouts, dirty: true });
       st.recordEvent(taken ? 'captainTaken' : 'captainFell', captain.called);
+      st.swayPlace(destination, 'captain');
       if (weapon) st.grantArmory(weapon, 1);
       st.notify(captainLost(h.scouted ? HIDEOUT_AT[destination].band : null, inRaid ? left : null, weapon && ITEMS[weapon].name), true, 'swords');
     },

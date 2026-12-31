@@ -6,6 +6,7 @@ import { UNIT, WORLD_SCALE } from '@/lib/scale';
 import { CELL, countryY, fromTaken, isOpen, PIECE, PIECES, REACH, riverFar, roadFar, rolling, shoreAt } from './country';
 import { CLEARINGS } from './clearings';
 import { hash2 } from './noise';
+import { boxOf, depthIn, isWild, LOTS } from './plan';
 
 export interface Grown { x: number; y: number; z: number; yaw: number; /** times its model at the size of a brick */ scale: number; tall: boolean }
 
@@ -13,6 +14,9 @@ export interface Grown { x: number; y: number; z: number; yaw: number; /** times
 const APART = 8;
 /** how far they keep off a road, the river, the shore, and whatever is not the country's (metres) */
 const KEEP_OFF = { road: 6.5, river: 13, shore: 30, place: 10 };
+
+/** the squares of the wild places, which have trees of their own */
+const lots = Object.entries(LOTS).filter(([place]) => isWild(place)).map(([, it]) => boxOf(it));
 
 /** how thick the woods are at a spot: 0 where there is none, 1 where a tree stands on every spot there is for one */
 export function dense(x: number, z: number): number {
@@ -28,7 +32,7 @@ export function treesIn(px: number, pz: number): readonly Grown[] {
   const trees: Grown[] = [], x0 = REACH.x0 + px * PIECE * CELL, z0 = REACH.z0 + pz * PIECE * CELL, many = Math.floor((PIECE * CELL) / APART);
   for (let j = 0; j < many; j++) for (let i = 0; i < many; i++) {
     const [u, v] = [px * many + i, pz * many + j], [x, z] = [x0 + (i + 0.15 + 0.7 * hash2(u, v, 31)) * APART, z0 + (j + 0.15 + 0.7 * hash2(u, v, 32)) * APART];
-    if (hash2(u, v, 33) > dense(x, z) || !isOpen(x, z) || fromTaken(x, z) < KEEP_OFF.place || roadFar(x, z) < KEEP_OFF.road || riverFar(x, z) < KEEP_OFF.river) continue;
+    if (hash2(u, v, 33) > dense(x, z) || !isOpen(x, z) || lots.some((box) => depthIn(box, x, z) > -KEEP_OFF.place) || fromTaken(x, z) < KEEP_OFF.place || roadFar(x, z) < KEEP_OFF.road || riverFar(x, z) < KEEP_OFF.river) continue;
     if (shoreAt(x, z) < KEEP_OFF.shore || Math.hypot(x - 1656, z + 1976) < 320 || CLEARINGS.some((at) => Math.hypot(x - at.x, z - at.z) < at.r)) continue;
     const scale = (0.95 + 0.75 * hash2(u, v, 34)) * WORLD_SCALE / UNIT;
     trees.push({ x, y: countryY(x, z) - 0.1, z, yaw: hash2(u, v, 35) * 2 * Math.PI, scale, tall: hash2(u, v, 36) < 0.25 + 0.6 * rolling(x, z, 160, 23) });

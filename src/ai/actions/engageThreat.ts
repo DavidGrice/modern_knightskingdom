@@ -69,6 +69,7 @@
 // exactly as inert as this whole header describes.
 
 import { guardWields } from '@/game/crafting/allies';
+import { courageOf } from '@/game/contentment';
 import { defenderStrike } from '@/game/defenders';
 import { useGameStore } from '@/game/store/gameStore';
 import { COMBAT } from '../config';
@@ -86,9 +87,9 @@ import { MeleeEngageActivity, threatOf, type MeleeFighter } from './meleeEngage'
 const DEFENDER: MeleeFighter = {
   config: COMBAT.engage,
   blow: (agent) => {
-    const { villagers, gifts, pieces } = useGameStore.getState(), villager = villagers.find((v) => v.id === agent.id);
+    const st = useGameStore.getState(), { villagers, gifts, pieces } = st, villager = villagers.find((v) => v.id === agent.id);
     const arms = villager ? guardWields(pieces, villager) : null;
-    return villager ? { damage: defenderStrike(villager, gifts.guardTimes, gifts.guardMeleePlus) * (arms?.times ?? 1), weapon: arms?.weapon, cause: { by: 'defender', villager } } : null;
+    return villager ? { damage: defenderStrike(villager, gifts.guardTimes * courageOf(villager, st), gifts.guardMeleePlus) * (arms?.times ?? 1), weapon: arms?.weapon, cause: { by: 'defender', villager } } : null;
   },
 };
 

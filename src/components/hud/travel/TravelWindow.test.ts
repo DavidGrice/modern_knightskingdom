@@ -38,7 +38,7 @@ function open(more: Partial<GameState> = {}, first = () => {}) { begin({ visited
 }
 /** where the player is: by the signpost at home */
 let at = { x: 0, z: 0, pendingTeleport: null };
-const pins = () => screen.getAllByRole('button').map((it) => it.getAttribute('aria-label') ?? '').filter((name) => /, (you|yours|not open|open to)/.test(name));
+const pins = () => screen.getAllByRole('button').map((it) => it.getAttribute('aria-label') ?? '').filter((name) => /, (you|yours|not open|open to|King Leo's|Cedric's)/.test(name));
 const lookAt = (name: string) => fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${name}, `) }));
 const shown = () => screen.getByRole('region', { name: 'The place you look at' });
 const button = (name: string | RegExp) => screen.getByRole('button', { name }) as HTMLButtonElement;
@@ -73,9 +73,9 @@ describe('the realm as it is drawn', () => {
     }
   });
 
-  it('has a road from home to every place of the realm, and no tree on it', () => {
+  it('has a road from home to every place on the mainland, and no tree on it', () => {
     const { ways, trees } = theRealm();
-    expect(ways.map(({ line }) => [line[0], line.at(-1)])).toEqual(Object.keys(LOTS).map((id) => [HOME, SPOTS[id].at]));
+    expect(ways.map(({ line }) => [line[0], line.at(-1)])).toEqual(Object.keys(LOTS).filter((id) => id !== 'ember-isle').map((id) => [HOME, SPOTS[id].at]));
     expect(trees.length).toBeGreaterThan(60);
     for (const { line } of ways) for (const { x, z, r } of trees) line.slice(1).forEach((to, i) => expect(farFromLine(line[i], to, x, z)).toBeGreaterThan(r));
   });

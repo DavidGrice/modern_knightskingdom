@@ -51,4 +51,16 @@ export const AIRS: Readonly<Record<RealmPlace, Air>> = {
   'queens-gardens': { ...FAIR, wash: [1, 0.8, 0.6], washed: 0.24, lamp: [1.04, 1.01, 0.96], wet: 0.5 },
   // the cold clear blue over the hill of the mine
   'jewel-deeps': { ...FAIR, wash: [0.25, 0.35, 0.72], washed: 0.5, lamp: [0.98, 1, 1.04] },
+  // very high and very clear, as if there were more sky here than elsewhere
+  'builders-field': { ...FAIR, wash: [0.3, 0.55, 0.95], washed: 0.34, lamp: [1.03, 1.02, 0.98], reach: 1.1, wet: 0.8 },
+  // one does not see far here, and would rather not
+  'barrow-moor': { ...FAIR, wash: [0.36, 0.42, 0.42], washed: 0.78, lamp: [0.88, 0.92, 0.94], reach: 0.5, wet: 1.6, mist: 0.3, dawnMist: 0.35 },
+  // green light, as under leaves
+  'hollow-wood': { ...FAIR, wash: [0.36, 0.55, 0.26], washed: 0.55, lamp: [0.93, 1, 0.88], air: [0.96, 1.02, 0.94], reach: 0.7, wet: 1.1, dawnMist: 0.3 },
+  // the light over warm water
+  'amber-coast': { ...FAIR, wash: [0.98, 0.8, 0.5], washed: 0.28, lamp: [1.08, 1.02, 0.92], reach: 1.15, wet: 0.5 },
+  // salt in the air, and a little mist before the sun is up
+  'lantern-harbor': { ...FAIR, wash: [0.55, 0.72, 0.8], washed: 0.35, lamp: [1.03, 1.01, 0.97], wet: 1.2, dawnMist: 0.5 },
+  // smoke, and the red of the fire on it
+  'ember-isle': { ...FAIR, wash: [0.42, 0.17, 0.1], washed: 0.72, lamp: [1, 0.9, 0.85], air: [1.02, 0.94, 0.9], reach: 0.7, wet: 0.6, mist: 0.06 },
 };

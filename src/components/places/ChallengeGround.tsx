@@ -4,26 +4,16 @@
 import { Suspense, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { FINE, grovesOf, halfOf, LAND_ENDS, landOf, wayInX, woodsOf, type Woods } from '@/game/challengeGrounds/land';
-import { PLATE_LONG, PLATE_TOP, PLATFORM, PLATFORM_GROUND, planOf, type RoadPlate } from '@/game/challengeGrounds/plan';
+import { PLATE_LONG, PLATE_TOP, PLATFORM, PLATFORM_GROUND, planOf } from '@/game/challengeGrounds/plan';
 import { platform } from '@/game/challengeGrounds/platform';
-import { plateFor } from '@/game/data/road';
-import { urlOf, type ModelFile } from '@/game/data/modelSizes';
 import type { WorldDestination } from '@/game/data/worlds';
 import { useGameStore } from '@/game/store/gameStore';
-import { groupBy } from '@/lib/groupBy';
 import Brickwork from '../world/Brickwork';
 import { InstancedProp } from '../world/InstancedProps';
+import RoadPlates from '../world/RoadPlates';
 import { useVisitedGround } from '../world/useGround';
 import { Land, Levels, Plain, type Level } from './Land';
 import Track from './Track';
-
-/** the road, a batch to each kind of its plates */
-function Road({ of }: { of: readonly RoadPlate[] }) {
-  const kinds = useMemo(() => [...groupBy(of.map((plate) => ({ ...plate, ...plateFor(plate.mask) })), ({ id }) => id)].map(([id, plates]) => (
-    { url: urlOf(`scenery/${id}` as ModelFile), nodes: plates.map(({ x, z, quarters }) => ({ x, y: 0.005, z, yaw: quarters * Math.PI / 2, scale: 1 })) }
-  )), [of]);
-  return kinds.map(({ url, nodes }) => <Suspense key={url} fallback={null}><InstancedProp url={url} nodes={nodes} casts={false} /></Suspense>);
-}
 
 function Trees({ of }: { of: Woods }) {
   return (
@@ -66,7 +56,7 @@ export default function ChallengeGround({ dest: { id } }: { dest: WorldDestinati
       </group>
       <Plain half={half} y={LAND_ENDS} />
       <Track middle={wayIn} long={half + roadEnd - 1} heightAt={landAt} broad={2.4} />
-      <Road of={road} />
+      <RoadPlates of={road} />
       {hasPlatform && <group name="the platform" position={[PLATFORM.x, 0, PLATFORM.z]}><Brickwork of={platform()} /></group>}
       <group name="the woods">
         <Trees of={woodsOf(id).hills} />

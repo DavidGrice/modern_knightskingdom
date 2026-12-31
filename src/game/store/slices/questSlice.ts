@@ -1,7 +1,7 @@
 // CLN-07 · the store's side-errand slice: taking up, turning in and dropping an errand, the quest tracker, kills,
 // and the bestiary. (The main quest's counters and a quest's completion are shared actions: slices/shared.ts.)
 import type { ItemId } from '../../types';
-import { giverInSentence, GUILD_ARC_REP, sideQuestBlocker, sideQuestsOf } from '../../data/npcs';
+import { errandById, giverInSentence, GUILD_ARC_REP, isCarried, NPC_BY_ID, sideQuestBlocker } from '../../data/npcs';
 import { amountOf } from '../../data/items';
 import { SETTLEMENT_GROWTH_QUEST_DEST } from '../../data/settlements';
 import { GUILD_BY_ID } from '../../data/guilds';
@@ -9,7 +9,10 @@ import { audio } from '@/lib/audio';
 import { capital, inSentence, listed } from '@/lib/words';
 import { giftsNamed, newOf, withGift } from '../../mosaic/asks';
 import { levelsOf } from '../../mosaic/mosaic';
+import { isRealmErrand } from '../../data/realmErrands';
+import { worldEnv } from '../../env';
 import { aimState } from '../../targeting';
+import { CEDRIC_WORLD } from '../../data/world';
 import { WORLD_DESTINATION_BY_ID } from '../../data/worlds';
 import { sharedActions } from './shared';
 import type { SliceCreator } from './types';
@@ -23,16 +26,16 @@ export interface QuestSlice {
   scanTarget: () => void;
   /** external systems (combat.ts's duel resolution) credit errand progress
    *  through this rather than importing the module-private counter */
-  bumpErrand: (kind: 'joust' | 'duel' | 'find', target: string, amount: number) => void;
+  bumpErrand: (kind: 'joust' | 'duel' | 'find' | 'escort', target: string, amount: number) => void;
 }
 
 export const createQuestSlice: SliceCreator<QuestSlice> = (set, get) => {
-  const { bumpSideQuest } = sharedActions(set, get);
+  const { bumpQuestCounters, bumpSideQuest } = sharedActions(set, get);
 
   return {
     acceptSideQuest: (npcId, questId) => {
       const st = get();
-      const def = sideQuestsOf(npcId).find((q) => q.id === questId);
+      const def = errandById(npcId, questId);
       if (!def || st.sideQuest) return;
       // Wave 22 · a guild's own errand pool is for members only — re-checked
       // here (not just threaded through sideQuestBlocker's signature, which
@@ -60,7 +63,7 @@ export const createQuestSlice: SliceCreator<QuestSlice> = (set, get) => {
         def, st.completedSideQuests, st.completedQuests, st.allegiance, st.alliance, st.reputation[npcId] ?? 0,
       );
       if (blocked) { st.notify(blocked); return; }
-      set({ sideQuest: { npcId, questId, have: 0 }, dirty: true });
+      set({ sideQuest: { npcId, questId, have: def.kind === 'letter' ? def.need : 0 }, dirty: true }); // (a letter is in hand from the first)
       st.notify(`New errand: ${def.label}`, false, 'scroll');
     },
 
@@ -68,13 +71,13 @@ export const createQuestSlice: SliceCreator<QuestSlice> = (set, get) => {
       const st = get();
       const sq = st.sideQuest;
       if (!sq) return;
-      const def = sideQuestsOf(sq.npcId).find((q) => q.id === sq.questId);
+      const def = errandById(sq.npcId, sq.questId);
       if (!def || sq.have < def.need) return;
       // Wave 13 · a delivery errand is only "done" once you're standing
       // where the goods were asked for — not back with whoever handed it to
       // you (see npcs.ts's own doc comment on `deliverTo`)
-      if (def.kind === 'deliver' && st.destination !== def.deliverTo) {
-        st.notify(`Carry it to ${inSentence(WORLD_DESTINATION_BY_ID[def.deliverTo ?? '']?.name ?? 'its destination')} first.`);
+      if (isCarried(def) && st.destination !== def.deliverTo) {
+        st.notify(`${def.kind === 'escort' ? 'Go' : 'Carry it'} to ${inSentence(WORLD_DESTINATION_BY_ID[def.deliverTo ?? '']?.name ?? 'its destination')} first.`);
         return;
       }
       // gather AND deliver errands hand the physical goods over
@@ -109,8 +112,8 @@ export const createQuestSlice: SliceCreator<QuestSlice> = (set, get) => {
       // a delivery hands off to whoever's actually standing here, not the
       // (physically absent) giver back home
       const giver = giverInSentence(sq.npcId);
-      st.notify(def.kind === 'deliver'
-        ? `You hand over the load. ${capital(giver)} will hear of it.`
+      st.notify(isCarried(def)
+        ? `${def.kind === 'escort' ? 'Your traveler thanks you' : `You hand over the ${def.kind === 'letter' ? 'letter' : 'load'}`}. ${capital(giver)} will hear of it.`
         : `${capital(giver)} thanks you for your help!`, true, 'scroll');
       // Wave 22 · a guild errand builds rank within the guild, never the
       // per-NPC reputation record — same +15 constant either way, except
@@ -120,7 +123,10 @@ export const createQuestSlice: SliceCreator<QuestSlice> = (set, get) => {
       // that table and keeps its exact live +15 via the `?? 15` fallback.
       if (GUILD_BY_ID[sq.npcId]) st.addGuildRep(sq.npcId, GUILD_ARC_REP[def.id] ?? 15); else st.addReputation(sq.npcId, 15);
       // remember it, so chains can require it and it never re-offers as new
-      if (!st.completedSideQuests.includes(def.id)) {
+      if (isRealmErrand(def.id)) {
+        const { war } = get();
+        set({ war: { ...war, helped: { ...war.helped, [sq.npcId]: worldEnv.dayCount } } });
+      } else if (!st.completedSideQuests.includes(def.id)) {
         set({ completedSideQuests: [...st.completedSideQuests, def.id] });
       }
       if (def.gives) {
@@ -130,6 +136,9 @@ export const createQuestSlice: SliceCreator<QuestSlice> = (set, get) => {
       }
       // and let it move where you stand — neutral village work has no delta,
       // which is what keeps 'unsworn' a real stance rather than a gap
+      const place = def.deliverTo ?? (sq.npcId === 'cedric' ? CEDRIC_WORLD : GUILD_BY_ID[sq.npcId]?.world ?? NPC_BY_ID[sq.npcId]?.world);
+      if (place) bumpQuestCounters('event', 'errand', 1);
+      if (place) st.swayPlace(place, 'errand', !def.allegiance ? undefined : def.allegiance > 0 ? 'leo' : 'cedric');
       if (def.allegiance) {
         st.shiftAllegiance(def.allegiance, `You helped ${giver}`);
       }

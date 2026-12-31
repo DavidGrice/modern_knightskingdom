@@ -20,6 +20,8 @@ const turned = (of: readonly Brick[], wide: number): Brick[] => (
 const BEAM = BROWN, DAUB = '#e0cd98';
 /** the thatch of a hut (the stable's roof is red, and the storehouse's blue) */
 const THATCH = '#cfa73a';
+/** ...and the infirmary's roof */
+const GREEN = '#3f6b4a';
 
 /** A wall of stakes, 4 m wide, on a sill of stone: ten of them, a few a little taller than the rest, and each with a point. */
 export const PALISADE: Build = { unit: GRID_UNIT, of: [
@@ -130,6 +132,27 @@ export const STABLE: Build = { unit: UNIT, of: [
   lay('basic/16_l375400', 2, 0, 2, WOOD[2], 1), ...[8, 10].map((z) => lay('basic/08_l245400', 2, 0, z, WOOD[2], 1)), ...bricks('z', 2, 15, 2, [10, WOOD[2]]),
 ] };
 
+/** The infirmary, on the ground of a storehouse: linen-white walls over stone, two windows on either side and one beside the
+ *  door, and a green roof that reaches out over the door. A bush of herbs grows beside it. */
+export const INFIRMARY: Build = { unit: UNIT, of: [
+  ...[1, 6].flatMap((x) => [
+    ...bricks('z', x, 0, 1, [4, STONE[0]], [3, STONE[1]], [1, STONE[0]]), ...bricks('z', x, 3, 1, [2, STONE[1]], [6, STONE[0]]),
+    ...post(x, 6, 1, 3, BEAM), ...upTo(3).flatMap((i) => [2, 5].flatMap((z) => bricks('z', x, 6 + 3 * i, z, [1, WHITE]))),
+    ...[3, 6].flatMap((z) => [lay('windows_doors/02_l3004500', x, 6, z, WOOD[0]), ...plates('z', x, 14, z, [2, BEAM])]),
+    ...plates('z', x, 15, 1, [8, BEAM]),
+  ]),
+  ...bricks('x', 2, 0, 1, [4, STONE[1]]), ...bricks('x', 2, 3, 1, [4, STONE[0]]), ...upTo(3).flatMap((i) => bricks('x', 2, 6 + 3 * i, 1, [4, WHITE])),
+  // the front: the door under its arch, and a window
+  ...post(1, 6, 8, 1, STONE[0]), ...post(4, 0, 8, 3, STONE[0]), lay('arches/04_l618200', 1, 9, 8, STONE[1], 1), ...[2, 3, 4, 5].map((x) => board(x, 0, 7, WOOD[x % 2 ? 0 : 2])),
+  ...upTo(2).flatMap((i) => bricks('x', 5, 3 * i, 8, [1, STONE[1 + i]])), lay('windows_doors/02_l3004500', 5, 6, 8, WOOD[0], 1), ...plates('x', 5, 14, 8, [2, BEAM]),
+  ...[1, 8].flatMap((z) => [...plates('x', 2, 15, z, [4, BEAM]), ...bricks('x', 2, 16, z, [4, WHITE]), ...bricks('x', 3, 19, z, [2, WHITE])]),
+  ...steepRoof(16, [8, GREEN], [3, GREEN]),
+  // beside the door (no higher than a step on the one side: see the storehouse)
+  lay('scenery/l374100', 0, 0, 9), lay('cylindrical/06_l394100', 6, 0, 9, SACK),
+  // (and across the inside, as in the storehouse)
+  lay('basic/08_l245400', 2, 0, 4, WOOD[2]), lay('basic/08_l245400', 4, 0, 4, WOOD[2]),
+] };
+
 /** the tiles of the tavern's roof */
 const TILES = '#8a3d24';
 
@@ -179,12 +202,12 @@ const spotsIn = (build: Build) => {
   const [wide, , deep] = layOut(build).size, stud = STUD_UNITS * build.unit;
   return (x: number, up: number, z: number) => ({ x: x * stud - wide / 2, y: up * PLATE_UNITS * build.unit, z: z * stud - deep / 2 });
 };
-const inStable = spotsIn(STABLE), inHut = spotsIn(HUT), atTable = spotsIn(LONG_TABLE), inTavern = spotsIn(TAVERN);
+const inStable = spotsIn(STABLE), inHut = spotsIn(HUT), atTable = spotsIn(LONG_TABLE), inTavern = spotsIn(TAVERN), inInfirmary = spotsIn(INFIRMARY);
 /** Where a horse stands in each of its stalls, by its saddle, on the straw there: its head looks out under the arch. */
 export const STALLS = [7, 13].map((x) => inStable(x, 1, 8));
 /** Where the doors are, in the front of the walls, at half a man's height. (The hut's own boards stand a stud farther in,
  *  between two posts that nobody fits between.) */
-export const STABLE_DOOR = inStable(2.5, 7.5, 13), HUT_DOOR = inHut(4, 4.5, 7), TAVERN_DOOR = inTavern(6, 4.5, 7);
+export const STABLE_DOOR = inStable(2.5, 7.5, 13), HUT_DOOR = inHut(4, 4.5, 7), TAVERN_DOOR = inTavern(6, 4.5, 7), INFIRMARY_DOOR = inInfirmary(3, 4.5, 9);
 /** Where one sits at the table, on the planks of the benches, in the order in which the places are taken: whoever comes second
  *  sits across from the first. */
 export const TABLE_SEATS = [[1, 2], [8, 2], [1, 6], [8, 6]].map(([x, z]) => atTable(x, 3, z));

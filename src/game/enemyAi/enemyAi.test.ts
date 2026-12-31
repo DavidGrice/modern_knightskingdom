@@ -44,7 +44,7 @@ const mob = (o: Partial<Mob> = {}): Mob => ({ x: 0, z: 0, yaw: 0, state: 'wander
 const enemy = (o: Partial<EnemyData> = {}, m: Partial<Mob> = {}): EnemyData =>
   ({ id: 7, kind: 'bandit', hp: 8, scale: 1, raid: true, world: null, ...o, mob: mob(m) } as EnemyData);
 const notes: string[] = [];
-const st = { villagers: [{ id: 'g1', name: 'Bert' }, { id: 'v1', name: 'Alma' }], pieces: [], gifts: NO_GIFTS, notify: (t: string) => { notes.push(t); } } as unknown as GameState;
+const st = { buildings: [], villagers: [{ id: 'g1', name: 'Bert' }, { id: 'v1', name: 'Alma' }], pieces: [], gifts: NO_GIFTS, notify: (t: string) => { notes.push(t); } } as unknown as GameState;
 const guard = (hp: number): DefenderState => ({ x: 3, y: 0, z: 0, postX: 0, postY: 0, postZ: 0, elevated: false, hp, maxHp: 24, state: 'ok', downedUntil: 0, attackCd: 0, hurtCd: 0 });
 
 beforeEach(() => {

@@ -56,9 +56,9 @@ describe('what makes somebody content', () => {
     expect(says({ ...WAT, ateOn: 9 })[0]).toBe('Content with supper, a fire in the evening and quiet days: works 13% faster for it.');
   });
 
-  it('is nothing about work for somebody without a trade, and nothing at all for a guard', () => {
+  it('is nothing about work for somebody without a trade, and about blows for a guard', () => {
     expect(says({ ...WAT, job: 'idle' })[0]).toBe('Content with a fire in the evening and quiet days.');
-    expect(says({ ...WAT, job: 'defender' })).toEqual([]);
+    expect(says({ ...WAT, job: 'defender' })).toEqual(['Content with a fire to warm their hands at: strikes 2% harder for it.', 'Would like a bed of their own, an infirmary and a feast.']);
   });
 });
 

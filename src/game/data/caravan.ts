@@ -124,9 +124,9 @@ export function caravanTradeableItems(inventory: Partial<Record<ItemId, number>>
 /** The haggle `sellItem()` sells by (data/pricing.ts's terms), run through the
  *  caravan's own markup instead of the flat merchant rate — no new pricing table invented, one rounding at the end
  *  same as sellItem(). A caravan's quote has never taken the market's pressure or the Wanderer's cut, and still does
- *  not: it is the price the caravan both shows and pays. */
-export function caravanQuoteGold(item: ItemId, qty: number, h: Haggler): number {
+ *  not: it is the price the caravan both shows and pays. `worth`: what the good is worth where it goes (data/markets.ts). */
+export function caravanQuoteGold(item: ItemId, qty: number, h: Haggler, worth = 1): number {
   const price = SELL_PRICES[item] ?? 0;
-  return Math.round(price * qty * CARAVAN_MARKUP
+  return Math.round(price * worth * qty * CARAVAN_MARKUP
     * (1 + h.wit * HAGGLE_PER_WIT + (h.silverTongue ? SILVER_TONGUE_HAGGLE : 0) + (h.honestWeight ? HONEST_WEIGHT_HAGGLE : 0) + h.floor));
 }

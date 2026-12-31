@@ -19,8 +19,8 @@ interface Spot { x: number; z: number }
 
 // ---- the road ----
 
-/** how long a plate of the road is, and how high its top lies over the grass */
-export const PLATE_LONG = 256 * UNIT, PLATE_TOP = 1.6 * UNIT;
+/** how long a plate of the road is, and how high its top lies over the grass, into which it is let (components/world/RoadPlates.tsx) */
+export const PLATE_LONG = 256 * UNIT, PLATE_TOP = 0.02;
 /** the road ends so far before the bridge: the stone at the end of that lies between the two */
 const GAP = MADE.sill[2] - 0.1;
 

@@ -86,14 +86,15 @@ function bare({ material }: SubMesh): void {
 /** what all of a thing is made of, in place of what its file says, and when that is drawn (as of SubMesh) */
 export type Look = Required<Pick<SubMesh, 'material' | 'renderOrder'>>;
 
-function useInstancedSubMeshes(url: string, selfLit: boolean, painted: boolean, look?: Look): SubMesh[] {
+function useInstancedSubMeshes(url: string, selfLit: boolean, painted: boolean, look?: Look, change?: (material: THREE.Material) => void): SubMesh[] {
   const scene = useModel(url);
   const subMeshes = useMemo(() => {
     const parts = subMeshesOf(standUpright(modelName(url), scene.clone(true))); // (as PropModel.tsx does)
     if (selfLit) parts.forEach(lightUp);
     if (painted) parts.forEach(bare);
+    if (change) parts.forEach(({ material }) => change(material));
     return look ? parts.map((part) => ({ ...part, ...look })) : parts;
-  }, [scene, url, selfLit, painted, look]);
+  }, [scene, url, selfLit, painted, look, change]);
   useDisposeSubMeshes(subMeshes);
   return subMeshes;
 }
@@ -249,18 +250,20 @@ export function InstancedSubMeshes({ subMeshes, nodes, ...as }: Batch & { subMes
  *  drop-in replacement for mapping many <PropModel url={url} .../> when the
  *  nodes share one url and only their transform (and a per-node scale, e.g.
  *  a tree shrinking as it's chopped) differ. */
-export function InstancedProp({ url, nodes, selfLit = false, painted = false, look, casts, frustumCulled = true }: Pick<Batch, 'nodes' | 'casts'> & {
+export function InstancedProp({ url, nodes, selfLit = false, painted = false, look, change, casts, frustumCulled = true }: Pick<Batch, 'nodes' | 'casts'> & {
   url: string;
   /** each copy is of its node's colour, whatever the file's is: for loose bricks, which are all yellow there */
   painted?: boolean;
   /** made of this, each copy in its node's colour */
   look?: Look;
+  /** changes each of its materials, which are nobody else's: keep the identity of what does it */
+  change?: (material: THREE.Material) => void;
   /** O6 · give the instances a low, always-on emissive so they stay visibly
    *  findable at night instead of depending entirely on scene lighting. */
   selfLit?: boolean;
   frustumCulled?: boolean;
 }) {
-  const subMeshes = useInstancedSubMeshes(url, selfLit, painted, look);
+  const subMeshes = useInstancedSubMeshes(url, selfLit, painted, look, change);
   // Reported 2026-07-30: self-lit props (herb patches) stayed at full
   // brightness through dark, rainy weather — the fixed intensity above was
   // tuned to be subtle against FULL daylight ambient, but never dims back

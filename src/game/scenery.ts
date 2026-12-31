@@ -2,6 +2,7 @@
 // only as the game goes: Cedric's camp is not found before one has earned one's arms, and a tent that was burnt down is no
 // more in anybody's way. This is the one place that says so, for what draws it (components/world/Scenery.tsx) and for all
 // who are stopped by it (solids.ts). What each place has is in data/dressing.ts and data/hideouts.ts.
+import { battleBanner, castleSiegeAt } from './castleState';
 import { ownToWorld } from '@/lib/math';
 import { memoEach, memoLast } from '@/lib/memo';
 import { buildingsIn } from './byWorld';
@@ -32,6 +33,8 @@ import { areListsDressed } from './tilt/now';
 import { useGameStore } from './store/gameStore';
 import { strongholdRot } from './strongholds';
 import { STRONGHOLD_SIZE, STRONGHOLD_STRENGTH } from './data/stronghold';
+import { WILD_PLACES } from './wilds';
+import { dressingOf } from './wilds/laid';
 import type { ClaimedPlot, PlacedBuilding } from './types';
 
 /** things that were set down about a spot, and are turned together: on the ground there, or at the height `y` */
@@ -77,6 +80,8 @@ const ALWAYS: readonly (Setting & { world: string })[] = [
   ...Object.keys(LOTS).flatMap((world) => { const at = postIn(world); return at ? [{ world, x: at.x, z: at.z, yaw: at.yaw, of: [{ what: 'signpost' as const, x: 0, z: 0 }] }] : []; }),
   // (its heights are told from the lawn, and the middle of the place is a walk that is laid over that)
   { world: 'queens-gardens', ...about(WORLD_DESTINATION_BY_ID['queens-gardens'].origin, DRESSING), y: 0 },
+  // (each on the ground where it stands, or as high over the middle of the map as it says)
+  ...WILD_PLACES.flatMap((world) => { const { x, z } = LOTS[world]; return dressingOf(world).map(({ y, ...thing }) => ({ world, x: x + thing.x, z: z + thing.z, y, of: [{ ...thing, x: 0, z: 0 }] })); }),
 ];
 
 /** the castle of a world, if it has one, with its bridge down or up and its gate open or shut (in the eight worlds they move together) */
@@ -137,10 +142,13 @@ function bandsCamp(site: HideoutSite | undefined, isWalled: boolean, ...parts: P
 
 /** The camp of a siege: its banner, where it is struck, and to one side of that its marker with the rest. The way out from
  *  the gate is a quarter turn round from the banner's side of the marker. */
-const besiegers = (siege: Siege | null): Setting[] => (siege ? [
+const besiegers = (siege: Pick<Siege, 'camp' | 'banner'> | null): Setting[] => (siege ? [
   { ...siege.banner, of: pennant('#2f5fb3') },
   { ...siege.camp, yaw: Math.atan2(siege.camp.z - siege.banner.z, siege.banner.x - siege.camp.x), of: SIEGE_CAMP },
 ] : []);
+
+/** the banner on the field of the last battle (lastBattle.ts), where its horn is sounded */
+const onTheField = (at: { x: number; y: number; z: number } | null): Setting[] => (at ? [{ ...at, of: pennant('#c9a227') }] : []);
 
 /** The player's flag on a plot they have claimed. Not in its middle but a few steps to the south and east of that: the
  *  middle is where they stand as they claim it (offers.ts), and the founder of a settlement ever after. Where people live, a torch
@@ -152,7 +160,7 @@ const claimed = (plot: ClaimedPlot | undefined, isLivedIn: boolean): Setting[] =
 /** what asks how much there is of a world's scenery now */
 const inWorld = memoEach((world: string) => {
   const always = ALWAYS.filter((setting) => setting.world === world), hideout = HIDEOUT_AT[world];
-  const castle = memoLast(castleOf(world)), ground = notBuiltOn([...atTheGround(world), ...postTorches(world)]), flag = memoLast(claimed), camp = memoLast(cedrics), colours = memoLast(banner), bands = memoLast(bandsCamp), siege = memoLast(besiegers), rail = memoLast(tiltRail);
+  const castle = memoLast(castleOf(world)), ground = notBuiltOn([...atTheGround(world), ...postTorches(world)]), flag = memoLast(claimed), camp = memoLast(cedrics), colours = memoLast(banner), bands = memoLast(bandsCamp), siege = memoLast(besiegers), field = memoLast(onTheField), rail = memoLast(tiltRail);
   const all = memoLast((...settings: (readonly Setting[])[]): readonly Setting[] => settings.flat());
   return () => {
     const st = useGameStore.getState(), { drawbridge, portcullis } = castleStands(world);
@@ -164,7 +172,8 @@ const inWorld = memoEach((world: string) => {
       colours(world === BANNER_AT.world && doesBannerFly(st)),
       camp(world === CEDRIC_WORLD && st.completedQuests.includes(CEDRIC_REVEAL_QUEST), st.defeatedCedric),
       bands(hideout, (hideoutOf(st.hideouts, world)?.strength ?? 0) >= STRONGHOLD_STRENGTH, ...(hideout ? campParts(hideout, st) : [])),
-      siege(siegeAt(world)),
+      field(world === LISTS_WORLD ? battleBanner.at : null),
+      siege(siegeAt(world) ?? castleSiegeAt(world)),
       rail(world === LISTS_WORLD && isListsClear(st.buildings), world === LISTS_WORLD && areListsDressed()),
     );
   };

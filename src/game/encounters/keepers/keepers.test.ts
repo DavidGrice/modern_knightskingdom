@@ -36,6 +36,7 @@ vi.mock('@/components/world/useRippleTexture', async () => {
   return { useRippleTexture: () => new Texture() };
 });
 vi.mock('@/components/world/LabFlame', () => ({ default: () => null }));
+vi.mock('@/components/places/IsleDragon', () => ({ default: () => null }));
 vi.mock('@/lib/minifigRig', async (original) => ({
   ...(await original<object>()), assembleRiggedMinifig: async () => (await import('@/testing/figure')).bareRig(),
 }));

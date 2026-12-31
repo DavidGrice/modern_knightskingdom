@@ -73,7 +73,8 @@ export type ItemId =
   | 'sword_rune' | 'halberd_rune'
   // what a weapon of one's own choice is made of (crafting/forge.ts): jewels as they come out of the rock (deeps/loose.ts),
   // the metals besides iron, leather for a grip, and the royal drawings, which a smith needs to have but does not use up
-  | JewelItem | 'steel_bar' | 'silver_bar' | 'black_bar' | 'star_bar' | 'leather' | `royal_${WeaponSlot}`;
+  // (and amber, which the sea leaves on the Amber Coast: it is worth its gold and nothing else)
+  | JewelItem | 'amber' | 'steel_bar' | 'silver_bar' | 'black_bar' | 'star_bar' | 'leather' | `royal_${WeaponSlot}`;
 
 /** How somebody looks: the head of one of the original's minifigures and the body of another, and what colours its limbs
  *  have in place of that body's own, by their numbers in the game's palette (data/minifigs.ts). */
@@ -105,8 +106,8 @@ export interface QuestObjective {
   /** kind decides which store counter drives it — 'visit' (travelTo a
    *  destination id) and 'talk' (openDialogue with an npc id) are the
    *  Phase 20 travel beats that walk the main quest across the realm */
-  kind: 'gather' | 'craft' | 'build' | 'rank' | 'visit' | 'talk';
-  target: string; // itemId, recipeId, buildableId, rank name, destination id or npc id
+  kind: 'gather' | 'craft' | 'build' | 'rank' | 'visit' | 'talk' | 'event' | 'held';
+  target: string; // itemId, recipeId, buildableId, rank name, destination id, npc id, or what has to happen (data/quests.ts's WAR_EVENTS, any of them with | between)
   count: number;
 }
 

@@ -9,11 +9,15 @@ import {
 } from '../../data/caravan';
 import { SETTLEMENT_RAID_YIELD_PENALTY_MS } from '../../settlementRaid';
 import { hideoutPressure } from '../../hideouts';
+import { freed, isFree } from '../../garrisons';
+import { PEACE_TIMES } from '../../data/endings';
+import { worldEnv } from '../../env';
+import { worthIn } from '../../war';
 import { amountOf } from '../../data/items';
 import { missingText } from '../../repair';
 import { audio } from '@/lib/audio';
 import { haggleOf } from '../../data/pricing';
-import { counted, inSentence, listed } from '@/lib/words';
+import { capital, counted, inSentence, listed } from '@/lib/words';
 import { placesIn, WORLD_DESTINATION_BY_ID } from '../../data/worlds';
 import { CLAIM_RADIUS } from '../../data/buildables';
 import { broughtIn, standingIn } from '../../claims';
@@ -81,7 +85,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
         st.notify(`There are no new taxes yet. Come back in ${counted(remainMin, 'minute')}.`);
         return;
       }
-      const amount = Math.round((8 + st.villagers.length * 4 + Math.min(20, Math.floor(homeBuildings.length / 3))) * st.gifts.taxTimes);
+      const amount = Math.round((8 + st.villagers.length * 4 + Math.min(20, Math.floor(homeBuildings.length / 3))) * st.gifts.taxTimes * (st.war.ending ? PEACE_TIMES : 1));
       set({ lastTaxAt: now, dirty: true });
       st.addItems({ gold: amount }, 'grant');
       audio.play('treasure', 0.7);
@@ -146,11 +150,12 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
       const settlerDefs: Villager[] = founding.residents.map((r) => ({ ...r, world: destId }));
       const residents = settlerDefs.filter((r) => !st.villagers.some((v) => v.id === r.id));
       set({
-        settlements: { ...st.settlements, [destId]: { since: now, lastCollectedAt: now } },
+        settlements: { ...st.settlements, [destId]: { since: now, lastCollectedAt: now, raidedOn: worldEnv.dayCount } },
         villagers: [...st.villagers, ...residents],
         dirty: true,
       });
       st.recordEvent('founded', inSentence(WORLD_DESTINATION_BY_ID[destId].name));
+      st.settleStory();
       audio.play('treasure', 0.9);
       const names = founding.residents.map((r) => r.name);
       st.notify(`The settlement is yours! ${listed(names)} ${names.length > 1 ? 'live' : 'lives'} here now.`, true, 'people');
@@ -160,6 +165,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
       const st = get();
       const settlement = st.settlements[destId];
       if (!settlement) return;
+      if (!isFree(settlement)) return st.notify('There is nothing to collect here as long as the raiders are around.');
       const now = Date.now();
       if (now - settlement.lastCollectedAt < TAX_COOLDOWN_MS) {
         const remainMin = Math.ceil((TAX_COOLDOWN_MS - (now - settlement.lastCollectedAt)) / 60000);
@@ -171,7 +177,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
       // has had — each tier earned by closing that settlement's own
       // defend->expand quest link (SETTLEMENT_GROWTH_QUEST_DEST, in
       // questSlice.ts's turnInSideQuest), a permanent yield bump paid off every collection.
-      const amount = Math.round((6 + residentCount * 5 + (settlement.growthTier ?? 0) * 10) * st.gifts.settlementTimes);
+      const amount = Math.round((6 + residentCount * 5 + (settlement.growthTier ?? 0) * 10) * st.gifts.settlementTimes * (st.war.ending ? PEACE_TIMES : 1));
       set({ settlements: { ...st.settlements, [destId]: { ...settlement, lastCollectedAt: now } }, dirty: true });
       st.addItems({ gold: amount }, 'grant');
       audio.play('treasure', 0.7);
@@ -186,7 +192,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
     dispatchCaravan: (from, to, item, amount, insured) => {
       const st = get();
       if (from === to) return;
-      if (!st.settlements[from] || !st.settlements[to]) return;
+      if (!isFree(st.settlements[from]) || !isFree(st.settlements[to])) return;
       const key = caravanRouteKey(from, to);
       const route = CARAVAN_ROUTES[key];
       if (!route) return;
@@ -211,7 +217,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
       const n = Math.min(amount, cap, held);
       if (n <= 0) return;
       const insuranceCost = insured
-        ? Math.ceil(caravanQuoteGold(item, n, haggleOf(st)) * CARAVAN_INSURANCE_RATE)
+        ? Math.ceil(caravanQuoteGold(item, n, haggleOf(st), worthIn(to, item, st)) * CARAVAN_INSURANCE_RATE)
         : 0;
       if (insured && (st.inventory.gold ?? 0) < insuranceCost) {
         st.notify(`You need ${insuranceCost} gold to insure this caravan.`);
@@ -256,7 +262,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
         amount = Math.max(1, Math.round(amount * CARAVAN_LOSS_SURVIVE_FRACTION));
         damaged = true;
       }
-      const payout = caravanQuoteGold(run.item, amount, haggleOf(st));
+      const payout = caravanQuoteGold(run.item, amount, haggleOf(st), worthIn(run.to, run.item, st));
       const caravans = { ...st.caravans };
       delete caravans[key];
       set({ caravans, dirty: true });
@@ -291,11 +297,25 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
       if (!settlement) return;
       const now = Date.now();
       const destName = WORLD_DESTINATION_BY_ID[destId]?.name ?? 'the settlement';
+      // raiders who lay around it, or had taken it (game/garrisons.ts): driven off, or else they are still there
+      if (!isFree(settlement)) {
+        if (won) {
+          set({ settlements: { ...st.settlements, [destId]: { ...freed(settlement, worldEnv.dayCount, now), lastRaidAt: now } }, dirty: true });
+          st.recordEvent(settlement.lost ? 'settlementRetaken' : 'settlementWon', inSentence(destName));
+          st.swayPlace(destId, settlement.lost ? 'freed' : 'held');
+          st.addXp('combat', settlement.lost ? 90 : 60);
+          audio.play('treasure', 0.8);
+          st.notify(settlement.lost ? `${capital(inSentence(destName))} is yours again!` : `The raiders are gone, and ${inSentence(destName)} is safe!`, true, 'flag');
+          bumpSideQuest('defend', destId, 1);
+        }
+        return;
+      }
       st.recordEvent(won ? 'settlementWon' : 'settlementLost', inSentence(destName));
       if (won) {
+        st.swayPlace(destId, 'held');
         const bonus = Math.round(30 * hpFrac);
         const xp = Math.round(50 * hpFrac);
-        set({ settlements: { ...st.settlements, [destId]: { ...settlement, lastRaidAt: now } }, dirty: true });
+        set({ settlements: { ...st.settlements, [destId]: { ...settlement, lastRaidAt: now, raidedOn: worldEnv.dayCount } }, dirty: true });
         if (bonus > 0) st.addItems({ gold: bonus }, 'grant');
         if (xp > 0) st.addXp('combat', xp);
         audio.play('treasure', 0.8);
@@ -305,7 +325,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
         set({
           settlements: {
             ...st.settlements,
-            [destId]: { ...settlement, lastRaidAt: now, lastCollectedAt: settlement.lastCollectedAt + SETTLEMENT_RAID_YIELD_PENALTY_MS },
+            [destId]: { ...settlement, lastRaidAt: now, raidedOn: worldEnv.dayCount, lastCollectedAt: settlement.lastCollectedAt + SETTLEMENT_RAID_YIELD_PENALTY_MS },
           },
           dirty: true,
         });

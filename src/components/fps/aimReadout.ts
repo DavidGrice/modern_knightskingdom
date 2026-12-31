@@ -8,7 +8,8 @@ import { inRoom } from '@/game/data/interiors';
 import { courtHere, isNpcPresent } from '@/game/data/npcs';
 import { livesIn } from '@/game/data/villagers';
 import { EYE_HEIGHT } from '@/game/data/world';
-import { defenderState, guardAt } from '@/game/defenders';
+import { guardState } from '@/game/allies';
+import { guardAt } from '@/game/defenders';
 import { worldEnv } from '@/game/env';
 import { feetOfFolk, useRoad } from '@/game/encounters/folk';
 import { headY, standingY, TALL } from '@/game/hitbox';
@@ -50,7 +51,7 @@ export function peopleHere(st: Pick<GameState, 'destination' | 'completedQuests'
   for (const v of st.villagers) {
     const at = livesIn(v) === world ? villagerAt(v) : null;
     if (!at) continue;
-    const guard = v.job === 'defender' ? defenderState[v.id] : null;
+    const guard = v.job === 'defender' ? guardState(v) : null;
     friend(v.id, 'villager', v.name, at.x, at.z, guard ? guardAt(guard).y : feetAt(world, at.x, at.z));
   }
   for (const f of useRoad.getState().folk) if (f.region === (world ?? null)) friend(f.id, 'wayfarer', capital(f.name), f.x, f.z, feetOfFolk(f));

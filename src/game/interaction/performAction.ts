@@ -35,12 +35,15 @@ import { postLadders } from '../guardPost';
 import { campaignGateWorked, campaignPieceSet } from '@/game/campaign';
 import { workGate } from '@/game/castleGates';
 import { setAlight } from '@/game/hideoutAssault';
+import { castleAct } from '@/game/castleSiege';
+import { battleAct } from '@/game/lastBattle';
 import { siegeAct } from '@/game/strongholdSiege';
 import { bind } from '@/game/prisoners/bind';
 import { talkToPrisoner } from '@/game/prisoners/fate';
 import { isCaptainOut } from '@/game/combat/captain';
 import { endTilt, tiltOffer } from '../tilt/lists';
 import { gameClock } from '../clock';
+import { doDeed } from '../wilds/deeds';
 
 /** J49 · the most hammer swings any one piece can ask for. At the construct
  *  hold's duration (findTarget.ts) that is a bit over half a minute for the Grand Keep, and
@@ -77,6 +80,8 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
     st.loseLed('let go', isCaptainOut);
   } else if (t.kind === 'prisoner') {
     talkToPrisoner(Number(t.id));
+  } else if (t.kind === 'deed') {
+    doDeed(t.id, st);
   } else if (t.kind === 'chess') {
     st.setPanel('chess');
   } else if (t.kind === 'merchant') {
@@ -326,7 +331,7 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
   } else if (t.kind === 'torch') {
     setAlight(t.id); // G-16a
   } else if (t.kind === 'siege') {
-    siegeAct(t.id); // G-16b
+    (t.id.startsWith('castle:') ? castleAct : t.id.startsWith('battle:') ? battleAct : siegeAct)(t.id); // G-16b
   } else if (t.kind === 'workshop') {
     st.setPanel('workshop');
   } else if (t.kind === 'set_part') {

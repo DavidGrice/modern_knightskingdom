@@ -11,6 +11,8 @@ import { foeCalled, foesIn, useEnemyStore, resolveEnemyKill, type EnemyData } fr
 import {
   DEFENDER_BOW_CD, DEFENDER_CD, registerDefender, orderFor, defenderStrike, healthOf, defenderOrders, guardAt, scoutReported, defenderState,
 } from '@/game/defenders';
+import { courageOf } from '@/game/contentment';
+import { healsBy } from '@/game/infirmary';
 import { defenderFoe, ENGAGE_RADIUS, SCOUT_EYES } from '@/game/defenderTarget';
 import { scoutMark } from '@/game/markedFoes';
 import { RALLY_HOLD, holdWithin, rallySpot } from '@/game/rally';
@@ -21,7 +23,7 @@ import { playerState } from '../fps/PlayerController';
 import RiggedFigure from '../character/RiggedFigure';
 import LoadoutGear from '../character/LoadoutGear';
 import { villagerConfig } from '@/game/data/villagerLooks';
-import { HOME_X, HOME_Z, isWatchHours, isWorkingHours } from '@/game/data/villagers';
+import { guardsHome, HOME_X, HOME_Z, isWatchHours, isWorkingHours } from '@/game/data/villagers';
 import { worldEnv } from '@/game/env';
 import { dragonAir, dragonAirBlack } from '@/game/dragonAir';
 import { horses, mountOf } from '@/game/riding';
@@ -311,6 +313,8 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
     }
     if (!target) after.current = null;
     ds.busy = !!target;
+    // (with nobody to fight, his wounds heal, if there is an infirmary)
+    if (!target) ds.hp = Math.min(ds.maxHp, ds.hp + healsBy(st.buildings, dt));
 
     // a scout calls out every hostile they lay eyes on, once each — Wit
     // (Phase 24A) sharpens how far those eyes reach
@@ -537,7 +541,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
       // from it — see that function's comment.
       const strike = (e: EnemyData) => {
         // (and the very weapon that he was given does what it does in the player's hand: crafting/allies.ts)
-        const cause = { by: 'defender', villager } as const, leap = biteOf(e, defenderStrike(villager, guardTimes, guardMeleePlus) * (weapon?.times ?? 1), weapon?.weapon ?? null, cause);
+        const cause = { by: 'defender', villager } as const, leap = biteOf(e, defenderStrike(villager, guardTimes * courageOf(villager, st), guardMeleePlus) * (weapon?.times ?? 1), weapon?.weapon ?? null, cause);
         ds.hp = Math.min(ds.maxHp, ds.hp + (weapon?.weapon.heal ?? 0));
         if (e.hp <= 0 && e.mob.state !== 'dying') resolveEnemyKill(e, cause);
         if (leap) leapOn(leap);
@@ -642,7 +646,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
 }
 
 export default function Defenders() {
-  const villagers = useGameStore((s) => s.villagers).filter((v) => v.job === 'defender');
+  const villagers = useGameStore((s) => s.villagers).filter(guardsHome);
   return (
     <>
       {villagers.map((v) => <DefenderFigure key={v.id} villager={v} allDefenders={villagers} />)}
