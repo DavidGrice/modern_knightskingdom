@@ -72,6 +72,11 @@ export const riverFar = (x: number, z: number): number => river.far(x, z);
 export const FORDS = [{ x: 380, z: -470 }, { x: 321, z: 100 }, { x: 484, z: 476 }] as const;
 const FORD = 16;
 
+/** Its one bridge, where a road goes over it: its middle, and which way whoever comes from home looks on it. The banks stand so much
+ *  closer together there (metres), as far round it as that, for the bridge is no longer (scenery.ts). */
+export const BRIDGE = { x: 327.7, z: -57.8, yaw: -0.961 } as const;
+const CLOSER = 3, BANKS = 9;
+
 /** half as wide as a road is */
 export const ROAD_HALF = 3;
 /** how far from its middle the ground is levelled for it, and how far from there it has come up to what it was */
@@ -95,8 +100,9 @@ function heightOf(x: number, z: number): number {
   const all = long + 1.6 * rolling(x, z, 34, 3), road = roads.far(x, z);
   let y = calm * mix(long * 0.8, all, smooth((road - LEVELLED) / (VERGE - LEVELLED)));
   // the river, in a dale of its own
-  const stream = river.far(x, z);
+  let stream = river.far(x, z);
   if (stream < DALE) {
+    stream += CLOSER * (1 - smooth((Math.hypot(x - BRIDGE.x, z - BRIDGE.z) - BANKS) / 14));
     y *= smooth((stream - BED_HALF - 2) / (DALE - BED_HALF - 2));
     if (stream < BED_HALF + 2) {
       let deep = -2.3;

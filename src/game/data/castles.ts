@@ -72,6 +72,8 @@ export const RIVAL_WALLS: SetDown[] = [
 const DECK = 4.2, LONG = 184, MEET = -LONG / 2 - 84, GRASS = -1.6 * WORLD_SCALE / UNIT;
 const pile = (x: number, z: number): SetDown => ({ ...put('post', x, 0, z), y: GRASS * UNIT - MADE.post[1] });
 export const RIVER_BRIDGE_AT = footing(placeAt('template-03', 'bridge'));
+/** (from one end of it to the other, in metres) */
+export const RIVER_BRIDGE_LONG = -2 * MEET * UNIT;
 export const RIVER_BRIDGE: SetDown[] = [
   put('riverBridge', -DECK, GRASS, -LONG / 2, 2), put('riverBridge', DECK, GRASS, 2 * MEET + LONG / 2),
   pile(0, -112), pile(0, 2 * MEET + 112), ...[-34, 0, 34].map((x) => pile(x, MEET)),

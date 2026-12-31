@@ -1,7 +1,7 @@
 // Where people walk. All that happens on the road asks here, and nowhere else, which ways there are in a world: at home the
 // road from each of its ends to each other (data/road.ts), in the other worlds from where a traveler arrives to whoever
-// lives there, and from one of those to the next (data/places.ts). When there are roads of another kind, or one realm in
-// place of nine worlds, this is what has to know of them.
+// lives there, and from one of those to the next (data/places.ts). When there are roads of another kind,
+// this is what has to know of them.
 import { inSentence } from '@/lib/words';
 import { GROUNDS } from '../data/grounds';
 import { isNpcRevealed, NPCS } from '../data/npcs';
@@ -9,6 +9,7 @@ import { roadWays } from '../data/road';
 import { MERCHANT_SPOT } from '../data/trade';
 import { POND } from '../data/world';
 import { isOpenWorld, isOwnPlace, TEMPLATE_ARRIVAL_SPAWN, WORLD_DESTINATION_BY_ID } from '../data/worlds';
+import { ROADS } from '../realm/lines.data';
 import type { Spot } from './types';
 
 /** whether anybody travels there at all: not under the ground, nor in a ring, nor on a challenge ground, nor (so far) where the
@@ -20,10 +21,13 @@ const residentsOf = (world: string) => NPCS.filter((n) => n.world === world);
 
 const known = new Map<string | null, Spot[][]>();
 
+/** home is the middle of the open country, whose roads go on from its own as far as the edge of every place (realm/) */
+const openRoads = (): Spot[][] => ROADS.map((line) => line.map(([x, z]) => ({ x, z })));
+
 /** the ways people take in `world` (null: home), each a list of the points where it turns */
 export function waysIn(world: string | null): readonly Spot[][] {
   let ways = known.get(world);
-  if (!ways) known.set(world, ways = world === null ? roadWays() : traveled(world) ? betweenPlaces(world) : []);
+  if (!ways) known.set(world, ways = world === null ? [...roadWays(), ...openRoads()] : traveled(world) ? betweenPlaces(world) : []);
   return ways;
 }
 

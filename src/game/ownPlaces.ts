@@ -18,6 +18,8 @@ import { mazeOf } from './gardens/maze';
 import { gardens, hedges } from './gardens/plan';
 import { mazeDay, sunk } from './gardens/today';
 import { isBeneath } from './ground';
+import { playerState } from './playerState';
+import { treesNear } from './realm/woods';
 import { solidAt, type Round, type Solid } from './solidGeometry';
 import type { ClaimedPlot, PlacesMemory } from './types';
 
@@ -68,8 +70,15 @@ const trunks = memoEach((place: string): readonly Round[] => {
 });
 /** (those on the hills round a challenge ground are out of everybody's reach) */
 const groves = memoEach((ground: string) => memoLast((woods: ReturnType<typeof grovesOf>) => trunksOf(ground, woods)));
-/** The trees of `place`, where the player may have claimed a `plot`; none for whoever is under the hill that they stand on */
+/** The woods of the open country go on for miles: here are those trees that stand within so far of the player, gathered anew after
+ *  so many metres, for nobody else is about where they are not. */
+const NEAR = 110, MOVED = 48;
+const aboutThePlayer = memoLast((i: number, j: number): readonly Round[] => (
+  treesNear(i * MOVED, j * MOVED, NEAR).map(({ x, z, scale }) => ({ x, z, r: TRUNK * scale * UNIT / WORLD_SCALE }))
+));
+/** The trees of `place` (null: of the open country and home), where the player may have claimed a `plot`; none for whoever is under the hill that they stand on */
 export function woodsIn(place: string | null, plot?: ClaimedPlot): readonly Round[] {
+  if (place === null) return aboutThePlayer(Math.round(playerState.x / MOVED), Math.round(playerState.z / MOVED));
   if (isChallengeGround(place)) return groves(place)(grovesOf(place, plot));
   return (place !== 'queens-gardens' && place !== 'jewel-deeps') || isBeneath() ? NONE : trunks(place);
 }

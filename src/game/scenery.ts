@@ -7,7 +7,7 @@ import { buildingsIn } from './byWorld';
 import { castleStands } from './castleGates';
 import { castleOfGround, planOf } from './challengeGrounds/plan';
 import { sizeFor } from './data/buildables';
-import { CASTLE_AT, CASTLES, RIVAL_WALLS, RIVAL_WALLS_AT, RIVER_BRIDGE, RIVER_BRIDGE_AT, type CastleWorld, type Footing } from './data/castles';
+import { CASTLE_AT, CASTLES, RIVAL_WALLS, RIVAL_WALLS_AT, RIVER_BRIDGE, RIVER_BRIDGE_AT, RIVER_BRIDGE_LONG, type CastleWorld, type Footing } from './data/castles';
 import { SMOKED } from './data/campBuilds';
 import { CEDRICS_BARS, CEDRICS_CAMP, COURT, DOME, FESTIVE, flagOn, guildHall, JOHNS_STORES, LISTS_ON_A_FEAST_DAY, pennantOn, SIEGE_CAMP, sizeOf, type SetDown } from './data/dressing';
 import { BANNER_AT, CEDRICS_BANNER, doesBannerFly } from './data/finds';
@@ -20,6 +20,8 @@ import { isChallengeGround, placeAt, turnOf, WORLD_DESTINATION_BY_ID } from './d
 import { feastSet } from './feast/now';
 import { DRESSING } from './gardens/plan';
 import { campParts, type PartState } from './hideoutCamp';
+import { BRIDGE } from './realm/country';
+import { SIGNPOSTS } from './realm/signposts';
 import { siegeAt, type Siege } from './siegeCamp';
 import { isListsClear, LISTS, LISTS_WORLD } from './tilt/grounds';
 import { areListsDressed } from './tilt/now';
@@ -154,7 +156,16 @@ const HOME: readonly Setting[] = [
   ...TERRAIN_REGIONS.map((hill) => about(hill, [{ what: 'cairn', x: 0, z: 0, y: -0.05 }])),
 ];
 
-const atHome = memoLast((feast: readonly Setting[]): readonly Setting[] => (feast.length ? [...HOME, ...feast] : HOME));
+/** Out in the open country, which is all of it told from home: the one bridge over the river (the same as at the River Landing, which
+ *  is told from a road that is so much higher than the grass it stands on), and a signpost by the road before every place, where one
+ *  has the travel map. */
+const BRIDGE_LONG = RIVER_BRIDGE_LONG / 2, ahead = { x: -Math.sin(BRIDGE.yaw), z: -Math.cos(BRIDGE.yaw) };
+export const COUNTRYSIDE: readonly Setting[] = [
+  { x: BRIDGE.x - ahead.x * BRIDGE_LONG, z: BRIDGE.z - ahead.z * BRIDGE_LONG, y: 0.12, yaw: BRIDGE.yaw, of: RIVER_BRIDGE },
+  ...SIGNPOSTS.map(({ x, z, yaw }) => ({ x, z, yaw, of: [{ what: 'signpost' as const, x: 0, z: 0 }] })),
+];
+
+const atHome = memoLast((feast: readonly Setting[]): readonly Setting[] => [...HOME, ...COUNTRYSIDE, ...feast]);
 
 /** What stands about in a world now (null: at home, with what is set out there for a feast). The same list as long as it is the
  *  same. */
