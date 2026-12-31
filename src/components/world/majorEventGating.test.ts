@@ -205,6 +205,17 @@ describe('the dragon sieges, as they were gated before the arbiter', () => {
         expect(notes).toContain(cfg.lines.descends);
       });
 
+      it("is announced by the horn and not by Cedric's cry, and by somebody who lives there", () => {
+        useGameStore.setState({ villagers: [{ id: 's', name: 'Settler', job: 'idle', world: 'kings_approach' }] });
+        siege(cfg).frame();
+        expect(notes).toEqual([cfg.lines.descends]);
+        expect(vi.mocked(audio.play).mock.calls.map(([sound]) => sound)).toEqual(['horn']);
+        cfg.air.busy = false;
+        useGameStore.setState({ villagers: [...game().villagers, { id: 'h', name: 'Ada', job: 'farmer' }] });
+        siege(cfg).frame();
+        expect(notes.at(-1)).toBe(cfg.lines.scream('Ada'));
+      });
+
       it('never while it or the other dragon is in the air, and rolls that same night once the sky is clear', () => {
         const s = siege(cfg);
         other.air.busy = true;

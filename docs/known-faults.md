@@ -35,7 +35,6 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 - A rally point called while you look at a house lands behind it. (`data/defenderOrders.ts`)
 - While you travel, a raid at home can go on without end if your only guards stand on walls and the raiders keep out of their reach. (`directors/raidDirector.ts`)
 - A raid that is settled without you leaves out the raiders' ladders, the time they need to break a wall, your powder charges and your siege engines. (`directors/raidSettle.ts`, `garrisonBalance.ts`)
-- When a dragon swoops down on your home you hear Cedric's war cry, and the villager said to scream may live in a settlement far away. (`world/DragonSiegeController.tsx`)
 - When the walls you built round a claimed plot away from home stand some way out from the flag, the raiders who come for it appear inside them. (`plotRaiders.ts`)
 - A raider who comes up the ladder goes through the battlements of the wall, not over them. (`raiderLadder.ts`)
 - A ram strikes a wall only near its middle, and a raider batters it anywhere. (`siege.ts`)

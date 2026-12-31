@@ -23,6 +23,7 @@ import { audio } from '@/lib/audio';
 import { bossTierScale, BOSS_VICTORY_REWARD, rollBossLegendaryDrop } from '@/game/bossEncounter';
 import { ITEMS } from '@/game/data/items';
 import { LIGHTS } from '@/game/data/lights';
+import { livesIn } from '@/game/data/villagers';
 import { majorEventOn } from '@/game/majorEvents';
 import type { DragonSiegeConfig } from '@/game/dragonSiegeConfig';
 import { FLIES, type Breath } from '@/game/dragonBreath';
@@ -215,20 +216,17 @@ export default function DragonSiegeController({ config: cfg }: { config: DragonS
     hitsToRoutRef.current = Math.round(cfg.hitsToRoutBase * bossTierScale(cfg.boss));
     cfg.air.busy = true;
     st.notify(cfg.lines.descends, true, 'flame');
-    audio.play('horn', 0.95);
-    audio.play('warcry', 0.7);
+    audio.play('horn', 0.95); // (the original has no voice for a dragon, and its war cry is Cedric's own)
     // Wave 57 (F5): a one-shot, dragon-specific flavor line. The
     // extraction has no dragon-specific fear/look-up pose (none among its
     // 92 clips; anim_c_surprisestartle is the nearest, OPEN-013), so
     // reusing flee_to_safety verbatim (see ai/actions/flee.ts) gives zero
     // dragon flavor on its own — a named villager's own line, fired once
-    // in this same one-time roll branch (mirrors the horn/warcry calls
-    // just above), is the achievable distinguishing touch without new
-    // movement.
-    if (st.villagers.length) {
-      const v = pick(st.villagers);
-      st.notify(cfg.lines.scream(v.name), true, 'warn');
-    }
+    // in this same one-time roll branch (as the horn just above), is the
+    // achievable distinguishing touch without new movement. (Somebody who
+    // is there to see it: nobody of a settlement.)
+    const folk = st.villagers.filter((v) => livesIn(v) === null);
+    if (folk.length) st.notify(cfg.lines.scream(pick(folk).name), true, 'warn');
     setActive(true);
   };
 
