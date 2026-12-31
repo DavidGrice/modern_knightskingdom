@@ -16,20 +16,21 @@ import { UNIT } from '@/lib/scale';
 import { castAndCatchShadows } from '@/lib/shadows';
 import { BAKED_OVERHEAD, LEFT_OUT, PLATE_THICK, PLATES, ROADS, SET_ANEW, SET_OUT, type SetOut, type Triangles } from './data/bakes';
 import { hemOf } from './cracks';
-import { isOpenWorld, TEMPLATE_WORLD_SCALE, type WorldDestination } from './data/worlds';
+import { TEMPLATE_WORLD_SCALE, type WorldDestination } from './data/worlds';
 import { indexGround } from './groundIndex';
 import { missingGround } from './missingGround';
+import { lotOf } from './realm/plan';
 import { plantTrees } from './woods';
 
 /** The bake of a place one visits, as loaded (`scene`), made ready: its `middle` at (0, 0, 0), without what is left out of
  *  it, and what is set out on it, and its roads, as large as beside a minifigure, however large the land is drawn. `land` is the ground there,
- *  in the eight worlds with what is missing from it (missingGround.ts), and `rest` what is no ground to stand on: what hangs
- *  overhead, the flags, the trees, and the meadow far off. (A tree is a print on an upright card, and a card that leans a
+ *  in the eight worlds with what is missing from it, to the edge of its lot in the realm (missingGround.ts), and turned as it
+ *  lies there; and `rest` what is no ground to stand on: what hangs overhead, the flags, the trees. (A tree is a print on an upright card, and a card that leans a
  *  little is, seen from above, a strip ten centimetres wide and ten metres up.) Both are drawn partly from what is `scene`'s
  *  own and partly from what is made here, so whoever draws them disposes of what they drew. `trees`: where those of an open
  *  world are, for its map. */
 export function visitedBake(
-  scene: THREE.Object3D, dest: Pick<WorldDestination, 'id' | 'middle' | 'worldScale'>,
+  scene: THREE.Object3D, dest: Pick<WorldDestination, 'id' | 'middle' | 'worldScale' | 'quarters'>,
 ): { land: THREE.Object3D; rest: THREE.Object3D; trees: Tree[] } {
   const land = scene.clone(true), rest = new THREE.Group(), scale = dest.worldScale ?? TEMPLATE_WORLD_SCALE;
   const roads = plates(dest), overhead = BAKED_OVERHEAD[dest.id] ?? [];
@@ -59,15 +60,13 @@ export function visitedBake(
     rest.add(hung);
   });
   const middle = new THREE.Vector3(...dest.middle ?? [0, 0, 0]);
-  for (const part of [land, rest]) lay(part, middle, scale);
+  for (const part of [land, rest]) lay(part, middle, scale, dest.quarters);
   let trees: Tree[] = [];
-  if (isOpenWorld(dest.id)) { // (a challenge ground lies in a field: TemplateWorld.tsx)
-    const ground = indexGround(land), hem = hemOf(land, ground), missing = missingGround(land, ground);
+  const lot = lotOf(dest.id);
+  if (lot) { // (a challenge ground lies in a field: TemplateWorld.tsx)
+    const ground = indexGround(land), hem = hemOf(land, ground), missing = missingGround(land, lot, ground);
     if (hem) rest.attach(hem);
-    if (missing) {
-      land.attach(missing.ground);
-      rest.attach(missing.far);
-    }
+    if (missing) land.attach(missing);
     trees = plantTrees(rest, indexGround(land));
   }
   return { land, rest, trees };
@@ -126,15 +125,17 @@ export function meadowBake(scene: THREE.Object3D): THREE.Object3D {
   return bake;
 }
 
-/** Lay `part` of a bake `scale` times as large, turned over, with the bake's own point `middle` at (0, 0, 0). */
-function lay(part: THREE.Object3D, middle: THREE.Vector3, scale: number): void {
+/** Lay `part` of a bake `scale` times as large, turned over, with the bake's own point `middle` at (0, 0, 0), and turned about that
+ *  so many quarters, clockwise as it is seen from above. */
+function lay(part: THREE.Object3D, middle: THREE.Vector3, scale: number, quarters = 0): void {
   for (const mesh of meshesOf(part)) {
     castAndCatchShadows(mesh);
     if (!mesh.geometry.getAttribute('normal')) mesh.geometry.computeVertexNormals();
     for (const material of materialsOf(mesh)) material.side = THREE.DoubleSide; // its triangles face either way
   }
   part.scale.set(-scale, -scale, scale); // two mirrors make a half turn, and leave whole numbers whole
-  part.position.copy(middle).multiply(part.scale).negate();
+  part.rotation.y = -quarters * (Math.PI / 2);
+  part.position.copy(middle).multiply(part.scale).applyEuler(part.rotation).negate();
 }
 
 /** whether the triangle `t` is one of these */

@@ -9,7 +9,7 @@ import SIZES_V4 from './pieceSizes.v4.json';
 
 /** The version toSave() stamps (persistence.ts's buildSave). A save from a newer game is refused rather than loaded by
  *  an older one and written back without whatever it did not know. */
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -29,6 +29,7 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, SaveMigration>> = {
   // 6: talents are no longer bought, but wake on a shield that the player lays (`mosaic`, game/mosaic/). A save without one gets
   // it as it is loaded, so there is nothing to rewrite here; but an older game would write it back without it
   7: crestedPlatesOfGold,
+  8: worldsJoinedIntoOneRealm,
 };
 
 /** The maps of Richard's six challenge grounds were drawn mirrored, left for right, about the line that runs north and
@@ -142,6 +143,39 @@ function madeThingsOneByOne(save: Record<string, unknown>): Record<string, unkno
 function crestedPlatesOfGold(save: Record<string, unknown>): Record<string, unknown> {
   if (!Array.isArray(save.pieces)) return save;
   return { ...save, pieces: save.pieces.map((it: unknown) => (isRecord(it) && it.kind === 'chestplate' && it.plan === 'crested' && it.metal === 'silver' ? { ...it, metal: 'gold' } : it)) };
+}
+
+/** The eight worlds lay side by side far off the homestead, 300 m apart, each over the edges of the next. They have been set down
+ *  round it on one map, and three of them turned there, so that their passes look home. Whatever a player had claimed, built or
+ *  planted in one goes along with it: to the spot of its map where it was, and turned with it. (All of it goes by whole steps of
+ *  14 m, which both grids he builds on go into. How high it lies stays the same.) */
+function worldsJoinedIntoOneRealm(save: Record<string, unknown>): Record<string, unknown> {
+  // where the middle of each was and where it is, and how many quarters it was turned, clockwise from above
+  const moved: Record<string, [wasX: number, wasZ: number, x: number, z: number, quarters: number]> = {
+    'template-01': [1000, 1000, 972, -904, 0], 'template-02': [1300, 1000, 1608, 132, 0], 'template-03': [1600, 1000, 1152, 1140, 0],
+    'template-04': [1900, 1000, -1432, -1436, 0], 'template-05': [2200, 1000, -800, 680, 2], 'template-06': [2500, 1000, -48, 1800, 1],
+    'template-07': [2800, 1000, -148, -1484, 3], 'template-08': [3100, 1000, -1828, -8, 0],
+  };
+  const along = (world: unknown, it: unknown): unknown => {
+    const by = typeof world === 'string' ? moved[world] : undefined;
+    if (!by || !isRecord(it) || typeof it.x !== 'number' || typeof it.z !== 'number') return it;
+    const [wasX, wasZ, x, z, quarters] = by, to = { ...it };
+    let [east, south] = [it.x - wasX, it.z - wasZ];
+    for (let i = 0; i < quarters; i++) [east, south] = [-south, east];
+    [to.x, to.z] = [x + east, z + south];
+    if (typeof it.rot === 'number') to.rot = (((it.rot - quarters) % 4) + 4) % 4;
+    if (typeof it.yaw === 'number') to.yaw = Math.atan2(Math.sin(it.yaw - quarters * (Math.PI / 2)), Math.cos(it.yaw - quarters * (Math.PI / 2)));
+    if (quarters % 2 && 'halfX' in it && 'halfZ' in it) [to.halfX, to.halfZ] = [it.halfZ, it.halfX];
+    return to;
+  };
+  const worldOf = (it: unknown) => (isRecord(it) ? it.world : undefined);
+  const { buildings, claimedWorlds, cultivatedPlots } = save;
+  return {
+    ...save,
+    ...(Array.isArray(buildings) && { buildings: buildings.map((b) => along(worldOf(b), b)) }),
+    ...(isRecord(claimedWorlds) && { claimedWorlds: Object.fromEntries(Object.entries(claimedWorlds).map(([world, plot]) => [world, along(world, plot)])) }),
+    ...(isRecord(cultivatedPlots) && { cultivatedPlots: Object.fromEntries(Object.entries(cultivatedPlots).map(([id, plot]) => [id, along(worldOf(plot), plot)])) }),
+  };
 }
 
 /** `save` brought up to version `to`, a step at a time and in order (a save with no version is taken as the first, and

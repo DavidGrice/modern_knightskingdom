@@ -7,7 +7,6 @@ import {
 } from './combat';
 import { fireSpellBolt } from './combat/projectiles';
 import { hideoutSpot, HIDEOUT_AT } from './data/hideouts';
-import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { shoulderApart } from './enemyAi/movement';
 import { unregisterHitbox } from './hitbox';
 import { climbTargetFor } from './interaction/climb';
@@ -21,9 +20,10 @@ import { isBuilt, type CharacterConfig, type PlacedBuilding, type ResourceNodeSt
 import { standFoe } from '@/testing/figure';
 import { shotAt } from '@/testing/siege';
 
-// The eight worlds lie 300 m apart and are up to 640 m wide, so that what stands in one of them stands at a spot of its
-// neighbour as well. Here a band the player has left behind at the Sister Keep, and what he has built there, with the
-// player at the Rival Castle on the very same spot: nothing there reaches him, and he reaches nothing there.
+// The worlds lie beside one another in the realm, but the challenge grounds, the Crypt and the arena are laid over whatever
+// is there, and a shot or a shout goes over an edge between two. Here a band the player has left behind at the Sister Keep,
+// and what he has built there, with the player on the very same spot and in another world: nothing there reaches him, and he
+// reaches nothing there.
 
 const HERO: CharacterConfig = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
 const HERE = 'template-05', NEXT = 'template-06';
@@ -62,11 +62,6 @@ afterEach(() => {
 });
 
 describe('a band left behind in the next world', () => {
-  it('has its camp in the middle of this one', () => {
-    const { origin } = WORLD_DESTINATION_BY_ID[HERE];
-    expect(Math.hypot(X - origin.x, Z - origin.z)).toBeLessThan(260); // (the valley here goes 334 m that way)
-  });
-
   it('is not cut by a sword swung there, nor roused by the blow', () => {
     armed('sword');
     const left = foe(0, -1.2, NEXT), here = foe(0, -1.7, HERE), hisFriend = foe(0, -20, HERE);

@@ -107,7 +107,8 @@ describe('what has a name on the large map', () => {
     for (const [world, castle] of [['template-01', "King Leo's castle"], ['template-05', "Cedric's castle"], ['template-06', 'The Sister Keep']]) {
       lay(world);
       expect([castle, called(castle).of, under(castle, 'keep')]).toEqual([castle, 'castle', 1]);
-      expect([castle, ...called(castle).half!.map(Math.round)]).toEqual([castle, 8, 6]);
+      // (the Sister Keep's map is turned by a quarter in the realm)
+      expect([castle, ...called(castle).half!.map(Math.round)]).toEqual([castle, ...(world === 'template-06' ? [6, 8] : [8, 6])]);
     }
     lay('template-03');
     expect(under('The bridge', 'bridge')).toBe(2);

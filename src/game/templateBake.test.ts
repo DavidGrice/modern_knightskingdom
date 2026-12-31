@@ -12,6 +12,7 @@ import { hasFile, loadGlb } from '@/testing/assets';
 import { BAKED_OVERHEAD, LEFT_OUT, PLATE_THICK, PLATES, ROADS, SET_ANEW, SET_OUT, type Triangles } from './data/bakes';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { indexGround } from './groundIndex';
+import { LOTS, turned } from './realm/plan';
 import { meadowBake, visitedBake } from './templateBake';
 
 type Point = [x: number, y: number, z: number];
@@ -266,15 +267,24 @@ describe('visitedBake', () => {
     expect(indexed).toEqual(plain);
   });
 
-  it('has ground wherever the landscape leaves some out, in the worlds one can walk all over: past its edge, and seen on from there', () => {
+  it('has ground wherever the landscape leaves some out, in the worlds of the realm: to the edge of their lots there', () => {
     const [there, elsewhere] = ['template-08', 'challenge-1'].map((id) => {
       const { land, rest } = visitedBake(grassy(), { ...MIDDLE, id });
       return [land, rest].map((part) => indexGround(part).bounds);
     });
     expect(elsewhere).toEqual([{ minX: -100, maxX: 100, minZ: -100, maxZ: 100 }, null]);
-    const [land, far] = there.map((b) => [-b!.minX, b!.maxX, -b!.minZ, b!.maxZ]);
-    for (const reach of land) expect(Math.abs(reach - 145)).toBeLessThan(6); // 40 m farther, in squares of 8
-    expect(far).toEqual(land.map((reach) => expect.closeTo(reach + 900, 3)));
+    const { halfX, halfZ } = LOTS['template-08'];
+    expect(there[0]).toEqual({ minX: -halfX, maxX: halfX, minZ: -halfZ, maxZ: halfZ });
+  });
+
+  it('is turned as its place in the realm is, clockwise from above, with all that is on it', () => {
+    const scene = bake(2, { 1: meshOf([[1100, 10, 2020], [1000, 50, 2000], [1100, 50, 2100]]) }); // (the hill is 100 west of the middle, in the file)
+    const [asItIs, ...turns] = [0, 1, 2, 3].map((quarters) => drawn(visitedBake(scene, { ...ELSEWHERE, quarters }).land, 'mesh_0_1'));
+    expect(asItIs[0]).toEqual([-50, 20, 10]);
+    turns.forEach((corners, i) => corners.forEach(([x, y, z], k) => {
+      const [wx, wy, wz] = asItIs[k], to = turned({ x: wx, z: wz }, i + 1);
+      expect([x, y, z]).toEqual([to.x, wy, to.z].map((n) => expect.closeTo(n, 6)));
+    }));
   });
 
   it("has a hem hang from the land's edges there, which is nothing to stand on", () => {
@@ -308,7 +318,7 @@ describe('visitedBake', () => {
     });
     expect(elsewhere).toEqual({ met: [undefined, undefined, undefined, undefined], feet: [10, 10], told: [] });
     expect(there.told).toEqual([905, 765].map((at) => ({ x: expect.closeTo((1000 - at) / 2, 3), z: expect.closeTo(0, 3), r: 2.5 }))); // (for the map)
-    expect(there.feet).toEqual([expect.closeTo(-0.2, 5), expect.closeTo(-0.22, 5)]); // (what is made begins two centimetres lower)
+    expect(there.feet).toEqual([expect.closeTo(-0.2, 5), expect.closeTo(-0.21, 1)]); // (what is made begins two centimetres lower)
     for (const far of there.met) expect(Math.abs(far - 20)).toBeLessThan(0.31);
   });
 

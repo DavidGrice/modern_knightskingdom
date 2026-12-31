@@ -17,6 +17,7 @@ import { useEnemyStore } from '@/game/combat';
 import { KIND_FIGURE } from '@/game/data/enemies';
 import { CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD } from '@/game/data/world';
 import { playerState } from '@/game/playerState';
+import { turnOf } from '@/game/data/worlds';
 import { CAMP_HAIL, nearCamp } from '@/game/barks';
 import { figureTurn, NORTH } from '@/game/facing';
 import Grounded from './Grounded';
@@ -47,7 +48,7 @@ export default function CedricCamp() {
   if (!revealed || destination !== CEDRIC_WORLD) return null;
 
   return (
-    <Grounded x={CEDRIC_CAMP.x} z={CEDRIC_CAMP.z}>
+    <Grounded x={CEDRIC_CAMP.x} z={CEDRIC_CAMP.z} yaw={turnOf(CEDRIC_WORLD)}>
       {/* his chargers. The rig lab tags these two `traits.mount.faction:
           'cedric'` — red saddle and red face-mask barding — so they belong
           tethered at the Bull's camp, not grazing in the player's meadow. */}

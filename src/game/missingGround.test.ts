@@ -22,6 +22,8 @@ const withHole = (west: number, east: number, number = GRASS) => all(
   land(number, -60, RIM.west, -60, 60, west), land(number, RIM.east, 60, -60, 60, east),
   land(number, RIM.west, RIM.east, -60, RIM.north, west, east), land(number, RIM.west, RIM.east, RIM.south, 60, west, east),
 );
+/** as far as it goes round the land, which lies about its middle: a whole number of its squares, 8 m each */
+const LOT = { halfX: 120, halfZ: 112 };
 const from = (first: number, last: number, step: number) => Array.from({ length: Math.floor((last - first) / step) + 1 }, (_, i) => first + i * step);
 
 /** the triangles that `mesh` has between these: what each wears, how much it goes up for a metre across, its corners, and
@@ -36,7 +38,7 @@ function facets({ geometry: { index, groups, attributes: { position, uv } }, mat
 
 describe('the ground that a landscape leaves out', () => {
   it('is a floor to every hole in it, level where all of the rim is', () => {
-    const made = indexGround(missingGround(withHole(5, 5))!.ground);
+    const made = indexGround(missingGround(withHole(5, 5), LOT)!);
     for (const x of from(-20.3, 20.6, 0.7)) {
       for (const z of from(-15.2, 15.8, 0.7)) {
         const y = made.heightAt(x, z), inACorner = Math.min(x + 20.4, 20.7 - x) < 2 && Math.min(z + 15.3, 15.9 - z) < 2;
@@ -48,7 +50,7 @@ describe('the ground that a landscape leaves out', () => {
   });
 
   it('goes smoothly from a low rim to a high one, and is nowhere lower or higher than those', () => {
-    const made = indexGround(missingGround(withHole(3, 9))!.ground);
+    const made = indexGround(missingGround(withHole(3, 9), LOT)!);
     for (const z of [-14, 0.3, 14]) {
       const along = from(-20, 20.5, 0.9).map((x) => made.heightAt(x, z)!);
       expect(along).toEqual([...along].sort((a, b) => a - b));
@@ -60,17 +62,19 @@ describe('the ground that a landscape leaves out', () => {
     }
   });
 
-  it('and a meadow all round it, out to forty metres past it, level at its outer edge', () => {
-    const made = indexGround(missingGround(withHole(3, 9))!.ground), { minX, maxX, minZ, maxZ } = made.bounds!;
-    for (const past of [-60 - minX, maxX - 60, -60 - minZ, maxZ - 60]) {
-      expect(past).toBeGreaterThanOrEqual(40);
-      expect(past).toBeLessThan(40 + 12); // (its squares are 8 m wide)
-    }
+  it('and a meadow all round it, to the edge of its lot, where it comes down to nothing and is level', () => {
+    const made = indexGround(missingGround(withHole(3, 9), LOT)!), { minX, maxX, minZ, maxZ } = made.bounds!;
+    expect([minX, maxX, minZ, maxZ]).toEqual([-120, 120, -112, 112]);
     const edge = [...from(minX, maxX, 5).flatMap((x) => [[x, minZ], [x, maxZ]]), ...from(minZ, maxZ, 5).flatMap((z) => [[minX, z], [maxX, z]])];
-    const level = made.heightAt(minX, minZ)!;
-    expect(edge.map(([x, z]) => made.heightAt(x, z))).toEqual(edge.map(() => expect.closeTo(level, 5)));
-    expect(level).toBeGreaterThan(3);
-    expect(level).toBeLessThan(9);
+    expect(edge.map(([x, z]) => made.heightAt(x, z))).toEqual(edge.map(() => expect.closeTo(0, 5)));
+    // (no crease is seen all round it: a step in from the edge it has hardly begun to rise)
+    for (const [x, z] of [[minX + 8, 0], [maxX - 8, 0], [0, minZ + 8], [0, maxZ - 8]]) expect(made.heightAt(x, z)).toBeLessThan(0.3);
+    // and it never goes down on its way up to the land, nor up a wall
+    for (const along of [from(-119, -61, 2).map((x) => [x, 0]), from(-111, -61, 2).map((z) => [0, z])]) {
+      const ys = along.map(([x, z]) => made.heightAt(x, z)!);
+      expect(ys).toEqual([...ys].sort((p, q) => p - q));
+      expect(Math.max(...ys.slice(1).map((y, i) => y - ys[i]))).toBeLessThan(1);
+    }
   });
 
   it('leaves no spot without ground there, however the holes lie', () => {
@@ -80,9 +84,9 @@ describe('the ground that a landscape leaves out', () => {
       land(ROCK, -30, -29.5, 6, 30, 1), land(ROCK, -30, 0.2, 29.6, 30, 1, 5),
     );
     isles.rotation.y = 0.3;
-    isles.position.set(1000.4, 2, 700.9);
+    isles.position.set(0.4, 2, 0.9);
     isles.updateMatrixWorld(true);
-    const made = missingGround(isles)!.ground, { minX, maxX, minZ, maxZ } = indexGround(made).bounds!, ground = indexGround(all(isles.clone(), made));
+    const made = missingGround(isles, LOT)!, { minX, maxX, minZ, maxZ } = indexGround(made).bounds!, ground = indexGround(all(isles.clone(), made));
     const bare = from(minX, maxX, 0.9).flatMap((x) => from(minZ, maxZ, 0.9).filter((z) => ground.heightAt(x, z) === null).map((z) => [x, z]));
     expect(bare).toEqual([]);
   });
@@ -91,14 +95,14 @@ describe('the ground that a landscape leaves out', () => {
     for (const [x, z] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
       const [west, east, north, south] = [x - 0.6, x + 0.6, z - 0.6, z + 0.6];
       const G = all(land(GRASS, -20, west, -20, 20, 5), land(GRASS, east, 20, -20, 20, 5), land(GRASS, west, east, -20, north, 5), land(GRASS, west, east, south, 20, 5));
-      const made = indexGround(missingGround(G)!.ground);
+      const made = indexGround(missingGround(G, LOT)!);
       const bare = from(west, east, 0.1).flatMap((at) => from(north, south, 0.1).filter((to) => made.heightAt(at, to) === null));
       expect(bare, `round ${x}, ${z}`).toEqual([]);
     }
   });
 
   it('goes on a little way under the land, and nothing of it shows through that', () => {
-    const G = withHole(4, 6), is = indexGround(G), made = indexGround(missingGround(G)!.ground);
+    const G = withHole(4, 6), is = indexGround(G), made = indexGround(missingGround(G, LOT)!);
     const over = { hole: [] as number[], outside: [] as number[] };
     for (const x of from(-60, 60, 0.45)) {
       for (const z of from(-60, 60, 0.45)) {
@@ -112,21 +116,21 @@ describe('the ground that a landscape leaves out', () => {
   });
 
   it('is of the landscape\'s own grass, and of snow where it has none; and none can be made where it has neither', () => {
-    const worn = (landscape: THREE.Object3D) => { const made = missingGround(landscape); return made && [made.ground, made.far].flatMap(materialsOf).map(({ name }) => name); };
+    const worn = (landscape: THREE.Object3D) => { const made = missingGround(landscape, LOT); return made && materialsOf(made).map(({ name }) => name); };
     const rock = () => land(ROCK, 60, 90, -60, 60, 5);
-    expect(worn(all(rock(), withHole(5, 5, SNOW), withHole(5, 5)))).toEqual(['tex184', 'tex184']);
-    expect(worn(all(rock(), withHole(5, 5, SNOW)))).toEqual(['tex188', 'tex188']);
+    expect(worn(all(rock(), withHole(5, 5, SNOW), withHole(5, 5)))).toEqual(['tex184']);
+    expect(worn(all(rock(), withHole(5, 5, SNOW)))).toEqual(['tex188']);
     expect(worn(withHole(5, 5, ROCK))).toBeNull();
-    const G = withHole(5, 5), made = missingGround(G)!;
-    expect(materialsOf(made.ground)).toEqual([(G.children[0] as THREE.Mesh).material]); // (one and the same, so it is drawn no differently)
-    expect(materialsOf(made.ground)[0]).toBe((G.children[0] as THREE.Mesh).material);
-    expect([made.ground.receiveShadow, made.ground.castShadow]).toEqual([true, false]);
+    const G = withHole(5, 5), made = missingGround(G, LOT)!;
+    expect(materialsOf(made)).toEqual([(G.children[0] as THREE.Mesh).material]); // (one and the same, so it is drawn no differently)
+    expect(materialsOf(made)[0]).toBe((G.children[0] as THREE.Mesh).material);
+    expect([made.receiveShadow, made.castShadow]).toEqual([true, false]);
   });
 
   it('is rock in a slit up the side of a mountain, where grass would be a bright stripe', () => {
     // a meadow, and a mountain that goes up three metres for two across, to a level top, in two pieces with three metres between them
     const G = all(land(GRASS, -40, 0, -40, 40, 0), land(ROCK, 0, 40, -40, -1.4, 0, 60), land(ROCK, 0, 40, 1.7, 40, 0, 60), land(ROCK, 40, 50, -40, 40, 60));
-    const slit = facets(missingGround(G)!.ground, [2, 38], [-1.5, 1.8]);
+    const slit = facets(missingGround(G, LOT)!, [2, 38], [-1.5, 1.8]);
     expect(slit.length).toBeGreaterThan(30);
     expect(new Set(slit.map(({ wears }) => wears.name))).toEqual(new Set(['tex186']));
     expect(Math.min(...slit.map(({ up }) => up))).toBeGreaterThan(1.4); // (it goes up as the mountain does)
@@ -146,11 +150,11 @@ describe('the ground that a landscape leaves out', () => {
     const slopes = (up: number) => all(
       land(above, 12, 50, -40, 40, up), land(below, -40, 0, -40, 40, 0), land(GRASS, 0, 12, -40, -30, 0, up), land(GRASS, 0, 12, 30, 40, 0, up),
     );
-    const steep = facets(missingGround(slopes(30))!.ground, [-0.1, 12.1], [-12, 12]); // (from rim to rim)
+    const steep = facets(missingGround(slopes(30), LOT)!, [-0.1, 12.1], [-12, 12]); // (from rim to rim)
     expect(steep.length).toBeGreaterThan(100);
     expect(new Set(steep.map((facet) => facet.wears.name))).toEqual(new Set([wears]));
     // and grass on one that somebody can walk up with ease
-    const gentle = facets(missingGround(slopes(9))!.ground, [0, 12], [-12, 12]);
+    const gentle = facets(missingGround(slopes(9), LOT)!, [0, 12], [-12, 12]);
     expect(new Set(gentle.map((facet) => facet.wears.name))).toEqual(new Set(['tex184']));
   });
 
@@ -160,7 +164,7 @@ describe('the ground that a landscape leaves out', () => {
     mountain.rotation.y = -Math.PI / 2; // (its west side is its north side then, 12 metres east of the meadow)
     const { geometry: { index, groups, attributes: { position } } } = missingGround(all(
       mountain, land(GRASS, -50, 0, -60, 60, 0), land(GRASS, 0, 50, -60, -40, 0), land(GRASS, 0, 12, 40, 60, 0, 40),
-    ))!.ground;
+    ), LOT)!;
     expect(groups).toHaveLength(2);
     /** the sides of the triangles that wear the one of them, by where they are, and how long they are */
     const [grass, rock] = groups.map(({ start, count }) => new Map(Array.from({ length: count }, (_, i) => {
@@ -181,7 +185,7 @@ describe('the ground that a landscape leaves out', () => {
       const G = all(land(ROCK, 12, 50, -40, 40, 30), land(GRASS, -40, 0, -40, 40, 0), land(GRASS, 0, 12, -40, -30, 0, 30), land(GRASS, 0, 12, 30, 40, 0, 30));
       G.rotation.y = turn;
       G.updateMatrixWorld(true);
-      const steep = facets(missingGround(G)!.ground, [-12, 12], [-12, 12]).filter(({ up, at }) => up > 1 && at.every(({ y }) => y > 1));
+      const steep = facets(missingGround(G, LOT)!, [-12, 12], [-12, 12]).filter(({ up, at }) => up > 1 && at.every(({ y }) => y > 1));
       expect(steep.length).toBeGreaterThan(50);
       for (const { at, picture } of steep) {
         expect(picture).toEqual(at.map((p) => [expect.closeTo(p[across] / 178, 4), expect.closeTo(p.y / 178, 4)]));
@@ -191,7 +195,7 @@ describe('the ground that a landscape leaves out', () => {
 
   it('leaves the landscape\'s own rock before its own where the two all but lie in one: else they show in stripes', () => {
     const G = all(land(ROCK, 12, 50, -40, 40, 30), land(GRASS, -40, 0, -40, 40, 0), land(GRASS, 0, 12, -40, -30, 0, 30), land(GRASS, 0, 12, 30, 40, 0, 30));
-    const [grass, rock, ...more] = materialsOf(missingGround(G)!.ground) as THREE.MeshLambertMaterial[], [theirs, theirGrass] = meshesOf(G).flatMap(materialsOf) as THREE.MeshLambertMaterial[];
+    const [grass, rock, ...more] = materialsOf(missingGround(G, LOT)!) as THREE.MeshLambertMaterial[], [theirs, theirGrass] = meshesOf(G).flatMap(materialsOf) as THREE.MeshLambertMaterial[];
     expect(more).toEqual([]);
     expect(grass).toBe(theirGrass);
     expect([rock.polygonOffset, rock.polygonOffsetFactor > 0, rock.polygonOffsetUnits > 0]).toEqual([true, true, true]);
@@ -199,30 +203,9 @@ describe('the ground that a landscape leaves out', () => {
   });
 
   it('has its picture lie as wide on it everywhere: a hundred metres from side to side', () => {
-    const { ground, far } = missingGround(withHole(3, 9))!;
-    for (const { geometry: { attributes: { position, uv } } } of [ground, far]) {
-      for (let i = 0; i < position.count; i++) {
-        expect([uv.getX(i), uv.getY(i)]).toEqual([expect.closeTo(position.getX(i) / 100, 4), expect.closeTo(position.getZ(i) / 100, 4)]);
-      }
+    const { geometry: { attributes: { position, uv } } } = missingGround(withHole(3, 9), LOT)!;
+    for (let i = 0; i < position.count; i++) {
+      expect([uv.getX(i), uv.getY(i)]).toEqual([expect.closeTo(position.getX(i) / 100, 4), expect.closeTo(position.getZ(i) / 100, 4)]);
     }
-  });
-
-  it('goes on past where anybody can walk, level and as far as anybody can see, only to be looked at', () => {
-    const { ground, far } = missingGround(withHole(3, 9))!, [near, sight] = [ground, far].map(indexGround), { minX, maxX, minZ, maxZ } = near.bounds!;
-    const level = near.heightAt(minX, minZ)!;
-    // all round it, right up to its edge, and there they have the same corners: no gap between the two, and neither lies over the other
-    const spots = from(minX - 849, maxX + 849, 50).flatMap((x) => from(minZ - 849, maxZ + 849, 50).map((z) => [x, z]));
-    for (const [x, z] of [...spots, [minX - 0.01, 0], [maxX + 0.01, 0], [0, minZ - 0.01], [0, maxZ + 0.01]]) {
-      const beyond = x < minX || x > maxX || z < minZ || z > maxZ;
-      expect(sight.heightAt(x, z), `${x}, ${z}`).toEqual(beyond ? expect.closeTo(level, 5) : null);
-      if (beyond) expect(near.heightAt(x, z)).toBeNull();
-    }
-    const onEdge = ({ geometry: { attributes: { position } } }: THREE.Mesh) => new Set(Array.from({ length: position.count }, (_, i) => [position.getX(i), position.getZ(i)])
-      .filter(([x, z]) => x >= minX && x <= maxX && z >= minZ && z <= maxZ && (x === minX || x === maxX || z === minZ || z === maxZ)).map(String));
-    expect(onEdge(far)).toEqual(onEdge(ground));
-    expect(onEdge(far).size).toBeGreaterThan(80);
-    // and it is seen from above
-    const { normal } = far.geometry.attributes;
-    expect(Math.min(...Array.from({ length: normal.count }, (_, i) => normal.getY(i)))).toBeCloseTo(1, 5);
   });
 });

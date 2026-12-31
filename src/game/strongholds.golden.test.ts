@@ -156,8 +156,9 @@ describe("golden: Cedric's camp guards", () => {
   it('Gilbert and a bandit at his camp, on its cooldown, while it is known, he is free and the player not his', () => {
     const at = { destination: CEDRIC_WORLD, completedQuests: [CEDRIC_REVEAL_QUEST] };
     expect(run(at).calls).toEqual([
-      ['gilbert', CEDRIC_CAMP.x + 3, CEDRIC_CAMP.z + 2, false],
-      ['bandit', CEDRIC_CAMP.x - 3, CEDRIC_CAMP.z - 2, false],
+      // (changed: his world is turned by half in the realm)
+      ['gilbert', CEDRIC_CAMP.x - 3, CEDRIC_CAMP.z - 2, false],
+      ['bandit', CEDRIC_CAMP.x + 3, CEDRIC_CAMP.z + 2, false],
     ]);
     expect(run(at).timer).toBe('reset');
     expect(run(at, 5)).toEqual({ calls: [], timer: 4 });

@@ -13,7 +13,7 @@ import { COMPANION_ID } from '@/game/data/companion';
 import { CEDRICS_BARS } from '@/game/data/dressing';
 import { INTERIORS, enterSpawnFor, pocketFor } from '@/game/data/interiors';
 import { INTERIOR_RESIDENTS, NPC_BY_ID } from '@/game/data/npcs';
-import { CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD, RESIDENT_TALK_RANGE } from '@/game/data/world';
+import { CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD, RESIDENT_TALK_RANGE, inCedricsCamp } from '@/game/data/world';
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { worldEnv } from '@/game/env';
 import { NORTH, inFrontOf, yawTo } from '@/game/facing';
@@ -175,10 +175,11 @@ describe('who looks where, as drawn', () => {
   it('Cedric looks out of his camp, and later through his bars', async () => {
     useGameStore.setState({ destination: CEDRIC_WORLD, completedQuests: [CEDRIC_REVEAL_QUEST] });
     mounted = await mountScene(createElement(CedricCamp));
-    expect(off(drawnYaw('Cedric the Bull'), NORTH)).toBeLessThan(1);
+    const out = yawTo(CEDRIC_CAMP, inCedricsCamp(0, -5)); // (its world is turned in the realm)
+    expect(off(drawnYaw('Cedric the Bull'), out)).toBeLessThan(1);
     await mounted.change(() => { useGameStore.setState({ defeatedCedric: true }); });
     const cedric = mounted.scene.getObjectByName('Cedric the Bull')!.getWorldPosition(new THREE.Vector3());
-    const middle = (axis: 'x' | 'z') => CEDRIC_CAMP[axis] + CEDRICS_BARS.reduce((sum, bar) => sum + bar[axis], 0) / CEDRICS_BARS.length;
-    expect(off(drawnYaw('Cedric the Bull'), yawTo(cedric, { x: middle('x'), z: middle('z') }))).toBeLessThan(1);
+    const middle = (axis: 'x' | 'z') => CEDRICS_BARS.reduce((sum, bar) => sum + bar[axis], 0) / CEDRICS_BARS.length;
+    expect(off(drawnYaw('Cedric the Bull'), yawTo(cedric, inCedricsCamp(middle('x'), middle('z'))))).toBeLessThan(1);
   });
 });

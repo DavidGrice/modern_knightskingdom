@@ -2,9 +2,10 @@
 // grounds.
 //
 // The worlds and the challenge grounds are the original game's own maps, each a landscape in one file with everything that
-// stood on it (game/templateBake.ts makes one ready to be drawn). They are laid out far off the homestead, side by side in
-// the same space: `origin` is where the middle of a place comes to lie, so going there is no more than being put down
-// there. A journey is offered on the travel map (TravelWindow.tsx) from the homestead's signpost.
+// stood on it (game/templateBake.ts makes one ready to be drawn). The worlds, and the places the game has laid, stand round the
+// homestead on one map (realm/plan.ts), and one walks from the one to the other. The Crypt, the arena and the challenge
+// grounds lie far off from all of that, side by side in the same space. `origin` is where the middle of a place comes to lie,
+// so to be taken there is no more than to be put down there: the travel map (TravelWindow.tsx) does so.
 //
 // The worlds with a place to arrive are open: one can walk as far as their land goes (playerPhysics/collide.ts).
 // Everywhere else it is `radius` round the origin.
@@ -12,6 +13,7 @@ import { WORLD_SCALE } from '@/lib/scale';
 import { yawTo } from '../facing';
 import type { ItemId } from '../types';
 import { DUNGEON_ORIGIN, REACH_LIMIT } from '../dungeon';
+import { LOTS, turned, yawTurned, type RealmPlace } from '../realm/plan';
 import { WORLD_PLACES, type Place, type PlacedWorld } from './places';
 import type { SkyId } from './skies';
 
@@ -30,6 +32,8 @@ export interface WorldDestination {
    *  still lay the wrong way round (lib/modelPoses.ts): all that has been built there since is measured from it. */
   middle?: readonly [x: number, y: number, z: number];
   origin: { x: number; z: number };
+  /** how many quarters its landscape is turned there, clockwise as the map is seen: none where it is left out */
+  quarters?: number;
   radius: number;
   loot?: Partial<Record<ItemId, number>>;
   lootText?: string;
@@ -46,38 +50,44 @@ export interface WorldDestination {
 }
 
 /** A point of a destination's landscape (`localX`, `localZ`: its own units, from its middle) as a point of the world. */
-export function resolveDestPoint(dest: WorldDestination, localX: number, localZ: number): { x: number; z: number } {
-  const scale = dest.worldScale ?? TEMPLATE_WORLD_SCALE;
-  return { x: dest.origin.x + localX * scale, z: dest.origin.z + localZ * scale };
+export function resolveDestPoint(dest: Pick<WorldDestination, 'origin' | 'quarters' | 'worldScale'>, localX: number, localZ: number): { x: number; z: number } {
+  const scale = dest.worldScale ?? TEMPLATE_WORLD_SCALE, { x, z } = turned({ x: localX, z: localZ }, dest.quarters ?? 0);
+  return { x: dest.origin.x + x * scale, z: dest.origin.z + z * scale };
 }
+
+/** where a place lies in the realm, and how it is turned there */
+const lotted = (place: RealmPlace): Pick<WorldDestination, 'origin' | 'quarters'> => {
+  const { x, z, quarters } = LOTS[place];
+  return { origin: { x, z }, ...(quarters && { quarters }) };
+};
 
 export const WORLD_DESTINATIONS: WorldDestination[] = [
   {
     id: 'template-01', name: "The King's Approach",
     blurb: "King Leo's castle, at the end of a paved road through a green valley.",
     thumb: '/assets/worlds/thumbs/template-01.png', model: '/assets/worlds/template-01.glb', middle: [1923.415, 205.578, 977.665],
-    origin: { x: 1000, z: 1000 }, radius: 105, worldScale: WORLD_SCALE,
+    ...lotted('template-01'), radius: 105, worldScale: WORLD_SCALE,
     loot: { gold: 12 }, lootText: 'You find coins on the road to the castle (+12 gold).',
   },
   {
     id: 'template-02', name: 'The Tourney Grounds',
     blurb: 'An old field where knights ride against each other.',
     thumb: '/assets/worlds/thumbs/template-02.png', model: '/assets/worlds/template-02.glb', middle: [1370.389, 14.058, 435.913],
-    origin: { x: 1300, z: 1000 }, radius: 134.5, worldScale: WORLD_SCALE,
+    ...lotted('template-02'), radius: 134.5, worldScale: WORLD_SCALE,
     loot: { plank: 4 }, lootText: 'You find good wood in a broken lance rack (+4 planks).',
   },
   {
     id: 'template-03', name: 'The River Landing',
     blurb: 'A quiet place on the river, with a dock for boats and carts.',
     thumb: '/assets/worlds/thumbs/template-03.png', model: '/assets/worlds/template-03.glb', middle: [1648.113, 93.578, 1243.335],
-    origin: { x: 1600, z: 1000 }, radius: 128, worldScale: WORLD_SCALE,
+    ...lotted('template-03'), radius: 128, worldScale: WORLD_SCALE,
     loot: { wood: 6, stone: 4 }, lootText: 'Somebody left goods on the dock, and you may have them (+6 wood, +4 stone).',
   },
   {
     id: 'template-04', name: 'The Siege Camp',
     blurb: 'An old war machine still stands here, aimed at a keep it never broke into.',
     thumb: '/assets/worlds/thumbs/template-04.png', model: '/assets/worlds/template-04.glb', middle: [1375.618, 347.916, -1436.167],
-    origin: { x: 1900, z: 1000 }, radius: 159.5, worldScale: WORLD_SCALE,
+    ...lotted('template-04'), radius: 159.5, worldScale: WORLD_SCALE,
     loot: { iron_ore: 5 }, lootText: 'You take some iron from the old siege engine (+5 iron ore).',
     ambience: 'ruins',
   },
@@ -85,21 +95,21 @@ export const WORLD_DESTINATIONS: WorldDestination[] = [
     id: 'template-05', name: 'The Rival Castle',
     blurb: 'The castle of a rival lord. Its banners are up and its gates are shut.',
     thumb: '/assets/worlds/thumbs/template-05.png', model: '/assets/worlds/template-05.glb', middle: [1588.205, 99.113, 531.093],
-    origin: { x: 2200, z: 1000 }, radius: 117.75, worldScale: WORLD_SCALE,
+    ...lotted('template-05'), radius: 117.75, worldScale: WORLD_SCALE,
     loot: { gold: 8 }, lootText: 'A merchant at the gatehouse gives you some coins for your news (+8 gold).',
   },
   {
     id: 'template-06', name: 'The Sister Keep',
     blurb: 'A second castle that looks out over a green valley.',
     thumb: '/assets/worlds/thumbs/template-06.png', model: '/assets/worlds/template-06.glb', middle: [898.674, 111.696, 524.694],
-    origin: { x: 2500, z: 1000 }, radius: 105, worldScale: WORLD_SCALE,
+    ...lotted('template-06'), radius: 105, worldScale: WORLD_SCALE,
     loot: { stone: 8 }, lootText: 'You pick up loose stone by the road (+8 stone).',
   },
   {
     id: 'template-07', name: 'The Frozen Pass',
     blurb: 'Knights once guarded this icy mountain pass. There is ore in its rocks.',
     thumb: '/assets/worlds/thumbs/template-07.png', model: '/assets/worlds/template-07.glb', middle: [1372.138, 197.577, 1101.77],
-    origin: { x: 2800, z: 1000 }, radius: 134.5, worldScale: WORLD_SCALE, sky: 'mountains',
+    ...lotted('template-07'), radius: 134.5, worldScale: WORLD_SCALE, sky: 'mountains',
     loot: { iron_ore: 8 }, lootText: 'You find plenty of ore in the rocks (+8 iron ore).',
     ambience: 'mountain',
   },
@@ -107,7 +117,7 @@ export const WORLD_DESTINATIONS: WorldDestination[] = [
     id: 'template-08', name: 'The Old Ruins',
     blurb: 'Old foundations lie hidden in these hills. It is a good place to search.',
     thumb: '/assets/worlds/thumbs/template-08.png', model: '/assets/worlds/template-08.glb', middle: [2326.222, 26.088, 87.469],
-    origin: { x: 3100, z: 1000 }, radius: 114, worldScale: WORLD_SCALE,
+    ...lotted('template-08'), radius: 114, worldScale: WORLD_SCALE,
     loot: { stone: 6, iron_ore: 4 }, lootText: 'You dig in the ruins and find something useful (+6 stone, +4 iron ore).',
     ambience: 'ruins',
   },
@@ -128,13 +138,13 @@ export const OWN_DESTINATIONS: readonly (WorldDestination & { arrival: Place })[
   {
     id: 'queens-gardens', name: "The Queen's Gardens",
     blurb: 'Tall hedges, a fountain, and a maze that is different every day. Can you find the King in the middle?',
-    thumb: '', model: '', origin: { x: 7000, z: 1000 }, radius: 190, arrival: { x: 8.5, z: 78, yaw: yawTo({ x: 8.5, z: 78 }, { x: 0, z: 52 }) },
+    thumb: '', model: '', ...lotted('queens-gardens'), radius: 190, arrival: { x: 8.5, z: 78, yaw: yawTo({ x: 8.5, z: 78 }, { x: 0, z: 52 }) },
     loot: { flowers: 6 }, lootText: 'The Queen lets every guest pick a bunch of flowers (+6 wildflowers).',
   },
   {
     id: 'jewel-deeps', name: 'The Jewel Deeps',
     blurb: 'An old quarry in the hills. The mine behind it goes down to a lake, and to crystals as tall as a house.',
-    thumb: '', model: '', origin: { x: 8500, z: 1000 }, radius: 190, arrival: { x: 3.5, z: 52.5, yaw: yawTo({ x: 3.5, z: 52.5 }, { x: -8, z: 0 }) },
+    thumb: '', model: '', ...lotted('jewel-deeps'), radius: 190, arrival: { x: 3.5, z: 52.5, yaw: yawTo({ x: 3.5, z: 52.5 }, { x: -8, z: 0 }) },
     loot: { iron_ore: 6 }, lootText: 'You find some ore in an empty cart (+6 iron ore).',
   },
 ];
@@ -144,17 +154,21 @@ export const isOwnPlace = (destination: string): boolean => OWN.has(destination)
 
 const WORLD_BY_ID = Object.fromEntries(WORLD_DESTINATIONS.map((d) => [d.id, d]));
 
+/** how the landscape of a place is turned, and with it whatever was set out about a spot of it as the original's map lies: as
+ *  three turns things (rotation.y) */
+export const turnOf = (place: string): number => yawTurned(0, WORLD_DESTINATION_BY_ID[place]?.quarters ?? 0);
+
 /** A named place in one of the eight worlds (data/places.ts): which world, the point in it, and the way whoever is there
  *  looks. A name that world does not have is a type error. */
 export function placeAt<W extends PlacedWorld>(world: W, name: keyof (typeof WORLD_PLACES)[W]): Place & { world: string } {
-  const { x, z, yaw } = WORLD_PLACES[world][name] as Place;
-  return { world, ...resolveDestPoint(WORLD_BY_ID[world], x, z), yaw };
+  const { x, z, yaw } = WORLD_PLACES[world][name] as Place, dest = WORLD_BY_ID[world];
+  return { world, ...resolveDestPoint(dest, x, z), yaw: yawTurned(yaw, dest.quarters ?? 0) };
 }
 
 /** every named place of a world, by its name; none in a world that has no such places */
 export function placesIn(world: string): Record<string, Place> {
-  const places = Object.entries((WORLD_PLACES as Record<string, Record<string, Place>>)[world] ?? {});
-  return Object.fromEntries(places.map(([name, { x, z, yaw }]) => [name, { ...resolveDestPoint(WORLD_BY_ID[world], x, z), yaw }]));
+  const places = Object.entries((WORLD_PLACES as Record<string, Record<string, Place>>)[world] ?? {}), dest = WORLD_BY_ID[world];
+  return Object.fromEntries(places.map(([name, { x, z, yaw }]) => [name, { ...resolveDestPoint(dest, x, z), yaw: yawTurned(yaw, dest.quarters ?? 0) }]));
 }
 
 /** where a traveller comes in, in the worlds that have such a place */

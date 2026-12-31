@@ -1,6 +1,6 @@
 // What stands about in each world, and that it is right about the people who live there.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { ownToWorld, wrapAngle } from '@/lib/math';
+import { ownToWorld, worldToOwn, wrapAngle } from '@/lib/math';
 import { CEDRICS_BARS, CEDRICS_CAMP, MADE, MODELS, type ThingName } from './data/dressing';
 import { BURNT_STORES, BURNT_TENT } from './data/campBuilds';
 import { buildShape } from './data/shapes';
@@ -9,7 +9,7 @@ import { CAMP_ARMOURY, CAMP_FIRE, CAMP_PARTS, HIDEOUTS, HIDEOUT_AT, type Hideout
 import { NPC_BY_ID, NPCS } from './data/npcs';
 import { TERRAIN_REGIONS } from './data/terrainRegions';
 import { BATTLE_DOME, CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD, NPC_KING, STORM_WORLD } from './data/world';
-import { placeAt, placesIn, TEMPLATE_ARRIVAL_SPAWN, WORLD_DESTINATIONS } from './data/worlds';
+import { placeAt, placesIn, TEMPLATE_ARRIVAL_SPAWN, turnOf, WORLD_DESTINATIONS } from './data/worlds';
 import { inFrontOf, yawTo } from './facing';
 import { BURN_SECONDS, campBurn, resetCampBurn } from './hideoutCamp';
 import { sceneryIn } from './scenery';
@@ -133,14 +133,16 @@ describe("a guild's hall", () => {
 
 describe("Princess Storm's Battle Dome", () => {
   const { storm } = NPC_BY_ID;
-  /** which way something is from the middle: 0 north, growing to the east */
-  const bearing = ({ x, z }: { x: number; z: number }) => Math.atan2(x - BATTLE_DOME.x, BATTLE_DOME.z - z);
+  /** a spot of it as the original's map lies, from its middle: the map of that world is turned in the realm */
+  const RING = { ...BATTLE_DOME, turn: turnOf(STORM_WORLD) }, own = (at: { x: number; z: number }) => worldToOwn(RING, at.x, at.z);
+  /** which way something is from the middle there: 0 north, growing to the east */
+  const bearing = (at: { x: number; z: number }) => Math.atan2(own(at).u, -own(at).v);
 
   it('is a ring of walls that turn their faces to its middle, with one way in, on the north', () => {
     const ring = all(STORM_WORLD, 'ringWall').sort((a, b) => bearing(a) - bearing(b));
     expect(ring.length).toBeGreaterThan(12);
     for (const wall of ring) {
-      const face = [Math.sin(wall.turn), Math.cos(wall.turn)], at = bearing(wall);
+      const face = [Math.sin(wall.turn - RING.turn), Math.cos(wall.turn - RING.turn)], at = bearing(wall);
       expect(Math.abs(face[0] * Math.sin(at) - face[1] * Math.cos(at))).toBeCloseTo(1, 9);
       expect(BATTLE_DOME.radius - apart(wall, BATTLE_DOME)).toBeCloseTo(0, 0);
     }
@@ -157,29 +159,31 @@ describe("Princess Storm's Battle Dome", () => {
       for (const end of ends) expect(end).toBeCloseTo((MADE.ringWall[0] + MADE.ringPillar[0]) / 2, 9);
     }
     for (let angle = 0.42; angle < 2 * Math.PI - 0.42; angle += 0.01) {
-      const [x, z] = [BATTLE_DOME.x + Math.sin(angle) * BATTLE_DOME.radius, BATTLE_DOME.z - Math.cos(angle) * BATTLE_DOME.radius];
+      const { x, z } = ownToWorld(RING, Math.sin(angle) * BATTLE_DOME.radius, -Math.cos(angle) * BATTLE_DOME.radius);
       expect(roomFor(solids, [], x, z, { r: 0.05, low: 0.6, high: 1.6 }), `${angle}`).toBe(false);
     }
   });
 
   it('has her inside, across from the way in, which she looks at', () => {
     expect(storm.world).toBe(STORM_WORLD);
-    expect(storm.z).toBeGreaterThan(BATTLE_DOME.z);
-    expect(storm.yaw).toBeCloseTo(yawTo(storm, { x: storm.x, z: BATTLE_DOME.z - BATTLE_DOME.radius }), 9);
+    expect(own(storm)).toEqual({ u: expect.closeTo(0, 9), v: expect.any(Number) });
+    expect(own(storm).v).toBeGreaterThan(0);
+    expect(wrapAngle(storm.yaw - yawTo(storm, ownToWorld(RING, 0, -BATTLE_DOME.radius)))).toBeCloseTo(0, 9);
     for (const p of [storm, inFrontOf(storm)]) expect(apart(p, BATTLE_DOME)).toBeLessThan(BATTLE_DOME.radius - 1);
   });
 
   it('has the ring free from the way in to the other side of it, four metres wide, and a flag on each of its posts', () => {
-    const inTheWay = solidsIn(STORM_WORLD).filter((s) => !within([s], BATTLE_DOME.x, BATTLE_DOME.z + BATTLE_DOME.radius, 1.2).length);
+    const across = ownToWorld(RING, 0, BATTLE_DOME.radius), inTheWay = solidsIn(STORM_WORLD).filter((s) => !within([s], across.x, across.z, 1.2).length);
     for (let z = -BATTLE_DOME.radius; z < BATTLE_DOME.radius - 1; z += 0.5) {
       for (let x = -2; x <= 2; x += 0.5) {
-        expect(roomFor(inTheWay, [], BATTLE_DOME.x + x, BATTLE_DOME.z + z, { r: 0.2, low: 0.05, high: 2 }), `${x}, ${z}`).toBe(true);
+        const at = ownToWorld(RING, x, z);
+        expect(roomFor(inTheWay, [], at.x, at.z, { r: 0.2, low: 0.05, high: 2 }), `${x}, ${z}`).toBe(true);
       }
     }
     const posts = all(STORM_WORLD, 'post'), flags = all(STORM_WORLD, 'flag');
     expect(posts).toHaveLength(5);
     // (a flag's pole is 0.54 m west of the middle of its model)
-    expect(flags.map(({ x, y, z }) => [x - 0.54, y, z])).toEqual(posts.map(({ x, z }) => [expect.closeTo(x, 9), MADE.post[1], z]));
+    expect(flags.map((flag) => [own(flag).u - 0.54, flag.y, own(flag).v])).toEqual(posts.map((post) => [expect.closeTo(own(post).u, 9), MADE.post[1], expect.closeTo(own(post).v, 9)]));
   });
 });
 

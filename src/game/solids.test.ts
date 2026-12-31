@@ -11,7 +11,7 @@ import { NPCS } from './data/npcs';
 import { TERRAIN_REGIONS } from './data/terrainRegions';
 import { CAMP_GUARD_RADIUS, MERCHANT_CAMP_WALLS, MERCHANT_SPOT } from './data/trade';
 import {
-  CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD, FISHING_DOCK, HUT_PIECE, NPC_KING, SIGNPOST, SPRING_AT, STORM_WORLD, VILLAGE_HUTS, VILLAGE_HUT_HALF,
+  CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD, inCedricsCamp, FISHING_DOCK, HUT_PIECE, NPC_KING, SIGNPOST, SPRING_AT, STORM_WORLD, VILLAGE_HUTS, VILLAGE_HUT_HALF,
   VILLAGE_HUT_HEIGHT,
 } from './data/world';
 import { dungeonState, generateDungeonLayout, resetDungeon } from './dungeon';
@@ -183,7 +183,7 @@ describe("Cedric's camp", () => {
 
   it('has his siege tower, which stops whoever walks up to it, and leaves him room', () => {
     found({ destination: CEDRIC_WORLD });
-    const tower = { x: CEDRIC_CAMP.x + CEDRICS_TOWER.x, z: CEDRIC_CAMP.z + CEDRICS_TOWER.z };
+    const tower = inCedricsCamp(CEDRICS_TOWER.x, CEDRICS_TOWER.z);
     for (const [ax, az] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
       let x = tower.x + ax * 7, z = tower.z + az * 7;
       for (let i = 0; i < 80; i++) ({ nx: x, nz: z } = collide(game(), false, { x, y: 0, z }, x - ax * 0.1, z - az * 0.1));
@@ -197,7 +197,8 @@ describe("Cedric's camp", () => {
     const before = solidsIn(CEDRIC_WORLD).length;
     found({ defeatedCedric: true });
     expect(solidsIn(CEDRIC_WORLD).length).toBeGreaterThan(before);
-    expect(metres(solidsIn(CEDRIC_WORLD), [CEDRIC_CAMP.x, 1.2, CEDRIC_CAMP.z - 3], [CEDRIC_CAMP.x, 1.2, CEDRIC_CAMP.z + 2.4])).toBeLessThan(5.2);
+    const [ahead, behind] = [inCedricsCamp(0.02, -3), inCedricsCamp(0.02, 2.4)];
+    expect(metres(solidsIn(CEDRIC_WORLD), [ahead.x, 1.2, ahead.z], [behind.x, 1.2, behind.z])).toBeLessThan(5.2);
   });
 });
 

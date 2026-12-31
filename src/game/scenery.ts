@@ -13,7 +13,7 @@ import { CAMP_ARMOURY, CAMP_PARTS, HIDEOUT_AT, hideoutSpot, type HideoutSite, ty
 import { NPC_BY_ID } from './data/npcs';
 import { TERRAIN_REGIONS } from './data/terrainRegions';
 import { BATTLE_DOME, CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD, FISHING_DOCK, NPC_KING, SIGNPOST, SPRING_AT, STORM_WORLD } from './data/world';
-import { placeAt, WORLD_DESTINATION_BY_ID } from './data/worlds';
+import { placeAt, turnOf, WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { feastSet } from './feast/now';
 import { DRESSING } from './gardens/plan';
 import { campParts, type PartState } from './hideoutCamp';
@@ -36,6 +36,8 @@ export interface Setting {
 }
 
 const about = ({ x, z }: { x: number; z: number }, of: readonly SetDown[]): Setting => ({ x, z, of });
+/** ...as the map of that world lies, which may be turned in the realm (realm/plan.ts) */
+const onMapOf = (world: string, { x, z }: { x: number; z: number }, of: readonly SetDown[]): Setting => ({ x, z, yaw: turnOf(world), of });
 const footed = ({ x, z, turn }: Footing, of: readonly SetDown[]): Setting => ({ x, z, yaw: turn, of });
 /** The rail that keeps two jousters apart, with a red pennant at its north end, where the player sets out, and a blue one at the
  *  other. Where the player has built on their course there is none of it (tilt/grounds.ts). On a feast day there is a good deal more
@@ -58,7 +60,7 @@ const ALWAYS: readonly (Setting & { world: string })[] = [
   { world: 'template-02', ...about(placeAt('template-02', 'bluePennant'), pennant(BLUE)) },
   { world: RIVER_BRIDGE_AT.world, ...footed(RIVER_BRIDGE_AT, RIVER_BRIDGE) },
   { world: RIVAL_WALLS_AT.world, ...footed(RIVAL_WALLS_AT, RIVAL_WALLS) },
-  { world: STORM_WORLD, ...about(BATTLE_DOME, DOME) },
+  { world: STORM_WORLD, ...onMapOf(STORM_WORLD, BATTLE_DOME, DOME) },
   // (its open side is on -z, as whoever looks north has what they look at)
   ...GUILDS.map(({ world, hall, colour }) => ({ world, ...hall, of: guildHall(colour) })),
   // (its heights are told from the lawn, and the middle of the place is a walk that is laid over that)
@@ -72,11 +74,11 @@ const castleOf = (world: string) => (open: boolean): Setting[] => (
 
 /** Cedric's camp, and the bars he sits behind there once he is beaten */
 const cedrics = (found: boolean, beaten: boolean): Setting[] => (
-  found ? [about(CEDRIC_CAMP, beaten ? [...CEDRICS_CAMP, ...CEDRICS_BARS] : CEDRICS_CAMP)] : []
+  found ? [onMapOf(CEDRIC_WORLD, CEDRIC_CAMP, beaten ? [...CEDRICS_CAMP, ...CEDRICS_BARS] : CEDRICS_CAMP)] : []
 );
 
 /** Cedric's banner on the walls he is having built, as long as nobody has taken it down */
-const banner = (flies: boolean): Setting[] => (flies ? [about(BANNER_AT, CEDRICS_BANNER)] : []);
+const banner = (flies: boolean): Setting[] => (flies ? [onMapOf(BANNER_AT.world, BANNER_AT, CEDRICS_BANNER)] : []);
 
 /** a part of a band's camp as it is now: whole, in the smoke, or what is left of it once it has burnt */
 function partNow({ at: [x, z], of }: CampPart, state: PartState): SetDown[] {
