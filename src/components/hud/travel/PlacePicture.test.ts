@@ -5,8 +5,8 @@ import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { framesByHand } from '@/testing/frames';
 import { pen } from '@/testing/pen';
-import { pictureOf } from './placePicture';
-import { PlacePicture } from './TravelPanel';
+import { pictureOf } from '../placePicture';
+import PlacePicture from './PlacePicture';
 
 const frames = framesByHand();
 /** what was drawn on the card */

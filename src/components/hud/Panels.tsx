@@ -7,7 +7,7 @@ import EmoteWheel from './EmoteWheel';
 import CourtTalk from './talk/CourtTalk';
 import ShopWindow from './shop/ShopWindow';
 import RosterWindow from './roster/RosterWindow';
-import TravelPanel from './TravelPanel';
+import TravelWindow from './travel/TravelWindow';
 import LoreWindow from './lore/LoreWindow';
 import NpcEquipPanel from './NpcEquipPanel';
 import QuestsWindow from './quests/QuestsWindow';
@@ -60,7 +60,7 @@ function Panel({ panel }: { panel: PanelId }) {
     case 'dialogue': return <CourtTalk />;
     case 'shop': return <ShopWindow />;
     case 'villagers': return <RosterWindow />;
-    case 'travel': return <TravelPanel />;
+    case 'travel': return <TravelWindow />;
     case 'chronicle': return <LoreWindow />;
     case 'parley': return <Parley />;
     case 'guild': return <GuildWindow />;
