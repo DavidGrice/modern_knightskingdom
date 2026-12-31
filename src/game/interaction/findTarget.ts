@@ -56,6 +56,7 @@ import { climbTargetFor } from './climb';
 import { neighbor, neighborsWithin } from './neighbors';
 import { wayfarerFrom, wayfarers } from './wayfarers';
 import { bannerToTake, roseToDraw } from './finds';
+import { hungBefore } from './hung';
 import { looseJewels } from './jewels';
 import { captives, cellmate, letGo } from './prisoners';
 import { ledOne, takesOneMore } from '@/game/prisoners/rules';
@@ -203,6 +204,8 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
           label: ready ? "Collect the kingdom's taxes" : 'No taxes to collect yet',
         };
       }
+      const hung = hungBefore(st, p, _forwardV);
+      if (hung) return hung;
       return { id: 'keep_exit', kind: 'interior_exit', duration: 0, actionable: true, label: 'Leave the Keep', aside: true };
     }
     const building = st.buildings.find((b) => b.id === st.interior);

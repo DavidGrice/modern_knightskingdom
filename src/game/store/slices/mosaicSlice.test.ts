@@ -1,14 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { audio } from '@/lib/audio';
 import { begin, game } from '@/testing/session';
+import { stonesOf } from '../../brickwork/hall';
 import { xpForLevel } from '../../data/ranks';
 import { giftsOf } from '../../mosaic/gifts';
 import { FRESH_MOSAIC, inHand, levelsOf, lyingOn, type Spot } from '../../mosaic/mosaic';
 import { SKILL_IDS } from '../../mosaic/plates';
 import { talentsOf } from '../../mosaic/read';
 import { partOf } from '../../mosaic/stones';
-import type { SaveGame, SkillId } from '../../types';
-import { useGameStore } from '../gameStore';
+import type { PlacedBuilding, SaveGame, SkillId } from '../../types';
+import { useGameStore, type GameState } from '../gameStore';
 
 const xpOf = (levels: Partial<Record<SkillId, number>>) => Object.fromEntries(SKILL_IDS.map((id) => [id, xpForLevel(levels[id] ?? 0)])) as Record<SkillId, number>;
 let told: string[] = [];
@@ -140,6 +141,21 @@ describe('a level more', () => {
       game().addXp('farming', 5);
       expect(told[0]).toBe(`Your farming skill is level\u00a0${level} now!${says}`);
     }
+  });
+
+  it('lays stones in the floor of the great hall, and says how many to whoever has one: as many as fall there', () => {
+    const keep = { id: 'k', type: 'keep', x: 0, z: 0, rot: 0, built: 1 } as PlacedBuilding, xp = { ...xpOf({ mining: 3, combat: 3 }), mining: xpForLevel(4) - 1 };
+    const level = (more: Partial<GameState>) => { told = []; useGameStore.setState({ xp, buildings: [], interior: null, ...more }); game().addXp('mining', 5); return told.filter((text) => text.includes('great hall')); };
+    const lying = (of: typeof xp) => stonesOf(game().mosaic.floor, levelsOf(of)).laid.length;
+    expect(level({})).toEqual([]);
+    expect(level({ buildings: [{ ...keep, built: 0.5 }] })).toEqual([]);
+    const [says] = level({ buildings: [keep] }), many = lying(game().xp) - lying(xp);
+    expect(many).toBeGreaterThan(5);
+    expect(says).toBe(`${many} new stones wait to fall into the floor of your great hall. Go and see!`);
+    expect(level({ buildings: [keep], interior: 'k' })).toEqual([`${many} new stones fall into the floor of your great hall.`]);
+    // the floor is whole at last, and nothing is said of it any more
+    const all = xpOf(Object.fromEntries(SKILL_IDS.map((id) => [id, 12])));
+    expect(level({ buildings: [keep], xp: { ...all, mining: xpForLevel(13) - 1 } })).toEqual([]);
   });
 
   it('brings a little more experience with the Seven', () => {

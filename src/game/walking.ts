@@ -1,13 +1,15 @@
 // How everybody goes on their feet who is not the player: the villagers, the guards, the raiders, Tam, the merchant. They
 // stand on what is under them, a step or a slab or the bare ground; and who fights is stopped by what is solid, which is the
 // same to them as it is to the player (solids.ts, playerPhysics/collide.ts). Where to they go is their own affair.
+import { inRoom } from './data/interiors';
 import { groundYIn } from './ground';
 import { WALK_HIGH, WALK_LOW } from './navgrid';
 import { frameOf } from './playerPhysics/body';
 import { pastWhatIsSolid } from './playerPhysics/collide';
 import { FOOTING } from './playerPhysics/floor';
 import { barredAt, topUnder, within, type Solid } from './solidGeometry';
-import { solidsBy, solidsIn, standingSolids } from './solids';
+import { solidsBy, solidsHere, solidsIn, standingSolids } from './solids';
+import { useGameStore } from './store/gameStore';
 
 /** somebody on their feet: where they are, and how far over the bare ground there (metres; absent: on it) */
 export interface OnFoot { x: number; z: number; lift?: number }
@@ -25,10 +27,12 @@ const HAIR = 1e-3;
 const SET_DOWN = 4, CLOSE = 1;
 
 /** What is under somebody's feet, if they could step up on it from where they stand: how far over the bare ground it is. (Past
- *  the end of a bench they go with their feet on the ground, however close: types/world.ts's goneRound.) */
+ *  the end of a bench they go with their feet on the ground, however close: types/world.ts's goneRound.) Who followed the player
+ *  into a room stands on what is in that, such as the steps of a throne. */
 function under(world: string | null, { x, z, lift = 0 }: OnFoot, ground: number): number {
   const top = (one: Solid) => topUnder([one], x, z, one.goneRound ? 0 : FOOTING, ground + lift + STEP) - ground;
-  return solidsBy(world, x, z).reduce((highest, one) => Math.max(highest, top(one)), 0);
+  const st = useGameStore.getState(), isInside = world === null && !!st.interior && inRoom(st.interior, st.buildings, { x, z });
+  return (isInside ? solidsHere(st) : solidsBy(world, x, z)).reduce((highest, one) => Math.max(highest, top(one)), 0);
 }
 
 /** The height of somebody's feet after another `dt` seconds where they are now: up a step, or down from one, not all at

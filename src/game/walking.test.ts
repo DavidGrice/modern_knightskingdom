@@ -3,6 +3,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { plate } from '@/testing/ground';
 import { BUILDABLE_BY_ID } from './data/buildables';
+import { MADE } from './data/dressing';
+import { KEEP_THRONE_POS } from './data/world';
 import { frameOf } from './playerPhysics/body';
 import { layHomeGround, mountGround, unmountGround } from './ground';
 import { roomFor } from './solidGeometry';
@@ -43,6 +45,20 @@ describe('what somebody stands on', () => {
     const heights = walk({ x: 20, z: 15 }, { x: 0, z: 0.05 }, 220);
     expect([heights[0], Math.max(...heights), heights.at(-1)]).toEqual([0, expect.closeTo(LOW, 6), 0]);
     heights.forEach((y, i) => { if (i) expect(Math.abs(y - heights[i - 1])).toBeLessThan(0.2); });
+  });
+
+  it('is what stands in a room, for whoever followed the player into it: they go up the steps to the throne', () => {
+    build(piece('k', 'keep', 0, 0));
+    const { x, z } = KEEP_THRONE_POS, riser = MADE.greatDais[1] / 3, way = [{ x, z: z - 6 }, { x: 0, z: 0.15 }] as const;
+    expect(new Set(walk({ ...way[0] }, way[1], 32))).toEqual(new Set([0]));
+    useGameStore.setState({ interior: 'k' });
+    const heights = walk({ ...way[0] }, way[1], 32);
+    expect(heights[0]).toBe(0);
+    expect(heights.at(-1)).toBeGreaterThan(2.5 * riser);
+    heights.forEach((y, i) => { if (i) expect(y).toBeGreaterThanOrEqual(heights[i - 1]); });
+    // ...and whoever is out in the meadow meanwhile goes by what is there
+    build(piece('k', 'keep', 0, 0), piece('slab', SLAB, 20, 20));
+    expect(feetAt(null, 20, 20)).toBeCloseTo(LOW, 6);
   });
 
   it('is not the end of a bench that they only brush by', () => {

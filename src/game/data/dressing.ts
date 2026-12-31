@@ -12,7 +12,7 @@ import { BUILDABLE_BY_ID, heightOf } from './buildables';
 import { BROWN, just, layOut, type Build } from './builds';
 import { BENCH, BURNT_STORES, BURNT_TENT, HAY_BALE, ridgeTent, ROUND_TENT } from './campBuilds';
 import { LONG_TABLE } from './farmBuilds';
-import { BAR, DAIS, FIREPLACE, FLAGPOLE, HALL_FLOOR, railOf, RING_PILLAR, RING_POST, RING_WALL, SILL, STRAW_BED, TABLE } from './hallBuilds';
+import { BAR, DAIS, FIREPLACE, FLAGPOLE, GREAT_DAIS, HALL_FLOOR, PILLAR, railOf, RING_PILLAR, RING_POST, RING_WALL, SILL, STRAW_BED, TABLE } from './hallBuilds';
 import { CAIRN, DOCK, SIGN, SPRING } from './landBuilds';
 import { drawnAt, type ModelFile } from './modelSizes';
 import { COUNTER } from './workBuilds';
@@ -81,6 +81,9 @@ export const LAID = {
   burntStores: () => BURNT_STORES,
   /** what a throne is raised on */
   dais: () => DAIS,
+  /** ...and the one of the great hall, and what holds that up */
+  greatDais: () => GREAT_DAIS,
+  pillar: () => PILLAR,
   table: () => TABLE,
   /** ...and with a bench on either side, laid for four (tables.ts has the seats) */
   longTable: () => LONG_TABLE,

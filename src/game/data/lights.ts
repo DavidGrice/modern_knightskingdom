@@ -1,6 +1,7 @@
 // How everything in the game shines: its color, how bright it is, how far its light goes (lib/shining.ts says in what measures).
 // Whatever is to light its surroundings has a row here, and a `Shine` where it burns (components/world/Shine.tsx).
 import type { Stone } from '@/game/crafting/jewels';
+import type { SkillId } from '@/game/types';
 import { ELEMENT_COLOURS, type Element } from '@/lib/rig/tempers';
 import type { Light } from '@/lib/shining';
 
@@ -27,6 +28,8 @@ export const LIGHTS = {
   spell: { colour: '#a855f7', bright: 10, reach: 9, shadows: false, halo: 0.8 },
   /** what is found at the end of a crypt */
   relic: { colour: '#e8c141', bright: 3, reach: 6, shadows: false, halo: 0.8 },
+  /** before a picture in the great hall, and before the shield there */
+  picture: { colour: '#ffe9c4', bright: 13, reach: 8, shadows: false },
   /** over the workshop's table */
   workbench: { colour: '#ffe6b0', bright: 7, reach: 6, shadows: false },
 } as const satisfies Record<string, Light>;
@@ -38,6 +41,18 @@ const ofStones = (how: Omit<Light, 'colour'>) => Object.fromEntries(Object.entri
 export const CRYSTAL_LIGHTS = ofStones({ bright: 14, reach: 14, shadows: false });
 /** a jewel that has come loose from them, whenever it flashes up */
 export const GLINTS = ofStones({ bright: 6, reach: 4, shadows: false });
+
+/** The great hall has a window for every skill, and gems in its floor: each shines in the colour of its skill. (Coal is black, so
+ *  a smith's window shows its glow.) */
+export const SKILL_GLOWS: Readonly<Record<SkillId, string>> = {
+  woodcutting: '#35b257', building: '#cfe2ff', combat: '#ee3a30', farming: '#ffd047', mining: '#a45fe6', smithing: '#ff8b2e', fishing: '#3a8ff0',
+};
+const ofSkills = (how: Omit<Light, 'colour'>) => Object.fromEntries(Object.entries(SKILL_GLOWS)
+  .map(([skill, colour]): [string, Light] => [skill, { ...how, colour }])) as Readonly<Record<SkillId, Light>>;
+/** what falls in through a whole window */
+export const PANE_LIGHTS = ofSkills({ bright: 16, reach: 11, shadows: false });
+/** all four gems of a skill */
+export const GEM_LIGHTS = ofSkills({ bright: 3, reach: 5, shadows: false });
 
 /** a blade with an element in it: it lights whoever carries it, and what they come close to */
 const BLADE = { bright: 7, reach: 6, halo: 0.7, shadows: false } as const;

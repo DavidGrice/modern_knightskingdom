@@ -1,6 +1,7 @@
 // The pictures of the window of the abilities: shields with their plates and floors, in the stones of a style and in the two
 // colours of stronger contrast.
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { floorMap, laidOf } from '@/game/mosaic/floorPlan';
 import { FLOOR_IDS } from '@/game/mosaic/floors';
 import { layForMe } from '@/game/mosaic/laying';
 import { FRESH_MOSAIC, lyingOn, type Levels, type Mosaic } from '@/game/mosaic/mosaic';
@@ -11,7 +12,7 @@ import { SHIELDS, SHIELD_IDS, placeAt } from '@/game/mosaic/shields';
 import { stones } from '@/skins/brick/stones';
 import { twoColours } from '@/skins/twoColours';
 import { browserToPaintIn, pen } from '@/testing/pen';
-import { floorFit, floorMap, laidOf, paintFloor } from './floors';
+import { floorFit, paintFloor } from './floors';
 import { flyingAt, newlyLaid, paintPicture, pictureAt, pictureFit, POUR } from './pictures';
 import { paintPlate, paintRound, paintShield, shieldFit, type Look } from './plates';
 

@@ -23,6 +23,7 @@ import { isBuilt } from '@/game/types';
 import { KEEP_PART_BY_ID } from '@/game/data/keep';
 import { KEEP_SITE_ID, siteById } from '@/game/sites/sites';
 import { leaveEngine, manEngine } from '@/game/crew';
+import type { HungId } from '@/game/brickwork/hallWalls';
 import type { Stone } from '@/game/crafting/jewels';
 import { FINDS, type FindId } from '@/game/data/finds';
 import type { Target } from './types';
@@ -240,6 +241,8 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
     st.openTreasureChest();
   } else if (t.kind === 'collect_taxes') {
     st.collectTaxes();
+  } else if (t.kind === 'hung') {
+    st.openAbilities(t.id as HungId);
   } else if (t.kind === 'campaign_gate') {
     // G-12a · a challenge ground's own drawbridge or portcullis, which its challenge waits on (game/campaign.ts)
     campaignGateWorked(st, t.id, (gate) => audio.play(gate, 0.8));

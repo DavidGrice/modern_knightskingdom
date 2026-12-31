@@ -1,6 +1,6 @@
 // CLN-07 · the store's progression slice: experience and ranks, the knighting ceremony, perks and attribute points,
 // deeds and challenges, and lifetime stats. (A rank crossed is announced by a shared action: slices/shared.ts.)
-import type { SkillId } from '../../types';
+import { isBuilt, type SkillId } from '../../types';
 import { CALLING_FX, PERK_FX, TALENT_FX } from '../../data/effects';
 import { DEEDS } from '../../data/achievements';
 import { CHALLENGES, challengeProgress, CHALLENGE_TIER_REWARD, GOLDEN_FORTUNE_GOLD } from '../../data/challenges';
@@ -10,7 +10,9 @@ import { type AttrId } from '../../data/attributes';
 import { PLAYER_ATTRS, attrPointsEarned, attrPointsSpent, respecCost } from '../../data/playerAttributes';
 import { TALENT_BY_ID } from '../../data/skillTree';
 import { PERKS } from '../../data/perks';
+import { newlyLaid } from '../../mosaic/floorPlan';
 import { raised } from '../../mosaic/gifts';
+import { levelsOf } from '../../mosaic/mosaic';
 import { LAST_PLATE } from '../../mosaic/plates';
 import { STONES_PER_LEVEL, hasPlaceForMore } from '../../mosaic/stones';
 import { levelFromXp, perkSlotsEarned, rankFromTotalLevel, RANKS, totalSkillLevel } from '../../data/ranks';
@@ -288,6 +290,9 @@ export const createProgressionSlice: SliceCreator<ProgressionSlice> = (set, get)
       if (lvAfter > lvBefore) {
         const brings = [...(lvAfter <= LAST_PLATE ? ['A new plate for your shield'] : []), ...(hasPlaceForMore(st.mosaic, lvBefore, skill) ? [`${STONES_PER_LEVEL} loose stones for your pictures`] : [])];
         st.notify([`Your ${skill} skill is level\u00a0${lvAfter} now!`, ...(brings.length ? [`${listed(brings)} wait for you ({skills}).`] : [])].join(' '), true);
+        // (the floor of the great hall grows by itself, but one has to have a keep to see it: components/world/GreatHall.tsx)
+        const keep = st.buildings.find((b) => b.type === 'keep' && isBuilt(b)), more = keep ? newlyLaid(st.mosaic.floor, levelsOf(st.xp), levelsOf(xp)) : 0;
+        if (keep && more) st.notify(st.interior === keep.id ? `${counted(more, 'new stone')} ${more > 1 ? 'fall' : 'falls'} into the floor of your great hall.` : `${counted(more, 'new stone')} ${more > 1 ? 'wait' : 'waits'} to fall into the floor of your great hall. Go and see!`, true, 'keep');
         // (a field that was strong enough already wakes its next talent as the level allows it)
         for (const id of get().skillTree) if (!st.skillTree.includes(id)) st.notify(`${TALENT_BY_ID[id].name} is awake. ${TALENT_BY_ID[id].desc}`, true);
         tellErrandDone(st.sideQuest);

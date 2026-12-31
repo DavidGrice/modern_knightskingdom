@@ -12,6 +12,8 @@ import { useRippleTexture } from './useRippleTexture';
 export default function Terrain() {
   const buildMode = useGameStore((s) => s.buildMode);
   const landTier = useGameStore((s) => s.landTier);
+  // from inside a room nobody sees it: and the floor of the great hall has a bed that lies lower than the meadow
+  const isIndoors = useGameStore((s) => !!s.interior);
 
   // the fence you have actually bought, not the maximum it could ever reach
   // (F19/F20) — and every tier is an 8N+8 size, so the grid always closes on
@@ -49,7 +51,7 @@ export default function Terrain() {
   });
 
   return (
-    <group>
+    <group visible={!isIndoors}>
       {/* until the field is loaded there is a plain one: never nothing under the player's feet */}
       <Suspense
         fallback={

@@ -35,3 +35,49 @@ Pull request 419, from `claude/castle-interface`. The rules it follows are in `d
 - [ ] Open and close it ten times, also in a large world: it does not get slower.
 - [ ] With "stronger contrast" and with "less motion" switched on it can still be read and used.
 
+
+## 2. The great hall and its floor
+
+From `claude/great-hall`; it was draft 417 before. The rules it follows are in `docs/rules/mosaic.md`, "The hall in the keep".
+
+**How to see it:** load a game that has a Grand Keep, walk up to it and press E ("Enter the Keep"). The more levels your skills have, the more of the floor lies.
+
+**What to check**
+
+- [ ] Half a second after you come in for the first time, the stones of the floor fall into place from the middle outward. When you go out and in again they lie there at once.
+- [ ] Each stone is a real tile with its right side up: none is hollow, dark, or seen from the inside.
+- [ ] The floor is the one that the abilities window (K, "Floor") shows, the same way up as you look from the door to the throne. Another floor chosen there, while you stand in the hall, falls once the window is closed.
+- [ ] Seven tall windows fill with color from the foot up, as far as each skill has come, and are mirrored in the polished stones where they stand. The mirror goes along as you walk.
+- [ ] The gems of open talents shine and the others are dark knobs. You can walk over all of it, up the three steps to the throne, and nothing holds you.
+- [ ] The meadow does not show through the floor, and it does not rain or snow in the hall.
+- [ ] Watch the frame rate as you come in and as you turn round, on "Balanced" and on "Performance".
+- [ ] With "reduce motion" switched on in your system the stones lie there at once.
+
+## 3. The shield and the pictures in the great hall
+
+From `claude/great-hall`. The rules it follows are in `docs/rules/mosaic.md`, "The hall in the keep".
+
+**How to see it:** in the great hall, as above. The shield hangs over the throne; King Leo's Lion and the Keep on the Hill hang behind the throne to its left and right, Cedric's Bull and the Great Salmon beside the door, and the Dragon looks down from under the beams. The last three hang there only once they are made (K, "Pictures").
+
+**What to check**
+
+- [ ] Each picture is laid of real tiles, the right way round and the right way up, in a golden frame of bricks. No tile is hollow or seen from its back, and nothing flickers where it lies on its wall.
+- [ ] A stone that is still to come shows a hint of its color, and what is poured is easy to tell from that, by day and by night.
+- [ ] The shield is the one you wear, laid as in the window, and big enough to be made out from the door. The jewels of talents that are awake shine, and the others are dull.
+- [ ] The banners on the eight pillars have the two colors that your shield has most of, and stand clear of the torches.
+- [ ] Look at a picture or at the shield from a few steps away: E opens the abilities window on that very page. Looking up at the Dragon works as well. At the throne and the chest E does what it always did, and by the door it lets you out.
+- [ ] Pour stones into a picture there and close the window: they fly out of the hall to their places, shine up as they land, and are heard, but not as a rattle. The other pictures and the floor stay as they are.
+- [ ] Opened with K, the window begins with the shield, as ever.
+- [ ] The light before each picture does not wash out its colors, and the frame rate holds with all five of them.
+
+## 4. New stones at a new level
+
+From `claude/great-hall`.
+
+**How to see it:** gain a level in any skill while you have a Grand Keep.
+
+**What to check**
+
+- [ ] A notice says how many new stones wait to fall into the floor of your great hall. Without a keep there is none, and none once the floor is whole.
+- [ ] Go there: just these stones fall into place, half a second after you come in, shine up as they land and are heard. The skill's window has risen a little.
+- [ ] Come in again: nothing falls.
