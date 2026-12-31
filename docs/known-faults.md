@@ -113,6 +113,7 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 - What you had built at the half-built walls near Cedric's castle, or right against the front of a castle, before the castles were set down anew may have a wall running through it now. Take such a piece down and you get half of what it cost back. (`game/claims.ts`)
 - Out in the open country people know no way round anything: they go straight on along the road. Raiders and skeletons stay within 200 m of the middle of the homestead. (`nav/registry.ts`, `enemyAi/movement.ts`)
 - Foes do not follow you over the edge of a place. (`realm/walk.ts`)
+- Your guards go with you over the open country, but into no other place: they turn back at its edge. (`world/Defenders.tsx`, `travel/setOut.ts`)
 - In the other worlds, people more than about 48 meters from you neither see nor find their way. (`ai/config/navgrid.json`)
 - Horses walk straight through buildings, wild ones and your own on their way to the stable. Only the stable itself they go round. (`herd.ts`, `stalls.ts`)
 - Rain and snow move along with you instead of staying where they fall. (`world/Weather.tsx`)

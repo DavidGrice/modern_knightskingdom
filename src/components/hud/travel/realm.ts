@@ -27,6 +27,7 @@ export interface Spot { at: Point; mark: MarkName; /** its number, for one of ma
 /** The places, by their ids (data/worlds.ts), each in the middle of its square, but for the Rival Castle, which is a little farther north
  *  so that its name does not touch the next. */
 export const SPOTS: Readonly<Record<string, Spot>> = {
+  home: { at: HOME, mark: 'wheat' },
   'template-01': { at: lot('template-01'), mark: 'crown' }, 'template-02': { at: lot('template-02'), mark: 'horse' }, 'template-03': { at: lot('template-03'), mark: 'fish' },
   'template-04': { at: lot('template-04'), mark: 'swords' }, 'template-05': { at: onChart(-800, 510), mark: 'gate' }, 'template-06': { at: lot('template-06'), mark: 'keep' },
   'template-07': { at: lot('template-07'), mark: 'pick' }, 'template-08': { at: lot('template-08'), mark: 'eye' },

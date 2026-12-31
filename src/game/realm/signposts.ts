@@ -1,5 +1,8 @@
-// The signposts of the realm: one by the road before the edge of every place, on the right of whoever goes there. (The first of them
-// stands at home: data/world.ts's SIGNPOST.) A leaf.
+// The signposts of the realm: one by the road before the edge of every place, on the right of whoever goes there, and one within, where
+// whoever travels there arrives. (The first of them stands at home: data/world.ts's SIGNPOST.) At each one has the travel map, and the
+// merchant's cart comes by. A leaf.
+import { SIGNPOST } from '../data/world';
+import { TEMPLATE_ARRIVAL_SPAWN } from '../data/worlds';
 import { GATES, ROADS } from './lines.data';
 import { LOTS } from './plan';
 
@@ -14,3 +17,18 @@ export const SIGNPOSTS: readonly Post[] = Object.keys(LOTS).flatMap((place) => {
   const [bx, bz] = road[1], long = Math.hypot(gx - bx, gz - bz), along = { x: (gx - bx) / long, z: (gz - bz) / long };
   return { place, x: gx - along.x * BEFORE - along.z * BESIDE, z: gz - along.z * BEFORE + along.x * BESIDE, yaw: Math.atan2(-along.x, -along.z) };
 });
+
+/** ...and that within a place, a few steps to the left of where one arrives */
+const ASIDE = 3.4;
+export const postIn = (place: string): Post | null => {
+  const at = place in LOTS ? TEMPLATE_ARRIVAL_SPAWN[place] : undefined;
+  return at ? { place, x: at.x - Math.cos(at.yaw) * ASIDE, z: at.z + Math.sin(at.yaw) * ASIDE, yaw: at.yaw } : null;
+};
+
+/** how near one has to be to one to have what there is to be had there (metres) */
+const BY = 6;
+/** whether (x, z) is by a signpost, for whoever is in `place` */
+export function byASignpost(place: string | null, x: number, z: number): boolean {
+  const posts = place === null ? [SIGNPOST, ...SIGNPOSTS] : [postIn(place)];
+  return posts.some((post) => !!post && Math.hypot(post.x - x, post.z - z) < BY);
+}

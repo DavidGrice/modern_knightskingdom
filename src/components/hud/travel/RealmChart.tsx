@@ -11,7 +11,7 @@ import Icon from '../../ui/icons/Icon';
 import { Slot } from '../../ui/kit';
 import { dotsToPixel, plainOf, watchSheets } from '../map/sheets';
 import { squares } from '../map/squares';
-import { HALF_X, HALF_Z, HOME, SPOTS, theRealm } from './realm';
+import { HALF_X, HALF_Z, SPOTS, theRealm } from './realm';
 
 const BOX = { minX: -HALF_X, maxX: HALF_X, minZ: -HALF_Z, maxZ: HALF_Z };
 /** for how long a frame is painted at it (milliseconds); and how wide its finest line is, in pixels where a rem is 16 of them */
@@ -54,7 +54,6 @@ export default function RealmChart({ pins, on, onPick }: { pins: readonly Pin[];
     <div className="ui-chart tr-chart">
       <canvas ref={own} aria-hidden="true" />
       <div className="tr-pins" role="group" aria-label="The places of the realm">
-        <span className="ui-name house tr-name" style={placed(HOME)}>Your homestead</span>
         {pins.map(({ id, name, mark, state, signs }) => (
           <div key={id} className="tr-pin" style={placed(SPOTS[id].at)}>
             <Slot small mark={mark} name={`${name}, ${state}`} many={SPOTS[id].no} on={id === on} onPress={() => onPick(id)} />

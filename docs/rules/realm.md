@@ -5,7 +5,7 @@ One map with everything on it: the homestead in the middle, the original's eight
 ## Where one is
 
 - **`destination` (null: at home) is the place the player is in, and follows from where they stand.** `stepRealm` (`realm/walk.ts`) asks in every frame, `comeTo` in the store changes it, and nobody is put anywhere by that. The open country is the homestead's (`null`). `inRealm(place)` says whether one walks out of it, or leaves by a door.
-- **Each place has a square of the map to itself** (`LOTS` in `realm/plan.ts`), and no two of them touch. A new place gets a square there, a road to a gate at its edge (`lines.data.ts`), a signpost (by itself), a pin on the travel map (`SPOTS`), and its land in `components/realm/Lands.tsx`.
+- **Each place has a square of the map to itself** (`LOTS` in `realm/plan.ts`), and no two of them touch. A new place gets a square there, a road to a gate at its edge (`lines.data.ts`), two signposts, before it and where one arrives (by themselves), a pin on the travel map (`SPOTS`), and its land in `components/realm/Lands.tsx`.
 - **The eight worlds are turned by quarters** so that the pass through their mountains looks home. So no coordinate of theirs is written down anywhere: `placeAt`, `onMapOf` and `turnOf` say where a thing of theirs is and how it stands.
 - **Whoever goes over an edge takes along what is with them.** What has to know of it says so with `onCrossing` (`realm/crossing.ts`): the horse, Tam, a prisoner on the rope. The cart is `comeTo`'s. Foes do not follow.
 - Old saves are carried over (`worldsJoinedIntoOneRealm`, save version 9). A world that is moved or turned once more needs a new step there, with numbers of its own.
@@ -25,8 +25,16 @@ One map with everything on it: the homestead in the middle, the original's eight
 - The country is drawn in tiles, finer near the player (`Country.tsx`), with trees near by and dark cones far off. All of it is made a few milliseconds in each picture and never at once: nothing here may take longer than that.
 - No light comes or goes with a place: the material of everything would be written anew.
 
+## Traveling
+
+- `src/game/travel/`. One rides to a place one has been to from anywhere, on a horse of one's own near by (at home, one out of the stable), or takes the merchant's cart at a signpost for a few coins. **Where one has never been one has to go oneself**; the travel map shows the way there (`bound.ts`, which `goal.ts` asks). Nothing else takes the player from place to place: no key in a place leads home, but the one that gives up a siege.
+- `wayTo` is the whole way by road and trail, and everything goes by its length: how long it takes, what the cart costs, where on it a rider is stopped.
+- A journey (`journey.ts`) is seen for a moment as it is ridden, goes dark, and lets all the hours of it go by at once. It never makes the player wait for the length of the way. Whoever wants less movement on the screen sees only the dark. `setOut` puts them down on the road (`putDown`), and whoever goes with them on their own feet hears of it by `onArrival` (`realm/crossing.ts`), for no edge need lie between.
+- Robbers stop a rider seldom, by the same reckoning as on foot (`tension`), out in the open country, and less often where guards ride along: those with a horse and the order to follow. The rest of the way is another journey.
+- `travelTo` in the store puts somebody straight into a place. It is for what a story does, and for the last step of a journey; no button calls it from afar.
+
 ## What stands out there
 
 - Trees (`realm/woods.ts`) stand where chance and the lie of the land have them, always the same ones, and keep off roads, water, shores and places. Where something is set out, `CLEARINGS` keeps them away. They cannot be felled.
 - Travelers and robbers use these roads as they use those at home (`encounters/ways.ts`).
-- Richard's challenge grounds have gates by the road to his Tourney Grounds (`realm/challengeGates.ts`). Whoever goes in by one comes out by it, and whoever came by the travel map goes home.
+- Richard's challenge grounds have gates by the road to his Tourney Grounds (`realm/challengeGates.ts`). Whoever goes in by one comes out by it, so does whoever has come there by the travel map.

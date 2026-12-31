@@ -408,9 +408,37 @@ From `claude/one-realm`. The rules it follows are in `docs/rules/realm.md`. **Ke
 
 **The gates of the challenge grounds and the maps**
 
-- [ ] Six gates with two blue pennants and torches stand by the road to the Tourney Grounds. The first lets you in, the later ones say what opens them. Going home from one you come back out at that gate; if you came by the travel map, you go home.
+- [ ] Six gates with two blue pennants and torches stand by the road to the Tourney Grounds. The first lets you in, the later ones say what opens them. Going home from one you come back out at that gate.
 - [ ] The round map shows river, roads, woods and shore as you go, and home's bead on its ring. The large map shows the country round you.
 - [ ] The travel map shows every place where it really is, and the names can be read in all eight styles, also on a phone.
+
+## 18. Traveling by horse and by the merchant's cart
+
+From `claude/one-realm`. The rules it follows are in `docs/rules/realm.md` ("Traveling"). The signpost no longer takes you anywhere for nothing, and E in a place no longer takes you home from wherever you stand.
+
+**How to see it:** press M and then "Travel", or use a signpost: there is one at home, one by the road before every place, and one where you arrive in it.
+
+- [ ] A place you have been to: with a horse of yours within 30 m (at home, one in the stable) the button says "Ride there", from anywhere. Without one, at a signpost, it says what the cart costs. It says how far it is and when you would be there, and the clock is right about that afterwards.
+- [ ] A ride: you see yourself ride off for a moment along the road, it goes dark, and you come riding along the last stretch and stop where you arrive. No jerk, no moment under the ground, no look at a wall. From behind a house or a wall it only goes dark.
+- [ ] With "less movement" switched on, and on the cart, it only goes dark for a moment.
+- [ ] A place you have never been to only offers "Show me the way". The round map then leads you out of the gate and along the road, and stops once you are there.
+- [ ] Tam, a prisoner on the rope and a hitched cart are with you at the end. So is a guard who has a horse and the order to follow, unless you go into a place: guards stay outside of it and go home.
+- [ ] After two or three days, with some gold on you, robbers stop you now and then on a ride (seldom at first). You stand in the open country, they come up, and afterwards the map takes you on from there.
+- [ ] Ride to a challenge ground: you are in it, and come back out at its gate.
+- [ ] The travel map has a pin for home, whose name lies on no other. Look at it in all eight styles and on a phone, and at the button "Travel" on the large map.
+
+## 19. A sky for every place
+
+From `claude/one-realm`. The rules it follows are in `docs/rules/drawing.md` ("Light, sky, haze, grass"); the colors are one table, `src/game/data/airs.ts`. Nobody has seen them drawn: say which are too strong or too weak.
+
+**How to see it:** ride from place to place in clear weather around noon. In the console `__kkenv.time = 0.27` is dawn, `0.5` noon, `0` midnight, and `__kkenv.raining = true` brings a shower.
+
+- [ ] Each place looks different from afar and from within: a little gold at the King's Approach, deep blue at the Tourney Grounds, smoky brown at the Siege Camp, dark gray at the Rival Castle, rose at the Sister Keep, white at the Frozen Pass, green and dim at the Old Ruins, warm in the Queen's Gardens, cold blue at the Jewel Deeps. Buildings, people and grass keep their colors, but for the Rival Castle, where it is darker.
+- [ ] Walk slowly into a place and out again: sky, haze and light go over bit by bit, with no jump at the edge. On the way to the Frozen Pass the high mountains of its painted sky come up slowly, with no dark flash as they do.
+- [ ] What is far off always goes into the sky without a line, in each place, at noon, dusk and night, and in rain.
+- [ ] A little snow always falls at the Frozen Pass, and nothing but snow. On the road there, rain ends before snow begins.
+- [ ] Mist lies on the River Landing about dawn and dusk, a little at any hour in the Old Ruins.
+- [ ] A shower goes on as you ride from one place into the next, and lightning still comes from one side.
 
 ## Mended while testing
 

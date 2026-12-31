@@ -77,8 +77,9 @@ function Looking({ look }: { look: Gaze }) {
   );
 }
 
-/** `chart`: what is on it, looked at anew at every picture; `look`: where on it one looks; `name` and `date`: what stands over it */
-export default function MapSheet({ chart, look, name, date }: { chart: RefObject<Chart>; look: Gaze; name: string; date: string }) {
+/** `chart`: what is on it, looked at anew at every picture; `look`: where on it one looks; `name` and `date`: what stands over it; `onTravel` opens the map of the whole
+ *  realm, where there is a way from here to somewhere else */
+export default function MapSheet({ chart, look, name, date, onTravel }: { chart: RefObject<Chart>; look: Gaze; name: string; date: string; onTravel?: () => void }) {
   const small = useSmall(), [isTold, tell] = useState(false);
   return (
     <>
@@ -86,6 +87,7 @@ export default function MapSheet({ chart, look, name, date }: { chart: RefObject
       <div className="map-told">
         <p className="ui-cartouche"><b>{name}</b><span>{date}</span></p>
         <div className="map-key">
+          {onTravel && <Button mark="horse" onClick={onTravel}>Travel</Button>}
           {(!small || isTold) && <Legend chart={chart} look={look} />}
           {small && <Button mark="scroll" aria-expanded={isTold} onClick={() => tell(!isTold)}>Legend</Button>}
         </div>

@@ -53,10 +53,11 @@ import { siegeAt } from '@/game/siegeCamp';
 import { SIEGE_HOLD, siegeTargets } from '@/game/strongholdSiege';
 import { WORLD_DESTINATION_BY_ID } from '../data/worlds';
 import { CHALLENGE_GATES } from '../realm/challengeGates';
-import { SIGNPOSTS } from '../realm/signposts';
+import { inRealm } from '../realm/plan';
+import { byASignpost, SIGNPOSTS } from '../realm/signposts';
 import type { Target } from './types';
 import { climbTargetFor } from './climb';
-import { neighbor, neighborsWithin } from './neighbors';
+import { neighbor } from './neighbors';
 import { wayfarerFrom, wayfarers } from './wayfarers';
 import { chessTarget } from './chess';
 import { bannerToTake, roseToDraw } from './finds';
@@ -96,8 +97,6 @@ function reachRangeFor(type: string, rot: number): number {
   return Math.max(INTERACT_RANGE, Math.max(sx, sz) / 2 + PLAYER_RADIUS + 0.5);
 }
 
-/** whoever is within so many metres, on the road or one of the player's own people, may be meant when nobody is in reach */
-const PASSING_BY = 8;
 
 /** how far off the bottom of a ladder is asked about: its climb is offered from INTERACT_RANGE, the way down from its top
  *  a little farther */
@@ -454,9 +453,9 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     if (siegeAt(st.destination)) {
       return { id: 'travel_return', kind: 'travel_return', duration: SIEGE_HOLD, actionable: true, label: 'Return home and give up the siege', aside: true };
     }
-    // (whoever walks by may be a step out of reach as one speaks to them: home is a held act then, not a slip of the key)
-    const passing = wayfarers(st.destination).some((w) => within(w, PASSING_BY)) || neighborsWithin(st, p, PASSING_BY);
-    return { id: 'travel_return', kind: 'travel_return', duration: passing ? SIEGE_HOLD : 0, actionable: true, label: 'Return home', aside: true };
+    // (out of a place of the realm one walks, or takes to the road from its signpost: a stray E would have them back home from miles away)
+    if (inRealm(st.destination)) return byASignpost(st.destination, p.x, p.z) ? { id: 'signpost', kind: 'travel_board', duration: 0, actionable: true, label: 'Look at the travel map', aside: true } : null;
+    return { id: 'travel_return', kind: 'travel_return', duration: 0, actionable: true, label: 'Return home', aside: true };
   }
   const homestead = buildingsIn(st.buildings, null);
   // a worn-out tool (durability hit 0) still works, just slower — a nudge

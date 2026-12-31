@@ -1,7 +1,7 @@
 'use client';
 import { Suspense } from 'react';
 import { useGameStore } from '@/game/store/gameStore';
-import { skyOver } from '@/game/data/skies';
+import { hasSkyOver } from '@/game/data/skies';
 import { KEEP_SITE_ID } from '@/game/sites/sites';
 import Country from '../realm/Country';
 import { useIsHomeAbout } from '../realm/useAbout';
@@ -72,7 +72,7 @@ export default function GameWorld() {
   const buildMode = useGameStore((s) => s.buildMode);
   const destination = useGameStore((s) => s.destination);
   const isHomeAbout = useIsHomeAbout(); // whether the player is at home, or can see it from where they are
-  const sky = skyOver(destination);
+  const hasSky = hasSkyOver(destination);
 
   return (
     <>
@@ -89,7 +89,7 @@ export default function GameWorld() {
           needs no outer boundary here, same as Wildlife above. */}
       {isHomeAbout && <AmbientWildlife />}
       <Suspense fallback={null}>
-        {sky && <GameSky variant={sky} />}
+        {hasSky && <GameSky />}
       </Suspense>
       {/* the open country, all round the homestead and under it, and what of the homestead's own ground lies on that: the hills,
           the pond, the brook. (Terrain owns its own useFrame, for its water: a real unmount is what tears that down.) */}

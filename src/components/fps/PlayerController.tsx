@@ -33,6 +33,8 @@ import { relocate, standBeforeKing, standStill, stepDown, flyPhoto, crewEngine, 
 import { newFloorTrack } from '@/game/playerPhysics/vertical';
 import { joustNow } from '@/game/tilt/now';
 import { rideTheLists } from '@/game/tilt/lists';
+import { journeyNow } from '@/game/travel/journey';
+import { rideAlong } from '@/game/travel/ride';
 import { holdToAct, dropHold } from '@/game/interaction/holdToAct';
 import { courtBarks } from '@/game/courtBarks';
 import { stepRealm } from '@/game/realm/walk';
@@ -145,11 +147,14 @@ export default function PlayerController() {
       // (what the fingers have asked for: fingers/guide.ts)
       if (!st.photoMode) guide({ camera, size: { width: gl.domElement.clientWidth, height: gl.domElement.clientHeight }, yaw, pitch, layout: useAppStore.getState().settings.touchLayout, steers: touchState.steered || WALKS.some((way) => keys.current[kb[way]]) }, st, dt);
       camera.rotation.set(pitch.current, yaw.current, 0);
-      keepFloorTrack(!st.photoMode && !crewState.engineId && !joustNow(), walked, floorTrack);
+      keepFloorTrack(!st.photoMode && !crewState.engineId && !joustNow() && !journeyNow(), walked, floorTrack);
       if (st.photoMode) {
         flyPhoto(camera, pos, kb, keys, isDown, dt);
       } else if (crewState.engineId) {
         crewEngine(st, pos, yaw, grounded, vel, crewCooldown, dt);
+      } else if (journeyNow()) {
+        rideAlong(pos, yaw, pitch, vel, grounded, dt);
+        camera.rotation.set(pitch.current, yaw.current, 0);
       } else if (joustNow()) {
         rideTheLists(pos, yaw, pitch, dt);
         camera.rotation.set(pitch.current, yaw.current, 0);
@@ -171,7 +176,7 @@ export default function PlayerController() {
       // what the player is looking at, its prompt, and acting on it — at once or held (CLN-26:
       // game/interaction/holdToAct.ts). Not from Photo Mode's camera (wave 69): the HUD shows no prompt there, and
       // acting from where it has flown reached through walls — a gate opened, a keep entered and left inside its ring
-      if (st.photoMode) dropHold(st, holdTarget, pressable);
+      if (st.photoMode || journeyNow()) dropHold(st, holdTarget, pressable);
       else holdToAct({ camera, pos, kb, isDown, pad, talkCooldown, holdTarget, holdTime, holdJustCompletedId, holdJustCompletedKind, pressable, grounded, vel, yaw }, st, dt);
 
       // CLN-20 · the world's half-second sweep (nearby stations, the wall

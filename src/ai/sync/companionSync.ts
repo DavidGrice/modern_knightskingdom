@@ -21,11 +21,12 @@
 // gracefully to straight-line steering for a region with no grid yet (the
 // dungeon before its layout generates), so no special-casing is needed here
 // for that.
+import type { Agent } from '../core/Agent';
 import { agentManager } from '../core/AgentManager';
 import { playerState } from '@/game/playerState';
 import { combatState } from '@/game/combat/state';
 import { COMPANION_ID } from '@/game/data/companion';
-import { onCrossing } from '@/game/realm/crossing';
+import { onArrival, onCrossing } from '@/game/realm/crossing';
 
 let spawned = false;
 let lastDestination: string | null = null;
@@ -37,6 +38,23 @@ onCrossing((to) => {
   if (!agent || agent.region !== lastDestination) return;
   agent.region = lastDestination = to;
 });
+// ...and at the end of a journey he is beside them, wherever that is.
+onArrival(({ x, z, place }) => {
+  const agent = spawned && agentManager.get(COMPANION_ID);
+  if (!agent) return;
+  agent.region = lastDestination = place;
+  putBeside(agent, x, z);
+});
+/** (on this side of him: at a knighting the camera stands on the other, cameraRig.ts's CEREMONY_ASIDE, and Tam between it and the King) */
+function putBeside(agent: Agent, x: number, z: number): void {
+  agent.position.set(x - 1.2, 0, z + 1.2);
+  // Drop whatever MOVE_TO/FACE he was last holding — it names a point in the world he just left, which means nothing in the one he just
+  // arrived in. follow_leader's own next think tick (well within a second at every LOD tier) issues a fresh one against his new,
+  // correct surroundings.
+  agent.intent = null;
+  // …and whoever he saw or heard there: what he believes of them is where they stood, and that spot may be in this world as well
+  agent.bb.beliefs.clear();
+}
 
 export function syncCompanionAgent(recruited: boolean, destination: string | null): void {
   if (recruited && !spawned) {
@@ -64,18 +82,7 @@ export function syncCompanionAgent(recruited: boolean, destination: string | nul
       // down beside the place just left — kilometres off, ten minutes' run behind him (ROADMAP.md, "Tam was left behind")
       const out = combatState.teleportTo;
       const { x, z } = playerState.pendingTeleport ?? (out ? { x: out[0], z: out[1] } : playerState);
-      // (on this side of him: at a knighting the camera stands on the other, cameraRig.ts's CEREMONY_ASIDE, and Tam between
-      // it and the King)
-      agent.position.set(x - 1.2, 0, z + 1.2);
-      // Drop whatever MOVE_TO/FACE he was last holding — it names a point in
-      // the world he just left, which means nothing in the one he just
-      // arrived in. follow_leader's own next think tick (well within a
-      // second at every LOD tier) issues a fresh one against his new,
-      // correct surroundings.
-      agent.intent = null;
-      // …and whoever he saw or heard there: what he believes of them is where they stood, and that spot may be in this
-      // world as well
-      agent.bb.beliefs.clear();
+      putBeside(agent, x, z);
     }
   }
 }

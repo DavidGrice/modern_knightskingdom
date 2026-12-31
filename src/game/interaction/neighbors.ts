@@ -42,7 +42,3 @@ export function neighbor(st: GameState, eye: Spot & { y: number }, looksAt: (x: 
   return best && { id: best.who.id, kind: 'villager', duration: 0, actionable: true, once: true, label: `Talk to ${best.who.name}` };
 }
 
-/** whether any of them is so near */
-export const neighborsWithin = (st: GameState, at: Spot, range: number): boolean => (
-  st.villagers.some((v) => { const w = whereabouts(v, st); return !!w && Math.hypot(w.x - at.x, w.z - at.z) <= range; })
-);

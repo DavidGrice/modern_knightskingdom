@@ -12,11 +12,11 @@ import { floorUnder } from './floor';
 // low enough to step over.
 
 const WORLD = 'template-02', FLOOR = 12;
-const { x: X, z: Z } = TEMPLATE_ARRIVAL_SPAWN[WORLD];
+const { x: X, z: ARRIVES } = TEMPLATE_ARRIVAL_SPAWN[WORLD], Z = ARRIVES + 30; // (away from the signpost there)
 const st = () => useGameStore.getState();
 const near = (value: number, digits = 3) => expect.closeTo(value, digits);
 
-/** a world made of these pieces, everything in it given from where they arrive */
+/** a world made of these pieces, everything in it given from near where they arrive */
 function land(...pieces: THREE.Object3D[]): void {
   const root = new THREE.Group().add(...pieces);
   root.position.set(X, FLOOR, Z);

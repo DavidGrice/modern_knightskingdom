@@ -5,7 +5,9 @@ import { gameClock } from '@/game/clock';
 import { daylight, HAZE, hazeReach, ROOFED, worldEnv, type Light, type RGB } from '@/game/env';
 import { GRAPHICS_PROFILES } from '@/game/graphicsProfiles';
 import { playerState } from '@/game/playerState';
-import { SKIES, skyOver, type SkyId } from '@/game/data/skies';
+import { AIRS } from '@/game/data/airs';
+import { hasSkyOver } from '@/game/data/skies';
+import { LOTS } from '@/game/realm/plan';
 import { useAppStore } from '@/game/store/appStore';
 import { useGameStore } from '@/game/store/gameStore';
 import { audio } from '@/lib/audio';
@@ -61,7 +63,7 @@ describe('the light', () => {
     return seen;
   }
 
-  it('is the same under the open sky anywhere, from the same side: at home, in another world, at a challenge ground, in the arena', async () => {
+  it('is the same under a fair sky anywhere, from the same side: at home, by the river, at a challenge ground, in the arena', async () => {
     const sky = HOURS.map((time) => { worldEnv.time = time; return about(daylight()); });
     for (const [destination, x, z] of [[null, 0, 0], ['template-03', 1654, 960], ['challenge-6', -950, -4270], ['arena', -4200, 4200]] as const) {
       expect(await hours({ destination }, x, z), String(destination)).toEqual(sky);
@@ -126,7 +128,7 @@ describe('under the ground', () => {
     expect(scene.background).toBeNull();
     await change(() => useGameStore.setState({ destination: 'dungeon' }));
     await frames(1);
-    expect(skyOver('dungeon')).toBeNull();
+    expect(hasSkyOver('dungeon')).toBe(false);
     const { r, g, b } = scene.background as THREE.Color;
     expect(Math.max(r, g, b)).toBeLessThan(0.02);
     expect(fogOf(scene).color.toArray()).toEqual([r, g, b]);
@@ -176,21 +178,37 @@ describe('what is heard of the land round one', () => {
 
 describe('the haze', () => {
   it('has the colour of the sky at the horizon, at any hour and in any weather: what is far off goes into the sky', async () => {
-    for (const destination of [null, 'template-07']) {
+    for (const destination of [null, 'template-05', 'template-07'] as const) {
       useGameStore.setState({ destination });
-      const variant: SkyId = skyOver(destination)!;
-      const { scene, frames, unmount } = await mountScene(createElement(Fragment, {}, createElement(DayNight), createElement(GameSky, { variant })));
-      const box = scene.children.find((o) => (o as THREE.Mesh).isMesh) as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial[]>;
+      Object.assign(playerState, destination ? { x: LOTS[destination].x, z: LOTS[destination].z } : { x: 0, z: 0 });
+      const { scene, frames, unmount } = await mountScene(createElement(Fragment, {}, createElement(DayNight), createElement(GameSky)));
+      await frames(2);
+      const box = scene.children.find((o) => (o as THREE.Mesh).isMesh && o.visible) as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial[]>;
+      const shader = { ...THREE.ShaderLib.basic, uniforms: {} as Record<string, THREE.IUniform> };
+      box.material[0].onBeforeCompile(shader as never, null as never);
       for (const air of [{ time: 0.5 }, { time: 0.02 }, { time: 0.27 }, { time: 0.73 }, { rain: 1 }, { rain: 0.4, time: 0.76 }, { mist: 1 }]) {
         Object.assign(worldEnv, calm, air);
         await frames(1);
-        const sky = new THREE.Color(SKIES[variant].horizon).multiply(box.material[0].color);
-        expect(fogOf(scene).color.toArray(), `${variant} ${JSON.stringify(air)}`).toEqual(sky.toArray());
+        expect(fogOf(scene).color.toArray(), `${destination} ${JSON.stringify(air)}`).toEqual(shader.uniforms.haze.value.toArray());
       }
       await unmount();
     }
-    // (each place its own: the mountains' sky is the darker one)
-    expect([skyOver(null), skyOver('template-01'), skyOver('template-07')]).toEqual(['grass', 'grass', 'mountains']);
+    expect([hasSkyOver(null), hasSkyOver('template-07'), hasSkyOver('dungeon')]).toEqual([true, true, false]);
+  });
+
+  it('and the light are those of the place: gloom about the Rival Castle, and one sees less far there', async () => {
+    const at = async (destination: 'template-05' | null) => {
+      useGameStore.setState({ destination });
+      Object.assign(playerState, destination ? { x: LOTS[destination].x, z: LOTS[destination].z } : { x: 0, z: 0 });
+      const { scene, frames, unmount } = await mountScene(createElement(DayNight));
+      await frames(1);
+      const seen = { lamp: lightIn(scene).lamp, far: fogOf(scene).far };
+      await unmount();
+      return seen;
+    };
+    const home = await at(null), there = await at('template-05'), { lamp, reach } = AIRS['template-05'];
+    expect(there.lamp).toEqual(home.lamp.map((v, i) => expect.closeTo(v * lamp[i], 6)));
+    expect(there.far).toBeCloseTo(home.far * reach, 6);
   });
 
   it('closes in with the rain, and more so with mist; and never turns inside out, should both be about', () => {

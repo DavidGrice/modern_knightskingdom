@@ -173,10 +173,10 @@ export const HAZE = {
   crypt: { near: 10, far: 75 },
 } as const;
 
-/** how far one sees in the weather just now */
-export function hazeReach(): { near: number; far: number } {
+/** how far one sees in the weather just now, where on a clear day it is `reach` of how far one sees at home */
+export function hazeReach(reach = 1): { near: number; far: number } {
   const closed = (end: 'near' | 'far'): number => {
-    const { rain, mist } = worldEnv, wet = HAZE.clear[end] + (HAZE.rain[end] - HAZE.clear[end]) * rain;
+    const { rain, mist } = worldEnv, fair = HAZE.clear[end] * reach, wet = fair + (HAZE.rain[end] - fair) * rain;
     return wet + (Math.min(wet, HAZE.mist[end]) - wet) * mist;
   };
   return { near: closed('near'), far: closed('far') };

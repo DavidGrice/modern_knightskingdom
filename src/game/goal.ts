@@ -16,7 +16,8 @@ import { dungeonState, type DungeonRoom } from './dungeon';
 import { worldEnv } from './env';
 import { npcMobs } from './npcMobs';
 import { GATES } from './realm/lines.data';
-import { HOME_REACH } from './realm/plan';
+import { HOME_REACH, inRealm } from './realm/plan';
+import { boundFor, nextOnTheWay } from './travel/bound';
 import { activeQuestOf, type GameState } from './store/gameStore';
 import { trialRunning } from './trials';
 import { isBuilt, type ItemId, type Quest, type Recipe, type ResourceNodeState } from './types';
@@ -181,7 +182,9 @@ function forAQuest({ quest, done }: Extract<Pursuit, { of: 'quest' }>, st: Known
 
 /** Where to go for what there is to do now, for somebody who is at `from`; null if that is no matter of going anywhere. */
 export function goalOf(st: Known, from: Spot): Spot | null {
-  const at = pursuit(st);
+  const at = pursuit(st), bound = boundFor();
+  // (they have asked to be shown the way to a place)
+  if (bound && inRealm(st.destination)) return nextOnTheWay(bound, st.destination, from.x, from.z);
   switch (at?.of) {
     case 'crypt': return at.rooms.some(isLed) ? dungeonState.layout!.entryPos : at.rose?.cleared ? { x: at.rose.cx, z: at.rose.cz } : null; // (its guardian comes first)
     case 'challenge': return campaignWhere(st.destination, st.campaign, st.buildings);

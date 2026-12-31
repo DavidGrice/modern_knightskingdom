@@ -136,7 +136,7 @@ export function sharedActions(set: StoreSet, get: StoreGet) {
       if (n.revealAfterQuest !== quest.id) continue;
       if (n.world) {
         const at = inSentence(WORLD_DESTINATION_BY_ID[n.world]?.name ?? n.world);
-        notify(`${n.name} will see you at ${at} from now on${n.courtHours ? ', but only by day' : ''}. The travel map at the signpost takes you there.`, true, 'scroll');
+        notify(`${n.name} will see you at ${at} from now on${n.courtHours ? ', but only by day' : ''}. The travel map at the signpost shows you the way.`, true, 'scroll');
       } else {
         notify(`${n.name} has arrived at the homestead.`, true, 'scroll');
       }

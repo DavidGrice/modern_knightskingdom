@@ -129,21 +129,11 @@ describe('in a house', () => {
 });
 
 describe('in a settlement', () => {
-  it('its people are talked to, and nobody is sent home by a slip while they are near', () => {
+  it('its people are talked to, and only they', () => {
     const tilda = { ...WAT, id: 's1', name: 'Tilda', world: 'template-04' };
     useGameStore.setState({ destination: 'template-04', villagers: [tilda, EDDA] });
     put(tilda, 0, -2.5);
     put(EDDA, 2, 0);
-    expect([offered(0, -1), offered(1, 0)]).toEqual([['villager', 'Talk to Tilda'], ['travel_return', 'Return home']]);
-    const home = () => {
-      const camera = new THREE.PerspectiveCamera();
-      camera.position.set(AT.x, 1.6, AT.z);
-      camera.lookAt(AT.x, 1.4, AT.z + 1);
-      camera.updateMatrixWorld(true);
-      return findTarget({ camera, pos: { current: camera.position.clone() } }, game())!.duration > 0;
-    };
-    expect(home()).toBe(true);
-    put(tilda, 0, -20);
-    expect(home()).toBe(false);
+    expect([offered(0, -1), offered(1, 0)]).toEqual([['villager', 'Talk to Tilda'], null]);
   });
 });

@@ -24,7 +24,8 @@ import { campParts, type PartState } from './hideoutCamp';
 import { hideoutOf } from './hideouts';
 import { BRIDGE } from './realm/country';
 import { CHALLENGE_GATES } from './realm/challengeGates';
-import { SIGNPOSTS } from './realm/signposts';
+import { LOTS } from './realm/plan';
+import { postIn, SIGNPOSTS } from './realm/signposts';
 import { siegeAt, type Siege } from './siegeCamp';
 import { isListsClear, LISTS, LISTS_WORLD } from './tilt/grounds';
 import { areListsDressed } from './tilt/now';
@@ -72,6 +73,8 @@ const ALWAYS: readonly (Setting & { world: string })[] = [
   { world: STORM_WORLD, ...onMapOf(STORM_WORLD, BATTLE_DOME, DOME) },
   // (its open side is on -z, as whoever looks north has what they look at)
   ...GUILDS.map(({ world, hall, colour }) => ({ world, ...hall, of: guildHall(colour) })),
+  // where one arrives in a place of the realm
+  ...Object.keys(LOTS).flatMap((world) => { const at = postIn(world); return at ? [{ world, x: at.x, z: at.z, yaw: at.yaw, of: [{ what: 'signpost' as const, x: 0, z: 0 }] }] : []; }),
   // (its heights are told from the lawn, and the middle of the place is a walk that is laid over that)
   { world: 'queens-gardens', ...about(WORLD_DESTINATION_BY_ID['queens-gardens'].origin, DRESSING), y: 0 },
 ];

@@ -190,7 +190,7 @@ describe("what stands in the Queen's Gardens, and who walks in them", () => {
   }
 
   it('is their torches and flags where they were set down, on the ground of the place, and every tree of the hills', () => {
-    const near = ({ x, z }: { x: number; z: number }) => [x - origin.x, z - origin.z], set = sceneryIn('queens-gardens').flatMap(({ x, z, y = groundYIn('queens-gardens', x, z), of }) => of.map((part) => ({ what: part.what, x: x + part.x, y: y + (part.y ?? 0), z: z + part.z })));
+    const near = ({ x, z }: { x: number; z: number }) => [x - origin.x, z - origin.z], set = sceneryIn('queens-gardens').flatMap(({ x, z, y = groundYIn('queens-gardens', x, z), of }) => of.map((part) => ({ what: part.what, x: x + part.x, y: y + (part.y ?? 0), z: z + part.z }))).filter(({ what }) => what !== 'signpost');
     expect(set).toHaveLength(DRESSING.length);
     for (const { what, x, z, y = 0 } of DRESSING) expect(set.find((part) => part.what === what && Math.hypot(near(part)[0] - x, near(part)[1] - z) < 1e-6)?.y).toBeCloseTo(y, 6);
     const torches = DRESSING.filter(({ what }) => what === 'torch');

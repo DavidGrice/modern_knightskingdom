@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { ofFlame } from '@/game/data/lights';
-import { skyOver } from '@/game/data/skies';
+import { hasSkyOver } from '@/game/data/skies';
 import { worldEnv } from '@/game/env';
 import { lampsFor } from '@/game/firelight';
 import { useAppStore } from '@/game/store/appStore';
@@ -16,7 +16,7 @@ import { Halos } from './halos';
 /** how dark it is where the player is, 0 to 1 (in the mouth of a mine it is dark already) */
 function darkness(): number {
   const { destination, interior } = useGameStore.getState();
-  return skyOver(destination) === null || (interior && !destination) ? 0.8 : Math.max(worldEnv.night, THREE.MathUtils.smoothstep(worldEnv.under, 0, 0.4));
+  return !hasSkyOver(destination) || (interior && !destination) ? 0.8 : Math.max(worldEnv.night, THREE.MathUtils.smoothstep(worldEnv.under, 0, 0.4));
 }
 
 export default function Lights() {

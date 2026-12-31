@@ -29,6 +29,7 @@ import { useAppStore } from '@/game/store/appStore';
 import { noteInputDevice } from '@/game/inputMode';
 import { act, pressed } from '@/game/hotkeys';
 import { inPlay } from '@/game/inPlay';
+import { journeyNow } from '@/game/travel/journey';
 import { joustNow } from '@/game/tilt/now';
 import { pointerLockActive } from '@/game/pointerLock';
 import { gameClock } from '@/game/clock';
@@ -61,7 +62,7 @@ function startAttack(st: GameState) {
   // your sword (crewEngine, game/playerPhysics/locomotion.ts, reads lmbDown)
   if (crewState.engineId) return;
   // (nor is a sword drawn with a lance in the hand: that strikes of itself, tilt/lists.ts)
-  if (joustNow()) return;
+  if (joustNow() || journeyNow()) return;
   if (ranged === 'longbow') {
     combatState.drawStart = gameClock.now();
   } else if (ranged) {

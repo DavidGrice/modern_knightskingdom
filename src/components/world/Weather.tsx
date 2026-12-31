@@ -9,7 +9,9 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { airHere, mistIn } from '@/game/air';
 import { worldEnv, seasonOf, shelter } from '@/game/env';
+import { inRealm } from '@/game/realm/plan';
 import { audio } from '@/lib/audio';
 import { calm } from '@/lib/calm';
 import { useGameStore } from '@/game/store/gameStore';
@@ -73,9 +75,9 @@ export default function Weather() {
   const rainTexture = useMemo(makeStreakTexture, []);
   const snowTexture = useMemo(makeDiscTexture, []);
 
-  // every instance is its own weather entity — arriving anywhere (including
-  // back home) snaps to clear skies and re-rolls fresh, so a homestead storm
-  // never rides along to another realm
+  // it is the same shower over all of the realm, and goes on over every edge of a place; behind a door of its own (a challenge
+  // ground, the Crypt) there is none of it, and there and back out again it begins afresh
+  const where = inRealm(destination) ? null : destination;
   useEffect(() => {
     worldEnv.raining = false;
     worldEnv.misting = false;
@@ -83,7 +85,7 @@ export default function Weather() {
     worldEnv.mist = 0;
     audio.setLoop('rain', 0);
     changeTimer.current = 50 + Math.random() * 100;
-  }, [destination]);
+  }, [where]);
 
   const positions = useMemo(() => {
     const arr = new Float32Array(COUNT * 3);
@@ -97,7 +99,9 @@ export default function Weather() {
 
   useFrame((_, dt) => {
     const st = useGameStore.getState(), { paused } = st, out = shelter(st);
-    const snowing = seasonOf(worldEnv.dayCount) === 3; // winter reskins the same precip spell as snow
+    const here = airHere(st.destination), winter = seasonOf(worldEnv.dayCount) === 3, snowing = winter || here.snow > 0.5; // winter reskins the same precip spell as snow
+    // (where the rain of the open country goes over into the snow of a pass there is none of either for a few steps)
+    const wholly = winter ? 1 : Math.min(1, Math.abs(2 * here.snow - 1) * 1.5);
     if (!paused) {
       // weather spell state machine: clear, precip (rain/snow), or mist —
       // one at a time, kept simple rather than letting them overlap
@@ -111,10 +115,10 @@ export default function Weather() {
           changeTimer.current = 140 + Math.random() * 220;
         } else {
           const roll = Math.random();
-          if (roll < 0.45) {
+          if (roll < 0.45 * here.wet) {
             worldEnv.raining = true;
             changeTimer.current = 45 + Math.random() * 75; // precip spell
-          } else if (roll < 0.65) {
+          } else if (roll < 0.45 * here.wet + 0.2) {
             worldEnv.misting = true;
             changeTimer.current = 50 + Math.random() * 70; // mist spell
           } else {
@@ -122,15 +126,15 @@ export default function Weather() {
           }
         }
       }
-      const rainTarget = worldEnv.raining ? 1 : 0;
+      const rainTarget = worldEnv.raining ? 1 : snowing ? here.falls : 0;
       worldEnv.rain += (rainTarget - worldEnv.rain) * Math.min(1, dt * 0.35);
       if (Math.abs(worldEnv.rain - rainTarget) < 0.01) worldEnv.rain = rainTarget;
-      const mistTarget = worldEnv.misting ? 1 : 0;
+      const mistTarget = worldEnv.misting ? 1 : mistIn(here);
       worldEnv.mist += (mistTarget - worldEnv.mist) * Math.min(1, dt * 0.25);
       if (Math.abs(worldEnv.mist - mistTarget) < 0.01) worldEnv.mist = mistTarget;
 
       // snowfall is silent, and so is rain for whoever is out of it
-      audio.setLoop('rain', snowing ? 0 : worldEnv.rain * 0.45 * (1 - out));
+      audio.setLoop('rain', snowing ? 0 : worldEnv.rain * wholly * 0.45 * (1 - out));
 
       // lightning during heavy rain only — not a snowstorm
       if (!snowing && worldEnv.rain > 0.65) {
@@ -153,7 +157,7 @@ export default function Weather() {
       m.map = snowing ? snowTexture : rainTexture;
       m.needsUpdate = true;
     }
-    const falling = worldEnv.rain * (1 - out); // (none falls into a mine, or a room)
+    const falling = worldEnv.rain * wholly * (1 - out); // (none falls into a mine, or a room)
     m.opacity = falling * (snowing ? 0.85 : 0.55);
     m.color.set(snowing ? '#f4f8ff' : '#a8c0d8');
     m.size = snowing ? 0.16 : 0.22;

@@ -43,7 +43,7 @@ export const QUESTS: Quest[] = [
     // already uses for buildable ids (buildables.ts's `labAssetId`).
     id: 'word_from_river',
     name: 'Word from the Castle',
-    description: "John of Mayne looks after the stores of the realm at the King's Approach. Open the travel map at the signpost, go there and talk to him.",
+    description: "John of Mayne looks after the stores of the realm at the King's Approach. Look at the travel map at the signpost: it shows you the way. Go there by the road and talk to him.",
     objectives: [
       { id: 'go', label: "Travel to the King's Approach", kind: 'visit', target: 'template-01', count: 1 },
       { id: 'meet', label: 'Talk to John of Mayne', kind: 'talk', target: 'john', count: 1 },

@@ -24,14 +24,12 @@ const AT_HOME = 214;
 /** where the road to a place ends (null: at home) */
 export const gateOf = (place: string | null): Point | undefined => (place === null ? HOME_GATE : GATES[place]);
 
-/** The shortest way by road from one place to another, as the points it goes by, or null where no road goes. */
-export function routeBetween(from: string | null, to: string | null): Point[] | null {
-  const [start, end] = [gateOf(from), gateOf(to)];
-  if (!start || !end) return null;
-  const far = new Map([[keyOf(start), 0]]), by = new Map<string, { from: string; line: readonly Point[] }>(), open = new Set([keyOf(start)]);
+/** the way over the roads from one of their forks or ends to another, or null where none goes */
+function between(start: string, end: string): Point[] | null {
+  const far = new Map([[start, 0]]), by = new Map<string, { from: string; line: readonly Point[] }>(), open = new Set([start]);
   while (open.size) {
     const here = [...open].reduce((best, it) => (far.get(it)! < far.get(best)! ? it : best));
-    if (here === keyOf(end)) break;
+    if (here === end) break;
     open.delete(here);
     for (const { to: next, line, long } of legs.get(here) ?? []) {
       const now = far.get(here)! + long;
@@ -41,9 +39,35 @@ export function routeBetween(from: string | null, to: string | null): Point[] | 
       open.add(next);
     }
   }
-  if (!far.has(keyOf(end))) return null;
-  let route: Point[] = [end];
-  for (let at = keyOf(end); at !== keyOf(start); at = by.get(at)!.from) route = [...by.get(at)!.line.slice(0, -1), ...route];
+  if (!far.has(end)) return null;
+  let route: Point[] = [end.split(' ').map(Number) as unknown as Point];
+  for (let at = end; at !== start; at = by.get(at)!.from) route = [...by.get(at)!.line.slice(0, -1), ...route];
   return route;
+}
+
+/** The shortest way by road from one place to another, as the points it goes by, or null where no road goes. */
+export function routeBetween(from: string | null, to: string | null): Point[] | null {
+  const [start, end] = [gateOf(from), gateOf(to)];
+  return start && end ? between(keyOf(start), keyOf(end)) : null;
+}
+
+/** ...and from any spot of the open country, by the road that is nearest to it */
+export function routeFrom(x: number, z: number, to: string | null): Point[] | null {
+  const goal = gateOf(to);
+  if (!goal) return null;
+  let least = Infinity, best: { line: readonly Point[]; i: number; at: Point } | null = null;
+  for (const line of ROADS) for (let i = 1; i < line.length; i++) {
+    const [ax, az] = line[i - 1], [dx, dz] = [line[i][0] - ax, line[i][1] - az], t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+    const at: Point = [ax + dx * t, az + dz * t], far = Math.hypot(x - at[0], z - at[1]);
+    if (far < least) [least, best] = [far, { line, i, at }];
+  }
+  if (!best) return null;
+  // (from there to either of its ends, whichever way is the shorter in all)
+  const { line, i, at } = best;
+  const ways = [[at, ...line.slice(i)], [at, ...line.slice(0, i).reverse()]].map((begin) => {
+    const rest = between(keyOf(begin[begin.length - 1]), keyOf(goal));
+    return rest && [...begin, ...rest.slice(1)];
+  }).filter((way) => way !== null);
+  return ways.sort((a, b) => longOf(a) - longOf(b))[0] ?? null;
 }
 export const lengthOfRoute = longOf;

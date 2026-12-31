@@ -2,12 +2,17 @@ import { createElement, Fragment } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FAIR } from '@/game/data/airs';
 import { SKIES, type SkyId } from '@/game/data/skies';
-import { worldEnv } from '@/game/env';
+import { airHere } from '@/game/air';
+import { skyLight, worldEnv } from '@/game/env';
+import { playerState } from '@/game/playerState';
+import { LOTS, type RealmPlace } from '@/game/realm/plan';
+import { useGameStore } from '@/game/store/gameStore';
 import { mountGround, unmountGround } from '@/game/ground';
 import { plate } from '@/testing/ground';
 import { mountScene } from '@/testing/scene';
-import { atTheBack, GameSky, HORIZON, veiled } from './Sky';
+import { atTheBack, footOf, GameSky, hazeIn, HORIZON, overhead, veiled } from './Sky';
 
 /** the player's camera, to be moved about */
 let camera!: THREE.Camera;
@@ -17,21 +22,28 @@ function Eye() {
 }
 
 beforeEach(() => { vi.spyOn(THREE.TextureLoader.prototype, 'load').mockImplementation(() => new THREE.Texture()); });
-afterEach(() => { vi.restoreAllMocks(); unmountGround(); Object.assign(worldEnv, { rain: 0, mist: 0 }); });
+afterEach(() => { vi.restoreAllMocks(); unmountGround(); Object.assign(worldEnv, { rain: 0, mist: 0 }); useGameStore.setState({ destination: null }); Object.assign(playerState, { x: 0, z: 0 }); });
 
-async function sky(variant?: SkyId) {
-  const mounted = await mountScene(createElement(Fragment, {}, createElement(GameSky, { variant }), createElement(Eye)));
-  const box = mounted.scene.children.find((o) => (o as THREE.Mesh).isMesh) as THREE.Mesh<THREE.BufferGeometry, THREE.Material[]>;
+const middleOf = (place: RealmPlace) => ({ x: LOTS[place].x, z: LOTS[place].z });
+/** the sky over home, or over the Frozen Pass */
+async function sky(variant: SkyId = 'grass') {
+  const place = variant === 'mountains' ? 'template-07' : null;
+  useGameStore.setState({ destination: place });
+  Object.assign(playerState, place ? middleOf(place) : { x: 0, z: 0 });
+  const mounted = await mountScene(createElement(Fragment, {}, createElement(GameSky), createElement(Eye)));
+  await mounted.frames(3);
+  const boxes = mounted.scene.children.filter((o) => (o as THREE.Mesh).isMesh && o.visible), box = boxes[0] as THREE.Mesh<THREE.BufferGeometry, THREE.Material[]>;
+  expect(boxes).toHaveLength(1);
   const stars = mounted.scene.children.find((o) => (o as THREE.Points).isPoints) as THREE.Points<THREE.BufferGeometry, THREE.Material>;
   return { ...mounted, box, stars };
 }
 
 /** What the sky's sides have three's shader do once the picture's colour is known, worked out here line by line: how much of
  *  what is painted on them the haze hides at a spot of the picture. (Its few words mean the same in both languages.) */
-function hiding() {
+function hiding(box: THREE.Mesh<THREE.BufferGeometry, THREE.Material[]>) {
   const shader = { ...THREE.ShaderLib.basic, uniforms: {} as Record<string, THREE.IUniform> };
-  veiled(shader);
-  const [, lines] = /#include <map_fragment>\n((?:\tfloat .*\n)+)\tdiffuseColor\.rgb = mix\(diffuseColor\.rgb, diffuse \* haze, hidden\);/.exec(shader.fragmentShader)!;
+  box.material[0].onBeforeCompile(shader as never, null as never);
+  const [, lines] = /#include <map_fragment>\n((?:\tfloat .*\n)+)\tdiffuseColor\.rgb = mix\(diffuseColor\.rgb, wash \* diffuse, washed\);\n\tdiffuseColor\.rgb = mix\(diffuseColor\.rgb, haze, hidden\);/.exec(shader.fragmentShader)!;
   const smoothstep = (from: number, to: number, x: number) => {
     const t = THREE.MathUtils.clamp((x - from) / (to - from), 0, 1);
     return t * t * (3 - 2 * t);
@@ -71,8 +83,8 @@ describe('the sky', () => {
   it('loses the hills painted on its four sides in rain and in mist, up to their peaks, and shows them on a clear day', async () => {
     for (const variant of ['grass', 'mountains'] as const) {
       const { box, frames, unmount } = await sky(variant);
-      expect(box.material.map((m) => m.onBeforeCompile === veiled)).toEqual([true, true, false, false, true, true]);
-      const { hidden, uniforms } = hiding(), { horizonV, peaksV } = SKIES[variant], peaks = (peaksV - horizonV) * 2;
+      expect(box.material.map((m) => m.onBeforeCompile.name)).toEqual(['veil', 'veil', 'overhead', 'atTheBack', 'veil', 'veil']);
+      const { hidden, uniforms } = hiding(box), { horizonV, peaksV } = SKIES[variant], peaks = (peaksV - horizonV) * 2;
       // (the lowest of them just over the haze that the homestead's own meadow is lost in)
       const inWeather = async (rain: number, mist: number) => { Object.assign(worldEnv, { rain, mist }); await frames(1); return [0.03, peaks / 2, peaks].map((up) => hidden(up)); };
       expect(await inWeather(0, 0)).toEqual([0, 0, 0]);
@@ -84,15 +96,15 @@ describe('the sky', () => {
       const above = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6].map((more) => hidden(peaks + more));
       expect(above).toEqual([...above].sort((a, b) => b - a));
       expect([above[0] < 0.75, above[2] > 0, above[5]]).toEqual([true, true, 0]);
-      expect(uniforms.haze.value).toBe(HORIZON[variant]);
+      expect(uniforms.haze.value.toArray()).toEqual(hazeIn(airHere(variant === 'mountains' ? 'template-07' : null), skyLight(), new THREE.Color()).toArray());
       await unmount();
     }
   });
 
   it('has the painted hills come out of the haze that a plain is lost in, the higher over it one stands, and nothing of its own below the horizon', async () => {
-    const { frames, scene, unmount } = await sky();
+    const { box, frames, scene, unmount } = await sky();
     scene.fog = new THREE.Fog('white', 150, 640);
-    const { hidden } = hiding();
+    const { hidden } = hiding(box);
     const from = async (y: number) => { camera.position.set(1400, y, 1000); await frames(1); };
     // at home, on the ground: the land painted under the horizon is gone, and the hills over it come softly out of the haze,
     // three metres up for a hundred ahead. (With no such band the plain's last metres were a pale line under them.)
@@ -141,14 +153,15 @@ describe('the sky', () => {
       const { horizonV, peaksV } = SKIES[variant];
       const at = stars.geometry.getAttribute('position');
       let lowest = 1;
-      for (let i = 0; i < at.count; i++) {
+      const { start, count } = stars.geometry.drawRange;
+      for (let i = start; i < start + count; i++) {
         // where on a side's picture it is seen, from the middle of a box one wide (over its rim: on the top)
         const v = horizonV + (at.getY(i) / Math.max(Math.abs(at.getX(i)), Math.abs(at.getZ(i)))) * 0.5;
         lowest = Math.min(lowest, v);
       }
       expect(lowest).toBeGreaterThanOrEqual(peaksV - 1e-6);
       expect(lowest).toBeLessThan(peaksV + 0.1); // (down to them, though)
-      expect(at.count).toBeGreaterThan(200);
+      expect(count).toBeGreaterThan(200);
       await unmount();
     }
   });
@@ -164,5 +177,37 @@ describe('the sky', () => {
       expect((at[1] - min.y) / (max.y - min.y)).toBeCloseTo(0.235, 6);
     }
     await unmount();
+  });
+
+  it('goes over from one painted sky into the other on the way to the Frozen Pass, and back, and fetches the second one only once', async () => {
+    const load = vi.mocked(THREE.TextureLoader.prototype.load), { scene, frames, unmount } = await sky(), { x, z, halfZ } = LOTS['template-07'];
+    load.mockClear();
+    const looks = async (off: number) => {
+      Object.assign(playerState, { x, z: z + halfZ + off });
+      await frames(3);
+      const seen = scene.children.filter((o) => (o as THREE.Mesh).isMesh && o.visible) as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial[]>[];
+      return seen.map(({ material }): [boolean, number] => [material[0].transparent, material[0].opacity]);
+    };
+    expect(await looks(900)).toEqual([[false, 1]]);
+    expect(load).not.toHaveBeenCalled();
+    expect(await looks(400)).toEqual([[false, 1]]);
+    expect(load).toHaveBeenCalledTimes(5); // (long before one sees it)
+    const [under, over] = await looks(90);
+    expect([under, over[0], over[1] > 0.3 && over[1] < 0.7]).toEqual([[false, 1], true, true]);
+    expect(await looks(-halfZ)).toEqual([[true, 1]]);
+    expect(await looks(400)).toEqual([[false, 1]]);
+    expect(load).toHaveBeenCalledTimes(5);
+    await unmount();
+  });
+
+  it('is steeped in the color of the place on all sides and overhead', () => {
+    const shaders = [veiled(footOf()), overhead].map((mend) => { const shader = { ...THREE.ShaderLib.basic, uniforms: {} as Record<string, THREE.IUniform> }; mend(shader); return shader; });
+    for (const { fragmentShader, uniforms } of shaders) {
+      expect(fragmentShader).toContain('diffuseColor.rgb = mix(diffuseColor.rgb, wash * diffuse, washed);');
+      expect([Object.keys(uniforms).includes('wash'), Object.keys(uniforms).includes('washed')]).toEqual([true, true]);
+      for (const name of Object.keys(uniforms)) expect(fragmentShader).toMatch(new RegExp(`uniform (float|vec3) [^;]*\\b${name}\\b`));
+    }
+    expect(shaders[0].uniforms.wash).toBe(shaders[1].uniforms.wash);
+    expect(hazeIn(FAIR, [1, 1, 1], new THREE.Color()).toArray()).toEqual(HORIZON.grass.toArray());
   });
 });
