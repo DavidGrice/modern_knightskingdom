@@ -55,7 +55,6 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 ## The siege of an outlaw stronghold
 
 - The game offers one engine and may set up another, counts engines that no longer fit, and keeps asking when there is no room left. Where there is no room for a camp at all, it does not say so. (`strongholdSiege.ts`)
-- While you are storming the stronghold, the way home still says that you give up the siege. (`interaction/findTarget.ts`)
 - The shots of your hired crews also smash your own ram when it is left standing at the gate. ([A question for David](../PLAN.md#questions-for-david).) (`siege.ts`)
 - The place for the camp is chosen once and kept, even if you build on it later. (`strongholdSiege.ts`)
 

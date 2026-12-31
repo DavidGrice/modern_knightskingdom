@@ -50,6 +50,7 @@ import { capital, inSentence, theName } from '@/lib/words';
 import { crewState } from '@/game/crew';
 import { TORCH_HOLD, torchParts } from '@/game/hideoutAssault';
 import { reloading } from '@/game/siege';
+import { assaultState } from '@/game/assault';
 import { siegeAt } from '@/game/siegeCamp';
 import { SIEGE_HOLD, siegeTargets } from '@/game/strongholdSiege';
 import type { Target } from './types';
@@ -450,8 +451,11 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     if (bench) return bench;
     // G-16b · mid-siege, home is a held act that gives the siege up: a stray E would have thrown away the siege and its
     // crews' gold
-    if (siegeAt(st.destination)) {
-      return { id: 'travel_return', kind: 'travel_return', duration: SIEGE_HOLD, actionable: true, label: 'Return home and give up the siege', aside: true };
+    // (and once their camp is stormed, whether a siege led to that or not, it is the attack that is given up)
+    const storms = assaultState.on?.world === st.destination, siege = siegeAt(st.destination);
+    if (storms || siege) {
+      const what = storms || siege!.stage === 'storming' ? 'attack' : 'siege';
+      return { id: 'travel_return', kind: 'travel_return', duration: SIEGE_HOLD, actionable: true, label: `Return home and give up the ${what}`, aside: true };
     }
     // (whoever is near may be a step out of reach as one speaks to them, and at a challenge ground so may be the cannon or the
     // gate that a step of the challenge is about: home is a held act then, not a slip of the key)

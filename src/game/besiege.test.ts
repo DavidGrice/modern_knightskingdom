@@ -682,6 +682,29 @@ describe('the siege\'s course', () => {
     expect(walls().hp).toBeUndefined();
   });
 
+  it('the way home says that it is the attack one gives up once their camp is stormed', () => {
+    at(LANCES, 4);
+    home('cannon');
+    atCamp();
+    siegeAct('raise');
+    const p = holder(0), prompt = () => {
+      p.pos.current.set(playerState.x + 40, LANCES.groundY + 1.6, playerState.z + 40);
+      p.frame();
+      return [game().prompt?.words, game().prompt?.held];
+    };
+    game().damageSitePart(LANCES.id, STRONGHOLD_GATE, 9999);
+    Object.assign(playerState, { x: fire().x + 90, z: fire().z });
+    tickSiege(0.1);
+    expect([siegeState.on!.stage, prompt()]).toEqual(['breached', ['Return home and give up the siege', true]]);
+    Object.assign(playerState, { x: fire().x + 5, z: fire().z });
+    tickSiege(0.1);
+    tickSiege(0.1);
+    expect([siegeState.on!.stage, prompt()]).toEqual(['storming', ['Return home and give up the attack', true]]);
+    // ...and just so at a camp without walls, which nobody besieges
+    siegeState.on = null;
+    expect(prompt()).toEqual(['Return home and give up the attack', true]);
+  });
+
   it('abandoned at the banner; lost by a knock-out, whose own dawn mends the walls and shuts the gate; not saved', () => {
     at(LANCES, 4);
     home('cannon');
