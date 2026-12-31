@@ -12,6 +12,7 @@ import type { Metal } from '@/game/crafting/materials';
 import type { RiggedMinifig } from '@/lib/minifigRig';
 import { BURDENS } from '@/lib/rig/stances';
 import Shine from '@/components/world/Shine';
+import { ByTorchlight } from './Firebrand';
 import Moulded, { type MeshProps } from './Moulded';
 import { Hammer, Pickaxe, Rod } from './tools';
 import Wrought from './Wrought';
@@ -68,13 +69,16 @@ function SpellGlow() {
 }
 
 /** A figure's weapon and shield in its hands, and its left arm out before it for what that one carries. */
-export function Armed({ rig, arms: { weapon, shield }, crest = 'lion', ...holding }: Omit<Holding, 'has' | 'mesh'> & {
+export function Armed({ rig, arms: { weapon, shield }, crest = 'lion', torch = false, ...holding }: Omit<Holding, 'has' | 'mesh'> & {
   rig: RiggedMinifig;
   arms: { weapon: InHand; shield: boolean };
   crest?: Crest;
+  /** whether they carry a torch when it is dark, if their left hand is free */
+  torch?: boolean;
 }) {
   const burden = weapon === 'longbow' ? BURDENS.bow : shield ? BURDENS[crest] : null;
   useEffect(() => {
+    if (!burden) return; // (a torch may have the arm)
     rig.animator.carry(burden);
     return () => rig.animator.carry(null);
   }, [rig, burden]);
@@ -82,6 +86,7 @@ export function Armed({ rig, arms: { weapon, shield }, crest = 'lion', ...holdin
     <>
       {createPortal(<InRightHand has={weapon} {...holding} />, rig.grips.right)}
       {createPortal(<InLeftHand has={weapon} shield={shield ? crest : null} {...holding} />, rig.grips.left)}
+      {torch && !burden && <ByTorchlight rig={rig} />}
     </>
   );
 }

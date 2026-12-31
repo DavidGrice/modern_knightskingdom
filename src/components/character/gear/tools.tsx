@@ -13,7 +13,7 @@ import Moulded, { type MeshProps } from './Moulded';
 
 type Tool = { mesh?: MeshProps };
 
-function Shaft({ from, to, tip, mesh }: Tool & Sawn) {
+export function Shaft({ from, to, tip, mesh }: Tool & Sawn) {
   const [shaft, setShaft] = useState<THREE.Mesh | null>(null);
   useEffect(() => {
     let wanted = true;

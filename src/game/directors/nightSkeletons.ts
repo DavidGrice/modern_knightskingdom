@@ -6,6 +6,7 @@ import { playerState } from '@/game/playerState';
 import { audio } from '@/lib/audio';
 import { feastNow } from '@/game/feast/now';
 import { navBlocked } from '@/game/navgrid';
+import { WORLD_HALF } from '@/game/data/world';
 import { roadEntry } from '@/game/data/road';
 import { insideWalls } from '@/game/fort';
 import type { Counter, Spawn } from './types';
@@ -25,8 +26,10 @@ export function nightSkeletonDirector(st: GameState, list: EnemyData[], spawn: S
     const skeletons = list.filter((e) => e.kind === 'skeleton' && e.mob.state !== 'dying');
     if (worldEnv.night > 0.62) {
       skelTimer.current -= 1;
-      // (none where everybody sits by the light of a feast)
-      if (skeletons.length < 3 && skelTimer.current <= 0 && !feastNow()) {
+      // (none where everybody sits by the light of a feast, nor out in the open country, where nobody who goes by the homestead's grid
+      // could follow the player)
+      const isOut = Math.max(Math.abs(playerState.x), Math.abs(playerState.z)) > WORLD_HALF - 40;
+      if (skeletons.length < 3 && skelTimer.current <= 0 && !feastNow() && !isOut) {
         skelTimer.current = 14 + Math.random() * 14;
         // Wave 20 · a ring point can land inside a fully walled-in
         // homestead (insideWalls, game/fort.ts — the same cheap cached

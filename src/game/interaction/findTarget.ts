@@ -51,6 +51,9 @@ import { TORCH_HOLD, torchParts } from '@/game/hideoutAssault';
 import { reloading } from '@/game/siege';
 import { siegeAt } from '@/game/siegeCamp';
 import { SIEGE_HOLD, siegeTargets } from '@/game/strongholdSiege';
+import { WORLD_DESTINATION_BY_ID } from '../data/worlds';
+import { CHALLENGE_GATES } from '../realm/challengeGates';
+import { SIGNPOSTS } from '../realm/signposts';
 import type { Target } from './types';
 import { climbTargetFor } from './climb';
 import { neighbor, neighborsWithin } from './neighbors';
@@ -891,6 +894,10 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
   consider(SIGNPOST.x, SIGNPOST.z, 1.4, {
     id: 'signpost', kind: 'travel_board', duration: 0, actionable: true, label: 'Look at the travel map',
   });
+  for (const { ground, x, z } of CHALLENGE_GATES) {
+    consider(x, z, 1.6, { id: ground, kind: 'challenge_gate', duration: 0, actionable: true, label: `Go to ${WORLD_DESTINATION_BY_ID[ground].name}` });
+  }
+  for (const { place, x, z } of SIGNPOSTS) consider(x, z, 1.4, { id: `signpost ${place}`, kind: 'travel_board', duration: 0, actionable: true, label: 'Look at the travel map' });
   // (Cedric's camp interaction moved into the destination branch above —
   // Phase 20 relocated his camp to The Rival Castle, template-05)
   return best ? (best as { t: Target }).t : neighbor(st, p, looksAt) ?? along;

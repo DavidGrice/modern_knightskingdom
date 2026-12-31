@@ -23,6 +23,7 @@ import { clamp } from '@/lib/math';
 import type { RiggedMinifig } from '@/lib/minifigRig';
 import { BOUND, HANDS_UP, ON_A_SEAT, UNDER_THE_SEAT } from '@/lib/rig/stances';
 import { Supper } from '../character/gear/carried';
+import { ByTorchlight } from '../character/gear/Firebrand';
 import { Armed } from '../character/gear/held';
 import RiggedFigure from '../character/RiggedFigure';
 import Campfire from '../world/Campfire';
@@ -73,8 +74,11 @@ function Bonds({ of: f, rig }: { of: Folk; rig: RiggedMinifig }) {
 function Somebody({ of: f }: { of: Folk }) {
   const group = useRef<Group>(null), [rig, setRig] = useState<RiggedMinifig | null>(null);
   const gait = useRef({ pace: 0, still: 0 });
-  const [play, setPlay] = useState(() => playOf(f, 0)), [held, setHeld] = useState(f.held), [arms, setArms] = useState(f.arms), [cup, setCup] = useState(!!f.cup), seen = useRef(play);
+  const [play, setPlay] = useState(() => playOf(f, 0)), [held, setHeld] = useState(f.held), [arms, setArms] = useState(f.arms), [cup, setCup] = useState(!!f.cup), seen = useRef(play), [goes, setGoes] = useState(false);
   const holds = f.tool ? { weapon: f.tool, shield: false } : arms;
+  // whoever has come by the road in the dark has a light, if they have a hand free for it (somebody who only stands at their work
+  // has none)
+  const torch = goes && !held && !cup && !f.tool;
   const place = (dt = 1) => {
     // (what they sit on is nothing to stand on)
     const y = f.held === 'seated' ? groundYIn(f.region, f.x, f.z) + (f.seat ?? MADE.bench[1]) - UNDER_THE_SEAT : f.y ?? footing(f.region, f, dt);
@@ -92,12 +96,14 @@ function Somebody({ of: f }: { of: Folk }) {
     if (f.held !== held) setHeld(f.held);
     if (f.arms !== arms) setArms(f.arms);
     if (!!f.cup !== cup) setCup(!!f.cup);
+    if (!goes && f.going > 0) setGoes(true);
   });
   return (
     <>
       <group ref={group}>
         <RiggedFigure config={f.look} stance={held ? STANCES[held] : null} onReady={setRig} {...play} />
-        {rig && holds && <Armed rig={rig} arms={holds} crest={f.crest ?? 'lion'} />}
+        {rig && holds && <Armed rig={rig} arms={holds} crest={f.crest ?? 'lion'} torch={torch} />}
+        {rig && !holds && torch && <ByTorchlight rig={rig} />}
         {rig && cup && <Supper rig={rig} />}
       </group>
       {rig && held === 'bound' && <Bonds of={f} rig={rig} />}

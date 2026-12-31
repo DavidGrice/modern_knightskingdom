@@ -11,7 +11,7 @@ import Icon from '../../ui/icons/Icon';
 import { Slot } from '../../ui/kit';
 import { dotsToPixel, plainOf, watchSheets } from '../map/sheets';
 import { squares } from '../map/squares';
-import { HALF_X, HALF_Z, HOME, REALM, SPOTS } from './realm';
+import { HALF_X, HALF_Z, HOME, SPOTS, theRealm } from './realm';
 
 const BOX = { minX: -HALF_X, maxX: HALF_X, minZ: -HALF_Z, maxZ: HALF_Z };
 /** for how long a frame is painted at it (milliseconds); and how wide its finest line is, in pixels where a rem is 16 of them */
@@ -19,7 +19,7 @@ const PAINTING = 8, LINE = 0.6;
 /** (what has been painted is there still when the map is opened again) */
 const paintedBy = memoLast((style: MapStyle, dots: number, thin: number) => {
   const land = squares(style, dots, thin, 0);
-  land.show(REALM);
+  land.show(theRealm());
   return land;
 });
 

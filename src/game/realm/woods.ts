@@ -15,7 +15,7 @@ const APART = 8;
 const KEEP_OFF = { road: 6.5, river: 13, shore: 30, place: 10 };
 
 /** how thick the woods are at a spot: 0 where there is none, 1 where a tree stands on every spot there is for one */
-function dense(x: number, z: number): number {
+export function dense(x: number, z: number): number {
   const wood = rolling(x, z, 104, 21) * 0.7 + rolling(x, z, 37, 22) * 0.3;
   return Math.max(0.012, Math.min(0.85, (wood - 0.53) * 7));
 }

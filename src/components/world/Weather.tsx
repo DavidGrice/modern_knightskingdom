@@ -11,6 +11,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { worldEnv, seasonOf, shelter } from '@/game/env';
 import { audio } from '@/lib/audio';
+import { calm } from '@/lib/calm';
 import { useGameStore } from '@/game/store/gameStore';
 import { useAppStore } from '@/game/store/appStore';
 import { GRAPHICS_PROFILES } from '@/game/graphicsProfiles';
@@ -19,6 +20,8 @@ import { groundYIn } from '@/game/ground';
 const COUNT = 900;
 const AREA = 44;
 const HEIGHT = 26;
+/** how much of a bolt there is for whoever has asked for less movement on the screen: the sky hardly brightens */
+const SOFT_BOLT = 0.12;
 
 /** A soft vertical streak (rain) or soft round disc (snow) drawn once to a
  *  canvas and cached as a texture — requested 2026-08-04, replacing
@@ -133,7 +136,8 @@ export default function Weather() {
       if (!snowing && worldEnv.rain > 0.65) {
         boltTimer.current -= dt;
         if (boltTimer.current <= 0) {
-          worldEnv.flash = 1;
+          worldEnv.flash = calm() ? SOFT_BOLT : 1;
+          worldEnv.bolt = Math.random() * 2 * Math.PI;
           audio.play('lightning', 0.85 * (1 - 0.8 * out));
           boltTimer.current = 7 + Math.random() * 16;
         }

@@ -11,6 +11,7 @@ import { playerState } from '../../playerState';
 import { inFrontOf, NORTH, SOUTH } from '../../facing';
 import { cartState } from '../../carts';
 import { standIn } from '../../ground';
+import { beforeGate, comeBy, wayBack } from '@/game/realm/challengeGates';
 import { crossed } from '../../realm/crossing';
 import { solidsIn } from '../../solids';
 import { wayOut } from '../../wayOut';
@@ -111,6 +112,7 @@ export const createWorldSlice: SliceCreator<WorldSlice> = (set, get) => {
         st.notify(`${dest.name} is not open to you yet. ${lockReason(id)}`);
         return;
       }
+      comeBy(null);
       const firstVisit = !st.visitedWorlds.includes(id);
       const firstPoiVisit = !!poi && !st.discoveredPois.includes(poi.id);
       set({
@@ -167,9 +169,11 @@ export const createWorldSlice: SliceCreator<WorldSlice> = (set, get) => {
       // telling of the arena after an ordinary walk-out. Harmless to call unconditionally, same
       // as resetDungeon() just above.
       endArenaRun();
-      playerState.pendingTeleport = { x: SIGNPOST.x, z: SIGNPOST.z + 3, yaw: 0 };
+      const gate = wayBack(st.destination);
+      comeBy(null);
+      playerState.pendingTeleport = gate ? beforeGate(gate) : { x: SIGNPOST.x, z: SIGNPOST.z + 3, yaw: 0 };
       audio.play('horn', 0.7);
-      st.notify('You return home.');
+      st.notify(gate ? 'You come back out to the road.' : 'You return home.');
     },
 
     enterDungeon: () => {

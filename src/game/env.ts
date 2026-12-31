@@ -26,6 +26,8 @@ export const worldEnv = {
   under: 0,
   /** transient lightning flash 0..1, decays fast */
   flash: 0,
+  /** from which side the last bolt came: radians from the south to the east */
+  bolt: 0,
   /** advance clock? (paused in menus) */
   running: true,
   /** gameClock.now() timestamp the Night-Vision Brew's effect ends, 0 = inactive */
@@ -113,26 +115,43 @@ const NOON = 57 * Math.PI / 180;
 /** The light under the open sky just now. The sun rises in the east, and goes down in the west as the moon rises. */
 export function daylight(): Light {
   const { lamp, air } = hourAt(worldEnv.time), { rain, flash } = worldEnv;
-  const turn = (worldEnv.time - 0.25) * Math.PI * 2, up = Math.sin(turn);
-  return {
-    lamp: lamp.map((v) => v * (1 - rain * 0.7)) as RGB, // clouds let little of the lamp through, and most of the rest
-    from: [Math.cos(turn) * (up < 0 ? -1 : 1), Math.abs(up) * Math.sin(NOON), Math.abs(up) * Math.cos(NOON)],
-    air: air.map((v) => v * (1 - rain * 0.2) + flash * 3.5) as RGB,
-  };
+  const up = Math.sin((worldEnv.time - 0.25) * Math.PI * 2);
+  const dark = up < 0, struck = dark ? Math.max(0, flash - HANDS_OVER) / (1 - HANDS_OVER) : 0;
+  const lit = air.map((v) => v * (1 - rain * 0.2) + flash * (dark ? BY_NIGHT.air : 3.5)) as RGB;
+  // By night a bolt lights everything from its own side, and for that moment throws hard shadows. The game has one lamp in its sky:
+  // it is the bolt's until that has all but died down, and then the moon's again, which comes up from nothing as the bolt's goes.
+  if (struck > 0) return { lamp: BY_NIGHT.bolt.map((v) => v * struck) as RGB, from: boltFrom(), air: lit };
+  const moon = dark ? 1 - Math.min(1, flash / HANDS_OVER) : 1;
+  return { lamp: lamp.map((v) => v * (1 - rain * 0.7) * moon) as RGB, from: skyLamp(), air: lit }; // clouds let little of the lamp through, and most of the rest
 }
+
+/** which way the sun or the moon stands */
+function skyLamp(): Light['from'] {
+  const turn = (worldEnv.time - 0.25) * Math.PI * 2, up = Math.sin(turn);
+  return [Math.cos(turn) * (up < 0 ? -1 : 1), Math.abs(up) * Math.sin(NOON), Math.abs(up) * Math.cos(NOON)];
+}
+
+/** the light of a bolt by night: its own, from where it is, and what the whole sky throws back of it; and how much of a flash is left
+ *  when the moon has its lamp back */
+const BY_NIGHT = { bolt: [2.5, 2.7, 3.1], air: 1.4 } as const, HANDS_OVER = 0.15;
+/** how high over the land it is (radians) */
+const BOLT_UP = 0.62;
+const boltFrom = (): Light['from'] => [Math.sin(worldEnv.bolt) * Math.cos(BOLT_UP), Math.sin(BOLT_UP), Math.cos(worldEnv.bolt) * Math.cos(BOLT_UP)];
 
 /** Where the light in the sky stands, for a compass: so many degrees from north, as a clock goes (90 as it rises, 270 as it sets);
  *  and whether it is the moon. Null where one does not see it, under the ground. */
 export function hourInTheSky(): { bearing: number; night: boolean } | null {
   if (worldEnv.under >= 0.5) return null;
-  const { from: [x, , z] } = daylight();
+  const [x, , z] = skyLamp();
   return { bearing: ((Math.atan2(x, -z) * 180) / Math.PI + 360) % 360, night: worldEnv.time < 0.25 || worldEnv.time >= 0.75 };
 }
 
-/** No daylight comes where there is a roof: there it is the same at any hour, and what more there is comes of fires. */
+/** No daylight comes where there is a roof: there it is the same at any hour, and what more there is comes of fires. Under the ground
+ *  that is most of it: without a torch one just makes out the walls and whoever stands before them, about half as well as at midnight
+ *  in the open. */
 export const ROOFED: Record<'room' | 'crypt', Light> = {
   room: { lamp: [1.3, 1.12, 0.88], from: [-0.42, 0.76, -0.5], air: [0.85, 0.76, 0.64] },
-  crypt: { lamp: [0.42, 0.5, 0.68], from: [0.35, 0.86, 0.37], air: [0.42, 0.48, 0.6] },
+  crypt: { lamp: [0.14, 0.17, 0.23], from: [0.35, 0.86, 0.37], air: [0.14, 0.16, 0.2] },
 };
 
 /** The light on the sky just now, and on the haze the land ends in: the hour's, less of it in the rain, and more in a

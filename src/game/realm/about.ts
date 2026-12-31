@@ -37,9 +37,10 @@ export function lookAbout(x: number, z: number): void {
   for (const tell of watching) tell();
 }
 
-/** Those whose things are drawn for a player in `destination`, by where they were last: that place in any case, and behind a door
- *  nothing else. (One who has just been put somewhere has not looked about there yet.) */
+/** Those whose things are drawn for a player in `destination`, by where they were last: that place in any case, for one who has just
+ *  been put there has not looked about yet; and behind a door nothing else. (Out in the open country, which is told as home is, home
+ *  itself may be too far off.) */
 export function drawnFor(destination: string | null, places: Places): Places {
   if (!inRealm(destination)) return [destination];
-  return places.includes(destination) ? places : [destination];
+  return destination === null || places.includes(destination) ? places : [destination];
 }

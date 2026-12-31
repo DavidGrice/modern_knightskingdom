@@ -1,6 +1,7 @@
 // How everything in the game shines: its color, how bright it is, how far its light goes (lib/shining.ts says in what measures).
 // Whatever is to light its surroundings has a row here, and a `Shine` where it burns (components/world/Shine.tsx).
 import type { Stone } from '@/game/crafting/jewels';
+import type { FlashKind } from '@/game/flashes';
 import type { SkillId } from '@/game/types';
 import { ELEMENT_COLOURS, type Element } from '@/lib/rig/tempers';
 import type { Light } from '@/lib/shining';
@@ -10,6 +11,10 @@ const FIRE = '#ff9a3c', FIERCE = '#ff7a2a';
 
 export const LIGHTS = {
   torch: { colour: FIRE, bright: 14, reach: 12, wavers: 1, halo: 1 },
+  /** the torches where the master of the Crypt waits: fiercer, and redder */
+  dreadTorch: { colour: '#ff6a2a', bright: 20, reach: 14, wavers: 1, halo: 1.3 },
+  /** a torch in somebody's hand: there may be several on the move at once, so none throws shadows */
+  firebrand: { colour: FIRE, bright: 11, reach: 10, wavers: 1, shadows: false, halo: 0.8 },
   campfire: { colour: FIRE, bright: 34, reach: 18, wavers: 1, halo: 1.9 },
   /** a fireplace in a room */
   hearth: { colour: FIRE, bright: 20, reach: 12, wavers: 1, halo: 1.4 },
@@ -17,6 +22,10 @@ export const LIGHTS = {
   /** a tent or a heap of stores that burns, a house in a dragon's fire: that is in the middle of it, and its walls are to hide
    *  nothing of it */
   blaze: { colour: FIERCE, bright: 80, reach: 28, wavers: 1, shadows: false, halo: 5 },
+  /** a dragon's breath: at its mouth, which has its own throat and wings stand out against the night, and in the thick of the fire
+   *  on its way down, which lights the ground */
+  dragonMouth: { colour: '#ff8a30', bright: 50, reach: 16, wavers: 1, shadows: false, halo: 2.2 },
+  dragonBreath: { colour: '#ff8a30', bright: 130, reach: 32, wavers: 1, shadows: false, halo: 4.5 },
   /** somebody whom a weapon has set alight */
   burning: { colour: FIRE, bright: 9, reach: 8, wavers: 1, shadows: false, halo: 1.2 },
   /** a pool of lava, which swells more than it wavers */
@@ -75,6 +84,15 @@ export const SHOT_LIGHTS: Readonly<Record<Element, Light>> = {
   venom: { ...SHOT, colour: ELEMENT_COLOURS.venom },
   light: { ...SHOT, colour: ELEMENT_COLOURS.light, bright: 10, reach: 6 },
   dark: { colour: '#000', bright: 0.01, reach: 2.4, dark: 0.85, shadows: false },
+};
+
+/** what flashes up for a moment (game/flashes.ts): powder in a cannon's mouth, in a shot that bursts and in a charge, and a spell. (The
+ *  air does not glow round a spell, which may break right before the player's eyes.) */
+export const FLASH_LIGHTS: Readonly<Record<FlashKind, Light>> = {
+  muzzle: { colour: '#ffc070', bright: 60, reach: 14, halo: 1.8, shadows: false, sudden: true },
+  burst: { colour: '#ffb060', bright: 80, reach: 16, halo: 3, shadows: false, sudden: true },
+  charge: { colour: '#ffb25a', bright: 220, reach: 30, halo: 6, shadows: false, sudden: true },
+  spell: { colour: LIGHTS.spell.colour, bright: 26, reach: 9, shadows: false, sudden: true },
 };
 
 /** whoever lightning leaps on to, for as long as that takes */

@@ -2,6 +2,7 @@
 // inside the component; it takes the five refs of the component's it used — the player's position, velocity, facing,
 // footing and the talk cooldown — from `ctx`). One branch per kind of target (types.ts's InteractKind).
 import * as THREE from 'three';
+import { comeBy } from '../realm/challengeGates';
 import { useGameStore } from '@/game/store/gameStore';
 import { BUILDABLE_BY_ID, sizeFor } from '@/game/data/buildables';
 import {
@@ -306,6 +307,9 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
     }
   } else if (t.kind === 'travel_board') {
     st.setPanel('travel');
+  } else if (t.kind === 'challenge_gate') {
+    st.travelTo(t.id);
+    if (useGameStore.getState().destination === t.id) comeBy(t.id);
   } else if (t.kind === 'travel_return') {
     st.returnHome();
   } else if (t.kind === 'construct') {

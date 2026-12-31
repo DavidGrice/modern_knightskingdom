@@ -22,6 +22,7 @@ import { KIND_FIGURE } from '@/game/data/enemies';
 import { CLIP_TIMING, enemyArms } from '@/game/combat/fightClips';
 import { knockClips, knockPlay } from '@/game/combat/knockdown';
 import { swingOf } from '@/game/enemyAi/engage';
+import { carriesTorch } from '@/game/nightLights';
 import { markOf } from '@/game/markedFoes';
 import type { EnemyCue } from '@/game/enemyAi/frame';
 
@@ -75,6 +76,8 @@ export default function EnemyFigure({ data, clip, cue, ridePace, rig, onReady, o
   // is knocked from his saddle, but for a captain who is beaten (game/combat/beaten.ts).
   const knock = knockPlay(clip);
   const arms = enemyArms(data), { shield } = arms;
+  // (at the battlements both his hands are on his crossbow)
+  const torch = carriesTorch(data) && !data.mob.postSocket && data.mob.state !== 'dying';
   const falls = !data.mountAsset || !!data.leads;
   useEffect(() => { if (falls) for (const c of knockClips(shield)) preloadClip(c); }, [shield, falls]);
   return (
@@ -103,7 +106,7 @@ export default function EnemyFigure({ data, clip, cue, ridePace, rig, onReady, o
         />
         {/* the crown's knights fight under the lion, and so does a captain who has taken the player's shield; every other foe
             is Cedric's man, or fights like one */}
-        {rig && <Armed rig={rig} arms={arms} crest={data.who?.crest ?? (data.kind === 'royal' ? 'lion' : 'bull')} />}
+        {rig && <Armed rig={rig} arms={arms} crest={data.who?.crest ?? (data.kind === 'royal' ? 'lion' : 'bull')} torch={torch} />}
         {rig && data.thief && createPortal(<CarriedLoad data={data} />, rig.joints.body)}
       </group>
     </>

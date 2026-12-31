@@ -12,7 +12,7 @@ import { BATTLE_DOME, CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD, NPC_KING, 
 import { placeAt, placesIn, TEMPLATE_ARRIVAL_SPAWN, turnOf, WORLD_DESTINATIONS } from './data/worlds';
 import { inFrontOf, yawTo } from './facing';
 import { BURN_SECONDS, campBurn, resetCampBurn } from './hideoutCamp';
-import { sceneryIn } from './scenery';
+import { COUNTRYSIDE, sceneryIn } from './scenery';
 import { siegeState } from './siegeCamp';
 import { ASIDE, HALF, onCourse, PASS, REACH } from './tilt/course';
 import { LISTS, LISTS_WORLD } from './tilt/grounds';
@@ -60,7 +60,7 @@ describe("the King's court", () => {
   });
 
   it('has John’s stores round him, and nothing where one stands to talk to him', () => {
-    const stores = things(COURT).filter((t) => apart(t, john) < 8), talking = inFrontOf(john);
+    const stores = things(COURT).filter((t) => apart(t, john) < 8 && t.what !== 'torch'), talking = inFrontOf(john);
     expect(stores.map(({ what }) => what).sort()).toEqual(['barrel', 'barrel', 'chest', 'crate']);
     for (const s of stores) {
       expect(apart(s, john)).toBeGreaterThan(2);
@@ -270,7 +270,9 @@ describe('the camp of a siege', () => {
     const camp = campSpot(walls, () => site.groundY, () => true)!, places = campPlaces(walls, camp), before = things(site.destination);
     siegeState.on = { destination: site.destination, stage: 'camp', camp, ...places, crews: [], sally: { spawnTimer: 40 } };
     const [banner, dyed, tent, flag, shot, ...more] = things(site.destination).filter((t) => !before.some((b) => apart(b, t) < 1e-9 && b.what === t.what));
-    expect([banner.what, dyed.what, tent.what, flag.what, shot.what, more]).toEqual(['flagpole', 'flag', 'roundTent', 'flag', 'shot', []]);
+    expect([banner.what, dyed.what, tent.what, flag.what, shot.what, more.map(({ what }) => what)]).toEqual(['flagpole', 'flag', 'roundTent', 'flag', 'shot', ['campfire']]);
+    // its fire is out of the way of whoever is at the marker, or at the banner
+    for (const at of [camp, places.banner, places.tent]) expect(apart(more[0], at)).toBeGreaterThan(MADE.campfire[0] / 2 + 1.5);
     expect(flag.y).toBeCloseTo(tent.y + MADE.roundTent[1], 9);
     expect([apart(banner, places.banner), apart(tent, places.tent)]).toEqual([expect.closeTo(0, 9), expect.closeTo(0, 9)]);
     // the tent is open to its front (+z), where the marker is, and behind that the gate
@@ -296,6 +298,14 @@ describe('a plot that is claimed', () => {
       expect(things(world)).toEqual(before);
     }
   });
+  it('has a torch beside the flag once people live there', () => {
+    const plot = placesIn('template-08').plot!, lit = () => all('template-08', 'torch').filter((t) => apart(t, plot) < 6).length;
+    useGameStore.setState({ claimedWorlds: { 'template-08': { x: plot.x, z: plot.z, groundY: 0 } } });
+    const before = lit();
+    useGameStore.setState({ settlements: { 'template-08': { since: 0, lastCollectedAt: 0 } } } as never);
+    expect(lit()).toBe(before + 1);
+    useGameStore.setState({ settlements: {} });
+  });
   it('has the flag of its own world, whatever else is claimed', () => {
     const plots = { 'template-01': { x: 1010, z: 1020, groundY: 0 }, 'template-02': { x: 1310, z: 990, groundY: 0 } };
     const flags = (world: string) => things(world).filter(({ what }) => what === 'flag').map(({ x, z }) => [x, z]);
@@ -308,6 +318,36 @@ describe('a plot that is claimed', () => {
   });
 });
 
+describe('whoever is at their post all night', () => {
+  const POSTED = ['john', 'richard', 'wyeth', 'garrick', 'torvald', 'fenwick', 'king', 'queen', 'storm'] as const;
+  it('has a fire near, that nobody has to walk round to talk to them', () => {
+    for (const id of POSTED) {
+      const npc = NPC_BY_ID[id], fires = things(npc.world!).filter(({ what }) => what === 'torch' || what === 'campfire');
+      expect(Math.min(...fires.map((fire) => apart(fire, npc))), id).toBeLessThan(6);
+      for (const at of [npc, inFrontOf(npc)]) expect(Math.min(...fires.map((fire) => apart(fire, at))), id).toBeGreaterThan(1.2);
+    }
+  });
+
+  it('has none where the player has built', () => {
+    const { garrick } = NPC_BY_ID, near = () => things('template-04').filter((t) => t.what === 'torch' && apart(t, garrick) < 3);
+    const [torch, ...more] = near();
+    expect(more).toEqual([]);
+    useGameStore.setState({ buildings: [{ id: 'b', type: 'wall', x: torch.x, z: torch.z, rot: 0, world: 'template-04' }] } as never);
+    expect(near()).toEqual([]);
+    useGameStore.setState({ buildings: [] });
+  });
+});
+
+describe('the gate of a stronghold', () => {
+  it('has a torch on either side of it, as long as there is somebody to light them', () => {
+    const [site] = HIDEOUTS, torches = (strength: number, over: Partial<Hideout> = {}) => {
+      useGameStore.setState({ hideouts: [{ destination: site.destination, strength, scouted: true, burntUntil: 0, lastGrowthDay: 0, ...over }] });
+      return all(site.destination, 'torch').filter((t) => apart(t, campPoint(site, [0, 16])) < 7).map((t) => [Math.round(apart(t, campPoint(site, [0, 0]))), t.y]);
+    };
+    expect([torches(2), torches(3), torches(5), torches(0, { burntUntil: 9 })]).toEqual([[], [[18, site.groundY], [18, site.groundY]], [[18, site.groundY], [18, site.groundY]], []]);
+  });
+});
+
 describe('the scenery of a world', () => {
   it('is the same list as long as nothing of it is another', () => {
     useGameStore.setState({ completedQuests: [CEDRIC_REVEAL_QUEST] });
@@ -315,6 +355,6 @@ describe('the scenery of a world', () => {
     useGameStore.setState({ completedQuests: [CEDRIC_REVEAL_QUEST, 'another'], hideouts: [], dayCount: 6 });
     lists().forEach((list, i) => expect(list).toBe(before[i]));
     // (at home all but these is the player's own)
-    expect(before[0].flatMap(({ of }) => of.map(({ what }) => what))).toEqual(['signpost', 'dock', 'spring', ...TERRAIN_REGIONS.map(() => 'cairn')]);
+    expect(before[0].filter((it) => !COUNTRYSIDE.includes(it)).flatMap(({ of }) => of.map(({ what }) => what))).toEqual(['signpost', 'dock', 'spring', ...TERRAIN_REGIONS.map(() => 'cairn')]);
   });
 });

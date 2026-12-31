@@ -189,7 +189,7 @@ describe('golden: the home keep as a site, and its solids', () => {
     `);
     expect(sitesIn(game(), 'template-03')).toEqual([]);
     expect(siteSolids('template-03')).toEqual([]);
-    expect(solidsIn(null).length).toBe(sceneryIn(null).length + VILLAGE_HUTS.length + MERCHANT_CAMP_WALLS.length + siteSolids(null).length);
+    expect(solidsIn(null).length).toBe(sceneryIn(null).flatMap(({ of }) => of).length + VILLAGE_HUTS.length + MERCHANT_CAMP_WALLS.length + siteSolids(null).length);
   });
 });
 

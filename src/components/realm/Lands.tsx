@@ -8,11 +8,15 @@
 import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type ReactNode, type Ref } from 'react';
 import * as THREE from 'three';
 import { layWoods } from '@/game/atlas/atlas';
-import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
-import { isLaid } from '@/game/ground';
+import { TEMPLATE_ARRIVAL_SPAWN, WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
+import { homeGroundY, isLaid } from '@/game/ground';
 import { forgetModel, useModel } from '@/game/models';
 import { playerState } from '@/game/playerState';
-import { depthIn, boxOf, farFrom, inRealm, LOTS, lotOf, type RealmPlace } from '@/game/realm/plan';
+import { ROAD_HALF } from '@/game/realm/country';
+import { GATES } from '@/game/realm/lines.data';
+import { roadOf } from '@/game/realm/mesh';
+import { boxOf, depthIn, farFrom, inRealm, LOTS, lotOf, type RealmPlace } from '@/game/realm/plan';
+import { easiest, layTrail } from '@/game/realm/trails';
 import { useGameStore } from '@/game/store/gameStore';
 import { visitedBake } from '@/game/templateBake';
 import { disposeObject3D } from '@/lib/disposeObject3D';
@@ -20,6 +24,7 @@ import { logError } from '@/lib/errorLog';
 import JewelDeeps, { DayOnTheLake, DeepsFromAfar } from '../places/JewelDeeps';
 import QueensGardens, { GardensFromAfar } from '../places/QueensGardens';
 import { COUNTRY } from '../world/grass';
+import { EARTH, geometryOf } from './Country';
 import { useGroundVersion, useLand } from '../world/useGround';
 import { useWorldFrame } from '../world/useWorldFrame';
 
@@ -42,6 +47,21 @@ function World({ place }: { place: RealmPlace }) {
       <primitive object={rest} />
     </>
   );
+}
+
+/** The trail that goes from the road of the open country over the pass and down into the valley. (The land is told from the middle of the
+ *  map, as the trail is, and this is drawn within the square.) */
+function Trail({ place }: { place: RealmPlace }) {
+  const { x, z } = LOTS[place];
+  const road = useMemo(() => {
+    const line = easiest(place, GATES[place], [TEMPLATE_ARRIVAL_SPAWN[place].x, TEMPLATE_ARRIVAL_SPAWN[place].z], homeGroundY);
+    return line && { line, drawn: geometryOf(roadOf(line, ROAD_HALF, homeGroundY)) };
+  }, [place]);
+  useEffect(() => {
+    layTrail(place, road?.line ?? null);
+    return () => { layTrail(place, null); road?.drawn.dispose(); };
+  }, [place, road]);
+  return road && <mesh name="a trail" geometry={road.drawn} material={EARTH} position={[-x, 0, -z]} receiveShadow />;
 }
 
 type Own = ComponentType<{ ground: Ref<THREE.Group>; over: Ref<THREE.Group> }>;
@@ -122,6 +142,7 @@ export default function Lands() {
             {!isLaid(place) && <Field place={place} />}
             {isThere && (
               <OnItsOwn place={place} onFail={() => setFailed((was) => [...was, place])}>
+                {!OWN[place] && isLaid(place) && <Trail place={place} />}
                 <Suspense fallback={null}>{OWN[place] ? <OwnPlace place={place} /> : <World place={place} />}</Suspense>
               </OnItsOwn>
             )}

@@ -9,13 +9,14 @@ import { DUNGEON_UNLOCK_QUEST } from '@/game/dungeon';
 import { CHALLENGE_DESTINATIONS, OWN_DESTINATIONS, TEMPLATE_ARRIVAL_SPAWN, WORLD_DESTINATION_BY_ID, WORLD_DESTINATIONS } from '@/game/data/worlds';
 import { freshHideouts, strengthWords } from '@/game/hideouts';
 import { playerState } from '@/game/playerState';
+import { LOTS, placeOn } from '@/game/realm/plan';
 import type { GameState } from '@/game/store/gameStore';
 import type { SaveGame } from '@/game/types';
 import { farFromLine } from '@/lib/land';
 import { begin, game } from '@/testing/session';
 import { pen } from '@/testing/pen';
 import Panels from '../Panels';
-import { HALF_X, HALF_Z, HOME, REALM, SPOTS } from './realm';
+import { EAST, HALF_X, HALF_Z, HOME, SOUTH, SPOTS, theRealm } from './realm';
 
 vi.mock('@/skins/Dressed', () => ({ useSkin: () => ({ map: {} }) }));
 vi.mock('@/lib/audio', () => ({ audio: { play() {}, playVoice() {}, stopVoice() {} } }));
@@ -40,9 +41,12 @@ describe('the realm as it is drawn', () => {
     expect(nearest).toBeGreaterThan(20); // (on a phone 29 pixels, a pin and a little more: a finger finds each)
   });
 
-  it('has them where the plan of the one realm has them: as one would walk to them from home', () => {
-    const way = (id: string) => { const [x, z] = SPOTS[id].at; return [Math.sign(Math.round(x / 6)), Math.sign(Math.round(z / 6))]; };
-    expect(WORLD_DESTINATIONS.slice(0, 8).map(({ id }) => way(id))).toEqual([[1, -1], [1, 0], [1, 1], [-1, -1], [-1, 1], [0, 1], [0, -1], [-1, 0]]);
+  it('has them where they lie: as one would walk to them from home', () => {
+    for (const [id, { x, z }] of Object.entries(LOTS)) {
+      const { at: [px, pz] } = SPOTS[id];
+      expect(Math.hypot(px * EAST - x, pz * SOUTH - z), id).toBeLessThan(180);
+      expect(placeOn(px * EAST, pz * SOUTH)).toBe(id);
+    }
   });
 
   it('has room for their names below them, and none on another or on a pin', () => {
@@ -56,10 +60,11 @@ describe('the realm as it is drawn', () => {
     }
   });
 
-  it('has a road from home to each of the eight places, and no tree on it', () => {
-    const roads = REALM.ways.slice(0, 8).map(({ line }) => line);
-    expect(roads.map((line) => [line[0], line.at(-1)])).toEqual(WORLD_DESTINATIONS.filter(({ id }) => id !== 'template-09').map(({ id }) => [HOME, SPOTS[id].at].map((at) => at.map((n) => expect.closeTo(n, 5)))));
-    for (const { line } of REALM.ways) for (const { x, z, r } of REALM.trees) line.slice(1).forEach((to, i) => expect(farFromLine(line[i], to, x, z)).toBeGreaterThan(r * 0.8));
+  it('has a road from home to every place of the realm, and no tree on it', () => {
+    const { ways, trees } = theRealm();
+    expect(ways.map(({ line }) => [line[0], line.at(-1)])).toEqual(Object.keys(LOTS).map((id) => [HOME, SPOTS[id].at]));
+    expect(trees.length).toBeGreaterThan(60);
+    for (const { line } of ways) for (const { x, z, r } of trees) line.slice(1).forEach((to, i) => expect(farFromLine(line[i], to, x, z)).toBeGreaterThan(r));
   });
 });
 

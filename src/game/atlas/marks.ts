@@ -3,6 +3,7 @@
 import { ON_THE_MAP, type MapMark, type MapName } from '@/lib/mapMarks';
 import type { MarkName } from '@/lib/marks';
 import { memoLast } from '@/lib/memo';
+import { inSentence } from '@/lib/words';
 import { captainsKnownIn } from '../captains';
 import { buildingsIn, byWorld } from '../byWorld';
 import { atTheirCamp, foesIn } from '../combat';
@@ -13,6 +14,7 @@ import { courtHere, isNpcPresent } from '../data/npcs';
 import { MERCHANT_SPOT, merchantPresent } from '../data/trade';
 import { livesIn } from '../data/villagers';
 import { BATTLE_DOME, CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD, SIGNPOST, SPAWN, STORM_WORLD } from '../data/world';
+import { WORLD_DESTINATION_BY_ID } from '../data/worlds';
 import { raidPlan } from '../directors/state';
 import { dungeonState } from '../dungeon';
 import { useRoad } from '../encounters/onTheRoad';
@@ -22,6 +24,9 @@ import { isBeneath, isCovered } from '../ground';
 import { isHidden } from '../hideouts';
 import { markOf } from '../markedFoes';
 import { npcMobs } from '../npcMobs';
+import { HOME_REACH } from '../realm/plan';
+import { CHALLENGE_GATES } from '../realm/challengeGates';
+import { SIGNPOSTS } from '../realm/signposts';
 import { horses } from '../riding';
 import type { GameState } from '../store/gameStore';
 import { isBuilt, type ResourceNodeState } from '../types';
@@ -41,14 +46,18 @@ const sign = ({ x, z }: Spot, as: 'folk' | 'ally'): MapMark => ({ x, z, as });
 
 // ---- places ----
 
+/** whoever is out in the open country has the other signposts on it that are nearer than so many times what it shows */
+const POSTS = 4;
 /** at home the way out into the realm, the merchant while they are there, and the player's keep; in another world the hall of its
  *  guild, what it is known for, and the land the player has claimed (and Cedric's camp once the player knows of it, whom he is no
  *  foe any more once he is beaten, or theirs) */
-function places(st: GameState): MapMark[] {
+function places(st: GameState, { x: eyeX, z: eyeZ, reach }: MapEye): MapMark[] {
   const world = st.destination;
   if (world === null) {
+    const isAtHome = Math.max(Math.abs(eyeX), Math.abs(eyeZ)) < HOME_REACH;
     return [
-      pin(SIGNPOST, 'pin', 'The signpost'), ...(merchantPresent(worldEnv.time) ? [pin(MERCHANT_SPOT, 'coin')] : []),
+      pin(SIGNPOST, 'pin', 'The signpost'), ...(isAtHome ? [] : SIGNPOSTS.filter(({ x, z }) => Math.hypot(x - eyeX, z - eyeZ) < POSTS * reach)).map((at) => pin(at, 'pin', `To ${inSentence(WORLD_DESTINATION_BY_ID[at.place].name)}`)), ...CHALLENGE_GATES.filter(({ x, z }) => Math.hypot(x - eyeX, z - eyeZ) < POSTS * reach && !isAtHome).map((at) => pin(at, 'flag', WORLD_DESTINATION_BY_ID[at.ground].name)),
+      ...(merchantPresent(worldEnv.time) ? [pin(MERCHANT_SPOT, 'coin')] : []),
       ...buildingsIn(st.buildings, null).filter((b) => b.type === 'keep' && isBuilt(b)).map(keep),
     ];
   }
@@ -126,7 +135,7 @@ export function marksHere(st: GameState, eye: MapEye): MapMark[] {
   const isHome = st.destination === null, goal = goalOf(st, eye);
   return [
     ...(isHome ? [{ x: SPAWN[0], z: SPAWN[2], bead: 'home' } as const] : []),
-    ...places(st), ...(isHome ? finds(nodesIn(st.nodes, null), st.landTier) : []), ...people(st), ...(isHome ? raid(eye) : []), ...foes(st, eye),
+    ...places(st, eye), ...(isHome ? finds(nodesIn(st.nodes, null), st.landTier) : []), ...people(st), ...(isHome ? raid(eye) : []), ...foes(st, eye),
     ...(goal ? [{ x: goal.x, z: goal.z, as: 'goal', bead: 'goal' } as const] : []),
   ];
 }

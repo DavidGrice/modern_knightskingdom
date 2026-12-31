@@ -5,6 +5,7 @@
 // has a few of them throw shadows (lib/lampShadows.ts). Nothing appears or goes from one frame to the next: a light comes up
 // as it is lit, and dies down as it is put out, as it is too far off, or as its turn for shadows is over.
 import * as THREE from 'three';
+import { calm } from './calm';
 import { flamesOf, isFlame } from './flames';
 import { layLamps, LIT_TO, MOST_IN_A_SQUARE, MOST_LAMPS, SHADOW_ROWS, type Lamp } from './lamps';
 import { LampShadows, roomOf, standsIn } from './lampShadows';
@@ -27,7 +28,8 @@ export interface Light {
   readonly halo?: number;
   /** how much of all other light it takes away where it is, 0 to 1: a light that is darkness */
   readonly dark?: number;
-  /** whether it is there and gone at once, as lightning is */
+  /** whether it is there and gone at once, as lightning is. (For whoever has asked for less movement it comes up softly like any other,
+   *  and is far less bright: SOFTENED.) */
   readonly sudden?: boolean;
 }
 
@@ -97,6 +99,8 @@ interface Mover { was: THREE.Matrix4; since: number; still: number; large: boole
 
 /** in how many seconds a light comes up, and dies down, and in how many its shadows do */
 const COMES = 0.35, GOES = 0.25, SHADES = 0.4;
+/** how much is left of a sudden light for whoever has asked for less movement on the screen */
+const SOFTENED = 0.3;
 /** so many times a second it is looked what stands near a lamp */
 const LOOKS_ROUND = 0.4;
 /** farther from the camera than this a lamp throws no shadows (metres) */
@@ -226,7 +230,7 @@ export class Shining {
 
   /** where everybody is, and how much of their light there is */
   private bringUp(dt: number): void {
-    const said = shinersIn(this.scene);
+    const said = shinersIn(this.scene), soft = calm();
     for (const shiner of [...said, ...this.found.values()]) {
       if (!this.by.has(shiner)) this.by.set(shiner, { shiner, x: 0, y: 0, z: 0, far: 0, time: Math.random() * 100, up: 0, now: 0, drawnAt: new THREE.Vector3(), ...UNDRAWN() });
     }
@@ -237,8 +241,8 @@ export class Shining {
       const { light, at, share } = shiner, there = (said.has(shiner) || flames.has(shiner)) && isShown(at, this.scene);
       if (there) [lit.x, lit.y, lit.z] = at.matrixWorld.elements.slice(12, 15);
       lit.far = Math.hypot(lit.x - _eye.x, lit.y - _eye.y, lit.z - _eye.z);
-      const much = there ? Math.max(0, share?.() ?? 1) : 0;
-      lit.up = light.sudden ? (much > 0 ? 1 : 0) : step(lit.up, much > 0 ? 1 : 0, dt / (much > 0 ? COMES : GOES));
+      const much = there ? Math.max(0, share?.() ?? 1) * (light.sudden && soft ? SOFTENED : 1) : 0;
+      lit.up = light.sudden && !soft ? (much > 0 ? 1 : 0) : step(lit.up, much > 0 ? 1 : 0, dt / (much > 0 ? COMES : GOES));
       if (much > 0) lit.now = much; // (what is put out dies down from as bright as it was)
       lit.time += dt;
       lit.drawn += dt;

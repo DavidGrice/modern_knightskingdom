@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { onRoad } from '../data/road';
+import { onRoad, roadWays } from '../data/road';
+import { GATES, ROADS } from '../realm/lines.data';
 import { NPCS } from '../data/npcs';
 import { OWN_DESTINATIONS, TEMPLATE_ARRIVAL_SPAWN } from '../data/worlds';
 import { alongWay, bearing, fromAnyWay, landmarksIn, lengthOf, nameOfWorld, traveled, turned, waysIn } from './ways';
@@ -8,13 +9,24 @@ const WORLDS = [null, ...Object.keys(TEMPLATE_ARRIVAL_SPAWN).filter(traveled)];
 
 describe('where people walk', () => {
   it('is the road itself at home, from each of its ends to each other', () => {
-    const ways = waysIn(null);
+    const ways = waysIn(null).slice(0, roadWays().length);
     expect(ways.length).toBeGreaterThan(5);
     for (const way of ways) for (let s = 0; s < lengthOf(way); s += 2) {
       const { x, z } = alongWay(way, s)!;
       expect(onRoad(x, z), `${x}, ${z}`).toBe(true);
       expect(fromAnyWay(null, x, z)).toBeLessThan(0.01);
     }
+  });
+
+  it('is along the roads of the open country, and at a fork on into the next one', () => {
+    const open = waysIn(null).slice(roadWays().length);
+    expect(open.length).toBe(ROADS.length);
+    open.forEach((way, i) => {
+      const at = way.findIndex(({ x, z }) => x === ROADS[i][0][0] && z === ROADS[i][0][1]);
+      expect(way.slice(at, at + ROADS[i].length).map(({ x, z }) => [x, z])).toEqual(ROADS[i]);
+      // each goes on at both ends, but at the gate of a place
+      for (const { x, z } of [way[0], way[way.length - 1]]) if (ROADS[i].some(([a, b]) => a === x && b === z)) expect(Object.values(GATES).some(([a, b]) => a === x && b === z), `${x} ${z}`).toBe(true);
+    });
   });
 
   it('is from the arrival to whoever lives there in each other world', () => {

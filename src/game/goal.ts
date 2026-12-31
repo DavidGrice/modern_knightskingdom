@@ -15,6 +15,8 @@ import { CEDRIC_CAMP, CEDRIC_WORLD, SIGNPOST } from './data/world';
 import { dungeonState, type DungeonRoom } from './dungeon';
 import { worldEnv } from './env';
 import { npcMobs } from './npcMobs';
+import { GATES } from './realm/lines.data';
+import { HOME_REACH } from './realm/plan';
 import { activeQuestOf, type GameState } from './store/gameStore';
 import { trialRunning } from './trials';
 import { isBuilt, type ItemId, type Quest, type Recipe, type ResourceNodeState } from './types';
@@ -141,24 +143,28 @@ function whereIs(who: string, st: Known, from: Spot): Whereabouts | null {
   const npc = NPC_BY_ID[who];
   return npc ? { world: npc.world ?? null, at: npc } : null;
 }
-/** The way there: the place itself, if it is in this world. Else at home the signpost, from which one travels; from anywhere else one
- *  has to be at home first, and that is no matter of walking. */
-const wayTo = (st: Known, there: Whereabouts | null): Spot | null => (
-  there?.world === st.destination ? there.at : there && st.destination === null ? SIGNPOST : null
-);
+const gateOf = (place: string): Spot | null => { const gate = GATES[place]; return gate ? { x: gate[0], z: gate[1] } : null; };
+/** The way there: the place itself, if it is in this world. Else at home the signpost, from which one travels. Out in the open country it
+ *  is the gate of the place that they are bound for, or home, and in another place of the realm the gate they have to go out by first.
+ *  From behind a door one has to be out again first, and that is no matter of walking. */
+function wayTo(st: Known, there: Whereabouts | null, from: Spot): Spot | null {
+  if (!there || there.world === st.destination) return there?.at ?? null;
+  if (st.destination === null) return Math.max(Math.abs(from.x), Math.abs(from.z)) > HOME_REACH && there.world ? gateOf(there.world) ?? SIGNPOST : SIGNPOST;
+  return gateOf(st.destination);
+}
 
 /** where a thing is that somebody is sent out for (data/finds.ts; the Crypt is dug anew each time, and one goes by what one is at there) */
 const FOUND_AT: Record<FindId, Whereabouts> = { cedricsBanner: { world: BANNER_AT.world, at: BANNER_AT }, sunkenRose: { world: 'dungeon', at: null } };
 
 function forAnErrand({ errand, giver, have }: Extract<Pursuit, { of: 'errand' }>, st: Known, from: Spot): Spot | null {
   const { kind, target, need } = errand;
-  if (have >= need) return wayTo(st, whereIs((kind === 'deliver' && NPCS.find(({ world }) => world === errand.deliverTo)?.id) || giver, st, from));
+  if (have >= need) return wayTo(st, whereIs((kind === 'deliver' && NPCS.find(({ world }) => world === errand.deliverTo)?.id) || giver, st, from), from);
   switch (kind) {
     case 'gather': case 'deliver': return toGet(target, need - have, st, from);
     case 'craft': return toMake(target, need - have, st, from);
-    case 'joust': return wayTo(st, whereIs('richard', st, from));
-    case 'duel': return wayTo(st, whereIs('storm', st, from));
-    case 'find': return wayTo(st, FOUND_AT[target]);
+    case 'joust': return wayTo(st, whereIs('richard', st, from), from);
+    case 'duel': return wayTo(st, whereIs('storm', st, from), from);
+    case 'find': return wayTo(st, FOUND_AT[target], from);
     default: return null; // (one builds wherever one likes, lays stones in a window, and foes are on the map themselves)
   }
 }
@@ -167,8 +173,8 @@ function forAQuest({ quest, done }: Extract<Pursuit, { of: 'quest' }>, st: Known
   switch (next?.kind) {
     case 'gather': return toGet(next.target as ItemId, lacking, st, from);
     case 'craft': return toMake(next.target, lacking, st, from);
-    case 'talk': return wayTo(st, whereIs(next.target, st, from));
-    case 'visit': return st.destination === null ? SIGNPOST : null;
+    case 'talk': return wayTo(st, whereIs(next.target, st, from), from);
+    case 'visit': return wayTo(st, { world: next.target, at: null }, from);
     default: return null;
   }
 }

@@ -33,6 +33,7 @@ import { collide } from './collide';
 import { fall, floorCarry, newFloorTrack, type FloorTrack } from './vertical';
 import { roadFar, ROAD_HALF } from '../realm/country';
 import { inRealm } from '../realm/plan';
+import { trailFar } from '../realm/trails';
 import { gameClock } from '../clock';
 import { STEEPEST, STEP } from '../valley';
 
@@ -278,7 +279,7 @@ export function walk(st: ReturnType<typeof useGameStore.getState>, kb: Record<st
   // on the homestead's own road (road.ts) and on those that go on from it
   // through the open country (realm/), and only out in the open, not inside
   // a building's interior pocket.
-  const onRoadNow = !st.interior && inRealm(st.destination) && ((!st.destination && onRoad(pos.current.x, pos.current.z)) || roadFar(pos.current.x, pos.current.z) < ROAD_HALF);
+  const onRoadNow = !st.interior && inRealm(st.destination) && ((!st.destination && onRoad(pos.current.x, pos.current.z)) || Math.min(roadFar(pos.current.x, pos.current.z), trailFar(pos.current.x, pos.current.z)) < ROAD_HALF);
   const track = floorTrack.current;
   track.pace += (paceOn(track.slope) - track.pace) * Math.min(1, dt * FALLS_IN);
   // Wave 40 (A6) · a dodge burst is a flat speed override — no road/arena

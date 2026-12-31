@@ -10,7 +10,7 @@ import { UNIT } from '@/lib/scale';
 import type { Size } from '../types';
 import { BUILDABLE_BY_ID, heightOf } from './buildables';
 import { BROWN, just, layOut, type Build } from './builds';
-import { BENCH, BURNT_STORES, BURNT_TENT, HAY_BALE, ridgeTent, ROUND_TENT } from './campBuilds';
+import { BENCH, BURNT_STORES, BURNT_TENT, CAMPFIRE, HAY_BALE, ridgeTent, ROUND_TENT } from './campBuilds';
 import { LONG_TABLE } from './farmBuilds';
 import { BAR, DAIS, FIREPLACE, FLAGPOLE, GREAT_DAIS, HALL_FLOOR, PILLAR, railOf, RING_PILLAR, RING_POST, RING_WALL, SILL, STRAW_BED, TABLE } from './hallBuilds';
 import { CAIRN, DOCK, SIGN, SPRING } from './landBuilds';
@@ -123,6 +123,8 @@ export const MADE = {
   crest: BUILDABLE_BY_ID.banner.size,
   /** its pole, a standard one of the original's; the flame stands on it */
   torch: [6.4 * UNIT, heightOf('torch'), 6.4 * UNIT],
+  /** a campfire that burns, as wide as its stones and as high as one steps over (Campfire.tsx) */
+  campfire: layOut(CAMPFIRE).size,
   /** a fireplace with a fire in it (Fireplace.tsx) */
   fireplace: layOut(FIREPLACE).size,
   /** rails to lean weapons and tools on (Rail.tsx) */
@@ -183,6 +185,7 @@ export const CEDRICS_CAMP: SetDown[] = [
   { what: 'chest', x: -2.5, z: 1.5, yaw: 0.3 },
   { what: 'crate', x: -3.6, z: 0.2, yaw: 1.1 },
   { what: 'barrel', x: -1.8, z: -1.2 },
+  { what: 'campfire', x: 3.4, z: -2.4 },
   { what: 'bush', x: 3.4, z: 5.2 },
   { what: 'bush', x: -5, z: -3.5, yaw: 2 },
 ];
@@ -190,6 +193,10 @@ export const CEDRICS_CAMP: SetDown[] = [
 export const CEDRICS_BARS: SetDown[] = [0, 1, 2].flatMap((row) => [-0.5, 0.5].map((side): SetDown => (
   { what: 'lattice', x: side * MADE.lattice[0], z: 2.1, y: row * MADE.lattice[1] }
 )));
+
+/** The torch of somebody who is at their post all night, to their right and a little behind them: so one sees them from afar, and
+ *  sees their face as one talks to them. About them, as they look north. */
+export const POST_TORCH = { x: 1.9, z: 0.6 } as const;
 
 /** the two colours that flags and tents are dyed in for a festive day: the red and the blue of the two ends of a tilt */
 export const FESTIVE = { red: '#b03a2e', blue: '#2e5fb0' } as const;
@@ -201,13 +208,14 @@ export const pennantOn = (x: number, z: number, y: number, colour: string): SetD
   [{ what: 'flagpole', x, z, y }, flagOn(x, z, y + MADE.flagpole[1], colour)]
 );
 
-/** A guild's hall, in the open: its floor, with something of its trade on it, and two pennants in its colour on the side
- *  where one comes in, which is the north. */
+/** A guild's hall, in the open: its floor, with something of its trade on it and a torch in either corner at the back, and two
+ *  pennants in its colour on the side where one comes in, which is the north. */
 export const guildHall = (colour: string): SetDown[] => [
   { what: 'plinth', x: 0, z: 0 },
   ...[-2.4, 2.4].flatMap((x) => pennantOn(x, -1.8, MADE.plinth[1], colour)),
   { what: 'crate', x: -1, z: 0.7, y: MADE.plinth[1], yaw: 0.5 },
   { what: 'barrel', x: 1.2, z: 0.5, y: MADE.plinth[1] },
+  ...[-2.4, 2.4].map((x): SetDown => ({ what: 'torch', x, z: 1.8, y: MADE.plinth[1] })),
 ];
 
 /** The wall round the Battle Dome: so many panels, each from one pillar to the next, and so many radians of the ring. What is
@@ -217,7 +225,7 @@ const PANELS = 20, EACH = 2 * Math.asin((MADE.ringWall[0] + MADE.ringPillar[0]) 
 const onRing = (panels: number, radius: number = BATTLE_DOME.radius) => ({ x: -Math.sin(panels * EACH) * radius, z: Math.cos(panels * EACH) * radius });
 /** Princess Storm's Battle Dome, about its middle: walls round it, with pillars between them, posts with pennants in place of
  *  the pillars either side of the way in and on the three other sides, and to the west and the east the stand of honour and
- *  the bridge, with the ring free between them */
+ *  the bridge, with the ring free between them. Two torches show the way in, and two stand behind her. */
 export const DOME: SetDown[] = [
   ...Array.from({ length: PANELS }, (_, i) => i + 0.5 - PANELS / 2).map((at): SetDown => (
     { what: 'ringWall', ...onRing(at, BATTLE_DOME.radius * Math.cos(EACH / 2)), yaw: -at * EACH }
@@ -226,6 +234,8 @@ export const DOME: SetDown[] = [
     const spot = { ...onRing(at), yaw: -at * EACH };
     return [-10, -6, 0, 6, 10].includes(at) ? [{ what: 'post', ...spot }, flagOn(spot.x, spot.z, MADE.post[1])] : [{ what: 'ringPillar', ...spot }];
   }),
+  ...[-10, 10].map((at): SetDown => ({ what: 'torch', ...onRing(at, BATTLE_DOME.radius + 1.3) })),
+  ...[-3.2, 3.2].map((x): SetDown => ({ what: 'torch', x, z: 6 })),
   { what: 'duelBridge', x: 4.5, z: 0, yaw: -Math.PI / 2 },
   { what: 'honourStand', x: -4.5, z: 0, yaw: Math.PI / 2 },
 ];
@@ -262,9 +272,9 @@ export const LISTS_WAITING: readonly { x: number; z: number; horse: { x: number;
 ];
 
 /** The camp of whoever lays siege to a stronghold, about its marker, away from the gate that it is before (that is to the
- *  south of it, before it is turned): the tent where crews are hired, and what the engines throw. */
+ *  south of it, before it is turned): the tent where crews are hired, what the engines throw, and a fire. */
 export const SIEGE_TENT: SetDown = { what: 'roundTent', x: -1.5, z: 4, yaw: Math.PI };
-export const SIEGE_CAMP: SetDown[] = [SIEGE_TENT, flagOn(SIEGE_TENT.x, SIEGE_TENT.z, MADE.roundTent[1]), { what: 'shot', x: 2.2, z: 3.2 }];
+export const SIEGE_CAMP: SetDown[] = [SIEGE_TENT, flagOn(SIEGE_TENT.x, SIEGE_TENT.z, MADE.roundTent[1]), { what: 'shot', x: 2.2, z: 3.2 }, { what: 'campfire', x: -3.7, z: 0.4 }];
 
 /** what a market stall has on its counter (components/world/Workplaces.tsx) */
 export const STALL_GOODS: SetDown[] = [

@@ -327,6 +327,91 @@ From `claude/challenge-grounds`. The rules it follows are in `docs/rules/own-pla
 - [ ] Build something between two of the rings, and the race is on the other side of the road.
 - [ ] The gathering race on the second and the fifth: all six markers can be reached in the time, at a run.
 
+## 16. More light: dragon fire, a dark Crypt, flashes, and fires where people are at night
+
+From `claude/more-light`. The rules it follows are in `docs/rules/drawing.md`, "What shines". Nobody has seen any of it drawn, and **nobody has measured the game's lights on a real graphics card yet, so please write down the frame rates below.**
+
+**The frame rate first.** Switch on the display of frames in the options. Look at each of these on "Performance", "Balanced" and "Ultra", with "Firelight" on "Full", and once on "Low":
+
+- [ ] at home at midnight beside a campfire and some torches,
+- [ ] during a dragon's attack, while it breathes and three houses burn,
+- [ ] in the largest room of the Crypt, and at the lake in the Jewel Deeps,
+- [ ] in a raid at night with several crossbowmen, who carry torches,
+- [ ] at Cedric's camp and before the gate of a walled outlaw camp at night.
+
+60 frames a second on "Balanced" is the goal, and it should never fall under 30 on "Performance". If it does, say where, and whether "Firelight: No shadows" or "Low" puts it right. The game should not stop for a moment when a light comes or goes.
+
+**The dragon**
+
+How to see it: at home, with some wooden buildings, write `__kkenv.time = 0` in the browser's console for midnight, and then `__kkSiege.begin()`. (`__kkBlackSiege.begin()` is the black dragon, `__kkSiege.end(true)` ends it.)
+
+- [ ] Before each hit a jet of flames leaves the dragon's mouth, not its neck or its belly, and strikes the roof as that catches. With several houses on fire it goes from one to the next.
+- [ ] The head turns to where the fire goes, and to the right side: not away from it.
+- [ ] The jet lights the ground, the roofs and the dragon's own head, softly up and down again.
+- [ ] The dragon's shadow runs over the land in the moonlight. The same dragon high up on an ordinary night (the "huge shadow") may throw one too.
+- [ ] With only stone buildings it breathes on one of those, and nothing burns.
+
+**The Crypt and the mine**
+
+- [ ] It is dark there, and torches and crystals are what one sees by. One still makes out walls, doorways and foes between two torches, and always sees the next light. **Say if it is too dark or still too light:** it is one line, `ROOFED.crypt` in `src/game/env.ts`.
+- [ ] Torches stand free of the doorways in every room. The large rooms have up to six. In the room of the master of the Crypt they burn redder.
+- [ ] Walking into the mine it gets dark step by step, and light again on the way out.
+- [ ] The Night-Vision Brew helps a great deal down there.
+
+**Flashes**
+
+- [ ] A cannon has fire at its mouth and lights what is near for a moment. The flash is at the end of the barrel. It does not dazzle whoever stands behind the cannon.
+- [ ] A powder barrel, chest, charge or mine set off by night lights the whole yard, with a ball of fire and smoke after it. A shot with powder in it does so where it comes down, stones and bolts do not. Cedric's tower on the fourth challenge ground goes up the same way.
+- [ ] A caster's spell flashes where it breaks. Struck by one yourself, the screen does not go white.
+- [ ] Lightning at night (`__kkenv.raining = true; __kkenv.rain = 1`) comes from one side, with hard shadows for a moment, and the moon's light is back after it without a jump. By day it is as it was.
+- [ ] However many cannons fire, there are never more than three bright flashes in a second.
+- [ ] **With "reduce motion" switched on in the system's settings all flashes are soft and dim:** cannons, charges, spells, lightning, a lightning blade's leap, and the dragon's breath is half as bright. Load the page again after switching it.
+
+**Fires at night**
+
+- [ ] A campfire at Cedric's camp, in the camp of a siege, and in the camps of Richard and Cedric on the challenge grounds. None of them touches a tent, and all can be walked round.
+- [ ] Two torches in every guild's hall, two on either side of the gate of a walled outlaw camp, four at Princess Storm's ring (the duel has room between them), and one beside the flag of a settlement you have founded.
+- [ ] A torch beside John, Richard, Wyeth, Garrick, Torvald and Fenwick, that stands on the ground and not in your way as you talk to them. Build on its spot, and it is gone.
+- [ ] Travelers on the road at night carry a torch in the left hand, if that is free, and so do the raiders' crossbowmen and your own guards with a halberd, a crossbow or no weapon on their rounds. Guards with a shield have no hand for one. **Look at the hand:** the torch goes through its fingers, stands upright, and its flame sits on its end.
+- [ ] A guard throws it away to fight, and has it again afterward. By day nobody has one.
+
+## 17. One realm: walk and ride from place to place
+
+From `claude/one-realm`. The rules it follows are in `docs/rules/realm.md`. **Keep a copy of your save first:** what was built and claimed in the eight worlds moves along with them when an old save is loaded, once and for good. Nobody has seen any of this drawn, and only the original's files show the eight worlds themselves, so look at the edges with care.
+
+**How to see it:** load a game and walk away from the homestead along any road. In the browser's console `__kkcam.position` tells where you are (x to the east, z to the south, in meters from home). The travel map at the signpost shows where everything lies.
+
+**The frame rate and the loading**
+
+- [ ] In the first ten seconds the lands of ten places come one after the other. The picture may stutter a little then, but should never stand still for longer than a blink. Write down how bad it is on a slow machine.
+- [ ] Stand on a hill halfway to the Tourney Grounds and turn round slowly, on "Performance", "Balanced" and "Ultra". Write the frame rates down.
+- [ ] Ride at a gallop for two minutes: no jolt every few seconds as new ground is made.
+- [ ] Riding up to the King's Approach, his castle is there before you can make it out, and does not pop up before your eyes. Going away it stays until the haze has it.
+
+**The open country**
+
+- [ ] Grass, sand and river banks go over into each other softly, and the grass of home is the same as the grass outside: no line at 200 m from the middle, and none at the edge of a world's square.
+- [ ] No gaps or steps in the ground, also far off, and no far trees that stand in the air.
+- [ ] Trees near you are real ones, those far off dark cones. Where the one becomes the other (about 170 m) it should not catch the eye.
+- [ ] You cannot walk into deep water or out to sea. There are three fords, and one bridge on the road to the north-east. Cross that on foot, on horseback and with a cart.
+- [ ] The two wheel ruts of the roads look like earth and lie on the ground, not over or in it. On a road you are faster.
+- [ ] Travelers come along these roads and go on at the forks.
+
+**From one place into the next**
+
+- [ ] Go into each of the eight worlds by its gate. A trail leads over the pass and down to the road there. Say where it goes through a rock, a tree, water, or up a slope you cannot climb: it is found by the game itself.
+- [ ] The mountains of no world stand in another's, or hang over its edge.
+- [ ] "You come to ..." is said once, the first visit brings its gift, and the errand that asks for a visit counts it.
+- [ ] Ride across an edge, push a cart across, take Tam across, lead a prisoner across: all of them stay with you. A horse you leave in the country is still there when you come back.
+- [ ] Buildings and settlements of an old save stand where they stood in their valley, the right way round. So do its fields, its flag, its camp of outlaws.
+- [ ] The Queen's Gardens and the Jewel Deeps can be seen from afar and walked into. The mine is dark, and light again as you come out.
+
+**The gates of the challenge grounds and the maps**
+
+- [ ] Six gates with two blue pennants and torches stand by the road to the Tourney Grounds. The first lets you in, the later ones say what opens them. Going home from one you come back out at that gate; if you came by the travel map, you go home.
+- [ ] The round map shows river, roads, woods and shore as you go, and home's bead on its ring. The large map shows the country round you.
+- [ ] The travel map shows every place where it really is, and the names can be read in all eight styles, also on a phone.
+
 ## Mended while testing
 
 Nothing yet.

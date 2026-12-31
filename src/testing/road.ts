@@ -2,11 +2,12 @@
 import { combatState, useEnemyStore } from '@/game/combat';
 import { resolveEnemyKill } from '@/game/combat/kill';
 import { DECK } from '@/game/encounters/deck';
+import { roadWays } from '@/game/data/road';
 import { stepRoads } from '@/game/encounters/director';
 import { useRoad } from '@/game/encounters/folk';
 import { Scene } from '@/game/encounters/scene';
 import type { Berth } from '@/game/encounters/types';
-import { alongWay, waysIn } from '@/game/encounters/ways';
+import { alongWay } from '@/game/encounters/ways';
 import { worldEnv } from '@/game/env';
 import { yawTo } from '@/game/facing';
 import { playerState } from '@/game/playerState';
@@ -18,11 +19,11 @@ import { begin, game } from './session';
 
 /** a spot on the road well away from the homestead, with road on either side of it */
 export const onTheRoad = (): Berth => {
-  const way = [...waysIn(null)].sort((a, b) => b.length - a.length)[0];
+  const way = [...roadWays()].sort((a, b) => b.length - a.length)[0];
   for (let s = 0; ; s += 3) {
     const at = alongWay(way, s);
     if (!at) throw new Error('no road out there');
-    if (Math.hypot(at.x, at.z) > 70 && Math.max(Math.abs(at.x), Math.abs(at.z)) < 140) return at;
+    if (Math.hypot(at.x, at.z) > 70 && Math.max(Math.abs(at.x), Math.abs(at.z)) < 112) return at;
   }
 };
 

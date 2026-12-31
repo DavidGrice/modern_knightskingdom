@@ -46,17 +46,18 @@ const group = (x: number, z: number, of: SetDown[]): Setting => ({ x, z, y: 0, o
 /** a pennant on either side of the road */
 const pennants = (z: number, colour: string): Setting => group(0, z, [-7.4, 7.4].flatMap((x) => pennantOn(x, 0, 0, colour)));
 
-/** Richard's camp, as he has one wherever he is: a knight's tent that is open to the north, and stores */
+/** Richard's camp, as he has one wherever he is: a knight's tent that is open to the north, a fire before it, and stores */
 const richardsCamp = (x: number, z: number, more: SetDown[] = []): Setting => group(x, z, [
   { what: 'roundTent', x: 0, z: 0, yaw: Math.PI },
   { what: 'crate', x: 2.4, z: -0.4, yaw: 0.3 }, { what: 'barrel', x: 2.3, z: 1.2 }, { what: 'barrel', x: 3.4, z: 1, yaw: 0.5 },
-  { what: 'weaponRail', x: -2.6, z: 0.2 },
+  { what: 'weaponRail', x: -2.6, z: 0.2 }, { what: 'campfire', x: 0.6, z: -4 },
   ...pennantOn(-1.9, -1.7, 0, FESTIVE.blue), ...more,
 ]);
 /** ...and one of Cedric's */
 const cedricsCamp = (x: number, z: number): Setting => group(x, z, [
   { what: 'tent', x: 0, z: 0, yaw: Math.PI, colour: FESTIVE.red }, { what: 'tent', x: -4.4, z: 0.9, yaw: Math.PI - 0.35, colour: FESTIVE.red },
   { what: 'crate', x: 2.6, z: 0.4, yaw: 1.1 }, { what: 'barrel', x: 2.7, z: 2.4 }, { what: 'barrel', x: 4.4, z: 1.5, yaw: 0.6 },
+  { what: 'campfire', x: -1.6, z: -3.6 },
   ...pennantOn(2.2, -2.2, 0, FESTIVE.red),
 ]);
 

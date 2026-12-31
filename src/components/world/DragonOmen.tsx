@@ -42,6 +42,8 @@ export interface DragonRig {
   wingR: THREE.Group;
   tail: THREE.Group;
   head: THREE.Group;
+  /** where its fire comes from: before the end of its snout, and it goes wherever the head turns */
+  mouth: THREE.Object3D;
 }
 
 type DragonVariant = 'green' | 'black';
@@ -132,8 +134,13 @@ export function loadDragonRig(variant: DragonVariant = 'green'): Promise<DragonR
       bH.getCenter(new THREE.Vector3()).x,
       bH.getCenter(new THREE.Vector3()).y,
       Math.abs(bH.min.z - center.z) < Math.abs(bH.max.z - center.z) ? bH.min.z : bH.max.z);
-    const head = hang(heads, headRoot);
+    const head = hang(heads, headRoot), mouth = new THREE.Object3D();
+    if (heads.length) mouth.position.set(0, 0, (bH.min.z + bH.max.z - 2 * headRoot.z) * 1.05);
+    head.add(mouth);
     for (const m of byBone.get('body') ?? []) inner.add(m.clone());
+    // The moon throws its shadow over the land. It catches none itself: it is high over whatever throws any, and lamps are to
+    // take it for one of those that do not (lib/shining.ts, "takeTurns").
+    for (const m of meshesOf(inner)) Object.assign(m, { castShadow: true, receiveShadow: false });
 
     // upright + wingspan normalization + center (model-up is -Y)
     const root = new THREE.Group();
@@ -145,7 +152,7 @@ export function loadDragonRig(variant: DragonVariant = 'green'): Promise<DragonR
     const s = WINGSPAN / span;
     holder.scale.setScalar(s);
     root.add(holder);
-    return { root, wingL, wingR, tail, head };
+    return { root, wingL, wingR, tail, head, mouth };
   });
   rigPromises[variant] = promise;
   return promise;

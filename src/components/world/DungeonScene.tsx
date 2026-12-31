@@ -3,13 +3,14 @@
 // stone walls (the same real stonewall model the build menu uses, just placed
 // directly rather than through the player's build economy — this is
 // environment generation, not a player-owned structure) plus a floor of
-// flags (game/brickwork/floors.ts) and a torch or two per room. Enemies aren't rendered here at all — they're
+// flags (game/brickwork/floors.ts) and torches in each room (game/cryptTorches.ts). Enemies aren't rendered here at all — they're
 // just ordinary entries in useEnemyStore, already rendered by Enemies.tsx
 // regardless of where in the world they are, exactly like every other
 // location-agnostic list (buildings, blueprints) this project already relies on.
 import { useMemo, useRef, useState, Suspense } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { torchesOf } from '@/game/cryptTorches';
 import { dungeonState, type DungeonRoom } from '@/game/dungeon';
 import { cryptFloor, plotsOf } from '@/game/brickwork/floors';
 import { standsAt } from '@/game/data/buildables';
@@ -167,12 +168,11 @@ export default function DungeonScene() {
       {layout.rooms.map((room) => (
         <group key={room.index}>
           <Suspense fallback={null}>
-            <group position={[room.cx - ox - room.halfX + 1.4, 0, room.cz - oz - room.halfZ + 1.4]}>
-              <Torch />
-            </group>
-            <group position={[room.cx - ox + room.halfX - 1.4, 0, room.cz - oz + room.halfZ - 1.4]}>
-              <Torch />
-            </group>
+            {torchesOf(room).map(([x, z]) => (
+              <group key={`${x} ${z}`} position={[room.cx - ox + x, 0, room.cz - oz + z]}>
+                <Torch light={room.isBoss ? LIGHTS.dreadTorch : LIGHTS.torch} />
+              </group>
+            ))}
           </Suspense>
           {room.objective === 'retrieve' && <RelicMarker room={room} ox={ox} oz={oz} />}
           {room.objective === 'escort' && <CaptiveFigure room={room} ox={ox} oz={oz} />}

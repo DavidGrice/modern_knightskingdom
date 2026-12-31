@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { audio } from '@/lib/audio';
 import { shotAt } from '@/testing/siege';
 import { newEngine } from './engines';
-import { burst, fireEngine, letFly, ramCheck, reloading, stepShots, useSiegeStore } from './siege';
+import { flashesIn, type FlashKind } from './flashes';
+import { burst, detonate, fireEngine, letFly, ramCheck, reloading, stepShots, useSiegeStore } from './siege';
 import { KEEP_SOCKETS } from './data/keep';
 import { useGameStore } from './store/gameStore';
 import { runSessionResetHooks } from './store/sessionHooks';
@@ -51,6 +52,24 @@ describe('the sound of a siege blow', () => {
       burst(shotAt(3, 4, { load: { type, nth: 0, scale: 1, look: 0, swing: 0 } }));
       expect(placed, type).toEqual([`${heard}@3,4`]);
     }
+  });
+
+  it('goes up in fire if there is powder in it, and so does what a cannon is loaded with', () => {
+    const lit = (kind: FlashKind) => flashesIn(null, kind).map(({ x, z }) => [x, z]);
+    for (const [type, fire] of [['oc4801', false], ['oc6096-4', false], ['oc6096b3', true], ['cannon', true]] as const) {
+      runSessionResetHooks();
+      burst(shotAt(3, 4, { load: { type, nth: 0, scale: 1, look: 0, swing: 0 } }));
+      expect(lit('burst'), type).toEqual(fire ? [[3, 4]] : []);
+    }
+    letFly(newEngine('oc6096-4', { x: 7, y: 0, z: -3 }, 0), { byPlayer: false });
+    expect(lit('muzzle')).toEqual([]);
+    letFly(newEngine('cannon', { x: 7, y: 0, z: -3 }, 0), { byPlayer: false });
+    // (before the cannon, which looks to the north)
+    const [[x, z]] = lit('muzzle');
+    expect([Math.abs(x - 7) < 0.5, z < -3, z > -7]).toEqual([true, true, true]);
+    useGameStore.setState({ buildings: [], notify: () => {} } as never);
+    detonate({ id: 'c1', type: 'l248901', x: 30, z: 30, rot: 0, built: 1 } as PlacedBuilding);
+    expect(lit('charge')).toEqual([[30, 30]]);
   });
 
   it('comes when it has left its arm, and not before: from an engine down in a pit, too', () => {

@@ -5,12 +5,14 @@ import { meshesOf } from '@/lib/meshesOf';
 import { turned } from '@/lib/rig/clips';
 import { standard, type Kind, type Plan } from '@/game/crafting/designs';
 import type { Metal } from '@/game/crafting/materials';
+import { worldEnv } from '@/game/env';
 import { useGameStore } from '@/game/store/gameStore';
 import { BURDENS } from '@/lib/rig/stances';
 import { bareRig } from '@/testing/figure';
 import { mountScene, type Mounted } from '@/testing/scene';
 import LoadoutGear from './LoadoutGear';
 
+vi.mock('@react-three/drei', () => { const strip = new THREE.Texture(); return { useTexture: () => strip }; });
 vi.mock('@/lib/rig/moulds', async () => (await import('@/testing/scene')).moulds);
 vi.mock('@/game/models', async () => (await import('@/testing/models')).models);
 
@@ -54,6 +56,24 @@ describe('LoadoutGear', () => {
     expect(await hung({ loadout: 'sword_shield', tier: 'crested' })).toEqual({ right: ['silver greatsword'], left: ['lionshield'] });
     expect(await hung({ loadout: 'halberd', tier: 'legendary' })).toEqual({ right: ['gold halberd'] });
     expect(await hung({ loadout: 'bow', tier: 'crested' })).toEqual({ right: ['crossbow', 'bolt'] });
+  });
+
+  it('a guard on his rounds has a torch at night in a hand that is free, held out before him, and its flame upright; none by day', async () => {
+    const torchOf = (rig: ReturnType<typeof bareRig>) => rig.grips.left.getObjectByName('a torch in the hand');
+    worldEnv.night = 1;
+    expect(torchOf(await mount({ loadout: 'sword_shield', torch: true }))).toBeUndefined();
+    expect(torchOf(await mount({ loadout: 'halberd' }))).toBeUndefined();
+    const rig = bareRig(), carry = vi.spyOn(rig.animator, 'carry');
+    await mount({ loadout: 'halberd', torch: true }, rig);
+    expect(carry.mock.lastCall).toEqual([BURDENS.torch]);
+    rig.joints.body.rotation.set(0.6, 1, 0.4);
+    await world!.frames(2);
+    rig.group.updateMatrixWorld(true);
+    const flame = torchOf(rig)!.getObjectByName('shine')!.parent!;
+    expect(new THREE.Vector3(0, 1, 0).applyQuaternion(flame.getWorldQuaternion(new THREE.Quaternion())).y).toBeCloseTo(1, 6);
+    worldEnv.night = 0;
+    await world!.frames(2);
+    expect([torchOf(rig), carry.mock.lastCall]).toEqual([undefined, [null]]);
   });
 
   it('bare-handed with no loadout: an ordinary villager, or a defender not yet armed', async () => {

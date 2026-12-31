@@ -49,5 +49,7 @@ const OUT: Turn = [0, 0, 10];
 export const BURDENS = {
   bow: { arm: OUT, hand: [0, 0, -10], known: /longbow/, round: 0 },
   lion: { arm: OUT, hand: [0, 0, -10], known: /shield/, round: 90 },
+  /** (no animation was made for somebody with a light in that hand) */
+  torch: { arm: OUT, hand: [0, 0, -10], known: /(?!)/, round: 0 },
   bull: { arm: OUT, hand: [0, 0, -100], known: /shield/, round: 0 },
 } as const satisfies Record<string, Burden>;

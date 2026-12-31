@@ -12,8 +12,9 @@ import { labExplosive } from './data/labCapabilities';
 import { BUILDABLE_BY_ID, labAssetId } from './data/buildables';
 import { engineOf } from './data/engines';
 import { engineAt, engineAtWork, flyOn, loaded, loose, SHOT_R, type EngineAtWork, type Shot, type Spot } from './engines';
+import { flash } from './flashes';
 import type { Mark } from './foesEngines';
-import { homeGroundY } from './ground';
+import { groundYIn, homeGroundY } from './ground';
 import { destinationFloorAt } from './playerPhysics/floor';
 import { siteGate, siteMaxHp, siteSocketWorld, siteSockets, siteStands, sitesIn } from './sites/sites';
 import { isBuilt, isDoorLike, standsOpen, type PlacedBuilding } from './types';
@@ -79,6 +80,7 @@ export function letFly(e: EngineAtWork, whose: Pick<EngineShot, 'byPlayer' | 'wo
   const shot: EngineShot = { id: shotSeq++, ...loose(e, aim), ...whose };
   useSiegeStore.setState(({ shots }) => ({ shots: [...shots, shot] }));
   audio.playAt(LETS_GO[loadIs(shot.load)], e.x, e.z, 0.9);
+  if (loadIs(shot.load) === 'missile') flash('muzzle', shot.pos, shot.world ?? null); // (the only one there is powder behind)
 }
 
 /** G-16b · when each siege copy last loosed (ms by the game's clock), and whose the shot was: it reloads before the next */
@@ -152,12 +154,16 @@ export function stepShots(): void {
   }
 }
 
+/** what of all that is thrown has powder in it, and goes up in fire where it comes down: stones and bolts do not */
+const POWDER: ReadonlySet<Load> = new Set<Load>(['missile', 'barrel']);
+
 /** Bursts a shot where it is: splash damage to enemies AND any building caught in the
  *  blast (an engine doesn't discriminate — mind where you aim it). G-11 · one
  *  it leaves standing it throws flat (combat/knockdown.ts), as a charge does. */
 export function burst(shot: EngineShot) {
   useSiegeStore.setState(({ shots }) => ({ shots: shots.filter((other) => other.id !== shot.id) }));
   const { x, y, z } = shot.pos, st = useGameStore.getState();
+  if (POWDER.has(loadIs(shot.load))) flash('burst', shot.pos, shot.world ?? null);
   audio.playAt(loadIs(shot.load) === 'bolt' ? 'thud' : 'explosion', x, z, 0.85);
   if (shot.mark) {
     const { id, keep, cause } = shot.mark, harm = shot.mark.harm * st.gifts.harmTimes;
@@ -185,6 +191,7 @@ export function burst(shot: EngineShot) {
   const tower = towerType(world);
   if (tower && strikeTower(tower, x, y, z, world, TOWER_BLAST, TOWER_BLOW) === 'down') {
     audio.play('explosion', 1);
+    flash('charge', { x: towerState.x, y: towerState.y + 1.5, z: towerState.z }, world);
     st.notify("Cedric's attack tower falls, and its bomb goes off!", true, 'flame');
     if (shot.byPlayer) st.addXp('combat', 25);
   }
@@ -214,6 +221,7 @@ export function detonate(charge: PlacedBuilding) {
   const { x, z } = charge;
   const world = charge.world ?? null; // it harms nothing in any other (burst's own note)
   audio.play('explosion', 1);
+  flash('charge', { x, y: (charge.y ?? groundYIn(world, x, z)) + 0.6, z }, world);
   // said first, so that it comes before the line for each enemy it fells
   st.notify('The charge goes off!', true, 'flame');
   for (const e of foesIn(world)) {

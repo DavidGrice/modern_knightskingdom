@@ -46,6 +46,9 @@ const STAYS = 1.25;
 /** how long the making of pieces may take in one picture (ms); one is made in any case */
 const BUDGET = 4;
 
+/** how far one has to go from where there was nothing left to make for it to be looked up again (metres) */
+const LOOKS_AGAIN = 6;
+
 interface Tile { px: number; pz: number; level: number; ground: THREE.Mesh | null; made: boolean }
 /** how far (x, z) is from a piece; 0 within it */
 const farFromTile = ({ px, pz }: Tile, x: number, z: number): number => {
@@ -59,7 +62,7 @@ export function levelFor(far: number, now: number): number {
 }
 
 /** Earth, for the roads: laid over whatever ground is as high as it. */
-const EARTH = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+export const EARTH = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 /** What a tree looks like from afar: a dark cone, which close by is hidden in the tree itself. It is as large as that is at the
  *  size of a brick, stands on the ground, and has no floor. */
 const LEAF = new THREE.MeshLambertMaterial({ color: '#2c6b2a' });
@@ -77,17 +80,22 @@ export class Made {
   private readonly woods = this.tiles.filter(({ px, pz }) => px % TOGETHER === 0 && pz % TOGETHER === 0)
     .map(({ px, pz }) => ({ px, pz, x: REACH.x0 + (px + TOGETHER / 2) * WIDE, z: REACH.z0 + (pz + TOGETHER / 2) * WIDE, meshes: null as THREE.InstancedMesh[] | null }));
 
+  /** where the player was when there was nothing left to make */
+  private done: { x: number; z: number } | null = null;
+
   constructor(private readonly water: THREE.Material) {
     this.group.matrixAutoUpdate = false;
   }
 
   /** The player is at (x, z): makes what is most missing, for `ms` at the most. Whether there is anything left to make. */
   follow(x: number, z: number, ms = BUDGET): boolean {
+    if (this.done && Math.hypot(x - this.done.x, z - this.done.z) < LOOKS_AGAIN) return false;
+    this.done = null;
     for (const wood of this.woods) for (const mesh of wood.meshes ?? []) mesh.visible = Math.hypot(wood.x - x, wood.z - z) < WOODS_SEEN;
     const till = performance.now() + ms;
     for (let first = true; first || performance.now() < till; first = false) {
       const next = this.next(x, z);
-      if (!next) return false;
+      if (!next) { this.done = { x, z }; return false; }
       next();
     }
     return true;

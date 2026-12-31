@@ -64,6 +64,7 @@ export function berthNear(world: string | null, [min, max]: readonly [number, nu
   const ahead = (at: Spot) => -(at.x - playerState.x) * Math.sin(playerState.yaw) - (at.z - playerState.z) * Math.cos(playerState.yaw);
   const berths: { at: Berth; order: number }[] = [];
   for (const way of waysIn(world)) {
+    if (!comesBy(way, max)) continue;
     for (let s = rnd() * STEP, long = lengthOf(way); s < long; s += STEP) {
       const at = alongWay(way, s);
       if (at && good(at)) berths.push({ at: rnd() < 0.5 ? at : reversed(at), order: rnd() + (ahead(at) > 0 ? 0.4 : 0) });
@@ -79,6 +80,13 @@ export function berthNear(world: string | null, [min, max]: readonly [number, nu
   }
   berths.sort((a, b) => b.order - a.order);
   return berths.find(({ at }) => standable(world, at) && unseen(world, at) && fit(at))?.at ?? null;
+}
+
+/** whether a way has any chance of coming within so many metres of the player: the realm has miles of them */
+function comesBy(way: readonly Spot[], far: number): boolean {
+  let [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity];
+  for (const { x, z } of way) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+  return playerState.x > x0 - far && playerState.x < x1 + far && playerState.z > z0 - far && playerState.z < z1 + far;
 }
 
 /** the farthest spot straight on from here, up to `most` metres, that one can walk to */
