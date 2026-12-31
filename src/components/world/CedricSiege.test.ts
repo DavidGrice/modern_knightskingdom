@@ -100,6 +100,20 @@ describe("the engines of Cedric's war party", () => {
     expect(useGameStore.getState().chronicle.map(({ kind }) => kind)).toEqual(['cedricRouted']);
   });
 
+  it('go on while the player is away, unseen, and their time runs out there too', async () => {
+    const shown = () => { const all: boolean[] = []; drawn(CATAPULT)?.traverseAncestors(({ visible }) => { all.push(visible); }); return all.length > 0 && all.every((is) => is); };
+    await pass(4);
+    expect(shown()).toBe(true);
+    await mounted.change(() => useGameStore.setState({ destination: 'kings_approach' }));
+    await pass(20);
+    expect([shown(), thrown.length]).toEqual([false, 4]);
+    await pass(47);
+    expect(cedricWarState.active).toBe(false);
+    await mounted.change(() => useGameStore.setState({ destination: null }));
+    await pass(1);
+    expect([cedricWarState.active, drawn(CATAPULT)]).toEqual([false, undefined]);
+  });
+
   it('go in the night when the player is knocked out, and nobody has beaten him then', async () => {
     const day = worldEnv.dayCount, gold = useGameStore.getState().inventory.gold ?? 0;
     combatState.iframeUntil = 0;

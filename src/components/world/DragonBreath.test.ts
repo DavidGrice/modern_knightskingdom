@@ -1,5 +1,5 @@
 // A dragon over the homestead: its fire comes out of its mouth and is there as the roof catches, it lights what is under it, and it
-// throws a shadow.
+// throws a shadow. And while the player is away it goes on, as a raid does.
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createElement as h, type ReactNode } from 'react';
 import * as THREE from 'three';
@@ -7,6 +7,7 @@ import { dragonAir } from '@/game/dragonAir';
 import { BREATH_SECONDS, FLIES, TONGUES } from '@/game/dragonBreath';
 import { GREEN_DRAGON } from '@/game/dragonSiegeConfig';
 import { LIGHTS } from '@/game/data/lights';
+import { useBoltStore } from '@/game/combat';
 import { useGameStore } from '@/game/store/gameStore';
 import { audio } from '@/lib/audio';
 import { isFlame } from '@/lib/flames';
@@ -97,6 +98,31 @@ it('it turns its head to where it breathes', async () => {
   // (flying round it, it has the roof to its side)
   const flies = new THREE.Vector3(-g.z, 0, g.x);
   expect(there.angleTo(roof)).toBeLessThan(flies.angleTo(roof));
+});
+
+it('it flies on and burns while the player is away, unseen and unheard, and is gone when its time is up', async () => {
+  await world.frames(10);
+  vi.mocked(audio.play).mockClear();
+  vi.mocked(audio.playAt).mockClear();
+  const was = dragon(), seen = () => { let all = true; jet().traverseAncestors((one) => { all &&= one.visible; }); return all; };
+  expect(seen()).toBe(true);
+  await world.change(() => useGameStore.setState({ destination: 'kings_approach' }));
+  // (what the player shoots at there is not it, wherever that is)
+  useBoltStore.setState({ bolts: [{ id: 1, hostile: false, pos: dragon() }] as never });
+  await world.frames(150);
+  expect([seen(), siege().active, dragonAir.busy, dragonAir.hostile]).toEqual([false, true, true, true]);
+  expect(dragon().distanceTo(was)).toBeGreaterThan(10);
+  expect(useGameStore.getState().buildingHp.hall).toBe(34);
+  expect(useBoltStore.getState().bolts.length).toBe(1);
+  // (one of the guards at home hits it)
+  dragonAir.hit!("Tam's arrow");
+  await world.frames(50 * 30);
+  expect([siege().active, dragonAir.busy, dragonAir.hostile, useGameStore.getState().dragonSieges]).toEqual([false, false, false, 1]);
+  expect(vi.mocked(audio.play).mock.calls.filter(([sound]) => sound === 'horn' || sound === 'thud')).toEqual([]);
+  await world.change(() => useGameStore.setState({ destination: null }));
+  await world.frames(30);
+  expect(siege().active).toBe(false);
+  useBoltStore.setState({ bolts: [] });
 });
 
 it('it throws a shadow, and catches none', () => {

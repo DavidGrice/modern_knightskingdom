@@ -11,7 +11,6 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 - A single model file that is missing or broken takes the whole world away behind an error card, instead of only that one thing. (`stacks/GameScreen.tsx`, `game/models.ts`)
 - Villagers and the merchant walk straight through walls and shut gates when they find no way round. (`nav/steering.ts`, `villagerRoutine.ts`, `world/Merchant.tsx`)
 - At a challenge ground, one press of the action key a step too far from a cannon or a person sends you home at once, in the middle of the challenge. (`interaction/findTarget.ts`)
-- If you leave home during a dragon's attack, the dragon hangs frozen in the sky, the villagers keep hiding, and the attack starts over when you return. (`world/DragonSiegeController.tsx`)
 - When you take away a lower piece, what stood on it stays hanging in the air. (`slices/buildSlice.ts`)
 - With a controller you cannot get through the main menu, the options or the making of a knight. (`fps/GamepadMenuController.tsx`)
 - Large castle parts that should be earned at the workshop, engines among them, are also in the build list as "Castle Piece 24×21" and the like, for 6 stone each. (`data/bricks.generated.json`, `lib/setBuild.ts`)

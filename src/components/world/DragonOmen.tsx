@@ -237,10 +237,12 @@ export default function DragonOmen() {
     }
   });
 
-  if (!active || destination) return null;
+  if (!active) return null;
   return (
-    <Suspense fallback={null}>
-      <DragonFlight onDone={() => { dragonAir.busy = false; setActive(false); }} />
-    </Suspense>
+    <group visible={!destination}>
+      <Suspense fallback={null}>
+        <DragonFlight onDone={() => { dragonAir.busy = false; setActive(false); }} />
+      </Suspense>
+    </group>
   );
 }

@@ -130,7 +130,7 @@ export default function CedricSiege() {
       true,
       'bull',
     );
-    audio.play('horn', 0.8);
+    if (!st.destination) audio.play('horn', 0.8);
   };
   endRef.current = end;
   useEffect(() => {
@@ -247,6 +247,6 @@ export default function CedricSiege() {
     }
   });
 
-  if (!active || destination) return null;
-  return <WarParty onDone={end} />;
+  if (!active) return null;
+  return <group visible={!destination}><WarParty onDone={end} /></group>; // (it goes on while the player is away, as a raid does)
 }

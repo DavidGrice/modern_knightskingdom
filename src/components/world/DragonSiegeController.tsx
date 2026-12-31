@@ -77,6 +77,7 @@ function SiegeFlight({ cfg, hitsToRout, onDone }: { cfg: DragonSiegeConfig; hits
     const st = useGameStore.getState();
     t.current += dt;
     if (t.current >= SIEGE_SECONDS) { finish(false); return; }
+    const away = !!st.destination; // (as a raid does, it goes on without the player, who neither hears nor shoots it from there)
 
     // low menacing circles over the homestead, dipping between passes
     const a = t.current * cfg.orbitRate;
@@ -107,7 +108,7 @@ function SiegeFlight({ cfg, hitsToRout, onDone }: { cfg: DragonSiegeConfig; hits
     if (breathCd.current <= FLIES && !breath.current && !aimed.current) {
       aimed.current = true;
       breath.current = { t: 0, over: takeAim(fire.current) };
-      audio.playAt('flame', g.position.x, g.position.z, 1);
+      if (!away) audio.playAt('flame', g.position.x, g.position.z, 1);
     }
     if (breathCd.current <= 0) {
       breathCd.current = cfg.breathEvery;
@@ -131,13 +132,13 @@ function SiegeFlight({ cfg, hitsToRout, onDone }: { cfg: DragonSiegeConfig; hits
     // the player's bolts below, and a defender's arrows (G26)
     cfg.air.hit = (source: string) => {
       hits.current += 1;
-      audio.play('thud', 0.9);
+      if (!away) audio.play('thud', 0.9);
       if (hits.current >= hitsToRout) { finish(true); return; }
       st.notify(cfg.lines.struck(source, hits.current, hitsToRout), true, 'crossbow');
     };
 
     // counterplay: any bolt/arrow of the player's passing near the beast stings it
-    for (const b of playersShots()) {
+    if (!away) for (const b of playersShots()) {
       const d = Math.hypot(b.pos.x - g.position.x, b.pos.y - g.position.y, b.pos.z - g.position.z);
       if (d < 4.5) {
         useBoltStore.getState().remove(b.id);
@@ -202,7 +203,7 @@ export default function DragonSiegeController({ config: cfg }: { config: DragonS
     st.notify(routed ? cfg.lines.routed : cfg.lines.sated, true, 'flame');
     if (drop) st.notify(`The dragon left ${aName(ITEMS[drop].name)} behind. It is yours now!`, true);
     if (routed) st.winDrawing(cfg.boss);
-    audio.play('horn', 0.8);
+    if (!st.destination) audio.play('horn', 0.8);
   };
   endRef.current = end;
 
@@ -260,10 +261,12 @@ export default function DragonSiegeController({ config: cfg }: { config: DragonS
     }
   });
 
-  if (!active || destination) return null;
+  if (!active) return null;
   return (
-    <Suspense fallback={null}>
-      <SiegeFlight cfg={cfg} hitsToRout={hitsToRoutRef.current} onDone={end} />
-    </Suspense>
+    <group visible={!destination}>
+      <Suspense fallback={null}>
+        <SiegeFlight cfg={cfg} hitsToRout={hitsToRoutRef.current} onDone={end} />
+      </Suspense>
+    </group>
   );
 }

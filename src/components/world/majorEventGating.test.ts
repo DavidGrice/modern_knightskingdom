@@ -251,7 +251,7 @@ describe('the dragon sieges, as they were gated before the arbiter', () => {
         const over = (routed: boolean) => {
           const s = siege(cfg);
           s.frame();
-          (s.frame() as ReactElement<{ children: ReactElement<{ onDone: (routed: boolean) => void }> }>).props.children.props.onDone(routed);
+          (s.frame() as ReactElement<{ children: ReactElement<{ children: ReactElement<{ onDone: (routed: boolean) => void }> }> }>).props.children.props.children.props.onDone(routed);
         };
         over(false);
         expect([drawings(), game().inventory.star_bar]).toEqual([[], undefined]);
