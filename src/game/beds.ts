@@ -36,6 +36,8 @@ export function bedFor(who: Villager, { buildings, villagers }: { buildings: rea
 /** how high one lies in a bed, on four plates, and how thick the board at its head is (data/hallBuilds.ts's BED); and half of
  *  how thick somebody is who lies there */
 const MATTRESS = 4 * PLATE_UNITS * UNIT, BOARD = STUD_UNITS * UNIT, HALF_THICK = 0.17;
+/** ...and in a tent on its floor, on what lies there, with their head at the cloth behind */
+const FLOOR = 2 * PLATE_UNITS * UNIT;
 /** how tall they are with something on their head, and what is left free of a long bed at that end (metres) */
 const LONG = 44 * UNIT, FREE = 0.2;
 
@@ -43,7 +45,7 @@ const LONG = 44 * UNIT, FREE = 0.2;
  *  of how thick they are, and how the bed is turned. They lie on their back with their head to the back of it. */
 export function lyingIn(b: PlacedBuilding): { x: number; y: number; z: number; turn: number } {
   const straw = isHut(b) && INTERIORS[b.type].furniture.find(({ what }) => what === 'pallet');
-  const [, high, deep] = straw ? sizeOf('pallet') : [0, MATTRESS, BUILDABLE_BY_ID[b.type].size[2]], board = straw ? 0 : BOARD;
+  const [, high, deep] = straw ? sizeOf('pallet') : [0, b.type === 'tent' ? FLOOR : MATTRESS, BUILDABLE_BY_ID[b.type].size[2]], board = straw ? 0 : BOARD;
   const feet = board + LONG + Math.min(FREE, (deep - board - LONG) / 2) - deep / 2, y = high + HALF_THICK;
   if (!straw) {
     const at = standsAt(b);

@@ -6,9 +6,13 @@ import { Button, Card, Line, Part } from '@/components/ui/kit';
 import { ENDINGS } from '@/game/data/endings';
 import { HIDEOUT_AT } from '@/game/data/hideouts';
 import { HELD_BY, HOLDS_MARK, LEANS } from '@/game/data/war';
+import { giverInSentence } from '@/game/data/npcs';
+import { grows, PHASES } from '@/game/data/phases';
+import { SETTLEMENTS } from '@/game/data/settlements';
 import { livesIn } from '@/game/data/villagers';
 import { worldEnv } from '@/game/env';
-import { garrisonOf, HOLDS_FOR, isFree, isWounded, nameOfPlace } from '@/game/garrisons';
+import { garrisonOf, holdsFor, isFree, isWounded, nameOfPlace } from '@/game/garrisons';
+import { nextPhase, whatItIs } from '@/game/growing';
 import { TAX_COOLDOWN_MS } from '@/game/store/constants';
 import { useGameStore, type GameState } from '@/game/store/gameStore';
 import type { Settlement } from '@/game/types';
@@ -24,11 +28,20 @@ export function earns(s: Settlement, now: number): string {
   return left > 0 ? `There is gold to collect in ${minutes(left)}.` : 'There is gold to collect.';
 }
 /** how it is with it: safe, surrounded, or lost */
-export function standsHow({ siege, lost }: Settlement, day: number): string {
+export function standsHow(world: string, s: Settlement, day: number): string {
+  const { siege, lost } = s;
   if (lost) return 'It is lost. Go there and take it back.';
   if (!siege) return 'It is safe.';
-  const left = HOLDS_FOR - (day - siege.day);
+  const left = holdsFor(world, s) - (day - siege.day);
   return `Raiders have surrounded it. ${left > 1 ? `It is lost in ${counted(left, 'day')} if nobody drives them off.` : 'It is lost by midnight if nobody drives them off.'}`;
+}
+
+/** what comes of it next */
+export function growsHow(world: string, s: Settlement): string {
+  const next = nextPhase(world, s), giver = giverInSentence(SETTLEMENTS[world].giver);
+  if (s.growing) return `They are building. It will be ${PHASES[s.growing.to].name} by tomorrow, if the raiders leave them in peace.`;
+  if (next) return `It can become ${next.phase.name}. Talk to ${giver} there.`;
+  return s.growthTier ? 'It is as large as it can be for now.' : `It is small still. ${capital(giver)} has errands for you that will help it along.`;
 }
 
 function OneSettlement({ world, st }: { world: string; st: Pick<GameState, 'settlements' | 'villagers'> }) {
@@ -36,7 +49,8 @@ function OneSettlement({ world, st }: { world: string; st: Pick<GameState, 'sett
   return (
     <Card title={capital(nameOfPlace(world))}>
       <ul>
-        <Line mark={isFree(s) ? 'flag' : 'warn'} name={isFree(s) ? 'Yours' : s.lost ? 'Taken' : 'Under siege'} words={standsHow(s, day)} />
+        <Line mark={isFree(s) ? 'flag' : 'warn'} name={isFree(s) ? 'Yours' : s.lost ? 'Taken' : 'Under siege'} words={standsHow(world, s, day)} />
+        {grows(world) && <Line mark="keep" name={capital(whatItIs(world, s))} words={growsHow(world, s)} />}
         <Line mark="people" name="Who lives there" words={folk.length ? `${listed(folk.map(({ name }) => name))}.` : 'Nobody.'} much={folk.length} />
         <Line
           mark="shield" name="Who guards it" much={guards.length}

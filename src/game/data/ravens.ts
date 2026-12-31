@@ -1,7 +1,7 @@
 // What a raven can bring word of, and how: each kind a row here, its name in RavenKind (types/world.ts), and one `sendRaven` where
 // it happens. A raven comes from where the player is not, so it says where that is, and what there is to do about it, if anything.
 import type { MarkName } from '@/lib/marks';
-import { capital, inSentence } from '@/lib/words';
+import { capital, counted, inSentence } from '@/lib/words';
 import type { Raven, RavenKind } from '../types';
 import { WORLD_DESTINATION_BY_ID } from './worlds';
 
@@ -18,9 +18,10 @@ export const RAVENS: Readonly<Record<RavenKind, Told>> = {
   caravan: { mark: 'cart', words: (r) => `Your caravan to ${at(r)} has arrived. You can collect its gold there, or where it came from.` },
   held: { mark: 'shield', words: (r) => `${who(r)} attacked ${at(r)}, and your guards there beat them back.` },
   pressed: { mark: 'shield', words: (r) => `${who(r)} attacked ${at(r)}. Your guards there beat them back, but some of them are wounded.` },
-  besieged: { mark: 'warn', grave: true, words: (r) => `${who(r)} have surrounded your settlement at ${at(r)}. It pays you nothing until you go there and drive them off. If nobody does in two days, it is lost.` },
+  besieged: { mark: 'warn', grave: true, words: (r) => `${who(r)} have surrounded your settlement at ${at(r)}. It pays you nothing until you go there and drive them off. If nobody does in ${counted(r.days ?? 2, 'day')}, it is lost.` },
   coming: { mark: 'eye', grave: true, words: (r) => `${who(r)} mean to attack your settlement at ${at(r)} tomorrow. Send guards there while there is time, or strengthen those who keep watch there.` },
   relieved: { mark: 'flag', words: (r) => `The riders you sent for have come to ${at(r)} and have driven ${r.name ?? 'the raiders'} off. Your settlement is free.` },
+  grown: { mark: 'keep', words: (r) => `They have finished building at ${at(r)}. It is ${r.name ?? 'a larger place'} now.` },
   lastDay: { mark: 'warn', grave: true, words: (r) => `Your settlement at ${at(r)} cannot hold out much longer. If nobody comes before midnight, it is lost.` },
   fallen: { mark: 'warn', grave: true, words: (r) => `${who(r)} have taken your settlement at ${at(r)}. Your guards have come home. Go there and take it back.` },
   placeWon: { mark: 'flag', words: (r) => `The people at ${at(r)} hold with your side now.` },

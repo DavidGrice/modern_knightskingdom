@@ -5,7 +5,7 @@ import { worldEnv } from '../../env';
 import { onDayRollover } from '../../dayRollover';
 import { KEPT, RAVENS, ravenWords } from '../../data/ravens';
 import { defenderState } from '../../defenders';
-import { garrisonOf, GARRISON_MOST, isFree, nameOfPlace } from '../../garrisons';
+import { garrisonMost, garrisonOf, isFree, nameOfPlace } from '../../garrisons';
 import type { NewDay } from '../../garrisonDays';
 import { HELP_COSTS, helpFor } from '../../ravenTower';
 import { stabledHorses } from '../../riding';
@@ -61,7 +61,7 @@ export const createGarrisonSlice: SliceCreator<GarrisonSlice> = (set, get) => {
       if (!who || who.job !== 'defender' || (who.garrison ?? null) === world) return;
       if (world && !isFree(st.settlements[world])) return st.notify(`Nobody gets into ${nameOfPlace(world)} as long as the raiders are there. Go there and drive them off.`);
       if (who.garrison && !isFree(st.settlements[who.garrison])) return st.notify(`${who.name} cannot get out of ${nameOfPlace(who.garrison)} as long as the raiders are there.`);
-      if (world && garrisonOf(st.villagers, world).length >= GARRISON_MOST) return st.notify(`${GARRISON_MOST} guards keep watch at ${nameOfPlace(world)} already. There is no room for more.`);
+      if (world && garrisonOf(st.villagers, world).length >= garrisonMost(world, st.settlements[world])) return st.notify(`${garrisonMost(world, st.settlements[world])} guards keep watch at ${nameOfPlace(world)} already. There is no room for more.`);
       // (he leaves his post at home, and his horse, to the others)
       const { garrison: _, ...rest } = who;
       delete stabledHorses.assigned[villagerId];

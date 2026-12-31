@@ -13,10 +13,12 @@ import { HOUSE_NAME } from '@/game/data/allegiance';
 import { amountOf } from '@/game/data/items';
 import { giverInSentence, isNpcRevealed, NPC_BY_ID, sideQuestOffers, errandById, isCarried, type NpcDef, type SideQuestDef } from '@/game/data/npcs';
 import { hasMarket } from '@/game/data/markets';
+import { PHASES } from '@/game/data/phases';
 import { realmErrandOf, timeLeft } from '@/game/data/realmErrands';
 import { SETTLEMENT_FOUNDING } from '@/game/data/settlements';
 import { CEDRIC_WORLD } from '@/game/data/world';
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
+import { canGrow, hasFor, nextPhase, whatItIs } from '@/game/growing';
 import { settlementRaidSource } from '@/game/settlementRaid';
 import { pressedFor } from '@/game/war';
 import { tiltOffer } from '@/game/tilt/lists';
@@ -137,12 +139,27 @@ function welcome(id: string, name: string, st: GameState): Topic[] {
   return [{ id: 'welcome', mark: 'people', words: `${name}, will you live at my homestead?`, said: { words: it.words, steps: goodsSteps(it.cost, st), replies: [come] } }];
 }
 
+/** How the settlement can grow: what the next phase brings, and what it takes. */
+function growth(world: string, st: GameState): Topic[] {
+  const s = st.settlements[world], next = nextPhase(world, s);
+  if (s.growing) return [{ id: 'grow', mark: 'hammer', words: 'How is the building going?', said: { words: `We have marked out all of it. By tomorrow this is ${PHASES[s.growing.to].name}. If you have your hammer with you, it goes faster.`, replies: [] } }];
+  if (!next) return [];
+  const { needs: { folk, goods, building }, name, brings } = next.phase, has = hasFor(world, st);
+  const steps: Step[] = [
+    { id: 'folk', words: `${counted(folk, 'person', 'people')} here, with the guards`, have: has.folk, need: folk },
+    ...(building ? [{ id: 'building', words: `Level ${building} in building`, have: has.building, need: building }] : []),
+    ...goodsSteps(goods, st),
+  ];
+  const build: Reply = { words: 'Take it, and build.', mark: 'hammer', not: !canGrow(world, st), act: () => { game().growSettlement(world); leave(); } };
+  return [{ id: 'grow', mark: 'hammer', words: 'How can this place grow?', said: { words: `This is ${whatItIs(world, s)}. It could be ${name}, with ${brings}. Here is what it takes.`, steps, replies: [build] } }];
+}
+
 /** The place that one can found, or has founded, where they live: its deed, its gold and its caravans. */
 function settlement(world: string, st: GameState): Topic[] {
   const { cost, residents, requiredQuestId } = SETTLEMENT_FOUNDING[world], who = listed(residents.map(({ name }) => name));
   if (st.settlements[world]) {
     if (!isFree(st.settlements[world])) return [{ id: 'yield', mark: 'warn', words: 'What has happened here?', said: { words: st.settlements[world].lost ? 'They have taken the settlement. Beat them, and it is yours again.' : 'Raiders are all around us. Drive them off, or they take the settlement.', replies: [] } }];
-    return [{ id: 'yield', mark: 'coin', words: 'What has the settlement earned?', act: () => game().collectSettlementYield(world) }, ...caravans(world, st)];
+    return [{ id: 'yield', mark: 'coin', words: 'What has the settlement earned?', act: () => game().collectSettlementYield(world) }, ...growth(world, st), ...caravans(world, st)];
   }
   if (!st.completedSideQuests.includes(requiredQuestId)) return [{ id: 'deed', mark: 'flag', words: 'May I start a settlement here?', said: { words: 'There is more to be done before I can see about that. Ask me for errands first.', replies: [] } }];
   const found: Reply = {

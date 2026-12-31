@@ -349,6 +349,12 @@ export interface Settlement {
    *  data/settlements.ts's SETTLEMENT_GROWTH_QUEST_DEST) — absent = 0.
    *  Read by collectSettlementYield's own amount formula (gameStore.ts). */
   growthTier?: number;
+  /** the last of its phases for which all has been set out that is built for it (game/growing.ts); absent: not even its camp is */
+  laid?: number;
+  /** It is building: to become which phase, since which day, and the sites, once they are set out. */
+  growing?: { to: number; day: number; sites?: string[] };
+  /** what it has made of its own was last fetched on this day (absent: on none yet) */
+  fetched?: number;
   /** the day of its last raid while the player was elsewhere, or else the one on which it was first looked at (game/garrisons.ts) */
   raidedOn?: number;
   /** Raiders lie around it, since that day: it pays nothing meanwhile (since `at`, in epoch ms), and is lost if nobody drives them
@@ -376,7 +382,7 @@ export interface War {
 }
 
 /** what a raven can bring word of: how each is told is in data/ravens.ts */
-export type RavenKind = 'coming' | 'relieved' | 'placeWon' | 'placeLost' | 'settler' | 'caravan' | 'held' | 'pressed' | 'besieged' | 'lastDay' | 'fallen' | 'outlawsGrow' | 'outlawsRam';
+export type RavenKind = 'coming' | 'relieved' | 'grown' | 'placeWon' | 'placeLost' | 'settler' | 'caravan' | 'held' | 'pressed' | 'besieged' | 'lastDay' | 'fallen' | 'outlawsGrow' | 'outlawsRam';
 /** Word that a raven has brought from somewhere the player was not (game/data/ravens.ts): SaveGame.ravens */
 export interface Raven {
   kind: RavenKind;
@@ -385,6 +391,8 @@ export interface Raven {
   world?: string;
   /** who it is about, as it stands within a sentence */
   name?: string;
+  /** so many days there are for it */
+  days?: number;
   /** the player has read it */
   read?: true;
 }
@@ -519,7 +527,7 @@ export type HappeningKind =
   | 'cedricRouted' | 'cedricLeft' | 'cedricTaken' | 'cedricFree'
   | 'campBurned' | 'captainFell' | 'captainTaken' | 'captainFree' | 'lockedUp'
   | 'ransomed' | 'toLeo' | 'toCedric' | 'wonOver' | 'brokeOut' | 'joined' | 'newcomer' | 'founded' | 'kingFound' | 'chessWon' | 'riddlesSolved' | 'feast' | 'joust'
-  | 'settlementFallen' | 'settlementRetaken' | 'placeWon' | 'placeLost' | 'castleTaken' | 'warWon';
+  | 'settlementFallen' | 'settlementRetaken' | 'grown' | 'placeWon' | 'placeLost' | 'castleTaken' | 'warWon';
 
 /** Something that happened (game/chronicle.ts): SaveGame.chronicle */
 export interface Happening {

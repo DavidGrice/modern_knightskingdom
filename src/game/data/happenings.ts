@@ -4,6 +4,7 @@
 // nothing.
 import { capital, counted } from '@/lib/words';
 import type { Happening, HappeningKind } from '../types';
+import { PHASES } from './phases';
 import { saying, type Saying } from './villageTalk';
 
 interface Told {
@@ -312,6 +313,15 @@ export const HAPPENINGS: Readonly<Record<HappeningKind, Told>> = {
       () => saying('The war is over! I have looked under the bed, and there is nobody there any more. I used to hope that, and now I know it.', 'Now we can all sleep.', 'I am much too glad to sleep. But I will lie down and be glad there.', 'crown'),
     ],
     road: () => 'No more war! I have walked these roads for years with my head pulled in, and only now do I see how tall the trees are.',
+  },
+  grown: {
+    chronicle: (h) => `Your settlement at ${there(h)} became ${PHASES[h.count ?? 0]?.name ?? 'a larger place'}.`,
+    village: [
+      (h) => saying(`We are ${PHASES[h.count ?? 0]?.name ?? 'a larger place'} now. I have walked round all of it twice, to be sure that it is still there.`, 'You have built it well.', 'We have. I carried the nails.', 'keep'),
+      () => saying('Look at all the roofs! I used to know everybody here by their cough. Now I have to learn names.', 'It suits this place.', 'It does. And it is a good deal warmer.', 'keep'),
+    ],
+    road: (h) => `They have been building at ${there(h)}, I hear. When I first came by, there was nothing there but grass and one man who talked to it.`,
+    settlement: true,
   },
   founded: {
     chronicle: (h) => `You founded a settlement at ${there(h)}.`,

@@ -40,6 +40,8 @@ const STYLES: Readonly<Record<string, Style>> = {
   },
   stable: { floor: { boards: WOOD }, walls: onStone(WOOD), ceiling: WOOD, beams: WOOD[2] },
   hut: { floor: { boards: WOOD }, walls: onStone(DAUB), ceiling: ['#cfa73a', '#c59b30'], beams: WOOD[2] },
+  cottage: { floor: { boards: WOOD }, walls: onStone(['#e6d5a4', '#dcc68c']), ceiling: WOOD, beams: WOOD[2] },
+  stone_cottage: { floor: { flags: ['#8f8f8f', '#a3a29a'] }, walls: onStone(['#b9b4a6', '#c4bfb1', '#a9a497']), ceiling: WOOD, beams: WOOD[2] },
   tavern: { floor: { boards: WOOD }, walls: onStone(DAUB, 3), ceiling: WOOD, beams: WOOD[2] },
   infirmary: { floor: { boards: WOOD }, walls: onStone(['#e8e4d8', '#dfdacb']), ceiling: WOOD, beams: WOOD[2] },
   windmill: { floor: { boards: WOOD }, walls: onStone(WOOD, 4), ceiling: WOOD, beams: WOOD[2] },

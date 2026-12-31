@@ -577,7 +577,9 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
           }
           audio.play('brick_connect', 0.85);
           if (!b.gift) bumpQuestCounters('build', b.type, 1);
-          st.notify(`${capital(nameOf(def.id))} is finished!`, false, 'hammer');
+          // (a settlement that is building tells of it when all of it stands: growthSlice.ts)
+          if (b.world && get().settlements[b.world]?.growing?.sites?.includes(id)) get().hasItGrown(b.world);
+          else st.notify(`${capital(nameOf(def.id))} is finished!`, false, 'hammer');
           // Wave 13 · Timed Build Challenge (see game/buildChallenge.ts) — a
           // finished piece raised at the challenge ground, while a run is
           // live, counts toward it. `b.world` is the tag placeBuilding stamped

@@ -15,7 +15,7 @@ import { stationsOn } from '@/game/data/stations';
 import { MERCHANT_CAMP_STATION } from '@/game/data/trade';
 import { JOB_BY_ID, LOADOUT_KIND, tradesFor } from '@/game/data/villagers';
 import { defenderOrders, orderFor } from '@/game/defenders';
-import { GARRISON_MOST, garrisonOf, isFree, nameOfPlace } from '@/game/garrisons';
+import { garrisonMost, garrisonOf, isFree, nameOfPlace } from '@/game/garrisons';
 import { horses, mountOf, stabledHorses } from '@/game/riding';
 import { KEEP_SITE_ID, siteById, sitePost } from '@/game/sites/sites';
 import { useGameStore } from '@/game/store/gameStore';
@@ -124,8 +124,8 @@ export function WatchPage({ v }: { v: Villager }) {
   const castle = siteById({ keep, sites: [] }, KEEP_SITE_ID), walls = castle ? KEEP_SOCKETS.filter(({ id }) => sitePost(castle, id)) : [];
   const post = (id: string | null, name: string, mark: 'keep' | 'coin' | 'eye' | 'gate') => ({ id: id ?? 'home', name, mark, on: !v.garrison && (v.stationId ?? null) === id, pick: () => { if (v.garrison) postGuard(v.id, null); if (id || !v.garrison) stationDefender(v.id, id); } });
   const settlement = (world: string) => {
-    const many = garrisonOf(villagers, world).length, isSafe = isFree(settlements[world]), on = v.garrison === world;
-    return { id: world, name: capital(nameOfPlace(world)), mark: 'flag' as const, on, not: !isSafe || many >= GARRISON_MOST, words: !isSafe ? 'Raiders are there' : `${many} of ${GARRISON_MOST} guards`, pick: () => postGuard(v.id, world) };
+    const many = garrisonOf(villagers, world).length, most = garrisonMost(world, settlements[world]), isSafe = isFree(settlements[world]), on = v.garrison === world;
+    return { id: world, name: capital(nameOfPlace(world)), mark: 'flag' as const, on, not: !isSafe || many >= most, words: !isSafe ? 'Raiders are there' : `${many} of ${most} guards`, pick: () => postGuard(v.id, world) };
   };
   const own = defenderOrders.overrides[v.id], usual = DEFENDER_ORDERS.find(({ id }) => id === defenderOrders.order)!, shift = v.shift ?? 'night';
   const ride = (horse: string | null) => { setDefenderMount(v.id, horse); again(); };

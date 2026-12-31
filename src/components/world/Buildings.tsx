@@ -31,6 +31,8 @@ import { WeaponRail } from './Rail';
 import RavenTower from './RavenTower';
 import Torch from './Torch';
 import { useWorldFrame } from './useWorldFrame';
+import Paddock from './Paddock';
+import SwanPond from './SwanPond';
 import Windmill from './Windmill';
 import { FarmPlot, MarketStall, Smithy } from './Workplaces';
 
@@ -47,6 +49,8 @@ const OWN: Readonly<Record<string, (b: PlacedBuilding) => ReactNode>> = {
   chapel: (b) => <Chapel {...b} />,
   raven_tower: () => <RavenTower />,
   windmill: ({ id }) => <Windmill id={id} />,
+  swan_pond: ({ id }) => <SwanPond id={id} />,
+  paddock: () => <Paddock />,
   torch: () => <Torch />,
   market_stall: () => <MarketStall />,
   weapons_rack: () => <WeaponRail />,

@@ -4,6 +4,8 @@
 // drawn while they are in there and not before: a challenge ground that the game has laid (components/places/), the Crypt, the
 // arena. (What stands about in a place is Scenery.tsx's, the light over it DayNight.tsx's.)
 import { useLayoutEffect } from 'react';
+import { isFree } from '@/game/garrisons';
+import { layTown } from '@/game/growing';
 import { useGameStore } from '@/game/store/gameStore';
 import { isChallengeGround, WORLD_DESTINATION_BY_ID, type WorldDestination } from '@/game/data/worlds';
 import { arenaState } from '@/game/arena';
@@ -37,6 +39,9 @@ export default function TemplateWorld() {
   useLayoutEffect(() => { if (inRealm(destination)) standIn(destination); }, [destination]);
   // a plot that lies where nobody can get to it is brought down into the valley as soon as they come there
   useLayoutEffect(() => { if (destination && isLaid(destination)) useGameStore.getState().bringPlotIn(destination); }, [destination, laid]);
+  // ...and then what is built there for the phase that it is in, or is growing to, is set out (game/growing.ts)
+  const phase = useGameStore((s) => { const it = destination ? s.settlements[destination] : undefined; return it && isFree(it) ? Math.max(it.growthTier ?? 0, it.growing?.to ?? 0) : -1; });
+  useLayoutEffect(() => { if (phase >= 0) layTown(destination); }, [destination, laid, phase]);
   return (
     <>
       <Lands />

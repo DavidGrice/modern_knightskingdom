@@ -8,7 +8,7 @@ import { rollDay } from './dayRollover';
 import { difficultyState } from './difficulty';
 import { worldEnv } from './env';
 import { attackerOn, CALM, guardFighter, newDay } from './garrisonDays';
-import { garrisonOf, GARRISON_MOST, HOLDS_FOR, isFree } from './garrisons';
+import { garrisonOf, garrisonMost, holdsFor, isFree } from './garrisons';
 import { playerState } from './playerState';
 import { settlementRaidState, settlementSiege, tickSettlementRaid, type SettlementRaidRun } from './settlementRaid';
 import { useGameStore } from './store/gameStore';
@@ -17,6 +17,7 @@ import type { WaveDeps, WaveEnemy } from './waveDefense';
 
 const RUINS = 'template-08', THREAT = { tier: 0, difficultyMult: 1 };
 const knight = (i: number, more: Partial<Villager> = {}): Villager => ({ id: `g${i}`, name: `Osric ${i}`, job: 'defender', level: 4, loadout: 'sword_shield', gear: { helmet: true, chestplate: 'crested' }, ...more });
+const MOST = garrisonMost(RUINS, undefined);
 const settled = (more: Partial<Settlement> = {}): Record<string, Settlement> => ({ [RUINS]: { since: 0, lastCollectedAt: 1000, raidedOn: 0, ...more } });
 /** the first day from `from` on which somebody comes */
 const nextAttack = (from: number) => { for (let day = from; ; day++) if (attackerOn(game(), RUINS, day)) return day; };
@@ -81,7 +82,7 @@ describe('the guards of a settlement', () => {
     rollDay();
     expect(game().settlements[RUINS]).toMatchObject({ siege: { day: began } });
     rollDay();
-    expect(worldEnv.dayCount - began).toBe(HOLDS_FOR);
+    expect(worldEnv.dayCount - began).toBe(holdsFor(RUINS, game().settlements[RUINS]));
     expect(game().settlements[RUINS]).toMatchObject({ lost: { house: 'cedric' } });
     expect(game().settlements[RUINS].siege).toBeUndefined();
     expect(game().villagers[0].garrison).toBeUndefined();
@@ -99,17 +100,17 @@ describe('the guards of a settlement', () => {
   });
 
   it('are sent there one by one, no more than there is room for, and none through a siege', () => {
-    useGameStore.setState({ villagers: Array.from({ length: GARRISON_MOST + 1 }, (_, i) => knight(i, { stationId: 'tower' })) });
+    useGameStore.setState({ villagers: Array.from({ length: MOST + 1 }, (_, i) => knight(i, { stationId: 'tower' })) });
     for (const { id } of game().villagers) game().postGuard(id, RUINS);
-    expect(garrisonOf(game().villagers, RUINS)).toHaveLength(GARRISON_MOST);
+    expect(garrisonOf(game().villagers, RUINS)).toHaveLength(MOST);
     expect(game().villagers[0].stationId).toBeNull();
     expect(game().villagers.at(-1)).toMatchObject({ stationId: 'tower' });
     useGameStore.setState({ settlements: settled({ siege: { day: 9, at: 0, house: 'cedric', band: null } }) });
     game().postGuard('g0', null);
-    expect(garrisonOf(game().villagers, RUINS)).toHaveLength(GARRISON_MOST);
+    expect(garrisonOf(game().villagers, RUINS)).toHaveLength(MOST);
     useGameStore.setState({ settlements: settled() });
     game().postGuard('g0', null);
-    expect(garrisonOf(game().villagers, RUINS)).toHaveLength(GARRISON_MOST - 1);
+    expect(garrisonOf(game().villagers, RUINS)).toHaveLength(MOST - 1);
     game().assignJob('g1', 'miner');
     expect(game().villagers[1].garrison).toBeUndefined();
   });

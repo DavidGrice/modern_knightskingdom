@@ -4,9 +4,10 @@ import { audio } from '@/lib/audio';
 import { begin, game } from '@/testing/session';
 import { lifeIn } from './contentment';
 import { homeVillagers, LATER_NAMES, MAX_VILLAGERS, VILLAGER_NAMES, villagerRequirement } from './data/villagers';
+import { PHASES } from './data/phases';
 import { rollDay } from './dayRollover';
 import { worldEnv } from './env';
-import { FIRST_FOLK, freeName, GOOD_LIFE, nextComer, SETTLEMENT_FOLK } from './newcomers';
+import { FIRST_FOLK, freeName, GOOD_LIFE, nextComer } from './newcomers';
 import { useGameStore } from './store/gameStore';
 import type { PlacedBuilding, Villager } from './types';
 
@@ -57,7 +58,8 @@ describe('at home', () => {
   it('each has a name of their own', () => {
     const names = [...VILLAGER_NAMES, ...LATER_NAMES];
     expect(new Set(names).size).toBe(names.length);
-    expect(names.length).toBeGreaterThanOrEqual(MAX_VILLAGERS + 3 * (SETTLEMENT_FOLK - 3));
+    // (in the largest settlements that there can be, too)
+    expect(names.length).toBeGreaterThanOrEqual(MAX_VILLAGERS + 3 * (PHASES.at(-1)!.folk - 3));
     expect(freeName(names.slice(0, 8).map((name) => ({ id: name, name, job: 'idle' })))).toBe(names[8]);
   });
 });
@@ -89,6 +91,6 @@ describe('in a settlement', () => {
       // (each of them takes the next hut)
       useGameStore.setState((st) => ({ buildings: st.buildings.map((b, i) => ({ ...b, owner: st.villagers[i]?.id })) }));
     }
-    expect(there()).toBe(SETTLEMENT_FOLK);
+    expect(there()).toBe(PHASES[0].folk);
   });
 });

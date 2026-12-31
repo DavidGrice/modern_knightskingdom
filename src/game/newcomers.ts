@@ -4,6 +4,7 @@
 import { bedsAtHome, isBed } from './beds';
 import { lifeIn, type Realm } from './contentment';
 import { homeVillagers, LATER_NAMES, livesIn, MAX_VILLAGERS, VILLAGER_NAMES, villagerRequirement } from './data/villagers';
+import { phaseOf } from './data/phases';
 import { worldEnv } from './env';
 import type { GameState } from './store/gameStore';
 import { inWorld, isBuilt, isHomeBuilding, type Villager } from './types';
@@ -12,8 +13,6 @@ import { inWorld, isBuilt, isHomeBuilding, type Villager } from './types';
 export const FIRST_FOLK = 6;
 /** ...the others where so much is there of all that makes people content */
 export const GOOD_LIFE = 0.6;
-/** so many live in one settlement at the most */
-export const SETTLEMENT_FOLK = 6;
 
 /** a name that nobody of the player's people has yet */
 export function freeName(villagers: readonly Villager[]): string {
@@ -51,6 +50,6 @@ export function somebodyComes(st: Realm): boolean {
 export function settlersToday(st: Realm & Pick<GameState, 'settlements'>): string[] {
   return Object.keys(st.settlements).filter((world) => {
     const folk = st.villagers.filter((v) => livesIn(v) === world).length, beds = st.buildings.filter((b) => isBed(b) && isBuilt(b) && inWorld(b, world)).length;
-    return folk > 0 && folk < SETTLEMENT_FOLK && beds > folk && lifeIn(world, st) >= GOOD_LIFE;
+    return folk > 0 && folk < phaseOf(world, st.settlements[world].growthTier).folk && beds > folk && lifeIn(world, st) >= GOOD_LIFE;
   });
 }

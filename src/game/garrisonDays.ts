@@ -3,8 +3,8 @@
 // Once a day somebody may attack a settlement that the player is not in: whoever would attack it if they were there
 // (settlementRaid.ts), and the more likely the harder they press. The guards who keep watch there fight them by the same reckoning
 // as a raid at home that is settled without the player (garrisonBalance.ts). If they hold it, it was only a bad night. If they do
-// not, or there are none, the raiders lie around it: it pays nothing, no caravan gets through, and after two days it is theirs. A
-// raven brings word of each step (data/ravens.ts). The player lifts the siege, or takes the settlement back, by going there
+// not, or there are none, the raiders lie around it: it pays nothing, no caravan gets through, and after two days, or
+// more in a larger place (data/phases.ts), it is theirs. A raven brings word of each step (data/ravens.ts). The player lifts the siege, or takes the settlement back, by going there
 // (settlementRaid.ts). Nobody who lives there is ever hurt, and nothing that stands there is lost.
 //
 // What a day brings is told by the day alone, so it is the same however often a save of the day before is loaded.
@@ -14,13 +14,17 @@ import { leaderOf } from './captains';
 import { courageOf } from './contentment';
 import { comesThrough, guardWields } from './crafting/allies';
 import { contestedPressure } from './data/allegiance';
+import { PHASES } from './data/phases';
+import { SETTLEMENT_FOUNDING } from './data/settlements';
+import { placesIn } from './data/worlds';
 import { onDayRollover, rollDay } from './dayRollover';
 import { pressedFor } from './war';
 import { defenderMaxHp, defenderStrike } from './defenders';
 import { difficultyState } from './difficulty';
 import { defenderFighter, garrisonFight, raidFighters, type Fighter } from './garrisonBalance';
 import { worldEnv } from './env';
-import { freed, garrisonOf, HOLDS_FOR, isFree, isWounded } from './garrisons';
+import { sampleTemplateGroundY } from './ground';
+import { freed, garrisonOf, holdsFor, isFree, isWounded } from './garrisons';
 import { hideoutOf, hideoutPressure, pressureShare, raidersCalled, type RaidSource } from './hideouts';
 import { infirmaryIn } from './infirmary';
 import { settlementRaidSource } from './settlementRaid';
@@ -101,9 +105,9 @@ export function newDay(st: Realm, day: number, now: number, threat: Threat): New
       continue;
     }
     if (s.siege) {
-      const { house, band } = s.siege, name = raidersCalled({ house, band }, st.hideouts), left = HOLDS_FOR - (day - s.siege.day);
+      const { house, band } = s.siege, name = raidersCalled({ house, band }, st.hideouts), left = holdsFor(world, s) - (day - s.siege.day);
       isNew = true;
-      if (left > 0) { out.ravens.push({ kind: 'lastDay', world, name }); continue; }
+      if (left > 0) { if (left === 1) out.ravens.push({ kind: 'lastDay', world, name }); continue; }
       const { siege, ...rest } = s;
       settlements[world] = { ...rest, lost: { ...siege, day } };
       guardsOf(world, ({ garrison: _, ...v }) => ({ ...v, hurtUntil: wounded(null) }));
@@ -123,7 +127,7 @@ export function newDay(st: Realm, day: number, now: number, threat: Threat): New
     settlements[world] = { ...s, raidedOn: day, ...(how === 'lost' && { siege: { day, at: now, house: source.house, band: source.band } }) };
     if (how !== 'held') guardsOf(world, (v) => ({ ...v, hurtUntil: wounded(world) }));
     if (how !== 'lost') out.held.push(world);
-    out.ravens.push({ kind: how === 'lost' ? 'besieged' : how, world, name });
+    out.ravens.push({ kind: how === 'lost' ? 'besieged' : how, world, name, ...(how === 'lost' && { days: holdsFor(world, s) }) });
   }
   return isNew ? out : null;
 }
@@ -138,4 +142,16 @@ onDayRollover((day) => {
 exposeDebug('__kksettlements', {
   besiege: (world: string) => useGameStore.setState(({ settlements }) => (settlements[world] ? { settlements: { ...settlements, [world]: { ...settlements[world], siege: { day: worldEnv.dayCount, at: Date.now(), house: null, band: null } } } } : {})),
   nextDay: rollDay,
+  // founds one for nothing where it belongs (whoever does it has to be there, for the ground)
+  found: (world: string) => {
+    const st = useGameStore.getState(), { plot } = placesIn(world), { cost, requiredQuestId } = SETTLEMENT_FOUNDING[world];
+    st.addItems(cost, 'grant');
+    useGameStore.setState({ completedSideQuests: [...new Set([...st.completedSideQuests, requiredQuestId])] });
+    st.foundSettlement(world, plot.x, plot.z, sampleTemplateGroundY(plot.x, plot.z));
+  },
+  // one phase further, for nothing: whoever is there sees its sites, and the next day it all stands (growing.ts)
+  grow: (world: string) => useGameStore.setState(({ settlements }) => {
+    const s = settlements[world], to = (s?.growthTier ?? 0) + 1;
+    return s && !s.growing && to < PHASES.length ? { settlements: { ...settlements, [world]: { ...s, growing: { to, day: worldEnv.dayCount } } } } : {};
+  }),
 });

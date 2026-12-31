@@ -13,6 +13,7 @@ import { sizeFor } from './buildables';
 import { MADE, MODELS, type SetDown } from './dressing';
 import { HUT_DOOR, INFIRMARY_DOOR, STABLE_DOOR, TAVERN_DOOR } from './farmBuilds';
 import { CHAPEL_DOOR, MILL_DOOR } from './landmarkBuilds';
+import { COTTAGE_DOOR } from './townBuilds';
 import { KEEP_CHEST_POS, KEEP_ENTER_RANGE, KEEP_INTERIOR, KEEP_THRONE_POS, PLAYER_RADIUS } from './world';
 import { hashId } from '@/lib/rng';
 
@@ -76,6 +77,23 @@ const [KEEP_THRONE, KEEP_CHEST] = [KEEP_THRONE_POS, KEEP_CHEST_POS].map(({ x, z 
 /** where one keeps watch in a chapel, from the middle of its room */
 export const ALTAR = { x: 0, z: 2.1 };
 
+/** a cottage: a room with a hearth on the side that its chimney is on, a table, and a bed of straw in the corner */
+const cottage = (buildingType: string, name: string, doorLabel: string): InteriorDef => ({
+  buildingType, name, doorLabel, halfX: 2.6, halfZ: 2.8, height: 3,
+  enterRange: beforeIt(buildingType), door: COTTAGE_DOOR, shelter: true,
+  glow: { color: '#ffdca6', intensity: 0.5 },
+  furniture: [
+    { what: 'pallet', x: 2.47, z: 2.14, yaw: Math.PI },
+    { what: 'fireplace', x: -3 + MADE.fireplace[2] / 2, z: 0.6, yaw: QUARTER },
+    { what: 'chest', x: 0.9, z: 2.82, yaw: QUARTER },
+    { what: 'table', x: 2.3, z: -0.6 },
+    { what: 'goblet', x: 2.4, z: -1, y: LID },
+    { what: 'goblet', x: 2.2, z: -0.1, y: LID },
+    { what: 'barrel', x: 2.6, z: -2.8 },
+    { what: 'crate', x: -2.3, z: -2.4, yaw: 0.05 },
+  ],
+});
+
 export const INTERIORS: Record<string, InteriorDef> = {
   keep: {
     buildingType: 'keep', name: 'the great hall of your keep', doorLabel: 'the Keep',
@@ -132,6 +150,8 @@ export const INTERIORS: Record<string, InteriorDef> = {
       { what: 'barrel', x: -1.72, z: -1.8 },
     ],
   },
+  cottage: cottage('cottage', 'the cottage', 'the Cottage'),
+  stone_cottage: cottage('stone_cottage', 'the stone cottage', 'the Cottage'),
   // where the village has its supper and spends the evening (game/tavern.ts), at two long tables. The hearth is on the side that
   // the chimney is on
   tavern: {
@@ -300,10 +320,13 @@ export const INTERIORS: Record<string, InteriorDef> = {
   },
 };
 
+/** what somebody's own home is called */
+export const NAMED: Readonly<Record<string, string>> = { hut: 'Hut', cottage: 'Cottage', stone_cottage: 'Cottage' };
+
 /** what the door of a building is called: by whoever lives there, if somebody does */
 export function doorLabelOf({ type, owner }: PlacedBuilding, villagers: readonly Villager[]): string {
-  const theirs = owner && type === 'hut' && villagers.find((v) => v.id === owner);
-  return theirs ? `${theirs.name}'s Hut` : INTERIORS[type].doorLabel;
+  const theirs = owner && NAMED[type] && villagers.find((v) => v.id === owner);
+  return theirs ? `${theirs.name}'s ${NAMED[type]}` : INTERIORS[type].doorLabel;
 }
 
 const POCKET_BASE_X = 85;

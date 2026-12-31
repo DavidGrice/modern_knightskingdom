@@ -13,7 +13,7 @@ import { CULTIVATED_PLOTS } from '../data/cultivatedPlots';
 import { sizeOf, type SetDown } from '../data/dressing';
 import { GROUNDS } from '../data/grounds';
 import { HIDEOUT_AT, hideoutSpot } from '../data/hideouts';
-import { doorLabelOf, INTERIORS } from '../data/interiors';
+import { doorLabelOf, INTERIORS, NAMED } from '../data/interiors';
 import { TERRAIN_REGIONS } from '../data/terrainRegions';
 import { MERCHANT_SPOT } from '../data/trade';
 import { POND, VILLAGE_HUT_HALF, VILLAGE_HUTS } from '../data/world';
@@ -123,7 +123,7 @@ const LAID: Readonly<Record<string, (beneath: boolean) => readonly (readonly [na
 /** Of the houses one can go into only those have a name that is worth reading: the keep is on a pin, a wall has a tower at each of its
  *  corners, and a hut is one of many until somebody lives in it. */
 const isWorthNaming = ({ type, owner }: PlacedBuilding, villagers: readonly Villager[]): boolean => (
-  !!INTERIORS[type] && type !== 'keep' && type !== 'tower' && (type !== 'hut' || villagers.some(({ id }) => id === owner))
+  !!INTERIORS[type] && type !== 'keep' && type !== 'tower' && (!NAMED[type] || villagers.some(({ id }) => id === owner))
 );
 
 /** All that has a name on the large map of the place the player is at and no pin there, for one sees what it is: castles, stretches of

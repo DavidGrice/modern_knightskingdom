@@ -14,10 +14,11 @@ import { GRID_UNIT, UNIT, WORLD_SCALE } from '@/lib/scale';
 import type { Buildable } from '../../types';
 import GENERATED from '../bricks.generated.json';
 import { GATE, GATEHOUSE, just, layOut, type Build } from '../builds';
-import { CAMPFIRE } from '../campBuilds';
+import { CAMPFIRE, ridgeTent } from '../campBuilds';
 import { HUT, INFIRMARY, LONG_TABLE, PALISADE, STABLE, STOCKPILE, STOREHOUSE, TAVERN } from '../farmBuilds';
 import { BED, railOf } from '../hallBuilds';
 import { CHAPEL, LION_GATE, RAVEN_TOWER, SCRIBES_HOUSE, WINDMILL } from '../landmarkBuilds';
+import { COTTAGE, PADDOCK, STAKE_GATE, STONE_COTTAGE, SWAN_POND, WELL } from '../townBuilds';
 import { fieldAt, MARKET_STALL, SMITHY } from '../workBuilds';
 import { drawnAt, fileOf, pictureOf, urlOf, type ModelFile } from '../modelSizes';
 import { GRID, STUD } from './region';
@@ -170,6 +171,9 @@ const CRAFTED: Buildable[] = [
     // 4 × Roof Slope 2×1 (the rails) = 4 plank, 1 × Wall Section 2×2 (the footing) = 1 stone
     pieces: [{ id: 'gen_00_l304000', qty: 4 }, { id: 'gen_10_l235700', qty: 1 }],
   },
+  { id: 'stake_gate', name: 'Palisade Gateway', mark: 'gate', ...built(STAKE_GATE),
+    category: 'walls', snap: GRID, stackable: false,
+    cost: { plank: 6, stone: 1 }, buildXp: 16, requiresUnlock: 'building2' },
   {
     // (a wall of 8 m costs 10 stone whichever model it is)
     id: 'stonewall', name: 'Castle Wall (Crenellated)', ...wall('buildings/mc007'),
@@ -317,6 +321,27 @@ const PREFABS: Buildable[] = [
   { id: 'hut', name: 'Hut', mark: 'keep', ...built(HUT), sleeps: true,
     category: 'essentials', snap: GRID, stackable: false,
     cost: { wood: 4, plank: 6, stone: 4 }, buildXp: 30 },
+  // ...and larger ones, with a chimney
+  { id: 'cottage', name: 'Cottage', mark: 'keep', ...built(COTTAGE), sleeps: true,
+    category: 'essentials', snap: GRID, stackable: false,
+    cost: { wood: 6, plank: 12, stone: 10 }, buildXp: 45, requiresUnlock: 'building2' },
+  { id: 'stone_cottage', name: 'Stone Cottage', mark: 'keep', ...built(STONE_COTTAGE), sleeps: true,
+    category: 'essentials', snap: GRID, stackable: false,
+    cost: { wood: 4, plank: 8, stone: 18 }, buildXp: 50, requiresUnlock: 'mining' },
+  // one lies in it on the ground, as in the open but out of the rain
+  { id: 'tent', name: 'Tent', mark: 'moon', ...built(ridgeTent()), sleeps: true,
+    category: 'essentials', snap: GRID, stackable: false,
+    cost: { wood: 4, flowers: 1 }, buildXp: 10 },
+  { id: 'well', name: 'Well', mark: 'pail', ...built(WELL),
+    category: 'decor', snap: GRID, stackable: false,
+    cost: { wood: 3, stone: 8 }, buildXp: 20 },
+  // (the villagers go round the water, which one can wade through)
+  { id: 'swan_pond', name: 'Swan Pond', mark: 'waves', ...built(SWAN_POND), goneRound: true,
+    category: 'decor', snap: GRID, stackable: false,
+    cost: { stone: 12, flowers: 2 }, buildXp: 25 },
+  { id: 'paddock', name: 'Paddock', mark: 'horse', ...built(PADDOCK), goneRound: true,
+    category: 'decor', snap: GRID, stackable: false,
+    cost: { wood: 4, plank: 14 }, buildXp: 25 },
   { id: 'mc005', name: 'Castle Wall (Low)', ...wall('buildings/mc005'),
     category: 'walls', snap: GRID, stackable: true,
     cost: { stone: 7 }, buildXp: 28, requiresUnlock: 'mining' },

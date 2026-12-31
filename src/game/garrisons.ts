@@ -1,13 +1,14 @@
 // The settlements that the player has founded, and the guards whom they have sent there: whose each is just now, and who guards it.
 // What a day brings one while the player is elsewhere is garrisonDays.ts's; what the player does about it, settlementRaid.ts's.
 import { inSentence } from '@/lib/words';
+import { phaseOf } from './data/phases';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import type { Settlement, Villager } from './types';
 
-/** no more guards than this keep watch in one settlement */
-export const GARRISON_MOST = 4;
+/** no more guards than this keep watch in a settlement, by the phase it is in */
+export const garrisonMost = (world: string, s: Pick<Settlement, 'growthTier'> | undefined): number => phaseOf(world, s?.growthTier).guards;
 /** a settlement that raiders lie around is theirs after so many days */
-export const HOLDS_FOR = 2;
+export const holdsFor = (world: string, s: Pick<Settlement, 'growthTier'>): number => phaseOf(world, s.growthTier).holds;
 
 export const nameOfPlace = (world: string): string => inSentence(WORLD_DESTINATION_BY_ID[world]?.name ?? 'the settlement');
 /** who keeps watch in a settlement */

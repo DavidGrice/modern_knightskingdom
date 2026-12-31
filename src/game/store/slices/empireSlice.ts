@@ -11,6 +11,7 @@ import { SETTLEMENT_RAID_YIELD_PENALTY_MS } from '../../settlementRaid';
 import { hideoutPressure } from '../../hideouts';
 import { freed, isFree } from '../../garrisons';
 import { PEACE_TIMES } from '../../data/endings';
+import { GOODS, madeIn } from '../../data/phases';
 import { worldEnv } from '../../env';
 import { worthIn } from '../../war';
 import { amountOf } from '../../data/items';
@@ -178,10 +179,11 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
       // defend->expand quest link (SETTLEMENT_GROWTH_QUEST_DEST, in
       // questSlice.ts's turnInSideQuest), a permanent yield bump paid off every collection.
       const amount = Math.round((6 + residentCount * 5 + (settlement.growthTier ?? 0) * 10) * st.gifts.settlementTimes * (st.war.ending ? PEACE_TIMES : 1));
-      set({ settlements: { ...st.settlements, [destId]: { ...settlement, lastCollectedAt: now } }, dirty: true });
-      st.addItems({ gold: amount }, 'grant');
+      const made = madeIn(destId, settlement, worldEnv.dayCount);
+      set({ settlements: { ...st.settlements, [destId]: { ...settlement, lastCollectedAt: now, ...(made && { fetched: worldEnv.dayCount }) } }, dirty: true });
+      st.addItems({ gold: amount, ...(made && { [GOODS[destId]]: made }) }, 'grant');
       audio.play('treasure', 0.7);
-      st.notify(`You collect ${amount} gold from the settlement!`, true, 'coin');
+      st.notify(`You collect ${amount} gold${made ? ` and ${amountOf(GOODS[destId], made)}` : ''} from the settlement!`, true, 'coin');
     },
 
     // Wave 27 · Trade Caravan — see data/caravan.ts's own header for why
