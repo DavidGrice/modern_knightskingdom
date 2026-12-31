@@ -37,7 +37,7 @@ import { sceneryIn, type Setting } from './scenery';
 import { siteGate, siteSockets, siteSocketWorld, siteStands, sitesIn, type SocketSite } from './sites/sites';
 import { solidAt, type Round, type Solid } from './solidGeometry';
 import { useGameStore, type GameState } from './store/gameStore';
-import { isBuilt, standsOpen, type PlacedBuilding, type ResourceNodeState } from './types';
+import { isBuilt, opensAs, standsOpen, type PlacedBuilding, type ResourceNodeState } from './types';
 
 /** whether two lists hold the same, one by one */
 export const areAsBefore = <T extends object>(now: readonly T[], before: readonly T[]): boolean => (
@@ -57,7 +57,7 @@ const placed = (pieces: readonly PlacedBuilding[], gateOpen: GameState['gateOpen
   pieces.flatMap((b) => {
     if (!isBuilt(b) || b.type === 'keep' || along.includes(b.id)) return [];
     const at = standsAt(b), open = standsOpen(b, gateOpen), solid = solidAt(shapeOf(b.type, open, at.scale), at);
-    if (open && b.type === 'door') return { ...solid, narrow: true as const };
+    if (open && opensAs(b.type) === 'door') return { ...solid, narrow: true as const };
     return BUILDABLE_BY_ID[b.type]?.goneRound ? { ...solid, goneRound: true as const } : solid;
   })
 );

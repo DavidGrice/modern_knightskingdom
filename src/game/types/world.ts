@@ -233,17 +233,26 @@ export function isBuilt(b: PlacedBuilding): boolean {
   return (b.built ?? 1) >= 1;
 }
 
+/** What opens and shuts, and as what. The gate, the Barred Door and the Window stand open until somebody shuts them; those among
+ *  the original's bricks (`gen_...`) are `shut` until somebody opens them, as all of them stood before they could be. */
+const OPENS: Readonly<Record<string, { as: 'gate' | 'door' | 'window'; shut?: true }>> = {
+  gate: { as: 'gate' }, door: { as: 'door' }, window: { as: 'window' },
+  gen_12_l407100: { as: 'door', shut: true }, gen_14_l453201: { as: 'window', shut: true }, gen_16_l453202: { as: 'window', shut: true },
+};
+/** whether a piece is a gate, a door or a window; null for one that is none, and does not open */
+export const opensAs = (type: string): 'gate' | 'door' | 'window' | null => OPENS[type]?.as ?? null;
+
 /** A piece that is shut or stands open: shut it is in the way as a wall is, of whoever comes and of a look or a shot, and open
  *  it lets them through. All of them share one record (the store's `gateOpen`), and whoever has to do with such things (the
  *  player's collision, the nav grid, what raiders and rams go for, the ring of a fort) asks this and not for a gate, so that a
  *  new one reaches them all. (A window is no wall of a fort all the same, for it is too low: walls.ts's isRampart.) */
 export function isDoorLike(type: string): boolean {
-  return type === 'gate' || type === 'door' || type === 'window';
+  return type in OPENS;
 }
 
-/** Whether a placed piece stands open. Each that can does until somebody shuts it; and none that cannot does. */
+/** Whether a placed piece stands open, as it does at first or as it was left (OPENS); none does that cannot. */
 export function standsOpen({ id, type }: Pick<PlacedBuilding, 'id' | 'type'>, gateOpen: Readonly<Record<string, boolean>>): boolean {
-  return isDoorLike(type) && (gateOpen[id] ?? true);
+  return isDoorLike(type) && (gateOpen[id] ?? !OPENS[type].shut);
 }
 
 /** true for a homestead building (world absent/null) — every homestead-only

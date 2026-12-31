@@ -17,7 +17,7 @@ import type { Mark } from './foesEngines';
 import { groundYIn, homeGroundY } from './ground';
 import { destinationFloorAt } from './playerPhysics/floor';
 import { siteGate, siteMaxHp, siteSocketWorld, siteSockets, siteStands, sitesIn } from './sites/sites';
-import { isBuilt, isDoorLike, standsOpen, type PlacedBuilding } from './types';
+import { isBuilt, isDoorLike, opensAs, standsOpen, type PlacedBuilding } from './types';
 import { exposeDebug } from '@/lib/debugHooks';
 import { knockDown } from './combat/knockdown';
 import { crewState } from './crew';
@@ -350,9 +350,7 @@ export function ramCheck(rammerId: string, x: number, z: number) {
     if (isDoorLike(b.type)) {
       st.toggleGate(b.id, true);
       st.notify(
-        b.type === 'door' ? 'The ram breaks the door open!'
-          : b.type === 'window' ? 'The ram breaks the window open!'
-          : 'The ram breaks the gate open!',
+        `The ram breaks the ${opensAs(b.type)} open!`,
         true,
         'gate',
       );

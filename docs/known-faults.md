@@ -48,8 +48,8 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 
 ## Building and walls
 
-- The Springboard stands still. Of the small doors and windows only the Barred Door and the Window open. (`lib/movingParts.ts`, `types/world.ts`)
-- The bridge of the Drawbridge Front stays half raised and cannot be let down, so nobody can walk in, though there is an opening behind it. (`lib/movingParts.ts`, `types/world.ts`)
+- The Springboard stands still when it throws you up: which part of it moves is not in the list of moving parts. It takes the original's own model to find out (`oc6096b5`, by `tools/model-parts.py`). (`lib/movingParts.generated.json`)
+- The bridge of the Drawbridge Front leads three meters up to a gate with no floor behind it. One gets in over it by jumping down, and not out again, for nobody gets through beneath it; and it cannot be raised. How it should lie where no castle hill is behind it has to be seen on the model (`buildings/oc6098-1.glb`). (`lib/movingParts.ts`, `types/world.ts`)
 - A roof or a wall that was laid low over an older forge or market stall is now pierced by it: both are higher since they are laid of bricks. (`data/workBuilds.ts`)
 
 ## The siege of an outlaw stronghold

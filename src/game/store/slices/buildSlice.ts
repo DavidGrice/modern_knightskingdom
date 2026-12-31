@@ -1,7 +1,7 @@
 // CLN-07 · the store's build slice: placing, raising, moving, undoing and removing buildings; gates, damage and
 // ruins, carts, explosive charges, and a building's own menu.
 import type { BuildTool, ItemId, PlacedBuilding } from '../../types';
-import { inWorld, isBuilt, isHomeBuilding } from '../../types';
+import { inWorld, isBuilt, isHomeBuilding, opensAs, standsOpen } from '../../types';
 import { buildingsIn } from '../../byWorld';
 // The ground's heights come from a leaf that imports nothing which leads back to the store: this slice is loaded while
 // gameStore.ts still is, so whatever it (or any other slice) imports must never import the store (game/ground.ts's head
@@ -137,13 +137,11 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
 
     toggleGate: (buildingId, forced = false) => {
       const st = get();
-      const wasOpen = st.gateOpen[buildingId] ?? true;
+      const b = st.buildings.find((x) => x.id === buildingId), wasOpen = b ? standsOpen(b, st.gateOpen) : st.gateOpen[buildingId] ?? true;
       set({ gateOpen: { ...st.gateOpen, [buildingId]: !wasOpen }, dirty: true });
       // doors and windows share this record and this action (see isDoorLike): what differs is only what it sounds and reads
       // like. A door creaks, and a portcullis grinds
-      const type = st.buildings.find((b) => b.id === buildingId)?.type;
-      const isDoor = type === 'door';
-      const isWindow = type === 'window';
+      const as = b && opensAs(b.type), isDoor = as === 'door', isWindow = as === 'window';
       if (isDoor || isWindow) audio.play('door_open', 0.75);
       else audio.play(wasOpen ? 'portcullis' : 'drawbridge', 0.8);
       if (forced) return;

@@ -29,7 +29,7 @@ import { cartState } from '@/game/carts';
 import { dungeonState } from '@/game/dungeon';
 import { npcMobs } from '@/game/npcMobs';
 import { buildingsIn } from '@/game/byWorld';
-import { isBuilt, isDoorLike, isHome, standsOpen, type PlacedBuilding } from '@/game/types';
+import { isBuilt, isDoorLike, isHome, opensAs, standsOpen, type PlacedBuilding } from '@/game/types';
 import { GUILD_BY_WORLD } from '@/game/data/guilds';
 import { isChallengeGround } from '@/game/data/worlds';
 import { MERCHANT_SPOT, merchantPresent } from '@/game/data/trade';
@@ -802,8 +802,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     // sooner than a portcullis is wound up, and a window sooner still
     if (isDoorLike(b.type)) {
       const open = standsOpen(b, st.gateOpen);
-      const noun = b.type === 'door' ? 'door' : b.type === 'window' ? 'window' : 'gate';
-      const duration = b.type === 'door' ? 0.5 : b.type === 'window' ? 0.4 : 1.2;
+      const noun = opensAs(b.type)!, duration = { door: 0.5, window: 0.4, gate: 1.2 }[noun];
       offer(Math.min(1.6, heightOf(b.type) * 0.6), {
         id: b.id, kind: 'gate', duration, actionable: true,
         label: `${open ? 'Close' : 'Open'} the ${noun}`,
