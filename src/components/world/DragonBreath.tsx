@@ -13,7 +13,7 @@ import { useWorldFrame } from './useWorldFrame';
 /** a tongue of it: three flames side by side, each at a drawing of its own */
 const TONGUE = fireOf([{ at: [0, 0, 0], tall: 1 }, { at: [0.2, -0.15, 0.12], tall: 0.8 }, { at: [-0.18, -0.25, -0.12], tall: 0.7 }]);
 /** how tall a tongue is as it leaves the mouth, and by how much it has grown where it strikes (metres) */
-const LEAVES = 0.6, GROWS = 2.2;
+const LEAVES = 0.9, GROWS = 2.6;
 
 const UP = new THREE.Vector3(0, 1, 0);
 const from = new THREE.Vector3(), to = new THREE.Vector3(), way = new THREE.Vector3(), one = new THREE.Object3D();

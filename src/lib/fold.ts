@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { isFlame } from './flames';
-import { meshesOf } from './meshesOf';
+import { materialsOf, meshesOf } from './meshesOf';
 import { pictureOn } from './modelPictures';
 import { castAndCatchShadows } from './shadows';
 
@@ -33,13 +33,17 @@ function lookOf(material: THREE.Material): THREE.MeshStandardMaterial | undefine
  *  (What wears a picture is of the colour that this is printed on.) */
 function inOne(meshes: readonly THREE.Mesh[], holder: THREE.Object3D, withPicture = false): THREE.BufferGeometry {
   const from = holder.matrixWorld.clone().invert(), tint = new THREE.Color();
-  return mergeGeometries(meshes.map(({ geometry, material, matrixWorld }) => {
-    const { color, vertexColors } = material as THREE.MeshStandardMaterial;
-    const { position, normal, uv, color: own } = (geometry.index ? geometry.toNonIndexed() : geometry).attributes;
+  return mergeGeometries(meshes.map((mesh) => {
+    const { geometry, matrixWorld } = mesh, wears = materialsOf(mesh) as THREE.MeshStandardMaterial[];
+    const { attributes: { position, normal, uv, color: own }, groups } = geometry.index ? geometry.toNonIndexed() : geometry;
     const colours = new Float32Array(3 * position.count);
-    for (let i = 0; i < position.count; i++) {
-      if (vertexColors && own) tint.fromBufferAttribute(own as THREE.BufferAttribute, i).multiply(color); else tint.copy(color);
-      tint.toArray(colours, 3 * i);
+    // (a mesh with a list of materials wears one here and another there: its groups say where)
+    for (const { start, count, materialIndex = 0 } of Array.isArray(mesh.material) ? groups : [{ start: 0, count: position.count }]) {
+      const { color, vertexColors } = wears[materialIndex];
+      for (let i = start; i < Math.min(start + count, position.count); i++) {
+        if (vertexColors && own) tint.fromBufferAttribute(own as THREE.BufferAttribute, i).multiply(color); else tint.copy(color);
+        tint.toArray(colours, 3 * i);
+      }
     }
     const part = new THREE.BufferGeometry().setAttribute('position', position.clone()).setAttribute('normal', normal.clone());
     part.setAttribute('color', new THREE.BufferAttribute(colours, 3));
@@ -82,8 +86,10 @@ function dropEmpty(from: THREE.Object3D): void {
 }
 
 /** All of `model` but its fire as one shape, in its own colours: what is to be seen through as a whole, as a piece is before
- *  it stands (components/build/Ghosts.tsx). As many meshes as a model has would show one another. */
+ *  it stands (components/build/Ghosts.tsx), where as many meshes as a model has would show one another; or a crowd from so far
+ *  off that nobody can tell one's face (components/places/Chessmen.tsx). What is hidden in it is left out. */
 export function shellOf(model: THREE.Object3D): THREE.BufferGeometry {
   model.updateWorldMatrix(true, true);
-  return inOne(meshesOf(model).filter(({ material }) => !isFlame(material as THREE.Material)), model);
+  const isHidden = (thing: THREE.Object3D): boolean => thing !== model && (!thing.visible || isHidden(thing.parent!));
+  return inOne(meshesOf(model).filter((mesh) => !isFlame(mesh.material) && !isHidden(mesh)), model);
 }

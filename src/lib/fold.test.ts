@@ -152,4 +152,15 @@ describe('a model as one shape', () => {
     expect(Object.keys(shell.attributes)).toEqual(['position', 'normal', 'color']);
     expect(meshesOf(model)).toHaveLength(3); // (the model itself is as it was)
   });
+
+  it('has each part of a mesh with a list of materials in that one\'s color, and nothing that is hidden', () => {
+    const two = new THREE.Mesh(new THREE.BoxGeometry(), [plain(RED), plain(BLUE)]), hidden = group(cube(plain(RED), 9, 9, 9));
+    two.geometry.clearGroups();
+    two.geometry.addGroup(0, 6, 1);
+    two.geometry.addGroup(6, 30, 0);
+    hidden.visible = false;
+    const colours = coloursIn(shellOf(group(two, hidden)));
+    expect(colours[BLUE].corners).toBe(6);
+    expect(colours[RED]).toEqual({ corners: 30, box: [-0.5, -0.5, -0.5, 0.5, 0.5, 0.5] });
+  });
 });

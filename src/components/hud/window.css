@@ -13,7 +13,7 @@
   /* the other windows, in one row at its foot */
   .game-windows { --btn-pad: .5rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem; width: 100%; > .ui-btn { flex: 1 1 auto; } }
   .game-window.small .ui-key { display: none; }
-  @container sheet (width < 56rem) { .game-windows .ui-key { display: none; } }
+  @container sheet (width < 66rem) { .game-windows .ui-key { display: none; } }
   @container sheet (width < 30rem) { .game-windows { flex-wrap: nowrap; > .ui-btn { flex: 1 1 0; min-width: 0; } } }
   /* In a small window the tabs stand beside its button to shut it, for they say well enough where one is. */
   .game-window.small .ui-top:has(> .ui-tabs) {

@@ -124,15 +124,16 @@ function Winding() {
   );
 }
 
-/** Air with light in it: the brighter the more of it one looks through, so that nobody sees where it ends, and fading to its foot */
+/** Air with light in it: the brighter the more of it one looks through, so that nobody sees where it ends, and fading to its foot. Little
+ *  of it lies before the eyes of whoever stands in it (its farther side is near them), or all they see would be washed out. */
 class BeamMaterial extends THREE.ShaderMaterial {
-  constructor(foot: number, top: number) {
+  constructor(foot: number, top: number, radius: number) {
     super({
       uniforms: { colour: { value: new THREE.Color() } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.BackSide,
       vertexShader: /* glsl */`varying vec3 at; varying vec3 out_; varying float high;
 void main() { vec4 v = modelViewMatrix * vec4( position, 1.0 ); at = v.xyz; out_ = normalMatrix * normal; high = position.y; gl_Position = projectionMatrix * v; }`,
       fragmentShader: /* glsl */`uniform vec3 colour; varying vec3 at; varying vec3 out_; varying float high;
-void main() { float through = abs( dot( normalize( out_ ), normalize( at ) ) ); gl_FragColor = vec4( colour * through * through * mix( 0.35, 1.0, smoothstep( ${foot.toFixed(2)}, ${top.toFixed(2)}, high ) ), 1.0 ); }`,
+void main() { float through = abs( dot( normalize( out_ ), normalize( at ) ) ); gl_FragColor = vec4( colour * through * through * smoothstep( ${(1.2 * radius).toFixed(2)}, ${(3.5 * radius).toFixed(2)}, length( at ) ) * mix( 0.35, 1.0, smoothstep( ${foot.toFixed(2)}, ${top.toFixed(2)}, high ) ), 1.0 ); }`,
     });
   }
 }
@@ -154,8 +155,8 @@ export function DayOnTheLake() {
 /** ...and this the light in the air */
 function Beam() {
   const { x, z, top, foot } = SHINES, { beam, air } = useMemo(() => {
-    const beam = new THREE.CylinderGeometry(SHAFT.w * 0.46 * STUD, SHAFT.w * 0.72 * STUD, top - foot, 32, 1, true).translate(0, (top + foot) / 2, 0);
-    return { beam, air: new BeamMaterial(foot, top) };
+    const radius = SHAFT.w * 0.72 * STUD, beam = new THREE.CylinderGeometry(SHAFT.w * 0.46 * STUD, radius, top - foot, 32, 1, true).translate(0, (top + foot) / 2, 0);
+    return { beam, air: new BeamMaterial(foot, top, radius) };
   }, [top, foot]);
   useEffect(() => () => { beam.dispose(); air.dispose(); }, [beam, air]);
   useWorldFrame(() => {

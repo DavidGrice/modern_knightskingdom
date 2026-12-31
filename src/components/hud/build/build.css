@@ -8,7 +8,7 @@
     position: absolute; top: calc(var(--off-t) + 5.75rem); right: var(--off-r); bottom: var(--off-b); width: 26rem; pointer-events: auto;
     .ui-page { line-height: 1.35; > * + * { margin-top: .75rem; } .ui-set { min-height: 2.75rem; } }
   }
-  .build-kinds { --tile-w: 4rem; gap: .375rem; > .ui-tile { padding: .375rem .125rem; gap: .25rem; overflow-wrap: anywhere; } }
+  .build-kinds { --tile-w: max(4rem, 3.3em); gap: .375rem; > .ui-tile { padding: .375rem .125rem; gap: .25rem; overflow-wrap: anywhere; } }
   .build-all { --tile-w: 7rem; gap: .5rem; > .ui-tile { justify-content: flex-start; padding: .5rem .375rem; } small > .ico { display: inline-block; margin-right: .25rem; vertical-align: -.125em; } }
   .build-picture { width: 100%; height: 3.5rem; object-fit: contain; }
   .build-stamps { display: grid; gap: .75rem; .ui-card > * + * { margin-top: .5rem; } }

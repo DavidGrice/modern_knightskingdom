@@ -104,4 +104,30 @@ describe('the living chessboard', () => {
     expect(await shown(100)).toBe(0);
     expect(await shown(30)).toBe(32);
   });
+
+  it('draws whoever only stands there as one shape from afar, and as they are when they move, sleep otherwise or one comes near', async () => {
+    const one = named('white h1').getObjectByName('one shape') as THREE.Mesh, a = living.board!.actor('white h1');
+    const isOne = () => [one.visible, one.parent!.children.find((o) => o !== one)!.visible];
+    playerState.z = BOARD_AT.z + 90;
+    await mounted.frames(1);
+    expect(isOne()).toEqual([false, true]);
+    await mounted.frames(150, 1 / 60);
+    expect(isOne()).toEqual([true, false]);
+    const shape = one.geometry, gone = vi.spyOn(shape, 'dispose');
+    expect(shape.getAttribute('position').count).toBeGreaterThan(0);
+    a.going = 1;
+    await mounted.frames(1);
+    expect(isOne()).toEqual([false, true]);
+    a.going = 0;
+    await mounted.frames(1);
+    expect(isOne()).toEqual([true, false]);
+    a.asleep = true;
+    await mounted.frames(150, 1 / 60);
+    expect(isOne()).toEqual([true, false]);
+    expect(one.geometry).not.toBe(shape);
+    expect(gone).toHaveBeenCalled();
+    playerState.z = BOARD_AT.z + 30;
+    await mounted.frames(1);
+    expect(isOne()).toEqual([false, true]);
+  });
 });
