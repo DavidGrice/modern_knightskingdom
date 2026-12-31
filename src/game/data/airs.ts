@@ -33,22 +33,22 @@ export const FAIR: Air = {
 
 export const AIRS: Readonly<Record<RealmPlace, Air>> = {
   // King Leo's own weather: clear, and a little golden
-  'template-01': { ...FAIR, wash: [0.93, 0.76, 0.46], washed: 0.14, lamp: [1.06, 1.01, 0.93], wet: 0.6 },
+  'template-01': { ...FAIR, wash: [0.93, 0.76, 0.46], washed: 0.32, lamp: [1.06, 1.01, 0.93], wet: 0.6 },
   // the high blue sky of a feast day
-  'template-02': { ...FAIR, wash: [0.13, 0.41, 0.8], washed: 0.22, lamp: [1.04, 1.02, 1], wet: 0.5 },
+  'template-02': { ...FAIR, wash: [0.13, 0.41, 0.8], washed: 0.5, lamp: [1.04, 1.02, 1], wet: 0.5 },
   // the river smokes in the morning, and again as the sun goes down
-  'template-03': { ...FAIR, wash: [0.62, 0.74, 0.76], washed: 0.18, dawnMist: 0.6, wet: 1.2 },
+  'template-03': { ...FAIR, wash: [0.68, 0.8, 0.82], washed: 0.4, dawnMist: 0.6, wet: 1.2 },
   // the smoke of a camp that has been there for too long
-  'template-04': { ...FAIR, wash: [0.45, 0.34, 0.22], washed: 0.38, lamp: [0.98, 0.93, 0.85], reach: 0.6, mist: 0.12 },
+  'template-04': { ...FAIR, wash: [0.46, 0.33, 0.19], washed: 0.68, lamp: [0.98, 0.93, 0.85], reach: 0.6, mist: 0.12 },
   // it is never quite day about Cedric (his storm is still to come)
-  'template-05': { ...FAIR, wash: [0.13, 0.13, 0.16], washed: 0.55, lamp: [0.8, 0.79, 0.82], air: [0.9, 0.9, 0.95], reach: 0.6, wet: 1.8 },
+  'template-05': { ...FAIR, wash: [0.11, 0.11, 0.135], washed: 0.85, lamp: [0.8, 0.79, 0.82], air: [0.9, 0.9, 0.95], reach: 0.6, wet: 1.8 },
   // the far south, where every hour is a little like evening
-  'template-06': { ...FAIR, wash: [0.82, 0.5, 0.56], washed: 0.2, lamp: [1.05, 0.98, 0.94], wet: 0.8 },
+  'template-06': { ...FAIR, wash: [0.82, 0.46, 0.53], washed: 0.45, lamp: [1.05, 0.98, 0.94], wet: 0.8 },
   // winter, at any time of the year
-  'template-07': { ...FAIR, mountains: 1, wash: [0.74, 0.83, 0.92], washed: 0.3, lamp: [0.95, 1, 1.06], air: [1, 1.03, 1.08], reach: 0.8, snow: 1, falls: 0.38 },
+  'template-07': { ...FAIR, mountains: 1, wash: [0.74, 0.83, 0.92], washed: 0.6, lamp: [0.95, 1, 1.06], air: [1, 1.03, 1.08], reach: 0.8, snow: 1, falls: 0.38 },
   // green and still, with something in the hollows that does not lift
-  'template-08': { ...FAIR, wash: [0.4, 0.47, 0.32], washed: 0.34, lamp: [0.95, 0.98, 0.9], reach: 0.7, mist: 0.2, dawnMist: 0.35 },
-  'queens-gardens': { ...FAIR, wash: [1, 0.8, 0.6], washed: 0.1, lamp: [1.04, 1.01, 0.96], wet: 0.5 },
+  'template-08': { ...FAIR, wash: [0.31, 0.38, 0.23], washed: 0.68, lamp: [0.95, 0.98, 0.9], reach: 0.7, mist: 0.2, dawnMist: 0.35 },
+  'queens-gardens': { ...FAIR, wash: [1, 0.8, 0.6], washed: 0.24, lamp: [1.04, 1.01, 0.96], wet: 0.5 },
   // the cold clear blue over the hill of the mine
-  'jewel-deeps': { ...FAIR, wash: [0.3, 0.38, 0.68], washed: 0.2, lamp: [0.98, 1, 1.04] },
+  'jewel-deeps': { ...FAIR, wash: [0.25, 0.35, 0.72], washed: 0.5, lamp: [0.98, 1, 1.04] },
 };
