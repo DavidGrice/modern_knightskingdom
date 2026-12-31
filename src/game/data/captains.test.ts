@@ -7,7 +7,7 @@ import { CAPTAINS, TITLES } from './captains';
 import { NPCS } from './npcs';
 import { HIDEOUTS } from './hideouts';
 import { RANKS } from './ranks';
-import { VILLAGER_NAMES } from './villagers';
+import { LATER_NAMES, VILLAGER_NAMES } from './villagers';
 
 const everybody = Object.values(CAPTAINS).flat();
 
@@ -33,7 +33,7 @@ describe('the bands\' captains', () => {
     const names = everybody.map((c) => first(c.name));
     expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
     const rnd = mulberry32(1), travelers = Array.from({ length: 400 }, () => somebody(rnd).name);
-    const known = new Set([...VILLAGER_NAMES, ...travelers, ...NPCS.map((n) => first(n.name))]);
+    const known = new Set([...VILLAGER_NAMES, ...LATER_NAMES, ...travelers, ...NPCS.map((n) => first(n.name))]);
     expect(names.filter((n) => known.has(n))).toEqual([]);
   });
 

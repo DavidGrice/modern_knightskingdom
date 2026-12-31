@@ -13,14 +13,14 @@ import { eatsHere, hasSupped, isFed, isServed, nextMeal, YOURS } from '../../sup
 import { feastFare } from '../../data/feast';
 import { tripSeconds, wellKept } from '../../data/trips';
 import { attrsOf, broughtMore, tradeLevelOf, tradeXpOf, SIDE_GOODS } from '../../data/attributes';
-import { bedFor, bedsAtHome, isHut } from '../../beds';
+import { bedFor, isHut } from '../../beds';
 import { bestStore } from '../../storage';
 import {
   COMPANION_TRAIT_BY_ID, HAUL_TRAIT, SIDE_TRAIT, hasTrait, traitSlots, traitsOwnedInJob,
 } from '../../data/companionTraits';
 import {
   CARRIER_ITEM, CARRIERS, DEFENDER_LOADOUTS, homeVillagers, isWorkingHours, JOB_BY_ID, JOB_NODE_KIND, LOADOUT_KIND, LOADOUT_WEAPON, livesIn,
-  loadoutNeeds, MAX_VILLAGERS, settlementAnchor, tradesFor, VILLAGER_NAMES, villagerRequirement,
+  loadoutNeeds, MAX_VILLAGERS, settlementAnchor, tradesFor,
 } from '../../data/villagers';
 import { amountOf, ITEMS } from '../../data/items';
 import { missingText } from '../../repair';
@@ -30,7 +30,9 @@ import { BUILDABLE_BY_ID } from '../../data/buildables';
 import { siteRuinIn } from '../../sites/sites';
 import { levelFromXp } from '../../data/ranks';
 import { audio } from '@/lib/audio';
-import { aName, listed } from '@/lib/words';
+import { aName, inSentence, listed } from '@/lib/words';
+import { WORLD_DESTINATION_BY_ID } from '../../data/worlds';
+import { freeName, settlersToday, somebodyComes } from '../../newcomers';
 import { worldEnv } from '../../env';
 import { horses, stableHorse, stabledHorses } from '../../riding';
 import { itemOf } from '../../crafting/designs';
@@ -191,6 +193,17 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
     }
   });
 
+  // ...and whoever has heard how good life is in one of the settlements moves in there
+  onDayRollover(() => {
+    const st = get();
+    if (!st.character) return;
+    for (const world of settlersToday(st)) {
+      const { villagers } = get(), name = freeName(villagers);
+      set({ villagers: [...villagers, { id: `v${seq.villager++}`, name, job: 'idle', world }], dirty: true });
+      st.notify(`${name} has come to live at ${inSentence(WORLD_DESTINATION_BY_ID[world].name)}. Give them a job in the roster ({roster}).`, false, 'people');
+    }
+  });
+
   return {
     equippingVillagerId: null,
 
@@ -278,21 +291,9 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
 
     checkVillagerArrival: () => {
       const st = get();
-      // the homestead's own folk only (homeVillagers): a settlement's residents do not fill it
-      const home = homeVillagers(st.villagers).length;
-      if (home >= MAX_VILLAGERS) return;
-      const req = villagerRequirement(home + 1);
-      // newcomers judge the HOMESTEAD, not a remote outpost — a claimed
-      // template-world plot's structures shouldn't hasten arrivals at home
-      // …and they judge FINISHED structures. Both counts used to include
-      // construction sites, so placing a bed ghost was enough to summon its
-      // occupant — a villager turning up before there was anything to sleep
-      // on. Only a built bed can be claimed (claimBed below), so an early
-      // arrival had nowhere to go and slept on the spot. Arrival now uses the same standard the bed claim does.
-      const homeBuildings = st.buildings.filter((b) => isHomeBuilding(b) && isBuilt(b));
-      if (bedsAtHome(homeBuildings) < req.beds || homeBuildings.length < req.buildings) return;
-      const taken = new Set(st.villagers.map((v) => v.name));
-      const name = VILLAGER_NAMES.find((n) => !taken.has(n)) ?? `Villager ${st.villagers.length + 1}`;
+      // (what they go by, the homestead's own folk and what is finished there alone: newcomers.ts)
+      if (!somebodyComes(st)) return;
+      const name = freeName(st.villagers);
       const villager: Villager = { id: `v${seq.villager++}`, name, job: 'idle' };
       // they walk in along the road rather than appearing at the hearth
       const entry = roadEntry();

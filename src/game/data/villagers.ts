@@ -17,6 +17,10 @@ import type { MeleeWeaponId } from './weapons';
 export const VILLAGER_NAMES = [
   'Cuthbert', 'Edda', 'Godwin', 'Hilda', 'Osric', 'Wynn',
 ];
+/** ...and of those who come once life is good (newcomers.ts), at home and in the settlements */
+export const LATER_NAMES = [
+  'Alfred', 'Berta', 'Cynric', 'Dunna', 'Edgar', 'Freda', 'Harold', 'Judith', 'Kenric', 'Mildred', 'Oswin', 'Tetta', 'Swithin', 'Elfrida', 'Wystan',
+];
 
 // Working hours (shipped 2026-07-20): a workaday folk hour, not a night
 // shift — villagers down tools once dusk properly sets in and pick back up
@@ -219,7 +223,7 @@ export function villagerRequirement(n: number): { beds: number; buildings: numbe
   return { beds: n, buildings: 3 + n * 2 };
 }
 
-export const MAX_VILLAGERS = 6;
+export const MAX_VILLAGERS = 12;
 
 /** F-18 · the homestead's own folk. A settlement's residents share the roster (their `world` is its destination) but
  *  live there: MAX_VILLAGERS and villagerRequirement count these alone, or founding the three settlements (nine

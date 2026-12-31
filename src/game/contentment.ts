@@ -73,3 +73,9 @@ export const contentmentOf = ({ id }: Pick<Villager, 'id'>, { villagers, buildin
 export const contentTimes = (v: Pick<Villager, 'id' | 'job'>, realm: Realm): number => 1 - (v.job === 'defender' ? 0 : contentmentOf(v, realm)?.saves ?? 0);
 /** how much harder a guard strikes for it: as much as he strikes by himself, times this */
 export const courageOf = (v: Pick<Villager, 'id'>, realm: Realm): number => 1 + (contentmentOf(v, realm)?.saves ?? 0);
+
+/** How good life is in a world: so much of all that would make its people content is there, of 1; 0 with nobody there. */
+export function lifeIn(world: string | null, realm: Realm): number {
+  const all = realm.villagers.filter((v) => livesIn(v) === world).map((v) => contentmentOf(v, realm)!), has = all.reduce((n, is) => n + is.has.length, 0);
+  return has / Math.max(1, all.reduce((n, is) => n + is.has.length + is.lacks.length, 0));
+}

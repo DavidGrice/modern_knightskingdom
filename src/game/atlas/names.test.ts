@@ -11,7 +11,7 @@ import { GROUNDS } from '../data/grounds';
 import { HIDEOUTS, hideoutSpot } from '../data/hideouts';
 import { INTERIORS } from '../data/interiors';
 import { TERRAIN_REGIONS } from '../data/terrainRegions';
-import { VILLAGER_NAMES } from '../data/villagers';
+import { LATER_NAMES, VILLAGER_NAMES } from '../data/villagers';
 import { CHALLENGE_DESTINATIONS, OWN_DESTINATIONS, TEMPLATE_ARRIVAL_SPAWN, WORLD_DESTINATION_BY_ID, WORLD_DESTINATIONS } from '../data/worlds';
 import { landmarksIn } from '../encounters/ways';
 import { goByFloorOf, mountGround, unmountGround } from '../ground';
@@ -54,7 +54,7 @@ describe('the name of a place', () => {
   it('has room on the plate beside the map, in two lines at the most', () => {
     const all = [
       'The Homestead', ...[...GROUNDS, ...CULTIVATED_PLOTS, ...TERRAIN_REGIONS, ...Object.values(WORLD_DESTINATION_BY_ID), ...ARENA_ENVS].map(({ name }) => name),
-      ...Object.values(INTERIORS).map(({ doorLabel }) => doorLabel), ...VILLAGER_NAMES.map((name) => `${name}'s Hut`),
+      ...Object.values(INTERIORS).map(({ doorLabel }) => doorLabel), ...[...VILLAGER_NAMES, ...LATER_NAMES].map((name) => `${name}'s Hut`),
     ];
     expect(all.length).toBeGreaterThan(40);
     expect(all.flatMap(inLines).filter((line) => line.length > ONE_LINE)).toEqual([]);
