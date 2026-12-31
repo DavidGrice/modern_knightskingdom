@@ -1,6 +1,6 @@
 // The people who are always to be found in the places the game has laid itself: they work there, or walk there every day. They
 // belong to the folk of the road (folk.ts), who are stepped and drawn as one, but nobody else comes by there: no travelers and no
-// robbers (ways.ts, `traveled`). Who they are and what they say is in gardens.ts and deeps.ts.
+// robbers (ways.ts, `traveled`). Who they are and what they say is in a file for each place.
 //
 // The director (director.ts) steps them. Nobody comes or goes before the player's eyes, but for those under the hill: they are
 // there as soon as he is under it, and not for whoever is out in the open (ground.ts, isBeneath), and one cannot see from there to here.
@@ -17,10 +17,11 @@ import { away, canGo, unseen } from '../spots';
 import { openTalk, sayings } from '../talk';
 import type { Folk, Spot } from '../types';
 import { IN_THE_DEEPS } from './deeps';
+import { IN_THE_FIELD } from './field';
 import { IN_THE_GARDENS } from './gardens';
 import type { Keeper, Stop } from './types';
 
-export const KEEPERS: Readonly<Record<string, readonly Keeper[]>> = { 'queens-gardens': IN_THE_GARDENS, 'jewel-deeps': IN_THE_DEEPS };
+export const KEEPERS: Readonly<Record<string, readonly Keeper[]>> = { 'queens-gardens': IN_THE_GARDENS, 'jewel-deeps': IN_THE_DEEPS, 'builders-field': IN_THE_FIELD };
 export const isKept = (world: string | null): world is string => world !== null && world in KEEPERS;
 
 /** one of them who is there: `stop`, the last of their round that they came to, and how long until they do something again */

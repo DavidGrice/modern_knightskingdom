@@ -32,6 +32,8 @@ import { areListsDressed } from './tilt/now';
 import { useGameStore } from './store/gameStore';
 import { strongholdRot } from './strongholds';
 import { STRONGHOLD_SIZE, STRONGHOLD_STRENGTH } from './data/stronghold';
+import { WILD_PLACES } from './wilds';
+import { dressingOf } from './wilds/laid';
 import type { ClaimedPlot, PlacedBuilding } from './types';
 
 /** things that were set down about a spot, and are turned together: on the ground there, or at the height `y` */
@@ -77,6 +79,8 @@ const ALWAYS: readonly (Setting & { world: string })[] = [
   ...Object.keys(LOTS).flatMap((world) => { const at = postIn(world); return at ? [{ world, x: at.x, z: at.z, yaw: at.yaw, of: [{ what: 'signpost' as const, x: 0, z: 0 }] }] : []; }),
   // (its heights are told from the lawn, and the middle of the place is a walk that is laid over that)
   { world: 'queens-gardens', ...about(WORLD_DESTINATION_BY_ID['queens-gardens'].origin, DRESSING), y: 0 },
+  // (each on the ground where it stands, or as high over the middle of the map as it says)
+  ...WILD_PLACES.flatMap((world) => { const { x, z } = LOTS[world]; return dressingOf(world).map(({ y, ...thing }) => ({ world, x: x + thing.x, z: z + thing.z, y, of: [{ ...thing, x: 0, z: 0 }] })); }),
 ];
 
 /** the castle of a world, if it has one, with its bridge down or up and its gate open or shut (in the eight worlds they move together) */

@@ -1,0 +1,38 @@
+/* The window of a riddle of the First Builders' Field: the stone table from above, and the bricks beside it. The table is a thing of the
+   game that is shown, as a picture is, so its stone and its bricks have their own colors in every style; all round it is the style's. */
+@layer screen {
+  .rd-view { container-type: size; display: grid; place-items: center; min-width: 0; min-height: 0; }
+  .rd-table {
+    --rd-stone: #b9b5a6; --rd-cut: #45484b; --rd-line: #2b2d2f; --rd-mark: #f4d35e;
+    --rd-stud: min(calc(94cqw / (var(--cols) + 1)), calc(94cqh / (var(--rows) + 1)));
+    display: grid; grid-template: repeat(var(--rows), var(--rd-stud)) / repeat(var(--cols), var(--rd-stud)); padding: calc(var(--rd-stud) / 2);
+    background: var(--rd-stone); outline: .1875rem solid var(--rd-line);
+  }
+  .rd-stud {
+    appearance: none; min-width: 0; min-height: 0; border: 1px solid var(--rd-line); padding: 0; background: var(--rd-cut);
+    cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    &:hover { filter: brightness(1.25); }
+    &:focus-visible { z-index: 2; outline: .25rem solid var(--rd-mark); outline-offset: -.125rem; box-shadow: 0 0 0 .125rem var(--rd-line); }
+  }
+  .rd-brick {
+    display: grid; grid-template: repeat(var(--d), 1fr) / repeat(var(--w), 1fr); background: var(--rd); pointer-events: none; border: .125rem solid rgb(0 0 0 / .45); border-radius: .125rem;
+    > i { place-self: center; width: 62%; aspect-ratio: 1; border-radius: 50%; background: rgb(255 255 255 / .22); border: 1px solid rgb(0 0 0 / .3); }
+  }
+  .rd-hand { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+  .rd-pick {
+    appearance: none; display: grid; place-items: center; min-width: 2.75rem; min-height: 2.75rem; padding: .375rem; border: .125rem solid transparent; border-radius: .25rem; background: none; cursor: pointer;
+    > .rd-brick { width: calc(var(--w) * 1.25rem); height: calc(var(--d) * 1.25rem); }
+    &:hover { border-color: rgb(128 128 128 / .6); }
+    &.on { border-color: currentColor; }
+    &:focus-visible { outline: .1875rem solid currentColor; outline-offset: .125rem; }
+  }
+  .rd-side { > p { margin-bottom: .75rem; line-height: 1.4; } > .ui-part { margin-bottom: 1rem; } > .rd-said { min-height: 1.4em; } }
+  .rd-acts { display: flex; flex-wrap: wrap; gap: .5rem; }
+  @container screen (orientation: portrait) { .game-window.small .rd-two { grid-template: minmax(0, 5fr) minmax(0, 6fr) / 100%; } }
+}
+@layer contrast {
+  [data-contrast='more'] {
+    .rd-brick { border-color: #000; > i { background: rgb(255 255 255 / .4); border-color: #000; } }
+    .rd-stud { border-color: #fff; }
+  }
+}

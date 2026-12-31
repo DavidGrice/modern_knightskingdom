@@ -88,16 +88,39 @@ it('is all remembered in the save, and a save from before there was any of it kn
   game().endChess('white');
   game().beginChess('black', 'knight');
   game().keepChess('e2e4');
+  game().solveRiddle('tower');
   const save = JSON.parse(JSON.stringify(game().toSave()));
-  const places = { maze: 6, thanked: 6, dug: { ruby: 6 }, chess: { side: 'black', against: 'knight', moves: 'e2e4' }, beaten: ['page'] };
+  const places = { maze: 6, thanked: 6, dug: { ruby: 6 }, chess: { side: 'black', against: 'knight', moves: 'e2e4' }, beaten: ['page'], riddles: ['tower'] };
   expect(save.places).toEqual(places);
   begin();
   game().loadFromSave(save);
   expect(game().places).toEqual(places);
   const { places: _, ...older } = save;
   game().loadFromSave(older);
-  expect(game().places).toEqual({ maze: -1, thanked: -1, dug: {}, chess: null, beaten: [] });
+  expect(game().places).toEqual({ maze: -1, thanked: -1, dug: {}, chess: null, beaten: [], riddles: [] });
   // (and one from before there was chess, of no game of that)
   game().loadFromSave({ ...save, places: { maze: 6, thanked: 6, dug: {} } });
-  expect(game().places).toEqual({ maze: 6, thanked: 6, dug: {}, chess: null, beaten: [] });
+  expect(game().places).toEqual({ maze: 6, thanked: 6, dug: {}, chess: null, beaten: [], riddles: [] });
+});
+
+describe("the riddles of the Builders' Field", () => {
+  beforeEach(() => { begin(); vi.spyOn(audio, 'play').mockImplementation((() => null) as never); });
+
+  it('each bring something, the last of them a drawing of the First Builders, and nothing twice', () => {
+    const has = () => { const { gold = 0, sapphire_clear = 0, royal_longbow = 0 } = game().inventory; return [gold, sapphire_clear, royal_longbow]; }, [gold] = has();
+    game().solveRiddle('crown');
+    expect(has()).toEqual([gold + 40, 0, 0]);
+    game().solveRiddle('crown');
+    game().solveRiddle('gate');
+    expect(has()).toEqual([gold + 100, 1, 0]);
+    expect(game().chronicle.filter(({ kind }) => kind === 'riddlesSolved')).toEqual([]);
+    game().solveRiddle('tower');
+    expect([has(), game().places.riddles, game().chronicle.filter(({ kind }) => kind === 'riddlesSolved').length]).toEqual([[gold + 100, 1, 1], ['crown', 'gate', 'tower'], 1]);
+  });
+
+  it('give gold to whoever has every drawing already', () => {
+    begin({ inventory: { royal_sword: 1, royal_halberd: 1, royal_spear: 1, royal_crossbow: 1, royal_longbow: 1 } });
+    for (const id of ['gate', 'tower', 'crown'] as const) game().solveRiddle(id);
+    expect(game().inventory.gold).toBe(40 + 60 + 150);
+  });
 });

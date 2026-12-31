@@ -10,12 +10,17 @@ import { goodsWords, ITEMS } from '../../data/items';
 import { isLoose, looseIn } from '../../deeps/loose';
 import { worldEnv } from '../../env';
 import type { ItemId } from '../../types';
+import { RIDDLES, type RiddleId } from '../../wilds/field/riddles';
+import { drawingOf } from '../../crafting/drawings';
 import type { SliceCreator } from './types';
 
 /** what the Queen gives for finding the middle of a maze */
 export const THANKS: Partial<Record<ItemId, number>> = { gold: 40, flowers: 3 };
 /** what Old Wystan has put on the bench beside him, for the first time that he is beaten at each strength */
 export const STAKES: Readonly<Record<Strength, number>> = { page: 15, squire: 40, knight: 100 };
+/** What lies under a stone table once its riddle is solved: for the first that they solve, and for the second. For the last of them it is
+ *  a drawing of the First Builders' own (crafting/drawings.ts), or gold for whoever has them all. */
+export const UNDER_THE_TABLES: readonly Partial<Record<ItemId, number>>[] = [{ gold: 40 }, { gold: 60, sapphire_clear: 1 }], NO_DRAWING_LEFT = { gold: 150 };
 /** what one learns of mining by digging out a jewel */
 const LEARNED = 30;
 
@@ -34,6 +39,8 @@ export interface PlacesSlice {
   giveUpChess: () => void;
   /** ...and it is over: who has won it, if anybody has */
   endChess: (winner: Side | null) => void;
+  /** they have solved a riddle of the First Builders' Field */
+  solveRiddle: (id: RiddleId) => void;
 }
 
 export const createPlacesSlice: SliceCreator<PlacesSlice> = (set, get) => ({
@@ -66,6 +73,19 @@ export const createPlacesSlice: SliceCreator<PlacesSlice> = (set, get) => ({
     audio.play('brick_collide', 0.8);
     audio.play('treasure', 0.6);
     notify(`You dug out ${aName(ITEMS[item].name)}!`, false, 'jewel');
+  },
+
+  solveRiddle: (id) => {
+    const { places, inventory, addItems, addXp, recordEvent, notify } = get();
+    if (places.riddles.includes(id)) return;
+    const riddles = [...places.riddles, id], isLast = riddles.length === RIDDLES.length, drawing = isLast ? drawingOf('builders', inventory) : null;
+    const prize = drawing ? { [drawing]: 1 } : UNDER_THE_TABLES[places.riddles.length] ?? NO_DRAWING_LEFT;
+    set({ places: { ...places, riddles }, dirty: true });
+    addItems(prize, 'grant');
+    addXp('building', LEARNED);
+    if (isLast) recordEvent('riddlesSolved');
+    audio.play('treasure', 0.7);
+    notify(isLast ? `All three riddles are solved! The First Builders left you ${goodsWords(prize)}.` : `The stone moves aside! Under it lies ${goodsWords(prize)}.`, isLast, 'stone');
   },
 
   beginChess: (side, against) => set({ places: { ...get().places, chess: { side, against, moves: '' } }, dirty: true }),

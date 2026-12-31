@@ -17,6 +17,12 @@ import { SIDE } from '../gardens/maze';
 import { GROUNDS, MAZE } from '../gardens/plan';
 import { surveyVisited } from '../ground';
 import { theDeeps, theGardens } from '../ownPlaces';
+import { measured } from '../data/modelSizes';
+import { shoreAt, WATER } from '../realm/country';
+import { LOTS, type RealmPlace } from '../realm/plan';
+import { wildPlace } from '../wilds';
+import { giantsOf, treesOf as wildTrees } from '../wilds/laid';
+import { wildY } from '../wilds/land';
 import { reliefOf } from './landscape';
 import { branchesOf } from './pieces';
 
@@ -126,8 +132,22 @@ const LAID: Readonly<Record<string, (origin: { x: number; z: number }, beneath: 
   },
 };
 
+/** What the land of a wild place is made of: the country's own, and what its plan says there is instead. */
+function inTheWild(place: RealmPlace, { x: ox, z: oz }: { x: number; z: number }): Laid {
+  const { halfX, halfZ } = LOTS[place], { kind, built = [], ways } = wildPlace(place)!, step = 2, cols = (2 * halfX) / step, rows = (2 * halfZ) / step, kinds = new Uint8Array(cols * rows);
+  for (let j = 0, n = 0; j < rows; j++) for (let i = 0; i < cols; i++, n++) {
+    const x = (i + 0.5) * step - halfX, z = (j + 0.5) * step - halfZ, y = wildY(place, x, z);
+    kinds[n] = kindNumber(y < WATER ? 'water' : kind?.(x, z, y) ?? (shoreAt(ox + x, oz + z) < 34 ? 'sand' : 'grass'));
+  }
+  const giants = giantsOf(place).map(({ what, x, z, yaw, scale }): Built => { const [w, , d] = measured(what); return { kind: 'wall', x: ox + x, z: oz + z, turn: yaw, halfX: (w / 2) * UNIT * scale, halfZ: (d / 2) * UNIT * scale }; });
+  return {
+    beyond: 'grass', grid: { x0: ox - halfX + step / 2, z0: oz - halfZ + step / 2, step, cols, rows, kinds }, trees: treesOf(wildTrees(place), { x: ox, z: oz }),
+    ways: ways.map((line) => ({ half: WAY_HALF, line: line.map(([x, z]): Point => [ox + x, oz + z]) })), built: [...giants, ...built.map((one) => ({ ...one, x: ox + one.x, z: oz + one.z }))],
+  };
+}
+
 /** the land of such a place, the mine under it for whoever is `beneath`; none if it is another kind of place */
 export function ownLand(place: string, beneath: boolean): Land | null {
-  const laid = LAID[place]?.(WORLD_DESTINATION_BY_ID[place].origin, beneath), survey = beneath ? null : surveyVisited(false);
+  const { origin } = WORLD_DESTINATION_BY_ID[place], laid = wildPlace(place) ? inTheWild(place as RealmPlace, origin) : LAID[place]?.(origin, beneath), survey = beneath ? null : surveyVisited(false);
   return laid ? { ...laid, patches: [], ...(survey && { relief: reliefOf(survey) }) } : null;
 }

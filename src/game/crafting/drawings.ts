@@ -10,10 +10,13 @@ const HOARDS: Readonly<Record<BossId, readonly WeaponSlot[]>> = {
   cedric: ['halberd', 'sword', 'spear', 'crossbow', 'longbow'],
 };
 
+/** ...and in what order the riddles of the First Builders give them (store/slices/placesSlice.ts) */
+const BUILDERS: readonly WeaponSlot[] = ['longbow', 'sword', 'spear', 'halberd', 'crossbow'];
+
 /** the drawing that a royal one of its kind is made by */
 export const royalFor = (kind: WeaponSlot) => `royal_${kind}` as const;
 
 /** The drawing one wins of `boss`: the first of theirs that one has not got; null when one has them all. */
-export const drawingOf = (boss: BossId, has: Partial<Record<ItemId, number>>): ItemId | null => (
-  HOARDS[boss].map(royalFor).find((drawing) => !has[drawing]) ?? null
+export const drawingOf = (boss: BossId | 'builders', has: Partial<Record<ItemId, number>>): ItemId | null => (
+  (boss === 'builders' ? BUILDERS : HOARDS[boss]).map(royalFor).find((drawing) => !has[drawing]) ?? null
 );

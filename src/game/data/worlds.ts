@@ -9,6 +9,7 @@
 //
 // The worlds with a place to arrive are open: one can walk as far as their land goes (playerPhysics/collide.ts).
 // Everywhere else it is `radius` round the origin.
+import { wildPlace } from '../wilds';
 import { WORLD_SCALE } from '@/lib/scale';
 import { yawTo } from '../facing';
 import type { ItemId } from '../types';
@@ -145,6 +146,12 @@ export const OWN_DESTINATIONS: readonly (WorldDestination & { arrival: Place })[
     blurb: 'An old quarry in the hills. The mine behind it goes down to a lake, and to crystals as tall as a house.',
     thumb: '', model: '', ...lotted('jewel-deeps'), radius: 190, arrival: { x: 3.5, z: 52.5, yaw: yawTo({ x: 3.5, z: 52.5 }, { x: -8, z: 0 }) },
     loot: { iron_ore: 6 }, lootText: 'You find some ore in an empty cart (+6 iron ore).',
+  },
+  {
+    id: 'builders-field', name: "Builders' Field",
+    blurb: 'The First Builders were giants, they say, and left their bricks lying in this meadow. Three stone tables hold their riddles.',
+    thumb: '', model: '', ...lotted('builders-field'), radius: 160, arrival: wildPlace('builders-field')!.arrival,
+    loot: { stone: 8 }, lootText: 'You pick up a few good stones among the giant bricks (+8 stone).',
   },
 ];
 const OWN = new Set(OWN_DESTINATIONS.map(({ id }) => id));
