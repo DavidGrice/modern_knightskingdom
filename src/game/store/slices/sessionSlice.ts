@@ -85,6 +85,7 @@ export const createSessionSlice: SliceCreator<SessionSlice> = (set, get) => {
     resetSessionModules({ villagers: o.state.villagers ?? [] });
     buildUndo.placeHistory = [];
     buildUndo.carriedKeepExtra = null;
+    buildUndo.cameDown = {};
     stabledHorses.ids = [...o.stabled];
     stabledHorses.assigned = { ...o.mounts };
     // Wave 12 · module state, same class of thing as the stable above: nav,
@@ -155,6 +156,7 @@ export const createSessionSlice: SliceCreator<SessionSlice> = (set, get) => {
         stabledIds: stabledHorses.ids, stabledAssigned: stabledHorses.assigned,
         waterworks: waterworks.list,
         carriedKeepExtra: buildUndo.carriedKeepExtra,
+        cameDown: buildUndo.cameDown,
         carriedPlunder: standingHauls.read(),
       }),
       savedAt: Date.now(),

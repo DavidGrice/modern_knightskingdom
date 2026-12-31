@@ -26,7 +26,7 @@ import { freshHideouts } from '../hideouts';
 import { withoutBuildings, withoutOrphans } from '../buildingRecords';
 import { FRESH_MOSAIC } from '../mosaic/mosaic';
 import { mosaicIn } from '../mosaic/old';
-import { restacked, sizesOf } from '../stacks';
+import { putBack, restacked, sizesOf } from '../stacks';
 import { strongholdsInPlace } from '../strongholds';
 import { wholePieces } from '../crafting/pieces';
 import { SAVE_VERSION } from '@/lib/saveSchema';
@@ -82,6 +82,8 @@ export interface SaveLeaves {
   waterworks: readonly WaterFeature[];
   /** buildUndo.carriedKeepExtra (storeCounters.ts): the keep's parts while its foundation is carried */
   carriedKeepExtra: CarriedKeepExtra | null;
+  /** buildUndo.cameDown: what stood on the piece that is carried, and how high */
+  cameDown?: Readonly<Record<string, number>>;
   /** G-06 · standingHauls.read() (plunder.ts): the goods on the thieves still on their feet, saved as got away */
   carriedPlunder: Partial<Record<ItemId, number>>;
 }
@@ -315,7 +317,7 @@ export function buildSave(state: SaveSource, leaves: SaveLeaves): SaveGame {
   // set down once.
   const mv = state.movingBuilding;
   if (mv) {
-    out.buildings = [...state.buildings, mv];
+    out.buildings = putBack(state.buildings, mv, leaves.cameDown ?? {});
     if (mv.type === 'keep' && leaves.carriedKeepExtra) out.keep = { x: mv.x, z: mv.z, ...leaves.carriedKeepExtra };
   }
   out.sizes = sizesOf(out.buildings as PlacedBuilding[]);

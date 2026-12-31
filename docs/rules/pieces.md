@@ -13,6 +13,7 @@
 - The small pictures in lists: `components/hud/PieceThumb.tsx`. Never commit pictures made from the original's models.
 - Where a placed piece stands: `standsAt(b)`, where a spot of it is: `spotOnPiece(standsAt(b), spot)`, and the other way round `placedAt(type, spot)`, all in `src/game/data/buildables/footprints.ts`. Never add a piece's shift by hand. How far something is from the middle of a piece, along the piece's own sides: `worldToOwn` in `src/lib/math.ts`.
 - A piece laid over another goes on top of it. Two palisades that lie crosswise run through each other instead and both stand on the ground (`crosses` in the catalog), or a corner of a ring would hang in the air and be open.
+- When a piece goes, by whatever way, all that stood on it alone comes down to rest on what is below (`settled` in `src/game/stacks.ts`, called by `withoutBuildings`). A ruin and a site hold what stands on them. So take pieces out of the game only through `withoutBuildings`.
 - What closes a ring of walls: `isRampart` in `src/game/walls.ts`. That is every wall, gate and door, and a piece that says `seals` (the stable).
 - Horses in the stable: `src/game/stalls.ts` (which stall is whose, the way in, and out in the saddle). What a horse does that nobody rides: `leftAlone` in `src/game/herd.ts`.
 - Whoever leaves a building's room comes out before its door: `src/game/wayOut.ts`.

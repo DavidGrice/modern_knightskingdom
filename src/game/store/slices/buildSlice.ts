@@ -15,7 +15,8 @@ import {
 } from '../../data/buildables';
 import { wallSnap } from '../../walls';
 import { buildingBase, formAt, missingText, pieceWorth, repairCost, salvageOf } from '../../repair';
-import { withoutBuildings } from '../../buildingRecords';
+import { leftStanding, withoutBuildings } from '../../buildingRecords';
+import { heightsLost, putBack } from '../../stacks';
 import { audio } from '@/lib/audio';
 import { aName, capital, spokenName, theName } from '@/lib/words';
 import { builtUnderRaid } from '../../barks';
@@ -36,6 +37,9 @@ const topOf = (b: Footing) => (b.y ?? 0) + heightOf(b.type);
 /** a piece's name; a placed one can outlive its catalog entry (a save from before a buildable was renamed or removed) */
 /** a building's name within a sentence: "the Castle Wall (Plain)", "Richard's Jail" */
 const nameOf = (type: string) => theName(BUILDABLE_BY_ID[type]?.name ?? 'building');
+
+/** what is said of the pieces that came down as others went from under them, if any did */
+const cameDownText = (were: PlacedBuilding[], are: PlacedBuilding[]) => (Object.keys(heightsLost(were, are)).length ? ' What stood on top has come down.' : '');
 
 /** G-13 · a piece stood free (standPieces): where, at the ground there, turned — and G-16b, a siege's copy, also how it
  *  faces (its aim), given and the siege's */
@@ -610,9 +614,11 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       // challenge stood another in its place, so a cancel put back a second (wave 76.3's adversarial check). G-16b · nor
       // a siege's copy, which the siege stood and packs away
       if (!b || st.movingBuilding || BUILDABLE_BY_ID[b.type]?.fixture || b.siegeOf) return;
-      // anything resting on top stays floating visually until re-placed; keep it simple
+      // what stood on it alone comes down while it is carried, and is back up there if it is put back
+      const buildings = leftStanding(st, new Set([id]));
+      buildUndo.cameDown = heightsLost(st.buildings, buildings);
       set({
-        buildings: st.buildings.filter((x) => x.id !== id),
+        buildings,
         movingBuilding: b,
         buildSelection: null,
         dirty: true,
@@ -627,9 +633,11 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       const restoredKeep = mv.type === 'keep' && buildUndo.carriedKeepExtra
         ? { x: mv.x, z: mv.z, ...buildUndo.carriedKeepExtra }
         : null;
+      const cameDown = buildUndo.cameDown;
       buildUndo.carriedKeepExtra = null;
+      buildUndo.cameDown = {};
       set({
-        buildings: [...st.buildings, mv],
+        buildings: putBack(st.buildings, mv, cameDown),
         movingBuilding: null,
         ...(restoredKeep ? { keep: restoredKeep } : {}),
       });
@@ -658,6 +666,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
         ? { x, z, ...buildUndo.carriedKeepExtra }
         : null;
       buildUndo.carriedKeepExtra = null;
+      buildUndo.cameDown = {};
       // Wave 9 · a piece set down in freeform keeps its true facing; set down
       // back on the grid (or as the keep, which has no facing of its own) it
       // sheds any it was carrying, so the record stays exactly as clean as it
@@ -707,9 +716,10 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
         const many = gone.length > 1, harmed = gone.some((id) => st.buildingHp[id] !== undefined || placed(id).ruin);
         const what = many ? `The last ${gone.length} pieces are` : `${capital(nameOf(kind))} is`;
         const said = back > 0 ? ` You got ${harmed ? 'some of ' : ''}${many ? 'their' : 'its'} materials back.` : gone.some((id) => placed(id).ruin) ? ' A ruin gives nothing back.' : '';
-        set({ ...withoutBuildings(st, gone), inventory: inv, dirty: true });
+        const rest = withoutBuildings(st, gone);
+        set({ ...rest, inventory: inv, dirty: true });
         audio.play('brick_collide', 0.6);
-        st.notify(`${what} gone again.${said}`);
+        st.notify(`${what} gone again.${said}${cameDownText(st.buildings, rest.buildings)}`);
         return;
       }
       st.notify('There is nothing to undo.');
@@ -761,12 +771,13 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       // there's nothing left to salvage — only a deliberate teardown refunds
       const salvage = consumed ? {} : salvageOf(b, st.buildingHp[id]);
       for (const [itemId, n] of Object.entries(salvage)) inv[itemId as ItemId] = (inv[itemId as ItemId] ?? 0) + (n as number);
-      set({ ...withoutBuildings(st, [id]), inventory: inv, dirty: true });
+      const rest = withoutBuildings(st, [id]);
+      set({ ...rest, inventory: inv, dirty: true });
       if (!quiet) audio.play('brick_collide', 0.6);
       // a consumed piece (a charge that went off) left nothing to salvage —
       // don't claim a refund that didn't happen
       if (!consumed && !quiet) {
-        st.notify(`You removed ${name}.${Object.keys(salvage).length ? ` You got ${st.buildingHp[id] === undefined ? 'half' : 'some of'} its materials back.` : b.ruin ? ' A ruin gives nothing back.' : ''}`);
+        st.notify(`You removed ${name}.${Object.keys(salvage).length ? ` You got ${st.buildingHp[id] === undefined ? 'half' : 'some of'} its materials back.` : b.ruin ? ' A ruin gives nothing back.' : ''}${cameDownText(st.buildings, rest.buildings)}`);
       }
     },
   };

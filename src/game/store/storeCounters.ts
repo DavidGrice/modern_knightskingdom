@@ -40,7 +40,10 @@ export const buildUndo: {
    *  is — a save taken mid-carry rebuilds the keep from it (persistence.ts's
    *  buildSave). */
   carriedKeepExtra: CarriedKeepExtra | null;
-} = { placeHistory: [], carriedKeepExtra: null };
+  /** what came down when the piece in the player's hands was picked up from under it: by id, how high it stood. Like the
+   *  keep's parts it is only for as long as the piece is carried, and for a save that is taken meanwhile. */
+  cameDown: Record<string, number>;
+} = { placeHistory: [], carriedKeepExtra: null, cameDown: {} };
 
 /** the part of a KeepState its foundation cannot hold — all of it but where it stands, ruins and gates included (see
  *  buildUndo.carriedKeepExtra; pickupKeep, keepSlice.ts) */
