@@ -31,6 +31,7 @@ import { plantTrees } from './woods';
 export function visitedBake(
   scene: THREE.Object3D, dest: Pick<WorldDestination, 'id' | 'middle' | 'worldScale'>,
 ): { land: THREE.Object3D; rest: THREE.Object3D; trees: Tree[] } {
+  if (scene.userData.standIn) return { land: bareMeadow(), rest: new THREE.Group(), trees: [] };
   const land = scene.clone(true), rest = new THREE.Group(), scale = dest.worldScale ?? TEMPLATE_WORLD_SCALE;
   const roads = plates(dest);
   const out = [LEFT_OUT, SET_ANEW].flatMap((those) => Object.values(those[dest.id] ?? {}).flat()).concat(roads.flatMap(({ all }) => all));
@@ -67,6 +68,14 @@ export function visitedBake(
     trees = plantTrees(rest, indexGround(land));
   }
   return { land, rest, trees };
+}
+
+/** What one stands on where the file of a landscape is missing or broken (lib/standIn.ts): a level meadow to the edge of an open
+ *  world's land, so that one can walk about there, and home again. */
+function bareMeadow(): THREE.Object3D {
+  const shape = new THREE.PlaneGeometry(800, 800).rotateX(-Math.PI / 2), meadow = new THREE.Mesh(shape, new THREE.MeshLambertMaterial({ color: '#4f8a35' }));
+  meadow.receiveShadow = true;
+  return new THREE.Group().add(meadow);
 }
 
 /** The kinds of plates that the roads of `dest` are laid with, each with where in the file the first of them is to `lie`. */

@@ -58,7 +58,7 @@ export function throwings({ moves }: MovingParts): Throwing[] {
 }
 
 /** what the group of a part is called: by where it is, for there may be two of a kind */
-const called = ({ is, about }: MovingPart): string => `${is} ${about}`;
+export const called = ({ is, about }: MovingPart): string => `${is} ${about}`;
 
 /** the group of `part` in a model that was taken apart, or in a copy of one */
 export const groupOf = (model: THREE.Object3D, part: MovingPart): THREE.Object3D | undefined => model.getObjectByName(called(part));
@@ -91,7 +91,7 @@ function copyOf(model: THREE.Object3D, runs: readonly Run[]): THREE.Object3D[] {
  *  does not, which is then a model of its own, with what that carries. Whoever asks for the same is given the same. */
 export function namedBy(url: string, model: THREE.Group): THREE.Group {
   const is = url.split('#')[1];
-  if (!is) return model;
+  if (!is || model.userData.standIn) return model; // (standIn.ts)
   const parts = apart.get(model) ?? new Map<string, THREE.Group>();
   let part = parts.get(is);
   if (!part) {
