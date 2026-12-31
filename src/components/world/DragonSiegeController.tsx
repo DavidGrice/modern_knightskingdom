@@ -17,6 +17,7 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useGameStore } from '@/game/store/gameStore';
 import { playersShots, useBoltStore } from '@/game/combat';
+import { nightNow } from '@/game/dayRollover';
 import { worldEnv } from '@/game/env';
 import { figureTurn, yawTo } from '@/game/facing';
 import { audio } from '@/lib/audio';
@@ -173,7 +174,7 @@ function SiegeFlight({ cfg, hitsToRout, onDone }: { cfg: DragonSiegeConfig; hits
 export default function DragonSiegeController({ config: cfg }: { config: DragonSiegeConfig }) {
   const destination = useGameStore((s) => s.destination);
   const [active, setActive] = useState(false);
-  const lastNightChecked = useRef(-1);
+  const lastNightChecked = useRef<number | null>(null);
   // captured once per roll, not re-read live — a fight in progress must not
   // get harder out from under the player if their tier ticks over mid-siege
   // (mirrors EnemyData.scale's own "fixed at spawn" rule, combat.ts)
@@ -250,9 +251,9 @@ export default function DragonSiegeController({ config: cfg }: { config: DragonS
     // deep at night, to a homestead worth burning — one roll per night, never
     // two dragons at once (Wave 36, A8), nor on top of any other major event
     // (G-04's arbiter, game/majorEvents.ts: Cedric's siege, a raid or its warning)
-    if (worldEnv.night > 0.8 && worldEnv.dayCount !== lastNightChecked.current && !majorEventOn()) {
+    if (worldEnv.night > 0.8 && nightNow() !== lastNightChecked.current && !majorEventOn()) {
       if (!cfg.allowed(st)) return;
-      lastNightChecked.current = worldEnv.dayCount;
+      lastNightChecked.current = nightNow();
       if (Math.random() < cfg.rollChance) {
         beginRef.current();
       }

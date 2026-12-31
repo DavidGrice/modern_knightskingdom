@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { materialsOf, meshesOf } from '@/lib/meshesOf';
 import { loadObjMtl } from '@/lib/obj/load';
 import { useGameStore } from '@/game/store/gameStore';
+import { nightNow } from '@/game/dayRollover';
 import { worldEnv } from '@/game/env';
 import { figureTurn, yawTo } from '@/game/facing';
 import { audio } from '@/lib/audio';
@@ -202,7 +203,7 @@ function DragonFlight({ onDone }: { onDone: () => void }) {
 export default function DragonOmen() {
   const destination = useGameStore((s) => s.destination);
   const [active, setActive] = useState(false);
-  const lastNightChecked = useRef(-1);
+  const lastNightChecked = useRef<number | null>(null);
 
   // G-04 · the world coming down (one leaves the game, or it has failed) takes the flight with it, and onDone never
   // runs: the sky it held would hold off every major event (game/majorEvents.ts) for the rest of the session. It mounts
@@ -224,8 +225,8 @@ export default function DragonOmen() {
     if (difficultyState.tier < 1) return;
     // G-04 · never on top of another major event (game/majorEvents.ts) — it
     // waited on the dragon alone
-    if (worldEnv.night > 0.85 && worldEnv.dayCount !== lastNightChecked.current && !majorEventOn()) {
-      lastNightChecked.current = worldEnv.dayCount;
+    if (worldEnv.night > 0.85 && nightNow() !== lastNightChecked.current && !majorEventOn()) {
+      lastNightChecked.current = nightNow();
       if (Math.random() < 0.4) {
         const st = useGameStore.getState();
         st.notify('A huge shadow passes across the moon.', true, 'moon');

@@ -12,6 +12,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useGameStore } from '@/game/store/gameStore';
 import { ofRaid, useEnemyStore, type EnemyKind } from '@/game/combat';
+import { nightNow } from '@/game/dayRollover';
 import { worldEnv } from '@/game/env';
 import { audio } from '@/lib/audio';
 import { bark, newRaid } from '@/game/barks';
@@ -104,8 +105,8 @@ function WarParty({ onDone }: { onDone: (routed: boolean) => void }) {
 export default function CedricSiege() {
   const destination = useGameStore((s) => s.destination);
   const [active, setActive] = useState(false);
-  const lastNightChecked = useRef(-1);
-  const lastJailbreakChecked = useRef(-1);
+  const lastNightChecked = useRef<number | null>(null);
+  const lastJailbreakChecked = useRef<number | null>(null);
   const endRef = useRef<(routed: boolean, youFell?: boolean) => void>(() => {});
   const finalStandT = useRef(0);
   const finalStandWasActive = useRef(false);
@@ -185,9 +186,9 @@ export default function CedricSiege() {
     // cedricJailbreakAllowed's own `defeatedCedric` check already prevents
     // this from ever firing while he's actively out (mid-siege or mid-final-
     // stand, both of which require him NOT jailed in the first place).
-    if (worldEnv.night > 0.8 && worldEnv.dayCount !== lastJailbreakChecked.current) {
+    if (worldEnv.night > 0.8 && nightNow() !== lastJailbreakChecked.current) {
       if (cedricJailbreakAllowed(useGameStore.getState())) {
-        lastJailbreakChecked.current = worldEnv.dayCount;
+        lastJailbreakChecked.current = nightNow();
         if (Math.random() < JAILBREAK_ROLL_CHANCE) {
           useGameStore.getState().freeCedric();
         }
@@ -200,10 +201,10 @@ export default function CedricSiege() {
     // arbiter: a dragon in the air, a siege already on, his final stand, a
     // raid or its warning — game/majorEvents.ts), and never on top of an
     // ordinary raid's own stragglers
-    if (worldEnv.night > 0.8 && worldEnv.dayCount !== lastNightChecked.current && !majorEventOn()) {
+    if (worldEnv.night > 0.8 && nightNow() !== lastNightChecked.current && !majorEventOn()) {
       if (!cedricSiegeAllowed(st)) return;
       if (useEnemyStore.getState().enemies.some(ofRaid)) return;
-      lastNightChecked.current = worldEnv.dayCount;
+      lastNightChecked.current = nightNow();
       if (Math.random() < ROLL_CHANCE) {
         cedricWarState.active = true;
         st.notify("Cedric and his whole war party attack your homestead! Defend it!", true, 'bull');

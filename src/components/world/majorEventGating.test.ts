@@ -104,6 +104,25 @@ beforeEach(() => {
 });
 afterEach(() => { vi.restoreAllMocks(); });
 
+it('each of them has one chance in a night, which goes on past midnight', () => {
+  useGameStore.setState({ defeatedCedric: false });
+  const all = [CedricSiege as () => unknown, DragonOmen as () => unknown, ...[GREEN_DRAGON, BLACK_DRAGON].map((config) => () => DragonSiegeController({ config }))]
+    .map((component) => instance(component, {}));
+  /** how often dice are rolled at this hour, of which none comes up */
+  const rolls = (day: number, time: number) => {
+    Object.assign(worldEnv, { dayCount: day, time, night: 1 });
+    threat(BLACK_DRAGON_TIER);
+    const dice = vi.mocked(Math.random).mockImplementation(() => 0.99).mockClear().mock;
+    for (const one of all) one.frame();
+    return dice.calls.length;
+  };
+  expect([rolls(4, 0.9), rolls(4, 0.99), rolls(5, 0.01), rolls(5, 0.15), rolls(5, 0.9), rolls(6, 0.1)]).toEqual([4, 0, 0, 0, 4, 0]);
+  // and so has his escape, once he has sat long enough
+  useGameStore.setState({ defeatedCedric: true, cedricCapturedAtDay: -999 });
+  expect([rolls(8, 0.9), rolls(9, 0.1), rolls(9, 0.9)]).toEqual([4, 0, 4]);
+  worldEnv.time = 0.3;
+});
+
 describe("Cedric's siege, as it was gated before the arbiter", () => {
   const siege = () => {
     const c = instance(CedricSiege as () => unknown, {});
