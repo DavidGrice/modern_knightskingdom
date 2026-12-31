@@ -34,6 +34,7 @@
 @import '../components/hud/roster/roster.css';
 @import '../components/hud/lore/lore.css';
 @import '../components/hud/talk/talk.css';
+@import '../components/hud/shop/shop.css';
 @import '../components/door/door.css';
 @import '../components/stacks/options/options.css';
 @import '../components/character/looks/looks.css';

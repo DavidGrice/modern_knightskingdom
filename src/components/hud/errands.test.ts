@@ -12,7 +12,7 @@ import type { Villager } from '@/game/types';
 import { villagerMobs } from '@/game/villagerMobs';
 import { begin, game } from '@/testing/session';
 import { Asking } from '../ui/kit';
-import GuildPanel from './GuildPanel';
+import GuildWindow from './shop/GuildWindow';
 import CourtTalk from './talk/CourtTalk';
 
 vi.mock('../character/VillagerPortrait', () => ({ PortraitFactory: () => null, usePortrait: () => null }));
@@ -63,15 +63,16 @@ describe('the hall of a guild that the player has left since', () => {
 
   it('takes its own work back, and has none to give', () => {
     useGameStore.setState({ ...errand(id, 'wm_haul', 10), inventory: { wood: 12 }, guild: 'miners', destination: world, panel: 'guild' });
-    render(h(GuildPanel));
-    fireEvent.click(screen.getByRole('button', { name: 'Turn In' }));
-    expect([game().sideQuest, game().inventory.wood]).toEqual([null, 2]);
-    expect(buttons().filter((words) => /Turn In|Abandon|Take the Job/.test(words!))).toEqual([]);
+    render(h(GuildWindow));
+    fireEvent.click(screen.getByRole('tab', { name: 'Work' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hand it in.' }));
+    expect([game().sideQuest, game().inventory.wood, screen.queryByRole('tab', { name: 'Work' })]).toEqual([null, 2, null]);
+    expect(buttons().filter((words) => /Hand it in|give it up|will do it/.test(words!))).toEqual([]);
   });
 
   it('has nothing to do with the work of another', () => {
     useGameStore.setState({ ...errand('miners', 'mn_haul', 10), guild: 'miners', destination: world, panel: 'guild' });
-    render(h(GuildPanel));
-    expect(screen.queryByText(/already carry an errand|Turn In/)).toBeNull();
+    render(h(GuildWindow));
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['The guild']);
   });
 });

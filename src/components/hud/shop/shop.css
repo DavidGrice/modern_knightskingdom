@@ -1,0 +1,8 @@
+/* The merchant's window and that of a guild's hall: the good one looks at, and at the side all there are to buy or to sell. */
+@layer screen {
+  .sh-purse { display: flex; align-items: center; gap: .5rem; margin-bottom: .75rem; line-height: 1.35; }
+  .sh-all { --tile-w: min(8.5rem, 44cqi); gap: .5rem; > .ui-tile { justify-content: flex-start; padding: .5rem .375rem; } }
+  .sh-hall { display: grid; gap: 1.25rem; max-width: 44rem; line-height: 1.35; .ui-part > * + :is(p, .ui-btn) { margin-top: .75rem; } }
+  .sh-work { display: grid; gap: .875rem; max-width: 44rem; line-height: 1.35; .ui-card > * + * { margin-top: .5rem; } }
+  .sh-does { display: flex; flex-wrap: wrap; gap: .625rem; }
+}
