@@ -2,7 +2,7 @@
 import type { EnemyData } from '@/game/combat';
 import type { GameState } from '@/game/store/gameStore';
 import { worldEnv } from '@/game/env';
-import { playerState } from '@/game/playerState';
+import { sought } from '@/game/enemyAi/sought';
 import { audio } from '@/lib/audio';
 import { feastNow } from '@/game/feast/now';
 import { navBlocked } from '@/game/navgrid';
@@ -12,7 +12,7 @@ import type { Counter, Spawn } from './types';
 
 export function nightSkeletonDirector(st: GameState, list: EnemyData[], spawn: Spawn, skelTimer: Counter): void {
   // skeletons rise at night NEAR THE PLAYER, crumble at dawn — spawn
-  // position is anchored to playerState.x/z itself (see below), which is
+  // position is anchored to where the player is (see below), which is
   // only meaningful while the player is actually standing at the
   // homestead to have them rise beside them, so this part alone stays
   // gated on `st.destination` (a real "player must be home" case, unlike
@@ -43,12 +43,14 @@ export function nightSkeletonDirector(st: GameState, list: EnemyData[], spawn: S
         // every placed building's real collision boxes, not just walls,
         // and is already this cheap (one grid lookup), so it's a one-line
         // addition to the same reroll rather than a new pass.
+        // (round the house that the player is in, not round the room it leads to: that lies in a corner of the map)
+        const player = sought();
         let sx = 0, sz = 0, placed = false;
         for (let tries = 0; tries < 6; tries++) {
           const a = Math.random() * Math.PI * 2;
           const r = 26 + Math.random() * 12;
-          const cx = playerState.x + Math.cos(a) * r;
-          const cz = playerState.z + Math.sin(a) * r;
+          const cx = player.x + Math.cos(a) * r;
+          const cz = player.z + Math.sin(a) * r;
           if (!insideWalls(cx, cz) && !navBlocked(cx, cz)) { sx = cx; sz = cz; placed = true; break; }
         }
         if (!placed) {

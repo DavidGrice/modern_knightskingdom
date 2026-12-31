@@ -8,7 +8,6 @@ import * as THREE from 'three';
 import { foeName, foesIn, type EnemyData } from '@/game/combat';
 import { wayOf } from '@/game/combat/ways';
 import { useGameStore, type GameState } from '@/game/store/gameStore';
-import { playerState } from '@/game/playerState';
 import { findPath, findPathIn, navOpen, navReachable, navReachableIn, steerRound, HOME_NAV_CELLS } from '@/game/navgrid';
 import { heldFor } from '@/game/walking';
 import { WORLD_HALF } from '@/game/data/world';
@@ -16,6 +15,7 @@ import { HOME_X, HOME_Z } from '@/game/data/villagers';
 import { roadEntry, roadEntryOut, roadSpeedMult } from '@/game/data/road';
 import { onTheBank } from '@/game/waterworks';
 import { arenaState, ARENA_ENV_BY_ID } from '@/game/arena';
+import { sought } from './sought';
 import { siegeWay } from './targeting';
 import { breakPoint } from '@/game/data/enemies';
 import type { Mob, Route } from './frame';
@@ -157,7 +157,8 @@ const APPROACH_REACHED = 2.5;
 export function walkedIn(m: Mob, d: number): boolean {
   if (m.approachX === undefined || m.approachZ === undefined) return d < 26 || Math.hypot(m.x - HOME_X, m.z - HOME_Z) < 30;
   if (Math.hypot(m.x - m.approachX, m.z - m.approachZ) < APPROACH_REACHED) return true;
-  return d < 26 && Math.hypot(playerState.x - HOME_X, playerState.z - HOME_Z) > Math.hypot(m.approachX - HOME_X, m.approachZ - HOME_Z);
+  const player = sought();
+  return d < 26 && Math.hypot(player.x - HOME_X, player.z - HOME_Z) > Math.hypot(m.approachX - HOME_X, m.approachZ - HOME_Z);
 }
 
 /** broken morale (advanced AI): a badly wounded bandit loses heart and
@@ -204,9 +205,9 @@ const WAYS_OUT = Array.from({ length: 16 }, (_, k) => Math.ceil(k / 2) * (k % 2 
 /** Where a beaten enemy can run to, out of the player's sight and away: the spot FLEE_GONE from the player that lies the
  *  least to the side of straight on and that a way leads to, through a gate or round a wall. Null: there is none. */
 function wayOut({ mob: m, world = null }: EnemyData): { x: number; z: number } | null {
-  const on = Math.atan2(m.z - playerState.z, m.x - playerState.x), far = FLEE_GONE + IS_OUT;
+  const player = sought(), on = Math.atan2(m.z - player.z, m.x - player.x), far = FLEE_GONE + IS_OUT;
   for (const by of WAYS_OUT) {
-    const to = { x: playerState.x + Math.cos(on + by) * far, z: playerState.z + Math.sin(on + by) * far };
+    const to = { x: player.x + Math.cos(on + by) * far, z: player.z + Math.sin(on + by) * far };
     if (navReachableIn(world, m.x, m.z, to.x, to.z)) return to;
   }
   return null;
@@ -219,7 +220,7 @@ function wayOut({ mob: m, world = null }: EnemyData): { x: number; z: number } |
 export function flee(data: EnemyData, path: Route, dt: number): boolean {
   const m = data.mob, world = data.world ?? null;
   m.state = 'chase'; // run animation
-  const dx = m.x - playerState.x, dz = m.z - playerState.z, away = Math.hypot(dx, dz) || 1;
+  const player = sought(), dx = m.x - player.x, dz = m.z - player.z, away = Math.hypot(dx, dz) || 1;
   const held = path.held ? heldFor(path.held) : 0;
   let nx = dx / away, nz = dz / away, isCornered = !!path.out && held > GIVES_UP;
   if (path.out && Math.hypot(path.out.x - m.x, path.out.z - m.z) < IS_OUT) path.out = undefined;
@@ -322,6 +323,13 @@ export function wander(m: Mob, dt: number): void {
   }
   m.x += -Math.sin(m.yaw) * 0.7 * dt;
   m.z += -Math.cos(m.yaw) * 0.7 * dt;
+}
+
+/** He stands where he is and looks to a spot, ready for whoever comes out there. */
+export function lieInWait(m: Mob, dt: number, { x, z }: { x: number; z: number }): void {
+  m.state = 'wander';
+  m.attackCd = Math.max(0.4, m.attackCd - dt);
+  m.yaw = Math.atan2(m.x - x, m.z - z);
 }
 
 /** pack separation (AI wave 2): shoulder apart from packmates so a

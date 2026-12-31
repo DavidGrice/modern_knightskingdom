@@ -22,8 +22,6 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 ## Raids, guards and raiders
 
 - Dragons, Cedric's attack and his escape from jail each get two chances in one night, one before midnight and one after. (`dayRollover.ts`, `world/CedricSiege.tsx`, `world/DragonSiegeController.tsx`)
-- While you are inside a building at home, the raiders lose you and only wander about. If you have just struck one of them, the others near him first head for an empty corner of the map, where the rooms are hidden. (`enemyAi/step.ts`)
-- The skeletons of the night walk through the walls of a room and strike you in it. You cannot mark them there. (`directors/nightSkeletons.ts`, `enemyAi/movement.ts`)
 - When you are knocked out, the enemies vanish in every world, not only in yours. (`combat/playerDamage.ts`)
 - The raiders' ram goes for the first shut door you ever placed, even a garden door, and can end up ramming the palisade beside a gate. (`raiderRam.ts`)
 - A raider who comes in on the far side of the homestead wanders about until chance brings him near you. (`enemyAi/step.ts`)

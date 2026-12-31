@@ -7,7 +7,6 @@
 // and behind only a piece he has to batter through to it, as any raider's mark is.
 import type { EnemyData } from '@/game/combat';
 import type { GameState } from '@/game/store/gameStore';
-import { playerState } from '@/game/playerState';
 import {
   findPath, getNavGrid, inSight, navBlocked, navReachable, navShutAway, HOME_NAV_CELLS, SLIM, WALK_HIGH, WALK_LOW,
 } from '@/game/navgrid';
@@ -37,9 +36,12 @@ import { aimFor } from '@/game/combat/sightline';
 import { feetOf } from '@/game/hitbox';
 import { RANGED_RANGE } from './engage';
 import { ROOM, type Mob, type Route } from './frame';
+import { sought } from './sought';
 
+/** how far from a spot the player is, or the door of the house they are in (sought.ts) */
 export function distToPlayer(x: number, z: number) {
-  return Math.hypot(playerState.x - x, playerState.z - z);
+  const at = sought();
+  return Math.hypot(at.x - x, at.z - z);
 }
 
 /** a piece within reach: its socket — a piece of the keep — or (G-03) its building's id, one of the player's own walls
@@ -407,7 +409,7 @@ export function markFor(
       def: guard.target && guardAt(guard.target),
       companion: tam.target && onGround(world, tam.target),
       villager: fighter.target && onGround(world, fighter.target),
-      player: playerState,
+      player: sought(),
     };
     const away = { def: guard.d, companion: tam.d, villager: fighter.d, player: d };
     ({ target: mark, blocked } = aimFor(
