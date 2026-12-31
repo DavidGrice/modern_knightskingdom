@@ -501,6 +501,47 @@ describe('at home', () => {
   });
 });
 
+describe('while the player is away', () => {
+  const WORLD = 'template-01', STALL = { x: 20, z: -12 }, SITES = [{ x: -18, z: 12 }, { x: 24, z: 20 }];
+  const MERCHANT: Villager = { id: 'home2', name: 'Berta', job: 'merchant' }, BUILDER: Villager = { id: 'home3', name: 'Osric', job: 'builder' };
+  const away = (where: string | null) => world!.change(() => { useGameStore.setState({ destination: where }); });
+
+  it('everybody is found where they had got to, and not at their doorstep', async () => {
+    game().newGame(HERO);
+    useGameStore.setState({ villagers: [WAT, MERCHANT], nodes: [], buildings: [{ id: 's', type: 'market_stall', ...STALL, rot: 0, built: 1 }] });
+    rebuildNav();
+    world = await mountScene([createElement(AiRuntime, { key: 'ai' }), createElement(Villagers, { key: 'folk' })]);
+    await seconds(40);
+    expect(apart(drawn(MERCHANT), STALL)).toBeLessThan(2);
+    expect(apart(homeOf(MERCHANT), STALL)).toBeGreaterThan(6);
+    mountGround(WORLD, plate(0, GROUND_Y, 0, 60));
+    await away(WORLD);
+    await seconds(10);
+    expect(world!.scene.getObjectByName('Berta')).toBeUndefined();
+    await away(null);
+    await world!.frames(1);
+    expect(apart(drawn(MERCHANT), STALL)).toBeLessThan(2);
+  });
+
+  it('a merchant earns and a builder builds, wherever they were as the player left', () => {
+    game().newGame(HERO);
+    useGameStore.setState({
+      villagers: [MERCHANT, BUILDER], destination: WORLD,
+      buildings: [{ id: 's', type: 'market_stall', ...STALL, rot: 0, built: 1 }, ...SITES.map((at, i) => ({ id: `n${i}`, type: 'stonewall', ...at, rot: 0 as const, built: 0 }))],
+    });
+    for (const { id } of [MERCHANT, BUILDER]) villagerMobs[id] = { x: 0, z: 40 };
+    const gold = game().inventory.gold ?? 0, day = () => { for (let s = 0; s < 600; s++) game().tickVillagers(0.5); };
+    day();
+    expect(game().inventory.gold ?? 0).toBeGreaterThan(gold);
+    expect(game().buildings.map(({ built }) => built)).toEqual([1, 1, 1]);
+    // (at home they have to be there)
+    useGameStore.setState({ destination: null, buildings: game().buildings.map((b) => (b.id === 'n0' ? { ...b, built: 0 } : b)) });
+    const { gold: had } = game().inventory;
+    day();
+    expect([game().inventory.gold, game().buildings[1].built]).toEqual([had, 0]);
+  });
+});
+
 describe("a settlement's people", () => {
   // Their minds go on while the player is at the homestead, with nobody to be seen. In a loaded game they had started
   // from the homestead too: they set to work there, and that is where they were drawn, 3 km from the settlement.

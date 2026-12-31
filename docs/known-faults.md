@@ -99,7 +99,6 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 
 - Tam has no walk or run of his own for sword and shield, and when he hurries after you, his legs still only walk. (`world/Companion.tsx`)
 - Villagers cannot see a raider across a fence they could look over. (`ai/perception/VisionSensor.ts`)
-- Each time you come home, some villagers start again from their doorsteps instead of where they were. If your merchant was not at the stall when you left, they earn nothing until you are back. (`world/Villagers.tsx`, `slices/villagerSlice.ts`)
 - Nobody but you gets up into the castles of the other worlds, nor onto the bridge at the River Landing: everybody else knows only one floor, the ground. Tam waits before the bridge until you are down again, travelers wade through the river beside it, and a foe who is after you goes in under the hall and waits there. (`nav/grid.ts`)
 - What you had built at the half-built walls near Cedric's castle, or right against the front of a castle, before the castles were set down anew may have a wall running through it now. Take such a piece down and you get half of what it cost back. (`game/claims.ts`)
 - In the other worlds, people more than about 48 meters from you neither see nor find their way. (`ai/config/navgrid.json`)

@@ -24,7 +24,7 @@ import { inWorld, type FigureLook, type ItemId, type Villager } from '@/game/typ
 import { registerVillagerCombat, VILLAGER_MAX_HP, villagerGearHpBonus } from '@/game/villagerCombat';
 import type { Seat } from '@/game/seats';
 import { registerVillagerMob, type VillagerMob } from '@/game/villagerMobs';
-import { newWalker, routine } from '@/game/villagerRoutine';
+import { newWalker, routine, type Walker } from '@/game/villagerRoutine';
 import type { RiggedMinifig } from '@/lib/minifigRig';
 import { ASLEEP, type Stance, ON_A_SEAT, UNDER_THE_SEAT } from '@/lib/rig/stances';
 import { wrapAngle } from '@/lib/math';
@@ -71,6 +71,14 @@ function atRest(g: THREE.Group, id: string, { abed, indoors }: VillagerMob, aske
   return null;
 }
 
+/** Somebody as the player comes to where they live: where they have got to meanwhile, which their Agent knows (AiRuntime has put it
+ *  right in this very frame, if their plot was brought in), and at their home if nobody has been there yet. */
+function setsOut(v: Villager, home: { x: number; z: number }): Walker {
+  const agent = agentManager.get(v.id), walker = newWalker(v, home);
+  return agent?.archetype === 'villager' && agent.region === walker.region
+    ? { ...walker, x: agent.position.x, z: agent.position.z, yaw: agent.yaw } : walker;
+}
+
 function VillagerFigure({ villager }: { villager: Villager }) {
   const group = useRef<THREE.Group>(null);
   const [clip, setClip] = useState(AT_REST);
@@ -88,7 +96,7 @@ function VillagerFigure({ villager }: { villager: Villager }) {
     () => villagerHomeSpot(villager.id, villager.world, claimedWorlds),
     [villager.id, villager.world, claimedWorlds],
   );
-  const [walker] = useState(() => newWalker(villager, home));
+  const own = useRef<Walker>(null);
   // how far they are turned from the way they look at whatever they are at, since somebody spoke to them
   const askew = useRef(0);
   // the seat they are on, and how far they have sat down on it, from 0 to 1; in a room (`within`) they are there or they are not
@@ -125,6 +133,7 @@ function VillagerFigure({ villager }: { villager: Villager }) {
   useWorldFrame((_, dt) => {
     const g = group.current;
     if (!g) return;
+    const walker = (own.current ??= setsOut(villager, home));
     mob.clip = clip;
 
     // Downed (game/actorDowned.ts): hidden and frozen where they fell until they are up again, whatever their Agent wants

@@ -44,6 +44,10 @@ import type { SliceCreator } from './types';
 /** L66 · how close a worker has to be for the work to count */
 const WORK_RANGE = 6;
 
+/** The player is not in the world they live in. A merchant and a builder have nobody then who has them walk (the others' Agents do:
+ *  ai/core/Locomotion.ts), so where they were as the player left says nothing of them, and they are taken to be at their work. */
+const isUnseen = (v: Villager, st: GameState): boolean => (v.world ?? null) !== (st.destination ?? null);
+
 /**
  * Is this villager actually somewhere their trade can be plied? Their walk
  * (villagerRoutine.ts) already sends them out to a worksite and back to the
@@ -111,7 +115,7 @@ function villagerAtWork(
   }
   if (v.job === 'merchant') {
     const stall = worldBuildings.find((b) => b.type === 'market_stall' && isBuilt(b));
-    return !stall || near(stall.x, stall.z);
+    return !stall || isUnseen(v, st) || near(stall.x, stall.z);
   }
   return true;
 }
@@ -691,7 +695,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
             const atSiteBuilders = roster.filter((v) => {
               if (v.job !== 'builder') return false;
               const m = villagerMobs[v.id];
-              return !!m && Math.hypot(m.x - site.x, m.z - site.z) <= WORK_RANGE;
+              return isUnseen(v, st) || (!!m && Math.hypot(m.x - site.x, m.z - site.z) <= WORK_RANGE);
             });
             const atSite = atSiteBuilders.reduce((t, v) => t + builderWeightOf(v), 0);
             if (atSite > 0) {
@@ -731,7 +735,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
             const ruin = work;
             const atSite = roster.reduce((t, v) => {
               const m = villagerMobs[v.id];
-              return v.job === 'builder' && m && Math.hypot(m.x - ruin.x, m.z - ruin.z) <= WORK_RANGE ? t + builderWeightOf(v) : t;
+              return v.job === 'builder' && (isUnseen(v, st) || (m && Math.hypot(m.x - ruin.x, m.z - ruin.z) <= WORK_RANGE)) ? t + builderWeightOf(v) : t;
             }, 0);
             if (atSite > 0) st.workSitePart(ruin.site, ruin.socket, dt * 0.04 * atSite, true);
           }
