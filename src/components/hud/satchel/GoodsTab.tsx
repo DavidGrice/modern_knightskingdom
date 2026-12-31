@@ -16,6 +16,7 @@ import { isBulkGood, storageCapacity } from '@/game/storage';
 import { useGameStore } from '@/game/store/gameStore';
 import type { ItemId } from '@/game/types';
 import { capital } from '@/lib/words';
+import Naming from '../shared/Naming';
 import Shown, { GoodPicture } from '../shared/Shown';
 import { useReading } from '../useReading';
 
@@ -83,6 +84,7 @@ function Good({ row, stock, holds, full, held }: { row: Row; stock: Partial<Reco
       {!piece && <p>{many ? `You have ${amountOf(id, many)}.` : 'You have none left.'}{holds !== null && ` Your stores hold ${holds} of each kind.`}</p>}
       {full && <p>They are full, and what you gather more of it is left behind. A Stockpile or a Storehouse makes room.</p>}
       {wordsAbout(row, stock).map((words) => <p key={words}>{words}</p>)}
+      {piece && <Naming key={piece.id} piece={piece} />}
     </Shown>
   );
 }

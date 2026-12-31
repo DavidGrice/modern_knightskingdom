@@ -10,7 +10,7 @@ import { HERO, game } from '@/testing/session';
 import { useGameStore } from '../store/gameStore';
 import { COUNTED, itemOf } from './designs';
 import { ELEMENTS } from './elements';
-import { ARMORY, SATCHEL, TAM, heldBy, inHand, settled, suitOf, wholePieces, type Piece } from './pieces';
+import { ARMORY, SATCHEL, TAM, cleanName, heldBy, inHand, settled, suitOf, wholePieces, type Piece } from './pieces';
 
 const villager = (id: string): Villager => ({ id, name: id, job: 'defender' });
 /** a sword that somebody went to some trouble for */
@@ -170,6 +170,17 @@ describe('a save that is broken where the pieces are', () => {
     ];
     for (const one of broken) expect([one, wholePieces([one, good])]).toEqual([one, [good]]);
     expect(wholePieces([good, { ...good, kind: 'helmet' }])).toEqual([good]); // (no two are the same one)
+  });
+
+  it('keeps a name as far as it can be one, and never loses the sword over it', () => {
+    const named = (name: unknown) => wholePieces([{ ...good, name }]);
+    expect(named('Lionheart')).toEqual([{ ...good, name: 'Lionheart' }]);
+    expect(named('Ögmundr, the 2nd')).toEqual([{ ...good, name: 'Ögmundr, the 2nd' }]);
+    for (const nothing of [undefined, null, 7, {}, '', '  \n\t ', '{}', '\u200b\u202e']) {
+      const [one] = named(nothing);
+      expect([nothing, one.id, one.name]).toEqual([nothing, good.id, undefined]);
+    }
+    expect(['  a   b ', 'press {block} now', 'x\u0000y', 'x'.repeat(99), `${'x'.repeat(23)} y`, '🗡'.repeat(30)].map(cleanName)).toEqual(['a b', 'press block now', 'x y', 'x'.repeat(24), 'x'.repeat(23), '🗡'.repeat(24)]);
   });
 
   it('is opened all the same, with as many swords as before', () => {

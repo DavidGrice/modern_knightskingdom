@@ -2,7 +2,8 @@
 @layer screen {
   .fo-made { display: flex; flex-direction: column; gap: .5rem; min-width: 0; line-height: 1.3; }
   .fo-show { flex: 1 1 0; min-height: 3rem; cursor: grab; touch-action: pan-y; &:active { cursor: grabbing; } }
-  .fo-name { font: var(--weight-head) 1.375rem / 1.1 var(--face-head); text-align: center; }
+  .fo-name { font: var(--weight-head) 1.375rem / 1.1 var(--face-head); text-align: center; overflow-wrap: anywhere; }
+  .fo-is { text-align: center; line-height: 1.2; }
   :is(.fo-made, .fo-side) h3 { font: var(--weight-head) 1.0625em / 1.25 var(--face-head); }
   .fo-differs > ul { display: flex; flex-wrap: wrap; gap: 0 .875rem; list-style: none; > li { display: flex; align-items: center; gap: .25rem; > .ico { width: 1em; height: 1em; } } }
   .fo-bill { display: flex; gap: .625rem; > h3 { flex: none; } > .ui-steps { display: flex; flex-wrap: wrap; gap: 0 .875rem; margin: 0; > li { display: flex; gap: .375rem; } } }

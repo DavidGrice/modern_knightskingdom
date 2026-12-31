@@ -160,6 +160,15 @@ describe('what they have', () => {
     expect([who('v2').loadoutTier, game().armory]).toMatchObject(['forged', { sword: 3, sword_forged: 0, shield: 1 }]);
   });
 
+  it('calls each by the name that the player gave it, and says what it is', () => {
+    const one = (id: string, make: Making, name?: string) => ({ ...make, id, condition: 100, at: ARMORY, ...(name && { name }) });
+    open([EDDA], { armory: { halberd: 2 }, pieces: [one('m1', standard('halberd', 'base')), one('m2', standard('halberd', 'base'), 'Old Tom')] });
+    turnTo('Equipment');
+    choose('Weapon', /^Halberd/);
+    choose('Which one', /^Old Tom/);
+    expect([heldBy(game().pieces, 'v2', 'halberd')!.id, choice('Which one', /^Old Tom/).textContent]).toEqual(['m2', 'Old TomIn use. A Halberd. Iron.']);
+  });
+
   it('tells two of the same name apart by what they are made of', () => {
     const one = (id: string, make: Making) => ({ ...make, id, condition: 100, at: ARMORY });
     open([EDDA], { armory: { halberd: 2 }, pieces: [one('m1', { ...standard('halberd', 'base'), metal: 'gold' }), one('m2', { ...standard('halberd', 'base'), metal: 'gold', grip: 'ash' })] });

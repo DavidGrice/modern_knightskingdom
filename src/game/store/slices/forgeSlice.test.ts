@@ -55,6 +55,37 @@ describe('a weapon', () => {
     expect(said.at(-1)).toBe('Your Iron Sword of Embers is a Crested Sword now.');
   });
 
+  it('has a name of its own if they give it one, which it keeps when it is made over, saved, given away and taken back', () => {
+    useGameStore.setState({ villagers: [{ id: 'v1', name: 'Edda', job: 'defender' }], armory: { shield: 1 } });
+    game().forge(sword());
+    game().forge(sword());
+    game().callIt('m2', '  Lionheart ');
+    expect([own('sword')[0].name, said.at(-1), Object.hasOwn(own('sword')[1], 'name')]).toEqual(['Lionheart', 'Your Knight Sword is called Lionheart from now on.', false]);
+    game().forge(sword({ metal: 'steel' }), 'm2');
+    expect([own('sword')[0], said.at(-1)]).toMatchObject([{ name: 'Lionheart', metal: 'steel' }, 'Your Lionheart is ready.']);
+    game().donateToArmory('sword', 1); // (of two that are counted as the same it is the last to go)
+    expect(own('sword').map(({ id }) => id)).toEqual(['m2']);
+    game().donateToArmory('sword', 1, 'm2');
+    expect(said.at(-1)).toBe('You put Lionheart in the Armory.');
+    game().setDefenderLoadout('v1', 'sword_shield', 'base', 'm2');
+    expect(said.at(-1)).toBe('Edda takes Lionheart from the Armory.');
+    game().loadFromSave(JSON.parse(JSON.stringify(game().toSave())));
+    expect(game().pieces.find(({ id }) => id === 'm2')).toMatchObject({ at: 'v1', name: 'Lionheart' });
+    useGameStore.setState({ dirty: false });
+    game().callIt('m2', 'Mine'); // (it is not in the satchel)
+    expect([game().dirty, game().pieces.find(({ id }) => id === 'm2')?.name]).toEqual([false, 'Lionheart']);
+  });
+
+  it('loses its name again when there is nothing in what they write, and is said to have no other than it has', () => {
+    game().forge(sword({ metal: 'gold' }));
+    game().callIt('m1', 'Dawn');
+    useGameStore.setState({ dirty: false });
+    game().callIt('m1', ' Dawn');
+    expect([game().dirty, own('sword')[0].name]).toEqual([false, 'Dawn']);
+    game().callIt('m1', ' \n ');
+    expect([own('sword')[0], said.at(-1), game().dirty]).toEqual([{ ...sword({ metal: 'gold' }), id: 'm1', condition: 100, at: SATCHEL }, 'Dawn is only a Gold Sword again.', true]);
+  });
+
   it('is not made over by whoever does not have it', () => {
     game().grantArmory('sword', 1);
     const [{ id }] = game().pieces;

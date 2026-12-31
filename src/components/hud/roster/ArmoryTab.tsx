@@ -28,7 +28,7 @@ export default function ArmoryTab() {
     return all.map((same) => {
       const [one] = same, name = nameOf(one), own = same.filter(({ at }) => at === SATCHEL).sort((a, b) => Number(a === used) - Number(b === used) || a.condition - b.condition);
       const twin = all.some(([other]) => other !== one && nameOf(other) === name);
-      return { key: one.id, item: itemOf(one), name, there: same.length - own.length, own: own.length, piece: own[0]?.id, more: [twin && madeOf(one), own.length > 0 && own[0] === used && 'It is the one that you use.'].filter(Boolean).join(' ') };
+      return { key: one.id, item: itemOf(one), name, there: same.length - own.length, own: own.length, piece: own[0]?.id, more: [(twin || one.name) && madeOf(one), own.length > 0 && own[0] === used && 'It is the one that you use.'].filter(Boolean).join(' ') };
     });
   };
   const rowOf = ({ key, item, name, there, own, more, piece }: Row) => (

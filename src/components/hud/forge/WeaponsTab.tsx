@@ -18,6 +18,7 @@ import { GRIP_COLOURS, METAL_COLOURS } from '@/lib/rig/finishes';
 import { ELEMENT_COLOURS } from '@/lib/rig/tempers';
 import { aName, capital } from '@/lib/words';
 import { useSmall } from '../GameWindow';
+import Naming from '../shared/Naming';
 import OnShow from './OnShow';
 import type { Choice, Forging } from './useForging';
 
@@ -36,7 +37,8 @@ export default function WeaponsTab(it: Forging) {
     <div className="game-two">
       <section className="fo-made" aria-label="What you are making">
         <OnShow design={it.to} close={it.choosing === 'jewels' && it.offer.seats > 0} />
-        <h2 className="fo-name">{nameOf(it.to)}</h2>
+        <h2 className="fo-name">{it.from?.name ?? nameOf(it.to)}</h2>
+        {it.from?.name && <p className="fo-is">{capital(aName(nameOf(it.to)))}</p>}
         {!small && !sameMake(it.from, it.to) && <div className="fo-sums fo-told" role="group" aria-label="What is different, and what it takes" tabIndex={0}>{sums}</div>}
         <Making {...it} />
       </section>
@@ -65,7 +67,7 @@ function Differs({ to, from, own, rune }: Forging) {
   if (!all.length) return null;
   return (
     <section className="fo-differs">
-      <h3>Beside {mine ? `your ${nameOf(beside)}` : `a plain ${nameOf(beside)}`}</h3>
+      <h3>Beside {mine ? `your ${nameOf(mine)}` : `a plain ${nameOf(beside)}`}</h3>
       <ul>
         {all.map(({ name, from: was, to: is, better }) => (
           <li key={name}><Icon name={better ? 'check' : 'warn'} /><span>{name} {was} to <b>{is}</b><span className="ui-unseen">, {better ? 'better' : 'worse'}</span></span></li>
@@ -129,6 +131,7 @@ function Weapons({ to, from, own, here, pick, begin }: Forging) {
         <Tile on={!from} onClick={() => begin(null)}><b>A new one</b><small>Nothing of yours goes into the fire</small></Tile>
         {own.map((one, i) => <Tile key={one.id} on={one === from} onClick={() => begin(one)}><b>{nameOf(one)}</b><small>{capital([!i && (isArms(one) || one.kind === 'shield' ? 'in use' : 'worn'), edgeOf(one)].filter(Boolean).join(', ') || 'in your satchel')}</small></Tile>)}
       </div>
+      {from && <Naming key={from.id} piece={from} />}
       {from && <Button kind="danger" mark="flame" className="fo-melt" disabled={!here} onClick={() => melt(from)}>Melt it down</Button>}
     </div>
   );

@@ -16,7 +16,7 @@ import { activeQuestOf } from '../storeHelpers';
 import { missingText, rebuildCost } from '../../repair';
 import type { Kind } from '../../crafting/designs';
 import { handed, heldBy } from '../../crafting/pieces';
-import { nameOf } from '../../crafting/words';
+import { theNameOf } from '../../crafting/words';
 import { ITEMS } from '../../data/items';
 import type { GameState } from '../gameStore';
 import { onSessionReset } from '../sessionHooks';
@@ -29,10 +29,10 @@ onSessionReset(() => crewToldShort.clear()); // a save loaded brings its pieces'
 
 /** the very piece that somebody is given out of the Armory, for the same `set` that changes the counts */
 export const given = (st: Pick<GameState, 'pieces'>, who: string, piece?: string): Partial<GameState> => (piece ? { pieces: handed(st.pieces, piece, who) } : {});
-/** what they have of a kind, by its name */
+/** what they have of a kind, by its name: "the Forged Sword" */
 export function theirs(st: Pick<GameState, 'pieces'>, who: string, kind: Kind): string {
   const piece = heldBy(st.pieces, who, kind);
-  return piece ? nameOf(piece) : ITEMS[kind].name;
+  return piece ? theNameOf(piece) : `the ${ITEMS[kind].name}`;
 }
 
 export function sharedActions(set: StoreSet, get: StoreGet) {

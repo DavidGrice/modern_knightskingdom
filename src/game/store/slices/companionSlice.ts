@@ -84,7 +84,7 @@ export const createCompanionSlice: SliceCreator<CompanionSlice> = (set, get) => 
         dirty: true,
       });
       audio.play('brick_connect', 0.6);
-      st.notify(`Tam puts on ${piece ? `the ${theirs(get(), TAM, 'helmet')}` : 'a helmet'} from the Armory.`);
+      st.notify(`Tam puts on ${piece ? theirs(get(), TAM, 'helmet') : 'a helmet'} from the Armory.`);
     },
 
     unequipCompanionHelmet: () => {
@@ -117,7 +117,7 @@ export const createCompanionSlice: SliceCreator<CompanionSlice> = (set, get) => 
       armory[def.item] = (armory[def.item] ?? 0) - 1;
       set({ companion: { ...st.companion, gear: { ...st.companion.gear, chestplate: tier } }, armory, ...given(st, TAM, piece), dirty: true });
       audio.play('brick_connect', 0.6);
-      st.notify(`Tam puts on the ${piece ? theirs(get(), TAM, 'chestplate') : def.label}.`);
+      st.notify(`Tam puts on ${piece ? theirs(get(), TAM, 'chestplate') : `the ${def.label}`}.`);
     },
 
     unequipCompanionChestplate: () => {
@@ -155,8 +155,8 @@ export const createCompanionSlice: SliceCreator<CompanionSlice> = (set, get) => 
         armory[id as ItemId] = (armory[id as ItemId] ?? 0) - (n as number);
       }
       set({ companion: { ...st.companion, loadout, loadoutTier: tier === 'base' ? undefined : tier }, armory, ...given(st, TAM, piece), dirty: true });
-      const label = (piece || tier !== 'base') ? theirs(get(), TAM, LOADOUT_KIND[loadout]) : DEFENDER_LOADOUTS.find((d) => d.id === loadout)?.label ?? loadout;
-      st.notify(`Tam takes the ${label} from the Armory.`);
+      const label = (piece || tier !== 'base') ? theirs(get(), TAM, LOADOUT_KIND[loadout]) : `the ${DEFENDER_LOADOUTS.find((d) => d.id === loadout)?.label ?? loadout}`;
+      st.notify(`Tam takes ${label} from the Armory.`);
     },
 
     unequipCompanionLoadout: () => {

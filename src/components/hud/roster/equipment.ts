@@ -1,9 +1,9 @@
 // What there is in the Armory for somebody to have: helmets, plates, weapons, and what to carry in. Each weapon and each piece of armor
 // is one of its own there, and one chooses the very piece. The same rows serve for one of the player's people and for Tam, who has
 // actions of his own in the store.
-import { rung, sameMake, type Kind } from '@/game/crafting/designs';
+import { rung, type Kind } from '@/game/crafting/designs';
 import { METALS } from '@/game/crafting/materials';
-import { alike, ARMORY, heldBy, type Piece } from '@/game/crafting/pieces';
+import { alike, ARMORY, heldBy, isAlike, type Piece } from '@/game/crafting/pieces';
 import { madeOf, nameOf } from '@/game/crafting/words';
 import { ITEMS } from '@/game/data/items';
 import { CARRIER_ITEM, CARRIERS, DEFENDER_LOADOUTS, LOADOUT_KIND, LOADOUT_REQUIRES } from '@/game/data/villagers';
@@ -20,11 +20,11 @@ const lying = (pieces: readonly Piece[], kind: Kind): Piece[] => pieces.filter((
 
 /** The one that they have of a kind, and each that lies in the Armory, those made alike in one row. */
 export function each(pieces: readonly Piece[], who: string, kind: Kind, give: (piece: Piece) => void): Choice[] {
-  const has = heldBy(pieces, who, kind), others = alike(lying(pieces, kind)).filter(([one]) => !sameMake(one, has));
+  const has = heldBy(pieces, who, kind), others = alike(lying(pieces, kind)).filter(([one]) => !isAlike(one, has));
   const all = [...(has ? [{ one: has, many: 0 }] : []), ...others.map((same) => ({ one: same[0], many: same.length }))].sort((a, b) => plainer(a.one, b.one));
   return all.map(({ one, many }): Choice => {
     const on = one === has, name = nameOf(one), twin = all.some((other) => other.one !== one && nameOf(other.one) === name);
-    return { id: one.id, name, mark: ITEMS[kind].mark, on, words: `${stockWords(many, on)}${twin ? `. ${madeOf(one)}` : ''}`, pick: () => give(one) };
+    return { id: one.id, name, mark: ITEMS[kind].mark, on, words: `${stockWords(many, on)}${twin || one.name ? `. ${madeOf(one)}` : ''}`, pick: () => give(one) };
   });
 }
 

@@ -16,6 +16,8 @@ import { CUTS, STONES } from './jewels';
 import { GRIPS, METALS } from './materials';
 
 export interface Piece extends Making {
+  /** what the player calls it, if they have given it a name (cleanName) */
+  name?: string;
   /** 'm' and a number, the older the lower */
   id: string;
   /** 100 is as good as new, 0 is blunt */
@@ -24,6 +26,16 @@ export interface Piece extends Making {
   at: string;
   /** the player has chosen this one of its kind to use, whatever else they have, and until it is somebody else's */
   chosen?: true;
+}
+
+/** the longest name there is room for */
+export const LONGEST_NAME = 24;
+/** What of `text` can be a name: on one line, no longer than there is room for, and without the braces by which a notice names a key.
+ *  Undefined if nothing of it can. */
+export function cleanName(text: unknown): string | undefined {
+  if (typeof text !== 'string') return undefined;
+  const plain = text.normalize('NFC').replace(/[\p{C}\p{Z}\s]+/gu, ' ').replace(/[{}<>]/g, '').trim();
+  return [...plain].slice(0, LONGEST_NAME).join('').trim() || undefined;
 }
 
 /** a weapon among them */
@@ -52,9 +64,9 @@ export interface Owned {
 const OWNED = ['inventory', 'armory', 'villagers', 'companion', 'durability', 'pieces'] as const satisfies readonly (keyof Owned)[];
 
 const age = ({ id }: Piece) => Number(id.slice(1));
-/** how much of somebody's own choice is in it (an element more than any one jewel, for that can be taken out again) */
-const choice = ({ kind, plan, metal, grip, jewels, element }: Piece) => (
-  jewels.reduce((sum, { cut }) => sum + CUTS.indexOf(cut) + 1, 0) + Number(metal !== usualMetal(kind, plan)) + Number(grip !== 'plain') + (element ? CUTS.length + 1 : 0)
+/** how much of somebody's own choice is in it (an element more than any one jewel, for that can be taken out again; and a name more than all else) */
+const choice = ({ kind, plan, metal, grip, jewels, element, name }: Piece) => (
+  jewels.reduce((sum, { cut }) => sum + CUTS.indexOf(cut) + 1, 0) + Number(metal !== usualMetal(kind, plan)) + Number(grip !== 'plain') + (element ? CUTS.length + 1 : 0) + (name ? 100 : 0)
 );
 
 /** the chosen one of two before the other, or the finer, or the one with more in it */
@@ -88,11 +100,13 @@ export function handed(pieces: readonly Piece[], id: string, who: string): reado
   return given ? pieces.map((piece) => (piece === given ? { ...piece, at: who } : piece === had ? { ...piece, at: ARMORY } : piece)) : pieces;
 }
 
-/** All of them put together with those that are made alike, whoever has them. */
+/** whether nobody could tell the two apart: they are made alike, and neither has a name that the other has not */
+export const isAlike = (one: Piece, other: Piece | null): boolean => sameMake(one, other) && one.name === other?.name;
+/** All of them put together with those that are like them, whoever has them. */
 export function alike(pieces: readonly Piece[]): Piece[][] {
   const all: Piece[][] = [];
   for (const piece of pieces) {
-    const same = all.find(([one]) => sameMake(one, piece));
+    const same = all.find(([one]) => isAlike(one, piece));
     if (same) same.push(piece);
     else all.push([piece]);
   }
@@ -184,5 +198,8 @@ export function wholePieces(saved: unknown): Piece[] {
       && (it.chosen === undefined || it.chosen === true);
     if (whole) seen.add(it.id!);
     return whole;
+  }).map((it) => {
+    const { name, ...rest } = it, clean = cleanName(name);
+    return clean === name ? it : { ...rest, ...(clean && { name: clean }) };
   });
 }

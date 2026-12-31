@@ -3,7 +3,7 @@ import { WEAPON_SLOTS } from '../data/weapons';
 import { ARMOUR, everyDesign, plansOf, standard, type Design, type Making } from './designs';
 import { ELEMENTS } from './elements';
 import { METALS } from './materials';
-import { changes, describe, edgeOf, madeOf, metalWords, nameOf } from './words';
+import { aNameOf, changes, describe, edgeOf, madeOf, metalWords, nameOf, theNameOf } from './words';
 
 const CROWNED: Design = {
   kind: 'sword', plan: 'legendary', metal: 'gold', grip: 'leather',
@@ -19,6 +19,13 @@ about('a weapon in words', () => {
     expect(nameOf(CROWNED)).toBe('Legendary Gold Sword of Embers');
     // (a satchel counts every spear as a spear, and yet one tells the King's from a plain one)
     expect((['base', 'forged', 'legendary'] as const).map((plan) => nameOf(standard('spear', plan)))).toEqual(['Spear', 'Forged Spear', 'Legendary Spear']);
+  });
+
+  it('has the name that somebody gave it, and what it is is said beside that', () => {
+    const it = { ...standard('sword', 'forged'), element: 'frost', name: 'Icetooth' } as const;
+    expect([nameOf(it), aNameOf(it), theNameOf(it), describe(it).name]).toEqual(['Icetooth', 'Icetooth', 'Icetooth', 'Icetooth']);
+    expect(madeOf(it)).toBe("A Forged Frost Sword. Blued steel, with frost in its blade, made by a smith's drawing.");
+    expect([aNameOf(standard('helmet', 'base')), theNameOf(standard('helmet', 'base'))]).toEqual(['an Iron Helm', 'the Iron Helm']);
   });
 
   it('has its element in its name, right before what it is, and in what it is made of', () => {

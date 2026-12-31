@@ -236,6 +236,21 @@ From `claude/forge-next`. The rules it follows are in `docs/rules/crafting.md`, 
 - [ ] Raids are not much easier than before with the weapons your guards have in an old save.
 - [ ] The two pages in all eight styles and at the narrowest window, with long names like "Legendary Star Iron Lightning Halberd of Embers".
 
+## 13. A name for a weapon
+
+From `claude/forge-next`. The rules it follows are in `docs/rules/crafting.md`, "Each thing is one of its own".
+
+**How to see it:** in the satchel look at a weapon or a piece of armor, write a name under what is said of it, and press "Name it". At the forge the same field stands under "Kind", once one of your own is chosen.
+
+**What to check**
+
+- [ ] The name is there everywhere at once: in the satchel, at the forge, beside your weapon on the screen, on the wheel of weapons, in the roster and in what the game tells you.
+- [ ] What it is made of still stands beside the name, such as "A Forged Steel Sword".
+- [ ] While you write, no key does anything else in the game: E, B, I or the numbers only write. Escape is allowed to shut the window.
+- [ ] It keeps its name when you make it over, give it to a guard, save and load.
+- [ ] An empty field takes the name away again.
+- [ ] A name of 24 letters without a space fits everywhere, in all eight styles and at the narrowest window. On a phone the field can be reached with the keyboard up.
+
 ## Mended while testing
 
 Nothing yet.

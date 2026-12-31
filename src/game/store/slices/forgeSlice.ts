@@ -7,7 +7,7 @@ import { itemOf, type Making } from '../../crafting/designs';
 import { drawingOf } from '../../crafting/drawings';
 import { INTO_ONE, countsAs, finerThan, isForged, learnedBy, plus, sharpAfter, sparedOf, whyNot, workOn } from '../../crafting/forge';
 import { jewelItem, type Jewel } from '../../crafting/jewels';
-import { SATCHEL, newId, type Piece } from '../../crafting/pieces';
+import { SATCHEL, cleanName, newId, type Piece } from '../../crafting/pieces';
 import { nameOf } from '../../crafting/words';
 import { ATTR_FX } from '../../data/effects';
 import { ITEMS } from '../../data/items';
@@ -22,6 +22,8 @@ export interface ForgeSlice {
   meltDown: (id: string) => boolean;
   /** the one of its kind that they use, or wear, from now on */
   takeInHand: (id: string) => void;
+  /** gives it that name, or (undefined) takes away the one it has */
+  callIt: (id: string, name: string | undefined) => void;
   /** the drawing one wins of a boss, if they have one that one lacks */
   winDrawing: (boss: BossId) => void;
   /** a finer jewel out of two alike */
@@ -54,7 +56,7 @@ export const createForgeSlice: SliceCreator<ForgeSlice> = (set, get) => {
       });
       if (learned) st.addXp('smithing', learned);
       audio.play(hot ? 'flame' : 'brick_connect', 0.7);
-      const was = from && nameOf(from), is = nameOf(to);
+      const was = from && nameOf(from), is = nameOf({ ...to, name: from?.name }); // (it keeps the name it was given)
       st.notify(`${!was ? `You made ${aName(is)}` : was === is ? `Your ${is} is ready` : `Your ${was} is ${aName(is)} now`}.`, true, 'hammer');
       if (Object.keys(spared).length) st.notify(`The work went well: ${goodsNamed(spared)} left over.`, false, 'hammer');
       for (const item of countsAs(from, to)) bumpQuestCounters('craft', item, 1);
@@ -88,6 +90,15 @@ export const createForgeSlice: SliceCreator<ForgeSlice> = (set, get) => {
         }),
         dirty: true,
       }));
+    },
+
+    callIt: (id, text) => {
+      const st = get(), piece = inSatchel(id), name = cleanName(text);
+      if (!piece || piece.name === name) return;
+      const { name: was, ...rest } = piece;
+      set({ pieces: st.pieces.map((it) => (it === piece ? { ...rest, ...(name && { name }) } : it)), dirty: true });
+      audio.play('brick_connect', 0.7);
+      st.notify(name ? `Your ${was ?? nameOf(rest)} is called ${name} from now on.` : `${was} is only ${aName(nameOf(rest))} again.`, true, 'scroll');
     },
 
     winDrawing: (boss) => {

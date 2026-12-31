@@ -109,6 +109,22 @@ describe('the goods', () => {
     expect([screen.getByRole('status').textContent, button('Carry this one').disabled]).toEqual(['You have it on your arm.', true]);
   });
 
+  it('are given a name of their own there, and lose it again', () => {
+    open({ sword: 1, spear: 1 });
+    press(/^Knight Sword/);
+    const field = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'A name of its own' });
+    expect([field().value, field().placeholder, button('Name it').disabled]).toEqual(['', 'Knight Sword', true]);
+    fireEvent.change(field(), { target: { value: ' Lionheart  ' } });
+    press('Name it');
+    expect([field().value, button('Name it').disabled, told()[0], button(/^Lionheart/).textContent, game().pieces.find(({ kind }) => kind === 'sword')!.name]).toEqual(['Lionheart', true, 'A Knight Sword. Iron.', 'LionheartIn hand', 'Lionheart']);
+    press(/^Spear/); // (another has a field of its own)
+    expect(field().value).toBe('');
+    press(/^Lionheart/);
+    fireEvent.change(field(), { target: { value: '' } });
+    press('Take its name away');
+    expect([!!button(/^Knight Sword/), game().pieces.some(({ name }) => name)]).toEqual([true, false]);
+  });
+
   it('are none at the very beginning', () => {
     open();
     expect(screen.getByText(/^Your satchel is empty/)).toBeTruthy();

@@ -35,7 +35,7 @@ import { worldEnv } from '../../env';
 import { horses, stableHorse, stabledHorses } from '../../riding';
 import { itemOf } from '../../crafting/designs';
 import { ARMORY, SATCHEL, TAM, handed, heldBy } from '../../crafting/pieces';
-import { nameOf } from '../../crafting/words';
+import { aNameOf } from '../../crafting/words';
 import { seq } from '../storeCounters';
 import { given, theirs } from './shared';
 import type { GameState } from '../gameStore';
@@ -333,7 +333,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
         dirty: true,
       });
       audio.play('brick_link', 0.5);
-      st.notify(`You put ${one ? aName(nameOf(one)) : amountOf(item, n)} in the Armory.`);
+      st.notify(`You put ${one ? aNameOf(one) : amountOf(item, n)} in the Armory.`);
     },
 
     // Wave 9 · the chestplate half of this pair now DELEGATES to the tiered
@@ -358,7 +358,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
         x.id === villagerId ? { ...x, gear: { ...x.gear, [slot]: true } } : x);
       set({ villagers, armory: { ...st.armory, [item]: stock - (had ? 0 : 1) }, ...given(st, villagerId, piece), dirty: true });
       audio.play('brick_connect', 0.6);
-      st.notify(`${v.name} puts on ${piece ? `the ${theirs(get(), villagerId, 'helmet')}` : 'a helmet'} from the Armory.`);
+      st.notify(`${v.name} puts on ${piece ? theirs(get(), villagerId, 'helmet') : 'a helmet'} from the Armory.`);
     },
 
     unequipVillagerGear: (villagerId, slot) => {
@@ -402,7 +402,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
         (x.id === villagerId ? { ...x, gear: { ...x.gear, chestplate: tier } } : x));
       set({ villagers, armory, ...given(st, villagerId, piece), dirty: true });
       audio.play('brick_connect', 0.6);
-      st.notify(`${v.name} puts on the ${piece ? theirs(get(), villagerId, 'chestplate') : def.label}.`);
+      st.notify(`${v.name} puts on ${piece ? theirs(get(), villagerId, 'chestplate') : `the ${def.label}`}.`);
     },
 
     unequipVillagerChestplate: (villagerId) => {
@@ -517,8 +517,8 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       set({ villagers, armory, ...given(st, villagerId, piece), dirty: true });
       const weapon = LOADOUT_WEAPON[loadout];
       const item = weapon && tier !== 'base' ? meleeTierItem(weapon, tier) : null;
-      const label = (piece && theirs(get(), villagerId, LOADOUT_KIND[loadout])) || (item && ITEMS[item]?.name) || (DEFENDER_LOADOUTS.find((d) => d.id === loadout)?.label ?? loadout);
-      st.notify(`${v.name} takes the ${label} from the Armory.`);
+      const label = (piece && theirs(get(), villagerId, LOADOUT_KIND[loadout])) || `the ${(item && ITEMS[item]?.name) || (DEFENDER_LOADOUTS.find((d) => d.id === loadout)?.label ?? loadout)}`;
+      st.notify(`${v.name} takes ${label} from the Armory.`);
     },
 
     changeShield: (who, piece) => {
@@ -527,7 +527,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       if (pieces === st.pieces || st.pieces.find(({ id }) => id === piece)?.kind !== 'shield' || !heldBy(st.pieces, who, 'shield')) return;
       set({ pieces, dirty: true });
       audio.play('brick_connect', 0.6);
-      st.notify(`${who === TAM ? 'Tam' : st.villagers.find(({ id }) => id === who)?.name} takes the ${theirs(get(), who, 'shield')} from the Armory.`);
+      st.notify(`${who === TAM ? 'Tam' : st.villagers.find(({ id }) => id === who)?.name} takes ${theirs(get(), who, 'shield')} from the Armory.`);
     },
 
     unequipDefenderLoadout: (villagerId) => {

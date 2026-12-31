@@ -43,8 +43,12 @@ const isStandard = ({ kind, plan, metal, grip, jewels }: Making): boolean => (
   metal === usualMetal(kind, plan) && grip === 'plain' && !jewels.length
 );
 
-/** What it is called, until somebody gives it a name of its own: what the forge has always made keeps the name it has. */
-export function nameOf(design: Making): string {
+/** something that was made, and that somebody may have given a name of its own */
+type Called = Making & Pick<Piece, 'name'>;
+
+/** What it is called: by the name that somebody has given it, or else what the forge has always made keeps the name it has. */
+export function nameOf(design: Called): string {
+  if (design.name) return design.name;
   const usual = isStandard(design), { element } = design;
   if (!isArms(design)) return usual ? ITEMS[itemOf(design)].name : [PLANS[design.plan].name, OF_METAL[design.metal].name, WORN[design.kind as ArmourKind].name].filter(Boolean).join(' ');
   if (usual && design.plan === 'base' && !element) return ITEMS[design.kind].name;
@@ -57,6 +61,10 @@ export function nameOf(design: Making): string {
   ].filter(Boolean).join(' ');
 }
 
+/** ...with its article, of which a name has none: "a Forged Sword", "Lionheart" */
+export const aNameOf = (it: Called): string => it.name ?? aName(nameOf(it));
+export const theNameOf = (it: Called): string => it.name ?? `the ${nameOf(it)}`;
+
 /** "two clear rubies and a perfect diamond" */
 function jewelsIn({ jewels }: Making): string {
   const kinds = new Map<string, number>();
@@ -67,10 +75,10 @@ function jewelsIn({ jewels }: Making): string {
   }));
 }
 
-/** What it is made of, in a sentence. */
-export function madeOf(design: Making): string {
+/** What it is made of, in a sentence; and before that what it is, if its name does not say so. */
+export function madeOf({ name, ...design }: Called): string {
   const { metal, grip, plan, kind, element } = design, words = isArms(design) ? KINDS[design.kind] : { ...WORN[kind as ArmourKind], grip: '', quenched: '' };
-  return [
+  return (name ? `${capital(aName(nameOf(design)))}. ` : '') + [
     `${capital(OF_METAL[metal].name.toLowerCase())}${words.metal}`,
     grip !== 'plain' && `with ${aName(`${OF_GRIP[grip].name.toLowerCase()} ${words.grip}`)}`,
     design.jewels.length > 0 && `set with ${jewelsIn(design)}`,
@@ -180,7 +188,7 @@ const protects = (it: Making): string[] => {
   ].filter((words): words is string => !!words);
 };
 
-export function describe(design: Making, state: State = {}): Description {
+export function describe(design: Called, state: State = {}): Description {
   if (!isArms(design)) return { name: nameOf(design), made: madeOf(design), does: protects(design) };
   const numbers = numbersOf(design, state), { condition = 100 } = state, { blow } = KINDS[design.kind];
   const free = seatsIn(design) - design.jewels.length;

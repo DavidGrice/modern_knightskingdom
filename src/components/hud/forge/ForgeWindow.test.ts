@@ -428,6 +428,23 @@ describe('making it', () => {
   });
 });
 
+describe('a name', () => {
+  it('is given to one that they have, stands above it, and stays when it is made over', () => {
+    open([STEEL], { silver_bar: 6 });
+    fireEvent.change(screen.getByRole('textbox', { name: 'A name of its own' }), { target: { value: 'Lionheart' } });
+    press('Name it');
+    expect([screen.getByRole('heading', { name: 'Lionheart' }), screen.getByText('A Forged Steel Sword of Embers')]).toBeTruthy();
+    turnTo('Metal');
+    press(/^Silver/);
+    expect([screen.getByRole('heading', { name: 'Beside your Lionheart' }), screen.getByText('A Forged Silver Sword of Embers')]).toBeTruthy();
+    press('Make it over');
+    expect(own()).toMatchObject([{ name: 'Lionheart', metal: 'silver' }]);
+    turnTo('Kind');
+    press(/^A new one/);
+    expect([screen.queryByRole('textbox'), screen.getByRole('heading', { name: 'Knight Sword' })]).toEqual([null, expect.anything()]);
+  });
+});
+
 describe('melting one down', () => {
   it('asks first, and says what comes back', async () => {
     open([STEEL, sword({ condition: 40 } as never)]);
