@@ -49,7 +49,6 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 ## Building and walls
 
 - The Springboard stands still. Of the small doors and windows only the Barred Door and the Window open. (`lib/movingParts.ts`, `types/world.ts`)
-- The check whether your walls are closed takes gaps of about a meter for closed, takes a freely turned wall for a square one, and counts only a ring round the exact middle of the homestead. (`fort.ts`)
 - The bridge of the Drawbridge Front stays half raised and cannot be let down, so nobody can walk in, though there is an opening behind it. (`lib/movingParts.ts`, `types/world.ts`)
 - A roof or a wall that was laid low over an older forge or market stall is now pierced by it: both are higher since they are laid of bricks. (`data/workBuilds.ts`)
 - In the build view the camera stays at one height, so its angle changes over hills. (`build/useBuildCamera.ts`)
@@ -127,7 +126,7 @@ None of these is known to be felt; they matter as castles and villages grow.
 - Every villager who follows the daily routine looks through all trees and rocks, or the buildings, in every frame, and everybody who walks measures the way to every road tile. (`villagerRoutine.ts`, `data/road.ts`)
 - Villagers and guards stay hidden until the last of about twenty other things has loaded. (`world/GameWorld.tsx`)
 - Each swing of a villager's axe makes the whole list of trees and rocks anew, and all of them are set up for drawing again. (`slices/gatheringSlice.ts`, `world/ResourceNodes.tsx`)
-- While villagers build, the list of buildings is replaced twice a second, and whether the walls are closed is worked out again each time. (`worldTick.ts`, `fort.ts`)
+- While villagers build, the list of buildings is replaced twice a second. (`worldTick.ts`)
 - Whenever a villager thinks, every tree, rock and building is gone through, also for work that his trade or the hour rules out. (`ai/core/TargetRegistry.ts`, `ai/core/Reasoner.ts`)
 - In a raid every raider goes through all buildings twice a frame, and the castle's record is copied on nearly every question. (`enemyAi/targeting.ts`, `sites/sites.ts`)
 - All models that can ever be built are loaded at the start. (`preload.ts`)
