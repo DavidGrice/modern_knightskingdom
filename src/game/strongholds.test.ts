@@ -541,7 +541,7 @@ describe('a crossbowman on his post', () => {
     const leapsTo = (from: { x: number; z: number }, others: EnemyData[]) => {
       const struck = { ...man, id: 'struck', mob: { ...from, standY: Y } } as unknown as EnemyData;
       useEnemyStore.setState({ enemies: [struck, ...others] });
-      leapOn({ struck, from: feetOf(struck.mob), harm: 0.01, by: 'melee' });
+      leapOn({ struck, from: feetOf(struck.mob), harm: 0.01, cause: { by: 'melee' } });
       return others.filter((e) => e.leapt).length;
     };
     const stands = (at: { x: number; z: number }) => ({ ...man, id: 'other', mob: { ...at, standY: Y } }) as unknown as EnemyData;

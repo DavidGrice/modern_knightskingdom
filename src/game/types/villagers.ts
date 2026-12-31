@@ -116,5 +116,7 @@ export interface CompanionState {
   xp: number;
   level: number;
   loadout?: Exclude<DefenderLoadout, 'bow'>;
+  /** how finely that weapon is made, as a guard's `loadoutTier`: absent for a plain one */
+  loadoutTier?: MeleeTier;
   gear?: Villager['gear'];
 }

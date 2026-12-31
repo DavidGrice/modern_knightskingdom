@@ -12,6 +12,9 @@ import type { Villager } from './types';
 import type { WayUp } from './wayUp';
 import { exposeDebug } from '@/lib/debugHooks';
 
+/** what a guard needs from one blow to the next, and from one shot (seconds) */
+export const DEFENDER_CD = 1.1, DEFENDER_BOW_CD = 1.6;
+
 export interface DefenderState {
   x: number; z: number;
   /** the height of his feet, wherever he is */

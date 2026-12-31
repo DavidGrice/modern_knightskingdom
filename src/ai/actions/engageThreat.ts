@@ -68,6 +68,7 @@
 // own §6.3 threat term. `engage_threat` itself, immediately above, remains
 // exactly as inert as this whole header describes.
 
+import { guardWields } from '@/game/crafting/allies';
 import { defenderStrike } from '@/game/defenders';
 import { useGameStore } from '@/game/store/gameStore';
 import { COMBAT } from '../config';
@@ -85,8 +86,9 @@ import { MeleeEngageActivity, threatOf, type MeleeFighter } from './meleeEngage'
 const DEFENDER: MeleeFighter = {
   config: COMBAT.engage,
   blow: (agent) => {
-    const { villagers, gifts } = useGameStore.getState(), villager = villagers.find((v) => v.id === agent.id);
-    return villager ? { damage: defenderStrike(villager, gifts.guardTimes, gifts.guardMeleePlus), cause: { by: 'defender', villager } } : null;
+    const { villagers, gifts, pieces } = useGameStore.getState(), villager = villagers.find((v) => v.id === agent.id);
+    const arms = villager ? guardWields(pieces, villager) : null;
+    return villager ? { damage: defenderStrike(villager, gifts.guardTimes, gifts.guardMeleePlus) * (arms?.times ?? 1), weapon: arms?.weapon, cause: { by: 'defender', villager } } : null;
   },
 };
 

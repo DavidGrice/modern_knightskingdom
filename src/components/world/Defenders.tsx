@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { useGameStore, type GameState } from '@/game/store/gameStore';
 import { foeCalled, foesIn, useEnemyStore, resolveEnemyKill, type EnemyData } from '@/game/combat';
 import {
-  registerDefender, orderFor, defenderStrike, healthOf, defenderOrders, guardAt, scoutReported, defenderState,
+  DEFENDER_BOW_CD, DEFENDER_CD, registerDefender, orderFor, defenderStrike, healthOf, defenderOrders, guardAt, scoutReported, defenderState,
 } from '@/game/defenders';
 import { defenderFoe, ENGAGE_RADIUS, SCOUT_EYES } from '@/game/defenderTarget';
 import { scoutMark } from '@/game/markedFoes';
@@ -46,6 +46,8 @@ import { AT_THE_READY, HANDS_UP, SEATED, type Stance } from '@/lib/rig/stances';
 import type { FigureLook, Villager } from '@/game/types';
 import { wrapAngle } from '@/lib/math';
 import { modelName } from '@/lib/modelName';
+import { biteOf, leapOn } from '@/game/combat/bite';
+import { guardWields } from '@/game/crafting/allies';
 import { attackClip, heldSwing, instantSwing, loadoutArms, runClip, walkClip } from '@/game/combat/fightClips';
 import { useWorldFrame } from './useWorldFrame';
 
@@ -54,9 +56,7 @@ import { useWorldFrame } from './useWorldFrame';
 const AIR_RANGE = 34;
 const MELEE_RANGE = 1.8;
 const BOW_RANGE = 16;
-/** a swing's cooldown, a blade's and a bow's — and a bow's at a dragon, a hard, high, moving target */
-const CD = 1.1;
-const BOW_CD = 1.6;
+/** a bow's cooldown at a dragon, a hard, high, moving target */
 const AIR_CD = 2.6;
 /** whom a blade reaches is no farther up or down than this (metres) */
 const LEVEL = 1.5;
@@ -97,10 +97,11 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
   // portal rendered below, at the weaker "unarmed" damage tier
   const loadout = villager.loadout;
   // G-10 · the clips his loadout fights and moves in (game/combat/fightClips.ts), and his swing: a bow's shot drawn to
-  // its clip's release, a blade's blow at once — each fitted to its cooldown (CD, BOW_CD)
+  // its clip's release, a blade's blow at once — each fitted to its cooldown, which his weapon has a say in
   const arms = loadoutArms(loadout);
   const attack = attackClip(arms), run = runClip(arms), walk = walkClip(arms);
-  const swing = loadout === 'bow' ? heldSwing(attack, BOW_CD) : instantSwing(attack, CD);
+  const weapon = useGameStore((s) => guardWields(s.pieces, villager)), cooldown = (loadout === 'bow' ? DEFENDER_BOW_CD : DEFENDER_CD) * (weapon?.pace ?? 1);
+  const swing = loadout === 'bow' ? heldSwing(attack, cooldown) : instantSwing(attack, cooldown);
   // G-10 · his attack clip fetched as he takes up his arms, not at his first swing (a clip loads on its first play)
   useEffect(() => { preloadClip(attack); }, [attack]);
 
@@ -533,8 +534,11 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
       // `engage_threat` action swings for exactly this and cannot drift
       // from it — see that function's comment.
       const strike = (e: EnemyData) => {
-        e.hp -= defenderStrike(villager, guardTimes, guardMeleePlus);
-        if (e.hp <= 0 && e.mob.state !== 'dying') resolveEnemyKill(e, { by: 'defender', villager });
+        // (and the very weapon that he was given does what it does in the player's hand: crafting/allies.ts)
+        const cause = { by: 'defender', villager } as const, leap = biteOf(e, defenderStrike(villager, guardTimes, guardMeleePlus) * (weapon?.times ?? 1), weapon?.weapon ?? null, cause);
+        ds.hp = Math.min(ds.maxHp, ds.hp + (weapon?.weapon.heal ?? 0));
+        if (e.hp <= 0 && e.mob.state !== 'dying') resolveEnemyKill(e, cause);
+        if (leap) leapOn(leap);
       };
       if (loadout === 'bow') {
         // G-10 · drawn as the cooldown runs out, an arrow
@@ -544,14 +548,14 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
           if ((drawn.t -= dt) > 0) draw.current = drawn;
           else if (sees(target)) strike(target);
         } else if (ds.attackCd <= 0) {
-          ds.attackCd = BOW_CD;
+          ds.attackCd = cooldown;
           setCue((c) => c + 1);
           draw.current = { at: target.id, t: swing.hit };
         }
       } else if (ds.attackCd <= 0) {
         // melee is 1.8m contact range, never behind a wall in practice, so
         // it pays no sightline check
-        ds.attackCd = CD;
+        ds.attackCd = cooldown;
         setCue((c) => c + 1);
         strike(target);
       }

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ItemId, Villager } from '../types';
 import { audio } from '@/lib/audio';
 import { mulberry32, pickWith } from '@/lib/rng';
-import { CHESTPLATE_ITEM } from '../data/armor';
+import { CHESTPLATE_ITEM, TIER_BY_PLAN } from '../data/armor';
 import { MELEE_TIER_ORDER, meleeTierItem } from '../data/melee';
 import { RECIPES } from '../data/recipes';
 import { WEAPON_SLOTS } from '../data/weapons';
@@ -205,6 +205,19 @@ describe('whatever one does', () => {
       () => game().unequipCompanionLoadout(),
       () => game().equipCompanionHelmet(),
       () => game().equipCompanionChestplate(some(['iron', 'forged', 'crested'])),
+      // ...and one certain piece, whether it lies in the Armory or not
+      () => {
+        const { id, kind, plan } = some([...game().pieces, own()]), who = some([...ids, TAM]), tier = TIER_BY_PLAN[plan];
+        if (kind === 'shield') game().changeShield(who, id);
+        else if (who === TAM) {
+          if (kind === 'helmet') game().equipCompanionHelmet(id);
+          else if (kind === 'chestplate') game().equipCompanionChestplate(tier, id);
+          else if (kind === 'sword' || kind === 'halberd') game().setCompanionLoadout(kind === 'sword' ? 'sword_shield' : kind, plan, id);
+        } else if (kind === 'helmet') game().equipVillagerGear(who, kind, id);
+        else if (kind === 'chestplate') game().equipVillagerChestplate(who, tier, id);
+        else if (kind !== 'spear' && kind !== 'longbow') game().setDefenderLoadout(who, kind === 'sword' ? 'sword_shield' : kind === 'crossbow' ? 'bow' : kind, plan, id);
+      },
+      () => { const { id, kind, plan } = some([...game().pieces, own()]); game().donateToArmory(itemOf({ kind, plan }), 1, id); },
       () => game().useTool(some(['sword', 'halberd', 'spear', 'axe'])),
       () => game().repairTool(some(['sword', 'halberd', 'spear', 'axe'])),
       () => game().takeInHand(some([...game().pieces, own()]).id),

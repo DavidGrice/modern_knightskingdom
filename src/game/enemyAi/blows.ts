@@ -4,6 +4,9 @@
 // on the same cooldown. (A siege crew's shot from its engine is siegeEngine.ts's.)
 import { damagePlayer, foeCalled, resolveDuel, fireSpellBolt, ATTACK_DMG, ATTACK_CD, type EnemyData } from '@/game/combat';
 import { wayOf } from '@/game/combat/ways';
+import { comesThrough } from '@/game/crafting/allies';
+import type { Strike } from '@/game/crafting/guard';
+import { TAM } from '@/game/crafting/pieces';
 import { useGameStore, type GameState } from '@/game/store/gameStore';
 import { playerState } from '@/game/playerState';
 import { inSight } from '@/game/navgrid';
@@ -30,17 +33,19 @@ export const CASTER_SPELL_DMG = 1.3;
 
 /** The blow at one of the player's side, whose feet are `at`: the next cooldown, then the damage, handed to `hurt`. A
  *  crossbow's bolt needs a clear shot at him; a blade that reaches him has nothing between them. */
-function blowAtAlly(data: EnemyData, at: () => { x: number; y: number; z: number }, hurt: (dmg: number) => void): void {
+function blowAtAlly(data: EnemyData, { pieces }: GameState, who: string, at: () => { x: number; y: number; z: number }, hurt: (dmg: number) => void): void {
   data.mob.attackCd = data.ranged ? RANGED_ATTACK_CD : ATTACK_CD[data.kind];
   if (!data.ranged || inSight(feetOf(data.mob), at(), data.world ?? null)) {
-    hurt((data.ranged ? RANGED_DMG : ATTACK_DMG[data.kind]) * data.scale);
+    // (what they wear keeps some of it off, by what it is made of)
+    const strike: Strike = { by: data.ranged ? 'shots' : wayOf(data) === 'spell' ? 'spells' : 'blows', dead: data.kind === 'skeleton' };
+    hurt((data.ranged ? RANGED_DMG : ATTACK_DMG[data.kind]) * data.scale * comesThrough(pieces, who, strike));
   }
 }
 
 /** A sworn guard: on the ground, or on the battlements beside a raider who climbed to them (`onWall`). His knock-down is
  *  looked at whether or not the shot was clear. */
 export function blowAtGuard(data: EnemyData, st: GameState, guard: DefenderState, id: string, onWall: boolean): void {
-  blowAtAlly(data,
+  blowAtAlly(data, st, id,
     () => guardAt(guard),
     (dmg) => {
       guard.hp -= dmg * st.gifts.guardHurtTimes;
@@ -62,7 +67,7 @@ export function blowAtGuard(data: EnemyData, st: GameState, guard: DefenderState
 
 /** Tam, standing at `at`: fought back at as a sworn guard is. */
 export function blowAtTam(data: EnemyData, st: GameState, at: { x: number; z: number }): void {
-  blowAtAlly(data,
+  blowAtAlly(data, st, TAM,
     () => onGround(data.world, at),
     (dmg) => {
       const ccs = companionCombatState[COMPANION_ID];
@@ -83,7 +88,7 @@ export function blowAtTam(data: EnemyData, st: GameState, at: { x: number; z: nu
 
 /** A villager who chose to fight, and is fought back at. */
 export function blowAtVillager(data: EnemyData, st: GameState, villager: { id: string; x: number; z: number }): void {
-  blowAtAlly(data,
+  blowAtAlly(data, st, villager.id,
     () => onGround(data.world, villager),
     (dmg) => {
       const vcs = villagerCombatState[villager.id];

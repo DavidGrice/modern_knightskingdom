@@ -99,6 +99,20 @@ describe('the shared melee engage', () => {
     expect([s.types(), e.hp, peekCombatState('m2')?.hits]).toEqual([['PLAY_ANIM'], 41, 2]);
   });
 
+  it('his weapon says how soon the next one comes, goes on with what it does to whom he struck, and gives him health back', () => {
+    const s = standIn('m2w', 30, 30), e = spawn('cedric', 31, 30), given: number[] = [];
+    believe(s.agent, e);
+    const weapon = { undead: 1, pierce: 0, burn: 0.5, slow: 0, leap: 0, venom: 0, grim: 0, heal: 0.25 };
+    const act = new MeleeEngageActivity(fighter({ pace: () => 0.5, heals: (_, much) => { given.push(much); }, blow: () => ({ damage: 2, weapon, cause: { by: 'companion' } }) }));
+    act.start(s.agent, { target: null, now: 100 });
+    s.types();
+    act.update(s.agent, 0.1, 100.1);
+    act.update(s.agent, 0.3, 100.4); // (under half of the half second that he needs)
+    expect([s.types(), e.hp, e.afire, given]).toEqual([['PLAY_ANIM', 'FACE'], 43, { harm: 1, left: 3, cause: { by: 'companion' } }, [0.25]]);
+    act.update(s.agent, 0.25, 100.65);
+    expect([s.types(), e.hp]).toEqual([['PLAY_ANIM'], 41]);
+  });
+
   it('a blow thrown at a remembered position misses a target that has stepped away', () => {
     const s = standIn('m3', 30, 30);
     const e = spawn('cedric', 31, 30);

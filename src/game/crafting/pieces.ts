@@ -10,7 +10,7 @@ import { CHESTPLATE_ITEM, chestplateTierOf } from '../data/armor';
 import { MELEE, type MeleeTier } from '../data/melee';
 import { loadoutNeeds } from '../data/villagers';
 import { isWeapon, type WeaponSlot } from '../data/weapons';
-import { COUNTED, itemOf, plansOf, rung, standard, usualMetal, type ArmourKind, type Kind, type Making, type Plan } from './designs';
+import { COUNTED, itemOf, plansOf, rung, sameMake, standard, usualMetal, type ArmourKind, type Kind, type Making, type Plan } from './designs';
 import { ELEMENTS } from './elements';
 import { CUTS, STONES } from './jewels';
 import { GRIPS, METALS } from './materials';
@@ -80,6 +80,24 @@ export const suitOf = (pieces: readonly Piece[], who = SATCHEL): Readonly<Record
   const has = <K extends ArmourKind>(kind: K) => (who === SATCHEL ? inHand(pieces, kind) : heldBy(pieces, who, kind));
   return { shield: has('shield'), helmet: has('helmet'), chestplate: has('chestplate') };
 };
+
+/** The one with that id out of the Armory in the hands of `who`, and back there what they had of its kind. (The counts that go with
+ *  that are for whoever calls this: where both are counted as the same, there are none.) */
+export function handed(pieces: readonly Piece[], id: string, who: string): readonly Piece[] {
+  const given = pieces.find((piece) => piece.id === id && piece.at === ARMORY), had = given && heldBy(pieces, who, given.kind);
+  return given ? pieces.map((piece) => (piece === given ? { ...piece, at: who } : piece === had ? { ...piece, at: ARMORY } : piece)) : pieces;
+}
+
+/** All of them put together with those that are made alike, whoever has them. */
+export function alike(pieces: readonly Piece[]): Piece[][] {
+  const all: Piece[][] = [];
+  for (const piece of pieces) {
+    const same = all.find(([one]) => sameMake(one, piece));
+    if (same) same.push(piece);
+    else all.push([piece]);
+  }
+  return all;
+}
 
 const youngest = (pieces: readonly Piece[]): number => pieces.reduce((most, piece) => Math.max(most, age(piece)), 0);
 /** the id of the next one */

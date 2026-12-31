@@ -218,6 +218,24 @@ From `claude/forge-next`. The rules it follows are in `docs/rules/crafting.md`.
 - [ ] What the metals do is small: a suit of steel takes 12% more off blows, black iron 24% off bolts and arrows, gold 28% off spells, silver 24% off what the dead do, blued steel 24% of the stamina for a block or a roll. Say if one of them is too much, or not to be felt.
 - [ ] The guild asks 120 gold for the plate with the crest, not 90: the gold in it is worth more than that.
 
+## 12. Guards and Tam with the very piece you gave them
+
+From `claude/forge-next`. The rules it follows are in `docs/rules/crafting.md`, "In a fight".
+
+**How to see it:** make two swords that differ, say one of iron and one with flame. In the roster, on the page "Armory", lay both in. Then choose one for a guard, and the other for Tam, on their page "Equipment". Wait for a raid, or lead Tam to a hideout.
+
+**What to check**
+
+- [ ] The Armory has a row for each weapon and each piece of armor by its own name, and says so when the one you would lay in is the one you use.
+- [ ] "Which one" and "Shield" on the page "Equipment" come only when there is more than one to choose from. What somebody had goes back to the Armory, and nothing is ever lost or doubled.
+- [ ] The guard and Tam hold the very piece at once, with its metal, its jewels and its glow, and wear the very helmet and plate.
+- [ ] "What it does" on that page fits the piece. It says nothing for plain iron.
+- [ ] In a fight a guard's flame sets a raider alight, frost slows him, lightning leaps on. A raider who burns to death counts for the guard, who learns by it.
+- [ ] A guard with a weapon of blued steel strikes more often, one with gold less often but harder, and the swing still looks right.
+- [ ] Tam can have finer weapons now, not only plain ones. He should stay weaker than a guard with the same weapon. Say if he is too strong.
+- [ ] Raids are not much easier than before with the weapons your guards have in an old save.
+- [ ] The two pages in all eight styles and at the narrowest window, with long names like "Legendary Star Iron Lightning Halberd of Embers".
+
 ## Mended while testing
 
 Nothing yet.

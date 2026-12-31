@@ -48,7 +48,8 @@
 // (villagerCombat.ts's own real ceiling for the same tiers) rather than a
 // second hard-coded "9", so the two systems can never drift apart silently.
 //
-// Damage stays flat (`COMPANION_STRIKE_DMG`, unchanged by leveling or gear)
+// Damage follows only from the weapon he was given, and is else flat
+// (`COMPANION_STRIKE_DMG`, unchanged by leveling or armor)
 // for the exact reason villagerCombat.ts's own `villagerStrike` comment
 // gives for rejecting a gear-driven damage bump there: armor is a toughness
 // stat in this codebase's taxonomy, never a damage input, and there is even
@@ -132,8 +133,10 @@ export function companionMaxHp(level: number, gear?: Villager['gear']): number {
  *  file's own header for why armor stays HP-only, never a damage input. */
 const COMPANION_STRIKE_DMG = 1.5;
 
-export function companionStrike(): number {
-  return COMPANION_STRIKE_DMG;
+/** `times`: as hard as the weapon that he was given has him strike (crafting/allies.ts). With the finest of all he is still behind
+ *  a guard of the first level who has the same (allies.test.ts). */
+export function companionStrike(times = 1): number {
+  return COMPANION_STRIKE_DMG * times;
 }
 
 export const companionCombatState: Record<string, CompanionCombatState> = {};

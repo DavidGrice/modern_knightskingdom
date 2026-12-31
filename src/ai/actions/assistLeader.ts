@@ -14,8 +14,9 @@
 //     every think tick, same as any agent with no matching Villager record —
 //     see Blackboard.ts's own comment) and NOT engage_threat_villager's
 //     courage/proximity/tier gates (see below for why those don't apply).
-//   - Damage is a new `companionStrike()` (game/companion.ts) — a flat
-//     constant of Tam's own, not `defenderStrike()`/`villagerStrike()`.
+//   - Damage is a new `companionStrike()` (game/companion.ts) — a
+//     constant of Tam's own, not `defenderStrike()`/`villagerStrike()`, and what
+//     the weapon he was given does with it (crafting/allies.ts).
 //   - Wave 54 (E2) update: a kill now grants `gainCompanionXp(15)` — the
 //     exact hook this comment used to say didn't exist yet (since CLN-12 it
 //     is the 'companion' cause of combat/kill.ts's resolveEnemyKill, which
@@ -40,6 +41,8 @@
 //     precedent) — that risk cannot occur for a single dedicated entity, so
 //     omitting these is a reasoned call, not an oversight.
 import { companionStrike, registerCompanionCombat } from '@/game/companion';
+import { weaponOf, wielded, type Wielded } from '@/game/crafting/allies';
+import { TAM } from '@/game/crafting/pieces';
 import { foesIn, type EnemyData } from '@/game/combat';
 import { attackClip, loadoutArms } from '@/game/combat/fightClips';
 import { stillStands } from '@/game/combat/knockdown';
@@ -82,7 +85,13 @@ function tamsFoe(agent: Agent): Belief | null {
 }
 const tamsLeash = (agent: Agent): number => (markedFor(agent) ? markLeashDistance : leashDistance);
 
-/** Tam's side of the fight: `companionStrike()`'s own flat damage instead of
+/** what the weapon that he was given does in his hands (crafting/allies.ts) */
+function tamsArms(): Wielded | null {
+  const { pieces, companion } = useGameStore.getState(), weapon = weaponOf(pieces, TAM, companion.loadout);
+  return weapon && wielded(weapon);
+}
+
+/** Tam's side of the fight: `companionStrike()`'s own damage instead of
  *  either defenderStrike() or villagerStrike(). Kill bookkeeping is
  *  resolveEnemyKill's 'companion' cause, which mirrors engage_threat's (kill
  *  recorded, loot dropped, player told) plus, as of Wave 54 (E2),
@@ -95,12 +104,20 @@ const tamsLeash = (agent: Agent): number => (markedFor(agent) ? markLeashDistanc
  *  `within_leash` consideration below is the half that stops it being picked
  *  straight back up. Tam's own HP/downed record (game/companion.ts) is owned
  *  by the enemies' blows (game/enemyAi/blows.ts). */
-const TAM: MeleeFighter = {
+const FIGHTER: MeleeFighter = {
   config: COMBAT.engageCompanion,
   foe: tamsFoe,
   leash: tamsLeash,
   isDowned: (agent) => registerCompanionCombat(agent.id).state === 'downed',
-  blow: () => ({ damage: companionStrike(), cause: { by: 'companion' } }),
+  blow: () => {
+    const arms = tamsArms();
+    return { damage: companionStrike(arms?.times), weapon: arms?.weapon, cause: { by: 'companion' } };
+  },
+  pace: () => tamsArms()?.pace ?? 1,
+  heals: (agent, much) => {
+    const his = registerCompanionCombat(agent.id);
+    his.hp = Math.min(his.maxHp, his.hp + much);
+  },
   // G-10 · his loadout's swing — sword and shield with none, as Companion.tsx draws him; never the bow's crossbow, which
   // he is not drawn with
   swingClip: () => attackClip(loadoutArms(useGameStore.getState().companion.loadout ?? 'sword_shield', false)),
@@ -161,5 +178,5 @@ export const ASSIST_LEADER: Action = {
       curve: BOOL_CURVE,
     },
   ],
-  createActivity: () => new MeleeEngageActivity(TAM),
+  createActivity: () => new MeleeEngageActivity(FIGHTER),
 };

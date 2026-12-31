@@ -16,6 +16,7 @@ import { KEEP_PART_BY_ID } from '@/game/data/keep';
 import { HOME_X, HOME_Z } from '@/game/data/villagers';
 import { MERCHANT_CAMP_STATION } from '@/game/data/trade';
 import { DOWNED_RECOVER_MS, defenderMaxHp, defenderState, defenderStrike, healthOf } from '@/game/defenders';
+import { comesThrough, guardWields } from '@/game/crafting/allies';
 import { defenderFighter } from '@/game/garrisonBalance';
 import { raidStrength } from '@/game/difficulty';
 import { worldEnv } from '@/game/env';
@@ -65,7 +66,10 @@ export function raidField(st: GameState, raiders: EnemyData[]): RaidField {
   const garrison = st.villagers.filter((v) => homeGuard(v) && defenderState[v.id]?.state !== 'downed').map((v) => {
     const ds = defenderState[v.id];
     const hp = (ds ? healthOf(ds, v, guardHealthPlus) : defenderMaxHp(v, guardHealthPlus)) / guardHurtTimes;
-    return { id: v.id, fighter: { ...defenderFighter(v), dmg: defenderStrike(v, guardTimes, guardMeleePlus), hp }, up: !!ds?.elevated };
+    // (and what his weapon and his armor are of: there, too, a fire that he lights burns down to its end)
+    const arms = guardWields(st.pieces, v), plain = defenderFighter(v), hurt = comesThrough(st.pieces, v.id, { by: 'blows' });
+    const dmg = defenderStrike(v, guardTimes, guardMeleePlus) * (arms ? arms.times * (1 + arms.weapon.burn) : 1);
+    return { id: v.id, fighter: { hp, dmg, cd: plain.cd * (arms?.pace ?? 1), hurt }, up: !!ds?.elevated };
   }).filter((d) => d.fighter.hp > 0);
   const homeStore = (x: number, z: number) => nearestStore(st.buildings, x, z, isHomeBuilding) ?? { x: HOME_X, z: HOME_Z };
   const field: RaidField['raiders'] = raiders.map((e) => {

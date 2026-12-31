@@ -31,6 +31,7 @@ import LoadoutGear from '../character/LoadoutGear';
 import type { RiggedMinifig } from '@/lib/minifigRig';
 import { agentManager } from '@/ai/core/AgentManager';
 import { driveIntent, MOVE_CLIPS, strollClip } from '@/ai/core/intentDrive';
+import { weaponOf, wielded } from '@/game/crafting/allies';
 import { TAM } from '@/game/crafting/pieces';
 import { COMPANION_ID, TAM_CONFIG } from '@/game/data/companion';
 import { companionMaxHp, registerCompanionCombat } from '@/game/companion';
@@ -44,6 +45,7 @@ import { useWorldFrame } from './useWorldFrame';
 export default function Companion() {
   const recruited = useGameStore((s) => s.companionRecruited);
   const companion = useGameStore((s) => s.companion);
+  const weapon = useGameStore((s) => weaponOf(s.pieces, TAM, s.companion.loadout));
   const [clip, setClip] = useState('anim_r_restpose');
   const clipRef = useRef(clip);
   clipRef.current = clip;
@@ -118,7 +120,7 @@ export default function Companion() {
   // G-10 · his swing (ai/actions/assistLeader.ts picks its clip by the same loadout): his blow lands as the swing starts
   // (ai/actions/meleeEngage.ts), so it plays from its hit, fitted to the first half of his cooldown that the clip has
   // to itself before his guard comes back up
-  const swing = instantSwing(attackClip(loadoutArms(loadout, false)), COMBAT.engageCompanion.swingSeconds * 0.5);
+  const swing = instantSwing(attackClip(loadoutArms(loadout, false)), COMBAT.engageCompanion.swingSeconds * 0.5 * (weapon ? wielded(weapon).pace : 1));
 
   return (
     <group ref={group}>
@@ -131,7 +133,7 @@ export default function Companion() {
         onClipEnd={() => setClip('anim_r_restpose')}
         onReady={setRig}
       />
-      <LoadoutGear rig={rig} who={TAM} loadout={loadout} gear={companion.gear} crossbow={false} carrier={false} />
+      <LoadoutGear rig={rig} who={TAM} loadout={loadout} tier={companion.loadoutTier} gear={companion.gear} crossbow={false} carrier={false} />
     </group>
   );
 }

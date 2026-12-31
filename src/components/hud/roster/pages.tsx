@@ -3,13 +3,16 @@
 // horse.
 import { useReducer } from 'react';
 import { ask, Line, Part, Tile } from '@/components/ui/kit';
-import { chestplateTierOf } from '@/game/data/armor';
+import { guardWields, weaponOf, wielded, type Wielded } from '@/game/crafting/allies';
+import { suitOf, TAM, type Piece, type Weapon } from '@/game/crafting/pieces';
+import { forThem } from '@/game/crafting/words';
+import { TIER_BY_PLAN } from '@/game/data/armor';
 import { hasTrait, traitsForJob, traitSlots, traitsOwnedInJob } from '@/game/data/companionTraits';
 import { DEFENDER_ORDERS, setDefenderOrder } from '@/game/data/defenderOrders';
 import { goodName } from '@/game/data/items';
 import { KEEP_SOCKETS } from '@/game/data/keep';
 import { MERCHANT_CAMP_STATION } from '@/game/data/trade';
-import { JOB_BY_ID, tradesFor } from '@/game/data/villagers';
+import { JOB_BY_ID, LOADOUT_KIND, tradesFor } from '@/game/data/villagers';
 import { defenderOrders, orderFor } from '@/game/defenders';
 import { horses, mountOf, stabledHorses } from '@/game/riding';
 import { KEEP_SITE_ID, siteById, sitePost } from '@/game/sites/sites';
@@ -18,7 +21,7 @@ import { isBuilt, isHomeBuilding, type DefenderLoadout, type Villager } from '@/
 import { capital, counted } from '@/lib/words';
 import Readable from '../shared/Readable';
 import Choices from './Choices';
-import { carriers, helmets, makes, plates, weapons } from './equipment';
+import { armour, carriers, each, weapons } from './equipment';
 import { natureOf, TRADE_MARKS, tradeName } from './peopleWords';
 
 export function WorkPage({ v }: { v: Villager }) {
@@ -56,28 +59,47 @@ export function TraitsPage({ v }: { v: Villager }) {
   );
 }
 
+/** Which sword it is, which shield, or which halberd, once there is more than one to be had. */
+function Which({ who, loadout, give, shield }: { who: string; loadout?: DefenderLoadout; give: (piece: Piece) => void; shield: (piece: Piece) => void }) {
+  const pieces = useGameStore((s) => s.pieces);
+  if (!loadout) return null;
+  const all = each(pieces, who, LOADOUT_KIND[loadout], give), shields = loadout === 'sword_shield' ? each(pieces, who, 'shield', shield) : [];
+  return <>{all.length > 1 && <Choices title="Which one" all={all} />}{shields.length > 1 && <Choices title="Shield" all={shields} />}</>;
+}
+
+/** what the very things that they have do for them, if there is anything to say of it */
+function Does({ who, weapon, wields }: { who: string; weapon: Weapon | null; wields: Wielded | null }) {
+  const lines = forThem(weapon, wields, Object.values(suitOf(useGameStore((s) => s.pieces), who)));
+  return lines.length > 0 && <section className="ro-choose" aria-label="What it does"><h3>What it does</h3>{lines.map((line) => <p key={line}>{line}</p>)}</section>;
+}
+
 export function EquipmentPage({ v }: { v: Villager }) {
-  const armory = useGameStore((s) => s.armory), st = useGameStore.getState(), guard = v.job === 'defender', made = guard ? makes(v.loadout, v.loadoutTier, armory, (tier) => st.setDefenderLoadout(v.id, v.loadout!, tier)) : [];
+  const armory = useGameStore((s) => s.armory), pieces = useGameStore((s) => s.pieces), st = useGameStore.getState(), guard = v.job === 'defender';
+  const arm = (loadout: DefenderLoadout, piece?: Piece) => st.setDefenderLoadout(v.id, loadout, piece?.plan, piece?.id);
   return (
     <>
       <p className="ro-says">All of this comes out of the Armory, and goes back there when they lay it down.</p>
-      {guard && <Choices title="Weapon" all={weapons(v.loadout, armory, (loadout) => (loadout ? st.setDefenderLoadout(v.id, loadout) : st.unequipDefenderLoadout(v.id)))} />}
-      {made.length > 0 && <Choices title="How it is made" all={made} />}
+      {guard && <Choices title="Weapon" all={weapons(v.loadout, pieces, v.id, (loadout, piece) => (loadout ? arm(loadout, piece) : st.unequipDefenderLoadout(v.id)))} />}
+      {guard && <Which who={v.id} loadout={v.loadout} give={(piece) => arm(v.loadout!, piece)} shield={({ id }) => st.changeShield(v.id, id)} />}
+      <Choices title="Helmet" all={armour('helmet', pieces, v.id, (it) => (it ? st.equipVillagerGear(v.id, 'helmet', it.id) : st.unequipVillagerGear(v.id, 'helmet')))} />
+      <Choices title="Chestplate" all={armour('chestplate', pieces, v.id, (it) => (it ? st.equipVillagerChestplate(v.id, TIER_BY_PLAN[it.plan], it.id) : st.unequipVillagerChestplate(v.id)))} />
+      <Does who={v.id} weapon={guard ? weaponOf(pieces, v.id, v.loadout) : null} wields={guard ? guardWields(pieces, v) : null} />
       <Choices title="To carry with" all={carriers(v.gear, armory, (tier) => (tier ? st.equipVillagerCarrier(v.id, tier) : st.unequipVillagerCarrier(v.id)))} />
-      <Choices title="Helmet" all={helmets(v.gear, armory, (on) => (on ? st.equipVillagerGear(v.id, 'helmet') : st.unequipVillagerGear(v.id, 'helmet')))} />
-      <Choices title="Chestplate" all={plates(v.gear, armory, (tier) => (tier ? st.equipVillagerChestplate(v.id, tier) : chestplateTierOf(v.gear) && st.unequipVillagerChestplate(v.id)))} />
     </>
   );
 }
 
 export function TamsEquipment() {
-  const armory = useGameStore((s) => s.armory), { gear, loadout } = useGameStore((s) => s.companion), st = useGameStore.getState();
+  const pieces = useGameStore((s) => s.pieces), { loadout } = useGameStore((s) => s.companion), st = useGameStore.getState(), weapon = weaponOf(pieces, TAM, loadout);
+  const arm = (it: DefenderLoadout, piece?: Piece) => { if (it !== 'bow') st.setCompanionLoadout(it, piece?.plan, piece?.id); };
   return (
     <>
       <p className="ro-says">All of this comes out of the Armory, and goes back there when he lays it down. He does not shoot.</p>
-      <Choices title="Weapon" all={weapons(loadout, armory, (it) => (it ? st.setCompanionLoadout(it as Exclude<DefenderLoadout, 'bow'>) : st.unequipCompanionLoadout()), true)} />
-      <Choices title="Helmet" all={helmets(gear, armory, (on) => (on ? st.equipCompanionHelmet() : st.unequipCompanionHelmet()))} />
-      <Choices title="Chestplate" all={plates(gear, armory, (tier) => (tier ? st.equipCompanionChestplate(tier) : st.unequipCompanionChestplate()))} />
+      <Choices title="Weapon" all={weapons(loadout, pieces, TAM, (it, piece) => (it ? arm(it, piece) : st.unequipCompanionLoadout()), true)} />
+      <Which who={TAM} loadout={loadout} give={(piece) => arm(loadout!, piece)} shield={({ id }) => st.changeShield(TAM, id)} />
+      <Choices title="Helmet" all={armour('helmet', pieces, TAM, (it) => (it ? st.equipCompanionHelmet(it.id) : st.unequipCompanionHelmet()))} />
+      <Choices title="Chestplate" all={armour('chestplate', pieces, TAM, (it) => (it ? st.equipCompanionChestplate(TIER_BY_PLAN[it.plan], it.id) : st.unequipCompanionChestplate()))} />
+      <Does who={TAM} weapon={weapon} wields={weapon && wielded(weapon)} />
     </>
   );
 }
