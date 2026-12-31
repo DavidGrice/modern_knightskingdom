@@ -135,7 +135,7 @@ export function menuPads(): () => void {
     const roveDown = edge(13);
     const confirmEdge = edge(gpBtn.confirm);
     const menu = st.paused ? 'pause' : st.panel;
-    const open = () => card ?? document.querySelector(menu === 'pause' ? '.pause-overlay' : '.game-panel, .game-window, .meeting-answers');
+    const open = () => card ?? document.querySelector(menu === 'pause' ? '.pause-overlay' : '.game-panel, .game-window, .talk-answers');
     const itemsOf = () => Array.from(open()?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR) ?? []);
 
     if (menu !== menuWas) {

@@ -53,7 +53,7 @@ describe('the window of a talk', () => {
     expect(document.activeElement).toBe(window_);
     expect(document.getElementById(window_.getAttribute('aria-describedby')!)!.textContent).toBe('Wares!\nFresh from somewhere!'); // (read out as it opens)
     expect(window_.textContent).toContain('a peddler');
-    expect(window_.querySelector('.meeting-words')!.textContent).toBe('Wares!\nFresh from somewhere!');
+    expect(window_.querySelector('.talk-words')!.textContent).toBe('Wares!\nFresh from somewhere!');
     expect(answers()).toEqual(['', 'Buy them.1', 'Draw your weapon.2', 'Another day.3']);
   });
 
@@ -162,7 +162,7 @@ describe('with a gamepad', () => {
 });
 
 it('names no size in pixels and no color of its own', () => {
-  const says = readCss(`${import.meta.dirname}/meeting.css`).flatMap((r) => r.says.map(([what, value]) => `${what}: ${value}`));
+  const says = readCss(`${import.meta.dirname}/../hud/talk/talk.css`).flatMap((r) => r.says.map(([what, value]) => `${what}: ${value}`));
   expect(says.length).toBeGreaterThan(10);
   expect(says.filter((line) => /\d(px|vw|vh)\b|#[0-9a-f]{3}|rgb|hsl/.test(line))).toEqual([]);
 });
