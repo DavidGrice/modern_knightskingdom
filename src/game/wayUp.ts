@@ -2,6 +2,7 @@
 // the parapet there if there is one, and along the walk to where he stands. Worked out from what is solid there (solids.ts),
 // so that he goes through no stone, and round whatever the player has built against the wall. He never climbs on the side
 // that he looks out to: that is where the foes are.
+import { memoEach, memoFor } from '@/lib/memo';
 import { yawTo } from './facing';
 import { groundVersion, homeGroundY } from './ground';
 import { GUARD, type Posted } from './data/posts';
@@ -115,18 +116,12 @@ export function wayUpTo(post: Posted, places: readonly Place[]): WayUp {
   return way;
 }
 
-const further = new WeakMap<WayUp, WayUp>();
-/** ...and on along the walk to another spot of the same post, which there is nothing before. */
-export function onTo(way: WayUp, { x, y, z }: Corner): WayUp {
-  const endsThere = ({ corners }: WayUp) => {
-    const end = corners[corners.length - 1];
-    return end.x === x && end.y === y && end.z === z;
-  };
-  if (endsThere(way)) return way;
-  let on = further.get(way);
-  if (!on || !endsThere(on)) further.set(way, on = wayOf([...way.corners, { x, y, z }], way.walk));
-  return on;
-}
+const further = memoFor((way: WayUp) => memoEach((key: string): WayUp => {
+  const [x, y, z] = key.split(' ').map(Number), end = way.corners[way.corners.length - 1];
+  return end.x === x && end.y === y && end.z === z ? way : wayOf([...way.corners, { x, y, z }], way.walk);
+}));
+/** ...and on along the walk to another spot of the same post, or of one beside it, which there is nothing before. */
+export const onTo = (way: WayUp, { x, y, z }: Corner): WayUp => further(way)(`${x} ${y} ${z}`);
 
 /** a ladder: where its foot is, how high it is, and which way somebody looks who climbs it */
 export interface Ladder extends Corner { height: number; yaw: number }

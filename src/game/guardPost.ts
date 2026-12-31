@@ -31,8 +31,9 @@ type Homestead = Pick<GameState, 'keep' | 'buildings'>;
  *  tower that it is on (null: the castle's wall) */
 export interface PostUp { at: Posted; back: Posted; tower: { x: number; z: number } | null }
 
-function postUp(of: (spot: Spot) => Posted | null, tower: PostUp['tower'], spot: Spot): PostUp | null {
-  const at = of(spot), back = of('blade');
+function postUp(of: (spot: Spot, nth?: number) => Posted | null, tower: PostUp['tower'], spot: Spot, nth = 0): PostUp | null {
+  // (whoever of them it is, they all go up by the same way, and from there along the walk to their own places)
+  const at = of(spot, nth), back = of('blade');
   return at && back && { at, back, tower };
 }
 
@@ -42,18 +43,25 @@ export const socketOf = ({ stationId }: Pick<Villager, 'stationId'>): string | n
   stationId?.startsWith('keep:') ? stationId.slice(5) : null
 );
 
-/** The post that a guard has up on a tower or the castle's wall, once that is finished and as long as it stands. Null if his
- *  station is on the ground. */
-export function guardsPost(st: Homestead, guard: Pick<Villager, 'stationId' | 'loadout'>): PostUp | null {
+/** How many of the player's guards are stationed where he is and come before him: each of them has a place of his own there. */
+export function comesAfter(villagers: readonly Villager[], { id, stationId }: Pick<Villager, 'id' | 'stationId'>): number {
+  const there = stationId ? villagers.filter((v) => v.job === 'defender' && v.stationId === stationId) : [];
+  return Math.max(0, there.findIndex((v) => v.id === id));
+}
+
+/** The post that a guard has up on a tower or the castle's wall, once that is finished and as long as it stands: beside the
+ *  `nth` others who were stationed there before him. Null if his station is on the ground, or there is no more room up there:
+ *  then he keeps watch at the foot of it. */
+export function guardsPost(st: Homestead, guard: Pick<Villager, 'stationId' | 'loadout'>, nth = 0): PostUp | null {
   const spot = guard.loadout === 'bow' ? 'bow' : 'blade', socket = socketOf(guard);
   if (socket) {
     const castle = theCastle(st);
-    return castle && postUp((s) => sitePost(castle, socket, s), null, spot);
+    return castle && postUp((s, n) => sitePost(castle, socket, s, n), null, spot, nth);
   }
   const tower = guard.stationId ? st.buildings.find((b) => b.id === guard.stationId) : undefined;
   if (tower?.type !== 'tower' || !isBuilt(tower)) return null;
   const stand = standsAt(tower);
-  return postUp((s) => postOn(tower.type, stand, s), stand, spot);
+  return postUp((s, n) => postOn(tower.type, stand, s, n), stand, spot, nth);
 }
 
 /** a tower often stands in a line of walls: what is farther behind its middle than this is on their inner side (metres) */

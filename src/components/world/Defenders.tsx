@@ -27,7 +27,7 @@ import { dragonAir, dragonAirBlack } from '@/game/dragonAir';
 import { horses, mountOf } from '@/game/riding';
 import RiggedProp from './RiggedProp';
 import { GUARD } from '@/game/data/posts';
-import { findHisFeet, guardsPost, isBetween, isUpThere, leadsHere, pass, socketOf, wayTo, wayToRaider } from '@/game/guardPost';
+import { comesAfter, findHisFeet, guardsPost, isBetween, isUpThere, leadsHere, pass, socketOf, wayTo, wayToRaider } from '@/game/guardPost';
 import { getNavGrid, headFor, inSight, navBlocked, navReachable, navSteer, straightTo } from '@/game/navgrid';
 import { footing, heldFor, isBy, notHeld, stopAtEdge, stopAtSolids, tellHeld } from '@/game/walking';
 import { feetOf } from '@/game/hitbox';
@@ -122,7 +122,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
   const atMerchantCamp = villager.stationId === MERCHANT_CAMP_STATION;
   // up behind the battlements of the keep's piece of wall, or of a watch
   // tower (data/posts.ts) — once that is finished, and as long as it stands
-  const up = guardsPost({ keep, buildings }, villager);
+  const up = guardsPost({ keep, buildings }, villager, useGameStore((s) => comesAfter(s.villagers, villager)));
   // ...and else on the ground (Wave 31 · the homestead's: defenders never post
   // at a destination, see `order` below)
   const { x: postX, z: postZ } = up?.at ?? (castle && siteSocketWorld(castle, keepSocketId!)) ?? station
