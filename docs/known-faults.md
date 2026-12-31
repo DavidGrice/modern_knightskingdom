@@ -87,15 +87,13 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 
 - With a gamepad or on a touch screen there is no way to give guards orders, record a foe or change the camera; on a gamepad none to mark enemies or to build either. (`data/gamepadInput.ts`, `hud/TouchMenu.tsx`)
 - A controller that the browser does not list first does nothing. (`combat/CombatController.tsx`)
-- Windows in the game are not announced to screen readers and do not hold the keyboard's focus, and the villagers' color squares cannot be reached with the keyboard. (`hud/PanelFrame.tsx`, `hud/NpcEquipPanel.tsx`)
 - The travel map shows no picture of the six challenge grounds. (`data/worlds.ts`)
 - The names of friends show through walls and hills. (`fps/aimReadout.ts`)
 - Any number of sounds can play at once, which makes a wall of noise in a big fight. (`lib/audio.ts`)
 - If you put the Collection Book on the same key as the emotes, it moves back to O at the next start. (`data/keybinds.ts`)
 - On a phone held sideways a notice of two lines covers the name of whoever is speaking. (`hud/hud.css`)
-- When somebody at court tells their story, the subtitle shows half hidden behind the window with the same words. (`hud/HUD.tsx`, `hud/DialoguePanel.tsx`)
 - During a knighting the offer to claim land can still show, and be accepted. If the game is closed then, you keep the rank but never see the ceremony again. (`inPlay.ts`, `slices/progressionSlice.ts`)
-- If the small figure in a window fails to draw, the picture freezes and nothing is said. (`character/RotatablePreview.tsx`)
+- If the small figure in a window fails to draw, the picture freezes and nothing is said. (`hud/shared/View.tsx`)
 - If a window fails at the very moment you close it, the whole game is replaced by the error page. (`hud/Panels.tsx`)
 
 ## Saving and starting again
@@ -154,7 +152,6 @@ None of these is known to be felt; they matter as castles and villages grow.
 - Villagers have two minds that take turns, a daily routine and the newer thinking. (`villagerRoutine.ts`, `ai/`)
 - What there is to know about one kind of enemy is spread over about a dozen lists. (`data/enemies.ts`)
 - Three files among the lists of facts make things happen. (`data/defenderOrders.ts`, `data/merchantDay.ts`, `data/merchantTeam.ts`)
-- The conversation window is nearly 600 lines with special cases for single people. (`hud/DialoguePanel.tsx`)
 - The slices for Tam, the story, gathering and leveling have no tests of their own, nor has the file in which villagers decide (`ai/core/Reasoner.ts`). Some 80 test files each write out the same made-up hero instead of using `src/testing/session.ts`.
 - One test fails once in a long while and passes on the next run: the prisoner who goes round the open door of Richard's Jail keeps 0.2932 m from it on the way from (55, 94), and 0.3 is asked for. Something on that way is left to chance; the test should fix it, or he should keep a little further off. (`prisoners/inmates.test.ts`, "from wherever they come")
 - The version on the front page is typed by hand and does not match the real one. (`stacks/AuthStack.tsx`)
@@ -164,7 +161,7 @@ None of these is known to be felt; they matter as castles and villages grow.
 - The code that makes the crypt's rooms, walls and corridors is written out twice. (`dungeon.ts`)
 - A change made to the store without the slices' own `set` while a save is under way is taken for saved, although it is not in that save. The siege of a stronghold makes such changes. (`store/gameStore.ts`, `strongholdSiege.ts`)
 - The game's rules still borrow the dragon from a component. (`preload.ts`)
-- No linter runs, and in some places a file that fails to load says nothing. (`hud/DyeRack.tsx`, `hud/PaintJailPanel.tsx`)
+- No linter runs, and in some places a file that fails to load says nothing. (`character/useColours.ts`)
 - CI does not run on `main` after a merge made by the bot, which is every pull request that nobody merges by hand: the bot's merge starts no workflow. `ci.yml` says it runs "on main itself after a merge". So two pull requests that pass alone and break together go unnoticed until the next one is pushed. (`.github/workflows/ci.yml`, `.github/workflows/auto-pr.yml`, `.github/workflows/auto-merge.yml`)
 - The older windows ask for a font the game does not bring along. (`styles/kk-tokens.css`)
 

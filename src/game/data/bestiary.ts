@@ -67,7 +67,7 @@ export const BESTIARY_LORE: Record<EnemyKind, BestiaryLore> = {
     strength: 'It rides a warhorse and is faster than any other foe. On foot you have to sprint to get away from it.',
     weakness: 'It fights with a spear, so it has to come close to you.',
   },
-  // excluded from the Collection Book (KINDS in BestiaryPanel.tsx) — a duel,
+  // excluded from the Collection Book (KINDS in BookWindow.tsx) — a duel,
   // not a scannable foe. Kept here only so the Record stays total.
   storm: { about: '', strength: '', weakness: '' },
   // Wave 37 (A3 remainder) · KIND_HP.caster = 6, the lowest Vigour in the

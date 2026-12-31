@@ -1,5 +1,5 @@
 // G-12a · the runner of Richard's challenges (data/campaign.ts holds the scripts): one frame of the challenge at the
-// ground the player stands on, the gate a step waits on, and what DialoguePanel and the HUD ask of it. A leaf like
+// ground the player stands on, the gate a step waits on, and what CourtTalk and the HUD ask of it. A leaf like
 // challengeModes.ts: no store import — the frame's store snapshot and the voice channel come in as arguments, from
 // ChallengeRunner.tsx, which ticks it.
 //
@@ -66,7 +66,7 @@ export interface CampaignDeps {
  *  end, and whether it cannot be had */
 export const campaignRun = { ground: null as string | null, beat: -1, asked: false, said: false, failed: false };
 
-/** the volume the campaign's lines are said at — DialoguePanel's */
+/** the volume the campaign's lines are said at — CourtTalk's */
 const VOLUME = 0.9;
 
 /** the beat the ground's challenge is at, while it runs there (null otherwise) */
@@ -183,7 +183,7 @@ export function campaignObjective(
 }
 
 /** whether the challenge has this conversation: its step waits on speaking to him, or is saying what he is met with.
- *  DialoguePanel then says nothing of its own — no greeting, and his lore waits for a later meeting — so the
+ *  CourtTalk then says nothing of its own — no greeting, and his lore waits for a later meeting — so the
  *  challenge's lines are not talked over, nor cut by a Continue. Not while a Trial holds the story: the challenge takes
  *  no conversation then, so the panel speaks as it always does. */
 export function campaignClaims(npcId: string, destination: string | null, campaign: Progress): boolean {

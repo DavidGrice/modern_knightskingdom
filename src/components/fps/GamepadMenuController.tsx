@@ -18,13 +18,13 @@
 // panel already shares (confirmed: every one of the 19 panels' root element
 // carries that exact class) — it covers all that already-`<button>` content
 // for free, plus a short, separately-named pass (Panels.tsx, QuestsWindow/
-// EmoteWheel/NpcEquipPanel) added `tabIndex`+Enter/Space wiring to the
+// EmoteWindow/LooksWindow) added `tabIndex`+Enter/Space wiring to the
 // specific onClick-`<div>` spots that weren't buttons. This also makes
 // keyboard Tab+Enter an official, visible, working feature (see
 // `.game-panel :focus-visible` in kk-legacy-panels.css), not just gamepad.
 //
 // Explicitly still out of scope, permanently: the HTML5 drag-and-drop
-// equip gesture (NpcEquipPanel's Armory/gear tiles) — dragging itself is the one interaction pattern a gamepad genuinely
+// equip gesture (LooksWindow's Armory/gear tiles) — dragging itself is the one interaction pattern a gamepad genuinely
 // cannot do without a full virtual cursor, so it stays mouse/touch-only
 // exactly as before (its CLICK half is in the rove; its DROP half isn't).
 // Per-direction d-pad rebinding is also declined — see gamepadInput.ts's

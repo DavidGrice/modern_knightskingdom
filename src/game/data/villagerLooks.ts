@@ -8,7 +8,7 @@ import { PALETTE_SWATCHES, type Gender } from './minifigs';
 
 type Look = Omit<FigureLook, 'name'>;
 
-/** What the player can dress a villager in (hud/NpcEquipPanel.tsx): faces and crests of the original's people, which come
+/** What the player can dress a villager in (hud/LooksWindow.tsx): faces and crests of the original's people, which come
  *  in pairs so that a face and a dress go together. Nobody wears one of these of himself. */
 export const VILLAGER_LOOKS: { headDonor: string; bodyDonor: string; gender: Gender }[] = [
   { headDonor: 'minifiggenericgood00', bodyDonor: 'minifiggenericgood00', gender: 'male' },

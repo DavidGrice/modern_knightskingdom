@@ -28,8 +28,8 @@ export function sideQuestsOf(npcId: string): SideQuestDef[] {
  *  Never disable without naming the blocker (UI handoff pack §2).
  *  `alliance` is optional only so call sites written before Wave 13's
  *  `needsAlliance` gate keep compiling untouched — every real caller now
- *  passes it (see gameStore's acceptSideQuest, QuestsWindow, DialoguePanel,
- *  ParleyPanel). `completedQuests` (Wave 25) is NOT similarly optional: it
+ *  passes it (see gameStore's acceptSideQuest, QuestsWindow, CourtTalk,
+ *  Parley). `completedQuests` (Wave 25) is NOT similarly optional: it
  *  backs `needsQuest`, a gate real enough to need every real caller passing
  *  it from day one, same as `completed` (completedSideQuests) itself. `rep`
  *  (Wave 56, F3) is optional/defaulted the same way `alliance` was in Wave
@@ -66,8 +66,8 @@ export function sideQuestBlocker(
 /** Wave 55 (F1) · every quest in npcId's pool that is neither already done
  *  nor currently blocked — the full "choose one of these" set, in pool
  *  order. Replaces three near-identical single-item rotating-offer loops
- *  (DialoguePanel/ParleyPanel/GuildErrands) with one correct filter — two of
- *  the three never checked `completed` themselves (only DialoguePanel got
+ *  (CourtTalk/Parley/GuildErrands) with one correct filter — two of
+ *  the three never checked `completed` themselves (only CourtTalk got
  *  Wave 26's fix), so a rotation could re-offer an already-finished errand
  *  forever; Accept then silently no-op'd against acceptSideQuest's own
  *  completedSideQuests guard. The player still only ever ACCEPTS one at a

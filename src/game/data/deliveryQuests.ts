@@ -32,7 +32,7 @@
 //
 // Alric and Beda are the two always-present starter villagers — see
 // npcs.ts's own note that their `EXTRA_SIDE_QUESTS` pool (allegianceQuests.ts)
-// was, until this same wave's DialoguePanel fix, dead code no one could ever
+// was, until this same wave's CourtTalk fix, dead code no one could ever
 // actually accept. These live directly in the NpcDef's own `sideQuests`
 // instead (spread in from here), matching settlements.ts's own
 // precedent for "a new content module merged into a specific NPC" rather

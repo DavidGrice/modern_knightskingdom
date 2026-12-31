@@ -54,7 +54,7 @@ export interface SessionSlice {
   loadFromSave: (s: SaveGame) => void;
   toSave: () => SaveGame;
 
-  /** change how the character LOOKS mid-game (see AppearancePanel) — not
+  /** change how the character LOOKS mid-game (see LooksWindow) — not
    *  their name or calling, which are identity and stay fixed */
   setCharacter: (c: CharacterConfig) => void;
   /** F-08b · how many changes have marked the save dirty so far: taken with toSave(), and handed to markSaved once that

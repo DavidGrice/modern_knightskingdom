@@ -99,9 +99,9 @@ export function caravanRouteKey(a: string, b: string): string {
  *  quietly worked while exactly one route existed but silently strands
  *  every route past the first once a hub world (template-04, routed to
  *  BOTH other settlements) exists — `Object.keys()` iteration order would
- *  pick one partner and DialoguePanel would never even try to render the
+ *  pick one partner and CourtTalk would never even try to render the
  *  other, the same "reads as done, isn't reachable" trap this wave's own
- *  research flagged for craft-vs-gather delivery quests. DialoguePanel now
+ *  research flagged for craft-vs-gather delivery quests. CourtTalk now
  *  renders one caravan block per partner returned here instead of assuming
  *  a single partner. */
 export function caravanPartnersOf(world: string): string[] {

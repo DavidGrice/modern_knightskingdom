@@ -41,7 +41,7 @@ describe('buy then sell at one market', () => {
       const perks = [...(k & 1 ? ['silver_tongue'] : []), ...(k & 2 ? ['honest_weight'] : [])];
       for (const wanderer of [false, true]) for (const level of [-1, -0.5, 0, 0.5, 1]) for (const oneByOne of [false, true]) {
         stage(wit, perks, wanderer, o.item, level);
-        // what the panels show for it (ShopPanel's and GuildPanel's tickets), before the purchase moves the market
+        // what the panels show for it (ShopWindow's and GuildWindow's tickets), before the purchase moves the market
         const ticket = buyQuote(o, marketPriceMultiplier(game().marketState[o.item], NOW), haggleOf(game()));
         game().buyOffer(o.item, o.qty, o.price);
         expect(PURSE - (game().inventory.gold ?? 0)).toBe(ticket);

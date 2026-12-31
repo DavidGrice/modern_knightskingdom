@@ -13,7 +13,7 @@ interface CostBillLine {
   qty: number;
 }
 
-/** CLN-31 · costBill()'s param, widened structurally so KeepSocketPanel's
+/** CLN-31 · costBill()'s param, widened structurally so SocketWindow's
  *  KeepPart (game/data/keep.ts — same `cost: Partial<Record<ItemId,number>>`
  *  shape, no `pieces` field at all) can call it too instead of re-deriving
  *  its own copy of the fallback branch below. A KeepPart can never take the
@@ -31,7 +31,7 @@ interface CostBillSource {
  * comment in types.ts), falling back to J45's original one-canonical-brick-
  * per-family display (`brickFor`) for every buildable that hasn't been given
  * a bill yet — identical output to what the two render sites (BuildBar.tsx,
- * BuildingMenuPanel.tsx) used to compute inline. Purely a render helper:
+ * BuildingWindow.tsx) used to compute inline. Purely a render helper:
  * canAfford/addItems/refunds/maxHpFor all keep reading `def.cost`, the real
  * family totals, unchanged — this never changes what a piece costs, only how
  * the cost READS.

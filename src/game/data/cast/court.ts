@@ -243,7 +243,7 @@ export const COURT_NPCS: NpcDef[] = [
       },
       // Wave 56 (F3): her repTitles tiers were real, tracked standing with
       // nothing gating on them before this wave (confirmed live: only
-      // DialoguePanel's cosmetic title display read `rep` for her). These
+      // CourtTalk's cosmetic title display read `rep` for her). These
       // two reuse the one mechanic her content model supports (kind:'duel',
       // target:'any') at higher `need` counts and richer rewards, gated on
       // the tiers she already has — no new gate shape invented, same

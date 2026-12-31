@@ -3,7 +3,7 @@
 import type { SideQuestDef } from '../cast/types';
 
 // Cedric's war council (Phase 20 4b): rebellion errands offered only to his
-// sworn bannermen at the camp beneath The Rival Castle (see ParleyPanel's
+// sworn bannermen at the camp beneath The Rival Castle (see Parley's
 // war-council branch). He isn't an NpcDef — his camp/boss-fight life cycle
 // is its own system — so his errands live here and every side-quest lookup
 // goes through sideQuestsOf() instead of NPC_BY_ID directly.

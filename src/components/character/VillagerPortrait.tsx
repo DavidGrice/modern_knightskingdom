@@ -3,8 +3,8 @@
 // real face, not a generic job emoji (`<Ico e={jobDef.icon}/>`, unrelated to
 // how they actually look — `the roster`).
 //
-// A real live-3D preview already exists (`RotatablePreview.tsx`) — reused
-// today in the Appearance panel and `NpcEquipPanel`, always ONE instance at a
+// A real live-3D preview already exists (`hud/shared/Figure.tsx`) — reused
+// today in the Appearance panel and `LooksWindow`, always ONE instance at a
 // time. Embedding it directly into the roster list would mean N simultaneous
 // live WebGL canvases (one per row: the whole roster, every settlement's
 // residents included as well as the six at home); no precedent for

@@ -180,7 +180,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
 
     // Wave 27 · Trade Caravan — see data/caravan.ts's own header for why
     // this is a wall-clock abstraction rather than a real AI-driven journey
-    // between instances. Re-validated here, not just in DialoguePanel's own
+    // between instances. Re-validated here, not just in CourtTalk's own
     // disabled state, matching acceptSideQuest/foundSettlement's own "the
     // store, not just the panel, enforces it" discipline.
     dispatchCaravan: (from, to, item, amount, insured) => {

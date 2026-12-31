@@ -154,7 +154,7 @@ export function resolveRaid(field: RaidField): RaidSettlement {
   };
 }
 
-/** G-07 · what the raid-report panel shows of a raid the player fell out of (RaidReportPanel.tsx): set as it is settled
+/** G-07 · what the raid-report panel shows of a raid the player fell out of (RaidWindow.tsx): set as it is settled
  *  (directors/raidSettle.ts), shown once he is home and nothing else is up */
 export interface RaidReport {
   outcome: GarrisonOutcome;

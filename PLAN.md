@@ -39,7 +39,7 @@ In December 2026 all of the code was read once and cleaned up, and every piece a
 In the order David asked for. The first group is being worked on now. Pieces that do not get in each other's way are done side by side, so a later one may begin early.
 
 ### 1. Finish what is begun
-- **A new look for the whole interface,** in eight styles that each hold on every screen. Done: the front door, making a knight, the options, and what you see while playing, with the round map and the large one, and the windows of the satchel, crafting, the quests, the roster, the lore, the abilities and the forge. To do: every window that still wears the old look, from talk and the shops to the guild hall and the build view. The four new styles can be chosen once every screen wears them.
+- **A new look for the whole interface,** in eight styles that each hold on every screen. Done: the front door, making a knight, the options, and what you see while playing, with the round map and the large one, and the windows of the satchel, crafting, the quests, the roster, the lore, the abilities, the forge, talk, the shops, the travel map and all other windows. To do: the build view, the wheel of orders and the buttons of a touch screen. The four new styles can be chosen once every screen wears them.
 - **Guards and raiders who keep their feet on the ground,** and the smaller faults around them.
 
 ### 2. One seamless realm

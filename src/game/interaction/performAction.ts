@@ -58,7 +58,7 @@ export interface ActionCtx {
 export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof useGameStore.getState>) {
   const { grounded, pos, talkCooldown, vel, yaw } = ctx;
   if (t.kind === 'npc') {
-    // DialoguePanel decides which single bark to play (the one-time voiced
+    // CourtTalk decides which single bark to play (the one-time voiced
     // lore line vs. this greetSound) so the two never overlap — see its
     // own effect for the branch.
     st.openDialogue(t.id);
@@ -355,10 +355,10 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
     st.setPanel('guild');
   } else if (t.kind === 'challenge_cedric') {
     // Wave 56 (F4): every alliance state gets the parley moment first —
-    // the fight is one of the panel's own choices (ParleyPanel's Leo-sworn
+    // the fight is one of the panel's own choices (Parley's Leo-sworn
     // and unsworn branches both keep "Challenge Him to Battle" alongside
     // the peaceful option), never a silent instant duel. His sworn
-    // bannermen still get the war council instead (ParleyPanel branches on
+    // bannermen still get the war council instead (Parley branches on
     // alliance) — rebellion errands, never a fight.
     st.setPanel('parley');
     audio.playVoice('greeting_cedric', 0.85);

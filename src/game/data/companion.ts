@@ -39,7 +39,7 @@ export const TAM_TITLE = 'Your Squire';
 
 /** Picked at random by greetCompanion() (store/slices/companionSlice.ts). Flavor-only, not a
  *  real NpcDef's `lines` — Tam follows the player everywhere and has no
- *  fixed x/z/world for DialoguePanel's stationary-NPC/POI/side-quest
+ *  fixed x/z/world for CourtTalk's stationary-NPC/POI/side-quest
  *  machinery to hang off of. */
 export const COMPANION_LINES: string[] = [
   "Lead on. I'll watch your back.",

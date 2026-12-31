@@ -384,7 +384,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
       return {
         id: 'cedric', kind: 'challenge_cedric', duration: 0, actionable: true,
         // Wave 56 (F4): a Leo-sworn knight now gets the same parley moment
-        // as an unsworn one (ParleyPanel branches the dialogue/options by
+        // as an unsworn one (Parley branches the dialogue/options by
         // alliance itself) rather than a distinct pre-panel label.
         label: st.alliance === 'cedric' ? 'Take your seat at the war council'
           : cedricFinalStandReady(st) ? 'Challenge Cedric to his final stand'

@@ -41,6 +41,11 @@ There is one land and there are nine painters, and neither knows the other. `src
 - The sun or the moon on the ring stands where it stands in the sky (`hourInTheSky` in `env.ts`). Under a roof there is none.
 - On a phone the marks and letters are larger than the rest (`LEAST` in `Dial.tsx`).
 
+## The travel map
+
+- `components/hud/travel/realm.ts` is the realm as a land like any other, so each style paints it with its own painter (`RealmChart.tsx`). Nobody has measured it: where the places lie on it is made up. A new place that one can travel to gets a row in `SPOTS`; `TravelWindow.test.ts` says so when one is missing, or lies too near to another or on a name.
+- A pin only shows its place. One travels by the button beside the map.
+
 ## The large map
 
 - What is on it comes from `chartHere` (`atlas/chart.ts`): all of the land, the marks, the names, and where the player is. Each part stays the very same object while it says the same, so one can ask ten times a second and only what is another is painted anew. In a room it is the land that the house stands on. While the player is on the way to another place it stays as it was.
