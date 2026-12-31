@@ -7,7 +7,7 @@ import { worldEnv } from '../env';
 import { playerState } from '../playerState';
 import { useSubtitle } from '../subtitles';
 import type { Actor } from './acting';
-import { Board, BOARD_AT } from './board';
+import { Board, BOARD_AT, type Hears, type Yours } from './board';
 import { kept, type Match } from './match';
 import { answerTo } from './opponent';
 import { DRESSES } from './people';
@@ -156,7 +156,7 @@ describe('a move', () => {
     expect(board.over).toBeNull();
     await goOn(board, 30, () => sounds.includes('horn'), () => seen.add(king.play.clip));
     expect(seen).toContain('anim_g_fallbackward');
-    expect(board.over).toEqual({ winner: 'black' });
+    expect(board.over).toMatchObject({ winner: 'black' });
     await goOn(board, 90, () => !board.over);
     expect(board.match.deeds).toEqual([]);
     expect(astray(board, board.match)).toEqual([]);
@@ -308,5 +308,98 @@ describe('the player', () => {
     expect(far(rider, middleOf('g1'))).toBeLessThan(0.01);
     puts({ x: 0, z: 60 });
     expect(await goOn(board, 6, () => far(rider, middleOf('f3')) < 0.01 && rider.up === 0)).toBeLessThan(6);
+  });
+});
+
+describe('a game of the player', () => {
+  const heard: string[] = [];
+  const hears: Hears = {
+    played: (moves) => { heard.push(`played ${moves}`); }, yourMove: ({ check }) => { heard.push(check ? 'your move, check' : 'your move'); }, ended: (winner) => { heard.push(`ended ${winner}`); }, gaveUp: () => { heard.push('gave up'); },
+  };
+  const WHITE: Yours = { side: 'white', against: 'page' }, BLACK: Yours = { side: 'black', against: 'knight' };
+  beforeEach(() => { heard.length = 0; });
+  /** a board with the player's game on it, so far; the other one plays what is written there */
+  const at = (begun: string, line: string, yours = WHITE) => new Board(plays(line), begun, yours, hears);
+
+  it('is begun in the middle of another: they all go to their places, and then it is the move of whoever has white', async () => {
+    const board = new Board(plays(), 'e2e4 d7d5 e4d5 d8d5 b1c3', null, hears);
+    await goOn(board, 1);
+    board.begin(WHITE);
+    expect([board.isBeginning, board.isYourMove, board.send('e2e4')]).toEqual([true, false, false]);
+    expect(await goOn(board, 120, () => board.isYourMove)).toBeLessThan(120);
+    expect([kept(board.match), astray(board, board.match), heard]).toEqual(['', [], ['your move']]);
+  });
+
+  it('waits for the player, plays only what may be played, and answers as strongly as it was asked to', async () => {
+    const asked: string[] = [], board = new Board({ ask: async (so, strength) => { asked.push(`${so}: ${strength}`); return 'e7e5'; }, hurry: () => {}, close: () => {} }, '', WHITE, hears);
+    await goOn(board, 60);
+    expect([kept(board.match), asked]).toEqual(['', []]);
+    expect([board.send('e2e5'), board.send('e7e5'), board.send('nonsense')]).toEqual([false, false, false]);
+    expect([board.send('e2e4'), board.isYourMove, board.send('d2d4')]).toEqual([true, false, false]);
+    expect(await goOn(board, 30, () => heard.includes('your move'))).toBeLessThan(30);
+    expect([asked, heard]).toEqual([['e2e4: page'], ['played e2e4', 'played e2e4 e7e5', 'your move']]);
+    expect(astray(board, board.match)).toEqual([]);
+    // nobody gives up for either of them, nor has had enough of it, however long it takes
+    await goOn(board, 60);
+    expect([board.isYourMove, board.yours]).toEqual([true, WHITE]);
+  });
+
+  it('can go on while the others are still on their way', async () => {
+    const board = at('', 'e2e4 e7e5 g1f3');
+    board.send('e2e4');
+    expect(await goOn(board, 20, () => kept(board.match) === 'e2e4 e7e5')).toBeLessThan(20);
+    expect(far(board.actor('black e7'), middleOf('e5'))).toBeGreaterThan(1);
+    expect(board.send('g1f3')).toBe(true);
+    expect(heard.at(-1)).toBe('played e2e4 e7e5 g1f3'); // (at once, for the player may leave before it is walked)
+    expect(await goOn(board, 20, () => far(board.actor('white g1'), middleOf('f3')) < 0.01)).toBeLessThan(20);
+    expect(far(board.actor('black e7'), middleOf('e5'))).toBeLessThan(0.01);
+  });
+
+  it('is won by a mate, and told once; then they play by themselves again', async () => {
+    const board = at('e2e4 e7e5 d1h5 b8c6 f1c4 a7a6', '');
+    board.send('h5f7');
+    expect(await goOn(board, 60, () => !board.yours)).toBeLessThan(60);
+    expect(heard).toEqual(['played e2e4 e7e5 d1h5 b8c6 f1c4 a7a6 h5f7', 'ended white']);
+    expect(await goOn(board, 120, () => board.match.deeds.length === 2)).toBeLessThan(120);
+    expect(heard).toHaveLength(2);
+  });
+
+  it('that was over before the player saw the end of it ends as they come back', async () => {
+    const board = at('f2f3 e7e5 g2g4 d8h4', '');
+    expect(board.isYourMove).toBe(false);
+    await goOn(board, 30, () => !board.yours);
+    expect(heard).toEqual(['ended black']);
+  });
+
+  it('is lost by whoever gives up, whosever move it is', async () => {
+    for (const [begun, yours, winner] of [['e2e4 e7e5', WHITE, 'black'], ['', BLACK, 'white']] as const) {
+      heard.length = 0;
+      const board = new Board({ ask: () => new Promise((answer) => { setTimeout(() => answer('e2e4'), 0); }), hurry: () => {}, close: () => {} }, begun, yours, hears);
+      await goOn(board, 1);
+      board.giveUp();
+      board.giveUp();
+      expect([board.isYourMove, heard.filter((one) => one === 'gave up').length]).toEqual([false, 1]);
+      await new Promise((then) => { setTimeout(then, 5); });
+      expect(await goOn(board, 60, () => !board.yours), winner).toBeLessThan(60);
+      expect(heard.at(-1)).toBe(`ended ${winner}`);
+      expect(heard.filter((one) => one.startsWith('ended'))).toHaveLength(1);
+    }
+  });
+
+  it('rests by night, and goes on in the morning where it was', async () => {
+    const board = at('e2e4 e7e5', '');
+    worldEnv.night = 1;
+    await goOn(board, 60);
+    expect([board.isYourMove, board.send('g1f3'), board.actors.every(({ asleep }) => asleep)]).toEqual([false, false, true]);
+    worldEnv.night = 0;
+    await goOn(board, 30);
+    expect([board.isYourMove, kept(board.match), [...heard], board.send('g1f3')]).toEqual([true, 'e2e4 e7e5', ['your move'], true]);
+  });
+
+  it('that has been given up ends as they come back, if they left before the king lay there', async () => {
+    const board = new Board(plays(), 'e2e4 e7e5', WHITE, hears, true);
+    expect(board.isYourMove).toBe(false);
+    await goOn(board, 30, () => !board.yours);
+    expect([heard, board.over]).toEqual([['ended black'], { winner: 'black', yours: WHITE }]);
   });
 });

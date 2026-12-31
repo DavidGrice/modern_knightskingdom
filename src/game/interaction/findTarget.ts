@@ -55,6 +55,7 @@ import type { Target } from './types';
 import { climbTargetFor } from './climb';
 import { neighbor, neighborsWithin } from './neighbors';
 import { wayfarerFrom, wayfarers } from './wayfarers';
+import { chessTarget } from './chess';
 import { bannerToTake, roseToDraw } from './finds';
 import { hungBefore } from './hung';
 import { looseJewels } from './jewels';
@@ -441,6 +442,9 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     if (best) return (best as { t: Target }).t;
     const lives = neighbor(st, p, looksAt) ?? along;
     if (lives) return lives;
+    // (in the court of the chessboard, as long as the player's own game is on)
+    const chess = chessTarget(st.destination, p);
+    if (chess) return chess;
     if (bench) return bench;
     // G-16b · mid-siege, home is a held act that gives the siege up: a stray E would have thrown away the siege and its
     // crews' gold

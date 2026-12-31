@@ -24,6 +24,7 @@ import GuildWindow from './shop/GuildWindow';
 import RaidWindow from './lore/RaidWindow';
 import PaintJailWindow from './looks/PaintJailWindow';
 import MapWindow from './map/MapWindow';
+import ChessWindow from './chess/ChessWindow';
 import Meeting from '../encounters/Meeting';
 
 export default function Panels() {
@@ -74,6 +75,7 @@ function Panel({ panel }: { panel: PanelId }) {
     case 'paintJail': return <PaintJailWindow />;
     case 'meeting': return <Meeting />;
     case 'map': return <MapWindow />;
+    case 'chess': return <ChessWindow />;
     default: return null;
   }
 }

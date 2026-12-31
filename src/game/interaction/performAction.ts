@@ -75,6 +75,8 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
     st.loseLed('let go', isCaptainOut);
   } else if (t.kind === 'prisoner') {
     talkToPrisoner(Number(t.id));
+  } else if (t.kind === 'chess') {
+    st.setPanel('chess');
   } else if (t.kind === 'merchant') {
     audio.play('villager', 0.8, false);
     st.setPanel('shop');

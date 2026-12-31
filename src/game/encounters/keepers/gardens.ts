@@ -9,17 +9,20 @@ import { mazeDay } from '../../gardens/today';
 import { BRICK } from '../../brickwork/lay';
 import { SEAT } from '../../brickwork/things';
 import { living } from '../../chess/board';
-import { worthOf } from '../../chess/opponent';
+import { worthOf, type Strength } from '../../chess/opponent';
+import { beginGame, WYSTAN } from '../../chess/yours';
 import { useGameStore } from '../../store/gameStore';
 import { capital } from '@/lib/words';
 import { hail } from '../now';
 import { lookOf } from '../people';
 import type { Pages } from '../talk';
-import type { Choice } from '../types';
+import type { Choice, Page } from '../types';
 import type { Keeper, Stop } from './types';
 
 const byDay = (): boolean => worldEnv.night < 0.5;
 const inFairWeather = (): boolean => byDay() && worldEnv.rain < 0.5;
+/** (nobody goes home in the middle of a game against somebody else, only because he gets wet) */
+const whilePlaying = (): boolean => inFairWeather() || (byDay() && !!living.board?.yours);
 
 /** in a round about the fountain, so many studs from its middle, at each eighth of it */
 const roundTheFountain = (far: number): Stop[] => Array.from({ length: 8 }, (_, i): Stop => {
@@ -83,40 +86,73 @@ const MANY = ['nobody', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', '
 /** as good as even; and where it is as good as over (hundredths of a pawn) */
 const EVEN = 120, OVER = 700;
 
-/** How the game stands that is being played just now (chess/board.ts), as whoever plays both sides of it tells it. */
+/** How the game stands that is being played just now (chess/board.ts), as he tells it who plays both sides of it, or one of them
+ *  against the player. */
 function howItStands(): string {
   const { board } = living;
-  if (!board) return 'Ask me again when they stand on their squares.';
-  const { match: { deeds, position, turn, end } } = board, over = board.over ?? end, ahead = worthOf(position) * (turn === 'white' ? 1 : -1);
-  if (over) return over.winner ? `That one is over. ${capital(over.winner)} has won, and I had it coming.` : 'That one is over, and nobody has won it. I shook my own hand.';
-  if (!deeds.length) return 'Nobody yet. They have only just taken their places, and both of me are full of hope.';
-  const [white, black] = (['white', 'black'] as const).map((side) => MANY[board.lost(side)]), taken = `White has lost ${white} and black ${black}.`;
+  if (!board || board.isBeginning) return 'Ask me again when they stand on their squares.';
+  const { match: { deeds, position, turn, end }, over } = board, yours = over ? over.yours : board.yours, ahead = worthOf(position) * (turn === 'white' ? 1 : -1);
+  if (over ?? end) {
+    const { winner } = (over ?? end)!;
+    if (yours) return !winner ? 'Nobody. We are both too clever for each other.' : winner === yours.side ? 'You have. Do not look so surprised, or I will be as well.' : 'I have. But you made me sit up straight, and that is rare.';
+    return winner ? `That one is over. ${capital(winner)} has won, and I had it coming.` : 'That one is over, and nobody has won it. I shook my own hand.';
+  }
+  if (!deeds.length) return yours ? 'Nobody yet. It has only just begun, and I already like it.' : 'Nobody yet. They have only just taken their places, and both of me are full of hope.';
+  const lost = (side: 'white' | 'black') => MANY[board.lost(side)];
+  if (yours) {
+    const his = yours.side === 'white' ? 'black' : 'white', taken = `You have lost ${lost(yours.side)} and I have lost ${lost(his)}.`, forYou = yours.side === 'white' ? ahead : -ahead;
+    if (Math.abs(forYou) < EVEN) return `Nobody. ${taken} I would not change places with you, and you should not change with me.`;
+    return forYou > OVER ? `You are, and by a good deal. ${taken} I shall look at the sky for a while.` : forYou > 0 ? `You are, I think. ${taken} I had hoped that you would not notice.`
+      : forYou < -OVER ? `I am, and by a good deal. ${taken} But I have thrown away better games than this one.` : `I am, I think. ${taken} But I have thought so before.`;
+  }
+  const taken = `White has lost ${lost('white')} and black ${lost('black')}.`;
   if (Math.abs(ahead) < EVEN) return `Nobody. ${taken} Both of me are quite pleased with it.`;
   const [better, worse] = ahead > 0 ? ['White', 'Black'] : ['Black', 'White'];
   return Math.abs(ahead) > OVER ? `${better}, and by a good deal. ${taken} I am sorry for the other one of me.` : `${better}, I think. ${taken} ${worse} has not noticed yet, and I am not going to tell him.`;
 }
 
-/** Old Wystan, on his bench at the head of the living chessboard. */
+/** Old Wystan, on his bench at the head of the living chessboard: a game against him, how the one stands that is on, and who the
+ *  people are who play it. */
 function chessPlayer(): Pages {
-  const ask: Choice[] = [
-    { words: 'Who is winning?', mark: 'crown', does: () => 'who' },
-    { words: 'Does nobody get hurt?', mark: 'swords', does: () => 'fight' },
-    { words: 'Do they stand here all day?', mark: 'moon', does: () => 'night' },
-  ];
-  const but = (one: number): Choice[] => [...ask.filter((_, i) => i !== one), leave];
+  const { board } = living, yours = board?.yours, { beaten } = useGameStore.getState().places;
+  const who: Choice = { words: 'Who is winning?', mark: 'crown', does: () => 'who' }, about: Choice = { words: 'Tell me about these people.', mark: 'people', does: () => 'about' };
+  const fight: Choice = { words: 'Does nobody get hurt?', mark: 'swords', does: () => 'fight' }, night: Choice = { words: 'Do they stand here all day?', mark: 'moon', does: () => 'night' };
+  const isBeginning = !!board?.isBeginning, isOn = !!yours && (isBeginning || !(board.over || board.match.end || board.hasGivenUp));
+  const ask: Choice[] = isOn ? [{ words: 'How do I send them?', mark: 'eye', does: () => 'how' }, who, ...(isBeginning ? [] : [{ words: 'I give up.', mark: 'flag' as const, does: () => 'giveUp' }])]
+    : yours ? [who, about] : [{ words: 'I would like to play against you.', mark: 'sword', does: () => 'play' }, who, about];
+  const asks = (against: Strength): Choice => ({ words: `Like a ${against}.`, mark: ({ page: 'boot', squire: 'shield', knight: 'helm' } as const)[against], does: () => against });
+  const sides = (against: Strength): [string, () => Page] => [against, () => ({
+    words: `${{ page: 'Like a page, then. I will look at the sky a good deal, and overlook half of what you do.', squire: 'Like a squire, then. I will look a few moves ahead, and hum.', knight: 'Like a knight, then. I will take my hat off for this, so that nothing is in the way of my head.' }[against]} Which side is to be yours? White begins.`,
+    choices: (['white', 'black'] as const).map((side): Choice => ({ words: `${capital(side)}.`, mark: side === 'white' ? 'sun' : 'moon', does: () => { beginGame(side, against); return 'begins'; } })).concat(leave),
+  })];
   return {
     hail: () => ({
-      words: `${hail()}. The Queen looked for thirty-two people who will stand where they are told, and she has found them. I play this game against myself, and they are good enough to walk it for me.`,
-      choices: ask,
+      words: isBeginning ? 'They are on their way to their places. I am already thinking about where to send them.' : isOn ? (board!.isYourMove ? 'It is your move. Take your time. I have been sitting here for years.' : 'Look at them go! In a moment I will know whether that was clever of me.')
+        : yours ? 'What a game! Let them finish, and then we can talk about another one.'
+          : beaten.length ? `${hail()}. There is the one who has beaten me! I have thought about it every day since then. Shall I have another go at you?`
+            : `${hail()}. The Queen looked for thirty-two people who will stand where they are told, and she has found them. I play this game against myself, and they are good enough to walk it for me.`,
+      choices: [...ask, leave],
     }),
-    who: () => ({ words: howItStands(), choices: but(0) }),
+    who: () => ({ words: howItStands(), choices: [...ask.filter((one) => one !== who), leave] }),
+    about: () => ({ words: 'They were bakers and shepherds before. Now they are bishops and kings, and all of them walk a little more upright. What would you like to know?', choices: [fight, night, leave] }),
     fight: () => ({
       words: 'Not one of them. Whoever is struck down gets up again, and sees the rest of it from beside the board. And nobody lifts a hand against a queen. One bows to her, and she goes.',
-      choices: but(1),
+      choices: [night, leave],
     }),
     night: () => ({
       words: 'All day, and in the rain too, when I have long gone home. By night they sit down on their squares and sleep there, so that nobody forgets in the morning where he was.',
-      choices: but(2),
+      choices: [fight, leave],
+    }),
+    play: () => ({
+      words: `Against somebody else? I had almost forgotten that one can do that. How well shall I play? ${beaten.length < 3 ? 'There is a purse beside me on the bench for each, for the first time that you beat me.' : 'You have beaten all three of me already, so this one is for the honor.'}`,
+      choices: [...(['page', 'squire', 'knight'] as const).map(asks), leave],
+    }),
+    ...Object.fromEntries((['page', 'squire', 'knight'] as const).map(sides)),
+    begins: () => ({ words: 'Good! They go to their places now. Stay here in the court, look at the board, and tell your people where to go. I do the same from here. If you have to leave, they will remember how it stood.', choices: [leave] }),
+    how: () => ({ words: 'Stay here in the court and look at the board when it is your move. Choose somebody of yours, and then the square they are to go to. They will walk it for you.', choices: [...ask.slice(1), leave] }),
+    giveUp: () => ({
+      words: 'Already? I have seen worse turn out well. If you say so, your king lies down, and the game is mine.',
+      choices: [{ words: 'No, I play on.', mark: 'shield' }, { words: 'Yes, I give up.', mark: 'flag', does: () => { living.board?.giveUp(); } }],
     }),
   };
 }
@@ -162,7 +198,7 @@ export const IN_THE_GARDENS: readonly Keeper[] = [
     ],
   },
   {
-    name: 'Old Wystan', what: 'a chess player', look: lookOf('Old Wystan', 'pilgrim', false), when: inFairWeather, seat: SEAT * METRES.plate, habit: { clip: 'anim_r_think', lasts: 4, rests: [3, 9] },
+    name: WYSTAN, what: 'a chess player', look: lookOf(WYSTAN, 'pilgrim', false), when: whilePlaying, seat: SEAT * METRES.plate, habit: { clip: 'anim_r_think', lasts: 4, rests: [3, 9] },
     at: [{ x: BOARD.x, z: BOARD.z - 43, yaw: SOUTH }],
     calls: 'Sit down and watch! It is about to become clever.', pages: chessPlayer,
   },

@@ -4,10 +4,11 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { clipsOf, type Actor } from '@/game/chess/acting';
-import { Board, BOARD_AT, living } from '@/game/chess/board';
+import { BOARD_AT, living, type Board } from '@/game/chess/board';
 import { DRESSES } from '@/game/chess/people';
 import { sideOf } from '@/game/chess/squares';
 import { TOWERS } from '@/game/chess/tower';
+import { openBoard } from '@/game/chess/yours';
 import { figureTurn } from '@/game/facing';
 import { GRAPHICS_PROFILES } from '@/game/graphicsProfiles';
 import { playerState } from '@/game/playerState';
@@ -89,7 +90,7 @@ function InTheAir({ of: { shots } }: { of: Board }) {
 export default function Chessmen({ position }: { position: [number, number, number] }) {
   const [board, setBoard] = useState<Board | null>(null);
   useEffect(() => {
-    const opened = living.board = new Board();
+    const opened = living.board = openBoard();
     setBoard(opened);
     // (fetched before it is wanted: a fall is over before it would be here)
     for (const clip of new Set(Object.values(DRESSES).flatMap((side) => Object.values(side)).flatMap(clipsOf))) preloadClip(clip);

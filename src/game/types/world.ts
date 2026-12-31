@@ -11,6 +11,8 @@
 // keeps importing it from '@/game/data/grounds' / '@/game/data/trade' —
 // those files now `import type` from here and re-export, so zero call sites
 // outside this split had to change.
+import type { Strength } from '../chess/opponent';
+import type { Side } from '../chess/position';
 import type { Stone } from '../crafting/jewels';
 import type { Build } from '../data/builds';
 import type { EnemyKind } from '../data/enemies';
@@ -446,6 +448,19 @@ export interface PlacesMemory {
   thanked: number;
   /** the day they last dug out each jewel */
   dug: Partial<Record<Stone, number>>;
+  /** the game they have begun against Old Wystan on the living chessboard, if there is one, and as whom they have beaten him */
+  chess: ChessGame | null;
+  beaten: Strength[];
+}
+
+/** A game of the player's on the living chessboard (chess/match.ts): on which side they are, how well he plays, and its moves so far,
+ *  as they are written down. */
+export interface ChessGame {
+  side: Side;
+  against: Strength;
+  moves: string;
+  /** they have given it up, and have not seen the end of it yet */
+  givenUp?: true;
 }
 
 /** what can happen in the realm that is worth keeping: how each is told is in data/happenings.ts */
@@ -454,7 +469,7 @@ export type HappeningKind =
   | 'dragonRouted' | 'dragonLeft' | 'blackDragonRouted' | 'blackDragonLeft'
   | 'cedricRouted' | 'cedricLeft' | 'cedricTaken' | 'cedricFree'
   | 'campBurned' | 'captainFell' | 'captainTaken' | 'captainFree' | 'lockedUp'
-  | 'ransomed' | 'toLeo' | 'toCedric' | 'wonOver' | 'brokeOut' | 'joined' | 'newcomer' | 'founded' | 'kingFound' | 'feast' | 'joust';
+  | 'ransomed' | 'toLeo' | 'toCedric' | 'wonOver' | 'brokeOut' | 'joined' | 'newcomer' | 'founded' | 'kingFound' | 'chessWon' | 'feast' | 'joust';
 
 /** Something that happened (game/chronicle.ts): SaveGame.chronicle */
 export interface Happening {
