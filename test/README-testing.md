@@ -470,6 +470,15 @@ From `claude/one-realm`. The rules they follow are in `docs/rules/own-places.md`
 - [ ] Dame Isolde gives a falcon for a raw fish to whoever has none.
 - [ ] Three old yews out in the wood (west, south and north of the hollow) give wood and a plank, again after three days.
 
+## 21. The road at home and at the challenge grounds, with the real grass up to its edge
+
+From `claude/one-realm`. It is `src/components/world/RoadPlates.tsx`: whatever is green on a road plate is not drawn, and the ground shows there. It was made without seeing the plates' own pictures.
+
+- [ ] At home, from above in the build view and at the start of a new game: no dark green square beside the road, only grass, in one piece with the field. The road itself is as it was, with no holes in it and no green dots left along its edge. (If there are, `GREENER` in that file is the number to change.)
+- [ ] The same at Richard's six challenge grounds, where the road also lies a little lower than before.
+- [ ] The edge does not flicker, near by or from far above, and in autumn and winter the grass by the road goes over with the rest.
+- [ ] The frame rate at home is what it was, on "Performance" too.
+
 ## Mended while testing
 
 Nothing yet.
