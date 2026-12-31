@@ -1,6 +1,6 @@
 # What is finished and waits for a test in the browser
 
-This branch, `test/finished-work`, holds `main` and every part that is finished but not in `main` yet. Each part passed the type check, the unit tests and the build, here as well as on its own branch. Nobody has seen these parts in a browser, so that is what this list is for.
+This branch, `test/finished-work`, holds `main` and every part that is finished but not in `main` yet. Each part passed the type check, the unit tests and the build, here as well as on its own branch. Most of sections 2 to 19 were gone through in a browser on December 31, 2026 (what was seen and what was mended stands at the end of this list); nobody has seen the parts after those yet, and that is what this list is for.
 
 - Nothing goes from here into `main` before David says so.
 - Write down what is wrong, with the style, the size of the window and what you did. From Monday, January 4, 2027 the project that tests may also mend here what it finds: fetch just before each push, run the type check, the tests and the build first, and write what was changed under "Mended while testing" at the end of this list. No new features here, and nothing that is only half done.
@@ -571,4 +571,22 @@ From `claude/leo-cedric-war`. The rules are in `docs/rules/war.md`. Nobody has s
 
 ## Mended while testing
 
-Nothing yet.
+On December 31, 2026 commit `d809f63` was played through in Chrome on David's PC (RTX 2070, 1360 by 599, quality "Ultra" unless it says otherwise), as a guest. Sections 2 to 7, 9 and 11 to 13 were gone through, and of 15 to 19 what is told below; sound was off, and none of it was seen on a real phone.
+
+**Seen and in order:** the great hall, its stones, windows, pictures and shield; the living chessboard, a full game against Wystan as a page and one begun against him as a knight; every element on bow and crossbow; the seven metals; names; guards and Tam with their own pieces, also in a fight; the Crypt, the mine, dragon fire (the green one's and the black one's), cannon, powder and lightning at night, a raid with torches, Cedric's camp fire; all six challenges from the first word to Cedric in his jail, with the gathering race (31 of its 75 seconds at a run) and the ring race (all five on foot, 53 gold); all ten places of the realm, the bridge, a ford and deep water, the cart and the ride; the windows in metal, chrome, leather, vellum and almanac.
+
+**Milliseconds a frame** (16.7 are 60 frames a second): at home 10, by night in a raid 13; the great hall 9 to 10; the Crypt 5; the mine's hall 18, its lake 14; the challenge grounds 5 to 8; the other places 5 to 12; open country 7 to 11; all of the chessboard in view 18 to 20 on every quality. A gallop of 1.1 kilometers had ten jolts of 40 to 134.
+
+**Mended:**
+
+- [ ] The red plume of a helmet turned to metal with it. It stays red.
+- [ ] The dragon's breath was a dotted line of single flames. It is a jet.
+- [ ] At the gate of the Queen's Gardens a frame took 23 milliseconds, a third of it for the people of the chessboard, whom one hardly sees from there. Each of them is one shape from afar now (15.6 in a trial). Look at them from the gate, and as you come nearer than 45 meters: nobody should jump or change color.
+- [ ] Whoever stood in the daylight on the island in the mine's lake saw everything through gray. The beam is thin now where one stands in it, and as bright as before from the shore.
+- [ ] In chrome, leather and brick the button "Map" fell into a second row at the foot of a middling window. The letters of the keys go first now.
+- [ ] In the almanac style "Essentials" and "Windows, decor" were cut in two in the build view.
+- [ ] React's warning about a `key` in the satchel's goods.
+
+**Not mended, for whoever builds the realm:** the trails inside the places have hard, jagged edges, the ground comes through them here and there, and they end in a point on top of a paved road (the King's Approach, the River Landing, the Rival Castle); cart and horse set one down with one's back to the place; far out in the open country the sign by the round map still says "The Homestead"; on the chrome style's travel map the pins of the challenge grounds lie on the names beside them in a low window.
+
+**A matter of taste:** the Crypt has no roof, one looks up into a dark sky. It never had one.
