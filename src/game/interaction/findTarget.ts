@@ -31,6 +31,7 @@ import { npcMobs } from '@/game/npcMobs';
 import { buildingsIn } from '@/game/byWorld';
 import { isBuilt, isDoorLike, isHome, standsOpen, type PlacedBuilding } from '@/game/types';
 import { GUILD_BY_WORLD } from '@/game/data/guilds';
+import { isChallengeGround } from '@/game/data/worlds';
 import { MERCHANT_SPOT, merchantPresent } from '@/game/data/trade';
 import { engineOf } from '@/game/data/engines';
 import { labCanLaunch, labIsExplosive, labIsLadder } from '@/game/data/labCapabilities';
@@ -451,8 +452,10 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     if (siegeAt(st.destination)) {
       return { id: 'travel_return', kind: 'travel_return', duration: SIEGE_HOLD, actionable: true, label: 'Return home and give up the siege', aside: true };
     }
-    // (whoever walks by may be a step out of reach as one speaks to them: home is a held act then, not a slip of the key)
-    const passing = wayfarers(st.destination).some((w) => within(w, PASSING_BY)) || neighborsWithin(st, p, PASSING_BY);
+    // (whoever is near may be a step out of reach as one speaks to them, and at a challenge ground so may be the cannon or the
+    // gate that a step of the challenge is about: home is a held act then, not a slip of the key)
+    const passing = isChallengeGround(st.destination) || wayfarers(st.destination).some((w) => within(w, PASSING_BY)) || neighborsWithin(st, p, PASSING_BY)
+      || courtHere(st).some((n) => isNpcPresent(n, st.completedQuests, worldEnv.time) && within(npcMobs[n.id] ?? n, PASSING_BY));
     return { id: 'travel_return', kind: 'travel_return', duration: passing ? SIEGE_HOLD : 0, actionable: true, label: 'Return home', aside: true };
   }
   const homestead = buildingsIn(st.buildings, null);
