@@ -1,6 +1,6 @@
 'use client';
-// The Queen's Gardens (game/gardens/): their lawn and hills, all that is laid of bricks there, and the maze of the day. (Their
-// flags and torches are with whatever else stands about in a world: game/scenery.ts.)
+// The Queen's Gardens (game/gardens/): their lawn and hills, all that is laid of bricks there, the maze of the day, and the living
+// chessboard. (Their flags and torches are with whatever else stands about in a world: game/scenery.ts.)
 import { Suspense, useMemo, useRef, type Ref } from 'react';
 import * as THREE from 'three';
 import { BRICK } from '@/game/brickwork/lay';
@@ -8,7 +8,7 @@ import { floorsOf } from '@/game/brickwork/solid';
 import type { Brick } from '@/game/data/builds';
 import { LAND_ENDS, LAND_HALF, landAt, wayInX, WOODS } from '@/game/gardens/land';
 import { mazeOf } from '@/game/gardens/maze';
-import { FOUNTAIN, GROUNDS, HEDGE, hedges, MAZE, METRES, POOL } from '@/game/gardens/plan';
+import { BOARD, FOUNTAIN, GROUNDS, HEDGE, hedges, MAZE, METRES, POOL } from '@/game/gardens/plan';
 import { mazeDay, sunk } from '@/game/gardens/today';
 import { originalLook } from '@/game/data/minifigs';
 import { meshesOf } from '@/lib/meshesOf';
@@ -19,6 +19,7 @@ import Brickwork from '../world/Brickwork';
 import { InstancedProp } from '../world/InstancedProps';
 import { useRippleTexture } from '../world/useRippleTexture';
 import { useWorldFrame } from '../world/useWorldFrame';
+import Chessmen from './Chessmen';
 import { Land, Levels, Plain } from './Land';
 import Track from './Track';
 import Water from './Water';
@@ -100,6 +101,7 @@ export default function QueensGardens({ ground }: { ground?: Ref<THREE.Group> })
       <Water at={[(POOL.x + POOL.w / 2) * STUD, 2 * PLATE, (POOL.z + POOL.d / 2) * STUD]} w={(POOL.w - 4) * STUD} d={(POOL.d - 4) * STUD} />
       <Falls />
       <Statue />
+      <Chessmen position={[BOARD.x * STUD, 0, BOARD.z * STUD]} />
       <Suspense fallback={null}>
         <InstancedProp url="/assets/props/scenery/l347100.glb" nodes={WOODS.tall} />
         <InstancedProp url="/assets/props/scenery/l243500.glb" nodes={WOODS.low} />
