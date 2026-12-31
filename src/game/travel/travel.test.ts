@@ -131,8 +131,10 @@ describe('a journey', () => {
     expect([Math.max(...seen) > 0.85, seen[0], journeyNow(), veil()]).toEqual([true, 0, null, 0]);
     expect(worldEnv.dayCount + worldEnv.time - before).toBeCloseTo(takes / worldEnv.dayLength, 5);
     expect([game().destination, game().inventory.gold, arrivals]).toEqual(['template-06', 50 - fareFor(metres), ['template-06']]);
-    const { x, z } = playerState.pendingTeleport!, goal = TEMPLATE_ARRIVAL_SPAWN['template-06'];
+    // (and they look at the place, whichever way the road comes)
+    const { x, z, yaw } = playerState.pendingTeleport!, goal = TEMPLATE_ARRIVAL_SPAWN['template-06'];
     expect(Math.hypot(x - goal.x, z - goal.z)).toBeLessThan(6);
+    expect(yaw).toBe(goal.yaw);
   });
 
   it('counts a day that turns over on the way', () => {

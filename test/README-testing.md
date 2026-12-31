@@ -587,6 +587,10 @@ On December 31, 2026 commit `d809f63` was played through in Chrome on David's PC
 - [ ] In the almanac style "Essentials" and "Windows, decor" were cut in two in the build view.
 - [ ] React's warning about a `key` in the satchel's goods.
 
-**Not mended, for whoever builds the realm:** the trails inside the places have hard, jagged edges, the ground comes through them here and there, and they end in a point on top of a paved road (the King's Approach, the River Landing, the Rival Castle); cart and horse set one down with one's back to the place; far out in the open country the sign by the round map still says "The Homestead"; on the chrome style's travel map the pins of the challenge grounds lie on the names beside them in a low window.
+- [ ] Roads and trails had hard, jagged edges, the ground came through the trails, and these ended in a point on top of a paved road (the King's Approach, the River Landing, the Rival Castle). They thin out into the grass now, and at their end into the road. Look at them on slopes too, by night and in rain, and at the bridge.
+- [ ] The merchant's cart set one down with one's back to the place. One looks at it now, as after a walk through its gate. (On horseback one still looks along the road one came by.)
+- [ ] Far out in the open country the sign by the round map said "The Homestead". It says "The Open Country".
+
+**Not mended:** on the chrome style's travel map the pins of the challenge grounds lie on the names beside them in a low window (1360 by 599).
 
 **A matter of taste:** the Crypt has no roof, one looks up into a dark sky. It never had one.

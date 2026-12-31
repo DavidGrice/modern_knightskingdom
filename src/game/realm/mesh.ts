@@ -127,27 +127,45 @@ export function seaRound(far: number): Drawn {
 /** How long the pieces are that a road bends in (metres), how many it has across, and how far it lies over the ground: with longer
  *  ones, or lower, the ground would come up through it. */
 const STEP = 1.6, ACROSS = 6, OVER = 0.05;
+/** how much higher over a fold in the ground, at the most (metres): what stands up more than that is no fold but a rock */
+const FOLD = 0.25;
 /** what it is trodden of: earth, darker in the two ruts, and grass coming in from the sides */
 const EARTH = [0.48, 0.33, 0.125], RUT = [0.33, 0.215, 0.08], EDGE = [0.27, 0.32, 0.06];
 
-/** A road along `line`, `half` metres to each side of its middle, on the ground as `heightAt` has it. */
-export function roadOf(line: Line, half: number, heightAt: (x: number, z: number) => number): Drawn & { color: number[] } {
+/** over how many metres its end is lost in what lies there, where it `ends` so */
+const FADES = 4;
+
+/** A road along `line`, `half` metres to each side of its middle, on the ground as `heightAt` has it. It has no edge: the fourth of its
+ *  colours is how much of it there is, and that is none at its sides, nor at its end if it `ends`, on a paved road for one. */
+export function roadOf(line: Line, half: number, heightAt: (x: number, z: number) => number, ends = false): Drawn & { color: number[] } {
   const long = longOf(line), rows = Math.max(1, Math.round(long / STEP)), out = { position: [], normal: [], uv: [], index: [], color: [] } as Drawn & { color: number[] };
+  const { position } = out, up: number[] = [];
   for (let k = 0; k <= rows; k++) {
     const s = k * long / rows, { x, z } = alongLine(line, s), [p, q] = [alongLine(line, s - 4), alongLine(line, s + 4)];
     const way = Math.hypot(q.x - p.x, q.z - p.z) || 1, [ax, az] = [(p.z - q.z) / way, (q.x - p.x) / way]; // (to the right)
     for (let i = 0; i <= ACROSS; i++) {
       const u = i / ACROSS * 2 - 1, wavers = 1 + 0.12 * Math.sin(s * 0.7 + Math.sign(u) * 2) * Math.abs(u), [cx, cz] = [x + ax * u * half * wavers, z + az * u * half * wavers];
-      out.position.push(cx, heightAt(cx, cz) + OVER, cz);
+      position.push(cx, heightAt(cx, cz) + OVER, cz);
+      up.push(0);
       out.normal.push(0, 1, 0);
       out.uv.push(u, s);
-      const rut = Math.abs(u) > 0.2 && Math.abs(u) < 0.5 ? 0.85 : 0, edge = Math.abs(u) > 0.9 ? 0.8 : 0;
+      const rut = Math.abs(u) > 0.2 && Math.abs(u) < 0.5 ? 0.85 : 0, isSide = Math.abs(u) > 0.9, edge = isSide ? 0.8 : 0;
       for (let c = 0; c < 3; c++) out.color.push((EARTH[c] + (RUT[c] - EARTH[c]) * rut) * (1 - edge) + EDGE[c] * edge);
+      out.color.push(isSide ? 0 : ends ? Math.min(1, (long - s) / FADES) : 1);
       if (k && i) {
         const at = k * (ACROSS + 1) + i;
         out.index.push(at - ACROSS - 2, at - ACROSS - 1, at - 1, at - 1, at - ACROSS - 1, at);
       }
     }
   }
+  // Where the ground has a fold between two corners it would come up through the road, so both of them go up by as much.
+  for (let t = 0; t < out.index.length; t += 3) {
+    for (const [a, b] of [[0, 1], [1, 2], [2, 0]].map((side) => side.map((c) => out.index[t + c]))) {
+      const [x, y, z] = [0, 1, 2].map((c) => (position[3 * a + c] + position[3 * b + c]) / 2), more = heightAt(x, z) + OVER - y;
+      up[a] = Math.max(up[a], more);
+      up[b] = Math.max(up[b], more);
+    }
+  }
+  for (const [i, more] of up.entries()) position[3 * i + 1] += Math.min(more, FOLD);
   return out;
 }

@@ -16,7 +16,7 @@ One map with everything on it: the homestead in the middle, the original's eight
 - **The open country is worked out, not loaded** (`realm/country.ts`): hills, the river in its dale, roads made level, beaches. It is at height 0 at the edge of every square, and so is the land there. It is level triangles 4 m wide, and people stand on just those. Worked out are pieces of 256 m, each when it is first asked about (about 3 ms).
 - **The shores, the river and the roads are lines** in `lines.data.ts`. Whoever moves one moves the bridge, the fords, the gates of the challenge grounds and the signposts with it; most of those follow by themselves, and `walk.test.ts` goes over the bridge.
 - Water lies at one level everywhere (`WATER`). Nobody wades deeper than `WADE`. A bridge is a thing like any other (`COUNTRYSIDE` in `scenery.ts`), and whoever stands on one stands on no water.
-- From the edge of a world a trail leads over its pass to where one arrives there (`realm/trails.ts`). Nobody has drawn it: it is looked for on the land once that is laid.
+- From the edge of a world a trail leads over its pass to where one arrives there (`realm/trails.ts`). Nobody has drawn it: it is looked for on the land once that is laid. Trails and roads are one ribbon (`roadOf` in `realm/mesh.ts`) with no edge: its fourth color thins it out into the grass at its sides, and at its end where it meets a paved road, and it goes over folds in the ground.
 
 ## What is drawn, and what is alive
 

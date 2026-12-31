@@ -3,7 +3,7 @@
 import { buildingsIn } from '../byWorld';
 import { foesIn } from '../combat';
 import { destinationOpen, lockReason } from '../data/campaign';
-import { isChallengeGround, WORLD_DESTINATION_BY_ID } from '../data/worlds';
+import { isChallengeGround, TEMPLATE_ARRIVAL_SPAWN, WORLD_DESTINATION_BY_ID } from '../data/worlds';
 import { begin } from '../encounters/director';
 import { DECK } from '../encounters/deck';
 import { roadNow } from '../encounters/now';
@@ -120,15 +120,15 @@ export function setOut(goal: Goal, poi?: string): boolean {
   st.notify(rides ? `You ride ${name}${guards.length ? `, and ${guards.length > 1 ? 'your guards ride' : 'your guard rides'} along` : ''}.` : `The merchant's cart takes you ${name}.`);
   beginJourney({
     by: offer.by, way, off: farOffTheWay(goal, st.destination, playerState.x, playerState.z), goes: stopped ?? long, takes: offer.takes * ((stopped ?? long) / long),
-    arrive: (s) => (stopped === null ? arriveAt(goal, alongLine(way, s), guards, poi) : putDown(alongLine(way, s), guards)),
+    arrive: (s) => (stopped === null ? arriveAt(goal, alongLine(way, s), guards, poi, s === long) : putDown(alongLine(way, s), guards)),
     ...(stopped !== null && { then: stopThem }),
   });
   return true;
 }
 
 /** They are there, on the road, with all who came along. */
-export function putDown({ x, z, dx, dz }: { x: number; z: number; dx: number; dz: number }, guards: readonly string[]): boolean {
-  const at = { x, z, yaw: Math.atan2(-dx, -dz) }, there = placeOn(x, z);
+export function putDown({ x, z, dx, dz }: { x: number; z: number; dx: number; dz: number }, guards: readonly string[], yaw = Math.atan2(-dx, -dz)): boolean {
+  const at = { x, z, yaw }, there = placeOn(x, z);
   playerState.pendingTeleport = at;
   useGameStore.getState().comeTo(there);
   arrived({ x, z, place: there });
@@ -141,10 +141,11 @@ export function putDown({ x, z, dx, dz }: { x: number; z: number; dx: number; dz
   return true;
 }
 /** (a land that is not there yet, or somebody who is asked for by name: they are put there as the ground comes. And into Richard's grounds
- *  one goes by their gates.) Whether they are on the road, and ride the last of it */
-function arriveAt(goal: Goal, at: ReturnType<typeof alongLine>, guards: readonly string[], poi?: string): boolean {
+ *  one goes by their gates. Whoever has come to the end of the way in the dark looks at the place, as all do who arrive there.) Whether they
+ *  are on the road, and ride the last of it */
+function arriveAt(goal: Goal, at: ReturnType<typeof alongLine>, guards: readonly string[], poi: string | undefined, isEnd: boolean): boolean {
   const st = useGameStore.getState();
-  if (goal === HOME || (!poi && !isChallengeGround(goal) && isLaid(goal))) return putDown(at, guards);
+  if (goal === HOME || (!poi && !isChallengeGround(goal) && isLaid(goal))) return putDown(at, guards, isEnd ? TEMPLATE_ARRIVAL_SPAWN[goal]?.yaw : undefined);
   st.travelTo(goal, poi);
   if (isChallengeGround(goal)) comeBy(goal);
   return false;

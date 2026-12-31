@@ -30,7 +30,7 @@ export function geometryOf({ position, normal, uv, index, ...more }: Drawn & Par
   g.setAttribute('normal', of(normal, 3));
   g.setAttribute('uv', of(uv, 2));
   if (more.soil) g.setAttribute('soil', of(more.soil, 4));
-  if (more.color) g.setAttribute('color', of(more.color, 3));
+  if (more.color) g.setAttribute('color', of(more.color, 4));
   g.setIndex(index);
   g.computeBoundingSphere();
   return g;
@@ -62,7 +62,7 @@ export function levelFor(far: number, now: number): number {
 }
 
 /** Earth, for the roads: laid over whatever ground is as high as it. */
-export const EARTH = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+export const EARTH = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 /** What a tree looks like from afar: a dark cone, which close by is hidden in the tree itself. It is as large as that is at the
  *  size of a brick, stands on the ground, and has no floor. */
 const LEAF = new THREE.MeshLambertMaterial({ color: '#2c6b2a' });

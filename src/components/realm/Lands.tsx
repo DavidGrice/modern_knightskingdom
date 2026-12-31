@@ -58,7 +58,7 @@ function Trail({ place }: { place: RealmPlace }) {
   const { x, z } = LOTS[place];
   const road = useMemo(() => {
     const line = wildPlace(place)?.wayIn.map(([ox, oz]) => [LOTS[place].x + ox, LOTS[place].z + oz] as const) ?? easiest(place, GATES[place], [TEMPLATE_ARRIVAL_SPAWN[place].x, TEMPLATE_ARRIVAL_SPAWN[place].z], homeGroundY);
-    return line && { line, drawn: geometryOf(roadOf(line, ROAD_HALF, homeGroundY)) };
+    return line && { line, drawn: geometryOf(roadOf(line, ROAD_HALF, homeGroundY, !wildPlace(place))) };
   }, [place]);
   useEffect(() => {
     layTrail(place, road?.line ?? null);

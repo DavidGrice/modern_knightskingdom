@@ -29,11 +29,12 @@ import { HALF as LISTS_HALF } from '../tilt/course';
 import { isListsClear, LISTS, LISTS_WORLD } from '../tilt/grounds';
 import { isBuilt, type PlacedBuilding, type Villager } from '../types';
 import { inWorld, type Area } from './ownPlaces';
+import { HOME_REACH } from '../realm/plan';
 
 interface Spot { readonly x: number; readonly z: number }
 
 /** Where the player is: in a room by the name of its building; at home by that of the plot of land or the hill they stand on, if it
- *  is one that has a name. */
+ *  is one that has a name. Past the homestead's own ground lies country that is nobody's. */
 export function nameHere(st: Pick<GameState, 'destination' | 'interior' | 'buildings' | 'villagers'>, { x, z }: Spot): string {
   const world = st.destination, inside = st.interior !== null && st.buildings.find(({ id }) => id === st.interior);
   if (inside) return capital(doorLabelOf(inside, st.villagers));
@@ -41,6 +42,7 @@ export function nameHere(st: Pick<GameState, 'destination' | 'interior' | 'build
     const plot = [...GROUNDS, ...CULTIVATED_PLOTS].find((of) => Math.abs(x - of.x) <= of.halfX && Math.abs(z - of.z) <= of.halfZ);
     const hill = TERRAIN_REGIONS.find((of) => Math.abs(x - of.x) <= of.half && Math.abs(z - of.z) <= of.half);
     if (plot ?? hill) return (plot ?? hill)!.name;
+    if (Math.max(Math.abs(x), Math.abs(z)) > HOME_REACH) return 'The Open Country';
   }
   return nameOfAll(world);
 }

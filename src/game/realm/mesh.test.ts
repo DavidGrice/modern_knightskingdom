@@ -64,12 +64,25 @@ describe('the water that is drawn', () => {
 describe('a road as it is drawn', () => {
   it('lies just over the ground it goes on, and looks up', () => {
     const road = roadOf(ROADS[3], 3, countryY);
-    for (const [x, y, z] of triangles(road).flat()) expect(y - countryY(x, z)).toBeCloseTo(0.05, 6);
+    for (const [x, y, z] of triangles(road).flat()) {
+      expect(y - countryY(x, z)).toBeGreaterThan(0.05 - 1e-6);
+      expect(y - countryY(x, z)).toBeLessThan(0.12);
+    }
     expect(triangles(road).every((t) => shown(t) > -0.2)).toBe(true);
     // and nowhere does the ground come up through it
     for (const t of triangles(road)) {
       const [x, y, z] = [0, 1, 2].map((k) => (t[0][k] + t[1][k] + t[2][k]) / 3);
       expect(y - countryY(x, z)).toBeGreaterThan(-0.02);
     }
+  });
+
+  it('goes over a fold in the ground, and is lost in the grass at its sides, and at its end if it ends there', () => {
+    const line = [[0, 0], [16, 0]] as const, ridge = (x: number) => Math.max(0, 0.24 - Math.abs(x - 8.7) * 0.4), all = roadOf(line, 3, ridge, true);
+    for (const t of triangles(all)) {
+      for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) expect((t[a][1] + t[b][1]) / 2 - ridge((t[a][0] + t[b][0]) / 2)).toBeGreaterThan(0.05 - 1e-9);
+    }
+    const much = (road: ReturnType<typeof roadOf>, row: number) => Array.from({ length: 7 }, (_, i) => road.color[(row * 7 + i) * 4 + 3]);
+    expect([much(all, 0), much(all, 10)]).toEqual([[0, 1, 1, 1, 1, 1, 0], [0, 0, 0, 0, 0, 0, 0]]);
+    expect(much(roadOf(line, 3, ridge), 10)).toEqual([0, 1, 1, 1, 1, 1, 0]);
   });
 });

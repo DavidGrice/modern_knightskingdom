@@ -26,9 +26,9 @@ const at = (x: number, z: number, st: Partial<Parameters<typeof nameHere>[0]> = 
 afterEach(() => { arenaState.env = null; });
 
 describe('the name of a place', () => {
-  it('is at home that of the plot of land or the hill one stands on, and else the homestead itself', () => {
-    expect([[0, 0], [30, 62], [150, 35], [48, 90], [0, -94], [-100, -94], [190, 190]].map(([x, z]) => at(x, z)))
-      .toEqual(['The Homestead', 'The Home Grove', 'The Old Quarry', 'The Physic Garden', 'The North Downs', 'West Fell', 'The Homestead']);
+  it('is at home that of the plot of land or the hill one stands on, and else the homestead itself, as far as that goes', () => {
+    expect([[0, 0], [30, 62], [150, 35], [48, 90], [0, -94], [-100, -94], [190, 190], [330, -60]].map(([x, z]) => at(x, z)))
+      .toEqual(['The Homestead', 'The Home Grove', 'The Old Quarry', 'The Physic Garden', 'The North Downs', 'West Fell', 'The Homestead', 'The Open Country']);
   });
 
   it('is that of the world one has traveled to, wherever one is in it', () => {
