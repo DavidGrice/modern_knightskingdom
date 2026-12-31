@@ -1,6 +1,7 @@
 // What there is to talk about with somebody: each a line of its own among the answers. One either does something there and then, or
 // leads to a page of words with what one can say to that. No window is known here (Talk.tsx shows them).
 import { sampleTemplateGroundY } from '@/game/ground';
+import { isFree } from '@/game/garrisons';
 import { hideoutPressure } from '@/game/hideouts';
 import { playerState } from '@/game/playerState';
 import { audio } from '@/lib/audio';
@@ -131,6 +132,7 @@ function welcome(id: string, name: string, st: GameState): Topic[] {
 function settlement(world: string, st: GameState): Topic[] {
   const { cost, residents, requiredQuestId } = SETTLEMENT_FOUNDING[world], who = listed(residents.map(({ name }) => name));
   if (st.settlements[world]) {
+    if (!isFree(st.settlements[world])) return [{ id: 'yield', mark: 'warn', words: 'What has happened here?', said: { words: st.settlements[world].lost ? 'They have taken the settlement. Beat them, and it is yours again.' : 'Raiders are all around us. Drive them off, or they take the settlement.', replies: [] } }];
     return [{ id: 'yield', mark: 'coin', words: 'What has the settlement earned?', act: () => game().collectSettlementYield(world) }, ...caravans(world, st)];
   }
   if (!st.completedSideQuests.includes(requiredQuestId)) return [{ id: 'deed', mark: 'flag', words: 'May I start a settlement here?', said: { words: 'There is more to be done before I can see about that. Ask me for errands first.', replies: [] } }];
@@ -143,7 +145,7 @@ function settlement(world: string, st: GameState): Topic[] {
 
 const minutes = (ms: number) => counted(Math.max(1, Math.round(ms / 60_000)), 'minute');
 /** where a caravan can go from here: only between two settlements of one's own */
-const roadsFrom = (world: string, { settlements }: GameState) => (settlements[world] ? caravanPartnersOf(world).filter((to) => settlements[to]) : []);
+const roadsFrom = (world: string, { settlements }: GameState) => (isFree(settlements[world]) ? caravanPartnersOf(world).filter((to) => isFree(settlements[to])) : []);
 const isBack = ({ etaMs, departedAt }: GameState['caravans'][string]) => Date.now() - departedAt >= etaMs;
 
 const caravans = (world: string, st: GameState): Topic[] => roadsFrom(world, st).flatMap((to): Topic[] => {

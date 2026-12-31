@@ -18,7 +18,7 @@ import { KEEP_PART_BY_ID } from './data/keep';
 import { villagerConfig } from './data/villagerLooks';
 import { isBedtime, isWorkingHours, JOB_BY_ID, JOB_NODE_KIND, livesIn } from './data/villagers';
 import { TOPICS, type Life, type Saying } from './data/villageTalk';
-import { defenderState } from './defenders';
+import { guardState } from './allies';
 import { inTalk } from './encounters/folk';
 import { closeTalk, openTalk, sayings } from './encounters/talk';
 import type { Choice } from './encounters/types';
@@ -119,7 +119,7 @@ export function hasTime(v: Villager): boolean {
   const mob = villagerMobs[v.id], event = majorEventOn();
   if (event && (livesIn(v) === null || !AT_HOME.has(event))) return false;
   if (v.job === 'defender') {
-    const ds = defenderState[v.id];
+    const ds = guardState(v);
     return ds?.state === 'ok' && !ds.busy && !isBetween(ds);
   }
   return !mob?.abed && villagerCombatState[v.id]?.state !== 'downed' && !IN_DANGER.has(agentManager.get(v.id)?.bb.currentActionId ?? null);

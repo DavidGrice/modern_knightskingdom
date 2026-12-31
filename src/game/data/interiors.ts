@@ -11,7 +11,7 @@ import { SOUTH } from '../facing';
 import type { PlacedBuilding, Villager } from '../types';
 import { sizeFor } from './buildables';
 import { MADE, MODELS, type SetDown } from './dressing';
-import { HUT_DOOR, STABLE_DOOR, TAVERN_DOOR } from './farmBuilds';
+import { HUT_DOOR, INFIRMARY_DOOR, STABLE_DOOR, TAVERN_DOOR } from './farmBuilds';
 import { KEEP_CHEST_POS, KEEP_ENTER_RANGE, KEEP_INTERIOR, KEEP_THRONE_POS, PLAYER_RADIUS } from './world';
 import { hashId } from '@/lib/rng';
 
@@ -151,6 +151,23 @@ export const INTERIORS: Record<string, InteriorDef> = {
       { what: 'crate', x: 3.85, z: 3.75 },
       { what: 'torch', x: 4.25, z: 2.4 },
       { what: 'torch', x: 4.25, z: -4.35 },
+    ],
+  },
+  // where the wounded are looked after (game/infirmary.ts): beds along one wall, and what the healer needs along the other
+  infirmary: {
+    buildingType: 'infirmary', name: 'the infirmary', doorLabel: 'the Infirmary',
+    halfX: 2.6, halfZ: 2.8, height: 2.6,
+    enterRange: beforeIt('infirmary'), door: INFIRMARY_DOOR, shelter: true,
+    glow: { color: '#fff2d8', intensity: 0.5 },
+    furniture: [
+      ...[-1.7, 0.4, 2.5].map((z): SetDown => ({ what: 'pallet', x: -1.95, z, yaw: QUARTER })),
+      { what: 'table', x: 2.3, z: 0.6 },
+      { what: 'goblet', x: 2.1, z: 0.1, y: LID },
+      { what: 'goblet', x: 2.4, z: 0.5, y: LID },
+      { what: 'goblet', x: 2.2, z: 1.2, y: LID },
+      { what: 'barrel', x: 2.62, z: 2.85 },
+      { what: 'crate', x: 2.4, z: -1.9, yaw: 0.05 },
+      { what: 'torch', x: 0.3, z: 2.95 },
     ],
   },
   // (No room for the forge, whose own "Use the Forge" is offered after the doors in findTarget.ts and would never be again,

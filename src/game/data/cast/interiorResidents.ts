@@ -84,6 +84,34 @@ export const INTERIOR_RESIDENTS: Record<string, InteriorResident> = {
     },
     localX: 0.9, localZ: 3.3, yaw: NORTH, reach: 2.2,
   },
+  infirmary: {
+    npc: {
+      id: 'ottilie', name: 'Ottilie', title: 'Healer of the Infirmary',
+      config: {
+        name: 'Ottilie', headDonor: 'minifigqueenleonora00', bodyDonor: 'minifigqueenleonora01', headgearColor: 32,
+        shirtColor: 32, armColor: 150, handColor: 18, legColor: 29, hipColor: 29,
+      },
+      x: 0, z: 0, yaw: 0,
+      greetSound: 'villager', portrait: '/assets/minifigs/minifigqueenleonora00.png',
+      lines: [
+        'Whoever is carried in here walks out again on their own feet, and sooner than they think.',
+        'Clean water, clean linen, and nobody talks about swords. Those are my rules, and they work.',
+      ],
+      sideQuests: [
+        {
+          id: 'ot_herbs', kind: 'gather', target: 'herb', need: 6,
+          label: 'Pick 6 herbs for the infirmary',
+          xpSkill: 'farming', xp: 40, rewardItems: { gold: 16 },
+        },
+        {
+          id: 'ot_broth', kind: 'craft', target: 'fish_stew', need: 2,
+          label: "Cook 2 pots of Fisherman's Stew for the wounded",
+          xpSkill: 'fishing', xp: 45, rewardItems: { gold: 20, potion_heal: 1 },
+        },
+      ],
+    },
+    localX: 0.3, localZ: 1.5, yaw: NORTH,
+  },
   storehouse: {
     npc: {
       id: 'corwin', name: 'Corwin', title: 'Storehouse Quartermaster',

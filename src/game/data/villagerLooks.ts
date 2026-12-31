@@ -61,7 +61,7 @@ const inGown = (dress: number) => (
 );
 
 /** those of their names that are a woman's (data/villagers.ts, data/settlements.ts) */
-export const NAMES_OF_WOMEN: ReadonlySet<string> = new Set(['Beda', 'Edda', 'Hilda', 'Wynn', 'Ida', 'Sigrun', 'Brenna', 'Petra']);
+export const NAMES_OF_WOMEN: ReadonlySet<string> = new Set(['Beda', 'Edda', 'Hilda', 'Wynn', 'Ida', 'Sigrun', 'Brenna', 'Petra', 'Berta', 'Dunna', 'Freda', 'Judith', 'Mildred', 'Tetta', 'Elfrida']);
 
 /** those whom one knows from the first day: Alric under his straw hat, and Beda with flour on her veil */
 const KNOWN: Readonly<Record<string, Look>> = {

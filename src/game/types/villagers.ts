@@ -61,6 +61,10 @@ export interface Villager extends WorldScoped {
   loadoutTier?: MeleeTier;
   /** a placed building's id to guard (ideally a tower), null/absent = patrol near home */
   stationId?: string | null;
+  /** the settlement where this guard keeps watch (game/garrisons.ts), its destination; absent: at home, as all of them used to */
+  garrison?: string;
+  /** wounded in a fight at a settlement: fit for the next one from this day on */
+  hurtUntil?: number;
   /** N80 (requested, "if raids can come by day the watch cannot all sleep by
    *  day"): which half of the clock this defender stands watch for — absent
    *  means 'night', the original single blanket shift every defender used

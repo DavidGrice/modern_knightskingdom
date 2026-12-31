@@ -77,7 +77,7 @@ export function orderFor(villagerId: string): DefenderOrder {
 // scout reports: enemy ids already called out, so each hostile is announced once
 export const scoutReported = new Set<number>();
 
-/** G-08 · the courage of the garrison, scaling every defender's blow: neutral (1.0) until G-21's morale drives it */
+/** G-08 · the courage of the garrison, scaling every defender's blow: neutral (1.0) without what the great hall gives them and what they are content with (contentment.ts's courageOf) */
 export const COURAGE_NEUTRAL = 1;
 
 /** What one swing from this defender takes off a raider.

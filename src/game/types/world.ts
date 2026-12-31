@@ -349,6 +349,28 @@ export interface Settlement {
    *  data/settlements.ts's SETTLEMENT_GROWTH_QUEST_DEST) — absent = 0.
    *  Read by collectSettlementYield's own amount formula (gameStore.ts). */
   growthTier?: number;
+  /** the day of its last raid while the player was elsewhere, or else the one on which it was first looked at (game/garrisons.ts) */
+  raidedOn?: number;
+  /** Raiders lie around it, since that day: it pays nothing meanwhile (since `at`, in epoch ms), and is lost if nobody drives them
+   *  off. Whose they are is told as a raid's is (game/hideouts.ts's RaidSource). */
+  siege?: Held & { at: number };
+  /** They hold it, since that day, until it is taken back. */
+  lost?: Held & { at: number };
+}
+interface Held { day: number; house: 'leo' | 'cedric' | null; band: string | null }
+
+/** what a raven can bring word of: how each is told is in data/ravens.ts */
+export type RavenKind = 'settler' | 'caravan' | 'held' | 'pressed' | 'besieged' | 'lastDay' | 'fallen' | 'outlawsGrow' | 'outlawsRam';
+/** Word that a raven has brought from somewhere the player was not (game/data/ravens.ts): SaveGame.ravens */
+export interface Raven {
+  kind: RavenKind;
+  day: number;
+  /** where it came from, by its destination */
+  world?: string;
+  /** who it is about, as it stands within a sentence */
+  name?: string;
+  /** the player has read it */
+  read?: true;
 }
 
 /**
@@ -375,6 +397,8 @@ export interface CaravanRun {
   /** G-15a · the risk quoted as it set out, which is the one rolled on collection: the outlaws' strength and the
    *  player's standing may both have changed on the way. Absent on a run from before it, rolled at what it then is. */
   risk?: number;
+  /** a raven has said that it is there */
+  told?: true;
 }
 
 /** G-15a · an outlaw band's hideout (data/hideouts.ts; its rules, game/hideouts.ts), one row of SaveGame.hideouts */
@@ -478,7 +502,8 @@ export type HappeningKind =
   | 'dragonRouted' | 'dragonLeft' | 'blackDragonRouted' | 'blackDragonLeft'
   | 'cedricRouted' | 'cedricLeft' | 'cedricTaken' | 'cedricFree'
   | 'campBurned' | 'captainFell' | 'captainTaken' | 'captainFree' | 'lockedUp'
-  | 'ransomed' | 'toLeo' | 'toCedric' | 'wonOver' | 'brokeOut' | 'joined' | 'newcomer' | 'founded' | 'kingFound' | 'chessWon' | 'riddlesSolved' | 'feast' | 'joust';
+  | 'ransomed' | 'toLeo' | 'toCedric' | 'wonOver' | 'brokeOut' | 'joined' | 'newcomer' | 'founded' | 'kingFound' | 'chessWon' | 'riddlesSolved' | 'feast' | 'joust'
+  | 'settlementFallen' | 'settlementRetaken';
 
 /** Something that happened (game/chronicle.ts): SaveGame.chronicle */
 export interface Happening {

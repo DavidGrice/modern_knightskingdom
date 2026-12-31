@@ -43,3 +43,23 @@ it('plays again what somebody one has met has said, and says of the others only 
   expect(played).toHaveBeenCalledWith(one.loreLines![0].sound, 0.9);
   expect([screen.queryByText(other.loreLines![0].text), !!screen.getByText(new RegExp(`^Go and speak with ${other.name}`))]).toEqual([null, true]);
 });
+
+it('has what the ravens brought, says how many are new, and counts them as read once one has seen them', () => {
+  begin({ panel: 'chronicle', ravens: [{ kind: 'settler', day: 3, world: 'template-08', name: 'Wat' }, { kind: 'fallen', day: 4, world: 'template-08', name: 'outlaws' }] });
+  render(h(Panels));
+  expect(within(screen.getByRole('region', { name: 'Day 5' })).getByText(/^Outlaws have taken your settlement at the Old Ruins\./)).toBeTruthy();
+  expect(screen.getByRole('tab', { name: 'Ravens (2)' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('tab', { name: 'The realm' }));
+  expect(screen.getByRole('tab', { name: 'Ravens' })).toBeTruthy();
+});
+
+it('shows how each settlement stands', () => {
+  begin({
+    panel: 'chronicle',
+    settlements: { 'template-08': { since: 0, lastCollectedAt: 0, siege: { day: 0, at: 0, house: 'cedric', band: null } } },
+    villagers: [{ id: 'a', name: 'Osric', job: 'defender', garrison: 'template-08', hurtUntil: 99 }, { id: 'b', name: 'Edda', job: 'miner', world: 'template-08' }],
+  });
+  render(h(Panels));
+  fireEvent.click(screen.getByRole('tab', { name: 'The realm' }));
+  for (const words of ['Under siege', 'Osric (wounded).', 'Edda.', 'Nothing, as long as the raiders are there.']) expect(screen.getByText(words)).toBeTruthy();
+});

@@ -2,6 +2,7 @@
 // map that marks the place for it (atlas/marks.ts) both ask here, so that they are never at two different things.
 import { nearestTo } from '@/lib/math';
 import { arenaState, type ArenaEnvId } from './arena';
+import { battle, type BattleGoal } from './battleGoal';
 import { buildingsIn, byWorld } from './byWorld';
 import { campaignObjective, campaignWhere } from './campaign';
 import { BUILDABLE_BY_ID } from './data/buildables';
@@ -28,11 +29,12 @@ type Known = Asked & Pick<GameState, 'villagers' | 'nodes' | 'plots' | 'landTier
 interface Spot { readonly x: number; readonly z: number }
 
 /** what somebody is at: the Crypt's chambers, and the `rose` in the last of them for whoever is to draw that; the Arena's foes, a
- *  challenge of Richard's, a quest, an errand (`giver` is whose) */
+ *  challenge of Richard's, a battle, a quest, an errand (`giver` is whose) */
 export type Pursuit =
   | { of: 'crypt'; rooms: readonly DungeonRoom[]; rose?: DungeonRoom }
   | { of: 'arena'; env: ArenaEnvId }
   | { of: 'challenge'; name: string; objective: string }
+  | { of: 'battle'; battle: BattleGoal }
   | { of: 'quest'; quest: Quest; done: Readonly<Record<string, number>> }
   | { of: 'errand'; errand: SideQuestDef; giver: string; have: number };
 
@@ -49,6 +51,7 @@ export function pursuit(st: Asked): Pursuit | null {
   const { destination, sideQuest } = st, rooms = dungeonState.layout?.rooms, { active, env } = arenaState;
   if (rooms) return { of: 'crypt', rooms, rose: looksFor('sunkenRose', st) ? rooms.find(({ isBoss }) => isBoss) : undefined };
   if (active && env) return { of: 'arena', env };
+  if (battle.now) return { of: 'battle', battle: battle.now };
   if (destination && trialRunning(destination)) return null;
   const asked = campaignObjective(destination, st.campaign, st.buildings);
   if (asked) return { of: 'challenge', ...asked };

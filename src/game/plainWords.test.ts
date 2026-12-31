@@ -68,7 +68,7 @@ describe('an errand', () => {
   const errands = [...givers].flatMap((giver) => sideQuestsOf(giver));
   /** what the player does that counts, by what it is counted in: goods from the stores do not count, nor bought ones */
   const COUNTED: Record<string, RegExp> = {
-    wood: /^Chop .*\blogs?\b/, stone: /^Mine .*\bstone\b/, iron_ore: /^Mine .*\biron ore\b/, wheat: /^Harvest .*\bwheat\b/, fish: /^Catch .*\bfish\b/,
+    wood: /^Chop .*\blogs?\b/, stone: /^Mine .*\bstone\b/, iron_ore: /^Mine .*\biron ore\b/, wheat: /^Harvest .*\bwheat\b/, fish: /^Catch .*\bfish\b/, herb: /^Pick .*\bherbs\b/,
     flowers: /^Chop trees to find .*\bwildflowers\b/, gold: /^Let your merchants earn .*\bgold\b/,
     plank: /^Make .*\bplanks?\b/, iron_bar: /^Smelt .*\biron bars?\b/, cooked_fish: /^Cook .*\bfish\b/, fish_stew: /^Cook .*\bpots? of Fisherman's Stew\b/,
     bread: /^Bake .*\bloaves of bread\b/, sword: /^Make a Knight Sword\b/, crossbow: /^Make a crossbow\b/,

@@ -18,6 +18,7 @@ import { pick } from '@/lib/rng';
 
 /** what the runner rules read of a hostile — structural, so this stays clear of the enemy store's own module */
 export interface WaveEnemy {
+  id?: number;
   world: string | null;
   arena?: boolean;
   mob: { x: number; z: number; state?: string; fleeing?: boolean };

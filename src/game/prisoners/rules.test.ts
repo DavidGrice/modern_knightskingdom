@@ -5,7 +5,7 @@ import { BUILDABLES, isJail } from '../data/buildables';
 import { KIND_FIGURE } from '../data/enemies';
 import { INTERIOR_RESIDENTS, NPCS } from '../data/npcs';
 import { SETTLEMENTS } from '../data/settlements';
-import { VILLAGER_NAMES } from '../data/villagers';
+import { LATER_NAMES, VILLAGER_NAMES } from '../data/villagers';
 import { somebody } from '../encounters/people';
 import type { PlacedBuilding, Prisoner } from '../types';
 import { BINDABLE, jailsOf, ledOne, lookOf, mostIn, nameFor, placesIn, takesOneMore, toldOf, tooMany, warningOf, wordsFor } from './rules';
@@ -46,7 +46,7 @@ describe('a prisoner', () => {
   it('gets a name that nobody else in the game goes by, nor another prisoner', () => {
     const rnd = mulberry32(1), met = Array.from({ length: 400 }, () => somebody(rnd).name);
     const settlers = Object.values(SETTLEMENTS).flatMap(({ founding }) => founding.residents), residents = Object.values(INTERIOR_RESIDENTS).map(({ npc }) => npc);
-    const taken: string[] = [], used = [...met, ...VILLAGER_NAMES, ...[...NPCS, ...settlers, ...residents].map(({ name }) => name), ...Object.values(CAPTAINS).flat().map(({ name }) => name)].flatMap((name) => name.split(' '));
+    const taken: string[] = [], used = [...met, ...VILLAGER_NAMES, ...LATER_NAMES, ...[...NPCS, ...settlers, ...residents].map(({ name }) => name), ...Object.values(CAPTAINS).flat().map(({ name }) => name)].flatMap((name) => name.split(' '));
     for (let i = 0; i < 18; i++) {
       const kind = i < 12 ? 'bandit' as const : 'caster' as const, name = nameFor(kind, taken, i * 3);
       expect(taken, `the ${i}th`).not.toContain(name);

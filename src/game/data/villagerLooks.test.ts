@@ -4,7 +4,7 @@ import type { Villager } from '../types';
 import { NPC_BY_ID } from './cast/roster';
 import { SETTLEMENT_FOUNDING } from './settlements';
 import { folkLook, NAMES_OF_WOMEN, VILLAGER_LOOKS, villagerConfig } from './villagerLooks';
-import { VILLAGER_NAMES } from './villagers';
+import { LATER_NAMES, VILLAGER_NAMES } from './villagers';
 
 const somebody = (more: Partial<Villager> = {}): Villager => ({ id: 'v3', name: 'Osric', job: 'idle', ...more });
 const pairOf = ({ headDonor, bodyDonor }: { headDonor: string; bodyDonor: string }) => `${headDonor}|${bodyDonor}`;
@@ -30,7 +30,7 @@ describe('the folk', () => {
 
   it('look like a woman where their name is one', () => {
     const settlers = Object.values(SETTLEMENT_FOUNDING).flatMap(({ residents }) => residents);
-    const all = [...VILLAGER_NAMES.map((name, i) => ({ id: `v${i + 1}`, name })), ...settlers, { id: 'farmer_alric', name: 'Alric' }, { id: 'miller_beda', name: 'Beda' }];
+    const all = [...[...VILLAGER_NAMES, ...LATER_NAMES].map((name, i) => ({ id: `v${i + 1}`, name })), ...settlers, { id: 'farmer_alric', name: 'Alric' }, { id: 'miller_beda', name: 'Beda' }];
     expect(all.filter((who) => /queenleonora|princessstorm/.test(folkLook(who).headDonor)).map(({ name }) => name).sort()).toEqual([...NAMES_OF_WOMEN].sort());
   });
 

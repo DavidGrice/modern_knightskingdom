@@ -11,6 +11,7 @@ import { postOn, type Posted, type Spot } from './data/posts';
 import { KEEP_SITE_ID, siteById, siteCovers, sitePost } from './sites/sites';
 import type { GameState } from './store/gameStore';
 import { isBuilt, type Villager } from './types';
+import { guardsHome } from './data/villagers';
 
 /** how fast he climbs (metres a second) */
 const CLIMB = 2;
@@ -82,7 +83,7 @@ export interface PostLadder extends Ladder { id: string; foot: Corner; top: Corn
 export function postLadders(st: Homestead & Pick<GameState, 'villagers'>): PostLadder[] {
   const all = new Map<string, PostLadder>();
   for (const guard of st.villagers) {
-    const id = guard.job === 'defender' && guard.stationId, post = id && !all.has(id) && guardsPost(st, guard);
+    const id = guardsHome(guard) && guard.stationId, post = id && !all.has(id) && guardsPost(st, guard);
     const way = post && wayTo(st, post), ladder = way && ladderOf(way);
     if (ladder) {
       all.set(id, { ...ladder, id, foot: way.corners[0], top: way.corners[way.walk], what: post.tower ? BUILDABLE_BY_ID.tower.name : 'wall walk' });

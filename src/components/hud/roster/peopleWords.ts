@@ -6,11 +6,12 @@ import { levelFromXp, xpForLevel } from '@/game/data/ranks';
 import { tripDone, wellKept, type Lord } from '@/game/data/trips';
 import { JOB_BY_ID, JOBS } from '@/game/data/villagers';
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
-import { contentmentOf, type Realm } from '@/game/contentment';
+import { contentmentOf, courageOf, type Realm } from '@/game/contentment';
 import { orderFor } from '@/game/defenders';
 import { isFed } from '@/game/supper';
 import type { PlacedBuilding, Villager, VillagerJob } from '@/game/types';
 import { aboutNow } from '@/game/workSignal';
+import { nameOfPlace } from '@/game/garrisons';
 import type { MarkName } from '@/lib/marks';
 import { percent } from '@/lib/math';
 import { inSentence, listed } from '@/lib/words';
@@ -23,6 +24,7 @@ export const tradeName = (job: VillagerJob): string => (job === 'idle' ? 'No tra
 /** What they are about just now; `left`: what is left of their trip (villagerProgress). */
 export function workOf(v: Villager, lord: Lord, left: number | undefined): string {
   if (v.job === 'idle') return 'Has no trade yet.';
+  if (v.garrison) return `Keeps watch at ${nameOfPlace(v.garrison)}.`;
   if (v.job === 'defender') return `Keeps watch by ${v.shift ?? 'night'}, with the order "${DEFENDER_ORDERS.find(({ id }) => id === orderFor(v.id))!.label}".`;
   if (v.job === 'builder') return 'Raises what waits to be built.';
   // (while the AI has them at work they carry a real load, and the tick's own trip, which the percentage is of, waits)
@@ -35,7 +37,7 @@ export function contentWords(who: Villager, realm: Realm): string[] {
   const is = contentmentOf(who, realm);
   if (!is) return [];
   // (whoever has no trade has nothing to be faster at)
-  const faster = who.job === 'idle' ? '' : `: works ${percent(1 - wellKept(who, realm))} faster for it`;
+  const faster = who.job === 'idle' ? '' : who.job === 'defender' ? `: strikes ${percent(courageOf(who, realm) - 1)} harder for it` : `: works ${percent(1 - wellKept(who, realm))} faster for it`;
   return [is.has.length > 0 && `Content with ${listed(is.has)}${faster}.`, is.lacks.length > 0 && `Would like ${listed(is.lacks)}.`].filter((words): words is string => !!words);
 }
 

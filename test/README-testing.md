@@ -479,7 +479,23 @@ From `claude/one-realm`. It is `src/components/world/RoadPlates.tsx`: whatever i
 - [ ] The edge does not flicker, near by or from far above, and in autumn and winter the grass by the road goes over with the rest.
 - [ ] The frame rate at home is what it was, on "Performance" too.
 
-## 22. The Amber Coast
+## 22. A living village: the infirmary, newcomers, ravens and guards for the settlements
+
+From `claude/leo-cedric-war`. The rules are in `docs/rules/village.md` (from "Who comes to live with the player" on) and `docs/rules/chronicle.md` ("Ravens"). Nobody has seen any of it drawn. The numbers in it are first guesses: say what is too hard or too easy.
+
+**How to see it:** a save with some villagers, a defender or two and at least one settlement. In the console `__kksettlements.nextDay()` turns a day over, and `__kksettlements.besiege('template-08')` puts raiders around the settlement at the Old Ruins (`template-07` is the Frozen Pass, `template-04` the Siege Camp).
+
+- [ ] The infirmary can be built once Building 2 is learned: white walls and a green roof. Inside are three beds, a table and Ottilie, who has two errands. You can walk in, around the beds and out again.
+- [ ] With an infirmary at home, a guard who is knocked down is up again in half the time, and the wounds of a guard who still stands heal while he has nobody to fight.
+- [ ] The roster says what a guard is content with, and how much harder he strikes for it.
+- [ ] With six people at home and life not good, nobody else comes, and the window of the land says why. With beds, fires, supper and huts for them more come, one a day, up to twelve.
+- [ ] Roster, a defender, the page Watch: under Post stand the settlements. Send one: he is gone from the homestead, and when you ride there he stands near its flag, with his own weapon and armor. Talk to him. Call him home again.
+- [ ] The lore (key L) has two new pages, Ravens and The realm. A raven's word appears at once at the edge of the screen and stands on its page as new until you have looked. In all eight styles, and on a phone.
+- [ ] Besiege a settlement by the console: the realm's page and its people say so, it pays nothing, and no caravan can be sent there. Ride there: near its flag the fight begins, the card says how many are to be beaten, and your guards there fight beside you. When enough are down it is free.
+- [ ] Besiege it and turn two days over: it is lost, a raven says so, and its guards are at home. Ride there and take it back.
+- [ ] A save from before has all of this too, and nobody attacks its settlements in the first three days.
+
+## 23. The Amber Coast
 
 From `claude/one-realm`. The rules are the same as in section 20.
 

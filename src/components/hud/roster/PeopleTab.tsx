@@ -5,14 +5,14 @@ import { useState } from 'react';
 import { usePortrait } from '@/components/character/VillagerPortrait';
 import Icon from '@/components/ui/icons/Icon';
 import { Bar, Button, Seg, Tile } from '@/components/ui/kit';
-import { bedsAtHome } from '@/game/beds';
 import { TAM_CONFIG, TAM_TITLE } from '@/game/data/companion';
 import { villagerConfig } from '@/game/data/villagerLooks';
-import { homeVillagers, MAX_VILLAGERS, villagerRequirement } from '@/game/data/villagers';
+import { FIRST_FOLK, GOOD_LIFE, nextComer } from '@/game/newcomers';
 import { useGameStore } from '@/game/store/gameStore';
 import { supperWords } from '@/game/supper';
 import { isBuilt, isHomeBuilding, type FigureLook, type Villager } from '@/game/types';
 import type { MarkName } from '@/lib/marks';
+import { percent } from '@/lib/math';
 import { counted } from '@/lib/words';
 import Readable from '../shared/Readable';
 import Shown, { Marked } from '../shared/Shown';
@@ -108,11 +108,12 @@ function Rises({ xp, what }: { xp?: number; what: string }) {
 /** what has to be there for the next one to come, and what everybody's day is like */
 function Arrivals() {
   const villagers = useGameStore((s) => s.villagers), all = useGameStore((s) => s.buildings), inventory = useGameStore((s) => s.inventory);
-  const buildings = all.filter((b) => isHomeBuilding(b) && isBuilt(b)), home = homeVillagers(villagers).length, next = home < MAX_VILLAGERS ? villagerRequirement(home + 1) : null;
+  const chronicle = useGameStore((s) => s.chronicle), buildings = all.filter((b) => isHomeBuilding(b) && isBuilt(b)), next = nextComer({ villagers, buildings: all, chronicle });
   const supper = supperWords({ villagers, buildings, inventory });
   return (
     <Readable name="Who comes next, and how everybody lives" className="ro-notes">
-      <p>{next ? `The next one comes when you have ${counted(next.beds, 'bed or hut', 'beds or huts')} (you have ${bedsAtHome(buildings)}) and ${counted(next.buildings, 'finished building')} in all (you have ${buildings.length}).` : 'Your home is full: nobody else can come to live there.'}</p>
+      <p>{next ? `The next one comes when you have ${counted(next.beds, 'bed or hut', 'beds or huts')} (you have ${next.has.beds}) and ${counted(next.buildings, 'finished building')} in all (you have ${next.has.buildings}).` : 'Your home is full: nobody else can come to live there.'}</p>
+      {next && next.life !== null && <p>{`More than ${FIRST_FOLK} people live where life is good, and one more comes each day at the most. ${percent(next.life)} of what your people would like is there now, and it takes ${percent(GOOD_LIFE)}. Choose somebody to see what they would like.`}</p>}
       {villagers.length > 0 && <p>Your people work by day and sleep from 8 in the evening until 5 in the morning. The defenders keep watch as you tell them to.</p>}
       {supper && <p>{supper}</p>}
     </Readable>
