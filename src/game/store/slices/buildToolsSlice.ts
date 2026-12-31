@@ -2,7 +2,7 @@
 // and captured blueprints and their stamping.
 import type { Blueprint, BuildRect, BuildTool, ItemId, PlacedBuilding, WaterFeature } from '../../types';
 import { KEEP_SIZE } from '../../data/keep';
-import { BUILDABLE_BY_ID, buildingsInRect } from '../../data/buildables';
+import { BUILDABLE_BY_ID, buildingsInRect, isRichards } from '../../data/buildables';
 import { buildingsIn } from '../../byWorld';
 import {
   MAX_BLUEPRINT_PIECES, blueprintById, blueprintCost, blueprintPieces, piecesToCapture, stampOf, type StampPiece,
@@ -200,7 +200,7 @@ export const createBuildToolsSlice: SliceCreator<BuildToolsSlice> = (set, get) =
       const r = st.demolishRect;
       const refund: Partial<Record<ItemId, number>> = {};
       if (!r) return { ids: [], refund };
-      const hit = buildingsInRect(st.buildings, st.destination ?? null, r);
+      const hit = buildingsInRect(st.buildings, st.destination ?? null, r).filter((b) => !isRichards(b.type));
       for (const b of hit) {
         // the same salvage removeBuilding actually pays back (repair.ts's
         // salvageOf: half of what the piece is worth now), so the number shown

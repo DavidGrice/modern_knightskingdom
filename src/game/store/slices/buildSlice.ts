@@ -10,7 +10,7 @@ import { homeGroundY, visitedGroundAt } from '@/game/ground';
 import { swingTimes } from '../../data/derivedStats';
 import { capOf, labDamagedForm } from '../../data/labCapabilities';
 import {
-  activeBuildRegion, BUILDABLE_BY_ID, KEEP_HOME_ONLY, MAX_STACK_HEIGHT, buildableForLabAsset, buildableHere, crossing, footprintsMeet, heightOf,
+  activeBuildRegion, BUILDABLE_BY_ID, KEEP_HOME_ONLY, MAX_STACK_HEIGHT, buildableForLabAsset, buildableHere, crossing, footprintsMeet, heightOf, isRichards,
   keepAway, labAssetId, maxHpFor, placedAt, sizeFor,
 } from '../../data/buildables';
 import { wallSnap } from '../../walls';
@@ -157,7 +157,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
     damageBuilding: (id, amount, cause, leaveRuin) => {
       const st = get();
       const b = st.buildings.find((x) => x.id === id);
-      if (!b) return;
+      if (!b || isRichards(b.type)) return;
       // Wave 68 (G-05) · priced by the piece placed, not the damaged form it shows: a breached wall used to take its
       // HP from mc009's own (cheaper) cost mid-siege, and go down for the ruined mold's refund. The first blow writes
       // the base down, before the damage phases overwrite `type`.
@@ -763,6 +763,8 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       const st = get();
       const b = st.buildings.find((x) => x.id === id);
       if (!b) return;
+      // (what is Richard's is not the player's to take down; his challenge takes it away itself)
+      if (!consumed && isRichards(b.type)) return;
       // G-07 · named and refunded by what was placed (repair.ts's buildingBase), as damageBuilding's own delete is —
       // half of what it is worth now (salvageOf: less the repair it wants, nothing from a ruin not yet paid to raise):
       // a breached wall pulled down gave back half the breached mold's cost

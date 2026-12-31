@@ -27,6 +27,7 @@ import { PLATE_TOP } from '@/game/challengeGrounds/plan';
 import { WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
 import { mountGround, unmountGround } from '@/game/ground';
 import { WRECK_SECONDS } from '@/game/raiderProps';
+import { playerState } from '@/game/playerState';
 import { useGameStore } from '@/game/store/gameStore';
 import type { CharacterConfig } from '@/game/types';
 import { audio } from '@/lib/audio';
@@ -172,6 +173,19 @@ describe('Richard at the challenge', () => {
     expect(useGameStore.getState().buildings).toEqual(ENGINES!.map(({ type, x, z, rot }) => (
       expect.objectContaining({ type, x: O.x + x, z: O.z + z, y: expect.closeTo(ROAD), rot, world: IV })
     )));
+  });
+
+  it('his engines are off the road once the challenge is over and the player has gone some way', async () => {
+    await visit(0);
+    await pass(2 * DT);
+    const many = () => useGameStore.getState().buildings.length;
+    Object.assign(playerState, { x: O.x + ENGINES![0].x, z: O.z + ENGINES![0].z + 4 });
+    await mounted.change(() => useGameStore.setState({ campaign: { [IV]: CAMPAIGN_BEATS[IV].length } }));
+    await pass(2 * DT);
+    expect(many()).toBe(ENGINES!.length);
+    playerState.z -= 90;
+    await pass(2 * DT);
+    expect(many()).toBe(0);
   });
 
   it('his soldiers march up the road in file, each on the ground and looking where they go, and halt', async () => {

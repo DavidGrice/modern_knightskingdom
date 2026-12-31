@@ -18,7 +18,7 @@
 import type { BarkLine, ChallengeLine } from '@/lib/audioCatalog';
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import {
-  CAMPAIGN, CAMPAIGN_BEATS, campaignRunning, isBarkLine,
+  CAMPAIGN, CAMPAIGN_BEATS, PLAYER_JAIL, campaignRunning, isBarkLine,
   type CampaignColumn, type CampaignEngine, type CampaignSite, type CampaignStand, type CampaignStep, type CampaignTower,
   type CampaignTrigger, type GateName,
 } from './data/campaign';
@@ -28,7 +28,7 @@ import { goesAlong } from './carts';
 import { crewState } from './crew';
 import { towerState } from './campaignSiege';
 import { asideOf, MARCH_FROM, marchState } from './campaignMarch';
-import { BUILDABLE_BY_ID } from './data/buildables';
+import { BUILDABLE_BY_ID, footprintsMeet, isRichards, sizeFor } from './data/buildables';
 import type { JailPaint } from './data/jailSet';
 import { trialRunning } from './trials';
 import { SET_PLANS, setStepCount } from '@/lib/setBuild';
@@ -301,16 +301,66 @@ export function campaignColumn(destination: string | null, campaign: Progress): 
   return (campaign[destination!] ?? 0) > beat ? script.column : null;
 }
 
-/** G-13 · the engines the ground's challenge stands there that do not stand there yet (none of their type is the
- *  ground's: one blown apart is stood again), while it runs and no Trial holds it — in world metres, for the store's
- *  standPieces */
-export function campaignEnginesToStand(destination: string | null, campaign: Progress, buildings: readonly PlacedBuilding[]): CampaignEngine[] {
-  const engines = cursorAt(destination, campaign) === null ? undefined : CAMPAIGN[destination!].engines;
+/** whether whatever is as wide as `r` has room at a spot of a ground, as that was laid out (challengeGrounds/room.ts) */
+export type HasRoom = (x: number, z: number, r: number) => boolean;
+const ANYWHERE: HasRoom = () => true;
+
+/** how far to go for a free spot, and how far to stay from the people there, the tower's way and the soldiers' (metres) */
+const ASIDE = 12, APART = 1.5;
+
+/** Where the ground's challenge sets a thing down (world metres): on its own spot, unless something the player built is
+ *  there, and then on the nearest one that is free of everything. If there is none it is its own after all, for the challenge
+ *  cannot do without it. */
+function setDown(ground: string, { type, x, z, rot }: CampaignEngine, buildings: readonly PlacedBuilding[], hasRoom: HasRoom): { x: number; z: number } {
+  const { origin } = WORLD_DESTINATION_BY_ID[ground], own = { x: origin.x + x, z: origin.z + z }, size = sizeFor(type, rot);
+  const inTheWay = (at: { x: number; z: number }) => (b: PlacedBuilding) => b.world === ground && footprintsMeet(at, size, b, sizeFor(b.type, b.rot));
+  if (!buildings.some((b) => !isRichards(b.type) && inTheWay(own)(b))) return own;
+  const { cast, cedric, model, engines = [], tower, column } = CAMPAIGN[ground], wide = Math.hypot(...size) / 2;
+  const way = ({ from, to }: { from: { x: number; z: number }; to: { x: number; z: number } }) => {
+    const n = Math.ceil(Math.hypot(to.x - from.x, to.z - from.z));
+    return Array.from({ length: n + 1 }, (_, i) => ({ x: from.x + (to.x - from.x) * i / n, z: from.z + (to.z - from.z) * i / n }));
+  };
+  const kept = [...Object.values(cast), ...[cedric, model].flatMap((one) => one ?? []), ...engines.filter((e) => e.type !== type), ...[tower, column].flatMap((one) => (one ? way(one) : []))]
+    .filter((spot) => spot.x !== x || spot.z !== z);
+  const isFree = (at: { x: number; z: number }) => !buildings.some(inTheWay(at)) && hasRoom(at.x, at.z, wide)
+    && kept.every((spot) => Math.hypot(at.x - origin.x - spot.x, at.z - origin.z - spot.z) > wide + APART);
+  for (let off = 0.5; off <= ASIDE; off += 0.5) {
+    for (let n = 0; n < 16; n++) {
+      const at = { x: own.x + off * Math.sin(n * Math.PI / 8), z: own.z + off * Math.cos(n * Math.PI / 8) };
+      if (isFree(at)) return at;
+    }
+  }
+  return own;
+}
+
+/** G-13 · what the ground's challenge stands there that does not stand there yet (none of its type is the ground's), in
+ *  world metres, for the store's standPieces: all of it while the challenge runs, and once it is over what stays. Nothing
+ *  while a Trial is on. */
+export function campaignEnginesToStand(
+  destination: string | null, campaign: Progress, buildings: readonly PlacedBuilding[], hasRoom: HasRoom = ANYWHERE,
+): Omit<CampaignEngine, 'leaves'>[] {
+  const engines = destination ? CAMPAIGN[destination]?.engines : undefined;
   if (!engines || trialRunning(destination!)) return [];
-  const { origin } = WORLD_DESTINATION_BY_ID[destination!];
+  const isOver = !campaignRunning(destination, campaign);
   return engines
-    .filter((e) => !buildings.some((b) => b.world === destination && b.type === e.type))
-    .map((e) => ({ ...e, x: origin.x + e.x, z: origin.z + e.z }));
+    .filter((e) => !(isOver && e.leaves) && !buildings.some((b) => b.world === destination && b.type === e.type))
+    .map((e) => ({ type: e.type, rot: e.rot, ...setDown(destination!, e, buildings, hasRoom) }));
+}
+
+/** as far from the player as something is taken away that they are not to see go (metres) */
+const UNSEEN = 30;
+
+/** The engines of the ground's challenge that are to be taken away from there now: while a Trial is on, which has the road,
+ *  and once the challenge is over, as soon as the player is some way off. */
+export function campaignEnginesToTake(
+  destination: string | null, campaign: Progress, buildings: readonly PlacedBuilding[], player: { readonly x: number; readonly z: number },
+): string[] {
+  const leaving = destination ? CAMPAIGN[destination]?.engines?.filter((e) => e.leaves).map((e) => e.type) ?? [] : [];
+  if (!leaving.length) return [];
+  const isOn = trialRunning(destination!), isOver = !campaignRunning(destination, campaign);
+  return buildings
+    .filter((b) => b.world === destination && leaving.includes(b.type) && (isOn || (isOver && Math.hypot(b.x - player.x, b.z - player.z) > UNSEEN)))
+    .map((b) => b.id);
 }
 
 /** the beats of the ground's challenge done, and its beat where a step that has `flag` has its first line (Infinity:
@@ -367,12 +417,13 @@ export function campaignMarch(
 }
 
 /** G-14b · where the finished jail stands to be painted at the ground (world metres), until the player's own is up */
-export function campaignModel(destination: string | null, campaign: Progress): CampaignStand | null {
+export function campaignModel(
+  destination: string | null, campaign: Progress, buildings: readonly PlacedBuilding[] = [], hasRoom: HasRoom = ANYWHERE,
+): CampaignStand | null {
   const at = cursorAt(destination, campaign);
   const model = at === null ? undefined : CAMPAIGN[destination!].model;
   if (!model || at! > CAMPAIGN_BEATS[destination!].findIndex((b) => 'wait' in b && 'build' in b.wait)) return null;
-  const { origin } = WORLD_DESTINATION_BY_ID[destination!];
-  return { ...model, x: origin.x + model.x, z: origin.z + model.z };
+  return { ...model, ...setDown(destination!, { type: PLAYER_JAIL, x: model.x, z: model.z, rot: 2 }, buildings, hasRoom) };
 }
 
 /** G-14b · whether the jail can be painted at the ground's workbench: once its challenge asks for it, and ever after */

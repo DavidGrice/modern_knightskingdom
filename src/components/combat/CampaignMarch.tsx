@@ -10,6 +10,7 @@ import { createPortal, useFrame } from '@react-three/fiber';
 import type { Group } from 'three';
 import { useGameStore } from '@/game/store/gameStore';
 import { campaignMarch, campaignModel } from '@/game/campaign';
+import { hasRoomAt } from '@/game/challengeGrounds/room';
 import { marchAt, marchState, stepMarch } from '@/game/campaignMarch';
 import { destinationGroundY } from '@/game/ground';
 import { trialRunning } from '@/game/trials';
@@ -107,7 +108,7 @@ export default function CampaignMarch() {
   const destination = useGameStore((s) => s.destination);
   const campaign = useGameStore((s) => s.campaign);
   const buildings = useGameStore((s) => s.buildings);
-  const model = campaignModel(destination, campaign);
+  const model = campaignModel(destination, campaign, buildings, destination ? hasRoomAt(destination) : undefined);
   const march = campaignMarch(destination, campaign, buildings);
   // no march there: what is kept of one (gone from the ground half-way, the jail taken down) is let go
   useFrame(() => {

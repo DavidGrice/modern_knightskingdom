@@ -500,6 +500,13 @@ export function buildableHere(b: Buildable, destination: string | null): boolean
   return !b.fixture && (!b.onlyAt || b.onlyAt === destination);
 }
 
+/** whether it is one of the things that Richard's challenges stand on their grounds: those are his. Nothing harms them, and
+ *  the player neither moves them nor takes them down. */
+export const isRichards = (type: string): boolean => {
+  const b = BUILDABLE_BY_ID[type];
+  return !!b?.fixture && !!b.onlyAt;
+};
+
 /** G-15b · the castle's foundation set down, or moved, anywhere but home (`destination` not null): refused. Its pieces
  *  are the home keep's site (sites/sites.ts), which stands at home whatever world its foundation is put in — laid or
  *  carried to a destination, it left a foundation there (and the interaction on it) while its pieces drew, took blows
