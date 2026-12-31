@@ -24,8 +24,6 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 - Dragons, Cedric's attack and his escape from jail each get two chances in one night, one before midnight and one after. (`dayRollover.ts`, `world/CedricSiege.tsx`, `world/DragonSiegeController.tsx`)
 - When you are knocked out, the enemies vanish in every world, not only in yours. (`combat/playerDamage.ts`)
 - Raiders who come in from the road wade through the water you have dug, if it leaves them no other way to you. (`walkIn` in `enemyAi/movement.ts`)
-- Where trees or rocks touch one another, a raider who runs in between them stays there, and the raid with him. In the woods at home none do. (`nav/steering.ts`)
-- A rock that stands close to a table or a wall can hold somebody who walks up in between the two: their way leads through there, for the walkers' grid knows no rocks. (`nav/steering.ts`)
 - A seat at a long table counts as somebody's although a yard is so narrow that no way leads to it, and so does a tavern whose door no way leads to. They eat by the fire then, but they speak of their seat or their tavern, the Roster says so too, and they work a hundredth faster for each. (`seats.ts`, `tavernAt` in `supper.ts`)
 - A guard who is given another trade keeps his weapon, and you cannot get it back until he is a guard again. (`slices/villagerSlice.ts`)
 - While you travel, a raid at home can go on without end if your only guards stand on walls and the raiders keep out of their reach. (`directors/raidDirector.ts`)

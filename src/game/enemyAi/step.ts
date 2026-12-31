@@ -259,7 +259,7 @@ export function stepEnemy(f: EnemyFrame, dt: number): void {
     // a guard, Tam or a villager is closed in on straight, but where something stands in between by a way round that, as the
     // player is
     const toward = (p: { x: number; z: number }, off: number) => (
-      blocked || !navOpen(data.world ?? null, m.x, m.z, p.x, p.z) ? pathStep(p.x, p.z) : { nx: (p.x - m.x) / off, nz: (p.z - m.z) / off }
+      blocked || !navOpen(data.world ?? null, m.x, m.z, p.x, p.z, true) ? pathStep(p.x, p.z) : { nx: (p.x - m.x) / off, nz: (p.z - m.z) / off }
     );
     const wallGuard = guardOnMyWall(m, st);
     const ladder = ladderPull(data, enemyAtHome);

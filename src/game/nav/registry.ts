@@ -197,8 +197,8 @@ export function navReachableIn(region: string | null, sx: number, sz: number, tx
   return foesGrid(region)?.reachable(sx, sz, tx, tz) ?? false;
 }
 
-/** Whether somebody could go straight from one point of a world to another (NavGrid.isOpenTo). Where there is no grid nothing
- *  is known to be in the way. */
-export function navOpen(region: string | null, ax: number, az: number, bx: number, bz: number): boolean {
-  return foesGrid(region)?.isOpenTo(ax, az, bx, bz) ?? true;
+/** Whether somebody could go straight from one point of a world to another (NavGrid.isOpenTo), and `clear`
+ *  of the trees and rocks too. Where there is no grid nothing is known to be in the way. */
+export function navOpen(region: string | null, ax: number, az: number, bx: number, bz: number, clear = false): boolean {
+  return foesGrid(region)?.isOpenTo(ax, az, bx, bz, clear) ?? true;
 }

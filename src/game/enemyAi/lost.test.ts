@@ -7,7 +7,7 @@ import { foe, piece, ring, stood } from '@/testing/foe';
 import { useEnemyStore } from '../combat';
 import { playerState } from '../playerState';
 import { useGameStore } from '../store/gameStore';
-import type { CharacterConfig } from '../types';
+import type { CharacterConfig, ResourceNodeState } from '../types';
 import { setWaterworks } from '../waterworks';
 import { newRouteFrame } from './movement';
 import { siegeWay } from './targeting';
@@ -86,6 +86,37 @@ describe('a raider after the player in a stall of the stable', () => {
           return him.mob.state === 'attack';
         }), label).toBeLessThan(40);
         expect([hasStruckAtIt, from(him.mob, you) < 2.2], label).toEqual([false, true]);
+      }
+    }
+  });
+});
+
+/** a rock 1.1 m from its middle to its edge */
+const rock = (id: string, x: number, z: number): ResourceNodeState => ({ id, kind: 'rock', x, z, scale: 1, yaw: 0, hitsLeft: 9, respawnAt: null });
+
+describe('a foe among rocks', () => {
+  it('goes round some that touch one another, and is not caught in between', () => {
+    for (const n of seeds) {
+      dice(n);
+      // a bay of them, open towards him, between him and the player
+      const rocks = [[-4, 17], [-4, 19], [-3.5, 21], [-1.8, 22], [0, 22.3], [1.8, 22], [3.5, 21], [4, 19], [4, 17]].map(([x, z], i) => rock(`r${i}`, x, z));
+      stood([]);
+      useGameStore.setState({ nodes: rocks });
+      Object.assign(playerState, { x: 0, y: 0, z: 30 });
+      const him = foe(-3 + 6 * Math.random(), 8, { raid: true });
+      expect(him.until(30, () => him.mob.state === 'attack'), `${n}`).toBeLessThan(30);
+    }
+  });
+
+  it('nor between one and a wall or a table that it stands close to', () => {
+    for (const n of seeds) {
+      for (const [type, off] of [['palisade', 1.7], ['palisade', 2], ['long_table', 1.9], ['long_table', 2.2]] as const) {
+        dice(n);
+        stood([piece('b', type, 0, 20, { rot: 1 })]);
+        useGameStore.setState({ nodes: [rock('r', off, 20), rock('r2', off + 2, 20)] });
+        Object.assign(playerState, { x: 1.2, y: 0, z: 30 });
+        const him = foe(-1 + 4 * Math.random(), 8, { raid: true });
+        expect(him.until(30, () => him.mob.state === 'attack'), `${type}, ${n}`).toBeLessThan(30);
       }
     }
   });
