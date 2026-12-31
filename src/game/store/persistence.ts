@@ -318,7 +318,7 @@ export function buildSave(state: SaveSource, leaves: SaveLeaves): SaveGame {
   const mv = state.movingBuilding;
   if (mv) {
     out.buildings = putBack(state.buildings, mv, leaves.cameDown ?? {});
-    if (mv.type === 'keep' && leaves.carriedKeepExtra) out.keep = { x: mv.x, z: mv.z, ...leaves.carriedKeepExtra };
+    if (mv.type === 'keep' && leaves.carriedKeepExtra) out.keep = { x: mv.x, z: mv.z, y: mv.y ?? 0, ...leaves.carriedKeepExtra };
   }
   out.sizes = sizesOf(out.buildings as PlacedBuilding[]);
   // the riding.ts leaf module is the stable's only truth: the patrol AI reads and writes it every frame

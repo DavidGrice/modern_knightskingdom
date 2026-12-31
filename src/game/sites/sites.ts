@@ -44,8 +44,6 @@ export interface SocketSite extends KeepState {
   id: string;
   /** the template world it stands in; null = the homestead (the PlacedBuilding convention) */
   world: string | null;
-  /** the layout's turn about its origin, radians, the way three's rotation-y turns a group; absent = 0 */
-  rot?: number;
   layout: SiteLayoutId;
 }
 
@@ -58,8 +56,8 @@ interface SiteHolder {
   sites: SocketSite[];
 }
 
-/** the home keep seen as a site. It never turns yet: OPEN-023 (the player turning the keep) would store a `rot` on
- *  KeepState, and every reader that goes through siteSocketWorld follows it. */
+/** the home keep seen as a site: turned as its foundation was laid, which every reader follows that goes through
+ *  siteSocketWorld */
 function keepSite(keep: KeepState): SocketSite {
   return { ...keep, id: KEEP_SITE_ID, world: null, layout: 'grandKeep' };
 }
@@ -152,6 +150,15 @@ export function siteSocketWorld(site: Pick<SocketSite, 'x' | 'z' | 'rot' | 'layo
     along,
     across,
   };
+}
+
+/** What a place on a site is called: by where it has come to with the turn of the site. (The keep's North Wall is on its west
+ *  side once the keep has been turned by a quarter.) */
+export function siteSocketName(site: Pick<SocketSite, 'rot' | 'layout'>, socketId: string): string | undefined {
+  const own = siteSocket(site, socketId);
+  if (!own || !site.rot) return own?.name;
+  const at = ownToWorld({ x: 0, z: 0, turn: site.rot }, own.x, own.z);
+  return (siteSockets(site).find((s) => Math.hypot(s.x - at.x, s.z - at.z) < 0.1) ?? own).name;
 }
 
 /** G-16b · the HP the piece on a socket stands at whole: its own (maxHpForPart), and on a band's stronghold

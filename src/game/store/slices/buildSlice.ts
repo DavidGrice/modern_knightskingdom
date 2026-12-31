@@ -25,6 +25,7 @@ import { waterworksInRect } from '../../waterworks';
 import { buildChallengeState, BUILD_CHALLENGE_ID, BUILD_CHALLENGE_TARGET } from '../../buildChallenge';
 import { campaignBuildSite, placingCost } from '../../campaign';
 import { buildUndo, seq } from '../storeCounters';
+import { keepTurn } from '../../data/keep';
 import { KEEP_SITE_ID, siteById, siteWrite } from '../../sites/sites';
 import { sharedActions } from './shared';
 import type { SliceCreator } from './types';
@@ -390,7 +391,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
         // Wave 31 · `y` above is a real evalPlacement-computed elevation —
         // used to be discarded here, leaving the keep permanently at y:0
         // regardless of what evalPlacement actually said.
-        get().foundKeep(x, z, y);
+        get().foundKeep(x, z, y, rot);
         if (!st.destination) builtUnderRaid(); // G-09 · Cedric's taunt, if he leads a raid on
         return true;
       }
@@ -631,7 +632,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       const mv = st.movingBuilding;
       if (!mv) return;
       const restoredKeep = mv.type === 'keep' && buildUndo.carriedKeepExtra
-        ? { x: mv.x, z: mv.z, ...buildUndo.carriedKeepExtra }
+        ? { x: mv.x, z: mv.z, y: mv.y ?? 0, ...buildUndo.carriedKeepExtra }
         : null;
       const cameDown = buildUndo.cameDown;
       buildUndo.carriedKeepExtra = null;
@@ -652,26 +653,22 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
         audio.play('brick_collide', 0.5);
         return false;
       }
-      // the keep's socket layout has no rotation of its own (SiteAssembly.tsx
-      // renders it unrotated regardless of PlacedBuilding.rot) — force 0 so a
-      // rotated ghost during placement can never leave the synthetic entry
-      // and the real KeepState disagreeing about which way it faces
-      const placeRot = mv.type === 'keep' ? 0 : rot;
-      const { y, valid } = st.evalPlacement(mv.type, x, z, placeRot, mv.id);
+      const { y, valid } = st.evalPlacement(mv.type, x, z, rot, mv.id);
       if (!valid) {
         audio.play('brick_collide', 0.5);
         return false;
       }
+      // the castle is turned with its foundation: its own record says how far, as the foundation's does
       const restoredKeep = mv.type === 'keep' && buildUndo.carriedKeepExtra
-        ? { x, z, ...buildUndo.carriedKeepExtra }
+        ? { ...buildUndo.carriedKeepExtra, x, z, y, rot: keepTurn(rot) }
         : null;
       buildUndo.carriedKeepExtra = null;
       buildUndo.cameDown = {};
       // Wave 9 · a piece set down in freeform keeps its true facing; set down
-      // back on the grid (or as the keep, which has no facing of its own) it
+      // back on the grid (or as the keep, which is turned by quarters alone) it
       // sheds any it was carrying, so the record stays exactly as clean as it
       // would have been had freeform never been touched
-      const freeYaw = mv.type !== 'keep' && yaw !== undefined && Math.abs(yaw - (placeRot * Math.PI) / 2) > 1e-4
+      const freeYaw = mv.type !== 'keep' && yaw !== undefined && Math.abs(yaw - (rot * Math.PI) / 2) > 1e-4
         ? yaw : undefined;
       // Wave 51 (C6) · same rule, same reason, for `scale` — set down with
       // freeform off (or as the keep, which never took a `scale` from
@@ -683,7 +680,7 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
       set({
         // world stamped to wherever it's actually being set down — covers the
         // edge case of a pickup→travel→place happening in one build session
-        buildings: [...st.buildings, { ...mv, x, z, y, rot: placeRot, yaw: freeYaw, scale: freeScale, world: st.destination ?? null }],
+        buildings: [...st.buildings, { ...mv, x, z, y, rot, yaw: freeYaw, scale: freeScale, world: st.destination ?? null }],
         movingBuilding: null,
         ...(restoredKeep ? { keep: restoredKeep } : {}),
         dirty: true,

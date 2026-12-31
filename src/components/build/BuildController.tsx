@@ -143,12 +143,14 @@ export default function BuildController() {
   // for why the two are separate fields rather than one loosened one.
   const freeRot = quarterTurnOf(freeYaw);
   const useRot = freeform ? freeRot : rot;
-  const useYaw = freeform ? freeYaw : (rot * Math.PI) / 2;
+  // (a castle's foundation is turned by quarters alone, and is as large as it is)
+  const loose = freeform && activeType !== 'keep';
+  const useYaw = loose ? freeYaw : (useRot * Math.PI) / 2;
   // Wave 51 (C6) · same on/off-freeform gate as useYaw above — a scale only
   // ever reaches placeBuilding/finishMove while freeform is actually on, so
   // every grid-snapped placement stays exactly 1x regardless of whatever
   // freeScale happens to be holding from a previous freeform session.
-  const useScale = freeform ? freeScale : 1;
+  const useScale = loose ? freeScale : 1;
 
   // row-fill only offers itself for the pieces a run is actually made of —
   // the same set walls.ts already magnets together, and for the same reason

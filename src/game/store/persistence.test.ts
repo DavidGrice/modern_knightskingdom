@@ -42,7 +42,7 @@ describe('a save taken while a piece is carried (F-09)', () => {
     const foundation = holdfast();
     game().pickupKeep();
     const save = game().toSave();
-    expect(save.keep).toEqual({ x: 0, z: 4, parts: PARTS, built: BUILT, hp: HP });
+    expect(save.keep).toEqual({ x: 0, y: 0, z: 4, parts: PARTS, built: BUILT, hp: HP });
     expect(save.buildings.filter((b) => b.type === 'keep')).toEqual([foundation]);
     expect(count(save.buildings, 'b900')).toBe(1);
     expect(game().keep).toBeNull();

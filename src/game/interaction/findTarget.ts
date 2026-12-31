@@ -39,7 +39,7 @@ import { GROUNDS, GROUND_BY_ID, deedName, groundOpen, stoneOf } from '@/game/dat
 import { CULTIVATED_PLOTS, MAX_PLOT_STAGE, plotStakeAt } from '@/game/data/cultivatedPlots';
 import { KEEP_PART_BY_ID, maxHpForPart } from '@/game/data/keep';
 import { billText, buildingBase, repairCost } from '@/game/repair';
-import { KEEP_SITE_ID, siteById, siteGate, siteSocketWorld, siteSockets } from '@/game/sites/sites';
+import { KEEP_SITE_ID, siteById, siteGate, siteSocketName, siteSocketWorld, siteSockets } from '@/game/sites/sites';
 import { GROW_TIME } from '@/game/store/constants';
 import { cropGrowTime } from '@/game/data/derivedStats';
 import { NOSE } from '@/lib/horses';
@@ -665,7 +665,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
       if (!partId) {
         consider(sx, sz, 2.6, {
           id: sock.id, site: keepSite.id, kind: 'keep_socket', duration: 0, actionable: true,
-          label: `${sock.name}: choose what to build`,
+          label: `${siteSocketName(keepSite, sock.id)}: choose what to build`,
         });
       } else if (!done) {
         const part = KEEP_PART_BY_ID[partId];

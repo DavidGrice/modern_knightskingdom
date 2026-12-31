@@ -2,7 +2,7 @@
 // What can stand on a foundation, at the spot where one is: only what fits there, with what each takes.
 import { useMemo } from 'react';
 import { KEEP_PART_BY_ID, partsFor } from '@/game/data/keep';
-import { siteById, siteSocket } from '@/game/sites/sites';
+import { siteById, siteSocket, siteSocketName } from '@/game/sites/sites';
 import { useGameStore } from '@/game/store/gameStore';
 import { percent } from '@/lib/math';
 import GameWindow from '../GameWindow';
@@ -17,7 +17,7 @@ export default function SocketWindow() {
   if (!site || !socket) return <PanelGone />;
   const standing = site.parts[socket.id], done = site.built[socket.id] ?? 0;
   return (
-    <GameWindow title={socket.name}>
+    <GameWindow title={siteSocketName(site, socket.id)!}>
       <div className="pc-page">
         {standing ? (
           <>

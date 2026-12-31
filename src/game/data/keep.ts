@@ -121,6 +121,9 @@ export interface KeepState {
    *  overlaps a TERRAIN_REGIONS box — see terrainRegions.ts's own dev-mode
    *  check), but real infrastructure rather than a hardcoded assumption. */
   y?: number;
+  /** how far the foundation is turned, with all that stands on it: radians about the upright, by quarter turns (rotation.y).
+   *  Absent = not at all, as on every save from before it could be turned. */
+  rot?: number;
   /** socket id -> part id */
   parts: Record<string, string>;
   /** socket id -> 0..1 construction progress, same hammer work as any site */
@@ -136,6 +139,9 @@ export interface KeepState {
    *  (toggleSiteGate) and by a ram bursting it. */
   gateOpen?: Record<string, boolean>;
 }
+
+/** how far a foundation is turned that is laid at so many quarter turns, as KeepState keeps it */
+export const keepTurn = (rot: number): number | undefined => (rot ? (rot * Math.PI) / 2 : undefined);
 
 /** structural HP, the same cost-derived formula buildables.ts's maxHpFor
  *  uses for every other structure — pricier pieces shrug off more siege

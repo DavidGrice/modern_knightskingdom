@@ -48,7 +48,6 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 
 ## Building and walls
 
-- The Grand Keep cannot be turned. (`slices/buildSlice.ts`)
 - The Springboard stands still. Of the small doors and windows only the Barred Door and the Window open. (`lib/movingParts.ts`, `types/world.ts`)
 - The check whether your walls are closed takes gaps of about a meter for closed, takes a freely turned wall for a square one, and counts only a ring round the exact middle of the homestead. (`fort.ts`)
 - The bridge of the Drawbridge Front stays half raised and cannot be let down, so nobody can walk in, though there is an opening behind it. (`lib/movingParts.ts`, `types/world.ts`)
