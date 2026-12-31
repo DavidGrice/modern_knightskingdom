@@ -98,6 +98,7 @@ export const SELL_PRICES: Partial<Record<ItemId, number>> = {
   black_bar: 16,
   star_bar: 40,
   leather: 3,
+  amber: 11, // (five pieces a day at the most, and one has to walk the beach for them)
   wheat: 2,
   bread: 6,
   // Wave 9 · the cooked dishes. Priced a little above what their ingredients

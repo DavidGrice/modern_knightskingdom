@@ -43,12 +43,13 @@ export const LOTS = {
   'builders-field': lot(-1016, -264, 168),
   'barrow-moor': lot(-1776, 832, 200),
   'hollow-wood': lot(1704, -760, 168),
+  'amber-coast': lot(696, 1856, 200),
 } as const satisfies Record<string, Lot>;
 export type RealmPlace = keyof typeof LOTS;
 
 /** Those of them that lie in the open country as it is (wilds/): it goes on under them, with its hills and shores, and what they make of
  *  it ends at the edge of their square. */
-const WILD: ReadonlySet<string> = new Set<RealmPlace>(['builders-field', 'barrow-moor', 'hollow-wood']);
+const WILD: ReadonlySet<string> = new Set<RealmPlace>(['builders-field', 'barrow-moor', 'hollow-wood', 'amber-coast']);
 export const isWild = (place: string | null | undefined): boolean => !!place && WILD.has(place);
 
 /** as far as the homestead's own ground goes, each way: past it lies the open country */

@@ -165,6 +165,12 @@ export const OWN_DESTINATIONS: readonly (WorldDestination & { arrival: Place })[
     thumb: '', model: '', ...lotted('hollow-wood'), radius: 160, arrival: wildPlace('hollow-wood')!.arrival,
     loot: { wood: 8 }, lootText: 'You pick up good branches on the way (+8 wood).',
   },
+  {
+    id: 'amber-coast', name: 'The Amber Coast',
+    blurb: 'A long beach with palms and warm water. A ship lies aground there, and every morning there is amber at the edge of the sea.',
+    thumb: '', model: '', ...lotted('amber-coast'), radius: 190, arrival: wildPlace('amber-coast')!.arrival,
+    loot: { fish: 3 }, lootText: 'You catch a few fish in the shallows on the way (+3 fish).',
+  },
 ];
 const OWN = new Set(OWN_DESTINATIONS.map(({ id }) => id));
 /** whether `destination` is one of those */

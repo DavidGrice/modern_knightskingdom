@@ -495,7 +495,20 @@ From `claude/leo-cedric-war`. The rules are in `docs/rules/village.md` (from "Wh
 - [ ] Besiege it and turn two days over: it is lost, a raven says so, and its guards are at home. Ride there and take it back.
 - [ ] A save from before has all of this too, and nobody attacks its settlements in the first three days.
 
-## 23. The war begins: who holds what, errands of the realm, and markets
+## 23. The Amber Coast
+
+From `claude/one-realm`. The rules are the same as in section 20.
+
+**How to see it:** follow the road from home to the south (the travel map's "Show me the way"). It is a beach with palms, in a light a little warmer than at home.
+
+- [ ] The beach goes down into the sea without a step, and the sand goes over into the grass of the dunes. The palms look like palms from near by and from afar.
+- [ ] The wreck: walk in through the hole in its side to the hold, where E finds something, again after a week.
+- [ ] Five pieces of amber lie at the edge of the water each morning and glint. E picks them up. Marit by the hut buys them for more than the merchant pays.
+- [ ] Three wild horses graze on the dunes. Ride one: it cannot be put into a stable.
+- [ ] Speak to Joscelin from the saddle and ride the race: the next pole is golden with a light about it, the one after it white. A trot alone is too slow. The first win pays 90 gold and 3 leather, and after that 18 gold once a day. Leaving the coast, or running out of time, ends it.
+- [ ] Little Oda and Old Harl are there and talk.
+
+## 24. The war begins: who holds what, errands of the realm, and markets
 
 From `claude/leo-cedric-war`. The rules are in `docs/rules/war.md`. Nobody has seen any of it drawn. All numbers are first guesses.
 
