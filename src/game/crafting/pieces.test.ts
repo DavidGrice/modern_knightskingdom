@@ -156,11 +156,11 @@ describe('a save that is broken where the pieces are', () => {
 
   it('keeps what is whole of them', () => {
     expect(wholePieces([good])).toEqual([good]);
-    for (const element of ELEMENTS) expect(wholePieces([{ ...good, element }])).toEqual([{ ...good, element }]);
+    for (const element of ELEMENTS) for (const kind of WEAPON_SLOTS) expect(wholePieces([{ ...good, kind, element }])).toEqual([{ ...good, kind, element }]);
     for (const nothing of [undefined, null, {}, 'm1', 7]) expect(wholePieces(nothing)).toEqual([]);
     const broken = [
       null, 7, 'm1', [], {}, { ...good, id: undefined }, { ...good, id: 'x1' }, { ...good, id: 1 }, { ...good, kind: 'spoon' }, { ...good, plan: 'best' },
-      { ...good, element: 'water' }, { ...good, element: null }, { ...good, kind: 'longbow', element: 'flame' }, { ...good, kind: 'helmet', element: 'flame' },
+      { ...good, element: 'water' }, { ...good, element: null }, { ...good, kind: 'helmet', element: 'flame' },
       { ...good, metal: 'tin' }, { ...good, grip: null }, { ...good, jewels: undefined }, { ...good, jewels: {} }, { ...good, jewels: [null] },
       { ...good, jewels: [{ stone: 'ruby', cut: 'round' }] }, { ...good, condition: null }, { ...good, condition: '60' }, { ...good, at: undefined }, { ...good, chosen: 'yes' },
     ];

@@ -8,8 +8,9 @@ import { VENOM_FOR, WOUNDED } from './elements';
 import { numbersOf } from './numbers';
 
 /** the fights: the first blow, out of the blue; one against one; a hard one, in which one has to block and roll too; against the shield of an elite, half of
- *  the blows from the front; against the dead; against several at once, with one always within reach of the next; a campaign far from any workbench; and how unhurt one comes out of it */
-export const FIGHTS = ['first', 'duel', 'pressed', 'shield', 'undead', 'pack', 'campaign', 'unhurt'] as const;
+ *  the blows from the front; against the dead; against several at once, with one always within reach of the next; a campaign far from any workbench; how unhurt one
+ *  comes out of it; and the last blows, at somebody wounded who makes off: he is gone before fire or venom could do anything */
+export const FIGHTS = ['first', 'duel', 'pressed', 'shield', 'undead', 'pack', 'campaign', 'unhurt', 'last'] as const;
 export type Fight = (typeof FIGHTS)[number];
 
 /** the stamina that is left for blows in a hard fight, each second (14 come back: a block takes 14, a roll 25) */
@@ -36,5 +37,6 @@ export function worthOf(design: Design, rune = false): Record<Fight, number> {
     pack: blow * rate * (1 + n.leap) + seeps,
     campaign: (blow * rate + seeps) * (sharp + (1 - sharp) * blunt.dmg / n.dmg),
     unhurt: 1 / Math.max(0.1, 1 - n.slow / 2 - n.heal * rate / FOE),
+    last: n.dmg * (1 + n.grim) * rate,
   };
 }

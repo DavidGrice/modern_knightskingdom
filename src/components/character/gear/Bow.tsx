@@ -5,9 +5,11 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type * as THREE from 'three';
 import type { Made } from '@/lib/rig/moulds';
+import type { Element } from '@/lib/rig/tempers';
 import { UNIT } from '@/lib/scale';
 import { NOCK, nockAt } from './bowString';
 import Moulded, { useMould, type MeshProps } from './Moulded';
+import Quenched from './Quenched';
 
 /** a bow's string for itself, to be drawn: gives back what draws it so far from where it is in the original */
 function ownString(bow: THREE.Mesh): (back: number) => void {
@@ -21,7 +23,9 @@ function ownString(bow: THREE.Mesh): (back: number) => void {
   };
 }
 
-export default function Bow({ loaded = true, drawn, mesh, metal, grip }: Omit<Made, 'mould'> & {
+export default function Bow({ loaded = true, drawn, mesh, metal, grip, element }: Omit<Made, 'mould'> & {
+  /** what the heads of its arrows were quenched in */
+  element?: Element;
   loaded?: boolean;
   /** how far it is drawn now, 0 to 1; asked every frame */
   drawn?: () => number;
@@ -41,7 +45,10 @@ export default function Bow({ loaded = true, drawn, mesh, metal, grip }: Omit<Ma
   return (
     <>
       {bow && <primitive object={bow} {...mesh} />}
-      <group ref={arrow}>{loaded && <Moulded mould="arrow" metal={metal} grip={grip} mesh={mesh} />}</group>
+      <group ref={arrow}>
+        {loaded && <Moulded mould="arrow" metal={metal} grip={grip} mesh={mesh} />}
+        {loaded && element && <Quenched mould="arrow" element={element} mesh={mesh} />}
+      </group>
     </>
   );
 }

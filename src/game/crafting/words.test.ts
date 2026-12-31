@@ -29,6 +29,11 @@ about('a weapon in words', () => {
     const cold = { ...standard('sword', 'base'), element: 'frost', jewels: [{ stone: 'sapphire', cut: 'clear' }] } as const;
     expect([nameOf(cold), nameOf({ ...cold, element: 'flame' })]).toEqual(['Iron Frost Sword', 'Iron Flame Sword of Frost']);
     expect(madeOf({ ...standard('spear', 'forged'), element: 'light' })).toBe("Blued steel, with light in its blade, made by a smith's drawing.");
+    // (what shoots has it in the heads of what it shoots)
+    expect((['crossbow', 'longbow'] as const).map((kind) => { const it = { ...standard(kind, 'base'), element: 'flame' } as const; return [nameOf(it), madeOf(it)]; })).toEqual([
+      ['Flame Crossbow', 'Iron for its bow and the heads of its bolts, with flame in the heads of its bolts.'],
+      ['Flame Longbow', 'Iron for its tips and the heads of its arrows, with flame in the heads of its arrows.'],
+    ]);
   });
 
   it('says what its element does, and nothing about the others', () => {

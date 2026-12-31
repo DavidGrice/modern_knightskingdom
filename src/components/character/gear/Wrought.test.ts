@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { standard, type Design } from '@/game/crafting/designs';
 import { OF_STONE, type Jewel } from '@/game/crafting/jewels';
 import { BLADE_LIGHTS } from '@/game/data/lights';
-import { middleOf } from '@/lib/rig/blades';
+import { frameOf, middleOf } from '@/lib/rig/blades';
 import { surgeAt, temperNow, temperOf } from '@/lib/rig/quenched';
 import { ELEMENTS } from '@/lib/rig/tempers';
 import { mountScene, type Mounted } from '@/testing/scene';
@@ -35,7 +35,7 @@ vi.mock('@/lib/rig/blades', async (original) => ({
   },
 }));
 vi.mock('@/components/world/Shine', () => ({ default: ({ position, ...userData }: { position: [number, number, number] }) => h('object3D', { name: 'shine', position, userData }) }));
-vi.mock('./Bow', () => ({ default: () => h('mesh', { name: 'bow' }) }));
+vi.mock('./Bow', () => ({ default: ({ element }: { element?: string }) => h('mesh', { name: 'bow', userData: { element } }) }));
 
 const RUBY: Jewel = { stone: 'ruby', cut: 'clear' }, DIAMOND: Jewel = { stone: 'diamond', cut: 'perfect' };
 const ROYAL: Design = { ...standard('sword', 'legendary'), jewels: [RUBY, DIAMOND] };
@@ -164,6 +164,23 @@ describe('a blade with an element in it', () => {
       await world!.unmount();
     }
     vi.unstubAllGlobals();
+  });
+
+  it('has it in the head of the bolt that is on a crossbow, and in none when there is no bolt; a bow has it in its arrow', async () => {
+    const crossbow = { ...standard('crossbow', 'base'), element: 'frost' } as const, { face, air, motes } = temperOf('frost');
+    await show(crossbow);
+    expect(over().map(({ geometry, material }) => [geometry.name, material])).toEqual([['face of a bolt', face], ['air of a bolt', air], ['motes of a bolt', motes]]);
+    expect(lights()).toEqual([BLADE_LIGHTS.frost]);
+    // (the light comes from the head of it, and that lies ahead of the hand)
+    const at = world!.scene.getObjectByName('shine')!.getWorldPosition(new THREE.Vector3());
+    expect(at.toArray()).toEqual(frameOf('bolt').position!.toArray().map((n) => expect.closeTo(n, 6)));
+    await world!.unmount();
+    world = await mountScene(h(Wrought, { design: crossbow, loaded: false }));
+    await world.frames(2);
+    expect([over(), lights()]).toEqual([[], []]);
+    await world.unmount();
+    await show({ ...standard('longbow', 'base'), element: 'frost' });
+    expect([world!.scene.getObjectByName('bow')!.userData.element, over()]).toEqual(['frost', []]);
   });
 
   it('shines in the colour of what is in it, and throws no shadow; light the furthest, and the dark only takes light away', () => {

@@ -65,8 +65,10 @@ describe('the numbers of a weapon', () => {
     };
     expect(ELEMENTS.map((element) => [element, differs('sword', element)])).toEqual(Object.entries({ ...does, dark: { ...does.dark, stamina: +(plain.stamina * 1.12).toFixed(3) } }));
     for (const kind of ['halberd', 'spear'] as const) for (const element of ELEMENTS) expect([kind, differs(kind, element)]).toMatchObject([kind, does[element]]);
-    // (a bow has no blade, whatever a save says)
-    for (const kind of ['crossbow', 'longbow'] as const) for (const element of ELEMENTS) expect(differs(kind, element)).toEqual({});
+    // (a shot takes no stamina and a bow does not go blunt: what the dark costs there is time)
+    for (const [kind, cd] of [['crossbow', 1.144], ['longbow', 1.352]] as const) {
+      expect(ELEMENTS.map((element) => [element, differs(kind, element)])).toEqual(Object.entries({ ...does, dark: { grim: 0.35, cd } }));
+    }
   });
 
   it('an element adds to what the jewels do: fires feed one another, and of the cold no more than all there is', () => {

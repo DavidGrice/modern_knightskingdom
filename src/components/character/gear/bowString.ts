@@ -9,5 +9,6 @@ const STRAIGHT = -7 * UNIT, FULL = -21 * UNIT;
 /** where it sits when the bow is drawn so far, 0 to 1 */
 export const nockAt = (drawn: number): number => STRAIGHT + (FULL - STRAIGHT) * drawn;
 
-/** how high over the hand the arrow lies */
+/** where its tip is then, and how high over the hand it lies */
+export const ARROW_TIP = 12 * UNIT;
 export const ARROW_OVER = 4 * UNIT;

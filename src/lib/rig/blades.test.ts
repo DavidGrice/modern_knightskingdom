@@ -2,20 +2,30 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { mouldOf } from '@/game/crafting/designs';
-import { takesElement } from '@/game/crafting/elements';
 import { MELEE_TIER_ORDER } from '@/game/data/melee';
-import { WEAPON_SLOTS } from '@/game/data/weapons';
+import { isMeleeSlot, WEAPON_SLOTS } from '@/game/data/weapons';
 import { hasFile } from '@/testing/assets';
 import { UNIT } from '../scale';
-import { AIR, BLADES, loadBlade, middleOf, roundIt } from './blades';
+import { AIR, BLADES, frameOf, loadBlade, middleOf, roundIt } from './blades';
 import { loadMould, type Mould } from './moulds';
 
 const MOULDS = Object.keys(BLADES) as Mould[];
 const corner = (shape: THREE.BufferGeometry, i: number, what = 'position') => new THREE.Vector3().fromBufferAttribute(shape.getAttribute(what), i);
 
-it('there is a blade in every weapon that takes an element, by whatever drawing', () => {
-  const need = new Set(WEAPON_SLOTS.filter(takesElement).flatMap((kind) => MELEE_TIER_ORDER.map((plan) => mouldOf({ kind, plan }))));
+it('there is a blade in every weapon, by whatever drawing, or a head on what it shoots', () => {
+  const need = new Set([...WEAPON_SLOTS.filter(isMeleeSlot).flatMap((kind) => MELEE_TIER_ORDER.map((plan) => mouldOf({ kind, plan }))), 'bolt', 'arrow']);
   expect(new Set(MOULDS)).toEqual(need);
+});
+
+it('the air round a head is where that is, up and down along the shaft, and as wide as it is', () => {
+  // (a bolt lies along z and is flat, an arrow along x and stands on edge: moulds.test.ts)
+  for (const [mould, tip, foot, wide] of [['bolt', [0, 8.3, 8], [0, 8.3, 4.8], [1, 0, 0]], ['arrow', [12, 4, 0], [8, 4, 0], [0, 1, 0]]] as const) {
+    const { position, quaternion } = frameOf(mould), { from, to } = BLADES[mould]!;
+    const [top, low] = [to, from].map((y) => new THREE.Vector3(0, y * UNIT, 0).applyQuaternion(quaternion!).add(position!).divideScalar(UNIT).toArray());
+    expect([top, low]).toEqual([tip, foot].map((at) => at.map((n) => expect.closeTo(n, 5))));
+    expect(new THREE.Vector3(0, 0, 1).applyQuaternion(quaternion!).toArray()).toEqual(wide.map((n) => expect.closeTo(n, 5)));
+  }
+  expect(frameOf('sword')).toEqual({});
 });
 
 describe('the air and the motes', () => {

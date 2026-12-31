@@ -5,13 +5,13 @@ import type { CSSProperties } from 'react';
 import Icon from '@/components/ui/icons/Icon';
 import { ask, Button, Part, Seg, Steps, Tile } from '@/components/ui/kit';
 import { sameMake, standard, type Design } from '@/game/crafting/designs';
-import { OF_ELEMENT, takesElement } from '@/game/crafting/elements';
+import { elementIn, OF_ELEMENT } from '@/game/crafting/elements';
 import { sharpAfter, workOn } from '@/game/crafting/forge';
 import { CUTS, OF_CUT, OF_STONE, STONES, jewelName } from '@/game/crafting/jewels';
 import { OF_GRIP, OF_METAL } from '@/game/crafting/materials';
-import { changes, describe, edgeOf, gripOf, nameOf, STONE_WORDS } from '@/game/crafting/words';
+import { changes, describe, edgeOf, gripOf, nameOf, quenchedIn, STONE_WORDS } from '@/game/crafting/words';
 import { amountOf, goodsWords, ITEMS } from '@/game/data/items';
-import { WEAPON_SLOTS } from '@/game/data/weapons';
+import { isMeleeSlot, WEAPON_SLOTS } from '@/game/data/weapons';
 import { useGameStore } from '@/game/store/gameStore';
 import type { ItemId } from '@/game/types';
 import { GRIP_COLOURS, METAL_COLOURS } from '@/lib/rig/finishes';
@@ -39,7 +39,7 @@ export default function WeaponsTab(it: Forging) {
         <div className="fo-choices">
           <Seg
             label="What to choose"
-            options={(Object.keys(CHOICES) as Choice[]).filter((id) => id !== 'element' || takesElement(it.to.kind)).map((id) => ({ id, name: capital(id === 'grip' ? gripOf(it.to.kind) : id) }))}
+            options={(Object.keys(CHOICES) as Choice[]).map((id) => ({ id, name: capital(id === 'grip' ? gripOf(it.to.kind) : id) }))}
             value={it.choosing} onPick={it.choose}
           />
         </div>
@@ -89,7 +89,7 @@ function Making({ to, from, own, offer: { not, work: { takes, leaves } }, here, 
     !many ? 'It costs you nothing.' : small && (many > 3 ? 'You have all that it takes.' : `It takes ${goodsWords(takes)}.`), // (in a small window the list of it is far below)
     Object.keys(leaves).length > 0 && `You get ${goodsWords(leaves)} back.`,
     lost && `Its ${OF_GRIP[from.grip].name.toLowerCase()} ${gripOf(from.kind)} is lost.`,
-    from?.element && from.element !== to.element && `The ${OF_ELEMENT[from.element].name.toLowerCase()} in its blade is lost.`,
+    from?.element && from.element !== to.element && `The ${OF_ELEMENT[from.element].name.toLowerCase()} in ${quenchedIn(from.kind)} is lost.`,
   ].filter(Boolean).join(' ');
   const said = other ? 'You have another of its kind in use.'
     : same ? 'Choose what should be different about it.'
@@ -194,7 +194,8 @@ function Jewels({ to, offer: { plans, seats, jewels }, set, takeOut }: Forging) 
 function Elements({ to, from, offer: { elements }, change }: Forging) {
   return (
     <div className="ui-part">
-      <p>{to.element ? OF_ELEMENT[to.element].says : 'A blade that is quenched in ground jewels takes on their nature, and it shows. The jewels are used up.'}</p>
+      <p>{to.element ? elementIn(to.element, to.kind).says : isMeleeSlot(to.kind) ? 'A blade that is quenched in ground jewels takes on their nature, and it shows. The jewels are used up.'
+        : `Quenched in ground jewels, ${quenchedIn(to.kind)} take on their nature, and it shows as they fly. The jewels are used up.`}</p>
       <div className="ui-tiles fo-plans">
         <Tile on={!to.element} onClick={() => change({ element: undefined })}><b>None</b><small>Quenched in water</small></Tile>
         {elements.map(({ it, name, not }) => (

@@ -219,9 +219,8 @@ describe('deciding on a weapon', () => {
     expect(named()).toEqual(['Weapon', 'Drawing', 'Metal', 'Grip', 'Jewels', 'Element']);
     press('Halberd');
     expect([shown.kind, named()[3]]).toEqual(['halberd', 'Shaft']);
-    // (there is no quenching a bow)
     press('Longbow');
-    expect(named()).toEqual(['Weapon', 'Drawing', 'Metal', 'Stave', 'Jewels']);
+    expect(named()).toEqual(['Weapon', 'Drawing', 'Metal', 'Stave', 'Jewels', 'Element']);
   });
 });
 
@@ -329,7 +328,7 @@ describe('an element', () => {
     expect([/^None/, /^Flame/, /^Frost/, /^Lightning/, /^Venom/, /^Light[^n]/, /^Dark/].map(colour)).toEqual([undefined, '#ff3a1a', '#9fdcff', '#4aa8ff', '#4dff3a', '#fff3c8', '#4b1a8c']);
   });
 
-  it('is not carried over to another kind of weapon, and there is none for a bow', () => {
+  it('is not carried over to another kind of weapon, and is in the heads of what a bow shoots', () => {
     open();
     turnTo('Element');
     expect(tiles()[1]).toBe('FlameThat is work for a smith of level 3, and you are at level 0.');
@@ -340,8 +339,11 @@ describe('an element', () => {
     expect(shown).toEqual(standard('halberd', 'base'));
     turnTo('Weapon');
     press('Crossbow');
-    expect(screen.queryByRole('radio', { name: 'Element' })).toBeNull();
-    expect(screen.getByRole('radio', { name: 'Weapon' })).toHaveProperty('checked', true);
+    turnTo('Element');
+    expect(shown).toEqual(standard('crossbow', 'base'));
+    expect(screen.getByText('Quenched in ground jewels, the heads of its bolts take on their nature, and it shows as they fly. The jewels are used up.')).toBeTruthy();
+    press(/^Flame/);
+    expect([shown.element, screen.getByRole('heading', { name: 'Flame Crossbow' }), screen.getByText(/^Their heads are quenched in ground rubies\./)]).toEqual(['flame', expect.anything(), expect.anything()]);
   });
 });
 

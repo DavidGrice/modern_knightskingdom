@@ -144,6 +144,23 @@ From `claude/living-chess`. The rules it follows are in `docs/rules/own-places.m
 - [ ] With the keyboard (Tab and the arrows, Enter), a gamepad (up and down, A, and B to let go of whom you have chosen) and a finger.
 - [ ] Stand on the square that somebody is to go to: they wait and ask you for room.
 
+## 8. Bolts and arrows with an element
+
+From `claude/forge-next`. The rules it follows are in `docs/rules/crafting.md`.
+
+**How to see it:** at a forge, as a smith of level 3 with the jewels it takes, choose a crossbow or a longbow and then "Element". Without any of that, `/bench?kind=longbow&element=flame` shows every mix (only with `npm run dev`). Try it at night, and against several foes at once.
+
+**What to check**
+
+- [ ] In the forge's window a longbow has an arrow on its string as soon as it has an element, and none otherwise. All of it is in the picture.
+- [ ] Each of the six glows at the head of the bolt or the arrow, not beside it or along the whole shaft: on the bench, in your hand (first and third person), and as it flies. **Nobody has measured the heads against the models:** if the glow sits off the metal, the numbers are the rows `bolt` and `arrow` of `BLADES` in `src/lib/rig/blades.ts`.
+- [ ] As you draw the longbow the glow goes back with the arrow.
+- [ ] A shot at night lights the ground and the walls it flies over in its color. The dark one takes light away.
+- [ ] It goes out a second and a half after the shaft has struck a wall, the ground or somebody, and the shaft stays as it is.
+- [ ] Bolts and arrows are of the metal of the weapon that shot them, in the air and where they stick.
+- [ ] They do to a foe what a blade does: fire, ice at the feet, venom, lightning that leaps to the next one.
+- [ ] The frame rate while you shoot as fast as you can, on "Balanced" and on "Performance".
+
 ## Mended while testing
 
 Nothing yet.

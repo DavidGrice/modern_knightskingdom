@@ -1,5 +1,6 @@
-// Where the blade of a weapon is, for those that have an element in it (quenched.ts): the part of the mould that is blade, the air
-// round it, and what flies off it. (The air round somebody who has been struck with one is made here too.)
+// Where the blade of a weapon is, or the head of a bolt or an arrow, for those that have an element in it (quenched.ts): the part of
+// the mould that is blade, the air round it, and what flies off it. (The air round somebody who has been struck with one is made
+// here too.)
 import * as THREE from 'three';
 import { loadedOnce } from '../loadCache';
 import { memoEach } from '../memo';
@@ -11,7 +12,12 @@ import { loadMould, type Mould } from './moulds';
  *  and `thick` to the front and the back of its middle, which is `off` to the side */
 interface Room { from: number; to: number; wide: number; thick: number; off?: number }
 /** ...and which triangles of the weapon are blade, by the least and the greatest of their corners */
-interface Blade extends Room { is: (low: THREE.Vector3, high: THREE.Vector3) => boolean }
+interface Blade extends Room {
+  is: (low: THREE.Vector3, high: THREE.Vector3) => boolean;
+  /** Of what does not stand upright in its mould: where its middle is, which way it points and to which side it is wide. All the
+   *  rest is said as if it stood there. */
+  lies?: { at: readonly [x: number, y: number, z: number]; up: readonly [x: number, y: number, z: number]; wide: readonly [x: number, y: number, z: number] };
+}
 
 export const BLADES: Partial<Record<Mould, Blade>> = {
   sword: { from: 5, to: 26, wide: 2.4, thick: 0.8, is: (_, high) => high.y > 20 },
@@ -19,6 +25,9 @@ export const BLADES: Partial<Record<Mould, Blade>> = {
   // the axe, the hook on its back and the point: all but the block that they sit in. (What shines most is the axe.)
   halberd: { from: 34, to: 53, wide: 5.6, thick: 0.6, off: 7, is: (low, high) => high.z > 5.5 || low.z < -2.5 || high.y > 47 },
   spear: { from: 26, to: 44, wide: 2.6, thick: 0.8, is: (_, high) => high.y > 27 },
+  // (the metal at the end of each: moulds.ts)
+  bolt: { from: -1.6, to: 1.6, wide: 1, thick: 0.5, is: (low) => low.z > 4.8, lies: { at: [0, 8.3, 6.4], up: [0, 0, 1], wide: [1, 0, 0] } },
+  arrow: { from: -2, to: 2, wide: 1.6, thick: 0.5, is: (low) => low.x > 7.9, lies: { at: [10, 4, 0], up: [1, 0, 0], wide: [0, 1, 0] } },
 };
 
 /** how far round it there is anything to see, in the same units */
@@ -83,8 +92,17 @@ const roundBlade = memoEach((mould: Mould) => roundIt(BLADES[mould]!));
 export type Drawn = Record<'face' | 'air' | 'motes', THREE.BufferGeometry>;
 export const loadBlade = async (mould: Mould): Promise<Drawn> => ({ face: await loadFace(mould), ...roundBlade(mould) });
 
-/** its middle, where its light comes from (metres) */
+/** its middle, where its light comes from (metres), in the frame that its air and its motes are in */
 export function middleOf(mould: Mould): [x: number, y: number, z: number] {
   const { from, to, off = 0 } = BLADES[mould]!;
   return [0, ((from + to) / 2) * UNIT, off * UNIT];
 }
+
+/** Where that frame is in the mould's own: nowhere else, for a blade that stands upright there. */
+export const frameOf = memoEach((mould: Mould): { position?: THREE.Vector3; quaternion?: THREE.Quaternion } => {
+  const { lies } = BLADES[mould]!;
+  if (!lies) return {};
+  const [at, up, wide] = [lies.at, lies.up, lies.wide].map((way) => new THREE.Vector3(...way));
+  const turned = new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(up, wide), up, wide);
+  return { position: at.multiplyScalar(UNIT), quaternion: new THREE.Quaternion().setFromRotationMatrix(turned) };
+});
