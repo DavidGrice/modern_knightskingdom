@@ -37,7 +37,7 @@ async function foe(kind: EnemyKind, more: Partial<EnemyData> = {}, clip = 'anim_
   await world?.unmount();
   useEnemyStore.getState().spawn(kind, 0, 0);
   const data = Object.assign(useEnemyStore.getState().enemies.at(-1)!, { ranged: false }, more), rig = bareRig(), onHorse = vi.fn();
-  world = await mountScene(createElement(EnemyFigure, { data, clip, cue: { n: 0, held: false }, ridePace: 0, rig, onReady: () => {}, onHorse }));
+  world = await mountScene(createElement(EnemyFigure, { data, clip, cue: { n: 0, held: false }, ridePace: 0, climbs: false, rig, onReady: () => {}, onHorse }));
   return { data, rig, onHorse };
 }
 const names = (grip: THREE.Object3D) => meshesOf(grip).map(({ name }) => name);

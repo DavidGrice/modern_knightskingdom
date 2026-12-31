@@ -37,7 +37,6 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 - A raid that is settled without you leaves out the raiders' ladders, the time they need to break a wall, your powder charges and your siege engines. (`directors/raidSettle.ts`, `garrisonBalance.ts`)
 - When a dragon swoops down on your home you hear Cedric's war cry, and the villager said to scream may live in a settlement far away. (`world/DragonSiegeController.tsx`)
 - When the walls you built round a claimed plot away from home stand some way out from the flag, the raiders who come for it appear inside them. (`plotRaiders.ts`)
-- A raider who comes up the ladder goes through the battlements of the wall, not over them. (`raiderLadder.ts`)
 - In a castle with the Great Hall, guards on their way to a post go through the stone for a few seconds, because the walkers' map takes the narrow ways between hall and walls for closed. (`nav/grid.ts`)
 - Two guards posted to the same tower or piece of wall stand in the same spot. (`guardPost.ts`)
 - *To be tried in play:* raids on a young settlement may be too hard for a weak player. (`settlementRaid.ts`)

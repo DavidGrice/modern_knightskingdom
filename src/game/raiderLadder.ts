@@ -33,10 +33,13 @@
 // instead of vanishing the instant its HP hits zero — the part the two
 // share is game/raiderProps.ts.
 import { useGameStore } from './store/gameStore';
+import { shapeOf } from './data/shapes';
+import { homeGroundY } from './ground';
 import { KEEP_SITE_ID, siteById, sitePost, siteSocketWorld } from './sites/sites';
 import { WALK_HIGH, WALK_LOW } from './navgrid';
-import { roomFor } from './solidGeometry';
+import { roomFor, topUnder } from './solidGeometry';
 import { solidsBy } from './solids';
+import { onTheWay, wayOf, type Corner, type WayUp } from './wayUp';
 import { exposeDebug } from '@/lib/debugHooks';
 
 const LADDER_MAX_HP = 22;
@@ -45,10 +48,14 @@ const LADDER_MAX_HP = 22;
 export const LADDER_RADIUS = 1.1;
 /** addendum #8: at most this many raiders climbing at once */
 export const MAX_CLIMBERS = 2;
+/** what the raiders bring is the player's own Siege Stair: a stone frame 2 m deep, with its wooden rungs on the face turned
+ *  away from the wall */
+export const STAIR = 'oc6096-5';
+/** how fast a raider climbs (metres a second): he is in more of a hurry than a guard */
+const CLIMB = 3;
 /** addendum #8: a second, queued climber waits this many seconds at the foot
- *  of the rungs before he starts, so the two are not at the same height on
- *  them. (They do still overlap: the first is then under a metre up, on the
- *  very spot — see ROADMAP.md's entry on the raiders' climb.) */
+ *  of the rungs before he starts, so that he has the first one's feet over
+ *  his head */
 export const CLIMBER_STAGGER = 0.6;
 /** how far out from the ground its piece of wall covers (siteSocketWorld's
  *  `across`) the ladder plants its middle: it is 2 m deep itself */
@@ -74,14 +81,32 @@ export const raiderLadderState = {
   /** which way a raider (and the ladder prop itself) faces while planted —
    *  straight into the wall it's leaning on */
   baseYaw: 0,
-  /** where a climbing raider ends up: the wall-walk itself */
-  topX: 0, topY: 0, topZ: 0,
+  /** the way up it: from the foot of its rungs over the battlements onto the wall-walk */
+  way: wayOf([{ x: 0, y: 0, z: 0 }], 0),
   /** mob ids (as strings) currently assigned a climb slot (addendum #8),
    *  capped at MAX_CLIMBERS — an entry is pruned once that raider dies or is
    *  removed (game/directors/raidDirector.ts's pruneLadderClimbers), or once
    *  its climb ends, over the top or off a fallen wall (game/enemyAi/climb.ts). */
   climbers: [] as string[],
 };
+
+/** in what steps the edge of a wall is looked for, how far out it may be from the gap of its battlements, and how far from it
+ *  somebody is who climbs up it (metres) */
+const STEP = 0.1, THICK = 1.6, CLEAR = 0.3;
+/** Up the rungs, over the ladder to the wall, up that to the top of its battlements, and over them, `(nx, nz)` being straight
+ *  out from the wall. */
+function overTheTop(foot: Corner, gap: Corner, nx: number, nz: number): WayUp {
+  const stair = foot.y + shapeOf(STAIR).top;
+  let sill = gap.y, edge = 0;
+  for (let out = 0; out <= THICK; out += STEP) {
+    const x = gap.x + nx * out, z = gap.z + nz * out, top = topUnder(solidsBy(null, x, z), x, z, 0, Infinity);
+    if (top < gap.y - STEP) break;
+    sill = Math.max(sill, top);
+    edge = out;
+  }
+  const over = Math.max(sill, stair), wall = { x: gap.x + nx * (edge + CLEAR), z: gap.z + nz * (edge + CLEAR) };
+  return wayOf([foot, { ...foot, y: stair }, { ...wall, y: stair }, { ...wall, y: over }, { ...gap, y: over }, { x: gap.x, y: gap.y, z: gap.z }], 5);
+}
 
 /** Where a ladder for the castle's piece of wall at `socketId` stands and comes from: before the gap of its battlements that a
  *  guard would be posted at (data/posts.ts), and up it one gets in there. Null for a piece that does not stand or has no
@@ -92,14 +117,12 @@ function ladderAt(socketId: string) {
   const { x: wx, z: wz, yaw, across: half } = siteSocketWorld(site, socketId)!;
   // straight out from the wall
   const nx = -Math.sin(yaw), nz = -Math.cos(yaw), out = half + LADDER_STANDOFF - ((post.x - wx) * nx + (post.z - wz) * nz);
+  const base = { baseX: post.x + nx * out, baseZ: post.z + nz * out, baseYaw: yaw + Math.PI }; // faces back into the wall it leans on
+  const foot = ladderFoot({ x: 0, z: 0 }, base);
   return {
+    ...base,
     targetSocketId: socketId,
-    baseX: post.x + nx * out,
-    baseZ: post.z + nz * out,
-    baseYaw: yaw + Math.PI, // faces back into the wall it leans on
-    topX: post.x,
-    topY: post.y,
-    topZ: post.z,
+    way: overTheTop({ ...foot, y: homeGroundY(foot.x, foot.z) }, post, nx, nz),
     x: post.x + nx * (out + LADDER_APPROACH_DIST),
     z: post.z + nz * (out + LADDER_APPROACH_DIST),
   };
@@ -116,7 +139,7 @@ const LADDER_ROOM = 1, CLIMBER_ROOM = 0.5;
 const isFree = (x: number, z: number, r: number): boolean => roomFor(solidsBy(null, x, z), [], x, z, { r, low: WALK_LOW, high: WALK_HIGH });
 /** Whether nothing the player has built stands where one gets on the ladder. */
 export function footIsFree(ladder: Pick<typeof raiderLadderState, 'baseX' | 'baseZ' | 'baseYaw'> = raiderLadderState): boolean {
-  const { x, z } = ladderFoot(_foot, undefined, ladder);
+  const { x, z } = ladderFoot(_foot, ladder);
   return isFree(x, z, CLIMBER_ROOM);
 }
 /** Whether there is a wall-walk at a socket of the castle, and room before it for a ladder and whoever climbs it. */
@@ -128,69 +151,27 @@ export function takesLadder(socketId: string): boolean {
 // ---- the climb: where a raider on the ladder is (game/enemyAi/climb.ts's 'climbing'
 // state moves him by this; who climbs, and what becomes of him, is its) ----
 
-/** stage one: up the rungs — x/z hold at the foot of the rungs, only y rises */
-export const CLIMB_STAGE1_S = 1.4;
-/** stage two: the final haul over the parapet (addendum #5) — x/z moves from
- *  the rungs onto the walkway itself while y finishes the last PULL_UP metres */
-export const CLIMB_STAGE2_S = 0.5;
-/** mirrors game/interaction/climb.ts's own PULL_UP constant (kept independent rather
- *  than imported, so the raiders' climb isn't coupled to the player's) */
-export const CLIMB_PULL_UP = 1.4;
-/** How far out from the ladder's middle a raider stands to climb it. The
- *  Siege Stair is a stone frame 2 m deep with its wooden rungs on the face
- *  turned away from the wall — a metre from the middle — and he stands a
- *  body's half-depth clear of them. Until the ladder was drawn (2026-10-08)
- *  nobody could see that he climbed at its middle: inside the frame, up
- *  through its cross-beams. */
+/** How far out from the ladder's middle a raider stands to climb it: a body's half-depth clear of its rungs. */
 export const LADDER_RUNG_REACH = 1.25;
+const _foot = { x: 0, z: 0 };
 
 /** The foot of the rungs: where a raider waits his turn, and where he goes
  *  up. `baseYaw` faces the wall and yaw 0 looks down -Z, so (sin, cos) of it
  *  points back out from the wall. */
 export function ladderFoot(
-  out: { x: number; z: number }, reach = LADDER_RUNG_REACH,
+  out: { x: number; z: number },
   { baseX, baseZ, baseYaw }: Pick<typeof raiderLadderState, 'baseX' | 'baseZ' | 'baseYaw'> = raiderLadderState,
 ): { x: number; z: number } {
-  out.x = baseX + Math.sin(baseYaw) * reach;
-  out.z = baseZ + Math.cos(baseYaw) * reach;
+  out.x = baseX + Math.sin(baseYaw) * LADDER_RUNG_REACH;
+  out.z = baseZ + Math.cos(baseYaw) * LADDER_RUNG_REACH;
   return out;
 }
 
-export interface ClimbPose {
-  x: number;
-  y: number;
-  z: number;
-  /** over the top: he stands on the wall-walk, and the climb is done */
-  over: boolean;
-}
-
-/** climbPose's own scratch for the foot of the rungs */
-const _foot = { x: 0, z: 0 };
-
-/** Where a raider is `climbT` seconds into his climb, from the ground height
- *  at the foot of the rungs: waiting his turn there while `climbT` is still
- *  negative (addendum #8's staggered queue), then up the rungs, then hauled
- *  over onto the walk. Written into `out`, which is handed back. */
-export function climbPose(climbT: number, groundY: number, out: ClimbPose, reach = LADDER_RUNG_REACH): ClimbPose {
-  const l = raiderLadderState;
-  const { x: footX, z: footZ } = ladderFoot(_foot, reach);
-  const riseTopY = l.topY - CLIMB_PULL_UP;
-  out.over = false;
-  if (climbT < 0) {
-    out.x = footX; out.y = groundY; out.z = footZ;
-  } else if (climbT < CLIMB_STAGE1_S) {
-    const t = climbT / CLIMB_STAGE1_S;
-    out.x = footX; out.y = (1 - t) * groundY + t * riseTopY; out.z = footZ;
-  } else if (climbT < CLIMB_STAGE1_S + CLIMB_STAGE2_S) {
-    const t = (climbT - CLIMB_STAGE1_S) / CLIMB_STAGE2_S;
-    out.x = (1 - t) * footX + t * l.topX;
-    out.y = (1 - t) * riseTopY + t * l.topY;
-    out.z = (1 - t) * footZ + t * l.topZ;
-  } else {
-    out.x = l.topX; out.y = l.topY; out.z = l.topZ;
-    out.over = true;
-  }
-  return out;
+/** Where a raider is `climbT` seconds into his climb, and whether he is `over` the top, on the wall-walk: while that is
+ *  negative he waits his turn at the foot of the rungs. */
+export function climbPose(climbT: number): Corner & { over: boolean } {
+  const { way } = raiderLadderState, gone = Math.max(0, climbT * CLIMB), { x, y, z } = onTheWay(way, gone, true);
+  return { x, y, z, over: gone >= way.long };
 }
 
 exposeDebug('__kkLadder', raiderLadderState);

@@ -60,6 +60,7 @@ function Enemy({ data }: { data: EnemyData }) {
   // updates it for a rider alone).
   const pace = useRef({ x: data.mob.x, z: data.mob.z, v: -1 });
   const [ridePace, setRidePace] = useState(0);
+  const [climbs, setClimbs] = useState(false);
   const remove = useEnemyStore((s) => s.remove);
   // Wave 18 #5 bugfix: THIS enemy's own home-ness, not the player's current
   // `st.destination` — Enemies() now keeps home enemies mounted even while
@@ -75,7 +76,10 @@ function Enemy({ data }: { data: EnemyData }) {
   useEffect(() => () => unregisterHitbox(String(data.id)), [data.id]);
   const speed = speedOf(data);
 
-  useWorldFrame((_, dt) => stepEnemy({ data, group, rigRef, scatter, path, clip, setClip, cue, setCue, pace, setRidePace, remove, enemyAtHome, speed }, dt));
+  useWorldFrame((_, dt) => {
+    stepEnemy({ data, group, rigRef, scatter, path, clip, setClip, cue, setCue, pace, setRidePace, remove, enemyAtHome, speed }, dt);
+    setClimbs(data.mob.state === 'climbing');
+  });
 
   return (
     <group ref={group} position={mountedAt}>
@@ -84,6 +88,7 @@ function Enemy({ data }: { data: EnemyData }) {
         clip={clip}
         cue={cue}
         ridePace={ridePace}
+        climbs={climbs}
         rig={rig}
         onReady={(r) => {
           rigRef.current = r;

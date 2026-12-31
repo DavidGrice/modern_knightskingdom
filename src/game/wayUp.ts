@@ -32,7 +32,8 @@ const HIGH = 1;
 /** a way behind him, to his right, to his left and before him, in steps */
 const WAYS = [[0, 1], [1, 0], [-1, 0], [0, -1]] as const;
 
-function wayOf(corners: readonly Corner[], walk: number): WayUp {
+/** The way along `corners`, of which so many, up to the first on the walk, are climbed. */
+export function wayOf(corners: readonly Corner[], walk: number): WayUp {
   const at = [0];
   for (let i = 1; i < corners.length; i++) {
     const a = corners[i - 1], b = corners[i];

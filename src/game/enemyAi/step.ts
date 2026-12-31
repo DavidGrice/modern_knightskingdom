@@ -29,13 +29,14 @@ import { haulOf, gotAway } from '@/game/plunder';
 import { distToPlayer, guardOnMyWall, keepInReach, markFor, nearestFighter, nearestGuard, stillStands, storeFor, tamInReach, type KeepPiece } from './targeting';
 import { closeIn, dropStaleDraw, engage, rangedProfileOf, reachOf, swingAt, swingOf, swungInStance, type Draw } from './engage';
 import { batterKeep, blowAtGuard, blowAtTam, blowAtVillager, fireAtPlayer, leaveTheStore, takeFromStore } from './blows';
+import { climbPose } from '../raiderLadder';
 import { workEngine } from './siegeEngine';
 import { sought } from './sought';
 import {
   breaksAndRuns, escape, flank, flee, keepToLand, makePathStep, noticesWithin, paceOf, plotToReach, raidsGoal, shoulderApart,
   lieInWait, walkIn, walkedIn, wander, FLEE_GONE,
 } from './movement';
-import { CLIMB_RANGE, climb, holdBattlement, ladderPull, poseOnLadder, takeTheLadder, walkwayStands } from './climb';
+import { CLIMB_RANGE, climb, holdBattlement, ladderPull, takeTheLadder, walkwayStands } from './climb';
 
 export type { EnemyFrame } from './frame';
 
@@ -455,7 +456,7 @@ export function stepEnemy(f: EnemyFrame, dt: number): void {
   // him for as long as build mode lasted.
   stand(g, m,
     m.elevated ? (m.postY ?? 0)
-      : m.state === 'climbing' ? poseOnLadder(m.climbT ?? 0).y
+      : m.state === 'climbing' ? climbPose(m.climbT ?? 0).y
       : feetOn(f, dt));
 
   // (who holds a battlement stands still on it, who waits at a door before that, and who gets no farther where he is)
