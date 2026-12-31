@@ -10,6 +10,7 @@ import { goodsWords, ITEMS } from '../../data/items';
 import { isLoose, looseIn } from '../../deeps/loose';
 import { worldEnv } from '../../env';
 import type { ItemId } from '../../types';
+import type { Goods } from '../../wilds/finds';
 import { RIDDLES, type RiddleId } from '../../wilds/field/riddles';
 import { drawingOf } from '../../crafting/drawings';
 import type { SliceCreator } from './types';
@@ -41,6 +42,8 @@ export interface PlacesSlice {
   endChess: (winner: Side | null) => void;
   /** they have solved a riddle of the First Builders' Field */
   solveRiddle: (id: RiddleId) => void;
+  /** they take what lies hidden somewhere in a wild place: `found` says where, before what it is */
+  takeFind: (key: string, goods: Goods, found: string) => void;
 }
 
 export const createPlacesSlice: SliceCreator<PlacesSlice> = (set, get) => ({
@@ -86,6 +89,15 @@ export const createPlacesSlice: SliceCreator<PlacesSlice> = (set, get) => ({
     if (isLast) recordEvent('riddlesSolved');
     audio.play('treasure', 0.7);
     notify(isLast ? `All three riddles are solved! The First Builders left you ${goodsWords(prize)}.` : `The stone moves aside! Under it lies ${goodsWords(prize)}.`, isLast, 'stone');
+  },
+
+  takeFind: (key, goods, found) => {
+    const { places, addItems, notify } = get();
+    if (places.taken[key] === worldEnv.dayCount) return;
+    set({ places: { ...places, taken: { ...places.taken, [key]: worldEnv.dayCount } }, dirty: true });
+    addItems(goods, 'gather');
+    audio.play('treasure', 0.6);
+    notify(`${found} ${goodsWords(goods)}.`, false, 'sack');
   },
 
   beginChess: (side, against) => set({ places: { ...get().places, chess: { side, against, moves: '' } }, dirty: true }),

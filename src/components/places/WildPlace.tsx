@@ -23,11 +23,12 @@ import { COUNTRY } from '../world/grass';
 import { InstancedProp } from '../world/InstancedProps';
 import { useRippleTexture } from '../world/useRippleTexture';
 import { useWorldFrame } from '../world/useWorldFrame';
+import MoorLights from './MoorLights';
 import SolvedTables from './SolvedTables';
 import Water from './Water';
 
 /** what else there is in one of them that no other has */
-const BESIDES: Partial<Record<RealmPlace, ComponentType>> = { 'builders-field': SolvedTables };
+const BESIDES: Partial<Record<RealmPlace, ComponentType>> = { 'builders-field': SolvedTables, 'barrow-moor': MoorLights };
 
 function Ground({ place, to }: { place: RealmPlace; to?: Ref<THREE.Group> }) {
   const ground = useMemo(() => geometryOf(wildGround(place)), [place]);

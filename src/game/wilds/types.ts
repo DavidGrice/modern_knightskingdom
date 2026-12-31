@@ -51,7 +51,7 @@ export interface WildPlace {
   /** a side of the squares that its ground is made of (metres; a whole number of them goes into the country's 4) */
   fine: 1 | 2 | 4;
   /** all that is laid of bricks. Worked out when somebody first asks */
-  bricks: () => readonly Brick[];
+  bricks: (groundY: Heights) => readonly Brick[];
   /** those of them that are to be seen from afar, when the rest is not there yet: few, and high */
   landmarks?: () => readonly Brick[];
   giants?: (groundY: Heights) => readonly Giant[];

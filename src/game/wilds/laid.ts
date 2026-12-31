@@ -4,7 +4,7 @@ import type { RealmPlace } from '../realm/plan';
 import { wildPlace } from '.';
 import { wildY } from './land';
 
-export const bricksOf = memoEach((place: RealmPlace) => wildPlace(place)!.bricks());
+export const bricksOf = memoEach((place: RealmPlace) => wildPlace(place)!.bricks((x, z) => wildY(place, x, z)));
 export const landmarksOf = memoEach((place: RealmPlace) => wildPlace(place)!.landmarks?.() ?? []);
 export const giantsOf = memoEach((place: RealmPlace) => wildPlace(place)!.giants?.((x, z) => wildY(place, x, z)) ?? []);
 export const treesOf = memoEach((place: RealmPlace) => {

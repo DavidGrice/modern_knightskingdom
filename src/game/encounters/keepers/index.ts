@@ -18,10 +18,11 @@ import { openTalk, sayings } from '../talk';
 import type { Folk, Spot } from '../types';
 import { IN_THE_DEEPS } from './deeps';
 import { IN_THE_FIELD } from './field';
+import { ON_THE_MOOR } from './moor';
 import { IN_THE_GARDENS } from './gardens';
 import type { Keeper, Stop } from './types';
 
-export const KEEPERS: Readonly<Record<string, readonly Keeper[]>> = { 'queens-gardens': IN_THE_GARDENS, 'jewel-deeps': IN_THE_DEEPS, 'builders-field': IN_THE_FIELD };
+export const KEEPERS: Readonly<Record<string, readonly Keeper[]>> = { 'queens-gardens': IN_THE_GARDENS, 'jewel-deeps': IN_THE_DEEPS, 'builders-field': IN_THE_FIELD, 'barrow-moor': ON_THE_MOOR };
 export const isKept = (world: string | null): world is string => world !== null && world in KEEPERS;
 
 /** one of them who is there: `stop`, the last of their round that they came to, and how long until they do something again */

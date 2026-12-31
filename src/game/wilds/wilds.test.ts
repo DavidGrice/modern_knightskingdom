@@ -58,7 +58,7 @@ describe.each(WILD_PLACES)('%s', (place) => {
   });
 
   it('keeps its trees off its bricks and within its square', () => {
-    const { tall, low } = treesOf(place), box = boxOf(LOTS[place]), solids = bricksSolidIn(place, 1, { maze: -1, thanked: -1, dug: {}, chess: null, beaten: [], riddles: [] });
+    const { tall, low } = treesOf(place), box = boxOf(LOTS[place]), solids = bricksSolidIn(place, 1, { maze: -1, thanked: -1, dug: {}, chess: null, beaten: [], riddles: [], taken: {} });
     expect(ROAD_HALF).toBeGreaterThan(1);
     for (const { x, y, z } of [...tall, ...low]) {
       expect(Math.min(ox + x - box.x0, box.x1 - ox - x, oz + z - box.z0, box.z1 - oz - z)).toBeGreaterThan(8);

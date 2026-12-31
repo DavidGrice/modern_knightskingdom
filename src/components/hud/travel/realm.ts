@@ -33,6 +33,7 @@ export const SPOTS: Readonly<Record<string, Spot>> = {
   'template-07': { at: lot('template-07'), mark: 'pick' }, 'template-08': { at: lot('template-08'), mark: 'eye' },
   'queens-gardens': { at: lot('queens-gardens'), mark: 'flower' }, 'jewel-deeps': { at: lot('jewel-deeps'), mark: 'jewel' },
   'builders-field': { at: lot('builders-field'), mark: 'stone' },
+  'barrow-moor': { at: lot('barrow-moor'), mark: 'moon' },
   dungeon: { at: [-84.5, 48.5], mark: 'key' }, arena: { at: [-35.5, -58], mark: 'skull' },
   'challenge-1': { at: [21, 12], mark: 'flag', no: 1 }, 'challenge-2': { at: [22, -14], mark: 'flag', no: 2 }, 'challenge-3': { at: [42, 13], mark: 'flag', no: 3 },
   'challenge-4': { at: [43, -11], mark: 'flag', no: 4 }, 'challenge-5': { at: [68.5, 22], mark: 'flag', no: 5 }, 'challenge-6': { at: [64.5, -8], mark: 'flag', no: 6 },

@@ -20,4 +20,5 @@ export const beforeGate = ({ x, z, yaw }: ChallengeGate): { x: number; z: number
  *  by the travel map goes home. */
 let cameBy: string | null = null;
 export const comeBy = (ground: string | null): void => { cameBy = ground; };
+export const cameByIt = (ground: string): boolean => cameBy === ground;
 export const wayBack = (ground: string | null): ChallengeGate | undefined => (ground !== null && ground === cameBy ? challengeGateOf(ground) : undefined);

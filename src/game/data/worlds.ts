@@ -153,6 +153,12 @@ export const OWN_DESTINATIONS: readonly (WorldDestination & { arrival: Place })[
     thumb: '', model: '', ...lotted('builders-field'), radius: 160, arrival: wildPlace('builders-field')!.arrival,
     loot: { stone: 8 }, lootText: 'You pick up a few good stones among the giant bricks (+8 stone).',
   },
+  {
+    id: 'barrow-moor', name: 'The Barrow Moor',
+    blurb: 'Mist, black pools, and an abbey that has lost its roof. Behind it is the door of the Crypt. By night there are lights out there.',
+    thumb: '', model: '', ...lotted('barrow-moor'), radius: 190, arrival: wildPlace('barrow-moor')!.arrival, ambience: 'ruins',
+    loot: { herb: 6 }, lootText: 'You find herbs that only grow on a moor (+6 herbs).',
+  },
 ];
 const OWN = new Set(OWN_DESTINATIONS.map(({ id }) => id));
 /** whether `destination` is one of those */

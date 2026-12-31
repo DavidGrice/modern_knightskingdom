@@ -9,9 +9,36 @@ import { navBlocked } from '@/game/navgrid';
 import { WORLD_HALF } from '@/game/data/world';
 import { roadEntry } from '@/game/data/road';
 import { insideWalls } from '@/game/fort';
+import { LOTS } from '@/game/realm/plan';
+import { STUD } from '@/game/wilds/helpers';
+import { GRAVES } from '@/game/wilds/moor/plan';
+import { pick } from '@/lib/rng';
 import type { Counter, Spawn } from './types';
 
+/** On the Barrow Moor the dead get up out of the abbey's graves by night, as long as somebody is about there: no more than so many at once,
+ *  each between so many metres from the player, and the next one after so many seconds. */
+const MOOR = 'barrow-moor', AT_ONCE = 5, OUT_OF = [9, 46] as const, NEXT = [5, 11] as const;
+const between = ([least, most]: readonly [number, number]): number => least + Math.random() * (most - least);
+function theDeadOfTheMoor(list: EnemyData[], spawn: Spawn, skelTimer: Counter): void {
+  const up = list.filter((e) => e.kind === 'skeleton' && e.world === MOOR && e.mob.state !== 'dying');
+  if (worldEnv.night <= 0.62) {
+    for (const e of up) Object.assign(e.mob, { state: 'dying', dieT: 0 });
+    return;
+  }
+  if ((skelTimer.current -= 1) > 0 || up.length >= AT_ONCE) return;
+  const { x: ox, z: oz } = LOTS[MOOR], open = GRAVES.map(({ x, z }) => ({ x: ox + x * STUD, z: oz + (z + 3) * STUD })).filter(({ x, z }) => {
+    const far = Math.hypot(x - playerState.x, z - playerState.z);
+    return far > OUT_OF[0] && far < OUT_OF[1];
+  });
+  if (!open.length) return;
+  skelTimer.current = between(NEXT);
+  const { x, z } = pick(open);
+  spawn('skeleton', x, z);
+  audio.playAt('skeleton', x, z, 0.7);
+}
+
 export function nightSkeletonDirector(st: GameState, list: EnemyData[], spawn: Spawn, skelTimer: Counter): void {
+  if (st.destination === MOOR) theDeadOfTheMoor(list, spawn, skelTimer);
   // skeletons rise at night NEAR THE PLAYER, crumble at dawn — spawn
   // position is anchored to playerState.x/z itself (see below), which is
   // only meaningful while the player is actually standing at the

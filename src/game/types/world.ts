@@ -455,6 +455,8 @@ export interface PlacesMemory {
   beaten: Strength[];
   /** the riddles of the First Builders' Field that they have solved */
   riddles: RiddleId[];
+  /** the day on which they last took each of the things that lie hidden in the wild places (wilds/finds.ts) */
+  taken: Record<string, number>;
 }
 
 /** A game of the player's on the living chessboard (chess/match.ts): on which side they are, how well he plays, and its moves so far,
