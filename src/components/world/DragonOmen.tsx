@@ -204,7 +204,7 @@ export default function DragonOmen() {
   const [active, setActive] = useState(false);
   const lastNightChecked = useRef(-1);
 
-  // G-04 · the game screen coming down (the pause menu's Options or Stats) takes the flight with it, and onDone never
+  // G-04 · the world coming down (one leaves the game, or it has failed) takes the flight with it, and onDone never
   // runs: the sky it held would hold off every major event (game/majorEvents.ts) for the rest of the session. It mounts
   // and unmounts with the dragon sieges (GameWorld.tsx), so the sky is clear of all of them by then.
   useEffect(() => () => { dragonAir.busy = false; }, []);

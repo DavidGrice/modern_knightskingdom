@@ -7,6 +7,7 @@ General rules: [interface.md](interface.md).
 - A screen says who stands there with `useKnightAtTheDoor(knight)` (`components/door/knight.ts`).
 - Choosing faces, prints and colors: `components/character/looks/`. The names and sets of colors: `src/game/data/colours.ts`.
 - The road through the ranks: `nextRank(total, quests, captures)` in `src/game/data/ranks.ts`.
+- What is opened out of the game (the options, the deeds, the help) lies over it: `App.tsx` keeps `GameScreen` mounted as long as the game is on the stack, and hands it `covered`. Covered, the game is paused, out of sight and out of reach (`inert`), and hears no key; it goes on as it was left. So whatever a setting changes must take hold while the world stands: nothing is made anew after the options.
 - Pause, "not saved" and "the world has faltered" are in `components/stacks/pause/`. A dark veil lies over the world behind them, the same in every style. The app's own error pages: `src/app/error.tsx` and `global-error.tsx`. Next's development overlay covers these, so look at them in a production build.
 - A gamepad finds what it can press by the class names `pause-overlay`, `game-window` and `talk` (`components/fps/GamepadMenuController.tsx`). A card or window without one of them cannot be used with a pad.
-- Tests of whole screens: `create.test.ts`, `deeds.test.ts`, `pause.test.ts`, and `App.test.ts` for the whole app without the game's screen.
+- Tests of whole screens: `create.test.ts`, `deeds.test.ts`, `pause.test.ts`, `App.test.ts` for the whole app without the game's screen, and `App.game.test.ts` for what lies over the game.

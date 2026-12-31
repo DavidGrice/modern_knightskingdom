@@ -7,9 +7,8 @@
 // worldFailed, so a frozen world never writes over the last good save) is one clearTimeout plus a flag that keeps a
 // try still in flight from arming another.
 //
-// F-08b · how many tries in a row have failed, and why the last did, are module state — not the game screen's, which
-// the pause menu's Options and Help replace (App.tsx draws one screen at a time): back in the game, the chip is still
-// up and the backoff goes on where it was. A session start forgets both, as it does the raid directors' (wave 62.1).
+// F-08b · how many tries in a row have failed, and why the last did, are module state — not the game screen's: whatever
+// takes that down, the chip is up again after it and the backoff goes on where it was. A session start forgets both, as it does the raid directors' (wave 62.1).
 import type { SaveOutcome } from '@/lib/save';
 import { logError } from '@/lib/errorLog';
 import { onSessionReset } from './store/sessionHooks';

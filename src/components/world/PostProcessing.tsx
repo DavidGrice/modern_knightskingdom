@@ -122,7 +122,7 @@ function useContextLossRecovery(gl: THREE.WebGLRenderer) {
 export default function PostProcessing() {
   const aaMode = useAppStore((s) => s.settings.aaMode);
   const wetEligible = useAppStore((s) => GRAPHICS_PROFILES[s.settings.graphicsQuality].wetPostProcess);
-  const { gl, scene, camera, size } = useThree();
+  const { gl, scene, camera, size, viewport: { dpr } } = useThree();
   useEffect(() => {
     exposeDebug('__kkgl', gl);
   }, [gl]);
@@ -232,7 +232,8 @@ export default function PostProcessing() {
   }, [gl, scene, camera, aaMode, wetEligible]);
 
   // Resize/pixel-ratio sync — useLayoutEffect so a mid-resize frame never
-  // renders through a stale-sized composer.
+  // renders through a stale-sized composer. (The pixel ratio changes with
+  // the quality, which can be picked while the world stands.)
   useLayoutEffect(() => {
     const composer = composerRef.current;
     if (!composer) return;
@@ -242,7 +243,7 @@ export default function PostProcessing() {
     if (fxaaPassRef.current) {
       fxaaPassRef.current.material.uniforms.resolution.value.set(1 / (size.width * pr), 1 / (size.height * pr));
     }
-  }, [size.width, size.height, aaMode, gl]);
+  }, [size.width, size.height, dpr, aaMode, gl]);
 
   // The light round the marked foes, over the finished picture whatever has been made of that: it is no part of the world,
   // and neither rain nor the hour takes anything from it.

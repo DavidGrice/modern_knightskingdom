@@ -240,7 +240,7 @@ export default function DragonSiegeController({ config: cfg }: { config: DragonS
     });
   }, [active, cfg.debugKey]);
 
-  // G-04 · the pause menu's Options and Stats take the whole game screen down, and this with it: end() never runs, and
+  // G-04 · the world comes down in the middle of a siege, when one leaves the game or it has failed: end() never runs, and
   // a dragon left busy would hold off every major event (game/majorEvents.ts), raids included, for the rest of the
   // session — left hostile, every villager would flee from it. Its flight is gone with the runner; so is the siege.
   useEffect(() => () => { cfg.air.busy = false; cfg.air.hostile = false; cfg.air.hit = null; }, [cfg.air]);
