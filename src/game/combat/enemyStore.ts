@@ -16,6 +16,7 @@ import { byWorld } from '../byWorld';
 import { crewSpot, newEngine } from '../engines';
 import type { FoesEngine } from '../foesEngines';
 import { groundYIn } from '../ground';
+import { keepSetUp, setUp } from '../setUpEngines';
 import { capital } from '@/lib/words';
 
 interface EnemyMob {
@@ -291,14 +292,21 @@ export const useEnemyStore = create<EnemyStore>((set, get) => ({
     if (kind === 'siegeCrew') {
       // what is set up there is his engine, and he stands where its crew does
       e.engine = newEngine('oc6096-3', { x, y: groundYIn(e.world, x, z), z }, e.mob.yaw);
+      setUp({ id: e.id, engine: e.engine, world: e.world });
       const post = crewSpot(e.engine)!;
       Object.assign(e.mob, { x: post.x, z: post.z, homeX: post.x, homeZ: post.z });
     }
     set({ enemies: [...get().enemies, e] });
   },
   remove: (id) => set({ enemies: get().enemies.filter((e) => e.id !== id) }),
-  clear: () => set({ enemies: [] }),
-  removeByWorld: (world) => set({ enemies: get().enemies.filter((e) => (e.world ?? null) !== world) }),
+  clear: () => {
+    set({ enemies: [] });
+    keepSetUp(() => false);
+  },
+  removeByWorld: (world) => {
+    set({ enemies: get().enemies.filter((e) => (e.world ?? null) !== world) });
+    keepSetUp((one) => one.world !== world);
+  },
 }));
 
 const foesByWorld = byWorld<EnemyData>();

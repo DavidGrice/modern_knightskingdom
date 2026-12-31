@@ -5,7 +5,6 @@
 import type { EnemyData } from '@/game/combat';
 import type { GameState } from '@/game/store/gameStore';
 import { crewSpot } from '@/game/engines';
-import { yawTo } from '@/game/facing';
 import { takeAim, throwAtMark, type FoesEngine } from '@/game/foesEngines';
 import { wrapAngle } from '@/lib/math';
 import { swingAt } from './engage';
@@ -16,15 +15,21 @@ const LOADING = 7;
 /** this near to his place at it he is there (metres) */
 const THERE = 0.02;
 
-/** one frame of his work; `pace` is how fast he goes */
-export function workEngine({ mob: m }: EnemyData, engine: FoesEngine, st: GameState, dt: number, pace: number): void {
+/** farther from it than this he goes round what stands in between, and that is his engine as often as not (metres) */
+const CLOSE_BY = 1.5;
+
+/** one frame of his work; `pace` is how fast he goes, and `way` which way round to a spot */
+export function workEngine(
+  { mob: m }: EnemyData, engine: FoesEngine, st: GameState, dt: number, pace: number, way: (x: number, z: number) => { nx: number; nz: number },
+): void {
   const points = takeAim(engine, st, m.attackCd, dt);
   // he keeps with it, looking where it points; and on his way back to it, where he goes
   const post = crewSpot(engine)!, away = Math.hypot(post.x - m.x, post.z - m.z), step = pace * dt;
-  m.yaw += wrapAngle((away > step ? yawTo(m, post) : engine.yaw) - m.yaw) * Math.min(1, dt * 6);
+  const { nx, nz } = away > CLOSE_BY ? way(post.x, post.z) : { nx: (post.x - m.x) / (away || 1), nz: (post.z - m.z) / (away || 1) };
+  m.yaw += wrapAngle((away > step ? Math.atan2(-nx, -nz) : engine.yaw) - m.yaw) * Math.min(1, dt * 6);
   if (away > step) {
-    m.x += ((post.x - m.x) / away) * step;
-    m.z += ((post.z - m.z) / away) * step;
+    m.x += nx * step;
+    m.z += nz * step;
   } else Object.assign(m, { x: post.x, z: post.z });
   if (away > THERE || (engine.mark && !points)) {
     m.state = 'wander';

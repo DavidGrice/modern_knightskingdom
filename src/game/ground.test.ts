@@ -62,6 +62,21 @@ describe('the place being visited', () => {
     expect([visitedGroundAt(0, 3), sampleTemplateGroundY(100, 0), sampleTemplateGroundY(0, 3)]).toEqual([null, 40, 6]);
   });
 
+  it("a shot stops at the Battle Dome's floor, where that lies over the slope; and in no other world is it there", () => {
+    const { x, z, radius } = BATTLE_DOME, steep = plate(x, 10, z, 100, 0.2), down = (region: string, at: number, to = 0) => {
+      const t = groundOnTheWay(region, at, 20, z, at, to, z);
+      return t === null ? null : +(20 - t * (20 - to)).toFixed(2);
+    };
+    mountGround(STORM_WORLD, steep);
+    const west = x - radius + 1, east = x + radius - 1, out = x - radius - 5;
+    // (the ground falls to the west, under the floor, and rises over it to the east)
+    expect([down(STORM_WORLD, west), down(STORM_WORLD, x), down(STORM_WORLD, east), down(STORM_WORLD, out)])
+      .toEqual([10.03, 10.03, +(10 + (radius - 1) * 0.2).toFixed(2), +(10 - (radius + 5) * 0.2).toFixed(2)]);
+    expect(down(STORM_WORLD, west, 11)).toBeNull();
+    mountGround('template-05', steep);
+    expect(down('template-05', west)).toBe(+(10 - (radius - 1) * 0.2).toFixed(2));
+  });
+
   it("the Battle Dome's floor is level at the height of its middle, on a slope that falls away under it", () => {
     mountGround(STORM_WORLD, plate(BATTLE_DOME.x, 10, BATTLE_DOME.z, 100, 0.2));
     const low = BATTLE_DOME.x - BATTLE_DOME.radius + 1;

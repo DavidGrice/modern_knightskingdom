@@ -395,7 +395,7 @@ export function stepEnemy(f: EnemyFrame, dt: number): void {
       else closeIn(m, dt, () => flank(pathStep(goal.x, goal.z), data, goal), paceOf(data, speed, d));
     } else if (data.engine) {
       // a crew's man chases nobody, and never wanders off
-      workEngine(data, data.engine, st, dt, speed);
+      workEngine(data, data.engine, st, dt, speed, pathStep);
     } else if (plot) {
       // F-19 · sent at a claimed plot (plotRaiders.ts), nobody near to fight: on to its flag
       closeIn(m, dt, () => flank(pathStep(plot.x, plot.z), data, plot), paceOf(data, speed, plot.d));

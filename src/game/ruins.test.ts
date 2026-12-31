@@ -128,7 +128,7 @@ describe('a raid leaves ruins', () => {
     useGameStore.setState({ buildingHp: { h1: 20 } });
     const engine = newEngine('oc6096-4', { x: 0, y: 0, z: 0 }, yawTo({ x: 0, z: 0 }, { x: 5, z: 5 }));
     const crew = { id: 1, kind: 'siegeCrew', engine, mob: { ...crewSpot(engine), yaw: engine.yaw, attackCd: 0 } } as unknown as EnemyData;
-    workEngine(crew, engine, game(), 1 / 60, 2.7);
+    workEngine(crew, engine, game(), 1 / 60, 2.7, () => ({ nx: 0, nz: 0 }));
     expect(state('h1')).toEqual(['stable', 1, false, null, 20]); // (its stone is on its way)
     comeDown(() => { now += 1000 / 60; });
     expect(state('h1')).toEqual(['stable', 0, true, 'stable', null]);

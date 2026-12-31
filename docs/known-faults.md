@@ -30,7 +30,6 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 - When you stand in a stall of the stable, raiders mostly break the stable down to get at you, although the stall is open to the front. (`nav/grid.ts`)
 - At home, swords reach a raider up on the wall from its foot: those of villagers who fight. (`ai/actions/meleeEngage.ts`, `bladeReaches` in `game/hitbox.ts`)
 - Villagers who fight stay some seconds beside an enemy who has fallen before they turn to the next. (`ai/actions/meleeEngage.ts`)
-- Shots fly through an enemy crew's engine, and it vanishes the moment its man falls. They do not know the raised floor of the Battle Dome either. (`game/solids.ts`, `game/ground.ts`)
 - A rally point called while you look at a house lands behind it. (`data/defenderOrders.ts`)
 - A guard who is given another trade keeps his weapon, and you cannot get it back until he is a guard again. (`slices/villagerSlice.ts`)
 - While you travel, a raid at home can go on without end if your only guards stand on walls and the raiders keep out of their reach. (`directors/raidDirector.ts`)

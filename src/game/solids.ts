@@ -3,8 +3,8 @@
 //
 // There is one list to a world, and everybody goes by it: the player (playerPhysics/), the walkers' grid (nav/grid.ts),
 // shots and looks (nav/lineOfSight.ts), the raiders before a wall (enemyAi/movement.ts). It holds what is drawn there, each
-// thing where and how it is drawn: the pieces that are placed, those a castle has on its sockets, what stands about, and
-// what a world has of its own. So an arch is an arch to all of them, and a breach is a way in.
+// thing where and how it is drawn: the pieces that are placed, those a castle has on its sockets, what stands about, the
+// engines that foes have set up, and what a world has of its own. So an arch is an arch to all of them, and a breach is a way in.
 //
 // Let through by all of them is a piece that is still being built, the plate a keep is founded on, and the cart the player
 // has along with them. The trees and the rocks have a list of their own: the player is stopped by them as by everything
@@ -25,6 +25,7 @@ import { BUILDABLE_BY_ID, standsAt } from './data/buildables';
 import { isLaid, isMade, LAID, MADE, MODELS, type MadeName, type SetDown, type ThingName } from './data/dressing';
 import { INTERIORS, pocketFor } from './data/interiors';
 import { KEEP_PART_BY_ID, type KeepState } from './data/keep';
+import { turnToLook } from './data/fronts';
 import { fileOf } from './data/modelSizes';
 import { boxShape, buildShape, modelShape, shapeOf, tentShape, type Shape } from './data/shapes';
 import { MERCHANT_CAMP_WALLS } from './data/trade';
@@ -32,6 +33,7 @@ import { HUT_PIECE, VILLAGE_HUTS } from './data/world';
 import { dungeonState, type DungeonLayout } from './dungeon';
 import { roundsOf, useRoad } from './encounters/onTheRoad';
 import { groundVersion, groundYIn } from './ground';
+import { useSetUp, type SetUp } from './setUpEngines';
 import { bricksSolidIn, woodsIn } from './ownPlaces';
 import { sceneryIn, type Setting } from './scenery';
 import { siteGate, siteSockets, siteSocketWorld, siteStands, sitesIn, type SocketSite } from './sites/sites';
@@ -100,6 +102,12 @@ const HOMES = memoLast((): Solid[] => [
   ...VILLAGE_HUTS.map(({ x, z, yaw }) => solidAt(shapeOf(HUT_PIECE), { x, z, turn: yaw })),
   ...MERCHANT_CAMP_WALLS.map(({ model, x, z, yaw }) => solidAt(shapeOf(model), { x, z, turn: yaw })),
 ]);
+/** in what steps an engine that is turned round is solid another way (radians): not a new list of solids for every frame of it */
+const TURNED_BY = Math.PI / 12;
+/** the engines that foes have set up in a world */
+const engines = (region: string | null) => (set: readonly SetUp[]): Solid[] => set.filter(({ world }) => world === region).map(({ engine: { type, x, y, z, yaw, scale } }) => (
+  solidAt(shapeOf(type, false, scale), { x, y, z, turn: turnToLook(type, Math.round(yaw / TURNED_BY) * TURNED_BY) })
+));
 /** the walls of the Sealed Crypt, as they were laid out for this descent */
 const cryptsWalls = memoLast((layout: DungeonLayout | null): Solid[] => (
   layout?.walls.map((wall) => solidAt(shapeOf(layout.wallStyle), standsAt({ ...wall, type: layout.wallStyle }))) ?? []
@@ -111,7 +119,13 @@ const itsOwn = (region: string | null, { dayCount, places }: Pick<GameState, 'da
 
 /** what makes a world's list, and what makes the part of it that its castles have */
 const inWorld = memoEach((region: string | null) => {
-  const pieces = steady(placed), castles = steady(onSockets(region)), scenery = steady(about(region));
+  const pieces = steady(placed), castles = steady(onSockets(region)), scenery = steady(about(region)), foes = engines(region);
+  let last: readonly Solid[] = NONE;
+  /** (an engine turns as it is worked, and nobody puts another into the list then: so it is made anew, and most often the same) */
+  const theirs = (): readonly Solid[] => {
+    const next = foes(useSetUp.getState().engines);
+    return areAsBefore(next, last) ? last : (last = next);
+  };
   const all = memoLast((...parts: (readonly Solid[])[]): readonly Solid[] => parts.flat());
   return {
     castles: () => {
@@ -122,7 +136,7 @@ const inWorld = memoEach((region: string | null) => {
       const st = useGameStore.getState(), { buildings, gateOpen } = st;
       return all(
         pieces(buildingsIn(buildings, region), gateOpen, cartState.pushingId, cartState.hitchedId),
-        this.castles(), scenery(sceneryIn(region), groundVersion()), itsOwn(region, st),
+        this.castles(), scenery(sceneryIn(region), groundVersion()), itsOwn(region, st), theirs(),
       );
     },
   };

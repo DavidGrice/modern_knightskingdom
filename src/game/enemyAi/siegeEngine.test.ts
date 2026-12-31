@@ -3,12 +3,16 @@ import { audio } from '@/lib/audio';
 import { wrapAngle } from '@/lib/math';
 import { foeFrame } from '@/testing/figure';
 import { gameClock } from '../clock';
-import { useEnemyStore, type EnemyData } from '../combat';
+import { foesIn, ofRaid, useEnemyStore, type EnemyData } from '../combat';
 import { KEEP_SOCKETS } from '../data/keep';
 import { crewSpot, type EngineAtWork } from '../engines';
 import { EAST, figureTurn, yawTo } from '../facing';
+import { inSight, rebuildNav } from '../navgrid';
 import { playerState } from '../playerState';
+import { clearSetUp, useSetUp } from '../setUpEngines';
 import { stepShots, useSiegeStore } from '../siege';
+import { roomFor } from '../solidGeometry';
+import { solidsIn } from '../solids';
 import { useGameStore } from '../store/gameStore';
 import type { CharacterConfig, PlacedBuilding } from '../types';
 import { stepEnemy } from './step';
@@ -33,6 +37,7 @@ function crew() {
   const run = (seconds: number, each: () => void = () => {}) => {
     for (let i = 0; i < Math.round(seconds / DT); i++) {
       now += DT;
+      if (i % 30 === 0) rebuildNav();
       gameClock.advance(DT);
       stepEnemy(f, DT);
       if (useSiegeStore.getState().shots.some(({ at }) => at === gameClock.now())) loosed.push(now);
@@ -139,6 +144,52 @@ describe("a siege crew's man and his engine", () => {
     expect([loosed.length, away]).toEqual([1, expect.closeTo(0, 1)]);
   });
 
+  it('finds his way back to it from any side of it, and through it from none', () => {
+    build(piece('barn', 0, 0));
+    for (let i = 0; i < 24; i++) {
+      useEnemyStore.getState().clear();
+      const { e, engine, run } = crew(), way = (i / 24) * 2 * Math.PI, { x, z } = crewSpot(engine)!;
+      Object.assign(e.mob, { x: x + Math.sin(way) * 6, z: z + Math.cos(way) * 6 });
+      let isInIt = false;
+      run(12, () => {
+        const isAside = offPost(e, engine) > 0.5;
+        isInIt ||= isAside && !roomFor(solidsIn(null), [], e.mob.x, e.mob.z, { r: 0.4, low: 0.6, high: 1.7 });
+      });
+      expect([i, offPost(e, engine) < 0.6, isInIt]).toEqual([i, true, false]);
+    }
+  });
+
+  it('stops shots and people, whichever way it is turned; and stands on when he has fallen, till the rest of them are gone and the player too', () => {
+    const { e, engine } = crew(), store = useEnemyStore.getState();
+    /** how far to the side of its middle the shots along it go, a hand apart, that strike a post of its frame */
+    const struckOf = (yaw: number) => Array.from({ length: 31 }, (_, i) => (i - 15) / 10).filter((aside) => {
+      const at = (far: number) => ({ x: 30 - Math.sin(yaw) * far + Math.cos(yaw) * aside, y: 0, z: -Math.cos(yaw) * far - Math.sin(yaw) * aside });
+      return !inSight(at(-8), at(8));
+    });
+    for (const yaw of [0, 5, -9].map((parts) => (parts * Math.PI) / 12)) {
+      engine.yaw = yaw;
+      const along = struckOf(yaw), room = [-1, 1].map((side) => roomFor(solidsIn(null), [], 30 + Math.cos(yaw) * side, -Math.sin(yaw) * side, { r: 0.4, low: 0.6, high: 1.7 }));
+      expect([yaw, along.length > 4, along.every((aside) => Math.abs(aside) > 0.5 && Math.abs(aside) < 1.2), room]).toEqual([yaw, true, true, [false, false]]);
+    }
+    store.spawn('bandit', 60, 60, true);
+    store.remove(e.id);
+    const engines = () => useSetUp.getState().engines.map((one) => one.engine), isManned = (world: string | null) => foesIn(world).some(ofRaid);
+    const FAR = { x: -50, z: 0, world: null }, NEAR = { x: 25, z: 0, world: null };
+    clearSetUp(isManned, FAR, 1e6);
+    clearSetUp(isManned, FAR, 2e6);
+    expect([engines(), solidsIn(null).some(({ x, z }) => x === 30 && z === 0)]).toEqual([[engine], true]);
+    store.remove(useEnemyStore.getState().enemies[0].id);
+    for (const [player, now, isThere] of [[FAR, 3e6, true], [FAR, 3e6 + 59e3, true], [NEAR, 3e6 + 61e3, true], [FAR, 3e6 + 62e3, false]] as const) {
+      clearSetUp(isManned, player, now);
+      expect([now, engines().length]).toEqual([now, isThere ? 1 : 0]);
+    }
+    expect(struckOf(0)).toEqual([]);
+    // and a new game, or a fight that the player falls out of, leaves none behind
+    crew();
+    useEnemyStore.getState().clear();
+    expect(engines()).toEqual([]);
+  });
+
   it('is left alone while he fights whoever comes up to him, and gone back to after that', () => {
     build(piece('barn', 0, 0));
     const { e, engine, run } = crew();
@@ -151,7 +202,9 @@ describe("a siege crew's man and his engine", () => {
     e.mob.x += 6; // driven off
     Object.assign(playerState, { x: -100, z: 100 });
     run(1);
-    expect(Math.abs(wrapAngle(yawTo(e.mob, crewSpot(engine)!) - e.mob.yaw)), 'he looks where he goes').toBeLessThan(0.1);
+    const from = { x: e.mob.x, z: e.mob.z };
+    run(0.1);
+    expect(Math.abs(wrapAngle(yawTo(from, e.mob) - e.mob.yaw)), 'he looks where he goes').toBeLessThan(0.3);
     run(11);
     expect([whatWasStruck(), offPost(e, engine)]).toEqual([['barn'], 0]);
   });

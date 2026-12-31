@@ -5,6 +5,7 @@
 import type { Group, Vector3 } from 'three';
 import type { EnemyData } from '@/game/combat';
 import type { RigJoint, RiggedMinifig } from '@/lib/minifigRig';
+import { crewSpot, type EngineAtWork } from '@/game/engines';
 import { figureTurn } from '@/game/facing';
 import { footing, heldFor, notHeld, stopAtEdge, stopAtSolids, tellHeld, type Held } from '@/game/walking';
 import { GUARD } from '@/game/data/posts';
@@ -75,6 +76,7 @@ const STANDS_STILL = 0.2;
  *  stands on his post (he is spawned on it), whatever moved him: knocked off it, he hung in the air over the bailey.
  *  `isShoved`: one of his own is in his way, who waits his turn there and is not held up. Nor is one who lies on the ground. */
 export function holdBack({ data, group, path }: EnemyFrame, dt: number, isShoved = false): void {
+  if (data.engine && isAtHisEngine(data.mob, data.engine)) return;
   const m = data.mob, isGoing = m.state === 'chase' && !isShoved && !m.knock, world = data.world ?? null, last = group.current!.position, from = m.standY === undefined ? { x: m.x, z: m.z } : last;
   if (m.postSocket) {
     m.x = m.homeX;
@@ -86,6 +88,11 @@ export function holdBack({ data, group, path }: EnemyFrame, dt: number, isShoved
     if (tellHeld(held, m, stopAtSolids(world, m, from, ROOM), isGoing, dt)) route.batters = 0;
   }
 }
+/** Whether somebody is where the crew of his engine stands: close by it, and round it as it turns, where it does not stop him. */
+const isAtHisEngine = (m: Mob, engine: EngineAtWork): boolean => {
+  const post = crewSpot(engine);
+  return !!post && Math.hypot(post.x - m.x, post.z - m.z) < ROOM;
+};
 const asIfJustCome = (held: Held) => Object.assign(held, { now: 0, here: 0, met: 0 });
 
 /** whether he has come up against something and gets no farther */

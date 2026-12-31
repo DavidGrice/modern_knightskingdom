@@ -5,7 +5,7 @@
 - `src/lib/movingParts.ts` takes a model apart as it loads (`takeApart`). Each moving part becomes a group whose origin lies on its axis. What moves, and about which axis, comes from the original's files. How far it goes is set or worked out by the game (`src/game/data/engines.ts`, `src/game/engines.ts`, `MovingPieces.tsx`).
 - The rules are `src/game/engines.ts`. `bring(e, aim, pace, dt)` turns an engine and says whether it points there; the aim is a spot, not an angle. `loose(e, aim)` gives a shot and `flyOn(shot)` moves it by the game's clock. An arm that stands to one side is turned past its aim, so that it throws straight; two arms throw in turn.
 - Whoever calls `bring` on an engine keeps it. Left alone for 150 ms, it goes back to how it stood.
-- Who works them: the player (`crew.ts`, and `crewEngine` in `playerPhysics/locomotion.ts`), the homestead's own (`emplacements.ts`), hired crews at a stronghold (`strongholdSiege.ts`), Siege Engineers (`foesEngines.ts`, `enemyAi/siegeEngine.ts`), Cedric's war party (`components/world/CedricSiege.tsx`). Firing, reloading and bursts are in `siege.ts`.
+- Who works them: the player (`crew.ts`, and `crewEngine` in `playerPhysics/locomotion.ts`), the homestead's own (`emplacements.ts`), hired crews at a stronghold (`strongholdSiege.ts`), Siege Engineers (`foesEngines.ts`, `enemyAi/siegeEngine.ts`), Cedric's war party (`components/world/CedricSiege.tsx`). Firing, reloading and bursts are in `siege.ts`. An engine that a crew of foes has set up stands on its own (`src/game/setUpEngines.ts`): it is solid, and stays when its man falls.
 - Drawn by `components/world/Engine.tsx` and `components/combat/EngineShots.tsx`.
 
 ## Fronts

@@ -207,9 +207,17 @@ export function sampleTemplateGroundY(x: number, z: number): number {
 export function destinationGroundY(x: number, z: number): number {
   const y = sampleTemplateGroundY(x, z);
   if (visited?.region !== STORM_WORLD) return y;
-  const dx = x - BATTLE_DOME.x, dz = z - BATTLE_DOME.z;
-  if (dx * dx + dz * dz > (BATTLE_DOME.radius + 1) ** 2) return y;
-  return Math.max(y, sampleTemplateGroundY(BATTLE_DOME.x, BATTLE_DOME.z) + 0.03);
+  return isInTheDome(x, z) ? Math.max(y, sampleTemplateGroundY(BATTLE_DOME.x, BATTLE_DOME.z) + DOME_FLOOR) : y;
+}
+/** how high the floor of the dome lies over the ground at its middle (metres), and whether a spot is on it */
+const DOME_FLOOR = 0.03;
+const isInTheDome = (x: number, z: number): boolean => (x - BATTLE_DOME.x) ** 2 + (z - BATTLE_DOME.z) ** 2 <= (BATTLE_DOME.radius + 1) ** 2;
+/** How far along a way, as below, it comes down to that floor in the world that is laid; Infinity if it does not. */
+function domeOnTheWay(ax: number, ay: number, az: number, bx: number, by: number, bz: number): number {
+  const middle = visited?.region === STORM_WORLD ? visitedGroundAt(BATTLE_DOME.x, BATTLE_DOME.z) : null;
+  if (middle === null || by >= middle + DOME_FLOOR || ay < middle + DOME_FLOOR) return Infinity;
+  const t = (ay - middle - DOME_FLOOR) / (ay - by);
+  return isInTheDome(ax + (bx - ax) * t, az + (bz - az) * t) ? t : Infinity;
 }
 
 /** the floor at (x, z) in `world`: a building's, a person's or an animal's own, null or nothing at home */
@@ -232,6 +240,7 @@ export function groundOnTheWay(
     // (what flies into the mouth of a mine goes beneath the upper ground without ever having been over it)
     const met = Math.min(
       sorted(visited.ground)?.meets(ax, ay, az, bx, by, bz) ?? Infinity, upper()?.meets(ax, ay, az, bx, by, bz, true) ?? Infinity,
+      domeOnTheWay(ax, ay, az, bx, by, bz),
     );
     return met <= 1 ? met : null;
   }
