@@ -52,6 +52,16 @@ it('is there at once, and gone at once, if it is a flash', () => {
   expect(bright()).toEqual([]);
 });
 
+it('comes up softly and dimmer, even if it is a flash, for whoever wants less movement', () => {
+  vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) });
+  shine(scene, { light: { ...STEADY, sudden: true }, at: at(3) });
+  frames(1);
+  expect(bright()[0]).toBeLessThan(0.5);
+  frames(20);
+  expect(bright()).toEqual([3]);
+  vi.unstubAllGlobals();
+});
+
 it('gives no light while anything that it is in is hidden', () => {
   const room = new THREE.Group();
   scene.add(room);

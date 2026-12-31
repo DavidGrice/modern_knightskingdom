@@ -25,6 +25,7 @@ import { bite, leapOn, refresh, type Bite } from './bite';
 import { numbersInHand } from './readied';
 import { hitRaiderProp, RAIDER_PROPS } from './structures';
 import { gameClock } from '../clock';
+import { flash } from '../flashes';
 
 interface Vec { x: number; y: number; z: number }
 
@@ -178,6 +179,7 @@ function passesWithin(a: Vec, b: Vec, c: Vec, r: number): boolean {
 function strikesPlayer(b: Bolt, to: Vec): boolean {
   const { x, y, z } = playerState;
   if (!passesWithin(b.pos, to, { x, y: y + GROUND_LOS_Y, z }, PLAYER_GIRTH)) return false;
+  if (b.kind === 'spell') flash('spell', b.pos, b.world);
   damagePlayer(b.damage, b.kind === 'spell' ? { spell: true } : { arrow: true });
   audio.play('thud', 0.6);
   return true;
@@ -256,6 +258,7 @@ export function stepBolt(b: Bolt, dt: number): boolean {
   if (end === null) return false;
   // stone answers, the ground under one's feet does not
   if (Math.abs(to.y - groundYIn(b.world, to.x, to.z)) > 0.05) audio.playAt('brick_collide', to.x, to.z, 0.5);
+  if (b.kind === 'spell') flash('spell', to, b.world);
   b.stuckAt = b.age;
   return b.kind === 'spell'; // (it breaks on what it meets)
 }

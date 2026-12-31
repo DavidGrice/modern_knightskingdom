@@ -55,6 +55,7 @@ import Riderless from '../combat/Riderless';
 import Marking from '../combat/Marking';
 import RaiderRam from '../combat/RaiderRam';
 import RaiderLadder from '../combat/RaiderLadder';
+import Flashes from './Flashes';
 import EngineShots from '../combat/EngineShots';
 import Bolts from '../combat/Bolts';
 import ArenaSpawner from '../combat/ArenaSpawner';
@@ -179,6 +180,7 @@ export default function GameWorld() {
       </Suspense>
       <Marking />
       <EngineShots />
+      <Flashes />
       <Bolts />
       <ArenaSpawner />
       {/* Wave 43 (B6) · same always-mounted reasoning as ArenaSpawner just

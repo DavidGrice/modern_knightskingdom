@@ -49,7 +49,26 @@ describe('daylight', () => {
     const [clear, rain, struck] = [at(0.5), at(0.5, { rain: 1 }), at(0, { rain: 1, flash: 1 })];
     expect(strength(rain.lamp)).toBeLessThan(strength(clear.lamp) / 2);
     expect(strength(rain.air)).toBeGreaterThan(strength(clear.air) / 2);
-    expect(strength(struck.air)).toBeGreaterThan(strength(clear.lamp) + strength(clear.air) / 2);
+    expect(strength(struck.air) + strength(struck.lamp)).toBeGreaterThan(strength(clear.lamp) + strength(clear.air) / 2);
+  });
+
+  it('comes from the side of the bolt for that moment by night, and goes back to the moon with no jump; by day the sun stays the lamp', () => {
+    worldEnv.bolt = Math.PI / 2; // (in the east)
+    const struck = at(0.1, { rain: 1, flash: 1 });
+    expect(struck.from[0]).toBeGreaterThan(0.7);
+    expect(Math.hypot(...struck.from)).toBeCloseTo(1, 9);
+    expect(strength(struck.lamp)).toBeGreaterThan(strength(struck.air)); // (hard shadows)
+    let was = struck;
+    for (let flash = 1; flash >= 0; flash -= 0.01) {
+      const now = at(0.1, { rain: 1, flash });
+      expect(Math.abs(strength(now.lamp) - strength(was.lamp))).toBeLessThan(0.12);
+      // (the lamp is out as it goes over from one side to the other)
+      if (now.from.join() !== was.from.join()) expect(strength(now.lamp) + strength(was.lamp)).toBeLessThan(0.15);
+      was = now;
+    }
+    expect(at(0.1, { rain: 1, flash: 0 })).toEqual(at(0.1, { rain: 1 }));
+    expect(at(0.5, { rain: 1, flash: 1 }).from).toEqual(at(0.5).from);
+    worldEnv.bolt = 0;
   });
 });
 

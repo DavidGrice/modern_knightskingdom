@@ -9,12 +9,8 @@
 // G-16a · stormed, each tent and pile of stores the player sets alight (game/hideoutCamp.ts's campBurn) burns with the
 // original's fire under a column of smoke, and what is left of it lies black on scorched ground. Burnt out, the band at
 // nothing and its days of quiet still to run (hideouts.ts's quietFor), the camp stands charred so, about its cold ring.
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import * as THREE from 'three';
-import { useFrame } from '@react-three/fiber';
-import { meshesOf } from '@/lib/meshesOf';
+import { Suspense, useState } from 'react';
 import { useGameStore } from '@/game/store/gameStore';
-import { PUFF, SMOKE } from '@/game/data/campBuilds';
 import { CAMP_FIRE, CAMP_PARTS, HIDEOUT_AT, hideoutSpot } from '@/game/data/hideouts';
 import { LIGHTS } from '@/game/data/lights';
 import { hideoutOf } from '@/game/hideouts';
@@ -24,9 +20,8 @@ import { useRafPoll } from '@/components/hud/useRafPoll';
 import Campfire from './Campfire';
 import Grounded from './Grounded';
 import LabFlame from './LabFlame';
-import { useLaid } from './Piece';
 import Shine from './Shine';
-import { gameClock } from '@/game/clock';
+import Smoke from './Smoke';
 
 /** ground that something burnt on */
 function ScorchedGround({ radius }: { radius: number }) {
@@ -38,44 +33,13 @@ function ScorchedGround({ radius }: { radius: number }) {
   );
 }
 
-/** how many bricks a column of smoke is of, and the seconds that one takes to rise as high as that is */
-const PUFFS = 18, PUFF_RISE = 3.6;
-
-/** The smoke of a part alight, of round bricks that rise and tumble apart, swelling and then dwindling away some 8 m up: so it
- *  is seen burning from across the camp in daylight, where the flames alone read as faint orange glows. There is less of it as
- *  the burning runs down. All of it is drawn at once, and it throws no shadow. */
-function Smoke({ id }: { id: string }) {
-  const [{ geometry, material: worn }] = meshesOf(useLaid(PUFF)), batch = useRef<THREE.InstancedMesh>(null);
-  // (a material worn by a mesh and a batch in turn is set up again at every change)
-  const material = useMemo(() => (worn as THREE.Material).clone(), [worn]);
-  useEffect(() => () => material.dispose(), [material]);
-  useLayoutEffect(() => { for (let i = 0; i < PUFFS; i++) batch.current!.setColorAt(i, new THREE.Color(SMOKE[i % SMOKE.length])); }, []);
-  useFrame(() => {
-    const puffs = batch.current;
-    if (!puffs) return;
-    const k = (campBurn.parts[id] ?? 0) / BURN_SECONDS, t = gameClock.now() / 1000;
-    puffs.visible = k > 0;
-    for (let i = 0; puffs.visible && i < PUFFS; i++) {
-      const life = (t / PUFF_RISE + i / PUFFS) % 1, out = 0.3 + 1.3 * life, way = i * 2.4 + t * 0.3;
-      ONE.position.set(Math.sin(way) * out, 1.2 + life * 7, Math.cos(way) * out);
-      ONE.rotation.set(i + t * 0.7, i * 2 + t, 0);
-      ONE.scale.setScalar((0.7 + 0.25 * (i % 4)) * Math.sin(Math.PI * life ** 0.6) * Math.min(1, k * 4));
-      ONE.updateMatrix();
-      puffs.setMatrixAt(i, ONE.matrix);
-    }
-    puffs.instanceMatrix.needsUpdate = true;
-  });
-  return <instancedMesh ref={batch} args={[geometry, material, PUFFS]} visible={false} frustumCulled={false} />;
-}
-const ONE = new THREE.Object3D();
-
 /** a part of the camp alight: the game's fire, whose light dies down with the burning, and its smoke */
 function Blaze({ id, flames }: { id: string; flames: readonly (readonly [number, number, number])[] }) {
   return (
     <group>
       <Suspense fallback={null}>
         {flames.map(([x, z, h], i) => <LabFlame key={i} height={h} position={[x, 0, z]} light={false} />)}
-        <Smoke id={id} />
+        <Smoke left={() => (campBurn.parts[id] ?? 0) / BURN_SECONDS} />
       </Suspense>
       <Shine light={LIGHTS.blaze} position={[0, 2.2, 0]} share={() => (campBurn.parts[id] ?? 0) / BURN_SECONDS} />
     </group>

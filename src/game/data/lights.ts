@@ -1,6 +1,7 @@
 // How everything in the game shines: its color, how bright it is, how far its light goes (lib/shining.ts says in what measures).
 // Whatever is to light its surroundings has a row here, and a `Shine` where it burns (components/world/Shine.tsx).
 import type { Stone } from '@/game/crafting/jewels';
+import type { FlashKind } from '@/game/flashes';
 import type { SkillId } from '@/game/types';
 import { ELEMENT_COLOURS, type Element } from '@/lib/rig/tempers';
 import type { Light } from '@/lib/shining';
@@ -81,6 +82,15 @@ export const SHOT_LIGHTS: Readonly<Record<Element, Light>> = {
   venom: { ...SHOT, colour: ELEMENT_COLOURS.venom },
   light: { ...SHOT, colour: ELEMENT_COLOURS.light, bright: 10, reach: 6 },
   dark: { colour: '#000', bright: 0.01, reach: 2.4, dark: 0.85, shadows: false },
+};
+
+/** what flashes up for a moment (game/flashes.ts): powder in a cannon's mouth, in a shot that bursts and in a charge, and a spell. (The
+ *  air does not glow round a spell, which may break right before the player's eyes.) */
+export const FLASH_LIGHTS: Readonly<Record<FlashKind, Light>> = {
+  muzzle: { colour: '#ffc070', bright: 60, reach: 14, halo: 1.8, shadows: false, sudden: true },
+  burst: { colour: '#ffb060', bright: 80, reach: 16, halo: 3, shadows: false, sudden: true },
+  charge: { colour: '#ffb25a', bright: 220, reach: 30, halo: 6, shadows: false, sudden: true },
+  spell: { colour: LIGHTS.spell.colour, bright: 26, reach: 9, shadows: false, sudden: true },
 };
 
 /** whoever lightning leaps on to, for as long as that takes */
