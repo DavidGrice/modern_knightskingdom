@@ -292,7 +292,6 @@ export function walk(st: ReturnType<typeof useGameStore.getState>, kb: Record<st
   } else {
     arenaDamageTimer.current = 1;
   }
-  if (isMoving) statsAccum.distanceMeters += speed * dt;
   const p = pos.current;
   let nx = p.x + _dirV.x * speed * dt;
   let nz = p.z + _dirV.z * speed * dt;
@@ -300,6 +299,8 @@ export function walk(st: ReturnType<typeof useGameStore.getState>, kb: Record<st
   const eyeOff = eyeHeight(), feet = p.y - eyeOff;
   goByFloorOf(p.x, feet, p.z);
   ({ nx, nz } = collide(st, riding, { x: p.x, y: feet, z: p.z }, nx, nz));
+  // (the way they have really made: none against a wall, and none for being pushed out of one)
+  if (isMoving) statsAccum.distanceMeters += Math.min(speed * dt, Math.hypot(nx - p.x, nz - p.z));
   p.x = nx;
   p.z = nz;
 

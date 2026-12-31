@@ -108,7 +108,6 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 - The King and Queen vanish at nightfall and are back in the morning. (`world/Npc.tsx`)
 - In the other worlds, when you sprint or gallop over a sharp edge onto a steep slope, you fly off the ground for a moment. (`playerPhysics/vertical.ts`)
 - Forty meters past the last mountains of a world you stop in the open meadow, although nothing is in your way. The one realm will put an end to that. (`playerPhysics/collide.ts`)
-- The distance in your deeds goes up while you only push against a wall. (`playerPhysics/locomotion.ts`)
 - *To be looked at in play:* the old pond may glint hard and white at some angles. (`world/Terrain.tsx`)
 
 ## Slower than it could be
