@@ -45,8 +45,10 @@ function shortOf(a: Actor, to: Spot, by: number): Spot {
 }
 const looksAhead = (a: Actor): Act => turns(a, AHEAD[sideOf(a.who)]);
 
-/** Off the board, to where they wait, and there they look on. */
-function* leaves(a: Actor, stage: Stage): Act {
+/** Off the board, to where they wait, and there they look on. `aside`: first out of the middle of their square, to a corner of it,
+ *  or they would walk through whoever has taken them. */
+function* leaves(a: Actor, stage: Stage, aside: readonly Spot[] = []): Act {
+  yield* walks(a, aside, WALK, stage);
   yield* walks(a, wayOff(a, a.who), a.dress.horse ? RIDE : HURRY * 0.8, stage);
   yield* turns(a, looksOn(a.who));
 }
@@ -59,6 +61,7 @@ function* limpsOff(a: Actor, stage: Stage): Act {
 
 /** Struck along (dx, dz): whoever is on foot falls, and what is larger than that gives way. All of them leave. */
 function* isStruck(b: Actor, dx: number, dz: number, isThrown: boolean, stage: Stage): Act {
+  const corner = cornerBeyond(b, dx, dz, b.who);
   if (b.dress.horse) {
     stage.sound('whinny', b, 0.8);
     yield* rears(b);
@@ -66,11 +69,11 @@ function* isStruck(b: Actor, dx: number, dz: number, isThrown: boolean, stage: S
     stage.sound('brick_collide', b, 0.9);
     yield* totters(b);
   } else {
-    yield* falls(b, cornerBeyond(b, dx, dz, b.who), isThrown, () => stage.sound('thud', b, 0.8));
+    yield* falls(b, corner, isThrown, () => stage.sound('thud', b, 0.8));
     stage.aside(limpsOff(b, stage));
     return;
   }
-  stage.aside(leaves(b, stage));
+  stage.aside(leaves(b, stage, [corner]));
 }
 
 const clash = (stage: Stage, a: Actor, b: Actor) => () => stage.sound('sword_swish', { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, 0.8);
@@ -113,7 +116,7 @@ function* takes(a: Actor, b: Actor, at: Spot, to: Spot, deed: Deed, before: Matc
     yield* upTo(a.dress.horse ? LANCE + 0.4 : NEAR, goes(a, at));
     yield* facesTo(b, a);
     yield* isQueen(a) ? together(waves(a), after(1, bows(b, a))) : together(bows(a, b), after(1, waves(b)));
-    stage.aside(leaves(b, stage));
+    stage.aside(leaves(b, stage, [cornerBeyond(b, dx, dz, b.who)]));
   } else if (a.dress.arms.weapon === 'longbow' || a.dress.arms.weapon === 'crossbow') yield* shoots(a, b, stage);
   else if (a.dress.horse) {
     stage.sound('whinny', a, 0.6);
@@ -122,20 +125,25 @@ function* takes(a: Actor, b: Actor, at: Spot, to: Spot, deed: Deed, before: Matc
       if (isBig(b)) {
         yield* isStruck(b, dx, dz, true, stage);
         yield* isGone(b, to);
+        yield* isClear(a, to, stage);
         yield* lands(a, to, stage);
       } else yield* together(lands(a, to, stage), after(0.75, isStruck(b, dx, dz, true, stage)));
       return;
     }
     yield* together(facesTo(a, at), minds(b, a));
-    // his lance is down at the moment when he is there
-    const there = shortOf(a, at, LANCE), takesHim = Math.hypot(there.x - a.x, there.z - a.z) / CHARGE, hit = hitsAfter(a, 0.8);
-    yield* together(
-      after(hit - takesHim, walks(a, [there], CHARGE, stage)),
-      after(takesHim - hit, strikes(a, 0.8, () => {
+    // his lance is down at the moment when he is there, and if somebody has kept him from that he strikes once more
+    const there = shortOf(a, at, LANCE), left = () => Math.hypot(there.x - a.x, there.z - a.z), hit = hitsAfter(a, 0.8);
+    let isDone = false;
+    const strikesHim = function* (): Act {
+      while (left() > CHARGE * hit) yield;
+      yield* strikes(a, 0.8, () => {
+        if (left() > 1) return;
+        isDone = true;
         stage.sound('brick_collide', b, 1);
         stage.aside(isStruck(b, dx, dz, true, stage));
-      })),
-    );
+      });
+    };
+    while (!isDone) yield* together(after(hit - left() / CHARGE, walks(a, [there], CHARGE, stage)), strikesHim());
   } else if (a.dress.tower) {
     yield* upTo(RAMS + 1.4, WALK);
     yield* walks(a, [shortOf(a, at, RAMS)], CHARGE, stage);
@@ -154,11 +162,13 @@ function* takes(a: Actor, b: Actor, at: Spot, to: Spot, deed: Deed, before: Matc
  *  until nobody is there */
 function* overThem(a: Actor, { from, to }: Deed, before: Match, stage: Stage): Generator<void, boolean, number> {
   if (!passedBy(from, to).some((square) => before.men.some(({ at }) => at === square))) return false;
-  const there = middleOf(to), far = Math.hypot(there.x - a.x, there.z - a.z);
+  const there = middleOf(to);
   yield* facesTo(a, there);
-  while (stage.isHeldUp(a, (there.x - a.x) / far, (there.z - a.z) / far, yield, there));
+  yield* isClear(a, there, stage);
   return true;
 }
+/** until the player does not stand where somebody wants to come down */
+function* isClear(a: Actor, there: Spot, stage: Stage): Act { while (stage.isHeldUp(a, 0, 0, yield, there)); }
 function* lands(a: Actor, to: Spot, stage: Stage): Act {
   yield* leaps(a, to, 2.3, 1.15);
   stage.sound('thud', to, 0.9);

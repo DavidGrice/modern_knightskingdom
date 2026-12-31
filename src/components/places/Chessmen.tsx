@@ -60,7 +60,7 @@ function Chessman({ of: a }: { of: Actor }) {
           {horse && <RiggedProp assetId={horse} gaitSpeed={going} />}
           {tower && <Laid build={TOWERS[isWhite ? 'white' : 'black']} />}
           <group position-y={horse ? SADDLE_Y : 0}>
-            <RiggedFigure config={look} stance={stance} onReady={setRig} lodExempt {...play} />
+            <RiggedFigure config={look} stance={stance} onReady={setRig} {...play} />
             {rig && <Armed rig={rig} arms={arms} crest={isWhite ? 'lion' : 'bull'} />}
           </group>
         </group>

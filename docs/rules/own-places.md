@@ -11,6 +11,15 @@ How such a place is laid and drawn, and how one comes to travel there: "Laid bri
 - Whoever has come to the King in the middle has found it, and the hedges that lead straight out sink (`sunk`, 0 to 1). They are solid until they are all the way down (`SINKING`), and stay down as long as that maze stands.
 - The head gardener gives what the Queen has promised, once, for the last maze whose King was found (`thanked`). Only the first King found is written into the Chronicle.
 
+## The living chessboard
+
+- Its thirty-two people play whole games by themselves for as long as somebody is in the gardens. Nothing of that is kept: whoever comes finds them in the middle of a game (`BEGUN`).
+- `src/game/chess/`, from the inside out: `position.ts` has the rules of chess, `match.ts` a game and who is who in it, `opponent.ts` thinks, and `thinker.ts` has that done in a worker, beside the game. `squares.ts` has the ways on and round the board, `acting.ts` what one of them can do, `scenes.ts` what is to be seen of a move, and `board.ts` runs all of it. None of these knows React; `components/places/Chessmen.tsx` draws them.
+- What they do is written as acts, one thing after another (`Act`: a generator that is handed the seconds of every frame). An act has to come to its end whatever the player does, or the whole board stands still. Whoever is on a way goes round a player who does not move, and waits only where he stands on the very spot they are to come to.
+- The match goes ahead of the people: `board.match` is what has been played, and they walk it after that. So a move that has been played is always acted, also if night falls meanwhile.
+- Nobody comes to harm there, and nobody fights a queen.
+- A test of it plays many games with fixed dice, with the player away, beside the board and on it.
+
 ## The loose jewels
 
 - In each of the four chambers of the Jewel Deeps one jewel lies loose and glints. It is dug out with a pickaxe, and the next is loose three days later, by whichever cluster chance has it. By the great cluster in the middle it is a clear one, by a small one a flawed one. A perfect one is never found.

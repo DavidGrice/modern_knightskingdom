@@ -40,6 +40,13 @@ describe('a thinker', () => {
     expect(opened).toHaveLength(1);
   });
 
+  it('...or never answers, once it is told to make haste', async () => {
+    vi.stubGlobal('Worker', FakeWorker);
+    const thinker = newThinker(), asked = thinker.ask('e2e4', 'page');
+    thinker.hurry();
+    expect(isPlayable('e2e4', await asked)).toBe(true);
+  });
+
   it('...and where there are no workers, or none is let in; and has nothing to say when a match is over', async () => {
     vi.stubGlobal('Worker', undefined);
     expect(isPlayable('', await newThinker().ask('', 'page'))).toBe(true);

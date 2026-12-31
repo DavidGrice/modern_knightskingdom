@@ -47,8 +47,13 @@ export class Actor {
   play: Play = { clip: CLIPS.rests, loop: true, timeScale: 1, from: 0, cue: 0 };
   x: number;
   z: number;
-  /** for how long they have let others go first (seconds) */
+  /** how long they have let others go first (seconds), and for how long they have had enough of that */
   waited = 0;
+  insists = 0;
+  /** for how long the player has stood in their way (seconds); and whether he stands on the very spot they are to come to, which
+   *  there is no way round */
+  held = 0;
+  isBarred = false;
 
   constructor(readonly who: string, public dress: Dress, at: Spot, yaw: number) {
     [this.x, this.z, this.yaw, this.floor] = [at.x, at.z, yaw, floorAt(at)];
@@ -74,6 +79,8 @@ export class Actor {
     if (this.play.clip !== clip) this.begin(clip, { loop: true, timeScale: Math.min(1.5, pace / (isRunning ? 3.2 : 1.3)) });
   }
   stops(): void { if (this.dress.horse) this.going = 0; else this.rest(); }
+  /** nothing keeps them any more from where they go */
+  isFree(): void { [this.held, this.isBarred] = [0, false]; }
   /** how far they sink when they sit down to sleep (metres) */
   get sinks(): number { return this.dress.horse || this.dress.tower ? 0 : UNDER_THE_SEAT; }
 }
@@ -82,6 +89,8 @@ export class Actor {
 export interface Stage {
   /** whether somebody who goes along (nx, nz), or wants to come down at `to`, has to wait for whoever is in the way */
   isHeldUp(a: Actor, nx: number, nz: number, dt: number, to?: Spot): boolean;
+  /** the way round the player for whoever goes from where they are towards `to`; null if it is there that he stands */
+  roundThePlayer(a: Actor, to: Spot): Spot[] | null;
 }
 
 /** how fast they go: at their leisure, in a hurry, on a horse, and the pace from which on one runs (metres a second) */
@@ -92,6 +101,9 @@ const RUN_FROM = 2.4;
 const TURN = { rate: 7, most: 1 }, TURN_BIG = { rate: 3.2, most: 0.35 };
 /** a tower is carried so high over the ground (metres), and is lifted and set down as fast as this (metres a second) */
 const CARRIED = 2 * METRES.plate, LIFTS = 0.9;
+/** whoever has to wait stands still at once, but falls out of step only after so long; and goes round a player who has not made
+ *  way in so long (seconds) */
+const OUT_OF_STEP = 0.3, PATIENT = 3.5;
 
 export function* wait(seconds: number): Act { while (seconds > 0) seconds -= yield; }
 /** all of them at once, until the last is done */
@@ -117,21 +129,35 @@ export const facesTo = (a: Actor, at: Spot): Act => turns(a, yawTo(a, at));
 
 /** They go from spot to spot, and stand there. */
 export function* walks(a: Actor, way: readonly Spot[], pace: number, stage: Stage): Act {
-  const { most } = a.dress.horse || a.dress.tower ? TURN_BIG : TURN;
-  for (const to of way) {
-    for (let left = Math.hypot(to.x - a.x, to.z - a.z); left > 1e-3; left = Math.hypot(to.x - a.x, to.z - a.z)) {
-      const dt = yield, [nx, nz] = [(to.x - a.x) / left, (to.z - a.z) / left];
-      const isLifted = !a.dress.tower || (a.up = Math.min(CARRIED, a.up + LIFTS * dt)) >= CARRIED;
-      if (left > 0.05 && turnBy(a, Math.atan2(-nx, -nz), dt) > most) { a.going = 0; continue; }
-      if (!isLifted) continue;
-      if (stage.isHeldUp(a, nx, nz, dt)) { a.stops(); continue; }
+  const { most } = a.dress.horse || a.dress.tower ? TURN_BIG : TURN, ahead = [...way];
+  let round: Spot[] = [], still = 0;
+  while (ahead.length) {
+    const to = round[0] ?? ahead[0], left = Math.hypot(to.x - a.x, to.z - a.z);
+    if (left <= 1e-3) { (round.length ? round : ahead).shift(); continue; }
+    const dt = yield, [nx, nz] = [(to.x - a.x) / left, (to.z - a.z) / left];
+    const isLifted = !a.dress.tower || (a.up = Math.min(CARRIED, a.up + LIFTS * dt)) >= CARRIED;
+    if (left > 0.05 && turnBy(a, Math.atan2(-nx, -nz), dt) > most) { a.going = 0; continue; }
+    if (!isLifted) continue;
+    if (!stage.isHeldUp(a, nx, nz, dt)) {
       const far = Math.min(left, pace * dt);
       a.x += nx * far;
       a.z += nz * far;
       a.goAt(pace);
+      a.isFree();
+      still = 0;
+      continue;
     }
+    if ((still += dt) > OUT_OF_STEP) a.stops(); else a.going = 0;
+    if (a.held < PATIENT) continue;
+    const by = stage.roundThePlayer(a, ahead[0]);
+    // (he may stand at a corner of their way, and that they cut; but not where it ends)
+    if (!by && ahead.length < 2) { a.isBarred = true; continue; }
+    if (!by) ahead.shift();
+    round = by ?? [];
+    a.isFree();
   }
   a.waited = 0;
+  a.isFree();
   a.stops();
   if (a.dress.tower) while (a.up > 0) a.up = Math.max(0, a.up - LIFTS * (yield));
 }

@@ -87,7 +87,7 @@ const EVEN = 120, OVER = 700;
 function howItStands(): string {
   const { board } = living;
   if (!board) return 'Ask me again when they stand on their squares.';
-  const { over, match: { deeds, position, turn } } = board, ahead = worthOf(position) * (turn === 'white' ? 1 : -1);
+  const { match: { deeds, position, turn, end } } = board, over = board.over ?? end, ahead = worthOf(position) * (turn === 'white' ? 1 : -1);
   if (over) return over.winner ? `That one is over. ${capital(over.winner)} has won, and I had it coming.` : 'That one is over, and nobody has won it. I shook my own hand.';
   if (!deeds.length) return 'Nobody yet. They have only just taken their places, and both of me are full of hope.';
   const [white, black] = (['white', 'black'] as const).map((side) => MANY[board.lost(side)]), taken = `White has lost ${white} and black ${black}.`;

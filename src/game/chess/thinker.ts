@@ -8,13 +8,20 @@ export interface Answer { id: number; move: string | null }
 export interface Thinker {
   /** what somebody so strong plays after these moves (match.ts's `kept`); null if the match is over */
   ask(moves: string, strength: Strength): Promise<string | null>;
+  /** it has taken far too long: whatever is open is thought about on the spot, and so is all that comes after */
+  hurry(): void;
   close(): void;
 }
 
 export function newThinker(): Thinker {
   const open = new Map<number, { question: Question; answer: (move: string | null) => void }>();
   let last = 0, worker: Worker | null = null;
-  const onTheSpot = ({ id, moves, strength }: Question) => { open.get(id)?.answer(answerTo(moves, strength)); open.delete(id); };
+  const onTheSpot = ({ id, moves, strength }: Question) => {
+    let move: string | null = null;
+    try { move = answerTo(moves, strength); } catch (error) { console.error('the chessboard could not think of a move', error); }
+    open.get(id)?.answer(move);
+    open.delete(id);
+  };
   const givesUp = () => {
     worker?.terminate();
     worker = null;
@@ -34,6 +41,7 @@ export function newThinker(): Thinker {
       if (worker) worker.postMessage(question);
       else onTheSpot(question);
     }),
+    hurry: givesUp,
     close: () => { worker?.terminate(); worker = null; open.clear(); },
   };
 }

@@ -11,17 +11,20 @@ import { BOARD, METRES } from '../gardens/plan';
 import { playerState } from '../playerState';
 import { callOut } from '../subtitles';
 import { Actor, after, CLIPS, does, goesToSleep, together, wait, wakesUp, type Act } from './acting';
-import { matchFrom, newMatch, play, type Match } from './match';
+import { kept, matchFrom, newMatch, play, type Match } from './match';
 import { worthOf, type Strength } from './opponent';
 import { DRESSES, nameOfPiece } from './people';
 import type { Side } from './position';
 import { allBack, ends, moves, standsAt, type Shot, type Stage } from './scenes';
-import { floorAt, sideOf, type Spot } from './squares';
+import { floorAt, SIDE, sideOf, type Spot } from './squares';
 import { newThinker, type Thinker } from './thinker';
 
 const { origin } = WORLD_DESTINATION_BY_ID['queens-gardens'];
 /** the middle of the board in the world */
 export const BOARD_AT: Spot = { x: origin.x + BOARD.x * METRES.stud, z: origin.z + BOARD.z * METRES.stud };
+
+/** where the player is, from there */
+const playerAt = (): Spot => ({ x: playerState.x - BOARD_AT.x, z: playerState.z - BOARD_AT.z });
 
 /** Whoever comes finds them in the middle of a game: one of these has been played so far. */
 const BEGUN = [
@@ -48,9 +51,16 @@ const FIDGETS = [[CLIPS.wonders, 6], [CLIPS.looksUp, 6], [CLIPS.looksLeft, 3], [
 const FIDGET_EVERY = 1.6;
 /** whoever cannot go on for the player asks him for room, but not all the time (seconds), and only if he is so near (metres) */
 const ASKS = 1.5, AGAIN = 9, HEARS = 16;
+/** ...and only so often, until he has moved by so much (metres) */
+const TIMES = 3, MOVED = 1.5;
 const PLEASE = ['Excuse me, that is where I am to go.', 'Would you step aside, please? I have to move.', 'You are standing in the middle of my move.'];
-/** the player takes so much room himself (metres), and somebody lets others go first for no longer than this (seconds) */
-const PLAYER = 0.5, POLITE = 1;
+/** the player takes so much room himself, and nobody comes nearer to that than this (metres) */
+const PLAYER = 0.5, APART = 0.2;
+/** somebody lets others go first for no longer than this, and then goes first himself for so long (seconds); and once he waits, he
+ *  does until there is so much more room (metres) */
+const POLITE = 1, INSISTS = 3, ROOMIER = 0.5;
+/** whoever thinks for longer than this will not come to an end (seconds) */
+const THINKS = 10;
 
 export class Board implements Stage {
   readonly actors: readonly Actor[];
@@ -64,7 +74,7 @@ export class Board implements Stage {
   private idle: Act[] = [];
   private sides = pick(SIDES);
   private untilFidget = 0;
-  private asks = { held: 0, silent: 0 };
+  private asks = { held: 0, silent: 0, times: 0, x: 0, z: 0 };
 
   constructor(private readonly thinker: Thinker = newThinker(), begun: string = pick(BEGUN)) {
     this.match = matchFrom(begun);
@@ -83,6 +93,7 @@ export class Board implements Stage {
   /** one frame of all of it */
   step(dt: number): void {
     this.asks.silent -= dt;
+    this.asks.held = Math.max(0, this.asks.held - dt * 0.3);
     this.day.next(dt);
     // (one of these may begin another)
     const besides = this.besides;
@@ -101,7 +112,7 @@ export class Board implements Stage {
   private *goesOn(): Act {
     for (;;) {
       if (isNight()) yield* this.sleep();
-      const { match } = this, winner = this.givenUp() ?? match.end?.winner ?? null;
+      const { match } = this, winner = match.end ? match.end.winner : this.givenUp();
       if (match.end || winner || match.deeds.length >= ENOUGH) {
         this.over = { winner };
         yield* this.isQuiet();
@@ -114,7 +125,7 @@ export class Board implements Stage {
         continue;
       }
       yield* together(wait(REST[0] + Math.random() * (REST[1] - REST[0])), this.nextMove());
-      if (isNight()) continue;
+      // (night may have fallen meanwhile: what has been played is still walked, or the board would no longer be as the match has it)
       const deed = this.match.deeds.at(-1);
       if (this.match !== match && deed) yield* moves(deed, match, this.match, this);
     }
@@ -124,8 +135,8 @@ export class Board implements Stage {
   private *nextMove(): Act {
     const { match } = this;
     let move: string | null | undefined;
-    void this.thinker.ask(match.deeds.map((deed) => deed.move).join(' '), this.sides[match.turn]).then((answer) => { move = answer; });
-    while (move === undefined) yield;
+    void this.thinker.ask(kept(match), this.sides[match.turn]).then((answer) => { move = answer; });
+    for (let left = THINKS; move === undefined;) if ((left -= yield) <= 0) { this.thinker.hurry(); left = THINKS; }
     // (night has fallen while he thought about it: he will have to do that again)
     if (!isNight()) this.match = (move && play(match, move)) || match;
   }
@@ -137,8 +148,13 @@ export class Board implements Stage {
     return (worth > 0) === (turn === 'white') ? 'white' : 'black';
   }
 
-  /** until everybody has come to where they were going */
-  private *isQuiet(): Act { while (this.besides.length) yield; }
+  /** until everybody has come to where they were going, or to where the player stands on that very spot */
+  private *isQuiet(): Act {
+    const barred = () => this.actors.filter(({ isBarred }) => isBarred);
+    while (this.besides.length > barred().length) yield;
+    this.besides = [];
+    for (const a of barred()) a.isFree();
+  }
 
   private *sleep(): Act {
     yield* this.isQuiet();
@@ -162,24 +178,40 @@ export class Board implements Stage {
   shoot(shot: Shot): void { this.shots.push(shot); }
 
   isHeldUp(a: Actor, nx: number, nz: number, dt: number, to: Spot = a): boolean {
-    const [px, pz] = [playerState.x - BOARD_AT.x - to.x, playerState.z - BOARD_AT.z - to.z];
-    if (Math.hypot(px, pz) < a.room + PLAYER + 0.2 && (to !== a || px * nx + pz * nz > 0)) {
+    const [px, pz] = [playerAt().x - to.x, playerAt().z - to.z];
+    if (Math.hypot(px, pz) < a.room + PLAYER + APART && (to !== a || px * nx + pz * nz > 0)) {
+      a.held += dt;
       this.asksForRoom(a, dt);
       return true;
     }
+    a.held = 0;
+    if ((a.insists -= dt) > 0) return false;
     // of two who meet, he waits who comes later in the list, and not for ever
-    const waits = a.waited < POLITE && this.actors.slice(0, this.actors.indexOf(a)).some((b) => {
+    const waits = this.actors.slice(0, this.actors.indexOf(a)).some((b) => {
       const [x, z] = [b.x - a.x, b.z - a.z], far = Math.hypot(x, z);
-      return b.going > 0 && far < a.room + b.room && x * nx + z * nz > far * 0.4;
+      return (b.going > 0 || b.held > 0) && x * nx + z * nz > far * 0.4 && far < a.room + b.room + (a.waited ? ROOMIER : 0);
     });
-    a.waited = waits ? a.waited + dt : Math.max(0, a.waited - dt * 0.3);
-    return waits;
+    a.waited = waits ? a.waited + dt : 0;
+    if (a.waited < POLITE) return waits;
+    [a.waited, a.insists] = [0, INSISTS];
+    return false;
+  }
+  roundThePlayer(a: Actor, to: Spot): Spot[] | null {
+    const p = playerAt(), least = a.room + PLAYER + APART, wide = least + 0.15, left = Math.hypot(to.x - a.x, to.z - a.z);
+    if (Math.hypot(to.x - p.x, to.z - p.z) < least) return null;
+    const [nx, nz] = [(to.x - a.x) / left, (to.z - a.z) / left];
+    const along = (s: Spot) => (s.x - p.x) * nx + (s.z - p.z) * nz, beside = (s: Spot) => (s.x - p.x) * -nz + (s.z - p.z) * nx;
+    const at = (far: number, aside: number): Spot => ({ x: p.x + nx * far - nz * aside, z: p.z + nz * far + nx * aside });
+    // on the side they are on already; beside the board on that of the board, for on the other one there are benches
+    const isOff = Math.max(Math.abs(a.x), Math.abs(a.z)) > 4 * SIDE, by = wide * (Math.sign(beside(isOff ? { x: 0, z: 0 } : a)) || 1);
+    return [at(Math.min(along(a), -wide), beside(a)), at(-wide, by), at(Math.min(wide, along(to)), by)];
   }
   private asksForRoom(a: Actor, dt: number): void {
-    const { asks } = this;
-    asks.held = Math.max(0, asks.held) + dt;
-    if (asks.held < ASKS || asks.silent > 0 || Math.hypot(playerState.x - BOARD_AT.x - a.x, playerState.z - BOARD_AT.z - a.z) > HEARS) return;
-    Object.assign(asks, { held: 0, silent: AGAIN });
+    const { asks } = this, { x, z } = playerAt();
+    if (Math.hypot(x - asks.x, z - asks.z) > MOVED) Object.assign(asks, { times: 0, x, z });
+    asks.held += dt * 1.3; // (it runs down all the while)
+    if (asks.held < ASKS || asks.silent > 0 || asks.times >= TIMES || Math.hypot(x - a.x, z - a.z) > HEARS) return;
+    Object.assign(asks, { held: 0, silent: AGAIN, times: asks.times + 1 });
     callOut(nameOfPiece(a.who), pick(PLEASE));
   }
 

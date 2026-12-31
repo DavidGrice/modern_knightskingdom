@@ -81,3 +81,22 @@ From `claude/great-hall`.
 - [ ] A notice says how many new stones wait to fall into the floor of your great hall. Without a keep there is none, and none once the floor is whole.
 - [ ] Go there: just these stones fall into place, half a second after you come in, shine up as they land and are heard. The skill's window has risen a little.
 - [ ] Come in again: nothing falls.
+
+## 5. The living chessboard that plays by itself
+
+From `claude/living-chess`; it was draft 418 before. The rules it follows are in `docs/rules/own-places.md`, "The living chessboard".
+
+**How to see it:** travel to the Queen's Gardens ("On No Old Map" on the travel map) by day and in fair weather. The board is to the right of the avenue, and Old Wystan sits on a bench at its far end.
+
+**What to check**
+
+- [ ] Thirty-two people stand on their squares in the middle of a game: kings with a greatsword, queens in gowns, bishops with a bow or a crossbow, knights on horseback with a lance and a shield, rooks in a little tower, pawns with a spear or an axe. White wears blue and black red and black.
+- [ ] A move comes every few seconds and never makes the picture stutter. (It is thought about in a worker: `thinker.worker.ts` in the browser's list of sources.)
+- [ ] They walk with their feet on the board, cross weapons, shoot, ride over others in one leap, ram with the tower, and nobody fights a queen: one bows, and the other goes.
+- [ ] Whoever is taken gets up, goes round the board and looks on from beside it, without walking through anybody.
+- [ ] Stand in somebody's way: they stop before you and go round you after a few seconds. Stand on the very square they are to go to: they ask you for room, three times at the most, and go on as soon as you step aside.
+- [ ] Stay to the end of a game: the king who has lost lies down, a horn sounds, the winners cheer, and all walk home and begin anew.
+- [ ] Stay until night falls: they finish the move they are at, then sit down on their squares and sleep, and wake in the morning.
+- [ ] Ask Old Wystan who is winning: what he says is so.
+- [ ] The frame rate beside the board, on "Balanced" and on "Performance": all of it in view is some 770 more things to draw, shadows included, and nobody has measured that on a real graphics card.
+- [ ] Leave the gardens and come back a few times: it does not get slower.
