@@ -25,13 +25,14 @@ import { useRippleTexture } from '../world/useRippleTexture';
 import { useWorldFrame } from '../world/useWorldFrame';
 import ArchersMarks from './ArchersMarks';
 import HarborLights from './HarborLights';
+import IsleFire from './IsleFire';
 import MoorLights from './MoorLights';
 import SolvedTables from './SolvedTables';
 import Strand from './Strand';
 import Water from './Water';
 
 /** what else there is in one of them that no other has */
-const BESIDES: Partial<Record<RealmPlace, ComponentType>> = { 'builders-field': SolvedTables, 'barrow-moor': MoorLights, 'hollow-wood': ArchersMarks, 'amber-coast': Strand, 'lantern-harbor': HarborLights };
+const BESIDES: Partial<Record<RealmPlace, ComponentType>> = { 'builders-field': SolvedTables, 'barrow-moor': MoorLights, 'hollow-wood': ArchersMarks, 'amber-coast': Strand, 'lantern-harbor': HarborLights, 'ember-isle': IsleFire };
 
 function Ground({ place, to }: { place: RealmPlace; to?: Ref<THREE.Group> }) {
   const ground = useMemo(() => geometryOf(wildGround(place)), [place]);

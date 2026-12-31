@@ -10,6 +10,7 @@ import { shoreAt, WATER } from '@/game/realm/country';
 import { RIVER } from '@/game/realm/lines.data';
 import { Lines } from '@/game/realm/lines';
 import { farFromAll, LOTS, type RealmPlace } from '@/game/realm/plan';
+import { BY_SEA } from '@/game/travel/ways';
 import { routeBetween } from '@/game/realm/routes';
 import { dense } from '@/game/realm/woods';
 
@@ -107,7 +108,7 @@ export const theRealm = memoLast((): Land => {
       heights[n] = heightAt(x, z);
     }
   }
-  const roads = Object.keys(LOTS).map(roadTo);
+  const roads = Object.keys(LOTS).filter((id) => id !== BY_SEA).map(roadTo);
   const [ruinX, ruinZ] = at('template-08'), [gardenX, gardenZ] = at('queens-gardens'), [listsX, listsZ] = at('template-02'), [campX, campZ] = at('template-04'), [landingX, landingZ] = at('template-03');
   return {
     beyond: 'water', grid: { ...grid, kinds }, relief: { ...grid, heights },

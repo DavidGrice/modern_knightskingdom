@@ -159,8 +159,8 @@ describe('the ways by road', () => {
     }
     expect([routeBetween(PLACE, PLACE), routeBetween(null, 'arena')]).toEqual([[GATES[PLACE], GATES[PLACE]].slice(0, 1), null]);
   });
-  it('have a signpost before every place, which stands in the open and by the road', () => {
-    expect(SIGNPOSTS.map(({ place }) => place)).toEqual(Object.keys(LOTS));
+  it('have a signpost before every place that a road goes to, which stands in the open and by the road', () => {
+    expect(SIGNPOSTS.map(({ place }) => place)).toEqual(Object.keys(LOTS).filter((place) => place in GATES));
     for (const { x, z, place } of SIGNPOSTS) expect([placeOn(x, z), Math.hypot(x - GATES[place][0], z - GATES[place][1]) < 20]).toEqual([null, true]);
   });
 });

@@ -7,6 +7,7 @@ import type { GameState } from '../store/gameStore';
 import { onTheCoast } from './coast/deeds';
 import { inTheField } from './field/deeds';
 import { inTheHarbor } from './harbor/deeds';
+import { onTheIsle } from './isle/deeds';
 import { onTheMoor } from './moor/deeds';
 import { inTheWood } from './wood/deeds';
 
@@ -26,7 +27,7 @@ export interface Deed {
   does: (st: GameState) => void;
 }
 
-const DEEDS: Partial<Record<RealmPlace, (st: GameState) => Deed[]>> = { 'builders-field': inTheField, 'barrow-moor': onTheMoor, 'hollow-wood': inTheWood, 'amber-coast': onTheCoast, 'lantern-harbor': inTheHarbor };
+const DEEDS: Partial<Record<RealmPlace, (st: GameState) => Deed[]>> = { 'builders-field': inTheField, 'barrow-moor': onTheMoor, 'hollow-wood': inTheWood, 'amber-coast': onTheCoast, 'lantern-harbor': inTheHarbor, 'ember-isle': onTheIsle };
 const KIND: InteractKind = 'deed';
 
 /** those of the place that the player is in, for findTarget */

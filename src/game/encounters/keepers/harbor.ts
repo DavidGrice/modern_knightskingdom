@@ -9,12 +9,15 @@ import { worldEnv } from '../../env';
 import { EAST, NORTH, SOUTH, WEST } from '../../facing';
 import { useGameStore } from '../../store/gameStore';
 import { isThere } from '../../wilds/finds';
-import { PLATE } from '../../wilds/helpers';
+import { PLATE, STUD } from '../../wilds/helpers';
+import { TOWN } from '../../wilds/harbor/plan';
+import { wildY } from '../../wilds/land';
 import { cargo, TAKES, WANTS_KEY, wareKey, waresLeft } from '../../wilds/harbor/trade';
 import { hail } from '../now';
 import { lookOf } from '../people';
 import type { Pages } from '../talk';
 import type { Choice, Page } from '../types';
+import { ferryman } from './ferryman';
 import type { Keeper } from './types';
 
 const byDay = (): boolean => worldEnv.night < 0.6;
@@ -75,6 +78,8 @@ function innkeeper(): Pages {
 
 /** (on the stones of the quay) */
 const ON_QUAY = PLATE;
+/** (on the pier: so high over the bottom of the sea) */
+const BY_SHIP = (TOWN.up + 1) * PLATE - wildY('lantern-harbor', 153 * STUD, 31 * STUD);
 export const IN_THE_HARBOR: readonly Keeper[] = [
   { name: 'Captain Yrsa', what: 'of the Red Gull', look: lookOf('Captain Yrsa', 'bright', true), at: [{ x: 101, z: 12, yaw: WEST, high: ON_QUAY }], calls: 'Fresh off the water! Better than anything that comes on a cart!', pages: captain },
   { name: 'Widow Tansy', what: 'keeps the harbor inn', look: lookOf('Widow Tansy', 'plain', true), at: [{ x: 68, z: 58, yaw: EAST }], pages: innkeeper },
@@ -97,4 +102,6 @@ export const IN_THE_HARBOR: readonly Keeper[] = [
     name: 'Merle', what: 'lights the lanterns', look: lookOf('Merle', 'plain', true), at: [{ x: 30, z: 26, yaw: EAST, stays: 10 }, { x: 80, z: 30, yaw: EAST, stays: 8 }, { x: 80, z: 110, yaw: SOUTH, stays: 9 }, { x: 26, z: 50, yaw: WEST, stays: 9 }],
     says: [saying('Seventeen lanterns, and I light every one of them before the first star is out. It is a race. The star does not know about it.', 'Who is winning?', 'I am. But it is patient.', 'flame'), saying('At night you see the lanterns twice, once on their poles and once in the water. We only pay for the oil once.', 'That is a bargain.', 'The mayor says so too, in every speech.', 'moon')],
   },
+  { name: 'Ferryman Joss', what: 'sails to the Ember Isle', look: lookOf('Ferryman Joss', 'dark', false), at: [{ x: 153, z: 31, yaw: NORTH, high: BY_SHIP }],
+    pages: () => ferryman('ember-isle')() },
 ];

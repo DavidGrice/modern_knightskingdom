@@ -7,7 +7,7 @@ How such a place is laid and drawn, and how one comes to travel there: "Laid bri
 
 ## The wild places
 
-The First Builders' Field, the Barrow Moor, the Hollow Wood and whatever comes after them are no gardens in a wall: the open country goes on into them. They share one frame, `src/game/wilds/`.
+The First Builders' Field, the Barrow Moor, the Hollow Wood, the Amber Coast, the Lantern Harbor, the Ember Isle and whatever comes after them are no gardens in a wall: the open country goes on into them. They share one frame, `src/game/wilds/`.
 
 - **A place is a `WildPlace`** (`types.ts`): what it makes of the lie of the land (`shape`), what color the ground is, its bricks, its giants' bricks, its trees, its ways, where one arrives, who set down what there. It is a file of numbers, `wilds/<place>/plan.ts`, and nothing in it knows of the store. `laid.ts` works each out once, `land.ts` makes land of it, and `components/places/WildPlace.tsx` draws them all.
 - **At its edge the land is the open country's, to the hair**, and goes over into its own within the last 4 to 22 m (`wildY`). So the country leaves such a square to its place (`WILD` in `realm/plan.ts`), and one never sees where it begins.
@@ -18,6 +18,10 @@ The First Builders' Field, the Barrow Moor, the Hollow Wood and whatever comes a
 - **The lights on the moor** (`moor/lights.ts`) come after dark and go on ahead of whoever follows. Four of the six lead to something, the other two over deep water. **The door in the barrow** is the Crypt's own: `enterDungeon(true)` remembers that one came by it, and one comes out there again.
 - **A platform in the trees** hangs on two beams through the trunk. With most throws of the dice some plank of it would hang on nothing, so each tree has a `seed` with which nothing does (`platform` in `wood/plan.ts`); whoever changes its size has to look for another.
 - **Ships** are laid by `wilds/ship.ts` (`layHull`, `layDeck`, `rig`), from the keel up and in studs. A wreck is a hull with something `gone`.
+- **The trader's ship** in the Lantern Harbor (`harbor/trade.ts`) has three wares each day, each once, and its captain wants one thing, for half as much again as the merchant pays. No ware may cost less than anybody pays for it.
+- **No road goes to the Ember Isle** (`BY_SEA` in `travel/ways.ts`): it is the one square without a gate, so neither horse nor cart goes there, and the travel map sends one to the ferry in the harbor (`travel/ferry.ts`). The ferryman stands at whichever end the player is. Whoever has nothing left is taken back for nothing, for nobody may be stuck there.
+- **The dragon** of the isle (`isle/dragon.ts`) sleeps. It hears whoever runs near it at once, whoever walks after a while, and nobody who stands still, and taking from its bed wakes it by a good part. Awake, it breathes at where the player is, so whoever keeps moving is not hit. It is nobody's to kill. `IsleDragon.tsx` steps and draws it.
+- **The fire** of the isle: `STREAMS` and the bowl of the mountain in `isle/plan.ts`. Who is in it says `isInFire`. Its light by night is glows and no lamps, and `components/realm/IsleAfar.tsx` shows it from the rest of the realm.
 - **The amber** on the coast lies at five of the spots in `TIDE`, other ones each day (`left` in `coast/tide.ts`). The horses on the dunes are `from` there, so no stable keeps them, as none keeps Richard's.
 - Leaves of a giant tree are giants' bricks with `leaves`: nobody is stopped by them, and on a map they are no wall.
 

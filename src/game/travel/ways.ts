@@ -9,6 +9,8 @@ import { trailOf } from '../realm/trails';
 /** what one travels to: a place, one of Richard's challenge grounds, or home */
 export const HOME = 'home';
 export type Goal = string;
+/** ...and the one that no road goes to, but a ship, and from where that sails (travel/ferry.ts) */
+export const BY_SEA = 'ember-isle', FERRY_FROM = 'lantern-harbor';
 /** whether somebody in the open country or at home (`from`: null) is at home */
 export const isAtHome = (from: string | null, x: number, z: number): boolean => from === null && Math.max(Math.abs(x), Math.abs(z)) <= HOME_REACH;
 

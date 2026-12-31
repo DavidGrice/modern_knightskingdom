@@ -62,5 +62,5 @@ export const AIRS: Readonly<Record<RealmPlace, Air>> = {
   // salt in the air, and a little mist before the sun is up
   'lantern-harbor': { ...FAIR, wash: [0.55, 0.72, 0.8], washed: 0.35, lamp: [1.03, 1.01, 0.97], wet: 1.2, dawnMist: 0.5 },
   // smoke, and the red of the fire on it
-  'ember-isle': { ...FAIR, wash: [0.42, 0.17, 0.1], washed: 0.72, lamp: [1, 0.9, 0.84], air: [1.02, 0.94, 0.9], reach: 0.7, wet: 0.6, mist: 0.06 },
+  'ember-isle': { ...FAIR, wash: [0.42, 0.17, 0.1], washed: 0.72, lamp: [1, 0.9, 0.85], air: [1.02, 0.94, 0.9], reach: 0.7, wet: 0.6, mist: 0.06 },
 };

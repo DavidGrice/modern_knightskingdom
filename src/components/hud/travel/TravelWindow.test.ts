@@ -73,9 +73,9 @@ describe('the realm as it is drawn', () => {
     }
   });
 
-  it('has a road from home to every place of the realm, and no tree on it', () => {
+  it('has a road from home to every place on the mainland, and no tree on it', () => {
     const { ways, trees } = theRealm();
-    expect(ways.map(({ line }) => [line[0], line.at(-1)])).toEqual(Object.keys(LOTS).map((id) => [HOME, SPOTS[id].at]));
+    expect(ways.map(({ line }) => [line[0], line.at(-1)])).toEqual(Object.keys(LOTS).filter((id) => id !== 'ember-isle').map((id) => [HOME, SPOTS[id].at]));
     expect(trees.length).toBeGreaterThan(60);
     for (const { line } of ways) for (const { x, z, r } of trees) line.slice(1).forEach((to, i) => expect(farFromLine(line[i], to, x, z)).toBeGreaterThan(r));
   });

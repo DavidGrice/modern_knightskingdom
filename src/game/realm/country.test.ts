@@ -69,7 +69,7 @@ describe('the roads', () => {
       expect(ROADS.some((road) => [road[0], road[road.length - 1]].some(([a, b]) => Math.hypot(a - x, b - z) < 3)), place).toBe(true);
       expect(roadFar(x, z)).toBeLessThan(3);
     }
-    expect(Object.keys(LOTS).every((place) => place in GATES)).toBe(true);
+    expect(Object.keys(LOTS).filter((place) => !(place in GATES))).toEqual(['ember-isle']); // (there one goes by sea)
   });
 
   it('are dry but where they cross the river, and in nobody\'s square', () => {

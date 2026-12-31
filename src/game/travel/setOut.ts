@@ -27,7 +27,7 @@ import { cartState } from '../carts';
 import { defenderOrders, defenderState, orderFor } from '../defenders';
 import { arrived } from '../realm/crossing';
 import { beginJourney, journeyNow, longWay } from './journey';
-import { farOffTheWay, HOME, wayTo, type Goal } from './ways';
+import { BY_SEA, farOffTheWay, HOME, wayTo, type Goal } from './ways';
 
 /** metres a second, on a horse that gallops where it can, on one that is changed for a fresh one, and on the cart */
 const PACE = { ride: 11, fresh: 14.5, cart: 6 } as const;
@@ -72,6 +72,7 @@ export function offerTo(goal: Goal, st: GameState = useGameStore.getState()): Of
   const { x, z } = playerState, from = st.destination, none = (why: string, more: Partial<Offer> = {}): Offer => ({ by: null, why, fare: 0, metres: 0, arrives: worldEnv.time, takes: 0, ...more });
   if (!inRealm(from) || st.interior) return none('Go out of here first.');
   if (goal !== HOME && !destinationOpen(goal, st.visitedWorlds, st.campaign)) return none(`It is not open to you yet. ${lockReason(goal)}`);
+  if ((goal === BY_SEA) !== (from === BY_SEA)) return none(from === BY_SEA ? 'No road goes over the sea. The ferry lies at the landing stage.' : 'No road goes there, only the ferry. It lies at the pier of the Lantern Harbor.', { isUnseen: from !== BY_SEA && !st.visitedWorlds.includes(goal) });
   const way = wayTo(goal, from, x, z), metres = way ? longWay(way) : 0;
   if (!way) return none('No road goes there.');
   if (goal !== HOME && !st.visitedWorlds.includes(goal)) return none('You have never been there, so you have to find it yourself, on foot or on horseback.', { metres, isUnseen: true });
@@ -126,7 +127,7 @@ export function setOut(goal: Goal, poi?: string): boolean {
 }
 
 /** They are there, on the road, with all who came along. */
-function putDown({ x, z, dx, dz }: { x: number; z: number; dx: number; dz: number }, guards: readonly string[]): boolean {
+export function putDown({ x, z, dx, dz }: { x: number; z: number; dx: number; dz: number }, guards: readonly string[]): boolean {
   const at = { x, z, yaw: Math.atan2(-dx, -dz) }, there = placeOn(x, z);
   playerState.pendingTeleport = at;
   useGameStore.getState().comeTo(there);

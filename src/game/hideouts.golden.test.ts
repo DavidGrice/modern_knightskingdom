@@ -383,6 +383,8 @@ describe("golden: the travel map's points of interest", () => {
         "barrow-moor - barrow-moor -1688 812 1.571 You travel to the Barrow Moor.",
         "hollow-wood - hollow-wood 1688 -776 -1.09 You travel to the Hollow Wood.",
         "amber-coast - amber-coast 652 1856 3.142 You travel to the Amber Coast.",
+        "lantern-harbor - lantern-harbor 1962 902 -1.571 You travel to the Lantern Harbor.",
+        "ember-isle - ember-isle 1602 -1848 0 You travel to the Ember Isle.",
         "challenge-1 - challenge-1 -4200 -4287.5 3.142 You travel to Challenge Ground I.",
         "challenge-2 -   Challenge Ground II is not open to you yet. It opens once you finish Richard's Challenge I at Challenge Ground I.",
         "challenge-3 -   Challenge Ground III is not open to you yet. It opens once you finish Richard's Challenge II at Challenge Ground II.",
