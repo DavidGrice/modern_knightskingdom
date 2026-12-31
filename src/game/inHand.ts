@@ -4,6 +4,7 @@ import type { FightWeapon } from './combat/fightClips';
 import { activeMelee, activeRanged } from './combat';
 import { crewState } from './crew';
 import type { Design } from './crafting/designs';
+import type { Metal } from './crafting/materials';
 import { inHand } from './crafting/pieces';
 import { ownsMeleeSlot, type MeleeTier } from './data/melee';
 import { useGameStore } from './store/gameStore';
@@ -31,8 +32,9 @@ export interface PlayerHolds {
   design: Design | null;
   /** whether there is a bolt for the crossbow, an arrow for the longbow */
   loaded: boolean;
-  /** whether a shield is on the left arm */
+  /** whether a shield is on the left arm, and what it is made of (nothing said of one that is lent) */
   shield: boolean;
+  shieldMetal?: Metal;
 }
 
 /** both hands on the engine that is crewed */
@@ -49,12 +51,13 @@ export function playerHolds(): PlayerHolds {
   const lance = !!joustNow(), working = work && owns(work.item);
   const weapon = lance ? null : activeRanged() ?? (!working && ownsMeleeSlot(melee, st.inventory) ? melee : null);
   const has: PlayerHolds['has'] = lance ? 'lance' : weapon ?? (working ? work.tool : 'fists');
-  const design = weapon && inHand(st.pieces, weapon);
+  const design = weapon && inHand(st.pieces, weapon), shield = has === 'longbow' || lance ? null : inHand(st.pieces, 'shield');
   return {
     has,
     tier: design?.plan ?? 'base',
     design,
     loaded: owns(has === 'longbow' ? 'arrow' : 'bolt'),
-    shield: lance || (owns('shield') && has !== 'longbow'),
+    shield: lance || !!shield,
+    shieldMetal: shield?.metal,
   };
 }

@@ -1,32 +1,31 @@
 'use client';
-// What somebody at the forge has in mind: the weapon they are deciding on, and what it is to be made of, one they have or
+// What somebody at the forge has in mind: the weapon or the piece of armor they are deciding on, and what it is to be made of, one they have or
 // nothing. What it takes and why it cannot be made is said by game/crafting/forge.ts, and it is made in the store.
 import { useState } from 'react';
 import { readyWeapon, weaponInHand } from '@/game/combat';
-import { seatsIn, standard, type Design } from '@/game/crafting/designs';
+import { isArms, seatsIn, standard, type Kind, type Making } from '@/game/crafting/designs';
 import { offerFor, type Offer, type Stock } from '@/game/crafting/forge';
 import type { Jewel } from '@/game/crafting/jewels';
-import { SATCHEL, designOf, inHand, isWeaponPiece, type Weapon } from '@/game/crafting/pieces';
+import { SATCHEL, designOf, inHand, type Piece } from '@/game/crafting/pieces';
 import { RUNES } from '@/game/data/melee';
-import type { WeaponSlot } from '@/game/data/weapons';
 import { useGameStore } from '@/game/store/gameStore';
 
 /** what one decides on, one after the other */
 export type Choice = 'weapon' | 'drawing' | 'metal' | 'grip' | 'jewels' | 'element';
 /** `from`: the id of the weapon it is made of. `to` may have more jewels than there is room for just now: whoever only looks at
  *  another metal has them all again when they go back. */
-interface Mind { to: Design; from?: string }
+interface Mind { to: Making; from?: string }
 
 export interface Forging {
   /** which of them they are at */
   choosing: Choice;
   choose: (what: Choice) => void;
-  /** the weapon they are deciding on */
-  to: Design;
+  /** the one they are deciding on */
+  to: Making;
   /** the one of theirs that it is made of; null: it is a new one */
-  from: Weapon | null;
+  from: Piece | null;
   /** all of that kind that they have, the one in use first */
-  own: Weapon[];
+  own: Piece[];
   offer: Offer;
   /** what is in their satchel */
   has: Stock;
@@ -35,21 +34,21 @@ export interface Forging {
   /** whether they stand at a forge */
   here: boolean;
   /** begins with the one of this kind that they use, or with a new one if they have none */
-  pick: (kind: WeaponSlot) => void;
+  pick: (kind: Kind) => void;
   /** begins anew, with one of theirs or (null) with nothing */
-  begin: (from: Weapon | null) => void;
+  begin: (from: Piece | null) => void;
   /** (a drawing or a metal with room for fewer jewels: the last ones are left out) */
-  change: (what: Partial<Pick<Design, 'plan' | 'metal' | 'grip' | 'element'>>) => void;
+  change: (what: Partial<Pick<Making, 'plan' | 'metal' | 'grip' | 'element'>>) => void;
   /** (where there is no more room, in place of the last) */
   set: (jewel: Jewel) => void;
   takeOut: (place: number) => void;
   make: () => void;
-  /** the one of its kind that they use from now on, and have in hand */
-  use: (one: Weapon) => void;
+  /** the one of its kind that they use from now on, and have in hand or on */
+  use: (one: Piece) => void;
 }
 
-const beginWith = (kind: WeaponSlot, one: Weapon | null): Mind => (one ? { to: designOf(one), from: one.id } : { to: standard(kind, 'base') });
-const fitting = (to: Design): Design => ({ ...to, jewels: to.jewels.slice(0, seatsIn(to)) });
+const beginWith = (kind: Kind, one: Piece | null): Mind => (one ? { to: designOf(one), from: one.id } : { to: standard(kind, 'base') });
+const fitting = (to: Making): Making => ({ ...to, jewels: to.jewels.slice(0, seatsIn(to)) });
 
 export function useForging(): Forging {
   const pieces = useGameStore((s) => s.pieces), inventory = useGameStore((s) => s.inventory), unlocks = useGameStore((s) => s.unlocks);
@@ -60,12 +59,12 @@ export function useForging(): Forging {
     const kind = weaponInHand();
     return beginWith(kind, inHand(pieces, kind));
   });
-  const to = fitting(wanted), used = inHand(pieces, to.kind), rune = RUNES[to.kind];
-  const own = pieces.filter(isWeaponPiece).filter(({ kind, at }) => kind === to.kind && at === SATCHEL)
+  const to = fitting(wanted), used = inHand(pieces, to.kind), rune = isArms(to) ? RUNES[to.kind] : undefined;
+  const own = pieces.filter(({ kind, at }) => kind === to.kind && at === SATCHEL)
     .sort((a, b) => Number(b.id === used?.id) - Number(a.id === used?.id));
   // (it may have been sold, or handed out, since)
   const from = own.find((one) => one.id === id) ?? null;
-  const change = (what: Partial<Design>) => setMind({ to: { ...wanted, ...what }, from: from?.id });
+  const change = (what: Partial<Making>) => setMind({ to: { ...wanted, ...what }, from: from?.id });
   return {
     choosing, choose, to, from, own, here, has: inventory, rune: !!rune && (inventory[rune] ?? 0) > 0,
     offer: offerFor(from, to, { inventory, unlocks, xp }),
@@ -80,7 +79,7 @@ export function useForging(): Forging {
     },
     use: (one) => {
       takeInHand(one.id);
-      readyWeapon(one.kind);
+      if (isArms(one)) readyWeapon(one.kind); // (armor is on as soon as it is chosen)
     },
   };
 }

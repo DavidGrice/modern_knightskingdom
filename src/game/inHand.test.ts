@@ -46,7 +46,7 @@ describe('what the player has in hand', () => {
   it('a crossbow or a bow readied, with what they shoot if there is any; and no shield beside a bow', () => {
     combatState.weapon = 'ranged';
     give('sword', 'crossbow', 'shield');
-    expect(playerHolds()).toEqual({ has: 'crossbow', tier: 'base', design: made('crossbow'), loaded: false, shield: true });
+    expect(playerHolds()).toEqual({ has: 'crossbow', tier: 'base', design: made('crossbow'), loaded: false, shield: true, shieldMetal: 'iron' });
     give('sword', 'crossbow', 'shield', 'bolt');
     expect(playerHolds().loaded).toBe(true);
     combatState.rangedWeapon = 'longbow';

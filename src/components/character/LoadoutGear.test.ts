@@ -3,6 +3,9 @@ import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { meshesOf } from '@/lib/meshesOf';
 import { turned } from '@/lib/rig/clips';
+import { standard, type Kind, type Plan } from '@/game/crafting/designs';
+import type { Metal } from '@/game/crafting/materials';
+import { useGameStore } from '@/game/store/gameStore';
 import { BURDENS } from '@/lib/rig/stances';
 import { bareRig } from '@/testing/figure';
 import { mountScene, type Mounted } from '@/testing/scene';
@@ -65,6 +68,18 @@ describe('LoadoutGear', () => {
     expect(await hung({ gear: { chestplate: true } })).toEqual(iron);
     expect(await hung({ gear: { chestplate: 'crested' } })).toEqual({ body: ['gold royal'] });
     expect(await hung({ gear: { carrier: 'cart' } })).toEqual({ hips: [3] });
+  });
+
+  it('is what he has himself, of whatever each piece was made', async () => {
+    const his = (kind: Kind, plan: Plan, metal: Metal, at = 'v1', i = 0) => ({ ...standard(kind, plan), metal, id: `m${i}`, condition: 100, at });
+    const all = { loadout: 'sword_shield', loadoutTier: 'forged', gear: { helmet: true, chestplate: 'forged' } } as const, armed = { ...all, tier: all.loadoutTier };
+    useGameStore.setState({ villagers: ['v1', 'v2'].map((id) => ({ id, name: id, job: 'defender', ...all })), pieces: [
+      his('sword', 'forged', 'gold', 'v1', 1), his('shield', 'base', 'black', 'v1', 2), his('helmet', 'base', 'silver', 'v1', 3), his('chestplate', 'forged', 'star', 'v1', 4), his('sword', 'forged', 'silver', 'v2', 5),
+    ] });
+    expect(await hung({ who: 'v1', ...armed })).toEqual({ right: ['gold sword'], left: ['black lionshield'], head: ['silver helmet', 'hood'], body: ['star gilded'] });
+    // (somebody else has none of that, and nobody in particular has what the forge always makes)
+    expect(await hung({ who: 'v2', ...armed })).toEqual({ right: ['silver sword'], left: ['lionshield'], head: ['helmet', 'hood'], body: ['blued gilded'] });
+    expect(await hung(armed)).toMatchObject({ right: ['blued sword'], left: ['lionshield'] });
   });
 
   it('Tam: never a crossbow, never a carrier — whatever his record says', async () => {

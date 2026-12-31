@@ -17,6 +17,7 @@ import {
 import { combatState } from './state';
 import { foesIn, type EnemyData } from './enemyStore';
 import { resolveEnemyKill } from './kill';
+import { playersGuard } from './playerDamage';
 import { knockDown, stillStands } from './knockdown';
 import { bite, leapOn, refresh, type Bite, type Leap } from './bite';
 import { activeMelee, numbersInHand } from './readied';
@@ -37,13 +38,14 @@ import { gameClock } from '../clock';
  */
 export function tryDodge(dirX: number, dirZ: number): boolean {
   const now = gameClock.now();
-  if (now < combatState.dodgeReadyAt || combatState.stamina < DODGE_STAMINA_COST) return false;
+  const takes = DODGE_STAMINA_COST * (1 - playersGuard(useGameStore.getState().pieces).effort);
+  if (now < combatState.dodgeReadyAt || combatState.stamina < takes) return false;
   const len = Math.hypot(dirX, dirZ) || 1;
   combatState.dodgeDir = { x: dirX / len, z: dirZ / len };
   combatState.dodgeUntil = now + DODGE_DURATION_MS;
   combatState.dodgeReadyAt = now + DODGE_COOLDOWN_MS;
   combatState.iframeUntil = Math.max(combatState.iframeUntil, now + DODGE_IFRAME_MS);
-  combatState.stamina -= DODGE_STAMINA_COST;
+  combatState.stamina -= takes;
   combatState.comboCount = 0; // a roll breaks a melee chain, same as a miss
   audio.play('wind1', 0.55); // no dedicated whoosh sample exists — closest honest reuse in the bank
   return true;

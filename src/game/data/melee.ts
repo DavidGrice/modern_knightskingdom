@@ -139,9 +139,7 @@ export function meleeTierItem(kind: MeleeWeaponId, tier: MeleeTier): ItemId | nu
 }
 
 /** The best tier of `kind` currently owned, or null (nothing owned — bare
- *  fists for a sword, no polearm in hand for the other two). Mirrors
- *  `bestChestplateOwned`'s own "best of what I own, worst-first scan"
- *  exactly. Spear has no ladder: 'base' whenever a spear is owned, matching
+ *  fists for a sword, no polearm in hand for the other two).  Spear has no ladder: 'base' whenever a spear is owned, matching
  *  its pre-Wave-49 single-tier behavior byte for byte. */
 export function bestMeleeTierOwned(kind: MeleeWeaponId, inv: Partial<Record<ItemId, number>>): MeleeTier | null {
   const ladder = MELEE_TIER_ITEMS[kind];

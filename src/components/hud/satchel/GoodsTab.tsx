@@ -6,8 +6,8 @@ import Icon from '@/components/ui/icons/Icon';
 import { Button, Part, Tile } from '@/components/ui/kit';
 import { readyWeapon, weaponInHand } from '@/game/combat';
 import { consume } from '@/game/consume';
-import { itemOf } from '@/game/crafting/designs';
-import { inHand, isWeaponPiece, SATCHEL, type Weapon } from '@/game/crafting/pieces';
+import { ARMOUR, isArms, itemOf } from '@/game/crafting/designs';
+import { inHand, SATCHEL, type Piece } from '@/game/crafting/pieces';
 import { describe, edgeOf, madeOf, nameOf } from '@/game/crafting/words';
 import { SHELVES, shelfOf, usesOf } from '@/game/data/goodsUses';
 import { amountOf, consumeVerb, EDIBLES, ITEMS, UTILITY_POTIONS } from '@/game/data/items';
@@ -21,21 +21,24 @@ import { useReading } from '../useReading';
 
 const ORDER = Object.keys(ITEMS) as ItemId[];
 
-/** One tile: a good, or one weapon, for each of those was made by itself. */
-interface Row { key: string; id: ItemId; piece?: Weapon }
+/** One tile: a good, or one weapon or piece of armor, for each of those was made by itself. */
+interface Row { key: string; id: ItemId; piece?: Piece }
+
+/** where the one that they use is */
+const isIn = ({ kind }: Piece): string => (kind === 'shield' ? 'On your arm' : kind === 'helmet' || kind === 'chestplate' ? 'Worn' : 'In hand');
 
 function wordsAbout({ id, piece }: Row, stock: Partial<Record<ItemId, number>>): string[] {
-  const rune = piece && RUNES[piece.kind];
+  const rune = piece && isArms(piece) && RUNES[piece.kind];
   if (!piece) return usesOf(id);
   return [madeOf(piece), ...describe(piece, { condition: piece.condition, rune: !!rune && (stock[rune] ?? 0) > 0 }).does];
 }
 
 export default function GoodsTab() {
   const stock = useGameStore((s) => s.inventory), pieces = useGameStore((s) => s.pieces), holds = useGameStore((s) => storageCapacity(s.buildings));
-  const slot = useReading(weaponInHand), inUse = inHand(pieces, slot);
-  const weapons = pieces.filter(isWeaponPiece).filter(({ at }) => at === SATCHEL);
+  const slot = useReading(weaponInHand), inUse = new Set([slot, ...ARMOUR].map((kind) => inHand(pieces, kind)?.id));
+  const made = pieces.filter(({ at }) => at === SATCHEL);
   const rows = ORDER.filter((id) => (stock[id] ?? 0) > 0).flatMap((id): Row[] => {
-    const own = weapons.filter((piece) => itemOf(piece) === id);
+    const own = made.filter((piece) => itemOf(piece) === id);
     return own.length ? own.map((piece) => ({ key: piece.id, id, piece })) : [{ key: id, id }];
   });
   const shelves = SHELVES.map((shelf) => ({ ...shelf, rows: rows.filter(({ id }) => shelfOf(id) === shelf.id) })).filter((shelf) => shelf.rows.length);
@@ -46,7 +49,7 @@ export default function GoodsTab() {
   const isFull = (id: ItemId) => isBulkGood(id) && (stock[id] ?? 0) >= holds;
   return (
     <div className="game-two">
-      <Good key={one.key} row={one} stock={stock} holds={isBulkGood(one.id) ? holds : null} full={isFull(one.id)} held={!!one.piece && one.piece.id === inUse?.id} />
+      <Good key={one.key} row={one} stock={stock} holds={isBulkGood(one.id) ? holds : null} full={isFull(one.id)} held={!!one.piece && inUse.has(one.piece.id)} />
       <div className="game-side">
         {shelves.map(({ id: shelf, name, rows: all }) => (
           <Part key={shelf} title={name}>
@@ -55,7 +58,7 @@ export default function GoodsTab() {
                 <Tile key={key} on={key === one.key} onClick={() => setLooksAt(key)}>
                   <Icon name={ITEMS[id].mark} size="1.75rem" />
                   <small>{nameOf(piece)}</small>
-                  <small>{piece.id === inUse?.id ? 'In hand' : capital(edgeOf(piece) ?? '')}</small>
+                  <small>{inUse.has(piece.id) ? isIn(piece) : capital(edgeOf(piece) ?? '')}</small>
                 </Tile>
               ) : (
                 <Tile key={key} on={key === one.key} aria-label={`${amountOf(id, stock[id]!)}${isFull(id) ? ', your stores are full' : ''}`} onClick={() => setLooksAt(key)}>
@@ -89,8 +92,9 @@ function Doing({ id, piece, none, held }: Row & { none: boolean; held: boolean }
   const { takeInHand, setPanel } = useGameStore.getState(), [, lookAgain] = useReducer((n: number) => n + 1, 0);
   if (EDIBLES[id] || UTILITY_POTIONS.includes(id)) return <Button kind="main" mark={ITEMS[id].mark} disabled={none} onClick={() => consume(id)}>{capital(consumeVerb(id))} one</Button>;
   if (piece) {
-    const take = () => { takeInHand(piece.id); readyWeapon(piece.kind); lookAgain(); };
-    return <div className="shown-does"><p role="status">{held && 'You have it in hand.'}</p><Button kind="main" mark={ITEMS[id].mark} disabled={held} onClick={take}>Take it in hand</Button></div>;
+    const take = () => { takeInHand(piece.id); if (isArms(piece)) readyWeapon(piece.kind); lookAgain(); };
+    const [is, takes] = isArms(piece) ? ['You have it in hand.', 'Take it in hand'] : piece.kind === 'shield' ? ['You have it on your arm.', 'Carry this one'] : ['You wear it.', 'Wear this one'];
+    return <div className="shown-does"><p role="status">{held && is}</p><Button kind="main" mark={ITEMS[id].mark} disabled={held} onClick={take}>{takes}</Button></div>;
   }
   if (id.startsWith('dye_')) return <Button mark="palette" onClick={() => setPanel('appearance')}>Change how you look</Button>;
   return null;

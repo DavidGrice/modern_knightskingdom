@@ -31,6 +31,7 @@ import LoadoutGear from '../character/LoadoutGear';
 import type { RiggedMinifig } from '@/lib/minifigRig';
 import { agentManager } from '@/ai/core/AgentManager';
 import { driveIntent, MOVE_CLIPS, strollClip } from '@/ai/core/intentDrive';
+import { TAM } from '@/game/crafting/pieces';
 import { COMPANION_ID, TAM_CONFIG } from '@/game/data/companion';
 import { companionMaxHp, registerCompanionCombat } from '@/game/companion';
 import { applyDownedGate } from '@/game/actorDowned';
@@ -130,7 +131,7 @@ export default function Companion() {
         onClipEnd={() => setClip('anim_r_restpose')}
         onReady={setRig}
       />
-      <LoadoutGear rig={rig} loadout={loadout} gear={companion.gear} crossbow={false} carrier={false} />
+      <LoadoutGear rig={rig} who={TAM} loadout={loadout} gear={companion.gear} crossbow={false} carrier={false} />
     </group>
   );
 }

@@ -8,7 +8,6 @@
 import type { ItemId } from '../types';
 import { COUNTED, standard } from '../crafting/designs';
 import { workOn, type Stock } from '../crafting/forge';
-import { isWeapon } from './weapons';
 import { MARKET_SENSITIVITY, SELL_PRICES } from './trade';
 
 /** What the player brings to a bargain: his Wit (attribute points spent on it), whether he has the Silver Tongue and
@@ -45,11 +44,11 @@ export function sellQuote(price: number, qty: number, market: number, h: Haggler
     + (h.wanderer ? WANDERER_HAGGLE : 0) + h.floor));
 }
 
-/** What the market buys of whoever has one of `item`: that itself, or what is left of a weapon that is melted down. */
+/** What the market buys of whoever has one of `item`: that itself, or what is left of a weapon or a piece of armor that is melted down. */
 function soldAs(item: ItemId): Stock {
   if (SELL_PRICES[item]) return { [item]: 1 };
   const [, kind, plan] = COUNTED.find(([counted]) => counted === item) ?? [];
-  return kind && plan && isWeapon(kind) ? workOn(standard(kind, plan), null).leaves : {};
+  return kind && plan ? workOn(standard(kind, plan), null).leaves : {};
 }
 
 /** What an offer of `qty` of an item, priced `price` for the lot, costs to buy: the market's pressure added and the
@@ -64,7 +63,7 @@ function soldAs(item: ItemId): Stock {
  *  flooded market bought up a lot at a time and sold back at once sold everything at +25% that was bought nearer 0%.
  *  Against the ceiling no run of purchases and sales, in lots of any size, comes out ahead (the gold a unit outweighs
  *  the roundings; store/slices/inventorySlice.test.ts runs the loops through the store). Cross-market profit is meant
- *  (OD-07): this is the floor of one market. A weapon counts as the metal that comes back when it is melted down. */
+ *  (OD-07): this is the floor of one market. A weapon or a piece of armor counts as the metal that comes back when it is melted down. */
 export function buyQuote(offer: { item: ItemId; qty: number; price: number }, market: number, h: Haggler): number {
   const cost = Math.max(1, Math.round(offer.price * (1 + market - h.wit * HAGGLE_PER_WIT
     - (h.silverTongue ? SILVER_TONGUE_HAGGLE : 0)
@@ -72,6 +71,7 @@ export function buyQuote(offer: { item: ItemId; qty: number; price: number }, ma
     - (h.wanderer ? WANDERER_HAGGLE : 0) - h.floor)));
   const floor = (Object.entries(soldAs(offer.item)) as [ItemId, number][]).reduce((sum, [item, each]) => {
     const price = SELL_PRICES[item], many = each * offer.qty;
+    if (item === 'gold') return sum + many + 1; // (that needs no buyer)
     return price ? sum + sellQuote(price, many, MARKET_SENSITIVITY, h) + many : sum;
   }, 0);
   return Math.max(cost, floor);

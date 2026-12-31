@@ -21,7 +21,7 @@ import PanelGone from '../PanelGone';
 import Turnable from '../shared/Turnable';
 
 /** Neither armor nor a shield is on them here: it would hide what one picks. */
-const bare = (look: FigureLook): Knight => ({ look, weapon: 'fists', design: null, shield: false, helmet: false, plate: null });
+const bare = (look: FigureLook): Knight => ({ look, weapon: 'fists', design: null, shield: false, helmet: null, plate: null });
 
 export function OwnLooks() {
   const look = useGameStore((s) => s.character), dyes = useGameStore((s) => s.dyes);

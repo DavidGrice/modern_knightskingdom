@@ -5,6 +5,9 @@ import {
   stepBolt, tryDodge, useBoltStore, useEnemyStore, type EnemyData, type EnemyKind,
 } from './combat';
 import { lootFor } from './combat/loot';
+import { ARMOUR, standard } from './crafting/designs';
+import type { Metal } from './crafting/materials';
+import { SATCHEL } from './crafting/pieces';
 import { TALENT_FX } from './data/effects';
 import { xpForLevel } from './data/ranks';
 import { NO_GIFTS, type Gifts } from './mosaic/gifts';
@@ -169,6 +172,32 @@ describe('damagePlayer', () => {
     useGameStore.setState({ inventory: { ...game().inventory, helmet: 1 } } as never);
     damagePlayer(2);
     expect(combatState.hp).toBeCloseTo(9 - 2 * 0.9, 6);
+  });
+
+  it('takes off more for the metal of what he has on, of whatever that metal is against', () => {
+    const wear = (metal: Metal) => useGameStore.setState({
+      inventory: { ...game().inventory, shield: 1, helmet: 1, chestplate: 1 },
+      pieces: ARMOUR.map((kind, i) => ({ ...standard(kind, 'base'), metal, id: `m${i + 1}`, condition: 100, at: SATCHEL })),
+    });
+    /** what is left of a blow of 2, against what a suit of plain iron leaves of it */
+    const share = (metal: Metal, opts?: Parameters<typeof damagePlayer>[1]) => {
+      const lost = (of: Metal) => {
+        wear(of);
+        combatState.hp = 10;
+        damagePlayer(2, opts);
+        return 10 - combatState.hp;
+      };
+      return +(lost(metal) / lost('iron')).toFixed(4);
+    };
+    expect([share('steel', { melee: true }), share('black', { arrow: true }), share('gold', { spell: true })]).toEqual([0.88, 0.76, 0.72]);
+    expect([share('steel', { arrow: true }), share('black', { spell: true }), share('gold', { melee: true }), share('star')]).toEqual([1, 1, 1, 1]);
+    const [dead, living] = [spawn('skeleton', 0, -1), spawn('bandit', 0, -1)];
+    expect([share('silver', { melee: true, attacker: dead }), share('silver', { melee: true, attacker: living })]).toEqual([0.76, 1]);
+    // blued steel saves the breath of whoever rolls or blocks
+    wear('blued');
+    combatState.stamina = combatState.maxStamina;
+    expect(tryDodge(1, 0)).toBe(true);
+    expect(combatState.maxStamina - combatState.stamina).toBeCloseTo(25 * 0.76, 6);
   });
 
   it('a held block takes a quarter; a parry takes nothing, staggers the attacker and leaves i-frames', () => {

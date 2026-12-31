@@ -182,6 +182,24 @@ From `claude/forge-next`. The rules it follows are in `docs/rules/crafting.md`.
 - [ ] They do to a foe what a blade does: fire, ice at the feet, venom, lightning that leaps to the next one.
 - [ ] The frame rate while you shoot as fast as you can, on "Balanced" and on "Performance".
 
+## 10. Shields and armor of seven metals
+
+From `claude/forge-next`. The rules it follows are in `docs/rules/crafting.md`.
+
+**How to see it:** at a forge choose "Shield", "Helmet" or "Chestplate" on the page "Weapons and armor", then "Metal". Put it on there or in the satchel. Give one to the Armory and arm a guard or Tam with it. To see it without the bars, put them into the satchel by a cheat or a save that has them.
+
+**What to check**
+
+- [ ] The page has eight kinds to choose from, in all eight styles and at the narrowest window: no name is cut off ("Chestplate" is the longest).
+- [ ] A shield, a helmet and a chestplate stand upright in the window, all of each is in the picture, and they turn slowly and by hand.
+- [ ] Each of the seven metals shows on all three. The picture on the front of a chestplate and the lion on the shield stay as they are. **Nobody has seen these on the models yet:** if a part that is no metal takes the color, the rows `helmet`, `lionshield`, `knightly`, `gilded` and `royal` of `PIECES` in `src/lib/rig/moulds.ts` say which part does.
+- [ ] A plain iron chestplate has gray iron at its sides and back now, where it had the lighter steel. A plain iron helmet and shield look as they did.
+- [ ] It shows on you in first and in third person, at the front door, in the satchel and the menu's picture of you; and on a guard and on Tam just the piece that you gave them, on their weapons too.
+- [ ] The finer chestplates are made here now, and are no longer in the crafting list. The satchel has a tile for each piece of armor, with "Wear this one" or "Carry this one".
+- [ ] In an old save every weapon and every piece of armor is still there, and the plate with the castle's crest is still gold.
+- [ ] What the metals do is small: a suit of steel takes 12% more off blows, black iron 24% off bolts and arrows, gold 28% off spells, silver 24% off what the dead do, blued steel 24% of the stamina for a block or a roll. Say if one of them is too much, or not to be felt.
+- [ ] The guild asks 120 gold for the plate with the crest, not 90: the gold in it is worth more than that.
+
 ## Mended while testing
 
 Nothing yet.

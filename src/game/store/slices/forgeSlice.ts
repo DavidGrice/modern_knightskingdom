@@ -1,13 +1,13 @@
-// The store's forge slice: weapons of the player's own choice, made new or out of one they have; one melted down; which of
+// The store's forge slice: weapons and armor of the player's own choice, made new or out of one they have; one melted down; which of
 // them they use; and jewels cut finer. What may be made, and what it takes, is all in crafting/forge.ts.
 import { audio } from '@/lib/audio';
 import { aName } from '@/lib/words';
 import type { BossId } from '../../bossEncounter';
-import { itemOf, type Design } from '../../crafting/designs';
+import { itemOf, type Making } from '../../crafting/designs';
 import { drawingOf } from '../../crafting/drawings';
 import { INTO_ONE, countsAs, finerThan, isForged, learnedBy, plus, sharpAfter, sparedOf, whyNot, workOn } from '../../crafting/forge';
 import { jewelItem, type Jewel } from '../../crafting/jewels';
-import { SATCHEL, isWeaponPiece, newId, type Weapon } from '../../crafting/pieces';
+import { SATCHEL, newId, type Piece } from '../../crafting/pieces';
 import { nameOf } from '../../crafting/words';
 import { ATTR_FX } from '../../data/effects';
 import { ITEMS } from '../../data/items';
@@ -16,11 +16,11 @@ import { sharedActions } from './shared';
 import type { SliceCreator } from './types';
 
 export interface ForgeSlice {
-  /** makes `to`, out of the weapon in the satchel that has the id `from`, or from nothing. Its id once it is made, or null */
-  forge: (to: Design, from?: string) => string | null;
-  /** half of its metal and all of its jewels back into the satchel, and no weapon any more */
+  /** makes `to`, out of the one in the satchel that has the id `from`, or from nothing. Its id once it is made, or null */
+  forge: (to: Making, from?: string) => string | null;
+  /** half of its metal and all of its jewels back into the satchel, and it is gone */
   meltDown: (id: string) => boolean;
-  /** the one of its kind that they use from now on */
+  /** the one of its kind that they use, or wear, from now on */
   takeInHand: (id: string) => void;
   /** the drawing one wins of a boss, if they have one that one lacks */
   winDrawing: (boss: BossId) => void;
@@ -30,11 +30,11 @@ export interface ForgeSlice {
 
 export const createForgeSlice: SliceCreator<ForgeSlice> = (set, get) => {
   const { bumpQuestCounters } = sharedActions(set, get);
-  const inSatchel = (id: string): Weapon | undefined => get().pieces.filter(isWeaponPiece).find((piece) => piece.id === id && piece.at === SATCHEL);
+  const inSatchel = (id: string): Piece | undefined => get().pieces.find((piece) => piece.id === id && piece.at === SATCHEL);
 
   return {
     forge: ({ kind, plan, metal, grip, jewels, element }, id) => {
-      const st = get(), to: Design = { kind, plan, metal, grip, jewels, ...(element && { element }) }, from = id === undefined ? null : inSatchel(id);
+      const st = get(), to: Making = { kind, plan, metal, grip, jewels, ...(element && { element }) }, from = id === undefined ? null : inSatchel(id);
       if (from === undefined || whyNot(from, to, st)) return null;
       const made = from ? from.id : newId(st.pieces), work = workOn(from, to), hot = isForged(from, to), learned = learnedBy(from, to);
       // (as a double batch of anything else that is made)

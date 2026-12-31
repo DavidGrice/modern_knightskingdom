@@ -15,6 +15,7 @@
 // plate back to the Armory instead of destroying it. That is deliberately the
 // same shape as this wave's carriers, since it is the same problem.
 import type { ChestplateTier, ItemId, Villager } from '../types';
+import type { MeleeTier } from './melee';
 
 interface ChestplateDef {
   id: ChestplateTier;
@@ -55,6 +56,10 @@ export const CHESTPLATES: ChestplateDef[] = [
 export const CHESTPLATE_BY_TIER: Record<ChestplateTier, ChestplateDef> =
   Object.fromEntries(CHESTPLATES.map((c) => [c.id, c])) as Record<ChestplateTier, ChestplateDef>;
 
+/** The same by the drawing it is made by (crafting/designs.ts). There is no royal one, and whatever says so is as fine as can be. */
+export const TIER_BY_PLAN: Readonly<Record<MeleeTier, ChestplateTier>> = { base: 'iron', forged: 'forged', crested: 'crested', legendary: 'crested' };
+export const PLAN_BY_TIER: Readonly<Record<ChestplateTier, MeleeTier>> = { iron: 'base', forged: 'forged', crested: 'crested' };
+
 /** the Armory/Satchel item each tier is worn from — the one place the item
  *  vocabulary and the worn-tier vocabulary are joined, exactly like
  *  CARRIER_ITEM does for the carriers */
@@ -77,16 +82,4 @@ export function chestplateTierOf(gear?: Villager['gear']): ChestplateTier | null
 export function chestplateHp(gear?: Villager['gear']): number {
   const tier = chestplateTierOf(gear);
   return tier ? CHESTPLATE_BY_TIER[tier].hp : 0;
-}
-
-/** The best plate in a bag, or null. The player has no equip slot for armor —
- *  owning a piece IS wearing it (combat.ts's armorReduction, PlayerAvatar's
- *  paperdoll) — so "best owned" is the player's tier. */
-export function bestChestplateOwned(
-  inv: Partial<Record<ItemId, number>>,
-): ChestplateDef | null {
-  for (let i = CHESTPLATES.length - 1; i >= 0; i--) {
-    if ((inv[CHESTPLATES[i].item] ?? 0) > 0) return CHESTPLATES[i];
-  }
-  return null;
 }

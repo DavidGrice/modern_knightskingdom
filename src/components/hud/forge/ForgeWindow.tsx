@@ -1,5 +1,5 @@
 'use client';
-// The window of the forge: a weapon of one's own choice, made new or out of one that one has; jewels cut finer; and what else
+// The window of the forge: a weapon or armor of one's own choice, made new or out of one that one has; jewels cut finer; and what else
 // comes out of its fire. What can be made and what it takes is all said in game/crafting/, and made in the store.
 import { useState } from 'react';
 import { Tabs, type Tab } from '@/components/ui/kit';
@@ -10,9 +10,9 @@ import { useForging } from './useForging';
 import WeaponsTab from './WeaponsTab';
 
 const TABS = [
-  { id: 'weapons', name: 'Weapons', mark: 'sword' },
+  { id: 'weapons', name: 'Weapons and armor', mark: 'sword' },
   { id: 'jewels', name: 'Jewels', mark: 'jewel' },
-  { id: 'goods', name: 'Bars and armor', mark: 'iron' },
+  { id: 'goods', name: 'Bars and spells', mark: 'iron' },
 ] as const satisfies readonly Tab<string>[];
 
 export default function ForgeWindow() {

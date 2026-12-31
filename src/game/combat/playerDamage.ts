@@ -2,12 +2,13 @@
 // CLN-11 · split out of game/combat.ts unchanged: every blow the player takes funnels through damagePlayer —
 // i-frames, armour, the wall ring, block and parry, and the knockout.
 import { audio } from '@/lib/audio';
-import type { ItemId } from '../types';
+import { memoLast } from '@/lib/memo';
 import { useGameStore } from '../store/gameStore';
 import { playerState } from '../playerState';
 import { resetDungeon } from '../dungeon';
 import { standDown } from '../standDown';
-import { bestChestplateOwned, HELMET_REDUCTION } from '../data/armor';
+import { guardOf, softens, through, type Strike } from '../crafting/guard';
+import { suitOf, type Piece } from '../crafting/pieces';
 import { PERK_FX } from '../data/effects';
 import { wakeAtDawn } from '../dayRollover';
 import { fortDamageReduction } from '../fort';
@@ -28,20 +29,26 @@ import { gameClock } from '../clock';
 /** ...and that is the most of a blow that it all comes to */
 export const MOST_REDUCTION = 0.45;
 
-export function armorReduction(inv: Partial<Record<ItemId, number>>, perks: string[] = []): number {
-  let r = 0;
-  if ((inv.helmet ?? 0) > 0) r += HELMET_REDUCTION;
-  // Wave 9 · the best plate you own, not just "a plate" (data/armor.ts). The
-  // 0.45 ceiling below is untouched and still does its job — a Castle-Crested
-  // plate plus helm plus Ironclad now runs into it, which is the point of
-  // having it: a shield block stays the primary defense.
-  r += bestChestplateOwned(inv)?.reduction ?? 0;
+/** what the player has on: the finest of each kind, or the one they have chosen (crafting/pieces.ts) */
+const suit = memoLast((pieces: readonly Piece[]) => Object.values(suitOf(pieces)));
+/** ...and what its metals do for them, whoever strikes and however (crafting/guard.ts) */
+export const playersGuard = memoLast((pieces: readonly Piece[]) => guardOf(suit(pieces)));
+
+export function armorReduction(pieces: readonly Piece[], perks: string[] = []): number {
+  // (a Castle-Crested plate with a helm and Ironclad runs into the ceiling, which is the point of having it: a shield block stays
+  // the primary defense)
+  let r = suit(pieces).reduce((sum, it) => sum + (it ? softens(it) : 0), 0);
   if (perks.includes('ironclad')) r += PERK_FX.ironclad.damageReductionPlus;
   return Math.min(MOST_REDUCTION, r);
 }
 
-/** (`arrow`: what struck him is an arrow or a bolt, against which some shields are better) */
-export function damagePlayer(amount: number, opts?: { melee?: boolean; arrow?: boolean; attacker?: EnemyData }) {
+/** what struck them, for the metal that they wear */
+const strikeOf = ({ melee, arrow, spell, attacker }: { melee?: boolean; arrow?: boolean; spell?: boolean; attacker?: EnemyData }): Strike => (
+  { by: melee ? 'blows' : arrow ? 'shots' : spell ? 'spells' : null, dead: attacker?.kind === 'skeleton' }
+);
+
+/** (`arrow`: what struck him is an arrow or a bolt, against which some shields are better; `spell`: a caster's) */
+export function damagePlayer(amount: number, opts?: { melee?: boolean; arrow?: boolean; spell?: boolean; attacker?: EnemyData }) {
   // Wave 40 (A6) · the shared invincibility gate. Both the dodge-roll's own
   // burst and a successful parry (below) write iframeUntil — every damage
   // path in the game funnels through this one function (5 call sites,
@@ -59,7 +66,9 @@ export function damagePlayer(amount: number, opts?: { melee?: boolean; arrow?: b
   // they are two different investments: plate is what you wear, the ring is
   // what you built, and a knight in full harness behind a finished wall should
   // feel both.
-  let dmg = amount * (1 - armorReduction(st.inventory, st.perks)) * (1 - fortDamageReduction());
+  // (what the metal does is on top of that pool too: a gold plate keeps off a spell, however much it takes off any blow)
+  const guard = playersGuard(st.pieces);
+  let dmg = amount * (1 - armorReduction(st.pieces, st.perks)) * through(guard, strikeOf(opts ?? {})) * (1 - fortDamageReduction());
   // what the shield of the great hall takes off as well (mosaic/gifts.ts)
   dmg *= st.gifts.hurtTimes * (opts?.arrow ? st.gifts.arrowTimes : 1);
   if (combatState.blocking && (st.inventory.shield ?? 0) > 0 && combatState.stamina > 10) {
@@ -88,7 +97,7 @@ export function damagePlayer(amount: number, opts?: { melee?: boolean; arrow?: b
       st.notify('Parry!', true, 'shield');
     } else {
       dmg = Math.max(0, Math.round(dmg * 0.25 * 10) / 10); // unchanged — the existing hold-block reward stays exactly as good
-      combatState.stamina = Math.max(0, combatState.stamina - 14 * st.gifts.blockStaminaTimes);
+      combatState.stamina = Math.max(0, combatState.stamina - 14 * st.gifts.blockStaminaTimes * (1 - guard.effort));
       audio.play('brick_collide', 0.7);
     }
   } else {

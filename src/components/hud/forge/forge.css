@@ -11,7 +11,7 @@
   .fo-choices { margin-bottom: 1rem; > .ui-seg { display: flex; flex-wrap: wrap; > label { flex: 1 1 auto; padding: 0 .25rem; } } }
   @container side (width < 24rem) { .fo-choices > .ui-seg > label { flex-basis: 30%; } } /* (in two rows of three) */
   .fo-side > .ui-part { > h3 { margin: .875rem 0 .375rem; } > p { line-height: 1.35; } > p:first-child { margin-bottom: .625rem; } > .ui-tiles + p { margin-top: .625rem; } }
-  .fo-kinds { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .375rem; > .ui-tile { gap: .25rem; padding: .5rem .125rem; font-size: .875em; } }
+  .fo-kinds { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .375rem; > .ui-tile { gap: .25rem; padding: .5rem .125rem; font-size: .875em; } }
   .fo-own { --tile-w: min(11rem, 44cqi); > .ui-tile { padding: .5rem; } }
   .fo-melt { margin-top: .75rem; }
   .fo-plans { --tile-w: min(11rem, 44cqi); b > .ico { display: inline-block; margin-right: .25em; vertical-align: -.2em; } }

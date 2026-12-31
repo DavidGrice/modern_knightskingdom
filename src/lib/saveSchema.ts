@@ -9,7 +9,7 @@ import SIZES_V4 from './pieceSizes.v4.json';
 
 /** The version toSave() stamps (persistence.ts's buildSave). A save from a newer game is refused rather than loaded by
  *  an older one and written back without whatever it did not know. */
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -28,6 +28,7 @@ export const SAVE_MIGRATIONS: Readonly<Record<number, SaveMigration>> = {
   5: madeThingsOneByOne,
   // 6: talents are no longer bought, but wake on a shield that the player lays (`mosaic`, game/mosaic/). A save without one gets
   // it as it is loaded, so there is nothing to rewrite here; but an older game would write it back without it
+  7: crestedPlatesOfGold,
 };
 
 /** The maps of Richard's six challenge grounds were drawn mirrored, left for right, about the line that runs north and
@@ -134,6 +135,13 @@ function madeThingsOneByOne(save: Record<string, unknown>): Record<string, unkno
     if (worn <= 0 && another) durability[kind] = 100; // one is blunt, and the other is taken up
   }
   return { ...save, pieces, durability };
+}
+
+/** A chestplate with the castle's crest was written down as one of silver, like a crested sword, and yet its edges have always been
+ *  drawn in gold. From here on armor shows the metal it is written down as, and nobody had chosen that one: so it is gold. */
+function crestedPlatesOfGold(save: Record<string, unknown>): Record<string, unknown> {
+  if (!Array.isArray(save.pieces)) return save;
+  return { ...save, pieces: save.pieces.map((it: unknown) => (isRecord(it) && it.kind === 'chestplate' && it.plan === 'crested' && it.metal === 'silver' ? { ...it, metal: 'gold' } : it)) };
 }
 
 /** `save` brought up to version `to`, a step at a time and in order (a save with no version is taken as the first, and

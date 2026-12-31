@@ -190,7 +190,7 @@ describe('the one in hand', () => {
     game().addItems({ sword: 1, helmet: 1 });
     game().grantArmory('sword', 1);
     const before = game().pieces;
-    for (const id of ['m2', 'm3', 'm9']) game().takeInHand(id);
+    for (const id of ['m3', 'm9']) game().takeInHand(id);
     expect(game().pieces).toBe(before);
   });
 });

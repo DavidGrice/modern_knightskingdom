@@ -617,7 +617,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
             loop={clip !== attack} timeScale={clip === attack ? swing.timeScale : 1} cue={cue} from={clip === attack ? swing.from : 0}
           />
           {/* the weapon the Armory armed them with (none while `loadout` is undefined), and what they wear */}
-          <LoadoutGear rig={rig} loadout={loadout} tier={villager.loadoutTier} gear={villager.gear} />
+          <LoadoutGear rig={rig} who={villager.id} loadout={loadout} tier={villager.loadoutTier} gear={villager.gear} />
         </group>
       </group>
       {mountAsset && (

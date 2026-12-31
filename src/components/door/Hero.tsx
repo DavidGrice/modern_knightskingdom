@@ -84,7 +84,7 @@ function useClip({ walks, swings = 0 }: Knight) {
 }
 
 export function Figure({ knight, onStage }: { knight: Knight; onStage: () => void }) {
-  const { look, weapon, design, shield, helmet, plate } = knight;
+  const { look, weapon, design, shield, shieldMetal, helmet, plate } = knight;
   const holder = useRef<Group>(null);
   const [rig, setRig] = useState<RiggedMinifig | null>(null);
   const { swinging, ...plays } = useClip(knight);
@@ -107,7 +107,7 @@ export function Figure({ knight, onStage }: { knight: Knight; onStage: () => voi
   return (
     <group ref={holder}>
       <RiggedFigure config={look} {...plays} lodExempt stance={swinging ? null : RAISED[weapon]} onReady={(ready) => { setRig(ready); onStage(); }} />
-      {rig && <Armed rig={rig} arms={{ weapon, shield }} design={design} />}
+      {rig && <Armed rig={rig} arms={{ weapon, shield }} design={design} shieldMetal={shieldMetal} />}
       {rig && <Armour rig={rig} helmet={helmet} plate={plate} />}
     </group>
   );

@@ -4,18 +4,21 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { meshesOf } from '@/lib/meshesOf';
 import { bareRig } from '@/testing/figure';
 import { mountScene, type Mounted } from '@/testing/scene';
-import type { ChestplateTier } from '@/game/types';
+import { standard, type Plan } from '@/game/crafting/designs';
+import type { Metal } from '@/game/crafting/materials';
 import { Armour } from './armor';
 
 const named = (name: string) => Object.assign(new THREE.MeshPhongMaterial(), { name });
 // (as in the files: the pictures are the faces, 112 the good knight's and 115 the King's)
+/** every mould that was asked for, and of what */
+let asked: string[] = [];
 const hood = [named('tex112_s50t0'), named('glit046_s50t0'), named('glit018_s50t0')];
 vi.mock('@/lib/rig/moulds', () => ({
-  loadMould: async ({ mould }: { mould: string }) => Object.assign(new THREE.Mesh(undefined, mould === 'hood' ? hood : named('glit038_s50t0')), { name: mould }),
+  loadMould: async ({ mould, metal }: { mould: string; metal?: string }) => (asked.push(`${mould} ${metal}`), Object.assign(new THREE.Mesh(undefined, mould === 'hood' ? hood : named('glit038_s50t0')), { name: mould })),
 }));
 
 let world: Mounted | null = null;
-afterEach(async () => { await world?.unmount(); world = null; });
+afterEach(async () => { await world?.unmount(); world = null; asked = []; });
 
 const king = () => {
   const rig = bareRig(), crown = new THREE.Mesh(undefined, named('glit034_s50t0'));
@@ -27,7 +30,7 @@ const king = () => {
 /** what somebody has on his body bone that is to be seen, by name */
 const seenOn = (bone: THREE.Object3D) => meshesOf(bone).filter(({ visible }) => visible).map(({ name }) => name);
 
-const helmeted = (rig: ReturnType<typeof bareRig>) => mountScene(createElement(Armour, { rig, helmet: true, plate: null }));
+const helmeted = (rig: ReturnType<typeof bareRig>, metal: Metal = 'iron') => mountScene(createElement(Armour, { rig, helmet: { plan: 'base', metal }, plate: null }));
 
 describe('a helmet', () => {
   it("goes on with its hood in place of what he has on his head, and it is his own face that looks out of it", async () => {
@@ -39,6 +42,11 @@ describe('a helmet', () => {
     expect((on.material as THREE.Material[]).map(({ name }) => name)).toEqual(['tex115_s50t0', 'glit046_s50t0', 'glit018_s50t0']);
     // the hood that all of them are copies of still has the face it came with
     expect(hood[0].name).toBe('tex112_s50t0');
+  });
+
+  it('is of the metal that it was made of, and the hood under it is only a hood', async () => {
+    world = await helmeted(king().rig, 'gold');
+    expect(asked).toEqual(['helmet gold', 'hood undefined']);
   });
 
   it('taken off, leaves him as he was', async () => {
@@ -53,12 +61,12 @@ describe('a helmet', () => {
 });
 
 describe('a plate', () => {
-  it("is another chest in place of his own, of its tier's; and taken off, his own is there again", async () => {
+  it("is another chest in place of his own, by its drawing and of its metal; and taken off, his own is there again", async () => {
     const rig = bareRig(), { body } = rig.joints;
     body.add(Object.assign(new THREE.Mesh(), { name: 'his own' }));
-    const worn = (plate: ChestplateTier | null) => createElement(Armour, { rig, helmet: false, plate });
-    for (const [plate, chest] of [['iron', 'knightly'], ['forged', 'gilded'], ['crested', 'royal']] as const) {
-      world = await mountScene(worn(plate));
+    for (const [plan, metal, chest] of [['base', 'iron', 'knightly'], ['forged', 'black', 'gilded'], ['crested', 'gold', 'royal']] as const satisfies readonly (readonly [Plan, Metal, string])[]) {
+      world = await mountScene(createElement(Armour, { rig, helmet: null, plate: { ...standard('chestplate', plan), metal } }));
+      expect(asked.at(-1)).toBe(`${chest} ${metal}`);
       expect(seenOn(body)).toEqual([chest]);
       await world.unmount();
       world = null;

@@ -8,6 +8,7 @@ import { standard, type Design } from '@/game/crafting/designs';
 import { LIGHTS } from '@/game/data/lights';
 import type { MeleeTier } from '@/game/data/melee';
 import type { InHand } from '@/game/inHand';
+import type { Metal } from '@/game/crafting/materials';
 import type { RiggedMinifig } from '@/lib/minifigRig';
 import { BURDENS } from '@/lib/rig/stances';
 import Shine from '@/components/world/Shine';
@@ -24,6 +25,8 @@ interface Holding {
   design?: Design | null;
   /** ...and without that, by which drawing a sword or a halberd is as the forge always makes it */
   tier?: MeleeTier;
+  /** what the rim and the back of the shield are of, if not as the original's */
+  shieldMetal?: Metal;
   /** whether a crossbow has a bolt on it, a bow an arrow */
   loaded?: boolean;
   /** how far a bow is drawn, 0 to 1; asked every frame */
@@ -46,9 +49,9 @@ export function InRightHand({ has, tier = 'base', design, loaded = true, mesh }:
 }
 
 /** what the left hand has: a bow, or else a shield */
-export function InLeftHand({ has, design, shield, loaded, drawn, mesh }: Omit<Holding, 'tier'> & { shield: Crest | null }) {
+export function InLeftHand({ has, design, shield, shieldMetal, loaded, drawn, mesh }: Omit<Holding, 'tier'> & { shield: Crest | null }) {
   if (has === 'longbow') return <Wrought design={design ?? standard(has, 'base')} loaded={loaded} drawn={drawn} mesh={mesh} />;
-  return shield && <Moulded mould={shield === 'lion' ? 'lionshield' : 'bullshield'} mesh={mesh} />;
+  return shield && <Moulded mould={shield === 'lion' ? 'lionshield' : 'bullshield'} metal={shieldMetal} mesh={mesh} />;
 }
 
 /** A caster's weapon: a small light in the casting hand. */

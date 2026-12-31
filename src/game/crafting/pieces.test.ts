@@ -10,7 +10,7 @@ import { HERO, game } from '@/testing/session';
 import { useGameStore } from '../store/gameStore';
 import { COUNTED, itemOf } from './designs';
 import { ELEMENTS } from './elements';
-import { ARMORY, SATCHEL, TAM, inHand, settled, wholePieces, type Piece } from './pieces';
+import { ARMORY, SATCHEL, TAM, heldBy, inHand, settled, suitOf, wholePieces, type Piece } from './pieces';
 
 const villager = (id: string): Villager => ({ id, name: id, job: 'defender' });
 /** a sword that somebody went to some trouble for */
@@ -105,14 +105,18 @@ describe('a thing of its own', () => {
     expect([at('m1'), at('m2'), game().durability.sword]).toEqual([ARMORY, SATCHEL, 100]);
   });
 
-  it('stays what it is when a better one is forged of it: of its own metal, with what is set in it, and sharp again', () => {
-    const ruby = { stone: 'ruby', cut: 'perfect' } as const;
-    for (const [piece, metal] of [[own({ kind: 'chestplate', jewels: [ruby], condition: 0 }), 'star'], [own({ kind: 'chestplate', metal: 'iron', grip: 'plain', condition: 0 }), 'blued']] as const) {
-      holding(piece);
-      useGameStore.setState((s) => ({ inventory: { ...s.inventory, iron_bar: 9, plank: 9 }, unlocks: ['smithing'] }));
-      expect(game().craft('chestplate_forged')).toBe(true);
-      expect(game().pieces).toEqual([{ ...piece, plan: 'forged', metal, condition: 100 }]);
-    }
+  it('is of what the forge always makes it of, when it comes from anywhere else', () => {
+    holding();
+    game().addItems({ helmet: 1, chestplate_forged: 1, chestplate_crested: 1, sword_crested: 1 });
+    expect(Object.fromEntries(game().pieces.map((p) => [itemOf(p), p.metal]))).toEqual({ helmet: 'iron', chestplate_forged: 'blued', chestplate_crested: 'gold', sword_crested: 'silver' });
+  });
+
+  it('is on whoever has it: the player what they have chosen, anybody else the one they have', () => {
+    const helm = { kind: 'helmet', grip: 'plain' } as const;
+    holding(own({ ...helm, id: 'm1', metal: 'gold' }), own({ ...helm, id: 'm2', metal: 'steel', chosen: true }));
+    expect(suitOf(game().pieces)).toMatchObject({ shield: null, helmet: { id: 'm2' }, chestplate: null });
+    expect(suitOf([{ ...own({ ...helm, metal: 'black' }), at: 'v1' }], 'v1')).toMatchObject({ helmet: { metal: 'black' } });
+    expect(heldBy(game().pieces, 'v1', 'helmet')).toBeNull();
   });
 
   it('goes with whoever has it when they are gone', () => {

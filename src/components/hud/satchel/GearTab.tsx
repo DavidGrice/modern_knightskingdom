@@ -6,9 +6,9 @@ import Icon from '@/components/ui/icons/Icon';
 import { Button, Line, Part, Tile } from '@/components/ui/kit';
 import { useControlNames } from '@/components/ui/useControlNames';
 import { armorReduction, MOST_REDUCTION, ownsMeleeSlot, ownsWeapon, readyWeapon, weaponInHand } from '@/game/combat';
-import { inHand } from '@/game/crafting/pieces';
+import { ARMOUR, type ArmourKind } from '@/game/crafting/designs';
+import { inHand, SATCHEL } from '@/game/crafting/pieces';
 import { describe, edgeOf, nameOf } from '@/game/crafting/words';
-import { bestChestplateOwned, CHESTPLATES, HELMET_REDUCTION } from '@/game/data/armor';
 import { ITEMS } from '@/game/data/items';
 import { RUNES } from '@/game/data/melee';
 import { PERKS } from '@/game/data/perks';
@@ -22,6 +22,8 @@ import Allegiance from '../shared/Allegiance';
 import Turnable from '../shared/Turnable';
 import { useReading } from '../useReading';
 
+const NAMES: Readonly<Record<ArmourKind, string>> = { shield: 'Shield', helmet: 'Helm', chestplate: 'Chestplate' };
+
 /** where one of them is made: "Make one at a forge." */
 const madeAt = (item: ItemId) => `Make one at ${aName(RECIPES.find(({ output }) => output === item)!.station)}.`;
 
@@ -31,12 +33,12 @@ export default function GearTab() {
   const active = useReading(weaponInHand), [, lookAgain] = useReducer((n: number) => n + 1, 0);
   if (!look) return null;
   const has = (item: ItemId) => (stock[item] ?? 0) > 0;
-  const own = inHand(pieces, active), fists = active === 'sword' && !ownsMeleeSlot('sword', stock), plate = bestChestplateOwned(stock), rune = RUNES[active];
-  const worn = armorReduction(stock), all = armorReduction(stock, perks);
+  const own = inHand(pieces, active), fists = active === 'sword' && !ownsMeleeSlot('sword', stock), rune = RUNES[active];
+  const shield = active === 'longbow' ? null : inHand(pieces, 'shield'), worn = armorReduction(pieces), all = armorReduction(pieces, perks);
   const take = (slot: WeaponSlot) => { readyWeapon(slot); lookAgain(); };
   return (
     <div className="game-two">
-      <Turnable label="Turn yourself round" knight={{ look, weapon: fists ? 'fists' : active, design: own, shield: has('shield') && active !== 'longbow', helmet: has('helmet'), plate: plate?.id ?? null }}>
+      <Turnable label="Turn yourself round" knight={{ look, weapon: fists ? 'fists' : active, design: own, shield: !!shield, shieldMetal: shield?.metal, helmet: inHand(pieces, 'helmet'), plate: inHand(pieces, 'chestplate') }}>
         <p role="status"><b>{fists ? 'Bare fists' : own ? nameOf(own) : ITEMS[active].name}</b><small>{fists ? madeAt('sword').replace('one', 'a sword') : `${named(WEAPON_WAYS[active])}.`}</small></p>
       </Turnable>
       <div className="game-side">
@@ -62,14 +64,20 @@ export default function GearTab() {
             {all >= MOST_REDUCTION && ` More than ${percent(MOST_REDUCTION)} in all it can never be.`}
           </p>
           <ul className="ui-list">
-            <Line mark={has('shield') ? 'shield' : 'lock'} name="Shield" words={has('shield') ? named('Hold {block}, and it takes most of a blow.') : madeAt('shield')} much={has('shield') && 'Carried'} />
-            <Line mark={has('helmet') ? 'helm' : 'lock'} name="Helm" words={has('helmet') ? `${percent(HELMET_REDUCTION)} less harm from every blow.` : madeAt('helmet')} much={has('helmet') && 'Worn'} />
-            {CHESTPLATES.map(({ id, item, label, reduction }) => (
-              <Line
-                key={id} mark={has(item) ? 'plate' : 'lock'} name={label} much={has(item) && (id === plate?.id ? 'Worn' : 'Put by')}
-                words={!has(item) ? madeAt(item) : id === plate?.id ? `${percent(reduction)} less harm from every blow.` : 'You wear the better one.'}
-              />
-            ))}
+            {ARMOUR.flatMap((kind) => {
+              const on = inHand(pieces, kind);
+              if (!on) return <Line key={kind} mark="lock" name={NAMES[kind]} words={madeAt(kind)} much={false} />;
+              // (of those that are made alike only one is named)
+              const others = new Set(pieces.filter((piece) => piece.kind === kind && piece.at === SATCHEL).map(nameOf));
+              others.delete(nameOf(on));
+              return [
+                <Line
+                  key={kind} mark={ITEMS[kind].mark} name={nameOf(on)} much={kind === 'shield' ? 'Carried' : 'Worn'}
+                  words={[kind === 'shield' && named('Hold {block} to hold it up.'), ...describe(on).does].filter(Boolean).join(' ')}
+                />,
+                ...[...others].map((name) => <Line key={name} mark={ITEMS[kind].mark} name={name} much="Put by" words={`You ${kind === 'shield' ? 'carry' : 'wear'} another one. Among your goods you can change them.`} />),
+              ];
+            })}
           </ul>
         </Part>
         <Part title="Between the two houses"><Allegiance /></Part>

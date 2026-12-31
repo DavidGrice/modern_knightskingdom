@@ -1,19 +1,16 @@
 'use client';
-// What else comes out of the forge's fire: bars, what one wears against a blow, and enchantments.
+// What else comes out of the forge's fire: bars, and enchantments.
 import Icon from '@/components/ui/icons/Icon';
 import { Button, Part, Setting } from '@/components/ui/kit';
 import { RUNE_WORDS } from '@/game/crafting/words';
 import { amountOf, goodName, goodsWords, ITEMS } from '@/game/data/items';
 import { RUNES } from '@/game/data/melee';
 import { RECIPES, UNLOCK_HINTS } from '@/game/data/recipes';
-import { isWeapon } from '@/game/data/weapons';
 import { missingText, timesOver } from '@/game/repair';
 import { useGameStore } from '@/game/store/gameStore';
 import type { Recipe } from '@/game/types';
 
-const HOT = RECIPES.filter(({ station, output }) => station === 'forge' && !isWeapon(output));
-const BARS = HOT.filter(({ output }) => output.endsWith('_bar')), SPELLS = HOT.filter(({ output }) => Object.values(RUNES).includes(output));
-const WORN = HOT.filter((recipe) => !BARS.includes(recipe) && !SPELLS.includes(recipe));
+const BARS = RECIPES.filter(({ output }) => output.endsWith('_bar')), SPELLS = RECIPES.filter(({ output }) => Object.values(RUNES).includes(output));
 
 export default function GoodsTab() {
   const here = useGameStore((s) => s.nearStations.includes('forge'));
@@ -21,7 +18,6 @@ export default function GoodsTab() {
     <>
       {!here && <p className="fo-says">You are not at a forge.</p>}
       <Part title="Bars">{BARS.map((recipe) => <Making key={recipe.id} {...{ recipe, here }} many />)}</Part>
-      <Part title="Armor">{WORN.map((recipe) => <Making key={recipe.id} {...{ recipe, here }} />)}</Part>
       <Part title="Enchantments">
         <p className="fo-says">{RUNE_WORDS}</p>
         {SPELLS.map((recipe) => <Making key={recipe.id} {...{ recipe, here }} once />)}
