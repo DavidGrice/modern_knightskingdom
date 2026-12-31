@@ -38,7 +38,7 @@ export { DODGE_SPEED, bestMeleeTierOwned, ownsMeleeSlot, weaponSlotOfItem } from
 export type { MeleeTier } from './data/melee';
 export { atTheirCamp, foeCalled, foeName, foesIn, ofRaid, useEnemyStore } from './combat/enemyStore';
 export type { EnemyData } from './combat/enemyStore';
-export { damagePlayer } from './combat/playerDamage';
+export { armorReduction, damagePlayer } from './combat/playerDamage';
 export { canChallengeStorm, resolveDuel } from './combat/duel';
 export { resolveEnemyKill } from './combat/kill';
 export type { KillCause } from './combat/kill';

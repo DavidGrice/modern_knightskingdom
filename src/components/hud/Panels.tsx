@@ -17,7 +17,7 @@ import KeepSocketPanel from './KeepSocketPanel';
 import StationMenuPanel from './StationMenuPanel';
 import AppearancePanel from './AppearancePanel';
 import BestiaryPanel from './BestiaryPanel';
-import InventoryPanel from './InventoryPanel';
+import SatchelWindow from './satchel/SatchelWindow';
 import CraftingPanel from './CraftingPanel';
 import AbilitiesWindow from './abilities/AbilitiesWindow';
 import ForgeWindow from './forge/ForgeWindow';
@@ -55,7 +55,7 @@ function Station() {
 function Panel({ panel }: { panel: PanelId }) {
   if (panel !== 'none') crashIfArmed('panel');
   switch (panel) {
-    case 'inventory': return <InventoryPanel />;
+    case 'inventory': return <SatchelWindow />;
     case 'crafting': return <CraftingPanel />;
     case 'quests': return <QuestLogPanel />;
     case 'skills': return <AbilitiesWindow />;

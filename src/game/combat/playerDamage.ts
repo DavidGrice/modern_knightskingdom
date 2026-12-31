@@ -25,9 +25,9 @@ import { gameClock } from '../clock';
 /** passive reduction from worn armor (+ the Ironclad perk) — stacks
  *  additively but capped, so a shield block (75% reduction) stays the
  *  primary defense rather than armor alone making the player untouchable. */
-function armorReduction(inv: Partial<Record<ItemId, number>>, perks: string[] = []): number {
+export function armorReduction(inv: Partial<Record<ItemId, number>>, perks: string[] = []): number {
   let r = 0;
-  if ((inv.helmet ?? 0) > 0) r += 0.1;
+  if ((inv.helmet ?? 0) > 0) r += HELMET_REDUCTION;
   // Wave 9 · the best plate you own, not just "a plate" (data/armor.ts). The
   // 0.45 ceiling below is untouched and still does its job — a Castle-Crested
   // plate plus helm plus Ironclad now runs into it, which is the point of
