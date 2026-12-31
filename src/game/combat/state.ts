@@ -1,7 +1,7 @@
 'use client';
 // CLN-11 · split out of game/combat.ts unchanged: the player's own combat state — one always-on mutable object the
 // HUD polls and every combat system reads and writes.
-import { overGround } from '../playerState';
+import { overGround, playerState } from '../playerState';
 import { EYE_HEIGHT } from '../data/world';
 import type { MeleeWeaponId } from '../data/weapons';
 
@@ -13,6 +13,10 @@ import type { MeleeWeaponId } from '../data/weapons';
 export function onBattlement(): boolean {
   return overGround() > EYE_HEIGHT + 0.15;
 }
+
+/** Whether the player is about to be set down somewhere else, at the top of the next picture of the game: until then they are where they
+ *  no longer belong (game/playerPhysics/locomotion.ts, `relocate`). */
+export const isOnTheWay = (): boolean => !!combatState.teleportTo || !!playerState.pendingTeleport;
 
 /** `Target.kind` values (game/interaction/types.ts's InteractKind) driven by holding the attack
  *  button (`combatState.lmbDown`) instead of firing a normal swing/shot —

@@ -47,6 +47,8 @@
     --slot-drop: .3125rem;
     --pad-chip: .5625rem 1rem .5625rem .6875rem;
     --pad-banner: .875em 3em 1.0625em;
+    --pad-frame: var(--inner);
+    --pad-cartouche: .625rem 2.5rem .875rem;
     --hold-round: .5rem;
 
     --page: #e2eef6;    --ink: #16202a;
@@ -70,14 +72,17 @@
     --stud: 1.25rem; /* how large a stud is that one sees from above */
     scrollbar-color: #6f8596 transparent;
 
+    --pad-cartouche-small: .375rem 1rem .625rem;
+    --pad-legend: .875rem 1.25rem .9375rem 3.75rem;
+
     /* a brick from in front */
-    .ui-btn, .ui-tab.on, .ui-close, .ui-seg label.on, .ui-slider .knob, .ui-banner {
+    .ui-btn, .ui-tab.on, .ui-close, .ui-seg label.on, .ui-slider .knob, .ui-banner, .ui-cartouche {
       --lit: color-mix(in srgb, var(--c), #fff 40%);
       --dark: color-mix(in srgb, var(--c), #000 34%);
       background: linear-gradient(var(--lit) .1875rem, var(--c) .1875rem calc(100% - .25rem), var(--dark) calc(100% - .25rem));
     }
     /* the studs along its upper edge: as many whole ones as there is room for */
-    .ui-btn::before, .ui-top::before, .ui-banner::before {
+    .ui-btn::before, .ui-top::before, .ui-banner::before, .ui-cartouche::before {
       content: ''; position: absolute; inset: auto .25rem calc(100% + .15625rem); height: .5rem;
       background:
         linear-gradient(90deg, transparent 15%, var(--rim) 15% 85%, transparent 85%) 0 0 / 1.5rem .125rem round no-repeat,
@@ -109,7 +114,7 @@
     .ui-page { counter-reset: step; }
     .ui-part { counter-increment: step; background: #f7fbfd; border-radius: .75rem; box-shadow: inset 0 0 0 .15625rem var(--ink); }
     :is(.ui-part:not(:only-of-type), .door-steps li) > .ui-head::before { content: counter(step); margin-right: .75rem; font: 400 2.5rem / 1 var(--face-title); vertical-align: -.1em; }
-    .ui-card, .ui-plate, .ui-belt, .ui-notice, .ui-chip, .ui-tag, .ui-said {
+    .ui-card, .ui-plate, .ui-belt, .ui-notice, .ui-chip, .ui-tag, .ui-said, .ui-legend {
       background: linear-gradient(#f2f8fb, #dcebf4); border-radius: .75rem;
       box-shadow: var(--line), 0 .3125rem 0 .15625rem #8ba3b4, 0 .75rem 1.25rem rgb(5 20 35 / .4);
     }
@@ -208,11 +213,29 @@
     .ui-over { color: #fff; -webkit-text-stroke: .3125rem var(--ink); paint-order: stroke fill; }
     .ui-notice.gold { background: linear-gradient(#fff3bd, #f9d94e); }
     .ui-hold { .run { stroke: #b9c6d0; } .full { stroke: var(--green); } }
-    .ui-banner {
+    .ui-banner, .ui-cartouche {
       --c: var(--banner); --rim: var(--ink);
       color: var(--banner-ink); border-radius: .3125rem; box-shadow: 0 0 0 .1875rem var(--ink), 0 .4375rem 0 .1875rem rgb(22 32 42 / .35);
       > b { text-shadow: 0 .125rem 0 #550b05; }
     }
+    /* ---------- the large map: a baseplate on the page of the booklet, with the number of the step beside its signs ---------- */
+    .ui-sheet.filled > .ui-top { background: none; box-shadow: none; &::before { content: none; } } /* (the red brick on the map says what it is) */
+    .ui-chart {
+      background: #4fb04a; border-radius: .375rem; /* (a meadow, as map.ts has it) */
+      &::after { border-radius: inherit; box-shadow: inset 0 0 0 .1875rem var(--ink); }
+    }
+    .ui-name {
+      color: #fff; -webkit-text-stroke: .3125rem var(--ink); paint-order: stroke fill; font-family: var(--face-title); font-weight: 400; letter-spacing: .01em;
+      &.castle { color: var(--yellow); }
+      &.land { color: #d8ecf8; }
+    }
+    .ui-legend {
+      &::before { content: '3' / ''; position: absolute; top: .75rem; left: 1.125rem; font: 400 2.75rem / 1 var(--face-title); }
+      canvas { border-radius: .375rem; box-shadow: 0 0 0 .125rem var(--ink); }
+    }
+    @container sheet (width < 40rem) { .ui-legend::before { content: none; } }
+    @container screen (height < 32rem) { .ui-legend::before { content: none; } }
+
     .ui-reticle {
       path { stroke-width: 3; }
       .under, .run { stroke: #16202a; stroke-width: 6; }

@@ -14,9 +14,24 @@ export type Bead = (typeof BEADS)[number];
  *  told by the ring if anything tells it. */
 export const ON_THE_MAP = 0.96;
 
+/** What has a name on a map that has room for words, what matters most first (each has a hand of its own: the kit's `.ui-name`). */
+export const NAMED = ['castle', 'place', 'person', 'land', 'house'] as const;
+export interface MapName {
+  readonly id: string;
+  readonly name: string;
+  readonly of: (typeof NAMED)[number];
+  readonly x: number;
+  readonly z: number;
+  /** What it names reaches so far from there, to the east and west and to the north and south (metres): the name stands beside that.
+   *  Nought for what is no larger than its pin; left out for a wide stretch of land, in the midst of which the name stands. */
+  readonly half?: readonly [number, number];
+}
+
 export interface MapMark {
   readonly x: number;
   readonly z: number;
+  /** what whoever or whatever is on a pin is called, and how far it reaches if it is larger than that */
+  readonly called?: Pick<MapName, 'name' | 'of' | 'half'>;
   /** a sign, or something known by its own mark: a place or somebody of note on a `pin`, or what can be gathered there (`find`).
    *  Left out for what is told by the ring alone. */
   readonly as?: Exclude<MapSign, 'you'> | { readonly pin: MarkName; readonly hostile?: boolean } | { readonly find: MarkName };

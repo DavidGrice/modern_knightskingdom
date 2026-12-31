@@ -23,8 +23,9 @@ export interface Pen {
 
 const COLOUR = /^(#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|(rgb|hsl)a?\([^)]+\)|transparent|white|black)$/i;
 
-export function pen(note?: Note, wrong: string[] = []): Pen {
-  const calls = new Map<string, number>(), said: Record<string, unknown> = { globalAlpha: 1, lineWidth: 1 }, kept: Record<string, unknown>[] = [];
+/** `canvas`: the sheet that it is the pen of, for a painter who asks how large that is */
+export function pen(note?: Note, wrong: string[] = [], canvas: object = {}): Pen {
+  const calls = new Map<string, number>(), said: Record<string, unknown> = { canvas, globalAlpha: 1, lineWidth: 1 }, kept: Record<string, unknown>[] = [];
   let depth = 0;
   const gradient = (made: string) => {
     let last = -Infinity;
@@ -84,5 +85,10 @@ export function browserToPaintIn(wrong: string[], note?: Note) {
     }
   }
   vi.stubGlobal('Path2D', Path);
-  vi.stubGlobal('document', { createElement: () => ({ width: 0, height: 0, getContext: () => pen(note, wrong).g }) });
+  vi.stubGlobal('document', {
+    createElement: () => {
+      const canvas = { width: 0, height: 0, getContext: () => g }, { g } = pen(note, wrong, canvas);
+      return canvas;
+    },
+  });
 }

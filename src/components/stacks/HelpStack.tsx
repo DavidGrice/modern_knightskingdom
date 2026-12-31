@@ -33,11 +33,14 @@ export function helpSteps(b: Bindings, device: InputDevice): Step[] {
       title: 'Find your bearings',
       mark: 'boot',
       body: touch
-        ? 'The stick under your left thumb walks, and a finger drawn over the world looks around. Of the buttons under your right thumb, » sprints (which takes stamina) and ⤒ jumps. At the top stand your portrait with your vigour and your stamina, the map, and between them what is going on. Under them you find what you carry, what there is to do, and three buttons: the satchel, the build view, and a rest.'
+        ? 'The stick under your left thumb walks, and a finger drawn over the world looks around. Of the buttons under your right thumb, » sprints (which takes stamina) and ⤒ jumps. At the top stand your portrait with your vigour and your stamina, the map, and between them what is going on. Tap the map to see all of the land at once. Under them you find what you carry, what there is to do, and three buttons: the satchel, the build view, and a rest.'
         : `${keys
           ? `${movementLabel(b.keybinds)} walks, ${on('sprint')} sprints (which takes stamina), ${on('jump')} jumps, and once you click into the world the mouse looks around.`
           : `The left stick walks, the right one looks around, ${on('sprint')} sprints (which takes stamina) and ${on('jump')} jumps.`
-        } Your portrait stands at the bottom left, with your vigour, your stamina and what you carry; your weapons in the middle of the lower edge; and at the bottom right the map, the compass and the hour. What there is to do is told at the top right, and under it what has just happened. The satchel (${on('inventory')}) lists every ${keys ? 'key' : 'button'} under Controls.`,
+        } Your portrait stands at the bottom left, with your vigour, your stamina and what you carry; your weapons in the middle of the lower edge; and at the bottom right the map, the compass and the hour. ${keys
+          ? `${on('minimap')} opens a large map of all the land.`
+          : `A large map of all the land is in the row of windows, with the satchel (${on('inventory')}).`
+        } What there is to do is told at the top right, and under it what has just happened. The satchel${keys ? ` (${on('inventory')})` : ''} lists every ${keys ? 'key' : 'button'} under Controls.`,
     },
     {
       title: 'Gather',

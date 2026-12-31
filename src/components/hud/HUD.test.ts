@@ -107,6 +107,12 @@ describe('what gives way', () => {
     expect([there(), rest()]).toEqual([PLAYING, false]);
   });
 
+  it('to the large map, which has all the room there is: all but the news, also in a wide window', () => {
+    render(h(HUD));
+    act(() => game().setPanel('map'));
+    expect([there(), rest()]).toEqual(['said event notices', true]);
+  });
+
   it.each<[Fold, boolean]>([['wide', true], ['close', true], ['low', false], ['tall', false]])('to the land seen from above: %s', (fold, day) => {
     sized(WINDOWS[fold]);
     render(h(HUD));
@@ -155,6 +161,16 @@ describe('whoever plays with their fingers', () => {
     expect(game().paused).toBe(true);
   });
 
+  it('opens the large map by a finger on the small one, and has none to press behind a window, nor has whoever plays with keys', () => {
+    render(h(HUD));
+    fireEvent.click(screen.getByRole('button', { name: 'Map' }));
+    expect(game().panel).toBe('map');
+    act(() => game().setPanel('inventory'));
+    expect(screen.queryByRole('button', { name: 'Map' })).toBeNull();
+    act(() => { game().setPanel('none'); useAppStore.setState({ settings: { ...settings, inputMode: 'keyboard' } }); });
+    expect(screen.queryByRole('button', { name: 'Map' })).toBeNull();
+  });
+
   it('has one more to mark enemies with, as long as there are any to be marked where they are', () => {
     render(h(HUD));
     const button = () => screen.queryByRole('button', { name: 'Mark enemies' });
@@ -196,7 +212,7 @@ describe('whoever plays with their fingers', () => {
     const front = (box: Element) => deep.find(({ at }) => box.matches(at))!.value;
     const pressed = [...document.querySelectorAll('button, [role="button"]')], surface = Object.assign(document.createElement('div'), { className: 'hud touch-controls' });
     const names = pressed.map((thing) => thing.getAttribute('aria-label') ?? thing.textContent);
-    expect(names).toEqual([expect.stringMatching(/^Claim /), 'Knight Sword', 'Crossbow, 0', 'Satchel', 'Rest a while', expect.stringMatching(/^First Steps: /)]);
+    expect(names).toEqual(['Map', expect.stringMatching(/^Claim /), 'Knight Sword', 'Crossbow, 0', 'Satchel', 'Rest a while', expect.stringMatching(/^First Steps: /)]);
     pressed.forEach((thing, i) => expect(front(thing.closest('.hud-layer')!), `${names[i]}`).toBeGreaterThan(front(surface)));
     unmountGround();
   });

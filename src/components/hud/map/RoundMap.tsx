@@ -4,7 +4,7 @@ import { useRef } from 'react';
 import { marksHere } from '@/game/atlas/marks';
 import { mapHere, type PlaceMap } from '@/game/atlas/atlas';
 import { nameHere } from '@/game/atlas/names';
-import { combatState } from '@/game/combat';
+import { isOnTheWay } from '@/game/combat';
 import { dateLabel, hourInTheSky } from '@/game/env';
 import { playerState } from '@/game/playerState';
 import { useAppStore } from '@/game/store/appStore';
@@ -44,7 +44,7 @@ export default function RoundMap({ rests }: { rests: boolean }) {
   // (where they are, and which way they look, is as it is in this very picture of the game; and the land is that of the place they are
   // in, so it is looked up at once when that is another. On the way, until they are set down there, the map stays as it is.)
   const view = (): RoundView | null => {
-    if (rests || !known.current || playerState.pendingTeleport || combatState.teleportTo) return null;
+    if (rests || !known.current || isOnTheWay()) return null;
     const { destination, interior } = useGameStore.getState();
     if (!same(known.current.in, [destination, interior])) look();
     const { x: youX, z: youZ, yaw } = playerState, { seen, middle } = known.current;

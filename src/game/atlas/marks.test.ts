@@ -92,6 +92,28 @@ describe('the places one knows', () => {
   });
 });
 
+describe('what is on a pin', () => {
+  const called = (all: readonly MapMark[]) => all.flatMap(({ called: it }) => (it ? [[it.name, it.of]] : []));
+
+  it('says what it is called, and what kind of a thing it is; the merchant stands in their camp, which has a name itself', () => {
+    const keep = { id: 'k', type: 'keep', x: 40, z: -30, rot: 0, hp: 1, maxHp: 1 } as unknown as PlacedBuilding;
+    registerHorse('own', 'x', 12, 3).out = true;
+    expect(called(marks({ buildings: [keep] }))).toEqual([
+      ['The signpost', 'place'], ['Your keep', 'castle'], ['Alric', 'person'], ['Beda', 'person'], ['Your horse', 'person'],
+    ]);
+    const hideouts = [{ destination: 'template-03', strength: 3, scouted: true, burntUntil: 0, lastGrowthDay: 0 }];
+    const [guild, wyeth, captain] = called(marks({ destination: 'template-03', hideouts, completedQuests: ['first_steps', 'cozy_beginnings', 'word_from_river'] }));
+    expect([guild[1], wyeth, captain[1]]).toEqual(['place', ['Wyeth', 'person'], 'person']);
+  });
+
+  it('and what can be gathered, a villager and a foe say nothing', () => {
+    villagerMobs.ann = { x: 4, z: 5 };
+    foe(3, 3);
+    const all = marks({ villagers: [{ id: 'ann', name: 'Ann', job: 'farmer' }, { id: 'farmer_alric', name: 'Alric', job: 'idle' }, { id: 'miller_beda', name: 'Beda', job: 'idle' }] as never, nodes: [node('rock', 0, 0)] });
+    expect(called(all)).toEqual([['The signpost', 'place']]);
+  });
+});
+
 describe('what can be gathered', () => {
   it('is told by its kind; trees are drawn with the land, and what has been taken is not there', () => {
     const nodes = [node('rock', 0, 0), node('herb', 20, 0), node('fishing', 40, 0), node('tree', 60, 0), node('rock', 80, 0, { respawnAt: 5 }), node('herb', 1020, 1000, { world: 'template-01' })];
@@ -217,7 +239,7 @@ describe('foes', () => {
       marks({ destination, hideouts: [hideout] as never }).filter(({ as }) => typeof as === 'object' && 'pin' in as && as.pin === 'skull')
     );
     expect(skulls({ ...camp, scouted: false })).toEqual([]);
-    expect(skulls(camp)).toEqual([{ x, z, as: { pin: 'skull', hostile: true }, plain: 0.55 }]);
+    expect(skulls(camp)).toEqual([{ x, z, as: { pin: 'skull', hostile: true }, plain: 0.55, called: { name: 'Captain Ulf Longtooth', of: 'person' } }]);
     expect(skulls({ ...camp, captain: { n: 0, rank: 1, deed: 'escaped' } })).toEqual([expect.objectContaining({ plain: 1 })]);
     expect([skulls(camp, 'template-04'), skulls(camp, null)]).toEqual([[], []]); // (not in another world, nor at home)
   });

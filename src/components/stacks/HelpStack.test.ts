@@ -10,6 +10,7 @@ describe('helpSteps', () => {
   it('names the keys and the mouse to whoever plays with them: a tree is felled with a held click, somebody spoken to with E', () => {
     const t = text(DEFAULTS, 'keyboard');
     expect(t).toContain('WASD walks');
+    expect(t).toContain('M opens a large map of all the land.');
     expect(t).toContain('herb patch and hold left-click');
     expect(t).not.toMatch(/hold E\b/);
     expect(t).toContain('press E near them to talk');
@@ -32,6 +33,7 @@ describe('helpSteps', () => {
   it('names a pad’s buttons, and of the keys only what it has no button for', () => {
     const t = text({ ...DEFAULTS, gamepadButtons: { ...DEFAULT_GAMEPAD_BUTTONS, interact: 1, accept: 2 } }, 'gamepad');
     expect(t).toContain('The left stick walks, the right one looks around, RB sprints (which takes stamina) and A jumps.');
+    expect(t).toContain('A large map of all the land is in the row of windows, with the satchel (LB).');
     expect(t).toContain('herb patch and hold B:');
     expect(t).toContain('press B near them to talk');
     expect(t).toContain('hold X to take it up');
@@ -45,6 +47,7 @@ describe('helpSteps', () => {
   it('names what is on the screen to whoever plays with their fingers, and no key or button', () => {
     const t = text(DEFAULTS, 'touch');
     expect(t).toContain('herb patch and hold E:');
+    expect(t).toContain('Tap the map to see all of the land at once.');
     expect(t).toContain('Tap the satchel and then Crafting');
     expect(t).toContain('Tap the satchel and then Quests');
     expect(t).toContain('Tap the satchel and then Abilities to lay them on your shield');

@@ -19,7 +19,7 @@ export interface Notification { id: number; text: string; gold?: boolean; mark?:
  *  while, whatever they look at (Target's `aside`). */
 export interface Prompt { words: string; key: string | null; held: boolean; aside: boolean }
 
-export type PanelId = 'none' | 'inventory' | 'crafting' | 'quests' | 'skills' | 'emotes' | 'dialogue' | 'shop' | 'villagers' | 'travel' | 'chronicle' | 'parley' | 'guild' | 'npcEquip' | 'stationMenu' | 'appearance' | 'bestiary' | 'keepSocket' | 'buildingMenu' | 'workshop' | 'raidReport' | 'paintJail' | 'meeting';
+export type PanelId = 'none' | 'inventory' | 'crafting' | 'quests' | 'skills' | 'emotes' | 'dialogue' | 'shop' | 'villagers' | 'travel' | 'chronicle' | 'parley' | 'guild' | 'npcEquip' | 'stationMenu' | 'appearance' | 'bestiary' | 'keepSocket' | 'buildingMenu' | 'workshop' | 'raidReport' | 'paintJail' | 'meeting' | 'map';
 
 type CameraMode = 'fps' | 'third';
 

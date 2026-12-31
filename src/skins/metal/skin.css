@@ -14,6 +14,9 @@
     --pad-chip: .5rem 1rem;
     --pad-notice: .6875rem 1rem .6875rem 1.5rem;
     --hold-round: .25rem;
+    --pad-frame: 1.875rem;
+    --pad-cartouche: .875rem 2.875rem 1rem;
+    --pad-legend: 1rem 1.375rem .875rem .875rem;
 
     --page: #1a1d27;    --ink: #e6eaf1;
     --ink-2: #a9b2c1;   --card: #0d0f15;    --card-ink: #e6eaf1;
@@ -62,7 +65,7 @@
         background: linear-gradient(#aeb6c4, #aeb6c4) 0 0 / 100% 1px no-repeat, repeating-linear-gradient(90deg, #aeb6c4 0 1px, transparent 1px 8px);
       }
     }
-    .ui-card { border: 1px solid transparent; border-image: url(./card.svg) 58 fill / 3.625rem / .5rem; }
+    .ui-card, .ui-legend { border: 1px solid transparent; border-image: url(./card.svg) 58 fill / 3.625rem / .5rem; }
     .ui-card h3 { color: var(--hot); }
     small, .ui-note { color: var(--ink-2); }
 
@@ -183,7 +186,7 @@
     :is(.ui-tag, .ui-said) b { color: #fff; }
     .ui-steps b { color: var(--hot); }
     .ui-hold { .run { stroke: #05060a; } .full { stroke: var(--hot); } }
-    .ui-banner {
+    .ui-banner, .ui-cartouche {
       background: linear-gradient(90deg, transparent, rgb(8 9 13 / .88) 16% 84%, transparent);
       &::before, &::after {
         content: ''; position: absolute; inset: 0 0 auto; height: .1875rem; background: linear-gradient(90deg, #2e5fb8, #8c46b4 38%, #d2742e 72%, #f7dc8c);
@@ -200,6 +203,27 @@
       .full { stroke: var(--hot); }
     }
     .ui-hurt { box-shadow: inset 0 0 9rem 1.5rem #b4140a; }
+
+    /* ---------- the large map: a plan let into the plate ---------- */
+    .ui-chart {
+      background: #12161f; /* (the open land of map.ts) */
+      &::after { background: radial-gradient(farthest-corner, rgb(96 112 176 / .1), transparent 55%, rgb(4 5 10 / .45)); box-shadow: inset 0 0 0 1px #05060a, inset 0 0 1rem rgb(4 5 10 / .6); }
+    }
+    .ui-name {
+      color: var(--card-ink); -webkit-text-stroke: .1875rem #05060a; paint-order: stroke fill; text-shadow: 0 0 .25rem #05060a, 0 0 .625rem rgb(5 6 10 / .7);
+      &.castle { color: #ffd37a; }
+      &.land { color: #b4bdcc; }
+    }
+    .ui-cartouche { > b { color: var(--banner-ink); } > span { font-family: var(--face-text); } }
+    .ui-legend {
+      background: linear-gradient(135deg, transparent .75rem, rgb(13 15 21 / .8) 0 calc(100% - .75rem), transparent 0); /* (so that no name shines through; two of its corners are cut off) */
+      canvas { mask: radial-gradient(closest-side, #000 55%, transparent 85%); }
+    }
+    @media (width < 40rem), (height < 32rem) { /* (a small window: less of a border, and a plate no wider than its words) */
+      --pad-frame: 1.25rem; --pad-cartouche-small: .625rem .875rem .75rem;
+      .ui-sheet.filled::before { inset: -.8125rem; border-image-width: 4.375rem; }
+      .ui-cartouche { background: linear-gradient(90deg, transparent, rgb(8 9 13 / .88) .75rem calc(100% - .75rem), transparent); }
+    }
 
     .ico {
       path { stroke-width: 1.5; }

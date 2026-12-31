@@ -1,0 +1,18 @@
+/* The large map (MapSheet.tsx) and its window: what lies over the map, each in a corner of it. In the upper left one it says what all
+   of it is called, in the lower left one what its signs mean (which scrolls where there is no room for all of them below the name), and in the lower right one are the buttons to look from nearer or
+   farther; in the upper right one is the button to shut the window (the kit's, `.ui-sheet.filled`). */
+@layer screen {
+  .game-window:not(.small) > .map-sheet { top: 1rem; right: max(50% - 44rem, 18.5rem); width: min(88rem, 100% - 19.5rem); height: calc(100% - 2rem); }
+
+  .map-sheet {
+    --off: 1.25rem;
+    .ui-chart { cursor: grab; touch-action: none; user-select: none; &:active { cursor: grabbing; } }
+    .ui-cartouche { flex: none; max-width: calc(100% - 5.25rem); }
+    .ui-legend { display: flex; flex-direction: column; min-height: 0; > ul { min-height: 1.5rem; margin: -.25rem; padding: .25rem; overflow: auto; scrollbar-width: thin; } > p { flex: none; } }
+  }
+  .game-window.small > .map-sheet { --off: .625rem; }
+  .map-told { position: absolute; inset: var(--off); display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: .75rem; pointer-events: none; }
+  .map-key { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; min-height: 0; max-width: 100%; > * { pointer-events: auto; } > .ui-btn { flex: none; } }
+  @container screen (height < 32rem) { .map-told:has(.ui-legend) > .ui-cartouche { display: none; } } /* (on a phone held sideways there is room for one of the two) */
+  .map-looks { position: absolute; right: var(--off); bottom: var(--off); display: grid; gap: .375rem; > .ui-btn { --btn-pad: 0; width: var(--btn-h); } }
+}

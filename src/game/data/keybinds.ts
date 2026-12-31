@@ -46,7 +46,7 @@ export const KEYBIND_GROUPS: KeybindGroup[] = [
       { id: 'skills', label: 'Abilities' },
       { id: 'build', label: 'Build view' },
       { id: 'camera', label: 'First or third person' },
-      { id: 'minimap', label: 'Map: near or far' },
+      { id: 'minimap', label: 'Map' },
       { id: 'emotes', label: 'Emotes' },
       { id: 'roster', label: 'Homestead roster' },
       { id: 'tactics', label: 'Defender orders' },

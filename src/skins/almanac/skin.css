@@ -19,8 +19,9 @@
     --size-btn: 1.4375rem;
     --size-tab: 1.5rem;
     --size-num: 1.1875rem;
-    --month: clamp(2rem, 9vw, 3.75rem); /* how wide the border round a window is */
+    --month: clamp(2rem, min(9vw, 11vh), 3.75rem); /* how wide the border round a window is */
     --pad-sheet: calc(var(--month) * .85) calc(var(--month) * .97) calc(var(--month) * .8);
+    --pad-frame: calc(var(--month) * .8);
     --pad-card: .875rem 1.25rem 1rem;
     --gap-top: 1rem;
     --btn-pad: 1.875rem;
@@ -43,6 +44,7 @@
     --pad-chip: .4375rem 1.25rem .5rem .625rem;
     --pad-notice: .5rem 1.125rem;
     --pad-banner: .7em 3.75em .8em;
+    --pad-cartouche: .5rem 4.75rem .625rem;
 
     --page: #2c1a5c;    --ink: #fbf0d2;
     --ink-2: #d5c9ea;   --card: #2c1a5c;    --card-ink: #fbf0d2;
@@ -81,7 +83,7 @@
       padding-bottom: .5rem; color: var(--or);
       background: radial-gradient(circle at .3125rem 50%, var(--or) .15625rem, transparent .1875rem) 0 100% / 100% .5625rem no-repeat, linear-gradient(90deg, transparent .75rem, #dcb257 .75rem, transparent 85%) 0 calc(100% - .25rem) / 100% .0625rem no-repeat;
     }
-    .ui-card, .ui-plate, .ui-notice, .ui-chip, .ui-banner, .ui-tag, .ui-said {
+    .ui-card, .ui-plate, .ui-notice, .ui-chip, .ui-banner, .ui-tag, .ui-said, .ui-cartouche, .ui-legend {
       background: radial-gradient(80% 120% at 100% 0, rgb(140 40 90 / .4), transparent 70%), url(./velvet.svg) var(--card); border-radius: .75rem;
       box-shadow: var(--lines), 0 .75rem 1.625rem rgb(5 2 30 / .6);
     }
@@ -211,7 +213,7 @@
     .ui-over { color: #ffe49a; text-shadow: 0 0 3px #0a0620, 0 0 4px #0a0620, 0 1px 3px #0a0620, 0 0 .625rem #0a0620; }
     .ui-notice.gold { color: #ffe49a; }
     .ui-hold { .run { stroke: var(--night); } .full { stroke: #ffe49a; } }
-    .ui-banner { /* a sun at both ends */
+    .ui-banner, .ui-cartouche { /* a sun at both ends */
       border-radius: .875rem;
       &::before, &::after { content: ''; position: absolute; top: calc(50% - 1.475em); left: .5em; width: 2.95em; height: 2.95em; background: url(./sun.svg) center / contain no-repeat; }
       &::after { left: auto; right: .5em; }
@@ -224,6 +226,23 @@
       .full { stroke: #ffe49a; }
     }
     .ui-hurt { box-shadow: inset 0 0 9rem 1.5rem #c22848; }
+
+    /* ---------- the large map: a chart of the heavens under a glass, which grows darker toward its frame ---------- */
+    .ui-sheet.filled > .ui-page { border-radius: .5rem; box-shadow: var(--line); }
+    .ui-chart {
+      border-radius: .5rem; background: #231d66;
+      &::after { background: radial-gradient(transparent 45%, rgb(14 10 48 / .55)), url(./rings.svg) center / 125rem no-repeat; }
+    }
+    .ui-name {
+      color: var(--ink); -webkit-text-stroke: .28125rem #100c34; paint-order: stroke fill;
+      &.castle { color: var(--banner-ink); font-family: var(--face-title); }
+      &.land, &.house { color: var(--tab-ink); }
+    }
+    .ui-cartouche > b { color: var(--banner-ink); }
+    /* (no suns in a small window) */
+    @container sheet (width < 40rem) { .ui-cartouche::before, .ui-cartouche::after { content: none; } }
+    @container screen (height < 32rem) { .ui-cartouche::before, .ui-cartouche::after { content: none; } }
+    .ui-legend canvas { border-radius: .5rem; box-shadow: var(--line); }
 
     .ico {
       path { stroke-width: 1.3; }
