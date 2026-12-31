@@ -220,7 +220,7 @@
       canvas { mask: radial-gradient(closest-side, #000 55%, transparent 85%); }
     }
     @media (width < 40rem), (height < 32rem) { /* (a small window: less of a border, and a plate no wider than its words) */
-      --pad-frame: 1.25rem; --pad-cartouche: .625rem .875rem .75rem;
+      --pad-frame: 1.25rem; --pad-cartouche-small: .625rem .875rem .75rem;
       .ui-sheet.filled::before { inset: -.8125rem; border-image-width: 4.375rem; }
       .ui-cartouche { background: linear-gradient(90deg, transparent, rgb(8 9 13 / .88) .75rem calc(100% - .75rem), transparent); }
     }

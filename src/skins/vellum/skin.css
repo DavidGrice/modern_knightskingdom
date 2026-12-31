@@ -254,6 +254,9 @@
       &.land { --weight-head: 400; color: var(--ink-2); }
     }
     .ui-cartouche > b { color: var(--red); }
+    /* (the scroll's ends are as wide as a small window has room for words: a plain slip of vellum there) */
+    @container sheet (width < 40rem) { .ui-cartouche { border-image: none; background: var(--vellum); box-shadow: 0 0 0 .08125rem #4a2f14, inset 0 0 0 .1875rem rgb(163 33 26 / .75); } }
+    @container screen (height < 32rem) { .ui-cartouche { border-image: none; background: var(--vellum); box-shadow: 0 0 0 .08125rem #4a2f14, inset 0 0 0 .1875rem rgb(163 33 26 / .75); } }
     .ui-legend canvas { border-radius: 50%; box-shadow: 0 0 0 .0625rem var(--ink), 0 0 0 .1875rem var(--or), 0 0 0 .234375rem var(--ink); }
 
     /* ---------- the cover: the page itself, which the painter rules and paints ---------- */

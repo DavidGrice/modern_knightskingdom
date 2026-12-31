@@ -41,6 +41,7 @@
     --pad-frame: 1.375rem;
     --pad-name: .0625rem .375rem .125rem;
     --pad-cartouche: .75rem 3.25rem .875rem;
+    --pad-cartouche-small: .375rem 1rem .5rem;
     --pad-legend: .875rem 1.25rem .875rem .875rem;
 
     --page: #cde3ea;    --ink: #10212a;
@@ -243,6 +244,9 @@
       &::after { box-sizing: border-box; border-radius: inherit; border-bottom: 1px solid #fff; box-shadow: inset 0 0 0 .125rem rgb(16 33 42 / .8), inset 0 .1875rem .5625rem rgb(16 40 55 / .6); }
     }
     .ui-cartouche, .ui-legend { border: .5625rem solid transparent; box-shadow: inset 0 0 0 .125rem #22323c, 0 0 0 1px #5f6d7a, 0 .75rem 1.375rem rgb(0 10 20 / .4); }
+    /* (no lamps in a small window) */
+    @container sheet (width < 40rem) { .ui-cartouche::before, .ui-cartouche::after { content: none; } }
+    @container screen (height < 32rem) { .ui-cartouche::before, .ui-cartouche::after { content: none; } }
     .ui-legend { background: var(--screen), var(--shell) border-box; border-radius: 1.9375rem; canvas { border-radius: 50%; } }
     .ui-name, .ui-cartouche > span, .ui-legend > p { -webkit-text-stroke: .4px; } /* (one dot of these letters is less than one of the screen) */
     .ui-name {

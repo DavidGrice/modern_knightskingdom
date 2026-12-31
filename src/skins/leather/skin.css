@@ -39,7 +39,9 @@
     --n-side: .5rem;
     --n-end: .375rem;
     --pad-cartouche: 1.125rem 2.75rem 1.25rem;
+    --pad-cartouche-small: .875rem 1.375rem 1rem;
     --pad-legend: 1.3125rem 1.75rem 1.25rem 1.4375rem;
+    --pad-legend-small: 1.125rem 1.25rem 1.0625rem 1.1875rem;
     --pad-notice: 1.0625rem 1.5rem;
     --pad-banner: 1.25em 3.5em 1.25em;
 
@@ -66,7 +68,7 @@
     scrollbar-color: #8a5a28 transparent;
 
     @media (width < 36rem) { --pad-sheet: 1.5rem 1.125rem 1.25rem; --pad-ends: 0 .875rem; --pad-page: .875rem; }
-    @media (width < 36rem), (height < 32rem) { --pad-frame: 1.3125rem; --pad-cartouche: .875rem 1.375rem 1rem; .ui-cartouche { --size-title: 2.25rem; } }
+    @media (width < 36rem), (height < 32rem) { --pad-frame: 1.3125rem; }
 
     /* ---------- the window: a stitched case, and the parchment laid into it ---------- */
     .ui-sheet, .ui-card {

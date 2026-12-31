@@ -35,7 +35,9 @@
     --pad-over: 0;
     --pad-name: 0; /* (round a name on the map, for a style that sets it on a ground of its own) */
     --pad-cartouche: .625rem 1.5rem .75rem;
+    --pad-cartouche-small: .5rem 1.25rem .625rem; /* (in a small window, where a style has no room for ornaments at its ends) */
     --pad-legend: .875rem 1.125rem .875rem .875rem;
+    --pad-legend-small: .75rem 1rem .75rem .875rem;
     --hold-round: 1.0625rem; /* the corners of the ring round a key that is held: half its height at the most */
   }
 
@@ -93,6 +95,8 @@
   .ui-legend > p { margin-top: .75rem; font: var(--weight-num) var(--size-num) / 1.25 var(--face-num); }
   .ui-legend svg { display: block; width: var(--long); height: .5rem; margin-bottom: .25rem; overflow: visible; }
   .ui-legend path { fill: none; stroke: currentColor; stroke-width: 2; vector-effect: non-scaling-stroke; }
+  @container sheet (width < 40rem) { .ui-cartouche { padding: var(--pad-cartouche-small); > b { font-size: min(var(--size-title) * .72, 1.5rem); } } .ui-legend { padding: var(--pad-legend-small); } }
+  @container screen (height < 32rem) { .ui-cartouche { padding: var(--pad-cartouche-small); > b { font-size: min(var(--size-title) * .72, 1.5rem); } } .ui-legend { padding: var(--pad-legend-small); } }
 
   /* and what is at hand: a row of slots, each with its key on the lower edge and how many there are in a corner */
   .ui-belt { position: relative; display: flex; align-items: flex-end; gap: var(--slot-gap); width: fit-content; padding: var(--pad-belt); }

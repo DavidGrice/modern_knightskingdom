@@ -239,6 +239,9 @@
       &.land, &.house { color: var(--tab-ink); }
     }
     .ui-cartouche > b { color: var(--banner-ink); }
+    /* (no suns in a small window) */
+    @container sheet (width < 40rem) { .ui-cartouche::before, .ui-cartouche::after { content: none; } }
+    @container screen (height < 32rem) { .ui-cartouche::before, .ui-cartouche::after { content: none; } }
     .ui-legend canvas { border-radius: .5rem; box-shadow: var(--line); }
 
     .ico {
