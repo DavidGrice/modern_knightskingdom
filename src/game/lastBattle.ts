@@ -110,6 +110,8 @@ export function endLastBattle(why: 'won' | 'left' | 'knocked'): void {
   useSoldiers.setState({ all: [] });
   const st = useGameStore.getState();
   if (why === 'won') return st.endWar(on.side);
+  // (a battle that is lost gives Cedric back to his men, if he had fallen in it already)
+  if (st.defeatedCedric && on.side !== 'cedric') st.freeCedric();
   st.notify('The battle is lost for today, but not the war. Gather your strength, and sound the horn again.', true, 'flag');
 }
 onKnockOut(() => endLastBattle('knocked'));

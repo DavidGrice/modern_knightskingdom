@@ -40,6 +40,8 @@ function fight(): string[] {
 
 beforeEach(() => {
   vi.useFakeTimers();
+  vi.runAllTimers();
+  useGameStore.setState({ ceremony: null });
   game().newGame({ name: 'Test', hairSwatch: 5, torsoSwatch: 1, legsSwatch: 2 } as never);
   useEnemyStore.getState().clear();
   worldEnv.dayCount = 20;
@@ -90,6 +92,14 @@ describe('the last battle', () => {
     game().setPanel('none');
     tellTheEnd(game());
     expect(game().panel).toBe('none');
+  });
+
+  it('gives Cedric back to his men if it is lost after he fell', () => {
+    start(null);
+    for (let i = 0; i < 400 && lastBattle.on?.leaders.length !== 1; i++) { tickLastBattle(0.5); fell(); }
+    game().markCedricDefeated();
+    runKnockOutHooks();
+    expect([game().defeatedCedric, game().war.ending]).toEqual([false, undefined]);
   });
 
   it('can be lost, and tried again', () => {

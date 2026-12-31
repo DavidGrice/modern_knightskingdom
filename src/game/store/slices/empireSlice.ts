@@ -155,6 +155,7 @@ export const createEmpireSlice: SliceCreator<EmpireSlice> = (set, get) => {
         dirty: true,
       });
       st.recordEvent('founded', inSentence(WORLD_DESTINATION_BY_ID[destId].name));
+      st.settleStory();
       audio.play('treasure', 0.9);
       const names = founding.residents.map((r) => r.name);
       st.notify(`The settlement is yours! ${listed(names)} ${names.length > 1 ? 'live' : 'lives'} here now.`, true, 'people');

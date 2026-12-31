@@ -27,8 +27,10 @@ type Realm = Pick<GameState, 'war' | 'settlements' | 'alliance' | 'completedQues
 
 /** whose side the player is on */
 export const sideOf = ({ alliance }: Pick<GameState, 'alliance'>): Side => alliance ?? 'own';
+/** the war has begun, whether or not it is over by now */
+export const hasBegun = ({ completedQuests }: Pick<Realm, 'completedQuests'>): boolean => completedQuests.includes(WAR_BEGINS);
 /** the war is on: neither still to come nor over */
-export const isAtWar = ({ war, completedQuests }: Pick<Realm, 'war' | 'completedQuests'>): boolean => !war.ending && completedQuests.includes(WAR_BEGINS);
+export const isAtWar = ({ war, completedQuests }: Pick<Realm, 'war' | 'completedQuests'>): boolean => !war.ending && hasBegun({ completedQuests });
 
 export const leanOf = (war: War, world: string): number => war.leans[world] ?? LEANS[world] ?? 0;
 const heldAt = (lean: number): Exclude<Holder, 'you'> => (lean >= HOLDS_FROM ? 'leo' : lean <= -HOLDS_FROM ? 'cedric' : 'nobody');

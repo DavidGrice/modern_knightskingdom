@@ -181,7 +181,7 @@ export function courtTopics(npc: NpcDef, st: GameState): Topic[] {
   const { id, name } = npc, world = atHome(npc, st), joust = tiltOffer(st, id);
   return [
     ...errandTopics(id, st, world),
-    ...(id === 'king' && st.completedQuests.includes('knights_arms') && !st.alliance ? [swearToLeo(st)] : []),
+    ...(id === 'king' && st.completedQuests.includes('knights_arms') && !st.alliance && !st.war.ending ? [swearToLeo(st)] : []),
     ...(id === 'storm' ? [{
       id: 'duel', mark: 'swords' as const, words: 'I challenge you to a duel.',
       said: { words: 'First blood wins. Land a blow before I do, or try again another time.', replies: [{ words: 'Draw your sword.', mark: 'swords' as const, act: () => duelWithStorm(npc) }] },

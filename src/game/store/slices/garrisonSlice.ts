@@ -56,6 +56,7 @@ export const createGarrisonSlice: SliceCreator<GarrisonSlice> = (set, get) => {
       delete defenderState[villagerId];
       set({ villagers: st.villagers.map((v) => (v === who ? { ...rest, ...(world ? { garrison: world, stationId: null } : {}) } : v)), dirty: true });
       st.notify(world ? `${who.name} keeps watch at ${nameOfPlace(world)} now.` : `${who.name} is home again and keeps watch here.`, true, 'flag');
+      st.settleStory();
     },
 
     tellOfCaravans: () => {

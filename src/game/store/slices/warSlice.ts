@@ -24,6 +24,8 @@ export interface WarSlice {
   endWar: (as: Side) => void;
   /** the player has read what has become of the realm */
   readEpilogue: () => void;
+  /** something that the story asks to be so may be so now (war.ts's HELD) */
+  settleStory: () => void;
   /** the player has looked at how the realm stands (the story asks for it once) */
   lookAtRealm: () => void;
 }
@@ -86,6 +88,8 @@ export const createWarSlice: SliceCreator<WarSlice> = (set, get) => {
       const { war } = get();
       if (war.ending) set({ war: { ...war, ending: { ...war.ending, told: true } }, dirty: true });
     },
+
+    settleStory: settleHeld,
 
     lookAtRealm: () => bumpQuestCounters('event', 'realm', 1),
 

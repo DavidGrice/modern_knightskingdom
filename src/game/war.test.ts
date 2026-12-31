@@ -179,7 +179,7 @@ describe('the story of the war', () => {
     expect(game().completedQuests).toContain('those_between');
     const guards = [1, 2].map((n) => ({ id: `g${n}`, name: `G${n}`, job: 'defender' as const, garrison: 'template-07' }));
     useGameStore.setState({ villagers: guards, settlements: { 'template-07': settled, 'template-04': settled, 'template-08': settled }, alliance: 'leo' });
-    rollDay();
+    game().settleStory();
     expect(game().completedQuests).toContain('border_guard');
     expect(game().completedQuests).toContain('five_banners');
   });

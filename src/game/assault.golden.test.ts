@@ -143,7 +143,7 @@ describe('golden: the hold-the-plot fights', () => {
     vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000 + 86_400_000);
     const calls: unknown[][] = [];
     const st = {
-      destination: CAMP, allegiance: 100, settlements: { [CAMP]: { since: 1_700_000_000_000, lastCollectedAt: 1_700_000_000_000 } },
+      destination: CAMP, allegiance: 100, war: { leans: {}, moved: [], helped: {} }, settlements: { [CAMP]: { since: 1_700_000_000_000, lastCollectedAt: 1_700_000_000_000 } },
       claimedWorlds: { [CAMP]: claim }, hideouts: [],
       notify: (text: unknown) => { calls.push(['notify', text]); },
       resolveSettlementRaid: (...a: unknown[]) => { calls.push(['resolve', ...a]); },

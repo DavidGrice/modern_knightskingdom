@@ -1,6 +1,6 @@
 // The errands that come of how the realm stands: a settlement of the player's that is surrounded, a camp of outlaws that they know of,
 // a place that lacks something, somebody who has to get somewhere. Whoever lives at one of the places at stake has one of these at a
-// time once the war has begun, beside the errands that are their own, and again every other day.
+// time from the day on which the war begins, and also after it, beside the errands that are their own, and again every other day.
 //
 // All there is to one stands in its id: what it is, where, and by which day. So an errand that has been taken up is the same
 // whatever has happened since, and a save has to keep no more of it than of any other (`realmErrand`).
@@ -8,7 +8,7 @@ import { counted, inSentence } from '@/lib/words';
 import { hashId, mulberry32 } from '@/lib/rng';
 import type { ItemId, SkillId } from '../types';
 import type { GameState } from '../store/gameStore';
-import { isAtWar, holderOf, isWon, sideOf } from '../war';
+import { hasBegun, holderOf, isWon, sideOf } from '../war';
 import { HIDEOUT_AT } from './hideouts';
 import { LEANS, SEATS } from './war';
 import { WORLD_DESTINATION_BY_ID } from './worlds';
@@ -85,7 +85,7 @@ type Realm = Pick<GameState, 'war' | 'settlements' | 'alliance' | 'completedQues
 /** The errand that somebody who lives at `home` has to give on that day, if any. What is most pressing comes first; otherwise it
  *  goes by who they are and by the day. */
 export function realmErrandOf(giver: string, home: string | null | undefined, st: Realm, day: number): SideQuestDef | null {
-  if (!home || !(home in LEANS) || !isAtWar(st) || day - (st.war.helped[giver] ?? -REST) < REST) return null;
+  if (!home || !(home in LEANS) || !hasBegun(st) || day - (st.war.helped[giver] ?? -REST) < REST) return null;
   const roll = mulberry32((hashId(giver) ^ Math.imul(Math.floor(day / REST) + 1, 0x9e3779b1)) >>> 0), side = sideOf(st);
   const pressed = Object.keys(st.settlements).find((world) => st.settlements[world].siege || st.settlements[world].lost);
   if (pressed) return realmErrand(idOf('relief', pressed));

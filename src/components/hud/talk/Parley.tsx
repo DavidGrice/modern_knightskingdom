@@ -61,11 +61,12 @@ export default function Parley() {
     <Talk
       where={sworn ? 'War council' : WORLD_DESTINATION_BY_ID[CEDRIC_WORLD]?.name ?? "Cedric's camp"}
       who={{ name: 'Cedric the Bull', look: KIND_FIGURE.cedric }}
-      words={sworn ? 'There you are. The crown bleeds a little more every day, and you are going to help it along. What do you have for me?'
+      words={sworn && st.war.ending ? 'There is my right hand. This crown is heavy, and it itches. What do you have for me?'
+        : sworn ? 'There you are. The crown bleeds a little more every day, and you are going to help it along. What do you have for me?'
         : st.alliance === 'leo' ? "Still wearing that gilded fool's colors? Cast them off and swear to me, and every raider between here and the keep answers to you. Or draw your sword, and we settle it that way."
           : "Well, well. Leo's newest little knight, alone in my woods. You have iron in you, I will grant you that. So here is my offer: kneel to that gilded fool in his keep, or ride with me."}
       news={busy ? [busy] : []}
-      topics={sworn ? [...errandTopics('cedric', st), toLeave] : [toJoin(st), toFight(cedricFinalStandReady(st))]}
+      topics={sworn ? [...errandTopics('cedric', st), ...(st.war.ending ? [] : [toLeave])] : [toJoin(st), toFight(cedricFinalStandReady(st))]}
       bye="I am leaving."
     />
   );
