@@ -11,7 +11,7 @@ import RiggedFigure, { useIdleFidget } from '@/components/character/RiggedFigure
 import { RAISED, type Knight } from '@/components/door/knight';
 import { calm } from '@/lib/calm';
 import type { RiggedMinifig } from '@/lib/minifigRig';
-import View, { STEP } from '../shared/View';
+import View, { STEP } from './View';
 
 /** the camera's field of view, and how much from above it looks (degrees; radians) */
 const VIEW = 20, ABOVE = 0.09;

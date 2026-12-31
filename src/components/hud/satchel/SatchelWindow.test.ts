@@ -15,7 +15,7 @@ import { begin, game } from '@/testing/session';
 import Panels from '../Panels';
 
 let shown: Knight, stands: { turn: number };
-vi.mock('./Figure', () => ({ default: ({ knight, stand }: { knight: Knight; stand: { current: { turn: number } } }) => { shown = knight; stands = stand.current; return null; } }));
+vi.mock('../shared/Figure', () => ({ default: ({ knight, stand }: { knight: Knight; stand: { current: { turn: number } } }) => { shown = knight; stands = stand.current; return null; } }));
 
 function open(stock: Partial<Record<ItemId, number>> = {}, more: Partial<GameState> = {}) {
   begin({ panel: 'inventory', inventory: stock, ...more });

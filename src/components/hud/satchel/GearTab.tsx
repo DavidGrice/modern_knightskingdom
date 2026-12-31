@@ -1,8 +1,7 @@
 'use client';
 // What the player has in hand and wears: they themselves, to be turned round, and beside them their weapons, of which a press
 // takes one in hand, what keeps blows off them, and where they stand between the two houses.
-import { useReducer, useRef } from 'react';
-import { PRESS, useTurning } from '@/components/character/useTurning';
+import { useReducer } from 'react';
 import Icon from '@/components/ui/icons/Icon';
 import { Button, Line, Part, Tile } from '@/components/ui/kit';
 import { useControlNames } from '@/components/ui/useControlNames';
@@ -20,8 +19,8 @@ import type { ItemId } from '@/game/types';
 import { percent } from '@/lib/math';
 import { aName, capital } from '@/lib/words';
 import Allegiance from '../shared/Allegiance';
+import Turnable from '../shared/Turnable';
 import { useReading } from '../useReading';
-import Figure, { type Stand } from './Figure';
 
 /** where one of them is made: "Make one at a forge." */
 const madeAt = (item: ItemId) => `Make one at ${aName(RECIPES.find(({ output }) => output === item)!.station)}.`;
@@ -30,7 +29,6 @@ export default function GearTab() {
   const look = useGameStore((s) => s.character), stock = useGameStore((s) => s.inventory), pieces = useGameStore((s) => s.pieces), perks = useGameStore((s) => s.perks);
   const setPanel = useGameStore((s) => s.setPanel), named = useControlNames();
   const active = useReading(weaponInHand), [, lookAgain] = useReducer((n: number) => n + 1, 0);
-  const stand = useRef<Stand>({ turn: 0 }), { slider, turnBy } = useTurning(stand.current, 'Turn yourself round');
   if (!look) return null;
   const has = (item: ItemId) => (stock[item] ?? 0) > 0;
   const own = inHand(pieces, active), fists = active === 'sword' && !ownsMeleeSlot('sword', stock), plate = bestChestplateOwned(stock), rune = RUNES[active];
@@ -38,16 +36,9 @@ export default function GearTab() {
   const take = (slot: WeaponSlot) => { readyWeapon(slot); lookAgain(); };
   return (
     <div className="game-two">
-      <div className="sa-knight">
-        <div className="sa-turn" {...slider}>
-          <Figure stand={stand} knight={{ look, weapon: fists ? 'fists' : active, design: own, shield: has('shield') && active !== 'longbow', helmet: has('helmet'), plate: plate?.id ?? null }} />
-        </div>
-        <div className="sa-holds">
-          <Button mark="turn" className="left" aria-label="Turn to the left" onClick={() => turnBy(-PRESS)} />
-          <p role="status"><b>{fists ? 'Bare fists' : own ? nameOf(own) : ITEMS[active].name}</b><small>{fists ? madeAt('sword').replace('one', 'a sword') : `${named(WEAPON_WAYS[active])}.`}</small></p>
-          <Button mark="turn" aria-label="Turn to the right" onClick={() => turnBy(PRESS)} />
-        </div>
-      </div>
+      <Turnable label="Turn yourself round" knight={{ look, weapon: fists ? 'fists' : active, design: own, shield: has('shield') && active !== 'longbow', helmet: has('helmet'), plate: plate?.id ?? null }}>
+        <p role="status"><b>{fists ? 'Bare fists' : own ? nameOf(own) : ITEMS[active].name}</b><small>{fists ? madeAt('sword').replace('one', 'a sword') : `${named(WEAPON_WAYS[active])}.`}</small></p>
+      </Turnable>
       <div className="game-side">
         <Part title="Weapons">
           <div className="ui-tiles sa-weapons">

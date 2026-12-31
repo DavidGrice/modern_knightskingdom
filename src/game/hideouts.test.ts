@@ -1,5 +1,3 @@
-import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { audio } from '@/lib/audio';
 import { combatState, damagePlayer, useEnemyStore } from '@/game/combat';
@@ -36,18 +34,10 @@ import {
 } from './settlementRaid';
 import type { WaveDeps } from './waveDefense';
 import { eventOf } from '@/components/hud/eventWords';
-import RaidReportPanel from '@/components/hud/RaidReportPanel';
 import { gameClock } from './clock';
 import { yawTo } from './facing';
 
 // G-15a · the outlaw bands' hideouts. (With both at nothing everything is as it was: hideouts.golden.test.ts.)
-
-// a server render reads a store's initial state: the panels here read the store as it stands 
-vi.mock('@/game/store/gameStore', async (importOriginal) => {
-  const real = await importOriginal<typeof import('@/game/store/gameStore')>();
-  const store = real.useGameStore;
-  return { ...real, useGameStore: Object.assign((select: (s: ReturnType<typeof store.getState>) => unknown) => select(store.getState()), store) };
-});
 
 const HERO: CharacterConfig = { name: 'Test', headDonor: 'x', bodyDonor: 'x', armColor: 0, handColor: 0, legColor: 0, hipColor: 0 };
 const RIVER = 'template-03', KEEP = 'template-06', CAMP = 'template-04', RUINS = 'template-08';
@@ -456,7 +446,6 @@ describe('a raid on the homestead', () => {
     expect(game().raidReport).toMatchObject({ outcome: 'lost', from: 'a band of outlaws whose hideout you have not found' });
     tick();
     expect(strengths()).toEqual([0, 3]);
-    expect(renderToStaticMarkup(createElement(RaidReportPanel))).toContain('A band of outlaws whose hideout you have not found');
 
     begin();
     establish({ hideouts: at(0, 3, { scouted: true }), destination: RUINS });

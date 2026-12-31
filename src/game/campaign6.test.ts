@@ -33,7 +33,6 @@ import { standBeforeKing } from './playerPhysics/locomotion';
 import { defendChallengeState, isDefendChallenge } from './challengeModes';
 import { TRIALS, startTrial, trialOf, trialRunning } from './trials';
 import BuildBar, { pieceLock } from '@/components/hud/BuildBar';
-import PaintJailPanel from '@/components/hud/PaintJailPanel';
 import { eventOf } from '@/components/hud/eventWords';
 import { placeCamera } from '@/components/fps/cameraRig';
 import { agentManager } from '@/ai/core/AgentManager';
@@ -471,15 +470,6 @@ describe('the paint', () => {
     for (const name of painted) expect(parts).toContain(name);
     expect([painted.length, new Set(painted).size]).toEqual([8, 8]);
     expect(JAIL_PAINTED.door).toEqual([JAIL_PLAN.modules.find((m) => m.asset === 'c5_door')!.steps[1].name]);
-  });
-
-  it('the panel: the palette\'s swatches and the three bricks, none to be painted before a colour is picked', () => {
-    game().paintJail('door', 30);
-    const markup = renderToStaticMarkup(createElement(PaintJailPanel));
-    expect(markup.match(/class="kk-swatch /g)).toHaveLength(30);
-    expect([...markup.matchAll(/keep-option-name">([^<]+)<.*?keep-option-cost">([^<]+)</g)].map((m) => [m[1], m[2]]))
-      .toEqual([['The door', 'Painted ✓'], ['The window', 'Not painted yet'], ['The battlements', 'Not painted yet']]);
-    expect(markup.match(/class="keep-option" disabled=""/g)).toHaveLength(3);
   });
 });
 

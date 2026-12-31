@@ -1,0 +1,13 @@
+/* The windows in which something is given another look: the side with all that there is to pick from is narrower than a page. */
+@layer screen {
+  .lk-side {
+    > * + * { margin-top: 1.25rem; }
+    .prints { grid-template-columns: repeat(auto-fill, minmax(min(5.5rem, 29cqi), 1fr)); gap: .5rem; > .ui-tile { padding: .5rem .25rem; } }
+    .liveries { grid-template-columns: repeat(auto-fill, minmax(min(8rem, 44cqi), 1fr)); gap: .5rem; > .ui-tile { padding: .5rem .25rem; } }
+    .paints { gap: .5rem; }
+    .ui-part > p { line-height: 1.35; }
+  }
+  @container side (width < 20rem) { .lk-side .paints { grid-template-columns: repeat(6, minmax(0, 3rem)); } }
+  .lk-row { display: inline-flex; gap: .25rem; margin-left: .625rem; vertical-align: middle; > .ui-swatch { width: 1.125rem; height: 1.125rem; } }
+  .lk-jail { display: grid; gap: 1.25rem; max-width: 44rem; line-height: 1.35; small > .ui-swatch { display: inline-block; width: 1rem; height: 1rem; vertical-align: -.125rem; } }
+}

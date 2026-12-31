@@ -11,7 +11,7 @@ import { MERCHANT_CAMP_STATION } from '@/game/data/trade';
 import { blowAtGuard } from '@/game/enemyAi/blows';
 import { raidDirector } from './raidDirector';
 import { raidField } from './raidSettle';
-import { reportSaying } from '@/components/hud/RaidReportPanel';
+import { reportSaying } from '@/components/hud/lore/RaidWindow';
 import type { RaidReport } from '@/game/raidResolver';
 import { raidActive, raidCooldown, raidForce, raidLost, raidPlan } from './state';
 import { gameClock } from '../clock';

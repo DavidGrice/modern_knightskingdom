@@ -2,13 +2,9 @@
 @layer screen {
   .sa-goods { --tile-w: min(6.5rem, 29cqi); gap: .5rem; > .ui-tile { justify-content: flex-start; gap: .125rem; padding: .5rem .25rem; } }
 
-  .sa-knight { display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
-  .sa-turn { flex: 1 1 0; min-height: 3rem; cursor: grab; touch-action: pan-y; &:active { cursor: grabbing; } &:focus-visible { outline: .1875rem solid var(--focus); } canvas { display: block; } }
-  .sa-holds { display: flex; align-items: center; gap: .625rem; > p { flex: 1 1 0; min-width: 0; line-height: 1.3; text-align: center; } b { display: block; font: var(--weight-head) 1.1875em / 1.15 var(--face-head); } small { display: block; } > .left .ico { transform: scaleX(-1); } }
   .sa-weapons { --tile-w: min(8.5rem, 44cqi); gap: .5rem; > .ui-tile { justify-content: flex-start; padding: .5rem .375rem; } }
   .sa-does { margin-top: .75rem; list-style: none; line-height: 1.35; }
   .sa-others { display: flex; flex-wrap: wrap; gap: .625rem; margin-top: 1.5rem; }
-  @container screen (height < 32rem) { .sa-holds small { display: none; } } /* (a phone held sideways: the side says it too) */
 
   .sa-controls { columns: 17rem; column-gap: 2.25rem; margin-top: 1rem; > .ui-part { break-inside: avoid; margin: 0 0 1.5rem; } .ui-set { min-height: 2.25rem; padding: .1875rem 0; } .ui-much { max-width: 11rem; text-align: right; } }
 }
