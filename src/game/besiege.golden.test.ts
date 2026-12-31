@@ -229,10 +229,11 @@ describe('golden: what a blast pays, how far a ball flies, and what the purse ke
     expect([(game().inventory.stone ?? 0) - (inv.stone ?? 0), (game().inventory.iron_bar ?? 0) - (inv.iron_bar ?? 0)]).toEqual([3, 1]);
   });
 
-  it('gold spent through addItems lowers the lifetime gold tally (Golden Fortune\'s)', () => {
+  // (this one pinned a fault, and was changed as that was mended: it took off what had been paid)
+  it('gold spent through addItems leaves the lifetime gold tally (Golden Fortune\'s) as it is', () => {
     game().addItems({ gold: 100 }, 'grant');
     const lifetime = game().stats.goldEarnedLifetime;
     game().addItems({ gold: -60 });
-    expect([game().inventory.gold, game().stats.goldEarnedLifetime]).toEqual([40 + 0, lifetime - 60]);
+    expect([game().inventory.gold, game().stats.goldEarnedLifetime]).toEqual([40, lifetime]);
   });
 });
