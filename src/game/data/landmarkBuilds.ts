@@ -1,8 +1,8 @@
 // The large buildings of a homestead that is doing well. The original has none of them, so each is laid here brick by brick
 // (laying.ts), its front where z is greatest.
 import { UNIT } from '@/lib/scale';
-import { layOut, PLATE_UNITS, STUD_UNITS, type Brick, type Build } from './builds';
-import { board, bricks, HAY, lay, plates, post, STONE, steepRoof, upTo, WHITE, WOOD } from './laying';
+import { GATE, layOut, PLATE_UNITS, STUD_UNITS, type Brick, type Build } from './builds';
+import { BLUE, board, bricks, HAY, lay, plates, post, STONE, steepRoof, upTo, WHITE, WOOD } from './laying';
 
 /** a window, a log four studs long, a corbel (a brick that slopes outward from below), and a window twice as tall */
 const WINDOW = 'windows_doors/02_l3004500', LOG = 'castle/06_l3013700', CORBEL = 'wedge/18_l366000', TALL = 'windows_doors/00_l3004400';
@@ -93,6 +93,12 @@ const core = (x: number, up: number, z: number, high: number): Brick[] => [0, 2]
 ]));
 /** the dark stone of the tower */
 const d = (i: number): string => ['#7f7f7d', '#8c8c89', '#73736f'][i % 3];
+/** a pointed roof of 6 x 6 on a floor of its own, flat on top for two studs either way */
+const pointedRoof = (x: number, up: number, z: number, colour: string): Brick[] => [
+  lay('slim/44_l395800', x, up, z, BEAM),
+  ...([[0, 3], [3, 3], [3, 0], [0, 0]] as const).map(([a, b], t) => lay('wedge/46_l367500', x + a, up + 1, z + b, colour, t)),
+  ...([[0, 2], [2, 2], [2, 0], [0, 0]] as const).map(([a, b], t) => lay('wedge/28_l368500', x + 1 + a, up + 4, z + 1 + b, colour, t)),
+];
 /** which sides of a course are left open, for the door and the windows */
 const OPEN: Readonly<Record<number, readonly number[]>> = { 0: [3], 1: [3], 2: [3, 1], 3: [3, 1], 4: [3, 1], 6: [2, 3], 7: [2, 3], 8: [2, 3], 10: [1], 11: [1], 12: [1] };
 /** A tower for ravens: slim and eight-sided, eight studs across, with a loft on top of it that is open to all sides, under its own roof. */
@@ -106,9 +112,29 @@ export const RAVEN_TOWER: Build = { unit: UNIT, of: [
   // the loft: a floor on four posts, open to all sides, under its roof
   ...[2, 5].flatMap((x) => [2, 5].map((z) => lay('basic/02_l245300', x, 43, z, BEAM))), lay('basic/28_l3014500', 3, 43, 3, BEAM), ...[52, 55].map((up) => lay('basic/26_l300300', 3, up, 3, BEAM)), lay('slim/34_l303100', 2, 58, 2, w(0)),
   ...[2, 5].flatMap((x) => [2, 5].flatMap((z) => post(x, 59, z, 3, BEAM))), ...[3].flatMap((x) => [2, 5].flatMap((z) => plates('x', x, 59, z, [2, HAY]))),
-  lay('slim/44_l395800', 1, 68, 1, BEAM),
-  ...([[0, 3], [3, 3], [3, 0], [0, 0]] as const).map(([a, b], t) => lay('wedge/46_l367500', 1 + a, 69, 1 + b, '#2f3b4c', t)),
-  ...([[0, 2], [2, 2], [2, 0], [0, 0]] as const).map(([a, b], t) => lay('wedge/28_l368500', 2 + a, 72, 2 + b, '#2f3b4c', t)), lay('cylindrical/02_l458900', 3, 81, 3, GOLD), lay('cylindrical/02_l458900', 4, 81, 4, GOLD),
+  ...pointedRoof(1, 68, 1, '#2f3b4c'), lay('cylindrical/02_l458900', 3, 81, 3, GOLD), lay('cylindrical/02_l458900', 4, 81, 4, GOLD),
+] };
+
+/** the light stone of the gate */
+const l = (i: number): string => ['#a4a49f', '#b0b0ab', '#989893'][i % 3];
+/** One of its towers, eight-sided and eight studs across, with its left side at `x`: a lion's head looks out of its front, and over
+ *  the battlement is a roof on four posts, with room for a guard under it. */
+const lionTower = (x: number): Brick[] => shift([
+  ...upTo(12).flatMap((i) => eight(3 * i, i % 5 === 4 ? BLUE : l(i), [l(i), i > 6 && i < 10 ? null : l(i + 1), i > 6 && i < 10 ? null : l(i + 2), i > 1 && i < 5 ? null : l(i)])),
+  lay('castle/12_l3027400', 3, 6, 5, GOLD, 2), ...[0, 7].flatMap((a) => [lay(WINDOW, a, 21, 3, WHITE), ...plates('z', a, 29, 3, [2, WHITE])]),
+  // (filled, that nobody is caught in it when it goes up: testing/traps.ts)
+  ...core(2, 0, 1, 12), ...[0, 3, 33].map((up) => lay('basic/26_l300300', 3, up, 5, BEAM)), ...[15, 24].map((up) => lay('basic/28_l3014500', 3, up, 5, BEAM)),
+  ...[0, 4].map((a) => lay('slim/38_l303500', a, 36, 0, '#8f8f8c')), ...crown(37, '#c4c4be'),
+  ...[1, 6].flatMap((a) => [1, 6].flatMap((z) => post(a, 44, z, 4, '#b0b0ab'))), ...pointedRoof(1, 56, 1, BLUE), lay('cylindrical/12_l603700', 3, 69, 3, BLUE), lay('cylindrical/04_l614100', 3.5, 79, 3.5, GOLD), lay('cylindrical/02_l458900', 3.5, 80, 3.5, GOLD),
+], x, 0);
+/** what looked to the front looks to the back: so wide and so deep it is, in studs */
+const turnedAbout = (of: readonly Brick[], wide: number, deep: number): Brick[] => (
+  of.map(({ at: [x, up, z], turn = 0, ...brick }) => ({ ...brick, at: [wide - x, up, deep - z], turn: turn + 2 }))
+);
+/** The strongest of gates: the one in the front of King Leo's castle (builds.ts), between two towers. As with a wall its outside is at
+ *  the back. It is drawn a little larger than life, so that it fills five squares of the building grid between two walls. */
+export const LION_GATE: Build = { unit: 10 / (26 * STUD_UNITS), of: [
+  ...GATE.of.map((frame) => ({ ...frame, at: [13, 0, 4] as const })), ...turnedAbout([...lionTower(0), ...lionTower(18)], 26, 8),
 ] };
 
 /** The mill's four sails, as they lie on the ground about their hub: a spar of plates and a lath beside it, and slats of white cloth on both. */

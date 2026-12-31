@@ -24,7 +24,7 @@ export const PIECE_SEEN: Readonly<Record<string, Seen | null>> = {
   forge: 'house', storehouse: 'house', market_stall: 'house', stable: 'house', hut: 'house', tavern: 'house', infirmary: 'house', windmill: 'house', chapel: 'house', raven_tower: 'tower',
   'oc6094-2': 'house', c5_jail: 'house', c6_jail: 'house', 'oc6095-1': 'house',
   palisade: 'fence', stonewall: 'wall', mc005: 'wall', mc006: 'wall', mc008: 'wall', mc009: 'wall', mc010: 'wall', c2_wall: 'wall',
-  gate: 'gate', gatehouse: 'gate', gatehouse_arch: 'gate', door: 'gate', 'oc6098-1': 'gate',
+  gate: 'gate', gatehouse: 'gate', lion_gate: 'gate', gatehouse_arch: 'gate', door: 'gate', 'oc6098-1': 'gate',
   tower: 'tower', mc001: 'tower', mc002: 'tower', mc003: 'tower', mc004: 'tower',
   'oc6098-3': 'tower', 'oc6098-4': 'tower', 'oc6098-5': 'tower', 'oc6098-6': 'tower',
   'oc6094-1': 'tower', oc6094b5: 'tower', oc6098b3: 'tower', oc6098b1: 'tower', oc6032b1: 'tower', oc6098b2: 'keep',

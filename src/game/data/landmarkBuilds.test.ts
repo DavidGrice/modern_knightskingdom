@@ -5,11 +5,11 @@ import { falling } from '@/testing/bricks';
 import { trapsIn } from '@/testing/traps';
 import { STUD_UNITS, layOut, type Build } from './builds';
 import { BUILDABLE_BY_ID } from './buildables';
-import { CHAPEL, CHAPEL_BELL, CHAPEL_DOOR, MILL_AXLE, MILL_DOOR, MILLSTONES, RAVEN_TOWER, SAILS, WINDMILL } from './landmarkBuilds';
+import { CHAPEL, CHAPEL_BELL, CHAPEL_DOOR, LION_GATE, MILL_AXLE, MILL_DOOR, MILLSTONES, RAVEN_TOWER, SAILS, WINDMILL } from './landmarkBuilds';
 import { drawnAt } from './modelSizes';
 import { modelShape, shapeOf, turned, type Block } from './shapes';
 
-const PIECES: Record<string, Build> = { windmill: WINDMILL, chapel: CHAPEL, raven_tower: RAVEN_TOWER };
+const PIECES: Record<string, Build> = { windmill: WINDMILL, chapel: CHAPEL, raven_tower: RAVEN_TOWER, lion_gate: LION_GATE };
 const ALL: Record<string, Build> = { ...PIECES, sails: SAILS, millstones: MILLSTONES };
 
 /** The bricks that are in one another, by what is solid of each: a corner of a tower goes round what fills it, and a battlement
@@ -29,7 +29,7 @@ describe('the large buildings', () => {
   it.each(Object.entries(ALL))('%s is laid as bricks are: none is in another, none hangs in the air, and each has its color', (_, build) => {
     expect(inOneAnother(build)).toEqual([]);
     expect(falling(build.of)).toEqual([]);
-    expect(build.of.filter(({ what, colour }) => !colour && !what.startsWith('scenery/'))).toEqual([]);
+    expect(build.of.filter(({ what, colour }) => !colour && !/^(scenery|buildings)\//.test(what))).toEqual([]);
   });
 
   it.each(Object.entries(PIECES))('%s is what is built, and catches nobody, open or shut', (id, build) => {

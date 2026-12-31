@@ -8,6 +8,7 @@ import { headFor } from './navgrid';
 import { ladderOf, onTheWay, onTo, stillStands, wayUpTo, type Corner, type Ladder, type WayUp } from './wayUp';
 import { BUILDABLE_BY_ID, standsAt } from './data/buildables';
 import { postOn, type Posted, type Spot } from './data/posts';
+import { stationAt, stationsOn } from './data/stations';
 import { KEEP_SITE_ID, siteById, siteCovers, sitePost } from './sites/sites';
 import type { GameState } from './store/gameStore';
 import { isBuilt, type Villager } from './types';
@@ -51,10 +52,10 @@ export function guardsPost(st: Homestead, guard: Pick<Villager, 'stationId' | 'l
     const castle = theCastle(st);
     return castle && postUp((s) => sitePost(castle, socket, s), null, spot);
   }
-  const tower = guard.stationId ? st.buildings.find((b) => b.id === guard.stationId) : undefined;
-  if (tower?.type !== 'tower' || !isBuilt(tower)) return null;
+  const station = guard.stationId ? stationAt(guard.stationId) : null, tower = station && st.buildings.find((b) => b.id === station.building);
+  if (!tower || !isBuilt(tower) || !stationsOn(tower).some(({ id }) => id === guard.stationId)) return null;
   const stand = standsAt(tower);
-  return postUp((s) => postOn(tower.type, stand, s), stand, spot);
+  return postUp((s) => postOn(tower.type, stand, s, station.side), stand, spot);
 }
 
 /** a tower often stands in a line of walls: what is farther behind its middle than this is on their inner side (metres) */
@@ -86,7 +87,7 @@ export function postLadders(st: Homestead & Pick<GameState, 'villagers'>): PostL
     const id = guardsHome(guard) && guard.stationId, post = id && !all.has(id) && guardsPost(st, guard);
     const way = post && wayTo(st, post), ladder = way && ladderOf(way);
     if (ladder) {
-      all.set(id, { ...ladder, id, foot: way.corners[0], top: way.corners[way.walk], what: post.tower ? BUILDABLE_BY_ID.tower.name : 'wall walk' });
+      all.set(id, { ...ladder, id, foot: way.corners[0], top: way.corners[way.walk], what: post.tower ? BUILDABLE_BY_ID[st.buildings.find((b) => b.id === stationAt(id).building)!.type].name : 'wall walk' });
     }
   }
   return [...all.values()];

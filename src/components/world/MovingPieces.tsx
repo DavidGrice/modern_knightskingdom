@@ -116,7 +116,7 @@ export function Jail(b: PlacedBuilding) {
   );
 }
 
-const OPENING = { gate: Gate, door: Leaf, window: Leaf };
+const OPENING = { gate: Gate, lion_gate: Gate, door: Leaf, window: Leaf };
 
 /** a placed gate, door or window: all are open until somebody shuts them */
 export function Opening({ id, type }: PlacedBuilding) {

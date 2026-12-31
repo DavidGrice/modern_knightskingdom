@@ -10,7 +10,7 @@ import { damagePlayer, foesIn, resolveEnemyKill } from './combat';
 import { buildingsIn } from './byWorld';
 import { playerState } from './playerState';
 import { labExplosive } from './data/labCapabilities';
-import { BUILDABLE_BY_ID, labAssetId } from './data/buildables';
+import { BUILDABLE_BY_ID, labAssetId, maxHpFor } from './data/buildables';
 import { engineOf } from './data/engines';
 import { engineAt, engineAtWork, flyOn, loaded, loose, SHOT_R, type EngineAtWork, type Shot, type Spot } from './engines';
 import { flash } from './flashes';
@@ -355,7 +355,9 @@ export function ramCheck(rammerId: string, x: number, z: number) {
     if (d > 2.1) continue;
     lastRamHitAt = now;
     audio.play('ram', 0.85);
-    if (isDoorLike(b.type)) {
+    // (the Lion Gate takes a siege, as a stronghold's does: it bursts open once it is down to a quarter of itself)
+    const holds = b.type === 'lion_gate' && (st.buildingHp[b.id] ?? maxHpFor(b.type)) > maxHpFor(b.type) / 4;
+    if (isDoorLike(b.type) && !holds) {
       st.toggleGate(b.id, true);
       st.notify(
         b.type === 'door' ? 'The ram breaks the door open!'

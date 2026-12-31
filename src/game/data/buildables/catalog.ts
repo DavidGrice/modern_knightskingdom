@@ -17,7 +17,7 @@ import { GATE, GATEHOUSE, just, layOut, type Build } from '../builds';
 import { CAMPFIRE } from '../campBuilds';
 import { HUT, INFIRMARY, LONG_TABLE, PALISADE, STABLE, STOCKPILE, STOREHOUSE, TAVERN } from '../farmBuilds';
 import { BED, railOf } from '../hallBuilds';
-import { CHAPEL, RAVEN_TOWER, WINDMILL } from '../landmarkBuilds';
+import { CHAPEL, LION_GATE, RAVEN_TOWER, WINDMILL } from '../landmarkBuilds';
 import { fieldAt, MARKET_STALL, SMITHY } from '../workBuilds';
 import { drawnAt, fileOf, pictureOf, urlOf, type ModelFile } from '../modelSizes';
 import { GRID, STUD } from './region';
@@ -186,6 +186,14 @@ const CRAFTED: Buildable[] = [
     category: 'defense', snap: GRID, stackable: true,
     cost: { stone: 4, iron_bar: 1 }, buildXp: 25,
     requiresUnlock: 'smithing',
+  },
+  {
+    // The same between two towers of its own, each with a post for a guard (data/stations.ts). It takes a ram a good while to break it
+    // open (siege.ts), where any other gate bursts at the first blow
+    id: 'lion_gate', name: 'Lion Gate', mark: 'gate', ...built(LION_GATE),
+    category: 'defense', snap: GRID, stackable: false,
+    cost: { stone: 60, plank: 12, iron_bar: 5 }, buildXp: 130,
+    requiresUnlock: 'keep',
   },
   {
     // the same between two towers, as wide as a run of a castle's walls: what the Gatehouse of the Grand Keep and of an

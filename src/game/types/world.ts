@@ -236,7 +236,7 @@ export function isBuilt(b: PlacedBuilding): boolean {
  *  player's collision, the nav grid, what raiders and rams go for, the ring of a fort) asks this and not for a gate, so that a
  *  new one reaches them all. (A window is no wall of a fort all the same, for it is too low: walls.ts's isRampart.) */
 export function isDoorLike(type: string): boolean {
-  return type === 'gate' || type === 'door' || type === 'window';
+  return type === 'gate' || type === 'lion_gate' || type === 'door' || type === 'window';
 }
 
 /** Whether a placed piece stands open. Each that can does until somebody shuts it; and none that cannot does. */

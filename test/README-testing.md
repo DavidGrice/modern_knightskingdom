@@ -589,7 +589,7 @@ While it was built, the colors, the bull, the cloud with its bolts, the fog and 
 - [ ] Beat Cedric: within half a minute the cloud thins out and a plain gray day is left. When he escapes, it comes back.
 - [ ] The frame rate in the valley and at home, on "Performance" too, is as it was.
 
-## 28. New buildings: the windmill, the chapel and the ravens' tower
+## 28. New buildings: the windmill, the chapel, the ravens' tower and the Lion Gate
 
 From `claude/new-buildings`. You chose all six from the catalog's page. None of them has been seen in a browser yet: how they look is known only from drawings made of the same bricks.
 
@@ -623,6 +623,15 @@ const s = __kk.getState(); __kk.setState({ unlocks: [...new Set([...s.unlocks, '
 - [ ] Look at the tower and press E: the lore opens at the page of the ravens.
 - [ ] A raven brings word the day before somebody attacks one of your settlements. Turn days over with `__kksettlements.nextDay()` until one comes, turn one more, and the attack is there. With guards sent there in time it is beaten back.
 - [ ] `__kksettlements.besiege('template-08')`: now the tower offers to send a raven for help for 30 gold. Hold E. One raven is gone from the loft until the next morning, and with the next day riders have driven the raiders off. After that the raven rests for three days, and the tower says so.
+
+**The Lion Gate** (Defense; 60 stone, 12 planks, 5 iron bars; learned with the keep). On the page it had another arch: this one is the gate of King Leo's castle, because its portcullis can move.
+
+- [ ] It fills five squares of the building grid between two walls, with no gap on either side that one gets through. The golden lions' heads look outward, as the battlements of the walls do.
+- [ ] E opens and shuts it, and the portcullis goes up slowly and down at a run. One walks and rides through while it is open.
+- [ ] Roster, a guard's page, Post: "Lion gate, left tower" and "right tower". A guard climbs up behind the gate on a ladder and stands under the pointed roof behind the battlement, clear of its posts. One with a crossbow shoots out from there. You can climb the ladder too.
+- [ ] Every guard on it adds to the warning before a raid, as one on a Watch Tower does.
+- [ ] In a raid with a ram: the ram needs about sixteen blows before it breaks open, where any other gate bursts at the first. The gate can be repaired afterwards.
+- [ ] Take the gate away while guards are posted on it: they walk round the homestead again.
 
 ## Mended while testing
 

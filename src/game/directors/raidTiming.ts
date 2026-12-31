@@ -10,6 +10,7 @@
 import { mulberry32 } from '@/lib/rng';
 import { isBuilt, type ItemId, type PlacedBuilding, type Villager } from '@/game/types';
 import { BULK_GOODS } from '@/game/storage';
+import { stationsOn } from '@/game/data/stations';
 import { SELL_PRICES } from '@/game/data/trade';
 import { KEEP_SITE_ID, sitesIn, type SocketSite } from '@/game/sites/sites';
 import type { KeepState } from '@/game/data/keep';
@@ -94,11 +95,11 @@ interface WatchHolder {
 }
 
 /** The seconds between the horn and the raiders at a site — `world`'s (null: the homestead): RAID_WARNING_SECONDS, and
- *  WATCH_POST_SECONDS more for each finished Watch Tower (buildables catalog's 'tower') or keep Corner Turret there
- *  with a defender posted on it (his stationId: the tower's id, or "keep:<socket>"), up to a minute. */
+ *  WATCH_POST_SECONDS more for each post up on a finished Watch Tower or Lion Gate (data/stations.ts) or keep
+ *  Corner Turret there that has a defender (his stationId: the post's id, or "keep:<socket>"), up to a minute. */
 export function warningLeadTime(st: WatchHolder, world: string | null = null): number {
   const posted = new Set(st.villagers.filter((v) => guardsHome(v) && v.stationId).map((v) => v.stationId!));
-  let posts = st.buildings.filter((b) => b.type === 'tower' && (b.world ?? null) === world && isBuilt(b) && posted.has(b.id)).length;
+  let posts = st.buildings.filter((b) => (b.world ?? null) === world && isBuilt(b)).flatMap(stationsOn).filter(({ id }) => posted.has(id)).length;
   for (const site of sitesIn(st, world)) {
     if (site.id !== KEEP_SITE_ID) continue; // the keep's sockets are the only ones a defender is posted to yet
     for (const [socket, part] of Object.entries(site.parts)) {

@@ -60,8 +60,9 @@ function find(post: Posted, solids: readonly Solid[], places: readonly Place[]):
     let sill = 0;
     for (let k = 1; k * STEP <= THICK; k++) {
       const out = spot(i + di * k, j + dj * k), ground = homeGroundY(out.x, out.z);
-      sill = Math.max(sill, topUnder(solids, out.x, out.z, 0, Infinity) - y);
-      if (sill > OVER) return null;
+      // (under a roof one gets over it too, if there is room)
+      sill = Math.max(sill, topUnder(solids, out.x, out.z, 0, y + OVER) - y);
+      if (!roomFor(solids, [], out.x, out.z, { r: 0, low: y + sill, high: y + sill + tall })) return null;
       const foot = Math.max(ground, topUnder(solids, out.x, out.z, 0, ground + step));
       if (y - foot >= HIGH && isThere(out.x, out.z) && !onTheBank(out.x, out.z).moved
         && roomFor(solids, trees, out.x, out.z, { r, low: foot + step, high: y + sill + tall })) return { out, foot, sill };

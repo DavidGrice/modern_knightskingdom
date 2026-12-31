@@ -29,6 +29,7 @@ import { dragonAir, dragonAirBlack } from '@/game/dragonAir';
 import { horses, mountOf } from '@/game/riding';
 import RiggedProp from './RiggedProp';
 import { GUARD } from '@/game/data/posts';
+import { stationAt } from '@/game/data/stations';
 import { findHisFeet, guardsPost, isBetween, isUpThere, leadsHere, pass, socketOf, wayTo, wayToRaider } from '@/game/guardPost';
 import { getNavGrid, headFor, inSight, navBlocked, navReachable, navSteer, straightTo } from '@/game/navgrid';
 import { footing, heldFor, isBy, notHeld, stopAtEdge, stopAtSolids, tellHeld } from '@/game/walking';
@@ -117,7 +118,7 @@ function DefenderFigure({ villager, allDefenders }: { villager: Villager; allDef
   const castle = keepSocketId ? siteById({ keep, sites: [] }, KEEP_SITE_ID) : null;
 
   const station = keepSocketId ? null
-    : villager.stationId ? buildings.find((b) => b.id === villager.stationId) ?? null : null;
+    : villager.stationId ? buildings.find((b) => b.id === stationAt(villager.stationId!).building) ?? null : null;
   // Wave 46 (B4) · the merchant camp's own guard post — a second fixed-point
   // stationId sentinel, the same shape as `keep:<socketId>` just above
   // (neither is a real PlacedBuilding id; `station` stays null for both).

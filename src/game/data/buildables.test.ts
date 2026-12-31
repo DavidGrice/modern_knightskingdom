@@ -68,8 +68,9 @@ describe('the build catalogue', () => {
       drawn[made.unit === UNIT ? 'life' : made.unit === GRID_UNIT ? 'castle' : 'neither'].push(id);
       if (layOut(made).size.some((v, i) => Math.abs(v - size[i]) > 0.001)) elsewhere.push(id);
     }
+    // (the Lion Gate fills five squares of the grid)
     // a tree, a door that opens and a banner are what they are beside the rest of the game
-    expect(drawn.neither).toEqual(['tree', 'door', 'banner']);
+    expect(drawn.neither).toEqual(['tree', 'lion_gate', 'door', 'banner']);
     // the walls, the corners and the towers of a castle; what is loose is life size
     for (const type of ['stonewall', 'mc001', 'mc005', 'tower', 'oc6098-5', 'oc6094-1', 'gatehouse_arch', 'gate', 'gatehouse', 'palisade']) expect(drawn.castle).toContain(type);
     for (const type of ['workbench', 'barrel', 'fence', 'cannon', 'warcart', 'oc6096-4', 'l248901', 'gen_26_l300300', 'quintain', 'stable', 'storehouse', 'stockpile']) expect(drawn.life).toContain(type);
