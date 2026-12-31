@@ -14,7 +14,7 @@ import { INTERIORS, pocketFor } from '@/game/data/interiors';
 import { levelsOf } from '@/game/mosaic/mosaic';
 import { useGameStore } from '@/game/store/gameStore';
 import { CrystalMaterial } from '@/lib/crystal';
-import { HallStone } from '@/lib/hallStone';
+import { HallStone, type About } from '@/lib/hallStone';
 import { mountScene, type Mounted } from '@/testing/scene';
 import BuildingInteriorRoom from './BuildingInteriorRoom';
 
@@ -56,8 +56,8 @@ it('the great hall has the floor and the windows that the skills have made, and 
   const batches: THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material>[] = [];
   mounted.scene.traverse((o) => { if (o instanceof THREE.InstancedMesh) batches.push(o); });
   const many = (is: (mesh: (typeof batches)[number]) => boolean) => batches.filter(is).reduce((sum, { count }) => sum + count, 0);
-  const { laid, bare } = stonesOf(floor, levels), lights = lightsOf(floor, levels), stones = [...new Set(batches.map(({ material }) => material))].filter((it) => it instanceof HallStone);
-  expect([many(({ material }) => material instanceof HallStone && !material.bare), many(({ material }) => material instanceof HallStone && material.bare)]).toEqual([laid.length, bare.length]);
+  const { laid, bare } = stonesOf(floor, levels), lights = lightsOf(floor, levels), stones = [...new Set(batches.map(({ material }) => material))].filter((it): it is HallStone & { about: About } => it instanceof HallStone && !!it.about);
+  expect([false, true].map((isBare) => many(({ material }) => material instanceof HallStone && !!material.about && material.bare === isBare))).toEqual([laid.length, bare.length]);
   expect(many(({ material }) => material instanceof CrystalMaterial)).toBeGreaterThan(glassOf(floor, levels).length);
   for (const { about, panes, bare: isBare } of stones) {
     // (the walls: 0 to the west, 1 to the east, 2 to the north, where the door is)

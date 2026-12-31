@@ -25,7 +25,7 @@ Skills, talents and what one builds for the kingdom are three mosaics that work 
 | `old.ts` | the mosaic of a knight from before there were any |
 | `components/hud/abilities/` | the window: `AbilitiesWindow` and its four tabs; `useLaying` (what is held and said on the shield) and `useSteps` (undoing); `plates.ts`, `floors.ts` and `pictures.ts`, which paint; `words.ts` |
 | `floorPlan.ts` | the plan of each floor: every stone, what it belongs to, and at which level it lies there. The window paints it, and the hall lays it |
-| `brickwork/hall.ts`, `components/world/GreatHall.tsx` | the great hall in the keep, see below |
+| `brickwork/hall.ts`, `brickwork/hallWalls.ts`, `components/world/GreatHall.tsx` | the great hall in the keep: its floor and windows, what hangs on its walls, and what draws them, see below |
 | `skins/<style>/stones.ts` | the seven colors of a style, and how it paints one stone (see [interface.md](interface.md)) |
 
 ## The rules of a shield
@@ -62,3 +62,8 @@ Skills, talents and what one builds for the kingdom are three mosaics that work 
 - Stones that nobody has seen lie yet fall into place in front of whoever comes in: all of them on the first visit, later only the new ones. For whoever asked for less movement they lie there at once. That is only shown and never kept: what lies is always worked out from the levels.
 - The bed on which the stones lie is a little lower than the meadow, so the ground of home is not drawn while one is in a room (`Terrain.tsx`).
 - One walks over all of it, so nothing on the floor may stand higher than the edge of a stone.
+- The shield that one wears hangs over the throne, and every picture that one has at a place of its own: the Lion and the Keep behind the throne, the Bull and the Salmon beside the door, the Dragon under the beams. `HUNG` in `brickwork/hallWalls.ts` says where, and how each is turned. A picture that is still to be made leaves its wall bare. There is no more room on the walls: a sixth picture needs a larger hall.
+- Whatever hangs is told as if it lay on a table: x to the right of whoever looks at it, z toward its foot, and `up` out of the wall. So the same stones fall down on the floor and fly to the walls, and bricks can be asked there, as anywhere, whether they are in one another or fall. Never turn a brick of it by itself: `Put` hangs up the whole.
+- A stone is a stone of the original's in the hall too. So what is of two skills has their colors in turns, and an emblem is of gold. A jewel shines if a talent of its field is awake. The banners on the pillars have the two colors that the shield has most of.
+- Each thing that hangs there has a clock of its own (`Looks`), or a stone poured into one picture would let those of all the others fall again. What changes behind an open window falls once that is closed, all of it together.
+- Whoever looks at one of them from near is offered its page of the window (`interaction/hung.ts`, `openAbilities`). The throne, the chest and whoever looks elsewhere come first, and the way out is there as ever.

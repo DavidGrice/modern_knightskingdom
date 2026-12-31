@@ -10,7 +10,7 @@
 import { SOUTH } from '../facing';
 import type { PlacedBuilding, Villager } from '../types';
 import { sizeFor } from './buildables';
-import { MADE, MODELS, crests, type SetDown } from './dressing';
+import { MADE, MODELS, type SetDown } from './dressing';
 import { HUT_DOOR, STABLE_DOOR, TAVERN_DOOR } from './farmBuilds';
 import { KEEP_CHEST_POS, KEEP_ENTER_RANGE, KEEP_INTERIOR, KEEP_THRONE_POS, PLAYER_RADIUS } from './world';
 import { hashId } from '@/lib/rng';
@@ -81,10 +81,9 @@ export const INTERIORS: Record<string, InteriorDef> = {
     furniture: [
       // the pillars, and between them the floor (components/world/GreatHall.tsx)
       ...[-10.5, -3.5, 3.5, 10.5].flatMap((z) => [-1, 1].map((side): SetDown => ({ what: 'pillar', x: side * 9.8, z, yaw: -side * QUARTER }))),
-      // the throne on its steps across from the door, the lion to either side of it on the wall
+      // the throne on its steps across from the door (over it and beside it hang the shield and the pictures: brickwork/hallWalls.ts)
       { what: 'greatDais', x: 0, z: KEEP_INTERIOR.halfZ + WALLS_OUT - MADE.greatDais[2] / 2, yaw: Math.PI },
       { what: 'throne', ...KEEP_THRONE, y: MADE.greatDais[1], yaw: Math.PI },
-      ...crests(7.6, KEEP_INTERIOR.halfZ + WALLS_OUT - 0.25, 2.6),
       ...[-10.5, -3.5, 3.5].flatMap((z) => [-1, 1].map((side): SetDown => ({ what: 'torch', x: side * 8.75, z }))),
       { what: 'torch', x: -4.4, z: 11.9, y: MADE.greatDais[1] / 3 },
       { what: 'torch', x: 4.4, z: 11.9, y: MADE.greatDais[1] / 3 },

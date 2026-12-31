@@ -27,8 +27,10 @@ const NONE: readonly number[] = [], POURING = { pours: true };
 const ALL: ReadonlySet<number> = new Set(Array.from({ length: PICTURE_STONES }, (_, place) => place));
 
 const stonesIn = (m: Mosaic, id: PictureId) => pouredIn(m.poured[id]).size;
-/** the picture that one is at: the one that has most, but not all, of its stones */
+/** the picture that one is at: the one that one stands before in the great hall, or that has most, but not all, of its stones */
 function begun(m: Mosaic): PictureId {
+  const { lookedAt } = useGameStore.getState();
+  if (lookedAt && lookedAt !== 'shield') return lookedAt;
   const open = PICTURE_IDS.filter((id) => has(m, id) && !isWhole(m, id)).sort((a, b) => stonesIn(m, b) - stonesIn(m, a));
   return open[0] ?? 'lion';
 }

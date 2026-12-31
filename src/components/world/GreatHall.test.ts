@@ -1,7 +1,7 @@
 // The great hall as one walks into it: which stones of its floor fall into place in front of one, and what shines.
 import { createElement } from 'react';
 import * as THREE from 'three';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/game/models', async () => (await import('@/testing/models')).models);
 vi.mock('./Shine', () => ({ default: ({ light, position, share }: { light: Light; position: [number, number, number]; share: () => number }) => (
@@ -9,12 +9,15 @@ vi.mock('./Shine', () => ({ default: ({ light, position, share }: { light: Light
 ) }));
 
 import { stonesOf } from '@/game/brickwork/hall';
-import { GEM_LIGHTS, PANE_LIGHTS } from '@/game/data/lights';
+import { HUNG, type HungId } from '@/game/brickwork/hallWalls';
+import { GEM_LIGHTS, LIGHTS, PANE_LIGHTS } from '@/game/data/lights';
 import type { FloorId } from '@/game/mosaic/floors';
-import { levelsOf } from '@/game/mosaic/mosaic';
+import { FRESH_MOSAIC, levelsOf, type Mosaic } from '@/game/mosaic/mosaic';
+import { PICTURES, PICTURE_STONES, placesFor, pouredFrom, type PictureId } from '@/game/mosaic/pictures';
 import { useGameStore } from '@/game/store/gameStore';
 import { runSessionResetHooks } from '@/game/store/sessionHooks';
 import type { SkillId } from '@/game/types';
+import { audio } from '@/lib/audio';
 import { HallStone } from '@/lib/hallStone';
 import type { Light } from '@/lib/shining';
 import { mountScene, type Mounted } from '@/testing/scene';
@@ -25,22 +28,29 @@ const before = useGameStore.getState();
 let mounted: Mounted | null = null, calm = false;
 const enter = async () => { mounted = await mountScene(createElement(GreatHall)); };
 const leave = async () => { await mounted?.unmount(); mounted = null; };
-beforeEach(() => { calm = false; vi.stubGlobal('window', { matchMedia: () => ({ matches: calm }) }); });
-afterEach(async () => { await leave(); useGameStore.setState(before, true); vi.unstubAllGlobals(); });
+beforeEach(() => { calm = false; vi.spyOn(audio, 'play').mockImplementation(() => null); vi.stubGlobal('window', { matchMedia: () => ({ matches: calm }) }); });
+afterEach(async () => { await leave(); useGameStore.setState(before, true); runSessionResetHooks(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 const know = (xp: Record<SkillId, number>, floor: FloorId = 'star') => useGameStore.setState((s) => ({ xp, mosaic: { ...s.mosaic, floor } }));
 const laidAt = (xp: Record<SkillId, number>, floor: FloorId = 'star') => stonesOf(floor, levelsOf(xp)).laid.length;
-/** how many stones have lain there, and how many come down */
-function stones() {
-  const count = { lying: 0, coming: 0, bare: 0 };
+/** the batches of stones on the floor, or of what hangs at a place of the walls (but for the banners, whose stones lie from the first) */
+function batches(on: HungId | 'floor' = 'floor') {
+  const all: THREE.InstancedMesh<THREE.BufferGeometry, HallStone>[] = [], at = new THREE.Vector3();
+  mounted!.scene.updateMatrixWorld(true);
   mounted!.scene.traverse((o) => {
-    if (!(o instanceof THREE.InstancedMesh) || !(o.material instanceof HallStone)) return;
-    count[o.material.bare ? 'bare' : o.material.since.value > 1e3 ? 'lying' : 'coming'] += o.count;
+    if (!(o instanceof THREE.InstancedMesh) || !(o.material instanceof HallStone) || (on === 'floor') !== !!o.material.about) return;
+    if (on === 'floor' || at.setFromMatrixPosition(o.matrixWorld).distanceTo(new THREE.Vector3(...HUNG[on].at)) < 1e-6) all.push(o);
   });
+  return all;
+}
+/** how many stones have lain there, and how many come down */
+function stones(on?: HungId) {
+  const count = { lying: 0, coming: 0, bare: 0 };
+  for (const { material, count: many } of batches(on)) count[material.bare ? 'bare' : material.since.value > 1e3 ? 'lying' : 'coming'] += many;
   return count;
 }
 /** the clock of those that come down */
-const since = () => { let at = NaN; mounted!.scene.traverse((o) => { if (o instanceof THREE.InstancedMesh && o.material instanceof HallStone && !o.material.bare && o.material.since.value < 1e3) at = o.material.since.value; }); return at; };
+const since = (on?: HungId) => batches(on).find(({ material }) => !material.bare && material.since.value < 1e3)?.material.since.value ?? NaN;
 
 it('lets fall what one has not seen lie there yet: all of it at first, then what is new, and on another floor all again', async () => {
   const all = laidAt(XP), more = { ...XP, fishing: 900 };
@@ -116,4 +126,86 @@ it('shines by every window as much as that is filled, and by the gems of a skill
   expect(share(GEM_LIGHTS.combat)).toEqual([1]);
   expect(share(GEM_LIGHTS.fishing)).toEqual([]);
   expect(lights.filter(({ light }) => Object.values(PANE_LIGHTS).includes(light))).toHaveLength(7);
+});
+
+describe('what hangs on the walls', () => {
+  const parts = (id: PictureId, ...skills: SkillId[]) => pouredFrom(new Set(skills.flatMap((skill) => placesFor(PICTURES[id], skill))));
+  const many = (id: PictureId, ...skills: SkillId[]) => skills.reduce((sum, skill) => sum + placesFor(PICTURES[id], skill).length, 0);
+  const hang = (mosaic: Partial<Mosaic>) => useGameStore.setState({ xp: XP, mosaic: { ...FRESH_MOSAIC, ...mosaic } });
+
+  it('are the pictures one has, with the stones that are poured, and the shield one wears', async () => {
+    hang({ made: ['bull'], poured: { lion: parts('lion', 'farming'), bull: parts('bull', 'combat', 'mining') }, laid: { knight: { 'combat.1': [0, 0, 0] } } });
+    await enter();
+    const [face, field] = [many('lion', 'farming'), many('bull', 'combat', 'mining')];
+    expect(stones('lion')).toEqual({ lying: 0, coming: face, bare: PICTURE_STONES - face });
+    expect(stones('bull')).toEqual({ lying: 0, coming: field, bare: PICTURE_STONES - field });
+    expect(stones('keep')).toEqual({ lying: 0, coming: 0, bare: PICTURE_STONES });
+    expect([batches('dragon'), batches('salmon')]).toEqual([[], []]);
+    const shield = stones('shield');
+    expect(shield.coming).toBeGreaterThan(0);
+    expect(shield.coming + shield.bare).toBe(9 * 7 + 7 + 5 + 3);
+    // it is seen by a light of its own, the brighter the more of it lies
+    const lights: { light: Light; share: () => number }[] = [];
+    mounted!.scene.traverse((o) => { if (o.name === 'shine') lights.push(o.userData as { light: Light; share: () => number }); });
+    const shares = lights.filter(({ light }) => light === LIGHTS.picture).map(({ share }) => share());
+    expect(shares).toHaveLength(4);
+    expect(Math.min(...shares)).toBeGreaterThan(0.3);
+    expect(new Set(shares).size).toBeGreaterThan(2);
+  });
+
+  it('what is poured in the window comes flying once that is closed, all of it together, and nothing else does', async () => {
+    hang({ poured: { keep: parts('keep', 'fishing'), lion: parts('lion', 'farming') } });
+    await enter();
+    await mounted!.frames(80, 1 / 20);
+    const floor = since(), keep = since('keep');
+    await mounted!.change(() => useGameStore.setState({ panel: 'skills' }));
+    await mounted!.change(() => hang({ poured: { keep: parts('keep', 'fishing'), lion: parts('lion', 'farming', 'smithing') } }));
+    await mounted!.frames(20, 1 / 20);
+    await mounted!.change(() => hang({ poured: { keep: parts('keep', 'fishing'), lion: parts('lion', 'farming', 'smithing', 'combat') } }));
+    await mounted!.frames(20, 1 / 20);
+    expect(stones('lion')).toMatchObject({ lying: many('lion', 'farming'), coming: many('lion', 'smithing', 'combat') });
+    expect(since('lion')).toBeLessThan(0);
+    // (the floor and the other pictures lie as they lay: their clocks go on)
+    expect([since() > floor, since('keep') > keep]).toEqual([true, true]);
+    await mounted!.change(() => useGameStore.setState({ panel: 'none' }));
+    await mounted!.frames(30, 1 / 20);
+    expect(since('lion')).toBeGreaterThan(0.5);
+    // the next pour finds all of these there
+    await mounted!.change(() => hang({ poured: { keep: parts('keep', 'fishing'), lion: parts('lion', 'farming', 'smithing', 'combat', 'fishing') } }));
+    expect(stones('lion')).toMatchObject({ lying: many('lion', 'farming', 'smithing', 'combat'), coming: many('lion', 'fishing') });
+  });
+
+  it('another shield is laid anew, and a plate that is moved flies to its new place', async () => {
+    hang({ laid: { knight: { 'mining.1': [0, 0, 0], 'combat.1': [0, 3, 0] } } });
+    await enter();
+    await mounted!.frames(30, 1 / 20);
+    const all = stones('shield').coming;
+    await mounted!.change(() => hang({ laid: { knight: { 'mining.1': [4, 0, 0], 'combat.1': [0, 3, 0] } } }));
+    const { lying, coming } = stones('shield');
+    expect([lying > 0, coming > 0, lying + coming]).toEqual([true, true, all]);
+    await mounted!.frames(30, 1 / 20);
+    await mounted!.change(() => hang({ shield: 'kite', made: ['kite'], laid: { kite: { 'mining.1': [2, 2, 0] } } }));
+    expect(stones('shield')).toMatchObject({ lying: 0 });
+    expect(stones('shield').coming).toBeGreaterThan(0);
+  });
+
+  it('lie there at once for whoever asked for less movement, and without a sound', async () => {
+    calm = true;
+    hang({ poured: { lion: parts('lion', 'farming') } });
+    await enter();
+    await mounted!.frames(40, 1 / 20);
+    expect(stones('lion')).toMatchObject({ lying: many('lion', 'farming'), coming: 0 });
+    expect(audio.play).not.toHaveBeenCalled();
+  });
+
+  it('are heard as they land, but never as a rattle', async () => {
+    let now = 1e6;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    hang({ poured: { lion: parts('lion', 'farming'), keep: parts('keep', 'fishing') } });
+    await enter();
+    for (let i = 0; i < 100; i++) { now += 50; await mounted!.frames(1, 1 / 20); }
+    const clicks = vi.mocked(audio.play).mock.calls.filter(([name]) => name === 'brick_link').length;
+    expect(clicks).toBeGreaterThan(5);
+    expect(clicks).toBeLessThan(30);
+  });
 });

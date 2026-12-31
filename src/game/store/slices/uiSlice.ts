@@ -1,6 +1,7 @@
 // CLN-07 · the store's UI slice: which panel is up and the pause, the camera, notifications and prompts, what the
 // player is looking at and handling, emotes and greetings, and the dialogue and station a panel is open on.
 import { noticeTime } from '@/lib/words';
+import type { HungId } from '../../brickwork/hallWalls';
 import type { InputDevice } from '../../inputMode';
 import type { RaidReport } from '../../raidResolver';
 import { audio } from '@/lib/audio';
@@ -26,6 +27,8 @@ type CameraMode = 'fps' | 'third';
 export interface UiSlice {
   // runtime ui
   panel: PanelId;
+  /** what of the great hall the abilities window was opened at, by whoever stood before it there */
+  lookedAt: HungId | null;
   paused: boolean;
 
   photoMode: boolean;
@@ -52,6 +55,8 @@ export interface UiSlice {
 
   // ui
   setPanel: (p: PanelId) => void;
+  /** opens the abilities window on the page of what hangs in the great hall */
+  openAbilities: (at: HungId) => void;
 
   setPaused: (v: boolean) => void;
 
@@ -86,6 +91,7 @@ export const createUiSlice: SliceCreator<UiSlice> = (set, get) => {
 
   return {
     panel: 'none',
+    lookedAt: null,
     paused: false,
 
     photoMode: false,
@@ -113,8 +119,9 @@ export const createUiSlice: SliceCreator<UiSlice> = (set, get) => {
     // (While either is open the list goes on following the buildings: the subscription under the store's creation.)
     setPanel: (panel) => {
       if (panel === 'crafting') get().setNearStations(stationsInReach(get(), playerState.x, playerState.z));
-      set({ panel });
+      set({ panel, lookedAt: null });
     },
+    openAbilities: (lookedAt) => set({ panel: 'skills', lookedAt }),
 
     setPaused: (paused) => set({ paused }),
 

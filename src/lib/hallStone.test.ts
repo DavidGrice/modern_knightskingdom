@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { HallStone, type About } from './hallStone';
+import { HallStone, landing, type About } from './hallStone';
 
 const ABOUT: About = { x: 10, z: 13, high: 8, windows: [{ wall: 2, at: 0, foot: 3, head: 7, half: 1 }, { wall: 0, at: 7, foot: 2, head: 6, half: 1 }, { wall: 1, at: -7, foot: 2, head: 6, half: 1 }] };
 
@@ -41,6 +41,24 @@ describe('HallStone', () => {
     const { fragmentShader } = compiled(new HallStone(ABOUT, [0, 0], true));
     expect(fragmentShader).not.toContain('fromWindows( vInHall, back )');
     expect(fragmentShader).toContain('#include <lights_fragment_end>');
+  });
+
+  it('mirrors no window where it hangs on a wall, and asks for none', () => {
+    const wall = new HallStone(null, [0, 0]), { fragmentShader, uniforms } = compiled(wall);
+    expect(fragmentShader).not.toContain('panes');
+    expect(fragmentShader).toContain('void main() {');
+    expect(Object.keys(uniforms)).toEqual(['since']);
+    expect(wall.customProgramCacheKey()).not.toBe(new HallStone(ABOUT, [0, 0]).customProgramCacheKey());
+  });
+
+  it('shines up as it lands, and says to the shader what it does', () => {
+    const { vertexShader, fragmentShader } = compiled(new HallStone(null, [0, 0]));
+    inOrder(vertexShader, ['varying float vFresh;', 'void main() {', 'vFresh = step( 1.0, way )']);
+    inOrder(fragmentShader, ['varying float vFresh;', 'void main() {', '#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * vFresh', '#include <lights_fragment_begin>']);
+    const [first, last] = landing(5);
+    expect(first).toBeGreaterThan(0.2);
+    expect(last).toBeGreaterThan(first);
+    expect(last).toBeLessThan(3);
   });
 
   it('is a program of its own for every hall, and for a bare bed, but the same for the stones that lie and those that come', () => {

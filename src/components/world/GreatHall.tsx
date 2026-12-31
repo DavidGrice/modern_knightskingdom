@@ -1,25 +1,29 @@
 'use client';
 // The great hall of the keep, but for its walls (BuildingInteriorRoom.tsx) and what stands in it: the floor that the player's
-// skills have laid, stone by stone, with its gems and clasps, and the window of every skill. The same floor is in the abilities
-// window, where another is chosen; here one walks on it.
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+// skills have laid, stone by stone, with its gems and clasps; the window of every skill; and on the walls the shield that one wears
+// and the pictures that one has. All of them are in the abilities window too, where they are laid, poured and chosen.
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { PLATE, STUD } from '@/game/brickwork/floors';
 import { claspsOf, CLEAR, DYES, FLOOR_AT, gemsOf, glassOf, HALF, lightsOf, PANE, stonesOf, TILE, WINDOWS } from '@/game/brickwork/hall';
+import { BANNERS, bannerStones, coloursOn, HUNG, pictureFrame, pictureStones, shieldFrame, shieldStones, type Hung } from '@/game/brickwork/hallWalls';
 import { BRICK } from '@/game/brickwork/lay';
 import type { Brick } from '@/game/data/builds';
 import { INTERIORS } from '@/game/data/interiors';
-import { GEM_LIGHTS, PANE_LIGHTS, SKILL_GLOWS } from '@/game/data/lights';
+import { GEM_LIGHTS, LIGHTS, PANE_LIGHTS, SKILL_GLOWS } from '@/game/data/lights';
 import { urlOf } from '@/game/data/modelSizes';
 import { useModel } from '@/game/models';
 import type { FloorId } from '@/game/mosaic/floors';
-import { levelsOf, type Levels } from '@/game/mosaic/mosaic';
+import { has, levelsOf, lyingOn, type Levels } from '@/game/mosaic/mosaic';
+import { PICTURE_IDS, PICTURE_STONES, type PictureId } from '@/game/mosaic/pictures';
 import { SKILL_IDS } from '@/game/mosaic/plates';
+import { readShield } from '@/game/mosaic/read';
 import { useGameStore } from '@/game/store/gameStore';
 import { onSessionReset } from '@/game/store/sessionHooks';
+import { audio } from '@/lib/audio';
 import { calm } from '@/lib/calm';
 import { CrystalMaterial } from '@/lib/crystal';
-import { HallStone, type About } from '@/lib/hallStone';
+import { HallStone, landing, type About } from '@/lib/hallStone';
 import { same } from '@/lib/same';
 import { tint } from '@/skins/paint';
 import Brickwork from './Brickwork';
@@ -35,44 +39,73 @@ const ABOUT: About = {
   })),
 };
 const madeOf = <M extends THREE.Material>(material: M) => ({ material, renderOrder: 0 }) satisfies Look;
-const stone = (bare = false) => madeOf(new HallStone(ABOUT, [FLOOR_AT.x * STUD, FLOOR_AT.z * STUD], bare));
-/** the stones that lie there, those that come down just now, and those still to come */
-const LYING = stone(), COMING = stone(), BARE = stone(true);
+/** what the stones are of that lie there, those that come down just now, and those still to come; and how far the last of them is
+ *  from the first (metres) */
+interface Looks { lying: ReturnType<typeof ofStone>; coming: ReturnType<typeof ofStone>; bare: ReturnType<typeof ofStone>; far: number }
+const ofStone = (about: About | null, middle: readonly [x: number, z: number], bare = false) => madeOf(new HallStone(about, middle, bare));
+const IN_THE_FLOOR = [FLOOR_AT.x * STUD, FLOOR_AT.z * STUD] as const;
+const FLOOR: Looks = { lying: ofStone(ABOUT, IN_THE_FLOOR), coming: ofStone(ABOUT, IN_THE_FLOOR), bare: ofStone(ABOUT, IN_THE_FLOOR, true), far: 24.5 * STUD };
+/** ...and those on a wall. Each thing that hangs there has a clock of its own */
+const LYING = ofStone(null, [0, 0]), BARE = ofStone(null, [0, 0], true);
+const onAWall = (): Looks => ({ lying: LYING, coming: ofStone(null, [0, 0]), bare: BARE, far: 14 * STUD });
+const SHIELD = onAWall(), PICTURES = Object.fromEntries(PICTURE_IDS.map((id) => [id, onAWall()])) as Record<PictureId, Looks>;
 const PANES = madeOf(new CrystalMaterial({ emissiveIntensity: 0.85, roughness: 0.7 })), GEMS = madeOf(new CrystalMaterial({ emissiveIntensity: 0.6 }));
+/** a jewel on a shield whose talent sleeps */
+const DULL = madeOf(new CrystalMaterial({ emissiveIntensity: 0.06, roughness: 0.35 }));
 
 interface Floor { id: FloorId; levels: Levels }
-/** the floor as it lay when it was last looked at, for as long as the game runs */
-let seen: Floor | null = null;
-onSessionReset(() => { seen = null; });
+/** the stones of one mosaic, as they are now. Those of another `id` have nothing to do with them. (Keep its identity while nothing
+ *  in it changes.) */
+interface Mosaic { id: string; laid: readonly Brick[]; bare: readonly Brick[] }
+/** each as it lay when it was last looked at, by its place in the hall, for as long as the game runs */
+const seen = new Map<string, Mosaic>();
+onSessionReset(() => seen.clear());
 /** whoever comes in has a moment to look up before the first stone falls (seconds) */
 const A_MOMENT = 0.5;
+/** one hears a stone fall no more often than this, however many there are and wherever they do (milliseconds); and when one did last */
+const APART = 130;
+let heard = 0;
+function hear(): void {
+  const now = performance.now();
+  if (now - heard < APART) return;
+  heard = now;
+  audio.play('brick_link', 0.2);
+}
+/** a stone by where it lies and by its colour: another plate on the same spot is another stone */
+const nameOf = ({ at, colour }: Brick) => `${at.join()} ${colour}`;
 
-/** The stones of the floor. Those that nobody has seen lie there yet come down in front of them: all of them on the first visit, or
- *  on another floor, and later on those of a new level. */
-function Stones({ id, levels }: Floor) {
+/** The stones of a mosaic. Those that nobody has seen lie there yet come down in front of them: all of them on the first visit, or
+ *  of another floor or shield, and later on those of a new level, or those that were poured since. */
+function Stones({ place, of, looks: { lying: LIES, coming: COMES, bare: BED, far } }: { place: string; of: Mosaic; looks: Looks }) {
   useModel(urlOf(TILE)); // (none falls before there is anything to see of it)
-  const turn = useRef({ id, levels, was: seen });
-  if (turn.current.id !== id || turn.current.levels !== levels) turn.current = { id, levels, was: { id: turn.current.id, levels: turn.current.levels } };
+  const { since } = COMES.material, turn = useRef<{ of: Mosaic; was: Mosaic | undefined }>({ of, was: seen.get(place) });
+  // (what changed before any of it fell, one step after the other behind an open window, falls all together)
+  if (turn.current.of !== of) turn.current = { of, was: since.value < 0 ? turn.current.was : turn.current.of };
   const { was } = turn.current;
-  useEffect(() => { seen = { id, levels }; }, [id, levels]);
-  const { bare, lying, coming } = useMemo(() => {
-    const now = stonesOf(id, levels), old = new Set(was?.id === id ? stonesOf(id, was.levels).laid.map(({ at }) => at.join()) : []);
-    const isNew = ({ at }: Brick) => !calm() && !old.has(at.join());
-    return { bare: now.bare, lying: now.laid.filter((it) => !isNew(it)), coming: now.laid.filter(isNew) };
-  }, [id, levels, was]);
-  useLayoutEffect(() => { COMING.material.since.value = -A_MOMENT; }, [coming]);
+  useEffect(() => { seen.set(place, of); }, [place, of]);
+  const [first, last] = landing(far), { lying, coming } = useMemo(() => {
+    const old = new Set(was?.id === of.id ? was.laid.map(nameOf) : []), isNew = (it: Brick) => !calm() && !old.has(nameOf(it));
+    return { lying: of.laid.filter((it) => !isNew(it)), coming: of.laid.filter(isNew) };
+  }, [of, was]);
+  useLayoutEffect(() => { since.value = -A_MOMENT; }, [since, coming]);
   // (none begins to fall behind an open window, such as the one in which another floor is chosen)
   useWorldFrame((_, dt) => {
-    const { since } = COMING.material;
-    if (since.value >= 0 || useGameStore.getState().panel === 'none') since.value += dt;
+    if (since.value < 0 && useGameStore.getState().panel !== 'none') return;
+    since.value += dt;
+    if (coming.length && since.value > first && since.value < last) hear();
   });
   return (
     <>
-      <Brickwork of={bare} look={BARE} casts={false} />
-      <Brickwork of={lying} look={LYING} casts={false} />
-      <Brickwork of={coming} look={COMING} casts={false} />
+      <Brickwork of={of.bare} look={BED} casts={false} />
+      <Brickwork of={lying} look={LIES} casts={false} />
+      <Brickwork of={coming} look={COMES} casts={false} />
     </>
   );
+}
+
+function Ground({ id, levels }: Floor) {
+  const of = useMemo((): Mosaic => ({ id, ...stonesOf(id, levels) }), [id, levels]);
+  return <Stones place="floor" of={of} looks={FLOOR} />;
 }
 
 const ROUND = 'cylindrical/04_l614100', DARK = '#25282d', GILT = '#e3a81c';
@@ -115,7 +148,7 @@ const _clear = new THREE.Color(CLEAR);
 function Windows({ id, levels }: Floor) {
   const glass = useMemo(() => glassOf(id, levels), [id, levels]), lights = useMemo(() => lightsOf(id, levels), [id, levels]);
   useLayoutEffect(() => {
-    for (const { material } of [LYING, COMING]) lights.forEach(({ skill, lit }, i) => { material.panes.value[i].set(SKILL_GLOWS[skill]).lerp(_clear, 1 - lit).multiplyScalar(3); });
+    for (const { material } of [FLOOR.lying, FLOOR.coming]) lights.forEach(({ skill, lit }, i) => { material.panes.value[i].set(SKILL_GLOWS[skill]).lerp(_clear, 1 - lit).multiplyScalar(3); });
   }, [lights]);
   return (
     <>
@@ -125,10 +158,59 @@ function Windows({ id, levels }: Floor) {
   );
 }
 
+/** what hangs on a wall: laid as if on a table, and then put up (game/brickwork/hallWalls.ts) */
+const Put = ({ up: { at, yaw, tip }, children }: { up: Hung; children: ReactNode }) => (
+  <group position={at as [number, number, number]} rotation={[tip, yaw, 0, 'YXZ']}><Suspense fallback={null}>{children}</Suspense></group>
+);
+/** from how far before it something on a wall is lit (metres) */
+const BEFORE = 3.2;
+
+function Picture({ id }: { id: PictureId }) {
+  const poured = useGameStore((s) => s.mosaic.poured[id]), of = useMemo((): Mosaic => ({ id, ...pictureStones(id, poured) }), [id, poured]);
+  return (
+    <Put up={HUNG[id]}>
+      <Brickwork of={pictureFrame(id)} casts={false} />
+      <Stones place={id} of={of} looks={PICTURES[id]} />
+      {/* (the more of it lies, the brighter it is) */}
+      <Shine light={LIGHTS.picture} position={[0, BEFORE, 0]} share={() => 0.45 + 0.55 * of.laid.length / PICTURE_STONES} />
+    </Put>
+  );
+}
+
+/** the shield that one wears, over the throne, and banners in its colours down the hall */
+function Shield({ levels }: { levels: Levels }) {
+  const mosaic = useGameStore((s) => s.mosaic), { shield } = mosaic, laid = useMemo(() => lyingOn(mosaic, levels), [mosaic, levels]);
+  const { of, jewels, awake } = useMemo(() => {
+    const { jewels: dull, awake: bright, ...stones } = shieldStones(shield, laid, readShield(shield, laid, levels));
+    return { of: { id: shield, ...stones } as Mosaic, jewels: dull, awake: bright };
+  }, [shield, laid, levels]);
+  const colours = coloursOn(laid).join(), banners = useMemo(() => bannerStones(colours.split(',') as ReturnType<typeof coloursOn>), [colours]);
+  return (
+    <>
+      <Put up={HUNG.shield}>
+        <Brickwork of={shieldFrame(shield)} casts={false} />
+        <Stones place="shield" of={of} looks={SHIELD} />
+        <Brickwork of={jewels} look={DULL} casts={false} />
+        <Brickwork of={awake} look={GEMS} casts={false} />
+        <Shine light={LIGHTS.picture} position={[0, BEFORE, 0]} share={() => 0.8} />
+      </Put>
+      {Object.entries(BANNERS).map(([side, up]) => (
+        <Put key={side} up={up}><Brickwork of={banners.under} casts={false} /><Brickwork of={banners.laid} look={LYING} casts={false} /></Put>
+      ))}
+    </>
+  );
+}
+
 export default function GreatHall() {
   const id = useGameStore((s) => s.mosaic.floor), now = levelsOf(useGameStore((s) => s.xp)), kept = useRef(now);
   // (what one learns between two levels changes nothing here)
   if (!same(kept.current, now)) kept.current = now;
-  const its: Floor = { id, levels: kept.current };
-  return <><Suspense fallback={null}><Stones {...its} /></Suspense><Gems {...its} /><Clasps {...its} /><Windows {...its} /></>;
+  const its: Floor = { id, levels: kept.current }, mosaic = useGameStore((s) => s.mosaic);
+  return (
+    <>
+      <Suspense fallback={null}><Ground {...its} /></Suspense><Gems {...its} /><Clasps {...its} /><Windows {...its} />
+      <Shield levels={kept.current} />
+      {PICTURE_IDS.filter((picture) => has(mosaic, picture)).map((picture) => <Picture key={picture} id={picture} />)}
+    </>
+  );
 }
