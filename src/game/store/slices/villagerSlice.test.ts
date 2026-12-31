@@ -73,6 +73,20 @@ describe('the homestead roster counts the homestead', () => {
     expect(game().inventory.wood).toBe(0);
   });
 
+  it("pays the castle's taxes by the folk at home alone: the settlers pay where they live", () => {
+    const taxes = () => {
+      const { gold = 0 } = game().inventory;
+      useGameStore.setState({ lastTaxAt: 0 });
+      game().collectTaxes();
+      return (game().inventory.gold ?? 0) - gold;
+    };
+    useGameStore.setState({ buildings: [{ id: 'k', type: 'keep', x: 0, z: 0, rot: 0 }] });
+    foundAll();
+    expect(taxes()).toBe(0); // (nobody at all lives at home)
+    homeFolk(2);
+    expect(taxes()).toBe(16);
+  });
+
   it('still stops at six at home', () => {
     foundAll();
     homeFolk(6); // the cap is not raised here (settlement caps are G-23's)
