@@ -3,7 +3,7 @@
 This branch, `test/finished-work`, holds `main` and every part that is finished but not in `main` yet. Each part passed the type check, the unit tests and the build, here as well as on its own branch. Nobody has seen these parts in a browser, so that is what this list is for.
 
 - Nothing goes from here into `main` before David says so.
-- Only test here. Write down what is wrong, with the style, the size of the window and what you did, and leave the mending to those who made it: new commits here would get in their way.
+- Write down what is wrong, with the style, the size of the window and what you did. From Monday, January 4, 2027 the project that tests may also mend here what it finds: fetch just before each push, run the type check, the tests and the build first, and write what was changed under "Mended while testing" at the end of this list. No new features here, and nothing that is only half done.
 - A new part is built on a branch of its own that starts here, and comes back when it is finished. It then gets a section below. Nobody pushes to this branch with force.
 
 ## Before you begin
@@ -82,7 +82,30 @@ From `claude/great-hall`.
 - [ ] Go there: just these stones fall into place, half a second after you come in, shine up as they land and are heard. The skill's window has risen a little.
 - [ ] Come in again: nothing falls.
 
-## 5. The living chessboard that plays by itself
+## 5. The satchel, crafting, the quests, the roster and the lore
+
+From `claude/castle-satchel`. The rules they follow are in `docs/rules/interface.md`. The five old windows are gone, and these stand in their place, made of the same parts as the abilities, the forge and the large map.
+
+**How to see them:** load a game and press I (satchel), C (crafting), J (quests), N (roster) or L (lore), or go from one to the other by the row at the foot of each. If you have changed your keys, the satchel's page "Controls" names them. The workbench and the campfire open a smaller window with only what is made there. Use a game with many goods, at least two villagers, one of them a defender, and Tam, and look at a new game as well, in which nearly everything is empty.
+
+**What to check**
+
+- [ ] In each window, in all eight styles and all four sizes: nothing is cut off, no words lie on each other, and one thing is shown at one side while the list at the other side scrolls. On a phone held sideways the picture is small beside the name, and the words beneath it have at least two lines and scroll.
+- [ ] Every good has a mark of its own that one can tell what it is by.
+- [ ] Satchel, Goods: a press on a good only shows it. Food and potions are used by the button beneath, and a notice says what they did. What would do nothing, like food while you have all your vigour, is kept.
+- [ ] Satchel, Goods: each weapon has a tile of its own, and "In hand" stands on the one you hold. "Take it in hand" gives you that very one, which you see in your hand after the window is closed.
+- [ ] Satchel, Gear: your figure turns as you drag it, and wears what you put on it.
+- [ ] Satchel, Controls: the keys are yours, and with a gamepad or on a phone they are its buttons.
+- [ ] Crafting: the search and "Only what I have enough for" work together. What it takes is counted right, "Make" makes it, and what is missing is said. Letters typed into the search do nothing in the game.
+- [ ] Mending: worn tools and weapons are mended by what is asked for them.
+- [ ] Quests: the story opens at the quest that is next. An errand can be followed, and the large map and the round map then show the way to it.
+- [ ] Roster: a trade, a trait, a chestplate, a watch, a post and a horse can each be given, and the person does so in the world. A trait is asked about before it is learned. The words about what somebody is doing change while the window is open.
+- [ ] Roster, Armory: what is moved there is gone from the satchel, and the other way round.
+- [ ] Lore: "Of late" tells the newest day first, and "What was said" has what people told you.
+- [ ] With only a gamepad, and with only the keyboard: every button can be reached, long words can be scrolled, and Escape or B closes the window.
+- [ ] Open and close each ten times: it does not get slower.
+
+## 6. The living chessboard that plays by itself
 
 From `claude/living-chess`; it was draft 418 before. The rules it follows are in `docs/rules/own-places.md`, "The living chessboard".
 
@@ -100,3 +123,7 @@ From `claude/living-chess`; it was draft 418 before. The rules it follows are in
 - [ ] Ask Old Wystan who is winning: what he says is so.
 - [ ] The frame rate beside the board, on "Balanced" and on "Performance": all of it in view is some 770 more things to draw, shadows included, and nobody has measured that on a real graphics card.
 - [ ] Leave the gardens and come back a few times: it does not get slower.
+
+## Mended while testing
+
+Nothing yet.

@@ -1,0 +1,8 @@
+/* The windows in which things are made: the one that one looks at, and at the side all there is at that station. */
+@layer screen {
+  .cr-side { > p { margin-bottom: .75rem; line-height: 1.35; } > .ui-part { margin-bottom: 1.25rem; } }
+  .cr-find { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 1.25rem; margin-bottom: .75rem; > .ui-set { min-height: 2.75rem; } }
+  .cr-all { --tile-w: min(8.5rem, 44cqi); gap: .5rem; > .ui-tile { justify-content: flex-start; padding: .5rem .375rem; } }
+  .cr-more { margin-top: 1rem; }
+  .cr-named { display: inline-flex; align-items: center; gap: .5rem; }
+}

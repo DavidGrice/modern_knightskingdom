@@ -116,7 +116,7 @@ export default function DialoguePanel() {
   // king/queen/richard/cedric allegiance chains, Alric's and Beda's own
   // village work) that nobody could ever actually be offered through the
   // ordinary "talk to them" flow — logged in ROADMAP.md, left open.
-  // QuestLogPanel/HUD/ParleyPanel already all read through sideQuestsOf();
+  // QuestsWindow/HUD/ParleyPanel already all read through sideQuestsOf();
   // this brings the last holdout into line with them.
   //
   // Wave 55 (F1) · used to rotate through the pool and surface exactly ONE

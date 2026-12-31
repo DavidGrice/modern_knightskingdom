@@ -7,7 +7,7 @@ import { useGameStore } from '../store/gameStore';
 import { playerState } from '../playerState';
 import { resetDungeon } from '../dungeon';
 import { standDown } from '../standDown';
-import { bestChestplateOwned } from '../data/armor';
+import { bestChestplateOwned, HELMET_REDUCTION } from '../data/armor';
 import { PERK_FX } from '../data/effects';
 import { wakeAtDawn } from '../dayRollover';
 import { fortDamageReduction } from '../fort';
@@ -25,16 +25,19 @@ import { gameClock } from '../clock';
 /** passive reduction from worn armor (+ the Ironclad perk) — stacks
  *  additively but capped, so a shield block (75% reduction) stays the
  *  primary defense rather than armor alone making the player untouchable. */
-function armorReduction(inv: Partial<Record<ItemId, number>>, perks: string[] = []): number {
+/** ...and that is the most of a blow that it all comes to */
+export const MOST_REDUCTION = 0.45;
+
+export function armorReduction(inv: Partial<Record<ItemId, number>>, perks: string[] = []): number {
   let r = 0;
-  if ((inv.helmet ?? 0) > 0) r += 0.1;
+  if ((inv.helmet ?? 0) > 0) r += HELMET_REDUCTION;
   // Wave 9 · the best plate you own, not just "a plate" (data/armor.ts). The
   // 0.45 ceiling below is untouched and still does its job — a Castle-Crested
   // plate plus helm plus Ironclad now runs into it, which is the point of
   // having it: a shield block stays the primary defense.
   r += bestChestplateOwned(inv)?.reduction ?? 0;
   if (perks.includes('ironclad')) r += PERK_FX.ironclad.damageReductionPlus;
-  return Math.min(0.45, r);
+  return Math.min(MOST_REDUCTION, r);
 }
 
 /** (`arrow`: what struck him is an arrow or a bolt, against which some shields are better) */

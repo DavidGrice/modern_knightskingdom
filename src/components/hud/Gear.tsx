@@ -80,13 +80,13 @@ export default function Gear({ touch, short }: { touch: boolean; short: boolean 
           return (
             <Slot
               atOnce
-              key={slot} mark={fists ? 'hand' : ITEMS[slot].mark ?? 'sword'} name={fists ? 'Bare fists' : own ? nameOf(own) : ITEMS[slot].name}
+              key={slot} mark={fists ? 'hand' : ITEMS[slot].mark} name={fists ? 'Bare fists' : own ? nameOf(own) : ITEMS[slot].name}
               many={needs && (stock[needs] ?? 0)} cap={cap(slot)} on={fists || holds?.has === slot} onPress={touch ? () => readyWeapon(slot) : undefined}
             />
           );
         })}
         {!short && TOOLS.filter(([item]) => (stock[item] ?? 0) > 0).map(([item, hand]) => (
-          <Slot key={item} small mark={ITEMS[item].mark ?? 'hammer'} name={ITEMS[item].name} on={holds?.has === hand} />
+          <Slot key={item} small mark={ITEMS[item].mark} name={ITEMS[item].name} on={holds?.has === hand} />
         ))}
       </div>
     </>

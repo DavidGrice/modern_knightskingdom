@@ -117,7 +117,7 @@ function Weapons({ to, from, own, here, pick, begin }: Forging) {
   return (
     <div className="ui-part">
       <div className="ui-tiles fo-kinds">
-        {WEAPON_SLOTS.map((kind) => <Tile key={kind} on={kind === to.kind} onClick={() => pick(kind)}><Icon name={ITEMS[kind].mark ?? 'sword'} size="1.75rem" /><span>{capital(kind)}</span></Tile>)}
+        {WEAPON_SLOTS.map((kind) => <Tile key={kind} on={kind === to.kind} onClick={() => pick(kind)}><Icon name={ITEMS[kind].mark} size="1.75rem" /><span>{capital(kind)}</span></Tile>)}
       </div>
       <h3>Begin with</h3>
       <div className="ui-tiles fo-own">

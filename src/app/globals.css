@@ -28,6 +28,11 @@
 @import '../components/hud/abilities/abilities.css';
 @import '../components/hud/forge/forge.css';
 @import '../components/hud/map/map.css';
+@import '../components/hud/satchel/satchel.css';
+@import '../components/hud/crafting/crafting.css';
+@import '../components/hud/quests/quests.css';
+@import '../components/hud/roster/roster.css';
+@import '../components/hud/lore/lore.css';
 @import '../components/door/door.css';
 @import '../components/stacks/options/options.css';
 @import '../components/character/looks/looks.css';

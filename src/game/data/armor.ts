@@ -30,6 +30,9 @@ interface ChestplateDef {
   blurb: string;
 }
 
+/** what a helm takes off a blow, as `reduction` says it of a plate */
+export const HELMET_REDUCTION = 0.1;
+
 /** worst first — every "best of what I own" scan below walks this backwards */
 export const CHESTPLATES: ChestplateDef[] = [
   {

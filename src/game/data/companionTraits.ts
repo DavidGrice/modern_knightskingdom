@@ -36,7 +36,7 @@ const COMPANION_TRAITS: CompanionTraitDef[] = [
   // herbalist / fisherman (Wave 10) — same three-slot shape every other
   // gathering trade already has (a +1 haul trait, a side-goods trait, a Swift
   // Return). Without these the two new jobs would render no trait row at all
-  // in the Roster (VillagersPanel bails on an empty pool), which reads as a
+  // in the Roster (the roster bails on an empty pool), which reads as a
   // half-built job rather than a deliberate one.
   { id: 'her_deeproots', job: 'herbalist', name: 'Deep Roots', icon: '🌿', desc: '+1 herb every trip' },
   { id: 'her_bloomeye', job: 'herbalist', name: "Bloom Eye", icon: '🌼', desc: 'finds extra goods twice as often' },

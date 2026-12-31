@@ -49,7 +49,7 @@ export const DOWNED_RECOVER_MS = 45000;
 // Phase 24C — the captain's standing order, applied to ALL defenders at once.
 // Wave 23 — per-defender overrides on top (`overrides`): the fleet order
 // stays the default every defender answers to, but any one of them can be
-// dedicated to their own standing order via the roster (VillagersPanel),
+// dedicated to their own standing order via the roster (the roster),
 // which wins for that defender until cleared. Session-tactical state, not
 // persisted: a reload rallies everyone back to their normal patrol.
 // G-08 · 'rally': hold the point the player planted (`rally`, game/rally.ts) and fight what comes within reach of it.

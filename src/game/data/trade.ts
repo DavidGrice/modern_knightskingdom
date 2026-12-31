@@ -36,7 +36,7 @@ export const MERCHANT_SPOT = { x: -76.8, z: 16, yaw: Math.PI };
 
 /** The sentinel stationId a defender is given to stand guard at the
  *  merchant's camp — the same shape as J51's own `keep:<socketId>` sentinel
- *  (Defenders.tsx/VillagersPanel.tsx), a second fixed point rather than a
+ *  (Defenders.tsx/the roster), a second fixed point rather than a
  *  real PlacedBuilding id. `stationDefender()` (gameStore.ts) does zero
  *  validation of the id it is given, so this needs no store changes. */
 export const MERCHANT_CAMP_STATION = 'merchant_camp';
