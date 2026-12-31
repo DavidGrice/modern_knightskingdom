@@ -7,7 +7,9 @@ import { defenderOrders, defenderState, scoutReported, type DefenderOrder } from
 import { useGameStore, type GameState } from '../store/gameStore';
 import { playerState } from '../playerState';
 import { homeGroundY } from '../ground';
-import { lookPoint } from '../rally';
+import { lookPoint, RALLY_REACH } from '../rally';
+import { firstMet } from '../solidGeometry';
+import { solidsIn } from '../solids';
 import { navBlocked, navReachable } from '../navgrid';
 import { EYE_HEIGHT } from './world';
 import { HOME_X, HOME_Z } from './villagers';
@@ -48,16 +50,31 @@ function wayStart(d: { x: number; z: number }, at: { x: number; z: number }): { 
   return d;
 }
 
-/** G-08 · the rally point a rally order plants: where the player looks (game/rally.ts's lookPoint), or why not — the
- *  defenders hold the homestead alone, a point inside something that stands (a shut wall, a building: the home grid's
- *  solids) has no ground to hold, and one that no defender who will rally has a way to across the grid (a ring of shut
+/** Where the player looks, on the ground (game/rally.ts's lookPoint): and if something stands in the way of that look, a house or
+ *  a wall, the open ground before it, on their own side of it. */
+function lookedAt(): { x: number; z: number } {
+  const eye = { x: playerState.x, y: playerState.y + EYE_HEIGHT, z: playerState.z }, { yaw, pitch } = playerState;
+  const at = lookPoint(eye, yaw, pitch, homeGroundY), level = Math.cos(pitch) * RALLY_REACH;
+  const way = { x: -Math.sin(yaw) * level, y: Math.sin(pitch) * RALLY_REACH, z: -Math.cos(yaw) * level };
+  const met = firstMet(solidsIn(null), eye.x, eye.y, eye.z, way.x, way.y, way.z) * level;
+  if (!(met < Math.hypot(at.x - eye.x, at.z - eye.z))) return at;
+  const on = (far: number) => ({ x: eye.x + (way.x / level) * far, z: eye.z + (way.z / level) * far });
+  let far = met;
+  while (far > 0 && navBlocked(on(far).x, on(far).z)) far -= BACK;
+  return on(Math.max(0, far));
+}
+/** in what steps it is looked for (metres) */
+const BACK = 0.25;
+
+/** G-08 · the rally point a rally order plants: where the player looks (lookedAt), or why not — the
+ *  defenders hold the homestead alone, there is no ground to hold in water, and one that no defender who will rally has a way to across the grid (a ring of shut
  *  walls about it) is out of their reach. One the Roster keeps on an order of his own stays on it, so his way there
  *  counts for nothing — unless none will rally, when every defender's counts (the point stands for whoever the Roster
- *  sends to it later); a guard posted up is measured from where he steps down (wayStart). A point beyond a shut wall
- *  that the grid has a way to is theirs: they walk it round. */
+ *  sends to it later); a guard posted up is measured from where he steps down (wayStart). A point beyond a shut wall,
+ *  seen over it, that the grid has a way to is theirs: they walk it round. */
 export function plantRally(st: GameState): { x: number; z: number } | string {
   if (st.destination) return 'Your defenders are at the homestead. You can rally them only there.';
-  const at = lookPoint({ x: playerState.x, y: playerState.y + EYE_HEIGHT, z: playerState.z }, playerState.yaw, playerState.pitch, homeGroundY);
+  const at = lookedAt();
   if (navBlocked(at.x, at.z)) return 'Your defenders cannot stand there. Look at open ground to rally them.';
   const sworn = st.villagers.filter((v) => v.job === 'defender');
   const rallying = sworn.filter((v) => (defenderOrders.overrides[v.id] ?? 'rally') === 'rally');
