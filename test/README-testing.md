@@ -9,7 +9,7 @@ This branch, `test/finished-work`, holds `main` and every part that is finished 
 ## Before you begin
 
 1. Use a computer that has the game's models, textures and sounds in `public/assets/`. They are not in this repository and must not be put into it.
-2. `git fetch origin test/finished-work`, then `git switch test/finished-work`. If your clone keeps its branches in worktrees, make a new one instead.
+2. **Always test in a worktree of its own, never in David's own checkout.** `npm run dev` first runs the script `predev`, which deletes the folder `data/` beside it, and that is where the players' saves are. So: `git fetch origin test/finished-work`, then `git worktree add ../finished-work origin/test/finished-work`, and copy `public/assets/` over. Copy no `data/` there that is the only one.
 3. `npm ci`, then `npm run dev`, and open the address it names.
 4. Every window has to hold in all eight styles. Put `?style=` and one of these behind the address: `glass`, `metal`, `chrome`, `leather`, `vellum`, `rose`, `brick`, `almanac`. (The last four cannot be chosen in the options yet, and that is meant so.) `/kit?style=brick` shows the parts that all windows are made of.
 5. Look at each at these sizes: 1600 x 900, 1024 x 768, a phone upright (390 x 844) and a phone held sideways (844 x 390).
