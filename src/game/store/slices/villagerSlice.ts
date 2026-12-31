@@ -19,7 +19,7 @@ import {
   COMPANION_TRAIT_BY_ID, HAUL_TRAIT, SIDE_TRAIT, hasTrait, traitSlots, traitsOwnedInJob,
 } from '../../data/companionTraits';
 import {
-  CARRIER_ITEM, CARRIERS, DEFENDER_LOADOUTS, homeVillagers, isWorkingHours, JOB_BY_ID, JOB_NODE_KIND, LOADOUT_WEAPON, livesIn,
+  CARRIER_ITEM, CARRIERS, DEFENDER_LOADOUTS, homeVillagers, isWorkingHours, JOB_BY_ID, JOB_NODE_KIND, LOADOUT_KIND, LOADOUT_WEAPON, livesIn,
   loadoutNeeds, MAX_VILLAGERS, settlementAnchor, tradesFor, VILLAGER_NAMES, villagerRequirement,
 } from '../../data/villagers';
 import { amountOf, ITEMS } from '../../data/items';
@@ -33,7 +33,11 @@ import { audio } from '@/lib/audio';
 import { aName, listed } from '@/lib/words';
 import { worldEnv } from '../../env';
 import { horses, stableHorse, stabledHorses } from '../../riding';
+import { itemOf } from '../../crafting/designs';
+import { ARMORY, SATCHEL, TAM, handed, heldBy } from '../../crafting/pieces';
+import { aNameOf } from '../../crafting/words';
 import { seq } from '../storeCounters';
+import { given, theirs } from './shared';
 import type { GameState } from '../gameStore';
 import type { SliceCreator } from './types';
 
@@ -128,14 +132,16 @@ export interface VillagerSlice {
   recruitVillageFolk: (npcId: 'farmer_alric' | 'miller_beda') => void;
   openVillagerEquip: (villagerId: string) => void;
   grantArmory: (item: ItemId, qty: number) => void;
-  donateToArmory: (item: ItemId, qty: number) => void;
-  equipVillagerGear: (villagerId: string, slot: 'helmet' | 'chestplate') => void;
+  /** (`id`: that very piece of armor or weapon, one of `item`) */
+  donateToArmory: (item: ItemId, qty: number, id?: string) => void;
+  /** (here and below, `piece`: the id of the very one, out of the Armory, and what they had goes back there) */
+  equipVillagerGear: (villagerId: string, slot: 'helmet' | 'chestplate', piece?: string) => void;
   unequipVillagerGear: (villagerId: string, slot: 'helmet' | 'chestplate') => void;
   /** Wave 9 armor tiers — the tiered half of the chestplate slot. The pair
    *  above still works and still means the plain iron plate (they delegate
    *  here), so the Armory's drag-and-drop and every older caller are
    *  unchanged; this is what a tier button in the Roster calls. */
-  equipVillagerChestplate: (villagerId: string, tier: ChestplateTier) => void;
+  equipVillagerChestplate: (villagerId: string, tier: ChestplateTier, piece?: string) => void;
   unequipVillagerChestplate: (villagerId: string) => void;
   setVillagerLook: (villagerId: string, look: Partial<NonNullable<Villager['look']>>) => void;
   resetVillagerLook: (villagerId: string) => void;
@@ -145,7 +151,9 @@ export interface VillagerSlice {
   claimBed: (villagerId: string) => PlacedBuilding | null;
   /** G-08 · `tier`: the forge's tier of the loadout's weapon, spent from the Armory's own stock of it (absent: the tier
    *  already carried, for the loadout they hold; else 'base') */
-  setDefenderLoadout: (villagerId: string, loadout: DefenderLoadout, tier?: MeleeTier) => void;
+  setDefenderLoadout: (villagerId: string, loadout: DefenderLoadout, tier?: MeleeTier, piece?: string) => void;
+  /** another shield out of the Armory for whoever carries one: one of the player's people, or Tam */
+  changeShield: (who: string, piece: string) => void;
   unequipDefenderLoadout: (villagerId: string) => void;
   /** Wave 9 carriers — tiered, not boolean, so these mirror the loadout pair
    *  directly above (auto-refund on a swap) rather than equipVillagerGear. */
@@ -313,18 +321,19 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       set({ armory: { ...st.armory, [item]: (st.armory[item] ?? 0) + qty }, dirty: true });
     },
 
-    donateToArmory: (item, qty) => {
+    donateToArmory: (item, qty, id) => {
       const st = get();
       const held = st.inventory[item] ?? 0;
-      const n = Math.min(qty, held);
-      if (n <= 0) return;
+      const n = Math.min(id ? 1 : qty, held), one = id ? st.pieces.find((piece) => piece.id === id && piece.at === SATCHEL && itemOf(piece) === item) : undefined;
+      if (n <= 0 || (id && !one)) return;
       set({
+        ...(one && { pieces: st.pieces.map((piece) => { if (piece !== one) return piece; const { chosen: _, ...it } = piece; return { ...it, at: ARMORY }; }) }),
         inventory: { ...st.inventory, [item]: held - n },
         armory: { ...st.armory, [item]: (st.armory[item] ?? 0) + n },
         dirty: true,
       });
       audio.play('brick_link', 0.5);
-      st.notify(`You put ${amountOf(item, n)} in the Armory.`);
+      st.notify(`You put ${one ? aNameOf(one) : amountOf(item, n)} in the Armory.`);
     },
 
     // Wave 9 · the chestplate half of this pair now DELEGATES to the tiered
@@ -332,23 +341,24 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
     // villager. Nothing about the boolean callers changed: dropping the plain
     // `chestplate` item on the paperdoll still equips the iron tier, and
     // taking it off still returns whichever tier they were actually wearing.
-    equipVillagerGear: (villagerId, slot) => {
+    equipVillagerGear: (villagerId, slot, piece) => {
       const st = get();
-      if (slot === 'chestplate') { st.equipVillagerChestplate(villagerId, 'iron'); return; }
+      if (slot === 'chestplate') { st.equipVillagerChestplate(villagerId, 'iron', piece); return; }
       const v = st.villagers.find((x) => x.id === villagerId);
       if (!v) return;
       const item: ItemId = 'helmet';
       const stock = st.armory[item] ?? 0;
-      if (v.gear?.[slot]) return; // already wearing one
+      const had = !!v.gear?.[slot];
+      if (had && !piece) return; // already wearing one
       if (stock <= 0) {
         st.notify('The Armory has no spare helmets.');
         return;
       }
-      const villagers = st.villagers.map((x) =>
+      const villagers = had ? st.villagers : st.villagers.map((x) =>
         x.id === villagerId ? { ...x, gear: { ...x.gear, [slot]: true } } : x);
-      set({ villagers, armory: { ...st.armory, [item]: stock - 1 }, dirty: true });
+      set({ villagers, armory: { ...st.armory, [item]: stock - (had ? 0 : 1) }, ...given(st, villagerId, piece), dirty: true });
       audio.play('brick_connect', 0.6);
-      st.notify(`${v.name} puts on a helmet from the Armory.`);
+      st.notify(`${v.name} puts on ${piece ? theirs(get(), villagerId, 'helmet') : 'a helmet'} from the Armory.`);
     },
 
     unequipVillagerGear: (villagerId, slot) => {
@@ -371,12 +381,12 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
     // read through `chestplateTierOf` rather than off the field, so a legacy
     // `true` (the old single tier) unequips as an Iron Plate rather than
     // falling through and returning nothing.
-    equipVillagerChestplate: (villagerId, tier) => {
+    equipVillagerChestplate: (villagerId, tier, piece) => {
       const st = get();
       const v = st.villagers.find((x) => x.id === villagerId);
       if (!v) return;
       const worn = chestplateTierOf(v.gear);
-      if (worn === tier) return;
+      if (worn === tier && !piece) return;
       const def = CHESTPLATE_BY_TIER[tier];
       if ((st.armory[def.item] ?? 0) <= 0) {
         st.notify(`The Armory has no spare ${def.label}.`);
@@ -390,9 +400,9 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       armory[def.item] = (armory[def.item] ?? 0) - 1;
       const villagers = st.villagers.map((x) =>
         (x.id === villagerId ? { ...x, gear: { ...x.gear, chestplate: tier } } : x));
-      set({ villagers, armory, dirty: true });
+      set({ villagers, armory, ...given(st, villagerId, piece), dirty: true });
       audio.play('brick_connect', 0.6);
-      st.notify(`${v.name} puts on the ${def.label}.`);
+      st.notify(`${v.name} puts on ${piece ? theirs(get(), villagerId, 'chestplate') : `the ${def.label}`}.`);
     },
 
     unequipVillagerChestplate: (villagerId) => {
@@ -467,7 +477,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
     // whatever they were carrying back to the Armory before spending the new
     // requirement, so the same pieces just move between "in the Armory" and
     // "on a defender."
-    setDefenderLoadout: (villagerId, loadout, wanted) => {
+    setDefenderLoadout: (villagerId, loadout, wanted, piece) => {
       const st = get();
       const v = st.villagers.find((x) => x.id === villagerId);
       if (!v || v.job !== 'defender') return;
@@ -477,7 +487,7 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       // means nothing.)
       const tier: MeleeTier = !LOADOUT_WEAPON[loadout] ? 'base'
         : wanted ?? (v.loadout === loadout ? (v.loadoutTier ?? 'base') : 'base');
-      if (v.loadout === loadout && (v.loadoutTier ?? 'base') === tier) return;
+      if (v.loadout === loadout && (v.loadoutTier ?? 'base') === tier && !piece) return;
       // G-08 · a settlement's resident made a defender is still drawn at the homestead (ROADMAP's "a settlement
       // resident made a defender stands guard at the homestead", G-24a's): the forge's tiers go to the homestead's
       // own garrison only, so that a tiered weapon never goes with someone who is elsewhere
@@ -504,11 +514,20 @@ export const createVillagerSlice: SliceCreator<VillagerSlice> = (set, get) => {
       }
       const villagers = st.villagers.map((x) => (x.id === villagerId
         ? { ...x, loadout, loadoutTier: tier === 'base' ? undefined : tier } : x));
-      set({ villagers, armory, dirty: true });
+      set({ villagers, armory, ...given(st, villagerId, piece), dirty: true });
       const weapon = LOADOUT_WEAPON[loadout];
       const item = weapon && tier !== 'base' ? meleeTierItem(weapon, tier) : null;
-      const label = (item && ITEMS[item]?.name) || (DEFENDER_LOADOUTS.find((d) => d.id === loadout)?.label ?? loadout);
-      st.notify(`${v.name} takes the ${label} from the Armory.`);
+      const label = (piece && theirs(get(), villagerId, LOADOUT_KIND[loadout])) || `the ${(item && ITEMS[item]?.name) || (DEFENDER_LOADOUTS.find((d) => d.id === loadout)?.label ?? loadout)}`;
+      st.notify(`${v.name} takes ${label} from the Armory.`);
+    },
+
+    changeShield: (who, piece) => {
+      const st = get(), pieces = handed(st.pieces, piece, who);
+      // (both of them are only counted as shields, so no count changes)
+      if (pieces === st.pieces || st.pieces.find(({ id }) => id === piece)?.kind !== 'shield' || !heldBy(st.pieces, who, 'shield')) return;
+      set({ pieces, dirty: true });
+      audio.play('brick_connect', 0.6);
+      st.notify(`${who === TAM ? 'Tam' : st.villagers.find(({ id }) => id === who)?.name} takes ${theirs(get(), who, 'shield')} from the Armory.`);
     },
 
     unequipDefenderLoadout: (villagerId) => {

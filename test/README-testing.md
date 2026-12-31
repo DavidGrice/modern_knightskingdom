@@ -199,7 +199,58 @@ From `claude/castle-build`. The rules they follow are in `docs/rules/interface.m
 - [ ] The wheel: held open, the mouse points at one of the five orders and the middle tells what it does. On a touch screen a tap gives the order. It fits on a phone held sideways, and goes away when you pause, open a window or leave.
 - [ ] The travel map has the places where the plan of the one realm has them, with the sea all round: the homestead in the middle, the Frozen Pass in the north, the Sister Keep in the south, the Old Ruins in the west and the Tourney Grounds in the east.
 
-## 11. Playing with one's fingers, in three layouts, and all eight styles to choose from
+## 11. Shields and armor of seven metals
+
+From `claude/forge-next`. The rules it follows are in `docs/rules/crafting.md`.
+
+**How to see it:** at a forge choose "Shield", "Helmet" or "Chestplate" on the page "Weapons and armor", then "Metal". Put it on there or in the satchel. Give one to the Armory and arm a guard or Tam with it. To see it without the bars, put them into the satchel by a cheat or a save that has them.
+
+**What to check**
+
+- [ ] The page has eight kinds to choose from, in all eight styles and at the narrowest window: no name is cut off ("Chestplate" is the longest).
+- [ ] A shield, a helmet and a chestplate stand upright in the window, all of each is in the picture, and they turn slowly and by hand.
+- [ ] Each of the seven metals shows on all three. The picture on the front of a chestplate and the lion on the shield stay as they are. **Nobody has seen these on the models yet:** if a part that is no metal takes the color, the rows `helmet`, `lionshield`, `knightly`, `gilded` and `royal` of `PIECES` in `src/lib/rig/moulds.ts` say which part does.
+- [ ] A plain iron chestplate has gray iron at its sides and back now, where it had the lighter steel. A plain iron helmet and shield look as they did.
+- [ ] It shows on you in first and in third person, at the front door, in the satchel and the menu's picture of you; and on a guard and on Tam just the piece that you gave them, on their weapons too.
+- [ ] The finer chestplates are made here now, and are no longer in the crafting list. The satchel has a tile for each piece of armor, with "Wear this one" or "Carry this one".
+- [ ] In an old save every weapon and every piece of armor is still there, and the plate with the castle's crest is still gold.
+- [ ] What the metals do is small: a suit of steel takes 12% more off blows, black iron 24% off bolts and arrows, gold 28% off spells, silver 24% off what the dead do, blued steel 24% of the stamina for a block or a roll. Say if one of them is too much, or not to be felt.
+- [ ] The guild asks 120 gold for the plate with the crest, not 90: the gold in it is worth more than that.
+
+## 12. Guards and Tam with the very piece you gave them
+
+From `claude/forge-next`. The rules it follows are in `docs/rules/crafting.md`, "In a fight".
+
+**How to see it:** make two swords that differ, say one of iron and one with flame. In the roster, on the page "Armory", lay both in. Then choose one for a guard, and the other for Tam, on their page "Equipment". Wait for a raid, or lead Tam to a hideout.
+
+**What to check**
+
+- [ ] The Armory has a row for each weapon and each piece of armor by its own name, and says so when the one you would lay in is the one you use.
+- [ ] "Which one" and "Shield" on the page "Equipment" come only when there is more than one to choose from. What somebody had goes back to the Armory, and nothing is ever lost or doubled.
+- [ ] The guard and Tam hold the very piece at once, with its metal, its jewels and its glow, and wear the very helmet and plate.
+- [ ] "What it does" on that page fits the piece. It says nothing for plain iron.
+- [ ] In a fight a guard's flame sets a raider alight, frost slows him, lightning leaps on. A raider who burns to death counts for the guard, who learns by it.
+- [ ] A guard with a weapon of blued steel strikes more often, one with gold less often but harder, and the swing still looks right.
+- [ ] Tam can have finer weapons now, not only plain ones. He should stay weaker than a guard with the same weapon. Say if he is too strong.
+- [ ] Raids are not much easier than before with the weapons your guards have in an old save.
+- [ ] The two pages in all eight styles and at the narrowest window, with long names like "Legendary Star Iron Lightning Halberd of Embers".
+
+## 13. A name for a weapon
+
+From `claude/forge-next`. The rules it follows are in `docs/rules/crafting.md`, "Each thing is one of its own".
+
+**How to see it:** in the satchel look at a weapon or a piece of armor, write a name under what is said of it, and press "Name it". At the forge the same field stands under "Kind", once one of your own is chosen.
+
+**What to check**
+
+- [ ] The name is there everywhere at once: in the satchel, at the forge, beside your weapon on the screen, on the wheel of weapons, in the roster and in what the game tells you.
+- [ ] What it is made of still stands beside the name, such as "A Forged Steel Sword".
+- [ ] While you write, no key does anything else in the game: E, B, I or the numbers only write. Escape is allowed to shut the window.
+- [ ] It keeps its name when you make it over, give it to a guard, save and load.
+- [ ] An empty field takes the name away again.
+- [ ] A name of 24 letters without a space fits everywhere, in all eight styles and at the narrowest window. On a phone the field can be reached with the keyboard up.
+
+## 14. Playing with one's fingers, in three layouts, and all eight styles to choose from
 
 From `claude/castle-touch`. The rules they follow are in `docs/rules/hud.md`. With it the interface is finished: nothing wears the old look any more, and its stylesheets are gone.
 

@@ -9,10 +9,12 @@ const withThe = (inventory: SaveGame['inventory']) => knightOf({ character: LOOK
 
 describe('the knight of a saved game', () => {
   it('stands at the door as they are, with what they own', () => {
-    expect(withThe({})).toEqual({ look: LOOK, weapon: 'fists', design: null, shield: false, helmet: false, plate: null });
-    expect(withThe({ sword: 1, shield: 1, helmet: 1, chestplate: 1 })).toEqual({ look: LOOK, weapon: 'sword', design: standard('sword', 'base'), shield: true, helmet: true, plate: 'iron' });
+    expect(withThe({})).toEqual({ look: LOOK, weapon: 'fists', design: null, shield: false, helmet: null, plate: null });
+    expect(withThe({ sword: 1, shield: 1, helmet: 1, chestplate: 1 })).toEqual({
+      look: LOOK, weapon: 'sword', design: standard('sword', 'base'), shield: true, shieldMetal: 'iron', helmet: standard('helmet', 'base'), plate: standard('chestplate', 'base'),
+    });
     // (what one has given away is still listed, as none)
-    expect(withThe({ sword: 0, shield: 0, helmet: 0 })).toMatchObject({ weapon: 'fists', shield: false, helmet: false });
+    expect(withThe({ sword: 0, shield: 0, helmet: 0 })).toMatchObject({ weapon: 'fists', shield: false, helmet: null });
   });
 
   it('shows the most knightly weapon they have, in the best make of it', () => {

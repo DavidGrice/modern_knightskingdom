@@ -145,9 +145,9 @@ describe('deciding on a weapon', () => {
     turnTo('Metal');
     press(/^Steel/);
     expect(said()).toBe('You need 3 more Steel Bars.');
-    page('Bars and armor');
+    page('Bars and spells');
     press('Make 3 Steel Bars');
-    page('Weapons');
+    page('Weapons and armor');
     expect([shown.metal, said(), button('Make it over').disabled]).toEqual(['steel', 'You get 1 Iron Bar back.', false]);
     expect(button(/^Steel/).textContent).toBe('Steel3 Steel Bars');
   });
@@ -182,7 +182,7 @@ describe('deciding on a weapon', () => {
     turnTo('Metal');
     press(/^Steel/);
     expect([said(), button('Make it over').disabled]).toEqual(['It costs you nothing.', false]);
-    turnTo('Weapon');
+    turnTo('Kind');
     press(/^Iron Sword/);
     turnTo('Grip');
     press(/^Plain/);
@@ -216,11 +216,11 @@ describe('deciding on a weapon', () => {
   it('calls what the hand has hold of by its name', () => {
     open();
     const named = () => screen.getAllByRole('radio').map((it) => it.parentElement!.textContent);
-    expect(named()).toEqual(['Weapon', 'Drawing', 'Metal', 'Grip', 'Jewels', 'Element']);
+    expect(named()).toEqual(['Kind', 'Drawing', 'Metal', 'Grip', 'Jewels', 'Element']);
     press('Halberd');
     expect([shown.kind, named()[3]]).toEqual(['halberd', 'Shaft']);
     press('Longbow');
-    expect(named()).toEqual(['Weapon', 'Drawing', 'Metal', 'Stave', 'Jewels', 'Element']);
+    expect(named()).toEqual(['Kind', 'Drawing', 'Metal', 'Stave', 'Jewels', 'Element']);
   });
 });
 
@@ -251,7 +251,7 @@ describe('jewels', () => {
     seen.push(near);
     turnTo('Metal');
     seen.push(near);
-    turnTo('Weapon');
+    turnTo('Kind');
     press(/^A new one/);
     turnTo('Metal');
     press(/^Star Iron/);
@@ -333,17 +333,47 @@ describe('an element', () => {
     turnTo('Element');
     expect(tiles()[1]).toBe('FlameThat is work for a smith of level 3, and you are at level 0.');
     press(/^Dark/);
-    turnTo('Weapon');
+    turnTo('Kind');
     press('Halberd');
     turnTo('Element');
     expect(shown).toEqual(standard('halberd', 'base'));
-    turnTo('Weapon');
+    turnTo('Kind');
     press('Crossbow');
     turnTo('Element');
     expect(shown).toEqual(standard('crossbow', 'base'));
     expect(screen.getByText('Quenched in ground jewels, the heads of its bolts take on their nature, and it shows as they fly. The jewels are used up.')).toBeTruthy();
     press(/^Flame/);
     expect([shown.element, screen.getByRole('heading', { name: 'Flame Crossbow' }), screen.getByText(/^Their heads are quenched in ground rubies\./)]).toEqual(['flame', expect.anything(), expect.anything()]);
+  });
+});
+
+describe('armor', () => {
+  const pageOf = () => screen.getAllByRole('radio').map((it) => it.parentElement!.textContent);
+
+  it('is made there like a weapon: by its drawing, if there is more than one, and of any metal', () => {
+    open([standard('chestplate', 'base') as never], { silver_bar: 4, iron_bar: 2, plank: 2 });
+    press('Chestplate');
+    expect([shown, pageOf(), button(/^Iron Chestplate/).textContent]).toEqual([standard('chestplate', 'base'), ['Kind', 'Drawing', 'Metal'], 'Iron ChestplateWorn']);
+    turnTo('Drawing');
+    expect(button(/^Smith's drawing/).textContent).toBe("Smith's drawingForged Plate");
+    turnTo('Metal');
+    press(/^Silver/);
+    expect(screen.getByText('The dead do not like to touch it.')).toBeTruthy();
+    expect([screen.getByRole('heading', { name: 'Silver Chestplate' }), under('Beside your Iron Chestplate'), said()]).toEqual([expect.anything(), ['The dead 0% to 12% less, better'], 'You get 2 Iron Bars back.']);
+    press('Make it over');
+    expect(game().pieces).toMatchObject([{ id: 'm1', kind: 'chestplate', metal: 'silver' }]);
+    turnTo('Kind');
+    press('Helmet');
+    expect([pageOf(), said()]).toEqual([['Kind', 'Metal'], expect.not.stringContaining('undefined')]);
+  });
+
+  it('is put on there, and the weapon in hand stays the one it was', () => {
+    open([standard('helmet', 'base') as never, STEEL], { iron_bar: 2, plank: 1 });
+    press('Helmet');
+    press(/^A new one/);
+    press('Make it');
+    press('Wear this one');
+    expect([inHand(game().pieces, 'helmet')!.id, weaponInHand()]).toEqual(['m3', 'sword']);
   });
 });
 
@@ -385,7 +415,7 @@ describe('making it', () => {
     press(/^Silver/);
     act(() => useGameStore.setState({ nearStations: [] }));
     expect([said(), button('Make it over').disabled]).toEqual(['You are not at a forge.', true]);
-    turnTo('Weapon');
+    turnTo('Kind');
     expect(button('Melt it down').disabled).toBe(true);
   });
 
@@ -395,6 +425,23 @@ describe('making it', () => {
     press(/^Silver/);
     act(() => useGameStore.setState(({ inventory }) => ({ inventory: { ...inventory, sword_forged: 0 } })));
     expect([own(), shown.metal, button('Make it').disabled]).toEqual([[], 'silver', false]);
+  });
+});
+
+describe('a name', () => {
+  it('is given to one that they have, stands above it, and stays when it is made over', () => {
+    open([STEEL], { silver_bar: 6 });
+    fireEvent.change(screen.getByRole('textbox', { name: 'A name of its own' }), { target: { value: 'Lionheart' } });
+    press('Name it');
+    expect([screen.getByRole('heading', { name: 'Lionheart' }), screen.getByText('A Forged Steel Sword of Embers')]).toBeTruthy();
+    turnTo('Metal');
+    press(/^Silver/);
+    expect([screen.getByRole('heading', { name: 'Beside your Lionheart' }), screen.getByText('A Forged Silver Sword of Embers')]).toBeTruthy();
+    press('Make it over');
+    expect(own()).toMatchObject([{ name: 'Lionheart', metal: 'silver' }]);
+    turnTo('Kind');
+    press(/^A new one/);
+    expect([screen.queryByRole('textbox'), screen.getByRole('heading', { name: 'Knight Sword' })]).toEqual([null, expect.anything()]);
   });
 });
 
@@ -452,7 +499,7 @@ describe('in a small window', () => {
 describe('the pages beside the weapons', () => {
   it('make nothing away from the forge', () => {
     open([], { iron_ore: 9, wood: 9, iron_bar: 9, plank: 9, ruby_flawed: 2 }, { nearStations: [] });
-    for (const name of ['Jewels', 'Bars and armor']) {
+    for (const name of ['Jewels', 'Bars and spells']) {
       page(name);
       const makes = within(screen.getByRole('tabpanel')).getAllByRole('button') as HTMLButtonElement[];
       expect([name, makes.length > 5, makes.filter((it) => !it.disabled)]).toEqual([name, true, []]);
@@ -472,12 +519,12 @@ describe('the page of the jewels', () => {
   });
 });
 
-describe('the page of bars and armor', () => {
+describe('the page of bars and spells', () => {
   const line = (name: string) => within(screen.getByText(name, { selector: '.fo-named' }).closest('.ui-set') as HTMLElement);
 
   it('makes one, or as many as there is enough for', () => {
     open([], { iron_ore: 9, wood: 9 });
-    page('Bars and armor');
+    page('Bars and spells');
     expect(line('Iron Bar').getByText('You have none. It takes 2 Iron Ore and 1 Wood Log.')).toBeTruthy();
     fireEvent.click(line('Iron Bar').getByRole('button', { name: /^Make one/ }));
     fireEvent.click(line('Iron Bar').getByRole('button', { name: 'Make 3 Iron Bars' }));
@@ -487,11 +534,11 @@ describe('the page of bars and armor', () => {
     expect(line('Iron Bar').getByText('You have none. It takes 2 Iron Ore and 1 Wood Log. You need 1 more Iron Ore.')).toBeTruthy();
   });
 
-  it('has everything of the forge that is no weapon, and an enchantment only once', () => {
+  it('has everything of the forge that is no weapon and no armor, and an enchantment only once', () => {
     open([], { iron_bar: 99, plank: 99, herb: 99, flowers: 99 });
-    page('Bars and armor');
+    page('Bars and spells');
     expect([...document.querySelectorAll('.ui-set .fo-named')].map((it) => it.textContent)).toEqual([
-      'Iron Bar', 'Steel Bar', 'Kingdom Shield', 'Iron Helm', 'Iron Chestplate', 'Forged Plate', 'Castle-Crested Plate', 'Sword Enchantment', 'Halberd Enchantment',
+      'Iron Bar', 'Steel Bar', 'Sword Enchantment', 'Halberd Enchantment',
     ]);
     expect(screen.getByText(/does 10% more harm/)).toBeTruthy();
     fireEvent.click(line('Sword Enchantment').getByRole('button'));
@@ -501,7 +548,7 @@ describe('the page of bars and armor', () => {
 
   it('says how one learns what one cannot make yet', () => {
     open([], { iron_bar: 9, wood: 9 }, { unlocks: [] });
-    page('Bars and armor');
+    page('Bars and spells');
     expect(line('Steel Bar').getByText('You have none. It takes 2 Iron Bars and 1 Wood Log. To learn it, finish the quest "Forge Ahead".')).toBeTruthy();
     expect((line('Steel Bar').getByRole('button', { name: /^Make one/ }) as HTMLButtonElement).disabled).toBe(true);
   });

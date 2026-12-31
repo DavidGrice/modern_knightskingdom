@@ -109,7 +109,7 @@ describe('whoever lies beaten', () => {
 
   it('neither burns nor has venom in them any more, and lightning passes them by', () => {
     const e = raider();
-    Object.assign(e, { afire: { harm: 9, left: 3, by: 'melee' }, envenomed: { harm: 9, left: 6, by: 'melee' } });
+    Object.assign(e, { afire: { harm: 9, left: 3, cause: { by: 'melee' } }, envenomed: { harm: 9, left: 6, cause: { by: 'melee' } } });
     fells(e);
     expect([e.afire, e.envenomed, e.hp]).toEqual([undefined, undefined, 1]);
     const next = Object.assign(anywhere(0, 5), { hp: 100, maxHp: 100 }), struck = Object.assign(anywhere(0, 3), { hp: 100, maxHp: 100 });

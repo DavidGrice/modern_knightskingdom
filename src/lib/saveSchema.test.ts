@@ -3,7 +3,7 @@ import { checkSave, MAX_SAVE_LENGTH, migrateSave, parseSave, REQUIRED_SAVE_FIELD
 import { PERSISTED_FIELDS, PERSISTED_KEYS, applySave, freshPersisted } from '@/game/store/persistence';
 import { useGameStore } from '@/game/store/gameStore';
 import type { CharacterConfig, ChestplateTier, DefenderLoadout, PlacedBuilding, SaveGame } from '@/game/types';
-import { COUNTED } from '@/game/crafting/designs';
+import { COUNTED, standard } from '@/game/crafting/designs';
 import { settled } from '@/game/crafting/pieces';
 import { CAMPAIGN } from '@/game/data/campaign';
 import { BUILDABLE_BY_ID } from '@/game/data/buildables';
@@ -210,6 +210,17 @@ describe('the migrations (F-09)', () => {
     });
   });
 
+  it('write down the plates with the crest as what they have always looked like, gold, and touch nothing else (version 7)', () => {
+    const plate = { ...standard('chestplate', 'crested'), metal: 'silver', id: 'm1', condition: 100, at: 'v1' } as const;
+    const sword = { ...standard('sword', 'crested'), id: 'm2', condition: 100, at: 'satchel' }, steel = { ...plate, id: 'm3', metal: 'steel' };
+    const { pieces } = migrateSave({ ...realSave(), version: 7, pieces: [plate, sword, steel, null, 7] as never }) as unknown as { pieces: unknown[] };
+    expect(pieces).toEqual([{ ...plate, metal: 'gold' }, sword, steel, null, 7]);
+    // (once it is of this game a silver one is what somebody chose)
+    expect(migrateSave({ ...realSave(), pieces: [plate] as never })).toMatchObject({ pieces: [plate] });
+    const { pieces: _p, ...none } = realSave();
+    expect('pieces' in migrateSave({ ...none, version: 7 })).toBe(false);
+  });
+
   describe('make each weapon, shield, helmet and chestplate one of its own (version 5)', () => {
     const old = (more: Partial<SaveGame>) => JSON.parse(JSON.stringify({ ...realSave(), pieces: undefined, version: 5, ...more })) as Record<string, unknown>;
     const brought = (more: Partial<SaveGame>) => migrateSave(old(more)) as unknown as SaveGame;
@@ -225,7 +236,7 @@ describe('the migrations (F-09)', () => {
         companion: { xp: 0, level: 0, loadout: 'halberd' }, durability: { sword: 40, axe: 3 },
       }))).toEqual([
         'satchel: base iron sword', 'satchel: base iron sword', 'satchel: legendary gold sword at 40', 'satchel: base iron halberd', 'satchel: base iron longbow',
-        'armory: crested silver chestplate',
+        'armory: crested gold chestplate',
         'v3: forged blued sword', 'v3: base iron shield', 'v3: base iron helmet', 'v3: base iron chestplate',
         'v4: base iron crossbow', 'v4: forged blued chestplate', 'tam: base iron halberd',
       ]);

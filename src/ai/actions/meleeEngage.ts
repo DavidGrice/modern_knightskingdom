@@ -10,7 +10,9 @@
 // credited with the kill. Those arrive here as a `MeleeFighter`; nothing below
 // knows which of the three it is running for.
 import { resolveEnemyKill, useEnemyStore, type EnemyData, type KillCause } from '@/game/combat';
+import { biteOf, leapOn } from '@/game/combat/bite';
 import { stillStands } from '@/game/combat/knockdown';
+import type { Wielded } from '@/game/crafting/allies';
 import { playerState } from '@/game/playerState';
 import type { EngageConfig } from '../config/types';
 import type { Agent } from '../core/Agent';
@@ -67,7 +69,11 @@ export interface MeleeFighter {
    *  to if it lands one — or null when the agent cannot strike at all (it has
    *  left the roster since the action was chosen). The damage formula is the
    *  one thing that must never be shared between the three. */
-  blow: (agent: Agent) => { damage: number; cause: KillCause } | null;
+  blow: (agent: Agent) => { damage: number; cause: KillCause; weapon?: Wielded['weapon'] } | null;
+  /** How long this fighter's weapon takes him from one swing to the next: so many times `config.swingSeconds`. */
+  pace?: (agent: Agent) => number;
+  /** Gives him back so much health: what the emeralds in his weapon do. */
+  heals?: (agent: Agent, much: number) => void;
   /** G-10 · the clip this fighter's swing plays — his weapon's (Tam's loadout, game/combat/fightClips.ts); left out,
    *  the work swing every villager has always swung */
   swingClip?: (agent: Agent) => string;
@@ -75,6 +81,8 @@ export interface MeleeFighter {
 
 export class MeleeEngageActivity implements Activity {
   private swingCd = 0;
+  /** how long it was from the last swing to the next */
+  private between = 0;
   private aimedX = 0;
   private aimedZ = 0;
   private facingX = 0;
@@ -166,11 +174,12 @@ export class MeleeEngageActivity implements Activity {
       // twitch (haul.ts's one-shot deposit clip documents the same "no real
       // onEnd signal reaches this layer" constraint, and solves it the same
       // way: a held interval, not a callback).
-      if (this.swingCd <= cfg.swingSeconds * 0.5) this.face(agent, tx, tz);
+      if (this.swingCd <= this.between * 0.5) this.face(agent, tx, tz);
       return 'RUNNING';
     }
 
-    this.swingCd = cfg.swingSeconds;
+    this.between = cfg.swingSeconds * (this.fighter.pace?.(agent) ?? 1);
+    this.swingCd = this.between;
     agent.intent = { type: 'PLAY_ANIM', clip: this.fighter.swingClip?.(agent) ?? SWING_CLIP, loop: false, anchored: true };
     this.strike(agent, t);
     return 'RUNNING';
@@ -231,9 +240,10 @@ export class MeleeEngageActivity implements Activity {
     // reading beliefs rather than transforms cost something
     if (Math.hypot(target.mob.x - agent.position.x, target.mob.z - agent.position.z) > this.fighter.config.reach) return;
 
-    target.hp -= blow.damage;
+    const leap = biteOf(target, blow.damage, blow.weapon ?? null, blow.cause);
     combatStateFor(agent.id).hits++;
-    if (target.hp > 0 || target.mob.state === 'dying') return;
-    resolveEnemyKill(target, blow.cause);
+    if (blow.weapon?.heal) this.fighter.heals?.(agent, blow.weapon.heal);
+    if (target.hp <= 0 && target.mob.state !== 'dying') resolveEnemyKill(target, blow.cause);
+    if (leap) leapOn(leap);
   }
 }

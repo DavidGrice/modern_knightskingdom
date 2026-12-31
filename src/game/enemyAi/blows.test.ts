@@ -4,6 +4,8 @@ import { audio } from '@/lib/audio';
 import { block, plate } from '@/testing/ground';
 import { combatState, useBoltStore, useEnemyStore, type EnemyData } from '../combat';
 import { companionCombatState } from '../companion';
+import { standard } from '../crafting/designs';
+import { TAM } from '../crafting/pieces';
 import { COMPANION_ID } from '../data/companion';
 import { registerDefender, resetDefenders, type DefenderState } from '../defenders';
 import { layHomeGround, mountGround, unmountGround } from '../ground';
@@ -90,6 +92,23 @@ describe("a raider's crossbow", () => {
     expect(there()).toEqual(['Tam', 'villager', 'player']);
     useGameStore.setState({ buildings: [wall] });
     expect(there()).toEqual([]);
+  });
+});
+
+describe('what they wear', () => {
+  it('keeps some of it off, by its metal and by what struck them: a guard, Tam and a villager alike', () => {
+    const lost = (e: EnemyData, metal: 'iron' | 'steel' | 'black' | 'gold') => {
+      const plates = [['v2', 'g1'], ['v1', 'v1'], ['t', TAM]].map(([, at], i) => ({ ...standard('chestplate', 'base'), metal, id: `m${i + 1}`, condition: 100, at }));
+      const gear = { chestplate: 'iron' } as const;
+      useGameStore.setState({ villagers: ['g1', 'v1'].map((id) => ({ id, name: id, job: 'defender', gear })), companion: { xp: 0, level: 0, gear }, pieces: plates });
+      const before = [guard.hp, companionCombatState[COMPANION_ID].hp, villagerCombatState.v1.hp];
+      hurt(e);
+      return [guard.hp, companionCombatState[COMPANION_ID].hp, villagerCombatState.v1.hp].map((hp, i) => before[i] - hp);
+    };
+    const share = (e: EnemyData, metal: 'steel' | 'black' | 'gold') => { const [is, was] = [lost(e, metal), lost(e, 'iron')]; return is.map((hp, i) => +(hp / was[i]).toFixed(3)); };
+    const [shoots, strikes, casts] = [raider(), raider(0, { ranged: false }), raider(0, { kind: 'caster', ranged: false })];
+    expect([share(shoots, 'black'), share(strikes, 'steel'), share(casts, 'gold')]).toEqual([[0.88, 0.88, 0.88], [0.94, 0.94, 0.94], [0.86, 0.86, 0.86]]);
+    expect([share(shoots, 'steel'), share(strikes, 'gold')]).toEqual([[1, 1, 1], [1, 1, 1]]);
   });
 });
 

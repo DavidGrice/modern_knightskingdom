@@ -31,7 +31,7 @@ export function farOff(wide: number): number {
 export interface Stand { turn: number }
 
 function Standing({ knight, stand }: { knight: Knight; stand: RefObject<Stand> }) {
-  const { look, weapon, design, shield, helmet, plate } = knight;
+  const { look, weapon, design, shield, shieldMetal, helmet, plate } = knight;
   const { invalidate, size } = useThree(), camera = useThree((s) => s.camera) as PerspectiveCamera, wide = size.width / size.height;
   const holder = useRef<Group>(null), turned = useRef(stand.current.turn), settled = useRef(0);
   const [rig, setRig] = useState<RiggedMinifig | null>(null), idle = useIdleFidget();
@@ -44,7 +44,7 @@ function Standing({ knight, stand }: { knight: Knight; stand: RefObject<Stand> }
   useEffect(() => {
     settled.current = performance.now() + SETTLES;
     invalidate();
-  }, [rig, weapon, design, shield, helmet, plate, invalidate]);
+  }, [rig, weapon, design, shield, shieldMetal, helmet, plate, invalidate]);
   useEffect(() => { invalidate(); }); // (they have been turned: that draws what holds this anew)
   useFrame((_, dt) => {
     const to = stand.current.turn, left = to - turned.current;
@@ -55,7 +55,7 @@ function Standing({ knight, stand }: { knight: Knight; stand: RefObject<Stand> }
   return (
     <group ref={holder}>
       <RiggedFigure config={look} {...idle} lodExempt stance={RAISED[weapon]} onReady={setRig} />
-      {rig && <Armed rig={rig} arms={{ weapon, shield }} design={design} />}
+      {rig && <Armed rig={rig} arms={{ weapon, shield }} design={design} shieldMetal={shieldMetal} />}
       {rig && <Armour rig={rig} helmet={helmet} plate={plate} />}
     </group>
   );

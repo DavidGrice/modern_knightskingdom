@@ -1,13 +1,13 @@
-// The store's forge slice: weapons of the player's own choice, made new or out of one they have; one melted down; which of
+// The store's forge slice: weapons and armor of the player's own choice, made new or out of one they have; one melted down; which of
 // them they use; and jewels cut finer. What may be made, and what it takes, is all in crafting/forge.ts.
 import { audio } from '@/lib/audio';
 import { aName } from '@/lib/words';
 import type { BossId } from '../../bossEncounter';
-import { itemOf, type Design } from '../../crafting/designs';
+import { itemOf, type Making } from '../../crafting/designs';
 import { drawingOf } from '../../crafting/drawings';
 import { INTO_ONE, countsAs, finerThan, isForged, learnedBy, plus, sharpAfter, sparedOf, whyNot, workOn } from '../../crafting/forge';
 import { jewelItem, type Jewel } from '../../crafting/jewels';
-import { SATCHEL, isWeaponPiece, newId, type Weapon } from '../../crafting/pieces';
+import { SATCHEL, cleanName, newId, type Piece } from '../../crafting/pieces';
 import { nameOf } from '../../crafting/words';
 import { ATTR_FX } from '../../data/effects';
 import { ITEMS } from '../../data/items';
@@ -16,12 +16,14 @@ import { sharedActions } from './shared';
 import type { SliceCreator } from './types';
 
 export interface ForgeSlice {
-  /** makes `to`, out of the weapon in the satchel that has the id `from`, or from nothing. Its id once it is made, or null */
-  forge: (to: Design, from?: string) => string | null;
-  /** half of its metal and all of its jewels back into the satchel, and no weapon any more */
+  /** makes `to`, out of the one in the satchel that has the id `from`, or from nothing. Its id once it is made, or null */
+  forge: (to: Making, from?: string) => string | null;
+  /** half of its metal and all of its jewels back into the satchel, and it is gone */
   meltDown: (id: string) => boolean;
-  /** the one of its kind that they use from now on */
+  /** the one of its kind that they use, or wear, from now on */
   takeInHand: (id: string) => void;
+  /** gives it that name, or (undefined) takes away the one it has */
+  callIt: (id: string, name: string | undefined) => void;
   /** the drawing one wins of a boss, if they have one that one lacks */
   winDrawing: (boss: BossId) => void;
   /** a finer jewel out of two alike */
@@ -30,11 +32,11 @@ export interface ForgeSlice {
 
 export const createForgeSlice: SliceCreator<ForgeSlice> = (set, get) => {
   const { bumpQuestCounters } = sharedActions(set, get);
-  const inSatchel = (id: string): Weapon | undefined => get().pieces.filter(isWeaponPiece).find((piece) => piece.id === id && piece.at === SATCHEL);
+  const inSatchel = (id: string): Piece | undefined => get().pieces.find((piece) => piece.id === id && piece.at === SATCHEL);
 
   return {
     forge: ({ kind, plan, metal, grip, jewels, element }, id) => {
-      const st = get(), to: Design = { kind, plan, metal, grip, jewels, ...(element && { element }) }, from = id === undefined ? null : inSatchel(id);
+      const st = get(), to: Making = { kind, plan, metal, grip, jewels, ...(element && { element }) }, from = id === undefined ? null : inSatchel(id);
       if (from === undefined || whyNot(from, to, st)) return null;
       const made = from ? from.id : newId(st.pieces), work = workOn(from, to), hot = isForged(from, to), learned = learnedBy(from, to);
       // (as a double batch of anything else that is made)
@@ -54,7 +56,7 @@ export const createForgeSlice: SliceCreator<ForgeSlice> = (set, get) => {
       });
       if (learned) st.addXp('smithing', learned);
       audio.play(hot ? 'flame' : 'brick_connect', 0.7);
-      const was = from && nameOf(from), is = nameOf(to);
+      const was = from && nameOf(from), is = nameOf({ ...to, name: from?.name }); // (it keeps the name it was given)
       st.notify(`${!was ? `You made ${aName(is)}` : was === is ? `Your ${is} is ready` : `Your ${was} is ${aName(is)} now`}.`, true, 'hammer');
       if (Object.keys(spared).length) st.notify(`The work went well: ${goodsNamed(spared)} left over.`, false, 'hammer');
       for (const item of countsAs(from, to)) bumpQuestCounters('craft', item, 1);
@@ -88,6 +90,15 @@ export const createForgeSlice: SliceCreator<ForgeSlice> = (set, get) => {
         }),
         dirty: true,
       }));
+    },
+
+    callIt: (id, text) => {
+      const st = get(), piece = inSatchel(id), name = cleanName(text);
+      if (!piece || piece.name === name) return;
+      const { name: was, ...rest } = piece;
+      set({ pieces: st.pieces.map((it) => (it === piece ? { ...rest, ...(name && { name }) } : it)), dirty: true });
+      audio.play('brick_connect', 0.7);
+      st.notify(name ? `Your ${was ?? nameOf(rest)} is called ${name} from now on.` : `${was} is only ${aName(nameOf(rest))} again.`, true, 'scroll');
     },
 
     winDrawing: (boss) => {

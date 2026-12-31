@@ -37,7 +37,7 @@ it('nothing is on him whom no jewel has touched', async () => {
 });
 
 it('fire is about his body, wherever that is, and upright; it goes out with what fed it', async () => {
-  foe.afire = { harm: 1, left: 3, by: 'melee' };
+  foe.afire = { harm: 1, left: 3, cause: { by: 'melee' } };
   await mounted.frames(2);
   const [fire] = flames();
   // (one thing to draw, however many flames, and none of them at a drawing of the place he happens to be at)
@@ -83,7 +83,7 @@ it('ice is about his feet, up at once, and goes in its last half second', async 
 });
 
 it('neither is on one who has fallen', async () => {
-  Object.assign(foe, { afire: { harm: 1, left: 3, by: 'melee' }, chilled: { by: 0.1, left: 2 } });
+  Object.assign(foe, { afire: { harm: 1, left: 3, cause: { by: 'melee' } }, chilled: { by: 0.1, left: 2 } });
   await mounted.frames(2);
   expect([flames().length > 0, ice().length]).toEqual([true, 1]);
   foe.mob.state = 'dying';
@@ -92,7 +92,7 @@ it('neither is on one who has fallen', async () => {
 });
 
 it('nor on one too far off to be drawn, whose figure is not there to have them', async () => {
-  Object.assign(foe, { afire: { harm: 1, left: 3, by: 'melee' }, chilled: { by: 0.1, left: 2 } });
+  Object.assign(foe, { afire: { harm: 1, left: 3, cause: { by: 'melee' } }, chilled: { by: 0.1, left: 2 } });
   await mounted.frames(2);
   rig.group.visible = false;
   await mounted.frames(1);
@@ -103,7 +103,7 @@ it('nor on one too far off to be drawn, whose figure is not there to have them',
 });
 
 it('the reek of venom is about his body as long as it works in him, and shines a little', async () => {
-  foe.envenomed = { harm: 1, left: 6, by: 'melee' };
+  foe.envenomed = { harm: 1, left: 6, cause: { by: 'melee' } };
   await mounted.frames(2);
   const [reek, bubbles] = [drawnWith(SICKENING.air), drawnWith(SICKENING.motes)];
   expect([reek.length, bubbles.length, meshes(false).length]).toEqual([1, 1, 2]);

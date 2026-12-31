@@ -75,6 +75,9 @@ const OF_GRIP: Record<Exclude<Grip, 'plain'>, THREE.Material> = { leather: plain
 
 const isPolished = (material: THREE.Material) => material instanceof PolishedMaterial;
 
+/** what `metal` is drawn with, whatever it is on */
+export const ofMetal = (metal: Metal): THREE.Material => OF_METAL[metal];
+
 /** What `metal` is drawn with, on something that is `own` in the original. Iron with a plain grip is the original's own thing,
  *  unless that is polished, as the King's sword is. */
 export const metalOn = (own: THREE.Material, metal: Metal, grip: Grip): THREE.Material => (

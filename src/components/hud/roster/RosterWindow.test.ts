@@ -5,6 +5,8 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { createElement as h, Fragment } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Asking } from '@/components/ui/kit';
+import { standard, type Making } from '@/game/crafting/designs';
+import { ARMORY, heldBy } from '@/game/crafting/pieces';
 import { defenderOrders } from '@/game/defenders';
 import { worldEnv } from '@/game/env';
 import { stabledHorses } from '@/game/riding';
@@ -125,7 +127,7 @@ describe('what they have', () => {
     turnTo('Equipment');
     expect(choice('Weapon', /^Halberd/).disabled).toBe(true);
     choose('Weapon', /^Sword and shield/);
-    choose('How it is made', /^Forged Sword/);
+    choose('Which one', /^Forged Sword/);
     choose('Helmet', /^Iron Helm/);
     choose('Chestplate', /^Iron Chestplate/);
     choose('To carry with', /^Basket/);
@@ -136,6 +138,46 @@ describe('what they have', () => {
     choose('Chestplate', /^No plate/);
     choose('To carry with', /^Bare arms/);
     expect(game().armory).toMatchObject({ sword: 1, shield: 1, sword_forged: 1, helmet: 1, chestplate: 1, basket: 1 });
+  });
+
+  it('is the very piece that one chooses, which one tells apart, and what it does for them is said', () => {
+    const one = (id: string, make: Making) => ({ ...make, id, condition: 100, at: ARMORY });
+    open([EDDA], { armory: { sword: 3, sword_forged: 1, shield: 2 }, pieces: [
+      one('m1', standard('sword', 'base')), one('m2', { ...standard('sword', 'base'), metal: 'gold', grip: 'oak' }), one('m3', { ...standard('sword', 'base'), metal: 'gold', element: 'flame' }),
+      one('m4', standard('sword', 'forged')), one('m5', standard('shield', 'base')), one('m6', { ...standard('shield', 'base'), metal: 'silver' }),
+    ] });
+    turnTo('Equipment');
+    expect(screen.queryByRole('region', { name: 'Which one' })).toBeNull();
+    choose('Weapon', /^Sword and shield/);
+    const rows = (of: string) => within(screen.getByRole('region', { name: of })).getAllByRole('button').map((it) => it.textContent);
+    expect(rows('Which one')).toEqual(['Knight SwordIn use', 'Gold Sword1 in the Armory', 'Gold Flame Sword1 in the Armory', 'Forged Sword1 in the Armory']);
+    choose('Which one', /^Gold Flame Sword/);
+    expect([heldBy(game().pieces, 'v2', 'sword')!.id, game().armory.sword]).toEqual(['m3', 2]);
+    expect(within(screen.getByRole('region', { name: 'What it does' })).getByText(/^It sets them alight/)).toBeTruthy();
+    choose('Shield', /^Silver Shield/);
+    expect(heldBy(game().pieces, 'v2', 'shield')!.id).toBe('m6');
+    choose('Which one', /^Forged Sword/);
+    expect([who('v2').loadoutTier, game().armory]).toMatchObject(['forged', { sword: 3, sword_forged: 0, shield: 1 }]);
+  });
+
+  it('calls each by the name that the player gave it, and says what it is', () => {
+    const one = (id: string, make: Making, name?: string) => ({ ...make, id, condition: 100, at: ARMORY, ...(name && { name }) });
+    open([EDDA], { armory: { halberd: 2 }, pieces: [one('m1', standard('halberd', 'base')), one('m2', standard('halberd', 'base'), 'Old Tom')] });
+    turnTo('Equipment');
+    choose('Weapon', /^Halberd/);
+    choose('Which one', /^Old Tom/);
+    expect([heldBy(game().pieces, 'v2', 'halberd')!.id, choice('Which one', /^Old Tom/).textContent]).toEqual(['m2', 'Old TomIn use. A Halberd. Iron.']);
+  });
+
+  it('tells two of the same name apart by what they are made of', () => {
+    const one = (id: string, make: Making) => ({ ...make, id, condition: 100, at: ARMORY });
+    open([EDDA], { armory: { halberd: 2 }, pieces: [one('m1', { ...standard('halberd', 'base'), metal: 'gold' }), one('m2', { ...standard('halberd', 'base'), metal: 'gold', grip: 'ash' })] });
+    turnTo('Equipment');
+    choose('Weapon', /^Halberd/);
+    expect(choice('Which one', /ash shaft/).textContent).toBe('Gold Halberd1 in the Armory. Gold, with an ash shaft.');
+    choose('Weapon', /^Bare hands/);
+    fireEvent.click(screen.getByRole('tab', { name: 'Armory' }));
+    expect(screen.getByText(/^1 in the Armory, none in your satchel. Gold, with an ash shaft\.$/)).toBeTruthy();
   });
 
   it('is no weapon for whoever is no guard', () => {
@@ -159,7 +201,7 @@ describe('what they have', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Armory' }));
     expect(screen.queryByText('Forged Sword')).toBeNull(); // (none of it anywhere)
     fireEvent.click(screen.getByRole('button', { name: 'Lay one Iron Helm into the Armory' }));
-    expect([game().inventory.helmet, game().armory.helmet, !!screen.getByText('1 in the Armory, 1 in your satchel.')]).toEqual([1, 1, true]);
+    expect([game().inventory.helmet, game().armory.helmet, !!screen.getByText('1 in the Armory, 1 in your satchel. It is the one that you use.')]).toEqual([1, 1, true]);
   });
 });
 

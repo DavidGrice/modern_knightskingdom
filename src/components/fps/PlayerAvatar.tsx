@@ -10,7 +10,7 @@ import RiggedFigure from '../character/RiggedFigure';
 import { Armour } from '../character/gear/armor';
 import { Armed } from '../character/gear/held';
 import { useCover } from '../world/silhouettes';
-import { bestChestplateOwned } from '@/game/data/armor';
+import { inHand } from '@/game/crafting/pieces';
 import { preloadClip, type RiggedMinifig } from '@/lib/minifigRig';
 import { playerState } from './PlayerController';
 import { ON_A_SEAT } from '@/lib/rig/stances';
@@ -44,9 +44,8 @@ export default function PlayerAvatar() {
   // whether a strike is on: its start and its end each re-render the figure (a gather's swing after a sword's cut is the
   // same clip, and must loop again at its own pace from its first frame)
   const [striking, setStriking] = useState(false);
-  // whoever owns armour wears it, and the best plate of theirs
-  const hasHelmet = useGameStore((s) => (s.inventory.helmet ?? 0) > 0);
-  const plateTier = useGameStore((s) => bestChestplateOwned(s.inventory)?.id ?? null);
+  // whoever owns armour wears it: what they have chosen, or the finest
+  const helmet = useGameStore((s) => inHand(s.pieces, 'helmet')), plate = useGameStore((s) => inHand(s.pieces, 'chestplate'));
   const emoteSeq = useRef(0);
   const emoteActive = useRef(false);
   /** what he fights with, whatever tool he has in hand just now */
@@ -112,8 +111,8 @@ export default function PlayerAvatar() {
           setClip('anim_r_restpose');
         }}
       />
-      {rig && <Armed rig={rig} arms={{ weapon: holds.has, shield: holds.shield }} design={holds.design} loaded={holds.loaded} drawn={bowDrawn} />}
-      {rig && <Armour rig={rig} helmet={hasHelmet} plate={plateTier} />}
+      {rig && <Armed rig={rig} arms={{ weapon: holds.has, shield: holds.shield }} design={holds.design} shieldMetal={holds.shieldMetal} loaded={holds.loaded} drawn={bowDrawn} />}
+      {rig && <Armour rig={rig} helmet={helmet} plate={plate} />}
     </group>
   );
 }

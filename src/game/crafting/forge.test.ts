@@ -7,7 +7,7 @@ import { MELEE_TIER_ORDER } from '../data/melee';
 import { RECIPES } from '../data/recipes';
 import { WEAPON_SLOTS } from '../data/weapons';
 import { ZERO_XP } from '../store/persistence';
-import { everyDesign, standard, type Design } from './designs';
+import { ARMOUR, everyDesign, plansOf, standard, type Design, type Making } from './designs';
 import { ELEMENTS, OF_ELEMENT } from './elements';
 import { barsIn, countsAs, finerThan, isForged, learnedBy, offerFor, plus, sparedOf, stuffOf, whyNot, workOn, type Smith } from './forge';
 import { GRIPS, METALS } from './materials';
@@ -61,6 +61,43 @@ describe('what is in a weapon', () => {
         for (const item of Object.keys(stuffOf({ ...standard(kind, 'crested'), metal }))) expect(ITEMS).toHaveProperty(item);
       }
     }
+  });
+});
+
+describe('armor', () => {
+  const plate = (more: Partial<Making> = {}): Making => ({ ...standard('chestplate', 'base'), ...more });
+  /** every piece of it that there can be */
+  const ALL = ARMOUR.flatMap((kind) => plansOf(kind).flatMap((plan) => METALS.map((metal): Making => ({ ...standard(kind, plan), metal }))));
+
+  it('is made of what it has always been, the finer plates of all the rungs up to them together, and in any metal', () => {
+    for (const kind of ARMOUR) expect([kind, stuffOf(standard(kind, 'base'))]).toEqual([kind, RECIPES.find(({ id }) => id === kind)!.cost]);
+    expect(plansOf('chestplate').map((plan) => stuffOf(plate({ plan })))).toEqual([{ iron_bar: 4, plank: 1 }, { iron_bar: 8, plank: 2 }, { iron_bar: 14, plank: 4 }]);
+    expect(workOn(plate(), plate({ metal: 'silver' }))).toEqual({ takes: { silver_bar: 4 }, leaves: { iron_bar: 2 } });
+    expect(ALL).toHaveLength(35);
+    for (const to of ALL) expect([to, whyNot(null, to, smith(RICH))]).toEqual([to, null]);
+  });
+
+  it('is not made any richer by making it and melting it down', () => {
+    for (const from of [null, ...ALL]) for (const to of ALL.filter(({ kind }) => !from || kind === from.kind)) {
+      const work = workOn(from, to), back = from ? workOn(from, null).leaves : {};
+      const before = plus(RICH, back), after = [work.leaves, sparedOf(work), workOn(to, null).leaves].reduce((sum, more) => plus(sum, more), plus(RICH, work.takes, -1));
+      for (const item of Object.keys(after)) if (many(after, item) > many(before, item)) expect.fail(`${item} from ${JSON.stringify(from)} to ${JSON.stringify(to)}`);
+    }
+  });
+
+  it('has a drawing and a metal to choose, and no grip, jewel or element; nor is there a royal one', () => {
+    const { plans, metals, grips, jewels, elements, seats } = offerFor(null, plate(), smith());
+    expect([plans.map(({ says }) => says), metals.length, grips, jewels, elements, seats]).toEqual([['Iron Chestplate', 'Forged Plate', 'Castle-Crested Plate'], 7, [], [], [], 0]);
+    expect(offerFor(null, standard('helmet', 'base'), smith()).plans).toHaveLength(1);
+    expect([whyNot(null, plate({ plan: 'legendary' }), smith(RICH)), whyNot(null, { ...standard('shield', 'base'), plan: 'forged' }, smith(RICH))]).toEqual([
+      'There is no such drawing of an Iron Chestplate.', 'There is no such drawing of a Kingdom Shield.',
+    ]);
+    expect(whyNot(null, plate({ jewels: [ruby] }), smith(RICH))).toBe('There is no room in it for a jewel.');
+  });
+
+  it('counts for a quest as all that was made on the way, and teaches by the metal in it', () => {
+    expect(countsAs(null, standard('chestplate', 'crested'))).toEqual(['chestplate', 'chestplate_forged', 'chestplate_crested']);
+    expect([learnedBy(null, plate()), learnedBy(plate(), plate({ metal: 'gold' }))]).toEqual([52, 0]);
   });
 });
 

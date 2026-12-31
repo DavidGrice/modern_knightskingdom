@@ -53,7 +53,7 @@ export default function CreateStack() {
   const swings = holds === 'fists' ? 0 : taken;
   useEffect(() => { preloadClip('anim_g_swordswish'); }, []);
   useKnightAtTheDoor(useMemo(() => ({
-    look: knight, weapon: holds, design: null, shield, helmet: false, plate: null, walks, near: open === 'looks', swings,
+    look: knight, weapon: holds, design: null, shield, helmet: null, plate: null, walks, near: open === 'looks', swings,
   }), [knight, holds, shield, walks, open, swings]));
 
   const name = knight.name.trim() || NAMELESS;

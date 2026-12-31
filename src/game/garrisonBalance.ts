@@ -14,6 +14,9 @@
 //     raidStrength() (difficulty.ts: 1 + 0.35 a threat tier, times the run's difficulty), his health rounded as
 //     enemyStore's spawn rounds it.
 //
+//   what a weapon and armor are made of (crafting/allies.ts) — left out here: the table's are plain iron. A raid that is
+//     settled without the player (directors/raidSettle.ts) counts it.
+//
 // THE FIGHT the table settles (garrisonOutcome) is the garrison alone against the whole raid, every raider fighting
 // (a thief struck on his way in turns fighter, game/enemyAi/step.ts) and the player away: each side strikes the first
 // of the other still standing, every swing on its cooldown, until one side is down. Held — beaten off with every
@@ -30,19 +33,17 @@
 // is struck only once every raider who fights is down; and a raider's broken morale (data/enemies.ts's breakPoint: a
 // bandit at 2 health runs), out of the fight from then on. With none of them, the fight is the table's, step for step.
 import { captainStrength, menAdded } from './captains';
-import { COURAGE_NEUTRAL, defenderMaxHp, defenderStrike } from './defenders';
+import { COURAGE_NEUTRAL, DEFENDER_BOW_CD, DEFENDER_CD, defenderMaxHp, defenderStrike } from './defenders';
 import { raidStrengthAt } from './difficulty';
 import { raidSize } from './directors/raidTiming';
 import { ATTACK_CD, ATTACK_DMG, KIND_HP, type EnemyKind } from './data/enemies';
 import type { MeleeTier } from './data/melee';
 import type { DefenderLoadout, Villager } from './types';
 
-export interface Fighter { hp: number; dmg: number; cd: number }
+/** (`hurt`: how much of a blow comes through what he wears, where that is not all of it) */
+export interface Fighter { hp: number; dmg: number; cd: number; hurt?: number }
 export type GarrisonOutcome = 'held' | 'pressed' | 'lost';
 
-/** a defender's swing cooldown, melee and bow (Defenders.tsx's attack branch) */
-const DEFENDER_CD = 1.1;
-const DEFENDER_BOW_CD = 1.6;
 /** the fight is stepped at this, and given up (as pressed) past FIGHT_CAP seconds — no table cell comes near it */
 const FIGHT_STEP = 0.1;
 const FIGHT_CAP = 600;
@@ -99,7 +100,7 @@ export function garrisonFight(garrison: readonly Fighter[], raid: readonly Fight
     g.forEach((f, i) => {
       if (gUp[i] && (f.t -= FIGHT_STEP) <= 0) { gFoe.hp -= f.dmg; gFoe.struck = Math.min(gFoe.struck, time); f.t += f.cd; }
     });
-    if (rFoe) r.forEach((f, i) => { if (rUp[i] && (f.t -= FIGHT_STEP) <= 0) { rFoe.hp -= f.dmg; f.t += f.cd; } });
+    if (rFoe) r.forEach((f, i) => { if (rUp[i] && (f.t -= FIGHT_STEP) <= 0) { rFoe.hp -= f.dmg * (rFoe.hurt ?? 1); f.t += f.cd; } });
   }
   return result('pressed', FIGHT_CAP);
 }

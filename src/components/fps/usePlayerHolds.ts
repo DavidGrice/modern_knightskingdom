@@ -9,7 +9,7 @@ export function usePlayerHolds(): PlayerHolds {
   const [holds, setHolds] = useState(playerHolds);
   useFrame(() => {
     const now = playerHolds();
-    if (now.has !== holds.has || !sameMake(now.design, holds.design) || now.loaded !== holds.loaded || now.shield !== holds.shield) setHolds(now);
+    if (now.has !== holds.has || !sameMake(now.design, holds.design) || now.loaded !== holds.loaded || now.shield !== holds.shield || now.shieldMetal !== holds.shieldMetal) setHolds(now);
   });
   return holds;
 }

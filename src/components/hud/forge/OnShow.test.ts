@@ -4,7 +4,7 @@ import { createElement as h, useState, type ReactElement, type ReactNode } from 
 import { useThree } from '@react-three/fiber';
 import { Box3, BoxGeometry, Euler, Mesh, PerspectiveCamera, Vector3, type Object3D } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { standard, type Design } from '@/game/crafting/designs';
+import { standard, type Design, type Making } from '@/game/crafting/designs';
 import { WEAPON_SLOTS } from '@/game/data/weapons';
 import { UNIT } from '@/lib/scale';
 import { mountScene, type Mounted } from '@/testing/scene';
@@ -13,13 +13,13 @@ import OnShow, { laid } from './OnShow';
 vi.mock('../shared/View', () => ({ STEP: 1 / 30, default: ({ children }: { children: ReactNode }) => children }));
 /** a sword's measures, near enough: long, flat, and not lying about its own middle */
 const thing = new Mesh(new BoxGeometry(0.4, 2, 0.1).translate(0, 0.7, 0));
-vi.mock('@/components/character/gear/Moulded', () => ({ useMould: () => thing }));
-vi.mock('@/components/character/gear/Wrought', () => ({ default: ({ design, loaded }: { design: Design; loaded: boolean }) => h('group', { name: `the ${design.kind}`, userData: { loaded } }) }));
+vi.mock('@/components/character/gear/Moulded', () => ({ useMould: () => thing, default: ({ mould, metal }: { mould: string; metal: string }) => h('group', { name: `${metal} ${mould}` }) }));
+vi.mock('@/components/character/gear/Wrought', () => ({ default: ({ design, loaded }: { design: Making; loaded: boolean }) => h('group', { name: `the ${design.kind}`, userData: { loaded } }) }));
 
 /** what the player's hand does on it */
 const hand = {} as Record<'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerCancel', (e: object) => void>;
 /** the same without the piece of the page that it lies on, which hears the hand: a scene has no place for it */
-function Shown({ design, close }: { design: Design; close?: boolean }) {
+function Shown({ design, close }: { design: Making; close?: boolean }) {
   const { children, ...hears } = (OnShow({ design, close }) as ReactElement<{ children: ReactNode }>).props;
   Object.assign(hand, hears);
   return children;
@@ -55,6 +55,15 @@ describe('where it lies', () => {
       }
       expect([[x, y, z], flat, wide, most <= 1, most > 0.6]).toEqual([[x, y, z], flat, wide, true, true]);
     }
+  });
+
+  it('is upright for armor, which leans only a little to whoever looks and is of its metal', async () => {
+    shown = await mountScene(h(Shown, { design: { ...standard('chestplate', 'forged'), metal: 'gold' } }));
+    shown.scene.updateMatrixWorld(true);
+    const plate = shown.scene.getObjectByName('gold gilded')!, up = new Vector3(0, 1, 0).transformDirection(plate.matrixWorld);
+    expect(up.y).toBeCloseTo(Math.cos(0.16), 6);
+    const box = new Box3(new Vector3(), new Vector3(0.6, 0.6, 0.4));
+    expect(laid(box, true, 1, 0.16).far).toBeLessThan(laid(box, true, 1).far);
   });
 
   it('is steeper the narrower the window', () => {

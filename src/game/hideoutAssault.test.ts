@@ -233,7 +233,7 @@ describe("storming a band's camp", () => {
   });
 
   it('nor by the fire that is still burning on one of them, whom he lit from beyond its radius or before he fell back', () => {
-    const lit = () => { standing()[0].hp -= 1; standing()[0].afire = { harm: 0.8, left: 3, by: 'ranged' }; };
+    const lit = () => { standing()[0].hp -= 1; standing()[0].afire = { harm: 0.8, left: 3, cause: { by: 'ranged' } }; };
     /** so long at 40 m, with the fire doing what it does */
     const burning = (seconds: number) => {
       for (let i = 0; i < Math.round(seconds * 10); i++) {

@@ -73,7 +73,8 @@ export const RECIPES: Recipe[] = [
     cost: { iron_bar: 2, wood: 1 }, station: 'forge', skill: 'smithing', skillXp: 24,
     requiresUnlock: 'smithing',
   },
-  // The plain weapons only: the finer ones, and all of another metal, are made to one's own choice (crafting/forge.ts).
+  // The plain weapons and the plain armor only: the finer ones, and all of another metal, are made to one's own choice
+  // (crafting/forge.ts).
   {
     id: 'sword', name: 'Knight Sword', icon: '⚔️', output: 'sword', outputCount: 1,
     cost: { iron_bar: 3, plank: 1 }, station: 'forge', skill: 'smithing', skillXp: 40,
@@ -107,23 +108,6 @@ export const RECIPES: Recipe[] = [
   {
     id: 'chestplate', name: 'Iron Chestplate', icon: '🦺', output: 'chestplate', outputCount: 1,
     cost: { iron_bar: 4, plank: 1 }, station: 'forge', skill: 'smithing', skillXp: 45,
-    requiresUnlock: 'smithing',
-  },
-  // Wave 9 · the two plate tiers above it. Each RE-FORGES the tier below
-  // rather than starting from bare bar: the ladder then reads as one plate you
-  // keep improving (and the Armory can never end up holding a Castle-Crested
-  // plate by someone who never made an iron one), which is also why the costs
-  // look small next to what they're worth — 8 bar and 2 plank all-in for the
-  // Forged, 14 and 4 for the Crested. Same forge station and `smithing` gate
-  // as every other armor piece, so neither jumps the quest line.
-  {
-    id: 'chestplate_forged', name: 'Forged Plate', icon: '🔗', output: 'chestplate_forged', outputCount: 1,
-    cost: { chestplate: 1, iron_bar: 4, plank: 1 }, station: 'forge', skill: 'smithing', skillXp: 70,
-    requiresUnlock: 'smithing',
-  },
-  {
-    id: 'chestplate_crested', name: 'Castle-Crested Plate', icon: '🏰', output: 'chestplate_crested', outputCount: 1,
-    cost: { chestplate_forged: 1, iron_bar: 6, plank: 2 }, station: 'forge', skill: 'smithing', skillXp: 100,
     requiresUnlock: 'smithing',
   },
   // Wave 50 (C4) · enchanting. NOT another rung on the tier chain above (no

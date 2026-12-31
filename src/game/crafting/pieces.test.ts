@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ItemId, Villager } from '../types';
 import { audio } from '@/lib/audio';
 import { mulberry32, pickWith } from '@/lib/rng';
-import { CHESTPLATE_ITEM } from '../data/armor';
+import { CHESTPLATE_ITEM, TIER_BY_PLAN } from '../data/armor';
 import { MELEE_TIER_ORDER, meleeTierItem } from '../data/melee';
 import { RECIPES } from '../data/recipes';
 import { WEAPON_SLOTS } from '../data/weapons';
@@ -10,7 +10,7 @@ import { HERO, game } from '@/testing/session';
 import { useGameStore } from '../store/gameStore';
 import { COUNTED, itemOf } from './designs';
 import { ELEMENTS } from './elements';
-import { ARMORY, SATCHEL, TAM, inHand, settled, wholePieces, type Piece } from './pieces';
+import { ARMORY, SATCHEL, TAM, cleanName, heldBy, inHand, settled, suitOf, wholePieces, type Piece } from './pieces';
 
 const villager = (id: string): Villager => ({ id, name: id, job: 'defender' });
 /** a sword that somebody went to some trouble for */
@@ -105,14 +105,18 @@ describe('a thing of its own', () => {
     expect([at('m1'), at('m2'), game().durability.sword]).toEqual([ARMORY, SATCHEL, 100]);
   });
 
-  it('stays what it is when a better one is forged of it: of its own metal, with what is set in it, and sharp again', () => {
-    const ruby = { stone: 'ruby', cut: 'perfect' } as const;
-    for (const [piece, metal] of [[own({ kind: 'chestplate', jewels: [ruby], condition: 0 }), 'star'], [own({ kind: 'chestplate', metal: 'iron', grip: 'plain', condition: 0 }), 'blued']] as const) {
-      holding(piece);
-      useGameStore.setState((s) => ({ inventory: { ...s.inventory, iron_bar: 9, plank: 9 }, unlocks: ['smithing'] }));
-      expect(game().craft('chestplate_forged')).toBe(true);
-      expect(game().pieces).toEqual([{ ...piece, plan: 'forged', metal, condition: 100 }]);
-    }
+  it('is of what the forge always makes it of, when it comes from anywhere else', () => {
+    holding();
+    game().addItems({ helmet: 1, chestplate_forged: 1, chestplate_crested: 1, sword_crested: 1 });
+    expect(Object.fromEntries(game().pieces.map((p) => [itemOf(p), p.metal]))).toEqual({ helmet: 'iron', chestplate_forged: 'blued', chestplate_crested: 'gold', sword_crested: 'silver' });
+  });
+
+  it('is on whoever has it: the player what they have chosen, anybody else the one they have', () => {
+    const helm = { kind: 'helmet', grip: 'plain' } as const;
+    holding(own({ ...helm, id: 'm1', metal: 'gold' }), own({ ...helm, id: 'm2', metal: 'steel', chosen: true }));
+    expect(suitOf(game().pieces)).toMatchObject({ shield: null, helmet: { id: 'm2' }, chestplate: null });
+    expect(suitOf([{ ...own({ ...helm, metal: 'black' }), at: 'v1' }], 'v1')).toMatchObject({ helmet: { metal: 'black' } });
+    expect(heldBy(game().pieces, 'v1', 'helmet')).toBeNull();
   });
 
   it('goes with whoever has it when they are gone', () => {
@@ -168,6 +172,17 @@ describe('a save that is broken where the pieces are', () => {
     expect(wholePieces([good, { ...good, kind: 'helmet' }])).toEqual([good]); // (no two are the same one)
   });
 
+  it('keeps a name as far as it can be one, and never loses the sword over it', () => {
+    const named = (name: unknown) => wholePieces([{ ...good, name }]);
+    expect(named('Lionheart')).toEqual([{ ...good, name: 'Lionheart' }]);
+    expect(named('Ögmundr, the 2nd')).toEqual([{ ...good, name: 'Ögmundr, the 2nd' }]);
+    for (const nothing of [undefined, null, 7, {}, '', '  \n\t ', '{}', '\u200b\u202e']) {
+      const [one] = named(nothing);
+      expect([nothing, one.id, one.name]).toEqual([nothing, good.id, undefined]);
+    }
+    expect(['  a   b ', 'press {block} now', 'x\u0000y', 'x'.repeat(99), `${'x'.repeat(23)} y`, '🗡'.repeat(30)].map(cleanName)).toEqual(['a b', 'press block now', 'x y', 'x'.repeat(24), 'x'.repeat(23), '🗡'.repeat(24)]);
+  });
+
   it('is opened all the same, with as many swords as before', () => {
     holding(good);
     game().addItems({ sword: 1, helmet: 1 });
@@ -201,6 +216,19 @@ describe('whatever one does', () => {
       () => game().unequipCompanionLoadout(),
       () => game().equipCompanionHelmet(),
       () => game().equipCompanionChestplate(some(['iron', 'forged', 'crested'])),
+      // ...and one certain piece, whether it lies in the Armory or not
+      () => {
+        const { id, kind, plan } = some([...game().pieces, own()]), who = some([...ids, TAM]), tier = TIER_BY_PLAN[plan];
+        if (kind === 'shield') game().changeShield(who, id);
+        else if (who === TAM) {
+          if (kind === 'helmet') game().equipCompanionHelmet(id);
+          else if (kind === 'chestplate') game().equipCompanionChestplate(tier, id);
+          else if (kind === 'sword' || kind === 'halberd') game().setCompanionLoadout(kind === 'sword' ? 'sword_shield' : kind, plan, id);
+        } else if (kind === 'helmet') game().equipVillagerGear(who, kind, id);
+        else if (kind === 'chestplate') game().equipVillagerChestplate(who, tier, id);
+        else if (kind !== 'spear' && kind !== 'longbow') game().setDefenderLoadout(who, kind === 'sword' ? 'sword_shield' : kind === 'crossbow' ? 'bow' : kind, plan, id);
+      },
+      () => { const { id, kind, plan } = some([...game().pieces, own()]); game().donateToArmory(itemOf({ kind, plan }), 1, id); },
       () => game().useTool(some(['sword', 'halberd', 'spear', 'axe'])),
       () => game().repairTool(some(['sword', 'halberd', 'spear', 'axe'])),
       () => game().takeInHand(some([...game().pieces, own()]).id),

@@ -1,31 +1,37 @@
-// What the forge can make: what goes into a weapon, what it takes to make one over into another, what comes back when it is
+// What the forge can make: what goes into a weapon or a piece of armor, what it takes to make one over into another, what comes back when it is
 // melted down, and why a smith cannot make it if they cannot. It is all worked out here from what they have and know; it is
 // done in store/slices/forgeSlice.ts.
 import type { ItemId, SkillId } from '../types';
 import { goodName, ITEMS } from '../data/items';
 import { levelFromXp } from '../data/ranks';
 import { MELEE_TIER_ORDER } from '../data/melee';
-import { isMeleeSlot, type WeaponSlot } from '../data/weapons';
+import { isMeleeSlot, isWeapon } from '../data/weapons';
 import { missingText } from '../repair';
 import { aName, counted } from '@/lib/words';
-import { PLANS, itemOf, rung, sameMake, seatsIn, type Design, type Plan } from './designs';
+import { PLANS, isArms, itemOf, plansOf, rung, sameMake, seatsIn, type Kind, type Making, type Plan } from './designs';
 import { royalFor } from './drawings';
 import { ELEMENTS, OF_ELEMENT, type Element } from './elements';
 import { CUTS, JEWELS, jewelItem, jewelName, type Cut, type Jewel } from './jewels';
-import type { Weapon } from './pieces';
+import type { Piece } from './pieces';
 import { GRIPS, METALS, OF_GRIP, OF_METAL, type Grip, type Metal } from './materials';
 
 export type Stock = Partial<Record<ItemId, number>>;
 
-/** Bars of metal, planks and logs for each, by its drawing. For a sword and a halberd up to the crested ones it is what the
- *  forge has always asked for, all the rungs up to it together (forge.test.ts); the rest goes on from there. */
-const PARTS: Readonly<Record<WeaponSlot, Readonly<Record<Plan, readonly [bars: number, planks: number, logs?: number]>>>> = {
+type Parts = readonly [bars: number, planks: number, logs?: number];
+/** Bars of metal, planks and logs for each, by its drawing. For a sword and a halberd up to the crested ones, and for armor, it is
+ *  what the forge has always asked for, all the rungs up to it together (forge.test.ts); the rest goes on from there. */
+const PARTS: Readonly<Record<Kind, Readonly<Partial<Record<Plan, Parts>>>>> = {
   sword: { base: [3, 1], forged: [6, 2], crested: [11, 4], legendary: [16, 6] },
   halberd: { base: [4, 3], forged: [8, 6], crested: [14, 11], legendary: [20, 16] },
   spear: { base: [2, 3], forged: [4, 5], crested: [7, 8], legendary: [10, 11] },
   crossbow: { base: [1, 3], forged: [2, 5], crested: [4, 8], legendary: [6, 11] },
   longbow: { base: [0, 4, 2], forged: [1, 6, 2], crested: [2, 8, 2], legendary: [3, 10, 2] },
+  shield: { base: [2, 2] },
+  helmet: { base: [2, 1] },
+  chestplate: { base: [4, 1], forged: [8, 2], crested: [14, 4] },
 };
+/** (nothing for a drawing that there is not: plansOf) */
+const partsOf = ({ kind, plan }: Pick<Making, 'kind' | 'plan'>): Parts => PARTS[kind][plan] ?? [0, 0];
 
 /** what a bar of each metal is, and how much of it (gold comes as coins, and steel is blued over a second fire) */
 const BAR: Readonly<Record<Metal, { item: ItemId; each: number; logs?: number }>> = {
@@ -65,11 +71,11 @@ export function plus(stock: Stock, more: Stock, times = 1): Stock {
 }
 
 /** the bars in it: at least one of any metal that somebody chose */
-export const barsIn = ({ kind, plan, metal }: Design): number => Math.max(metal === 'iron' ? 0 : 1, PARTS[kind][plan][0]);
+export const barsIn = (it: Making): number => Math.max(it.metal === 'iron' ? 0 : 1, partsOf(it)[0]);
 
 /** All that is in it. (But not what its element took: that is ground to dust, and nobody gets it out again.) */
-export function stuffOf(design: Design): Stock {
-  const [, planks, logs = 0] = PARTS[design.kind][design.plan], bars = barsIn(design), bar = BAR[design.metal];
+export function stuffOf(design: Making): Stock {
+  const [, planks, logs = 0] = partsOf(design), bars = barsIn(design), bar = BAR[design.metal];
   const stuff = [WRAP[design.grip], ...design.jewels.map((jewel) => ({ [jewelItem(jewel)]: 1 }))]
     .reduce<Stock>((sum, more) => plus(sum, more), plus({ [bar.item]: bars * bar.each, plank: planks }, { wood: logs + bars * (bar.logs ?? 0) }));
   return Object.fromEntries(entries(stuff).filter(([, many]) => many > 0));
@@ -83,10 +89,10 @@ export interface Work {
 }
 
 /** Whether it is quenched for its element. (One that has it already is not, and to be rid of one takes nothing.) */
-const isQuenched = (from: Design | null, to: Design): to is Design & { element: Element } => !!to.element && to.element !== from?.element;
+const isQuenched = (from: Making | null, to: Making): to is Making & { element: Element } => !!to.element && to.element !== from?.element;
 
 /** What it takes to make `to` out of `from` (null: from nothing), and what is left over (`to` null: `from` is melted down). */
-export function workOn(from: Design | null, to: Design | null): Work {
+export function workOn(from: Making | null, to: Making | null): Work {
   const takes: Stock = {}, leaves: Stock = {}, dust = to && isQuenched(from, to) ? OF_ELEMENT[to.element].takes : {};
   for (const [item, many] of entries(plus(plus(to ? stuffOf(to) : {}, dust), from ? stuffOf(from) : {}, -1))) {
     const back = Math.floor(-many * (COMES_BACK.get(item) ?? 0));
@@ -104,26 +110,26 @@ export function sparedOf({ takes }: Work): Stock {
 }
 
 /** the bars that go into the fire for it: those that are in it already do not count, if they are of that metal */
-const barsWorked = (from: Design | null, to: Design): number => (
+const barsWorked = (from: Making | null, to: Making): number => (
   Math.max(0, barsIn(to) - (from && BAR[from.metal].item === BAR[to.metal].item ? barsIn(from) : 0))
 );
 
 /** Whether it goes through the fire, and so comes out sharp. (Bluing, a new grip and a jewel leave the edge as it was.) */
-export const isForged = (from: Design | null, to: Design): boolean => !from || from.plan !== to.plan || barsWorked(from, to) > 0 || isQuenched(from, to);
+export const isForged = (from: Making | null, to: Making): boolean => !from || from.plan !== to.plan || barsWorked(from, to) > 0 || isQuenched(from, to);
 
 /** How sharp it is when it is done, from 0 to 100. */
-export const sharpAfter = (from: Weapon | null, to: Design): number => (!from || isForged(from, to) ? 100 : from.condition);
+export const sharpAfter = (from: Piece | null, to: Making): number => (!from || isForged(from, to) ? 100 : from.condition);
 
 /** What a smith learns by it: by all that is new, and by what a finer drawing adds. (Not by another metal: whoever changed it to
  *  and fro would be a master in a day.) */
-export function learnedBy(from: Design | null, to: Design): number {
-  const [bars, planks] = [0, 1].map((i) => PARTS[to.kind][to.plan][i]! - (from ? PARTS[from.kind][from.plan][i]! : 0));
+export function learnedBy(from: Making | null, to: Making): number {
+  const [bars, planks] = [0, 1].map((i) => partsOf(to)[i]! - (from ? partsOf(from)[i]! : 0));
   return Math.round((BY_BAR * bars + BY_PLANK * planks) * TEACHES[to.plan]) + (isQuenched(from, to) ? BY_ELEMENT : 0);
 }
 
 /** What it counts as for a quest that asks for something to be made: whoever strikes a crested sword from nothing has made a
  *  plain one and a forged one on the way. */
-export function countsAs(from: Design | null, to: Design): ItemId[] {
+export function countsAs(from: Making | null, to: Making): ItemId[] {
   const rungs = MELEE_TIER_ORDER.slice(from ? rung(from.plan) + 1 : 0, rung(to.plan) + 1).map((plan) => itemOf({ kind: to.kind, plan }));
   return [...new Set(rungs)].filter((item) => !from || item !== itemOf(from));
 }
@@ -142,9 +148,9 @@ function tooHard(takes: number, { xp }: Smith): string | null {
 }
 
 /** Why they cannot work by that drawing; null if they can. */
-function whyNotBy({ kind, plan }: Pick<Design, 'kind' | 'plan'>, smith: Smith): string | null {
+function whyNotBy({ kind, plan }: Pick<Making, 'kind' | 'plan'>, smith: Smith): string | null {
   if (!smith.unlocks.includes('smithing')) return NO_SMITH;
-  if (plan === 'legendary' && !smith.inventory[royalFor(kind)]) return `You need ${aName(ITEMS[royalFor(kind)].name)} for that.`;
+  if (plan === 'legendary' && isWeapon(kind) && !smith.inventory[royalFor(kind)]) return `You need ${aName(ITEMS[royalFor(kind)].name)} for that.`;
   return tooHard(TAKES_LEVEL[plan], smith);
 }
 
@@ -154,7 +160,8 @@ const whyNotQuench = (smith: Smith): string | null => (smith.unlocks.includes('s
 const FINER = 'It is finer than that already.';
 
 /** Why they cannot make `to`, or make `from` over into it; null if they can. */
-export function whyNot(from: Design | null, to: Design, smith: Smith): string | null {
+export function whyNot(from: Making | null, to: Making, smith: Smith): string | null {
+  if (!plansOf(to.kind).includes(to.plan)) return `There is no such drawing of ${aName(ITEMS[to.kind].name)}.`;
   if (from && from.kind !== to.kind) return `No smith makes ${goodName(to.kind, 2)} out of ${goodName(from.kind, 2)}.`;
   if (from && rung(to.plan) < rung(from.plan)) return FINER;
   if (sameMake(from, to)) return 'It is made like that already.';
@@ -171,8 +178,9 @@ export function whyNot(from: Design | null, to: Design, smith: Smith): string | 
 export interface Offer {
   /** `not`: why they cannot work by it, if they cannot; `less`: it is plainer than the one they would make over */
   plans: { it: Plan; name: string; seats: number; says: string; not: string | null; less: boolean }[];
-  /** ...each with what they have of the stuff it is made of */
+  /** ...each with what they have of the stuff it is made of, and what it is like in this */
   metals: { it: Metal; name: string; has: Stock }[];
+  /** (none of these three for armor) */
   grips: { it: Grip; name: string; has: Stock }[];
   /** every jewel there is, and how many of it they have besides those that are in the weapon already */
   jewels: { it: Jewel; name: string; have: number }[];
@@ -186,21 +194,21 @@ export interface Offer {
 }
 
 /** ...of `to`, made of `from` or from nothing. */
-export function offerFor(from: Design | null, to: Design, smith: Smith): Offer {
-  const work = workOn(from, to), have = (item: ItemId) => smith.inventory[item] ?? 0;
+export function offerFor(from: Making | null, to: Making, smith: Smith): Offer {
+  const work = workOn(from, to), have = (item: ItemId) => smith.inventory[item] ?? 0, arms = isArms(to);
   return {
-    plans: MELEE_TIER_ORDER.map((plan) => {
-      const less = !!from && rung(plan) < rung(from.plan), seats = seatsIn({ plan, metal: to.metal });
-      return { it: plan, name: PLANS[plan].drawing, seats, says: seats ? `Room for ${counted(seats, 'jewel')}` : 'No room for a jewel', not: less ? FINER : whyNotBy({ kind: to.kind, plan }, smith), less };
+    plans: plansOf(to.kind).map((plan) => {
+      const less = !!from && rung(plan) < rung(from.plan), seats = seatsIn({ kind: to.kind, plan, metal: to.metal });
+      return { it: plan, name: PLANS[plan].drawing, seats, says: !arms ? ITEMS[itemOf({ kind: to.kind, plan })].name : seats ? `Room for ${counted(seats, 'jewel')}` : 'No room for a jewel', not: less ? FINER : whyNotBy({ kind: to.kind, plan }, smith), less };
     }),
     metals: METALS.map((metal) => ({ it: metal, name: OF_METAL[metal].name, has: { [BAR[metal].item]: have(BAR[metal].item) } })),
     // (leather saves the arm that strikes, and a shot takes nothing out of anybody)
-    grips: GRIPS.filter((grip) => grip !== 'leather' || isMeleeSlot(to.kind)).map((grip) => ({ it: grip, name: OF_GRIP[grip].name, has: Object.fromEntries(entries(WRAP[grip]).map(([item]) => [item, have(item)])) })),
-    jewels: JEWELS.map((jewel) => {
+    grips: GRIPS.filter((grip) => arms && (grip !== 'leather' || isMeleeSlot(to.kind))).map((grip) => ({ it: grip, name: OF_GRIP[grip].name, has: Object.fromEntries(entries(WRAP[grip]).map(([item]) => [item, have(item)])) })),
+    jewels: (arms ? JEWELS : []).map((jewel) => {
       const item = jewelItem(jewel);
       return { it: jewel, name: jewelName(jewel), have: Math.max(0, have(item) - (work.takes[item] ?? 0) + (work.leaves[item] ?? 0)) };
     }),
-    elements: ELEMENTS.map((element) => {
+    elements: (arms ? ELEMENTS : []).map((element) => {
       const { name, takes: dust } = OF_ELEMENT[element], like = { ...to, element }, { takes } = workOn(from, like);
       // (a jewel that is to be set into it cannot be ground as well)
       const lacks = isQuenched(from, like) && missingText(Object.fromEntries(entries(takes).filter(([item]) => item in dust)), smith.inventory);

@@ -14,6 +14,11 @@ import { inSentence, theName } from '@/lib/words';
 import { WORLD_DESTINATION_BY_ID } from '../../data/worlds';
 import { activeQuestOf } from '../storeHelpers';
 import { missingText, rebuildCost } from '../../repair';
+import type { Kind } from '../../crafting/designs';
+import { handed, heldBy } from '../../crafting/pieces';
+import { theNameOf } from '../../crafting/words';
+import { ITEMS } from '../../data/items';
+import type { GameState } from '../gameStore';
 import { onSessionReset } from '../sessionHooks';
 import type { StoreGet, StoreSet } from './types';
 
@@ -21,6 +26,14 @@ import type { StoreGet, StoreSet } from './types';
  *  every sweep of the day, and the word is given them once — until the bill is paid */
 const crewToldShort = new Set<string>();
 onSessionReset(() => crewToldShort.clear()); // a save loaded brings its pieces' ids back (seq.build is recomputed from it)
+
+/** the very piece that somebody is given out of the Armory, for the same `set` that changes the counts */
+export const given = (st: Pick<GameState, 'pieces'>, who: string, piece?: string): Partial<GameState> => (piece ? { pieces: handed(st.pieces, piece, who) } : {});
+/** what they have of a kind, by its name: "the Forged Sword" */
+export function theirs(st: Pick<GameState, 'pieces'>, who: string, kind: Kind): string {
+  const piece = heldBy(st.pieces, who, kind);
+  return piece ? theNameOf(piece) : `the ${ITEMS[kind].name}`;
+}
 
 export function sharedActions(set: StoreSet, get: StoreGet) {
   function bumpSideQuest(kind: 'gather' | 'craft' | 'build' | 'kill' | 'joust' | 'duel' | 'caravan' | 'defend' | 'find', target: string, amount: number) {

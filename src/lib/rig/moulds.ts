@@ -6,7 +6,7 @@ import { loadedOnce } from '../loadCache';
 import { pictureOn } from '../modelPictures';
 import { UNIT } from '../scale';
 import { loadDonor } from './donors';
-import { gripOn, metalOn, type Grip, type Metal } from './finishes';
+import { gripOn, metalOn, ofMetal, type Grip, type Metal } from './finishes';
 
 /** whose each is, and the number of the part in that figure's file */
 export const MOULDS = {
@@ -33,8 +33,9 @@ export const MOULDS = {
 
 export type Mould = keyof typeof MOULDS;
 
-/** what a corner of a thing belongs to: its metal, its grip, or neither, and that stays as it is */
-type Piece = 'metal' | 'grip' | 'own';
+/** What a corner of a thing belongs to: its metal, its grip, or neither, and that stays as it is. What is `bare` is metal too, but in
+ *  the original it is the cloth of whoever wears it: there iron is no color that it has already. */
+type Piece = 'metal' | 'grip' | 'own' | 'bare';
 /** which piece a triangle is of, by the least and the greatest of its corners (in the original's units, a stud is 8) */
 type Pieces = (low: THREE.Vector3, high: THREE.Vector3) => Piece;
 
@@ -57,10 +58,12 @@ const PIECES: Partial<Record<Mould, Pieces>> = {
   arrow: (low) => (low.x > 7.9 ? 'metal' : 'own'),
   bolt: (low) => (low.z > 4.8 ? 'metal' : 'own'),
   horns: () => 'metal',
-  // (but for the picture)
-  knightly: () => 'metal',
-  gilded: () => 'metal',
-  royal: () => 'metal',
+  // (but for the picture on each)
+  helmet: () => 'metal',
+  lionshield: () => 'metal',
+  knightly: () => 'bare',
+  gilded: () => 'bare',
+  royal: () => 'bare',
 };
 
 /** `thing` made of other stuff: it shares its shape, and has its triangles in the order of what they are made of */
@@ -81,7 +84,7 @@ function madeOf(thing: THREE.Mesh, pieces: Pieces, metal: Metal, grip: Grip): TH
         high.max(corner);
       }
       const was = own[materialIndex], piece = pictureOn(was) ? 'own' : pieces(low, high);
-      const is = piece === 'metal' ? metalOn(was, metal, grip) : piece === 'grip' ? gripOn(was, metal, grip) : was;
+      const is = piece === 'bare' ? ofMetal(metal) : piece === 'metal' ? metalOn(was, metal, grip) : piece === 'grip' ? gripOn(was, metal, grip) : was;
       if (!triangles.has(is)) triangles.set(is, []);
       triangles.get(is)!.push(...three);
     }

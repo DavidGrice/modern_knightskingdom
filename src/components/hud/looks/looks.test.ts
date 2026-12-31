@@ -60,7 +60,7 @@ describe('how one of their people looks', () => {
 
   it('is without the armor that would hide it, and can be put back', () => {
     open(his);
-    expect(seen.knight).toMatchObject({ weapon: 'fists', shield: false, helmet: false, plate: null });
+    expect(seen.knight).toMatchObject({ weapon: 'fists', shield: false, helmet: null, plate: null });
     expect(button('Back to how they came').disabled).toBe(true);
     press(COLOUR_NAMES[20]);
     expect(game().villagers[0].look).toEqual({ armColor: 20 });

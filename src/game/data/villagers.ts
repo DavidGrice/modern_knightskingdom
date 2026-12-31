@@ -166,6 +166,9 @@ export const LOADOUT_REQUIRES: Record<DefenderLoadout, Partial<Record<ItemId, nu
   bow: { crossbow: 1 },
 };
 
+/** what each of them strikes or shoots with */
+export const LOADOUT_KIND: Readonly<Record<DefenderLoadout, MeleeWeaponId | 'crossbow'>> = { sword_shield: 'sword', halberd: 'halberd', bow: 'crossbow' };
+
 /** G-08 · the forge's ladder each loadout's weapon climbs (data/melee.ts): the bow has none */
 export const LOADOUT_WEAPON: Partial<Record<DefenderLoadout, MeleeWeaponId>> = {
   sword_shield: 'sword',

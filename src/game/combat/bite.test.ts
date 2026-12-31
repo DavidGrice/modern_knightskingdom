@@ -266,17 +266,17 @@ it('fire does not end Cedric while he may still get away: it goes out where he b
     useGameStore.setState({ buildMode });
     useEnemyStore.getState().clear();
     const cedric = foe('cedric', { hp: 9.5 });
-    cedric.afire = { harm: 20, left: BURNS_FOR, by: 'melee' };
+    cedric.afire = { harm: 20, left: BURNS_FOR, cause: { by: 'melee' } };
     live(cedric, 1);
     expect([cedric.hp, cedric.afire, cedric.mob.state === 'dying']).toEqual([9, undefined, false]);
     // struck again as he runs
     cedric.hp = 4;
-    cedric.afire = { harm: 20, left: BURNS_FOR, by: 'melee' };
+    cedric.afire = { harm: 20, left: BURNS_FOR, cause: { by: 'melee' } };
     live(cedric, 1);
     expect([cedric.hp, cedric.afire, cedric.mob.state === 'dying']).toEqual([4, undefined, false]);
   }
   const last = foe('cedric', { hp: 9.5 });
-  Object.assign(last, { finalStand: true, afire: { harm: 20, left: BURNS_FOR, by: 'melee' } });
+  Object.assign(last, { finalStand: true, afire: { harm: 20, left: BURNS_FOR, cause: { by: 'melee' } } });
   live(last, BURNS_FOR);
   expect(last.mob.state).toBe('dying');
 });
@@ -351,7 +351,7 @@ describe('a blade of venom', () => {
   it('works in him for as much of the blow over again, evenly, in six seconds and no longer', () => {
     const { dmg, venom: share } = venom(), e = foe('bandit');
     strike(e);
-    expect(e.envenomed).toEqual({ harm: expect.closeTo(dmg * share, 6), left: VENOM_FOR, by: 'melee' });
+    expect(e.envenomed).toEqual({ harm: expect.closeTo(dmg * share, 6), left: VENOM_FOR, cause: { by: 'melee' } });
     const from = e.hp;
     live(e, VENOM_FOR / 3);
     expect(from - e.hp).toBeCloseTo(dmg * share / 3, 4);
@@ -369,7 +369,7 @@ describe('a blade of venom', () => {
     live(e, VENOM_FOR + 0.1, f);
     expect(100 - e.hp).toBeCloseTo(dmg * (2 + 1.5 * share), 4);
     // a weaker blow does not make the venom weaker that is in him
-    e.envenomed = { harm: 50, left: 1, by: 'melee' };
+    e.envenomed = { harm: 50, left: 1, cause: { by: 'melee' } };
     Object.assign(e.mob, { x: 0, z: -2 });
     strike(e);
     expect(e.envenomed).toMatchObject({ harm: 50, left: VENOM_FOR });
@@ -400,7 +400,7 @@ describe('a blade of venom', () => {
 
   it('does not end Cedric while he may still get away', () => {
     const cedric = foe('cedric', { hp: 9.5 });
-    cedric.envenomed = { harm: 20, left: VENOM_FOR, by: 'melee' };
+    cedric.envenomed = { harm: 20, left: VENOM_FOR, cause: { by: 'melee' } };
     live(cedric, VENOM_FOR / 2);
     expect([cedric.hp, cedric.envenomed]).toEqual([9, undefined]);
   });

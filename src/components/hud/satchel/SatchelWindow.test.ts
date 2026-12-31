@@ -97,6 +97,34 @@ describe('the goods', () => {
     expect(inHand(game().pieces, 'spear')!.id).not.toBe(plain.id);
   });
 
+  it('are armor too: that very one is worn, whatever else there is', () => {
+    open({ helmet: 1, chestplate: 1, chestplate_forged: 1, shield: 1 });
+    const tiles = () => [...document.querySelectorAll('.sa-goods .ui-tile')].map((it) => it.textContent!.replace(/^\d+/, ''));
+    expect(tiles()).toEqual(['Kingdom ShieldOn your arm', 'Iron HelmWorn', 'Iron Chestplate', 'Forged PlateWorn']);
+    press(/^Iron Chestplate/);
+    expect(told().slice(0, 2)).toEqual(['Iron.', 'It takes 20% off every blow.']);
+    press('Wear this one');
+    expect([inHand(game().pieces, 'chestplate')!.plan, screen.getByRole('status').textContent, weaponInHand()]).toEqual(['base', 'You wear it.', 'sword']);
+    press(/^Kingdom Shield/);
+    expect([screen.getByRole('status').textContent, button('Carry this one').disabled]).toEqual(['You have it on your arm.', true]);
+  });
+
+  it('are given a name of their own there, and lose it again', () => {
+    open({ sword: 1, spear: 1 });
+    press(/^Knight Sword/);
+    const field = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'A name of its own' });
+    expect([field().value, field().placeholder, button('Name it').disabled]).toEqual(['', 'Knight Sword', true]);
+    fireEvent.change(field(), { target: { value: ' Lionheart  ' } });
+    press('Name it');
+    expect([field().value, button('Name it').disabled, told()[0], button(/^Lionheart/).textContent, game().pieces.find(({ kind }) => kind === 'sword')!.name]).toEqual(['Lionheart', true, 'A Knight Sword. Iron.', 'LionheartIn hand', 'Lionheart']);
+    press(/^Spear/); // (another has a field of its own)
+    expect(field().value).toBe('');
+    press(/^Lionheart/);
+    fireEvent.change(field(), { target: { value: '' } });
+    press('Take its name away');
+    expect([!!button(/^Knight Sword/), game().pieces.some(({ name }) => name)]).toEqual([true, false]);
+  });
+
   it('are none at the very beginning', () => {
     open();
     expect(screen.getByText(/^Your satchel is empty/)).toBeTruthy();
@@ -107,7 +135,7 @@ describe('the gear', () => {
   it('shows them with what they have chosen, as it was made, and not with the finest', () => {
     open({ sword: 1, sword_crested: 1, halberd_forged: 1, shield: 1, helmet: 1, chestplate: 1, chestplate_forged: 1 });
     page('Gear');
-    expect(shown).toMatchObject({ weapon: 'sword', design: { plan: 'crested', metal: 'silver' }, shield: true, helmet: true, plate: 'forged' });
+    expect(shown).toMatchObject({ weapon: 'sword', design: { plan: 'crested', metal: 'silver' }, shield: true, helmet: { metal: 'iron' }, plate: { plan: 'forged', metal: 'blued' } });
     act(() => game().takeInHand(game().pieces.find(({ kind, plan }) => kind === 'sword' && plan === 'base')!.id));
     expect(shown.design).toBe(inHand(game().pieces, 'sword'));
     expect(shown.design).toMatchObject({ plan: 'base' });
@@ -132,7 +160,8 @@ describe('the gear', () => {
     page('Gear');
     expect(screen.getByText('What you wear takes 38% off every blow.')).toBeTruthy();
     expect(within(under('Armor')).getAllByRole('listitem').map((it) => it.textContent)).toEqual([
-      'ShieldMake one at a forge.', 'Helm10% less harm from every blow.Worn', 'Iron ChestplateYou wear the better one.Put by', 'Forged Plate28% less harm from every blow.Worn', 'Castle-Crested PlateMake one at a forge.',
+      'ShieldMake one at a forge.', 'Iron HelmIt takes 10% off every blow.Worn',
+      'Forged PlateIt takes 28% off every blow. A block or a roll takes 12% less stamina.Worn', 'Iron ChestplateYou wear another one. Among your goods you can change them.Put by',
     ]);
   });
 

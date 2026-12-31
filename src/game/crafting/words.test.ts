@@ -1,8 +1,9 @@
 import { describe as about, expect, it } from 'vitest';
 import { WEAPON_SLOTS } from '../data/weapons';
-import { everyDesign, standard, type Design } from './designs';
+import { ARMOUR, everyDesign, plansOf, standard, type Design, type Making } from './designs';
 import { ELEMENTS } from './elements';
-import { changes, describe, edgeOf, madeOf, nameOf } from './words';
+import { METALS } from './materials';
+import { aNameOf, changes, describe, edgeOf, madeOf, metalWords, nameOf, theNameOf } from './words';
 
 const CROWNED: Design = {
   kind: 'sword', plan: 'legendary', metal: 'gold', grip: 'leather',
@@ -18,6 +19,13 @@ about('a weapon in words', () => {
     expect(nameOf(CROWNED)).toBe('Legendary Gold Sword of Embers');
     // (a satchel counts every spear as a spear, and yet one tells the King's from a plain one)
     expect((['base', 'forged', 'legendary'] as const).map((plan) => nameOf(standard('spear', plan)))).toEqual(['Spear', 'Forged Spear', 'Legendary Spear']);
+  });
+
+  it('has the name that somebody gave it, and what it is is said beside that', () => {
+    const it = { ...standard('sword', 'forged'), element: 'frost', name: 'Icetooth' } as const;
+    expect([nameOf(it), aNameOf(it), theNameOf(it), describe(it).name]).toEqual(['Icetooth', 'Icetooth', 'Icetooth', 'Icetooth']);
+    expect(madeOf(it)).toBe("A Forged Frost Sword. Blued steel, with frost in its blade, made by a smith's drawing.");
+    expect([aNameOf(standard('helmet', 'base')), theNameOf(standard('helmet', 'base'))]).toEqual(['an Iron Helm', 'the Iron Helm']);
   });
 
   it('has its element in its name, right before what it is, and in what it is made of', () => {
@@ -151,6 +159,25 @@ about('a weapon in words', () => {
       ]
     `);
     expect(changes(CROWNED, CROWNED)).toEqual([]);
+  });
+
+  it('has words for armor, too: its name, what it is made of, what it takes off, and what another metal would change', () => {
+    const helm = standard('helmet', 'base'), plate = standard('chestplate', 'crested'), shield = standard('shield', 'base');
+    expect([helm, plate, shield].map(nameOf)).toEqual(['Iron Helm', 'Castle-Crested Plate', 'Kingdom Shield']);
+    expect([{ ...helm, metal: 'gold' }, { ...plate, metal: 'steel' }, { ...shield, metal: 'star' }].map((it) => nameOf(it as Making))).toEqual(['Gold Helm', 'Crested Steel Chestplate', 'Star Iron Shield']);
+    expect(describe(plate)).toEqual({
+      name: 'Castle-Crested Plate', made: "Gold, made by a master's drawing.", does: ['It takes 36% off every blow.', 'It takes 14% more off a spell.'],
+    });
+    expect(describe({ ...shield, metal: 'black' }).does).toEqual(['Held up, it takes three quarters of a blow.', 'It takes 6% more off a bolt or an arrow.']);
+    expect(changes(standard('chestplate', 'base'), { ...standard('chestplate', 'forged'), metal: 'silver' })).toEqual([
+      { name: 'Every blow', from: '20%', to: '28% less', better: true }, { name: 'The dead', from: '0%', to: '12% less', better: true },
+    ]);
+    expect(changes({ ...helm, metal: 'steel' }, helm)).toEqual([{ name: 'By hand', from: '3%', to: '0% less', better: false }]);
+    for (const kind of ARMOUR) for (const plan of plansOf(kind)) for (const metal of METALS) {
+      const { name, made, does } = describe({ ...standard(kind, plan), metal });
+      for (const line of [made, ...does, metalWords(metal, kind)]) expect(line).toMatch(/^[A-Z][^–—]*\.$/);
+      expect([name, made, ...does].join(' ')).not.toMatch(/undefined|NaN/);
+    }
   });
 
   it('is plain: no dashes, no odd numbers, and each sentence one', () => {

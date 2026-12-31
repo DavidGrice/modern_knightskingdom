@@ -8,6 +8,7 @@ import { raidStrength } from '../difficulty';
 import { bossTierScale } from '../bossEncounter';
 import { foeNamed, KIND_HP, KIND_LABEL, type EnemyKind } from '../data/enemies';
 import type { Arms } from './fightClips';
+import type { KillCause } from './kill';
 import type { Way } from './ways';
 import { rollLoot } from './loot';
 import { addGoods, standingHauls } from '../plunder';
@@ -196,10 +197,10 @@ export interface EnemyData {
   leads?: string;
   /** broken out of the player's jail, and on the run (prisoners/breakout.ts): the prisoner they were, and are again if caught */
   escaped?: Prisoner;
-  /** set alight by a ruby or a blade of flame (combat/bite.ts): the harm it has still to do to him, in so many seconds, and what set him alight */
-  afire?: { harm: number; left: number; by: 'melee' | 'ranged' };
+  /** set alight by a ruby or a blade of flame (combat/bite.ts): the harm it has still to do to him, in so many seconds, and whose doing it was */
+  afire?: { harm: number; left: number; cause: KillCause };
   /** venom in him, from a blade that has it: the same */
-  envenomed?: { harm: number; left: number; by: 'melee' | 'ranged' };
+  envenomed?: { harm: number; left: number; cause: KillCause };
   /** the harm that fire and venom have done to him in all: what is not a blow */
   burnt?: number;
   /** when lightning leaped on to him last (gameClock), and from where: the feet of whoever it was in */

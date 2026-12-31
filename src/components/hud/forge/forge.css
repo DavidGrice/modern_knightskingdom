@@ -2,7 +2,8 @@
 @layer screen {
   .fo-made { display: flex; flex-direction: column; gap: .5rem; min-width: 0; line-height: 1.3; }
   .fo-show { flex: 1 1 0; min-height: 3rem; cursor: grab; touch-action: pan-y; &:active { cursor: grabbing; } }
-  .fo-name { font: var(--weight-head) 1.375rem / 1.1 var(--face-head); text-align: center; }
+  .fo-name { font: var(--weight-head) 1.375rem / 1.1 var(--face-head); text-align: center; overflow-wrap: anywhere; }
+  .fo-is { text-align: center; line-height: 1.2; }
   :is(.fo-made, .fo-side) h3 { font: var(--weight-head) 1.0625em / 1.25 var(--face-head); }
   .fo-differs > ul { display: flex; flex-wrap: wrap; gap: 0 .875rem; list-style: none; > li { display: flex; align-items: center; gap: .25rem; > .ico { width: 1em; height: 1em; } } }
   .fo-bill { display: flex; gap: .625rem; > h3 { flex: none; } > .ui-steps { display: flex; flex-wrap: wrap; gap: 0 .875rem; margin: 0; > li { display: flex; gap: .375rem; } } }
@@ -11,7 +12,7 @@
   .fo-choices { margin-bottom: 1rem; > .ui-seg { display: flex; flex-wrap: wrap; > label { flex: 1 1 auto; padding: 0 .25rem; } } }
   @container side (width < 24rem) { .fo-choices > .ui-seg > label { flex-basis: 30%; } } /* (in two rows of three) */
   .fo-side > .ui-part { > h3 { margin: .875rem 0 .375rem; } > p { line-height: 1.35; } > p:first-child { margin-bottom: .625rem; } > .ui-tiles + p { margin-top: .625rem; } }
-  .fo-kinds { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .375rem; > .ui-tile { gap: .25rem; padding: .5rem .125rem; font-size: .875em; } }
+  .fo-kinds { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .375rem; > .ui-tile { gap: .25rem; padding: .5rem .125rem; font-size: .875em; } }
   .fo-own { --tile-w: min(11rem, 44cqi); > .ui-tile { padding: .5rem; } }
   .fo-melt { margin-top: .75rem; }
   .fo-plans { --tile-w: min(11rem, 44cqi); b > .ico { display: inline-block; margin-right: .25em; vertical-align: -.2em; } }

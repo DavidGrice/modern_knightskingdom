@@ -155,7 +155,7 @@ export const GUILDS: GuildDef[] = [
     vendor: [
       { item: 'shield', qty: 1, price: 25 },
       { item: 'halberd', qty: 1, price: 45, minRank: 1 },
-      { item: 'chestplate_crested', qty: 1, price: 90, minRank: 2 },
+      { item: 'chestplate_crested', qty: 1, price: 120, minRank: 2 }, // (the gold of its edges alone fetches 105)
       // Wave 52 (D4): max-rank-only — completes the matched crested set.
       { item: 'sword_crested', qty: 1, price: 110, minRank: 3 },
     ],

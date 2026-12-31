@@ -6,15 +6,14 @@
 import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Box3, type PerspectiveCamera } from 'three';
-import { Armour } from '@/components/character/gear/armor';
+import { Armour, type Fitted } from '@/components/character/gear/armor';
 import { useRig } from '@/components/character/useRig';
 import Icon from '@/components/ui/icons/Icon';
 import { combatState, foesIn } from '@/game/combat';
-import { bestChestplateOwned } from '@/game/data/armor';
+import { inHand } from '@/game/crafting/pieces';
 import { yawTo } from '@/game/facing';
 import { playerState } from '@/game/playerState';
 import { useGameStore } from '@/game/store/gameStore';
-import type { ChestplateTier } from '@/game/types';
 import { calm } from '@/lib/calm';
 import { clamp, clamp01, wrapAngle } from '@/lib/math';
 import type { RiggedMinifig } from '@/lib/minifigRig';
@@ -53,7 +52,7 @@ function foeAt(): number | null {
   return right;
 }
 
-function Bust({ rig, helmet, plate, rests }: { rig: RiggedMinifig; helmet: boolean; plate: ChestplateTier | null; rests: boolean }) {
+function Bust({ rig, helmet, plate, rests }: { rig: RiggedMinifig; helmet: Fitted | null; plate: Fitted | null; rests: boolean }) {
   const invalidate = useThree((s) => s.invalidate), camera = useThree((s) => s.camera) as PerspectiveCamera;
   // how they hold their head, and how they want to: to the right as one sees them, and bent down (radians)
   const head = useRef({ right: REST, down: 0 }), wants = useRef({ right: REST, down: 0 });
@@ -106,7 +105,7 @@ function Bust({ rig, helmet, plate, rests }: { rig: RiggedMinifig; helmet: boole
 
 export default function Portrait({ rests }: { rests: boolean }) {
   const rig = useRig(useGameStore((s) => s.character));
-  const helmet = useGameStore((s) => (s.inventory.helmet ?? 0) > 0), plate = useGameStore((s) => bestChestplateOwned(s.inventory)?.id ?? null);
+  const helmet = useGameStore((s) => inHand(s.pieces, 'helmet')), plate = useGameStore((s) => inHand(s.pieces, 'chestplate'));
   if (!rig) return <Icon name="helm" />;
   return (
     <View camera={{ fov: VIEW, near: 1, far: 12 }}>
