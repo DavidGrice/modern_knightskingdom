@@ -38,7 +38,8 @@ function inTheArena({ env }: Of<'arena'>): Task {
 /** the King and the Queen are to be seen by day only, which has to be said while it is night */
 const byDay = (who: string): string => (NPC_BY_ID[who]?.courtHours && !isCourtHours(worldEnv.time) ? ', by day' : '');
 
-function anErrand({ errand, giver, have: got }: Of<'errand'>): Task {
+/** an errand that one has in hand, step by step */
+export function anErrand({ errand, giver, have: got }: Omit<Of<'errand'>, 'of'>): Task {
   const { id, label, need, kind, deliverTo } = errand, have = Math.min(need, got), whose = giverInSentence(giver);
   const steps: Step[] = [{ id, words: label, have, need }];
   if (kind === 'deliver') steps.push({ id: 'carry', words: `Carry it to ${inSentence(WORLD_DESTINATION_BY_ID[deliverTo ?? '']?.name ?? whose)}`, have: 0, need: 1 });
@@ -46,7 +47,8 @@ function anErrand({ errand, giver, have: got }: Of<'errand'>): Task {
   return { title: `An errand for ${whose}`, steps };
 }
 
-const aQuest = ({ quest, done }: Of<'quest'>): Task => ({
+/** the quest that is next, step by step */
+export const aQuest = ({ quest, done }: Omit<Of<'quest'>, 'of'>): Task => ({
   title: quest.name,
   steps: quest.objectives.map(({ id, kind, target, label, count }) => (
     { id, words: `${label}${kind === 'talk' ? byDay(target) : ''}`, have: Math.min(count, done[id] ?? 0), need: count }

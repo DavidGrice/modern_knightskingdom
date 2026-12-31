@@ -1,0 +1,10 @@
+/* The window of the quests: the one that one reads about, and at the side the story, or the errands and who has them. */
+@layer screen {
+  .qu-side { > p { line-height: 1.35; } > .ui-set { min-height: 2.75rem; margin-bottom: .5rem; } }
+  .qu-all { --tile-w: min(9.5rem, 44cqi); gap: .5rem; > .ui-tile { justify-content: flex-start; padding: .5rem .375rem; > b { overflow-wrap: anywhere; } } }
+  .qu-giver {
+    + .qu-giver { margin-top: 1rem; }
+    > h3 { margin-bottom: .5rem; font: var(--weight-head) 1.0625em / 1.25 var(--face-head); > small { display: block; font: var(--weight-text) .8125em / 1.3 var(--face-text); } }
+    > p { line-height: 1.35; }
+  }
+}

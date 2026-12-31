@@ -46,7 +46,7 @@ export function sideQuestBlocker(
     const missing = q.requires.filter((r) => !completed.includes(r));
     if (missing.length) {
       const names = missing.map((id) => questLabelById(id) ?? id);
-      return `Do ${names.length > 1 ? 'these' : 'this'} first: ${names.join('; ')}`;
+      return `Do ${names.length > 1 ? 'these' : 'this'} first: ${names.join('; ')}.`;
     }
   }
   if (q.needsAllegiance !== undefined && !meetsAllegiance(allegiance, q.needsAllegiance)) {

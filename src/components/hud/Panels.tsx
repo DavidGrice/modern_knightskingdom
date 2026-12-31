@@ -10,7 +10,7 @@ import VillagersPanel from './VillagersPanel';
 import TravelPanel from './TravelPanel';
 import ChroniclePanel from './ChroniclePanel';
 import NpcEquipPanel from './NpcEquipPanel';
-import QuestLogPanel from './QuestLogPanel';
+import QuestsWindow from './quests/QuestsWindow';
 import BuildingMenuPanel from './BuildingMenuPanel';
 import WorkshopPanel from './WorkshopPanel';
 import KeepSocketPanel from './KeepSocketPanel';
@@ -26,9 +26,6 @@ import RaidReportPanel from './RaidReportPanel';
 import PaintJailPanel from './PaintJailPanel';
 import MapWindow from './map/MapWindow';
 import Meeting from '../encounters/Meeting';
-
-// Quest Log moved to its own file (QuestLogPanel.tsx) — a regional parchment
-// journal replacing this flat list, see that file's header comment.
 
 export default function Panels() {
   const panel = useGameStore((s) => s.panel);
@@ -57,7 +54,7 @@ function Panel({ panel }: { panel: PanelId }) {
   switch (panel) {
     case 'inventory': return <SatchelWindow />;
     case 'crafting': return <CraftingWindow />;
-    case 'quests': return <QuestLogPanel />;
+    case 'quests': return <QuestsWindow />;
     case 'skills': return <AbilitiesWindow />;
     case 'emotes': return <EmoteWheel />;
     case 'dialogue': return <DialoguePanel />;
