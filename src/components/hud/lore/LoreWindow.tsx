@@ -88,7 +88,7 @@ const TABS: readonly Tab<PageId>[] = [
 ];
 
 export default function LoreWindow() {
-  const isNews = useGameStore((s) => unread(s.ravens)), [page, setPage] = useState<PageId>(isNews ? 'ravens' : 'late'), Page = PAGES[page];
+  const isNews = useGameStore((s) => unread(s.ravens)), [page, setPage] = useState<PageId>(() => useGameStore.getState().lorePage ?? (isNews ? 'ravens' : 'late')), Page = PAGES[page];
   const tabs = TABS.map((tab) => (tab.id === 'ravens' && isNews ? { ...tab, name: `${tab.name} (${isNews})` } : tab));
   return (
     <GameWindow title="Lore" page={TABS.find(({ id }) => id === page)!.name} tabs={<Tabs label="Lore" tabs={tabs} on={page} onPick={setPage} />}>

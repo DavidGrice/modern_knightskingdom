@@ -16,6 +16,8 @@ import { trialRunning } from '@/game/trials';
 import { ALTAR, INTERIORS, doorLabelOf, pocketFor } from '@/game/data/interiors';
 import { cedricFinalStandReady } from '@/game/cedricSiege';
 import { worldEnv } from '@/game/env';
+import { nameOfPlace } from '@/game/garrisons';
+import { HELP_COSTS, helpFor } from '@/game/ravenTower';
 import { useEnemyStore } from '@/game/combat';
 import { fishingState } from '@/game/fishing';
 import { ridingState, horses, horseOnOffer } from '@/game/riding';
@@ -866,6 +868,14 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
         }
         continue;
       }
+    }
+    // the ravens' tower: word from everywhere, and help for whoever is surrounded (game/ravenTower.ts)
+    if (b.type === 'raven_tower') {
+      const help = helpFor(st, worldEnv.dayCount);
+      consider(b.x, b.z, 1.4, help
+        ? { id: b.id, kind: 'raven_help', duration: 1.2, actionable: !help.not, once: true, label: help.not ?? `Send a raven for help to ${nameOfPlace(help.world)} (${HELP_COSTS} gold)` }
+        : { id: 'ravens', kind: 'lore', duration: 0, actionable: true, once: true, label: 'Ask what the ravens have brought' }, reachRangeFor(b.type, b.rot));
+      continue;
     }
     if (b.type === 'bed') {
       const night = worldEnv.night > 0.45;

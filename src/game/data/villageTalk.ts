@@ -188,6 +188,11 @@ export const TOPICS: Readonly<Record<string, (l: Life) => Saying[]>> = {
       : saying('It is quiet in the chapel at night. A knight can keep watch there until the sun comes up.', 'What for?', 'They say that blows do you less harm on the day after. And you get to sit down.', 'moon'),
   ] : []),
 
+  ravens: ({ has }) => (has('raven_tower') ? [
+    saying('One of the ravens looks at me as if it knew something. I think that it does.', 'What does it know?', 'It will not say. It only looks at my bread.', 'raven'),
+    saying('I climbed up to the loft once. The ravens were very polite, and I came down without my hat.', 'Shall I ask for it back?', 'Leave it to them. There is hay in it by now, and somebody is asleep.', 'raven'),
+  ] : []),
+
   windmill: ({ has }) => (has('windmill') ? [
     saying('I watched the sails of the mill until I was giddy. Now I know how the wheat feels.', 'Sit down for a while.', 'I did. The ground went on turning, but slowly, out of politeness.', 'wheat'),
     saying('Since we have the mill there are two loaves where there was one. I have checked it. I ate both.', 'Leave some for the others.', 'There are always more. That is the wonderful thing about two.', 'bread'),

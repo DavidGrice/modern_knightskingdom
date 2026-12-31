@@ -7,6 +7,7 @@ import { KEPT, RAVENS, ravenWords } from '../../data/ravens';
 import { defenderState } from '../../defenders';
 import { garrisonOf, GARRISON_MOST, isFree, nameOfPlace } from '../../garrisons';
 import type { NewDay } from '../../garrisonDays';
+import { HELP_COSTS, helpFor } from '../../ravenTower';
 import { stabledHorses } from '../../riding';
 import type { Raven } from '../../types';
 import type { SliceCreator } from './types';
@@ -19,6 +20,8 @@ export interface GarrisonSlice {
   sendRaven: (raven: Omit<Raven, 'day' | 'read'>, quiet?: boolean) => void;
   /** the player has all the ravens before them */
   readRavens: () => void;
+  /** a raven flies from its tower to fetch help for a settlement that is surrounded (game/ravenTower.ts) */
+  sendForHelp: (world: string) => void;
   /** a guard goes to keep watch in a settlement, or (null) comes home */
   postGuard: (villagerId: string, world: string | null) => void;
   /** a day has turned: the caravans that have arrived meanwhile are told of */
@@ -42,6 +45,15 @@ export const createGarrisonSlice: SliceCreator<GarrisonSlice> = (set, get) => {
     readRavens: () => {
       const { ravens } = get();
       if (ravens.some(({ read }) => !read)) set({ ravens: ravens.map((r) => (r.read ? r : { ...r, read: true })), dirty: true });
+    },
+
+    sendForHelp: (world) => {
+      const st = get(), day = worldEnv.dayCount;
+      if (helpFor(st, day)?.world !== world || helpFor(st, day)?.not) return;
+      st.addItems({ gold: -HELP_COSTS });
+      set({ landmarks: { ...get().landmarks, raven: { day, to: world } }, dirty: true });
+      audio.play('falcon', 0.6);
+      st.notify(`The raven flies for help. Riders will be at ${nameOfPlace(world)} before tomorrow's dawn.`, true, 'raven');
     },
 
     postGuard: (villagerId, world) => {

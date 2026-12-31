@@ -10,6 +10,7 @@ import {
 } from '@/game/data/world';
 import { audio } from '@/lib/audio';
 import { worldEnv } from '@/game/env';
+import { helpFor } from '@/game/ravenTower';
 import { fishingState, startFishing } from '@/game/fishing';
 import { ridingState, mountHorse, dismountHorse, canStable } from '@/game/riding';
 import { broughtTo, ledOut } from '@/game/stalls';
@@ -248,6 +249,11 @@ export function performAction(ctx: ActionCtx, t: Target, st: ReturnType<typeof u
     st.exitInterior();
   } else if (t.kind === 'vigil') {
     st.keepVigil();
+  } else if (t.kind === 'raven_help') {
+    const help = helpFor(st, worldEnv.dayCount);
+    if (help) st.sendForHelp(help.world);
+  } else if (t.kind === 'lore') {
+    st.openLore(t.id === 'ravens' ? 'ravens' : 'late');
   } else if (t.kind === 'chest') {
     st.openTreasureChest();
   } else if (t.kind === 'collect_taxes') {

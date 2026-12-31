@@ -589,7 +589,7 @@ While it was built, the colors, the bull, the cloud with its bolts, the fog and 
 - [ ] Beat Cedric: within half a minute the cloud thins out and a plain gray day is left. When he escapes, it comes back.
 - [ ] The frame rate in the valley and at home, on "Performance" too, is as it was.
 
-## 28. New buildings: the windmill and the chapel
+## 28. New buildings: the windmill, the chapel and the ravens' tower
 
 From `claude/new-buildings`. You chose all six from the catalog's page. None of them has been seen in a browser yet: how they look is known only from drawings made of the same bricks.
 
@@ -615,6 +615,14 @@ const s = __kk.getState(); __kk.setState({ unlocks: [...new Set([...s.unlocks, '
 - [ ] In the Roster everybody who lives there, the guards too, has "the evening bell" among what makes them content. Without a chapel nobody asks for one.
 - [ ] Inside there are benches, and a table between two torches. Before the table, by day, it says that one keeps watch there by night. By night hold E: it is dawn, and a notice says that whatever strikes you does 15% less harm until midnight. The next day it does as much as ever.
 - [ ] Villagers run in there from the rain, and speak of the bell.
+
+**The ravens' tower** (Essentials; 6 wood, 14 planks, 32 stone; learned with "Stone Age"). It does something once you have a settlement: `__kkwar.begin()` gives you some.
+
+- [ ] A slim, eight-sided tower of dark stone with a battlement, and on it a loft under a dark pointed roof, open to all sides.
+- [ ] Three black ravens live up there. By day they take turns to fly a round, by night and in the rain they sit. (They are the original's parrot, painted black: do they pass for ravens?)
+- [ ] Look at the tower and press E: the lore opens at the page of the ravens.
+- [ ] A raven brings word the day before somebody attacks one of your settlements. Turn days over with `__kksettlements.nextDay()` until one comes, turn one more, and the attack is there. With guards sent there in time it is beaten back.
+- [ ] `__kksettlements.besiege('template-08')`: now the tower offers to send a raven for help for 30 gold. Hold E. One raven is gone from the loft until the next morning, and with the next day riders have driven the raiders off. After that the raven rests for three days, and the tower says so.
 
 ## Mended while testing
 

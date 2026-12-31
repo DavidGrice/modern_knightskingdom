@@ -17,7 +17,7 @@ import { GATE, GATEHOUSE, just, layOut, type Build } from '../builds';
 import { CAMPFIRE } from '../campBuilds';
 import { HUT, INFIRMARY, LONG_TABLE, PALISADE, STABLE, STOCKPILE, STOREHOUSE, TAVERN } from '../farmBuilds';
 import { BED, railOf } from '../hallBuilds';
-import { CHAPEL, WINDMILL } from '../landmarkBuilds';
+import { CHAPEL, RAVEN_TOWER, WINDMILL } from '../landmarkBuilds';
 import { fieldAt, MARKET_STALL, SMITHY } from '../workBuilds';
 import { drawnAt, fileOf, pictureOf, urlOf, type ModelFile } from '../modelSizes';
 import { GRID, STUD } from './region';
@@ -107,6 +107,13 @@ const CRAFTED: Buildable[] = [
     id: 'chapel', name: 'Chapel', mark: 'star', ...built(CHAPEL),
     category: 'essentials', snap: GRID, stackable: false,
     cost: { wood: 6, plank: 18, stone: 36 }, buildXp: 100,
+    requiresUnlock: 'mining',
+  },
+  {
+    // ravens bring word sooner with it, and fetch help (game/ravenTower.ts)
+    id: 'raven_tower', name: "Ravens' Tower", mark: 'raven', ...built(RAVEN_TOWER),
+    category: 'essentials', snap: GRID, stackable: false,
+    cost: { wood: 6, plank: 14, stone: 32 }, buildXp: 90,
     requiresUnlock: 'mining',
   },
   {

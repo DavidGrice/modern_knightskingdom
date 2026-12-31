@@ -44,7 +44,7 @@ export interface LifetimeStats {
  * from it, so adding a persisted field is (1) a line here and (2) a row there.
  * Everything after `buildings` stays optional so an old save still loads.
  */
-export interface Landmarks { vigil?: number; raven?: number }
+export interface Landmarks { vigil?: number; raven?: { day: number; to: string } }
 
 export interface SaveGame {
   /** the schema version (lib/saveSchema.ts's SAVE_VERSION when it was written): a newer one is refused, an older one

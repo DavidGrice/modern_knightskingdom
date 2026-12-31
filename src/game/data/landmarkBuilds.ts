@@ -2,7 +2,7 @@
 // (laying.ts), its front where z is greatest.
 import { UNIT } from '@/lib/scale';
 import { layOut, PLATE_UNITS, STUD_UNITS, type Brick, type Build } from './builds';
-import { board, bricks, lay, plates, post, STONE, steepRoof, upTo, WHITE, WOOD } from './laying';
+import { board, bricks, HAY, lay, plates, post, STONE, steepRoof, upTo, WHITE, WOOD } from './laying';
 
 /** a window, a log four studs long, a corbel (a brick that slopes outward from below), and a window twice as tall */
 const WINDOW = 'windows_doors/02_l3004500', LOG = 'castle/06_l3013700', CORBEL = 'wedge/18_l366000', TALL = 'windows_doors/00_l3004400';
@@ -79,6 +79,38 @@ export const CHAPEL: Build = { unit: UNIT, of: [
   lay('scenery/l374100', 0, 0, 12), lay('scenery/l374100', 7.3, 0, 12),
 ] };
 
+/** a course of an eight-sided tower, 8 studs across; `gap` is laid between its corners to the back, left, right and front */
+const eight = (up: number, colour: string, gap: readonly (string | null)[]): Brick[] => [
+  lay('castle/16_l246200', 0, up, 0, colour, 0), lay('castle/16_l246200', 0, up, 5, colour, 1), lay('castle/16_l246200', 5, up, 5, colour, 2), lay('castle/16_l246200', 5, up, 0, colour, 3),
+  ...(gap[0] ? bricks('x', 3, up, 0, [2, gap[0]]) : []), ...(gap[1] ? bricks('z', 0, up, 3, [2, gap[1]]) : []), ...(gap[2] ? bricks('z', 7, up, 3, [2, gap[2]]) : []), ...(gap[3] ? bricks('x', 3, up, 7, [2, gap[3]]) : []),
+];
+/** the battlement that goes round the top of one */
+const crown = (up: number, colour: string): Brick[] => [lay('castle/20_l606600', 0, up, 4, colour, 0), lay('castle/20_l606600', 0, up, 0, colour, 2)];
+/** what fills the inside of a tower, four studs square and so many courses high */
+const core = (x: number, up: number, z: number, high: number): Brick[] => [0, 2].flatMap((a) => [0, 2].flatMap((b) => [
+  ...upTo(Math.floor(high / 3)).map((i) => lay('basic/28_l3014500', x + a, up + 9 * i, z + b, BEAM)),
+  ...upTo(high % 3).map((i) => lay('basic/26_l300300', x + a, up + 9 * Math.floor(high / 3) + 3 * i, z + b, BEAM)),
+]));
+/** the dark stone of the tower */
+const d = (i: number): string => ['#7f7f7d', '#8c8c89', '#73736f'][i % 3];
+/** which sides of a course are left open, for the door and the windows */
+const OPEN: Readonly<Record<number, readonly number[]>> = { 0: [3], 1: [3], 2: [3, 1], 3: [3, 1], 4: [3, 1], 6: [2, 3], 7: [2, 3], 8: [2, 3], 10: [1], 11: [1], 12: [1] };
+/** A tower for ravens: slim and eight-sided, eight studs across, with a loft on top of it that is open to all sides, under its own roof. */
+export const RAVEN_TOWER: Build = { unit: UNIT, of: [
+  ...upTo(14).flatMap((i) => eight(3 * i, i % 4 === 3 ? '#a9a59b' : d(i), [0, 1, 2, 3].map((k) => (OPEN[i]?.includes(k) ? null : d(i + k))))),
+  ...[3, 4].map((x) => board(x, 0, 7, x % 2 ? w(0) : w(2))),
+  lay(WINDOW, 0, 6, 3, WHITE), ...plates('z', 0, 14, 3, [2, WHITE]), lay(WINDOW, 7, 18, 3, WHITE), ...plates('z', 7, 26, 3, [2, WHITE]), lay(WINDOW, 3, 18, 7, WHITE, 1), ...plates('x', 3, 26, 7, [2, WHITE]), lay(WINDOW, 0, 30, 3, WHITE), ...plates('z', 0, 38, 3, [2, WHITE]),
+  ...[0, 4].map((x) => lay('slim/38_l303500', x, 42, 0, BEAM)), ...crown(43, '#a9a59b'),
+  // (filled, that nobody is caught in it when it goes up: testing/traps.ts)
+  ...core(2, 0, 2, 14),
+  // the loft: a floor on four posts, open to all sides, under its roof
+  ...[2, 5].flatMap((x) => [2, 5].map((z) => lay('basic/02_l245300', x, 43, z, BEAM))), lay('basic/28_l3014500', 3, 43, 3, BEAM), ...[52, 55].map((up) => lay('basic/26_l300300', 3, up, 3, BEAM)), lay('slim/34_l303100', 2, 58, 2, w(0)),
+  ...[2, 5].flatMap((x) => [2, 5].flatMap((z) => post(x, 59, z, 3, BEAM))), ...[3].flatMap((x) => [2, 5].flatMap((z) => plates('x', x, 59, z, [2, HAY]))),
+  lay('slim/44_l395800', 1, 68, 1, BEAM),
+  ...([[0, 3], [3, 3], [3, 0], [0, 0]] as const).map(([a, b], t) => lay('wedge/46_l367500', 1 + a, 69, 1 + b, '#2f3b4c', t)),
+  ...([[0, 2], [2, 2], [2, 0], [0, 0]] as const).map(([a, b], t) => lay('wedge/28_l368500', 2 + a, 72, 2 + b, '#2f3b4c', t)), lay('cylindrical/02_l458900', 3, 81, 3, GOLD), lay('cylindrical/02_l458900', 4, 81, 4, GOLD),
+] };
+
 /** The mill's four sails, as they lie on the ground about their hub: a spar of plates and a lath beside it, and slats of white cloth on both. */
 const sail: readonly Brick[] = [
   ...plates('z', -0.5, 0, 1, [8, BEAM], [1, BEAM]), ...plates('z', 2.5, 0, 2, [8, BEAM]),
@@ -107,10 +139,12 @@ const spotsIn = (build: Build) => {
   const { bricks: [first] } = layOut(build), [{ at: [x0, , z0] }] = build.of, stud = STUD_UNITS * build.unit;
   return (x: number, up: number, z: number) => ({ x: (x - x0) * stud + first.x, y: up * PLATE_UNITS * build.unit, z: (z - z0) * stud + first.z });
 };
-const inMill = spotsIn(WINDMILL), inChapel = spotsIn(CHAPEL);
+const inMill = spotsIn(WINDMILL), inChapel = spotsIn(CHAPEL), inTower = spotsIn(RAVEN_TOWER);
 /** where the door of each is, in its front, at half a man's height */
 export const MILL_DOOR = inMill(6, 4.5, 10), CHAPEL_DOOR = inChapel(5, 4.5, 14);
 /** ...and the end of the mill's axle, which the hub of its sails is on */
 export const MILL_AXLE = inMill(6, 42.5, 13);
 /** ...and what the bell of the chapel hangs from, under the floor of its spire. The bell itself swings (components/world/Chapel.tsx) */
 export const CHAPEL_BELL = inChapel(5, 46, 13);
+/** where ravens sit in their loft: on its floor, at its corners between the posts */
+export const PERCHES = [[4, 2.6], [2.6, 4], [5.4, 4]].map(([x, z]) => inTower(x, z < 3 ? 60 : 59, z));

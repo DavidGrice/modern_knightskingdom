@@ -20,10 +20,11 @@ import { defenderMaxHp, defenderStrike } from './defenders';
 import { difficultyState } from './difficulty';
 import { defenderFighter, garrisonFight, raidFighters, type Fighter } from './garrisonBalance';
 import { worldEnv } from './env';
-import { garrisonOf, HOLDS_FOR, isFree, isWounded } from './garrisons';
+import { freed, garrisonOf, HOLDS_FOR, isFree, isWounded } from './garrisons';
 import { hideoutOf, hideoutPressure, pressureShare, raidersCalled, type RaidSource } from './hideouts';
 import { infirmaryIn } from './infirmary';
 import { settlementRaidSource } from './settlementRaid';
+import { hasRavenTower, helpComes } from './ravenTower';
 import { useGameStore, type GameState } from './store/gameStore';
 import type { Raven, Villager } from './types';
 
@@ -36,7 +37,7 @@ const FEWEST = 1, STRONGEST = 4;
 /** the wounded are fit again after so many days, and one sooner where there is an infirmary */
 const HEALS_IN = 2;
 
-type Realm = Pick<GameState, 'settlements' | 'villagers' | 'buildings' | 'chronicle' | 'pieces' | 'gifts' | 'hideouts' | 'allegiance' | 'war' | 'destination'>;
+type Realm = Pick<GameState, 'settlements' | 'villagers' | 'buildings' | 'chronicle' | 'pieces' | 'gifts' | 'hideouts' | 'allegiance' | 'war' | 'destination' | 'landmarks'>;
 type Threat = Parameters<typeof raidFighters>[1];
 
 /** A guard as a fight without the player reckons him: with all that the great hall, his weapon and what he wears do. A wounded one
@@ -93,6 +94,12 @@ export function newDay(st: Realm, day: number, now: number, threat: Threat): New
   for (const [world, s] of Object.entries(st.settlements)) {
     if (s.raidedOn === undefined) { settlements[world] = { ...s, raidedOn: day }; isNew = true; continue; }
     if (s.lost || world === st.destination) continue;
+    if (s.siege && helpComes(st.landmarks, world, day)) {
+      settlements[world] = freed(s, day, now);
+      out.ravens.push({ kind: 'relieved', world, name: raidersCalled(s.siege, st.hideouts) });
+      isNew = true;
+      continue;
+    }
     if (s.siege) {
       const { house, band } = s.siege, name = raidersCalled({ house, band }, st.hideouts), left = HOLDS_FOR - (day - s.siege.day);
       isNew = true;
@@ -105,7 +112,12 @@ export function newDay(st: Realm, day: number, now: number, threat: Threat): New
       continue;
     }
     const source = attackerOn(st, world, day);
-    if (!source) continue;
+    if (!source) {
+      // (with a tower for them at home the ravens know a day before)
+      const next = hasRavenTower(st.buildings) && attackerOn(st, world, day + 1);
+      if (next) { out.ravens.push({ kind: 'coming', world, name: raidersCalled(next, st.hideouts) }); isNew = true; }
+      continue;
+    }
     isNew = true;
     const name = raidersCalled(source, st.hideouts), how = fightAway(st, world, source, day, threat);
     settlements[world] = { ...s, raidedOn: day, ...(how === 'lost' && { siege: { day, at: now, house: source.house, band: source.band } }) };

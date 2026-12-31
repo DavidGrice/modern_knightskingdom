@@ -5,11 +5,11 @@ import { falling } from '@/testing/bricks';
 import { trapsIn } from '@/testing/traps';
 import { STUD_UNITS, layOut, type Build } from './builds';
 import { BUILDABLE_BY_ID } from './buildables';
-import { CHAPEL, CHAPEL_BELL, CHAPEL_DOOR, MILL_AXLE, MILL_DOOR, MILLSTONES, SAILS, WINDMILL } from './landmarkBuilds';
+import { CHAPEL, CHAPEL_BELL, CHAPEL_DOOR, MILL_AXLE, MILL_DOOR, MILLSTONES, RAVEN_TOWER, SAILS, WINDMILL } from './landmarkBuilds';
 import { drawnAt } from './modelSizes';
 import { modelShape, shapeOf, turned, type Block } from './shapes';
 
-const PIECES: Record<string, Build> = { windmill: WINDMILL, chapel: CHAPEL };
+const PIECES: Record<string, Build> = { windmill: WINDMILL, chapel: CHAPEL, raven_tower: RAVEN_TOWER };
 const ALL: Record<string, Build> = { ...PIECES, sails: SAILS, millstones: MILLSTONES };
 
 /** The bricks that are in one another, by what is solid of each: a corner of a tower goes round what fills it, and a battlement

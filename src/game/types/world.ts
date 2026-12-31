@@ -376,7 +376,7 @@ export interface War {
 }
 
 /** what a raven can bring word of: how each is told is in data/ravens.ts */
-export type RavenKind = 'placeWon' | 'placeLost' | 'settler' | 'caravan' | 'held' | 'pressed' | 'besieged' | 'lastDay' | 'fallen' | 'outlawsGrow' | 'outlawsRam';
+export type RavenKind = 'coming' | 'relieved' | 'placeWon' | 'placeLost' | 'settler' | 'caravan' | 'held' | 'pressed' | 'besieged' | 'lastDay' | 'fallen' | 'outlawsGrow' | 'outlawsRam';
 /** Word that a raven has brought from somewhere the player was not (game/data/ravens.ts): SaveGame.ravens */
 export interface Raven {
   kind: RavenKind;

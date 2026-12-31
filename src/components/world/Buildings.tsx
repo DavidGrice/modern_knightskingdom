@@ -28,6 +28,7 @@ import LitWindows, { glowOf, somebodyIn } from './LitWindows';
 import { Jail, Opening, Quintain } from './MovingPieces';
 import Piece from './Piece';
 import { WeaponRail } from './Rail';
+import RavenTower from './RavenTower';
 import Torch from './Torch';
 import { useWorldFrame } from './useWorldFrame';
 import Windmill from './Windmill';
@@ -44,6 +45,7 @@ const OWN: Readonly<Record<string, (b: PlacedBuilding) => ReactNode>> = {
   campfire: () => <Campfire />,
   forge: () => <Smithy />,
   chapel: (b) => <Chapel {...b} />,
+  raven_tower: () => <RavenTower />,
   windmill: ({ id }) => <Windmill id={id} />,
   torch: () => <Torch />,
   market_stall: () => <MarketStall />,
