@@ -58,6 +58,12 @@ describe('what stood on a piece that goes', () => {
     for (const [i, b] of game().buildings.entries()) expect(b, b.id).toBe(others[i]);
   });
 
+  it('comes down through a wall that it only crosses, though it stood up on that in an old save', () => {
+    stand(at('wall', 'mc006', 0, 10), at('across', 'mc006', 3, 10, WALL, { rot: 1 }), at('on it', 'barrel', 3, 7, 2 * WALL), at('other', 'mc006', 0, 18));
+    game().removeBuilding('wall');
+    expect(heights()).toEqual({ across: 0, 'on it': of(WALL), other: 0 });
+  });
+
   it('is held by a ruin and by a site as by a finished piece', () => {
     pile();
     game().damageBuilding('wall', 1e6, undefined, true);

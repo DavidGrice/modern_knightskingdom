@@ -58,18 +58,19 @@ export function settled(
   const typeOf = (b: PlacedBuilding) => buildingBase(b, hp[b.id]);
   const footOf = (b: PlacedBuilding) => b.y ?? 0, topOf = (b: PlacedBuilding) => footOf(b) + heightOf(typeOf(b));
   const under = (a: PlacedBuilding, b: PlacedBuilding) => (a.world ?? null) === (b.world ?? null)
-    && footprintsMeet(a, sizeFor(typeOf(a), a.rot), b, sizeFor(typeOf(b), b.rot)) && !crossing(a, b);
+    && footprintsMeet(a, sizeFor(typeOf(a), a.rot), b, sizeFor(typeOf(b), b.rot));
   const stoodOn = (b: PlacedBuilding, a: PlacedBuilding) => Math.abs(topOf(a) - footOf(b)) <= SAME && under(a, b);
 
   const fell = new Map<PlacedBuilding, PlacedBuilding>();
   // the lowest first, so that whatever a piece may come to rest on has come down before it
   for (const b of [...pieces].sort((a, c) => footOf(a) - footOf(c))) {
-    const lost = gone.filter((a) => stoodOn(b, a));
-    if (!lost.length && ![...fell.keys()].some((a) => stoodOn(b, a))) continue;
+    const lost = [...gone.filter((a) => stoodOn(b, a)), ...[...fell].flatMap(([a, now]) => (stoodOn(b, a) ? now : []))];
+    if (!lost.length) continue;
     const others = pieces.filter((a) => a !== b && footOf(a) < footOf(b) - SAME && under(a, b));
     if (others.some((a) => !fell.has(a) && topOf(a) >= footOf(b) - SAME)) continue; // something else holds it
-    const floor = lost.length ? Math.min(footOf(b), ground(b, Math.min(...lost.map(footOf)))) : -Infinity;
-    const y = Math.max(floor, ...others.map((a) => topOf(fell.get(a) ?? a)));
+    const floor = Math.min(footOf(b), ground(b, Math.min(...lost.map(footOf))));
+    // (it may stand up on one that it would only cross if it were laid now; coming down, it comes down through that)
+    const y = Math.max(floor, ...others.filter((a) => !crossing(a, b)).map((a) => topOf(fell.get(a) ?? a)));
     if (footOf(b) - y > SAME) fell.set(b, { ...b, y });
   }
   return fell.size ? pieces.map((b) => fell.get(b) ?? b) : pieces;

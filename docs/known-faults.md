@@ -51,7 +51,6 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 - The Springboard stands still. Of the small doors and windows only the Barred Door and the Window open. (`lib/movingParts.ts`, `types/world.ts`)
 - The bridge of the Drawbridge Front stays half raised and cannot be let down, so nobody can walk in, though there is an opening behind it. (`lib/movingParts.ts`, `types/world.ts`)
 - A roof or a wall that was laid low over an older forge or market stall is now pierced by it: both are higher since they are laid of bricks. (`data/workBuilds.ts`)
-- A castle wall laid crosswise over the end of another goes up on top of it, and leaves a way in under it, though your walls are said to be closed. Palisades no longer do that. (`slices/buildSlice.ts`, `buildables/footprints.ts`)
 - On land claimed at an outlaw stronghold you can build inside the band's walls. (`slices/buildSlice.ts`)
 - The list of workshop sets opens only when you look above the workbench, and once a set is laid out you cannot open the list or clear the bench. (`interaction/findTarget.ts`)
 - Prompts for a site, a cart, a horse, a door or a window that stands high up appear only when you look down. (`interaction/findTarget.ts`)

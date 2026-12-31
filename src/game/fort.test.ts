@@ -65,6 +65,23 @@ describe('the walls are closed', () => {
     expect(closed(diamond.slice(1))).toBe(false);
   });
 
+  it('at a corner where two of them are laid crosswise, the one over the end of the other', () => {
+    // (each is as deep as its walk hangs out, so they are laid two by two over one another's ends)
+    const sides: [number, number, 0 | 1][] = [[0, -3, 0], [0, 3, 0], [-3, 0, 1], [3, 0, 1]];
+    for (const type of [WALL, 'stonewall', 'mc005']) {
+      useGameStore.setState({ buildings: [] });
+      for (const [x, z, rot] of sides) {
+        const { y, valid } = game().evalPlacement(type, x, z, rot);
+        expect([y, valid], `${type} ${x}, ${z}`).toEqual([0, true]);
+        useGameStore.setState({ buildings: [...game().buildings, piece(type, x, z, { rot, y })] });
+      }
+      expect(closed(game().buildings), type).toBe(true);
+    }
+    // a second course goes on the first as ever, and a wall of stakes on both
+    expect(game().evalPlacement(WALL, 0, -3, 0).y).toBeCloseTo(heightOf('mc005'), 6);
+    expect(game().evalPlacement('palisade', 0, -3, 1).y).toBeCloseTo(heightOf('mc005'), 6);
+  });
+
   it('nor by one that stands up on others, with a way in under it', () => {
     const [north, ...others] = ring(0, 0);
     expect(closed([{ ...north, y: heightOf(WALL) }, ...others])).toBe(false);

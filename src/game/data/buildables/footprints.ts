@@ -22,11 +22,13 @@ export const footprintsMeet = (a: { x: number; z: number }, [aw, ad]: Ground, b:
   Math.abs(a.x - b.x) < (aw + bw) / 2 - 0.02 && Math.abs(a.z - b.z) < (ad + bd) / 2 - 0.02
 );
 
-/** Whether two pieces only run through each other: two walls of stakes, laid crosswise. Neither can be stood on the other then,
- *  where most of it would hang in the air with a way in under it: both stand on the ground, and close the corner. */
-export const crossing = (a: { type: string; rot: number }, b: { type: string; rot: number }): boolean => (
-  (a.rot + b.rot) % 2 === 1 && !!BUILDABLE_BY_ID[a.type]?.crosses && !!BUILDABLE_BY_ID[b.type]?.crosses
-);
+/** Whether two pieces only run through each other: two walls of stakes, or two runs of castle wall, laid crosswise. Neither can
+ *  be stood on the other then, where most of it would hang in the air with a way in under it: both stand on the ground, and
+ *  close the corner. */
+export const crossing = (a: { type: string; rot: number }, b: { type: string; rot: number }): boolean => {
+  const one = BUILDABLE_BY_ID[a.type], other = BUILDABLE_BY_ID[b.type];
+  return (a.rot + b.rot) % 2 === 1 && ((!!one?.crosses && !!other?.crosses) || (!!one?.onItsStone && !!other?.onItsStone));
+};
 
 /** how tall it stands, unscaled */
 export function heightOf(type: string): number {
