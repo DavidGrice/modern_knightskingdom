@@ -193,6 +193,11 @@ export const TOPICS: Readonly<Record<string, (l: Life) => Saying[]>> = {
     saying('I climbed up to the loft once. The ravens were very polite, and I came down without my hat.', 'Shall I ask for it back?', 'Leave it to them. There is hay in it by now, and somebody is asleep.', 'raven'),
   ] : []),
 
+  scribe: ({ has }) => (has('scribes_house') ? [
+    saying('Everything that happens here is written down now. I have begun to stand up straighter.', 'Is it about you?', 'Not yet. But the page for tomorrow is still empty.', 'quill'),
+    saying('I had somebody read me the chronicle. It is all true, but I remember more shouting.', 'Shall I have that put in?', 'Leave it as it is. My children are going to read it.', 'book'),
+  ] : []),
+
   windmill: ({ has }) => (has('windmill') ? [
     saying('I watched the sails of the mill until I was giddy. Now I know how the wheat feels.', 'Sit down for a while.', 'I did. The ground went on turning, but slowly, out of politeness.', 'wheat'),
     saying('Since we have the mill there are two loaves where there was one. I have checked it. I ate both.', 'Leave some for the others.', 'There are always more. That is the wonderful thing about two.', 'bread'),

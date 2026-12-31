@@ -17,7 +17,7 @@ import { GATE, GATEHOUSE, just, layOut, type Build } from '../builds';
 import { CAMPFIRE } from '../campBuilds';
 import { HUT, INFIRMARY, LONG_TABLE, PALISADE, STABLE, STOCKPILE, STOREHOUSE, TAVERN } from '../farmBuilds';
 import { BED, railOf } from '../hallBuilds';
-import { CHAPEL, LION_GATE, RAVEN_TOWER, WINDMILL } from '../landmarkBuilds';
+import { CHAPEL, LION_GATE, RAVEN_TOWER, SCRIBES_HOUSE, WINDMILL } from '../landmarkBuilds';
 import { fieldAt, MARKET_STALL, SMITHY } from '../workBuilds';
 import { drawnAt, fileOf, pictureOf, urlOf, type ModelFile } from '../modelSizes';
 import { GRID, STUD } from './region';
@@ -115,6 +115,13 @@ const CRAFTED: Buildable[] = [
     category: 'essentials', snap: GRID, stackable: false,
     cost: { wood: 6, plank: 14, stone: 32 }, buildXp: 90,
     requiresUnlock: 'mining',
+  },
+  {
+    // where the chronicle is read, and where more of it is kept (game/chronicle.ts)
+    id: 'scribes_house', name: "Scribe's House", mark: 'quill', ...built(SCRIBES_HOUSE),
+    category: 'essentials', snap: GRID, stackable: false,
+    cost: { wood: 8, plank: 16, stone: 8 }, buildXp: 55,
+    requiresUnlock: 'building2',
   },
   {
     // where villagers bring what they have gathered (the middle of the homestead, as long as none is built)

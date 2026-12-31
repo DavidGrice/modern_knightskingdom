@@ -1,10 +1,15 @@
 // What has happened in the player's realm: the list in their save (SaveGame.chronicle), oldest first. The store's
 // `recordEvent` writes it, the Chronicle shows it, and whoever talks of the news asks here (`newsIn`). How each kind of
 // happening is told, by whomever, is in data/happenings.ts.
-import type { Happening } from './types';
+import { standsIn } from './standing';
+import type { Happening, PlacedBuilding } from './types';
 
-/** so many are kept; the oldest go */
-export const REMEMBERED = 40;
+/** so many are kept, and so many where somebody writes them down in a house for it at home; the oldest go */
+export const REMEMBERED = 40, WRITTEN_DOWN = 200;
+/** (what was written down while there was such a house is not forgotten without one) */
+export const keepsOf = (list: readonly Happening[], buildings: readonly PlacedBuilding[]): number => (
+  standsIn(buildings, 'scribes_house') ? WRITTEN_DOWN : Math.min(WRITTEN_DOWN, Math.max(REMEMBERED, list.length))
+);
 /** what is older than this is no news any more (days) */
 const NEWS_FOR = 3;
 
@@ -17,10 +22,10 @@ const goesWith = (list: readonly Happening[], { kind, day, name }: Happening): H
 );
 
 /** ...with one more */
-export function remember(list: readonly Happening[], happened: Happening): Happening[] {
+export function remember(list: readonly Happening[], happened: Happening, most = REMEMBERED): Happening[] {
   const same = goesWith(list, happened);
   if (same) return list.map((h) => (h === same ? { ...h, count: (h.count ?? 1) + (happened.count ?? 1) } : h));
-  return [...list, happened].slice(-REMEMBERED);
+  return [...list, happened].slice(-most);
 }
 
 /** what of it is news today, the last first */

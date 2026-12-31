@@ -5,11 +5,13 @@ import { falling } from '@/testing/bricks';
 import { trapsIn } from '@/testing/traps';
 import { STUD_UNITS, layOut, type Build } from './builds';
 import { BUILDABLE_BY_ID } from './buildables';
-import { CHAPEL, CHAPEL_BELL, CHAPEL_DOOR, LION_GATE, MILL_AXLE, MILL_DOOR, MILLSTONES, RAVEN_TOWER, SAILS, WINDMILL } from './landmarkBuilds';
+import { CHAPEL, CHAPEL_BELL, CHAPEL_DOOR, LION_GATE, MILL_AXLE, MILL_DOOR, MILLSTONES, RAVEN_TOWER, SAILS, SCRIBES_HOUSE, WINDMILL } from './landmarkBuilds';
 import { drawnAt } from './modelSizes';
+import { frameOf } from '@/game/playerPhysics/body';
+import { roomFor, solidAt } from '../solidGeometry';
 import { modelShape, shapeOf, turned, type Block } from './shapes';
 
-const PIECES: Record<string, Build> = { windmill: WINDMILL, chapel: CHAPEL, raven_tower: RAVEN_TOWER, lion_gate: LION_GATE };
+const PIECES: Record<string, Build> = { windmill: WINDMILL, chapel: CHAPEL, raven_tower: RAVEN_TOWER, lion_gate: LION_GATE, scribes_house: SCRIBES_HOUSE };
 const ALL: Record<string, Build> = { ...PIECES, sails: SAILS, millstones: MILLSTONES };
 
 /** The bricks that are in one another, by what is solid of each: a corner of a tower goes round what fills it, and a battlement
@@ -63,6 +65,13 @@ it('has the bell of the chapel hang in the open under its spire, with room to sw
     y0 < CHAPEL_BELL.y - 0.02 && y1 > CHAPEL_BELL.y - 1.2 && x1 > CHAPEL_BELL.x - 0.3 && x0 < CHAPEL_BELL.x + 0.3 && z1 > CHAPEL_BELL.z - 0.2 && z0 < CHAPEL_BELL.z + 0.2
   ));
   expect(round).toEqual([]);
+});
+
+it("lets one walk into the scribe's house up to the desk, under the arch", () => {
+  const { size: [, , deep] } = BUILDABLE_BY_ID.scribes_house, solids = [solidAt(shapeOf('scribes_house'), { x: 0, z: 0 })];
+  const { r, tall, step } = frameOf(false), desk = -0.35; // (the desk's front edge; a body stops its own width before it)
+  for (let z = deep / 2 + 0.5; z > desk + r + 0.05; z -= 0.05) expect([z, roomFor(solids, [], 0, z, { r, low: step, high: tall })]).toEqual([z, true]);
+  expect(roomFor(solids, [], 0, desk - 0.4, { r, low: step, high: tall })).toBe(false);
 });
 
 describe('the windmill', () => {

@@ -137,6 +137,25 @@ export const LION_GATE: Build = { unit: 10 / (26 * STUD_UNITS), of: [
   ...GATE.of.map((frame) => ({ ...frame, at: [13, 0, 4] as const })), ...turnedAbout([...lionTower(0), ...lionTower(18)], 26, 8),
 ] };
 
+/** A house for whoever writes the chronicle: one room, open to the front under a wide arch, with books along the back wall and the desk
+ *  between them where the chronicle lies. */
+export const SCRIBES_HOUSE: Build = { unit: UNIT, of: [
+  ...upTo(6).flatMap((i) => [
+    ...[0, 11].flatMap((x) => (i > 1 && i < 5 ? [...post(x, 3 * i, 1, 1, BEAM), ...bricks('z', x, 3 * i, 2, [2, DAUB]), ...bricks('z', x, 3 * i, 6, [2, DAUB]), ...post(x, 3 * i, 8, 1, BEAM)] : i < 2 ? bricks('z', x, 3 * i, 1, i ? [2, s(1)] : [6, s(0)], i ? [6, s(2)] : [2, s(1)]) : bricks('z', x, 3 * i, 1, [8, BEAM]))),
+    ...bricks('x', 1, 3 * i, 1, [4, i < 2 ? s(i) : DAUB], [6, i < 2 ? s(i + 1) : DAUB]),
+  ]),
+  ...[0, 11].flatMap((x) => [lay(WINDOW, x, 6, 4, WHITE), ...plates('z', x, 14, 4, [2, BEAM])]),
+  // the arch: two halves
+  ...[1, 10].flatMap((x) => post(x, 0, 8, 2, s(x))), lay('arches/06_l233900', 1, 6, 8, '#c4bfb1', 1), lay('arches/06_l233900', 6, 6, 8, '#c4bfb1', 3),
+  // cupboards against the back wall, books on them, and between them the desk where the chronicle lies open
+  ...[1.5, 7.5].flatMap((x) => [0, 6].map((up) => lay('windows_doors/14_l453201', x, up, 2.1, WOOD[2], 1))),
+  ...[2, 3, 8, 9].map((x, i) => lay('basic/00_l300500', x, 12, 2.6, ['#8c2a26', '#1c3fa8', '#3d5c33', '#d9a92e'][i])),
+  ...[0, 3].map((up) => lay('basic/26_l300300', 5, up, 2, WOOD[1])), lay('slim/14_l302200', 5, 6, 2, WOOD[0]), lay('tiles/10_l306800', 5, 7, 2, WHITE),
+  // the gables and the roof
+  ...[0, 11].flatMap((x) => bricks('z', x, 18, 3, [4, DAUB])),
+  ...upTo(3).flatMap((k) => [...upTo(2).flatMap((i) => [lay('wedge/50_l329700', 4 * k, 18 + 3 * i, 2 * i, '#3d6b5c', 1), lay('wedge/50_l329700', 4 * k, 18 + 3 * i, 7 - 2 * i, '#3d6b5c', 3)]), lay('wedge/42_l329900', 4 * k, 24, 4, '#3d6b5c', 1)]),
+] };
+
 /** The mill's four sails, as they lie on the ground about their hub: a spar of plates and a lath beside it, and slats of white cloth on both. */
 const sail: readonly Brick[] = [
   ...plates('z', -0.5, 0, 1, [8, BEAM], [1, BEAM]), ...plates('z', 2.5, 0, 2, [8, BEAM]),

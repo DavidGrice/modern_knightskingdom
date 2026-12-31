@@ -877,6 +877,10 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
         : { id: 'ravens', kind: 'lore', duration: 0, actionable: true, once: true, label: 'Ask what the ravens have brought' }, reachRangeFor(b.type, b.rot));
       continue;
     }
+    if (b.type === 'scribes_house') {
+      consider(b.x, b.z, 1.2, { id: 'chronicle', kind: 'lore', duration: 0, actionable: true, once: true, label: 'Read your chronicle' }, reachRangeFor(b.type, b.rot));
+      continue;
+    }
     if (b.type === 'bed') {
       const night = worldEnv.night > 0.45;
       consider(b.x, b.z, 0.6, {

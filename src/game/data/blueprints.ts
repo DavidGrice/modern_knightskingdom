@@ -39,6 +39,25 @@ export const STARTER_BLUEPRINTS: Blueprint[] = [
       { type: 'stonewall', dx: 0, dz: 6, rot: 1 },
     ],
   },
+  {
+    id: 'bp_tourney_yard',
+    name: 'Tourney Yard',
+    starter: true,
+    pieces: [
+      // the stand of honour at the back, the bridge two duel on and the quintain in the yard before it
+      { type: 'gen_oc6095b4', dx: 0, dz: -6, rot: 0 },
+      { type: 'gen_oc6095b5', dx: -6, dz: 1, rot: 0 },
+      { type: 'quintain', dx: 6, dz: 1, rot: 0 },
+      ...[-5.6, 5.6].map((dx) => ({ type: 'banner', dx, dz: -6.6, rot: 0 as const })),
+      { type: 'long_table', dx: -9.6, dz: -5.4, rot: 0 },
+      { type: 'market_stall', dx: 9.6, dz: -5.6, rot: 0 },
+      // a fence round the front and its corners, open in the middle between two torches
+      ...[-9.8, -7, -4.2, 4.2, 7, 9.8].map((dx) => ({ type: 'fence', dx, dz: 6, rot: 0 as const })),
+      ...[-11.4, 11.4].flatMap((dx) => [1.6, 4.4].map((dz) => ({ type: 'fence', dx, dz, rot: 1 as const }))),
+      ...[-2.4, 2.4].map((dx) => ({ type: 'torch', dx, dz: 6, rot: 0 as const })),
+      ...[-11.4, 11.4].map((dx) => ({ type: 'torch', dx, dz: -1.2, rot: 0 as const })),
+    ],
+  },
 ];
 
 export const STARTER_BLUEPRINT_BY_ID: Record<string, Blueprint> =

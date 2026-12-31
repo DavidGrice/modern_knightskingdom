@@ -1,5 +1,5 @@
 // The store's chronicle slice: what happens in the realm is written down here, with its day (SaveGame.chronicle).
-import { remember } from '../../chronicle';
+import { keepsOf, remember } from '../../chronicle';
 import { worldEnv } from '../../env';
 import type { HappeningKind } from '../../types';
 import { sharedActions } from './shared';
@@ -15,7 +15,8 @@ export const createChronicleSlice: SliceCreator<ChronicleSlice> = (set, get) => 
   const { bumpQuestCounters } = sharedActions(set, get);
   return {
     recordEvent: (kind, name, count) => {
-      set({ chronicle: remember(get().chronicle, { kind, day: worldEnv.dayCount, name, count }), dirty: true });
+      const { chronicle, buildings } = get();
+      set({ chronicle: remember(chronicle, { kind, day: worldEnv.dayCount, name, count }, keepsOf(chronicle, buildings)), dirty: true });
       bumpQuestCounters('event', name ? `${kind}:${name}` : kind, 1);
     },
   };

@@ -589,7 +589,7 @@ While it was built, the colors, the bull, the cloud with its bolts, the fog and 
 - [ ] Beat Cedric: within half a minute the cloud thins out and a plain gray day is left. When he escapes, it comes back.
 - [ ] The frame rate in the valley and at home, on "Performance" too, is as it was.
 
-## 28. New buildings: the windmill, the chapel, the ravens' tower and the Lion Gate
+## 28. New buildings: the windmill, the chapel, the ravens' tower, the Lion Gate, the scribe's house and a tourney yard
 
 From `claude/new-buildings`. You chose all six from the catalog's page. None of them has been seen in a browser yet: how they look is known only from drawings made of the same bricks.
 
@@ -632,6 +632,19 @@ const s = __kk.getState(); __kk.setState({ unlocks: [...new Set([...s.unlocks, '
 - [ ] Every guard on it adds to the warning before a raid, as one on a Watch Tower does.
 - [ ] In a raid with a ram: the ram needs about sixteen blows before it breaks open, where any other gate bursts at the first. The gate can be repaired afterwards.
 - [ ] Take the gate away while guards are posted on it: they walk round the homestead again.
+
+**The Scribe's House** (Essentials; 8 wood, 16 planks, 8 stone; learned with "Cozy Beginnings").
+
+- [ ] It is open to the front under a wide arch. One walks in up to the desk between the two bookcases, where the chronicle lies open.
+- [ ] E at the house, "Read your chronicle", opens the chronicle straight away.
+- [ ] While it stands, the chronicle keeps the last two hundred things that happened instead of the last forty. What was written down there stays when the house is taken away.
+- [ ] Two of the villagers' talks are about it.
+
+**The Tourney Yard** (Build, blueprints, beside the Rival Gatehouse). 21 pieces placed at once: a stand of honour, the bridge two duel on, a quintain, two banners, a long table, a market stall, and a fence with four torches. It costs 14 wood, 39 planks, 17 stone and 2 flowers together, and needs "Stone Age", "Cozy Beginnings" and "Forge Ahead".
+
+- [ ] The outline shows the whole yard, about 25 by 14 metres. It turns with the turning key, and is red as long as one piece cannot stand.
+- [ ] Nothing in it stands in anything else, and one walks in between the two torches at the front, round the quintain and over the bridge.
+- [ ] Undo takes all 21 away at once and gives the materials back.
 
 ## Mended while testing
 

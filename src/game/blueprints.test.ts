@@ -161,6 +161,16 @@ describe('what a blueprint leaves out', () => {
 });
 
 describe('a stamp', () => {
+  it('of any starter can be laid whole on open ground, turned any way', () => {
+    for (const { id, pieces } of STARTER_BLUEPRINTS) for (const rot of ROTS) {
+      stand();
+      game().addItems({ flowers: 10 }, 'grant');
+      expect([id, rot, game().evalBlueprintPlacement(id, -12, -12, rot).pieces.filter((p) => !p.valid || p.y).map((p) => p.type)]).toEqual([id, rot, []]);
+      expect(game().placeBlueprintAt(id, -12, -12, rot)).toBe(true);
+      expect(game().buildings).toHaveLength(pieces.length);
+    }
+  });
+
   it('is refused whole where one of its pieces cannot stand, or is not unlocked, and costs what all of them cost', () => {
     const [gatehouse] = STARTER_BLUEPRINTS;
     const ev = () => game().evalBlueprintPlacement(gatehouse.id, 0, 0, 0);
