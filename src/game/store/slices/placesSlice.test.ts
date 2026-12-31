@@ -5,7 +5,7 @@ import { begin, game } from '@/testing/session';
 import { jewelItem } from '../../crafting/jewels';
 import { GROWS_FOR, looseIn } from '../../deeps/loose';
 import { worldEnv } from '../../env';
-import { THANKS } from './placesSlice';
+import { STAKES, THANKS } from './placesSlice';
 
 const said: string[] = [];
 const has = (item: keyof ReturnType<typeof game>['inventory']) => game().inventory[item] ?? 0;
@@ -55,16 +55,49 @@ describe('a loose jewel', () => {
   });
 });
 
+describe('a game against Old Wystan', () => {
+  const plays = (side: 'white' | 'black', against: 'page' | 'squire' | 'knight', winner: 'white' | 'black' | null) => { game().beginChess(side, against); game().endChess(winner); };
+  const inChronicle = () => game().chronicle.filter(({ kind }) => kind === 'chessWon').length;
+
+  it('earns his purse the first time he is beaten at each strength, and is written down the first time of all', () => {
+    const before = has('gold');
+    plays('white', 'squire', 'white');
+    expect([has('gold') - before, inChronicle(), said.at(-1)]).toEqual([STAKES.squire, 1, 'You beat Old Wystan, who played like a squire! He gives you 40 gold.']);
+    plays('black', 'squire', 'black');
+    expect([has('gold') - before, inChronicle(), said.at(-1)]).toEqual([STAKES.squire, 1, 'You beat Old Wystan, who played like a squire!']);
+    plays('black', 'knight', 'black');
+    expect([has('gold') - before, inChronicle(), game().places.beaten]).toEqual([STAKES.squire + STAKES.knight, 1, ['squire', 'knight']]);
+  });
+
+  it('earns nothing if it is lost or drawn, and one that was never begun is no game', () => {
+    const before = has('gold');
+    plays('white', 'page', 'black');
+    plays('white', 'page', null);
+    expect(said).toEqual(['Old Wystan has won the game of chess.', 'The game of chess is a draw.']);
+    game().endChess('white');
+    game().keepChess('e2e4');
+    expect([has('gold') - before, said.length, game().places.chess, game().places.beaten]).toEqual([0, 2, null, []]);
+  });
+});
+
 it('is all remembered in the save, and a save from before there was any of it knows of nothing', () => {
   game().findKing(6);
   game().takeThanks();
   game().digJewel('ruby');
-  const save = JSON.parse(JSON.stringify(game().toSave())), places = { maze: 6, thanked: 6, dug: { ruby: 6 } };
+  game().beginChess('white', 'page');
+  game().endChess('white');
+  game().beginChess('black', 'knight');
+  game().keepChess('e2e4');
+  const save = JSON.parse(JSON.stringify(game().toSave()));
+  const places = { maze: 6, thanked: 6, dug: { ruby: 6 }, chess: { side: 'black', against: 'knight', moves: 'e2e4' }, beaten: ['page'] };
   expect(save.places).toEqual(places);
   begin();
   game().loadFromSave(save);
   expect(game().places).toEqual(places);
   const { places: _, ...older } = save;
   game().loadFromSave(older);
-  expect(game().places).toEqual({ maze: -1, thanked: -1, dug: {} });
+  expect(game().places).toEqual({ maze: -1, thanked: -1, dug: {}, chess: null, beaten: [] });
+  // (and one from before there was chess, of no game of that)
+  game().loadFromSave({ ...save, places: { maze: 6, thanked: 6, dug: {} } });
+  expect(game().places).toEqual({ maze: 6, thanked: 6, dug: {}, chess: null, beaten: [] });
 });

@@ -1,6 +1,9 @@
 // The living chessboard in the Queen's Gardens: its thirty-two people, and the game they play there by themselves for as long as
 // somebody is in the gardens to see it. Nothing of that is kept. By night they sit down where they stand and sleep.
 //
+// Or it is the player's game against Old Wystan (`yours`; yours.ts has what is kept of it and what comes of it): then one side
+// waits for a move of the player's (`send`).
+//
 // What happens is one long act (`day`), stepped once a frame. Whoever has been taken, or only scratches his head, does that
 // beside it.
 import { audio } from '@/lib/audio';
@@ -23,6 +26,8 @@ const { origin } = WORLD_DESTINATION_BY_ID['queens-gardens'];
 /** the middle of the board in the world */
 export const BOARD_AT: Spot = { x: origin.x + BOARD.x * METRES.stud, z: origin.z + BOARD.z * METRES.stud };
 
+const OTHER: Readonly<Record<Side, Side>> = { white: 'black', black: 'white' };
+
 /** where the player is, from there */
 const playerAt = (): Spot => ({ x: playerState.x - BOARD_AT.x, z: playerState.z - BOARD_AT.z });
 
@@ -41,8 +46,8 @@ const SIDES: readonly Record<Side, Strength>[] = [{ white: 'squire', black: 'pag
 /** Nobody plays a lost game to the end: after so many moves of both the king gives it up who is so far behind (hundredths of a
  *  pawn), and after so many more everybody has had enough of it. */
 const LONG = 50, LOST = 900, ENOUGH = 130, EVEN = 250;
-/** seconds between one move and the next, and from the end of a game to the beginning of another */
-const REST = [1.2, 2.8] as const, AFTERWARDS = 4;
+/** seconds between one move and the next, in a game of the player's too, and from the end of a game to the beginning of another */
+const REST = [1.2, 2.8] as const, REST_YOURS = 0.4, AFTERWARDS = 4;
 
 /** it is night from here on, for those who play */
 const isNight = (): boolean => worldEnv.night > 0.5;
@@ -62,12 +67,28 @@ const POLITE = 1, INSISTS = 3, ROOMIER = 0.5;
 /** whoever thinks for longer than this will not come to an end (seconds) */
 const THINKS = 10;
 
+/** a game of the player's: on which side they are, and how well the other one plays */
+export interface Yours { side: Side; against: Strength }
+/** ...and who hears of it: that so much has been played, that they are to move now (`isFirst`: before anything has been played), and
+ *  that it is over */
+export interface Hears {
+  played(moves: string): void;
+  yourMove(match: Match): void;
+  ended(winner: Side | null): void;
+}
+
 export class Board implements Stage {
   readonly actors: readonly Actor[];
   readonly shots: Shot[] = [];
   match: Match;
   /** the game is over, and they are not back in their places yet for the next one: who has won it, if anybody has */
   over: { winner: Side | null } | null = null;
+  /** the player's game, from the moment they have asked for one */
+  yours: Yours | null;
+  /** the people still go to their places for it */
+  isBeginning = false;
+  private sent: string | null = null;
+  private hasGivenUp = false;
   private readonly by: ReadonlyMap<string, Actor>;
   private readonly day: Act;
   private besides: Act[] = [];
@@ -76,8 +97,9 @@ export class Board implements Stage {
   private untilFidget = 0;
   private asks = { held: 0, silent: 0, times: 0, x: 0, z: 0 };
 
-  constructor(private readonly thinker: Thinker = newThinker(), begun: string = pick(BEGUN)) {
+  constructor(private readonly thinker: Thinker = newThinker(), begun: string = pick(BEGUN), yours: Yours | null = null, private readonly hears?: Hears) {
     this.match = matchFrom(begun);
+    this.yours = yours;
     this.actors = this.match.men.map(({ id, side, kind, at }) => {
       const spot = standsAt(id, at);
       return new Actor(id, DRESSES[side][kind], spot, spot.yaw);
@@ -89,6 +111,23 @@ export class Board implements Stage {
   }
 
   close(): void { this.thinker.close(); }
+
+  // ---------- the player's game ----------
+  /** The player wants to play: whatever goes on there ends, and all of them go to their places. */
+  begin(yours: Yours): void { [this.yours, this.isBeginning, this.sent, this.hasGivenUp] = [yours, true, null, false]; }
+  /** whether the player can send somebody now. (They need not wait until all have come to where they were going.) */
+  get isYourMove(): boolean {
+    const { yours, match } = this;
+    return !!yours && !this.isBeginning && !this.over && !this.hasGivenUp && !this.sent && !match.end && match.turn === yours.side && !isNight();
+  }
+  get areAsleep(): boolean { return isNight(); }
+  /** ...where to, as it is written down ("e2e4", "e7e8q"). Whether that is a move */
+  send(move: string): boolean {
+    if (!this.isYourMove || !play(this.match, move)) return false;
+    this.sent = move;
+    return true;
+  }
+  giveUp(): void { this.hasGivenUp = !!this.yours && !this.isBeginning && !this.over; }
 
   /** one frame of all of it */
   step(dt: number): void {
@@ -112,33 +151,65 @@ export class Board implements Stage {
   private *goesOn(): Act {
     for (;;) {
       if (isNight()) yield* this.sleep();
-      const { match } = this, winner = match.end ? match.end.winner : this.givenUp();
-      if (match.end || winner || match.deeds.length >= ENOUGH) {
+      const { match, yours } = this;
+      if (this.isBeginning) {
+        yield* this.isQuiet();
+        yield* this.fromTheStart();
+        this.isBeginning = false;
+        if (this.isYourMove) this.hears?.yourMove(this.match);
+        continue;
+      }
+      const winner = match.end ? match.end.winner : yours ? (this.hasGivenUp ? OTHER[yours.side] : null) : this.givenUp();
+      if (match.end || winner || (!yours && match.deeds.length >= ENOUGH)) {
         this.over = { winner };
         yield* this.isQuiet();
         yield* ends(match, winner, this);
-        yield* allBack(match, this);
-        this.match = newMatch();
+        if (yours && yours === this.yours) {
+          this.hears?.ended(winner);
+          this.yours = null;
+        }
+        this.hasGivenUp = false;
+        yield* this.fromTheStart();
         this.over = null;
         this.sides = pick(SIDES);
-        yield* wait(AFTERWARDS);
+        if (!this.isBeginning) yield* wait(AFTERWARDS);
         continue;
       }
-      yield* together(wait(REST[0] + Math.random() * (REST[1] - REST[0])), this.nextMove());
+      yield* together(wait(yours ? REST_YOURS : REST[0] + Math.random() * (REST[1] - REST[0])), this.nextMove());
       // (night may have fallen meanwhile: what has been played is still walked, or the board would no longer be as the match has it)
       const deed = this.match.deeds.at(-1);
-      if (this.match !== match && deed) yield* moves(deed, match, this.match, this);
+      if (this.match === match || !deed) continue;
+      yield* moves(deed, match, this.match, this);
+      if (this.isYourMove) this.hears?.yourMove(this.match);
     }
+  }
+
+  /** all of them back to their places, for a new game */
+  private *fromTheStart(): Act {
+    yield* allBack(this.match, this);
+    this.match = newMatch();
   }
 
   /** what is played next: it is thought about elsewhere (thinker.ts) */
   private *nextMove(): Act {
-    const { match } = this;
+    const { match, yours } = this, isOff = () => this.isBeginning || this.hasGivenUp;
+    if (match.turn === yours?.side) {
+      while (!this.sent && !isNight() && !isOff()) yield;
+      if (!isOff()) this.plays(this.sent);
+      this.sent = null;
+      return;
+    }
     let move: string | null | undefined;
-    void this.thinker.ask(kept(match), this.sides[match.turn]).then((answer) => { move = answer; });
+    void this.thinker.ask(kept(match), yours?.against ?? this.sides[match.turn]).then((answer) => { move = answer; });
     for (let left = THINKS; move === undefined;) if ((left -= yield) <= 0) { this.thinker.hurry(); left = THINKS; }
     // (night has fallen while he thought about it: he will have to do that again)
-    if (!isNight()) this.match = (move && play(match, move)) || match;
+    if (!isNight() && !isOff()) this.plays(move);
+  }
+  private plays(move: string | null): void {
+    const next = move && play(this.match, move);
+    if (!next) return;
+    this.match = next;
+    if (this.yours) this.hears?.played(kept(next));
   }
 
   /** whoever has won because the other sees that he has lost; null as long as nobody does */

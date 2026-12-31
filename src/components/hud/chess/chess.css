@@ -1,0 +1,41 @@
+/* The window of the living chessboard: the board from above, and at its side what goes on there. The board is a thing of the game that
+   is shown, such as a picture is, so its squares and its people have their own colors in every style; all round it is the style's. */
+@layer screen {
+  .ch-view { container-type: size; display: grid; place-items: center; min-width: 0; min-height: 0; }
+  .ch-board {
+    --ch-light: #d9d5c8; --ch-dark: #6d7a72; --ch-white: #f7f3e8; --ch-black: #26282e; --ch-white-line: #1b2140; --ch-black-line: #ece7d8; --ch-mark: #1d49a8; --ch-danger-mark: #b3201c;
+    display: grid; grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr)); width: min(100cqw, 100cqh); aspect-ratio: 1; outline: .1875rem solid var(--ch-black); outline-offset: 0;
+  }
+  .ch-square {
+    appearance: none; position: relative; display: grid; place-items: center; min-width: 0; min-height: 0; border: 0; padding: 0; color: var(--ch-black); background: var(--ch-light);
+    cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    &.dark { background: var(--ch-dark); }
+    &:disabled { cursor: default; }
+    &.last { background: #cdbb74; }
+    &.last.dark { background: #a08d45; }
+    &.on { background: #8fb0ea; }
+    &.check { box-shadow: inset 0 0 0 .25rem var(--ch-danger-mark); }
+    /* where whoever is chosen may go: a dot, or a ring round whom they would take */
+    &.way::after { content: ''; position: absolute; width: 30%; height: 30%; border-radius: 50%; background: var(--ch-mark); outline: .125rem solid var(--ch-white); }
+    &.takes::after { inset: 4%; width: auto; height: auto; background: none; border: .25rem solid var(--ch-mark); }
+    &:enabled:hover { filter: brightness(1.08); }
+    &:focus-visible { z-index: 1; outline: .25rem solid var(--ch-mark); outline-offset: -.125rem; box-shadow: 0 0 0 .25rem var(--ch-white); }
+    > i { position: absolute; font: 700 max(.625rem, 1.9cqmin) / 1 var(--face-num); font-style: normal; color: #14161a; pointer-events: none; }
+    > .row { top: 5%; left: 5%; }
+    > .file { right: 6%; bottom: 5%; }
+  }
+  .ch-man {
+    width: 82%; height: 82%; pointer-events: none; overflow: visible;
+    > path { fill: var(--ch-white); stroke: var(--ch-white-line); stroke-width: 1.1; stroke-linejoin: round; stroke-linecap: round; }
+    > .cut { fill: none; }
+    &.black > path { fill: var(--ch-black); stroke: var(--ch-black-line); &.cut { fill: none; } }
+  }
+  .ch-side { > p { margin-bottom: .75rem; line-height: 1.4; } > .ui-part { margin-bottom: 1rem; } }
+  .ch-finer { --tile-w: 6rem; }
+  /* (outside of the board they stand on the page, whatever color that has) */
+  .ch-taken, .ch-finer { --ch-white: #f7f3e8; --ch-black: #26282e; --ch-white-line: #1b2140; --ch-black-line: #ece7d8; }
+  .ch-finer .ch-man { width: 2.5rem; height: 2.5rem; }
+  .ch-taken { display: flex; flex-wrap: wrap; gap: .125rem; margin: 0; padding: 0; list-style: none; .ch-man { display: block; width: 1.75rem; height: 1.75rem; } }
+  /* the board has the greater part of a window that is higher than wide */
+  @container screen (orientation: portrait) { .game-window.small .ch-two { grid-template: minmax(0, 3fr) minmax(0, 2fr) / 100%; } }
+}

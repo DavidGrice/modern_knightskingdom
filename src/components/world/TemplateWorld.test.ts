@@ -425,7 +425,7 @@ describe('the Jewel Deeps, for whoever comes there', () => {
       camera.updateMatrixWorld();
       return findTarget({ camera, pos: { current: camera.position.clone() } }, game());
     };
-    const change = (dug: Partial<Record<Stone, number>>, inventory = {}) => mounted.change(() => useGameStore.setState({ dayCount: 1000, places: { maze: -1, thanked: -1, dug }, inventory }));
+    const change = (dug: Partial<Record<Stone, number>>, inventory = {}) => mounted.change(() => useGameStore.setState({ dayCount: 1000, places: { ...game().places, dug }, inventory }));
     for (const jewel of STONES) {
       const room = CHAMBERS[jewel], floor = visitedFloor(room.x + (jewel === 'emerald' ? -15 : jewel === 'diamond' ? 0 : 15), room.z + (jewel === 'diamond' ? 13 : 0));
       // all of the chamber that somebody as broad as the player gets to from the way in

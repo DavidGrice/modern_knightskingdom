@@ -1,8 +1,10 @@
 // The store's places slice: what the player has done in the places that the game has laid itself (SaveGame.places). They have
 // found the middle of the Queen's maze (gardens/today.ts), the gardener has thanked them for it (encounters/keepers/gardens.ts),
-// and they have dug a jewel out of the Jewel Deeps (deeps/loose.ts).
+// they have dug a jewel out of the Jewel Deeps (deeps/loose.ts), and played Old Wystan on the living chessboard (chess/yours.ts).
 import { audio } from '@/lib/audio';
 import { aName } from '@/lib/words';
+import type { Strength } from '../../chess/opponent';
+import type { Side } from '../../chess/position';
 import { jewelItem, type Stone } from '../../crafting/jewels';
 import { goodsWords, ITEMS } from '../../data/items';
 import { isLoose, looseIn } from '../../deeps/loose';
@@ -12,6 +14,8 @@ import type { SliceCreator } from './types';
 
 /** what the Queen gives for finding the middle of a maze */
 export const THANKS: Partial<Record<ItemId, number>> = { gold: 40, flowers: 3 };
+/** what Old Wystan has put on the bench beside him, for the first time that he is beaten at each strength */
+export const STAKES: Readonly<Record<Strength, number>> = { page: 15, squire: 40, knight: 100 };
 /** what one learns of mining by digging out a jewel */
 const LEARNED = 30;
 
@@ -22,6 +26,12 @@ export interface PlacesSlice {
   takeThanks: () => boolean;
   /** the loose jewel of a chamber of the Deeps is out of the rock */
   digJewel: (stone: Stone) => void;
+  /** they begin a game against Old Wystan; whatever they had begun before is gone */
+  beginChess: (side: Side, against: Strength) => void;
+  /** ...this is how far it has got */
+  keepChess: (moves: string) => void;
+  /** ...and it is over: who has won it, if anybody has */
+  endChess: (winner: Side | null) => void;
 }
 
 export const createPlacesSlice: SliceCreator<PlacesSlice> = (set, get) => ({
@@ -54,5 +64,29 @@ export const createPlacesSlice: SliceCreator<PlacesSlice> = (set, get) => ({
     audio.play('brick_collide', 0.8);
     audio.play('treasure', 0.6);
     notify(`You dug out ${aName(ITEMS[item].name)}!`, false, 'jewel');
+  },
+
+  beginChess: (side, against) => set({ places: { ...get().places, chess: { side, against, moves: '' } }, dirty: true }),
+
+  keepChess: (moves) => {
+    const { places } = get();
+    if (places.chess) set({ places: { ...places, chess: { ...places.chess, moves } }, dirty: true });
+  },
+
+  endChess: (winner) => {
+    const { places, addItems, recordEvent, notify } = get(), { chess, beaten } = places;
+    if (!chess) return;
+    const { side, against } = chess, isWon = winner === side, isFirst = isWon && !beaten.includes(against);
+    set({ places: { ...places, chess: null, beaten: isFirst ? [...beaten, against] : beaten }, dirty: true });
+    if (isWon && !beaten.length) recordEvent('chessWon');
+    if (isFirst) {
+      addItems({ gold: STAKES[against] }, 'grant');
+      audio.play('treasure', 0.7);
+    }
+    notify(
+      !winner ? 'The game of chess is a draw.' : !isWon ? 'Old Wystan has won the game of chess.'
+        : `You beat Old Wystan, who played like a ${against}!${isFirst ? ` He gives you ${STAKES[against]} gold.` : ''}`,
+      isWon, 'crown',
+    );
   },
 });

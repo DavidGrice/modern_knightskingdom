@@ -235,6 +235,13 @@ export const HAPPENINGS: Readonly<Record<HappeningKind, Told>> = {
     ],
     road: () => "I hear that you found the King in the Queen's maze. I once found the way out of it, but that was the way in.",
   },
+  chessWon: {
+    chronicle: () => "You beat Old Wystan at chess on the Queen's living board.",
+    village: [
+      () => saying('You beat Old Wystan at chess! He has sat on that bench for so long that the moss knows how to play.', 'It was a good game.', 'I believe you. I would have lost it by lunch, and I would not have noticed until dinner.', 'crown'),
+    ],
+    road: () => "They say that somebody has beaten Old Wystan on the Queen's chessboard, and that it was you. He tells it to everybody who sits down, and he tells it very well.",
+  },
   feast: {
     chronicle: () => 'You called everybody at your homestead to a feast.',
     village: [

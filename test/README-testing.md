@@ -124,6 +124,26 @@ From `claude/living-chess`; it was draft 418 before. The rules it follows are in
 - [ ] The frame rate beside the board, on "Balanced" and on "Performance": all of it in view is some 770 more things to draw, shadows included, and nobody has measured that on a real graphics card.
 - [ ] Leave the gardens and come back a few times: it does not get slower.
 
+## 7. A game of chess against Old Wystan
+
+From `claude/living-chess`. The rules it follows are in `docs/rules/own-places.md`, "The living chessboard".
+
+**How to see it:** in the Queen's Gardens by day, talk to Old Wystan on his bench at the far end of the chessboard: "I would like to play against you.", then a page, a squire or a knight, then white or black. Stay in the court, and press E when it says "Make your move".
+
+**What to check**
+
+- [ ] All of them walk to their places, and Old Wystan calls when it is your move. The prompt says "Make your move" then, and "Look at the chessboard" while it is his.
+- [ ] The window shows the board from above, with your own side at the bottom. Whoever can go somewhere can be chosen; the squares open to them are marked, and whom they would take has a ring.
+- [ ] A square is pressed, the window shuts, and that very person walks there. A game to its end: a check is told, a mate ends it, and a pawn who comes all the way asks what to become.
+- [ ] The page is easy to beat, the squire makes you think, and the knight is hard. None of them makes the picture stutter while he thinks.
+- [ ] The first win against each pays 15, 40 and 100 gold, once.
+- [ ] In the middle of a game leave the gardens, save, load, and come back: it stands as it stood.
+- [ ] "Give up" asks once more, in the window and in the talk with Old Wystan.
+- [ ] By night nobody can be sent, and the window says why. In the rain he stays on his bench as long as your game is on.
+- [ ] The window in all eight styles and four sizes: the whole board is in sight, the men and the marks can be told apart, and the words at its side can be read. Also with "stronger contrast".
+- [ ] With the keyboard (Tab and the arrows, Enter), a gamepad (up and down, A, and B to let go of whom you have chosen) and a finger.
+- [ ] Stand on the square that somebody is to go to: they wait and ask you for room.
+
 ## Mended while testing
 
 Nothing yet.
