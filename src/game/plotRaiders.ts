@@ -15,10 +15,10 @@ import { ringPoint } from './spawnUtil';
 import { getMountedRegion, visitedValley } from './ground';
 
 /** metres from the flag he comes up at: outside either fight's reach of the plot (7 and 9 m) and within sight of it —
- *  and nearer, where no such place has a way to the flag */
+ *  and nearer, where there is no such place */
 const PLOT_RING: [number, number] = [20, 30];
 const NEARER_RING: [number, number] = [10, 20];
-/** tries at a place on each: with a wall shut close round the flag, some two in three on the nearer ring are outside it */
+/** tries at a place on each */
 const TRIES = 24;
 /** he never comes up nearer the player than this */
 const CLEAR_OF_PLAYER = 12;
@@ -35,20 +35,20 @@ function onGround(destId: string, claim: Point, x: number, z: number): boolean {
   return Math.max(Math.abs(x - claim.x), Math.abs(z - claim.z)) <= CLAIM_RADIUS || valley.holds(x, z);
 }
 
-/** A raider's place about the claimed flag, or null with none found this time: on PLOT_RING with a way to the flag,
- *  else nearer with one, else on either with none — he goes straight at the flag then, as any enemy with no way does.
+/** A raider's place about the claimed flag, or null with none found this time: on the widest land there is about it, so never
+ *  inside the walls that the player has built round it. With a gate open in them he has a way to the flag from there, and
+ *  with none he goes straight at it, and breaks what bars him (enemyAi/frame.ts's turnsOnIt). On PLOT_RING, or nearer, where
+ *  that land does not reach so far out; and anywhere on either, where there is no room.
  *  (The grid is a window round the player: past it, it has nothing to say.) */
 export function plotSpot(destId: string, claim: Point): Point | null {
   const grid = getNavGridOrNull(destId);
-  const way = (p: Point) => !grid?.inBounds(p.x, p.z) || (grid.isWalkable(p.x, p.z) && grid.reachable(p.x, p.z, claim.x, claim.z));
-  for (const [from, to, needsWay] of [[...PLOT_RING, true], [...NEARER_RING, true], [NEARER_RING[0], PLOT_RING[1], false]] as const) {
-    for (let i = 0; i < TRIES; i++) {
-      const p = ringPoint(claim.x, claim.z, from + Math.random() * (to - from));
-      if (Math.hypot(p.x - playerState.x, p.z - playerState.z) < CLEAR_OF_PLAYER) continue;
-      if (onGround(destId, claim, p.x, p.z) && (!needsWay || way(p))) return p;
-    }
-  }
-  return null;
+  const about = ([from, to]: [number, number]) => Array.from({ length: TRIES }, () => ringPoint(claim.x, claim.z, from + Math.random() * (to - from)));
+  const places = [...about(PLOT_RING), ...about(NEARER_RING)].filter((p) => (
+    Math.hypot(p.x - playerState.x, p.z - playerState.z) >= CLEAR_OF_PLAYER && onGround(destId, claim, p.x, p.z)
+  ));
+  const land = places.map((p) => (!grid?.inBounds(p.x, p.z) ? null : grid.isWalkable(p.x, p.z) ? grid.landFrom(p.x, p.z) : 0));
+  const widest = Math.max(...land.map((much) => much ?? 0));
+  return places.find((_, i) => land[i] === null || land[i] === widest) ?? null;
 }
 
 /** One raider of `kind` sent at the plot claimed at `claim`; false with no place for him this time. */
