@@ -7,7 +7,7 @@
 @layer screen {
   .hud-all { display: contents; &.away { visibility: hidden; } }
 
-  .hud-layer, .hud-old {
+  .hud-layer {
     --off: 1.75rem; /* so far it all stands off the edges of the window, and at least as far as a phone's notch and corners reach in */
     --off-t: max(var(--off), env(safe-area-inset-top, 0px));
     --off-r: max(var(--off), env(safe-area-inset-right, 0px));
@@ -19,13 +19,21 @@
   .hud-layer { pointer-events: none; button { pointer-events: auto; } }
   .touch-controls { z-index: 9; } /* (the surface one looks round with is as large as the window: all else there is to press lies over it) */
   .hud-field { z-index: 10; }
-  .hud-said { z-index: 14; }
+  .hud-said, .hud-wheel { z-index: 14; }
   .hud-tidings { z-index: 16; }
 
   /* ---------- round the middle: where the player looks, whom they see there, what they can do ---------- */
   .hud-aim { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); }
   .hud-tag { position: absolute; top: 0; left: 0; } /* (Aim.tsx moves it over their head) */
   .hud-prompt { position: absolute; top: calc(50% + 1.5rem); left: calc(50% + 2.25rem); max-width: max(17rem, 50cqw - 2.75rem - var(--off) - var(--column)); } /* (short of the notices) */
+
+  /* the orders all round their middle (OrderWheel.tsx): as far from it as there is room, and the words between them */
+  .wheel {
+    --far: min(11rem, 50cqh - 3.5rem, 50cqw - 3.75rem);
+    position: absolute; top: 50%; left: 50%; width: 0; height: 0;
+    > .wheel-hub { --pad-card: .5rem .75rem; position: absolute; top: 0; left: 0; width: calc(var(--far) * 2 - 6.5rem); transform: translate(-50%, -50%); line-height: 1.25; text-align: center; text-wrap: balance; h3 { font-size: 1.25rem; } > p { margin-top: .25rem; font-size: .875em; } }
+    > .ui-tile { position: absolute; width: 6.75rem; height: 5rem; padding: .375rem; transform: translate(-50%, -50%) translate(calc(var(--x) * var(--far)), calc(var(--y) * var(--far))); }
+  }
 
   /* ---------- the lower edge ---------- */
   .hud-you {
@@ -86,7 +94,7 @@
   /* ---------- a small window, a phone held either way ----------
      All of the upper part is one grid there: the player beside the map, what they have between or under them, and what is cried
      out in the place of that; then what there is to do, and what has happened as far down as there is room. */
-  :is(.hud-layer, .hud-old).small {
+  .hud-layer.small {
     --off: .625rem;
     --band: calc(12rem * var(--shrink)); /* so high the map is */
     --me: calc(26.75rem * var(--shrink) + 2.625rem); /* so wide the player's plate, if there is the room */
@@ -162,7 +170,7 @@
   }
   /* beside an open window there is only the news, and that at the lower edge; seen from above the player is not in it */
   .hud-tidings.small:not([data-view='field']) { --band: 0rem; }
-  .hud-tidings.small[data-view='window'] .hud-notices, .hud-tidings[data-fold='low'][data-view='above'] .hud-notices { position: fixed; bottom: var(--off-b); left: var(--off-l); flex-flow: column-reverse wrap; width: calc(min(22rem, 100cqw - 2 * var(--off)) + 5rem); max-height: 13rem; }
+  .hud-tidings.small[data-view='window'] .hud-notices { position: fixed; bottom: var(--off-b); left: var(--off-l); flex-flow: column-reverse wrap; width: calc(min(22rem, 100cqw - 2 * var(--off)) + 5rem); max-height: 13rem; }
   .hud-tidings.small[data-map] .hud-notices { top: calc(var(--off-t) + 5rem); bottom: auto; flex-flow: column nowrap; } /* (below the name of the large map: at the lower edge are its legend and its buttons) */
-  .hud-tidings[data-fold='low'][data-view='above'] .hud-notices { max-width: calc(45cqw + 5rem); } /* (beside the list) */
+  .hud-tidings[data-fold='low'][data-view='above'] .hud-notices { max-width: calc(38cqw + 5rem); } /* (beside the list) */
 }

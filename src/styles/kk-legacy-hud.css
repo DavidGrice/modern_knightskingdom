@@ -1,17 +1,6 @@
-/* The layer of what still wears the old look over the world, the thin bars of the old windows, and the satchel's list of
-   controls. */
+/* The layer in which the buttons of a touch screen stand (TouchControls.tsx). */
 @layer old {
-/* ---------- HUD ---------- */
 .hud { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
 .hud > * { pointer-events: none; }
 .hud .clickable, .hud .clickable * { pointer-events: auto; }
-.xpbar { height: 7px; background: rgba(255,255,255,0.12); border-radius: 4px; margin-top: 7px; overflow: hidden; }
-.xpbar > div { height: 100%; background: linear-gradient(90deg, #7c9f3f, #b7d94e); }
-
-/* the list of controls: behind a collapsed toggle in the Satchel panel */
-.controls-ref {
-  background: rgba(11,13,18,0.7); border: 1px solid var(--chrome-2); border-radius: 6px;
-  padding: 8px 12px; margin-top: 8px; line-height: 1.7; font-size: 13px; color: rgba(232,217,176,0.85);
-}
-.controls-ref b { color: var(--gold); }
 }

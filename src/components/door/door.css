@@ -19,7 +19,7 @@
     &[data-fold='tall'][data-stands='stage'] .hero { mask-image: none; }
     &[data-stands='window']:not([data-fold='wide']) .hero { visibility: hidden; } /* (the window is over them) */
   }
-  [data-kk-quality='low'] .door .hero { filter: none; }
+  [data-quality='low'] .door .hero { filter: none; }
 
   .mast {
     small { display: block; font: var(--weight-head) 1.3125rem / 1.3 var(--face-head); }

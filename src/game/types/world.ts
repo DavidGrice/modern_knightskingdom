@@ -11,6 +11,7 @@
 // keeps importing it from '@/game/data/grounds' / '@/game/data/trade' —
 // those files now `import type` from here and re-export, so zero call sites
 // outside this split had to change.
+import type { MarkName } from '@/lib/marks';
 import type { Strength } from '../chess/opponent';
 import type { Side } from '../chess/position';
 import type { Stone } from '../crafting/jewels';
@@ -56,8 +57,8 @@ export type { Size };
 export interface Buildable {
   id: string;
   name: string;
-  icon?: string;      // emoji fallback
   thumb?: string;     // asset thumbnail url
+  mark?: MarkName;    // ...and what it is known by where it has none
   /** the original's models it is built of; without them it is no build yet (Richard's jail, a castle's foundation) */
   made?: Build;
   /** if it is one single model, the address of that: what the rig lab knows of a piece goes by it (catalog.ts's labAssetId) */
@@ -129,7 +130,7 @@ export type BuildTool = 'build' | 'demolish' | 'dig';
 
 /** Wave 9 · an axis-aligned patch of ground in world metres, dragged out in
  *  build mode. Used by the area-demolish marquee; deliberately plain data so
- *  the drag (BuildController) and the confirmation (BuildBar) can be in two
+ *  the drag (BuildController) and the confirmation (hud/build) can be in two
  *  different components without either owning the other. */
 export interface BuildRect {
   minX: number;

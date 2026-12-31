@@ -21,9 +21,8 @@ import GameWorld from '../world/GameWorld';
 import HUD from '../hud/HUD';
 import TouchControls from '../hud/TouchControls';
 import GamepadMenuController from '../fps/GamepadMenuController';
-import FactionTheme from '../hud/FactionTheme';
 import Panels from '../hud/Panels';
-import BuildBar from '../hud/BuildBar';
+import BuildView from '../hud/build/BuildView';
 import AIDebugOverlay from '@/ai/debug/AIDebugOverlay';
 import PerfOverlay from '@/components/hud/PerfOverlay';
 import Pause, { WorldFailed } from './pause/Pause';
@@ -197,12 +196,9 @@ export default function GameScreen() {
       <HUD saveProblem={saveProblem} />
       <TouchControls />
       <GamepadMenuController />
-      <FactionTheme />
-      <div className="hud" style={{ zIndex: 12 }}>
-        {buildMode && <BuildBar />}
-      </div>
+      {buildMode && <BuildView />}
       <Panels />
-      {/* outside .hud on purpose: that layer is pointer-events:none, and the
+      {/* outside the HUD's layers on purpose: those let the pointer through, and the
           overlay's agent tabs have to be clickable when the pointer is free */}
       <AIDebugOverlay />
       <PerfOverlay />

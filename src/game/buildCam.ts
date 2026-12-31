@@ -1,7 +1,7 @@
 import { exposeDebug } from '@/lib/debugHooks';
 
 // The aerial build camera's current look-at point (Phase 13's "capture
-// nearby buildings as a blueprint" reads this from BuildBar.tsx, a sibling
+// nearby buildings as a blueprint" reads this from hud/build, a sibling
 // HUD component with no direct ref to BuildController's own camera state).
 //
 // Wave 9 added `azimuth` — the view's own quarter turn around that point, in

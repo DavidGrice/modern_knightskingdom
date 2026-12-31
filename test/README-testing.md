@@ -157,7 +157,7 @@ From `claude/castle-talk`. The rules they follow are in `docs/rules/interface.md
 - [ ] Talk: errands, the duel with Storm, jousts, Alric and Beda, founding a settlement, its gold and its caravans all do what they did. The robber on the road and the parley with Cedric use the same window.
 - [ ] A caravan: how much it takes can be set with the mouse, the arrow keys, a finger, and left and right on a gamepad's d-pad. The same d-pad moves the sliders in the options.
 - [ ] Shops: buying and selling count right, for one and for many, and what you cannot pay says so. In a guild's hall the store and the work are for its members.
-- [ ] Travel map: each pin stands on its place with its name below it, and no name is cut off at the edge or lies on a pin. A small sign at a pin tells where you have been (a check), what is yours (a crown) and where outlaws hide (an axe). A press on a pin only shows the place: you travel by the button. The land is made up, so say if a place should lie elsewhere.
+- [ ] Travel map: each pin stands on its place with its name below it, and no name is cut off at the edge or lies on a pin. A small sign at a pin tells where you have been (a check), what is yours (a crown) and where outlaws hide (an axe). A press on a pin only shows the place: you travel by the button. The places lie as in the plan of the one realm that David approved, with the sea all round. Only the arena stands where there was room, and Richard's six grounds on either side of the road to the Tourney Grounds.
 - [ ] Looks: the figure is without armor there, so that the crest and the hair can be seen. Each face, crest and color shows on it at once, and a dye opens its colors.
 - [ ] A piece you have built: moving it, taking it down (it says what you get back) and a charge on a wall.
 - [ ] The workshop: a set is laid out, built at the workbench and gives its pieces. The question before a bench with work on it is cleared.
@@ -182,7 +182,25 @@ From `claude/forge-next`. The rules it follows are in `docs/rules/crafting.md`.
 - [ ] They do to a foe what a blade does: fire, ice at the feet, venom, lightning that leaps to the next one.
 - [ ] The frame rate while you shoot as fast as you can, on "Balanced" and on "Performance".
 
-## 10. Shields and armor of seven metals
+## 10. The build view, the wheel of orders and the travel map's places
+
+From `claude/castle-build`. The rules they follow are in `docs/rules/interface.md`. With them the last of the old stylesheets are gone, but for the buttons of a touch screen, which come next. The frames no longer take on the colors of the house you have sworn to: only the old look did that.
+
+**How to see them:** press B at home, or the hammer on a touch screen. Hold T while you have a defender, or press the flag on a touch screen. The travel map opens at the signpost.
+
+**What to check**
+
+- [ ] The list at the right and what is in hand at the upper left, in all eight styles, at 1600 x 900 and 1024 x 768: nothing lies on anything else, two pieces stand beside each other at least, and the chips for the day and the walls stay clear of the list.
+- [ ] Each piece shows its picture, what it takes, or what it waits for. The search finds pieces of every kind, and "Only what I have enough for" is right.
+- [ ] Hold the left button to lay a piece, Shift and drag to lay a row of walls, R turns, F leaves the grid, [ and ] make it smaller and larger, U takes the last one back, Q and E go round the view. Each has a button as well, but Q.
+- [ ] The arrow keys move the view, but not while the list has the keyboard: there they go from tab to tab.
+- [ ] Take down (X) and Dig (G): draw a patch, and nothing happens until you press the button in the list, which says what you get or pay.
+- [ ] Blueprints can be saved, laid, turned and thrown away. The page "Land" sells the next deed.
+- [ ] On a phone, upright and sideways: either the list or what is in hand is there, and the ground can be seen. A tap lays a piece, a finger drawn along lays a row of walls, and "Build it" puts it down. Two fingers move, turn and zoom the view, and one finger does it with nothing in hand. A tap on a piece that stands opens its window. **This way of building is new, and nobody has tried it on a real phone.**
+- [ ] The wheel: held open, the mouse points at one of the five orders and the middle tells what it does. On a touch screen a tap gives the order. It fits on a phone held sideways, and goes away when you pause, open a window or leave.
+- [ ] The travel map has the places where the plan of the one realm has them, with the sea all round: the homestead in the middle, the Frozen Pass in the north, the Sister Keep in the south, the Old Ruins in the west and the Tourney Grounds in the east.
+
+## 11. Shields and armor of seven metals
 
 From `claude/forge-next`. The rules it follows are in `docs/rules/crafting.md`.
 

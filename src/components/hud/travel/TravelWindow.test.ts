@@ -37,7 +37,12 @@ describe('the realm as it is drawn', () => {
     const all = Object.values(SPOTS).map(({ at }) => at);
     for (const [x, z] of all) expect([Math.abs(x) < HALF_X - 10, Math.abs(z) < HALF_Z - 10]).toEqual([true, true]);
     const nearest = Math.min(...all.flatMap(([x, z], i) => all.slice(i + 1).map(([ox, oz]) => Math.hypot(x - ox, z - oz))));
-    expect(nearest).toBeGreaterThan(28); // (on a phone 40 pixels: a finger finds each)
+    expect(nearest).toBeGreaterThan(20); // (on a phone 29 pixels, a pin and a little more: a finger finds each)
+  });
+
+  it('has them where the plan of the one realm has them: as one would walk to them from home', () => {
+    const way = (id: string) => { const [x, z] = SPOTS[id].at; return [Math.sign(Math.round(x / 6)), Math.sign(Math.round(z / 6))]; };
+    expect(WORLD_DESTINATIONS.slice(0, 8).map(({ id }) => way(id))).toEqual([[1, -1], [1, 0], [1, 1], [-1, -1], [-1, 1], [0, 1], [0, -1], [-1, 0]]);
   });
 
   it('has room for their names below them, and none on another or on a pin', () => {

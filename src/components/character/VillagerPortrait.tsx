@@ -1,6 +1,6 @@
 'use client';
 // Requested 2026-07-30: the homestead roster should show each villager's
-// real face, not a generic job emoji (`<Ico e={jobDef.icon}/>`, unrelated to
+// real face, not a generic job emoji (unrelated to
 // how they actually look — `the roster`).
 //
 // A real live-3D preview already exists (`hud/shared/Figure.tsx`) — reused

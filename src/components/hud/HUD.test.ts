@@ -67,7 +67,7 @@ describe('what is there while one plays', () => {
     sized(WINDOWS[fold]);
     render(h(HUD));
     expect(there()).toBe(PLAYING);
-    const layers = [...document.querySelectorAll<HTMLElement>('.hud-layer, .hud-old')], small = fold === 'low' || fold === 'tall';
+    const layers = [...document.querySelectorAll<HTMLElement>('.hud-layer')], small = fold === 'low' || fold === 'tall';
     expect(layers.map((layer) => [layer.dataset.fold, layer.dataset.view, layer.classList.contains('small')])).toEqual(Array(4).fill([fold, 'field', small]));
     expect(layers.map((layer) => Number(layer.style.getPropertyValue('--shrink')))).toEqual(Array(4).fill(expect.closeTo(large, 3)));
     // (where there is little room the upper part is one grid, the player and the news in it together)
@@ -117,7 +117,7 @@ describe('what gives way', () => {
     sized(WINDOWS[fold]);
     render(h(HUD));
     act(() => useGameStore.setState({ buildMode: true }));
-    expect(there()).toBe(BUILDING);
+    expect(there()).toBe(day ? BUILDING : BUILDING.replace('goods ', '')); // (the list tells what one has enough for)
     expect(document.querySelector<HTMLElement>('.hud-tidings')!.dataset.view).toBe('above');
     expect(rest()).toBe(true);
     expect(status()!.includes('Day 1, ')).toBe(day); // (the map that says it is not there; in a small window there is no room)
@@ -192,7 +192,7 @@ describe('whoever plays with their fingers', () => {
   it('has them on a large tablet too, all of it as in a small window, and takes in hand what they touch', () => {
     act(() => useGameStore.setState({ inventory: { sword: 1, crossbow: 1 } }));
     render(h(HUD));
-    expect([...document.querySelectorAll<HTMLElement>('.hud-layer')].map(({ dataset: { fold, touch } }) => [fold, touch])).toEqual(Array(3).fill(['low', 'true']));
+    expect([...document.querySelectorAll<HTMLElement>('.hud-layer')].map(({ dataset: { fold, touch } }) => [fold, touch])).toEqual(Array(4).fill(['low', 'true']));
     const belt = () => [...document.querySelectorAll('.ui-belt .ui-slot')].map((slot) => slot.tagName);
     expect(belt()).toEqual(['BUTTON', 'BUTTON']);
     // (in a fight the other thumb is on the stick, and of two fingers a browser makes no click)

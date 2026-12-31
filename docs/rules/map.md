@@ -43,7 +43,7 @@ There is one land and there are nine painters, and neither knows the other. `src
 
 ## The travel map
 
-- `components/hud/travel/realm.ts` is the realm as a land like any other, so each style paints it with its own painter (`RealmChart.tsx`). Nobody has measured it: where the places lie on it is made up. A new place that one can travel to gets a row in `SPOTS`; `TravelWindow.test.ts` says so when one is missing, or lies too near to another or on a name.
+- `components/hud/travel/realm.ts` is the realm as a land like any other, so each style paints it with its own painter (`RealmChart.tsx`). The places lie where David's plan of the one realm has them (`plan`, in meters from home: east, south), so that the map stays true when one can walk from one to the next; the six challenge grounds stand on either side of the road to the Tourney Grounds, as that plan says, and only the arena stands where there was room. A new place that one can travel to gets a row in `SPOTS`; `TravelWindow.test.ts` says so when one is missing, or lies too near to another or on a name.
 - A pin only shows its place. One travels by the button beside the map.
 
 ## The large map

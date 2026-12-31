@@ -12,7 +12,9 @@ vi.mock('./BuildGhost', () => ({ default: (props: BuildGhostProps) => { shown = 
 import { sizeFor } from '@/game/data/buildables';
 import { useGameStore } from '@/game/store/gameStore';
 import { mountScene, type Mounted } from '@/testing/scene';
+import { buildActs } from '@/game/buildActs';
 import BuildController from './BuildController';
+import { fingers } from './useBuildCamera';
 import type { BuildGhostProps } from './BuildGhost';
 
 /** the browser's window, as far as the build view looks at it: who listens to what */
@@ -128,4 +130,41 @@ it('shows nothing where a run of walls begins that has just been laid', async ()
   expect([seen(), shown.held]).toEqual([[], null]);
   await mouse('onPointerMove', long / 2, deep / 2 + 6);
   expect(seen()).toHaveLength(1);
+});
+
+describe('a finger', () => {
+  const finger = (does: 'onPointerMove' | 'onPointerDown' | 'onPointerUp', x: number, z: number) => mouse(does, x, z, { pointerType: 'touch' });
+  const place = () => mounted.change(() => buildActs.now!.place());
+
+  it('lays a piece where it comes down, and a button puts it there', async () => {
+    await hold('campfire');
+    await finger('onPointerDown', 5, -4.9);
+    await finger('onPointerUp', 5, -4.9);
+    await mounted.frames(20, FRAME);
+    expect([seen(), standing(), buildActs.ready]).toEqual([[[5, -5, true]], [], { many: 1, can: true }]);
+    await place();
+    expect(standing()).toEqual([['campfire', 5, -5]]);
+  });
+
+  it('lays a row of walls as it is drawn along, all of which are put down at one time', async () => {
+    await hold('stonewall');
+    await finger('onPointerDown', -10, -10);
+    await finger('onPointerMove', 10, -10);
+    await finger('onPointerUp', 10, -10);
+    const many = seen().length;
+    expect([many > 1, buildActs.ready]).toEqual([true, { many, can: true }]);
+    await place();
+    expect(standing()).toHaveLength(many);
+    expect(new Set(standing().map(([, , z]) => z)).size).toBe(1);
+  });
+
+  it('lays nothing once a second one has come down: they move the view', async () => {
+    await hold('stonewall');
+    await finger('onPointerDown', -10, -10);
+    await finger('onPointerMove', 10, -10);
+    fingers.many = true;
+    await finger('onPointerMove', 12, -10);
+    fingers.many = false;
+    expect(seen()).toHaveLength(1);
+  });
 });

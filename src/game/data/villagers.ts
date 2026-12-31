@@ -108,35 +108,34 @@ export const livesIn = (v: Pick<Villager, 'job' | 'world'>): string | null => (v
 interface JobDef {
   id: VillagerJob;
   label: string;
-  icon: string;
   produces: ItemId;
   perTrip: number;
   tripSeconds: number; // real seconds of game time per delivery
 }
 
 export const JOBS: JobDef[] = [
-  { id: 'idle', label: 'Unassigned', icon: '🧍', produces: 'wood', perTrip: 0, tripSeconds: 0 },
-  { id: 'lumberjack', label: 'Lumberjack', icon: '🪓', produces: 'wood', perTrip: 2, tripSeconds: 45 },
-  { id: 'miner', label: 'Miner', icon: '⛏️', produces: 'stone', perTrip: 2, tripSeconds: 55 },
-  { id: 'farmer', label: 'Farmer', icon: '🌾', produces: 'wheat', perTrip: 2, tripSeconds: 60 },
+  { id: 'idle', label: 'Unassigned', produces: 'wood', perTrip: 0, tripSeconds: 0 },
+  { id: 'lumberjack', label: 'Lumberjack', produces: 'wood', perTrip: 2, tripSeconds: 45 },
+  { id: 'miner', label: 'Miner', produces: 'stone', perTrip: 2, tripSeconds: 55 },
+  { id: 'farmer', label: 'Farmer', produces: 'wheat', perTrip: 2, tripSeconds: 60 },
   // Wave 10 · the two trades the world already had nodes for and nobody to
   // work them (game/types.ts's ResourceNodeState 'herb'/'fishing' — player-
   // harvest-only until now, which is exactly why gather.ts's job_match could
   // never claim either kind). tripSeconds sit either side of the miner's 55:
   // herbs are close, shallow work, a day on the water is not.
-  { id: 'herbalist', label: 'Herbalist', icon: '🌿', produces: 'herb', perTrip: 2, tripSeconds: 50 },
-  { id: 'fisherman', label: 'Fisherman', icon: '🎣', produces: 'fish', perTrip: 2, tripSeconds: 65 },
+  { id: 'herbalist', label: 'Herbalist', produces: 'herb', perTrip: 2, tripSeconds: 50 },
+  { id: 'fisherman', label: 'Fisherman', produces: 'fish', perTrip: 2, tripSeconds: 65 },
   // only actually produces once a Market Stall is built (see tickVillagers) —
   // represents the stall's stock quietly selling to passersby while you're
   // off adventuring, same passive-delivery shape as every other job
-  { id: 'merchant', label: 'Merchant', icon: '🪙', produces: 'gold', perTrip: 6, tripSeconds: 70 },
+  { id: 'merchant', label: 'Merchant', produces: 'gold', perTrip: 6, tripSeconds: 70 },
   // no passive delivery at all (see tickVillagers, which skips this job
   // outright) — a defender's "production" is fighting off raiders instead,
   // driven by Defenders.tsx
-  { id: 'defender', label: 'Defender', icon: '🛡️', produces: 'wood', perTrip: 0, tripSeconds: 0 },
+  { id: 'defender', label: 'Defender', produces: 'wood', perTrip: 0, tripSeconds: 0 },
   // no delivery either — builders advance the oldest under-construction
   // piece a little every tick instead (see tickVillagers' builder pass)
-  { id: 'builder', label: 'Builder', icon: '👷', produces: 'wood', perTrip: 0, tripSeconds: 0 },
+  { id: 'builder', label: 'Builder', produces: 'wood', perTrip: 0, tripSeconds: 0 },
 ];
 
 /** The trades a villager can be put to. The homestead alone keeps a watch: a settlement's resident sworn a defender
@@ -154,10 +153,10 @@ export function tradesFor(v: Pick<Villager, 'world'>): VillagerJob[] {
 // player melee weapon), but that changes nothing here: crafting fills the
 // Satchel, and arming a defender still spends Armory stock only — Sealed
 // Crypt salvage, or a deliberate donation. The two pools never mix.
-export const DEFENDER_LOADOUTS: { id: DefenderLoadout; label: string; icon: string }[] = [
-  { id: 'sword_shield', label: 'Sword and Shield', icon: '🗡️' },
-  { id: 'halberd', label: 'Halberd', icon: '🔱' },
-  { id: 'bow', label: 'Crossbow', icon: '🏹' },
+export const DEFENDER_LOADOUTS: { id: DefenderLoadout; label: string }[] = [
+  { id: 'sword_shield', label: 'Sword and Shield' },
+  { id: 'halberd', label: 'Halberd' },
+  { id: 'bow', label: 'Crossbow' },
 ];
 
 /** Armory stock a loadout spends when equipped, refunded when unequipped or switched away from. */
@@ -189,9 +188,9 @@ export function loadoutNeeds(loadout: DefenderLoadout, tier: MeleeTier = 'base')
 // wears a basket OR a cart, never both, so a straight upgrade must hand the
 // basket back rather than quietly consuming it. Any job may wear one:
 // carry capacity is a working stat, and a defender who also hauls is fine.
-export const CARRIERS: { id: CarrierTier; label: string; icon: string; blurb: string }[] = [
-  { id: 'basket', label: 'Basket', icon: '🧺', blurb: 'Room for 4 more goods on every trip' },
-  { id: 'cart', label: 'Hand Cart', icon: '🛒', blurb: 'Room for 10 more goods on every trip' },
+export const CARRIERS: { id: CarrierTier; label: string; blurb: string }[] = [
+  { id: 'basket', label: 'Basket', blurb: 'Room for 4 more goods on every trip' },
+  { id: 'cart', label: 'Hand Cart', blurb: 'Room for 10 more goods on every trip' },
 ];
 
 /** the Armory item each tier spends — 1:1 with the tier's own name by design

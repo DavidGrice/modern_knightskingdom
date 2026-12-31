@@ -162,7 +162,7 @@ src/
 │   ├── character/     rigged figures, looks/ (faces, crests and colors to pick from), gear/ (what they hold, wear
 │   │                  and carry, from the original's molds)
 │   ├── hud/           HUD (its layers and folds) and its parts, a file each (You, Goods, Gear, Aim, Prompt, Offer, Task,
-│   │                  Events, Notices …); the panel dispatcher + one file per panel, shared/ panel primitives, BuildBar
+│   │                  Events, Notices …); the panel dispatcher + a folder for each window, build/ for the view from above
 │   └── ui/            kit/ (the parts every new screen is made of), icons, theme wrapper, a11y helpers
 ├── game/
 │   ├── data/          items, recipes, quests, buildables, ranks, minifigs, world layout

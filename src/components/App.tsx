@@ -15,8 +15,7 @@ import DeedsStack from './stacks/deeds/DeedsStack';
 import HelpStack from './stacks/HelpStack';
 import FrontDoor from './door/FrontDoor';
 import { Asking } from './ui/kit';
-import { KkIconSprite } from './ui/KkIcon';
-import UiTheme from './ui/UiTheme';
+import Quality from './ui/Quality';
 import Dressed from '@/skins/Dressed';
 
 export default function App() {
@@ -65,9 +64,7 @@ export default function App() {
 
   return (
     <Dressed>
-      {/* what the screens that are not made of the kit yet go by: the sheet of symbols, and the style as an attribute */}
-      <KkIconSprite />
-      <UiTheme />
+      <Quality />
       {stands ? <FrontDoor stands={stands}><Screen name={screen} /></FrontDoor> : <Screen name={screen} />}
       <Asking />
     </Dressed>

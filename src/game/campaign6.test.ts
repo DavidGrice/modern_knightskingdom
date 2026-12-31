@@ -1,5 +1,3 @@
-import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import MANIFEST from '@/game/data/assetManifest.json';
@@ -32,7 +30,7 @@ import { holdToAct, type HoldCtx } from './interaction/holdToAct';
 import { standBeforeKing } from './playerPhysics/locomotion';
 import { defendChallengeState, isDefendChallenge } from './challengeModes';
 import { TRIALS, startTrial, trialOf, trialRunning } from './trials';
-import BuildBar, { pieceLock } from '@/components/hud/BuildBar';
+import { pieceLock } from '@/components/hud/build/offers';
 import { eventOf } from '@/components/hud/eventWords';
 import { placeCamera } from '@/components/fps/cameraRig';
 import { agentManager } from '@/ai/core/AgentManager';
@@ -174,7 +172,6 @@ describe('golden: before this wave (and what it changed on purpose)', () => {
       ['6094', 'smithing', { stone: 12, iron_bar: 2 }], ['6094', 'smithing', { stone: 20, wood: 6, iron_bar: 3 }], [null, undefined, {}],
     ]);
     expect(SET_PLANS['6094'].name).toBe('Guarded Treasury');
-    expect(renderToStaticMarkup(createElement(BuildBar))).toContain('build-item');
   });
 
   it('Challenge V\'s jail, beat by beat', () => {
@@ -583,7 +580,7 @@ describe('the jail, the player\'s own', () => {
     // the Jail Cell's lock as it was
     const cell = BUILDABLE_BY_ID['oc6094-2'];
     expect([pieceLock(cell, [], []), pieceLock(cell, ['smithing'], []), pieceLock(cell, ['smithing'], ['6094'])])
-      .toEqual(['Locked — advance the quest line', 'Build Guarded Treasury in the workshop', null]);
+      .toEqual(['You get it further on in the story.', 'Build Guarded Treasury in the workshop first.', null]);
   });
 
   it('given as the challenge comes to "Now we have a model jail to use whenever we want it!", and once', () => {
