@@ -43,7 +43,7 @@ export const createWarSlice: SliceCreator<WarSlice> = (set, get) => {
       if (!it) return;
       set({ war: it.war, dirty: true });
       settleHeld();
-      if (!it.turned) return;
+      if (!it.turned || deed === 'fell') return; // (that it has fallen is told already)
       const kind = it.turned === 'won' ? 'placeWon' : 'placeLost';
       st.recordEvent(kind, nameOfPlace(world));
       st.sendRaven({ kind, world });
