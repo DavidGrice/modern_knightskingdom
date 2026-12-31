@@ -16,7 +16,7 @@ import { roadEntry, roadEntryOut, roadSpeedMult } from '@/game/data/road';
 import { onTheBank } from '@/game/waterworks';
 import { arenaState, ARENA_ENV_BY_ID } from '@/game/arena';
 import { sought } from './sought';
-import { siegeWay } from './targeting';
+import { hearthFor, siegeWay } from './targeting';
 import { breakPoint } from '@/game/data/enemies';
 import type { Mob, Route } from './frame';
 
@@ -48,7 +48,7 @@ export function paceOf(data: EnemyData, speed: number, dist: number): number {
   return data.kind === 'skeleton' ? (dist > 8 ? speed * 0.7 : speed * 1.5) : speed;
 }
 
-/** G-03 · how many routes the raiders at home (makePathStep's `siege`) may work out in one frame between them. Each may
+/** G-03 · how many routes the foes at home (makePathStep) may work out in one frame between them. Each may
  *  search the whole grid (HOME_NAV_CELLS) — a long way round a ring of walls took 7-8 ms — and several raiders' timers
  *  running out on one frame stacked them; one over the count keeps his route and asks again the next frame. */
 export const ROUTES_PER_FRAME = 2;
@@ -64,9 +64,9 @@ export function newRouteFrame(count = ROUTES_PER_FRAME): void {
  *  straight at it — unless `siege` (a raider at home) and the mark is shut off from him, in the keep or out of it, or
  *  behind the player's own walls: then the way to the piece he is to batter (targeting.ts's siegeWay), noted on the
  *  route. Shut off is the grid's to say (navReachable), not the search's: that gives up at its cap, and from far off
- *  the way round a standing ring to its open gate is longer than the cap — so a raider at home with a way searches for
- *  it to the end, the grid's whole count of cells (G-03: it was no cap at all), and no more than ROUTES_PER_FRAME of
- *  them in a frame. One per frame: the timer runs down by the frame's `dt` each time it is taken. G-15b · an enemy in
+ *  the way round a standing ring to its open gate is longer than the cap — so whoever has a way at home, a raider or a
+ *  skeleton, searches for it to the end, the grid's whole count of cells (G-03: it was no cap at all), and no more than
+ *  ROUTES_PER_FRAME of them in a frame. One per frame: the timer runs down by the frame's `dt` each time it is taken. G-15b · an enemy in
  *  another world (`world`) works his way out on that world's own grid (navgrid.ts's findPathIn): with home's, which has
  *  no cell there, he went straight at his mark through everything standing — measured at The River Landing, a bandit
  *  walked through a Castle Wall to the player behind it. */
@@ -74,14 +74,14 @@ export function makePathStep(path: Route, m: Mob, dt: number, siege = false, wor
   return (tx: number, tz: number) => {
     path.t -= dt;
     const targetMoved = Math.hypot(tx - path.tx, tz - path.tz) > 3;
-    if ((path.t <= 0 || targetMoved) && (!siege || routes.left-- > 0)) {
+    if ((path.t <= 0 || targetMoved) && (world !== null || routes.left-- > 0)) {
       path.t = 0.7 + Math.random() * 0.4;   // desync the herd
       path.tx = tx;
       path.tz = tz;
-      const noWay = siege && !navReachable(m.x, m.z, tx, tz);
+      const noWay = world === null && !navReachable(m.x, m.z, tx, tz);
       const found = noWay ? null
-        : world === null ? findPath(m.x, m.z, tx, tz, siege ? HOME_NAV_CELLS : undefined) : findPathIn(world, m.x, m.z, tx, tz);
-      const shutOut = noWay ? siegeWay(useGameStore.getState(), m.x, m.z, tx, tz, path.ahead) : null;
+        : world === null ? findPath(m.x, m.z, tx, tz, HOME_NAV_CELLS) : findPathIn(world, m.x, m.z, tx, tz);
+      const shutOut = noWay && siege ? siegeWay(useGameStore.getState(), m.x, m.z, tx, tz, path.ahead) : null;
       path.pts = found ?? shutOut ?? [];
       path.siege = !!shutOut;
       path.noWay = noWay && !shutOut;
@@ -159,6 +159,19 @@ export function walkedIn(m: Mob, d: number): boolean {
   if (Math.hypot(m.x - m.approachX, m.z - m.approachZ) < APPROACH_REACHED) return true;
   const player = sought();
   return d < 26 && Math.hypot(player.x - HOME_X, player.z - HOME_Z) > Math.hypot(m.approachX - HOME_X, m.approachZ - HOME_Z);
+}
+
+/** how far from home's middle the player may be for a raider who sees nobody to go after them (metres): anywhere on the land one
+ *  can build on, and a little farther */
+const HOMESTEAD = 60;
+/** ...and so near the middle he has come to it, if they are farther off, or away from home */
+const ABOUT_THE_MIDDLE = 8;
+/** What a raider at home makes for who sees nobody to fight, wherever he came in: the player, or while they are not about the
+ *  homestead, the middle of that. Null once he is there: he ambles about it. */
+export function raidsGoal(m: Mob, player: { x: number; z: number }): { x: number; z: number } | null {
+  if (Math.hypot(player.x - HOME_X, player.z - HOME_Z) < HOMESTEAD) return player;
+  const at = hearthFor(m.x, m.z);
+  return Math.hypot(at.x - m.x, at.z - m.z) > ABOUT_THE_MIDDLE ? at : null;
 }
 
 /** broken morale (advanced AI): a badly wounded bandit loses heart and

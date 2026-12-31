@@ -515,11 +515,14 @@ describe('the walls\' path and grid work is bounded', () => {
     newRouteFrame();
     makePathStep(routes[2], raider(0, 30).mob, 0.016, true)(5, 5);
     expect(routes[2].tx).toBe(5);
-    // and a chase that is not a raider's at home is not counted
+    // and so with a skeleton's at home, but not with a chase in another world
     newRouteFrame(0);
-    const chase: Route = { pts: [], i: 0, t: 0, tx: 0, tz: 0 };
-    makePathStep(chase, raider(0, 30).mob, 0.016)(5, 5);
-    expect(chase.tx).toBe(5);
+    const chase = (world: string | null): Route => {
+      const route: Route = { pts: [], i: 0, t: 0, tx: 0, tz: 0 };
+      makePathStep(route, raider(0, 30).mob, 0.016, false, world)(5, 5);
+      return route;
+    };
+    expect([chase(null).tx, chase('template-01').tx]).toEqual([0, 5]);
   });
 
   it('keeps the keep\'s solids list through a siege\'s blows, and makes a new one when a piece goes down', () => {

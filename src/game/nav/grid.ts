@@ -681,10 +681,15 @@ export class NavGrid {
       gx = clamped.x;
       gz = clamped.z;
     }
-    const start = this.cellToGoBy(sx, sz), goal = this.cellToGoBy(gx, gz);
-    if (!start || !goal) return false;
-    const of = this.regionOf();
-    return this.regionAt(of, this.idx(start[0], start[1])) === this.regionAt(of, this.idx(goal[0], goal[1]));
+    const from = this.regionBy(sx, sz);
+    return from !== -1 && from === this.regionBy(gx, gz);
+  }
+
+  /** Which region of the grid (regionOf) one gets about in from a spot: a number that is the same for all of them until the
+   *  grid is made anew. -1 for a spot in a nook too small for an open cell, or out of bounds. */
+  regionBy(x: number, z: number): number {
+    const cell = this.inBounds(x, z) && this.cellToGoBy(x, z);
+    return cell ? this.regionAt(this.regionOf(), this.idx(cell[0], cell[1])) : -1;
   }
 
   /**

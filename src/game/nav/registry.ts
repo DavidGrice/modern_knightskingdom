@@ -155,6 +155,11 @@ export function navReachable(sx: number, sz: number, tx: number, tz: number): bo
   return homeGrid.reachable(sx, sz, tx, tz);
 }
 
+/** Which part of home one gets about in from a spot (NavGrid.regionBy): the same number for all of them, and -1 for none. */
+export function navRegion(x: number, z: number): number {
+  return homeGrid.regionBy(x, z);
+}
+
 /** Whether a spot at home is in a nook that no way leads into (NavGrid.isShutAway). */
 export function navShutAway(x: number, z: number): boolean {
   return homeGrid.isShutAway(x, z);
