@@ -25,10 +25,12 @@ export interface Air {
   /** the mist there always is, and how much more of it lies there about dawn and dusk */
   mist: number;
   dawnMist: number;
+  /** how much of a storm stands over it, 0 to 1: Cedric's (game/storm.ts) */
+  storm: number;
 }
 
 export const FAIR: Air = {
-  mountains: 0, wash: [0.5, 0.62, 0.7], washed: 0, lamp: [1, 1, 1], air: [1, 1, 1], reach: 1, wet: 1, snow: 0, falls: 0, mist: 0, dawnMist: 0,
+  mountains: 0, wash: [0.5, 0.62, 0.7], washed: 0, lamp: [1, 1, 1], air: [1, 1, 1], reach: 1, wet: 1, snow: 0, falls: 0, mist: 0, dawnMist: 0, storm: 0,
 };
 
 export const AIRS: Readonly<Record<RealmPlace, Air>> = {
@@ -40,8 +42,9 @@ export const AIRS: Readonly<Record<RealmPlace, Air>> = {
   'template-03': { ...FAIR, wash: [0.68, 0.8, 0.82], washed: 0.4, dawnMist: 0.6, wet: 1.2 },
   // the smoke of a camp that has been there for too long
   'template-04': { ...FAIR, wash: [0.46, 0.33, 0.19], washed: 0.68, lamp: [0.98, 0.93, 0.85], reach: 0.6, mist: 0.12 },
-  // it is never quite day about Cedric (his storm is still to come)
-  'template-05': { ...FAIR, wash: [0.11, 0.11, 0.135], washed: 0.85, lamp: [0.8, 0.79, 0.82], air: [0.9, 0.9, 0.95], reach: 0.6, wet: 1.8 },
+  // it is never quite day about Cedric: a storm stands over his castle, and the fog under it is so thick that one is before the gate
+  // before one has seen all of the towers
+  'template-05': { ...FAIR, wash: [0.04, 0.041, 0.054], washed: 0.93, lamp: [0.36, 0.36, 0.44], air: [0.52, 0.52, 0.6], reach: 0.5, wet: 1.8, mist: 0.9, storm: 1 },
   // the far south, where every hour is a little like evening
   'template-06': { ...FAIR, wash: [0.82, 0.46, 0.53], washed: 0.45, lamp: [1.05, 0.98, 0.94], wet: 0.8 },
   // winter, at any time of the year
@@ -63,4 +66,9 @@ export const AIRS: Readonly<Record<RealmPlace, Air>> = {
   'lantern-harbor': { ...FAIR, wash: [0.55, 0.72, 0.8], washed: 0.35, lamp: [1.03, 1.01, 0.97], wet: 1.2, dawnMist: 0.5 },
   // smoke, and the red of the fire on it
   'ember-isle': { ...FAIR, wash: [0.42, 0.17, 0.1], washed: 0.72, lamp: [1, 0.9, 0.85], air: [1.02, 0.94, 0.9], reach: 0.7, wet: 0.6, mist: 0.06 },
+};
+
+/** The Rival Castle once Cedric is beaten, and as long as he is: the storm has gone, and what is left is a gray day. */
+export const AFTER_THE_STORM: Air = {
+  ...FAIR, wash: [0.3, 0.33, 0.38], washed: 0.7, lamp: [0.88, 0.88, 0.9], air: [0.94, 0.94, 0.97], reach: 0.7, wet: 1.4, mist: 0.1, dawnMist: 0.25,
 };

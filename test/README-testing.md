@@ -1,6 +1,6 @@
 # What is finished and waits for a test in the browser
 
-This branch, `test/finished-work`, holds `main` and every part that is finished but not in `main` yet. Each part passed the type check, the unit tests and the build, here as well as on its own branch. Most of sections 2 to 19 were gone through in a browser on December 31, 2026 (what was seen and what was mended stands at the end of this list); nobody has seen the parts after those yet, and that is what this list is for.
+This branch, `test/finished-work`, holds `main` and every part that is finished but not in `main` yet. Each part passed the type check, the unit tests and the build, here as well as on its own branch. Most of sections 2 to 19 were gone through in a browser on December 31, 2026 (what was seen and what was mended stands at the end of this list); nobody has seen the parts after those as they run yet, and that is what this list is for.
 
 - Nothing goes from here into `main` before David says so.
 - Write down what is wrong, with the style, the size of the window and what you did. From Monday, January 4, 2027 the project that tests may also mend here what it finds: fetch just before each push, run the type check, the tests and the build first, and write what was changed under "Mended while testing" at the end of this list. No new features here, and nothing that is only half done.
@@ -568,6 +568,26 @@ From `claude/leo-cedric-war`. The rules are in `docs/rules/war.md`. Nobody has s
 - [ ] Try it sworn to King Leo, sworn to Cedric, and sworn to nobody. For King Leo there is a ceremony at the King's Approach. Then a window tells how the war has ended and what has become of the realm, in all eight styles and on a phone.
 - [ ] Play on: errands and outlaws are still there, neither house attacks you any more, taxes and settlements pay a quarter more, and the lore has the ending again on the page The realm. The main menu offers New Game+.
 - [ ] Lose it, or ride away: it can be begun again.
+
+## 27. Cedric's castle in his own colors, his storm, and his engines
+
+From `claude/cedrics-castle`. Play as a guest who has earned a knight's arms (or put `knights_arms` among the finished quests): Cedric and his engines are there from then on, the castle and the storm from the first day.
+
+While it was built, the colors, the bull, the cloud with its bolts, the fog and the engines were laid over the game of commit `d809f63` in Chrome on David's PC, on the real models, and mended there until they looked right: by day from home and in the valley, and by night in the valley. The cloud cost a tenth of a millisecond a frame. What has not been seen yet is the finished thing as it runs: how the storm comes and goes, when it strikes and thunders, the drizzle, the switch for less motion, and the way through the engines on foot.
+
+**How to see it:** stand at home and look south-west. Then ride to the Rival Castle.
+
+- [ ] From home a great dark cloud stands over the mountains in the south-west, by day and by night. It is a heap that is widest low down, turns slowly, has no hard edge, and glows now and then where lightning is in it. No thunder is heard at home, and nothing at home lights up.
+- [ ] On the way there the sky goes over into the storm bit by bit. In the valley the cloud is overhead, it drizzles, and the fog is so thick that the castle comes out of it as one walks up from where one arrives. One still finds the way.
+- [ ] Lightning strikes somewhere in the valley every 7 to 20 seconds, never right beside you, and the thunder comes a moment later. Each bolt is one flash and does not flicker.
+- [ ] Switch on "Stronger contrast" in the options, or "reduce motion" on the device: there are no bolts and no bright flashes, only a slow, soft glow in the cloud.
+- [ ] The castle is black, gray and red. Nothing on it is blue, yellow or white any more, and one can still tell its stones apart by day. The hill it stands on is of dark ash with gray stones in place of the green one, and the great window in the tower over the gate is red. King Leo's castle and the Sister Keep look as they always did.
+- [ ] The great banner on its back is red and shows Cedric's bull in its orange ring where the lion was, and so do the shields on its walls: the right way up, not cut off and not stretched. Three more flags with the bull fly over the castle: either side of the keep, and on the tower behind it.
+- [ ] The half-built walls beside it are in the same colors.
+- [ ] Round Cedric stand his siege tower, a ram with a bull's head, a catapult, a stone thrower, a cannon and a cart with blades, all looking at whoever comes. Each stands on the ground and in no tree. One walks to Cedric, round him and on to the gate without being stopped by any of them.
+- [ ] While the story asks for the siege of the castle, and after it is yours, the engines are gone and the siege camp has the room.
+- [ ] Beat Cedric: within half a minute the cloud thins out and a plain gray day is left. When he escapes, it comes back.
+- [ ] The frame rate in the valley and at home, on "Performance" too, is as it was.
 
 ## Mended while testing
 

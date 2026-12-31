@@ -2,7 +2,7 @@
 // only as the game goes: Cedric's camp is not found before one has earned one's arms, and a tent that was burnt down is no
 // more in anybody's way. This is the one place that says so, for what draws it (components/world/Scenery.tsx) and for all
 // who are stopped by it (solids.ts). What each place has is in data/dressing.ts and data/hideouts.ts.
-import { battleBanner, castleSiegeAt } from './castleState';
+import { battleBanner, CASTLE_QUEST, castleSiege, castleSiegeAt } from './castleState';
 import { ownToWorld } from '@/lib/math';
 import { memoEach, memoLast } from '@/lib/memo';
 import { buildingsIn } from './byWorld';
@@ -11,13 +11,14 @@ import { castleOfGround, planOf } from './challengeGrounds/plan';
 import { sizeFor } from './data/buildables';
 import { CASTLE_AT, CASTLES, RIVAL_WALLS, RIVAL_WALLS_AT, RIVER_BRIDGE, RIVER_BRIDGE_AT, RIVER_BRIDGE_LONG, type CastleWorld, type Footing } from './data/castles';
 import { SMOKED } from './data/campBuilds';
+import { CEDRICS_ENGINES } from './data/cedricsEngines';
 import { CEDRICS_BARS, CEDRICS_CAMP, COURT, DOME, FESTIVE, flagOn, guildHall, JOHNS_STORES, LISTS_ON_A_FEAST_DAY, pennantOn, POST_TORCH, SIEGE_CAMP, sizeOf, type SetDown } from './data/dressing';
 import { BANNER_AT, CEDRICS_BANNER, doesBannerFly } from './data/finds';
 import { GUILDS } from './data/guilds';
 import { CAMP_ARMOURY, CAMP_PARTS, HIDEOUT_AT, hideoutSpot, type HideoutSite, type CampPart } from './data/hideouts';
 import { NPC_BY_ID } from './data/npcs';
 import { TERRAIN_REGIONS } from './data/terrainRegions';
-import { BATTLE_DOME, CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD, FISHING_DOCK, NPC_KING, SIGNPOST, SPRING_AT, STORM_WORLD } from './data/world';
+import { BATTLE_DOME, CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD, FISHING_DOCK, inCedricsCamp, NPC_KING, SIGNPOST, SPRING_AT, STORM_WORLD } from './data/world';
 import { isChallengeGround, placeAt, turnOf, WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { feastSet } from './feast/now';
 import { DRESSING } from './gardens/plan';
@@ -30,9 +31,10 @@ import { postIn, SIGNPOSTS } from './realm/signposts';
 import { siegeAt, type Siege } from './siegeCamp';
 import { isListsClear, LISTS, LISTS_WORLD } from './tilt/grounds';
 import { areListsDressed } from './tilt/now';
-import { useGameStore } from './store/gameStore';
+import { activeQuestOf, useGameStore } from './store/gameStore';
 import { strongholdRot } from './strongholds';
 import { STRONGHOLD_SIZE, STRONGHOLD_STRENGTH } from './data/stronghold';
+import { isTheBulls } from './war';
 import { WILD_PLACES } from './wilds';
 import { dressingOf } from './wilds/laid';
 import type { ClaimedPlot, PlacedBuilding } from './types';
@@ -117,9 +119,11 @@ const postTorches = (world: string): Setting[] => AT_THEIR_POSTS.map((id) => NPC
   about(ownToWorld({ x, z, turn: yaw }, POST_TORCH.x, POST_TORCH.z), [{ what: 'torch', x: 0, z: 0 }])
 ));
 
-/** Cedric's camp, and the bars he sits behind there once he is beaten */
-const cedrics = (found: boolean, beaten: boolean): Setting[] => (
-  found ? [onMapOf(CEDRIC_WORLD, CEDRIC_CAMP, beaten ? [...CEDRICS_CAMP, ...CEDRICS_BARS] : CEDRICS_CAMP)] : []
+/** Cedric's camp, and the bars he sits behind there once he is beaten; and round it what he goes to war with, each on the ground where it
+ *  stands. (`armed`: they are not there while his castle is besieged, for the ground before its gate belongs to that, nor once it is
+ *  somebody else's.) */
+const cedrics = (found: boolean, beaten: boolean, armed: boolean): Setting[] => (
+  found ? [onMapOf(CEDRIC_WORLD, CEDRIC_CAMP, beaten ? [...CEDRICS_CAMP, ...CEDRICS_BARS] : CEDRICS_CAMP), ...(armed ? CEDRICS_ENGINES : []).map(({ x, z, of }) => onMapOf(CEDRIC_WORLD, inCedricsCamp(x, z), of))] : []
 );
 
 /** Cedric's banner on the walls he is having built, as long as nobody has taken it down */
@@ -170,7 +174,7 @@ const inWorld = memoEach((world: string) => {
       ground(buildingsIn(st.buildings, world)),
       flag(st.claimedWorlds[world], world in st.settlements),
       colours(world === BANNER_AT.world && doesBannerFly(st)),
-      camp(world === CEDRIC_WORLD && st.completedQuests.includes(CEDRIC_REVEAL_QUEST), st.defeatedCedric),
+      camp(world === CEDRIC_WORLD && st.completedQuests.includes(CEDRIC_REVEAL_QUEST), st.defeatedCedric, isTheBulls(st) && !castleSiege.on && activeQuestOf(st.completedQuests)?.id !== CASTLE_QUEST),
       bands(hideout, (hideoutOf(st.hideouts, world)?.strength ?? 0) >= STRONGHOLD_STRENGTH, ...(hideout ? campParts(hideout, st) : [])),
       field(world === LISTS_WORLD ? battleBanner.at : null),
       siege(siegeAt(world) ?? castleSiegeAt(world)),

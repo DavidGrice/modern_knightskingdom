@@ -20,6 +20,7 @@ vi.mock('@/components/hud/useRafPoll', async () => {
 
 import { CEDRICS_CAMP, isMade, MADE, MODELS, type SetDown } from '@/game/data/dressing';
 import { layOut } from '@/game/data/builds';
+import { CEDRICS_ENGINES } from '@/game/data/cedricsEngines';
 import { CAMP_PARTS, HIDEOUTS, HIDEOUT_AT } from '@/game/data/hideouts';
 import { CEDRIC_CAMP, CEDRIC_REVEAL_QUEST, CEDRIC_WORLD } from '@/game/data/world';
 import { WORLD_DESTINATIONS, WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
@@ -45,7 +46,7 @@ import { mountScene, type Mounted } from '@/testing/scene';
 import { kindsOf } from './Dressing';
 import Scenery from './Scenery';
 
-const [SITE] = HIDEOUTS;
+const [SITE] = HIDEOUTS, ENGINES = CEDRICS_ENGINES.flatMap(({ of }) => of).length;
 /** what stands in a place, but for what is by the roads out in the open country */
 const standsIn = (world: string | null) => sceneryIn(world).filter((it) => !COUNTRYSIDE.includes(it));
 const NOTHING = { destination: null, completedQuests: [], defeatedCedric: false, hideouts: [], dayCount: 5 };
@@ -145,13 +146,13 @@ describe('what stands about in a world', () => {
     const before = count(), first = drawn().length; // (his castle, and the walls)
     await mounted!.change(() => useGameStore.setState({ completedQuests: [CEDRIC_REVEAL_QUEST] }));
     await mounted!.frames(1);
-    expect(count()).toBe(before + CEDRICS_CAMP.length);
+    expect(count()).toBe(before + CEDRICS_CAMP.length + ENGINES);
     const camp = mounted!.scene.children[first], [tower] = drawn()[first];
     expect([camp.position.x, camp.position.z]).toEqual([CEDRIC_CAMP.x, CEDRIC_CAMP.z]);
     // what was there stays as it is while something is added
     await mounted!.change(() => useGameStore.setState({ defeatedCedric: true }));
     await mounted!.frames(1);
-    expect(count()).toBeGreaterThan(before + CEDRICS_CAMP.length);
+    expect(count()).toBeGreaterThan(before + CEDRICS_CAMP.length + ENGINES);
     expect(drawn()[first][0]).toBe(tower);
   });
 });

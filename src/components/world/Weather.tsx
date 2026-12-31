@@ -13,17 +13,17 @@ import { airHere, mistIn } from '@/game/air';
 import { worldEnv, seasonOf, shelter } from '@/game/env';
 import { inRealm } from '@/game/realm/plan';
 import { audio } from '@/lib/audio';
-import { calm } from '@/lib/calm';
 import { useGameStore } from '@/game/store/gameStore';
 import { useAppStore } from '@/game/store/appStore';
 import { GRAPHICS_PROFILES } from '@/game/graphicsProfiles';
 import { groundYIn } from '@/game/ground';
+import { SOFT_BOLT, softLightning } from '@/game/storm';
 
 const COUNT = 900;
 const AREA = 44;
 const HEIGHT = 26;
-/** how much of a bolt there is for whoever has asked for less movement on the screen: the sky hardly brightens */
-const SOFT_BOLT = 0.12;
+/** What falls all the time under Cedric's storm: a drizzle that one sees and hears, and that is no rain to anybody's plans. */
+const DRIZZLE = 0.3;
 
 /** A soft vertical streak (rain) or soft round disc (snow) drawn once to a
  *  canvas and cached as a texture — requested 2026-08-04, replacing
@@ -102,6 +102,7 @@ export default function Weather() {
     const here = airHere(st.destination), winter = seasonOf(worldEnv.dayCount) === 3, snowing = winter || here.snow > 0.5; // winter reskins the same precip spell as snow
     // (where the rain of the open country goes over into the snow of a pass there is none of either for a few steps)
     const wholly = winter ? 1 : Math.min(1, Math.abs(2 * here.snow - 1) * 1.5);
+    const drizzle = winter ? 0 : here.storm * DRIZZLE;
     if (!paused) {
       // weather spell state machine: clear, precip (rain/snow), or mist —
       // one at a time, kept simple rather than letting them overlap
@@ -134,13 +135,13 @@ export default function Weather() {
       if (Math.abs(worldEnv.mist - mistTarget) < 0.01) worldEnv.mist = mistTarget;
 
       // snowfall is silent, and so is rain for whoever is out of it
-      audio.setLoop('rain', snowing ? 0 : worldEnv.rain * wholly * 0.45 * (1 - out));
+      audio.setLoop('rain', snowing ? 0 : Math.max(worldEnv.rain, drizzle) * wholly * 0.45 * (1 - out));
 
-      // lightning during heavy rain only — not a snowstorm
-      if (!snowing && worldEnv.rain > 0.65) {
+      // lightning during heavy rain only — not a snowstorm, nor under Cedric's storm, which has its own (game/storm.ts)
+      if (!snowing && worldEnv.rain > 0.65 && here.storm < 0.5) {
         boltTimer.current -= dt;
         if (boltTimer.current <= 0) {
-          worldEnv.flash = calm() ? SOFT_BOLT : 1;
+          worldEnv.flash = softLightning() ? SOFT_BOLT : 1;
           worldEnv.bolt = Math.random() * 2 * Math.PI;
           audio.play('lightning', 0.85 * (1 - 0.8 * out));
           boltTimer.current = 7 + Math.random() * 16;
@@ -157,7 +158,7 @@ export default function Weather() {
       m.map = snowing ? snowTexture : rainTexture;
       m.needsUpdate = true;
     }
-    const falling = worldEnv.rain * wholly * (1 - out); // (none falls into a mine, or a room)
+    const falling = Math.max(worldEnv.rain, drizzle) * wholly * (1 - out); // (none falls into a mine, or a room)
     m.opacity = falling * (snowing ? 0.85 : 0.55);
     m.color.set(snowing ? '#f4f8ff' : '#a8c0d8');
     m.size = snowing ? 0.16 : 0.22;

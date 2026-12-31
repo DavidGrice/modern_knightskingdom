@@ -75,8 +75,8 @@ ${STEEP}
 const hillsOf = ({ horizonV, peaksV }: (typeof SKIES)[SkyId]): number => Math.sin(Math.atan((peaksV - horizonV) / 0.5));
 const LOW = hillsOf(SKIES.grass), HIGHER = hillsOf(SKIES.mountains), TOP = 0.98;
 
-/** Star dome, fading in at night (hidden by rain clouds), none of its stars before the sky's painted hills: they lie in it from the lowest
- *  up, and where the high mountains come up the lowest are left out. */
+/** Star dome, fading in at night (hidden by rain clouds, and by Cedric's storm), none of its stars before the sky's painted hills: they lie
+ *  in it from the lowest up, and where the high mountains come up the lowest are left out. */
 function Stars() {
   const points = useRef<THREE.Points>(null);
   const mat = useRef<THREE.PointsMaterial>(null);
@@ -94,13 +94,12 @@ function Stars() {
     return arr;
   }, []);
   useFrame(() => {
-    if (mat.current) {
-      mat.current.opacity = Math.max(0, worldEnv.night - 0.35) * 1.4 * (1 - worldEnv.rain);
-    }
+    const { mountains, storm } = airHere(useGameStore.getState().destination);
+    if (mat.current) mat.current.opacity = Math.max(0, worldEnv.night - 0.35) * 1.4 * (1 - worldEnv.rain) * (1 - storm);
     const dome = points.current;
     if (!dome) return;
     dome.position.copy(camera.position);
-    const { mountains } = airHere(useGameStore.getState().destination), lowest = (LOW + (HIGHER - LOW) * mountains) * WORLD_HALF * 1.2 - 1e-3;
+    const lowest = (LOW + (HIGHER - LOW) * mountains) * WORLD_HALF * 1.2 - 1e-3;
     let first = 0;
     while (first < positions.length / 3 && positions[first * 3 + 1] < lowest) first++;
     dome.geometry.setDrawRange(first, positions.length / 3 - first);

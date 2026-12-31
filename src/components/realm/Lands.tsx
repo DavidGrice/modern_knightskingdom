@@ -29,6 +29,7 @@ import { COUNTRY } from '../world/grass';
 import { EARTH, geometryOf } from './Country';
 import { useGroundVersion, useLand } from '../world/useGround';
 import { useWorldFrame } from '../world/useWorldFrame';
+import CedricsStorm from './CedricsStorm';
 import IsleAfar from './IsleAfar';
 
 function World({ place }: { place: RealmPlace }) {
@@ -161,6 +162,7 @@ export default function Lands() {
       })}
       <group position={[LOTS['jewel-deeps'].x, 0, LOTS['jewel-deeps'].z]}><DayOnTheLake /></group>
       <IsleAfar />
+      <CedricsStorm />
     </group>
   );
 }

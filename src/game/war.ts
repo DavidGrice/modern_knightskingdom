@@ -96,3 +96,5 @@ export const pressedFor = ({ war, allegiance }: Pick<GameState, 'war' | 'allegia
 export const isOutlawed = ({ war, alliance }: Pick<GameState, 'war' | 'alliance'>): boolean => alliance === 'cedric' && !war.ending;
 /** Whether Cedric is away from his camp, gathering his men for the last battle: his castle has been taken from him. */
 export const isGathering = ({ war, alliance }: Pick<GameState, 'war' | 'alliance'>): boolean => war.castle !== undefined && !war.ending && alliance !== 'cedric';
+/** Whether the Rival Castle is Cedric's own: until it is taken from him, and again for whoever has won it back for him. */
+export const isTheBulls = ({ war, alliance }: Pick<GameState, 'war' | 'alliance'>): boolean => war.castle === undefined || alliance === 'cedric';

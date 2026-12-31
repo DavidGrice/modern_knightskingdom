@@ -92,3 +92,15 @@ it('is always snow at the Frozen Pass, and a little of it falls there all the ti
   await mounted.frames(20, 1);
   expect((await rainAt(0)).seen).toBe(0);
 });
+
+it('drizzles all the time under Cedric’s storm, which is no rain to anybody’s plans, and leaves the lightning to that', async () => {
+  Object.assign(worldEnv, { raining: false, rain: 0 });
+  await goTo('template-05', LOTS['template-05'].x, LOTS['template-05'].z);
+  await mounted.frames(20, 1);
+  const { seen, heard } = await rainAt(0);
+  expect([worldEnv.rain, seen > 0.1, heard > 0.08]).toEqual([0, true, true]);
+  Object.assign(worldEnv, { raining: true, rain: 1 });
+  played.length = 0;
+  await mounted.frames(30, 1);
+  expect(played.filter(([name]) => name === 'lightning')).toEqual([]);
+});

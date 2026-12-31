@@ -6,7 +6,7 @@ import { HAZE, hazeReach, worldEnv } from './env';
 import { LOTS, placeOn, type RealmPlace } from './realm/plan';
 
 const PLACES = Object.keys(LOTS) as RealmPlace[];
-const numbers = (air: Readonly<Air>) => [air.mountains, air.washed, ...air.lamp, ...air.air, air.reach, air.wet, air.snow, air.falls, air.mist, air.dawnMist];
+const numbers = (air: Readonly<Air>) => [air.mountains, air.washed, ...air.lamp, ...air.air, air.reach, air.wet, air.snow, air.falls, air.mist, air.dawnMist, air.storm];
 /** what the wash does to a middling sky */
 const seen = (air: Readonly<Air>) => air.wash.map((v) => 0.5 + (v - 0.5) * air.washed);
 afterEach(() => { Object.assign(worldEnv, { time: 0.3, rain: 0, mist: 0 }); });

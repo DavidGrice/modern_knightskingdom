@@ -13,6 +13,7 @@ import { doorOf } from '@/game/prisoners/inmates';
 import { quintainSpins } from '@/game/quintain';
 import { useGameStore } from '@/game/store/gameStore';
 import type { PlacedBuilding } from '@/game/types';
+import type { Livery } from '@/lib/livery';
 import { modelName } from '@/lib/modelName';
 import { groupOf, groupOfKind, movingPartsOf } from '@/lib/movingParts';
 import { UNIT } from '@/lib/scale';
@@ -76,8 +77,8 @@ function Drawbridge({ of, name, open }: Drawn) {
 
 /** One of the original's models with a drawbridge or a portcullis, drawn on its own (as PropModel.tsx does), that stands open
  *  or is shut. */
-export function OpeningProp({ url, open }: { url: string; open: boolean }) {
-  const model = useProp(url), Kind = movingPartsOf(modelName(url))?.moves.some(({ is }) => is === 'drawbridge') ? Drawbridge : Barred;
+export function OpeningProp({ url, open, livery }: { url: string; open: boolean; livery?: Livery }) {
+  const model = useProp(url, livery), Kind = movingPartsOf(modelName(url))?.moves.some(({ is }) => is === 'drawbridge') ? Drawbridge : Barred;
   return <Kind of={model} name={url} unit={UNIT} open={open} />;
 }
 

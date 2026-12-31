@@ -2,23 +2,28 @@
 // they are. So no edge is to be seen in the sky: it is another one bit by bit, over the last stretch of the road. (Behind a door of its own,
 // at a challenge ground or in the arena, it is fair.) The sky, the haze, the light and the weather all ask here.
 import { memoLast } from '@/lib/memo';
-import { AIRS, FAIR, type Air } from './data/airs';
+import { AFTER_THE_STORM, AIRS, FAIR, type Air } from './data/airs';
 import { worldEnv } from './env';
 import { playerState } from './playerState';
 import { farFrom, inRealm, type RealmPlace } from './realm/plan';
+import { storm } from './stormNow';
 
 /** from so far off the edge of a place its air comes over (metres) */
 const COMES_OVER = 180;
 const smoothstep = (from: number, to: number, x: number): number => { const t = Math.max(0, Math.min(1, (x - from) / (to - from))); return t * t * (3 - 2 * t); };
-const PLACES = Object.entries(AIRS) as [RealmPlace, Air][];
 
 type Mixed = { -readonly [K in keyof Air]: Air[K] extends number ? number : [number, number, number] };
 const NUMBERS = (Object.keys(FAIR) as (keyof Air)[]).filter((key): key is Exclude<keyof Air, 'wash' | 'lamp' | 'air'> => typeof FAIR[key] === 'number');
 
-/** the air at a spot, for whoever is in `place`; `from`: how far off a place is felt */
-export function airAt(place: string | null, x: number, z: number, from = COMES_OVER): Readonly<Air> {
+const PLACES = Object.entries(AIRS).flatMap(([id, air]) => (
+  // (Cedric's storm comes and goes: what there is of it is one air, and what there is not of it the other)
+  air.storm ? [{ id, air, much: (of: number) => of }, { id, air: AFTER_THE_STORM, much: (of: number) => 1 - of }] : [{ id, air, much: () => 1 }]
+)) as { id: RealmPlace; air: Air; much: (storm: number) => number }[];
+
+/** the air at a spot, for whoever is in `place`; `from`: how far off a place is felt; `stands`: how much there is of Cedric's storm */
+export function airAt(place: string | null, x: number, z: number, from = COMES_OVER, stands = storm.stands): Readonly<Air> {
   if (!inRealm(place)) return FAIR;
-  const near = PLACES.map(([id, air]) => ({ air, share: 1 - smoothstep(0, from, farFrom(id, x, z)) })).filter(({ share }) => share > 0);
+  const near = PLACES.map(({ id, air, much }) => ({ air, share: much(stands) * (1 - smoothstep(0, from, farFrom(id, x, z))) })).filter(({ share }) => share > 0);
   if (!near.length) return FAIR;
   // (what is left of it is the open country's; and between two that are both near there may be none left)
   const all = near.reduce((sum, { share }) => sum + share, 0), parts = near.map(({ air, share }) => ({ air, share: share / Math.max(1, all) }));
@@ -32,9 +37,9 @@ export function airAt(place: string | null, x: number, z: number, from = COMES_O
   }
   return mixed;
 }
-const looked = memoLast((place: string | null, x: number, z: number) => airAt(place, x, z));
+const looked = memoLast((place: string | null, x: number, z: number, stands: number) => airAt(place, x, z, COMES_OVER, stands));
 /** ...where the player is, for whoever asks in every frame */
-export const airHere = (place: string | null): Readonly<Air> => looked(place, playerState.x, playerState.z);
+export const airHere = (place: string | null): Readonly<Air> => looked(place, playerState.x, playerState.z, storm.stands);
 
 /** how near it is to dawn or dusk, 0 to 1: the hour at which mist lies on the water */
 export function twilight(time: number): number {

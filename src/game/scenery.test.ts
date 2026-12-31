@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ownToWorld, worldToOwn, wrapAngle } from '@/lib/math';
 import { CEDRICS_BARS, CEDRICS_CAMP, MADE, MODELS, type ThingName } from './data/dressing';
+import { CEDRICS_ENGINES } from './data/cedricsEngines';
 import { BURNT_STORES, BURNT_TENT } from './data/campBuilds';
 import { buildShape } from './data/shapes';
 import { GUILDS } from './data/guilds';
@@ -190,12 +191,13 @@ describe("Princess Storm's Battle Dome", () => {
 describe("Cedric's camp", () => {
   it('is not there before one has earned one’s arms, and has bars before him once he is beaten', () => {
     // (his castle is there whatever happens, behind it)
-    const inCamp = () => things(CEDRIC_WORLD).filter((t) => apart(t, CEDRIC_CAMP) < 15).map(({ what }) => what).sort();
-    expect(inCamp()).toEqual([]);
+    const inCamp = () => things(CEDRIC_WORLD).filter((t) => apart(t, CEDRIC_CAMP) < 30).map(({ what }) => what).sort();
+    const engines = CEDRICS_ENGINES.flatMap(({ of }) => of), before = inCamp().map((what) => ({ what }));
+    expect(before.filter(({ what }) => what === 'siegeTower' || what === 'ram')).toEqual([]);
     useGameStore.setState({ completedQuests: [CEDRIC_REVEAL_QUEST] });
-    expect(inCamp()).toEqual(CEDRICS_CAMP.map(({ what }) => what).sort());
+    expect(inCamp()).toEqual([...before, ...CEDRICS_CAMP, ...engines].map(({ what }) => what).sort());
     useGameStore.setState({ defeatedCedric: true });
-    expect(inCamp()).toEqual([...CEDRICS_CAMP, ...CEDRICS_BARS].map(({ what }) => what).sort());
+    expect(inCamp()).toEqual([...before, ...CEDRICS_CAMP, ...engines, ...CEDRICS_BARS].map(({ what }) => what).sort());
     // he looks north from (0, 2.5) of his camp
     for (const bar of all(CEDRIC_WORLD, 'lattice')) expect(bar.z).toBeLessThan(CEDRIC_CAMP.z + 2.5);
   });

@@ -176,9 +176,11 @@ describe("Cedric's camp", () => {
     const camp = () => solidsIn(CEDRIC_WORLD).filter((s) => Math.hypot(s.x - CEDRIC_CAMP.x, s.z - CEDRIC_CAMP.z) < 15);
     expect(camp()).toEqual([]);
     found();
-    expect(camp().map((s) => s.y)).toEqual(CEDRICS_CAMP.map(() => 0));
+    const many = camp().length;
+    expect(many).toBeGreaterThan(CEDRICS_CAMP.length);
+    expect(camp().every((s) => s.y === 0)).toBe(true);
     mountGround(CEDRIC_WORLD, plate(CEDRIC_CAMP.x, 7, CEDRIC_CAMP.z, 60));
-    expect(camp().map((s) => s.y)).toEqual(CEDRICS_CAMP.map(() => expect.closeTo(7, 6)));
+    expect(camp().map((s) => s.y)).toEqual(Array(many).fill(expect.closeTo(7, 6)));
   });
 
   it('has his siege tower, which stops whoever walks up to it, and leaves him room', () => {
