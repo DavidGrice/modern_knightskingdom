@@ -223,7 +223,7 @@ export const RECIPES: Recipe[] = [
 ];
 
 // Shared by gameStore's repairTool action AND both repair-preview UIs
-// (Panels.tsx's Crafting-book Repair section, StationMenuPanel.tsx's
+// (hud/crafting/Making.tsx's list of what is to be mended, and formerly a
 // quick-menu) so the displayed/afford-checked cost can never drift from the
 // cost actually charged — before Wave 52 (D3) the two UI copies hardcoded
 // the base 0.3 fraction and never looked at the smithing3/smithing4 talents
@@ -270,16 +270,8 @@ export const STATION_LABELS: Record<Recipe['station'], string> = {
   campfire: 'Campfire',
 };
 
-export const STATION_TABS: { id: Recipe['station']; label: string; icon: string }[] = [
-  { id: 'hand', label: 'By Hand', icon: '✋' },
-  { id: 'workbench', label: 'Workbench', icon: '🔨' },
-  { id: 'forge', label: 'Forge', icon: '🏭' },
-  { id: 'campfire', label: 'Campfire', icon: '🔥' },
-];
-
 // shown next to a locked recipe — which quest-line unlock it's actually
-// waiting on, shared between the full Crafting book and the focused
-// per-station quick-menu (StationMenuPanel.tsx)
+// waiting on (the windows of crafting and of the forge)
 export const UNLOCK_HINTS: Record<string, string> = {
   mining: 'finish the quest "Stone Age"',
   smithing: 'finish the quest "Forge Ahead"',

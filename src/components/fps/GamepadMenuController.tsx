@@ -23,11 +23,10 @@
 // keyboard Tab+Enter an official, visible, working feature (see
 // `.game-panel :focus-visible` in kk-legacy-panels.css), not just gamepad.
 //
-// Explicitly still out of scope, permanently: the two HTML5 drag-and-drop
-// equip gestures (InventoryPanel's weapon row, NpcEquipPanel's Armory/gear
-// tiles) — dragging itself is the one interaction pattern a gamepad genuinely
-// cannot do without a full virtual cursor, so those two stay mouse/touch-only
-// exactly as before (their CLICK half is in the rove; their DROP half isn't).
+// Explicitly still out of scope, permanently: the HTML5 drag-and-drop
+// equip gesture (NpcEquipPanel's Armory/gear tiles) — dragging itself is the one interaction pattern a gamepad genuinely
+// cannot do without a full virtual cursor, so it stays mouse/touch-only
+// exactly as before (its CLICK half is in the rove; its DROP half isn't).
 // Per-direction d-pad rebinding is also declined — see gamepadInput.ts's
 // header comment.
 //

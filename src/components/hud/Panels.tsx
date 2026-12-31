@@ -14,11 +14,10 @@ import QuestLogPanel from './QuestLogPanel';
 import BuildingMenuPanel from './BuildingMenuPanel';
 import WorkshopPanel from './WorkshopPanel';
 import KeepSocketPanel from './KeepSocketPanel';
-import StationMenuPanel from './StationMenuPanel';
 import AppearancePanel from './AppearancePanel';
 import BestiaryPanel from './BestiaryPanel';
 import SatchelWindow from './satchel/SatchelWindow';
-import CraftingPanel from './CraftingPanel';
+import CraftingWindow, { StationWindow } from './crafting/CraftingWindow';
 import AbilitiesWindow from './abilities/AbilitiesWindow';
 import ForgeWindow from './forge/ForgeWindow';
 import ParleyPanel from './ParleyPanel';
@@ -49,14 +48,15 @@ function closeBrokenPanel() {
 }
 
 function Station() {
-  return useGameStore((s) => s.activeStation === 'forge') ? <ForgeWindow /> : <StationMenuPanel />;
+  const station = useGameStore((s) => s.activeStation);
+  return station === 'forge' ? <ForgeWindow /> : station ? <StationWindow station={station} /> : <CraftingWindow />;
 }
 
 function Panel({ panel }: { panel: PanelId }) {
   if (panel !== 'none') crashIfArmed('panel');
   switch (panel) {
     case 'inventory': return <SatchelWindow />;
-    case 'crafting': return <CraftingPanel />;
+    case 'crafting': return <CraftingWindow />;
     case 'quests': return <QuestLogPanel />;
     case 'skills': return <AbilitiesWindow />;
     case 'emotes': return <EmoteWheel />;

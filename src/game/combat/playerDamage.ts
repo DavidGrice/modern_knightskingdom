@@ -7,7 +7,7 @@ import { useGameStore } from '../store/gameStore';
 import { playerState } from '../playerState';
 import { resetDungeon } from '../dungeon';
 import { standDown } from '../standDown';
-import { bestChestplateOwned } from '../data/armor';
+import { bestChestplateOwned, HELMET_REDUCTION } from '../data/armor';
 import { PERK_FX } from '../data/effects';
 import { wakeAtDawn } from '../dayRollover';
 import { fortDamageReduction } from '../fort';

@@ -2,11 +2,11 @@
 import type { ItemId } from '../types';
 import { jewelItem, JEWELS } from '../crafting/jewels';
 import { STONE_WORDS } from '../crafting/words';
-import { capital, listed, several } from '@/lib/words';
+import { capital, listed } from '@/lib/words';
 import { BUILDABLES } from './buildables';
 import { CHESTPLATES } from './armor';
 import { DYE_ROWS } from './dyes';
-import { consumeVerb, EDIBLES, goodName, ITEMS, UTILITY_POTIONS } from './items';
+import { consumeVerb, EDIBLES, goodName, UTILITY_POTIONS } from './items';
 import { weaponSlotOfItem } from './melee';
 import { RECIPES } from './recipes';
 
@@ -60,7 +60,7 @@ export function shelfOf(id: ItemId): Shelf {
 /** of so many that can be made with it, that many are named */
 const NAMED = 4;
 
-/** What it is for: a sentence each. */
+/** What it is for: a sentence each. (None for a weapon: each of those is one of its own, and crafting/words.ts tells of it.) */
 export function usesOf(id: ItemId): string[] {
   const vigour = EDIBLES[id], makes = [...new Set(goesInto(id).map(({ output }) => output))];
   const names = makes.slice(0, makes.length > NAMED + 1 ? NAMED : makes.length).map((output) => goodName(output, 2)), more = makes.length - names.length;
@@ -69,8 +69,7 @@ export function usesOf(id: ItemId): string[] {
     id === 'potion_stamina' && 'Drink it, and you have all your stamina back at once.',
     id === 'potion_nightvision' && 'Drink it, and for a minute you see well in the dark.',
     FOR[id],
-    weaponSlotOfItem(id) && `One of your weapons.`,
-    builds(id) && 'You build with it.',
+    id !== 'gold' && builds(id) && 'You build with it.',
     makes.length > 0 && `It goes into ${listed(more ? [...names, `${more} other things`] : names)}.`,
   ].filter((words): words is string => !!words);
 }
