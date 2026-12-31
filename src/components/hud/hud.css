@@ -17,7 +17,7 @@
   }
   /* (the list of the build view is 12, a window 15, the pause 18) */
   .hud-layer { pointer-events: none; button { pointer-events: auto; } }
-  .touch-controls { z-index: 9; } /* (the surface one looks round with is as large as the window: all else there is to press lies over it) */
+  .touch-controls { z-index: 9; touch-action: none; } /* (the surface one looks round with is as large as the window: all else there is to press lies over it) */
   .hud-field { z-index: 10; }
   .hud-said, .hud-wheel { z-index: 14; }
   .hud-tidings { z-index: 16; }
@@ -75,7 +75,7 @@
   .hud-tidings:not(.small)[data-view='window'] { --column: 16rem; } /* (the window leaves so much free: window.css) */
   .hud-tidings[data-view='above'] .hud-notices { position: fixed; bottom: calc(var(--off-b) + 3.75rem); left: var(--off-l); flex-flow: column-reverse wrap; width: calc(min(22rem, 40cqw) + 5rem); max-height: 19rem; }
 
-  /* ---------- under the thumbs of whoever plays with their fingers (TouchControls.tsx): the stick, and six buttons ---------- */
+  /* ---------- under the thumbs of whoever plays with their fingers (TouchControls.tsx): the stick, and the buttons ---------- */
   .hud-layer, .touch-controls {
     --stick: clamp(84px, 22vmin, 120px);
     --knob-s: clamp(46px, 11.5vmin, 60px);
@@ -86,10 +86,14 @@
     --thumbs-b: max(1.25rem, env(safe-area-inset-bottom, 0px));
     @media (orientation: portrait) { --thumbs-b: calc(max(.625rem, env(safe-area-inset-bottom, 0px)) + 5.875rem); } /* (over the belt) */
   }
-  .touch-joystick-base { position: absolute; bottom: var(--thumbs-b); left: var(--thumbs-l); width: var(--stick); height: var(--stick); }
-  .touch-buttons { position: absolute; right: var(--thumbs-r); bottom: var(--thumbs-b); display: grid; grid-template-columns: var(--knob-s) var(--knob-l) var(--knob-l); place-items: center; gap: var(--knob-gap); }
-  .touch-btn { width: var(--knob-s); height: var(--knob-s); }
-  :is(.touch-btn-interact, .touch-btn-attack) { width: var(--knob-l); height: var(--knob-l); }
+  .touch-controls > .ui-stick { position: absolute; bottom: var(--thumbs-b); left: var(--thumbs-l); width: var(--stick); height: var(--stick); }
+  .touch-chosen { position: absolute; top: 0; left: 0; pointer-events: none; }
+  .touch-buttons { /* (the large ones lie in the corner, under the thumb; the lesser ones in a row over them) */
+    position: absolute; right: var(--thumbs-r); bottom: var(--thumbs-b); display: grid; grid-template-columns: var(--knob-s) var(--knob-l) var(--knob-l); place-items: center; gap: var(--knob-gap);
+    > .ui-knob { --knob: var(--knob-l); grid-row: 2; grid-column-start: 3; &.small { --knob: var(--knob-s); grid-row: 1; } }
+    > :is([data-does='jump'], [data-does='interact']) { grid-column-start: 2; }
+    > [data-does='roll'] { grid-column-start: 1; }
+  }
 
   /* ---------- a small window, a phone held either way ----------
      All of the upper part is one grid there: the player beside the map, what they have between or under them, and what is cried

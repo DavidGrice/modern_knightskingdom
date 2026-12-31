@@ -215,6 +215,15 @@
       > .n { background: var(--page); box-shadow: var(--line); }
       > .ui-key { color: var(--ink); background: var(--page); box-shadow: var(--line); }
     }
+    .ui-knob {
+      border-radius: 50%; &::before { border-radius: 50%; }
+      &.ui-slot:not(.on) { --ground: var(--vellum); > .ico { filter: none; } }
+      &.on > .word { color: #fff3cf; text-shadow: 0 0 3px #12300f, 0 0 2px #12300f; }
+    }
+    .ui-stick {
+      color: #e8c048; background: radial-gradient(circle, rgb(246 235 205 / .25), rgb(246 235 205 / .65)); box-shadow: var(--gilt);
+      > i { background: #97231b; box-shadow: var(--gilt); }
+    }
     .ui-over { color: #fff6da; text-shadow: 0 0 3px #2b1709, 0 0 3px #2b1709, 0 1px 3px #2b1709, 0 0 .5625rem #2b1709; }
     .ui-notice.gold { color: #7a4a00; }
     .ui-hold { .run { stroke: rgb(43 23 9 / .3); } .full { stroke: #2f7a2c; } }

@@ -70,6 +70,7 @@ describe('the options', () => {
     ['Controls', 'Mouse sensitivity', .8, '0.80', { mouseSensitivity: .8 }],
     ['Controls', 'Up and down the other way round', true, 'true', { invertY: true }],
     ['Controls', 'What prompts name', 'Touch', 'Touch', { inputMode: 'touch' }],
+    ['Controls', 'Playing with your fingers', 'Two thumbs', 'Two thumbs', { touchLayout: 'two' }],
     ['Controls', 'Length of a day', 20, '20 min', { dayLengthMin: 20 }],
     ['Graphics', 'Quality', 'Ultra', 'Ultra', { graphicsQuality: 'ultra' }],
     ['Graphics', 'Field of view', 90, '90°', { fov: 90 }],
@@ -180,22 +181,21 @@ describe('the shelf of styles', () => {
   const lose = (id: string) => act(async () => { asked.get(id)!.lose(); });
   const worn = () => screen.getAllByRole('button', { pressed: true }).map((tile) => tile.querySelector('b')!.textContent);
 
-  it('has those that can be kept apart from those to come, each in its own letters, and on its own cover once that is there', async () => {
+  it('has all of them, each in its own letters, and on its own cover once that is there', async () => {
     open('Interface');
     const on = (part: string) => within(screen.getByRole('region', { name: part })).getAllByRole('button').map((tile) => {
       const name = tile.querySelector('b')!;
       expect(SKINS.find(({ id }) => id === name.dataset.skin)!.name).toBe(name.textContent);
       return name.dataset.skin;
     });
-    expect(on('Style')).toEqual(SKINS.filter((style) => style.open).map(({ id }) => id));
-    expect(on('Styles to come')).toEqual(SKINS.filter((style) => !style.open).map(({ id }) => id));
+    expect(on('Style')).toEqual(SKINS.map(({ id }) => id));
     expect(painted).toEqual([]);
     await come('vellum');
     await come('metal');
     expect(painted).toEqual(['vellum on vellum', 'metal on metal']);
   });
 
-  it('puts on the one that is pressed, as soon as it is there, and keeps it if it can be kept', async () => {
+  it('puts on the one that is pressed, as soon as it is there, and keeps it', async () => {
     open('Interface');
     expect(worn()).toEqual(['Aero Glass Realm']);
     press(/^Metalheart Forge/);
@@ -206,7 +206,7 @@ describe('the shelf of styles', () => {
     press(/^Illuminated Vellum/);
     await come('vellum');
     expect(worn()).toEqual(['Illuminated Vellum']);
-    expect(settings().uiTheme).toBe('metal');
+    expect(kept().uiTheme).toBe('vellum');
   });
 
   it('says so if one cannot be fetched, and asks for it again when it is pressed', async () => {

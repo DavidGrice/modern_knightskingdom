@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { attackLabel, blockLabel, clickHoldLabel, controlLabel, interactLabel, nameControls } from './inputMode';
+import { clickHoldLabel, controlLabel, interactLabel, nameControls } from './inputMode';
 import { DEFAULT_KEYBINDS } from './data/keybinds';
 import { DEFAULT_GAMEPAD_BUTTONS } from './data/gamepadInput';
 import { CAMPAIGN } from './data/campaign';
 import { DEFENDER_ORDERS } from './data/defenderOrders';
 import { NPCS } from './data/npcs';
 import { QUESTS } from './data/quests';
+import { TOUCH_LAYOUTS, type TouchLayout } from './touch/layouts';
 import { WEAPON_WAYS } from './data/weapons';
 
 const DEFAULTS = { keybinds: DEFAULT_KEYBINDS, gamepadButtons: DEFAULT_GAMEPAD_BUTTONS };
@@ -15,13 +16,13 @@ describe('interactLabel', () => {
   it('names the default binding on each device', () => {
     expect(interactLabel('keyboard', DEFAULTS)).toBe('E');
     expect(interactLabel('gamepad', DEFAULTS)).toBe('X');
-    expect(interactLabel('touch', DEFAULTS)).toBe('E');
+    expect(interactLabel('touch', DEFAULTS)).toBe('Act');
   });
 
-  it('follows a rebind on keyboard and gamepad; touch\'s on-screen button is always E', () => {
+  it('follows a rebind on keyboard and gamepad; touch\'s on-screen button is called what stands on it', () => {
     expect(interactLabel('keyboard', REBOUND)).toBe('Z');
     expect(interactLabel('gamepad', REBOUND)).toBe('B');
-    expect(interactLabel('touch', REBOUND)).toBe('E');
+    expect(interactLabel('touch', REBOUND)).toBe('Act');
   });
 });
 
@@ -60,15 +61,17 @@ describe('clickHoldLabel', () => {
   it('is a held click on keyboard/mouse, else the device\'s interact control', () => {
     expect(clickHoldLabel('keyboard', REBOUND)).toBe('Click');
     expect(clickHoldLabel('gamepad', REBOUND)).toBe('B');
-    expect(clickHoldLabel('touch', REBOUND)).toBe('E');
+    expect(clickHoldLabel('touch', REBOUND)).toBe('Act');
   });
 });
 
-describe('attackLabel / blockLabel', () => {
-  it('name the mouse buttons, the pad\'s own bindings, or the touch glyphs', () => {
-    expect([attackLabel('keyboard', REBOUND), blockLabel('keyboard', REBOUND)]).toEqual(['LMB', 'RMB']);
-    expect([attackLabel('gamepad', DEFAULTS), blockLabel('gamepad', DEFAULTS)]).toEqual(['RT', 'LT']);
-    expect([attackLabel('gamepad', REBOUND), blockLabel('gamepad', REBOUND)]).toEqual(['RB', 'LB']);
-    expect([attackLabel('touch', REBOUND), blockLabel('touch', REBOUND)]).toEqual(['⚔', '🛡']);
+describe('attack and block', () => {
+  const both = (device: 'keyboard' | 'gamepad' | 'touch', b: object) => ['attack', 'block'].map((action) => controlLabel(action, device, { ...DEFAULTS, ...b }));
+  it('are the mouse buttons, the pad\'s own bindings, or the words on the buttons of the touch layout', () => {
+    expect([both('keyboard', REBOUND), both('gamepad', {}), both('gamepad', REBOUND)]).toEqual([['LMB', 'RMB'], ['RT', 'LT'], ['RB', 'LB']]);
+    expect(TOUCH_LAYOUTS.map(({ id }) => both('touch', { touchLayout: id }))).toEqual([['Act', 'Guard'], ['Strike', 'Guard'], ['Act', 'Guard']]);
+    expect((['one', 'two'] as TouchLayout[]).map((touchLayout) => nameControls('Hold {sprint}, then {dodge}; {build}', 'touch', { ...DEFAULTS, touchLayout }))).toEqual([
+      'Hold the stick at its edge, then Guard; B', 'Hold the stick at its edge, then Roll; B',
+    ]);
   });
 });

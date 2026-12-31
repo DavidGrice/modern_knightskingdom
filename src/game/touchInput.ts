@@ -1,37 +1,93 @@
 'use client';
-
+// What the player's fingers hold and ask for: the bridge between the controls on the screen (components/hud/TouchControls.tsx,
+// which stand in the page) and the player in the world (components/fps/, inside the Canvas). Neither of the two imports the
+// other: the fingers write here (touch/fingers.ts), and once in every frame it is read there, as a gamepad is
+// (components/fps/input/pads.ts), after which fingers/guide.ts makes of it what the player does.
 import { exposeDebug } from '@/lib/debugHooks';
 
-// Touch input (mobile-friendly pass, 2026-07-20): a mutable leaf module,
-// same convention as playerState/combatState/worldEnv — TouchControls.tsx
-// (a 2D HUD overlay) writes into this every frame from touch events;
-// PlayerController.tsx (a 3D/R3F component, a separate React tree) reads it
-// each frame (pollTouch, in its input/pads.ts) exactly like it already reads a
-// real Gamepad in pollGamepad,
-// feeding the same `pad` record and the same yaw/pitch refs. Neither side
-// imports the other — this module is the bridge, avoiding any cross-tree
-// prop-drilling between the Canvas and the HUD.
-export const touchState = {
-  active: false,       // the on-screen controls are showing (TouchControls, showTouchControls below)
-  moveX: 0, moveY: 0,  // virtual joystick, both -1..1 (moveY: -1 = forward, matching stick-up)
-  // look deltas are PER-EVENT drag amounts accumulated since the last frame
-  // consumed them (mirrors mouse movementX/Y) — pollTouch (PlayerController's
-  // input/pads.ts) applies them with the mouse's own sensitivity (look.ts's
-  // lookSensitivity), then zeroes them itself.
-  lookDX: 0, lookDY: 0,
-  jump: false,
-  interact: false,
+/** what a button does, for as long as it is held */
+export type Held = 'main' | 'guard' | 'attack' | 'interact' | 'block' | 'jump' | 'prompt';
+
+interface Spot { x: number; z: number }
+interface Place extends Spot { y: number }
+
+/** what somebody has tapped in the world: a foe, somebody to talk to, a thing to be used, or a spot to go to */
+export interface Tapped {
+  /** the spot that is looked at, and gone by as they move */
+  at: Place;
+  /** where one stands for it */
+  to: Spot;
+  /** the foe (his id) */
+  foe?: number;
+  /** what one will be offered there, once one is near enough: its id and its kind (interaction/types.ts) */
+  what?: { id: string; kind: string };
+  /** whoever it is, by the key they are looked at under (targeting.ts): they walk about */
+  who?: string;
+}
+
+/** all that is at rest */
+const atRest = () => ({
+  /** the stick, 0 to 1 from its middle to its edge, to the right and towards the player */
+  moveX: 0, moveY: 0,
+  /** it is pushed over its edge: they run */
   sprint: false,
-  // Wave 15 touch combat: held-state booleans, same convention as
-  // jump/interact/sprint above (TouchControls just flips these on
-  // touchstart/touchend, no edge logic here). CombatController.tsx is the
-  // one place that turns a held boolean into a discrete swing/block/draw —
-  // it hand-rolls the down/up edge itself (there's no native "touch down"
-  // event once this boolean is all that's left of the gesture), the same
-  // way a gamepad button has to be edge-detected against last frame.
-  attack: false,
-  block: false,
+  /** how far a finger has gone since the last frame to look round (pixels) */
+  lookDX: 0, lookDY: 0,
+  /** seconds since a finger has last turned the view: no help is to turn it against one */
+  rested: 10,
+  main: false, guard: false, attack: false, interact: false, block: false, jump: false,
+  /** the words that say what can be done are pressed themselves (hud/Prompt.tsx) */
+  prompt: false,
+  /** a roll is asked for, and not yet begun */
+  roll: false,
+  /** buttons a finger has left: they are let go once a frame has seen them held (letGoOf) */
+  lifted: [] as Held[], leaving: [] as Held[],
+  /** where on the screen it has been tapped, for the next frame to see what is there (pixels) */
+  tap: null as { x: number; y: number } | null,
+  /** One button: whom or what they have chosen by a tap. Tap to go: where they are going, and for what */
+  picked: null as Tapped | null,
+  /** the way they go by themselves, as the stick would say it */
+  led: null as { x: number; y: number } | null,
+});
+
+export const touchState = {
+  /** the controls are on the screen */
+  active: false,
+  ...atRest(),
+  /** where the chosen one is on the screen (pixels), if it is there: `foe`, with his corners round him */
+  mark: { x: 0, y: 0, vis: false, foe: false },
 };
+
+/** Lets go of everything. A window, a rest or the view from above takes the controls off the screen, and the fingers still on
+ *  them are never told that they have been lifted. */
+export function resetTouchState(): void {
+  Object.assign(touchState, atRest());
+  touchState.mark.vis = false;
+}
+
+/** A finger comes down on a button… */
+export function hold(what: Held): void {
+  touchState[what] = true;
+  touchState.lifted = touchState.lifted.filter((one) => one !== what);
+  touchState.leaving = touchState.leaving.filter((one) => one !== what);
+}
+/** …and is lifted from it. (A quick one does both between two frames, and is not to be missed.) */
+export function letGo(what: Held): void {
+  touchState.lifted.push(what);
+}
+/** once a frame, before anybody reads what is held: what was lifted before the last one is held no more */
+export function letGoOf(): void {
+  for (const what of touchState.leaving) touchState[what] = false;
+  touchState.leaving = touchState.lifted;
+  touchState.lifted = [];
+}
+
+/** which way they go by their fingers, or by themselves: how far to the right and towards the player, at most 1 long */
+export function touchStride(): { x: number; y: number } | null {
+  const { active, moveX, moveY, led } = touchState;
+  if (!active) return null;
+  return moveX || moveY ? { x: moveX, y: moveY } : led;
+}
 
 export function detectTouch(): boolean {
   if (typeof window === 'undefined') return false;
@@ -54,21 +110,6 @@ export function showTouchControls(
   if (inputMode === 'touch') return true;
   if (inputMode === 'auto') return touchCapable;
   return touchCapable && !hasMouse;
-}
-
-/** panels/pause/build-mode interrupting a drag orphans its touchend — call
- *  on unmount so a stuck joystick can't leave the player still "moving"
- *  once touch controls remount. */
-export function resetTouchState() {
-  touchState.moveX = 0;
-  touchState.moveY = 0;
-  touchState.lookDX = 0;
-  touchState.lookDY = 0;
-  touchState.jump = false;
-  touchState.interact = false;
-  touchState.sprint = false;
-  touchState.attack = false;
-  touchState.block = false;
 }
 
 exposeDebug('__kktouch', touchState);

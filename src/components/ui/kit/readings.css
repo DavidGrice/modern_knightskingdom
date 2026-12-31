@@ -109,8 +109,17 @@
   .ui-slot > .ui-key { position: absolute; top: calc(100% + var(--slot-drop)); left: 50%; margin: 0; transform: translate(-50%, -50%); }
   .ui-slot:has(> .ui-key) > .n { top: var(--n-end); bottom: auto; }
 
+  /* under the thumbs: what one presses there, with its word below its mark, and the stick (hud.css says how large) */
+  .ui-knob, .ui-knob.small { width: var(--knob); height: var(--knob); align-content: center; row-gap: .125rem; margin: 0; padding: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  :is(.ui-knob, .ui-knob.small) > .ico { width: calc(var(--knob) * .42); height: calc(var(--knob) * .42); }
+  .ui-knob > .word { font: var(--weight-num) max(.6875rem, 10px) / 1 var(--face-num); }
+  .ui-stick { display: grid; place-items: center; border-radius: 50%; }
+  .ui-stick > i { width: 45%; height: 45%; border-radius: 50%; }
+  .ui-stick.runs { outline: .1875rem solid currentColor; outline-offset: .3125rem; }
+
   /* ---------- a few words with a mark or a key before them: what one could do here, how something stands ---------- */
   .ui-chip { position: relative; display: flex; align-items: center; gap: .625rem; width: fit-content; max-width: 100%; padding: var(--pad-chip); font-size: 1.125em; line-height: 1.25; color: var(--card-ink); }
+  .ui-chip:is(button) { appearance: none; border: 0; text-align: left; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
   .ui-chip.small { font-size: .9375em; }
   .ui-chip > .ico, .ui-chip > .ui-key, .ui-chip > .ui-hold { flex: none; margin: 0; }
   .ui-chip .under { display: block; } /* (its second line) */

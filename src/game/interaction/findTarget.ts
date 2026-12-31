@@ -295,7 +295,7 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
   const consider = (x: number, z: number, y: number, t: Target, range = INTERACT_RANGE) => {
     const score = looksAt(x, z, y, range);
     // (and of two at one spot, what can be done: a jail that takes nobody more can still be entered)
-    if (score !== null && (!best || score > best.score || (score === best.score && t.actionable && !best.t.actionable))) best = { t, score };
+    if (score !== null && (!best || score > best.score || (score === best.score && t.actionable && !best.t.actionable))) best = { t: { ...t, at: { x, z } }, score };
   };
 
   // the people of the open road, at home and in the other worlds, and what stands beside it

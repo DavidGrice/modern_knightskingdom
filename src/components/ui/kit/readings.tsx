@@ -57,6 +57,16 @@ export function Slot({ mark, name, many, cap, small, on, atOnce, onPress }: {
     : <div role="img" className={className} aria-label={called}>{inside}</div>;
 }
 
+/** Something under a thumb, which does what it does for as long as it is held: `mark`, what that is just now, and the word it is
+ *  called by wherever the game speaks of it. Who draws it hears the fingers (hud/TouchControls.tsx): `does` tells them which it is. */
+export function Knob({ does, mark, word, what, small }: { does: string; mark: MarkName; word: string; what?: string; small?: boolean }) {
+  return (
+    <button type="button" tabIndex={-1} className={cls('ui-slot ui-knob', small && 'small')} data-does={does} aria-label={what ? `${word}: ${what}` : word}>
+      <Icon name={mark} /><b className="word">{word}</b>
+    </button>
+  );
+}
+
 /** A key that has to be held, with a ring round it that closes meanwhile (0 to 1). */
 export function Hold({ share, children }: { share: number; children: ReactNode }) {
   return (

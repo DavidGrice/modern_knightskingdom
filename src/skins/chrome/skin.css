@@ -205,6 +205,11 @@
       }
     }
     .ui-slot > .n { background: var(--under, var(--card)); border-radius: .25rem; }
+    .ui-knob { border-radius: 50%; }
+    .ui-stick {
+      color: var(--lime); background: radial-gradient(circle, rgb(16 33 42 / .25), rgb(16 33 42 / .6)); box-shadow: inset 0 0 0 .1875rem #d3dae1, 0 0 0 .125rem #10212a;
+      > i { background: var(--shell); box-shadow: 0 0 0 .125rem #10212a, 0 .1875rem .375rem rgb(16 33 42 / .5); }
+    }
     .ui-portrait {
       border-radius: 50%; box-shadow: 0 0 0 .1875rem #44525e, 0 0 0 .4375rem #eef2f5, 0 0 0 .5rem #7b8794;
       > .picture { border-radius: 50%; background: radial-gradient(circle at 50% 30%, #bfe6f5, #3b87ae 70%, #1c4a66); }

@@ -4,13 +4,6 @@
 @import '../styles/layers.css'; /* first: the first word on the order of the layers is the one that holds */
 @import '../styles/reset.css';
 
-/* The interface as it was before the kit. All of these are one layer, so among them the order still counts: it is the one
-   they were written in. Each goes as the last screen that needs it moves to the kit. */
-@import '../styles/kk-base.css';
-@import '../styles/kk-legacy-hud.css';
-@import '../styles/kk-touch-controls.css';
-@import '../styles/kk-dev-overlays.css';
-
 /* The kit, and what each screen does with it. */
 @import '../components/ui/kit/kit.css';
 @import '../components/ui/kit/readings.css';
@@ -41,3 +34,6 @@
 
 /* An option for whoever needs it: plain grounds and strong words, whatever the style. */
 @import '../skins/contrast.css';
+
+/* What only whoever makes the game sees. */
+@import '../styles/dev-overlays.css';

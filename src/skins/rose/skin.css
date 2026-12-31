@@ -228,6 +228,15 @@
     }
     :is(.ui-person .who, .ui-tag > .who, .ui-place) > b, .ui-said b, .ui-steps b { color: var(--lit); }
     .ui-slot { > .ico { filter: drop-shadow(0 0 3px #05060c); } &.on > .ico { filter: none; } }
+    .ui-knob { border-radius: 50%; }
+    .ui-knob.ui-slot {
+      background: radial-gradient(circle at 50% 42%, #4a7bf0, #1f3f9c 62%, #101c4c); box-shadow: 0 0 0 .1875rem var(--lead), 0 0 0 .25rem #6d7284;
+      &.on { background: radial-gradient(circle at 50% 42%, #fff1b0, #f5b73c 65%, #b8700f); }
+    }
+    .ui-stick {
+      color: #ffd25a; background: radial-gradient(circle, rgb(20 19 31 / .3), rgb(13 18 48 / .72)); box-shadow: 0 0 0 .1875rem var(--lead), 0 0 0 .25rem #6d7284;
+      > i { background: radial-gradient(circle at 50% 42%, #ff8a86, #c8172f 58%, #5a0514); box-shadow: 0 0 0 .1875rem var(--lead); }
+    }
     .ui-over { color: #ffe49a; text-shadow: 0 0 3px #05060c, 0 0 4px #05060c, 0 1px 3px #05060c, 0 0 .625rem #05060c; }
     .ui-notice.gold { --strip: #fff0a8, #f2a81d .375rem, #8a4a04 .6875rem; color: #ffe49a; }
     .ui-hold { .run { stroke: #05060c; } .full { stroke: #3fe08c; } }

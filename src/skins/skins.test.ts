@@ -34,7 +34,7 @@ const PARTS = [
   '.ui-set', '.ui-field input', '.ui-field input:focus', '.ui-seg | .ui-seg label', '.ui-seg label.on', '.ui-slider .track', '.ui-slider .fill', '.ui-slider .knob', '.ui-switch',
   '.ui-switch.on | .ui-switch.on i', '.ui-switch i', '.ui-key', '.ui-key.on', '.ui-tile', '.ui-tile.on', '.ui-tile:disabled', '.ui-swatch', '.ui-swatch.on', '.ui-bar', '.ui-bar > i',
   '.ui-bar.stamina | .ui-bar.stamina > i', '.ui-bar.renown | .ui-bar.renown > i', 'small', '.ui-note',
-  '.ui-plate', '.ui-portrait', '.ui-portrait > .picture', '.ui-slot', '.ui-slot.on', '.ui-chip', '.ui-hold .run', '.ui-hold .full', '.ui-notice', '.ui-notice.gold | .ui-notice.gold .ico', '.ui-banner',
+  '.ui-plate', '.ui-portrait', '.ui-portrait > .picture', '.ui-slot', '.ui-slot.on', '.ui-knob', '.ui-stick', '.ui-stick > i', '.ui-chip', '.ui-hold .run', '.ui-hold .full', '.ui-notice', '.ui-notice.gold | .ui-notice.gold .ico', '.ui-banner',
   '.ui-tag', '.ui-said', '.ui-over', '.ui-reticle .ring', '.ui-reticle .dot', '.ui-reticle .foe', '.ui-reticle .full', '.ui-hurt', '.ui-dial | .ui-dial::before',
   '.ui-chart', '.ui-name', '.ui-name.castle', '.ui-cartouche', '.ui-legend',
 ];
@@ -117,8 +117,6 @@ describe.each(SKINS.map(({ id }) => id))('the style %s', (id: SkinId) => {
     expect(unknown).toEqual([]);
     // `--c` is the colour a thing is told, for a swatch and for whatever a style tells the same way
     expect([...own].filter((name) => SAID_ELSEWHERE.has(name) && !MEASURES.has(name) && name !== '--c')).toEqual([]); // (a window may set a measure of the kit)
-    const old = readdirSync(new URL('styles/', SRC)).filter((file) => file.startsWith('kk-')).flatMap((file) => [...readFileSync(new URL(`styles/${file}`, SRC), 'utf8').matchAll(/--[\w-]+/g)].map(([name]) => name));
-    expect([...own].filter((name) => old.includes(name))).toEqual([]);
   });
 
   it('makes values of others only where the others are known', () => {
@@ -226,7 +224,7 @@ describe('stronger contrast', () => {
 
   it('shows where the keyboard is with a ring in the ink of the words', () => {
     const rings = KIT.flatMap(({ selectors, says: told }) => (told.some(([what, value]) => what === 'outline' && value !== 'none') ? selectors : []));
-    expect(rings.join().match(/\.ui-\w+/g)).toHaveLength(10);
+    expect(rings.join().match(/\.ui-\w+/g)).toHaveLength(11);
     const seen = [...says('outline', '.1875rem solid var(--plain-ink)'), ...says('outline', '.1875rem solid currentColor')];
     expect(rings.filter((ring) => !covers(seen, ring))).toEqual([]);
   });

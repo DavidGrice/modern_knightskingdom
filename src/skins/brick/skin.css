@@ -210,6 +210,11 @@
       > .map { box-shadow: 0 0 0 .1875rem #16202a; }
     }
     .ui-slot.on > .ico { filter: drop-shadow(.09375rem 0 0 #fff) drop-shadow(-.09375rem 0 0 #fff) drop-shadow(0 .09375rem 0 #fff) drop-shadow(0 -.09375rem 0 #fff); }
+    .ui-knob { border-radius: 50%; }
+    .ui-stick {
+      color: var(--yellow); background: rgb(211 232 246 / .55); box-shadow: inset 0 0 0 .15625rem #4d9ad0, var(--line);
+      > i { background: radial-gradient(circle, #e0453a 58%, #a61c12 60% 64%, #c9281c 66%); box-shadow: var(--line); }
+    }
     .ui-over { color: #fff; -webkit-text-stroke: .3125rem var(--ink); paint-order: stroke fill; }
     .ui-notice.gold { background: linear-gradient(#fff3bd, #f9d94e); }
     .ui-hold { .run { stroke: #b9c6d0; } .full { stroke: var(--green); } }

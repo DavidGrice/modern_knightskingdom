@@ -30,7 +30,7 @@ Three things decide what gets built:
 - **Getting on:** seven skills, whose 28 talents you wake by laying colored plates on a shield of your own (five shields and three floors, each with its gifts), six ranks from Peasant to Marshal, equipment in several grades, a squire named Tam, three levels of difficulty and New Game+.
 - **The map:** one round instrument that is map, compass and clock in one, and looks different in every style. It shows the land around you as it really is, with its woods, roads, water and hills, all that you have built, who is there, what can be gathered, and where your errand leads. Its ring says where north is, how high the sun stands, and from which side a raid is coming. The large map shows all of the land at once, with the names of its places, and from as near as you like.
 - **Words:** all notices, errands and descriptions are plain, whole sentences, and an errand says what counts for it. (The older windows still wait for their new look.)
-- **On your device:** mouse and keyboard, gamepad or touch, in four styles of the interface, with saves on the server or in the browser.
+- **On your device:** mouse and keyboard, gamepad or touch (in three ways to choose from: one button, two thumbs, or tap to go), in eight styles of the interface, with saves on the server or in the browser.
 
 In December 2026 all of the code was read once and cleaned up, and every piece and map was compared with the original: colors, sizes, figures, moving parts and what is solid are now measured from the original's files instead of guessed, and the light is set so that those colors look right. Fires, torches, lit windows, crystals and spells throw their light and moving shadows on whatever is near, most of all at night. Windows, jewels and the waterfall are see-through as in the original, and the King, the Queen and Cedric have their faces back at the first challenges.
 
@@ -39,7 +39,6 @@ In December 2026 all of the code was read once and cleaned up, and every piece a
 In the order David asked for. The first group is being worked on now. Pieces that do not get in each other's way are done side by side, so a later one may begin early.
 
 ### 1. Finish what is begun
-- **A new look for the whole interface,** in eight styles that each hold on every screen. Done: the front door, making a knight, the options, and what you see while playing, with the round map and the large one, and the windows of the satchel, crafting, the quests, the roster, the lore, the abilities, the forge, talk, the shops, the travel map, all other windows, the build view and the wheel of orders. To do: the buttons of a touch screen, in three layouts to choose from. The four new styles can be chosen once every screen wears them.
 - **Guards and raiders who keep their feet on the ground,** and the smaller faults around them.
 
 ### 2. One seamless realm

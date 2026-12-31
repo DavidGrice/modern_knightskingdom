@@ -62,7 +62,7 @@ export default function HUD({ saveProblem = null }: { saveProblem?: string | nul
         <div {...layer('ui-screen hud-layer hud-field')}>
           <i ref={rem} className="ui-rem" />
           <Hurt />
-          {field && <><Aim /><div className="hud-prompt"><Prompt /></div></>}
+          {field && <><Aim touch={touch} /><div className="hud-prompt"><Prompt touch={touch} /></div></>}
           {!small && them}
           <div className={cls('hud-map', !you && 'gone')}>
             <RoundMap rests={away || !you} />
@@ -70,7 +70,7 @@ export default function HUD({ saveProblem = null }: { saveProblem?: string | nul
           </div>
           {field && (
             <div className="hud-gear">
-              <div className="hud-quiet"><Prompt aside /><Offer touch={touch} /></div>
+              <div className="hud-quiet"><Prompt aside touch={touch} /><Offer touch={touch} /></div>
               <Gear touch={touch} short={small} />
             </div>
           )}

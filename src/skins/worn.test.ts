@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Which style is worn: one that is open is chosen as it is picked, any other is only on trial; of several the last one picked
+// Which style is worn: one is chosen as it is picked, or only on trial, as the address has it; of several the last one picked
 // stays; and one that does not come leaves everything as it was.
 import '@/testing/page';
 import { act, renderHook } from '@testing-library/react';
@@ -24,7 +24,7 @@ beforeEach(() => {
   useAppStore.getState().updateSettings({ uiTheme: 'glass' });
 });
 
-it('one that is open is chosen, and kept, as soon as it is there and no sooner', async () => {
+it('one is chosen, and kept, as soon as it is there and no sooner', async () => {
   const worn = looking(), done = wear('metal');
   expect([worn(), chosen()]).toEqual(['glass', 'glass']);
   await come('metal');
@@ -33,16 +33,13 @@ it('one that is open is chosen, and kept, as soon as it is there and no sooner',
   expect(JSON.parse(localStorage.getItem('kk_settings')!).uiTheme).toBe('metal');
 });
 
-it('one that is still to come is on trial: worn, but not chosen, until one that is open is picked again', async () => {
+it('one on trial is worn, but not chosen, until one is picked', async () => {
   const worn = looking();
-  void wear('vellum');
-  await come('vellum');
+  act(() => useTrial.setState({ skin: 'vellum' }));
   expect([worn(), chosen()]).toEqual(['vellum', 'glass']);
   void wear('glass'); // (the one that has been chosen all the while)
   await come('glass');
   expect([worn(), chosen()]).toEqual(['glass', 'glass']);
-  act(() => useAppStore.getState().updateSettings({ uiTheme: 'leather' }));
-  expect(worn()).toBe('leather'); // (nothing is on trial any more)
 });
 
 it('of several the one that was picked last is worn, in whatever order they come', async () => {
@@ -50,7 +47,7 @@ it('of several the one that was picked last is worn, in whatever order they come
   await come('rose');
   await come('metal');
   expect([await first, await last]).toEqual([true, true]); // (both are there)
-  expect([worn(), chosen()]).toEqual(['rose', 'glass']);
+  expect([worn(), chosen()]).toEqual(['rose', 'rose']);
 });
 
 it('one that cannot be fetched leaves on what was worn, and says so', async () => {

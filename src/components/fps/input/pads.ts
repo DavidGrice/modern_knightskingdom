@@ -3,7 +3,7 @@
 // the right stick and a look-drag turn the view. Moved from PlayerController.tsx as they were, but for the pitch
 // clamp and the drag's sensitivity, look.ts's now.
 import { useAppStore } from '@/game/store/appStore';
-import { touchState } from '@/game/touchInput';
+import { letGoOf, touchState, touchStride } from '@/game/touchInput';
 import { noteInputDevice } from '@/game/inputMode';
 import { clampPitch, lookSensitivity } from './look';
 
@@ -93,24 +93,29 @@ function pollTouch(
   yaw: { current: number },
   pitch: { current: number },
   invertY: boolean,
+  dt: number,
 ) {
   if (!touchState.active) return;
-  const dz = 0.3; // virtual-stick deadzone — thumbs drift more than a real analog stick
+  letGoOf();
+  // (how fast and just which way is walk's to ask: touchStride. These are for whoever asks only whether they go)
+  const go = touchStride(), far = go ? Math.hypot(go.x, go.y) : 0, dz = far * 0.38;
   // OR-merge, not overwrite: pollGamepad already ran this frame, and on a
   // hybrid device (touch + a connected gamepad) a `false` touch channel must
   // not clear a `true` the gamepad just set for the same action.
-  pad[kb.moveForward] = pad[kb.moveForward] || touchState.moveY < -dz;
-  pad[kb.moveBack] = pad[kb.moveBack] || touchState.moveY > dz;
-  pad[kb.moveLeft] = pad[kb.moveLeft] || touchState.moveX < -dz;
-  pad[kb.moveRight] = pad[kb.moveRight] || touchState.moveX > dz;
+  pad[kb.moveForward] = pad[kb.moveForward] || (!!go && go.y < -dz);
+  pad[kb.moveBack] = pad[kb.moveBack] || (!!go && go.y > dz);
+  pad[kb.moveLeft] = pad[kb.moveLeft] || (!!go && go.x < -dz);
+  pad[kb.moveRight] = pad[kb.moveRight] || (!!go && go.x > dz);
   pad[kb.jump] = pad[kb.jump] || touchState.jump;
-  pad[kb.interact] = pad[kb.interact] || touchState.interact;
+  pad[kb.interact] = pad[kb.interact] || touchState.interact || touchState.prompt;
   pad[kb.sprint] = pad[kb.sprint] || touchState.sprint;
 
+  touchState.rested += dt;
   // look-drag deltas are per-event accumulations since last frame (mirrors
   // mouse movementX/Y) — apply with the same sensitivity formula the mouse
   // path uses, then consume (zero) them so they don't compound next frame
   if (touchState.lookDX !== 0 || touchState.lookDY !== 0) {
+    touchState.rested = 0;
     const sens = lookSensitivity();
     yaw.current -= touchState.lookDX * sens;
     const dy = touchState.lookDY * sens * (invertY ? -1 : 1);
@@ -125,6 +130,6 @@ function pollTouch(
 export function pollPads(frozen: boolean, pad: { current: Record<string, boolean> }, kb: Record<string, string>, yaw: { current: number }, pitch: { current: number }, dt: number): void {
   if (!frozen) {
     pollGamepad(pad.current, kb, useAppStore.getState().settings.gamepadButtons, yaw, pitch, useAppStore.getState().settings.invertY, dt);
-    pollTouch(pad.current, kb, yaw, pitch, useAppStore.getState().settings.invertY);
+    pollTouch(pad.current, kb, yaw, pitch, useAppStore.getState().settings.invertY, dt);
   } else pad.current = {};
 }

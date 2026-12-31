@@ -17,7 +17,6 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 - With a controller you cannot get through the main menu, the options or the making of a knight. (`fps/GamepadMenuController.tsx`)
 - Large castle parts that should be earned at the workshop, engines among them, are also in the build list as "Castle Piece 24×21" and the like, for 6 stone each. (`data/bricks.generated.json`, `lib/setBuild.ts`)
 - The castle's taxes also count the people of your settlements, who already pay there. (`slices/empireSlice.ts`)
-- On a touch screen you can open the build view and set a piece down, but you cannot move, zoom or turn the view, nor turn the piece. (`build/useBuildCamera.ts`)
 - When the stores cannot pay for a ruin to be raised again, the builders stand idle beside it and never go on to the next site. (`slices/villagerSlice.ts`)
 
 ## Raids, guards and raiders
@@ -85,7 +84,7 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 
 ## Windows, words and controls
 
-- With a gamepad there is no way to give guards orders, record a foe, change the camera, mark enemies or build; on a touch screen none to record a foe or to change the camera. (`data/gamepadInput.ts`, `hud/TouchMenu.tsx`)
+- With a gamepad there is no way to give guards orders, record a foe, change the camera, mark enemies or build; on a touch screen none to change the camera. (`data/gamepadInput.ts`, `hud/TouchMenu.tsx`)
 - A controller that the browser does not list first does nothing. (`combat/CombatController.tsx`)
 - The travel map shows no picture of the six challenge grounds. (`data/worlds.ts`)
 - The names of friends show through walls and hills. (`fps/aimReadout.ts`)

@@ -7,6 +7,7 @@ import { suggestGraphicsQuality } from '../deviceProfile';
 import type { AaMode } from '../aaModes';
 import type { Firelight } from '../firelight';
 import type { InputDevice } from '../inputMode';
+import { DEFAULT_TOUCH_LAYOUT, isTouchLayout, type TouchLayout } from '../touch/layouts';
 import { exposeDebug } from '@/lib/debugHooks';
 import { DEFAULT_SKIN, isSkin, type SkinId } from '@/skins/rows';
 
@@ -68,6 +69,8 @@ interface Settings {
    *  a gamepad plugged in but mostly used for combat while they still read
    *  keyboard prompts). Same persistence convention as every field above. */
   inputMode: 'auto' | InputDevice;
+  /** how one plays with one's fingers (game/touch/layouts.ts) */
+  touchLayout: TouchLayout;
 }
 
 const DEFAULT_SETTINGS: Settings = {
@@ -104,6 +107,7 @@ const DEFAULT_SETTINGS: Settings = {
   keybinds: DEFAULT_KEYBINDS,
   gamepadButtons: DEFAULT_GAMEPAD_BUTTONS,
   inputMode: 'auto',
+  touchLayout: DEFAULT_TOUCH_LAYOUT,
 };
 
 // Requested 2026-07-31: the old low/medium/high tiers are gone (see
@@ -151,6 +155,7 @@ function loadSettings(): Settings {
       ...saved,
       ...(migrated ? { graphicsQuality: migrated } : {}),
       ...(isSkin(saved.uiTheme) ? {} : { uiTheme: DEFAULT_SKIN }),
+      ...(isTouchLayout(saved.touchLayout) ? {} : { touchLayout: DEFAULT_TOUCH_LAYOUT }),
       keybinds: mergeStoredKeybinds(saved.keybinds),
       // same merge-by-action reasoning as keybinds above — a save from
       // before gamepad rebinding shipped (or before a given action existed)

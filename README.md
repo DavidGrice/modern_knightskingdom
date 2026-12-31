@@ -172,8 +172,8 @@ src/
 ├── lib/               minifig/rig assembly, audio, save transport, math/rng/geometry helpers,
 │                      debugHooks (window.__kk* test handles), server db/session helpers
 ├── skins/             the styles of the interface, a folder each (colors, typefaces, ornaments, cover): loaded when worn
-└── styles/            the older stylesheets, in a cascade layer of their own until their windows are made of the kit;
-                       app/globals.css imports them all in cascade order
+└── styles/            what every page starts from, the order of the cascade layers, and the developers' overlays;
+                       app/globals.css imports every sheet in cascade order
 ```
 
 Content is data-driven: new items, recipes, quests and buildables are added in `src/game/data/` without touching systems code. All extracted models are normalized at load (the exporter keeps model-up along −Y; props are flipped upright, scaled to a target height and grounded).

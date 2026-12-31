@@ -20,4 +20,6 @@ export interface Target {
   /** what can be done all the while, whatever one looks at (get off the horse, let go of the cart, go home): it is told
    *  apart from what is before the player */
   aside?: boolean;
+  /** the spot one looks at for it, where it goes by that */
+  at?: { x: number; z: number };
 }

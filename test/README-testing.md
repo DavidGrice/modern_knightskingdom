@@ -11,7 +11,7 @@ This branch, `test/finished-work`, holds `main` and every part that is finished 
 1. Use a computer that has the game's models, textures and sounds in `public/assets/`. They are not in this repository and must not be put into it.
 2. **Always test in a worktree of its own, never in David's own checkout.** `npm run dev` first runs the script `predev`, which deletes the folder `data/` beside it, and that is where the players' saves are. So: `git fetch origin test/finished-work`, then `git worktree add ../finished-work origin/test/finished-work`, and copy `public/assets/` over. Copy no `data/` there that is the only one.
 3. `npm ci`, then `npm run dev`, and open the address it names.
-4. Every window has to hold in all eight styles. Put `?style=` and one of these behind the address: `glass`, `metal`, `chrome`, `leather`, `vellum`, `rose`, `brick`, `almanac`. (The last four cannot be chosen in the options yet, and that is meant so.) `/kit?style=brick` shows the parts that all windows are made of.
+4. Every window has to hold in all eight styles. Put `?style=` and one of these behind the address: `glass`, `metal`, `chrome`, `leather`, `vellum`, `rose`, `brick`, `almanac`. (All eight can be chosen in the options too, under Interface.) `/kit?style=brick` shows the parts that all windows are made of.
 5. Look at each at these sizes: 1600 x 900, 1024 x 768, a phone upright (390 x 844) and a phone held sideways (844 x 390).
 
 ## 1. The large map
@@ -34,7 +34,6 @@ Pull request 419, from `claude/castle-interface`. The rules it follows are in `d
 - [ ] Escape, M and the button each close it, and the game goes on as before.
 - [ ] Open and close it ten times, also in a large world: it does not get slower.
 - [ ] With "stronger contrast" and with "less motion" switched on it can still be read and used.
-
 
 ## 2. The great hall and its floor
 
@@ -146,7 +145,7 @@ From `claude/living-chess`. The rules it follows are in `docs/rules/own-places.m
 
 ## 8. Talk, the shops, the travel map and all other windows
 
-From `claude/castle-talk`. The rules they follow are in `docs/rules/interface.md`, and for the travel map in `docs/rules/map.md`. Fourteen old windows are gone, and these stand in their place. What still wears the old look is the build view, the wheel of orders and the buttons of a touch screen: those come later.
+From `claude/castle-talk`. The rules they follow are in `docs/rules/interface.md`, and for the travel map in `docs/rules/map.md`. Fourteen old windows are gone, and these stand in their place.
 
 **How to see them:** talk to anybody at home or in another world (E). The merchant has his window, and so has each guild's hall. The signpost opens the travel map. The looks of a villager are behind a button in the roster, your own behind one on the page "Gear" of the satchel. The workshop opens at its building. Click a finished piece with nothing in hand for its window. O opens the collection book. A lost raid brings its report. Use a game that has gold, two settlements with a cart between them, and a piece or two in ruins.
 
@@ -184,7 +183,7 @@ From `claude/forge-next`. The rules it follows are in `docs/rules/crafting.md`.
 
 ## 10. The build view, the wheel of orders and the travel map's places
 
-From `claude/castle-build`. The rules they follow are in `docs/rules/interface.md`. With them the last of the old stylesheets are gone, but for the buttons of a touch screen, which come next. The frames no longer take on the colors of the house you have sworn to: only the old look did that.
+From `claude/castle-build`. The rules they follow are in `docs/rules/interface.md`. The frames no longer take on the colors of the house you have sworn to: only the old look did that.
 
 **How to see them:** press B at home, or the hammer on a touch screen. Hold T while you have a defender, or press the flag on a touch screen. The travel map opens at the signpost.
 
@@ -199,6 +198,50 @@ From `claude/castle-build`. The rules they follow are in `docs/rules/interface.m
 - [ ] On a phone, upright and sideways: either the list or what is in hand is there, and the ground can be seen. A tap lays a piece, a finger drawn along lays a row of walls, and "Build it" puts it down. Two fingers move, turn and zoom the view, and one finger does it with nothing in hand. A tap on a piece that stands opens its window. **This way of building is new, and nobody has tried it on a real phone.**
 - [ ] The wheel: held open, the mouse points at one of the five orders and the middle tells what it does. On a touch screen a tap gives the order. It fits on a phone held sideways, and goes away when you pause, open a window or leave.
 - [ ] The travel map has the places where the plan of the one realm has them, with the sea all round: the homestead in the middle, the Frozen Pass in the north, the Sister Keep in the south, the Old Ruins in the west and the Tourney Grounds in the east.
+
+## 11. Playing with one's fingers, in three layouts, and all eight styles to choose from
+
+From `claude/castle-touch`. The rules they follow are in `docs/rules/hud.md`. With it the interface is finished: nothing wears the old look any more, and its stylesheets are gone.
+
+**How to see them:** on a phone or a tablet they come by themselves. On a computer choose "Touch" under Options, Controls, "What prompts name", or use the browser's own view for phones. "Playing with your fingers", on the same page, changes the layout: One button (which one starts with), Two thumbs, Tap to go. **Nobody has tried any of this on a real phone. Please test on an iPhone and on an Android phone above all.**
+
+**What to check in every layout**
+
+- [ ] The stick, a finger that looks round and a button, all held at once; then one let go of while the others stay.
+- [ ] Hold something and meanwhile open a window, pause, turn the phone, or change the layout: nothing stays held, and nobody walks on by themselves.
+- [ ] The stick goes slowly when it is pushed a little, and you run when you push it past its edge (a line lights round it).
+- [ ] The buttons and the stick can be told from the world and their words read, in all eight styles, by day and by night, and with stronger contrast.
+- [ ] Nothing lies on anything else at 390 x 664, 360 x 640, 780 x 310, 750 x 340 and 667 x 331.
+- [ ] No double tap or long press makes the page zoom, marks text or opens the browser's menu.
+- [ ] Riding, a joust, a siege engine, a cart, the great hall and a room can each be entered, used and left. "Return home", "Dismount" and the like are pressed by tapping their words.
+- [ ] A new enemy whom you look at can be recorded with the button that has a book.
+
+**One button**
+
+- [ ] The mark on Act changes with what is before you: an axe at a tree, a sword at a foe. Held at a tree it chops until the tree is down, and strikes nobody in between.
+- [ ] A foe in reach is turned to and struck. Tap one of several, and Act is for him; tap him again, and it is not. Tap a thing, and Act is for that.
+- [ ] The view comes round behind you as you walk, and rests for a moment after you have turned it yourself. Is it too fast or too slow?
+- [ ] Guard holds the shield up. Pressed as you walk it rolls you out of the way. With a bow it aims.
+- [ ] A bow: hold Act to draw, let go to shoot. It helps you aim up to 45 m.
+
+**Two thumbs**
+
+- [ ] You aim yourself, and a finger that holds Strike turns the view as well, so that you can aim a drawn bow.
+- [ ] Roll goes the way you walk, or back if you stand still.
+
+**Tap to go**
+
+- [ ] Tap the ground, near and far, on hills, across a brook, behind a wall, through a gate: your knight finds a way, or stops if there is none.
+- [ ] Tap a tree, a boulder, herbs, the pond, a workbench, a door, a horse, a villager: your knight goes there and does it. A tree is felled to its end.
+- [ ] Tap a foe: he is fought until he is down, with a blade and with a bow. Struck while you stand there, your knight strikes back.
+- [ ] Guard is there while an enemy is near. Held, nothing else is done; let go of, the fight goes on. **This is a guess of ours, so please try it in a real raid.**
+- [ ] In the saddle, in a room, up on a wall, at an engine and in the arena you have the stick and Act instead.
+
+**The styles**
+
+- [ ] All eight are under Options, Interface, and each stays chosen after the page is loaded again.
+- [ ] The front door, the options, the making of a knight, a game with every window, and the build view, once in each of the four new ones: `vellum`, `rose`, `brick`, `almanac`.
+- [ ] The pages that never wore a style (an error page, the page while the game loads) still look right.
 
 ## Mended while testing
 

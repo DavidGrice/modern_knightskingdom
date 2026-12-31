@@ -5,6 +5,7 @@
 // chip damage, collisions, a cart being pushed or towed, the floor, the jump and the fall, footsteps).
 import * as THREE from 'three';
 import type { useGameStore } from '@/game/store/gameStore';
+import { touchStride } from '@/game/touchInput';
 import { EYE_HEIGHT } from '@/game/data/world';
 import { BUILDABLE_BY_ID } from '@/game/data/buildables';
 import { halvesOf, turnToLook } from '@/game/data/fronts';
@@ -217,6 +218,9 @@ export const paceOn = (slope: number): number => 1 / (1 + TOIL * Math.max(0, Mat
 /** how fast they come to it, so that no edge between two slopes is a jolt (of the difference, a second) */
 const FALLS_IN = 8;
 
+/** the least that a stick makes them walk, once it is off its middle (of their pace) */
+const SLOWEST = 0.3;
+
 /** a step on foot or on horseback: where the controls point, a dodge-roll, how fast (sprint and gallop spending
  *  stamina; the road; the arena's own multipliers and chip damage), the stride clamped by every collision, a cart being
  *  pushed or towed, then the floor under it, the jump and the fall, and the footsteps or hoofbeats */
@@ -226,7 +230,10 @@ export function walk(st: ReturnType<typeof useGameStore.getState>, kb: Record<st
     0,
     (isDown(kb.moveBack) ? 1 : 0) - (isDown(kb.moveForward) ? 1 : 0),
   );
-  const isMoving = _dirV.lengthSq() > 0;
+  // (a stick under a thumb goes any way, and as fast as it is pushed)
+  const stride = touchStride();
+  if (stride) _dirV.set(stride.x, 0, stride.y);
+  const isMoving = _dirV.lengthSq() > 0, share = stride ? Math.min(1, Math.max(SLOWEST, _dirV.length())) : 1;
   if (isMoving) {
     _dirV.normalize().applyAxisAngle(_upV, yaw.current);
   }
@@ -275,7 +282,7 @@ export function walk(st: ReturnType<typeof useGameStore.getState>, kb: Record<st
   // Wave 40 (A6) · a dodge burst is a flat speed override — no road/arena
   // multiplier stacking on top of it, same as it ignores sprint/gallop.
   const speed = dodging ? DODGE_SPEED
-    : (riding ? (galloping ? 11 : 6) * st.gifts.rideTimes : sprint ? 7 : 4) * (onRoadNow ? ROAD_SPEED_MULT : 1) * (arenaEnv?.playerSpeedMult ?? 1) * track.pace;
+    : (riding ? (galloping ? 11 : 6) * st.gifts.rideTimes : sprint ? 7 : 4) * (onRoadNow ? ROAD_SPEED_MULT : 1) * (arenaEnv?.playerSpeedMult ?? 1) * track.pace * (sprint ? 1 : share);
   if (arenaEnv && arenaEnv.ambientDamagePerSec > 0) {
     arenaDamageTimer.current -= dt;
     if (arenaDamageTimer.current <= 0) {

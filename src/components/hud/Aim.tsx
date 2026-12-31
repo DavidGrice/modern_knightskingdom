@@ -21,7 +21,7 @@ const whom = () => {
   return target && { kind: target.kind, name: target.name, foe: target.standing === 'hostile', far: Math.round(target.distance), hp: target.hp ?? 0, most: target.maxHp ?? 0 };
 };
 
-function Tag() {
+function Tag({ touch }: { touch: boolean }) {
   const them = useReading(whom), book = useGameStore((s) => s.bestiary), named = useControlNames();
   const tag = useRef<HTMLDivElement>(null);
   // it goes with their head from frame to frame, past React: this is moved, not drawn anew
@@ -38,18 +38,18 @@ function Tag() {
       <div className="ui-tag">
         <span className="who"><Icon name={foe ? 'skull' : 'shield'} /><b>{name}</b><small>{far} m</small></span>
         {most > 0 && <Bar of="vigour" value={clamp01(hp / most)} thin label="Vigour" />}
-        {foe && <small>{book.includes(kind) ? 'Recorded' : named('{scan} to record')}</small>}
+        {foe && <small>{book.includes(kind) ? 'Recorded' : touch ? 'Not recorded yet' : named('{scan} to record')}</small>}
       </div>
     </div>
   );
 }
 
-export default function Aim() {
+export default function Aim({ touch = false }: { touch?: boolean }) {
   const { foe, drawn } = useReading(look, 30);
   return (
     <>
       <div className="hud-aim"><Reticle foe={foe} drawn={drawn || undefined} /></div>
-      <Tag />
+      <Tag touch={touch} />
     </>
   );
 }

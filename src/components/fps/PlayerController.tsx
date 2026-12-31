@@ -24,6 +24,7 @@ import { usePointerLock } from './input/usePointerLock';
 import { usePlayerInput } from './input/usePlayerInput';
 import { pollPads } from './input/pads';
 import { keyboardLook } from './input/look';
+import { guide } from './fingers/guide';
 import { publishPlayerState } from './publishPlayerState';
 import { dropAim, pinNameplate, readAim } from './aimReadout';
 import { useFovEase, placeCamera } from './cameraRig';
@@ -136,6 +137,8 @@ export default function PlayerController() {
     if (frozen || st.photoMode || crewState.engineId) standStill();
     if (!frozen) {
       keyboardLook(keys, kb, yaw, pitch, dt);
+      // (what the fingers have asked for: fingers/guide.ts)
+      if (!st.photoMode) guide({ camera, size: { width: gl.domElement.clientWidth, height: gl.domElement.clientHeight }, yaw, pitch, layout: useAppStore.getState().settings.touchLayout }, st, dt);
       camera.rotation.set(pitch.current, yaw.current, 0);
       keepFloorTrack(!st.photoMode && !crewState.engineId && !joustNow(), walked, floorTrack);
       if (st.photoMode) {

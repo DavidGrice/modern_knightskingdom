@@ -1,6 +1,0 @@
-/* The layer in which the buttons of a touch screen stand (TouchControls.tsx). */
-@layer old {
-.hud { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
-.hud > * { pointer-events: none; }
-.hud .clickable, .hud .clickable * { pointer-events: auto; }
-}

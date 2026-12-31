@@ -202,6 +202,11 @@
       }
     }
     .ui-slot { --clear: rgb(214 240 252 / .72); backdrop-filter: var(--frost); &.small { border-radius: 1.0625rem; } > .n { color: var(--ink); text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 5px #fff; } }
+    .ui-knob { border-radius: 50%; }
+    .ui-stick {
+      color: #fff; background: radial-gradient(circle, rgb(255 255 255 / .12), rgb(214 240 252 / .5)); box-shadow: inset 0 0 0 1px #fff, 0 0 0 1px rgb(10 90 134 / .5); backdrop-filter: var(--frost);
+      > i { background: var(--bead), linear-gradient(180deg, #b9ee74, #6fc92a); box-shadow: inset 0 0 0 1px #fff, 0 0 0 .125rem #3f8f0c, 0 .1875rem .375rem rgb(0 60 100 / .35); }
+    }
     .ui-over { color: #fff; text-shadow: 0 0 3px #06405f, 0 1px 3px #06405f, 0 0 .75rem #0a78b0; }
     .ui-place { border-radius: 1.375rem 0 0 1.375rem; }
     .ui-dial {

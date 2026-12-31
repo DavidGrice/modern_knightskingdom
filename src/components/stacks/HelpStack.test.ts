@@ -46,15 +46,23 @@ describe('helpSteps', () => {
 
   it('names what is on the screen to whoever plays with their fingers, and no key or button', () => {
     const t = text(DEFAULTS, 'touch');
-    expect(t).toContain('herb patch and hold E:');
+    expect(t).toContain('herb patch and hold Act:');
     expect(t).toContain('Tap the map to see all of the land at once.');
     expect(t).toContain('Tap the satchel and then Crafting');
     expect(t).toContain('Tap the satchel and then Quests');
     expect(t).toContain('Tap the satchel and then Abilities to lay them on your shield');
     expect(t).toContain('Tap the hammer for the build view');
     expect(t).toContain('above your weapons: tap it to take it up');
-    expect(t).toContain('strike with (⚔) and a shield to block with (🛡). Tap a weapon at the lower edge to take it in hand.');
+    expect(t).toContain('strike with (Act) and a shield to block with (Guard). Press Guard as you walk, and you roll out of the way. Tap a weapon at the lower edge to take it in hand.');
     expect(t).toContain('the button with the chevron marks those you can see');
-    expect(t).not.toMatch(/WASD|click|Enter|\(I\)|Press/);
+    expect(t).not.toMatch(/WASD|click|Enter|\(I\)/);
+  });
+
+  it('tells of the buttons that there are in the layout they have chosen', () => {
+    const two = text({ ...DEFAULTS, touchLayout: 'two' }, 'touch'), tap = text({ ...DEFAULTS, touchLayout: 'tap' }, 'touch');
+    expect(two).toContain('strike with (Strike) and a shield to block with (Guard). Tap a weapon');
+    expect(tap).toContain('Tap a tree, a boulder, a fishing spot or a herb patch, and your knight goes and works at it:');
+    expect(tap).toContain('tap them to talk');
+    expect(tap).not.toMatch(/\bAct\b/);
   });
 });

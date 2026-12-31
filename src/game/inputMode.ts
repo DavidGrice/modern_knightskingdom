@@ -18,6 +18,7 @@
 // the notices, the sheets of controls) via resolveInputDevice().
 import { useGameStore } from './store/gameStore';
 import { codeLabel } from './data/keybinds';
+import { DEFAULT_TOUCH_LAYOUT, touchLabel, type TouchLayout } from './touch/layouts';
 import { gamepadButtonLabel, type GamepadAction } from './data/gamepadInput';
 
 export type InputDevice = 'keyboard' | 'touch' | 'gamepad';
@@ -46,6 +47,8 @@ export function resolveInputDevice(mode: 'auto' | InputDevice, active: InputDevi
 export interface Bindings {
   keybinds: Record<string, string>;
   gamepadButtons: Record<string, number>;
+  /** how they play with their fingers, if they do */
+  touchLayout?: TouchLayout;
 }
 
 /** the pad's own buttons for the keyboard's actions that have one */
@@ -58,13 +61,13 @@ const ON_PAD: Partial<Record<string, GamepadAction>> = {
 const BUTTONS: ReadonlySet<string> = new Set(['attack', 'block']);
 
 /** What the player presses for an action of keybinds.ts (or to attack, or to block), on what they are playing with. F-10a · keyboard and gamepad
- *  name the player's own binding (both can be changed: Options, Keys); touch's on-screen Interact circle is
- *  literally labelled E (TouchControls.tsx), whatever the keyboard says. What a pad or a touch screen has no control
- *  for is named by its key. */
+ *  name the player's own binding (both can be changed: Options, Keys); on a touch screen it is the word on the button
+ *  (touch/layouts.ts). What a pad or a touch screen has no control for is named by its key. */
 export function controlLabel(action: string, device: InputDevice, b: Bindings): string {
+  const word = device === 'touch' ? touchLabel(action, b.touchLayout ?? DEFAULT_TOUCH_LAYOUT) : null;
+  if (word) return word;
   if (action === 'attack') return attackLabel(device, b);
   if (action === 'block') return blockLabel(device, b);
-  if (device === 'touch' && action === 'interact') return 'E';
   const button = device === 'gamepad' ? ON_PAD[action] : undefined;
   return button ? gamepadButtonLabel(b.gamepadButtons[button]) : codeLabel(b.keybinds[action] ?? '');
 }
@@ -89,12 +92,12 @@ export function clickHoldLabel(device: InputDevice, b: Bindings): string {
 }
 
 // F-10a · attack/draw and block/aim: the mouse buttons on keyboard/mouse (not
-// rebindable), the player's pad buttons, or the touch buttons' own glyphs
-export function attackLabel(device: InputDevice, b: Bindings): string {
+// rebindable), or the player's pad buttons
+function attackLabel(device: InputDevice, b: Bindings): string {
   if (device === 'gamepad') return gamepadButtonLabel(b.gamepadButtons.attack);
-  return device === 'touch' ? '⚔' : 'LMB';
+  return 'LMB';
 }
-export function blockLabel(device: InputDevice, b: Bindings): string {
+function blockLabel(device: InputDevice, b: Bindings): string {
   if (device === 'gamepad') return gamepadButtonLabel(b.gamepadButtons.block);
-  return device === 'touch' ? '🛡' : 'RMB';
+  return 'RMB';
 }

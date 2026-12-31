@@ -1,42 +1,29 @@
 'use client';
-// Mobile-friendly pass (2026-07-20): a virtual joystick (movement), a
-// full-screen drag surface (camera look, behind the joystick/buttons in the
-// DOM so their own touches take priority), and action buttons
-// (Sprint/Jump/Block/Interact/Attack). Feature-detected — renders nothing on
-// a desktop without touch support, so this is purely additive alongside
-// keyboard/mouse/gamepad — unless the player has said what prompts are to name (Options, Controls), which
-// decides it instead (touchInput.ts's showTouchControls). Writes into game/touchInput.ts's leaf module; reads
-// nothing back (PlayerController.tsx — its input/pads.ts — a separate React
-// tree under the Canvas, is the only consumer — same bridge pattern as playerState/
-// combatState).
+// What stands under the fingers of whoever plays without keys: the surface they look round with and tap on, the stick, and the
+// buttons, in the layout they have chosen (Options, Controls; game/touch/layouts.ts). It draws them and tells the fingers' own
+// logic where each finger is (game/touch/fingers.ts). What comes of it is made in the world, once a frame (components/fps/
+// fingers/guide.ts): nothing here knows of blows or of steps.
 //
-// Wave 15 (2026-08-17): Block/Attack added as plain held-state booleans,
-// same as Sprint/Jump/Interact already were — TouchControls does no combat
-// logic itself. CombatController.tsx reads touchState.attack/block every
-// frame and hand-rolls the press/release edge, then calls the exact same
-// startAttack/releaseAttack/startBlock/endBlock helpers its own mouse
-// listeners call, so a touch player and a mouse player run identical
-// combat code from that point on.
-import { useEffect, useRef, useState } from 'react';
-import { useGameStore } from '@/game/store/gameStore';
-import { useAppStore } from '@/game/store/appStore';
-import { touchState, detectMouse, detectTouch, resetTouchState, showTouchControls } from '@/game/touchInput';
-import { inPlay } from '@/game/inPlay';
+// The buttons act as a finger comes down. The whole surface follows the fingers, not each button its own, so that a thumb that
+// slides off one still holds it, and turns the view with it.
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { cls, Knob, Reticle } from '@/components/ui/kit';
+import { nearestFoe } from '@/components/fps/fingers/foes';
+import { dropGuide, FOE_NEAR, goesByStick } from '@/components/fps/fingers/guide';
+import { mainDoes } from '@/components/fps/fingers/main';
 import { noteInputDevice } from '@/game/inputMode';
-import { combatState } from '@/game/combat';
-import { ridingState } from '@/game/riding';
-import { crewState } from '@/game/crew';
+import { inPlay } from '@/game/inPlay';
+import { useAppStore } from '@/game/store/appStore';
+import { useGameStore } from '@/game/store/gameStore';
+import { Fingers, type Down } from '@/game/touch/fingers';
+import { detectMouse, detectTouch, resetTouchState, showTouchControls, touchState } from '@/game/touchInput';
+import { useRafPoll } from './useRafPoll';
+import { useReading } from './useReading';
 
-// Wave 15 responsive residual (2026-08-17): used to be a flat 52px, tuned
-// by eye to the old fixed 120px CSS base — now that the base's own CSS size
-// is viewport-relative (hud.css's --stick), a
-// hardcoded travel radius here would silently stop matching it below
-// ~730px-wide viewports (base shrinks, JS didn't), letting the knob visibly
-// overshoot its own ring. Measured from the base's live rendered size at
-// touch-start instead (onJoyStart, below) — same 52/120 ratio as before, so
-// desktop's exact old feel is unchanged, but it now tracks whatever the CSS
-// actually rendered rather than a second guess of it.
-const JOYSTICK_RADIUS_RATIO = 52 / 120;
+/** how far the stick goes, of the breadth of its ring */
+const REACH = 0.43;
+/** the thumb that walks has the left part of the screen for it, short of the top, where one reads (shares) */
+const ACROSS = 0.45, DOWN = 0.32;
 
 /** whether the game is played with the on-screen controls (touchInput.ts's showTouchControls) */
 export function useTouchPlay(): boolean {
@@ -45,169 +32,112 @@ export function useTouchPlay(): boolean {
   return showTouchControls(inputMode, touchCapable, hasMouse);
 }
 
-export default function TouchControls() {
-  const playing = useGameStore(inPlay), isTouch = useTouchPlay();
+/** the large button: its mark is that of what it does just now */
+function Main() {
+  const { mark, words } = useReading(() => mainDoes(useGameStore.getState()));
+  return <Knob does="main" mark={mark} word="Act" what={words} />;
+}
 
-  const joyBase = useRef<HTMLDivElement>(null);
-  const joyKnob = useRef<HTMLDivElement>(null);
-  const joyTouchId = useRef<number | null>(null);
-  const joyCenter = useRef({ x: 0, y: 0 });
-  const joyRadius = useRef(52); // recomputed from the real rendered base each onJoyStart
-  const lookTouchId = useRef<number | null>(null);
-  const lookLast = useRef({ x: 0, y: 0 });
+const ONE = <><Knob small does="jump" mark="boot" word="Jump" /><Knob small does="guard" mark="shield" word="Guard" /><Main /></>;
+const TWO = (
+  <>
+    <Knob small does="roll" mark="turn" word="Roll" /><Knob small does="jump" mark="boot" word="Jump" /><Knob small does="block" mark="shield" word="Guard" />
+    <Knob does="interact" mark="hand" word="Act" /><Knob does="attack" mark="swords" word="Strike" />
+  </>
+);
 
-  useEffect(() => { touchState.active = isTouch; }, [isTouch]);
+/** whom or what they have tapped, while it is on the screen: it is moved from frame to frame, past React */
+function Chosen() {
+  const foe = useReading(() => touchState.mark.foe), ring = useRef<HTMLDivElement>(null);
+  useRafPoll(0, () => {
+    const { x, y, vis } = touchState.mark;
+    if (!ring.current) return;
+    ring.current.style.opacity = vis ? '1' : '0';
+    ring.current.style.transform = `translate(-50%, -50%) translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+  });
+  return <div ref={ring} className="touch-chosen" style={{ opacity: 0 }}><Reticle foe={foe} /></div>;
+}
 
-  // a panel, a pause or the build view takes the controls off the screen, and a touch still on them is never told it
-  // ended: let go of everything each time they go, so that a stick held as a panel opened does not walk you on after it
-  const active = isTouch && playing;
+function Surface({ stick, buttons, set }: { stick: boolean; buttons: ReactNode; set: string }) {
+  const fingers = useRef(new Fingers()), ring = useRef<HTMLDivElement>(null), knob = useRef<HTMLElement>(null);
+  /** the button each finger holds, which is lit meanwhile */
+  const lit = useRef(new Map<number, Element>());
+
+  // a window, a rest or the view from above takes the controls away, and so does another layout: whatever was held is let go of,
+  // so that a stick held as a window opened walks nobody on behind it
   useEffect(() => {
-    if (!active) return;
-    return () => {
-      joyTouchId.current = null;
-      lookTouchId.current = null;
+    const own = fingers.current, held = lit.current;
+    const letGo = () => {
+      own.forget();
+      held.forEach((button) => button.classList.remove('on'));
+      held.clear();
       resetTouchState();
+      dropGuide();
     };
-  }, [active]);
-  if (!active) return null;
+    window.addEventListener('blur', letGo);
+    return () => {
+      window.removeEventListener('blur', letGo);
+      letGo();
+    };
+  }, []);
 
-  function updateJoy(clientX: number, clientY: number) {
-    const r = joyRadius.current;
-    let dx = clientX - joyCenter.current.x;
-    let dy = clientY - joyCenter.current.y;
-    const d = Math.hypot(dx, dy);
-    if (d > r) { dx = (dx / d) * r; dy = (dy / d) * r; }
-    touchState.moveX = dx / r;
-    touchState.moveY = dy / r;
-    if (joyKnob.current) joyKnob.current.style.transform = `translate(${dx}px, ${dy}px)`;
-  }
-  function endJoy() {
-    joyTouchId.current = null;
-    touchState.moveX = 0;
-    touchState.moveY = 0;
-    if (joyKnob.current) joyKnob.current.style.transform = 'translate(0px, 0px)';
-  }
-  function onJoyStart(e: React.TouchEvent) {
-    const t = e.changedTouches[0];
-    joyTouchId.current = t.identifier;
-    const rect = joyBase.current!.getBoundingClientRect();
-    joyCenter.current = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-    joyRadius.current = rect.width * JOYSTICK_RADIUS_RATIO;
-    updateJoy(t.clientX, t.clientY);
-  }
-  function onJoyMove(e: React.TouchEvent) {
-    for (const t of Array.from(e.changedTouches)) {
-      if (t.identifier === joyTouchId.current) { updateJoy(t.clientX, t.clientY); return; }
-    }
-  }
-  function onJoyEnd(e: React.TouchEvent) {
-    for (const t of Array.from(e.changedTouches)) {
-      if (t.identifier === joyTouchId.current) { endJoy(); return; }
-    }
-  }
+  /** the ring lies where the thumb came down, and goes back to its corner when it is lifted */
+  const rest = useRef<DOMRect | null>(null);
+  const draw = () => {
+    const { stick: now } = fingers.current, box = rest.current;
+    if (!ring.current || !knob.current) return;
+    ring.current.style.transform = now && box ? `translate(${now.x - box.left - box.width / 2}px, ${now.y - box.top - box.height / 2}px)` : '';
+    knob.current.style.transform = now ? `translate(${now.dx}px, ${now.dy}px)` : '';
+    ring.current.classList.toggle('runs', !!now?.runs);
+  };
 
-  function onLookStart(e: React.TouchEvent) {
-    const t = e.changedTouches[0];
-    lookTouchId.current = t.identifier;
-    lookLast.current = { x: t.clientX, y: t.clientY };
-  }
-  function onLookMove(e: React.TouchEvent) {
-    for (const t of Array.from(e.changedTouches)) {
-      if (t.identifier === lookTouchId.current) {
-        touchState.lookDX += t.clientX - lookLast.current.x;
-        touchState.lookDY += t.clientY - lookLast.current.y;
-        lookLast.current = { x: t.clientX, y: t.clientY };
-        return;
-      }
+  const down = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'mouse') noteInputDevice('touch');
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    const button = (e.target as Element).closest('[data-does]'), what: Down = {};
+    if (button) {
+      what.button = button.getAttribute('data-does') as Down['button'];
+      button.classList.add('on');
+      lit.current.set(e.pointerId, button);
+    } else if (stick && ring.current && e.clientX < window.innerWidth * ACROSS && e.clientY > window.innerHeight * DOWN) {
+      if (!fingers.current.stick) rest.current = ring.current.getBoundingClientRect();
+      what.reach = (rest.current?.width || 100) * REACH;
     }
-  }
-  function onLookEnd(e: React.TouchEvent) {
-    for (const t of Array.from(e.changedTouches)) {
-      if (t.identifier === lookTouchId.current) { lookTouchId.current = null; return; }
-    }
-  }
+    fingers.current.down(e.pointerId, e.clientX, e.clientY, e.timeStamp, what);
+    draw();
+  };
+  const move = (e: PointerEvent) => {
+    fingers.current.move(e.pointerId, e.clientX, e.clientY);
+    draw();
+  };
+  const up = (e: PointerEvent) => {
+    fingers.current.up(e.pointerId, e.timeStamp, e.type !== 'pointerup');
+    const button = lit.current.get(e.pointerId);
+    lit.current.delete(e.pointerId);
+    if (button && ![...lit.current.values()].includes(button)) button.classList.remove('on');
+    draw();
+  };
 
   return (
-    <div className="hud touch-controls" onTouchStart={() => noteInputDevice('touch')}>
-      <div
-        className="clickable touch-look-surface"
-        onTouchStart={onLookStart}
-        onTouchMove={onLookMove}
-        onTouchEnd={onLookEnd}
-        onTouchCancel={onLookEnd}
-      />
-      <div
-        ref={joyBase}
-        className="clickable touch-joystick-base"
-        onTouchStart={onJoyStart}
-        onTouchMove={onJoyMove}
-        onTouchEnd={onJoyEnd}
-        onTouchCancel={onJoyEnd}
-      >
-        <div ref={joyKnob} className="touch-joystick-knob" />
-      </div>
-      <div className="touch-buttons clickable">
-        <button
-          className="touch-btn touch-btn-sprint"
-          onTouchStart={(e) => { e.preventDefault(); touchState.sprint = true; }}
-          onTouchEnd={(e) => { e.preventDefault(); touchState.sprint = false; }}
-          onTouchCancel={(e) => { e.preventDefault(); touchState.sprint = false; }}
-        >
-          »
-        </button>
-        <button
-          className="touch-btn touch-btn-jump"
-          onTouchStart={(e) => { e.preventDefault(); touchState.jump = true; }}
-          onTouchEnd={(e) => { e.preventDefault(); touchState.jump = false; }}
-          onTouchCancel={(e) => { e.preventDefault(); touchState.jump = false; }}
-        >
-          ⤒
-        </button>
-        {/* Wave 40 (A6): a discrete tap, not a hold — no held/edge state
-            needed, just queue a roll for the on-foot step (walk, game/playerPhysics/locomotion.ts)
-            to consume, same as the keyboard/gamepad dispatch. */}
-        <button
-          className="touch-btn touch-btn-dodge"
-          onTouchStart={(e) => {
-            e.preventDefault();
-            if (ridingState.active || crewState.engineId) return;
-            combatState.dodgeQueued = true;
-          }}
-        >
-          ↻
-        </button>
-        {/* Wave 15: Block is a hold, exactly like RMB — mirrors the shield/aim
-            gesture CombatController's own mousedown(button 2) drives. */}
-        <button
-          className="touch-btn touch-btn-block"
-          onTouchStart={(e) => { e.preventDefault(); touchState.block = true; }}
-          onTouchEnd={(e) => { e.preventDefault(); touchState.block = false; }}
-          onTouchCancel={(e) => { e.preventDefault(); touchState.block = false; }}
-        >
-          🛡
-        </button>
-        <button
-          className="touch-btn touch-btn-interact"
-          onTouchStart={(e) => { e.preventDefault(); touchState.interact = true; }}
-          onTouchEnd={(e) => { e.preventDefault(); touchState.interact = false; }}
-          onTouchCancel={(e) => { e.preventDefault(); touchState.interact = false; }}
-        >
-          E
-        </button>
-        {/* Wave 15: Attack is a hold too — press mirrors LMB-down (melee swing
-            fires immediately, a bow starts its draw), release mirrors
-            LMB-up (fires the arrow at whatever power the hold reached). Same
-            button does double duty for melee/ranged, exactly like LMB does
-            on desktop, so there's no separate "draw" button to fit. */}
-        <button
-          className="touch-btn touch-btn-attack"
-          onTouchStart={(e) => { e.preventDefault(); touchState.attack = true; }}
-          onTouchEnd={(e) => { e.preventDefault(); touchState.attack = false; }}
-          onTouchCancel={(e) => { e.preventDefault(); touchState.attack = false; }}
-        >
-          ⚔
-        </button>
-      </div>
+    <div className="ui-screen touch-controls" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onContextMenu={(e) => e.preventDefault()}>
+      {set !== 'two' && <Chosen />}
+      {stick && <div ref={ring} className="ui-stick"><i ref={knob} /></div>}
+      <div className={cls('touch-buttons', set)}>{buttons}</div>
     </div>
   );
+}
+
+function Laid() {
+  const layout = useAppStore((s) => s.settings.touchLayout);
+  // (where no way is known, whoever goes by tapping has the stick and the large button)
+  const byStick = useReading(() => goesByStick(useGameStore.getState())), set = layout === 'tap' && byStick ? 'one' : layout;
+  const foes = useReading(() => set === 'tap' && !!nearestFoe(useGameStore.getState().destination ?? null, FOE_NEAR), 200);
+  const buttons = set === 'one' ? ONE : set === 'two' ? TWO : foes && <Knob does="guard" mark="shield" word="Guard" />;
+  return <Surface key={`${layout} ${set}`} stick={set !== 'tap'} buttons={buttons} set={set} />;
+}
+
+export default function TouchControls() {
+  const playing = useGameStore((s) => inPlay(s) && !s.photoMode), isTouch = useTouchPlay();
+  useEffect(() => { touchState.active = isTouch; }, [isTouch]);
+  return isTouch && playing ? <Laid /> : null;
 }

@@ -22,6 +22,7 @@ import { bite, leapOn, refresh, type Bite, type Leap } from './bite';
 import { activeMelee, numbersInHand } from './readied';
 import { hitRaiderProp, RAIDER_PROPS } from './structures';
 import { gameClock } from '../clock';
+import { touchState } from '../touchInput';
 
 /**
  * One stamina-costed burst of displacement + i-frames. Decides WHETHER a
@@ -138,7 +139,9 @@ export function playerAttack(): boolean {
   }
   // (whoever lies beaten is struck only where there is nobody else to strike)
   const there = inReach.some(({ e }) => stillStands(e)) ? inReach.filter(({ e }) => stillStands(e)) : inReach;
-  const landed = wp.sweep ? there : there.sort((a, b) => a.d - b.d).slice(0, 1);
+  // (of several the nearest, but first of all the one a finger has chosen)
+  const chosen = touchState.picked?.foe, last = (e: EnemyData) => (e.id === chosen ? 0 : 1);
+  const landed = wp.sweep ? there : there.sort((a, b) => last(a.e) - last(b.e) || a.d - b.d).slice(0, 1);
   // nothing living in reach — but the raiders' ram is a legitimate target,
   // and breaking it before it reaches the gate is the whole point of having
   // defenders on the wall

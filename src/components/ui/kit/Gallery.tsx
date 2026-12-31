@@ -12,7 +12,7 @@ import MapSheet from '../../hud/map/MapSheet';
 import type { RoundView } from '../../hud/map/round';
 import Icon from '../icons/Icon';
 import {
-  ask, Asking, Banner, Bar, Button, Card, Field, Hold, KeyCap, Line, Notice, Part, Person, Reticle, Seg, Setting, Sheet, Slider, Slot, Steps, Swatch, Switch, Tabs, Tile,
+  ask, Asking, Banner, Bar, Button, Card, Field, Hold, KeyCap, Knob, Line, Notice, Part, Person, Reticle, Seg, Setting, Sheet, Slider, Slot, Steps, Swatch, Switch, Tabs, Tile,
 } from '.';
 import { VALLEY, VALLEY_MARKS, VALLEY_NAMES } from './valley';
 
@@ -74,6 +74,10 @@ function Playing() {
         <div className="ui-belt" role="group" aria-label="Weapons and tools">
           {WEAPONS.map(([mark, name, many], i) => <Slot key={name} mark={mark} name={name} many={many} cap={String(i + 1)} on={inHand === name} onPress={i < 2 ? () => setInHand(name) : undefined} />)}
           <Slot small mark="axe" name="Axe" on /><Slot small mark="pick" name="Pickaxe" /><Slot small mark="rod" name="Fishing rod" />
+        </div>
+        <div style={{ ...ROW, alignItems: 'center', '--knob': '4rem' } as CSSProperties}>
+          <div className="ui-stick" style={{ width: '6.5rem', height: '6.5rem' }}><i /></div><div className="ui-stick runs" style={{ width: '6.5rem', height: '6.5rem' }}><i /></div>
+          <Knob does="main" mark="axe" word="Act" what="Chop the tree" /><Knob small does="block" mark="shield" word="Guard" />
         </div>
       </div>
       <div style={{ ...STACK, justifyItems: 'stretch', alignContent: 'start' }}>

@@ -7,8 +7,6 @@
 
 `skins.test.ts` and `kit.test.ts` hold all three to this. (Of a screen they look only at the `.tsx`, not at its stylesheet.)
 
-Only the buttons of a touch screen are not made of the kit yet (`TouchControls`, `styles/kk-touch-controls.css`). Bring such a thing into the kit rather than copy from it.
-
 ## Windows over the world
 - A window that one opens while playing stands in a `GameWindow` (`components/hud/GameWindow.tsx`): a title, its tabs, its page, and at its foot the row of windows that belong together (`WINDOWS`: a new one is a row there). The frame knows nothing of what is in it. Every window uses it but a talk.
 - There is no veil: the world goes on behind it. It takes the keyboard's focus as it opens and gives it back as it closes, and it is shut by its button, its own key or Escape. A window that has something to let go of first, such as a plate in the hand, says so with `useLetGo`: then Escape and a gamepad's B do that, and close the window the next time.
@@ -35,12 +33,12 @@ Only the buttons of a touch screen are not made of the kit yet (`TouchControls`,
 
 ## Parts and styles
 - A new part of the kit goes into the gallery too (`Gallery.tsx`). On the development server: `/kit?style=brick`.
-- A new style is a row in `skins/rows.ts`, a line in `skins/load.ts`, and a folder with `index.ts`, `cover.ts`, `skin.css` and its ornaments as `.svg`. Its CSS and typefaces load only when it is worn, or shown on the shelf of styles in the options. Any style can be looked at with `?style=<id>`; a player can choose only the rows with `open: true`.
+- A new style is a row in `skins/rows.ts`, a line in `skins/load.ts`, and a folder with `index.ts`, `cover.ts`, `skin.css` and its ornaments as `.svg`. Its CSS and typefaces load only when it is worn, or shown on the shelf of styles in the options. Any style can be looked at with `?style=<id>`; a player can choose every row there is, so a style is added only when it is finished.
 - A style also paints with a brush, on canvases: `cover` (the front door) and `stones` (the mosaics; `stones.ts` in its folder: seven colors, the bed, a rim, one stone and an empty place). `skins/paint.ts` has the strokes they share. `skins/stones.test.ts` holds that the seven can be told apart and that a stone looks the same every time.
 - What is worn: `skins/worn.ts` (`useWorn`, `wear`). A style is loaded in an effect, never while something renders.
 
 ## CSS
-- The layers are `reset, old, kit, screen, skin, contrast` (`src/styles/layers.css`, imported first). The older stylesheets sit in `old` until their windows are made of the kit. Do not write `@import ... layer(x)`: Next compiled it wrongly when it was tried.
+- The layers are `reset, kit, screen, skin, contrast` (`src/styles/layers.css`, imported first). Do not write `@import ... layer(x)`: Next compiled it wrongly when it was tried.
 - Sizes are in rem, so that the player's size of words holds everywhere. New things fold by container queries (`sheet`, `top`, `screen`) or, in the HUD and at the front door, by `hud/folds.ts` and `skins/view.ts`, which measure in rem. Never fold by pixels.
 - Stronger contrast is `skins/contrast.css`. A new part of the kit, and every class that a style paints, has to be covered there at 7 to 1; the tests say so.
 - The interface needs a browser from 2024 on (nesting, container queries, `round()`).

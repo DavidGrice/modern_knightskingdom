@@ -11,6 +11,7 @@ import type { useGameStore } from '@/game/store/gameStore';
 import { resolveInputDevice, interactLabel, clickHoldLabel } from '@/game/inputMode';
 import { combatState, CLICK_HELD_TARGET_KINDS } from '@/game/combat';
 import { findTarget } from './findTarget';
+import { found } from './found';
 import { performAction } from './performAction';
 import type { Target } from './types';
 
@@ -47,6 +48,7 @@ const FRESH: ReadonlySet<string> = new Set<Target['kind']>(['travel_return', 'vi
 export function holdToAct(ctx: HoldCtx, st: ReturnType<typeof useGameStore.getState>, dt: number): void {
   const { camera, pos, kb, isDown, pad, talkCooldown, holdTarget, holdTime, holdJustCompletedId, holdJustCompletedKind, pressable, grounded, vel, yaw } = ctx;
   const target = findTarget({ camera, pos }, st);
+  found.target = target;
   st.setTargetKind(target ? (target.kind === 'rock' ? 'rock' : target.kind === 'fishing' ? 'fishing' : target.kind) : null);
   const isClickHeld = !!target && CLICK_HELD_TARGET_KINDS.has(target.kind);
   // Wave 15: the prompt has to name the control that ACTUALLY performs
@@ -132,6 +134,7 @@ export function holdToAct(ctx: HoldCtx, st: ReturnType<typeof useGameStore.getSt
 /** frozen (paused, a panel, the build view, a ceremony): no prompt, no progress, and no hold carried across — nor (G-14b)
  *  a press made before it taken for one made on "Return home" */
 export function dropHold(st: ReturnType<typeof useGameStore.getState>, holdTarget: { current: string | null }, pressable: { current: string | null }): void {
+  found.target = null;
   if (st.prompt) st.setPrompt(null);
   if (st.actionProgress !== null) st.setActionProgress(null);
   holdTarget.current = null;

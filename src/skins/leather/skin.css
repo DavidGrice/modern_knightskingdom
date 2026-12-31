@@ -239,6 +239,11 @@
     :is(.ui-person .who, .ui-banner, .ui-place) > b, .ui-over, .ui-said b, .ui-tag b, .ui-steps b { color: var(--gilt); -webkit-text-stroke: .35px currentColor; }
     .ui-over { text-shadow: 0 0 3px #1a0a02, 0 1px 3px #1a0a02, 0 0 .625rem #1a0a02; }
     .ui-slot > .n { color: #fff0c9; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+    .ui-knob { border-radius: 50%; &::before { border-radius: 50%; } }
+    .ui-stick {
+      color: #d8aa47; background: radial-gradient(circle, rgb(20 8 0 / .3), rgb(20 8 0 / .65)); box-shadow: inset 0 0 0 .1875rem #6a3a1b, inset 0 0 0 .25rem rgb(230 207 156 / .6);
+      > i { background: radial-gradient(80% 80% at 45% 30%, rgb(255 230 170 / .5), transparent), #cf9a5b; box-shadow: inset 0 0 0 .09375rem #5a3a0c, 0 .1875rem .4375rem rgb(20 8 0 / .7); }
+    }
     .ui-notice.gold { color: var(--gilt); }
     .ui-hold { .run { stroke: rgb(20 8 0 / .8); } .full { stroke: #ffd25a; } }
     .ui-reticle {
