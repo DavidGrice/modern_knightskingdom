@@ -129,10 +129,12 @@ export function hourInTheSky(): { bearing: number; night: boolean } | null {
   return { bearing: ((Math.atan2(x, -z) * 180) / Math.PI + 360) % 360, night: worldEnv.time < 0.25 || worldEnv.time >= 0.75 };
 }
 
-/** No daylight comes where there is a roof: there it is the same at any hour, and what more there is comes of fires. */
+/** No daylight comes where there is a roof: there it is the same at any hour, and what more there is comes of fires. Under the ground
+ *  that is most of it: without a torch one just makes out the walls and whoever stands before them, about half as well as at midnight
+ *  in the open. */
 export const ROOFED: Record<'room' | 'crypt', Light> = {
   room: { lamp: [1.3, 1.12, 0.88], from: [-0.42, 0.76, -0.5], air: [0.85, 0.76, 0.64] },
-  crypt: { lamp: [0.42, 0.5, 0.68], from: [0.35, 0.86, 0.37], air: [0.42, 0.48, 0.6] },
+  crypt: { lamp: [0.14, 0.17, 0.23], from: [0.35, 0.86, 0.37], air: [0.14, 0.16, 0.2] },
 };
 
 /** The light on the sky just now, and on the haze the land ends in: the hour's, less of it in the rain, and more in a
