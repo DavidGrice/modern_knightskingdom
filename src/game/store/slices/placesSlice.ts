@@ -33,6 +33,8 @@ export interface PlacesSlice {
   /** the loose jewel of a chamber of the Deeps is out of the rock */
   digJewel: (stone: Stone) => void;
   /** they begin a game against Old Wystan; whatever they had begun before is gone */
+  /** something in one of the places is done for today: a ware of a trader's is sold */
+  noteDay: (key: string) => void;
   /** they have won a contest: what it brings the first time, and once a day ever after */
   winContest: (id: ContestId, first: Goods, again: Goods) => void;
   beginChess: (side: Side, against: Strength) => void;
@@ -100,6 +102,11 @@ export const createPlacesSlice: SliceCreator<PlacesSlice> = (set, get) => ({
     addItems(goods, 'gather');
     audio.play('treasure', 0.6);
     notify(`${found} ${goodsWords(goods)}.`, false, 'sack');
+  },
+
+  noteDay: (key) => {
+    const { places } = get();
+    set({ places: { ...places, taken: { ...places.taken, [key]: worldEnv.dayCount } }, dirty: true });
   },
 
   winContest: (id, first, again) => {
