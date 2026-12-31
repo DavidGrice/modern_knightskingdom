@@ -414,7 +414,11 @@ export function findTarget(ctx: TargetCtx, st: ReturnType<typeof useGameStore.ge
     // above already use (no facing requirement needed for those either).
     // G-12a · a challenge ground's gate its challenge waits on, worked from where its script says
     const gate = campaignGateTarget(st.destination, st.campaign, pos.current.x, pos.current.z);
-    if (gate) return gate;
+    // (but a piece of the player's own there that they face and can work goes before it, as before the workbench)
+    if (gate) {
+      const faced = (best as { t: Target } | null)?.t;
+      return faced && (faced.actionable || !gate.actionable) ? faced : gate;
+    }
     const rose = roseToDraw(st, p.x, p.z);
     if (rose) return rose;
     if (st.destination === 'dungeon' && dungeonState.layout) {

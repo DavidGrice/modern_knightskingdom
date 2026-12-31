@@ -62,7 +62,6 @@ What is known to be wrong and not mended yet, in plain words, with the file to b
 - In the fourth, cannon and catapult stay standing on the road during the ring riding, and afterwards. (`game/campaign.ts`)
 - Richard's own cannon, catapult and workbenches fall to a single shot from an engine nearby. Once the challenge is over, they never come back. (`data/buildables/catalog.ts`)
 - What a challenge sets up can stand inside something you built on that spot. (`game/campaign.ts`)
-- During the first, you cannot work on your own sites near the castle's drawbridge. (`interaction/findTarget.ts`)
 
 ## Windows, words and controls
 
