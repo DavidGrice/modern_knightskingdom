@@ -62,6 +62,19 @@ describe('the game that is kept', () => {
     expect(useSubtitle.getState().line!.text).toBe('Your move.');
   });
 
+  it('is still given up on another board, by night too', async () => {
+    game().beginChess('white', 'page');
+    game().keepChess('e2e4 e7e5');
+    worldEnv.night = 1;
+    openBoard().giveUp();
+    expect(game().places.chess).toMatchObject({ givenUp: true });
+    worldEnv.night = 0;
+    const board = openBoard();
+    expect(board.isYourMove).toBe(false);
+    await goOn(board, 60, () => !board.yours);
+    expect([game().places.chess, game().places.beaten]).toEqual([null, []]);
+  });
+
   it('is over for the store when it is over on the board', async () => {
     game().beginChess('white', 'knight');
     game().keepChess('e2e4 e7e5 d1h5 b8c6 f1c4 a7a6');

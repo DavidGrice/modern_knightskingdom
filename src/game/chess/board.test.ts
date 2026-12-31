@@ -156,7 +156,7 @@ describe('a move', () => {
     expect(board.over).toBeNull();
     await goOn(board, 30, () => sounds.includes('horn'), () => seen.add(king.play.clip));
     expect(seen).toContain('anim_g_fallbackward');
-    expect(board.over).toEqual({ winner: 'black' });
+    expect(board.over).toMatchObject({ winner: 'black' });
     await goOn(board, 90, () => !board.over);
     expect(board.match.deeds).toEqual([]);
     expect(astray(board, board.match)).toEqual([]);
@@ -314,7 +314,7 @@ describe('the player', () => {
 describe('a game of the player', () => {
   const heard: string[] = [];
   const hears: Hears = {
-    played: (moves) => { heard.push(`played ${moves}`); }, yourMove: ({ check }) => { heard.push(check ? 'your move, check' : 'your move'); }, ended: (winner) => { heard.push(`ended ${winner}`); },
+    played: (moves) => { heard.push(`played ${moves}`); }, yourMove: ({ check }) => { heard.push(check ? 'your move, check' : 'your move'); }, ended: (winner) => { heard.push(`ended ${winner}`); }, gaveUp: () => { heard.push('gave up'); },
   };
   const WHITE: Yours = { side: 'white', against: 'page' }, BLACK: Yours = { side: 'black', against: 'knight' };
   beforeEach(() => { heard.length = 0; });
@@ -350,6 +350,7 @@ describe('a game of the player', () => {
     expect(await goOn(board, 20, () => kept(board.match) === 'e2e4 e7e5')).toBeLessThan(20);
     expect(far(board.actor('black e7'), middleOf('e5'))).toBeGreaterThan(1);
     expect(board.send('g1f3')).toBe(true);
+    expect(heard.at(-1)).toBe('played e2e4 e7e5 g1f3'); // (at once, for the player may leave before it is walked)
     expect(await goOn(board, 20, () => far(board.actor('white g1'), middleOf('f3')) < 0.01)).toBeLessThan(20);
     expect(far(board.actor('black e7'), middleOf('e5'))).toBeLessThan(0.01);
   });
@@ -376,7 +377,8 @@ describe('a game of the player', () => {
       const board = new Board({ ask: () => new Promise((answer) => { setTimeout(() => answer('e2e4'), 0); }), hurry: () => {}, close: () => {} }, begun, yours, hears);
       await goOn(board, 1);
       board.giveUp();
-      expect(board.isYourMove).toBe(false);
+      board.giveUp();
+      expect([board.isYourMove, heard.filter((one) => one === 'gave up').length]).toEqual([false, 1]);
       await new Promise((then) => { setTimeout(then, 5); });
       expect(await goOn(board, 60, () => !board.yours), winner).toBeLessThan(60);
       expect(heard.at(-1)).toBe(`ended ${winner}`);
@@ -391,6 +393,13 @@ describe('a game of the player', () => {
     expect([board.isYourMove, board.send('g1f3'), board.actors.every(({ asleep }) => asleep)]).toEqual([false, false, true]);
     worldEnv.night = 0;
     await goOn(board, 30);
-    expect([board.isYourMove, kept(board.match), board.send('g1f3')]).toEqual([true, 'e2e4 e7e5', true]);
+    expect([board.isYourMove, kept(board.match), [...heard], board.send('g1f3')]).toEqual([true, 'e2e4 e7e5', ['your move'], true]);
+  });
+
+  it('that has been given up ends as they come back, if they left before the king lay there', async () => {
+    const board = new Board(plays(), 'e2e4 e7e5', WHITE, hears, true);
+    expect(board.isYourMove).toBe(false);
+    await goOn(board, 30, () => !board.yours);
+    expect([heard, board.over]).toEqual([['ended black'], { winner: 'black', yours: WHITE }]);
   });
 });

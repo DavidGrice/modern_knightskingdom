@@ -83,6 +83,14 @@ describe('the window of the living chessboard', () => {
     expect(document.activeElement).toBe(on('g2'));
   });
 
+  it('keeps the keyboard on the board when the square it is on can no longer be pressed', () => {
+    open('');
+    press('d2');
+    on('d3').focus();
+    act(() => leavePanel());
+    expect(document.activeElement).toBe(on('d2'));
+  });
+
   it('asks what a pawn is to become who has come all the way', () => {
     open('a2a4 b7b5 a4b5 a7a6 b5a6 c8b7 a6b7 h7h6');
     press('b7');
@@ -91,6 +99,7 @@ describe('the window of the living chessboard', () => {
     act(() => leavePanel());
     expect(screen.queryByRole('region', { name: 'What is Noll to become?' })).toBeNull();
     press('a8');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Queen' }));
     fireEvent.click(screen.getByRole('button', { name: 'Knight' }));
     expect(sent).toEqual(['b7a8n']);
   });
@@ -108,6 +117,19 @@ describe('the window of the living chessboard', () => {
     const it_ = open('e2e4');
     expect([canPress(), !!screen.getByText('Old Wystan thinks about his move.')]).toEqual([0, true]);
     expect(it_.isYourMove).toBe(false);
+  });
+  it('...while they go to their places, and shows none of the game that was there before', () => {
+    const it_ = open('e2e4 d7d5 e4d5', null);
+    act(() => { it_.begin(WHITE); it_.over = { winner: 'white' }; game().setPanel('none'); });
+    act(() => game().setPanel('chess'));
+    expect(screen.getByText('They are on their way to their places.')).toBeTruthy();
+    expect([canPress(), on('e2').getAttribute('aria-label'), screen.queryByText(/ sent /), screen.queryByText(/beside the board/), screen.queryByRole('button', { name: 'Give up' })]).toEqual([0, 'e2: Jory, your pawn', null, null, null]);
+  });
+  it('...once it has been given up', () => {
+    const it_ = open('');
+    act(() => { it_.giveUp(); game().setPanel('none'); });
+    act(() => game().setPanel('chess'));
+    expect([canPress(), !!screen.getByText('This game is over.'), screen.queryByRole('button', { name: 'Give up' })]).toEqual([0, true, null]);
   });
   it('...by night', () => {
     worldEnv.night = 1;

@@ -69,10 +69,12 @@ const THINKS = 10;
 
 /** a game of the player's: on which side they are, and how well the other one plays */
 export interface Yours { side: Side; against: Strength }
-/** ...and who hears of it: that so much has been played, that they are to move now (`isFirst`: before anything has been played), and
- *  that it is over */
+/** ...and who hears of it, each as soon as it is so, for the player may leave at any moment: that so much has been played, and that
+ *  they have given up. That they are to move they hear once all have come to where they were going, and that it is over once the
+ *  king lies there. */
 export interface Hears {
   played(moves: string): void;
+  gaveUp(): void;
   yourMove(match: Match): void;
   ended(winner: Side | null): void;
 }
@@ -81,14 +83,14 @@ export class Board implements Stage {
   readonly actors: readonly Actor[];
   readonly shots: Shot[] = [];
   match: Match;
-  /** the game is over, and they are not back in their places yet for the next one: who has won it, if anybody has */
-  over: { winner: Side | null } | null = null;
+  /** the game is over, and they are not back in their places yet for the next one: who has won it, if anybody has, and whether it was
+   *  the player's */
+  over: { winner: Side | null; yours?: Yours | null } | null = null;
   /** the player's game, from the moment they have asked for one */
   yours: Yours | null;
   /** the people still go to their places for it */
   isBeginning = false;
   private sent: string | null = null;
-  private hasGivenUp = false;
   private readonly by: ReadonlyMap<string, Actor>;
   private readonly day: Act;
   private besides: Act[] = [];
@@ -97,7 +99,7 @@ export class Board implements Stage {
   private untilFidget = 0;
   private asks = { held: 0, silent: 0, times: 0, x: 0, z: 0 };
 
-  constructor(private readonly thinker: Thinker = newThinker(), begun: string = pick(BEGUN), yours: Yours | null = null, private readonly hears?: Hears) {
+  constructor(private readonly thinker: Thinker = newThinker(), begun: string = pick(BEGUN), yours: Yours | null = null, private readonly hears?: Hears, public hasGivenUp = false) {
     this.match = matchFrom(begun);
     this.yours = yours;
     this.actors = this.match.men.map(({ id, side, kind, at }) => {
@@ -123,11 +125,17 @@ export class Board implements Stage {
   get areAsleep(): boolean { return isNight(); }
   /** ...where to, as it is written down ("e2e4", "e7e8q"). Whether that is a move */
   send(move: string): boolean {
-    if (!this.isYourMove || !play(this.match, move)) return false;
+    const next = this.isYourMove && play(this.match, move);
+    if (!next) return false;
     this.sent = move;
+    this.hears?.played(kept(next));
     return true;
   }
-  giveUp(): void { this.hasGivenUp = !!this.yours && !this.isBeginning && !this.over; }
+  giveUp(): void {
+    if (!this.yours || this.isBeginning || this.over || this.hasGivenUp) return;
+    this.hasGivenUp = true;
+    this.hears?.gaveUp();
+  }
 
   /** one frame of all of it */
   step(dt: number): void {
@@ -150,7 +158,10 @@ export class Board implements Stage {
   /** their game, and the next one, and the one after that */
   private *goesOn(): Act {
     for (;;) {
-      if (isNight()) yield* this.sleep();
+      if (isNight()) {
+        yield* this.sleep();
+        if (this.isYourMove) this.hears?.yourMove(this.match);
+      }
       const { match, yours } = this;
       if (this.isBeginning) {
         yield* this.isQuiet();
@@ -161,7 +172,7 @@ export class Board implements Stage {
       }
       const winner = match.end ? match.end.winner : yours ? (this.hasGivenUp ? OTHER[yours.side] : null) : this.givenUp();
       if (match.end || winner || (!yours && match.deeds.length >= ENOUGH)) {
-        this.over = { winner };
+        this.over = { winner, yours };
         yield* this.isQuiet();
         yield* ends(match, winner, this);
         if (yours && yours === this.yours) {
@@ -195,7 +206,7 @@ export class Board implements Stage {
     const { match, yours } = this, isOff = () => this.isBeginning || this.hasGivenUp;
     if (match.turn === yours?.side) {
       while (!this.sent && !isNight() && !isOff()) yield;
-      if (!isOff()) this.plays(this.sent);
+      if (!isOff() && this.sent) this.match = play(match, this.sent) ?? match; // (which has been told already)
       this.sent = null;
       return;
     }

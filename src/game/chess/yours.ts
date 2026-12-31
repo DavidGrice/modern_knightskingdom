@@ -21,6 +21,7 @@ function callOf({ check, deeds }: Match): string {
 
 const hears: Hears = {
   played: (moves) => useGameStore.getState().keepChess(moves),
+  gaveUp: () => useGameStore.getState().giveUpChess(),
   yourMove: (match) => { if (Math.hypot(playerState.x - BOARD_AT.x, playerState.z - BOARD_AT.z) < HEARD) callOut(WYSTAN, callOf(match)); },
   ended: (winner) => useGameStore.getState().endChess(winner),
 };
@@ -28,7 +29,7 @@ const hears: Hears = {
 /** The board as whoever comes finds it: with the player's game, if they have left one there. */
 export function openBoard(): Board {
   const { chess } = useGameStore.getState().places;
-  return chess ? new Board(undefined, chess.moves, { side: chess.side, against: chess.against }, hears) : new Board(undefined, undefined, null, hears);
+  return chess ? new Board(undefined, chess.moves, { side: chess.side, against: chess.against }, hears, chess.givenUp) : new Board(undefined, undefined, null, hears);
 }
 
 export function beginGame(side: Side, against: Strength): void {

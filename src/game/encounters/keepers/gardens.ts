@@ -91,10 +91,11 @@ const EVEN = 120, OVER = 700;
 function howItStands(): string {
   const { board } = living;
   if (!board || board.isBeginning) return 'Ask me again when they stand on their squares.';
-  const { match: { deeds, position, turn, end }, yours } = board, over = board.over ?? end, ahead = worthOf(position) * (turn === 'white' ? 1 : -1);
-  if (over) {
-    if (yours) return !over.winner ? 'Nobody. We are both too clever for each other.' : over.winner === yours.side ? 'You have. Do not look so surprised, or I will be as well.' : 'I have. But you made me sit up straight, and that is rare.';
-    return over.winner ? `That one is over. ${capital(over.winner)} has won, and I had it coming.` : 'That one is over, and nobody has won it. I shook my own hand.';
+  const { match: { deeds, position, turn, end }, over } = board, yours = over ? over.yours : board.yours, ahead = worthOf(position) * (turn === 'white' ? 1 : -1);
+  if (over ?? end) {
+    const { winner } = (over ?? end)!;
+    if (yours) return !winner ? 'Nobody. We are both too clever for each other.' : winner === yours.side ? 'You have. Do not look so surprised, or I will be as well.' : 'I have. But you made me sit up straight, and that is rare.';
+    return winner ? `That one is over. ${capital(winner)} has won, and I had it coming.` : 'That one is over, and nobody has won it. I shook my own hand.';
   }
   if (!deeds.length) return yours ? 'Nobody yet. It has only just begun, and I already like it.' : 'Nobody yet. They have only just taken their places, and both of me are full of hope.';
   const lost = (side: 'white' | 'black') => MANY[board.lost(side)];
@@ -116,8 +117,8 @@ function chessPlayer(): Pages {
   const { board } = living, yours = board?.yours, { beaten } = useGameStore.getState().places;
   const who: Choice = { words: 'Who is winning?', mark: 'crown', does: () => 'who' }, about: Choice = { words: 'Tell me about these people.', mark: 'people', does: () => 'about' };
   const fight: Choice = { words: 'Does nobody get hurt?', mark: 'swords', does: () => 'fight' }, night: Choice = { words: 'Do they stand here all day?', mark: 'moon', does: () => 'night' };
-  const isOn = !!yours && !board.over && !board.match.end;
-  const ask: Choice[] = isOn ? [{ words: 'How do I send them?', mark: 'eye', does: () => 'how' }, who, { words: 'I give up.', mark: 'flag', does: () => 'giveUp' }]
+  const isBeginning = !!board?.isBeginning, isOn = !!yours && (isBeginning || !(board.over || board.match.end || board.hasGivenUp));
+  const ask: Choice[] = isOn ? [{ words: 'How do I send them?', mark: 'eye', does: () => 'how' }, who, ...(isBeginning ? [] : [{ words: 'I give up.', mark: 'flag' as const, does: () => 'giveUp' }])]
     : yours ? [who, about] : [{ words: 'I would like to play against you.', mark: 'sword', does: () => 'play' }, who, about];
   const asks = (against: Strength): Choice => ({ words: `Like a ${against}.`, mark: ({ page: 'boot', squire: 'shield', knight: 'helm' } as const)[against], does: () => against });
   const sides = (against: Strength): [string, () => Page] => [against, () => ({
@@ -126,7 +127,7 @@ function chessPlayer(): Pages {
   })];
   return {
     hail: () => ({
-      words: isOn ? (board.isYourMove ? 'It is your move. Take your time. I have been sitting here for years.' : 'Look at them go! In a moment I will know whether that was clever of me.')
+      words: isBeginning ? 'They are on their way to their places. I am already thinking about where to send them.' : isOn ? (board!.isYourMove ? 'It is your move. Take your time. I have been sitting here for years.' : 'Look at them go! In a moment I will know whether that was clever of me.')
         : yours ? 'What a game! Let them finish, and then we can talk about another one.'
           : beaten.length ? `${hail()}. There is the one who has beaten me! I have thought about it every day since then. Shall I have another go at you?`
             : `${hail()}. The Queen looked for thirty-two people who will stand where they are told, and she has found them. I play this game against myself, and they are good enough to walk it for me.`,

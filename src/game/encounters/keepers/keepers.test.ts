@@ -240,6 +240,10 @@ describe("in the Queen's Gardens", () => {
     expect(talk()!.words).toContain('They go to their places');
     expect([board.yours, board.isBeginning, game().places.chess]).toEqual([{ side: 'black', against: 'squire' }, true, { side: 'black', against: 'squire', moves: '' }]);
     answer('Good day');
+    // (nothing has been played yet that one could give up)
+    wystan();
+    expect([talk()!.words, talk()!.choices.map(({ words }) => words)]).toEqual([expect.stringContaining('on their way'), ['How do I send them?', 'Who is winning?', 'Good day to you.']]);
+    talk()!.leave();
     // (who plays white is one, and who plays black the other)
     const says = (moves: string, over: typeof board.over = null) => {
       Object.assign(board, { match: matchFrom(moves), over, isBeginning: false });
@@ -253,6 +257,7 @@ describe("in the Queen's Gardens", () => {
     expect(says('e2e4 e7e5 d1h5 g7g6 a2a3 g6h5')).toMatch(/^You are, and by a good deal\. You have lost nobody and I have lost one\./);
     expect(says('e2e4 d7d5 e4d5 d8d5 b1c3 a7a6 c3d5')).toMatch(/^I am, and by a good deal\. You have lost two and I have lost one\./);
     expect(says('f2f3 e7e5 g2g4 d8h4')).toMatch(/^You have\./);
+    expect(says('e2e4', { winner: 'white', yours: { side: 'black', against: 'squire' } })).toMatch(/^I have\./);
     // he stays in the rain as long as that game is on, and goes home when it is over
     Object.assign(board, { match: matchFrom('e2e4'), over: null });
     now(3, 0, 1);
@@ -269,6 +274,8 @@ describe("in the Queen's Gardens", () => {
     answer('I give up');
     answer('Yes');
     expect(board.isYourMove).toBe(false);
+    wystan();
+    expect(talk()!.words).toContain('What a game!');
   });
 
   it('everybody else has something to say, and another thing first on the next day', () => {

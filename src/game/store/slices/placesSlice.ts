@@ -30,6 +30,8 @@ export interface PlacesSlice {
   beginChess: (side: Side, against: Strength) => void;
   /** ...this is how far it has got */
   keepChess: (moves: string) => void;
+  /** ...they have given it up... */
+  giveUpChess: () => void;
   /** ...and it is over: who has won it, if anybody has */
   endChess: (winner: Side | null) => void;
 }
@@ -71,6 +73,11 @@ export const createPlacesSlice: SliceCreator<PlacesSlice> = (set, get) => ({
   keepChess: (moves) => {
     const { places } = get();
     if (places.chess) set({ places: { ...places, chess: { ...places.chess, moves } }, dirty: true });
+  },
+
+  giveUpChess: () => {
+    const { places } = get();
+    if (places.chess) set({ places: { ...places, chess: { ...places.chess, givenUp: true } }, dirty: true });
   },
 
   endChess: (winner) => {

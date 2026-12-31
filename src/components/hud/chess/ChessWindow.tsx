@@ -1,10 +1,10 @@
 'use client';
 // The living chessboard as one sees it from above, for whoever plays against Old Wystan (game/chess/yours.ts): one chooses somebody
 // of one's own, and then the square they are to go to. The window shuts then, for they walk it, and that is what there is to see.
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { ask, Button, cls, Part, Tile } from '@/components/ui/kit';
 import { living } from '@/game/chess/board';
-import { comesAllTheWay, type Man, type Match } from '@/game/chess/match';
+import { comesAllTheWay, newMatch, type Man, type Match } from '@/game/chess/match';
 import { nameOfPiece } from '@/game/chess/people';
 import type { Kind, Side } from '@/game/chess/position';
 import { WYSTAN } from '@/game/chess/yours';
@@ -29,19 +29,21 @@ function Piece({ kind, side }: { kind: Kind; side: Side }) {
   return <svg className={cls('ch-man', side)} viewBox="0 0 24 24" aria-hidden="true"><path d={body} />{cut && <path className="cut" d={cut} />}</svg>;
 }
 
+/** how they will stand once they are in their places: whatever goes on there until then is no game of the player's */
+const BEFORE = newMatch();
 /** the state of it all, as the board has it */
 function lookAt() {
   const { board } = living;
   if (!board?.yours) return null;
-  const { match, yours, isYourMove, isBeginning, areAsleep, over } = board;
-  return { match, side: yours.side, isYourMove, isBeginning, areAsleep, isOver: !!over || !!match.end };
+  const { match, yours, isYourMove, isBeginning, areAsleep, over, hasGivenUp } = board;
+  return { match: isBeginning ? BEFORE : match, side: yours.side, isYourMove, isBeginning, areAsleep, isOver: !isBeginning && (!!over || !!match.end || hasGivenUp) };
 }
 type Seen = NonNullable<ReturnType<typeof lookAt>>;
 
 /** what goes on there, in a sentence or two */
 function wordsOf({ match, side, isYourMove, isBeginning, areAsleep, isOver }: Seen): string {
   if (isOver) return 'This game is over.';
-  if (isBeginning) return 'They are on their way to their places.';
+  if (isBeginning && !areAsleep) return 'They are on their way to their places.';
   if (areAsleep) return 'It is night, and all of them are asleep on their squares. The game goes on in the morning.';
   if (isYourMove) return `${match.check ? 'Check! Your king is in danger. ' : ''}It is your move. You play ${side}.`;
   return `${WYSTAN} thinks about his move.`;
@@ -92,7 +94,8 @@ function Game(seen: Seen) {
         {asks && man ? (
           <Part title={`What is ${nameOfPiece(man.id)} to become?`}>
             <div className="ui-tiles ch-finer">
-              {FINER.map(({ kind, letter }) => <Tile key={kind} on={false} onClick={() => send(man.at! + asks + letter)}><Piece kind={kind} side={side} /><b>{capital(kind)}</b></Tile>)}
+              {/* (the keyboard goes on there, and it is read out) */}
+              {FINER.map(({ kind, letter }, i) => <Tile key={kind} ref={i ? undefined : (tile) => tile?.focus()} on={false} onClick={() => send(man.at! + asks + letter)}><Piece kind={kind} side={side} /><b>{capital(kind)}</b></Tile>)}
             </div>
           </Part>
         ) : isYourMove && <p>{man ? `Where is ${nameOfPiece(man.id)} to go? The squares that are open to a ${man.kind} are marked.` : 'Choose who is to go.'}</p>}
@@ -116,7 +119,16 @@ const ARROWS: Readonly<Record<string, readonly [number, number]>> = { ArrowLeft:
 function Squares({ match, side, chosen, ways, isOpen, onPress }: {
   match: Match; side: Side; chosen: string | null; ways: readonly string[]; isOpen: boolean; onPress: (square: string) => void;
 }) {
-  const board = useRef<HTMLDivElement>(null), last = match.deeds.at(-1);
+  const board = useRef<HTMLDivElement>(null), last = match.deeds.at(-1), was = useRef(chosen);
+  // whoever is on a square that can no longer be pressed goes on from the one they had chosen, or from any that can, for on such a
+  // one the keyboard is nowhere (before the browser notices)
+  useLayoutEffect(() => {
+    const own = board.current!, at = document.activeElement as HTMLButtonElement | null, before = was.current;
+    was.current = chosen;
+    if (!at?.disabled || !own.contains(at)) return;
+    const open = [...own.querySelectorAll<HTMLButtonElement>('button')].filter((it) => !it.disabled);
+    (open.find((it) => it.dataset.at === before) ?? open[0] ?? own).focus();
+  });
   const byKey = (e: KeyboardEvent) => {
     const way = ARROWS[e.key], from = (e.target as HTMLElement).closest('button');
     if (!way || !from || !board.current) return;
@@ -125,7 +137,7 @@ function Squares({ match, side, chosen, ways, isOpen, onPress }: {
   };
   return (
     <div className="ch-view">
-      <div ref={board} className="ch-board" role="group" aria-label="The board" onKeyDown={byKey}>
+      <div ref={board} className="ch-board" role="group" aria-label="The board" tabIndex={-1} onKeyDown={byKey}>
         {squaresFor(side).map((square, i) => {
           const man = match.men.find(({ at }) => at === square), isWay = ways.includes(square), isOwn = man?.side === side;
           const name = man && `${nameOfPiece(man.id)}, ${isOwn ? `your ${man.kind}` : `a ${man.side} ${man.kind}`}`;
@@ -133,6 +145,7 @@ function Squares({ match, side, chosen, ways, isOpen, onPress }: {
             <button
               key={square}
               type="button"
+              data-at={square}
               className={cls(
                 'ch-square', (square.charCodeAt(0) + Number(square[1])) % 2 ? 'light' : 'dark', square === chosen && 'on', isWay && 'way', isWay && man && 'takes',
                 (square === last?.from || square === last?.to) && 'last', match.check && man?.kind === 'king' && man.side === match.turn && 'check',

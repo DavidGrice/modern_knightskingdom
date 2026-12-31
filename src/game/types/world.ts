@@ -459,6 +459,8 @@ export interface ChessGame {
   side: Side;
   against: Strength;
   moves: string;
+  /** they have given it up, and have not seen the end of it yet */
+  givenUp?: true;
 }
 
 /** what can happen in the realm that is worth keeping: how each is told is in data/happenings.ts */
