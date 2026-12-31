@@ -1,0 +1,12 @@
+/* The window of the lore: the days, and those who told one of themselves. */
+@layer screen {
+  .lo-day { display: grid; gap: .375rem; line-height: 1.4; }
+  .lo-tellers { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr)); gap: 1rem; margin-top: 1rem; }
+  .lo-teller {
+    line-height: 1.4;
+    > img { float: right; width: 4rem; height: 3.5rem; margin: 0 0 .5rem .75rem; object-fit: contain; }
+    > ul { display: grid; gap: .625rem; margin-top: .625rem; clear: right; list-style: none; > li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .625rem; } }
+    > p { margin-top: .5rem; }
+    q { quotes: '"' '"'; }
+  }
+}
