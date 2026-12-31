@@ -26,7 +26,7 @@ import { buildChallengeState, BUILD_CHALLENGE_ID, BUILD_CHALLENGE_TARGET } from 
 import { campaignBuildSite, placingCost } from '../../campaign';
 import { buildUndo, seq } from '../storeCounters';
 import { keepTurn } from '../../data/keep';
-import { KEEP_SITE_ID, siteById, siteWrite } from '../../sites/sites';
+import { KEEP_SITE_ID, siteById, sitesIn, siteTakes, siteWrite } from '../../sites/sites';
 import { sharedActions } from './shared';
 import type { SliceCreator } from './types';
 
@@ -321,6 +321,8 @@ export const createBuildSlice: SliceCreator<BuildSlice> = (set, get) => {
         if (x - hx < region.minX || x + hx > region.maxX) return invalid;
         if (z - hz < region.minZ || z + hz > region.maxZ) return invalid;
       }
+      // nor within the walls of an outlaw band, whoever has claimed the land round them (siteTakes)
+      if (st.destination && sitesIn(st, st.destination).some((walls) => siteTakes(walls, x, z, hx, hz))) return invalid;
       // Wave 12 · nothing stands in the player's own water. A plain footprint
       // test rather than a nav-grid question: placement is asked about this one
       // rectangle, live, long before the 1Hz rebuild has seen a fresh cut. Home

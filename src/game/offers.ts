@@ -6,6 +6,7 @@
 // Both were buttons in the middle of the view before, which nobody could press who was playing: the pointer is locked then.
 import type { MarkName } from '@/lib/marks';
 import { inSentence } from '@/lib/words';
+import { HIDEOUT_AT, hideoutSpot, SITE_HALF } from './data/hideouts';
 import { isOwnPlace, WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { feastOffer } from './feast/feast';
 import { getMountedRegion, sampleTemplateGroundY, visitedValley } from './ground';
@@ -32,9 +33,12 @@ const isNobodys = (at: string): boolean => at === 'dungeon' || at === 'arena' ||
 /** Whether people could live where the player stands: down in the valley. One may walk all over the mountains round it, but
  *  neither settlers nor those who come to rob them find a way up there, and a plot would not stay there (claims.ts). A
  *  challenge ground has no valley, and will do anywhere. But nowhere is it to be on, in or under what stands there already: the
- *  plot of whoever claimed the hall of a castle would lie on the grass beneath it. */
+ *  plot of whoever claimed the hall of a castle would lie on the grass beneath it. Nor on the ground of an outlaw band, where
+ *  their walls stand or will. */
 const couldLiveHere = (at: string): boolean => {
   const { x, z } = playerState;
+  const outlaws = HIDEOUT_AT[at] && hideoutSpot(HIDEOUT_AT[at]);
+  if (outlaws && Math.max(Math.abs(x - outlaws.x), Math.abs(z - outlaws.z)) < SITE_HALF) return false;
   return (visitedValley(at)?.holds(x, z) ?? true) && topUnder(solidsIn(at), x, z, 0, Infinity) === -Infinity;
 };
 
