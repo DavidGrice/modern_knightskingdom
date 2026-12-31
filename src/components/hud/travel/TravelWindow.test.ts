@@ -41,8 +41,8 @@ describe('the realm as it is drawn', () => {
   });
 
   it('has room for their names below them, and none on another or on a pin', () => {
-    // (at 52 rem across, .875 rem high; a letter is half as wide as that, or a little more)
-    const unit = (HALF_X * 2) / 52, named = Object.entries(SPOTS).filter(([, { no }]) => !no), name = (id: string) => WORLD_DESTINATION_BY_ID[id].name;
+    // (at 44 rem across, the least at which they show, .875 rem high; a letter is half as wide as that, or a little more)
+    const unit = (HALF_X * 2) / 44, named = Object.entries(SPOTS).filter(([, { no }]) => !no), name = (id: string) => WORLD_DESTINATION_BY_ID[id].name;
     const boxes = named.map(([id, { at: [x, z] }]) => ({ id, x, z: z + 1.6 * unit, half: (name(id).length * 0.24 * unit) }));
     for (const [i, a] of boxes.entries()) {
       expect(Math.abs(a.x) + a.half).toBeLessThan(HALF_X);

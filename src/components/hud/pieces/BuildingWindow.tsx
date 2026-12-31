@@ -4,6 +4,7 @@ import { Button, Part, Setting } from '@/components/ui/kit';
 import { buildingsIn } from '@/game/byWorld';
 import { BUILDABLE_BY_ID, labAssetId } from '@/game/data/buildables';
 import { labIsExplosive } from '@/game/data/labCapabilities';
+import { billText, salvageOf } from '@/game/repair';
 import { useGameStore } from '@/game/store/gameStore';
 import { isBuilt, type PlacedBuilding } from '@/game/types';
 import { percent } from '@/lib/math';
@@ -20,15 +21,16 @@ const isCharged = (wall: PlacedBuilding, all: readonly PlacedBuilding[]) => buil
 ));
 
 export default function BuildingWindow() {
-  const id = useGameStore((s) => s.menuBuilding), buildings = useGameStore((s) => s.buildings), { setPanel, pickupBuilding, pickupKeep, removeBuilding, mountCharge } = useGameStore.getState();
+  const id = useGameStore((s) => s.menuBuilding), buildings = useGameStore((s) => s.buildings), hp = useGameStore((s) => s.buildingHp), { setPanel, pickupBuilding, pickupKeep, removeBuilding, mountCharge } = useGameStore.getState();
   const it = buildings.find((one) => one.id === id);
   if (!it) return <PanelGone />;
   const def = BUILDABLE_BY_ID[it.type], isKeep = it.type === 'keep', charged = isCharged(it, buildings);
+  const back = billText(salvageOf(it, hp[it.id])), ruin = !!it.ruin && !it.built;
   const then = (act: () => void) => () => { setPanel('none'); act(); };
   return (
     <GameWindow title={isKeep ? 'The Grand Keep' : def?.name ?? it.type}>
       <div className="pc-page">
-        {!isBuilt(it) && <p>It is still being built: {percent(it.built ?? 0)} of it is done.</p>}
+        {!isBuilt(it) && <p>{ruin ? 'It lies in ruins.' : `It is still being built: ${percent(it.built ?? 0)} of it is done.`}</p>}
         <div>
           {isKeep ? (
             <Setting name="Move the foundation" hint="You pick up all of the castle, with everything that stands on it, and put it down somewhere else."><Button mark="turn" aria-label="Move the foundation" onClick={then(pickupKeep)}>Move it</Button></Setting>
@@ -36,7 +38,7 @@ export default function BuildingWindow() {
             <>
               {/* (what a challenge or a siege has set there stays where it is) */}
               {!def?.fixture && !it.siegeOf && <Setting name="Move it" hint="You pick it up and put it down somewhere else."><Button mark="turn" aria-label="Move it" onClick={then(() => pickupBuilding(it.id))}>Move it</Button></Setting>}
-              <Setting name="Take it down" hint="It is gone then, and you get back half of what it is worth."><Button kind="danger" mark="close" aria-label="Take it down" onClick={then(() => removeBuilding(it.id))}>Take it down</Button></Setting>
+              <Setting name="Take it down" hint={back ? `You get back ${back}.` : 'It gives nothing back.'}><Button kind="danger" mark="close" aria-label="Take it down" onClick={then(() => removeBuilding(it.id))}>Take it down</Button></Setting>
             </>
           )}
         </div>

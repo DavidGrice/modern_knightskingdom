@@ -8,6 +8,7 @@ import { useControlNames } from '@/components/ui/useControlNames';
 import { captainPages } from '@/game/captainWords';
 import { ATTACK_CD, ATTACK_DMG, KIND_LABEL, LOOT_TABLES, maxHpOf, type EnemyKind } from '@/game/combat';
 import { BESTIARY_LORE } from '@/game/data/bestiary';
+import { goesByName } from '@/game/data/enemies';
 import { goodName, ITEMS } from '@/game/data/items';
 import { useGameStore } from '@/game/store/gameStore';
 import type { ItemId } from '@/game/types';
@@ -59,6 +60,7 @@ export default function BookWindow() {
 
 function Page({ foe, known }: { foe: Foe; known: boolean }) {
   const felled = useGameStore((s) => s.stats.killsByKind[foe] ?? 0), named = useControlNames(), { about, strength, weakness } = BESTIARY_LORE[foe];
+  const beaten = goesByName(foe) ? `You have ${felled ? '' : 'not '}beaten ${KIND_LABEL[foe]}${felled ? ` ${counted(felled, 'time')}` : ' yet'}.` : felled ? `You have beaten ${felled} of them.` : 'You have not beaten one yet.';
   if (!known) return <Shown picture={<Marked mark="lock" />} name="Not known yet" told="How you get to know them"><p>{named('Look at a foe out in the world and press {scan}. Then you know them, and this page is filled. To beat one is not enough.')}</p></Shown>;
   return (
     <Shown picture={<Marked mark={FOES[foe]} />} name={KIND_LABEL[foe]} told="What you know of them">
@@ -67,7 +69,7 @@ function Page({ foe, known }: { foe: Foe; known: boolean }) {
       {strength && <p><b>Beware:</b> {strength}</p>}
       {weakness && <p><b>What helps:</b> {weakness}</p>}
       {carries(foe) && <p><b>They may carry:</b> {carries(foe)}.</p>}
-      <p>{felled ? `You have beaten ${felled} of them.` : 'You have not beaten one yet.'}</p>
+      <p>{beaten}</p>
     </Shown>
   );
 }

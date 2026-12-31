@@ -12,7 +12,7 @@ export default function EmoteWindow() {
   return (
     <GameWindow title="Emotes">
       <div className="ui-tiles">{EMOTES.map(({ id, label, mark, clip }) => <Tile key={id} on={false} aria-pressed={undefined} onClick={() => playEmote(clip)}><Icon name={mark} size="2rem" /><b>{label}</b></Tile>)}</div>
-      <p className="lo-hint">{named('You see yourself do it when you look from behind. {camera} changes that at any time.')}</p>
+      <p className="lo-hint">{named('You see yourself from behind while you do it. With {camera} you look through your own eyes again.')}</p>
     </GameWindow>
   );
 }

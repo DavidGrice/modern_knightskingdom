@@ -13,6 +13,7 @@ import { hideoutOf, quietFor, strengthWords } from '@/game/hideouts';
 import { useGameStore, type GameState } from '@/game/store/gameStore';
 import { capital, inSentence } from '@/lib/words';
 import GameWindow from '../GameWindow';
+import Readable from '../shared/Readable';
 import PlacePicture from './PlacePicture';
 import { SPOTS } from './realm';
 import RealmChart, { type Pin } from './RealmChart';
@@ -31,10 +32,15 @@ function stateOf(id: string, st: GameState): string {
   if (st.settlements[id]) return 'yours';
   return isSealed(id) ? 'open to you' : st.visitedWorlds.includes(id) ? 'you have been there' : 'you have not been there yet';
 }
-const pinOf = (id: string, st: GameState): Pin => ({
-  id, name: WORLD_DESTINATION_BY_ID[id].name, state: stateOf(id, st),
-  mark: st.destination === id ? 'here' : isOpen(id, st) ? SPOTS[id].mark : 'lock',
-});
+/** outlaws who have been found there, and are not beaten */
+const outlawsAt = (id: string, { hideouts }: GameState) => { const band = hideoutOf(hideouts, id); return !!band?.scouted && band.strength > 0; };
+function pinOf(id: string, st: GameState): Pin {
+  const open = isOpen(id, st), here = st.destination === id, outlaws = open && outlawsAt(id, st);
+  return {
+    id, name: WORLD_DESTINATION_BY_ID[id].name, state: stateOf(id, st) + (outlaws ? ', outlaws hide there' : ''), mark: here ? 'here' : open ? SPOTS[id].mark : 'lock',
+    signs: open ? [...(st.settlements[id] ? ['crown' as const] : !here && st.visitedWorlds.includes(id) ? ['check' as const] : []), ...(outlaws ? ['axe' as const] : [])] : [],
+  };
+}
 
 export default function TravelWindow() {
   const st = useGameStore(), [looksAt, setLooksAt] = useState(() => (st.destination && st.destination in SPOTS ? st.destination : PLACES[0])), side = useRef<HTMLDivElement>(null);
@@ -58,6 +64,7 @@ function Place({ id, st }: { id: string; st: GameState }) {
     <>
       {isOwnPlace(id) ? <PlacePicture id={id} name={name} /> : thumb && <img src={thumb} alt="" className="tr-picture" draggable={false} />}
       <h2 className="ui-head">{name}</h2>
+      <Readable name={`About ${name}`} className="tr-about">
       <p>{capital(stateOf(id, st))}.</p>
       <p>{blurb}</p>
       {!open && <p>{isSealed(id) ? 'It is closed until you are a knight.' : lockReason(id)}</p>}
@@ -65,6 +72,7 @@ function Place({ id, st }: { id: string; st: GameState }) {
       {band && hideout && (
         <p>{capital(band.name)}, a band of outlaws, hide here: {band.title}. {strengthWords(hideout.strength, quietFor(hideout, st.dayCount)).effect} {captainOnMap(hideout)}</p>
       )}
+      </Readable>
       {id === 'arena' ? open && (
         <div className="tr-rings">
           {ARENA_ENVS.map((ring) => (

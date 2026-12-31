@@ -40,7 +40,7 @@ export default function Talk({ where, who, words, news, topics, bye }: {
   return (
     <TalkFrame
       {...frame} page={null} words={named(words)} more={news.length ? news.map((line) => <p key={line}>{named(line)}</p>) : null}
-      answers={[...topics.map(({ id, words: say, mark, act }) => ({ words: named(say), mark, act: act ?? (() => setAsked(id)) })), { words: bye, mark: 'close', act: leave }]}
+      answers={[...topics.map(({ id, words: say, mark, act }) => ({ id, words: named(say), mark, act: act ?? (() => setAsked(id)) })), { words: bye, mark: 'close', act: leave }]}
     />
   );
 }

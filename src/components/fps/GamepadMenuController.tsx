@@ -1,34 +1,7 @@
 'use client';
-// Wave 15: gamepad panel navigation. v1 was a deliberately CLOSED slice —
-// OPENING and CLOSING the same handful of panels the keyboard already
-// toggles (mirrors GameScreen.tsx's keydown switch), NOT in-panel cursor/
-// focus navigation.
-//
-// Wave 61 (H1) adds that in-panel navigation, at a real but honestly-scoped
-// shape: re-reading every one of the 19 PanelId panels showed the
-// overwhelming majority of their actionable controls are ALREADY real
-// `<button>` elements — natively Tab/Shift-Tab-focusable and
-// Enter/Space-activatable the instant pointer lock releases (the player's
-// pointer-lock panel watcher, input/usePointerLock.ts, calls
-// `releaseGameLock()` the moment any panel opens). That already
-// worked today, silently, just invisibly (no focus-visible ring) and
-// unreachable by a gamepad specifically, since a gamepad press synthesizes
-// no DOM event at all. So rather than a bespoke system per panel, this is one
-// generic roving-focus rove scoped to the `.game-panel` DOM subtree every
-// panel already shares (confirmed: every one of the 19 panels' root element
-// carries that exact class) — it covers all that already-`<button>` content
-// for free, plus a short, separately-named pass (Panels.tsx, QuestsWindow/
-// EmoteWindow/LooksWindow) added `tabIndex`+Enter/Space wiring to the
-// specific onClick-`<div>` spots that weren't buttons. This also makes
-// keyboard Tab+Enter an official, visible, working feature (see
-// `.game-panel :focus-visible` in kk-legacy-panels.css), not just gamepad.
-//
-// Explicitly still out of scope, permanently: the HTML5 drag-and-drop
-// equip gesture (LooksWindow's Armory/gear tiles) — dragging itself is the one interaction pattern a gamepad genuinely
-// cannot do without a full virtual cursor, so it stays mouse/touch-only
-// exactly as before (its CLICK half is in the rove; its DROP half isn't).
-// Per-direction d-pad rebinding is also declined — see gamepadInput.ts's
-// header comment.
+// The controller's menu buttons: they open and shut windows, and go along whatever can be pressed in the one that is open. The d-pad's
+// up and down go from one to the next, `confirm` presses it, and left and right move a slider. It knows no window: it stops at
+// what a keyboard's Tab stops at (FOCUSABLE_SELECTOR), inside the window that is open.
 //
 // Mounted by GameScreen.tsx for as long as the game is on, in build mode and behind a panel too, exactly like the
 // keyboard's Escape handler there. It polls on animation frames of its own and not in the world's (useFrame): the world
@@ -45,7 +18,7 @@ import { useGameStore, type PanelId } from '@/game/store/gameStore';
  *  what a keyboard's own Tab order already reaches natively, so the two
  *  input methods land on exactly the same set. (Of a row of switches, `Seg`, it stops
  *  at each: a keyboard goes along them by its arrows.) */
-const FOCUSABLE_SELECTOR = 'button:not(:disabled), input[type="radio"]:not(:disabled), [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE_SELECTOR = 'button:not(:disabled), input:is([type="radio"], [type="range"]):not(:disabled), [tabindex]:not([tabindex="-1"])';
 
 /** LB / Back-Select / Left-stick-click — matches KEYBIND_GROUPS' own
  *  "Panels" ordering (Inventory, Crafting, Quests are its first three). Only
@@ -68,11 +41,21 @@ function readOn(box: Element | null, way: number): boolean {
   return box.scrollTop !== scrollTop;
 }
 
+/** how long a way is held on a slider before it goes on by itself, and how long each step takes then (ms) */
+const HELD = 400, EACH = 70;
+/** A slider goes a step to the left or to the right, as by the arrow keys. (React hears only of what the browser itself sets.) */
+function slide(it: HTMLInputElement, way: number): void {
+  const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!, step = Number(it.step) || 1;
+  set.call(it, String(Math.min(Number(it.max), Math.max(Number(it.min), Number(it.value) + way * step))));
+  it.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
 /** The controller's menu buttons, read once per call. What it keeps between calls is its own: which buttons were down
  *  (a press is told from a hold), and which menu it last saw open. */
 export function menuPads(): () => void {
   let was: Record<number, boolean> = {};
   let menuWas: PanelId | 'pause' = 'none';
+  let slidesAt = 0;
 
   return () => {
     const gp = navigator.getGamepads?.()?.[0];
@@ -134,8 +117,9 @@ export function menuPads(): () => void {
     const roveUp = edge(12);
     const roveDown = edge(13);
     const confirmEdge = edge(gpBtn.confirm);
+    const pressed = [edge(14), edge(15)], way = Number(now[15]) - Number(now[14]);
     const menu = st.paused ? 'pause' : st.panel;
-    const open = () => card ?? document.querySelector(menu === 'pause' ? '.pause-overlay' : '.game-panel, .game-window, .talk-answers');
+    const open = () => card ?? document.querySelector(menu === 'pause' ? '.pause-overlay' : '.game-window, .talk .ui-page');
     const itemsOf = () => Array.from(open()?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR) ?? []);
 
     if (menu !== menuWas) {
@@ -163,10 +147,15 @@ export function menuPads(): () => void {
         }
         // `confirm` (default A) activates whatever's currently focused — a
         // real DOM `.click()`, so it fires the exact same onClick a mouse
-        // click or a keyboard Enter/Space (via onKeyActivate, see
-        // components/ui/a11yClick.ts) already would, no separate action table.
+        // click or a keyboard Enter/Space already would, no separate action table.
         if (confirmEdge) (document.activeElement as HTMLElement | null)?.click();
       }
+    }
+
+    const on = document.activeElement;
+    if (way && (card || menu !== 'none') && on instanceof HTMLInputElement && on.type === 'range' && (pressed[0] || pressed[1] || performance.now() >= slidesAt)) {
+      slidesAt = performance.now() + (pressed[0] || pressed[1] ? HELD : EACH);
+      slide(on, way);
     }
 
     was = now;

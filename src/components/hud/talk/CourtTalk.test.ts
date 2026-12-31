@@ -5,6 +5,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { createElement as h } from 'react';
 import { Vector3 } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { menuPads } from '@/components/fps/GamepadMenuController';
 import { CARAVAN_ROUTES, caravanQuoteGold, caravanRouteKey } from '@/game/data/caravan';
 import { CAMPAIGN } from '@/game/data/campaign';
 import { NPC_BY_ID, sideQuestOffers, sideQuestsOf } from '@/game/data/npcs';
@@ -199,8 +200,31 @@ describe('a settlement', () => {
     expect(more().at(-1)).toMatch(/^A caravan is on the road between here and /);
     vi.advanceTimersByTime(run.etaMs + 1);
     act(() => { useGameStore.setState({ dirty: true, allegiance: 1 }); });
-    say(/^The caravan from /);
+    expect(answers().filter((it) => it!.includes('caravan'))).toEqual([expect.stringMatching(/^The caravan to .* is there\. Collect its gold\.$/)]);
+    say(/^The caravan to /);
     expect([game().caravans, game().inventory.gold! > 500]).toEqual([{}, true]);
+  });
+
+  it('has how many it takes moved by the d-pad of a gamepad, a step at a press, and on and on while it is held', () => {
+    const held = new Set<number>(), tick = menuPads(), poll = (...these: number[]) => { held.clear(); these.forEach((n) => held.add(n)); act(tick); };
+    vi.stubGlobal('navigator', { ...navigator, getGamepads: () => [{ buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: held.has(i) })) }] });
+    talk(giver, { destination: here, settlements: { [here]: one, [there]: one }, villagers: [{ id: 'c', name: 'Cob', job: 'merchant', world: here, gear: { carrier: 'cart' } } as Villager], inventory: { wood: 9, gold: 500 } });
+    say(/^Send a caravan to /);
+    fireEvent.click(button(/Wood Log$/));
+    const many = screen.getByRole('slider', { name: 'How many' }) as HTMLInputElement;
+    poll();
+    for (let n = 0; n < 30 && document.activeElement !== many; n++) { poll(13); poll(); }
+    expect([document.activeElement, many.value]).toEqual([many, '9']);
+    poll(14);
+    poll(14);
+    expect(many.value).toBe('8');
+    vi.advanceTimersByTime(450);
+    poll(14);
+    expect(many.value).toBe('7');
+    poll();
+    poll(15);
+    expect(many.value).toBe('8');
+    vi.unstubAllGlobals();
   });
 });
 

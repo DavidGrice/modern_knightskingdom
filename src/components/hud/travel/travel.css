@@ -6,13 +6,16 @@
   .tr-chart { position: relative; inset: auto; width: min(100cqw, 150cqh); aspect-ratio: 3 / 2; }
   .tr-pins { position: absolute; inset: 0; }
   .tr-pin, .tr-pins > .ui-name { position: absolute; left: var(--x); top: var(--z); }
-  .tr-pin { --shrink: .72; display: grid; justify-items: center; width: 0; height: 0; > .ui-slot { flex: none; margin: 0; transform: translateY(-50%); } }
+  .tr-pin { --shrink: .72; display: grid; justify-content: center; width: 0; height: 0; > .ui-slot { flex: none; margin: 0; transform: translateY(-50%); } }
   .tr-pins .ui-name { pointer-events: none; }
-  .tr-pins > .ui-name { transform: translate(-50%, 1.375rem); }
-  .tr-pin > .ui-name { left: 0; top: 0; transform: translate(-50%, 1.125rem); }
-  @container realm (width < 34rem) { .tr-pin { --shrink: .55; } .tr-pins .ui-name { display: none; } }
+  .tr-pins > .tr-name { transform: translate(-50%, 1.375rem); }
+  .tr-pin > .tr-name { left: 0; top: 0; transform: translate(-50%, 1.125rem); }
+  /* (at the upper right of its pin: what one knows of the place, TravelWindow.tsx) */
+  .tr-signs { left: 0; top: 0; display: flex; padding: .125rem; transform: translate(calc(var(--small-w) * var(--shrink) * .5 - .5rem), calc(var(--small-h) * var(--shrink) * -.5 - .5rem)); > .ico { width: 1rem; height: 1rem; } }
+  @container realm (width < 44rem) { .tr-name { display: none; } }
+  @container realm (width < 34rem) { .tr-pin { --shrink: .55; } .tr-signs > .ico { width: .8125rem; height: .8125rem; } }
 
-  .tr-side { display: flex; flex-direction: column; align-items: flex-start; gap: .625rem; line-height: 1.35; > .ui-head { margin: 0; } > .ui-part { width: 100%; } > :is(.ui-btn, .tr-picture) { flex: none; } }
+  .tr-side { display: flex; flex-direction: column; align-items: flex-start; gap: .625rem; line-height: 1.35; > .ui-head { margin: 0; } > .tr-about { display: grid; gap: .625rem; width: 100%; } > .ui-part { width: 100%; } > :is(.ui-btn, .tr-picture) { flex: none; } }
   .tr-picture { display: block; width: 100%; max-height: 11rem; object-fit: cover; }
   .tr-goes { display: flex; flex-wrap: wrap; gap: .5rem; }
   .tr-rings { display: grid; gap: 1rem; > .ui-part > .ui-btn { margin-top: .5rem; } }

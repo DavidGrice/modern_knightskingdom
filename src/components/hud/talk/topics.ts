@@ -106,10 +106,11 @@ function duelWithStorm({ x, z }: NpcDef) {
   leave();
 }
 
-const swearToLeo = ({ betrayedLeo }: GameState): Topic => ({
+const swearToLeo = ({ betrayedLeo, betrayedCedric }: GameState): Topic => ({
   id: 'oath', mark: 'crown', words: 'I want to be your sworn knight.',
+  // (Cedric takes nobody back either)
   said: betrayedLeo ? { words: 'You broke your oath to me once. I will not hear another.', replies: [] } : {
-    words: "Swear to serve me, and you ride under the lion. Cedric and his men will be your enemies for good. Or wait. He has an offer of his own for knights who have sworn to nobody.",
+    words: `Swear to serve me, and you ride under the lion. Cedric and his men will be your enemies for good.${betrayedCedric ? '' : ' Or wait. He has an offer of his own for knights who have sworn to nobody.'}`,
     replies: [{ words: 'I swear it.', mark: 'crown', act: () => game().pledgeAlliance('leo') }],
   },
 });
@@ -148,7 +149,7 @@ const isBack = ({ etaMs, departedAt }: GameState['caravans'][string]) => Date.no
 const caravans = (world: string, st: GameState): Topic[] => roadsFrom(world, st).flatMap((to): Topic[] => {
   const run = st.caravans[caravanRouteKey(world, to)];
   if (!run) return [{ id: `caravan ${to}`, mark: 'cart', words: `Send a caravan to ${placeName(to)}.`, caravan: { from: world, to } }];
-  return isBack(run) ? [{ id: `caravan ${to}`, mark: 'cart', words: `The caravan from ${placeName(run.from)} is there. Collect its gold.`, act: () => game().collectCaravan(run.from, run.to) }] : [];
+  return isBack(run) ? [{ id: `caravan ${to}`, mark: 'cart', words: `The caravan ${run.from === world ? `to ${placeName(to)} is there` : `from ${placeName(to)} is here`}. Collect its gold.`, act: () => game().collectCaravan(run.from, run.to) }] : [];
 });
 
 /** What the caravan's desk says before one has chosen anything, and what it says of the risk. */
@@ -160,9 +161,13 @@ export function caravanWords(from: string, to: string, st: GameState) {
   };
 }
 
+/** Where they live, if one is there now: a challenge can have them stand elsewhere (game/campaign.ts), and then there is neither a
+ *  settlement nor a road from it to speak of. */
+const atHome = ({ world }: NpcDef, { destination }: GameState) => (world && world === destination ? world : undefined);
+
 /** all there is to talk about with somebody of the court */
 export function courtTopics(npc: NpcDef, st: GameState): Topic[] {
-  const { id, name, world } = npc, joust = tiltOffer(st, id);
+  const { id, name } = npc, world = atHome(npc, st), joust = tiltOffer(st, id);
   return [
     ...errandTopics(id, st, world),
     ...(id === 'king' && st.completedQuests.includes('knights_arms') && !st.alliance ? [swearToLeo(st)] : []),
@@ -180,7 +185,8 @@ export function courtTopics(npc: NpcDef, st: GameState): Topic[] {
 }
 
 /** What is to be known at once, before one asks: how one stands with the King, who watches the road, and what is under way. */
-export function courtNews({ id, world }: NpcDef, st: GameState): string[] {
+export function courtNews(npc: NpcDef, st: GameState): string[] {
+  const { id } = npc, world = atHome(npc, st);
   const rival = world && st.settlements[world] ? settlementRaidSource(st.allegiance, st.hideouts, 0) : null;
   const busy = busyWith(id, st, world);
   return [

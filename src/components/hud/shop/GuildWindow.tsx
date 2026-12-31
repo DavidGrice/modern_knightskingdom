@@ -9,6 +9,7 @@ import { GUILD_BY_ID, GUILD_BY_WORLD, guildEligible, guildMaxRank, guildRankInde
 import { useGameStore } from '@/game/store/gameStore';
 import GameWindow from '../GameWindow';
 import PanelGone from '../PanelGone';
+import Readable from '../shared/Readable';
 import { busyWith, errandTopics } from '../talk/topics';
 import { ToBuy } from './Wares';
 
@@ -55,18 +56,20 @@ function Hall({ guild }: { guild: Guild }) {
   const proven = guildEligible(guild, stats), poor = !!mine && gold < SWITCH_TITHE;
   return (
     <div className="sh-hall">
-      <p>&quot;{guild.blurb}&quot;</p>
-      <Part title="What its members learn">
+      <Readable name="What its members learn" className="sh-learn">
+        <p>&quot;{guild.blurb}&quot;</p>
+        <Part title="What its members learn">
         <ul className="ui-list"><Line mark={guild.mark} name={guild.passiveLabel} words={`${guild.passiveDesc} At the rank of ${top}, ${AT_THE_TOP[guild.id]}.`} /></ul>
-      </Part>
+        </Part>
+      </Readable>
       <Part title={member ? 'What you are here' : 'To become a member'}>
         {member ? (
-          <ul className="ui-list">
+          <Readable name="What you are here"><ul className="ui-list">
             <Line
               mark="flag" name={rank.title} words={next ? `The next rank is ${next.title}. You rise by doing work for the guild.` : 'There is no higher rank in this guild.'}
               much={next ? `${standing} of ${next.min}` : standing} share={next ? (standing - rank.min) / (next.min - rank.min) : 1}
             />
-          </ul>
+          </ul></Readable>
         ) : (
           <>
             <Steps steps={[{ id: label, words: `${label}: ${threshold} ${challenge.unit}`, have: Math.min(value, threshold), need: threshold }]} />

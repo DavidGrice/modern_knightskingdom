@@ -10,13 +10,15 @@ import type { MarkName } from '@/lib/marks';
 import { PortraitFactory, usePortrait } from '../../character/VillagerPortrait';
 import Icon from '../../ui/icons/Icon';
 import { Button, Person, Sheet } from '../../ui/kit';
+import Readable from '../shared/Readable';
+import { useKeepsFocus } from '../shared/useKeepsFocus';
 
 /** A robber's question opens by itself, and an answer leads to the next page: a blow or a key meant for what was there before
  *  must not answer it (ms) */
 const NOT_AT_ONCE = 350;
 
-/** `not`: it cannot be given now (why is to be read in the window). */
-export interface Answer { words: string; mark?: MarkName; act: () => void; not?: boolean }
+/** `id`: which of them it is, where two could have the same words. `not`: it cannot be given now (why is to be read in the window). */
+export interface Answer { id?: string; words: string; mark?: MarkName; act: () => void; not?: boolean }
 
 /** their face: one picture for each head there is, whatever else they wear */
 function Face({ look: { name, headDonor, headgearColor, bareHead } }: { look: FigureLook }) {
@@ -41,6 +43,7 @@ export default function TalkFrame({ where, who, words, more, answers, page, onCl
   const answer = useRef<(n: number) => void>(() => {});
   answer.current = (n) => { if (performance.now() - since.current >= NOT_AT_ONCE && !answers[n]?.not) answers[n]?.act(); };
 
+  useKeepsFocus(window_);
   // Each page begins anew, at its top. (The window itself has the focus, and none of the answers: Enter is no answer until one
   // has chosen.)
   useEffect(() => {
@@ -65,11 +68,11 @@ export default function TalkFrame({ where, who, words, more, answers, page, onCl
       <Sheet title={where} onClose={onClose}>
         {who && <Person picture={<Face look={who.look} />} name={who.name} what={who.what} />}
         <p id={id} className="talk-words" aria-live="polite">{words}</p>
-        {more && <div className="talk-more">{more}</div>}
+        {more && <Readable name="What there is to know" className="talk-more">{more}</Readable>}
         <div className="talk-answers">
           {children}
-          {answers.map(({ words: say, mark, not }, n) => (
-            <Button key={say} mark={mark} wide disabled={not} aria-keyshortcuts={n < 9 ? `${n + 1}` : undefined} onClick={() => answer.current(n)}>
+          {answers.map(({ id: which, words: say, mark, not }, n) => (
+            <Button key={which ?? say} mark={mark} wide disabled={not} aria-keyshortcuts={n < 9 ? `${n + 1}` : undefined} onClick={() => answer.current(n)}>
               <span>{say}</span>
               {keys && n < 9 && <span className="last" aria-hidden="true">{n + 1}</span>}
             </Button>

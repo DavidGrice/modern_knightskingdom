@@ -21,7 +21,7 @@ export default function CourtTalk() {
 }
 
 function With({ npc }: { npc: NpcDef }) {
-  const st = useGameStore(), named = useControlNames(), { id, loreLines, repTitles, greetSound, lines, world } = npc;
+  const st = useGameStore(), named = useControlNames(), { id, loreLines, repTitles, greetSound, lines } = npc;
   // A conversation that Richard's challenge has (game/campaign.ts): its lines are what one is met with, so nothing is said here, and
   // what they have to tell waits for a later meeting. Taken as the window opens.
   const [claimed] = useState(() => campaignClaims(id, st.destination, st.campaign));
@@ -36,7 +36,8 @@ function With({ npc }: { npc: NpcDef }) {
 
   const rep = st.reputation[id] ?? 0, is = standingWith(npc, rep), next = repTitles?.find(({ min }) => min > rep);
   const frame = {
-    where: world ? WORLD_DESTINATION_BY_ID[world]?.name ?? 'A talk' : 'At your homestead',
+    // (where one meets them, which can be another place than where they live)
+    where: st.destination ? WORLD_DESTINATION_BY_ID[st.destination]?.name ?? 'A talk' : 'At your homestead',
     who: { name: npc.name, look: npc.config, what: npc.title },
   };
   if (told < story.length) {

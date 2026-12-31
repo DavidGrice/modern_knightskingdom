@@ -7,6 +7,7 @@ import type { MarkName } from '@/lib/marks';
 import { memoLast } from '@/lib/memo';
 import { useSkin } from '@/skins/Dressed';
 import type { MapStyle } from '@/skins/skin';
+import Icon from '../../ui/icons/Icon';
 import { Slot } from '../../ui/kit';
 import { dotsToPixel, plainOf, watchSheets } from '../map/sheets';
 import { squares } from '../map/squares';
@@ -22,7 +23,7 @@ const paintedBy = memoLast((style: MapStyle, dots: number, thin: number) => {
   return land;
 });
 
-export interface Pin { id: string; name: string; mark: MarkName; /** what is to be known of it, for whoever cannot see it */ state: string }
+export interface Pin { id: string; name: string; mark: MarkName; /** what is to be known of it, for whoever cannot see it */ state: string; /** what is to be seen of that at the pin */ signs: readonly MarkName[] }
 
 const placed = ([x, z]: readonly [number, number]) => ({ '--x': `${((x + HALF_X) / HALF_X) * 50}%`, '--z': `${((z + HALF_Z) / HALF_Z) * 50}%` }) as CSSProperties;
 
@@ -53,11 +54,12 @@ export default function RealmChart({ pins, on, onPick }: { pins: readonly Pin[];
     <div className="ui-chart tr-chart">
       <canvas ref={own} aria-hidden="true" />
       <div className="tr-pins" role="group" aria-label="The places of the realm">
-        <span className="ui-name house" style={placed(HOME)}>Your homestead</span>
-        {pins.map(({ id, name, mark, state }) => (
+        <span className="ui-name house tr-name" style={placed(HOME)}>Your homestead</span>
+        {pins.map(({ id, name, mark, state, signs }) => (
           <div key={id} className="tr-pin" style={placed(SPOTS[id].at)}>
             <Slot small mark={mark} name={`${name}, ${state}`} many={SPOTS[id].no} on={id === on} onPress={() => onPick(id)} />
-            {!SPOTS[id].no && <span className="ui-name house" aria-hidden="true">{name}</span>}
+            {!!signs.length && <span className="ui-name house tr-signs" aria-hidden="true">{signs.map((sign) => <Icon key={sign} name={sign} />)}</span>}
+            {!SPOTS[id].no && <span className="ui-name house tr-name" aria-hidden="true">{name}</span>}
           </div>
         ))}
       </div>

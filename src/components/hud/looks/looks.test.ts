@@ -58,9 +58,9 @@ describe('how one of their people looks', () => {
   const WAT = { id: 'wat', name: 'Wat', job: 'defender', loadout: 'halberd', gear: { helmet: true, chestplate: 'forged' } } as unknown as Villager;
   const his = { villagers: [WAT], equippingVillagerId: 'wat', panel: 'npcEquip' as const };
 
-  it('is with what they have on them, and can be put back', () => {
+  it('is without the armor that would hide it, and can be put back', () => {
     open(his);
-    expect(seen.knight).toMatchObject({ weapon: 'halberd', shield: false, helmet: true, plate: 'forged' });
+    expect(seen.knight).toMatchObject({ weapon: 'fists', shield: false, helmet: false, plate: null });
     expect(button('Back to how they came').disabled).toBe(true);
     press(COLOUR_NAMES[20]);
     expect(game().villagers[0].look).toEqual({ armColor: 20 });
