@@ -10,6 +10,7 @@ import { LAND_ENDS, LAND_HALF, landAt, wayInX, WOODS } from '@/game/gardens/land
 import { mazeOf } from '@/game/gardens/maze';
 import { BOARD, FOUNTAIN, GROUNDS, HEDGE, hedges, MAZE, METRES, POOL } from '@/game/gardens/plan';
 import { mazeDay, sunk } from '@/game/gardens/today';
+import { LOTS } from '@/game/realm/plan';
 import { originalLook } from '@/game/data/minifigs';
 import { meshesOf } from '@/lib/meshesOf';
 import { theGardens } from '@/game/ownPlaces';
@@ -78,6 +79,28 @@ function Sinking({ of }: { of: readonly Brick[] }) {
 /** where the way in begins, and the way it goes over the hills */
 const GATE = (GROUNDS.z + GROUNDS.d) * STUD, wayIn = (along: number): [number, number] => [wayInX(GATE + along), GATE + along];
 
+const Woods = () => (
+  <Suspense fallback={null}>
+    <InstancedProp url="/assets/props/scenery/l347100.glb" nodes={WOODS.tall} />
+    <InstancedProp url="/assets/props/scenery/l243500.glb" nodes={WOODS.low} />
+  </Suspense>
+);
+
+/** What there is of them to be seen from outside: the hills round them, and what grows there. (The rest takes a moment to lay, and is
+ *  only there while somebody is near: components/realm/Lands.tsx.) */
+export function GardensFromAfar({ ground }: { ground?: Ref<THREE.Group> }) {
+  return (
+    <>
+      <group name="ground" ref={ground}>
+        <Land half={LAND_HALF} fine={FINE} heightAt={landAt} />
+        <Plain half={LAND_HALF} y={LAND_ENDS} to={LOTS['queens-gardens'].halfX} />
+      </group>
+      <Track middle={wayIn} long={LAND_HALF - GATE} heightAt={landAt} />
+      <Woods />
+    </>
+  );
+}
+
 /** `ground`: is given what holds the ground there (useVisitedGround) */
 export default function QueensGardens({ ground }: { ground?: Ref<THREE.Group> }) {
   const day = useGameStore((s) => mazeDay(s.dayCount));
@@ -86,9 +109,9 @@ export default function QueensGardens({ ground }: { ground?: Ref<THREE.Group> })
     <>
       <group name="ground" ref={ground}>
         <Land half={LAND_HALF} fine={FINE} heightAt={landAt} />
+        <Plain half={LAND_HALF} y={LAND_ENDS} to={LOTS['queens-gardens'].halfX} />
         <Levels of={walks} />
       </group>
-      <Plain half={LAND_HALF} y={LAND_ENDS} />
       <Track middle={wayIn} long={LAND_HALF - GATE} heightAt={landAt} />
       <Brickwork of={laid} />
       <group name="the maze">
@@ -102,10 +125,7 @@ export default function QueensGardens({ ground }: { ground?: Ref<THREE.Group> })
       <Falls />
       <Statue />
       <Chessmen position={[BOARD.x * STUD, 0, BOARD.z * STUD]} />
-      <Suspense fallback={null}>
-        <InstancedProp url="/assets/props/scenery/l347100.glb" nodes={WOODS.tall} />
-        <InstancedProp url="/assets/props/scenery/l243500.glb" nodes={WOODS.low} />
-      </Suspense>
+      <Woods />
     </>
   );
 }

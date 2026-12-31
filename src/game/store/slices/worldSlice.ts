@@ -9,6 +9,9 @@ import { worldEnv } from '../../env';
 import { DAWN, wakeAtDawn } from '../../dayRollover';
 import { playerState } from '../../playerState';
 import { inFrontOf, NORTH, SOUTH } from '../../facing';
+import { cartState } from '../../carts';
+import { standIn } from '../../ground';
+import { crossed } from '../../realm/crossing';
 import { solidsIn } from '../../solids';
 import { wayOut } from '../../wayOut';
 import { SIGNPOST } from '../../data/world';
@@ -40,6 +43,9 @@ export interface WorldSlice {
    *  behavior. An unrecognized/unrevealed poiId is silently ignored and
    *  falls back to a plain destination-level travel. */
   travelTo: (id: string, poiId?: string) => void;
+  /** The player has walked or ridden into another place of the realm, or out of one into the open country (null): what a journey
+   *  there does (travelTo), but that they are where they are (realm/walk.ts). */
+  comeTo: (place: string | null) => void;
   returnHome: () => void;
   enterDungeon: () => void;
   enterArena: (envId: ArenaEnvId) => void;
@@ -126,6 +132,26 @@ export const createWorldSlice: SliceCreator<WorldSlice> = (set, get) => {
       st.notify(poi ? `You travel to ${inSentence(poi.name)} at ${inSentence(dest.name)}.` : `You travel to ${inSentence(dest.name)}.`);
       // main-quest travel beats credit the journey itself
       bumpQuestCounters('visit', id, 1);
+    },
+
+    comeTo: (place) => {
+      const st = get(), dest = place ? WORLD_DESTINATION_BY_ID[place] : null;
+      if (place === st.destination || (place && !dest)) return;
+      const firstVisit = !!place && !st.visitedWorlds.includes(place), theirs = [cartState.pushingId, cartState.hitchedId];
+      set({
+        destination: place, dirty: true, ...(firstVisit && { visitedWorlds: [...st.visitedWorlds, place] }),
+        // (the cart they have along is there with them)
+        ...(theirs.some(Boolean) && { buildings: st.buildings.map((b) => (theirs.includes(b.id) ? { ...b, world: place } : b)) }),
+      });
+      standIn(place);
+      crossed(place);
+      if (!dest) return;
+      if (firstVisit && dest.loot) {
+        st.addItems(dest.loot, 'grant');
+        st.notify(dest.lootText ?? 'You find something of value.', true);
+      }
+      st.notify(`You come to ${inSentence(dest.name)}.`);
+      bumpQuestCounters('visit', dest.id, 1);
     },
 
     returnHome: () => {

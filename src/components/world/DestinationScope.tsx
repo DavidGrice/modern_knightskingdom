@@ -8,19 +8,20 @@
 // writes one. What asks how high the ground is (game/ground.ts) or reads a matrixWorld keeps to the world's.
 import { useGameStore } from '@/game/store/gameStore';
 import { SCOPED_DESTINATIONS, WORLD_DESTINATION_BY_ID } from '@/game/data/worlds';
+import { usePlacesAbout } from '../realm/useAbout';
 import { DestinationBuildings } from './Buildings';
 import { DestinationCourtNpcs } from './Npc';
 
 export default function DestinationScope() {
   const destination = useGameStore((s) => s.destination);
-  if (!destination || !SCOPED_DESTINATIONS.has(destination)) return null;
-  const dest = WORLD_DESTINATION_BY_ID[destination];
-  if (!dest) return null;
-  return (
-    // (keyed: travelling on from one destination to another mounts all of it afresh)
-    <group key={destination} position={[dest.origin.x, 0, dest.origin.z]}>
-      <DestinationBuildings dest={dest} />
-      <DestinationCourtNpcs dest={dest} />
-    </group>
-  );
+  // (what stands in the places one can see from here is there as well, but nobody who lives there)
+  return usePlacesAbout().filter((place) => SCOPED_DESTINATIONS.has(place ?? '')).map((place) => {
+    const dest = WORLD_DESTINATION_BY_ID[place!];
+    return (
+      <group key={dest.id} position={[dest.origin.x, 0, dest.origin.z]}>
+        <DestinationBuildings dest={dest} />
+        {place === destination && <DestinationCourtNpcs dest={dest} />}
+      </group>
+    );
+  });
 }

@@ -9,14 +9,17 @@ import { exposeDebug } from '@/lib/debugHooks';
 import { SADDLE_Y } from '@/lib/horses';
 import { EYE_HEIGHT } from './data/world';
 import { figureTurn } from './facing';
+import { onCrossing } from './realm/crossing';
 
 export interface HorseMob {
   id: string;
   url: string; // which catalog model/color this instance renders — carried
   // into ridingState on mount so the mounted view matches (see MountedHorse.tsx)
-  /** the scene it lives in: a destination's id, or null for the homestead.
-   *  Set once, when the record is made — see horseIsHere below */
+  /** the place it is in: a destination's id, or null for the homestead and the open country. It is another one only when somebody
+   *  rides it there — see horseIsHere below */
   world: string | null;
+  /** the place it comes from: whose it is */
+  from: string | null;
   x: number; z: number;
   /** how high over the ground it stands (metres): on the straw of its stall */
   y: number;
@@ -37,7 +40,7 @@ export const horses: Record<string, HorseMob> = {};
 export function registerHorse(id: string, url: string, x: number, z: number, world: string | null = null): HorseMob {
   if (!horses[id]) {
     horses[id] = {
-      id, url, world, x, y: 0, z, yaw: Math.random() * Math.PI * 2,
+      id, url, world, from: world, x, y: 0, z, yaw: Math.random() * Math.PI * 2,
       tx: x, tz: z, pause: 3 + Math.random() * 5,
       soundIn: 10 + Math.random() * 20,
       homeX: x, homeZ: z, mounted: false, out: false,
@@ -46,12 +49,11 @@ export function registerHorse(id: string, url: string, x: number, z: number, wor
   return horses[id];
 }
 
-/** Is this horse in the scene the player is in? Its x/z cannot say: a record
- *  is made once and kept for every scene, and the scenes lie over one another
- *  in the same world coordinates — the destinations' origins are 300 m apart
- *  and the ground of one reaches well past the next (Richard's steed on its
- *  tilt field stands on ground The King's Approach lets a player walk on
- *  too). So what draws a grazing horse and what offers one both ask this:
+// The saddle goes over the edge of a place with its rider.
+onCrossing((to) => { if (ridingState.horseId) horses[ridingState.horseId].world = to; });
+
+/** Is this horse in the place the player is in? A record is made once and kept
+ *  for every place. What draws a grazing horse and what offers one both ask this:
  *  Wildlife.tsx draws it only here, and findTarget's two "Ride the horse"
  *  loops (game/interaction/) offer it only here (horseOnOffer, below). The same residency test
  *  data/cast/presence.ts makes for Richard himself. */
@@ -87,7 +89,7 @@ export const stabledHorses = {
  *  his if that ever changes.) */
 export function canStable(id: string): boolean {
   const h = horses[id];
-  return !!h && h.world === null && !stabledHorses.ids.includes(id);
+  return !!h && h.world === null && h.from === null && !stabledHorses.ids.includes(id);
 }
 
 export function stableHorse(id: string) {

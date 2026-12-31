@@ -28,7 +28,7 @@ export const REACH: Box = { x0: -2560, x1: 2560, z0: -2560, z1: 2560 };
 /** what the country leaves to others: the homestead, and the square of each place */
 const TAKEN: readonly Box[] = [{ x0: -HOME_REACH, x1: HOME_REACH, z0: -HOME_REACH, z1: HOME_REACH }, ...Object.values(LOTS).map(boxOf)];
 /** how far a spot is from the nearest of those; 0 within one */
-function farFromTaken(x: number, z: number): number {
+export function fromTaken(x: number, z: number): number {
   let least = Infinity;
   for (const box of TAKEN) least = Math.min(least, -depthIn(box, x, z));
   return Math.max(0, least);
@@ -38,7 +38,7 @@ const smooth = (t: number): number => { const c = Math.max(0, Math.min(1, t)); r
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 
 /** hills so many metres apart: 0 to 1, and as good as never the same twice */
-function rolling(x: number, z: number, apart: number, seed: number): number {
+export function rolling(x: number, z: number, apart: number, seed: number): number {
   const u = x / apart, v = z / apart, i = Math.floor(u), j = Math.floor(v), s = smooth(u - i), t = smooth(v - j);
   return mix(mix(hash2(i, j, seed), hash2(i + 1, j, seed), s), mix(hash2(i, j + 1, seed), hash2(i + 1, j + 1, seed), s), t);
 }
@@ -86,7 +86,7 @@ export const roadFar = (x: number, z: number): number => roads.far(x, z);
 const LEVEL = 14, HILLS = 130;
 
 function heightOf(x: number, z: number): number {
-  const off = farFromTaken(x, z);
+  const off = fromTaken(x, z);
   const inShore = shoreAt(x, z);
   if (inShore <= -COAST) return BED;
   // the hills, long ones with smaller ones on them; a road goes over the long ones alone
@@ -180,7 +180,7 @@ export function countryMeets(ax: number, ay: number, az: number, bx: number, by:
 }
 
 /** whether a spot belongs to the open country, and not to the homestead or the square of a place */
-export const isOpen = (x: number, z: number): boolean => farFromTaken(x, z) > 0;
+export const isOpen = (x: number, z: number): boolean => fromTaken(x, z) > 0;
 
 // ---- what it is of ----
 
@@ -198,7 +198,7 @@ export function soilAt(x: number, z: number, y: number, soil: Soil): Soil {
   };
   if (!isOpen(x, z)) return soil;
   // broad patches, drier and wetter than the rest: the picture of the grass is the same every 70 m
-  const near = smooth(farFromTaken(x, z) / 60), dry = rolling(x, z, 118, 5) + rolling(x, z, 41, 6) * 0.4;
+  const near = smooth(fromTaken(x, z) / 60), dry = rolling(x, z, 118, 5) + rolling(x, z, 41, 6) * 0.4;
   lay(STRAW, near * 0.4 * smooth((dry - 0.78) / 0.35));
   lay(MOSS, near * 0.45 * smooth((0.58 - dry) / 0.35));
   lay(PEAT, 0.75 * smooth(1.25 - Math.hypot(x + 1776, z - 832) / 330));

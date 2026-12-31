@@ -110,17 +110,6 @@ function resize(mesh: THREE.Mesh, things: readonly ReturnType<typeof onTheGround
   if (flame && materialsOf(mesh).some(isFlame)) for (const i of theirs) flame.setXYZ(i, flame.getX(i) * times, flame.getY(i) * times, flame.getZ(i) * times);
 }
 
-/** The homestead's meadow (template-09): one level field. What lies at height 0 is its middle, where the homestead is, and
- *  not its lowest point: whatever is drawn at a height of its own at home (the road's tiles, 2 cm up) would lie buried
- *  under the grass for the sake of some hollow 3 km off. */
-export function meadowBake(scene: THREE.Object3D): THREE.Object3D {
-  const bake = scene.clone(true);
-  const middle = new THREE.Box3().setFromObject(bake).getCenter(new THREE.Vector3());
-  middle.y = indexGround(bake).heightAt(middle.x, middle.z) ?? middle.y;
-  lay(bake, middle, TEMPLATE_WORLD_SCALE);
-  return bake;
-}
-
 /** Lay `part` of a bake `scale` times as large, turned over, with the bake's own point `middle` at (0, 0, 0), and turned about that
  *  so many quarters, clockwise as it is seen from above. */
 function lay(part: THREE.Object3D, middle: THREE.Vector3, scale: number, quarters = 0): void {

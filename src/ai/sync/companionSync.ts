@@ -25,9 +25,18 @@ import { agentManager } from '../core/AgentManager';
 import { playerState } from '@/game/playerState';
 import { combatState } from '@/game/combat/state';
 import { COMPANION_ID } from '@/game/data/companion';
+import { onCrossing } from '@/game/realm/crossing';
 
 let spawned = false;
 let lastDestination: string | null = null;
+
+// Where the player goes over the edge of a place on their own feet he comes after them, over the same ground, and all that he
+// knows holds good.
+onCrossing((to) => {
+  const agent = spawned && agentManager.get(COMPANION_ID);
+  if (!agent || agent.region !== lastDestination) return;
+  agent.region = lastDestination = to;
+});
 
 export function syncCompanionAgent(recruited: boolean, destination: string | null): void {
   if (recruited && !spawned) {

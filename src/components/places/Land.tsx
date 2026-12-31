@@ -37,13 +37,14 @@ export function Land({ half, fine, heightAt, where }: {
 }
 
 /** how far the meadow goes on past a place's own land (metres): farther than the haze lets anybody see */
-const SEEN = 900;
+const SEEN = 3200;
 
-/** The meadow all round a place's land, which ends `half` metres from its middle, level with the edge of that (`y`): only to be
- *  looked at, for nobody gets there. */
-export function Plain({ half, y }: { half: number; y: number }) {
+/** The meadow all round a place's land, which ends `half` metres from its middle, level with the edge of that (`y`), and goes on
+ *  `to` so far: to the edge of its square in the realm, where the open country begins (that is ground, then), or else past
+ *  where anybody gets or sees. */
+export function Plain({ half, y, to = half + SEEN }: { half: number; y: number; to?: number }) {
   const plain = useMemo(() => {
-    const far = half + SEEN, corners: number[] = [], picture: number[] = [];
+    const far = to, corners: number[] = [], picture: number[] = [];
     for (const [x0, z0, x1, z1] of [[-far, -far, far, -half], [-far, half, far, far], [-far, -half, -half, half], [half, -half, far, half]]) {
       for (const [x, z] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]]) { corners.push(x, y, z); picture.push(x / PICTURE, -z / PICTURE); }
     }
@@ -51,7 +52,7 @@ export function Plain({ half, y }: { half: number; y: number }) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(corners, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(corners.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
     return g.setAttribute('uv', new THREE.Float32BufferAttribute(picture, 2));
-  }, [half, y]);
+  }, [half, y, to]);
   useEffect(() => () => plain.dispose(), [plain]);
   return <mesh geometry={plain} material={GRASS} />;
 }

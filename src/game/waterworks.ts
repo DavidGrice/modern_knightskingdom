@@ -14,8 +14,7 @@
 // the same "leaf module is what the frame loop reads" arrangement riding.ts's
 // `stabledHorses` already uses for the mounted-patrol AI.
 //
-// WHAT THIS DELIBERATELY IS NOT: a carve. The home terrain is one GLB bake
-// (HomeMeadowWater.tsx's HomeMeadow, template-09) with no runtime geometry surgery, so
+// WHAT THIS DELIBERATELY IS NOT: a carve. The homestead's field is level (realm/country.ts), and
 // the water is drawn as an overlay on flat ground — the same way the static
 // POND has always been drawn, generalised from one hardcoded circle to a list.
 // Everything about a dug pond is mechanically real (it blocks pathing, it stops
@@ -109,12 +108,7 @@ export const WATER_Y = 0.06;
  *  this depth at its edge, and the water fills it nearly to the brim, like a
  *  real pond or moat. The sand (BANK_Y) lies on the whole grass round it.
  *
- *  0.6 is modest by design: the meadow bake is only flat to within ~0.6m
- *  across its entire 2km field (measured on the file itself: templateBake.ts's meadowBake —
- *  also `DOWNS_SINK`'s reasoning in terrainRegions.ts), and the LOCAL height
- *  noise under any one water rectangle's own small footprint is far smaller
- *  than that global figure — this stays safely below it while still reading
- *  as a real, visible drop. */
+ *  0.6 is modest by design, and reads as a real, visible drop. */
 export const PIT_DEPTH = 0.6;
 
 /** The live list, and a revision that ticks on every change. The revision is

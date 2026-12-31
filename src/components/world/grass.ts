@@ -1,11 +1,11 @@
 'use client';
-// The grass of the homestead: of its field, which has the original's own picture of grass on it, and of the hills the game
-// has raised there. One material is worn by all of it, so that a hill is as green as the field at its foot, goes over with
-// it from season to season, and nobody can see where the one ends and the other begins.
+// The grass of the realm, which has the original's own picture of grass on it: that of the open country and the homestead's field
+// in it (COUNTRY), and that of the hills the game has raised there and of the places it has laid (GRASS). A hill is as green as the
+// field at its foot, goes over with it from season to season, and nobody can see where the one ends and the other begins.
 //
-// There is a hole in it wherever a waterway has been dug (game/waterworks.ts). The field is one large mesh, which a pit
+// There is a hole in it wherever a waterway has been dug (game/waterworks.ts). The field is drawn in large pieces, which a pit
 // under it cannot be seen through, and to draw the water over it would draw it through walls too: so what lies within a
-// waterway is not drawn at all, and throws no shadow into the pit either.
+// waterway is not drawn at all. (Nor does the field throw a shadow into the pit: it throws none anywhere.)
 import * as THREE from 'three';
 import { seasonOf, worldEnv } from '@/game/env';
 import { MAX_WATERWORKS } from '@/game/waterworks';
@@ -55,23 +55,39 @@ class GrassMaterial extends THREE.MeshLambertMaterial {
   }
 }
 
-const luminance = ({ r, g, b }: THREE.Color): number => 0.2126 * r + 0.7152 * g + 0.0722 * b;
-
-class GrassShadow extends THREE.MeshDepthMaterial {
-  override onBeforeCompile(shader: Shader): void { dig(shader); }
+/** The ground of the open country: the same grass, and over it in each corner's own colour whatever else lies there, by as much as
+ *  that has of it (the attribute `soil`: realm/country.ts's soilAt), with the light and the dark of the picture. In winter there is
+ *  snow on that as well. */
+class CountryMaterial extends GrassMaterial {
+  override customProgramCacheKey(): string { return 'country'; }
+  override onBeforeCompile(shader: Shader): void {
+    super.onBeforeCompile(shader);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec4 soil;\nvarying vec4 vSoil;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSoil = soil;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec4 vSoil;')
+      .replace('#include <map_fragment>', /* glsl */`#include <map_fragment>
+	float grain = 0.6 + 0.4 * luminance( diffuseColor.rgb ) / ${luminance(new THREE.Color(GREEN)).toFixed(4)};`)
+      .replace('#include <alphamap_fragment>', /* glsl */`diffuseColor.rgb = mix( diffuseColor.rgb, vSoil.rgb * grain, vSoil.a * ( 1.0 - 0.6 * season.a ) );
+	#include <alphamap_fragment>`);
+  }
 }
+
+const luminance = ({ r, g, b }: THREE.Color): number => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
 /** (seen from below too: the field's triangles face either way) */
 export const GRASS: THREE.MeshLambertMaterial = new GrassMaterial({ color: GREEN, side: THREE.DoubleSide });
-/** for the `customDepthMaterial` of whatever wears GRASS and may have waterways dug in it */
-export const GRASS_SHADOW: THREE.MeshDepthMaterial = new GrassShadow({ depthPacking: THREE.RGBADepthPacking });
+export const COUNTRY: THREE.MeshLambertMaterial = new CountryMaterial({ color: GREEN });
 
 /** has the grass look as in `picture`, which until then is of one plain green */
 export function paintGrass(picture: THREE.Texture | null): void {
   if (!picture || GRASS.map === picture) return;
-  GRASS.map = picture;
-  GRASS.color.set('white');
-  GRASS.needsUpdate = true;
+  for (const material of [GRASS, COUNTRY]) {
+    material.map = picture;
+    material.color.set('white');
+    material.needsUpdate = true;
+  }
 }
 
 /** the waterways there are now */

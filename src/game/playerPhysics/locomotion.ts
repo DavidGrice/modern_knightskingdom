@@ -31,6 +31,8 @@ import { CROWN, frameOf } from './body';
 import { destinationFloorAt, floorUnder } from './floor';
 import { collide } from './collide';
 import { fall, floorCarry, newFloorTrack, type FloorTrack } from './vertical';
+import { roadFar, ROAD_HALF } from '../realm/country';
+import { inRealm } from '../realm/plan';
 import { gameClock } from '../clock';
 import { STEEPEST, STEP } from '../valley';
 
@@ -273,10 +275,10 @@ export function walk(st: ReturnType<typeof useGameStore.getState>, kb: Record<st
   if (running) combatState.stamina = Math.max(0, combatState.stamina - 8 * dt * (arenaEnv?.playerStaminaDrainMult ?? 1));
   const sprint = riding ? galloping : running;
   // Requested 2026-07-30, "part of our advanced building mechanics":
-  // the road is home-only (road.ts's route is anchored off the
-  // homestead's own SIGNPOST) and only real out in the open, not inside
+  // on the homestead's own road (road.ts) and on those that go on from it
+  // through the open country (realm/), and only out in the open, not inside
   // a building's interior pocket.
-  const onRoadNow = !st.destination && !st.interior && onRoad(pos.current.x, pos.current.z);
+  const onRoadNow = !st.interior && inRealm(st.destination) && ((!st.destination && onRoad(pos.current.x, pos.current.z)) || roadFar(pos.current.x, pos.current.z) < ROAD_HALF);
   const track = floorTrack.current;
   track.pace += (paceOn(track.slope) - track.pace) * Math.min(1, dt * FALLS_IN);
   // Wave 40 (A6) · a dodge burst is a flat speed override — no road/arena

@@ -36,9 +36,9 @@ const NOWHERE: Land = { beyond: 'none', patches: [], trees: [], ways: [], built:
 
 // ---- the ground of a world ----
 
-let woods: { world: string; trees: readonly Tree[] } | null = null;
+const woods = new Map<string, readonly Tree[]>();
 /** The trees of a landscape have come down to its ground (woods.ts): there they are, told from the middle of the world. */
-export function layWoods(world: string, trees: readonly Tree[]): void { woods = { world, trees }; }
+export function layWoods(world: string, trees: readonly Tree[]): void { woods.set(world, trees); }
 
 /** a plate of a world's road, as large as beside a minifigure (metres) */
 const PLATE_LONG = 256 * UNIT;
@@ -104,7 +104,7 @@ export function mapHere(st: Known, reach: MapReach = 'near'): PlaceMap {
   if (world === 'arena') return { land: arenaLand(arenaState.env ?? 'earth'), reach: ARENA_RADIUS + ROUND.arena, middle: ARENA_ORIGIN };
   const isThere = world === null || getMountedRegion() === world, beneath = isBeneath(), floor = floorOf(beneath);
   const ground = !isThere ? NOWHERE : world === null ? homeLand(groundVersion(), st.landTier, st.waterworks)
-    : floor.groundOf(world, groundVersion(), woods?.world === world ? woods.trees : NO_TREES, beneath, st.claimedWorlds[world]);
+    : floor.groundOf(world, groundVersion(), woods.get(world) ?? NO_TREES, beneath, st.claimedWorlds[world]);
   return {
     land: !isThere ? ground : floor.withAll(
       ground, buildingsIn(st.buildings, world), sitesOf(st.keep, st.sites, world), sceneryIn(world), nodesIn(st.nodes, world), isHidden(st.hideouts, world),

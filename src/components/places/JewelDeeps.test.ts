@@ -1,5 +1,5 @@
 // The Jewel Deeps as they are drawn: the ground people stand on, down there and up here; what is seen from where; the dark.
-import { createElement } from 'react';
+import { createElement, Fragment } from 'react';
 import * as THREE from 'three';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { LAND, landAt, OVER, YARD } from '@/game/deeps/land';
@@ -8,7 +8,7 @@ import { worldEnv } from '@/game/env';
 import { groupBy } from '@/lib/groupBy';
 import { mountScene, type Mounted } from '@/testing/scene';
 import { CRYSTAL } from './Crystals';
-import JewelDeeps from './JewelDeeps';
+import JewelDeeps, { DayOnTheLake } from './JewelDeeps';
 
 vi.mock('@/game/models', async () => (await import('@/testing/models')).models);
 vi.mock('../world/useRippleTexture', async () => {
@@ -18,7 +18,7 @@ vi.mock('../world/useRippleTexture', async () => {
 vi.mock('../world/LabFlame', () => ({ default: () => null }));
 
 let mounted: Mounted;
-beforeEach(async () => { mounted = await mountScene(createElement(JewelDeeps)); });
+beforeEach(async () => { mounted = await mountScene(createElement(Fragment, null, createElement(JewelDeeps), createElement(DayOnTheLake))); });
 afterEach(async () => { await mounted.unmount(); });
 
 const lookFrom = async (x: number, y: number, z: number) => { mounted.camera.position.set(x * STUD, y, z * STUD); await mounted.frames(2); };

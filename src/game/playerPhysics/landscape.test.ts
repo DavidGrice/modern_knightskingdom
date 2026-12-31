@@ -41,14 +41,14 @@ afterEach(() => {
 });
 
 describe('how far one can walk in a visited world', () => {
-  it('is as far as its land goes: out of the valley, over a mountain and down behind it', () => {
+  it('is over all of its land, out of the valley, over a mountain and down behind it, and on past its end into the open country', () => {
     land(slope(-60, 20, -30, 30, 0), slope(20, 60, -30, 30, 0, 60), slope(60, 90, -30, 30, 60, 0));
     expect(visitedValley(WORLD)!.holds(X + 45, Z)).toBe(false);
     expect(walk(0, 0, 1, 0, 44).y).toBeCloseTo(36, 0); // (a slope of three metres to two)
-    expect(walk(0, 0, 1, 0, 200)).toEqual({ x: near(89), z: near(0), y: near(2) });
-    for (const [dx, dz, x, z] of [[-1, 0, -59, 0], [0, 1, -9, 29], [0, -1, -9, -29], [-1, -1, -59, -29]]) {
+    expect(walk(0, 0, 1, 0, 89)).toEqual({ x: near(89, 0), z: near(0), y: near(2, 0) });
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const end = walk(-9, 0, dx, dz, 200);
-      expect([end.x, end.z]).toEqual([near(x), near(z)]);
+      expect([end.x, end.z]).toEqual([near(-9 + dx * 200, 0), near(dz * 200, 0)]);
     }
   });
 

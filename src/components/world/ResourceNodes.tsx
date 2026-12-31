@@ -7,6 +7,7 @@ import { groupBy } from '@/lib/groupBy';
 import { UNIT, WORLD_SCALE } from '@/lib/scale';
 import { InstancedLaid, InstancedProp, type InstancedNode } from './InstancedProps';
 import { useGroundY } from './useGround';
+import { usePlacesAbout } from '../realm/useAbout';
 import type { ResourceNodeState } from '@/game/types';
 
 // Spring/Summer/Autumn/Winter tree tints, multiplied against the model's own
@@ -79,17 +80,16 @@ const ALL_LAID = [STUMP, ...allRocks()];
 
 export default function ResourceNodes() {
   const allNodes = useGameStore((s) => s.nodes);
-  const destination = useGameStore((s) => s.destination);
-  // Wave 5 · instance-separation doctrine, the same filter Buildings.tsx
-  // already applies: a node belongs to wherever it seeded
+  const places = usePlacesAbout();
+  // the same filter as Buildings.tsx's: a node belongs to wherever it seeded
   // (ResourceNodeState.world, absent/null = home). Every node was being drawn
   // and instanced no matter which world the player stood in — and away from
   // home they were never even interactable (findTarget's destination branch
   // returns before the node loop), so it was pure cost. Home is unchanged:
   // nothing at the homestead sets `world`, so this stays true for all of it.
   const nodes = useMemo(
-    () => allNodes.filter((n) => (n.world ?? null) === (destination ?? null)),
-    [allNodes, destination],
+    () => allNodes.filter((n) => places.includes(n.world ?? null)),
+    [allNodes, places],
   );
   const { treesByUrl, laid, herbs } = useMemo(() => ({
     treesByUrl: [...groupBy(nodes.filter((n) => n.kind === 'tree' && n.respawnAt === null), (n) => n.model!)],

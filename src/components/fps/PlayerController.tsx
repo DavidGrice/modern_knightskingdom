@@ -35,6 +35,7 @@ import { joustNow } from '@/game/tilt/now';
 import { rideTheLists } from '@/game/tilt/lists';
 import { holdToAct, dropHold } from '@/game/interaction/holdToAct';
 import { courtBarks } from '@/game/courtBarks';
+import { stepRealm } from '@/game/realm/walk';
 import { MAX_STEP_S } from '@/game/clock';
 import { THEN_THE_PLAYER } from '../world/useWorldFrame';
 
@@ -185,6 +186,8 @@ export default function PlayerController() {
     // publish the player, read the aim and pin its nameplate, place the camera (CLN-26: publishPlayerState.ts,
     // aimReadout.ts, cameraRig.ts)
     publishPlayerState(st, frozen, kb, isDown, pos, yaw, pitch, grounded);
+    // (what comes after goes by the place they have come to)
+    stepRealm(pos.current.x, pos.current.z);
     readAim(st, camera, aimTimer, frozen, dt);
     pinNameplate(camera, gl);
     placeCamera(st, camera, pos, yaw, pitch, dt);

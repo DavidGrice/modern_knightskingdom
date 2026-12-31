@@ -13,7 +13,7 @@ import { LEFT_OUT, PLATE_THICK, PLATES, ROADS, SET_ANEW, SET_OUT, type Triangles
 import { WORLD_DESTINATION_BY_ID } from './data/worlds';
 import { indexGround } from './groundIndex';
 import { LOTS, turned } from './realm/plan';
-import { meadowBake, visitedBake } from './templateBake';
+import { visitedBake } from './templateBake';
 
 type Point = [x: number, y: number, z: number];
 
@@ -314,15 +314,6 @@ describe('visitedBake', () => {
     expect(meshesOf(scene).map(drawnOf)).toEqual(before);
     expect(second.map(drawnOf)).toEqual(first.map(drawnOf));
     expect(first.map(drawnOf)).not.toEqual(before);
-  });
-});
-
-describe('meadowBake', () => {
-  it('has the ground in its middle at height 0, whatever lies lower elsewhere', () => {
-    const hollow = meshOf([[1100, 50, 2000], [1200, 90, 2000], [1200, 90, 2100]]);
-    const ground = indexGround(meadowBake(bake(2, { 1: hollow })));
-    expect(ground.heightAt(0.001, 0.001)).toBeCloseTo(0);
-    expect(ground.bounds).toEqual({ minX: -64, maxX: 64, minZ: -64, maxZ: 64 });
   });
 });
 

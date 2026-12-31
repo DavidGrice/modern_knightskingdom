@@ -120,18 +120,13 @@ export const TERRAIN_REGIONS = TERRAIN_REGIONS_DATA as unknown as TerrainRegion[
 
 /** How far every knoll mesh is sunk into the meadow.
  *
- *  The home bake cannot be carved (one GLB, no runtime geometry surgery — the
- *  same wall the player's dug waterways hit), so a hill laid ON it would meet
+ *  The homestead's field is level (realm/country.ts), so a hill laid ON it would meet
  *  it in a coplanar seam that z-fights over the entire flat margin of the
  *  patch. Sinking the mesh instead makes the two surfaces cross
  *  TRANSVERSALLY: every part of the knoll lower than this is simply
  *  underneath the meadow and invisible, and the hill's visible foot is the
- *  line where it climbs out. 0.9 rather than a few centimetres because the
- *  bake is flat only to within ~0.6m across its 2km field (see
- *  templateBake.ts's meadowBake) — a shallower sink would let the
- *  buried margin poke through wherever the meadow happens to sit low. A
- *  shared constant across every region: this is a bake-flatness ceiling, not
- *  a per-hill authoring choice. */
+ *  line where it climbs out. (0.9 rather than a few centimetres from when the field
+ *  was one of the original's own landscapes, flat only to within 0.6 m.) */
 export const DOWNS_SINK = 0.9;
 
 /** The steepest ground the player's own movement resolver stays glued to.

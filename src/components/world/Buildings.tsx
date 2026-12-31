@@ -21,6 +21,7 @@ import Campfire from './Campfire';
 import ConstructionSite from './ConstructionSite';
 import Engine from './Engine';
 import { InstancedPiece } from './InstancedProps';
+import { usePlacesAbout } from '../realm/useAbout';
 import JailModel from './JailModel';
 import LitWindows, { glowOf, somebodyIn } from './LitWindows';
 import { Jail, Opening, Quintain } from './MovingPieces';
@@ -172,10 +173,9 @@ function PiecesOf({ world, origin }: { world: string | null } & From) {
   );
 }
 
-/** the pieces of the world the player is in, unless that is drawn in a frame of its own */
+/** the pieces of the place the player is in, and of those they can see from there, but for what is drawn in a frame of its own */
 export default function Buildings() {
-  const destination = useGameStore((s) => s.destination);
-  return !SCOPED_DESTINATIONS.has(destination ?? '') && <PiecesOf world={destination ?? null} origin={NOWHERE_ELSE} />;
+  return usePlacesAbout().filter((world) => !SCOPED_DESTINATIONS.has(world ?? '')).map((world) => <PiecesOf key={world} world={world} origin={NOWHERE_ELSE} />);
 }
 
 /** ...and those of one that is (Stage 1, 2026-08-20): mounted in that frame */

@@ -10,8 +10,8 @@ import { GROUNDS, METRES } from './plan';
 
 const { smoothstep } = MathUtils;
 
-/** The land is a square of so many metres to each side of the middle, and lies so much lower than the lawn where it ends. */
-export const LAND_HALF = 190, LAND_ENDS = -3;
+/** The land is a square of so many metres to each side of the middle, and lies as low as the lawn where it ends: there it goes on as the open country. */
+export const LAND_HALF = 190, LAND_ENDS = 0;
 
 /** the level ground: the gardens, and a strip round them wide enough to walk along the hedge */
 const [WEST, EAST, NORTH, SOUTH] = [GROUNDS.x, GROUNDS.x + GROUNDS.w, GROUNDS.z, GROUNDS.z + GROUNDS.d].map((v, i) => v * METRES.stud + (i % 2 ? 8 : -8));
@@ -30,7 +30,7 @@ export function landAt(x: number, z: number): number {
   const hill = smoothstep(out, 0, 62) * (11 + 5 * rolling(x, z));
   // the way in climbs over a low saddle
   const beside = Math.abs(x - wayInX(z)), open = z > SOUTH ? 1 - smoothstep(beside, 4, 26) : 0;
-  // beyond its crest the land falls away again, to the plain that is all round
+  // beyond its crest the land falls away again, to the country that is all round
   const ends = 1 - smoothstep(Math.hypot(x, z), LAND_HALF - 45, LAND_HALF - 2);
   return (hill * (1 - open * 0.62)) * ends + LAND_ENDS * (1 - ends);
 }

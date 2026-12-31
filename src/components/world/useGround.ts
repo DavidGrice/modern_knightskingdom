@@ -3,7 +3,7 @@
 // asks game/ground.ts itself, on every frame.
 import { useLayoutEffect, useMemo, useSyncExternalStore, type RefObject } from 'react';
 import type { Group } from 'three';
-import { groundVersion, groundYIn, mountGround, unmountGround, watchGround } from '@/game/ground';
+import { groundVersion, groundYIn, layLand, mountGround, takeUpLand, unmountGround, watchGround } from '@/game/ground';
 
 /** Renders the component again whenever a piece of ground has come or gone: a place's ground loads after what stands on it
  *  has, and until then its height is that of nothing. */
@@ -21,7 +21,16 @@ export function useGroundY(): typeof groundYIn {
   }, [version]);
 }
 
-/** Lays what `ground` holds as the ground of `region` for as long as the component that draws it stands, with what `over`
+/** Lays what `ground` holds as the land of a place of the realm, with what `over` holds over it, if anything does, for as long as
+ *  the component that draws it stands: whether the player is there or not. */
+export function useLand(place: string, ground: RefObject<Group | null>, over?: RefObject<Group | null>): void {
+  useLayoutEffect(() => {
+    layLand(place, ground.current, over?.current);
+    return () => takeUpLand(place);
+  }, [place, ground, over]);
+}
+
+/** ...and as the ground of a place behind a door of its own, `region`, which the player is in for as long as the component that draws it stands, with what `over`
  *  holds over it, if anything does. A layout effect: whatever stands on it is in its place in the first frame that shows
  *  either. */
 export function useVisitedGround(region: string, ground: RefObject<Group | null>, over?: RefObject<Group | null>): void {
